@@ -106,18 +106,18 @@ function runClient(socketPath: string, lines: unknown[], harness: boolean): Prom
   });
 }
 
-const MEME = { recipe: "default", uri: "lar:///ha.ka.ba/memory/project/steward", text: "x" };
+const MEME = { recipe: "default", title: "lar:///ha.ka.ba/memory/project/steward" };
 const askerOf = (p: unknown): unknown => (p as { asker?: unknown }).asker;
 
 test("RED: a one-shot line with no seat mark, from a client a harness shell launched, places with asker seat", async () => {
   const v = await stand();
-  await runClient(v.socketPath, [{ verb: "meme-get", args: MEME, requestedBy: "0xunmarked", requestId: "harness-line" }], true);
+  await runClient(v.socketPath, [{ verb: "tiddler-get", args: MEME, requestedBy: "0xunmarked", requestId: "harness-line" }], true);
   expect(v.placed.map(askerOf)).toEqual(["seat"]);
 }, 20_000);
 
 test("CONTROL: the same unmarked line from a plain shell (the operator's terminal) places with asker cli", async () => {
   const v = await stand();
-  await runClient(v.socketPath, [{ verb: "meme-get", args: MEME, requestedBy: "0xop", requestId: "plain-line" }], false);
+  await runClient(v.socketPath, [{ verb: "tiddler-get", args: MEME, requestedBy: "0xop", requestId: "plain-line" }], false);
   expect(v.placed.map(askerOf)).toEqual(["cli"]);
 }, 20_000);
 
@@ -125,7 +125,7 @@ test("RED: a session opened with hand cli from a harness-launched client wears t
   const v = await stand();
   const out = await runClient(v.socketPath, [
     { op: "session:open", requestId: "open-h0", faceRef: "h0", hand: "cli" },
-    { op: "session:call", requestId: "get-h0", verb: "meme-get", args: MEME },
+    { op: "session:call", requestId: "get-h0", verb: "tiddler-get", args: MEME },
   ], true);
   expect(out).toMatch(/"session:opened"/);
   expect(v.placed.map(askerOf)).toEqual(["seat"]);
@@ -135,7 +135,7 @@ test("CONTROL: the same session from a plain shell keeps hand cli; its call plac
   const v = await stand();
   await runClient(v.socketPath, [
     { op: "session:open", requestId: "open-h0", faceRef: "h0", hand: "cli" },
-    { op: "session:call", requestId: "get-h0", verb: "meme-get", args: MEME },
+    { op: "session:call", requestId: "get-h0", verb: "tiddler-get", args: MEME },
   ], false);
   expect(v.placed.map(askerOf)).toEqual(["cli"]);
 }, 20_000);
@@ -146,7 +146,7 @@ test("CONTROL: an in-process client (the vessel's own process) keeps the line's 
   await new Promise<void>((resolve, reject) => { sock.once("connect", resolve); sock.once("error", reject); });
   cleanups.push(() => { sock.destroy(); });
   const answered = new Promise<void>((resolve) => sock.once("data", () => resolve()));
-  sock.write(JSON.stringify({ verb: "meme-get", args: MEME, requestedBy: "0xop", requestId: "in-process" }) + "\n");
+  sock.write(JSON.stringify({ verb: "tiddler-get", args: MEME, requestedBy: "0xop", requestId: "in-process" }) + "\n");
   await answered;
   expect(v.placed.map(askerOf)).toEqual(["cli"]);
 });
@@ -157,10 +157,10 @@ const UNREAD = async (): Promise<PeerKind> => "unknown";
 
 test("RED: an unread peer's one-shot line places with no asker; CONTROL: a peer that reads hand places cli", async () => {
   const v = await stand({ peerKind: UNREAD });
-  await runClient(v.socketPath, [{ verb: "meme-get", args: MEME, requestedBy: "0xop", requestId: "unread-line" }], false);
+  await runClient(v.socketPath, [{ verb: "tiddler-get", args: MEME, requestedBy: "0xop", requestId: "unread-line" }], false);
   expect(v.placed.map(askerOf)).toEqual([undefined]);
   const c = await stand({ peerKind: async () => "hand" });
-  await runClient(c.socketPath, [{ verb: "meme-get", args: MEME, requestedBy: "0xop", requestId: "read-line" }], false);
+  await runClient(c.socketPath, [{ verb: "tiddler-get", args: MEME, requestedBy: "0xop", requestId: "read-line" }], false);
   expect(c.placed.map(askerOf)).toEqual(["cli"]);
 }, 20_000);
 
@@ -170,10 +170,10 @@ test("RED: an unread peer's session refuses a hand-only call (retire-wiki, purge
     { op: "session:open", requestId: "open-h0", faceRef: "h0", hand: "cli" },
     { op: "session:call", requestId: "retire-h0", verb: "retire-wiki", args: { slug: "x" } },
     { op: "session:call", requestId: "purge-h0", verb: "purge", args: { name: "x" } },
-    { op: "session:call", requestId: "get-h0", verb: "meme-get", args: MEME },
+    { op: "session:call", requestId: "get-h0", verb: "tiddler-get", args: MEME },
   ], false);
   expect(out.match(/hand-unattested/g)?.length).toBe(2);
-  expect(v.placed.map((p) => [(p as { verb: string }).verb, askerOf(p)])).toEqual([["meme-get", undefined]]);
+  expect(v.placed.map((p) => [(p as { verb: string }).verb, askerOf(p)])).toEqual([["tiddler-get", undefined]]);
 }, 20_000);
 
 test("CONTROL: a session whose peer reads hand places its hand-only call with asker cli", async () => {
@@ -230,7 +230,7 @@ test("RED: a session opened with hand tab or watcher from a harness-launched cli
     const v = await stand();
     await runClient(v.socketPath, [
       { op: "session:open", requestId: `open-${hand}`, faceRef: "h0", hand },
-      { op: "session:call", requestId: `get-${hand}`, verb: "meme-get", args: MEME },
+      { op: "session:call", requestId: `get-${hand}`, verb: "tiddler-get", args: MEME },
     ], true);
     expect(v.placed.map(askerOf), hand).toEqual(["seat"]);
   }
@@ -240,7 +240,7 @@ test("RED (glass-hands): a tab session from a plain shell books no asker on its 
   const v = await stand();
   await runClient(v.socketPath, [
     { op: "session:open", requestId: "open-tab", faceRef: "h0", hand: "tab" },
-    { op: "session:call", requestId: "get-tab", verb: "meme-get", args: MEME },
+    { op: "session:call", requestId: "get-tab", verb: "tiddler-get", args: MEME },
   ], false);
   expect(v.placed.map(askerOf)).toEqual([undefined]);
 }, 20_000);

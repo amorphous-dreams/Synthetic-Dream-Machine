@@ -61,6 +61,9 @@ export { memeticIngestOps } from "./ingest-gate.js";
 
 type MaybePromise<T> = T | Promise<T>;
 
+/** What a leaving change carries: its own message (a leave's mark), and the heads its hand read. */
+export interface LeaveChange { readonly message?: string; readonly base?: readonly string[] }
+
 /** The four verbs a placement needs over whatever holds tiddlers. Every verb may answer sync or async. */
 export interface MemeSink {
   /** Every live title the sink holds (the placement filters the meme's group out of it). */
@@ -90,12 +93,14 @@ export interface MemeSink {
   /**
    * WHERE THE SINK KNOWS ITS LAYERS: whether a live record of the title rests in a layer beneath the one this sink
    * writes. A removal tombstones only the titles that answer yes (a kāpae keeps the lower record hidden) and retracts
-   * the rest plainly, so no kāpae rises over nothing. A sink that does not know (`beneath` or `leaveFamily` absent)
-   * removes through `tombstone`, and the holder's own shore decides what leaves.
+   * the rest plainly, so no kāpae rises over nothing. A sink that does not know (`beneath` absent) tombstones every title,
+   * and the holder's own shore decides what leaves.
    */
   beneath?(title: string): MaybePromise<boolean>;
   /** Remove a family as ONE change: `tombstones` raise a kāpae, `retracts` leave their layer to absent. */
-  leaveFamily?(tombstones: readonly string[], retracts: readonly string[]): MaybePromise<void>;
+  leaveFamily?(tombstones: readonly string[], retracts: readonly string[], change?: LeaveChange): MaybePromise<void>;
+  /** Land a family as ONE change: its records, the members the text cut, and the message the change carries. Absent, they land one by one. */
+  landFamily?(records: readonly TiddlerFields[], leaving: readonly string[], message?: string): MaybePromise<void>;
   /**
    * THE ALERT RAIL, where the sink has one: raise (or, with `null`, clear) the one coalesced alert a
    * meme root carries. A live wiki has it (`wikiMemeSink`); a bag store does not, and its placements
@@ -258,6 +263,8 @@ export interface PlaceMemeInput {
   /** The slots this write cuts, each a rooted path (`#/a`, `#/a/b`). Every entry must name a standing slot the arriving
    *  text omits; one that names anything else refuses `cut-not-omitted` and nothing lands. Read only beside `keepAbsent`. */
   readonly cut?: readonly string[];
+  /** The message the landing's change carries, where the holder keeps history (a leave's mark). */
+  readonly message?: string;
 }
 
 /**
@@ -720,15 +727,12 @@ async function placeMemeNow(input: PlaceMemeInput, sink: MemeSink): Promise<Plac
     }
   }
   await input.vet?.(records);
-  const landed: string[] = [];
-  for (const fields of records) {
-    await sink.land(fields);
-    landed.push(fields.title as string);
-  }
-  const tombstoned: string[] = [];
-  for (const title of stale) {
-    await sink.tombstone(title);
-    tombstoned.push(title);
+  const landed = records.map((fields) => fields.title as string);
+  const tombstoned = [...stale];
+  if (sink.landFamily) await sink.landFamily(records, tombstoned, input.message);
+  else {
+    for (const fields of records) await sink.land(fields);
+    for (const title of tombstoned) await sink.tombstone(title);
   }
   // THE QUOTEBLOCK FLOOR SURFACES (`ahu.mem#/quoteblock-floor`): a fence nobody sees reads as a drop
   // wearing a cure's face. The finding rides the receipt's warnings on every door, and the sink's rail
@@ -872,38 +876,42 @@ export async function readMeme(
  * the URI. The answer carries the `consequence` the removal read, so a caller sees what it left behind.
  */
 export function removeMeme(
-  input: { readonly uri: string; readonly baseHash?: string | null; readonly covers?: boolean; readonly hash?: (text: string) => string },
-  sink: MemeSink,
+  input: RemoveMemeInput, sink: MemeSink,
 ): Promise<RemoveMemeReceipt> {
   return inFamilyTurn(input.uri, () => removeMemeNow(input, sink));
 }
 
+interface RemoveMemeInput { readonly uri: string; readonly baseHash?: string | null; readonly covers?: boolean; readonly message?: string; readonly hash?: (text: string) => string }
 type RemoveMemeReceipt = { decision: "removed" | "absent" | "conflict"; tombstoned: readonly string[]; retracted?: readonly string[]; canonicalHash?: string; consequence?: Consequence };
 
-async function removeMemeNow(
-  input: { readonly uri: string; readonly baseHash?: string | null; readonly covers?: boolean; readonly hash?: (text: string) => string },
-  sink: MemeSink,
-): Promise<RemoveMemeReceipt> {
+/**
+ * HOW EACH TITLE LEAVES ITS LAYER. A KĀPAE ONLY WHERE A LOWER LAYER WOULD SURFACE (operator ruling 2026-11-20): over nothing
+ * beneath, a title retracts plainly. `covers`: the layer moved past the base the caller read, so each title leaves as a kāpae
+ * and no newer word leaves with its key.
+ */
+export async function leavingOf(sink: MemeSink, titles: readonly string[], covers: boolean): Promise<{ tombstoned: string[]; retracted: string[] }> {
+  const tombstoned: string[] = [], retracted: string[] = [];
+  for (const title of titles) (covers || !sink.beneath || !sink.leaveFamily || (await sink.beneath(title)) ? tombstoned : retracted).push(title);
+  return { tombstoned, retracted };
+}
+
+/** THE ONE CALL A REMOVAL LEAVES BY, a page's or a family's: one change where the holder carries one, its message riding it. */
+export async function leaveBy(sink: MemeSink, leaving: { readonly tombstoned: readonly string[]; readonly retracted: readonly string[] }, change: LeaveChange = {}): Promise<void> {
+  if (sink.leaveFamily) await sink.leaveFamily(leaving.tombstoned, leaving.retracted, change);
+  else if (sink.tombstoneFamily) await sink.tombstoneFamily(leaving.tombstoned);
+  else for (const title of leaving.tombstoned) await sink.tombstone(title, change.message, change.base);
+}
+
+async function removeMemeNow(input: RemoveMemeInput, sink: MemeSink): Promise<RemoveMemeReceipt> {
   const hash = input.hash ?? defaultHash;
   const { group, text, view } = await currentRender(input.uri, sink);
   if (!group.includes(input.uri)) return { decision: "absent", tombstoned: [] };
   const canonicalHash = hash(text);
   if (input.baseHash && input.baseHash !== canonicalHash) return { decision: "conflict", tombstoned: [], canonicalHash };
   const read = consequence(view, { kind: "delete", title: input.uri });
-  const leaving = tombstonesOf(read);
-  // A KĀPAE ONLY WHERE A LOWER LAYER WOULD SURFACE (operator ruling 2026-11-20): over nothing beneath the family retracts plainly.
-  if (sink.beneath && sink.leaveFamily) {
-    const tombstoned: string[] = [];
-    const retracted: string[] = [];
-    // `covers`: the family moved past the base the caller read, so every member leaves as a kāpae and no newer word leaves with its key.
-    for (const title of leaving) ((input.covers === true || (await sink.beneath(title))) ? tombstoned : retracted).push(title);
-    await sink.leaveFamily(tombstoned, retracted);
-    return { decision: "removed", tombstoned, retracted, canonicalHash, consequence: read };
-  }
-  const tombstoned = leaving;
-  if (sink.tombstoneFamily) await sink.tombstoneFamily(tombstoned);
-  else for (const title of tombstoned) await sink.tombstone(title);
-  return { decision: "removed", tombstoned, canonicalHash, consequence: read };
+  const leaving = await leavingOf(sink, tombstonesOf(read), input.covers === true);
+  await leaveBy(sink, leaving, input.message !== undefined ? { message: input.message } : {});
+  return { decision: "removed", ...leaving, canonicalHash, consequence: read };
 }
 
 /**

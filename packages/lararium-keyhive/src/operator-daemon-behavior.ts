@@ -21,7 +21,7 @@ import {
   makeRegisterColdReactor, registerActionReactors, makeFresherCanonReactor, makeOverrideBasesReactor, makeTw5Deserializer,
   makeCatalogAccessor, findOrThrow,
   makeInitWikiReactor, makeRetireWikiReactor, makeDraftReactor, makePruneStaleReactor,
-  makeMemeGetReactor, makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, VERB_SURFACE,
+  makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, VERB_SURFACE,
   makeWikiFilterReactor, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeCourseLeaveReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor,
   makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress, makeMsgReactor, MSG_CALL_SEATS, coveredMsgOf,
   ddateVerb, makeForgeAshListReactor, FORGE_CALL_SEATS,
@@ -1892,10 +1892,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         crossFaceReactor(verb, routed, (view) => make(visitOpts(view)), fold === undefined ? crossPorts : { ...crossPorts, fold });
       const lane = (verb: string, make: (opts: MemeVerbOptions) => VerbReactor): VerbReactor =>
         visited(verb, faceLaneReactor(verb, make(memeOpts), (faceLane) => make({ ...memeOpts, faceLane }), lanePorts), make);
-      // ONE DOOR READS AND WRITES: `meme-get` stands internal (no surface declares it, no lane carries it, no chore-free seat), the
-      // read-back of the one placement function the placement tests call; every surface reads a meme through `tiddler-get` with
-      // `meme: true`, and a family lands, patches and leaves through `tiddler-put` and `tiddler-delete`.
-      registry.register("meme-get", makeMemeGetReactor(memeOpts));
+      // ONE DOOR READS AND WRITES: every surface reads a meme through `tiddler-get` with `meme: true`, and a family lands, patches
+      // and leaves through `tiddler-put` and `tiddler-delete`.
       registry.register("meme-list", lane("meme-list", makeMemeListReactor), { summary: "List every meme root a seat holds with its canonical hash; `tree` nests the slot tree.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
 
       // THE TIDDLER DOOR (wiki-surface-scout #/a-lean, lane 1): every TiddlyWiki act over one record or the wiki's engine,

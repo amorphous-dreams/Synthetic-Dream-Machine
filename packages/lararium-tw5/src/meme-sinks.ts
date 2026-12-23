@@ -28,7 +28,7 @@ import { OVERRIDE_BASE_META } from "@lararium/mesh/override-base";
 import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import type { TiddlerFields } from "./deserializer.js";
-import type { MemeSink } from "./place-meme.js";
+import type { LeaveChange, MemeSink } from "./place-meme.js";
 
 /**
  * The `LarTiddlerStore` skin — one bag's own store; the put option names the residency. `baseOf`, handed for a put into a
@@ -39,6 +39,19 @@ export function storeMemeSink(
   store: LarTiddlerStore, bag: string, origin: ChangeOrigin, baseOf?: (title: string) => Promise<string | null>,
   beneath?: (title: string) => Promise<boolean>,
 ): MemeSink {
+  const recordOf = async (fields: TiddlerFields): Promise<LarTiddlerRecord> => {
+    const title = String(fields.title);
+    const base = baseOf ? await baseOf(title) : null;
+    return { tiddler: { ...(fields as Record<string, unknown>), title }, meta: base !== null ? { [OVERRIDE_BASE_META]: base } : {} };
+  };
+  // ONE CHANGE where the bag's document writes atomically; member by member where it cannot.
+  const move = async (puts: readonly LarTiddlerRecord[], tombstones: readonly string[], retracts: readonly string[], change: LeaveChange = {}): Promise<void> => {
+    const said = { ...(change.message !== undefined ? { message: change.message } : {}), ...(change.base !== undefined ? { base: change.base } : {}) };
+    if (typeof store.writeFamily === "function") return store.writeFamily(puts, tombstones, origin, { bag, ...said, ...(retracts.length > 0 ? { retracts } : {}) });
+    for (const record of puts) await store.put(record, origin, { bag, ...said });
+    for (const title of tombstones) await store.tombstone(title, origin, said);
+    for (const title of retracts) await store.remove(title, origin);
+  };
   return {
     titles: () => store.listVisible(),
     read: async (title) => {
@@ -53,29 +66,14 @@ export function storeMemeSink(
     setAside: async (title) => (await store.get(title))?.meta?.deleted === true,
     ...(typeof store.carriesMessage === "function" ? { carriesMessage: (message: string) => store.carriesMessage!(message) } : {}),
     land: async (fields, writtenOn, message) => {
-      const title = String(fields.title);
-      const base = baseOf ? await baseOf(title) : null;
-      const record: LarTiddlerRecord = {
-        tiddler: { ...(fields as Record<string, unknown>), title },
-        meta: base !== null ? { [OVERRIDE_BASE_META]: base } : {},
-      };
+      const record = await recordOf(fields);
       return store.put(record, origin, { bag, ...(writtenOn !== undefined ? { base: writtenOn } : {}), ...(message !== undefined ? { message } : {}) });
     },
     tombstone: (title, message, base) => store.tombstone(title, origin, message !== undefined || base !== undefined ? { ...(message !== undefined ? { message } : {}), ...(base !== undefined ? { base } : {}) } : undefined),
-    // ONE CHANGE where the bag's document writes atomically; member by member where it cannot.
-    tombstoneFamily: async (titles) => {
-      if (typeof store.writeFamily === "function") { await store.writeFamily([], titles, origin, { bag }); return; }
-      for (const title of titles) await store.tombstone(title, origin);
-    },
+    landFamily: async (records, leaving, message) => move(await Promise.all(records.map(recordOf)), leaving, [], message !== undefined ? { message } : {}),
+    leaveFamily: (tombstones, retracts, change) => move([], tombstones, retracts, change),
     // A SINK THAT KNOWS ITS LAYERS removes in kind: a kāpae where a lower record would surface, a plain retract elsewhere.
-    ...(beneath ? {
-      beneath,
-      leaveFamily: async (tombstones: readonly string[], retracts: readonly string[]) => {
-        if (typeof store.writeFamily === "function") { await store.writeFamily([], tombstones, origin, { bag, ...(retracts.length > 0 ? { retracts } : {}) }); return; }
-        for (const title of tombstones) await store.tombstone(title, origin);
-        for (const title of retracts) await store.remove(title, origin);
-      },
-    } : {}),
+    ...(beneath ? { beneath } : {}),
   };
 }
 
