@@ -48,7 +48,7 @@
 import { BENCH_RECIPE } from "./config-defaults.js";
 import { LARES_LARARIUM_FORGE_PLUGIN_URI } from "./lar-uris.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
-import { FLOOR_DOC_URI, LARARIUM_DOC_URI, LARES_DOC_URI, CROSSROADS_DOC_URI, KAHUA_DOC_URI, LIBRARY_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
+import { HERM_WIKI_SLUG, FLOOR_DOC_URI, LARARIUM_DOC_URI, LARES_DOC_URI, CROSSROADS_DOC_URI, KAHUA_DOC_URI, LIBRARY_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
 import { bagStackFromRec } from "./bag-stack-from-rec.js";
 import { requireLarDid, type LarDid } from "./lar-did.js";
 import { TW5_DOCS_SLUG, TW5_DEV_SLUG } from "./tw5-docs-name.js";
@@ -452,12 +452,7 @@ export const DAEMON_WIKI_SLUG = "daemon";
 /** The herm/hearth wiki's slug (`isHearthWiki`): the daemon wiki's, until a place-named slug swaps in. */
 export const HEARTH_WIKI_SLUG: string = DAEMON_WIKI_SLUG;
 
-/**
- * THE HERM WIKI: the work floor's own wiki, whose island judges the floor ledger (`floorJudgeSlugs`) and holds the herm's records
- * (`lar:///ha.ka.ba/herm/…`). Its realm stands a working layer the way a daemon face stands its own: the PLACE holds it (the floor's
- * own document, `floor/slot/herm/working`), granted by the vessel under every face and under none, never gated on a realm seat.
- */
-export const HERM_WIKI_SLUG = "herm";
+export { HERM_WIKI_SLUG } from "./lar-uris.js";
 
 /** Whether `slug` names the herm wiki, whose working layer the place holds ({@link HERM_WIKI_SLUG}). */
 export function isHermWiki(slug: string): boolean {

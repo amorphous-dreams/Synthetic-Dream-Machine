@@ -38,6 +38,9 @@ describe("a navigation that carries an address", () => {
     expect(String(page.wiki.getTiddler("$:/temp/lares/alert/refused/navigate")?.fields["text"])).toContain("it sleeps");
     page.navigate("mara:lar://yard/#Room%204");
     expect(asks.length).toBe(1);
+    // The herm answers under every face, named as a realm, with no label record behind it.
+    page.navigate("herm:lar:///ha.ka.ba/lares/api/pono/lar-uri");
+    expect(asks[1]).toEqual(["route", { action: "open", wiki: "herm", title: "lar:///ha.ka.ba/lares/api/pono/lar-uri" }]);
     const f = fixture(["notes", "yard"], "notes");
     expect(f.navigate("lar://yard/#Room%204")["navigateTo"]).toBe("");
     expect(String(f.wiki.getTiddler("$:/temp/lares/alert/refused/navigate")?.fields["text"])).toContain("navigate-other-wiki");

@@ -650,3 +650,10 @@ export function islandEventPlaced(listenable: string, payload: Record<string, un
 }
 
 export const LARES_LARARIUM_FORGE_PLUGIN_URI = `${HOUSE_PLUGINS_PREFIX}lares/lararium-forge`;
+
+/**
+ * THE HERM WIKI: the work floor's own wiki, whose island judges the floor ledger (`floorJudgeSlugs`) and holds the herm's records
+ * (`lar:///ha.ka.ba/herm/…`). Its realm stands a working layer the way a daemon face stands its own: the PLACE holds it (the floor's
+ * own document, `floor/slot/herm/working`), granted by the vessel under every face and under none, never gated on a realm seat.
+ */
+export const HERM_WIKI_SLUG = "herm";

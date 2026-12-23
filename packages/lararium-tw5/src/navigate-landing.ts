@@ -7,6 +7,7 @@
  */
 import { foldAddressParams } from "@lararium/mesh/address-fold";
 import { ISLAND_LABELS_FILTER, ISLAND_LABEL_PREFIX, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
+import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 
 export interface NavWiki {
   filterTiddlers(filter: string): string[];
@@ -22,9 +23,10 @@ const DOOR_SPACE = "default";
 
 export function landingOf(wiki: NavWiki, title: string, here: string = DOOR_SPACE): Landing {
   const labels = wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {});
-  // THE WIKI THE GLASS STANDS IN names itself to the book even where no label record rests for it.
-  if (here !== DOOR_SPACE && !labels.some((l) => l["space"] === here)) labels.push({ title: `${ISLAND_LABEL_PREFIX}worn/${here}`, owner: "worn", slug: here, petname: here, space: here });
-  const book = islandBookOfRecords(labels);
+  // The wiki the glass stands in, and the herm that stands under every face, name themselves to the book even where no label record rests.
+  for (const space of new Set([here, HERM_WIKI_SLUG]))
+    if (space !== DOOR_SPACE && !labels.some((l) => l["space"] === space)) labels.push({ title: `${ISLAND_LABEL_PREFIX}worn/${space}`, owner: "worn", slug: space, petname: space, space });
+  const book = islandBookOfRecords(labels, { realms: [{ owner: HERM_WIKI_SLUG, slug: HERM_WIKI_SLUG }] });
   const folded = foldAddressParams({ title }, book);
   if (folded.refusal !== undefined) return { refused: folded.refusal.reason, detail: folded.refusal.detail };
   const recipe = folded.params["recipe"];
