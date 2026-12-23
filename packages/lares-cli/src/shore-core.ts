@@ -5,6 +5,7 @@
  * sensed on disk; `lares ingest apply=true` asks its settle word.
  */
 
+import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
 import { summaryOutput, type SubmitResult } from "./verb-result.js";
 import { runVerb } from "./verb-call.js";
 import { OutcomeUnknown } from "./local-connector.js";
@@ -187,7 +188,7 @@ const refusedAt = (island: ShoreIsland, a: ShoreAnswer): ShoreAnswer =>
  *            ride one at a time and each island's ask holds until that island answers; an ask whose socket
  *            went names that island unsettled (`settle-unanswered`, with its request id), and no page re-asks
  *            on a pause. An island whose composition mounts no layer for the bag (`bag-unmounted`) refuses the
- *            settle only where no other island read the carrier. The settle ends where every page stands answered or an island refuses or goes silent
+ *            settle only where no other island read the carrier; the bag's own wiki, asleep or not, gets asked last. The settle ends where every page stands answered or an island refuses or goes silent
  *   answers  (`restore`, `remove`) go to the island whose list holds the pending removals the answer names
  *            (by carrier, by bag, or all).
  *            Where several islands hold it, or a set splits across them, the answer refuses by name
@@ -243,14 +244,19 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
     const reading = new Map<string, Set<(typeof kinds)[number]>>();
     let shore = false; let mirrored = false; let requestId: string | undefined;
     // AN ISLAND WHOSE COMPOSITION MOUNTS NO LAYER FOR THE BAG reads none of the page's carriers (`bag-unmounted`: the herm holds
-    // house canon's mirror and reads it through the floor). Another island may read them, so the refusal waits on the whole page.
+    // house canon's mirror and reads it through the floor). Another island may read them, so the refusal waits on the whole page,
+    // and the bag's OWN wiki gets asked last: it stacks the bag as its canon, and the ask wakes it where it sleeps.
+    const ownSlug = wikiSlugOfBag(String(shoreArgs["bag"] ?? ""));
+    const own: ShoreIsland | null = !ownSlug ? null : `wiki:${ownSlug}`;
     let unmounted: ShoreAnswer | null = null;
     // SETTLE BY EVIDENCE. The unit of work: one page at one island, asked once and held until the island answers it
     // (the island answers once the projection those records cause has run). Pages ride in order. An ask whose socket
     // went names that island unsettled by its request id and ends the settle there: no re-ask, no pause. The caller,
     // a person or a spirit, may interrupt the held ask.
     for (const page of pages) {
-      for (const island of reach) {
+      const unread = (): boolean => (page as Array<{ uri?: unknown }>).some((c) => !reading.has(String(c?.uri)));
+      for (const island of own === null || reach.includes(own) ? reach : [...reach, own]) {
+        if (!reach.includes(island) && (unmounted === null || !unread())) continue;
         let answer: ShoreAnswer;
         try {
           answer = await ask(island)({ ...shoreArgs, carriers: page });
@@ -293,7 +299,7 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
         }
       }
       // A carrier no island read stands unsettled, and the island that could not see its layer says so by name.
-      if (unmounted !== null && (page as Array<{ uri?: unknown }>).some((c) => !reading.has(String(c?.uri)))) return unmounted;
+      if (unmounted !== null && unread()) return unmounted;
     }
     // ONE READING PER CARRIER, whichever islands mirror its bag.
     let settledCount = 0, elsewhereCount = 0, supersededCount = 0;

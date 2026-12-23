@@ -5,6 +5,7 @@
  * and read-only under every recipe, every record's envelope resting by its CID. A bag declared under `public` (the referee's `contract` bag) never rides the public floor. Non-carrier `.md`, `.md.meta` and `.txt` files
  * stay outside it. The bake reads the checkout it builds from (`repoRoot`), never a house root.
  */
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { carrierFiles, declaresCarrier, forgetCarrierFiles, rootMetaFields, deserializeCarrier } from "@lararium/tw5";
@@ -42,8 +43,20 @@ type Items = Record<string, { tiddler: { title: string; [key: string]: unknown }
 
 /** The floor's carrier paths under the keyed bags, as the tracked walk names them (each bag's root `meta.mem` stays out). */
 function floorCarrierPaths(repoRoot: string, slugs: readonly string[]): string[] {
-  return carrierFiles(repoRoot).filter((path) => slugs.some((slug) => path.startsWith(`bags/${slug}/`) && path !== `bags/${slug}/meta.mem`));
+  return carrierFiles(repoRoot, "bags").filter((path) => slugs.some((slug) => path.startsWith(`bags/${slug}/`) && path !== `bags/${slug}/meta.mem`));
 }
+
+/** A file's bytes by their sha-256, native: one read hashes the whole canon. */
+const digestOf = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
+
+/** One carrier as its bytes read: the title it declares and its records, frozen, since every later cut hands them out again. */
+interface CarrierReading { readonly digest: string; readonly title: string; readonly records: readonly (Record<string, unknown> & { title: string })[] }
+
+/**
+ * EACH CARRIER'S LAST READING, by its path on disk. The bytes decide a reading, so an unmoved file answers from here and a re-cut
+ * parses only what moved. A refused carrier rests nothing here and refuses again, and a file that left the canon leaves here too.
+ */
+const READINGS = new Map<string, CarrierReading>();
 
 /** What one read of the checkout's canon captured: the entries by bag, and the carrier paths it read with each one's byte digest. */
 export interface CheckoutCanon {
@@ -84,6 +97,14 @@ export function readCheckoutCanon(repoRoot: string, opts: { readonly fresh?: boo
     let bytes: Uint8Array;
     try { bytes = new Uint8Array(readFileSync(join(repoRoot, path))); }
     catch (error) { throw new Error(`[genesis-floor] carrier read refused ${path}: ${String(error)}`); }
+    const digest = digestOf(bytes);
+    const at = join(repoRoot, path);
+    const held = READINGS.get(at);
+    const take = (reading: CarrierReading): void => {
+      titles[bag]!.add(reading.title);
+      for (const item of reading.records) { titles[bag]!.add(item.title); bags[bag]![item.title] = { tiddler: item }; }
+    };
+    if (held?.digest === digest) { paths.push(path); digests[path] = digest; take(held); continue; }
     const text = new TextDecoder().decode(bytes);
     if (!declaresCarrier(text)) {
       // The walk named it a carrier; bytes read now that declare none mean the file moved mid-read or lost its frame.
@@ -91,10 +112,9 @@ export function readCheckoutCanon(repoRoot: string, opts: { readonly fresh?: boo
       continue;
     }
     paths.push(path);
-    digests[path] = sha256HexBytesSync(bytes);
+    digests[path] = digest;
     const declaredTitle = rootMetaFields(text).title;
     if (typeof declaredTitle !== "string" || !declaredTitle) throw new Error(`[genesis-floor] carrier title absent ${path}`);
-    titles[bag]!.add(declaredTitle);
     const relative = path.slice(`bags/${bag}/`.length).replace(/\.(?:mem|tid)$/, "");
     const pathTitle = `lar:///${relative}`;   // the path under the bag spells the uri-path, root first
     const mapped = carrierBaseRelPath(declaredTitle);
@@ -107,12 +127,12 @@ export function readCheckoutCanon(repoRoot: string, opts: { readonly fresh?: boo
     let reading;
     try { reading = deserializeCarrier(text, { title: declaredTitle }); }
     catch (error) { throw new Error(`[genesis-floor] carrier deserialize refused ${path}: ${String(error)}`); }
-    for (const fields of reading.records) {
-      const item = fields as Record<string, unknown> & { title: string };
-      titles[bag]!.add(item.title);
-      bags[bag]![item.title] = { tiddler: item };
-    }
+    const fresh: CarrierReading = { digest, title: declaredTitle, records: reading.records.map((fields) => Object.freeze(fields as Record<string, unknown> & { title: string })) };
+    READINGS.set(at, fresh);
+    take(fresh);
   }
+  const read = new Set(paths.map((path) => join(repoRoot, path)));
+  for (const at of READINGS.keys()) if (at.startsWith(join(repoRoot, "bags/")) && !read.has(at)) READINGS.delete(at);
   // ONE TITLE, ONE BAG: the floor stacks its bags as peers, so a title two bags carry would read by stack order alone.
   const owner = new Map<string, string>();
   for (const slug of slugs) for (const title of titles[slug]!) {
@@ -144,12 +164,10 @@ export function carrierRecordCid(text: string, title: string): string | null {
  */
 export function checkoutCanonStands(repoRoot: string, read: Pick<CheckoutCanon, "slugs" | "paths" | "digests">): boolean {
   forgetCarrierFiles(repoRoot);
-  const now = floorCarrierPaths(repoRoot, read.slugs).filter((path) => {
-    try { return declaresCarrier(readFileSync(join(repoRoot, path), "utf8")) !== null; } catch { return true; }
-  }).sort();
+  const now = floorCarrierPaths(repoRoot, read.slugs).sort();
   if (now.length !== read.paths.length || now.some((path, i) => path !== read.paths[i])) return false;
   return now.every((path) => {
-    try { return sha256HexBytesSync(new Uint8Array(readFileSync(join(repoRoot, path)))) === read.digests[path]; } catch { return false; }
+    try { return digestOf(readFileSync(join(repoRoot, path))) === read.digests[path]; } catch { return false; }
   });
 }
 
