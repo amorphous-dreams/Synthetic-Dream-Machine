@@ -40,7 +40,7 @@ function rig() {
 describe("each hat reached by name: the island's per-face lane", () => {
   it("the lane carries the family listing and the tiddler door's engine verbs", () => {
     expect([...FACE_ENGINE_VERBS].sort()).toEqual(["msg", "oracle-cast", "tiddler-delete", "tiddler-get", "tiddler-put", "tiddler-rename", "wiki-filter", "wiki-parse", "wiki-render", "wiki-status"]);
-    // ONE DOOR READS AND WRITES: a lit sibling reads, lands and removes through the tiddler door; the internal `meme-get` rides no lane.
+    // ONE DOOR READS AND WRITES: a lit sibling reads, lands and removes through the tiddler door.
     expect([...FACE_LANE_VERBS].sort()).toEqual(["meme-list", ...FACE_ENGINE_VERBS].sort());
   });
 

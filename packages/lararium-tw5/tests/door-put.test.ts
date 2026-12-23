@@ -196,8 +196,9 @@ describe("a put at an older version", () => {
   test("a leave lands once by its own mark, whatever landed since: no page overwritten, no words appended twice", async () => {
     const h = historyRig({ lane: true });
     const base = (await h.put({ title, text: "read", create: true }))["base"];
-    const left = [{ title, text: "first", base, leftId: "1" }, { title, text: "second", base, leftId: "2" }, { title, append: "tail", leftId: "3" }, { title: `${title}/new`, create: true, text: "made", leftId: "4" }];
+    const left = [{ title, text: "first", base, leftId: "1" }, { title, text: "second", base, leftId: "2" }, { title, append: "tail", leftId: "3" }, { title: `${title}/new`, create: true, text: "made", leftId: "4" }, { title: A_SLOT, append: "tail", leftId: "5" }];
     await h.put({ title, text: "moved" });
+    await h.put({ title: MEME, text: memeText(["a"]) });
     for (const leave of left) expect(await h.put({ ...leave, leftBy: "steward" })).toMatchObject({ decision: "put" });
     await h.put({ title, text: "newest" });
     const settled = h.heads();

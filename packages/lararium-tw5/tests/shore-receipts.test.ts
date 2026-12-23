@@ -13,7 +13,8 @@ import { afterDispatch, draftBag, plainDoc, shoreRig, turns, workingBag, type Ri
 import { toLarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 import { HAND_ACT, shoreRecordHash, shoreRecordHashRuns, type ShoreVotum } from "../src/island-adaptor.js";
-import { makeCarrierActReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
+import { MEME, memeText } from "./door-rig.js";
+import { makeCarrierActReactor, makeTiddlerDeleteReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import { seatShore } from "../src/island-recipe.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 
@@ -73,6 +74,21 @@ describe.skipIf(wikiSkip)(`receipts where an act or a votum moves a record${skip
       await settle(r);
       expect(shoreRecordHashRuns() - digests, "no act asked, so no digest").toBe(0);
       expect(r.adaptor.collects("acts/other#r2")).toBe(false);
+    } finally { await r.stop(); }
+  }, 120_000);
+
+  test("a family an act lands and removes in one bag answers a receipt for each of its records", async () => {
+    const r = await shoreRig();
+    try {
+      seatShore(r.engine, r.adaptor);
+      const opts: TiddlerVerbOptions = { composite: r.composite, tw5: r.engine }, bag = { bag: workingBag, because: "custody", title: MEME };
+      const during = async (requestId: string, run: (by: VerbContext) => Promise<unknown>) => {
+        const asked = r.adaptor.collectReceipts(`call#${requestId}`);
+        await run(ctx(requestId));
+        return (await asked.done()).map((receipt) => [receipt.kind, receipt.title]).sort();
+      };
+      expect(await during("r1", (by) => makeTiddlerPutReactor(opts)({ ...bag, text: memeText(["a"]) }, by))).toEqual([["save", MEME], ["save", `${MEME}#/a`]]);
+      expect(await during("r2", (by) => makeTiddlerDeleteReactor(opts)({ ...bag, family: true }, by))).toEqual([["delete", MEME], ["delete", `${MEME}#/a`]]);
     } finally { await r.stop(); }
   }, 120_000);
 

@@ -1,10 +1,10 @@
 {
   "//": "Per-package ceilings of test type errors (tools/typecheck-tests-witness.sh). A ceiling only lowers; the end state reads every ceiling 0 and the witness runs --strict.",
   "ceilings": {
-    "lararium-browser": 92,
+    "lararium-browser": 86,
     "lararium-keyhive": 100,
-    "lararium-mesh": 240,
-    "lararium-node": 420,
+    "lararium-mesh": 234,
+    "lararium-node": 414,
     "lararium-tw5": 131,
     "lararium-web": 62,
     "lares-cli": 10

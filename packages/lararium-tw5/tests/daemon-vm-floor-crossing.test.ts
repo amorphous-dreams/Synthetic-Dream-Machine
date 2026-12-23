@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
-import { makeMemeGetReactor, type MemeVerbOptions } from "../src/meme-verbs.js";
+import { makeMemeListReactor, type MemeVerbOptions } from "../src/meme-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { openDaemonVmCore, type DaemonVmHost } from "../src/daemon-vm-core.js";
 
@@ -159,6 +159,6 @@ test("the persona plane stays outside the daemon composite", async () => {
     expect(core.personaPlane).toEqual({ bagId, handle: personaHandle });
     const opts = { composite: core.composite, tw5: { $tw: { wiki: {} } } } as unknown as MemeVerbOptions;
     const ctx = { invocation: { requestId: "test" }, cap: async () => ({ ok: true }) } as unknown as VerbContext;
-    await expect(makeMemeGetReactor(opts)({ bag: bagId, uri: "lar:///acts/example" }, ctx)).rejects.toThrow(/wiki-layer-unstacked/);
+    await expect(makeMemeListReactor(opts)({ bag: bagId }, ctx)).rejects.toThrow(/wiki-layer-unstacked/);
   } finally { core.dispose(); ports.forEach((port) => port.close()); await repo.shutdown(); }
 });

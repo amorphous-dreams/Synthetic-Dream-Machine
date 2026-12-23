@@ -19,9 +19,10 @@ import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tidd
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
-import { makeMemeGetReactor, makeMemeProjectReactor, type MemeVerbOptions } from "../src/meme-verbs.js";
+import { makeMemeProjectReactor, type MemeVerbOptions } from "../src/meme-verbs.js";
 import { makeTiddlerPutReactor, makeTiddlerDeleteReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import { memeFaceOf } from "../src/modules/meme-face.js";
+import { storeMemeSink } from "../src/meme-sinks.js";
 import { EMPTY_BODY_CODE, holdsUnreadPointer, placeMeme, readMeme, removeMeme, type MemeSink } from "../src/place-meme.js";
 import type { TiddlerFields } from "../src/deserializer.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
@@ -244,6 +245,9 @@ function wikiWithWorkingLayer(slug: string, storeOf: (bag: string) => LarTiddler
   return { opts, working };
 }
 
+/** What rests under a title in one layer, composed as every read composes it. */
+const readBack = (working: LarTiddlerStore, uri: string) => readMeme(uri, storeMemeSink(working, wikiSlotUri("lares", "working"), { kind: "lares-verb", requestId: "read" }));
+
 describe("a put then a read on a wiki's working layer", () => {
   const SLOT = wikiSlotUri("lares", "working");
   for (const [storeName, storeOf] of STORES) for (const [name, body] of BARE_BODIES) {
@@ -254,8 +258,7 @@ describe("a put then a read on a wiki's working layer", () => {
       expect(receipt["recipe"]).toBeUndefined();
       expect((await working.get(URI))?.tiddler["text"]).toBe(body);
 
-      const got = await makeMemeGetReactor(opts)({ recipe: "lares", uri: URI }, ctx("r2"));
-      const meme = got["meme"] as { text: string; canonicalHash: string } | null;
+      const meme = await readBack(working, URI);
       expect(meme).not.toBeNull();
       expect(meme!.text).toBe(body);
       expect(meme!.canonicalHash).toBe(carrierHash(body));
@@ -263,20 +266,19 @@ describe("a put then a read on a wiki's working layer", () => {
   }
 
   test("a delete removes the bare hold from the working layer", async () => {
-    const { opts } = wikiWithWorkingLayer("lares");
+    const { opts, working } = wikiWithWorkingLayer("lares");
     await makeTiddlerPutReactor(opts)({ recipe: "lares", bag: SLOT, because: "custody", title: URI, text: "a body\n" }, ctx());
-    expect((await makeMemeGetReactor(opts)({ recipe: "lares", uri: URI }, ctx("r3")))["meme"]).not.toBeNull();
+    expect(await readBack(working, URI)).not.toBeNull();
     const gone = await makeTiddlerDeleteReactor(opts)({ recipe: "lares", bag: SLOT, because: "custody", title: URI }, ctx("r4"));
     expect(gone).toMatchObject({ decision: "removed", bag: SLOT, mode: "plain" });
-    expect((await makeMemeGetReactor(opts)({ recipe: "lares", uri: URI }, ctx("r5")))["meme"]).toBeNull();
+    expect(await readBack(working, URI)).toBeNull();
   });
 
   test("CONTROL: a framed carrier founds its family and reads back with the hash the put reported", async () => {
-    const { opts } = wikiWithWorkingLayer("lares");
+    const { opts, working } = wikiWithWorkingLayer("lares");
     const receipt = await makeTiddlerPutReactor(opts)({ recipe: "lares", bag: SLOT, because: "custody", title: URI, text: framed(URI, ["a"]) }, ctx());
     expect(receipt).toMatchObject({ decision: "put", position: "root", landed: expect.arrayContaining([URI, `${URI}#/a`]) });
-    const got = await makeMemeGetReactor(opts)({ recipe: "lares", uri: URI }, ctx("r2"));
-    const meme = got["meme"] as { text: string; canonicalHash: string };
+    const meme = (await readBack(working, URI))!;
     expect(meme.canonicalHash).toBe(receipt["canonicalHash"]);
     expect(meme.text).toContain("<<~ ahu slot=`#/a`>>");
   });
@@ -289,16 +291,7 @@ describe("a put then a read on a wiki's working layer", () => {
     expect(await working.listVisible()).toEqual([]);
   });
 
-  test("REFUSAL: meme-get over a pointer whose body rests in the content tier refuses by name", async () => {
-    const { opts, working } = wikiWithWorkingLayer("lares");
-    await working.put({ tiddler: { title: URI, type: "image/png", _is_skinny: "yes", textCid: "ab".repeat(32) }, meta: {} }, { kind: "lares-verb", requestId: "seed" }, { bag: wikiSlotUri("lares", "working") });
-    const refusal = await makeMemeGetReactor(opts)({ recipe: "lares", uri: URI }, ctx("r2")).catch((e: unknown) => e) as { name?: string; reason?: string; message?: string };
-    expect(refusal.name).toBe("VerbRefusal");
-    expect(refusal.reason).toBe("pointer-body");
-    expect(refusal.message).toContain(URI);
-  });
-
-  test("REFUSAL: meme-project over that pointer refuses under the same name, and the in-VM face read refuses too", async () => {
+  test("REFUSAL: a projection over a pointer whose body rests in the content tier refuses by name, and the in-VM face read refuses too", async () => {
     const { opts, working } = wikiWithWorkingLayer("lares");
     await working.put({ tiddler: { title: URI, type: "image/png", _is_skinny: "yes", textCid: "ab".repeat(32) }, meta: {} }, { kind: "lares-verb", requestId: "seed" }, { bag: wikiSlotUri("lares", "working") });
     const refusal = await makeMemeProjectReactor(opts)({ recipe: "lares", uri: URI, to: "md" }, ctx("r2")).catch((e: unknown) => e) as { name?: string; reason?: string };

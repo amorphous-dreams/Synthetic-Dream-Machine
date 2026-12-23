@@ -148,16 +148,32 @@ describe("a delete from one bag's own store", () => {
     expect(await h.del({ title, base: "sha256-0000" })).toMatchObject({ decision: "removed" });
   });
 
-  test("a left delete lands once by its own mark: the page that came back stands", async () => {
-    const h = historyRig({ lane: true });
-    await h.put({ title, text: "first", create: true });
-    expect(await h.del({ title, leftBy: "steward", leftId: "d1" })).toMatchObject({ decision: "removed", tombstoned: [title] });
-    expect(await h.held(title), "the words stay under the mark").toEqual({ text: "first", deleted: true });
-    await h.put({ title, text: "the page came back" });
-    const settled = h.heads();
-    expect(await h.del({ title, leftBy: "steward", leftId: "d1" })).toMatchObject({ decision: "absent", already: "votum:d1" });
-    expect([h.heads(), await h.held(title)]).toEqual([settled, { text: "the page came back", deleted: false }]);
-    expect(await h.del({ title, leftBy: "steward", leftId: "d2" })).toMatchObject({ decision: "removed" });
+  describe.each([["another face's lane", true], ["a layer of the worn wiki", false]])("a left delete over %s lands once by its own mark, and what came back stands", (_road, lane) => {
+    test.each([
+      ["a page", { title }, { title, text: "it came back" }],
+      ["a family", { title: MEME, family: true }, { title: MEME, text: memeText(["a", "b"]) }],
+      ["one slot", { title: B_SLOT }, { title: MEME, text: memeText(["a", "b"]) }],
+    ])("%s", async (_what, gone, back) => {
+      const h = historyRig({ lane });
+      await h.put({ ...back, create: true });
+      const left = { ...gone, leftBy: "steward", leftId: "d1" };
+      expect(await h.del(left)).toMatchObject({ decision: "removed" });
+      expect((await h.held(gone.title))?.deleted).not.toBe(false);
+      await h.put(back);
+      const settled = h.heads();
+      expect(await h.del(left)).toMatchObject({ decision: "absent", already: "votum:d1" });
+      expect([h.heads(), (await h.held(gone.title))?.deleted]).toEqual([settled, false]);
+      expect(await h.del({ ...left, leftId: "d2" })).toMatchObject({ decision: "removed" });
+    });
+  });
+
+  test.skipIf(wikiSkip)("over canon, a mark keeps the lower words hidden: each member canon holds is set aside, any other leaves whole", async () => {
+    r = await rig();
+    await r.family("a", "b");
+    await r.hold(CANON, MEME, A_SLOT);
+    await r.hold(DAEMON, MEME, A_SLOT, B_SLOT);
+    expect(await r.del({ bag: "daemon", because: "custody", title: MEME, family: true })).toMatchObject({ decision: "removed", tombstoned: [MEME, A_SLOT], retracted: [B_SLOT] });
+    expect([await r.layer(DAEMON, MEME), await r.layer(DAEMON, B_SLOT), r.stands(MEME), await r.layer(CANON, A_SLOT)]).toEqual(["(kapae)", null, false, expect.stringContaining("body of a")]);
   });
 
   test.skipIf(wikiSkip)("takes the wiki's law with a reason named: a root asks `family`, a slot leaves by the cut, a mode refuses", async () => {
