@@ -404,9 +404,11 @@ export function wikiWearsNext(tw5: object, title: string, face: string | null | 
  * mounted no shore takes the act in its own memory alone.
  */
 export async function wikiLandsWhole(tw5: object, act: WholeAct): Promise<void> {
+  act.fence?.look();
   const shore = adaptors.get(tw5 as TW5Engine);
   if (shore) return shore.landWhole(act);
   enterWhole(tw5 as TW5Engine, act);
+  act.fence?.took([...act.puts.map((put) => put["title"]!), ...act.leaves]);
 }
 
 /** True where a hand of `title` still waits on its save in the shore over this engine (`IslandAdaptor.unsentHand`). */
