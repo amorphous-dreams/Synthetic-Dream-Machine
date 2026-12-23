@@ -3,7 +3,7 @@
  *
  * The order rides the scripted island's own answers: it acks its teardown and answers its calls when the test says. No clock.
  */
-import { describe, test, expect } from "vitest";
+import { describe, test, expect, vi } from "vitest";
 import { VesselIslandPoolCore } from "../src/vessel-island-pool-core.js";
 import { mkEa, mkTeardownAck, mkWikiVerbResult } from "../src/island-protocol.js";
 import type { VesselIslandHost, VesselWorkerHandle } from "../src/vessel-host.js";
@@ -155,6 +155,28 @@ describe("calls that arrive while a seat moves", () => {
     expect(await held).toEqual({ landed: true });
   });
 
+  test("a call held behind a parked one says so at once, naming the wiki and both calls; a held call behind no parked one stays quiet", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { pool, islands } = scriptedHost();
+    await pool.mountWiki(WIKI, spec("automerge:old"));
+    const parked = pool.placeWikiVerb(WIKI, { ...verb, verb: "LOAD" });
+    const moving = pool.replaceSpec(WIKI, spec("automerge:new"));
+    await turns();
+    const held = pool.placeWikiVerb(WIKI, { ...verb, verb: "MOVE" });
+    const lines = () => warn.mock.calls.map((c) => String(c[0])).filter((l) => l.includes("held"));
+    expect(lines()).toHaveLength(1);
+    for (const word of [WIKI, "LOAD", "MOVE", "endIsland"]) expect(lines()[0]).toContain(word);
+    islands[0]!.answer();
+    await parked; await turns();
+    const quiet = pool.placeWikiVerb(WIKI, { ...verb, verb: "COPY" });   // the old island tears down: nothing parks on it
+    expect(lines()).toHaveLength(1);
+    islands[0]!.ack();
+    await moving; await turns();
+    islands[1]!.answer();
+    await Promise.all([held, quiet]);
+    warn.mockRestore();
+  });
+
   test("a wiki that cooled while its move waited stays cold, on the moved spec", async () => {
     const { pool, islands } = scriptedHost();
     await pool.mountWiki(WIKI, spec("automerge:old"));
@@ -240,5 +262,16 @@ describe("a remount whose new island fails", () => {
     expect(await moving).toMatch(/pinned wiki stands down.*planted/s);
     expect(pool.has(WIKI)).toBe(false);
     expect(told.at(-1)).toMatchObject({ type: "port:gone", reason: "island-down" });
+  });
+
+  test("a failed move spends none of the wiki's mount tries: three references may still try", async () => {
+    const { pool, islands } = scriptedHost({ failMounts: [1, 2, 3, 4] });
+    await pool.mountWiki(WIKI, spec("automerge:old"), { pinned: true });
+    const moving = pool.replaceSpec(WIKI, spec("automerge:new")).catch((e: Error) => e.message);
+    await turns();
+    islands[0]!.ack();
+    expect(await moving).toContain("stands down");
+    for (const _ of [1, 2]) await expect(pool.ensureWiki(WIKI)).rejects.toThrow(/planted/);
+    expect(await pool.ensureWiki(WIKI)).toBe(true);
   });
 });

@@ -163,6 +163,64 @@ describe("a move that waits, and one that fails", () => {
   });
 });
 
+describe("a moved wiki comes back through the collector", () => {
+  test("one that cooled mid-move with a call held for it counts as resident again, so it can cool", async () => {
+    const v = vessel({ workingUrl: url("shared"), writeSlot: "personal" });
+    await v.cap.ensureActive("garden");
+    const parked = v.pool.placeWikiVerb("garden", { verb: "put", args: {}, requestedBy: "t" }).catch(() => "went down");
+    v.seatMoves({ workingUrl: url("shared") });
+    await v.cap.ensureActive("garden");
+    const held = v.pool.placeWikiVerb("garden", { verb: "put", args: {}, requestedBy: "t" });
+    await v.residency.cool("garden", "reclaimed");
+    expect(await parked).toBe("went down");
+    await vi.waitFor(() => expect(v.parked).toHaveLength(2));
+    v.parked[1]!();
+    await held;
+    expect(v.pool.has("garden")).toBe(true);
+    expect(await v.residency.cool("garden", "reclaimed"), "the collector still holds it").toBe(true);
+    expect(v.pool.has("garden")).toBe(false);
+    await v.pool.disposeAll();
+  });
+
+  test("one the collector cools while its old island tears down counts too", async () => {
+    const v = vessel({ workingUrl: url("shared"), writeSlot: "personal" });
+    await v.cap.ensureActive("garden");
+    const unmount = v.pool.unmountWiki.bind(v.pool);
+    let cooling: Promise<boolean> | null = null, first = true;
+    v.pool.unmountWiki = (id, why) => { const end = unmount(id, why); if (first) { first = false; cooling = v.residency.cool("garden", "reclaimed"); } return end; };
+    v.seatMoves({ workingUrl: url("shared") });
+    await v.cap.ensureActive("garden");
+    await cooling;
+    expect(v.booted).toHaveLength(2);
+    expect(v.pool.has("garden")).toBe(true);
+    expect(await v.residency.cool("garden", "reclaimed")).toBe(true);
+    await v.pool.disposeAll();
+  });
+});
+
+describe("a held wiki whose new island fails", () => {
+  test("comes back on a second mount", async () => {
+    const v = vessel({ workingUrl: url("shared"), writeSlot: "personal" }, { failMounts: [1] });
+    expect((await v.cap.hold("garden", "face-ada")).ok).toBe(true);
+    v.seatMoves({ workingUrl: url("shared") });
+    await vi.waitFor(() => { expect(v.booted).toHaveLength(3); expect(v.pool.has("garden")).toBe(true); });
+    expect(v.booted[2]!.grants["writeSlot"]).toBeUndefined();
+    await v.pool.disposeAll();
+  });
+
+  test("where both mounts fail, the words name who holds it", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const v = vessel({ workingUrl: url("shared"), writeSlot: "personal" }, { failMounts: [1, 2] });
+    await v.cap.hold("garden", "face-ada");
+    v.seatMoves({ workingUrl: url("shared") });
+    const words = await vi.waitFor(() => { const line = warn.mock.calls.map((c) => String(c[0])).find((l) => l.startsWith("[wiki-activation]")); expect(line).toBeDefined(); return line!; });
+    warn.mockRestore();
+    expect(words).toContain("stands down");
+    expect(words).toContain("face-ada");
+    await v.pool.disposeAll();
+  });
+});
+
 describe("a read wakes a wiki and mints nothing", () => {
   test("the wake asks no mint and lays only what stands; a person's opening then mints, and the island lays every layer", async () => {
     const v = vessel({ workingUrl: null });

@@ -41,8 +41,8 @@ export interface ActivationPool {
   onSpecKept(listener: (wikiId: string) => void): () => void;
   keptSpec(wikiId: string): WikiMountSpec | null;
   keptWikis(): string[];
-  /** `onParked` fires where the move waits on a call parked on the standing island. */
-  replaceSpec(wikiId: string, spec: WikiMountSpec, onParked?: () => void): Promise<unknown>;
+  /** `wake` mounts the wiki again, `held` says whether anyone holds it, and `onParked` fires where the move waits on a parked call. */
+  replaceSpec(wikiId: string, spec: WikiMountSpec, by?: { readonly wake?: () => Promise<unknown>; readonly held?: () => boolean; readonly onParked?: () => void }): Promise<unknown>;
   forgetSpec(wikiId: string): Promise<void>;
 }
 
@@ -144,7 +144,15 @@ export function makeWikiActivationCap(
     parked.set(wikiId, mark);
     return mark;
   };
-  const replace = (wikiId: string, spec: WikiMountSpec): Promise<unknown> => pool.replaceSpec(wikiId, spec, () => parkedAt(wikiId).fire());
+  // Every wake runs through the ONE collector, a moved wiki's too, so the cap counts each island that stands.
+  const wake = async (wikiId: string): Promise<void> => {
+    await residency.touch(wikiId, "wiki");
+    // A grain the collector still reads warm hydrates nothing on a touch, though its island went down: the pool mounts it.
+    if (!pool.has(wikiId)) await pool.ensureWiki(wikiId);
+  };
+  const replace = (wikiId: string, spec: WikiMountSpec): Promise<unknown> => pool.replaceSpec(wikiId, spec, {
+    wake: () => wake(wikiId), held: () => holds.has(wikiId), onParked: () => parkedAt(wikiId).fire(),
+  });
   const turn = <T>(wikiId: string, act: () => Promise<T>): Promise<T> => {
     const run = (turns.get(wikiId) ?? Promise.resolve()).then(act);
     const tail: Promise<unknown> = run.catch(() => {}).finally(() => { if (turns.get(wikiId) === tail) { turns.delete(wikiId); parked.delete(wikiId); } });
@@ -171,7 +179,7 @@ export function makeWikiActivationCap(
   };
 
   const moveFailed = (wikiId: string, err: unknown): void => {
-    console.warn(`[wiki-activation] ${wikiId} ${pool.has(wikiId) ? "keeps the seat it mounted on" : "stands down"}: ${err instanceof Error ? err.message : String(err)}`);
+    console.warn(`[wiki-activation] ${wikiId} ${pool.has(wikiId) ? "keeps the seat it mounted on" : `stands down${holds.has(wikiId) ? ` under ${[...holds.get(wikiId)!].join(", ")}, who hold it` : ""}`}: ${err instanceof Error ? err.message : String(err)}`);
   };
 
   // The one activation chokepoint — closed over so `hold` and the method share it
@@ -209,9 +217,7 @@ export function makeWikiActivationCap(
     // Heat the grain through the ONE collector: `touch` marks it wela (its
     // onHydrate mounts the now-known grain via pool.ensureWiki, single-flight) and
     // enforces the wiki cap (onEvict unmounts the LRU wiki). Local-first act.
-    await residency.touch(wikiId, "wiki");
-    // A grain the collector still reads warm hydrates nothing on a touch, though its island went down: the pool mounts it.
-    if (!pool.has(wikiId)) await pool.ensureWiki(wikiId);
+    await wake(wikiId);
     return pool.has(wikiId) ? { ok: true } : { ok: false, cause: "unmounted", detail: wikiId };
   };
 

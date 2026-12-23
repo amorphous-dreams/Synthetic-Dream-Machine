@@ -407,6 +407,13 @@ const sameMount = (a: WikiMountSpec | undefined, b: WikiMountSpec): boolean => {
   return a !== undefined && read(a) === read(b);
 };
 
+/** What the asker of a move brings: its own road for waking the wiki, whether anyone holds it, and an ear for a move that waits on a parked call. */
+export interface MoveBy {
+  readonly wake?: () => Promise<unknown>;
+  readonly held?: () => boolean;
+  readonly onParked?: () => void;
+}
+
 /** One wiki-scope job as a caller places it. */
 type WikiVerbPlacement = { verb: string; args: Record<string, unknown>; requestedBy: string; targets?: string[]; batchMode?: string; asker?: Hand };
 
@@ -467,6 +474,7 @@ export class VesselIslandPoolCore {
   private readonly _pendingWikiVerbs = new Map<string, {
     /** The island the call went to: a lease that drops rejects every call still parked on it. */
     key:     string;
+    verb:    string;
     resolve: (r: Record<string, unknown>) => void;
     reject:  (e: Error) => void;
     /** The seat's call this verb runs inside (`call-touches`): the island's report folds into it. */
@@ -620,11 +628,11 @@ export class VesselIslandPoolCore {
   /**
    * THE KEPT SPEC MOVES (a seat, a share, a layer minted since): the wiki's next mount reads `spec`, and an island standing
    * on other grants goes down and mounts again on these. The calls already parked on it answer first, a call placed from
-   * then on waits for the new island, and the teardown settles every write the old one owes before it leaves. `onParked` fires
-   * where the move waits on a parked call. A wiki this pool never learned keeps nothing. Where no new island stands, this
-   * throws and names the wiki down; a pinned wiki gets a second mount first.
+   * then on waits for the new island, and the teardown settles every write the old one owes before it leaves. A wiki this pool
+   * never learned keeps nothing. Where no new island stands, this throws and names the wiki down; a pinned or held wiki gets a
+   * second mount first.
    */
-  async replaceSpec(wikiId: string, spec: WikiMountSpec, onParked?: () => void): Promise<"unknown" | "kept" | "same" | "remounted"> {
+  async replaceSpec(wikiId: string, spec: WikiMountSpec, by: MoveBy = {}): Promise<"unknown" | "kept" | "same" | "remounted"> {
     const kept = this._mountSpecs.get(wikiId);
     if (!kept) return "unknown";
     this._mountSpecs.set(wikiId, { spec, pinned: kept.pinned });
@@ -636,18 +644,18 @@ export class VesselIslandPoolCore {
     let settled!: () => void;
     this._moves.set(wikiId, new Promise<void>((resolve) => { settled = resolve; }));
     try {
-      if (this._parkedOn(wikiId)) onParked?.();
+      if (this._parkedOn(wikiId)) by.onParked?.();
       await this._callsAnswered(wikiId);
       // Another act took the island down while the move waited (a cooling): the next reference mounts it on the moved spec, and
-      // only a pinned wiki or a held call brings it back here.
+      // only a pinned or held wiki, or a call held here, brings it back now.
       if (!this.has(wikiId) || this._ending.has(wikiId)) {
         await this._ending.get(wikiId);
-        if (!kept.pinned && !this._heldCalls.has(wikiId)) return "kept";
+        if (!kept.pinned && !by.held?.() && !this._heldCalls.has(wikiId)) return "kept";
       } else {
         const end = await this.unmountWiki(wikiId, "island-remounted");
         if (!end.acked) console.warn(`[vessel-pool] ${wikiId}: the island left for its moved seat without settling every write; its own words above name what stayed unsaved`);
       }
-      await this._standAgain(wikiId, kept.pinned);
+      await this._standAgain(wikiId, kept.pinned, by);
       return "remounted";
     } finally {
       this._moves.delete(wikiId);
@@ -656,12 +664,21 @@ export class VesselIslandPoolCore {
     }
   }
 
-  /** Mount the wiki's new island after its old one left: once, and once more for a pinned wiki. A failure names the wiki down. */
-  private async _standAgain(wikiId: string, pinned: boolean): Promise<void> {
+  /**
+   * Mount the wiki's new island after its old one left: once, and once more for a pinned or held wiki. A pinned wiki stands
+   * outside the collector, so the pool mounts it; every other one wakes by the caller's own road. A failure names the wiki
+   * down and spends none of its mount tries: the seat moved, and no reference failed.
+   */
+  private async _standAgain(wikiId: string, pinned: boolean, by: MoveBy): Promise<void> {
+    const failures = this._failuresOf(wikiId);
     let why: unknown;
-    for (let mount = 0; mount < (pinned ? 2 : 1) && !this._disposing; mount++) {
-      try { await this.ensureWiki(wikiId); return; } catch (err) { why = err; }
+    for (let mount = 0; mount < (pinned || by.held?.() ? 2 : 1) && !this._disposing; mount++) {
+      try {
+        if (pinned || !by.wake) await this.ensureWiki(wikiId); else await by.wake();
+        return;
+      } catch (err) { why = err; }
     }
+    if (failures > 0) this._mountFailures.set(wikiId, failures); else this._mountFailures.delete(wikiId);
     const words = why instanceof Error ? why.message : "the pool closes";
     throw new Error(`${pinned ? "this pinned wiki stands down" : "the wiki stands down"}: its old island left for a moved seat and no new one mounted (${words}); the next reference mounts it on the moved seat`);
   }
@@ -1228,7 +1245,13 @@ export class VesselIslandPoolCore {
 
   // ── Wiki-scope job dispatch ──────────────────────────────────────────────────
 
-  /** Place a wiki-scope job into a live island and await the result. While the wiki's seat moves, the job waits for the new island. */
+  /**
+   * Place a wiki-scope job into a live island and await the result. While the wiki's seat moves, the job waits for the new island.
+   *
+   * THE LAW OF THE HOLD: a call placed from inside a wiki call must not wait on that wiki's move, for the move waits on the
+   * outer call. No road places one today, and nothing here detects one: each call held behind a parked one says so by name,
+   * and a person ends the wait with `endIsland`.
+   */
   placeWikiVerb(
     wikiId: string,
     opts: WikiVerbPlacement,
@@ -1238,6 +1261,8 @@ export class VesselIslandPoolCore {
     const move = this._moves.get(wikiId);
     if (!move) return this._placeVerbNow(wikiId, opts, session, call);
     this._heldCalls.set(wikiId, (this._heldCalls.get(wikiId) ?? 0) + 1);
+    const parked = [...this._pendingWikiVerbs.values()].filter((p) => p.key === wikiId).map((p) => p.verb);
+    if (parked.length > 0) console.warn(`[vessel-pool] ${wikiId}: "${opts.verb}" (asked by ${opts.requestedBy}) held for the new island, behind ${parked.map((v) => `"${v}"`).join(", ")} still parked on the old one; if that call waits on this one neither ends, and endIsland frees both`);
     this._waitsMoved();
     return move.then(() => {
       const others = this._heldCalls.get(wikiId)! - 1;
@@ -1255,7 +1280,7 @@ export class VesselIslandPoolCore {
     return new Promise<Record<string, unknown>>((resolve, reject) => {
       // The verb ends on the island's answer, its unmount (a lease that dropped), or its exit or error (`_failParkedVerbs`);
       // no timer answers for a verb running long on a live island.
-      this._pendingWikiVerbs.set(requestId, { key: wikiId, resolve, reject, ...(call !== undefined ? { call } : {}) });
+      this._pendingWikiVerbs.set(requestId, { key: wikiId, verb: opts.verb, resolve, reject, ...(call !== undefined ? { call } : {}) });
       this._waitsMoved();
       worker.post(mkWikiPlaceVerb({ ...opts, requestId }));
     });
