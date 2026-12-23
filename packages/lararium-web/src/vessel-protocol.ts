@@ -146,9 +146,9 @@ export type PageToVessel =
   | { readonly t: "page:life"; readonly life: PageLife }
   | { readonly t: "read:mirror-inputs"; readonly callId: string; readonly surface: string }
   | { readonly t: "read:floor"; readonly callId: string; readonly baseUrl: string }
-  | { readonly t: "join:offer"; readonly callId: string; readonly text: string; readonly abandonPending: boolean }
+  | { readonly t: "join:offer"; readonly callId: string; readonly text: string }
   | { readonly t: "join:answer"; readonly callId: string; readonly text: string }
-  /** The person abandons the join that waits for `face`: its pending record goes, by that face's own unlock. */
+  /** The person abandons the join that waits for `face`: no unlock stands before it, and what the join minted goes. */
   | { readonly t: "join:abandon"; readonly callId: string; readonly face: string }
   // ── leaf-fleet (Leaf-Wright): the fleet-join door's ROOT-HOLDER half. Files in, files out; the vessel asks the face's ward by the ceremony door. ──
   | { readonly t: "fleet-root:faces"; readonly callId: string }
@@ -227,7 +227,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "page:life": { life: 1 },
     "read:mirror-inputs": { callId: 1, surface: 1 },
     "read:floor": { callId: 1, baseUrl: 1 },
-    "join:offer": { callId: 1, text: 1, abandonPending: 1 },
+    "join:offer": { callId: 1, text: 1 },
     "join:answer": { callId: 1, text: 1 },
     "join:abandon": { callId: 1, face: 1 },
     "fleet-root:faces": { callId: 1 },
@@ -295,7 +295,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-a26428d45474e88306b74800aa80afb00aea7edc2b665d36cf5b5993006ebff5";
+export const VESSEL_PROTOCOL = "sha256-bcb48f25c0e67d99760d3cf3deabd0a112665b9aebad7525fd37dec5527100dc";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

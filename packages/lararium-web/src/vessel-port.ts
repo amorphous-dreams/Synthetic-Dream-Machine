@@ -187,7 +187,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     } satisfies PortTransportDoors,
     mirrorInputs: (surface: string) => call<{ coreCid: string; pluginCids: readonly string[] } | null>((callId) => ({ t: "read:mirror-inputs", callId, surface })),
     readFloor: (baseUrl: string) => call<HearthFloorRead>((callId) => ({ t: "read:floor", callId, baseUrl })),
-    joinOffer: (text: string, abandonPending: boolean) => call<JoinOfferReply>((callId) => ({ t: "join:offer", callId, text, abandonPending })),
+    joinOffer: (text: string) => call<JoinOfferReply>((callId) => ({ t: "join:offer", callId, text })),
     joinAnswer: (text: string) => call<JoinAnswerReply>((callId) => ({ t: "join:answer", callId, text })),
     joinAbandon: (face: string) => call<JoinAbandonReply>((callId) => ({ t: "join:abandon", callId, face })),
     // ── leaf-fleet (Leaf-Wright): the root holder's three verbs (`fleet/fleet-root-door` `FleetRootPort`) ──
