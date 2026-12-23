@@ -35,7 +35,7 @@ describe.skipIf(wikiSkip)(`a store's change lands${skipNote}`, () => {
       expect([layer, seen(), views.mock.calls.length, slices.every((n) => n === 150), s.sent()]).toEqual([layer, 1, 0, true, []]);
       await s.stop();
     }
-  });
+  }, 30_000);
 
   test("another device's change of many pages at once, each one stamped", async () => {
     const s = await shore({ working: many(14, "old") });

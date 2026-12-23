@@ -136,7 +136,7 @@ describe("every refusal names its cure and carries no copula", () => {
 
 describe("one wake line: the core writes it and the host launch tool takes it", () => {
   const TOOL = fileURLToPath(new URL("../../../tools/summon-launch.mjs", import.meta.url));
-  const tool = async (): Promise<{ WAKE_LINE: RegExp; launchPlan: (ask: { cap: string; prompt: string; model?: string | null }) => { pet: string; bearing: string; address: string; shrine: string; argv: string[] } }> =>
+  const tool = async (): Promise<{ WAKE_LINE: RegExp; launchPlan: (ask: { cap: string; prompt: string; model?: string | null }) => { pet: string; bearing: string; address: string; shrine: string; turn: string } }> =>
     await import(/* @vite-ignore */ pathToFileURL(TOOL).href);
   const OWN = "lar:///ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads";
   const FORGE_OWN = "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads";
@@ -183,7 +183,7 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     const l = launch();
     const plan = t.launchPlan({ cap: S.DEFAULT_LAUNCH_CAP, prompt: S.wakeLine(l), model: S.launchModel(l) });
     expect(plan).toMatchObject({ pet: l.pet, bearing: l.bearing, shrine: "lar:///ha.ka.ba/shrine/spirit/cold-reader" });
-    expect(plan.argv[plan.argv.indexOf("-p") + 1]).toContain(`lares spirit om ${l.pet} stream=${FORGE_OWN}`);
+    expect(plan.turn).toContain(`lares spirit om ${l.pet} stream=${FORGE_OWN}`);
   });
   test("a wake on a stream hands its address as it rests (absolute where it crosses), and its words off the stream's own fields", () => {
     const crossed = S.streamWaking(S.streamPartsOf(OWN)!, { act: "read-the-far-bank", text: "carry it" }, "forge");
