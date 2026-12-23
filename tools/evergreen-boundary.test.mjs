@@ -379,10 +379,10 @@ test("clock decisions follow readings while elapsed stamps remain witnesses", ()
   const hits = body => scanText("a.ts", body).filter(f => f.rule === "clock-compare");
   for (const body of [
     "const t = Date.now(); const copy = t; if (copy > deadline) act();",
-    "function choose(now) { return rows.filter(r => r.reset > now); }",
-    "const current = readers.now(); rows.sort((a, b) => current - a.time);",
+    "function choose(now) { return entries.filter(r => r.reset > now); }",
+    "const current = readers.now(); entries.sort((a, b) => current - a.time);",
     "if (Date.parse(stamp) < Date.now()) act();",
-    "const now = (readers.now ?? Date.now)(); rows.filter(w => w.reset * 1000 > now);",
+    "const now = (readers.now ?? Date.now)(); entries.filter(w => w.reset * 1000 > now);",
     "if (new Date() > deadline) act();",
     "const elapsed = Date.now() - start; if (elapsed) act();",
     "const expired = Date.now() > end; if (expired) act();",

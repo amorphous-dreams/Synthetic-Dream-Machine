@@ -305,7 +305,12 @@ docker run --rm --name "$PROJECT-seed" --user "$LARES_UID:$LARES_GID" \
   'node tools/test-scratch-marker.mjs /lar && node tools/seed-test-custody.mjs /lar' >/dev/null
 # The founding's face route comes from the harness explicitly (the product founds no face from a marker): the test tools mount and
 # the import ride this one run alone (seat-harness#/the-ward).
-compose run --rm --no-deps -T -v "$TOOLS:/app/tools:ro" -e NODE_OPTIONS=--import=file:///app/tools/test-ward-route.mjs --entrypoint node lares packages/lares-cli/bin/lares.mjs found hearth=true name=household-witness skip-build=true root=/lar genesis=/app/genesis >/dev/null
+compose run --rm --no-deps -T -v "$TOOLS:/app/tools:ro" -e NODE_OPTIONS=--import=file:///app/tools/test-ward-route.mjs --entrypoint node lares packages/lares-cli/bin/lares.mjs found hearth=true name=household-witness skip-build=true root=/lar genesis=/app/genesis >/dev/null || {
+  # A founding that fails here names who ran it and who owns the hearth, so a uid the host and the vessel disagree on reads at once.
+  printf 'household-https-witness: the founding failed as %s:%s over this hearth:\n' "$LARES_UID" "$LARES_GID" >&2
+  ls -lanR "$LARES_HOUSE/hearth" 2>&1 | head -n 40 | sed 's/^/    hearth: /' >&2
+  exit 1
+}
 export LARES_TLS_CERT="$CERT" LARES_TLS_KEY="$KEY"
 # Docker's own health reading settles the raise (`up --wait`, as the host shim raises): the terminator's check answers
 # healthy, and the vessel's check reads ready or breathing. The vessel then says the phase that seats its readiness (herm

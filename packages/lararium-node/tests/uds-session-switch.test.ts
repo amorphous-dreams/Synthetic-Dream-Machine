@@ -425,7 +425,9 @@ describe("UDS session switch", () => {
       for (const args of [{ cap: 5 }, { cap: 9 }]) {
         const retry = await act("roll", args);
         expect(retry).toMatchObject({ kind: "session:receipt", requestId: "roll", receipt: { action: "act:host.roll", face: "proof-a", state: "done" } });
-        expect(JSON.stringify(retry).includes("eeee")).toBe(false);
+        // The fence's heads and url hold random bytes this search could meet: it reads the rest.
+        const { position: _position, ...said } = (retry as { receipt: Record<string, unknown> }).receipt;
+        expect(JSON.stringify(said).includes("eeee")).toBe(false);
       }
       expect(v.ran).toEqual([{ act: "host.roll", args: { cap: 5, face: 0 } }]);
       // CONTROL: a fresh requestId runs the act afresh.

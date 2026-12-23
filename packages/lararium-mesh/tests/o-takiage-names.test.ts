@@ -46,6 +46,8 @@ const TOKENS: Record<string, string> = Object.fromEntries([
     "ORACLE_CALL_SEATS",
     // The library shelves the consult names by kind: the shelf prefix, the default kind, a shelf's index title, the verb's options.
     "ORACLE_SHELF_PREFIX", "ORACLE_LIBRARY_RECIPE", "DEFAULT_ORACLE_KIND", "oracleShelfTitle", "OracleConsultOptions",
+    // A throw's own address (`jing=oracle/<shelf>/<layout>`): the parameter that carries it and the family word that leads it.
+    "ORACLE_SPREAD_PARAM", "ORACLE_FAMILY",
     // The cast's MCP tool spelling, which the affordance bake and entry tests render.
     "oracle_cast",
     // The contact walk (`lares house answers`) casts the divination as one door: the question it asks.
