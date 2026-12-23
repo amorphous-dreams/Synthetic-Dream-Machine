@@ -12,7 +12,7 @@ import { CompositionShutdownError, shutdownExitCode } from "./composition-shutdo
  *   http://localhost:{port}/…    → the porch (bulb, cas, floor release); the herm's flow-map read-face rides the gated socket
  *
  * Usage:
- *   node dist/main.js [--port 8080] [--wiki lares] [--root /alt/root]
+ *   node dist/main.js [--port 8080] [--wiki <slug>] [--root /alt/root]
  *
  * Environment:
  *   LAR_PORT     — server port (default 8080; docker-compose.yml overrides to 4321)
@@ -50,6 +50,7 @@ import type { DocCensusReading } from "@lararium/mesh/doc-census";
 import type { HeldSaves } from "@lararium/mesh/sealed-doc-store";
 import { bootFaultReport }                 from "./boot-fault.js";
 import { standAs } from "@lararium/mesh/vessel-standing";
+import { FLOOR_WIKI } from "@lararium/mesh/catalog-view";
 import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { HEARTH_FLOOR_CARD_ROUTE, hearthFloorCardText, floorCardCarriageText } from "@lararium/mesh/hearth-floor-pins";
 import { hearthFloorProof } from "./hearth-floor-claims.js";
@@ -151,7 +152,7 @@ function parseArgs(): { port: number; storageDir: string; genesisDir: string; ge
   // stand as, never a kind it is. "Recipe" belongs to the pinned wiki's composition alone.
   const askedStanding = (get("--recipe", "LAR_RECIPE", "lararium") === "herm" ? "herm" : "lararium") as AskedStanding;
   const port   = Number(get("--port", "LAR_PORT", "8080"));
-  const wikiId = get("--wiki", null, "lares");
+  const wikiId = get("--wiki", null, FLOOR_WIKI);
   // Refuse any flag the parser did not register before booting the vessel.
   const stray = args.find((a) => a.startsWith("--") && !named.has(a.split("=", 1)[0] as string));
   if (stray !== undefined) {
