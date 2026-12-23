@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { sha256HexBytesSync } from "../src/crypto.js";
 import {
   cutFloor, floorBlobCids, floorCutMembers, readFloorIndex, readFloorManifest, resolveFloorIndexed,
-  FLOOR_INDEX_FORMAT,
+  FLOOR_INDEX_FORMAT, FLOOR_READS_IN_FLIGHT,
 } from "../src/floor-manifest.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import { carrierFamilyTitles, floorBootRequired } from "../src/floor-bag.js";
@@ -130,5 +130,22 @@ describe("the floor indexes its records", () => {
     expect(bag.peek(RECIPE)!.tiddler.text, "the called slot's own child stands whole").toBe("recipe");
     expect(bag.peek(OTHER)!.tiddler.text, "CONTROL: an uncalled slot of the law stays skinny").toBeUndefined();
     expect(bag.peek(LAW)!.tiddler.text, "CONTROL: the law's root stays skinny").toBeUndefined();
+  });
+
+  it("RED the boot set's envelopes open side by side, a bounded count at once, in the index's own order; the first absent one in that order names the refusal", async () => {
+    const titles = Array.from({ length: 100 }, (_, n) => `$:/t/boot-${String(n).padStart(3, "0")}`);
+    const cut = cutFloor({ bags: { lares: Object.fromEntries(titles.map((title) => [title, { tiddler: { title, text: `text of ${title}` } } as unknown as LarTiddlerRecord])),
+      lararium: { [B]: tiddlerB } }, engine: "engine", plugins: "f".repeat(64) });
+    const { mount, envelopes } = floorCutMembers(cut);
+    const held = new Map([...mount, ...envelopes].map((m) => [m.cid, m.bytes] as const));
+    let flying = 0, most = 0, read = 0;
+    const slow = async (cid: string) => { most = Math.max(most, ++flying); await new Promise((r) => setTimeout(r, (read++ * 7) % 5)); flying--; return held.get(cid) ?? null; };
+    const floor = await resolveFloorIndexed(cut.manifestCid, slow);
+    if ("refusal" in floor) throw new Error(floor.reason);
+    expect(most).toBe(FLOOR_READS_IN_FLIGHT);
+    for (const title of titles) expect(floor.bags["lares"]!.peek(title)!.tiddler.text).toBe(`text of ${title}`);
+    const index = floor.indexes["lares"]!;
+    for (const title of [titles[7]!, titles[5]!]) held.delete(index[title]!.cid);
+    expect(await resolveFloorIndexed(cut.manifestCid, slow)).toMatchObject({ refusal: "floor-envelope-pending", reason: expect.stringContaining(titles[5]!) });
   });
 });
