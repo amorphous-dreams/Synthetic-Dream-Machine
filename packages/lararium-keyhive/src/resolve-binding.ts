@@ -163,7 +163,7 @@ async function resolveInFlight(args: ResolveBindingArgs): Promise<ResolveBinding
   const floorKey = slotBindingKey(args.prefix, args.fingerprint);
   const faceKey = args.personaGroupId ? slotBindingKey(args.prefix, args.fingerprint, args.personaGroupId) : null;
 
-  // Reuse-on-present — the binding tiddler already replicated to this device. The read asks no seat: the face's own entry
+  // Reuse-on-present — this vessel's daemon document already holds the binding tiddler. The read asks no seat: the face's own entry
   // answers first, then the floor's (an entry at the floor's title names a vessel-only document, never a face's).
   let key = faceKey ?? floorKey;
   let record = await args.daemonStore.get(key);
@@ -214,8 +214,8 @@ async function resolveInFlight(args: ResolveBindingArgs): Promise<ResolveBinding
   await handle.whenReady?.();
   await args.repo.flush([handle.documentId]);
 
-  // Record the binding in the daemon doc — replicates to the operator's other
-  // devices, where reuse-on-present finds it next boot.
+  // Record the binding in the daemon document, which belongs to this vessel alone (`DAEMON_BAG_ID`): its next boot finds it by
+  // reuse-on-present, and another device of the face mints and binds its own document.
   await args.daemonStore.put(mutableLarRecord(key, {
     text:          handle.url,
     kind:          args.kind,

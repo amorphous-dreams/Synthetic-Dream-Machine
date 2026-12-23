@@ -406,4 +406,111 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect((await rebind)!.url).toBe(under!.url);
     await h.done();
   });
+
+  const LEGS = [["the binding leg", VESSEL_LOCKED], ["the floor-registry leg", null]] as const;
+  /** A house whose floor holds `early`, with `late` run each time the lift clears a look at the floor document. */
+  const floorHouse = async (floorKey: FloorKeyRefusal | null) => {
+    const h = await house({ floorKey });
+    const at = (await h.floor.slotDoc("garden", "personal"))!.url;
+    await h.write(at, "Song", "early");
+    const faced = h.faced();
+    const face = async () => (await faced.slotDoc("garden", "personal"))!.url;
+    const burned = async () => { try { return (await h.repo.find<LarDoc>(at as never)).doc() === undefined; } catch { return true; } };
+    const at_ = await h.repo.find<LarDoc>(at as never);
+    /** Write at the floor as each flush of another document ends: a word that lands between a copy and the next look. */
+    const onFlush = (late: (n: number) => Promise<void> | void) => {
+      const flush = h.repo.flush.bind(h.repo); let n = 0;
+      h.repo.flush = (async (ids?: string[]) => { await flush(ids as never); if (!ids?.includes(at_.documentId)) await late(n++); }) as never;
+      return () => { h.repo.flush = flush; };
+    };
+    return { h, at, faced, face, burned, onFlush };
+  };
+
+  test.each(LEGS)("RED — %s: a new word, an edit and a deletion that land after the copy reach the face before the burn", async (_leg, floorKey) => {
+    const f = await floorHouse(floorKey);
+    await f.h.write(f.at, "Scrap", "torn");
+    f.onFlush(async (n) => {
+      if (n > 1) return;
+      await f.h.write(f.at, `Late ${n}`, "words"); await f.h.write(f.at, "Song", `edited ${n}`);
+      if (n === 1) (await f.h.repo.find<LarDoc>(f.at as never)).change((d) => { delete d.tiddlers["Scrap"]; });
+    });
+    const lifted = await f.faced.liftFloor();
+    expect([lifted.moved.length, lifted.skipped, lifted.kept ?? []]).toEqual([1, [], []]);
+    const url = await f.face();
+    expect(await Promise.all(["Song", "Late 0", "Late 1", "Scrap"].map((t) => f.h.read(url, t)))).toEqual(["edited 1", "words", "words", null]);
+    expect(await f.burned()).toBe(true);
+    await f.h.done();
+  });
+
+  test.each(LEGS)("RED — %s: words without end leave the burn to a later pass, which loses none", async (_leg, floorKey) => {
+    const f = await floorHouse(floorKey);
+    const still = f.onFlush((n) => f.h.write(f.at, "Song", `line ${n}`));
+    const first = await f.faced.liftFloor();
+    expect(first.moved).toEqual([]);
+    expect(first.skippedDocs).toEqual([{ url: f.at, waits: "rest" }]);
+    expect(await f.burned(), "a floor document that still moves stands").toBe(false);
+    still();
+    await f.h.write(f.at, "Last", "word");
+    const second = await f.faced.liftFloor();
+    expect(second.skipped).toEqual([]);
+    expect(second.kept ?? [], "the edits carried under the heads the first pass kept").toEqual([]);
+    const url = await f.face(), old = "Last";
+    expect(await f.h.read(url, old)).toBe("word");
+    expect(await f.h.read(url, "Song")).toMatch(/^line \d+$/);
+    expect(await f.burned()).toBe(true);
+    expect([...(await f.faced.liftFloor()).moved, ...(await f.faced.liftFloor()).finished], "a replay moves nothing").toEqual([]);
+    await f.h.done();
+  });
+
+  test.each(LEGS)("RED — %s: a late edit over the face's own edit stays at the floor, named, and nothing burns", async (_leg, floorKey) => {
+    const f = await floorHouse(floorKey);
+    let faceUrl = "";
+    const create = f.h.repo.create.bind(f.h.repo);
+    f.h.repo.create = ((v: unknown) => { const made = create(v as never); faceUrl = made.url; return made; }) as never;
+    f.onFlush(async (n) => { if (n > 1 || (await f.h.read(faceUrl, "Song")) === null) return; await f.h.write(faceUrl, "Song", "the face's"); await f.h.write(f.at, "Song", "the floor's"); });
+    const lifted = await f.faced.liftFloor();
+    expect(lifted.kept?.map((k) => k.titles)).toEqual([["Song"]]);
+    expect(await f.h.read(await f.face(), "Song")).toBe("the face's");
+    expect(await f.h.read(f.at, "Song")).toBe("the floor's");
+    expect((await f.faced.liftFloor()).kept?.map((k) => k.titles), "a later pass names it again").toEqual([["Song"]]);
+    await f.h.write(f.at, "Song", "the face's");
+    await f.faced.liftFloor();
+    expect(await f.burned(), "once both read alike, it burns").toBe(true);
+    await f.h.done();
+  });
+
+  test("RED — a lift that fell between the binding and the burn carries what the floor gained since", async () => {
+    const f = await floorHouse(VESSEL_LOCKED);
+    const del = f.h.repo.delete.bind(f.h.repo);
+    f.h.repo.delete = (() => { throw new Error("the disk faulted"); }) as never;
+    await expect(f.faced.liftFloor()).rejects.toThrow(/the disk faulted/);
+    f.h.repo.delete = del as never;
+    await f.h.write(f.at, "Song", "after the fall");
+    expect((await f.faced.liftFloor()).finished).toHaveLength(1);
+    expect(await f.h.read(await f.face(), "Song")).toBe("after the fall");
+    expect(await f.burned()).toBe(true);
+    await f.h.done();
+  });
+
+  test.each(LEGS)("RED — %s: no word lands between the last look and the burn: each reaches the face, or comes after the burn", async (_leg, floorKey) => {
+    const outcomes: string[] = [];
+    for (let k = 0; k < 4; k++) {   // one word, a microtask behind the k-th look
+      const f = await floorHouse(floorKey);
+      const handle = await f.h.repo.find<LarDoc>(f.at as never), read = handle.doc.bind(handle), find = f.h.repo.find.bind(f.h.repo);
+      let looks = 0, outcome = "unsaid";
+      handle.doc = (() => {
+        const now = read();
+        if (looks++ === k) queueMicrotask(() => { outcome = handle.isDeleted() ? "after the burn" : "landed"; if (outcome === "landed") handle.change((d) => { d.tiddlers["Word"] = mutableLarRecord("Word", { text: "said" }, "test"); }); });
+        return now;
+      }) as never;
+      f.h.repo.find = (async (url: string) => url === f.at ? handle : find(url as never)) as never;
+      await f.faced.liftFloor();
+      const reached = (await f.h.read(await f.face(), "Word")) === "said";
+      outcomes.push(outcome === "landed" && reached ? "carried" : outcome === "landed" ? "LOST" : outcome);
+      await f.h.done();
+    }
+    expect(outcomes).toContain("carried");
+    expect(outcomes).toContain("after the burn");
+    expect(outcomes).not.toContain("LOST");
+  });
 });
