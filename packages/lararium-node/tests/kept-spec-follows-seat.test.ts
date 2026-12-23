@@ -5,7 +5,7 @@ import { ISLAND_BODY, SEAT_FOLLOW_ANSWERS, seatFollowScenario } from "../../lara
 
 const body = new URL(`data:text/javascript,${encodeURIComponent(`import { parentPort } from "node:worker_threads"; parentPort.on("message", (${ISLAND_BODY})((m) => parentPort.postMessage(m)));`)}`);
 
-test("a moved seat, a read's wake and a rotated face each reach the node vessel's islands", async () => {
-  const out = await seatFollowScenario(() => new VesselIslandPool({ caps: {}, workerScriptUrl: body, resolvePluginCids: async () => ({ ok: true as const, pluginCids: [] }) }));
+test("a moved seat, a read's wake, an open page and a rotated face each reach the node vessel's islands", async () => {
+  const out = await seatFollowScenario((portPolicy) => new VesselIslandPool({ portPolicy, caps: {}, workerScriptUrl: body, resolvePluginCids: async () => ({ ok: true as const, pluginCids: [] }) }));
   expect(out).toEqual(SEAT_FOLLOW_ANSWERS);
 });
