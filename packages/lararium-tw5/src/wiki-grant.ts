@@ -13,7 +13,7 @@ import type { VerbContext } from "./verb-dispatcher.js";
 
 type Cap = VerbContext["cap"];
 
-/** The worn face as the daemon hands it: its bound cap, the mark of the reach standing on the daemon's own Repo (`repoReach`, null where
+/** The worn face as the daemon hands it: its bound cap, the mark that face's reach holds on the daemon's own Repo (`repoReach` by its atom key, null where
  *  none stands), and whether it stands locked. */
 export interface WikiGrantFaceInput extends Pick<VerbContext, "worn"> {
   readonly group: string;

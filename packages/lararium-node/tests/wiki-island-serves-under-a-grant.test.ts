@@ -60,7 +60,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
   /** The daemon's half over a stand-in verifier: `reach` names what the worn face holds, bag by bag. */
   const grantFor = (reach: Reach, more: { worn?: { ordinal: number; presenter: string; group: string }; wiki?: string } = {}) => tw5.wikiGrantOf({
     recipe: { wikiSlug: more.wiki ?? SLUG }, place: placeOf(),
-    face: { group: FACE, under: repoReach(repo), locked: false, presenter: "asker", cap: capOf(reach), ...(more.worn ? { worn: more.worn } : {}) },
+    face: { group: FACE, under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: capOf(reach), ...(more.worn ? { worn: more.worn } : {}) },
   });
   /** One verb through the pool's own road. The variable carries a `grant` the road's declared options leave unnamed until a door routes one. */
   const place = async (verb: string, args: Record<string, unknown>, grant?: unknown): Promise<Record<string, unknown>> => {
@@ -152,7 +152,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
   test("G8 RED: a cap that broke before it answered refuses in its own words, never as an empty answer", async () => {
     const broken = await tw5.wikiGrantOf({
       recipe: { wikiSlug: SLUG }, place: placeOf(),
-      face: { group: FACE, under: repoReach(repo), locked: false, presenter: "asker", cap: async (_access, bag) => { if (bag === PERSONAL) throw new Error("hive-unread: the seat book stands shut"); return { ok: true }; } },
+      face: { group: FACE, under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: async (_access, bag) => { if (bag === PERSONAL) throw new Error("hive-unread: the seat book stands shut"); return { ok: true }; } },
     });
     expect((await refusalOf(place("tiddler-get", { recipe: SLUG, title: "HiddenTiddler" }, broken))).message).toBe("hive-unread: the seat book stands shut");
   }, TIMEOUT);
@@ -203,7 +203,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     expect((await refusalOf(place("tiddler-get", { recipe: SLUG, title: "WorkingTiddler" }, await placeGrant({})))).message).toBe(`cap-denied: read on ${WORKING} required (waking-floor: lightAFace)`);
     // A face adds its layer above: the place's reach stays beneath it, and a face that turns takes the verbs asked under it alone.
     const layered = await tw5.wikiGrantOf({ recipe: { wikiSlug: SLUG }, place: placeOf({ [WORKING]: "write" }),
-      face: { group: FACE, under: repoReach(repo), locked: false, presenter: "asker", cap: capOf({ [PERSONAL]: "read" }) } });
+      face: { group: FACE, under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: capOf({ [PERSONAL]: "read" }) } });
     expect(await place("tiddler-get", { recipe: SLUG, title: "WorkingTiddler" }, layered)).toMatchObject({ tiddler: { bag: WORKING } });
     expect(await place("tiddler-get", { recipe: SLUG, title: "HiddenTiddler" }, layered)).toMatchObject({ tiddler: { bag: PERSONAL } });
     seatRepoReach(repo, "reach-6");

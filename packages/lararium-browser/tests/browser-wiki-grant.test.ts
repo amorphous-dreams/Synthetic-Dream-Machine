@@ -63,7 +63,7 @@ describe("the browser's pool and the daemon's grant", () => {
   test("B1 RED: a granted verb serves by the grant's words; a missing, forged or stale one refuses by name", async () => {
     const { repo } = await stand();
     const grant = await wikiGrantOf({ recipe: { wikiSlug: SLUG }, place: { key: "place-key", cap: async () => ({ ok: false, reason: "waking-floor" }) },
-      face: { group: "group-a", under: repoReach(repo), locked: false, presenter: "asker", cap: async (access) => (access === "read" ? { ok: true } : { ok: false, reason: "no seat" }) } });
+      face: { group: "group-a", under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: async (access) => (access === "read" ? { ok: true } : { ok: false, reason: "no seat" }) } });
     const status = await place({ recipe: SLUG }, grant);
     expect(status["layers"]).toContainEqual(expect.objectContaining({ bag: WORKING, read: true, write: false, why: "no seat" }));
     await expect(place({ recipe: SLUG })).rejects.toMatchObject({ reason: "wiki-grant-missing" });

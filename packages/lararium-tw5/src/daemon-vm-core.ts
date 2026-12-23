@@ -23,7 +23,7 @@ import { slotSourceAnswers, type SlotAsk } from "@lararium/mesh/island-protocol"
 
 import { inCallScope, noteCallStep, takeCallTouches } from "@lararium/mesh/call-touches";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
-import { answerWearActor, seatRepoReach, wearOf } from "@lararium/mesh/repo-wear";
+import { answerWearActor, hearRepoReach, wearOf } from "@lararium/mesh/repo-wear";
 import { canonicalJson } from "@lararium/mesh/crypto";
 import type { ShoreLogPlacement } from "@lararium/mesh/shore-log";
 import { DAEMON_BAG_ID, CROSSROADS_DOC_URI, verbArgsFromPayload } from "@lararium/mesh/lar-uris";
@@ -690,7 +690,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
 
     if (raw.type === "daemon:reach-stands") {
       // THE REACH THE WORN DAEMON-FACE WIKI GIVES NOW, seated on the main Repo: the pool answers each wiki island's grant ask off it.
-      _unseatReach = seatRepoReach(repo, (raw as DaemonMsg_ReachStands).mark);
+      _unseatReach = hearRepoReach(repo, raw as DaemonMsg_ReachStands);
       return;
     }
 

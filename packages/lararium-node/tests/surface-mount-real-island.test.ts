@@ -21,7 +21,7 @@ import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { wikiUri } from "@lararium/mesh/lar-uris";
 import { resolveSurfaceRecipe } from "../../lararium-mesh/src/surface-recipe.js";
 import { casDirForStorage, readCasBlobFromFs } from "../src/node-cas.js";
-import { seatRepoReach } from "@lararium/mesh/repo-wear";
+import { repoReach, seatRepoReach } from "@lararium/mesh/repo-wear";
 import { wikiGrantOf } from "@lararium/tw5";
 import { VesselIslandPool } from "../src/vessel-island-pool.js";
 import { setupCasFromGenesis } from "./cas-test-setup.js";
@@ -100,7 +100,7 @@ describe.skipIf(skipReason)(`a session surface on the real island kernel${skipRe
       // A SESSION'S ISLAND REACHES NO FACE OF THE VESSEL: a grant under the very reach standing on the owner's Repo draws no word for it.
       seatRepoReach(repo, "reach-1");
       const grant = await wikiGrantOf({ recipe: { wikiSlug: SLUG }, place: { key: "place-key", cap: async () => ({ ok: true }) },
-        face: { group: "group-a", under: "reach-1", locked: false, presenter: "asker", cap: async () => ({ ok: true }) } });
+        face: { group: "group-a", under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: async () => ({ ok: true }) } });
       const asked = { verb: "wiki-status", requestedBy: "test", args: { recipe: SLUG }, grant };
       await expect(pool.placeWikiVerb(key, asked, { sessionId: "session-1", generation: 0 })).rejects.toMatchObject({ reason: "wiki-grant-unread" });
 

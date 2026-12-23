@@ -8,25 +8,35 @@
  *   T4  a held watch ends when its face turns, with no change in the wiki; one no call holds leaves the book too
  *   T5  a caller that withdraws its ask ends the held watch
  *   T6  the catalog and the TW5 docs take no write under a full grant, named as a wiki or as a bag, in the daemon's own words
+ *   T7  a write the store refused counts as nothing landed: the next round looks again, and the answer claims no landing
+ *   T8  a hearing whose face turned stays unheard: the ewer's marks stand as they stood, and the next pour hands the words
+ *   T9  a carrier act that wrote before its face turned names each rename the turn refused, and none lands
+ *   T10 a put that finished answers `put` though its face turned before the door read the record back
+ *   T11 a verb that broke after its write landed and its face turned answers `partial`, with what landed and why the rest did not
  */
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { afterEach, describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import type { DocHandle } from "@lararium/mesh/automerge";
-import type { LarDoc } from "@lararium/mesh/base-doc";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import type { Repo as RepoType } from "@lararium/mesh/automerge";
 import { mkWikiPlaceVerb } from "@lararium/mesh/island-protocol";
-import { answerWikiIslandAsks, repoReach, seatRepoReach } from "@lararium/mesh/repo-wear";
+import { answerWikiIslandAsks, repoReach, seatRepoReach, seatRepoWear, wearOf } from "@lararium/mesh/repo-wear";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { memoryAnswerStore } from "./answer-store-fixture.js";
 import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
 import { seedDrained } from "../src/island-recipe.js";
 import type { IslandContext } from "../src/island-context.js";
 import { watchBookOf, type WatchWiki } from "../src/modules/watch.js";
+import { EWER_ACT, EWER_MARKS } from "../src/tiddler-verbs.js";
 import { makeWikiBehavior } from "../src/wiki-behavior.js";
 import { wikiGrantOf } from "../src/wiki-grant.js";
 import { standIslandOverSeed } from "./island-over-seed.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 
+const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: object) => RepoType;
 const SLUG = "turning", WORKING = wikiSlotUri(SLUG, "working");
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 const turns = async (n = 32): Promise<void> => { for (let i = 0; i < n; i++) await tick(); };
@@ -42,22 +52,25 @@ afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c();
 async function rig() {
   const repo = {}, composite = new CompositeStore();
   const on: { lastStep?: () => Promise<void>; vouched?: () => void } = {};
-  const working = fakeHandle();
+  // The working layer rests in a real document, and a face's change lands there under the actor the vessel derives.
+  seatRepoWear(repo, { actor: async () => "ab".repeat(16) });
+  const island = new Repo({});
+  const working = island.create<LarDoc>(emptyLarDoc());
   const { tw5: engine, adaptor } = await standIslandOverSeed({ composite, recipe: { wikiSlug: SLUG }, ready: [{ slot: wikiBagUri(SLUG), handle: fakeHandle() }] });
   const stop = bridgeWikiToAdaptor(engine, adaptor);
   await seedDrained(engine);
-  const store = new AutomergeDocStore(working, WORKING);
+  const store = new AutomergeDocStore(working, WORKING, { wear: { actor: (...ask) => wearOf(island).wear!.actor(...ask) } });
   // The put reads the layer for a kāpae after its write cap and before its write: the last wait on its road.
   const get = store.get.bind(store);
   store.get = async (title) => { if (title.startsWith("Put")) await on.lastStep?.(); return get(title); };
   composite.addLayer({ bagId: WORKING, store, writable: true, defaultWritable: true }, composite.layerIndexOf(wikiBagUri(SLUG)) + 1);
-  await composite.put({ tiddler: { title: "lar:///ha.ka.ba/lararium/config/current-wiki-bag", text: WORKING } }, { kind: "canon-hydrate", receipt: "test" }, { bag: wikiSlotUri(SLUG, "temp") });
+  for (const pointer of ["bag", "personal"]) await composite.put({ tiddler: { title: `lar:///ha.ka.ba/lararium/config/current-wiki-${pointer}`, text: WORKING } }, { kind: "canon-hydrate", receipt: "test" }, { bag: wikiSlotUri(SLUG, "temp") });
 
   const answers = new Map<string, (msg: { result?: Record<string, unknown>; error?: string; refusal?: string }) => void>();
   const behavior = makeWikiBehavior({});
   let hear: (msg: unknown) => void = () => {};
   const ctx = {
-    wikiUri: `lar:///ha.ka.ba/wikis/${SLUG}`, composite, answers: memoryAnswerStore(), tw5: engine, handles: new Map(), repo: undefined, catalogUrl: null, floorUrl: null,
+    wikiUri: `lar:///ha.ka.ba/wikis/${SLUG}`, composite, answers: memoryAnswerStore(), tw5: engine, handles: new Map(), repo: island, catalogUrl: null, floorUrl: null,
     engine: { sha256: "", version: "" }, recipe: { wikiSlug: SLUG },
     post: (raw: unknown) => {
       const msg = structuredClone(raw) as { type: string; requestId: string };
@@ -71,10 +84,10 @@ async function rig() {
   }, repo);
   await behavior.onEa(ctx);
   seatRepoReach(repo, "reach-1");
-  cleanups.push(async () => { delete on.lastStep; await adaptor.stop(); stop(); });
+  cleanups.push(async () => { delete on.lastStep; await adaptor.stop(); stop(); await island.shutdown(); });
 
   const grant = () => wikiGrantOf({ recipe: { wikiSlug: SLUG }, place: { key: "place-key", cap: async () => ({ ok: false }) },
-    face: { group: "group-a", under: repoReach(repo), locked: false, presenter: "asker", cap: async () => ({ ok: true }), worn: { ordinal: 1, presenter: "asker", group: "group-a" } } });
+    face: { group: "group-a", under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: async () => ({ ok: true }), worn: { ordinal: 1, presenter: "asker", group: "group-a" } } });
   let seq = 0;
   const place = async (verb: string, args: Record<string, unknown>, requestId = `ask-${++seq}`): Promise<Record<string, unknown>> => {
     const held = await grant();
@@ -86,7 +99,9 @@ async function rig() {
   let mark = 1;
   const turn = () => { seatRepoReach(repo, `reach-${++mark}`); };
   const wiki = engine.$tw.wiki as unknown as WatchWiki;
-  return { on, place, turn, wiki, behavior, ctx, book: watchBookOf(wiki), held: () => Object.keys(working.doc()!.tiddlers) };
+  /** The vessel's word that the reach turned, heard by the island at once. */
+  const hearTurn = () => { const under = repoReach(repo, "asker")!; turn(); behavior.onSignal!("wiki:grant-answer", { type: "wiki:grant-answer", requestId: "turned", under, standing: "stale" }, ctx); };
+  return { on, place, turn, hearTurn, wiki, store, adaptor, engine, behavior, ctx, book: watchBookOf(wiki), held: () => Object.keys(working.doc()!.tiddlers) };
 }
 const heldStill = Symbol("still held");
 const soon = <T>(run: Promise<T>): Promise<T | typeof heldStill> => Promise.race([run, turns(200).then(() => heldStill as typeof heldStill)]);
@@ -147,6 +162,89 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
     r.behavior.onSignal!("daemon:withdraw-verb", { type: "daemon:withdraw-verb", requestId: "ask-held" }, r.ctx);
     expect(await refusalOf(held)).toBe("watch-withdrawn");
     expect(r.book.ids()).toEqual([]);
+  }, 60_000);
+
+  test("T7 RED: a write the store refused counts as nothing landed", async () => {
+    const r = await rig();
+    await r.place("tiddler-put", { title: "Moving", text: "one" });
+    const writeFamily = r.store.writeFamily.bind(r.store);
+    let calls = 0;
+    // The store's last check meets a hand's newer words, so the rename reads the wiki again; the face turns before that round.
+    r.store.writeFamily = async (puts, tombstones, origin, options) => {
+      if (puts.some((p) => p.tiddler.title === "Moved") && ++calls === 1) {
+        r.wiki.addTiddler({ ...r.wiki.getTiddler("Moving")!.fields, text: "two" });
+        try { options!.guard!(); } finally { r.turn(); await turns(4); }
+      }
+      return writeFamily(puts, tombstones, origin, options);
+    };
+    expect(await refusalOf(r.place("tiddler-rename", { title: "Moving", to: "Moved" }))).toBe("wiki-grant-stale");
+    expect(calls).toBe(1);
+    expect(r.held()).not.toContain("Moved");
+    // A store that refuses outright, and the face turns on the way out: nothing landed, so nothing gets claimed.
+    r.store.writeFamily = async () => { r.turn(); await turns(4); throw new Error("the layer refused"); };
+    expect(await refusalOf(r.place("tiddler-rename", { title: "Moving", to: "Moved" }))).toBe("wiki-grant-stale");
+    r.store.writeFamily = writeFamily;
+  }, 60_000);
+
+  test("T8 RED: a hearing whose face turned stays unheard, and the next pour hands it", async () => {
+    const r = await rig();
+    const tid = readFileSync(new URL("../tiddlers/ewer-pour.tid", import.meta.url), "utf8");
+    r.wiki.addTiddler({ title: EWER_ACT, text: tid.slice(tid.indexOf("\n\n") + 2) });
+    const shrine = "lar:///ha.ka.ba/shrine/spirit/lamp", marks = `${EWER_MARKS}lamp/ear`;
+    const pour = () => r.place("ewer-pour", { key: "lamp/ear", params: { "ewer-pins": `[prefix[${shrine}/]]`, "ewer-shrine": shrine, "ewer-bearing": "ear.x", "ewer-self": "", "ewer-said": "" } });
+    const msg = (n: string, text: string) => r.wiki.addTiddler({ title: `${shrine}/msg/hear/${n}`, text, "msg-to": shrine, "msg-from": "ahi" });
+    msg("0", "an old word");
+    await pour();
+    msg("1", "the word nobody may lose");
+    const stood = r.wiki.getTiddler(marks)!.fields["text"];
+    const heard = (changed: Record<string, unknown>): void => { if (Object.hasOwn(changed, marks)) { r.wiki.removeEventListener!("change", heard); r.turn(); } };
+    r.wiki.addEventListener("change", heard);
+    r.adaptor.titlesRested = async () => { await turns(4); return { rested: true }; };
+    await refusalOf(pour());
+    expect(r.wiki.getTiddler(marks)!.fields["text"]).toBe(stood);
+    // The layer's document takes the marks back too, so a seat that restarts hears the words.
+    await turns(200);
+    expect((await r.store.get(marks))!.tiddler["text"]).toBe(stood);
+    expect(String((await pour())["heard"])).toContain("the word nobody may lose");
+  }, 60_000);
+
+  test("T9 RED: an act that wrote before its face turned names each rename the turn refused", async () => {
+    const r = await rig();
+    await r.place("tiddler-put", { title: "Old", text: "words" });
+    r.wiki.addTiddler({ title: "Act", text: '<$action-setfield $tiddler="Wrote" text="done"/><$action-sendmessage $message="tm-rename-tiddler" from="Old" to="New"/>' });
+    r.wiki.addEventListener("change", (changed) => { if (Object.hasOwn(changed, "Wrote")) r.turn(); });
+    const add = r.wiki.addTiddler.bind(r.wiki);
+    r.wiki.addTiddler = (t) => { add(t); if ((t["fields"] as { title?: string } | undefined)?.title === "Wrote") r.hearTurn(); };
+    const answer = await r.place("carrier-act", { act: "Act" });
+    expect(answer).toMatchObject({ decision: "acted", messages: [{ from: "Old", to: "New", refused: "wiki-grant-stale" }], turned: { reach: "stale", wrote: ["Wrote"] } });
+    expect(r.held()).not.toContain("New");
+  }, 60_000);
+
+  test("T10 RED: a put that finished answers `put`, though its face turned before the door read the record back", async () => {
+    const r = await rig();
+    const add = r.wiki.addTiddler.bind(r.wiki);
+    // The record comes back stamped with a layer no ask has weighed yet, so the door asks one more read.
+    r.wiki.addTiddler = (t) => {
+      const fields = t["fields"] as Record<string, unknown> | undefined;
+      if (fields?.["title"] !== "Finished") { add(t); return; }
+      add({ ...fields, "$origin-bag": wikiSlotUri(SLUG, "personal") });
+      r.hearTurn();
+    };
+    expect(await r.place("tiddler-put", { title: "Finished", text: "x" })).toMatchObject({ decision: "put", turned: { reach: "stale", wrote: ["Finished"] } });
+  }, 60_000);
+
+  test("T11: a verb that broke after its write landed and its face turned answers `partial`", async () => {
+    const r = await rig();
+    const rested = r.adaptor.titlesRested.bind(r.adaptor);
+    r.adaptor.titlesRested = async (titles) => { await rested(titles); r.adaptor.titlesRested = rested; r.turn(); await turns(4); throw new Error("the shore broke"); };
+    const answer = await r.place("tiddler-put", { title: "Half", text: "x" });
+    expect(answer).toMatchObject({ recipe: SLUG, decision: "partial", turned: { reach: "stale", wrote: ["Half"] } });
+    expect(String((answer["turned"] as { note: string }).note)).toContain("the shore broke");
+    expect(r.held()).toContain("Half");
+    // CONTROL: the same break with no turn answers as the break it reads.
+    r.adaptor.titlesRested = async () => { throw new Error("the shore broke"); };
+    expect(await refusalOf(r.place("tiddler-put", { title: "Whole", text: "x" }))).toBe("the shore broke");
+    r.adaptor.titlesRested = rested;
   }, 60_000);
 
   test("T6 RED: the catalog and the TW5 docs take no write under a full grant", async () => {

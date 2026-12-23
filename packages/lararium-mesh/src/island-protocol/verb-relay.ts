@@ -46,7 +46,7 @@ export type WikiGrantBags = Readonly<Record<string, { readonly read: WikiGrantVe
 /** THE REACH A WORN FACE LAYS OVER THE PLACE'S OWN. */
 export interface WikiGrantFace {
   readonly group: string;
-  /** The mark of the reach this layer was read under (`seatRepoReach`). A rotation turns the mark, and a verb asked under this face serves no more. */
+  /** The mark this face's reach was read under (`repoReach`). A rotation, or this face leaving, turns the mark, and a verb asked under this face serves no more. */
   readonly under: string;
   readonly bags: WikiGrantBags;
   /** The facts the house canon predicate reads for this hand (`requireKahuReach`); null reads as a stranger, `fault` as facts nobody could read. */
@@ -81,8 +81,11 @@ export interface WikiGrant {
   readonly realmLabels?: ReadonlyArray<{ readonly owner: string; readonly slug: string }>;
 }
 
-/** Daemon island → vessel: the mark of the reach its worn face gives now. A fresh one at each daemon island's life and at each face that leaves. */
-export interface DaemonMsg_ReachStands { type: "daemon:reach-stands"; mark: string }
+/**
+ * Daemon island → vessel: the reach this daemon wiki's life gives, by its mark, seated on the vessel's main Repo. `left` names the one
+ * face (its atom key) that leaves within that life: its own mark turns, and every other face's stands. A new life turns them all.
+ */
+export interface DaemonMsg_ReachStands { type: "daemon:reach-stands"; mark: string; left?: string }
 
 /** Wiki island → vessel, before it serves a verb asked under a face: does the reach that face gave still stand? */
 export interface WikiMsg_GrantAsk { type: "wiki:grant-ask"; requestId: string; under: string }

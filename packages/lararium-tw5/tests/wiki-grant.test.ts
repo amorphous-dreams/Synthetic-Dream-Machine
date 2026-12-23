@@ -10,13 +10,13 @@
  *   C5  the Kahu facts decide house canon past the port as they decide it here
  *   C6  the vessel's one answerer tells a standing reach, a turned one and an absent one apart, and a session's island reaches none
  *   C8  every grant starts from the place; a face adds its layer above, no face leaves the place alone, and an absent verifier grants nothing
- *   C7  a daemon island names a fresh mark at its boot and at each face that leaves
+ *   C7  a face that leaves turns its own mark and no sibling's; a daemon island's new life turns them all
  */
 import { describe, expect, test } from "vitest";
 import { requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { LARES_DOC_URI } from "@lararium/mesh/lar-uris";
 import type { WikiGrantFace, WikiMsg_GrantAnswer } from "@lararium/mesh/island-protocol";
-import { answerWikiIslandAsks, repoReach, seatRepoReach, seatRepoWear } from "@lararium/mesh/repo-wear";
+import { answerWikiIslandAsks, hearRepoReach, repoReach, seatRepoReach, seatRepoWear } from "@lararium/mesh/repo-wear";
 import { recipeFloorStack, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { kahuHand, strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { makeDaemonBehavior } from "../src/daemon-behavior.js";
@@ -113,14 +113,15 @@ describe("the vessel's one answerer", () => {
     const repo = {}, wiki = port(), session = port();
     answerWikiIslandAsks(wiki.port, repo); answerWikiIslandAsks(session.port, null);
     const standing = async (p: ReturnType<typeof port>, under: string) => ((await p.ask({ type: "wiki:grant-ask", requestId: "g", under })) as unknown as WikiMsg_GrantAnswer).standing;
-    expect(await standing(wiki, "reach-1")).toBe("unavailable");
-    const off = seatRepoReach(repo, "reach-1");
-    expect(await standing(wiki, "reach-1")).toBe("stands");
+    expect(await standing(wiki, "reach-1/asker/0")).toBe("unavailable");
+    const off = seatRepoReach(repo, "reach-1"), mark = repoReach(repo, "asker")!;
+    expect(await standing(wiki, mark)).toBe("stands");
     seatRepoReach(repo, "reach-2");
-    expect(await standing(wiki, "reach-1")).toBe("stale");
+    expect(await standing(wiki, mark)).toBe("stale");
     off();   // an older daemon that goes late takes nothing down
-    expect(repoReach(repo)).toBe("reach-2");
-    expect(await standing(session, "reach-2")).toBe("unavailable");
+    const now = repoReach(repo, "asker")!;
+    expect(await standing(wiki, now)).toBe("stands");
+    expect(await standing(session, now)).toBe("unavailable");
 
     const ask = { type: "daemon:wear-actor-request", requestId: "w", face: "group-a", documentId: "d", replica: "r" };
     expect(await wiki.ask(ask)).toEqual({ type: "daemon:wear-actor-result", requestId: "w", refusal: "worn-face-unwritable" });
@@ -131,17 +132,35 @@ describe("the vessel's one answerer", () => {
 });
 
 describe("the daemon island names the reach it gives", () => {
-  test("C7 RED: a fresh mark stands at the island's boot and at each face that leaves, on its own Repo and to its vessel", async () => {
-    const posts: Array<{ type: string; mark?: string }> = [], repo = {};
+  test("C7 RED: a face that leaves turns its own mark, on its own Repo and by its word to the vessel; a new life turns every mark", async () => {
+    const island = {}, vessel = {};
+    let settled: (() => void) | null = null, answer: "stands" | "stale" | "unavailable" | null = null, hear: (msg: unknown) => void = () => {};
     const wiki = { getTiddlerText: () => "", getTiddler: () => undefined, filterTiddlers: () => [], addEventListener: () => {}, removeEventListener: () => {} };
-    const ctx = { repo, tw5: { $tw: { wiki } }, composite: {}, recipe: { wikiSlug: "daemon" }, post: (msg: { type: string }) => posts.push(msg) } as never;
-    const marks = () => posts.filter((p) => p.type === "daemon:reach-stands").map((p) => p.mark);
-    const behavior = makeDaemonBehavior({ verifierFactory: async () => { throw new Error("the rig stops the boot here"); } });
-    await expect(Promise.resolve().then(() => behavior.onEa(ctx))).rejects.toThrow("the rig stops the boot here");
-    expect(marks()).toEqual([repoReach(repo)]);
-    behavior.onSignal!("daemon:face-drop", { type: "daemon:face-drop", atomKey: "ab" }, ctx);
-    expect(marks()).toHaveLength(2);
-    expect(new Set(marks()).size).toBe(2);
-    expect(repoReach(repo)).toBe(marks()[1]);
+    const post = (msg: { type: string }) => { if (msg.type === "daemon:reach-stands") hearRepoReach(vessel, msg as never); if (msg.type === "daemon:face-settled") settled?.(); };
+    const ctx = { repo: island, tw5: { $tw: { wiki } }, composite: {}, recipe: { wikiSlug: "daemon" }, post } as never;
+    const boot = async () => {
+      const behavior = makeDaemonBehavior({ onHostMessage: async () => {}, verifierFactory: async () => { throw new Error("the rig stops the boot here"); } });
+      await expect(Promise.resolve().then(() => behavior.onEa(ctx))).rejects.toThrow("the rig stops the boot here");
+      return behavior;
+    };
+    answerWikiIslandAsks({ post: (msg) => { answer = (msg as WikiMsg_GrantAnswer).standing; }, listen: (cb) => { hear = cb; return () => {}; } }, vessel);
+    const standing = (under: string) => { hear({ type: "wiki:grant-ask", requestId: "g", under }); return answer; };
+
+    const behavior = await boot();
+    const [mounted, sibling] = [repoReach(island, "0xAA")!, repoReach(island, "bb")!];
+    expect(mounted).not.toBe(sibling);
+    // One key reads one mark, however a door spells it.
+    expect(repoReach(vessel, "aa")).toBe(mounted);
+    expect([standing(mounted), standing(sibling)]).toEqual(["stands", "stands"]);
+    const left = new Promise<void>((resolve) => { settled = resolve; });
+    behavior.onSignal!("daemon:face-drop", { type: "daemon:face-drop", atomKey: "0xbb" }, ctx);
+    const between = repoReach(island, "bb")!;
+    await left;
+    expect([standing(mounted), standing(sibling)]).toEqual(["stands", "stale"]);
+    // A grant read while the face was leaving goes with it.
+    expect(standing(between)).toBe("stale");
+    expect(repoReach(vessel, "bb")).toBe(repoReach(island, "bb"));
+    await boot();
+    expect([standing(mounted), standing(repoReach(island, "aa")!)]).toEqual(["stale", "stands"]);
   });
 });

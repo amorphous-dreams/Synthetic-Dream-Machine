@@ -5,7 +5,7 @@
  */
 import { afterEach, expect, test, vi } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
-import { seatRepoReach, seatRepoWear } from "@lararium/mesh/repo-wear";
+import { repoReach, seatRepoReach, seatRepoWear } from "@lararium/mesh/repo-wear";
 import { BrowserVesselIslandPool } from "../src/browser-vessel-island-pool.js";
 
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -24,7 +24,7 @@ test("RED: a session's island draws no reach and no actor off the vessel's Repo;
   const drawn = async (spawn?: { session: true }): Promise<unknown[]> => {
     said.length = 0;
     host.spawnWorker(spawn);
-    for (const ask of [{ type: "wiki:grant-ask", requestId: "g", under: "reach-1" }, { type: "daemon:wear-actor-request", requestId: "w", face: "group-a", documentId: "d", replica: "r" }]) last!.dispatchEvent(new MessageEvent("message", { data: ask }));
+    for (const ask of [{ type: "wiki:grant-ask", requestId: "g", under: repoReach(repo, "asker") }, { type: "daemon:wear-actor-request", requestId: "w", face: "group-a", documentId: "d", replica: "r" }]) last!.dispatchEvent(new MessageEvent("message", { data: ask }));
     await new Promise((r) => setTimeout(r, 0));
     return said.map((m) => m["standing"] ?? m["actor"] ?? m["refusal"]);
   };

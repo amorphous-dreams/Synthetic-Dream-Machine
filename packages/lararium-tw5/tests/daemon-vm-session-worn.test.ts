@@ -125,12 +125,16 @@ test("RED (K20 booking LOW): a delegate whose act differs from the booking leave
   expect(await delegate("m-2", ATOM_1, "probe-worn", { x: 1 })).toBeNull();
 });
 
-test("RED: main seats the reach its daemon island names, each new mark takes the last one's place, and a daemon that goes leaves none", () => {
+test("RED: main seats the reach its daemon island names, a face that leaves turns its own mark there, and a daemon that goes leaves none", () => {
   const { core, repo, say } = open();
-  expect(repoReach(repo)).toBeNull();
-  say({ type: "daemon:reach-stands", mark: "reach-1" });
-  say({ type: "daemon:reach-stands", mark: "reach-2" });
-  expect(repoReach(repo)).toBe("reach-2");
+  expect(repoReach(repo, ATOM_0)).toBeNull();
+  say({ type: "daemon:reach-stands", mark: "life-1" });
+  const [mounted, sibling] = [repoReach(repo, ATOM_0), repoReach(repo, ATOM_1)];
+  say({ type: "daemon:reach-stands", mark: "life-1", left: ATOM_1 });
+  expect(repoReach(repo, ATOM_0)).toBe(mounted);
+  expect(repoReach(repo, ATOM_1)).not.toBe(sibling);
+  say({ type: "daemon:reach-stands", mark: "life-2" });
+  expect(repoReach(repo, ATOM_0)).not.toBe(mounted);
   core.dispose();
-  expect(repoReach(repo)).toBeNull();
+  expect(repoReach(repo, ATOM_0)).toBeNull();
 });
