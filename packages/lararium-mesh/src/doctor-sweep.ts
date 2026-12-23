@@ -6,6 +6,7 @@
  * role); the `repair` actuator stays a separate, consent-gated verb.
  */
 
+import { sideBySide } from "./side-by-side.js";
 import { isCondemned, isUnresolved, type DocLoadProbe, type ProbeResult, type ProbeStatus } from "./doc-load-probe-contract.js";
 
 /** One doc's line in the doctor chart. */
@@ -49,30 +50,15 @@ function toEntry(r: ProbeResult): DoctorEntry {
 
 /**
  * Probe every documentId (bounded concurrency, so a large store does not spawn a
- * boundary per doc all at once) and tally the chart. Order of `entries` follows
- * completion, never input — the caller sorts for display.
+ * boundary per doc all at once) and tally the chart. `entries` keeps the
+ * input's order — the caller sorts for display.
  */
 export async function sweepDocs(
   documentIds: readonly string[],
   probe: DocLoadProbe,
   opts: { concurrency?: number } = {},
 ): Promise<DoctorReport> {
-  const concurrency = Math.max(1, opts.concurrency ?? 4);
-  const entries: DoctorEntry[] = [];
-  let next = 0;
-
-  async function worker(): Promise<void> {
-    while (next < documentIds.length) {
-      const i = next++;
-      const documentId = documentIds[i];
-      if (documentId === undefined) continue;
-      const verdict = await probe.probe(documentId);
-      entries.push(toEntry(verdict));
-    }
-  }
-
-  const lanes = Array.from({ length: Math.min(concurrency, documentIds.length) }, () => worker());
-  await Promise.all(lanes);
+  const entries = await sideBySide(documentIds, Math.max(1, opts.concurrency ?? 4), async (documentId) => toEntry(await probe.probe(documentId)));
 
   const condemned  = entries.filter((e) => isCondemned({ documentId: e.documentId, status: e.status })).length;
   const unresolved = entries.filter((e) => isUnresolved({ documentId: e.documentId, status: e.status })).length;

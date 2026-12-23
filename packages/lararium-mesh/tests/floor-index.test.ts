@@ -7,8 +7,9 @@ import { describe, expect, it } from "vitest";
 import { sha256HexBytesSync } from "../src/crypto.js";
 import {
   cutFloor, floorBlobCids, floorCutMembers, readFloorIndex, readFloorManifest, resolveFloorIndexed,
-  FLOOR_INDEX_FORMAT, FLOOR_READS_IN_FLIGHT,
+  FLOOR_INDEX_FORMAT,
 } from "../src/floor-manifest.js";
+import { READS_IN_FLIGHT } from "../src/side-by-side.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import { carrierFamilyTitles, floorBootRequired } from "../src/floor-bag.js";
 import { AFFORDANCE_TAG } from "../src/lar-uris.js";
@@ -142,7 +143,7 @@ describe("the floor indexes its records", () => {
     const slow = async (cid: string) => { most = Math.max(most, ++flying); await new Promise((r) => setTimeout(r, (read++ * 7) % 5)); flying--; return held.get(cid) ?? null; };
     const floor = await resolveFloorIndexed(cut.manifestCid, slow);
     if ("refusal" in floor) throw new Error(floor.reason);
-    expect(most).toBe(FLOOR_READS_IN_FLIGHT);
+    expect(most).toBe(READS_IN_FLIGHT);
     for (const title of titles) expect(floor.bags["lares"]!.peek(title)!.tiddler.text).toBe(`text of ${title}`);
     const index = floor.indexes["lares"]!;
     for (const title of [titles[7]!, titles[5]!]) held.delete(index[title]!.cid);
