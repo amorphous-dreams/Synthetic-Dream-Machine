@@ -284,7 +284,7 @@ describe("past the cap every landed carrier still pins both sides of its base", 
     await settleIngest(opts(candidates), tree, isl.submit, ONE_WAVE);
     expect(isl.waves.length).toBe(2);
     expect(isl.waves[1]!.candidates.map((c) => c.uri)).toEqual([uriOf(900)]);
-    expect(tree.base(syncedTreeKey(BAG, uriOf(900)))).toEqual({ path: beside.file, disk: beside.diskHash, records: islandRender(beside) });
+    expect(tree.base(syncedTreeKey(BAG, uriOf(900)))).toEqual({ path: beside.file, disk: beside.diskHash, records: islandRender(beside), meta: carrierHash("", beside.meta) });
   });
 
   test("a carrier the island re-homed from a vanished source rides the deletion summary: asked once, through the base door, never as a landed entry", async () => {
