@@ -11,10 +11,13 @@
  * position. A `titles` page that stands in the reader's own wiki carries no second list, since each title there reads as its own
  * address. The has line's name takes the address, so every human line says it once and no `recipe/` token stands beside it.
  *
+ * A WRITE AND A MISS NAME THEIR WHOLE PLACE, the reader's own wiki included (`stands`, a rename's `toStands`, a miss in its words): a
+ * blank follows the worn face, so it cannot say which face's wiki took the words or held none (kina/a-warm-up-write-wears-the-keeps-face).
+ *
  * `address` BESIDE A PLAN KEEPS ITS OLDER SENSE: an answer whose `handler` hands the act to a host or a seat, and a carrier's own
  * act, name the affordance there, and this pass leaves each as it stands.
  */
-import { addressOf, faceOfVisit, type AddressReach } from "@lararium/mesh/address-fold";
+import { addressOf, faceOfVisit, placeOf, type AddressReach } from "@lararium/mesh/address-fold";
 import { mentionsOf, missWords, movedWords, type Mentions, type Miss, type MovedTo } from "@lararium/mesh/wiki-title";
 import { quoted } from "./has-line.js";
 import { readSigilAttrs } from "./sigil-attrs.js";
@@ -86,10 +89,13 @@ export function addressedAnswer({ built, ...answer }: Fields, plan: Pick<CallPla
     };
   };
   const out: Fields = titled(answer);
+  const placed = (title: unknown): string | null => (reach === null || typeof title !== "string" || title === "" || visited === null ? null : placeOf(title, space, reach, visited));
+  const stands = typeof out["decision"] === "string" || isFields(out["miss"]) ? placed(out["title"]) : null;
+  if (stands !== null) out["stands"] = stands;
   if (isFields(out["miss"])) {
     const { near, ...miss } = out["miss"] as unknown as Miss;
     const said = { ...miss, ...(near === undefined ? {} : { near: near.map((title) => spell(title) ?? title) }) };
-    out["miss"] = { ...said, words: missWords(String(out["address"] ?? out["title"]), said) };
+    out["miss"] = { ...said, words: missWords(String(stands ?? out["address"] ?? out["title"]), said) };
   }
   if (isFields(out["mentions"])) {
     const { count, named } = out["mentions"] as unknown as Mentions;
@@ -102,6 +108,8 @@ export function addressedAnswer({ built, ...answer }: Fields, plan: Pick<CallPla
   if (typeof out["title"] === "string" && typeof out["to"] === "string" && typeof out["decision"] === "string" && plan.address === "lar:///engine.record.renames") {
     const to = spell(out["to"]);
     if (to !== null) out["toAddress"] = to;
+    const toStands = placed(out["to"]);
+    if (toStands !== null) out["toStands"] = toStands;
   }
   for (const [list, beside] of Object.entries(TITLE_LISTS)) {
     const titles = out[list];
