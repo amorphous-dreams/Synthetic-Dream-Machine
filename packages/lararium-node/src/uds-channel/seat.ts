@@ -201,13 +201,13 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   /**
    * WORK ON A FACE HOLDS ITS CLOSE, whichever door it came by: a session's verb on the face it wears, or a one-shot line's verb
    * on the face it acts as (the face it names, or the mount). It admits on that face's actor at dispatch, so no write enters a
-   * drain; a face closing refuses `face-closing`, a shut one `face-not-open`. A face the vessel never knew passes ungated.
+   * drain, and a held ask hears the close and ends; a face closing refuses `face-closing`, a shut one `face-not-open`. A face the vessel never knew passes ungated.
    */
   const workGate = (face: number): DoorGate | null => {
     const life = opts.faceLife;
     if (!life?.known(face)) return null;
-    return { visit: false, admit: () => {
-      const work = life.admitWork(face);
+    return { visit: false, admit: (_refuse, closing) => {
+      const work = life.admitWork(face, closing);
       return work !== null ? { ok: true, work } : shutRefusal(face, "verb");
     } };
   };
@@ -631,6 +631,9 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     const releaseWhenSettled = (run: Promise<unknown>): void => {
       run.then(() => settled(), () => settled());
     };
+    /** The held ask's withdrawal, once it runs; a face that closed before that leaves `faceClosed`, and the ask withdraws as it starts. */
+    let withdrawHeld: (() => void) | null = null;
+    let faceClosed = false;
     /**
      * A DROPPED LINE WITHDRAWS ITS HELD ASK: a socket that closes while a held ask (`heldAsk`) still holds tells the island, once.
      * Any other ask runs on past its caller's hang-up, its outcome owed to a later read, as its dispatch promised.
@@ -640,8 +643,10 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       if (withdraw === undefined || !heldAsk(inv.verb, inv.args)) return;
       heldInFlight.add(requestId);
       const gone = (): void => withdraw(requestId);
+      withdrawHeld = gone;
+      if (faceClosed) gone();
       sock.once("close", gone);
-      const off = (): void => { sock.off("close", gone); heldInFlight.delete(requestId); };
+      const off = (): void => { sock.off("close", gone); heldInFlight.delete(requestId); withdrawHeld = null; };
       run.then(off, off);
     };
     /**
@@ -650,9 +655,10 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
      * write enters a drain. A visit's reply rides its own request id: the session reads its next frame at once, and a peer that
      * leaves drops it.
      */
-    const admit = (): boolean => {
+    const admit = (holds: boolean): boolean => {
       if (!gate) return true;
-      const ticket = gate.admit((reason) => { if (!sock.destroyed) writeLine(refusedVisit(reason)); });
+      const ticket = gate.admit((reason) => { if (!sock.destroyed) writeLine(refusedVisit(reason)); },
+        holds ? () => { faceClosed = true; withdrawHeld?.(); } : undefined);
       if (!ticket.ok) { fail(ticket.message, ticket.refusal); return false; }
       if (ticket.visit) {
         visit = ticket.visit;
@@ -899,7 +905,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         // abandonment this vessel arbitrates before dispatch — no wall-clock deadline competes with either. Past a "run"
         // verdict `runVerb` calls `placeVerb` unconditionally, and nothing after may un-dispatch it. A caller's own
         // later-expiring wait never reaches back here to cancel; it reads the receipt back by the same request id.
-        if (floorRefused === null && !admit()) return;
+        if (floorRefused === null && !admit(heldAsk(inv.verb, inv.args))) return;
         const entry = await entryFieldsOf(requestId);
         // ONE TURN FROM HERE: the ring, the entry read just above, and the book decide together, so an answer that lands
         // during the entry's read marks the book's entry landed only once the ring already holds it.
