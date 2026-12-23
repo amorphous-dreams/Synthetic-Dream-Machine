@@ -547,7 +547,7 @@ export function handleIndexFromSelfTiddlerUri(title: string): number | null {
 
 // ── personal / draft binding tiddler prefixes ───────────────────────────
 // The (PersonaGroup × recipe-fingerprint) → docUrl bindings live as tiddlers
-// under these prefixes (now persona-namespaced — PersonaGroup-scoped, cross-device).
+// under these prefixes in one vessel's daemon document (`DAEMON_BAG_ID`), which no other device receives.
 // One fingerprint produces a personal and a draft binding that share a lifecycle. A FACE's binding tiddler rides at
 // `${PREFIX}/${group}/${fingerprintHex}` and the faceless floor's at `${PREFIX}/${fingerprintHex}` (`slotBindingKey`);
 // its `text` carries the bound URL.
