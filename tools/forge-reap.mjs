@@ -205,12 +205,14 @@ export function wakesCut(records, worktree) {
 export const LANE_HEAD_RECIPE = "default";
 async function put(title, fields, recipe, cwd) { return (await houseExec('lares', ["put", `title=${wikiTitle(recipe, title)}`, `fields=${JSON.stringify(fields)}`], { cwd })).stdout; }
 /** The talos crest record whose `caused-by` names this branch@head, or null where the house holds none. A house that fails to answer throws. */
-async function crestRecordOf({ branch, sha }, cwd) {
+export async function crestRecordOf({ branch, sha }, cwd, ask = houseExec) {
   const head = `${branch}@${sha}`;
-  const { stdout } = await houseExec('lares', ['get', `title=${wikiTitle('forge')}`, `filter=[tag[crest]search:caused-by[${head}]]`, 'fields=title,breath,why,caused-by', 'json=true'], { cwd });
+  const { stdout } = await ask('lares', ['get', `title=${wikiTitle('forge')}`, `filter=[tag[crest]search:caused-by[${head}]]`, 'fields=title,breath,why,caused-by', 'json=true'], { cwd });
   const entries = JSON.parse(stdout)?.data?.entries;
   if (!Array.isArray(entries)) throw new Error('the forge did not answer its crest history');
-  return entries.map((e) => e.fields).find((f) => String(f['caused-by'] ?? '').split(/\s+/).includes(head)) ?? null;
+  // One head may ride several crests (a shared batch refused, then landed alone): a landing outranks every other word.
+  const named = entries.map((e) => e.fields).filter((f) => String(f['caused-by'] ?? '').split(/\s+/).includes(head));
+  return named.find((f) => ['landed', 'answered'].includes(f.breath)) ?? named[0] ?? null;
 }
 /**
  * Land one crest: the lane-head (merged over the arms already landed) and `cut` on each stream it served. Best effort per write,
