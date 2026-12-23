@@ -246,6 +246,12 @@ describe("a hand's next words beside its standing draft", () => {
     ["another name in its place", ["call Ann", "call Dan"], ["call Ann", "call Dan"]],
     ["one letter mended in a long line", ["a long line of words, wiht one slip", "a long line of words, with one slip"], ["a long line of words, wiht one slip", "a long line of words, with one slip"]],
     ["typed on in two places at once", ["buy milk", "do buy milk now"], ["buy milk", "do buy milk now"]],
+    ["a number grown by a digit", ["100", "1000"], ["100", "1000"]],
+    ["a word grown into another", ["egg", "eggplant"], ["egg", "eggplant"]],
+    ["a word grown at its front", ["plant a tree", "eggplant a tree"], ["eggplant a tree", "plant a tree"]],
+    ["a word split in two", ["eggplant", "egg plant"], ["egg plant", "eggplant"]],
+    ["a word doubled", ["Do ship it", "Do ship ship it"], ["Do ship ship it"]],
+    ["a word put in before another", ["Do ship it", "Do not ship it"], ["Do not ship it"]],
     ["one word cut", ["call Ann today", "call Ann"], ["call Ann", "call Ann today"]],
     ["typed on past two drafts, from the second", ["call Ann", "call Dan", "call Dan now"], ["call Ann", "call Dan now"]],
   ] as const)("%s", async (_name, texts, stand) => { expect(await saves(texts)).toEqual([...stand].sort()); });
@@ -255,7 +261,10 @@ describe("a hand's next words beside its standing draft", () => {
     ["changed", "caption: c0\nnote: gate code 9"],
   ] as const)("with a field the draft holds %s stand in a draft of their own", async (_name, later) => {
     expect((await saves(["the gate", "the gate"], ["caption: c0\nnote: gate code 4417", later]))).toContain("the gate / gate code 4417");
-    expect((await saves(["the gate", "the gate, open"], ["caption: c0\nnote: gate code 4417", later]))).toContain("the gate / gate code 4417");
+    expect((await saves(["the gate", "the gate stands open"], ["caption: c0\nnote: gate code 4417", later]))).toContain("the gate / gate code 4417");
+  });
+  test("with a field the draft had dropped stand in a draft of their own", async () => {
+    expect(await saves(["the gate", "the gate stands open"], ["caption: c0", "caption: c0\nnote: gate code 4417"])).toEqual(["the gate", "the gate stands open / gate code 4417"]);
   });
 });
 
@@ -295,12 +304,12 @@ describe("the door between the file and the records", () => {
   test("one stretch of typing the grade refuses makes one draft with its last words; an edit from the page stands beside it", async () => {
     const h = await agreed(".mem");
     await h.write(PAGE);
-    const typed = "<<broken and still growing, save after save";
-    for (let n = 1; n <= 25; n++) { h.hand(`${PAGE} ${typed.slice(0, 8 + n)}`); await h.look(); }
-    expect([h.says(), h.onDisk(), h.drafts()]).toEqual([PAGE, PAGE, [`${PAGE} ${typed.slice(0, 33)}`]]);
+    const typed = "<<broken" + " and still more words".repeat(8), upTo = (n: number): string => typed.split(" ").slice(0, n).join(" ");
+    for (let n = 1; n <= 25; n++) { h.hand(`${PAGE} ${upTo(n)}`); await h.look(); }
+    expect([h.says(), h.onDisk(), h.drafts()]).toEqual([PAGE, PAGE, [`${PAGE} ${upTo(25)}`]]);
     h.hand(`<<broken elsewhere ${PAGE}`);
     await h.look();
-    expect(h.drafts()).toEqual([`${PAGE} ${typed.slice(0, 33)}`, `<<broken elsewhere ${PAGE}`]);
+    expect(h.drafts()).toEqual([`${PAGE} ${upTo(25)}`, `<<broken elsewhere ${PAGE}`]);
     // The person goes back to the first stretch, and its own draft follows.
     h.hand(`${PAGE} ${typed}`);
     await h.look();
@@ -314,8 +323,8 @@ describe("the door between the file and the records", () => {
     await h.write("The page stands.");
     await h.apart("The page stands. One.|The slot stands. Two.", () => h.records("The page stood."));
     // The page's typing goes on from its draft; the slot's edit begins from the page again.
-    await h.apart("The page stands. One, and more.|The slot stands. Another.", () => h.records("The page stood up."));
-    expect(h.drafts().sort()).toEqual(["The page stands. One, and more.", "The slot stands. Another.", "The slot stands. Two."]);
+    await h.apart("The page stands. One. And more.|The slot stands. Another.", () => h.records("The page stood up."));
+    expect(h.drafts().sort()).toEqual(["The page stands. One. And more.", "The slot stands. Another.", "The slot stands. Two."]);
     await h.down();
   });
 

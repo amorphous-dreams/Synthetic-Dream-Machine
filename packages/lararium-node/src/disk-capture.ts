@@ -118,23 +118,24 @@ export function movedFields(a: Fields | undefined, b: Fields | undefined): strin
 }
 
 /**
- * DOES EVERY WORD OF THIS DRAFT LIVE ON IN THE NEW ONES? Every field it holds stands whole in them, and its text gained at most one
- * unbroken stretch: the start and the end the two share cover the draft. A likeness would only guess, and a wrong guess loses
- * words; a spare draft costs a deletion.
+ * DOES EVERY WORD OF THIS DRAFT LIVE ON IN THE NEW ONES? Both hold the same fields with the same values, and the text gained at most
+ * one unbroken stretch, which falls between words: white space or an end of the text parts it from each word of the draft, so `100`
+ * never goes into `1000`. (`Do ship it` goes into `Do not ship it`: one hand rewrote its own sentence, and every word stands.) A
+ * likeness would only guess, and a wrong guess loses words; a spare draft costs a deletion.
  */
 function livesOn(draft: Fields, words: Fields): boolean {
   // A removal draft says the file dropped the record, and no words say that.
-  if (draft["lar-conflict-removed"] !== words["lar-conflict-removed"]) return false;
-  for (const k of Object.keys(draft)) {
-    if (k === "title" || k === "text" || k.startsWith("draft.") || k.startsWith("lar-conflict-") || BOOKKEEPING.has(k)) continue;
-    if (comparedValue(draft, k) !== comparedValue(words, k)) return false;
-  }
-  const a = comparedValue(draft, "text"), b = comparedValue(words, "text");
-  if (a.length > b.length) return false;
+  if (movedFields(draft, words).some((k) => k !== "text" && (k === "lar-conflict-removed" || !k.startsWith("lar-conflict-")))) return false;
+  const a = comparedValue(draft, "text"), b = comparedValue(words, "text"), grown = b.length - a.length;
+  if (grown <= 0) return a === b;
+  const parted = (left: string | undefined, right: string | undefined): boolean => left === undefined || right === undefined || /\s/.test(left) || /\s/.test(right);
   let start = 0, end = 0;
   while (start < a.length && a[start] === b[start]) start++;
   while (end < a.length && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
-  return start + end >= a.length;
+  for (let at = a.length - end; at <= start; at++) {
+    if (parted(a[at - 1], a[at]) && parted(a[at - 1], b[at]) && parted(b[at + grown - 1], a[at])) return true;
+  }
+  return false;
 }
 
 /** The capture door over an island's wiki (`LarDiskProjectorOptions.capture`). */
