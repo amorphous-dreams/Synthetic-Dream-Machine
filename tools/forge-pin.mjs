@@ -68,6 +68,18 @@ export async function cutPin(head, { mirror, root = PIN_ROOT, git = (args) => ex
   return tree;
 }
 
+/**
+ * Does the holder an owner record names still hold its act in the forge? Every mirror lock, bench mark and supervisor lease belongs
+ * to the one forge container, and a raise or a reboot replaces that container whole. So a record naming another host names a
+ * container already gone (its pid 7 and this one's name two processes), as `stagerStands` reads the holding realm
+ * (packages/lararium-node/src/held-git.ts). On this host the kernel's word on pid and start tick decides. An unreadable record, a
+ * holder mid-write, reads live. No clock decides.
+ */
+export function ownerLives(raw, { host = hostname(), probe = processLives } = {}) {
+  const { state } = ownerStanding(raw, host, probe);
+  return state === "lives" || state === "unreadable";
+}
+
 /** Burn every pin but `keep` (the one this forge runs): every other tree leaves through the mirror's worktree road. Answers the burned paths. */
 export async function burnPins(keep, { mirror, root = PIN_ROOT, git = (args) => exec("git", args), lock = (work) => work() } = {}) {
   const names = await readdir(root).catch(() => []);
@@ -81,7 +93,7 @@ export async function burnPins(keep, { mirror, root = PIN_ROOT, git = (args) => 
       for (const lease of leases) {
         const path = join(tree, ".forge-supervisors", lease);
         const owner = await readFile(path, "utf8").catch(() => "");
-        if (ownerStanding(owner, hostname(), processLives).state !== "gone") return;
+        if (ownerLives(owner)) return;
         await rm(path, { force: true });
       }
       await git(["-C", mirror, "worktree", "remove", "--force", tree]).catch(() => rm(tree, { recursive: true, force: true }));
@@ -102,7 +114,7 @@ export async function supervisedAsks(root = PIN_ROOT) {
     const leases = await readdir(dir).catch(error => { if (error.code === "ENOENT") return []; throw error; });
     for (const lease of leases) {
       let raw; try { raw = await readFile(join(dir, lease), "utf8"); } catch (error) { if (error.code === "ENOENT") continue; throw error; }
-      if (ownerStanding(raw, hostname(), processLives).state === "gone") continue;
+      if (!ownerLives(raw)) continue;
       let owner; try { owner = JSON.parse(raw); } catch { throw new Error(`unreadable supervisor lease ${join(dir, lease)}`); }
       if (typeof owner.title !== "string" || typeof owner.asked !== "string") throw new Error(`incomplete supervisor lease ${join(dir, lease)}`);
       asks.add(JSON.stringify([owner.title, owner.asked]));

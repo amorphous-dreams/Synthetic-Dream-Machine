@@ -17,12 +17,12 @@ import { reap, readBench, defaultSources } from "./forge-reap.mjs";
 import { evictUnheld } from "./build-cache.mjs";
 import { restingTmp, shedRested } from "./forge-tmp-shed.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
-import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
+import { processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver, BENCH_CUT_REF } from "./talos-land.mjs";
 import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, readsThroughRestand, repoNameOf, seatOf, standsDown, waitsThroughRestand } from "./forge-config.mjs";
 import { READYING_RESTS, READYING_WALKS, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
-import { burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves, supervisedAsks } from "./forge-pin.mjs";
+import { ownerLives, burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves, supervisedAsks } from "./forge-pin.mjs";
 import { vesselNotices } from "./vessel-notices.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -50,13 +50,11 @@ export async function mirrorPath(checkout = "/checkout", repos = "/lar/realms/fo
 
 // An owner record names the process that holds an act by the kernel's own words: its pid, the start tick the kernel gave that
 // pid (`/proc/<pid>/stat` field 22) and the host (pid namespace) it runs in. NO CLOCK DECIDES: the same pid under the same start
-// tick names the same process, so a recycled pid reads dead; a holder in another namespace cannot be probed and is never stolen from.
+// tick names the same process, so a recycled pid reads dead, and a record naming another host names a forge container already replaced
+// (`ownerLives`, tools/forge-pin.mjs).
 const HOST = hostname();
 export const ownerRecord = (host = HOST, pid = process.pid, start = startOf(pid)) => JSON.stringify({ pid, start, host });
-/** Does the process an owner record names still hold its act? An unreadable record (a holder mid-write) and a foreign host read live. */
-export function ownerLives(raw, { host = HOST, probe = processLives } = {}) {
-  return ownerStanding(raw, host, probe).state !== "gone";
-}
+export { ownerLives };
 
 // The mirror lock covers one short git act (fetch, ref reads, worktree add or remove), never an install. A peer waits for it
 // while its holder lives and NO CLOCK DECIDES: the wait ends on the holder's release (the lock's own file event) or its death (the
