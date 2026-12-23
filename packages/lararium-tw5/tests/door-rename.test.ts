@@ -9,7 +9,7 @@ const A_SLOT = `${MEME}#/a`, TO = "lar:///t/y";
 const refused = (refusal: string): Record<string, unknown> => ({ decision: "refused", refusal });
 
 describe.skipIf(wikiSkip)(`a rename${skipNote}`, () => {
-  beforeEach(async () => { r = await rig({ personal: true, relink: true }); });
+  beforeEach(async () => { r = await rig({ shore: true, personal: true, relink: true }); });
 
   test("carries every link to the new title, its own among them; the old title forwards there", async () => {
     await r.seat(DAEMON, { title: "Hub", text: "the hub", tags: "Hub keep", status: "kept" }, { title: "Shelf", list: "[[Hub]] Other" }, { title: "Prose", type: "text/vnd.tiddlywiki", text: "see [[Hub]] here" }, { title: "Bystander", tags: "keep" });
@@ -86,7 +86,7 @@ describe.skipIf(wikiSkip)(`a rename${skipNote}`, () => {
       ["a squatter", () => r.seat(PERSONAL, { title: "Hidden note", text: "theirs" }), "Note 01", "Hidden note", refused("rename-target-stands")],
     ];
     for (const [what, hide, title, to, expected] of setups) {
-      r = await rig({ personal: true, relink: true });
+      r = await rig({ shore: true, personal: true, relink: true });
       await r.family("a");
       await r.hold(DAEMON, MEME, A_SLOT, "Note 01");
       await hide();
