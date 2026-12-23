@@ -1,0 +1,250 @@
+/**
+ * island-pool — what a vessel's pool promises a wiki: one island at a time, no write cut short, no call left waiting, and an
+ * island that mounts exactly what its spec grants.
+ */
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { Repo } from "@automerge/automerge-repo";
+import { VesselIslandPoolCore, type VesselIslandPoolCoreOptions } from "../src/vessel-island-pool-core.js";
+import { waitBoard } from "../src/nalu/waits.js";
+import { memoryStorage } from "../src/fate-storage.js";
+import { NO_PLUGINS, islandRig, mountSpec, turns, words } from "./island-rig.js";
+
+const WIKI = "garden";
+const OLD = mountSpec({ workingUrl: "automerge:old" }), NEW = mountSpec({ workingUrl: "automerge:new" });
+const VERB = { verb: "put", args: {}, requestedBy: "t" };
+type Told = { binding: string; type: string; portId: string; reason?: string };
+
+function stand(script: Parameters<typeof islandRig>[0] = {}, opts: Partial<VesselIslandPoolCoreOptions> = {}) {
+  const rig = islandRig(script), told: Told[] = [], dropped: string[] = [];
+  const pool = new VesselIslandPoolCore({
+    host: rig.host, resolvePluginCids: NO_PLUGINS, portPolicy: () => ({ faceId: "face", actor: "page", edits: true, bags: [], admin: false }),
+    onPortMessage: (binding, _key, { type, portId, ...rest }) => { told.push({ binding, type, portId, ...("reason" in rest && rest.reason ? { reason: rest.reason } : {}) }); },
+    onPortDrop: (_key, type, reason) => { dropped.push(`${type} ${reason}`); }, ...opts,
+  });
+  const open = (binding: string, portId: string) => pool.placePort(WIKI, binding, { type: "port:open", portId, wikiUri: WIKI, width: "full", actor: "page", edits: true, maxRecordBytes: 4096, maxBatchBytes: 8192 }).ok;
+  return { ...rig, pool, told, dropped, open, call: () => words(pool.placeWikiVerb(WIKI, VERB)) };
+}
+afterEach(() => { vi.restoreAllMocks(); });
+
+describe("one island stands for a wiki", () => {
+  test.each<[string, (v: ReturnType<typeof stand>) => Promise<unknown>, number]>([
+    ["references that arrive together", ({ pool }) => Promise.all(Array.from({ length: 6 }, () => pool.mountWiki(WIKI, OLD))), 1],
+    ["a reference to a standing wiki", async ({ pool }) => { await pool.mountWiki(WIKI, OLD); await pool.mountWiki(WIKI, OLD); }, 1],
+    ["references that wake a cooled wiki together", async ({ pool }) => { await pool.mountWiki(WIKI, OLD); await pool.unmountWiki(WIKI); await Promise.all([pool.ensureWiki(WIKI), pool.ensureWiki(WIKI)]); }, 2],
+  ])("%s", async (_name, act, spawned) => {
+    const v = stand();
+    await act(v);
+    expect([v.islands.length, v.pool.has(WIKI)]).toEqual([spawned, true]);
+    expect(await v.pool.ensureWiki("stranger"), "a wiki no spec names never mounts").toBe(false);
+  });
+
+  test("a mount that meets a teardown waits for its answer, then shares one fresh island; a closing pool refuses it", async () => {
+    const v = stand({ held: ["teardown"] });
+    await v.pool.mountWiki(WIKI, OLD);
+    const ending = v.pool.unmountWiki(WIKI), waking = [v.pool.mountWiki(WIKI, OLD), v.pool.mountWiki(WIKI, OLD)];
+    await turns();
+    expect(v.islands, "nothing mounts beside an island that still owes its writes").toHaveLength(1);
+    v.islands[0]!.answer("teardown");
+    await Promise.all([ending, ...waking]);
+    expect(v.islands.map((i) => i.terminated)).toEqual([1, 0]);
+    void v.pool.unmountWiki(WIKI);
+    const late = words(v.pool.mountWiki(WIKI, OLD)), closing = v.pool.disposeAll();
+    await turns();
+    v.islands[1]!.answer("teardown");
+    expect(await late).toContain("pool-closing");
+    await closing;
+    expect(v.islands).toHaveLength(2);
+  });
+
+  test("a body spawned ahead serves its mount, and leaves with a refused mount or a closing pool", async () => {
+    const v = stand({ awaitReady: true });
+    v.pool.prewarmWiki(WIKI);
+    v.islands[0]!.say({ type: "ready" });
+    v.pool.prewarmWiki(WIKI);
+    expect(v.islands[0]!.posted, "no manifest before the mount").toEqual([]);
+    await v.pool.mountWiki(WIKI, OLD);
+    expect([v.islands.length, v.islands[0]!.heard("manifest").length]).toEqual([1, 1]);
+    const refused = stand({ awaitReady: true }, { resolvePluginCids: async () => ({ ok: false, error: "unknown offering" }) });
+    refused.pool.prewarmWiki(WIKI);
+    expect(await words(refused.pool.mountWiki(WIKI, OLD))).toContain("unknown offering");
+    const closed = stand({ awaitReady: true });
+    closed.pool.prewarmWiki(WIKI);
+    await closed.pool.disposeAll();
+    for (const { islands } of [refused, closed]) expect([islands[0]!.terminated, islands[0]!.posted]).toEqual([1, []]);
+  });
+
+  test("three failed mounts stop the next before it spawns, until a person's remount", async () => {
+    const v = stand({ failMounts: [0, 1, 2] });
+    for (let i = 0; i < 4; i++) expect(await words(v.pool.mountWiki(WIKI, OLD))).toBeTypeOf("string");
+    expect(v.islands.map((i) => i.terminated)).toEqual([1, 1, 1]);
+    v.pool.forgetMountFailures(WIKI);
+    await v.pool.mountWiki(WIKI, OLD);
+    expect(v.pool.has(WIKI)).toBe(true);
+  });
+});
+
+describe("a teardown settles what the island owes", () => {
+  test.each<[string, unknown[], boolean]>([
+    ["its ack", [{ type: "teardown:ack" }], true],
+    ["a late slot fault, then its ack", [{ type: "fault", wikiUri: WIKI, error: "slot working unavailable" }, { type: "teardown:ack" }], true],
+    ["a teardown fault", [{ type: "fault", wikiUri: WIKI, error: "teardown-fault: the adaptor would not stop" }], false],
+  ])("one handshake serves every road and ends on %s", async (_name, says, acked) => {
+    const v = stand({ held: ["teardown"] });
+    await v.pool.mountWiki(WIKI, OLD);
+    const ends = [v.pool.unmountWiki(WIKI), v.pool.unmountWiki(WIKI)], all = v.pool.disposeAll();
+    await turns();
+    for (const said of says) {
+      expect(v.islands[0]!.terminated, "no cut before the island's own word").toBe(0);
+      v.islands[0]!.say(said);
+      await turns();
+    }
+    expect(await Promise.all(ends)).toEqual([{ wikiId: WIKI, acked }, { wikiId: WIKI, acked }]);
+    expect(await all).toEqual(acked ? { acked: [WIKI], cut: [] } : { acked: [], cut: [WIKI] });
+    expect([v.islands[0]!.heard("teardown").length, v.islands[0]!.terminated]).toEqual([1, 1]);
+  });
+
+  test("a drain request reaches each standing wiki alone", async () => {
+    const v = stand();
+    for (const id of ["a", "b"]) await v.pool.mountWiki(id, OLD);
+    await v.pool.unmountWiki("b");
+    v.pool.requestWikiDrains();
+    expect(v.islands.map((i) => i.heard("wiki:request-drain").length)).toEqual([1, 0]);
+  });
+});
+
+describe("a person ends an island that answers nothing", () => {
+  test.each<["manifest" | "teardown" | "wiki:place-verb", string, (v: ReturnType<typeof stand>) => Promise<unknown>]>([
+    ["manifest", "its wake", ({ pool }) => words(pool.mountWiki(WIKI, OLD))],
+    ["teardown", "its teardown ack", async ({ pool }) => { await pool.mountWiki(WIKI, OLD); return pool.unmountWiki(WIKI); }],
+    ["wiki:place-verb", "1 call parked on it", async ({ pool, call }) => { await pool.mountWiki(WIKI, OLD); return call(); }],
+  ])("held at %s", async (kind, waitsOn, act) => {
+    const v = stand({ held: [kind] }), board = waitBoard();
+    board.stand(() => v.pool.waitRoad());
+    let answer: unknown;
+    const acting = act(v).then((said) => { answer = said; });
+    await turns();
+    expect(answer).toBeUndefined();
+    expect(board.standing().map((w) => w.wait)).toEqual([`wiki/${WIKI}`]);
+    expect(board.standing()[0]!.waitsOn).toContain(waitsOn);
+    expect(board.end(`wiki/${WIKI}`, "a person's word")?.outcome).toEqual({ stood: true });
+    await acting; await turns();
+    expect(answer).toEqual(kind === "teardown" ? { wikiId: WIKI, acked: false } : expect.any(String));
+    v.islands[0]!.answer(kind);   // too late
+    expect([v.pool.has(WIKI), v.islands[0]!.terminated, board.standing()]).toEqual([false, 1, []]);
+    expect(v.pool.endIsland(WIKI, "again")).toBe(false);
+  });
+});
+
+describe("a spec that moves reaches the wiki", () => {
+  test("the parked call answers, the old island settles, and later calls answer from the new one", async () => {
+    const v = stand({ held: ["teardown", "wiki:place-verb"] });
+    await v.pool.mountWiki(WIKI, OLD);
+    const first = v.call(), moving = v.pool.replaceSpec(WIKI, NEW);
+    await turns();
+    const later = [v.call(), v.call()];
+    await turns();
+    expect([v.islands[0]!.heard("wiki:place-verb").length, v.islands[0]!.heard("teardown").length], "later calls wait, and the first still counts").toEqual([1, 0]);
+    expect(v.pool.islandWaits()[0]!.waitsOn).toBe("1 call parked on it; 2 calls held for its new island");
+    v.islands[0]!.answer("wiki:place-verb");
+    expect(await first).toEqual({ landed: true });
+    await turns();
+    expect(v.islands, "no island mounts before the old one settles").toHaveLength(1);
+    v.islands[0]!.answer("teardown");
+    expect(await moving).toBe("remounted");
+    await turns();
+    v.islands[0]!.exit();   // the old worker's late exit speaks for itself alone
+    v.islands[1]!.answer("wiki:place-verb");
+    expect(await Promise.all(later)).toEqual([{ landed: true }, { landed: true }]);
+    expect(v.islands[1]!.grants["workingUrl"]).toBe("automerge:new");
+  });
+
+  test.each<[string, (v: ReturnType<typeof stand>) => Promise<unknown>, string, string[]]>([
+    ["the same grants move nothing", async ({ pool }) => { await pool.mountWiki(WIKI, OLD); return pool.replaceSpec(WIKI, mountSpec({ workingUrl: "automerge:old" })); }, "same", ["automerge:old"]],
+    ["a cold wiki wakes on them", async ({ pool }) => { pool.registerSpec(WIKI, OLD); const said = await pool.replaceSpec(WIKI, NEW); await pool.ensureWiki(WIKI); return said; }, "kept", ["automerge:new"]],
+    ["a wake that waits out a teardown reads them", async ({ pool }) => { await pool.mountWiki(WIKI, OLD); void pool.unmountWiki(WIKI); const waking = pool.ensureWiki(WIKI), said = pool.replaceSpec(WIKI, NEW); await waking; return said; }, "kept", ["automerge:old", "automerge:new"]],
+    ["a wiki that cools while its move waits stays cold", async ({ pool, call, held }) => { held.add("wiki:place-verb"); await pool.mountWiki(WIKI, OLD); void call(); const said = pool.replaceSpec(WIKI, NEW); await turns(); await pool.unmountWiki(WIKI); return said; }, "kept", ["automerge:old"]],
+    ["a stranger keeps nothing", ({ pool }) => pool.replaceSpec(WIKI, NEW), "unknown", []],
+    ["a retired wiki drops its spec with its island", async ({ pool }) => { await pool.mountWiki(WIKI, OLD); await pool.forgetSpec(WIKI); return pool.replaceSpec(WIKI, NEW); }, "unknown", ["automerge:old"]],
+  ])("%s", async (_name, act, said, booted) => {
+    const v = stand();
+    expect(await act(v)).toBe(said);
+    expect(v.islands.map((i) => i.grants["workingUrl"])).toEqual(booted);
+    expect(v.pool.keptSpec(WIKI)?.grants.workingUrl).toBe(said === "unknown" ? undefined : said === "same" ? "automerge:old" : "automerge:new");
+  });
+
+  test("a pinned wiki gets a second mount; one that still fails reads as down and keeps its three tries", async () => {
+    const back = stand({ failMounts: [1] });
+    await back.pool.mountWiki(WIKI, OLD, { pinned: true });
+    expect(await back.pool.replaceSpec(WIKI, NEW)).toBe("remounted");
+    expect([back.pool.has(WIKI), back.pool.isPinned(WIKI)]).toEqual([true, true]);
+    const down = stand({ failMounts: [1, 2, 3, 4] });
+    await down.pool.mountWiki(WIKI, OLD, { pinned: true });
+    down.open("tab", "p");
+    expect(await words(down.pool.replaceSpec(WIKI, NEW))).toContain("stands down");
+    expect([down.pool.has(WIKI), down.told.at(-1)]).toEqual([false, { binding: "tab", type: "port:gone", portId: "p", reason: "island-down" }]);
+    for (let i = 0; i < 2; i++) expect(await words(down.pool.ensureWiki(WIKI))).toContain("planted");
+    expect(await down.pool.ensureWiki(WIKI)).toBe(true);
+  });
+});
+
+describe("a page's port", () => {
+  test("only its holder hears it, the last receipt included, and then hears by name why its island left", async () => {
+    const v = stand({ held: ["teardown"] }), written = { type: "port:written", portId: "p", txId: "t1", status: "applied", applied: ["(default)"], failed: [] };
+    await v.pool.mountWiki(WIKI, OLD);
+    v.islands[0]!.say(written);
+    expect([v.told, v.dropped]).toEqual([[], ["port:written no-port-lease"]]);
+    expect([v.open("a", "p"), v.open("b", "q"), v.open("b", "p")]).toEqual([true, true, false]);
+    const moving = v.pool.replaceSpec(WIKI, NEW);
+    await turns();
+    v.islands[0]!.say(written);
+    v.islands[0]!.answer("teardown");
+    await moving;
+    const gone = (binding: string, portId: string, reason: string) => ({ binding, type: "port:gone", portId, reason });
+    expect(v.told).toEqual([{ binding: "a", type: "port:written", portId: "p" }, gone("a", "p", "island-remounted"), gone("b", "q", "island-remounted")]);
+    expect(v.open("a", "p2"), "the new island takes a fresh open").toBe(true);
+    v.islands[1]!.exit();
+    expect(v.told.at(-1)).toEqual(gone("a", "p2", "island-failed"));
+  });
+
+  test("a vessel with no port policy opens none", async () => {
+    const v = stand({}, { portPolicy: undefined } as never);
+    await v.pool.mountWiki(WIKI, OLD);
+    expect([v.open("a", "p"), v.islands[0]!.heard("port:open")]).toEqual([false, []]);
+  });
+});
+
+describe("an island mounts what its spec grants", () => {
+  test("each manifest carries its own recipe's plugins and floor and names no store; the mirror reads the same inputs", async () => {
+    const v = stand({}, { resolvePluginCids: async ({ wikiSlug }) => wikiSlug === "bad" ? { ok: false, error: "corrupt-bytes" } : { ok: true, pluginCids: [`plugin-${wikiSlug}`] }, floorCid: ({ wikiSlug }) => `floor-${wikiSlug}` });
+    for (const slug of ["one", "two"]) await v.pool.mountWiki(slug, { ...mountSpec({}, slug), coreHash: "core" });
+    expect(v.islands.map((i) => { const { pluginCids, floorCid, storage } = i.posted[0]!; return [pluginCids, floorCid, storage]; })).toEqual([[["plugin-one"], "floor-one", undefined], [["plugin-two"], "floor-two", undefined]]);
+    expect(await v.pool.mountInputsOf("two")).toEqual({ coreCid: "core", pluginCids: ["plugin-two"] });
+    expect(await words(v.pool.mountWiki("bad", mountSpec({}, "bad")))).toContain("corrupt-bytes");
+    expect([v.islands.length, v.pool.has("bad"), await v.pool.mountInputsOf("bad")]).toEqual([2, false, null]);
+    expect(() => stand({}, { resolvePluginCids: undefined } as never)).toThrow(/resolvePluginCids/);
+  });
+
+  test("a slot document the vessel holds only at rest opens there, so it rides the vessel's push", async () => {
+    const storage = memoryStorage(), first = new Repo({ storage, network: [] });
+    const { url, documentId } = first.create({ tiddlers: {} });
+    await first.flush();
+    await first.shutdown();
+    const mainRepo = new Repo({ storage, network: [] }), v = stand({}, { mainRepo });
+    expect(mainRepo.handles[documentId]).toBeUndefined();
+    await v.pool.mountWiki(WIKI, mountSpec({ personalUrl: url }));
+    expect(mainRepo.handles[documentId]).toBeDefined();
+    await v.pool.disposeAll();
+    await mainRepo.shutdown();
+  });
+
+  test("the floor's shadow read folds once per floor, and a store that hangs stalls no mount", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const saved: unknown[] = [], record = { foundingRecord: () => ({ tiddlers: {}, blobs: {} }), floorCid: () => "f".repeat(64), readContent: () => null };
+    const v = stand({}, { ...record, floorShadow: { load: () => null, save: (tally) => { saved.push(tally); } } });
+    for (const id of ["a", "b"]) await v.pool.mountWiki(id, OLD);
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    const hung = stand({}, { ...record, readContent: () => new Promise(() => {}), floorShadow: { load: () => new Promise(() => {}), save: () => {} } });
+    await hung.pool.mountWiki(WIKI, OLD);
+    expect(hung.pool.has(WIKI)).toBe(true);
+  });
+});
