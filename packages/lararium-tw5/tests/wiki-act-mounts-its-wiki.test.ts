@@ -165,6 +165,22 @@ describe("a wiki-act aimed at a wiki no island mounts asks the vessel to mount i
     expect(routedWikiSlug(inv)).toBe("orchard");
   });
 
+  test("RED: a withdrawn watch in another wiki refuses by the watch's own name, so its line knows to come back; CONTROL: any other verb keeps the router's cause", async () => {
+    const said = async (verb: string): Promise<unknown> => {
+      const registry = new VerbTable(), leaves = new AbortController();
+      registry.register(verb, async () => ({}));
+      const dispatcher = new VerbDispatcher({ daemon: makeDaemon(), answers: memoryAnswerStore(), registry,
+        grantOf: async () => ({ wiki: "orchard", gate: WORKING, place: { key: "place", bags: {} }, presenter: "asker" }) as never,
+        routeFn: (_inv, signal) => new Promise((_, reject) => signal!.addEventListener("abort", () => reject(new Error("delegation abandoned")))) });
+      const asked = dispatcher.routeGranted({ verb, args: {}, slug: "orchard", mints: false },
+        { invocation: { action: "call", requestId: "r10", args: {}, requestedBy: "asker" }, local: true, presenter: "asker", signal: leaves.signal } as never);
+      await settle();
+      leaves.abort();
+      return asked.then(() => null, (e: Error & { reason?: string }) => e.reason ?? e.message);
+    };
+    expect([await said("filter-watch"), await said("wiki-filter")]).toEqual(["watch-withdrawn", "delegation abandoned"]);
+  });
+
   test("CONTROL: an act on a bag that names no non-daemon wiki slot asks no mount", async () => {
     const s = stand();
     s.act("did:key:mounted", "lar:///ha.ka.ba/bags/orchard");

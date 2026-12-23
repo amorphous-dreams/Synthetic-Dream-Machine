@@ -566,6 +566,10 @@ export interface VerbDispatcherOptions {
   readonly grantOf?:  (slug: string, context: VerbContext) => Promise<WikiGrant>;
 }
 
+/** What a held watch's caller hears once its ask is withdrawn, wherever the watch stood; `id` where the watch had one. */
+export const watchWithdrawn = (id?: string): VerbRefusal => new VerbRefusal("watch-withdrawn",
+  `watch-withdrawn: the caller left (its line dropped, or it cancelled the ask) or its face closed, so ${id === undefined ? "the watch" : `watch ${id}`} dropped with its record; start again with \`lares watch filter=<filter>\`.`);
+
 /** Reads that HOLD: each ask waits on its own, so none shares another's run. */
 const HELD_READS: ReadonlySet<string> = new Set(["events", "filter-watch"]);
 
@@ -670,7 +674,8 @@ export class VerbDispatcher {
         await this.mountAimedWiki(slug, invocation, mints ? "open" : "read").catch((cause: Error) => { throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb}: the wiki "${slug}" does not wake here (${cause.message})`); });
         grant = await read();
       }
-      const answer = await routeFn(invocation, context.signal, { ...(context.asker ? { asker: context.asker } : {}), grant: { ...grant, ask: { act: { action, requestId }, ...asked, ...(answered ? { answered } : {}) } } });
+      const answer = await routeFn(invocation, context.signal, { ...(context.asker ? { asker: context.asker } : {}), grant: { ...grant, ask: { act: { action, requestId }, ...asked, ...(answered ? { answered } : {}) } } })
+        .catch((cause: unknown) => { throw verb === "filter-watch" && context.signal?.aborted ? watchWithdrawn(typeof said["id"] === "string" ? said["id"] : undefined) : cause; });
       // The wiki moved under a held watch, so the watch goes on from where it stood, under a grant that names what the wiki holds now.
       if (verb !== "filter-watch" || answer["band"] !== "moved") return answer;
       said = { ...said, id: answer["id"], asOf: answer["asOf"] };

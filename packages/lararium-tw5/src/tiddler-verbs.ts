@@ -138,7 +138,7 @@ import { noWikis, notAWiki, seatFor, wikiCard, wikiNamed, WIKI_CARDS_PLUGIN, typ
 import { optionalStringArg, stringArg } from "./handler-args.js";
 import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./parse-tree-cut.js";
 import type { TW5Engine } from "./tw5-vm.js";
-import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
+import { wornOrigin, callHostNow, watchWithdrawn } from "./verb-dispatcher.js";
 import { sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { changeCountOf } from "./wiki-change-count.js";
@@ -1264,7 +1264,7 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
           finish();
           if (ctx.signal?.reason === WIKI_MOVES) { resolve({ band: "moved", id, asOf: current().digest, had: current().answeredTitles }); return; }
           if (book.entry(id) === bound) book.end(id);
-          reject(new VerbRefusal("watch-withdrawn", `watch-withdrawn: the caller left (its line dropped, or it cancelled the ask) or its face closed, so watch ${id} dropped with its record; start again with \`lares watch filter=<filter>\`.`));
+          reject(watchWithdrawn(id));
         }
         if (ctx.signal?.aborted === true) { withdrawn(); return; }
         // SUBSCRIBE FIRST, THEN COMPARE: a change that lands while the call binds reaches `heard` or the comparison below.
