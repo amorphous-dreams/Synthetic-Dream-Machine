@@ -298,6 +298,7 @@ import { utf8Bytes } from "@lararium/mesh/crypto";
 import { type ContentKeyHolderPorts } from "@lararium/mesh/content-key-holder";
 import { type SealedRecord } from "@lararium/mesh/sealed-records";
 import { unboundMints, restingMinter } from "./resolve-binding.js";
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import { kahuReachSourceOf, withKahuReach } from "./kahu-reach-source.js";
 
 /** A daemon boot cannot stand without the daemon wiki's working layer. */
@@ -919,12 +920,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const face = litSiblingFaces().find((f) => f.handleIndex === handleIndex) ?? null;
     if (face === null) return null;
     const wear = wearOf(ctx.repo).wear;
+    const atom = [...litSiblings.values()].find((f) => f.handleIndex === handleIndex)?.atom;
     return composeSiblingEngineSource({
       face, recipe: ctx.recipe, bootSet: ctx.bootSet, resolveByCid: ctx.resolveByCid,
       docs: makeLitFaceDocs({ worn: () => asLit(daemonAuth), siblings: litSiblingFaces, state: () => ctx.vesselState ?? null }),
       shared: (slot) => ctx.handles.get(slot) ?? null,
       open: async (url, bag) => await findOrThrow(ctx.repo, url, `${bag} (h${handleIndex}'s own layer)`) as never,
       ...(wear ? { wear } : {}),
+      ...(atom ? { hearth: hearthName(atom.key) } : {}),
     });
   }, {
     // THE REBUILD REACHES THE PROJECTION: a face's projector lets go of the engine it stood on before that engine closes, and mounts on the rebuilt one.
@@ -992,6 +995,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         held: (slot) => ctx.handles.get(slot) ?? null,
         boot: (recipe) => bootForRecipe(ctx, recipePlugins, recipe),
         ...(wear ? { wear } : {}),
+        ...(ctx.hearth ? { hearth: ctx.hearth } : {}),
         // A NAMED WIKI'S PUT RESTS (talos.crest.rests-then-burns): its documents ride this island's Repo, so the island's own
         // receipt asker answers for them, naming the heads this Repo holds; a run fact then outlives a vessel restart.
         ...(askReceipt ? { askReceipt: (ids: readonly string[]) => askReceipt(ids, gateCleared ? undefined : gateClear, islandHeadsOf(ctx.repo, ids)) } : {}),

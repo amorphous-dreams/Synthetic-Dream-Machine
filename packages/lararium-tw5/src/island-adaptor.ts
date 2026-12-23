@@ -84,7 +84,7 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { isVolatileVmUri } from "@lararium/mesh/lar-uris";
 import { WAVE } from "./kilo.js";
-import { draftsOffLive, parallelDraftTitle } from "@lararium/mesh/parallel-drafts";
+import { draftsOffLive, handAt, parallelDraftTitle } from "@lararium/mesh/parallel-drafts";
 import { edgeDescendantsOf, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
 import { BAG_PATHS_CONFIG, routeBag, type RouteVerdict } from "./bag-cascade.js";
 import type { TW5Engine } from "./tw5-vm.js";
@@ -392,6 +392,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     private readonly tw5:   TW5Engine,
     private readonly store: IslandStore,
     readonly instanceId:    string,
+    /** This hearth's short name (`hearthName`): a wiki's instance id reads the same on every device, so the drafts this shore stands name the hearth too. */
+    private readonly hearth?: string,
   ) {}
 
   /**
@@ -1231,6 +1233,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       // A draft with no bag to land in already stands refused on the alert rail; the next draft still gets its turn.
       try { bag = this._draftDestination(draft); } catch (err) { if (err instanceof UnroutedSaveRefusal) { unheld.push(draft); continue; } throw err; }
       if (bag === null || bag === change.bag) { unheld.push(draft); continue; }
+      // Another device stood these words already, and a person may have written on in that draft, or closed it.
+      if (change.namesWords && (this._storeFor(bag) as { everHeld?: (title: string) => boolean } | null)?.everHeld?.(draft.tiddler.title)) continue;
       const of = String(draft.tiddler["draft.of"] ?? "");
       const draftFace = this._receiptFace(of);
       const draftAct = this.handActs.get(of) ?? PARALLEL_DRAFT_ACT;
@@ -1528,11 +1532,12 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       return JSON.stringify(Object.entries(own).filter(([name]) => !name.startsWith("lar-")).sort());
     };
     // ONE DRAFT PER HAND: an earlier hand's draft that still stands keeps its words, and this one takes the next free name.
-    let name = parallelDraftTitle(title, this.instanceId);
+    const who = handAt(this.instanceId, this.hearth);
+    let name = parallelDraftTitle(title, who);
     for (let n = 2; ; n++) {
       const stands = (await this.store.resolveLayered(name))?.record;
       if (!stands || stands.meta?.deleted || words(stands.tiddler as Record<string, unknown>) === words(bare)) break;
-      name = parallelDraftTitle(title, `${this.instanceId} (${n})`);
+      name = parallelDraftTitle(title, `${who} (${n})`);
     }
     const draft = toLarTiddlerRecord({
       ...bare,
@@ -1541,8 +1546,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       "draft.title": title,
       "lar-conflict-fields": "*",
       "lar-conflict-live": "",
-      "lar-conflict-actor": this.instanceId,
-      "lar-conflict-ops": `cross-bag:${this.instanceId}`,
+      "lar-conflict-actor": who,
+      ...(this.hearth ? { "lar-conflict-hearth": this.hearth } : {}),
+      "lar-conflict-ops": `cross-bag:${who}`,
     });
     let unheld: LarTiddlerRecord[] = [draft];
     await this._track(this.surfacings, this._persistParallelDrafts({ title, bag: sourceBag, drafts: [draft] }).then((left) => { unheld = left; }));

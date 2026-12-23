@@ -75,6 +75,8 @@ export interface LayIslandCompositionInput {
   kahuaFaceWatch?: (fn: () => void) => () => void;
   /** The island Repo's actor door (`wearOf(repo)`'s door): each slot's store writes a worn face's change through it. */
   wear?: FaceActorDoor;
+  /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
+  hearth?: string;
   /**
    * A VIEW THAT TAKES NO WRITE (a cross-face view, `face-engine`): every slot lays read-only, the engine's own temp layer
    * included, and each store the composite hands out refuses a put, a tombstone and a removal (`readOnlyStore`), so no save
@@ -130,6 +132,8 @@ export interface LaidComposition {
    * (a shut floor) a herm record refuses by name with its cure, and no face's `personal` layer stands in for it.
    */
   readonly hermLayer: string;
+  /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
+  readonly hearth?: string;
 }
 
 /**
@@ -221,7 +225,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
   // A face that holds no writer's seat in the working layer routes its saves to its own `personal` slot, where that slot stands.
   const writeLayer = boundBySlot.has(defaultWritableSlot(slug, writeSlot)) ? defaultWritableSlot(slug, writeSlot) : "";
   const hermLayer = isHermWiki(slug) && writeLayer === wikiSlotUri(slug, "working") ? writeLayer : "";
-  return { composite, recipe, stores, tempStore, writeLayer, hermLayer };
+  return { composite, recipe, stores, tempStore, writeLayer, hermLayer, ...(input.hearth ? { hearth: input.hearth } : {}) };
 }
 
 /**
@@ -241,7 +245,7 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
   const STARTUP_ACTIONS = "[all[shadows+tiddlers]tag[$:/tags/StartupAction]!has[draft.of]]";
   const ranAtBoot = new Set<string>(tw5.$tw.wiki.filterTiddlers(STARTUP_ACTIONS));
 
-  const adaptor = new IslandAdaptor(tw5, composite, recipe.wikiSlug);
+  const adaptor = new IslandAdaptor(tw5, composite, recipe.wikiSlug, laid.hearth);
   adaptor.installLandingQueue();
   // The books stand before the shore hears anything: a change heard after this lands over the entries, never under them. The seed
   // names its titles' bags; `start` stands every other synced title the boot pass left as landed with no bag, so a boot write

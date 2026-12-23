@@ -20,7 +20,7 @@
 import { bootTestWiki, vendoredCore } from "../../lararium-tw5/tests/test-wiki.js";
 import { createRequire } from "node:module";
 import { afterEach, describe, expect, test } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -41,6 +41,9 @@ const WORKING = wikiSlotUri("daemon", "working");
 const origin = { kind: "operator-import", sessionId: "lit-face-projection" } as const;
 /** A face's founding relation, as its verified record names one (a v4 uuid), by handle index. */
 const relationOf = (face: number): string => `0000000${face}-0000-4000-8000-00000000000${face}`;
+
+/** A face's atom key on this device. */
+const atomOf = (face: number): string => `${face}`.repeat(64);
 
 let root = "";
 afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); root = ""; } });
@@ -89,9 +92,9 @@ async function wornIsland() {
   const light = async (handleIndex: number, segment: string | null) => {
     const engine = await faceEngine();
     let projector: LarDiskProjector | null = null;
-    const stop = mountLitFaceProjection(manifest, { handleIndex, diskMirrors: litFaceDiskMirrors(projections, segment === null ? null : { relation: relationOf(handleIndex), segment }) },
+    const stop = mountLitFaceProjection(manifest, { handleIndex, atom: { key: atomOf(handleIndex) }, diskMirrors: litFaceDiskMirrors(projections, segment === null ? null : { relation: relationOf(handleIndex), segment }) },
       engine, ctxOf(worn), { projectionsRoot: projections, projected: (p) => { projector = p; } });
-    return { engine, stop, idle: async () => { await projector?.idle(); }, root: segment === null ? null : faceRoot(projections, segment) };
+    return { engine, stop, idle: async () => { await projector?.idle(); }, sense: async (title: string) => { await projector?.sense([title]); await projector?.idle(); }, root: segment === null ? null : faceRoot(projections, segment) };
   };
   return { projections, worn, stopWorn, wornProjector, wornRoot: faceRoot(projections, "h-zero"), light };
 }
@@ -184,6 +187,13 @@ describe("every lit face projects its own writes", () => {
       expect(textsUnder(h2.root!)).toContain("only h2 holds this");
       expect(textsUnder(h2.root!)).not.toContain("only h1");
       expect(textsUnder(house.wornRoot)).not.toMatch(/only h[12]/);
+      // A hand edits each one's file: the draft names the hearth by that face's own atom.
+      for (const [face, title] of [[h1, "One"], [h2, "Two"]] as const) {
+        const file = readdirSync(join(face.root!, "wikis", "daemon"), { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name)).find((f) => readFileSync(f, "utf8").includes("holds this"))!;
+        writeFileSync(file, `${readFileSync(file, "utf8")} by hand`);
+        await face.sense(title);
+      }
+      expect([h1, h2].map((face) => face.engine.tw5.$tw.wiki.filterTiddlers("[prefix[Draft of]]"))).toEqual([["Draft of 'One' by disk at 111111111111"], ["Draft of 'Two' by disk at 222222222222"]]);
     } finally { await h1.stop?.(); await h2.stop?.(); await house.stopWorn(); }
   }, 60_000);
 

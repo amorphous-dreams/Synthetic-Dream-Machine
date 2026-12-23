@@ -99,6 +99,7 @@ import { landBindingDocuments } from "@lararium/mesh/stood-document";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { runLocalVerb } from "./verb-local-dispatch.js";
 import type { SlotBindings } from "./vessel-steps.js";
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import type { SessionWorn, VerbTable } from "./verb-dispatcher.js";
 /** Well 1 input the host round-trips to the worker — two handles + the edge-DAG to project from. */
 export interface DaemonWorldlineCompareInput {
@@ -850,6 +851,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       ...(daemonAuthWithCrossroads ? { daemonAuth: daemonAuthWithCrossroads } : {}),
       ...(pluginCids?.length ? { pluginCids } : {}),
       ...(diskMirrors?.length ? { diskMirrors } : {}),
+      ...(daemonAuth?.atom ? { hearth: hearthName(daemonAuth.atom.key) } : {}),
       // THE FLOOR THE VESSEL PINNED, read at the post: the daemon island
       // mounts the accepted floor as each wiki island does, so its read doors answer the release the vessel accepted.
       ...((): { floorCid?: string } => { const cid = typeof opts.floorCid === "function" ? opts.floorCid() : opts.floorCid; return cid ? { floorCid: cid } : {}; })(),

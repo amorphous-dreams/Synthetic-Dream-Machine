@@ -159,6 +159,7 @@ export function mkManifest(
     daemonAuth?:      IslandMsg_Manifest["daemonAuth"];
     pluginCids?:     readonly string[];
     floorCid?:       string | null;
+    hearth?:         string | null;
     view?:           IslandViewStanding;
     resolved?:       Readonly<Record<string, string>>;
   },
@@ -176,6 +177,7 @@ export function mkManifest(
   if (opts?.daemonAuth)           msg.daemonAuth   = opts.daemonAuth;
   if (opts?.pluginCids?.length)  msg.pluginCids  = opts.pluginCids;
   if (opts?.floorCid)            msg.floorCid    = opts.floorCid;
+  if (opts?.hearth)              msg.hearth      = opts.hearth;
   if (opts?.view)                msg.view        = opts.view;
   if (opts?.resolved)            msg.resolved    = opts.resolved;
   return msg;
