@@ -705,6 +705,10 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   // The mirror stands once the first frame names the surface the page shows; the vessel's word that it stands comes after its open returns.
   let mirrorTrigger: (() => void) | null = null;
   let mirrorShownSync: (() => void) | null = null;
+  // ONE WIKI, TWO CAMERAS (daemon-surface): the console paints the daemon's panes, and home shows a wiki's own pages. Where home shows the
+  // daemon's wiki both carry one surface name, so the page holds which of the two the person asked for.
+  // A wiki picked from the console's list paints its own frame, and that leaves the console.
+  let atConsole = false;
   let seedLine: { readonly text: string; readonly ok: boolean } | null = null;
   let paintSeed: (() => void) | null = null;
   let openedYet = false;
@@ -715,7 +719,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   const vessel = standVessel({
     onPhase: (p) => { paint(p); projectionSink.setBreath("lares", { phase: p }); },
     onWaits: (waits) => { vesselWaits = waits; paintBoards(); },
-    onFrame: (frame) => { if (projectionSink.apply(frame) === "painted" && frame.keys.some((key) => key.key === "lar:surface")) { reportFirstPaint(); mirrorTrigger?.(); } mirrorShownSync?.(); },
+    onFrame: (frame) => { if (projectionSink.apply(frame) === "painted" && frame.keys.some((key) => key.key === "lar:surface")) { reportFirstPaint(); if (frame.surface !== DAEMON_SURFACE_ID) atConsole = false; mirrorTrigger?.(); } mirrorShownSync?.(); },
     onControlResult: (_surface, result) => { projectionSink.applyResult(result); },
     onControlPending: (_surface, eventId) => { projectionSink.applyPending(eventId); },
     onPortMessage: (binding, islandKey, msg) => pagePortDelivery.onPortMessage(binding, islandKey, msg),
@@ -810,11 +814,11 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     const host = $("mirror");
     const word = host.getAttribute("data-lar-mirror");
     const standing = word === "skinny" || word === "full";
-    host.setAttribute("data-lar-shown", standing && mirrorSurface !== null && projectionSink.surface() === mirrorSurface ? "mirror" : "floor");
+    host.setAttribute("data-lar-shown", standing && !atConsole && mirrorSurface !== null && projectionSink.surface() === mirrorSurface ? "mirror" : "floor");
   };
   mirrorTrigger = () => {
     const shown = projectionSink.surface();
-    if (mirrorStanding || shown === null) return;
+    if (mirrorStanding || atConsole || shown === null) return;
     mirrorStanding = true;
     mirrorSurface = shown;
     void standPageMirror({ port: pageBinding, host: $("mirror"), actor: did, surface: () => mirrorSurface,
@@ -841,7 +845,12 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   // wiki, so this button + chord flips the projection gate to the daemon from any
   // active surface — a pure gate flip (both surfaces already mounted), no reboot.
   // Distinct from the daemon-scoped $:/temp/lares/surface toggle inside the widget.
-  const summon = (): void => { projectionSink.awaitSurface(DAEMON_SURFACE_ID); vessel.setActiveSurface(DAEMON_SURFACE_ID); mirrorShownSync?.(); };
+  // A second summon leaves the console for the wiki the page shows.
+  const summon = (): void => {
+    atConsole = !atConsole;
+    const to = atConsole ? DAEMON_SURFACE_ID : mirrorSurface ?? result.activeWikiId;
+    projectionSink.awaitSurface(to); vessel.setActiveSurface(to); mirrorShownSync?.();
+  };
   const summonBtn = document.getElementById("summon-daemon") as HTMLButtonElement | null;
   if (summonBtn) { summonBtn.disabled = false; summonBtn.addEventListener("click", summon); }
   window.addEventListener("keydown", (e) => {

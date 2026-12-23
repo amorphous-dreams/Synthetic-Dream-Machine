@@ -46,6 +46,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
   if (!base) return;
   const relPath  = base + file.ext;
   const metaBody = file.metaBody;
+  const metaHash = metaBody === undefined ? undefined : carrierHash("", metaBody);
   const isBinary  = file.encoding === "base64";
   // A POINTER carries no body: its raw bytes come from the local cid/ tier, verified by hash.
   // The whole file lands beside the `.meta`; a miss or a fault lands the `.meta` alone (the
@@ -98,7 +99,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
       : contentHash(readFileSync(candidate, "utf-8")) === outputHash);
     if (bodyInSync && metaInSync) {
       // Another document's file already says what these records render: its own base stays, and nothing writes.
-      if (!otherDocument(core, bagId, core.syncedTree.baseAt(syncedTreeKey(bagId, tiddlerUri), candidate))) pin(core, bagId, tiddlerUri, candidate, obsHash);
+      if (!otherDocument(core, bagId, core.syncedTree.baseAt(syncedTreeKey(bagId, tiddlerUri), candidate))) pin(core, bagId, tiddlerUri, candidate, obsHash, obsHash, metaHash);
       _leavePending(core, bagId, tiddlerUri);
       if (!signal?.aborted) await sweepLeftMirrors(core, bagId, tiddlerUri, candidate, bodyPending ? null : obsHash);
       return;
@@ -144,7 +145,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
     // THE KĀPAE LOWERED: the carrier writes back, so a shadow standing at its stem leaves with the raise.
     lowerShadowAt(core, bagId, tiddlerUri, candidate.slice(0, candidate.length - extname(candidate).length) + KAPAE_EXT);
     // The observation names the WHOLE carrier; under a pending body it names the sidecar alone.
-    pin(core, bagId, tiddlerUri, candidate, gateRecords);
+    pin(core, bagId, tiddlerUri, candidate, gateRecords, gateRecords, metaHash);
     // A bag counts as projected once a file of it stands: a pending body with no sidecar wrote nothing yet.
     if ((!bodyPending || metaPath !== null) && !core.projectedBags.has(bagId)) {
       core.projectedBags.add(bagId);

@@ -53,6 +53,8 @@ export interface FaceEngineSource {
   readonly ready: readonly RecipeReadyBinding[];
   /** The island Repo's actor door: a write this engine lands under a session's face takes that face's actor. */
   readonly wear?: FaceActorDoor;
+  /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
+  readonly hearth?: string;
   /** The face holds no writer's seat in the wiki's working layer: its `personal` slot takes the default write. */
   readonly writeSlot?: "personal";
   /** Every layer but the engine's own temp lays read-only (a cross-face view). */
@@ -88,6 +90,7 @@ export async function composeFaceEngine(source: FaceEngineSource): Promise<FaceE
   const laid = layIslandComposition({
     composite, recipe: source.recipe, ready: source.ready,
     ...(source.wear ? { wear: source.wear } : {}),
+    ...(source.hearth ? { hearth: source.hearth } : {}),
     ...(source.writeSlot ? { writeSlot: source.writeSlot } : {}),
     ...(source.readOnly ? { readOnly: true as const } : {}),
     ...(source.floorBags ? { floorBags: source.floorBags } : {}),

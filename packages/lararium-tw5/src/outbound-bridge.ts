@@ -59,7 +59,7 @@ export function bridgeWikiToAdaptor(tw5: TW5Engine, adaptor: IslandAdaptor): () 
         reactOnce(title, "delete", adaptor.deleteTiddler(title));
       }
     }
-    // The dispatch ends: an idle drain starts now (unless an attached trigger owns that clock); a write in flight keeps the next turn.
+    // The dispatch ends: an idle drain starts now; a write in flight keeps the next turn.
     adaptor.dispatchEnded();
   };
   wiki.addEventListener("change", onChange);

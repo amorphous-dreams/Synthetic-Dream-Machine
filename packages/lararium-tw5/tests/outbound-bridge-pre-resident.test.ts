@@ -198,18 +198,6 @@ describe.skipIf(wikiSkip)(`outbound bridge — draft recovery follows the idle d
   }
   const draftPuts = (store: RecordingStore): number => store.puts.filter((p) => p.title === "Draft of 'Note'").length;
 
-  test("an attached recovery trigger alone decides when ordinary hands fire", async () => {
-    const { adaptor, store, wiki, Tiddler } = await standingWith("trigger-seam");
-    let fire!: (titles?: readonly string[]) => Promise<void>;
-    adaptor.setRecoveryTrigger({ attach(fn) { fire = fn; return () => {}; } });
-    wiki.addTiddler(new Tiddler({ title: "probe/trigger", text: "latest" }));
-    await new Promise((r) => setTimeout(r, 30));
-    expect(store.puts.filter((p) => p.title === "probe/trigger")).toHaveLength(0);
-    await fire();
-    expect(store.puts.filter((p) => p.title === "probe/trigger")).toHaveLength(1);
-    await adaptor.stop();
-  }, 120_000);
-
   test("twelve draft dispatches reach the store at idle", async () => {
     const { adaptor, store, type } = await standingWith("draft-twelve");
     for (let n = 0; n < 12; n++) await type(n);

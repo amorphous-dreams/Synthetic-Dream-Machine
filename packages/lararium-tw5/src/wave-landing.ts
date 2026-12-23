@@ -106,8 +106,6 @@ export class WaveLanding {
     }));
   }
 
-  enqueueSeed(change: LarTiddlerChange): void { this.enqueue(change); }
-
   checkpoint(): Promise<void> {
     if (!this.seedWait) this.seedWait = new Promise<void>((resolve, reject) => { this.seedResolve = resolve; this.seedReject = reject; });
     if (this.seedFailure) return Promise.reject(this.seedFailure);

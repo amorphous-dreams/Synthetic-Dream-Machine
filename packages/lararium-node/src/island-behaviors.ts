@@ -39,6 +39,7 @@ import { readBackTempCarriers, TempLayerHousekeeper } from "./temp-layer.js";
 import { daemonBagsDir, loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
 import { SHORE_VERB, answerShore } from "./shore-verb.js";
 import { layersBeneathOf, removeInOwnLayer, guardedRemoveInOwnLayer, viewLeaves } from "./shore-remove-door.js";
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import { bagProjectedEvent } from "./journal-append-gate.js";
 
 export function hostEvent(wikiUri: string, listenable: string, payload: Record<string, string | number | boolean>) {
@@ -129,7 +130,7 @@ export function vmCarrierFile(tw5: Parameters<typeof exportCarrierFile>[0]): (ur
  * `<root>/faces/<pet name>/wikis/daemon/` much as a wiki's working layer projects to `<root>/realms/<realm pet name>/wikis/<slug>/`.
  */
 export function mountDiskProjection(
-  manifest: Pick<IslandMsg_Manifest, "diskMirrors"> & Partial<Pick<IslandMsg_Manifest, "recipe">>,
+  manifest: Pick<IslandMsg_Manifest, "diskMirrors"> & Partial<Pick<IslandMsg_Manifest, "recipe" | "hearth">>,
   ctx: IslandContext,
   opts: {
     readonly journal?: VesselJournal;
@@ -177,6 +178,14 @@ export function mountDiskProjection(
   // until the vessel answers that those heads rest in its sealed rest (`rest:heads`).
   const heads = islandHeadsAsker();
   const syncedTree = new SyncedTree(syncedTreeDir(larProjectionCheckpointDir()), heads === null ? {} : { rests: heads.rests, rested: heads.rested });   // runtime → <root>/hearth/checkpoints
+  // THE WIKI WAKES: the bases name the heads each document last stood at here, so a delete that arrived while no island stood gives back
+  // the words it never saw. This reads before the projector's first pass forgets the dropped carriers' bases.
+  const bases = syncedTree.entries();
+  for (const { bagId } of mirrors) {
+    const store = ctx.composite.storeForBag(bagId) as { readonly documentId?: string; surfaceUnseenSince?: (heads: readonly string[]) => void } | null;
+    if (!store?.documentId || !store.surfaceUnseenSince) continue;
+    store.surfaceUnseenSince([...new Set(bases.filter((entry) => entry.bagId === bagId && entry.base.doc === store.documentId).flatMap((entry) => entry.base.heads ?? []))]);
+  }
   const projector = new LarDiskProjector({
   mirrors,
   // THE ROAD'S WAVE leaves through the island's own port, which names it by the wiki; the herm stands none. A mount that
@@ -269,6 +278,7 @@ export function mountDiskProjection(
     grants: (bag, path) => mirrors.some((m) => m.bagId === bag && confineMirrorWrite(m.mirrorRoot, relativePath(resolvePath(m.mirrorRoot), resolvePath(path)), m.allowBagsRootFiles).ok),
     // THE SAME WALL INGEST KEEPS: a DROPped bag takes no capture (`bag-retired`).
     retired: async (bagId) => { const store = ctx.composite.storeForBag(bagId); return store !== null && await storeIsRetired(store, bagId).catch(() => true); },
+    ...(manifest.hearth ? { hearth: manifest.hearth } : {}),
     notice: (line) => console.log(line),
   }),
   // A file vanished from the path its base names: the projector wrote nothing back and tombstoned nothing.
@@ -407,7 +417,7 @@ export function litFaceProjectorFaces(): number[] {
  */
 export function mountLitFaceProjection(
   manifest: Pick<IslandMsg_Manifest, "diskMirrors">,
-  face: { readonly handleIndex: number; readonly diskMirrors?: IslandMsg_Manifest["diskMirrors"] },
+  face: { readonly handleIndex: number; readonly diskMirrors?: IslandMsg_Manifest["diskMirrors"]; readonly atom?: { readonly key: string } },
   engine: Pick<IslandContext, "tw5" | "composite">,
   ctx: IslandContext,
   opts: { readonly journal?: VesselJournal; readonly log?: (line: string) => void; readonly projected?: (projector: LarDiskProjector) => void; readonly projectionsRoot?: string } = {},
@@ -439,7 +449,7 @@ export function mountLitFaceProjection(
   // its captures land no words in the records; a moved file's words stand as parallel drafts there.
   const { saveBagOf: _islandSaveBag, ...sibling } = ctx;
   let projector: LarDiskProjector | null = null;
-  const stop = mountDiskProjection({ diskMirrors: granted }, { ...sibling, tw5: engine.tw5, composite: engine.composite },
+  const stop = mountDiskProjection({ diskMirrors: granted, ...(face.atom ? { hearth: hearthName(face.atom.key) } : {}) }, { ...sibling, tw5: engine.tw5, composite: engine.composite },
     { ...(opts.journal ? { journal: opts.journal } : {}), projected: (p) => { projector = p; opts.projected?.(p); } });
   if (stop === undefined) return undefined;
   const roots = granted.map((def) => def.mirrorRoot);

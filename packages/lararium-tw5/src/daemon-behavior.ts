@@ -20,9 +20,11 @@ import { addCallTouches, readCallTouches } from "@lararium/mesh/call-touches";
 import { makeDelegationBook } from "./delegation-book.js";
 import { makeIslandWearDoor, type IslandWearDoor } from "./island-wear.js";
 import { seatRepoReach, seatRepoWear, turnRepoReach } from "@lararium/mesh/repo-wear";
-import { type DaemonMsg_WearActorResult } from "@lararium/mesh/island-protocol";
+import { type DaemonMsg_WearActorResult, type WikiGrant } from "@lararium/mesh/island-protocol";
 import { handCodeOf } from "@lararium/mesh/hand-refusal";
-import type { SessionWorn } from "./verb-dispatcher.js";
+import type { SessionWorn, VerbContext } from "./verb-dispatcher.js";
+import type { WikiGrantAsk } from "./wiki-grant.js";
+import { hasFencedPort, type PortShown } from "./fenced-port.js";
 import { PROMOTE_PANEL_HAND_CODES } from "@lararium/mesh/promote-main-verbs";
 import { HAND_STORE_VERB_HAND_CODES } from "@lararium/mesh/hand-store-door";
 import {
@@ -146,6 +148,10 @@ export interface DaemonBehaviorOptions {
    * reactors command main via `ctx.post` (daemon:evict-request). Absent → no data-plane.
    */
   wireWorkerVerbs?: (registry: VerbTable, ctx: IslandContext) => void;
+  /** What a page on this island's own wiki may see (`fenced-port`). Absent, no page opens here. */
+  shownTo?: (ctx: IslandContext) => Promise<PortShown>;
+  /** What an ask may do in the wiki `slug` (`wiki-grant`). The platform entry holds the place, the worn face and their verifiers. */
+  grantOf?: (ctx: IslandContext, slug: string, ask: WikiGrantAsk) => Promise<WikiGrant>;
   /**
    * The telemetry capture SINK (node: makeNodeCaptureEngine wired to the palace). Every daemon
    * ALWAYS carries the capture cap (idempotent — tending the bound operator's session-capture is a
@@ -274,7 +280,8 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         daemon:    composite,
         answers:   answersOf(ctx),
         registry,
-        routeFn:  (invocation, signal) => delegations.route(invocation, signal),
+        routeFn:  (invocation, signal, beside) => delegations.route(invocation, signal, beside),
+        ...(opts.grantOf ? { grantOf: (slug: string, context: VerbContext) => opts.grantOf!(ctx, slug, context) } : {}),
         ...(verifier ? { verifier } : {}),
         ...(opts.presenterOf ? { presenterOf: (inv: Verb) => opts.presenterOf!(inv, localAsks.has(inv)) } : {}),
         localOf: (inv: Verb) => localAsks.has(inv),
@@ -447,6 +454,8 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     // point the daemon surfaces like any pinned wiki (same VM, same path).
     hasProjection(opts.onBoot),
     hasEngineWatch(),
+    // A page opens this wiki by its port, over the bags it may see alone. A vessel that names none opens no page here.
+    ...(opts.shownTo ? [hasFencedPort(opts.shownTo)] : []),
     // A marked source renders into a live tiddler of its own, on the daemon wiki as on a pool wiki.
     hasRenderedTiddlers(),
     // The triad stands here as in every wiki: the `wire` pass delivers and crosses by grant; this island answers to `default`.

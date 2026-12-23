@@ -19,6 +19,7 @@ import { holdDaemonVm, DaemonRestarting, KAPAE_EMERGENCY_REASON, type DaemonVmHo
  */
 
 import { pagePortGrant } from "./page-port-grant.js";
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
 import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { VesselRestState } from "@lararium/mesh/vessel-island-pool-core-door";
@@ -1569,7 +1570,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const facePresentation: BrowserFacePresentation | null = composed !== null && "presentation" in composed ? composed.presentation : null;
   const presentationRefusal = composed !== null && "refusal" in composed ? `${composed.refusal}${composed.detail ? `: ${composed.detail}` : ""}` : null;
   const connectionState = createBrowserConnectionState(crossingStandingOf({
-    relayUrl, faceJoined, pinnedGateKey: relayHeld?.signingKey ?? null, presentationRefusal, hasContactCard: faceJoined && Boolean(social.contactCard),
+    relayUrl, faceJoined, faceStands: facedBootstrap(social) !== null, pinnedGateKey: relayHeld?.signingKey ?? null, presentationRefusal, hasContactCard: faceJoined && Boolean(social.contactCard),
   }));
   // THE OWN-HEARTH CROSSING: the pinned gate names the hearth whose admit this vessel carries. Such a leaf
   // takes that hearth's base canon (`hearth-canon`); every other crossing reads the public boards alone.
@@ -1698,6 +1699,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   let portFaceId: string | null = null;
   /** What each page's port may do here; the pool asks it at every open, and a wake asks it before it warms a wiki. */
   const portPolicy: PortPolicy = opts.portPolicy ?? ((binding, islandKey) => pagePortGrant({ binding, islandKey, faceId: portFaceId, daemonKey: DAEMON_SURFACE_ID }));
+  /** A daemon island mid-restart takes no port message: its pages hear it leave, and wake again. */
+  const daemonPort = (act: () => PortPlacement): PortPlacement => {
+    try { return act(); } catch (err) { if (err instanceof DaemonRestarting) return { ok: false, reason: err.code }; throw err; }
+  };
   let promoteHandlers: ReturnType<typeof promoteMainVerbs> | null = null;
   /** The worn face's answer door (`ward-answer`): this browser answers a ward ask through its own ward (seat-harness#/the-hand-store-slices). */
   let wardAnswerHandler: ((args: Record<string, unknown>) => Promise<Record<string, unknown>>) | null = null;
@@ -2434,6 +2439,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(provenWornPlaneUrl && wornGroup ? { personaUrl: provenWornPlaneUrl, personaBagId: personaBagIdFor(wornGroup) } : {}),
         ...(pluginCids.length ? { pluginCids } : {}),
         workerScriptUrl: daemonWorkerUrl,
+        ...(opts.onPortMessage ? { ports: { key: DAEMON_SURFACE_ID, policy: portPolicy, say: opts.onPortMessage } } : {}),
         recipe: { wikiSlug: "daemon" } satisfies WikiRecipe,
         faceRelation: wornRelation,
         grants: {
@@ -2876,7 +2882,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // shared with the daemon VM's own resolution above) and is read fresh per mount.
       vmManager = new BrowserVesselIslandPool({
         mainRepo: repo,
-        // D4 lends the actor grant; this vessel opens a read-only port until then.
+        hearth: () => bootedAtomKey === null ? null : hearthName(bootedAtomKey),
         portPolicy,
         ...(opts.onPortMessage ? { onPortMessage: opts.onPortMessage } : {}),
         ...(opts.onRest ? { onRest: opts.onRest } : {}),
@@ -3130,14 +3136,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // part, so a switch between the person's act and its arrival never moves the event to another island.
     sendControlEvent: returnLeg.sendControlEvent,
     ports: {
-      place: (surface, binding, msg) => surface === DAEMON_SURFACE_ID || !vmManager.has(surface)
+      // The daemon's wiki stands outside the pool, and its island fences what a page reads there (`fenced-port`).
+      place: (surface, binding, msg) => surface === DAEMON_SURFACE_ID ? daemonPort(() => daemon.placePort(binding, msg)) : !vmManager.has(surface)
         ? { ok: false, reason: "surface-unknown" } : vmManager.placePort(surface, binding, msg),
-      close: (binding) => vmManager.closePortBinding(binding),
-      wake: async (surface, binding) => surface === DAEMON_SURFACE_ID || !vmManager.knowsSpec(surface) ? "surface-unknown"
-        : portPolicy(binding, surface) === null ? "port-not-granted" : activationRefusal(await wikiActivation.ensureActive(surface, "open")),
+      close: (binding) => { vmManager.closePortBinding(binding); daemonPort(() => { daemon.closePortBinding(binding); return { ok: true }; }); },
+      wake: async (surface, binding) => surface !== DAEMON_SURFACE_ID && !vmManager.knowsSpec(surface) ? "surface-unknown"
+        : portPolicy(binding, surface) === null ? "port-not-granted" : surface === DAEMON_SURFACE_ID ? null : activationRefusal(await wikiActivation.ensureActive(surface, "open")),
     },
     // The mirror boots natively from these names: the core and plugin CIDs its island booted from.
-    mirrorInputs: (surface) => surface === DAEMON_SURFACE_ID || !vmManager.has(surface) ? Promise.resolve(null)
+    mirrorInputs: (surface) => surface === DAEMON_SURFACE_ID ? Promise.resolve(daemon.mountInputs()) : !vmManager.has(surface) ? Promise.resolve(null)
       : vmManager.mountInputsOf(surface),
     resend: (surface: string) => returnLeg.resend(surface),
     activeSurface: () => activeSurfaceId,

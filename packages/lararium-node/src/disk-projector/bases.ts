@@ -75,7 +75,7 @@ export function headBaseAt(core: ProjectorCore, uri: string, path: string, ext: 
     const canonical = core.canonicalizeNativeFn ? core.canonicalizeNativeFn(uri, ext, head.body, head.meta) : null;
     return canonical === null ? null : carrierHash(canonical.body, canonical.metaBody);
   })();
-  return { path, disk, records: records ?? disk };
+  return { path, disk, records: records ?? disk, ...(head.meta !== undefined ? { meta: carrierHash("", head.meta) } : {}) };
 }
 
 /** Every base the carrier holds for THIS document's records. */
@@ -84,8 +84,8 @@ export function ownBases(core: ProjectorCore, bagId: string, uri: string): Synce
 }
 
 /** Pin an agreement between the file at `path` and this document's records. */
-export function pin(core: ProjectorCore, bagId: string, uri: string, path: string, diskHash: string, recordsHash: string = diskHash): void {
-  core.syncedTree.set(syncedTreeKey(bagId, uri), path, diskHash, recordsHash, docOf(core, bagId), core.lineageOf?.(bagId)?.heads ?? undefined, diskHash);
+export function pin(core: ProjectorCore, bagId: string, uri: string, path: string, diskHash: string, recordsHash: string = diskHash, meta?: string): void {
+  core.syncedTree.set(syncedTreeKey(bagId, uri), path, diskHash, recordsHash, docOf(core, bagId), core.lineageOf?.(bagId)?.heads ?? undefined, diskHash, meta);
 }
 
 /** A successful disk read records observation even when capture refuses its words. */

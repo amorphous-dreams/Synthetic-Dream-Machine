@@ -1,0 +1,210 @@
+/**
+ * TWO HANDS AT ONCE KEEP BOTH WORDS: one stands on the page, the other as a draft beside it. Another device acts over the same page
+ * while this page has not heard it, or after this page's own write left; whichever way they meet, no hand's words go.
+ */
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, test } from "vitest";
+import { wikiSkip, skipNote } from "./test-wiki.js";
+import { afterDispatch, remote, shore, stopShores, turns, workingBag, type Shore } from "./wiki-shore-rig.js";
+
+/** The badge as its source file says it. */
+const source = (name: string): string => readFileSync(new URL(`../tiddlers-lararium/${name}.tid`, import.meta.url), "utf8").split("\n\n").slice(1).join("\n\n");
+const BADGE = source("parallel-drafts-badge");
+/** The sidebar's list, for a copy whose page left takes its badge along. */
+const COPIES = source("kept-copies");
+const X = "lar:///t/both/x", Y = "lar:///t/both/y";
+const put = (text: string, more: Record<string, unknown> = {}, title = X) => async (store: Shore["working"]): Promise<void> => { await store.put({ tiddler: { title, ...more, text } }, remote); };
+const theirDelete = async (store: Shore["working"]): Promise<void> => { await store.writeFamily([], [], remote, { retracts: [X] } as never); };
+const theirKapae = async (store: Shore["working"]): Promise<void> => { await store.tombstone(X, remote); };
+/** Every text that stands for X: live in the store's composition, or kept beside it. */
+const standing = async (s: Shore): Promise<string[]> => [...new Set([...((await s.composite.getLive(X)) ? [String((await s.composite.getLive(X))!.tiddler.text)] : []), ...s.kept(X)])].sort();
+afterEach(stopShores);
+
+/** This page's hand, by the act that carries it. */
+const HANDS: Record<string, (s: Shore) => Promise<() => void>> = {
+  "an edit": async (s) => () => s.type(X, "mine"),
+  "a draft's save": async (s) => { const draft = await s.draftOf(X, "mine"); return () => s.save(draft); },
+  "a rename onto it": async (s) => { const draft = await s.draftOf(Y, "mine", X); return () => s.save(draft); },
+};
+/** The two hands' order: the other's change stands in the store unheard, or this page's write left first. */
+async function meet(s: Shore, layer: "canon" | "working" | "personal", theirs: (store: Shore["working"]) => Promise<void>, mine: () => void, order: string): Promise<void> {
+  if (order === "theirs stands unheard") {
+    s.hold(); await s.peer(layer, theirs);
+    mine(); await s.rest(); await s.release();
+  } else await s.peer(layer, theirs, async () => { mine(); await s.rest(); });
+  await s.rest();
+}
+const ORDERS = ["theirs stands unheard", "mine left first"];
+
+describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
+  test.each(["working", "personal"] as const)("in the %s layer keep both texts, whatever act carried this one and whichever came first", async (layer) => {
+    for (const [act, hand] of Object.entries(HANDS)) for (const order of ORDERS) {
+      const s = await shore({ [layer]: [{ title: X, text: "old", caption: "c" }], working: [...(layer === "working" ? [{ title: X, text: "old", caption: "c" }] : []), { title: Y, text: "other page" }] });
+      await meet(s, layer, put("theirs", { caption: "c" }), await hand(s), order);
+      expect([act, order, await standing(s)]).toEqual([act, order, ["mine", "theirs"]]);
+      expect(s.says(X), "the page shows what the store holds").toBe((await s.composite.getLive(X))!.tiddler.text);
+      expect(s.alerts()).toEqual([]);
+      await s.stop();
+    }
+  });
+
+  test("on two fields of it merge, and nothing stands beside", async () => {
+    for (const [act, hand] of Object.entries(HANDS)) for (const order of ORDERS) {
+      const s = await shore({ working: [{ title: X, text: "old", caption: "c" }, { title: Y, text: "other page", caption: "c" }] });
+      await meet(s, "working", put("old", { caption: "theirs" }), await hand(s), order);
+      expect([act, order, s.says(X), s.fields(X)["caption"], s.kept(X)]).toEqual([act, order, "mine", "theirs", []]);
+      expect((await s.composite.getLive(X))!.tiddler).toMatchObject({ text: "mine", caption: "theirs" });
+      await s.stop();
+    }
+  });
+
+  test("where one took a field away and the other wrote it keep the written field, and the page without it beside", async () => {
+    const s = await shore({ working: [{ title: X, text: "old", caption: "c" }] });
+    await meet(s, "working", put("old", { caption: "theirs" }), () => { const { caption: _c, ...rest } = s.fields(X); s.lay(rest as never); }, "theirs stands unheard");
+    expect([s.fields(X)["caption"], s.kept(X)]).toEqual(["theirs", ["old"]]);
+  });
+
+  test.each([
+    ["the page's own layer dropped it", "working", theirDelete],
+    ["another device set it aside", "working", theirKapae],
+    ["canon moved under a first copy", "canon", put("theirs")],
+    ["another device made the first copy", "working", put("theirs")],
+  ] as const)("where %s keep this one's words", async (_name, layer, theirs) => {
+    for (const [act, hand] of Object.entries(HANDS)) {
+      const s = await shore({ [_name.includes("copy") ? "canon" : "working"]: [{ title: X, text: "old" }], personal: [{ title: Y, text: "other page" }] });
+      await meet(s, layer, theirs, await hand(s), "theirs stands unheard");
+      expect([act, [...await standing(s), s.beneath("working", X)].includes("mine")]).toEqual([act, true]);
+      if (theirs !== theirDelete && theirs !== theirKapae) expect([act, await standing(s)]).toEqual([act, ["mine", "theirs"]]);
+      await s.stop();
+    }
+  });
+
+  test("where this one deletes a page the other just wrote take it off the page and keep the other's words beneath the mark", async () => {
+    for (const [layer, lives] of [["working", "working"], ["personal", "personal"], ["working", "canon"]] as const) {
+      const s = await shore({ [lives]: [{ title: X, text: "old" }] });
+      await meet(s, layer, put("theirs"), () => s.wiki.deleteTiddler(X), "theirs stands unheard");
+      expect([lives, s.says(X), await s.composite.getLive(X), s.beneath(layer, X)]).toEqual([lives, null, null, "theirs"]);
+      await s.stop();
+    }
+  });
+
+  test("where both made the same change stand once", async () => {
+    for (const layer of ["working", "canon"] as const) for (const order of ORDERS) {
+      const s = await shore({ [layer]: [{ title: X, text: "old" }] });
+      await meet(s, "working", put("mine"), () => s.type(X, "mine"), order);
+      expect([layer, order, await standing(s), s.says(X)]).toEqual([layer, order, ["mine"], "mine"]);
+      await s.stop();
+    }
+  });
+
+  test("three times over keep each hand's words: a later draft takes no earlier one's place", async () => {
+    const s = await shore({ canon: [{ title: X, text: "old" }] });
+    for (const n of [1, 2]) {
+      s.hold(); await s.peer("canon", put(`theirs ${n}`));
+      s.type(X, `mine ${n}`); await s.rest(); await s.release();
+    }
+    expect(await standing(s)).toEqual(["mine 1", "mine 2", "theirs 2"]);
+  });
+
+  test("on two hearths that stood apart keep each hearth's words when their drafts meet", async () => {
+    const seed = await shore({ canon: [{ title: X, text: "old" }] });
+    const docs = { canon: seed.export("canon"), working: seed.export("working"), draft: seed.export("draft") };
+    const [home, studio] = [await shore({}, { docs, hearth: "home" }), await shore({}, { docs, hearth: "studio" })];
+    for (const [name, s] of [["home", home], ["studio", studio]] as const) {
+      s.hold(); await s.peer("canon", put("theirs"));
+      s.type(X, `mine at ${name}`); await s.rest(); await s.release();
+    }
+    studio.draftHandle.merge(home.draftHandle); await turns(12); await studio.rest();
+    expect(studio.kept(X)).toEqual(["mine at home", "mine at studio"]);
+    // The badge beside the page tells them apart by the same word, whoever typed; a draft with no hearth names its writer alone.
+    const badge = (): string => studio.engine.$tw.wiki.renderText("text/plain", "text/vnd.tiddlywiki", BADGE, { variables: { currentTiddler: X } }).replace(/\s+/g, " ").trim();
+    for (const title of studio.wiki.filterTiddlers(`[draft.of[${X}]]`)) studio.type(title, { modifier: "mara" });
+    expect(badge()).toBe("⋔mara at home⋔mara at studio");
+    for (const title of studio.wiki.filterTiddlers(`[draft.of[${X}]]`)) studio.type(title, { "lar-conflict-hearth": undefined, modifier: undefined });
+    expect(badge()).toMatch(/^⋔.+ at home⋔.+ at studio$/);
+  });
+
+  test("where this one's saved edit meets a delete that never saw it keep the page gone and the words in one draft, on however many devices", async () => {
+    const seed = await shore({ working: [{ title: X, text: "old" }] });
+    seed.hold();
+    const phone = { working: seed.export("working") };
+    seed.type(X, "mine"); await seed.rest(); await seed.release();
+    const docs = { working: seed.export("working"), draft: seed.export("draft") };
+    const [a, b, late] = [await shore({}, { docs, hearth: "home" }), await shore({}, { docs, hearth: "studio" }), await shore({}, { docs, hearth: "attic" })];
+    const gone = await shore({}, { docs: phone });
+    await theirDelete(gone.working);
+    for (const s of [a, b]) { s.workingHandle.merge(gone.workingHandle); await turns(12); await s.rest(); }
+    expect([a.says(X), await a.composite.getLive(X), a.kept(X), a.alerts()]).toEqual([null, null, ["mine"], []]);
+    const copies = (s: typeof a): string => s.engine.$tw.wiki.renderText("text/plain", "text/vnd.tiddlywiki", COPIES).replace(/\s+/g, " ").trim();
+    expect([copies(a), copies(late)]).toEqual([`Kept copies⋔${X} (page deleted)`, ""]);
+    b.draftHandle.merge(a.draftHandle); await turns(12); await b.rest();
+    expect(b.kept(X)).toEqual(["mine"]);
+    // The person closes the draft; a device that hears the delete last never stands it again.
+    b.wiki.deleteTiddler(b.wiki.filterTiddlers(`[draft.of[${X}]]`)[0]!); await b.rest();
+    late.draftHandle.merge(b.draftHandle); await turns(12); await late.rest();
+    late.workingHandle.merge(gone.workingHandle); await turns(12); await late.rest();
+    expect([late.says(X), late.kept(X)]).toEqual([null, []]);
+  });
+
+  test("a page made again with the same words and lost again comes back again, though the first draft was closed", async () => {
+    const s = await shore({ working: [{ title: X, text: "todo" }] });
+    for (const round of [1, 2]) {
+      await s.peer("working", theirDelete, async () => { s.type(X, "done"); await s.rest(); });
+      expect([round, s.says(X), s.kept(X)]).toEqual([round, null, ["done"]]);
+      s.wiki.deleteTiddler(s.wiki.filterTiddlers(`[draft.of[${X}]]`)[0]!); await s.rest();
+      s.lay({ title: X, text: "todo" }); await s.rest();
+    }
+  });
+
+  test("where the store refuses this one, then another's lands, keep both: at its next answer, or in the layer that still answers", async () => {
+    for (const answers of [true, false]) {
+      const s = await shore({ working: [{ title: X, text: "old" }] });
+      s.failures.family = new Error("disk full"); s.failures.in = workingBag;
+      s.type(X, "mine"); await s.rest();
+      if (answers) s.failures.family = null;
+      await s.peer("working", put("theirs")); await s.rest();
+      expect([answers, await standing(s), s.alerts().length]).toEqual([answers, ["mine", "theirs"], answers ? 0 : 1]);
+      await s.stop();
+    }
+  });
+
+  test("with no draft layer to keep one in put its words on the alert rail before the other lands", async () => {
+    const s = await shore({ canon: [{ title: X, text: "old" }] }, { noDraft: true });
+    s.hold(); await s.peer("canon", put("theirs"));
+    s.type(X, "mine"); await s.rest(); await s.release();
+    expect(s.says(X)).toBe("theirs");
+    expect(s.wiki.filterTiddlers("[tag[$:/tags/Alert]]").some((title) => String(s.fields(title)["text"]).includes("mine"))).toBe(true);
+  });
+
+  test("this page's next words build on its own last ones, never on what it has not heard", async () => {
+    const s = await shore({ working: [{ title: X, text: "old", note: "n" }] });
+    s.hold(); await s.peer("working", put("old", { note: "theirs" }));
+    for (const text of ["one", "two"]) { s.type(X, text); await afterDispatch(); s.boundary.fire(); await turns(24); }
+    await s.release();
+    expect([s.says(X), s.fields(X)["note"], s.kept(X)]).toEqual(["two", "theirs", []]);
+  });
+
+  test("a draft opened on one device and saved on another meets what changed since it opened", async () => {
+    for (const moved of [false, true]) {
+      const a = await shore({ working: [{ title: X, text: "old" }] });
+      const draft = await a.draftOf(X, "mine");
+      expect(Object.keys(a.fields(draft)).filter((name) => name.startsWith("lar-draft-base")), "the page's draft carries no base field").toEqual([]);
+      if (moved) await a.peer("working", put("theirs"));
+      const b = await shore({}, { instanceId: "device-b", docs: { working: a.export("working"), draft: a.export("draft") } });
+      expect(Object.keys(b.fields(draft)).filter((name) => name.startsWith("lar-draft-base")), "nor does the page's draft on the next device").toEqual([]);
+      b.save(draft); await b.rest();
+      expect([moved, await standing(b), b.says(draft), b.held("draft", draft)]).toEqual([moved, moved ? ["mine", "theirs"] : ["mine"], null, "(kapae)"]);
+    }
+  });
+
+  test("a draft that still holds the page's older words, saved over a newer edit, leaves page and store agreeing", async () => {
+    for (const layer of ["canon", "working", "personal"] as const) {
+      const s = await shore({ [layer]: [{ title: X, text: "old" }] });
+      const draft = await s.draftOf(X, "old");
+      s.type(X, "newer"); await s.rest();
+      s.save(draft); await s.rest();
+      expect([layer, s.says(X), (await s.composite.getLive(X))!.tiddler.text]).toEqual([layer, "newer", "newer"]);
+      await s.stop();
+    }
+  });
+});

@@ -9,7 +9,7 @@
  * Heleuma ha: see lararium/mesh/disk-projector-capture.
  */
 
-import { existsSync, readFileSync } from "fs";
+import { existsSync, readFileSync, rmSync } from "fs";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { MEME_EXT } from "@lararium/mesh/mirror-paths";
@@ -24,6 +24,7 @@ import type { MovedFile, CaptureOutcome } from "./entries.js";
 import { otherDocument, pastRecords, ownBaseAt, headBaseAt, pin, observe } from "./bases.js";
 import { sweepLeftMirrors } from "./flush.js";
 import { _enterPending, _leavePending } from "./pending.js";
+import { strandedSidecar } from "./temp-name.js";
 import { diskCarrierText } from "./write.js";
 
 /** One carrier at its sited path in one bag's mirror, as the flush hands it to the gate. */
@@ -70,7 +71,7 @@ export async function captureMoved(core: ProjectorCore, given: MovedFile): Promi
     return false;
   }
   core.refusedAt.delete(key);
-  pin(core, bagId, uri, path, moved.disk, moved.records ?? moved.disk);
+  pin(core, bagId, uri, path, moved.disk, moved.records ?? moved.disk, moved.meta);
   if (core.gate !== null && !core.stopping) core.gate.mark(uri);
   return true;
 }
@@ -82,6 +83,7 @@ export async function captureMoved(core: ProjectorCore, given: MovedFile): Promi
 export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promise<boolean> {
   const { bagId, tiddlerUri, file, candidate, metaPath, isBinary, bodyPending, gateRecords, obsHash } = leg;
   const onDisk  = bodyPending ? null : diskCarrierText(candidate, metaPath, isBinary);
+  const sidecar = onDisk?.meta === undefined ? undefined : carrierHash("", onDisk.meta);
   // A SIDECAR STANDING WITH NO BODY BESIDE IT names a disk state of its own (the empty body and the sidecar's bytes)
   // under a pending pointer, and where the base itself names such a state, or none stands.
   const loneHash = (() => {
@@ -157,7 +159,7 @@ export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promi
     // (the disk's bytes on one side, the records' render on the other), so a later edit on either side reads as moved.
     if (decision.reason === "canonical-equivalent" && diskHash !== null && !another
         && !(base !== null && !headed && base.disk === diskHash && base.records === gateRecords)) {
-      pin(core, bagId, tiddlerUri, candidate, diskHash, gateRecords);
+      pin(core, bagId, tiddlerUri, candidate, diskHash, gateRecords, sidecar);
     }
     // A PENDING POINTER'S SIDECAR STANDS AS THE RECORDS RENDER IT, and no base stands here: that agreement holds a sidecar alone.
     if (bodyPending && base === null && !another && diskHash !== null && decision.reason === "disk-matches-records") {
@@ -169,9 +171,20 @@ export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promi
   if (decision.kind === "capture") {
     // ANOTHER DOCUMENT'S FILE stays whole: it mirrors that document's records, and this document writes nothing over it.
     if (another || diskHash === null) return false;
+    // A CRASH BETWEEN THE BODY AND ITS SIDECAR: the body on disk and the sidecar still staged beside it make the records'
+    // own render, and the `.meta` standing there reads as the base agreed to (none, where no base stands). No hand moved this
+    // file, so the write finishes what the crash cut. A `.meta` that reads any other way holds a hand's words, and goes to capture.
+    const stranded = metaPath !== null && onDisk !== null ? strandedSidecar(candidate) : null;
+    if (stranded !== null) {
+      const untouched = base === null ? onDisk!.sidecarGone : base.meta !== undefined && sidecar !== undefined && digestsEqual(base.meta, sidecar);
+      const ours = untouched && digestsEqual(carrierHash(onDisk!.body, stranded.text), gateRecords);
+      rmSync(stranded.temp, { force: true });   // Its words rest in the records either way.
+      if (ours) return true;
+    }
     await captureMoved(core, {
       bagId, uri: tiddlerUri, path: candidate, disk: diskHash, records: gateRecords,
-      base: base !== null ? { disk: base.disk, records: base.records } : null,
+      base,
+      ...(sidecar !== undefined ? { meta: sidecar } : {}),
       ...(behind ? { behind: true as const } : {}),
     });
     return false;

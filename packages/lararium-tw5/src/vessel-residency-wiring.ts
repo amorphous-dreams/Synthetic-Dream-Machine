@@ -234,6 +234,11 @@ export function makeVesselResidency(
     // A MOVE MAY OUTRUN THE ANSWER IT MOVES: the daemon island names it before the pool keeps the wiki's first spec. The slug
     // waits here, and the first spec the pool keeps for it reads its seat again at once.
     pool.onSpecKept((wikiId) => { if (unkept.delete(slugFromUri(wikiId))) void wikiActivation.seatsMoved([wikiId]); });
+    // AN OPEN PAGE KEEPS ITS WIKI AWAKE: the hold stands beside the faces' own, spends no hold budget, and ends with the last port.
+    pool.onPortsHeld((key, held) => {
+      const holder = `page:${key}`;
+      if (held) void residency.holdLit(holder, [key], "wiki"); else residency.dropLit(holder);
+    });
     onDaemonRestarted?.(() => { void wikiActivation.seatsMoved(); });
 
     // ── D. Sovereign-worker residency binding: a daemon evict routes THROUGH the ONE collector

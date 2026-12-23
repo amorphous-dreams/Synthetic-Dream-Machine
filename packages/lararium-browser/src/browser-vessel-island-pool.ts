@@ -50,6 +50,8 @@ export interface BrowserVesselIslandPoolOptions {
   onPortDrop?: (islandKey: string, type: string, reason: "no-port-lease") => void;
   /** What the vessel read of its receipt requests, each time it moves; the page shows it, so a person's tooling waits on the vessel's own word. */
   onRest?: (state: VesselRestState) => void;
+  /** This device's short name, which a kept copy's badge shows beside it. */
+  hearth?: () => string | null;
   /** Called when an island outside any session emits a verse-event reaction or one of the camera's kinds
    *  (`lar:frame`, `lar:control-result`, `lar:service`); a session island's traffic reaches its own surface door instead. */
   onWorkerEvent?: (id: string, msg: IslandMsg_Event | LarIslandToVesselMsg) => void;
@@ -105,6 +107,7 @@ export class BrowserVesselIslandPool extends VesselIslandPoolCore {
       ...(opts.onPortMessage ? { onPortMessage: opts.onPortMessage } : {}),
       ...(opts.onPortDrop ? { onPortDrop: opts.onPortDrop } : {}),
       ...(opts.onRest ? { onRest: opts.onRest } : {}),
+      ...(opts.hearth ? { hearth: opts.hearth } : {}),
     });
   }
 }

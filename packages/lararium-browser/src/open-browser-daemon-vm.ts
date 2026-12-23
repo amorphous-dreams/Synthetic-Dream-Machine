@@ -28,7 +28,7 @@ import {
   openDaemonVmCore,
   VerbTable,
   type DaemonVmHost,
-  type DaemonVmCore,
+  type DaemonVmCore, type DaemonVmCoreOptions,
 } from "@lararium/tw5";
 import { browserNewSyncChannel, browserSpawnWorker } from "./worker-handle.js";
 
@@ -57,6 +57,8 @@ export interface BrowserDaemonVmOptions {
   /** The floor the daemon recipe's accept names at the home charter (`vesselFloorCid`, read by the host); absent or null, genesis mounts. */
   floorCid?:        string | null;
   /** URL of the compiled browser daemon island Worker script. */
+  /** This page's road to the daemon's own wiki (`DaemonVmCoreOptions.ports`). */
+  ports?:           DaemonVmCoreOptions["ports"];
   workerScriptUrl:  URL;
   /** The spawn seam. ABSENT → a dedicated module Worker at `workerScriptUrl`. PRESENT → the handle it returns (a witness's fake). */
   spawnWorker?:     (url: URL) => VesselWorkerHandle;
@@ -155,6 +157,7 @@ export async function openBrowserDaemonVm(
     // THE PLACE'S FLOOR ACCEPT for the daemon recipe (one shape with the node host): the host reads it before the open; none
     // names genesis, and the island reads its genesis seed's floor.
     ...(opts.floorCid ? { floorCid: opts.floorCid } : {}),
+    ...(opts.ports ? { ports: opts.ports } : {}),
     workerScriptUrl,
   });
 }

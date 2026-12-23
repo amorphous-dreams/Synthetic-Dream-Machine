@@ -67,7 +67,7 @@ import {
   floorShadowExplained, floorShadowExplainedLine, floorShadowLine, floorShadowReadingLine, foldFloorShadowTally, readFloorShadow, readFloorShadowTally,
   type FloorShadowStore, type FloorShadowTally,
 } from "./floor-shadow.js";
-import { isCapabilityProfile, type CapabilityProfile, type Hand } from "./session-contract.js";
+import { isCapabilityProfile, type CapabilityProfile } from "./session-contract.js";
 import { facetsOfSurfaceRecipe, resolvedSlotsOf, type SurfaceRecipe } from "./surface-recipe.js";
 import { FLOOR_BAG } from "./wiki-recipe.js";
 import { verifyCidBytes } from "./cas-transit.js";
@@ -331,6 +331,8 @@ export interface VesselIslandPoolCoreOptions {
   mainRepo?: Repo | null;
   /** Held disk-write capability — bag → mirror configs this pool MAY project. */
   diskMirrorGrant?: DiskMirrorGrant;
+  /** This hearth's short name under the worn face (`hearthName`), read at each mount; null where no face stands lit. */
+  hearth?: () => string | null;
   /** Called when an island OUTSIDE any session emits a verse-event reaction, a camera frame, a control
    *  result or a host-door ask. */
   onWorkerEvent?: (wikiId: string, msg: IslandMsg_Event | LarIslandToVesselMsg) => void;
@@ -410,7 +412,7 @@ export interface MoveBy {
 }
 
 /** One wiki-scope job as a caller places it. */
-type WikiVerbPlacement = { verb: string; args: Record<string, unknown>; requestedBy: string; targets?: string[]; batchMode?: string; asker?: Hand };
+type WikiVerbPlacement = Omit<Parameters<typeof mkWikiPlaceVerb>[0], "requestId">;
 
 export class VesselIslandPoolCore {
   private readonly _slots = new Map<string, Slot>();
@@ -446,6 +448,7 @@ export class VesselIslandPoolCore {
   private _restState: VesselRestState = { asked: 0, rested: 0, stalled: 0 };
   private readonly _onRest: ((state: VesselRestState) => void) | null;
   private readonly _diskMirrorGrant: DiskMirrorGrant;
+  private readonly _hearth: () => string | null;
   private readonly _onWorkerEvent:  ((wikiId: string, msg: IslandMsg_Event | LarIslandToVesselMsg) => void) | null;
   private readonly _onSurfaceEvent: ((surface: IslandKeyParts, msg: IslandMsg_Event | LarIslandToVesselMsg) => void) | null;
   private readonly _resolvePluginCids: VesselIslandPoolCoreOptions["resolvePluginCids"];
@@ -459,6 +462,7 @@ export class VesselIslandPoolCore {
   private readonly _shadowRead = new Set<string>();
   private _shadowTally: FloorShadowTally | null = null;
   private _shadowChain: Promise<void> = Promise.resolve();
+  private readonly _portsHeldListeners = new Set<(key: string, held: boolean) => void>();
   private readonly _portDoor: ReturnType<typeof makePortDoor>;
   private readonly _onPortMessage: VesselIslandPoolCoreOptions["onPortMessage"];
   private readonly _onPortDrop: VesselIslandPoolCoreOptions["onPortDrop"];
@@ -505,6 +509,7 @@ export class VesselIslandPoolCore {
     this._host            = opts.host;
     this._mainRepo        = opts.mainRepo ?? null;
     this._diskMirrorGrant = opts.diskMirrorGrant ?? [];
+    this._hearth          = opts.hearth ?? (() => null);
     this._onWorkerEvent   = opts.onWorkerEvent ?? null;
     this._onRest          = opts.onRest ?? null;
     this._onSurfaceEvent  = opts.onSurfaceEvent ?? null;
@@ -516,6 +521,7 @@ export class VesselIslandPoolCore {
     this._imageSeedBlobs  = opts.imageSeedBlobs ?? null;
     this._floorShadow     = opts.floorShadow ?? null;
     this._portDoor = makePortDoor({ ...(opts.portPolicy ? { policy: opts.portPolicy } : {}),
+      onHeld: (scope, held) => { for (const hear of this._portsHeldListeners) hear(scope, held); },
       post: (scope, msg) => {
         const slot = this._slots.get(scope);
         if (slot?.temperature === "wela" && !slot.closing) slot.worker.post(msg);
@@ -695,6 +701,12 @@ export class VesselIslandPoolCore {
   private _releasePorts(wikiId: string): void {
     const left = this._portDoor.releaseScope(wikiId);
     if (left.length > 0) this._portsLeft.set(wikiId, [...this._portsLeft.get(wikiId) ?? [], ...left]);
+  }
+
+  /** Hears each island whose first page port opens (`true`) and whose last one leaves (`false`); answers its unsubscribe. */
+  onPortsHeld(listener: (key: string, held: boolean) => void): () => void {
+    this._portsHeldListeners.add(listener);
+    return () => { this._portsHeldListeners.delete(listener); };
   }
 
   /** Hears each wiki whose spec this pool first keeps; answers its unsubscribe. */
@@ -1055,6 +1067,7 @@ export class VesselIslandPoolCore {
         ...(diskMirrors.length ? { diskMirrors } : {}),
         ...(pluginCids.length ? { pluginCids } : {}),
         ...(floorCid ? { floorCid } : {}),
+        hearth: this._hearth(),
         ...(plan.surface && view ? { view: { peerId: view.peerId }, resolved: resolvedSlotsOf(plan.surface.mount.recipe) } : {}),
       },
     );

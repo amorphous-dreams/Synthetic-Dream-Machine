@@ -3,15 +3,18 @@ import { mkPortGone, mkPortLease, readPortVesselMsg, type PortGrant, type PortVe
 export type PortPlacement = { readonly ok: true } | { readonly ok: false; readonly reason: "port-kind-refused" | "port-malformed" | "port-not-granted" | "port-owned" | "port-unleased" | "no-live-island" | string };
 export type PortPolicy = (binding: string, islandKey: string) => PortGrant | null;
 
-export function makePortLeaseTable() {
+/** `onHeld` hears a scope's first port open (`true`) and its last one leave (`false`). */
+export function makePortLeaseTable(onHeld?: (scope: string, held: boolean) => void) {
   const scopes = new Map<string, Map<string, string>>();
   return {
     admit(scope: string, portId: string, binding: string): boolean {
       if (!scope || !portId || !binding) return false;
       const ports = scopes.get(scope) ?? new Map<string, string>();
       if (ports.has(portId) && ports.get(portId) !== binding) return false;
+      const first = !scopes.has(scope);
       ports.set(portId, binding);
       scopes.set(scope, ports);
+      if (first) onHeld?.(scope, true);
       return true;
     },
     holder(scope: string, portId: string): string | undefined { return scopes.get(scope)?.get(portId); },
@@ -19,7 +22,7 @@ export function makePortLeaseTable() {
       const ports = scopes.get(scope);
       if (!ports || ports.get(portId) !== binding) return false;
       ports.delete(portId);
-      if (!ports.size) scopes.delete(scope);
+      if (!ports.size) { scopes.delete(scope); onHeld?.(scope, false); }
       return true;
     },
     leasesOf(binding: string): Array<{ scope: string; portId: string }> {
@@ -31,7 +34,7 @@ export function makePortLeaseTable() {
     /** Drop every lease of one island; answers who held which port. */
     releaseScope(scope: string): Array<{ binding: string; portId: string }> {
       const held = [...scopes.get(scope) ?? []].map(([portId, binding]) => ({ binding, portId }));
-      scopes.delete(scope);
+      if (scopes.delete(scope)) onHeld?.(scope, false);
       return held;
     },
   };
@@ -44,8 +47,8 @@ function stable(value: unknown): unknown {
   return value;
 }
 
-export function makePortDoor(opts: { readonly policy?: PortPolicy; readonly post: (scope: string, msg: PortVesselToIslandMsg) => void }) {
-  const table = makePortLeaseTable();
+export function makePortDoor(opts: { readonly policy?: PortPolicy; readonly onHeld?: (scope: string, held: boolean) => void; readonly post: (scope: string, msg: PortVesselToIslandMsg) => void }) {
+  const table = makePortLeaseTable(opts.onHeld);
   const digests = new Map<string, Map<string, string>>();
   const refusal = (reason: string): PortPlacement => ({ ok: false, reason });
   const policy = (binding: string, scope: string): PortGrant | null => {

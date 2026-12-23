@@ -33,6 +33,8 @@ export interface IslandContext {
   tw5:       TW5Engine;
   handles:   Map<string, DocHandle<LarDoc>>;
   post:      (msg: IslandToVesselMsg) => void;
+  /** This hearth's short name under the worn face, as the manifest carried it (`hearthName`). */
+  hearth?:   string;
   /** Request a best-effort drain; no persistence acknowledgement follows. */
   requestDrain?: () => void;
   /**
@@ -40,7 +42,7 @@ export interface IslandContext {
    * higher layer staying there), asked as a probe that raises nothing; null where no layer this composition mounts takes
    * it. Absent where the island stands no adaptor.
    */
-  saveBagOf?: (title: string) => string | null;
+  saveBagOf?: (title: string, fields?: Readonly<Record<string, unknown>>) => string | null;
   /** Settles once this island's shore landing queue stands drained (no wave queued, none draining). Absent where the island stands no adaptor. */
   landingIdle?: () => Promise<void>;
   /**

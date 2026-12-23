@@ -24,15 +24,16 @@ const GATE = "ab".repeat(32);
 
 describe("browser connection state", () => {
   const at = (over: Partial<Parameters<typeof crossingStandingOf>[0]> = {}) => crossingStandingOf({
-    relayUrl: "ws://hearth:8080/ws", faceJoined: true, pinnedGateKey: GATE, presentationRefusal: null, hasContactCard: true, ...over,
+    relayUrl: "ws://hearth:8080/ws", faceJoined: true, faceStands: true, pinnedGateKey: GATE, presentationRefusal: null, hasContactCard: true, ...over,
   });
 
   test("no relay stands local", () => {
     expect(at({ relayUrl: undefined })).toEqual({ status: "local" });
   });
 
-  test("a device with no face joined stands at the floor, and names it", () => {
-    expect(at({ faceJoined: false, pinnedGateKey: null })).toMatchObject({ status: "floor", reason: expect.stringMatching(/no face on this device is joined to this hearth/) });
+  test("with no hearth behind it, a face stands local and says its words stay here; a device with no face stands at the floor", () => {
+    expect(at({ faceJoined: false, pinnedGateKey: null })).toMatchObject({ status: "local", reason: expect.stringMatching(/what you write here stays here/) });
+    expect(at({ faceJoined: false, faceStands: false, pinnedGateKey: null })).toMatchObject({ status: "floor", reason: expect.stringMatching(/no face is joined to this device/) });
   });
 
   test("a place-only browser presents no face card and its dial refuses by name", async () => {
@@ -40,7 +41,7 @@ describe("browser connection state", () => {
     try {
       const presentation = await composeBrowserFacePresentation({ idbName: `place-only-${crypto.randomUUID()}`, pin: bundle.pin, personaGroup: null });
       expect(presentation).toMatchObject({ refusal: "face-group-absent", detail: expect.stringMatching(/no face is joined/) });
-      expect(at({ faceJoined: false, hasContactCard: false, presentationRefusal: "face-group-absent" })).toMatchObject({ status: "floor" });
+      expect(at({ faceJoined: false, faceStands: false, hasContactCard: false, presentationRefusal: "face-group-absent" })).toMatchObject({ status: "floor" });
       expect(at({ faceJoined: true, hasContactCard: false, presentationRefusal: "face-group-absent" })).toMatchObject({ status: "blocked", reason: expect.stringMatching(/no social contact card/) });
     } finally { bundle.drop(); }
   });
