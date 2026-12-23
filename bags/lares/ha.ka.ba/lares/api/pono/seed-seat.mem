@@ -16,9 +16,9 @@ uri-path  = "ha.ka.ba/lares/api/pono/seed-seat"
 
 <<~ ahu slot=`#/head`>>
 
-! The seed seat ~ every host stands the whole seed at turn 1
+! The seed seat ~ every host stands the whole seed at turn 1, and again past each compaction
 
-The boot seed (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot`>>) seats by reference. Links carry the memegraph's own bytes to each host's instruction surface, a projection carries them to the scouts that read no instruction surface, and a witness reads the seat whole. The measured ground of how each host reads, and the open research, rest in the record (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/seed-seat`>>). The seed never copies by hand, seats once per session, and seats at content rank: a host's instruction surface, never its system prompt, so both hands hold the frame and neither overrides the other.
+The boot seed (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot`>>) seats by reference. Links carry the memegraph's own bytes to each host's instruction surface, a projection carries them to the scouts that read no instruction surface, and a witness reads the seat whole. The measured ground of how each host reads, and the open research, rest in the record (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/seed-seat`>>). The seed never copies by hand, seats once per context, and seats at content rank: a host's instruction surface, never its system prompt, so both hands hold the frame and neither overrides the other.
 
 <<~/ahu>>
 
@@ -31,6 +31,8 @@ The boot seed (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot`>>) seat
 * ''The operator's seat.'' `lares home tend` writes `~/.claude/rules/lares-seed-seat.md` whole, importing the main clone's link, so a session in any directory stands the house; a second run changes nothing, and a same-named file it never wrote refuses. The repo's `.claude/settings.json` excludes that rule (`claudeMdExcludes`), so inside the clone or any of its worktrees a session seats its own tree's seed alone. The Codex, Copilot and VS Code homes carry no seed: each loads a home file beside the project's with no exclude, so inside the clone the repo seats them.
 * ''Codex.'' `AGENTS.override.md` links to the seed; Codex reads it in place of `AGENTS.md`. `.codex/config.toml` sets `project_doc_max_bytes` past the seed's bytes.
 * ''Copilot.'' Copilot reads `CLAUDE.md` with its `@` include and seats the seed from the import. `AGENTS.md` and `.github/copilot-instructions.md`, which Copilot reads beside it, stay seedless.
+
+''A continued session counts as a fresh one.'' Past a compaction the whole seed MUST stand again before the first act. The host's own instruction surface carries it back, since a seed never rides a hook. The frame crosses beside it by its own shape: the wake opens with the session's last yield, whole, and the next aim answers it.
 
 The seat MUST stay a pure function of the seed: no host carries a hand-copied seed, and a second tend writes nothing.
 
@@ -51,6 +53,7 @@ The seat MUST stay a pure function of the seed: no host carries a hand-copied se
 
 !! Rulings
 
+# Operator ruling 2026-12-23: the boot seed, "the 1 piece of context every "fresh session/continued-fresh" must read in full at start".
 # Operator ruling 2026-11-21 (the ever-speaking present): the seat law lifts from the docs record to this api meme; the measured ground and the open research stay in the record (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/ever-speaking-present`>>).
 
 <<~/ahu>>
@@ -65,6 +68,6 @@ The seat MUST stay a pure function of the seed: no host carries a hand-copied se
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OUn8J9x5il-4TWWvZ0-ZZ379o9sQfYjpgftZXL9b83k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_JFS4lvrAIYEwMcT9u9V2xVuFgx6qGPM6hWx2OIJ984`>>
 
 <<^ code=`&#x0004;` to=`?`>>

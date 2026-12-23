@@ -52,12 +52,13 @@ const seat = omSeatOf({ argv: process.argv, env: process.env, host, projectSetti
 const wake = summonedWake(process.env);
 if (seat === "summoned" && wake !== null) say(await summonedFold(wake, input, (argv) => spawnRead("lares", argv), SUMMONED_OM_BUDGET_MS));
 else if (seat === "familiar") try {
-  if (houseSession(input, import.meta.url)) owes = [await outboxLine()].filter((line) => line !== null);
   const title = typeof input.session_title === "string" && input.session_title.trim() !== "" ? input.session_title : null;
   const path = sessionCounter(input);
   const source = omSourceOf(input.source);
   const state = readState(path);
   const held = state.pet;
+  // THE FRAME CROSSES THE FOLD: past a compaction the wake opens with the session's own last yield, its `to` still open for the next aim.
+  if (houseSession(input, import.meta.url)) owes = [source === "compact" ? state.yielded : null, await outboxLine()].filter((line) => line !== null);
   const pet = wakePet({ source, held, seated: petOf(process.argv), title, offer: state.offer });
   if (pet !== null && houseSession(input, import.meta.url)) {
     const run = shimRun(import.meta.url);
