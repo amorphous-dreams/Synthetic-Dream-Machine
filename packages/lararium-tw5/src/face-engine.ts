@@ -94,6 +94,8 @@ export async function composeFaceEngine(source: FaceEngineSource): Promise<FaceE
   });
   let seed = null as IslandSeed | null;
   let tw5: TW5Engine;
+  // Each boot runs the wiki's startup modules, so each names its wiki and its host once (the kernel names a wiki's own island).
+  console.info(`[engine] ${source.recipe.wikiSlug}: boots in the daemon`);
   try {
     tw5 = await source.boot(async (bootPreloads) => (seed = await readIslandSeed(composite, bootPreloads, { warded: isWardBoundWiki(source.recipe.wikiSlug) })).preloads);
   } catch (error) {
