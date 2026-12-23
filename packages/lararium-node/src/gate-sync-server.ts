@@ -57,7 +57,8 @@ export interface GateSyncServer {
 }
 
 export interface GateSyncServerOptions {
-  /** Hold opened channels until the Repo's server adapter has installed its connection listener. */
+  /** Hold opened channels until this settles, and close them where it rejects: the Repo's server adapter stood, or failed to.
+   *  Absent, a channel waits until something listens for `connection`: a caller names itself once per line, so an unheard word leaves both sides silent. */
   readonly adapterConnected?: Promise<void>;
   /** A lar:session message a session sent, parsed. A body that reads as no JSON goes nowhere. */
   readonly onSession?: (socket: GateSyncSocket, body: unknown) => void;
@@ -152,7 +153,16 @@ export function gateSyncServer(opts: GateSyncServerOptions = {}): GateSyncServer
       if (opts.adapterConnected) {
         pending.add(channel);
         void opts.adapterConnected.then(handOff, () => { pending.delete(channel); channel.close(); });
-      } else void handOff();
+      } else if (wss.listenerCount("connection") > 0) void handOff();
+      else {
+        pending.add(channel);
+        const heard = (event: string | symbol): void => {
+          if (event !== "connection") return;
+          wss.off("newListener", heard);
+          queueMicrotask(() => { void handOff(); });   // `newListener` fires before the listener stands
+        };
+        wss.on("newListener", heard);
+      }
     },
     sessionOf: (socket) => (socket !== null && typeof socket === "object" ? sessions.get(socket) ?? null : null),
     close() {
