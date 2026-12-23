@@ -232,8 +232,8 @@ export {
 } from "./tiddler-verbs.js";
 export { makeCourseLeaveReactor } from "./course-leave-verb.js";
 // The grant that crosses to a wiki's own island: the daemon wiki computes it, the island serves under it.
-export { wikiGrantOf } from "./wiki-grant.js";
-export type { WikiGrantFaceInput, WikiGrantInput } from "./wiki-grant.js";
+export { groundOfRecipe, wikiGrantOf } from "./wiki-grant.js";
+export type { WikiGrantAsk, WikiGrantFaceInput, WikiGrantInput, WikiGround } from "./wiki-grant.js";
 export { WatchBook, watchBookOf, WATCH_PREFIX } from "./modules/watch.js";
 export type { NamedWikiEngine, TiddlerVerbOptions, VisitedEngine } from "./tiddler-verbs.js";
 // The msg door: one entry lands in its stream; the inbox reads and a retract withdraws (comms-ux-enacts landings 14 and 15).

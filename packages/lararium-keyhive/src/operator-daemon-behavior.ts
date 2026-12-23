@@ -14,7 +14,7 @@
  */
 
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
-import { wearOf } from "@lararium/mesh/repo-wear";
+import { repoReach, wearOf } from "@lararium/mesh/repo-wear";
 import { seatGrantsReader } from "./carried-seat.js";   // leaf-fleet
 import {
   makeDaemonBehavior, makeWhereReactor, makeResolveReactor, makeListWikisReactor,
@@ -38,7 +38,7 @@ import {
   registerCanonOfferVerbs, CANON_OFFER_VERBS, makeCanonLayerReactor,
   faceEngines, type FaceEngines, composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
-  RECIPE_PLANES, effectiveRecipeOf, recipeSlugsOf, type VerbContext, type VisitedEngine, type WikiDirectory,
+  RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, recipeSlugsOf, wikiGrantOf, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   bindShoreCustody, wikiWearsFace, startKairosBridge,
 } from "@lararium/tw5";
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
@@ -52,7 +52,7 @@ import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX }
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { DAEMON_WIKI_SLUG, wikiBagUri, recipeLayerIndex, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
@@ -78,7 +78,7 @@ import { VesselUnavailable } from "@lararium/mesh/answer-home";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
 import type { LeaveAnswer, LeaveInput, CompactSlotPort, SlotBindings, ComposedIslandContext, IslandBehavior, IslandContext, DaemonBehaviorOptions, VerbReactor, VerbTable } from "@lararium/tw5";
-import type { IslandMsg_Manifest, JoinedFaceAuth } from "@lararium/mesh/island-protocol";
+import type { IslandMsg_Manifest, JoinedFaceAuth, WikiGrant } from "@lararium/mesh/island-protocol";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { intentDoorStandings } from "./board-dyad-reader.js";
 import { litFaceProjections, type LitFaceProjectionMount, type LitFaceProjections } from "./lit-face-projections.js";
@@ -575,8 +575,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const floorBags = new Set<string>(daemonAuth?.registerBags ?? []);
   const floorVerifier: CapabilityVerifier = {
     verify: async ({ bagUrl, channel }) => channel === "local" && (floorBags.has(bagUrl) || isVesselGround(bagUrl))
-      ? { ok: true }
-      : { ok: false, reason: "waking-floor: lightAFace" },
+      ? { ok: true } : { ok: false, reason: "waking-floor: lightAFace" },
   };
   let faceLedger: BagDocLedger | null = null;
   // THE CONTENT-KEY HOLDER, seated beside the face identity (sealed-store#/the-store). Bare
@@ -620,6 +619,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   let faceSeat: ReturnType<typeof makeFaceSeat> | null = null;
   /** The face-join effect the intent door runs for a pinned `face-join` intent; the daemon-doc summons route carries no such verb. */
   let faceJoinEffect: ((args: Record<string, unknown>, at: { readonly intentId: string; readonly pinnedAtom: string }) => Promise<Record<string, unknown>>) | null = null;
+  /** The grant for one ask in one wiki, over the door's own recipe and address reads. */
+  let grantOf: ((slug: string, ask: WikiGrantAsk) => Promise<WikiGrant>) | null = null;
   let intentRegistry: VerbTable | null = null;
   let intentVerifier: CapabilityVerifier | null = null;
   let registerIntentView: (() => void) | null = null;
@@ -1921,6 +1922,27 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         };
         return { faceRealms: (vctx: { readonly presenter?: string }) => read(vctx).own, visits: (vctx: { readonly presenter?: string }) => { const { own: _own, ...visits } = read(vctx); return visits; } };
       })();
+      // WHAT ONE ASK MAY DO IN ONE WIKI (`wiki-grant`): what this island's own verifier answers the same asker, bag by bag, and nothing wider.
+      // The wiki's island lays the worn face's layers, so a sibling draws no grant there.
+      grantOf = async (slug, vctx) => {
+        const record = await memeOpts.recipeOf?.(slug) ?? null;
+        if (record === null) throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${vctx.invocation.action}: no recipe names the wiki "${slug}", so no grant opens it`);
+        const asks = bareKey(vctx.presenter ?? ""), mounted = daemonAuth.atom ? bareKey(daemonAuth.atom.key) : null;
+        if (litSiblings.has(asks)) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
+        const key = `0x${daemonAuth.placeVerifyingKey}`;
+        const worn = mounted !== null && asks === mounted && daemonAuth.personaGroupId;
+        const own = faceRealmsNow?.faceRealms(vctx), labels = realmLabels?.();
+        return wikiGrantOf({
+          ground: groundOfRecipe(recipeFromRecord(record, slug)),
+          // Beneath a worn face the place answers by its own key; with none the asker's own answers stand alone.
+          place: { key, cap: worn ? makeCapVerify(intentVerifier ?? undefined, key, vctx.local === true) : vctx.cap },
+          ...(worn ? { face: {
+            group: worn, under: ctx.repo ? repoReach(ctx.repo, mounted) : null, locked: !providers.has(mounted), presenter: vctx.presenter!, cap: vctx.cap,
+            ...(kahuReach ? { kahuReach } : {}), ...(vctx.worn ? { worn: vctx.worn } : {}),
+          } } : {}),
+          ...(vctx.asker ? { asker: vctx.asker } : {}), ...(own ? { faceRealms: own } : {}), ...(labels ? { realmLabels: labels } : {}),
+        });
+      };
       /**
        * ONE ASK VISITS EVERY WIKI: the census each ask takes (`reachedWikis`), and the standing road into each wiki: the worn face's own
        * engines, a lit sibling's own engine where that sibling asks, and the visit road for every other lit face's wiki.
@@ -2996,6 +3018,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       await standWorking(ctx);
       return { state: "standing" };
     },
+    grantOf: (_ctx, slug, context) => grantOf ? grantOf(slug, context) : Promise.reject(new Error("no verb stands wired, so no grant gets built")),
     verifierFactory: async (ctx: IslandContext) => {
       if (!daemonAuth.atom && !daemonAuth.personaGroupId && !daemonAuth.deviceEdge) {
         await attachDaemonWorking(ctx);

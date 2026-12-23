@@ -62,6 +62,7 @@ import {
   type IslandMsg_Manifest,
   type IslandGrants,
   type DaemonMsg_DelegateVerb,
+  type WikiGrant,
   type DaemonMsg_ResolveBindingResult,
   type DaemonMsg_WikiSeatsMoved,
   type DaemonMsg_GateVerbResult,
@@ -394,14 +395,11 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // book by its request id, never the presenter the delegate names. Only a channel ask carrying a session's face books,
   // and a booking serves ONE delegate of the verb it booked: the first delegate consumes it, so no later ask reusing the
   // id (a summons, a replay) wears the face.
-  // The booking also keeps the asker's hand the vessel's door read (`cli`, `seat`, …): a delegate of the booked act runs with
-  // that asker (`ctx.asker`), so a hand verb answers a terminal's session and refuses every other (hitl-reads-a-hand).
-  const sessionAsks = new Map<string, SessionWorn & { readonly act: string; readonly asker?: Hand }>();
-  // THE ONE-SHOT LINE BOOKS ITS HAND THE SAME WAY (hitl-reads-a-hand): a channel ask with no session (`lares shore remove`,
-  // any hand verb the operator's line places whole) books the asker its door read against the exact act, and the first delegate
-  // of that act consumes it. The island delegates what its own table lacks (`wiki-act` into a wiki's island), so without this
-  // book a person's terminal reached the wiki's hand gate as no asker and read `hand-unattested`.
-  const lineAsks = new Map<string, { readonly act: string; readonly asker: Hand }>();
+  // THE ASKER'S HAND RIDES THE DELEGATE (hitl-reads-a-hand): the vessel's door read it (`cli`, `seat`, …), the island booked it with
+  // the exact act (`makeLocalAskBook`), and the island hands it back beside that act alone, session or none.
+  // It holds while the door still waits: this set names those asks, and a delegate that arrives after runs with no hand.
+  const handAsks = new Set<string>();
+  const sessionAsks = new Map<string, SessionWorn & { readonly act: string }>();
   /** The delegated runs main still holds, by request id: a withdrawn held ask (`withdrawAsk`) aborts its run's signal here too,
    *  since the island's own abort only drops its pending entry and posts nothing to main. */
   const delegateAborts = new Map<string, AbortController>();
@@ -745,11 +743,9 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       // the act booked spends the booking: one naming another verb or other args under that id leaves it standing.
       const booked = sessionAsks.get(msg.requestId);
       const worn: SessionWorn | undefined = booked && booked.act === actOf(msg.verb, msg.args) ? { ordinal: booked.ordinal, presenter: booked.presenter, ...(booked.group !== undefined ? { group: booked.group } : {}) } : undefined;
-      const line = lineAsks.get(msg.requestId);
-      const lineAsker: Hand | undefined = line && line.act === actOf(msg.verb, msg.args) ? line.asker : undefined;
-      const asker: Hand | undefined = worn ? booked?.asker : lineAsker;
       if (worn) sessionAsks.delete(msg.requestId);
-      if (lineAsker !== undefined) lineAsks.delete(msg.requestId);
+      const asker = handAsks.has(msg.requestId) ? msg.asker : undefined;
+      const { asker: _hand, ...reach } = msg.grant ?? {};
       const invocationLike = {
         title:       `${DAEMON_BAG_ID}/delegate/${msg.requestId}`,
         requestId:   msg.requestId,
@@ -771,6 +767,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
         signal:   abort.signal,
         ...(worn ? { wornOf: () => worn, localOf: () => true } : {}),
         ...(asker ? { askerOf: () => asker } : {}),
+        ...(msg.grant ? { grant: { ...reach, ...(asker ? { asker } : {}) } as WikiGrant } : {}),
       })).finally(() => { if (delegateAborts.get(msg.requestId) === abort) delegateAborts.delete(msg.requestId); }).then((result) => {
         worker.post(mkDaemonVerbResult({ requestId: msg.requestId, result, touched: takeCallTouches(msg.requestId) ?? {} }));
       }).catch((err: unknown) => {
@@ -901,7 +898,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     lightFace: (entry) => askFace(entry.atom.key, "lit", mkDaemonFaceLit(entry)),
     dropFace: (atomKey) => askFace(atomKey, "dropped", mkDaemonFaceDrop(atomKey)),
     registerFaceBags: (atomKey, bags) => askFace(atomKey, "bags", mkDaemonFaceBags(atomKey, bags)),
-    retireAsk: (requestId: string) => { sessionAsks.delete(requestId); lineAsks.delete(requestId); },
+    retireAsk: (requestId: string) => { sessionAsks.delete(requestId); handAsks.delete(requestId); },
     withdrawAsk: (requestId: string) => { worker.post(mkDaemonWithdrawVerb(requestId)); delegateAborts.get(requestId)?.abort(); },
     waits: () => waitsNow(),
     onWaits: (fn: (waits: string | null) => void) => { waitListeners.add(fn); return () => { waitListeners.delete(fn); }; },
@@ -925,11 +922,12 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     placeVerb: (o: VesselPlaceVerbRequest) => {
       if (o.origin === "channel" && o.face && o.requestId && o.requestedBy && o.ordinal !== undefined && Number.isSafeInteger(o.ordinal) && o.ordinal >= 0) {
         const group = opts.wornGroupOf?.(o.ordinal) ?? null;
-        sessionAsks.set(o.requestId, { ordinal: o.ordinal, presenter: o.requestedBy, ...(group !== null ? { group } : {}), ...(o.asker ? { asker: o.asker } : {}), act: actOf(o.verb, o.args) });
+        sessionAsks.set(o.requestId, { ordinal: o.ordinal, presenter: o.requestedBy, ...(group !== null ? { group } : {}), act: actOf(o.verb, o.args) });
         if (sessionAsks.size > 4096) sessionAsks.delete(sessionAsks.keys().next().value as string);
-      } else if (o.origin === "channel" && o.requestId && o.asker) {
-        lineAsks.set(o.requestId, { act: actOf(o.verb, o.args), asker: o.asker });
-        if (lineAsks.size > 4096) lineAsks.delete(lineAsks.keys().next().value as string);
+      }
+      if (o.requestId && o.asker) {
+        handAsks.add(o.requestId);
+        if (handAsks.size > 4096) handAsks.delete(handAsks.values().next().value as string);
       }
       // THE SESSION'S FACE RIDES THE ACT INTO THE ISLAND: the ordinal, the presenter its door verified, and the group the
       // vessel's worn face maps the ordinal to. Booked the same way as the delegate's worn face above.

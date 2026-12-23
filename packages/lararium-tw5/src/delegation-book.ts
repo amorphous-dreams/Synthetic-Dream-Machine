@@ -5,15 +5,18 @@
  * An ask the caller gave up on (its AbortSignal aborts) drops its entry and rejects, so a mount main never answers
  * leaves nothing standing for the island's life.
  */
-import { mkDaemonDelegateVerb } from "@lararium/mesh/island-protocol";
+import { mkDaemonDelegateVerb, type DaemonMsg_DelegateVerb } from "@lararium/mesh/island-protocol";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 
 type Post = (msg: ReturnType<typeof mkDaemonDelegateVerb>) => void;
 
+/** What rides beside a delegated verb and never in its args: the asker's hand, and the grant a wiki's own island serves under. */
+export type Beside = Pick<DaemonMsg_DelegateVerb, "asker" | "grant">;
+
 export interface DelegationBook {
   /** Post the verb to main and wait for its answer; an abort of `signal` drops the entry and rejects. */
-  route(invocation: Verb, signal?: AbortSignal): Promise<Record<string, unknown>>;
+  route(invocation: Verb, signal?: AbortSignal, beside?: Beside): Promise<Record<string, unknown>>;
   /** Settle the ask `requestId` from main's answer; false when no such ask stands (answered, abandoned or unknown). */
   answer(requestId: string, answer: { readonly error?: string; readonly refusal?: string; readonly result?: Record<string, unknown> }): boolean;
   /** How many asks stand unanswered. */
@@ -26,7 +29,7 @@ export function makeDelegationBook(post: Post): DelegationBook {
     reject:  (err: Error) => void;
   }>();
   return {
-    route(invocation, signal) {
+    route(invocation, signal, beside) {
       return new Promise((resolve, reject) => {
         const id = invocation.requestId;
         if (signal?.aborted) { reject(new Error(`delegation abandoned before it posted: ${invocation.action}`)); return; }
@@ -41,6 +44,7 @@ export function makeDelegationBook(post: Post): DelegationBook {
           requestedBy: invocation.requestedBy,
           ...(invocation.targets?.length ? { targets: [...invocation.targets] } : {}),
           ...(invocation.batchMode       ? { batchMode: String(invocation.batchMode) } : {}),
+          ...beside,
         })); } catch (error) { pending.delete(id); reject(error instanceof Error ? error : new Error(String(error))); }   // a post that throws leaves no entry
       });
     },

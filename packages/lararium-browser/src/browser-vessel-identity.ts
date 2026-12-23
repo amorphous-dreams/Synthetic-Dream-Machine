@@ -175,6 +175,20 @@ export function idbDelete(db: IDBDatabase, store: string, key: string): Promise<
   });
 }
 
+type IdbRecordName = readonly [store: string, key: string];
+/** Put and delete records across several stores in ONE transaction: every one of them lands, or none does. */
+export function idbCommit(db: IDBDatabase, writes: { readonly puts?: ReadonlyArray<readonly [store: string, key: string, value: unknown]>; readonly deletes?: readonly IdbRecordName[] }): Promise<void> {
+  const puts = writes.puts ?? [], deletes = writes.deletes ?? [];
+  if (puts.length + deletes.length === 0) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([...new Set([...puts, ...deletes].map(([store]) => store))], "readwrite");
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+    for (const [store, key, value] of puts) tx.objectStore(store).put(value, key);
+    for (const [store, key] of deletes) tx.objectStore(store).delete(key);
+  });
+}
+
 /** Enumerate one store's keys — the per-index roster read the pet-name + public-handle stores ride (each
  *  keys by `h${N}`, one record per persona, so the key list IS the roster). */
 export function idbKeys(db: IDBDatabase, store: string): Promise<string[]> {

@@ -55,7 +55,8 @@ describe("served-origin crossing", () => {
     });
   });
 
-  test("a device with no face joined reads at the floor, by name", () => {
+  test("a face with no road out says so, and a device with no face joined reads at the floor, by name", () => {
+    expect(connectionPresentation({ status: "local", reason: "no road joins it" }).connection).toBe("local only — no road joins it");
     expect(connectionPresentation({ status: "floor", reason: "no face is joined to this device" })).toMatchObject({
       connection: "at the floor — no face is joined to this device",
       mode: expect.stringContaining("standing at the floor"),

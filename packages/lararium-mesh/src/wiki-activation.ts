@@ -41,6 +41,8 @@ export interface ActivationPool {
   ensureWiki(wikiId: string): Promise<boolean>;
   /** Hears each wiki whose spec the pool first keeps. */
   onSpecKept(listener: (wikiId: string) => void): () => void;
+  /** Hears each island whose first page port opens (`true`) and whose last one leaves (`false`). */
+  onPortsHeld(listener: (key: string, held: boolean) => void): () => void;
   keptSpec(wikiId: string): WikiMountSpec | null;
   keptWikis(): string[];
   /** `wake` mounts the wiki again, `held` says whether anyone holds it, and `onParked` fires where the move waits on a parked call. */

@@ -1,20 +1,19 @@
 /**
  * browser-fleet-join — the fleet-join door's joining half in a real browser origin: real IndexedDB, real WebCrypto.
  *
+ *   B0  two faces' joins pend apart; one leaves by name with its face locked, and all its request minted goes. A tree that holds
+ *       more refuses whole, and a face that already stands keeps its tree
  *   B1  the browser reads an offer, mints its own face-scoped key per scope, and requests; the request reads back
  *       against the offer, and the same offer again answers the request already kept
- *   B2  an answer the root signed lands: the admit carries the signed pin, canon and reach, the address secret and
- *       the record rest in this browser's store, and the pending join stays, landed, until the boot settles it
- *   B3  an answer whose pin a carrier moved refuses `answer-admit-other-commit` (the face's admit no longer opens over it)
- *       and lands nothing; the good answer lands again
- *       until settled, then refuses `join-absent`; a standing secret under other bytes refuses untouched. What waits reads with
- *       the face locked at each step, and the kept answer hands its admit back under the face's own key alone
+ *   B3  an answer whose pin a carrier moved refuses `answer-admit-other-commit` and lands nothing. The good answer lands, and again:
+ *       the admit carries the signed pin, canon and reach, the address secret and the record rest here, and the join stays landed
+ *       until it ends, then refuses `join-absent`; a standing secret under other bytes refuses untouched. What waits reads with the
+ *       face locked at each step, and the kept answer hands its admit back under the face's own key alone
  *   B4  the custody door signs only under the key its record holds
- *   B5  a request that broke after minting retries clean over the same offer, on the key it left at rest
  *   B6  a second face's root landing under a group this browser joined refuses `record-other`, and writes nothing
  *   B7  two requests at once keep one pending join: the other answers it, or refuses `join-pending`
  */
-import { bindFirstFaceSlot, lockFaceCustody, unlockFaceCustody } from "../src/browser-face-custody.js";
+import { bindFirstFaceSlot, faceTreeIdOf, lockFaceCustody, unlockFaceCustody, writeFaceRecord } from "../src/browser-face-custody.js";
 import { describe, expect, test } from "vitest";
 import { seatWardWorkerSpawn } from "../src/testing.js";
 import {
@@ -25,11 +24,11 @@ import {
 } from "@lararium/mesh/fleet-join";
 import { DOMAIN_ROOT } from "@lararium/mesh/domains";
 import { vesselFaceTagFields, vesselFaceTagHolds } from "@lararium/mesh/vessel-face-tag";
-import { generateOrLoadBrowserVesselIdentity, openVesselIdb, idbGet, FLEET_JOIN_STORE } from "../src/browser-vessel-identity.js";
-import { readKeystoreRecord, withCustodyRecords } from "../src/browser-custody.js";
+import { generateOrLoadBrowserVesselIdentity, openVesselIdb, idbGet, idbKeys, FLEET_JOIN_STORE } from "../src/browser-vessel-identity.js";
+import { readKeystoreRecord } from "../src/browser-custody.js";
 import { bindSyntheticBrowserCustodySlot } from "./browser-custody-fixture.js";
 import {
-  browserFleetJoinAbandon, browserFleetJoinKept, browserFleetJoinLand, browserFleetJoinsWaiting, browserFleetJoinRequest, browserFleetJoinSettle, browserVesselFaceKeyCustody,
+  browserFleetJoinAbandon, browserFleetJoinKept, browserFleetJoinLand, browserFleetJoinsWaiting, browserFleetJoinRequest, browserVesselFaceKeyCustody,
 } from "../src/browser-fleet-join.js";
 import { chain, pair } from "../../lararium-mesh/tests/face-proof-fixture.js";
 import { ADDRESS_SECRET as SECRET, answerTo, pinAt } from "./fleet-join.fixture.js";
@@ -69,19 +68,31 @@ async function stage(): Promise<{ idbName: string; group: string; offer: FleetJo
 const pendingOf = (idbName: string) => readKeystoreRecord(idbName, `fleet-join-pending/${GROUP}`);
 
 describe("the browser's fleet join", () => {
-  test("B0 — two faces' joins stand pending at once; abandon without a name refuses, and naming one clears only it", async () => {
+  test("B0 — two faces' joins stand pending at once; anyone abandons one by name with its face locked, and every secret its request minted leaves with it", async () => {
     const s = await stage();
     const GROUP_B = "0xb7f1c2a9d4e60382";
     const offerB = fleetJoinOffer({ personaGroup: GROUP_B, rootKey: s.root.key, nonce: "cd".repeat(32), scopes: [s.face.scope] });
+    const rests = async () => { const db = await openVesselIdb(s.idbName); try { return (await idbKeys(db, "keystore")).sort(); } finally { db.close(); } };
     await browserFleetJoinRequest({ offer: s.offer, idbName: s.idbName, ward: FIXTURE_WARD });
+    const treeB = (await faceTreeIdOf(s.idbName, GROUP_B))!;
+    const mine = (r: string) => r.includes(treeB) || r.includes(GROUP_B);
+    const others = (await rests()).filter((r) => !mine(r));
     await browserFleetJoinRequest({ offer: offerB, idbName: s.idbName, ward: FIXTURE_WARD });
-    expect(await readKeystoreRecord(s.idbName, `fleet-join-pending/${GROUP}`), "face A's own record").toBeDefined();
-    expect(await readKeystoreRecord(s.idbName, `fleet-join-pending/${GROUP_B}`), "face B's own record").toBeDefined();
-    await expect(browserFleetJoinAbandon(s.idbName)).rejects.toThrow(/face-not-named/);
+    lockFaceCustody(s.idbName, GROUP_B);
     expect(await browserFleetJoinAbandon(s.idbName, GROUP_B)).toBe(true);
-    expect(await readKeystoreRecord(s.idbName, `fleet-join-pending/${GROUP}`), "A stands").toBeDefined();
-    expect(await browserFleetJoinAbandon(s.idbName)).toBe(true);   // the one left goes without a name
-  });
+    expect(await rests(), "A's records and the place's stand; nothing of B's rests").toEqual(others);
+    expect(await browserFleetJoinsWaiting(s.idbName)).toEqual([{ face: GROUP, waitsOn: "answer" }]);
+    expect(await browserFleetJoinAbandon(s.idbName, GROUP_B), "nothing waits to abandon").toBe(false);
+
+    // WHAT ELSE STANDS UNDER A FACE STAYS: a record no join mints refuses the leaving whole.
+    await writeFaceRecord(s.idbName, GROUP, "ember/kept-words", new Uint8Array(4));
+    const before = await rests();
+    await expect(browserFleetJoinAbandon(s.idbName, GROUP)).rejects.toThrow(/face-holds-more/);
+    expect(await rests()).toEqual(before);
+    // A FACE THIS BROWSER ALREADY STANDS keeps its tree: only the renewed join leaves.
+    expect(await browserFleetJoinAbandon(s.idbName, GROUP, { stands: true })).toBe(true);
+    expect(await rests()).toEqual(before.filter((r) => !r.endsWith("/fleet-join-pending")));
+  }, 90_000);
 
   test("B1 — the browser mints its own face-scoped key and requests; the same offer again answers the kept request", async () => {
     const s = await stage();
@@ -91,10 +102,6 @@ describe("the browser's fleet join", () => {
     expect(await browserFleetJoinRequest({ offer: s.offer, idbName: s.idbName, ward: FIXTURE_WARD })).toEqual(request);
     const other = fleetJoinOffer({ ...s.offer, nonce: "ef".repeat(32) });
     await expect(browserFleetJoinRequest({ offer: other, idbName: s.idbName, ward: FIXTURE_WARD })).rejects.toThrow(/join-pending/);
-    expect(await browserFleetJoinAbandon(s.idbName)).toBe(true);
-    expect(await browserFleetJoinAbandon(s.idbName)).toBe(false);
-    expect(await browserFleetJoinsWaiting(s.idbName), "an abandoned join waits on nothing").toEqual([]);
-    expect((await browserFleetJoinRequest({ offer: other, idbName: s.idbName, ward: FIXTURE_WARD })).nonce, "and its face takes a fresh offer").toBe(other.nonce);
   });
 
   test("RED: the browser's request carries its own vessel's tag for this face, read through the shared reader; another face and another browser vessel tag apart", async () => {
@@ -108,7 +115,6 @@ describe("the browser's fleet join", () => {
     expect((await door("0xc3c3c3c3c3c3c3c3", request.atomKey)).vesselTag).not.toBe(request.vesselTag);
     const other = await stage();
     expect((await browserVesselFaceTagDoor(other.idbName, FIXTURE_WARD)(GROUP, request.atomKey)).vesselTag).not.toBe(request.vesselTag);
-    expect(await browserFleetJoinAbandon(s.idbName)).toBe(true);
   }, 90_000);   // two browsers, three face trees and two ward-key mints: five scrypt binds, slow under a full run's load
 
   test("RED: the browser's tag secret rests random in its face's own record, so a thief holding the place seed computes no face's tag", async () => {
@@ -125,9 +131,10 @@ describe("the browser's fleet join", () => {
     const record = await readKeystoreRecord(s.idbName, `vessel-face-tag/${GROUP}`);
     expect(record instanceof Uint8Array && record.length === 32).toBe(true);
     expect((await vesselFaceTagFields(record as Uint8Array, GROUP, request.atomKey, request.wardKey, NO_POP)).vesselTag).toBe(request.vesselTag);
-    expect(await browserFleetJoinAbandon(s.idbName)).toBe(true);
+    await browserFleetJoinAbandon(s.idbName, GROUP, { stands: true });
     const again = await browserFleetJoinRequest({ offer: fleetJoinOffer({ ...s.offer, nonce: "9a".repeat(32) }), idbName: s.idbName, ward: FIXTURE_WARD });
     expect(again.vesselTag).toBe(request.vesselTag);
+    expect(again.requests[0]!.vesselFaceKey, "the key an ended join left at rest answers the next request").toBe(request.requests[0]!.vesselFaceKey);
     // CONTROL: another face's record stands apart and tags apart.
     const otherGroup = "0xb7f1c2a9d4e60383";
     await bindFirstFaceSlot(s.idbName, otherGroup, { kind: "passphrase", passphrase: "another face's route" });
@@ -152,26 +159,7 @@ describe("the browser's fleet join", () => {
     expect(readFleetJoinRequest({ ...request, atomKey: otherRequest.atomKey }, s.offer, [s.offer.rootKey])).toHaveProperty("refusal");
   });
 
-  test("B2 — the root's answer lands: the admit carries the signed pin, and the secret and record rest here", async () => {
-    const s = await stage();
-    const request = await browserFleetJoinRequest({ offer: s.offer, idbName: s.idbName, ward: FIXTURE_WARD });
-    const { admit, answer } = await browserFleetJoinLand({ answer: JSON.parse(JSON.stringify(await answerTo(s, request))), idbName: s.idbName });
-    expect(admit.hearthGatePubKey).toBe(PIN.signingKey);
-    expect(admit.hearthGatePin).toEqual(PIN);
-    expect(admit.syncUrl).toBe("ws://hearth.synthetic:7777/ws");
-    expect(admit.hearthIslandKind).toBe("anchor");
-    expect(answer.certificates[0]!.vesselFaceKey).toBe(request.requests[0]!.vesselFaceKey);
-    const db = await openVesselIdb(s.idbName);
-    try {
-      expect(Array.from((await readKeystoreRecord(s.idbName, `face-address-secret/${GROUP}`)) as Uint8Array)).toEqual(Array.from(SECRET));
-      expect(await idbGet(db, FLEET_JOIN_STORE, `record:${GROUP}`)).toMatchObject({ personaGroup: GROUP, rootKey: s.root.key });
-    } finally { db.close(); }
-    expect(await pendingOf(s.idbName)).toMatchObject({ landed: { kind: "fleet-join-answer", personaGroup: GROUP } });
-    expect(await browserFleetJoinSettle(s.idbName)).toBe(true);
-    expect(await pendingOf(s.idbName)).toBeUndefined();
-  });
-
-  test("B3 — a moved pin refuses and lands nothing; the good answer lands once", async () => {
+  test("B3 — a moved pin refuses and lands nothing; the good answer lands, keeps, and ends", async () => {
     const s = await stage();
     const request = await browserFleetJoinRequest({ offer: s.offer, idbName: s.idbName, ward: FIXTURE_WARD });
     const good = await answerTo(s, request);
@@ -183,13 +171,13 @@ describe("the browser's fleet join", () => {
       expect(await readKeystoreRecord(s.idbName, `face-address-secret/${GROUP}`)).toBeUndefined();
       expect(await idbGet(bare, FLEET_JOIN_STORE, `record:${GROUP}`)).toBeUndefined();
     } finally { bare.close(); }
-    // CONTROL: settling a join whose answer never landed leaves it standing.
-    expect(await browserFleetJoinSettle(s.idbName)).toBe(false);
     const waitsLocked = async () => { lockFaceCustody(s.idbName, GROUP); return browserFleetJoinsWaiting(s.idbName); };
     expect(await browserFleetJoinKept(s.idbName, GROUP), "no answer landed yet").toBeNull();
     expect(await waitsLocked()).toEqual([{ face: GROUP, waitsOn: "answer" }]);
     await unlockFaceCustody(s.idbName, GROUP, [FIXTURE_SLOT]);
-    const { admit } = await browserFleetJoinLand({ answer: good, idbName: s.idbName });
+    const { admit, answer } = await browserFleetJoinLand({ answer: JSON.parse(JSON.stringify(good)), idbName: s.idbName });
+    expect(admit).toMatchObject({ hearthGatePubKey: PIN.signingKey, hearthGatePin: PIN, syncUrl: "ws://hearth.synthetic:7777/ws", hearthIslandKind: "anchor" });
+    expect(answer.certificates[0]!.vesselFaceKey).toBe(request.requests[0]!.vesselFaceKey);
     expect(await waitsLocked()).toEqual([{ face: GROUP, waitsOn: "boot" }]);
     await expect(browserFleetJoinKept(s.idbName, GROUP), "the kept answer rests under the face's own key").rejects.toThrow(/face-locked/);
     await unlockFaceCustody(s.idbName, GROUP, [FIXTURE_SLOT]);
@@ -200,9 +188,11 @@ describe("the browser's fleet join", () => {
     await expect(browserFleetJoinLand({ answer: await answerTo(s, request, new Uint8Array(32).fill(9)), idbName: s.idbName }))
       .rejects.toThrow(/secret-other/);
     const db = await openVesselIdb(s.idbName);
-    try { expect(Array.from((await readKeystoreRecord(s.idbName, `face-address-secret/${GROUP}`)) as Uint8Array)).toEqual(Array.from(SECRET)); } finally { db.close(); }
-    expect(await browserFleetJoinSettle(s.idbName)).toBe(true);
-    expect(await browserFleetJoinsWaiting(s.idbName)).toEqual([]);
+    try {
+      expect(Array.from((await readKeystoreRecord(s.idbName, `face-address-secret/${GROUP}`)) as Uint8Array)).toEqual(Array.from(SECRET));
+      expect(await idbGet(db, FLEET_JOIN_STORE, `record:${GROUP}`)).toMatchObject({ personaGroup: GROUP, rootKey: s.root.key });
+    } finally { db.close(); }
+    await browserFleetJoinAbandon(s.idbName, GROUP, { stands: true });
     await expect(browserFleetJoinLand({ answer: good, idbName: s.idbName })).rejects.toThrow(/join-absent/);
   });
 
@@ -216,19 +206,10 @@ describe("the browser's fleet join", () => {
     await expect(custody.signAsVesselFace({ ...s.face.scope, nexus: "nexus-other.synthetic" } as never, request.atomKey, image)).rejects.toThrow(/face-key-absent/);
   });
 
-  test("B5 — a request that broke after minting retries clean over the same offer, on the key it left at rest", async () => {
-    const s = await stage();
-    const first = await browserFleetJoinRequest({ offer: s.offer, idbName: s.idbName, ward: FIXTURE_WARD });
-    // The break: the key rests, but the pending record never came to stand.
-    await withCustodyRecords(s.idbName, (records) => records.delete(`fleet-join-pending/${GROUP}`));
-    const again = await browserFleetJoinRequest({ offer: s.offer, idbName: s.idbName, ward: FIXTURE_WARD });
-    expect(again.requests[0]!.vesselFaceKey).toBe(first.requests[0]!.vesselFaceKey);
-  });
-
   test("B6 — another root's landing under a group this browser joined refuses record-other and writes nothing", async () => {
     const s = await stage();
     await browserFleetJoinLand({ answer: await answerTo(s, await browserFleetJoinRequest({ offer: s.offer, idbName: s.idbName, ward: FIXTURE_WARD })), idbName: s.idbName, ward: FIXTURE_WARD });
-    expect(await browserFleetJoinSettle(s.idbName)).toBe(true);
+    await browserFleetJoinAbandon(s.idbName, GROUP, { stands: true });
     // A second root claims the same group; its offer reaches this same browser.
     const other = { ...s, root: await pair("browser fleet other root") };
     const nonce = "ab".repeat(32);
