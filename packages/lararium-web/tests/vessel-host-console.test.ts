@@ -11,9 +11,6 @@
  *            asking, the face's custody bound (how it rests; H5 pins what stays withheld), and the floor pin's own refusal. CONTROL: once the ask reads
  *            answered the same verb names no ask, the lit standing, the worn face and the vessel's public key; no reading
  *            carries a route.
- *   H4 RED   `vault status` answers the node's two halves: custody at rest (the place clear) and
- *            the door (this tab's session not yet unlocked). CONTROL: answered, the face reads unlocked and the door
- *            unlocked by `unlock`; no slot id and no route reads anywhere.
  *   H5 RED   A SESSION THAT HAS NOT UNLOCKED READS CUSTODY AT REST AND NOTHING THE VESSEL HOLDS OPEN NOW. Its `vessel read`
  *            and `vault status` carry exactly the fields named here: how the place and its own face rest (`reading`), the
  *            roster, the standing its hello already told it, its own asks. Neither carries an `unlocked` flag for the place
@@ -28,70 +25,23 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
 import { describe, expect, test } from "vitest";
-import { bindFirstFaceSlot, lockFaceCustody } from "@lararium/browser";
-import { standVesselHost, type VesselScope } from "../src/workers/vessel-host.js";
-import { VESSEL_PROTOCOL } from "../src/vessel-protocol.js";
-import type { PageToVessel, VesselBoot, VesselToPage } from "../src/vessel-protocol.js";
-
-const ROUTE = "this face keeps its own fire";
-type Reply = Extract<VesselToPage, { t: "reply" }>;
-
-const boot = (idbName: string): VesselBoot => ({ idbName, hostId: "h", wikiId: "w", genesisSeed: "", genesisCasBaseUrl: "", daemonWorkerUrl: "about:blank", workerScriptUrl: "about:blank" } as unknown as VesselBoot);
-
-function fakeVessel() {
-  return async (o: { idbName: string; face?: string | null }) => ({
-    face: o.face ?? null,
-    identity: { verifyingKey: "00".repeat(32) },
-    connectionState: { getSnapshot: () => ({ status: "local" }), subscribe: () => () => undefined },
-    activeWikiId: "w", wikiDocUrl: "automerge:w", floorDocUrl: "automerge:o",
-    faceProviders: { lit: async () => undefined, drop: async () => undefined },
-    pool: { waitRoad: () => [], onWaitsMoved: () => () => undefined },   // the wait board hears the lit vessel's island pool
-    // The faces it serves lit (the worn one alone here) and the face planes standing unsynced (none).
-    litFaces: () => (o.face ? [o.face] : []),
-    siblingSeals: () => [],
-    planeWaits: () => [], onPlaneWaitsMoved: () => () => undefined,
-    floorStatus: async () => ({ ok: false, refusal: "floor-no-nexus", detail: "no Nexus AID is known for this hearth" }),
-    flush: async () => undefined, close: async () => undefined,
-  });
-}
-
-const until = async (what: string, ok: () => boolean): Promise<void> => {
-  for (let i = 0; i < 400 && !ok(); i++) await new Promise((r) => setTimeout(r, 25));
-  if (!ok()) throw new Error(`never: ${what}`);
-};
+import { answerAt, boundFace, fakeVessel, hostOver, ROUTE, until } from "./vessel-host.rig.js";
 
 /** One tab over one host: a face whose custody rests sealed and locked, so its hello raises an unlock ask the tab holds unanswered. */
-export async function standLockedTab() {
-  const idbName = `host-console-${crypto.randomUUID()}`;
-  const face = `pg-console-${crypto.randomUUID()}`;
-  await bindFirstFaceSlot(idbName, face, { kind: "passphrase", passphrase: ROUTE });
-  lockFaceCustody(idbName, face);
-  const host = standVesselHost({ locks: navigator.locks, openVessel: fakeVessel() } as never);
-  const heard: VesselToPage[] = [];
-  const scope: VesselScope = { postMessage(msg) { heard.push(msg); } };
-  const conn = host.connect(scope);
-  conn.receive({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: "tab-console", boot: boot(idbName), face } as PageToVessel);
-  await until("the unlock ask", () => heard.some((m) => m.t === "ask"));
-  const ask = heard.find((m): m is Extract<VesselToPage, { t: "ask" }> => m.t === "ask")!;
-  let calls = 0;
-  const verb = async (...argv: string[]): Promise<Reply> => {
-    const callId = `call-${String(++calls)}`;
-    conn.receive({ t: "verb", callId, argv, readFace: "http://127.0.0.1:1" } as PageToVessel);
-    await until(`the reply to ${argv.join(" ")}`, () => heard.some((m) => m.t === "reply" && m.callId === callId));
-    return heard.find((m): m is Reply => m.t === "reply" && m.callId === callId)!;
-  };
-  /** Answer the standing ask down a fresh ceremony channel, as the ceremony document would. */
-  const answer = (route = ROUTE): void => {
+async function standLockedTab() {
+  const idbName = `host-console-${crypto.randomUUID()}`, face = await boundFace(idbName);
+  const t = hostOver(idbName, fakeVessel())({ face, route: null });
+  await until("the unlock ask", () => t.asks().length > 0);
+  const ask = t.asks()[0]!;
+  const verb = (...argv: string[]) => t.call({ t: "verb", argv, readFace: "http://127.0.0.1:1" });
+  /** Answer the standing ask down a fresh ceremony channel, and wait for the admission it earns. */
+  const answer = async (): Promise<void> => {
     const rite = new MessageChannel();
-    rite.port2.onmessage = (e: MessageEvent) => {
-      const sent = e.data as { t: string; askId: string };
-      if (sent.t !== "ask") return;
-      const bytes = new TextEncoder().encode(route).buffer as ArrayBuffer;
-      rite.port2.postMessage({ t: "answer", askId: sent.askId, answer: { kind: "passphrase", bytes } }, [bytes]);
-    };
-    conn.receive({ t: "ceremony:port", askId: ask.askId, port: rite.port1 });
+    answerAt(rite.port2, ROUTE);
+    t.send({ t: "ceremony:port", askId: ask.askId, port: rite.port1 });
+    await until("the session admitted", t.admitted);
   };
-  return { idbName, face, heard, conn, ask, verb, answer, until };
+  return { ...t, face, ask, verb, answer };
 }
 
 describe("the vessel worker answers the console door over the page's own port", () => {
@@ -114,7 +64,7 @@ describe("the vessel worker answers the console door over the page's own port", 
     expect(await tab.verb(...held, "a word too many")).toMatchObject({ ok: false, error: { refusal: "usage" } });
     // CONTROL: the door opens no other request early. A floor read sent before a verb still waits on the session's admission
     // after that verb answered.
-    tab.conn.receive({ t: "read:floor", callId: "floor-1", baseUrl: "http://127.0.0.1:1" });
+    tab.send({ t: "read:floor", callId: "floor-1", baseUrl: "http://127.0.0.1:1" });
     expect((await tab.verb("help")).ok).toBe(true);
     expect(tab.heard.some((m) => m.t === "reply" && m.callId === "floor-1"), "the floor read keeps its wait on admission").toBe(false);
   });
@@ -137,8 +87,7 @@ describe("the vessel worker answers the console door over the page's own port", 
     expect(at.vessel).toBeNull();
 
     // CONTROL: the ask answered, the same verb reads the lit vessel.
-    tab.answer();
-    await tab.until("the session admitted", () => tab.heard.some((m) => m.t === "status" && m.status.vessel !== undefined));
+    await tab.answer();
     const lit = (await tab.verb("vessel", "read") as { value: typeof at }).value;
     expect(lit.asks).toEqual([]);
     expect(lit.standing).toBe("lit");
@@ -150,25 +99,7 @@ describe("the vessel worker answers the console door over the page's own port", 
     expect(JSON.stringify(lit), "no reading carries the route").not.toContain("keeps its own fire");
   });
 
-  test("H4 RED vault status reads custody at rest and the door, before and after the unlock, and carries no route", async () => {
-    const tab = await standLockedTab();
-    const locked = await tab.verb("vault", "status");
-    expect(locked.ok).toBe(true);
-    expect((locked as { value: unknown }).value).toMatchObject({
-      custody: { place: { reading: "clear" }, faces: [] },
-      door: { standing: "floor", unlocked: false, face: tab.face, admittedBy: null },
-    });
-    tab.answer();
-    await tab.until("the session admitted", () => tab.heard.some((m) => m.t === "status" && m.status.vessel !== undefined));
-    const open = (await tab.verb("vault", "status") as { value: { door: unknown } }).value;
-    expect(open.door).toMatchObject({ standing: "lit", unlocked: true, admittedBy: "unlock", face: tab.face });
-    expect(JSON.stringify(open)).not.toContain("keeps its own fire");
-    // help names the lines the vessel holds: the two readings, and the wear of the one face this browser holds (B4).
-    const help = (await tab.verb("help") as { value: { entries: readonly { verb: string }[] } }).value;
-    expect(help.entries.map((e) => e.verb)).toEqual(["vault status", "vessel read", "vessel wear h0", "vessel wear h0 yes=true"]);
-  });
-
-  test("H5 RED a session that has not unlocked reads custody at rest and nothing the vessel holds open now; CONTROL: admitted, it reads all of it", async () => {
+  test("H5 RED `vessel read` and `vault status` to a session that has not unlocked read custody at rest and nothing the vessel holds open now; CONTROL: admitted, it reads all of it but no route", async () => {
     const tab = await standLockedTab();
     /** Every key path of a reading, so a field that arrives under any branch reads here. */
     const paths = (value: unknown, at = ""): string[] => value !== null && typeof value === "object" && !Array.isArray(value)
@@ -192,17 +123,21 @@ describe("the vessel worker answers the console door over the page's own port", 
     // The door's own `unlocked` names this session alone, and reads false until it unlocks.
     expect(vault["door"]).toEqual({ standing: "floor", unlocked: false, admittedBy: null, face: tab.face });
     expect(paths(vault["custody"]).filter((p) => LIVE.test(p)), "custody at rest names no unlock").toEqual([]);
+    expect(vault["custody"]).toMatchObject({ place: { reading: "clear" }, faces: [] });
     expect(vault["withheld"]).toEqual(["custody.place.unlocked", "custody.faces[].unlocked", "door.held"]);
 
     // CONTROL: the ask answered, the same session reads what the vessel holds open, and withholds nothing.
-    tab.answer();
-    await tab.until("the session admitted", () => tab.heard.some((m) => m.t === "status" && m.status.vessel !== undefined));
+    await tab.answer();
     const lit = (await tab.verb("vessel", "read") as { value: Record<string, unknown> }).value;
     expect(lit["withheld"]).toEqual([]);
     expect(lit["faces"]).toMatchObject({ worn: tab.face });
     expect(lit["custody"]).toMatchObject({ face: { reading: "bound", unlocked: true }, held: { floor: "lit", admitted: 1 } });
     const open = (await tab.verb("vault", "status") as { value: Record<string, unknown> }).value;
     expect(open["withheld"]).toEqual([]);
-    expect(open["door"]).toMatchObject({ unlocked: true, held: { floor: "lit", admitted: 1 } });
+    expect(open["door"]).toMatchObject({ standing: "lit", unlocked: true, admittedBy: "unlock", face: tab.face, held: { floor: "lit", admitted: 1 } });
+    expect(JSON.stringify(open), "no reading carries the route").not.toContain("keeps its own fire");
+    // help names the lines the vessel holds: the two readings, and the wear of the one face this browser holds (B4).
+    const help = (await tab.verb("help") as { value: { entries: readonly { verb: string }[] } }).value;
+    expect(help.entries.map((e) => e.verb)).toEqual(["vault status", "vessel read", "vessel wear h0", "vessel wear h0 yes=true"]);
   });
 });

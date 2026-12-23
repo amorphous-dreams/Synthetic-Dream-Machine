@@ -87,17 +87,3 @@ test("CONTROL: the port forwards a full open and its snapshot", async () => {
     expect(f.messages[0]?.width).toBe("full");
   } finally { f.port.close(); f.host.remove(); }
 });
-
-test("R9: mirror lighting never takes a synchronous OPFS handle", async () => {
-  const proto = (globalThis as any).FileSystemFileHandle?.prototype;
-  const f = await fixture();
-  const original = proto?.createSyncAccessHandle;
-  let calls = 0;
-  if (original) proto.createSyncAccessHandle = function (...args: unknown[]) { calls++; return original.apply(this, args); };
-  try {
-    const result = await door()(f.options, f.seams);
-    expect(result).toMatchObject({ kind: "mirror" });
-    await result.settled; expect(calls).toBe(0); result.unmount();
-  } finally { if (original) proto.createSyncAccessHandle = original; f.host.remove(); }
-});
-

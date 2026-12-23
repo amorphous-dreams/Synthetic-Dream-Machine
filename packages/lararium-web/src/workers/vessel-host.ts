@@ -49,9 +49,9 @@ declare const __LAR_WALK_DOOR__: boolean;
 import { CarriedSeatRefused } from "@lararium/keyhive";
 import {
   openBrowserVessel, readBrowserCustody, readBrowserSeedWrap,
-  parseAdmitCarriage, toAdmitCarriage, readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
+  readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
   browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
-  browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinSettle, browserFleetJoinAbandon, BrowserFleetJoinRefused,
+  browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinKept, browserFleetJoinsWaiting, browserFleetJoinSettle, browserFleetJoinAbandon, BrowserFleetJoinRefused,
   standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
   type BrowserVesselResult, type ProjectionSurfaceFrame, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
 } from "@lararium/browser";
@@ -298,6 +298,12 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     connection: result.connectionState.getSnapshot(),
   });
 
+  /** Tell every page which fleet joins wait in this browser (`joins`), or `conn` alone at its hello. */
+  const tellJoins = async (conn?: Conn): Promise<void> => {
+    const joins = await browserFleetJoinsWaiting(idbName);
+    for (const c of conn ? [conn] : conns.values()) statusTo(c, { joins });
+  };
+
   /** Light the vessel for the face's first admitted session, on the first hello's public inputs. */
   const light = async (first: VesselSession): Promise<BrowserVesselResult> => {
     const conn = conns.get(first.sessionId);
@@ -309,10 +315,13 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const ofThisLight = <A extends unknown[]>(f: (...args: A) => void) => (...args: A): void => { if (lightNow === mine) f(...args); };
     lighting = conn;
     litBy = first.sessionId;
-    const admit = b.admitCarriage ? parseAdmitCarriage(b.admitCarriage) : null;
-    if (admit) console.log("[vessel] ADMIT taken from the fleet-join landing — this vessel JOINS an existing PersonaGroup.");
+    let admit: Awaited<ReturnType<typeof browserFleetJoinKept>> = null;
     let result: BrowserVesselResult;
-    try { result = await (env.openVessel ?? openBrowserVessel)({
+    try {
+    // A JOIN THE PERSON FINISHES lights on the answer this browser kept under the face's own tree, which this session just opened.
+    if (b.finishJoin !== undefined && b.finishJoin === first.face) admit = await browserFleetJoinKept(b.idbName, first.face);
+    if (admit) console.log("[vessel] the kept fleet-join answer lights this vessel: it JOINS an existing PersonaGroup.");
+    result = await (env.openVessel ?? openBrowserVessel)({
       face: first.face,
       askCustody: askCustodyOf(conn, "vessel"),
       askWardRoute: askWardOf(conn),
@@ -370,11 +379,11 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const end = result.connectionState.subscribe(ofThisLight((connection) => { waits.moved(); for (const c of conns.values()) if (wearsLitFace(c)) statusTo(c, { connection }); }));
     if (lightNow === mine) endConnection = end;
     else end();
-    // THE BOOT'S ONE-SHOT ASKS RIDE ONE LIGHT: a landed join's admit and a founding ask each act once, so a later light (a wear's
+    // THE BOOT'S ONE-SHOT ASKS RIDE ONE LIGHT: a finished join and a founding ask each act once, so a later light (a wear's
     // recompose) composes on the faces the store now holds and joins or founds nothing again.
-    if (admit || b.foundFace) { const { admitCarriage: _admit, foundFace: _found, ...rest } = b; firstBoot = rest; }
-    // A landed fleet join leaves its pending line once the vessel stands on its admit.
-    if (admit) void browserFleetJoinSettle().catch((err: unknown) => console.warn("[vessel] the landed fleet join did not settle:", err));
+    if (firstBoot && (admit || b.foundFace)) { const { finishJoin, foundFace: _found, ...rest } = firstBoot; firstBoot = { ...rest, ...(finishJoin !== undefined && !admit ? { finishJoin } : {}) }; }
+    // THE JOIN ENDS HERE, once the face's record rests and its vessel stands on it: the kept answer leaves, and nothing waits.
+    if (admit) void browserFleetJoinSettle(b.idbName, admit.personaGroupId).then(() => tellJoins()).catch((err: unknown) => console.warn("[vessel] the landed fleet join did not settle:", err));
     return result;
   };
 
@@ -459,9 +468,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   };
 
   const houseFor = (b: VesselBoot): Promise<VesselHouse<BrowserVesselResult>> => {
-    // A LANDED JOIN'S ADMIT RIDES THE HELLO OF THE TAB THAT LANDED IT, and that tab may come back a follower (another tab led
-    // the store while it reloaded): the admit joins the boot this house lights from, so that session's light lands it.
-    if (house) { if (b.admitCarriage && firstBoot) firstBoot = { ...firstBoot, admitCarriage: b.admitCarriage }; return house; }
+    // THE ACT TO FINISH A JOIN RIDES THE HELLO OF THE TAB THAT TOOK IT, and that tab may come back a follower (another tab led
+    // the store while it reloaded): the act joins the boot this house lights from, so that session's light lands the kept answer.
+    if (house) { if (b.finishJoin && firstBoot) firstBoot = { ...firstBoot, finishJoin: b.finishJoin }; return house; }
     firstBoot = b;
     idbName = b.idbName;
     // THE KEEPER SEATS FIRST: this worker's life mints here, where it stands its house, and the keeper names it as holding the
@@ -470,8 +479,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       idbName: b.idbName,
       ...(env.locks !== undefined ? { locks: env.locks } : {}),
       light,
-      // The face a carried admit joins stands the vessel again wearing it, where another face lit it first.
-      relightsFor: (face) => { const carried = firstBoot?.admitCarriage; return carried !== undefined && parseAdmitCarriage(carried)?.personaGroupId === face; },
+      // The face a finished join opens stands the vessel again wearing it, where another face or the floor lit it first.
+      relightsFor: (face) => firstBoot?.finishJoin === face,
+      recordNames: async (face) => (await readBrowserVesselFaces(b.idbName)).includes(face),
       // THE PROVIDER DOOR: one Keyhive provider per face, through the lit vessel (K19).
       providers: {
         lit: async (face) => { if (!litVessel) throw new VesselSessionRefused("signer-unavailable"); return litVessel.faceProviders.lit(face); },
@@ -529,11 +539,16 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     return result;
   };
 
+  /** The tree an earlier request bound for `face` opens by this session's own unlock; no tree means no join waits here. */
+  const openJoinee = async (conn: Conn, h: VesselHouse<BrowserVesselResult>, s: VesselSession, face: string): Promise<void> => {
+    if (!(await h.openJoinee(s.sessionId, face, askCustodyOf(conn, "fleet-join")))) throw new BrowserFleetJoinRefused("join-absent", "no fleet join waits for that face in this browser; carry an offer here first.");
+  };
+
   /**
    * THE FLEET JOIN ACTS AS THE SESSION'S OWN FACE, under its fence: the house stands the joinee face (the face the session
-   * wears, or a new one whose first slot binds by this session's own route; any other face refuses `face-not-worn` before an
-   * ask or a write), then every custody act of the join runs as that face under the session's fence, and the keys it seats
-   * drop with the session.
+   * wears, a new one whose first slot binds by this session's own route, or one an unfinished join bound here, by this session's
+   * own unlock; any other face refuses `face-not-worn` before an ask or a write), then every custody act of the join runs as that
+   * face under the session's fence, and the keys it seats drop with the session. Each act tells every page what waits.
    */
   const join = {
     offer: async (conn: Conn, h: VesselHouse<BrowserVesselResult>, s: VesselSession, text: string, abandonPending: boolean): Promise<unknown> => {
@@ -545,14 +560,23 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         if (abandonPending) await browserFleetJoinAbandon(idbName, group);
         return browserFleetJoinRequest({ offer, idbName, ward: { route: askWardOf(conn) } });
       });
+      await tellJoins();
       return { kind: "request", text: JSON.stringify(request, null, 2) };
     },
-    answer: async (h: VesselHouse<BrowserVesselResult>, s: VesselSession, text: string): Promise<unknown> => {
+    answer: async (conn: Conn, h: VesselHouse<BrowserVesselResult>, s: VesselSession, text: string): Promise<unknown> => {
       const answer = JSON.parse(text) as unknown;
       const group = (answer as { personaGroup?: unknown } | null)?.personaGroup;
       if (typeof group !== "string" || group.length === 0) throw new Error("the answer names no face; a fleet join lands one PersonaGroup");
+      await openJoinee(conn, h, s, group);
       const { admit } = await h.faceAct(s.sessionId, group, () => browserFleetJoinLand({ answer, idbName }));
-      return { kind: "landed", carriage: toAdmitCarriage(admit), signerDid: admit.signerDid, face: admit.personaGroupId };
+      await tellJoins();
+      return { kind: "landed", signerDid: admit.signerDid, face: admit.personaGroupId };
+    },
+    abandon: async (conn: Conn, h: VesselHouse<BrowserVesselResult>, s: VesselSession, face: string): Promise<unknown> => {
+      await openJoinee(conn, h, s, face);
+      await h.faceAct(s.sessionId, face, () => browserFleetJoinAbandon(idbName, face));
+      await tellJoins();
+      return { kind: "abandoned", face };
     },
   };
 
@@ -635,6 +659,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         conns.set(s.sessionId, conn);
         post({ t: "greeting", protocol: VESSEL_PROTOCOL, ownerEpoch: s.ownerEpoch, sessionId: s.sessionId, lifetimeLock: sessionLifetimeLock(s.sessionId), ...(refused ? { refused } : {}) });
         statusTo(conn, { floor: h.floor() });
+        void tellJoins(conn).catch(refusedQuietly("the reading of waiting joins"));
         // A tab arriving while waits stand reads them at once; each later move reaches it with every other connection.
         const standing = waits.standing();
         if (standing.length) post({ t: "waits", waits: standing });
@@ -743,7 +768,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
             case "read:mirror-inputs": reply(msg.callId, async () => (await litFaceVessel()).mirrorInputs(msg.surface)); return;
             case "read:floor": reply(msg.callId, async () => (await vessel()).readFloor(msg.baseUrl)); return;
             case "join:offer": reply(msg.callId, async () => { const { h, s } = await own(); return join.offer(conn, h, s, msg.text, msg.abandonPending); }); return;
-            case "join:answer": reply(msg.callId, async () => { const { h, s } = await own(); return join.answer(h, s, msg.text); }); return;
+            case "join:answer": reply(msg.callId, async () => { const { h, s } = await own(); return join.answer(conn, h, s, msg.text); }); return;
+            case "join:abandon": reply(msg.callId, async () => { const { h, s } = await own(); return join.abandon(conn, h, s, msg.face); }); return;
             // ── leaf-fleet (Leaf-Wright): the root holder's half. The ward ask rides this connection's ceremony door, once per answer. ──
             case "fleet-root:faces": reply(msg.callId, async () => ({ kind: "faces", faces: await (await fleetRoot(conn)).faces() })); return;
             case "fleet-root:offer": reply(msg.callId, async () => ({ kind: "offer", text: JSON.stringify(await (await fleetRoot(conn)).offer(msg.personaGroup), null, 2) })); return;

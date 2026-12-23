@@ -12,7 +12,7 @@ import type { PortTransportDoors } from "./port-transport.js";
 import type { CeremonyAskKind } from "./ceremony-protocol.js";
 import { protocolSkew, VESSEL_PROTOCOL } from "./vessel-protocol.js";
 import type {
-  FleetRootFacesReply, FleetRootFileReply, FleetSeatLandReply, WorkingLayerReadingReply, JoinAnswerReply, JoinOfferReply, PageToVessel, VesselBoot, VesselError, VesselStatus, VesselToPage,
+  FleetRootFacesReply, FleetRootFileReply, FleetSeatLandReply, WorkingLayerReadingReply, JoinAbandonReply, JoinAnswerReply, JoinOfferReply, PageToVessel, VesselBoot, VesselError, VesselStatus, VesselToPage,
 } from "./vessel-protocol.js";
 
 /** An ask as the page hears it: public words alone. The page opens the ceremony document for it and takes no answer. */
@@ -166,11 +166,10 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     },
     /** Open this tab's session; `resume` names an earlier greeting, which a respawned vessel refuses by name. */
     hello(boot: VesselBoot, resume?: { readonly ownerEpoch: string; readonly sessionId: string }): void {
-      const face = tabFace();
+      // A join the person finishes names the face this session wears; the tab selects it once that face admits (`status{face}`).
+      const face = boot.finishJoin ?? tabFace();
       post({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: crypto.randomUUID(), boot, ...(face ? { face } : {}), ...(resume ? { resume } : {}) });
     },
-    /** Select the face this tab's next session wears (a landed join's face, before the tab re-enters its boot). */
-    selectFace: (face: string): void => selectTabFace(face),
     /** The session the vessel greeted this tab with, or null before its greeting. */
     greeting: (): VesselGreeting | null => greeting,
     pageLife(life: PageLife): void { post({ t: "page:life", life }); },
@@ -190,6 +189,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     readFloor: (baseUrl: string) => call<HearthFloorRead>((callId) => ({ t: "read:floor", callId, baseUrl })),
     joinOffer: (text: string, abandonPending: boolean) => call<JoinOfferReply>((callId) => ({ t: "join:offer", callId, text, abandonPending })),
     joinAnswer: (text: string) => call<JoinAnswerReply>((callId) => ({ t: "join:answer", callId, text })),
+    joinAbandon: (face: string) => call<JoinAbandonReply>((callId) => ({ t: "join:abandon", callId, face })),
     // ── leaf-fleet (Leaf-Wright): the root holder's three verbs (`fleet/fleet-root-door` `FleetRootPort`) ──
     fleetRoot: {
       faces: async () => (await call<FleetRootFacesReply>((callId) => ({ t: "fleet-root:faces", callId }))).faces,
