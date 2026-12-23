@@ -96,6 +96,8 @@ export interface VesselStatus {
   readonly custody?: BootCustodyVerdict["reading"];
   /** The face (PersonaGroup) the session wears once admitted, public: the tab keeps it as its own selection. */
   readonly face?: string;
+  /** The face the person pressed "wear" for in this tab's Personas pane: the page keeps it as its selection and loads again under it. */
+  readonly wearNext?: string;
   readonly floor?: VesselFloor;
   /** Every fleet join that waits in this browser, whole each time: read before any unlock, and again as one moves. */
   readonly joins?: readonly WaitingFleetJoin[];
@@ -269,7 +271,7 @@ export const VESSEL_PROTOCOL_TABLE = {
       idbName: 1, hostId: 1, wikiId: 1, genesisSeed: 1, genesisCasBaseUrl: 1, daemonWorkerUrl: 1, workerScriptUrl: 1,
       relayUrl: 0, floorCard: 0, floorAnchor: 0, finishJoin: 0, foundFace: 0,
     } satisfies StructTable<VesselBoot>,
-    VesselStatus: { custody: 0, face: 0, floor: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, rest: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
+    VesselStatus: { custody: 0, face: 0, wearNext: 0, floor: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, rest: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
     VesselError: { name: 1, message: 1, refusal: 0 } satisfies StructTable<VesselError>,
   },
   laws: [
@@ -299,7 +301,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-6a388dd1759694399fb3c9e808ed40f072558d8f50c404a2fc3678830f6ca094";
+export const VESSEL_PROTOCOL = "sha256-70426df73989f25bc1b7574c3e5135404d0632d0e27be4a15396db20299ee037";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";
