@@ -6,6 +6,8 @@
  * answer (unknown means wait), so it refuses `cross-face-wiki-unreached` by name, naming the gap and nothing of any seat. No clock
  * decides the answer; the find waits only on the library's own events, once the map names the document.
  */
+import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
+import type { FloorRegistry } from "@lararium/mesh/floor-registry";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
@@ -47,4 +49,13 @@ export async function ownCabalMapped(restsAtVessel: VisitedWorkingLayerPorts<unk
   const id = documentIdOfUrl(realmWorkingLayerDocUrl(realmId, slug));
   try { return id !== null && (await restsAtVessel(id)) ? realmId : null; }
   catch (cause) { throw unreached(handleIndex, slug, `the vessel's map could not be read (${cause instanceof Error ? cause.message : String(cause)})`); }
+}
+
+/** The document of a working layer the PLACE holds (the herm's), as the floor's registry names it: one for every face that visits. */
+export async function placeHeldWorkingUrl(floor: Pick<FloorRegistry, "get">, handleIndex: number, slug: string): Promise<string> {
+  let url: string | null;
+  try { url = await floor.get(floorSlotTitle(slug, "working")); }
+  catch (cause) { throw unreached(handleIndex, slug, `the place's floor does not answer (${cause instanceof Error ? cause.message : String(cause)})`); }
+  if (!url) throw unreached(handleIndex, slug, "the place's floor names no working layer for it yet");
+  return url;
 }
