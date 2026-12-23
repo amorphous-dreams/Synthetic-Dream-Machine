@@ -1437,7 +1437,7 @@ case "$verb" in
       vi_image=$(docker inspect --format '{{.Image}}' "$vi_id" 2>/dev/null) || die "vessel-image: the running vessel's image reads nowhere (docker inspect failed)"
       printf '%s\n' "$vi_image" | tr -d '\r'
     fi ;;
-  down) ai_restand_gate down; down_vessel "$@" ;;
+  down) ai_restand_gate down; down_vessel "$@"; name_what_stands ;;
   pulama)
     case "${1:-}" in
       down) compose --profile pulama stop pulama pulama-b && compose --profile pulama rm -f pulama pulama-b ;;

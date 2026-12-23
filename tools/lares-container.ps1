@@ -1036,6 +1036,25 @@ function DownVessel([string[]]$opts) {
   if ($House) { Get-ChildItem -LiteralPath (Join-Path $House 'config') -Filter 'standing-report.*' -ErrorAction SilentlyContinue | ForEach-Object { try { [System.IO.File]::Delete($_.FullName) } catch {} } }
 }
 
+# THE OPERATOR'S DOWN NAMES WHAT STILL STANDS (kīnā down-leaves-the-house-by-halves), as down.sh `name_what_stands` does: each
+# service the project still runs and the host's porch keeper, with the acts that stop the rest. A failed read names itself unknown.
+function NameWhatStands {
+  $all = @(); $acts = @()
+  foreach ($svc in 'pulama', 'pulama-b', 'forge-node') {
+    $id = ((& docker compose @Base --profile pulama ps -q --status running $svc 2>$null) -join '').Trim()
+    if ($LASTEXITCODE -ne 0) { $all += "$svc (reads unknown: docker compose ps failed)" } elseif ($id) { $all += $svc } else { continue }
+    $acts = @('`lares pulama down`', '`lares down`')
+  }
+  $porch = Join-Path $PSScriptRoot 'porch-keeper.mjs'; $porchPid = ''
+  if ($House -and (Test-Path -LiteralPath $porch) -and (Get-Command node -ErrorAction SilentlyContinue)) {
+    $was = $env:LAR_ROOT; $env:LAR_ROOT = $House
+    try { $porchPid = (($null | & node $porch standing 2>$null) -join '').Trim() } finally { $env:LAR_ROOT = $was }
+  }
+  if ($porchPid) { $all += "the porch keeper (host pid $porchPid)"; $acts += ('`kill ' + $porchPid + '`') }
+  if ($all.Count -eq 0) { [Console]::Error.WriteLine('lares-container: the whole house stands down') }
+  else { [Console]::Error.WriteLine("lares-container: still standing after this down: $($all -join ', '); to stop the rest: $($acts -join ', then ')") }
+}
+
 # A MOVED IMAGE NEVER RECREATES SILENTLY (road rank 4l, RD4). Compose recreates a vessel whose image moved, and a
 # recreate drops whatever the vessel holds in memory. So `up`, and a lift, over a running vessel whose image differs from
 # the image the tag names runs the down path first. A read that fails names no move (the act goes on as it did).
@@ -1655,7 +1674,7 @@ switch ($verb) {
       [Console]::Out.WriteLine($img)
     }
   }
-  'down'  { DownVessel $rest }
+  'down'  { DownVessel $rest; NameWhatStands }
   'pulama' {
     $sub = if ($rest.Count -gt 0) { $rest[0] } else { '' }
     switch ($sub) {

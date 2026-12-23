@@ -1237,6 +1237,19 @@ for (const [name, shim] of shims) {
     assert.match((await run(shim, ["down"], { env: MOUNTS })).calls, /down --remove-orphans/);
   });
 
+  // 2026-12-21: the operator ran `lares down` before a storm and slept the laptop; the pūlama, the forge and the porch keeper ran on unnamed.
+  test(`${name}: down-names-what-stands: a down beside a lit pūlama names each service and the porch keeper still standing, and the acts that stop them; an empty house says so`, async () => {
+    const { hostname } = await import("node:os");
+    // The harness may run the shim in its own pid namespace; pid 1 lives in every one.
+    const owner = JSON.stringify({ pid: 1, host: hostname() });
+    const r = await run(shim, ["down"], { env: { ...MOUNTS, FAKE_PULAMA_ID: "p1", FAKE_FORGE_ID: "f1" }, houseFiles: { "run/porch/keeper.owner": owner } });
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(r.stderr.includes(`still standing after this down: pulama, forge-node, the porch keeper (host pid 1); to stop the rest: \`lares pulama down\`, then \`lares down\`, then \`kill 1\``), r.stderr);
+    const none = await run(shim, ["down"], { env: { ...MOUNTS }, houseFiles: { "run/porch/keeper.owner": JSON.stringify({ pid: 999999999, host: hostname() }) } });
+    assert.match(none.stderr, /lares-container: the whole house stands down/, "a dead keeper's record names nothing");
+    assert.doesNotMatch(none.stderr, /still standing/);
+  });
+
   // THE CENSUS BEFORE A STOP (operator ruling R3): a stop never drops content silently.
   const STANDING = { ...MOUNTS, FAKE_RUNNING_ID: "vessel" };
   const CLEAN = "census: clean — no save waits in memory, and no carrier's reconcile failed";
