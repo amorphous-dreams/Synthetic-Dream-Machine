@@ -193,6 +193,31 @@ describe("a put at an older version", () => {
     expect(h.heads()).toBe(settled);
   });
 
+  test("a structured page merges section by section: only a section both hands moved leaves a draft", async () => {
+    const h = historyRig({ engine: (await rig()).engine }), page = (a: string, b: string): string => memeText(["a", "b"], (s) => s === "a" ? a : b);
+    const read = async (more: Record<string, unknown> = {}): Promise<string> => (await h.get({ title: MEME, meme: true, ...more }))["meme"].base;
+    const held = async (t: string): Promise<string> => String((await h.held(t))?.text ?? "");
+    const drafts = async (): Promise<string[]> => (await h.store.listVisible()).filter((t) => t.startsWith("Draft of"));
+    await h.put({ title: MEME, text: page("a one", "b one") });
+    let base = await read({ slot: "#/a" });
+    expect(base).toBe(`partial:#/a:heads:${h.heads()}`);
+    await h.put({ title: B_SLOT, text: "! b\n\nb moved" });
+    expect(await h.put({ title: A_SLOT, text: "a moved", base })).toMatchObject({ decision: "put" });
+    expect([await held(A_SLOT), await held(B_SLOT), await drafts()]).toEqual(["a moved", "! b\n\nb moved", []]);
+    base = await read({ aperture: "arc" });
+    await h.put({ title: B_SLOT, text: "b again" });
+    expect(await h.put({ title: MEME, text: page("a whole", "b moved"), base })).toMatchObject({ decision: "put" });
+    expect(await held(A_SLOT)).toContain("a whole");
+    expect([await held(B_SLOT), await drafts()]).toEqual(["b again", []]);
+    base = await read({ aperture: "arc" });
+    const met: string[] = [];
+    h.store.onParallelDrafts?.((change) => { for (const d of change.drafts) met.push(`${String(d.tiddler["draft.of"])}: ${String(d.tiddler.text)}`); });
+    await h.put({ title: A_SLOT, text: "the first hand" });
+    expect(await h.put({ title: A_SLOT, text: "the later hand", base })).toMatchObject({ decision: "put" });
+    expect([await held(A_SLOT), ...met].join(" | ")).toMatch(/the first hand/);
+    expect([await held(A_SLOT), ...met].join(" | ")).toMatch(/the later hand/);
+  });
+
   test("a leave lands once by its own mark, whatever landed since: no page overwritten, no words appended twice", async () => {
     const h = historyRig({ lane: true });
     const base = (await h.put({ title, text: "read", create: true }))["base"];

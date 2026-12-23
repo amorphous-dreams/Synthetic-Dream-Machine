@@ -1337,7 +1337,7 @@ function isBlob(engine: Engine, fields: Record<string, string>): boolean {
 }
 
 /** Where an answer came from, as the has line's provenance names it: the wiki (and the layer that answered) or the bag. */
-interface Provenance { readonly recipe?: string; readonly bag?: string; readonly layer?: string | null; readonly floor?: boolean; readonly heads?: readonly string[] | null }
+interface Provenance { readonly recipe?: string; readonly bag?: string; readonly layer?: string | null; readonly floor?: boolean; readonly heads?: readonly string[] | null; /** The layer read here takes this reader's writes, so its heads serve a family's write as its base. */ readonly takesWrites?: boolean }
 const provenanceParams = (from: Provenance): string[] => [
   ...(from.recipe !== undefined ? [param("recipe", from.recipe)] : []),
   ...(from.bag !== undefined ? [param("bag", from.bag)] : []),
@@ -1580,6 +1580,8 @@ async function memeAnswer(
   if (meme === null) return missAnswer({ ...from.answered, lens: "meme" }, root, held.inReach?.() ?? await held.titles());
   const read = memeGradient(meme, { aperture: asked, after: optionalStringArg(args, "after"), slot });
   const base = memeBase(meme.canonicalHash, read, slot);
+  // THE VERSION THIS READ SAW: a write that hands it back merges section by section (`familyAt`), where the carrier's hash can only say "moved".
+  const version = from.takesWrites ? headsBase(from.heads) : null;
   const measures = [param("type", CARRIER_TYPE), param("position", "root"), param("slots", read.slots.length), param("bytes", read.bytes), param("base", base)];
   const rootLine = hasLine(root, [...provenanceParams(from), ...tagTokens(rootFields["tags"]), ...measures], rootFields["description"] ?? rootFields["role"]);
   // Each narrow band carries only the structure it promises; JSON and the has-stack share that projection.
@@ -1597,7 +1599,7 @@ async function memeAnswer(
     has: lines.join("\n"),
     ...from.answered, title: root, lens: "meme",
     meme: {
-      uri: root, ...carried, canonicalHash: base, bytes: read.bytes,
+      uri: root, ...carried, canonicalHash: base, ...(version !== null ? { base: memeBase(version, read, slot) } : {}), bytes: read.bytes,
       slots, ...(slot ? { slot } : {}), ...(read.page ? { page: read.page } : {}),
     },
     aperture: read.aperture, next: read.next,
@@ -1634,7 +1636,7 @@ async function bagGet(
   const engine = engineOf(opts);
   const at = optionalStringArg(args, "at");
   const past = at !== null && !flagOn(args["meme"]) ? readAtHeads(sink, title, at, `${calledIn(container.recipe ?? "default", title)} bag=${bag}`) : null;
-  const from = { bag, floor: floor === true, heads: past?.heads ?? sink.headsNow?.() ?? null, answered: { bag, ...(floor ? { floor: true } : {}) } };
+  const from = { bag, floor: floor === true, heads: past?.heads ?? sink.headsNow?.() ?? null, takesWrites: floor !== true, answered: { bag, ...(floor ? { floor: true } : {}) } };
   const titles = await sink.titles();
   const placeIn = (t: string): { position: TiddlerPosition; family?: string | null } => {
     const root = rootAddressOf(t);
@@ -1710,7 +1712,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
       const sink = { titles: () => view.allTitles(), inReach: () => titlesSeen(view), read: (t: string) => (view.getTiddler(t) as { fields?: TiddlerFields } | undefined)?.fields };
       const prefix = `${rootAddressOf(title)}#`;
       const withheld = wiki.allTitles().filter((t) => t.startsWith(prefix) && !staysHome(t) && !view.tiddlerExists(t)).length;
-      return memeAnswer(engine, sink, { recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, answered }, title, args, asked, opts.resolveByCid, placeIn, withheld);
+      return memeAnswer(engine, sink, { recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, takesWrites: bag === anchor.bag, answered }, title, args, asked, opts.resolveByCid, placeIn, withheld);
     }
     // A READ AT HEADS reads the wiki's own layer as it stood there, through the wiki seat's sink (`readAtHeads`).
     const at = optionalStringArg(args, "at");
@@ -2150,7 +2152,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
   const sink: MemeSink = !wikiCollectsAct(opts.tw5, act) ? bare : {
     ...bare,
     land: (fields, base, message) => stamped([fields], [], () => bare.land(fields, base, message)),
-    landFamily: (records, leaving, message) => stamped(records, leaving, () => bare.landFamily!(records, leaving, message)),
+    landFamily: (records, leaving, message, base) => stamped(records, leaving, () => bare.landFamily!(records, leaving, message, base)),
     leaveFamily: (tombstones, retracts, change) => stamped([], [...tombstones, ...retracts], () => bare.leaveFamily!(tombstones, retracts, change)),
   };
   return {
@@ -2227,10 +2229,42 @@ async function putBaseOf(raw: string | null, title: string, writesText: boolean,
   if ("slot" in span) {
     if (slot !== span.slot && !slot.startsWith(`${span.slot}/`)) throw outside(`a read of the slot ${span.slot}`);
   } else {
-    const standing = await readMeme(root, seat.sink);
-    if (standing && standing.canonicalHash === base && pageOfSlot(standing.text, slot) !== span.page) throw outside(`page ${span.page} of the whole carrier`);
+    const given = headsOfBase(base), known = given !== null && seat.sink.holdsHeads?.(given) === true;
+    const standing = await readMeme(root, known ? familyAt(seat.sink, given) : seat.sink);
+    if (standing && (known || standing.canonicalHash === base) && pageOfSlot(standing.text, slot) !== span.page) throw outside(`page ${span.page} of the whole carrier`);
   }
   return base;
+}
+
+/**
+ * A FAMILY AT AN EARLIER VERSION: every read answers as the layer held the title at `heads`, and a landing carries only the
+ * records that differ from that version, written there. A section another hand moved since stays as it stands, a section both
+ * moved raises the store's own parallel draft, and nothing here compares two hands' words.
+ */
+function familyAt(sink: MemeSink, heads: readonly string[]): MemeSink {
+  const at = (title: string): Record<string, unknown> | null => sink.readAt?.(title, heads) ?? null;
+  const same = (fields: TiddlerFields): boolean => {
+    const stood = at(String(fields.title));
+    if (stood === null) return false;
+    const was = stringsOf(stood), now = stringsOf(fields as Record<string, unknown>);
+    return Object.keys({ ...was, ...now }).every((name) => was[name] === now[name]);
+  };
+  const now = sink.headsNow?.() ?? null;
+  return {
+    ...sink,
+    // A title the layer took since reads absent; one it never held reads from the layers beneath, as the writer read it.
+    read: (title) => {
+      const stood = at(title);
+      if (stood !== null) return stood as TiddlerFields;
+      return now !== null && sink.readAt?.(title, now) ? undefined : sink.read(title);
+    },
+    landFamily: async (records, leaving, message) => {
+      const moves = records.filter((fields) => !same(fields));
+      if (sink.landFamily) return sink.landFamily(moves, leaving, message, heads);
+      for (const fields of moves) await sink.land(fields, heads, message);
+      for (const title of leaving) await sink.tombstone(title, message, heads);
+    },
+  };
 }
 
 /**
@@ -2315,9 +2349,13 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       const given = headsOfBase(base);
       if (given === null || seat.sink.holdsHeads?.(given) !== true) {
         baseNote = `the base names no heads this layer holds, so the write landed with no base (read the page again for the base to hand back)`;
-      } else if (!sameHeads(given, seat.sink.headsNow?.()) && place.position === "plain" && append === null && replace === null && cut.length === 0) {
-        basisHeads = given;
-        basis = stringsOf(seat.sink.readAt?.(title, given) ?? { title });
+      } else if (!sameHeads(given, seat.sink.headsNow?.()) && append === null && replace === null && cut.length === 0) {
+        const read = seat.sink.readAt?.(title, given) ?? null;
+        // A MEMBER'S WRITE LANDS AT ITS READ where the layer held both it and its root there; a family that stood in a lower layer lands as it stands.
+        if (place.position === "plain" || (read !== null && !!seat.sink.readAt?.(place.family ?? title, given))) {
+          basisHeads = given;
+          basis = stringsOf(read ?? { title });
+        }
       }
     }
 
@@ -2377,7 +2415,8 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // family and reseals its block check. A family's `type` and `$` carriage fields derive from the text at each split, so
     // no put sets them; a new slot joins through its parent's text, and a fragment address founds no meme.
     const moved = (name: string): boolean => (before?.[name] ?? undefined) !== (next[name] ?? undefined);
-    const structural = Object.keys({ ...(before ?? {}), ...next }).filter((name) => moved(name) && (name === "text" || name === "type" || name.startsWith("$")));
+    const started = basis ?? before ?? {};
+    const structural = Object.keys({ ...started, ...next }).filter((name) => started[name] !== next[name] && (name === "text" || name === "type" || name.startsWith("$")));
     const member = place.position !== "plain";
     // A RECORD FOUNDS ITS FAMILY where it stands in no family yet and names the carrier type, or where its text frames a whole
     // carrier and it names no type at all (the carrier's own head mark says what it holds). A plain record founds as a first
@@ -2420,15 +2459,17 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       const root = place.family ?? title;
       const whole = title === root && append === null && typeof next["text"] === "string" && moved("text") && framesCarrier(next["text"]);
       let carrier: { text: string; baseHash: string | null } | null = null;
+      // THE FAMILY AS THE WRITER READ IT: the split compares against that version, and only the sections this write moved land, there.
+      const sink = basisHeads !== undefined ? familyAt(seat.sink, basisHeads) : seat.sink;
       if (whole) {
         // An unset beside a whole carrier refuses as a field beside it does, even one naming a field no record carries.
         const beside = [...new Set([...changed.filter((name) => name !== "text" && name !== "title" && !(name === "type" && founds)), ...unsetNames(args["unset"]).map((name) => `unset ${name}`)])];
         if (beside.length > 0) throw new VerbRefusal("carrier-speaks-whole", `carrier-speaks-whole: this text frames a whole carrier, which names its fields in its own meta block, and the put also moves ${beside.map((n) => `\`${n}\``).join(", ")}. Send the carrier alone, or write those fields into its \`toml meta\` block; a field patch lands as its own put. Nothing moved.`);
-        carrier = { text: next["text"]!, baseHash: carrierBase };
+        carrier = { text: next["text"]!, baseHash: basisHeads !== undefined ? (await readMeme(root, sink))?.canonicalHash ?? null : carrierBase };
       } else {
         // The member that takes the write: the record this put names, or the postamble a slot's append joins.
         const taking = joined !== null && joined.title !== title ? joined : { title, fields: seat.member(next) };
-        const composed = await composeMemberCarrier({ uri: root, title: taking.title, fields: taking.fields }, seat.sink);
+        const composed = await composeMemberCarrier({ uri: root, title: taking.title, fields: taking.fields }, sink);
         if (composed.kind === "carrier") carrier = { text: composed.text, baseHash: carrierBase ?? composed.canonicalHash };
       }
       // No carrier stands at the root (an orphaned slot, a root that left): the record lands plainly, below.
@@ -2443,14 +2484,14 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
         // The record this round read still stands as it read; a record that moved sends the round back.
         const now = await seat.read(title);
         if ((now ? hashOf(now) : null) !== liveHash) continue;
-        const receipt = await placeMeme({ uri: root, text: carrier.text, baseHash: carrier.baseHash, vet, keepAbsent: true, cut, holdAnswer: true, ...(mark !== undefined ? { message: mark } : {}), ...(ctx.signal ? { signal: ctx.signal } : {}) }, seat.sink);
+        const receipt = await placeMeme({ uri: root, text: carrier.text, baseHash: carrier.baseHash, vet, keepAbsent: true, cut, holdAnswer: true, ...(mark !== undefined ? { message: mark } : {}), ...(ctx.signal ? { signal: ctx.signal } : {}) }, sink);
         if (receipt.decision === "refuse") {
           const cutWall = receipt.diagnostics.find((d) => d.code === CUT_NOT_OMITTED_CODE);
           if (cutWall) throw new VerbRefusal(CUT_NOT_OMITTED_CODE, cutWall.message);
           throw new VerbRefusal("family-gate-refused", `family-gate-refused: with this text the family of "${root}" no longer reads as one carrier: ${receipt.warnings.join("; ") || "the gate named no finding"}. Mend the text and put again; \`lares get ${seat.calls(root)} aperture=arc\` shows the carrier as it stands. Nothing moved.`);
         }
         const landed = await seat.read(title);
-        const family = { canonicalHash: receipt.canonicalHash ?? null, landed: receipt.landed, kept: receipt.kept ?? [], tombstoned: receipt.tombstoned, ...(receipt.warnings.length > 0 ? { warnings: receipt.warnings } : {}) };
+        const family = { canonicalHash: receipt.canonicalHash ?? null, landed: receipt.landed, kept: receipt.kept ?? [], tombstoned: receipt.tombstoned, ...(receipt.warnings.length > 0 ? { warnings: receipt.warnings } : {}), ...(baseNote !== undefined ? { note: baseNote } : {}) };
         if (receipt.decision === "conflict") {
           // A base the caller named answers; a base this put composed over moved under it, and the round reads again.
           if (carrierBase === null) continue;
