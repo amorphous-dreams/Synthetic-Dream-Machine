@@ -50,6 +50,22 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     expect(r.text("Law")).toBe("house words");
   });
 
+  test("a reveal another face left takes a record or a bare mark whole, and its replay spares what stands there since", async () => {
+    r = await rig({ shore: true });
+    await r.seat(DAEMON, { title: "Solo", text: "mine" }, { title: "Ghost", text: "gone" });
+    await r.composite.storeForBag(DAEMON)!.tombstone("Ghost", r.ORIGIN);
+    await r.landed();
+    const left = { mode: "reveal", leftBy: "steward", leftId: "v1" };
+    expect(await r.del({ title: "Solo", ...left })).toMatchObject({ decision: "removed", retracted: ["Solo"], tombstoned: [] });
+    expect(await r.del({ title: "Ghost", mode: "reveal", leftBy: "steward", leftId: "v2" })).toMatchObject({ decision: "removed", retracted: ["Ghost"] });
+    for (const title of ["Solo", "Ghost"]) expect(await r.layer(DAEMON, title), title).toBe(null);
+    await r.seat(DAEMON, { title: "Solo", text: "written since" });
+    await r.landed();
+    Object.assign(r.composite.storeForBag(DAEMON)!, { carriesMessage: async (message: string) => message === "votum:v1" });
+    expect(await r.del({ title: "Solo", ...left })).toMatchObject({ decision: "absent", already: "votum:v1" });
+    expect(await r.layer(DAEMON, "Solo"), "the replay takes nothing").toBe("written since");
+  });
+
   test("a kāpae that shades nothing leaves whole; over a layer nobody could read it asks the mode", async () => {
     const UNREAD = "lar:///ha.ka.ba/bags/corpus/unread";
     const seat = async (): Promise<void> => { await r.seat(DAEMON, { title: "Solo", text: "mine" }, { title: "Ghost", text: "gone" }); await r.composite.storeForBag(DAEMON)!.tombstone("Ghost", r.ORIGIN); await r.landed(); };
