@@ -97,11 +97,14 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
       // A body weaves once a small edit has touched it (`stored-record.ts`); a first body still rests whole.
       for (const text of ["Kalo by the wall.\nTaro soup.\nBring a rope.", "Kalo by the wall.\nTaro soup.\nBring rope."])
         await g.rig.composite.put({ tiddler: { title: "Note", text } }, other);
+      await g.rig.composite.put({ tiddler: { title: "Note#/b", text: "the other section" } }, other);
       await g.settle();
       const draft = (text: string) => new g.wiki.$tw.Tiddler({ title: "Draft of 'Note'", "draft.of": "Note", "draft.title": "Note", text });
       g.wiki.wiki.addTiddler(draft("Kalo by the wall.\nTaro soup.\nBring rope."));
       await g.settle();
       if (theirs) await g.rig.composite.put({ tiddler: { title: "Note", text: theirs } }, other);
+      // A section beside it moves in the same bag: the save speaks for its own tiddler alone, so that section stands and raises no draft.
+      await g.rig.composite.put({ tiddler: { title: "Note#/b", text: "the other section, newer" } }, other);
       g.wiki.wiki.addTiddler(draft("Kalo by the wall.\nTaro soup.\nBring rope and salt."));
       await g.settle();
       // TiddlyWiki's own save, in its own order: the draft goes, then the page takes its words, in one dispatch.
@@ -111,6 +114,8 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
       const both = `Kalo by the wall.\nTaro soup${theirs ? " on Friday" : ""}.\nBring rope and salt.`;
       expect((await g.rig.composite.get("Note"))?.tiddler.text).toBe(both);
       expect(g.wiki.wiki.getTiddler("Note")?.fields.text, "the page shows what the house holds").toBe(both);
+      expect((await g.rig.composite.get("Note#/b"))?.tiddler.text).toBe("the other section, newer");
+      expect((await g.rig.composite.listVisible()).filter((title) => title.startsWith("Draft of"))).toEqual([]);
       expect(Object.keys(g.wiki.wiki.getTiddler("Note")!.fields).filter((name) => name.startsWith("lar-draft"))).toEqual([]);
     }
   });
