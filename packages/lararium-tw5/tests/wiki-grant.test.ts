@@ -21,11 +21,11 @@ import { recipeFloorStack, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-r
 import { kahuHand, strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { makeDaemonBehavior } from "../src/daemon-behavior.js";
 import { makeCapVerify } from "../src/verb-local-dispatch.js";
-import { wikiGrantOf, type WikiGrantFaceInput, type WikiGrantInput } from "../src/wiki-grant.js";
+import { groundOfRecipe, wikiGrantOf, type WikiGrantFaceInput, type WikiGrantInput } from "../src/wiki-grant.js";
 
 /** A place that holds nothing here, beneath a face whose cap says yes to all: each test names what it changes. */
 const input = (face: Partial<WikiGrantFaceInput> = {}, over: Partial<WikiGrantInput> = {}): WikiGrantInput => ({
-  recipe: { wikiSlug: "notes" }, place: { key: "place-key", cap: async () => ({ ok: false, reason: "waking-floor: lightAFace" }) },
+  ground: groundOfRecipe({ wikiSlug: "notes" }), place: { key: "place-key", cap: async () => ({ ok: false, reason: "waking-floor: lightAFace" }) },
   face: { group: "group-a", under: "reach-1", locked: false, presenter: "asker", cap: async () => ({ ok: true }), ...face }, ...over,
 });
 
@@ -53,25 +53,25 @@ describe("the grant for one asker in one wiki", () => {
   });
 
   test("C3 RED: the herm's grant takes the shape every wiki's takes", async () => {
-    const [herm, notes] = [await wikiGrantOf(input({}, { recipe: { wikiSlug: "herm" } })), await wikiGrantOf(input())];
+    const [herm, notes] = [await wikiGrantOf(input({}, { ground: groundOfRecipe({ wikiSlug: "herm" }) })), await wikiGrantOf(input())];
     expect(Object.keys(herm).sort()).toEqual(Object.keys(notes).sort());
     expect(Object.keys(herm.place.bags)).toEqual(expect.arrayContaining([wikiSlotUri("herm", "working")]));
   });
 
   test("C8 RED: every grant starts from the place; with no face it stands alone, and an absent verifier grants nothing", async () => {
-    const working = wikiSlotUri("herm", "working"), personal = wikiSlotUri("herm", "personal"), recipe = { wikiSlug: "herm" };
+    const working = wikiSlotUri("herm", "working"), personal = wikiSlotUri("herm", "personal"), ground = groundOfRecipe({ wikiSlug: "herm" });
     const place: WikiGrantInput["place"] = { key: "place-key", cap: async (_a, bag) => (bag === working ? { ok: true } : { ok: false, reason: "waking-floor: lightAFace" }) };
-    const alone = await wikiGrantOf({ recipe, place });
+    const alone = await wikiGrantOf({ ground, place });
     expect(alone.face).toBeUndefined();
     expect(alone.presenter).toBe("place-key");
     expect(alone.place.bags[working]).toEqual({ read: { ok: true }, admin: { ok: true } });
     expect(alone.place.bags[personal]!.read).toEqual({ ok: false, reason: "waking-floor: lightAFace" });
     // A worn face adds a layer and leaves the place's own as it lay.
-    const { face, ...beneath } = await wikiGrantOf(input({}, { recipe, place }));
+    const { face, ...beneath } = await wikiGrantOf(input({}, { ground, place }));
     expect(face).toBeDefined();
     expect({ ...beneath, presenter: "place-key" }).toEqual(alone);
     // The dispatcher's own stand-in for an absent verifier says yes to all; the grant carries none of it.
-    const unverified = await wikiGrantOf({ recipe, place: { key: "place-key", cap: makeCapVerify(undefined, "place-key") } });
+    const unverified = await wikiGrantOf({ ground, place: { key: "place-key", cap: makeCapVerify(undefined, "place-key") } });
     expect(Object.values(unverified.place.bags).filter((b) => b.read.ok || b.admin.ok)).toEqual([]);
   });
 
