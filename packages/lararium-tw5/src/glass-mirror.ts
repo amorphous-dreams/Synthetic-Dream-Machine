@@ -211,8 +211,9 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
         const inheritTags = adaptor!.tagImages();
         const inheritDeferred = adaptor!.deferredTitles();
         const inheritLanded = adaptor!.landedTitles();
+        const inheritUnkept = adaptor!.unkeptDrafts();
         adaptor!.close();
-        adaptor = makeGlassPortAdaptor({ ...portOptions, ...next, wiki: tw.wiki, Tiddler: tw.Tiddler, ...(crest ? { crest } : {}), adopt, inheritTags, inheritDeferred, inheritLanded });
+        adaptor = makeGlassPortAdaptor({ ...portOptions, ...next, wiki: tw.wiki, Tiddler: tw.Tiddler, ...(crest ? { crest } : {}), adopt, inheritTags, inheritDeferred, inheritLanded, inheritUnkept });
         adaptor.onLanded(noteLanding);
         if (seams.landed) adaptor.onLanded(seams.landed);
         if (refusedWords) adaptor.onRefused(refusedWords.keep);

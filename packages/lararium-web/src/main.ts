@@ -823,7 +823,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   // The mirror: unprivileged, fed by this binding alone, booted from the inputs the vessel names for the shown surface.
   // A floor leaves the none projection beneath exactly as it stands; the host element carries the outcome in `data-lar-mirror`.
   let mirrorStanding = false;
-  let standingMirror: { pending(): number; unmount(): void } | null = null;
+  let standingMirror: { pending(): number; unkept(): readonly string[]; unmount(): void } | null = null;
   // The person reads the mirror only while the surface it serves is the surface shown: a summon of another surface (the daemon) shows the floor, and the way back shows the mirror again.
   mirrorShownSync = () => {
     paintPaneLabel($("projection-wiki"), projectionSink.surface());
@@ -838,7 +838,12 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     const shown = projectionSink.surface();
     if (atConsole || shown === null) return;
     // A MIRROR SERVES ONE WIKI: another one shown takes its place. A write still waiting keeps it, and the next frame asks again.
-    if (standingMirror && mirrorSurface !== shown && standingMirror.pending() === 0) letMirrorGo();
+    // So does a draft the house refused: its words would go with the page, so the page keeps them and says which.
+    if (standingMirror && mirrorSurface !== shown && standingMirror.pending() === 0) {
+      const [draft] = standingMirror.unkept();
+      if (draft === undefined) letMirrorGo();
+      else set("status", `✗ "${draft}" is saved nowhere but the page you left (${mirrorSurface ?? "its wiki"}). Go back there and copy it or throw it away, then open this wiki.`, "err");
+    }
     if (mirrorStanding) return;
     mirrorStanding = true;
     mirrorSurface = shown;
@@ -850,6 +855,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
       reload: () => {
         if (!standingMirror) throw new Error("no mirror stands");
         if (standingMirror.pending() > 0) throw new Error("a write still waits for its answer");
+        if (standingMirror.unkept().length > 0) throw new Error(`"${standingMirror.unkept()[0]}" is saved nowhere but this page: copy it or throw it away first`);
         letMirrorGo();
         queueMicrotask(() => mirrorTrigger?.());
       } })

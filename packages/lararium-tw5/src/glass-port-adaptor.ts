@@ -36,6 +36,7 @@ export interface GlassPortOptions {
   inheritDeferred?: readonly string[];
   /** Titles a closed predecessor held landed: the first whole snapshot clears each one it lacks. */
   inheritLanded?: readonly string[];
+  inheritUnkept?: readonly string[];   // the drafts an earlier port left with no home but this page
   /**
    * The port already stands open and its first whole snapshot already landed: the mirror's boot read it (`glass-handoff.ts`).
    * `preloaded` names the records the engine booted with, which this adaptor holds as landed and never lands again; `held` names
@@ -132,6 +133,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const landedListeners = new Set<(change: Change) => void>();
   const peerListeners = new Set<(change: Change) => void>();
   const presenceListeners = new Set<(presence: Extract<PortIslandToVesselMsg, { type: "port:presence" }>) => void>();
+  /** Drafts the island refused and this page still shows: their words rest nowhere else. */
+  const unkept = new Set<string>(opts.inheritUnkept ?? []);
   const refusedListeners = new Set<(result: RefusedWrite) => void>();
   const opened = new Set<string>();
   // The last few txIds this port sent per title: an entry naming one is the port's own echo however many times the island repeats it.
@@ -330,7 +333,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
           imageOf(ownFields(wiki, tx.title)) === tx.optimistic) {
           const base = landed.get(tx.title) ?? tx.before;
           // A DRAFT KEEPS ITS WORDS ON SCREEN: a person types in it, and no kept version may land over their typing.
-          if (!(tx.record.fields["draft.of"] && !tx.record.deleted)) {
+          if (tx.record.fields["draft.of"] && !tx.record.deleted) unkept.add(tx.title);
+          else {
             const text = tx.record.deleted ? undefined : tx.record.fields["text"];
             if (text && text !== base?.fields["text"]) words = { ...tx.record.fields };
             if (base) land(base);
@@ -340,6 +344,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
         for (const listener of refusedListeners) listener({ title: tx.title, txId: msg.txId, reason: msg.reason ?? msg.status, ...(words ? { words } : {}) });
       } else {
         landed.set(tx.title, tx.record.deleted ? null : tx.record);
+        unkept.delete(tx.title);
       }
       flushDeferred(tx.title);
       // The write settled and nothing waits behind it: a peer entry that postdates the write's echo shows now; the write never overwrites it.
@@ -429,6 +434,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     /** No write stands in flight and no edit waits behind one: the port holds nothing the island has yet to answer. */
     /** How many local writes this port has sent: it only grows, so a test can wait for an edit's write to go out before it waits for quiet. */
     writesSent(): number { return writesSent; },
+    /** The drafts whose words rest in this page alone, as it shows them now. */
+    unkeptDrafts(): string[] { return [...unkept].filter((title) => wiki.getTiddler(title) !== undefined); },
     quiescent(): boolean { return pending.size === 0 && deferred.size === 0; },
     tagImages(): ReadonlyMap<string, readonly string[]> { return new Map(tagged); },
     pendingWrites(): PendingWrite[] { return [...pending].map(([txId, tx]) => ({ txId, title: tx.title, record: tx.record, before: tx.before })); },

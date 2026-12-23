@@ -247,6 +247,8 @@ export async function standMirror(options: {
     get tw() { return mirror!.tw; },
     /** How many writes the mirror sent and holds no answer for: the page holds its leave while this reads above zero. */
     pending: () => (ended ? 0 : mirror!.adaptor.pendingWrites().length),
+    /** The drafts whose words rest in this page alone: the island refused them. The page holds its leave for these too. */
+    unkept: () => (ended ? [] : mirror!.adaptor.unkeptDrafts()),
     /** True while no write stands unanswered and no edit waits behind one: a test reads it to know the port has gone still. */
     writesSent: () => (ended ? 0 : mirror!.adaptor.writesSent()),
     quiescent: () => (ended ? true : mirror!.adaptor.quiescent()),

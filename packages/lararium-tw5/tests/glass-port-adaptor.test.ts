@@ -123,6 +123,7 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     await g.settle();
     expect(text("Draft of 'Page'")).toBe("hope and more");
     expect(reasons).toEqual(["Page: edits-not-granted", "Draft of 'Page': edits-not-granted", "Draft of 'Page': edits-not-granted"]);
+    expect(g.adaptor.unkeptDrafts(), "words no store keeps hold the page").toEqual(["Draft of 'Page'"]);
     // A new tiddler refused leaves no page of its own, and its words stand all the same.
     g.wiki.setTiddler({ title: "Fresh", text: "first words" });
     await g.settle();
@@ -131,12 +132,15 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     g.wiki.wiki.deleteTiddler("Draft of 'Page'");
     await g.settle();
     expect(g.wiki.wiki.getTiddler(alert)).toBeUndefined();
+    expect(g.adaptor.unkeptDrafts(), "a draft thrown away holds nothing").toEqual(["Draft of 'Fresh'"]);
     hand.stop();
     const applied = await glass("full", { title: "Page", text: "base" });
     applied.wiki.setTiddler({ title: "Page", text: "accepted" });
     await applied.settle();
     expect(applied.wiki.wiki.getTiddler("Page")?.fields.text).toBe("accepted");
-    expect(applied.wiki.wiki.getTiddler("Draft of 'Page'")).toBeUndefined();
+    applied.wiki.setTiddler({ title: "Draft of 'Page'", text: "typing", "draft.of": "Page", "draft.title": "Page" });
+    await applied.settle();
+    expect(applied.adaptor.unkeptDrafts(), "CONTROL: a kept draft holds nothing").toEqual([]);
   });
 
   it("landing carries its own origin tag and never posts", async () => {
