@@ -114,12 +114,12 @@ build_cache_budget() {
   [ "$bc_q" -le "$BUILD_CACHE_MOST_GB" ] || bc_q=$BUILD_CACHE_MOST_GB
   printf '%s' "$bc_q"
 }
-build_cache_held() { # whole gigabytes, shared layers in; empty where docker does not say
-  docker system df --format '{{.Type}}|{{.Size}}' 2>/dev/null | tr -d '\r' | awk -F'|' '$1 == "Build Cache" { v = $2 + 0; if ($2 ~ /TB/) v *= 1000; else if ($2 !~ /GB/) v = 0; print int(v) }'
+build_cache_held() { # whole gigabytes, shared layers in; docker's own words where it names no size
+  docker system df --format '{{.Type}}|{{.Size}}' 2>&1 | tr -d '\r' | awk -F'|' '$1 == "Build Cache" { v = $2 + 0; if ($2 ~ /TB/) v *= 1000; else if ($2 !~ /GB/) v = 0; print int(v); said = 1; exit } { words = words " " $0 } END { if (!said) print "unread:" words }'
 }
 prune_build_cache() { # $1 = the second this build began; answers 0 where layers left, 1 where the cache stands whole
   pb_budget=$(build_cache_budget); pb_held=$(build_cache_held)
-  case "$pb_held" in ''|*[!0-9]*) printf 'lares-container: docker did not say how much the build cache holds; it stands\n' >&2; return 1 ;; esac
+  case "$pb_held" in ''|*[!0-9]*) printf 'lares-container: docker did not say how much the build cache holds (%s); it stands\n' "$pb_held" >&2; return 1 ;; esac
   if [ "$pb_held" -lt "$pb_budget" ]; then printf 'lares-container: the build cache holds %sG of its %sG; it stands whole, so the next build reuses it\n' "$pb_held" "$pb_budget" >&2; return 1; fi
   if docker builder prune --all --force --filter type=regular --filter "until=$(($(date +%s) - $1))s" >/dev/null 2>&1; then
     printf 'lares-container: the build cache held %sG past its %sG; each layer this build never used left (now %sG), and the next build runs every step from the download mounts\n' "$pb_held" "$pb_budget" "$(build_cache_held)" >&2; return 0

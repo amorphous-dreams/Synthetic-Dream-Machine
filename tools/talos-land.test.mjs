@@ -55,6 +55,8 @@ function hands(w, { red = null, ci = null, era = "alpha", trunk = "develop", sea
     era: () => era,
     // The real trunk reads the forge wiki's entry for the seat it is handed; a test landing names its own and keeps each seat.
     trunk: (at) => { seats.push(at); return trunk; },
+    // The real set-aside read asks the forge wiki; a test landing sets nothing aside unless it says so.
+    aside: async () => null,
     // The real bake runs pnpm and the parity witness in the bench; a test landing records it.
     bake: async (bench) => { baked.push(bench); },
     rewake: async (stream, sha, why) => { rewoke.push({ stream, sha, why }); },
@@ -235,6 +237,26 @@ test("a crest of two heads picks both in order and lands them as one push, a ver
     assert.deepEqual(h.puts.filter((p) => p.title !== TRUNK_FACT_NOW()).map((p) => p.fields), [{ breath: "landed", landed: v.landed }], "one answer, on the crest's own record");
     assert.deepEqual(h.puts.filter((p) => p.title === TRUNK_FACT_NOW()).map((p) => p.fields.head), [v.landed], "one trunk fact, at the one push's head");
     assert.deepEqual(h.appends.map((x) => x.title), ["lar:///ha.ka.ba/shrine/spirit/ahi/a.lands.first", "lar:///ha.ka.ba/shrine/spirit/kai/b.lands.second"]);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("RED a head set aside while its crest builds never reaches the trunk; a set-aside naming another sha stops nothing", async () => {
+  const w = await world();
+  try {
+    const a = await w.arm("bench/ahi/a.stays.out", { "packages/alpha/src/a.ts": "export const a = 6;\n" });
+    const b = await w.arm("bench/kai/b.goes.on", { "packages/beta/src/b.ts": "export const b = 2;\n" });
+    const before = g(w.origin, "rev-parse", "develop");
+    let record = null;
+    const h = hands(w, { ci: async () => ({ state: "green" }) });
+    h.aside = async (at, branch) => (branch === "bench/ahi/a.stays.out" ? record : null);
+    h.bake = async () => { record = { state: "kapae", head: a, by: "kai", why: "a fault met late" }; };
+    const v = await land(ask(`bench/ahi/a.stays.out@${a}`, `bench/kai/b.goes.on@${b}`), h);
+    assert.equal(v.outcome, "refused");
+    assert.match(v.why, /drops bench\/ahi\/a\.stays\.out@[0-9a-f]+, set aside by kai: a fault met late/);
+    assert.equal(v.red, undefined, "no culprit: the rest crest again");
+    assert.equal(g(w.origin, "rev-parse", "develop"), before);
+    h.bake = async () => { record = { state: "kapae", head: "0".repeat(40), by: "kai", why: "an older head" }; };
+    assert.equal((await land(ask(`bench/ahi/a.stays.out@${a}`), h)).outcome, "landed");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
