@@ -400,26 +400,40 @@ function mountAdmitSurface(verifyingKeyHex: string, vessel: VesselPort): void {
 const FOUND_STASH_KEY = "lares:found-face";
 /** What the person's founding act asked for: a face alone (the identity panel's button), or a face and then its first fleet offer. */
 type FoundingAsk = "face" | "offer";
-function takeStashedFounding(): FoundingAsk | null {
+/** One founding act, and the faces that stood when the person acted: the vessel founds one more beside exactly those, or a first where none stood. */
+type FoundingAct = { readonly ask: FoundingAsk; readonly beside: readonly string[] };
+function takeStashedFounding(): FoundingAct | null {
   let asked: string | null = null;
   try { asked = sessionStorage.getItem(FOUND_STASH_KEY); } catch { return null; }
   if (!asked) return null;
   try { sessionStorage.removeItem(FOUND_STASH_KEY); } catch { /* the read already holds the ask */ }
-  return asked === "offer" ? "offer" : "face";
+  const [ask, ...beside] = asked.split(" ");
+  return { ask: ask === "offer" ? "offer" : "face", beside };
 }
 /** Carry a person's founding act across one boot. Answers false where this browser withholds the stash. */
-function askFounding(ask: FoundingAsk): boolean {
-  try { sessionStorage.setItem(FOUND_STASH_KEY, ask); }
+function askFounding(ask: FoundingAsk, beside: readonly string[] = []): boolean {
+  try { sessionStorage.setItem(FOUND_STASH_KEY, [ask, ...beside].join(" ")); }
   catch { set("status", "✗ this browser withholds sessionStorage, so the founding ask cannot reach boot here.", "err"); return false; }
   location.reload();
   return true;
+}
+/** The founding act names the faces standing now, read off the vessel; an unread roster founds nothing, and the page says so. */
+async function foundBesideWhatStands(): Promise<void> {
+  const vessel = leading?.vessel;
+  if (!vessel?.greeting()) { askFounding("face"); return; }
+  try {
+    const read = await vessel.verb(["vessel", "read"], defaultReadFace(location)) as { faces?: { named?: unknown } } | null;
+    const named = read?.faces?.named;
+    if (!Array.isArray(named)) throw new Error("the vessel named no roster of its faces");
+    askFounding("face", named as string[]);
+  } catch (err) { set("status", `✗ no face was founded: ${err instanceof Error ? err.message : String(err)}`, "err"); }
 }
 /** Wire the identity panel's founding button: one tap stashes the ask and boots again. */
 function mountFoundingDoor(): void {
   const button = document.getElementById("found-face");
   if (!button || button.dataset["larWired"]) return;
   button.dataset["larWired"] = "1";
-  button.addEventListener("click", () => { askFounding("face"); });
+  button.addEventListener("click", () => { void foundBesideWhatStands(); });
 }
 
 /** The relay this page dials, once its arrival probe answered: null names a local boot. */
@@ -429,7 +443,7 @@ let pendingJoin: string | null = null;
 /** Whether this boot named that join as waiting: one named and then gone landed here, and one never named says nothing. */
 let pendingJoinNamed = false;
 /** A founding ask this page took off its stash and has not yet seen stand (a boot retry carries it). */
-let pendingFounding: FoundingAsk | null = null;
+let pendingFounding: FoundingAct | null = null;
 /** This tab's place among the origin's tabs: stood once per page, before the first lead or follow. */
 let floorTab: ReturnType<typeof standFloorTab> | null = null;
 function offerBootRetry(): void {
@@ -697,7 +711,7 @@ function seedRestLine(status: VesselStatus): { readonly text: string; readonly o
 }
 
 async function lead(boot: { paint: (p: string) => void; relayUrl: string | undefined; floor: ReturnType<typeof keptFloorOf>["floor"]; floorAnchor: ReturnType<typeof keptFloorOf>["anchor"];
-  joining: string | null; founding: boolean; foundingAsk: FoundingAsk | null; genesisCasBaseUrl: string; genesisSeed: GenesisSeed }, port?: MessagePort): Promise<void> {
+  joining: string | null; founding: boolean; foundingAsk: FoundingAct | null; genesisCasBaseUrl: string; genesisSeed: GenesisSeed }, port?: MessagePort): Promise<void> {
   const { paint, relayUrl, floor, floorAnchor, joining, founding, foundingAsk, genesisCasBaseUrl, genesisSeed } = boot;
   // THE CLOSURE VERIFIES BEFORE THE FIRST VESSEL WORKER LOADS a byte of it (`keeperBesidePage`).
   if (!port) { keeperBesidePage(); await keeperBundle; vesselStood(); }
@@ -751,7 +765,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     ...(floorAnchor ? { floorAnchor } : {}),
     ...(joining ? { finishJoin: joining } : {}),
     // THE FOUNDING ACT ASKS FOR A FACE: the page's own door (the identity panel's button) carries the ask; a bare arrival stands the veil floor.
-    ...(founding ? { foundFace: true as const } : {}),
+    ...(founding ? { foundFace: foundingAsk?.beside.length ? { beside: foundingAsk.beside } : true as const } : {}),
   });
   joinDoors = null;
   paintJoins();
@@ -783,7 +797,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   // ── leaf-fleet (Leaf-Wright): the root holder's door. It paints a face only where this browser holds that face's root. ──
   const fleetRootHost = document.getElementById("fleet-root-door");
   // THE FIRST OFFER FOUNDS THE FACE: a veil's offer asks the founding door, and the boot that founded for it shows the offer.
-  if (fleetRootHost) mountFleetRootDoor(fleetRootHost, vessel.fleetRoot, { found: { ask: () => { askFounding("offer"); }, resume: foundingAsk === "offer" } });
+  if (fleetRootHost) mountFleetRootDoor(fleetRootHost, vessel.fleetRoot, { found: { ask: () => { askFounding("offer"); }, resume: foundingAsk?.ask === "offer" } });
   // THE CARRIED SEAT: a face this browser joined asks its seat by file; a kept grant restarts the daemon island in place, and its seat reads it.
   // A READ-ONLY INSTRUMENT (leaf-fleet): the active wiki's working layer as this vessel mounted it, beside `larMirrorReading`.
   // Two leaves of one face read one working layer address for one slug; live convergence between them still needs a road.

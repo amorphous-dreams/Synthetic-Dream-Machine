@@ -365,7 +365,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       ...(b.floorCard ? { floorCard: b.floorCard } : {}),
       ...(b.floorAnchor ? { floorAnchor: b.floorAnchor } : {}),
       ...(admit ? { admit } : {}),
-      ...(b.foundFace ? { foundFace: true } : {}),
+      ...(b.foundFace ? { foundFace: b.foundFace } : {}),
     });
     litVessel = result;
     offPoolWaits?.();
