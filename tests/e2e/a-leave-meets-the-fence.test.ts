@@ -31,7 +31,7 @@ let priorHome: string | undefined;
 let door: { unlockTestCustody: (root: string, act?: string, face?: number) => Promise<Record<string, unknown> | null> };
 const wear = async (face: number): Promise<void> => {
   const a = await door.unlockTestCustody(lar.root, "unlock", face);
-  expect(a?.["wears"]).toBe(face);
+  expect(a?.["wears"], `h${face} worn: ${JSON.stringify(a)}`).toBe(face);
 };
 
 describe.skipIf(gaps.length > 0)("a leave for a lit, unmounted face passes the content fence", () => {

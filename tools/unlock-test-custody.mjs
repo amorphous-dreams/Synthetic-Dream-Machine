@@ -67,16 +67,21 @@ export async function unlockTestCustody(root, act = "unlock", face = undefined) 
   const frame = act === "lock" ? { op: "lock", ...(lockOne !== undefined ? { face: lockOne } : {}) }
     : act === "status" ? { op: "custody" }
     : { op: "unlock", credentials: [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }], all: true, ...(face !== undefined ? { face } : {}) };
-  return await sendCustodyFrame(dir, frame);
+  const answer = await sendCustodyFrame(dir, frame);
+  // A switch the vessel refused answers `held` and wears the face it left: its reason prints here, so no caller loses it.
+  if (typeof answer?.switchRefused === "string") console.error(`unlock-test-custody: h${answer.face} did not stand (${answer.switchRefused}); h${answer.wornAgain} worn again`);
+  return answer;
 }
 
 /**
  * Whether the daemon's answer says the act LANDED. An unlock lands when the key opened AND the vessel holds it: an
  * answer that reads `opens` with `held: false` names a sovereign composition that refused, after which the vessel
- * dropped the key and stands at the floor. That reads as a refusal here, as `lares wear` reads it.
+ * dropped the key and stands at the floor. That reads as a refusal here, as `lares wear` reads it, and so does a switch
+ * that wore the old face again (`switchRefused`).
  */
 export function custodyActLanded(act, answer) {
   if (!answer || typeof answer !== "object") return false;
+  if (act === "unlock" && answer.switchRefused !== undefined) return false;
   if (act === "unlock") return (answer.reading === "opens" && answer.held !== false) || answer.reading === "already-unlocked";
   if (act === "lock") return answer.locked === true;
   return typeof answer.unlocked === "boolean";
