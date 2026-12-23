@@ -1914,7 +1914,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // A page that wears no face boots no user wiki (the sealing scope), and its floor stands all the same: it refuses THAT
       // wiki by name before the wiki mounts, stands on its floor wiki, and names the one that waits on the page's status.
       wikiAwaitsFace = facelessWikiWaits({ wikiId: sel.slug, source: sel.source, wikiBagId: recipeHostFacets(slugFromUri(sel.slug)).wikiBagId,
-        faceWorn: facePresentation !== null, catalog: (assembly.catalogHandle.doc() as LarDoc | undefined)?.tiddlers });
+        faceWorn: facedBootstrap(social) !== null, catalog: (assembly.catalogHandle.doc() as LarDoc | undefined)?.tiddlers });
       if (wikiAwaitsFace) console.log(`[vessel] ${wikiAwaitsFace.message}`);
       const slug = wikiAwaitsFace ? FLOOR_WIKI : sel.slug;
       slotActiveWikiId = slug;

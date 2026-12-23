@@ -9,6 +9,7 @@
  *           changes nothing.
  *   W4 RED  through the holder's facade too: a shutdown already begun still ends at the person's dispose, unacked, and the
  *           facade reads the island's waits in every state.
+ *   W5 RED  an island whose body never loads: an ask made after its wake ended ends by name, and its shutdown waits on no ack.
  *
  * A scripted island stands in for the worker; each assertion reads what crossed, never a clock.
  */
@@ -44,12 +45,13 @@ describe("an island wedged alive ends by a person's hand", () => {
   const cleanups: Array<() => void | Promise<void>> = [];
   afterEach(async () => { for (const c of cleanups.splice(0)) await c(); });
 
-  function open() {
+  function open(awaitReady = false) {
     const repo = new Repo({ sharePolicy: async () => true });
     const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
     const island = scriptedIsland();
     const ports: MessagePort[] = [];
     const host: DaemonVmHost = {
+      ...(awaitReady ? { awaitReady } : {}),
       spawnWorker: () => island.handle,
       newSyncChannel: () => {
         const { port1, port2 } = new MessageChannel();
@@ -124,6 +126,19 @@ describe("an island wedged alive ends by a person's hand", () => {
     island.say({ type: "teardown:ack" });
     expect(await core.shutdown()).toEqual({ acked: false });
     expect(core.waits()).toBeNull();
+  });
+
+  test("W5 RED: an island whose body never loads answers a later ask by name, and its shutdown waits on nothing", async () => {
+    const { core, island } = open(true);
+    const registry = new VerbTable();
+    registry.register("probe", async () => ({ ok: true }));
+    core.mountMainVerbs(registry);
+    island.say({ type: "fault", error: "the body never loaded" });
+    await expect(core.workerEa).rejects.toThrow("the body never loaded");
+    const worn = { ordinal: 0, presenter: "did:key:z-probe" };
+    await expect(core.runAsFace({ verb: "probe", args: {}, worn })).rejects.toThrow("the island never woke");
+    expect(await core.shutdown()).toEqual({ acked: false });
+    expect(island.crossed).toEqual([]);
   });
 
   test("W4 RED: the holder's dispose ends a shutdown it already began, unacked", async () => {
