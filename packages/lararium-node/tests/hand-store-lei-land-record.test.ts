@@ -22,6 +22,6 @@ test("RED: a kui or an unstring record carrying a hand record asks no ward route
 
 test("CONTROL: with no standing daemon wiki a record carrying a hand record still refuses by name before it loads a face", async () => {
   const records = storeDoorReactors({ storageDir: "/tmp/unused", sealHome: "/tmp/unused-seal", repo: {} as StoreDoorDeps["repo"] });
-  const out = await records["lei-kui"]({ signed: SIGNED }, { worn: { ordinal: 0 } } as never);
+  const out = await records["lei-kui"]({ signed: SIGNED }, { worn: { ordinal: 0, presenter: `0x${"b1".repeat(32)}` } } as never);
   expect(out["refused"]).toContain("no standing daemon: the hand's store needs the founded wiki");
 });
