@@ -68,6 +68,10 @@ describe("the decision a bench's recorded state makes", () => {
   test("an open wake naming no bench could hold any bench on no arm branch: never guessed away", () => {
     expect(benchDecision(fact("/b/x", { branch: "" }), [hold("lost", "")]).decision).toEqual(["kept", `open wake has no bench: ${STREAMS}lost`]);
     expect(benchDecision(fact("/b/x", { branch: "" }), [hold("back", "", "2026-12-15")]).decision[0]).toBe("reap");
+    // A held ask naming no bench never launched a body: it holds the bench its own name rides, and no detached one.
+    const paused = { ...hold("p/lost.in.fog", ""), breath: "held" };
+    expect(benchDecision(fact("/b/x", { branch: "" }), [paused]).decision[0]).toBe("reap");
+    expect(benchDecision(fact("/b/x", { branch: "refs/heads/bench/p/lost.in.fog" }), [paused]).decision[0]).toBe("kept");
   });
 
   test("a fact the hand could not read keeps its bench and names the cause", () => {

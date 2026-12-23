@@ -176,12 +176,12 @@ const streamOfBranch = (branch: string | undefined): string => {
 };
 /**
  * An open wake that names no bench yet may hold the bench whose branch bears its name, and no other arm's; a bench on no arm
- * branch tells nobody's name, so any such wake holds it. Pure.
+ * branch tells nobody's name, so any such wake holds it, save a `held` one: an ask paused before its launch cut no bench. Pure.
  */
 const unplacedHolds = (wake: WakeHold, fact: Fields): boolean => {
   if (wakeEnded(wake) || wake.bench !== "") return false;
   const stream = streamOfBranch(fact["branch"]);
-  return stream === "" || stream === wake.title;
+  return stream === "" ? wake.breath !== "held" : stream === wake.title;
 };
 
 const yes = (v: string | undefined): boolean => v === "yes" || v === "true";
