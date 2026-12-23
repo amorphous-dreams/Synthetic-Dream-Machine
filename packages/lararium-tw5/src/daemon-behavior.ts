@@ -24,6 +24,7 @@ import { type DaemonMsg_WearActorResult, type WikiGrant } from "@lararium/mesh/i
 import { handCodeOf } from "@lararium/mesh/hand-refusal";
 import type { SessionWorn, VerbContext } from "./verb-dispatcher.js";
 import type { WikiGrantAsk } from "./wiki-grant.js";
+import { hasFencedPort, type PortShown } from "./fenced-port.js";
 import { PROMOTE_PANEL_HAND_CODES } from "@lararium/mesh/promote-main-verbs";
 import { HAND_STORE_VERB_HAND_CODES } from "@lararium/mesh/hand-store-door";
 import {
@@ -147,6 +148,8 @@ export interface DaemonBehaviorOptions {
    * reactors command main via `ctx.post` (daemon:evict-request). Absent → no data-plane.
    */
   wireWorkerVerbs?: (registry: VerbTable, ctx: IslandContext) => void;
+  /** What a page on this island's own wiki may see (`fenced-port`). Absent, no page opens here. */
+  shownTo?: (ctx: IslandContext) => Promise<PortShown>;
   /** What an ask may do in the wiki `slug` (`wiki-grant`). The platform entry holds the place, the worn face and their verifiers. */
   grantOf?: (ctx: IslandContext, slug: string, ask: WikiGrantAsk) => Promise<WikiGrant>;
   /**
@@ -451,6 +454,8 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     // point the daemon surfaces like any pinned wiki (same VM, same path).
     hasProjection(opts.onBoot),
     hasEngineWatch(),
+    // A page opens this wiki by its port, over the bags it may see alone. A vessel that names none opens no page here.
+    ...(opts.shownTo ? [hasFencedPort(opts.shownTo)] : []),
     // A marked source renders into a live tiddler of its own, on the daemon wiki as on a pool wiki.
     hasRenderedTiddlers(),
     // The triad stands here as in every wiki: the `wire` pass delivers and crosses by grant; this island answers to `default`.

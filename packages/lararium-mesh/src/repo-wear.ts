@@ -78,7 +78,7 @@ const reachListeners = new WeakMap<object, Set<() => void>>();
 const heardReach = (repo: object): void => { for (const heard of [...reachListeners.get(repo) ?? []]) heard(); };
 
 /** Hear each turn of the reach standing on a Repo. Answers the leave. */
-function onRepoReach(repo: object, heard: () => void): () => void {
+export function onRepoReach(repo: object, heard: () => void): () => void {
   const listeners = reachListeners.get(repo) ?? new Set();
   reachListeners.set(repo, listeners.add(heard));
   return () => { listeners.delete(heard); };

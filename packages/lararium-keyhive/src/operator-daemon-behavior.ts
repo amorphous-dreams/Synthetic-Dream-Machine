@@ -38,7 +38,7 @@ import {
   registerCanonOfferVerbs, CANON_OFFER_VERBS, makeCanonLayerReactor,
   faceEngines, type FaceEngines, composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
-  RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, recipeSlugsOf, wikiGrantOf, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
+  RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, pageBagsOf, recipeSlugsOf, wikiGrantOf, type PortShown, type WikiGround, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   bindShoreCustody, wikiWearsFace, startKairosBridge,
 } from "@lararium/tw5";
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
@@ -621,6 +621,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   let faceJoinEffect: ((args: Record<string, unknown>, at: { readonly intentId: string; readonly pinnedAtom: string }) => Promise<Record<string, unknown>>) | null = null;
   /** The grant for one ask in one wiki, over the door's own recipe and address reads. */
   let grantOf: ((slug: string, ask: WikiGrantAsk) => Promise<WikiGrant>) | null = null;
+  let shownTo: (() => Promise<PortShown>) | null = null;
   let intentRegistry: VerbTable | null = null;
   let intentVerifier: CapabilityVerifier | null = null;
   let registerIntentView: (() => void) | null = null;
@@ -1927,13 +1928,17 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       grantOf = async (slug, vctx) => {
         const record = await memeOpts.recipeOf?.(slug) ?? null;
         if (record === null) throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${vctx.invocation.action}: no recipe names the wiki "${slug}", so no grant opens it`);
+        return grantOn(groundOfRecipe(recipeFromRecord(record, slug)), vctx);
+      };
+      const grantOn = async (ground: WikiGround, vctx: WikiGrantAsk): Promise<WikiGrant> => {
+        const slug = ground.wiki;
         const asks = bareKey(vctx.presenter ?? ""), mounted = daemonAuth.atom ? bareKey(daemonAuth.atom.key) : null;
         if (litSiblings.has(asks)) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
         const key = `0x${daemonAuth.placeVerifyingKey}`;
         const worn = mounted !== null && asks === mounted && daemonAuth.personaGroupId;
         const own = faceRealmsNow?.faceRealms(vctx), labels = realmLabels?.();
         return wikiGrantOf({
-          ground: groundOfRecipe(recipeFromRecord(record, slug)),
+          ground,
           // Beneath a worn face the place answers by its own key; with none the asker's own answers stand alone.
           place: { key, cap: worn ? makeCapVerify(intentVerifier ?? undefined, key, vctx.local === true) : vctx.cap },
           ...(worn ? { face: {
@@ -1942,6 +1947,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           } } : {}),
           ...(vctx.asker ? { asker: vctx.asker } : {}), ...(own ? { faceRealms: own } : {}), ...(labels ? { realmLabels: labels } : {}),
         });
+      };
+      // WHAT A PAGE ON THIS WIKI SEES: the bags of this island's own recipe, asked as the face it wears, or as the place with none.
+      shownTo = async () => {
+        const presenter = `0x${daemonAuth.atom?.key ?? daemonAuth.placeVerifyingKey}`;
+        const grant = await grantOn(groundOfRecipe(ctx.recipe), { presenter, cap: makeCapVerify(intentVerifier ?? undefined, presenter, true), local: true, invocation: { action: "port-open" } });
+        const under = grant.face?.under ?? null, repo = ctx.repo;
+        return { bags: pageBagsOf(grant), stands: () => under === null || (!!repo && repoReach(repo, daemonAuth.atom!.key) === under) };
       };
       /**
        * ONE ASK VISITS EVERY WIKI: the census each ask takes (`reachedWikis`), and the standing road into each wiki: the worn face's own
@@ -3018,6 +3030,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       await standWorking(ctx);
       return { state: "standing" };
     },
+    shownTo: () => shownTo ? shownTo() : Promise.reject(new Error("no verb stands wired, so no page opens")),
     grantOf: (_ctx, slug, context) => grantOf ? grantOf(slug, context) : Promise.reject(new Error("no verb stands wired, so no grant gets built")),
     verifierFactory: async (ctx: IslandContext) => {
       if (!daemonAuth.atom && !daemonAuth.personaGroupId && !daemonAuth.deviceEdge) {
