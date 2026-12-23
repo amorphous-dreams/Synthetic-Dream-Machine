@@ -142,6 +142,12 @@ describe("one ask visits every wiki, on a real vessel", () => {
     for (const wiki of ["herm", ...slugs]) expect(await holds(wiki, LARES), `${wiki} finds lares canon`).toBe(true);
     expect(await holds("herm", LARARIUM), "the herm finds lararium canon").toBe(true);
     expect(await holds("notes", LARARIUM), "a plain wiki stacks no lararium").toBe(false);
+    // Asked of every wiki at once, canon answers one time, under the realm of the herm that holds it, and that address reads back.
+    for (const title of [LARES, LARARIUM]) {
+      const all = (await ask(`[all[wikis]] :visit[all[tiddlers]field:title[${title}]]`)).out["titles"];
+      expect(all, title).toEqual([`herm:${title}`]);
+      expect((outputOf(await call("get", { title: `herm:${title}` }))["tiddler"] as { fields: Record<string, string> } | undefined)?.fields["title"], title).toBe(title);
+    }
     const six = cards.slice(0, 6).map((card) => `[[${card.title}]]`).join(" ");
     const warm: number[] = [];
     for (let i = 0; i < 5; i++) warm.push((await ask(`${six} :visit[search[zephyrboat]]`)).ms);

@@ -281,13 +281,15 @@ function wordsFor(space: string, reach: AddressReach): readonly WikiWord[] {
   if (face !== undefined) return [{ owner: face, slug: null }];
   const word = reach.book.wordOf(space);
   if (word === null) return [];
-  return word.owner !== null && word.owner === word.slug ? [{ owner: word.owner, slug: null }, word] : [word];
+  // A realm's own wiki, by the realm's name or by the wiki's word alone, reads blank under its owner first (`herm:lar:///…`).
+  const own = word.owner === word.slug || (word.owner === null && reach.book.spaceOf(`${word.slug}:${word.slug}`) === space);
+  return own ? [{ owner: word.slug, slug: null }, word] : [word];
 }
 
 /**
  * THE ADDRESS A READER HANDS BACK for the record a wiki holds at `title`: the title itself where the reader stands in that wiki,
- * `lar://<wiki>/…` for another, the realm in front where the book reaches it under an owner alone (`<owner>:lar://<wiki>/…`) or
- * where a face's daemon wiki holds it (`<realm>:lar:///…`). A title no path can carry (`Room 4`, `$:/config/x`, a title that itself
+ * `<realm>:lar:///…` for a realm's own wiki or a face's daemon wiki, `lar://<wiki>/…` for another, the realm in front where the book
+ * reaches it under an owner alone (`<owner>:lar://<wiki>/…`). A title no path can carry (`Room 4`, `$:/config/x`, a title that itself
  * spells another wiki's address) rides the fragment. Null where no word of this book reaches the space, or no fold reads it back.
  *
  * AN ANSWER NAMES WHERE A RECORD STANDS, NEVER WHO ASKED: no spelling here carries `who@`, which belongs in an ask. A realm's own wiki

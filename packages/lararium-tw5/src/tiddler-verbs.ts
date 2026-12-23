@@ -118,7 +118,7 @@ import { refuseEffectLedgerWrite } from "@lararium/mesh/effect-record";
 import { GLOBAL_IMPORT } from "./rendered-tiddler.js";
 import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from "@lararium/mesh/rendered-derives";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
-import { wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { canonFloorOf, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
@@ -1029,8 +1029,15 @@ async function sharedWikiOf(opts: TiddlerVerbOptions, anchor: Anchor): Promise<A
 }
 
 /** Whether two readings of one bag's title carry the same record. */
-function sameRecord(a: EngineTiddler, b: EngineTiddler): boolean {
-  const left = readRecord(a).fields, right = readRecord(b).fields;
+async function sameRecord(a: EngineTiddler, b: EngineTiddler, cas: CasPort): Promise<boolean> {
+  let left = readRecord(a).fields, right = readRecord(b).fields;
+  // Canon no read has opened holds its content's id and no text: beside an opened copy it opens too, and one that cannot open yet stands apart.
+  if (floorCidOf(left) !== floorCidOf(right)) {
+    if (!cas) return false;
+    const [l, r] = await Promise.all([hydrateFloorFields(left, cas), hydrateFloorFields(right, cas)]);
+    if (l === null || r === null) return false;
+    [left, right] = [l as Record<string, string>, r as Record<string, string>];
+  }
   const names = Object.keys(left);
   return names.length === Object.keys(right).length && names.every((name) => left[name] === right[name]);
 }
@@ -1084,13 +1091,15 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
 
   // ONE RECORD, ONE ANSWER: the same bag and title carrying the same words. A face's own layer of its daemon wiki shares a bag's name
   // with every other face's, so there the wiki counts too.
+  // The house's canon reads as one place, live or off the floor beneath, and the herm answers for it wherever the herm was asked.
+  const canon = new Set<string>([FLOOR_BAG, ...canonFloorOf(HERM_WIKI_SLUG)]);
   const holders = new Map<string, Array<{ wiki: ReachedWiki<VisitedEngine>; address: string; tiddler: EngineTiddler }>>();
   for (const { wiki, hits } of speaking) {
     for (const [address, { view, title }] of hits) {
       const tiddler = view.getTiddler(title);
       if (tiddler === undefined) continue;
       const bag = String(tiddler.fields[ORIGIN_BAG] ?? "");
-      const key = JSON.stringify([bag, title, bag.startsWith("lar:///ha.ka.ba/wikis/") ? [wiki.realm, wiki.slug] : null]);
+      const key = JSON.stringify([canon.has(bag) ? FLOOR_BAG : bag, title, bag.startsWith("lar:///ha.ka.ba/wikis/") ? [wiki.realm, wiki.slug] : null]);
       const held = holders.get(key);
       if (held === undefined) holders.set(key, [{ wiki, address, tiddler }]);
       else held.push({ wiki, address, tiddler });
@@ -1099,8 +1108,8 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
   const echoes = new Set<string>();
   for (const held of holders.values()) {
     const bag = held.length > 1 ? String(held[0]!.tiddler.fields[ORIGIN_BAG] ?? "") : "";
-    const first = held.find(({ wiki }) => wikiBagUri(wiki.slug) === bag) ?? held[0]!;
-    for (const other of held) if (other !== first && sameRecord(other.tiddler, first.tiddler)) echoes.add(other.address);
+    const first = held.find(({ wiki }) => canon.has(bag) ? isHermWiki(wiki.slug) : wikiBagUri(wiki.slug) === bag) ?? held[0]!;
+    for (const other of held) if (other !== first && await sameRecord(other.tiddler, first.tiddler, opts.resolveByCid)) echoes.add(other.address);
   }
 
   // PAGES RUN WIKI BY WIKI, so a full first page hides the wikis behind it: `found` counts each one's own answers beside every page.
