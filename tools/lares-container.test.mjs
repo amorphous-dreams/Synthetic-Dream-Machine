@@ -1649,7 +1649,7 @@ for (const [name, shim] of shims) {
     assert.match(r.stderr, new RegExp(`building the vessel image \\(every package\\) from commit ${stamped.slice(0, 12)}`));
     assert.ok(r.stderr.includes(`stands rebuilt from ${stamped.slice(0, 12)} (revision ${stamped})`), "the done line names the revision it stamped");
     assert.doesNotMatch(r.stderr, /leaves them out/);
-    assert.deepEqual(r.cacheLeft, [], "the scratch context and its override leave the cache");
+    assert.deepEqual(r.cacheLeft, name === "sh" ? ["lock-digests"] : [], "the scratch context and its override leave the cache; the digests of a build that stood rest there");
   });
 
   test(`${name}: build over a dirty checkout warns, names what it left out, builds from HEAD, and no uncommitted or untracked byte rides the image`, async () => {
@@ -1905,7 +1905,7 @@ for (const [name, shim] of shims) {
     const r = await run(shim, ["build"], { env: { ...MOUNTS, FAKE_BUILD_RC: "1" }, checkout: "clean" });
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /the build failed/);
-    assert.deepEqual(r.cacheLeft, []);
+    assert.deepEqual(r.cacheLeft, [], "a broken build proves no lock cached");
   });
 
   test(`${name}: build with no checkout refuses by name, before docker builds`, async () => {
