@@ -167,3 +167,17 @@ test("a port:gone before the mirror stands floors with the island's reason; a la
     expect(r.opens()).toHaveLength(1);
   } finally { r.host.remove(); }
 });
+test("an open the island answers with a reset gets asked afresh; an island that resets every open floors with its reason", async () => {
+  for (const [times, kind] of [[1, "mirror"], [Infinity, "floor"]] as const) {
+    const r = await rig();
+    try {
+      const told = new Set<unknown>();
+      let left: number = times;
+      r.port.onMessage(message => { if (message.type === "port:snapshot" && left > 0 && !told.has(message.portId)) {
+        told.add(message.portId); left -= 1; r.port.deliver({ type: "port:reset", portId: message.portId, reason: "lagged", floorSeq: 0, headSeq: 0 }); } });
+      const result = await standMirror(r.options, r.seams);
+      expect([result.kind, r.opens().length]).toEqual([kind, kind === "mirror" ? 2 : 4]);
+      if (result.kind === "floor") expect(result.why).toBe("port-reset:lagged"); else (result as any).unmount();
+    } finally { r.host.remove(); }
+  }
+});
