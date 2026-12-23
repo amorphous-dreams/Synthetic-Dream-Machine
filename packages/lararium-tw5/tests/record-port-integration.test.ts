@@ -303,6 +303,26 @@ const write = (txId: string, title: string, bag?: string) => ({ type: "port:writ
   records: [{ title, fields: { text: title }, ...(bag ? { bag } : {}) }] });
 
 describe("port listener timing", () => {
+  test.skipIf(!!wikiSkip)("on the herm a page saves and deletes in its person's own layer, and the place's record stands beneath; CONTROL: any other wiki saves into its working layer", async () => {
+    const on = async (wikiSlug: string) => {
+      const own = `lar:///ha.ka.ba/wikis/${wikiSlug}/personal`, r = await realPort({}, await bootTestWiki(), { recipe: { wikiSlug } } as never), mine = new AtomicMemoryStore(own);
+      r.composite.addLayer({ bagId: own, store: mine, writable: true, defaultWritable: false });
+      await r.defaultStore.put({ tiddler: { title: "House", text: "the place's word" } }, { kind: "tw-local", instanceId: "foreign" });
+      await r.send(open);
+      await r.send({ type: "port:write", portId: "p", txId: "t", records: [{ title: "Note", fields: { text: "mine" } }, { title: "House", fields: {}, tombstone: true }] });
+      const at = async (store: AtomicMemoryStore, title: string) => { const held = await store.get(title); return !held ? "none" : held.meta?.deleted ? "gone" : (held.tiddler as { text?: string }).text; };
+      await pump();
+      const saved = ofType(r.messages, "port:written").at(-1)?.status;
+      await r.send({ ...open, portId: "again", actor: "again" });
+      const shown = ofType(r.messages, "port:snapshot").filter((m) => m.portId === "again").flatMap((m) => m.records.map((record) => record.title)).filter((title) => title === "Note" || title === "House");
+      const read = { status: saved, own: await at(mine, "Note"), working: await at(r.defaultStore, "Note"), house: await at(r.defaultStore, "House"), shown };
+      await r.close();
+      return read;
+    };
+    expect(await on("herm")).toEqual({ status: "applied", own: "mine", working: "none", house: "the place's word", shown: ["Note"] });
+    expect(await on("garden")).toMatchObject({ status: "applied", own: "none", working: "mine", shown: ["Note"] });
+  });
+
   test("port-late-notifying-layer: precheck refuses before any family lands; CONTROL: synchronous declaration preserves causedBy", async () => {
     const r = await realPort();
     const late = timingLayer(false);
