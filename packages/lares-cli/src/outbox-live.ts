@@ -12,7 +12,7 @@ import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { OutcomeUnknown, UdsUnreachable } from "./local-connector.js";
 import { DaemonUnreachable } from "./verb-call.js";
-import { callPourAnswer, notYet, outboxDir, owesPour, pour, POURING_ENV, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
+import { callPourAnswer, notYet, outboxDir, owesPour, pour, POURING_ENV, wornFace, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
 
 /** The faults that read as a door still silent: the pour stops and keeps the entry (an unknown outcome re-sends its own
  *  request id at the next kairos, so a write that did land answers as a retry, never twice). */
@@ -85,18 +85,25 @@ export async function liveSend(entry: OutboxEntry): Promise<PourAnswer> {
   const { readVerbOutcome } = await import("./verb-result.js");
   try {
     let result;
-    if (intent.face !== undefined) {
+    // ANOTHER HAT NEVER TAKES THE WORD: where the house wears a different face now, the entry goes as its writer's, and waits
+    // while that face stands shut.
+    const now = wornFace();
+    const writer = intent.face === undefined && intent.worn !== undefined && intent.worn !== now ? intent.worn : undefined;
+    const face = intent.face ?? writer;
+    // The door opens first either way: on a host it seats the relay a face's session rides.
+    const { houseAsk } = await import("./house-door.js");
+    const ask = await houseAsk();
+    if (ask === null) return { state: "silent", message: "door-silent: no house door answers this process" };
+    if (face !== undefined) {
       const { runVerbAsFace } = await import("./verb-call.js");
-      result = await runVerbAsFace(intent.verb, intent.args, intent.face, { requestId: entry.requestId });
+      result = await runVerbAsFace(intent.verb, intent.args, face, { requestId: entry.requestId });
     } else {
-      const { houseAsk } = await import("./house-door.js");
-      const ask = await houseAsk();
-      if (ask === null) return { state: "silent", message: "door-silent: no house door answers this process" };
       result = await ask(intent.verb, intent.args, { requestId: entry.requestId });
     }
     const outcome = readVerbOutcome(result);
     // OWED: the write ran and its save waits unsealed (sealed-store#/owed). A stop before the seal loses it, so the entry keeps.
     if (!outcome.ok && outcome.code === "owed") return { state: "owed", message: outcome.error ?? "owed" };
+    if (!outcome.ok && writer !== undefined && /^face-not-open:/.test(outcome.error ?? "")) return { state: "waiting", message: outcome.error! };
     const verb = typeof intent.args["verb"] === "string" ? intent.args["verb"] : intent.verb;
     return callPourAnswer({ ok: outcome.ok, output: outcome.output, ...(typeof outcome.error === "string" ? { error: outcome.error } : {}) }, verb);
   } catch (err) {

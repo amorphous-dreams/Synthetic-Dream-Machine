@@ -47,7 +47,8 @@ import { flockOn } from "./kernel-lock.js";
 
 /** One write the house could not take, kept whole. */
 export type OutboxIntent =
-  | { readonly kind: "call"; readonly verb: string; readonly args: Record<string, unknown>; readonly face?: number; readonly delivery?: string; readonly notify?: string }
+  /** `face`: the face the call named. `worn`: the face its writer wore, where the call named none (`wornFace`). */
+  | { readonly kind: "call"; readonly verb: string; readonly args: Record<string, unknown>; readonly face?: number; readonly worn?: number; readonly delivery?: string; readonly notify?: string }
   /** `summoned`: the `LARES_SUMMONED` word the line ran under, so a replay by another body lands in the same stream. */
   | { readonly kind: "line"; readonly argv: readonly string[]; readonly stdin?: string; readonly summoned?: string };
 
@@ -113,6 +114,27 @@ export function outboxDir(env: NodeJS.ProcessEnv = process.env): string | null {
   return null;
 }
 
+/**
+ * The face this house last wore (`config/last-worn-face`, which the host shim writes at each wear), readable while the house
+ * sleeps; null where this process sees no such file. A forge body names none, and its writes pour as the worn face.
+ */
+export function wornFace(env: NodeJS.ProcessEnv = process.env): number | null {
+  for (const name of ["LARES_HOUSE", "LAR_ROOT"]) {
+    const root = (env[name] ?? "").trim();
+    if (!root.startsWith("/")) continue;
+    try { const word = readFileSync(join(root, "config", "last-worn-face"), "utf8").trim(); if (/^(0|[1-9]\d*)$/.test(word)) return Number(word); }
+    catch { /* no face rests remembered there */ }
+  }
+  return null;
+}
+
+/** A WORD BELONGS TO THE HAT IT WAS WRITTEN UNDER: a call that names no face takes the one its writer wears. */
+function underItsHat(intent: OutboxIntent): OutboxIntent {
+  if (intent.kind !== "call" || intent.face !== undefined || intent.worn !== undefined) return intent;
+  const worn = wornFace();
+  return worn === null ? intent : { ...intent, worn };
+}
+
 /** JSON with its object keys sorted, so one intent always digests to one id. */
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
@@ -149,9 +171,10 @@ function writeEntry(dir: string, entry: OutboxEntry): void {
  * QUEUE ONE WRITE: its intent rests whole on the body's disk. The same intent queued again keeps the first entry (its request id
  * stands) and answers `fresh: false`.
  */
-export function enqueue(intent: OutboxIntent, opts: { readonly hand: string; readonly why: string; readonly dir?: string | null }): { entry: OutboxEntry; path: string; fresh: boolean } {
+export function enqueue(asked: OutboxIntent, opts: { readonly hand: string; readonly why: string; readonly dir?: string | null }): { entry: OutboxEntry; path: string; fresh: boolean } {
   const dir = opts.dir === undefined ? outboxDir() : opts.dir;
   if (dir === null) throw new OutboxUnseated();
+  const intent = underItsHat(asked);
   const id = intentId(intent);
   const path = fileOf(dir, id);
   const standing = readEntry(dir, id);
@@ -202,16 +225,16 @@ export function rest(intent: OutboxIntent, opts: { readonly hand: string; readon
 const freshRequestId = (): string => `outbox-${randomUUID()}`;
 
 /** The refusals that read "not yet": the house seats its wikis or its composition still, a pour borrows the mount, this vessel lets go of the store before the act ran,
- *  or the caller hung up before it ran. */
-export const notYet = (message: string): boolean => /(^|\W)(wiki-unreached|vessel-composing|mount-pours|vessel-stops|request-abandoned):/.test(message);
+ *  the caller hung up before it ran, or its face was closing. */
+export const notYet = (message: string): boolean => /(^|\W)(wiki-unreached|vessel-composing|mount-pours|vessel-stops|request-abandoned|face-closing):/.test(message);
 
-/** The title a whole-page put replaces, or null where the intent is no such write (an append, a create, another verb, a line). */
+/** The page a whole-page put replaces, under its writer's face, or null where the intent is no such write (an append, a create, another verb, a line). */
 function wholePutTitle(intent: OutboxIntent): string | null {
   if (intent.kind !== "call") return null;
   if (intent.args["verb"] !== "put" && intent.args["verb"] !== "lar:///engine.record.puts") return null;
   const params = (intent.args["params"] ?? {}) as Record<string, unknown>;
   if (typeof params["title"] !== "string" || typeof params["text"] !== "string" || params["append"] !== undefined || params["create"] !== undefined) return null;
-  return JSON.stringify([params["title"], params["recipe"] ?? null, params["bag"] ?? null, params["target"] ?? null]);
+  return JSON.stringify([params["title"], params["recipe"] ?? null, params["bag"] ?? null, params["target"] ?? null, intent.face ?? intent.worn ?? null]);
 }
 
 /** A newer whole-page put landed: HOLD each older one of the same page still resting, so no pour writes old words over it. */
