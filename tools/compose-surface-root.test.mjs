@@ -519,3 +519,13 @@ test("CONTROL: an image VOLUME no service mounts reads red in every service runn
   assert.deepEqual(unmetImageVolumes(readFileSync(COMPOSE, "utf8"), planted).filter((u) => u.endsWith("/lar/library")),
     ["lares leaves /lar/library", "pulama leaves /lar/library", "pulama-b leaves /lar/library", "herm leaves /lar/library"]);
 });
+
+/** Whether the image states a mode on /lar that lets any uid cross it, after its owner is set. */
+const rootCrosses = (text) => /chown node:node \/lar [^\n]*\n && chmod 0?755 \/lar /.test(text);
+
+// Live evidence (2026-12-23): a build step made /lar 0700 for uid 1000, so a vessel under any other LARES_UID read EACCES at its own hearth.
+test("the image lets any LARES_UID cross /lar to its bound classes; CONTROL: an owner with no stated mode reads red", () => {
+  const text = readFileSync(DOCKERFILE, "utf8");
+  assert.ok(rootCrosses(text));
+  assert.equal(rootCrosses(text.replace(/ && chmod 0755 \/lar [^\n]*\n/, "")), false);
+});
