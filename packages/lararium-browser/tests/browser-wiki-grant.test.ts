@@ -9,11 +9,11 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { mkEa, mkTeardownAck } from "@lararium/mesh/island-protocol";
+import { mkEa, mkTeardownAck, type WikiGrant } from "@lararium/mesh/island-protocol";
 import { repoReach, seatRepoReach, seatRepoWear, wearOf } from "@lararium/mesh/repo-wear";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { wikiUri } from "@lararium/mesh/lar-uris";
-import { makeWikiBehavior, MemoryTiddlerStore, wikiGrantOf } from "@lararium/tw5";
+import { makeWikiBehavior, MemoryTiddlerStore, groundOfRecipe, wikiGrantOf } from "@lararium/tw5";
 import { BrowserVesselIslandPool } from "../src/browser-vessel-island-pool.js";
 
 const SLUG = "grant-test", KEY = wikiUri(SLUG), WORKING = wikiSlotUri(SLUG, "working"), CANON = wikiBagUri(SLUG);
@@ -55,14 +55,14 @@ describe("the browser's pool and the daemon's grant", () => {
     await pool.mountWiki(KEY, { coreHash: null, recipe: { wikiSlug: SLUG }, grants: { islandUrl: "automerge:fixture" } });
     return { pool, repo };
   };
-  const place = async (args: Record<string, unknown>, grant?: unknown) => {
+  const place = async (args: Record<string, unknown>, grant?: WikiGrant) => {
     const opts = { verb: "wiki-status", args, requestedBy: "test", ...(grant !== undefined ? { grant } : {}) };
     return pool!.placeWikiVerb(KEY, opts);
   };
 
   test("B1 RED: a granted verb serves by the grant's words; a missing, forged or stale one refuses by name", async () => {
     const { repo } = await stand();
-    const grant = await wikiGrantOf({ recipe: { wikiSlug: SLUG }, place: { key: "place-key", cap: async () => ({ ok: false, reason: "waking-floor" }) },
+    const grant = await wikiGrantOf({ ground: groundOfRecipe({ wikiSlug: SLUG }), place: { key: "place-key", cap: async () => ({ ok: false, reason: "waking-floor" }) },
       face: { group: "group-a", under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: async (access) => (access === "read" ? { ok: true } : { ok: false, reason: "no seat" }) } });
     const status = await place({ recipe: SLUG }, grant);
     expect(status["layers"]).toContainEqual(expect.objectContaining({ bag: WORKING, read: true, write: false, why: "no seat" }));
@@ -71,7 +71,7 @@ describe("the browser's pool and the daemon's grant", () => {
     seatRepoReach(repo, "reach-2");
     await expect(place({ recipe: SLUG }, grant)).rejects.toMatchObject({ reason: "wiki-grant-stale" });
     // With no face, the place's reach serves alone, through any turn.
-    const alone = await wikiGrantOf({ recipe: { wikiSlug: SLUG }, place: { key: "place-key", cap: async (_access, bag) => ({ ok: bag === WORKING }) } });
+    const alone = await wikiGrantOf({ ground: groundOfRecipe({ wikiSlug: SLUG }), place: { key: "place-key", cap: async (_access, bag) => ({ ok: bag === WORKING }) } });
     const layers = (await place({ recipe: SLUG }, alone))["layers"];
     expect(layers).toContainEqual(expect.objectContaining({ bag: WORKING, read: true, write: true }));
     expect(layers).toContainEqual(expect.objectContaining({ bag: CANON, read: false }));

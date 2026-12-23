@@ -23,6 +23,7 @@ import { seatRepoReach, seatRepoWear, turnRepoReach } from "@lararium/mesh/repo-
 import { type DaemonMsg_WearActorResult, type WikiGrant } from "@lararium/mesh/island-protocol";
 import { handCodeOf } from "@lararium/mesh/hand-refusal";
 import type { SessionWorn, VerbContext } from "./verb-dispatcher.js";
+import type { WikiGrantAsk } from "./wiki-grant.js";
 import { PROMOTE_PANEL_HAND_CODES } from "@lararium/mesh/promote-main-verbs";
 import { HAND_STORE_VERB_HAND_CODES } from "@lararium/mesh/hand-store-door";
 import {
@@ -147,7 +148,7 @@ export interface DaemonBehaviorOptions {
    */
   wireWorkerVerbs?: (registry: VerbTable, ctx: IslandContext) => void;
   /** What an ask may do in the wiki `slug` (`wiki-grant`). The platform entry holds the place, the worn face and their verifiers. */
-  grantOf?: (ctx: IslandContext, slug: string, context: VerbContext) => Promise<WikiGrant>;
+  grantOf?: (ctx: IslandContext, slug: string, ask: WikiGrantAsk) => Promise<WikiGrant>;
   /**
    * The telemetry capture SINK (node: makeNodeCaptureEngine wired to the palace). Every daemon
    * ALWAYS carries the capture cap (idempotent — tending the bound operator's session-capture is a
