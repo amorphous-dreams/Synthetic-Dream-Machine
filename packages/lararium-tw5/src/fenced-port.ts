@@ -10,13 +10,14 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { onRepoReach } from "@lararium/mesh/repo-wear";
 import { mkPortAnswer, mkPortReset, readPortVesselMsg, type PortMsg_Lease, type PortVesselToIslandMsg } from "@lararium/mesh/record-port";
 import type { WikiGrant } from "@lararium/mesh/island-protocol";
-import { canonFloorOf, foreignDocsOf, FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { canonFloorOf, foreignDocsOf, FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { IslandCap } from "./island-caps.js";
 import type { IslandContext } from "./island-context.js";
 import { hasPortLease } from "./record-port-lease.js";
 
-/** What a page may see here now, and whether the reach it was read under still stands. */
-export interface PortShown { readonly bags: readonly string[]; readonly stands: () => boolean }
+/** What a page may see here now, the layers of it a save may land in, the face it saves as, and whether that face's reach still stands. */
+export interface PortShown { readonly bags: readonly string[]; readonly writes: readonly string[]; readonly face: string | null; readonly stands: () => boolean }
 
 /** These asks run on the engine's own wiki, past any view of the store. The page's own engine answers them over what it holds. */
 const ENGINE_ASKS: ReadonlySet<string> = new Set(["filter", "render", "invoke", "verb", "call"]);
@@ -31,6 +32,11 @@ export function pageBagsOf(grant: WikiGrant): string[] {
   return Object.keys(grant.place.bags).filter((bag) => bag !== DAEMON_BAG_ID && (canon.has(bag) || grant.face?.bags[bag]?.read.ok === true));
 }
 
+/** The layers a page's save may land in, each by the worn face's own yes: the wiki's drafts, the face's own view (its palette, its folds) and the working layer. */
+export function pageWritesOf(grant: WikiGrant): string[] {
+  return (["draft", "personal", "working"] as const).map((kind) => wikiSlotUri(grant.wiki, kind)).filter((bag) => grant.face?.bags[bag]?.admin.ok === true);
+}
+
 export function hasFencedPort(shownTo: (ctx: IslandContext) => Promise<PortShown>): IslandCap {
   type Seat = { readonly port: IslandCap; readonly ctx: IslandContext; readonly stands: () => boolean; readonly end: () => void };
   // The vessel sends a lease once and again only as it changes, so the leases outlive each view.
@@ -42,7 +48,11 @@ export function hasFencedPort(shownTo: (ctx: IslandContext) => Promise<PortShown
     if (!shown.stands()) throw new Error("the reach turned while the shown bags were read");
     const { view, end } = ctx.composite.viewOver(shown.bags);
     const fenced = Object.create(ctx, { composite: { value: view, enumerable: true } }) as IslandContext;
-    const port = hasPortLease(), leave = await port.onEa?.(fenced);
+    const look = (): void => { if (!shown.stands()) throw new VerbRefusal("face-changed", "face-changed: the face this page saved under turned before its save landed"); };
+    const port = hasPortLease({ mayLand: (bag) => {
+      if (shown.face === null || !shown.writes.includes(bag)) throw new VerbRefusal("bag-not-granted", `bag-not-granted: a page saves nothing in ${bag} here`);
+      return { face: shown.face, fence: { look, took: () => {} } };
+    } }), leave = await port.onEa?.(fenced);
     for (const lease of leases.values()) port.onSignal!(lease.type, lease, fenced);
     return { port, ctx: fenced, stands: shown.stands, end: () => { void leave?.(); end(); } };
   };

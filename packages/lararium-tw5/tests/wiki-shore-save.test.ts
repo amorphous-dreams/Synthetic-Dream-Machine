@@ -145,4 +145,10 @@ describe.skipIf(wikiSkip)(`a wiki that closes loses nothing typed${skipNote}`, (
     s.failures.hold = null; open(); await closing;
     expect(s.held("draft", draft)).toBe("two");
   });
+
+  test("the probe reads a record the wiki does not hold yet by its own fields: a page's new draft goes to the draft layer", async () => {
+    const s = await shore({ canon: [{ title: X, text: "canon" }] }, {});
+    const title = `Draft of '${X}'`, slot = workingBag.replace(/working$/, "draft");
+    expect([s.adaptor.saveBagOf(title, { title, "draft.of": X, "draft.title": X }), s.adaptor.saveBagOf(title), s.sent()]).toEqual([slot, workingBag, []]);
+  });
 });
