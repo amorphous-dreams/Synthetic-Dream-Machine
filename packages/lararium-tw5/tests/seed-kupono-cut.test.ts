@@ -32,10 +32,10 @@
 import { describe, test, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 
-const SEED = new URL("../../../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url).pathname;
+const SEED = new URL("../../../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url).pathname;
 const seed = readFileSync(SEED, "utf8");
 const SHELF = new URL("../tiddlers/", import.meta.url).pathname;
-const CANON = new URL("../../../bags/lares/ha.ka.ba/lares/docs/pono/grammar-watch.mem", import.meta.url).pathname;
+const CANON = new URL("../../../bags/lararium/ha.ka.ba/lares/docs/pono/grammar-watch.mem", import.meta.url).pathname;
 const canon = readFileSync(CANON, "utf8");
 
 const TICKED = /`[^`]*`/g;

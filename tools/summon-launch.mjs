@@ -287,7 +287,7 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: model= names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the summons does: model=<slug>");
   // The card rides every body's turn, bench or porch; a blank card is no card.
   const carded = typeof card === "string" && card.trim() !== "";
-  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the line names the work and its om renders the card every seat reads; a forge
   // body hears its words before the line, Claude and Codex alike.
   const turn = `${cap === "copilot-cli" ? `${seed}\n\n` : ""}${turnOf(cap, prompt, carded ? card : null)}`;

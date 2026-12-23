@@ -108,7 +108,7 @@ function attrsFromGroups(
  * One named attribute out of a sigil's trailing parameter list.
  *
  * TiddlyWiki takes `=` or `:` as the separator and a value either quoted or bare, so a reader keyed on one
- * spelling recovers a fraction of what the host parses. Across the lares bags this attribute stands written
+ * spelling recovers a fraction of what the host parses. Across the canon this attribute stands written
  * all three ways.
  */
 function attrOf(tail: string, name: string): string | null {

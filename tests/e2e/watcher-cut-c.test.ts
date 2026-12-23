@@ -32,7 +32,7 @@ nameSeatSkip("watcher-cut-c", ["the whole file (its setup ingest and its watch a
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const CLI_BIN   = join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js");
-const LARES_URI = "lar:///ha.ka.ba/bags/lares";
+const LARES_URI = "lar:///ha.ka.ba/bags/lararium";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -78,7 +78,7 @@ const CARRIER_TEMPLATE = [
 
 /** Disk path a `cutc-<slug>` carrier projects to under the staged bags mirror. */
 function carrierPath(slug: string): string {
-  return join(lar.root, "bags/lares/ha.ka.ba/lares/api/pono", `${slug}.mem`);
+  return join(lar.root, "bags/lararium/ha.ka.ba/lares/api/pono", `${slug}.mem`);
 }
 function carrierUri(slug: string): string {
   return `lar:///ha.ka.ba/lares/api/pono/${slug}`;
@@ -151,7 +151,7 @@ const SLUGS = ["cutc-edit", "cutc-trans", "cutc-ren", "cutc-del", "cutc-brake-1"
 beforeAll(async () => {
   lar = await targetInstance();
   if (!stagedTarget || seatLaunched) return;   // the setup ingest is a hand act: a seat-launched run skips the whole file, named below
-  SRC = join(lar.root, "bags/lares");
+  SRC = join(lar.root, "bags/lararium");
 
   // Write all test carriers, then land them in ONE ingest wave.
   for (const slug of SLUGS) writeCarrier(slug);

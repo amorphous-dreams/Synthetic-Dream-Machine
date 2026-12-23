@@ -40,7 +40,7 @@ const entry = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { t
 /** The plugins offering every test floor names: one blob whose bytes ride the floor's CAS beside the record. */
 const PLUGIN_BYTES = new TextEncoder().encode("plugin bytes");
 const OFFERING = await signFloorOffering({ seed: new Uint8Array(32).fill(3), blobs: [{
-  id: "lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext", version: "unknown", sha256: sha256HexBytesSync(PLUGIN_BYTES),
+  id: "lar:///ha.ka.ba/lararium/plugins/ledger/memetic-wikitext", version: "unknown", sha256: sha256HexBytesSync(PLUGIN_BYTES),
   provenance: { source: "https://example.test", commit: "0".repeat(40), path: "plugin.json", licence: "MIT" },
 }] });
 
@@ -48,7 +48,7 @@ function floor(tag: string) {
   const cas = new Map<string, Uint8Array>();
   cas.set(OFFERING.cid, OFFERING.bytes); cas.set(OFFERING.offering.blobs[0]!.sha256, PLUGIN_BYTES);
   const cut = restFloor(cas, { engine: "e".repeat(64), plugins: OFFERING.cid, bags: {
-    lares: { [`lar:///t/${tag}/lares`]: entry(`lar:///t/${tag}/lares`, `lares ${tag}`) },
+    ledger: { [`lar:///t/${tag}/ledger`]: entry(`lar:///t/${tag}/ledger`, `lares ${tag}`) },
     lararium: { [`lar:///t/${tag}/lararium`]: entry(`lar:///t/${tag}/lararium`, `lararium ${tag}`) },
   } });
   return { cas, manifestBytes: cut.manifestBytes, manifestCid: cut.manifestCid };

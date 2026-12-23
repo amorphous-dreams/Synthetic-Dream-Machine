@@ -23,7 +23,7 @@ import { vessel, world, type Vessel } from "./content-key-fixture.js";
 
 const SECRET = "the-personal-layer-holds-the-heron-count";
 const MAGIC = [0x85, 0x6f, 0x4a, 0x83];   // the Automerge chunk magic
-const SLOT: WikiSlotBags = { wikiBagId: wikiBagUri("lares"), workingBagId: wikiSlotUri("lares", "working"), draftBagId: wikiSlotUri("lares", "draft") };
+const SLOT: WikiSlotBags = { wikiBagId: wikiBagUri("lararium"), workingBagId: wikiSlotUri("lararium", "working"), draftBagId: wikiSlotUri("lararium", "draft") };
 
 function memoryAdapter(): StorageAdapterInterface & { readonly bytes: Map<string, Uint8Array> } {
   const bytes = new Map<string, Uint8Array>();
@@ -134,8 +134,8 @@ async function restsSealedUnder(bagId: string) {
 }
 
 describe("the worn face's resolver names a slot document: it rests sealed under that face", () => {
-  it("the mounted wiki's personal layer (wikis/lares/personal): an acked announcement followed by an edit reaches storage sealed", async () => {
-    const bagId = wikiSlotUri("lares", "personal");
+  it("the mounted wiki's personal layer (wikis/lararium/personal): an acked announcement followed by an edit reaches storage sealed", async () => {
+    const bagId = wikiSlotUri("lararium", "personal");
     const { a, inner, named, v, repo, doc } = await restsSealedUnder(bagId);
     expect(v.map.bagOf(doc.documentId), "the map names the personal layer under the worn face").toEqual({ bagId, face: v.own });
     expect(await v.rest.restsSealed(doc.documentId)).toBe(true);
@@ -198,7 +198,7 @@ describe("the naming lands before the first write", () => {
     const filed: string[] = [];
     const cell = docStorePortCell(async () => null, { onSlot: (bagId, documentId) => { filed.push(`${bagId} ${documentId}`); } });
     cell.attach(vesselSide);
-    const bagId = wikiSlotUri("lares", "personal");
+    const bagId = wikiSlotUri("lararium", "personal");
     await announceSlotDocFiled(islandSide, bagId, "2MZ5fCHpbqBkTqmhQ8Gm4hTJ5cDS");
     expect(filed, "the vessel filed the name before the island's caller may write").toEqual([`${bagId} 2MZ5fCHpbqBkTqmhQ8Gm4hTJ5cDS`]);
   });

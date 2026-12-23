@@ -214,7 +214,7 @@ describe("W2c — dead inotify degrades to a named state, never a poll loop", ()
 describe("W2g — the cookie leaves a checkout's tree as it stood", () => {
   test("while the test stands and after a killed life alike, `git status` in the watched tree reads clean; a live backend echoes the cookie", async () => {
     initPool();
-    put("bags/lares/a.tid", tid("a")); git("add", "-A"); git("commit", "-q", "-m", "the checkout");
+    put("bags/lararium/a.tid", tid("a")); git("add", "-A"); git("commit", "-q", "-m", "the checkout");
     const bags = join(pool, "bags");
     // A backend that never echoes: the test stands unanswered while git reads the tree, and the caller's stop ends it.
     const silent = Object.assign(new EventEmitter(), { close() {} }) as unknown as import("node:fs").FSWatcher;

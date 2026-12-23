@@ -25,10 +25,10 @@ const opts = (repoRoot: string) => ({ repoRoot, engine: "engine", plugins: "b".r
 let root = "";
 afterEach(() => { if (root) rmSync(root, { recursive: true, force: true }); root = ""; fixtureFiles = []; forgetCarrierFiles(); });
 
-function fixture(lares: string[], lararium: string[], others: Record<string, string[]> = {}) {
+function fixture(canon: string[], others: Record<string, string[]> = {}) {
   root = mkdtempSync(join(tmpdir(), "genesis-floor-"));
   const files: string[] = [];
-  for (const [bag, sources] of [["lares", lares], ["lararium", lararium], ...Object.entries(others)] as const) {
+  for (const [bag, sources] of [["lararium", canon], ...Object.entries(others)] as const) {
     sources.forEach((source, i) => {
       const titleMatch = /^```toml meta\n[\s\S]*?^title\s*=\s*"([^"]+)"/m.exec(source);
       if (!titleMatch) throw new Error("fixture carrier lacks a root title");
@@ -51,23 +51,21 @@ function declare(bag: string, tier: string): void {
   writeFileSync(join(root, "bags", bag, "meta.mem"), refereeMeta.replaceAll("elyncia-referee", bag).replace('cap-tier   = "contract"', `cap-tier   = "${tier}"`));
 }
 
-const realA = readFileSync(join(REPO, "bags/lares/ha.ka.ba/lares/ref/RFC-2119.mem"), "utf8");
-const realB = readFileSync(join(REPO, "bags/lares/ha.ka.ba/lares/ref/RFC-3986.mem"), "utf8");
+const realA = readFileSync(join(REPO, "bags/lararium/ha.ka.ba/lares/ref/RFC-2119.mem"), "utf8");
+const realB = readFileSync(join(REPO, "bags/lararium/ha.ka.ba/lares/ref/RFC-3986.mem"), "utf8");
 const realC = readFileSync(join(REPO, "bags/lararium/ha.ka.ba/lararium/keyhive/event-store.mem"), "utf8");
 
 describe("genesis floor carrier cut", () => {
   test("repeats bytes and keeps each carrier's declared title", () => {
-    fixture([realA, realB], [realC]);
+    fixture([realA, realB, realC]);
     const first = cutGenesisFloor(opts(root));
     forgetCarrierFiles(root);
     const second = cutGenesisFloor(opts(root));
     const s1 = first.bags, s2 = second.bags;
-    expect([...s1["lares"]!.index.bytes]).toEqual([...s2["lares"]!.index.bytes]);
     expect([...s1["lararium"]!.index.bytes]).toEqual([...s2["lararium"]!.index.bytes]);
-    expect(titlesOf(s1["lares"]!)).toContain("lar:///ha.ka.ba/lares/ref/RFC-2119");
-    expect(titlesOf(s1["lares"]!)).toContain("lar:///ha.ka.ba/lares/ref/RFC-3986");
+    expect(titlesOf(s1["lararium"]!)).toContain("lar:///ha.ka.ba/lares/ref/RFC-2119");
+    expect(titlesOf(s1["lararium"]!)).toContain("lar:///ha.ka.ba/lares/ref/RFC-3986");
     expect(titlesOf(s1["lararium"]!)).toContain("lar:///ha.ka.ba/lararium/keyhive/event-store");
-    expect(first.entries["lares"]).toBeGreaterThan(0);
     expect(first.entries["lararium"]).toBeGreaterThan(0);
   });
 
@@ -75,10 +73,10 @@ describe("genesis floor carrier cut", () => {
     // A carrier moved under bags/sdm (its title follows its path) and one under bags/crossroads.
     const sdmCarrier = realB.replaceAll("lar:///ha.ka.ba/lares/ref/RFC-3986", "lar:///ha.ka.ba/sdm/ref/RFC-3986").replaceAll("ha.ka.ba/lares/ref/RFC-3986", "ha.ka.ba/sdm/ref/RFC-3986");
     const boardCarrier = realB.replaceAll("lar:///ha.ka.ba/lares/ref/RFC-3986", "lar:///ha.ka.ba/crossroads/ref/RFC-3986").replaceAll("ha.ka.ba/lares/ref/RFC-3986", "ha.ka.ba/crossroads/ref/RFC-3986");
-    fixture([realA], [realC], { sdm: [sdmCarrier], crossroads: [boardCarrier] });
+    fixture([realA, realC], { sdm: [sdmCarrier], crossroads: [boardCarrier] });
     declare("sdm", "public"); declare("crossroads", "public");
     const cut = cutGenesisFloor(opts(root));
-    expect(Object.keys(cut.manifest.records)).toEqual(["lararium", "lares", "sdm"]);
+    expect(Object.keys(cut.manifest.records)).toEqual(["lararium", "sdm"]);
     expect(cut.manifest.format).toBe("lararium-floor-manifest");
     expect(titlesOf(cut.bags["sdm"]!)).toContain("lar:///ha.ka.ba/sdm/ref/RFC-3986");
     expect(cut.manifest.records["sdm"]).toBe(cut.bags["sdm"]!.index.cid);
@@ -92,10 +90,10 @@ describe("genesis floor carrier cut", () => {
    */
   test("the floor manifest keys no index for a contract-tier bag, nor for a bag that declares no tier (CONTROL: a public-tier bag beside them keys one)", () => {
     const move = (to: string) => realB.replaceAll("lar:///ha.ka.ba/lares/ref/RFC-3986", `lar:///ha.ka.ba/${to}/ref/RFC-3986`).replaceAll("ha.ka.ba/lares/ref/RFC-3986", `ha.ka.ba/${to}/ref/RFC-3986`);
-    fixture([realA], [realC], { elyncia: [move("elyncia")], "elyncia-referee": [move("elyncia-referee")], undeclared: [move("undeclared")] });
+    fixture([realA, realC], { elyncia: [move("elyncia")], "elyncia-referee": [move("elyncia-referee")], undeclared: [move("undeclared")] });
     declare("elyncia", "public"); declare("elyncia-referee", "contract");
     const cut = cutGenesisFloor(opts(root));
-    expect(Object.keys(cut.manifest.records)).toEqual(["elyncia", "lararium", "lares"]);
+    expect(Object.keys(cut.manifest.records)).toEqual(["elyncia", "lararium"]);
     expect(cut.bags).not.toHaveProperty("elyncia-referee");
     expect(cut.bags).not.toHaveProperty("undeclared");
     expect(titlesOf(cut.bags["elyncia"]!)).toContain("lar:///ha.ka.ba/elyncia/ref/RFC-3986");
@@ -105,7 +103,7 @@ describe("genesis floor carrier cut", () => {
     const { genesisFloorSlugs } = await import("../src/genesis-floor.js");
     const slugs = genesisFloorSlugs(REPO);
     expect(slugs).not.toContain("elyncia-referee");
-    expect(slugs).toEqual(expect.arrayContaining(["elyncia", "lararium", "lares", "sdm"]));
+    expect(slugs).toEqual(expect.arrayContaining(["elyncia", "lararium", "sdm"]));
   });
 
   test("RED: every oracle shelf rests in the library realm, read through the library wiki: no checkout bag carries an oracle shelf or a shelf's index carrier", async () => {
@@ -123,29 +121,31 @@ describe("genesis floor carrier cut", () => {
     expect(carried).toEqual([]);
   });
 
-  test("refuses a title carried by both bags while the two-bag control cuts", () => {
-    fixture([realA], [realC]);
+  test("refuses a title carried by two bags while the two-bag control cuts", () => {
+    fixture([realA], { sdm: [realC] });
+    declare("sdm", "public");
     expect(() => cutGenesisFloor(opts(root))).not.toThrow();
 
     rmSync(root, { recursive: true, force: true });
     root = "";
-    fixture([realA], [realA]);
+    fixture([realA], { sdm: [realA] });
+    declare("sdm", "public");
     expect(() => cutGenesisFloor(opts(root))).toThrow(
-      "[genesis-floor] title lar:///ha.ka.ba/lares/ref/RFC-2119 rides both bags/lararium and bags/lares",
+      "[genesis-floor] title lar:///ha.ka.ba/lares/ref/RFC-2119 rides both bags/lararium and bags/sdm",
     );
   });
 
   test("refuses a torn carrier by path", () => {
     // No end-of-text mark: the frame tears (`verdict` reads it torn).
     const torn = realA.replace(/<<\^ code=`&#x0003;`[\s\S]*$/, "");
-    const [path] = fixture([torn], []);
+    const [path] = fixture([torn]);
     expect(() => cutGenesisFloor(opts(root))).toThrow(`carrier frame torn ${path}`);
   });
 
   test("refuses a path whose carrier declares another title", () => {
     // The carrier keeps its path and declares another title in its meta.
-    fixture([realA], []);
-    const path = "bags/lares/ha.ka.ba/lares/ref/RFC-2119.mem";
+    fixture([realA]);
+    const path = "bags/lararium/ha.ka.ba/lares/ref/RFC-2119.mem";
     writeFileSync(join(root, path), realA.replace(/^(title\s*=\s*)"lar:\/\/\/ha\.ka\.ba\/lares\/ref\/RFC-2119"/m, '$1"lar:///ha.ka.ba/lares/ref/other-title"'));
     expect(readFileSync(join(root, path), "utf8")).toContain("other-title");
     forgetCarrierFiles(root);
@@ -153,7 +153,7 @@ describe("genesis floor carrier cut", () => {
   });
 
   test("an empty lararium index remains valid", () => {
-    fixture([realA], []);
+    fixture([realA]);
     const result = cutGenesisFloor(opts(root));
     expect(result.entries["lararium"]).toBe(0);
     expect(titlesOf(result.bags["lararium"]!)).toEqual([]);
@@ -187,7 +187,7 @@ describe("genesis floor carry", () => {
   }
 
   test("a canon edit after the release moves no carried index (CONTROL: a fresh cut of the edited tree moves lares)", () => {
-    const [laresPath] = fixture([realA], [realC]);
+    const [laresPath] = fixture([realA, realC]);
     const released = cutGenesisFloor(opts(root));
     const dir = standGenesis(released);
     writeFileSync(join(root, laresPath!), realA.replace("! RFC 2119 — Key Words", "! RFC 2119 (edited on develop) — Key Words"));
@@ -204,11 +204,11 @@ describe("genesis floor carry", () => {
     expect(carried.manifestCid).toBe(released.manifestCid);
 
     const recut = cutGenesisFloor(opts(root));
-    expect(recut.manifest.records["lares"]).not.toBe(released.manifest.records["lares"]);
+    expect(recut.manifest.records["lararium"]).not.toBe(released.manifest.records["lararium"]);
   });
 
   test("a code move re-stamps the manifest's engine and plugins over the carried indexes", () => {
-    fixture([realA], [realC]);
+    fixture([realA, realC]);
     const released = cutGenesisFloor(opts(root));
     const dir = standGenesis(released);
     const carried = carryGenesisFloor({ genesisDir: dir, engine: "engine-two", plugins: "c".repeat(64) });
@@ -220,14 +220,14 @@ describe("genesis floor carry", () => {
   });
 
   test("refuses by name an index or an envelope whose bytes fail their CID, and a genesis that stands no floor", () => {
-    fixture([realA], [realC]);
+    fixture([realA, realC]);
     const released = cutGenesisFloor(opts(root));
     const dir = standGenesis(released);
-    writeFileSync(join(dir, "cas", released.bags["lares"]!.index.cid), "torn");
-    expect(() => carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toThrow(/genesis-floor-uncarried.*floor-lares\.index/);
-    writeFileSync(join(dir, "cas", released.bags["lares"]!.index.cid), released.bags["lares"]!.index.bytes);
-    writeFileSync(join(dir, "cas", released.bags["lares"]!.envelopes[0]!.cid), "torn");
-    expect(() => carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toThrow(/genesis-floor-uncarried.*floor-lares\.index lar:/);
+    writeFileSync(join(dir, "cas", released.bags["lararium"]!.index.cid), "torn");
+    expect(() => carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toThrow(/genesis-floor-uncarried.*floor-lararium\.index/);
+    writeFileSync(join(dir, "cas", released.bags["lararium"]!.index.cid), released.bags["lararium"]!.index.bytes);
+    writeFileSync(join(dir, "cas", released.bags["lararium"]!.envelopes[0]!.cid), "torn");
+    expect(() => carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toThrow(/genesis-floor-uncarried.*floor-lararium\.index lar:/);
     rmSync(join(dir, "seed.json"));
     expect(() => carryGenesisFloor({ genesisDir: dir, engine: "engine", plugins: "b".repeat(64) })).toThrow(/genesis-floor-uncarried.*build:genesis-release/);
   });

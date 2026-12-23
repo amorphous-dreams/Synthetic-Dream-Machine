@@ -13,7 +13,7 @@ function house(records = 40) {
   const tag = crypto.randomUUID(), title = (n: number) => `lar:///t/${tag}-${n}`;
   const record = (n: number) => ({ tiddler: { title: title(n), text: `body ${n}` } });
   const { mount, envelopes } = floorCutMembers(cutFloor({ engine: "engine", plugins: "f".repeat(64),
-    bags: { lares: Object.fromEntries(Array.from({ length: records }, (_, n) => [title(n), record(n)])), lararium: { [title(99)]: record(99) } } } as unknown as Parameters<typeof cutFloor>[0]));
+    bags: { ledger: Object.fromEntries(Array.from({ length: records }, (_, n) => [title(n), record(n)])), lararium: { [title(99)]: record(99) } } } as unknown as Parameters<typeof cutFloor>[0]));
   const serves = new Map<string, Uint8Array | Promise<never>>([...mount, ...envelopes].map(({ cid, bytes }) => [cid, bytes]));
   const members = [...serves] as [string, Uint8Array][];
   const pack = [casPackHeader(members), ...members.map(([, bytes]) => bytes)].flatMap((part) => [...part]);

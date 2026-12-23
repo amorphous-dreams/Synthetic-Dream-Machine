@@ -25,7 +25,7 @@ import { Repo, interpretAsDocumentId, type AutomergeUrl, type DocumentId, type P
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import * as mesh from "@lararium/mesh/deterministic-doc";
 import * as islandRepo from "@lararium/mesh/island-repo-door";
-import { LARES_DOC_URI } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { attachMessageChannelSync } from "@lararium/mesh/island-repo-door";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { hex } from "@lararium/mesh/crypto";
@@ -50,7 +50,7 @@ const settle = async <T,>(p: Promise<T>, ms: number): Promise<"ready" | "unavail
   Promise.race([p.then(() => "ready" as const, () => "unavailable" as const), new Promise<"timeout">((r) => setTimeout(() => r("timeout"), ms))]);
 
 /** A sealed registration of `bag` at `nexus` naming `docUrl`, as a hearth keeps it. */
-async function registration(nexus: string, docUrl: string, bag = LARES_DOC_URI) {
+async function registration(nexus: string, docUrl: string, bag = LARARIUM_DOC_URI) {
   const seed = new Uint8Array(32).fill(5);
   return signRealmBagRegistration({ realmId: nexus, bagUri: bag, docUrl, readTier: "contract" },
     [{ signer: hex(await ed.getPublicKeyAsync(seed)), sign: (b: Uint8Array) => ed.signAsync(b, seed).then(hex) }]);
@@ -114,7 +114,7 @@ describe("the lanes around the one guard", () => {
     const doc = mesh.deterministicDocUrl("a-retained-carried-canon");
     const dir = join(sealHome, "carried", carried, "nexus", "kahu-realm", carried);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, `${encodeURIComponent(LARES_DOC_URI)}.json`), JSON.stringify(await registration(carried, doc)));
+    writeFileSync(join(dir, `${encodeURIComponent(LARARIUM_DOC_URI)}.json`), JSON.stringify(await registration(carried, doc)));
     const ids = await kahuProtectedDocIds({ sealHome });
     expect(ids.has(idOf(doc)), "the carried home's kept canon is classed").toBe(true);
   });

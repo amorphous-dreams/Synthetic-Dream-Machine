@@ -28,7 +28,7 @@ async function house() {
   const ports = (caller: number | null, more: Partial<ReachedWikisPorts<string>> = {}): ReachedWikisPorts<string> => ({
     caller, worn: 0, siblings: [1],
     names: caller === 0 ? { faces: { mara: "default" }, visits: { self: 0, lit: { engineer: 1 }, dark: ["quiet"] } } : { faces: { engineer: "default" }, visits: { self: 1, lit: { mara: 0 }, dark: ["quiet"] } },
-    recipes: async () => new Map([["daemon", {}], ["notes", { label: "notes" }], ["lares", { label: "lares" }]]),
+    recipes: async () => new Map([["daemon", {}], ["notes", { label: "notes" }], ["lararium", { label: "lararium" }]]),
     bound: async () => ledgerWorkingLayers(ledger.doc()).map((l) => l.slug),
     seated: async (face, slug) => (await seatedWorkingLayers(face === 0 ? a : b, ledger.doc(), slug)).length > 0,
     realmOf: (slug) => (slug === "notes" ? "garden" : null),
@@ -45,11 +45,11 @@ describe("the wikis the lit faces reach", () => {
     const seen = await reachedWikis(ports(0));
     expect(seen.wikis.map(({ realm, slug, place, faces }) => [realm, slug, place, faces[0]])).toEqual([
       ["mara", "daemon", "mara:lar:///", "mara"], ["engineer", "daemon", "engineer:lar:///", "engineer"],
-      ["lares", "lares", "lar://lares/", "mara"], ["garden", "notes", "lar://notes/", "mara"], ["yard", "yard", "engineer:lar://yard/", "engineer"],
+      ["lararium", "lararium", "lar://lararium/", "mara"], ["garden", "notes", "lar://notes/", "mara"], ["yard", "yard", "engineer:lar://yard/", "engineer"],
     ]);
     expect(seen.locked).toEqual(["quiet"]);
     for (const wiki of seen.wikis) await wiki.open(wiki.faces[0]!);
-    expect(opened).toEqual([[0, null, undefined], [1, null, "engineer"], [0, "lares", undefined], [0, "notes", undefined], [1, "yard", "engineer"]]);
+    expect(opened).toEqual([[0, null, undefined], [1, null, "engineer"], [0, "lararium", undefined], [0, "notes", undefined], [1, "yard", "engineer"]]);
     lit.delete(1);
     expect([seen.stands("mara"), seen.stands("engineer")]).toEqual([true, false]);
   });
@@ -57,7 +57,7 @@ describe("the wikis the lit faces reach", () => {
   it("the sibling asks from its own seat, and the worn face's wikis read as another face's", async () => {
     const { ports } = await house();
     const seen = await reachedWikis(ports(1));
-    expect(Object.fromEntries(seen.wikis.map((w) => [w.realm, w.place]))).toMatchObject({ engineer: "engineer:lar:///", mara: "mara:lar:///", yard: "lar://yard/", lares: "mara:lar://lares/" });
+    expect(Object.fromEntries(seen.wikis.map((w) => [w.realm, w.place]))).toMatchObject({ engineer: "engineer:lar:///", mara: "mara:lar:///", yard: "lar://yard/", lares: "mara:lar://lararium/" });
     expect(seen.reach).toEqual({ faces: { engineer: "default" }, visits: { self: 1, lit: { mara: 0 }, dark: ["quiet"] } });
   });
 
@@ -66,15 +66,15 @@ describe("the wikis the lit faces reach", () => {
     const base = ports(0);
     const seen = await reachedWikis({ ...base, seated: async (face, slug) => { if (slug === "yard") throw new Error("two realms"); return base.seated(face, slug); } });
     expect(seen.unread).toEqual([{ wiki: "lar://yard/", reason: "no read of the seat of mara landed: two realms" }, { wiki: "lar://yard/", reason: "no read of the seat of engineer landed: two realms" }]);
-    expect(seen.wikis.map((w) => w.slug)).toEqual(["daemon", "daemon", "lares", "notes"]);
+    expect(seen.wikis.map((w) => w.slug)).toEqual(["daemon", "daemon", "lararium", "notes"]);
   });
 
   it("a face no label names answers to its ordinal, and a vessel that wears none still lists its recipes", async () => {
     const { ports } = await house();
     const plain = await reachedWikis(ports(0, { names: {} }));
-    expect(plain.wikis.map((w) => w.realm)).toEqual(["h0", "h1", "lares", "garden", "yard"]);
+    expect(plain.wikis.map((w) => w.realm)).toEqual(["h0", "h1", "lararium", "garden", "yard"]);
     expect([plain.asker, plain.wikis[0]!.place, plain.reach.faces], "no realm word folds back to an unlabelled asker, so its own wiki reads blank").toEqual(["h0", "lar:///", {}]);
     const bare = await reachedWikis(ports(null, { worn: null, siblings: [], names: {}, bound: async () => [] }));
-    expect(bare.wikis.map((w) => [w.slug, w.faces])).toEqual([["daemon", ["unworn"]], ["lares", ["unworn"]], ["notes", ["unworn"]]]);
+    expect(bare.wikis.map((w) => [w.slug, w.faces])).toEqual([["daemon", ["unworn"]], ["lararium", ["unworn"]], ["notes", ["unworn"]]]);
   });
 });

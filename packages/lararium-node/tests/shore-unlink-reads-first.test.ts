@@ -36,8 +36,8 @@ import type { CaptureOutcome, MovedFile } from "../src/disk-projector/entries.js
 let root = "";
 afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); root = ""; } });
 
-const BAG = "lares";
-const OTHER = "lararium";
+const BAG = "lararium";
+const OTHER = "sdm";
 const URI = "lar:///ha.ka.ba/probe/moved";
 const BODY = "# what the records say\n";
 const META = "title: lar:///ha.ka.ba/probe/moved\ntype: text/markdown\n";

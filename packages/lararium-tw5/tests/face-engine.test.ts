@@ -30,7 +30,7 @@ import { daemonFaceCanonBag, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
 import { floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
-import { LARES_BAG } from "@lararium/mesh/wiki-recipe";
+import { LARARIUM_BAG } from "@lararium/mesh/wiki-recipe";
 import { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, faceEngines, type FaceEngineSource } from "../src/face-engine.js";
 import { NoWorkingLayerRefusal } from "@lararium/mesh/composite-store";
 import { makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiFilterReactor, makeWikiRenderReactor } from "../src/tiddler-verbs.js";
@@ -275,12 +275,12 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
     const { docs, personal } = visited(repo);
     const SEED = "lar:///ha.ka.ba/lares/api/probe-noosphere-boot";
-    const floor = floorBagOfTiddlers("lares", { [SEED]: { tiddler: { title: SEED, text: "the house canon, off the floor" } } });
+    const floor = floorBagOfTiddlers("lararium", { [SEED]: { tiddler: { title: SEED, text: "the house canon, off the floor" } } });
     const recipe = { wikiSlug: "daemon", canonBag: daemonFaceCanonBag(R1) };
     const view = await composeCrossFaceView(await crossFaceViewSource({
       boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }), recipe,
       bind: async (slot) => { const handle = docs.get(slot); return handle ? { slot, handle } : null; },
-      floor: (slot) => (slot === LARES_BAG ? floor : null),
+      floor: (slot) => (slot === LARARIUM_BAG ? floor : null),
     }), { privateDocs: new Set([personal.documentId]) });
     downs.push(() => view.close());
     const get = makeTiddlerGetReactor(view as never);

@@ -133,7 +133,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
   let reached = 0;
   const houseLaw = new Set<string>(canonFloorOf(slug)), ownCanon = wikiCanonOf(recipe), composed = new Set<string>(expandRecipe(recipe));
   // THE HOUSE FLOOR REACHES EVERY WIKI (the-floor, `recipeFloorStack`): the stack the wiki reads, the canon floor by place
-  // unfolded above the oracle, so `lares` lays under a wiki whose recipe composes no live `lares` document.
+  // unfolded above the oracle, so `lararium` lays under a wiki whose recipe composes no live `lararium` document.
   for (const slot of recipeFloorStack(recipe)) {
     const kind = wikiSlotKindOf(slug, slot);
     if (kind === "temp" || slot === KAHUA_BAG || slot === DAEMON_BAG_ID) continue;

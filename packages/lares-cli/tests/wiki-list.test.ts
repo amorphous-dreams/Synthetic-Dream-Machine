@@ -7,7 +7,7 @@ import { afterEach, describe, test, expect, vi } from "vitest";
 
 const ANSWER = {
   wikis: [
-    { slug: "lares", uri: "lar:///ha.ka.ba/wikis/lares", automergeUrl: "automerge:abc", kind: "system", composition: "own", defaultDiffers: true },
+    { slug: "lararium", uri: "lar:///ha.ka.ba/wikis/lararium", automergeUrl: "automerge:abc", kind: "system", composition: "own", defaultDiffers: true },
     { slug: "plain", uri: "lar:///ha.ka.ba/wikis/plain", automergeUrl: null, kind: "system", composition: "default", canon: "floor" },
     { slug: "mine",  uri: "lar:///ha.ka.ba/wikis/mine",  automergeUrl: "automerge:def", kind: "user" },
     { slug: "bare",  uri: "lar:///ha.ka.ba/wikis/bare",  automergeUrl: null, kind: "user" },

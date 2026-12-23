@@ -31,7 +31,7 @@ import { islandWaveShore, openWaveChannel } from "../src/wave-shore.js";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
-import { CATALOG_DOC_URI, LARES_DOC_URI } from "@lararium/mesh/lar-uris";
+import { CATALOG_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { CATALOG_READ_ONLY, CATALOG_SLUG } from "../src/catalog-wiki.js";
 import { houseCanonIsHousehold, houseCanonSlugsSeated, seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
@@ -324,7 +324,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     await expect(makeTiddlerPutReactor(opts)({ recipe: SLUG, title: "Road.rendered", text: "hand" }, ctx())).rejects.toMatchObject({ reason: "rendered-derives" });
   }, 60_000);
   /** The house's law as the floor carries it: one `lares` record the live documents never touched. */
-  const laresFloor = () => floorBagOfTiddlers("lares", { "lar:///engine.record.reads": { tiddler: { title: "lar:///engine.record.reads", text: "the get door, off the floor" } } });
+  const laresFloor = () => floorBagOfTiddlers("lararium", { "lar:///engine.record.reads": { tiddler: { title: "lar:///engine.record.reads", text: "the get door, off the floor" } } });
   const readsLaw = async (deps: WikiEngineDeps) => {
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(deps, slug, need)); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
@@ -334,10 +334,10 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
 
   test("W7 RED: a household wiki whose island holds the live lares document reads the lares floor beneath it", async () => {
     const seated = houseCanonSlugsSeated(), household = houseCanonIsHousehold();
-    seatHouseCanon(["lares", ...seated], { household: true }); downs.push(() => { seatHouseCanon(seated, { household }); });
+    seatHouseCanon(["lararium", ...seated], { household: true }); downs.push(() => { seatHouseCanon(seated, { household }); });
     const w = sharedWiki();
     const live = w.repo.create<LarDoc>(emptyLarDoc());
-    const deps: WikiEngineDeps = { ...w.deps, held: (slot) => (slot === LARES_DOC_URI ? live : null), floorCanon: (bag) => (bag === LARES_DOC_URI ? laresFloor() : null) };
+    const deps: WikiEngineDeps = { ...w.deps, held: (slot) => (slot === LARARIUM_DOC_URI ? live : null), floorCanon: (bag) => (bag === LARARIUM_DOC_URI ? laresFloor() : null) };
     expect(await readsLaw(deps), "the held live document carries only edits; the floor answers beneath it").toBe("the get door, off the floor");
   }, 60_000);
 
@@ -345,7 +345,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const seated = houseCanonSlugsSeated(), household = houseCanonIsHousehold();
     seatHouseCanon(seated, { household: false }); downs.push(() => { seatHouseCanon(seated, { household }); });
     const w = sharedWiki();
-    const deps: WikiEngineDeps = { ...w.deps, floorCanon: (bag) => (bag === LARES_DOC_URI ? laresFloor() : null) };
+    const deps: WikiEngineDeps = { ...w.deps, floorCanon: (bag) => (bag === LARARIUM_DOC_URI ? laresFloor() : null) };
     expect(await readsLaw(deps)).toBe("the get door, off the floor");
   }, 60_000);
 

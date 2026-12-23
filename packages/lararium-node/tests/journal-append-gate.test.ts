@@ -27,13 +27,13 @@ describe("a projecting island's bag-projected event reaches the daemon journal",
   test("RED: the event an island posts over a laid mirror admits as the bag's entry", () => {
     const root = scratch();
     writeFileSync(join(root, "note.tid"), "title: note\n\nbody");
-    const { invocation, args } = routed(bagProjectedEvent("lar:///wiki", { bagId: "lares", path: root }));
-    expect(admitJournalAppend(invocation, args)).toEqual({ ok: true, append: { kind: "bag-projected", data: { bagId: "lares", path: root } } });
+    const { invocation, args } = routed(bagProjectedEvent("lar:///wiki", { bagId: "lararium", path: root }));
+    expect(admitJournalAppend(invocation, args)).toEqual({ ok: true, append: { kind: "bag-projected", data: { bagId: "lararium", path: root } } });
   });
 
   test("RED: an entry naming a mirror where no carrier stands refuses by name", () => {
     const empty = scratch();
-    const { invocation, args } = routed(bagProjectedEvent("lar:///wiki", { bagId: "lares", path: empty }));
+    const { invocation, args } = routed(bagProjectedEvent("lar:///wiki", { bagId: "lararium", path: empty }));
     const verdict = admitJournalAppend(invocation, args);
     expect(verdict.ok).toBe(false);
     expect(verdict.ok ? null : verdict.refusal).toBe("mirror-not-standing");
@@ -43,7 +43,7 @@ describe("a projecting island's bag-projected event reaches the daemon journal",
   test("RED: a journal-append placed by any requester but the projector refuses", () => {
     const root = scratch();
     writeFileSync(join(root, "note.tid"), "x");
-    const { args } = routed(bagProjectedEvent("lar:///wiki", { bagId: "lares", path: root }));
+    const { args } = routed(bagProjectedEvent("lar:///wiki", { bagId: "lararium", path: root }));
     const verdict = admitJournalAppend({ requestedBy: "wiki-surface", listenable: "projection:bag-projected" }, args);
     expect(verdict.ok ? null : verdict.refusal).toBe("not-a-projector");
     const offListenable = admitJournalAppend({ requestedBy: "disk-projector", listenable: "verse:click" }, args);
@@ -51,7 +51,7 @@ describe("a projecting island's bag-projected event reaches the daemon journal",
   });
 
   test("CONTROL: a malformed payload refuses as invalid, never as a projector refusal", () => {
-    const verdict = admitJournalAppend({ requestedBy: "disk-projector", listenable: "projection:bag-projected" }, { kind: "bag-projected", data: { bagId: "lares" } }, () => true);
+    const verdict = admitJournalAppend({ requestedBy: "disk-projector", listenable: "projection:bag-projected" }, { kind: "bag-projected", data: { bagId: "lararium" } }, () => true);
     expect(verdict.ok ? null : verdict.refusal).toBe("invalid-payload");
   });
 });

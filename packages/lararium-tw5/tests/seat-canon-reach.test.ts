@@ -1,6 +1,6 @@
 /**
  * seat-canon-reach.test — the AI seat never writes house canon live (reach-mu decision T4-2). The daemon mount holds the Kahu
- * chair and every seat call acts as the mount, so the Kahu predicate alone lets a seat-asked `lares put bag=lares` land. The
+ * chair and every seat call acts as the mount, so the Kahu predicate alone lets a seat-asked `lares put bag=lararium` land. The
  * asker's hand rides the verb context (`ctx.asker`, set by the vessel's door, never read off args), and a seat asker on a house
  * canon bag refuses `seat-canon-reach` before the Kahu read, naming the copy-up and offer road.
  *
@@ -26,7 +26,7 @@ import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 
-const LARES = bagUri("lares");
+const CANON = bagUri("lararium");
 const GARDEN = bagUri("garden");
 const WORKING = "lar:///ha.ka.ba/wikis/trove/working";
 const hand = { kind: "tw-local", instanceId: "test" } as const;
@@ -47,13 +47,13 @@ async function rig() {
   const repo = new Repo({ network: [] });
   const stores = new Map<string, AutomergeDocStore>();
   const composite = new CompositeStore();
-  for (const bag of [LARES, GARDEN, WORKING]) {
+  for (const bag of [CANON, GARDEN, WORKING]) {
     const store = new AutomergeDocStore(repo.create(emptyLarDoc()), bag);
     stores.set(bag, store);
     composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === WORKING });
   }
-  await stores.get(LARES)!.put({ tiddler: { title: "T", text: "T" }, meta: { changeId: "change:T" } }, hand);
-  const recipes = new Map<string, LarTiddlerRecord>([[recipeUri("catalog", "trove"), { tiddler: { title: recipeUri("catalog", "trove"), "bag-stack": `${LARES} ${WORKING}`, "writable-bag": WORKING } }]]);
+  await stores.get(CANON)!.put({ tiddler: { title: "T", text: "T" }, meta: { changeId: "change:T" } }, hand);
+  const recipes = new Map<string, LarTiddlerRecord>([[recipeUri("catalog", "trove"), { tiddler: { title: recipeUri("catalog", "trove"), "bag-stack": `${CANON} ${WORKING}`, "writable-bag": WORKING } }]]);
   const opts = async (): Promise<MemeVerbOptions> => ({
     composite,
     tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as unknown as MemeVerbOptions["tw5"],
@@ -70,14 +70,14 @@ const reasonOf = async (go: () => Promise<unknown>): Promise<string | null> => {
 };
 
 describe("seat-canon-reach — the AI seat never writes house canon live", () => {
-  test("RED: a seat-asked put bag=lares under the mount's Kahu chair refuses seat-canon-reach and moves no byte", async () => {
+  test("RED: a seat-asked put bag=lararium under the mount's Kahu chair refuses seat-canon-reach and moves no byte", async () => {
     const r = await rig();
     try {
       const before = r.heads();
-      const put = async () => makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lares", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "seat"));
+      const put = async () => makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lararium", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "seat"));
       expect(await reasonOf(put)).toBe("seat-canon-reach");
       expect(r.heads()).toEqual(before);
-      expect(await r.stores.get(LARES)!.get(URI)).toBeNull();
+      expect(await r.stores.get(CANON)!.get(URI)).toBeNull();
     } finally { await r.repo.shutdown(); }
   });
 
@@ -85,7 +85,7 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
     const r = await rig();
     try {
       let message = "";
-      try { await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lares", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "seat")); }
+      try { await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lararium", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "seat")); }
       catch (e) { message = e instanceof Error ? e.message : String(e); }
       expect(message).toMatch(/recipe=/);
       expect(message).toMatch(/lar:\/\/\/realm\.offer\.signs/);
@@ -96,10 +96,10 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
   test("RED: a seat-asked family delete and draft into house canon refuse seat-canon-reach", async () => {
     const r = await rig();
     try {
-      await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lares", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "cli"));
+      await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lararium", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "cli"));
       const before = r.heads();
-      expect(await reasonOf(async () => makeTiddlerDeleteReactor(await r.opts())({ title: URI, bag: "lares", because: "custody", family: true }, ctxOf(r.composite, "tiddler-delete", "seat")))).toBe("seat-canon-reach");
-      expect(await reasonOf(async () => makeDraftReactor({ composite: r.composite, tw5: undefined as never, kahuReach: await kahuHand() })({ tiddler: "T", toBag: LARES }, ctxOf(r.composite, "draft", "seat")))).toBe("seat-canon-reach");
+      expect(await reasonOf(async () => makeTiddlerDeleteReactor(await r.opts())({ title: URI, bag: "lararium", because: "custody", family: true }, ctxOf(r.composite, "tiddler-delete", "seat")))).toBe("seat-canon-reach");
+      expect(await reasonOf(async () => makeDraftReactor({ composite: r.composite, tw5: undefined as never, kahuReach: await kahuHand() })({ tiddler: "T", toBag: CANON }, ctxOf(r.composite, "draft", "seat")))).toBe("seat-canon-reach");
       expect(r.heads()).toEqual(before);
     } finally { await r.repo.shutdown(); }
   });
@@ -111,9 +111,9 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
         makeActionReactorFor(verb, { tw5, composite: r.composite, kahuReach: await kahuHand() })(args, ctxOf(r.composite, verb, "seat"));
       await r.stores.get(WORKING)!.put({ tiddler: { title: "W", text: "W" }, meta: { changeId: "change:W" } }, hand);
       const before = r.heads();
-      expect(await reasonOf(() => run("ADD", { title: "W", "from-bag": WORKING, "to-bag": LARES, "change-id": "c1" }))).toBe("seat-canon-reach");
+      expect(await reasonOf(() => run("ADD", { title: "W", "from-bag": WORKING, "to-bag": CANON, "change-id": "c1" }))).toBe("seat-canon-reach");
       expect(r.heads()).toEqual(before);
-      await run("COPY", { title: "T", "from-bag": LARES, "to-bag": GARDEN, "change-id": "c2" });
+      await run("COPY", { title: "T", "from-bag": CANON, "to-bag": GARDEN, "change-id": "c2" });
       expect(await r.stores.get(GARDEN)!.get("T")).toMatchObject({ tiddler: { text: "T" } });
     } finally { await r.repo.shutdown(); }
   });
@@ -125,8 +125,8 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
     });
     const routed = (verb: string, args: Record<string, unknown>) =>
       ({ requestId: "w1", title: "t", action: "wiki-act", args: { wiki: "trove", verb, args }, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "me", requestedAt: "" }) as unknown as Verb;
-    const into = routed("ADD", { title: "W", "from-bag": WORKING, "to-bag": LARES });
-    const out = routed("COPY", { title: "T", "from-bag": LARES, "to-bag": GARDEN });
+    const into = routed("ADD", { title: "W", "from-bag": WORKING, "to-bag": CANON });
+    const out = routed("COPY", { title: "T", "from-bag": CANON, "to-bag": GARDEN });
     expect(await reasonOf(() => dispatcher("seat").clearRouted(into))).toBe("seat-canon-reach");
     expect(await reasonOf(() => dispatcher("seat").clearRouted(out))).toBeNull();
     expect(await reasonOf(() => dispatcher("cli").clearRouted(into))).toBeNull();
@@ -137,8 +137,8 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
     for (const asker of ["cli", undefined] as const) {
       const r = await rig();
       try {
-        expect((await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lares", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", asker)))["decision"]).toBe("put");
-        expect(await r.stores.get(LARES)!.get(URI)).not.toBeNull();
+        expect((await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lararium", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", asker)))["decision"]).toBe("put");
+        expect(await r.stores.get(CANON)!.get(URI)).not.toBeNull();
       } finally { await r.repo.shutdown(); }
     }
   });
@@ -149,7 +149,7 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
       expect((await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "garden", because: "canon-copy-up", text: meme("/g") }, ctxOf(r.composite, "tiddler-put", "seat")))["decision"]).toBe("put");
       const up = await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: WORKING, because: "canon-copy-up", text: meme("/w") }, ctxOf(r.composite, "tiddler-put", "seat"));
       expect(up).toMatchObject({ decision: "put", bag: WORKING, layer: "working" });
-      expect(await r.stores.get(LARES)!.get(URI)).toBeNull();
+      expect(await r.stores.get(CANON)!.get(URI)).toBeNull();
     } finally { await r.repo.shutdown(); }
   });
 });
@@ -160,10 +160,10 @@ describe("seat-canon-reach guards shared tiers and publication (operator ruling 
     const seated = houseCanonSlugsSeated();
     try {
       seatHouseCanon(seated, { household: true });
-      for (const act of ["INGEST", "tiddler put", "tiddler delete", "draft", "ADD"]) expect(() => refuseSeatPublish(LARES, act, "seat"), act).not.toThrow();
-      for (const act of ["PUBLISH", "CAS CUT", "CID SIGN", "DREAMNET RELAY", "CREATE", "DROP"]) expect(() => refuseSeatPublish(LARES, act, "seat"), act).toThrow(/the AI seat never publishes house canon/);
+      for (const act of ["INGEST", "tiddler put", "tiddler delete", "draft", "ADD"]) expect(() => refuseSeatPublish(CANON, act, "seat"), act).not.toThrow();
+      for (const act of ["PUBLISH", "CAS CUT", "CID SIGN", "DREAMNET RELAY", "CREATE", "DROP"]) expect(() => refuseSeatPublish(CANON, act, "seat"), act).toThrow(/the AI seat never publishes house canon/);
       seatHouseCanon(seated);
-      expect(() => refuseSeatPublish(LARES, "INGEST", "seat")).toThrow(/seat-canon-reach/);
+      expect(() => refuseSeatPublish(CANON, "INGEST", "seat")).toThrow(/seat-canon-reach/);
     } finally { seatHouseCanon(seated); }
   });
 
@@ -175,7 +175,7 @@ describe("seat-canon-reach guards shared tiers and publication (operator ruling 
       routeFn: async () => ({}), localOf: () => true, surfaceOf: () => false, askerOf: () => "seat",
     });
     const routed = (verb: string) =>
-      ({ requestId: "w1", title: "t", action: "wiki-act", args: { wiki: "trove", verb, args: { title: "W", "from-bag": WORKING, "to-bag": LARES } }, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "me", requestedAt: "" }) as unknown as Verb;
+      ({ requestId: "w1", title: "t", action: "wiki-act", args: { wiki: "trove", verb, args: { title: "W", "from-bag": WORKING, "to-bag": CANON } }, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "me", requestedAt: "" }) as unknown as Verb;
     try {
       seatHouseCanon(seated, { household: true });
       expect(await reasonOf(() => dispatcher.clearRouted(routed("ADD")))).toBeNull();

@@ -271,7 +271,7 @@ describe("K10 — the seat entries project the roster: one owner", () => {
 });
 
 describe("K11 — one vessel binds a slug to one realm, and a seat in the realm's own Document decides the mount", () => {
-  const SLOT = wikiSlotUri("lares", "working");
+  const SLOT = wikiSlotUri("lararium", "working");
   /** A face's hive as a composition stands it: the working slot registered on the hive under the face's own bag Document. */
   async function composedFace(fill: number): Promise<{ readonly hive: KeyhiveProvider; readonly recompose: () => void }> {
     const hive = await face(fill);
@@ -283,17 +283,17 @@ describe("K11 — one vessel binds a slug to one realm, and a seat in the realm'
   test("a second face that holds no seat in the first face's realm founds no realm for a slug the ledger already binds, and mounts none", async () => {
     const steward = await composedFace(0x91), engineer = await composedFace(0x92);
     const ledger = memDoc();   // one vessel: every face reads the one ledger
-    const s = await faceWorkingLayerRealm(steward.hive, ledger, "lares", "group-steward", true);
-    expect(s).toBe(privateCabalRealmId("group-steward", "lares"));
-    expect(await faceWorkingLayerRealm(engineer.hive, ledger, "lares", "group-engineer", false), "no seat and no mint: no realm answers").toBeNull();
-    expect(await faceWorkingLayerRealm(engineer.hive, ledger, "lares", "group-engineer", true), "no seat, and the ledger binds the slug: the engineer founds no realm").toBeNull();
+    const s = await faceWorkingLayerRealm(steward.hive, ledger, "lararium", "group-steward", true);
+    expect(s).toBe(privateCabalRealmId("group-steward", "lararium"));
+    expect(await faceWorkingLayerRealm(engineer.hive, ledger, "lararium", "group-engineer", false), "no seat and no mint: no realm answers").toBeNull();
+    expect(await faceWorkingLayerRealm(engineer.hive, ledger, "lararium", "group-engineer", true), "no seat, and the ledger binds the slug: the engineer founds no realm").toBeNull();
     expect(ledgerWorkingLayers(ledger.d).map((b) => b.realmId), "ONE realm for the slug on this vessel").toEqual([s]);
-    await expect(standWorkingLayer(engineer.hive, ledger, "lares", "group-engineer")).rejects.toThrow(/working-layer-slug-bound/);
+    await expect(standWorkingLayer(engineer.hive, ledger, "lararium", "group-engineer")).rejects.toThrow(/working-layer-slug-bound/);
     // A wear recomposes each face's hive; the steward finds its own again and the engineer still mounts none.
     steward.recompose(); engineer.recompose();
-    expect(await faceWorkingLayerRealm(steward.hive, ledger, "lares", "group-steward", false)).toBe(s);
-    expect(await faceWorkingLayerRealm(engineer.hive, ledger, "lares", "group-engineer", true)).toBeNull();
-    expect([...workingLayerSeats(ledger.d, s!, "lares").keys()], "the engineer's ask drops no seat entry of the steward's realm").toEqual(["group-steward"]);
+    expect(await faceWorkingLayerRealm(steward.hive, ledger, "lararium", "group-steward", false)).toBe(s);
+    expect(await faceWorkingLayerRealm(engineer.hive, ledger, "lararium", "group-engineer", true)).toBeNull();
+    expect([...workingLayerSeats(ledger.d, s!, "lararium").keys()], "the engineer's ask drops no seat entry of the steward's realm").toEqual(["group-steward"]);
     // A slug no face of the vessel stood still founds under the face that stands it first.
     expect(await faceWorkingLayerRealm(engineer.hive, ledger, "garden", "group-engineer", true), "CONTROL: the first face to stand a wiki founds its cabal of one").toBe(privateCabalRealmId("group-engineer", "garden"));
   });
@@ -312,45 +312,45 @@ describe("K11 — one vessel binds a slug to one realm, and a seat in the realm'
   test("a seat reads its hand: the owner and a writer write, a reader reads and never writes", async () => {
     const steward = await composedFace(0x95), engineer = await face(0x96), referee = await face(0x97);
     const ledger = memDoc();
-    const s = await faceWorkingLayerRealm(steward.hive, ledger, "lares", "group-steward", true);
+    const s = await faceWorkingLayerRealm(steward.hive, ledger, "lararium", "group-steward", true);
     const eng = await introduce(steward.hive, engineer), ref = await introduce(steward.hive, referee);
-    await landWorkingLayer({ slug: "lares" }, [{ face: "group-engineer", agentHex: eng, access: "write" }, { face: "group-referee", agentHex: ref, access: "read" }], { provider: steward.hive, ledger, ownerFace: "group-steward" });
-    const keyDoc = workingLayerKeyDocs(ledger.d, s!, "lares")[0]!;
-    for (const [hive, id] of [[engineer, eng], [referee, ref]] as const) { await hive.ingestPeerEvents(await steward.hive.eventsForPeer(id)); adoptWorkingLayer(hive, "lares", keyDoc); }
-    expect(await workingLayerWriterSeat(steward.hive, ledger.d, "lares"), "the owner writes").toBe(true);
-    expect(await workingLayerWriterSeat(engineer, ledger.d, "lares"), "a face seated as a writer writes").toBe(true);
-    expect(await faceWorkingLayerRealm(referee, ledger, "lares", "group-referee", true), "a reader mounts the realm that seats it").toBe(s);
-    expect(await workingLayerWriterSeat(referee, ledger.d, "lares"), "a reader holds no writer's seat").toBe(false);
-    expect(await workingLayerWriterSeat(await face(0x98), ledger.d, "lares"), "a face no realm seats holds none").toBe(false);
+    await landWorkingLayer({ slug: "lararium" }, [{ face: "group-engineer", agentHex: eng, access: "write" }, { face: "group-referee", agentHex: ref, access: "read" }], { provider: steward.hive, ledger, ownerFace: "group-steward" });
+    const keyDoc = workingLayerKeyDocs(ledger.d, s!, "lararium")[0]!;
+    for (const [hive, id] of [[engineer, eng], [referee, ref]] as const) { await hive.ingestPeerEvents(await steward.hive.eventsForPeer(id)); adoptWorkingLayer(hive, "lararium", keyDoc); }
+    expect(await workingLayerWriterSeat(steward.hive, ledger.d, "lararium"), "the owner writes").toBe(true);
+    expect(await workingLayerWriterSeat(engineer, ledger.d, "lararium"), "a face seated as a writer writes").toBe(true);
+    expect(await faceWorkingLayerRealm(referee, ledger, "lararium", "group-referee", true), "a reader mounts the realm that seats it").toBe(s);
+    expect(await workingLayerWriterSeat(referee, ledger.d, "lararium"), "a reader holds no writer's seat").toBe(false);
+    expect(await workingLayerWriterSeat(await face(0x98), ledger.d, "lararium"), "a face no realm seats holds none").toBe(false);
   });
 
   test("a share over a wiki both faces MOUNT seats the member in the realm's key Document, though each composition mapped the slot on a Document of its own", async () => {
     const steward = await composedFace(0x9a), engineer = await composedFace(0x9b);
     const ledger = memDoc();
-    const s = await faceWorkingLayerRealm(steward.hive, ledger, "lares", "group-steward", true);
-    const keyDoc = workingLayerKeyDocs(ledger.d, s!, "lares")[0]!;
+    const s = await faceWorkingLayerRealm(steward.hive, ledger, "lararium", "group-steward", true);
+    const keyDoc = workingLayerKeyDocs(ledger.d, s!, "lararium")[0]!;
     // A LATER COMPOSITION: each hive maps the working slot on its own bag Document again, as the mounted wiki's slots register.
     steward.recompose(); engineer.recompose();
     const engOnSteward = await introduce(steward.hive, engineer.hive);
-    await landWorkingLayer({ slug: "lares" }, [{ face: "group-engineer", agentHex: engOnSteward, access: "write" }], { provider: steward.hive, ledger, ownerFace: "group-steward" });
+    await landWorkingLayer({ slug: "lararium" }, [{ face: "group-engineer", agentHex: engOnSteward, access: "write" }], { provider: steward.hive, ledger, ownerFace: "group-steward" });
     expect(steward.hive.docIdOfBag(SLOT)?.replace(/^0x/, ""), "the owner's working bag rides the realm's key Document").toBe(keyDoc);
     await engineer.hive.ingestPeerEvents(await steward.hive.eventsForPeer(engOnSteward));
-    expect(await faceWorkingLayerRealm(engineer.hive, ledger, "lares", "group-engineer", true), "the engineer's seat stands in the realm's own Document").toBe(s);
+    expect(await faceWorkingLayerRealm(engineer.hive, ledger, "lararium", "group-engineer", true), "the engineer's seat stands in the realm's own Document").toBe(s);
     expect(engineer.hive.docIdOfBag(SLOT)?.replace(/^0x/, ""), "and its working bag rides that Document too").toBe(keyDoc);
-    expect(await workingLayerWriterSeat(engineer.hive, ledger.d, "lares")).toBe(true);
+    expect(await workingLayerWriterSeat(engineer.hive, ledger.d, "lararium")).toBe(true);
   });
 
   test("CONTROL: a face the owner seats by a share mounts the owner's realm and founds none", async () => {
     const steward = await composedFace(0x93), engineer = await face(0x94);
     const ledger = memDoc();
-    const s = await faceWorkingLayerRealm(steward.hive, ledger, "lares", "group-steward", true);
+    const s = await faceWorkingLayerRealm(steward.hive, ledger, "lararium", "group-steward", true);
     // THE SHARE DOOR: the owner seats the engineer in its realm's Document; the engineer's hive ingests the seat and adopts the key.
     const engOnSteward = await introduce(steward.hive, engineer);
-    const landed = await landWorkingLayer({ slug: "lares" }, [{ face: "group-engineer", agentHex: engOnSteward, access: "write" }], { provider: steward.hive, ledger, ownerFace: "group-steward" });
+    const landed = await landWorkingLayer({ slug: "lararium" }, [{ face: "group-engineer", agentHex: engOnSteward, access: "write" }], { provider: steward.hive, ledger, ownerFace: "group-steward" });
     expect(landed.realmId).toBe(s);
     await engineer.ingestPeerEvents(await steward.hive.eventsForPeer(engOnSteward));
-    adoptWorkingLayer(engineer, "lares", workingLayerKeyDocs(ledger.d, s!, "lares")[0]!);
-    expect(await faceWorkingLayerRealm(engineer, ledger, "lares", "group-engineer", true), "a seated face mounts the realm that seats it and founds none").toBe(s);
+    adoptWorkingLayer(engineer, "lararium", workingLayerKeyDocs(ledger.d, s!, "lararium")[0]!);
+    expect(await faceWorkingLayerRealm(engineer, ledger, "lararium", "group-engineer", true), "a seated face mounts the realm that seats it and founds none").toBe(s);
     expect(ledgerWorkingLayers(ledger.d).map((b) => b.realmId)).toEqual([s]);
   });
 });

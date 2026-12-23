@@ -210,7 +210,7 @@ test("E10 empty corpus fails visibly", () => {
   const r = fixture({}); assert.equal(r.status, 1); assert.match(r.stdout + r.stderr, /the corpus read nothing/);
 });
 
-const canon = (body) => fixture({ "bags/lares/ha.ka.ba/lares/api/pono/a.mem": body });
+const canon = (body) => fixture({ "bags/lararium/ha.ka.ba/lares/api/pono/a.mem": body });
 const tests = (body) => fixture({ "packages/example/tests/a.test.ts": body });
 const upgrade = (body) => fixture({ "packages/example/src/a.ts": body });
 test("E11 retired-test: a retired-name title, a mutation comment and a retired-name list read; present tests do not", () => {
@@ -241,29 +241,29 @@ test("E12 upgrade-delete: an upgrade handler that deletes a store or a record re
 test("E13 canon-history: a history word in live canon reads; present canon and a record carrier do not", () => {
   assert.equal(scanCanonText("a.mem", "The island formerly held its own timer.").length, 1);
   assert.equal(scanCanonText("a.mem", "That route is no longer reachable.").length, 1);
-  const r = canon("A line.\nThe gate used to read the old column.\n"); assert.equal(r.status, 1); assert.match(r.stdout, /canon-history +bags\/lares\/ha\.ka\.ba\/lares\/api\/pono\/a\.mem:2/);
+  const r = canon("A line.\nThe gate used to read the old column.\n"); assert.equal(r.status, 1); assert.match(r.stdout, /canon-history +bags\/lararium\/ha\.ka\.ba\/lares\/api\/pono\/a\.mem:2/);
   // CONTROL: present-tense canon and a hyphenated refusal code read nothing; a record carrier under docs/ stays out of the corpus.
   assert.deepEqual(scanCanonText("a.mem", "The island holds its own timer. The refusal code bag-retired names its cure."), []);
   const c = canon("The gate reads the current column.\n"); assert.equal(c.status, 0, c.stdout + c.stderr); assert.match(c.stdout, /canon-history 0\/0/);
-  const record = fixture({ "bags/lares/ha.ka.ba/lares/docs/pono/a.mem": "The gate used to read the old column.\n", "tools/a.mjs": "const x = 1;" });
+  const record = fixture({ "bags/lararium/ha.ka.ba/lares/docs/pono/a.mem": "The gate used to read the old column.\n", "tools/a.mjs": "const x = 1;" });
   assert.equal(record.status, 0, record.stdout + record.stderr);
 });
 test("E13b canon-narration: a line in the api canon that tells how the house came to stand reads; the standing relation and a docs record do not", () => {
   for (const body of ["kilo carries the duty in `herm-eyes`'s place.", "The pass replaces `talos-ears`.", "The listener burned into kilo as a pass.", "which the old era burned.", "The earlier model let a miner race behind.", "A rolling window stands STRUCK.", "The regex reader burned whole.", "The arm's own land ask burned.", "The old palaces have been burned."]) {
     assert.equal(scanCanonNarrationText("a.mem", body).length, 1, body);
   }
-  const r = canon("A line.\nThe talos pass, folded into kilo from talos-ears, hears runs.\n"); assert.equal(r.status, 1); assert.match(r.stdout, /canon-narration +bags\/lares\/ha\.ka\.ba\/lares\/api\/pono\/a\.mem:2/);
+  const r = canon("A line.\nThe talos pass, folded into kilo from talos-ears, hears runs.\n"); assert.equal(r.status, 1); assert.match(r.stdout, /canon-narration +bags\/lararium\/ha\.ka\.ba\/lares\/api\/pono\/a\.mem:2/);
   // CONTROL: the standing relation reads nothing, a present-law replace reads nothing, and a docs record and a mesh record stay out of the corpus.
   const lawful = "The talos pass hears runs where the forge's pointer names it. A put replaces the record whole. The passphrase relights the struck fire; a later act supersedes a lift at an earlier epoch.\n";
   assert.deepEqual(scanCanonNarrationText("a.mem", lawful), []);
   const c = canon(lawful); assert.equal(c.status, 0, c.stdout + c.stderr); assert.match(c.stdout, /canon-narration 0\/0/);
-  const outside = fixture({ "bags/lares/ha.ka.ba/lares/api/pono/a.mem": lawful, "bags/lares/ha.ka.ba/lares/docs/pono/b.mem": "which the old era burned.\n", "bags/lararium/ha.ka.ba/lararium/mesh/c.mem": "kilo carries it in `herm-eyes`'s place.\n" });
+  const outside = fixture({ "bags/lararium/ha.ka.ba/lares/api/pono/a.mem": lawful, "bags/lararium/ha.ka.ba/lares/docs/pono/b.mem": "which the old era burned.\n", "bags/lararium/ha.ka.ba/lararium/mesh/c.mem": "kilo carries it in `herm-eyes`'s place.\n" });
   assert.equal(outside.status, 0, outside.stdout + outside.stderr);
 });
 test("E14 a class whose corpus holds no file reads blind", () => {
   assert.deepEqual(blindClasses(["tools/a.mjs", "packages/x/src/a.ts"]), ["retired-test", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"]);
   assert.deepEqual(blindClasses([]), ["old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"]);
-  assert.deepEqual(blindClasses(["packages/x/tests/a.test.ts", "packages/x/src/a.ts", "bags/lares/ha.ka.ba/lares/api/a.mem"]), []);
+  assert.deepEqual(blindClasses(["packages/x/tests/a.test.ts", "packages/x/src/a.ts", "bags/lararium/ha.ka.ba/lares/api/a.mem"]), []);
 });
 test("E15 a comment that names its lane, wave or slice is narration; the lowercase domain words are not", () => {
   for (const body of ["// Wave C swaps the face in here.", "/* the seed (slice 2: genesis is data) */", "// since this lane touches only one file", "// Slice 5 lands the act.", "// This lane runs the e2e sets alone."]) {
@@ -290,7 +290,7 @@ test("E17 canon-dated-history: a history verb beside an ISO date reads in live c
   for (const body of ["The engine landed 2026-07-02.", "(collisions removed 2026-06-04)", "the attribute form retired 2026-06-12.", "2026-09-18: the fork was cured."]) {
     assert.equal(scanCanonDatedText("a.mem", body).length, 1, body);
   }
-  const r = canon("A line.\nThe engine landed 2026-07-02.\n"); assert.equal(r.status, 1); assert.match(r.stdout, /canon-dated-history +bags\/lares\/ha\.ka\.ba\/lares\/api\/pono\/a\.mem:2/);
+  const r = canon("A line.\nThe engine landed 2026-07-02.\n"); assert.equal(r.status, 1); assert.match(r.stdout, /canon-dated-history +bags\/lararium\/ha\.ka\.ba\/lares\/api\/pono\/a\.mem:2/);
   // THE MARKER EXEMPTION. A date beside a ruling or correction marker (`RULED`, `ruling`, `CORRECTION`, `CORRECTED`)
   // carries provenance, so it reads nothing even where a history verb sits beside it; the same line without the
   // marker reads red. A date far from any history verb, and a record carrier under docs/, read nothing.
@@ -305,7 +305,7 @@ test("E17 canon-dated-history: a history verb beside an ISO date reads in live c
   assert.equal(scanCanonDatedText("a.mem", "RULED (2026-09-18). Elsewhere the engine landed 2026-07-02.").length, 1);
   assert.deepEqual(scanCanonDatedText("a.mem", "The lease holds its own causal clock (2026-09-18) and never reads a wall."), []);
   const c = canon("The identity model stands RULED (operator, 2026-06-24).\n"); assert.equal(c.status, 0, c.stdout + c.stderr); assert.match(c.stdout, /canon-dated-history 0\/0/);
-  const record = fixture({ "bags/lares/ha.ka.ba/lares/docs/pono/a.mem": "The engine landed 2026-07-02.\n", "tools/a.mjs": "const x = 1;" });
+  const record = fixture({ "bags/lararium/ha.ka.ba/lares/docs/pono/a.mem": "The engine landed 2026-07-02.\n", "tools/a.mjs": "const x = 1;" });
   assert.equal(record.status, 0, record.stdout + record.stderr);
 });
 test("E18 canon-dated-meta: an authored date key in a live canon meta reads; a ruling dated in the body and a record carrier's dated meta do not", () => {
@@ -313,17 +313,17 @@ test("E18 canon-dated-meta: an authored date key in a live canon meta reads; a r
   for (const line of ['written = "2026-06-12"', 'status-date = "2026-09-08"', 'revised-on = "2026-10-01"', 'date = "x"', 'proposed-on = "2026-11-01"', 'created = "2026-05-01"', 'revision-note = "minted"', 'role = "the plane, cut 2026-06-06"', 'status-why = "open until 2026-11"']) {
     assert.equal(scanCanonMetaText("a.mem", meta(line)).length, 1, line);
   }
-  const r = canon(meta('written = "2026-06-12"')); assert.equal(r.status, 1); assert.match(r.stdout, /canon-dated-meta +bags\/lares\/ha\.ka\.ba\/lares\/api\/pono\/a\.mem:5/);
+  const r = canon(meta('written = "2026-06-12"')); assert.equal(r.status, 1); assert.match(r.stdout, /canon-dated-meta +bags\/lararium\/ha\.ka\.ba\/lares\/api\/pono\/a\.mem:5/);
   // CONTROL: a present meta, a ruling line dated in the body, and a docs record's dated meta read nothing.
   assert.deepEqual(scanCanonMetaText("a.mem", meta('role = "the law holds"') + "Operator ruling 2026-06-12: the law holds.\n"), []);
   const c = canon(meta('role = "the law holds"')); assert.equal(c.status, 0, c.stdout + c.stderr); assert.match(c.stdout, /canon-dated-meta 0\/0/);
-  const record = fixture({ "bags/lares/ha.ka.ba/lares/docs/pono/a.mem": meta('written = "2026-06-12"'), "tools/a.mjs": "const x = 1;" });
+  const record = fixture({ "bags/lararium/ha.ka.ba/lares/docs/pono/a.mem": meta('written = "2026-06-12"'), "tools/a.mjs": "const x = 1;" });
   assert.equal(record.status, 0, record.stdout + record.stderr);
 });
 test("E19 canon corpus reads the cli surface: a history word in a cli meme reads; a docs record beside it does not", () => {
-  const r = fixture({ "bags/lares/ha.ka.ba/lares/cli/door.mem": "A door.\nThe old name was renamed to the new one.\n" });
-  assert.equal(r.status, 1); assert.match(r.stdout, /canon-history +bags\/lares\/ha\.ka\.ba\/lares\/cli\/door\.mem:2/);
-  const c = fixture({ "bags/lares/ha.ka.ba/lares/cli/door.mem": "A door answers its own name.\n" }); assert.equal(c.status, 0, c.stdout + c.stderr);
+  const r = fixture({ "bags/lararium/ha.ka.ba/lares/cli/door.mem": "A door.\nThe old name was renamed to the new one.\n" });
+  assert.equal(r.status, 1); assert.match(r.stdout, /canon-history +bags\/lararium\/ha\.ka\.ba\/lares\/cli\/door\.mem:2/);
+  const c = fixture({ "bags/lararium/ha.ka.ba/lares/cli/door.mem": "A door answers its own name.\n" }); assert.equal(c.status, 0, c.stdout + c.stderr);
 });
 
 test("E12 clock-timer: an unmarked timer reds, a marked one counts, the ceiling only falls", () => {

@@ -59,7 +59,7 @@ const bagsOf = (r: { json: Record<string, unknown> | null }): string[] =>
   ((dataOf(r)["bags"] ?? []) as Array<Record<string, unknown>>).map((b) => String(b["bag"]));
 /** The bags a listing names, minus the live system canon the Kahu realm (the charter-derived realm) always lists. */
 const userBagsOf = (r: { json: Record<string, unknown> | null }): string[] =>
-  bagsOf(r).filter((bag) => bag !== "lar:///ha.ka.ba/bags/lares" && bag !== "lar:///ha.ka.ba/bags/lararium");
+  bagsOf(r).filter((bag) => bag !== "lar:///ha.ka.ba/bags/lararium");
 const entriesOf = (r: { json: Record<string, unknown> | null }): Array<Record<string, unknown>> =>
   (dataOf(r)["bags"] ?? []) as Array<Record<string, unknown>>;
 
@@ -80,9 +80,9 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     charterRealm = String(dataOf(list)["realm"] ?? "");
     expect(charterRealm.length).toBeGreaterThan(0);
     expect(dataOf(list)["realms"]).toEqual([charterRealm]);
-    // The live system canon rests in the Kahu realm, which IS the charter-derived realm: it lists `lares` and `lararium`
+    // The live system canon rests in the Kahu realm, which IS the charter-derived realm: it lists `lararium`
     // beside any user bag. The relation here keeps a user bag.
-    expect(bagsOf(list)).toEqual(expect.arrayContaining(["lar:///ha.ka.ba/bags/lares", "lar:///ha.ka.ba/bags/lararium"]));
+    expect(bagsOf(list)).toEqual(expect.arrayContaining(["lar:///ha.ka.ba/bags/lararium"]));
     const mint = await A!.cli(["lar:///carriage.bag.creates", `bag=${LARES_BAG}`, "yes=true", "json=true"]);
     expect(mint.json?.["ok"], said(mint)).toBe(true);
     const file = join(A!.root, "realms-stage-minutes.mem");

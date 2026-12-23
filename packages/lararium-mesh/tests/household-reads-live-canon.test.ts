@@ -14,7 +14,7 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { seatHouseCanon, requireKahuReach } from "../src/kahu-canon-reach.js";
 import { DAEMON_WIKI_SLUG, FLOOR_BAG, expandRecipe, recipeFloorStack } from "../src/wiki-recipe.js";
-import { LARES_DOC_URI, LARARIUM_DOC_URI } from "../src/lar-uris.js";
+import { LARARIUM_DOC_URI } from "../src/lar-uris.js";
 import { FLOOR_MANIFEST_FORMAT, floorBagsFor, type IndexedFloor } from "../src/floor-manifest.js";
 import { floorBagOfTiddlers } from "../src/floor-bag.js";
 import { householdHand, strangerHand } from "./kahu-reach-fixture.js";
@@ -23,38 +23,36 @@ afterEach(() => { seatHouseCanon([]); });
 
 const recipe = (wikiSlug: string) => ({ wikiSlug }) as Parameters<typeof expandRecipe>[0];
 const floor: IndexedFloor = {
-  manifest: { format: FLOOR_MANIFEST_FORMAT, engine: "e".repeat(64), plugins: "p".repeat(64), records: { lararium: "1".repeat(64), lares: "2".repeat(64) } },
+  manifest: { format: FLOOR_MANIFEST_FORMAT, engine: "e".repeat(64), plugins: "p".repeat(64), records: { lararium: "1".repeat(64) } },
   indexes: {},
   bags: {
     lararium: floorBagOfTiddlers("lararium", { "lar:///ha.ka.ba/lararium/x": { tiddler: { title: "lar:///ha.ka.ba/lararium/x" } } }),
-    lares: floorBagOfTiddlers("lares", { "lar:///ha.ka.ba/lares/x": { tiddler: { title: "lar:///ha.ka.ba/lares/x" } } }),
   },
 };
 
 describe("a household's recipes read live canon", () => {
-  test("RED: every wiki composes the live house canon its place admits, just above the oracle; the hearth wiki composes lares and lararium", () => {
+  test("RED: every wiki composes the live house canon its place admits, just above the oracle", () => {
     seatHouseCanon([], { household: true });
     const engineer = expandRecipe(recipe("engineer"));
-    expect(engineer.slice(-2)).toEqual([LARES_DOC_URI, FLOOR_BAG]);
-    expect(engineer).not.toContain(LARARIUM_DOC_URI);
+    expect(engineer.slice(-2)).toEqual([LARARIUM_DOC_URI, FLOOR_BAG]);
     const hearth = expandRecipe(recipe(DAEMON_WIKI_SLUG));
-    expect(hearth.indexOf(LARES_DOC_URI)).toBeLessThan(hearth.indexOf(FLOOR_BAG));
+    expect(hearth.indexOf(LARARIUM_DOC_URI)).toBeGreaterThan(-1);
     expect(hearth.indexOf(LARARIUM_DOC_URI)).toBeLessThan(hearth.indexOf(FLOOR_BAG));
-    // The lares wiki's own canon keeps its higher seat, laid once.
-    const lares = expandRecipe(recipe("lares"));
-    expect(lares.filter((s) => s === LARES_DOC_URI)).toHaveLength(1);
-    expect(recipeFloorStack(recipe("engineer")).filter((s) => s === LARES_DOC_URI)).toHaveLength(1);
+    // The lararium wiki's own canon keeps its higher seat, laid once.
+    const own = expandRecipe(recipe("lararium"));
+    expect(own.filter((s) => s === LARARIUM_DOC_URI)).toHaveLength(1);
+    expect(recipeFloorStack(recipe("engineer")).filter((s) => s === LARARIUM_DOC_URI)).toHaveLength(1);
   });
 
   test("CONTROL: a vessel off any checkout (a shared tier) composes no live house canon in a plain wiki; the floor serves it", () => {
     seatHouseCanon([]);
-    expect(expandRecipe(recipe("engineer"))).not.toContain(LARES_DOC_URI);
+    expect(expandRecipe(recipe("engineer"))).not.toContain(LARARIUM_DOC_URI);
   });
 
   test("the floor stands beneath every live document: each wiki's oracle face lays the bags its place admits, live or not", () => {
     seatHouseCanon([], { household: true });
-    expect(floorBagsFor(floor, DAEMON_WIKI_SLUG)).toEqual([floor.bags["lararium"], floor.bags["lares"]]);
-    expect(floorBagsFor(floor, "engineer")).toEqual([floor.bags["lares"]]);
+    expect(floorBagsFor(floor, DAEMON_WIKI_SLUG)).toEqual([floor.bags["lararium"]]);
+    expect(floorBagsFor(floor, "engineer")).toEqual([floor.bags["lararium"]]);
   });
 
   // EDIT PARTS FROM PUBLISH (work/edit-not-publish): the household edit cap carries the checkout wave the seat's INGEST bridge once
@@ -64,11 +62,11 @@ describe("a household's recipes read live canon", () => {
     const household = await householdHand();
     try {
       seatHouseCanon([], { household: true });
-      await expect(requireKahuReach(LARES_DOC_URI, household, "INGEST", "cli")).resolves.toBeUndefined();
-      await expect(requireKahuReach(LARES_DOC_URI, household, "DROP", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
-      await expect(requireKahuReach(LARES_DOC_URI, stranger, "INGEST", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
+      await expect(requireKahuReach(LARARIUM_DOC_URI, household, "INGEST", "cli")).resolves.toBeUndefined();
+      await expect(requireKahuReach(LARARIUM_DOC_URI, household, "DROP", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
+      await expect(requireKahuReach(LARARIUM_DOC_URI, stranger, "INGEST", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
       seatHouseCanon([]);
-      await expect(requireKahuReach(LARES_DOC_URI, stranger, "INGEST", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
+      await expect(requireKahuReach(LARARIUM_DOC_URI, stranger, "INGEST", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
     } finally { seatHouseCanon([]); }
   });
 });

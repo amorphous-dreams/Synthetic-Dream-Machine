@@ -104,7 +104,7 @@ const outputOf = (answer: Record<string, unknown>): Record<string, unknown> =>
 describe("one ask visits every wiki, on a real vessel", () => {
   test("the call answers from each wiki under an address that reads back, a card reads, and a slip refuses by name", async () => {
     const at = await stageFounded();
-    const first = await composeLit(at, "lares");
+    const first = await composeLit(at, "lararium");
     const slugs = ["harbor", "notes", "quay", "yard"];
     for (const slug of slugs) {
       const minted = await askVerb(at, first.vessel, "init-wiki", { slug });

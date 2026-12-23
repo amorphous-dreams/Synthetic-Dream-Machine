@@ -38,7 +38,7 @@ export type Cap = VerbContext["cap"];
 export type By = Cap | Partial<VerbContext>;
 
 export const DAEMON = bagUri("daemon");
-export const CANON = bagUri("lares");
+export const CANON = bagUri("lararium");
 export const PERSONAL = "lar:///ha.ka.ba/wikis/daemon/personal";
 export const SEALED = bagUri("sealed");
 export const WORKING_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";

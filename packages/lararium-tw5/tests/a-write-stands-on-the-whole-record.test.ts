@@ -9,7 +9,7 @@ import { ManualBoundary, shoreRig, turns, workingBag } from "./wiki-shore-rig.js
 
 const T = "Canon note", type = "text/vnd.tiddlywiki";
 const entry = { tiddler: { title: T, type, text: "canon's own words" }, meta: {} } as never;
-const cid = floorBagOfTiddlers("lares", { [T]: entry }).cidOf(T)!, bytes = floorEnvelopeBytes(entry);
+const cid = floorBagOfTiddlers("lararium", { [T]: entry }).cidOf(T)!, bytes = floorEnvelopeBytes(entry);
 const header = { title: T, type, [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" };
 const held = async (asked: string): Promise<Uint8Array | null> => asked === cid ? bytes : null;
 

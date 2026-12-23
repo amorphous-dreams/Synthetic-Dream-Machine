@@ -26,7 +26,7 @@ function mount() {
   return { host, sink, pane, done: () => host.remove() };
 }
 const frame = (rev: number, html: string, sensed: Record<string, number> = {}): LarSurfaceFrame => ({
-  type: LAR_FRAME, wikiUri: "lar:///wiki/lares", cameraId: LAR_CAMERA_STORY, mountEpoch: 1, surface: "lares",
+  type: LAR_FRAME, wikiUri: "lar:///wiki/lararium", cameraId: LAR_CAMERA_STORY, mountEpoch: 1, surface: "lararium",
   keys: [{ key: LAR_KEY_SURFACE, rev, html }], sensedRevision: sensed,
 });
 

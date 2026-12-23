@@ -26,7 +26,7 @@ import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const DAEMON = bagUri("daemon");
-const CANON = bagUri("lares");
+const CANON = bagUri("lararium");
 const WORKING_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 const A = { recipe: "default" } as const;
 type Cap = VerbContext["cap"];

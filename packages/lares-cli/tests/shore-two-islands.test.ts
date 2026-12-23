@@ -51,7 +51,7 @@ function settleIsland(kindOf: (uri: string) => "settled" | "elsewhere" | "supers
   };
 }
 
-const wikiTiddler = { bagId: "lar:///ha.ka.ba/bags/lares", uri: "lar:///a/w", path: "/m/w.mem" };
+const wikiTiddler = { bagId: "lar:///ha.ka.ba/bags/lararium", uri: "lar:///a/w", path: "/m/w.mem" };
 const daemonEntry = { bagId: "lar:///ha.ka.ba/wikis/daemon/working", uri: "lar:///a/d", path: "/m/d.mem" };
 
 describe("the list reads both islands as one shore", () => {
@@ -119,14 +119,14 @@ describe("sense and settle reach both islands", () => {
   test("settle: where no open wiki reads the bag, the bag's own wiki gets asked last, and only then", async () => {
     const herm: Island = () => ({ ok: false, op: "settle", refusal: "bag-unmounted", why: "mounts no layer" });
     const reads = settleIsland(() => "settled"), roster = ["wiki:works", "daemon"];
-    const settle = (v: ReturnType<typeof vessel>) => askShore({ op: "settle", bag: "lar:///ha.ka.ba/bags/lares", carriers: carriersOf(["a"]) }, "did:test", v.run);
-    const asleep = vessel(herm, () => NO_SHORE, { lares: reads }, roster);
+    const settle = (v: ReturnType<typeof vessel>) => askShore({ op: "settle", bag: "lar:///ha.ka.ba/bags/lararium", carriers: carriersOf(["a"]) }, "did:test", v.run);
+    const asleep = vessel(herm, () => NO_SHORE, { lararium: reads }, roster);
     expect((await settle(asleep)).output).toMatchObject({ ok: true, mirrored: true, settledCount: 1 });
     expect(asleep.sent.at(-1)).toEqual({ island: "wiki:lares", op: "settle" });
-    const read = vessel(herm, reads, { lares: reads }, roster);
+    const read = vessel(herm, reads, { lararium: reads }, roster);
     await settle(read);
     expect(read.sent.map((s) => s.island)).not.toContain("wiki:lares");
-    expect(await settle(vessel(herm, () => NO_SHORE, { lares: herm }, roster))).toMatchObject({ ok: false, refusal: "bag-unmounted" });
+    expect(await settle(vessel(herm, () => NO_SHORE, { lararium: herm }, roster))).toMatchObject({ ok: false, refusal: "bag-unmounted" });
   });
 
   test("settle: carriers past a page ride in pages under the entry cap, and every carrier counts", async () => {

@@ -7,7 +7,7 @@
  *
  *   · the keel names its system canon from `standKahuCanon` and from nothing else (no mint, no catalog reconcile),
  *   · the registered bag set takes the system bags only where the keel named canon,
- *   · the `bags/lares` and `bags/lararium` disk mirrors are granted only where the keel named that bag's document.
+ *   · the `bags/lararium` disk mirror is granted only where the keel named that bag's document.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,12 +25,11 @@ describe("the node boot's Kahu canon wiring", () => {
     expect(code).not.toMatch(/mintLaresIfAbsent|mintLarariumIfAbsent|reconcileWellKnownTiddlers/);
   });
   test("the registered set takes the system bags only where the keel named canon", () => {
-    expect(code).toMatch(/\.\.\.\(kahuCanon\.lares \|\| kahuCanon\.lararium \? \{ systemCanon: true \} : \{\}\)/);
+    expect(code).toMatch(/\.\.\.\(kahuCanon\.lararium \? \{ systemCanon: true \} : \{\}\)/);
   });
-  test("each bags/ mirror is granted only where the keel named that bag's document", () => {
+  test("the bags/ mirror is granted only where the keel named that bag's document", () => {
     // The mirror's root splits by origin (`projectionRoots`): the grant names its bag's root through `bagRoot`.
-    expect(code).toMatch(/\.\.\.\(kahuCanon\.lares\s*\?\s*\[\{ bagId: LARES_DOC_URI,[^\]]*bagRoot\("lares"\)/);
     expect(code).toMatch(/\.\.\.\(kahuCanon\.lararium\s*\?\s*\[\{ bagId: LARARIUM_DOC_URI,[^\]]*bagRoot\("lararium"\)/);
-    expect(code).not.toMatch(/^\s*\{ bagId: LARES_DOC_URI,/m);                   // never a literal grant beside the conditional one
+    expect(code).not.toMatch(/^\s*\{ bagId: LARARIUM_DOC_URI,/m);                   // never a literal grant beside the conditional one
   });
 });

@@ -1,7 +1,7 @@
 /**
  * e2e/meme-realm-bag — a bag two OPERATORS keep through a relation (basket-one #/the-shared-bag, ruled
  * 2026-09-11: "the shared bag registers in the realm's shared CRDT, @crossroads names only that it exists,
- * read at CONTRACT"). The brief: `bags/lares/ha.ka.ba/lares/docs/pono/realm-bag-brief.mem`.
+ * read at CONTRACT"). The brief: `bags/lararium/ha.ka.ba/lares/docs/pono/realm-bag-brief.mem`.
  *
  * Two vessels, two roots — B founds its OWN (no admit edge) and dials A at the cross-operator floor. The
  * relation's four doors run as the docker `meme` scenario runs them (`tools/mesh-scenarios.sh` contract_ab):
@@ -17,7 +17,7 @@
  *
  * CONTROLS: before the registration, B answers exactly what a non-member answers after it (`not-found`,
  * byte-identical); C — a third operator dialing A with no contract — answers `not-found` after it too; a
- * crossroads read of the bag's meme shows no record; B's `put bag=ford` refuses (read tier). The live `lares` and `lararium` documents are no relation's book: they cross to Kahu hands alone (⑭, road P26).
+ * crossroads read of the bag's meme shows no record; B's `put bag=ford` refuses (read tier). The live `lararium` document is no relation's book: it crosses to Kahu hands alone (⑭, road P26).
  *
  * THE WIRE UNDER THE REALM — TWO MAPS, NEVER LINKED. B boots before any contract and dials A at the
  * cross-operator floor, presenting her ContactCard ALONE: a self-founded vessel presents no root-signed edge
@@ -76,7 +76,7 @@ const said = (r: { stdout: string; stderr: string }): string => `${r.stdout}\n${
 const memeWithSlot = (slot = "/b"): string =>
   `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${PATH}"\nbag = "salt: 12 · barley: 40"\n\`\`\`\n\n<<~ ahu slot=\`#/count\`>>\n\n! the count\n\n<<~/ahu>>\n\n<<~ ahu slot=\`#${slot}\`>>\n\n! the highland tally\n\n<<~/ahu>>\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
 
-/** One carrier for A's own live Kahu canon (`@lares`), landed by the canon's ingest door (road P26's walk). */
+/** One carrier for A's own live Kahu canon (`lararium`), landed by the canon's ingest door (road P26's walk). */
 const KAHU_PATH = "p26.kahu.walk/ledger";
 const KAHU_URI  = `lar:///${KAHU_PATH}`;
 const kahuMeme = (): string =>
@@ -602,54 +602,49 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     expect(String((((after.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "")).not.toContain("#/stale");
   }, 150_000);
   // ⑭ THE KAHU CANON CROSSES ONLY TO KAHU HANDS (road P26; stable-founding-road #/rulings 2026-10-16 and 2026-10-18: the
-  // live `lares` and `lararium` documents rest held by no vessel outside the Kahu cabal, and every other hand reads the
+  // live `lararium` document rests held by no vessel outside the Kahu cabal, and every other hand reads the
   // floor by CID). It runs while both daemons stand, ahead of ⑬'s teardown. A ingests one record into her OWN live canon
   // and reads it back, so the canon stands and holds a record to find. The ids B asks by are A's own registered Kahu
   // documents, read off both sides' realm view, so the ask names that very document. The same B that reads A's ford
-  // through the realm (the control on the very lane) reads none of A's record and is refused a write, for `@lares`
-  // and `@lararium` both; ⑭b reads B's own store for either document by raw id once the daemons stop.
+  // through the realm (the control on the very lane) reads none of A's record and is refused a write
+  // to it; ⑭b reads B's own store for the document by raw id once the daemons stop.
   nameSeatSkip("meme-realm-bag", ["⑭", "⑭b"]);
-  // Every read and write here names the recipe that stacks its bag (`recipe=lares`, `recipe=lararium`), A's and B's alike: a
+  // Every read and write here names the recipe that stacks its bag (`recipe=lararium`), A's and B's alike: a
   // call with no recipe reads the daemon wiki, which stacks neither bag (affordance.mem ~120: a bag rides as one layer inside
   // the recipe's own stack).
-  const kahuDocs: { lares: string; lararium: string } = { lares: "", lararium: "" };
-  test.skipIf(seatLaunched)("⑭ A's live @lares and @lararium stand for A, and B — a contracted member — reads none of either and writes neither", async () => {
+  const kahuDocs: { lararium: string } = { lararium: "" };
+  test.skipIf(seatLaunched)("⑭ A's live lararium canon stands for A, and B — a contracted member — reads none of it and writes none", async () => {
     expect(contracted, "the relation's doors stood (③): ⑭ walks only on a contracted member").toBe(true);
     const docOf = (r: { json: Record<string, unknown> | null }, bag: string): string =>
       String((((r.json?.["data"] as Record<string, unknown> | undefined)?.["bags"] ?? []) as Array<Record<string, unknown>>).find((b) => b["bag"] === bag)?.["doc"] ?? "");
     const aBags = await A!.cli(["nexus", "realm-bags", "json=true"]);
-    kahuDocs.lares = docOf(aBags, "lar:///ha.ka.ba/bags/lares");
     kahuDocs.lararium = docOf(aBags, "lar:///ha.ka.ba/bags/lararium");
-    expect(kahuDocs.lares, `A's realm names her live @lares: ${said(aBags)}`).toMatch(/^automerge:/);
-    expect(kahuDocs.lararium, `A's realm names her live @lararium: ${said(aBags)}`).toMatch(/^automerge:/);
+    expect(kahuDocs.lararium, `A's realm names her live lararium canon: ${said(aBags)}`).toMatch(/^automerge:/);
     const bBags = await B!.cli(["nexus", "realm-bags", `realm=${realmA}`, "json=true"]);
-    expect(docOf(bBags, "lar:///ha.ka.ba/bags/lares"), "B's realm view names the same @lares document").toBe(kahuDocs.lares);
-    expect(docOf(bBags, "lar:///ha.ka.ba/bags/lararium"), "B's realm view names the same @lararium document").toBe(kahuDocs.lararium);
+    expect(docOf(bBags, "lar:///ha.ka.ba/bags/lararium"), "B's realm view names the same lararium canon document").toBe(kahuDocs.lararium);
 
-    const dir = join(A!.root, "bags", "lares", "p26.kahu.walk");
+    const dir = join(A!.root, "bags", "lararium", "p26.kahu.walk");
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "ledger.mem"), kahuMeme());
-    const ing = await A!.cli(["ingest", `source=${dir}`, "to=lar:///ha.ka.ba/bags/lares", "apply=true", "yes=true", "json=true"]);
+    const ing = await A!.cli(["ingest", `source=${dir}`, "to=lar:///ha.ka.ba/bags/lararium", "apply=true", "yes=true", "json=true"]);
     expect(ing.json?.["ok"], said(ing)).toBe(true);
-    const own = await A!.cli(["get", `title=${wikiTitle("lares", KAHU_URI)}`, "bag=lares", "meme=true", "mu=!0", "json=true"]);
+    const own = await A!.cli(["get", `title=${wikiTitle("lararium", KAHU_URI)}`, "bag=lararium", "meme=true", "mu=!0", "json=true"]);
     expect(own.json?.["ok"], `A's own canon reads its record: ${said(own)}`).toBe(true);
 
     const ford = await pollB(60_000);
     expect(ford.json?.["ok"], `CONTROL — B still reads A's ford through the realm: ${said(ford)}`).toBe(true);
-    const r = await B!.cli(["get", `title=${wikiTitle("lares", KAHU_URI)}`, "bag=lares", "meme=true", "mu=!0", "json=true"]);
-    console.error(`meme-realm-bag ⑭ MEASURE B: get bag=lares mu=!0 →${said(r).trim().slice(0, 300)}`);
+    const r = await B!.cli(["get", `title=${wikiTitle("lararium", KAHU_URI)}`, "bag=lararium", "meme=true", "mu=!0", "json=true"]);
+    console.error(`meme-realm-bag ⑭ MEASURE B: get bag=lararium mu=!0 →${said(r).trim().slice(0, 300)}`);
     expect(r.json?.["ok"], said(r)).not.toBe(true);
     // The recipe reads B's own stack (affordance #/takes/container); its answer carries neither A's record nor her document.
     expect(said(r)).not.toContain("the steward's line");
-    expect(said(r)).not.toContain(kahuDocs.lares);
+    expect(said(r)).not.toContain(kahuDocs.lararium);
 
     const file = join(B!.root, "kahu-walk-put.mem");
     writeFileSync(file, kahuMeme());
-    for (const bag of ["lares", "lararium"]) {
-      const put = await B!.cli(["put", `title=${wikiTitle(bag, KAHU_URI)}`, `bag=${bag}`, `file=${file}`, "json=true"]);
-      console.error(`meme-realm-bag ⑭ MEASURE B: put bag=${bag} →${said(put).trim().slice(0, 200)}`);
-      expect(put.json?.["ok"], `B writes no ${bag}: ${said(put)}`).not.toBe(true);
-    }
+    const put = await B!.cli(["put", `title=${wikiTitle("lararium", KAHU_URI)}`, "bag=lararium", `file=${file}`, "json=true"]);
+    console.error(`meme-realm-bag ⑭ MEASURE B: put bag=lararium →${said(put).trim().slice(0, 200)}`);
+    expect(put.json?.["ok"], `B writes no canon: ${said(put)}`).not.toBe(true);
   }, 240_000);
 
   // ⑮ NO REGISTRATION WIDENS A VESSEL'S PRIVATE DOCUMENTS (lane `ralias`). A's catalog names itself and her daemon document
@@ -770,7 +765,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   //         `reach`/`realmReach` (`packages/lararium-tw5/src/meme-verbs.ts` resolveSink, the `mode === "get"`
   //         fall-through). A's PUT walks the realm FIRST (`opts.realmWritable` in the same function). So
   //         A writing a marker and failing to read it back proves the two doors land on DIFFERENT docs.
-  //   (iii) A's VERDICT — the registry pointer A's catalog holds for `bags/lares` against the
+  //   (iii) A's VERDICT — the registry pointer A's catalog holds for `bags/lararium` against the
   //         `docUrl` the standing registration names: one book, or two chests.
   test("⑬ MEASURE: where the return lane stops — A's read, A's replica, or the book's identity", async (ctx) => {
     if (!bPut) ctx.skip();
@@ -880,9 +875,9 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   }, 180_000);
 
   // ⑭b B'S OWN STORE, BY RAW ID. With B's daemon stopped (⑬ stops it; this stops it where ⑬ skipped), B's automerge
-  // storage answers for each of A's live Kahu documents: a replica B never received holds no record of A's canon.
-  test.skipIf(seatLaunched)("⑭b B's own store holds neither of A's live Kahu documents, nor her daemon document or catalog (⑮)", async () => {
-    expect(kahuDocs.lares && kahuDocs.lararium, "⑭ named both documents").toBeTruthy();
+  // storage answers for A's live Kahu document: a replica B never received holds no record of A's canon.
+  test.skipIf(seatLaunched)("⑭b B's own store holds neither A's live Kahu document, nor her daemon document or catalog (⑮)", async () => {
+    expect(kahuDocs.lararium, "⑭ named the document").toBeTruthy();
     try { await B!.stopDaemonOnly(); } catch { /* ⑬ already stopped it */ }
     const repoB = await vesselStoreRepo(vesselStorageDir(B!));
     try {

@@ -128,7 +128,7 @@ const BASH: ReadonlyArray<readonly [string, Verdict]> = [
   ["lares vessel roster", "allow"],
   ["lares up", "allow"],
   ["lares get title=lar:///ha.ka.ba/lararium/mesh/founding-runbook aperture=arc", "allow"],
-  ["lares meme check bags/lares/ha.ka.ba/lares/cli/reality-tunnel.mem", "allow"],
+  ["lares meme check bags/lararium/ha.ka.ba/lares/cli/reality-tunnel.mem", "allow"],
   // A line whose first token names a param reads as a keyword line, so a bare word after it refuses and runs nothing.
   ["lares json=true reset", "allow"],
   // No rule names these: the host asks, as for any command.

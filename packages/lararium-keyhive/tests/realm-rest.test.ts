@@ -713,9 +713,9 @@ describe("A9 — a working layer founded closed before its realm bound it admits
 
   test("C5 (F4): each hand-over refusal names its own cure; any other reads the owner's", () => {
     const owner = "wear the realm's owner face (`lares wear 0`) and land the share again (`lares wiki share lares`)";
-    expect(handOverCure("lares", "fresh-base-unavailable", owner)).toMatch(/live working document stands \(`lares wiki switch lares`\).*`lares wiki share lares`/);
-    for (const refusal of ["wrap-failed", "reader-unreached"]) expect(handOverCure("lares", refusal, owner), refusal).toMatch(/light the member face \(`lares pulama light N`\)/);
-    expect(handOverCure("lares", "seal-refused", owner)).toBe(owner);
+    expect(handOverCure("lararium", "fresh-base-unavailable", owner)).toMatch(/live working document stands \(`lares wiki switch lares`\).*`lares wiki share lares`/);
+    for (const refusal of ["wrap-failed", "reader-unreached"]) expect(handOverCure("lararium", refusal, owner), refusal).toMatch(/light the member face \(`lares pulama light N`\)/);
+    expect(handOverCure("lararium", "seal-refused", owner)).toBe(owner);
   });
 
   test("C6: a write-seated member's own roll under the realm's state-roll prefix counts nowhere: the owner alone rolls the key", async () => {
@@ -756,9 +756,9 @@ describe("A9 — a working layer founded closed before its realm bound it admits
     for (const act of [`${REALM_ADMISSION_ACT}abc`, `${REALM_STATE_ROLL_ACT}abc`]) expect(sealedAdmitRefusal(act)?.refusal, act).toBe("realm-act-reserved");
     expect(sealedAdmitRefusal("an-operator-admission-act"), "CONTROL: any other act passes to the holder").toBe(null);
     const owner = "wear the realm's owner face (`lares wear 0`) and land the share again (`lares wiki share lares`)";
-    expect(handOverCure("lares", "wrap-failed", owner, 2)).toMatch(/`lares pulama light 2`/);
-    expect(handOverCure("lares", "no-head-held", owner)).not.toBe(owner);
-    expect(handOverCure("lares", "no-head-held", owner)).toMatch(/holds no key of the working layer's head.*`lares wiki share lares`/);
+    expect(handOverCure("lararium", "wrap-failed", owner, 2)).toMatch(/`lares pulama light 2`/);
+    expect(handOverCure("lararium", "no-head-held", owner)).not.toBe(owner);
+    expect(handOverCure("lararium", "no-head-held", owner)).toMatch(/holds no key of the working layer's head.*`lares wiki share lares`/);
   });
 
   test("C8: the realm's owner reads as the lit face whose group derives the realm, whatever agent the ledger's seat entry names", async () => {

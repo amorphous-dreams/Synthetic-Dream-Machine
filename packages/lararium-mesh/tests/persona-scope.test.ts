@@ -64,13 +64,13 @@ describe("★ the guards cover the FAMILY, not a list of names ★", () => {
     expect(isSovereignBag("persona")).toBe(true);
     expect(isSovereignBag(personaBagIdFor(WORK).split("/").pop()!)).toBe(true);
     expect(isSovereignBag(personaScopedBagIds(WORK).intents.split("/").pop()!)).toBe(true);
-    expect(isSovereignBag("lares")).toBe(false);
+    expect(isSovereignBag("lararium")).toBe(false);
   });
 
   test("a Herm reads no plane of any PersonaGroup, named or derived", () => {
     expect(hermCanRead(`lar:///ha.ka.ba/bags/${personaBagIdFor(WORK).split("/").pop()}/selves/h1`)).toBe(false);
     expect(hermCanRead("lar:///ha.ka.ba/bags/persona/selves/h1")).toBe(false);
-    expect(hermCanRead("lar:///ha.ka.ba/bags/lares/anything")).toBe(true);   // the waymarks still cross
+    expect(hermCanRead("lar:///ha.ka.ba/bags/lararium/anything")).toBe(true);   // the waymarks still cross
   });
 });
 

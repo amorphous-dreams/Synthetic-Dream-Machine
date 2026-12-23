@@ -20,7 +20,7 @@ import { execFileSync } from "node:child_process";
 const quiet = async (receipt) => receipt;
 const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", model: "model", log: null };
 test("forge forwards a summon through the seeded cap", async () => {
-  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const prompt = "lares spirit om test stream=lar:///ha.ka.ba/shrine/spirit/test/test.stream.runs";
   const receipt = await answer({ ...ask, prompt }, async (args, deps) => run([...args, "dry-run=true"], deps), async () => ({ ok: true }));
   const i = receipt.argv.indexOf("--append-system-prompt");
@@ -57,7 +57,7 @@ test("the forge's entry closure resolves inside the linked roots of the checkout
     for (const [, spec] of src.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)["'](\.{1,2}\/[^"']+)["']/g)) queue.push(res(dir(file), spec));
   }
   ok(seen.has(res(root, "tools/summon-launch.mjs")) && seen.has(res(root, "packages/lararium-mesh/src/owner-lives.ts")), "the crawl reaches the entry's tools and sources");
-  ok(existsSync(res(root, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem")), "the boot seed the summon reads stands under the linked bags");
+  ok(existsSync(res(root, "bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem")), "the boot seed the summon reads stands under the linked bags");
 });
 test("the forge carries every launch field as an argument, and returns the cap receipt", async () => {
   const result = await answer(ask, async (args, deps) => {

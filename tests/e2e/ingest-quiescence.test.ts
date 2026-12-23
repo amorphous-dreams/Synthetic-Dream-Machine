@@ -23,8 +23,8 @@ import { projectionDrained, settleWordOver } from "../harness/settle-word.js";
 
 /** The boot seed, by its house address: the harness finds its carrier through the house's canon walk. */
 const BOOT_MEME = "lar:///ha.ka.ba/lares/api/noosphere-boot";
-const BOOT_PROJ = "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem";
-const LARES_URI = "lar:///ha.ka.ba/bags/lares";
+const BOOT_PROJ = "bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem";
+const LARES_URI = "lar:///ha.ka.ba/bags/lararium";
 
 let lar: LarInstance;
 let projected = "";
@@ -40,7 +40,7 @@ async function awaitProjection(timeoutMs = 60_000): Promise<void> {
 }
 
 function ingest(args: string[]): ReturnType<LarInstance["cli"]> {
-  return lar.cli(["ingest", `source=${join(lar.root, "bags/lares")}`, `to=${LARES_URI}`, ...args, "json=true"]);
+  return lar.cli(["ingest", `source=${join(lar.root, "bags/lararium")}`, `to=${LARES_URI}`, ...args, "json=true"]);
 }
 
 beforeAll(async () => {
@@ -48,9 +48,9 @@ beforeAll(async () => {
   if (!stagedTarget) return;
   projected = join(lar.root, BOOT_PROJ);
   // A LIVE EDIT, never the floor's own bytes: a write equal to the floor clears, and the mirror would hold nothing.
-  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${liveEditOf(BOOT_MEME)}`, "to=lar:///ha.ka.ba/wikis/lares/working", "yes=true", "json=true"]);
+  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${liveEditOf(BOOT_MEME)}`, "to=lar:///ha.ka.ba/wikis/lararium/working", "yes=true", "json=true"]);
   if (r.json?.["ok"] !== true) throw new Error(`seed LOAD failed: ${JSON.stringify(r.json)}`);
-  await promoteLoadedTitles(lar, ((r.json["data"] as { titles?: string[] }).titles ?? []), "lares");
+  await promoteLoadedTitles(lar, ((r.json["data"] as { titles?: string[] }).titles ?? []), "lararium");
   await awaitProjection();
   // The file stands; the island looks at the disk and drains its queue before any scan reads it.
   await projectionDrained(lar);
@@ -105,7 +105,7 @@ describe.skipIf(!stagedTarget)("ingest quiescence — the composed loop holds st
   }, 60_000);
 
   test("Q4 — the NFC membrane assertion refuses foreign normal forms loudly", async () => {
-    const nfdPath = join(lar.root, "bags/lares/ha.ka.ba/lares/api/nfd-probe.mem");
+    const nfdPath = join(lar.root, "bags/lararium/ha.ka.ba/lares/api/nfd-probe.mem");
     const body = readFileSync(projected, "utf8")
       .replace(/noosphere-boot/g, "nfd-probe")
       .replace("! Entry", "! Entrée".normalize("NFD"));   // é as e + combining accent (wikitext heading)

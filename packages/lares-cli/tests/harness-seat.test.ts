@@ -1,6 +1,6 @@
 /**
  * harness-seat.test — an AI shell's CLI line carries the seat's mark (seat-canon-reach, T4-2). A spirit that runs `lares put
- * bag=lares` through its harness's shell must meet the same gate the MCP seat meets, so the CLI writes `seat: "ai"` on
+ * bag=lararium` through its harness's shell must meet the same gate the MCP seat meets, so the CLI writes `seat: "ai"` on
  * its one-shot line whenever the harness's OWN mark stands in its environment: Claude Code's `CLAUDECODE=1`, and Codex's
  * sandbox marks (`CODEX_SANDBOX`, `CODEX_SANDBOX_NETWORK_DISABLED`), which Codex sets only inside its sandbox. A summoned body
  * carries the house launch cap's own mark as well (`LARES_SUMMONED=<pet>`, `tools/summon-launch.mjs`), read the same way. The
@@ -56,7 +56,7 @@ describe("the harness's own mark makes the CLI's asker the seat", () => {
     expect(marked({ LARES_SUMMONED: "" })).toBe(false);
     expect(connector.HARNESS_SEAT_MARKS).toContain("LARES_SUMMONED");
     const v = await vessel();
-    await invokeLocal("tiddler-put", { bag: "lares" }, "0xme", { dataDir: v.dataDir, env: { LARES_SUMMONED: "ferry-read" } } as never);
+    await invokeLocal("tiddler-put", { bag: "lararium" }, "0xme", { dataDir: v.dataDir, env: { LARES_SUMMONED: "ferry-read" } } as never);
     expect(v.lines[0]?.["seat"]).toBe("ai");
   });
 
@@ -65,14 +65,14 @@ describe("the harness's own mark makes the CLI's asker the seat", () => {
     expect(marks).toBeDefined();
     for (const mark of marks!) expect(process.env[mark], mark).toBeUndefined();
     const v = await vessel();
-    await invokeLocal("tiddler-put", { bag: "lares" }, "0xme", { dataDir: v.dataDir });
+    await invokeLocal("tiddler-put", { bag: "lararium" }, "0xme", { dataDir: v.dataDir });
     expect(v.lines[0]).not.toHaveProperty("seat");
   });
 
   test("RED: under the harness's mark the one-shot line carries seat ai; CONTROL: the operator's terminal sends none", async () => {
     const v = await vessel();
-    await invokeLocal("tiddler-put", { bag: "lares" }, "0xme", { dataDir: v.dataDir, env: { CLAUDECODE: "1" } } as never);
-    await invokeLocal("tiddler-put", { bag: "lares" }, "0xme", { dataDir: v.dataDir, env: {} } as never);
+    await invokeLocal("tiddler-put", { bag: "lararium" }, "0xme", { dataDir: v.dataDir, env: { CLAUDECODE: "1" } } as never);
+    await invokeLocal("tiddler-put", { bag: "lararium" }, "0xme", { dataDir: v.dataDir, env: {} } as never);
     expect(v.lines.map((l) => l["seat"])).toEqual(["ai", undefined]);
   });
 });

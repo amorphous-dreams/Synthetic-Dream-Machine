@@ -175,7 +175,7 @@ describe("the kahua recipe stacks top, kahua, canon", () => {
 /**
  * WHICH WIKI A PAGE PROPOSES FROM. A verb's outcome lands at `bags/daemon/outcomes/<id>` in the daemon's writable layer
  * and a draft's shadow needs the kahua twin beneath it, so a page reads both only through the daemon recipe. The pinned
- * `lares` wiki lays neither bag: a `$list` over the outcome prefix there stays empty for ever, and the stage walk summons
+ * `lararium` wiki lays neither bag: a `$list` over the outcome prefix there stays empty for ever, and the stage walk summons
  * the daemon surface before it authors (lararium-web e2e/stage-walk, S2).
  */
 describe("a page proposes from the daemon surface, never from the pinned canon wiki", () => {
@@ -190,10 +190,10 @@ describe("a page proposes from the daemon surface, never from the pinned canon w
 
   test("THE SILENCE S4 READ: the `lares` recipe lays neither the daemon bag nor the kahua bag, so a dispatcher outcome, written into the daemon bag by name, finds no layer there", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
-    const slots = expandRecipe({ wikiSlug: "lares" });
+    const slots = expandRecipe({ wikiSlug: "lararium" });
     expect(slots).not.toContain(DAEMON_BAG_ID);
     expect(slots).not.toContain(KAHUA_BAG);
-    const lares = standOver({ wikiSlug: "lares" }, repo);
+    const lares = standOver({ wikiSlug: "lararium" }, repo);
     await expect(lares.put(outcome, origin, { bag: DAEMON_BAG_ID })).rejects.toThrow(/has no layer/);
     expect((await lares.listVisible()).filter((t) => t.startsWith(OUTCOME_URI_PREFIX))).toEqual([]);
     await repo.shutdown();

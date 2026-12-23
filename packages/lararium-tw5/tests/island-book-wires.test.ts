@@ -55,8 +55,8 @@ describe("the book wires what stands, in the wiki VM", () => {
   });
 
   test("a recipe plane reads its standing slugs; a tombstoned recipe or a nested title names none", () => {
-    const tiddlers = Object.fromEntries([recipe("floor", "lares"), recipe("floor", "herm"), recipe("floor", "gone", true), [`${recipeUri("floor", "x")}/deeper`, { tiddler: {} }]]);
-    expect(recipeSlugsOf(tiddlers, "floor").sort()).toEqual(["herm", "lares"]);
+    const tiddlers = Object.fromEntries([recipe("floor", "lararium"), recipe("floor", "herm"), recipe("floor", "gone", true), [`${recipeUri("floor", "x")}/deeper`, { tiddler: {} }]]);
+    expect(recipeSlugsOf(tiddlers, "floor").sort()).toEqual(["herm", "lararium"]);
     expect(recipeSlugsOf(tiddlers, "catalog")).toEqual([]);
   });
 
@@ -72,7 +72,7 @@ describe("the book wires what stands, in the wiki VM", () => {
 
   test("hasIslandBook lays the book off the recipe planes and the worn face, keys every label, and lays again as a plane moves", async () => {
     const repo = new Repo({ network: [] });
-    const floor = repo.create({ tiddlers: Object.fromEntries([recipe("floor", "lares"), recipe("floor", "herm")]) } as never);
+    const floor = repo.create({ tiddlers: Object.fromEntries([recipe("floor", "lararium"), recipe("floor", "herm")]) } as never);
     const catalog = repo.create({ tiddlers: Object.fromEntries([recipe("catalog", "forge")]) } as never);
     const { wiki, engine, laid } = shadowWiki();
     const ctx = {
@@ -80,7 +80,7 @@ describe("the book wires what stands, in the wiki VM", () => {
       kahuaFace: () => ({ group: FLEET.id, grant: () => true }), kahuaFaceWatch: () => () => {},
     } as unknown as IslandContext;
     const down = await hasIslandBook().onEa!(ctx);
-    expect([...laid().keys()].sort()).toEqual([islandLabelTitle("worn", "catalog"), islandLabelTitle("worn", "herm"), islandLabelTitle("worn", "lares"), ISLAND_RING_TITLE].sort());
+    expect([...laid().keys()].sort()).toEqual([islandLabelTitle("worn", "catalog"), islandLabelTitle("worn", "herm"), islandLabelTitle("worn", "lararium"), ISLAND_RING_TITLE].sort());
     expect(islandBookOfWiki(wiki as unknown as KiloTw5Wiki).spaceOf("catalog"), "the catalog answers by its word with no recipe of its own").toBe("catalog");
     const book = islandBookOfWiki(wiki as unknown as KiloTw5Wiki);
     expect(book.spaceOf("herm")).toBe("herm");

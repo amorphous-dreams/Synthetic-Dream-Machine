@@ -22,8 +22,8 @@ import { stagedTarget, targetInstance, wikiWorkspaceDir, type LarInstance } from
 import { projectionDrained, settleWordOver } from "../harness/settle-word.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
-const BOOT_MEME = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
-const WORKING   = "lar:///ha.ka.ba/wikis/lares/working";
+const BOOT_MEME = join(REPO_ROOT, "bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem");
+const WORKING   = "lar:///ha.ka.ba/wikis/lararium/working";
 
 let lar: LarInstance;
 let wikisDir  = "";
@@ -57,8 +57,8 @@ beforeAll(async () => {
   lar = await targetInstance();
   if (!stagedTarget) return;
   // Each wiki projects its own tree under `wikis/<slug>/` (the daemon's own rides `faces/<pet name>/wiki/`, in the face's root), so the
-  // scan back into `wikis/lares/working` reads `wikis/lares/` alone — a sibling wiki's tree is never its source.
-  wikisDir = wikiWorkspaceDir(lar.root, "lares");
+  // scan back into `wikis/lararium/working` reads `wikis/lararium/` alone — a sibling wiki's tree is never its source.
+  wikisDir = wikiWorkspaceDir(lar.root, "lararium");
   const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${BOOT_MEME}`, `to=${WORKING}`, "in-wiki=true", "yes=true", "json=true"]);
   if (r.json?.["ok"] !== true) throw new Error(`seed LOAD --to working failed: ${JSON.stringify(r.json)}`);
   projected = await awaitWikisCarrier();

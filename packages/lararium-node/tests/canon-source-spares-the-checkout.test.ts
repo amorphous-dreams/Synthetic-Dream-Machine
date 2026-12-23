@@ -3,7 +3,7 @@
  * on the operator's checkout, and two things wrote into the tracked `bags/`.
  *
  *   THE DELETE. Every recipe designates `lares` and `lararium` as mirror bags, and the Kahu's vessel grants both, so the
- *   `elyncia` island mounted a `bags/lares` mirror though its composition reads `lares` through its oracle floor alone (no
+ *   `elyncia` island mounted a `bags/lararium` mirror though its composition reads `lares` through its oracle floor alone (no
  *   live `lares` layer). Each `lares` carrier its view held answered from the oracle bag, so the reconcile read it as a
  *   carrier `lares` dropped (`_scheduleUnlinkByTitle`), asked the house's one Synced tree, found the `lares` island's own
  *   agreement at each path, and `unlinkHome` took 481 tracked files. The cure: a mirror over a bag the composition never
@@ -30,7 +30,7 @@ import { underCanonSource } from "../src/bag-paths.js";
 import { daemonBagsDir } from "../src/lares-config.js";
 import type { MovedFile } from "../src/disk-projector/entries.js";
 
-const LARES = "lar:///ha.ka.ba/bags/lares";
+const CANON = "lar:///ha.ka.ba/bags/lararium";
 const ELYNCIA = "lar:///ha.ka.ba/bags/elyncia";
 const FLOOR = "lar:///ha.ka.ba/bags/floor";
 const URI = "lar:///ha.ka.ba/lares/README";
@@ -45,7 +45,7 @@ afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); ro
 function scratch(): { bags: string; lares: string; elyncia: string; treeDir: string; file: string } {
   root = mkdtempSync(join(tmpdir(), "lar-canon-sweep-"));
   const bags = join(root, "bags");
-  const lares = join(bags, "lares");
+  const lares = join(bags, "lararium");
   const elyncia = join(bags, "elyncia");
   mkdirSync(lares, { recursive: true });
   mkdirSync(elyncia, { recursive: true });
@@ -65,17 +65,17 @@ function view(owner: { bag: string | null }): TW5Engine {
 const memOf = (body: string): CarrierFile => ({ ext: ".mem", body, defaultRelPath: "x.mem" });
 const read = (p: string): string => readFileSync(p, "utf-8");
 
-/** The `lares` island: it mounts the live `lares` layer, names its document, and projects the carrier into `bags/lares`. */
+/** The `lares` island: it mounts the live `lares` layer, names its document, and projects the carrier into `bags/lararium`. */
 async function laresIsland(s: ReturnType<typeof scratch>, body: string, canonSource: boolean): Promise<LarDiskProjector> {
   const projector = new LarDiskProjector({
-    mirrors: [{ bagId: LARES, mirrorRoot: s.lares, ...(canonSource ? { canonSource: true } : {}) }],
+    mirrors: [{ bagId: CANON, mirrorRoot: s.lares, ...(canonSource ? { canonSource: true } : {}) }],
     carrierFileFn: async () => memOf(body),
-    bagsHolding: async () => [LARES],
-    documentOf: (bagId) => (bagId === LARES ? "doc-lares" : null),
-    layerIndexOf: (bagId) => (bagId === LARES ? 0 : -1),
+    bagsHolding: async () => [CANON],
+    documentOf: (bagId) => (bagId === CANON ? "doc-lares" : null),
+    layerIndexOf: (bagId) => (bagId === CANON ? 0 : -1),
     syncedTree: new SyncedTree(s.treeDir),
   });
-  projector.start(view({ bag: LARES }));
+  projector.start(view({ bag: CANON }));
   await projector.idle();
   return projector;
 }
@@ -85,15 +85,15 @@ describe("THE DELETE — a mirror over a bag the composition never mounted unlin
     const s = scratch();
     const lares = await laresIsland(s, OLD, false);
     expect(read(s.file)).toBe(OLD);
-    expect(new SyncedTree(s.treeDir).baseAt(syncedTreeKey(LARES, URI), s.file)?.doc).toBe("doc-lares");
+    expect(new SyncedTree(s.treeDir).baseAt(syncedTreeKey(CANON, URI), s.file)?.doc).toBe("doc-lares");
     await lares.stop();
 
-    // The elyncia island: its grant names a `bags/lares` mirror, but its composition lays oracle and its own bags alone.
+    // The elyncia island: its grant names a `bags/lararium` mirror, but its composition lays oracle and its own bags alone.
     const elyncia = new LarDiskProjector({
-      mirrors: [{ bagId: LARES, mirrorRoot: s.lares }, { bagId: ELYNCIA, mirrorRoot: s.elyncia }],
+      mirrors: [{ bagId: CANON, mirrorRoot: s.lares }, { bagId: ELYNCIA, mirrorRoot: s.elyncia }],
       carrierFileFn: async () => memOf(OLD),
       bagsHolding: async () => [FLOOR],
-      layerIndexOf: (bagId) => (bagId === LARES ? -1 : 0),
+      layerIndexOf: (bagId) => (bagId === CANON ? -1 : 0),
       syncedTree: new SyncedTree(s.treeDir),
     });
     elyncia.start(view({ bag: FLOOR }));
@@ -101,7 +101,7 @@ describe("THE DELETE — a mirror over a bag the composition never mounted unlin
     await elyncia.idle();
     expect(existsSync(s.file)).toBe(true);
     expect(read(s.file)).toBe(OLD);
-    expect(new SyncedTree(s.treeDir).baseAt(syncedTreeKey(LARES, URI), s.file)).not.toBeNull();
+    expect(new SyncedTree(s.treeDir).baseAt(syncedTreeKey(CANON, URI), s.file)).not.toBeNull();
     await elyncia.stop();
   });
 
@@ -109,7 +109,7 @@ describe("THE DELETE — a mirror over a bag the composition never mounted unlin
     const s = scratch();
     await (await laresIsland(s, OLD, false)).stop();
     const elyncia = new LarDiskProjector({
-      mirrors: [{ bagId: LARES, mirrorRoot: s.lares }, { bagId: ELYNCIA, mirrorRoot: s.elyncia }],
+      mirrors: [{ bagId: CANON, mirrorRoot: s.lares }, { bagId: ELYNCIA, mirrorRoot: s.elyncia }],
       carrierFileFn: async () => memOf(OLD),
       bagsHolding: async () => [FLOOR],
       documentOf: (bagId) => (bagId === ELYNCIA ? "doc-elyncia" : null),
@@ -124,15 +124,15 @@ describe("THE DELETE — a mirror over a bag the composition never mounted unlin
 
   test("RED: household canon at its source stays where the records lack its carrier, and nothing lands it back into the records", async () => {
     const s = scratch();
-    const owner = { bag: LARES as string | null };
-    const holding = new Set<string>([LARES]);
+    const owner = { bag: CANON as string | null };
+    const holding = new Set<string>([CANON]);
     const captures: MovedFile[] = [];
     const projector = new LarDiskProjector({
-      mirrors: [{ bagId: LARES, mirrorRoot: s.lares, canonSource: true }],
+      mirrors: [{ bagId: CANON, mirrorRoot: s.lares, canonSource: true }],
       carrierFileFn: async () => memOf(OLD),
       bagsHolding: async () => [...holding],
-      documentOf: (bagId) => (bagId === LARES ? "doc-lares" : null),
-      layerIndexOf: (bagId) => (bagId === LARES ? 0 : -1),
+      documentOf: (bagId) => (bagId === CANON ? "doc-lares" : null),
+      layerIndexOf: (bagId) => (bagId === CANON ? 0 : -1),
       syncedTree: new SyncedTree(s.treeDir),
       capture: async (moved) => { captures.push(moved); return { kind: "landed", wrote: 1 }; },
     });
@@ -150,14 +150,14 @@ describe("THE DELETE — a mirror over a bag the composition never mounted unlin
 
   test("CONTROL: outside a canon source, a carrier the mounted bag dropped still takes its agreed file with it", async () => {
     const s = scratch();
-    const owner = { bag: LARES as string | null };
-    const holding = new Set<string>([LARES]);
+    const owner = { bag: CANON as string | null };
+    const holding = new Set<string>([CANON]);
     const projector = new LarDiskProjector({
-      mirrors: [{ bagId: LARES, mirrorRoot: s.lares }],
+      mirrors: [{ bagId: CANON, mirrorRoot: s.lares }],
       carrierFileFn: async () => memOf(OLD),
       bagsHolding: async () => [...holding],
-      documentOf: (bagId) => (bagId === LARES ? "doc-lares" : null),
-      layerIndexOf: (bagId) => (bagId === LARES ? 0 : -1),
+      documentOf: (bagId) => (bagId === CANON ? "doc-lares" : null),
+      layerIndexOf: (bagId) => (bagId === CANON ? 0 : -1),
       syncedTree: new SyncedTree(s.treeDir),
     });
     projector.start(view(owner));
@@ -173,15 +173,15 @@ describe("THE DELETE — a mirror over a bag the composition never mounted unlin
 describe("THE OVERWRITE — the boot never writes lagging records over a newer checkout", () => {
   function canonIsland(s: ReturnType<typeof scratch>, render: { body: string }, captures: MovedFile[]): LarDiskProjector {
     const projector = new LarDiskProjector({
-      mirrors: [{ bagId: LARES, mirrorRoot: s.lares, canonSource: true }],
+      mirrors: [{ bagId: CANON, mirrorRoot: s.lares, canonSource: true }],
       carrierFileFn: async () => memOf(render.body),
-      bagsHolding: async () => [LARES],
-      documentOf: (bagId) => (bagId === LARES ? "doc-lares" : null),
-      layerIndexOf: (bagId) => (bagId === LARES ? 0 : -1),
+      bagsHolding: async () => [CANON],
+      documentOf: (bagId) => (bagId === CANON ? "doc-lares" : null),
+      layerIndexOf: (bagId) => (bagId === CANON ? 0 : -1),
       syncedTree: new SyncedTree(s.treeDir),
       capture: async (moved) => { captures.push(moved); return { kind: "landed", wrote: 1 }; },
     });
-    projector.start(view({ bag: LARES }));
+    projector.start(view({ bag: CANON }));
     return projector;
   }
 
@@ -201,7 +201,7 @@ describe("THE OVERWRITE — the boot never writes lagging records over a newer c
     await projector.idle();
     expect(read(s.file)).toBe(NEW);
     expect(captures).toEqual([]);
-    expect(new SyncedTree(s.treeDir).baseAt(syncedTreeKey(LARES, URI), s.file)?.disk).toBe(carrierHash(OLD));
+    expect(new SyncedTree(s.treeDir).baseAt(syncedTreeKey(CANON, URI), s.file)?.disk).toBe(carrierHash(OLD));
     await projector.stop();
   });
 
@@ -226,7 +226,7 @@ describe("a mirror under the canon source reads as household canon", () => {
     expect(underCanonSource(s.lares, s.bags)).toBe(true);
     expect(underCanonSource(s.bags, s.bags)).toBe(true);
     expect(underCanonSource(join(root, "realms", "r", "bags", "notes"), s.bags)).toBe(false);
-    expect(underCanonSource(join(root, "bagsier", "lares"), s.bags)).toBe(false);
+    expect(underCanonSource(join(root, "bagsier", "lararium"), s.bags)).toBe(false);
     expect(underCanonSource(s.lares, null)).toBe(false);
   });
 

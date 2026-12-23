@@ -338,9 +338,9 @@ export const STEPS = Object.freeze([
   { id: "floor-status", fence: "lares vessel floor status", needs: ["up"], expect: "genesis floor", quoted: ["the pin reads the genesis floor"], run: cli(["vessel", "floor", "status", "json=false"], "genesis floor") },
   { id: "unlock-all", prose: STAND, via: SC, needs: ["up"], expect: "wears 1", run: wear(1, true) },
   { id: "wear-steward", prose: "wearing the steward (`lares wear 0`)", via: SC, needs: ["unlock-all"], expect: "wears 0", run: wear(0) },
-  { id: "share-lares", fence: "lares wiki share lares write=joshua-fontany-engineer read=joshua-fontany-referee", needs: ["wear-steward"],
-    expect: "working layer: wiki lares rides realm … (2 member face(s))", quoted: ["working layer: wiki lares rides realm … (2 member face(s))"],
-    run: cli(["wiki", "share", "lares", `write=${FACES.engineer}`, `read=${FACES.referee}`, "json=false"], ["working layer: wiki lares rides realm", "(2 member face(s))"]) },
+  { id: "share-lares", fence: "lares wiki share lararium write=joshua-fontany-engineer read=joshua-fontany-referee", needs: ["wear-steward"],
+    expect: "working layer: wiki lararium rides realm … (2 member face(s))", quoted: ["working layer: wiki lararium rides realm … (2 member face(s))"],
+    run: cli(["wiki", "share", "lararium", `write=${FACES.engineer}`, `read=${FACES.referee}`, "json=false"], ["working layer: wiki lararium rides realm", "(2 member face(s))"]) },
 
   // Memory, the lift, another face.
   { id: "memory", prose: "''Memory.''", via: "seat-stdio", needs: ["wear-steward"], expect: "put lands a stage meme; get(aperture=arc) reads it back",
@@ -396,21 +396,21 @@ export const STEPS = Object.freeze([
       const worn = await ctx.wear(1);
       if (worn?.wears !== 1) return { ok: false, answer: `the engineer never stood worn: ${JSON.stringify(worn)}` };
       const file = ctx.file("offered.mem", memeText(OFFERED, "the engineer offers this record to house canon"));
-      const put = await ctx.cli(["put", `title=${wikiTitle("lares", OFFERED)}`, `file=${file}`, "json=true"]);
+      const put = await ctx.cli(["put", `title=${wikiTitle("lararium", OFFERED)}`, `file=${file}`, "json=true"]);
       if (put.code !== 0 || !landing(put).startsWith("layer: working")) return { ok: false, answer: `put: ${put.code === 0 ? landing(put) : refusalOf(put)}` };
-      const offer = await ctx.cli(["meme", "offer", OFFERED, "bag=lares", "json=false"]);
+      const offer = await ctx.cli(["meme", "offer", OFFERED, "bag=lararium", "json=false"]);
       return { ok: offer.code === 0, answer: `${landing(put)} · ${offer.code === 0 ? lineOf(`${offer.stdout}\n${offer.stderr}`, "offer") : refusalOf(offer)}` };
     } },
   { id: "carry", prose: "Wearing the steward (`lares wear 0`, no route asked)", via: SC, needs: ["offer"], expect: "the offer shows; the checkout carries it; the offer reads carried and canon holds the bytes",
     run: async (ctx) => {
       const worn = await ctx.wear(0);
       if (worn?.wears !== 0) return { ok: false, answer: `the steward never stood worn: ${JSON.stringify(worn)}` };
-      const list = await ctx.cli(["meme", "offer", "show", "bag=lares", "json=true"]);
+      const list = await ctx.cli(["meme", "offer", "show", "bag=lararium", "json=true"]);
       const cid = /"cid"\s*:\s*"([^"]+)"/.exec(list.stdout)?.[1];
       if (list.code !== 0 || !cid) return { ok: false, answer: `meme offer show: ${list.code === 0 ? "names no offer" : refusalOf(list)}` };
       // The carry: the steward writes the offered bytes into the checkout's `bags/` (the scratch root's own copy, where this walk's canon source stands), then canon holds them and the offer reads `carried`.
       const text = memeText(OFFERED, "the engineer offers this record to house canon");
-      const at = join(ctx.root, "bags", "lares", OFFERED.replace(/^lar:\/\/\//, "") + ".mem");
+      const at = join(ctx.root, "bags", "lararium", OFFERED.replace(/^lar:\/\/\//, "") + ".mem");
       mkdirSync(dirname(at), { recursive: true });
       writeFileSync(at, text);
       // THE SETTLE DOOR holds until the vessel's canon source has followed this write: the daemon's floor entry names a floor whose
@@ -418,7 +418,7 @@ export const STEPS = Object.freeze([
       const settled = await ctx.cli(["vessel", "floor", "status", `title=${OFFERED}`, `file=${at}`, "json=true"]);
       if (settled.code !== 0) return { ok: false, answer: `the settle door: ${refusalOf(settled)}` };
       const shown = await ctx.cli(["meme", "offer", "show", cid, "json=true"]);
-      const got = await ctx.cli(["get", `title=${OFFERED}`, "bag=lares", "aperture=arc", "json=false"]);
+      const got = await ctx.cli(["get", `title=${OFFERED}`, "bag=lararium", "aperture=arc", "json=false"]);
       const carried = shown.code === 0 && /\bcarried\b/.test(shown.stdout);
       const holds = got.code === 0 && got.stdout.includes("the engineer offers this record to house canon");
       return carried && holds

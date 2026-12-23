@@ -53,7 +53,7 @@ function walkFiles(dir: string): string[] {
 
 /** Poll the staged root's lares-bag mirror surface until files appear (or timeout). */
 async function awaitMirrorFiles(root: string, timeoutMs = 30_000): Promise<string[]> {
-  const mirrorRoot = join(root, "bags/lares");
+  const mirrorRoot = join(root, "bags/lararium");
   const start = Date.now();
   for (;;) {
     const files = walkFiles(mirrorRoot);
@@ -66,9 +66,9 @@ beforeAll(async () => {
   lar = await targetInstance();
   if (!stagedTarget) return;   // mutating vectors — staged only
   fed = liveEditOf(BOOT_MEME);
-  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${fed}`, "to=lar:///ha.ka.ba/wikis/lares/working", "yes=true", "json=true"]);
+  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${fed}`, "to=lar:///ha.ka.ba/wikis/lararium/working", "yes=true", "json=true"]);
   loadOk = r.json?.["ok"] === true;
-  if (loadOk) await promoteLoadedTitles(lar, ((r.json?.["data"] as { titles?: string[] } | undefined)?.titles ?? []), "lares");
+  if (loadOk) await promoteLoadedTitles(lar, ((r.json?.["data"] as { titles?: string[] } | undefined)?.titles ?? []), "lararium");
 });
 afterAll(async () => { await lar.stop(); });
 

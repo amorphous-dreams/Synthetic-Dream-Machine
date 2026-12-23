@@ -11,7 +11,7 @@ import { ManualBoundary, draftBag, shoreRig, turns, workingBag } from "./wiki-sh
 
 const T = "Canon note", type = "text/vnd.tiddlywiki", words = "canon's own words";
 const entry = { tiddler: { title: T, type, text: words }, meta: {} } as never;
-const cid = floorBagOfTiddlers("lares", { [T]: entry }).cidOf(T)!, bytes = floorEnvelopeBytes(entry);
+const cid = floorBagOfTiddlers("lararium", { [T]: entry }).cidOf(T)!, bytes = floorEnvelopeBytes(entry);
 
 test.each([
   ["a draft", "Draft of 'Canon note'", { "draft.of": T, "draft.title": T }, draftBag],

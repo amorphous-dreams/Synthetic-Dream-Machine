@@ -59,7 +59,7 @@ const INDEX_MIME = "application/vnd.lararium.floor-index+json";
 const envelopeOf = (slug) => `{"tiddler":{"text":"${slug}","title":"lar:///t/${slug}"}}`;
 /** One bag's record index, naming its one envelope by CID: the floor's one inventory for that bag. */
 const indexOf = (slug) => JSON.stringify({ format: "lararium-floor-index", records: { [`lar:///t/${slug}`]: { cid: sha(envelopeOf(slug)), fields: { title: `lar:///t/${slug}` } } } });
-const FLOOR_LARES = indexOf("lares");
+const FLOOR_LEDGER = indexOf("ledger");
 const FLOOR_LARARIUM = indexOf("lararium");
 
 function seedFixture(floor = null) {
@@ -86,32 +86,32 @@ const FLOOR_SDM = indexOf("sdm");
 const FLOOR_FORMAT = "lararium-floor-manifest";
 /** The floor family's one canonical encoding: keys sorted at every depth. */
 const canonJson = (v) => Array.isArray(v) ? `[${v.map(canonJson).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonJson(v[k])}`).join(",")}}` : JSON.stringify(v);
-function floorPlant({ lares = sha(FLOOR_LARES), witnessCid, omitEntry, omitEnvelope, format = FLOOR_FORMAT, pairKeyed = false, grammar = false, inventories = null, plugins = sha(OFFERING), offeringMime } = {}) {
+function floorPlant({ ledger = sha(FLOOR_LEDGER), witnessCid, omitEntry, omitEnvelope, format = FLOOR_FORMAT, pairKeyed = false, grammar = false, inventories = null, plugins = sha(OFFERING), offeringMime } = {}) {
   // The floor keys format, engine, plugins and records, one record index per house-canon slug, sorted; `plugins` names the
-  // sha256 of the offering record's bytes. A pair-keyed plant keys lares and lararium alone, a grammar plant carries the
+  // sha256 of the offering record's bytes. A pair-keyed plant keys lararium and a ledger bag alone, a grammar plant carries the
   // retired grammar field, and an inventories plant carries a retired second inventory (snapshots, census): shapes the
   // witness refuses by their fields.
   const head = { format, engine: REGION_CIDS.engine, ...(grammar ? { grammar: REGION_CIDS.grammar } : {}), plugins };
-  const records = { lararium: sha(FLOOR_LARARIUM), lares, sdm: sha(FLOOR_SDM) };
+  const records = { lararium: sha(FLOOR_LARARIUM), ledger, sdm: sha(FLOOR_SDM) };
   const manifest = pairKeyed
-    ? canonJson({ ...head, lares, lararium: sha(FLOOR_LARARIUM) })
+    ? canonJson({ ...head, ledger, lararium: sha(FLOOR_LARARIUM) })
     : canonJson({ ...head, records, ...(inventories ?? {}) });
   const manifestCid = sha(manifest);
   const entries = {
     "floor-manifest": manifestCid,
     [OFFERING_ID]: sha(OFFERING),
-    "floor-lares.index": sha(FLOOR_LARES),
+    "floor-ledger.index": sha(FLOOR_LEDGER),
     "floor-lararium.index": sha(FLOOR_LARARIUM),
     ...(pairKeyed ? {} : { "floor-sdm.index": sha(FLOOR_SDM) }),
   };
   if (omitEntry) delete entries[omitEntry];
-  const envelopes = Object.fromEntries(["lares", "lararium", "sdm"].filter((slug) => slug !== omitEnvelope)
+  const envelopes = Object.fromEntries(["ledger", "lararium", "sdm"].filter((slug) => slug !== omitEnvelope)
     .map((slug) => [`genesis/cas/${sha(envelopeOf(slug))}`, envelopeOf(slug)]));
   return {
     "genesis/seed.json": seedFixture({ manifestCid, witnessCid, entries, offeringMime }),
     [`genesis/cas/${manifestCid}`]: manifest,
     [`genesis/cas/${sha(OFFERING)}`]: OFFERING,
-    [`genesis/cas/${sha(FLOOR_LARES)}`]: FLOOR_LARES,
+    [`genesis/cas/${sha(FLOOR_LEDGER)}`]: FLOOR_LEDGER,
     [`genesis/cas/${sha(FLOOR_LARARIUM)}`]: FLOOR_LARARIUM,
     [`genesis/cas/${sha(FLOOR_SDM)}`]: FLOOR_SDM,
     ...envelopes,
@@ -184,7 +184,7 @@ await test("FLOOR: a coherent manifest, index entries, envelopes and release wit
 });
 
 await test("FLOOR RIDES RELEASES: a canon carrier the floor never cut reads green; a plugin edit beside the same floor still reads DRIFT", async () => {
-  const carrier = { "bags/lares/ha.ka.ba/lares/ref/edited-on-develop.mem": "a canon edit the last release never cut\n" };
+  const carrier = { "bags/lararium/ha.ka.ba/lares/ref/edited-on-develop.mem": "a canon edit the last release never cut\n" };
   await withTree({ ...floorPlant(), ...carrier }, (run, out) => {
     assert.equal(run.status, 0, out);
     assert.doesNotMatch(out, /DRIFT|FLOOR\s+|RED:/);
@@ -211,7 +211,7 @@ await test("FLOOR RED: an envelope an index names stands absent from genesis/cas
 });
 
 await test("FLOOR RED: a manifest carrying a second inventory (snapshots or census) refuses by its fields", async () => {
-  for (const inventories of [{ snapshots: { lares: "a".repeat(64), lararium: "b".repeat(64) } }, { census: { lares: { bodies: "c".repeat(64), entries: 1 } } }]) {
+  for (const inventories of [{ snapshots: { ledger: "a".repeat(64), lararium: "b".repeat(64) } }, { census: { ledger: { bodies: "c".repeat(64), entries: 1 } } }]) {
     await withTree(floorPlant({ inventories }), (run, out) => {
       assert.equal(run.status, 1, out);
       assert.match(out, /FLOOR\s+floor-manifest does not read as canonical lararium-floor-manifest: fields differ from the four fixed keys/);
@@ -226,7 +226,7 @@ await test("FLOOR RED: the seed's release witness names another manifest", async
   });
 });
 
-await test("FLOOR RED: a manifest keyed by lares and lararium alone refuses by the fields it lacks; one naming another format refuses too", async () => {
+await test("FLOOR RED: a manifest that keys its slugs beside the head refuses by the fields it lacks; one naming another format refuses too", async () => {
   await withTree(floorPlant({ pairKeyed: true }), (run, out) => {
     assert.notEqual(run.status, 0, out);
     assert.match(out, /FLOOR\s+floor-manifest does not read as canonical lararium-floor-manifest: fields differ/);
@@ -272,7 +272,7 @@ await test("FLOOR RED: missing manifest or index entries, and an orphan release 
     assert.equal(run.status, 1, out);
     assert.match(out, /FLOOR\s+floor-manifest entry stands absent/);
   });
-  await withTree(floorPlant({ omitEntry: "floor-lares.index" }), (run, out) => {
+  await withTree(floorPlant({ omitEntry: "floor-ledger.index" }), (run, out) => {
     assert.equal(run.status, 1, out);
     assert.match(out, /FLOOR\s+floor-manifest names floor-lares\.index but the seed holds no floor index entry/);
   });

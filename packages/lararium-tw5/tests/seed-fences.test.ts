@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { readCarrierFiles } from "../src/carrier-files.js";
 import { REPO } from "./test-wiki.js";
 
-const SEED = "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem";
+const SEED = "bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem";
 const SEED_LABELS = new Set(["memetic-wikitext", "toml meta", "text"]);
 
 interface Fence { readonly line: number; readonly info: string; readonly run: number; readonly inner: number }

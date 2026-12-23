@@ -26,22 +26,22 @@ const bytesOf = (s: string) => new TextEncoder().encode(`blob-${s}`);
 const offered = (id: string, s: string): OfferedBlob => ({ id, version: "5.3.0", sha256: sha256HexBytesSync(bytesOf(s)), provenance });
 
 const BLOBS: OfferedBlob[] = [
-  offered("lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext", "grammar"),
+  offered("lar:///ha.ka.ba/lararium/plugins/ledger/memetic-wikitext", "grammar"),
   offered("lar:///ha.ka.ba/lararium/boot-shadows", "base"),
   offered("$:/themes/tiddlywiki/vanilla", "stock"),
 ];
 
 async function fixture() {
   const signed = await signFloorOffering({ blobs: BLOBS, seed: SEED });
-  const lares = cutFloorBag({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "l" } } }).index;
+  const ledger = cutFloorBag({ "lar:///t/ledger": { tiddler: { title: "lar:///t/ledger", text: "l" } } }).index;
   const lararium = cutFloorBag({}).index;
-  const manifest: FloorManifest = { format: "lararium-floor-manifest", engine: "e".repeat(64), plugins: signed.cid, records: { lares: lares.cid, lararium: lararium.cid } };
+  const manifest: FloorManifest = { format: "lararium-floor-manifest", engine: "e".repeat(64), plugins: signed.cid, records: { ledger: ledger.cid, lararium: lararium.cid } };
   const manifestCid = floorManifestCid(manifest);
-  const cas = new Map<string, Uint8Array>([[manifestCid, floorManifestBytes(manifest)], [lares.cid, lares.bytes], [lararium.cid, lararium.bytes], [signed.cid, signed.bytes]]);
+  const cas = new Map<string, Uint8Array>([[manifestCid, floorManifestBytes(manifest)], [ledger.cid, ledger.bytes], [lararium.cid, lararium.bytes], [signed.cid, signed.bytes]]);
   for (const s of ["grammar", "base", "stock"]) cas.set(sha256HexBytesSync(bytesOf(s)), bytesOf(s));
   // The same floor cut whole (indexes and envelopes at rest): what a mount and a taker resolve.
-  const whole = restFloor(cas, { engine: "e".repeat(64), plugins: signed.cid, bags: { lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "l" } } }, lararium: {} } });
-  return { signed, manifest, manifestCid, cas, lares, lararium, whole };
+  const whole = restFloor(cas, { engine: "e".repeat(64), plugins: signed.cid, bags: { ledger: { "lar:///t/ledger": { tiddler: { title: "lar:///t/ledger", text: "l" } } }, lararium: {} } });
+  return { signed, manifest, manifestCid, cas, ledger, lararium, whole };
 }
 
 describe("the floor's plugin offering", () => {
@@ -71,10 +71,10 @@ describe("the floor's plugin offering", () => {
   });
 
   test("floorBlobCids names the manifest, each record index and the offering record, and with the offering each blob it carries", async () => {
-    const { signed, manifest, manifestCid, lares, lararium } = await fixture();
-    expect(floorBlobCids(manifestCid, manifest)).toEqual([manifestCid, lararium.cid, lares.cid, signed.cid]);
+    const { signed, manifest, manifestCid, ledger, lararium } = await fixture();
+    expect(floorBlobCids(manifestCid, manifest)).toEqual([manifestCid, lararium.cid, ledger.cid, signed.cid]);
     expect(floorBlobCids(manifestCid, manifest, signed.offering)).toEqual([
-      manifestCid, lararium.cid, lares.cid, signed.cid, ...floorOfferingBlobsOf(signed.offering).map((b) => b.sha256),
+      manifestCid, lararium.cid, ledger.cid, signed.cid, ...floorOfferingBlobsOf(signed.offering).map((b) => b.sha256),
     ]);
     expect(floorOfferingBlobsOf(signed.offering).map((b) => b.id)).toEqual([...BLOBS.map((b) => b.id)].sort());
   });

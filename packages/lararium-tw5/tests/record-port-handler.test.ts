@@ -185,7 +185,7 @@ describe("record port handler", () => {
   });
 
   test("port-write-explicit-system-bag-meets-kahu: an edit grant does not reach canon; CONTROL: an explicit user bag lands", async () => {
-    const canon = "lar:///ha.ka.ba/bags/lares";
+    const canon = "lar:///ha.ka.ba/bags/lararium";
     const r = await rig();
     const canonStore = addBag(r, canon);
     await r.send(openMsg());
@@ -200,7 +200,7 @@ describe("record port handler", () => {
   });
 
   test("port-write-tab-meets-kahu-alone (seat-canon-reach control): a tab whose hand holds the Kahu cabal lands its write in canon; the seat gate adds nothing to the record port", async () => {
-    const canon = "lar:///ha.ka.ba/bags/lares";
+    const canon = "lar:///ha.ka.ba/bags/lararium";
     const r = await rig({ kahuReach: () => kahuReachOfTab });
     const canonStore = addBag(r, canon);
     await r.send(openMsg());
@@ -429,7 +429,7 @@ describe("record port handler", () => {
   test("port-verb-system-kahu-refused: admin cannot CLEAR system canon without reach; CONTROL: CLEAR user bag succeeds", async () => {
     const r = await rig({ faceOf: () => ({ id: "admin", role: "admin" }), verbCap: () => async () => ({ ok: true }), authority: () => ({ allowed: true }) });
     await r.send(openMsg());
-    await sendAwait(r, askMsg("verb", { subject: "CLEAR", args: { bag: "lar:///ha.ka.ba/bags/lares" } }));
+    await sendAwait(r, askMsg("verb", { subject: "CLEAR", args: { bag: "lar:///ha.ka.ba/bags/lararium" } }));
     expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ status: "refused", reason: "kahu-reach" });
     await sendAwait(r, askMsg("verb", { subject: "CLEAR", args: { bag: "working" } }));
     expect(ofType(r.messages, "port:answer").at(-1)?.status).toBe("answered");
@@ -1402,7 +1402,7 @@ describe("composed record port lease", () => {
   });
 
   test("system-canon-write-requires-kahu-reach; CONTROL: proven cabal facts admit it", async () => {
-    const bag = bagUri("lares");
+    const bag = bagUri("lararium");
     const r = await rig({}, makeWikiBehavior());
     addBag(r, bag);
     await r.send(lease(grant({ bags: [bag] })));

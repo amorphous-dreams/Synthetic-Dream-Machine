@@ -34,8 +34,8 @@ function world(t) {
   const dev = join(root, 'dev');
   g(root, 'clone', '-q', origin, dev);
   g(dev, 'checkout', '-q', '-b', 'develop');
-  mkdirSync(join(dev, 'bags/lares'), { recursive: true });
-  writeFileSync(join(dev, 'bags/lares/a.mem'), 'one\n');
+  mkdirSync(join(dev, 'bags/lararium'), { recursive: true });
+  writeFileSync(join(dev, 'bags/lararium/a.mem'), 'one\n');
   g(dev, 'add', '.');
   g(dev, 'commit', '-qm', 'one');
   g(dev, 'tag', 't1');
@@ -43,7 +43,7 @@ function world(t) {
   /** A new commit on origin's develop, carrying `text` in the carrier. */
   const advance = (text) => {
     g(dev, 'checkout', '-q', 'develop');
-    writeFileSync(join(dev, 'bags/lares/a.mem'), `${text}\n`);
+    writeFileSync(join(dev, 'bags/lararium/a.mem'), `${text}\n`);
     g(dev, 'commit', '-qam', text);
     g(dev, 'push', '-q', 'origin', 'develop');
     return g(dev, 'rev-parse', 'HEAD');
@@ -67,7 +67,7 @@ test('stand clones the origin at the pin, detached, and records the pin in the c
   assert.equal(out.head, w.g(w.dev, 'rev-parse', 'develop'));
   assert.equal(w.g(at, 'config', 'lares.canonPin'), 'develop');
   assert.equal(spawnSync('git', ['-C', at, 'symbolic-ref', '-q', 'HEAD'], { env: env(w.home) }).status, 1, 'HEAD stands detached');
-  assert.equal(readFileSync(join(at, 'bags/lares/a.mem'), 'utf8'), 'one\n');
+  assert.equal(readFileSync(join(at, 'bags/lararium/a.mem'), 'utf8'), 'one\n');
   assert.match(out.next.join('\n'), new RegExp(`LARES_WORKSPACE=${at}`));
 });
 
@@ -84,9 +84,9 @@ test('the pin property: a branch switch in the working checkout leaves the house
   const at = join(w.root, 'canon');
   w.json(['stand', '--at', at, '--from', w.origin]);
   w.g(w.dev, 'checkout', '-q', '-b', 'feature');
-  writeFileSync(join(w.dev, 'bags/lares/a.mem'), 'feature\n');
+  writeFileSync(join(w.dev, 'bags/lararium/a.mem'), 'feature\n');
   w.g(w.dev, 'commit', '-qam', 'feature');
-  assert.equal(readFileSync(join(at, 'bags/lares/a.mem'), 'utf8'), 'one\n');
+  assert.equal(readFileSync(join(at, 'bags/lararium/a.mem'), 'utf8'), 'one\n');
 });
 
 test('move fetches and checks out the pin\'s new commit, and names the floor re-cut that follows with no act', (t) => {
@@ -97,8 +97,8 @@ test('move fetches and checks out the pin\'s new commit, and names the floor re-
   const out = w.json(['move', '--at', at, '--json']);
   assert.equal(out.from, before);
   assert.equal(out.to, after);
-  assert.deepEqual(out.changed, ['bags/lares/a.mem']);
-  assert.equal(readFileSync(join(at, 'bags/lares/a.mem'), 'utf8'), 'two\n');
+  assert.deepEqual(out.changed, ['bags/lararium/a.mem']);
+  assert.equal(readFileSync(join(at, 'bags/lararium/a.mem'), 'utf8'), 'two\n');
   assert.match(out.next.join('\n'), /re-cut its floor/);
   const again = w.json(['move', '--at', at, '--json']);
   assert.equal(again.from, again.to);
@@ -114,7 +114,7 @@ test('move --pin re-pins the clone to a tag, and the pin stays recorded', (t) =>
   const out = w.json(['move', '--at', at, '--pin', 't1', '--json']);
   assert.equal(out.to, w.g(w.dev, 'rev-parse', 't1^{commit}'));
   assert.equal(w.g(at, 'config', 'lares.canonPin'), 't1');
-  assert.equal(readFileSync(join(at, 'bags/lares/a.mem'), 'utf8'), 'one\n');
+  assert.equal(readFileSync(join(at, 'bags/lararium/a.mem'), 'utf8'), 'one\n');
 });
 
 test('move refuses a clone holding the house\'s unsaved write-back, names each path, and moves nothing', (t) => {
@@ -122,15 +122,15 @@ test('move refuses a clone holding the house\'s unsaved write-back, names each p
   const at = join(w.root, 'canon');
   const before = w.json(['stand', '--at', at, '--from', w.origin]).head;
   w.advance('two');
-  writeFileSync(join(at, 'bags/lares/a.mem'), 'written back\n');
+  writeFileSync(join(at, 'bags/lararium/a.mem'), 'written back\n');
   mkdirSync(join(at, 'wikis'));
   writeFileSync(join(at, 'wikis/new.tid'), 'new\n');
   const r = w.run(['move', '--at', at]);
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /bags\/lares\/a\.mem/);
+  assert.match(r.stderr, /bags\/lararium\/a\.mem/);
   assert.match(r.stderr, /wikis\/new\.tid/);
   assert.equal(w.g(at, 'rev-parse', 'HEAD'), before);
-  assert.equal(readFileSync(join(at, 'bags/lares/a.mem'), 'utf8'), 'written back\n');
+  assert.equal(readFileSync(join(at, 'bags/lararium/a.mem'), 'utf8'), 'written back\n');
 });
 
 test('move refuses a working checkout: a tree with no recorded pin reads as no house canon clone', (t) => {
@@ -184,8 +184,8 @@ test('read names the pin, the commit, the write-back and whether the surface env
   writeFileSync(join(w.home, '.lares/lares-surface.env'), `LARES_WORKSPACE=${w.dev}\n`);
   out = w.json(['read', '--at', at, '--json']);
   assert.equal(out.workspace.names, 'working-checkout', 'a surface env naming a checkout with no pin reads as a working checkout');
-  writeFileSync(join(at, 'bags/lares/a.mem'), 'written back\n');
-  assert.deepEqual(w.json(['read', '--at', at, '--json']).dirty, ['bags/lares/a.mem']);
+  writeFileSync(join(at, 'bags/lararium/a.mem'), 'written back\n');
+  assert.deepEqual(w.json(['read', '--at', at, '--json']).dirty, ['bags/lararium/a.mem']);
 });
 
 test('usage: an unknown verb exits 2 and names the three verbs', (t) => {

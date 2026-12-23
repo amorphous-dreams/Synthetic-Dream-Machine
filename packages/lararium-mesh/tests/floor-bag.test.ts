@@ -15,7 +15,7 @@ const tiddlerA = { tiddler: { title: A, text: "alpha", tags: ["x", "y"], type: "
 const tiddlerB = { tiddler: { title: B, text: "beta" } } as unknown as LarTiddlerRecord;
 const tiddlerP = { tiddler: { title: P, text: '{ "tiddlers":  {} }', "plugin-type": "plugin", type: "application/json" } } as unknown as LarTiddlerRecord;
 const tiddlerM = { tiddler: { title: M, text: "exports.x = 1;", "module-type": "library", type: "application/javascript" } } as unknown as LarTiddlerRecord;
-const bags = { lares: { [A]: tiddlerA, [P]: tiddlerP, [M]: tiddlerM }, lararium: { [B]: tiddlerB } };
+const bags = { ledger: { [A]: tiddlerA, [P]: tiddlerP, [M]: tiddlerM }, lararium: { [B]: tiddlerB } };
 
 /** A CAS over one cut, counting each fetch by CID; `drop` names CIDs it holds no bytes for, `corrupt` CIDs it answers wrongly. */
 function shoreOf(opts: { drop?: readonly string[]; corrupt?: readonly string[] } = {}) {
@@ -41,22 +41,22 @@ describe("the floor mounts by its indexes", () => {
     expect(fetched).toContain(floorEnvelopeCid(tiddlerM));
     expect(fetched).not.toContain(floorEnvelopeCid(tiddlerA));
     expect(fetched).not.toContain(floorEnvelopeCid(tiddlerB));
-    const lares = floor.bags["lares"]!;
-    expect(lares.peek(P)?.tiddler.text).toBe(tiddlerP.tiddler.text);
-    const header = lares.peek(A)!;
+    const ledger = floor.bags["ledger"]!;
+    expect(ledger.peek(P)?.tiddler.text).toBe(tiddlerP.tiddler.text);
+    const header = ledger.peek(A)!;
     expect(header.tiddler.text).toBeUndefined();
     expect(header.tiddler[FLOOR_CID_FIELD]).toBe(floorEnvelopeCid(tiddlerA));
     expect(header.tiddler[SKINNY_FIELD]).toBe("");
     expect(header.tiddler.tags).toEqual(["x", "y"]);
-    expect(lares.cidOf(A)).toBe(floorEnvelopeCid(tiddlerA));
-    expect(lares.cidOf("lar:///none")).toBeNull();
+    expect(ledger.cidOf(A)).toBe(floorEnvelopeCid(tiddlerA));
+    expect(ledger.cidOf("lar:///none")).toBeNull();
   });
 
   it("a full read opens one envelope by CID, verified, and holds it whole after; an unrelated envelope stays unopened", async () => {
     const { cut, fetched, resolveByCid } = shoreOf();
     const floor = await resolveFloorIndexed(cut.manifestCid, resolveByCid);
     if ("refusal" in floor) throw new Error(floor.reason);
-    const face = floorReadFace({ bags: [floor.bags["lararium"]!, floor.bags["lares"]!], base: new MemoryTiddlerStore() });
+    const face = floorReadFace({ bags: [floor.bags["lararium"]!, floor.bags["ledger"]!], base: new MemoryTiddlerStore() });
     expect((await face.listVisible()).sort()).toEqual([A, B, M, P].sort());
     const now = (face as unknown as { readNow(t: string): { record: LarTiddlerRecord | null } }).readNow(A).record!;
     expect(now.tiddler.text).toBeUndefined();
@@ -70,8 +70,8 @@ describe("the floor mounts by its indexes", () => {
     const { cut, fetched, resolveByCid } = shoreOf();
     const floor = await resolveFloorIndexed(cut.manifestCid, resolveByCid);
     if ("refusal" in floor) throw new Error(floor.reason);
-    const lares = floor.bags["lares"]!;
-    const [one, two] = await Promise.all([lares.open(A), lares.open(A)]);
+    const ledger = floor.bags["ledger"]!;
+    const [one, two] = await Promise.all([ledger.open(A), ledger.open(A)]);
     expect(one?.tiddler.text).toBe("alpha");
     expect(two).toBe(one);
     expect(fetched.filter((c) => c === floorEnvelopeCid(tiddlerA))).toHaveLength(1);
@@ -84,9 +84,9 @@ describe("the floor mounts by its indexes", () => {
     const resolveByCid = async (cid: string) => (drop.includes(cid) ? null : base.resolveByCid(cid));
     const floor = await resolveFloorIndexed(base.cut.manifestCid, resolveByCid);
     if ("refusal" in floor) throw new Error(floor.reason);
-    expect((await floor.bags["lares"]!.open(A))?.tiddler[FLOOR_CID_FIELD]).toBe(missing);
+    expect((await floor.bags["ledger"]!.open(A))?.tiddler[FLOOR_CID_FIELD]).toBe(missing);
     drop = [];
-    expect((await floor.bags["lares"]!.open(A))?.tiddler.text).toBe("alpha");
+    expect((await floor.bags["ledger"]!.open(A))?.tiddler.text).toBe("alpha");
     const bad = shoreOf({ corrupt: [floorEnvelopeCid(tiddlerB)] });
     const badFloor = await resolveFloorIndexed(bad.cut.manifestCid, bad.resolveByCid);
     if ("refusal" in badFloor) throw new Error(badFloor.reason);
@@ -102,7 +102,7 @@ describe("the floor mounts by its indexes", () => {
     expect(await resolveFloor(noA.cut.manifestCid, noA.resolveByCid)).toMatchObject({ refusal: "floor-envelope-pending" });
     const whole = await resolveFloor(shoreOf().cut.manifestCid, shoreOf().resolveByCid);
     if ("refusal" in whole) throw new Error(whole.reason);
-    expect(whole.entries["lares"]![A]?.tiddler.text).toBe("alpha");
+    expect(whole.entries["ledger"]![A]?.tiddler.text).toBe("alpha");
   });
 
   it("the boot set: system titles, plugins, modules and system-tagged records; the markers leave an authored write", () => {

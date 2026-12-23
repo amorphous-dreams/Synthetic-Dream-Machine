@@ -25,7 +25,7 @@ import * as ed from "@noble/ed25519";
 import { writeCasEntriesFs } from "../src/node-cas.js";
 
 const HERM_CROSSROADS = "lar:///ha.ka.ba/bags/crossroads";
-const REALM_PUBLIC_BAG = "lar:///ha.ka.ba/bags/lares";
+const REALM_PUBLIC_BAG = "lar:///ha.ka.ba/bags/lararium";
 const REALM_CONTRACT_BAG = "lar:///ha.ka.ba/bags/ledger";
 const pointer = (bagId: string, title: string, cid: string): CasReferenceEntry =>
   ({ title, bagId, record: { tiddler: { title, _is_skinny: "yes", textCid: cid } } });
@@ -88,7 +88,7 @@ describe("the Herm's shore follows the realm's PUBLIC registrations, never its o
 describe("the Herm folds its shore off the @crossroads announces, holding no charter and no realm doc", () => {
   const hex = (b: Uint8Array): string => Array.from(b).map((x) => x.toString(16).padStart(2, "0")).join("");
   const SEED = new Uint8Array(32).fill(7);
-  const PUBLIC_BAG = "lar:///ha.ka.ba/bags/lares";
+  const PUBLIC_BAG = "lar:///ha.ka.ba/bags/lararium";
   const CONTRACT_BAG = "lar:///ha.ka.ba/bags/ledger";
   const emptyDoc = (): LarDoc => ({ tiddlers: {} }) as LarDoc;
 

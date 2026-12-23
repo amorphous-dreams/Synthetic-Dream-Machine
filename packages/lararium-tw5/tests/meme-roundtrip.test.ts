@@ -27,7 +27,7 @@ import {
 } from "../src/deserializer.js";
 
 const REPO_ROOT = new URL("../../..", import.meta.url).pathname;
-const BOOT_MEME = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
+const BOOT_MEME = join(REPO_ROOT, "bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem");
 const BOOT_URI  = "lar:///ha.ka.ba/lares/api/noosphere-boot";
 
 const META_FENCE_RE = /```toml meta\n[\s\S]*?```\n/g;
@@ -78,7 +78,7 @@ describe("parse∘render — the recompose inverse on the boot meme", () => {
 });
 
 test("canon write-back preserves the committed frame byte for byte", () => {
-  const path = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/docs/pono/spirit-circle/forge.mem");
+  const path = join(REPO_ROOT, "bags/lararium/ha.ka.ba/lares/docs/pono/spirit-circle/forge.mem");
   const source = readFileSync(path, "utf8");
   const uri = "lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge";
   expect(expandMemeRefs(readerOf(recordsOf(source, uri)), uri)).toBe(source);

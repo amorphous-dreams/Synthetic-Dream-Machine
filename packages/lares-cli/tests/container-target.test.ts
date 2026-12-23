@@ -21,13 +21,13 @@ describe("containerArgs", () => {
   });
 
   test("returns exactly the named container: a bag rides beside its wiki, the default where none gets named", () => {
-    expect(containerArgs(args({ recipe: " lares " }), "meme project")).toEqual({ recipe: "lares" });
+    expect(containerArgs(args({ recipe: " lares " }), "meme project")).toEqual({ recipe: "lararium" });
     expect(containerArgs(args({ bag: " sd m " }), "meme project", "write")).toEqual({ recipe: "default", bag: "sd m" });
-    expect(containerArgs(args({ recipe: "lares", bag: "sdm" }), "meme project")).toEqual({ recipe: "lares", bag: "sdm" });
+    expect(containerArgs(args({ recipe: "lararium", bag: "sdm" }), "meme project")).toEqual({ recipe: "lararium", bag: "sdm" });
   });
 
   test("ONE SHORE: realm= names no container; the bag reads as a layer of the named wiki alone", () => {
-    expect(containerArgs(args({ bag: "lares", realm: "a".repeat(64) }), "meme project")).toEqual({ recipe: "default", bag: "lares" });
+    expect(containerArgs(args({ bag: "lararium", realm: "a".repeat(64) }), "meme project")).toEqual({ recipe: "default", bag: "lararium" });
     expect(containerArgs(args({ realm: "a".repeat(64) }), "meme project")).toEqual({ recipe: "default" });
   });
 
@@ -40,15 +40,15 @@ describe("containerArgs", () => {
 describe("engineContainerArgs", () => {
   test("★ naming no wiki runs in the worn face's daemon wiki (recipe default); a named recipe rides as named ★", () => {
     expect(engineContainerArgs(args(), "wiki render")).toEqual({ recipe: "default" });
-    expect(engineContainerArgs(args({ recipe: "lares" }), "wiki render")).toEqual({ recipe: "lares" });
+    expect(engineContainerArgs(args({ recipe: "lararium" }), "wiki render")).toEqual({ recipe: "lararium" });
   });
 
   test("a bag refuses wiki-not-anchored and names the calls that read and write one bag", () => {
-    const read = refusal(() => engineContainerArgs(args({ bag: "lares" }), "wiki render"));
+    const read = refusal(() => engineContainerArgs(args({ bag: "lararium" }), "wiki render"));
     expect(read).toMatchObject({ code: "wiki-not-anchored" });
     expect(read.message).toContain("`lares get title=<title> bag=<slug>`");
     expect(read.message).toContain("`lares get meme=true bag=<slug>`");
-    const write = refusal(() => engineContainerArgs(args({ bag: "lares" }), "wiki render", "write"));
+    const write = refusal(() => engineContainerArgs(args({ bag: "lararium" }), "wiki render", "write"));
     expect(write.message).toContain("`lares put title=<title> bag=<slug> because=<reason>` · `lares delete title=<title> bag=<slug> because=<reason>`");
   });
 

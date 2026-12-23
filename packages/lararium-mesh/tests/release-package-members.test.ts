@@ -17,7 +17,7 @@ describe("the package's offline floor inventory", () => {
     const offering = await signFloorOffering({ seed: new Uint8Array(32).fill(28), blobs: [{ id: plugin.id, ...(plugin.version === undefined ? {} : { version: plugin.version }), sha256: plugin.sha256,
       provenance: { source: "https://example.test", commit: "0".repeat(40), path: "plugin.json", licence: "MIT" } }] });
     const cut = cutFloor({ engine: computeEngineCid(sha256HexBytesSync(coreBlob)), plugins: offering.cid, bags: {
-      lares: { [PAGE]: { tiddler: { title: PAGE, text: "package canon" } } },
+      ledger: { [PAGE]: { tiddler: { title: PAGE, text: "package canon" } } },
       lararium: { [PLUGIN]: { tiddler: { title: PLUGIN, text: PLUGIN_TEXT, "plugin-type": "plugin" } } },
     } });
     const artifact = buildGenesisDoc({ actorSeed: "11".repeat(32), coreBlob, coreVersion: "1", plugins: [plugin], floor: { ...cut, offering } });
@@ -30,7 +30,7 @@ describe("the package's offline floor inventory", () => {
     expect(bootSetPluginCids(artifact.seed.blobs)).toEqual([plugin.sha256]);
     const whole = await resolveFloorWhole(cut.manifestCid, async (cid) => shipped.has(cid) ? cas.get(cid) ?? null : null, { required: [PLUGIN] });
     expect(whole).toHaveProperty("members");
-    for (const [slug, text] of [["lares", "package canon"], ["lararium", PLUGIN_TEXT]]) {
+    for (const [slug, text] of [["ledger", "package canon"], ["lararium", PLUGIN_TEXT]]) {
       const envelope = cut.bags[slug!]!.envelopes[0]!;
       expect(openFloorEnvelope(cas.get(envelope.cid)!, envelope.cid).tiddler.text).toBe(text);
     }

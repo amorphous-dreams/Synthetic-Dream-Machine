@@ -17,7 +17,7 @@ import { afterAll, describe, expect, test, vi } from "vitest";
 import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LARARIUM_DOC_URI, LARES_DOC_URI, PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI, PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { carriageDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { realmBagKey, realmDocUrl, type RealmBagRegistration } from "@lararium/mesh/realm-bag";
@@ -44,7 +44,7 @@ const groupPin = (): string => Object.entries((({ tiddlers: readSocialBootstrap(
 type Repo = Parameters<typeof standKahuCanon>[0]["repo"];
 let founded: Promise<void> | null = null;
 /** The founding's documents, read once before any re-issue (C0), for every later case to compare against. */
-let canon: { lares?: string; lararium?: string } = {};
+let canon: { lararium?: string } = {};
 /** The key persona zero held at the founding: the line's admitted key. Its seed stays for R3's fork. */
 let admittedSeed: Uint8Array | null = null;
 
@@ -68,7 +68,7 @@ describe("the Kahu steward reads as its key line", () => {
   test("C0 — CONTROL: before any re-issue the founding stands both documents", async () => {
     await onHearth(async ({ aid, stand }) => {
       canon = await stand();
-      expect(canon.lares && canon.lararium).toBeTruthy();
+      expect(canon.lararium).toBeTruthy();
       admittedSeed = await readNexusKey(0, aid);
       expect(admittedSeed).not.toBeNull();
     });
@@ -89,7 +89,7 @@ describe("the Kahu steward reads as its key line", () => {
       const before = nexusKeyPublicOf(admittedSeed!);
       expect(head).not.toBe(before);
       const realm = await materializeSharedLarDoc(repo, realmDocUrl(aid), "realm");
-      for (const bag of [LARES_DOC_URI, LARARIUM_DOC_URI]) {
+      for (const bag of [LARARIUM_DOC_URI]) {
         expect(realm.doc()?.tiddlers?.[realmBagKey(bag, head)], `${bag}: the head's record`).toBeDefined();
         expect(realm.doc()?.tiddlers?.[realmBagKey(bag, before)], `${bag}: the predecessor's record`).toBeUndefined();
         expect(keptOf(sealHome, aid, bag).keptBy).toEqual([head]);

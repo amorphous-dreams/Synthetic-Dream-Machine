@@ -24,8 +24,8 @@ import type { TW5Engine, CarrierFile } from "@lararium/tw5";
 let root = "";
 afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); root = ""; } });
 
-const BAG = "lares";
-const OTHER = "lararium";
+const BAG = "lararium";
+const OTHER = "sdm";
 const uriOf = (n: string): string => `lar:///ha.ka.ba/probe/${n}`;
 const RENDER = (uri: string): string => `title: ${uri}\n\nWHAT THE RECORDS SAY\n`;
 

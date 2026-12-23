@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { LARES_BAG, FLOOR_BAG, wikiBagUri, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { LARARIUM_BAG, FLOOR_BAG, wikiBagUri, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { type DocHandle, type Repo } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -44,9 +44,9 @@ function harness(opts: { stack: string[]; libMounted?: boolean; libTiddlers?: Ti
   const wikiDoc = fakeHandle("automerge:wiki-1");
   const libDoc  = fakeHandle("automerge:lib-1", opts.libTiddlers ?? { "lib-note": rec("lib-note", { text: "from lib" }) });
   const catalog = fakeHandle("automerge:catalog", {
-    // The lares bag is a LIBRARY the record names (the minters write it beneath the canon), never a
+    // The lararium bag stands as a LIBRARY the record names (the minters write it beneath the canon), never a
     // structural slot — a stack that dropped it would unmount it live.
-    [RECIPE]:   rec(RECIPE, { "bag-stack": [LARES_BAG, ...opts.stack].join(" ") }),
+    [RECIPE]:   rec(RECIPE, { "bag-stack": [LARARIUM_BAG, ...opts.stack].join(" ") }),
     [WIKI_BAG]: rec(WIKI_BAG, { text: "automerge:wiki-1" }),
     [LIB_BAG]:  rec(LIB_BAG,  { text: "automerge:lib-1" }),
   });
@@ -63,11 +63,11 @@ function harness(opts: { stack: string[]; libMounted?: boolean; libTiddlers?: Ti
   const registerDoc = (url: string, h: ReturnType<typeof fakeHandle>) => byUrl.set(url, h.handle);
 
   const composite = new CompositeStore();
-  const laresStore = new MemoryTiddlerStore(LARES_BAG);
+  const laresStore = new MemoryTiddlerStore(LARARIUM_BAG);
   // oracle is the structural floor (operator ruling 2026-06-16); lararium is a
   // library, not a structural pre-mount. The floor + lares persona seat here.
   composite.addLayer({ bagId: FLOOR_BAG, store: new MemoryTiddlerStore(FLOOR_BAG), writable: true, defaultWritable: false });
-  composite.addLayer({ bagId: LARES_BAG,    store: laresStore,                            writable: true, defaultWritable: false });
+  composite.addLayer({ bagId: LARARIUM_BAG,    store: laresStore,                            writable: true, defaultWritable: false });
   const handles = new Map<string, DocHandle<LarDoc>>([[WIKI_BAG, wikiDoc.handle]]);
   if (opts.libMounted) {
     const libStore = new MemoryTiddlerStore(LIB_BAG);
@@ -101,9 +101,9 @@ describe("recipe-watch", () => {
   test("bag added to the recipe mounts live, above lares", async () => {
     const h = harness({ stack: [WIKI_BAG] });
     const stop = await startRecipeWatch(h.ctx);
-    h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARES_BAG} ${WIKI_BAG} ${LIB_BAG}` }));
+    h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARARIUM_BAG} ${WIKI_BAG} ${LIB_BAG}` }));
     await vi.waitFor(() => expect(h.composite.hasBag(LIB_BAG)).toBe(true));
-    expect(h.composite.layerIndexOf(LIB_BAG)).toBe(h.composite.layerIndexOf(LARES_BAG) + 1);
+    expect(h.composite.layerIndexOf(LIB_BAG)).toBe(h.composite.layerIndexOf(LARARIUM_BAG) + 1);
     expect(h.composite.layerIndexOf(LIB_BAG)).toBeLessThan(h.composite.layerIndexOf(WIKI_BAG));
     const note = await h.composite.get("lib-note");
     expect(note?.tiddler["text"]).toBe("from lib");
@@ -116,7 +116,7 @@ describe("recipe-watch", () => {
     const seen: LarTiddlerChange[] = [];
     h.composite.addProjection({ onUriChanged: (c: LarTiddlerChange) => { seen.push(c); } } as never);
     const stop = await startRecipeWatch(h.ctx);
-    h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARES_BAG} ${WIKI_BAG}` }));
+    h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARARIUM_BAG} ${WIKI_BAG}` }));
     await vi.waitFor(() => expect(h.composite.hasBag(LIB_BAG)).toBe(false));
     expect(h.ctx.handles.has(LIB_BAG)).toBe(false);
     const departed = seen.find((c) => c.title === "lib-note" && c.record === null);
@@ -142,7 +142,7 @@ describe("recipe-watch", () => {
     const h = harness({ stack: [WIKI_BAG] });
     await h.tempStore.put(rec(REBOOT_ALERT_TITLE, { text: "Bag added — reboot to mount it." }), { kind: "canon-hydrate", receipt: "test" });
     const stop = await startRecipeWatch(h.ctx);
-    h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARES_BAG} ${WIKI_BAG} ${LIB_BAG}` }));
+    h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARARIUM_BAG} ${WIKI_BAG} ${LIB_BAG}` }));
     await vi.waitFor(async () => {
       const alert = await h.composite.get(REBOOT_ALERT_TITLE);
       expect(alert === null || alert.meta?.deleted === true).toBe(true);
@@ -155,12 +155,12 @@ describe("recipe-watch", () => {
     const h = harness({ stack: [WIKI_BAG] });
     const stop = await startRecipeWatch(h.ctx);
     expect(h.composite.unknownBeneath(WIKI_BAG)).toBe(false);
-    h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARES_BAG} ${LOST} ${WIKI_BAG}` }));
+    h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARARIUM_BAG} ${LOST} ${WIKI_BAG}` }));
     await vi.waitFor(() => expect(h.composite.unknownBeneath(WIKI_BAG)).toBe(true));
     expect(h.composite.hasBag(LOST)).toBe(false);
-    expect(h.composite.unknownBeneath(LARES_BAG)).toBe(false);
+    expect(h.composite.unknownBeneath(LARARIUM_BAG)).toBe(false);
     // CONTROL: the recipe trades the lost library for one that resolves; it mounts and nothing beneath stays unread.
-    h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARES_BAG} ${LIB_BAG} ${WIKI_BAG}` }));
+    h.catalog.set(RECIPE, rec(RECIPE, { "bag-stack": `${LARARIUM_BAG} ${LIB_BAG} ${WIKI_BAG}` }));
     await vi.waitFor(() => expect(h.composite.hasBag(LIB_BAG)).toBe(true));
     await vi.waitFor(() => expect(h.composite.unknownBeneath(WIKI_BAG)).toBe(false));
     stop?.();
@@ -196,7 +196,7 @@ describe("recipe-watch", () => {
 
     test("the catalog's recipe mounts over the oracle default, and its tombstone returns the default", async () => {
       const h = harness({ stack: [WIKI_BAG, LIB_BAG] });
-      withFloor(h, [LARES_BAG, WIKI_BAG]);
+      withFloor(h, [LARARIUM_BAG, WIKI_BAG]);
       const stop = await startRecipeWatch(h.ctx);
       await vi.waitFor(() => expect(h.composite.hasBag(LIB_BAG)).toBe(true));
       h.catalog.set(RECIPE, { tiddler: { title: RECIPE }, meta: { deleted: true } });
@@ -207,7 +207,7 @@ describe("recipe-watch", () => {
     test("control: with no catalog recipe the oracle default stands", async () => {
       const h = harness({ stack: [WIKI_BAG] });
       delete h.catalog.tiddlers[RECIPE];
-      withFloor(h, [LARES_BAG, WIKI_BAG, LIB_BAG]);
+      withFloor(h, [LARARIUM_BAG, WIKI_BAG, LIB_BAG]);
       const stop = await startRecipeWatch(h.ctx);
       await vi.waitFor(() => expect(h.composite.hasBag(LIB_BAG)).toBe(true));
       stop?.();

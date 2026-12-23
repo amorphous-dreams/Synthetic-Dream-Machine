@@ -19,7 +19,7 @@ import { openStaged, openStagedJoinee, vesselStorageDir, type LarInstance, type 
 import { mintStagedNexusKey } from "../harness/vessel-key.js";
 import { openLocalSession } from "../../packages/lares-cli/src/session-connector.js";
 
-const BAG = "lar:///ha.ka.ba/wikis/lares/working";
+const BAG = "lar:///ha.ka.ba/wikis/lararium/working";
 const BODY = `the household's private note, sealed by a session ${process.pid}`;
 const staged = process.env["LAR_TARGET"] !== "live";
 

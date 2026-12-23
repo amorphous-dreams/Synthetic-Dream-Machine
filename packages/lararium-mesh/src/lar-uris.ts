@@ -210,10 +210,9 @@ export function identitySlug(uri: string): string | null {
 // oracle + genesis-cid); the universal floor of every wiki-recipe. Split from
 // the lararium memetic corpus (disk-projection #oracle-split).
 export const FLOOR_DOC_URI    = bagUri("floor");
-// lararium = the engine's memetic CORPUS (authored self-doc memes; a library bag).
+// lararium = the house's one CANON bag: every authored page of the engine and of the Lares (`lar:///ha.ka.ba/lares/…` among them).
 export const LARARIUM_DOC_URI  = bagUri("lararium");
 export const CATALOG_DOC_URI   = bagUri("catalog");
-export const LARES_DOC_URI     = bagUri("lares");
 // crossroads = the PUBLIC oracle plane (third leg of the three-plane model,
 // canon: lararium/docs/crossroads). Where the oracle plane carries system-bag pointers
 // and the catalog registry carries the operator's PRIVATE bag oracles (OCAP grants),
@@ -574,14 +573,13 @@ export function slotBindingKey(prefix: string, fingerprint: string, group?: stri
  * Per-wiki recipe slots (`temp`, `draft`, `@<wiki-slug>`, library bags) live
  * in `wiki-recipe.ts` — slot URIs in the same lar:///ha.ka.ba/bags/<name>
  * namespace. Structural slots arrive as typed IslandGrants on the manifest;
- * the live `lares` and `lararium` documents rest in the Kahu realm (the realm's standing registration names them, no
+ * the live `lararium` document rests in the Kahu realm (the realm's standing registration names it, no
  * registry tiddler does); every other library bag resolves island-side from the catalog registry.
  */
 export const BAG_IDS = {
   floor:      FLOOR_DOC_URI,
   lararium:   LARARIUM_DOC_URI,
   catalog:    CATALOG_DOC_URI,
-  lares:      LARES_DOC_URI,
   crossroads: CROSSROADS_DOC_URI,
 } as const;
 

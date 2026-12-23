@@ -27,12 +27,12 @@ afterEach(() => { rmSync(casDir, { recursive: true, force: true }); });
 
 const LIFE = "a".repeat(32);
 const record = (title: string, text: string) => ({ tiddler: { title, text } });
-/** Cut `n` floors whose `lares` bag moves each cut while `sdm` holds still, staging every member in the scratch CAS. */
+/** Cut `n` floors whose `ledger` bag moves each cut while `sdm` holds still, staging every member in the scratch CAS. */
 const cutFloors = (n: number): FloorCut[] => {
   const cuts: FloorCut[] = [];
   for (let i = 0; i < n; i++) {
     const cut = cutFloor({ engine: "e".repeat(64), plugins: "f".repeat(64), bags: {
-      lares: { "lar:///t/lares": record("lar:///t/lares", `cut ${i}`) },
+      ledger: { "lar:///t/ledger": record("lar:///t/ledger", `cut ${i}`) },
       lararium: { "lar:///t/lararium": record("lar:///t/lararium", "unmoved") },
       sdm: { "lar:///t/sdm": record("lar:///t/sdm", "unmoved") },
     } });
@@ -61,14 +61,14 @@ describe("superseded floor indexes leave the CAS", () => {
     for (const cut of cuts) for (const cid of indexCids(cut)) expect(held(cid)).toBe(keep.has(cid));
     // The unmoved `sdm` index rides every cut under one CID: the held floors name it, so it stays.
     expect(held(current.manifest.records["sdm"]!)).toBe(true);
-    for (const cut of [cuts[0]!, cuts[2]!, cuts[3]!]) expect(r.collected).toContain(cut.manifest.records["lares"]!);
+    for (const cut of [cuts[0]!, cuts[2]!, cuts[3]!]) expect(r.collected).toContain(cut.manifest.records["ledger"]!);
   });
 
   test("the protect set and a standing pin keep their indexes; a pin of another life does not", () => {
     const cuts = cutFloors(4);
-    const protectedIdx = cuts[0]!.manifest.records["lares"]!;
-    const pinnedIdx = cuts[1]!.manifest.records["lares"]!;
-    const endedIdx = cuts[2]!.manifest.records["lares"]!;
+    const protectedIdx = cuts[0]!.manifest.records["ledger"]!;
+    const pinnedIdx = cuts[1]!.manifest.records["ledger"]!;
+    const endedIdx = cuts[2]!.manifest.records["ledger"]!;
     collectSupersededFloors({
       casDir, floors: [cuts[3]!.manifestCid], protect: new Set([protectedIdx]), currentLife: LIFE,
       pins: [{ cid: pinnedIdx, tier: "veil", holder: "h" }, { cid: endedIdx, tier: "veil", holder: "h", life: "b".repeat(32) }],
@@ -90,7 +90,7 @@ describe("superseded floor indexes leave the CAS", () => {
     const cuts = cutFloors(3);
     writeFileSync(join(casDir, "9".repeat(64)), "{\"format\":\"something-else\"}");
     const r = collectSupersededFloors({ casDir, floors: [cuts[2]!.manifestCid], protect: new Set(), currentLife: LIFE, dryRun: true });
-    // Two superseded cuts: each leaves its manifest, its moved `lares` index and that index's one envelope.
+    // Two superseded cuts: each leaves its manifest, its moved `ledger` index and that index's one envelope.
     expect(r.collected.length).toBe(6);
     expect(listCasBlobs(casDir).length).toBeGreaterThan(0);
     for (const cut of cuts) for (const cid of indexCids(cut)) expect(held(cid)).toBe(true);
@@ -121,10 +121,10 @@ const restOffering = async (texts: readonly string[]): Promise<{ cid: string; bl
   writeCasEntriesFs([{ cid: o.cid, bytes: o.bytes }], casDir);
   return { cid: o.cid, blobs: blobs.map((b) => b.sha256) };
 };
-/** Cut one floor over `lares` text `t` and the plugins `plugins`, staging every member. */
+/** Cut one floor over `ledger` text `t` and the plugins `plugins`, staging every member. */
 const cutOne = (t: string, plugins: string, extra: Record<string, string> = {}): FloorCut => {
   const cut = cutFloor({ engine: "e".repeat(64), plugins, bags: {
-    lares: { "lar:///t/lares": record("lar:///t/lares", t), ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, record(k, v)])) },
+    ledger: { "lar:///t/ledger": record("lar:///t/ledger", t), ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, record(k, v)])) },
     lararium: { "lar:///t/lararium": record("lar:///t/lararium", "unmoved") },
   } });
   const { mount, envelopes } = floorCutMembers(cut);

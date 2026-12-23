@@ -213,7 +213,7 @@ describe("canonicalizeCarrierText — the ONE door the `≈` clause reads throug
   // read from the projecting shore, so a change to the memetic congruence reaches
   // both legs at once.
   test("a canonical carrier is its own canonical view (the fixed point)", () => {
-    const text = readFileSync(join(__dirname, "..", "..", "..", "bags", "lares", "ha.ka.ba", "lares", "api", "noosphere-boot.mem"), "utf-8");
+    const text = readFileSync(join(__dirname, "..", "..", "..", "bags", "lararium", "ha.ka.ba", "lares", "api", "noosphere-boot.mem"), "utf-8");
     const uri  = "lar:///ha.ka.ba/lares/api/noosphere-boot";
     const once = canonicalizeCarrierText(uri, text);
     expect(once).not.toBeNull();

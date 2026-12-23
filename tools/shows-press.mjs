@@ -86,7 +86,7 @@ export const HELD_REASONS = ["hand", "custody", "placeholder", "off-surface", "c
 const WRITE_CARRIER = /\.(puts|adds|renames|removes)$/;
 /** Carriers whose examples need content no scratch house holds (a source bag lacking the title, a host directory of carriers, a bundle file). */
 const NO_CONTENT = /(carriage\.bag\.copies|carriage\.bag\.loads|carriage\.bundle\.repacks)$/;
-const CANON_BAG = "lar:///ha.ka.ba/bags/lares";
+const CANON_BAG = "lar:///ha.ka.ba/bags/lararium";
 /** Bag slugs a tiddler names that no scratch genesis seats (the witness never seeds canon, and invents no bag). */
 export const ABSENT_BAGS = new Set(["notes"]);
 /** What a watch face fill hands a watch tiddler: a face session to bind to, and a short hold so the one-shot call answers. */

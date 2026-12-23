@@ -45,7 +45,7 @@ export interface IslandViewStanding {
  * IslandGrants — the typed structural capabilities a vessel HANDS an island at
  * manifest. Each names a capability granted (ocap: arrives as a grant, never
  * looked up from a main-owned dictionary). The island resolves everything else
- * — the lares bag, library bags, oracle moves — from the catalog registry itself, sovereign-side.
+ * — the lararium bag, library bags, oracle moves — from the catalog registry itself, sovereign-side.
  */
 export interface IslandGrants {
   /** The lararium engine/system doc — REQUIRED (engine bytes precede TW5 boot). */

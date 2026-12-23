@@ -83,7 +83,7 @@ describe("the regions' selection — what ships and what folds", () => {
 
   it("★ BASE SEED moves NEITHER region — it ships, and it ratchets nothing ★", () => {
     // `lararium-boot-shadows` is not a plugin at all: it is an array of API/shadow tiddlers, the base seed
-    // that rides beside the lares/lararium bags. The old glob read every .json in the plugins dir as a
+    // that rides beside the lararium bag. The old glob read every .json in the plugins dir as a
     // plugin and swept it into the composition, so base-seed material overturned an operator's plugin
     // epoch. Class is DECLARED now (read the declaration, never the path), and base belongs to neither
     // ratchet: its bytes are attested by the manifest blob sha, and a change moves the island, not an epoch.

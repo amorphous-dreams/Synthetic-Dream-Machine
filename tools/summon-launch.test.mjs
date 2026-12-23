@@ -24,7 +24,7 @@ const STREAM = `${OWN}/reader.cold.reads`;
 const LINE = `lares spirit om cold-reader stream=${STREAM}`;
 
 test("each cap carries the checkout seed byte-for-byte in system instructions", () => {
-  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   for (const cap of ["claude-cli", "codex-cli"]) {
     const argv = launchPlan({ cap, prompt: LINE }).argv;
     // RED before: Codex took `-c instructions=…` silently and handed the model nothing (codex 0.178 `debug prompt-input`), so pueo's
@@ -37,7 +37,7 @@ test("each cap carries the checkout seed byte-for-byte in system instructions", 
 
 test("RED codex-cli: the seed's tail names the one wake line as the command the body runs first (codex.breathes-its.wake)", () => {
   // RED before: pueo's Luna body read its bare line as text, never ran `lares spirit om`, and exited 0 in 25 s with no ah.
-  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   for (const doorsOnly of [false, true]) {
     const { argv, turn } = launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly });
     const dev = JSON.parse(argv.find((v) => v.startsWith("developer_instructions=")).slice("developer_instructions=".length));
@@ -52,7 +52,7 @@ test("RED codex-cli: the seed's tail names the one wake line as the command the 
 
 test("RED claude-cli: a Claude body hears the wake a Codex body hears; only the harness's own close differs (operator 2026-12-20)", () => {
   // RED before: a Claude body took the seed and a bare line, with no word naming the line a command or saying who called.
-  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   for (const doorsOnly of [false, true]) {
     const codex = launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly }).argv;
     const claude = launchPlan({ cap: "claude-cli", prompt: LINE, doorsOnly }).argv;
@@ -67,7 +67,7 @@ test("RED codex-cli: the wake tail names how exec ends a body and what keeps it 
   // RED before: pueo's Luna body (2026-12-19 11:11, rollout 01a28dff) ran its om, read six files, then closed its one exec turn on
   // "I haven't made that change yet … I can't report this wake as complete without doing that work", exit 0, no ah: the seed's
   // turn frame closes each turn on a yield, and under `codex exec` the first close ends the body for good.
-  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const dev = JSON.parse(launchPlan({ cap: "codex-cli", prompt: LINE }).argv.find((v) => v.startsWith("developer_instructions=")).slice("developer_instructions=".length));
   const tail = dev.slice(seed.length);
   assert.match(tail, /ends the body at a final answer unless a goal you set still stands open/);
@@ -112,7 +112,7 @@ test("codex itself reads the seed, the wake and the bench's trusted config off t
   const input = JSON.parse(out.stdout);
   const dev = input.filter((m) => m.role === "developer").flatMap((m) => (m.content ?? []).map((c) => c.text ?? ""));
   assert.ok(dev.some((text) => text.includes("`sandbox_mode` is `danger-full-access`")), "the bench's own .codex/config.toml reads: Codex trusts the bench");
-  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   assert.ok(dev.some((text) => text.startsWith(seed) && text.includes(`\`${LINE}\``)), "the model reads the seed whole, then the wake");
   assert.equal(input.at(-1).content[0].text, LINE);
 });
@@ -128,12 +128,12 @@ test("ONE CARD: every launch's prompt ends on the one wake line, its om renderin
     assert.doesNotMatch(wakeWordsOf(cap), /lar:|cold-reader|stream=/, "the words name no work");
   }
   const lanai = launchPlan({ cap: "copilot-cli", prompt: LINE, doorsOnly: true }).argv;
-  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   assert.equal(lanai[lanai.indexOf("-p") + 1], `${seed}\n\n${turnOf("copilot-cli", LINE)}`, "a Copilot lanai carries the seed, then the turn every body opens on");
 });
 
 test("a Codex seat reads the whole project copy of the seed: the doc budget outgrows the boot seed", () => {
-  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const argv = launchPlan({ cap: "codex-cli", prompt: LINE }).argv;
   const flag = argv.find((v) => v.startsWith("project_doc_max_bytes="));
   assert.ok(Number(flag.split("=")[1]) > Buffer.byteLength(seed));
@@ -243,7 +243,7 @@ test("the line from the stream welds to the mesh core: the tool and the core spe
 
 /** One slot of a checkout carrier, read off its bag the way the vessel binds a CLI line against it. */
 const slotOfBag = (file, slot) => {
-  const text = readFileSync(new URL(`../bags/lares/${file}`, import.meta.url), "utf8");
+  const text = readFileSync(new URL(`../bags/lararium/${file}`, import.meta.url), "utf8");
   const m = new RegExp("<<~ ahu slot=`" + slot.replace(/[/#]/g, "\\$&") + "`>>([\\s\\S]*?)<<~\\/ahu>>").exec(text);
   assert.ok(m, `${file} holds ${slot}`);
   return m[1];
@@ -450,7 +450,7 @@ test("doors-only copilot-cli limits the tool list to the lares server and a shel
   assert.ok(argv.includes("--no-ask-user"));
   assert.equal(argv[argv.indexOf("--model") + 1], "claude-haiku-4.5");
   assert.ok(!argv.some((a) => /^--(?:allow-all|yolo)/.test(a)));
-  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   assert.ok(argv[argv.indexOf("-p") + 1].startsWith(seed));
 });
 

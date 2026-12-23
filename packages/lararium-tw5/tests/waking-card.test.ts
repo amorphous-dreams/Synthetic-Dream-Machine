@@ -3,7 +3,7 @@
  * lar:///ha.ka.ba/lares/templates/waking-card composes eight pattern integrities from transclusions and procedure calls, and a
  * wiki renders it for a Spirit's stream, folding each integrity by the wake's aperture.
  *
- * The suite boots a test wiki holding the canon template, the weave and working-procedures as they rest in bags/lares, plus a
+ * The suite boots a test wiki holding the canon template, the weave and working-procedures as they rest in bags/lararium, plus a
  * fixture Spirit: its shrine (its #/intent and #/kulana, and the open acts in its course stream `<shrine>/course`), a seat record, and a stream whose partner
  * beats carry one finding the stream has not answered. It reads the render `wiki-render` gives the call om sends.
  *

@@ -26,16 +26,16 @@ const verb = (args: Record<string, unknown>): Verb => ({ requestId: "r", title: 
 
 describe("a routed envelope's system bags reach the Kahu gate", () => {
   test("a MOVE names its destination and its source", () => {
-    expect(routedInnerBags(verb({ verb: "MOVE", args: { "from-bag": BAG_IDS.lares, "to-bag": BAG_IDS.lararium } }))).toEqual([BAG_IDS.lararium, BAG_IDS.lares]);
+    expect(routedInnerBags(verb({ verb: "MOVE", args: { "from-bag": bagUri("sdm"), "to-bag": BAG_IDS.lararium } }))).toEqual([BAG_IDS.lararium, bagUri("sdm")]);
   });
   test("ordinary destination and source bags also reach the gate", () => {
     // RED today: the gate filters out all ordinary bags before checking them.
-    expect(routedInnerBags(verb({ verb: "MOVE", args: { "from-bag": "lar:///ha.ka.ba/wikis/lares/working", "to-bag": bagUri("garden") } }))).toEqual([bagUri("garden"), "lar:///ha.ka.ba/wikis/lares/working"]);
-    expect(routedInnerBags(verb({ "to-bag": BAG_IDS.lares }))).toEqual([]);
+    expect(routedInnerBags(verb({ verb: "MOVE", args: { "from-bag": "lar:///ha.ka.ba/wikis/lararium/working", "to-bag": bagUri("garden") } }))).toEqual([bagUri("garden"), "lar:///ha.ka.ba/wikis/lararium/working"]);
+    expect(routedInnerBags(verb({ "to-bag": BAG_IDS.lararium }))).toEqual([]);
   });
   test("CONTROL: without the gate flag the action reactor asks itself and refuses a stranger", async () => {
     const reactor = makeActionReactorFor("ADD", { tw5, composite: new CompositeStore() });
-    await expect(reactor({ title: "x", "from-bag": bagUri("garden"), "to-bag": BAG_IDS.lares, "change-id": "c" }, { daemon: new CompositeStore(), invocation: verb({}), cap: async () => ({ ok: true }) } as never))
+    await expect(reactor({ title: "x", "from-bag": bagUri("garden"), "to-bag": BAG_IDS.lararium, "change-id": "c" }, { daemon: new CompositeStore(), invocation: verb({}), cap: async () => ({ ok: true }) } as never))
       .rejects.toMatchObject({ reason: "kahu-reach" });
   });
 });
@@ -60,11 +60,11 @@ describe("a recipe's library bag mounts from the Kahu realm's standing document 
     const put = (k: string, text: string) => { tiddlers[k] = storedLarRecord(k, { text }, "test"); };
     put(REALM_ID_TIDDLER, REALM);
     put(realmDocPointer(REALM), realmDocUrl(REALM));
-    put(realmStandingPointer(REALM), JSON.stringify([{ kind: REALM_BAG_DOMAIN, realmId: REALM, bagUri: BAG_IDS.lares, docUrl: "automerge:lares-live", keptBy: ["cd".repeat(32)], readTier: "contract", signatures: [{ signer: "cd".repeat(32), sig: "00".repeat(64) }] }]));
-    const entries = { [BAG_IDS.lares]: "automerge:stray", [bagUri("garden")]: "automerge:garden" };
-    expect(await libraryDocUrl(accessor(entries, { tiddlers }), BAG_IDS.lares)).toBe("automerge:lares-live");
+    put(realmStandingPointer(REALM), JSON.stringify([{ kind: REALM_BAG_DOMAIN, realmId: REALM, bagUri: BAG_IDS.lararium, docUrl: "automerge:canon-live", keptBy: ["cd".repeat(32)], readTier: "contract", signatures: [{ signer: "cd".repeat(32), sig: "00".repeat(64) }] }]));
+    const entries = { [BAG_IDS.lararium]: "automerge:stray", [bagUri("garden")]: "automerge:garden" };
+    expect(await libraryDocUrl(accessor(entries, { tiddlers }), BAG_IDS.lararium)).toBe("automerge:canon-live");
     expect(await libraryDocUrl(accessor(entries, { tiddlers }), bagUri("garden"))).toBe("automerge:garden");
-    expect(await libraryDocUrl(accessor(entries, { tiddlers: {} }), BAG_IDS.lares)).toBe("automerge:stray");
+    expect(await libraryDocUrl(accessor(entries, { tiddlers: {} }), BAG_IDS.lararium)).toBe("automerge:stray");
   });
 });
 
@@ -73,21 +73,21 @@ describe("the gate refuses a routed envelope that names system canon, from a han
     verify: async () => ({ ok: true, reason: "inner" }),
     kahuReach: (bag, act) => requireKahuReach(bag, source, act),
   });
-  const mv = (to: string, extra: Record<string, unknown> = {}) => verb({ verb: "MOVE", args: { "from-bag": "lar:///ha.ka.ba/wikis/lares/working", "to-bag": to, ...extra } });
+  const mv = (to: string, extra: Record<string, unknown> = {}) => verb({ verb: "MOVE", args: { "from-bag": "lar:///ha.ka.ba/wikis/lararium/working", "to-bag": to, ...extra } });
 
-  test("RED: a wiki-act MOVE into bags/lares from a stranger, and from a vessel with no source, refuses at the gate", async () => {
-    await expect(gateRoutedVerb(mv(BAG_IDS.lares), verifierOf(await strangerHand("admitted-not-joined")), "p", true)).rejects.toMatchObject({ reason: "kahu-reach" });
-    await expect(gateRoutedVerb(mv(BAG_IDS.lares), verifierOf(undefined), "p", true)).rejects.toMatchObject({ reason: "kahu-reach" });
+  test("RED: a wiki-act MOVE into bags/lararium from a stranger, and from a vessel with no source, refuses at the gate", async () => {
+    await expect(gateRoutedVerb(mv(BAG_IDS.lararium), verifierOf(await strangerHand("admitted-not-joined")), "p", true)).rejects.toMatchObject({ reason: "kahu-reach" });
+    await expect(gateRoutedVerb(mv(BAG_IDS.lararium), verifierOf(undefined), "p", true)).rejects.toMatchObject({ reason: "kahu-reach" });
   });
   test("CONTROLS: the Kahu hand passes; a user bag passes for a stranger", async () => {
-    await expect(gateRoutedVerb(mv(BAG_IDS.lares), verifierOf(await kahuHand()), "p", true)).resolves.toBeUndefined();
+    await expect(gateRoutedVerb(mv(BAG_IDS.lararium), verifierOf(await kahuHand()), "p", true)).resolves.toBeUndefined();
     await expect(gateRoutedVerb(mv(bagUri("garden")), verifierOf(await strangerHand("admitted-not-joined")), "p", true)).resolves.toBeUndefined();
   });
   test("a clearance claim carried inside the envelope lifts nothing: the gate and the reactor both ignore it", async () => {
     const claim = { kahuReachClearedAtGate: true, "kahu-reach-cleared": true };
-    await expect(gateRoutedVerb(mv(BAG_IDS.lares, claim), verifierOf(await strangerHand("admitted-not-joined")), "p", true)).rejects.toMatchObject({ reason: "kahu-reach" });
+    await expect(gateRoutedVerb(mv(BAG_IDS.lararium, claim), verifierOf(await strangerHand("admitted-not-joined")), "p", true)).rejects.toMatchObject({ reason: "kahu-reach" });
     const reactor = makeActionReactorFor("ADD", { tw5, composite: new CompositeStore() });
-    await expect(reactor({ title: "x", "from-bag": bagUri("garden"), "to-bag": BAG_IDS.lares, "change-id": "c", ...claim }, { daemon: new CompositeStore(), invocation: verb({}), cap: async () => ({ ok: true }) } as never))
+    await expect(reactor({ title: "x", "from-bag": bagUri("garden"), "to-bag": BAG_IDS.lararium, "change-id": "c", ...claim }, { daemon: new CompositeStore(), invocation: verb({}), cap: async () => ({ ok: true }) } as never))
       .rejects.toMatchObject({ reason: "kahu-reach" });
   });
 });
@@ -95,8 +95,8 @@ describe("the gate refuses a routed envelope that names system canon, from a han
 test("the gate hands the presenter and the inner act to the verifier's Kahu predicate", async () => {
   const seen: unknown[][] = [];
   const verifier: CapabilityVerifier = { verify: async () => ({ ok: true }), kahuReach: async (...args: unknown[]) => { seen.push(args); } };
-  await gateRoutedVerb(verb({ verb: "MOVE", args: { "from-bag": "lar:///ha.ka.ba/wikis/lares/working", "to-bag": BAG_IDS.lares } }), verifier, "sibling-atom", true);
-  expect(seen).toEqual([[BAG_IDS.lares, "MOVE", "sibling-atom"]]);
+  await gateRoutedVerb(verb({ verb: "MOVE", args: { "from-bag": "lar:///ha.ka.ba/wikis/lararium/working", "to-bag": BAG_IDS.lararium } }), verifier, "sibling-atom", true);
+  expect(seen).toEqual([[BAG_IDS.lararium, "MOVE", "sibling-atom"]]);
 });
 
 
@@ -143,11 +143,11 @@ describe("Sol's read (slice 4): the gate derives each inner bag's grade from the
 
   test("RED: a COPY out of canon asks no Kahu hand for its source; a MOVE out of canon does", async () => {
     const c = recording();
-    await gateRoutedVerb(wikiAct({ "from-bag": BAG_IDS.lares, "to-bag": bagUri("garden") }, "COPY"), c.verifier, "mounted", true);
+    await gateRoutedVerb(wikiAct({ "from-bag": BAG_IDS.lararium, "to-bag": bagUri("garden") }, "COPY"), c.verifier, "mounted", true);
     expect(c.kahu).toEqual([]);
-    expect(c.seen.find(([bag]) => bag === BAG_IDS.lares)?.[1], "a copy reads its source").toBe("read");
+    expect(c.seen.find(([bag]) => bag === BAG_IDS.lararium)?.[1], "a copy reads its source").toBe("read");
     const m = recording();
-    await gateRoutedVerb(wikiAct({ "from-bag": BAG_IDS.lares, "to-bag": bagUri("garden") }, "MOVE"), m.verifier, "mounted", true);
-    expect(m.kahu).toEqual([BAG_IDS.lares]);
+    await gateRoutedVerb(wikiAct({ "from-bag": BAG_IDS.lararium, "to-bag": bagUri("garden") }, "MOVE"), m.verifier, "mounted", true);
+    expect(m.kahu).toEqual([BAG_IDS.lararium]);
   });
 });

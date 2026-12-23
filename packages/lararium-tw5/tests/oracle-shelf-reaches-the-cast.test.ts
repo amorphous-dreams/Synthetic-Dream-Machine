@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { afterAll, describe, test, expect } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
-import { LARES_BAG, LIBRARY_BAG } from "@lararium/mesh/wiki-recipe";
+import { LARARIUM_BAG, LIBRARY_BAG } from "@lararium/mesh/wiki-recipe";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { ORACLE_LIBRARY_RECIPE, readingTitle } from "@lararium/mesh/oracle-cast";
 import { RECORD_SLOT, ORACLE_CARRIER, kaheaTarget, recordSlots, parseHasLines } from "@lararium/mesh/oracle-record";
@@ -99,7 +99,7 @@ const LAW_RECORD = [
   "<<has entity=`slot` name=`#/readings` params=`fills/readings ~ every reading the shelf holds for the figure`>>",
 ].join("\n");
 function recordCanon(): Rec[] {
-  const lares = bagUri("lares");
+  const lares = bagUri("lararium");
   return [
     { title: ORACLE_CARRIER, text: "", "$origin-bag": lares },
     { title: `${ORACLE_CARRIER}${RECORD_SLOT}`, text: `<<~ kahea uri=\`${LAW}${RECORD_SLOT}\`>>`, "$origin-bag": lares },
@@ -133,7 +133,7 @@ describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the libr
       // THE DAEMON WIKI: the house canon read-only beneath the daemon's own writable layer, holding the record shape and no shelf.
       const engine = await bootTestWiki({ tiddlers: [...record, { title: WORKING_POINTER, text: DAEMON }] });
       const composite = new CompositeStore();
-      composite.addLayer({ bagId: LARES_BAG, store: new MemoryTiddlerStore(LARES_BAG), writable: false });
+      composite.addLayer({ bagId: LARARIUM_BAG, store: new MemoryTiddlerStore(LARARIUM_BAG), writable: false });
       composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
       // THE LIBRARY WIKI: the realm's canon bag, read-only, the only layer that holds the shelf.
       const library = await bootTestWiki({ tiddlers: [...shelf, shelfIndex(kind), { title: WORKING_POINTER, text: LIBRARY_BAG }] });

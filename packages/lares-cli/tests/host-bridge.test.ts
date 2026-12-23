@@ -103,7 +103,7 @@ describe("decideRoute — every branch", () => {
   });
 
   it("a call by address or by stdin sigil forwards with the container house standing, and stays local under LAR_ROOT", () => {
-    for (const argv of [["lar:///engine.record.reads", "title=x"], ["-"], ["-", "recipe=lares"]]) {
+    for (const argv of [["lar:///engine.record.reads", "title=x"], ["-"], ["-", "recipe=lararium"]]) {
       expect(decideRoute(input(argv)), argv.join(" ")).toBe("forward");
       expect(decideRoute(input(argv, { env: { HOME, LAR_ROOT: "/h" } })), argv.join(" ")).toBe("local");
     }

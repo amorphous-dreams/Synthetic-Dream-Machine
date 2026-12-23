@@ -32,7 +32,7 @@ let root = "";
 const roots: string[] = [];
 afterEach(() => { for (const r of [root, ...roots.splice(0)]) if (r) rmSync(r, { recursive: true, force: true }); root = ""; });
 
-const BAG = "lares";
+const BAG = "lararium";
 const LANDS = "lar:///ha.ka.ba/probe/flush-lands";
 const RETRIES = "lar:///ha.ka.ba/probe/flush-retries";
 const FAILS = "lar:///ha.ka.ba/probe/flush-throws";

@@ -126,13 +126,13 @@ const git = (cwd: string, ...args: string[]): string => execFileSync("git", args
 describe("a shared wiki's workspace commits what its own sitting made", () => {
   test("S1 RED: the sitting that put the records commits their files; the next close commits nothing", async () => {
     const at = await stageFounded();
-    const realm = join(at.root, "realms", "lares");
+    const realm = join(at.root, "realms", "lararium");
     const leaf = join(realm, "wikis", WS);
     // The disk declares the wiki: the pour mints it, places it in the realm whose folder holds it, and arms its workspace watch.
     mkdirSync(leaf, { recursive: true });
     writeFileSync(join(leaf, "Seed.tid"), "title: Seed\n\nthe disk declares this wiki\n");
 
-    const first = await composeLit(at, "lares");
+    const first = await composeLit(at, "lararium");
     const poured = await first.vessel.poolSettled();
     expect(poured.leaves.find((l) => l.slug === WS), `the workspace pours: ${JSON.stringify(poured)}`).toMatchObject({ reading: { refused: [] } });
     const puts = await Promise.all(Array.from({ length: BATCH }, (_, i) => askVerb(at, first.vessel, "call",
@@ -144,7 +144,7 @@ describe("a shared wiki's workspace commits what its own sitting made", () => {
     expect(git(realm, "ls-files", "--", `wikis/${WS}`).split("\n").filter((f) => f.includes("Sitting Edit"))).toHaveLength(BATCH);
     const sealed = git(realm, "rev-parse", "HEAD");
 
-    const second = await composeLit(at, "lares");
+    const second = await composeLit(at, "lararium");
     await second.vessel.poolSettled();
     await second.down();
     expect(git(realm, "rev-parse", "HEAD"), "sitting two made nothing, and its close commits nothing").toBe(sealed);

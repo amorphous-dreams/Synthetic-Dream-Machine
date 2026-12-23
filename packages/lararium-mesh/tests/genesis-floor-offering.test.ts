@@ -17,7 +17,7 @@ const entry = (id: string, kind: NonNullable<GenesisPluginEntry["kind"]>, text: 
   return { id, version: "unknown", sha256: sha256HexBytesSync(blob), mimeType: "application/json", blob, license: "MIT", kind };
 };
 const PLUGINS: GenesisPluginEntry[] = [
-  entry("lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext", "grammar", "grammar"),
+  entry("lar:///ha.ka.ba/lararium/plugins/ledger/memetic-wikitext", "grammar", "grammar"),
   entry("lararium-boot-shadows", "base", "base"),
   entry("$:/themes/tiddlywiki/vanilla", "stock", "stock"),
 ];
@@ -29,9 +29,9 @@ async function bake(plugins = PLUGINS, offeringPlugins = PLUGINS) {
   const inputs: GenesisInputs = { actorSeed: ACTOR, coreBlob, coreVersion: "1", plugins };
   const baseline = buildGenesisDoc(inputs);
   const offering = await genesisFloorOffering({ actorSeed: ACTOR, plugins: offeringPlugins, provenanceOf });
-  const lares = cutFloorBag({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares" } } }), lararium = cutFloorBag({});
-  const manifest: FloorManifest = { format: "lararium-floor-manifest", engine: baseline.engineCid, plugins: offering.cid, records: { lararium: lararium.index.cid, lares: lares.index.cid } };
-  return { inputs, offering, manifest, floor: { manifest, bags: { lares, lararium }, offering: { bytes: offering.bytes, cid: offering.cid } } };
+  const ledger = cutFloorBag({ "lar:///t/ledger": { tiddler: { title: "lar:///t/ledger" } } }), lararium = cutFloorBag({});
+  const manifest: FloorManifest = { format: "lararium-floor-manifest", engine: baseline.engineCid, plugins: offering.cid, records: { lararium: lararium.index.cid, ledger: ledger.index.cid } };
+  return { inputs, offering, manifest, floor: { manifest, bags: { ledger, lararium }, offering: { bytes: offering.bytes, cid: offering.cid } } };
 }
 
 describe("the genesis floor's plugins offering", () => {

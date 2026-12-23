@@ -18,7 +18,7 @@
  *   H8 · over a place that holds a charter this act did not found, the act refuses by name and founds no face.
  *   H9 · the founding lands a counted 1-of-1 Kahu-cabal admission for persona zero's group, once: a second run lands
  *        no second act, and a group the act never named stands absent (W26 slice 3).
- *  H10 · the founding registers `lares` and `lararium` as realm bags on the hearth's realm: two counted registrations,
+ *  H10 · the founding registers `lararium` as a realm bag on the hearth's realm: one counted registration,
  *        sealed by persona zero's per-Nexus key, each naming a live document of its own; run again it registers nothing
  *        new, and the catalog carries no pointer entry for either bag (W26 slice 3).
  */
@@ -32,7 +32,6 @@ import { afterAll, describe, expect, test, vi } from "vitest";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import {
   DAEMON_BAG_ID,
-  LARES_DOC_URI,
   LARARIUM_DOC_URI,
   PERSONA_MEMBERSHIP_PREFIX,
   PERSONA_NAMESPACE,
@@ -177,7 +176,7 @@ describe("the Stable founding act", () => {
     });
   });
 
-  test("H10 — the founding registers lares and lararium as realm bags, sealed by persona zero's key at the Nexus, once (CONTROL: nothing else registered, no catalog pointer entry)", async () => {
+  test("H10 — the founding registers lararium as a realm bag, sealed by persona zero's key at the Nexus, once (CONTROL: nothing else registered, no catalog pointer entry)", async () => {
     const realm = async () => withLarRoot(a, async () => {
       const aid = readNexusDoc(larSealHome())!.sealLineage![0]!.epochCid;
       const stood = await ownedStore(larDataDir(), async (repo) => {
@@ -190,7 +189,7 @@ describe("the Stable founding act", () => {
       return { aid, ...stood, leaf: (await nexusLeafFor(0, aid))?.verifyingKey ?? null };
     });
     const first = await realm();
-    expect(first.folded.map((r) => r.bag).sort()).toEqual([LARARIUM_DOC_URI, LARES_DOC_URI].sort());
+    expect(first.folded.map((r) => r.bag).sort()).toEqual([LARARIUM_DOC_URI]);
     expect(first.leaf).not.toBeNull();
     for (const rec of first.folded) { expect(rec.keptBy).toEqual([first.leaf]); expect(first.docs.get(rec.bag)).toBe(true); expect(rec.tier).toBe("contract"); }
     expect(new Set(first.folded.map((r) => r.docUrl)).size).toBe(2);                       // two documents, never one

@@ -3,7 +3,7 @@
  * canonical bytes and the same `canonicalHash`.
  *
  *   server:  PUT /recipes/default/memes/… · GET /recipes/default/memes/…   (a live fork `--listen`)
- *   island:  lares put title=lar://lares/… · lares get title=lar://lares/… mu=!0 (a staged vessel)
+ *   island:  lares put title=lar://lararium/… · lares get title=lar://lararium/… mu=!0 (a staged vessel)
  *
  * On the server the wiki IS the stack; on the island the recipe is a stack of bags and the verb
  * pair writes its designated bag and reads it back (routes/get-meme.ts states the law). The bytes a
@@ -82,9 +82,9 @@ describe.skipIf(gaps.length > 0)("★ RECIPE PARITY — one meme, two doors, one
   });
 
   test("the island: put then get by address meme=true mu=!0 hands back the canonical carrier under its hash", async () => {
-    const put = await lar.cli(["put", `title=${wikiTitle("lares", URI)}`, `file=${join(scratch, "ab.mem")}`, "json=true"]);
+    const put = await lar.cli(["put", `title=${wikiTitle("lararium", URI)}`, `file=${join(scratch, "ab.mem")}`, "json=true"]);
     expect(put.json?.["ok"], said(put)).toBe(true);
-    const get = await lar.cli(["get", `title=${wikiTitle("lares", URI)}`, "meme=true", "mu=!0", "json=true"]);
+    const get = await lar.cli(["get", `title=${wikiTitle("lararium", URI)}`, "meme=true", "mu=!0", "json=true"]);
     expect(get.json?.["ok"], said(get)).toBe(true);
     const d = (get.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>;
     islandText = String(d["text"]);
@@ -94,32 +94,32 @@ describe.skipIf(gaps.length > 0)("★ RECIPE PARITY — one meme, two doors, one
 
   test("a put that speaks recipe= lands nothing and prints the whole call back; run as printed, it lands the words it carried", async () => {
     // A founded house reads its cards off the floor its genesis cut, which trails the checkout; this seats the checkout's own card above it.
-    const card = await lar.cli(["put", "title=lar:///engine.record.puts", `file=${join(REPO_ROOT, "bags/lares/engine.record.puts.mem")}`, "json=true"]);
+    const card = await lar.cli(["put", "title=lar:///engine.record.puts", `file=${join(REPO_ROOT, "bags/lararium/engine.record.puts.mem")}`, "json=true"]);
     expect(card.json?.["ok"], said(card)).toBe(true);
     const words = `it's "kept"\n\`\`\`\n$HOME\n\`\`\`\n${"a long line of words\n".repeat(1500)}`;
     const file = join(scratch, "kept.txt");
     writeFileSync(file, words);
-    const refused = await lar.cli(["put", "title=Kept page", "recipe=lares", `file=${file}`]);
+    const refused = await lar.cli(["put", "title=Kept page", "recipe=lararium", `file=${file}`]);
     expect(refused.code, said(refused)).not.toBe(0);
     expect(refused.stderr).toContain("recipe-unspoken");
-    const gone = await lar.cli(["get", "title=lar://lares/#Kept%20page", "json=true"]);
+    const gone = await lar.cli(["get", "title=lar://lararium/#Kept%20page", "json=true"]);
     expect(gone.json?.["ok"], said(gone)).not.toBe(true);
     // The printed cure, read by a real shell from its own words to the end of the call.
     const at = refused.stderr.lastIndexOf("lares put title=");
     expect(at, refused.stderr.slice(0, 400)).toBeGreaterThan(-1);
     const argv = execFileSync("sh", ["-s"], { input: `lares() { printf '%s\\0' "$@"; }\n${refused.stderr.slice(at)}`, encoding: "utf8" }).split("\0").slice(0, -1);
-    expect(argv).toEqual(["put", "title=lar://lares/#Kept%20page", `text=${words}`]);
+    expect(argv).toEqual(["put", "title=lar://lararium/#Kept%20page", `text=${words}`]);
     const landed = await lar.cli([...argv, "json=true"]);
     expect(landed.json?.["ok"], said(landed)).toBe(true);
 
     // A file past one shell word's reach: the refusal names the file and changes the title alone, and its line lands every byte.
     const long = join(scratch, "long page.txt");
     writeFileSync(long, "a long line of words\n".repeat(9000));
-    const kept = await lar.cli(["put", "title=Long page", "recipe=lares", `file=${long}`]);
+    const kept = await lar.cli(["put", "title=Long page", "recipe=lararium", `file=${long}`]);
     expect(kept.stderr).toContain("change only title=");
     expect(kept.stderr.length).toBeLessThan(2000);
     const again = execFileSync("sh", ["-s"], { input: `lares() { printf '%s\\0' "$@"; }\n${kept.stderr.slice(kept.stderr.lastIndexOf("lares put title="))}`, encoding: "utf8" }).split("\0").slice(0, -1);
-    expect(again).toEqual(["put", "title=lar://lares/#Long%20page", `file=${long}`]);
+    expect(again).toEqual(["put", "title=lar://lararium/#Long%20page", `file=${long}`]);
     const whole = await lar.cli([...again, "json=true"]);
     expect(whole.json?.["ok"], said(whole)).toBe(true);
   }, 120_000);

@@ -53,7 +53,7 @@ const withRoot = <T>(index: number, run: (repo: Repo) => Promise<T>): Promise<T>
 };
 
 let charter: ReturnType<typeof heldCharter>;
-const steward = keepHouse("lares-release-a-", async () => {
+const steward = keepHouse("ledger-release-a-", async () => {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
   await generateOrLoadPersonaGroupRoot(0);
   const chair = (await seatChairs([0])).keys[0]!;
@@ -61,15 +61,15 @@ const steward = keepHouse("lares-release-a-", async () => {
   writeNexusDoc(larSealHome(), charter.doc());
 });
 // Root B holds the same charter and no seat key.
-const observer = keepHouse("lares-release-b-", async () => {
+const observer = keepHouse("ledger-release-b-", async () => {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
   writeNexusDoc(larSealHome(), charter.doc());
 });
 
 beforeEach(() => {
   prior = process.env["LAR_ROOT"];
-  roots = [mkdtempSync(join(tmpdir(), "lares-release-a-")), mkdtempSync(join(tmpdir(), "lares-release-b-"))];
-  work = mkdtempSync(join(tmpdir(), "lares-release-files-"));
+  roots = [mkdtempSync(join(tmpdir(), "ledger-release-a-")), mkdtempSync(join(tmpdir(), "ledger-release-b-"))];
+  work = mkdtempSync(join(tmpdir(), "ledger-release-files-"));
   steward.into(roots[0]!);
   observer.into(roots[1]!);
   process.env["LAR_ROOT"] = roots[1]!;
@@ -81,7 +81,7 @@ afterEach(async () => {
 });
 
 /** The blobs every mount needs, as the shipped genesis seed declares them (grammar, house, base): every floor here offers them, so its release door passes. */
-const REQUIRED_IDS = ["lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext", "lar:///ha.ka.ba/lararium/plugins/lares/lararium", "lararium-boot-shadows"];
+const REQUIRED_IDS = ["lar:///ha.ka.ba/lararium/plugins/ledger/memetic-wikitext", "lar:///ha.ka.ba/lararium/plugins/ledger/lararium", "lararium-boot-shadows"];
 const PROVENANCE = { source: "https://example.test", commit: "0".repeat(40), path: "plugin.json", licence: "MIT" };
 const casOf = () => join(work, "cas");
 
@@ -90,7 +90,7 @@ async function wholeFloor(name: string, tag: string, ids: readonly string[] = RE
   const blobs = ids.map((id) => ({ id, bytes: new TextEncoder().encode(`${id} bytes`) }));
   const offering = await signFloorOffering({ seed: new Uint8Array(32).fill(3), blobs: blobs.map((b) => ({ id: b.id, version: "unknown", sha256: sha256HexBytesSync(b.bytes), provenance: PROVENANCE })) });
   const cut = cutFloor({ engine: "e".repeat(64), plugins: offering.cid, bags: {
-    lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: `l ${tag}` } } },
+    ledger: { "lar:///t/ledger": { tiddler: { title: "lar:///t/ledger", text: `l ${tag}` } } },
     lararium: { "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: `r ${tag}` } } },
   } });
   const bytes = cut.manifestBytes;
@@ -99,7 +99,7 @@ async function wholeFloor(name: string, tag: string, ids: readonly string[] = RE
   const file = join(work, name); writeFileSync(file, bytes);
   return {
     file, bytes, cid: sha256HexBytesSync(bytes),
-    bags: [partsOf("lares"), partsOf("lararium")],
+    bags: [partsOf("ledger"), partsOf("lararium")],
     offering: { cid: offering.cid, bytes: offering.bytes },
     blobs: blobs.map((b) => ({ cid: sha256HexBytesSync(b.bytes), bytes: b.bytes })),
   };
@@ -131,7 +131,7 @@ describe("a release names a floor this hearth holds whole", () => {
     writeCasEntriesFs(f.bags[1]!, cas);                                                              // every bag
     await expect(go()).rejects.toThrow(/offering absent/);
     writeCasEntriesFs([f.offering], cas);                                                                 // the offering, not its blobs
-    await expect(go()).rejects.toThrow(/Floor blob lar:\/\/\/ha\.ka\.ba\/lararium\/plugins\/lares\/\S+ absent/);
+    await expect(go()).rejects.toThrow(/Floor blob lar:\/\/\/ha\.ka\.ba\/lararium\/plugins\/ledger\/\S+ absent/);
     expect(readCasBlobFromFs(f.cid, cas), "a refused release stages nothing").toBeNull();
     writeCasEntriesFs(f.blobs, cas);                                                                      // the whole floor
     const landed = await go();

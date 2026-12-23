@@ -50,7 +50,7 @@ export const STAGE = "lar:///ha.ka.ba/memory/";
 /** Vulcan's derived plane: temp/state, withheld from every mirror, never a fleet's to share. */
 export const VULCAN_STATE = "$:/state/lares/vulcan/";
 export const BENCH_FACT = `${VULCAN_STATE}fact/`;
-/** Vulcan's shrine: its root stands as canon in the lares bag, and its `#/streams` lists each bench's proposal beside its own. */
+/** Vulcan's shrine: its root stands as canon in the lararium bag, and its `#/streams` lists each bench's proposal beside its own. */
 export const VULCAN_SHRINE = "lar:///ha.ka.ba/shrine/sprite/vulcan";
 export const PROPOSAL = `${VULCAN_STATE}bench-`;
 /** One gauge per disk kind: `<root><kind>`. */

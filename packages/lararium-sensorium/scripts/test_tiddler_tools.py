@@ -198,18 +198,18 @@ def test_a_write_the_vessel_answers_owed_raises_owed_with_the_band_never_ok(daem
     unsealed; every seat tool rides the one call wire, so each raises `owed` naming the document and the band, never ok."""
     t = _tools()
     daemon.rest = _OWED
-    daemon.output = {"recipe": "lares", "title": "T", "decision": "put", "hash": "sha256-new", "changed": ["text"]}
+    daemon.output = {"recipe": "lararium", "title": "T", "decision": "put", "hash": "sha256-new", "changed": ["text"]}
     with pytest.raises(uds.LaresVerbError, match=r"^owed: .*2hUgpNYoRGAk.*save-unsealed") as put:
-        t["put"](title="lar://lares/#T", text="x")
+        t["put"](title="lar://lararium/#T", text="x")
     assert put.value.refusal == "owed"
     assert '"band":"owed"' in str(put.value) and '"decision":"put"' in str(put.value)
-    daemon.output = {"recipe": "lares", "title": "T", "decision": "removed", "tombstoned": ["T"]}
+    daemon.output = {"recipe": "lararium", "title": "T", "decision": "removed", "tombstoned": ["T"]}
     with pytest.raises(uds.LaresVerbError, match=r"^owed: ") as deleted:
-        t["delete"](title="lar://lares/#T")
+        t["delete"](title="lar://lararium/#T")
     assert deleted.value.refusal == "owed"
     daemon.rest = None
-    daemon.output = {"recipe": "lares", "title": "T", "decision": "put", "hash": "sha256-new", "changed": ["text"]}
-    assert t["put"](title="lar://lares/#T", text="x")["decision"] == "put"
+    daemon.output = {"recipe": "lararium", "title": "T", "decision": "put", "hash": "sha256-new", "changed": ["text"]}
+    assert t["put"](title="lar://lararium/#T", text="x")["decision"] == "put"
 
 
 def test_an_act_the_vessel_answers_owed_raises_owed_at_the_session_door(monkeypatch, tmp_path_factory):
@@ -315,9 +315,9 @@ def test_the_record_tools_reach_one_bag_and_the_engine_acts_name_a_wiki_alone(da
     # `get`, `put` and `delete` name a bag (one record through its store, no engine) on the call; every engine act takes
     # `recipe` alone, so its signature carries no `bag`.
     t = _tools()
-    daemon.output = {"bag": "lar:///ha.ka.ba/bags/lares", "title": "T", "tiddler": None}
-    assert t["get"](title="T", bag="lares") == daemon.output
-    assert daemon.wire() == call_line("get", {"title": "T", "bag": "lares"})
+    daemon.output = {"bag": "lar:///ha.ka.ba/bags/lararium", "title": "T", "tiddler": None}
+    assert t["get"](title="T", bag="lararium") == daemon.output
+    assert daemon.wire() == call_line("get", {"title": "T", "bag": "lararium"})
     # A MISS crosses whole: its kind for a program, its words as the vessel says them, on a whole read too.
     daemon.output = {"recipe": "default", "title": "T", "tiddler": None, "miss": {"kind": "nothing-here", "words": "no meme/tiddler at T in this copy"}}
     for aperture in (None, "arc"):

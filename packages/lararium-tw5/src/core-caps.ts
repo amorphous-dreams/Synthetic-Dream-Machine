@@ -25,7 +25,7 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { LarOpenPhase } from "@lararium/mesh/lararium-vessel";
 import type { VesselKeel, VesselCoreAssembly } from "@lararium/mesh/open-vessel-core";
 import { assembleVessel, mountWikiSlot } from "@lararium/mesh/open-vessel-core";
-import { LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { composeVessel, type CapModule } from "@lararium/mesh/cap-compose";
 import { recipeFromRecord, unnamedFloorPlugins } from "@lararium/mesh/wiki-recipe";
 import { mountPrimaryWiki, recipeRecordOf, resolveSlotDocs, type PrimaryMountPool, type BindingResolver } from "./vessel-steps.js";
@@ -108,7 +108,7 @@ export const CORE_CAP = {
 // ── the SHARED floor caps (both the full vessel and the Herm compose over these two) ─────────────
 
 /** substrate — the shared keel floor: assembleVessel (composite cascade → genesis oracle island →
- *  lares/lararium canon → social plane identities/groups/sessions/daemon/persona + corpora).
+ *  lararium canon → social plane identities/groups/sessions/daemon/persona + corpora).
  *  Emits island-ready/corpus-ready INSIDE assembleVessel. */
 export function substrateCap(keel: VesselKeel): CapModule {
   return { id: CORE_CAP.substrate, build: () => assembleVessel(keel) };
@@ -172,7 +172,7 @@ export function wikiCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<T
       const daemon   = resolve<VesselDaemonVm>(CORE_CAP.daemon);
       // A house canon wiki seats the Kahu realm's live document where the keel holds it; where it holds none, the mount lays
       // no canon layer and keys the slot bindings on the bag's floor address (`mountWikiSlot`).
-      const presetWiki = (slot.wikiBagId === LARES_DOC_URI ? assembly.laresHandle : slot.wikiBagId === LARARIUM_DOC_URI ? assembly.larariumHandle : null) ?? undefined;
+      const presetWiki = (slot.wikiBagId === LARARIUM_DOC_URI ? assembly.larariumHandle : null) ?? undefined;
       let slotDocs: ReturnType<typeof resolveSlotDocs> | undefined;
       const resolveSlots = (canonAddress: string) => slotDocs ??= resolveSlotDocs(daemon.resolveBinding, { wikiSlug: slot.wikiSlug, wikiUrl: canonAddress });
       const resolveDraft = async (canonAddress: string): Promise<string> => {

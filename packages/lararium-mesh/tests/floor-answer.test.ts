@@ -22,13 +22,13 @@ const entry = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { t
 function floor(tag: string) {
   const cas = new Map<string, Uint8Array>();
   const cut = restFloor(cas, { engine: "e".repeat(64), plugins: "b".repeat(64), bags: {
-    lares: { [`lar:///t/${tag}/lares`]: entry(`lar:///t/${tag}/lares`, `lares ${tag}`) },
+    ledger: { [`lar:///t/${tag}/ledger`]: entry(`lar:///t/${tag}/ledger`, `lares ${tag}`) },
     lararium: { [`lar:///t/${tag}/lararium`]: entry(`lar:///t/${tag}/lararium`, `lararium ${tag}`) },
   } });
   return {
     cas, manifestBytes: cut.manifestBytes, manifestCid: cut.manifestCid,
-    lares: cut.bags["lares"]!, lararium: cut.bags["lararium"]!,
-    laresEnvelope: cut.bags["lares"]!.envelopes[0]!.cid,
+    ledger: cut.bags["ledger"]!, lararium: cut.bags["lararium"]!,
+    ledgerEnvelope: cut.bags["ledger"]!.envelopes[0]!.cid,
   };
 }
 
@@ -54,8 +54,8 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
     expect(read.ok).toBe(true);
     if (!read.ok) return;
     expect(read.head.cid).toBe(second.cid);
-    expect(read.manifest.records["lares"]).toBe(f2.lares.index.cid);
-    expect(Object.keys(read.entries["lares"]!)).toEqual(["lar:///t/two/lares"]);
+    expect(read.manifest.records["ledger"]).toBe(f2.ledger.index.cid);
+    expect(Object.keys(read.entries["ledger"]!)).toEqual(["lar:///t/two/ledger"]);
     expect(Object.keys(read.entries["lararium"]!)).toEqual(["lar:///t/two/lararium"]);
     expect(read.refused).toEqual([]);
   });
@@ -68,8 +68,8 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
     const fetched: string[] = [];
     const read = await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, [entryOf(edited)]), fetchCas: async (cid) => { fetched.push(cid); return f.cas.get(cid) ?? null; } });
     expect(read).toMatchObject({ ok: false, reason: "lineage-genesis-differs" });
-    expect(fetched).not.toContain(f.lares.index.cid);                              // no index was fetched
-    expect(fetched).not.toContain(f.laresEnvelope);                                // nor any envelope
+    expect(fetched).not.toContain(f.ledger.index.cid);                              // no index was fetched
+    expect(fetched).not.toContain(f.ledgerEnvelope);                                // nor any envelope
   });
 
   test("RED: a forged and a skipped epoch step each refuse; the AID of another Nexus refuses", async () => {
@@ -134,9 +134,9 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
       return asked === cid && bytes ? Uint8Array.from([...bytes, 0]) : bytes;
     };
     expect(await readFloorAnswer({ nexus: c.aid, answer, fetchCas: tamper(f.manifestCid) })).toMatchObject({ ok: false, reason: "manifest-bytes-differ" });
-    expect(await readFloorAnswer({ nexus: c.aid, answer, fetchCas: tamper(f.lares.index.cid) })).toMatchObject({ ok: false, reason: "floor-index-cid-mismatch" });
+    expect(await readFloorAnswer({ nexus: c.aid, answer, fetchCas: tamper(f.ledger.index.cid) })).toMatchObject({ ok: false, reason: "floor-index-cid-mismatch" });
     expect(await readFloorAnswer({ nexus: c.aid, answer, fetchCas: tamper(f.lararium.index.cid) })).toMatchObject({ ok: false, reason: "floor-index-cid-mismatch" });
-    expect(await readFloorAnswer({ nexus: c.aid, answer, fetchCas: tamper(f.laresEnvelope) })).toMatchObject({ ok: false, reason: "floor-envelope-cid-mismatch" });
+    expect(await readFloorAnswer({ nexus: c.aid, answer, fetchCas: tamper(f.ledgerEnvelope) })).toMatchObject({ ok: false, reason: "floor-envelope-cid-mismatch" });
     // CONTROL: the untampered fetch reads
     expect((await readFloorAnswer({ nexus: c.aid, answer, fetchCas: fetchFrom(f.cas) })).ok).toBe(true);
   });
@@ -147,7 +147,7 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
     const first = await released(c, f);
     const left = await released(c, floor("left"), first.cid), right = await released(c, floor("right"), first.cid);
     const all = new Map([...f.cas]); for (const x of [floor("left"), floor("right")]) for (const [k, v] of x.cas) all.set(k, v);
-    const gone = new Map(f.cas); gone.delete(f.laresEnvelope);
+    const gone = new Map(f.cas); gone.delete(f.ledgerEnvelope);
     expect(await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, [entryOf(first)]), fetchCas: fetchFrom(gone) })).toMatchObject({ ok: false, reason: "floor-envelope-pending" });
     expect(await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, []), fetchCas: fetchFrom(f.cas) })).toMatchObject({ ok: false, reason: "no-release" });
     expect(await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, [entryOf(first), entryOf(left), entryOf(right)]), fetchCas: fetchFrom(all) })).toMatchObject({ ok: false, reason: "release-unsettled" });

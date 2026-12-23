@@ -225,7 +225,7 @@ test("bag-wide canon tiddlers, no-content carriers, canon reads and sibling visi
   const pack = {
     carriers: { "lar:///carriage.bag.drops": {}, "lar:///carriage.bag.copies": {}, "lar:///engine.record.reads": {}, "lar:///lares.lararium.status": {}, "lar:///engine.record.renames": {} },
     records: {
-      ...carrier("carriage.bag.drops", { takes: [has("arg", "bag", "takes/uri")], shows: [has("example", "drop", "bag/lar:///ha.ka.ba/bags/lares ~ retire it"), has("example", "scratch", "bag/lar:///ha.ka.ba/bags/mine ~ retire mine")] }),
+      ...carrier("carriage.bag.drops", { takes: [has("arg", "bag", "takes/uri")], shows: [has("example", "drop", "bag/lar:///ha.ka.ba/bags/lararium ~ retire it"), has("example", "scratch", "bag/lar:///ha.ka.ba/bags/mine ~ retire mine")] }),
       ...carrier("carriage.bag.copies", { takes: [has("arg", "title", "takes/title")], shows: [has("example", "copy", "title/[[Room 4]] ~ copy")] }),
       ...carrier("engine.record.reads", { takes: [has("arg", "title", "takes/title"), has("arg", "recipe", "takes/words"), has("arg", "target", "takes/handle")],
         shows: [has("example", "canon", "title/lar:///ha.ka.ba/lares/api/pono/affordance recipe/lares ~ canon"), has("example", "visit", "title/[[Room 4]] target/h1 ~ a visit"), has("example", "own", "title/[[Room 4]] ~ own")] }),

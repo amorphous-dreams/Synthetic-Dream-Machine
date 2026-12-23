@@ -77,7 +77,7 @@ describe.skipIf(wikiSkip)(`a get${skipNote}`, () => {
       { title: MEME, type: CARRIER_TYPE, text: "<<~ kahea ahu slot=`#/head`>>" },
       { title: `${MEME}#/head`, type: CARRIER_TYPE, text: "the head's own words", $slot: "#/head", "$fragment-parent": MEME },
     ].map((tiddler) => [tiddler.title, { tiddler }]));
-    const bag = floorBagOfTiddlers("lares", family), bytes = new Map<string, Uint8Array>();
+    const bag = floorBagOfTiddlers("lararium", family), bytes = new Map<string, Uint8Array>();
     for (const [title, entry] of Object.entries(family)) {
       const { text: _text, ...header } = entry.tiddler, cid = bag.cidOf(title)!;
       bytes.set(cid, floorEnvelopeBytes(entry));
@@ -110,9 +110,9 @@ describe.skipIf(wikiSkip)(`a get${skipNote}`, () => {
     expect(await r.get({ title: "Law" })).toMatchObject({ tiddler: { bag: CANON, fields: { text: "canon" } }, has: expect.stringContaining(`layer/${CANON}`) });
     await r.seat(DAEMON, { title: "Law", text: "working" });
     expect(await r.get({ title: "Law" })).toMatchObject({ tiddler: { bag: DAEMON, fields: { text: "working" } } });
-    expect(await r.get({ bag: "lares", title: "Law" })).toMatchObject({ tiddler: { bag: CANON, fields: { text: "canon", tags: "[[two words]]" } } });
-    expect(await r.get({ bag: "lares", title: "Nowhere" })).toMatchObject({ tiddler: null });
-    for (const ask of [r.filter({ bag: "lares", filter: "[all[]]" }), r.render({ bag: "lares", title: "Law" }), r.status({ bag: "lares" })]) await expect(ask).rejects.toMatchObject({ reason: "wiki-not-anchored" });
+    expect(await r.get({ bag: "lararium", title: "Law" })).toMatchObject({ tiddler: { bag: CANON, fields: { text: "canon", tags: "[[two words]]" } } });
+    expect(await r.get({ bag: "lararium", title: "Nowhere" })).toMatchObject({ tiddler: null });
+    for (const ask of [r.filter({ bag: "lararium", filter: "[all[]]" }), r.render({ bag: "lararium", title: "Law" }), r.status({ bag: "lararium" })]) await expect(ask).rejects.toMatchObject({ reason: "wiki-not-anchored" });
   });
 });
 
@@ -234,7 +234,7 @@ describe.skipIf(wikiSkip)(`a render and a status${skipNote}`, () => {
     for (const [by, write] of [[writer, true], [reader, false]] as const) {
       expect((await r.status({}, by))["layers"]).toEqual([{ bag: CANON, mounted: "read-only", read: true, write: false }, { bag: DAEMON, mounted: "writable", read: true, write, working: true, ...(write ? {} : { why: "read-only-seat" }) }]);
     }
-    const named = doorOver({ ...r.opts, wiki: { slug: "lares", gate: DAEMON } });
-    expect((await named.status({ recipe: "lares" }))["layers"][1]).toMatchObject({ bag: DAEMON, mounted: "promotion-only", write: false });
+    const named = doorOver({ ...r.opts, wiki: { slug: "lararium", gate: DAEMON } });
+    expect((await named.status({ recipe: "lararium" }))["layers"][1]).toMatchObject({ bag: DAEMON, mounted: "promotion-only", write: false });
   });
 });

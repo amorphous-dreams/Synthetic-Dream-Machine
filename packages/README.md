@@ -6,7 +6,7 @@ Short orientation for humans and agents reviewing `packages/`.
 
 - `packages/AGENTS.md` carries package-boundary law.
 - `lar:///ha.ka.ba/lares/docs/stable-founding-road` carries the road: rulings, the leaps, and the owed lines.
-- `bags/lares/ha.ka.ba/lares/docs/pono/controller-handoff.mem` carries session state: what stands on which branch, and what runs.
+- `bags/lararium/ha.ka.ba/lares/docs/pono/controller-handoff.mem` carries session state: what stands on which branch, and what runs.
 - `packages/.shelf/` keeps earlier planning torches as archive.
 - `lar:///ha.ka.ba/lararium/api/mempalace-integration` carries the current
   guest-comparator and Python-library boundary; the Sensorium's design of

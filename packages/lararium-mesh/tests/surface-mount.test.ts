@@ -41,7 +41,7 @@ import {
 import type { VesselIslandHost, VesselWorkerHandle } from "../src/vessel-host.js";
 import { SURFACE_KEY_PREFIX, SurfaceMountError, VesselIslandPoolCore, islandKey, type IslandKeyParts } from "../src/vessel-island-pool-core.js";
 import { replicaHeads } from "../src/island-repo.js";
-import { LARES_BAG, FLOOR_BAG, recipeRecordFields, wikiBagUri, wikiSlotUri, type WikiRecipe } from "../src/wiki-recipe.js";
+import { LARARIUM_BAG, FLOOR_BAG, recipeRecordFields, wikiBagUri, wikiSlotUri, type WikiRecipe } from "../src/wiki-recipe.js";
 import type { CapabilityProfile } from "../src/session-contract.js";
 
 const until = async (cond: () => boolean, ms = 3000): Promise<boolean> => {
@@ -103,7 +103,7 @@ function vessel() {
     return handle;
   };
   const floor = doc("floor"), catalog = doc("catalog");
-  const canon = doc("canon"), shared = doc("shared"), referee = doc("referee"), lares = doc("lares"), later = doc("later");
+  const canon = doc("canon"), shared = doc("shared"), referee = doc("referee"), lararium = doc("lararium"), later = doc("later");
   const faces = {
     player:  { plane: doc("player-plane"),  working: doc("player-working"),  draft: doc("player-draft"),  personal: doc("player-personal") },
     referee: { plane: doc("referee-plane"), working: doc("referee-working"), draft: doc("referee-draft"), personal: doc("referee-personal") },
@@ -114,12 +114,12 @@ function vessel() {
   point(catalog, wikiBagUri(SLUG), canon.url);
   point(catalog, SHARED_BAG, shared.url);
   point(catalog, REFEREE_BAG, referee.url);
-  point(catalog, LARES_BAG, lares.url);
+  point(catalog, LARARIUM_BAG, lararium.url);
   const writeRecipe = (plane: "catalog" | "floor", recipe: WikiRecipe, into: DocHandle<LarDoc> = plane === "catalog" ? catalog : floor): void => {
     const title = recipeUri(plane, recipe.wikiSlug);
     into.change((d) => { d.tiddlers[title] = storedLarRecord(title, recipeRecordFields(recipe), "test"); });
   };
-  return { owner, floor, catalog, canon, shared, referee, lares, later, faces, point, writeRecipe };
+  return { owner, floor, catalog, canon, shared, referee, lararium, later, faces, point, writeRecipe };
 }
 type Vessel = ReturnType<typeof vessel>;
 
@@ -165,7 +165,7 @@ describe("one function resolves a session's effective recipe at surface mount", 
 
   test("it returns absolute ids, top first, and a revision that names them", async () => {
     const v = vessel();
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG, LARES_BAG] });
+    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG, LARARIUM_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
     expect(recipe.slots).toEqual([
       { slot: wikiSlotUri(SLUG, "temp"),     layer: "temp",     document: null },
@@ -174,7 +174,7 @@ describe("one function resolves a session's effective recipe at surface mount", 
       { slot: wikiSlotUri(SLUG, "working"),  layer: "working",  document: v.faces.player.working.url },
       { slot: wikiBagUri(SLUG),              layer: "canon",    document: v.canon.url },
       { slot: SHARED_BAG,                    layer: "library",  document: v.shared.url },
-      { slot: LARES_BAG,                     layer: "library",  document: v.lares.url },
+      { slot: LARARIUM_BAG,                     layer: "library",  document: v.lararium.url },
       { slot: FLOOR_BAG,                    layer: "floor",   document: v.floor.url },
     ]);
     expect(recipe).toMatchObject({ wikiId: WIKI, wikiSlug: SLUG, facePlaneId: v.faces.player.plane.url, profile: "face", coreHash: CORE_CID, pluginCids: [GRAMMAR_CID], floorCids: [], unresolved: [] });
@@ -186,7 +186,7 @@ describe("one function resolves a session's effective recipe at surface mount", 
     const facets = facetsOfSurfaceRecipe(recipe);
     expect(facets.content).toEqual([CORE_CID, GRAMMAR_CID]);
     expect(facets.documents.map((f) => f.document).sort()).toEqual(
-      [v.faces.player.draft, v.faces.player.personal, v.faces.player.working, v.canon, v.shared, v.lares, v.floor, v.faces.player.plane].map((h) => h.url).sort());
+      [v.faces.player.draft, v.faces.player.personal, v.faces.player.working, v.canon, v.shared, v.lararium, v.floor, v.faces.player.plane].map((h) => h.url).sort());
     // The catalog document itself never joins the facets, and neither does the other face's anything.
     for (const beyond of [v.catalog, v.referee, v.faces.referee.plane, v.faces.referee.working]) {
       expect(facets.documents.map((f) => f.document)).not.toContain(beyond.url);
@@ -239,15 +239,15 @@ describe("one function resolves a session's effective recipe at surface mount", 
 
   test("the vessel's own record shadows the system default, and a tombstoned one counts as nothing", async () => {
     const v = vessel();
-    v.writeRecipe("floor", { wikiSlug: SLUG, libraryBags: [LARES_BAG] });
+    v.writeRecipe("floor", { wikiSlug: SLUG, libraryBags: [LARARIUM_BAG] });
     const byDefault = await resolved(inputOf(v, "player"));
-    expect(byDefault.recipe.libraryBags).toEqual([LARES_BAG]);
+    expect(byDefault.recipe.libraryBags).toEqual([LARARIUM_BAG]);
     v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const own = await resolved(inputOf(v, "player"));
     expect(own.recipe.libraryBags).toEqual([SHARED_BAG]);
     expect(own.revision).not.toBe(byDefault.revision);
     v.catalog.change((d) => { (d.tiddlers[recipeUri("catalog", SLUG)] as unknown as { meta: Record<string, unknown> }).meta = { deleted: true }; });
-    expect((await resolved(inputOf(v, "player"))).recipe.libraryBags).toEqual([LARES_BAG]);
+    expect((await resolved(inputOf(v, "player"))).recipe.libraryBags).toEqual([LARARIUM_BAG]);
   });
 
   test("a recipe narrows a view and never widens a grant", async () => {
@@ -472,9 +472,9 @@ describe("the island pool keys by the whole session key", () => {
     const elsewhere = new Repo({ peerId: "elsewhere" as PeerId, network: [new MessageChannelNetworkAdapter(port2)] });
     repos.push(elsewhere);
     const remoteCatalog = (await tryFind(elsewhere, v.catalog.url))!;
-    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG, LARES_BAG] }, remoteCatalog);
+    v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG, LARARIUM_BAG] }, remoteCatalog);
     const title = recipeUri("catalog", SLUG);
-    expect(await until(() => String(JSON.stringify(v.catalog.doc()?.tiddlers?.[title])).includes(LARES_BAG))).toBe(true);   // the write arrived by sync
+    expect(await until(() => String(JSON.stringify(v.catalog.doc()?.tiddlers?.[title])).includes(LARARIUM_BAG))).toBe(true);   // the write arrived by sync
 
     // The live island heard nothing: no message after its manifest, and its manifest reads as it did.
     await quiet();
@@ -487,8 +487,8 @@ describe("the island pool keys by the whole session key", () => {
     const next = await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe: nextRecipe });
     expect(next).not.toBe(live);
     expect(islands.length).toBe(2);
-    expect(islands[1]!.manifest.resolved![LARES_BAG]).toBe(v.lares.url);
-    expect(islands[0]!.manifest.resolved![LARES_BAG]).toBeUndefined();
+    expect(islands[1]!.manifest.resolved![LARARIUM_BAG]).toBe(v.lararium.url);
+    expect(islands[0]!.manifest.resolved![LARARIUM_BAG]).toBeUndefined();
     expect(pool.has(live)).toBe(true);                                                   // the live mount still stands
   });
 

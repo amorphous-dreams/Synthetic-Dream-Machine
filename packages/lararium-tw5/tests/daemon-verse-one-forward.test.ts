@@ -51,7 +51,7 @@ describe.skipIf(wikiSkip)(`one summon in an island crosses as one verb event${sk
   }, 60_000);
 
   test("CONTROL: a pool wiki island under the same kernel posts one event for the same summon", async () => {
-    const island = await standIsland("lares", makeWikiBehavior({}));
+    const island = await standIsland("lararium", makeWikiBehavior({}));
     await island.summon();
     expect(island.verbEvents().length).toBe(1);
   }, 60_000);

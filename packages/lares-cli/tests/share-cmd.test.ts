@@ -245,7 +245,7 @@ describe("the share door", () => {
 
   test("SH13 — every door that lands the shares (wear, unlock, lay, restore) echoes the seats left without a lockbox in ONE line", () => {
     const applied = { workingLayers: [
-      { slug: "lares", unhanded: [{ handleIndex: 1, cause: "seat-needs-keyholder: (fresh-base-unavailable); open the wiki" }] },
+      { slug: "lararium", unhanded: [{ handleIndex: 1, cause: "seat-needs-keyholder: (fresh-base-unavailable); open the wiki" }] },
       { slug: "garden", unhanded: [{ handleIndex: null, cause: "wrap-failed" }] },
       { slug: "quiet" },
     ] };

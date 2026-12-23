@@ -54,7 +54,7 @@ test("RED and CONTROL: the tree walk judges a rise, a stale floor, a new name an
   const root = scratch({
     "packages/a/src/x.ts": "// each row lands\nconst catalogRow = 1;\n",
     "packages/a/src/clean.ts": "throw new Error('browser arrow');\n",
-    "bags/lares/law.mem": "a not-a-row code\n",
+    "bags/lararium/law.mem": "a not-a-row code\n",
     "genesis/seed.mem": "row row row\n",
     "packages/lararium-tw5/offerings/relink/p.json": "list-row-macro\n",
     "packages/lararium-sensorium/fixtures/t.jsonl": "row\n",
@@ -65,13 +65,13 @@ test("RED and CONTROL: the tree walk judges a rise, a stale floor, a new name an
   });
   try {
     const walk = readTree(root);
-    assert.deepEqual(walk.areas, { "packages/a": 2, "bags/lares": 1 });
+    assert.deepEqual(walk.areas, { "packages/a": 2, "bags/lararium": 1 });
     assert.deepEqual([...walk.names].sort(), ["not-a-row"]);
-    const at = judge(walk, { floors: { "packages/a": 2, "bags/lares": 1 }, persisted: ["not-a-row"] });
+    const at = judge(walk, { floors: { "packages/a": 2, "bags/lararium": 1 }, persisted: ["not-a-row"] });
     assert.deepEqual(at, { rises: [], stale: [], newNames: [], goneNames: [] }, "a walk at its floor reads clean");
-    const v = judge(walk, { floors: { "packages/a": 1, "bags/lares": 3 }, persisted: ["face-row"] });
+    const v = judge(walk, { floors: { "packages/a": 1, "bags/lararium": 3 }, persisted: ["face-row"] });
     assert.deepEqual(v.rises, ["packages/a: 2 over floor 1"]);
-    assert.deepEqual(v.stale, ["bags/lares: 1 under floor 3"]);
+    assert.deepEqual(v.stale, ["bags/lararium: 1 under floor 3"]);
     assert.deepEqual(v.newNames, ["not-a-row"]);
     assert.deepEqual(v.goneNames, ["face-row"]);
   } finally { rmSync(root, { recursive: true, force: true }); }

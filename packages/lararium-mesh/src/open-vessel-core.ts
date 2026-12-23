@@ -123,13 +123,13 @@ export interface VesselKeel {
   recoverCleanTail?: (result: ProbeResult) => Promise<ProbeResult | null>;
 
   /**
-   * THE SYSTEM CANON THE SHORE NAMES: the live `lares` and `lararium` document urls this vessel holds, from the Kahu
-   * realm's standing registrations (road `W26`). A bag the shore does not name mounts no layer, so a vessel outside the
-   * Kahu cabal holds neither document and reads the floor through `@floor`. The keel reads no catalog entry for either bag.
+   * THE SYSTEM CANON THE SHORE NAMES: the live `lararium` document url this vessel holds, from the Kahu
+   * realm's standing registrations (road `W26`). A shore that names none mounts no layer, so a vessel outside the
+   * Kahu cabal holds no such document and reads the floor through `@floor`. The keel reads no catalog entry for it.
    * REQUIRED (T22, test-recut-road): the node's keel stands its protected-canon holder here, so a keel that omitted it
    * would leave that holder unstood for good; a keel that holds no canon says so by name, `async () => ({})`.
    */
-  systemCanon:   () => Promise<{ readonly lares?: string; readonly lararium?: string }>;
+  systemCanon:   () => Promise<{ readonly lararium?: string }>;
 
   // ── opts ──
   onPhase?:      (p: LarOpenPhase) => void;
@@ -167,10 +167,8 @@ export interface VesselCoreAssembly {
   composite:     CompositeStore;
   catalogHandle: DocHandle<LarDoc>;
   islandHandle:  DocHandle<LarDoc>;
-  /** The live lares canon: null on a vessel outside the Kahu cabal, which reads the floor through `@floor`.
-   *  The keel never mints; the Kahu realm's registrations name the document (`keel.systemCanon`). */
-  laresHandle:   DocHandle<LarDoc> | null;
-  /** The live lararium memetic corpus — its own doc, separate from oracle and lares. Null outside the Kahu cabal. */
+  /** The live lararium canon, its own doc apart from the oracle: null on a vessel outside the Kahu cabal, which reads the floor
+   *  through `@floor`. The keel never mints; the Kahu realm's registrations name the document (`keel.systemCanon`). */
   larariumHandle: DocHandle<LarDoc> | null;
   coreHash:      string;
   /** L2: which social planes mounted live vs degraded (read-only after a condemn). A `sealed` entry moves later, in place,
@@ -197,7 +195,7 @@ const blankDoc = (repo: Repo): DocHandle<LarDoc> => repo.create<LarDoc>(emptyLar
 const blankDocFor = (repo: Repo, bagId: string): DocHandle<LarDoc> => { const handle = blankDoc(repo); nameDocumentFor(repo, handle.documentId, bagId); return handle; };
 const standIn = (repo: Repo): DocHandle<LarDoc> => { const handle = blankDoc(repo); markStandIn(handle); return handle; };
 
-/** Canon layer (the lararium and lares bags): writable, defaultWritable:false. */
+/** Canon layer (the lararium bag): writable, defaultWritable:false. */
 function addSubstrateLayer(composite: CompositeStore, bagId: string, handle: DocHandle<LarDoc>, repo: Repo): void {
   composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId, wearOf(repo)), writable: true, defaultWritable: false });
 }
@@ -208,7 +206,7 @@ function addReadOnlyLayer(composite: CompositeStore, bagId: string, handle: DocH
 
 /**
  * Assemble the shared vessel keel: catalog floor, genesis island canon layer,
- * the lares canon bag, social plane, daemon doc — plus the corpus capability piece when held.
+ * the lararium canon bag, social plane, daemon doc — plus the corpus capability piece when held.
  * The phase sequence holds invariant; each piece resolves its substrate via the keel.
  */
 export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssembly> {
@@ -221,23 +219,11 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
   // ── genesis island (REQUIRED — coreless boot deleted) + the bootstrap it carries ──
   const { islandHandle, coreHash, bootstrap } = await loadGenesis();
   addSubstrateLayer(composite, BAG_IDS.floor, islandHandle, repo);
-  // The lares and lararium bags — the LIVE system documents, mounted only from what the shore names (`keel.systemCanon`):
-  // the Kahu realm's standing registrations on a vessel whose cabal admitted its group. No catalog entry names either bag.
-  // The named documents resolve through the tideline resolver, never the blank-mint fallback: a document that has not
+  // The lararium bag — the LIVE system document, mounted only from what the shore names (`keel.systemCanon`):
+  // the Kahu realm's standing registrations on a vessel whose cabal admitted its group. No catalog entry names the bag.
+  // The named document resolves through the tideline resolver, never the blank-mint fallback: a document that has not
   // reached this vessel yet surfaces a typed StillJoining and the layer is skipped, never a ghost minted over it.
   const named = await keel.systemCanon();
-  let laresHandle: DocHandle<LarDoc> | null = null;
-  if (named.lares) {
-    const resolved = await resolveBootDoc<LarDoc>(repo, named.lares as AutomergeUrl, {
-      tideline: "mesh-shared", scale: "dreamnet", label: `${PLANE_LABELS.lares} (the Kahu realm's live canon)`,
-    });
-    if (isStillJoining(resolved)) {
-      void resolved.ready.then(handle => { laresHandle = handle as DocHandle<LarDoc>; addSubstrateLayer(composite, BAG_IDS.lares, laresHandle, repo); }, error => console.warn(String(error)));
-    } else {
-      laresHandle = resolved;
-      addSubstrateLayer(composite, BAG_IDS.lares, laresHandle, repo);
-    }
-  }
   let larariumHandle: DocHandle<LarDoc> | null = null;
   if (named.lararium) {
     const resolved = await resolveBootDoc<LarDoc>(repo, named.lararium as AutomergeUrl, {
@@ -488,7 +474,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
 
   const planeWaits = (): readonly EndableWait[] => [...planeWaiting.values()];
   const onPlaneWaitsMoved = (listener: () => void): (() => void) => { planeWaitListeners.add(listener); return () => { planeWaitListeners.delete(listener); }; };
-  return { repo, composite, catalogHandle, islandHandle, laresHandle, larariumHandle, coreHash, mountManifest, sealedMounts, planeWaits, onPlaneWaitsMoved };
+  return { repo, composite, catalogHandle, islandHandle, larariumHandle, coreHash, mountManifest, sealedMounts, planeWaits, onPlaneWaitsMoved };
 }
 
 /**

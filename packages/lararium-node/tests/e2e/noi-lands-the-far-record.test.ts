@@ -143,7 +143,7 @@ async function until<T>(read: () => Promise<T>, pred: (v: T) => boolean, ms: num
 describe("noi lands the far record: the ask on a real vessel", () => {
   test("N1 RED: a wire in forge lands its msg in default, and default's answer lays crossed home", async () => {
     const at = await stageFounded();
-    const first = await composeLit(at, "lares");
+    const first = await composeLit(at, "lararium");
     const minted = await askVerb(at, first.vessel, "init-wiki", { slug: "forge" });
     expect(minted["status"], `the face mints forge: ${JSON.stringify(minted).slice(0, 400)}`).toBe("done");
     await first.down();
@@ -178,7 +178,7 @@ describe("noi lands the far record: the ask on a real vessel", () => {
 
   test("N2 RED: a msg written in default to a forge place lands in forge, and forge's answer lays crossed home", async () => {
     const at = await stageFounded();
-    const first = await composeLit(at, "lares");
+    const first = await composeLit(at, "lararium");
     const minted = await askVerb(at, first.vessel, "init-wiki", { slug: "forge" });
     expect(minted["status"], `the face mints forge: ${JSON.stringify(minted).slice(0, 400)}`).toBe("done");
     await first.down();

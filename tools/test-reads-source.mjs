@@ -12,7 +12,7 @@
 // with its own parenthesis and a lone identifier argument read through its definition. The witness follows a helper's body to
 // the read it makes: a helper handing a parameter into a reading helper's call reads as well, and so does a named import of a
 // test-local module (`./test-wiki.js`, `../harness/promote.js`) whose export reads its argument. A path literal the same file WRITES
-// (`writeFileSync(join(dev, "bags/lares/a.mem"), …)`) reads back as its own fixture tree, never as canon.
+// (`writeFileSync(join(dev, "bags/lararium/a.mem"), …)`) reads back as its own fixture tree, never as canon.
 // Import lines, `from "…"`, `import("…")`, `require("…")` and `vi.mock("…")` never count: loading a module exercises
 // it, and only the text read asserts on its letters. A tree a test writes (`mkdirSync(join(repo, "packages", "a", "src"))`
 // or a fixture path string) never counts, since no read argument names it.

@@ -53,7 +53,7 @@ describe.skipIf(wikiSkip)(`1 · the marker leaves when the body lands${skipNote}
   });
 });
 
-const FLOOR_BAG = bagUri("lares");
+const FLOOR_BAG = bagUri("lararium");
 const LIVE_BAG = "lar:///ha.ka.ba/wikis/test/working";
 const T = "lar:///ha.ka.ba/lares/test/floor-title";
 const floorTiddler: LarTiddlerRecord = { tiddler: { title: T, text: "the floor body", type: "text/vnd.tiddlywiki", tags: ["a", "b"] } };
@@ -61,7 +61,7 @@ const floorTiddler: LarTiddlerRecord = { tiddler: { title: T, text: "the floor b
 /** Two layers: the floor face below (read-only entries over an empty base), one live layer above. */
 function twoLayer(): { composite: CompositeStore; live: MemoryTiddlerStore } {
   const composite = new CompositeStore();
-  composite.addLayer({ bagId: FLOOR_BAG, store: floorReadFace({ bags: [floorBagOfTiddlers("lares", { [T]: floorTiddler })], base: new MemoryTiddlerStore(FLOOR_BAG) }), writable: false });
+  composite.addLayer({ bagId: FLOOR_BAG, store: floorReadFace({ bags: [floorBagOfTiddlers("lararium", { [T]: floorTiddler })], base: new MemoryTiddlerStore(FLOOR_BAG) }), writable: false });
   const live = new MemoryTiddlerStore(LIVE_BAG);
   composite.addLayer({ bagId: LIVE_BAG, store: live, writable: true });
   return { composite, live };

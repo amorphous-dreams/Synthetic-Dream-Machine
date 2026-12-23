@@ -26,7 +26,7 @@ const blob = (id: string, label: string, kind: string, mimeType = "application/j
 const CORE = blob(ENGINE_CORE_ID, "core", "engine", "application/javascript");
 const GRAMMAR = blob(LARES_MEMETIC_WIKITEXT_PLUGIN_URI, "grammar-1", "grammar");
 const HOUSE = blob(LARES_LARARIUM_PLUGIN_URI, "house-1", "lararium");
-const BASE = blob("$:/plugins/lares/base", "base-1", "base");
+const BASE = blob("$:/plugins/ledger/base", "base-1", "base");
 const HOUSE2 = blob(LARES_LARARIUM_PLUGIN_URI, "house-2", "lararium");
 const EXTRA = blob("$:/plugins/operator/extra", "extra-1", "plugin");
 const island: Record<string, LarBlobEntry> = Object.fromEntries([CORE, GRAMMAR, HOUSE, BASE].map((b) => [b.id, b]));
@@ -38,7 +38,7 @@ const NEWER = await offer([GRAMMAR, HOUSE2, BASE, EXTRA]);
 const SHORT = await offer([HOUSE, BASE]);
 
 function manifest(plugins: string, engine = computeEngineCid(CORE.sha256)): { cid: string; bytes: Uint8Array } {
-  const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, engine, plugins, records: { lares: "a".repeat(64), lararium: "b".repeat(64) } });
+  const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, engine, plugins, records: { ledger: "a".repeat(64), lararium: "b".repeat(64) } });
   return { cid: sha256HexBytesSync(bytes), bytes };
 }
 const store = (...extra: Array<{ cid: string; bytes: Uint8Array }>) => {

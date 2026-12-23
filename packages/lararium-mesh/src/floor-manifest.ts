@@ -61,7 +61,7 @@ export function floorOfferingSetDiff(
 
 /**
  * A floor manifest keys ONE record index per house-canon bag (`houseCanonSlugs`) under `records`, encoded with its slugs sorted;
- * `lares` and `lararium` always stand in it. Each index blob maps every title to its envelope CID and its fields less `text`
+ * `lararium` always stands in it. Each index blob maps every title to its envelope CID and its fields less `text`
  * (`FloorIndex`, `readFloorIndex`), so an island lists, filters and plans with no body opened (floor-design §18 G3), and opens a
  * body by the CID its index names. Beside them: `engine`, the core's folded digest, and `plugins`, the CAS address (sha256 hex)
  * of ONE signed PluginOffering record carrying every non-core blob a mount loads (`floor-offering.ts`), so a release's bytes
@@ -459,7 +459,7 @@ export function floorBlobCids(manifestCid: string, m: FloorManifest, offering?: 
 
 /**
  * THE BAGS ONE WIKI'S FLOOR LAYS, in the manifest's slug order: THE CANON FLOOR BY PLACE (`floorAdmits`, `wiki-recipe.ts`)
- * decides each system-canon bag (`lares` on every wiki, `lararium` on the herm/hearth wiki alone),
+ * decides each system-canon bag (`lararium`, on every wiki today),
  * and every other house-canon bag rides as the floor carries it. THE FLOOR STANDS BENEATH EVERY LIVE DOCUMENT
  * (floor-design §1): a bag the stack also composes live keeps its floor records beneath, so the live document carries only what
  * someone changed and a read falls through it to the floor. Both vessels' islands lay their oracle read-face through this one call.

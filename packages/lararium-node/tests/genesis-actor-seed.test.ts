@@ -18,12 +18,12 @@ afterEach(() => { for (const d of made.splice(0)) rmSync(d, { recursive: true, f
 function plantTree(): string {
   const root = mkdtempSync(join(tmpdir(), "actor-seed-a-"));
   made.push(root);
-  mkdirSync(join(root, "bags", "lares", "doc"), { recursive: true });
+  mkdirSync(join(root, "bags", "lararium", "doc"), { recursive: true });
   mkdirSync(join(root, "tw5-core"), { recursive: true });
   mkdirSync(join(root, "plugins", "standalone"), { recursive: true });
   mkdirSync(join(root, "dist-plugin"), { recursive: true });
-  writeFileSync(join(root, "bags", "lares", "doc", "one.mem"), "title: one\n\nbody one\n");
-  writeFileSync(join(root, "bags", "lares", "two.mem"), "title: two\n\nbody two\n");
+  writeFileSync(join(root, "bags", "lararium", "doc", "one.mem"), "title: one\n\nbody one\n");
+  writeFileSync(join(root, "bags", "lararium", "two.mem"), "title: two\n\nbody two\n");
   writeFileSync(join(root, "tw5-core", "core.js"), "/* core */\n");
   writeFileSync(join(root, "plugins", "grammar.json"), "{\"title\":\"g\"}\n");
   writeFileSync(join(root, "plugins", "shadows.json"), "[{\"title\":\"s\"}]\n");
@@ -52,14 +52,14 @@ describe("★ the genesis actor seed folds only what every Lararium shares (kupo
   test("an edited working copy under bags/ leaves the seed unchanged", () => {
     const a = plantTree();
     const before = seedOf(a);
-    writeFileSync(join(a, "bags", "lares", "two.mem"), "title: two\n\nbody twO\n");
+    writeFileSync(join(a, "bags", "lararium", "two.mem"), "title: two\n\nbody twO\n");
     expect(seedOf(a)).toBe(before);
   });
 
   test("a file standing on one machine alone never moves it: a stray draft, a nested json, a stray attestation", () => {
     const a = plantTree();
     const before = seedOf(a);
-    writeFileSync(join(a, "bags", "lares", "doc", "stray-draft.mem"), "title: stray\n\nonly here\n");
+    writeFileSync(join(a, "bags", "lararium", "doc", "stray-draft.mem"), "title: stray\n\nonly here\n");
     writeFileSync(join(a, "plugins", "standalone", "local-only.json"), "{\"title\":\"local\"}\n");
     writeFileSync(join(a, "dist-plugin", "stray.attestation.json"), "{\"format\":\"stray\"}\n");
     expect(seedOf(a)).toBe(before);

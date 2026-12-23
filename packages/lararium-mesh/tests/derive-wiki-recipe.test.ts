@@ -6,7 +6,7 @@ import {
 } from "../src/wiki-recipe.js";
 import { floorBagsFor, type IndexedFloor } from "../src/floor-manifest.js";
 import { floorBagOfTiddlers } from "../src/floor-bag.js";
-import { CANON_FLOOR_VECTOR, LARARIUM, LARES, FLOOR, TW5_DEV, TW5_DOCS } from "./canon-floor-vector.js";
+import { CANON_FLOOR_VECTOR, LARARIUM, FLOOR, TW5_DEV, TW5_DOCS } from "./canon-floor-vector.js";
 
 const record = (slug: string, fields: Record<string, unknown> = {}): LarTiddlerRecord => ({ tiddler: { title: recipeUri("catalog", slug), ...fields } } as LarTiddlerRecord);
 
@@ -59,20 +59,17 @@ describe("THE CANON FLOOR BY PLACE (ruling 2026-11-26-canon-floor-by-place)", ()
     }
   });
 
-  test("a plain wiki's derived recipe holds lares and not lararium; the hearth wiki's holds both", () => {
-    expect(canonFloorOf("plain")).toEqual([LARES]);
-    expect(recipeFloorStack({ wikiSlug: "plain" })).toContain(LARES);
-    expect(recipeFloorStack({ wikiSlug: "plain" })).not.toContain(LARARIUM);
+  test("a plain wiki's derived recipe and the hearth wiki's both hold lararium, the one canon bag", () => {
+    for (const slug of ["plain", HEARTH_WIKI_SLUG]) {
+      expect(canonFloorOf(slug), slug).toEqual([LARARIUM]);
+      expect(recipeFloorStack({ wikiSlug: slug }), slug).toContain(LARARIUM);
+    }
     expect(isHearthWiki(HEARTH_WIKI_SLUG)).toBe(true);
-    expect(canonFloorOf(HEARTH_WIKI_SLUG)).toEqual([LARARIUM, LARES]);
-    const hearth = recipeFloorStack({ wikiSlug: HEARTH_WIKI_SLUG });
-    expect(hearth).toEqual(expect.arrayContaining([LARES, LARARIUM]));
   });
 
-  test("the hearth recipe holds TiddlyWiki5's two docs bags beneath lararium and lares; a plain wiki holds neither", () => {
+  test("the hearth recipe holds TiddlyWiki5's two docs bags beneath lararium; a plain wiki holds neither", () => {
     const hearth = recipeFloorStack({ wikiSlug: HEARTH_WIKI_SLUG });
     for (const docs of [TW5_DOCS, TW5_DEV]) {
-      expect(hearth.indexOf(docs), docs).toBeGreaterThan(hearth.indexOf(LARES));
       expect(hearth.indexOf(docs), docs).toBeGreaterThan(hearth.indexOf(LARARIUM));
       expect(expandRecipe({ wikiSlug: "plain" })).not.toContain(docs);
     }
@@ -82,18 +79,15 @@ describe("THE CANON FLOOR BY PLACE (ruling 2026-11-26-canon-floor-by-place)", ()
     expect(recipeFromRecord({ tiddler: { title: recipeUri("catalog", HEARTH_WIKI_SLUG), "bag-stack": `${FLOOR} ${TW5_DOCS}` } } as LarTiddlerRecord, HEARTH_WIKI_SLUG).libraryBags).toBeUndefined();
   });
 
-  test("the oracle read-face lays lararium only under the hearth", () => {
+  test("the oracle read-face lays lararium and every other public house-canon bag under each wiki", () => {
     const snap = (title: string) => ({ [title]: { tiddler: { title } } });
     const floor = {
-      manifest: { format: "lararium-floor-manifest", engine: "e", plugins: "p", records: { lararium: "a".repeat(64), lares: "b".repeat(64), sdm: "c".repeat(64) } },
+      manifest: { format: "lararium-floor-manifest", engine: "e", plugins: "p", records: { lararium: "a".repeat(64), sdm: "c".repeat(64) } },
       indexes: {},
-      bags: { lararium: floorBagOfTiddlers("lararium", snap("ll")), lares: floorBagOfTiddlers("lares", snap("ls")), sdm: floorBagOfTiddlers("sdm", snap("sd")) },
+      bags: { lararium: floorBagOfTiddlers("lararium", snap("ll")), sdm: floorBagOfTiddlers("sdm", snap("sd")) },
     } as unknown as IndexedFloor;
     const titles = (slug: string) => floorBagsFor(floor, slug).flatMap((bag) => [...bag.titles()]).sort();
-    expect(titles("plain")).toEqual(["ls", "sd"]);
-    expect(titles(HEARTH_WIKI_SLUG)).toEqual(["ll", "ls", "sd"]);
-    expect(titles("lararium")).toEqual(["ls", "sd"]);
-    expect(titles("lares")).toEqual(["ls", "sd"]);
+    for (const slug of ["plain", HEARTH_WIKI_SLUG, "lararium"]) expect(titles(slug), slug).toEqual(["ll", "sd"]);
   });
 
 });
