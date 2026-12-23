@@ -94,6 +94,9 @@ function fakeVessel() {
   const hooks: SurfaceHooks = {};
   const placed: Array<{ surface: string; binding: string }> = [];
   const closed: string[] = [];
+  /** Wikis whose island stands down, each with what its waking waits on; and every wake and placement in the order the vessel saw it. */
+  const cold = new Map<string, () => Promise<void>>();
+  const order: string[] = [];
   const controlEvents: string[] = [];
   const resent: string[] = [];
   const surfaces: string[] = [];
@@ -130,7 +133,14 @@ function fakeVessel() {
       siblingSeals: () => [],
       planeWaits: () => [], onPlaneWaitsMoved: () => () => undefined,
       ports: {
-        place: (surface: string, binding: string) => { placed.push({ surface, binding }); return { ok: true as const }; },
+        place: (surface: string, binding: string, msg?: { type?: string }) => {
+          if (cold.has(surface)) return { ok: false as const, reason: "surface-unknown" };
+          placed.push({ surface, binding }); order.push(`${binding} ${msg?.type}`); return { ok: true as const };
+        },
+        wake: async (surface: string) => {
+          order.push(`wake ${surface}`); await cold.get(surface)?.(); cold.delete(surface);
+          return surface === "retired" ? "surface-unknown" : null;
+        },
         close: (binding: string) => { closed.push(binding); },
       },
       flush: async () => undefined, close: async () => { closes++; await closeGate; },
@@ -154,7 +164,7 @@ function fakeVessel() {
     const act = acts.get(eventId)!;
     hooks.onControlResult!(act.surface, { type: "lar:control-result", eventId, cameraId: "lar:story", mountEpoch: epoch, status: act.mountEpoch === epoch ? "applied" : "stale-target" } as never);
   };
-  return { open, hooks, placed, closed, controlEvents, resent, surfaces, mirrorReads, show: (s: string) => { shown = s; }, paint, answer, epoch: () => epoch, closes: () => closes,
+  return { open, hooks, placed, closed, cold, order, controlEvents, resent, surfaces, mirrorReads, show: (s: string) => { shown = s; }, paint, answer, epoch: () => epoch, closes: () => closes,
     holdClose: (): (() => void) => { let open = (): void => undefined; closeGate = new Promise<void>((r) => { open = r; }); return () => { closeGate = null; open(); }; },
     connections, opened };
 }
@@ -544,5 +554,32 @@ describe("surface traffic reaches each session over its own port", () => {
     v.hooks.onControlResult!("lares", result("evB"));
     expect(results(a), "A's pending result returns to A").toEqual(["evX"]);
     expect(results(b), "CONTROL: B hears its own result alone").toEqual(["evB"]);
+  }, SLOW);
+
+  test("SV8 RED a port that opens on a cooled wiki wakes it first, and a write sent behind the open waits its turn; a retired wiki's open refuses by name", async () => {
+    const idbName = `host-surface-wake-${crypto.randomUUID()}`;
+    const face = await standFace(idbName, ROUTE);
+    const v = fakeVessel();
+    const host = standVesselHost({ locks: navigator.locks, openVessel: v.open } as never);
+    const a = tab(ROUTE);
+    const ca = enter(host, a, "tab-a", idbName, face);
+    await until("A admitted", a.admitted);
+    let wake!: () => void;
+    const woken = new Promise<void>((r) => { wake = r; });
+    v.cold.set("lares", () => woken);
+    ca.receive(openOn("bind-a"));
+    ca.receive({ t: "port:place", surface: "lares", binding: "bind-a", msg: { type: "port:write", portId: "bind-a" } } as PageToVessel);
+    await until("the wake is asked", () => v.order.length > 0);
+    ca.receive({ t: "port:place", surface: "other", binding: "bind-b", msg: { type: "port:ask", portId: "bind-b" } } as PageToVessel);
+    await until("CONTROL: another binding never waits on this one", () => v.order.includes("bind-b port:ask"));
+    expect(v.order.filter((o) => o.startsWith("bind-a")), "nothing lands on an island that stands down").toEqual([]);
+    wake();
+    await until("the write lands", () => v.order.includes("bind-a port:write"));
+    expect(v.order.filter((o) => !o.startsWith("bind-b"))).toEqual(["wake lares", "bind-a port:open", "bind-a port:write"]);
+    expect(a.heard.filter((m) => m.t === "port:refused")).toEqual([]);
+
+    ca.receive({ t: "port:place", surface: "retired", binding: "bind-c", msg: { type: "port:open", portId: "bind-c" } } as PageToVessel);
+    await until("the refusal", () => a.heard.some((m) => m.t === "port:refused"));
+    expect(a.heard.find((m) => m.t === "port:refused")).toMatchObject({ binding: "bind-c", reason: "surface-unknown", opening: true, portId: "bind-c" });
   }, SLOW);
 });
