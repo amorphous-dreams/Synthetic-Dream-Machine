@@ -654,8 +654,8 @@ describe("record port handler", () => {
     expect(ofType(r.messages, "port:snapshot")).toHaveLength(0);
     expect(ofType(r.messages, "port:changes")).toHaveLength(0);
     await r.composite.put({ tiddler: { title: "Third", text: "three" } }, origin); await settle();
-    await r.send(openMsg("p", { since: `read-fault.${shapeId({ width: "full" })}.1` }));
-    expect(ofType(r.messages, "port:reset").at(-1)).toMatchObject({ reason: "compacted", floorSeq: 2 });
+    await r.send(openMsg("observer", { since: `read-fault.${shapeId({ width: "full" })}.1` }));
+    expect(ofType(r.messages, "port:reset").at(-1)).toMatchObject({ portId: "observer", reason: "compacted", floorSeq: 2 });
     await r.send(openMsg());
     expect(ofType(r.messages, "port:snapshot").at(-1)?.records.map(record => record.title)).toEqual(["Before", "After", "Third"]);
     await r.close();
