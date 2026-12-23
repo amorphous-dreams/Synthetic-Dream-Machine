@@ -81,7 +81,7 @@ function sameSnapshot(a: BrowserConnectionSnapshot, b: BrowserConnectionSnapshot
  */
 export interface CrossingInputs {
   readonly relayUrl:        string | null | undefined;
-  /** The face this vessel's boot stands on carries a fleet join: a hearth admitted it. */
+  /** A hearth admitted the face this vessel's boot stands on; a face another browser founded, joined with no node, reads false. */
   readonly faceJoined:      boolean;
   /** The signing key of the sovereign pin held for the relay's hearth, or null. */
   readonly pinnedGateKey:   string | null;
@@ -98,7 +98,7 @@ export interface CrossingInputs {
 export function crossingStandingOf(at: CrossingInputs): BrowserConnectionSnapshot {
   if (!at.relayUrl) return { status: "local" };
   if (!at.faceJoined) {
-    return { status: "floor", reason: "no face is joined to this device: it reads what the hearth's floor offers, and a person joins a face by the fleet-join door" };
+    return { status: "floor", reason: "no face on this device is joined to this hearth: it reads what the hearth's floor offers, and a person joins one by the fleet-join door" };
   }
   if (at.pinnedGateKey === null) {
     return { status: "missing-pin", reason: "no sovereign gate pin is held for this hearth: the face's fleet join with this hearth carries it" };

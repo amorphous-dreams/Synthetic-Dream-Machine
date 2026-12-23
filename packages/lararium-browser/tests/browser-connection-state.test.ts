@@ -32,7 +32,7 @@ describe("browser connection state", () => {
   });
 
   test("a device with no face joined stands at the floor, and names it", () => {
-    expect(at({ faceJoined: false, pinnedGateKey: null })).toMatchObject({ status: "floor", reason: expect.stringMatching(/no face is joined to this device/) });
+    expect(at({ faceJoined: false, pinnedGateKey: null })).toMatchObject({ status: "floor", reason: expect.stringMatching(/no face on this device is joined to this hearth/) });
   });
 
   test("a place-only browser presents no face card and its dial refuses by name", async () => {

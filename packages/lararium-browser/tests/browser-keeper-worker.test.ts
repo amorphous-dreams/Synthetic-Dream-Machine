@@ -303,6 +303,7 @@ describe("the browser keeper worker", () => {
     unverified.dispose();
     // THE HAND ADMITS the image the newest door reported; the next dial of that bundle reads its place.
     const asked = dial(keeper, idbName, OTHER);
+    await asked.opened;
     expect(await hand(keeper, "admit")).toMatchObject({ reading: "admitted", image: OTHER });
     asked.dispose();
     const admitted = dial(keeper, idbName, OTHER);

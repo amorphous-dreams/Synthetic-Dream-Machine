@@ -73,6 +73,8 @@ export function isKeeperRoute(v: unknown): v is KeeperRoute {
 export interface KeeperSeat {
   /** The standing session, once any dial in flight settles; null while the keeper holds the hello pending. */
   session(): Promise<KeeperSessionDoor | null>;
+  /** Why the keeper refused this vessel's last hello (its reading and its words), or null where it refused none. */
+  refusal(): string | null;
   /** THE CHILD the keeper's session carries under `domain` (the floor's rest key's, `FLOOR_REST_KEY_INFO`), a copy, once any
    *  dial in flight settles; null while the keeper holds the hello pending or derives none under it. */
   derived(domain: string): Promise<Uint8Array | null>;
