@@ -7,25 +7,50 @@ import type { IslandContext } from "../src/island-context.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { type PortMsg_Open, type PortMsg_Write, type PortMsg_Ask } from "@lararium/mesh/record-port";
 import type { IslandCap } from "../src/island-caps.js";
+import { IslandAdaptor, type WholeAct } from "../src/island-adaptor.js";
+import { seatShore } from "../src/island-recipe.js";
+import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
+
+/**
+ * EVERY WRITE LEAVES BY A SHORE. An engine that stands a whole wiki gets the house's own; a stub engine gets the plainest one, which
+ * writes the act to its layer as one change, so the port's own law (ledger, grants, answers) reads with no wiki beneath it.
+ */
+function shoreOver(engine: TW5Engine, composite: CompositeStore): () => Promise<void> {
+  if (typeof (engine.$tw?.wiki as { addTiddler?: unknown } | undefined)?.addTiddler !== "function") {
+    seatShore(engine, { boundary: async () => {}, awaitWikiDispatch: async () => {}, landWhole: async (act: WholeAct) => { await composite.writeFamily(act.puts.map((put) => ({ tiddler: put as { title: string } })), act.leaves,
+      { kind: "tw-local", instanceId: "stub", act: act.act, ...(act.face !== undefined ? { face: act.face } : {}), ...(act.fence ? { fence: act.fence } : {}) },
+      { bag: act.bag, ...(act.base ? { base: act.base } : {}) }); } } as unknown as IslandAdaptor);
+    return async () => {};
+  }
+  // The wiki's own slots, as a recipe seats them: a draft names no layer of its own here, so it rests in the working one.
+  for (const slot of ["bag", "draft"]) engine.setTiddler({ title: `lar:///ha.ka.ba/lararium/config/current-wiki-${slot}`, text: composite.defaultWritableBagId() ?? "" });
+  const adaptor = new IslandAdaptor(engine, composite, "wiki");
+  adaptor.installLandingQueue();
+  adaptor.start();
+  const unbridge = bridgeWikiToAdaptor(engine, adaptor);
+  seatShore(engine, adaptor);
+  return async () => { unbridge(); await adaptor.stop(); };
+}
 
 export const pump = async () => { for (let i = 0; i < 20; i++) { await Promise.resolve(); await new Promise<void>((resolve) => setImmediate(resolve)); } };
 export const open = { type: "port:open", portId: "p", wikiUri: "wiki", actor: "p", width: "full", edits: true,
   presence: false, renders: ["blocks"], maxRecordBytes: 4096, maxBatchBytes: 8192 } as const;
 
-async function stand(cap: IslandCap, engine: unknown, extra: Partial<IslandContext>, tick: () => Promise<void>, beforeEa?: (composite: CompositeStore) => void) {
+async function stand(cap: IslandCap, given: unknown, extra: Partial<IslandContext>, tick: () => Promise<void>, beforeEa?: (composite: CompositeStore) => void) {
   const composite = new CompositeStore();
   const store = new AtomicMemoryStore("working");
   composite.addLayer({ bagId: "working", store, writable: true });
-  const messages: IslandToVesselMsg[] = [];
+  const messages: IslandToVesselMsg[] = [], engine = (given ?? {}) as TW5Engine;
   const ctx = { wikiUri: "wiki", composite, tw5: engine, handles: new Map(), recipe: { wikiSlug: "wiki" },
     post: (message: IslandToVesselMsg) => { messages.push(message); }, ...extra } as unknown as IslandContext;
   beforeEa?.(composite);
+  const leaveShore = shoreOver(engine, ctx.composite);
   const cleanup = await cap.onEa?.(ctx);
   const send = async <T extends { type: string }>(message: T) => {
     expect(cap.onSignal?.(message.type, message, ctx)).toBe(true);
     await tick();
   };
-  const close = async () => { if (typeof cleanup === "function") await cleanup(); };
+  const close = async () => { if (typeof cleanup === "function") await cleanup(); await leaveShore(); };
   return { composite, store, messages, ctx, send, close };
 }
 
@@ -39,7 +64,7 @@ export function ofType<T extends IslandToVesselMsg["type"]>(messages: IslandToVe
 }
 
 
-export const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
+export const settle = async () => { for (let i = 0; i < 24; i++) await Promise.resolve(); };
 export const ioSettle = async () => { for (let turn = 0; turn < 50; turn++) { await new Promise<void>((resolve) => setImmediate(resolve)); await settle(); } };
 /** Send an ask and pump macrotask turns, a bounded run, until it posts one more answer. */
 export const sendAwait = async (r: { messages: unknown[]; send(msg: { type: string }): Promise<void> }, msg: { type: string }): Promise<void> => {
