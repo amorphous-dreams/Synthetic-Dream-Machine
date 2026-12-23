@@ -843,7 +843,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
       const [draft] = standingMirror.unkept();
       $("unkept-words").textContent = "";
       if (draft === undefined) letMirrorGo();
-      else $("unkept-words").textContent = `"${draft}" is saved nowhere but the page you left (${mirrorSurface ?? "its wiki"}). Go back there and copy it or throw it away, then open this wiki.`;
+      else $("unkept-words").textContent = `"${draft}" rests nowhere but the page you left (${mirrorSurface ?? "its wiki"}). Go back there and copy it or throw it away, then open this wiki.`;
     } else if (standingMirror && mirrorSurface === shown) $("unkept-words").textContent = "";
     if (mirrorStanding) return;
     mirrorStanding = true;
@@ -856,7 +856,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
       reload: () => {
         if (!standingMirror) throw new Error("no mirror stands");
         if (standingMirror.pending() > 0) throw new Error("a write still waits for its answer");
-        if (standingMirror.unkept().length > 0) throw new Error(`"${standingMirror.unkept()[0]}" is saved nowhere but this page: copy it or throw it away first`);
+        if (standingMirror.unkept().length > 0) throw new Error(`"${standingMirror.unkept()[0]}" rests nowhere but this page: copy it or throw it away first`);
         letMirrorGo();
         queueMicrotask(() => mirrorTrigger?.());
       } })
