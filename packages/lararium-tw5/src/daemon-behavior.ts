@@ -19,7 +19,7 @@
 import { addCallTouches, readCallTouches } from "@lararium/mesh/call-touches";
 import { makeDelegationBook } from "./delegation-book.js";
 import { makeIslandWearDoor, type IslandWearDoor } from "./island-wear.js";
-import { seatRepoWear } from "@lararium/mesh/repo-wear";
+import { seatRepoReach, seatRepoWear, turnRepoReach } from "@lararium/mesh/repo-wear";
 import { type DaemonMsg_WearActorResult } from "@lararium/mesh/island-protocol";
 import { handCodeOf } from "@lararium/mesh/hand-refusal";
 import type { SessionWorn } from "./verb-dispatcher.js";
@@ -197,6 +197,13 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
   const delegations = makeDelegationBook((msg) => _post(msg));
   // THE ISLAND'S ACTOR DOOR: its Repo writes a worn face's change under an actor the vessel derives (`island-wear`).
   let _wear: IslandWearDoor | null = null;
+  // THE REACH THIS DAEMON WIKI GIVES, by a mark no other life mints: a rotation composes this island afresh and turns every face's mark, and
+  // a face that leaves turns its own alone. Each grant carries its face's mark (`wiki-grant`), and the vessel says whether it stands.
+  const reachMark = crypto.randomUUID();
+  const faceLeaves = (ctx: Pick<IslandContext, "repo">, left: string): void => {
+    if (ctx.repo) turnRepoReach(ctx.repo, left);
+    _post({ type: "daemon:reach-stands", mark: reachMark, left });
+  };
 
   // The daemon island is a nameless cap stack: #has engine-watch + #has daemon-dispatch (the
   // VerbDispatcher + the daemon:* signal family). The dispatch cap below holds the
@@ -242,6 +249,8 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       // Every store over the island Repo's documents (`wearOf(repo)`) writes a worn face's change through this door.
       _wear = makeIslandWearDoor((msg) => _post(msg));
       if (ctx.repo) seatRepoWear(ctx.repo, _wear.door);
+      if (ctx.repo) seatRepoReach(ctx.repo, reachMark);
+      _post({ type: "daemon:reach-stands", mark: reachMark });
       // Resolve the verifier: the async factory (bootDaemonKeyhive over the daemon
       // composite, then the working-layer attach) wins; else a ready verifier; else none (delegated-verb path).
       const verifier = opts.verifierFactory ? await opts.verifierFactory(ctx) : opts.verifier;
@@ -294,10 +303,12 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         const msg = raw as DaemonMsg_FaceLit | DaemonMsg_FaceDrop | DaemonMsg_FaceBags;
         const atomKey = msg.type === "daemon:face-lit" ? msg.entry.atom.key : msg.atomKey;
         const op = msg.type === "daemon:face-lit" ? "lit" : msg.type === "daemon:face-bags" ? "bags" : "dropped";
+        // A FACE'S MARK TURNS AS IT STARTS TO LEAVE AND AGAIN ONCE IT LEFT: a grant read between the two still found its provider.
+        if (op === "dropped") faceLeaves(ctx, atomKey);
         void Promise.resolve().then(() => {
           if (!opts.onHostMessage) throw new Error("face handler unavailable");
           return opts.onHostMessage(msg, ctx);
-        }).then(
+        }).then(() => { if (op === "dropped") faceLeaves(ctx, atomKey); }).then(
           () => post({ type: "daemon:face-settled", atomKey, op, ok: true }),
           (error) => post({ type: "daemon:face-settled", atomKey, op, ok: false, reason: error instanceof Error ? error.message : String(error) }),
         );

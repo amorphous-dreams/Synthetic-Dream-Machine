@@ -9,6 +9,8 @@
  *   F2  RED: a wiki opened by its mount and by a door lists the same plugins, its recipe's floor plugin, its offering and its promoted module
  *       among them, and a second wiki lists neither by either road
  *   F3  RED: a house founded on an older engine, before the forge had a plugin, follows the shipped seed, and both roads hold it
+ *   F4  RED (owed): a startup module approved for a wiki runs once in one boot, though the wiki's mount and a door both read it;
+ *       the flip that serves a wiki's doors from its own island cures it (lar:///ha.ka.ba/course/one-island-one-engine)
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { EventEmitter } from "node:events";
@@ -26,6 +28,7 @@ import {
 } from "../../dist/src/index.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
+import { tapProcessStreams } from "../../dist/src/vessel-log-sink.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
 import { HOUSE_FACT, KILO_POINTER, RAISE, benchFactTitle, proposalTitle } from "../../../lararium-tw5/src/vulcan-pass.js";
 import { trunkFactTitle } from "@lararium/mesh/config-defaults";
@@ -194,6 +197,22 @@ function roads(at: Staged, vessel: NodeVesselResult, answered: Answered): { byDo
   return { byDoor, byMount };
 }
 
+/** Promote one module to `slug`: its canon stages the record, a hand's commit reloads the wiki, and the record then leaves, so the promoted copy alone carries the code. */
+async function promoteModule(at: Staged, vessel: NodeVesselResult, slug: string, title: string, fields: Record<string, string>): Promise<void> {
+  const canonUrl = tiddlerText((await makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl).handle()).doc()?.tiddlers[wikiBagUri(slug)]);
+  const canon = await vessel.repo.find<LarDoc>(canonUrl as never);
+  canon.change((d) => { d.tiddlers[title] = storedLarRecord(title, { type: "application/javascript", ...fields }, "probe"); });
+  // The store door hands a face's session this same command; the test stands in the vessel's own process and runs it there.
+  const promote = (action: "list" | "commit", args: Record<string, unknown> = {}) => runPromoteVerb({
+    repo: vessel.repo, catalogUrl: vessel.catalogHandleUrl, action, args: { wiki: slug, ...args }, casDir: casDirForStorage(at.storageDir), restartWiki: vessel.restartWiki });
+  const list = await promote("list") as { waiting: Array<{ title: string; digest: string }> };
+  const digest = list.waiting.find((w) => w.title === title)?.digest;
+  expect(digest, `the module waits for promotion: ${JSON.stringify(list).slice(0, 400)}`).toBeDefined();
+  // barrier: the commit verb answered with the promoted digest, so the wiki's reload has resolved
+  expect(await promote("commit", { digest }), `${slug} reloads on the commit`).not.toHaveProperty("restart");
+  canon.change((d) => { delete d.tiddlers[title]; });
+}
+
 describe("the forge wiki's own engine runs the passes its pointer names, on a real vessel", () => {
   test("F1 RED: the house, trunk and bench facts laid through the door land the raise page and the bench's proposal", async () => {
     const at = await stageFounded();
@@ -249,22 +268,9 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     const { vessel } = await composeLit(at, "workshop", hearing(answered));
     await vessel.homeWikiSettled();
 
-    // A MODULE promoted to the workshop. The commit reloads the workshop by both roads.
-    const canonUrl = tiddlerText((await makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl).handle()).doc()?.tiddlers[wikiBagUri("workshop")]);
-    const canon = await vessel.repo.find<LarDoc>(canonUrl as never);
-    canon.change((d) => { d.tiddlers[MODULE] = storedLarRecord(MODULE, {
+    await promoteModule(at, vessel, "workshop", MODULE, {
       text: "exports.probepromoted = (source) => { const out = []; source((_t, title) => out.push(title + '-promoted')); return out; };",
-      type: "application/javascript", "module-type": "filteroperator" }, "probe"); });
-    // The store door hands a face's session this same command; the test stands in the vessel's own process and runs it there.
-    const promote = (action: "list" | "commit", args: Record<string, unknown> = {}) => runPromoteVerb({
-      repo: vessel.repo, catalogUrl: vessel.catalogHandleUrl, action, args: { wiki: "workshop", ...args }, casDir, restartWiki: vessel.restartWiki });
-    const list = await promote("list") as { waiting: Array<{ title: string; digest: string }> };
-    const digest = list.waiting.find((w) => w.title === MODULE)?.digest;
-    expect(digest, `the module waits for promotion: ${JSON.stringify(list).slice(0, 400)}`).toBeDefined();
-    // barrier: the commit verb answered with the promoted digest, so the workshop reload has resolved
-    expect(await promote("commit", { digest }), "the workshop reloads on the commit").not.toHaveProperty("restart");
-    // A wiki runs the code its own records hold, so the record leaves: the promoted copy alone carries the operator now.
-    canon.change((d) => { delete d.tiddlers[MODULE]; });
+      "module-type": "filteroperator" });
     for (const slug of ["workshop", "notes"]) await vessel.restartWiki(slug);
 
     const { byDoor, byMount } = roads(at, vessel, answered);
@@ -305,4 +311,46 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(mounted).toContain(LARES_LARARIUM_FORGE_PLUGIN_URI);
     expect((await byDoor("forge", "[has[plugin-type]]")).sort()).toEqual(mounted);
   }, 300_000);
+
+  // OWED TO THE FLIP (lar:///ha.ka.ba/course/one-island-one-engine): once a wiki's doors answer from its own island, the daemon boots no
+  // second engine for it, F4 holds, and `test.fails` turns red. That red cues dropping the mark and the reading under it.
+  let doorAnswered = false;
+  test.fails("F4 RED (owed to the flip that serves a wiki's doors from its own island): one approval and one boot give one run of a startup module, with the wiki read by its mount and then by a door", async () => {
+    const at = await stageFounded();
+    const first = await composeLit(at, "lares");
+    expect((await askVerb(at, first.vessel, "init-wiki", { slug: "workshop" }))["status"], "the face mints workshop").toBe("done");
+    await first.down();
+    const approving = await composeLit(at, "workshop");
+    await approving.vessel.homeWikiSettled();
+    // Each run says its own id in the log, and stands a filter operator in its engine that answers that id.
+    await promoteModule(at, approving.vessel, "workshop", "$:/probe/promoted-startup", { "module-type": "startup",
+      text: `exports.name="probe-startup";exports.after=["lararium-writable"];exports.synchronous=true;exports.startup=function(){var id=Date.now()+"-"+Math.random().toString(36).slice(2);console.warn("[probe] ran "+id);$tw.wiki.getFilterOperators().proberun=function(){return [id];};};` });
+    await approving.down();
+
+    const log: string[] = [];
+    const untap = tapProcessStreams({ take: (line) => { if (/\[(probe|engine|promote)\]/.test(line)) log.push(line); } });
+    leaving.push(async () => { untap(); });
+    const answered: Answered = new Map();
+    const { vessel } = await composeLit(at, "workshop", hearing(answered));
+    await vessel.homeWikiSettled();
+    const { byDoor, byMount } = roads(at, vessel, answered);
+    const runsSaid = () => log.flatMap((line) => /\[probe\] ran (\S+)/.exec(line)?.[1] ?? []);
+    /** The run the engine behind one road holds; an island's log line crosses to this process behind its answer, so the log waits for it. */
+    const runsBy = async (ask: Ask): Promise<string[]> => {
+      const held = await ask("workshop", "[[probe]proberun[]]");
+      await until(async () => runsSaid(), (said) => held.every((id) => said.includes(id)), 15_000);
+      return held;
+    };
+    const mounted = await runsBy(byMount);
+    expect(mounted, log.join("\n")).toHaveLength(1);
+    expect(runsSaid(), `the mount alone runs the module once\n${log.join("\n")}`).toEqual(mounted);
+    const behindDoor = await runsBy(byDoor);
+    doorAnswered = true;
+    expect(runsSaid(), `a door's read runs the module again\n${log.join("\n")}`).toEqual(mounted);
+    expect(behindDoor, "the door reads the engine the mount stands").toEqual(mounted);
+  }, 300_000);
+
+  test("F4's red names the door's second run alone: the boot, the promotion and the mount's one run all held before it", () => {
+    expect(doorAnswered).toBe(true);
+  });
 });

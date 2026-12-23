@@ -11,6 +11,7 @@ import { mkDaemonDelegateVerb, type IslandMsg_Manifest } from "@lararium/mesh/is
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { openDaemonVmCore, type DaemonVmHost } from "../src/daemon-vm-core.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
+import { repoReach } from "@lararium/mesh/repo-wear";
 
 const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { sharePolicy?: () => Promise<boolean> }) => RepoType;
 
@@ -59,7 +60,7 @@ function open() {
     }
     throw new Error(`no verb-result for ${requestId}`);
   };
-  return { core, delegate };
+  return { core, delegate, repo, say };
 }
 
 const ATOM_1 = `0x${"b1".repeat(32)}`;
@@ -122,4 +123,18 @@ test("RED (K20 booking LOW): a delegate whose act differs from the booking leave
   expect(await delegate("m-2", ATOM_1, "probe-worn", { x: 1 })).toEqual({ ordinal: 1, presenter: ATOM_1 });
   // CONTROL: that matching delegate consumed the booking; a second one wears none.
   expect(await delegate("m-2", ATOM_1, "probe-worn", { x: 1 })).toBeNull();
+});
+
+test("RED: main seats the reach its daemon island names, a face that leaves turns its own mark there, and a daemon that goes leaves none", () => {
+  const { core, repo, say } = open();
+  expect(repoReach(repo, ATOM_0)).toBeNull();
+  say({ type: "daemon:reach-stands", mark: "life-1" });
+  const [mounted, sibling] = [repoReach(repo, ATOM_0), repoReach(repo, ATOM_1)];
+  say({ type: "daemon:reach-stands", mark: "life-1", left: ATOM_1 });
+  expect(repoReach(repo, ATOM_0)).toBe(mounted);
+  expect(repoReach(repo, ATOM_1)).not.toBe(sibling);
+  say({ type: "daemon:reach-stands", mark: "life-2" });
+  expect(repoReach(repo, ATOM_0)).not.toBe(mounted);
+  core.dispose();
+  expect(repoReach(repo, ATOM_0)).toBeNull();
 });

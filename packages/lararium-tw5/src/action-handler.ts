@@ -105,7 +105,7 @@ import {
 import { carrierHashOf } from "@lararium/mesh/carrier-form";
 import { yieldToHost } from "@lararium/mesh/host-task";
 import type { HostTaskYield } from "@lararium/mesh/host-task";
-import type { SessionWorn, VerbReactor, VerbTable } from "./verb-dispatcher.js";
+import type { VerbContext, VerbReactor, VerbTable } from "./verb-dispatcher.js";
 import type { TW5Instance } from "./types/tiddlywiki.js";
 import { findOrThrow, makeCatalogAccessor } from "./catalog-accessor.js";
 import { QUOTEBLOCKED_FIELD, TORN_FIELD } from "./deserializer.js";
@@ -812,7 +812,7 @@ function residencyFromContext(
  * a face-owned layer lands only where the daemon mount owns the document it resolves to. Answers the named face's store, or
  * null where the wave rides the ordinary access.
  */
-async function faceWaveTarget(action: IngestAction, resolve: FaceTargetResolver | undefined, hand?: SessionWorn): Promise<LarTiddlerStore | null> {
+async function faceWaveTarget(action: IngestAction, resolve: FaceTargetResolver | undefined, hand?: VerbContext["worn"]): Promise<LarTiddlerStore | null> {
   const face = action.face;
   // THE OPERATOR'S HAND ALONE NAMES ANOTHER FACE (store-door-verbs, the entries that act as a face): a call that rides a session
   // wears that session's face, so an AI seat (or any session) naming a face other than the one it wears refuses by name. The

@@ -582,6 +582,8 @@ export function runSovereignKernel(
     });
     if (!seed) return;
     tick("tw5-boot");
+    // Each boot runs the wiki's startup modules, so each names its wiki and its host once (`composeFaceEngine` names the daemon's).
+    console.info(`[engine] ${msg.recipe.wikiSlug}: boots in its own island`);
     let bootInstance: Record<string, unknown> | undefined;
     let used = false;
     try {

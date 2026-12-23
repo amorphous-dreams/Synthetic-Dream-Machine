@@ -1223,7 +1223,7 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
         }
         function withdrawn(): void {
           finish();
-          book.end(id);
+          if (book.entry(id) === bound) book.end(id);
           reject(new VerbRefusal("watch-withdrawn", `watch-withdrawn: the caller left (its line dropped, or it cancelled the ask), so watch ${id} dropped with its record; start again with \`lares watch filter=<filter>\`.`));
         }
         if (ctx.signal?.aborted === true) { withdrawn(); return; }

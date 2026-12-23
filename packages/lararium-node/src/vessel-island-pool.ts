@@ -15,6 +15,7 @@
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
 import { houseCanonIsHousehold, houseCanonSlugsSeated } from "@lararium/mesh/kahu-canon-reach";
 import { type Repo } from "@lararium/mesh/automerge";
+import { answerWikiIslandAsks } from "@lararium/mesh/repo-wear";
 import { type IslandMsg_Event, type LarIslandToVesselMsg } from "@lararium/mesh/island-protocol";
 import { type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { type PortHolderMsg } from "@lararium/mesh/record-port";
@@ -100,7 +101,11 @@ export class VesselIslandPool extends VesselIslandPoolCore {
     const casData: IslandCasData = { cidDir: options.cidDir ?? null, corpusCasDir: options.corpusCasDir ?? null, houseCanon: houseCanonSlugsSeated(), household: houseCanonIsHousehold(), breathDir: breathDirFromEnv() };
     super({
       host: {
-        spawnWorker: (spawn) => (spawn?.session ? nodeSpawnSessionWorker(workerUrl, options.caps) : nodeSpawnWikiWorker(workerUrl, options.caps, casData)),
+        spawnWorker: (spawn) => {
+          const handle = spawn?.session ? nodeSpawnSessionWorker(workerUrl, options.caps) : nodeSpawnWikiWorker(workerUrl, options.caps, casData);
+          const detach = answerWikiIslandAsks(handle, spawn?.session ? null : options.mainRepo ?? null);
+          return { ...handle, terminate: () => { detach(); handle.terminate(); } };
+        },
         newSyncChannel: nodeNewSyncChannel,
       },
       mainRepo: options.mainRepo ?? null,

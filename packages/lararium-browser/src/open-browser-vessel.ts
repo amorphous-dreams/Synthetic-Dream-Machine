@@ -59,6 +59,7 @@ import {
   type SiblingShare,
 } from "@lararium/mesh/federation-gate";
 import { wireIdentityOf, seatDialLeg } from "@lararium/mesh/wire-identity-door";
+import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { GatedSyncLeg, oneWayDocumentsGate } from "@lararium/mesh/gated-sync-leg-door";
 import { LarWSClientAdapter } from "@lararium/mesh/lar-ws-client-adapter";
 import {
@@ -1078,6 +1079,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     solicited: (documentId) => { vesselFate.name(documentId); return sealedRest.store.solicited(documentId); },
     onSettled: ({ documentId, status, reason }) => { if (status !== "mounted") console.warn(`[sealed-rest] ${documentId.slice(0, 12)}… stands ${status}, read-only: ${reason ?? ""}`); },
   });
+  // THE COMPOSITION'S ACTOR DOOR, seated on its Repo as the node seats its own: a write that names a worn face lands under the actor the
+  // wire identity derives, for this Repo's stores and for each island that asks.
+  seatRepoWear(repo, wire);
   // THE SECRET HOME'S REST, bound to this Repo: an enrollment or an open maps the home before its first byte.
   bindSecretHomeRest(repo, secretHomes.rest((documentId) => sealedRest.restsSealed(documentId), () => {
     mapMoved();

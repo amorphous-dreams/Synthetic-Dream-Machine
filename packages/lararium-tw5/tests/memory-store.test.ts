@@ -193,4 +193,19 @@ describe("MemoryTiddlerStore — a guarded family rides the store's own doors", 
     expect(store.seen).toEqual([]);
     expect((await store.get("lar:///gone"))?.meta?.deleted).toBeUndefined();
   });
+
+  test("a fence on the origin stops each write as it lands, and hears what the layer took", async () => {
+    const store = new WatchingStore(), took: string[] = [];
+    store._seed({ tiddler: { title: "lar:///gone", text: "x" } });
+    const shut: ChangeOrigin = { ...origin, fence: { look: () => { throw new Error("the face turned"); }, took: (titles) => { took.push(...titles); } } };
+    await expect(store.put({ tiddler: { title: "lar:///kept" } }, shut)).rejects.toThrow("the face turned");
+    await expect(store.tombstone("lar:///gone", shut)).rejects.toThrow("the face turned");
+    await expect(store.remove("lar:///gone", shut)).rejects.toThrow("the face turned");
+    expect((await store.get("lar:///gone"))?.meta?.deleted).toBeUndefined();
+    expect(await store.get("lar:///kept")).toBeNull();
+    const open: ChangeOrigin = { ...origin, fence: { look: () => {}, took: (titles) => { took.push(...titles); } } };
+    await store.remove("lar:///absent", open);
+    await store.remove("lar:///gone", open);
+    expect(took).toEqual(["lar:///gone"]);
+  });
 });

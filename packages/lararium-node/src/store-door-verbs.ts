@@ -950,7 +950,7 @@ export function storeDoorReactors(deps: StoreDoorDeps): Record<StoreDoorVerb, Ve
     const entry = entries[verb];
     bound[verb] = (args, context) => answer(verb, async () => {
       const worn = context.worn;
-      if (!worn) throw new FaceVerbRefused(`face-record-rides-a-session: "${verb}" acts as a face, and rides a session of that face`);
+      if (worn?.presenter === undefined) throw new FaceVerbRefused(`face-record-rides-a-session: "${verb}" acts as a face, and rides a session of that face`);
       const named = faceVerbArgs(args, worn.ordinal);
       if (named === null) throw new FaceVerbRefused(`face-record-other-face: this session wears face h${worn.ordinal}; "${verb}" names another`);
       const { verb: _echo, ...output } = await entry(named);

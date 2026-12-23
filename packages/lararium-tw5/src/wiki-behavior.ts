@@ -13,7 +13,8 @@
  */
 
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
-import { mkWikiVerbResult, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
+import { mkWikiVerbResult, type DaemonMsg_WearActorResult, type DaemonMsg_WithdrawVerb, type WikiMsg_GrantAnswer, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
+import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type BatchMode, type Verb } from "@lararium/mesh/verb-tiddler";
@@ -34,6 +35,8 @@ import { hasTriad } from "./triad-grant-cap.js";
 import { hasIslandBook } from "./island-book-cap.js";
 import { hasLibraryShelf } from "./library-shelf-cap.js";
 import { hasWaveShore } from "./wave-shore.js";
+import { makeIslandWearDoor, type IslandWearDoor } from "./island-wear.js";
+import { makeGrantAsker, needsGrant, serveGranted, type GrantAsker } from "./wiki-granted-verbs.js";
 
 /** The reboot-pending alert tiddler title. Tagged `$:/tags/Alert` so TW5's NATIVE
  *  alert area renders it (no custom banner needed). Stable title = one coalesced
@@ -110,6 +113,10 @@ export interface WikiBehaviorOptions {
 /** The isomorphic primary-wiki island behavior. */
 export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior {
   let _registry: VerbTable | null = null;
+  let _wear: IslandWearDoor | null = null;
+  let _grants: GrantAsker | null = null;
+  /** The granted verbs running now, each by its request id: a caller that leaves withdraws its own. */
+  const _running = new Map<string, AbortController>();
 
   // #has wiki-dispatch — the ACTION verb registry + the wiki:place-verb channel (the synapse).
   const dispatchCap: IslandCap = {
@@ -149,21 +156,32 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       const unfollow = ctx.floorFollow?.((floor, why) => {
         void placeSystemAlert(ctx.composite, ctx.recipe.wikiSlug, { message: `The floor moved to ${floor.slice(0, 12)}…; ${why}.`, cause: "floor-swap", kind: "reboot-pending" }).catch(() => {});
       });
+      // A granted write names its asker's face, and this island's Repo writes it under the actor the vessel derives (`island-wear`).
+      _wear = makeIslandWearDoor((msg) => ctx.post(msg));
+      // The seat lasts as long as the island: the teardown's own flush may still carry such a write.
+      if (ctx.repo) seatRepoWear(ctx.repo, _wear.door);
+      const grants = _grants = makeGrantAsker((msg) => ctx.post(msg));
       _registry = registry;
       return () => {
         unfollow?.();
+        grants.close();
         _registry = null;
       };
     },
 
     onSignal(type: string, raw: unknown, ctx: IslandContext): boolean {
       if (type === "wiki:request-drain") { ctx.requestDrain?.(); return true; }
+      if (type === "daemon:wear-actor-result") { _wear?.answer(raw as DaemonMsg_WearActorResult); return true; }
+      if (type === "wiki:grant-answer") { _grants?.answer(raw as WikiMsg_GrantAnswer); return true; }
+      if (type === "daemon:withdraw-verb") { _running.get((raw as DaemonMsg_WithdrawVerb).requestId)?.abort(); return true; }
       if (type !== "wiki:place-verb") return false;
-      if (!_registry) return false;
+      if (!_registry || !_grants) return false;
+      const grants = _grants;
       const msg = raw as WikiMsg_PlaceVerb;
       const requestId = msg.requestId ?? crypto.randomUUID();
       const handler = _registry.get(msg.verb);
-      if (!handler) {
+      const granted = needsGrant(msg.verb);
+      if (!handler && !granted) {
         if (msg.requestId) ctx.post(mkWikiVerbResult({ requestId, error: `no handler for "${msg.verb}"` }));
         return true;
       }
@@ -179,15 +197,19 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
         requestedAt: new Date().toISOString(),
       };
       // THE WIKI ISLAND'S VERB TAGS ITS CALL (`call-touches`): its answer reports what it changed, even nothing.
-      void inCallScope(requestId, () => handler(msg.args, {
-        daemon: ctx.composite,
-        invocation,
-        cap:   async () => ({ ok: true, reason: "worker-trust" }),
-      })).then((result) => {
+      // THE TIDDLER DOOR'S VERBS SERVE UNDER THE GRANT beside them. An act verb (`wiki-act`) cleared its caps at the daemon's routed gate, and
+      // an alert speaks for the vessel, so each runs under the channel's own trust.
+      const withdrawn = new AbortController();
+      if (granted) _running.set(requestId, withdrawn);
+      void inCallScope(requestId, () => granted
+        ? serveGranted(ctx, grants, msg.verb, msg.args, msg.grant, invocation, withdrawn.signal).finally(() => { _running.delete(requestId); })
+        : handler!(msg.args, { daemon: ctx.composite, invocation, cap: async () => ({ ok: true, reason: "worker-trust" }) }),
+      ).then((result) => {
         if (msg.requestId) ctx.post(mkWikiVerbResult({ requestId, result, touched: takeCallTouches(requestId) ?? {} }));
       }).catch((err: unknown) => {
         if (!msg.requestId) return;
-        const named = isVerbRefusal(err) ? { error: err.message, refusal: err.reason } : { error: String(err) };
+        // A granted verb's plain fault crosses as the door words it (`cap-denied: …`), with no error class before it.
+        const named = isVerbRefusal(err) ? { error: err.message, refusal: err.reason } : { error: granted && err instanceof Error ? err.message : String(err) };
         ctx.post(mkWikiVerbResult({ requestId, ...named, touched: takeCallTouches(requestId) ?? {} }));
       });
       return true;

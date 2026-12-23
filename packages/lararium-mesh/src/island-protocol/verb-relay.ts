@@ -7,6 +7,8 @@
  */
 
 import type { Hand } from "../session-contract.js";
+import type { CapabilityVerifyResult } from "../capability.js";
+import type { KahuReachFacts } from "../kahu-canon-reach.js";
 
 /**
  * Island → vessel: delegate a wiki-scope verb to the vessel handler registry.
@@ -35,6 +37,65 @@ export interface DaemonMsg_VerbResult {
   touched?: Readonly<Record<string, readonly string[]>>;
 }
 
+/** One bag's answer in a grant. `fault` marks an ask that broke before it answered: it reads as no verdict, and the verb refuses by its words. */
+export type WikiGrantVerdict = CapabilityVerifyResult & { readonly fault?: true };
+
+/** What one layer of a grant answers for each bag of the wiki's stack, for a read and for a write. */
+export type WikiGrantBags = Readonly<Record<string, { readonly read: WikiGrantVerdict; readonly admin: WikiGrantVerdict }>>;
+
+/** THE REACH A WORN FACE LAYS OVER THE PLACE'S OWN. */
+export interface WikiGrantFace {
+  readonly group: string;
+  /** The mark this face's reach was read under (`repoReach`). A rotation, or this face leaving, turns the mark, and a verb asked under this face serves no more. */
+  readonly under: string;
+  readonly bags: WikiGrantBags;
+  /** The facts the house canon predicate reads for this hand (`requireKahuReach`); null reads as a stranger, `fault` as facts nobody could read. */
+  readonly kahu: (Omit<KahuReachFacts, "acts"> & { readonly acts: readonly unknown[] }) | { readonly fault: string } | null;
+  /** The face the asking session wears; its `group` names the actor a write lands under. Absent where no session asked. */
+  readonly worn?: { readonly ordinal: number; readonly presenter: string; readonly group?: string };
+}
+
+/**
+ * WHAT ONE ASKER MAY DO IN ONE WIKI, as the daemon wiki read it for one verb. That wiki alone holds the hive, the seats and the
+ * catalog, so it decides who; the wiki's own island runs the act under these words and asks no cap of its own.
+ *
+ * EVERY GRANT STARTS FROM THE PLACE. Each install stands its herm beneath the floor, so the place's own reach always lies at the
+ * bottom, and a worn face adds its layer above. With no face the place's reach stands alone, and a face that leaves takes its own
+ * layer and nothing beneath. Every wiki takes this one shape. Every member crosses as plain data, and a bag no layer names reads denied.
+ */
+export interface WikiGrant {
+  /** The wiki this grant opens, by slug. The island of any other wiki refuses it. */
+  readonly wiki: string;
+  /** The wiki's canon bag: what a read gates on where no write layer stands. */
+  readonly gate: string;
+  /** The place, by its own key, and what it reaches on its own ground. */
+  readonly place: { readonly key: string; readonly bags: WikiGrantBags };
+  /** What the worn face adds. Absent where no face stands: never a fault, and never a wider reach. */
+  readonly face?: WikiGrantFace;
+  /** Who the verb presents as. */
+  readonly presenter: string;
+  /** The asker's hand, as the vessel's door read it. */
+  readonly asker?: Hand;
+  /** The realm names an address folds over: each face's daemon wiki, and each wiki the house labels. */
+  readonly faceRealms?: Readonly<Record<string, string>>;
+  readonly realmLabels?: ReadonlyArray<{ readonly owner: string; readonly slug: string }>;
+}
+
+/**
+ * Daemon island → vessel: the reach this daemon wiki's life gives, by its mark, seated on the vessel's main Repo. `left` names the one
+ * face (its atom key) that leaves within that life: its own mark turns, and every other face's stands. A new life turns them all.
+ */
+export interface DaemonMsg_ReachStands { type: "daemon:reach-stands"; mark: string; left?: string }
+
+/** Wiki island → vessel, before it serves a verb asked under a face: does the reach that face gave still stand? */
+export interface WikiMsg_GrantAsk { type: "wiki:grant-ask"; requestId: string; under: string }
+
+/** What the vessel reads of the reach a grant names: it stands, another took its place, or no daemon-face wiki stands to say. */
+export type WikiGrantStanding = "stands" | "stale" | "unavailable";
+
+/** Vessel → wiki island: the answer. The last ask that read `stands` draws a second one, unasked, when that reach turns. */
+export interface WikiMsg_GrantAnswer { type: "wiki:grant-answer"; requestId: string; under: string; standing: WikiGrantStanding }
+
 /**
  * Vessel → island: place a wiki-scope verb invocation into a wiki island's TW5 wiki.
  *
@@ -53,6 +114,8 @@ export interface WikiMsg_PlaceVerb {
   /** The asker's hand as the vessel's own door read it (`DaemonMsg_PlaceVerb.asker`); never read off args. Absent where no
    *  door read one (a verb the vessel places by itself). */
   asker?:         Hand;
+  /** What this asker may do here. It rides beside the verb and never inside `args`, so no caller speaks one. */
+  grant?:         WikiGrant;
 }
 
 /**
@@ -119,6 +182,7 @@ export function mkWikiPlaceVerb(opts: {
   batchMode?: string;
   requestId?: string;
   asker?: Hand;
+  grant?: WikiGrant;
 }): WikiMsg_PlaceVerb {
   const msg: WikiMsg_PlaceVerb = {
     type: "wiki:place-verb",
@@ -130,6 +194,7 @@ export function mkWikiPlaceVerb(opts: {
   if (opts.batchMode)        msg.batchMode = opts.batchMode;
   if (opts.requestId)        msg.requestId = opts.requestId;
   if (opts.asker)            msg.asker     = opts.asker;
+  if (opts.grant)            msg.grant     = opts.grant;
   return msg;
 }
 

@@ -38,6 +38,27 @@ describe("★ a meme family lands as ONE change ★", () => {
     expect(tiddlerText(doc().tiddlers[`${ROOT}#/old`])).toBe("old");
     expect(doc().tiddlers[ROOT]).toBeDefined();
   });
+  test("a fence on the origin stops a write right before it lands, and hears the titles a change really moved", async () => {
+    const { store, changes, doc } = await seeded();
+    const before = changes(), took: string[][] = [];
+    const fenced = (look: () => void): ChangeOrigin => ({ ...origin, fence: { look, took: (titles) => took.push([...titles]) } });
+    const shut = fenced(() => { throw new Error("the face turned"); });
+    await expect(store.put(rec("New", "x"), shut)).rejects.toThrow("the face turned");
+    await expect(store.tombstone(ROOT, shut)).rejects.toThrow("the face turned");
+    await expect(store.remove(ROOT, shut)).rejects.toThrow("the face turned");
+    expect(changes()).toBe(before);
+    expect(took).toEqual([]);
+    const open = fenced(() => {});
+    // Nothing moves: a family that stands as asked, a removal of an absent title, and one that keeps its record.
+    await store.put(rec(`${ROOT}#/old`, "old"), open);
+    await store.remove("Absent", open);
+    await store.remove(ROOT, open, { only: rec(ROOT, "other words") } as never);
+    expect(took).toEqual([]);
+    expect(doc().tiddlers[ROOT]).toBeDefined();
+    await store.writeFamily([rec(ROOT, "new"), rec(`${ROOT}#/old`, "old")], [], open);
+    await store.remove(ROOT, open);
+    expect(took).toEqual([[ROOT], [ROOT]]);
+  });
   test("root rewrite + new child + orphan tombstone → exactly one Automerge change", async () => {
     const { store, changes, doc } = await seeded();
     const before = changes();
