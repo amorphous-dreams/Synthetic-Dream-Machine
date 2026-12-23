@@ -1,7 +1,7 @@
 import { browserPromoteStores, browserPromoteCas } from "./browser-promoted-store.js";
 import { browserWardBindRoute, BrowserWardRefused, browserWardSigner, type WardAskKind } from "./browser-ward.js";
 import type { WardRoute } from "./ward-core.js";
-import { holdDaemonVm, DaemonRestarting, KAPAE_EMERGENCY_REASON, type DaemonVmHolder } from "@lararium/tw5";
+import { holdDaemonVm, recipeSlugsOf, DaemonRestarting, KAPAE_EMERGENCY_REASON, type DaemonVmHolder } from "@lararium/tw5";
 /**
  * openBrowserVessel — local-first browser vessel factory.
  *
@@ -554,6 +554,8 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
   onRest?: (state: VesselRestState) => void;
   /** Camera sink: a keyed `lar:frame` from the gated surface, named by its transport id. */
   onFrame?:         (frame: ProjectionSurfaceFrame) => void;
+  /** The daemon got picked from the console's own wiki list: the page opens its pages (home), beside the console that painted the list. */
+  onHome?:          () => void;
   /** Answer rail: a `lar:control-result`; the page correlates it by event id. */
   onControlResult?: (surface: string, result: LarMsg_ControlResult) => void;
   /** Coherence-nalu sink: a `coherence:frame` (the wiki's own consistency-radius read as an indicator
@@ -1741,7 +1743,16 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // a poll): the switcher-state worker verb writes $:/temp/lares/switcher (volatile, local)
   // so the daemon's projected list re-renders. Called on every activation change and on
   // summon. Fire-and-forget — a lost push self-heals on the next change or summon.
-  const pushSwitcherState = (): void => {
+  /** Every wiki this vessel names, awake or cold: the catalog's own, then the floor's. */
+  const wikisNamed = (): string[] => [...new Set([DAEMON_SURFACE_ID,
+    ...recipeSlugsOf(catalogHandle?.doc()?.tiddlers, "catalog"), ...recipeSlugsOf(floorAtBoot?.doc()?.tiddlers, "floor")])];
+  /** Point the projection gate at one surface. Its frames dropped at the gate until now, so it paints whole under a fresh epoch. */
+  const showSurface = (surfaceId: string): void => {
+    const moved = surfaceId !== activeSurfaceId;
+    activeSurfaceId = surfaceId;
+    if (moved) returnLeg.resend(surfaceId);
+  };
+  const pushSwitcherState = (refused = ""): void => {
     if (!daemon || !vmManager || !wikiActivation) return;
     const active = vmManager.inspect().filter((s) => s.temperature === "wela").map((s) => s.wikiId);
     // The recipe surface edits the vessel's HOME wiki (always present) — read its bag-stack through the ONE
@@ -1763,9 +1774,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     void daemon.placeVerb({ origin: "channel",
       verb: "switcher-state",
       args: {
+        wikis:         [...new Set([...wikisNamed(), ...active])].join(" "),
         active:        active.join(" "),
         held:          [...wikiActivation.held(BROWSER_WIKI_HOLDER)].join(" "),
         surface:       activeSurfaceId,
+        refused,
         recipeSlug,
         recipe:        recipe.join(" "),
         availableBags: availableBags.slice(0, 8).join(" "),
@@ -2670,11 +2683,14 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // payload (#48 unified the DOM path onto the CLI's structured-args contract).
         const slug = String(args["slug"] ?? "");
         if (!slug) throw new Error("wiki-switch: `slug` required");
-        const active = (await wikiActivation.ensureActive(slug)).ok;
-        if (active) {
-          activeSurfaceId = slug;   // flip the projection gate to the now-live wiki
-          pushSwitcherState();      // reflect the new surface into the daemon widget
-        }
+        // The daemon stands always and holds no place in the pool: picking it goes home.
+        if (slug === DAEMON_SURFACE_ID) { showSurface(slug); pushSwitcherState(); opts.onHome?.(); return { verb: "wiki-switch", slug, active: true, held: [...wikiActivation.held(BROWSER_WIKI_HOLDER)] }; }
+        // A wiki that will not open says why beside the list the person clicked, whether the wake refuses or throws.
+        const refused = await wikiActivation.ensureActive(slug).then(activationRefusal, (err: unknown) => err instanceof Error ? err.message : String(err));
+        const active = refused === null;
+        if (active) showSurface(slug);
+        else console.warn(`[wiki-switch] ${slug} stays shut: ${refused}`);
+        pushSwitcherState(active ? "" : `${slug} did not open: ${refused}`);
         return { verb: "wiki-switch", slug, active, held: [...wikiActivation.held(BROWSER_WIKI_HOLDER)] };
       });
       // wiki-hold / wiki-release — a hold on the vessel's one hold budget (browser grant = one). A full budget refuses
@@ -2966,6 +2982,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const result = readLarControlResult(raw);
         if (result) onControlResult?.(DAEMON_SURFACE_ID, result);
       });
+      // A wiki made or retired moves the catalog: the switcher hears the new names, and nothing else a catalog write carries.
+      let named = wikisNamed().join(" ");
+      const onCatalogMove = (): void => { const now = wikisNamed().join(" "); if (now !== named) { named = now; pushSwitcherState(); } };
+      catalogHandle.on("change", onCatalogMove);
+      held.stood.push({ what: "the switcher's catalog watch", down: () => { catalogHandle.off("change", onCatalogMove); } });
       // The daemon's OWN verb OUT-path (a projected switcher click → wiki-switch /
       // add-bag / remove-bag): re-enter the dispatcher via placeVerb so the verb runs on
       // the main registry. LOOP-SAFE as of #48: the reaction-router fires a verb
@@ -2988,8 +3009,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           const noi = e.listenable === undefined ? null : noiAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, bootedAtomKey ? `0x${bootedAtomKey.replace(/^0x/, "")}` : "");
           try {
             if (noi) { void daemon.placeVerb(noi); return; }
+            // A PERSON'S SURFACE ACT WEARS THE MOUNTED FACE (the content fence's own reading): a click on the console's born panes
+            // presents as the face worn. An ask that a record's text made keeps the bare label, which no provider answers.
+            const presenter = e.origin === "surface" && bootedAtomKey ? `0x${bootedAtomKey.replace(/^0x/, "")}` : "daemon-surface";
             void daemon.placeVerb({
-              verb: e.verb, args: e.args, requestedBy: "daemon-surface", origin: e.origin,
+              verb: e.verb, args: e.args, requestedBy: presenter, origin: e.origin,
               ...(e.fromUri ? { fromUri: e.fromUri } : {}),
               ...(e.listenable ? { listenable: e.listenable } : {}),
             });
@@ -3153,10 +3177,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // The uniform surface-selector: flip the live gate synchronously (mount-then-flip — daemon + the home wiki
     // are already mounted). No reboot — an active-surface change is a projection-gate flip, not a manifest rebuild.
     setActiveSurface: (surfaceId: string) => {
-      const moved = surfaceId !== activeSurfaceId;
-      activeSurfaceId = surfaceId;
-      // Its frames dropped at the gate until now: ask it to paint whole under a fresh epoch.
-      if (moved) returnLeg.resend(surfaceId);
+      showSurface(surfaceId);
       // Summoning the daemon: seed its switcher list + persona multitude with the live state so
       // the projected widgets paint a current view the moment the daemon becomes the surface.
       if (surfaceId === DAEMON_SURFACE_ID) { pushSwitcherState(); void pushPersonaState(); void pushCircleState(); }

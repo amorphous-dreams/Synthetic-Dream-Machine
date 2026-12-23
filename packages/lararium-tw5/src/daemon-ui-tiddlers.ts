@@ -27,6 +27,7 @@
 // Leaf subpath (NOT the barrel) — keeps automerge WASM out of any CJS plugin bundle this
 // module's constants get pulled into (the reaction-router leaf-import rule).
 import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
+import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { KAHUA_SHADOW_PREFIX } from "./kahua-shadow-title.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
@@ -50,6 +51,8 @@ export const LARES_SURFACE_TAG   = "$:/tags/Lares/Surface";
 export const LARES_SURFACE_STATE = "$:/temp/lares/surface";
 /** LOCAL state: the live switcher list + pin/surface/recipe (volatile temp slot, never synced). */
 export const SWITCHER_STATE_TITLE = "$:/temp/lares/switcher";
+/** LOCAL state: the name typed for a wiki not made yet (volatile temp slot, never synced). */
+const NEW_WIKI_STATE = "$:/temp/lares/state/new-wiki";
 const WRAPPER_TITLE   = "$:/lares/ui/surface-switch";
 const WORKING_TITLE   = "$:/lares/ui/working-surface";
 const PAGECTRL_TITLE  = "$:/lares/ui/PageControls/daemon";
@@ -86,18 +89,29 @@ const WORKING_BODY = `\\whitespace trim
 
 <div class="lares-daemon-surface" data-lares-surface="working">
 
-<h2 class="lares-switcher-title">Active wikis</h2>
+<h2 class="lares-switcher-title">Wikis</h2>
 <div class="lares-switcher-list">
-<$list filter="[list[${SWITCHER_STATE_TITLE}]]" variable="wikiSlug" emptyMessage="<p class='lares-empty' data-lares-empty='wikis'>No live wikis yet — summon again to refresh.</p>">
-<$let heldHit={{{ [enlist{${SWITCHER_STATE_TITLE}!!held}] +[match<wikiSlug>] }}} surfaceHit={{{ [{${SWITCHER_STATE_TITLE}!!surface}match<wikiSlug>] }}}>
+<$list filter="[list[${SWITCHER_STATE_TITLE}]]" variable="wikiSlug" emptyMessage="<p class='lares-empty' data-lares-empty='wikis'>No wikis yet — make one below.</p>">
+<$let heldHit={{{ [enlist{${SWITCHER_STATE_TITLE}!!held}] +[match<wikiSlug>] }}} surfaceHit={{{ [{${SWITCHER_STATE_TITLE}!!surface}match<wikiSlug>] }}} awakeHit={{{ [enlist{${SWITCHER_STATE_TITLE}!!awake}] +[match<wikiSlug>] }}}>
 <div class="lares-switcher-entry">
 <$button class="lares-switch-btn" data-lares-wiki=<<wikiSlug>>>
 <$action-setfield $tiddler="${VERB_PREFIX}wiki-switch" verb="wiki-switch" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug=<<wikiSlug>>/>
-<$text text=<<wikiSlug>>/><$list filter="[<heldHit>minlength[1]]" variable="_"> <span class="lares-pin" data-lares-pin=<<wikiSlug>>>📌</span></$list><$list filter="[<surfaceHit>minlength[1]]" variable="_"> <span class="lares-surface-mark">◀</span></$list>
+<$text text=<<wikiSlug>>/><$list filter="[<awakeHit>minlength[1]]" variable="_"> <span class="lares-awake-mark" data-lares-awake=<<wikiSlug>>>awake</span></$list><$list filter="[<heldHit>minlength[1]]" variable="_"> <span class="lares-pin" data-lares-pin=<<wikiSlug>>>📌</span></$list><$list filter="[<surfaceHit>minlength[1]]" variable="_"> <span class="lares-surface-mark">◀</span></$list>
 </$button>
 </div>
 </$let>
 </$list>
+</div>
+<$list filter="[{${SWITCHER_STATE_TITLE}!!refused}!is[blank]]" variable="why"><p class="lares-switcher-refused" data-lares-refused><$text text=<<why>>/></p></$list>
+<div class="lares-wiki-new">
+<$let word="${WIKI_WORD.source}" slug={{{ [{${NEW_WIKI_STATE}!!slug}trim[]] }}}>
+<$edit-text tiddler="${NEW_WIKI_STATE}" field="slug" tag="input" placeholder="a short name, like garden"/> <$list filter="[<slug>regexp<word>] -[enlist{${SWITCHER_STATE_TITLE}!!list}]" variable="_" emptyMessage="""<$list filter="[<slug>!is[blank]]" variable="_"><span class="lares-wiki-new-why"><$text text={{{ [enlist{${SWITCHER_STATE_TITLE}!!list}match<slug>then[that wiki stands already: open it above]] ~[[a wiki name takes lowercase letters, digits, - and _]] }}}/></span></$list>""">
+<$button class="lares-wiki-new-btn" data-lares-new-wiki=<<slug>>>
+<$action-setfield $tiddler="${VERB_PREFIX}init-wiki" verb="init-wiki" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}slug=<<slug>>/>
+make this wiki
+</$button>
+</$list>
+</$let>
 </div>
 
 <h2 class="lares-recipe-title">Recipe — <$text text={{{ [{${SWITCHER_STATE_TITLE}!!recipeSlug}else[(none)]] }}}/></h2>
@@ -195,7 +209,7 @@ export function seedDaemonUiTiddlers(tw5: TW5Engine): void {
 
 /**
  * makeSwitcherStateReactor — the `switcher-state` worker verb. Main pushes the live
- * activation state (active wikis · held pins · projection surface · home recipe) and
+ * activation state (the wikis it names · the awake ones · held pins · projection surface · home recipe) and
  * this writes the LOCAL, volatile $:/temp/lares/switcher tiddler so the projected
  * switcher re-renders. Reactive (fired on every activation change + summon), never a
  * poll. The tiddler lives in the volatile temp slot — it never syncs cross-device.
@@ -205,9 +219,11 @@ export function makeSwitcherStateReactor(tw5: TW5Engine): VerbReactor {
     const str = (k: string): string => (typeof args[k] === "string" ? (args[k] as string) : "");
     tw5.setTiddler({
       title:      SWITCHER_STATE_TITLE,
-      list:          str("active"),      // TW5 list field — the switcher iterates [list[…]]
+      list:          str("wikis"),       // every wiki this vessel names — the switcher iterates [list[…]]
+      awake:         str("active"),      // the ones whose island stands now
       held:          str("held"),
       surface:       str("surface"),
+      refused:       str("refused"),     // why the wiki last asked for stayed shut, blank once one opens
       recipeSlug:    str("recipeSlug"),
       recipe:        str("recipe"),
       availableBags: str("availableBags"),

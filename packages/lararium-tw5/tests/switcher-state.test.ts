@@ -35,7 +35,7 @@ describe("switcher-state reactor", () => {
     const reactor = makeSwitcherStateReactor(tw5);
 
     const result = await reactor(
-      { active: "notes daemon lab", held: "notes", surface: "lab", recipeSlug: "notes", recipe: "lar:///ha.ka.ba/bags/notes lar:///ha.ka.ba/bags/shared" },
+      { wikis: "notes daemon lab garden", active: "notes daemon lab", held: "notes", surface: "lab", recipeSlug: "notes", recipe: "lar:///ha.ka.ba/bags/notes lar:///ha.ka.ba/bags/shared" },
       CTX,
     );
 
@@ -43,7 +43,8 @@ describe("switcher-state reactor", () => {
     expect(written).toHaveLength(1);
     const t = written[0]!;
     expect(t["title"]).toBe(SWITCHER_STATE_TITLE);
-    expect(t["list"]).toBe("notes daemon lab");     // the switcher iterates [list[…]]
+    expect(t["list"]).toBe("notes daemon lab garden");
+    expect(t["awake"]).toBe("notes daemon lab");     // the switcher iterates [list[…]]
     expect(t["held"]).toBe("notes");
     expect(t["surface"]).toBe("lab");
     expect(t["recipeSlug"]).toBe("notes");

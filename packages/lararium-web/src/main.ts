@@ -720,6 +720,8 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     onPhase: (p) => { paint(p); projectionSink.setBreath("lares", { phase: p }); },
     onWaits: (waits) => { vesselWaits = waits; paintBoards(); },
     onFrame: (frame) => { if (projectionSink.apply(frame) === "painted" && frame.keys.some((key) => key.key === "lar:surface")) { reportFirstPaint(); if (frame.surface !== DAEMON_SURFACE_ID) atConsole = false; mirrorTrigger?.(); } mirrorShownSync?.(); },
+    // The daemon picked from the console's own list opens its pages: home, one surface name apart from the console it left.
+    onHome: () => { atConsole = false; projectionSink.awaitSurface(DAEMON_SURFACE_ID); mirrorTrigger?.(); mirrorShownSync?.(); },
     onControlResult: (_surface, result) => { projectionSink.applyResult(result); },
     onControlPending: (_surface, eventId) => { projectionSink.applyPending(eventId); },
     onPortMessage: (binding, islandKey, msg) => pagePortDelivery.onPortMessage(binding, islandKey, msg),
@@ -816,9 +818,14 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     const standing = word === "skinny" || word === "full";
     host.setAttribute("data-lar-shown", standing && !atConsole && mirrorSurface !== null && projectionSink.surface() === mirrorSurface ? "mirror" : "floor");
   };
+  /** Put the mirror down, so the next trigger stands one afresh on the wiki shown then. */
+  const letMirrorGo = (): void => { standingMirror?.unmount(); standingMirror = null; mirrorStanding = false; mirrorSurface = null; };
   mirrorTrigger = () => {
     const shown = projectionSink.surface();
-    if (mirrorStanding || atConsole || shown === null) return;
+    if (atConsole || shown === null) return;
+    // A MIRROR SERVES ONE WIKI: another one shown takes its place. A write still waiting keeps it, and the next frame asks again.
+    if (standingMirror && mirrorSurface !== shown && standingMirror.pending() === 0) letMirrorGo();
+    if (mirrorStanding) return;
     mirrorStanding = true;
     mirrorSurface = shown;
     void standPageMirror({ port: pageBinding, host: $("mirror"), actor: did, surface: () => mirrorSurface,
@@ -829,11 +836,11 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
       reload: () => {
         if (!standingMirror) throw new Error("no mirror stands");
         if (standingMirror.pending() > 0) throw new Error("a write still waits for its answer");
-        standingMirror.unmount(); standingMirror = null; mirrorStanding = false; mirrorSurface = null;
+        letMirrorGo();
         queueMicrotask(() => mirrorTrigger?.());
       } })
       .then((stood) => {
-        if (stood.kind !== "floor") { standingMirror = stood; return; }
+        if (stood.kind !== "floor") { standingMirror = stood; mirrorTrigger?.(); return; }   // the person may have moved on while it booted
         console.warn(`[mirror] the none projection stays: ${stood.why}`);
         // Nothing to mirror yet (the vessel names no inputs, or its island could not serve the open): the next painted frame asks again.
         if (stood.why === "mirror-inputs-absent" || stood.why.startsWith("port-reset:")) { mirrorStanding = false; mirrorSurface = null; }
