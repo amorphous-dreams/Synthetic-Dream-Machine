@@ -19,7 +19,7 @@ import { VesselIslandPoolCore, type VesselRestState } from "@lararium/mesh/vesse
 import { type Repo } from "@lararium/mesh/automerge";
 import { type IslandMsg_Event, type LarIslandToVesselMsg } from "@lararium/mesh/island-protocol";
 import { type WikiRecipe } from "@lararium/mesh/wiki-recipe";
-import { type PortIslandToVesselMsg } from "@lararium/mesh/record-port";
+import { type PortHolderMsg } from "@lararium/mesh/record-port";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import type { PortPolicy } from "@lararium/mesh/port-lease";
 import { browserNewSyncChannel, browserSpawnWorker } from "./worker-handle.js";
@@ -45,7 +45,7 @@ export interface BrowserVesselIslandPoolOptions {
   /** Vessel Automerge Repo — each island's mainPort wires to it for CRDT sync. */
   mainRepo?: Repo;
   portPolicy?: PortPolicy;
-  onPortMessage?: (binding: string, islandKey: string, msg: PortIslandToVesselMsg) => void;
+  onPortMessage?: (binding: string, islandKey: string, msg: PortHolderMsg) => void;
   onPortDrop?: (islandKey: string, type: string, reason: "no-port-lease") => void;
   /** What the vessel read of its receipt requests, each time it moves; the page shows it, so a person's tooling waits on the vessel's own word. */
   onRest?: (state: VesselRestState) => void;

@@ -28,6 +28,8 @@ export interface ActivationResidency {
   touch(url: string, grainType?: string): Promise<void>;
   pin(url: string, reason?: string, grainType?: string): Promise<void>;
   unpin(url: string): void;
+  /** Take a grain out of the cap's count; a pinned or already cold one stays as it reads. */
+  cool(url: string, cause?: "reclaimed"): Promise<boolean>;
 }
 
 /** The pool surface the cap reads (VesselIslandPoolCore): liveness + spec knowledge,
@@ -36,7 +38,18 @@ export interface ActivationPool {
   has(wikiId: string): boolean;
   knowsSpec(wikiId: string): boolean;
   registerSpec(wikiId: string, spec: WikiMountSpec, opts?: { pinned?: boolean }): void;
+  ensureWiki(wikiId: string): Promise<boolean>;
+  /** Hears each wiki whose spec the pool first keeps. */
+  onSpecKept(listener: (wikiId: string) => void): () => void;
+  keptSpec(wikiId: string): WikiMountSpec | null;
+  keptWikis(): string[];
+  /** `wake` mounts the wiki again, `held` says whether anyone holds it, and `onParked` fires where the move waits on a parked call. */
+  replaceSpec(wikiId: string, spec: WikiMountSpec, by?: { readonly wake?: () => Promise<unknown>; readonly held?: () => boolean; readonly onParked?: () => void }): Promise<unknown>;
+  forgetSpec(wikiId: string): Promise<void>;
 }
+
+/** What wakes a wiki: a person's opening or a write (`open`) mints the layers the face may hold; a `read` mints and founds none. */
+export type WikiWakeNeed = "open" | "read";
 
 /**
  * Resolve a never-opened wiki's mount spec from its recipe/catalog — the UNKNOWN-grain
@@ -55,7 +68,9 @@ export const activationRefusal = (result: WikiActivationResult): string | null =
 export type WikiSpecResolution =
   | { readonly ok: true; readonly spec: WikiMountSpec }
   | { readonly ok: false; readonly cause: "no-such-bag" | "record-unparsable" | "no-read-grant"; readonly detail: string };
-export type ResolveWikiSpec = (wikiId: string) => Promise<WikiSpecResolution>;
+export type ResolveWikiSpec = (wikiId: string, need: WikiWakeNeed) => Promise<WikiSpecResolution>;
+/** Read a known wiki's slot grants again as its face's seat stands now, over the spec the pool keeps for it. */
+export type RebindWikiSpec = (wikiId: string, kept: WikiMountSpec, need: WikiWakeNeed) => Promise<WikiMountSpec>;
 
 /**
  * The vessel's activation GRANT — the spectrum point this vessel advertises.
@@ -76,9 +91,17 @@ export interface WikiActivationCap {
   /**
    * Ensure a wiki grain is live, activating a cold/known grain on reference.
    * Answers success when the grain lives. A refusal carries its cause and leaves
-   * no phantom resident; callers can park the verb with that cause.
+   * no phantom resident; callers can park the verb with that cause. `need` reads `open` where the caller names none; an
+   * `open` over a wiki a read woke mints the layers it lacks and mounts the island again over them.
    */
-  ensureActive(wikiId: string): Promise<WikiActivationResult>;
+  ensureActive(wikiId: string, need?: WikiWakeNeed): Promise<WikiActivationResult>;
+  /**
+   * A SEAT MOVED under these wikis (every kept wiki where none is named): each kept spec reads its slot grants again, and an
+   * island standing on others mounts again. A wake that arrives meanwhile waits for it. Resolves once each has settled.
+   */
+  seatsMoved(wikiIds?: readonly string[]): Promise<void>;
+  /** A wiki left this vessel (its shell retired): its kept spec drops and a standing island goes down. */
+  wikiLeft(wikiId: string): Promise<void>;
   /**
    * HOLD a wiki for one holder (a face, by its ordinal text): the grain stays exempt from cooling while any holder
    * holds it. Activates it first (a hold means nothing on a dead grain), then pins it in the collector. The vessel's
@@ -107,7 +130,43 @@ export function makeWikiActivationCap(
   pool:      ActivationPool,
   grant:     WikiActivationGrant,
   resolveSpec?: ResolveWikiSpec,
+  rebindSpec?: RebindWikiSpec,
 ): WikiActivationCap {
+  // ONE TURN PER WIKI: the reading that teaches a wiki its spec, the one that moves it and the one that opens it never
+  // interleave, so a spec read before a seat moved never lands over the one read after.
+  const turns = new Map<string, Promise<unknown>>();
+  // A MOVE THAT WAITS ON A PARKED CALL HOLDS NO REFERENCE: the pool holds each new call for the new island by itself, so a
+  // reference answers at once, and a parked call that leads back to its own wiki never waits on its own answer.
+  const parked = new Map<string, { readonly promise: Promise<void>; readonly fire: () => void }>();
+  const parkedAt = (wikiId: string): { readonly promise: Promise<void>; readonly fire: () => void } => {
+    const known = parked.get(wikiId);
+    if (known) return known;
+    let fire!: () => void;
+    const mark = { promise: new Promise<void>((resolve) => { fire = resolve; }), fire: () => fire() };
+    parked.set(wikiId, mark);
+    return mark;
+  };
+  // Every wake runs through the ONE collector, a moved wiki's too, so the cap counts each island that stands.
+  const wake = async (wikiId: string): Promise<void> => {
+    await residency.touch(wikiId, "wiki");
+    // A grain the collector still reads warm hydrates nothing on a touch, though its island went down: the pool mounts it, and
+    // a second touch counts it where its place left meanwhile.
+    if (!pool.has(wikiId) && await pool.ensureWiki(wikiId)) await residency.touch(wikiId, "wiki");
+  };
+  // A wiki that stands down leaves its place in the cap. A held one takes no place, and leaves when its last holder does.
+  const leavePlace = async (wikiId: string): Promise<void> => { if (!pool.has(wikiId)) await residency.cool(wikiId, "reclaimed"); };
+  const replace = async (wikiId: string, spec: WikiMountSpec): Promise<void> => {
+    try {
+      await pool.replaceSpec(wikiId, spec, { wake: () => wake(wikiId), held: () => holds.has(wikiId), onParked: () => parkedAt(wikiId).fire() });
+    } catch (err) { await leavePlace(wikiId); throw err; }
+  };
+  const turn = <T>(wikiId: string, act: () => Promise<T>): Promise<T> => {
+    const run = (turns.get(wikiId) ?? Promise.resolve()).then(act);
+    const tail: Promise<unknown> = run.catch(() => {}).finally(() => { if (turns.get(wikiId) === tail) { turns.delete(wikiId); parked.delete(wikiId); } });
+    turns.set(wikiId, tail);
+    return run;
+  };
+  const opened = (wikiId: string): boolean => pool.keptSpec(wikiId)?.slots !== "standing";
   // Held grains (besides the daemon bag): wikiId -> the holders that hold it. The Map's insertion order carries first-held order.
   const holds = new Map<string, Set<string>>();
   const held = (holder?: string): readonly string[] =>
@@ -124,34 +183,63 @@ export function makeWikiActivationCap(
     if (holders.size > 0) return;
     residency.unpin(wikiId);
     holds.delete(wikiId);
+    void turn(wikiId, () => leavePlace(wikiId)).catch((err: unknown) => console.warn(`[wiki-activation] ${wikiId} kept its place in the cap: ${err instanceof Error ? err.message : String(err)}`));
+  };
+
+  const moveFailed = (wikiId: string, err: unknown): void => {
+    console.warn(`[wiki-activation] ${wikiId} ${pool.has(wikiId) ? "keeps the seat it mounted on" : `stands down${holds.has(wikiId) ? ` under ${[...holds.get(wikiId)!].join(", ")}, who hold it` : ""}`}: ${err instanceof Error ? err.message : String(err)}`);
   };
 
   // The one activation chokepoint — closed over so `hold` and the method share it
   // (destructure-safe: no `this`).
-  const ensureActive = async (wikiId: string): Promise<WikiActivationResult> => {
+  const ensureActive = async (wikiId: string, need: WikiWakeNeed = "open"): Promise<WikiActivationResult> => {
     // Already live → done (cheap, the common case for a pinned/active wiki).
-    if (pool.has(wikiId)) return { ok: true };
+    const stands = (): boolean => pool.has(wikiId) && (need === "read" || opened(wikiId));
+    if (!turns.has(wikiId) && stands()) return { ok: true };
     // Unknown grain (the pool never mounted it, no retained spec): the true swap
     // RESOLVES its spec from the recipe/catalog and teaches the pool, so a bare
     // reference wakes ANY wiki cold. A genuinely-unknown reference (resolveSpec
     // null, or no resolver under retain-only) refuses cleanly — the caller parks;
     // touching an unresolved grain would strand a phantom resident (wela in the
     // collector, cold in the pool), so we teach-BEFORE-touch or not at all.
-    if (!pool.knowsSpec(wikiId)) {
-      const resolved = resolveSpec ? await resolveSpec(wikiId) : { ok: false as const, cause: "no-such-bag" as const, detail: wikiId };
+    for (let standing = turns.get(wikiId); standing && stands(); standing = turns.get(wikiId)) {
+      const settled = await Promise.race([standing.then(() => true), parkedAt(wikiId).promise.then(() => false)]);
+      if (stands() && (!settled || !turns.has(wikiId))) return { ok: true };
+      if (!settled) break;
+    }
+    const work = turn(wikiId, async (): Promise<WikiActivationResult> => {
+      const kept = pool.keptSpec(wikiId);
+      if (kept) {
+        if (need === "open" && kept.slots === "standing" && rebindSpec) await replace(wikiId, await rebindSpec(wikiId, kept, "open"));
+        return { ok: true };
+      }
+      const resolved = resolveSpec ? await resolveSpec(wikiId, need) : { ok: false as const, cause: "no-such-bag" as const, detail: wikiId };
       if (!resolved.ok) return resolved;
       pool.registerSpec(wikiId, resolved.spec);   // teach it (no mount) — now knowsSpec
-    }
+      return { ok: true };
+    });
+    const early = await Promise.race([work, parkedAt(wikiId).promise.then(() => null)]);
+    if (early === null && stands()) { void work.catch((err: unknown) => moveFailed(wikiId, err)); return { ok: true }; }
+    const known = early ?? await work;
+    if (!known.ok) return known;
     // Heat the grain through the ONE collector: `touch` marks it wela (its
     // onHydrate mounts the now-known grain via pool.ensureWiki, single-flight) and
     // enforces the wiki cap (onEvict unmounts the LRU wiki). Local-first act.
-    await residency.touch(wikiId, "wiki");
+    await wake(wikiId);
     return pool.has(wikiId) ? { ok: true } : { ok: false, cause: "unmounted", detail: wikiId };
   };
 
   return {
     grant,
     ensureActive,
+    async seatsMoved(wikiIds: readonly string[] = pool.keptWikis()): Promise<void> {
+      if (!rebindSpec) return;
+      await Promise.all(wikiIds.map((wikiId) => turn(wikiId, async () => {
+        const kept = pool.keptSpec(wikiId);
+        if (kept) await replace(wikiId, await rebindSpec(wikiId, kept, kept.slots === "standing" ? "read" : "open"));
+      }).catch((err: unknown) => moveFailed(wikiId, err))));
+    },
+    wikiLeft: (wikiId: string): Promise<void> => turn(wikiId, () => pool.forgetSpec(wikiId)),
     async hold(wikiId: string, holder: string): Promise<WikiHoldResult> {
       const before = full(wikiId, holder);
       if (before) return before;

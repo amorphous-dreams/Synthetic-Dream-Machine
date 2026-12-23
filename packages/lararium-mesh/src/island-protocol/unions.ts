@@ -15,7 +15,7 @@ import type { IslandMsg_CasBlock, IslandMsg_CasWant, IslandMsg_PluginsAsk, Islan
 import type { IslandMsg_DyadAsk, IslandMsg_DyadRead, IslandMsg_SessionSign, IslandMsg_SessionSigned } from "./custody-wire.js";
 import { FACE_SETTLED_OPS, type DaemonMsg_FaceBags, type DaemonMsg_FaceDrop, type DaemonMsg_FaceLit, type DaemonMsg_FaceSettled, type DaemonMsg_ShoreLog } from "./face-wire.js";
 import type { DaemonMsg_FloorAnswer, DaemonMsg_WikiAlert } from "./floor-answer.js";
-import type { DaemonMsg_GateVerbRequest, DaemonMsg_GateVerbResult, DaemonMsg_ResolveBindingRequest, DaemonMsg_ResolveBindingResult, IslandMsg_GateClear, IslandMsg_GateRefused } from "./gate-binding.js";
+import type { DaemonMsg_GateVerbRequest, DaemonMsg_GateVerbResult, DaemonMsg_ResolveBindingRequest, DaemonMsg_ResolveBindingResult, DaemonMsg_WikiSeatsMoved, IslandMsg_GateClear, IslandMsg_GateRefused } from "./gate-binding.js";
 import type { IslandMsg_Breath, IslandMsg_Ea, IslandMsg_Event, IslandMsg_Fault, IslandMsg_HooAnu, IslandMsg_Ready, IslandMsg_Teardown, IslandMsg_TeardownAck } from "./lifecycle.js";
 import type { IslandMsg_Manifest } from "./manifest.js";
 import type { DaemonMsg_PlaceVerb, DaemonMsg_StructurepalaceKapae, DaemonMsg_TelemetryPlaceVerb, DaemonMsg_WithdrawVerb } from "./place-verbs.js";
@@ -94,6 +94,7 @@ export type IslandToVesselMsg =
   | DaemonMsg_ResidencyOp
   | DaemonMsg_WearActorRequest
   | DaemonMsg_WikiAlert
+  | DaemonMsg_WikiSeatsMoved
   | DaemonMsg_FloorAnswer
   | IslandMsg_CasWant
   | IslandMsg_DyadAsk
@@ -160,7 +161,7 @@ export function isIslandToVesselMsg(v: unknown): v is IslandToVesselMsg {
     const whole = (v as Record<string, unknown>).answer;
     return typeof record === "object" && record !== null && typeof tiddler === "object" && tiddler !== null && typeof tiddler.title === "string" && (whole === undefined || whole === true);
   }
-  return (["slot:ask", "event", "teardown:ack", "ea", "breath", "fault", "ready", "gate:clear", "gate:refused", "wiki:verb-result", "daemon:face-settled", "daemon:delegate-verb", "daemon:worldline-compare-result", "daemon:worldline-trajectory-result", "daemon:verify-result", "daemon:resolve-binding-result", "daemon:gate-verb-result", "daemon:evict-request", "daemon:residency-op", "daemon:wear-actor-request", "daemon:wiki-alert", "cas:want", "dyad:ask", "receipt:request", "rest:ask", "plugins:ask", "session:sign", "view:catalog", "view:content", "view:settle", "docstore:sealed", "docstore:opened", "docstore:live", "docstore:slot", "docstore:answering", "docstore:silent"] as const).includes(
+  return (["slot:ask", "event", "teardown:ack", "ea", "breath", "fault", "ready", "gate:clear", "gate:refused", "wiki:verb-result", "daemon:face-settled", "daemon:delegate-verb", "daemon:worldline-compare-result", "daemon:worldline-trajectory-result", "daemon:verify-result", "daemon:resolve-binding-result", "daemon:gate-verb-result", "daemon:evict-request", "daemon:residency-op", "daemon:wear-actor-request", "daemon:wiki-alert", "daemon:wiki-seats-moved", "cas:want", "dyad:ask", "receipt:request", "rest:ask", "plugins:ask", "session:sign", "view:catalog", "view:content", "view:settle", "docstore:sealed", "docstore:opened", "docstore:live", "docstore:slot", "docstore:answering", "docstore:silent"] as const).includes(
     v.type as Exclude<IslandToVesselMsg["type"], "receipt:asks-done" | "daemon:floor-answer" | LarIslandToVesselMsg["type"] | PortIslandToVesselMsg["type"]>,
   );
 }

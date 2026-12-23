@@ -113,6 +113,25 @@ export interface ResolveBindingResult {
   readonly minted: boolean;
 }
 
+/**
+ * ONE FLIGHT FOR EACH SLOT, shared by every caller over one daemon document: a mint, a rebind and the lift each read a slot's
+ * entries and write them back, and two at once would bind one document while the records rest in another. The floor's key
+ * names the flight, since a face's entry and the floor's answer for one slot. The daemon document belongs to one vessel, and one
+ * daemon island writes it, so no caller stands outside this map.
+ */
+const flights = new WeakMap<CompositeStore, Map<string, Promise<void>>>();
+
+/** Run `act` once every earlier act on this slot has ended. `act` never enters the same slot again. */
+export async function bindingFlight<T>(daemonStore: CompositeStore, prefix: string, fingerprint: string, act: () => Promise<T>): Promise<T> {
+  let slots = flights.get(daemonStore);
+  if (!slots) flights.set(daemonStore, slots = new Map());
+  const key = slotBindingKey(prefix, fingerprint);
+  const run = (slots.get(key) ?? Promise.resolve()).then(act);
+  const tail = run.then(() => {}, () => {});
+  slots.set(key, tail);
+  try { return await run; } finally { if (slots.get(key) === tail) slots.delete(key); }
+}
+
 export class BindingRegistrationRefusal extends Error {
   constructor(bindingKey: string, bagUrl: string) {
     super(`BindingRegistrationRefusal: binding ${bindingKey} cannot restore Keyhive registration for ${bagUrl}; perform a fresh start by hand because no compatibility reader can guess its document identity.`);
@@ -136,7 +155,11 @@ export class BindingRegistrationRefusal extends Error {
  * caller mounts the URL and the island surfaces it when sync delivers the BeeKEM
  * key. See personal-slot#lifecycle "authorized-but-undecryptable window".
  */
-export async function resolveOrMintBinding(args: ResolveBindingArgs): Promise<ResolveBindingResult> {
+export function resolveOrMintBinding(args: ResolveBindingArgs): Promise<ResolveBindingResult> {
+  return bindingFlight(args.daemonStore, args.prefix, args.fingerprint, () => resolveInFlight(args));
+}
+
+async function resolveInFlight(args: ResolveBindingArgs): Promise<ResolveBindingResult> {
   const floorKey = slotBindingKey(args.prefix, args.fingerprint);
   const faceKey = args.personaGroupId ? slotBindingKey(args.prefix, args.fingerprint, args.personaGroupId) : null;
 

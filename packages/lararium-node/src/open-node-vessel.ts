@@ -162,7 +162,7 @@ import { makeEdgeShadowRing, ringDyadDoor, type EdgeShadowRing } from "./edge-sh
 import { floorShadowRing } from "./floor-fleet-lanes.js";
 import type { JoinedFaceAuth } from "@lararium/mesh/island-protocol";
 import { type WikiActivationCap, activationRefusal } from "@lararium/mesh/wiki-activation";
-import type { PortIslandToVesselMsg } from "@lararium/mesh/record-port";
+import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
 import type { DocCensusReading, DocRef } from "@lararium/mesh/doc-census";
 import type { HeldSaves } from "@lararium/mesh/sealed-doc-store";
@@ -580,7 +580,7 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
    */
   readonly shoreLog?: Pick<VesselLogSink, "attach" | "replay">;
   portPolicy?: PortPolicy;
-  onPortMessage?: (binding: string, islandKey: string, msg: PortIslandToVesselMsg) => void;
+  onPortMessage?(binding: string, islandKey: string, msg: PortHolderMsg): void;
   storageDir: string;
   wss:        WebSocketServer;
   catalogUrl?: string | null;
@@ -2958,7 +2958,7 @@ async function prepareNodeBootOn(
     } else {
       // The daemon's own engine of the wiki closes beside the mount; a restarting island holds none.
       try { daemonVm.placeVerb({ verb: "wiki-engine-drop", args: { wiki }, requestedBy: "promote", origin: "channel" }); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; }
-      await vmManager.unmountWiki(wiki);
+      await vmManager.unmountWiki(wiki, "island-reloading");
       // The grain stays wela in the collector across its own reload, so a touch hydrates nothing: the pool re-mounts it from its
       // retained spec, reading its promoted set afresh; a grain the pool never retained wakes through activation.
       if (await vmManager.ensureWiki(wiki)) return;
@@ -5809,7 +5809,8 @@ async function prepareNodeBootOn(
       // (on `ea` the grain is already live → a cheap no-op; this covers a drain raced
       // ahead of the breath). A grain that cannot activate rejects → stays parked.
       async (wikiId, v) => {
-        const activation = await wikiActivation.ensureActive(wikiId);
+        // A parked alert rests in the wiki's own temp; every other parked verb may write a layer.
+        const activation = await wikiActivation.ensureActive(wikiId, v.verb === "system-alert" ? "read" : "open");
         if (!activation.ok) throw new Error(`[mailbox] ${wikiId} ${activation.cause}: ${activation.detail} — kept parked`);
         return vmManager.placeWikiVerb(wikiId, v);
       },
@@ -5952,7 +5953,7 @@ async function prepareNodeBootOn(
     renderWorkspaceOf = async (slug) => {
       if (workspaces.closed.includes(slug)) return null;
       if (!vmManager.knowsSpec(slug)) {
-        const activation = await wikiActivation.ensureActive(slug);
+        const activation = await wikiActivation.ensureActive(slug, "read");
         if (!activation.ok) return null;
       }
       const working = wikiSlotUri(slug, "working");
@@ -5997,6 +5998,7 @@ async function prepareNodeBootOn(
     // keyspace and silently lose every alert.
     wikiActivation = residencyWiring.wireToPool({
       daemon:        daemonVm,
+      onDaemonRestarted: (fn) => daemonHolder.onRestarted(fn),
       pool:          vmManager,
       coreHash:      serving.coreHash(assembly.coreHash),
       islandUrl:     assembly.islandHandle.url,

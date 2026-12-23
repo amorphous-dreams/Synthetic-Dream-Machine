@@ -152,7 +152,7 @@ describe("a session of any lit face reaches its ports (B3)", () => {
       litFaces: () => [...(o.face ? [o.face] : []), ...lit],
       siblingSeals: () => [],
       faceProviders: { lit: async (f: string) => { log.push(`lit ${f}`); if (f !== o.face) lit.add(f); }, drop: async (f: string) => { lit.delete(f); } },
-      ports: { place: (_surface: string, binding: string) => { log.push(`placed ${binding}`); return { ok: true }; }, close: () => undefined },
+      ports: { place: (_surface: string, binding: string) => { log.push(`placed ${binding}`); return { ok: true }; }, close: () => undefined, wake: async () => null },
       setActiveSurface: (surface: string) => { log.push(`surface ${surface}`); },
     });
     const host = standVesselHost({ locks: navigator.locks, openVessel } as never);
@@ -184,7 +184,7 @@ describe("a browser that wears no face stands its glass on the floor", () => {
     const base = fakeVessel(log);
     const openVessel = async (o: { idbName: string; face?: string | null }) => ({
       ...(await base(o)),
-      ports: { place: (_surface: string, binding: string) => { log.push(`placed ${binding}`); return { ok: true }; }, close: () => undefined },
+      ports: { place: (_surface: string, binding: string) => { log.push(`placed ${binding}`); return { ok: true }; }, close: () => undefined, wake: async () => null },
     });
     const conn = standVesselHost({ locks: navigator.locks, openVessel } as never).connect(t.scope);
     t.bind(conn.receive);

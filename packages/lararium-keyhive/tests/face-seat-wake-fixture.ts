@@ -39,6 +39,7 @@ export function recordingKeyhive(): RecordingKeyhive & Record<string, unknown> {
     settleEvents: async () => {},
     exportArchiveAfterTheCard: async () => new Uint8Array(),
     registerBag: async () => {},
+    onMembership: () => () => {},
   };
   return kh;
 }

@@ -28,7 +28,12 @@ export function makePortLeaseTable() {
         if (holder === binding) found.push({ scope, portId });
       return found;
     },
-    releaseScope(scope: string): void { scopes.delete(scope); },
+    /** Drop every lease of one island; answers who held which port. */
+    releaseScope(scope: string): Array<{ binding: string; portId: string }> {
+      const held = [...scopes.get(scope) ?? []].map(([portId, binding]) => ({ binding, portId }));
+      scopes.delete(scope);
+      return held;
+    },
   };
 }
 
@@ -109,7 +114,7 @@ export function makePortDoor(opts: { readonly policy?: PortPolicy; readonly post
         forget(scope, portId);
       }
     },
-    releaseScope(scope: string): void { table.releaseScope(scope); digests.delete(scope); },
+    releaseScope(scope: string): Array<{ binding: string; portId: string }> { digests.delete(scope); return table.releaseScope(scope); },
     holderOf(scope: string, portId: string): string | undefined { return table.holder(scope, portId); },
   };
 }
