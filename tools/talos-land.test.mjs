@@ -430,16 +430,43 @@ test("a red sweep notifies each walked stream and retries a partial delivery wit
     h.crests = async () => entries;
     h.put = async (title, fields) => Object.assign(entries.find((e) => e.title === title), fields);
     h.notify = async (stream, cause, note) => {
-      if (stream.includes("/q/") && refused) { refused = false; throw new Error("door unavailable"); }
+      if (stream === "q" && refused) { refused = false; throw new Error("door unavailable"); }
       delivered.set(`${stream}|${cause}|${note}`, { stream, cause, note });
     };
     assert.equal((await land(open, h)).outcome, "ask");
     assert.equal(entries[0].breath, "ask");
     assert.equal((await land(open, h)).outcome, "refused");
     assert.equal(delivered.size, 2);
-    assert.deepEqual([...delivered.values()].map((x) => x.stream).sort(), ["lar:///ha.ka.ba/shrine/spirit/p/one.two.three", "lar:///ha.ka.ba/shrine/spirit/q/four.five.six"]);
-    assert.ok([...delivered.values()].every((x) => x.cause === "crest" && x.note.includes("Typecheck") && x.note.includes(sha) && x.note.includes("actions/runs/9")));
+    assert.deepEqual([...delivered.values()].map((x) => x.stream).sort(), ["p", "q"]);
+    assert.ok([...delivered.values()].every((x) => x.cause === "crest" && x.note.includes("Typecheck") && x.note.includes(sha.slice(0, 10)) && x.note.includes("actions/runs/9")));
     assert.match(entries[0].why, /Test: Typecheck/);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a red names only what newly broke, to each pet that landed since the last full run, and says nothing where nothing is new", async () => {
+  const w = await world();
+  try {
+    const before = g(w.origin, "rev-parse", "develop");
+    for (const branch of ["bench/p/one.two.three", "bench/p/four.five.six", "bench/q/seven.eight.nine"]) {
+      await w.arm(branch, { [`${branch.split("/")[2]}.txt`]: "x\n" });
+      g(w.work, "fetch", "origin"); g(w.work, "checkout", "develop"); g(w.work, "merge", "--no-ff", "-m", `Merge remote-tracking branch 'origin/${branch}' into develop`, `origin/${branch}`); g(w.work, "push", "origin", "develop");
+    }
+    const sha = g(w.origin, "rev-parse", "develop"), seat = { forge: NODE_FORGE, repo: "r" };
+    const open = { title: "sweep", ask: { heads: [{ branch: "develop", sha }], target: "develop", ...seat, sweep: true } };
+    const read = async (names) => {
+      const told = [];
+      const h = hands(w, { ci: async () => ({ state: "red", why: "run 9 failed", url: "https://github.com/o/r/actions/runs/9", failing: [{ job: "Shard 3", steps: ["Run this shard's slice"] }], names: { state: "read", previousHead: before, still: ["b.test > old"], ...names } }) });
+      // An earlier red failed the very same step: a step that many tests share never hides a new name.
+      h.crests = async () => [{ title: "crest", ...seat, target: "develop", breath: "landed", subscribable: "land", landed: sha.slice(0, 10), "caused-by": "bench/q/seven.eight.nine@abcdef2" },
+        { title: "old", ...seat, target: "develop", breath: "refused", subscribable: "sweep", "caused-by": `develop@${before.slice(0, 10)}`, "ci-signature": failureSignature([{ job: "x", steps: ["Run this shard's slice"] }]) }];
+      h.notify = async (pet, cause, note) => { told.push([pet, cause, note]); };
+      assert.equal((await land(open, h)).outcome, "refused");
+      return told;
+    };
+    const told = await read({ new: ["a.test > breaks", "c.test > one", "c.test > two"] });
+    assert.deepEqual(told.map(([pet, cause]) => [pet, cause]).sort(), [["p", "crest"], ["q", "crest"]]);
+    assert.ok(told.every(([, , note]) => note.includes("newly failing: a.test (breaks); c.test (2 tests); 1 more failed before it")));
+    assert.deepEqual(await read({ new: [] }), []);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 

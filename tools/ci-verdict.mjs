@@ -582,12 +582,14 @@ async function readOnce({ sh, branch, head, opt }) {
   if (subject !== null) {
     try {
       const byId = (id) => runs.find((r) => r.databaseId === id);
-      const previous = [...runs].sort(byRunId).find((r) => Number(r.databaseId) < Number(subject) && r.status === "completed" && WHOLE.has(r.conclusion)) ?? null;
+      // A gated push's small checks end in success and ran no test, so the run before it reads among runs of its own event.
+      const event = byId(subject)?.event;
+      const previous = [...runs].sort(byRunId).find((r) => Number(r.databaseId) < Number(subject) && (event == null || r.event == null || r.event === event) && r.status === "completed" && WHOLE.has(r.conclusion)) ?? null;
       const now = namesOfRun({ sh, run: byId(subject), view: views[subject] });
       // The previous run needs no read where this run named nothing: the diff would read unread whatever it held.
       let before = null;
       if (previous !== null && now !== null) before = namesOfRun({ sh, run: previous, view: previous.conclusion === "success" ? null : (views[previous.databaseId] ?? await viewOf(previous.databaseId)) });
-      names = { run: subject, previousRun: previous?.databaseId ?? null, ...diffNames({ now: now?.names ?? null, before: before?.names ?? null, partial: (now?.unnamed ?? 0) + (before?.unnamed ?? 0) > 0 }) };
+      names = { run: subject, previousRun: previous?.databaseId ?? null, previousHead: previous?.headSha ?? null, ...diffNames({ now: now?.names ?? null, before: before?.names ?? null, partial: (now?.unnamed ?? 0) + (before?.unnamed ?? 0) > 0 }) };
     } catch { names = null; }
   }
 
