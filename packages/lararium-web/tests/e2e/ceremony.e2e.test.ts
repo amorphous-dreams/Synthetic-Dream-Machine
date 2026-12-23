@@ -617,14 +617,14 @@ test("K7 RED — a laptop, a phone and no node: the phone's join outlives a relo
     await laptop.locator("#projection .lares-wiki-new-btn").click();
     await pick("garden");
     await laptop.locator('#mirror button[aria-label="new tiddler"]').first().click();
-    await laptop.locator("#mirror input.tc-titlebar").fill("First row");
+    await laptop.locator("#mirror input.tc-titlebar").fill("First line");
     await laptop.locator("#mirror .tc-tiddler-edit-frame .tc-tiddler-controls button").last().click();
     await laptop.waitForFunction(() => (document.querySelector("#mirror") as unknown as { larMirrorQuiescent?: boolean }).larMirrorQuiescent === true);
     await reloads(laptop, () => laptop.reload());
     await stands(laptop);
     await pick("garden");
-    await laptop.locator('#mirror input[type="search"]').first().fill("First row");
-    await laptop.locator("#mirror a", { hasText: "First row" }).first().waitFor();
+    await laptop.locator('#mirror input[type="search"]').first().fill("First line");
+    await laptop.locator("#mirror a", { hasText: "First line" }).first().waitFor();
     await pick("lares");    // a wiki already awake paints again for the page that picks it
     await pick("daemon");   // and the daemon's own line goes home
   } finally { await laptop.context().close(); await phone.context().close(); }

@@ -1169,7 +1169,7 @@ export const WIKI_MOVES = "wiki-moves";
  * held calls misses no change between them: the watch tiddler keeps moving while no call holds it.
  *
  * A DROPPED LINE DROPS THE WATCH: the call's own signal (the dispatcher aborts it when the vessel withdraws the ask, on a socket
- * that closed or a `session:cancel`) ends the hold, drops the watch and its record, and refuses `watch-withdrawn`. `mu=unask`
+ * that closed, a `session:cancel`, or the caller's face closing) ends the hold, drops the watch and its record, and refuses `watch-withdrawn`. `mu=unask`
  * (`unask: true` here) drops the watch `id` names. The record names the face that bound it, the presenter the session door
  * verified (`watchFaceOf`), as attribution; any face of the house reads, re-binds or unasks it, and a call that rode no session
  * refuses `watch-faceless`.
@@ -1264,7 +1264,7 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
           finish();
           if (ctx.signal?.reason === WIKI_MOVES) { resolve({ band: "moved", id, asOf: current().digest, had: current().answeredTitles }); return; }
           if (book.entry(id) === bound) book.end(id);
-          reject(new VerbRefusal("watch-withdrawn", `watch-withdrawn: the caller left (its line dropped, or it cancelled the ask), so watch ${id} dropped with its record; start again with \`lares watch filter=<filter>\`.`));
+          reject(new VerbRefusal("watch-withdrawn", `watch-withdrawn: the caller left (its line dropped, or it cancelled the ask) or its face closed, so watch ${id} dropped with its record; start again with \`lares watch filter=<filter>\`.`));
         }
         if (ctx.signal?.aborted === true) { withdrawn(); return; }
         // SUBSCRIBE FIRST, THEN COMPARE: a change that lands while the call binds reaches `heard` or the comparison below.

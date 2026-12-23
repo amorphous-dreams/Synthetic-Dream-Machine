@@ -234,7 +234,8 @@ export interface Invocation {
 /** A session call's face gate, read at its dispatch (`gateFor`): a visit's ticket or the worn face's work ticket, or a refusal. */
 export interface DoorGate {
   readonly visit: boolean;
-  admit(refuse: (reason: string) => void):
+  /** `closing` hears the face close while the work still runs: a held ask hands one, since nothing else would end it. */
+  admit(refuse: (reason: string) => void, closing?: () => void):
     | { readonly ok: true; readonly work?: WorkTicket; readonly visit?: VisitTicket }
     | { readonly ok: false; readonly refusal: string; readonly message: string };
 }

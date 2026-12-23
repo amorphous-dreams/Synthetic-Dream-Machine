@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/uds-channel-shapes"
 role          = "code-meme: names the door's shapes: the seat's options, the session supply and signer, the anchor a session binds, the invocation, the dispatch gate and the receipt answer"
 source-file   = "packages/lararium-node/src/uds-channel/shapes.ts"
-source-sha256 = "sha256:7768feb2234ad31c16991d58e520c23a9aa0591a839646ccae0dd20fe4a1c75f"
+source-sha256 = "sha256:1b43956ee66b8b8427eb54fd5c93e69bb6ab97e5432d12372cee4ce2593883ce"
 title         = "lar:///ha.ka.ba/lararium/mesh/uds-channel-shapes"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-shapes"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-shapes"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;x3QmGapZZ4SI7LZHLTPmuJKWkuB9kSNf9T6UW2_KRb4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DBxHvZyxEC7VnGiTNzOtpQyfYlhbrSo_tIPoXpZ8CqQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
