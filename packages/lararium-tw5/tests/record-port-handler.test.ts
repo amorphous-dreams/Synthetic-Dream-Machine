@@ -642,6 +642,16 @@ describe("record port handler", () => {
     await r.close();
   });
 
+  test("a record heavier than the port's batch crosses with its text named as omitted, loads whole on ask, and its neighbours cross full", async () => {
+    const r = await rig();
+    const picture = "x".repeat(9000);
+    for (const [title, text] of [["Picture", picture], ["Page", "words"]]) await r.store.put({ tiddler: { title, text, type: "image/png" } } as never, { kind: "canon-hydrate", receipt: "t" });
+    await r.send(openMsg());
+    const records = ofType(r.messages, "port:snapshot").flatMap(part => part.records);
+    expect(records.map(({ title, fields, omitted }) => [title, fields.text, omitted]).sort()).toEqual([["Page", "words", []], ["Picture", undefined, ["text", "title"]]]);
+    await sendAwait(r, askMsg("load", { titles: ["Picture"], fields: ["text"] }));
+    expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ status: "answered", result: [{ title: "Picture", fields: { text: picture } }] });
+  });
   test("port-rejected-opening-read-resets-and-unpins: failed entries resets; CONTROL: fresh read snapshots", async () => {
     const r = await rig({ retainEntries: 1, bootNonce: "read-fault" });
     await r.composite.put({ tiddler: { title: "Before", text: "one" } }, origin); await settle();
