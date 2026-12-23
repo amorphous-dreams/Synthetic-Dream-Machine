@@ -92,6 +92,8 @@ async function readEdges(cwd) {
 const HOUSE_KEEPS = new Set(['title', 'text', 'tags', 'type', 'created', 'modified', 'creator', 'modifier', 'revision', 'bag']);
 // The write arms that stand across passes: a held one holds the next write of its title, so a silent house costs one child, never one a pass.
 const arms = new Map();
+// The crest asks that outlived their sweep, by `<branch>@<head>`: the next sweep reads the standing ask's answer and asks nothing twice.
+const crestAsks = new Map();
 /**
  * PROGRESS, NEVER TIME: the pass waits for the first answer, then stops where a turn of the loop answers nothing more (siblings
  * finished while an arm made none). That arm stays held, and a later pass reads it. A lone arm waits for its own answer.
@@ -230,7 +232,7 @@ export async function landCrest(crest, cwd = process.cwd(), { record = (c) => cr
   }
   return said;
 }
-export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, lock = (_repo, work) => work(), held = () => false, crest = (c) => landCrest(c, cwd), house = (streams) => houseVulcanWiki(cwd, { streams }), out = console.log } = {}) {
+export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, lock = (_repo, work) => work(), held = () => false, asks = crestAsks, crest = (c) => landCrest(c, cwd), house = (streams) => houseVulcanWiki(cwd, { streams }), out = console.log } = {}) {
   // THE SWEEP WAITS WHILE THE FORGE WORKS, so a body may start and end between its reads and its remove: each bench's count of
   // body starts, taken before the first house read, tells at the remove whether one did.
   const startsAtOpen = new Map();
@@ -329,10 +331,19 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
   const plans = open.map((entry) => {
     const proposal = proposalOf(entry.fact, wakes);
     const arm = entry.intoTrunk && proposal['wake-open'] === 'no' ? armOf(entry.tree.branch) : null;
-    const crested = arm && !entry.onTrunkChain(entry.tree.HEAD) ? new Promise((done) => done(crest({ ...arm, sha: entry.tree.HEAD, wakes: wakesCut(records, entry.tree.worktree) }))) : null;
+    let crested = null;
+    if (arm && !entry.onTrunkChain(entry.tree.HEAD)) {
+      const key = `${arm.branch}@${entry.tree.HEAD}`;
+      crested = asks.get(key) ?? new Promise((done) => done(crest({ ...arm, sha: entry.tree.HEAD, wakes: wakesCut(records, entry.tree.worktree) })));
+      asks.set(key, crested);
+    }
     return { ...entry, proposal, crested, arm };
   });
-  const crests = await armsEnd(plans.map((plan) => plan.crested ?? Promise.resolve([])));
+  // Only a real ask counts as an answer: a bench with nothing to ask settles at once, and once ended the wait before any crest spoke.
+  const asking = plans.filter((plan) => plan.crested);
+  const ends = new Map((await armsEnd(asking.map((plan) => plan.crested))).map((state, i) => [asking[i], state]));
+  for (const [plan, state] of ends) if (state.done) asks.delete(`${plan.arm.branch}@${plan.tree.HEAD}`);
+  const crests = plans.map((plan) => ends.get(plan));
   for (const [i, { tree, repo, fact, proposal, crested, arm }] of plans.entries()) {
     const result = [proposal.subscribable === 'reap' ? 'reap' : 'kept', proposal.why];
     try {

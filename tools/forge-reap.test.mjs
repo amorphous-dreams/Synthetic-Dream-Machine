@@ -295,8 +295,30 @@ test('RED a bench whose head already holds a crest record reads its breath befor
   const other = 'b'.repeat(40);
   const git = (args) => args[1] === 'list' ? `worktree /b/m\0HEAD ${sha}\0branch refs/heads/bench/ahi/ahi.crosses.east\0\0worktree /b/n\0HEAD ${other}\0branch refs/heads/bench/kai/kai.crosses.east\0\0` : args[0] === 'rev-list' ? 'tip\n' : '';
   const lines = [];
-  await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], crest: (c) => c.pet === 'ahi' ? new Promise(() => {}) : [], out: (x) => lines.push(x) });
+  await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], crest: (c) => c.pet === 'ahi' ? new Promise(() => {}) : [], asks: new Map(), out: (x) => lines.push(x) });
   assert.match(lines.join('\n'), new RegExp(`/b/m · kept · crest ask unsettled for bench/ahi/ahi.crosses.east@${sha}`));
+});
+
+// Live evidence (2026-12-23): four benches whose heads develop carried read `crest ask unsettled` sweep after sweep, beside benches with nothing to ask.
+test('a bench with nothing to ask never outruns a crest ask, and an ask that outlives its sweep answers the next one, asked once', async () => {
+  const { reap } = await import('./forge-reap.mjs');
+  const heads = { quick: 'c'.repeat(40), slow: 'd'.repeat(40), dirty: 'e'.repeat(40) };
+  const standing = new Set(Object.keys(heads)), asked = [];
+  const git = (args, where) => {
+    if (args[1] === 'list') return [...standing].map((k) => `worktree /b/${k}\0HEAD ${heads[k]}\0branch refs/heads/bench/reap/${k}.crosses.east\0\0`).join('');
+    if (args[1] === 'remove') standing.delete(args[3].slice(3));
+    if (args[0] === 'status') return where === '/b/dirty' ? '?? src/new.ts\0' : '';
+    return args[0] === 'rev-list' ? 'tip\n' : '';
+  };
+  const crest = (c) => { asked.push(c.branch); return new Promise((r) => setTimeout(r, c.branch.includes('slow') ? 60 : 15, [])); };
+  const sweep = async () => { const lines = []; await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], crest, out: (x) => lines.push(x) }); return lines.join('\n'); };
+  const first = await sweep();
+  assert.match(first, /\/b\/slow · kept · crest ask unsettled/);
+  assert.deepEqual([...standing], ['slow', 'dirty'], 'the first answer frees its bench, whatever stands beside it');
+  await new Promise((r) => setTimeout(r, 80));
+  await sweep();
+  assert.deepEqual([...standing], ['dirty'], 'the late answer waited for this sweep');
+  assert.equal(asked.filter((b) => b.includes('slow')).length, 1, 'one ask, across both sweeps');
 });
 
 test('the reap crests a bench merged into develop, never one at its cut base, one only pushed, or a non-arm ref', async () => {
