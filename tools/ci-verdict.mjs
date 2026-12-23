@@ -392,17 +392,20 @@ export function render(v) {
 // whole run before it, and says which are new, which still fail and which are gone. Order rides run ids, never a clock.
 
 /** The test names one job's annotations carry (each message reads `<file> > <test>`), plus how many the job's own cap left unnamed. Pure. */
+/** What GitHub writes on a job its time limit stopped: the tests past that point never reported. */
+const CUT_NOTE = /has timed out after|exceeded the maximum execution time/;
 export function namesOfAnnotations(list) {
-  const names = []; let unnamed = 0;
+  const names = []; let unnamed = 0, cut = false;
   for (const a of Array.isArray(list) ? list : []) {
     const level = a?.annotation_level ?? a?.level;
     if (level !== undefined && level !== null && level !== "failure") continue;
     const title = String(a?.title ?? "").trim();
+    if (!title && CUT_NOTE.test(String(a?.message ?? ""))) cut = true;
     if (!title) continue; // the generic "Process completed with exit code 1." names no test
     if (title === MORE_TITLE) { unnamed += Number(/^(\d+) more/.exec(String(a.message ?? ""))?.[1] ?? 1); continue; }
     names.push(String(a.message ?? title).trim());
   }
-  return { names, unnamed };
+  return { names, unnamed, cut };
 }
 
 /**
@@ -410,14 +413,15 @@ export function namesOfAnnotations(list) {
  * `null` or an empty `now` reads UNREAD: a red run that named nothing says so and never reads as "nothing new". `before` null reads
  * unread (no baseline: the names of this run stand alone); `before` = [] reads a previous whole run that failed no test.
  * `partial` (a cell's cap left names unnamed) rides through, so a name missing from the list never reads as gone for certain.
+ * `blind` holds this run's names from a cell the previous run cut short: absent there they read `unsure`, and blame no landing.
  */
-export function diffNames({ now, before, partial = false }) {
+export function diffNames({ now, before, partial = false, blind = [] }) {
   const set = (x) => (Array.isArray(x) ? [...new Set(x)].sort() : null);
   const n = set(now), b = set(before);
-  if (n === null || n.length === 0) return { state: "unread", why: "its annotations name no test, so nothing can be said of new, still failing or gone", now: [], before: b, new: null, still: null, gone: null, partial };
-  if (b === null) return { state: "no-baseline", why: "the previous whole run's failing test names went unread, so this run's names stand alone", now: n, before: null, new: null, still: null, gone: null, partial };
-  const had = new Set(b), has = new Set(n);
-  return { state: "read", why: partial ? "a cell's cap of ten left some names unnamed, so a gone name may still fail" : "", now: n, before: b, new: n.filter((x) => !had.has(x)), still: n.filter((x) => had.has(x)), gone: b.filter((x) => !has.has(x)), partial };
+  if (n === null || n.length === 0) return { state: "unread", why: "its annotations name no test, so nothing can be said of new, still failing or gone", now: [], before: b, new: null, still: null, gone: null, unsure: null, partial };
+  if (b === null) return { state: "no-baseline", why: "the previous whole run's failing test names went unread, so this run's names stand alone", now: n, before: null, new: null, still: null, gone: null, unsure: null, partial };
+  const had = new Set(b), has = new Set(n), dim = new Set(blind);
+  return { state: "read", why: partial ? "some names went unnamed (a cell's cap of ten, or its time limit), so a gone name may still fail" : "", now: n, before: b, new: n.filter((x) => !had.has(x) && !dim.has(x)), unsure: n.filter((x) => !had.has(x) && dim.has(x)), still: n.filter((x) => had.has(x)), gone: b.filter((x) => !has.has(x)), partial };
 }
 
 /** The failing names as the lines a person reads. */
@@ -427,7 +431,7 @@ export function renderNames(d) {
   if (d.state === "unread") return [`  ${head} — names went unread: ${d.why}`];
   const list = (label, xs) => [`    ${label} (${xs.length}):`, ...xs.map((x) => `      ${x}`)];
   if (d.state === "no-baseline") return [`  ${head} — ${d.why}`, ...list("failing now", d.now)];
-  return [`  ${head}${d.why ? ` — ${d.why}` : ""}`, ...list("new", d.new), ...list("still failing", d.still), ...list("gone", d.gone)];
+  return [`  ${head}${d.why ? ` — ${d.why}` : ""}`, ...list("new", d.new), ...(d.unsure?.length ? list("unsure, their cell got cut short in the run before", d.unsure) : []), ...list("still failing", d.still), ...list("gone", d.gone)];
 }
 
 export const exitOf = (state) => ({ green: 0, red: 1, unread: 2, unreadable: 4 })[state];
@@ -501,16 +505,20 @@ export function namingJobs(view, cap = 12) {
 
 /** The failing names of one whole run: null where unread; [] where the run itself succeeded. Reads only the run's failing jobs' annotations. */
 function namesOfRun({ sh, run, view }) {
-  if (run.conclusion === "success") return { names: [], unnamed: 0 };
+  if (run.conclusion === "success") return { names: [], unnamed: 0, cells: new Map(), cut: new Set() };
   if (!view) return null;
-  const names = []; let unnamed = 0;
+  const names = [], cells = new Map(); let unnamed = 0;
+  // A cell its time limit stopped, or that got cancelled, never reported the tests past that point.
+  const cut = new Set((view.jobs ?? []).filter((j) => j.conclusion === "cancelled").map((j) => j.name));
   for (const j of namingJobs(view)) {
     try {
       const got = namesOfAnnotations(JSON.parse(sh("gh", annotationsArgs(j.databaseId))));
       names.push(...got.names); unnamed += got.unnamed;
+      for (const name of got.names) cells.set(name, j.name);
+      if (got.cut) cut.add(j.name);
     } catch { /* a job whose annotations stayed unreadable adds no name; an empty answer reads unread below */ }
   }
-  return names.length === 0 ? null : { names, unnamed };
+  return names.length === 0 ? null : { names, unnamed, cells, cut };
 }
 
 const reasonOf = (e) => String(e?.stderr || e?.message || e).trim().split("\n")[0].slice(0, 200);
@@ -589,7 +597,8 @@ async function readOnce({ sh, branch, head, opt }) {
       // The previous run needs no read where this run named nothing: the diff would read unread whatever it held.
       let before = null;
       if (previous !== null && now !== null) before = namesOfRun({ sh, run: previous, view: previous.conclusion === "success" ? null : (views[previous.databaseId] ?? await viewOf(previous.databaseId)) });
-      names = { run: subject, previousRun: previous?.databaseId ?? null, previousHead: previous?.headSha ?? null, ...diffNames({ now: now?.names ?? null, before: before?.names ?? null, partial: (now?.unnamed ?? 0) + (before?.unnamed ?? 0) > 0 }) };
+      names = { run: subject, previousRun: previous?.databaseId ?? null, previousHead: previous?.headSha ?? null, ...diffNames({ now: now?.names ?? null, before: before?.names ?? null,
+        partial: (now?.unnamed ?? 0) + (before?.unnamed ?? 0) > 0 || (now?.cut.size ?? 0) > 0, blind: [...(now?.cells ?? [])].filter(([, cell]) => before?.cut.has(cell)).map(([name]) => name) }) };
     } catch { names = null; }
   }
 
