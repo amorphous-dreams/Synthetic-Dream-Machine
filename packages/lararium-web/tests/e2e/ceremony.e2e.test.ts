@@ -6,52 +6,42 @@
  * served on the loopback, driven by a real Chromium. The harness answers every ask as a person would: it presses the page's
  * button and types the published test route into the ceremony document's own form (`browser-test-custody`).
  *
- *   K1 RED      at the floor, with no secret held, the ceremony document and its broker answer; the document's response
- *               carries its policy (no inline script, no eval, `frame-ancestors 'none'`), and a same-origin frame of it
- *               stands blocked (its document never reaches the framer).
- *   K2 RED      a page-thread spy on every message the page sends or hears (its workers, its ports, its service worker,
- *               its window) and every DOM input reads no byte of the route while a fresh vessel founds (bind-first), reloads
- *               and unlocks, and signs one ward act, and the page never stands a password field. The ward act's signature
- *               verifies under the key it names. CONTROL: the spy read the vessel's asks and the page's own port hand-offs,
- *               so a zero reads from a live instrument; the barrier for each claim is the far side's own answer (the phase
- *               `live`, the ward act's signature).
- *   K2b         THE HEAP HOLDS NO ROUTE: after a founding, an unlock and a ward act on a page that carries no spy (the spy
- *               itself holds the route), a V8 heap snapshot of the page target and of the service-worker broker target reads
- *               no byte of the route, as UTF-8 or as hex. CONTROL: the same instrument, after a string of the route's shape
- *               gets planted in the page, reads the planted string.
- *   K2c         NO STORE HOLDS THE ROUTE: after that same walk, every IndexedDB database and store, localStorage,
- *               sessionStorage, Cache Storage and the origin-private file system read no byte of the route, as UTF-8 or as
- *               hex. CONTROL: the walk read lines (a zero count would prove nothing).
- *   K2d         NO CONSOLE LINE HOLDS THE ROUTE: the page's and its workers' console output through K2 reads none of it.
+ *   K1 RED      at the floor, with no secret held, the ceremony document and its broker answer; the document's response carries its
+ *               policy (no inline script, no eval, `frame-ancestors 'none'`), and a same-origin frame of it stands blocked.
+ *   K2 RED      a page-thread spy on every message the page sends or hears (its workers, its ports, its service worker, its window)
+ *               and every DOM input reads no byte of the route while a fresh vessel founds (bind-first), reloads and unlocks, and
+ *               signs one ward act, and the page never stands a password field. The act's signature verifies under the key it
+ *               names. CONTROL: the spy read the vessel's asks and the page's own port hand-offs.
+ *   K2b         THE HEAP HOLDS NO ROUTE: after a founding, an unlock and a ward act on a page that carries no spy (the spy itself
+ *               holds the route), a V8 heap snapshot of the page and of the service-worker broker reads no byte of the route, as
+ *               UTF-8 or as hex. CONTROL: the same instrument reads a string of the route's shape planted in the page.
+ *   K2c         NO STORE HOLDS THE ROUTE after that same walk: every IndexedDB store, localStorage, sessionStorage, Cache Storage and
+ *               the origin-private file system. CONTROL: the walk read lines (a zero count would prove nothing).
+ *   K2d         NO CONSOLE LINE of the page or its workers through K2 holds the route.
  *   K3 RED      THE CONSOLE DOOR AND THE RESET, on two tabs of one origin (browser-vessel-lift#/the-console-door, #/the-reset):
- *               `lares("help")` from the page's console lists the page's and the vessel's lines, and `lares("vessel", "read")`
- *               names the veil's standing and its key; `lares("vessel", "reset")` burns nothing by itself and paints the reset
- *               ask; the ceremony's wrong words burn nothing (the key reads unchanged); its typed confirmation returns BOTH
- *               tabs to a fresh anon floor under a NEW key, with no word from either tab. CONTROL: the door refuses a host
- *               shim verb by name, and a word past a verb's path refuses `usage`.
- *   K4 RED      THE RESET CEREMONY BURNS ONLY FOR AN ASK A PAGE OF THIS ORIGIN RAISED: the ceremony document opened at
- *               `#reset=<id>` for an id no page raised (a bare link from anywhere) refuses `reset-unasked` and paints no form;
- *               an ask the page raised and the person withdrew ("not now") refuses the same way; the vessel keeps its key.
- *               CONTROL: a fresh ask the page raised and still shows stands the ceremony's form, its typed words burn the
- *               place (a new key), and the burned id then refuses too.
- *   K5 RED      A CEREMONY WINDOW THAT OUTLIVES THE BURN STALLS NO BOOT: the reset ceremony reached by plain navigation in a tab
- *               with history (`window.close()` shuts no such window) keeps the unregistered broker alive; the reloaded page loads
- *               uncontrolled and its `register()` revives that registration with no second `activate`. The page asks the
- *               worker to claim and boots to `live` under a new key. CONTROL: the ceremony's window still stands open after the
- *               burn (the instrument held the condition), and the booted page stands controlled.
+ *               `lares("help")` lists the page's and the vessel's lines, and `lares("vessel", "read")` names the veil's standing and
+ *               its key; `lares("vessel", "reset")` burns nothing by itself and paints the reset ask; wrong words burn nothing; the
+ *               typed confirmation returns BOTH tabs to a fresh anon floor under a NEW key, with no word from either tab.
+ *               CONTROL: the door refuses a host shim verb by name, and a word past a verb's path refuses `usage`.
+ *   K4 RED      Inside K3's walk, THE CEREMONY STANDS ONLY FOR AN ASK A PAGE OF THIS ORIGIN RAISED AND STILL SHOWS: a bare link's id,
+ *               a withdrawn ask and the burned ask's own id each refuse `reset-unasked` and paint no form. CONTROL: K3's burn.
+ *   K5 RED      K3's ceremony window OUTLIVES THE BURN (a tab with history, which `window.close()` never shuts) and keeps the unregistered
+ *               broker alive: the reloaded page loads uncontrolled, asks the revived worker to claim, and stalls no boot.
  *   K6 RED      THE CONFIRM GATE (browser-vessel-lift#/the-confirm-gate), on a founded browser whose vessel stands LOCKED (a
  *               fresh tab whose unlock nobody answers): the page's own control and the console door raise ONE reset ask; its
  *               ceremony asks a passphrase (a password field, no typed-phrase prompt); the typed phrase alone and a wrong
  *               passphrase each refuse `no-slot-opens`, the place stays sealed with its face, and the form still stands; the
- *               right passphrase burns the place and the tab boots at a fresh anon floor under a new key. At that bare floor
- *               the ceremony asks the typed phrase, and the phrase alone burns. No console line of any page or worker, no
- *               door answer and no ask record carries a byte typed into the gate. CONTROL: the locked tab's own door read
- *               the place sealed and its session not unlocked while the gate answered.
- *   K6b RED     THE CEREMONY REFUSES AN OPENER: a script of the page that opens the ceremony document itself, WITHOUT
- *               `noopener`, holds a handle to a same-origin window and could read its field. The ceremony refuses
- *               `ceremony-has-opener` before it paints any field, for a reset ask and for a vessel ask alike; what a person
- *               types then reaches no field the opener reads. CONTROL: the same ask, opened by the page's own button (no
- *               opener), stands its form.
+ *               right passphrase burns the place and the tab boots at a fresh anon floor under a new key.
+ *               No console line of any page or worker, no door answer and no ask record carries a byte typed into the gate.
+ *               CONTROL: the locked tab's own door read the place sealed and its session not unlocked while the gate answered.
+ *   K6b RED     THE CEREMONY REFUSES AN OPENER: a page script that opens the document itself, WITHOUT `noopener`, could read its
+ *               field, so it refuses `ceremony-has-opener` before it paints one, for a reset ask and a vessel ask alike.
+ *               CONTROL: the same ask, opened by the page's own button (no opener), stands its form.
+ *   K7 RED      A LAPTOP, A PHONE AND NO NODE (lar:///ha.ka.ba/course/the-join-road): the phone joins the laptop's face, each file by
+ *               paste. The first passphrase warns that it locks the phone's browser too. The phone reloads before the answer and says
+ *               a join waits; the notice's button leaves it with no ceremony. A fresh request's answer meets a declined unlock, and
+ *               the way back stands on the floor. The notice finishes the join from there; that boot stops past the record's
+ *               landing, the page says the join finished, and a retry wears the face.
  */
 import assert from "node:assert/strict";
 import { execFileSync, type ChildProcess } from "node:child_process";
@@ -81,7 +71,16 @@ beforeAll(async () => {
 }, 300_000);
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); if (walkOut) rmSync(walkOut, { recursive: true, force: true }); });
 
-const live = (page: Page) => page.waitForFunction(() => [...document.querySelectorAll("#phases .phase")].some((p) => p.textContent === "live"), undefined, { timeout: WAIT });
+/** What the reset ceremony's form asks, and how its field shows it. */
+const formOf = (rite: Page) => rite.evaluate(() => ({ demand: document.getElementById("ceremony-form")!.dataset["demand"], type: (document.getElementById("ceremony-pass") as HTMLInputElement).type }));
+/** A fresh page founds a face through its own door (the identity panel's button): the tap stashes the ask, and the page boots again on it. */
+const found = async (page: Page): Promise<void> => {
+  await page.goto(`${baseUrl}/`);
+  await live(page);
+  await Promise.all([page.waitForEvent("load"), page.locator("#found-face").click()]);
+  await live(page);
+};
+const live = (page: Page) => page.waitForFunction(() => [...document.querySelectorAll("#phases .phase")].some((p) => p.textContent === "live"), undefined, { timeout: 240_000 });   // a cold boot on a busy host
 
 test("K1 RED — at the floor the ceremony document and its broker answer, the document carries its policy, and a frame of it stands blocked", { timeout: 120_000 }, async () => {
   const doc = await fetch(`${baseUrl}/ceremony.html`);
@@ -193,14 +192,9 @@ test("K2 RED — the page's thread holds no route byte while a vessel founds, un
     assert.ok(spy.notices >= 1, `load ${i}: the spy saw the ask's notice`);
   };
   try {
-    // FOUND: the founding act asks for a face through the page's own door (the identity panel's button; a bare arrival stands
-    // a veil floor and asks nothing, and no URL selects a founding). The tap stashes the ask for one boot and the page boots
-    // again; the vessel then asks bind-first, and the ceremony takes the first passphrase.
-    await page.goto(`${baseUrl}/`);
-    await live(page);
-    await Promise.all([page.waitForEvent("load"), page.locator("#found-face").click()]);
+    // FOUND: the vessel asks bind-first, and the ceremony takes the first passphrase. A bare arrival asks nothing, and no URL selects a founding.
+    await found(page);
     assert.equal(new URL(page.url()).search, "", "the founding act leaves the address bar alone");
-    await live(page);
     reads.push(await readSpy());
     judge(0, reads[0]!);
     // UNLOCK: a reload stands a sealed vessel at its floor, and it asks its unlock through the ceremony.
@@ -246,10 +240,7 @@ test("K2b K2c — after a founding, an unlock and a ward act, no heap of the pag
   const hits = (text: string): number => (text.includes(TEST_PASSPHRASE) ? 1 : 0) + (text.includes(hexNeedle) ? 1 : 0);
   try {
     const page = await context.newPage();
-    await page.goto(`${baseUrl}/`);
-    await live(page);
-    await Promise.all([page.waitForEvent("load"), page.locator("#found-face").click()]);
-    await live(page);
+    await found(page);
     await page.reload();
     await live(page);
     await page.waitForFunction(() => typeof (window as unknown as Record<string, unknown>)["__larWalkWardAct"] === "function", undefined, { timeout: WAIT });
@@ -391,14 +382,32 @@ test("K3 RED — the console door reads the vessel, and the reset ceremony's typ
     assert.equal((await lares(first, "up")).error?.code, "host-shim-verb");
     assert.equal((await lares(first, "vault", "status", "a-word")).error?.code, "usage");
 
+    // K4 — NO ASK, NO CEREMONY: an id no page raised, and an ask the person withdrew ("not now").
+    const refusedAt = async (askId: string, why: string): Promise<void> => {
+      const link = await context.newPage();
+      await link.goto(`${baseUrl}/ceremony.html#reset=${askId}`);
+      await link.waitForFunction(() => document.body.dataset["refusal"] !== undefined || document.getElementById("ceremony-form")?.hidden === false, undefined, { timeout: WAIT });
+      assert.deepEqual(await link.evaluate(() => ({ refusal: document.body.dataset["refusal"], hidden: document.getElementById("ceremony-form")?.hidden })), { refusal: "reset-unasked", hidden: true }, why);
+      await link.close();
+    };
+    await refusedAt("0f8fad5b-d9cb-469f-a165-70867728950e", "a bare link's id stands no ceremony");
+    const withdrawn = (await lares(first, "vessel", "reset")).data?.askId ?? "";
+    assert.match(withdrawn, /^[0-9a-f-]{36}$/);
+    await first.locator(".ceremony-ask[data-ask=\"reset\"] button.ceremony-withdraw").click();
+    await refusedAt(withdrawn, "a withdrawn ask's id stands no ceremony");
+
     // THE RESET ASK: the door's own call burns nothing and paints the ask; the read names it.
     const asked = await lares(first, "vessel", "reset");
     assert.equal(asked.ok, true);
+    assert.notEqual(asked.data?.askId, withdrawn);
     assert.deepEqual((await lares(first, "vessel", "read")).data?.page?.asks.map((a) => a.kind), ["reset"]);
     assert.equal(await keyOf(first), before, "the door's call burned nothing");
-    const [rite] = await Promise.all([context.waitForEvent("page"), first.locator(".ceremony-ask[data-ask=\"reset\"] button.ceremony-open").first().click()]);
+    // K5 — THE CEREMONY REACHED BY PLAIN NAVIGATION, in a tab that already holds history: its own `window.close()` shuts nothing.
+    const rite = await context.newPage();
+    await rite.goto(`${baseUrl}/manifest.webmanifest`);
+    await rite.goto(`${baseUrl}/ceremony.html#reset=${asked.data?.askId}`);
     await rite.waitForSelector("#ceremony-form:not([hidden])", { timeout: WAIT });
-    assert.equal(await rite.evaluate(() => window.opener), null, "the reset ceremony's window carries no opener");
+    assert.deepEqual(await formOf(rite), { demand: "typed-phrase", type: "text" }, "no custody stands, so the gate asks the typed phrase");
     // WRONG WORDS burn nothing.
     await rite.locator("#ceremony-pass").fill("reset");
     await rite.locator("#ceremony-go").click();
@@ -410,87 +419,18 @@ test("K3 RED — the console door reads the vessel, and the reset ceremony's typ
     const after = await keyOf(first);
     assert.notEqual(after, before, "the reset burned the place: the vessel stands under a new veil key");
     assert.equal(await keyOf(second), after, "the second tab stands on the same fresh floor");
+    // K5 CONTROL: the condition held (the ceremony's window outlived the burn), and the booted page stands controlled.
+    assert.equal(rite.isClosed(), false, "the ceremony's window outlived the burn");
+    assert.equal(await first.evaluate(() => navigator.serviceWorker.controller !== null), true, "the booted page stands under its broker");
     assert.deepEqual((await lares(first, "vessel", "read")).data?.page?.asks, [], "no ask stands after the reset");
+    await refusedAt(asked.data?.askId ?? "", "a burned ask's id stands no ceremony again");
     assert.deepEqual(faults, [], "no page error through the door and the reset");
   } finally { await context.close(); }
 });
 
-test("K4 RED — the reset ceremony burns only for an ask a page of this origin raised and still shows: a bare link and a withdrawn ask refuse reset-unasked", { timeout: 300_000 }, async () => {
-  const context = await browser.newContext();
-  /** Open the ceremony document at a reset ask's id, as a link from anywhere would, and read how it stands. */
-  const standAt = async (askId: string): Promise<{ refusal: string | null; formHidden: boolean; state: string }> => {
-    const rite = await context.newPage();
-    await rite.goto(`${baseUrl}/ceremony.html#reset=${askId}`);
-    await rite.waitForFunction(() => document.body.dataset["refusal"] !== undefined || document.getElementById("ceremony-form")?.hidden === false, undefined, { timeout: WAIT });
-    const read = await rite.evaluate(() => ({ refusal: document.body.dataset["refusal"] ?? null, formHidden: document.getElementById("ceremony-form")?.hidden === true, state: document.getElementById("ceremony-state")?.textContent ?? "" }));
-    await rite.close();
-    return read;
-  };
-  try {
-    const page = await context.newPage();
-    const faults: string[] = [];
-    page.on("pageerror", (e) => faults.push(e.message));
-    await page.goto(`${baseUrl}/`);
-    await live(page);
-    const before = await keyOf(page);
-    // A BARE LINK: an id no page raised. The ceremony paints no form, so no typed phrase can burn anything.
-    const bare = await standAt("0f8fad5b-d9cb-469f-a165-70867728950e");
-    assert.deepEqual({ refusal: bare.refusal, formHidden: bare.formHidden }, { refusal: "reset-unasked", formHidden: true }, `a ceremony no page asked for refuses by name (it said: ${bare.state})`);
-    // A WITHDRAWN ASK: the page raised it and the person pressed "not now". Its id no longer stands.
-    const asked = await lares(page, "vessel", "reset");
-    const askId = asked.data?.askId ?? "";
-    assert.match(askId, /^[0-9a-f-]{36}$/);
-    await page.locator(".ceremony-ask[data-ask=\"reset\"] button.ceremony-withdraw").click();
-    assert.equal((await standAt(askId)).refusal, "reset-unasked", "a withdrawn ask's id stands no ceremony");
-    assert.equal(await keyOf(page), before, "neither refusal burned anything: the vessel keeps its key");
-    // CONTROL: the same page raises a fresh ask, the ceremony stands its form for that id, and its typed words burn the place.
-    const again = (await lares(page, "vessel", "reset")).data?.askId ?? "";
-    assert.notEqual(again, askId);
-    const [rite] = await Promise.all([context.waitForEvent("page"), page.locator(".ceremony-ask[data-ask=\"reset\"] button.ceremony-open").first().click()]);
-    await rite.waitForSelector("#ceremony-form:not([hidden])", { timeout: WAIT });
-    assert.equal(new URL(rite.url()).hash, `#reset=${again}`);
-    assert.equal(await rite.evaluate(() => document.body.dataset["refusal"] ?? null), null, "an ask the page raised and still shows stands its ceremony");
-    await rite.locator("#ceremony-pass").fill("reset this browser");
-    await burnReloads(rite, [page]);
-    assert.notEqual(await keyOf(page), before, "the raised ask's ceremony burned the place: the vessel stands under a new key");
-    // The burned ask's id stands no second ceremony.
-    assert.equal((await standAt(again)).refusal, "reset-unasked", "a burned ask's id stands no ceremony again");
-    assert.deepEqual(faults, [], "no page error through the refusals and the burn");
-  } finally { await context.close(); }
-});
-
-test("K5 RED — a ceremony window that outlives the reset's burn stalls no boot: the reloaded page asks the revived broker to claim and stands live", { timeout: 300_000 }, async () => {
-  const context = await browser.newContext();
-  try {
-    const page = await context.newPage();
-    const faults: string[] = [];
-    page.on("pageerror", (e) => faults.push(e.message));
-    await page.goto(`${baseUrl}/`);
-    await live(page);
-    const before = await keyOf(page);
-    const askId = (await lares(page, "vessel", "reset")).data?.askId ?? "";
-    assert.match(askId, /^[0-9a-f-]{36}$/);
-    // The ceremony reached by PLAIN NAVIGATION, in a tab that already holds history: no script opened it, so its own
-    // `window.close()` after the burn shuts nothing and the window keeps the unregistered broker alive.
-    const rite = await context.newPage();
-    await rite.goto(`${baseUrl}/manifest.webmanifest`);
-    await rite.goto(`${baseUrl}/ceremony.html#reset=${askId}`);
-    await rite.waitForSelector("#ceremony-form:not([hidden])", { timeout: WAIT });
-    await rite.locator("#ceremony-pass").fill("reset this browser");
-    await Promise.all([page.waitForEvent("load", { timeout: WAIT }), rite.locator("#ceremony-go").click()]);
-    await live(page);
-    assert.notEqual(await keyOf(page), before, "the burn landed and the page booted afresh under a new key");
-    // CONTROL: the condition held (the ceremony's window outlived the burn), and the booted page stands controlled.
-    assert.equal(rite.isClosed(), false, "the ceremony's window outlived the burn");
-    assert.equal(await page.evaluate(() => navigator.serviceWorker.controller !== null), true, "the booted page stands under its broker");
-    assert.deepEqual(faults, [], "no page error through the burn and the boot");
-  } finally { await context.close(); }
-});
-
-type Vault = { ok: boolean; data?: { custody?: { place?: { reading?: string }; faces?: unknown[] }; door?: { unlocked?: boolean; standing?: string } } };
+type Vault = { data?: { custody?: { place?: { reading?: string }; faces?: unknown[] }; door?: { unlocked?: boolean; standing?: string } } };
 const vault = (page: Page): Promise<Vault> => lares(page, "vault", "status") as Promise<Vault>;
-
-test("K6 RED — the confirm gate: a locked, founded browser's reset asks its passphrase, a wrong one burns nothing, the right one burns; a bare floor takes the typed phrase", { timeout: 300_000 }, async () => {
+test("K6 RED — the confirm gate: a locked, founded browser's reset asks its passphrase, a wrong one burns nothing, the right one burns", { timeout: 300_000 }, async () => {
   const context = await browser.newContext();
   const lines: string[] = [];
   context.on("console", (m) => lines.push(m.text()));
@@ -510,10 +450,7 @@ test("K6 RED — the confirm gate: a locked, founded browser's reset asks its pa
     const founder = await context.newPage();
     founder.on("pageerror", (e) => faults.push(`[founder] ${e.message}`));
     await armTestCustody(founder, "gate");
-    await founder.goto(`${baseUrl}/`);
-    await live(founder);
-    await Promise.all([founder.waitForEvent("load"), founder.locator("#found-face").click()]);
-    await live(founder);
+    await found(founder);
     const founded = await keyOf(founder);
     assert.equal((await vault(founder)).data?.custody?.place?.reading, "sealed", "the founding bound this browser's first passphrase");
     await founder.close();
@@ -556,10 +493,10 @@ test("K6 RED — the confirm gate: a locked, founded browser's reset asks its pa
     assert.equal((await vault(page)).data?.custody?.place?.reading, "sealed", "the refused ceremonies burned nothing");
 
     const [rite] = await Promise.all([context.waitForEvent("page"), page.locator(".ceremony-ask[data-ask=\"reset\"] button.ceremony-open").first().click()]);
-    rite.on("pageerror", (e) => faults.push(`[rite] ${e.message}`));
     await rite.waitForSelector("#ceremony-form:not([hidden])", { timeout: WAIT });
-    assert.deepEqual(await rite.evaluate(() => ({ demand: (document.getElementById("ceremony-form") as HTMLFormElement).dataset["demand"], type: (document.getElementById("ceremony-pass") as HTMLInputElement).type })),
-      { demand: "passphrase", type: "password" }, "custody stands, so the gate asks a passphrase");
+    assert.equal(await rite.evaluate(() => window.opener), null, "the reset ceremony's window carries no opener");
+    rite.on("pageerror", (e) => faults.push(`[rite] ${e.message}`));
+    assert.deepEqual(await formOf(rite), { demand: "passphrase", type: "password" }, "custody stands, so the gate asks a passphrase");
     console.log(`[K6-walk] the ask: ${await rite.locator("#ceremony-label").innerText()}`);
 
     // THE TYPED PHRASE ALONE, then A WRONG PASSPHRASE: each refuses by name, the form stands, and nothing burned.
@@ -581,22 +518,91 @@ test("K6 RED — the confirm gate: a locked, founded browser's reset asks its pa
     assert.deepEqual({ place: bare.data?.custody?.place?.reading, faces: bare.data?.custody?.faces }, { place: "clear", faces: [] }, "the fresh floor holds no custody and no face");
     console.log(`[K6-walk] the post-reset boot: ${JSON.stringify({ standing: bare.data?.door?.standing, place: bare.data?.custody?.place, faces: bare.data?.custody?.faces, key: floor })}`);
 
-    // A BARE FLOOR takes the typed phrase: the console door raises the ask, and the phrase alone burns.
-    const again = (await lares(page, "vessel", "reset")).data?.askId ?? "";
-    const [second] = await Promise.all([context.waitForEvent("page"), page.locator(".ceremony-ask[data-ask=\"reset\"] button.ceremony-open").first().click()]);
-    await second.waitForSelector("#ceremony-form:not([hidden])", { timeout: WAIT });
-    assert.equal(new URL(second.url()).hash, `#reset=${again}`);
-    assert.deepEqual(await second.evaluate(() => ({ demand: (document.getElementById("ceremony-form") as HTMLFormElement).dataset["demand"], type: (document.getElementById("ceremony-pass") as HTMLInputElement).type })),
-      { demand: "typed-phrase", type: "text" }, "no custody stands, so the gate asks the typed phrase");
-    assert.equal(await refusedBy(second, "reset"), "gate-words-differ");
-    await second.locator("#ceremony-pass").fill("reset this browser");
-    await Promise.all([page.waitForEvent("load", { timeout: WAIT }), second.locator("#ceremony-go").click()]);
-    await live(page);
-    assert.notEqual(await keyOf(page), floor, "the typed phrase burned the bare floor: a new key again");
-
-    // NO SECRET IN ANY LINE: every page's and worker's console, across the founding, both gates and both burns.
+    // NO SECRET IN ANY LINE: every page's and worker's console, across the founding, the gate and the burn.
     for (const secret of [TEST_PASSPHRASE, wrongGuess]) assert.equal(lines.filter((l) => l.includes(secret)).length, 0, "no console line carries a byte typed into the gate");
     assert.ok(lines.length > 0, "CONTROL: the console instrument read lines");
-    assert.deepEqual(faults, [], "no page error through the gate and the burns");
+    assert.deepEqual(faults, [], "no page error through the gate and the burn");
   } finally { await context.close(); }
+});
+
+test("K7 RED — a laptop, a phone and no node: the phone's join outlives a reload, leaves by its notice, and finishes past a declined start and a broken one", { timeout: 1_500_000 }, async () => {
+  const device = async (label: string, width: number): Promise<Page> => {
+    const context = await browser.newContext({ viewport: { width, height: 844 } });
+    await armTestCustody(context, label);
+    // A page that loads marked `test:away` leaves its asks standing: the person walks the ceremony by hand.
+    await context.addInitScript(() => { if (sessionStorage.getItem("test:away")) (globalThis as unknown as { __larTestCustodyAsked: unknown }).__larTestCustodyAsked = () => Promise.resolve(); });
+    const page = await context.newPage();
+    page.setDefaultTimeout(240_000);   // two vessels boot side by side here
+    return page;
+  };
+  const laptop = await device("join-laptop", 1280), phone = await device("join-phone", 390);
+  /** The wiki stands over a live page. */
+  const stands = (page: Page) => page.waitForFunction(() => document.querySelector("#vessel-key")?.textContent !== "…" && document.querySelector("#mirror")?.getAttribute("data-lar-shown") === "mirror");
+  const openConsole = async (page: Page): Promise<void> => { if (!(await page.locator("#lar-console-toggle").isChecked())) await page.locator("label.console-toggle").click(); };
+  /** Do `act`, and wait for the page it loads. */
+  const reloads = (page: Page, act: () => Promise<unknown>) => Promise.all([page.waitForEvent("load"), act()]);
+  const paste = async (text: string): Promise<void> => { await openConsole(phone); await phone.locator("#admit-paste").fill(text); await phone.locator("#admit-apply").click(); };
+  const said = (words: string) => phone.waitForFunction((w) => document.querySelector("#admit-status")?.textContent?.includes(w), words);
+  const waits = () => phone.locator("#join-waiting details").evaluateAll((all) => all.map((el) => (el as HTMLElement).dataset["larJoin"]));
+  const notice = async (button: string): Promise<void> => { await phone.locator("#join-waiting summary").click(); await phone.locator(`#join-waiting [data-lar-join-${button}]`).click(); };
+  const worn = async (): Promise<unknown> => ((await lares(phone, "vessel", "read")).data?.vessel as { faces?: { worn?: string | null } }).faces?.worn;
+  /** Every ceremony the phone opens, and the words it showed. */
+  const asked: string[] = [];
+  phone.context().on("page", (p) => { void p.waitForSelector("#ceremony-form:not([hidden])").then(() => p.locator("#ceremony-label").textContent()).then((t) => { asked.push(t ?? ""); }, () => { asked.push("unread"); }); });
+  try {
+    await Promise.all([found(laptop).then(() => stands(laptop)), phone.goto(baseUrl).then(() => stands(phone))]);
+    await openConsole(laptop);
+    /** Do `act` at the laptop's fleet door, and take the file its step then shows, never one an earlier round left. */
+    const file = async (step: string, act: () => Promise<unknown>): Promise<string> => {
+      const at = `#fleet-root-door [data-lar-fleet-step=${step}] [data-lar-carriage-text]`;
+      const before = await laptop.locator(at).evaluateAll((all) => all.map((el) => (el as HTMLTextAreaElement).value)[0] ?? "");
+      await act();
+      return laptop.waitForFunction(([q, old]) => { const v = document.querySelector<HTMLTextAreaElement>(q!)?.value; return v && v !== old ? v : false; }, [at, before]).then((h) => h.jsonValue() as Promise<string>);
+    };
+    /** The laptop offers, the phone requests and reloads, and the laptop answers. */
+    const round = async (): Promise<{ face: string; answer: string }> => {
+      const offer = await file("offer", () => laptop.locator("[data-lar-fleet-offer]").click());
+      await paste(offer).then(() => said("✓ request minted"));
+      const request = await phone.locator("#admit-paste").inputValue();
+      await reloads(phone, () => phone.reload());
+      await stands(phone);
+      assert.deepEqual(await waits(), ["answer"], "the reloaded page says a join waits for its answer");
+      const door = laptop.locator("#fleet-root-door [data-lar-fleet-step=request]");
+      const answer = await file("answer", async () => { await door.locator("[data-lar-carriage-paste]").fill(request); await door.locator("[data-lar-carriage-take]").click(); });
+      return { face: (JSON.parse(offer) as { personaGroup: string }).personaGroup, answer };
+    };
+
+    const left = await round();
+    assert.match(asked[0] ?? "", /locks this browser too.*nobody can recover it/, "the join's first passphrase says what it locks");
+    const before = asked.length;
+    await notice("abandon");
+    await phone.waitForFunction(() => document.querySelector("#join-waiting")?.childElementCount === 0);
+    assert.equal(asked.length, before, "leaving opens no ceremony");
+    await paste(left.answer);
+    await said("join-absent");
+
+    const { face, answer } = await round();
+    await phone.evaluate(() => sessionStorage.setItem("test:away", "1"));
+    await notice("paste");
+    await reloads(phone, () => paste(answer));
+    const [ceremony] = await Promise.all([phone.context().waitForEvent("page"), phone.locator(".ceremony-ask button.ceremony-open").click()]);
+    await ceremony.locator("#ceremony-decline").click().catch(() => undefined);   // the window may shut under its own click
+    await phone.locator("#leave-join").waitFor();
+    await phone.evaluate(() => sessionStorage.removeItem("test:away"));
+    await reloads(phone, () => phone.locator("#leave-join").click());
+    await stands(phone);
+    assert.equal(await worn(), null, "the way back stands on the floor");
+    assert.deepEqual(await waits(), ["boot"], "and the join waits to be finished");
+
+    // THE BOOT STOPS PAST THE RECORD'S LANDING: this one vessel thread's engine starts no worker, so the daemon island never stands.
+    const [vessel] = await Promise.all([phone.waitForEvent("worker", (w) => /vessel\.worker/.test(w.url())), reloads(phone, () => notice("finish"))]);
+    await vessel.evaluate(() => { (globalThis as { Worker: unknown }).Worker = class { constructor() { throw new Error("no worker starts here"); } }; });
+    await phone.locator("#retry-unlock").waitFor();
+    assert.match(await phone.locator("#status").textContent() ?? "", /The join itself finished: this browser holds the face now/);
+    assert.equal(await phone.locator("#leave-join").count(), 0, "nothing remains to leave");
+    await phone.locator("#retry-unlock").click();
+    await stands(phone);
+    assert.equal(await worn(), face, "the retry wears the laptop's face");
+    assert.deepEqual(await waits(), []);
+  } finally { await laptop.context().close(); await phone.context().close(); }
 });

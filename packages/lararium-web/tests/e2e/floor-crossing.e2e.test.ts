@@ -117,7 +117,7 @@ async function awaitLive(page: Page): Promise<void> {
 /**
  * THE DEVICE JOINS THE HEARTH'S FACE `face` through the fleet-join door, as a person pastes each carriage at the admit panel:
  * the hearth offers, the page mints its request, the hearth answers, and the page lands the answer and stands live again,
- * wearing the face it just joined. The first join (h0) reloads the page between its request and its answer. Answers the offer's file (its `personaGroup` names the face).
+ * wearing the face it just joined. Answers the offer's file (its `personaGroup` names the face).
  */
 async function joinFace(page: Page, face: number): Promise<string> {
   const offerFile = join(scratch, `offer-h${face}.json`), requestFile = join(scratch, `request-h${face}.json`), answerFile = join(scratch, `answer-h${face}.json`);
@@ -136,12 +136,6 @@ async function joinFace(page: Page, face: number): Promise<string> {
   }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<{ refused?: string; request?: string }>);
   expect(minted.refused, tail(page)).toBeUndefined();
   writeFileSync(requestFile, minted.request!);
-  if (face === 0) {
-    // THE PAGE GOES BEFORE THE ANSWER COMES: the join waits, in the page's own words, and the answer lands in the page after it.
-    await page.reload();
-    await awaitLive(page);
-    await page.locator('#join-waiting [data-lar-join="answer"]').waitFor({ timeout: WAIT });
-  }
   const answered = await hearth!.cli(["fleet", "join", "answer", requestFile, `sync-url=${relayOfBanner()}`, `out=${answerFile}`]);
   expect(answered.code, `${answered.stderr}\n${answered.stdout}`).toBe(0);
   const back = await hearth!.cli(["wear", "0", "yes=true"]);

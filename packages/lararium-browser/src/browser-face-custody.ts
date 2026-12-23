@@ -349,7 +349,9 @@ async function keyFor(idbName: string, face: string): Promise<Seated> {
   // Each act seals on its own copy, so a lock that overwrites the held key meanwhile never leaves a write sealing under zeros.
   if (held) return { custodyId: held.custodyId, fck: held.fck.slice() as FaceCustodyKey };
   if (!(await entryOf(idbName, face))) throw new FaceCustodyRefused("no-custody-slot");
-  throw new FaceCustodyRefused("face-locked");
+  // A KEEPER THAT REFUSED THIS VESSEL holds the key and serves none, however often the face unlocks: its own words name the cure.
+  const refusal = keeperSeatOf(idbName)?.refusal();
+  throw new FaceCustodyRefused("face-locked", undefined, refusal ? `the keeper refused this vessel: ${refusal}` : undefined);
 }
 
 // ── the seal ──────────────────────────────────────────────────────────────────────────────────────
