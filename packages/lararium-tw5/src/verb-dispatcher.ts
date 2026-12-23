@@ -44,6 +44,7 @@ import { READ_VERBS } from "@lararium/mesh/call-touches";
 import { NOI_LISTENABLES } from "@lararium/mesh/lar-uris";
 import { CoalesceSeat, serialLane } from "@lararium/mesh/nalu";
 import type { Hand } from "@lararium/mesh/session-contract";
+import type { WriteFence } from "@lararium/mesh/tiddler-store";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { isShoreVotumVerb, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
 import { addressOf, foldAddressParams, foldRenameTarget, addressedParams, spokenParams, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
@@ -68,9 +69,9 @@ export interface VerbContext {
   /**
    * The face a session wore, as the vessel's main thread booked it when it placed the ask: the face's ordinal on this
    * vessel and the presenter the session door verified. Absent for every ask that rode no session; never read off a
-   * delegate, a payload or a tiddler.
+   * delegate, a payload or a tiddler. A face asked with no session holds its writes' fence here and nothing else.
    */
-  readonly worn?: SessionWorn;
+  readonly worn?: SessionWorn | FenceAlone;
   /**
    * The asker's hand (`seat`, `cli`, `tab`), as the vessel's own door read it and the island booked it with the act. Absent
    * for an ask no door read (content). A house canon write door refuses a `seat` asker by name
@@ -83,12 +84,15 @@ export interface VerbContext {
 /** What a session wore: its face's ordinal on this vessel, the presenter its door verified, and the PersonaGroup the
  *  vessel's worn face maps the ordinal to (absent where it maps none). A tool-door write names the group on its origin
  *  (`ChangeOrigin.face`), so it lands under the actor that face derives. */
-export interface SessionWorn { readonly ordinal: number; readonly presenter: string; readonly group?: string }
+export interface SessionWorn { readonly ordinal: number; readonly presenter: string; readonly group?: string; readonly fence?: WriteFence }
 
-/** The face a write's origin names for this verb's worn face: its group, or nothing where the ask rode no session or
- *  the vessel mapped its ordinal to no group (the write then rides the engine's actor). */
-export function wornOrigin(worn: SessionWorn | undefined): { readonly face?: string } {
-  return typeof worn?.group === "string" ? { face: worn.group } : {};
+/** What a granted face asked with no session wears: the fence its writes meet, and no face to land under. */
+export interface FenceAlone { readonly ordinal?: never; readonly presenter?: never; readonly group?: never; readonly fence: WriteFence }
+
+/** What a write's origin carries of this verb's worn face: its group, or nothing where the ask rode no session or the
+ *  vessel mapped its ordinal to no group (the write then rides the engine's actor), and the fence its writes meet. */
+export function wornOrigin(worn: SessionWorn | FenceAlone | undefined): { readonly face?: string; readonly fence?: WriteFence } {
+  return { ...(typeof worn?.group === "string" ? { face: worn.group } : {}), ...(worn?.fence ? { fence: worn.fence } : {}) };
 }
 
 export type VerbReactor = (

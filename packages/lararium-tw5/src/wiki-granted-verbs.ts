@@ -7,7 +7,6 @@
  */
 import type { WikiGrant, WikiGrantBags, WikiGrantStanding, WikiGrantVerdict, WikiMsg_GrantAnswer, WikiMsg_GrantAsk } from "@lararium/mesh/island-protocol";
 import { floorReadFace } from "@lararium/mesh/floor-bag";
-import type { LarTiddlerRecord, LarWriteOptions } from "@lararium/mesh/tiddler-store";
 import { refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { IslandContext } from "./island-context.js";
@@ -15,7 +14,7 @@ import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { refuseCatalogWrite } from "./catalog-wiki.js";
 import { wikiFencesRequest, wikiHoldsHand, wikiTitlesRested } from "./island-recipe.js";
 import { readContainer } from "./meme-verbs.js";
-import { watchBookOf, watchHashOf, type WatchWiki } from "./modules/watch.js";
+import { watchBookOf, watchHashOf, type WatchEntry, type WatchWiki } from "./modules/watch.js";
 import { makeCourseLeaveReactor } from "./course-leave-verb.js";
 import {
   EWER_MARKS, foldedDoorArgs, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor, makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor,
@@ -125,65 +124,37 @@ function landedThenTurned(answer: Readonly<Record<string, unknown>>, reach: Wiki
     turned: { reach, wrote, ...(unrested.length > 0 ? { unrested } : {}), note: unrested.length > 0 ? `${note}; no layer took ${unrested.length} of these records yet, and the island's engine alone holds them` : note } };
 }
 
-/** The ewer's marks as they stood before one hearing. */
-function ewerMarks(wiki: WatchWiki, verb: string, args: Readonly<Record<string, unknown>>): { readonly putBack: () => string | null } | null {
+/** The ewer's marks as they stood before one hearing, and as that hearing left them. */
+function ewerMarks(wiki: WatchWiki, verb: string, args: Readonly<Record<string, unknown>>): { readonly moves: (title: string) => void; readonly putBack: () => string | null } | null {
   if (verb !== "ewer-pour") return null;
-  const title = `${EWER_MARKS}${String(args["key"])}`, stood = wiki.getTiddler(title);
-  /** A HEARING NOBODY GETS STAYS UNHEARD: the marks go back where the pour moved them and no later one did, so the next pour hands the words. */
-  return { putBack: () => {
-    const now = wiki.getTiddler(title);
-    if (now === undefined || stood === undefined || String(now.fields["heard"] ?? "") === "" || watchHashOf(title, now) === watchHashOf(title, stood)) return null;
-    wiki.addTiddler(stood as unknown as Record<string, unknown>);
-    return title;
-  } };
-}
-
-/** The write methods a layer's store and the composite share, and the titles each call moves. */
-const STORE_WRITES: Readonly<Record<string, (args: readonly unknown[]) => readonly string[]>> = {
-  put: ([record]) => [String((record as LarTiddlerRecord).tiddler.title)],
-  writeFamily: ([puts, tombstones, , options]) => [...(puts as readonly LarTiddlerRecord[]).map((r) => String(r.tiddler.title)), ...(tombstones as readonly string[]), ...((options as { retracts?: readonly string[] } | undefined)?.retracts ?? [])],
-  tombstone: ([title]) => [String(title)],
-  remove: ([title]) => [String(title)],
-  tombstoneInBag: ([, title]) => [String(title)],
-  removeInBag: ([, title]) => [String(title)],
-};
-
-/** What a write meets on its way into a layer: the last look before it, and the count of what the layer took. */
-interface Fence { readonly look: () => void; readonly took: (titles: readonly string[]) => void }
-
-/**
- * A store, or the composite, whose every write passes the fence, and counts once the layer took it. A family write looks again in the
- * store's own last check (`LarWriteOptions.guard`), since a worn face's write waits on its actor first. A layer handed out stands fenced too.
- */
-function fenced<T extends object>(store: T, fence: Fence): T {
-  return new Proxy(store, {
-    get(held, name) {
-      const member = Reflect.get(held, name, held) as unknown;
-      if (typeof member !== "function") return member;
-      const titles = typeof name === "string" && Object.hasOwn(STORE_WRITES, name) ? STORE_WRITES[name]! : null;
-      if (titles) return (...args: unknown[]) => {
-        fence.look();
-        if (name === "writeFamily") {
-          const options = args[3] as LarWriteOptions | undefined;
-          args[3] = { ...options, guard: () => { fence.look(); options?.guard?.(); } } satisfies LarWriteOptions;
-        }
-        const run = member.apply(held, args) as Promise<unknown>;
-        return Promise.resolve(run).then((done) => { fence.took(titles(args)); return done; });
-      };
-      if (name === "storeForBag" || name === "writableStoreForBag") return (bag: string) => { const layer = member.call(held, bag) as object | null; return layer && fenced(layer, fence); };
-      return member.bind(held) as unknown;
+  const marks = `${EWER_MARKS}${String(args["key"])}`, stood = wiki.getTiddler(marks);
+  const reads = (): string => { const now = wiki.getTiddler(marks); return now === undefined || String(now.fields["heard"] ?? "") === "" ? "" : watchHashOf(marks, now) ?? ""; };
+  let left = "";
+  return {
+    /** The fence hears a hand right before it moves, so the marks read on the next microtask, ahead of any other hand. */
+    moves: (title) => { if (title === marks) queueMicrotask(() => { left = reads(); }); },
+    /** A HEARING NOBODY GETS STAYS UNHEARD: the marks go back where they still read as this pour left them, so the next pour hands the words. */
+    putBack: () => {
+      if (stood === undefined || left === "" || reads() !== left) return null;
+      wiki.addTiddler(stood as unknown as Record<string, unknown>);
+      return marks;
     },
-  });
+  };
 }
+
+/** The reach each answered watch reads under, so a turn ends that reach's watches and no other's. */
+const watchReach = new WeakMap<WatchEntry, string>();
 
 /**
  * Run one granted verb over this island's engine. The grant decides everything the reactor asks about its asker.
  *
  * A VERB ASKED UNDER A FACE SERVES WHILE THAT FACE'S REACH STANDS, and never falls through to the place's reach under it: the act would land
- * as somebody who never asked. The vessel gets asked as the verb arrives, at each write cap, and before the answer leaves. TiddlyWiki lands a
- * write in one step that waits on nobody, so the last look before it reads what the vessel has said by then (`GrantAsker.turned`).
- * An act whose first write landed finishes, and its answer says the face turned; the next act of the same verb (a carrier's rename) meets its
- * own write cap and looks afresh. The place wears nothing that turns, so its own asks skip all of it.
+ * as somebody who never asked. The vessel gets asked as the verb arrives, at each write cap, and before the answer leaves. Each write then
+ * meets one last look where the record enters, in the write's own synchronous step: a layer's store asks the fence on the write's origin
+ * (`ChangeOrigin.fence`), and the live wiki asks it before each hand (`wikiFencesRequest`). The look reads what the vessel has said by then.
+ * ONE FAMILY LANDS WHOLE OR NOT AT ALL, AND AFTER THE TURN NOTHING MORE LANDS UNDER THAT FACE. A verb the turn stopped partway answers
+ * `partial` and names what landed; one that had finished answers its own words and says the face turned. The place wears nothing that
+ * turns, so its own asks skip all of it.
  */
 export async function serveGranted(
   ctx: IslandContext, asker: GrantAsker, verb: string, rawArgs: Readonly<Record<string, unknown>>, grant: WikiGrant | undefined, invocation: VerbContext["invocation"],
@@ -197,13 +168,11 @@ export async function serveGranted(
   /** Titles the live wiki took from this verb's hands (the shore carries them on), and titles a layer took from it straight. */
   const hands = new Set<string>(), stored = new Set<string>();
   const nothing = (): boolean => hands.size === 0 && stored.size === 0;
-  /** The act running now has landed its first write, so it finishes. */
-  let begun = false;
   const refused = (standing: WikiGrantStanding): VerbRefusal => turnedRefusal(standing, named, verb, slug);
   const heard = (): void => { const gone = face ? asker.turned(face.under) : null; if (gone) throw refused(gone); };
   const ask = async (): Promise<WikiGrantStanding> => (face ? asker.standing(face.under) : "stands");
   const vouched = async (): Promise<void> => { const standing = await ask(); if (standing !== "stands") throw refused(standing); };
-  const look = (): void => { if (!begun) heard(); };
+  const fence = { look: heard, took: (titles: readonly string[]) => { for (const title of titles) stored.add(title); } };
   const landed = async (): Promise<Landed> => {
     const wrote = new Set(stored), unrested: string[] = [];
     for (const title of hands) {
@@ -214,9 +183,8 @@ export async function serveGranted(
   };
   await vouched();
 
-  const composite = face ? fenced(ctx.composite, { look, took: (titles) => { begun = true; for (const title of titles) stored.add(title); } }) : ctx.composite;
   const opts: TiddlerVerbOptions = {
-    composite,
+    composite: ctx.composite,
     tw5: ctx.tw5,
     wiki: { slug, gate: grant.gate },
     kahuReach: () => { if (kahu !== null && "fault" in kahu) throw new Error(kahu.fault); return kahu; },
@@ -229,25 +197,25 @@ export async function serveGranted(
   const ending = new AbortController();
   const end = (): void => ending.abort();
   if (signal?.aborted) end(); else signal?.addEventListener("abort", end, { once: true });
+  let marks: ReturnType<typeof ewerMarks> = null;
   const leaves = face ? [
     asker.onTurn(face.under, `verb:${invocation.requestId}`, () => { if (nothing()) end(); }),
-    wikiFencesRequest(ctx.tw5, invocation.requestId, (title) => { look(); begun = true; hands.add(title); }),
+    wikiFencesRequest(ctx.tw5, invocation.requestId, (title) => { heard(); hands.add(title); marks?.moves(title); }),
   ] : [];
   const context: VerbContext = {
-    daemon: composite,
+    daemon: ctx.composite,
     invocation,
     presenter: grant.presenter,
     signal: ending.signal,
-    ...(worn ? { worn } : {}),
+    ...(face ? { worn: { ...worn, fence } } : {}),
     ...(hand ? { asker: hand } : {}),
     cap: async (access, bag) => {
-      if (access === "admin") { begun = false; await vouched(); }
+      if (access === "admin") await vouched();
       // A read after the act landed only words its answer, and `DEEDS` keeps what it read home.
       else if (nothing()) heard();
       return reachThrough([face?.bags, place.bags], access, bag);
     },
   };
-  let marks: ReturnType<typeof ewerMarks> = null;
   /** The verb's face turned: what it landed crosses, a hearing nobody gets goes back, and a verb that landed nothing refuses. */
   const turnedAnswer = async (standing: WikiGrantStanding, answer: Readonly<Record<string, unknown>>, note: string): Promise<Record<string, unknown>> => {
     const back = marks?.putBack() ?? null;
@@ -262,8 +230,10 @@ export async function serveGranted(
     const answer = await GRANTED.get(verb)!(opts)(args, context);
     // A WATCH OUTLIVES ITS CALL in the book, and leaves it with the reach it reads under.
     if (face && verb === "filter-watch") {
-      const book = watchBookOf(ctx.tw5.$tw.wiki as unknown as WatchWiki), id = String(answer["id"]), entry = book.entry(id);
-      if (entry) asker.onTurn(face.under, `watch:${id}`, () => { if (book.entry(id) === entry) book.end(id); });
+      const book = watchBookOf(ctx.tw5.$tw.wiki as unknown as WatchWiki), entry = book.entry(String(answer["id"]));
+      if (entry) watchReach.set(entry, face.under);
+      // One act per reach, over the book as it stands then, so a watch that ends leaves nothing behind.
+      asker.onTurn(face.under, "watches", () => { for (const id of book.ids()) if (watchReach.get(book.entry(id)!) === face.under) book.end(id); });
     }
     const standing = await ask();
     if (standing === "stands") return answer;

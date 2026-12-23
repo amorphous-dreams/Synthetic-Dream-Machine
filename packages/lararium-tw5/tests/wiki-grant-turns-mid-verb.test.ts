@@ -13,6 +13,11 @@
  *   T9  a carrier act that wrote before its face turned names each rename the turn refused, and none lands
  *   T10 a put that finished answers `put` though its face turned before the door read the record back
  *   T11 a verb that broke after its write landed and its face turned answers `partial`, with what landed and why the rest did not
+ *   T12 a face that turns while a bag's store waits on its actor lands no put
+ *   T13 a face asked with no session meets the same look at the store
+ *   T14 a hearing a later pour moved past stays as that pour left it, though the first pour's face turned
+ *   T15 a carrier put into a bag lands whole or not at all
+ *   T16 a face that turns in T12's wait lands no delete
  */
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -51,9 +56,9 @@ afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c();
 
 async function rig() {
   const repo = {}, composite = new CompositeStore();
-  const on: { lastStep?: () => Promise<void>; vouched?: () => void } = {};
+  const on: { lastStep?: () => Promise<void>; vouched?: () => void; actor?: () => void; faceless?: boolean } = {};
   // The working layer rests in a real document, and a face's change lands there under the actor the vessel derives.
-  seatRepoWear(repo, { actor: async () => "ab".repeat(16) });
+  seatRepoWear(repo, { actor: async () => { on.actor?.(); return "ab".repeat(16); } });
   const island = new Repo({});
   const working = island.create<LarDoc>(emptyLarDoc());
   const { tw5: engine, adaptor } = await standIslandOverSeed({ composite, recipe: { wikiSlug: SLUG }, ready: [{ slot: wikiBagUri(SLUG), handle: fakeHandle() }] });
@@ -87,7 +92,7 @@ async function rig() {
   cleanups.push(async () => { delete on.lastStep; await adaptor.stop(); stop(); await island.shutdown(); });
 
   const grant = () => wikiGrantOf({ recipe: { wikiSlug: SLUG }, place: { key: "place-key", cap: async () => ({ ok: false }) },
-    face: { group: "group-a", under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: async () => ({ ok: true }), worn: { ordinal: 1, presenter: "asker", group: "group-a" } } });
+    face: { group: "group-a", under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: async () => ({ ok: true }), ...(on.faceless ? {} : { worn: { ordinal: 1, presenter: "asker", group: "group-a" } }) } });
   let seq = 0;
   const place = async (verb: string, args: Record<string, unknown>, requestId = `ask-${++seq}`): Promise<Record<string, unknown>> => {
     const held = await grant();
@@ -147,11 +152,13 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
     const once = await r.place("filter-watch", { filter: "[prefix[Other]]", id: "unheld", asOf: "sha256-old" });
     expect(once["band"]).toBe("changed");
     expect(r.book.ids()).toEqual(["held", "unheld"]);
+    // Another face's own watch stands through this face's turn.
+    r.book.bind({ ...r.book.entry("unheld")!, id: "theirs", face: "other", reweigh: async () => {} });
     r.turn();
     await turns();
     r.wiki.addTiddler({ title: "Page/after", text: "only the next face reads this" });
     expect(await refusalOf(held)).toBe("wiki-grant-stale");
-    expect(r.book.ids()).toEqual([]);
+    expect(r.book.ids()).toEqual(["theirs"]);
   }, 60_000);
 
   test("T5 RED: a caller that withdraws its ask ends the held watch", async () => {
@@ -178,7 +185,8 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
       return writeFamily(puts, tombstones, origin, options);
     };
     expect(await refusalOf(r.place("tiddler-rename", { title: "Moving", to: "Moved" }))).toBe("wiki-grant-stale");
-    expect(calls).toBe(1);
+    // The next round reached the store and stopped at its look.
+    expect(calls).toBe(2);
     expect(r.held()).not.toContain("Moved");
     // A store that refuses outright, and the face turns on the way out: nothing landed, so nothing gets claimed.
     r.store.writeFamily = async () => { r.turn(); await turns(4); throw new Error("the layer refused"); };
@@ -245,6 +253,75 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
     r.adaptor.titlesRested = async () => { throw new Error("the shore broke"); };
     expect(await refusalOf(r.place("tiddler-put", { title: "Whole", text: "x" }))).toBe("the shore broke");
     r.adaptor.titlesRested = rested;
+  }, 60_000);
+
+  // An island keeps the actor a vessel named for one face and one document, so each act here stands as its face's first write there.
+  const BELOW = { bag: WORKING, because: "custody" };
+
+  test("T12 RED: a face that turns while a bag's store waits on its actor lands no put", async () => {
+    const put = await rig();
+    put.on.actor = put.hearTurn;
+    expect(await refusalOf(put.place("tiddler-put", { title: "New", text: "x", ...BELOW }))).toBe("wiki-grant-stale");
+    expect(put.held()).not.toContain("New");
+  }, 60_000);
+
+  test("T16 RED: a face that turns in that same wait lands no delete", async () => {
+    const gone = await rig();
+    await gone.store.put({ tiddler: { title: "Stands", text: "one" } }, { kind: "canon-hydrate", receipt: "test" });
+    gone.on.actor = gone.hearTurn;
+    expect(await refusalOf(gone.place("tiddler-delete", { title: "Stands", ...BELOW }))).toBe("wiki-grant-stale");
+    expect((await gone.store.get("Stands"))!.meta?.deleted).not.toBe(true);
+  }, 60_000);
+
+  test("T13: a face asked with no session names no actor, and its write meets the same look", async () => {
+    const r = await rig();
+    r.on.faceless = true;
+    r.on.lastStep = async () => { r.hearTurn(); };
+    expect(await refusalOf(r.place("tiddler-put", { title: "PutFaceless", text: "x", ...BELOW }))).toBe("wiki-grant-stale");
+    delete r.on.lastStep;
+    expect(r.held()).not.toContain("PutFaceless");
+    // CONTROL: under a reach that stands it lands.
+    await r.place("tiddler-put", { title: "PutFaceless", text: "x", ...BELOW });
+    expect(r.held()).toContain("PutFaceless");
+  }, 60_000);
+
+  test("T15 RED: a carrier put into a bag lands whole or not at all", async () => {
+    const root = "lar:///ha.ka.ba/test/turned";
+    const text = "<<^ code=`&#x0001;` from=`?` to=`" + root + "`>>\n<<^ code=`&#x0002;`>>\n\n<<~ ahu slot=`#/a`>>\n\nfirst\n\n<<~/ahu>>\n\n<<~ ahu slot=`#/b`>>\n\nsecond\n\n<<~/ahu>>\n\n<<^ code=`&#x0003;`>>\n<<^ code=`&#x0004;` to=`?`>>\n";
+    const family = (held: string[]) => held.filter((title) => title.startsWith(root)).sort();
+    const none = await rig();
+    none.on.actor = none.hearTurn;
+    expect(await refusalOf(none.place("tiddler-put", { title: root, text, ...BELOW }))).toBe("wiki-grant-stale");
+    expect(family(none.held())).toEqual([]);
+    // The turn arrives as soon as the island's loop turns after the first member landed.
+    const whole = await rig();
+    const stop = whole.store.subscribe(({ title }) => { if (title.startsWith(root)) { stop(); setImmediate(whole.hearTurn); } });
+    const answer = await whole.place("tiddler-put", { title: root, text, ...BELOW });
+    expect(family(whole.held())).toEqual([root, `${root}#/a`, `${root}#/b`]);
+    expect(answer).toMatchObject({ decision: "put", turned: { reach: "stale" } });
+    expect(family((answer["turned"] as { wrote: string[] }).wrote)).toEqual([root, `${root}#/a`, `${root}#/b`]);
+  }, 60_000);
+
+  test("T14 RED: a hearing a later pour moved past stays as that pour left it", async () => {
+    const r = await rig();
+    const tid = readFileSync(new URL("../tiddlers/ewer-pour.tid", import.meta.url), "utf8");
+    r.wiki.addTiddler({ title: EWER_ACT, text: tid.slice(tid.indexOf("\n\n") + 2) });
+    const shrine = "lar:///ha.ka.ba/shrine/spirit/lamp", marks = `${EWER_MARKS}lamp/ear`;
+    const pour = () => r.place("ewer-pour", { key: "lamp/ear", params: { "ewer-pins": `[prefix[${shrine}/]]`, "ewer-shrine": shrine, "ewer-bearing": "ear.x", "ewer-self": "", "ewer-said": "" } });
+    const msg = (n: string, text: string) => r.wiki.addTiddler({ title: `${shrine}/msg/hear/${n}`, text, "msg-to": shrine, "msg-from": "ahi" });
+    msg("0", "an old word");
+    await pour();
+    msg("1", "the first pour's word");
+    // A later pour moves the same marks before the first pour's face turns.
+    const later = (changed: Record<string, unknown>): void => {
+      if (!Object.hasOwn(changed, marks)) return;
+      r.wiki.removeEventListener!("change", later);
+      r.wiki.addTiddler({ ...r.wiki.getTiddler(marks)!.fields, text: "a later pour's marks" });
+      r.turn();
+    };
+    r.wiki.addEventListener("change", later);
+    await refusalOf(pour());
+    expect(r.wiki.getTiddler(marks)!.fields["text"]).toBe("a later pour's marks");
   }, 60_000);
 
   test("T6 RED: the catalog and the TW5 docs take no write under a full grant", async () => {

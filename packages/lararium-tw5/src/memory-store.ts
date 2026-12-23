@@ -94,18 +94,22 @@ export class MemoryTiddlerStore implements LarTiddlerStore {
   async put(record: LarTiddlerRecord, origin: ChangeOrigin, _options?: LarWriteOptions): Promise<void> {
     // The title door: one law for every store that holds a title (`@lararium/mesh` `title-law.ts`).
     assertStorableTitle(record.tiddler.title);
+    origin?.fence?.look();
     this._records.set(record.tiddler.title, record);
+    origin?.fence?.took([record.tiddler.title]);
     this._emit({ title: record.tiddler.title, record, origin, ...(this.bagId !== undefined ? { bag: this.bagId } : {}) });
   }
 
   async tombstone(title: string, origin: ChangeOrigin, _options?: LarWriteOptions): Promise<void> {
     assertStorableTitle(title);   // a tombstone against an absent title mints the key
+    origin?.fence?.look();
     const existing = this._records.get(title);
     const dead: LarTiddlerRecord = {
       ...(existing ?? { tiddler: { title } }),
       meta: { ...(existing?.meta ?? {}), deleted: true },
     };
     this._records.set(title, dead);
+    origin?.fence?.took([title]);
     this._emit({ title, record: null, origin, ...(this.bagId !== undefined ? { bag: this.bagId } : {}) });
   }
 
@@ -113,7 +117,8 @@ export class MemoryTiddlerStore implements LarTiddlerStore {
    *  distinct from tombstone's kāpae hide. The MOVE/promotion source retract. */
   async remove(title: string, origin: ChangeOrigin, options?: LarRemoveOptions): Promise<void> {
     if (options?.only && !holdsOnly(this._records.get(title), options.only)) return;
-    this._records.delete(title);
+    origin?.fence?.look();
+    if (this._records.delete(title)) origin?.fence?.took([title]);
     this._emit({ title, record: null, origin, ...(this.bagId !== undefined ? { bag: this.bagId } : {}) });
   }
 

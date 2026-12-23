@@ -63,7 +63,7 @@ async function faceLayer(face: WikiGrantFaceInput, wiki: string, stack: readonly
   const kahu = kahuReach && stack.some((bag) => isHouseCanonBag(bag))
     ? await Promise.resolve().then(kahuReach).then((facts) => facts && { ...facts, acts: [...facts.acts] }, (fault: unknown) => ({ fault: wordsOf(fault) }))
     : null;
-  return { group, under, bags, kahu, ...(worn ? { worn } : {}) };
+  return { group, under, bags, kahu, ...(worn?.presenter !== undefined ? { worn } : {}) };
 }
 
 /** The grant for one asker in one wiki: the place's reach over the wiki's stack, and the worn face's above it. */

@@ -654,6 +654,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       const met = fields.filter((field) => hasOwnEntry(now.tiddler, field) && !sameValue(field, ownEntry(now.tiddler, field), ownEntry(base.tiddler, field), plainValue(base.tiddler) as Record<string, unknown>));
       if (met.length === 0) continue;
       surfaced.set(title, new Set(met));
+      origin?.fence?.look();
       await this._surfaceRemoval(title, record, met, origin, requestedBase);
     }
     // THE WRITE READS ITS OWN TITLES. A stale base forks the whole history only where a title this write touches moved
@@ -679,6 +680,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     };
     let madeAt: readonly string[] | undefined;
     const mark = options?.message !== undefined ? { message: options.message } : undefined;
+    origin?.fence?.look();
     options?.guard?.();
     try {
       if (faceActor !== undefined) {
@@ -695,6 +697,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       }
       throw error;
     }
+    origin?.fence?.took([...moved.map((record) => record.tiddler.title), ...movedTombstones, ...movedRetracts]);
     const bag = this.bagId !== undefined ? { bag: this.bagId } : {};
     const heads = this._headsForEnvelope();
     // WHERE THIS WRITE STANDS. A plain write (a stale-base one whose titles held still included) sits on top of
@@ -780,8 +783,11 @@ export class AutomergeDocStore implements LarTiddlerStore {
         || this.parallelDrafts(title).length > 0)) { removed = false; return; }
       delete tiddlers[title];
     };
+    const held = ownEntry(this.handle.doc()?.tiddlers, title) !== undefined;
+    origin?.fence?.look();
     this._own(origin, () => faceActor !== undefined ? changeUnderActor(this.handle, faceActor, removal) : this.handle.change(removal));
     if (!removed) return;
+    if (held) origin?.fence?.took([title]);
     // Fire record:null — absence; the adaptor's cross-bag resolution surfaces
     // whatever lower-bag copy now resolves beneath (vs a kāpae stop).
     const heads = this._headsForEnvelope();

@@ -128,6 +128,14 @@ export interface LarWriteOptions {
   readonly message?: string;
 }
 
+/** WHAT A WRITE MEETS AS IT ENTERS A LAYER, in this process alone: it never crosses a port. */
+export interface WriteFence {
+  /** The last look, in the change's own synchronous stretch: a throw leaves the layer as it stood. */
+  readonly look: () => void;
+  /** The titles one change moved, heard once the layer took it. A write that moved nothing says nothing. */
+  readonly took: (titles: readonly string[]) => void;
+}
+
 /** What a tombstone may name beside its title. */
 export interface LarTombstoneOptions {
   readonly base?: readonly string[];
@@ -187,6 +195,8 @@ export type ChangeOrigin = (
    * holds no actor door; it never lands under the engine's actor. Absent: the write names no face and rides the engine's.
    */
   readonly face?: string | null;
+  /** The writer's own fence, met where the record enters the layer. Absent: the write meets no check and counts nowhere. */
+  readonly fence?: WriteFence;
 };
 
 // ---------------------------------------------------------------------------
