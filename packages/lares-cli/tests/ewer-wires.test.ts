@@ -30,7 +30,9 @@ function island(): { ctx: SummonCtx; records: Map<string, Record<string, string>
     }
     if (verb === "tiddler-put") {
       puts.push(title);
-      records.set(title, { ...(records.get(title) ?? { title }), ...(a["fields"] as Record<string, string>) });
+      const next = { ...(records.get(title) ?? { title }), ...(a["fields"] as Record<string, string>) };
+      for (const key of (a["unset"] as string[] | undefined) ?? []) delete next[key];
+      records.set(title, next);
       return { decision: "put" };
     }
     return {};
@@ -111,11 +113,16 @@ describe("the body's own wake lands its om", () => {
       expect(puts.filter((title) => title === STREAM)).toHaveLength(1);
     }
   });
-  it("a stream already breathing, or rested, keeps its breath", async () => {
-    const { ctx, records } = island();
-    records.set(STREAM, { ...records.get(STREAM)!, breath: "hum" });
-    await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", body);
-    expect(records.get(STREAM)!["breath"]).toBe("hum");
+  it("a rested bearing opens a new breath under a hand's wake or a body's: the end marks lift, its words stay", async () => {
+    for (const env of [{}, body]) {
+      const { ctx, records, puts } = island();
+      records.set(STREAM, { ...records.get(STREAM)!, breath: "hum", returned: "2026-12-15T00:00:00.000Z", exit: "code=0 signal=none", wires: "" });
+      await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", env);
+      expect(records.get(STREAM)).toMatchObject({ breath: "om", text: "orders" });
+      expect(records.get(STREAM)).not.toHaveProperty("returned");
+      expect(records.get(STREAM)).not.toHaveProperty("exit");
+      expect(puts.filter((t) => t === STREAM)).toHaveLength(1);
+    }
   });
 });
 

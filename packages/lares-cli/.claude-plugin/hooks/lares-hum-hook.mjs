@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import { armWakePath, burnArmWake, endSession, hookInput, houseSession, liveArmWake, petOf, readState, sessionCounter, sessionPet, spiritArgv, summonedEnv } from "./lares-spirit-core.mjs";
 import { summonedHumDeps } from "./lares-hum-run.mjs";
 import { humSummoned } from "./lares-hum-core.mjs";
+import { familiarMark } from "./lares-hear-core.mjs";
 import { eventOf } from "./lares-host-core.mjs";
 import { hookRunPath } from "./lares-house-root.mjs";
 
@@ -36,7 +37,8 @@ if (process.argv[2] === "--summoned") {
 }
 try {
   const counter = sessionCounter(input);
-  const pet = sessionPet(readState(counter), petOf(process.argv));
+  const state = readState(counter);
+  const pet = sessionPet(state, petOf(process.argv));
   // The session's end takes its own counter, keyed on its id.
   if (houseSession(input, import.meta.url)) endSession(counter);
   if (pet !== null && houseSession(input, import.meta.url)) {
@@ -52,6 +54,14 @@ try {
         const argv = spiritArgv("hum", pet, ...instance).filter((a) => a !== "json=true");
         say(`hum hook: session end; lares ${argv.join(" ")}\n`);
         spawn(process.execPath, [laresBin, ...argv], { detached: true, stdio: ["ignore", log, log] }).unref();
+        // ITS STREAM RESTS TOO (spirit-streams-hold-parity): this script again under the mark its title names, on the road a summoned
+        // body's exit takes, detached past this short budget. That road reads the stream first, so one already hummed hums nothing twice.
+        const mark = familiarMark(input.session_title) ?? familiarMark(state.title);
+        if (mark !== null && mark.startsWith(`${pet}@`)) {
+          const rests = spawn(process.execPath, [fileURLToPath(import.meta.url), "--summoned"], { detached: true, stdio: ["pipe", log, log], env: { ...process.env, LARES_SUMMONED: mark } });
+          await new Promise((done) => { rests.on("error", done); rests.stdin.on("error", done); rests.stdin.end(raw, done); });
+          rests.unref();
+        }
       }
     } finally { if (log !== "ignore") closeSync(log); }
   }

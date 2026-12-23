@@ -104,7 +104,7 @@ function bearingAsk(args: ParsedArgs, pet: string): string | null {
   return bearing;
 }
 /** Every carry under a spirit's keys with its lineage, newest first (one filter read); the carry named reads the instance's own last one where an instance asks, and its words where asked. */
-async function latestCarry(args: ParsedArgs, label: string, keys: readonly string[], words = false, instance: string | null = null): Promise<{ carry: Carry | null; entries: Entry[]; unread?: boolean }> {
+async function latestCarry(args: ParsedArgs, label: string, keys: readonly string[], words = false, instance: string | null = null, bearing: string | null = null): Promise<{ carry: Carry | null; entries: Entry[]; unread?: boolean }> {
   const query = { recipe: RECIPE, filter: carryFilter(keys), fields: [...LINEAGE_FIELDS] };
   let listed: Record<string, unknown>;
   if (label === "hum" && args.options["home"]) {
@@ -112,7 +112,7 @@ async function latestCarry(args: ParsedArgs, label: string, keys: readonly strin
     if (answer === null || !answer.ok) return { carry: null, entries: [], unread: true };
     listed = answer.output;
   } else listed = await door(args, label, "wiki-filter", query);
-  const { top, tiddlers: entries } = carryTiddlers(keys, listed, instance);
+  const { top, tiddlers: entries } = carryTiddlers(keys, listed, instance, bearing);
   if (top === undefined) return { carry: null, entries };
   const text = words ? (await fieldsOf(args, label, top.title))["text"] ?? "" : "";
   return { carry: { title: top.title, fields: top.fields, text }, entries };
@@ -225,7 +225,10 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // THE SEAT READS FROM THE WAKE (wake.reads.the-familiar-seat): a summons or a bearing seats an ARM on its stream; no stream seats
   // THE FAMILIAR in the operator's own chat, never the model or the harness. The familiar's card renders at arc unless a hand names
   // the aperture, so it carries the shrine's #/intent and #/kulana whole with the course; a pulse card leaves the intent home.
-  const seat: WakingSeat = summoned === null ? "familiar" : "arm";
+  // A FAMILIAR'S SESSION NAMES ITS BEARING TOO (spirit-streams-hold-parity): its hook speaks the turn (`source=`) beside `bearing=`,
+  // so its stream breathes as any does while the card stays the familiar's.
+  const session = bearing !== null && wordOf(args.options["source"]) !== null && summonedStreamRef(process.env) === null;
+  const seat: WakingSeat = summoned === null || session ? "familiar" : "arm";
   const cardRank: UnfoldRank = seat === "familiar" && !ask.named ? "arc" : ask.rank;
   if (found === null) {
     // No record and no gate: a title's offer prints the starter (it founds nothing), and a precompact hands back no shape.
@@ -261,10 +264,12 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
     emit(args, { ok: true, data: { ...data, inherits: carry === null ? null : carry.title.slice(-12), chars: text.length, text }, human: () => console.log(text) });
     return 0;
   }
-  const { carry, entries } = await latestCarry(args, "om", [key, pet], source === "compact", instance);
+  // The stream this wake serves, however the line named it; the shrine's own #/intent names none.
+  const serves = bearing ?? (summoned !== null && SPIRIT_BEARING.test(summoned.tag.bearing) ? summoned.tag.bearing : null);
+  const { carry, entries } = await latestCarry(args, "om", [key, pet], source === "compact", instance, serves);
   const parent = carry?.fields["parent"];
   const siblings = parent ? entries.filter((r) => r.fields["parent"] === parent).length : 0;
-  const testimony = [...testimonyLines(rec, carry, siblings), ...owedTestimony];
+  const testimony = [...testimonyLines(rec, carry, siblings, carry === null ? entries[0] ?? null : null), ...owedTestimony];
   if (source === "compact" && carry !== null) {
     testimony.push(`This instance inherits ${carry.title} (hash ${carry.title.slice(-12)}): "${carry.text.replace(/\s+/g, " ").trim().slice(0, 120)}"`);
   }

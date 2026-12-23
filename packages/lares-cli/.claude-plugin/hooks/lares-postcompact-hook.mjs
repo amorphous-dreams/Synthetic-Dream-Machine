@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import { summonedHumDeps } from "./lares-hum-run.mjs";
 import { humSummoned } from "./lares-hum-core.mjs";
 import { eventOf } from "./lares-host-core.mjs";
+import { familiarStream } from "./lares-hear-core.mjs";
 import {
   LANDING_BUDGET_MS, hookInput, houseSession, liveArmWake, summonedEnv, parseAnswer, petOf, readState, restInOutbox, sessionCounter, sessionPet, settle, shimRun,
   spiritArgv, vesselUp,
@@ -40,8 +41,10 @@ try {
   const summary = typeof input.compact_summary === "string" ? input.compact_summary : "";
   if (pet !== null && summary.trim() !== "" && houseSession(input, import.meta.url)) {
     const run = shimRun(import.meta.url);
-    const bearing = typeof input.session_id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(input.session_id) ? [`instance=${input.session_id}`] : [];
-    const argv = spiritArgv("hum", pet, "end=compaction", ...bearing);
+    const instance = typeof input.session_id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(input.session_id) ? [`instance=${input.session_id}`] : [];
+    const stream = familiarStream(input.session_title) ?? familiarStream(state.title);
+    const serves = stream !== null && stream.pet === pet ? [`bearing=${stream.bearing}`] : [];
+    const argv = spiritArgv("hum", pet, "end=compaction", ...serves, ...instance);
     let unlanded;
     if (!(await vesselUp(run))) unlanded = "the vessel answered no up";
     else {

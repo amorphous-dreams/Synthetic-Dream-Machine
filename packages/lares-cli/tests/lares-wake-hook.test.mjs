@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, copyFileSync, existsSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, copyFileSync, existsSync, writeFileSync, rmSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
@@ -15,7 +15,7 @@ test("wake observes the checkout shim and bounds failures", async (t) => {
   mkdirSync(hooks, { recursive: true });
   mkdirSync(bin, { recursive: true });
   mkdirSync(tools, { recursive: true });
-  for (const name of ["lares-wake-hook.mjs", "lares-wake-core.mjs", "lares-compact-hook.mjs", "lares-menu-read.mjs", "lares-spirit-core.mjs", "lares-house-root.mjs"]) {
+  for (const name of readdirSync(sourceDir).filter((n) => n.endsWith(".mjs"))) {
     if (existsSync(join(sourceDir, name))) copyFileSync(join(sourceDir, name), join(hooks, name));
   }
   writeFileSync(join(bin, "lares.mjs"), `

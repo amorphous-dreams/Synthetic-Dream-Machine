@@ -217,13 +217,14 @@ async function landCarry(args: ParsedArgs, ctx: C): Promise<number> {
   const { text, cut } = await residueWords(args, `hum ${pet} end=compaction`);
   const key = rec.id ?? pet;
   const { entries: chain, unread } = await latestCarry(args, "hum", [...new Set([key, pet])]);
-  // Each instance keeps its own chain; an instance with none yet takes the newest carry any instance landed.
-  const parent = carryParent(chain, instance);
+  // Each instance keeps its own chain; one with none yet takes the newest on its bearing (`carryParent`).
+  const bearing = returnerOf(args).bearing;
+  const parent = carryParent(chain, instance, bearing);
   const hash = spiritHash(text);
   const title = compactionTitle(key, hash);
   const stamp = ctx.now();
   const depth = carryDepth(parent);
-  const landed = await landResidue(args, "hum", title, text, { ...carryFields({ pet, key, instance, base: rec.base, parent, now: stamp }), ...(unread ? { "lineage-unread": "true" } : {}) });
+  const landed = await landResidue(args, "hum", title, text, { ...carryFields({ pet, key, instance, base: rec.base, parent, now: stamp, bearing }), ...(unread ? { "lineage-unread": "true" } : {}) });
   emit(args, {
     ok: true, data: { pet, uri: rec.uri, spiritId: key, title, hash, depth, parent: parent?.title ?? null, landed, cut, ...(unread ? { unread: "carry lineage list unread at home" } : {}) },
     human: () => {

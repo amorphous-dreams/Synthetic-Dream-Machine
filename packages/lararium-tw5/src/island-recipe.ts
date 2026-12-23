@@ -233,9 +233,12 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
  * (`hermLayer`), and a face's words rest in that face's `personal` layer; where that layer does not stand, the answer names none, so a
  * write mints it first or refuses. Every other wiki saves where its composition writes.
  */
-export function saveLayerOf(slug: string, composite: CompositeStore): string {
+export function saveLayerOf(slug: string, composite: CompositeStore, named = ""): string {
   const own = wikiSlotUri(slug, "personal"), write = composite.defaultWritableBagId() ?? "";
-  return write !== "" && isHermWiki(slug) ? (composite.hasBag(own) ? own : "") : write;
+  if (write !== "" && isHermWiki(slug)) return composite.hasBag(own) ? own : "";
+  // A view laid read-only (a visit to another face) writes nowhere and still answers the layer its composition names (`writeLayer`): a
+  // read gates on that name, and a write meets the read-only layer's own refusal.
+  return write || named;
 }
 
 /**
@@ -283,7 +286,7 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
   // an empty write-layer pointer makes unrouted saves raise the alert-rail refusal.
   if (tempStore) {
     const configSeed: Record<string, string> = {
-      "lar:///ha.ka.ba/lararium/config/current-wiki-bag":      saveLayerOf(slug, composite),
+      "lar:///ha.ka.ba/lararium/config/current-wiki-bag":      saveLayerOf(slug, composite, laid.writeLayer),
       "lar:///ha.ka.ba/lararium/config/current-wiki-herm":     hermLayer,
       "lar:///ha.ka.ba/lararium/config/current-wiki-temp":     wikiSlotUri(slug, "temp"),
       "lar:///ha.ka.ba/lararium/config/current-wiki-draft":    wikiSlotUri(slug, "draft"),

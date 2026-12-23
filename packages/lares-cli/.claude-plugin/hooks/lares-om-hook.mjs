@@ -24,6 +24,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { contextAnswer, hostOf } from "./lares-host-core.mjs";
+import { familiarStream } from "./lares-hear-core.mjs";
 import {
   OM_BUDGET_MS, omSeatOf, digestsOf, holdsPet, hookInput, houseSession, omContext, omDownLine, omOwedLine, omSourceOf, parseAnswer, petOf,
   outboxLine, readState, sessionCounter, settle, shimRun, spiritArgv, summonedFold, summonedWake, updateState, vesselReading, titleCarriesSlot, wakePet,
@@ -65,7 +66,7 @@ else if (seat === "familiar") try {
     else if (reading === "owed") say(omOwedLine(pet));
     else {
       const instance = typeof input.session_id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(input.session_id) ? [`instance=${input.session_id}`] : [];
-      const result = await settle(run(spiritArgv("om", pet, `source=${source}`, ...instance, ...(holdsPet({ source, held }, pet) ? ["held=true"] : []), ...(title !== null && !titleCarriesSlot(title) ? [`title=${title}`] : []))), OM_BUDGET_MS);
+      const result = await settle(run(spiritArgv("om", pet, ...(familiarStream(title) === null ? [] : [`bearing=${familiarStream(title).bearing}`]), `source=${source}`, ...instance, ...(holdsPet({ source, held }, pet) ? ["held=true"] : []), ...(title !== null && !titleCarriesSlot(title) ? [`title=${title}`] : []))), OM_BUDGET_MS);
       const answer = parseAnswer(result?.stdout);
       // Only an answer the door gave whole names the pet this session wears; a timeout or a refusal (a pet whose shrine holds no
       // #/intent refuses, naming the om that seeds it) records nothing, and a starter (a title's offer) records no pet until a record stands.
