@@ -982,14 +982,21 @@ test("an ask that lands with no file event answers at the door's return: the ret
   deepStrictEqual(said, [`${wakeMsg.title}: taken (asked ${wakeMsg.asked})`], "the take names itself once");
 });
 
-test("a deferred sweep becomes eligible on a later keeper pass", async () => {
+test("deferred asks rest under one pause whatever wakes the keeper, then look again together; a hand that asks anew walks at once", async (t) => {
   const { shoreKeeper } = await import("./forge-launch.mjs");
-  let calls = 0;
-  const ask = { title: "sweep", asked: "same", kind: "land", ask: { sweep: true } };
-  const keeper = shoreKeeper({ records: async () => [ask], select: (x) => x, supervised: async () => new Set(), sweep: async () => {}, say: () => {}, act: async () => { calls++; return { outcome: "ask" }; } });
-  await keeper.reconcile(); await new Promise((r) => setImmediate(r));
-  await keeper.reconcile(); await new Promise((r) => setImmediate(r));
-  equal(calls, 2);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const settle = async (keeper) => { await keeper.reconcile(); await new Promise((r) => setImmediate(r)); };
+  const calls = [], asks = ["one", "two"].map((title) => ({ title, asked: "same", kind: "land", ask: { sweep: true } }));
+  const keeper = shoreKeeper({ records: async () => asks, select: (x) => x, supervised: async () => new Set(), sweep: async () => {}, say: () => {},
+    act: async (ask) => { calls.push(ask.title); return { outcome: "ask", retryAfterMs: ask.title === "two" ? 900 : 300 }; } });
+  await settle(keeper); await settle(keeper);
+  deepStrictEqual(calls, ["one", "two"], "a wake inside the pause asks nothing again");
+  t.mock.timers.tick(300); await settle(keeper);
+  equal(calls.length, 2, "the longest pause asked holds for the line");
+  asks[0].asked = "anew"; await settle(keeper);
+  deepStrictEqual(calls, ["one", "two", "one"]);
+  t.mock.timers.tick(600); await settle(keeper);
+  deepStrictEqual(calls.slice(3), ["one", "two"]);
 });
 
 test("an answer put that fails stays owed: the keeper names its cause, and each pass puts it again until the shore shows it", async (t) => {
