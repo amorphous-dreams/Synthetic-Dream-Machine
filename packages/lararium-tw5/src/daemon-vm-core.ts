@@ -24,6 +24,8 @@ import { slotSourceAnswers, type SlotAsk } from "@lararium/mesh/island-protocol"
 import { inCallScope, noteCallStep, takeCallTouches } from "@lararium/mesh/call-touches";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { answerWearActor, hearRepoReach, wearOf } from "@lararium/mesh/repo-wear";
+import { makePortDoor, type PortPlacement, type PortPolicy } from "@lararium/mesh/port-lease";
+import { isPortKind, mkPortGone, type PortGoneReason, type PortHolderMsg, type PortIslandToVesselMsg } from "@lararium/mesh/record-port";
 import { canonicalJson } from "@lararium/mesh/crypto";
 import type { ShoreLogPlacement } from "@lararium/mesh/shore-log";
 import { DAEMON_BAG_ID, CROSSROADS_DOC_URI, verbArgsFromPayload } from "@lararium/mesh/lar-uris";
@@ -136,6 +138,13 @@ export interface DaemonVmHost {
   awaitReady?: boolean;
 }
 
+/** The vessel's half of a page's port on the daemon island. `key` names this wiki as the page and the pool name it. */
+export interface DaemonPorts {
+  readonly key: string;
+  readonly policy: PortPolicy;
+  readonly say: (binding: string, islandKey: string, msg: PortHolderMsg) => void;
+}
+
 export interface DaemonVmCoreOptions {
   /** Vessel main Repo — gains the island sync leg. */
   repo:            Repo;
@@ -158,6 +167,8 @@ export interface DaemonVmCoreOptions {
   grants:          IslandGrants;
   /** SHA-256 hex of the TW5 core blob. null = pre-CAS. */
   coreHash:        string | null;
+  /** A page's road to this island's own wiki: what each port may do here, and who hears what the island answers it. Absent, no port opens. */
+  ports?:          DaemonPorts;
   /** CIDs of the engine's plugin-tiddler blobs — the worker pulls them by CID from its
    *  local CAS (the breath path). Absent → the worker reads blobs off the oracle doc. */
   pluginCids?:     readonly string[];
@@ -322,6 +333,11 @@ export interface DaemonVmCore {
   waits:          () => string | null;
   /** Hears `waits()` each time it moves; answers its unsubscribe. */
   onWaits:        (fn: (waits: string | null) => void) => () => void;
+  /** Place one page's port message on this island (the pool's `placePort`, for the one wiki that stands outside the pool). */
+  placePort:      (binding: string, msg: unknown) => PortPlacement;
+  closePortBinding: (binding: string) => void;
+  /** The engine and plugins this island booted from, which a page's mirror boots from too. */
+  mountInputs:    () => { readonly coreCid: string; readonly pluginCids: readonly string[] } | null;
   /** Exposed so platform wrappers compose any further capability on top. */
   worker:         VesselWorkerHandle;
   /**
@@ -569,6 +585,20 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // going unhandled while real awaiters still receive it.
   workerEa.catch(() => {});
 
+  // ── A page's port ───────────────────────────────────────────────────────────
+  const ports = opts.ports;
+  const portDoor = makePortDoor({ ...(ports ? { policy: ports.policy } : {}), post: (_scope, msg) => worker.post(msg) });
+  /** Each page whose port stood here hears once that the island left; its next open meets the island that stands then. */
+  const portsGone = (reason: PortGoneReason): void => {
+    if (!ports) return;
+    for (const { binding, portId } of portDoor.releaseScope(ports.key)) {
+      try { ports.say(binding, ports.key, mkPortGone({ portId, reason })); }
+      catch (err) { console.error("[daemon-vm] a page did not hear its island leave", err); }
+    }
+  };
+  worker.onExit?.(() => { portsGone("island-failed"); });
+  worker.onError(() => { portsGone("island-failed"); });
+
   // ── Delegation loop + island message routing ────────────────────────────────
   // breath/ea/fault ride the awaitIslandMsg subscription above; this listener
   // carries only the live daemon surfaces.
@@ -583,6 +613,11 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     if (result) { _controlResultHandler?.(result); return; }
     if (!isIslandToVesselMsg(raw)) return;
 
+    if (isPortKind(raw.type)) {
+      const msg = raw as PortIslandToVesselMsg, holder = ports ? portDoor.holderOf(ports.key, msg.portId) : null;
+      if (ports && holder) ports.say(holder, ports.key, msg);
+      return;
+    }
     if (raw.type === "daemon:face-settled") {
       // A MANIFEST FACE'S REFUSAL ANSWERS NO ASK: the vessel hears it by the face's atom key and the island's reason.
       if (raw.op === "composed") {
@@ -995,6 +1030,11 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     },
     sendControlEvent: (ev: LarMsg_ControlEvent) => worker.post(ev),
     resend: (cameraId: string) => worker.post(mkLarResend(cameraId)),
+    // The page names this wiki by its slug; the island knows itself by its bag.
+    placePort: (binding, msg) => !ports || _down ? { ok: false, reason: "surface-unknown" }
+      : portDoor.place(ports.key, binding, (msg as { type?: unknown } | null)?.type === "port:open" ? { ...(msg as object), wikiUri: DAEMON_BAG_ID } : msg),
+    closePortBinding: (binding) => portDoor.closeBinding(binding),
+    mountInputs: () => coreHash ? { coreCid: coreHash, pluginCids: pluginCids ?? [] } : null,
     // A SHUTDOWN RUNS ONCE, and every later call reads its answer. A composition's teardown reaches this
     // VM by more than one road (its own dispose, then the list of what it stood). The first call runs the
     // handshake and terminates the worker; a call that sent `teardown` again would ask a terminated worker
@@ -1024,6 +1064,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
         acked = false;
         if (!(err instanceof DisposedMidHandshake)) console.warn(`[daemon-vm] graceful shutdown ack failed — ${String(err)}; terminating anyway`);
       }
+      portsGone("island-reloading");
       slotAnswers.close();
       retireCrossing();
       failPendingAsks("the island shut down");
@@ -1036,6 +1077,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       // that stands waiting ends now, unacked.
       _down ??= Promise.resolve({ acked: false });
       _cutDown?.();
+      portsGone("island-down");
       slotAnswers.close();
       retireCrossing();
       worker.terminate();
