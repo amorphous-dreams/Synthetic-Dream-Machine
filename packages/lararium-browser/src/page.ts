@@ -17,5 +17,6 @@ export type { CustodyAsk, CustodyAnswer, BootCustodyVerdict } from "./browser-bo
 export type { HearthFloorRead } from "./browser-floor-read.js";
 export type { PageLife, PageLifeFeed } from "./browser-vessel-island-pool.js";
 export type { ProjectionSurfaceFrame } from "./open-browser-vessel.js";
+export type { WaitingFleetJoin } from "./browser-fleet-join.js";
 export type { CoherenceFrameWithRev } from "./wiki-coherence-frame.js";
 export type { ReturnLegVerdict } from "./surface-return-leg.js";

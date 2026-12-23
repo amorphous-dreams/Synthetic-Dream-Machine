@@ -39,14 +39,14 @@ test("RED codex-cli: the seed's tail names the one wake line as the command the 
   // RED before: pueo's Luna body read its bare line as text, never ran `lares spirit om`, and exited 0 in 25 s with no ah.
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   for (const doorsOnly of [false, true]) {
-    const argv = launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly }).argv;
+    const { argv, turn } = launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly });
     const dev = JSON.parse(argv.find((v) => v.startsWith("developer_instructions=")).slice("developer_instructions=".length));
     const tail = dev.slice(seed.length);
     assert.ok(tail.includes(`\`${LINE}\``), "the tail quotes the line itself");
     assert.match(tail, /Run it first/);
     assert.match(tail, /\bah\b/);
     assert.match(tail, /\bhum\b/);
-    assert.equal(argv.at(-1).split("\n").at(-1), LINE, "the prompt ends on the line, whole");
+    assert.equal(turn.split("\n").at(-1), LINE, "the prompt ends on the line, whole");
   }
 });
 
@@ -124,8 +124,7 @@ test("codex itself reads the seed, the wake and the bench's trusted config off t
 // forge body hears first name no work and open no turn, so they ride ahead of the line; nothing else may.
 test("ONE CARD: every launch's prompt ends on the one wake line, its om rendering the card; no code-composed card piece rides it", () => {
   for (const cap of ["claude-cli", "codex-cli"]) {
-    const argv = launchPlan({ cap, prompt: LINE }).argv;
-    const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
+    const prompt = launchPlan({ cap, prompt: LINE }).turn;
     assert.equal(prompt, cap === "codex-cli" ? codexTurnOf(LINE) : claudeTurnOf(LINE), "the prompt holds the line, byte for byte");
     // RED before: an `aim` sigil invited the body to open (and suspend) a turn, and two environment records rode two cards.
     assert.doesNotMatch(prompt, /lares=`aim`|operator-environment|Then read your stream/);
@@ -146,8 +145,7 @@ test("a Codex seat reads the whole project copy of the seed: the doc budget outg
 test("each cap hands the stream it serves and refuses a pin, a grant, an address or a work= line", () => {
   for (const cap of ["claude-cli", "codex-cli"]) {
     const plan = launchPlan({ cap, prompt: LINE });
-    const prompt = cap === "claude-cli" ? plan.argv[plan.argv.indexOf("-p") + 1] : plan.argv.at(-1);
-    assert.equal(prompt.split("\n").at(-1), LINE);
+    assert.equal(plan.turn.split("\n").at(-1), LINE);
     assert.deepEqual([plan.pet, plan.stream, plan.shrine, plan.bearing, plan.address], ["cold-reader", STREAM, OWN, "reader.cold.reads", "cold-reader/reader.cold.reads"]);
     assert.throws(() => launchPlan({ cap, prompt: `${LINE} work=lar:///w/x` }), /launch-prompt-malformed/);
     assert.throws(() => launchPlan({ cap, prompt: `${LINE} act=read-it` }), /launch-prompt-malformed/, "the act rides the record, never the line");
@@ -194,9 +192,9 @@ test("claude-cli starts `claude -p <its words, then the one line> --model <slug>
 });
 
 test("a summons naming no model passes no --model; the line rides as written", () => {
-  const argv = launchPlan({ cap: "claude-cli", prompt: LINE }).argv;
+  const { argv, turn } = launchPlan({ cap: "claude-cli", prompt: LINE });
   assert.ok(!argv.includes("--model"));
-  assert.equal(argv[argv.indexOf("-p") + 1].split("\n").at(-1), LINE);
+  assert.equal(turn.split("\n").at(-1), LINE);
 });
 
 test("a claude body launches with every tool admitted: one permission mode, no tool list (hospitality, never fetters)", () => {
@@ -305,7 +303,7 @@ test("the instance's stream appends to the log the launch names; a log that take
   const { exit } = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", "log=/srv/logs/a.log"], { ...deps, openLog: (file) => { opened.push(file); return "ignore"; } });
   assert.equal(exit, 0);
   assert.deepEqual(opened, ["/srv/logs/a.log"]);
-  assert.deepEqual(calls[0].opts.stdio, ["ignore", "ignore", "ignore"]);
+  assert.deepEqual(calls[0].opts.stdio.slice(1), ["ignore", "ignore"]);
   const shut = fakeSpawn();
   const refused = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp", "log=/srv/logs/a.log"], { spawn: shut.spawn, holdsDir: () => true, openLog: () => { throw new Error("EACCES"); } });
   assert.equal(refused.exit, 2);
@@ -357,7 +355,7 @@ test("codex-cli: a Codex seat wakes from the same one line, unwalled and answeri
   const plan = launchPlan({ cap: "codex-cli", prompt: LINE, model: "gpt-6.1-terra" });
   assert.equal(plan.bin, "codex");
   assert.deepEqual(plan.argv.slice(3, -1), ["-m", "gpt-6.1-terra", "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", "project_doc_max_bytes=65536", "--disable", "mcp_lazy_stdio_startup", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "-c", 'mcp_servers.lares.env_vars=["LAR_ROOT","LARES_SUMMONED","LARES_COMPOSE_FILE","COMPOSE_PROJECT_NAME"]', "-c", 'mcp_servers.lares.default_tools_approval_mode="approve"']);
-  assert.match(plan.argv.at(-1), /lares spirit om cold-reader/);
+  assert.match(plan.turn, /lares spirit om cold-reader/);
   assert.deepEqual(launchPlan({ cap: "codex-cli", prompt: LINE }).argv.slice(0, 2), ["exec", "-c"]);
 });
 
@@ -425,7 +423,7 @@ test("doors-only claude-cli mounts the lares server alone, keeps a shell narrowe
 });
 
 test("doors-only codex keeps its shell, mounts the lares server and stays out of danger-full-access", () => {
-  const argv = launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }).argv;
+  const { argv, turn } = launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true });
   const confs = argv.flatMap((a, i) => (argv[i - 1] === "-c" ? [a] : []));
   assert.ok(!confs.includes("features.shell_tool=false"), "a porch body holds Iris's CLI hand");
   assert.ok(confs.includes('mcp_servers.lares.command="lares"'));
@@ -437,7 +435,7 @@ test("doors-only codex keeps its shell, mounts the lares server and stays out of
   assert.ok(argv.includes("--ephemeral"), "no rollout file a shared home could read stale");
   assert.ok(!argv.includes("danger-full-access"));
   assert.equal(argv[argv.indexOf("-s") + 1], "read-only");
-  assert.equal(argv.at(-1), readerTurnOf(LINE));
+  assert.equal(turn, readerTurnOf(LINE));
   // A lanai reader holds a window onto the sea: Codex takes `--search` only before `exec`, and refuses it after.
   assert.ok(argv.indexOf("--search") >= 0 && argv.indexOf("--search") < argv.indexOf("exec"), "live web search rides before exec");
   assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE }).argv.includes("--search"), "the forge launch shape stays as it stood");
@@ -498,7 +496,7 @@ test("a launch with no named log holds nothing and names no log", async () => {
   const { calls, ...deps } = fakeSpawn();
   const { out } = await answer(["cap=claude-cli", `prompt=${LINE}`, `cwd=${mkdtempSync(join(tmpdir(), "bare-"))}`], deps);
   assert.equal(out.log, undefined);
-  assert.deepEqual(calls[0].opts.stdio, ["ignore", "ignore", "ignore"]);
+  assert.deepEqual(calls[0].opts.stdio.slice(1), ["ignore", "ignore"]);
 });
 
 test("a named log that takes no append refuses by its own name, and nothing starts", async () => {
@@ -647,15 +645,13 @@ test("a forge Codex launch over a stale wake hook refuses before anything starts
 });
 
 test("RED codex-cli: a forge launch opens the user turn on the goal words and ends it on the one wake line; a Claude body hears its own pair (goal.carries-the.turn)", () => {
-  const argv = launchPlan({ cap: "codex-cli", prompt: LINE }).argv;
-  const turn = argv.at(-1);
+  const { turn } = launchPlan({ cap: "codex-cli", prompt: LINE });
   assert.equal(turn, codexTurnOf(LINE));
   assert.ok(turn.startsWith(GOAL_WORDS) && turn.split("\n").at(-1) === LINE, "the goal words lead, the line closes whole");
   assert.match(turn, /create_goal/, "a goal set inside the run opens the next turn by itself");
-  assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(GOAL_WORDS)), "a porch body holds no bench, so it hears the reader's words");
-  const heard = launchPlan({ cap: "claude-cli", prompt: LINE }).argv;
-  assert.equal(heard[heard.indexOf("-p") + 1], claudeTurnOf(LINE), "a Claude body hears the same words, without the goal tool it lacks");
-  assert.ok(!launchPlan({ cap: "claude-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(CLAUDE_WORDS)), "a porch body holds no bench, so it hears the reader's words");
+  assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }).turn.includes(GOAL_WORDS), "a porch body holds no bench, so it hears the reader's words");
+  assert.equal(launchPlan({ cap: "claude-cli", prompt: LINE }).turn, claudeTurnOf(LINE), "a Claude body hears the same words, without the goal tool it lacks");
+  assert.ok(!launchPlan({ cap: "claude-cli", prompt: LINE, doorsOnly: true }).turn.includes(CLAUDE_WORDS), "a porch body holds no bench, so it hears the reader's words");
   assert.doesNotMatch(READER_WORDS, /branch|push|goal/, "words for a body with no bench name no branch");
 });
 
@@ -668,7 +664,7 @@ const NO_PACE = { pace: 0, sleep: async () => {} };
 test("RED carded launch: the turn is the words, the card whole, then the one line as the way to read it fresh; no word sends the body to run the line first", () => {
   for (const cap of ["codex-cli", "claude-cli"]) {
     const plan = launchPlan({ cap, prompt: LINE, card: CARD });
-    const turn = cap === "codex-cli" ? plan.argv.at(-1) : plan.argv[plan.argv.indexOf("-p") + 1];
+    const { turn } = plan;
     assert.equal(turn, (cap === "codex-cli" ? codexTurnOf : claudeTurnOf)(LINE, CARD));
     assert.ok(turn.startsWith(cap === "codex-cli" ? GOAL_WORDS : CLAUDE_WORDS), "the opening words lead");
     assert.ok(turn.includes(CARD), "the card rides whole");
@@ -689,11 +685,22 @@ test("a launch holding no card or a blank one opens on the one line; RED a doors
   for (const card of [null, "", "  \n"]) {
     const plan = launchPlan({ cap: "claude-cli", prompt: LINE, card });
     assert.equal(plan.carded, false);
-    assert.equal(plan.argv[plan.argv.indexOf("-p") + 1], claudeTurnOf(LINE));
+    assert.equal(plan.turn, claudeTurnOf(LINE));
   }
   const doors = launchPlan({ cap: "claude-cli", prompt: LINE, card: CARD, doorsOnly: true });
   assert.equal(doors.carded, true);
-  assert.equal(doors.argv[doors.argv.indexOf("-p") + 1], readerTurnOf(LINE, CARD));
+  assert.equal(doors.turn, readerTurnOf(LINE, CARD));
+});
+
+test("a card past the kernel's bound on one argument reaches a real body whole, and a command too long refuses by that name", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "full-card-"));
+  const card = "a full shrine ~ ".repeat(20_000);
+  const plan = { ...launchPlan({ cap: "claude-cli", prompt: LINE, card }), bin: process.execPath };
+  const heard = join(dir, "heard");
+  const copies = ["-e", `require("node:fs").copyFileSync("/dev/stdin", ${JSON.stringify(heard)})`];
+  await new Promise((resolve, reject) => { launch({ ...plan, argv: copies }, { cwd: dir }, { exited: resolve }).catch(reject); });
+  assert.equal(readFileSync(heard, "utf8"), claudeTurnOf(LINE, card));
+  await assert.rejects(launch({ ...plan, argv: [...copies, card] }, { cwd: dir }), /launch-words-too-long/);
 });
 
 test("the body's env carries the handed-card mark beside LARES_SUMMONED only where a card rode", async () => {
@@ -732,13 +739,13 @@ test("run reads the card before it starts the body and hands it whole; a dark ho
   const dir = mkdtempSync(join(tmpdir(), "card-run-"));
   const go = async (extra, card) => {
     const lines = []; const spawns = []; let reads = 0;
-    const spawn = (bin, argv) => { spawns.push(argv); const c = new EventEmitter(); c.pid = 9; c.unref = () => {}; queueMicrotask(() => c.emit("spawn")); return c; };
+    const spawn = (bin, argv, opts) => { spawns.push(readFileSync(opts.stdio[0], "utf8")); const c = new EventEmitter(); c.pid = 9; c.unref = () => {}; queueMicrotask(() => c.emit("spawn")); return c; };
     const exit = await run(["cap=claude-cli", `prompt=${LINE}`, `cwd=${dir}`, ...extra], { out: (l) => lines.push(l), spawn, card: { read: async () => { reads++; return card; }, looks: 2, ...NO_PACE } });
     return { exit, spawns, reads, out: JSON.parse(lines.at(-1)) };
   };
   const lit = await go([], { error: null, stdout: WHOLE });
   assert.equal(lit.exit, 0);
-  assert.equal(lit.spawns[0][lit.spawns[0].indexOf("-p") + 1], claudeTurnOf(LINE, CARD));
+  assert.equal(lit.spawns[0], claudeTurnOf(LINE, CARD));
   assert.equal((await go(["dry-run=true"], { error: null, stdout: WHOLE })).reads, 0);
   assert.equal((await go(["doors-only=true"], { error: null, stdout: WHOLE })).reads, 1);
 });

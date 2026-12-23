@@ -9,6 +9,9 @@
 import { waitForHouse } from "../packages/lararium-mesh/src/house-wait.ts";
 import { restOnDoor } from "./house-door-rest.mjs";
 import { execFile } from "node:child_process";
+import { mkdtempSync, openSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 /**
  * THE CODEX SEAT (forge-hand/codex.breathes-its.wake): Codex hands the model `developer_instructions`, while its `instructions` key
@@ -71,6 +74,19 @@ export const codexTurnOf = (line, card = null) => turnOf(GOAL_WORDS, line, card)
 export const claudeTurnOf = (line, card = null) => turnOf(CLAUDE_WORDS, line, card);
 export const readerTurnOf = (line, card = null) => turnOf(READER_WORDS, line, card);
 export const TURN_OF = Object.freeze({ "codex-cli": codexTurnOf, "claude-cli": claudeTurnOf });
+
+/**
+ * THE TURN RIDES STDIN: a card grows with its shrine, and Linux refuses any one argument over 128 KB (`spawn E2BIG`). Both `codex exec -`
+ * and `claude -p` read their opening turn from stdin. The words rest in a file already unlinked, so the body reads them whole
+ * whether or not its launcher still stands. Answers a descriptor for the child's stdin; the caller closes its own copy.
+ */
+export function turnFd(turn) {
+  const room = mkdtempSync(join(tmpdir(), "lares-turn-"));
+  try {
+    writeFileSync(join(room, "turn"), turn, { mode: 0o600 });
+    return openSync(join(room, "turn"), "r");
+  } finally { rmSync(room, { recursive: true, force: true }); }
+}
 
 /** What a launch tells its body about itself: the stream it serves, and whether its card came in hand. Every launcher says both. Pure. */
 export const bodyEnvOf = (plan) => ({ LARES_SUMMONED: plan.breath === null ? plan.pet : `${plan.pet}@${plan.breath}`, LARES_CARD_HANDED: plan.carded ? "1" : "" });

@@ -26,7 +26,7 @@
  *   ports.place / ports.close         page → vessel  `port:place` / `port:close` (the mirror's port road)
  *   mirrorInputs / readFloor          page → vessel  `read:mirror-inputs` / `read:floor`, answered by `reply`
  *   identity, wiki, connectionState   vessel → page  `status{vessel, connection}`
- *   the fleet-join door               page → vessel  `join:offer{text}` / `join:answer{text}`, answered by `reply`
+ *   the fleet-join door               page → vessel  `join:offer{text}` / `join:answer{text}` / `join:abandon{face}`, answered by `reply`
  *   a boot that stops                 vessel → page  `ended{why, refusal?}` (`store-owned`: another worker owns the store)
  *   the console door                  page → vessel  `verb{argv}`, answered by `reply` (`console-door.ts`: a held verb's exact
  *                                     path alone crosses, never a word past it, so no secret rides this message)
@@ -52,7 +52,7 @@
  * brokered port (`ceremony-protocol.ts`) straight to this vessel worker; the page mints that port's channel and keeps neither end.
  */
 import type {
-  BootCustodyVerdict, BrowserConnectionSnapshot, CoherenceFrameWithRev, PageLife, ProjectionSurfaceFrame,
+  BootCustodyVerdict, BrowserConnectionSnapshot, CoherenceFrameWithRev, PageLife, ProjectionSurfaceFrame, WaitingFleetJoin,
 } from "@lararium/browser/page";
 import type { CeremonyAskKind } from "./ceremony-protocol.js";
 import type { StandingWait } from "@lararium/mesh/nalu";
@@ -74,8 +74,9 @@ export interface VesselBoot {
   readonly relayUrl?: string;
   readonly floorCard?: string;
   readonly floorAnchor?: FloorAnchor;
-  /** The fleet-join landing's admit carriage (`toAdmitCarriage`), taken once off this tab's stash. */
-  readonly admitCarriage?: string;
+  /** The person's act to finish a join whose answer this browser keeps: the face it joins. The session wears that face, and the
+   *  vessel lights on the kept answer (`browserFleetJoinKept`). */
+  readonly finishJoin?: string;
   /** THE FOUNDING ACT (the page's founding door, an act on its own surface, never a URL): this person asks the vessel to found a face of its own over its veil floor. Absent, the
    *  vessel stays at its floor until a fleet join overlays a face. */
   readonly foundFace?: true;
@@ -95,6 +96,8 @@ export interface VesselStatus {
   /** The face (PersonaGroup) the session wears once admitted, public: the tab keeps it as its own selection. */
   readonly face?: string;
   readonly floor?: VesselFloor;
+  /** Every fleet join that waits in this browser, whole each time: read before any unlock, and again as one moves. */
+  readonly joins?: readonly WaitingFleetJoin[];
   readonly seedRest?: SeedRest;
   /** The key class of a passkey wrap, where `seedRest` reads `wrapped-prf`. */
   readonly seedWrapClass?: string;
@@ -122,7 +125,8 @@ export type FleetRootFileReply = { readonly kind: "offer" | "answer" | "seat-req
 export type FleetSeatLandReply = { readonly kind: "seat-kept"; readonly face: string };
 /** The active wiki's working layer as this vessel mounted it: the slug, and the document the vessel's composite reads it from. */
 export type WorkingLayerReadingReply = { readonly kind: "working-layer"; readonly slug: string; readonly bagId: string; readonly documentUrl: string | null };
-export type JoinAnswerReply = { readonly kind: "landed"; readonly carriage: string; readonly signerDid: string; readonly face: string };
+export type JoinAnswerReply = { readonly kind: "landed"; readonly signerDid: string; readonly face: string };
+export type JoinAbandonReply = { readonly kind: "abandoned"; readonly face: string };
 
 export type PageToVessel =
   /** `protocol` names the build's message table by its hash (`VESSEL_PROTOCOL`); a vessel that holds another refuses `protocol-skew`.
@@ -144,6 +148,8 @@ export type PageToVessel =
   | { readonly t: "read:floor"; readonly callId: string; readonly baseUrl: string }
   | { readonly t: "join:offer"; readonly callId: string; readonly text: string; readonly abandonPending: boolean }
   | { readonly t: "join:answer"; readonly callId: string; readonly text: string }
+  /** The person abandons the join that waits for `face`: its pending record goes, by that face's own unlock. */
+  | { readonly t: "join:abandon"; readonly callId: string; readonly face: string }
   // ── leaf-fleet (Leaf-Wright): the fleet-join door's ROOT-HOLDER half. Files in, files out; the vessel asks the face's ward by the ceremony door. ──
   | { readonly t: "fleet-root:faces"; readonly callId: string }
   | { readonly t: "fleet-root:offer"; readonly callId: string; readonly personaGroup: string }
@@ -223,6 +229,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "read:floor": { callId: 1, baseUrl: 1 },
     "join:offer": { callId: 1, text: 1, abandonPending: 1 },
     "join:answer": { callId: 1, text: 1 },
+    "join:abandon": { callId: 1, face: 1 },
     "fleet-root:faces": { callId: 1 },
     "fleet-root:offer": { callId: 1, personaGroup: 1 },
     "fleet-root:answer": { callId: 1, personaGroup: 1, text: 1 },
@@ -257,9 +264,9 @@ export const VESSEL_PROTOCOL_TABLE = {
   records: {
     VesselBoot: {
       idbName: 1, hostId: 1, wikiId: 1, genesisSeed: 1, genesisCasBaseUrl: 1, daemonWorkerUrl: 1, workerScriptUrl: 1,
-      relayUrl: 0, floorCard: 0, floorAnchor: 0, admitCarriage: 0, foundFace: 0,
+      relayUrl: 0, floorCard: 0, floorAnchor: 0, finishJoin: 0, foundFace: 0,
     } satisfies StructTable<VesselBoot>,
-    VesselStatus: { custody: 0, face: 0, floor: 0, seedRest: 0, seedWrapClass: 0, connection: 0, rest: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
+    VesselStatus: { custody: 0, face: 0, floor: 0, joins: 0, seedRest: 0, seedWrapClass: 0, connection: 0, rest: 0, vessel: 0 } satisfies StructTable<VesselStatus>,
     VesselError: { name: 1, message: 1, refusal: 0 } satisfies StructTable<VesselError>,
   },
   laws: [
@@ -288,7 +295,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-7a753dc02dc2ab27d62ef3e2768c9d4cf149705eb6ff9080de9153a645968571";
+export const VESSEL_PROTOCOL = "sha256-a26428d45474e88306b74800aa80afb00aea7edc2b665d36cf5b5993006ebff5";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

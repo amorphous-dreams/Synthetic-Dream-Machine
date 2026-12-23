@@ -179,7 +179,7 @@ export interface SlotDocResolver {
   /** The ONE draft resolver: `slotDoc(slug, "draft")`, minting on absent — never null. */
   draft(slug: string): Promise<SlotDoc>;
   /** The anon-veil lift (`anon-lift`): everything this vessel minted at the floor moves under the seated face. Idempotent. */
-  liftFloor(opts?: { /** Heard once the face's own entries stand, before the pass turns to the old documents. */ readonly landed?: () => void }): Promise<LiftResult>;
+  liftFloor(opts?: { /** Heard once the face's own entries stand, before the pass turns to the lifted documents. */ readonly landed?: () => void }): Promise<LiftResult>;
 }
 
 type RecipeTrace = { readonly wikiDocId: string; readonly libraryBagDocIds: readonly string[] };

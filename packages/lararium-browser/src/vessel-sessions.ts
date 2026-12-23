@@ -187,6 +187,12 @@ export interface VesselHouseOptions<V extends LitVessel> {
    * every later session as it stands.
    */
   readonly relightsFor?: (face: string) => boolean;
+  /**
+   * Whether this store's boot record names `face`: a face some session may wear. A tree that stands for a face the record names
+   * nowhere belongs to a join still under way, so any session may take it up by its own unlock of that face. Absent, every
+   * standing tree reads as a worn face's.
+   */
+  readonly recordNames?: (face: string) => Promise<boolean>;
   /** How many routes one admission tries. A count, never a clock. Default `ATTEMPT_BUDGET` (five, `askRoutes`). */
   readonly attempts?: number;
   readonly mint?: () => string;
@@ -738,11 +744,11 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
     },
 
     /**
-     * A fleet join's face, stood under the session's own fence: the offer's PersonaGroup must be the face the session wears,
-     * or a face this browser holds no tree for (a new face, whose first slot binds by this session's own route). Any other face
-     * refuses `face-not-worn` before an ask or a write. The key the bind seats belongs to this session and drops with it.
+     * Open the tree of a face a fleet join already bound here, by this session's own unlock of it: the face the session wears, or
+     * one the boot record names nowhere (a join an earlier page or another tab began). A face the record names for another session
+     * refuses `face-not-worn` before an ask. Answers false where no tree stands. The key it seats drops with the session.
      */
-    async joinFace(sessionId: string, group: string, ask: (question: HouseAsk) => Promise<CustodyAnswer>): Promise<void> {
+    async openJoinee(sessionId: string, group: string, ask: (question: HouseAsk) => Promise<CustodyAnswer>): Promise<boolean> {
       const s = sessionOf(sessionId);
       if (s.admission !== "admitted") throw new VesselSessionRefused("session-unadmitted");
       if (switching.has(sessionId)) throw new VesselSessionRefused("session-switching");
@@ -751,19 +757,33 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
       const mine = seatedOf(sessionId);
       const status = await act(sessionId, readFaceCustody(opts.idbName, face), true);
       if (status.reading === "unreadable") throw new VesselSessionRefused("custody-unreadable", status.why);
-      if (status.reading === "absent") {
-        const route = await act(sessionId, ask({ kind: "bind-first", why: "face-secret-mint-due", face }));
-        if (route === null) throw new VesselSessionRefused("admission-declined");
-        // A face's first slot binds a human route: a passkey binds beside one, never alone.
-        if (route.kind === "passkey") throw new FaceCustodyRefused("passkey-alone-refused");
-        mine.add(face);
-        await act(sessionId, bindFirstFaceSlot(opts.idbName, face, route), true).catch((e: unknown) => { throw named(e); });
-        await act(sessionId, bindPlaceBesideFace(route), true).catch((e: unknown) => { throw named(e); });
-        return;
+      if (status.reading === "absent") return false;
+      const own = s.face === face || mine.has(face);
+      if (!own && (opts.recordNames === undefined || await act(sessionId, opts.recordNames(face)))) {
+        throw new VesselSessionRefused("face-not-worn", "a fleet join joins the face its session wears, or one no session wears yet");
       }
-      if (s.face !== face && !mine.has(face)) throw new VesselSessionRefused("face-not-worn", "a fleet join joins the face its session wears, or a new one");
-      // The session proves its own unlock of the face before any write, where this thread holds no key for it.
-      if (!faceCustodyHeld(opts.idbName, face)) { mine.add(face); await askOwnFaceUnlock(sessionId, face, ask); }
+      // The session proves its own unlock of the face before any write, where it holds no key for it.
+      if (!own || !faceCustodyHeld(opts.idbName, face)) {
+        mine.add(face);
+        try { await askOwnFaceUnlock(sessionId, face, ask); } catch (e) { if (!own) mine.delete(face); throw e; }
+      }
+      return true;
+    },
+
+    /**
+     * A fleet join's face, stood under the session's own fence: a face this browser holds no tree for binds its first slot by this
+     * session's own route; a standing tree opens by `openJoinee`'s law. The key the bind seats belongs to this session and drops with it.
+     */
+    async joinFace(sessionId: string, group: string, ask: (question: HouseAsk) => Promise<CustodyAnswer>): Promise<void> {
+      if (await this.openJoinee(sessionId, group, ask)) return;
+      const face = checkFaceName(group);
+      const route = await act(sessionId, ask({ kind: "bind-first", why: "face-secret-mint-due", face }));
+      if (route === null) throw new VesselSessionRefused("admission-declined");
+      // A face's first slot binds a human route: a passkey binds beside one, never alone.
+      if (route.kind === "passkey") throw new FaceCustodyRefused("passkey-alone-refused");
+      seatedOf(sessionId).add(face);
+      await act(sessionId, bindFirstFaceSlot(opts.idbName, face, route), true).catch((e: unknown) => { throw named(e); });
+      await act(sessionId, bindPlaceBesideFace(route), true).catch((e: unknown) => { throw named(e); });
     },
 
     /** Run one custody act of `face` under the session's fence: only the face the session wears, or one its own act seated. */

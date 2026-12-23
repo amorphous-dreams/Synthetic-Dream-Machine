@@ -6,6 +6,7 @@
  * Kit: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane, first slice.
  */
 
+import { READS_IN_FLIGHT, sideBySide } from "./side-by-side.js";
 import { sha256HexBytesSync } from "./crypto.js";
 import { ownEntry, hasOwnEntry, isPrototypeKey } from "./stored-value.js";
 import { canonText, isPlainObject, FloorEnvelopeRefusal } from "./floor-envelope.js";
@@ -352,9 +353,6 @@ function envelopeFault(error: unknown): FloorResolveFault {
   return { refusal: code as FloorResolveRefusal, reason: error instanceof Error ? error.message : String(error) };
 }
 
-/** How many envelope reads one floor mount holds open at once. */
-export const FLOOR_READS_IN_FLIGHT = 32;
-
 /**
  * MOUNT A FLOOR BY ITS INDEXES (floor-design §18 G3): verify the manifest against its CID, then for each slug read the record
  * index the manifest names, verified by its CID. No ordinary envelope opens here: each bag opens a record on its first full read.
@@ -373,26 +371,15 @@ export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (ci
     const { manifest } = opened;
     const indexes: Record<string, FloorIndex> = {};
     const boots: Record<string, Record<string, LarTiddlerRecord>> = {};
-    // THE READS RUN SIDE BY SIDE, `FLOOR_READS_IN_FLIGHT` at most: a browser's file read costs milliseconds each, and a boot set
-    // holds over a thousand. The records land in the index's own order, and the first fault in that order names the refusal.
+    // The records land in the index's own order, and the first fault in that order names the refusal.
     const openInto = async (slug: string, wanted: ReadonlyArray<readonly [string, FloorIndexEntry]>): Promise<FloorResolveFault | null> => {
-      const opened: Array<LarTiddlerRecord | FloorResolveFault> = new Array(wanted.length);
-      let next = 0, faulted = false;
-      const lane = async (): Promise<void> => {
-        while (next < wanted.length && !faulted) {
-          const at = next++;
-          const [title, entry] = wanted[at]!;
-          const bytes = await resolveByCid(entry.cid);
-          if (!bytes) opened[at] = { refusal: "floor-envelope-pending", reason: `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches` };
-          else try { opened[at] = openIndexedEnvelope(bytes, title, entry); }
-          catch (error) { const fault = envelopeFault(error); opened[at] = { refusal: fault.refusal, reason: `${slug}: ${title}: ${fault.reason}` }; }
-          if ("refusal" in opened[at]!) faulted = true;
-        }
-      };
-      await Promise.all(Array.from({ length: Math.min(FLOOR_READS_IN_FLIGHT, wanted.length) }, lane));
-      for (let at = 0; at < wanted.length; at++) {
-        const record = opened[at];
-        if (record === undefined) continue;
+      const opened = await sideBySide(wanted, READS_IN_FLIGHT, async ([title, entry]): Promise<LarTiddlerRecord | FloorResolveFault> => {
+        const bytes = await resolveByCid(entry.cid);
+        if (!bytes) return { refusal: "floor-envelope-pending", reason: `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches` };
+        try { return openIndexedEnvelope(bytes, title, entry); }
+        catch (error) { const fault = envelopeFault(error); return { refusal: fault.refusal, reason: `${slug}: ${title}: ${fault.reason}` }; }
+      });
+      for (const [at, record] of opened.entries()) {
         if ("refusal" in record) return record;
         boots[slug]![wanted[at]![0]] = record;
       }

@@ -283,6 +283,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
             fields: fieldsOf(entry.record) }, port.shape);
           return { title: value.title, seq: value.seq ?? 0, fields: value.fields as Record<string, string>, omitted: [...value.omitted] };
         });
+        const omitted = new Map(records.map(record => [record.title, record.omitted]));
         const snapshot = log.openSnapshot(port.shape, records, msg.maxBatchBytes, port.baseSeq);
         log.finishSnapshot(reservation.snapshotId);
         port.snapshotId = snapshot.snapshotId;
@@ -292,7 +293,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
             baseCursor: log.cursorOf(port.shape, snapshot.baseSeq), i: chunk.i, n: chunk.n,
             records: chunk.records.map(record => ({ title: record.title, seq: record.seq ?? 0,
               fields: { ...record.fields },
-              omitted: records.find(item => item.title === record.title)?.omitted ?? [],
+              omitted: omitted.get(record.title) ?? [],
               ...(record.deleted ? { deleted: true as const } : {}) })) }));
         }
         finish(port);

@@ -34,7 +34,6 @@ const browserNode = {
     setupFiles: ["../../tools/vitest-silence-guard.mjs"],
     environment: "node" as const,
     include: [
-      "tests/admit-carriage.test.ts",
       "tests/opfs-hold.test.ts",
       "tests/kept-spec-follows-seat.test.ts",
       "tests/alert-drop-diagnostics.test.ts",

@@ -9,15 +9,17 @@
  *   LAND     read the answer under the root key the KEPT offer named, land the face's address secret and the
  *            face's record, and hand back the admit the answer carried. The caller boots the vessel on it, as the
  *            admit door does; the gate pin and the canon list ride INSIDE the root's signature.
- *   SETTLE   once that boot stands, the landed join leaves. Until then the same answer lands again, so a boot
- *            that never came up retries from the same paste.
+ *   KEEP     the landed answer rests in the pending join, sealed under the face's own tree, until the face's vessel stands
+ *            (`browserFleetJoinSettle`) or the person abandons the join. A reload, a failed boot or another tab reads the admit
+ *            off it (`browserFleetJoinKept`), with nothing pasted again.
  *
  * The request composes through the one composer the node's door uses (`composeFleetJoinRequest`), and the admit
  * reads through the one reader (`carriedAdmitOfFleetJoin`), so a browser and a node spell one join alike. This
  * browser receives no root bytes.
  *
- * WHAT RESTS WHERE: face keys, the face's tag secret, the pending join and address secret rest under the slot tree in `keystore`;
- * signed public records and dials rest in the fleet-join store.
+ * WHAT RESTS WHERE: face keys, the face's tag secret, the pending join (its landed answer included) and address secret rest under
+ * the slot tree in `keystore`; signed public records and dials rest in the fleet-join store. So does one clear line per waiting
+ * join (`waits:<group>`): the face's public name and which half the join waits on, so a page reads it before any unlock.
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/face-proof#/the-chain · lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings
  */
@@ -39,10 +41,10 @@ import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { type VesselFaceKeyCustody } from "@lararium/mesh/face-authority-door";
 import { carriedAdmitOfFleetJoin, type CarriedAdmitPayload } from "@lararium/keyhive";
 import {
-  FLEET_JOIN_STORE, idbGet, openVesselIdb,
+  FLEET_JOIN_STORE, idbDelete, idbGet, idbKeys, idbPut, openVesselIdb,
 } from "./browser-vessel-identity.js";
 import { readKeystoreRecord, withCustodyRecords } from "./browser-custody.js";
-import { heldFaces } from "./browser-face-custody.js";
+import { faceTreeStands, heldFaces } from "./browser-face-custody.js";
 import { browserFaceAtom, browserVesselFaceTagDoor, faceAddressSecretRecord, type BrowserTagDoorWard } from "./browser-face-atom.js";
 
 /** A fleet join this browser refused, by name: a mesh reader's refusal, or this door's own. */
@@ -65,8 +67,25 @@ export type KeptFleetJoinDial = Pick<FleetJoinHearthDial, "charter" | "admit" | 
 /** The record a face's kept dial rests at in the fleet-join store. */
 export const dialRecord = (personaGroup: string): string => `dial:${personaGroup}`;
 
-/** What this browser keeps while its join stands pending; `landed` once its answer landed, awaiting the boot. */
-interface PendingJoin { readonly offer: FleetJoinOffer; readonly request: FleetJoinRequest; readonly sealSecret: string; readonly landed?: true }
+/** What this browser keeps while its join stands pending; `landed` holds the answer that landed, awaiting the face's boot. */
+interface PendingJoin { readonly offer: FleetJoinOffer; readonly request: FleetJoinRequest; readonly sealSecret: string; readonly landed?: FleetJoinAnswer }
+
+/** A join that waits here, as a page may read it with every face locked: the face it joins, and what it waits on (the root
+ *  holder's `answer` still to come, or the face's own `boot` over an answer already kept). */
+export interface WaitingFleetJoin { readonly face: string; readonly waitsOn: "answer" | "boot" }
+const WAITS_PREFIX = "waits:";
+const waitsRecord = (personaGroup: string): string => `${WAITS_PREFIX}${personaGroup}`;
+const sayWaits = (idbName: string, join: WaitingFleetJoin): Promise<void> =>
+  withDb(idbName, (db) => idbPut(db, FLEET_JOIN_STORE, waitsRecord(join.face), join));
+
+/** Every join that waits in this browser, read with no unlock. A face whose tree left (a cleared face) waits on nothing. */
+export async function browserFleetJoinsWaiting(idbName: string): Promise<WaitingFleetJoin[]> {
+  const kept = await withDb(idbName, async (db) => Promise.all((await idbKeys(db, FLEET_JOIN_STORE)).filter((k) => k.startsWith(WAITS_PREFIX))
+    .map((k) => idbGet<WaitingFleetJoin>(db, FLEET_JOIN_STORE, k))));
+  const out: WaitingFleetJoin[] = [];
+  for (const join of kept) if (join && await faceTreeStands(idbName, join.face)) out.push(join);
+  return out;
+}
 
 async function withDb<T>(idbName: string, act: (db: IDBDatabase) => Promise<T>): Promise<T> {
   const db = await openVesselIdb(idbName);
@@ -141,7 +160,7 @@ export async function browserFleetJoinRequest(opts: {
   const pending = await readPending(idbName, offer.personaGroup);
   if (pending !== null) {
     const kept = readFleetJoinRequest(pending.request, offer);
-    if (!isRefusal(kept)) return kept;
+    if (!isRefusal(kept)) { await sayWaits(idbName, { face: offer.personaGroup, waitsOn: pending.landed ? "boot" : "answer" }); return kept; }
     throw new BrowserFleetJoinRefused("join-pending", "another fleet join stands pending for this face in this browser; land its answer, or abandon it.");
   }
   const atom = await browserFaceAtom(idbName, offer.personaGroup);
@@ -166,18 +185,20 @@ export async function browserFleetJoinRequest(opts: {
     await withCustodyRecords(idbName, async (records) => {
       if (await records.read(pendingRecord(offer.personaGroup)) !== undefined) throw new BrowserFleetJoinRefused("join-pending", "another fleet join for this face came to stand pending in this browser meanwhile.");
       await records.write(pendingRecord(offer.personaGroup), kept);
+      await sayWaits(idbName, { face: offer.personaGroup, waitsOn: "answer" });
     });
     return request;
   } finally { seal.secret.fill(0); }
 }
 
-/** Clear the pending record inside one transaction, when `keep` reads it as the one to clear; answers whether it went. */
+/** Clear the pending record and its waiting line in one custody act, when `clear` reads it as the one to clear; answers whether it went. */
 function clearPendingWhere(idbName: string, personaGroup: string, clear: (p: PendingJoin) => boolean): Promise<boolean> {
   return withCustodyRecords(idbName, async (records) => {
     const p = await records.read(pendingRecord(personaGroup)) as PendingJoin | undefined;
-    if (!p || !clear(p)) return false;
-    await records.delete(pendingRecord(personaGroup));
-    return true;
+    if (p && !clear(p)) return false;
+    if (p) await records.delete(pendingRecord(personaGroup));
+    await withDb(idbName, (db) => idbDelete(db, FLEET_JOIN_STORE, waitsRecord(personaGroup)));
+    return p !== undefined;
   });
 }
 
@@ -195,7 +216,7 @@ export async function browserFleetJoinAbandon(idbName = "lares:vessel", personaG
 
 /**
  * Land an answer: read it under the root key the kept offer named, land the face's address secret and its record,
- * and hand back the admit it carried for the vessel's boot. The pending join stays, marked landed, until
+ * and hand back the admit it carried for the vessel's boot. The pending join stays and keeps the answer until
  * `browserFleetJoinSettle` once the boot stands: the same answer lands again meanwhile, and a standing secret or
  * record under other bytes refuses untouched. The custody act lock holds the cross-store order.
  */
@@ -236,7 +257,7 @@ export async function browserFleetJoinLand(opts: { readonly answer: unknown; rea
         throw new BrowserFleetJoinRefused("record-other", "this browser holds that face's record under another root key.");
       }
       // Cross-store order: check all standing records, seal the secret, commit public record and dial together,
-      // then mark pending landed. Any stop leaves the same answer ready to land again.
+      // then keep the answer in the pending join. Any stop leaves the same answer ready to land again.
       await records.write(secretRecord, addressSecret);
       await withDb(idbName, (db) => inOneTransaction<void>(db, FLEET_JOIN_STORE, (os, _refuse, done) => {
         os.put({ personaGroup: answer.personaGroup, rootKey: offer.rootKey, certificates: answer.certificates, grants: answer.grants }, recordKey);
@@ -244,10 +265,21 @@ export async function browserFleetJoinLand(opts: { readonly answer: unknown; rea
         if (hearth !== null) os.put({ charter: hearth.charter, admit: hearth.admit, carriage: hearth.carriage } satisfies KeptFleetJoinDial, dialRecord(answer.personaGroup));
         done(undefined);
       }));
-      await records.write(pendingRecord(offer.personaGroup), { ...p, landed: true } satisfies PendingJoin);
+      await records.write(pendingRecord(offer.personaGroup), { ...p, landed: answer } satisfies PendingJoin);
+      await sayWaits(idbName, { face: offer.personaGroup, waitsOn: "boot" });
     });
   } finally { addressSecret.fill(0); }
   return { answer, admit };
+}
+
+/** The admit of the answer this browser kept for `personaGroup`, or null where none landed (or its join ended). The answer read
+ *  under the root key when it landed, and rests sealed under the face's own key since. */
+export async function browserFleetJoinKept(idbName: string, personaGroup: string): Promise<CarriedAdmitPayload | null> {
+  const landed = (await readPending(idbName, personaGroup))?.landed;
+  if (landed === undefined) return null;
+  const admit = carriedAdmitOfFleetJoin(landed);
+  if (isRefusal(admit)) throw new BrowserFleetJoinRefused(admit.refusal, "the kept answer's device edge does not found this face.");
+  return admit;
 }
 
 /** The boot on a landed join stands: the pending join leaves. Answers whether a landed join stood; a join whose
@@ -255,6 +287,6 @@ export async function browserFleetJoinLand(opts: { readonly answer: unknown; rea
 export async function browserFleetJoinSettle(idbName = "lares:vessel", personaGroup?: string): Promise<boolean> {
   const groups = personaGroup === undefined ? await pendingGroups(idbName) : [personaGroup];
   let settled = false;
-  for (const group of groups) if (await clearPendingWhere(idbName, group, (p) => p.landed === true)) settled = true;
+  for (const group of groups) if (await clearPendingWhere(idbName, group, (p) => p.landed !== undefined)) settled = true;
   return settled;
 }

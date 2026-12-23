@@ -34,7 +34,7 @@ test("V1 RED the pinned protocol reads the declared table's own address", async 
 test("V2 RED the hash derives from the declared table alone: a removed field moves it, and so does each other change; CONTROL: a copy, a key order and a second call move nothing", async () => {
   const here = await protocolAddressOf(VESSEL_PROTOCOL_TABLE);
   const helloFieldGone = await protocolAddressOf(moved((t) => { delete t.pageToVessel["hello"]!["resume"]; }));
-  const bootInputGone = await protocolAddressOf(moved((t) => { delete t.records["VesselBoot"]!["admitCarriage"]; }));
+  const bootInputGone = await protocolAddressOf(moved((t) => { delete t.records["VesselBoot"]!["finishJoin"]; }));
   const field = await protocolAddressOf(moved((t) => { t.pageToVessel["hello"]!["oneMore"] = 0; }));
   const flag = await protocolAddressOf(moved((t) => { t.pageToVessel["hello"]!["face"] = 1; }));
   const law = await protocolAddressOf(moved((t) => { t.laws.push("a meaning that changed under one shape"); }));

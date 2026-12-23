@@ -96,7 +96,7 @@ export const HANDLE_BOOK_STORE      = "handle-book";         // "snapshot" → H
 // The optional PRF wrap uses the persona's `h${N}` key; custody still gates the root record.
 export const SEED_WRAP_STORE        = "seed-wrap";           // face-root/<PersonaGroup> → SeedWrapRecord
 // The fleet-join store carries signed public material for each joined face.
-export const FLEET_JOIN_STORE       = "fleet-join";          // `record:${group}` · `dial:${group}`
+export const FLEET_JOIN_STORE       = "fleet-join";          // `record:${group}` · `dial:${group}` · `waits:${group}`
 
 /** A seed wrap's key: the face's PersonaGroup, the root it rides beside. */
 function seedWrapKey(face: string): string { return `face-root/${face}`; }
