@@ -501,7 +501,7 @@ export async function land(open, hands) {
 
 async function walkCrest(open, hands) {
   if (open.ask?.sweep === true) return sweepLand(open, hands);
-  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, now = () => new Date(), shore = SHORE } = hands;
+  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, aside = benchInForge, now = () => new Date(), shore = SHORE } = hands;
   const asked = open.ask?.heads ?? [];
   let heads = asked;
   // THE CREST NAMES ITS SEAT: the (forge, repo) its heads ride; a crest naming none lands nothing and says so.
@@ -624,6 +624,11 @@ async function walkCrest(open, hands) {
       catch (error) { return await answerBoth({ outcome: "refused", why: `the witness fleet reads red: ${lastLine(error)}`, gates }); }
       if (gates.host.length) return await answerBoth({ outcome: "held", gate: gates.host.join(" "), seat: HOST_SEAT, why: `the change touches tools/, and ${gates.host.join(", ")} runs only at a host seat`, gates });
     }
+    // THE LAST LOOK BEFORE THE PUSH: a hand may set a head aside while its crest builds, and the push is the last joint where that
+    // still stops it. The crest refuses naming no culprit, so the gates bisect it and the rest crest again without that head.
+    const dropped = [];
+    for (const h of heads) { const why = asideWhyOf(await aside(at, h.branch), h.sha); if (why) dropped.push(`the crest drops ${h.branch}@${h.sha}, ${why}`); }
+    if (dropped.length) return await answerBoth({ outcome: "refused", why: dropped.join(" · "), gates });
     try { await git(["-C", bench, "push", "origin", `HEAD:refs/heads/${trunk}`]); }
     catch (error) {
       throwIfNoRoom(error);
@@ -828,12 +833,13 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   // The era and each repo's trunk ride the forge wiki, the records kilo's talos pass reads; the trunk reads where a crest names no target.
   const era = () => readForgeEra();
   const trunk = (at) => readForgeTrunk(at);
+  const aside = benchInForge;
   const rewake = async (stream, sha) => {
     const live = await doorRead(stream, "forge");
     const fields = rewakeFieldsOf(live?.fields, sha);
     if (fields !== null) await put(stream, fields);
   };
-  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, sweepCi, crests, notify, bake, rewake, era, trunk };
+  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, sweepCi, crests, notify, bake, rewake, era, trunk, aside };
 }
 
 /** One record through the door, `{ fields, hash }`, or null where the wiki holds none. */

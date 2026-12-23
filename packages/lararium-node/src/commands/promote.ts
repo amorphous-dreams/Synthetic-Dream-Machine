@@ -21,6 +21,8 @@ import { vesselHeldHomes } from "../held-git.js";
 export async function runPromoteVerb(opts: {
   repo: Repo; catalogUrl?: string; face?: number; action: PromoteCommandRequest["action"];
   args: Readonly<Record<string, unknown>>; casDir: string; restartWiki?: (wiki: string) => Promise<void>;
+  /** The place's daemon document, which names the herm's working layer. */
+  place?: () => Promise<LarDoc | null | undefined>;
   /** The face's ward route for this act: a herm commit and a kāpae-lower sign under it alone (seat-harness#/the-ward). */
   ward?: WardCredential;
 }): Promise<Record<string, unknown>> {
@@ -48,7 +50,7 @@ export async function runPromoteVerb(opts: {
   const who = { kind: "hand" as const, id: signer.key };
   const promotionsFor = (wiki: string) => promotions({ wiki, ...nodePromoteStores(group), who,
     items: async () => {
-      if (wiki !== DAEMON_WIKI_SLUG) return promoteWikiItems({ repo: opts.repo, catalog: () => catalog.doc() })(wiki);
+      if (wiki !== DAEMON_WIKI_SLUG) return promoteWikiItems({ repo: opts.repo, catalog: () => catalog.doc(), place: opts.place ?? (async () => { throw new PromoteRefused("place-unread", `this door holds no place document, and it names ${wiki}'s working layer`); }) })(wiki);
       const stageUrl = kahuaPlaneUrl(projection, group);
       if (!stageUrl) return [];
       const stage = await opts.repo.find<LarDoc>(stageUrl as never);

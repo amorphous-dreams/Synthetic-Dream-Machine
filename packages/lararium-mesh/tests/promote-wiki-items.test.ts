@@ -10,9 +10,10 @@ import {
   makeIslandRepo, materializeSharedLarDoc, storedLarRecord, wikiBagUri, wikiSlotUri, type LarDoc,
 } from "../src/index.js";
 import { generateAutomergeUrl } from "@automerge/automerge-repo";
+import { floorSlotTitle } from "../src/device-daemon-docs.js";
 import { promoteWikiItems } from "../src/promote-wiki-items.js";
 
-async function world() {
+async function world(edit?: (working: Record<string, unknown>) => void) {
   const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
   const urlOf = () => generateAutomergeUrl();
   const [canonUrl, workingUrl, otherUrl] = [urlOf(), urlOf(), urlOf()];
@@ -23,16 +24,27 @@ async function world() {
   working.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["notes/b"] = storedLarRecord("notes/b", { text: "words", type: "text/vnd.tiddlywiki" }, "t"); });
   // The store carries a list field as an array, so the record stands typed past storedLarRecord's string fields.
   working.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/act"] = storedLarRecord("rites/act", { text: "<$action-setfield $tiddler=\"x\" text=\"y\"/>", tags: ["$:/tags/StartupAction", "a spaced tag"] } as unknown as Record<string, string>, "t"); });
+  if (edit) working.change((d: LarDoc) => { edit(d.tiddlers as Record<string, unknown>); });
   other.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/foreign"] = storedLarRecord("rites/foreign", { text: "x", "module-type": "startup" }, "t"); });
   const catalog = { tiddlers: {
     [wikiBagUri("garden")]: storedLarRecord(wikiBagUri("garden"), { text: canonUrl }, "t"),
     [wikiSlotUri("garden", "working")]: storedLarRecord(wikiSlotUri("garden", "working"), { text: workingUrl }, "t"),
     [wikiBagUri("other")]: storedLarRecord(wikiBagUri("other"), { text: otherUrl }, "t"),
   } } as unknown as LarDoc;
-  return promoteWikiItems({ repo, catalog: () => catalog });
+  const place = { tiddlers: { [floorSlotTitle("herm", "working")]: storedLarRecord(floorSlotTitle("herm", "working"), { text: workingUrl }, "t") } } as unknown as LarDoc;
+  return promoteWikiItems({ repo, catalog: () => catalog, place: async () => place });
 }
 
 describe("a wiki's own items", () => {
+  test("a deleted tiddler offers nothing, and hides the copy beneath it", async () => {
+    const items = await (await world((working) => { working["rites/a"] = { tiddler: { title: "rites/a" }, meta: { deleted: true } }; }))("garden");
+    expect(items.map((i) => i.title).sort()).toEqual(["notes/b", "rites/act"]);
+  });
+
+  test("the herm's items answer from the working layer its place names, though the face's catalog names none", async () => {
+    expect((await (await world())("herm")).map((i) => i.title).sort()).toEqual(["notes/b", "rites/act"]);
+  });
+
   test("RED: the garden's canon and working bags answer their tiddlers with title, text and the remaining fields; CONTROL: another wiki's bag never answers here", async () => {
     const items = await (await world())("garden");
     expect(items.map((i) => i.title).sort()).toEqual(["notes/b", "rites/a", "rites/act"]);

@@ -1,13 +1,13 @@
 /**
- * `lares shore` reaches BOTH islands that mount a disk shore.
+ * `lares shore` reaches EVERY island that mounts a disk shore.
  *
- * The active wiki's island answers the shore verb through `wiki-act`; the daemon island mounts a projector
+ * The vessel names them (`shore-islands`). Each wiki's island answers the shore verb through `wiki-act`, by name; the daemon island mounts a projector
  * of its own (the daemon wiki's working layer, crossroads) and answers the verb itself. A pending removal
  * the daemon island holds took no answer while the door sent one line. `askShore` sends the
- * act to both and answers as one shore: the list names each entry's island, the counts add, the settle word
- * stands where both gave it, and an answer goes to the island that holds its state.
+ * act to each and answers as one shore: the list names each entry's island, the counts add, the settle word
+ * stands where each gave it, and an answer goes to the island that holds its state.
  *
- * Controls: an island that mounts no projection lists nothing and refuses nothing; an act the active wiki's
+ * Controls: an island that mounts no projection lists nothing and refuses nothing; an act a wiki's
  * island answers never reaches the daemon island.
  */
 import { describe, test, expect } from "vitest";
@@ -22,16 +22,18 @@ const page = (entries: { pending?: Array<Record<string, unknown>> }): Record<str
 });
 const NO_SHORE: Record<string, unknown> = { ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" };
 
-/** A vessel: the two islands as functions of the shore args; each line the door sends gets logged. */
-function vessel(wiki: Island, daemon: Island | "unregistered") {
-  const sent: Array<{ island: "wiki" | "daemon"; op: unknown }> = [];
+/** A vessel: its islands as functions of the shore args, `works` first and any other wiki after; each line the door sends gets logged. */
+function vessel(works: Island, daemon: Island | "unregistered", others: Record<string, Island> = {}, roster?: unknown) {
+  const wikis: Record<string, Island> = { works, ...others };
+  const sent: Array<{ island: string; op: unknown }> = [];
   const run = async (name: string, args: Record<string, unknown>): Promise<SubmitResult> => {
-    const island = name === "wiki-act" ? "wiki" : "daemon";
-    const shoreArgs = island === "wiki" ? (args["args"] as Record<string, unknown>) : args;
+    if (name === "shore-islands") return { status: "done", requestId: "roster", results: { [VERB_RESULT_KEY]: { ok: true, output: { islands: roster ?? [...Object.keys(wikis).map((w) => `wiki:${w}`), "daemon"] } } } } as SubmitResult;
+    const island = name === "wiki-act" ? `wiki:${String(args["wiki"])}` : "daemon";
+    const shoreArgs = name === "wiki-act" ? (args["args"] as Record<string, unknown>) : args;
     sent.push({ island, op: shoreArgs["op"] });
-    if (island === "wiki") expect(args["verb"]).toBe("shore"); else expect(name).toBe("shore");
+    if (name === "wiki-act") expect(args["verb"]).toBe("shore"); else expect(name).toBe("shore");
     if (island === "daemon" && daemon === "unregistered") return { status: "error", requestId: "req", errorMessage: "no handler for verb shore" } as SubmitResult;
-    const output = (island === "wiki" ? wiki : daemon as Island)(shoreArgs);
+    const output = (name === "wiki-act" ? wikis[String(args["wiki"])]! : daemon as Island)(shoreArgs);
     return { status: "done", requestId: `req-${island}`, results: { [VERB_RESULT_KEY]: { ok: true, output } } } as SubmitResult;
   };
   return { run, sent };
@@ -53,13 +55,23 @@ const wikiTiddler = { bagId: "lar:///ha.ka.ba/bags/lares", uri: "lar:///a/w", pa
 const daemonEntry = { bagId: "lar:///ha.ka.ba/wikis/daemon/working", uri: "lar:///a/d", path: "/m/d.mem" };
 
 describe("the list reads both islands as one shore", () => {
-  test("a pending removal the daemon island holds lists beside the active wiki's, each naming its island", async () => {
+  test("a pending removal the daemon island holds lists beside a wiki's, each naming its island", async () => {
     const v = vessel(() => page({ pending: [wikiTiddler] }), () => page({ pending: [daemonEntry] }));
     const listed = await readShoreList((a) => askShore(a, "did:test", v.run), {});
     expect(listed.ok).toBe(true);
     if (!listed.ok) return;
-    expect(listed.pending).toEqual([{ ...wikiTiddler, island: "wiki" }, { ...daemonEntry, island: "daemon" }]);
-    expect(v.sent).toEqual([{ island: "wiki", op: "list" }, { island: "daemon", op: "list" }]);
+    expect(listed.pending).toEqual([{ ...wikiTiddler, island: "wiki:works" }, { ...daemonEntry, island: "daemon" }]);
+    expect(v.sent).toEqual([{ island: "wiki:works", op: "list" }, { island: "daemon", op: "list" }]);
+  });
+
+  test("RED: a removal owed in a second open wiki lists, and a roster read in part refuses", async () => {
+    const third = { bagId: "lar:///ha.ka.ba/wikis/garden/working", uri: "lar:///a/g", path: "/m/g.mem" };
+    const v = vessel(() => page({}), () => page({}), { garden: () => page({ pending: [third] }) });
+    const listed = await readShoreList((a) => askShore(a, "did:test", v.run), {});
+    expect(listed.ok ? listed.pending : []).toEqual([{ ...third, island: "wiki:garden" }]);
+    for (const roster of [[], ["wiki:works"], ["daemon", 4], "daemon"]) {
+      await expect(askShore({ op: "list" }, "did:test", vessel(() => page({}), () => page({}), {}, roster).run)).rejects.toThrow("shore-roster-unread");
+    }
   });
 
   test("CONTROL: an island that mounts no projection lists nothing; the other's entries stand", async () => {
@@ -172,17 +184,17 @@ describe("an answer goes to the island whose list holds its state", () => {
     expect([...acts(v.sent), ...acts(w.sent)]).toEqual([]);
   });
 
-  test("neither island holds the state: the active wiki's island answers, and its refusal names it", async () => {
+  test("no island holds the state: the first one named answers, and its refusal names it", async () => {
     const v = vessel(island({}, () => ({ ok: false, refusal: "not-pending", why: "none here" })), island({}));
     const a = await askShore({ op: "restore", uris: ["u"] }, "did:test", v.run);
     expect(a).toMatchObject({ ok: false, refusal: "not-pending" });
-    expect(a.why).toContain("active wiki's island");
+    expect(a.why).toContain("works wiki's island");
   });
 
-  test("CONTROL: an act the active wiki's island holds goes there alone; the daemon island only lists; an island's own refusal keeps its name", async () => {
+  test("CONTROL: an act a wiki's island holds goes there alone; the daemon island only lists; an island's own refusal keeps its name", async () => {
     const v = vessel(island({ pending: [wikiTiddler] }, () => ({ ok: true, op: "restore", bag: wikiTiddler.bagId, done: [wikiTiddler.uri], left: [] })), island({}));
     expect(await askShore({ op: "restore", uris: [wikiTiddler.uri] }, "did:test", v.run)).toMatchObject({ ok: true });
-    expect(acts(v.sent)).toEqual([{ island: "wiki", op: "restore" }]);
+    expect(acts(v.sent)).toEqual([{ island: "wiki:works", op: "restore" }]);
     const w = vessel(island({ pending: [wikiTiddler] }, () => ({ ok: false, refusal: "pending-count-moved", why: "3 stand", count: 3 })), island({}));
     expect(await askShore({ op: "restore", all: true, count: 2, bag: wikiTiddler.bagId }, "did:test", w.run)).toMatchObject({ ok: false, refusal: "pending-count-moved" });
   });

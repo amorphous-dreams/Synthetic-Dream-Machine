@@ -16,7 +16,7 @@ uri-path  = "carriage.disk.reads"
 
 ! carriage.disk.reads ~ what stands for a hand at the disk shore
 
-The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every entry the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each entry naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.
+The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every entry the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each entry naming its island (`wiki:<slug>`, the mirrors of each open wiki the vessel names; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.
 
 `target=N` reads a LIT SIBLING's shore by handle index (`2` or `h2`): its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. Every answer that settles an entry acts as the worn face (`lares wear N` turns it). `bag=` narrows to one bag. The list refuses to state a shore nobody measured: entries with no count, a page with no mark, a cursor that stands still, or entries short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the entry names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.
 
@@ -118,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VHHdMePSxMV1hxuqSzayqhIfzFqmsZLn8-fKbko6g9E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LqiJRz1ly3izFF9Qe7CEQPjuj5RPOyPuCjOZws9dZdY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

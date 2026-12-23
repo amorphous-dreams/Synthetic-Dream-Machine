@@ -18,7 +18,7 @@ uri-path  = "carriage.bag.clears"
 
 `CLEAR` empties one bag and preserves its identity; the effect log keeps a deaccession for each title it took out, so the history reads whole. It takes the bag and a change-id (CLEAR carries no content to tell one change from the next, so the change-id folds into the effect key's nonce: two separate CLEARs of one bag take two ids, and the same id on a re-send reads as the same change).
 
-A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent off a terminal, `mu=pentacle` previews and commits nothing, `in-wiki=true` runs the act in the active wiki's island.
+A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent off a terminal, `mu=pentacle` previews and commits nothing, `in-wiki=<slug>` runs the act in that wiki's island.
 
 <<~/ahu>>
 
@@ -40,7 +40,7 @@ A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent 
 ```memetic-wikitext
 <<has entity=`arg` name=`bag` params=`takes/bag-uri needs/required ~ the bag the act targets`>>
 <<has entity=`arg` name=`change-id` params=`takes/id ~ the change's own identity, named once so a re-send reads as the same change; absent, the verb mints one`>>
-<<has entity=`arg` name=`in-wiki` params=`kind/switch ~ run the act in the active wiki's island`>>
+<<has entity=`arg` name=`in-wiki` params=`takes/slug ~ run the act in this wiki's island`>>
 <<has entity=`arg` name=`yes` params=`kind/switch ~ the intent a call off a terminal names in place of the y/N a terminal asks`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry run: the island walks the act through a capturing access and names the effect it would land, committing nothing`>>
@@ -109,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;n7kn2uw3aRoOS1RVIo3QsMPcvJB9CCafQYBpnbi3NfI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KbkoBgF8JHfMsIu4o5RPS7yqAAt8sRXbLggH4pz9_Ak`>>
 
 <<^ code=`&#x0004;` to=`?`>>

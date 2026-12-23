@@ -28,7 +28,7 @@
  * pending removal names the count its giver read. Where that count moved, the island refuses by name and
  * nothing changes.
  *
- * The verb rides two lines over the daemon's sock: into the active wiki's island (`wiki-act`) and into the
+ * The verb rides two lines over the daemon's sock: into each wiki's island the vessel names (`wiki-act`) and into the
  * daemon island (the `shore` verb itself), each answering for the mirrors it holds (`askShore`). The list
  * reads both as one shore and names each entry's island; an answer goes to the island that holds its state.
  *

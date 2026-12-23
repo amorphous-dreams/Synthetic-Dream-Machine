@@ -62,6 +62,6 @@ describe.skipIf(wikiSkip)(`the herm's records find their bag${skipNote}`, () => 
     const working = wikiSlotUri("daemon", "working");
     const laid = layIslandComposition({ composite: new CompositeStore(), recipe: { wikiSlug: "daemon" }, ready: [{ slot: working, handle: fakeHandle() }] });
     expect(laid.writeLayer).toBe(working);
-    expect(layerPointersOf("daemon", laid.composite)["lar:///ha.ka.ba/lararium/config/current-wiki-herm"]).toBe("");
+    expect(layerPointersOf("daemon", laid)["lar:///ha.ka.ba/lararium/config/current-wiki-herm"]).toBe("");
   });
 });

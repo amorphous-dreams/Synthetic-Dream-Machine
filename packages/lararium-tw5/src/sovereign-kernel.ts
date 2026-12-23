@@ -722,7 +722,7 @@ export function runSovereignKernel(
       if (store === null) throw new Error(`the ${kind} layer never arrived`);
       (laid.stores as Array<(typeof laid.stores)[number]>).push({ slot, store });
     }
-    for (const [title, text] of Object.entries(layerPointersOf(slug, laid.composite)))
+    for (const [title, text] of Object.entries(layerPointersOf(slug, laid)))
       await laid.tempStore?.put({ tiddler: { title, text } }, { kind: "canon-hydrate", receipt: "layers-join" });
   }
 

@@ -12,7 +12,12 @@ function wiki() {
     calls.push({ verb, args });
     const title = String(args["title"]);
     if (verb === "tiddler-get") { const fields = records.get(title); return fields ? { tiddler: { title, fields, hash: `h${JSON.stringify(fields).length}` } } : { tiddler: null }; }
-    if (verb === "tiddler-put") { records.set(title, { ...(records.get(title) ?? { title }), ...(args["fields"] as Record<string, string>) }); return { decision: "put" }; }
+    if (verb === "tiddler-put") {
+      const next = { ...(records.get(title) ?? { title }), ...(args["fields"] as Record<string, string>) };
+      for (const key of (args["unset"] as string[] | undefined) ?? []) delete next[key];
+      records.set(title, next);
+      return { decision: "put" };
+    }
     throw new Error(`unexpected verb ${verb}`);
   };
   return { records, calls, door };
@@ -42,10 +47,14 @@ describe("the launch seam lands a breathing record in the forge wiki (the shore 
     expect(await askLaunch(w.door)(ask)).toEqual({ ok: true, pid: 42, state: "spawned", ask: title, bench: "/forge/benches/b", branch: "bench/ferry/ferry.crosses.east" });
     expect(w.calls.filter((c) => c.verb === "tiddler-put").length).toBe(puts);
     // A body that hummed re-arms: the same ask, asked again, wakes it again.
-    Object.assign(w.records.get(title)!, { breath: "hum", exit: "code=0 signal=none" });
+    Object.assign(w.records.get(title)!, { breath: "hum", exit: "code=0 signal=none", returned: "2026-01-01T00:00:00.000Z" });
     expect(launchAnswerOf(title, w.records.get(title)!)).toMatchObject({ ok: true, state: "ended", pid: 42 });
     expect(await askLaunch(w.door)(ask)).toMatchObject({ state: "asked", ask: title });
     expect(askStanding(w.records.get(title)!)).toEqual({ state: "open" });
+    // The last body's end marks lift with the new ask, so the next body's own end reads by itself; the bench it left stays named.
+    expect(w.records.get(title)).not.toHaveProperty("returned");
+    expect(w.records.get(title)).not.toHaveProperty("exit");
+    expect(w.records.get(title)).toMatchObject({ bench: "/forge/benches/b" });
   });
 
   test("a refusal answers once read, and the next ask re-arms at a new moment naming it", async () => {

@@ -9,7 +9,7 @@ import { vesselDid } from "../env.js";
 import { emit, wantsJson } from "../render.js";
 import { runVerb } from "../verb-call.js";
 import { readVerbOutcome } from "../verb-result.js";
-import { askIsland, askShore, readShoreList, type ShoreIsland } from "../shore-core.js";
+import { askIsland, askShore, isShoreIsland, readShoreList } from "../shore-core.js";
 import { approvable, confirmationWords, runSettlement, type SettlementJournal } from "../shore-saga.js";
 
 export function settlementPreview(entries: readonly Record<string, unknown>[], unobserved: boolean): string[] {
@@ -89,8 +89,8 @@ export async function cmdShoreSettlement(args: ParsedArgs): Promise<number> {
         return now.pending.some(p => p["bagId"] === entry["bagId"] && p["uri"] === entry["uri"]) ? "pending" : "removed";
       },
       apply: async entry => {
-        if (entry["island"] !== "wiki" && entry["island"] !== "daemon") return { status: "refused", reason: "journal-island-unread" };
-        const answer = await askIsland(entry["island"] as ShoreIsland, {
+        if (!isShoreIsland(entry["island"])) return { status: "refused", reason: "journal-island-unread" };
+        const answer = await askIsland(entry["island"], {
           op: "settle-removal", bag: entry["bagId"], entry, unobserved,
         }, did);
         return answer.ok ? { status: "applied" } : { status: "refused", reason: `${answer.refusal}: ${answer.why}` };

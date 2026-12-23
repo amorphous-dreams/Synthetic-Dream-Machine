@@ -1,6 +1,6 @@
 /**
  * daemon-vm-delegate-touches — NO SILENT LOSS across the postMessage (sealed-store#/owed): a verb the island delegates to
- * main (rite-begin/land, nexus-posture, floor-accept, persona-new, seal-home-refold, realm-bag, sync-wiki, wiki-act) runs
+ * main (rite-begin/land, nexus-posture, floor-accept, persona-new, seal-home-refold, realm-bag, wiki-act) runs
  * inside its call's scope there, and the `daemon:verb-result` carries what main changed for it, so the island's outcome
  * names those documents and the seat owes them. A postMessage carries no async context; the request id does.
  * Canon: lar:///ha.ka.ba/memory/research/signer-refused

@@ -815,6 +815,10 @@ describe("mantle.holds.intent: the shrine holds the intent, each stream's bearin
     expect(cardCall()).toContain(`at="""${CHILD}"""`);
     expect(cardCall()).toContain(`words="""${ASPECT}`);
     expect(data(r)["summons"]).toMatchObject({ shrine: OWN, bearing: BEARING, stream: CHILD, instance: streamInstanceOf(PET, BEARING) });
+    expect(cardCall()).not.toContain('seat="familiar"');
+    // A familiar's session speaks its turn beside the bearing: the same stream breathes, and the card stays the familiar's.
+    await run(argv(["om", PET], { bearing: BEARING, source: "startup" }));
+    expect(cardCall()).toContain('seat="familiar"');
   });
 
   test("RED: a relaunch of the same pet and bearing on any model reads the same child and the same key, and rewrites nothing", async () => {

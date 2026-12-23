@@ -308,6 +308,17 @@ describe("an ask in flight settles by name when the island restarts (guardAsk)",
     expect(await outcome).toBe("daemon-restarting");
   });
 
+  // A real ask rejects its own answer as it is abandoned. Nobody holds that answer once the guard throws, so a rejection it left loose
+  // ends the whole process: vitest reports one as an unhandled error and reds this file.
+  test("an ask refused by a facade that is not ready leaves no loose rejection behind", async () => {
+    const held = holdDaemonVm({ vm: fakeVm(), reopen: async () => { throw new Error("no island"); } });
+    await held.restart("r").catch(() => undefined);
+    let refuse!: (why: Error) => void;
+    const answer = new Promise<string>((_, reject) => { refuse = reject; });
+    expect(() => held.guardAsk({ answer, abandon: () => { refuse(new Error("abandoned")); } })).toThrow(/daemon-down/);
+    await new Promise((resume) => setImmediate(resume));
+  });
+
   test("an ask that answered before the restart keeps its answer and is never abandoned by it", async () => {
     const held = holdDaemonVm({ vm: fakeVm(), reopen: async () => fakeVm() });
     const a = ask<string>();

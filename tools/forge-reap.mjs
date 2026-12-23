@@ -53,9 +53,12 @@ export function patchesLanded(git, repo, head, trunk) {
   }
   return false;
 }
-/** The branch tracks an origin branch the mirror's pruning fetch finds nowhere: git reads its upstream `[gone]`. */
+/**
+ * The branch tracks its OWN origin copy, and the mirror's pruning fetch finds it nowhere: git reads that upstream `[gone]`. A branch
+ * cut from another's origin branch tracks that other one, whose leaving says nothing of this strand (bench ahi-wear, 2026-12-23).
+ */
 export function leftOrigin(git, repo, name) {
-  try { return git(['for-each-ref', '--format=%(upstream:track)', `refs/heads/${name}`], repo).trim() === '[gone]'; } catch { return false; }
+  try { return git(['for-each-ref', '--format=%(upstream) %(upstream:track)', `refs/heads/${name}`], repo).trim() === `refs/remotes/origin/${name} [gone]`; } catch { return false; }
 }
 /** Git's own calls: local reads and writes, run in place. A house call never comes this way (`askHouse`). */
 export function call(cmd, args, cwd) {

@@ -57,11 +57,12 @@ let hearth: LarInstance | null = null;
 const said = (r: CliResult): string => `rc ${r.code}; stdout: ${r.stdout.slice(-700)}; stderr: ${r.stderr.slice(-700)}`;
 const answer = (r: CliResult): Record<string, any> => JSON.parse(r.stdout.trim().split("\n").pop() ?? "{}") as Record<string, any>;
 /**
- * A write into the herm's own canon bag (`bags/herm`, a bag put below the engine, as a canon copy-up stages it), where the promotion
- * door reads the herm's candidates.
+ * The layer each wiki offers code for approval from (`promoteWikiItems`): the herm carries no canon bag of its own, so its code waits
+ * in its working layer; the daemon wiki's waits in its own bag.
  */
+const layerOf = (recipe: string): string => recipe === HERM ? "lar:///ha.ka.ba/wikis/herm/working" : recipe;
 const putInto = (recipe: string, title: string, body: string, fields: string): Promise<CliResult> =>
-  hearth!.cli(["put", `title=${wikiTitle(recipe, title)}`, `bag=${recipe}`, "because=canon-copy-up", `text=${body}`, `fields=${fields}`, "json=true"]);
+  hearth!.cli(["put", `title=${wikiTitle(recipe, title)}`, `bag=${layerOf(recipe)}`, "because=canon-copy-up", `text=${body}`, `fields=${fields}`, "json=true"]);
 // Execution reads from each module's OWN marker line (`[probe] ran <id>`), never from a refusal: a routed save logs no `unrouted-save`,
 // and a faster boot would turn the refusal text into a silent success this count reads as zero.
 const ranFiles = (): string[] => [...new Set([...hearth!.bootLog().matchAll(/\[probe\] ran (\d+)|unrouted-save: "probe\/ran\/(\d+)"/g)].map((m) => m[1] ?? m[2]!))];
@@ -104,10 +105,6 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
       tag: "promote-probe",
       found: async (cli, root) => { await foundStagedHearth(cli, root, "hearth"); },
     });
-    // The floor carries the herm's recipe with no canon bag of its own. The probe's code rides `bags/herm`, so the mint founds that bag;
-    // the ward reads the slug (`isHermWiki`).
-    const mint = await hearth!.cli(["wiki", "init", HERM]);
-    expect(mint.code, said(mint)).toBe(0);
   }, 600_000);
   afterAll(async () => { await hearth?.stop(); });
 
@@ -227,7 +224,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
 
   test("P5 — the herm drops the item: the boot names the orphan, the module keeps running, and a keep ends the asking", async () => {
     const digest = digestOf(await list(), "rites/probe-module");
-    const removed = await hearth!.cli(["delete", `title=${wikiTitle(HERM, "rites/probe-module")}`, `bag=${HERM}`, "because=canon-copy-up", "json=true"]);
+    const removed = await hearth!.cli(["delete", `title=${wikiTitle(HERM, "rites/probe-module")}`, `bag=${layerOf(HERM)}`, "because=canon-copy-up", "json=true"]);
     expect(removed.code, said(removed)).toBe(0);
     await restart();
     expect(await runsAfterBoot(), bootLines()).toBe(1);

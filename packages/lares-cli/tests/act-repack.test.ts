@@ -76,13 +76,13 @@ describe("lares lar:///carriage.bundle.repacks", () => {
     expect(readFileSync(bundle, "utf8")).toBe("[{\"title\":\"x\"}]");
   });
 
-  test("--out lands the bundle elsewhere; --in-wiki wraps the verb as wiki-act", async () => {
+  test("--out lands the bundle elsewhere; in-wiki= wraps the verb as wiki-act", async () => {
     const { root, bundle } = bundleUnderBags();
     const out = join(root, "elsewhere.json");
     h.reply = { text: "[]", count: 0 };
     vi.spyOn(console, "log").mockImplementation(() => {});
-    expect(await cmdAct(actArgs(["REPACK"], { source: bundle, from: "lar:///sdm", out }, { "in-wiki": true }))).toBe(0);
-    expect(h.calls).toEqual([{ verb: "wiki-act", args: { verb: "REPACK", args: { bag: "lar:///sdm", "pack-path": "ha.ka.ba/packs/bundle.json" } } }]);
+    expect(await cmdAct(actArgs(["REPACK"], { source: bundle, from: "lar:///sdm", out, "in-wiki": "garden" }))).toBe(0);
+    expect(h.calls).toEqual([{ verb: "wiki-act", args: { verb: "REPACK", args: { bag: "lar:///sdm", "pack-path": "ha.ka.ba/packs/bundle.json" }, wiki: "garden" } }]);
     expect(readFileSync(out, "utf8")).toBe("[]");
     expect(readFileSync(bundle, "utf8")).toBe("[]");
   });
