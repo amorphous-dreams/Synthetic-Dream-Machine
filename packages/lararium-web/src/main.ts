@@ -764,7 +764,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     },
   }, port);
   vessel.hello({
-    idbName: VESSEL_IDB, hostId: "elyncia-browser", wikiId: "lares", genesisSeed, genesisCasBaseUrl,
+    idbName: VESSEL_IDB, hostId: "elyncia-browser", wikiId: "herm", genesisSeed, genesisCasBaseUrl,
     daemonWorkerUrl: daemonWorkerUrl.href, workerScriptUrl: workerScriptUrl.href,
     ...(relayUrl ? { relayUrl } : {}),
     ...(floor ? { floorCard: floor.text } : {}),
