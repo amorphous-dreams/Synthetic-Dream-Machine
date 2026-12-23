@@ -244,6 +244,7 @@ import { answerDocStoreAsks, announceSlotDoc, announceLiftedDoc } from "@larariu
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { floorRegistryOf, FloorUnavailable, type FloorRegistry } from "@lararium/mesh/floor-registry";
 import { makeSlotDocResolver, type SlotDocResolver } from "./slot-doc-resolver.js";
+import { lateWords, type LiftRepo } from "./anon-lift.js";
 import { slotAnnouncer } from "./slot-announcer.js";
 import { makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "./lit-face-target.js";
 import { bootForRecipe, composeCrossFaceViewSource, composeSiblingEngineSource, crossFacePrivateDocs } from "./face-engine-source.js";
@@ -1195,6 +1196,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       catalog: ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null,
       vesselDid: () => didFromVerifyingKey(mintedByHex),
       mintedByHex: () => mintedByHex,
+      ...(daemonAuth.stand ? { stand: daemonAuth.stand } : {}),
       floorMinter: () => ({ mintedByHex: daemonAuth.placeVerifyingKey, vesselDid: didFromVerifyingKey(daemonAuth.placeVerifyingKey) }),
       ...(daemonAuth.personaGroupId ? { personaGroupId: daemonAuth.personaGroupId } : {}),
       ...(faceDoor() ? { faceDoor: faceDoor()! } : {}),
@@ -1645,11 +1647,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // engine boots, and the lift moves floor records under the face only once the marker attached the layer they land in.
       lift: async () => {
         await attachOf(ctx).stood;
-        const lifted = await slotDocsOf(ctx).liftFloor();
-        // The seat landed, so every wiki bound at the floor binds under the face from here.
-        seatWatch?.moved();
+        // The seat landed, so every wiki bound at the floor binds under the face once its entries stand.
+        const lifted = await slotDocsOf(ctx).liftFloor({ landed: () => seatWatch?.moved() });
         if (lifted.moved.length + lifted.finished.length > 0)
-          console.log(`[daemon] the seat landed: ${lifted.moved.length} floor record(s) moved under the face, ${lifted.finished.length} burn(s) finished`);
+          console.log(`[daemon] the seat landed: ${lifted.moved.length} floor record(s) moved under the face, ${lifted.finished.length} floor document(s) burned`);
         // THE LIFT NAMES WHAT IT MOVED AND WHAT IT LEFT, so a count that reads short shows which record stayed at the floor.
         if (lifted.moved.length > 0) console.log(`[daemon] face lift moved: ${lifted.moved.join(" · ")}`);
         if ((lifted.kept?.length ?? 0) > 0) console.log(`[daemon] face lift kept at the floor: ${lifted.kept!.map((k) => `${k.slug}: ${k.titles.join(", ")}`).join(" · ")}`);
@@ -1657,7 +1658,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // document whose flush storage never confirmed wakes when a flush of it rests. A ready document's arrival would resolve at once.
         const arrivals = lifted.skippedDocs.map(({ url, waits }) => ctx.repo.find<LarDoc>(url as never).then((handle) =>
           waits === "arrival" ? (handle as { whenReady?: () => Promise<unknown> }).whenReady?.() : ctx.repo.flush([handle.documentId])));
-        return { skipped: lifted.skipped.length, arrivals };
+        // A floor document that still stands may take a word from an island not yet moved: that word wakes the pass that carries it.
+        return { skipped: lifted.skipped.length, arrivals, lateWords: lifted.waiting.map((wait) => lateWords(ctx.repo as unknown as LiftRepo, wait)) };
       },
       log: (message) => console.log(`[daemon] ${message}`),
     });
