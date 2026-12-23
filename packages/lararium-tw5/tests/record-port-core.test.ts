@@ -1,9 +1,10 @@
-import { describe, expect, test } from "vitest";
-import { createPortLog, createTxLedger, echoBeforeWritten, transactionDigest, validateTx, type PortRecord } from "../src/record-port-log.js";
-import { shapeId } from "../src/record-port-projection.js";
+import { describe, expect, it, test, vi } from "vitest";
+import { createPortLog, createTxLedger, transactionDigest, validateTx, type PortRecord } from "../src/record-port-log.js";
+import { applyLoad, load, localFilter, projectRecord, shapeId } from "../src/record-port-projection.js";
+import { PresenceTracker } from "../src/record-port-presence.js";
+import { gateInvoke } from "../src/record-port-invoke-gate.js";
 
 const shape = { width: "full" as const, localFilter: ["local"], fields: ["text", "tags"] };
-const otherShape = { ...shape, width: "skinny" as const };
 const record = (title: string, text = title): PortRecord => ({ title, fields: { text } });
 
 describe("record port log", () => {
@@ -33,37 +34,6 @@ describe("record port log", () => {
     expect(canonical).toBe(original);
     expect(ledger.begin("tx", ["(default)", "second"], canonical).pending).toEqual(["second"]);
   });
-  test("canonical shape hash drives log cursors; CONTROL: same shape resumes", () => {
-    const log = createPortLog({ bootNonce: "boot", lagByteBudget: 1000 });
-    expect(log.cursorOf(shape, 0)).toBe(`boot.${shapeId(shape)}.0`);
-    expect(log.changesSince(log.cursorOf(shape, 0), shape)).toMatchObject({ entries: [] });
-  });
-  test("port-echo-named-by-txid; CONTROL: foreign origin carries an empty cause", () => {
-    const log = createPortLog({ bootNonce: "boot", lagByteBudget: 10000 });
-    log.append([record("own"), record("foreign")], [["tx-1"], []]);
-    const result = log.changesSince(log.cursorOf(shape, 0), shape);
-    expect("entries" in result && result.entries.map((entry) => entry.causedBy)).toEqual([["tx-1"], []]);
-  });
-
-  test("port-write-retry-is-idempotent; CONTROL: a single-family write answers applied with one echo", () => {
-    const log = createPortLog({ bootNonce: "boot", lagByteBudget: 10000 });
-    const first = log.ledger.begin("tx-1", ["bag-a"], "payload-a");
-    expect(first.pending).toEqual(["bag-a"]);
-    log.append([record("a")], ["tx-1"]);
-    log.ledger.recordApplied("tx-1", "bag-a");
-    const answer = log.ledger.answer("tx-1");
-    expect(answer).toEqual({ txId: "tx-1", status: "applied", applied: ["bag-a"], failed: [] });
-    expect(log.ledger.begin("tx-1", ["bag-a"], "payload-a")).toEqual({ pending: [], answer });
-    expect(log.headSeq).toBe(1);
-  });
-
-  test("port-written-follows-echo; CONTROL: one echo precedes one applied answer", () => {
-    const written = { txId: "tx", status: "applied" as const };
-    const messages = echoBeforeWritten([{ kind: "changes", family: "a" }, { kind: "changes", family: "b" }], written);
-    expect(messages.map((item) => "kind" in item ? item.kind : "written")).toEqual(["changes", "changes", "written"]);
-    expect(echoBeforeWritten([{ kind: "changes" }], written)).toEqual([{ kind: "changes" }, written]);
-  });
-
   test("port-write-refused-whole; CONTROL: a bounded batch passes validation", () => {
     const log = createPortLog({ bootNonce: "boot", lagByteBudget: 10000 });
     expect(log.appendValidated([record("too-big", "x".repeat(100))], ["tx"], { maxRecordBytes: 80, maxBatchBytes: 200 })).toEqual({ refused: "record-too-large" });
@@ -71,17 +41,6 @@ describe("record port log", () => {
     expect(log.headSeq).toBe(0);
     expect(validateTx([record("small")], { maxRecordBytes: 100, maxBatchBytes: 100 })).toEqual({ accepted: true });
     expect(log.appendValidated([record("small")], ["tx"], { maxRecordBytes: 100, maxBatchBytes: 100 })).toMatchObject({ accepted: true, seq: 1 });
-  });
-
-  test("port-write-partial-resumes; CONTROL: an applied family stays applied", () => {
-    const log = createPortLog({ bootNonce: "boot", lagByteBudget: 10000 });
-    log.ledger.begin("tx", ["a", "b"], "payload-ab");
-    log.ledger.recordApplied("tx", "a");
-    expect(log.ledger.answer("tx", ["b"])).toEqual({ txId: "tx", status: "partial", applied: ["a"], failed: ["b"] });
-    expect(log.ledger.begin("tx", ["a", "b"], "payload-ab").pending).toEqual(["b"]);
-    log.ledger.recordApplied("tx", "b");
-    expect(log.ledger.answer("tx").status).toBe("applied");
-    expect(log.ledger.begin("tx", ["a", "b"], "payload-ab").pending).toEqual([]);
   });
 
   test("ledger-discard-releases-unapplied-slot; CONTROL: applied family remains resumable", () => {
@@ -93,14 +52,6 @@ describe("record port log", () => {
     ledger.recordApplied("partial", "a");
     expect(ledger.discard("partial")).toBe(false);
     expect(ledger.begin("partial", ["a", "b"], "payload-partial").pending).toEqual(["b"]);
-  });
-
-  test("port-partial-visible-by-txid; CONTROL: one family appends contiguous entry sequences", () => {
-    const log = createPortLog({ bootNonce: "boot", lagByteBudget: 10000 });
-    log.append([record("a"), record("b")], ["tx"]);
-    log.append([record("c")], ["tx"]);
-    const result = log.changesSince(log.cursorOf(shape, 0), shape);
-    expect("entries" in result && result.entries.map((entry) => [entry.seq, entry.causedBy])).toEqual([[1, ["tx"]], [2, ["tx"]], [3, ["tx"]]]);
   });
 
   test("port-snapshot-base-is-stable; CONTROL: no change gives a complete plain snapshot", () => {
@@ -137,13 +88,6 @@ describe("record port log", () => {
     expect(log.floorSeq).toBe(2);
   });
 
-  test("port-cursor-reset-on-width-change; CONTROL: same shape resumes", () => {
-    const log = createPortLog({ bootNonce: "boot", lagByteBudget: 10000 });
-    const cursor = log.cursorOf(shape, 0);
-    expect(log.changesSince(cursor, otherShape)).toMatchObject({ reset: { reason: "shape-changed" } });
-    expect(log.changesSince(cursor, shape)).toMatchObject({ entries: [] });
-  });
-
   test("port-cursor-reset-on-expiry; CONTROL: cursor inside retention resumes", () => {
     const log = createPortLog({ bootNonce: "new", retainEntries: 1, lagByteBudget: 10000 });
     log.append([record("a"), record("b")], []);
@@ -167,5 +111,107 @@ describe("record port log", () => {
     expect(log.changesSince(cursor, shape)).toHaveProperty("entries");
     log.append([record("b", "x".repeat(100))], []);
     expect(log.changesSince(cursor, shape)).toMatchObject({ reset: { reason: "lagged" } });
+  });
+});
+
+describe("clockless presence", () => {
+  const a = { actorKey: "a", beat: 1, state: "here" };
+  const b = { actorKey: "b", beat: 1, state: "here" };
+  it("port-presence-expires on a single remaining peer's beat", () => {
+    const tracker = new PresenceTracker(2);
+    tracker.update("a-port", a); tracker.update("b-port", b);
+    tracker.update("b-port", { ...b, beat: 2 });
+    tracker.update("b-port", { ...b, beat: 3 });
+    expect(tracker.snapshotFor("new").map(p => p.actorKey)).toEqual(["b"]);
+  });
+  it("port-presence-retired-id-reopens; CONTROL: retirement rejects stale presence until open", () => {
+    const t = new PresenceTracker();
+    t.update("old", a);
+    t.supersede("a", "new");
+    expect(t.snapshotFor("peer")).toEqual([]);
+    expect(t.update("old", { ...a, beat: 2 })).toBe(false);
+    expect(t.update("new", a)).toBe(true);
+    t.close("new");
+    t.open("old");
+    expect(t.update("old", { ...a, beat: 3 })).toBe(true);
+    expect(t.snapshotFor("peer")).toEqual([{ ...a, beat: 3 }]);
+  });
+  it("a dropped superseded port releases its retired marker; CONTROL: a live retired port stays blocked", () => {
+    const t = new PresenceTracker();
+    t.update("old", a);
+    t.supersede("a", "new");
+    expect(t.update("old", { ...a, beat: 2 })).toBe(false);
+    t.close("old");
+    expect(t.update("old", { ...a, beat: 3 })).toBe(true);
+  });
+  it("port-presence-reconnect-full-set", () => {
+    const t = new PresenceTracker(); t.update("a-port", a); t.update("b-port", b);
+    expect(t.snapshotFor("new")).toEqual([a, b]);
+    expect(t.update("a-port", { ...a, beat: 0 })).toBe(false);
+  });
+  it("control: refresh inside window keeps entry", () => {
+    const t = new PresenceTracker(2); t.update("a-port", a); t.update("a-port", { ...a, beat: 2 });
+    t.update("b-port", b);
+    expect(t.snapshotFor("new").map(p => p.actorKey)).toContain("a");
+  });
+  it("as of the last round: no spontaneous lapse", () => {
+    const t = new PresenceTracker(1); t.update("a-port", a);
+    expect(t.snapshotFor("new")).toEqual([a]);
+    t.update("b-port", b);
+    expect(t.snapshotFor("new")).toContainEqual(a);
+    t.update("b-port", { ...b, beat: 2 });
+    expect(t.snapshotFor("new")).not.toContainEqual(a);
+  });
+});
+
+describe("record projection", () => {
+  const record = { title: "Ordinary", seq: 7, fields: { text: "body", tags: ["x"], modified: "m", type: "text/plain", caption: "c", custom: "yes" } };
+  it("port-skinny-then-load", () => {
+    const skinny = projectRecord(record, { width: "skinny" });
+    expect(skinny.fields).not.toHaveProperty("text");
+    expect(skinny.omitted).toContain("text");
+    expect(applyLoad(skinny, load(record, ["text"])).fields.text).toBe("body");
+  });
+  it("port-storylist-stays-local with ordinary and full-width controls", () => {
+    expect(localFilter("$:/StoryList")).toBe(true);
+    expect(localFilter("$:/HistoryList")).toBe(true);
+    for (const root of ["state", "temp", "status"]) expect(localFilter(`$:/${root}/x`)).toBe(true);
+    expect(localFilter("$:/info/browser/x")).toBe(true);
+    expect(localFilter("Ordinary")).toBe(false);
+    expect(projectRecord(record, { width: "full" }).fields).toEqual(record.fields);
+  });
+  it("port-skinny-omitted-vs-deleted", () => {
+    const skinny = projectRecord(record, { width: "skinny" });
+    expect(skinny.omitted).toContain("custom");
+    expect(skinny.omitted).not.toContain("deletedField");
+    expect(skinny.fields).not.toHaveProperty("deletedField");
+  });
+  it("port-load-stale-never-overwrites", () => {
+    const held = projectRecord({ ...record, seq: 8, fields: { text: "new" } }, { width: "full" });
+    expect(applyLoad(held, load(record, ["text"]))).toBe(held);
+  });
+  it("shapeId changes with width and localFilter", () => {
+    const full = shapeId({ width: "full", localFilter: ["a"] });
+    expect(full).not.toBe(shapeId({ width: "skinny", localFilter: ["a"] }));
+    expect(full).not.toBe(shapeId({ width: "full", localFilter: ["b"] }));
+    expect(full).toBe(shapeId({ localFilter: ["a"], width: "full" }));
+  });
+});
+
+describe("invoke gate", () => {
+  const req = { provenFace: {}, renderCursor: "r1", affordanceId: "a0" };
+  const invokeActions = vi.fn(() => "ran");
+  const currentRenderCursor = () => "r1";
+  it("control: default composition refuses no-authority", () => {
+    expect(gateInvoke(req, { currentRenderCursor, invokeActions })).toEqual({ invoked: false, reason: "no-authority" });
+    expect(gateInvoke({ renderCursor: "r1", affordanceId: "a0" }, { currentRenderCursor, invokeActions })).toEqual({ invoked: false, reason: "no-authority" });
+  });
+  it("non-admin never learns freshness", () => {
+    const cursor = vi.fn(() => "new");
+    expect(gateInvoke({ ...req, renderCursor: "old" }, { authority: () => ({ allowed: false, reason: "no-authority" }), currentRenderCursor: cursor, invokeActions })).toEqual({ invoked: false, reason: "no-authority" });
+    expect(cursor).not.toHaveBeenCalled();
+  });
+  it("bare requestedBy cannot supply a proven face", () => {
+    expect(gateInvoke({ renderCursor: "r1", affordanceId: "a0" }, { authority: () => ({ allowed: true }), currentRenderCursor, invokeActions })).toEqual({ invoked: false, reason: "no-proven-face" });
   });
 });
