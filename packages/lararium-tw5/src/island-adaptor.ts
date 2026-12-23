@@ -1992,7 +1992,12 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       // Bytes this vessel lacks leave the title owed, never a record without its words.
       if (fields[FLOOR_CID_FIELD] !== undefined) {
         try { fields = await this._floorWhole(title, fields); }
-        catch (error) { this.lastFlushWrote.set(title, false); this.failedAtTeardown.set(title, error); throw error; }
+        catch (error) {
+          this.lastFlushWrote.set(title, false);
+          this.failedAtTeardown.set(title, error);
+          this._raiseUnsaved(title, undefined, error);
+          throw error;
+        }
       }
       // THE PLACEMENT LAW AT THE SHORE. A framed meme root (the carrier type, a SOH head still in its text) never leaves whole:
       // the engine's own face places it over the wiki, and the records the placement lands drain as any hand's do. A placement
