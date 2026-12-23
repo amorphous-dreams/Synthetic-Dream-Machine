@@ -1079,12 +1079,11 @@ test("the forge's launch hands the card its launcher read, whole, in the body's 
   t.after(() => rm(bench, { recursive: true, force: true }));
   const text = "! Waking card ~ ember\n\nthe orders, whole";
   const lit = { read: async () => ({ error: null, stdout: `${JSON.stringify({ ok: true, data: { card: { uri: "lar:///ha.ka.ba/lares/templates/waking-card" }, text } })}\n` }), looks: 1, pace: 0, sleep: async () => {} };
-  let argv, env;
-  const spawn = (_bin, a, opts) => { argv = a; env = opts.env; const child = new EventEmitter(); child.pid = 78; child.unref = () => {}; queueMicrotask(() => child.emit("spawn")); return child; };
+  let argv, turn, env;
+  const spawn = (_bin, a, opts) => { argv = a; turn = readFileSync(opts.stdio[0], "utf8"); env = opts.env; const child = new EventEmitter(); child.pid = 78; child.unref = () => {}; queueMicrotask(() => child.emit("spawn")); return child; };
   const prompt = wakeOf("ember", "north");
   const result = await answer({ ...ask, prompt, branch: "bench/ember" }, (args, deps) => run(args, { ...deps, spawn, holdsDir: () => true, card: lit }), async () => ({ ok: true }), async () => bench, quiet);
   equal(result.ok, true);
-  const turn = argv[argv.indexOf("-p") + 1];
   ok(turn.includes(text), "the card rides the turn whole");
   equal(turn.split("\n").at(-1), prompt, "the ask stays one line, last");
   equal(env.LARES_CARD_HANDED, "1", "the launch marks the handed card beside LARES_SUMMONED");

@@ -16,7 +16,7 @@ import { mkdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bodyEnvOf, cardOf } from './body-wake.mjs';
+import { bodyEnvOf, cardOf, turnFd } from './body-wake.mjs';
 import { LANAI_CODEX_RULES, launchPlan } from './summon-launch.mjs';
 import { answerFields, answerPutArgs, endFields, logTail, standingOf } from './forge-launch.mjs';
 
@@ -62,9 +62,10 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
   // spawn takes an open descriptor for a file, never a stream still opening: the body's two logs open here, whole.
   const stdout=openSync(join(log,'stdout.log'),'a'), stderr=openSync(join(log,'stderr.log'),'a');
   const closeLogs=()=>{ closeSync(stdout); closeSync(stderr); };
-  let child;
-  try { child=spawn(plan.bin,plan.argv,{cwd:body,env:{...process.env,...bodyEnvOf(plan),[ask.cap === 'codex-cli' ? 'CODEX_HOME' : 'CLAUDE_CONFIG_DIR']:home},stdio:['ignore',stdout,stderr]}); }
+  let child, words;
+  try { words=turnFd(plan.turn); child=spawn(plan.bin,plan.argv,{cwd:body,env:{...process.env,...bodyEnvOf(plan),[ask.cap === 'codex-cli' ? 'CODEX_HOME' : 'CLAUDE_CONFIG_DIR']:home},stdio:[words,stdout,stderr]}); }
   catch(e) { closeLogs(); return refuse('porch-spawn-refused',e.message); }
+  finally { if (words !== undefined) closeSync(words); }
   const receipt={ok:true,pid:child.pid,log,home,body,child};
   // Attach immediately so even a fast child cannot outrun the exit observer.
   const ended=new Promise(resolveEnd=>{ child.once('error',e=>resolveEnd({code:null,signal:null,error:e.message})); child.once('exit',(code,signal)=>resolveEnd({code,signal})); });
