@@ -272,6 +272,8 @@ export interface WholeAct {
   readonly bag: string;
   readonly puts: readonly Readonly<Record<string, string>>[];
   readonly leaves: readonly string[];
+  /** The leaving titles a named mode takes to absent, the others to a kāpae; unnamed, the shore reads the layers beneath and chooses. */
+  readonly retracts?: readonly string[] | undefined;
   /** The heads the act read, and the change's own message. */
   readonly base?: readonly string[] | undefined;
   readonly message?: string | undefined;
@@ -2015,7 +2017,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
         if (collecting) after.set(title, shoreRecordHash(fields));
       }
       const gone = titles.filter((title) => states.get(title) === null);
-      const leaves = await this._leavesAs(bag, gone, base);
+      const leaves = whole.retracts === undefined ? await this._leavesAs(bag, gone, base)
+        : { retracts: gone.filter((title) => whole.retracts!.includes(title)), tombstones: gone.filter((title) => !whole.retracts!.includes(title)) };
       for (const [title, state] of states) this.sent.set(title, state);
       await this._issueGroup(bag, base, puts, leaves.tombstones, origin, leaves.retracts, whole.message);
     } catch (error) {

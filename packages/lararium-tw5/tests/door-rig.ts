@@ -13,6 +13,9 @@ import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { REALM_ID_TIDDLER, realmDocPointer, realmDocUrl, realmStewardPointer, writeRealmStanding } from "@lararium/mesh/realm-bag";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { IslandAdaptor } from "../src/island-adaptor.js";
+import { seatShore } from "../src/island-recipe.js";
+import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { storeMemeSink } from "../src/meme-sinks.js";
 import { makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions } from "../src/meme-verbs.js";
@@ -27,7 +30,7 @@ import { MSG_CALL_SEATS, makeMsgReactor } from "../src/msg-verbs.js";
 import { CallRefusal } from "../src/modules/call.js";
 import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
 import { bootTestWiki, houseCarrier } from "./test-wiki.js";
-import { Repo } from "./wiki-shore-rig.js";
+import { Repo, turns } from "./wiki-shore-rig.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Answer = Record<string, any>;
@@ -87,26 +90,26 @@ async function engineOf(as: string, relink: boolean): Promise<TW5Engine> {
   if (!held) {
     const plugin = relink ? [JSON.parse(readFileSync(new URL("../offerings/relink/relink-plugin.json", import.meta.url), "utf8")) as Record<string, unknown>] : [];
     const engine = await bootTestWiki({ extraPlugins: plugin, tiddlers: SEEDED });
+    // The boot's own change word goes out first: a seed kept while one still waits would hold the wiki's word back ever after.
+    await turns();
     const stood = new Map<string, unknown>(engine.wiki.allTitles().map((title: string) => [title, engine.wiki.getTiddler(title)]));
     booted.set(key, held = { engine, stood, own: Object.getOwnPropertyDescriptors(engine.wiki) });
     return engine;
   }
+  await unseat.get(held.engine)?.();
   const wiki = held.engine.wiki;
   Object.defineProperties(wiki, held.own);
   for (const title of wiki.allTitles() as string[]) if (!held.stood.has(title)) wiki.deleteTiddler(title);
   for (const [title, tiddler] of held.stood) if (wiki.getTiddler(title) !== tiddler) wiki.addTiddler(tiddler as never);
+  // The wiki tells its own changes a turn later: the next shore starts after that word, and never hears this sweep as a hand.
+  await turns();
   return held.engine;
 }
 
-export type Rig = Awaited<ReturnType<typeof rig>>;
-export async function rig(more: { as?: string; relink?: boolean; personal?: boolean } = {}) {
-  const engine = await engineOf(more.as ?? "anchor", more.relink ?? false);
-  const wiki = engine.wiki;
-  const composite = new CompositeStore();
-  composite.addLayer({ bagId: CANON, store: new MemoryTiddlerStore(CANON), writable: false });
-  composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
-  if (more.personal) composite.addLayer({ bagId: PERSONAL, store: new MemoryTiddlerStore(PERSONAL), writable: true });
-  // A store change lands what the composition resolves for its title: the topmost layer holding any record, a tombstone included.
+/** The shore each engine wears now: the engine outlives a rig, so the last shore leaves before the wiki returns to its seed. */
+const unseat = new WeakMap<object, () => Promise<void>>();
+/** A store change lands what the composition resolves for its title: the topmost layer holding any record, a tombstone included. */
+function smallShore(wiki: Awaited<ReturnType<typeof engineOf>>["wiki"], composite: CompositeStore): () => Promise<void> {
   const landings: Promise<void>[] = [];
   composite.subscribe((change) => {
     landings.push((async () => {
@@ -115,13 +118,38 @@ export async function rig(more: { as?: string; relink?: boolean; personal?: bool
       else if (wiki.tiddlerExists(change.title)) wiki.deleteTiddler(change.title);
     })());
   });
-  const landed = async (): Promise<void> => { while (landings.length > 0) await landings.shift(); };
+  return async () => { while (landings.length > 0) await landings.shift(); };
+}
+
+/** The shore the house mounts, over this rig's wiki and layers. Answers the wait for every hand to leave and every store change to land. */
+async function houseShore(engine: Awaited<ReturnType<typeof engineOf>>, composite: CompositeStore, personal: boolean): Promise<() => Promise<void>> {
+  for (const [name, bag] of [["bag", DAEMON], ["personal", personal ? PERSONAL : DAEMON], ["draft", DAEMON]] as const) {
+    engine.wiki.addTiddler({ title: `lar:///ha.ka.ba/lararium/config/current-wiki-${name}`, text: bag });
+  }
+  const adaptor = new IslandAdaptor(engine as never, composite, "door-rig");
+  adaptor.installLandingQueue();
+  adaptor.start();
+  const unbridge = bridgeWikiToAdaptor(engine as never, adaptor);
+  seatShore(engine as never, adaptor);
+  unseat.set(engine, async () => { unbridge(); await adaptor.stop().catch(() => {}); });
+  return async () => { await adaptor.landingIdle(); await adaptor.handsRested(); await adaptor.landingIdle(); };
+}
+
+export type Rig = Awaited<ReturnType<typeof rig>>;
+export async function rig(more: { as?: string; relink?: boolean; personal?: boolean; /** The house's own shore, in place of the small one. */ shore?: boolean } = {}) {
+  const engine = await engineOf(more.as ?? "anchor", more.relink ?? false);
+  const wiki = engine.wiki;
+  const composite = new CompositeStore();
+  composite.addLayer({ bagId: CANON, store: new MemoryTiddlerStore(CANON), writable: false });
+  composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
+  if (more.personal) composite.addLayer({ bagId: PERSONAL, store: new MemoryTiddlerStore(PERSONAL), writable: true, defaultWritable: false });
+  const landed = more.shore ? await houseShore(engine, composite, more.personal === true) : smallShore(wiki, composite);
   const changes: Answer[] = [];
   const writeFamily = composite.writeFamily.bind(composite);
   composite.writeFamily = async (puts, tombstones, origin, options) => {
     changes.push({ puts: puts.map((p) => p.tiddler.title), tombstones: [...tombstones], retracts: [...(options?.retracts ?? [])], bag: options?.bag });
     await writeFamily(puts, tombstones, origin, options);
-    await landed();
+    if (!more.shore) await landed();
   };
   const ORIGIN = { kind: "lares-verb", requestId: "seed" } as const;
   const opts: TiddlerVerbOptions = { composite, tw5: engine };
