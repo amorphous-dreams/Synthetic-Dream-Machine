@@ -745,10 +745,10 @@ describe("record port handler", () => {
     const original = r.composite.writeFamily.bind(r.composite);
     let fault: "sealed-default" | "sealed-second" | "plain" | null = "sealed-default";
     r.composite.writeFamily = async (...args) => {
-      const bag = args[3]?.bag ?? "(default)";
-      if (fault === "sealed-default" && bag === "(default)") throw new VerbRefusal("sealed-document-unopened", "sealed-document-unopened: the working layer stands read-only");
+      const bag = args[3]?.bag;
+      if (fault === "sealed-default" && bag === "working") throw new VerbRefusal("sealed-document-unopened", "sealed-document-unopened: the working layer stands read-only");
       if (fault === "sealed-second" && bag === "second") throw new VerbRefusal("sealed-document-unopened", "sealed-document-unopened: the second bag stands read-only");
-      if (fault === "plain" && bag === "(default)") throw new Error("transient");
+      if (fault === "plain" && bag === "working") throw new Error("transient");
       return original(...args);
     };
     await r.send(writeMsg("whole", "Whole"));
