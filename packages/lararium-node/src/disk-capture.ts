@@ -23,8 +23,8 @@
  *   4. STANDS THE WORDS AS PARALLEL DRAFTS everywhere else: both moved, no base, a dropped carrier, records that lost the
  *      history their base read, a save that would land in another bag. Each record the file says differently takes
  *      `Draft of '<title>' by disk at <hearth>` in TW5's draft shape (`draft.of`, `draft.title` and the parallel-draft fields of
- *      `@lararium/mesh` parallel-drafts). New words follow a standing draft in place only where every word it holds lives on in them
- *      (`livesOn`); any others take the next free name, so no draft loses the words it holds. Words the grade
+ *      `@lararium/mesh` parallel-drafts). The draft names the version its edit began from (`lar-conflict-base`): a hand still saving over that
+ *      version edits its one draft, and an edit begun from another version stands as a draft of its own. Words the grade
  *      cannot parse, and a binary body, come inside the same way: the raw text as one draft of the carrier, no parse.
  *      The wiki shore routes a `draft.of` tiddler to the face's draft layer, which projects to disk as a layer of its own.
  *
@@ -77,7 +77,7 @@ export interface DiskCaptureDeps {
   readonly notice?: (line: string) => void;
 }
 
-/** The draft the disk stands beside a title: its writer names the disk and its hearth, and `n` numbers a later edit beside an earlier draft. */
+/** The draft the disk stands beside a title: its writer names the disk and its hearth, and `n` numbers an edit begun from another version. */
 export const captureDraftTitle = (title: string, hearth: string | undefined, n = 1): string => parallelDraftTitle(title, `${handAt("disk", hearth)}${n === 1 ? "" : ` (${n})`}`);
 
 /** A carrier read off the disk. */
@@ -119,27 +119,6 @@ export function movedFields(a: Fields | undefined, b: Fields | undefined): strin
   return [...keys].filter((k) => !BOOKKEEPING.has(k) && k !== "title" && comparedValue(a, k) !== comparedValue(b, k)).sort();
 }
 
-/**
- * DOES EVERY WORD OF THIS DRAFT LIVE ON IN THE NEW ONES? Both hold the same fields with the same values, and the text gained at most
- * one unbroken stretch, which falls between words: white space or an end of the text parts it from each word of the draft, so `100`
- * never goes into `1000`. (`Do ship it` goes into `Do not ship it`: one hand rewrote its own sentence, and every word stands.) A
- * likeness would only guess, and a wrong guess loses words; a spare draft costs a deletion.
- */
-function livesOn(draft: Fields, words: Fields): boolean {
-  // A removal draft says the file dropped the record, and no words say that.
-  if (movedFields(draft, words).some((k) => k !== "text" && (k === "lar-conflict-removed" || !k.startsWith("lar-conflict-")))) return false;
-  const a = comparedValue(draft, "text"), b = comparedValue(words, "text"), grown = b.length - a.length;
-  if (grown <= 0) return a === b;
-  const parted = (left: string | undefined, right: string | undefined): boolean => left === undefined || right === undefined || /\s/.test(left) || /\s/.test(right);
-  let start = 0, end = 0;
-  while (start < a.length && a[start] === b[start]) start++;
-  while (end < a.length && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
-  for (let at = a.length - end; at <= start; at++) {
-    if (parted(a[at - 1], a[at]) && parted(a[at - 1], b[at]) && parted(b[at + grown - 1], a[at])) return true;
-  }
-  return false;
-}
-
 /** The capture door over an island's wiki (`LarDiskProjectorOptions.capture`). */
 export function diskCapture(deps: DiskCaptureDeps): (moved: MovedFile) => Promise<CaptureOutcome> {
   let chain: Promise<unknown> = Promise.resolve();
@@ -154,6 +133,8 @@ export function diskCapture(deps: DiskCaptureDeps): (moved: MovedFile) => Promis
 async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<CaptureOutcome> {
   const { bagId, uri, path } = moved;
   const refused = (why: string): CaptureOutcome => ({ kind: "refused", why });
+  // THE VERSION THIS EDIT BEGAN FROM: the records' render at the last agreement, or the file's own bytes where none stands.
+  const from = moved.base?.records ?? `disk:${moved.disk}`;
   if (!deps.grants(bagId, path)) return refused(`${bagId}'s grant does not reach ${path}`);
   if (await deps.retired?.(bagId)) return refused(`bag-retired: a DROP retired ${bagId}, and it takes no writes`);
   const carrier = readCarrierAt(path);
@@ -167,7 +148,7 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
   const landed = raw ? null : ext === ".mem" ? deps.land(uri, carrier.body) : deps.landNative(uri, ext, carrier.body, carrier.meta);
   if (landed === null || "why" in landed) {
     const fields: Record<string, unknown> = { title: uri, text: carrier.body, type: carrier.binary || ext === ".mem" ? mediaTypeFromExt(ext, carrier.binary) : declaredType(carrier.meta) ?? mediaTypeFromExt(ext, false) };
-    const drafts = await standDrafts(deps, (title) => deps.wiki.get(title), [fields], [], "*");
+    const drafts = await standDrafts(deps, from, (title) => deps.wiki.get(title), [fields], [], "*");
     deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${landed === null ? "a binary body" : `words the ingest grade refuses (${landed.why})`} stand raw as ${drafts.join(", ")}`);
     return { kind: "drafted", drafts };
   }
@@ -199,14 +180,14 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
           return writes.length;
         });
       }
-      const drafts = await standDrafts(deps, heldOf, [], omitted, "");
+      const drafts = await standDrafts(deps, from, heldOf, [], omitted, "");
       deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${writes.length} record(s) took the file's words${drafts.length > 0 ? `; ${drafts.length} record(s) the file omits stand as removal drafts` : ""}`);
       return drafts.length > 0 ? { kind: "drafted", drafts } : { kind: "landed" };
     }
   }
 
   // EVERYWHERE ELSE THE FILE'S WORDS STAND AS PARALLEL DRAFTS beside the records, and the records stay as the CRDT holds them.
-  const drafts = await standDrafts(deps, heldOf, records, omitted, "");
+  const drafts = await standDrafts(deps, from, heldOf, records, omitted, "");
   if (drafts.length === 0) return { kind: "landed" };
   deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: the file's words stand as ${drafts.length} parallel draft(s) beside the records: ${drafts.join(", ")}`);
   return { kind: "drafted", drafts };
@@ -214,18 +195,18 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<Capt
 
 /**
  * Stand the disk's drafts in one wiki act: a draft of each record whose words differ from the record's (`fields: "*"` marks a
- * raw draft whose every field differs by kind), and a removal draft for each record the file omits. Words follow a standing draft in
- * place only where all of its words live on in them (`livesOn`); any others take the next free name. Answers every draft title
- * standing for these.
+ * raw draft whose every field differs by kind), and a removal draft for each record the file omits. ONE VERSION, ONE DRAFT: a later
+ * save over the version `from` names edits the draft that began there, and its earlier words stand in the document's history.
+ * Nothing here weighs two texts against each other. Answers every draft title standing for these.
  */
-async function standDrafts(deps: DiskCaptureDeps, heldOf: (title: string) => Fields | undefined, records: readonly Fields[], omitted: readonly string[], whole: "" | "*"): Promise<string[]> {
+async function standDrafts(deps: DiskCaptureDeps, from: string, heldOf: (title: string) => Fields | undefined, records: readonly Fields[], omitted: readonly string[], whole: "" | "*"): Promise<string[]> {
   const drafts: string[] = [];
   const writes: Array<Record<string, unknown>> = [];
   const stand = (title: string, draft: Record<string, unknown>): void => {
-    const words = { ...draft, "draft.of": title, "draft.title": title, "lar-conflict-actor": handAt("disk", deps.hearth), ...(deps.hearth ? { "lar-conflict-hearth": deps.hearth } : {}), "lar-conflict-live": "" };
+    const words = { ...draft, "draft.of": title, "draft.title": title, "lar-conflict-actor": handAt("disk", deps.hearth), "lar-conflict-base": from, ...(deps.hearth ? { "lar-conflict-hearth": deps.hearth } : {}), "lar-conflict-live": "" };
     const first = captureDraftTitle(title, deps.hearth);
     const standing = deps.wiki.titles().filter((t) => t === first || t.startsWith(`${first} (`));
-    let at = standing.find((t) => livesOn(deps.wiki.get(t) ?? {}, words));
+    let at = standing.find((t) => deps.wiki.get(t)?.["lar-conflict-base"] === from);
     for (let n = 1; at === undefined; n++) if (!standing.includes(captureDraftTitle(title, deps.hearth, n))) at = captureDraftTitle(title, deps.hearth, n);
     drafts.push(at);
     if (movedFields(deps.wiki.get(at), words).length > 0) writes.push({ ...words, title: at });
