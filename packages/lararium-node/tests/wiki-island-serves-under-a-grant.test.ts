@@ -228,6 +228,22 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     expect(working.doc()?.tiddlers?.["AfterTheTurn"]).toBeUndefined();
   }, TIMEOUT);
 
+  test("G11 RED: what the door read for one ask crosses beside it: a receipt names the caller's own request, a card lists, and a title that spells an address stays that title", async () => {
+    const whole = await grantFor({ [CANON]: "write", [WORKING]: "write", [PERSONAL]: "read" });
+    const card = { realm: "forge", slug: "elsewhere", place: "forge:lar://elsewhere/", faces: ["asker"] };
+    const asked = { ...whole, ask: { act: { action: "call", requestId: "cli-1" }, cards: { asker: "asker", wikis: [card] } } };
+    const title = "lar://elsewhere/ha.ka.ba/literal";
+    await place("tiddler-put", { recipe: SLUG, title, text: "x" }, asked);
+    expect(await place("tiddler-get", { recipe: SLUG, title }, asked)).toMatchObject({ tiddler: { fields: { title, text: "x" } } });
+    expect((await place("wiki-filter", { recipe: SLUG, filter: "[all[shadows+tiddlers]tag[lar:///ha.ka.ba/wikis]]" }, asked))["titles"]).toEqual(["forge:lar:///ha.ka.ba/wikis/elsewhere"]);
+    const layout = { recipe: SLUG, title: "$:/themes/tiddlywiki/vanilla/options/sidebarlayout", text: "fixed-fluid" };
+    const writer = await grantFor({ [CANON]: "write", [WORKING]: "write", [PERSONAL]: "write", [wikiSlotUri(SLUG, "temp")]: "write" });
+    await place("tiddler-put", layout, writer);
+    expect(await place("wiki-action", { recipe: SLUG, name: "sidebar-layout", expected: "fixed-fluid", resulting: "fluid-fixed" }, { ...writer, ask: asked.ask })).toMatchObject({ decision: "put", receipt: "cli-1" });
+    const { pack } = await place("wiki-carriers", { recipe: SLUG }, asked) as { pack: { as: string } };
+    expect(await place("wiki-carriers", { recipe: SLUG, as: pack.as }, asked)).toEqual({ as: pack.as });
+  }, TIMEOUT);
+
   test("G6 CONTROL: act verbs and alerts run with no grant, and an unknown verb answers so", async () => {
     await place("COPY", { title: "CanonTiddler", "from-bag": CANON, "to-bag": WORKING, "change-id": "grant-control" });
     expect(await place("system-alert", { message: "m", cause: "test", kind: "probe" })).toMatchObject({ seeded: true });

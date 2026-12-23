@@ -55,7 +55,8 @@ function open() {
     sensePromote: answer("promote"), senseRetire: answer("retire"), senseUnRetire: answer("un-retire"), sensePurge: answer("purge"),
   } as unknown as DaemonVerbProvider;
   const registry = new VerbTable();
-  registry.register("wiki-act", async (_args, ctx) => ({ asker: ctx.asker ?? null, worn: ctx.worn ?? null, grant: ctx.grant ?? null }));
+  registry.register("wiki-act", async (_args, ctx) => ({ asker: ctx.asker ?? null, worn: ctx.worn ?? null }));
+  core.onGrantedVerb(async ({ verb, args: _args, requestedBy: _by, ...beside }) => ({ inWiki: verb, ...beside }));
   (captureVerbCap().build(<T>() => provider as unknown as T) as VerbContribution)(registry);
   core.mountMainVerbs(registry);
   const say = (msg: unknown): void => { for (const l of [...listeners]) l(msg); };
@@ -91,11 +92,20 @@ for (const [verb, args] of VERBS) {
   });
 }
 
-/** A one-shot line rides no session, and its hand still reaches the wiki's hand gate; the grant beside it reaches the same handler. */
-test("RED: a one-shot line's wiki-act delegate carries its hand and grant, and no face; once the door gave up, neither names a hand; CONTROL: one that carries neither reads neither", async () => {
+/** A one-shot line rides no session, and its hand still reaches the wiki's hand gate. */
+test("RED: a one-shot line's wiki-act delegate carries its hand, and no face; CONTROL: one that carries no hand reads none", async () => {
   const { delegate } = open();
-  const grant = { wiki: "notes", asker: "cli" } as never, take = { verb: "shore", args: { op: "remove", uris: ["$:/StoryList"] } };
-  expect((await delegate("one-shot", "wiki-act", take, { asker: "cli", grant })).result).toEqual({ asker: "cli", worn: null, grant });
-  expect((await delegate("gave-up", "wiki-act", take, { asker: "cli", grant }, true)).result).toEqual({ asker: null, worn: null, grant: { wiki: "notes" } });
-  expect((await delegate("bare", "wiki-act", { ...take, asker: "cli", grant })).result).toEqual({ asker: null, worn: null, grant: null });
+  const take = { verb: "shore", args: { op: "remove", uris: ["$:/StoryList"] } };
+  expect((await delegate("one-shot", "wiki-act", take, { asker: "cli" })).result).toEqual({ asker: "cli", worn: null });
+  expect((await delegate("bare", "wiki-act", { ...take, asker: "cli" })).result).toEqual({ asker: null, worn: null });
+});
+
+/** Main's own table holds `promote`, so an answer from the wiki's road shows the grant chose it. */
+test("RED: a verb that rides with a grant runs on the wiki's road, with the hand its door still holds; CONTROL: a grant in the args opens no road", async () => {
+  const { delegate, calls } = open();
+  const grant = { wiki: "notes", asker: "cli" } as never;
+  expect((await delegate("granted", "promote", {}, { asker: "cli", grant })).result).toEqual({ inWiki: "promote", asker: "cli", grant });
+  expect((await delegate("gave-up", "promote", {}, { asker: "cli", grant }, true)).result).toEqual({ inWiki: "promote", grant: { wiki: "notes" } });
+  expect(calls).toEqual([]);
+  expect((await delegate("bare", "wiki-act", { grant })).result).toEqual({ asker: null, worn: null });
 });

@@ -31,6 +31,10 @@ import {
   BagStowage,
   DEFAULT_HOT_CAP,
 } from "@lararium/mesh/bag-residency";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import type { WikiGrant } from "@lararium/mesh/island-protocol";
+import type { Hand } from "@lararium/mesh/session-contract";
+import { grantedWake, leavesState } from "./wiki-granted-verbs.js";
 import { makeWikiActivationCap } from "@lararium/mesh/wiki-activation";
 import { slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { tiddlerText } from "@lararium/mesh/base-doc";
@@ -117,7 +121,7 @@ export interface WireToPoolArgs {
   onDaemonRestarted?: (fn: () => void) => unknown;
   /** The live island pool — the activation cap reads it + the alert delivery places verbs into it. */
   pool: ActivationPool & VesselResidencyPool & {
-    placeWikiVerb(wikiId: string, opts: VesselAlertVerbOpts): Promise<Record<string, unknown>>;
+    placeWikiVerb(wikiId: string, opts: VesselAlertVerbOpts & { readonly asker?: Hand; readonly grant?: WikiGrant }, session?: undefined, signal?: AbortSignal): Promise<Record<string, unknown>>;
   };
   /** The engine core hash (genesis assembly). */
   coreHash: string;
@@ -220,13 +224,16 @@ export function makeVesselResidency(
       (wikiId, kept, need) => rebindWikiSpec(daemon, kept, wikiId, need === "read" ? { mint: false } : {}),
     );
 
+    /** The wikis verbs run in now, by how many, and those whose memory a verb left something in. */
+    const inside = new Map<string, number>(), remembers = new Set<string>();
+    const door = (slug: string): string => `door:${slug}`;
     // THE KEPT SPECS FOLLOW THE SEAT: the daemon island names each wiki whose bindings moved, and the cap reads them again. A
     // daemon island that opened afresh answered none of them yet, so the vessel asks for every one it keeps.
     const unkept = new Set<string>();   // the slugs that moved before the pool kept them
     daemon.onWikiSeatsMoved((slugs, left) => {
       const ids = (named: readonly string[]): string[] => pool.keptWikis().filter((id) => named.includes(slugFromUri(id)));
       for (const id of ids(left)) void wikiActivation.wikiLeft(id).catch((err: unknown) => console.warn(`[residency] ${id} did not leave whole: ${err instanceof Error ? err.message : String(err)}`));
-      for (const slug of left) unkept.delete(slug);
+      for (const slug of left) { unkept.delete(slug); if (remembers.delete(slug)) residency.dropLit(door(slug)); }
       const known = ids(slugs);
       for (const slug of slugs) if (!known.some((id) => slugFromUri(id) === slug)) unkept.add(slug);
       void wikiActivation.seatsMoved(known);
@@ -272,6 +279,25 @@ export function makeVesselResidency(
           ? pool.placeWikiVerb(wikiId, verbOpts).then(() => {}).catch(() => hooks.onUndeliverableAlert(wikiId, verbOpts, "raced-cold"))
           : hooks.onUndeliverableAlert(wikiId, verbOpts, "unmounted-no-mailbox")))
         .catch(() => hooks.onUndeliverableAlert(wikiId, verbOpts, "not-activatable"));
+    });
+
+    // ── F. A VERB UNDER A GRANT RUNS IN ITS WIKI'S OWN ISLAND. A sleeping wiki wakes for it, and minting waits for a write. While a
+    //    verb runs its wiki stays awake, and one whose memory a verb left something in stays so until it leaves the vessel.
+    daemon.onGrantedVerb(async (verb, signal) => {
+      const slug = verb.grant.wiki;
+      inside.set(slug, (inside.get(slug) ?? 0) + 1);
+      try {
+        const woke = await wikiActivation.ensureActive(slug, grantedWake(verb.verb, verb.args));
+        if (!woke.ok) throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb.verb}: the wiki "${slug}" does not wake here (${woke.cause}: ${woke.detail})`);
+        await residency.touch(slug, "wiki");
+        await residency.holdLit(door(slug), [slug], "wiki");
+        if (leavesState(verb.verb)) remembers.add(slug);
+        return await pool.placeWikiVerb(slug, verb, undefined, signal);
+      } finally {
+        const others = inside.get(slug)! - 1;
+        if (others > 0) inside.set(slug, others);
+        else { inside.delete(slug); if (!remembers.has(slug)) residency.dropLit(door(slug)); }
+      }
     });
 
     return wikiActivation;

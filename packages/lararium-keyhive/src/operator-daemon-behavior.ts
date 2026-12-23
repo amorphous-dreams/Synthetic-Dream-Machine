@@ -40,6 +40,7 @@ import {
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, recipeSlugsOf, wikiGrantOf, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   bindShoreCustody, wikiWearsFace, startKairosBridge,
+  askedAtDoor, asksAVisit, callReaderOfPack, isTw5Docs, CATALOG_SLUG, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
 import { applyShares, liftCarriedShares } from "./share-apply.js";
@@ -52,7 +53,8 @@ import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX }
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { DAEMON_WIKI_SLUG, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { BENCH_RECIPE } from "@lararium/mesh/config-defaults";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
@@ -98,6 +100,9 @@ import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
  *  the mounted face's and each lit sibling's alike, by its PersonaGroup. No manifest field carries it and no port moves it. */
 /** A lit face as the island knows it: its ordinal and relation. */
 export interface FaceOrdinal { readonly handleIndex: number; readonly relation: string | null }
+/** The wikis that answer in the daemon's island, each by its own road. */
+const AWAY_FROM_HOME: ReadonlySet<string> = new Set([DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, BENCH_RECIPE, CATALOG_SLUG]);
+
 type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | "runnableHulls"> & {
   /** Whether this island rests this face's Archive at all (a browser island's rest stands per worn atom, so it routes the worn
    *  face's alone). Absent: every face with an atom routes. A face it routes not exports nothing, so no card mints for it. */
@@ -107,6 +112,9 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  stays fs-blind. Absent (a browser vessel) → the verb never registers. The asker the vessel's door read rides along, so
    *  the acts that settle a shore entry answer a person's hand alone. */
   shore?: (args: Record<string, unknown>, asker?: Hand) => Promise<Record<string, unknown>>;
+  /** `wikisAtHome` — this vessel wakes a wiki's own island for a verb asked at the door, so an ordinary wiki of the worn face runs in that
+   *  one engine. Absent, the wiki answers in an engine of this island's own. */
+  readonly wikisAtHome?: true;
   /** `events` — the vessel journal read door (`lares events`). Absent → no journal verb stands. */
   events?: (args: Record<string, unknown>, signal?: AbortSignal) => Promise<Record<string, unknown>>;
   /** `journalAppend` — daemon-owned vessel journal writes from non-daemon islands; the invocation names who placed it. */
@@ -352,7 +360,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), ...(ctx.secretRest ? { secretRest: ctx.secretRest } : {}), face });
   };
   const {
-    routesVeilArchive, shore, events, journalAppend, projectLitFace, faceRealms, realmLabels,
+    routesVeilArchive, shore, wikisAtHome, events, journalAppend, projectLitFace, faceRealms, realmLabels,
     bagTier, askReceipt, recipePlugins, restsAtVessel, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
@@ -968,7 +976,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     }), { privateDocs: guard.docs, unread: guard.unread });
   }));
   /**
-   * EVERY WIKI ITS ENGINE: each registered wiki the worn face reaches answers the tiddler door in its OWN engine (`wiki-engine`),
+   * A WIKI THAT ANSWERS IN THIS ISLAND STANDS IN ITS OWN ENGINE (`wiki-engine`): the herm, the forge, the TW5 docs, a visited wiki, and
+   * every wiki where the vessel wakes no island for a door (`atHome` names the rest). Each engine stands
    * composed on its first ask over that wiki's recipe as the worn face sees it (canon by reference, the shared working layer,
    * its own personal and draft layers) through the meme door's own reaches, booted from the island's own boot set, and closed
    * when cold. The mount never changes on this island, so the engines answer its face alone; each engine's floor follows the
@@ -1724,7 +1733,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // Sovereign-worker data-plane: register the read-only reactors in-worker over the
     // IslandContext composite (verify-then-delegate gate inherited); the residency
     // ACTION reactors register alongside them below.
-    wireWorkerVerbs: (registry, ctx: IslandContext) => {
+    wireWorkerVerbs: (registry, ctx: IslandContext, cross) => {
       intentRegistry = registry;
       registerIntentView?.();
       heedIntentDoor?.();
@@ -1903,7 +1912,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // and a write lands through the live wiki so the cascade routes it to the working layer. No action string rides here.
       // EACH HAT REACHED BY NAME: each engine verb answers in the engine of the face whose session placed it, the mount's for the
       // mounted face and a lit sibling's OWN engine (its own daemon documents) for that sibling; every answer names the face.
-      // EVERY WIKI ITS ENGINE: the mounted face's `recipe: <slug>` answers in that wiki's own engine (`namedWikiEnginesOf`).
+      // EVERY WIKI ITS ENGINE: the mounted face's `recipe: <slug>` answers in that wiki's own island (`homed`), or in an engine here.
       const enginePorts: FaceEnginePorts = { ...lanePorts, engine: (face) => siblingEnginesOf(ctx).of(face) };
       // A WHOLE READ takes a pointer's bytes from the corpus CAS by CID alone (tiddler-get), so the engine verbs carry the shore.
       const casOpts = ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {};
@@ -1990,9 +1999,37 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           },
         });
       };
-      const engineOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), leave: leaveOver(ctx), ...(realmLabels === undefined ? {} : { realmLabels }), directory, wikis: namedWikiEnginesOf(ctx, memeOpts) };
+      const doorOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), leave: leaveOver(ctx), ...(realmLabels === undefined ? {} : { realmLabels }), directory };
+      /**
+       * AN ORDINARY WIKI OF THE WORN FACE RUNS IN ONE ENGINE, ITS OWN ISLAND'S, and every verb asked of it here crosses to it. The daemon
+       * wiki, the herm, the forge, the TW5 docs and the catalog answer in this island, and so does a visit.
+       */
+      const atHome = async (slug: unknown): Promise<string | null> => {
+        if (wikisAtHome !== true || !daemonAuth?.atom || !daemonAuth.personaGroupId || typeof slug !== "string") return null;
+        const wiki = slug.trim();
+        if (wiki === "" || wiki === "default" || AWAY_FROM_HOME.has(wiki) || isTw5Docs(wiki)) return null;
+        return await memeOpts.recipeOf?.(wiki) ? wiki : null;
+      };
+      const homed = (verb: string, here: VerbReactor): VerbReactor => async (args, vctx) => {
+        // The course rests in the daemon wiki, whatever wiki its caller names.
+        const slug = asksAVisit(args) || verb === "course-leave" ? null : await atHome(args["recipe"]);
+        return slug === null ? here(args, vctx) : cross({ verb, args, slug, asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
+      };
+      /** The carriers each wiki's island last handed, by the hash they read at. */
+      const packs = new Map<string, { readonly as: string; readonly reader: CallReader }>();
+      const carriers = async (name: string, vctx: VerbContext): Promise<CallReader | null> => {
+        const slug = await atHome(name);
+        if (slug === null) return null;
+        const held = packs.get(slug);
+        const { pack } = await cross({ verb: "wiki-carriers", args: { recipe: slug, ...(held ? { as: held.as } : {}) }, slug }, vctx) as { pack?: CallPack };
+        if (pack === undefined) return held!.reader;
+        const reader = callReaderOfPack(pack);
+        packs.set(slug, { as: pack.as, reader });
+        return reader;
+      };
+      const engineOpts = { ...doorOpts, wikis: { ...namedWikiEnginesOf(ctx, memeOpts), carriers } };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
-        visited(verb, faceEngineReactor(verb, make(engineOpts), (engine) => make({ ...memeOpts, ...casOpts, directory, tw5: engine.tw5, composite: engine.composite }), enginePorts,
+        visited(verb, faceEngineReactor(verb, homed(verb, make(engineOpts)), (engine) => make({ ...memeOpts, ...casOpts, directory, tw5: engine.tw5, composite: engine.composite }), enginePorts,
           (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make, (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx));
       // A projection's meme names its wiki in its own address, folded as every record door folds a title; a bag beside it picks one layer there.
       const projects = visited("meme-project", makeMemeProjectReactor(memeOpts), makeMemeProjectReactor);

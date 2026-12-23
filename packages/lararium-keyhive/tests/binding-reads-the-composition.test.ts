@@ -176,7 +176,7 @@ function vesselOver(slug: string, bind: ReturnType<typeof island>["bind"], hear:
   const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 2, wikiHoldBudget: 1 }, { onUndeliverableAlert: () => {} });
   const cap = wireToPool({ pool: pool as never, coreHash: "c0", islandUrl: url("island"), catalogHandle: { doc: () => catalog, url: url("catalog") } as never, daemon: {
     resolveBinding: (_f: string, _t: unknown, named: string, opts?: { mint?: boolean }) => bind(named, opts?.mint !== false),
-    onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, daemonHandle: {},
+    onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: () => {}, daemonHandle: {},
     onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[]) => void) => hear((m) => { if (m.type === "daemon:wiki-seats-moved") fn(m.slugs ?? [], m.left ?? []); }),
   } as never });
   return { pool, cap, grants };

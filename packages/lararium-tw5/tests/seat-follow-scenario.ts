@@ -34,7 +34,7 @@ export async function seatFollowScenario(makePool: (portPolicy: PortPolicy) => V
         const stands = minted.includes(layer);
         return { personalUrl: stands ? url(`${layer}/personal`) : null, draftUrl: stands ? url(`${layer}/draft`) : null, workingUrl: url("shared"), ...seat };
       },
-      onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, daemonHandle: {}, onWikiSeatsMoved: (fn: typeof moved) => { moved = fn; },
+      onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: () => {}, daemonHandle: {}, onWikiSeatsMoved: (fn: typeof moved) => { moved = fn; },
     };
     const catalog = { tiddlers: Object.fromEntries(["garden", "notes", "orchard"].map((s) => [wikiBagUri(s), storedLarRecord(wikiBagUri(s), { text: url(s) }, "lararium-seed")])) } as unknown as LarDoc;
     const { wireToPool, residency } = makeVesselResidency(() => pool as never, { wikiActivationCap: 2, wikiHoldBudget: 1 }, { onUndeliverableAlert: () => {} });

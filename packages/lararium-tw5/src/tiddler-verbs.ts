@@ -29,7 +29,7 @@
  * at `diff`, `diff` (each record the call would move: its fields before and after, its text line by line, `lineDiff`).
  *
  * EVERY WIKI ITS ENGINE. `recipe: "default"` answers through the daemon island's live `$tw.wiki`, the daemon mount's daemon
- * wiki. `recipe: <slug>` answers through THAT wiki's own engine (`wiki-engine`: the one per-face engine machinery laid over
+ * wiki. `recipe: <slug>` answers in THAT wiki's own island where the vessel wakes one, or through an engine here (`wiki-engine`: the one per-face engine machinery laid over
  * the wiki's recipe as the face sees it, its canon by reference, the shared working layer and the face's personal and draft
  * layers), which the island's door (`wikis`) composes on the first ask and closes when cold; a write lands in that engine's
  * write layer (`working`, or the face's `personal` where it holds no writer's seat). A wiki the door reaches no engine for
@@ -125,7 +125,7 @@ import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { consequence, familyOf, isFragmentTitle, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
-import { anchorBagOf, readBagStore, readContainer, refuseUnstackedLayer, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
+import { anchorBagOf, bagUriOf, readBagStore, readContainer, refuseUnstackedLayer, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
 import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, joinedParagraph, placeMeme, readMeme, leaveBy, leavingOf, removeMeme, retitledMember, slotAppendTarget, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
 import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type ApertureEcho } from "./read-gradient.js";
 import { floorCidOf, hydrateFloorFields, skinnyCid } from "./lazy-resolver.js";
@@ -143,7 +143,7 @@ import { sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { changeCountOf } from "./wiki-change-count.js";
 import { mentionsOf, movedWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
-import { CallRefusal, beneathReaderOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { CallRefusal, beneathReaderOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddressOf, type AddressReach } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
@@ -158,6 +158,7 @@ import { refuseCatalogWrite } from "./catalog-wiki.js";
 import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
+import type { WikiGrantAsked } from "@lararium/mesh/island-protocol";
 import { namesWholeWiki, readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { missOf } from "./miss.js";
 import type { Miss } from "@lararium/mesh/wiki-title";
@@ -171,7 +172,11 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
    * reaches no such wiki. `write` asks for the face's write layer of it (minted where none stands). Absent: every named wiki
    * refuses `wiki-unreached`.
    */
-  readonly wikis?: { of(slug: string, need: { readonly write: boolean }): Promise<NamedWikiEngine | null> };
+  readonly wikis?: {
+    of(slug: string, need: { readonly write: boolean }): Promise<NamedWikiEngine | null>;
+    /** The carriers of a wiki that runs in its own island alone, as that island hands them; null where the wiki answers by `of`. */
+    carriers?(slug: string, ctx: VerbContext): Promise<CallReader | null>;
+  };
   /** Set on a named wiki's engine options alone: the wiki this engine composes. Absent: the daemon anchor. */
   readonly wiki?: { readonly slug: string; readonly gate?: string };
   readonly kahuReach?: KahuReachSource;
@@ -469,6 +474,22 @@ async function withCards(opts: TiddlerVerbOptions, args: Readonly<Record<string,
   if (typeof title !== "string" || wikiCardOf(title)?.realm !== null) return args;
   const named = wikiNamed(title, directory.wikis, directory.asker);
   return named === null ? args : { ...args, title: wikiCard(named.wiki)["title"] };
+}
+
+/** Whether an ask visits every wiki: such an ask runs where the roads into all of them stand. */
+export const asksAVisit = (args: Readonly<Record<string, unknown>>): boolean => typeof args["filter"] === "string" && args["filter"].includes(":visit");
+
+/** What a verb carries from the door into a wiki's own island: the facts the door alone reads for this ask. */
+export async function askedAtDoor(opts: TiddlerVerbOptions & Pick<MemeVerbOptions, "recipesStacking">, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Omit<WikiGrantAsked, "act">> {
+  const { linksAt } = ctx as LinksAt;
+  const directory = asksForCards(args) ? await directoryOf(opts, ctx) : null;
+  const { bag } = readContainer(args, "");
+  const stacking = bag === null ? undefined : await opts.recipesStacking?.(bagUriOf(bag));
+  return {
+    ...(linksAt === undefined ? {} : { linksAt }),
+    ...(stacking === undefined ? {} : { stacking }),
+    ...(directory === null ? {} : { cards: { asker: directory.asker, wikis: directory.wikis.map(({ open: _open, ...card }) => card) } }),
+  };
 }
 
 /** Every title a reader's view holds, shadows beside the stored ones. */
@@ -1098,6 +1119,13 @@ function builtAddress(view: EngineWiki, title: string): boolean {
   const read = readQualifiedLar(title);
   return read.ok && [read.lar.owner, read.lar.who, read.lar.slug].some((word) => word !== null);
 }
+
+/** THE CARRIERS A CALL PLANS BY, handed to the door that plans it: whole, or the hash alone where the door holds them as they stand (`as`). */
+export const makeWikiCarriersReactor = everyWiki("wiki-carriers", false, (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) => {
+  const { view } = await viewFor(opts, anchorOf(opts, args, "wiki-carriers"), ctx.cap);
+  const pack = callPackOf(view as never);
+  return args["as"] === pack.as ? { as: pack.as } : { pack };
+});
 
 export const makeWikiFilterReactor = everyWiki("wiki-filter", false, (opts: TiddlerVerbOptions): VerbReactor => {
   return async (args, ctx) => {
@@ -3823,10 +3851,13 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
       // under that face's own seat by the visit door (`crossFaceReactor`), never by the caller's reach.
       const visiting = typeof params["target"] === "string" ? params["target"].trim() !== "" : typeof params["target"] === "number";
       const container = { recipe: !visiting && typeof asked === "string" && asked.trim() !== "" ? asked.trim() : "default" };
-      const wiki = (await namedWikiOptions(opts, container, "call", false)) ?? opts;
-      const { view } = await viewFor(wiki, anchorOf(wiki, container, "call"), ctx.cap);
-      const named = callReaderOf(view as never);
-      if (wiki === opts) return floorReaderOf(named, await floor());
+      let named = container.recipe === "default" ? null : (await opts.wikis?.carriers?.(container.recipe, ctx)) ?? null;
+      if (named === null) {
+        const wiki = (await namedWikiOptions(opts, container, "call", false)) ?? opts;
+        const { view } = await viewFor(wiki, anchorOf(wiki, container, "call"), ctx.cap);
+        named = callReaderOf(view as never);
+        if (wiki === opts) return floorReaderOf(named, await floor());
+      }
       const own = await viewFor(opts, anchorOf(opts, { recipe: "default" }, "call"), ctx.cap);
       return floorReaderOf(beneathReaderOf(named, callReaderOf(own.view as never)), await floor());
     },

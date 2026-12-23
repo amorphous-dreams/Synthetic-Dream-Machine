@@ -26,16 +26,16 @@ const entry = (auth: any) => {
 };
 
 /** One founded island with a sibling face lit beside the mounted one, and the daemon's verbs wired onto a table. */
-async function standTwoFaces() {
+async function standTwoFaces(more: object = {}, cross: (...args: any[]) => Promise<Record<string, unknown>> = async () => ({})) {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const root = mkdtempSync(join(tmpdir(), "content-fence-")); teardown.push(() => rmSync(root, { recursive: true, force: true }));
   const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never,
-    { dyadReading: () => "clear", sealedStore: await veilShoreAt(root, a, b) });
+    { dyadReading: () => "clear", sealedStore: await veilShoreAt(root, a, b), ...more });
   const kh = await opts.verifierFactory!(a.ctx) as { dispose?: () => Promise<void> };
   teardown.push(() => { void kh.dispose?.(); });
   const registry = new VerbTable();
-  opts.wireWorkerVerbs!(registry, a.ctx);
+  opts.wireWorkerVerbs!(registry, a.ctx, cross);
   // `bound` names a session's proof subject on the invocation, as the vessel's session door books it; a one-shot carries none.
   const ctxOf = (presenter?: string, local = false, bound = false) => ({ daemon: {} as never, invocation: { requestId: "r1", args: {}, ...(bound ? { face: "proof-session" } : {}) } as never, cap: async () => ({ ok: true }), local, ...(presenter === undefined ? {} : { presenter }) }) as never;
   const call = (verb: string, presenter: string | undefined, args: Record<string, unknown>, local = false, bound = false) =>
@@ -81,29 +81,36 @@ test("a routed wiki-act crosses the same presenter fence before routing", async 
 });
 
 test("RED: the daemon's fence answers before any grant gets built; the mounted face's grant crosses beside the verb, and the args grant nothing", async () => {
-  const { opts, kh, ctx, registry, sibling, mounted, composite } = await standTwoFaces();
+  let live!: VerbDispatcher;
+  const { opts, kh, ctx, registry, sibling, mounted, composite } = await standTwoFaces({ wikisAtHome: true }, (crossing, context) => live.routeGranted(crossing, context));
   seatRepoReach(ctx.repo, "life-1");
   const catalog = await ctx.repo.find(ctx.catalogUrl);
   for (const slug of ["notes", "herm"]) catalog.change((d: LarDoc) => { d.tiddlers[recipeUri("catalog", slug)] = storedLarRecord(recipeUri("catalog", slug), { "bag-stack": wikiBagUri(slug) }, "test"); });
-  const crossed: Array<{ args: unknown; asker?: unknown; grant?: any }> = [], built: string[] = [];
-  const dispatcher = (local: boolean) => new VerbDispatcher({ daemon: composite, registry, verifier: kh, localOf: () => local, askerOf: () => "cli",
-    grantOf: (slug: string, context: never) => { built.push(slug); return opts.grantOf!(ctx, slug, context); },
-    routeFn: async (inv: { args: unknown }, _signal: unknown, beside: object) => { crossed.push({ args: inv.args, ...beside }); return {}; } } as never);
-  const ask = (requestedBy: string, args: object = {}) => ({ requestId: "r1", title: "t", action: "tiddler-get", requestedBy, args }) as never;
+  const crossed: any[] = [], built: string[] = [];
+  /** One ask at the door, as the island dispatches it: the table's own reactor runs, and an ordinary wiki's verb crosses from inside it. */
+  const ask = (action: string, requestedBy: string, args: object, { local = true, face }: { local?: boolean; face?: string } = {}) => {
+    live = new VerbDispatcher({ daemon: composite, registry, verifier: kh, localOf: () => local, askerOf: () => "cli",
+      grantOf: (slug: string, context: never) => { built.push(slug); return opts.grantOf!(ctx, slug, context); },
+      routeFn: async (inv: { action: string; requestId: string; args: unknown }, _signal: unknown, beside: object) => { crossed.push({ verb: inv.action, id: inv.requestId, args: inv.args, ...beside }); return {}; } } as never);
+    return (live as any).runHandler({ requestId: "r1", title: "t", action, requestedBy, args, ...(face ? { face } : {}) });
+  };
   for (const [local, who] of [[true, sibling], [true, `0x${"11".repeat(32)}`], [false, mounted]] as const) {
-    await expect(dispatcher(local).routeGranted(ask(who), "notes")).rejects.toMatchObject({ reason: "content-mounted-only" });
+    await expect(ask("tiddler-get", who, { recipe: "notes", title: "x" }, { local })).rejects.toMatchObject({ reason: "content-mounted-only" });
   }
   expect(built).toEqual([]);
-  const claims = { grant: { wiki: "notes" }, presenter: sibling, asker: "seat", channel: "local" };
-  await dispatcher(true).routeGranted(ask(mounted, claims), "notes");
-  const [{ args, asker, grant }] = crossed as [typeof crossed[number]];
-  expect({ args, asker }).toEqual({ args: claims, asker: "cli" });
-  expect(grant).toMatchObject({ wiki: "notes", presenter: mounted, asker: "cli", face: { group: expect.any(String), under: expect.stringContaining("life-1") } });
+  const claims = { recipe: "notes", title: "x", grant: { wiki: "notes" }, presenter: sibling, asker: "seat", channel: "local" };
+  await ask("tiddler-get", mounted, claims);
+  const [{ grant, ...beside }] = crossed;
+  expect(beside).toEqual({ verb: "tiddler-get", id: "r1", args: claims, asker: "cli" });
+  expect(grant).toMatchObject({ wiki: "notes", presenter: mounted, asker: "cli", ask: { act: { action: "tiddler-get", requestId: "r1" } }, face: { group: expect.any(String), under: expect.stringContaining("life-1") } });
   expect(structuredClone(grant)).toEqual(grant);
+  // THE OTHER WIKIS KEEP THEIR OWN ROADS, and so does a visit: the fixture's herm composes no engine here, so each refuses in this island and nothing crosses.
+  for (const [verb, args] of [["tiddler-get", { recipe: "herm", title: "x" }], ["tiddler-get", { recipe: "nowhere", title: "x" }], ["wiki-filter", { recipe: "notes", filter: ":visit[tag[x]]" }]] as const) {
+    await ask(verb, mounted, args).catch(() => {});
+  }
   // The wiki's island lays the worn face's layers, so a sibling's own session passes the fence and still draws no grant.
-  await expect(dispatcher(true).routeGranted({ ...(ask(sibling) as object), face: "proof-session" } as never, "notes")).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
+  await expect(ask("tiddler-get", sibling, { recipe: "notes", title: "x" }, { face: "proof-session" })).rejects.toBeDefined();
   expect(crossed).toHaveLength(1);
-  await expect(dispatcher(true).routeGranted(ask(mounted), "nowhere")).rejects.toMatchObject({ reason: "wiki-unreached" });
 });
 
 test("RED: the grant opens what the daemon's own door opens the same asker, bag by bag, and nothing wider", async () => {

@@ -83,7 +83,23 @@ export interface WikiGrant {
   /** The realm names an address folds over: each face's daemon wiki, and each wiki the house labels. */
   readonly faceRealms?: Readonly<Record<string, string>>;
   readonly realmLabels?: ReadonlyArray<{ readonly owner: string; readonly slug: string }>;
+  /** What the door read of this one ask. Absent where no door placed it. */
+  readonly ask?: WikiGrantAsked;
 }
+
+/** WHAT ONE ASK CARRIES FROM THE DOOR: the island answers as the door would, and these facts live at the door alone. */
+export interface WikiGrantAsked {
+  /** The act the caller placed: a receipt names it, whatever island writes the record. The door folded its address already. */
+  readonly act: { readonly action: string; readonly requestId: string };
+  /** The wiki's whole address, where a reader elsewhere takes the render. */
+  readonly linksAt?: string;
+  /** The wikis whose recipes stack the bag this ask names, for a refusal to name. */
+  readonly stacking?: readonly string[];
+  /** Every wiki the asker reaches, one card each, where the ask looks at cards. */
+  readonly cards?: { readonly asker: string; readonly wikis: readonly WikiGrantCard[] };
+}
+/** One wiki as its card tells it (`wiki-directory`). */
+export interface WikiGrantCard { readonly realm: string; readonly slug: string; readonly place: string; readonly faces: readonly string[]; readonly recipe?: Readonly<Record<string, unknown>> }
 
 /**
  * Daemon island → vessel: the reach this daemon wiki's life gives, by its mark, seated on the vessel's main Repo. `left` names the one

@@ -52,9 +52,9 @@ import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
 import { addressedAnswer } from "./answer-address.js";
 import { islandBookOfRecords, type IslandBook } from "@lararium/mesh/spirit-summons";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
-import type { WikiGrant } from "@lararium/mesh/island-protocol";
+import type { WikiGrant, WikiGrantAsked } from "@lararium/mesh/island-protocol";
 import type { Beside } from "./delegation-book.js";
-import { runLocalVerb, verbContextOf, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
+import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
 import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, recipeUnspoken, wholeAnswered, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { dryDepthOf } from "./modules/mu.js";
 import { surfaceOf } from "./affordance-read.js";
@@ -80,8 +80,6 @@ export interface VerbContext {
    * (`seat-canon-reach`); never read off args, a payload or a tiddler.
    */
   readonly asker?: Hand;
-  /** The grant that rode beside a delegated verb, for the wiki island that serves it; never read off args. */
-  readonly grant?: WikiGrant;
   readonly cap:   (access: import("@lararium/mesh/capability").CapabilityAccess, bagUrl: string) => Promise<import("@lararium/mesh/capability").CapabilityVerifyResult>;
 }
 
@@ -601,6 +599,9 @@ interface FoldedRead {
   readonly fail: (error: unknown) => void;
 }
 
+/** One verb leaving the door for a wiki's own island, and what the door alone reads for it. */
+export interface WikiCrossing { readonly verb: string; readonly args: Readonly<Record<string, unknown>>; readonly slug: string; readonly asked?: Omit<WikiGrantAsked, "act"> }
+
 export class VerbDispatcher {
   private live = false;
   /** ACTS ACCUMULATE: every ask passes the intake once, in arrival order, and none leaves it unstarted but a withdrawn one. */
@@ -647,14 +648,15 @@ export class VerbDispatcher {
 
   /**
    * AN ACT IN A WIKI'S OWN ISLAND: this table's fence answers first, then the grant gets built, and it crosses to main beside the verb.
-   * No door routes here until the first wiki flips.
+   * `context` belongs to the ask the door already runs, so its presenter, its hand and its request id ride on.
    */
-  async routeGranted(invocation: Verb, slug: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+  async routeGranted({ verb, args, slug, asked }: WikiCrossing, context: VerbContext): Promise<Record<string, unknown>> {
     const { grantOf, routeFn, registry } = this.opts;
-    if (!grantOf || !routeFn) throw new Error(`no grant stands for "${invocation.action}" in wiki "${slug}"`);
-    const context = verbContextOf(invocation, this.opts);
-    registry.admitRouted(invocation.action, context);
-    return routeFn(invocation, signal, { ...this.besideOf(invocation), grant: await grantOf(slug, context) });
+    if (!grantOf || !routeFn) throw new Error(`no grant stands for "${verb}" in wiki "${slug}"`);
+    registry.admitRouted(verb, context);
+    const { action, requestId } = context.invocation, invocation = { ...context.invocation, action: verb, args };
+    const grant = await grantOf(slug, { ...context, invocation });
+    return routeFn(invocation, context.signal, { ...(context.asker ? { asker: context.asker } : {}), grant: { ...grant, ask: { act: { action, requestId }, ...asked } } });
   }
 
   /**

@@ -166,6 +166,8 @@ runSovereignWorker((manifest) => {
     // so an outward transfer (veil-ward -> public-ward) refuses without the kahu-cabal.
     bagTier:        makeBagTierReader(),
     runnableHulls:  HULLS_FULL,
+    // An ordinary wiki of the worn face answers its doors from its own island, so its code runs in one engine.
+    wikisAtHome:    true,
   });
   return {
     onEa:     (ctx) => base.onEa(ctx),

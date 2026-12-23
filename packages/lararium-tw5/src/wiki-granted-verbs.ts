@@ -13,13 +13,15 @@ import type { IslandContext } from "./island-context.js";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { refuseCatalogWrite } from "./catalog-wiki.js";
 import { wikiFencesRequest, wikiHoldsHand, wikiTitlesRested } from "./island-recipe.js";
-import { readContainer } from "./meme-verbs.js";
+import { readContainer, type MemeVerbOptions } from "./meme-verbs.js";
 import { watchBookOf, watchHashOf, type WatchEntry, type WatchWiki } from "./modules/watch.js";
-import { makeCourseLeaveReactor } from "./course-leave-verb.js";
+import { makeForgeAshListReactor } from "./forge-ash-list-verb.js";
+import { makeMsgReactor } from "./msg-verbs.js";
+import { makeOracleCastReactor } from "./oracle-cast-verb.js";
 import {
   EWER_MARKS, foldedDoorArgs, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor, makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor,
   makeTiddlerRenameReactor, makeWikiActionReactor, makeWikiFilterReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeWikiRenderReactor,
-  makeWikiStatusReactor, type TiddlerVerbOptions,
+  makeWikiCarriersReactor, makeWikiStatusReactor, type TiddlerVerbOptions,
 } from "./tiddler-verbs.js";
 
 /** The verbs a wiki's own island serves only under a grant, each by the name the daemon's table gives it. */
@@ -37,7 +39,10 @@ const GRANTED: ReadonlyMap<string, (opts: TiddlerVerbOptions) => VerbReactor> = 
   "tiddler-put": makeTiddlerPutReactor,
   "tiddler-delete": makeTiddlerDeleteReactor,
   "tiddler-rename": makeTiddlerRenameReactor,
-  "course-leave": makeCourseLeaveReactor,
+  "forge-ash-list": makeForgeAshListReactor,
+  "wiki-carriers": makeWikiCarriersReactor,
+  "oracle-cast": makeOracleCastReactor,
+  "msg": makeMsgReactor,
 }));
 
 /** Whether a verb needs the daemon's grant here. */
@@ -45,6 +50,13 @@ export function needsGrant(verb: string): boolean { return GRANTED.has(verb); }
 
 /** The verbs that write, as the daemon's table marks them: neither the catalog nor the TW5 docs takes one. */
 const WRITES: ReadonlySet<string> = new Set(["wiki-render-out-prepare", "wiki-action", "carrier-act", "ewer-pour", "tiddler-put", "tiddler-delete", "tiddler-rename"]);
+
+/** What a granted verb asks of a sleeping wiki: a write mints the layer it lands in, and every other verb wakes what stands. */
+export const grantedWake = (verb: string, args: Readonly<Record<string, unknown>>): "open" | "read" =>
+  WRITES.has(verb) || verb === "oracle-cast" || (verb === "msg" && args["read"] !== "inbox") ? "open" : "read";
+
+/** The verbs that leave something in the island's own memory (a watch, a stream's marks, what an action sets): their wiki stays awake after them. */
+export const leavesState = (verb: string): boolean => verb === "filter-watch" || verb === "wiki-action" || verb === "carrier-act" || verb === "ewer-pour";
 
 /** The island's half of the grant's one ask: does the reach it was read under still stand? The vessel answers, and speaks again when a reach
  *  it vouched for turns (`answerWikiIslandAsks`). */
@@ -157,13 +169,15 @@ const watchReach = new WeakMap<WatchEntry, string>();
  * turns, so its own asks skip all of it.
  */
 export async function serveGranted(
-  ctx: IslandContext, asker: GrantAsker, verb: string, rawArgs: Readonly<Record<string, unknown>>, grant: WikiGrant | undefined, invocation: VerbContext["invocation"],
+  ctx: IslandContext, asker: GrantAsker, verb: string, rawArgs: Readonly<Record<string, unknown>>, grant: WikiGrant | undefined, placed: VerbContext["invocation"],
   signal?: AbortSignal,
 ): Promise<Record<string, unknown>> {
   const slug = ctx.recipe.wikiSlug;
   if (grant === undefined) throw new VerbRefusal("wiki-grant-missing", `wiki-grant-missing: ${verb} runs in wiki "${slug}" under the grant the daemon island reads for its asker, and none rode beside it; ask through the wiki's door (\`lares get\`, \`lares put\`)`);
   if (grant.wiki !== slug) throw new VerbRefusal("wiki-grant-foreign", `wiki-grant-foreign: this grant opens wiki "${grant.wiki}", and "${slug}" runs here`);
-  const { place, face, faceRealms, realmLabels, asker: hand } = grant;
+  const { place, face, faceRealms, realmLabels, asker: hand, ask: asked } = grant;
+  // A receipt names the act the caller placed, never the hop that carried it here.
+  const invocation = asked ? { ...placed, ...asked.act } : placed;
   const kahu = face?.kahu ?? null, worn = face?.worn, named = face ? `${face.group.slice(0, 12)}…` : "";
   /** Titles the live wiki took from this verb's hands (the shore carries them on), and titles a layer took from it straight. */
   const hands = new Set<string>(), stored = new Set<string>();
@@ -183,7 +197,7 @@ export async function serveGranted(
   };
   await vouched();
 
-  const opts: TiddlerVerbOptions = {
+  const opts: TiddlerVerbOptions & Pick<MemeVerbOptions, "recipesStacking"> = {
     composite: ctx.composite,
     tw5: ctx.tw5,
     wiki: { slug, gate: grant.gate },
@@ -192,6 +206,9 @@ export async function serveGranted(
     ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
     ...(faceRealms ? { faceRealms: () => faceRealms } : {}),
     ...(realmLabels ? { realmLabels: () => realmLabels } : {}),
+    ...(asked?.stacking ? { recipesStacking: async () => asked.stacking! } : {}),
+    // The cards alone cross: a visit walks the roads that stand at the door, so none opens here.
+    ...(asked?.cards ? { directory: async () => ({ asker: asked.cards!.asker, wikis: asked.cards!.wikis.map((card) => ({ ...card, open: async () => null })), locked: [], unread: [], reach: {}, stands: () => false }) } : {}),
   };
   // THE CALLER LEAVES, OR THE FACE TURNS BEFORE ANYTHING LANDED: either ends a held verb.
   const ending = new AbortController();
@@ -210,6 +227,8 @@ export async function serveGranted(
     // With no face the place writes, under its own actor.
     worn: face ? { ...worn, fence } : { group: null },
     ...(hand ? { asker: hand } : {}),
+    // The door folds an address once, so a title that itself spells one stays the title.
+    ...(asked ? { addressFolded: true, linksAt: asked.linksAt } : {}),
     cap: async (access, bag) => {
       if (access === "admin") await vouched();
       // A read after the act landed only words its answer, and `DEEDS` keeps what it read home.

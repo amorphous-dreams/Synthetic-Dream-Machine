@@ -38,6 +38,7 @@ import {
   isTeardownFault,
   mkManifest,
   mkTeardown,
+  mkDaemonWithdrawVerb,
   mkWikiPlaceVerb,
   mkSensoriumSignal,
 } from "./island-protocol.js";
@@ -1262,10 +1263,12 @@ export class VesselIslandPoolCore {
     wikiId: string,
     opts: WikiVerbPlacement,
     session?: PlacingSession,
+    /** The caller leaves: the island ends the verb where it holds one, and the verb's own answer still settles this. */
+    signal?: AbortSignal,
   ): Promise<Record<string, unknown>> {
     const call = currentCall();
     const move = this._moves.get(wikiId);
-    if (!move) return this._placeVerbNow(wikiId, opts, session, call);
+    if (!move) return this._placeVerbNow(wikiId, opts, session, call, signal);
     this._heldCalls.set(wikiId, (this._heldCalls.get(wikiId) ?? 0) + 1);
     const parked = [...this._pendingWikiVerbs.values()].filter((p) => p.key === wikiId).map((p) => p.verb);
     if (parked.length > 0 && !this._holdSpoken.has(wikiId)) {
@@ -1277,11 +1280,12 @@ export class VesselIslandPoolCore {
       const others = this._heldCalls.get(wikiId)! - 1;
       if (others > 0) this._heldCalls.set(wikiId, others); else this._heldCalls.delete(wikiId);
       this._waitsMoved();
-      return this._placeVerbNow(wikiId, opts, session, call);
+      return this._placeVerbNow(wikiId, opts, session, call, signal);
     });
   }
 
-  private _placeVerbNow(wikiId: string, opts: WikiVerbPlacement, session: PlacingSession | undefined, call: ReturnType<typeof currentCall>): Promise<Record<string, unknown>> {
+  private _placeVerbNow(wikiId: string, opts: WikiVerbPlacement, session: PlacingSession | undefined, call: ReturnType<typeof currentCall>, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    if (signal?.aborted) return Promise.reject(new Error(`[vessel-pool] "${opts.verb}" for ${wikiId} left with its caller`));
     const slot = this._placeable(wikiId, session);
     if (typeof slot === "string") return Promise.reject(new Error(`[vessel-pool] ${slot} for ${wikiId}`));
     const requestId = crypto.randomUUID();
@@ -1292,6 +1296,7 @@ export class VesselIslandPoolCore {
       this._pendingWikiVerbs.set(requestId, { key: wikiId, verb: opts.verb, resolve, reject, ...(call !== undefined ? { call } : {}) });
       this._waitsMoved();
       worker.post(mkWikiPlaceVerb({ ...opts, requestId }));
+      signal?.addEventListener("abort", () => { if (this._pendingWikiVerbs.has(requestId)) worker.post(mkDaemonWithdrawVerb(requestId)); }, { once: true });
     });
   }
 

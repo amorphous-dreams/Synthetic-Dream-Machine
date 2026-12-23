@@ -282,7 +282,7 @@ function wornWikiSink(sink: MemeSink, tw5: object, origin: ChangeOrigin): MemeSi
 }
 
 /** A bare slug becomes its bag URI; a full `lar:` URI passes through. */
-function bagUriOf(slug: string): string {
+export function bagUriOf(slug: string): string {
   return slug.startsWith("lar:") ? slug : bagUri(slug);
 }
 

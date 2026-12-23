@@ -10,6 +10,7 @@ import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-doo
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { NO_PLUGINS, islandRig, turns } from "../../lararium-mesh/tests/island-rig.js";
 import { mountPrimaryWiki } from "../src/vessel-steps.js";
+import type { GrantedVerbRoad } from "../src/daemon-vm-core.js";
 import { makeVesselResidency } from "../src/vessel-residency-wiring.js";
 
 const WIKI = "garden", VERB = { verb: "put", args: {}, requestedBy: "t" };
@@ -22,6 +23,7 @@ function vessel(first: Seat, script: Parameters<typeof islandRig>[0] = {}, moves
   // The daemon's answers, as its own resolver gives them: a mint stands every layer; a read names what stands.
   const asks: ("mint" | "read")[] = [];
   let seat = first, minted = false;
+  let granted!: GrantedVerbRoad;
   let moved!: (slugs: readonly string[], left: readonly string[]) => void, restarted!: () => void;
   const daemon = {
     resolveBinding: async (_f: string, _t: unknown, _slug: string, opts?: { mint?: boolean }) => {
@@ -32,13 +34,15 @@ function vessel(first: Seat, script: Parameters<typeof islandRig>[0] = {}, moves
       if (mint && movesInMint) { seat = movesInMint; movesInMint = undefined; moved([WIKI], []); }
       return { personalUrl: minted ? url("personal") : null, draftUrl: minted ? url("draft") : null, ...answer };
     },
-    onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, daemonHandle: {}, onWikiSeatsMoved: (fn: typeof moved) => { moved = fn; },
+    onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: (fn: GrantedVerbRoad) => { granted = fn; }, daemonHandle: {}, onWikiSeatsMoved: (fn: typeof moved) => { moved = fn; },
   };
   const catalog = { tiddlers: { [wikiBagUri(WIKI)]: storedLarRecord(wikiBagUri(WIKI), { text: url("canon") }, "lararium-seed") } } as unknown as LarDoc;
   const { residency, wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 4, wikiHoldBudget: 3 }, { onUndeliverableAlert: () => {} });
   const cap = wireToPool({ daemon: daemon as never, pool: pool as never, coreHash: "c0", islandUrl: url("island"), catalogHandle: { doc: () => catalog, url: url("catalog") } as never, onDaemonRestarted: (fn) => { restarted = fn; } });
   return { ...rig, pool, daemon, residency, cap, asks, wake: (need: "open" | "read" = "open") => cap.ensureActive(WIKI, need), last: () => rig.islands.at(-1)!,
     seatMoves: (to: Seat, left: string[] = []) => { seat = to; moved([WIKI], left); }, daemonRestarts: () => restarted(),
+    /** A verb the daemon's door hands over under its grant for one wiki. */
+    door: (verb: string, wiki = WIKI, signal = new AbortController().signal) => granted({ verb, args: {}, requestedBy: "t", grant: { wiki } as never }, signal),
     /** The pool and the collector read one answer: what stands takes a place, and what went down leaves it. */
     counted: (): boolean => { expect(residency.tier(WIKI)).toBe(pool.has(WIKI) ? "wela" : "anu"); return pool.has(WIKI); } };
 }
@@ -84,6 +88,41 @@ describe("a seat that moves reaches the wiki", () => {
     v.last().answer("wiki:place-verb");
     await call;
     await vi.waitFor(() => expect([v.islands.length, v.pool.has(WIKI)]).toEqual([2, true]));
+  });
+});
+
+describe("a verb under a grant runs in its wiki's own island", () => {
+  test("a sleeping wiki wakes for it: a read mints nothing, a write mints, and a wiki nobody names refuses by name", async () => {
+    const v = vessel(PRIVATE);
+    expect(await v.door("tiddler-get")).toEqual({ landed: true });
+    expect(v.asks).toEqual(["read"]);
+    expect(v.last().heard("wiki:place-verb")[0]).toMatchObject({ verb: "tiddler-get", grant: { wiki: WIKI } });
+    await v.door("tiddler-put");
+    expect(v.asks).toEqual(["read", "mint"]);
+    await expect(v.door("tiddler-get", "nowhere")).rejects.toMatchObject({ reason: "wiki-unreached" });
+  });
+
+  test("its wiki stays awake while the verb runs, and after one that leaves state behind; any other lets it cool", async () => {
+    const v = vessel(SHARED, { held: ["wiki:place-verb"] });
+    const run = v.door("tiddler-get");
+    await vi.waitFor(() => expect(v.last().heard("wiki:place-verb")).toHaveLength(1));
+    expect(await v.residency.cool(WIKI)).toBe(false);
+    v.last().answer("wiki:place-verb");
+    await run;
+    expect(await v.residency.cool(WIKI)).toBe(true);
+    v.held.clear();
+    await v.door("filter-watch");
+    expect([await v.residency.cool(WIKI), v.counted()]).toEqual([false, true]);
+  });
+
+  test("a caller that leaves withdraws its verb from the island", async () => {
+    const v = vessel(SHARED, { held: ["wiki:place-verb"] }), left = new AbortController();
+    const run = v.door("filter-watch", WIKI, left.signal);
+    await vi.waitFor(() => expect(v.last().heard("wiki:place-verb")).toHaveLength(1));
+    left.abort();
+    expect(v.last().heard("daemon:withdraw-verb")).toEqual([{ type: "daemon:withdraw-verb", requestId: v.last().heard("wiki:place-verb")[0]!["requestId"] }]);
+    v.last().answer("wiki:place-verb");
+    await run;
   });
 });
 
