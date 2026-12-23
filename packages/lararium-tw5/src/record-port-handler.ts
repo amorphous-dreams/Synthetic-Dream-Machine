@@ -13,6 +13,7 @@ import { type Verb } from "@lararium/mesh/verb-tiddler";
 import type { ChangeOrigin, LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import type { IslandCap } from "./island-caps.js";
 import type { IslandContext } from "./island-context.js";
+import { draftBaseFields, readDraftBase, withoutDraftBase, type DraftBase } from "./draft-book.js";
 import { createPortLog, PORT_LAG_BYTES, portBytes, createTxLedger, transactionDigest, validateTx, type PortEntry } from "./record-port-log.js";
 import { localFilter, projectRecord, load, type PortShape } from "./record-port-projection.js";
 import { PresenceTracker } from "./record-port-presence.js";
@@ -114,7 +115,8 @@ function affordanceNodes(block: Block, root: RecordingNode): Map<string, { node:
 }
 
 /** A record's fields as TW5's own strings (`getFieldStrings`, engine-free): an instant as `YYYYMMDDHHMMSSmmm`, never ISO. */
-const fieldsOf = (record: LarTiddlerRecord): Record<string, string> => fieldStringsOf(record.tiddler);
+/** A record's fields as a page reads them: a draft's base stays the island's own knowledge (`draft-book.ts`). */
+const fieldsOf = (record: LarTiddlerRecord): Record<string, string> => withoutDraftBase(fieldStringsOf(record.tiddler));
 
 function visible(title: string, port: OpenPort): boolean {
   return !localFilter(title) && !(port.open.localFilter ?? []).some(prefix => title.startsWith(prefix));
@@ -166,6 +168,27 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   const lastSeq = new Map<string, number>();
   let writes: Promise<void> = Promise.resolve();
   let presenceSource: string | undefined;
+  /** WHERE EACH OPEN DRAFT BEGAN, by the draft's title: its page, and the bag and heads that page rested at. The save merges from there. */
+  const draftsOpen = new Map<string, { of: string; base: DraftBase }>();
+  const noteDraft = async (ctx: IslandContext, title: string, of: string): Promise<DraftBase | undefined> => {
+    const known = draftsOpen.get(title);
+    if (known?.of === of) return known.base;
+    const held = await ctx.composite.get(title);
+    let base = held && !held.meta?.deleted ? readDraftBase(held.tiddler as Record<string, unknown>) : undefined;
+    if (!base) {
+      const page = await ctx.composite.resolveLayered(of);
+      if (!page?.heads?.length) return undefined;
+      base = { baseBag: page.bagId, baseHeads: page.heads, absent: Boolean(page.record.meta?.deleted) };
+    }
+    draftsOpen.set(title, { of, base });
+    return base;
+  };
+  /** The heads a save of `title` into `bag` builds on: its open draft's, where that bag still holds them. None read as no base. */
+  const baseOf = (ctx: IslandContext, title: string, bag: string): readonly string[] | undefined => {
+    for (const { of, base } of draftsOpen.values()) if (of === title && base.baseBag === bag && !base.absent)
+      return ctx.composite.layerHolding(base.baseHeads)?.bagId === bag ? base.baseHeads : undefined;
+    return undefined;
+  };
   const verbs = new Map<string, VerbTable>();
   const verbTable = (ctx: IslandContext, portId: string): VerbTable => {
     const prior = verbs.get(portId);
@@ -289,6 +312,9 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const entries = await ctx.composite.entries();
         if (!faceHolds(port) || ports.get(msg.portId) !== port) return;
         const records = entries.filter(entry => visible(entry.title, port) && !port.dirty.has(entry.title)).map(entry => {
+          // A draft that stood before this island woke carries its own base.
+          const of = entry.record.tiddler["draft.of"], base = of && !draftsOpen.has(entry.title) ? readDraftBase(entry.record.tiddler as Record<string, unknown>) : undefined;
+          if (base) draftsOpen.set(entry.title, { of: String(of), base });
           const whole = { title: entry.title, seq: lastSeq.get(entry.title) ?? 0, fields: fieldsOf(entry.record) };
           const shaped = projectRecord(whole, port.shape);
           // A RECORD PAST THE PORT'S OWN BATCH CROSSES SKINNY, its heavy fields named as omitted: the page loads them as it opens the
@@ -437,13 +463,21 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const members = msg.records.filter(record => landsIn.get(record) === family);
         const puts = members.filter(record => !record.tombstone).map(record => ({ tiddler: { ...record.fields, title: record.title } }));
         const tombstones = members.filter(record => record.tombstone).map(record => record.title);
+        // A DRAFT REMEMBERS WHERE IT BEGAN, and its page's save merges from there: words another hand saved meanwhile stay.
+        for (const put of puts) {
+          const of = (put.tiddler as Record<string, string>)["draft.of"];
+          const opened = of ? await noteDraft(ctx, put.tiddler.title, of) : undefined;
+          if (opened) Object.assign(put.tiddler, draftBaseFields(opened));
+        }
+        const base = puts.length === 1 && !tombstones.length ? baseOf(ctx, puts[0]!.tiddler.title, family === "(default)" ? working! : family) : undefined;
         const token = `port:${++tokenCounter}:${crypto.randomUUID()}`;
         tokens.set(token, { portId: msg.portId, txId: msg.txId });
         try {
           familyStarted = true;
           await ctx.composite.writeFamily(puts, tombstones,
             { kind: "tw-local", instanceId: token, ...origins.get(family) },
-            family === "(default)" ? undefined : { bag: family });
+            base ? { bag: family === "(default)" ? working! : family, base } : family === "(default)" ? undefined : { bag: family });
+          for (const title of tombstones) draftsOpen.delete(title);
           port.ledger.recordApplied(msg.txId, family);
         } catch (error) {
           failedReason = isVerbRefusal(error) ? error.reason : "write-failed";

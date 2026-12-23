@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import { refusedWordsAlertTitle, standRefusedWords } from "../src/refused-words.js";
+import { createRequire } from "node:module";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
+import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import { pump, realPort } from "./record-port-real-rig.js";
 import type { RecordPortOptions } from "../src/record-port-handler.js";
@@ -82,6 +85,34 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     await other.settle();
     expect(other.wiki.wiki.getTiddler("Draft of 'Page'")?.fields.text).toBe("base");
     expect((await other.rig.composite.get("Draft of 'Page'"))?.tiddler).not.toHaveProperty("_is_skinny");
+  });
+
+  it("a page saved from a draft keeps the words another hand saved meanwhile; CONTROL: with none, the save stands as typed", async () => {
+    const { Repo } = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo");
+    for (const theirs of ["Kalo by the wall.\nTaro soup on Friday.\nBring rope.", undefined]) {
+      const g = await glass();
+      const layer = new AutomergeDocStore(new Repo({ network: [] }).create(emptyLarDoc()), "note" as never);
+      g.rig.composite.addLayer({ bagId: "note", store: layer, writable: true });
+      const other = { kind: "tw-local", instanceId: "foreign" } as const;
+      // A body weaves once a small edit has touched it (`stored-record.ts`); a first body still rests whole.
+      for (const text of ["Kalo by the wall.\nTaro soup.\nBring a rope.", "Kalo by the wall.\nTaro soup.\nBring rope."])
+        await g.rig.composite.put({ tiddler: { title: "Note", text } }, other);
+      await g.settle();
+      const draft = (text: string) => new g.wiki.$tw.Tiddler({ title: "Draft of 'Note'", "draft.of": "Note", "draft.title": "Note", text });
+      g.wiki.wiki.addTiddler(draft("Kalo by the wall.\nTaro soup.\nBring rope."));
+      await g.settle();
+      if (theirs) await g.rig.composite.put({ tiddler: { title: "Note", text: theirs } }, other);
+      g.wiki.wiki.addTiddler(draft("Kalo by the wall.\nTaro soup.\nBring rope and salt."));
+      await g.settle();
+      // TiddlyWiki's own save, in its own order: the draft goes, then the page takes its words, in one dispatch.
+      g.wiki.wiki.deleteTiddler("Draft of 'Note'");
+      g.wiki.wiki.addTiddler(new g.wiki.$tw.Tiddler({ title: "Note", text: "Kalo by the wall.\nTaro soup.\nBring rope and salt." }));
+      await g.settle();
+      const both = `Kalo by the wall.\nTaro soup${theirs ? " on Friday" : ""}.\nBring rope and salt.`;
+      expect((await g.rig.composite.get("Note"))?.tiddler.text).toBe(both);
+      expect(g.wiki.wiki.getTiddler("Note")?.fields.text, "the page shows what the house holds").toBe(both);
+      expect(Object.keys(g.wiki.wiki.getTiddler("Note")!.fields).filter((name) => name.startsWith("lar-draft"))).toEqual([]);
+    }
   });
 
   it("glass-echo-lands-once; CONTROL foreign peer write lands once", async () => {
