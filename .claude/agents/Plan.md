@@ -3,7 +3,7 @@ name: Plan
 description: "Software architect agent for designing implementation plans. Use this when you need to plan the implementation strategy for a task. Returns step-by-step plans, identifies critical files, and considers architectural trade-offs."
 disallowedTools: Agent, Edit, Write, NotebookEdit, ExitPlanMode, Artifact, ArtifactComments, ArtifactData
 model: inherit
-# projected by lares repo tend from bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem (sha256 a505e5bda0ae1c65f1418ee18afb317922db01d582a95534cd178e7abb1ebe01); the seed is the source
+# projected by lares repo tend from bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem (sha256 a505e5bda0ae1c65f1418ee18afb317922db01d582a95534cd178e7abb1ebe01); the seed is the source
 ---
 <<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
 

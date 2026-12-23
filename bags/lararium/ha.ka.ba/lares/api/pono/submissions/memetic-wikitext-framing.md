@@ -6,7 +6,7 @@ docname: "draft-fontany-memetic-wikitext-framing-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext-framing"
-source-check: "ni:///sha-256;56FoILPHmxxqxelh76-O7GIJd6uGOuzHOV_KrqiIWG4"
+source-check: "ni:///sha-256;aDVZhUFh6g9-HS7yyts7QvXX0QSXYMaDNC7gBwO0vTA"
 title: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext-framing"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -196,7 +196,7 @@ the media type into the DOCTYPE slot would put both under one name for no gain.
 
 **The media type follows the same suffix** ([MEMETIC-WIKITEXT] #media-type): `text/memetic-wikitext+tiddlywiki`.
 The suffix states a structural fact about the syntax and holds whatever name the subtype takes; the
-earlier `x-` spellings file as deprecated read-side aliases there.
+`x-` spellings file as deprecated read-side aliases there (an IANA registry status).
 
 <a id="declaration-register"></a>
 
@@ -372,7 +372,7 @@ and `:` additionally demands a strict identifier name so `$:/foo` never mis-read
 
 A frame that took the narrower separator would forbid, at every call site it governs, the one form
 that reaches a computed value. **The spec writes `=` and a call never writes `:`**; TiddlyWiki's
-parser reads both, and the house reader refuses the old separator rather than tolerating it.
+parser reads both, and the house reader refuses `:` in a call rather than tolerating it.
 
 ### The marks that stand
 
