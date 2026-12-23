@@ -196,7 +196,7 @@ describe("draft placement", () => {
   test("a draft into a system bag refuses a stranger and lands for a Kahu hand (CONTROL)", async () => {
     const r = await rig();
     try {
-      const draft = (reach?: KahuReachSource) => makeDraftReactor({ composite: r.composite, ...(reach ? { kahuReach: reach } : {}) })({ tiddler: "T", toBag: LARES }, ctxOf(r.composite, "draft"));
+      const draft = (reach?: KahuReachSource) => makeDraftReactor({ composite: r.composite, tw5: undefined as never, ...(reach ? { kahuReach: reach } : {}) })({ tiddler: "T", toBag: LARES }, ctxOf(r.composite, "draft"));
       const before = r.heads();
       expect(await reasonOf(async () => draft(await strangerHand("no-cabal")))).toBe("kahu-reach");
       expect(await reasonOf(async () => draft())).toBe("kahu-reach");

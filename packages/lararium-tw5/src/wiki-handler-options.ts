@@ -6,6 +6,7 @@
  * the re-export hub it grew from collapsed (YIN).
  */
 
+import type { TW5Engine } from "./tw5-vm.js";
 import type { Repo } from "@lararium/mesh/automerge";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
@@ -84,6 +85,8 @@ export interface WikiComposeOptions {
 
 export interface DraftHandlerOptions {
   readonly composite: CompositeStore;
+  /** The engine of the wiki the draft enters. */
+  readonly tw5: TW5Engine;
   /** The vessel's source of the Kahu predicate's facts; a draft into a house canon bag asks it first. Absent → a stranger. */
   readonly kahuReach?: KahuReachSource;
 }

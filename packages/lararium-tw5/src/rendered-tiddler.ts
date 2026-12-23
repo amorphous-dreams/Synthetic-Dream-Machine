@@ -37,7 +37,7 @@
  */
 
 import { PROJECTION_FIELD, PROJECTION_RENDERED, RENDERED_FROM_FIELD, renderedFromOf } from "@lararium/mesh/rendered-derives";
-import { type ChangeOrigin, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import { wikiLandsWhole } from "./island-recipe.js";
 import { filtersTextOfWiki, functionPragmasOf } from "./house-filters.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import type { IslandCap } from "./island-caps.js";
@@ -223,17 +223,21 @@ export function armRenderedTiddlers(tw5: TW5Engine, ports: RenderedTiddlerPorts)
 /**
  * `#has` rendered-tiddlers — every TW5 VM island renders its marked sources (the pool wiki and the daemon surface alike).
  * A source renders only where the island writes the bag it surfaced from (`ownsBag`, the composite's writable layers).
- * The render lands in the island's composite as any record lands (the working layer the recipe writes), so the projector
- * writes it natively to its wiki's working layer and every read door answers it; its source's leaving tombstones it there.
+ * The render enters the wiki, and the shore lands it in the working layer, so the projector writes it there and every read door
+ * answers it; its source's leaving takes it out by the same road.
  */
 export function hasRenderedTiddlers(): IslandCap {
   return {
     name: "rendered-tiddlers",
     onEa(ctx: IslandContext) {
-      const origin = (source: string): ChangeOrigin => ({ kind: "lares-verb", requestId: `rendered:${source}` });
+      const land = async (source: string, puts: readonly Record<string, string>[], leaves: readonly string[]): Promise<void> => {
+        const bag = ctx.composite.defaultWritableBagId();
+        if (bag === null) throw new Error(`no working layer stands in this wiki, so the render of "${source}" lands nowhere`);
+        await wikiLandsWhole(ctx.tw5, { act: `rendered#${source}`, bag, puts, leaves });
+      };
       return armRenderedTiddlers(ctx.tw5, {
-        write: (fields) => ctx.composite.put({ tiddler: fields as LarTiddlerRecord["tiddler"], meta: {} }, origin(fields[RENDERED_FROM_FIELD] ?? "")),
-        remove: (title) => ctx.composite.tombstone(title, origin(title)),
+        write: (fields) => land(fields[RENDERED_FROM_FIELD] ?? "", [fields], []),
+        remove: (title) => land(title, [], [title]),
         ownsBag: (bag) => ctx.composite.hasWritableBag(bag),
       });
     },
