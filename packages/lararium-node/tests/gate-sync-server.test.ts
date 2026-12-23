@@ -50,6 +50,7 @@ const turn = () => new Promise<void>((r) => setImmediate(r));
 describe("the gate sync server", () => {
   test("an opened session is one connection; sync frames cross both ways through a real adapter", async () => {
     const server = gateSyncServer();
+    server.wss.on("connection", () => { /* the adapter's seat */ });
     const adapter = new NodeWSServerAdapter(server.wss as never, 60_000);
     const candidates: string[] = [];
     adapter.on("peer-candidate", ({ peerId }) => candidates.push(peerId));
@@ -126,6 +127,7 @@ describe("the gate sync server", () => {
     const PIN = { tier: "floor", route: "/flow", nexus: "6e", signingKey: "aa".repeat(32), noiseKey: "bb".repeat(32) } as unknown as GateBundlePin;
     const asked: string[] = [];
     const server = gateSyncServer({ floorPins: (nexus) => { asked.push(nexus); return nexus === "n" ? [PIN] : nexus === "throws" ? (() => { throw new Error("no door"); })() : []; } });
+    server.wss.on("connection", () => { /* the adapter's seat */ });
     const read = (c: ReturnType<typeof fakeChannel>) => c.sent.filter((m) => m.kind === "session").map((m) => JSON.parse(new TextDecoder().decode(m.bytes)));
     // CONTROL: the sovereign session at "n".
     const sov = fakeChannel();
@@ -164,10 +166,12 @@ describe("the gate sync server", () => {
     const PROOF = { claims: [{ kind: "place-floor-pin", aid: "cc".repeat(32), seq: 1, head: "dd".repeat(32), pin: PIN, sig: "ee".repeat(64) }], kel: [] } as never;
     const read = (c: ReturnType<typeof fakeChannel>) => c.sent.filter((m) => m.kind === "session").map((m) => JSON.parse(new TextDecoder().decode(m.bytes)));
     const withProof = gateSyncServer({ floorPins: () => [PIN], floorProof: async () => PROOF });
+    withProof.wss.on("connection", () => { /* the adapter's seat */ });
     const a = fakeChannel(); withProof.onOpen(a.channel, session); await turn(); await turn();
     expect(read(a)).toEqual([{ type: "lar:session", kind: HEARTH_FLOOR_PINS_SESSION_KIND, body: { pins: [PIN], claims: PROOF.claims, kel: [] } }]);
     for (const floorProof of [async () => null, async () => { throw new Error("no place KEL"); }]) {
       const bare = gateSyncServer({ floorPins: () => [PIN], floorProof });
+      bare.wss.on("connection", () => { /* the adapter's seat */ });
       const c = fakeChannel(); bare.onOpen(c.channel, session); await turn(); await turn();
       expect(read(c)).toEqual([{ type: "lar:session", kind: HEARTH_FLOOR_PINS_SESSION_KIND, body: { pins: [PIN] } }]);
       expect(c.channel.state).toBe("open");
@@ -189,6 +193,19 @@ describe("the gate sync server", () => {
     expect(held.channel.state).toBe("open");
     expect(okServer2.wss.clients.size).toBe(1);
     okServer2.close(); okServer.close();
+  });
+
+  test("a server told of no adapter holds a channel until something listens, so no caller's first word goes unheard", async () => {
+    const server = gateSyncServer();
+    const held = fakeChannel(), left = fakeChannel();
+    server.onOpen(held.channel, session); server.onOpen(left.channel, session);
+    left.channel.close();
+    await turn();
+    expect(server.wss.clients.size).toBe(0);
+    new ListeningWSServerAdapter(server.wss as never).connect("server-peer" as never, {});
+    await turn();
+    expect([...server.wss.clients].map((socket) => (socket as unknown as { listenerCount(event: string): number }).listenerCount("message"))).toEqual([1]);
+    server.close();
   });
 
   test("G56 RED: a connect that throws rejects readiness and closes every held channel", async () => {
