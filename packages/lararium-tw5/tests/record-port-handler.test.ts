@@ -360,22 +360,26 @@ describe("record port handler", () => {
     let face: Record<string, unknown> = { id: "alice" };
     let release!: () => void;
     const gate = new Promise<void>(resolve => { release = resolve; });
+    let grantStarted!: () => void;
+    const started = new Promise<void>(resolve => { grantStarted = resolve; });
     let hold = true;
     const r = await rig({ faceOf: () => face, authority: () => ({ allowed: true }),
-      verbCap: () => async () => { if (hold) await gate; return { ok: true }; } });
+      verbCap: () => async () => { if (hold) { grantStarted(); await gate; } return { ok: true }; } });
     await r.send(openMsg());
     await r.store.put({ tiddler: { title: "Keep", text: "stays" } }, origin);
     const pending = askMsg("verb", { askId: "slow", subject: "CLEAR", args: { bag: "working" } });
     await r.send(pending);
+    await started;
     face = { id: "bob" };
     release(); await ioSettle();
     expect(ofType(r.messages, "port:answer").some(message => message.askId === "slow" && message.status === "answered")).toBe(false);
-    expect(await r.store.get("Keep")).not.toBeNull();   // CLEAR never ran its effect
+    expect((await r.store.get("Keep"))?.meta?.deleted).not.toBe(true);
     face = { id: "alice" };
     hold = false;
     await r.send(openMsg("again", { actor: "again" }));
     await r.send({ ...askMsg("verb", { askId: "steady", subject: "CLEAR", args: { bag: "working" } }), portId: "again" }); await ioSettle();
     expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ askId: "steady", status: "answered" });
+    expect((await r.store.get("Keep"))?.meta?.deleted).toBe(true);
     await r.close();
   });
 
