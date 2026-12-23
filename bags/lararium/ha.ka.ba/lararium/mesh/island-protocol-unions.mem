@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-unions"
 role          = "code-meme: unions every vessel and island message and guards each door"
 source-file   = "packages/lararium-mesh/src/island-protocol/unions.ts"
-source-sha256 = "sha256:e4fbe1182bf4c4f7d66c7cc1341e6ef740acacb75c22e8b47d9e763014be8fd9"
+source-sha256 = "sha256:5fbd5641748bc736f2d0bb57dd98d28c471cd9e487de5d5e833178ca58e48658"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-unions"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-unions"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-unions"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4SSIZS-qaOw5rYi3EC1-8LjaPiq-Xe0vzY7QxxSrK_k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UNegf5DpCzFVG2MDIzDnYoyx-b78pyvcZ6nnGfWb1WQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

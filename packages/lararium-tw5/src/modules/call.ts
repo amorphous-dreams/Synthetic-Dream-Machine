@@ -71,9 +71,9 @@ import { isDoorBand, type DoorBand } from "@lararium/mesh/door-band";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
-import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, renderCall, shellValue, sigilQuote, spellArg, unquoted, wordRuns, skinOmits, skinLine } from "../affordance-lines.js";
+import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, kaheaTitles, renderCall, shellValue, sigilQuote, spellArg, unquoted, wordRuns, skinOmits, skinLine } from "../affordance-lines.js";
 import { baseWikiOf, changeCountOf } from "../wiki-change-count.js";
-import { argOnSurface, answersWhole, boundInside, carrierOf, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
+import { argOnSurface, answersWhole, boundInside, carrierOf, carrierRootsIn, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { hasLine, param } from "../has-line.js";
 import { HOUSE_FILTERS_FLOOR, filtersTextOfWiki, houseBlocksOf } from "../house-filters.js";
 import { isDryCarry, isMuFault, lookupMu, muCellsOf, muWordsOf, readMu, type MuFault, type MuReading } from "./mu.js";
@@ -1192,7 +1192,7 @@ function compassWidgetOf(wiki: ReaderWiki): unknown {
  * the title list, the routes, the compass widget and each bearing's listing. A call over an unchanged wiki reads them; a change
  * the wiki takes, or a reach that moved, drops them all and the next call derives them once.
  */
-interface CallDerived { key: string; titles?: string[]; routes?: AffordRoutes; compass?: { widget: unknown }; listed: Map<string, readonly string[]> }
+interface CallDerived { key: string; pack?: CallPack; titles?: string[]; routes?: AffordRoutes; compass?: { widget: unknown }; listed: Map<string, readonly string[]> }
 const DERIVED = new WeakMap<object, CallDerived>();
 
 function derivedOf(wiki: ReaderWiki): CallDerived {
@@ -1245,6 +1245,54 @@ export function callReaderOf(wiki: ReaderWiki): CallReader {
       d.listed.set(bearing, found);
       return found;
     },
+  };
+}
+
+/** WHAT A CALL READS OF A WIKI, AS PLAIN DATA: each carrier family's records, the carriers' receipts and what each bearing lists. `as` hashes the rest. */
+export interface CallPack {
+  readonly as: string;
+  readonly records: Readonly<Record<string, string>>;
+  readonly receipts: Readonly<Record<string, CallReceipt>>;
+  readonly listed: Readonly<Record<string, readonly string[]>>;
+}
+
+/** The pack of one wiki's reader view, held while the wiki and the view stand still. A wiki's own island hands it to the door that plans the call. */
+export function callPackOf(wiki: ReaderWiki): CallPack {
+  const d = derivedOf(wiki);
+  if (d.pack !== undefined) return d.pack;
+  const reader = callReaderOf(wiki), records: Record<string, string> = {}, receipts: Record<string, CallReceipt> = {}, listed: Record<string, string[]> = {};
+  const take = (title: string): string => { const text = reader.textOf(title); if (text !== undefined) records[title] = text; return text ?? ""; };
+  const tagged = wiki.filterTiddlers(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]!is[draft]]`);
+  const titles = [...reader.titles()];
+  // A record that skins no surface and wears no tag shapes no call, so a page's words stay home.
+  const roots = new Set([...carrierRootsIn(titles.filter((title) => title.includes("#/skins"))), ...carrierRootsIn(tagged)]);
+  for (const title of titles) {
+    const cut = title.indexOf("#/");
+    if (roots.has(cut < 0 ? title : title.slice(0, cut))) for (const shared of kaheaTitles(take(title))) take(shared);
+  }
+  for (const root of roots) if (records[root] !== undefined) receipts[root] = reader.receiptOf(root);
+  // One pass over the surface answers every bearing at once, each title beside its own.
+  const compass = (d.compass ??= { widget: compassWidgetOf(wiki) }).widget;
+  const bearings = compass === null ? tagged.map((title) => title.replace("lar:///", "")) : (wiki.filterTiddlers as (f: string, w: unknown) => string[])(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]!is[draft]] :map:flat[lar.bearing[]]`, compass);
+  tagged.forEach((title, i) => { const at = bearings[i]; if (at) (listed[at] ??= []).push(title); });
+  for (const titles of Object.values(listed)) titles.sort();
+  for (const slot of VOICE_SLOTS) take(voiceTitle(slot));
+  const body = { records, receipts, listed };
+  return d.pack = { as: sha256HexBytesSync(canonicalJsonBytes(body)), ...body };
+}
+
+/** A reader over a pack another island handed. */
+export function callReaderOfPack(pack: CallPack): CallReader {
+  const held = (title: string): boolean => Object.hasOwn(pack.records, title);
+  const textOf = (title: string): string | undefined => (held(title) ? pack.records[title] : undefined);
+  const carriers = { has: held }, titles = Object.keys(pack.records);
+  let routes: AffordRoutes | undefined;
+  return {
+    textOf, carriers,
+    titles: () => titles,
+    routes: () => (routes ??= routesOf(textOf, titles, carriers)),
+    receiptOf: (title) => pack.receipts[title] ?? { carrier: title, bag: "wiki", base: recordBase({}) },
+    listed: (address) => pack.listed[bareAddressOf(addressOfTitle(address) ?? address) ?? ""] ?? [],
   };
 }
 

@@ -39,7 +39,7 @@ function rig(refused: ((wikiUrl: string) => string | null) | undefined, privateS
   };
   const daemon = {
     resolveBinding: async () => ({ personalUrl: generateAutomergeUrl(), draftUrl: generateAutomergeUrl(), workingUrl: generateAutomergeUrl() }),
-    onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onWikiSeatsMoved: () => {}, daemonHandle: {},
+    onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: () => {}, onWikiSeatsMoved: () => {}, daemonHandle: {},
   };
   const { wireToPool } = makeVesselResidency(
     () => pool as never,

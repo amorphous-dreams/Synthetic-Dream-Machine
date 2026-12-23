@@ -234,6 +234,9 @@ export class HostWorkingBindingRefusal extends Error {
   }
 }
 
+/** A granted verb's road from the vessel's main thread into the wiki the grant opens. */
+export type GrantedVerbRoad = (verb: { readonly verb: string; readonly args: Record<string, unknown>; readonly requestedBy: string; readonly asker?: Hand; readonly grant: WikiGrant }, signal: AbortSignal) => Promise<Record<string, unknown>>;
+
 export interface DaemonVmCore {
   daemonHandle:    DocHandle<LarDoc>;
   composite:      CompositeStore;
@@ -361,6 +364,8 @@ export interface DaemonVmCore {
    * the pool exists. Fire-and-forget; absent → alerts silently dropped.
    */
   onWikiAlert: (fn: (wikiSlug: string, message: string, cause?: string, kind?: string, instance?: { key?: string; clear?: boolean }) => void) => void;
+  /** Carry a verb that arrives with a grant to its wiki's own island. Without one, such a verb refuses. */
+  onGrantedVerb: (fn: GrantedVerbRoad) => void;
   /** Hear the wikis whose bindings moved with the worn face's seat, and those whose shell retired (`daemon:wiki-seats-moved`). */
   onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[]) => void) => void;
   /**
@@ -428,6 +433,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   let _residencyHandler: ((op: "register-cold", bagId: string) => Promise<void>) | null = null;
   // Wiki-alert delivery — set via onWikiAlert() after the pool exists.
   let _wikiAlertHandler: ((wikiSlug: string, message: string, cause?: string, kind?: string, instance?: { key?: string; clear?: boolean }) => void) | null = null;
+  // A granted verb's road to its wiki's island — set via onGrantedVerb() after the pool exists.
+  let _grantedHandler: GrantedVerbRoad | null = null;
   // The kept specs' refresh — set via onWikiSeatsMoved() after the pool exists.
   let _wikiSeatsHandler: ((slugs: readonly string[], left: readonly string[]) => void) | null = null;
   // Camera forwarding — set via onFrame() / onControlResult() after the boot sink exists.
@@ -785,7 +792,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       const booked = sessionAsks.get(msg.requestId);
       const worn: SessionWorn | undefined = booked && booked.act === actOf(msg.verb, msg.args) ? { ordinal: booked.ordinal, presenter: booked.presenter, ...(booked.group !== undefined ? { group: booked.group } : {}) } : undefined;
       if (worn) sessionAsks.delete(msg.requestId);
-      const asker = handAsks.has(msg.requestId) ? msg.asker : undefined;
+      // Once the door stopped waiting nobody vouches for the hand, so it reads as a seat's, the least one.
+      const asker = msg.asker && !handAsks.has(msg.requestId) ? "seat" : msg.asker;
       const { asker: _hand, ...reach } = msg.grant ?? {};
       const invocationLike = {
         title:       `${DAEMON_BAG_ID}/delegate/${msg.requestId}`,
@@ -802,14 +810,21 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       // outcome names it and the seat owes it (a postMessage carries no async context; the id does).
       const abort = new AbortController();
       delegateAborts.set(msg.requestId, abort);
-      inCallScope(msg.requestId, () => runLocalVerb(invocationLike, {
-        daemon:   composite,
-        registry: _registry!,
-        signal:   abort.signal,
-        ...(worn ? { wornOf: () => worn, localOf: () => true } : {}),
-        ...(asker ? { askerOf: () => asker } : {}),
-        ...(msg.grant ? { grant: { ...reach, ...(asker ? { asker } : {}) } as WikiGrant } : {}),
-      })).finally(() => { if (delegateAborts.get(msg.requestId) === abort) delegateAborts.delete(msg.requestId); }).then((result) => {
+      const grant = msg.grant ? { ...reach, ...(asker ? { asker } : {}) } as WikiGrant : undefined;
+      inCallScope(msg.requestId, async () => {
+        // A VERB THAT RIDES WITH A GRANT runs in the wiki the grant opens, and main's own table never sees it.
+        if (grant !== undefined) {
+          if (!_grantedHandler) throw new Error(`no road stands to wiki "${grant.wiki}" yet; "${msg.verb}" ran nowhere`);
+          return _grantedHandler({ verb: msg.verb, args: msg.args, requestedBy: invocationLike.requestedBy, ...(asker ? { asker } : {}), grant }, abort.signal);
+        }
+        return runLocalVerb(invocationLike, {
+          daemon:   composite,
+          registry: _registry!,
+          signal:   abort.signal,
+          ...(worn ? { wornOf: () => worn, localOf: () => true } : {}),
+          ...(asker ? { askerOf: () => asker } : {}),
+        });
+      }).finally(() => { if (delegateAborts.get(msg.requestId) === abort) delegateAborts.delete(msg.requestId); }).then((result) => {
         worker.post(mkDaemonVerbResult({ requestId: msg.requestId, result, touched: takeCallTouches(msg.requestId) ?? {} }));
       }).catch((err: unknown) => {
         worker.post(mkDaemonVerbResult({
@@ -1024,6 +1039,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     onWikiAlert: (fn: (wikiSlug: string, message: string, cause?: string, kind?: string, instance?: { key?: string; clear?: boolean }) => void) => {
       _wikiAlertHandler = fn;
     },
+    onGrantedVerb: (fn: GrantedVerbRoad) => { _grantedHandler = fn; },
     onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[]) => void) => {
       _wikiSeatsHandler = fn;
     },

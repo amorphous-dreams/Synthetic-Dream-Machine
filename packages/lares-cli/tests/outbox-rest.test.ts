@@ -5,17 +5,21 @@
  * from inside the planted door. The door and the vessel key are planted; no test reaches a live house.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const door = vi.hoisted(() => ({ sent: [] as Array<{ verb: unknown; requestId: string | undefined; resting: unknown[] }>, answer: null as null | ((requestId: string) => unknown) }));
+const door = vi.hoisted(() => ({ sent: [] as Array<{ verb: unknown; requestId: string | undefined; resting: unknown[]; face?: number }>, answer: null as null | ((requestId: string) => unknown) }));
 vi.mock("../src/env.js", async (orig) => ({ ...(await orig<typeof import("../src/env.js")>()), vesselDid: async () => "did:key:ztest" }));
 vi.mock("../src/verb-call.js", async (orig) => ({
   ...(await orig<typeof import("../src/verb-call.js")>()),
   runVerb: async (_verb: string, args: Record<string, unknown>, _did: string, opts: { requestId?: string } = {}) => {
     const { listOutbox } = await import("../src/outbox.js");
     door.sent.push({ verb: args["verb"], requestId: opts.requestId, resting: listOutbox() });
+    return door.answer!(opts.requestId ?? "fresh");
+  },
+  runVerbAsFace: async (_verb: string, args: Record<string, unknown>, face: number, opts: { requestId?: string } = {}) => {
+    door.sent.push({ verb: args["verb"], requestId: opts.requestId, resting: [], face });
     return door.answer!(opts.requestId ?? "fresh");
   },
 }));
@@ -204,5 +208,42 @@ describe("a not-yet waits, and old words never land over new", () => {
     expect(left.find((e) => e.id === old.id)!.held).toMatch(/^superseded/);
     expect(left.find((e) => e.id === old.id)!.intent).toEqual(whole("readying"));
     expect(left.find((e) => e.id === append.id)!.held).toBeUndefined();
+  });
+});
+
+describe("a word kept in the dark belongs to the hat it was written under", () => {
+  const house = process.env["LARES_HOUSE"];
+  const wearing = (face: number): void => { mkdirSync(join(dir, "config"), { recursive: true }); writeFileSync(join(dir, "config", "last-worn-face"), `${face}\n`); };
+  const dark = (): never => { throw new DaemonUnreachable("/planted"); };
+  beforeEach(() => { process.env["LARES_HOUSE"] = dir; });
+  afterEach(() => { if (house === undefined) delete process.env["LARES_HOUSE"]; else process.env["LARES_HOUSE"] = house; });
+
+  it("RED: written under h1 and poured under h0, it goes as h1; a shut h1 keeps it waiting; CONTROL: the same hat pours as the worn face", async () => {
+    wearing(1); door.answer = dark;
+    await put();
+    expect(listOutbox()).toMatchObject([{ intent: { worn: 1 } }]);
+    const [entry] = listOutbox();
+    const { liveSend } = await import("../src/outbox-live.js");
+    door.sent.length = 0;
+    const { seatHouseAsk } = await import("../src/house-door.js");
+    const { runVerb } = await import("../src/verb-call.js");
+    seatHouseAsk(async (verb, args, opts) => runVerb(verb, args, "did:key:ztest", opts));
+    wearing(0); door.answer = () => ({ status: "error", requestId: "", errorMessage: "face-not-open: face h1 stands shut on this vessel (face-dark); nothing ran" });
+    expect((await liveSend(entry!)).state).toBe("waiting");
+    door.answer = done({ decision: "put" });
+    expect((await liveSend(entry!)).state).toBe("landed");
+    wearing(1);
+    expect((await liveSend(entry!)).state).toBe("landed");
+    expect(door.sent.map((s) => s.face)).toEqual([1, 1, undefined]);
+    seatHouseAsk(null);
+  });
+
+  it("RED: a newer save of a page under one hat holds no older save of that page under another", async () => {
+    wearing(1); door.answer = dark; await put();
+    wearing(0); await cmdCall(parseArgs(["put", "title=Room 4", "text=newer"]));
+    const [older, newer] = listOutbox();
+    settle(newer!.id, "landed");
+    expect(listOutbox()).toMatchObject([{ id: older!.id }]);
+    expect(listOutbox()[0]!.held).toBeUndefined();
   });
 });

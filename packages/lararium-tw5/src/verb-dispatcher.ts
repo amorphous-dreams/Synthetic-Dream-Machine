@@ -46,16 +46,18 @@ import { CoalesceSeat, serialLane } from "@lararium/mesh/nalu";
 import type { Hand } from "@lararium/mesh/session-contract";
 import type { WriteFence } from "@lararium/mesh/tiddler-store";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { isShoreVotumVerb, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
 import { addressOf, foldAddressParams, foldRenameTarget, addressedParams, spokenParams, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
 import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
 import { addressedAnswer } from "./answer-address.js";
 import { islandBookOfRecords, type IslandBook } from "@lararium/mesh/spirit-summons";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
-import type { WikiGrant } from "@lararium/mesh/island-protocol";
+import type { WikiGrant, WikiGrantAsked } from "@lararium/mesh/island-protocol";
 import type { Beside } from "./delegation-book.js";
-import { runLocalVerb, verbContextOf, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
+import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
 import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, recipeUnspoken, wholeAnswered, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { dryDepthOf } from "./modules/mu.js";
 import { surfaceOf } from "./affordance-read.js";
 
@@ -80,8 +82,6 @@ export interface VerbContext {
    * (`seat-canon-reach`); never read off args, a payload or a tiddler.
    */
   readonly asker?: Hand;
-  /** The grant that rode beside a delegated verb, for the wiki island that serves it; never read off args. */
-  readonly grant?: WikiGrant;
   readonly cap:   (access: import("@lararium/mesh/capability").CapabilityAccess, bagUrl: string) => Promise<import("@lararium/mesh/capability").CapabilityVerifyResult>;
 }
 
@@ -566,6 +566,10 @@ export interface VerbDispatcherOptions {
   readonly grantOf?:  (slug: string, context: VerbContext) => Promise<WikiGrant>;
 }
 
+/** What a held watch's caller hears once its ask is withdrawn, wherever the watch stood; `id` where the watch had one. */
+export const watchWithdrawn = (id?: string): VerbRefusal => new VerbRefusal("watch-withdrawn",
+  `watch-withdrawn: the caller left (its line dropped, or it cancelled the ask) or its face closed, so ${id === undefined ? "the watch" : `watch ${id}`} dropped with its record; start again with \`lares watch filter=<filter>\`.`);
+
 /** Reads that HOLD: each ask waits on its own, so none shares another's run. */
 const HELD_READS: ReadonlySet<string> = new Set(["events", "filter-watch"]);
 
@@ -600,6 +604,13 @@ interface FoldedRead {
   readonly done: () => void;
   readonly fail: (error: unknown) => void;
 }
+
+/** Whether the seat a grant speaks for meets a layer of its wiki that nothing registered in this life yet. */
+const unregistered = ({ wiki, place, face }: WikiGrant): boolean =>
+  (["working", "draft", "personal"] as const).some((kind) => { const { admin } = (face ?? place).bags[wikiSlotUri(wiki, kind)] ?? {}; return admin?.ok === false && admin.kind === "bag-not-registered"; });
+
+/** One verb leaving the door for a wiki's own island, and what the door alone reads for it; `mints` marks one that opens its wiki to write. */
+export interface WikiCrossing { readonly verb: string; readonly args: Readonly<Record<string, unknown>>; readonly slug: string; readonly mints?: boolean; readonly asked?: Omit<WikiGrantAsked, "act"> }
 
 export class VerbDispatcher {
   private live = false;
@@ -647,14 +658,29 @@ export class VerbDispatcher {
 
   /**
    * AN ACT IN A WIKI'S OWN ISLAND: this table's fence answers first, then the grant gets built, and it crosses to main beside the verb.
-   * No door routes here until the first wiki flips.
+   * `context` belongs to the ask the door already runs, so its presenter, its hand and its request id ride on.
    */
-  async routeGranted(invocation: Verb, slug: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+  async routeGranted({ verb, args, slug, mints, asked }: WikiCrossing, context: VerbContext): Promise<Record<string, unknown>> {
     const { grantOf, routeFn, registry } = this.opts;
-    if (!grantOf || !routeFn) throw new Error(`no grant stands for "${invocation.action}" in wiki "${slug}"`);
-    const context = verbContextOf(invocation, this.opts);
-    registry.admitRouted(invocation.action, context);
-    return routeFn(invocation, signal, { ...this.besideOf(invocation), grant: await grantOf(slug, context) });
+    if (!grantOf || !routeFn) throw new Error(`no grant stands for "${verb}" in wiki "${slug}"`);
+    registry.admitRouted(verb, context);
+    const { action, requestId } = context.invocation;
+    for (let said = args, answered: readonly string[] | undefined;;) {
+      const invocation = { ...context.invocation, action: verb, args: said }, read = (): Promise<WikiGrant> => grantOf(slug, { ...context, invocation });
+      let grant = await read();
+      // A layer registers as its wiki opens. So where one stands unregistered the wiki opens first, as this verb needs it (a read mints
+      // nothing), and the grant reads again: a layer still unregistered then stands nowhere.
+      if (unregistered(grant)) {
+        await this.mountAimedWiki(slug, invocation, mints ? "open" : "read").catch((cause: Error) => { throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb}: the wiki "${slug}" does not wake here (${cause.message})`); });
+        grant = await read();
+      }
+      const answer = await routeFn(invocation, context.signal, { ...(context.asker ? { asker: context.asker } : {}), grant: { ...grant, ask: { act: { action, requestId }, ...asked, ...(answered ? { answered } : {}) } } })
+        .catch((cause: unknown) => { throw verb === "filter-watch" && context.signal?.aborted ? watchWithdrawn(typeof said["id"] === "string" ? said["id"] : undefined) : cause; });
+      // The wiki moved under a held watch, so the watch goes on from where it stood, under a grant that names what the wiki holds now.
+      if (verb !== "filter-watch" || answer["band"] !== "moved") return answer;
+      said = { ...said, id: answer["id"], asOf: answer["asOf"] };
+      answered = answer["had"] as string[];
+    }
   }
 
   /**
@@ -704,14 +730,14 @@ export class VerbDispatcher {
    * and that mount ends on the island's answer, its fault or the pool's named liveness bound, so the gate waits on main's
    * answer and no clock gives up on it.
    */
-  private async mountAimedWiki(slug: string, invocation: Verb): Promise<void> {
+  private async mountAimedWiki(slug: string, invocation: Verb, need: "open" | "read" = "open"): Promise<void> {
     const refuse = (cause: string): Error => Object.assign(new Error(`wiki-mount-refused: ${cause}`), { reason: "wiki-mount-refused" });
     if (!this.opts.routeFn) throw refuse(`no-route: ${slug} has no island to ask`);
     const abandon = new AbortController();
     try {
       // The ask rides its own correlation id: a caller's request id never names a mount.
       const asked = this.opts.routeFn({
-        requestId: `wiki-mount:${globalThis.crypto.randomUUID()}`, title: `wiki-mount:${slug}`, action: "wiki-switch", args: { slug }, requestedBy: invocation.requestedBy,
+        requestId: `wiki-mount:${globalThis.crypto.randomUUID()}`, title: `wiki-mount:${slug}`, action: "wiki-switch", args: { slug, ...(need === "read" ? { need } : {}) }, requestedBy: invocation.requestedBy,
         targets: [], batchMode: "best-effort", status: "pending", requestedAt: invocation.requestedAt,
       } as Verb, abandon.signal);
       const answer = await asked;

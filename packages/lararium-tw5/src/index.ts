@@ -116,6 +116,7 @@ export type { LayIslandCompositionInput, RecipeReadyBinding } from "./island-rec
 export { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, enginePool, faceEngines } from "./face-engine.js";
 export { composeWikiEngine, composeWikiEngineSource, wikiEngines } from "./wiki-engine.js";
 export type { WikiEngine, WikiEngineDeps, WikiEngineSource, WikiEngines } from "./wiki-engine.js";
+export { CATALOG_SLUG } from "./catalog-wiki.js";
 export { TW5_DEV_BAG, TW5_DOCS_BAG, isTw5Docs, isTw5DocsBag, tw5DocsRecords, tw5LibraryStackStore } from "./tw5-docs-library.js";
 export type { CrossFaceViewGuard, CrossFaceViewSource, EnginePool, FaceBoot, FaceEngine, FaceEngines, FaceEngineSource, SeedFor } from "./face-engine.js";
 export { writeOutcome, dispatchVerb } from "./verb-vm.js";
@@ -221,19 +222,22 @@ export type { CabalRealmVerbOptions, ResolveDaemonStore } from "./cabal-realm-ve
 // Verb-plane reactors (composite/repo-only — pono home is tw5, not node; both vessels hold them).
 export { makeInitWikiReactor, makeRetireWikiReactor, WikiRetireRefusal } from "./wiki-mint-handlers.js";
 export { makeDraftReactor, makePruneStaleReactor }    from "./wiki-draft-handlers.js";
-export { makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions } from "./meme-verbs.js";
+export { bagUriOf, makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, readContainer } from "./meme-verbs.js";
 export { READ_PAGE_BYTES, rankAsked, hasLine, param, pagePlaneEntries, tagTokens, carrierSlots, carrierSlotText, pageCarrier, memeGradient, slotHasLines, type ApertureEcho, type CarrierSlot, type MemeGradient } from "./read-gradient.js";
 export type { MemeVerbOptions } from "./meme-verbs.js";
 // The tiddler door: every TiddlyWiki act over one record or one wiki's engine, on the anchor (wiki-surface-scout, lane 1).
 export {
   makeWikiFilterReactor, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEwerPourReactor, CARRIER_ACT_VERB, WRITING_MESSAGES, HAND_MESSAGES, RENDERING_MESSAGES,
   makeFilterWatchReactor,
-  TIDDLER_CALL_SEATS, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress,
+  TIDDLER_CALL_SEATS, asksAVisit, askedAtDoor, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress,
 } from "./tiddler-verbs.js";
 export { makeCourseLeaveReactor } from "./course-leave-verb.js";
 // The grant that crosses to a wiki's own island: the daemon wiki computes it, the island serves under it.
 export { pageBagsOf, pageWritesOf, type PortShown } from "./fenced-port.js";
 export { groundOfRecipe, wikiGrantOf } from "./wiki-grant.js";
+export { grantedWake } from "./wiki-granted-verbs.js";
+export { callReaderOfPack, type CallPack } from "./modules/call.js";
+export type { WikiCrossing } from "./verb-dispatcher.js";
 export type { WikiGrantAsk, WikiGrantFaceInput, WikiGrantInput, WikiGround } from "./wiki-grant.js";
 export { WatchBook, watchBookOf, WATCH_PREFIX } from "./modules/watch.js";
 export type { NamedWikiEngine, TiddlerVerbOptions, VisitedEngine } from "./tiddler-verbs.js";

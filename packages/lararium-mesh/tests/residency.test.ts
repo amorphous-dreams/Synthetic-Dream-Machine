@@ -22,7 +22,6 @@ describe("a grain somebody needs stays warm", () => {
     ["the second of two lit faces", [(m) => m.holdLit("f", [A]), (m) => m.holdLit("g", [A]), (m) => m.dropLit("f")], (m) => m.dropLit("g")],
     ["a hold past its lit face", [(m) => m.holdLit("f", [A]), (m) => m.pin(A), (m) => m.dropLit("f")], (m) => m.unpin(A)],
     ["a lit face past its hold", [(m) => m.pin(A), (m) => m.holdLit("f", [A]), (m) => m.unpin(A)], (m) => m.dropLit("f")],
-    ["a sync under way", [(m) => m.setSyncActive(A, true), (m) => m.touch(A)], (m) => m.setSyncActive(A, false)],
   ])("%s: no sweep, cap or ask cools it, and its end asks for the sweep that does", async (_name, holds, end) => {
     const { bags, moves, sweepAt } = stowage({ hotCap: 0 });
     bags.registerCold(A);
@@ -73,6 +72,20 @@ describe("a grain nobody needs cools", () => {
     await bags.touch("w3", "wiki");
     expect(moves.filter((move) => move.startsWith("-"))).toEqual([`-${A}`, "-w1"]);
     expect(bags.tier(C)).toBe("wela");
+  });
+});
+
+describe("a grain that remembers something no document rests", () => {
+  test("outlasts its quiet, gives its place up oldest first at the cap, and wakes with none of it", async () => {
+    const { bags, moves, sweepAt } = stowage({ typeCaps: { wiki: 2 } });
+    for (const wiki of ["w1", "w2"]) { await bags.touch(wiki, "wiki"); bags.keepMemory(wiki); }
+    await sweepAt(100);
+    expect([bags.tier("w1"), bags.tier("w2")]).toEqual(["wela", "wela"]);
+    await bags.touch("w3", "wiki");
+    expect(moves.at(-1)).toBe("-w1");
+    await bags.touch("w1", "wiki");
+    await sweepAt(200);
+    expect(bags.tier("w1")).toBe("anu");
   });
 });
 

@@ -27,7 +27,6 @@ export function makeResidencyStatsReactor(opts: ResidencyHandlerOptions): VerbRe
       wela:     stats.wela.map((e) => ({
         url:         e.url,
         idleFor:     e.idleFor,
-        ...(e.syncActive !== undefined && { syncActive: e.syncActive }),
       })),
       anuCount: stats.anuCount,
       hotCap:   stats.hotCap,

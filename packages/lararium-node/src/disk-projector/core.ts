@@ -24,6 +24,8 @@ export interface ProjectorCore {
   gate: CoalesceSeat<string> | null;
   _firstFlushDone: boolean;
   ownScan: Promise<void>;
+  /** Hear each mirrored bag that stands and was not heard yet. */
+  hearBags: () => void;
   _tw5: TW5Engine | null;
   readonly sited: Map<string, string>;
   readonly measure: { changeEvents: number; lastChangeAt: number; holdsSinceChange: number; wroteSinceChange: boolean; writes: number };

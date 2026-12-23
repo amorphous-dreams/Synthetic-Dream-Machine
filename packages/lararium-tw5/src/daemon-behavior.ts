@@ -22,7 +22,7 @@ import { makeIslandWearDoor, type IslandWearDoor } from "./island-wear.js";
 import { seatRepoReach, seatRepoWear, turnRepoReach } from "@lararium/mesh/repo-wear";
 import { type DaemonMsg_WearActorResult, type WikiGrant } from "@lararium/mesh/island-protocol";
 import { handCodeOf } from "@lararium/mesh/hand-refusal";
-import type { SessionWorn, VerbContext } from "./verb-dispatcher.js";
+import type { SessionWorn, VerbContext, WikiCrossing } from "./verb-dispatcher.js";
 import type { WikiGrantAsk } from "./wiki-grant.js";
 import { hasFencedPort, type PortShown } from "./fenced-port.js";
 import { PROMOTE_PANEL_HAND_CODES } from "@lararium/mesh/promote-main-verbs";
@@ -147,7 +147,7 @@ export interface DaemonBehaviorOptions {
    * The platform entry supplies it (closing over the reactor factories); pool-touching
    * reactors command main via `ctx.post` (daemon:evict-request). Absent → no data-plane.
    */
-  wireWorkerVerbs?: (registry: VerbTable, ctx: IslandContext) => void;
+  wireWorkerVerbs?: (registry: VerbTable, ctx: IslandContext, cross?: (crossing: WikiCrossing, context: VerbContext) => Promise<Record<string, unknown>>) => void;
   /** What a page on this island's own wiki may see (`fenced-port`). Absent, no page opens here. */
   shownTo?: (ctx: IslandContext) => Promise<PortShown>;
   /** What an ask may do in the wiki `slug` (`wiki-grant`). The platform entry holds the place, the worn face and their verifiers. */
@@ -274,7 +274,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       // IslandContext (ctx.composite/ctx.repo) — so they ride the dispatcher's
       // verify-then-delegate gate FOR FREE (a gate a main-thread jobRegistry
       // lacks). Pool-touching reactors command main via ctx.post (daemon:evict-request).
-      opts.wireWorkerVerbs?.(registry, ctx);
+      opts.wireWorkerVerbs?.(registry, ctx, (crossing, context) => _dispatcher!.routeGranted(crossing, context));
       // A verb's answers ride the island's answer store alone; an island granted none stands no dispatcher.
       _dispatcher = new VerbDispatcher({
         daemon:    composite,

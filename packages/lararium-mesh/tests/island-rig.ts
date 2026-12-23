@@ -6,7 +6,7 @@ import type { VesselIslandHost, VesselWorkerHandle } from "../src/vessel-host.js
 import type { WikiMountSpec } from "../src/wiki-recipe.js";
 
 type Msg = { readonly type: string; readonly [field: string]: unknown };
-type Held = "manifest" | "teardown" | "wiki:place-verb";
+type Held = "manifest" | "teardown" | "wiki:place-verb" | "wiki:layers-join";
 export interface ScriptedIsland {
   readonly posted: Msg[];
   /** Every message of one kind the vessel posted here. */
@@ -30,7 +30,7 @@ export function islandRig(script: { held?: Held[]; failMounts?: number[]; awaitR
     const reply = (m: Msg): void => {
       if (m.type === "manifest") say(fails ? { type: "fault", wikiUri: m["wikiUri"], error: "planted" } : { type: "ea", wikiUri: m["wikiUri"] });
       else if (m.type === "teardown") say({ type: "teardown:ack" });
-      else if (m.type === "wiki:place-verb") say({ type: "wiki:verb-result", requestId: m["requestId"], result: { landed: true } });
+      else if (m.type === "wiki:place-verb" || m.type === "wiki:layers-join") say({ type: "wiki:verb-result", requestId: m["requestId"], result: { landed: true } });
     };
     const island: ScriptedIsland = {
       posted: [], terminated: 0, say, heard: (type) => island.posted.filter((m) => m.type === type),
