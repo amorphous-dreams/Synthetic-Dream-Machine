@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/templates/editor/waits
+type: text/vnd.tiddlywiki
+
+\whitespace trim
+<div class="lar-editor-waits tc-message-box" role="status">
+The text of this page has not arrived yet. The box opens once it does, so typing now never covers words you cannot see.
+</div>
+<$transclude $tiddler=<<currentTiddler>>/>
