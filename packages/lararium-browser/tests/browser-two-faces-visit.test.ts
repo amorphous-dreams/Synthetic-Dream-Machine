@@ -115,7 +115,7 @@ beforeAll(async () => {
       const after = read();
       const arrived = [...after.keys()].filter((id) => !before.has(id));
       // A blank document a visit reads past (B's catalog floor at its derived address) holds no record: nothing copied.
-      const blank = (id: string): boolean => Object.keys((v.repo.handles[id]?.doc() as { tiddlers?: object } | undefined)?.tiddlers ?? {}).length === 0;
+      const blank = (id: string): boolean => Object.keys((v.repo.handles[id as keyof typeof v.repo.handles]?.doc() as { tiddlers?: object } | undefined)?.tiddlers ?? {}).length === 0;
       heads = { held: before.size, moved: [...after].filter(([id, h]) => before.has(id) && before.get(id) !== h).map(([id]) => id), arrived, arrivedOfB: arrived.filter((id) => bDocs.has(id) || blank(id)) };
       walk["aOwnAfter"] = await askAs(v, A, "tiddler-get", { title: PATH });
       // B LOCKS: its custody key leaves, and the vessel drops its light as the keeper's close drops it.
