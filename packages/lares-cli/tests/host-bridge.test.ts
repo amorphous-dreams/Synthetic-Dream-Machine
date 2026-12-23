@@ -330,7 +330,7 @@ function bench(opts: { envFile?: boolean; running?: boolean } = {}): Bench {
   writeFileSync(join(dir, "docker"), [
     "#!/bin/sh",
     `{ printf 'CALL\\n'; for a in "$@"; do printf '[%s]\\n' "$a"; done; } >> "$CALL_LOG"`,
-    `case " $* " in *" ps -q --filter "*) printf '%s' "\${FAKE_RUNNING_ID:-}"; exit 0;; esac`,
+    `case " $* " in *" ps --filter "*) [ -z "\${FAKE_RUNNING_ID:-}" ] || printf '%s lares' "\${FAKE_RUNNING_ID}"; exit 0;; esac`,
     `case " $* " in *" ps -q --status running lares "*) printf '%s' "\${FAKE_RUNNING_ID:-}"; exit 0;; esac`,
     `case " $* " in *" observe=true json=true "*) printf '%s\\n' '{"data":{"standing":{"act":"attach","reason":"steady"}}}'; exit 0;; esac`,
     `case " $* " in *" sh -c "*|*" stop "*|*" rm -f "*) exit 0;; esac`,
