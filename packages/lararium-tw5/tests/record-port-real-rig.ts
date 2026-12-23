@@ -38,10 +38,10 @@ const MemoryTiddlerStore = AtomicMemoryStore;
 export const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 export const ioSettle = async () => { for (let turn = 0; turn < 50; turn++) { await new Promise<void>((resolve) => setImmediate(resolve)); await settle(); } };
 /** Send an ask and pump macrotask turns, a bounded run, until it posts one more answer. */
-export const sendAwait = async (r: { messages: unknown[]; send(msg: never): Promise<void> }, msg: unknown): Promise<void> => {
+export const sendAwait = async (r: { messages: unknown[]; send(msg: { type: string }): Promise<void> }, msg: { type: string }): Promise<void> => {
   const count = () => r.messages.filter((m) => (m as { type?: string }).type === "port:answer").length;
   const before = count();
-  await r.send(msg as never);
+  await r.send(msg);
   for (let turn = 0; turn < 5000 && count() <= before; turn++) await new Promise<void>((resolve) => setImmediate(resolve));
 };
 export const openMsg = (portId = "p", overrides: Partial<PortMsg_Open> = {}): PortMsg_Open => ({

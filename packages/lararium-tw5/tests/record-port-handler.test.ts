@@ -155,35 +155,29 @@ describe("record port handler", () => {
     expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ txId: "fam2", status: "applied" });
     await r.close();
   });
-  test("port-memory-family-reentrant-rewrite-keeps-store-truth: a listener that rewrites a later member leaves the highest-seq port value equal to the store's; CONTROL: an untouched member keeps its own value", async () => {
+  test.each(["rewrite", "remove"] as const)("reentrant %s keeps the port aligned with the store", async (action) => {
     const r = await rig();
     await r.send(openMsg());
-    let rewrote = false;
+    let fired = false;
     r.composite.subscribe(change => {
-      if (change.title === "RA" && !rewrote) { rewrote = true; void r.composite.put({ tiddler: { title: "RB", text: "new" } }, { kind: "tw-local", instanceId: "elsewhere" }); }
+      if (change.title !== "First" || fired) return;
+      fired = true;
+      if (action === "rewrite") void r.composite.put({ tiddler: { title: "Second", text: "new" } }, origin);
+      else void r.composite.remove("Second", origin);
     });
-    await r.send({ type: "port:write", portId: "p", txId: "re", records: [{ title: "RA", fields: { text: "a" } }, { title: "RB", fields: { text: "old" } }, { title: "RC", fields: { text: "c" } }] });
+    await r.send({ type: "port:write", portId: "p", txId: "family", records: [
+      { title: "First", fields: { text: "a" } }, { title: "Second", fields: { text: "old" } }, { title: "Steady", fields: { text: "c" } },
+    ] });
     await settle();
     const last = (title: string) => ofType(r.messages, "port:changes").flatMap(message => message.entries).filter(entry => entry.title === title).sort((x, y) => x.seq - y.seq).at(-1);
-    expect((await r.store.get("RB"))?.tiddler["text"]).toBe("new");
-    expect(last("RB")?.fields["text"]).toBe("new");
-    expect(last("RC")?.fields["text"]).toBe("c");
-    await r.close();
-  });
-
-  test("port-memory-family-reentrant-removal-keeps-store-truth: a listener that hard-removes a later member leaves the port's last value absent like the store; CONTROL: an untouched member stays", async () => {
-    const r = await rig();
-    await r.send(openMsg());
-    let removed = false;
-    r.composite.subscribe(change => {
-      if (change.title === "GA" && !removed) { removed = true; void r.composite.remove("GB", { kind: "tw-local", instanceId: "elsewhere" }); }
-    });
-    await r.send({ type: "port:write", portId: "p", txId: "gone", records: [{ title: "GA", fields: { text: "a" } }, { title: "GB", fields: { text: "old" } }, { title: "GC", fields: { text: "c" } }] });
-    await settle();
-    const last = (title: string) => ofType(r.messages, "port:changes").flatMap(message => message.entries).filter(entry => entry.title === title).sort((x, y) => x.seq - y.seq).at(-1);
-    expect(await r.store.get("GB")).toBeNull();
-    expect(last("GB")?.deleted).toBe(true);
-    expect(last("GC")?.fields["text"]).toBe("c");
+    if (action === "rewrite") {
+      expect((await r.store.get("Second"))?.tiddler["text"]).toBe("new");
+      expect(last("Second")?.fields["text"]).toBe("new");
+    } else {
+      expect(await r.store.get("Second")).toBeNull();
+      expect(last("Second")?.deleted).toBe(true);
+    }
+    expect(last("Steady")?.fields["text"]).toBe("c");
     await r.close();
   });
 
