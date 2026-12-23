@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { seedStreams, decide, parseWorktrees, reap, reapThenRest, landingTargets, dirtyOutsideGenerated, bodyEvidence, defaultSources, readBench } from './forge-reap.mjs';
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { seedStreams, decide, parseWorktrees, reap, reapThenRest, landingTargets, dirtyOutsideGenerated, bodyEvidence, defaultSources, readBench, leftOrigin } from './forge-reap.mjs';
 import { sweepBenches, claimBench, claimHeld, shedBuildCache } from './forge-launch.mjs';
 import { memoryWiki, vulcanPass, benchFactTitle, proposalTitle, KILO_POINTER, BENCH_FACT, PROPOSAL } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 
@@ -485,13 +489,30 @@ test('RED a bench whose patches landed in develop under other shas, or whose bra
     if (args[1] === 'list') return list;
     if (args[0] === 'merge-base') throw Error('not an ancestor');
     if (args[0] === 'cherry') return args[2] === 'c1' ? '- 1111\n- 2222\n' : args[2] === 'a1' ? '- 3333\n+ 4444\n' : '+ 5555\n';
-    if (args[0] === 'for-each-ref') return args.at(-1) === 'refs/heads/bench/p/p.left.origin' ? '[gone]\n' : '\n';
+    if (args[0] === 'for-each-ref') return args.at(-1) === 'refs/heads/bench/p/p.left.origin' ? 'refs/remotes/origin/bench/p/p.left.origin [gone]\n' : '\n';
     if (args[1] === 'remove') removed.push(args[3]);
     return '';
   };
   await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], crest: () => [], out: x => lines.push(x) });
   assert.deepEqual(removed.sort(), ['/b/cherried', '/b/gone']);
   assert.match(lines.join('\n'), /\/b\/ahead · kept · head neither/);
+});
+
+test('RED a branch cut from another branch keeps when that other one leaves origin; CONTROL: its own origin copy gone reads left', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'reap-upstream-'));
+  const git = (args, where = dir) => { const r = spawnSync('git', args, { cwd: where, encoding: 'utf8' }); if (r.status !== 0) throw new Error(r.stderr); return r.stdout; };
+  try {
+    git(['init', '-q', '-b', 'develop']);
+    git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'one']);
+    git(['remote', 'add', 'origin', dir]);
+    for (const name of ['bench/p/older', 'bench/p/own']) git(['update-ref', `refs/remotes/origin/${name}`, 'HEAD']);
+    git(['branch', '-q', '--track', 'bench/p/newer', 'origin/bench/p/older']);
+    git(['branch', '-q', '--track', 'bench/p/own', 'origin/bench/p/own']);
+    assert.equal(leftOrigin(git, dir, 'bench/p/own'), false);
+    for (const name of ['bench/p/older', 'bench/p/own']) git(['update-ref', '-d', `refs/remotes/origin/${name}`]);
+    assert.equal(leftOrigin(git, dir, 'bench/p/newer'), false);
+    assert.equal(leftOrigin(git, dir, 'bench/p/own'), true);
+  } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
 test('RED after the reap the sweep sheds the build cache, inside the forge alone, keyed by every tree still standing under a bench root', async () => {
