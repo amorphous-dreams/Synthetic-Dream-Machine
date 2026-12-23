@@ -6,7 +6,8 @@
  *
  * Proven: an act on an unmounted wiki asks main to mount it (wiki-switch) and then lands; a presenter the fence
  * refuses triggers no mount (control: no wiki-switch recorded); a mount that cannot stand refuses by the name
- * `wiki-mount-refused: <cause>`; a daemon-slug or non-slot act asks no mount.
+ * `wiki-mount-refused: <cause>`; a daemon-slug or non-slot act asks no mount. A granted verb opens its wiki the same way, and a
+ * read's opening mints nothing.
  */
 import { answerRingOf } from "@lararium/mesh/answer-home";
 import { memoryAnswerStore } from "./answer-store-fixture.js";
@@ -109,6 +110,21 @@ describe("a wiki-act aimed at a wiki no island mounts asks the vessel to mount i
     expect(String((await outcomeOf(s.control, "r1"))?.["results"])).toContain("wiki-mount-refused: island down");
     s.dispatcher.stop();
   });
+
+  test.each([["a read opens the wiki and mints nothing", false, true, [{ slug: "orchard", need: "read" }]], ["a write opens it to write", true, true, [{ slug: "orchard" }]], ["a wiki that does not wake refuses as unreached", false, false, [{ slug: "orchard", need: "read" }]]] as const)(
+    "RED: a granted verb that meets a layer nothing registered yet asks again once its wiki opened: %s", async (_name, mints, wakes, switched) => {
+      const opens: unknown[] = [], rode: unknown[] = [];
+      const bag = () => { const verdict = opens.length > 0 ? { ok: true } : { ok: false, kind: "bag-not-registered", bagUrl: WORKING, reason: "bag not registered" }; return { read: verdict, admin: verdict }; };
+      const registry = new VerbTable();
+      registry.register("wiki-filter", async () => ({}));
+      const dispatcher = new VerbDispatcher({
+        daemon: makeDaemon(), answers: memoryAnswerStore(), registry,
+        grantOf: async () => ({ wiki: "orchard", gate: WORKING, place: { key: "place", bags: { [WORKING]: bag() } }, presenter: "asker" }) as never,
+        routeFn: async (inv, _signal, beside) => { if (inv.action === "wiki-switch") { opens.push(inv.args); return { active: wakes, cause: "down" }; } rode.push(beside?.grant?.place.bags[WORKING]!.read.ok); return {}; },
+      });
+      const said = await dispatcher.routeGranted({ verb: "wiki-filter", args: {}, slug: "orchard", mints }, { invocation: { action: "call", requestId: "r9", args: {}, requestedBy: "asker" }, local: true, presenter: "asker" } as never).then(() => null, (err: { reason?: string }) => err.reason);
+      expect([opens, rode, said]).toEqual([switched, wakes ? [true] : [], wakes ? null : "wiki-unreached"]);
+    });
 
   test("RED (Copilot's read): a verb spelled in a case the main handler would not match aims at no wiki here either", async () => {
     const s = stand();

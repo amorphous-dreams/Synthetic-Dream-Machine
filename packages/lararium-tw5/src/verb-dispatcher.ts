@@ -46,6 +46,7 @@ import { CoalesceSeat, serialLane } from "@lararium/mesh/nalu";
 import type { Hand } from "@lararium/mesh/session-contract";
 import type { WriteFence } from "@lararium/mesh/tiddler-store";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { isShoreVotumVerb, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
 import { addressOf, foldAddressParams, foldRenameTarget, addressedParams, spokenParams, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
 import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
@@ -600,8 +601,8 @@ interface FoldedRead {
   readonly fail: (error: unknown) => void;
 }
 
-/** Whether the seat a grant speaks for meets a layer of its wiki that no one minted yet. */
-const unminted = ({ wiki, place, face }: WikiGrant): boolean =>
+/** Whether the seat a grant speaks for meets a layer of its wiki that nothing registered in this life yet. */
+const unregistered = ({ wiki, place, face }: WikiGrant): boolean =>
   (["working", "draft", "personal"] as const).some((kind) => { const { admin } = (face ?? place).bags[wikiSlotUri(wiki, kind)] ?? {}; return admin?.ok === false && admin.kind === "bag-not-registered"; });
 
 /** One verb leaving the door for a wiki's own island, and what the door alone reads for it; `mints` marks one that opens its wiki to write. */
@@ -660,15 +661,20 @@ export class VerbDispatcher {
     if (!grantOf || !routeFn) throw new Error(`no grant stands for "${verb}" in wiki "${slug}"`);
     registry.admitRouted(verb, context);
     const { action, requestId } = context.invocation;
-    for (let said = args;;) {
+    for (let said = args, answered: readonly string[] | undefined;;) {
       const invocation = { ...context.invocation, action: verb, args: said }, read = (): Promise<WikiGrant> => grantOf(slug, { ...context, invocation });
       let grant = await read();
-      // A first write finds its layers unminted: the wiki opens, and the grant reads again over the layers that stand then.
-      if (mints && unminted(grant)) { await this.mountAimedWiki(slug, invocation); grant = await read(); }
-      const answer = await routeFn(invocation, context.signal, { ...(context.asker ? { asker: context.asker } : {}), grant: { ...grant, ask: { act: { action, requestId }, ...asked } } });
+      // A layer registers as its wiki opens. So where one stands unregistered the wiki opens first, as this verb needs it (a read mints
+      // nothing), and the grant reads again: a layer still unregistered then stands nowhere.
+      if (unregistered(grant)) {
+        await this.mountAimedWiki(slug, invocation, mints ? "open" : "read").catch((cause: Error) => { throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb}: the wiki "${slug}" does not wake here (${cause.message})`); });
+        grant = await read();
+      }
+      const answer = await routeFn(invocation, context.signal, { ...(context.asker ? { asker: context.asker } : {}), grant: { ...grant, ask: { act: { action, requestId }, ...asked, ...(answered ? { answered } : {}) } } });
       // The wiki moved under a held watch, so the watch goes on from where it stood, under a grant that names what the wiki holds now.
       if (verb !== "filter-watch" || answer["band"] !== "moved") return answer;
-      said = { ...said, id: answer["id"], asOf: answer["asOf"], had: answer["had"] };
+      said = { ...said, id: answer["id"], asOf: answer["asOf"] };
+      answered = answer["had"] as string[];
     }
   }
 
@@ -719,14 +725,14 @@ export class VerbDispatcher {
    * and that mount ends on the island's answer, its fault or the pool's named liveness bound, so the gate waits on main's
    * answer and no clock gives up on it.
    */
-  private async mountAimedWiki(slug: string, invocation: Verb): Promise<void> {
+  private async mountAimedWiki(slug: string, invocation: Verb, need: "open" | "read" = "open"): Promise<void> {
     const refuse = (cause: string): Error => Object.assign(new Error(`wiki-mount-refused: ${cause}`), { reason: "wiki-mount-refused" });
     if (!this.opts.routeFn) throw refuse(`no-route: ${slug} has no island to ask`);
     const abandon = new AbortController();
     try {
       // The ask rides its own correlation id: a caller's request id never names a mount.
       const asked = this.opts.routeFn({
-        requestId: `wiki-mount:${globalThis.crypto.randomUUID()}`, title: `wiki-mount:${slug}`, action: "wiki-switch", args: { slug }, requestedBy: invocation.requestedBy,
+        requestId: `wiki-mount:${globalThis.crypto.randomUUID()}`, title: `wiki-mount:${slug}`, action: "wiki-switch", args: { slug, ...(need === "read" ? { need } : {}) }, requestedBy: invocation.requestedBy,
         targets: [], batchMode: "best-effort", status: "pending", requestedAt: invocation.requestedAt,
       } as Verb, abandon.signal);
       const answer = await asked;

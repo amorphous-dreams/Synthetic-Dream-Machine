@@ -176,11 +176,14 @@ describe("a spec that moves reaches the wiki", () => {
     const v = stand();
     await v.pool.mountWiki(WIKI, OLD);
     v.open("tab", "p");
-    v.held.add("wiki:place-verb");
+    v.held.add("wiki:place-verb"); v.held.add("wiki:layers-join");
     const listening = words(v.pool.placeWikiVerb(WIKI, { ...VERB, verb: "watch", held: true })), moving = v.pool.replaceSpec(WIKI, GAINED);
     await turns();
-    expect(v.islands[0]!.heard("wiki:place-verb").map((m) => [m["verb"], m["args"]])).toEqual([["watch", {}], ["layers-join", { draftUrl: "automerge:draft" }]]);
+    expect(v.islands[0]!.heard("wiki:layers-join").map((m) => m["gained"]), "a message of the vessel's own, and no verb").toEqual([{ draftUrl: "automerge:draft" }]);
+    expect(v.islands[0]!.heard("wiki:place-verb").map((m) => m["verb"])).toEqual(["watch"]);
     expect([v.told, v.islands[0]!.heard("daemon:withdraw-verb")], "nobody hears before the layer stands").toEqual([[], []]);
+    v.islands[0]!.answer("wiki:layers-join");
+    await turns();
     v.islands[0]!.answer("wiki:place-verb");
     expect([await moving, await listening]).toEqual(["joined", { landed: true }]);
     expect(v.told).toEqual([{ binding: "tab", type: "port:gone", portId: "p", reason: "island-remounted" }]);
@@ -188,11 +191,11 @@ describe("a spec that moves reaches the wiki", () => {
     expect([v.open("tab", "p2"), await v.pool.replaceSpec(WIKI, GAINED), v.islands.length]).toEqual([true, "same", 1]);
 
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const w = stand({ held: ["wiki:place-verb"] });
+    const w = stand({ held: ["wiki:layers-join"] });
     await w.pool.mountWiki(WIKI, OLD);
     const again = w.pool.replaceSpec(WIKI, GAINED);
     await turns();
-    w.islands[0]!.say({ type: "wiki:verb-result", requestId: w.islands[0]!.heard("wiki:place-verb")[0]!["requestId"], error: "never arrived" });
+    w.islands[0]!.say({ type: "wiki:verb-result", requestId: w.islands[0]!.heard("wiki:layers-join")[0]!["requestId"], error: "never arrived" });
     expect([await again, w.islands[1]!.grants["draftUrl"]]).toEqual(["remounted", "automerge:draft"]);
   });
 

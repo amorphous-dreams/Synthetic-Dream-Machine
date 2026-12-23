@@ -383,14 +383,17 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
   /** A fresh house over one home wiki, and its lit face's asks at the door. */
   const freshHouse = async (home: string) => {
     const at = await stageFounded({ checkout: true });
-    const { vessel, face } = await composeLit(at, home);
+    return { at, ...await litDoor(at, home) };
+  };
+  const litDoor = async (at: Staged, home: string) => {
+    const { vessel, face, down } = await composeLit(at, home);
     await vessel.homeWikiSettled();
     const ask = async (verb: string, args: Record<string, unknown>) => {
       const answer = await askVerb(at, vessel, verb, args, { session: face });
       return answer["errorMessage"] ?? outputOf(answer);
     };
     const put = (recipe: string, title: string) => ask("tiddler-put", { recipe, title, text: "x", create: true });
-    return { at, vessel, ask, put };
+    return { vessel, ask, put, down };
   };
 
   test("F6 RED: on a fresh house a face's very first write lands in each kind of ordinary wiki", async () => {
@@ -419,4 +422,16 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(await ask("tiddler-get", { recipe: "lares", title: first })).toMatchObject({ tiddler: { fields: { text: "x" } } });
     expect(booted, booted.join("\n")).toHaveLength(1);
   }, 120_000);
+
+  test("F8 RED: the first read after a boot answers in each kind of ordinary wiki, over the lines that stand and where none was ever written", async () => {
+    const { at, vessel, put, down } = await freshHouse("lararium"), title = "lar:///ha.ka.ba/probe/kept-line";
+    for (const slug of ["workshop", "blank"]) expect((await askVerb(at, vessel, "init-wiki", { slug }))["status"]).toBe("done");
+    for (const recipe of ["lararium", "workshop"]) expect(await put(recipe, title)).toMatchObject({ decision: "put" });
+    await down();
+    const { ask } = await litDoor(at, "lararium"), filter = "[prefix[lar:///ha.ka.ba/probe/]]";
+    expect(await ask("wiki-filter", { recipe: "workshop", filter })).toMatchObject({ titles: [title] });
+    expect(await ask("wiki-filter", { recipe: "lararium", filter })).toMatchObject({ titles: [title] });
+    for (const recipe of ["lares", "blank"]) expect(await ask("wiki-filter", { recipe, filter })).toMatchObject({ titles: [] });
+    expect(await ask("wiki-act", { wiki: "workshop", verb: "layers-join", args: {} }), "no door names the vessel's own act").toMatch(/no handler for "layers-join"/);
+  }, 300_000);
 });

@@ -211,6 +211,6 @@ test("a read wakes a wiki on what stands and mints nothing, though its seat move
   await v.wake();
   await v.wake("read");
   expect([v.asks.at(-1), v.islands.length], "a read over an opened wiki finds it standing").toEqual(["mint", 1]);
-  expect(v.last().heard("wiki:place-verb").map((m) => [m["verb"], m["args"]]), "its island takes each layer as it stands").toEqual([
-    ["layers-join", { workingUrl: url("shared") }], ["layers-join", { draftUrl: url("draft"), personalUrl: url("personal") }]]);
+  expect(v.last().heard("wiki:layers-join").map((m) => m["gained"]), "its island takes each layer as it stands").toEqual([
+    { workingUrl: url("shared") }, { draftUrl: url("draft"), personalUrl: url("personal") }]);
 });

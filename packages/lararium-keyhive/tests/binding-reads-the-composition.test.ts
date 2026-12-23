@@ -164,9 +164,9 @@ function vesselOver(slug: string, bind: ReturnType<typeof island>["bind"], hear:
             const m = raw as { type: string; grants?: Record<string, unknown> };
             if (m.type === "manifest") grants.push(m.grants!);
             // A layer the wiki gains joins the standing island: its grants widen where they stand.
-            const { verb, args, requestId } = raw as { verb?: string; args?: Record<string, unknown>; requestId?: string };
-            if (m.type === "wiki:place-verb" && verb === "layers-join") {
-              Object.assign(grants.at(-1)!, args);
+            const { gained, requestId } = raw as { gained?: Record<string, unknown>; requestId?: string };
+            if (m.type === "wiki:layers-join") {
+              Object.assign(grants.at(-1)!, gained);
               queueMicrotask(() => { for (const h of [...heard]) h({ type: "wiki:verb-result", requestId, result: {} }); });
             }
             if (m.type === "manifest" || m.type === "teardown") queueMicrotask(() => { for (const h of [...heard]) h(m.type === "teardown" ? mkTeardownAck() : mkEa(slug)); });

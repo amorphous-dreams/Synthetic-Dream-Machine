@@ -206,6 +206,7 @@ export async function serveGranted(
     ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
     ...(faceRealms ? { faceRealms: () => faceRealms } : {}),
     ...(realmLabels ? { realmLabels: () => realmLabels } : {}),
+    ...(asked?.answered ? { answered: asked.answered } : {}),
     ...(asked?.stacking ? { recipesStacking: async () => asked.stacking! } : {}),
     // The cards alone cross: a visit walks the roads that stand at the door, so none opens here.
     ...(asked?.cards ? { directory: async () => ({ asker: asked.cards!.asker, wikis: asked.cards!.wikis.map((card) => ({ ...card, open: async () => null })), locked: [], unread: [], reach: {}, stands: () => false }) } : {}),

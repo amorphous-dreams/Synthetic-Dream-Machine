@@ -169,6 +169,8 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
   readonly tw5: Pick<TW5Engine, "$tw">;
   /** This door serves one bag's record beside its wiki by that bag's own store: no engine of the wiki stands here. */
   readonly bagsAlone?: true;
+  /** The titles a held watch had answered before its wiki moved: it goes on from them. The door hands these over, never a caller. */
+  readonly answered?: readonly string[];
   /**
    * THE NAMED WIKIS' DOOR: a registered wiki's own engine under the island's worn face (`wiki-engine`), or null where the face
    * reaches no such wiki. `write` asks for the face's write layer of it (minted where none stands). Absent: every named wiki
@@ -1202,7 +1204,7 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
     const id = named ?? newWatchId();
     const bound = book.bind({ id, filter, recipe: anchor.recipe, face, until, view, visible: (t, tiddler) => lasting.visible(t, tiddler as EngineTiddler | undefined), reweigh: lasting.reweigh });
     // A watch that stood before its wiki moved goes on from the titles it had answered.
-    if (Array.isArray(args["had"])) bound.answeredTitles = args["had"] as string[];
+    if (opts.answered) bound.answeredTitles = [...opts.answered];
     // The entry the book holds now: a later call under the same id re-binds it, and this hold answers what that one reads.
     const current = () => book.entry(id) ?? bound;
     const answer = (band: "changed" | "ended" | "removed"): Record<string, unknown> => {

@@ -249,6 +249,8 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
   test("G6 CONTROL: act verbs and alerts run with no grant, and an unknown verb answers so", async () => {
     await place("COPY", { title: "CanonTiddler", "from-bag": CANON, "to-bag": WORKING, "change-id": "grant-control" });
     expect(await place("system-alert", { message: "m", cause: "test", kind: "probe" })).toMatchObject({ seeded: true });
+    // A layer joins by the vessel's own message, so no verb reaches it.
+    expect((await refusalOf(place("layers-join", {}))).message).toBe('no handler for "layers-join"');
     expect((await refusalOf(place("sync-wiki", {}))).message).toBe('no handler for "sync-wiki"');
   }, TIMEOUT);
 
@@ -262,7 +264,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     const stood = await listening;
     expect(stood).toMatchObject({ band: "moved", had: [] });
     await place("tiddler-put", { recipe: SLUG, title: "MovedLine", text: "hello" }, whole);
-    expect(await place("filter-watch", { ...ask, id: stood["id"], asOf: stood["asOf"], had: stood["had"] }, whole))
+    expect(await place("filter-watch", { ...ask, id: stood["id"], asOf: stood["asOf"] }, { ...whole, ask: { act: { action: "watch", requestId: "moved-1" }, answered: stood["had"] as string[] } }))
       .toMatchObject({ band: "changed", entries: [{ title: "MovedLine", fields: { text: "hello" } }] });
   }, TIMEOUT);
 
