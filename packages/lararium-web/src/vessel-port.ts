@@ -53,6 +53,8 @@ export interface VesselPortHandlers {
   /** The vessel's wait board as it stands: each wait a person may end with `vessel end <wait>` at the console door. */
   onWaits?(waits: readonly StandingWait[]): void;
   onFrame?(frame: ProjectionSurfaceFrame): void;
+  /** The person picked the daemon from the console's list: the page shows its pages, never the console's panes. */
+  onHome?(): void;
   onControlResult?(surface: string, result: LarMsg_ControlResult): void;
   onControlPending?(surface: string, eventId: string): void;
   onPortMessage?(binding: string, islandKey: string, msg: unknown): void;
@@ -127,6 +129,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       case "phase": handlers.onPhase?.(msg.phase); return;
       case "waits": handlers.onWaits?.(msg.waits); return;
       case "frame": handlers.onFrame?.(msg.frame); return;
+      case "home": handlers.onHome?.(); return;
       case "control-result": handlers.onControlResult?.(msg.surface, msg.result); return;
       case "control-pending": handlers.onControlPending?.(msg.surface, msg.eventId); return;
       case "coherence": return;

@@ -12,6 +12,7 @@
  *   onPhase                           vessel → page  `phase`
  *   the wait board                    vessel → page  `waits{waits}` (every wait a person may end, each time the standing moves)
  *   onFrame                           vessel → page  `frame`
+ *   onHome                            vessel → page  `home`
  *   onControlResult                   vessel → page  `control-result`
  *   onControlPending                  vessel → page  `control-pending`
  *   onCoherence                       vessel → page  `coherence`
@@ -177,6 +178,7 @@ export type VesselToPage =
   /** THE WAIT BOARD AS IT STANDS: each wait a person may end, as public words (never its end); empty once every wait settled. */
   | { readonly t: "waits"; readonly waits: readonly StandingWait[] }
   | { readonly t: "frame"; readonly frame: ProjectionSurfaceFrame }
+  | { readonly t: "home" }
   | { readonly t: "control-result"; readonly surface: string; readonly result: LarMsg_ControlResult }
   /** A resend that met its act still waiting at the vessel (`control-event-pending`): the act stands held, its result to come. */
   | { readonly t: "control-pending"; readonly surface: string; readonly eventId: string }
@@ -249,6 +251,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "phase": { phase: 1 },
     "waits": { waits: 1 },
     "frame": { frame: 1 },
+    "home": {},
     "control-result": { surface: 1, result: 1 },
     "control-pending": { surface: 1, eventId: 1 },
     "coherence": { frame: 1 },
@@ -295,7 +298,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-bcb48f25c0e67d99760d3cf3deabd0a112665b9aebad7525fd37dec5527100dc";
+export const VESSEL_PROTOCOL = "sha256-893575536ef7d825488b860dedd3ff74669f187c8e13f48543c17a6dd828ec08";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

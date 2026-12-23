@@ -374,7 +374,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       if (typeof title !== "string" || lost.has(title)) continue;
       const raw = ownEntry(before.tiddlers, title), id = raw ? getObjectId(raw) : null, record = id ? _standing(before.tiddlers, title) : null;
       if (!id || !record || record.meta?.deleted === true) continue;
-      const stands = hasOwnEntry(after.tiddlers, title) ? Object.values(getConflicts(after.tiddlers as never, title as never) ?? { only: after.tiddlers[title] }) : [];
+      const stands = hasOwnEntry(after.tiddlers, title) ? Object.values(getConflicts(after.tiddlers as never, title as never) ?? { only: ownEntry(after.tiddlers, title) }) : [];
       if (!stands.some((value) => value !== null && typeof value === "object" && getObjectId(value) === id)) lost.set(title, { id, record });
     }
     if (lost.size === 0) return;

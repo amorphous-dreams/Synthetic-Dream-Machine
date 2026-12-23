@@ -45,7 +45,8 @@ describe("the daemon VM's shutdown handshake runs once", () => {
     for (const c of cleanups.splice(0)) await c();
   });
 
-  function open() {
+  /** A core whose manifest crossed: only then does an island hold anything to tear down. */
+  async function open() {
     const repo = new Repo({ sharePolicy: async () => true });
     const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
     const island = scriptedIsland();
@@ -68,11 +69,12 @@ describe("the daemon VM's shutdown handshake runs once", () => {
     cleanups.push(() => core.dispose());
     cleanups.push(() => { for (const p of ports) p.close(); });
     cleanups.push(() => repo.shutdown().then(() => {}));
+    await vi.waitFor(() => expect(island.crossed).toContain("vessel→island manifest"));
     return { core, island };
   }
 
   test("CONTROL: one shutdown sends one teardown, hears the ack, then terminates, in that order", async () => {
-    const { core, island } = open();
+    const { core, island } = await open();
     const down = core.shutdown();
     expect(island.teardownsSent()).toBe(1);
     expect(island.terminations()).toBe(0);   // the worker stands until its ack arrives
@@ -84,7 +86,7 @@ describe("the daemon VM's shutdown handshake runs once", () => {
   });
 
   test("a second shutdown after the first completed sends NO second teardown and reads the first answer", async () => {
-    const { core, island } = open();
+    const { core, island } = await open();
     const first = core.shutdown();
     island.ack();
     expect(await first).toEqual({ acked: true });
@@ -97,7 +99,7 @@ describe("the daemon VM's shutdown handshake runs once", () => {
   });
 
   test("two shutdowns in flight share one handshake: one teardown, one ack, one termination", async () => {
-    const { core, island } = open();
+    const { core, island } = await open();
     const first = core.shutdown();
     const second = core.shutdown();
     expect(island.teardownsSent()).toBe(1);
@@ -107,7 +109,7 @@ describe("the daemon VM's shutdown handshake runs once", () => {
   });
 
   test("a shutdown after a hard dispose asks nothing of the terminated worker and answers unacked", async () => {
-    const { core, island } = open();
+    const { core, island } = await open();
     core.dispose();
     const down = core.shutdown();
     expect(island.teardownsSent()).toBe(0);
