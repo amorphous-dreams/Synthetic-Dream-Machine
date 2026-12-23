@@ -15,6 +15,7 @@ import { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { concludeVerb } from "@lararium/mesh/verb-tiddler";
 import { faceScopedId } from "@lararium/mesh/face-scoped-id";
+import { faceLives, type FaceLives } from "@lararium/mesh/face-lifecycle";
 import type { SessionFace } from "@lararium/mesh/session-contract";
 import { heldAsk, makeUdsSeat, serveUdsFront, type UdsSessionDoor } from "../src/uds-channel.js";
 import { claimStore } from "../src/owned-store.js";
@@ -60,7 +61,7 @@ class Peer {
 }
 
 /** A seat over a fixture door whose `hold` verb never concludes until the test lands its outcome, and whose `withdrawAsk` records. */
-async function rig() {
+async function rig(faceLife?: FaceLives) {
   const repo = new Repo({ sharePolicy: async () => true });
   const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
   const dir = mkdtempSync(join(tmpdir(), "uds-withdraw-ask-"));
@@ -72,7 +73,7 @@ async function rig() {
   const withdrawn: string[] = [];
   const withdrawWaits: Array<() => void> = [];
   const front = serveUdsFront({ claim });
-  front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo, sessions: door,
+  front.attach(makeUdsSeat({ standing: null, ...(faceLife !== undefined && { faceLife }), answers: answersFor(daemonHandle), claim, repo, sessions: door,
     placeVerb: (o) => { placed.set(o.requestId, o); placedWaits.get(o.requestId)?.(); },
     withdrawAsk: (requestId) => { withdrawn.push(requestId); for (const wake of withdrawWaits.splice(0)) wake(); } }));
   const peers: Peer[] = [];
@@ -131,6 +132,28 @@ describe("a caller that leaves a held ask withdraws it", () => {
       expect(r.withdrawn).toEqual([]);
     } finally { await r.close(); }
   });
+
+  test("RED: a face that closes tells its held asks to end, and closes once they settle; a write under way is only waited for", async () => {
+    let drained = 0;
+    const lives = faceLives({ light: async () => ({ atomKey: "k0", custody: null }), drainSaves: async () => { drained += 1; }, dropWorker: async () => {},
+      teardownHost: () => {}, recompose: async () => {}, log: () => {} }, { nonce: "boot" });
+    expect(await lives.light(0)).toBe("lit");
+    const r = await rig(lives);
+    try {
+      const listens = await r.open("a"), writes = await r.open("a");
+      const watch = faceScopedId("proof-a", "watch-close"), write = faceScopedId("proof-a", "write-close");
+      void listens.peer.ask({ op: "session:call", ...listens.env, requestId: "watch-close", verb: "filter-watch", args: { filter: "[tag[x]]" } });
+      void writes.peer.ask({ op: "session:call", ...writes.env, requestId: "write-close", verb: "tiddler-put", args: { title: "x" } });
+      await Promise.all([r.placedOnce(watch), r.placedOnce(write)]);
+      const closed = lives.close(0, "the lock door closes it", { hold: true });
+      await r.withdrawnOnce();
+      expect(r.withdrawn, "the watch hears the close; the write does not").toEqual([watch]);
+      expect(drained, "the drain waits for both to settle").toBe(0);
+      r.land(watch); r.land(write);
+      await closed;
+      expect(drained).toBe(1);
+    } finally { await r.close(); }
+  }, 10_000);
 
   test("CONTROL: a raw cancel rides its own socket, which placed no ask, and withdraws nothing", async () => {
     const r = await rig();
