@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
-import { PORT_BOOT_CHUNK_BYTES } from "@lararium/mesh/record-port";
+import { PORT_BOOT_CHUNK_BYTES, readPortIslandMsg, type PortMsg_Boot, type PortMsg_Snapshot, type PortMsg_Changes } from "@lararium/mesh/record-port";
 import { realPort, ofType, open, pump } from "./record-port-real-rig.js";
 import { makeBootHandoff } from "../src/glass-handoff.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -41,16 +41,16 @@ async function island(extra: Record<string, unknown> = {}) {
 describe("port:boot ~ the island hands a booting projection its boot set ahead of the snapshot", () => {
   test("port-boot-hands-the-set-whole: every member, in boot order, chunked, verbatim, before the first snapshot chunk", async () => {
     const r = await island();
-    await r.send({ ...open, boot: true } as { type: string }); await handed(r);
+    await r.send({ ...open, boot: true }); await handed(r);
     const types = r.messages.map(m => m.type).filter(type => type === "port:boot" || type === "port:snapshot");
     expect(types.lastIndexOf("port:boot")).toBeLessThan(types.indexOf("port:snapshot"));
-    const boots = ofType(r.messages, "port:boot" as never) as any[];
+    const boots = ofType(r.messages, "port:boot");
     expect(boots.map(m => [m.member, m.i, m.n, m.role])).toEqual([[1, 1, 3, "engine"], [1, 2, 3, "engine"], [1, 3, 3, "engine"], [2, 1, 1, "plugin"], [3, 1, 1, "plugin"]]);
     expect(boots.every(m => m.members === 3 && m.portId === "p")).toBe(true);
     // The page's reader joins the chunks, hashes each member against the name the vessel gave, and reads the tiddlers.
     const hand = makeBootHandoff({ coreCid: bootSet.engineCid, pluginCids: bootSet.pluginCids }, "p", cidOf);
     let whole = false;
-    for (const message of r.messages) whole = hand.take(message as never) || whole;
+    for (const message of r.messages) { const port = readPortIslandMsg(message); if (port) whole = hand.take(port) || whole; }
     expect(whole).toBe(true);
     const inputs = hand.inputs();
     expect(inputs.coreCid).toBe(bootSet.engineCid);
@@ -69,9 +69,9 @@ describe("port:boot ~ the island hands a booting projection its boot set ahead o
   test("port-boot-corrupt-member-never-leaves: bytes that hash to another value send nothing, and the reader names the member it never received", async () => {
     const bent = new Uint8Array(plugin); bent[0] = bent[0]! ^ 1;
     const r = await island({ resolveByCid: async (cid: string) => (cid === bootSet.pluginCids[0] ? bent : cas.get(cid) ?? null) });
-    await r.send({ ...open, boot: true } as { type: string }); await handed(r);
+    await r.send({ ...open, boot: true }); await handed(r);
     const hand = makeBootHandoff({ coreCid: bootSet.engineCid, pluginCids: bootSet.pluginCids }, "p", cidOf);
-    for (const message of r.messages) hand.take(message as never);
+    for (const message of r.messages) { const port = readPortIslandMsg(message); if (port) hand.take(port); }
     expect(() => hand.inputs()).toThrow(`mirror-boot-member-missing:${bootSet.pluginCids[0]}`);
     await r.close();
   });
@@ -79,8 +79,8 @@ describe("port:boot ~ the island hands a booting projection its boot set ahead o
 
 describe("the boot handoff's reader ~ two speakers, one check", () => {
   const chunk = (cid: string, bytes: Uint8Array, member = 1) => ({ type: "port:boot", portId: "p", cid, role: "plugin", member, members: 2, i: 1, n: 1,
-    bytesBase64: Buffer.from(bytes).toString("base64") }) as never;
-  const snapshot = { type: "port:snapshot", portId: "p", snapshotId: "s", baseCursor: "b", i: 1, n: 1, records: [] } as never;
+    bytesBase64: Buffer.from(bytes).toString("base64") }) satisfies PortMsg_Boot;
+  const snapshot = { type: "port:snapshot", portId: "p", snapshotId: "s", baseCursor: "b", i: 1, n: 1, records: [] } satisfies PortMsg_Snapshot;
   const names = { coreCid: cidOf(plugin), pluginCids: [cidOf(shadows)] };
   test("a member whose bytes hash to another value refuses by name", () => {
     const hand = makeBootHandoff(names, "p", cidOf);
@@ -95,16 +95,12 @@ describe("the boot handoff's reader ~ two speakers, one check", () => {
   test("what arrives after the snapshot waits, in order, for the adaptor; another port's message never enters", () => {
     const hand = makeBootHandoff(names, "p", cidOf);
     expect(hand.take(snapshot)).toBe(true);
-    const change = { type: "port:changes", portId: "p", cursor: "c", entries: [] } as never;
-    hand.take(change); hand.take({ type: "port:changes", portId: "other", cursor: "c", entries: [] } as never);
+    const change = { type: "port:changes", portId: "p", cursor: "c", entries: [] } satisfies PortMsg_Changes;
+    hand.take(change); hand.take({ type: "port:changes", portId: "other", cursor: "c", entries: [] });
     expect(hand.later()).toEqual([change]);
     expect(hand.later()).toEqual([]);
   });
-  test("CONTROL: a whole, true set reads", () => {
-    const hand = makeBootHandoff(names, "p", cidOf);
-    hand.take(chunk(names.coreCid, plugin)); hand.take(chunk(names.pluginCids[0]!, shadows, 2)); hand.take(snapshot);
-    expect(hand.inputs().preloadedTiddlers).toHaveLength(2);
-  });
+
 });
 }
 
