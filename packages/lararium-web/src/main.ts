@@ -50,6 +50,7 @@ import { defaultReadFace, keptFloorOf, readFloorCarriage, mountLiveStatus, sameO
 // (the hearth's Pronaos serves its own). The page carries no seed of its own, and checks the one it reads against the hearth's
 // arrival descriptor before it crosses (`genesis-anchor.ts`).
 import { arrivalSeedAnchor, genesisCrossingVerdict, genesisSeedBase, readServedSeed } from "./genesis-anchor.js";
+import { keepVisit } from "./kept-visit.js";
 import { ConsoleRefused, standConsoleVerbs } from "./console-verbs.js";
 import { installConsoleDoor, readVesselBesidePage, standConsoleDoor } from "./console-door.js";
 // `?worker&url` — Vite builds each worker shim through its worker pipeline and yields the built
@@ -545,7 +546,7 @@ async function bootVessel(): Promise<void> {
       "         To cross: open the page a hearth's banner prints (the hearth's own origin answers with its relay); this device stands at its floor, and a face joins it by the fleet-join door.",
     );
   }
-  const boot = { paint, relayUrl, floor, floorAnchor, joining, founding, foundingAsk, genesisCasBaseUrl, genesisSeed: served.seed as GenesisSeed };
+  const boot = { paint, relayUrl, floor, floorAnchor, joining, founding, foundingAsk, genesisCasBaseUrl, genesisSeed: served.seed as GenesisSeed, seedCid: served.cid };
   const broker = await ceremonyBroker;
   if ("refusal" in broker || !navigator.locks) { await lead(boot); return; }
   if (floorTab) {
@@ -711,8 +712,8 @@ function seedRestLine(status: VesselStatus): { readonly text: string; readonly o
 }
 
 async function lead(boot: { paint: (p: string) => void; relayUrl: string | undefined; floor: ReturnType<typeof keptFloorOf>["floor"]; floorAnchor: ReturnType<typeof keptFloorOf>["anchor"];
-  joining: string | null; founding: boolean; foundingAsk: FoundingAct | null; genesisCasBaseUrl: string; genesisSeed: GenesisSeed }, port?: MessagePort): Promise<void> {
-  const { paint, relayUrl, floor, floorAnchor, joining, founding, foundingAsk, genesisCasBaseUrl, genesisSeed } = boot;
+  joining: string | null; founding: boolean; foundingAsk: FoundingAct | null; genesisCasBaseUrl: string; genesisSeed: GenesisSeed; seedCid: string }, port?: MessagePort): Promise<void> {
+  const { paint, relayUrl, floor, floorAnchor, joining, founding, foundingAsk, genesisCasBaseUrl, genesisSeed, seedCid } = boot;
   // THE CLOSURE VERIFIES BEFORE THE FIRST VESSEL WORKER LOADS a byte of it (`keeperBesidePage`).
   if (!port) { keeperBesidePage(); await keeperBundle; vesselStood(); }
   $("mirror").setAttribute("data-lar-tab", port ? "follower" : "owner");
@@ -819,6 +820,11 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     console.log("[vessel] to join a face's fleet: on the root holder, offer the face (a browser's fleet door, or a node's `lares fleet join offer out=offer.json`), then paste the offer here");
   }
   void readFloor(vessel.readFloor);           // the vessel stands, so it reads and verifies the hearth's floor
+  // THE VISIT RESTS: this boot's own files stay with the browser, so its next waking asks no house for them (`kept-visit`).
+  if (!port && servedImage) void keepVisit({ image: servedImage, seedCid }).then((visit) => {
+    if ("why" in visit) console.warn(`[vessel] this browser kept no visit, so a reload still needs the house: ${visit.why}`);
+    else console.log(`[vessel] this browser keeps the whole visit (${visit.kept} files): it stands again with the house away`);
+  });
   // Arm the interactivity RETURN leg (click and text halves): each event carries its source surface.
   projectionSink.arm({ sendControlEvent: vessel.sendControlEvent });
   // The page's port road: one transport over the vessel's port doors; replies reach it for its own binding alone.
