@@ -275,7 +275,7 @@ describe.skipIf(!stagedTarget || seatLaunched)("watcher Cut C — the disk peer 
       // An answer over many names the count that stands. One short refuses and changes nothing.
       const short = await cli(["shore", "restore", "all=true", `count=${String(pending.length + 1)}`, "yes=true", "json=true"]);
       expect(short.json?.["ok"]).toBe(false);
-      expect((short.json?.["error"] as Record<string, unknown>)["code"]).toBe("pending-count-moved");
+      expect((short.json?.["error"] as Record<string, unknown>)["code"], JSON.stringify(short.json)).toBe("pending-count-moved");
       for (const slug of slugs) expect(existsSync(carrierPath(slug))).toBe(false);
 
       const restored = await cli(["shore", "restore", "all=true", `count=${String(pending.length)}`, "yes=true", "json=true"]);

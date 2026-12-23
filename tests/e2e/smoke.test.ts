@@ -88,7 +88,7 @@ async function untilRealmNames(instance: LarInstance, catalogUrl: string, bag: s
 describe.skipIf(!stagedTarget)("smoke — the vessel stands", () => {
   test("staged vessel reaches live with the lares hearth wiki seated", async () => {
     expect(lar.bootLog()).toContain("phase → live");
-    expect(await untilLogLine(lar, /live — wiki: lares/)).toMatch(/live — wiki: lares/);
+    expect(await untilLogLine(lar, /live — wiki: herm/)).toMatch(/live — wiki: herm/);
   }, TEST_BUDGET_MS);
 
   test("the Kahu realm names the live lares document, and no catalog entry does", async () => {

@@ -116,6 +116,19 @@ describe("sense and settle reach both islands", () => {
     expect(await settle(vessel(herm, () => ({ ok: false, refusal: "projection-failed", why: "threw" })))).toMatchObject({ ok: false, refusal: "projection-failed" });
   });
 
+  test("settle: where no open wiki reads the bag, the bag's own wiki gets asked last, and only then", async () => {
+    const herm: Island = () => ({ ok: false, op: "settle", refusal: "bag-unmounted", why: "mounts no layer" });
+    const reads = settleIsland(() => "settled"), roster = ["wiki:works", "daemon"];
+    const settle = (v: ReturnType<typeof vessel>) => askShore({ op: "settle", bag: "lar:///ha.ka.ba/bags/lares", carriers: carriersOf(["a"]) }, "did:test", v.run);
+    const asleep = vessel(herm, () => NO_SHORE, { lares: reads }, roster);
+    expect((await settle(asleep)).output).toMatchObject({ ok: true, mirrored: true, settledCount: 1 });
+    expect(asleep.sent.at(-1)).toEqual({ island: "wiki:lares", op: "settle" });
+    const read = vessel(herm, reads, { lares: reads }, roster);
+    await settle(read);
+    expect(read.sent.map((s) => s.island)).not.toContain("wiki:lares");
+    expect(await settle(vessel(herm, () => NO_SHORE, { lares: herm }, roster))).toMatchObject({ ok: false, refusal: "bag-unmounted" });
+  });
+
   test("settle: carriers past a page ride in pages under the entry cap, and every carrier counts", async () => {
     const uris = Array.from({ length: 2 * SETTLE_PAGE + 6 }, (_, i) => `lar:///a/c${i}`);
     const seen: number[] = [];
