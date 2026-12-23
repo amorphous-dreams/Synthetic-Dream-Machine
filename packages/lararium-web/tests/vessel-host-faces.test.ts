@@ -178,6 +178,25 @@ describe("a session of any lit face reaches its ports (B3)", () => {
   }, SLOW);
 });
 
+describe("a browser that wears no face stands its glass on the floor", () => {
+  test("HF6 RED: a session with no face places a port on the vessel that wears none; HF5 holds the control, a dark face's refusal", async () => {
+    const log: string[] = [], t = tab(ROUTE);
+    const base = fakeVessel(log);
+    const openVessel = async (o: { idbName: string; face?: string | null }) => ({
+      ...(await base(o)),
+      ports: { place: (_surface: string, binding: string) => { log.push(`placed ${binding}`); return { ok: true }; }, close: () => undefined },
+    });
+    const conn = standVesselHost({ locks: navigator.locks, openVessel } as never).connect(t.scope);
+    t.bind(conn.receive);
+    conn.receive({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: "tab-floor", boot: boot(`host-floor-${crypto.randomUUID()}`) } as PageToVessel);
+    await until("the vessel status", () => t.heard.some((m) => m.t === "status" && m.status.vessel !== undefined));
+    conn.receive({ t: "port:place", surface: "s", binding: "glass", msg: { type: "port:open", portId: "p1" } } as PageToVessel);
+    await until("the port's answer", () => log.includes("placed glass") || t.heard.some((m) => m.t === "port:refused" && m.binding === "glass"));
+    expect(t.heard.find((m) => m.t === "port:refused"), "a floor's own session reaches its ports").toBeUndefined();
+    expect(log).toContain("placed glass");
+  }, SLOW);
+});
+
 describe("the wear turns the lit vessel's face (B4)", () => {
   test("HW1 `vessel wear h1` relights the vessel wearing the lit sibling with no ceremony ask; a dark face refuses face-dark with the lit list; a refused light rolls back to h0", async () => {
     const idbName = `host-wear-${crypto.randomUUID()}`;
