@@ -8,7 +8,7 @@
  * stands in for the herm's working layer. Every other `lar:` title keeps its own road.
  */
 import { describe, test, expect } from "vitest";
-import { seedDrained, layIslandComposition } from "../src/island-recipe.js";
+import { seedDrained, layerPointersOf, layIslandComposition } from "../src/island-recipe.js";
 import { routeBag, type CascadeWiki } from "../src/bag-cascade.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 import { standIslandOverSeed } from "./island-over-seed.js";
@@ -62,6 +62,6 @@ describe.skipIf(wikiSkip)(`the herm's records find their bag${skipNote}`, () => 
     const working = wikiSlotUri("daemon", "working");
     const laid = layIslandComposition({ composite: new CompositeStore(), recipe: { wikiSlug: "daemon" }, ready: [{ slot: working, handle: fakeHandle() }] });
     expect(laid.writeLayer).toBe(working);
-    expect(laid.hermLayer).toBe("");
+    expect(layerPointersOf("daemon", laid)["lar:///ha.ka.ba/lararium/config/current-wiki-herm"]).toBe("");
   });
 });

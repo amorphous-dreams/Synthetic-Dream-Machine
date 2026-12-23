@@ -86,19 +86,18 @@ describe.skipIf(genesisSkip)(`the tree's boot set${genesisNote}`, () => {
     expect(wiki.renderTiddler("text/plain", TW5_PAGE_STYLESHEET)).toContain("#282828");
   }, 120_000);
 
-  test("the island boots with no story; the story opens on the wiki's own landing at its first snapshot; CONTROL: with no landing, the stock fallback", async () => {
+  test("the island boots with no story; the story opens on the plugin's welcome page, and on the wiki's own landing where one stands", async () => {
     const engine = await boot("node"); engines.push(engine);
     const wiki = wikiOf(engine);
     // RED before the cure: TW5's own story startup opened GettingStarted inside boot.
     expect(wiki.tiddlerExists("$:/StoryList")).toBe(false);
-    for (const record of canonRecords("lares/ha.ka.ba/lares/docs/welcome.mem", WELCOME)) engine.setTiddler(record);
     expect(openDefaultStory(engine.$tw as never)).toEqual([WELCOME]);
     expect(wiki.getTiddlerList("$:/StoryList")).toEqual([WELCOME]);
     // A story that landed (a personal StoryList) stays.
     engine.setTiddler({ title: "$:/StoryList", list: "Kept" });
     expect(openDefaultStory(engine.$tw as never, { keepLanded: true })).toBeNull();
     expect(wiki.getTiddlerList("$:/StoryList")).toEqual(["Kept"]);
-    const bare = await boot("node"); engines.push(bare);
-    expect(openDefaultStory(bare.$tw as never)).toEqual(["GettingStarted"]);
+    engine.setTiddler({ title: "Porch", tags: "$:/tags/lares/Landing" });
+    expect(openDefaultStory(engine.$tw as never)).toEqual(["Porch"]);
   }, 120_000);
 });

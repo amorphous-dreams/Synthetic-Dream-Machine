@@ -85,8 +85,8 @@ export function catalogEntryHalf(title: string, entry?: StoredLarRecord | null):
   return "face";
 }
 
-/** The wiki a vessel that wears no face stands on: the `lares` bag's own wiki, a floor entry. */
-export const FLOOR_WIKI = "lares";
+/** The wiki a vessel that wears no face stands on: the herm, the wiki of the place. */
+export const FLOOR_WIKI = "herm";
 
 /**
  * A VESSEL THAT WEARS NO FACE BOOTS NO USER WIKI (the sealing scope): before a face lights, a wiki whose canon bag rests on

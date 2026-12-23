@@ -126,12 +126,6 @@ export interface LaidComposition {
   readonly tempStore: MemoryTiddlerStore | null;
   /** The slot the wiki's unrouted saves land in, "" where the composer handed no binding for it. */
   readonly writeLayer: string;
-  /**
-   * The slot the herm's own records (`lar:///ha.ka.ba/herm/…`) land in: the wiki's working layer where the wiki writes it, else "". Only the herm wiki names one: a face's own wiki never takes the herm's records into its working layer.
-   * The place holds the herm's working layer under every face (herm-working, `floor/slot/herm/working`); where none mounts
-   * (a shut floor) a herm record refuses by name with its cure, and no face's `personal` layer stands in for it.
-   */
-  readonly hermLayer: string;
   /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
   readonly hearth?: string;
 }
@@ -224,13 +218,12 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
 
   // A face that holds no writer's seat in the working layer routes its saves to its own `personal` slot, where that slot stands.
   const writeLayer = boundBySlot.has(defaultWritableSlot(slug, writeSlot)) ? defaultWritableSlot(slug, writeSlot) : "";
-  const hermLayer = isHermWiki(slug) && writeLayer === wikiSlotUri(slug, "working") ? writeLayer : "";
-  return { composite, recipe, stores, tempStore, writeLayer, hermLayer, ...(input.hearth ? { hearth: input.hearth } : {}) };
+  return { composite, recipe, stores, tempStore, writeLayer, ...(input.hearth ? { hearth: input.hearth } : {}) };
 }
 
 /**
  * THE LAYER A PLAIN SAVE LANDS IN. On the herm every face reads the working layer, so it takes the herm's own records alone
- * (`hermLayer`), and a face's words rest in that face's `personal` layer; where that layer does not stand, the answer names none, so a
+ * (`layerPointersOf`), and a face's words rest in that face's `personal` layer; where that layer does not stand, the answer names none, so a
  * write mints it first or refuses. Every other wiki saves where its composition writes.
  */
 export function saveLayerOf(slug: string, composite: CompositeStore, named = ""): string {
@@ -239,6 +232,21 @@ export function saveLayerOf(slug: string, composite: CompositeStore, named = "")
   // A view laid read-only (a visit to another face) writes nowhere and still answers the layer its composition names (`writeLayer`): a
   // read gates on that name, and a write meets the read-only layer's own refusal.
   return write || named;
+}
+
+/**
+ * THE POINTERS THE BAG-PATHS CASCADE READS, named from the layers that stand now. The mount seeds them, and a layer that joins a
+ * running island names them again, both together: a herm whose working layer joins late takes its own records from that moment.
+ * The second pointer takes the herm's own records (`lar:///ha.ka.ba/herm/…`): the working layer the place holds under every face, where
+ * the wiki writes it. Only the herm names one; where none mounts (a shut floor) a herm record refuses by name with its cure, and no
+ * face's `personal` layer stands in for it.
+ */
+export function layerPointersOf(slug: string, laid: Pick<LaidComposition, "composite" | "writeLayer">): Record<string, string> {
+  const { composite } = laid, working = wikiSlotUri(slug, "working");
+  return {
+    "lar:///ha.ka.ba/lararium/config/current-wiki-bag":  saveLayerOf(slug, composite, laid.writeLayer),
+    "lar:///ha.ka.ba/lararium/config/current-wiki-herm": isHermWiki(slug) && composite.defaultWritableBagId() === working ? working : "",
+  };
 }
 
 /**
@@ -251,7 +259,7 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
   adaptor: IslandAdaptor;
   stores: Array<{ slot: SlotUri; store: LarTiddlerStore }>;
 } {
-  const { composite, recipe, tempStore, hermLayer } = laid;
+  const { composite, recipe, tempStore } = laid;
   const stores = [...laid.stores];
   const slug = recipe.wikiSlug;
   // The titles TW5's own startup pass already ran over the preloads: these never run again.
@@ -286,8 +294,7 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
   // an empty write-layer pointer makes unrouted saves raise the alert-rail refusal.
   if (tempStore) {
     const configSeed: Record<string, string> = {
-      "lar:///ha.ka.ba/lararium/config/current-wiki-bag":      saveLayerOf(slug, composite, laid.writeLayer),
-      "lar:///ha.ka.ba/lararium/config/current-wiki-herm":     hermLayer,
+      ...layerPointersOf(slug, laid),
       "lar:///ha.ka.ba/lararium/config/current-wiki-temp":     wikiSlotUri(slug, "temp"),
       "lar:///ha.ka.ba/lararium/config/current-wiki-draft":    wikiSlotUri(slug, "draft"),
       "lar:///ha.ka.ba/lararium/config/current-wiki-personal": wikiSlotUri(slug, "personal"),

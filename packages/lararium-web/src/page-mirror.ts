@@ -36,6 +36,10 @@ export async function standPageMirror(root: {
   onState?: (state: MirrorState) => void;
   /** Boot the mirror afresh (the `route` door's `reload`): the caller unmounts this mirror and stands another. */
   reload?: () => void | Promise<void>;
+  /** Walk the pane to another wiki at a title (the `route` door's `open`). */
+  open?: (wiki: string, title: string) => Promise<void>;
+  /** The title this mirror opens at, where a walk brought the person here; read once. */
+  arrives?: () => string | null;
   /** The page's readings model (`console-readings.ts`): mounted on this mirror's engine as tab-local tiddlers, replayed whole at each stand. */
   readings?: ReadingsModel;
   /** The boards' standing waits (`wait-glass.ts`): mounted as tab-local tiddlers, each ended through `end`, the console door's `vessel end <wait>`. */
@@ -58,12 +62,17 @@ export async function standPageMirror(root: {
   let story = (): readonly string[] => [];
   let spoken = (title: string): string => title;
   const door = makeMirrorDoor({ host: root.host, story: () => story(), address: (title) => spoken(title),
-    route: { reload: () => { if (!root.reload) throw new Error("no reload"); return root.reload(); } } });
+    route: { reload: () => { if (!root.reload) throw new Error("no reload"); return root.reload(); }, ...(root.open ? { open: root.open } : {}) } });
   const result = await standMirror({ host: root.host, port: root.port, inputs, wikiUri: surface, actor: root.actor, door,
     ...(root.onState ? { onState: root.onState } : {}) }, seams);
   if (result.kind === "floor") { mark(`none:${result.why}`); return result; }
   mark(result.width);
   story = () => (result.tw as unknown as ReadableEngine).wiki.getTiddlerList("$:/StoryList");
+  const arrives = root.arrives?.() ?? null;
+  if (arrives !== null) {
+    const tw = result.tw as unknown as { wiki: unknown; Story: new (options: { wiki: unknown }) => { navigateTiddler(title: string): void } };
+    new tw.Story({ wiki: tw.wiki }).navigateTiddler(arrives);
+  }
   // A copied link names its wiki: the one address a phone, a face or a terminal reads the same record from.
   spoken = (title) => spokenTitle((result.tw as unknown as { wiki: SpeakingWiki }).wiki, surface, title);
   // A read-only reading for tests: true once no mirror write waits for its answer and no edit waits behind one.

@@ -54,7 +54,7 @@ import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { BENCH_RECIPE } from "@lararium/mesh/config-defaults";
-import { DAEMON_WIKI_SLUG, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, isHermWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
@@ -71,7 +71,7 @@ import { deviceEdgeDigest } from "@lararium/mesh/device-delegation";
 import { edgeLedgerDocUrl, fleetEdgeBoardDocUrl, materializeSharedLarDoc, canonOfferDocUrl } from "@lararium/mesh/deterministic-doc";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { reachedWikis } from "./reached-wikis.js";
-import { openVisitedWorkingLayer, ownCabalMapped as ownCabalMappedAt, unreached as unreachedRefusal } from "./visited-wiki.js";
+import { openVisitedWorkingLayer, ownCabalMapped as ownCabalMappedAt, unreached as unreachedRefusal, placeHeldWorkingUrl } from "./visited-wiki.js";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
@@ -1024,14 +1024,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       await (await held.engine.catch(() => null))?.close().catch(() => {});
     }
   };
-  /**
-   * A LIT FACE'S SEAT IN A NAMED WIKI, read at each ask from the face's own standing (the one read the visit and the leave share): the face
-   * (its group, key, hive and catalog) and the realm whose own key Document seats its hive in that wiki's working layer. A shut face refuses
-   * `face-not-open`; a face that holds no seat refuses `cross-face-wiki-unseated`.
-   */
   const ownCabalMapped = (handleIndex: number, group: string, slug: string): Promise<string | null> => ownCabalMappedAt(restsAtVessel, handleIndex, group, slug);
-  const visitedSeatOf = (ctx: IslandContext) => async (handleIndex: number, slug: string) => {
-    const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
+  /** The lit face a visit names: its group, key, hive and catalog half. A shut face refuses `face-not-open`. */
+  const litFaceOf = (ctx: IslandContext, handleIndex: number) => {
     const wornFace = typeof daemonAuth.handleIndex === "number" && daemonAuth.handleIndex === handleIndex;
     let lit: { readonly group: string; readonly key: string; readonly hive: KeyhiveProvider | null; readonly catalogUrl: string | null } | null = null;
     if (wornFace && daemonAuth.personaGroupId && daemonAuth.atom) lit = { group: daemonAuth.personaGroupId, key: daemonAuth.atom.key, hive: kh ?? null, catalogUrl: ctx.faceCatalogUrl ?? null };
@@ -1046,6 +1041,18 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       lit = { group: entry.personaGroupId, key, hive: providers.get(key)?.provider ?? null, catalogUrl };
     }
     if (lit === null) throw new VerbRefusal("face-not-open", `face-not-open: face h${handleIndex} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
+    return { lit, wornFace };
+  };
+  /**
+   * A LIT FACE'S SEAT IN A NAMED WIKI, read at each ask from the face's own standing (the one read the visit and the leave share): the face
+   * (its group, key, hive and catalog) and the realm whose own key Document seats its hive in that wiki's working layer. A shut face refuses
+   * `face-not-open`; a face that holds no seat refuses `cross-face-wiki-unseated`.
+   */
+  const visitedSeatOf = (ctx: IslandContext) => async (handleIndex: number, slug: string) => {
+    const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
+    const { lit, wornFace } = litFaceOf(ctx, handleIndex);
+    // The herm's working layer belongs to the place and takes the house's own records alone, so no face holds a seat to leave words in.
+    if (isHermWiki(slug)) throw new VerbRefusal("cross-face-wiki-unseated", `cross-face-wiki-unseated: the working layer of ${slug} belongs to the place, never to face h${handleIndex}, and takes the house's own records alone; leave the words in that face's daemon wiki. Nothing ran.`);
     const hive = lit.hive;
     if (hive === null) throw unreached("its keyhive stands not on this island");
     // THE SEAT, READ FROM THE FACE'S OWN STANDING at each ask (a seat may move): the realm whose own key Document seats this face's hive.
@@ -1064,7 +1071,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     return { lit, hive, realmId: realmId!, unreached };
   };
   const visitedWikiOf = (ctx: IslandContext) => async (handleIndex: number, slug: string): Promise<Pick<FaceEngine, "tw5" | "composite">> => {
-    const { lit, realmId, unreached } = await visitedSeatOf(ctx)(handleIndex, slug);
+    const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
+    // THE HERM STANDS UNDER EVERY FACE: a visit reads the place's own document (`placeHeldWorkingUrl`), and asks no realm for a seat.
+    const { lit, realmId } = isHermWiki(slug) ? { lit: litFaceOf(ctx, handleIndex).lit, realmId: null } : await visitedSeatOf(ctx)(handleIndex, slug);
     const key = `${handleIndex}\u0000${slug}`;
     const standing = visitedWikis.get(key);
     if (standing) {
@@ -1081,10 +1090,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // Only the shared working layer lays, from the realm this face's seat names; the personal and draft layers answer none.
         slotStore: async (_slug, kind, bag) => {
           if (kind !== "working") return null;
-          const handle = await openVisitedWorkingLayer({
-            handleIndex, slug, realmId: realmId!, announce: (w, url) => announced(w, "working", url), restsAtVessel,
-            open: (url) => findOrThrow(ctx.repo, url, `${bag} (h${handleIndex}'s working layer of ${slug}, visited)`),
-          });
+          const handle = realmId === null
+            ? await findOrThrow(ctx.repo, await placeHeldWorkingUrl(floorOf(ctx), handleIndex, slug), `${bag} (the place's own, visited through h${handleIndex})`)
+            : await openVisitedWorkingLayer({
+              handleIndex, slug, realmId, announce: (w, url) => announced(w, "working", url), restsAtVessel,
+              open: (url) => findOrThrow(ctx.repo, url, `${bag} (h${handleIndex}'s working layer of ${slug}, visited)`),
+            });
           return new AutomergeDocStore(handle as never, bag, wearOf(ctx.repo));
         },
         ...(reaches.reach ? { reach: (k: string, bag: string) => reaches.reach!(k, bag) } : {}),

@@ -106,7 +106,7 @@ import {
 
 /** The wiki's live write layer — where a save the cascade cannot route still lands. */
 const CURRENT_WIKI_BAG = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
-/** The pointer the herm's records (`lar:///ha.ka.ba/herm/…`) route through: the wiki's working layer, or nothing (`hermLayer`). */
+/** The pointer the herm's records (`lar:///ha.ka.ba/herm/…`) route through: the wiki's working layer, or nothing (`layerPointersOf`). */
 const CURRENT_WIKI_HERM = "lar:///ha.ka.ba/lararium/config/current-wiki-herm";
 /**
  * Why a herm record finds no bag, with its cure: the herm's records rest in the herm's working layer alone, which the place

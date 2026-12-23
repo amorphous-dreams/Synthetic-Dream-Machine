@@ -1,0 +1,14 @@
+title: lar:///ha.ka.ba/lares/docs/welcome
+caption: Welcome
+role: the house landing: the page a wiki opens on where it names no landing of its own
+tags: $:/tags/lares/Landing
+type: text/vnd.tiddlywiki
+
+! Welcome to the Lararium
+
+A lararium node keeps a place: its records rest in bags, the wikis compose those bags, and the page you read mirrors one wiki through a port onto its vessel.
+
+* [[The road the house walks toward stable founding|lar:///ha.ka.ba/lares/docs/stable-founding-road]]
+* [[What the house names a Lararium, and how its parts hold together|lar:///ha.ka.ba/lares/docs/lararium]]
+
+A wiki names its own landing by tagging a record `$:/tags/lares/Landing`; until it does, this page stands in. A wiki that authors its own `$:/DefaultTiddlers` keeps it.

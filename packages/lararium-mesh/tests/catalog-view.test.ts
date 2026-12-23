@@ -29,10 +29,10 @@ import { ownEntry, plainRecord } from "../src/stored-value.js";
 import { nameInCatalog } from "../src/catalog-entry.js";
 import { bagUri, CATALOG_DOC_URI, CROSSROADS_DOC_URI, FLOOR_DOC_URI, catalogCorpusEntryUri, recipeUri } from "../src/lar-uris.js";
 import { personaScopedBagIds } from "../src/persona-scope.js";
-import { wikiSlotUri, wikiDraftDocKey } from "../src/wiki-recipe.js";
+import { recipeHostFacets, wikiSlotUri, wikiDraftDocKey } from "../src/wiki-recipe.js";
 import { catalogNamedBags } from "../src/register-bags.js";
 import {
-  catalogEntryHalf, faceCatalogDocUrl, openFaceCatalog, FaceCatalogRefusal, FloorWikiRefusal, facelessWikiWaits, makeCatalogView, liftFaceCatalogEntries, faceViewBook,
+  catalogEntryHalf, faceCatalogDocUrl, openFaceCatalog, FaceCatalogRefusal, FloorWikiRefusal, facelessWikiWaits, FLOOR_WIKI, makeCatalogView, liftFaceCatalogEntries, faceViewBook,
 } from "../src/catalog-view.js";
 import { seatHouseCanon } from "../src/kahu-canon-reach.js";
 import { composeSealedRest, sealedBagMap } from "../src/sealed-rest.js";
@@ -353,6 +353,7 @@ describe("a vessel that wears no face boots no user wiki", () => {
   test("controls: a worn face, a floor entry's wiki and a public bag's wiki wait for nothing", () => {
     expect(facelessWikiWaits({ wikiId: "floor-user", source: "boot-arg", wikiBagId: user, faceWorn: true, catalog })).toBeNull();
     expect(facelessWikiWaits({ wikiId: "lares", source: "boot-arg", wikiBagId: bagUri("lares"), faceWorn: false, catalog })).toBeNull();
+    expect(facelessWikiWaits({ wikiId: FLOOR_WIKI, source: "boot-arg", wikiBagId: recipeHostFacets(FLOOR_WIKI).wikiBagId, faceWorn: false, catalog }), "the floor wiki waits for no face").toBeNull();
     expect(facelessWikiWaits({ wikiId: "shelf", source: "boot-arg", wikiBagId: pub, faceWorn: false, catalog })).toBeNull();
   });
 });

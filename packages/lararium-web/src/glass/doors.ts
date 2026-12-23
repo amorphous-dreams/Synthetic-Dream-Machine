@@ -9,6 +9,8 @@ export { routeFragment };
 export interface MirrorRoute {
   /** Boot the mirror afresh from a new handoff (stock's "refresh the page"): the page stays, the engine goes and comes back. */
   reload(): void | Promise<void>;
+  /** Walk this pane to another wiki at one of its titles; a wiki that stays shut throws why. */
+  open?(wiki: string, title: string): Promise<void>;
 }
 
 /**
@@ -17,7 +19,7 @@ export interface MirrorRoute {
  * one door, and every ask settles once: `ok`, or the named refusal the engine paints on the alert rail.
  *
  *   clipboard · download · print · fullscreen · open-external   the page's own doors (`page-doors.ts`), shared with the floor.
- *   route   `reload` boots the mirror afresh; `permalink` and `permaview` hand the link to the clipboard (the address bar belongs to
+ *   route   `reload` boots the mirror afresh; `open` walks the pane to another wiki and answers in words where that wiki stays shut; `permalink` and `permaview` hand the link to the clipboard (the address bar belongs to
  *           the surface, and its fragment already carries the floor's own words).
  *   open-surface   no second surface opens from this page yet: `page-action-unavailable`.
  */
@@ -35,6 +37,10 @@ export function makeMirrorDoor(opts: { host: HTMLElement; route: MirrorRoute; st
         if (kind === "route") {
           const action = String(args["action"] ?? "");
           if (action === "reload") { await opts.route.reload(); return; }
+          if (action === "open" && opts.route.open) {
+            await opts.route.open(String(args["wiki"] ?? ""), String(args["title"] ?? "")).catch((err: unknown) => once(err instanceof Error ? err.message : String(err)));
+            return;
+          }
           if (action === "permalink" || action === "permaview") {
             const title = String(args["title"] ?? "");
             await doors.clipboard!({ text: link(routeFragment((opts.address ?? ((t: string) => t))(title), action === "permaview" ? opts.story() : null)) }, opts.host);

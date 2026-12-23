@@ -78,7 +78,7 @@ import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { IslandKernel } from "./island-kernel.js";
 import { waitForSlotDocument } from "./slot-wait.js";
-import { layIslandComposition, mountIslandShore, saveLayerOf, seedDrained, type LaidComposition, type RecipeReadyBinding } from "./island-recipe.js";
+import { layIslandComposition, layerPointersOf, mountIslandShore, seedDrained, type LaidComposition, type RecipeReadyBinding } from "./island-recipe.js";
 import { readIslandSeed } from "./island-seed.js";
 import { isTw5DocsLibraryBag, tw5LibraryStackStore } from "./tw5-docs-library.js";
 import { openIslandStory } from "./island-story.js";
@@ -722,7 +722,8 @@ export function runSovereignKernel(
       if (store === null) throw new Error(`the ${kind} layer never arrived`);
       (laid.stores as Array<(typeof laid.stores)[number]>).push({ slot, store });
     }
-    await laid.tempStore?.put({ tiddler: { title: "lar:///ha.ka.ba/lararium/config/current-wiki-bag", text: saveLayerOf(slug, laid.composite) } }, { kind: "canon-hydrate", receipt: "layers-join" });
+    for (const [title, text] of Object.entries(layerPointersOf(slug, laid)))
+      await laid.tempStore?.put({ tiddler: { title, text } }, { kind: "canon-hydrate", receipt: "layers-join" });
   }
 
   // ── Teardown / Demote (OTP terminate) ──────────────────────────────────────

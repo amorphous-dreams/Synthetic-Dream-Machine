@@ -48,7 +48,7 @@
 import { BENCH_RECIPE } from "./config-defaults.js";
 import { LARES_LARARIUM_FORGE_PLUGIN_URI } from "./lar-uris.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
-import { FLOOR_DOC_URI, LARARIUM_DOC_URI, LARES_DOC_URI, CROSSROADS_DOC_URI, KAHUA_DOC_URI, LIBRARY_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
+import { HERM_WIKI_SLUG, FLOOR_DOC_URI, LARARIUM_DOC_URI, LARES_DOC_URI, CROSSROADS_DOC_URI, KAHUA_DOC_URI, LIBRARY_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
 import { bagStackFromRec } from "./bag-stack-from-rec.js";
 import { requireLarDid, type LarDid } from "./lar-did.js";
 import { TW5_DOCS_SLUG, TW5_DEV_SLUG } from "./tw5-docs-name.js";
@@ -182,7 +182,7 @@ export function recipeHostFacets(wikiSlug: string): WikiHostFacets {
   return {
     wikiSlug,
     wikiKey:      wikiUri(wikiSlug),
-    wikiBagId:    wikiBagUri(wikiSlug),
+    wikiBagId:    canonBagOf(wikiSlug),
     draftBagId:   wikiSlotUri(wikiSlug, "draft"),
     workingBagId: wikiSlotUri(wikiSlug, "working"),
   };
@@ -361,7 +361,7 @@ export const TW5_DEV_BAG:  SlotUri = bagUri(TW5_DEV_SLUG) as SlotUri;
  * beneath its own canon and libraries, and the foreign docs bags beneath every house layer:
  *
  *   · `every`  — every wiki stacks `lares`: the house's law reaches every wiki.
- *   · `hearth` — the herm, which stands under every other wiki, and the daemon wiki each stack `lares` and `lararium` both,
+ *   · `hearth` — the herm, which stands under every other wiki, and the daemon wiki each lay `lararium` over `lares`,
  *                and beneath them TiddlyWiki5's native docs (`tw5-docs`, `tw5-dev`), read-only, never written.
  *
  * No other wiki stacks `lararium` (or the TW5 docs) by default; a hand that wants them names them on its own recipe
@@ -373,7 +373,7 @@ export const CANON_FLOOR: {
   readonly hearth: { readonly canon: readonly SlotUri[]; readonly foreign: readonly SlotUri[] };
 } = {
   every:  { canon: [LARES_DOC_URI as SlotUri],                                foreign: [] },
-  hearth: { canon: [LARES_DOC_URI as SlotUri, LARARIUM_DOC_URI as SlotUri], foreign: [TW5_DOCS_BAG, TW5_DEV_BAG] },
+  hearth: { canon: [LARARIUM_DOC_URI as SlotUri, LARES_DOC_URI as SlotUri], foreign: [TW5_DOCS_BAG, TW5_DEV_BAG] },
 };
 
 const floorEntryOf = (slug: string) => (isHearthWiki(slug) || isHermWiki(slug) ? CANON_FLOOR.hearth : CANON_FLOOR.every);
@@ -427,9 +427,17 @@ export function recipeLayerIndex(composite: { layerIndexOf(bagId: string): numbe
   return 0;
 }
 
-/** The bag a recipe reads as its wiki's canon: `canonBag` where it names one, else `bags/<wikiSlug>`. */
+/** The bag a recipe reads as its wiki's canon: `canonBag` where it names one, else the slug's own (`canonBagOf`). */
 export function wikiCanonOf(r: Pick<WikiRecipe, "wikiSlug" | "canonBag">): SlotUri {
-  return r.canonBag ?? wikiBagUri(r.wikiSlug);
+  return r.canonBag ?? canonBagOf(r.wikiSlug);
+}
+
+/**
+ * The canon bag a slug names: `bags/<slug>`. The herm holds no bag under its own slug: it reads the house's canon, so it names the
+ * top of the floor its place stacks (`canonFloorOf`).
+ */
+function canonBagOf(slug: string): SlotUri {
+  return isHermWiki(slug) ? canonFloorOf(slug)[0]! : wikiBagUri(slug);
 }
 
 const FACE_RELATION = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -444,12 +452,7 @@ export const DAEMON_WIKI_SLUG = "daemon";
 /** The herm/hearth wiki's slug (`isHearthWiki`): the daemon wiki's, until a place-named slug swaps in. */
 export const HEARTH_WIKI_SLUG: string = DAEMON_WIKI_SLUG;
 
-/**
- * THE HERM WIKI: the work floor's own wiki, whose island judges the floor ledger (`floorJudgeSlugs`) and holds the herm's records
- * (`lar:///ha.ka.ba/herm/…`). Its realm stands a working layer the way a daemon face stands its own: the PLACE holds it (the floor's
- * own document, `floor/slot/herm/working`), granted by the vessel under every face and under none, never gated on a realm seat.
- */
-export const HERM_WIKI_SLUG = "herm";
+export { HERM_WIKI_SLUG } from "./lar-uris.js";
 
 /** Whether `slug` names the herm wiki, whose working layer the place holds ({@link HERM_WIKI_SLUG}). */
 export function isHermWiki(slug: string): boolean {

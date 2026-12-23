@@ -764,7 +764,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     },
   }, port);
   vessel.hello({
-    idbName: VESSEL_IDB, hostId: "elyncia-browser", wikiId: "lares", genesisSeed, genesisCasBaseUrl,
+    idbName: VESSEL_IDB, hostId: "elyncia-browser", wikiId: "herm", genesisSeed, genesisCasBaseUrl,
     daemonWorkerUrl: daemonWorkerUrl.href, workerScriptUrl: workerScriptUrl.href,
     ...(relayUrl ? { relayUrl } : {}),
     ...(floor ? { floorCard: floor.text } : {}),
@@ -854,6 +854,14 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     said.textContent = "";
     putOn(face);
   };
+  /** Where a link walks: the page to open once its wiki shows here. */
+  let walksTo: { wiki: string; title: string } | null = null;
+  const walk = async (wiki: string, title: string): Promise<void> => {
+    walksTo = { wiki, title };
+    const refused = await vessel.openWiki(wiki);
+    if (refused !== null) { walksTo = null; throw new Error(`${wiki} did not open: ${refused}`); }
+    projectionSink.awaitSurface(wiki);
+  };
   /** Put the mirror down, so the next trigger stands one afresh on the wiki shown then. */
   const letMirrorGo = (): void => { standingMirror?.unmount(); standingMirror = null; mirrorStanding = false; mirrorSurface = null; };
   mirrorTrigger = () => {
@@ -871,7 +879,8 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     mirrorStanding = true;
     mirrorSurface = shown;
     void standPageMirror({ port: pageBinding, host: $("mirror"), actor: did, surface: () => mirrorSurface,
-      mirrorInputs: vessel.mirrorInputs, readings: pageReadings,
+      mirrorInputs: vessel.mirrorInputs, readings: pageReadings, open: walk,
+      arrives: () => { const to = walksTo?.wiki === shown ? walksTo.title : null; if (to !== null) walksTo = null; return to; },
       // The wait board's button ends a wait by the console door's own `vessel end <wait>`: one act, console or click.
       waits: { model: glassWaits, end: (argv) => consoleDoor(...argv) }, onState: (state) => console.warn(`[mirror] ${state.kind}`, state),
       // Stock's "refresh" boots the mirror afresh from a new handoff; the page itself stays. A write still waiting holds it, as it holds a leave.

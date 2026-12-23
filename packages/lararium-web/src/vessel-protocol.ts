@@ -24,6 +24,7 @@
  *   pageLife                          page → vessel  `page:life`
  *   sendControlEvent                  page → vessel  `control-event`
  *   setActiveSurface                  page → vessel  `set-surface`
+ *   openWiki                          page → vessel  `open-wiki`, answered by `reply` (null, or why the wiki stays shut)
  *   ports.place / ports.close         page → vessel  `port:place` / `port:close` (the mirror's port road)
  *   mirrorInputs / readFloor          page → vessel  `read:mirror-inputs` / `read:floor`, answered by `reply`
  *   identity, wiki, connectionState   vessel → page  `status{vessel, connection}`
@@ -148,6 +149,7 @@ export type PageToVessel =
   | { readonly t: "port:close"; readonly binding: string }
   | { readonly t: "page:life"; readonly life: PageLife }
   | { readonly t: "read:mirror-inputs"; readonly callId: string; readonly surface: string }
+  | { readonly t: "open-wiki"; readonly callId: string; readonly surface: string }
   | { readonly t: "read:floor"; readonly callId: string; readonly baseUrl: string }
   | { readonly t: "join:offer"; readonly callId: string; readonly text: string }
   | { readonly t: "join:answer"; readonly callId: string; readonly text: string }
@@ -230,6 +232,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "port:close": { binding: 1 },
     "page:life": { life: 1 },
     "read:mirror-inputs": { callId: 1, surface: 1 },
+    "open-wiki": { callId: 1, surface: 1 },
     "read:floor": { callId: 1, baseUrl: 1 },
     "join:offer": { callId: 1, text: 1 },
     "join:answer": { callId: 1, text: 1 },
