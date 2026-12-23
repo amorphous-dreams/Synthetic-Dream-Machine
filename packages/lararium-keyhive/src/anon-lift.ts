@@ -55,6 +55,7 @@ import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import type { CatalogAccessor } from "@lararium/tw5";
 import type { FaceBagDoor } from "./face-bag-door.js";
+import { bindingFlight } from "./resolve-binding.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 
 /** The repo surface the lift needs: mint, read, flush and delete a document. */
@@ -240,23 +241,29 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
     const fingerprint = title.slice(slot.prefix.length + 1);
     if (fingerprint.includes("/")) continue;   // a face's entry: its own face lifts nothing from it
     const faceTitle = slotBindingKey(slot.prefix, fingerprint, args.personaGroupId);
-    // The face already holds its own entry for this slot: the floor's stays where it stands, named, and nothing overwrites.
     if (tiddlerText(await args.daemonStore.get(faceTitle))) continue;
-    let next: { url: string; keyhiveDocId: string };
-    try { next = await rehome(args, oldUrl); } catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
-    await putBinding(args, faceTitle, {
-      ...carried(fields), text: next.url, "face-reach": "face", "keyhive-doc-id": next.keyhiveDocId,
-      "lifted-from": digestOf(title), "lifted-from-url": oldUrl, "lifted-from-title": title,
-    }, `bind-${title.slice(-8)}`);
-    await burn(args, oldUrl);
-    await dropFloorBinding(args, title);
-    // The burn landed: the pending marks leave with it, so a replay finds nothing to finish.
-    const { ["lifted-from-url"]: _burned, ["lifted-from-title"]: _entry, ...settled } = carried(fieldsOf(await args.daemonStore.get(faceTitle)) ?? {});
-    await putBinding(args, faceTitle, {
-      ...settled, text: next.url, "face-reach": "face", "keyhive-doc-id": next.keyhiveDocId,
-      "lifted-from": digestOf(title),
-    }, `done-${title.slice(-8)}`);
-    moved.push(title);
+    try {
+      // The floor document arrives BEFORE the slot's flight opens, so a silent one never holds a mount that reads this slot.
+      await readDoc(args, oldUrl);
+      await bindingFlight(args.daemonStore, slot.prefix, fingerprint, async () => {
+        // The face already holds its own entry for this slot: the floor's stays where it stands, named, and nothing overwrites.
+        if (tiddlerText(await args.daemonStore.get(faceTitle))) return;
+        const next = await rehome(args, oldUrl);
+        await putBinding(args, faceTitle, {
+          ...carried(fields), text: next.url, "face-reach": "face", "keyhive-doc-id": next.keyhiveDocId,
+          "lifted-from": digestOf(title), "lifted-from-url": oldUrl, "lifted-from-title": title,
+        }, `bind-${title.slice(-8)}`);
+        await burn(args, oldUrl);
+        await dropFloorBinding(args, title);
+        // The burn landed: the pending marks leave with it, so a replay finds nothing to finish.
+        const { ["lifted-from-url"]: _burned, ["lifted-from-title"]: _entry, ...settled } = carried(fieldsOf(await args.daemonStore.get(faceTitle)) ?? {});
+        await putBinding(args, faceTitle, {
+          ...settled, text: next.url, "face-reach": "face", "keyhive-doc-id": next.keyhiveDocId,
+          "lifted-from": digestOf(title),
+        }, `done-${title.slice(-8)}`);
+        moved.push(title);
+      });
+    } catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
   }
 
   // 3 — the catalog's floor drafts, keyed by this vessel's DID.
@@ -275,34 +282,39 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       const trace = await args.traceOf(slug);
       if (!trace) continue;
       const bindingKey = slotBindingKey(DRAFT_BINDINGS_PREFIX, trace.fingerprint, args.personaGroupId);
-      const standing = await args.daemonStore.get(bindingKey);
-      const standingUrl = tiddlerText(standing);
-      let url: string; let keyhiveDocId: string;
-      if (standingUrl && fieldsOf(standing)?.["face-reach"] === "face") {
-        // The face already holds a draft for this wiki: the floor draft joins it, additively.
-        try {
-          const into = await libraryRead(args, standingUrl, "arrival", async () => { const h = await args.repo.find(standingUrl); await h.whenReady?.(); return h; });
-          await carryTiddlers(plainEntries((await readDoc(args, oldUrl))?.tiddlers), into);
-        } catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, floorKey); continue; } throw error; }
-        url = standingUrl; keyhiveDocId = String(fieldsOf(standing)?.["keyhive-doc-id"] ?? "");
-      } else {
-        let next: { url: string; keyhiveDocId: string };
-        try { next = await rehome(args, oldUrl); } catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, floorKey); continue; } throw error; }
-        url = next.url; keyhiveDocId = next.keyhiveDocId;
-      }
-      await putBinding(args, bindingKey, {
-        text: url, kind: "draft-binding", fingerprint: trace.fingerprint, "recipe-trace": canonicalJson(trace.recipeTrace),
-        "minted-by": args.mintedByHex, "face-reach": "face", "keyhive-doc-id": keyhiveDocId,
-        "lifted-from": digestOf(floorKey), "lifted-from-url": oldUrl,
-      }, `floor-${slug.slice(0, 12)}`);
-      await burn(args, oldUrl);
-      await landRecords(handle, {}, [floorKey]);
-      await putBinding(args, bindingKey, {
-        text: url, kind: "draft-binding", fingerprint: trace.fingerprint, "recipe-trace": canonicalJson(trace.recipeTrace),
-        "minted-by": args.mintedByHex, "face-reach": "face", "keyhive-doc-id": keyhiveDocId,
-        "lifted-from": digestOf(floorKey),
-      }, `floor-done-${slug.slice(0, 12)}`);
-      moved.push(floorKey);
+      try {
+        // Both documents arrive before the slot's flight opens, as in leg 2.
+        await readDoc(args, oldUrl);
+        const awaited = tiddlerText(await args.daemonStore.get(bindingKey));
+        if (awaited) await readDoc(args, awaited);
+        await bindingFlight(args.daemonStore, DRAFT_BINDINGS_PREFIX, trace.fingerprint, async () => {
+          const standing = await args.daemonStore.get(bindingKey);
+          const standingUrl = tiddlerText(standing);
+          let url: string; let keyhiveDocId: string;
+          if (standingUrl && fieldsOf(standing)?.["face-reach"] === "face") {
+            // The face already holds a draft for this wiki: the floor draft joins it, additively.
+            const into = await libraryRead(args, standingUrl, "arrival", async () => { const h = await args.repo.find(standingUrl); await h.whenReady?.(); return h; });
+            await carryTiddlers(plainEntries((await readDoc(args, oldUrl))?.tiddlers), into);
+            url = standingUrl; keyhiveDocId = String(fieldsOf(standing)?.["keyhive-doc-id"] ?? "");
+          } else {
+            const next = await rehome(args, oldUrl);
+            url = next.url; keyhiveDocId = next.keyhiveDocId;
+          }
+          await putBinding(args, bindingKey, {
+            text: url, kind: "draft-binding", fingerprint: trace.fingerprint, "recipe-trace": canonicalJson(trace.recipeTrace),
+            "minted-by": args.mintedByHex, "face-reach": "face", "keyhive-doc-id": keyhiveDocId,
+            "lifted-from": digestOf(floorKey), "lifted-from-url": oldUrl,
+          }, `floor-${slug.slice(0, 12)}`);
+          await burn(args, oldUrl);
+          await landRecords(handle, {}, [floorKey]);
+          await putBinding(args, bindingKey, {
+            text: url, kind: "draft-binding", fingerprint: trace.fingerprint, "recipe-trace": canonicalJson(trace.recipeTrace),
+            "minted-by": args.mintedByHex, "face-reach": "face", "keyhive-doc-id": keyhiveDocId,
+            "lifted-from": digestOf(floorKey),
+          }, `floor-done-${slug.slice(0, 12)}`);
+          moved.push(floorKey);
+        });
+      } catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, floorKey); continue; } throw error; }
     }
   }
 

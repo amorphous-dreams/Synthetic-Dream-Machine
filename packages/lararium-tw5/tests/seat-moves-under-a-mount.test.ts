@@ -157,6 +157,7 @@ describe("a move that waits, and one that fails", () => {
     expect(words).toContain("stands down");
     expect(words).not.toContain("keeps the seat");
     warn.mockRestore();
+    expect(v.residency.tier("garden"), "and the cap counts it no more").toBe("anu");
     expect((await v.cap.ensureActive("garden")).ok, "the next reference mounts it on the moved seat").toBe(true);
     expect(v.booted.at(-1)!.grants["writeSlot"]).toBeUndefined();
     await v.pool.disposeAll();
@@ -217,6 +218,10 @@ describe("a held wiki whose new island fails", () => {
     warn.mockRestore();
     expect(words).toContain("stands down");
     expect(words).toContain("face-ada");
+    v.cap.release("garden", "face-ada");
+    await vi.waitFor(() => expect(v.residency.tier("garden"), "its place leaves with its last holder").toBe("anu"));
+    expect((await v.cap.ensureActive("garden")).ok).toBe(true);
+    expect(v.residency.tier("garden"), "and the next reference counts it again").toBe("wela");
     await v.pool.disposeAll();
   });
 });

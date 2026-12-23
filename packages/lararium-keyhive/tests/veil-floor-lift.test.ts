@@ -14,7 +14,7 @@ import { describe, test, expect } from "vitest";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { liftFaceCatalogEntries, catalogEntryHalf } from "@lararium/mesh/catalog-view";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { DAEMON_BAG_ID, PERSONAL_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";
 import { computeRecipeFingerprint, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
@@ -314,6 +314,96 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect((await faced.liftFloor()).moved, "the first face lifts nothing of the second's").toEqual([]);
     expect(tiddlerText(await h.daemon.get(floorSlotTitle("garden", "draft"))), "the second face's floor entry stands").toBe(theirs.draftUrl);
     expect(await h.read(under.draftUrl, "Their Draft"), "and its words never reach the first face's draft").toBeNull();
+    await h.done();
+  });
+
+  /** Resolves when `act` settles, or once it plainly waits on something the test holds: the bound names a wait, never an outcome. */
+  const settledOrWaiting = (act: Promise<unknown>) => Promise.race([act.catch(() => {}), new Promise((r) => setTimeout(r, 1_000))]);
+
+  test("a rebind that read before the lift and writes after it ends on the lift's document, records and all", async () => {
+    const h = await house();
+    const at = await h.floor.bindings(h.fingerprint, h.trace, "garden");
+    await h.write(at.personalUrl, "$:/StoryList", "Draft Song");
+    const faced = h.faced(), key = slotBindingKey(PERSONAL_BINDINGS_PREFIX, h.fingerprint, h.group.groupId);
+    // The rebind mints first and its binding entry waits; the lift runs whole meanwhile, or waits on the rebind's mint.
+    const put = h.daemon.put.bind(h.daemon);
+    let open!: () => void, reached!: () => void, first = true;
+    const gate = new Promise<void>((r) => { open = r; }), atGate = new Promise<void>((r) => { reached = r; });
+    h.daemon.put = (async (...a: Parameters<typeof put>) => {
+      if (first && a[0].tiddler.title === key) { first = false; reached(); await gate; }
+      return put(...a);
+    }) as typeof put;
+    const rebind = faced.bindings(h.fingerprint, h.trace, "garden");
+    await atGate;
+    const lift = faced.liftFloor();
+    await settledOrWaiting(lift);
+    open();
+    const [bound] = await Promise.all([rebind, lift]);
+    const under = await faced.bindings(h.fingerprint, h.trace, "garden");
+    expect(await h.read(under.personalUrl, "$:/StoryList"), "the binding names the document that holds the records").toBe("Draft Song");
+    expect(bound.personalUrl, "both callers end on one document").toBe(under.personalUrl);
+    await h.done();
+  });
+
+  test("a rebind that reads the face's entry before the lift writes it, and the floor's after the lift drops it, mints nothing", async () => {
+    const h = await house({ floorKey: VESSEL_LOCKED });   // no floor key: the faceless layers rest under the floor's binding entries
+    const at = await h.floor.slotDoc("garden", "personal");
+    await h.write(at!.url, "$:/StoryList", "Draft Song");
+    const faced = h.faced(), floorKey = slotBindingKey(PERSONAL_BINDINGS_PREFIX, h.fingerprint);
+    const get = h.daemon.get.bind(h.daemon);
+    let open!: () => void, reached!: () => void, first = true;
+    const gate = new Promise<void>((r) => { open = r; }), atGate = new Promise<void>((r) => { reached = r; });
+    h.daemon.get = (async (...a: Parameters<typeof get>) => {
+      if (first && a[0] === floorKey) { first = false; reached(); await gate; }
+      return get(...a);
+    }) as typeof get;
+    const rebind = faced.slotDoc("garden", "personal");
+    await atGate;
+    const lift = faced.liftFloor();
+    await settledOrWaiting(lift);
+    open();
+    const [bound] = await Promise.all([rebind, lift]);
+    const under = await faced.slotDoc("garden", "personal");
+    expect(await h.read(under!.url, "$:/StoryList")).toBe("Draft Song");
+    expect([at!.url, under!.url], "the rebind names the floor's own document or the lift's, never a third").toContain(bound!.url);
+    await h.done();
+  });
+
+  test("a floor document that never arrives holds the lift alone; a mount reads the slot meanwhile", async () => {
+    const h = await house({ floorKey: VESSEL_LOCKED });
+    const at = await h.floor.slotDoc("garden", "personal");
+    const find = h.repo.find.bind(h.repo);
+    let asked!: () => void;
+    const reached = new Promise<void>((r) => { asked = r; });
+    h.repo.find = ((url: string, ...rest: unknown[]) => url === at!.url ? (asked(), new Promise(() => {})) : (find as (...a: unknown[]) => unknown)(url, ...rest)) as never;
+    const faced = h.faced();
+    void faced.liftFloor();
+    await reached;
+    expect((await faced.slotDoc("garden", "personal"))?.url).toBe(at!.url);
+    await h.done();
+  });
+
+  test("a rebind mid-mint and the lift of a catalog floor draft end on one document", async () => {
+    const h = await house({ floorKey: VESSEL_LOCKED });
+    const at = await h.floor.slotDoc("garden", "draft");
+    await h.write(at!.url, "Draft Song", "Am Dm");
+    const faced = h.faced(), key = slotBindingKey(DRAFT_BINDINGS_PREFIX, h.fingerprint, h.group.groupId);
+    const put = h.daemon.put.bind(h.daemon);
+    let open!: () => void, reached!: () => void, first = true;
+    const gate = new Promise<void>((r) => { open = r; }), atGate = new Promise<void>((r) => { reached = r; });
+    h.daemon.put = (async (...a: Parameters<typeof put>) => {
+      if (first && a[0].tiddler.title === key) { first = false; reached(); await gate; }
+      return put(...a);
+    }) as typeof put;
+    const rebind = faced.slotDoc("garden", "draft");
+    await atGate;
+    const lift = faced.liftFloor();
+    await settledOrWaiting(lift);
+    open();
+    await Promise.all([rebind, lift]);
+    const under = await faced.slotDoc("garden", "draft");
+    expect(await h.read(under!.url, "Draft Song")).toBe("Am Dm");
+    expect((await rebind)!.url).toBe(under!.url);
     await h.done();
   });
 });

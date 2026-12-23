@@ -434,6 +434,8 @@ export class VesselIslandPoolCore {
   private readonly _bootSpecs = new Map<string, WikiMountSpec>();
   /** The wikis whose seat moved under a standing island, each until its new island stands or fails: a call placed meanwhile waits on it. */
   private readonly _moves = new Map<string, Promise<void>>();
+  /** Each moving wiki whose held calls already spoke. */
+  private readonly _holdSpoken = new Set<string>();
   /** How many calls each move holds for the new island. */
   private readonly _heldCalls = new Map<string, number>();
   /** The ports whose island left, each until its holder hears why. */
@@ -659,6 +661,7 @@ export class VesselIslandPoolCore {
       return "remounted";
     } finally {
       this._moves.delete(wikiId);
+      this._holdSpoken.delete(wikiId);
       this._tellPortsGone(wikiId, this.has(wikiId) ? "island-remounted" : "island-down");
       settled();
     }
@@ -1249,8 +1252,8 @@ export class VesselIslandPoolCore {
    * Place a wiki-scope job into a live island and await the result. While the wiki's seat moves, the job waits for the new island.
    *
    * THE LAW OF THE HOLD: a call placed from inside a wiki call must not wait on that wiki's move, for the move waits on the
-   * outer call. No road places one today, and nothing here detects one: each call held behind a parked one says so by name,
-   * and a person ends the wait with `endIsland`.
+   * outer call. No road places one today, and nothing here detects one: the first call a move holds behind a parked
+   * one says so by name, and a person ends the wait with `endIsland`.
    */
   placeWikiVerb(
     wikiId: string,
@@ -1262,7 +1265,10 @@ export class VesselIslandPoolCore {
     if (!move) return this._placeVerbNow(wikiId, opts, session, call);
     this._heldCalls.set(wikiId, (this._heldCalls.get(wikiId) ?? 0) + 1);
     const parked = [...this._pendingWikiVerbs.values()].filter((p) => p.key === wikiId).map((p) => p.verb);
-    if (parked.length > 0) console.warn(`[vessel-pool] ${wikiId}: "${opts.verb}" (asked by ${opts.requestedBy}) held for the new island, behind ${parked.map((v) => `"${v}"`).join(", ")} still parked on the old one; if that call waits on this one neither ends, and endIsland frees both`);
+    if (parked.length > 0 && !this._holdSpoken.has(wikiId)) {
+      this._holdSpoken.add(wikiId);
+      console.warn(`[vessel-pool] ${wikiId}: "${opts.verb}" (asked by ${opts.requestedBy}) held for the new island, behind ${parked.map((v) => `"${v}"`).join(", ")} still parked on the old one; if that call waits on this one neither ends, and endIsland frees both`);
+    }
     this._waitsMoved();
     return move.then(() => {
       const others = this._heldCalls.get(wikiId)! - 1;

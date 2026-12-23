@@ -155,7 +155,7 @@ describe("calls that arrive while a seat moves", () => {
     expect(await held).toEqual({ landed: true });
   });
 
-  test("a call held behind a parked one says so at once, naming the wiki and both calls; a held call behind no parked one stays quiet", async () => {
+  test("a call held behind a parked one says so once a move, naming the wiki and both calls; a held call behind no parked one stays quiet", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { pool, islands } = scriptedHost();
     await pool.mountWiki(WIKI, spec("automerge:old"));
@@ -165,6 +165,8 @@ describe("calls that arrive while a seat moves", () => {
     const held = pool.placeWikiVerb(WIKI, { ...verb, verb: "MOVE" });
     const lines = () => warn.mock.calls.map((c) => String(c[0])).filter((l) => l.includes("held"));
     expect(lines()).toHaveLength(1);
+    const second = pool.placeWikiVerb(WIKI, { ...verb, verb: "DROP" });
+    expect(lines(), "one line a move, however many calls it holds").toHaveLength(1);
     for (const word of [WIKI, "LOAD", "MOVE", "endIsland"]) expect(lines()[0]).toContain(word);
     islands[0]!.answer();
     await parked; await turns();
@@ -173,7 +175,7 @@ describe("calls that arrive while a seat moves", () => {
     islands[0]!.ack();
     await moving; await turns();
     islands[1]!.answer();
-    await Promise.all([held, quiet]);
+    await Promise.all([held, second, quiet]);
     warn.mockRestore();
   });
 

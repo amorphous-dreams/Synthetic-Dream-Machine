@@ -28,6 +28,8 @@ export interface ActivationResidency {
   touch(url: string, grainType?: string): Promise<void>;
   pin(url: string, reason?: string, grainType?: string): Promise<void>;
   unpin(url: string): void;
+  /** Take a grain out of the cap's count; a pinned or already cold one stays as it reads. */
+  cool(url: string, cause?: "reclaimed"): Promise<boolean>;
 }
 
 /** The pool surface the cap reads (VesselIslandPoolCore): liveness + spec knowledge,
@@ -147,12 +149,17 @@ export function makeWikiActivationCap(
   // Every wake runs through the ONE collector, a moved wiki's too, so the cap counts each island that stands.
   const wake = async (wikiId: string): Promise<void> => {
     await residency.touch(wikiId, "wiki");
-    // A grain the collector still reads warm hydrates nothing on a touch, though its island went down: the pool mounts it.
-    if (!pool.has(wikiId)) await pool.ensureWiki(wikiId);
+    // A grain the collector still reads warm hydrates nothing on a touch, though its island went down: the pool mounts it, and
+    // a second touch counts it where its place left meanwhile.
+    if (!pool.has(wikiId) && await pool.ensureWiki(wikiId)) await residency.touch(wikiId, "wiki");
   };
-  const replace = (wikiId: string, spec: WikiMountSpec): Promise<unknown> => pool.replaceSpec(wikiId, spec, {
-    wake: () => wake(wikiId), held: () => holds.has(wikiId), onParked: () => parkedAt(wikiId).fire(),
-  });
+  // A wiki that stands down leaves its place in the cap. A held one takes no place, and leaves when its last holder does.
+  const leavePlace = async (wikiId: string): Promise<void> => { if (!pool.has(wikiId)) await residency.cool(wikiId, "reclaimed"); };
+  const replace = async (wikiId: string, spec: WikiMountSpec): Promise<void> => {
+    try {
+      await pool.replaceSpec(wikiId, spec, { wake: () => wake(wikiId), held: () => holds.has(wikiId), onParked: () => parkedAt(wikiId).fire() });
+    } catch (err) { await leavePlace(wikiId); throw err; }
+  };
   const turn = <T>(wikiId: string, act: () => Promise<T>): Promise<T> => {
     const run = (turns.get(wikiId) ?? Promise.resolve()).then(act);
     const tail: Promise<unknown> = run.catch(() => {}).finally(() => { if (turns.get(wikiId) === tail) { turns.delete(wikiId); parked.delete(wikiId); } });
@@ -176,6 +183,7 @@ export function makeWikiActivationCap(
     if (holders.size > 0) return;
     residency.unpin(wikiId);
     holds.delete(wikiId);
+    void turn(wikiId, () => leavePlace(wikiId)).catch((err: unknown) => console.warn(`[wiki-activation] ${wikiId} kept its place in the cap: ${err instanceof Error ? err.message : String(err)}`));
   };
 
   const moveFailed = (wikiId: string, err: unknown): void => {
