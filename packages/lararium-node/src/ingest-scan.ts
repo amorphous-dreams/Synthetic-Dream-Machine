@@ -486,8 +486,8 @@ const basesAnswered = (a: BaseAnswer): number => a.recorded + a.kept + a.waiting
 export function landBases(tree: SyncedTree, bag: string, asks: readonly BaseAsk[], doc?: string): BaseAnswer {
   const tally = { recorded: 0, kept: 0, waiting: 0, moved: 0, unread: 0, outsideMirror: 0, differs: 0, owed: 0 };
   for (const ask of asks) {
-    const now = diskHashNow(ask.file);
-    if (now !== null && !digestsEqual(now, ask.disk)) { tally.moved += 1; continue; }
+    const now = diskNow(ask.file);
+    if (now !== null && !digestsEqual(now.disk, ask.disk)) { tally.moved += 1; continue; }
     const key = syncedTreeKey(bag, ask.uri);
     // The base the source held for these bytes travels with a confirmed rename: its records side, its document, its heads.
     const fromKey = ask.from !== undefined ? syncedTreeKey(bag, ask.from) : null;
@@ -504,7 +504,7 @@ export function landBases(tree: SyncedTree, bag: string, asks: readonly BaseAsk[
     // A ENTRY THAT ALREADY NAMES THIS AGREEMENT STAYS PUT, unless the wave names heads the entry lacks: an entry rewritten headless
     // would drop the history its writer vouched for.
     if (agrees && (heads === undefined || standing!.heads !== undefined)) { tally.kept += 1; continue; }
-    tree.set(key, ask.file, ask.disk, records, entryDoc, heads);
+    tree.set(key, ask.file, ask.disk, records, entryDoc, heads, undefined, now?.meta);
     tally.recorded += 1;
   }
   return tally;
@@ -612,7 +612,7 @@ export function baseAsksOf(
     if (!cand || cand.diskHash === "") continue;
     // THE FILE GETS HASHED AS IT STANDS NOW: where the disk moved since the scan, or reads no more, its next reader owns that
     // observation, and this wave names no base for it.
-    if (diskHashNow(cand.file) !== cand.diskHash) continue;
+    if (diskNow(cand.file)?.disk !== cand.diskHash) continue;
     // AN ECHO OF HEAD'S BASE PINS HEAD'S RECORDS SIDE: the disk stands at HEAD, and the records may have moved past it, so
     // the records' present render would name an agreement no side reached, and so would the wave's heads. The projector
     // then reads the records moved.
@@ -1259,13 +1259,13 @@ function metaHoldsNothingNew(meta: string, text: string, uri: string): boolean {
   return meta.split("\n").map((l) => l.trim()).filter((l) => l !== "").every((l) => l === `title: ${uri}` || held.has(l));
 }
 
-/** The observation hash of a carrier file as it stands now (body plus `.meta` pairing), or null where unreadable. */
-function diskHashNow(file: string): string | null {
+/** A carrier file as it stands now: its observation hash (body plus `.meta` pairing) and the digest of that `.meta`, or null where unreadable. */
+function diskNow(file: string): { readonly disk: string; readonly meta?: string } | null {
   try {
     const { text } = readCarrierText(file);
     const metaPath = file + ".meta";
     const meta = existsSync(metaPath) ? readFileSync(metaPath, "utf8") : undefined;
-    return carrierHash(text, meta);
+    return { disk: carrierHash(text, meta), ...(meta !== undefined ? { meta: carrierHash("", meta) } : {}) };
   } catch { return null; }
 }
 
