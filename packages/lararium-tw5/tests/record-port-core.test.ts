@@ -124,17 +124,13 @@ describe("clockless presence", () => {
     tracker.update("b-port", { ...b, beat: 3 });
     expect(tracker.snapshotFor("new").map(p => p.actorKey)).toEqual(["b"]);
   });
-  it("port-presence-supersede", () => {
-    const t = new PresenceTracker(); t.update("old", a); t.supersede("a", "new");
-    expect(t.snapshotFor("new")).toEqual([]);
-    expect(t.update("new", { ...a, beat: 1 })).toBe(true);
-    expect(t.update("old", { ...a, beat: 2 })).toBe(false);
-  });
   it("port-presence-retired-id-reopens; CONTROL: retirement rejects stale presence until open", () => {
     const t = new PresenceTracker();
     t.update("old", a);
     t.supersede("a", "new");
+    expect(t.snapshotFor("peer")).toEqual([]);
     expect(t.update("old", { ...a, beat: 2 })).toBe(false);
+    expect(t.update("new", a)).toBe(true);
     t.close("new");
     t.open("old");
     expect(t.update("old", { ...a, beat: 3 })).toBe(true);

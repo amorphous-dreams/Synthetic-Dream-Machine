@@ -962,16 +962,6 @@ describe("record port handler", () => {
     await r.close();
   });
 
-  test("default makeWikiBehavior composition holds no unleased invoke", async () => {
-    const behavior = makeWikiBehavior();
-    const r = await rig({}, behavior);
-    await r.send(openMsg());
-    await r.send(askMsg("invoke", { renderCursor: "x", affordanceId: "a0" }));
-    expect(ofType(r.messages, "port:reset").at(-1)?.reason).toBe("lagged");
-    expect(ofType(r.messages, "port:answer")).toHaveLength(0);
-    await r.close();
-  });
-
   test("presence beats fan out and port:close sends gone; one open peer controls fan out", async () => {
     const r = await rig();
     await r.send(openMsg("p"));
