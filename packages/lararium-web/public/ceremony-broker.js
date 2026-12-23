@@ -8,7 +8,24 @@
 // A page it controls not may ask it to claim (`broker:claim`); the claim grants the page nothing but this worker's own events.
 //
 // An unanswered vessel claim ends on its claimant’s withdraw or a later event that finds its client gone.
-// It imports nothing and handles no fetch: it carries no content key and serves no bytes.
+// It imports nothing and carries no content key.
+//
+// THE KEPT VISIT. A house that serves a page invites a peer; its silence never stops that peer's next waking. The page keeps one
+// whole visit (`src/kept-visit.ts`: public bytes alone, each hashed, a mark landing last), and this worker answers from it where
+// the house does not. The house speaks first: a page document waits HOUSE_PATIENCE_MS for it. A document answered from the kept
+// visit turns the worker `alone`, and every file after it comes from that same visit, so no page mixes two; the next page
+// document asks the house again.
+//
+// THE BUILD'S LINES WEIGH EVERY KEPT PAGE. Any script on this origin may write the cache, the passphrase document's own lines
+// among them, so the cache vouches for nothing. The build writes each page and code file's sha256 and headers into `BUILT`, here in
+// this worker's own script, which no page can rewrite; a kept file whose bytes hash apart answers as if nothing were kept. The
+// seed, the closure and this file's own text cross as data, which the keeper and the vessel weigh for themselves.
+const BUILT = /*built-lines*/{}/*built-lines*/;
+const DATA = { "/bundle-closure.json": "application/json", "/genesis/seed.json": "application/json", "/ceremony-broker.js": "application/javascript" };
+const VISIT_PREFIX = "lares-visit-";
+const VISIT_MARK = "/lares-visit-whole";
+const HOUSE_PATIENCE_MS = 4000;
+let alone = false;
 const CEREMONY_PATH = "/ceremony.html";
 const held = new Map();
 const vesselClaims = new Map();
@@ -93,3 +110,48 @@ const route = (event) => {
     hand.release();
   }
 };
+
+const visitOf = async () => {
+  for (const name of await self.caches.keys()) {
+    if (!name.startsWith(VISIT_PREFIX)) continue;
+    const cache = await self.caches.open(name);
+    if (await cache.match(VISIT_MARK)) return cache;
+  }
+  return null;
+};
+const visitPath = (pathname) => pathname === "/index.html" ? "/" : pathname;
+const belongsToVisit = (pathname) => pathname === "/" || pathname === "/ceremony.html" || pathname === "/ceremony-broker.js"
+  || pathname === "/bundle-closure.json" || pathname === "/genesis/seed.json" || pathname.startsWith("/assets/");
+
+const keptFile = async (path) => {
+  const line = Object.hasOwn(BUILT, path) ? BUILT[path] : null;
+  if (!line && !Object.hasOwn(DATA, path)) return null;
+  const held = await (await visitOf())?.match(path);
+  if (!held) return null;
+  const bytes = await held.arrayBuffer();
+  if (!line) return new Response(bytes, { headers: { "Content-Type": DATA[path] } });
+  const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return digest === line.sha256 ? new Response(bytes, { headers: line.headers }) : null;
+};
+
+const answerPage = async (request, path) => {
+  const document = request.mode === "navigate";
+  const kept = () => keptFile(path);
+  if (alone && !document) { const held = await kept(); if (held) return held; }
+  const house = fetch(request).then((response) => response.status >= 500 ? null : response, () => null);
+  const patience = document ? new Promise((resolve) => { setTimeout(() => resolve(null), HOUSE_PATIENCE_MS); }) : null;
+  const first = await (patience ? Promise.race([house, patience]) : house);
+  if (first) { if (document) alone = false; return first; }
+  const held = await kept();
+  if (held) { if (document) alone = true; return held; }
+  return (await house) ?? Response.error();
+};
+
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
+  // While the page stands alone nobody waits on the house's arrival word: the probe hears at once that none answers.
+  if (alone && url.pathname === "/.well-known/lar") { event.respondWith(Response.error()); return; }
+  const path = visitPath(url.pathname);
+  if (belongsToVisit(path)) event.respondWith(answerPage(event.request, path));
+});

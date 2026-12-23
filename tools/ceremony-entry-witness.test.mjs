@@ -79,7 +79,7 @@ test("RED: the hearth's header welds to the meta policy and adds frame-ancestors
   assert.deepEqual(headerFaults(doc(), "export {};\n"), ["the hearth names no CEREMONY_POLICY header"]);
 });
 
-test("RED: a broker that imports code or handles fetch reads red; CONTROL: a comment naming both reads clean", () => {
+test("RED: a broker that imports code, or answers a fetch from unweighed bytes, reads red; CONTROL: a comment naming both reads clean", () => {
   assert.deepEqual(brokerFaults("// it imports nothing and handles no fetch\nself.addEventListener('message', () => {});\n"), []);
   assert.ok(brokerFaults("importScripts('/x.js');\n").length > 0);
   assert.ok(brokerFaults("self.addEventListener('fetch', (e) => e.respondWith(fetch(e.request)));\n").length > 0);

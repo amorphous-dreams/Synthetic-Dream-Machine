@@ -10,7 +10,8 @@
 //            `unsafe-inline` and no `unsafe-eval`; it holds no inline script, no inline handler, and loads one script, the
 //            ceremony's own. The hearth's header (`CEREMONY_POLICY` in `packages/lararium-node/src/pronaos-adapter.ts`) reads
 //            that same policy and `frame-ancestors 'none'`, which a meta policy cannot carry.
-//   broker   `packages/lararium-web/public/ceremony-broker.js` imports nothing and handles no fetch.
+//   broker   `packages/lararium-web/public/ceremony-broker.js` imports nothing, and answers a fetch only from
+//            bytes it weighed against the build's lines in its own script (`BUILT`), since any page may write the cache.
 //
 // SILENT-ZERO GUARD: a missing entry, document or broker, an unresolved edge or an empty graph reads red (exit 2).
 //
@@ -70,7 +71,10 @@ export function brokerFaults(js) {
   const src = stripComments(js);
   const faults = [];
   if (/\bimport\b|\bimportScripts\s*\(/.test(src)) faults.push("the broker imports code");
-  if (/["']fetch["']/.test(src)) faults.push("the broker handles fetch");
+  if (/["']fetch["']/.test(src)) {
+    if (!/const BUILT = /.test(src) || !/digest === line\.sha256 \?/.test(src)) faults.push("the broker answers a fetch from bytes it never weighed against the build's lines");
+    if ((src.match(/\)\?\.match\(|\.match\(path\)/g) ?? []).length !== 1) faults.push("the broker reads a kept file by a second road");
+  }
   return faults;
 }
 

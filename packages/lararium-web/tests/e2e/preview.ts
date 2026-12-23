@@ -13,9 +13,10 @@ export const vite = resolve(web, "node_modules/vite/bin/vite.js");
 
 export interface Preview { readonly child: ChildProcess; readonly baseUrl: string; }
 
-/** Stand a preview over `outDir` (the default build's `dist` when absent) and answer with the address it printed. */
-export function standPreview(outDir?: string): Promise<Preview> {
-  const child = spawn(process.execPath, [vite, "preview", "--host", "127.0.0.1", "--port", "0", ...(outDir ? ["--outDir", outDir] : [])],
+/** Stand a preview over `outDir` (the default build's `dist` when absent) and answer with the address it printed; a named `port` stands a
+ *  house again where it stood before. */
+export function standPreview(outDir?: string, port = 0): Promise<Preview> {
+  const child = spawn(process.execPath, [vite, "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort", ...(outDir ? ["--outDir", outDir] : [])],
     { cwd: web, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0" } });
   return new Promise((done, fail) => {
     let out = "", err = "";
