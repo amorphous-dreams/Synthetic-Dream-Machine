@@ -147,6 +147,8 @@ interface ResidencyState {
   /** The lit holders (a lit face's group) whose lit life holds this grain warm; each ends with its own face. */
   lit:         Set<string>;
   lastTouched: number;
+  /** Something rests in this grain's own memory alone (`keepMemory`): quiet never cools it, and its kind's cap still may. Ends as it cools. */
+  remembers?:  boolean;
   /** Grain type — `bag` (default) or `wiki`. Selects the per-type cap + the
    *  onHydrate/onEvict routing. Set on first registration; never changes. */
   grainType:   string;
@@ -288,6 +290,13 @@ export class BagStowage {
     if (freed) this.requestSweep();
   }
 
+  /** A grain whose own memory holds something no document rests stays past its idle count, and gives its place up at the cap like
+   *  any other: its kind's oldest goes first. A cold grain keeps none. */
+  keepMemory(url: BagUrl): void {
+    const s = this._bags.get(url);
+    if (s?.temperature === "wela") s.remembers = true;
+  }
+
   /** Note that a bag was just touched (read or write) — `hoʻowela` to wela.
    *  Heats anu → wela via onHydrate (only when it was cold); bumps lastTouched.
    *  Triggers an LRU trim when adding pushes resident count past hotCap. */
@@ -341,6 +350,7 @@ export class BagStowage {
     }
     after.temperature = "anu";
     after.cooledBy = cause;
+    delete after.remembers;
     delete after.evicting;
     delete after.syncActive;
     return true;
@@ -434,7 +444,7 @@ export class BagStowage {
       const cutoff = this.clock() - this.idle;
       const stale: BagUrl[] = [];
       for (const [url, s] of this._bags)
-        if (!s.pinned && !s.syncActive && s.temperature === "wela" && s.lastTouched < cutoff)
+        if (!s.pinned && !s.syncActive && !s.remembers && s.temperature === "wela" && s.lastTouched < cutoff)
           stale.push(url);
       for (const url of stale) if (await this.cool(url)) cooled++;
       const before = this._totalResidentCount();

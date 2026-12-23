@@ -158,6 +158,59 @@ describe("a spec that moves reaches the wiki", () => {
     expect(v.islands[1]!.grants["workingUrl"]).toBe("automerge:new");
   });
 
+  test("a call that only listens hears the move and answers, so it holds up neither the move nor the calls behind it", async () => {
+    const v = stand({ held: ["wiki:place-verb"] });
+    await v.pool.mountWiki(WIKI, OLD);
+    const listening = words(v.pool.placeWikiVerb(WIKI, { ...VERB, held: true })), working = v.call();
+    const moving = v.pool.replaceSpec(WIKI, NEW), behind = v.call();
+    await turns();
+    const ids = v.islands[0]!.heard("wiki:place-verb").map((m) => m["requestId"]);
+    expect(v.islands[0]!.heard("daemon:withdraw-verb")).toEqual([{ type: "daemon:withdraw-verb", requestId: ids[0], moves: true }]);
+    v.held.clear();
+    v.islands[0]!.answer("wiki:place-verb");
+    expect(await Promise.all([listening, working, moving, behind])).toEqual([{ landed: true }, { landed: true }, "remounted", { landed: true }]);
+  });
+
+  test("a wiki that only gains layers keeps its island: it takes them, its page opens again and its listener hears; one that takes none mounts again", async () => {
+    const GAINED = mountSpec({ workingUrl: "automerge:old", draftUrl: "automerge:draft" });
+    const v = stand();
+    await v.pool.mountWiki(WIKI, OLD);
+    v.open("tab", "p");
+    v.held.add("wiki:place-verb"); v.held.add("wiki:layers-join");
+    const listening = words(v.pool.placeWikiVerb(WIKI, { ...VERB, verb: "watch", held: true })), moving = v.pool.replaceSpec(WIKI, GAINED);
+    await turns();
+    expect(v.islands[0]!.heard("wiki:layers-join").map((m) => m["gained"]), "a message of the vessel's own, and no verb").toEqual([{ draftUrl: "automerge:draft" }]);
+    expect(v.islands[0]!.heard("wiki:place-verb").map((m) => m["verb"])).toEqual(["watch"]);
+    expect([v.told, v.islands[0]!.heard("daemon:withdraw-verb")], "nobody hears before the layer stands").toEqual([[], []]);
+    v.islands[0]!.answer("wiki:layers-join");
+    await turns();
+    v.islands[0]!.answer("wiki:place-verb");
+    expect([await moving, await listening]).toEqual(["joined", { landed: true }]);
+    expect(v.told).toEqual([{ binding: "tab", type: "port:gone", portId: "p", reason: "island-remounted" }]);
+    expect(v.islands[0]!.heard("port:gone")).toHaveLength(1);
+    expect([v.open("tab", "p2"), await v.pool.replaceSpec(WIKI, GAINED), v.islands.length]).toEqual([true, "same", 1]);
+
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const w = stand({ held: ["wiki:layers-join"] });
+    await w.pool.mountWiki(WIKI, OLD);
+    const again = w.pool.replaceSpec(WIKI, GAINED);
+    await turns();
+    w.islands[0]!.say({ type: "wiki:verb-result", requestId: w.islands[0]!.heard("wiki:layers-join")[0]!["requestId"], error: "never arrived" });
+    expect([await again, w.islands[1]!.grants["draftUrl"]]).toEqual(["remounted", "automerge:draft"]);
+  });
+
+  test("a call lost with its island says whether anything may stand changed, a write unless it named itself a read, and the next one wakes a new island", async () => {
+    const v = stand({ held: ["wiki:place-verb"] });
+    await v.pool.mountWiki(WIKI, OLD);
+    const [lost, read] = [{}, { reads: true }].map((says) => v.pool.placeWikiVerb(WIKI, { ...VERB, args: { title: "Line" }, ...says }).catch((err: unknown) => err));
+    v.islands[0]!.exit();
+    expect(await lost).toMatchObject({ reason: "write-unanswered", message: expect.stringMatching(/may already stand.* title='Line'/) });
+    expect(await read).toMatchObject({ reason: "read-unanswered", message: expect.stringMatching(/Nothing changed; ask again/) });
+    expect(v.pool.has(WIKI)).toBe(false);
+    v.held.clear();
+    expect([await v.pool.ensureWiki(WIKI), await v.call()]).toEqual([true, { landed: true }]);
+  });
+
   test.each<[string, (v: ReturnType<typeof stand>) => Promise<unknown>, string, string[]]>([
     ["the same grants move nothing", async ({ pool }) => { await pool.mountWiki(WIKI, OLD); return pool.replaceSpec(WIKI, mountSpec({ workingUrl: "automerge:old" })); }, "same", ["automerge:old"]],
     ["a cold wiki wakes on them", async ({ pool }) => { pool.registerSpec(WIKI, OLD); const said = await pool.replaceSpec(WIKI, NEW); await pool.ensureWiki(WIKI); return said; }, "kept", ["automerge:new"]],

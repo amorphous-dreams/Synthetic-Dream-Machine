@@ -16,7 +16,6 @@ import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
-import type { WikiGrant } from "@lararium/mesh/island-protocol";
 import type { SessionWorn, VerbContext, VerbReactor, VerbTable } from "./verb-dispatcher.js";
 
 export type CapVerify = (access: CapabilityAccess, bagUrl: string) => Promise<CapabilityVerifyResult>;
@@ -34,8 +33,6 @@ export interface RunLocalVerbOptions {
   readonly wornOf?: (invocation: Verb) => SessionWorn | undefined;
   /** The asker's hand the island booked for this ask (`VerbContext.asker`); absent where none. */
   readonly askerOf?: (invocation: Verb) => Hand | undefined;
-  /** The grant that rode beside this verb (`VerbContext.grant`). */
-  readonly grant?: WikiGrant;
 }
 
 export function makeCapVerify(verifier: CapabilityVerifier | undefined, requestedBy: string, local = false): CapVerify {
@@ -201,7 +198,7 @@ export function verbContextOf(invocation: Verb, opts: Omit<RunLocalVerbOptions, 
   const worn = opts.wornOf?.(invocation);
   const asker = opts.askerOf?.(invocation);
   return { daemon: opts.daemon, invocation, cap: makeCapVerify(opts.verifier, presenter, local), presenter, local, surface: opts.surfaceOf?.(invocation) === true,
-    ...(worn ? { worn } : {}), ...(asker ? { asker } : {}), ...(opts.grant ? { grant: opts.grant } : {}), ...(opts.signal ? { signal: opts.signal } : {}) };
+    ...(worn ? { worn } : {}), ...(asker ? { asker } : {}), ...(opts.signal ? { signal: opts.signal } : {}) };
 }
 
 export async function runLocalVerb(invocation: Verb, opts: RunLocalVerbOptions): Promise<Record<string, unknown>> {

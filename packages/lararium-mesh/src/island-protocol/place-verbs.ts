@@ -66,10 +66,12 @@ export interface DaemonMsg_PlaceVerb {
 export interface DaemonMsg_WithdrawVerb {
   type: "daemon:withdraw-verb";
   requestId: string;
+  /** The wiki moves and the caller stays: the held ask answers where it stood, and its door asks again. */
+  moves?: true;
 }
 
-export function mkDaemonWithdrawVerb(requestId: string): DaemonMsg_WithdrawVerb {
-  return { type: "daemon:withdraw-verb", requestId };
+export function mkDaemonWithdrawVerb(requestId: string, moves?: true): DaemonMsg_WithdrawVerb {
+  return { type: "daemon:withdraw-verb", requestId, ...(moves ? { moves } : {}) };
 }
 
 /**

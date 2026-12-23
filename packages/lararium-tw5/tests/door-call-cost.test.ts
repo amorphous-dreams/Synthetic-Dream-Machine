@@ -8,7 +8,7 @@
  * a write that moves a carrier drops the held routes, and the next call answers the new carrier.
  */
 import { describe, expect, test } from "vitest";
-import { callReaderOf, floorReaderOf, planCall } from "../src/modules/call.js";
+import { callPackOf, callReaderOf, callReaderOfPack, floorReaderOf, planCall } from "../src/modules/call.js";
 import { changeCountOf } from "../src/wiki-change-count.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -39,6 +39,19 @@ describe.skipIf(wikiSkip)(`a door call over an unchanged wiki re-walks nothing${
     expect(widgets).toBe(firstWidgets);
     expect(walks).toBe(firstWalks);
     expect(firstWidgets).toBeLessThanOrEqual(1);
+  }, 120_000);
+
+  test("a call plans by a wiki's pack as it plans by the wiki, and the pack names new words by a new hash", async () => {
+    const engine = await bootTestWiki({ tiddlers: [...carrier("test.echo.answers", "echo"), { title: "lar:///test.plain.page", text: "words" }] });
+    const wiki = engine.wiki as never, pack = structuredClone(callPackOf(wiki));
+    const live = callReaderOf(wiki), packed = callReaderOfPack(pack), address = "lar:///test.echo.answers";
+    expect(planCall(packed, "echo", {})).toEqual(planCall(live, "echo", {}));
+    expect([packed.routes!().routes, packed.receiptOf(address), packed.listed!(address)]).toEqual([live.routes!().routes, live.receiptOf(address), live.listed!(address)]);
+    expect(Object.keys(pack.records)).not.toContain("lar:///test.plain.page");
+    engine.setTiddler({ title: "lar:///test.plain.page", text: "other words" });
+    expect(callPackOf(wiki).as).toBe(pack.as);
+    for (const t of carrier("test.later.answers", "later")) engine.setTiddler(t);
+    expect(callPackOf(wiki).as).not.toBe(pack.as);
   }, 120_000);
 
   test("a write that moves a carrier drops the held routes, and the next call answers the new carrier", async () => {

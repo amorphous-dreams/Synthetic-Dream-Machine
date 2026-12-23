@@ -83,7 +83,25 @@ export interface WikiGrant {
   /** The realm names an address folds over: each face's daemon wiki, and each wiki the house labels. */
   readonly faceRealms?: Readonly<Record<string, string>>;
   readonly realmLabels?: ReadonlyArray<{ readonly owner: string; readonly slug: string }>;
+  /** What the door read of this one ask. Absent where no door placed it. */
+  readonly ask?: WikiGrantAsked;
 }
+
+/** WHAT ONE ASK CARRIES FROM THE DOOR: the island answers as the door would, and these facts live at the door alone. */
+export interface WikiGrantAsked {
+  /** The act the caller placed: a receipt names it, whatever island writes the record. The door folded its address already. */
+  readonly act: { readonly action: string; readonly requestId: string };
+  /** The wiki's whole address, where a reader elsewhere takes the render. */
+  readonly linksAt?: string;
+  /** The wikis whose recipes stack the bag this ask names, for a refusal to name. */
+  readonly stacking?: readonly string[];
+  /** Every wiki the asker reaches, one card each, where the ask looks at cards. */
+  readonly cards?: { readonly asker: string; readonly wikis: readonly WikiGrantCard[] };
+  /** The titles a watch had answered before its wiki moved under it. */
+  readonly answered?: readonly string[];
+}
+/** One wiki as its card tells it (`wiki-directory`). */
+export interface WikiGrantCard { readonly realm: string; readonly slug: string; readonly place: string; readonly faces: readonly string[]; readonly recipe?: Readonly<Record<string, unknown>> }
 
 /**
  * Daemon island → vessel: the reach this daemon wiki's life gives, by its mark, seated on the vessel's main Repo. `left` names the one
@@ -99,6 +117,12 @@ export type WikiGrantStanding = "stands" | "stale" | "unavailable";
 
 /** Vessel → wiki island: the answer. The last ask that read `stands` draws a second one, unasked, when that reach turns. */
 export interface WikiMsg_GrantAnswer { type: "wiki:grant-answer"; requestId: string; under: string; standing: WikiGrantStanding }
+
+/**
+ * Vessel → wiki island: a standing wiki takes the slot layers it gained, each by its granted address. The vessel's own act, and no
+ * verb, so no door names it. The island answers `wiki:verb-result` under the same id.
+ */
+export interface WikiMsg_LayersJoin { type: "wiki:layers-join"; requestId: string; gained: { readonly workingUrl?: string; readonly draftUrl?: string; readonly personalUrl?: string } }
 
 /**
  * Vessel → island: place a wiki-scope verb invocation into a wiki island's TW5 wiki.

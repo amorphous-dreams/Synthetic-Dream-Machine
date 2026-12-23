@@ -76,6 +76,20 @@ describe("a grain nobody needs cools", () => {
   });
 });
 
+describe("a grain that remembers something no document rests", () => {
+  test("outlasts its quiet, gives its place up oldest first at the cap, and wakes with none of it", async () => {
+    const { bags, moves, sweepAt } = stowage({ typeCaps: { wiki: 2 } });
+    for (const wiki of ["w1", "w2"]) { await bags.touch(wiki, "wiki"); bags.keepMemory(wiki); }
+    await sweepAt(100);
+    expect([bags.tier("w1"), bags.tier("w2")]).toEqual(["wela", "wela"]);
+    await bags.touch("w3", "wiki");
+    expect(moves.at(-1)).toBe("-w1");
+    await bags.touch("w1", "wiki");
+    await sweepAt(200);
+    expect(bags.tier("w1")).toBe("anu");
+  });
+});
+
 describe("a cold grain says only what its cause allows", () => {
   test("the stowage records whether it went unfed or gave its place up, and a touch clears it", async () => {
     const { bags, sweepAt } = stowage({ hotCap: 1 });

@@ -53,7 +53,7 @@ describe("G2 the residency wiring grants the judge to the slugs its vessel names
       registerSpec: (wikiId: string, spec: { grants?: { floorJudge?: unknown } }) => { taught.set(wikiId, spec.grants?.floorJudge); },
       ensureWiki: async () => {}, unmountWiki: async () => {}, placeWikiVerb: async () => ({}),
     };
-    const daemon = { ...binding, onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onWikiSeatsMoved: () => {}, daemonHandle: {} };
+    const daemon = { ...binding, onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: () => {}, onWikiSeatsMoved: () => {}, daemonHandle: {} };
     const { wireToPool } = makeVesselResidency(
       () => pool as never,
       { wikiActivationCap: 4, wikiHoldBudget: 3, ...(floorJudgeSlugs ? { floorJudgeSlugs } : {}) },
@@ -152,7 +152,7 @@ describe("G3 the residency wiring grants a hold budget the vessel reads live", (
   test("a reader in place of a number re-grants at each hold, with no restart", () => {
     let budget = 10;
     const pool = { has: () => false, knowsSpec: () => false, keptSpec: () => null, keptWikis: () => [], onSpecKept: () => () => {}, onPortsHeld: () => () => {}, registerSpec: () => {}, ensureWiki: async () => {}, unmountWiki: async () => {}, placeWikiVerb: async () => ({}) };
-    const daemon = { ...binding, onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onWikiSeatsMoved: () => {}, daemonHandle: {} };
+    const daemon = { ...binding, onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: () => {}, onWikiSeatsMoved: () => {}, daemonHandle: {} };
     const { wireToPool } = makeVesselResidency(
       () => pool as never,
       { wikiActivationCap: 12, wikiHoldBudget: () => budget },
