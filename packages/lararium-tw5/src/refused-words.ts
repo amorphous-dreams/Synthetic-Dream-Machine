@@ -31,6 +31,7 @@ const WHY: Readonly<Record<string, string>> = {
   "edits-not-granted": "the face you wear may read this wiki and not write in it",
   "bag-not-granted": "the face you wear may not write where this one rests",
   "kahu-reach": "the face you wear may not write where this one rests",
+  "record-too-large": "it holds more than one tiddler may, about a million letters; split it into parts",
   "face-changed": "the face you wear changed while it was on its way",
 };
 

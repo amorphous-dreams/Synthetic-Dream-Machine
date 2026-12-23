@@ -101,7 +101,7 @@ describe("the record port reads whole at the vessel door", () => {
   test("wire bounds refuse oversized answers and arrays; CONTROL: small payloads pass", () => {
     const answer = { type: "port:answer", portId: "p1", askId: "a", status: "answered", result: { ok: true } };
     expect(readPortIslandMsg(answer)).not.toBeNull();
-    expect(readPortIslandMsg({ ...answer, result: "x".repeat(1_048_577) })).toBeNull();
+    expect(readPortIslandMsg({ ...answer, result: "x".repeat(4 * 1_048_576 + 1) })).toBeNull();
     const names = Array.from({ length: 4097 }, (_, i) => `n${i}`);
     expect(readPortIslandMsg({ type: "port:written", portId: "p1", txId: "t", status: "applied", applied: names, failed: [] })).toBeNull();
     expect(readPortIslandMsg({ type: "port:written", portId: "p1", txId: "t", status: "partial", applied: [], failed: names })).toBeNull();

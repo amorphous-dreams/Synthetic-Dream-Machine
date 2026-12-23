@@ -38,6 +38,18 @@ async function glass(width: "full" | "skinny" = "full", seed?: { title: string; 
   return { rig, wiki, adaptor, sent, settle, deliver: (msg: any) => { for (const listener of listeners) listener(msg); } };
 }
 
+/** A second page over the same island. */
+async function reader(first: Awaited<ReturnType<typeof glass>>) {
+  const wiki = await bootTestWiki();
+  const listeners = new Set<(msg: any) => void>();
+  let next = 0, delivered = first.rig.messages.length;
+  const adaptor = makeGlassPortAdaptor({ wiki: wiki.wiki, Tiddler: wiki.$tw.Tiddler, portId: "q", wikiUri: "wiki", actor: "q", width: "full", mintTx: () => `q-${++next}`,
+    transport: { send(msg) { void first.rig.send(msg as never); }, onMessage(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; } } });
+  const settle = async () => { for (let i = 0; i < 6; i++) { await pump(); const batch = first.rig.messages.slice(delivered); delivered = first.rig.messages.length; for (const msg of batch) for (const listener of listeners) listener(msg); } };
+  await settle();
+  return { wiki, adaptor, settle };
+}
+
 describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`, () => {
   it("glass-writes-tw5-field-strings: a mirror tiddler's date and tags reach the island as TW5's own strings; CONTROL the island engine reads the date back", async () => {
     // The person's edit carries `modified` as a Date and `tags` as an array. `String(date)` once wrote the host's locale form, which no
@@ -55,6 +67,21 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     const read = new g.wiki.$tw.Tiddler(stored!.tiddler as never) as unknown as { fields: { modified: Date; tags: string[] } };
     expect(read.fields.modified.getTime()).toBe(when.getTime());
     expect(read.fields.tags).toEqual(["plain", "two words"]);
+  });
+
+  it("a tag edited before the body arrives never takes the body, and a draft opened early fills when it comes", async () => {
+    const g = await glass("skinny", { title: "Page", text: "base" });
+    expect(g.wiki.wiki.getTiddler("Page")?.fields.text).toBeUndefined();
+    g.wiki.setTiddler({ title: "Page", tags: "kept" });
+    await g.settle();
+    expect((await g.rig.composite.get("Page"))?.tiddler).toMatchObject({ text: "base", tags: "kept" });
+    // A draft opened before the body came fills once it does, and no mark of the page's own reaches the island.
+    const other = await glass("skinny", { title: "Page", text: "base" });
+    other.wiki.wiki.addTiddler(new other.wiki.$tw.Tiddler({ ...other.wiki.wiki.getTiddler("Page")!.fields, title: "Draft of 'Page'", "draft.of": "Page", "draft.title": "Page" }));
+    other.wiki.wiki.getTiddlerText("Draft of 'Page'");
+    await other.settle();
+    expect(other.wiki.wiki.getTiddler("Draft of 'Page'")?.fields.text).toBe("base");
+    expect((await other.rig.composite.get("Draft of 'Page'"))?.tiddler).not.toHaveProperty("_is_skinny");
   });
 
   it("glass-echo-lands-once; CONTROL foreign peer write lands once", async () => {
@@ -134,6 +161,24 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     expect(g.wiki.wiki.getTiddler(alert)).toBeUndefined();
     expect(g.adaptor.unkeptDrafts(), "a draft thrown away holds nothing").toEqual(["Draft of 'Fresh'"]);
     hand.stop();
+    // A whole book saves; past the house's one wall the page answers its own write, since the port would read none.
+    const book = await glass();
+    const chapters = "kalo and rain\n".repeat(70_000);
+    book.wiki.setTiddler({ title: "Book", text: chapters });
+    await book.settle();
+    expect((await book.rig.composite.get("Book"))?.tiddler.text).toBe(chapters);
+    // Another page that opens this wiki shows the whole book, and an edit of its tags carries its body along.
+    const again = await reader(book);
+    expect(again.wiki.wiki.getTiddlerText("Book")).toBeNull();   // the reading asks for it
+    await again.settle();
+    expect((again.wiki.wiki.getTiddler("Book")?.fields.text as string | undefined)?.length, "the book's body follows its title").toBe(chapters.length);
+    const said: string[] = [];
+    book.adaptor.onRefused(result => said.push(`${result.title}: ${result.reason}: ${result.words?.text?.length}`));
+    book.wiki.setTiddler({ title: "Shelf", text: chapters + chapters });
+    await book.settle();
+    expect(said).toEqual([`Shelf: record-too-large: ${chapters.length * 2}`]);
+    expect(book.adaptor.pendingWrites()).toEqual([]);
+    expect(book.sent.filter(msg => msg.type === "port:write"), "the book goes out once").toHaveLength(1);
     const applied = await glass("full", { title: "Page", text: "base" });
     applied.wiki.setTiddler({ title: "Page", text: "accepted" });
     await applied.settle();

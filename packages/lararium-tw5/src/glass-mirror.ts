@@ -1,7 +1,7 @@
 import { standRefusedWords, type RefusedWrite } from "./refused-words.js";
 import { TW5Engine } from "./tw5-vm.js";
 import { MIRROR_TOKEN } from "./glass-token.js";
-import { glassLocalTitle, makeGlassPortAdaptor } from "./glass-port-adaptor.js";
+import { glassLocalTitle, makeGlassPortAdaptor, shownFields } from "./glass-port-adaptor.js";
 import type { GlassPortOptions } from "./glass-port-adaptor.js";
 import type { PortWireRecord } from "@lararium/mesh/record-port";
 import type { GlassDoor } from "./glass-root.js";
@@ -163,7 +163,7 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
       // before TW5 unpacks a plugin or defines a module.
       // THE NALU FORM, as the island's wave zero hands its seed to `bootTw5`: one boot shape, census -> form -> preloads. A port
       // record names no envelope bag (its fields already carry the node's own `$origin-bag`), so the form stamps none.
-      const wikiPreloads: Record<string, unknown>[] = (wikiCensus?.preloaded ?? []).map(record => naluFieldsOf({ title: record.title, record: { tiddler: record.fields } }));
+      const wikiPreloads: Record<string, unknown>[] = (wikiCensus?.preloaded ?? []).map(record => naluFieldsOf({ title: record.title, record: { tiddler: shownFields(record.fields, record.omitted) } }));
       const store = [...census.accepted, ...wikiPreloads];
       await engine.boot({ bytes: options.inputs.coreBytes, sha256: options.inputs.coreCid }, store, MIRROR_TOKEN);
       const tw = engine.$tw;

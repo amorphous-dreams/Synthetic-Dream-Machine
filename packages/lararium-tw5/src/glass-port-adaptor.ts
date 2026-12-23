@@ -1,11 +1,13 @@
 import type { RefusedWrite } from "./refused-words.js";
+import { SKINNY_CARRIER_THRESHOLD } from "@lararium/mesh/content-handle";
 import type { PortIslandToVesselMsg, PortWireRecord, PortWidthName } from "@lararium/mesh/record-port";
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import { naluFieldsOf } from "./nalu-form.js";
 
 export interface GlassWiki {
-  addEventListener(type: "change", listener: (changes: Record<string, unknown>) => void): void;
-  removeEventListener(type: "change", listener: (changes: Record<string, unknown>) => void): void;
+  /** `change` hands the changed titles; `lazyLoad` hands one title. */
+  addEventListener(type: "change" | "lazyLoad", listener: (event: any) => void): void;
+  removeEventListener(type: "change" | "lazyLoad", listener: (event: any) => void): void;
   getTiddler(title: string): { fields: Record<string, unknown>; getFieldStrings?(): Record<string, string> } | undefined;
   addTiddler(tiddler: unknown): void;
   deleteTiddler(title: string): void;
@@ -51,10 +53,15 @@ export interface GlassPortOptions {
    */
   crest?: <T>(run: (land: (change: LarTiddlerChange) => void) => T) => T;
 }
+/** The most one written tiddler weighs on the wire. The house's one size wall reads each field (`SKINNY_CARRIER_THRESHOLD`, a whole
+ *  book of text), so this leaves room for the wire's own escapes and the other fields, and refuses nothing the wall admits in prose. */
+const GLASS_RECORD_BYTES = 4 * SKINNY_CARRIER_THRESHOLD;
+const pastWall = (fields: Readonly<Record<string, string>>): boolean =>
+  Object.values(fields).some((value) => value.length * 3 > SKINNY_CARRIER_THRESHOLD && new TextEncoder().encode(value).length > SKINNY_CARRIER_THRESHOLD);
 /** The one `port:open` a mirror sends, whoever sends it: the boot's handoff (with `boot`) or the adaptor's own open after a reset. */
 export function glassPortOpen(opts: Pick<GlassPortOptions, "portId" | "wikiUri" | "actor" | "width" | "fields" | "localFilter">, boot = false): Record<string, unknown> {
   return { type: "port:open", portId: opts.portId, wikiUri: opts.wikiUri, actor: opts.actor,
-    width: opts.width, edits: true, presence: true, maxRecordBytes: 65536, maxBatchBytes: 262144,
+    width: opts.width, edits: true, presence: true, maxRecordBytes: GLASS_RECORD_BYTES, maxBatchBytes: 262144,
     ...(opts.fields ? { fields: opts.fields } : {}), ...(opts.localFilter ? { localFilter: opts.localFilter } : {}), ...(boot ? { boot: true } : {}) };
 }
 /** True for a title the glass keeps to itself: its own story and history, and the tier-local prefixes. */
@@ -96,11 +103,16 @@ const ownFields = (wiki: GlassWiki, title: string): Record<string, string> | nul
   const own = typeof tiddler.getFieldStrings === "function" ? tiddler.getFieldStrings() : null;
   const fields: Record<string, string> = {};
   for (const [key, value] of Object.entries(own ?? tiddler.fields)) {
-    if (key === "title" || value === undefined) continue;
+    if (key === "title" || value === undefined || (key === "_is_skinny" && value === UNFETCHED)) continue;
     fields[key] = typeof value === "string" ? value : value instanceof Date ? tw5Date(value) : Array.isArray(value) ? tw5List(value) : String(value);
   }
   return fields;
 };
+/** TiddlyWiki's own mark for a tiddler whose text waits elsewhere, in the page's own value: a reader's call for the text fires `lazyLoad`,
+ *  the page fetches the body, and the mark goes. It never crosses the port. */
+const UNFETCHED = "port";
+export const shownFields = (fields: Readonly<Record<string, string>>, missing: readonly string[] = []): Record<string, string> =>
+  ({ ...fields, ...(missing.includes("text") && fields["_is_skinny"] === undefined ? { _is_skinny: UNFETCHED } : {}) });
 const imageOf = (fields: Record<string, string> | null) => JSON.stringify(fields);
 
 /** A glass wiki mirrors port records while its local edits remain optimistic. */
@@ -117,8 +129,17 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const pending = new Map<string, Pending>();
   /** Adopted writes that wait for the first whole snapshot, each with what its title held before it. */
   const adopted = new Map<string, PortWireRecord | null>();
-  const place = (txId: string, record: PortWireRecord): void => { transport.send({ type: "port:write", portId, txId,
-    records: [{ title: record.title, fields: record.fields, ...(record.deleted ? { tombstone: true } : {}) }] }); };
+  const place = (txId: string, record: PortWireRecord): void => {
+    // PAST THE WALL THE PORT READS NO MESSAGE AT ALL, so no answer would come: the page answers its own write, as refused.
+    if (pastWall(record.fields)) { queueMicrotask(() => onMessage({ type: "port:written", portId, txId, status: "refused", applied: [], failed: [record.title], reason: "record-too-large" })); return; }
+    transport.send({ type: "port:write", portId, txId,
+      records: [{ title: record.title, fields: record.fields, ...(record.deleted ? { tombstone: true } : {}), ...unseenOf(record) }] });
+  };
+  /** The fields this page never fetched, which its write must not speak for. */
+  const unseenOf = (record: PortWireRecord): { unseen?: string[] } => {
+    const unseen = record.deleted ? [] : (omitted.get(record.title) ?? []).filter((key) => !Object.hasOwn(record.fields, key));
+    return unseen.length ? { unseen } : {};
+  };
   const settled = new Set<string>();
   const loading = new Map<string, { title: string; generation: number; resolve: (text: string | undefined) => void }>();
   /** THE ONE CALL ON THE PORT (comms-ux 12): each `call` ask in flight, answered by its askId; the island's record-port handler runs it. */
@@ -195,7 +216,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       tag(title, wire);
       // THE NALU FORM below, as the mirror's boot store took it above (`glass-mirror.ts`). The merge with the prior landing and the
       // width's omitted fields stay here: a port record carries a field set cut to the port's width, which no CRDT envelope does.
-      write({ title, record: { tiddler: { ...fields!, title } }, origin });
+      write({ title, record: { tiddler: { ...shownFields(fields!, missing), title } }, origin });
       const readBack = imageOf(ownFields(wiki, title));
       if (readBack !== wire) tag(title, readBack);
       landed.set(title, { ...record, fields: { ...fields! }, omitted: [...missing] });
@@ -233,7 +254,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     pending.set(txId, { title, before: landed.get(title) ?? null, optimistic: image, generation,
       peerGeneration: peerGenerations.get(title) ?? 0, record });
     rememberOwn(title, txId); writesSent++;
-    transport.send({ type: "port:write", portId, txId, records: [{ title, fields: fields ?? {}, ...(fields ? {} : { tombstone: true }) }] });
+    place(txId, record);
   }
   /** The edits that waited behind a write now answered go out as one write of the title's current state. */
   const flushDeferred = (title: string): void => {
@@ -242,6 +263,32 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     sendLocal(title, fields, imageOf(fields), generations.get(title) ?? 0);
   };
   wiki.addEventListener("change", onChange);
+  // THE BODY COMES WHEN SOMEONE READS IT, by TiddlyWiki's own `lazyLoad`: a few asks at a time, one per title.
+  const wanted = new Set<string>();
+  const fetching = new Set<string>();
+  const fetchWanted = (): void => {
+    for (const title of wanted) {
+      if (closed || fetching.size >= 8) return;
+      wanted.delete(title); fetching.add(title); opened.add(title);
+      void loadBody(title).then((text) => { fetching.delete(title); fillDrafts(title, text); fetchWanted(); });
+    }
+  };
+  const onLazyLoad = (title: string): void => {
+    // A draft made before its page's body arrived asks for that page's.
+    const source = omitted.get(title)?.includes("text") ? title : String(wiki.getTiddler(title)?.fields["draft.of"] ?? "");
+    if (!omitted.get(source)?.includes("text") || fetching.has(source)) return;
+    wanted.add(source); fetchWanted();
+  };
+  /** The body lands in a draft that opened without it, where the person has typed none. */
+  const fillDrafts = (title: string, text: string | undefined): void => {
+    const draft = text === undefined ? undefined : (wiki as unknown as { findDraft?(title: string): string | undefined }).findDraft?.(title);
+    const held = draft ? wiki.getTiddler(draft) : undefined;
+    if (held && held.fields["_is_skinny"] === UNFETCHED && !held.fields["text"]) {
+      const { _is_skinny: _mark, ...fields } = held.fields;
+      wiki.addTiddler(new opts.Tiddler({ ...fields, text }));
+    }
+  };
+  wiki.addEventListener("lazyLoad", onLazyLoad);
   // ONE PORT MESSAGE, ONE CREST: a snapshot's records, a changes batch, a refusal's rollback or a held peer entry land together
   // through the engine's door, in the message's own order, so the wiki dispatches the message once.
   const onMessage = (msg: PortIslandToVesselMsg) => {
@@ -279,8 +326,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
           pending.set(txId, { title, before: landed.get(title) ?? null, optimistic: imageOf(fields),
             generation: generations.get(title) ?? 0, peerGeneration: peerGenerations.get(title) ?? 0, record });
           rememberOwn(title, txId);
-          transport.send({ type: "port:write", portId, txId,
-            records: [{ title, fields: fields ?? {}, ...(fields ? {} : { tombstone: true }) }] });
+          place(txId, record);
         }
         repost.clear();
         for (const title of shown) flushDeferred(title);
@@ -455,7 +501,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     closeBody(title: string) { opened.delete(title); },
     openDraft(title: string) { return this.openBody(title); },
     postPresence(beat: number, state?: unknown) { transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat, state }); },
-    close() { if (closed) return; closed = true; wiki.removeEventListener("change", onChange); unsubscribe();
+    close() { if (closed) return; closed = true; wiki.removeEventListener("change", onChange); wiki.removeEventListener("lazyLoad", onLazyLoad); unsubscribe();
       for (const settle of calling.values()) settle({ status: "refused", reason: "port-closed" });
       calling.clear();
       transport.send({ type: "port:close", portId }); },

@@ -841,9 +841,10 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     // So does a draft the house refused: its words would go with the page, so the page keeps them and says which.
     if (standingMirror && mirrorSurface !== shown && standingMirror.pending() === 0) {
       const [draft] = standingMirror.unkept();
+      $("unkept-words").textContent = "";
       if (draft === undefined) letMirrorGo();
-      else set("status", `✗ "${draft}" is saved nowhere but the page you left (${mirrorSurface ?? "its wiki"}). Go back there and copy it or throw it away, then open this wiki.`, "err");
-    }
+      else $("unkept-words").textContent = `"${draft}" is saved nowhere but the page you left (${mirrorSurface ?? "its wiki"}). Go back there and copy it or throw it away, then open this wiki.`;
+    } else if (standingMirror && mirrorSurface === shown) $("unkept-words").textContent = "";
     if (mirrorStanding) return;
     mirrorStanding = true;
     mirrorSurface = shown;

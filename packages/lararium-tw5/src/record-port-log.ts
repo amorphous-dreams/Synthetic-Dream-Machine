@@ -1,4 +1,5 @@
 /** Clockless, in-memory record log for one wiki actor. No store or transport owns this module. */
+import { SKINNY_CARRIER_THRESHOLD } from "@lararium/mesh/content-handle";
 import { shapeId, type PortShape } from "./record-port-projection.js";
 export type { PortShape } from "./record-port-projection.js";
 
@@ -159,7 +160,8 @@ export function validateTx(
     if (size > limits.maxRecordBytes) return { refused: "record-too-large" };
     total += size;
   }
-  if (total > limits.maxBatchBytes) return { refused: "batch-too-large" };
+  // One record answers to its own limit alone; the batch limit bounds many carried together.
+  if (records.length > 1 && total > limits.maxBatchBytes) return { refused: "batch-too-large" };
   return { accepted: true };
 }
 
@@ -167,6 +169,9 @@ export function validateTx(
 export function echoBeforeWritten<T, W>(changes: readonly T[], written: W): Array<T | W> {
   return [...changes, written];
 }
+
+/** How far behind one port may fall before it reopens, and how much past the log holds: several whole books, so one never reads as a lag. */
+export const PORT_LAG_BYTES = 8 * SKINNY_CARRIER_THRESHOLD;
 
 export function createPortLog(options: { readonly bootNonce: string; readonly retainEntries?: number; readonly lagByteBudget: number }) {
   const { bootNonce, lagByteBudget } = options;
@@ -179,6 +184,8 @@ export function createPortLog(options: { readonly bootNonce: string; readonly re
   let snapshotSerial = 0;
   const active = new Map<string, PortSnapshot>();
   const entries: PortEntry[] = [];
+  const weights: number[] = [];   // each held entry's bytes, beside `entries`
+  let heldBytes = 0;
   const ledger = createTxLedger();
 
   const cursorOf = (shape: PortShape, seq: number): string => {
@@ -187,9 +194,14 @@ export function createPortLog(options: { readonly bootNonce: string; readonly re
   };
   const compact = (): void => {
     const wantedFloor = Math.max(0, headSeq - retainEntries);
-    const newFloor = Math.min(wantedFloor, ...[...active.values()].map(snapshot => snapshot.baseSeq));
-    while (entries.length && entries[0]!.seq <= newFloor) entries.shift();
-    floorSeq = newFloor;
+    const open = Math.min(headSeq, ...[...active.values()].map(snapshot => snapshot.baseSeq));
+    let floor = Math.min(wantedFloor, open);
+    // A resume past the lag budget answers a reset, so a past heavier than the budget serves nobody: a book typed in lets its old drafts go.
+    for (let i = 0, bytes = heldBytes; bytes > lagByteBudget && i < entries.length - 1 && entries[i]!.seq <= open; i++) {
+      bytes -= weights[i]!; floor = Math.max(floor, entries[i]!.seq);
+    }
+    while (entries.length && entries[0]!.seq <= floor) { entries.shift(); heldBytes -= weights.shift()!; }
+    floorSeq = Math.max(floorSeq, floor);
   };
   const reset = (reason: ResetReason) => ({ reset: { reason, floorSeq, headSeq } });
 
@@ -214,6 +226,8 @@ export function createPortLog(options: { readonly bootNonce: string; readonly re
       for (const [index, record] of records.entries()) {
         const entry: PortEntry = { title: record.title, fields: { ...record.fields }, ...(record.deleted ? { deleted: true } : {}), seq: ++headSeq, causedBy: [...causes[index]!] };
         entries.push(entry);
+        const weight = portBytes(entry);
+        weights.push(weight); heldBytes += weight;
         for (const snapshot of active.values()) for (const chunk of snapshot.chunks) {
           const index = chunk.records.findIndex((item) => item.title === entry.title);
           if (index >= 0) chunk.records.splice(index, 1);
