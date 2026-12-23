@@ -5,14 +5,14 @@
  * intents out. No process spawns and no clock ticks. A scripted child answers the frames the seat hands it.
  */
 import { describe, expect, test } from "vitest";
-import { HEARTH_SLEEPS, OUTCOME_UNKNOWN, VESSEL_LOCKED, iris, type IrisEffect, type IrisEvent, type IrisFrame } from "../src/iris.js";
+import { readShelf, HEARTH_SLEEPS, OUTCOME_UNKNOWN, VESSEL_LOCKED, iris, type IrisEffect, type IrisEvent, type IrisFrame, type IrisShelf } from "../src/iris.js";
 
 const INIT_PARAMS = { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "fixture-client", version: "1" } };
 const tool = (name: string) => ({ name, description: `the ${name} door`, inputSchema: { type: "object" } });
 
 /** A seat with a scripted child beside it. The child answers `initialize` and `tools/list`, and holds every other request open. */
-function fixture(firstTools: readonly string[] = ["status", "recall"]) {
-  const seat = iris();
+function fixture(firstTools: readonly string[] = ["status", "recall"], shelf: IrisShelf | null = null) {
+  const seat = iris(shelf);
   const seen = { client: [] as IrisFrame[], child: [] as IrisFrame[], effects: [] as IrisEffect[] };
   let tools = firstTools, up = false;
   const answer = (frame: IrisFrame): IrisFrame | null => {
@@ -615,5 +615,65 @@ describe("a second content block", () => {
     const sent = toChild(f.client({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "status" } }))[0]!;
     const content = [{ type: "text", text: "the answer" }, { type: "text", text: "Iris's ewer pours what moved" }];
     expect(toClient(f.child({ jsonrpc: "2.0", id: sent["id"], result: { content } }))).toEqual([{ jsonrpc: "2.0", id: 9, result: { content } }]);
+  });
+});
+
+describe("the shelf: a new session reads its doors at once", () => {
+  const shelf: IrisShelf = { greeting: { protocolVersion: "2025-06-18", capabilities: {}, serverInfo: { name: "kept", version: "1" } }, discovery: null, tools: ["status", "recall"].map(tool) };
+  const hello = (f: ReturnType<typeof fixture>) => {
+    f.step({ type: "start" });
+    const greeted = toClient(f.client({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT_PARAMS }));
+    f.client({ jsonrpc: "2.0", method: "notifications/initialized" });
+    return [...greeted, ...toClient(f.client({ jsonrpc: "2.0", id: 2, method: "tools/list" }))];
+  };
+  const shelves = (effects: readonly IrisEffect[]) => effects.flatMap((e) => (e.type === "shelf" ? [e.shelf] : []));
+  const pour = { jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "status", arguments: {} } };
+
+  test("greeting and tools answer before any child stands; CONTROL: a seat with no shelf holds both", () => {
+    expect(hello(fixture(undefined, shelf))).toMatchObject([{ id: 1, result: { serverInfo: { name: "kept" } } }, { id: 2, result: { tools: [{ name: "status" }, { name: "recall" }] } }]);
+    expect(hello(fixture())).toEqual([]);
+  });
+
+  test("a child already up when the shelved greeting answers still reads its own handshake", () => {
+    const f = fixture(undefined, shelf);
+    f.step({ type: "start" }); f.up();
+    f.client({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT_PARAMS });
+    expect(f.seat.state()).toBe("standing");
+  });
+
+  test("a child with other tools draws one notice and one shelf; the same child draws neither again", () => {
+    const f = fixture(undefined, shelf);
+    hello(f);
+    const moved = f.up(["status", "weigh"]);
+    expect(toClient(moved)).toEqual([{ jsonrpc: "2.0", method: "notifications/tools/list_changed" }]);
+    expect(shelves(moved)).toHaveLength(1);
+    const kept = readShelf(JSON.parse(JSON.stringify(shelves(moved)[0])));
+    expect(kept?.tools).toMatchObject([{ name: "status" }, { name: "weigh" }]);
+    f.down();
+    expect(shelves(f.up())).toEqual([]);
+    const next = fixture(["status", "weigh"], kept);
+    hello(next);
+    expect(shelves(next.up())).toEqual([]);
+  });
+
+  test("a call made while the first child rises reaches it once it stands; a cancelled one never does", () => {
+    const f = fixture(undefined, shelf);
+    hello(f);
+    expect(toClient(f.client(pour))).toEqual([]);
+    f.client({ ...pour, id: 8 });
+    f.client({ jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 8 } });
+    expect(toChild(f.up()).filter((x) => x["method"] === "tools/call")).toHaveLength(1);
+  });
+
+  test("the first child's fall answers the waiting call `hearth-sleeps`, and later calls never wait", () => {
+    const f = fixture(undefined, shelf);
+    hello(f);
+    f.client(pour);
+    expect(errorText(toClient(f.down())[0])).toBe(HEARTH_SLEEPS);
+    expect(errorText(toClient(f.client({ ...pour, id: 9 }))[0])).toBe(HEARTH_SLEEPS);
+  });
+
+  test("bytes that hold no whole shelf read as none", () => {
+    for (const bad of [null, [], {}, { tools: [] }, { tools: [{ name: "a" }] }, { greeting: {}, tools: [{}] }]) expect(readShelf(bad)).toBeNull();
   });
 });
