@@ -12,7 +12,7 @@
  * `GITHUB_TOKEN` or `GH_TOKEN`, where set, rides as the bearer; unset, the read spends GitHub's anonymous allowance.
  */
 import { execFileSync } from "node:child_process";
-import { accessSync, constants, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { accessSync, constants } from "node:fs";
 import { delimiter, join } from "node:path";
 
 /** The `owner/repo` an origin URL names (ssh or https), or null. Pure. */
@@ -81,43 +81,10 @@ export function curlGet(path, { env = process.env, exec = execFileSync } = {}) {
 }
 
 /**
- * WHAT A FINISHED RUN SAID RESTS ON DISK (lar:///ha.ka.ba/kina/stale-sweeps-spend-the-ci-allowance): a finished job's annotations and
- * a red run's whole reading never change, so GitHub gets asked for each once, and an hour the allowance cuts short still counts.
- * Entries rest as `<kind>-<id>.json` beside the forge's benches; the highest ids stay, `most` of them. Off the forge it holds nothing.
- * A disk that refuses costs one more ask, never a reading.
- */
-export function finishedAnswers({ home = "/forge/benches", most = 600 } = {}) {
-  const dir = existsSync(home) ? join(home, ".ci-read") : null;
-  return {
-    get(name) { try { return dir && JSON.parse(readFileSync(join(dir, `${name}.json`), "utf8")); } catch { return null; } },
-    put(name, value) {
-      if (!dir) return;
-      try {
-        mkdirSync(dir, { recursive: true });
-        const at = join(dir, `${name}.json`), part = `${at}.${process.pid}.part`;
-        writeFileSync(part, JSON.stringify(value)); renameSync(part, at);
-        const idOf = (file) => Number(/^[a-z]+-(\d+)/.exec(file)?.[1] ?? 0);
-        for (const old of readdirSync(dir).sort((a, b) => idOf(b) - idOf(a)).slice(most)) rmSync(join(dir, old), { force: true });
-      } catch { /* the next ask pays again */ }
-    },
-  };
-}
-
-/** `get`, asking for one job's annotations once. A rerun's jobs carry ids of their own, so an id's answer stands. */
-export const askOnce = (get = curlGet, kept = finishedAnswers()) => (path) => {
-  const job = /\/check-runs\/(\d+)\/annotations\b/.exec(path)?.[1];
-  const held = job ? kept.get(`notes-${job}`) : null;
-  if (held) return held;
-  const body = get(path);
-  if (job) kept.put(`notes-${job}`, body);
-  return body;
-};
-
-/**
  * An `sh(cmd, args)` that answers `gh` over REST and every other command through `fallback`. The repository reads off
  * `git remote get-url origin` (through `fallback`), once.
  */
-export function restSh(fallback, { get = askOnce() } = {}) {
+export function restSh(fallback, { get = curlGet } = {}) {
   let repo = null;
   const workflows = new Map();
   const workflowId = (name) => {
