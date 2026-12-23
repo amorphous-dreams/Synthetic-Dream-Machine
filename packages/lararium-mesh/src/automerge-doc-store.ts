@@ -244,7 +244,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       this._foldContainers(remapped);
       this._surfaceConflicts(remapped);
       // This store's own delete sat over everything it held, so it asks no history.
-      if (own === undefined) this._surfaceUnseen(remapped, patchInfo?.before);
+      if (own === undefined) this._surfaceUnseen(remapped.map((p) => p.path.length === 1 ? p.path[0] : undefined), patchInfo?.before);
     };
     handle.on("change", this._onChange);
   }
@@ -365,20 +365,19 @@ export class AutomergeDocStore implements LarTiddlerStore {
    * The history gets read only here: a wave that drops no record this store holds decodes nothing. Every device that held the same words
    * raises the same draft under the same title, for the title names the words.
    */
-  private _surfaceUnseen(patches: ReadonlyArray<{ path: unknown[] }>, before: LarDoc | undefined): void {
+  private _surfaceUnseen(titles: Iterable<unknown>, before: LarDoc | undefined, since?: readonly string[]): void {
     const after = this.handle.doc();
     if (this._draftListeners.size === 0 || !before || !after) return;
     const lost = new Map<string, { readonly id: string; readonly record: LarTiddlerRecord }>();
-    for (const { path } of patches) {
-      const title = path[0];
-      if (path.length !== 1 || typeof title !== "string" || lost.has(title)) continue;
+    for (const title of titles) {
+      if (typeof title !== "string" || lost.has(title)) continue;
       const raw = ownEntry(before.tiddlers, title), id = raw ? getObjectId(raw) : null, record = id ? _standing(before.tiddlers, title) : null;
       if (!id || !record || record.meta?.deleted === true) continue;
       const stands = hasOwnEntry(after.tiddlers, title) ? Object.values(getConflicts(after.tiddlers as never, title as never) ?? { only: after.tiddlers[title] }) : [];
       if (!stands.some((value) => value !== null && typeof value === "object" && getObjectId(value) === id)) lost.set(title, { id, record });
     }
     if (lost.size === 0) return;
-    const arrived = getChangesSince(after, getHeads(before)).map((bytes) => decodeChange(bytes));
+    const arrived = getChangesSince(after, (since as string[] | undefined) ?? getHeads(before)).map((bytes) => decodeChange(bytes));
     const arrivedHashes = new Set(arrived.map((change) => change.hash));
     const tiddlersId = getObjectId(before.tiddlers);
     const missedBy = new Map<string, ReturnType<typeof decodeChange>[]>();
@@ -410,6 +409,20 @@ export class AutomergeDocStore implements LarTiddlerStore {
       }) });
       for (const fn of this._draftListeners) void fn({ title, bag: this.bagId, drafts: [draft], namesWords: true });
     }
+  }
+
+  /**
+   * THE SAME READ FOR A DOCUMENT THAT MOVED WHILE NO STORE STOOD OVER IT: from `heads`, where a reader last stood, to now. A span that
+   * drops no title answers off its ops alone; heads this document never held name no span.
+   */
+  surfaceUnseenSince(heads: readonly string[]): void {
+    const after = this.handle.doc();
+    if (this._draftListeners.size === 0 || !after) return;
+    const since = heads.filter((head) => hasHeads(after, [head]));
+    if (since.length === 0) return;
+    const tiddlersId = getObjectId(after.tiddlers), dropped = new Set<string>();
+    for (const bytes of getChangesSince(after, since)) for (const op of decodeChange(bytes).ops) if (op.obj === tiddlersId && op.pred?.length) dropped.add(String(op.key));
+    if (dropped.size > 0) this._surfaceUnseen(dropped, this._docAt(since), since);
   }
 
   /** Register a projection. One that reads surfaced drafts (`ParallelDraftsReader`) hears this store's

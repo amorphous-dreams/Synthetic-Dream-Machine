@@ -178,6 +178,14 @@ export function mountDiskProjection(
   // until the vessel answers that those heads rest in its sealed rest (`rest:heads`).
   const heads = islandHeadsAsker();
   const syncedTree = new SyncedTree(syncedTreeDir(larProjectionCheckpointDir()), heads === null ? {} : { rests: heads.rests, rested: heads.rested });   // runtime → <root>/hearth/checkpoints
+  // THE WIKI WAKES: the bases name the heads each document last stood at here, so a delete that arrived while no island stood gives back
+  // the words it never saw. This reads before the projector's first pass forgets the dropped carriers' bases.
+  const bases = syncedTree.entries();
+  for (const { bagId } of mirrors) {
+    const store = ctx.composite.storeForBag(bagId) as { readonly documentId?: string; surfaceUnseenSince?: (heads: readonly string[]) => void } | null;
+    if (!store?.documentId || !store.surfaceUnseenSince) continue;
+    store.surfaceUnseenSince([...new Set(bases.filter((entry) => entry.bagId === bagId && entry.base.doc === store.documentId).flatMap((entry) => entry.base.heads ?? []))]);
+  }
   const projector = new LarDiskProjector({
   mirrors,
   // THE ROAD'S WAVE leaves through the island's own port, which names it by the wiki; the herm stands none. A mount that

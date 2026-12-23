@@ -225,6 +225,26 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     }
   });
 
+  test("met while nobody listened reads the same from the heads last stood at; a span that drops nothing, or heads never held, raise nothing", async () => {
+    const { a, b, ha, hb } = twoPeers();
+    await a.put(rec("base", "Root"), origin); hb.merge(ha);
+    await a.put(rec("from Alice", "Alice"), origin);
+    const slept = (await a.getHeads())!;
+    await b.put({ tiddler: { title: "other", text: "a wave that drops nothing" } }, origin); ha.merge(hb);
+    const raised: LarTiddlerRecord[] = [];
+    a.onParallelDrafts((change) => { raised.push(...change.drafts); });
+    a.surfaceUnseenSince(slept);
+    expect(raised).toEqual([]);
+    await del(b, hb);
+    const woken = new AutomergeDocStore(ha, "bag-a");
+    ha.merge(hb); raised.length = 0;
+    woken.onParallelDrafts((change) => { raised.push(...change.drafts); });
+    woken.surfaceUnseenSince(["0".repeat(64)]);
+    expect(raised).toEqual([]);
+    woken.surfaceUnseenSince([...slept, "0".repeat(64)]);
+    expect(raised.map((d) => d.tiddler.text)).toEqual(["from Alice"]);
+  });
+
   test("ten devices that hold the same words write one title with the same record", async () => {
     const { ha } = await (async () => { const r = twoPeers(); await r.a.put(rec("base", "Root"), origin); return r; })();
     const repo = new Repo({ network: [] });
