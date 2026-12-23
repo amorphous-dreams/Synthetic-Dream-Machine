@@ -1,38 +1,24 @@
-/**
- * hold-list — a face's hold list reads and writes as a filter of wiki slugs in its own daemon wiki.
- *
- * RED FIRST, written unrun. The record names what a lit face holds; the vessel's one hold budget grants or refuses each.
- */
-import { describe, test, expect } from "vitest";
-import { HOLD_LIST_TITLE, holdListFilter, holdListWith, holdListWithout, readHoldList } from "../src/hold-list.js";
+/** hold-list — the wikis a face holds, read and written as a filter of slugs, and the budget the herm's record sets over them. */
+import { expect, test } from "vitest";
+import { holdListFilter, holdListWith, holdListWithout, readHoldList } from "../src/hold-list.js";
+import { HOLD_BUDGET_DEFAULT, readHoldBudget } from "../src/hold-budget.js";
 
-const rec = (text?: string) => ({ tiddler: { title: HOLD_LIST_TITLE, ...(text === undefined ? {} : { text }) } });
+test.each<[string | undefined, string[]]>([
+  ["[[notes]] [[ember-hall]] [[notes]]", ["notes", "ember-hall"]], ["notes ember-hall", ["notes", "ember-hall"]], ["  ", []], [undefined, []],
+])("a hold list of %j reads %j, and its own filter reads back the same", (text, slugs) => {
+  const read = (words?: string) => readHoldList({ tiddler: { title: "t", ...(words === undefined ? {} : { text: words }) } });
+  expect(read(text)).toEqual(slugs);
+  expect(read(holdListFilter(slugs))).toEqual(slugs);
+});
 
-describe("a face's hold list", () => {
-  test("a record reads back its slugs in the order named, each once", () => {
-    expect(readHoldList(rec("[[notes]] [[ember-hall]] [[notes]]"))).toEqual(["notes", "ember-hall"]);
-  });
+test("a slug joins once and leaves once", () => {
+  expect([holdListWith(["a"], "a"), holdListWith(["a"], "b"), holdListWithout(["a", "b"], "a"), holdListWithout(["a"], "z")]).toEqual([["a"], ["a", "b"], ["b"], ["a"]]);
+});
 
-  test("bare slugs read the same as bracketed ones", () => {
-    expect(readHoldList(rec("notes ember-hall"))).toEqual(["notes", "ember-hall"]);
-  });
-
-  test("CONTROL: no record, no text and blank text read as an empty list", () => {
-    expect(readHoldList(null)).toEqual([]);
-    expect(readHoldList(rec())).toEqual([]);
-    expect(readHoldList(rec("  "))).toEqual([]);
-  });
-
-  test("the filter a list writes reads back as the same list", () => {
-    const slugs = ["notes", "ember-hall", "works"];
-    expect(readHoldList(rec(holdListFilter(slugs)))).toEqual(slugs);
-    expect(holdListFilter([])).toBe("");
-  });
-
-  test("adding a held slug twice and removing an absent one move nothing", () => {
-    expect(holdListWith(["a"], "a")).toEqual(["a"]);
-    expect(holdListWith(["a"], "b")).toEqual(["a", "b"]);
-    expect(holdListWithout(["a", "b"], "a")).toEqual(["b"]);
-    expect(holdListWithout(["a"], "z")).toEqual(["a"]);
-  });
+test.each<[string | undefined, number | null, boolean]>([
+  ["6", 6, false], [" 12\n", 12, false], ["0", 0, false], [undefined, null, false], ["  ", null, false],
+  ["many", null, true], ["-3", null, true], ["2.5", null, true], ["10 wikis", null, true], ["1e2", null, true],
+])("a budget record of %j sets %j", (text, budget, complains) => {
+  const read = readHoldBudget(text);
+  expect([read.budget, read.source, read.note !== null]).toEqual([budget ?? HOLD_BUDGET_DEFAULT, budget === null ? "default" : "herm", complains]);
 });

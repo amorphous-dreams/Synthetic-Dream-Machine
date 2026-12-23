@@ -679,8 +679,7 @@ export class CompositeStore implements LarTiddlerStore {
    *
    * Equivalent to getLive() but carries the source bag for operator-visible
    * coordinate surface. The CSS DevTools Computed-panel analog at the data
-   * layer; consumers surface origin-bag in the read path (IslandAdaptor +
-   * getOriginBag).
+   * layer; consumers surface origin-bag in the read path (IslandAdaptor).
    *
    * Residency Model — **kāpae semantics**: tombstone in a
    * higher-priority bag stops the cascade and returns null. Anti-pattern #3

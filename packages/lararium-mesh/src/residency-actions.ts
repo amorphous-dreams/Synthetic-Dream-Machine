@@ -31,9 +31,6 @@
  * Source:  packages/lararium-mesh/src/residency-actions.ts
  */
 
-import {
-  VERB_URI_PREFIX,
-} from "./verb-tiddler.js";
 import type { Verb } from "./verb-tiddler.js";
 import { mintRandomId } from "./entropy-door.js";
 
@@ -353,76 +350,6 @@ export function newChangeId(): string {
   return mintRandomId();
 }
 
-// ── Args field encoding ────────────────────────────────────────────────────
-//
-// ResidencyAction fields use camelCase (TypeScript convention).
-// Verb.args fields use kebab-case (tiddler field convention).
-// Mapping:
-//   title       <-> "title"
-//   fromBag     <-> "from-bag"
-//   toBag       <-> "to-bag"
-//   bag         <-> "bag"
-//   sourceUri   <-> "source-uri"
-//   changeId    <-> "change-id"
-
-interface ResidencyArgs {
-  readonly title?:       string;
-  readonly "from-bag"?:  string;
-  readonly "to-bag"?:    string;
-  readonly bag?:         string;
-  readonly "source-uri"?: string;
-  readonly "change-id"?:  string;
-  readonly shadow?:      true;
-  readonly carriers?:    readonly LoadCarrier[];
-  readonly plane?:       "catalog" | "floor";
-}
-
-/** Encode a ResidencyAction's verb-specific fields into the JSON args bag. */
-export function encodeResidencyArgs(action: ResidencyAction): ResidencyArgs {
-  switch (action.verb) {
-    case "ADD":
-    case "COPY":
-    case "MOVE":
-      return {
-        ...(action.title !== undefined ? { title: action.title } : {}),
-        "from-bag":   action.fromBag,
-        "to-bag":     action.toBag,
-        "change-id":  action.changeId,
-        ...(action.verb === "MOVE" && action.shadow === true ? { shadow: true as const } : {}),
-      };
-    case "CLEAR":
-    case "DROP":
-      return { bag: action.bag };
-    case "CREATE":
-      return { bag: action.bag, plane: action.plane };
-    case "LOAD":
-      return {
-        "source-uri": action.sourceUri,
-        "to-bag":     action.toBag,
-        "change-id":  action.changeId,
-        ...(action.carriers ? { carriers: action.carriers } : {}),
-      };
-    case "INGEST":
-      return {
-        "source-uri": action.sourceUri,
-        "to-bag":     action.toBag,
-        "change-id":  action.changeId,
-        carriers:     action.carriers,
-        ...(action.deletions ? { deletions: action.deletions } : {}),
-        ...(action.kapae ? { kapae: action.kapae } : {}),
-        ...(action.unattended === true ? { unattended: true } : {}),
-        ...(action.face !== undefined ? { face: action.face } : {}),
-        ...(action.writer === "disk" ? { writer: "disk" } : {}),
-      };
-    default: {
-      // Exhaustiveness guard: a new ResidencyAction variant that lands here without a case
-      // above fails to COMPILE (never-typed), rather than silently falling through undefined.
-      const _exhaustive: never = action;
-      throw new Error(`encodeResidencyArgs: unhandled ACTION verb ${(_exhaustive as ResidencyAction).verb}`);
-    }
-  }
-}
-
 // ── Parser ─────────────────────────────────────────────────────────────────
 
 
@@ -608,13 +535,3 @@ export function parseResidencyAction(inv: Verb): ResidencyAction | null {
   return { ...base, verb: "LOAD", sourceUri, toBag, changeId, ...(carriers ? { carriers } : {}) };
 }
 
-// ── URI predicates (compose with verb-tiddler URI grammar) ─────────────────
-
-/**
- * Recognise a tiddler URI that MAY carry an ACTION verb. The URI alone does
- * not confirm ACTION semantics — the tiddler's `verb` field decides. Use this
- * predicate to short-circuit obviously-non-action titles before parse.
- */
-export function isResidencyActionUri(title: string): boolean {
-  return title.startsWith(VERB_URI_PREFIX);
-}
