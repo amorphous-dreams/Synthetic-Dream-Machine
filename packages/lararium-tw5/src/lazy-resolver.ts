@@ -114,7 +114,7 @@ export function floorCidOf(fields: Readonly<Record<string, unknown>>): string | 
 }
 
 /**
- * HYDRATE A FLOOR HEADER: open the envelope `$floor-cid` names through `resolveByCid`, verify it by CID and title, and answer the
+ * HYDRATE A FLOOR HEADER: open the envelope `$floor-cid` names through `resolveByCid`, verify it by CID, and answer the
  * header's fields with the envelope's `text` spliced in and the VM-only markers dropped. A record that names no envelope answers
  * as it came; a PENDING envelope (no bytes) answers null, and so do bytes that fail their CID (logged, never spliced).
  */
@@ -129,10 +129,7 @@ export async function hydrateFloorFields<F extends Readonly<Record<string, unkno
     console.error(`[lazy-resolver] floor envelope fault for ${String(fields["title"])}: ${error instanceof Error ? error.message : String(error)}`);
     return null;
   }
-  if (record.tiddler.title !== fields["title"]) {
-    console.error(`[lazy-resolver] floor envelope ${cid} names "${record.tiddler.title}", not "${String(fields["title"])}"`);
-    return null;
-  }
+  // THE CID NAMES THE BODY, never the title: a draft, a clone or a rename made before the body came carries its source's CID.
   const text = record.tiddler.text;
   return { ...withoutFloorMarkers(fields), ...(typeof text === "string" ? { text } : {}) };
 }
