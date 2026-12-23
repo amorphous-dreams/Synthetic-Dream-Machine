@@ -199,7 +199,6 @@ interface ActivationPlan {
 interface ColdSlot {
   temperature: "anu";
   wikiId:      string;
-  cooledAt:   number;
 }
 
 type Slot = IslandSlot | ColdSlot;
@@ -394,10 +393,6 @@ export interface VesselIslandPoolCoreOptions {
   maxMountFailures?: number;
 }
 
-// The cold-slot `cooledAt` below is THIS PROCESS'S OWN local resource-pressure bookkeeping — never
-// persisted, never compared across a restart — so it reads `performance.now()` rather than `Date.now()`:
-// a wall-clock set-back/set-forward cannot move it.
-//
 // The intensity cap (MaxR/MaxT) bounds restart storms on a deterministically failing mount, by count.
 const MAX_MOUNT_FAILURES          = 3;
 
@@ -630,7 +625,7 @@ export class VesselIslandPoolCore {
   /**
    * THE KEPT SPEC MOVES (a seat, a share, a layer minted since): the wiki's next mount reads `spec`, and an island standing
    * on other grants goes down and mounts again on these. The calls already parked on it answer first, a call placed from
-   * then on waits for the new island, and the teardown settles every write the old one owes before it leaves. A wiki this pool
+   * then on waits for the new island, and the teardown settles every write the leaving one owes before it leaves. A wiki this pool
    * never learned keeps nothing. Where no new island stands, this throws and names the wiki down; a pinned or held wiki gets a
    * second mount first.
    */
@@ -1202,7 +1197,7 @@ export class VesselIslandPoolCore {
     workerSlot.worker.terminate();
     // A session's island never cools for a later reference to wake: its lease drops with it.
     if (workerSlot.surface) this._slots.delete(wikiId);
-    else this._slots.set(wikiId, { temperature: "anu", wikiId, cooledAt: performance.now() });
+    else this._slots.set(wikiId, { temperature: "anu", wikiId });
     // Every call still parked on this island rejects by name: no caller waits out a lease that dropped.
     for (const [requestId, pending] of [...this._pendingWikiVerbs]) {
       if (pending.key !== wikiId) continue;
@@ -1414,11 +1409,6 @@ export class VesselIslandPoolCore {
   isPinned(wikiId: string): boolean {
     const slot = this._slots.get(wikiId);
     return slot?.temperature === "wela" ? slot.pinned : false;
-  }
-
-  coldSince(wikiId: string): number | null {
-    const slot = this._slots.get(wikiId);
-    return slot?.temperature === "anu" ? slot.cooledAt : null;
   }
 
   /**

@@ -4685,6 +4685,7 @@ async function prepareNodeBootOn(
     const daemonAuthNow = (joinedFaces: readonly JoinedFaceAuth[]) => ({
       ...(joinedFaces.length ? { joinedFaces } : {}),
       placeVerifyingKey: vesselIdentity.verifyingKey,
+      stand: floorBoot,
       archiveOpens:         opens,
       ...(activeAtom && atomSeed ? { atom: { seed: Buffer.from(atomSeed).toString("hex"), key: activeAtom.key } } : {}),
       // The face pins ride CONDITIONALLY — a place at the floor carries none, and writing them as

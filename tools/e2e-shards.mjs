@@ -219,14 +219,15 @@ export function evaluateMergeGate({ shardCount, shardReports, trackedFiles }) {
  * set's heaviest files can all land in one shard (measured: 21.6 min against 11.9 min). This deals them by weight:
  * heaviest first, each to the lightest shard so far. `weights` maps a file's name under `e2e/` to seconds; a file
  * with no vector weighs the median of the vectors, so a new file lands somewhere lawful before anyone measures it.
+ * `carried` maps a shard to the seconds a companion set already spends there, so that shard takes fewer files.
  * Pure and order-free: every shard's runner computes the same deal from the same tracked list.
  */
-export function shardFiles({ files, weights = {}, shards, shard }) {
+export function shardFiles({ files, weights = {}, shards, shard, carried = {} }) {
   const known = Object.values(weights).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
   const median = known.length > 0 ? known[Math.floor(known.length / 2)] : 60;
   const weigh = (f) => weights[relativeToE2eDir(f)] ?? median;
   const order = [...files].sort((a, b) => weigh(b) - weigh(a) || (a < b ? -1 : 1));
-  const loads = Array(shards).fill(0);
+  const loads = Array.from({ length: shards }, (_, i) => carried[i + 1] ?? 0);
   const dealt = Array.from({ length: shards }, () => []);
   for (const f of order) {
     const at = loads.indexOf(Math.min(...loads));
@@ -305,9 +306,11 @@ function cliShardFiles(args) {
     process.exitCode = 1;
     return;
   }
-  const weights = JSON.parse(readFileSync(new URL("./e2e-shard-weights.json", import.meta.url), "utf8"))[set.name] ?? {};
+  const table = JSON.parse(readFileSync(new URL("./e2e-shard-weights.json", import.meta.url), "utf8"));
+  const weights = table[set.name] ?? {};
+  const carried = Object.fromEntries(E2E_SETS.filter((s) => s.companion?.of === set.name).map((s) => [s.companion.shard, table._companions?.[s.name] ?? 0]));
   const files = trackedE2eFiles(repoRoot, set.trackedGlob);
-  for (const f of shardFiles({ files, weights, shards: set.shards, shard })) console.log(f.startsWith(`${set.dir}/`) ? f.slice(set.dir.length + 1) : f);
+  for (const f of shardFiles({ files, weights, shards: set.shards, shard, carried })) console.log(f.startsWith(`${set.dir}/`) ? f.slice(set.dir.length + 1) : f);
 }
 
 /** `annotate --report <file> [--repo-root <dir>]`: one `::error` annotation per failing test of a shard's JSON report (GITHUB_ACTIONS only); the exit code stays 0. */

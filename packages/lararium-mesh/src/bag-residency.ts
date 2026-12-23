@@ -346,13 +346,6 @@ export class BagStowage {
     return true;
   }
 
-  /** Drops the handle, cooling a bag to anu. Named for the RECLAIM it performs, and it records that
-   *  cause: an eviction frees this vessel's memory and says nothing about whether the grain is fed.
-   *  Reach for `cool(url, "unfed")` when the grain genuinely went without an offering. */
-  async evict(url: BagUrl, cause: CoolingCause = "reclaimed"): Promise<boolean> {
-    return this.cool(url, cause);
-  }
-
   /** Count of UNPINNED wela (live) grains of a type. Pinned grains are exempt from
    *  cooling and do NOT count against the cap (preserves pre-collapse semantics where
    *  `_hot` excluded pinned). The per-type cap bounds this number. */

@@ -117,7 +117,7 @@ export async function standMirror(options: {
     mirror!.reopen({ transport: transportFor(generation), portId: crypto.randomUUID(), width: "skinny" });
     emit({ type: "stepped", width: "skinny", why });
   };
-  /** The island left and its wiki stands again: a fresh open on the same engine, carrying every write the old island never answered. */
+  /** The island left and its wiki stands again: a fresh open on the same engine, carrying every write the island left unanswered. */
   const reopenHere = (why: string): void => {
     generation += 1;
     mirror!.reopen({ transport: transportFor(generation), portId: crypto.randomUUID(), width });

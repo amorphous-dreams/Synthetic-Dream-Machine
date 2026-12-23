@@ -26,7 +26,7 @@ import { daemonFaceCanonBag, wikiSlotUri } from "./wiki-recipe.js";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { type SealedBag } from "./sealed-rest.js";
 import { documentIdOfUrl } from "./document-id.js";
-import { ownEntry, type StoredTiddlers } from "./stored-value.js";
+import { ownEntry, plainField, type StoredTiddlers } from "./stored-value.js";
 
 /** Every tiddler of the floor's registry rests under this prefix of the place's daemon document. */
 export const FLOOR_REGISTRY_ROOT = `${DAEMON_BAG_ID}/floor/`;
@@ -37,6 +37,15 @@ export const FLOOR_REGISTRY_ROOT = `${DAEMON_BAG_ID}/floor/`;
  * the floor's rest key, on every vessel class, and waits held from its announce until the daemon document names it.
  */
 export const FLOOR_SLOT_ROOT = `${FLOOR_REGISTRY_ROOT}slot/`;
+/**
+ * THE FLOOR DOCUMENTS A FACE LIFTED (`floor/lifted/<group>/<documentId>`): each names that document until a later stand of the
+ * vessel burns it. The floor slot it left stands free, so no mount and no other face reaches the document by that slot. Its
+ * `floor-slot` field (`<slug>/<kind>`) keeps the document filed under the floor's rest key; a document no floor slot named
+ * carries none and files nowhere here.
+ */
+export const FLOOR_LIFTED_ROOT = `${FLOOR_REGISTRY_ROOT}lifted/`;
+/** The floor tiddler naming a floor document `group` lifted. */
+export function floorLiftedTitle(group: string, documentId: string): string { return `${FLOOR_LIFTED_ROOT}${encodeURIComponent(group)}/${documentId}`; }
 /** The daemon wiki's own floor device slots (`floor/daemon-slot/<kind>`): its working, draft and personal memory with no face. */
 export const FLOOR_DAEMON_SLOT_ROOT = `${FLOOR_REGISTRY_ROOT}daemon-slot/`;
 /** The floor tiddler naming the daemon wiki's floor `kind` device slot. */
@@ -201,8 +210,8 @@ export function deviceDaemonDocs(io: {
           const kind = title.slice(FLOOR_DAEMON_SLOT_ROOT.length);
           if (!kind || kind.includes("/")) continue;
           moved = file(documentId, wikiSlotUri("daemon", kind as never), { kind: "floor" }) || moved;
-        } else if (title.startsWith(FLOOR_SLOT_ROOT)) {
-          const named = floorSlotOf(title);
+        } else if (title.startsWith(FLOOR_SLOT_ROOT) || title.startsWith(FLOOR_LIFTED_ROOT)) {
+          const named = floorSlotOf(title.startsWith(FLOOR_SLOT_ROOT) ? title : `${FLOOR_SLOT_ROOT}${String(plainField(record, "floor-slot") ?? "")}`);
           if (!named) continue;
           // `canon` names the wiki's own canon bag (`bags/<slug>`); every other kind names that wiki slot.
           moved = file(documentId, named.kind === "canon" ? bagUri(named.slug) : wikiSlotUri(named.slug, named.kind as never), { kind: "floor" }) || moved;

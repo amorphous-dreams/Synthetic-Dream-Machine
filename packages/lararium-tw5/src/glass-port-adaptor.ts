@@ -33,7 +33,7 @@ export interface GlassPortOptions {
   inheritTags?: ReadonlyMap<string, readonly string[]>;
   /** Titles whose later edits waited behind a write the predecessor sent; the successor sends them once that write answers. */
   inheritDeferred?: readonly string[];
-  /** Titles a closed predecessor held landed: the first whole snapshot clears each one it no longer carries. */
+  /** Titles a closed predecessor held landed: the first whole snapshot clears each one it lacks. */
   inheritLanded?: readonly string[];
   /**
    * The port already stands open and its first whole snapshot already landed: the mirror's boot read it (`glass-handoff.ts`).

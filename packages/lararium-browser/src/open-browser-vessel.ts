@@ -2223,6 +2223,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const wornOrdinal = wornGroup ? await browserFaceOrdinal(idbName, wornGroup) : null;
       const daemonAuth = {
         placeVerifyingKey: vesselIdentity.verifyingKey,
+        stand: globalThis.crypto.randomUUID(),
         // A BROWSER VESSEL HOLDS NO SEALED IDENTITY HOME, so the archive-write door's reading is
         // vacuously open here: no seal stands that could hold it shut. The island's writer rests the worn face's Archive at its
         // own rest grant (`daemon-island-start`, `@lararium/mesh/veil-rest`); nothing crosses back here. The field rides

@@ -125,7 +125,7 @@ const unlockFrame = (passphrase: string) => ({ op: "unlock", credentials: [{ kin
 describe("the custody door", () => {
   test("F1 — a verb, a receipt query and a cancel pass the door; a custody frame stays", () => {
     const h = harness();
-    expect(h.send({ verb: "meme-get", requestedBy: "did:key:x" }).consumed).toBe(false);
+    expect(h.send({ verb: "tiddler-get", requestedBy: "did:key:x" }).consumed).toBe(false);
     expect(h.send({ op: "receipt", requestId: "r" }).consumed).toBe(false);
     expect(h.send({ op: "cancel", requestId: "r" }).consumed).toBe(false);
     expect(h.send(null).consumed).toBe(false);

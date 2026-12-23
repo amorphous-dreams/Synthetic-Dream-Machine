@@ -27,7 +27,7 @@ import type { KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { makeActionReactorFor } from "../src/action-handler.js";
 import { tw5 } from "./test-tw5.js";
-import { makeMemeGetReactor, makeMemeListReactor, memeVerbOptions, type MemeVerbOptions } from "../src/meme-verbs.js";
+import { makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, readBagStore, type MemeVerbOptions } from "../src/meme-verbs.js";
 import { makeTiddlerPutReactor, makeTiddlerDeleteReactor } from "../src/tiddler-verbs.js";
 import { makeDraftReactor } from "../src/wiki-draft-handlers.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
@@ -302,8 +302,8 @@ describe("house canon resolves the Kahu realm's standing document at the action 
   /**
    * A FACE OUTSIDE THE KAHU CABAL READS HOUSE CANON FROM THE FLOOR. Its island registers no house canon bag (the live documents
    * rest in the Kahu realm), so its read cap names none; the vessel-wide realm pointer may still reach the live document. The
-   * meme door answers the bag's floor snapshot, with no cap asked (the floor's blobs rest public by CID), through every read:
-   * `meme list --bag`, `meme get --bag`, and a wiki's stack (`--recipe`).
+   * bag's floor snapshot answers, with no cap asked (the floor's blobs rest public by CID), through every read: a listing, a
+   * bag read, and a wiki's stack.
    */
   async function outsideFace() {
     const repo = new Repo({ network: [] });
@@ -339,23 +339,19 @@ describe("house canon resolves the Kahu realm's standing document at the action 
     const ctx = (action: string): VerbContext => ({ ...ctxOf(opts.composite, action), cap });
     return { repo, opts, ctx, live: liveLararium, floor: floorLararium };
   }
-  const slotsOf = (answer: Record<string, unknown>): string => JSON.stringify(answer);
-
   test("RED: a face whose cap names no house canon bag lists and gets bags/lararium from its floor snapshot, by bag and through a wiki's stack", async () => {
     const f = await outsideFace();
     try {
       const listed = await makeMemeListReactor(f.opts)({ bag: "lararium" }, f.ctx("meme-list"));
       expect(listed).toMatchObject({ bag: LARARIUM, floor: true });
       expect((listed["roots"] as Array<{ uri: string }>).map((r) => r.uri)).toEqual(["lar:///t/released"]);   // the floor's roots: no unreleased page
-      const got = await makeMemeGetReactor(f.opts)({ uri: "lar:///t/released", bag: "lararium" }, f.ctx("meme-get"));
-      expect(got).toMatchObject({ uri: "lar:///t/released", floor: true });
-      expect(slotsOf(got)).toContain("/floor");
-      expect(slotsOf(got)).not.toContain("/live");
+      const got = await readBagStore(f.opts, { recipe: "default", bag: LARARIUM }, hand, f.ctx("tiddler-get").cap);
+      expect([got.floor, await got.sink.titles()]).toEqual([true, await f.floor.listVisible()]);
       const stack = await makeMemeListReactor(f.opts)({ recipe: "trove" }, f.ctx("meme-list"));
       expect((stack["roots"] as Array<{ uri: string; bag: string; floor?: boolean }>)).toEqual([expect.objectContaining({ uri: "lar:///t/released", bag: LARARIUM, floor: true })]);
-      const viaWiki = await makeMemeGetReactor(f.opts)({ uri: "lar:///t/released", recipe: "trove" }, f.ctx("meme-get"));
-      expect(viaWiki).toMatchObject({ floor: true });
-      expect(slotsOf(viaWiki)).toContain("/floor");
+      const viaWiki = await makeMemeProjectReactor(f.opts)({ uri: "lar:///t/released", recipe: "trove", to: "md" }, f.ctx("meme-project"));
+      expect(viaWiki["text"]).toContain("/floor");
+      expect(viaWiki["text"]).not.toContain("/live");
     } finally { await f.repo.shutdown(); }
   });
 

@@ -28,6 +28,8 @@ export const THRASHERS = [
 export const heavy = [
   // stands a nested island to read its heap from the main thread (the engine meter's per-island reading)
   "tests/engine-meter.test.ts",
+  // stands a nested island and moves it to a new seat
+  "tests/kept-spec-follows-seat.test.ts",
   // a real floor composition and a sovereign one, each with its worker island: the locked floor reaches for no sealed document
   "tests/locked-floor-loads-no-sealed.test.ts",
   "tests/floor-key-one-reading.test.ts",
@@ -60,7 +62,6 @@ export const heavy = [
   "tests/m3-breathing.test.ts",
   "tests/repo-in-island.test.ts",
   "tests/vessel-island-pool.test.ts",
-  "tests/pool-mount-intensity.test.ts",
   // stands a nested island over a real worker handle to prove exit ends the parked asks
   "tests/worker-handle-exit.test.ts",
   "tests/surface-mount-vessel-path.test.ts",

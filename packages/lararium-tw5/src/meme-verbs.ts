@@ -1,10 +1,9 @@
 /**
- * meme-verbs — `meme-get` / `meme-list` / `meme-project`, the daemon island's read skins of the meme laws, and the ONE
+ * meme-verbs — `meme-list` / `meme-project`, the daemon island's read skins of the meme laws, and the ONE
  * REACH every door shares for a bag's own store (`readBagStore`, `writeBagStore`).
  *
  * The contract every skin (this, the HTTP route, the MCP tool) carries verbatim:
  *
- *   meme-get      { recipe?, bag?, uri }                → { uri, meme: { text, canonicalHash } | null }
  *   meme-list     { recipe?, bag?, tree?, after?, limit? } → { bag | recipe, roots: MemeListing[], next }
  *   meme-project  { recipe?, bag?, uri, to, dialect?, tongue? } → { uri, to, text, contentType, meta? }
  *
@@ -19,14 +18,12 @@
  * named recipe lists the roots its whole stack resolves, each entry naming the bag that answered
  * (`listRecipeStack`). `tree` nests each root's slot tree.
  *
- * `to` names a target — mem · md · html · tid · json (`meme-project.ts`); `meta` rides on `md` alone,
- * the `.md.meta` sidecar. The anchor projects through the in-VM face (`$tw.lares.meme.project`), so
- * every target renders through the wiki that holds the records; a recipe or bag target holds records
- * in a store, never a wiki, so it projects the TEXT targets (mem · md) and refuses the wiki renders
+ * `to` names a target — md · html · tid · json (`meme-project.ts`); `meta` rides on `md` alone, the `.md.meta` sidecar. The
+ * anchor projects through the in-VM face (`$tw.lares.meme.project`), so every target renders through the wiki that holds the
+ * records; a recipe or bag target holds records in a store, never a wiki, so it projects `md` and refuses the wiki renders
  * loud. An unknown target refuses naming the targets; an absent meme refuses naming the URI.
  *
- * Exactly one of `recipe` / `bag` names the container; neither, or both, refuses as `no-container`.
- * Three targets follow:
+ * A call names a wiki (`recipe`), one layer of its stack (`bag`), or neither, which reads the worn face's daemon wiki:
  *
  *   · `recipes/default` — the host's ANCHOR, the daemon's own wiki (never "the active wiki"). The
  *     placement goes through the live `$tw.wiki`, so the in-wiki cascade
@@ -57,7 +54,7 @@ import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { floorReadFace } from "@lararium/mesh/floor-bag";
 import { isHouseCanonBag, requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
-import { bagUri, CATALOG_DOC_URI } from "@lararium/mesh/lar-uris";
+import { bagUri } from "@lararium/mesh/lar-uris";
 import { designatedBagOf } from "@lararium/mesh/recipe";
 import { DAEMON_WIKI_SLUG, expandRecipe, recipeFromRecord, wikiSlotKindOf, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import {
@@ -87,7 +84,7 @@ import { wikiWearsNext } from "./island-recipe.js";
 import type { LaresTw5Extension } from "./types/lares-globals.js";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
-import { rankAsked, hasLine, param, memeBase, memeGradient } from "./read-gradient.js";
+import { hasLine, param } from "./read-gradient.js";
 
 /** Name the family source at the reactor that answered it. */
 function familyHas(name: string, source: Record<string, unknown>, kind: string): string {
@@ -112,7 +109,7 @@ export interface MemeVerbOptions {
   /** A registered bag's own store by its registry KEY, presented as `bag`; null = unregistered. */
   readonly reach?: (key: string, bag: string) => Promise<LarTiddlerStore | null>;
   /** A LIBRARY BAG THE REGISTRY NAMES, as a writable store, for a put where this island mounts no layer of it (it fixed
-   *  its layers at spawn). Null for an unregistered bag, the catalog itself, a house canon bag and a bag the realm carries:
+   *  its layers at spawn). Null for an unregistered bag, a house canon bag and a bag the realm carries:
    *  those keep their own roads. */
   readonly libraryWritable?: (bag: string) => Promise<LarTiddlerStore | null>;
   /** THE MEMBER READ PATH. A bag the vessel's own REALM carries, as a store over the standing registration's doc, read on the
@@ -218,7 +215,7 @@ export function memeVerbOptions(
       return handle ? new AutomergeDocStore(handle, bag, wearOf(ctx.repo)) : null;
     },
     libraryWritable: async (bag) => {
-      if (bag === CATALOG_DOC_URI || isHouseCanonBag(bag)) return null;
+      if (isHouseCanonBag(bag)) return null;
       // The registration alone decides, its doc arrived or not: a local entry of the same name never takes the realm's write.
       if ((await realmStanding(bag))?.bags.has(bag)) return null;
       for (const accessor of planes) {
@@ -552,34 +549,6 @@ function refuseStayHome(title: string, verb: string): void {
   }
 }
 
-export function makeMemeGetReactor(opts: MemeVerbOptions): VerbReactor {
-  return async (args, ctx) => {
-    const target = readTarget(args, "meme-get");
-    refuseStayHome(target.uri, "meme-get");
-    const origin: ChangeOrigin = { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) };
-    const { sink, floor } = await resolveRead(opts, target, origin, ctx.cap);
-    // The read hands a person the meme's TEXT: a pointer whose body rests in the content tier refuses by name.
-    if (await holdsUnreadPointer(target.uri, sink)) {
-      throw new VerbRefusal(POINTER_BODY_CODE, `${POINTER_BODY_CODE}: ${target.uri} holds a pointer whose body rests in the content tier; meme-get reads no pointer body.`);
-    }
-    const meme = await readMeme(target.uri, sink);
-    if (meme === null) return { uri: target.uri, meme: null, ...(floor ? { floor: true } : {}) };
-    // ON A GRADIENT BY APERTURE (read-gradient): whole within a page, the has-stack past it, the whole paged on slot boundaries.
-    const requestedSlot = optionalStringArg(args, "slot");
-    const slot = requestedSlot && !requestedSlot.startsWith("#/") ? `#/${requestedSlot}` : requestedSlot;
-    const read = memeGradient(meme, { aperture: rankAsked(args["aperture"]), after: optionalStringArg(args, "after"), slot });
-    return {
-      uri: target.uri,
-      meme: {
-        ...(read.text !== undefined ? { text: read.text } : {}),
-        canonicalHash: memeBase(meme.canonicalHash, read, slot), bytes: read.bytes, aperture: read.aperture, slots: read.slots,
-        ...(read.page ? { page: read.page } : {}), next: read.next,
-      },
-      ...(floor ? { floor: true } : {}),
-    };
-  };
-}
-
 /**
  * THE ONE-LAYER READ, for the doors that read a record of one layer of a wiki's stack: the one sink and its read gate (`resolveRead`: a mounted
  * layer, an instance slot, a registered bag by access, the floor snapshot where the face holds no read on a live house canon
@@ -629,7 +598,7 @@ function pageLimitOf(raw: unknown): number {
 type StackListing = MemeListing & { readonly bag: string; readonly floor?: true };
 
 /**
- * A NAMED RECIPE'S LISTING READS THE STACK, as its `meme-get` does: every root the wiki resolves, each
+ * A NAMED RECIPE'S LISTING READS THE STACK, as its projection does: every root the wiki resolves, each
  * answered by the first bag that holds a record under it. A tombstone in a bag above shadows the bags
  * beneath, so a carrier the wiki deleted lists nowhere; a root two bags hold lists once, from the upper
  * one, under that bag's own render. Each entry names the bag that answered. A bag the island neither
@@ -655,7 +624,7 @@ async function listRecipeStack(
     // A root's title carries no `#`; a title at or before the cursor rode an earlier page.
     for (const title of titles) if (!title.includes("#") && (page.after === null || title > page.after)) candidates.add(title);
   }
-  // THE READ CAP GATES THE BAG THAT ANSWERS, as the read's own gate does (`meme-get` asks for the one bag
+  // THE READ CAP GATES THE BAG THAT ANSWERS, as the read's own gate does (a projection asks for the one bag
   // its walk stopped at). A slot the wiki composes and nobody registered holds no root and answers none, so
   // it asks for no cap; a bag that answers a root the caller may not read refuses the listing by name.
   // A HOUSE CANON LAYER THE CALLER HOLDS NO READ ON ANSWERS FROM ITS FLOOR SNAPSHOT (`resolveRead`'s law, per layer): the

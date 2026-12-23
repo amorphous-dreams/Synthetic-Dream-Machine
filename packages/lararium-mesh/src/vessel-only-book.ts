@@ -9,14 +9,17 @@
  */
 import type { Repo } from "@automerge/automerge-repo";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
-import { DAEMON_CANON_TITLE_ROOT, DAEMON_SLOT_TITLE_ROOT, FLOOR_REGISTRY_ROOT } from "./device-daemon-docs.js";
+import { DAEMON_CANON_TITLE_ROOT, DAEMON_SLOT_TITLE_ROOT, FLOOR_LIFTED_ROOT, FLOOR_REGISTRY_ROOT } from "./device-daemon-docs.js";
 import { documentIdOfUrl } from "./document-id.js";
+import { plainField } from "./stored-value.js";
 
-/** The documents the place's daemon document names as the FLOOR's own (`FLOOR_REGISTRY_ROOT`): each stays on this vessel. */
+/** The documents the place's daemon document names as the FLOOR's own (`FLOOR_REGISTRY_ROOT`): each stays on this vessel.
+ *  A lifted entry with no `floor-slot` names a document the registry never held, which keeps the reach it had: this set would cut
+ *  it from the wiki island still writing to it. */
 export function floorOnlyDocIds(daemonDoc: LarDoc | null | undefined): Set<string> {
   const ids = new Set<string>();
   for (const [title, record] of Object.entries(daemonDoc?.tiddlers ?? {})) {
-    if (!title.startsWith(FLOOR_REGISTRY_ROOT)) continue;
+    if (!title.startsWith(FLOOR_REGISTRY_ROOT) || (title.startsWith(FLOOR_LIFTED_ROOT) && !plainField(record, "floor-slot"))) continue;
     const id = documentIdOfUrl(tiddlerText(record));
     if (id) ids.add(id);
   }

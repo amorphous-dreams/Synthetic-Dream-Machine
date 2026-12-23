@@ -77,7 +77,7 @@ export {
 } from "./browser-vessel-identity.js";
 
 export {
-  writeBlobsToCasOpfs, readCasBlobFromOpfs, readCasFileBytes, type CasFileHandleLike,
+  writeBlobsToCasOpfs, readCasBlobFromOpfs,
   fetchGenesisCasToOpfs,
   genesisCidFromBytes,
 } from "./browser-genesis.js";
