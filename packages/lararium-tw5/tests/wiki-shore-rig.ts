@@ -1,5 +1,5 @@
 /**
- * Shared rig for the wiki-shore draft-road, cross-bag and returning-hand vectors: a real TiddlyWiki
+ * The rig every suite over the wiki shore stands on: a real TiddlyWiki
  * through `test-wiki.ts`, real `AutomergeDocStore`s over a real automerge-repo `Repo`, a `CompositeStore`
  * with a read-only canon layer plus writable working and draft layers, and `ManualBoundary`.
  *
@@ -42,8 +42,6 @@ const automerge = meshRequire("@automerge/automerge") as {
 };
 
 export const turns = async (n = 8): Promise<void> => { for (let i = 0; i < n; i++) await new Promise<void>((resolve) => setImmediate(resolve)); };
-/** The guard a `whenLanded` waiter carries: settles after `ms` of real time, so a title that never lands refuses by name instead of hanging. */
-export const landingDeadline = (ms = 2000): Promise<void> => new Promise<void>((resolve) => { setTimeout(resolve, ms).unref(); });
 /** Resolves after the wiki's own `change` dispatch (TiddlyWiki dispatches on `process.nextTick`, FIFO). */
 export const afterDispatch = (): Promise<void> => new Promise<void>((resolve) => process.nextTick(resolve));
 
@@ -70,6 +68,10 @@ export interface RigOptions {
   readonly instanceId?: string;
   readonly boundary?: ManualBoundary;
   readonly yieldHost?: () => Promise<void>;
+  /** An engine to stand over in place of a fresh boot. */
+  readonly engine?: TW5Engine;
+  /** What a slot's pointer names, where it departs from the wiki's own slot. */
+  readonly pointers?: Readonly<Record<string, string>>;
   /** Whether the canon layer accepts writes (default: it does not). */
   readonly canonWritable?: boolean;
   /** The id the canon layer answers to (default `canonBag`), so a suite can seat a named bag at the floor. */
@@ -88,7 +90,7 @@ export type Rig = Awaited<ReturnType<typeof shoreRig>>;
 
 export async function shoreRig(opts: RigOptions = {}) {
   const instanceId = opts.instanceId ?? "shore-road";
-  const engine = await bootTestWiki();
+  const engine = opts.engine ?? await bootTestWiki();
   const wiki = engine.$tw.wiki as unknown as {
     addTiddler(t: unknown): void;
     deleteTiddler(t: string): void;
@@ -99,7 +101,7 @@ export async function shoreRig(opts: RigOptions = {}) {
   };
   const Tiddler = (engine.$tw as unknown as { Tiddler: new (...f: Array<Record<string, unknown>>) => unknown }).Tiddler;
   for (const [name, value] of [["bag", workingBag], ["temp", wikiSlotUri("shore-road", "temp")], ["draft", draftBag], ["personal", wikiSlotUri("shore-road", "personal")]]) {
-    wiki.addTiddler(new Tiddler({ title: `lar:///ha.ka.ba/lararium/config/current-wiki-${name}`, text: value }));
+    wiki.addTiddler(new Tiddler({ title: `lar:///ha.ka.ba/lararium/config/current-wiki-${name}`, text: opts.pointers?.[name!] ?? value }));
   }
   const repo = new Repo({ network: [] });
   const open = (saved: Uint8Array | undefined) => saved ? repo.import<LarDoc>(saved) : repo.create<LarDoc>(emptyLarDoc());
@@ -125,7 +127,7 @@ export async function shoreRig(opts: RigOptions = {}) {
   const ownSlots = new Set<string>([workingBag, draftBag, wikiSlotUri("shore-road", "temp"), wikiSlotUri("shore-road", "personal")]);
   const writeFamily = composite.writeFamily.bind(composite);
   const tombstoneInBag = composite.tombstoneInBag.bind(composite);
-  const failures: { family: Error | null; tombstone: Error | null; gate: Promise<void> | null; hold: Promise<void> | null; deleteTitle: string | null; holdDelete: { title: string; until: Promise<void> } | null } = { family: null, tombstone: null, gate: null, hold: null, deleteTitle: null, holdDelete: null };
+  const failures: { family: Error | null; /** The one bag `family` refuses in; null refuses in all. */ in: string | null; tombstone: Error | null; gate: Promise<void> | null; hold: Promise<void> | null; deleteTitle: string | null; holdDelete: { title: string; until: Promise<void> } | null } = { family: null, in: null, tombstone: null, gate: null, hold: null, deleteTitle: null, holdDelete: null };
   vi.spyOn(composite, "writeFamily").mockImplementation((puts, deletes, origin, options) => {
     const destination = options?.bag ?? composite.defaultWritableBagId() ?? undefined;
     if (destination && !ownSlots.has(destination) && origin.kind === "tw-local") outsideSlots.push(`family ${destination}`);
@@ -135,7 +137,7 @@ export async function shoreRig(opts: RigOptions = {}) {
     if (failures.deleteTitle && deletes.includes(failures.deleteTitle)) return Promise.reject(new Error("source removal refused"));
     // A refused plain delete (a retract) fails as a refused tombstone does: the title stays owed.
     if (failures.tombstone && options?.retracts?.length) return Promise.reject(failures.tombstone);
-    if (failures.family) { const fault = failures.family; return (failures.gate ?? Promise.resolve()).then(() => { throw fault; }); }
+    if (failures.family && (failures.in === null || failures.in === destination)) { const fault = failures.family; return (failures.gate ?? Promise.resolve()).then(() => { throw fault; }); }
     return writeFamily(puts, deletes, origin, options);
   });
   vi.spyOn(composite, "tombstoneInBag").mockImplementation((bag, title, origin, options) => {
@@ -163,7 +165,7 @@ export async function shoreRig(opts: RigOptions = {}) {
     canonHandle, workingHandle, draftHandle, personalHandle, canon, working, draft, personal, temp,
     handles: { [canonBag]: canonHandle, [workingBag]: workingHandle, [draftBag]: draftHandle, [personalBag]: personalHandle } as Record<string, typeof canonHandle>,
     saved: () => ({
-      canon: automerge.save(canonHandle.doc()), working: automerge.save(workingHandle.doc()), draft: automerge.save(draftHandle.doc()),
+      canon: automerge.save(canonHandle.doc()!), working: automerge.save(workingHandle.doc()!), draft: automerge.save(draftHandle.doc()!),
     }),
     // A bag's document as a test reads it: every record unwrapped through the one door (`plainEntries`).
     doc: (bag: string): PlainDoc => plainDoc((({ [canonBag]: canonHandle, [workingBag]: workingHandle, [draftBag]: draftHandle, [personalBag]: personalHandle } as Record<string, typeof canonHandle>)[bag]!).doc() as LarDoc),
@@ -196,7 +198,7 @@ export function landWhole(adaptor: IslandAdaptor, store: AutomergeDocStore): voi
 /** A second actor over its own Repo: imports the bag's doc, writes, and merges back into the shore's handle. */
 export async function peerWrite(r: Rig, bag: string, records: readonly LarTiddlerRecord[], beforeMerge?: () => void): Promise<void> {
   const peerRepo = new Repo({ network: [] });
-  const peerHandle = peerRepo.import<LarDoc>(automerge.save(r.handles[bag]!.doc()));
+  const peerHandle = peerRepo.import<LarDoc>(automerge.save(r.handles[bag]!.doc()!));
   const peerStore = new AutomergeDocStore(peerHandle, bag);
   for (const record of records) await peerStore.put(record, { kind: "crdt-remote", edgeIsland: `peer-of-${r.instanceId}` });
   const before = r.arrivals.length;
@@ -268,3 +270,140 @@ export function storeAbsent(r: Rig, bag: string, title: string): boolean {
   return r.doc(bag).tiddlers[title] === undefined;
 }
 export type { TW5Engine };
+
+type Layer = "canon" | "working" | "personal" | "draft";
+type Fields = Record<string, unknown> & { title: string };
+export const BAGS: Record<Layer, string> = { canon: canonBag, working: workingBag, personal: personalBag, draft: draftBag };
+export const POINTER = (slot: string): string => `lar:///ha.ka.ba/lararium/config/current-wiki-${slot}`;
+
+/** Engines at rest, each holding exactly what it booted with; a shore takes one and hands it back as it stops. */
+const resting: Array<{ engine: TW5Engine; stood: Map<string, unknown>; hears: unknown[] }> = [];
+async function engineAtRest(): Promise<(typeof resting)[number]> {
+  const held = resting.pop();
+  if (held) return held;
+  const engine = await bootTestWiki();
+  const wiki = engine.wiki as unknown as { allTitles(): string[]; getTiddler(title: string): unknown; eventListeners?: { change?: unknown[] } };
+  return { engine, stood: new Map(wiki.allTitles().map((title) => [title, wiki.getTiddler(title)])), hears: [...(wiki.eventListeners?.change ?? [])] };
+}
+
+const standingNow = new Set<() => Promise<void>>();
+/** Stop every shore a case stood and rest its engine; each suite hangs it on `afterEach`. */
+export async function stopShores(): Promise<void> { for (const stop of [...standingNow]) await stop(); }
+
+export type Shore = Awaited<ReturnType<typeof shore>>;
+/**
+ * A shore over records its layers already hold, with the gestures a person makes on the page and what each place then says. A store's
+ * place reads as its words, `(kapae)` for a raised mark, null for nothing.
+ */
+export async function shore(layers: Partial<Record<Layer, readonly Fields[]>> = {}, more: RigOptions = {}) {
+  const at = await engineAtRest();
+  let gate: Promise<void> | null = null, open = (): void => {};
+  const boundary = new ManualBoundary();
+  const r = await shoreRig({ boundary, upperSlots: true, yieldHost: async () => { await (gate ?? turns(1)); }, engine: at.engine, ...more });
+  const seat = async (layer: Layer, records: readonly Fields[]): Promise<void> => { if (records.length > 0) await r[layer].writeFamily(records.map((tiddler) => ({ tiddler }) as LarTiddlerRecord), [], remote); };
+  for (const layer of ["canon", "working", "personal", "draft"] as const) await seat(layer, layers[layer] ?? []);
+  await turns();
+  // A layer that opens over a standing document lands it whole, canon first.
+  if (more.docs) for (const store of [r.canon, r.working, r.personal, r.draft]) landWhole(r.adaptor, store);
+  await r.adaptor.armSeedCheckpoint();
+  await r.adaptor.landingIdle();
+  /** What the page did leaves, what the stores answered lands. A held queue stays held. */
+  const rest = async (): Promise<void> => {
+    for (let pass = 0; pass < 2; pass++) {
+      await afterDispatch();
+      if (gate) { boundary.fire(); await turns(24); } else { await boundary.settle(); await r.adaptor.landingIdle(); await turns(2); }
+    }
+  };
+  let stopped: Promise<void> | null = null, spent = false;
+  const stop = (): Promise<void> => stopped ??= (async () => {
+    standingNow.delete(stop);
+    open();
+    r.failures.family = r.failures.tombstone = r.failures.deleteTitle = null;
+    r.unbridge();
+    // A case that leaves a write owed says so itself; every case answers for a write outside the wiki's own slots.
+    try { await r.adaptor.stop().catch(() => {}); if (r.outsideSlots.length > 0) throw new Error(`a hand wrote outside the wiki's own slots: ${r.outsideSlots.join(", ")}`); } finally {
+      await r.repo.shutdown();
+      const wiki = at.engine.wiki as unknown as { allTitles(): string[]; getTiddler(title: string): unknown; addTiddler(t: unknown): void; deleteTiddler(title: string): void; eventListeners?: { change?: unknown[] } };
+      for (const title of wiki.allTitles()) if (!at.stood.has(title)) wiki.deleteTiddler(title);
+      for (const [title, tiddler] of at.stood) if (wiki.getTiddler(title) !== tiddler) wiki.addTiddler(tiddler);
+      await turns(2);
+      if (wiki.eventListeners?.change) wiki.eventListeners.change = [...at.hears];
+      if (!spent) resting.push(at);
+    }
+  })();
+  standingNow.add(stop);
+  const fields = (title: string): Record<string, unknown> => r.wiki.getTiddler(title)?.fields ?? { title };
+  const live = (bag: string): Array<Record<string, unknown>> => Object.values(r.doc(bag).tiddlers).filter((held) => !held.meta?.deleted).map((held) => held.tiddler as Record<string, unknown>);
+  return {
+    ...r, boundary, rest, stop, seat, fields,
+    /** This case changed the engine past what a rest undoes: no later shore stands over it. */
+    spend: (): void => { spent = true; },
+    /** Hold the landing queue: what a store changes stands there while the page has not heard it. */
+    hold: (): void => { gate = new Promise<void>((resolve) => { open = resolve; }); },
+    release: async (): Promise<void> => { gate = null; open(); await turns(24); await rest(); },
+    /** Type on the page: the standing fields under the new ones, one `addTiddler`. */
+    type: (title: string, change: string | Record<string, unknown>): void => r.wiki.addTiddler(new r.Tiddler(fields(title), { title }, typeof change === "string" ? { text: change } : change)),
+    /** Lay records into the page whole. */
+    lay: (...tiddlers: Fields[]): void => { for (const tiddler of tiddlers) r.wiki.addTiddler(new r.Tiddler(tiddler)); },
+    /** Open a draft of a title and type into it; the draft reaches its store. */
+    draftOf: async (target: string, text: string, as?: string): Promise<string> => {
+      const draft = openDraft(r, target, text);
+      if (as !== undefined) typeInto(r, draft, text, { "draft.title": as });
+      await rest();
+      return draft;
+    },
+    /** Press save on a draft: TiddlyWiki's own sequence, in one dispatch. */
+    save: (draft: string): void => { saveSequence(r, draft); },
+    /** A vessel that answers each write's receipt while `ok` stands, and refuses it while it does not. */
+    vessel: (): { ok: boolean } => {
+      const answers = { ok: true };
+      r.adaptor.caps.receipt = {
+        begin: () => ({ done: () => {} }), held: () => null, idle: async () => {}, answer: () => false, stalledAsks: () => 0, close: () => {},
+        ack: async () => { if (!answers.ok) throw new Error("no receipt came"); },
+      } as never;
+      return answers;
+    },
+    /** One layer's document as another stand would open it. */
+    export: (layer: Layer): Uint8Array => automerge.save(r.handles[BAGS[layer]]!.doc()!),
+    /** What the page shows. */
+    says: (title: string): string | null => { const held = r.wiki.getTiddler(title); return held ? String(held.fields["text"] ?? "") : null; },
+    /** What one store holds. */
+    held: (layer: Layer, title: string): string | null => {
+      const { record } = r[layer].readNow(title);
+      return record ? record.meta?.deleted ? "(kapae)" : String(record.tiddler["text"] ?? "") : null;
+    },
+    /** The words resting beneath a kāpae. */
+    beneath: (layer: Layer, title: string): string | null => { const { record } = r[layer].readNow(title); return record?.meta?.deleted ? String(record.tiddler["text"] ?? "") : null; },
+    /** The words of each draft that keeps another hand's edit of a title, in the draft layer. */
+    kept: (target: string): string[] => live(draftBag).filter((draft) => draft["draft.of"] === target && draft["lar-conflict-fields"] !== undefined).map((draft) => String(draft["text"])).sort(),
+    /** Each alert that stands on the page. */
+    alerts: (): string[] => r.wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((title) => title.replace("$:/temp/lares/alert/", "")),
+    /** The writes the page sent since `mark`, each as `layer: titles`; a minus marks a raised kāpae, a cross a plain leaving. */
+    sent: (mark = 0): string[] => r.calls.slice(mark).map((call) => `${Object.entries(BAGS).find(([, bag]) => bag === call.bag)?.[0] ?? (call.bag === tempBag ? "temp" : call.bag)}: ${[...call.puts, ...call.deletes.map((t) => `-${t}`), ...(call.retracts ?? []).map((t) => `x${t}`)].join(" ")}`),
+    /** Another device over the same bag's history: it acts apart, then its document meets this one. */
+    peer: async (layer: Layer, act: (store: AutomergeDocStore) => Promise<void>, meanwhile?: () => Promise<void>): Promise<void> => {
+      const repo = new Repo({ network: [] });
+      const handle = repo.import<LarDoc>(automerge.save(r.handles[BAGS[layer]]!.doc()!));
+      await act(new AutomergeDocStore(handle, BAGS[layer]));
+      await meanwhile?.();
+      r.handles[BAGS[layer]]!.merge(handle);
+      await turns(12);
+      if (!gate) await rest();
+      await repo.shutdown();
+    },
+  };
+}
+
+const CARRIER = "text/memetic-wikitext+tiddlywiki";
+export const slotMark = (...slots: string[]): string => slots.map((slot) => `<<~ kahea ahu slot=\`#/${slot}\`>>\n`).join("\n");
+/** A meme as the stores hold it placed: a root naming two slots, the first holding a slot of its own. */
+export const familyOf = (root: string): Fields[] => [
+  { title: root, type: CARRIER, text: `intro\n\n${slotMark("a", "b")}` },
+  { title: `${root}#/a`, type: CARRIER, text: `a body\n\n${slotMark("a/deep")}`, "$fragment-parent": root, "$slot": "#/a" },
+  { title: `${root}#/a/deep`, type: CARRIER, text: "deep body", "$fragment-parent": `${root}#/a`, "$slot": "#/a/deep" },
+  { title: `${root}#/b`, type: CARRIER, text: "b body", "$fragment-parent": root, "$slot": "#/b" },
+];
+/** The same kind of page as a person types it: framed whole, each slot's body in place. */
+export const framed = (root: string, ...slots: string[]): string =>
+  `<<^ code=\`&#x0001;\` from=\`?\` to=\`${root}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${root.slice("lar:///".length)}"\n\`\`\`\n\n` +
+  slots.map((slot) => `<<~ ahu slot=\`#/${slot}\`>>\n\n${slot} typed\n\n<<~/ahu>>\n`).join("\n") + `\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
