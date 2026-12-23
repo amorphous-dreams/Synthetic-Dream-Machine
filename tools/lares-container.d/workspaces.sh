@@ -53,7 +53,11 @@ raise_services() { # $1 = an override file, or nothing; prints the services the 
     # body works in, read inside it (its pids answer only there). THE READER TRAVELS WITH THE RAISE: this checkout's
     # forge-bodies.mjs pipes in on stdin, so the code that asks matches the code that answers, whatever tree the forge carries.
     # An unknown never licenses a kill and never holds silent: the raise stops, naming the reader's cause.
-    if [ "$rp_svc" = forge-node ] && [ -n "$rp_id" ]; then
+    # A FORGE THAT STAYS GETS NO QUESTION: its image and its definition read unmoved, so the plan keeps it whatever works inside, and
+    # a forge too busy to answer keeps no vessel down (lar:///ha.ka.ba/kina/one-hung-read-froze-the-forge).
+    rp_stays=""
+    [ -z "$rp_ri" ] || [ -z "$rp_rh" ] || [ "$rp_ri" != "$rp_ti" ] || [ "$rp_rh" != "$rp_th" ] || rp_stays=1
+    if [ "$rp_svc" = forge-node ] && [ -n "$rp_id" ] && [ -z "$rp_stays" ]; then
       rp_err=$(mktemp)
       if ! rp_bodies=$(docker exec -i "$rp_id" node --input-type=module - < "$HERE/forge-bodies.mjs" 2>"$rp_err"); then
         rp_why=$(tr -d '\r' < "$rp_err" | awk 'NF { l = $0 } END { print l }'); rm -f "$rp_err"

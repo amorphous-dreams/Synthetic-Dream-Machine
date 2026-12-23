@@ -1737,8 +1737,10 @@ for (const [name, shim] of shims) {
 
   test(`${name}: forge-survives-raise: up raises the vessel and leaves a forge on its own image and definition standing, naming each container and why`, { skip: name !== "sh" }, async () => {
     const same = { FAKE_RUNNING_ID: "cid", FAKE_VESSEL_IMAGE: "sha256:feedface", FAKE_FORGE_ID: "fid", FAKE_FORGE_IMAGE: "sha256:feedface", FAKE_LARES_HASH: "h1", FAKE_LARES_TARGET_HASH: "h1", FAKE_FORGE_HASH: "f1", FAKE_FORGE_TARGET_HASH: "f1" };
-    const kept = await run(shim, ["up"], { env: { ...MOUNTS, ...same } });
+    // A FORGE THAT STAYS GETS NO QUESTION: one that could answer nothing held the vessel down twelve minutes (2026-12-23).
+    const kept = await run(shim, ["up"], { env: { ...MOUNTS, ...same, FAKE_FORGE_BODIES_FAIL: "no answer comes" } });
     assert.equal(kept.status, 0, kept.stderr);
+    assert.doesNotMatch(kept.calls, /exec -i fid/, kept.calls);
     assert.match(kept.calls, /up -d --wait lares$/m, kept.calls);
     assert.match(kept.stderr, /raise: forge-node stands: its image unmoved \(feedface\), its service definition unmoved/);
     assert.match(kept.stderr, /raise: lares stands: its image unmoved/);
