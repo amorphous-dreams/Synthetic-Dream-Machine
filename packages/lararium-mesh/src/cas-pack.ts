@@ -2,7 +2,7 @@
  * cas-pack — many content-addressed bodies in one file: a header line naming each member's CID and length, then the bodies in
  * that order. The pack claims nothing of its own: a reader hashes each member against the CID that names it.
  */
-export const CAS_PACK_FORMAT = "lararium-cas-pack" as const;
+const CAS_PACK_FORMAT = "lararium-cas-pack" as const;
 
 /** The header line for these members, newline and all; the bodies follow it in the same order. */
 export function casPackHeader(members: Iterable<readonly [cid: string, bytes: Uint8Array]>): Uint8Array {

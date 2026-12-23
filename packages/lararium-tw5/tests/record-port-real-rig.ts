@@ -59,7 +59,7 @@ export const askMsg = (kind: PortMsg_Ask["kind"], overrides: Partial<PortMsg_Ask
   type: "port:ask", portId: "p", askId: kind, kind, ...overrides,
 });
 
-export async function rig(options: Parameters<typeof hasRecordPort>[0] = {}, cap: IslandCap = hasRecordPort({ mayEdit: () => true, bagGrant: () => true, ...options }), beforeEa?: (composite: CompositeStore) => void) {
+export async function rig(options: Parameters<typeof hasRecordPort>[0] = {}, cap: IslandCap = hasRecordPort({ mayEdit: () => true, bagGrant: () => true, ...options }), beforeEa?: (composite: CompositeStore) => void, extra: Partial<IslandContext> = {}) {
   const wikiListeners = new Set<() => void>();
   let invoked = 0;
   const tw5 = { $tw: { Tiddler: class {
@@ -94,7 +94,7 @@ export async function rig(options: Parameters<typeof hasRecordPort>[0] = {}, cap
     removeEventListener: (type: string, listener: () => void) => { if (type === "change") wikiListeners.delete(listener); },
   },
     rootWidget: { invokeActionString: () => { invoked++; } } } };
-  const r = await stand(cap, tw5, {}, settle, beforeEa);
+  const r = await stand(cap, tw5, extra, settle, beforeEa);
   return { ...r, wikiChange: () => { for (const listener of wikiListeners) listener(); },
     get wikiListenerCount() { return wikiListeners.size; }, get invoked() { return invoked; } };
 }

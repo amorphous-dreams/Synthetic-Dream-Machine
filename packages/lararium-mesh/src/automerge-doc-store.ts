@@ -27,17 +27,20 @@
 
 import { assertStorableTitle } from "./title-law.js";
 import { decodeHeads, encodeHeads, type DocHandle } from "@automerge/automerge-repo";
-import { clone, decodeChange, free, getConflicts, getChangesMetaSince, getChangesSince, getObjectId, hasHeads, load, save } from "@automerge/automerge";
+import { clone, decodeChange, free, getConflicts, getChangesMetaSince, getChangesSince, getHeads, getObjectId, hasHeads, load, save } from "@automerge/automerge";
 import type { LarTiddlerRecord, LarTiddlerStore, LarTiddlerChange, ChangeOrigin, LarRemoveOptions, LarTombstoneOptions } from "./tiddler-store.js";
 import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
 import { MemeProvider } from "./meme-provider.js";
 import type { LarDoc } from "./base-doc.js";
-import { parallelDraftTitle, readParallelDrafts, readsParallelDrafts, type ParallelDraftsChange } from "./parallel-drafts.js";
+import { parallelDraftTitle, unseenDraftTitle, readParallelDrafts, readsParallelDrafts, type ParallelDraftsChange } from "./parallel-drafts.js";
 import { headsEqual } from "./wiki-recipe.js";
 import { plainField, plainRecord, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry } from "./stored-value.js";
 import { storedRecord } from "./stored-record.js";
 import { contentEquals, mergeRecord, sameValue, type MutableLarTiddlerRecord } from "./automerge-doc-store/merge.js";
+import { canonicalJson } from "./field-form-structure.js";
+import { STAMP_FIELDS, compareValue } from "./field-form.js";
+import { sha256HexSync } from "./crypto.js";
 import { foldInto, foldsOwed } from "./automerge-doc-store/fold.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import { changeUnderActor, type WireIdentity } from "./wire-identity.js";
@@ -227,7 +230,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     );
 
     const remoteOrigin: ChangeOrigin = { kind: "crdt-remote", edgeIsland: bagId ?? "automerge" };
-    this._onChange = ({ patches }) => {
+    this._onChange = ({ patches, patchInfo }) => {
       // Re-map ["tiddlers", title, ...] → [title, ...] before fan-out.
       // Patches that touch doc-level fields (blobs, etc.) are dropped here
       // since MemeProvider only tracks tiddler-keyed URIs.
@@ -240,12 +243,14 @@ export class AutomergeDocStore implements LarTiddlerStore {
       this.provider.handleChange(remapped, own ?? remoteOrigin, own !== undefined);
       this._foldContainers(remapped);
       this._surfaceConflicts(remapped);
+      // This store's own delete sat over everything it held, so it asks no history.
+      if (own === undefined) this._surfaceUnseen(remapped.map((p) => p.path.length === 1 ? p.path[0] : undefined), patchInfo?.before);
     };
     handle.on("change", this._onChange);
   }
 
   /** The handle's change listener this store holds. */
-  private readonly _onChange: (payload: { patches?: readonly { path: unknown }[] }) => void;
+  private readonly _onChange: (payload: { patches?: readonly { path: unknown }[]; patchInfo?: { readonly before?: LarDoc } }) => void;
 
   /** Stop hearing the handle: a layer that leaves the cascade (a remount over the same handle) drops its listener. */
   dispose(): void { this.handle.off("change", this._onChange as never); }
@@ -349,6 +354,75 @@ export class AutomergeDocStore implements LarTiddlerStore {
       const change: ParallelDraftsChange = { title, bag: this.bagId, drafts };
       for (const fn of this._draftListeners) void fn(change);
     }
+  }
+
+  /**
+   * WORDS A DELETE NEVER SAW COME BACK AS A DRAFT. A plain delete takes the title's key and every word beneath it, and a concurrent edit
+   * leaves no conflict to read. So where an arriving change drops the record this store held, the document's own history answers
+   * whether its writer had heard the words: they had where every edit held here sits in that change's past. Where one does not, and the
+   * record they saw reads otherwise (stamps aside), the record held here is raised whole as one draft; the delete stands.
+   *
+   * The history gets read only here: a wave that drops no record this store holds decodes nothing. Every device that held the same words
+   * raises one title, for it names the delete that took them (the lowest hash of several) and the words; the same words lost to a later delete
+   * take a title of their own.
+   */
+  private _surfaceUnseen(titles: Iterable<unknown>, before: LarDoc | undefined, since?: readonly string[]): void {
+    const after = this.handle.doc();
+    if (this._draftListeners.size === 0 || !before || !after) return;
+    const lost = new Map<string, { readonly id: string; readonly record: LarTiddlerRecord }>();
+    for (const title of titles) {
+      if (typeof title !== "string" || lost.has(title)) continue;
+      const raw = ownEntry(before.tiddlers, title), id = raw ? getObjectId(raw) : null, record = id ? _standing(before.tiddlers, title) : null;
+      if (!id || !record || record.meta?.deleted === true) continue;
+      const stands = hasOwnEntry(after.tiddlers, title) ? Object.values(getConflicts(after.tiddlers as never, title as never) ?? { only: after.tiddlers[title] }) : [];
+      if (!stands.some((value) => value !== null && typeof value === "object" && getObjectId(value) === id)) lost.set(title, { id, record });
+    }
+    if (lost.size === 0) return;
+    const arrived = getChangesSince(after, (since as string[] | undefined) ?? getHeads(before)).map((bytes) => decodeChange(bytes));
+    const arrivedHashes = new Set(arrived.map((change) => change.hash));
+    const tiddlersId = getObjectId(before.tiddlers);
+    const missedBy = new Map<string, ReturnType<typeof decodeChange>[]>();
+    for (const [title, { id, record }] of lost) {
+      const drops = arrived.filter((change) => change.ops.some((op) => op.obj === tiddlersId && op.key === title && op.pred?.includes(id)));
+      const held = new Set<string>();
+      _heldObjects(ownEntry(before.tiddlers, title) as object, held);
+      let last: ReturnType<typeof decodeChange> | null = null;
+      for (const drop of drops) {
+        if (!missedBy.has(drop.hash!)) missedBy.set(drop.hash!, getChangesSince(after, drop.deps).map((bytes) => decodeChange(bytes)).filter((change) => !arrivedHashes.has(change.hash)));
+        const unseen = missedBy.get(drop.hash!)!.filter((change) => change.ops.some((op) => opLandsUnderTitles(op, tiddlersId, new Set([title]), held)));
+        const saw = unseen.length === 0 ? null : this.getAt(title, drop.deps);
+        // One deleter who saw the words speaks for them all.
+        if (unseen.length === 0 || (saw !== null && _wordsOf(saw) === _wordsOf(record))) { last = null; break; }
+        for (const change of unseen) if (last === null || change.startOp > last.startOp || (change.startOp === last.startOp && change.actor > last.actor)) last = change;
+      }
+      if (last === null) continue;
+      const took = drops.map((drop) => drop.hash!).sort()[0]!;
+      const draft: LarTiddlerRecord = Object.freeze({ tiddler: Object.freeze({
+        ...(plainValue(record.tiddler) as Record<string, unknown>),
+        title: unseenDraftTitle(title, sha256HexSync(`${took}\n${_wordsOf(record)}`).slice(0, 8)),
+        "draft.of": title,
+        "draft.title": title,
+        "lar-conflict-actor": last.actor,
+        "lar-conflict-ops": id,
+        "lar-conflict-fields": "*",
+        "lar-conflict-live": "",
+      }) });
+      for (const fn of this._draftListeners) void fn({ title, bag: this.bagId, drafts: [draft], namesWords: true });
+    }
+  }
+
+  /**
+   * THE SAME READ FOR A DOCUMENT THAT MOVED WHILE NO STORE STOOD OVER IT: from `heads`, where a reader last stood, to now. A span that
+   * drops no title answers off its ops alone; heads this document never held name no span.
+   */
+  surfaceUnseenSince(heads: readonly string[]): void {
+    const after = this.handle.doc();
+    if (this._draftListeners.size === 0 || !after) return;
+    const since = heads.filter((head) => hasHeads(after, [head]));
+    if (since.length === 0) return;
+    const tiddlersId = getObjectId(after.tiddlers), dropped = new Set<string>();
+    for (const bytes of getChangesSince(after, since)) for (const op of decodeChange(bytes).ops) if (op.obj === tiddlersId && op.pred?.length) dropped.add(String(op.key));
+    if (dropped.size > 0) this._surfaceUnseen(dropped, this._docAt(since), since);
   }
 
   /** Register a projection. One that reads surfaced drafts (`ParallelDraftsReader`) hears this store's
@@ -465,6 +539,14 @@ export class AutomergeDocStore implements LarTiddlerStore {
     if (!this._titlesMovedSince(base as string[], [title])) return null;
     const modifier = (ownEntry(this.handle.doc()?.tiddlers, title) as { tiddler?: Record<string, unknown> } | null | undefined)?.tiddler?.["modifier"];
     return typeof modifier === "string" && modifier !== "" ? modifier : "another hand";
+  }
+
+  /** True where any change of this document ever wrote `title`, whether it stands now or a plain delete took it. Decodes the whole history: ask rarely. */
+  everHeld(title: string): boolean {
+    const standing = this.handle.doc();
+    if (!standing) return false;
+    const tiddlersId = getObjectId(standing.tiddlers);
+    return hasOwnEntry(standing.tiddlers, title) || getChangesSince(standing, []).some((bytes) => decodeChange(bytes).ops.some((op) => op.obj === tiddlersId && op.key === title));
   }
 
   /** True where a change of this document carries `message`: the change metadata names every message with no op decoded. */
@@ -807,6 +889,12 @@ export class AutomergeDocStore implements LarTiddlerStore {
  */
 function opLandsUnderTitles(op: { readonly obj: string; readonly key?: unknown }, tiddlersId: string | null | undefined, keys: ReadonlySet<string>, held: ReadonlySet<string>): boolean {
   return op.obj === "_root" ? op.key === "tiddlers" : op.obj === tiddlersId ? keys.has(op.key as string) : held.has(op.obj);
+}
+
+/** A record's words, as two sides compare them: every field in the VM's form, the stamps aside. */
+function _wordsOf(record: LarTiddlerRecord): string {
+  const fields = plainValue(record.tiddler) as Record<string, unknown>;
+  return canonicalJson(Object.fromEntries(Object.entries(fields).filter(([key]) => key !== "$origin-bag" && !STAMP_FIELDS.has(key)).map(([key, value]) => [key, compareValue(key, value, fields)])));
 }
 
 /** Every object id `obj` holds, itself included: its maps and lists, and the text object behind each string field. */

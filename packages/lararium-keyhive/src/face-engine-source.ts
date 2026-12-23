@@ -49,6 +49,8 @@ export interface SiblingEngineDeps {
   readonly resolveByCid: ((cid: string) => Promise<Uint8Array | null>) | undefined;
   /** The island Repo's actor door. */
   readonly wear?: FaceActorDoor;
+  /** This hearth's short name under the sibling's own atom (`hearthName`). */
+  readonly hearth?: string;
 }
 
 const KINDS = ["working", "draft", "personal"] as const;

@@ -184,7 +184,7 @@ The patterns and their proposed ownership below are **inferences from the cited 
 
 - **Idempotence has an observable scope.** The road permits a single operator to re-found the same house shape under fresh keys. The CLI laws separately require exact restoration for undo and distinguish attempt identity from effect identity. Each test should declare which outcome must repeat: shape, bytes, receipt, effect count or authority. Road:447,457 · CLI laws:49,51,60
 - **The old architecture census no longer describes discovery or CI.** The root harness now has both `test` and `test:e2e` scripts. Package CI runs cells. The web crossing has its own caller. Sensorium Python still sits outside CI by a recorded hold. These findings supersede the corresponding historical inventory statements. Architecture explicitly asks readers to retain dated testimony and place corrections beside it. Architecture:24,38,43,64,107 · `tests/package.json:8` · `.github/workflows/ci.yml:245,436,462`
-- **One historical flake already has its intended cure.** Recut lists a two-second wiki-shore poll. T3 later landed `LandedLedger.whenLanded`. Use that method as the precedent for waiting on a named title. Its event carries a different guarantee from the projection queue’s drain. Recut:57 · Road:1244 · `packages/lararium-tw5/src/landed-ledger.ts:35,53` · `tests/harness/settle-word.ts:12`
+- **One historical flake already has its intended cure.** Recut lists a two-second wiki-shore poll. A test waits on the shore's own rest (`landingIdle` for a wave, the rig's `rest` for a hand and a wave), then reads the title once. The projection queue’s drain (`idle`) carries a different guarantee. Recut:57 · Road:1244 · `packages/lararium-tw5/tests/wiki-shore-rig.ts` · `tests/harness/settle-word.ts:12`
 - **T21–T25 retain their separate reds.** Preserve T21’s removal/re-presentation case, T22’s missing-input withholding, T23’s reload with the gate key and its controls, T24’s second boot after catalog loss, and T25’s failed switch leaving the surface in place. T22 landed. The road explicitly calls for T23 to be remeasured. A shared “boot succeeds” case or a warmed template could hide exactly the transition these cases distinguish. Road:111,129,479,949–952,1239
 - **The independent read narrowed the cut.** It confirmed the CLI scratch leaks, refuted interchangeability of the bundle doubles, distinguished an in-flight write from a drained queue, and caught the indirectly executed CLI `.mjs` files. Its golden read also found an exact ranking and a tolerant numeric margin in the same case. This was a local source collision. The formal full-span cut reviews and runtime witnesses still belong to the implementation lane. Road:458,459,941 · `cli/house-bundle-verbs.test.ts:61,84` · `cli/seed-mirrors.test.ts:174,203,291` · `cli/wake-hooks.test.ts:16` · `mesh/sensorium-efe-parity.test.ts:63`
 
@@ -198,6 +198,6 @@ The patterns and their proposed ownership below are **inferences from the cited 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_XD0kxopGJKhWFvOsr6h7yt_FgFTFaOCtC4zPqIRiv8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;C3OW7MxIRAEluMHJ46K6-4JMNcqopGfQU9D6LxbN7lI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -84,7 +84,7 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { isVolatileVmUri } from "@lararium/mesh/lar-uris";
 import { WAVE } from "./kilo.js";
-import { draftsOffLive, parallelDraftTitle } from "@lararium/mesh/parallel-drafts";
+import { draftsOffLive, handAt, parallelDraftTitle } from "@lararium/mesh/parallel-drafts";
 import { edgeDescendantsOf, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
 import { BAG_PATHS_CONFIG, routeBag, type RouteVerdict } from "./bag-cascade.js";
 import type { TW5Engine } from "./tw5-vm.js";
@@ -315,15 +315,6 @@ export function shoreRecordHash(fields: Readonly<Record<string, string>> | null)
   return `sha256-${sha256HexBytesSync(canonicalJsonBytes(own))}`;
 }
 
-/**
- * THE ONE NAMED TRIGGER SEAM. The Drain decides what leaves and in what state; WHEN an idle pump starts at the end of a change dispatch
- * belongs to the trigger. Unattached (production), the dispatch's end starts it. An attached trigger's `fire` drains every owed title and
- * resolves on their outcome. A discrete act, a boundary, handsRested and teardown start the pump themselves either way.
- */
-export interface RecoveryTrigger {
-  attach(fire: (titles?: readonly string[]) => Promise<void>): () => void;
-}
-
 /** An act's removal of one title (the draft's tombstone, a rename's source): where it lands, and the target it waits behind. */
 interface ActRemoval {
   readonly bag: string;
@@ -401,6 +392,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     private readonly tw5:   TW5Engine,
     private readonly store: IslandStore,
     readonly instanceId:    string,
+    /** This hearth's short name (`hearthName`): a wiki's instance id reads the same on every device, so the drafts this shore stands name the hearth too. */
+    private readonly hearth?: string,
   ) {}
 
   /**
@@ -544,13 +537,13 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
 
   /**
    * A lifecycle REQUEST (the end of a change dispatch, the page's visibilitychange/pagehide over its port): an idle pump starts now and a
-   * refused title may try again. Best effort, never the guarantee. An attached recovery trigger owns this clock instead.
+   * refused title may try again. Best effort, never the guarantee.
    */
-  requestDrain(): void { if (this._trigger === null) this.drain.kick(); }
+  requestDrain(): void { this.drain.kick(); }
 
   /** The bridge read one change dispatch whole: the drain starts, and the acts it began rest with what the dispatch marked. */
   dispatchEnded(): void {
-    if (this._trigger === null) this.drain.kick({ retry: false });
+    this.drain.kick({ retry: false });
     if (this.actHolds.length === 0) return;
     const holds = this.actHolds.splice(0);
     const marked = this.drain.titles();
@@ -571,27 +564,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     });
   }
 
-  private _trigger: RecoveryTrigger | null = null;
-  private _triggerOff: (() => void) | null = null;
-  /** The drain's next turn while an attached trigger holds the clock. */
-  private _heldRun: (() => void) | null = null;
-  /** Lifecycle drains in progress: while any runs, the drain's turns pass straight through. */
-  private _firing = 0;
-
-  /** Hand WHEN an idle drain starts at a dispatch's end to another trigger (null restores the dispatch's own start). */
-  setRecoveryTrigger(trigger: RecoveryTrigger | null): void {
-    this._triggerOff?.(); this._triggerOff = null;
-    this._trigger = trigger;
-    if (trigger) { this._triggerOff = trigger.attach(async () => { const outcome = await this._drainNow(); if (outcome.kind === "failed") throw outcome.error; }); return; }
-    const held = this._heldRun; this._heldRun = null;
-    if (held) this._yield(held);
-  }
-
   private readonly _yield = macrotask();
   private _newDrain(): Drain {
     return new Drain({
       write: (title) => this._drainWrite(title),
-      schedule: (run) => { if (this._trigger !== null && this._firing === 0) this._heldRun = run; else this._yield(run); },
+      schedule: this._yield,
     });
   }
 
@@ -601,19 +578,13 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   private _restAgain = false;
 
   /**
-   * Start the drain now (releasing a trigger's held turn) and await every generation marked so far. While one such wait pends, a further
-   * call JOINS it: repeated production signals under a hung receipt (an act's boundary, handsRested) hold one loop, never one re-ask loop each.
+   * Start the drain now and await every generation marked so far. While one such wait pends, a further call JOINS it: repeated
+   * production signals under a hung receipt (an act's boundary, handsRested) hold one loop, never one re-ask loop each.
    */
   private _drainNow(close = false): Promise<DrainOutcome> {
-    const release = (): void => {
-      const held = this._heldRun; this._heldRun = null;
-      held?.();
-      this.drain.kick();
-    };
-    if (!close && this._resting) { this._restAgain = true; release(); return this._resting; }
-    this._firing++;
-    release();
-    if (close) return this.drain.close().finally(() => { this._firing--; });
+    this.drain.kick();
+    if (close) return this.drain.close();
+    if (this._resting) { this._restAgain = true; return this._resting; }
     return (this._resting = this._restingLoop());
   }
 
@@ -626,7 +597,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
         if (outcome.kind === "acked" && this._restAgain) continue;
         return outcome;
       }
-    } finally { this._firing--; this._resting = null; }
+    } finally { this._resting = null; }
   }
 
   /** Every generation marked so far rests: a `superseded` whole-drain target was handed forward to a newer one and never read as rested, so ask again for the generation marked by now. */
@@ -639,18 +610,13 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
 
   /** One title's turn in the drain: an owed title keeps its own generation, an unmarked hand marks; the pump starts, the landing awaits. */
   private async _drainTitle(title: string): Promise<DrainOutcome> {
-    this._firing++;
-    try {
-      const gen = this.drain.owes(title) ? undefined : this.drain.mark(title);
-      const held = this._heldRun; this._heldRun = null;
-      held?.();
-      // A wave arriving after a refusal is a request: the refused hand tries again ahead of it. A wave meeting the flight asks nothing of it.
-      this.drain.kick({ demand: false, only: title });
-      // `superseded` hands the title forward to its newer hand, which this turn then awaits; it never reads as written.
-      let outcome = await this.drain.whenSettled(title, gen);
-      while (outcome.kind === "superseded" && this.drain.owes(title)) outcome = await this.drain.whenSettled(title);
-      return outcome;
-    } finally { this._firing--; }
+    const gen = this.drain.owes(title) ? undefined : this.drain.mark(title);
+    // A wave arriving after a refusal is a request: the refused hand tries again ahead of it. A wave meeting the flight asks nothing of it.
+    this.drain.kick({ demand: false, only: title });
+    // `superseded` hands the title forward to its newer hand, which this turn then awaits; it never reads as written.
+    let outcome = await this.drain.whenSettled(title, gen);
+    while (outcome.kind === "superseded" && this.drain.owes(title)) outcome = await this.drain.whenSettled(title);
+    return outcome;
   }
 
   /** A caller's answer for a title: resolves when its latest state rests, rejects with the refusal that holds it. */
@@ -672,7 +638,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   private async _drainWrite(title: string): Promise<DrainSettling> {
     try { await this._flushHand(title); }
     catch (error) { this._restoreSourcesOf(title); throw error; }
-    const settled = this._ackDurably([title]).catch((error: unknown) => {
+    // A REFUSED RECEIPT STAYS OWED: the write's own wave may land before the next try and settle the value, and the store that took it
+    // has still promised nothing. The next try asks the same bag again, so no draft leaves on a write no vessel received.
+    const bag = this.lastWriteBag.get(title) ?? this.unreceipted.get(title);
+    const settled = this._ackDurably(bag).then(() => { this.unreceipted.delete(title); }, (error: unknown) => {
+      if (bag !== undefined) this.unreceipted.set(title, bag);
       this.failedAtTeardown.set(title, error);
       this._raiseUnsaved(title, this.lastWriteBag.get(title), error);
       this._restoreSourcesOf(title);
@@ -681,14 +651,16 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     return { settled };
   }
 
-  /** The written titles' durable receipt. Its ask leaves in this call's own turn (the capability counts it asking until it posts). */
-  private _ackDurably(fired: readonly string[]): Promise<void> {
+  /** The bag of each title whose last write the store took and no receipt covers. */
+  private readonly unreceipted = new Map<string, string>();
+
+  /** A written bag's durable receipt. Its ask leaves in this call's own turn (the capability counts it asking until it posts). */
+  private _ackDurably(bag: string | undefined): Promise<void> {
+    if (bag === undefined) return Promise.resolve();
     const receipt = this.caps.receipt;
-    const written = [...new Set(fired.map((title) => this.lastWriteBag.get(title)).filter((bag): bag is string => bag !== undefined))];
-    if (!receipt && this.receiptRequired && written.length > 0) return Promise.reject(new ReceiptCapabilityUnavailable());
+    if (!receipt) return this.receiptRequired ? Promise.reject(new ReceiptCapabilityUnavailable()) : Promise.resolve();
     // A bag the island holds no replica of (the vessel's own temp plane) names no heads here: the store call that wrote it already answered.
-    const slots = receipt ? written.filter((bag) => receipt.holds?.(bag) ?? true) : written;
-    return receipt && slots.length > 0 ? receipt.ack(slots) : Promise.resolve();
+    return receipt.holds?.(bag) ?? true ? receipt.ack([bag]) : Promise.resolve();
   }
   /** The titles waiting for a write (owed, not in flight at their latest state, not parked behind an act's target). */
   pendingTitles(): string[] { return this.drain.pending(); }
@@ -725,16 +697,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
         if (this.tw5.$tw.wiki.getTiddler(title) !== undefined && (neverPersists(title) || !this.routesSave(title))) return { rested: false, why: `"${title}" routes to no layer that rests: the engine holds it alone` };
         continue;
       }
-      this._firing++;
-      try {
-        const held = this._heldRun; this._heldRun = null;
-        held?.();
-        this.drain.kick({ demand: false, only: title });
-        let outcome = await this.drain.whenSettled(title);
-        while (outcome.kind === "superseded" && this.drain.owes(title)) outcome = await this.drain.whenSettled(title);
-        if (outcome.kind === "failed") return { rested: false, why: `"${title}": ${outcome.error.message}` };
-        if (outcome.kind === "abandoned") return { rested: false, why: `"${title}": the shore closed before the write rested` };
-      } finally { this._firing--; }
+      this.drain.kick({ demand: false, only: title });
+      let outcome = await this.drain.whenSettled(title);
+      while (outcome.kind === "superseded" && this.drain.owes(title)) outcome = await this.drain.whenSettled(title);
+      if (outcome.kind === "failed") return { rested: false, why: `"${title}": ${outcome.error.message}` };
+      if (outcome.kind === "abandoned") return { rested: false, why: `"${title}": the shore closed before the write rested` };
     }
     if (!this.caps.receipt) return { rested: false, why: "no receipt capability stands over this shore: the record stands in its layer's document, and no vessel store answered for its rest" };
     const read = this._fileReader;
@@ -1266,6 +1233,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       // A draft with no bag to land in already stands refused on the alert rail; the next draft still gets its turn.
       try { bag = this._draftDestination(draft); } catch (err) { if (err instanceof UnroutedSaveRefusal) { unheld.push(draft); continue; } throw err; }
       if (bag === null || bag === change.bag) { unheld.push(draft); continue; }
+      // Another device stood these words already, and a person may have written on in that draft, or closed it.
+      if (change.namesWords && (this._storeFor(bag) as { everHeld?: (title: string) => boolean } | null)?.everHeld?.(draft.tiddler.title)) continue;
       const of = String(draft.tiddler["draft.of"] ?? "");
       const draftFace = this._receiptFace(of);
       const draftAct = this.handActs.get(of) ?? PARALLEL_DRAFT_ACT;
@@ -1384,6 +1353,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     this.sent.clear();
     this.handBase.clear();
     this.lastWriteBag.clear();
+    this.unreceipted.clear();
     this.unlanded.clear();
     this.draftSnapshots.clear();
     this.actRemovals.clear();
@@ -1469,19 +1439,19 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
 
   /**
    * The base a write of `title` to `dest` builds on, read immediately before the write is issued.
-   * `from` names where the hand's base lives. The same bag hands its heads to the write. Another bag is
+   * The hand's own base answers first, then the landed one. The same bag hands its heads to the write. Another bag is
    * a copy-up: the source is read at the base and now, an unmoved source lands in `dest` carrying the
    * destination-side heads only where the ledger holds destination-side knowledge of the title, and a
    * moved source answers `moved` with the write withheld. Source heads never ride into `dest`.
    */
-  private _basePlan(title: string, dest: string, from?: { bag: string; heads: readonly string[] }): { base?: readonly string[]; moved?: string } {
+  private _basePlan(title: string, dest: string): { base?: readonly string[]; moved?: string } {
     const entry = this.ledger.landedOf(title);
-    const hand = this.handBase.get(title);
-    const source = from ?? hand ?? (entry?.bag && entry.heads ? { bag: entry.bag, heads: entry.heads } : undefined);
+    const source = this.handBase.get(title) ?? (entry?.bag && entry.heads ? { bag: entry.bag, heads: entry.heads } : undefined);
     if (!source) return {};
     if (source.bag === dest) {
-      // A failed hand may outlive a MOVE that hard-removes its original record.
-      if (!this.unlanded.has(title) && this.failedAtTeardown.has(title) && !this._holdsRecord(source.bag, title) && this._sourceMoved(title, source.bag, source.heads)) return { moved: source.bag };
+      // THE RECORD LEFT since this hand read it (another device's plain delete, a residency move): a write at the older heads lands
+      // inside a record that already left the document, and its words go with it.
+      if (!this._holdsRecord(source.bag, title) && this._sourceMoved(title, source.bag, source.heads)) return { moved: source.bag };
       return source.heads.length > 0 ? { base: source.heads } : {};
     }
     if (!this.unlanded.has(title) && this._sourceMoved(title, source.bag, source.heads)) return { moved: source.bag };
@@ -1490,6 +1460,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     // surfaces the hand; an absent or equal record lands clean.
     if (this._destinationDiffers(title, source, dest)) return { moved: dest };
     return entry?.bag === dest && entry.heads ? { base: entry.heads } : {};
+  }
+
+  /** True where the last thing this wiki sent or landed for `title` reads as its absence. */
+  private _knownGone(title: string): boolean {
+    return this.sent.has(title) ? this.sent.get(title) === null : this.ledger.landedOf(title)?.tiddler === null;
   }
 
   private _destinationDiffers(title: string, source: { bag: string; heads: readonly string[] }, dest: string): boolean {
@@ -1525,6 +1500,14 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     return this._routeAtOrAboveWorking(title) ?? working;
   }
 
+  /** True where `bag` holds a live record of `title` whose fields differ from `state`, a wiki tiddler. */
+  private _holdsOther(title: string, bag: string, state: unknown): boolean {
+    const reader = this._storeFor(bag) as { readNow?: (title: string) => { record: LarTiddlerRecord | null } } | null;
+    const record = reader?.readNow?.(title).record;
+    if (!record || record.meta?.deleted) return false;
+    return !same(new this.tw5.$tw.Tiddler(naluFieldsOf({ title, record, bag })), state);
+  }
+
   /** Re-land the bag's current record for `title` through the landing queue. */
   private _relandFrom(title: string, bag: string): void {
     const source = this._storeFor(bag) as {
@@ -1544,15 +1527,28 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    */
   private async _surfaceHand(title: string, fields: Record<string, string>, sourceBag: string): Promise<void> {
     const { "$origin-bag": _stamp, ...bare } = withoutDraftBase(fields);
+    const words = (draft: Record<string, unknown>): string => {
+      const { title: _title, "draft.of": _of, "draft.title": _wanted, "$origin-bag": _bag, ...own } = fieldStringsOf(draft as never);
+      return JSON.stringify(Object.entries(own).filter(([name]) => !name.startsWith("lar-")).sort());
+    };
+    // ONE DRAFT PER HAND: an earlier hand's draft that still stands keeps its words, and this one takes the next free name.
+    const who = handAt(this.instanceId, this.hearth);
+    let name = parallelDraftTitle(title, who);
+    for (let n = 2; ; n++) {
+      const stands = (await this.store.resolveLayered(name))?.record;
+      if (!stands || stands.meta?.deleted || words(stands.tiddler as Record<string, unknown>) === words(bare)) break;
+      name = parallelDraftTitle(title, `${who} (${n})`);
+    }
     const draft = toLarTiddlerRecord({
       ...bare,
-      title: parallelDraftTitle(title, this.instanceId),
+      title: name,
       "draft.of": title,
       "draft.title": title,
       "lar-conflict-fields": "*",
       "lar-conflict-live": "",
-      "lar-conflict-actor": this.instanceId,
-      "lar-conflict-ops": `cross-bag:${this.instanceId}`,
+      "lar-conflict-actor": who,
+      ...(this.hearth ? { "lar-conflict-hearth": this.hearth } : {}),
+      "lar-conflict-ops": `cross-bag:${who}`,
     });
     let unheld: LarTiddlerRecord[] = [draft];
     await this._track(this.surfacings, this._persistParallelDrafts({ title, bag: sourceBag, drafts: [draft] }).then((left) => { unheld = left; }));
@@ -1733,8 +1729,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
         if (dest !== null) {
           const landed = this.ledger.landedOf(target);
           const standsAtY = rename && landed?.tiddler != null && landed.bag !== undefined && landed.heads !== undefined;
-          // A save builds on the draft-open base, a rename onto a standing title on that title's landed base; a retry keeps it.
-          const from = standsAtY ? { bag: landed!.bag!, heads: landed!.heads! } : draftBase;
+          // A save builds on the draft-open base, a rename onto a standing title on that title's landed base; a retry keeps it. A target
+          // this wiki has read gone since the draft opened builds on that absence, so the save brings it back.
+          const from = standsAtY ? { bag: landed!.bag!, heads: landed!.heads! } : this._knownGone(target) ? undefined : draftBase;
           if (from) this.handBase.set(target, from);
           targetGeneration = this.drain.mark(target);
         }
@@ -2060,7 +2057,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       this.lastFlushWrote.set(title, acknowledged);
       if (writeBag) this.lastWriteBag.set(title, writeBag);
       if (acknowledged) this.unlanded.add(title);
-      else this.sent.delete(title);
+      else {
+        // THE STORE TOOK NOTHING: the state equals what stood at its base. Where the bag moved since, the wiki takes the bag's record.
+        const taken = state !== null && writeBag !== undefined && this._holdsOther(title, writeBag, state);
+        if (taken) this._relandFrom(title, writeBag!); else this.sent.delete(title);
+      }
       if (this.handed.get(title) === state) this.handed.delete(title);
       this.failedAtTeardown.delete(title);
       this._clearUnsaved(title);
@@ -2255,10 +2256,6 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     if ((this.tw5.$tw.wiki.getTiddler(title) ?? null) === tiddler) this.handed.delete(title);
     else this.handed.set(title, tiddler);
     return this._answer(title, this.drain.mark(title));
-  }
-
-  saveRecord(record: LarTiddlerRecord): Promise<void> {
-    return this.saveTiddler({ fields: toTW5FieldStrings(this.tw5, record.tiddler) });
   }
 
   deleteTiddler(title: string): Promise<void> {

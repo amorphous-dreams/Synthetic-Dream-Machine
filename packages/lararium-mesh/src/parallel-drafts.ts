@@ -18,7 +18,7 @@
  * its island adaptor, registered as a `ParallelDraftsReader`, persists every draft off the live value
  * into the wiki's draft bag, where it stands as a quiet badge until a human discards it. The disk shore
  * drafts in the same shape: the island's capture door stands a moved file's words that the records cannot
- * take as `Draft of '<title>' by disk` (`@lararium/node` disk-capture), so the two conflict surfaces
+ * take as `Draft of '<title>' by disk at <hearth>` (`@lararium/node` disk-capture), so the two conflict surfaces
  * meet as drafts beside their target. Each keeps its own source: this module reads concurrent CRDT values,
  * the capture door reads disk against records.
  *
@@ -32,9 +32,12 @@
  *   - `lar-conflict-live`   — the conflicted fields whose live value is THIS actor's, space-separated
  *     (`*` when its whole record reads live; empty when none does). Last-writer-wins resolves each
  *     key on its own, so the live record can be a mosaic of several actors' values.
+ *   - `lar-conflict-hearth` — on a hand's own draft alone (the disk's, the page's), the hearth it moved at (`hearth-roster` `hearthName`).
  * A REMOVAL surfaces beside these (`AutomergeDocStore`): a hand that removed a field a concurrent writer
  * set leaves no conflict op, so the store raises the hand's record without the field as one draft whose
  * `lar-conflict-removed` names the removed fields; none of them reads live.
+ * WORDS A DELETE NEVER SAW surface beside these too (`AutomergeDocStore`, `_surfaceUnseen`): the whole record as
+ * `Draft of '<title>' #<digest>`, the digest of the delete that took it and its words, so every device that held them names one draft.
  * `<who>` reads the actor's own `modifier` value when it wrote one, else the actor id; colliding names
  * gain actor and operation identity so titles remain unique even for one actor.
  */
@@ -51,6 +54,8 @@ export interface ParallelDraftsChange {
   readonly title:  string;
   readonly bag:    string | undefined;
   readonly drafts: readonly LarTiddlerRecord[];
+  /** The drafts' titles name their words and the delete that took them, so a draft that already stands under one, closed ones included, holds them: a reader leaves it as it is. */
+  readonly namesWords?: true;
 }
 
 /**
@@ -85,6 +90,12 @@ export function draftsOffLive(drafts: readonly LarTiddlerRecord[]): LarTiddlerRe
 export function parallelDraftTitle(title: string, who: string): string {
   return `Draft of '${title}' by ${who}`;
 }
+
+/** Who a hearth's own draft names: the hand, and the hearth it moved at, so two hearths that stood apart never write one title. A place with no face lit holds no draft layer and names the hand alone. */
+export const handAt = (hand: string, hearth: string | undefined): string => hearth ? `${hand} at ${hearth}` : hand;
+
+/** The draft of words a delete never saw: `digest` names that delete and the words, and the writer stands in its `modifier` alone. */
+export const unseenDraftTitle = (title: string, digest: string): string => `Draft of '${title}' #${digest}`;
 
 /** The modifier a draft's own side read, kept by title and first op (an op id names one change for good), so a repeat surfacing builds no second view. */
 const MODIFIER_SEEN = new Map<string, string | null>();
