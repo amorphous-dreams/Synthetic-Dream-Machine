@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, ciSweepRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, BENCH_CUT_REF, memSealDriverOf, weighNetwork, failureSignature, redCrestOf, clearCoveredSweeps } from "./talos-land.mjs";
+import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, ciSweepRead, readCovered, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, BENCH_CUT_REF, memSealDriverOf, weighNetwork, failureSignature, redCrestOf, clearCoveredSweeps } from "./talos-land.mjs";
 import { distModule } from "./corpus-read.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { NODE_FORGE, benchTitleOf, repoNameOf, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -319,42 +319,71 @@ test("a red crest finds its makers once per failing step set since green", () =>
   assert.equal(redCrestOf({ ...args, records: [crest, interveningGreen, { ...old, "caused-by": `develop@${green.slice(0, 10)}` }] }).crest, crest);
 });
 
-test("a sweep spends one look on green and reads details only after red", async () => {
-  const root = await mkdtemp(join(tmpdir(), "talos-checks-"));
+/** A trunk of `n` empty commits, oldest first, and the GitHub answers a sweep of it meets: `runs` full runs, `checks` one head's jobs. */
+async function trunkRead(n) {
+  const root = await mkdtemp(join(tmpdir(), "talos-look-"));
+  g(root, "init"); g(root, "remote", "add", "origin", "https://github.com/o/r.git");
+  const heads = Array.from({ length: n }, (_, i) => { g(root, "commit", "--allow-empty", "-m", `c${i}`); return g(root, "rev-parse", "HEAD"); });
+  const w = { root, heads, runs: [], checks: [], paths: [], named: [], refuse: null };
+  const get = (path) => {
+    w.paths.push(path);
+    if (w.refuse) throw Object.assign(new Error(w.refuse), { stderr: w.refuse });
+    return path.includes("/check-runs") ? { total_count: w.checks.length, check_runs: w.checks } : { workflow_runs: w.runs };
+  };
+  const detail = async (_branch, sha) => { w.named.push(sha); return { state: "red", why: "failed", failing: [{ job: "Test", steps: ["Typecheck"] }] }; };
+  w.read = (sha, line = new Map()) => ciSweepRead("develop", sha, { tree: root, get, detail, line });
+  w.run = (id, at, conclusion, status = "completed") => ({ id, head_sha: heads[at], status, conclusion, html_url: `https://github.com/o/r/actions/runs/${id}`, event: "workflow_dispatch" });
+  return w;
+}
+const checkJob = (name, id, conclusion = "success") => ({ id, name, conclusion, status: "completed", details_url: "https://github.com/o/r/actions/runs/7/job/1" });
+
+test("one look answers a whole line: each head reads at its own full run or the first later one that carries it; a red names its failures once", async () => {
+  const w = await trunkRead(6);
   try {
-    g(root, "init"); g(root, "remote", "add", "origin", "https://github.com/o/r.git");
-    const sha = "a".repeat(40), paths = [], details = [];
-    const job = (name, id, conclusion = "success") => ({ id, name, conclusion, status: "completed", details_url: "https://github.com/o/r/actions/runs/9/job/1" });
-    const jobs = [job("Scope", 1), job("Quick gates", 2), job("Test cell a", 3), job("Test", 4), job("Witnesses", 5), job("Ask for the full run", 6, "skipped")];
-    const get = (path) => { paths.push(path); return { total_count: jobs.length, check_runs: jobs }; };
-    const detail = async () => { details.push(1); return { state: "red", why: "failed", failing: [{ job: "Test", steps: ["Typecheck"] }] }; };
-    assert.equal((await ciSweepRead("develop", sha, { tree: root, get, detail })).state, "green");
-    assert.equal(paths.length, 1); assert.equal(details.length, 0);
-    jobs[3].conclusion = "failure";
-    const red = await ciSweepRead("develop", sha, { tree: root, get, detail });
-    assert.equal(red.state, "red"); assert.equal(details.length, 1); assert.equal(paths.length, 2);
-    const limited = await ciSweepRead("develop", sha, { tree: root, get: () => { throw Object.assign(new Error("HTTP 429; resets later"), { stderr: "HTTP 429; resets later" }); }, detail });
-    assert.equal(limited.state, "rate-limited"); assert.equal(details.length, 1);
-  } finally { await rm(root, { recursive: true, force: true }); }
+    const [gaveWay, red, notes, gone, green, flying] = w.heads;
+    // Newest first, as GitHub answers. `notes` asked for no full run; two runs gave way to a newer head.
+    w.runs = [w.run(15, 5, null, "in_progress"), w.run(14, 4, "success"), w.run(13, 3, "cancelled"), w.run(11, 1, "failure"), w.run(10, 0, "cancelled")];
+    const line = new Map(), ci = (_b, sha) => w.read(sha, line);
+    const said = [];
+    for (const sha of w.heads) { const r = await readCovered(ci, "develop", sha); said.push([r.state, r.at ?? sha]); }
+    assert.deepEqual(said, [["red", red], ["red", red], ["green", green], ["green", green], ["green", green], ["unread", flying]]);
+    assert.equal(w.paths.length, 1, "six heads, one request");
+    assert.deepEqual(w.named, [red]);
+    assert.notEqual(gaveWay, notes); assert.notEqual(gone, green);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
-test("RED a sweep whose waiting run gave way reads the run list and follows the head that took its place, never the trunk's tip", async () => {
-  const root = await mkdtemp(join(tmpdir(), "talos-covered-"));
+test("a refused look answers the whole line, so the sweeps behind it ask nothing", async () => {
+  const w = await trunkRead(2);
   try {
-    g(root, "init"); g(root, "remote", "add", "origin", "https://github.com/o/r.git");
-    const [old, took, tip] = ["a", "b", "c"].map((x) => x.repeat(40));
-    g(root, "commit", "--allow-empty", "-m", "tip"); g(root, "update-ref", "refs/remotes/origin/develop", g(root, "rev-parse", "HEAD"));
-    const job = (name, id, conclusion = "success") => ({ id, name, conclusion, status: "completed", details_url: "https://github.com/o/r/actions/runs/7/job/1" });
-    const asked = [];
-    const detail = async (_branch, sha) => { asked.push(sha); return { state: "unread", coveredBy: took, why: `covered by the newer head ${took.slice(0, 10)} (run 9): run 8 was cancelled before any job began` }; };
-    const read = (jobs) => ciSweepRead("develop", old, { tree: root, get: () => ({ total_count: jobs.length, check_runs: jobs }), detail });
-    // the waiting dispatch gave way before any job began, so its head's check-runs show the push run's small checks alone
-    const small = await read([job("Scope", 1), job("Quick gates", 2), job("Test cell a", 3, "skipped"), job("Test", 4, "skipped"), job("Witnesses", 5, "skipped"), job("Ask for the full run", 6)]);
-    assert.deepEqual([small.state, small.coveredBy, asked], ["unread", took, [old]]);
-    const cancelled = await read([job("Scope", 1, "cancelled"), job("Quick gates", 2, "skipped")]);
-    assert.deepEqual([cancelled.coveredBy, asked], [took, [old, old]], "the run list names the covering head; the trunk's tip never stands in for it");
-    assert.notEqual(cancelled.coveredBy, tip);
-  } finally { await rm(root, { recursive: true, force: true }); }
+    w.refuse = "HTTP 429; resets later";
+    const line = new Map();
+    for (const sha of w.heads) assert.equal((await w.read(sha, line)).state, "rate-limited");
+    assert.equal(w.paths.length, 1);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a head no full run speaks for reads its own checks: small checks alone never read green, and a red among them names itself", async () => {
+  const w = await trunkRead(2);
+  try {
+    w.runs = [w.run(9, 0, "success")];
+    const small = [checkJob("Scope", 1), checkJob("Quick gates", 2), checkJob("Test cell a", 3, "skipped"), checkJob("Test", 4, "skipped"), checkJob("Witnesses", 5, "skipped"), checkJob("Ask for the full run", 6)];
+    w.checks = small;
+    assert.equal((await w.read(w.heads[1])).state, "unread"); assert.deepEqual(w.named, []);
+    w.checks = [checkJob("Scope", 1), checkJob("Quick gates", 2, "failure")];
+    assert.equal((await w.read(w.heads[1])).state, "red"); assert.deepEqual(w.named, [w.heads[1]]);
+    // CONTROL: a trunk that dispatches no full run carries its verdict on the push's own checks.
+    w.runs = []; w.checks = [checkJob("Scope", 1), checkJob("Quick gates", 2), checkJob("Test cell a", 3), checkJob("Test", 4), checkJob("Witnesses", 5), checkJob("Ask for the full run", 6, "skipped")];
+    assert.equal((await w.read(w.heads[1])).state, "green");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("sweeps in line share one look, and the next line looks afresh", async () => {
+  const looks = [], walk = talosWalk(async (_open, hands) => { looks.push(hands.line); });
+  await Promise.all([walk({ ask: { sweep: true } }), walk({ ask: { sweep: true } })]);
+  await new Promise((r) => setImmediate(r));
+  await walk({ ask: { sweep: true } });
+  assert.equal(looks[0], looks[1]); assert.notEqual(looks[1], looks[2]);
 });
 
 test("RED a sweep never holds: an unread end, a ring of covered heads, a network red and an unreadable look all ask again; the covering head's verdict answers", async () => {

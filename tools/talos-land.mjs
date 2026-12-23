@@ -23,7 +23,7 @@ import { houseExec as exec } from "./house-ask.mjs";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
 import { CREST_FILTER, isDraft, sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { checkRunsForHead, checkVerdict } from "./ci-verdict.mjs";
-import { repoOf } from "./gh-rest.mjs";
+import { curlGet, repoOf, runReading } from "./gh-rest.mjs";
 
 
 /** The tree this walk runs from: the forge's own checkout, built, whose lares CLI already stands on it. */
@@ -435,19 +435,49 @@ export async function ciRead(branch, sha, { tree, rerun = (id) => exec("gh", ["r
 }
 
 /**
- * The sweep reads jobs in one check-runs look; a red pays for the detailed reader, and so does a head whose own full run the look
- * cannot show (landings ride five waters): a waiting dispatch that gave way before any job began leaves its head the push run's
- * small checks alone, or a cancelled column, and only the run list names the head that took its place (`coveredBy`), never the tip.
+ * WHERE A HEAD READS IN THE TRUNK'S FULL RUNS (landings ride five waters). `runs` lists the trunk's dispatched runs, each a whole
+ * battery; `contains(sha)` says whether that run's head carries this one. A head whose own run ran on answers by it. A head whose
+ * run gave way, or that never asked for one (notes alone), reads at the first later run that ran on and carries it: no head waits
+ * on a verdict that cannot come. Null where no full run speaks for the head yet. Runs order by id, never by a clock. Pure.
  */
-export async function ciSweepRead(branch, sha, { tree, get, detail = ciRead } = {}) {
+export function fullRunOf(runs, sha, contains) {
+  const ran = runs.filter((r) => r.conclusion !== "cancelled").sort((a, b) => a.databaseId - b.databaseId);
+  return ran.findLast((r) => r.headSha === sha) ?? ran.find((r) => r.headSha !== sha && contains(r.headSha)) ?? null;
+}
+
+/**
+ * ONE LOOK ANSWERS THE WHOLE LINE (lar:///ha.ka.ba/kina/stale-sweeps-spend-the-ci-allowance): the first sweep of a line asks GitHub
+ * for the trunk's full runs, and every sweep behind it reads that same answer, a refusal among them (`line`, held by `talosWalk`
+ * until the line empties). A red pays once for its failing names. Only a head no full run speaks for looks at its own checks: a push
+ * whose small checks failed asks for no full run, and a trunk that dispatches none carries its verdict there. Small checks alone
+ * never read green.
+ */
+export async function ciSweepRead(branch, sha, { tree, get = curlGet, detail = ciRead, line = new Map() } = {}) {
+  const once = async (key, look) => { if (!line.has(key)) line.set(key, Promise.resolve().then(look)); return line.get(key); };
   try {
     const origin = (await exec("git", ["remote", "get-url", "origin"], { cwd: tree })).stdout.trim();
     const repo = repoOf(origin);
     if (!repo) return { state: "unreadable", why: "origin names no GitHub repository" };
-    const reading = checkVerdict(checkRunsForHead(repo, sha, get ? { get } : {}), sha);
-    if (reading.state !== "red" && reading.state !== "cancelled" && !reading.smallOnly) return reading;
-    const full = await detail(branch, sha, { tree });
-    return { ...full, url: full.url ?? reading.url, run: full.run ?? reading.run };
+    const names = (at) => once(`names ${repo} ${at}`, () => detail(branch, at, { tree }));
+    const runs = await once(`runs ${repo} ${branch}`, () => (get(`repos/${repo}/actions/workflows/ci.yml/runs?branch=${encodeURIComponent(branch)}&event=workflow_dispatch&per_page=100`).workflow_runs ?? []).map(runReading));
+    const carries = new Set();
+    for (const { headSha } of runs) {
+      // A head the mirror has not fetched yet carries nothing this look can prove.
+      try { await exec("git", ["merge-base", "--is-ancestor", sha, headSha], { cwd: tree }); carries.add(headSha); } catch { /* not carried */ }
+    }
+    const run = fullRunOf(runs, sha, (head) => carries.has(head));
+    if (run === null) {
+      const reading = checkVerdict(checkRunsForHead(repo, sha, { get }), sha);
+      if (reading.state !== "red" && (runs.length > 0 || (reading.state !== "cancelled" && !reading.smallOnly))) return reading;
+      const full = await names(sha);
+      return { ...full, url: full.url ?? reading.url, run: full.run ?? reading.run };
+    }
+    if (run.headSha !== sha) return { state: "unread", coveredBy: run.headSha, why: `the full run ${run.databaseId} carries this head` };
+    const base = { run: run.databaseId, url: run.url, head: sha };
+    if (run.status !== "completed") return { ...base, state: "unread", why: `run ${run.databaseId} still reads ${run.status}` };
+    if (run.conclusion === "success") return { ...base, state: "green", why: `run ${run.databaseId} completed success` };
+    const full = await names(sha);
+    return { ...full, url: full.url ?? run.url, run: full.run ?? run.databaseId };
   } catch (error) {
     const why = lastLine(error);
     return { state: /HTTP 429/.test(why) ? "rate-limited" : "unreadable", why };
@@ -699,7 +729,7 @@ export async function clearCoveredSweeps({ records, reading, head, seat, branch,
   }
 }
 // THE SWEEP HOLDS NO PIN BETWEEN READS (forge-hand.the-raise.wakes-the-forge): one read a pass; a run still going answers `ask` and the next image reads again.
-export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, sweepCi = ci, crests = null, notify = null, claim = () => {}, release = () => {} }) {
+export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, sweepCi = ci, line, crests = null, notify = null, claim = () => {}, release = () => {} }) {
   const head = open.ask?.heads?.[0];
   let reading;
   const answer = async (verdict, fields = {}) => {
@@ -736,7 +766,7 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
   try {
     const read = async () => {
       try { await pin(); } catch (error) { return { unpinned: error }; }
-      return readCovered(sweepCi, head.branch, sha, tree).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
+      return readCovered((branch, at, cut) => sweepCi(branch, at, cut, line), head.branch, sha, tree).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
     };
     reading = await read();
     if (reading.unpinned) return unpinned(reading.unpinned);
@@ -810,10 +840,16 @@ export function walkLine(open, verdict) {
 
 /** ONE SHIP AT A TIME: Talos walks one landing to its end before the next, so two greens never race the trunk. */
 export function talosWalk(walk = land) {
-  let tail = Promise.resolve(), sweeps = Promise.resolve();
+  let tail = Promise.resolve(), sweeps = Promise.resolve(), line = null, waiting = 0;
   // A sweep reads CI on a trunk already pushed and moves nothing, so it never waits in the queue a landing holds, nor holds one.
   return (open, hands) => {
-    if (open?.ask?.sweep === true) { const next = sweeps.then(() => walk(open, hands)); sweeps = next.catch(() => {}); return next; }
+    // The sweeps that stand in line together share one look at GitHub (`ciSweepRead`); the look leaves with the last of them.
+    if (open?.ask?.sweep === true) {
+      line ??= new Map(); waiting++;
+      const look = line, next = sweeps.then(() => walk(open, { ...hands, line: look }));
+      sweeps = next.catch(() => {}).then(() => { if (--waiting === 0) line = null; });
+      return next;
+    }
     const next = tail.then(() => walk(open, hands)); tail = next.catch(() => {}); return next;
   };
 }
@@ -829,7 +865,7 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   // The CI reader: GitHub's verdict on a pushed head, run from the tree each read names; the era picks when it reads.
   // A landing names its bench and a sweep its tree pinned to the landed sha (`tree`), so the reader runs from the tree it judges.
   const ci = (branch, sha, tree) => ciRead(branch, sha, { tree });
-  const sweepCi = (branch, sha, tree) => ciSweepRead(branch, sha, { tree });
+  const sweepCi = (branch, sha, tree, line) => ciSweepRead(branch, sha, { tree, line });
   const crests = forgeCrests;
   const notify = async (stream, cause, note) => {
     const { stdout } = await exec("lares", ["msg", "stream=talos", "from=lar://forge/ha.ka.ba/shrine/sprite/talos", `to=${stream}`, `caused-by=${cause}`, `note=${note}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });

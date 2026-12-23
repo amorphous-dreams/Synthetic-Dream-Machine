@@ -1037,7 +1037,19 @@ export const putCause = (error) => {
  * shows every owed field. Events pace the retry; the shore's state clears it; no clock decides.
  */
 export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = askOf, act = actOn, put = putAnswer, sweep = () => sweepBenches(), admits = () => true, supervised = supervisedAsks, say = (line) => console.log(`forge: ${line}`) } = {}) {
-  const taken = new Map(), owed = new Map(), flying = new Set(), retrying = new Set();
+  const taken = new Map(), owed = new Map(), flying = new Set(), resting = new Map();
+  // THE LINE LOOKS AGAIN TOGETHER: every deferred ask rests under one pause and wakes in one pass, so its reads share one look
+  // (`talosWalk`). The longest pause asked holds for all; a hand that asks a title anew walks at once.
+  let pause = null, pauseMs = 0;
+  const rest = (ask, ms = 4 * 60 * 1000) => {
+    resting.set(ask.title, ask.asked);
+    if (pause !== null && pauseMs >= ms) return;
+    if (pause !== null) clearTimeout(pause);
+    pauseMs = ms;
+    // clockless: P — this pause only wakes another pass; the read, never elapsed time, decides the sweep.
+    pause = setTimeout(() => { pause = null; pauseMs = 0; resting.clear(); void reconcile(); }, ms);
+    pause.unref?.();
+  };
   const flush = async (title) => {
     if (flying.has(title) || !owed.has(title)) return;
     flying.add(title);
@@ -1062,7 +1074,7 @@ export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = as
     const open = new Set(asks.map((a) => a.title));
     for (const title of [...taken.keys()]) if (!open.has(title)) taken.delete(title);
     for (const ask of asks) {
-      if (taken.get(ask.title) === ask.asked) continue;
+      if (taken.get(ask.title) === ask.asked || resting.get(ask.title) === ask.asked) continue;
       if (reserved.has(JSON.stringify([ask.title, ask.asked]))) continue;
       // A NEW PIN STANDS READY (tools/forge-pin.mjs): the ask stays untaken on the shore, and the re-exec'd forge takes it on its first pass.
       if (!admits(ask)) continue;
@@ -1071,11 +1083,7 @@ export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = as
       try { void Promise.resolve(act(ask, land)).then((result) => {
         if (result?.outcome !== "ask" || taken.get(ask.title) !== ask.asked) return;
         taken.delete(ask.title);
-        if (retrying.has(ask.title)) return;
-        retrying.add(ask.title);
-        // clockless: P — this pause only wakes another pass; the read, never elapsed time, decides the sweep.
-        const timer = setTimeout(() => { retrying.delete(ask.title); void reconcile(); }, result.retryAfterMs ?? 4 * 60 * 1000);
-        timer.unref?.();
+        rest(ask, result.retryAfterMs);
       }).catch((error) => say(`${ask.title}: the act refused (${putCause(error)})`)); }
       catch (error) { say(`${ask.title}: the act refused (${putCause(error)})`); }
     }
