@@ -37,7 +37,7 @@ import type { IslandContext } from "../src/island-context.js";
 import { watchBookOf, type WatchWiki } from "../src/modules/watch.js";
 import { EWER_ACT, EWER_MARKS } from "../src/tiddler-verbs.js";
 import { makeWikiBehavior } from "../src/wiki-behavior.js";
-import { wikiGrantOf } from "../src/wiki-grant.js";
+import { groundOfRecipe, wikiGrantOf } from "../src/wiki-grant.js";
 import { standIslandOverSeed } from "./island-over-seed.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 
@@ -91,7 +91,7 @@ async function rig() {
   seatRepoReach(repo, "reach-1");
   cleanups.push(async () => { delete on.lastStep; await adaptor.stop(); stop(); await island.shutdown(); });
 
-  const grant = () => wikiGrantOf({ recipe: { wikiSlug: SLUG }, place: { key: "place-key", cap: async () => ({ ok: false }) },
+  const grant = () => wikiGrantOf({ ground: groundOfRecipe({ wikiSlug: SLUG }), place: { key: "place-key", cap: async () => ({ ok: false }) },
     face: { group: "group-a", under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: async () => ({ ok: true }), ...(on.faceless ? {} : { worn: { ordinal: 1, presenter: "asker", group: "group-a" } }) } });
   let seq = 0;
   const place = async (verb: string, args: Record<string, unknown>, requestId = `ask-${++seq}`): Promise<Record<string, unknown>> => {
