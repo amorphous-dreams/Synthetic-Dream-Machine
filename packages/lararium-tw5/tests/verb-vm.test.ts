@@ -33,7 +33,7 @@ const resultsOf = (daemon: object, requestId: string): Record<string, { ok: bool
 
 function makeInvocation(overrides: Partial<Verb> = {}): Verb {
   const fields = buildVerb({
-    verb: "sync-wiki",
+    verb: "add-bag",
     args: { slug: "alpha" },
     requestedBy: "did:key:test",
     requestId: "req-test-1",

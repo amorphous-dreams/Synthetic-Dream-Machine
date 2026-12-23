@@ -255,8 +255,9 @@ async function actRepack(args: ParsedArgs): Promise<number> {
   // read produces none, and a re-render from the same aside provenance is always safe to repeat —
   // there is no "ran twice" to guard against. Only `requestId` rides, a fresh nonce every attempt.
   const repackRequestId  = newRequestId();
-  const submitName = args.flags["in-wiki"] ? "wiki-act" : "REPACK";
-  const submitArgs = args.flags["in-wiki"] ? { verb: "REPACK", args: repackArgs } : repackArgs;
+  const wiki = args.options["in-wiki"];
+  const submitName = wiki ? "wiki-act" : "REPACK";
+  const submitArgs = wiki ? { verb: "REPACK", args: repackArgs, wiki } : repackArgs;
   let result;
   try {
     result = await runVerb(submitName, submitArgs, did, { requestId: repackRequestId });
@@ -551,8 +552,8 @@ export async function cmdAct(args: ParsedArgs): Promise<number> {
   // dispatcher's outcome-keyed dedup then gives exactly-once EFFECT. A fresh
   // change-id (the change-id= default) means a genuinely distinct change → runs.
   const subject   = String(actionArgs["to-bag"] ?? actionArgs["bag"] ?? "");
-  // An explicit in-wiki=true ask uses the active wiki. A slot act without that ask
-  // reaches the named wiki; other acts use the daemon's reach.
+  // `in-wiki=<slug>` names the wiki an act runs in. Without it a slot act reaches the wiki its
+  // slot belongs to; other acts use the daemon's reach.
   // The daemon wiki stands on the daemon's own reach, never a wiki island, so its slots route nowhere.
   const slot = (bag: string): boolean => /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/(?:temp|draft|personal|working)$/.test(bag) && wikiSlugOfBag(bag) !== "daemon";
   const wikiVerb = verb === "LOAD" || verb === "MOVE" || verb === "COPY" || verb === "ADD";
@@ -560,11 +561,9 @@ export async function cmdAct(args: ParsedArgs): Promise<number> {
   const source = actionArgs["from-bag"];
   const sourceWiki = verb === "MOVE" && typeof source === "string" && slot(source)
     ? wikiSlugOfBag(source) : null;
-  const explicitInWiki = args.flags["in-wiki"] === true;
-  const wiki = explicitInWiki ? null : sourceWiki ?? destinationWiki;
-  const inWiki = explicitInWiki || wiki !== null;
-  const submitName = inWiki ? "wiki-act" : verb;
-  const submitArgs = inWiki ? { verb, args: actionArgs, ...(wiki ? { wiki } : {}) } : actionArgs;
+  const wiki = args.options["in-wiki"] ?? sourceWiki ?? destinationWiki;
+  const submitName = wiki ? "wiki-act" : verb;
+  const submitArgs = wiki ? { verb, args: actionArgs, wiki } : actionArgs;
   // THE EFFECT NAMES WHAT RUNNING THIS WOULD DO, content-addressed — always computed, every verb.
   // EVERY action verb now SPLITS its id from it (E1 commit 4′, generalizing H4's LOAD-only fix,
   // D1 P2.5 iter 4 commit 4): `requestId` mints a FRESH nonce per attempt, so a retry after an

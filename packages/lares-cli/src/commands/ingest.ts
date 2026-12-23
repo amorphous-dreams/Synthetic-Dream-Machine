@@ -101,7 +101,7 @@ export async function cmdIngest(args: ParsedArgs): Promise<number> {
     const oneShot = [
       ...(args.flags["yes"] === true ? ["yes"] : []),
       ...(args.flags["tag-blobs"] === true ? ["tag-blobs"] : []),
-      ...(args.flags["in-wiki"] === true ? ["in-wiki"] : []),
+      ...(args.options["in-wiki"] !== undefined ? ["in-wiki"] : []),
       ...(args.options["change-id"] !== undefined ? ["change-id"] : []),
     ];
     if (oneShot.length > 0) {
@@ -227,7 +227,7 @@ export async function cmdIngest(args: ParsedArgs): Promise<number> {
   try {
     settled = await settleIngest({
       source, toBag, candidates, did,
-      inWiki: Boolean(args.flags["in-wiki"]),
+      ...(args.options["in-wiki"] !== undefined ? { wiki: args.options["in-wiki"] } : {}),
       ...(renameDeletions.length > 0 ? { deletions: renameDeletions } : {}),
       ...(shadows.length > 0 ? { kapae: shadows } : {}),
       ...(args.options["change-id"] ? { changeId: args.options["change-id"] } : {}),

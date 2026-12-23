@@ -3,7 +3,7 @@
  *
  * Sovereign wiki island. Runs the sovereign-island-model lifecycle with
  * makeWikiPrimaryBehavior: disk projection (from manifest.diskMirrors) +
- * inline wiki:place-verb dispatch (sync-wiki, residency ACTION verbs).
+ * inline wiki:place-verb dispatch (residency ACTION verbs, the shore).
  *
  * Recipe expansion (top wins; laid, seeded, booted, then mounted) — per-wiki live
  * layers above, canon + libraries + floor below:

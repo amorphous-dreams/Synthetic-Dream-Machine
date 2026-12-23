@@ -1335,13 +1335,9 @@ export interface SubmitIngestOpts {
   /** The titles the source's kāpae shadow files name: the island raises a kāpae over each in `toBag`. */
   readonly kapae?: readonly string[];
   /**
-   * Run the INGEST IN the active wiki island over ITS composite — the path
-   * for `working` (the per-fingerprint write layer the daemon never reaches).
-   * The daemon commands via `wiki-act` wrapping the INGEST; the default path
-   * executes daemon-side (canon bags).
+   * The wiki whose island runs the INGEST over ITS composite (`wiki-act` wraps it): the path for a
+   * `working` layer the daemon never reaches. Absent, the daemon's own island runs it (canon bags).
    */
-  readonly inWiki?: boolean;
-  /** With `inWiki`, the wiki the INGEST runs in by name (the `wiki-act` road's own `wiki`), never the active one. */
   readonly wiki?: string;
   /**
    * NO PERSON STANDS BEHIND THIS WAVE. The watcher sets it on every wave it settles by itself; `lares
@@ -1458,8 +1454,8 @@ export function ingestWaveArgs(opts: SubmitIngestOpts, stage: CarrierStage = inl
 /** The verb and args one wave sends: INGEST daemon-side, or `wiki-act` wrapping it where the wave runs IN a wiki's island. */
 export function ingestWaveVerb(opts: SubmitIngestOpts, stage: CarrierStage = inlineStage): { readonly verb: string; readonly args: Record<string, unknown> } {
   const actionArgs = ingestWaveArgs(opts, stage);
-  return opts.inWiki
-    ? { verb: "wiki-act", args: { verb: "INGEST", args: actionArgs, ...(opts.wiki !== undefined ? { wiki: opts.wiki } : {}) } }
+  return opts.wiki !== undefined
+    ? { verb: "wiki-act", args: { verb: "INGEST", args: actionArgs, wiki: opts.wiki } }
     : { verb: "INGEST", args: actionArgs };
 }
 
@@ -1619,7 +1615,7 @@ export async function liveLay(wave: MirrorWave, apply: boolean, ports: LayPorts)
   const settled = await settleIngest({
     source: wave.source, toBag: wave.toBag, candidates, did: await ports.did(), unattended: true,
     ...(wave.face !== undefined ? { face: wave.face } : {}),
-    ...(wave.wiki !== undefined ? { inWiki: true, wiki: wave.wiki } : {}), ...(kapae.length > 0 ? { kapae } : {}),
+    ...(wave.wiki !== undefined ? { wiki: wave.wiki } : {}), ...(kapae.length > 0 ? { kapae } : {}),
   }, tree, ports.submit, {}, ports.base?.(tree, wave));
   if (settled.first.status === "error") {
     const folded = foldWaveRefusal(settled.first.errorMessage ?? "INGEST refused", candidates, kapae);
@@ -1765,7 +1761,7 @@ async function folderWave(
   // EVERY WATCHED WAVE READ ITS WORDS OFF DISK: the wave names its writer `disk`, so the records it lands carry that provenance.
   const settled = await settleIngest({
     source: folder.dir, toBag: folder.bag, candidates, did: o.did, deletions: ride, unattended: true, writer: "disk",
-    ...(folder.wiki !== undefined ? { inWiki: true, wiki: folder.wiki } : {}),
+    ...(folder.wiki !== undefined ? { wiki: folder.wiki } : {}),
   }, tree, o.submit, {}, o.base?.(tree));
   if (settled.first.status === "error") {
     log(`a wave over ${folder.label} refused (${settled.first.errorMessage ?? "the island named no reason"}): the shore weighs its ${candidates.length} carrier(s)`);
@@ -1958,7 +1954,7 @@ function folderDiffers(
 /**
  * THE VESSEL'S WAVE OVER A NAMED WORKSPACE: a shared wiki's workspace mirror, one disk copy whichever face wears. Each settle's
  * touched files land as ONE unattended INGEST wave in the wiki's working layer (`wikis/<slug>/working`), run in that wiki's own
- * island (`inWiki`), under the worn face's actor; the island's gate decides each carrier as it does over a face pool's plane, and
+ * island (`wiki`), under the worn face's actor; the island's gate decides each carrier as it does over a face pool's plane, and
  * a carrier the gate answers `conflict` goes to that wiki's shore, where the projector's capture door lands its words or stands
  * them as parallel drafts.
  * A file reads its title by the projector's siting run backward over the workspace's parent (the workspace stands as the

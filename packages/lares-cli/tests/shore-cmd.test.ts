@@ -1,7 +1,7 @@
 /**
  * `lares shore` — the door's own reading of an act and of the island's answer.
  *
- * The command sends one `wiki-act` line and reads the island's answer back. These vectors pin the two
+ * The command sends one `wiki-act` line per wiki and reads the island's answer back. These vectors pin the two
  * pure halves: which args an act sends, and how an outcome reads. Control: a refusal the island named
  * keeps its name, and a failed verb never reads as an answer.
  */
@@ -45,14 +45,15 @@ describe("lares shore reads an answer to a pending removal", () => {
 });
 
 describe("two lines carry every shore act", () => {
-  test("askShore wraps the act in `wiki-act` for the active wiki's island, sends the verb itself to the daemon island, and reads both answers", async () => {
+  test("askShore wraps the act in `wiki-act` for each wiki's island, sends the verb itself to the daemon island, and reads both answers", async () => {
     const sent: Array<{ name: string; args: Record<string, unknown> }> = [];
     const answer = await askShore({ op: "sense", uris: ["lar:///a.b.c/x"] }, "did:test", async (name, args) => {
+      if (name === "shore-islands") return done({ islands: ["wiki:works", "daemon"] });
       sent.push({ name, args });
       return done({ ok: true, op: "sense", pendingCount: 1 });
     });
     expect(sent).toEqual([
-      { name: "wiki-act", args: { verb: "shore", args: { op: "sense", uris: ["lar:///a.b.c/x"] } } },
+      { name: "wiki-act", args: { wiki: "works", verb: "shore", args: { op: "sense", uris: ["lar:///a.b.c/x"] } } },
       { name: "shore", args: { op: "sense", uris: ["lar:///a.b.c/x"] } },
     ]);
     expect(answer).toMatchObject({ ok: true, output: { pendingCount: 2 } });

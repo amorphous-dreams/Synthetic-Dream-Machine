@@ -59,14 +59,15 @@ const SLOT_DESTINATION: Record<string, Dest> = {
 };
 
 /** The argv a verb takes with `bag` as its destination (its `--to`, or its `--bag`). */
-function actOn(verb: string, bag: string, extra: { from?: string; flags?: Record<string, boolean> } = {}): ParsedArgs {
+function actOn(verb: string, bag: string, extra: { from?: string; inWiki?: string } = {}): ParsedArgs {
   const options: Record<string, string> = {};
   if (verb === "ADD" || verb === "COPY" || verb === "MOVE") {
     options["title"] = "lar:///witness/book/title"; options["from"] = extra.from ?? CANON; options["to"] = bag;
   } else if (verb === "LOAD") {
     options["source-uri"] = "https://example.invalid/book"; options["to"] = bag;
   } else options["bag"] = bag;
-  return { command: "act", positional: [verb], options, flags: { json: true, yes: true, ...extra.flags } } as unknown as ParsedArgs;
+  if (extra.inWiki) options["in-wiki"] = extra.inWiki;
+  return { command: "act", positional: [verb], options, flags: { json: true, yes: true } } as unknown as ParsedArgs;
 }
 
 /** The bag fields an act's argv names, as its submitted args must carry them. */
@@ -124,9 +125,9 @@ describe("L8 · act: the destination bag decides the reach, for every ACTION ver
     test(`${verb} -> a canon bag reaches the daemon`, async () => {
       expect((await route(actOn(verb, CANON))).verb).toBe(verb);
     });
-    test(`${verb} --in-wiki wraps for the active wiki and names no wiki`, async () => {
-      const r = await route(actOn(verb, CANON, { flags: { "in-wiki": true } }));
-      expect(r).toEqual({ verb: WIKI, wiki: undefined, inner: verb });
+    test(`${verb} in-wiki= wraps for the wiki it names`, async () => {
+      const r = await route(actOn(verb, CANON, { inWiki: "garden" }));
+      expect(r).toEqual({ verb: WIKI, wiki: "garden", inner: verb });
     });
   }
 
@@ -143,10 +144,10 @@ describe("L8 · act: the destination bag decides the reach, for every ACTION ver
     expect((await route(actOn("MOVE", OTHER_CANON, { from: CANON }))).verb).toBe("MOVE");
   });
 
-  test("--in-wiki over every slot destination wraps for the active wiki and never names the slot's wiki", async () => {
+  test("in-wiki= over every slot destination names its own wiki, never the slot's", async () => {
     for (const verb of DRIVEN) {
       for (const slot of SLOT_NAMES) {
-        expect(await route(actOn(verb, witnessSlot(slot), { flags: { "in-wiki": true } }))).toEqual({ verb: WIKI, wiki: undefined, inner: verb });
+        expect(await route(actOn(verb, witnessSlot(slot), { inWiki: "garden" }))).toEqual({ verb: WIKI, wiki: "garden", inner: verb });
       }
     }
   });

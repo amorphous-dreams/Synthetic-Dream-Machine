@@ -206,15 +206,15 @@ LAW_ENTRY_FIELDS = ("description", "role")
 HEARTH_ROSTER_VERB = "hearth-roster"
 
 # THE DISK SHORE (lar:///carriage.disk.reads, lar:///carriage.disk.flushes) — `shore` reads what pends for a hand at the disk
-# shore (each pending removal: a file that vanished where its base stands), both islands as one shore, every page of each,
-# through the same two lines `lares shore` rides: `wiki-act` carrying the `shore` verb into the active wiki's island, and the
-# `shore` verb into the daemon island. `target` reads a lit sibling's shore, which its own projector holds in the daemon island.
+# shore (each pending removal: a file that vanished where its base stands), every island the vessel's roster names (`shore-islands`)
+# as one shore, every page of each: `wiki-act` carries the `shore` verb into each wiki's island by its name, and the
+# `shore` verb reaches the daemon island. `target` reads a lit sibling's shore, which its own projector holds in the daemon island.
 # `shore_flush` asks the vessel's whole-island flush (the custody door's `shore-flush` frame, the one `lares shore flush`
 # sends): every island that mounts a disk shore writes what it holds to its mirrors. A file a hand moved never waits here: the
 # projector's capture door lands its words or stands them as parallel drafts. The answers (`restore`, `remove`) stay a
 # person's hand at `lares shore`, and the seat holds no handler for them.
 SHORE_VERB = "shore"
-SHORE_ISLANDS = ("wiki", "daemon")
+SHORE_ROSTER_VERB = "shore-islands"
 
 # What the seat tells a client at its first contact: read the house's law before acting.
 SEAT_LEAD = (
@@ -1658,7 +1658,9 @@ def build_mcp(coordinator: LaresCoordinator):
             args["face"] = target
         if bag is not None:
             args["bag"] = bag
-        islands = ("daemon",) if target is not None else SHORE_ISLANDS
+        islands = ["daemon"] if target is not None else (_meme_wire(SHORE_ROSTER_VERB, {}) or {}).get("islands")
+        if not isinstance(islands, list) or "daemon" not in islands or not all(i == "daemon" or (isinstance(i, str) and i.startswith("wiki:") and len(i) > 5) for i in islands):
+            raise uds.LaresVerbError("shore-roster-unread: the vessel named no whole roster of its disk shores")
         pending: list = []
         def unpaged(island, why):
             return uds.LaresVerbError(f"shore-list-unpaged: the {island} island: {why}")
@@ -1673,8 +1675,8 @@ def build_mcp(coordinator: LaresCoordinator):
             got_p: list = []
             while True:
                 page_args = {**args, **({"after": after} if after is not None else {})}
-                out = (_meme_wire("wiki-act", {"verb": SHORE_VERB, "args": page_args}) if island == "wiki"
-                       else _meme_wire(SHORE_VERB, page_args)) or {}
+                out = (_meme_wire(SHORE_VERB, page_args) if island == "daemon"
+                       else _meme_wire("wiki-act", {"wiki": island[5:], "verb": SHORE_VERB, "args": page_args})) or {}
                 if out.get("ok") is False:
                     if out.get("refusal") == "no-disk-shore":
                         break

@@ -18,7 +18,7 @@ uri-path  = "carriage.bag.copies"
 
 `COPY` overwrites the destination bag's version of one tiddler with the source bag's; both bags keep their history, and the change-id travels with the tiddler so the copy reads as the same change in another bag. It takes the title, the source bag, the destination bag and a change-id (named, or minted when absent), and the vessel runs it as one verb-tiddler wrapped in an effect record.
 
-A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent off a terminal, `mu=pentacle` previews and commits nothing, `in-wiki=true` runs the act in the active wiki's island. At bag grain the same verb grants every title the source holds in a new or existing destination (one transfer-id family audits the batch), and it carries the wiki-level crossing beside CREATE.
+A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent off a terminal, `mu=pentacle` previews and commits nothing, `in-wiki=<slug>` runs the act in that wiki's island. At bag grain the same verb grants every title the source holds in a new or existing destination (one transfer-id family audits the batch), and it carries the wiki-level crossing beside CREATE.
 
 <<~/ahu>>
 
@@ -42,7 +42,7 @@ A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent 
 <<has entity=`arg` name=`from` params=`takes/bag-uri needs/required ~ the bag the tiddler leaves or reads from`>>
 <<has entity=`arg` name=`to` params=`takes/bag-uri needs/required ~ the bag the tiddler lands in`>>
 <<has entity=`arg` name=`change-id` params=`takes/id ~ the change's own identity, named once so a re-send reads as the same change; absent, the verb mints one`>>
-<<has entity=`arg` name=`in-wiki` params=`kind/switch ~ run the act in the active wiki's island`>>
+<<has entity=`arg` name=`in-wiki` params=`takes/slug ~ run the act in this wiki's island`>>
 <<has entity=`arg` name=`yes` params=`kind/switch ~ the intent a call off a terminal names in place of the y/N a terminal asks`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry run: the island walks the act through a capturing access and names the effect it would land, committing nothing`>>
@@ -111,6 +111,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Z3BpZMMt2DHa2VHhQ4nJry-8TCI8TEtwwnYUT2MKlqA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;g1B_fh7egqN2CFaP-ckepQj8_yS6G3giButE9Zwzfk0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
