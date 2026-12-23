@@ -198,6 +198,8 @@ export function holdDaemonVm<P = void>(o: {
     get restarts() { return restarts; },
     guardAsk<T>(ask: { answer: Promise<T>; abandon: () => void }) {
       if (state !== "ready") {
+        // The caller never receives this answer, and abandoning it rejects it: held by nobody, that rejection would end the process.
+        void ask.answer.catch(() => undefined);
         ask.abandon();
         throw new DaemonRestarting(state === "down" ? "daemon-down" : "daemon-restarting");
       }

@@ -47,7 +47,7 @@ let door: { unlockTestCustody: (root: string, act?: string, face?: number) => Pr
 const wear = async (face: number): Promise<void> => {
   const a = await bound(`wear h${face}`, door.unlockTestCustody(lar.root, "unlock", face), 150_000);
   console.log(`[walk] the test door wears h${face}: ${JSON.stringify(a)}`);
-  expect(a?.["wears"]).toBe(face);
+  expect(a?.["wears"], `the house said:\n${lar.bootLog().slice(-2500)}`).toBe(face);
 };
 const lock = async (face: number): Promise<void> => {
   const a = await bound(`lock h${face}`, door.unlockTestCustody(lar.root, "lock", face), 60_000);
@@ -104,6 +104,9 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
     expect(said(back)).toContain(words);
     expect(said(back), "the page names who left it").toContain("steward");
     await wear(0);
+    const visit = await bound("the steward visits the page", lar.cli(["get", `title=engineer:lar:///${pageOf("o1")}`, "json=false"]), 90_000);
+    say("h0 visits the page", visit);
+    expect(said(visit), "the address the put answered reads back").toContain(words);
   }, 600_000);
 
   test("O2: the engineer locked, the put answers owed; the daemon restarts over the same root; the page stands once, naming the steward", async () => {

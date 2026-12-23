@@ -51,7 +51,9 @@ export async function sendCustodyFrame(root, frame) {
   const { askLine } = await import(pathToFileURL(resolve(here, "../packages/lares-cli/dist/src/vessel-ask.js")).href);
   const asked = await askLine(socketPath, frame);
   const line = asked.kind === "line" ? asked.line : asked.kind === "closed" ? asked.partial : "";
-  try { return line ? JSON.parse(line) : null; } catch { return null; }
+  try { if (line) return JSON.parse(line); } catch { /* the line names itself below */ }
+  console.error(`unlock-test-custody: ${frame.op}${frame.face === undefined ? "" : ` h${frame.face}`} got no answer (${asked.kind}): ${JSON.stringify(asked).slice(0, 300)}`);
+  return null;
 }
 
 /** The door's whole act, exported so a harness drives it in-process: refuses an unmarked root before any socket opens. */

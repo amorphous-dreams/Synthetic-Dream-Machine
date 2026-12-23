@@ -235,7 +235,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
  */
 export function saveLayerOf(slug: string, composite: CompositeStore, named = ""): string {
   const own = wikiSlotUri(slug, "personal"), write = composite.defaultWritableBagId() ?? "";
-  if (isHermWiki(slug)) return write !== "" && composite.hasBag(own) ? own : "";
+  if (write !== "" && isHermWiki(slug)) return composite.hasBag(own) ? own : "";
   // A view laid read-only (a visit to another face) writes nowhere and still answers the layer its composition names (`writeLayer`): a
   // read gates on that name, and a write meets the read-only layer's own refusal.
   return write || named;
