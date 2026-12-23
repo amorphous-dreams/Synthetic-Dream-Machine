@@ -1847,7 +1847,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       registry.register("register-cold", makeRegisterColdReactor(ctx.post));
 
       // draft needs no catalog — register it regardless of slot.
-      registry.register("draft", makeDraftReactor({ composite: ctx.composite, ...(kahuReach ? { kahuReach } : {}) }));
+      registry.register("draft", makeDraftReactor({ composite: ctx.composite, tw5: ctx.tw5, ...(kahuReach ? { kahuReach } : {}) }));
 
       // THE FAMILY READS AND THE BAG REACH — the options every content door shares: the anchor rides the daemon's own
       // $tw.wiki; a named recipe or bag reaches its store by access (access≠load).

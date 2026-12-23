@@ -3163,7 +3163,6 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
     const { wiki, Tiddler } = anchor.engine;
     const { view, visible, mayRead } = await viewFor(opts, anchor, ctx.cap);
     const { readable } = await layerReach(opts, anchor, ctx.cap, mayRead, ctx.asker);
-    const face = wornOrigin(ctx.worn).face;
     const act = actOf(ctx);
     /** A standing record this face reads. */
     const seen = (name: string): boolean => { const held = wiki.getTiddler(name); return held !== undefined && visible(name, held); };
@@ -3351,7 +3350,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
       const touched = [...puts.map((put) => put.title), ...leaves];
       const waiting = touched.filter((name) => wikiHoldsHand(opts.tw5, name));
       if (waiting.length > 0) { await wikiHandsLeave(opts.tw5, waiting); continue; }
-      await wikiLandsWhole(opts.tw5, { act, face, bag: anchor.bag, puts: puts.map((put) => ({ ...put.fields, title: put.title })), leaves, base: store?.headsNow?.() ?? undefined, message: mark });
+      await wikiLandsWhole(opts.tw5, { act, ...wornOrigin(ctx.worn), bag: anchor.bag, puts: puts.map((put) => ({ ...put.fields, title: put.title })), leaves, base: store?.headsNow?.() ?? undefined, message: mark });
       // THE NEXT READ SEES IT: the answer leaves once the shore landed the change in the wiki.
       await wikiLandsWaves(opts.tw5);
       return { ...renamed, ...(planned.root ? { moved: Object.fromEntries(members.map((member) => [target(member), hashOf(fieldsAt.get(target(member))!)])) } : {}), ...answers };
@@ -3640,7 +3639,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       perBag.set(entry.bag, group);
     }
     for (const [landing, group] of perBag) {
-      await wikiLandsWhole(opts.tw5, { act: actOf(ctx), face: wornOrigin(ctx.worn).face, bag: landing, puts: [], leaves: [...group.tombstones, ...group.retracts], retracts: group.retracts });
+      await wikiLandsWhole(opts.tw5, { act: actOf(ctx), ...wornOrigin(ctx.worn), bag: landing, puts: [], leaves: [...group.tombstones, ...group.retracts], retracts: group.retracts });
     }
     for (const member of byHand) { wikiWearsNext(opts.tw5, member, wornOrigin(ctx.worn).face, actOf(ctx)); wiki.deleteTiddler(member); }
     return removed;

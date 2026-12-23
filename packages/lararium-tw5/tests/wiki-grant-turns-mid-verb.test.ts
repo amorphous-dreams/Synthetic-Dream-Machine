@@ -261,6 +261,26 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
     expect((await gone.store.get("Stands"))!.meta?.deleted).not.toBe(true);
   }, 60_000);
 
+  test("T17 RED: a face that turns as a whole act reaches the layer lands none of it, and the wiki stands as it stood", async () => {
+    for (const [verb, args] of [["tiddler-rename", { title: "Meme", to: "Moved" }], ["tiddler-delete", { title: "Meme", mode: "kapae" }]] as const) {
+      const r = await rig();
+      await r.place("tiddler-put", { title: "Meme", text: "one" });
+      await r.adaptor.landingIdle();
+      const writeFamily = r.store.writeFamily.bind(r.store);
+      r.store.writeFamily = async (...write) => { r.hearTurn(); return writeFamily(...write); };
+      expect(await refusalOf(r.place(verb, args)), verb).toBe("wiki-grant-stale");
+      expect((await r.store.get("Meme"))!.meta?.deleted, verb).not.toBe(true);
+      expect(r.held(), verb).not.toContain("Moved");
+      expect([r.wiki.getTiddler("Meme")?.fields["text"], r.wiki.getTiddler("Moved")], verb).toEqual(["one", undefined]);
+      // CONTROL: under a reach that stands the same act lands.
+      r.store.writeFamily = writeFamily;
+      await r.place(verb, args);
+      await r.adaptor.landingIdle();
+      const left = await r.store.get("Meme");
+      expect(left?.meta?.deleted === true || left?.tiddler["forward-to"] === "Moved", verb).toBe(true);
+    }
+  }, 60_000);
+
   test("T13: a face asked with no session names no actor, and its write meets the same look", async () => {
     const r = await rig();
     r.on.faceless = true;

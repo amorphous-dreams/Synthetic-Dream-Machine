@@ -73,7 +73,7 @@
  */
 
 import type { CompositeStore } from "@lararium/mesh/composite-store";
-import type { LarTiddlerStore, LarTiddlerRecord, LarTiddlerChange, ChangeOrigin, MemeProjection } from "@lararium/mesh/tiddler-store";
+import type { LarTiddlerStore, LarTiddlerRecord, LarTiddlerChange, ChangeOrigin, WriteFence, MemeProjection } from "@lararium/mesh/tiddler-store";
 import type { ParallelDraftsChange, ParallelDraftsReader } from "@lararium/mesh/parallel-drafts";
 import type { SlotUri } from "@lararium/mesh/wiki-recipe";
 import { KAHUA_SHADOW_PREFIX, kahuaShadowOf, kahuaShadowTitle, type KahuaShadow } from "./kahua-shadow.js";
@@ -269,6 +269,8 @@ export type FileReader = (title: string) => Promise<{ readonly files: readonly s
 export interface WholeAct {
   readonly act: string;
   readonly face?: string | null | undefined;
+  /** What the act meets as it enters the wiki, and again as its change enters the layer. */
+  readonly fence?: WriteFence | undefined;
   readonly bag: string;
   readonly puts: readonly Readonly<Record<string, string>>[];
   readonly leaves: readonly string[];
@@ -1999,7 +2001,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   /** Write a whole act: each title's state in the wiki now, in one change. */
   private async _flushWhole(whole: Whole): Promise<void> {
     const wiki = this.tw5.$tw.wiki, { bag, base, titles } = whole;
-    const origin: ChangeOrigin = { kind: "tw-local", instanceId: this.instanceId, act: whole.act, ...(whole.face !== undefined ? { face: whole.face } : {}) };
+    const origin: ChangeOrigin = { kind: "tw-local", instanceId: this.instanceId, act: whole.act, ...(whole.face !== undefined ? { face: whole.face } : {}), ...(whole.fence ? { fence: whole.fence } : {}) };
     const collecting = this._collecting(whole.act);
     const states = new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null] as const));
     const before = new Map(collecting ? titles.map((title) => [title, this._landedHash(title)] as const) : []);
