@@ -229,7 +229,11 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   };
   const onChange = (changes: Record<string, unknown>) => {
     if (closed) return;
-    for (const title of Object.keys(changes)) {
+    // SAVES LEAVE BEFORE DELETIONS: TiddlyWiki lets a draft go before it writes the page, and the island reads from the standing draft where
+    // the page's edit began.
+    const moved = Object.keys(changes);
+    const gone = (title: string): boolean => wiki.getTiddler(title) === undefined;
+    for (const title of [...moved.filter((title) => !gone(title)), ...moved.filter(gone)]) {
       if (local(title)) continue;
       const fields = ownFields(wiki, title);
       const image = imageOf(fields);
@@ -338,10 +342,16 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
         if (own.length) {
           echoSeq.set(entry.title, Math.max(echoSeq.get(entry.title) ?? 0, entry.seq ?? 0));
           if ((heldPeer.get(entry.title)?.seq ?? 0) < (entry.seq ?? 0)) heldPeer.delete(entry.title);
+          const wrote = own.map(txId => pending.get(txId)?.record).find(record => record !== undefined);
           for (const txId of own) {
             settled.delete(txId);
             const tx = pending.get(txId);
             if (tx) tx.echoed = true;
+          }
+          // THE HOUSE MERGED ANOTHER HAND'S WORDS INTO THIS SAVE: the page shows what came to rest once the write settles, as a peer's entry.
+          if (wrote && !wrote.deleted && !entry.deleted && wrote.fields["text"] !== undefined && entry.fields["text"] !== undefined && entry.fields["text"] !== wrote.fields["text"]) {
+            heldPeer.set(entry.title, entry);
+            echoSeq.set(entry.title, (entry.seq ?? 1) - 1);
           }
           continue;
         }
