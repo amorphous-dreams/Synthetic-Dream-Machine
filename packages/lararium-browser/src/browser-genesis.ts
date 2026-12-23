@@ -83,6 +83,23 @@ type CasFileHandle = FileSystemFileHandle & {
   createSyncAccessHandle?(): Promise<{ truncate(n: number): void; write(b: ArrayBufferView, o?: { at?: number }): number; flush(): void; close(): void }>;
 };
 
+/** Ask the house until it answers: a dropped connection or a 5xx says nothing of the blob, so the lane asks again. A 4xx answers. */
+async function houseAnswer(url: string, signal: AbortSignal): Promise<Response> {
+  for (;;) {
+    const res = await fetch(url, { signal }).catch((err: unknown) => { if (signal.aborted) throw err; return null; });
+    if (res !== null && res.status < 500) return res;
+    // clockless: P — the pause spaces the asks; the house's own answer ends them.
+    await new Promise<void>((resolve) => { setTimeout(resolve, HOUSE_ASK_PACE_MS); });
+    signal.throwIfAborted();
+  }
+}
+/** The space between two asks of a house that gave no answer. */
+const HOUSE_ASK_PACE_MS = 500;
+
+/** The name of the empty file that says one genesis inventory's floor envelopes all landed verified: a digest of the inventory. */
+export const fillMark = (manifest: GenesisCasManifest): string =>
+  `filled-${sha256HexBytesSync(new TextEncoder().encode(manifest.blobs.map(({ cid }) => cid).sort().join("\n")))}`;
+
 /** Write one blob's bytes: the worker's sync handle where it opens (no swap file per write), else the async writable. */
 async function writeCasFile(fileH: CasFileHandle, bytes: Uint8Array): Promise<void> {
   await holdOpfs(async () => {
@@ -113,6 +130,10 @@ async function writeCasFile(fileH: CasFileHandle, bytes: Uint8Array): Promise<vo
  * fetched bytes are verified before they enter OPFS. A missing, unavailable, or
  * tampered named byte rejects boot. Returns the count written. Blobs drain
  * `GENESIS_CAS_IN_FLIGHT` at a time.
+ *
+ * THE FILL MARK (`fillMark`) spares a return visit the whole re-hash. It lands once every floor envelope stands verified, so an
+ * envelope named in the store under it reads as held by its name alone; each island read hashes those bytes against their CID,
+ * and one that fails falls through to the house (`browserCidShore`). A store with no mark verifies every envelope.
  */
 export async function fetchGenesisCasToOpfs(
   manifest: GenesisCasManifest,
@@ -126,7 +147,7 @@ export async function fetchGenesisCasToOpfs(
     let existing: Uint8Array | null = null;
     try { existing = await readCasFileBytes(await cas.getFileHandle(cid)); } catch { /* absent → fetch below */ }
     if (existing && sha256HexBytesSync(existing) === cid) return;
-    const res = await fetch(`${base}/cas/${cid}`, { signal });
+    const res = await houseAnswer(`${base}/cas/${cid}`, signal);
     if (!res.ok) throw new Error(`[browser-genesis] genesis CAS fetch of ${what} ${cid} → HTTP ${res.status}`);
     const bytes = new Uint8Array(await res.arrayBuffer());
     if (sha256HexBytesSync(bytes) !== cid) throw new Error(`[browser-genesis] genesis CAS fetch of ${what} ${cid} failed content-address verification`);
@@ -143,7 +164,12 @@ export async function fetchGenesisCasToOpfs(
     if (!index) throw new Error(`[browser-genesis] the genesis record index ${cid} rests in no OPFS CAS file`);
     for (const envelope of floorIndexEnvelopeCids(index, cid)) envelopes.add(envelope);
   }
-  await fillCounted(envelopes, (envelope, signal) => ensure(envelope, "the floor envelope", signal));
+  const mark = fillMark(manifest);
+  const names = new Set<string>();
+  for await (const name of (cas as unknown as { keys(): AsyncIterable<string> }).keys()) names.add(name);
+  const owed = names.has(mark) ? [...envelopes].filter((envelope) => !names.has(envelope)) : envelopes;
+  await fillCounted(owed, (envelope, signal) => ensure(envelope, "the floor envelope", signal));
+  if (!names.has(mark)) await cas.getFileHandle(mark, { create: true });
   console.log(`[browser-genesis] OPFS CAS: fetched ${written} blob(s) by CID from ${base}/cas`);
   return written;
 }
