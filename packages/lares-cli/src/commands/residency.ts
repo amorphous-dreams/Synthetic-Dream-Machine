@@ -61,7 +61,7 @@ export async function cmdResidency(_args: ParsedArgs): Promise<number> {
   }
   const stats = summaryOutput(r) ?? {};
   const pinned = (stats["pinned"] ?? []) as string[];
-  const wela   = (stats["wela"]   ?? []) as Array<{ url: string; idleFor?: unknown; syncActive?: boolean }>;
+  const wela   = (stats["wela"]   ?? []) as Array<{ url: string; idleFor?: unknown }>;
   const clockKind = stats["clockKind"];
   const anuCount = stats["anuCount"] as number;
   const hotCap   = stats["hotCap"]   as number;
@@ -72,8 +72,7 @@ export async function cmdResidency(_args: ParsedArgs): Promise<number> {
   console.log("");
   console.log(`wela (${wela.length}/${hotCap}):`);
   for (const e of wela) {
-    const sync  = e.syncActive ? "  (syncing)" : "";
-    console.log(`  ${e.url}  — idle ${idleText(e.idleFor, clockKind)}${sync}`);
+    console.log(`  ${e.url}  — idle ${idleText(e.idleFor, clockKind)}`);
   }
   console.log("");
   console.log(`anu count: ${anuCount}`);

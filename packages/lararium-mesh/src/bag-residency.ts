@@ -83,7 +83,6 @@ export interface BagResidencyEntry {
   readonly pinned:       boolean;  // orthogonal flag — exempt from cooling
   readonly idleFor:      number;   // the stowage clock's reading minus the last touch, in its own unit (rolls, or touches)
   readonly pinReason?:   string;   // the wiki hold's or the lit hold's reason
-  readonly syncActive?:  boolean;  // true when peers are mid-replication
 }
 
 /** Stats summary for `lares residency` instrumentation. */
@@ -131,9 +130,9 @@ export interface BagStowageOptions {
    *  or mountWiki (wiki). The grain type routes the right activation. */
   readonly onHydrate?:  (url: BagUrl, grainType: string) => Promise<void>;
   /** Hook called when cooling wela → anu (hoʻoanu). Compact-then-drop (bag) or
-   *  unmountWiki (wiki); the grain type routes the right deactivation. Until
-   *  automerge-repo#358 lands a public eviction API the actual bag handle drop
-   *  stays a TODO inside the hook impl. */
+   *  unmountWiki (wiki); the grain type routes the right deactivation. As
+   *  built, the bag side only reports the cool; a hook that drops the document
+   *  (`Repo.removeFromCache`) saves it first. */
   readonly onEvict?:    (url: BagUrl, grainType: string) => Promise<void>;
 }
 
@@ -153,9 +152,8 @@ interface ResidencyState {
    *  onHydrate/onEvict routing. Set on first registration; never changes. */
   grainType:   string;
   pinReason?:  string;
-  syncActive?: boolean;
   /** Transient: set while an async `onEvict` is in flight. A concurrent touch /
-   *  sync-start / pin clears it, which aborts the cool (TOCTOU guard). */
+   *  pin clears it, which aborts the cool (TOCTOU guard). */
   evicting?:   boolean;
   /** Why this bag is `anu`. Cleared on re-warm, so a live bag never carries a stale cause. */
   cooledBy?:   CoolingCause;
@@ -230,7 +228,6 @@ export class BagStowage {
       pinned:      s.pinned,
       idleFor:     now - s.lastTouched,
       ...(s.pinReason  !== undefined && { pinReason:  s.pinReason  }),
-      ...(s.syncActive !== undefined && { syncActive: s.syncActive }),
     };
   }
 
@@ -329,30 +326,30 @@ export class BagStowage {
   }
 
   /** `hoʻoanu` — cool a wela bag to anu (compact-then-drop the handle).
-   *  Refuses pinned bags and bags mid-replication (automerge-repo#358).
+   *  Refuses pinned bags. A running sync holds nothing warm: what keeps a change through a drop is the save before it
+   *  (residency-tiers#/derived-bag-residency), and the next message wakes the document where a peer still speaks.
    *
-   *  TOCTOU guard: `onEvict` is async; a concurrent `touch` (hoʻowela), pin, or
-   *  sync-start may land during the await. We raise a transient `evicting` flag
-   *  before the await; touch/pin/setSyncActive clear it. If it was cleared (or
-   *  the bag began syncing / got pinned) we abort the drop — never clobber a
+   *  TOCTOU guard: `onEvict` is async; a concurrent `touch` (hoʻowela) or pin
+   *  may land during the await. We raise a transient `evicting` flag
+   *  before the await; touch/pin clear it. If it was cleared (or
+   *  the bag got pinned) we abort the drop — never clobber a
    *  freshly-live bag (the llama.cpp `unload_lru` race). `onEvict` MUST be
    *  idempotent: if a cool aborts after onEvict ran, the bag stays wela and the
    *  next sweep retries. Returns true only when the bag actually moved to anu. */
   async cool(url: BagUrl, cause: CoolingCause = "unfed"): Promise<boolean> {
     const s = this._bags.get(url);
-    if (!s || s.pinned || s.temperature === "anu" || s.syncActive) return false;
+    if (!s || s.pinned || s.temperature === "anu") return false;
     s.evicting = true;
     if (this.onEvict) await this.onEvict(url, s.grainType);
     const after = this._bags.get(url);
-    if (!after || !after.evicting || after.pinned || after.syncActive) {
+    if (!after || !after.evicting || after.pinned) {
       if (after) delete after.evicting;
-      return false;   // raced — a touch / pin / sync-start cleared the intent
+      return false;   // raced — a touch / pin cleared the intent
     }
     after.temperature = "anu";
     after.cooledBy = cause;
     delete after.remembers;
     delete after.evicting;
-    delete after.syncActive;
     return true;
   }
 
@@ -395,7 +392,7 @@ export class BagStowage {
     let oldestUrl: BagUrl | null = null;
     let oldestAt  = Infinity;
     for (const [url, s] of this._bags) {
-      if (s.pinned || s.syncActive || s.temperature !== "wela" || s.grainType !== grainType) continue;
+      if (s.pinned || s.temperature !== "wela" || s.grainType !== grainType) continue;
       if (s.lastTouched < oldestAt) {
         oldestAt  = s.lastTouched;
         oldestUrl = url;
@@ -444,7 +441,7 @@ export class BagStowage {
       const cutoff = this.clock() - this.idle;
       const stale: BagUrl[] = [];
       for (const [url, s] of this._bags)
-        if (!s.pinned && !s.syncActive && !s.remembers && s.temperature === "wela" && s.lastTouched < cutoff)
+        if (!s.pinned && !s.remembers && s.temperature === "wela" && s.lastTouched < cutoff)
           stale.push(url);
       for (const url of stale) if (await this.cool(url)) cooled++;
       const before = this._totalResidentCount();
@@ -454,16 +451,6 @@ export class BagStowage {
       this.sweepInFlight = false;
     }
     return { cooled, lruEvicted };
-  }
-
-  /** Mark or unmark a bag as mid-sync. The sweeper + cool() consult this
-   *  before dropping a handle (the automerge-repo#358 invariant: "don't evict
-   *  while another vessel is actively replicating to us"). No-op if unknown. */
-  setSyncActive(url: BagUrl, active: boolean): void {
-    const s = this._bags.get(url);
-    if (!s) return;
-    s.syncActive = active;
-    if (!active) this.requestSweep();
   }
 
   has(url: BagUrl): boolean {

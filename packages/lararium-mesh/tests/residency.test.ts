@@ -22,7 +22,6 @@ describe("a grain somebody needs stays warm", () => {
     ["the second of two lit faces", [(m) => m.holdLit("f", [A]), (m) => m.holdLit("g", [A]), (m) => m.dropLit("f")], (m) => m.dropLit("g")],
     ["a hold past its lit face", [(m) => m.holdLit("f", [A]), (m) => m.pin(A), (m) => m.dropLit("f")], (m) => m.unpin(A)],
     ["a lit face past its hold", [(m) => m.pin(A), (m) => m.holdLit("f", [A]), (m) => m.unpin(A)], (m) => m.dropLit("f")],
-    ["a sync under way", [(m) => m.setSyncActive(A, true), (m) => m.touch(A)], (m) => m.setSyncActive(A, false)],
   ])("%s: no sweep, cap or ask cools it, and its end asks for the sweep that does", async (_name, holds, end) => {
     const { bags, moves, sweepAt } = stowage({ hotCap: 0 });
     bags.registerCold(A);
