@@ -13,7 +13,7 @@ import { type Verb } from "@lararium/mesh/verb-tiddler";
 import type { ChangeOrigin, LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import type { IslandCap } from "./island-caps.js";
 import type { IslandContext } from "./island-context.js";
-import { createPortLog, createTxLedger, transactionDigest, validateTx, type PortEntry } from "./record-port-log.js";
+import { createPortLog, portBytes, createTxLedger, transactionDigest, validateTx, type PortEntry } from "./record-port-log.js";
 import { localFilter, projectRecord, load, type PortShape } from "./record-port-projection.js";
 import { PresenceTracker } from "./record-port-presence.js";
 import { gateInvoke, type AuthorityResult, type InvokeRequest } from "./record-port-invoke-gate.js";
@@ -128,6 +128,11 @@ function projected(entry: PortEntry, port: OpenPort): PortWireRecord & { seq: nu
 
 /** Wider ports carry more of each record; a widen only moves up this order. */
 const WIDTH_RANK: Record<string, number> = { none: 0, skinny: 1, story: 2, full: 3 };
+
+/** Whether one record outweighs a batch by itself. A character takes six bytes at most on the wire, so only a long record gets weighed. */
+const pastBatch = (record: { readonly title: string; readonly fields: Readonly<Record<string, unknown>> }, max: number): boolean =>
+  Object.values(record.fields).reduce((sum: number, value) => sum + String(value).length, record.title.length) * 6 > max - 4096
+  && portBytes({ title: record.title, fields: record.fields }) > max - 4096;
 
 export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   const maxActors = opts.maxActors ?? 256;
@@ -284,8 +289,11 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const entries = await ctx.composite.entries();
         if (!faceHolds(port) || ports.get(msg.portId) !== port) return;
         const records = entries.filter(entry => visible(entry.title, port) && !port.dirty.has(entry.title)).map(entry => {
-          const value = projectRecord({ title: entry.title, seq: lastSeq.get(entry.title) ?? 0,
-            fields: fieldsOf(entry.record) }, port.shape);
+          const whole = { title: entry.title, seq: lastSeq.get(entry.title) ?? 0, fields: fieldsOf(entry.record) };
+          const shaped = projectRecord(whole, port.shape);
+          // A RECORD PAST THE PORT'S OWN BATCH CROSSES SKINNY, its heavy fields named as omitted: the page loads them as it opens the
+          // tiddler, and one large picture never keeps a wiki shut.
+          const value = pastBatch(shaped, msg.maxBatchBytes) ? projectRecord(whole, { ...port.shape, width: "skinny" }) : shaped;
           return { title: value.title, seq: value.seq ?? 0, fields: value.fields as Record<string, string>, omitted: [...value.omitted] };
         });
         const omitted = new Map(records.map(record => [record.title, record.omitted]));
@@ -366,12 +374,13 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       maxBatchBytes: port.open.maxBatchBytes, validateRecord: record => localFilter(record.title) ? "local-title" : undefined });
     if ("refused" in verdict) { answer("refused", [], [], verdict.refused); return; }
     // A SAVE LANDS WHERE THE WIKI'S OWN CASCADE SENDS IT (`saveBagOf`), as a save on the island does: a draft rests in the draft
-    // layer, never in the working layer its page will be saved to.
+    // layer, never in the working layer its page will be saved to. A delete lands in the layer its record rests in (`deleteBagOf`).
     const working = ctx.composite.defaultWritableBagId();
     const landsIn = new Map<PortMsg_Write["records"][number], string>(), origins = new Map<string, Pick<ChangeOrigin, "face" | "fence">>();
     try {
       for (const record of msg.records) {
-        const bag = record.bag ?? (ctx.saveBagOf ? ctx.saveBagOf(record.title, record.tombstone ? undefined : { ...record.fields, title: record.title }) : working);
+        const bag = record.bag ?? (!ctx.saveBagOf ? working : record.tombstone && ctx.deleteBagOf ? ctx.deleteBagOf(record.title)
+          : ctx.saveBagOf(record.title, record.tombstone ? undefined : { ...record.fields, title: record.title }));
         if (bag === null && ctx.saveBagOf) { answer("refused", [], [], "unrouted-save"); return; }
         landsIn.set(record, bag === null || (bag === working && !record.bag) ? "(default)" : bag);
         if (opts.mayLand && bag !== null && !origins.has(landsIn.get(record)!)) origins.set(landsIn.get(record)!, opts.mayLand(bag));

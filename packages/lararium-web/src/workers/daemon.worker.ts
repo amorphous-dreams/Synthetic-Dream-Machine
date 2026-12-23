@@ -1,6 +1,6 @@
 // Local worker shim — runs @lararium/browser's daemon-island body. keyhive WASM instantiates first
 // (worker-boot.ts), then the island chain; wrapped in run().catch (NOT top-level await) so a
-// rejection surfaces as a logged error instead of a silent module-eval failure.
+// rejection surfaces as a logged error, raised to the vessel, instead of a silent module-eval failure.
 import { registerWorkerErrorRelay, initKeyhiveWasm } from "./worker-boot.js";
 import { answerOpfsRelease } from "@lararium/browser/opfs-hold";
 
@@ -25,4 +25,6 @@ void run().catch((e) => {
   const detail = e instanceof Error ? e.stack ?? e.message : String(e);
   trace("worker:startup-error", detail);
   console.error("[daemon-worker] run-threw", detail);
+  // The vessel hears a worker's error event and no rejection: raised here, its boot ends by name and the page offers the retry.
+  self.reportError(e);
 });

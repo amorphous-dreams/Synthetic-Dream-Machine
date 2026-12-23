@@ -151,4 +151,14 @@ describe.skipIf(wikiSkip)(`a wiki that closes loses nothing typed${skipNote}`, (
     const title = `Draft of '${X}'`, slot = workingBag.replace(/working$/, "draft");
     expect([s.adaptor.saveBagOf(title, { title, "draft.of": X, "draft.title": X }), s.adaptor.saveBagOf(title), s.sent()]).toEqual([slot, workingBag, []]);
   });
+
+  test("a page's delete lands where the record rests: an old draft in the working layer leaves for good, and a new one from its own layer", async () => {
+    const s = await shore({ canon: [{ title: X, text: "canon" }] }, {});
+    const old = `Draft of '${X}'`, fields = { "draft.of": X, "draft.title": X, text: "typing" };
+    await s.working.writeFamily([{ tiddler: { ...fields, title: old } as never }], [], remote); await s.rest();
+    s.lay({ ...fields, title: "Draft 2" }); await s.rest();
+    expect([s.held("working", old), s.held("draft", "Draft 2")]).toEqual(["typing", "typing"]);
+    expect([s.adaptor.deleteBagOf(old), s.adaptor.deleteBagOf("Draft 2"), s.adaptor.deleteBagOf(X), s.adaptor.deleteBagOf("Never stood")])
+      .toEqual([workingBag, workingBag.replace(/working$/, "draft"), workingBag, workingBag]);
+  });
 });

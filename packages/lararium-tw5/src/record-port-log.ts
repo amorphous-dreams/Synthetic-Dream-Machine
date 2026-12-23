@@ -141,7 +141,8 @@ export function createTxLedger(limit = 1024, inFlightLimit = 128) {
   };
 }
 
-const bytes = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length;
+/** What a value weighs on the wire. */
+export const portBytes = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length;
 
 export function validateTx(
   records: readonly PortRecord[],
@@ -154,7 +155,7 @@ export function validateTx(
   for (const record of records) {
     const refusal = limits.validateRecord?.(record);
     if (refusal) return { refused: refusal };
-    const size = bytes(record);
+    const size = portBytes(record);
     if (size > limits.maxRecordBytes) return { refused: "record-too-large" };
     total += size;
   }
@@ -240,7 +241,7 @@ export function createPortLog(options: { readonly bootNonce: string; readonly re
       for (const record of records) {
         if (record.seq === undefined || !Number.isSafeInteger(record.seq) || record.seq < 0 || record.seq > baseSeq) continue;
         const copy: PortRecord = { title: record.title, fields: { ...record.fields }, ...(record.deleted ? { deleted: true } : {}), seq: record.seq };
-        const size = bytes(copy);
+        const size = portBytes(copy);
         if (size > maxBatchBytes) throw new RangeError("snapshot-record-too-large");
         if (batch.length && (batchBytes + size > maxBatchBytes || batch.length >= 4096)) {
           chunks.push({ i: chunks.length + 1, n: 0, records: batch });
@@ -268,7 +269,7 @@ export function createPortLog(options: { readonly bootNonce: string; readonly re
       if (parsed.shapeId !== shapeId(shape)) return reset("shape-changed");
       if (parsed.seq < floorSeq || parsed.seq > headSeq) return reset("compacted");
       const pending = entries.filter((entry) => entry.seq > parsed.seq);
-      if (pending.reduce((size, entry) => size + bytes(entry), 0) > lagByteBudget) return reset("lagged");
+      if (pending.reduce((size, entry) => size + portBytes(entry), 0) > lagByteBudget) return reset("lagged");
       return { entries: pending.map((entry) => ({ ...entry, fields: { ...entry.fields }, causedBy: [...entry.causedBy] })), headCursor: cursorOf(shape, headSeq) };
     },
   };

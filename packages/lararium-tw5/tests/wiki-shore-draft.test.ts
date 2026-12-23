@@ -111,14 +111,14 @@ describe.skipIf(wikiSkip)(`words the store has not taken${skipNote}`, () => {
       const s = await shore({ working: [{ title: X, text: "old" }, { title: `${X}#/c`, text: "slot", "$fragment-parent": X }] });
       const draft = await s.draftOf(X, "typed", target);
       const let_go = hold(s);
-      const row = [name, target === X ? "save" : "rename", end];
+      const at = [name, target === X ? "save" : "rename", end];
       s.save(draft); await s.rest();
-      expect([...row, s.held("draft", draft), s.alerts()]).toEqual([...row, "typed", [`unsaved/${target}`]]);
-      if (target === Y) expect([...row, s.says(X), s.says(`${X}#/c`), s.held("working", X)]).toEqual([...row, "old", "slot", "old"]);
+      expect([...at, s.held("draft", draft), s.alerts()]).toEqual([...at, "typed", [`unsaved/${target}`]]);
+      if (target === Y) expect([...at, s.says(X), s.says(`${X}#/c`), s.held("working", X)]).toEqual([...at, "old", "slot", "old"]);
       let_go();
       if (end === "the wiki closes") { s.unbridge(); await s.adaptor.stop(); } else { s.adaptor.requestDrain(); await s.rest(); }
-      expect([...row, places(s)]).toEqual([...row, target === X ? { x: "typed", y: null, draft: "(kapae)" } : { x: "(kapae)", y: "typed", draft: "(kapae)" }]);
-      if (end === "the store answers") expect([...row, s.alerts(), s.says(X)]).toEqual([...row, [], target === X ? "typed" : null]);
+      expect([...at, places(s)]).toEqual([...at, target === X ? { x: "typed", y: null, draft: "(kapae)" } : { x: "(kapae)", y: "typed", draft: "(kapae)" }]);
+      if (end === "the store answers") expect([...at, s.alerts(), s.says(X)]).toEqual([...at, [], target === X ? "typed" : null]);
       await s.stop();
     }
   });

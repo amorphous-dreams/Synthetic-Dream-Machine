@@ -45,7 +45,7 @@ export function hasFencedPort(shownTo: (ctx: IslandContext) => Promise<PortShown
 
   const stand = async (ctx: IslandContext): Promise<Seat> => {
     const shown = await shownTo(ctx);
-    if (!shown.stands()) throw new Error("the reach turned while the shown bags were read");
+    if (!shown.stands()) throw new Error("the reach turned during the read of the shown bags");
     const { view, end } = ctx.composite.viewOver(shown.bags);
     const fenced = Object.create(ctx, { composite: { value: view, enumerable: true } }) as IslandContext;
     const look = (): void => { if (!shown.stands()) throw new VerbRefusal("face-changed", "face-changed: the face this page saved under turned before its save landed"); };

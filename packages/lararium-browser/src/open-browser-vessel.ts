@@ -1914,11 +1914,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // A page that wears no face boots no user wiki (the sealing scope), and its floor stands all the same: it refuses THAT
       // wiki by name before the wiki mounts, stands on its floor wiki, and names the one that waits on the page's status.
       wikiAwaitsFace = facelessWikiWaits({ wikiId: sel.slug, source: sel.source, wikiBagId: recipeHostFacets(slugFromUri(sel.slug)).wikiBagId,
-        faceWorn: facePresentation !== null, catalog: (assembly.catalogHandle.doc() as LarDoc | undefined)?.tiddlers });
+        faceWorn: facedBootstrap(social) !== null, catalog: (assembly.catalogHandle.doc() as LarDoc | undefined)?.tiddlers });
       if (wikiAwaitsFace) console.log(`[vessel] ${wikiAwaitsFace.message}`);
       const slug = wikiAwaitsFace ? FLOOR_WIKI : sel.slug;
       slotActiveWikiId = slug;
-      activeSurfaceId  = slug;   // the pinned wiki owns #projection at boot; summon flips it live
+      // A VISIT WITH A FACE OPENS AT HOME, that face's daemon wiki (here-reads-by-where-one-stands). A visit with none stays on the floor
+      // wiki, where it can write. `wikiId` stands mounted beneath either way, and a summon or a picked wiki flips the surface live.
+      activeSurfaceId  = facedBootstrap(social) !== null ? DAEMON_SURFACE_ID : slug;
       const facets = recipeHostFacets(slugFromUri(slug));
       return {
         activeWikiId: slug, wikiSlug: facets.wikiSlug,

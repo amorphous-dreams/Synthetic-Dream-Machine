@@ -45,6 +45,8 @@ export interface IslandContext {
   saveBagOf?: (title: string, fields?: Readonly<Record<string, unknown>>) => string | null;
   /** Lay in the slot layers this wiki gained since its mount, each by its granted address. Absent where no kernel stands the island. */
   joinLayers?: (gained: { readonly workingUrl?: string; readonly draftUrl?: string; readonly personalUrl?: string }) => Promise<void>;
+  /** Where a hand's delete of `title` would land: the layer its record rests in. Stands beside `saveBagOf`. */
+  deleteBagOf?: (title: string) => string | null;
   /** Settles once this island's shore landing queue stands drained (no wave queued, none draining). Absent where the island stands no adaptor. */
   landingIdle?: () => Promise<void>;
   /**
@@ -190,7 +192,7 @@ export type WritableOutcome = { readonly state: "standing" } | { readonly state:
  * vessel state) and no engine: `tw5`, the shore's drain and save probe, and the receipt stand only at the writable marker. The kernel
  * fills that same object in at the marker, so a behavior that keys a memory on the composed context reads it again from the whole one.
  */
-export type ComposedIslandContext = Omit<IslandContext, "tw5" | "requestDrain" | "saveBagOf" | "joinLayers" | "landingIdle" | "receipt">;
+export type ComposedIslandContext = Omit<IslandContext, "tw5" | "requestDrain" | "saveBagOf" | "deleteBagOf" | "joinLayers" | "landingIdle" | "receipt">;
 
 export interface IslandBehavior {
   /**

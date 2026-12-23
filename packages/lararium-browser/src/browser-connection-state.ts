@@ -81,7 +81,7 @@ function sameSnapshot(a: BrowserConnectionSnapshot, b: BrowserConnectionSnapshot
  */
 export interface CrossingInputs {
   readonly relayUrl:        string | null | undefined;
-  /** The face this vessel's boot stands on carries a fleet join: a hearth admitted it. */
+  /** A hearth admitted the face this vessel's boot stands on; a face another browser founded, joined with no node, reads false. */
   readonly faceJoined:      boolean;
   /** A face stands in this browser, whether or not a hearth admitted it. */
   readonly faceStands:      boolean;

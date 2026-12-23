@@ -110,6 +110,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
   const life = a.life ?? mintVesselLife();
   let mirror: KeeperMirrorWire = EMPTY_MIRROR;
   let state: SessionState = { kind: "none" };
+  let refusal: string | null = null;
   let disposed = false;
   let nextAct = 1;
   const acts = new Map<number, { resolve(v: unknown): void; reject(e: unknown): void }>();
@@ -170,11 +171,12 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     let moved!: () => void;
     const movedOnce = new Promise<void>((resolve) => { moved = resolve; });
     state = { kind: "dialing", ready };
+    refusal = null;
     channel.onFrame((f: KeeperFrame) => {
       if (f.t === "session") { takeChildren(f["derived"]); state = { kind: "live", door, index, channel }; first(); moved(); return; }
       if (f.t === "ev") { if (state.kind === "live" && state.channel === channel) takeChildren(f["derived"]); return; }
       if (f.t === "pending") { state = { kind: "pending", channel, index, moved: movedOnce }; first(); return; }
-      if (f.t === "refused") { state = { kind: "none" }; first(); moved(); return; }
+      if (f.t === "refused") { refusal = [f["reading"], f["why"]].filter(Boolean).join(": "); state = { kind: "none" }; first(); moved(); return; }
       if (f.t === "closing" && typeof f["custodyId"] === "string" && (f["opening"] === null || typeof f["opening"] === "string")) { void closeFace(channel, door, f["custodyId"], f["opening"]); return; }
       if (f.t === "res") {
         const held = reqs.get(f["id"] as number);
@@ -249,6 +251,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     life,
     opened,
     session,
+    refusal: () => refusal,
     act,
     actNow: (name, args, next) => {
       setMirror({ ...(mirror.floors ? { floors: mirror.floors } : {}), ...next(mirror), index: mirror.index });

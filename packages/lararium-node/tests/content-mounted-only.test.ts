@@ -133,15 +133,15 @@ test("RED: the grant opens what the daemon's own door opens the same asker, bag 
     for (const slug of ["notes", "herm"]) {
       const grant = await at.grantOf!(ctx, slug, { cap, presenter: who, local, invocation: { requestId: "r1", action: "tiddler-get", args: {} } } as never);
       for (const bag of Object.keys(grant.place.bags)) for (const access of ["read", "admin"] as const) {
-        const row = `${vessel} ${who === mounted ? "face" : who === place ? "place" : who} ${local ? "here" : "afar"}: ${access} ${bag}`;
+        const told = `${vessel} ${who === mounted ? "face" : who === place ? "place" : who} ${local ? "here" : "afar"}: ${access} ${bag}`;
         const granted = [grant.face?.bags, grant.place.bags].some((bags) => bags?.[bag]?.[access].ok);
-        expect(granted, row).toBe((await cap(access, bag)).ok);
-        if (granted) opened.push(row);
+        expect(granted, told).toBe((await cap(access, bag)).ok);
+        if (granted) opened.push(told);
       }
     }
   }
   expect(opened).toEqual(expect.arrayContaining([`faced face here: admin ${wikiSlotUri("herm", "working")}`, `bare place here: admin ${draft}`, `bare place here: read ${FLOOR_BAG}`]));
-  expect(opened.filter((row) => row.startsWith("faced persona") || row.startsWith("bare place afar"))).toEqual([]);
+  expect(opened.filter((told) => told.startsWith("faced persona") || told.startsWith("bare place afar"))).toEqual([]);
 });
 
 const SEALED = ["sealed-seal", "sealed-open", "sealed-reading", "sealed-choose-head", "sealed-hand-over", "sealed-admit", "sealed-parcels", "sealed-receive", "sealed-serve", "sealed-memory-cut", "sealed-memory-door", "sealed-memory-import", "sealed-rolls", "seat-duties"];
