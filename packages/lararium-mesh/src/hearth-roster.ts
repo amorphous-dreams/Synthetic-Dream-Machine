@@ -24,6 +24,9 @@
 import type { IntentAudience } from "./intent-entry.js";
 import type { IntentRecord, IntentView } from "./intent-read.js";
 
+/** A hearth's short name: the first twelve characters of the key its face's atom holds on this device. Each device mints its own atom, and it rests across restarts. */
+export const hearthName = (atomKey: string): string => atomKey.replace(/^0x/, "").slice(0, 12);
+
 export type HearthHand = "tab" | "cli" | "watcher" | "seat";
 export type HearthStanding = "stands" | "aside" | "unknown";
 
@@ -206,7 +209,7 @@ export function composeHearthRoster(input: {
   const farAll = planes.flatMap((p) => [...p.far].sort((a, b) => Number(b.self) - Number(a.self) || b.acts - a.acts || byText(a.atom, b.atom)));
   const farKept = perFace(farAll, (f) => f.face);
   const farSeats: HearthSeat[] = farKept.kept.map((f) => ({
-    grain: "far" as const, seat: f.atom.slice(0, 12), face: f.face, kind: "device" as const, self: f.self, standing: f.standing, acts: f.acts, lastHeard: f.lastHeard.slice(0, HEARTH_ENTRIES),
+    grain: "far" as const, seat: hearthName(f.atom), face: f.face, kind: "device" as const, self: f.self, standing: f.standing, acts: f.acts, lastHeard: f.lastHeard.slice(0, HEARTH_ENTRIES),
   }));
   const holders = input.worn === null ? [] : localSeats.filter((s) => s.face === input.worn).map((s) => s.seat);
   const underOther = localSeats.filter((s) => s.face !== input.worn).map((s) => ({ seat: s.seat, face: s.face }));

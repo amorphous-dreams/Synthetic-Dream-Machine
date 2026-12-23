@@ -7,7 +7,9 @@ type: text/vnd.tiddlywiki
 <$list filter="[all[tiddlers]field:draft.of<currentTiddler>has[lar-conflict-actor]limit[1]]" variable="-">
 <div class="lar-parallel-drafts" title="A concurrent edit kept as a parallel draft. The live value is the merge's own; discard the draft to let it go.">
 <$list filter="[all[tiddlers]field:draft.of<currentTiddler>has[lar-conflict-actor]sort[title]]">
-<$link to=<<currentTiddler>> class="lar-parallel-draft-badge">⋔ <$text text={{{ [<currentTiddler>get[modifier]] ~[<currentTiddler>get[lar-conflict-actor]] }}}/></$link>
+<$let at={{{ [<currentTiddler>get[lar-conflict-hearth]addprefix[ at ]] }}}>
+<$link to=<<currentTiddler>> class="lar-parallel-draft-badge">⋔ <$text text={{{ [<currentTiddler>get[modifier]addsuffix<at>] ~[<currentTiddler>get[lar-conflict-actor]] }}}/></$link>
+</$let>
 </$list>
 </div>
 </$list>

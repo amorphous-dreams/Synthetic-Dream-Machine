@@ -66,6 +66,8 @@ export interface StoreCall {
 
 export interface RigOptions {
   readonly instanceId?: string;
+  /** The hearth's short name, as its island's manifest carries it. */
+  readonly hearth?: string;
   readonly boundary?: ManualBoundary;
   readonly yieldHost?: () => Promise<void>;
   /** An engine to stand over in place of a fresh boot. */
@@ -148,7 +150,7 @@ export async function shoreRig(opts: RigOptions = {}) {
     return tombstoneInBag(bag, title, origin, options);
   });
 
-  const adaptor = new IslandAdaptor(engine, composite, instanceId);
+  const adaptor = new IslandAdaptor(engine, composite, instanceId, opts.hearth);
   opts.boundary?.bind(adaptor);
   adaptor.installLandingQueue(opts.yieldHost);
   // A changeset closes a store change after its URI changes, so a title is heard when its changeset arrives.

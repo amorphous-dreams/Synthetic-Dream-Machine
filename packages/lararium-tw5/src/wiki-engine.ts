@@ -76,6 +76,8 @@ export interface WikiEngineDeps {
   readonly boot: (recipe: WikiRecipe) => FaceBoot;
   /** The island Repo's actor door. */
   readonly wear?: FaceActorDoor;
+  /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
+  readonly hearth?: string;
   /** The island's receipt asker: the engine's puts rest once the vessel's store answers for their documents (`face-engine`). */
   readonly askReceipt?: (documentIds: readonly string[]) => Promise<void>;
 }
@@ -186,6 +188,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     ...(floorFollow ? { floorFollow } : {}),
     ...(write === "personal" ? { writeSlot: "personal" as const } : {}),
     ...(deps.wear ? { wear: deps.wear } : {}),
+    ...(deps.hearth ? { hearth: deps.hearth } : {}),
     ...(deps.askReceipt ? { askReceipt: deps.askReceipt } : {}),
     seat: write,
   };

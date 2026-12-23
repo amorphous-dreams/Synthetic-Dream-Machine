@@ -22,7 +22,7 @@
  *      beside its record, and a deletion rides the vanished-file path alone.
  *   4. STANDS THE WORDS AS PARALLEL DRAFTS everywhere else: both moved, no base, a dropped carrier, records that lost the
  *      history their base read, a save that would land in another bag. Each record the file says differently takes
- *      `Draft of '<title>' by disk` in TW5's draft shape (`draft.of`, `draft.title` and the parallel-draft fields of
+ *      `Draft of '<title>' by disk at <hearth>` in TW5's draft shape (`draft.of`, `draft.title` and the parallel-draft fields of
  *      `@lararium/mesh` parallel-drafts). New words follow a standing draft in place only where every word it holds lives on in them
  *      (`livesOn`); any others take the next free name, so no draft loses the words it holds. Words the grade
  *      cannot parse, and a binary body, come inside the same way: the raw text as one draft of the carrier, no parse.
@@ -40,7 +40,7 @@ import { extname } from "node:path";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { isOversizedBody, mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
-import { parallelDraftTitle } from "@lararium/mesh/parallel-drafts";
+import { handAt, parallelDraftTitle } from "@lararium/mesh/parallel-drafts";
 import { structureText } from "@lararium/mesh/field-form";
 import { FLOOR_CID_FIELD, withoutFloorMarkers } from "@lararium/mesh/floor-bag";
 import { carrierCasFlagged, declaredType } from "./ingest-scan.js";
@@ -71,12 +71,14 @@ export interface DiskCaptureDeps {
   readonly grants: (bagId: string, path: string) => boolean;
   /** Whether `bagId` was DROPped and takes no writes. */
   readonly retired?: (bagId: string) => boolean | Promise<boolean>;
+  /** This hearth's short name (`hearthName`), which every draft of the disk's words carries. */
+  readonly hearth?: string;
   /** One line per capture: no silent act. */
   readonly notice?: (line: string) => void;
 }
 
-/** The draft the disk stands beside a title: its writer names the disk, and `n` numbers a later edit beside an earlier draft. */
-export const captureDraftTitle = (title: string, n = 1): string => parallelDraftTitle(title, n === 1 ? "disk" : `disk (${n})`);
+/** The draft the disk stands beside a title: its writer names the disk and its hearth, and `n` numbers a later edit beside an earlier draft. */
+export const captureDraftTitle = (title: string, hearth: string | undefined, n = 1): string => parallelDraftTitle(title, `${handAt("disk", hearth)}${n === 1 ? "" : ` (${n})`}`);
 
 /** A carrier read off the disk. */
 export interface DiskCarrier { readonly body: string; readonly meta?: string; readonly binary: boolean }
@@ -220,11 +222,11 @@ async function standDrafts(deps: DiskCaptureDeps, heldOf: (title: string) => Fie
   const drafts: string[] = [];
   const writes: Array<Record<string, unknown>> = [];
   const stand = (title: string, draft: Record<string, unknown>): void => {
-    const words = { ...draft, "draft.of": title, "draft.title": title, "lar-conflict-actor": "disk", "lar-conflict-live": "" };
-    const first = captureDraftTitle(title);
+    const words = { ...draft, "draft.of": title, "draft.title": title, "lar-conflict-actor": handAt("disk", deps.hearth), ...(deps.hearth ? { "lar-conflict-hearth": deps.hearth } : {}), "lar-conflict-live": "" };
+    const first = captureDraftTitle(title, deps.hearth);
     const standing = deps.wiki.titles().filter((t) => t === first || t.startsWith(`${first} (`));
     let at = standing.find((t) => livesOn(deps.wiki.get(t) ?? {}, words));
-    for (let n = 1; at === undefined; n++) if (!standing.includes(captureDraftTitle(title, n))) at = captureDraftTitle(title, n);
+    for (let n = 1; at === undefined; n++) if (!standing.includes(captureDraftTitle(title, deps.hearth, n))) at = captureDraftTitle(title, deps.hearth, n);
     drafts.push(at);
     if (movedFields(deps.wiki.get(at), words).length > 0) writes.push({ ...words, title: at });
   };

@@ -89,6 +89,8 @@ export interface VesselIslandPoolOptions {
   imageSeedBlobs?: () => LarDoc["blobs"] | null | undefined;
   /** Held disk-write capability: canon bag → mirror configs this pool MAY project. */
   diskMirrorGrant?: readonly { bagId: string; mirrorRoot: string; scope: string; perWikiSlug?: boolean; selfCanon?: boolean }[];
+  /** This hearth's short name under the worn face, read at each mount (`VesselIslandPoolCoreOptions.hearth`). */
+  hearth?: () => string | null;
   /** Mount failures tolerated per wiki in a tiddler before the cap trips. */
   maxMountFailures?: number;
 }
@@ -111,6 +113,7 @@ export class VesselIslandPool extends VesselIslandPoolCore {
       mainRepo: options.mainRepo ?? null,
       readContent: nodeContentReader(options.cidDir ?? null, options.caps),
       diskMirrorGrant: options.diskMirrorGrant ?? [],
+      ...(options.hearth ? { hearth: options.hearth } : {}),
       resolvePluginCids: options.resolvePluginCids,
       ...(options.floorCid ? { floorCid: options.floorCid } : {}),
       // The shadow tally rests beside the vessel store, where `lares vessel read` prints it.

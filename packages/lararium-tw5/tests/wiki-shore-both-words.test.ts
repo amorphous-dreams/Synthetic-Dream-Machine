@@ -2,10 +2,13 @@
  * TWO HANDS AT ONCE KEEP BOTH WORDS: one stands on the page, the other as a draft beside it. Another device acts over the same page
  * while this page has not heard it, or after this page's own write left; whichever way they meet, no hand's words go.
  */
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test } from "vitest";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 import { afterDispatch, remote, shore, stopShores, turns, workingBag, type Shore } from "./wiki-shore-rig.js";
 
+/** The badge as its source file says it. */
+const BADGE = readFileSync(new URL("../tiddlers-lararium/parallel-drafts-badge.tid", import.meta.url), "utf8").split("\n\n").slice(1).join("\n\n");
 const X = "lar:///t/both/x", Y = "lar:///t/both/y";
 const put = (text: string, more: Record<string, unknown> = {}, title = X) => async (store: Shore["working"]): Promise<void> => { await store.put({ tiddler: { title, ...more, text } }, remote); };
 const theirDelete = async (store: Shore["working"]): Promise<void> => { await store.writeFamily([], [], remote, { retracts: [X] } as never); };
@@ -98,6 +101,24 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
       s.type(X, `mine ${n}`); await s.rest(); await s.release();
     }
     expect(await standing(s)).toEqual(["mine 1", "mine 2", "theirs 2"]);
+  });
+
+  test("on two hearths that stood apart keep each hearth's words when their drafts meet", async () => {
+    const seed = await shore({ canon: [{ title: X, text: "old" }] });
+    const docs = { canon: seed.export("canon"), working: seed.export("working"), draft: seed.export("draft") };
+    const [home, studio] = [await shore({}, { docs, hearth: "home" }), await shore({}, { docs, hearth: "studio" })];
+    for (const [name, s] of [["home", home], ["studio", studio]] as const) {
+      s.hold(); await s.peer("canon", put("theirs"));
+      s.type(X, `mine at ${name}`); await s.rest(); await s.release();
+    }
+    studio.draftHandle.merge(home.draftHandle); await turns(12); await studio.rest();
+    expect(studio.kept(X)).toEqual(["mine at home", "mine at studio"]);
+    // The badge beside the page tells them apart by the same word, whoever typed; a draft with no hearth names its writer alone.
+    const badge = (): string => studio.engine.$tw.wiki.renderText("text/plain", "text/vnd.tiddlywiki", BADGE, { variables: { currentTiddler: X } }).replace(/\s+/g, " ").trim();
+    for (const title of studio.wiki.filterTiddlers(`[draft.of[${X}]]`)) studio.type(title, { modifier: "mara" });
+    expect(badge()).toBe("⋔mara at home⋔mara at studio");
+    for (const title of studio.wiki.filterTiddlers(`[draft.of[${X}]]`)) studio.type(title, { "lar-conflict-hearth": undefined, modifier: undefined });
+    expect(badge()).toMatch(/^⋔.+ at home⋔.+ at studio$/);
   });
 
   test("where the store refuses this one, then another's lands, keep both: at its next answer, or in the layer that still answers", async () => {
