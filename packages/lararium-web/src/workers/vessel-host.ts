@@ -277,6 +277,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     } catch (err) { refused(err); return { refused: handRefusalCodeOf(err) }; }
   };
 
+  /** The wear a daemon surface `<$button>` raised: the pressing tab alone loads again under the face, since it alone knows its waiting writes. */
+  const glassWear = (face: string): void => { if (gestureBy) statusTo(gestureBy, { wearNext: face }); };
+
   const glassHand = async (ask: GlassHandAsk): Promise<void> => {
     const lit = litVessel;
     if (!lit) return;
@@ -364,6 +367,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       // THE FOUNDING'S PLACE CARD rides this session's ceremony door: the card shows in the ceremony document alone, and the
       // place KEL arms only once the person types it back.
       placeFoundingCard: ceremonyPlaceCard(conn.door),
+      glassWear,
       ...(keeperSeatOf(b.idbName) ? { glassHand: ofThisLight((ask: GlassHandAsk) => { void glassHand(ask); }), glassRekey } : {}),
       ...(b.relayUrl ? { relayUrl: b.relayUrl } : {}),
       ...(b.floorCard ? { floorCard: b.floorCard } : {}),

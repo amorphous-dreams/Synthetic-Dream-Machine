@@ -72,7 +72,6 @@ describe("the daemon persona surface — mint → list → wear over IndexedDB",
     const args = personaPanelStateArgs(view, active);
     expect(args["list"]).toBe("0");
     expect(args["active"]).toBe("0");
-    expect(args["held"]).toBe("0");
     expect(args["petname-0"]).toBe("persona-h0");
   });
 
@@ -85,7 +84,7 @@ describe("the daemon persona surface — mint → list → wear over IndexedDB",
 });
 
 describe("personaPanelStateArgs — the panel's push contract", () => {
-  test("shapes list/active/held/petname-<idx> from a view; an unnamed face rides a blank label", () => {
+  test("shapes list/active/petname-<idx> from a view; an unnamed face rides a blank label", () => {
     const view: PersonaMultitudeEntry[] = [
       { handleIndex: 0, petname: "work",  heldHere: true,  hasPublicHandle: false, glamour: null },
       { handleIndex: 1, petname: null,    heldHere: true,  hasPublicHandle: false, glamour: null },
@@ -94,7 +93,6 @@ describe("personaPanelStateArgs — the panel's push contract", () => {
     const args = personaPanelStateArgs(view, 0);
     expect(args["list"]).toBe("0 1 3");
     expect(args["active"]).toBe("0");
-    expect(args["held"]).toBe("0 1");                  // h3 is a joinee-face → no wear button
     expect(args["petname-0"]).toBe("work");
     expect(args["petname-1"]).toBe("");                // unnamed → blank, never dropped
     expect(args["petname-3"]).toBe("guest");
@@ -104,6 +102,5 @@ describe("personaPanelStateArgs — the panel's push contract", () => {
     const args = personaPanelStateArgs([], undefined);
     expect(args["active"]).toBe("");
     expect(args["list"]).toBe("");
-    expect(args["held"]).toBe("");
   });
 });

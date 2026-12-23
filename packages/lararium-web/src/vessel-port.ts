@@ -79,7 +79,7 @@ export interface PageLocks { request(name: string, callback: () => Promise<unkno
  */
 const TAB_FACE_KEY = "lares:tab-face";
 const tabFace = (): string | null => { try { return sessionStorage.getItem(TAB_FACE_KEY); } catch { return null; } };
-const selectTabFace = (face: string): void => { try { sessionStorage.setItem(TAB_FACE_KEY, face); } catch { /* a tab that withholds storage names no face, and wears the store's one face */ } };
+export const selectTabFace = (face: string): void => { try { sessionStorage.setItem(TAB_FACE_KEY, face); } catch { /* a tab that withholds storage names no face, and wears the store's one face */ } };
 
 const ambientPageLocks = (): PageLocks | null => {
   const locks = (globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks;
