@@ -9,6 +9,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import type { SlotSpec } from "@lararium/mesh/keyslot-door";
 import { custodyFrameHandler, faceTurn as reexportedFaceTurn } from "../src/custody-frames.js";
 import { faceTurn } from "../src/face-turn.js";
+import { pourReturnsTo } from "../src/pour-mount.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import type { CustodyHolder } from "../src/custody-holder.js";
 import { mountedFaceOrdinal, setMountedFace, sovereignStands } from "../src/node-vessel-identity.js";
@@ -359,5 +360,35 @@ describe("RED a founding's pour: `settle: true` answers once the worn face's poo
     await v.send({ op: "unlock", credentials: [...cred(FIXTURE_PASSPHRASE), ...cred(SECOND)], all: true });
     expect(await v.send({ op: "wear", face: 1, settle: true })).toMatchObject({ op: "wear", face: 1, pour: outcome });
     expect(await v.send({ op: "wear", face: 0 })).not.toHaveProperty("pour");
+  });
+});
+
+describe("a pour's wear names the face it returns to", () => {
+  test("RED: the mark stands while the pour holds the mount, through a composition, and falls once the face it names wears again", async () => {
+    const during: Array<number | null> = [];
+    const v = await vessel([FIXTURE_PASSPHRASE, SECOND], undefined, undefined, undefined, async () => { during.push(pourReturnsTo()); });
+    await v.send({ op: "unlock", credentials: [...cred(FIXTURE_PASSPHRASE), ...cred(SECOND)], all: true });
+    await v.send({ op: "wear", face: 1 });
+    expect(pourReturnsTo()).toBeNull();
+    expect(await v.send({ op: "wear", face: 0, yes: true, settle: true, returns: 1 })).toMatchObject({ op: "wear", face: 0 });
+    expect(during).toEqual([1]);
+    expect(pourReturnsTo()).toBe(1);
+    await v.send({ op: "wear", face: 1, yes: true });
+    expect(pourReturnsTo()).toBeNull();
+  });
+
+  test("a pour's wear that refuses leaves no mark on the face worn again, and a hand's own wear of the poured face lifts it", async () => {
+    const ctl: Composing = { refuse: new Set(), throwOn: new Set() };
+    const v = await vessel([FIXTURE_PASSPHRASE, SECOND], undefined, ctl);
+    await v.send({ op: "unlock", credentials: [...cred(FIXTURE_PASSPHRASE), ...cred(SECOND)], all: true });
+    await v.send({ op: "wear", face: 1 });
+    ctl.refuse.add(0);
+    expect(await v.send({ op: "wear", face: 0, returns: 1 })).toMatchObject({ switchRefused: expect.any(String) });
+    expect(pourReturnsTo()).toBeNull();
+    ctl.refuse.clear();
+    await v.send({ op: "wear", face: 0, returns: 1 });
+    expect(pourReturnsTo()).toBe(1);
+    await v.send({ op: "wear", face: 0 });
+    expect(pourReturnsTo()).toBeNull();
   });
 });

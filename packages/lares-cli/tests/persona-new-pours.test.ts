@@ -23,7 +23,7 @@ describe("persona new pours its face, then wears the prior face again", () => {
     const door = fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 0 } : { op: "wear", face: f["face"], held: true, ...(f["settle"] === true ? { pour: WHOLE } : {}) });
     expect(await pourFoundedFace(2, door.send, noLanding)).toEqual({ poured: true, landed: 3, leaves: 2, outside: 1, wornAgain: 0 });
     // A leaf read outside asks the settle once more after the household landing, on the same face.
-    expect(door.sent).toEqual([{ op: "census" }, { op: "wear", face: 2, yes: true, settle: true }, { op: "wear", face: 0, yes: true }, { op: "wear", face: 2, yes: true, settle: true }, { op: "wear", face: 0, yes: true }]);
+    expect(door.sent).toEqual([{ op: "census" }, { op: "wear", face: 2, yes: true, settle: true, returns: 0 }, { op: "wear", face: 0, yes: true }, { op: "wear", face: 2, yes: true, settle: true, returns: 0 }, { op: "wear", face: 0, yes: true }]);
   });
 
   test("RED: household scope by default: a realm leaf the cap kept out pours once the household seats land and the settle asks again", async () => {
@@ -46,7 +46,7 @@ describe("persona new pours its face, then wears the prior face again", () => {
     });
     expect(await pourFoundedFace(1, door.send, async () => { landed++; wornAtLanding = worn; return {}; })).toEqual({ poured: true, landed: 4, leaves: 2, outside: 0, wornAgain: 0 });
     expect(wornAtLanding).toBe(0);
-    expect(door.sent).toEqual([{ op: "census" }, { op: "wear", face: 1, yes: true, settle: true }, { op: "wear", face: 0, yes: true }, { op: "wear", face: 1, yes: true, settle: true }, { op: "wear", face: 0, yes: true }]);
+    expect(door.sent).toEqual([{ op: "census" }, { op: "wear", face: 1, yes: true, settle: true, returns: 0 }, { op: "wear", face: 0, yes: true }, { op: "wear", face: 1, yes: true, settle: true, returns: 0 }, { op: "wear", face: 0, yes: true }]);
   });
 
   test("CONTROL: a pour with no leaf outside lands no household seats and settles once", async () => {

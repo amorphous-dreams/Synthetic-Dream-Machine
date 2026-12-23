@@ -34,6 +34,8 @@ export interface UdsChannelOptions {
   readonly hearthPlanes?: HearthPlanes;
   /** THE WORN FACE's ordinal (the mounted face), or null at the floor: an AI seat naming no face acts as it, and where no lit set reads, as it alone (`seat-hand`). */
   readonly mountOrdinal?: () => number | null;
+  /** The face a pour returns the mount to (`pour-mount`), or null where no pour borrows it: a write naming no place then refuses `mount-pours`. */
+  readonly pourReturns?: () => number | null;
   /** THE LIT SET: the faces the holder names open (under a pūlama, the set it lights). An AI seat names a face inside it (`seat-hand`). */
   readonly litOrdinals?: () => Promise<readonly number[]>;
   /** EACH HAT REACHED BY NAME: the sibling faces composed beside the mount (their ordinals). A session wearing one carries its own

@@ -50,6 +50,7 @@
  * ended, and never an argument, an answer or a refusal's own words.
  */
 import { faceTurn } from "./face-turn.js";
+import { wearMarked } from "./pour-mount.js";
 import type { PourOutcome } from "./founding-pour.js";
 export { faceTurn } from "./face-turn.js";
 import { dropWardTickets, parkWardTicket, wardCredential, type WardCredential } from "./ward-credential.js";
@@ -319,7 +320,7 @@ const RECARD_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "credentials", "fa
  *  `archive-unrested`) leaves the face as stale as before, so the next recard reads it the same. */
 export const STALE_LIGHT = /\bFaceHoldsNoPrekeySecret:|\bFaceRecardRefused:[^\n]*\brecard refused \(archive-un(?:routed|rested)\)/;
 /** The keys a `wear` frame may carry: a face, and the seat's mark; no route ever rides a wear. */
-const WEAR_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "face", "seat", "yes", "settle"]);
+const WEAR_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "face", "seat", "yes", "settle", "returns"]);
 const WARD_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "credentials", "verb", "argsDigest"]);
 /** The keys a `face-route` frame may carry. */
 const FACE_ROUTE_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "slots", "purpose", "argsDigest"]);
@@ -873,9 +874,9 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     } else if (op === "wear") {
       const frame = parsed as Record<string, unknown>;
       const face = frame["face"];
-      if (Object.keys(frame).some((k) => !WEAR_FRAME_KEYS.has(k)) || !Number.isSafeInteger(face) || (face as number) < 0 || (frame["seat"] !== undefined && frame["seat"] !== "ai") || (frame["yes"] !== undefined && frame["yes"] !== true) || (frame["settle"] !== undefined && frame["settle"] !== true)) {
+      if (Object.keys(frame).some((k) => !WEAR_FRAME_KEYS.has(k)) || !Number.isSafeInteger(face) || (face as number) < 0 || (frame["seat"] !== undefined && frame["seat"] !== "ai") || (frame["yes"] !== undefined && frame["yes"] !== true) || (frame["settle"] !== undefined && frame["settle"] !== true) || (frame["returns"] !== undefined && (!Number.isSafeInteger(frame["returns"]) || (frame["returns"] as number) < 0))) {
         deps.onLog("wear: refused (bad-custody-frame)");
-        answer(sock, { op, status: "error", errorMessage: "a wear frame carries `op`, a `face` (a handle index, a whole number from 0) at most `seat: \"ai\"` and `yes: true` (turn over records the shore's flush left unwritten) and `settle: true` (answer once the pool catch-up landed), and nothing beside them: no route rides a wear", refusal: { reason: "bad-custody-frame" } });
+        answer(sock, { op, status: "error", errorMessage: "a wear frame carries `op`, a `face` (a handle index, a whole number from 0) at most `seat: \"ai\"` and `yes: true` (turn over records the shore's flush left unwritten) and `settle: true` (answer once the pool catch-up landed) and `returns` (a pour's: the face index the mount goes back to), and nothing beside them: no route rides a wear", refusal: { reason: "bad-custody-frame" } });
         return true;
       }
       // A WEAR MOVES THE MOUNT FOR ANY SEAT: it asks no route and carries no key, and reaches only a face already standing open;
@@ -884,7 +885,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       // The settled answer carries the pour's own outcome (`pour`, leaf by leaf), so a pour that failed or refused never reads as
       // success off a watch that armed.
       act = async () => {
-        const worn = await wear(face as number, frame["yes"] === true);
+        const worn = await wearMarked(face as number, frame["returns"] as number | undefined, () => wear(face as number, frame["yes"] === true));
         if (frame["settle"] !== true || (worn as { switchRefused?: unknown }).switchRefused !== undefined) return worn;
         const pour = await deps.poolSettled?.();
         return (pour ? { ...worn, pour } : worn) as CustodyAnswer;

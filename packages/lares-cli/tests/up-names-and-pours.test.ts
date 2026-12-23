@@ -125,6 +125,8 @@ describe("the stand names and pours every face the founding sealed", () => {
     expect(await standStep()).toBe(0);
     expect(settles()).toEqual([0, 1, 2]);
     expect(lastWear()).toBe(2);
+    // Each borrowed wear names the face it returns to; the rest face's own pour and each wear back name none.
+    expect(door.sent.filter((f) => f["op"] === "wear").map((f) => [f["face"], f["returns"]])).toEqual([[0, 2], [2, undefined], [1, 2], [2, undefined], [2, undefined]]);
   });
 
   test("U3: a torn pour exits non-zero and names its face, and the other faces still pour", async () => {

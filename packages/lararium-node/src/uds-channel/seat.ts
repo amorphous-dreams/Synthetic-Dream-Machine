@@ -13,6 +13,7 @@ import { peerKindOf, peerSeatOf, type PeerKind } from "../uds-peer.js";
 import { handRefusalOf } from "../hand-act-gate.js";
 import { HEARTH_CLOSING, HEARTH_ROSTER_VERB, hearthRosterOf } from "../hearth-roster-read.js";
 import { choreAtDoor, entersADrain, isChore } from "../chore-face.js";
+import { pourRefusal } from "../pour-mount.js";
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import type { ChoreReceiptMark } from "@lararium/mesh/chore-ask";
 import { FLOOR_VERBS } from "../floor-verbs.js";
@@ -368,6 +369,8 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     // NO SILENT STEWARD (`chore-face`): the daemon runs a chore on its mount's authority, so the session's face meets
     // `actingFaceOf` before any signer books or anything places; one wearing another lit face refuses by name, naming both.
     const mount = mountOf();
+    const pours = state.supply.ordinal === mount ? pourRefusal(frame["verb"], frame["args"] as Record<string, unknown>, opts.pourReturns?.() ?? null) : null;
+    if (pours !== null) return sessionRefuse(sock, "mount-pours", requestId, pours);
     // THE LANE READS THE INNER VERB: a `call` meets the gate as the verb its word names (`callInnerVerbOf`), never as its envelope.
     const chore = choreAtDoor({ verb: frame["verb"], args: frame["args"] as Record<string, unknown>, face: state.supply.ordinal, mount,
       lit: mount !== null && isChore(callInnerVerbOf(frame["verb"], frame["args"] as Record<string, unknown>)) ? await litOf() : null,
@@ -829,6 +832,8 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         if (sessionRequestId === undefined && opts.handOnlyOp?.(inv.verb, inv.args) === "routing-arg-malformed") return fail(`"${inv.verb}" names a routing field of the wrong shape`, "routing-arg-malformed");
         if (sessionRequestId === undefined && opts.unattendedIngest && (seat !== null || peer === "unknown")) inv.args = opts.unattendedIngest(inv.verb, inv.args) as Record<string, unknown>;
         const mount = mountOf();
+        const pours = sessionRequestId === undefined && named === null ? pourRefusal(inv.verb, inv.args, opts.pourReturns?.() ?? null) : null;
+        if (pours !== null) return fail(pours, "mount-pours");
         // NO SILENT STEWARD (`chore-face`): a one-shot chore designates its face (the face it names, or with none named the
         // mount, as `face.resolve` answers a seat) and meets `actingFaceOf` on the lit set the seat wall reads, one read for
         // both. The seat naming a lit face other than the mount refuses `chore-face-not-mounted`, naming both. The operator's own
