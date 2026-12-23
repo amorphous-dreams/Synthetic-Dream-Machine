@@ -1,3 +1,4 @@
+import { standRefusedWords, type RefusedWrite } from "./refused-words.js";
 import { TW5Engine } from "./tw5-vm.js";
 import { MIRROR_TOKEN } from "./glass-token.js";
 import { glassLocalTitle, makeGlassPortAdaptor } from "./glass-port-adaptor.js";
@@ -17,7 +18,7 @@ export interface MirrorSeams {
   /** Runs on each record an adaptor of this mirror lands; the listener stands before the port's first message can arrive. */
   landed?: (change: { title: string }) => void;
   /** Runs when the island refuses a write the mirror sent: the person's edit did not stand. */
-  refused?: (result: { title: string; txId: string; reason: string }) => void;
+  refused?: (result: RefusedWrite) => void;
 }
 type Adaptor = ReturnType<typeof makeGlassPortAdaptor>;
 const nameOf = (error: unknown): string => error instanceof Error ? error.name : "Error";
@@ -117,6 +118,7 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
   let adaptor: Adaptor | undefined;
   let camera: ReturnType<typeof mountGlassCamera> | undefined;
   let closed = false;
+  let refusedWords: ReturnType<typeof standRefusedWords> | undefined;
   let wikiCensus: ReturnType<typeof censusRecords> | null = null;
   // The titles the port landed since the camera last refreshed: a refresh that carries one is a repaint the person never asked for, and it keeps their focus.
   const landedSince = new Set<string>();
@@ -145,7 +147,7 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
   const unmount = () => {
     if (closed) return;
     closed = true;
-    camera?.unmount(); adaptor?.close(); engine.dispose(); engine.releaseGlass();
+    camera?.unmount(); refusedWords?.stop(); adaptor?.close(); engine.dispose(); engine.releaseGlass();
   };
   const paint = () => {
     if (camera || closed) return;
@@ -180,6 +182,8 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
       ...(wikiCensus ? { opened: { preloaded: wikiCensus.preloaded, held: wikiCensus.held } } : {}) });
     adaptor.onLanded(noteLanding);
     if (seams.landed) adaptor.onLanded(seams.landed);
+    refusedWords = standRefusedWords(tw as never);
+    adaptor.onRefused(refusedWords.keep);
     if (seams.refused) adaptor.onRefused(seams.refused);
     // THE GLASS SEATS ITS CALL DOOR (comms-ux 12): `$tw.lares.call` plans over the glass's own wiki and dispatches the bound plan
     // through the record port's `call` ask, so the island runs it under the port's face gate and lent cap, as the CLI's call runs.
@@ -211,6 +215,7 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
         adaptor = makeGlassPortAdaptor({ ...portOptions, ...next, wiki: tw.wiki, Tiddler: tw.Tiddler, ...(crest ? { crest } : {}), adopt, inheritTags, inheritDeferred, inheritLanded });
         adaptor.onLanded(noteLanding);
         if (seams.landed) adaptor.onLanded(seams.landed);
+        if (refusedWords) adaptor.onRefused(refusedWords.keep);
         if (seams.refused) adaptor.onRefused(seams.refused);
         return adaptor;
       },

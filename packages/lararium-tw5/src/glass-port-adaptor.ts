@@ -1,3 +1,4 @@
+import type { RefusedWrite } from "./refused-words.js";
 import type { PortIslandToVesselMsg, PortWireRecord, PortWidthName } from "@lararium/mesh/record-port";
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import { naluFieldsOf } from "./nalu-form.js";
@@ -131,7 +132,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const landedListeners = new Set<(change: Change) => void>();
   const peerListeners = new Set<(change: Change) => void>();
   const presenceListeners = new Set<(presence: Extract<PortIslandToVesselMsg, { type: "port:presence" }>) => void>();
-  const refusedListeners = new Set<(result: { title: string; txId: string; reason: string }) => void>();
+  const refusedListeners = new Set<(result: RefusedWrite) => void>();
   const opened = new Set<string>();
   // The last few txIds this port sent per title: an entry naming one is the port's own echo however many times the island repeats it.
   const ownTxs = new Map<string, string[]>();
@@ -323,14 +324,20 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
         if (settled.size > 8192) settled.delete(settled.values().next().value!);
       }
       if (msg.status === "refused" || msg.status === "partial" && !msg.applied.length) {
+        let words: Record<string, string> | undefined;   // what this refusal takes off the screen
         if (generations.get(tx.title) === tx.generation &&
           (peerGenerations.get(tx.title) ?? 0) === tx.peerGeneration &&
           imageOf(ownFields(wiki, tx.title)) === tx.optimistic) {
           const base = landed.get(tx.title) ?? tx.before;
-          if (base) land(base);
-          else land({ title: tx.title, fields: {}, deleted: true });
+          // A DRAFT KEEPS ITS WORDS ON SCREEN: a person types in it, and no kept version may land over their typing.
+          if (!(tx.record.fields["draft.of"] && !tx.record.deleted)) {
+            const text = tx.record.deleted ? undefined : tx.record.fields["text"];
+            if (text && text !== base?.fields["text"]) words = { ...tx.record.fields };
+            if (base) land(base);
+            else land({ title: tx.title, fields: {}, deleted: true });
+          }
         }
-        for (const listener of refusedListeners) listener({ title: tx.title, txId: msg.txId, reason: msg.reason ?? msg.status });
+        for (const listener of refusedListeners) listener({ title: tx.title, txId: msg.txId, reason: msg.reason ?? msg.status, ...(words ? { words } : {}) });
       } else {
         landed.set(tx.title, tx.record.deleted ? null : tx.record);
       }
@@ -433,7 +440,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     onPresence(listener: (presence: Extract<PortIslandToVesselMsg, { type: "port:presence" }>) => void) {
       presenceListeners.add(listener); return () => presenceListeners.delete(listener);
     },
-    onRefused(listener: (result: { title: string; txId: string; reason: string }) => void) {
+    onRefused(listener: (result: RefusedWrite) => void) {
       refusedListeners.add(listener); return () => refusedListeners.delete(listener);
     },
     omittedFields(title: string) { return [...(omitted.get(title) ?? [])]; },
