@@ -100,6 +100,17 @@ test("CONTROL: a barrel only a tools script loads leaves its re-exports unwired"
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test("a sketch the evergreen census excuses stays unwired; CONTROL: another tool naming it, or the census importing it, wires it", () => {
+  const sketch = "packages/a/src/gauge.ts";
+  const read = (tool, body) => {
+    const root = scratch({ "packages/a/package.json": JSON.stringify({ name: "@x/a" }), [sketch]: tag("course/x", "soon") + "export const g = 1;\n", [tool]: body });
+    try { return readTree(root, new Map(), new Map()).wiredSketches.length; } finally { rmSync(root, { recursive: true, force: true }); }
+  };
+  assert.equal(read("tools/evergreen-boundary.mjs", `const t = [{ file: "${sketch}" }];\n`), 0);
+  assert.equal(read("tools/other.mjs", `const t = [{ file: "${sketch}" }];\n`), 1);
+  assert.equal(read("tools/evergreen-boundary.mjs", 'import { g } from "../packages/a/src/gauge.ts";\n'), 1);
+});
+
 test("LIVE: every unwired module carries a Sketch line, every sketch stays unwired, every home stands", () => {
   const r = readTree(ROOT);
   assert.deepEqual(r.untagged, [], `residue (no production reader, no Sketch line):\n  ${r.untagged.join("\n  ")}`);

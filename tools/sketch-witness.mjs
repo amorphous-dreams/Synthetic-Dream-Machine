@@ -165,7 +165,8 @@ export function readTree(root, unread = UNREAD, contracts = TEST_CONTRACTS) {
   const barrelLoads = new Map();
   for (const [f, text] of texts) {
     if (TEST_PATH.test(f) || tags.has(f) || f.startsWith("tools/sketch-witness")) continue;
-    for (const p of fullMentions(text)) read(stem(p), f);
+    // The evergreen census keeps a table of the files it excuses: naming one there loads nothing. Its own imports still count below.
+    if (f !== "tools/evergreen-boundary.mjs") for (const p of fullMentions(text)) read(stem(p), f);
     const pkgDir = /^packages\/[^/]+/.exec(f)?.[0];
     if (pkgDir && !f.startsWith(`${pkgDir}/src/`)) for (const p of pathMentions(text)) read(stem(join(pkgDir, p)), f);
     if (modules.includes(f) && isTw5Module(text)) read(stem(f), "the TW5 plugin build (module tiddler)");
