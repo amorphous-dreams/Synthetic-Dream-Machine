@@ -186,7 +186,8 @@ const refusedAt = (island: ShoreIsland, a: ShoreAnswer): ShoreAnswer =>
  *            any island mirrors the bag, and `shore` false where no island mounts a disk shore at all. Pages
  *            ride one at a time and each island's ask holds until that island answers; an ask whose socket
  *            went names that island unsettled (`settle-unanswered`, with its request id), and no page re-asks
- *            on a pause. The settle ends where every page stands answered or an island refuses or goes silent
+ *            on a pause. An island whose composition mounts no layer for the bag (`bag-unmounted`) refuses the
+ *            settle only where no other island read the carrier. The settle ends where every page stands answered or an island refuses or goes silent
  *   answers  (`restore`, `remove`) go to the island whose list holds the pending removals the answer names
  *            (by carrier, by bag, or all).
  *            Where several islands hold it, or a set splits across them, the answer refuses by name
@@ -241,6 +242,9 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
     const kinds = ["settled", "elsewhere", "superseded"] as const;
     const reading = new Map<string, Set<(typeof kinds)[number]>>();
     let shore = false; let mirrored = false; let requestId: string | undefined;
+    // AN ISLAND WHOSE COMPOSITION MOUNTS NO LAYER FOR THE BAG reads none of the page's carriers (`bag-unmounted`: the herm holds
+    // house canon's mirror and reads it through the floor). Another island may read them, so the refusal waits on the whole page.
+    let unmounted: ShoreAnswer | null = null;
     // SETTLE BY EVIDENCE. The unit of work: one page at one island, asked once and held until the island answers it
     // (the island answers once the projection those records cause has run). Pages ride in order. An ask whose socket
     // went names that island unsettled by its request id and ends the settle there: no re-ask, no pause. The caller,
@@ -257,7 +261,12 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
             why: `the ${placeOf(island)} island's settle stands unsettled: its socket went before it answered (request ${err.requestId}); read it back with \`lares vessel request ${err.requestId}\` and settle again`,
           };
         }
-        if (!answer.ok) { if (holdsNoShore(answer)) continue; return refusedAt(island, answer); }
+        if (!answer.ok) {
+          if (holdsNoShore(answer)) continue;
+          if (answer.refusal !== "bag-unmounted") return refusedAt(island, answer);
+          unmounted ??= refusedAt(island, answer);
+          continue;
+        }
         shore = true;
         requestId ??= answer.requestId;
         const o = answer.output;
@@ -283,6 +292,8 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
           }
         }
       }
+      // A carrier no island read stands unsettled, and the island that could not see its layer says so by name.
+      if (unmounted !== null && (page as Array<{ uri?: unknown }>).some((c) => !reading.has(String(c?.uri)))) return unmounted;
     }
     // ONE READING PER CARRIER, whichever islands mirror its bag.
     let settledCount = 0, elsewhereCount = 0, supersededCount = 0;

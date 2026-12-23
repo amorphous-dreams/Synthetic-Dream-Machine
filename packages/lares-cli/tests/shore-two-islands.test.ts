@@ -108,6 +108,14 @@ describe("sense and settle reach both islands", () => {
     expect((await askShore({ op: "settle", bag: "b", carriers: carriersOf(["a"]) }, "did:test", split.run)).output).toMatchObject({ settledCount: 1, elsewhereCount: 0 });
   });
 
+  test("settle: an island that mounts no layer for the bag refuses only where no other island read the carrier", async () => {
+    const herm: Island = () => ({ ok: false, op: "settle", refusal: "bag-unmounted", why: "mounts no layer" });
+    const settle = (v: ReturnType<typeof vessel>) => askShore({ op: "settle", bag: "b", carriers: carriersOf(["a"]) }, "did:test", v.run);
+    expect((await settle(vessel(herm, settleIsland(() => "settled")))).output).toMatchObject({ ok: true, mirrored: true, settledCount: 1 });
+    expect(await settle(vessel(herm, () => NO_SHORE))).toMatchObject({ ok: false, refusal: "bag-unmounted" });
+    expect(await settle(vessel(herm, () => ({ ok: false, refusal: "projection-failed", why: "threw" })))).toMatchObject({ ok: false, refusal: "projection-failed" });
+  });
+
   test("settle: carriers past a page ride in pages under the entry cap, and every carrier counts", async () => {
     const uris = Array.from({ length: 2 * SETTLE_PAGE + 6 }, (_, i) => `lar:///a/c${i}`);
     const seen: number[] = [];
