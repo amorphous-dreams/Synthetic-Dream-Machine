@@ -60,7 +60,7 @@ import { catalogCanonAddress, type CatalogAccessor, type SlotBindings } from "@l
 import type { CapabilityProvider } from "./capability-provider.js";
 import type { FaceBagDoor } from "./face-bag-door.js";
 import { resolveOrMintBinding, type BindingKind, type DocMinter } from "./resolve-binding.js";
-import { layBeside, liftVesselOnlyIntoFace, type LiftRepo, type LiftResult } from "./anon-lift.js";
+import { LAID_INTO, layBeside, liftVesselOnlyIntoFace, type LiftRepo, type LiftResult } from "./anon-lift.js";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 
 /** The Automerge-repo surface the resolver needs: mint (`create`) and the floor mint's readiness. */
@@ -410,33 +410,29 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
    * floor refuses by name and carries its cure; a read answers none.
    */
   const placeWorking = async (slug: string, mint: boolean): Promise<SlotDoc | null> => {
-    if (mint) await placeJoined(slug);
     const doc = await floorWorking(slug, mint);
     if (doc || !mint) return doc;
     throw new WorkingSlotRefusal("herm-floor-shut", `"${slug}" rests its working layer in the place's own floor document, and this vessel's floor key stands shut: unlock the vessel (\`lares wear\`) and the herm mounts its working layer at its next stand`);
   };
   /**
-   * ONE PLACE, ONE LAYER. A face that brought its own daemon document once named a layer of its own there. The place takes that layer
-   * as its own where it names none; where it names another, the face's words land beside the place's, once, and the face's document stays.
+   * ONE PLACE, ONE SHARED LAYER, AND A FACE'S WORDS STAY THE FACE'S. A face that brought its own daemon document once named a private
+   * copy of the place's layer there. Its words lie in that face's own personal layer, once, and never in the layer every face reads;
+   * the copy's own document stays whole.
    */
-  const placeJoined = (slug: string): Promise<void> => {
-    const standing = placeJoins.get(slug);
+  const ownCopyJoined = (slug: string, personalUrl: string): Promise<void> => {
+    const standing = ownJoins.get(slug);
     if (standing) return standing;
     const joined = (async () => {
-      if (!floorStands()) return;
       const title = floorSlotTitle(slug, "working"), entry = await args.daemonStore.get(title), url = tiddlerText(entry);
       const fields = (entry?.tiddler ?? {}) as Record<string, string>;
-      if (!url || fields["laid-into"]) return;
-      const named = await floorRegistry.get(title);
-      if (named === url) return;
-      if (named === null) await floorRegistry.put(title, { text: url, "minted-by": args.mintedByHex() }, "slot-doc:joined");
-      else await layBeside(args.repo as unknown as LiftRepo, url, named);
-      await args.daemonStore.put(mutableLarRecord(title, { ...fields, text: url, "laid-into": named ?? url }, "slot-doc:joined"), { kind: "lares-verb", requestId: "slot-doc:joined" }, { bag: DAEMON_BAG_ID });
-    })().catch((error: unknown) => { placeJoins.delete(slug); console.warn(`[slot-doc] "${slug}": a face's own copy of the place's layer waits to join it: ${String(error)}`); });
-    placeJoins.set(slug, joined);
+      if (!floorStands() || !url || fields[LAID_INTO] || await floorRegistry.get(title) === url) return;
+      await layBeside(args.repo as unknown as LiftRepo, url, personalUrl);
+      await args.daemonStore.put(mutableLarRecord(title, { ...fields, text: url, [LAID_INTO]: personalUrl }, "slot-doc:joined"), { kind: "lares-verb", requestId: "slot-doc:joined" }, { bag: DAEMON_BAG_ID });
+    })().catch((error: unknown) => { ownJoins.delete(slug); console.warn(`[slot-doc] "${slug}": a face's old copy waits to join the face's own layer: ${String(error)}`); });
+    ownJoins.set(slug, joined);
     return joined;
   };
-  const placeJoins = new Map<string, Promise<void>>();
+  const ownJoins = new Map<string, Promise<void>>();
   /** One floor document of a wiki, by kind: the working layer, the draft, or the personal layer. One law names all three. */
   const floorSlot = async (slug: string, kind: FloorSlotKind, mint: boolean): Promise<SlotDoc | null> => {
     const registry = floorRegistry;
@@ -524,7 +520,10 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       const draft    = await draftDoc(slug, fingerprint, recipeTrace);
       // THE HERM'S WORKING LAYER STANDS AT THE PLACE, under every face and under none: no realm founds for it, and its saves
       // land there (no `personal` write slot), as the daemon wiki's land in its device slot.
-      if (placeScoped(slug)) return { personalUrl: personal.url, draftUrl: draft.url, workingUrl: (await placeJoined(slug), await floorWorking(slug, true))?.url ?? null };
+      if (placeScoped(slug)) {
+        if (await seated()) await ownCopyJoined(slug, personal.url);
+        return { personalUrl: personal.url, draftUrl: draft.url, workingUrl: (await floorWorking(slug, true))?.url ?? null };
+      }
       // THE FACELESS FLOOR: a realm seats a face, so no working layer stands here. Where the floor's rest key stands, the
       // veil floor stands the wiki's working layer in its own floor document (`floorWorking`); where it does not (a locked
       // floor, a herm that derives none), the wiki boots on its canon, draft and personal alone with no default writable.
