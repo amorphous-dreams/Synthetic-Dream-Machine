@@ -88,7 +88,11 @@ export function storedFields(fields: Record<string, unknown>): unknown {
     if (raw === undefined) continue;
     out[key] = vmField(fields, key, raw);
   }
-  return storedValue(out);
+  // A DRAFT'S TEXT RESTS AS CHARACTERS FROM ITS FIRST WRITE (merge-grain): two saves begun from that birth merge in the one draft.
+  const body = formOf(fields, "text") === "characters" ? textBody(fields, "text", out["text"]) : undefined;
+  const stored = storedValue(out) as Record<string, unknown>;
+  if (body !== undefined && body.length <= EARNED_TEXT_LINE) stored["text"] = body;
+  return stored;
 }
 
 /**
