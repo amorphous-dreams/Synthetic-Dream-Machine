@@ -147,7 +147,7 @@ export interface DaemonBehaviorOptions {
    * The platform entry supplies it (closing over the reactor factories); pool-touching
    * reactors command main via `ctx.post` (daemon:evict-request). Absent → no data-plane.
    */
-  wireWorkerVerbs?: (registry: VerbTable, ctx: IslandContext, cross: (crossing: WikiCrossing, context: VerbContext) => Promise<Record<string, unknown>>) => void;
+  wireWorkerVerbs?: (registry: VerbTable, ctx: IslandContext, cross?: (crossing: WikiCrossing, context: VerbContext) => Promise<Record<string, unknown>>) => void;
   /** What a page on this island's own wiki may see (`fenced-port`). Absent, no page opens here. */
   shownTo?: (ctx: IslandContext) => Promise<PortShown>;
   /** What an ask may do in the wiki `slug` (`wiki-grant`). The platform entry holds the place, the worn face and their verifiers. */

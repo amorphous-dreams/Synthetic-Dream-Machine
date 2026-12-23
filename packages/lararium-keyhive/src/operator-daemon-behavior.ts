@@ -2021,7 +2021,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
        * wiki, the herm, the forge, the TW5 docs and the catalog answer in this island, and so does a visit.
        */
       const atHome = async (slug: unknown): Promise<string | null> => {
-        if (wikisAtHome !== true || !daemonAuth?.atom || !daemonAuth.personaGroupId || typeof slug !== "string") return null;
+        if (wikisAtHome !== true || cross === undefined || !daemonAuth?.atom || !daemonAuth.personaGroupId || typeof slug !== "string") return null;
         const wiki = slug.trim();
         if (wiki === "" || wiki === "default" || AWAY_FROM_HOME.has(wiki) || isTw5Docs(wiki)) return null;
         return await memeOpts.recipeOf?.(wiki) ? wiki : null;
@@ -2035,7 +2035,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if (slug === null) return here(args, vctx);
         const { bag } = readContainer(args, verb);
         // Any other bag's record reads, lands and leaves by its own store, and no engine of the wiki stands for it.
-        return bag !== null && !await mounts(slug, bagUriOf(bag)) ? byStore(args, vctx) : cross({ verb, args, slug, mints: grantedWake(verb, args) === "open", asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
+        return bag !== null && !await mounts(slug, bagUriOf(bag)) ? byStore(args, vctx) : cross!({ verb, args, slug, mints: grantedWake(verb, args) === "open", asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
       };
       /** The carriers each wiki's island last handed, by the hash they read at. */
       const packs = new Map<string, { readonly as: string; readonly reader: CallReader }>();
@@ -2043,7 +2043,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const slug = await atHome(name);
         if (slug === null) return null;
         const held = packs.get(slug);
-        const { pack } = await cross({ verb: "wiki-carriers", args: { recipe: slug, ...(held ? { as: held.as } : {}) }, slug }, vctx) as { pack?: CallPack };
+        const { pack } = await cross!({ verb: "wiki-carriers", args: { recipe: slug, ...(held ? { as: held.as } : {}) }, slug }, vctx) as { pack?: CallPack };
         if (pack === undefined) return held!.reader;
         const reader = callReaderOfPack(pack);
         packs.set(slug, { as: pack.as, reader });
