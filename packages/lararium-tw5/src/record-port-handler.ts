@@ -11,6 +11,7 @@ import { type CapTier } from "@lararium/mesh/cap-tier";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
+import { isHermWiki, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { ChangeOrigin, LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import type { IslandCap } from "./island-caps.js";
 import type { IslandContext } from "./island-context.js";
@@ -416,11 +417,16 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     // A SAVE LANDS WHERE THE WIKI'S OWN CASCADE SENDS IT (`saveBagOf`), as a save on the island does: a draft rests in the draft
     // layer, never in the working layer its page will be saved to. A delete lands in the layer its record rests in (`deleteBagOf`).
     const working = ctx.composite.defaultWritableBagId();
+    // THE HERM'S WORKING LAYER BELONGS TO THE PLACE, and stands beneath every face that ever sits here. A person's page there saves into
+    // their own layer above it: their words follow them into the face they found, no later person reads them, and a delete of a house
+    // record hides it from that person alone.
+    const slug = ctx.recipe?.wikiSlug, own = slug !== undefined && isHermWiki(slug) ? wikiSlotUri(slug, "personal") : null;
     const landsIn = new Map<PortMsg_Write["records"][number], string>(), origins = new Map<string, Pick<ChangeOrigin, "face" | "fence">>();
     try {
       for (const record of msg.records) {
-        const bag = record.bag ?? (!ctx.saveBagOf ? working : record.tombstone && ctx.deleteBagOf ? ctx.deleteBagOf(record.title)
+        const routed = record.bag ?? (!ctx.saveBagOf ? working : record.tombstone && ctx.deleteBagOf ? ctx.deleteBagOf(record.title)
           : ctx.saveBagOf(record.title, record.tombstone ? undefined : { ...record.fields, title: record.title }));
+        const bag = own !== null && routed === working && !record.bag ? own : routed;
         if (bag === null && ctx.saveBagOf) { answer("refused", [], [], "unrouted-save"); return; }
         landsIn.set(record, bag === null || (bag === working && !record.bag) ? "(default)" : bag);
         if (opts.mayLand && bag !== null && !origins.has(landsIn.get(record)!)) origins.set(landsIn.get(record)!, opts.mayLand(bag));
