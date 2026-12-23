@@ -352,6 +352,9 @@ function envelopeFault(error: unknown): FloorResolveFault {
   return { refusal: code as FloorResolveRefusal, reason: error instanceof Error ? error.message : String(error) };
 }
 
+/** How many envelope reads one floor mount holds open at once. */
+export const FLOOR_READS_IN_FLIGHT = 32;
+
 /**
  * MOUNT A FLOOR BY ITS INDEXES (floor-design §18 G3): verify the manifest against its CID, then for each slug read the record
  * index the manifest names, verified by its CID. No ordinary envelope opens here: each bag opens a record on its first full read.
@@ -370,11 +373,30 @@ export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (ci
     const { manifest } = opened;
     const indexes: Record<string, FloorIndex> = {};
     const boots: Record<string, Record<string, LarTiddlerRecord>> = {};
-    const openInto = async (slug: string, title: string, entry: FloorIndexEntry): Promise<FloorResolveFault | null> => {
-      const bytes = await resolveByCid(entry.cid);
-      if (!bytes) return { refusal: "floor-envelope-pending", reason: `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches` };
-      try { boots[slug]![title] = openIndexedEnvelope(bytes, title, entry); return null; }
-      catch (error) { const fault = envelopeFault(error); return { refusal: fault.refusal, reason: `${slug}: ${title}: ${fault.reason}` }; }
+    // THE READS RUN SIDE BY SIDE, `FLOOR_READS_IN_FLIGHT` at most: a browser's file read costs milliseconds each, and a boot set
+    // holds over a thousand. The records land in the index's own order, and the first fault in that order names the refusal.
+    const openInto = async (slug: string, wanted: ReadonlyArray<readonly [string, FloorIndexEntry]>): Promise<FloorResolveFault | null> => {
+      const opened: Array<LarTiddlerRecord | FloorResolveFault> = new Array(wanted.length);
+      let next = 0, faulted = false;
+      const lane = async (): Promise<void> => {
+        while (next < wanted.length && !faulted) {
+          const at = next++;
+          const [title, entry] = wanted[at]!;
+          const bytes = await resolveByCid(entry.cid);
+          if (!bytes) opened[at] = { refusal: "floor-envelope-pending", reason: `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches` };
+          else try { opened[at] = openIndexedEnvelope(bytes, title, entry); }
+          catch (error) { const fault = envelopeFault(error); opened[at] = { refusal: fault.refusal, reason: `${slug}: ${title}: ${fault.reason}` }; }
+          if ("refusal" in opened[at]!) faulted = true;
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(FLOOR_READS_IN_FLIGHT, wanted.length) }, lane));
+      for (let at = 0; at < wanted.length; at++) {
+        const record = opened[at];
+        if (record === undefined) continue;
+        if ("refusal" in record) return record;
+        boots[slug]![wanted[at]![0]] = record;
+      }
+      return null;
     };
     for (const slug of floorSlugs(manifest)) {
       const indexCid = manifest.records[slug]!;
@@ -386,11 +408,8 @@ export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (ci
       // carrier family the call reader routes by (`carrierFamilyTitles`), verified whole before TiddlyWiki starts.
       boots[slug] = {};
       const carriers = carrierFamilyTitles(index.index);
-      for (const [title, entry] of Object.entries(index.index)) {
-        if (!floorBootRequired(title, entry.fields, entry.boot) && !carriers.has(title)) continue;
-        const fault = await openInto(slug, title, entry);
-        if (fault) return fault;
-      }
+      const fault = await openInto(slug, Object.entries(index.index).filter(([title, entry]) => floorBootRequired(title, entry.fields, entry.boot) || carriers.has(title)));
+      if (fault) return fault;
       indexes[slug] = index.index;
     }
     // THE SHARED SLOTS THE CARRIERS CALL open too (`calledFamilyTitles`): a carrier's `#/takes` reads the affordance law's
@@ -402,11 +421,9 @@ export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (ci
     }
     const bags: Record<string, FloorBag> = {};
     for (const slug of Object.keys(indexes)) {
-      for (const title of calledFamilyTitles(indexes[slug]!, called)) {
-        if (boots[slug]![title] !== undefined) continue;
-        const fault = await openInto(slug, title, indexes[slug]![title]!);
-        if (fault) return fault;
-      }
+      const fault = await openInto(slug, [...calledFamilyTitles(indexes[slug]!, called)].filter((title) => boots[slug]![title] === undefined)
+        .map((title) => [title, indexes[slug]![title]!] as const));
+      if (fault) return fault;
       bags[slug] = floorBag(slug, indexes[slug]!, resolveByCid, boots[slug]);
     }
     return { manifest, indexes, bags };
