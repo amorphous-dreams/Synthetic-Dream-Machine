@@ -5,35 +5,39 @@ import { AtomicMemoryStore } from "./atomic-memory-store.js";
 import { hasRecordPort, type RecordPortOptions } from "../src/record-port-handler.js";
 import type { IslandContext } from "../src/island-context.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
+import { type PortMsg_Open, type PortMsg_Write, type PortMsg_Ask } from "@lararium/mesh/record-port";
+import type { IslandCap } from "../src/island-caps.js";
 
 export const pump = async () => { for (let i = 0; i < 20; i++) { await Promise.resolve(); await new Promise<void>((resolve) => setImmediate(resolve)); } };
 export const open = { type: "port:open", portId: "p", wikiUri: "wiki", actor: "p", width: "full", edits: true,
   presence: false, renders: ["blocks"], maxRecordBytes: 4096, maxBatchBytes: 8192 } as const;
 
-export async function realPort(options: RecordPortOptions = {}, engine?: TW5Engine, extra: Partial<IslandContext> = {}) {
+async function stand(cap: IslandCap, engine: unknown, extra: Partial<IslandContext>, tick: () => Promise<void>, beforeEa?: (composite: CompositeStore) => void) {
   const composite = new CompositeStore();
-  const defaultStore = new AtomicMemoryStore("working");
-  composite.addLayer({ bagId: "working", store: defaultStore, writable: true });
+  const store = new AtomicMemoryStore("working");
+  composite.addLayer({ bagId: "working", store, writable: true });
   const messages: IslandToVesselMsg[] = [];
   const ctx = { wikiUri: "wiki", composite, tw5: engine, handles: new Map(), recipe: { wikiSlug: "wiki" },
     post: (message: IslandToVesselMsg) => { messages.push(message); }, ...extra } as unknown as IslandContext;
-  const cap = hasRecordPort({ mayEdit: () => true, bagGrant: () => true, ...options });
+  beforeEa?.(composite);
   const cleanup = await cap.onEa?.(ctx);
   const send = async <T extends { type: string }>(message: T) => {
-    expect(cap.onSignal?.(message.type, message as never, ctx)).toBe(true);
-    await pump();
+    expect(cap.onSignal?.(message.type, message, ctx)).toBe(true);
+    await tick();
   };
   const close = async () => { if (typeof cleanup === "function") await cleanup(); };
-  return { composite, defaultStore, messages, ctx, send, close };
+  return { composite, store, messages, ctx, send, close };
+}
+
+export async function realPort(options: RecordPortOptions = {}, engine?: TW5Engine, extra: Partial<IslandContext> = {}) {
+  const r = await stand(hasRecordPort({ mayEdit: () => true, bagGrant: () => true, ...options }), engine, extra, pump);
+  return { ...r, defaultStore: r.store };
 }
 
 export function ofType<T extends IslandToVesselMsg["type"]>(messages: IslandToVesselMsg[], type: T): Extract<IslandToVesselMsg, { type: T }>[] {
   return messages.filter((message): message is Extract<IslandToVesselMsg, { type: T }> => message.type === type);
 }
 
-import { type PortMsg_Open, type PortMsg_Write, type PortMsg_Ask } from "@lararium/mesh/record-port";
-import type { IslandCap } from "../src/island-caps.js";
-const MemoryTiddlerStore = AtomicMemoryStore;
 
 export const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 export const ioSettle = async () => { for (let turn = 0; turn < 50; turn++) { await new Promise<void>((resolve) => setImmediate(resolve)); await settle(); } };
@@ -56,10 +60,6 @@ export const askMsg = (kind: PortMsg_Ask["kind"], overrides: Partial<PortMsg_Ask
 });
 
 export async function rig(options: Parameters<typeof hasRecordPort>[0] = {}, cap: IslandCap = hasRecordPort({ mayEdit: () => true, bagGrant: () => true, ...options }), beforeEa?: (composite: CompositeStore) => void) {
-  const composite = new CompositeStore();
-  const store = new MemoryTiddlerStore("working");
-  composite.addLayer({ bagId: "working", store, writable: true });
-  const messages: IslandToVesselMsg[] = [];
   const wikiListeners = new Set<() => void>();
   let invoked = 0;
   const tw5 = { $tw: { Tiddler: class {
@@ -94,11 +94,7 @@ export async function rig(options: Parameters<typeof hasRecordPort>[0] = {}, cap
     removeEventListener: (type: string, listener: () => void) => { if (type === "change") wikiListeners.delete(listener); },
   },
     rootWidget: { invokeActionString: () => { invoked++; } } } };
-  const ctx = { wikiUri: "wiki", composite, tw5, handles: new Map(), recipe: { wikiSlug: "wiki" }, post: (message: IslandToVesselMsg) => messages.push(message) } as unknown as IslandContext;
-  beforeEa?.(composite);
-  const cleanup = await cap.onEa?.(ctx);
-  const send = async <T extends { type: string }>(msg: T) => { expect(cap.onSignal?.(msg.type, msg, ctx)).toBe(true); await settle(); };
-  return { composite, store, messages, ctx, send, wikiChange: () => { for (const listener of wikiListeners) listener(); },
-    get wikiListenerCount() { return wikiListeners.size; }, get invoked() { return invoked; },
-    close: async () => { if (typeof cleanup === "function") await cleanup(); } };
+  const r = await stand(cap, tw5, {}, settle, beforeEa);
+  return { ...r, wikiChange: () => { for (const listener of wikiListeners) listener(); },
+    get wikiListenerCount() { return wikiListeners.size; }, get invoked() { return invoked; } };
 }
