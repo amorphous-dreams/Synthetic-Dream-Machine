@@ -38,7 +38,7 @@ import {
   registerCanonOfferVerbs, CANON_OFFER_VERBS, makeCanonLayerReactor,
   faceEngines, type FaceEngines, composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
-  RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, pageBagsOf, recipeSlugsOf, wikiGrantOf, type PortShown, type WikiGround, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
+  RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, recipeSlugsOf, wikiGrantOf, type PortShown, type WikiGround, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   bindShoreCustody, wikiWearsFace, startKairosBridge,
 } from "@lararium/tw5";
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
@@ -1953,7 +1953,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const presenter = `0x${daemonAuth.atom?.key ?? daemonAuth.placeVerifyingKey}`;
         const grant = await grantOn(groundOfRecipe(ctx.recipe), { presenter, cap: makeCapVerify(intentVerifier ?? undefined, presenter, true), local: true, invocation: { action: "port-open" } });
         const under = grant.face?.under ?? null, repo = ctx.repo;
-        return { bags: pageBagsOf(grant), stands: () => under === null || (!!repo && repoReach(repo, daemonAuth.atom!.key) === under) };
+        return { bags: pageBagsOf(grant), writes: pageWritesOf(grant), face: grant.face?.group ?? null, stands: () => under === null || (!!repo && repoReach(repo, daemonAuth.atom!.key) === under) };
       };
       /**
        * ONE ASK VISITS EVERY WIKI: the census each ask takes (`reachedWikis`), and the standing road into each wiki: the worn face's own

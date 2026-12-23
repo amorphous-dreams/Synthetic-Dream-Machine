@@ -40,7 +40,7 @@ export interface IslandContext {
    * higher layer staying there), asked as a probe that raises nothing; null where no layer this composition mounts takes
    * it. Absent where the island stands no adaptor.
    */
-  saveBagOf?: (title: string) => string | null;
+  saveBagOf?: (title: string, fields?: Readonly<Record<string, unknown>>) => string | null;
   /** Settles once this island's shore landing queue stands drained (no wave queued, none draining). Absent where the island stands no adaptor. */
   landingIdle?: () => Promise<void>;
   /**
