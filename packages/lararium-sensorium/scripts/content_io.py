@@ -30,9 +30,6 @@ from __future__ import annotations
 import argparse
 import math
 
-from chromadb.errors import NotFoundError
-from mempalace.palace import get_collection
-
 from holder_caps import (
     make_dispatch,
     mine_busy_retry,
@@ -114,6 +111,8 @@ class ContentStore:
         # so a reader that always opens the base collection reads an empty sibling and reports the plane
         # empty — a store speaks only through the collection you open. Unset falls to the base default.
         self._collection_name = collection_name
+        # The vector store loads where a palace opens: a session that never searches pays nothing for it.
+        from mempalace.palace import get_collection
         self._col = (
             get_collection(palace_path, collection_name=collection_name, create=True, _skip_identity_check=True)
             if collection_name
@@ -339,6 +338,7 @@ class ContentStore:
         emptying recall. So we over-fetch in an EXPANDING window until k live entries stand or the
         collection drains — correct even when many near neighbors ride muted. `include_muted`
         opts the raw index back (audit/debug)."""
+        from chromadb.errors import NotFoundError
         try:
             n = self._col.count()
         except NotFoundError:                  # ONLY the genuinely-absent collection reads as empty;
@@ -441,6 +441,7 @@ class ContentStore:
         source store (a mine-built or caller-vector collection) into another store-compatibly: the
         embeddings ride out so the target `put`s them verbatim (no re-embed, no drift). `next` is the
         offset to resume from, or null when the page ran short (the scan is drained)."""
+        from chromadb.errors import NotFoundError
         try:
             n = self._col.count()
         except NotFoundError:                  # ONLY the absent collection reads as empty; a real backend
