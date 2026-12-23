@@ -33,7 +33,7 @@ function rig(refused: ((wikiUrl: string) => string | null) | undefined, privateS
   } } as unknown as LarDoc;
   const taught: Array<{ wikiId: string; wikiUrl: unknown }> = [];
   const pool = {
-    has: () => false, knowsSpec: () => false, keptSpec: () => null, keptWikis: () => [], onSpecKept: () => () => {},
+    has: () => false, knowsSpec: () => false, keptSpec: () => null, keptWikis: () => [], onSpecKept: () => () => {}, onPortsHeld: () => () => {},
     registerSpec: (wikiId: string, spec: { grants?: { wikiUrl?: string } }) => { taught.push({ wikiId, wikiUrl: spec.grants?.wikiUrl }); },
     ensureWiki: async () => {}, unmountWiki: async () => {}, placeWikiVerb: async () => ({}),
   };

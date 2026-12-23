@@ -208,7 +208,7 @@ import {
   browserPersonaRootHeld, generateOrLoadBrowserPersonaRoot, loadBrowserPersonaRootSeed, wearBrowserPersona,
   listBrowserPersonaRoots, loadBrowserActivePersona,
   keepBrowserFaceMount, makeBrowserIdbPersonaVault, makeBrowserPersonaPetnameStore, wearFaceOfVessel,
-  openVesselIdb, idbGet, idbPut, loadBrowserPlaceKel,
+  openVesselIdb, idbGet, idbCommit, loadBrowserPlaceKel,
 }                                            from "./browser-vessel-identity.js";
 import type { BrowserVesselIdentity }        from "./browser-vessel-identity.js";
 import { personaPanelStateArgs }             from "./persona-panel-state.js";
@@ -242,6 +242,7 @@ import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { seatSealedRest, waitHandle } from "@lararium/mesh/wait-handle-door";
 import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
 import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, refuseSharedTreeFaceRecords } from "./browser-custody.js";
+import { fleetJoinRecords } from "./browser-fleet-join.js";
 import { nameFace, faceTreeIdOf, faceTreeStands } from "./browser-face-custody.js";
 import { keeperSeatOf } from "./keeper-seat.js";
 import { clearCustodyVerb, standFounderFace, type CustodyAsk, type CustodyAnswer } from "./browser-boot-custody.js";
@@ -379,7 +380,8 @@ async function readBootKeys(idbName: string): Promise<BootKeyReads> {
   }
 }
 
-interface BootKeyWrites { bootstrap?: BrowserBootstrap; catalogUrl?: string }
+/** `joined` names the face whose join this boot landed: its pending join leaves in the write that lands its record. */
+interface BootKeyWrites { bootstrap?: BrowserBootstrap; catalogUrl?: string; joined?: string }
 
 /**
  * The faces (PersonaGroups) this browser's store names, public: the bootstrap's face. A session's hello that names no face
@@ -391,13 +393,16 @@ export async function readBrowserVesselFaces(idbName: string): Promise<string[]>
 }
 
 async function writeBootKeys(idbName: string, writes: BootKeyWrites): Promise<void> {
-  if (!writes.bootstrap && !writes.catalogUrl) return;
+  const deletes = writes.joined ? await fleetJoinRecords(idbName, writes.joined) : [];
   const idb = await openVesselIdb(idbName);
   try {
-    await Promise.all([
-      ...(writes.bootstrap  ? [idbPut(idb, "bootstrap", BOOTSTRAP_KEY,  writes.bootstrap)]  : []),
-      ...(writes.catalogUrl ? [idbPut(idb, "keystore",  "catalog-url",  writes.catalogUrl)] : []),
-    ]);
+    await idbCommit(idb, {
+      puts: [
+        ...(writes.bootstrap  ? [["bootstrap", BOOTSTRAP_KEY, writes.bootstrap] as const]  : []),
+        ...(writes.catalogUrl ? [["keystore", "catalog-url", writes.catalogUrl] as const] : []),
+      ],
+      deletes,
+    });
   } finally {
     idb.close();
   }
@@ -1400,6 +1405,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       hearthIsland: { kind: admit.hearthIslandKind, scope: admit.hearthIslandScope },
     });
     bootKeyWrites.bootstrap = bootstrap;
+    bootKeyWrites.joined = admit.personaGroupId;
   }
   // THE FOUNDING ASK NAMES WHAT STOOD WHEN THE PERSON ACTED: `true` founds a first face where the record boots none, and
   // `{ beside }` founds one more face where exactly the named faces stand. Run again over the record it already wrote, either ask
@@ -1563,7 +1569,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const facePresentation: BrowserFacePresentation | null = composed !== null && "presentation" in composed ? composed.presentation : null;
   const presentationRefusal = composed !== null && "refusal" in composed ? `${composed.refusal}${composed.detail ? `: ${composed.detail}` : ""}` : null;
   const connectionState = createBrowserConnectionState(crossingStandingOf({
-    relayUrl, faceJoined, pinnedGateKey: relayHeld?.signingKey ?? null, presentationRefusal, hasContactCard: faceJoined && Boolean(social.contactCard),
+    relayUrl, faceJoined, faceStands: facedBootstrap(social) !== null, pinnedGateKey: relayHeld?.signingKey ?? null, presentationRefusal, hasContactCard: faceJoined && Boolean(social.contactCard),
   }));
   // THE OWN-HEARTH CROSSING: the pinned gate names the hearth whose admit this vessel carries. Such a leaf
   // takes that hearth's base canon (`hearth-canon`); every other crossing reads the public boards alone.
@@ -1692,6 +1698,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   let portFaceId: string | null = null;
   /** What each page's port may do here; the pool asks it at every open, and a wake asks it before it warms a wiki. */
   const portPolicy: PortPolicy = opts.portPolicy ?? ((binding, islandKey) => pagePortGrant({ binding, islandKey, faceId: portFaceId, daemonKey: DAEMON_SURFACE_ID }));
+  /** A daemon island mid-restart takes no port message: its pages hear it leave, and wake again. */
+  const daemonPort = (act: () => PortPlacement): PortPlacement => {
+    try { return act(); } catch (err) { if (err instanceof DaemonRestarting) return { ok: false, reason: err.code }; throw err; }
+  };
   let promoteHandlers: ReturnType<typeof promoteMainVerbs> | null = null;
   /** The worn face's answer door (`ward-answer`): this browser answers a ward ask through its own ward (seat-harness#/the-hand-store-slices). */
   let wardAnswerHandler: ((args: Record<string, unknown>) => Promise<Record<string, unknown>>) | null = null;
@@ -2428,6 +2438,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(provenWornPlaneUrl && wornGroup ? { personaUrl: provenWornPlaneUrl, personaBagId: personaBagIdFor(wornGroup) } : {}),
         ...(pluginCids.length ? { pluginCids } : {}),
         workerScriptUrl: daemonWorkerUrl,
+        ...(opts.onPortMessage ? { ports: { key: DAEMON_SURFACE_ID, policy: portPolicy, say: opts.onPortMessage } } : {}),
         recipe: { wikiSlug: "daemon" } satisfies WikiRecipe,
         faceRelation: wornRelation,
         grants: {
@@ -3124,14 +3135,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // part, so a switch between the person's act and its arrival never moves the event to another island.
     sendControlEvent: returnLeg.sendControlEvent,
     ports: {
-      place: (surface, binding, msg) => surface === DAEMON_SURFACE_ID || !vmManager.has(surface)
+      // The daemon's wiki stands outside the pool, and its island fences what a page reads there (`fenced-port`).
+      place: (surface, binding, msg) => surface === DAEMON_SURFACE_ID ? daemonPort(() => daemon.placePort(binding, msg)) : !vmManager.has(surface)
         ? { ok: false, reason: "surface-unknown" } : vmManager.placePort(surface, binding, msg),
-      close: (binding) => vmManager.closePortBinding(binding),
-      wake: async (surface, binding) => surface === DAEMON_SURFACE_ID || !vmManager.knowsSpec(surface) ? "surface-unknown"
-        : portPolicy(binding, surface) === null ? "port-not-granted" : activationRefusal(await wikiActivation.ensureActive(surface, "open")),
+      close: (binding) => { vmManager.closePortBinding(binding); daemonPort(() => { daemon.closePortBinding(binding); return { ok: true }; }); },
+      wake: async (surface, binding) => surface !== DAEMON_SURFACE_ID && !vmManager.knowsSpec(surface) ? "surface-unknown"
+        : portPolicy(binding, surface) === null ? "port-not-granted" : surface === DAEMON_SURFACE_ID ? null : activationRefusal(await wikiActivation.ensureActive(surface, "open")),
     },
     // The mirror boots natively from these names: the core and plugin CIDs its island booted from.
-    mirrorInputs: (surface) => surface === DAEMON_SURFACE_ID || !vmManager.has(surface) ? Promise.resolve(null)
+    mirrorInputs: (surface) => surface === DAEMON_SURFACE_ID ? Promise.resolve(daemon.mountInputs()) : !vmManager.has(surface) ? Promise.resolve(null)
       : vmManager.mountInputsOf(surface),
     resend: (surface: string) => returnLeg.resend(surface),
     activeSurface: () => activeSurfaceId,

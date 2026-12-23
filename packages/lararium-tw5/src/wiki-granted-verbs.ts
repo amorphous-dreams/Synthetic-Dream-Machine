@@ -207,7 +207,8 @@ export async function serveGranted(
     invocation,
     presenter: grant.presenter,
     signal: ending.signal,
-    ...(face ? { worn: { ...worn, fence } } : {}),
+    // With no face the place writes, under its own actor.
+    worn: face ? { ...worn, fence } : { group: null },
     ...(hand ? { asker: hand } : {}),
     cap: async (access, bag) => {
       if (access === "admin") await vouched();

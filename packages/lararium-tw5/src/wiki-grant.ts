@@ -2,8 +2,8 @@
  * wiki-grant — THE GRANT THAT CROSSES TO A WIKI'S OWN ISLAND, computed.
  *
  * The daemon wiki decides who may act, and the wiki's own island runs the act. `wikiGrantOf` stands on the daemon's side. It starts
- * from the place: the place's verifier answers for each bag of the wiki's stack. A worn face then lays its own answers above, beside its
- * Kahu facts and the session's seat. `wiki-granted-verbs` serves under the whole on the wiki island's side. Both vessels run this road.
+ * from the place: the place's verifier answers for each bag of the wiki's stack. One seat then lays its own answers above: a worn face,
+ * beside its Kahu facts and the session's seat; with no face the Anon floor asks as the place. `wiki-granted-verbs` serves under the whole on the wiki island's side. Both vessels run this road.
  */
 import type { WikiGrant, WikiGrantBags, WikiGrantFace, WikiGrantVerdict } from "@lararium/mesh/island-protocol";
 import { isHouseCanonBag, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
@@ -24,9 +24,19 @@ export interface WikiGrantFaceInput extends Pick<VerbContext, "worn"> {
   readonly kahuReach?: KahuReachSource;
 }
 
+/** The wiki a grant opens: its slug, the bag a read gates on where no write layer stands, and every bag the grant asks about. */
+export interface WikiGround { readonly wiki: string; readonly gate: string; readonly stack: readonly string[] }
+
+/** The ground of a wiki that mounts by a recipe. A wiki no recipe names hands its own. */
+export const groundOfRecipe = (recipe: WikiRecipe): WikiGround =>
+  ({ wiki: recipe.wikiSlug, gate: wikiCanonOf(recipe), stack: recipeFloorStack(recipe) });
+
+/** What a grant reads of an ask: who presents, over which cap and channel, and the act a refusal names. A page's port asks with no verb. */
+export type WikiGrantAsk = Pick<VerbContext, "presenter" | "cap" | "local" | "worn" | "asker"> & { readonly invocation: Pick<VerbContext["invocation"], "action"> };
+
 export interface WikiGrantInput extends Pick<VerbContext, "asker"> {
-  readonly recipe: WikiRecipe;
-  /** The place's key and its own verifier's answers. That verifier speaks for the place's ground ALONE: a bag a face holds answers no here. */
+  readonly ground: WikiGround;
+  /** The place's key, and the daemon's own answers where no worn face speaks: a bag a face holds answers no here. */
   readonly place: { readonly key: string; readonly cap: Cap };
   /** The face the verb is asked under. Absent, the grant holds the place's reach alone. */
   readonly face?: WikiGrantFaceInput;
@@ -66,14 +76,12 @@ async function faceLayer(face: WikiGrantFaceInput, wiki: string, stack: readonly
   return { group, under, bags, kahu, ...(worn?.presenter !== undefined ? { worn } : {}) };
 }
 
-/** The grant for one asker in one wiki: the place's reach over the wiki's stack, and the worn face's above it. */
+/** The grant for one asker in one wiki: the place's reach over the wiki's stack, and above it the worn face's. */
 export async function wikiGrantOf(input: WikiGrantInput): Promise<WikiGrant> {
-  const { recipe, place, asker, faceRealms, realmLabels } = input;
-  const stack = recipeFloorStack(recipe);
-  const face = input.face ? await faceLayer(input.face, recipe.wikiSlug, stack) : undefined;
+  const { ground: { wiki, gate, stack }, place, asker, faceRealms, realmLabels } = input;
+  const face = input.face ? await faceLayer(input.face, wiki, stack) : undefined;
   return {
-    wiki: recipe.wikiSlug,
-    gate: wikiCanonOf(recipe),
+    wiki, gate,
     place: { key: place.key, bags: await bagsOf(place.cap, stack) },
     ...(face ? { face } : {}),
     presenter: input.face?.presenter ?? place.key,

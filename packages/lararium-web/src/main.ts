@@ -358,10 +358,11 @@ function mountAdmitSurface(verifyingKeyHex: string, vessel: VesselPort): void {
             // Another join standing pending would strand this page: the human may abandon it here, by name.
             // A JOIN MINTS FACE SECRETS (the face-scoped key, then the address secret): the vessel binds the slot first, in this tab.
             const text = paste.value;
-            const request = await vessel.joinOffer(text, false).catch(async (err: unknown) => {
+            const request = await vessel.joinOffer(text).catch(async (err: unknown) => {
               if (!(err instanceof VesselRefused && err.refusal === "join-pending")) throw err;
               if (!confirm("Another fleet join stands pending in this browser. Abandon it, and request against this offer instead?")) throw err;
-              return vessel.joinOffer(text, true);
+              await vessel.joinAbandon((file.value as { personaGroup: string }).personaGroup);
+              return vessel.joinOffer(text);
             });
             paste.value = request.text;
             paste.select();
@@ -425,6 +426,8 @@ function mountFoundingDoor(): void {
 let dialledRelay: string | null = null;
 /** The face whose join this page took up and has not yet seen stand (a boot retry carries it). */
 let pendingJoin: string | null = null;
+/** Whether this boot named that join as waiting: one named and then gone landed here, and one never named says nothing. */
+let pendingJoinNamed = false;
 /** A founding ask this page took off its stash and has not yet seen stand (a boot retry carries it). */
 let pendingFounding: FoundingAsk | null = null;
 /** This tab's place among the origin's tabs: stood once per page, before the first lead or follow. */
@@ -440,7 +443,12 @@ function offerBootRetry(): void {
     $("status").insertAdjacentElement("afterend", button);
   };
   // THE WAY BACK FROM A JOIN THAT DID NOT OPEN: a plain load carries no act to finish it, so this browser opens as it stood
-  // before the answer, its paste box with it, and the join goes on waiting.
+  // before the answer, its paste box with it, and the join goes on waiting. A join this boot named and then saw end has landed: the
+  // face lives here now, nothing remains to leave, and the retry opens it.
+  if (pendingJoinNamed && !joinsWaiting.some((join) => join.face === pendingJoin)) {
+    pendingJoin = null;
+    $("status").append(" The join itself finished: this browser holds the face now, and a retry opens it.");
+  }
   if (pendingJoin !== null) offer("leave-join", "Open this browser without finishing the join", () => { location.reload(); });
   offer("retry-unlock", "Unlock and retry", () => { void bootVessel(); });
 }
@@ -481,6 +489,7 @@ async function bootVessel(): Promise<void> {
   // The person's act to finish a join, taken for this boot: the vessel opens that face on the answer it keeps.
   const joining = pendingJoin ?? takeFinishJoin();
   pendingJoin = joining;
+  pendingJoinNamed = false;
   // The founding door stashed its ask; this boot takes it and the vessel founds a face over its floor.
   const foundingAsk = pendingFounding ?? takeStashedFounding();
   pendingFounding = foundingAsk;
@@ -696,6 +705,10 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   // The mirror stands once the first frame names the surface the page shows; the vessel's word that it stands comes after its open returns.
   let mirrorTrigger: (() => void) | null = null;
   let mirrorShownSync: (() => void) | null = null;
+  // ONE WIKI, TWO CAMERAS (daemon-surface): the console paints the daemon's panes, and home shows a wiki's own pages. Where home shows the
+  // daemon's wiki both carry one surface name, so the page holds which of the two the person asked for.
+  // A wiki picked from the console's list paints its own frame, and that leaves the console.
+  let atConsole = false;
   let seedLine: { readonly text: string; readonly ok: boolean } | null = null;
   let paintSeed: (() => void) | null = null;
   let openedYet = false;
@@ -706,14 +719,14 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   const vessel = standVessel({
     onPhase: (p) => { paint(p); projectionSink.setBreath("lares", { phase: p }); },
     onWaits: (waits) => { vesselWaits = waits; paintBoards(); },
-    onFrame: (frame) => { if (projectionSink.apply(frame) === "painted" && frame.keys.some((key) => key.key === "lar:surface")) { reportFirstPaint(); mirrorTrigger?.(); } mirrorShownSync?.(); },
+    onFrame: (frame) => { if (projectionSink.apply(frame) === "painted" && frame.keys.some((key) => key.key === "lar:surface")) { reportFirstPaint(); if (frame.surface !== DAEMON_SURFACE_ID) atConsole = false; mirrorTrigger?.(); } mirrorShownSync?.(); },
     onControlResult: (_surface, result) => { projectionSink.applyResult(result); },
     onControlPending: (_surface, eventId) => { projectionSink.applyPending(eventId); },
     onPortMessage: (binding, islandKey, msg) => pagePortDelivery.onPortMessage(binding, islandKey, msg),
     onStatus: (status) => {
       if (status.rest) paintRest(document, status.rest);
       if (status.vessel) opened(status.vessel);
-      if (status.joins) { joinsWaiting = status.joins; paintJoins(); }
+      if (status.joins) { joinsWaiting = status.joins; pendingJoinNamed ||= joinsWaiting.some((join) => join.face === pendingJoin); paintJoins(); }
       // THE FACE'S LAST SESSION CLOSED (this page left) AND THE VESSEL RESTS AT ITS FLOOR: a page the browser restores from its
       // back-forward cache holds a session that stands closed, so it boots afresh and asks for its unlock again.
       if (status.floor === "floor" && openedYet) window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); }, { once: true });
@@ -801,11 +814,11 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     const host = $("mirror");
     const word = host.getAttribute("data-lar-mirror");
     const standing = word === "skinny" || word === "full";
-    host.setAttribute("data-lar-shown", standing && mirrorSurface !== null && projectionSink.surface() === mirrorSurface ? "mirror" : "floor");
+    host.setAttribute("data-lar-shown", standing && !atConsole && mirrorSurface !== null && projectionSink.surface() === mirrorSurface ? "mirror" : "floor");
   };
   mirrorTrigger = () => {
     const shown = projectionSink.surface();
-    if (mirrorStanding || shown === null) return;
+    if (mirrorStanding || atConsole || shown === null) return;
     mirrorStanding = true;
     mirrorSurface = shown;
     void standPageMirror({ port: pageBinding, host: $("mirror"), actor: did, surface: () => mirrorSurface,
@@ -832,7 +845,12 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   // wiki, so this button + chord flips the projection gate to the daemon from any
   // active surface — a pure gate flip (both surfaces already mounted), no reboot.
   // Distinct from the daemon-scoped $:/temp/lares/surface toggle inside the widget.
-  const summon = (): void => { projectionSink.awaitSurface(DAEMON_SURFACE_ID); vessel.setActiveSurface(DAEMON_SURFACE_ID); mirrorShownSync?.(); };
+  // A second summon leaves the console for the wiki the page shows.
+  const summon = (): void => {
+    atConsole = !atConsole;
+    const to = atConsole ? DAEMON_SURFACE_ID : mirrorSurface ?? result.activeWikiId;
+    projectionSink.awaitSurface(to); vessel.setActiveSurface(to); mirrorShownSync?.();
+  };
   const summonBtn = document.getElementById("summon-daemon") as HTMLButtonElement | null;
   if (summonBtn) { summonBtn.disabled = false; summonBtn.addEventListener("click", summon); }
   window.addEventListener("keydown", (e) => {

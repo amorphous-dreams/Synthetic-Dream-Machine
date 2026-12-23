@@ -124,6 +124,12 @@ export class CompositeStore implements LarTiddlerStore {
   /** Active projections — fanned to every layer and to layers added in the future. */
   private readonly projections: Map<MemeProjection, Array<() => void>> = new Map();
 
+  /** The views over some of these layers (`viewOver`), each with the bags it may hold. */
+  private readonly views:       Set<{ readonly bags: ReadonlySet<string>; readonly view: CompositeStore }> = new Set();
+
+  /** Where this composite stands as a view (`viewOver`): the store it views, and the bags it may hold. */
+  private over: { readonly whole: CompositeStore; readonly bags: ReadonlySet<string> } | null = null;
+
   /** The single writable store — must be registered via addLayer with writable:true. */
   private writableStore: LarTiddlerStore | null = null;
 
@@ -163,9 +169,14 @@ export class CompositeStore implements LarTiddlerStore {
   /**
    * WHETHER A LAYER BENEATH `bagId` STANDS UNREAD: a recipe slot beneath it this composition could not mount
    * (`markUnreached`), or a mounted layer whose store stands in for a document it has not read (`LarTiddlerStore.unknown`).
-   * Either may hold any title, so a delete in `bagId` counts it as holding one (a kāpae, never a plain retract).
+   * Either may hold any title, so a delete in `bagId` counts it as holding one (a kāpae, never a plain retract). A view reads
+   * a layer it may not hold the same way.
    */
   unknownBeneath(bagId: string): boolean {
+    if (this.over) {
+      const { whole, bags } = this.over;
+      if (whole.unknownBeneath(bagId) || whole.layers.slice(0, Math.max(0, whole.layerIndexOf(bagId))).some((layer) => !bags.has(layer.bagId))) return true;
+    }
     const at = this.layerIndexOf(bagId);
     if (at > 0 && this.layers.slice(0, at).some((layer) => layer.store.unknown?.() === true)) return true;
     if (this.unreached) {
@@ -203,6 +214,11 @@ export class CompositeStore implements LarTiddlerStore {
     });
     this.unsubs.set(layer.store, unsub);
 
+    const seated = this.layers.indexOf(layer);
+    for (const { bags, view } of this.views) {
+      if (bags.has(layer.bagId)) void view.addLayer(layer, this.layers.slice(0, seated).filter((below) => bags.has(below.bagId)).length);
+    }
+
     // Fan any active projections to this new layer (dynamic registration law).
     for (const [projection, unsubs] of this.projections) {
       const layerUnsub = typeof layer.store.addProjection === "function"
@@ -239,7 +255,26 @@ export class CompositeStore implements LarTiddlerStore {
     for (const projection of this.projections.keys()) projection.onUriChanged(change);
   }
 
+  /**
+   * A COMPOSITE OVER `bags` ALONE, for a reader or writer granted only those. It lays this composite's own layers in this
+   * order, and a layer that joins or leaves here joins or leaves there where its bag stands in the list. What it cannot name
+   * it does not hold: no read, count, change or write reaches past the list, and a title a hidden layer covers reads as the
+   * granted layers hold it. It fences this store alone: an engine that holds the whole wiki answers past it. `end` lets it go.
+   */
+  viewOver(bags: Iterable<string>): { readonly view: CompositeStore; readonly end: () => void } {
+    const seat = { bags: new Set(bags), view: new CompositeStore() };
+    seat.view.over = { whole: this, bags: seat.bags };
+    for (const layer of this.layers) if (seat.bags.has(layer.bagId)) void seat.view.addLayer(layer);
+    this.views.add(seat);
+    return { view: seat.view, end: () => { this.views.delete(seat); for (const bagId of seat.view.layerIds) seat.view.removeLayer(bagId); } };
+  }
+
   removeLayer(bagId: string): void {
+    this._unlay(bagId);
+    for (const { view } of this.views) view.removeLayer(bagId);
+  }
+
+  private _unlay(bagId: string): void {
     const idx = this.layers.findIndex((l) => l.bagId === bagId);
     if (idx === -1) return;
     const removed = this.layers.splice(idx, 1)[0];
@@ -261,7 +296,8 @@ export class CompositeStore implements LarTiddlerStore {
     const layer = this.layers.find((l) => l.bagId === bagId);
     if (!layer) return;
     const titles = await layer.store.listVisible();
-    this.removeLayer(bagId);
+    this._unlay(bagId);
+    for (const { view } of this.views) await view.removeLayerLive(bagId);
     const origin: ChangeOrigin = { kind: "canon-hydrate", receipt: `layer-removed:${bagId}` };
     for (const title of titles) {
       const resolved = await this._resolveLayerRecord(title);

@@ -14,7 +14,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/automerge-tiga
  */
 
-import { describe, test, expect, beforeEach } from "vitest";
+import { describe, test, expect, beforeEach, vi } from "vitest";
 import { CompositeStore, corpusBagId } from "../src/composite-store.js";
 import { BAG_IDS } from "../src/lar-uris.js";
 import { wikiBagUri } from "../src/wiki-recipe.js";
@@ -596,6 +596,49 @@ describe("CompositeStore live layer surgery", () => {
 
 import { defaultWritableSlot, expandRecipe, slotLayerFlags, wikiSlotUri, FLOOR_BAG } from "../src/wiki-recipe.js";
 import { NoWorkingLayerRefusal } from "../src/composite-store.js";
+
+describe("CompositeStore.viewOver — a composite over granted bags alone", () => {
+  const rec = (title: string, text: string) => ({ tiddler: { title, text } }) as never;
+  async function stand() {
+    const stores = Object.fromEntries(["floor", "secret", "working", "late", "hush"].map((bag) => [bag, new AtomicMemoryStore()]));
+    await stores["floor"]!.put(rec("Shared", "floor"), systemOrigin());
+    for (const title of ["Shared", "Hidden"]) await stores["secret"]!.put(rec(title, "secret"), systemOrigin());
+    await stores["late"]!.put(rec("Late", "late"), systemOrigin());
+    const whole = new CompositeStore(), lay = (bagId: string, writable = false, at?: number) => whole.addLayer({ bagId, store: stores[bagId]!, writable, defaultWritable: bagId === "working" }, at);
+    void lay("floor"); void lay("secret", true); void lay("working", true);
+    const { view, end } = whole.viewOver(["floor", "working", "late"]), heard: string[] = [];
+    view.subscribe(({ title, record }) => { heard.push(`${record ? "+" : "-"}${title}`); });
+    return { stores, whole, lay, view, end, heard };
+  }
+
+  test("no read, count, change or write reaches a bag past the list, and a title a hidden layer covers reads as the granted ones hold it", async () => {
+    const { stores, whole, view, heard } = await stand();
+    expect((await whole.get("Shared"))?.tiddler["text"]).toBe("secret");
+    expect((await view.get("Shared"))?.tiddler["text"]).toBe("floor");
+    expect([await view.get("Hidden"), await view.getLive("Hidden"), await view.resolveLayered("Hidden"), await view.resolveAll("Hidden"), await view.listBagsHolding("Hidden")]).toEqual([null, null, null, [], []]);
+    expect([await view.listVisible(), (await view.entries()).map((entry) => entry.bagId), view.layerIds]).toEqual([["Shared"], ["floor"], ["floor", "working"]]);
+    expect([view.hasBag("secret"), view.storeForBag("secret"), view.writableStoreForBag("secret")]).toEqual([false, null, null]);
+    await stores["secret"]!.put(rec("Hidden", "moved"), systemOrigin());
+    await expect(view.put(rec("Planted", "x"), systemOrigin(), { bag: "secret" })).rejects.toThrow();
+    await view.put(rec("Mine", "x"), systemOrigin());
+    expect([heard, await stores["secret"]!.get("Planted"), (await whole.get("Mine"))?.tiddler["text"]]).toEqual([["+Mine"], null, "x"]);
+    expect([view.unknownBeneath("working"), view.unknownBeneath("floor")], "a delete above a hidden layer counts it").toEqual([true, false]);
+  });
+
+  test("a layer that joins or leaves the whole joins or leaves the view where the list names it, in its order; an ended view follows nothing", async () => {
+    const { whole, lay, view, end, heard } = await stand();
+    await lay("hush", false, 0); await lay("late", false, 3);
+    await vi.waitFor(() => { expect(heard).toEqual(["+Late"]); });
+    expect([whole.layerIds, view.layerIds]).toEqual([["hush", "floor", "secret", "late", "working"], ["floor", "late", "working"]]);
+    await whole.removeLayerLive("secret");
+    expect(heard).toEqual(["+Late"]);
+    await whole.removeLayerLive("late");
+    expect([heard, view.layerIds]).toEqual([["+Late", "-Late"], ["floor", "working"]]);
+    end();
+    await lay("late");
+    expect([view.layerIds, await view.listVisible()]).toEqual([[], []]);
+  });
+});
 
 describe("CompositeStore — the default writable under the recipe layer model", () => {
   /** Lay every slot `expandRecipe` names, bottom-up, with the flags the mounters register. */

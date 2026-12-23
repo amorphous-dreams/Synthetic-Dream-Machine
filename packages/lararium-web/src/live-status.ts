@@ -95,7 +95,7 @@ export interface ConnectionPresentation {
 export function connectionPresentation(snapshot: BrowserConnectionSnapshot, authenticatedBefore = false): ConnectionPresentation {
   switch (snapshot.status) {
     case "local":
-      return { connection: "local only — no node pin", mode: "browser vessel · local wiki", tone: "veil" };
+      return { connection: `local only — ${snapshot.reason ?? "no node pin"}`, mode: "browser vessel · local wiki", tone: "veil" };
     case "floor":
       return { connection: `at the floor — ${snapshot.reason}`, mode: "browser vessel · standing at the floor · no face", tone: "veil" };
     case "missing-pin":

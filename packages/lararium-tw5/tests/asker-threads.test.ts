@@ -13,6 +13,7 @@ import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
 import { runLocalVerb } from "../src/verb-local-dispatch.js";
+import { makeDelegationBook } from "../src/delegation-book.js";
 import { makeLocalAskBook } from "../src/daemon-behavior.js";
 
 function makeDaemon(): CompositeStore {
@@ -61,21 +62,26 @@ describe("the asker rides the placed ask", () => {
     const seen: Array<[string, unknown]> = [];
     const registry = new VerbTable();
     registry.register("probe", async (_args, ctx) => { seen.push([ctx.invocation.requestId, (ctx as { asker?: unknown }).asker]); return {}; });
+    const main = makeDelegationBook((msg) => { seen.push([`to main ${msg.requestId}`, msg.asker]); queueMicrotask(() => main.answer(msg.requestId, { result: {} })); });
     const dispatcher = new VerbDispatcher({
       daemon: makeDaemon(), answers: memoryAnswerStore(), registry,
       localOf: (inv) => book.has(inv), surfaceOf: (inv) => book.isSurface(inv), askerOf: (inv) => book.askerOf(inv),
+      routeFn: (inv, signal, beside) => main.route(inv, signal, beside),
     });
     dispatcher.start();
-    const place = async (requestId: string, asker?: string) => {
-      const inv = { requestId, action: "probe", args: { x: 1 }, requestedBy: "me" };
+    const place = async (requestId: string, asker?: string, verb = "probe") => {
+      const inv = { requestId, action: verb, args: { x: 1 }, requestedBy: "me" };
       if (asker) book.add({ ...inv, origin: "channel", asker } as never);
-      dispatcher.placeVerb({ verb: "probe", args: { x: 1 }, requestedBy: "me", requestId });
+      dispatcher.placeVerb({ verb, args: { x: 1 }, requestedBy: "me", requestId });
       await settle();
     };
     await place("a1", "seat");
     await place("a2", "cli");
     await place("a3");
-    expect(seen).toEqual([["a1", "seat"], ["a2", "cli"], ["a3", undefined]]);
+    // A verb main answers takes the same hand beside it.
+    await place("a4", "cli", "mains-own");
+    await place("a5", undefined, "mains-own");
+    expect(seen).toEqual([["a1", "seat"], ["a2", "cli"], ["a3", undefined], ["to main a4", "cli"], ["to main a5", undefined]]);
     dispatcher.stop();
   });
 });

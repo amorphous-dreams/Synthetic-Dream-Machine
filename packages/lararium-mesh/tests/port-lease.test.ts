@@ -9,9 +9,9 @@ const write = { type: "port:write", portId: "p", txId: "t", records: [{ title: "
 const refused = (reason: string) => ({ ok: false, reason });
 
 function door(first: PortGrant | null = grant) {
-  const now = { grant: first }, posted: string[] = [];
-  const made = makePortDoor({ policy: () => now.grant, post: (scope, msg) => { posted.push(`${scope} ${msg.type}`); } });
-  return { ...made, now, posted };
+  const now = { grant: first }, posted: string[] = [], held: string[] = [];
+  const made = makePortDoor({ policy: () => now.grant, onHeld: (scope, holds) => { held.push(`${holds ? "+" : "-"}${scope}`); }, post: (scope, msg) => { posted.push(`${scope} ${msg.type}`); } });
+  return { ...made, now, posted, held };
 }
 
 describe("a page's port", () => {
@@ -53,12 +53,15 @@ describe("a page's port", () => {
   });
 
   test("a binding that closes frees its port on every island, and an island that leaves frees its own alone", () => {
-    const { place, posted, closeBinding, releaseScope } = door();
+    const { place, posted, held, closeBinding, releaseScope } = door();
     for (const scope of ["one", "two"]) place(scope, "A", open);
     releaseScope("one");
     expect([place("one", "B", open).ok, place("two", "B", open).ok]).toEqual([true, false]);
     closeBinding("A");
     expect(posted.filter((p) => p.endsWith("gone"))).toEqual(["two port:gone"]);
     expect(place("two", "B", open).ok).toBe(true);
+    place("one", "B", { ...open, portId: "q" });
+    place("one", "B", { type: "port:close", portId: "p" });
+    expect(held, "each island hears its first port and its last").toEqual(["+one", "+two", "-one", "+one", "-two", "+two"]);
   });
 });

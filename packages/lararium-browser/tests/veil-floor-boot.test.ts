@@ -5,7 +5,8 @@
  *   VF1  a fresh browser boots its floor and asks nobody: the record names a place and no face; the vessel's secret-home
  *        address rests in the open pre-bind window; no slot binds and no place KEL arms.
  *   VF2  the founding act asks for a face (`foundFace`): the face lands OVER that floor; the floor record stays byte-equal.
- *   VF3  an admit overlays the floor: its ceremony meets the floor's own daemon document, and the floor record stays.
+ *   VF3  an admit overlays the floor: its ceremony meets the floor's own daemon document, and the floor record stays. The write
+ *        that lands its record ends the join that carried it, so a boot that stops right after leaves nothing waiting.
  *   VF5  the burn's fall back: a booted face whose custody left this browser drops its overlay, and the vessel boots at its
  *        floor record; a locked face never reads as burned; another face's overlay stands.
  *   VF6  each face keeps its own veil-lift link: signed by the vessel's key, naming the join's fresh atom, resting under that
@@ -17,7 +18,8 @@ import { describe, expect, test, vi } from "vitest";
 import { BootHalted, admitNaming } from "./wire-vessel-rig.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog } from "./browser-custody-fixture.js";
 import { openBrowserVessel, readBrowserVesselFaces, type BrowserVesselOptions } from "../src/open-browser-vessel.js";
-import { openVesselIdb, idbKeys, loadBrowserPlaceKel } from "../src/browser-vessel-identity.js";
+import { fleetJoinRecords } from "../src/browser-fleet-join.js";
+import { openVesselIdb, idbCommit, idbGet, idbKeys, loadBrowserPlaceKel } from "../src/browser-vessel-identity.js";
 import { readBrowserCustody } from "../src/browser-custody.js";
 import { clearFaceCustody, lockFaceCustody } from "../src/browser-face-custody.js";
 import { verifyVeilLift, type VeilLiftRecord } from "@lararium/mesh/veil-lift";
@@ -147,7 +149,11 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     met.length = 0;
     const first = admitNaming("cd".repeat(32), {});
     await bindSyntheticFace(idbName, first.personaGroupId);
+    const join = await fleetJoinRecords(idbName, first.personaGroupId), db = await openVesselIdb(idbName);
+    await idbCommit(db, { puts: join.map(([store, key]) => [store, key, new Uint8Array(1)] as const) });
     await boot({ idbName, admit: first });
+    expect(await Promise.all(join.map(([store, key]) => idbGet(db, store, key))), "RED the record's own write ends the join").toEqual([undefined, undefined]);
+    db.close();
     expect(met, "the first overlay's ceremony meets the floor's own daemon document").toEqual([{ group: first.personaGroupId, daemonUrl: floor!.daemonUrl }]);
     const one = await recordOf(idbName);
     expect(one?.floor).toEqual(floor!.floor);
