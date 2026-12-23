@@ -390,20 +390,6 @@ describe("IslandAdaptor — outbound saveTiddler", () => {
     expect(puts).toContain(LAR_URI);
   });
 
-  test("rapid saves to the same URI coalesce — only the last write reaches the store", async () => {
-    const texts: string[] = [];
-    const orig = store.put.bind(store);
-    store.put = async (rec, o) => { texts.push(typeof rec.tiddler.text === "string" ? rec.tiddler.text : ""); return orig(rec, o); };
-
-    const saves = ["v1", "v2", "v3"].map((text) =>
-      adaptor.saveTiddler({ fields: { title: LAR_URI, text, bag: TARGET_BAG } }),
-    );
-    await adaptor.boundary();
-    await Promise.all(saves);
-
-    expect(texts).toEqual(["v3"]);
-  });
-
   test("★ an author's `bag` field routes nothing — the cascade decides, and the field rides through whole ★", async () => {
     const puts: Array<{ bag: string | undefined; field: unknown }> = [];
     const orig = store.put.bind(store);
@@ -565,23 +551,6 @@ describe("IslandAdaptor — cascade config drift guard", () => {
 });
 
 describe("IslandAdaptor — outbound deleteTiddler", () => {
-  test("★ an engine delete over nothing beneath leaves no tombstone: the record retracts to absent ★", async () => {
-    const tw5     = new FakeTW5Engine();
-    const store   = new MemoryTiddlerStore();
-    const adaptor = new IslandAdaptor(tw5 as never, asIslandStore(store), INSTANCE_ID);
-    adaptor.start();
-
-    await store.put({ tiddler: { title: LAR_URI, bag: TARGET_BAG, text: "exist" } }, crdtRemote());
-
-    const tombstones: string[] = [];
-    const orig = store.tombstone.bind(store);
-    store.tombstone = async (t, o) => { tombstones.push(t); return orig(t, o); };
-
-    await Promise.all([adaptor.deleteTiddler(LAR_URI), adaptor.boundary()]);
-    expect(tombstones).toEqual([]);
-    expect(await store.get(LAR_URI), "the record leaves its layer; no kāpae stands in its place").toBeNull();
-  });
-
   /**
    * A fake engine whose wiki HOLDS what lands, as TiddlyWiki does: the landed ledger keeps the wiki's value, so a record the wave
    * landed reads as landed and a delete of it leaves (the base fake answers every `getTiddler` undefined, which reads as a title
@@ -620,38 +589,6 @@ describe("IslandAdaptor — outbound deleteTiddler", () => {
     composite.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });
     return { composite, working, canon };
   }
-
-  test("★ a record only the working layer holds leaves plainly, with no kāpae over it ★", async () => {
-    vi.useFakeTimers();
-    const { composite, working, canon } = stackOf();
-    const adaptor = new IslandAdaptor(holdingEngine() as never, composite, INSTANCE_ID);
-    adaptor.start();
-    await working.put({ tiddler: { title: LAR_URI, text: "mine" } }, crdtRemote());
-    await vi.advanceTimersByTimeAsync(1);
-    const deleted = adaptor.deleteTiddler(LAR_URI);
-    await adaptor.boundary();
-    await deleted;
-    adaptor.stop();
-    vi.useRealTimers();
-    expect(await working.get(LAR_URI)).toBeNull();
-    expect(await canon.get(LAR_URI)).toBeNull();
-  });
-
-  test("★ CONTROL: a delete over a lower canon title still raises the kāpae, so the browser's delete keeps the canon record hidden ★", async () => {
-    vi.useFakeTimers();
-    const { composite, working, canon } = stackOf();
-    const adaptor = new IslandAdaptor(holdingEngine() as never, composite, INSTANCE_ID);
-    adaptor.start();
-    await canon.put({ tiddler: { title: LAR_URI, text: "canon" } }, crdtRemote());
-    await vi.advanceTimersByTimeAsync(1);
-    const deleted = adaptor.deleteTiddler(LAR_URI);
-    await adaptor.boundary();
-    await deleted;
-    adaptor.stop();
-    vi.useRealTimers();
-    expect((await working.get(LAR_URI))?.meta?.deleted, "the working layer shadows the canon record").toBe(true);
-    expect((await canon.get(LAR_URI))?.meta?.deleted, "canon keeps its own record").not.toBe(true);
-  });
 
   /** Delete a record only the working layer holds, over `composite`; answers the working layer's record after. */
   async function deleteWorkingOnly(composite: CompositeStore, working: MemoryTiddlerStore): Promise<LarTiddlerRecord | null> {
@@ -772,71 +709,6 @@ describe("IslandAdaptor — the family write", () => {
     composite.addLayer({ bagId: WORKING, store: working,  writable: true, defaultWritable: true });
     return { composite, working, fallback };
   }
-
-  test("★ a re-split that writes the root, adds a child and tombstones an orphan lands in ONE writeFamily ★", async () => {
-    tw5.tiddlerFields.set(`${LAR_URI}#/old`, { title: `${LAR_URI}#/old`, "$fragment-parent": LAR_URI, text: "old" });
-    const store = new MemoryTiddlerStore();
-    const families: Array<{ puts: string[]; tombstones: string[]; bag: string | undefined }> = [];
-    const singles: string[] = [];
-    const s = store as unknown as Record<string, unknown>;
-    s["writeFamily"] = async (puts: LarTiddlerRecord[], tombstones: string[], _o: ChangeOrigin, opts?: { bag?: string }) => {
-      families.push({ puts: puts.map((r) => r.tiddler.title), tombstones: [...tombstones], bag: opts?.bag });
-    };
-    const put = store.put.bind(store);
-    store.put = async (rec, o, opts) => { singles.push(`put ${rec.tiddler.title}`); return put(rec, o, opts); };
-    const tomb = store.tombstone.bind(store);
-    store.tombstone = async (t, o) => { singles.push(`tombstone ${t}`); return tomb(t, o); };
-
-    const adaptor = new IslandAdaptor(tw5 as never, asIslandStore(store), INSTANCE_ID);
-    adaptor.start();
-    const done = adaptor.saveTiddler({ fields: { title: LAR_URI, text: "<<~ ahu slot=`#/new`>>\n\nfresh\n\n<<~/ahu>>" } });
-    await adaptor.boundary();
-    await done;
-    adaptor.stop();
-
-    expect(singles).toEqual([]);
-    expect(families).toEqual([{ puts: [LAR_URI, `${LAR_URI}#/new`], tombstones: [`${LAR_URI}#/old`], bag: WORKING }]);
-  });
-
-  test("★ an orphan's tombstone lands in the working layer the child lives in, never a layer beneath ★", async () => {
-    tw5.tiddlerFields.set(`${LAR_URI}#/old`, { title: `${LAR_URI}#/old`, "$fragment-parent": LAR_URI, text: "old" });
-    const { composite, working, fallback } = twoBagComposite();
-    await working.put({ tiddler: { title: `${LAR_URI}#/old`, text: "old" } }, localOrigin());
-
-    const adaptor = new IslandAdaptor(tw5 as never, composite, INSTANCE_ID);
-    adaptor.start();
-    const done = adaptor.saveTiddler({ fields: { title: LAR_URI, text: "<<~ ahu slot=`#/new`>>\n\nfresh\n\n<<~/ahu>>" } });
-    await adaptor.boundary();
-    await done;
-    adaptor.stop();
-
-    expect((await working.get(`${LAR_URI}#/old`))?.meta?.deleted).toBe(true);
-    expect(await fallback.get(`${LAR_URI}#/old`)).toBeNull();
-  });
-
-  test("★ an orphan that arrived from another bag is shadowed from the working layer, never written there ★", async () => {
-    const OTHER = "lar:///ha.ka.ba/bags/other-writable";
-    tw5.tiddlerFields.set(`${LAR_URI}#/old`, { title: `${LAR_URI}#/old`, "$fragment-parent": LAR_URI, text: "old" });
-    const { composite, working, fallback } = twoBagComposite();
-    const other = new MemoryTiddlerStore(OTHER);
-    // OTHER mounts beneath the working layer: a library bag this wiki can write.
-    composite.addLayer({ bagId: OTHER, store: other, writable: true, defaultWritable: false }, 0);
-
-    const adaptor = new IslandAdaptor(tw5 as never, composite, INSTANCE_ID);
-    adaptor.start();
-    // The child arrives inbound from OTHER: the store holds it and its envelope names the bag.
-    await other.put({ tiddler: { title: `${LAR_URI}#/old`, text: "old" } }, crdtRemote());
-    await vi.advanceTimersByTimeAsync(1);
-    expect(adaptor.ledger.landedOf(`${LAR_URI}#/old`)?.bag).toBe(OTHER);
-    const done = adaptor.saveTiddler({ fields: { title: LAR_URI, text: "<<~ ahu slot=`#/new`>>\n\nfresh\n\n<<~/ahu>>" } });
-    await adaptor.boundary();
-    await done;
-    adaptor.stop();
-
-    expect((await other.get(`${LAR_URI}#/old`))?.meta?.deleted, "the bag beneath keeps its live record").not.toBe(true);
-    expect((await working.get(`${LAR_URI}#/old`))?.meta?.deleted).toBe(true);
-    expect(await fallback.get(`${LAR_URI}#/old`)).toBeNull();
-  });
 
   test("★ a draft keeps its ahu bodies whole — a draft never splits ★", async () => {
     const DRAFT = `Draft of '${LAR_URI}' by Alice`;

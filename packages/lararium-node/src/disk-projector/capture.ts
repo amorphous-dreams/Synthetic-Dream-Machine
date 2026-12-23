@@ -9,7 +9,7 @@
  * Heleuma ha: see lararium/mesh/disk-projector-capture.
  */
 
-import { existsSync, readFileSync } from "fs";
+import { existsSync, readFileSync, rmSync } from "fs";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { MEME_EXT } from "@lararium/mesh/mirror-paths";
@@ -24,6 +24,7 @@ import type { MovedFile, CaptureOutcome } from "./entries.js";
 import { otherDocument, pastRecords, ownBaseAt, headBaseAt, pin, observe } from "./bases.js";
 import { sweepLeftMirrors } from "./flush.js";
 import { _enterPending, _leavePending } from "./pending.js";
+import { strandedSidecar } from "./temp-name.js";
 import { diskCarrierText } from "./write.js";
 
 /** One carrier at its sited path in one bag's mirror, as the flush hands it to the gate. */
@@ -169,6 +170,13 @@ export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promi
   if (decision.kind === "capture") {
     // ANOTHER DOCUMENT'S FILE stays whole: it mirrors that document's records, and this document writes nothing over it.
     if (another || diskHash === null) return false;
+    // A CRASH BETWEEN THE BODY AND ITS SIDECAR: the body on disk and the sidecar still staged beside it make the records'
+    // own render, so no hand moved this file and the write finishes what the crash cut.
+    const stranded = metaPath !== null && onDisk !== null ? strandedSidecar(candidate) : null;
+    if (stranded !== null && digestsEqual(carrierHash(onDisk!.body, stranded.text), gateRecords)) {
+      rmSync(stranded.temp, { force: true });
+      return true;
+    }
     await captureMoved(core, {
       bagId, uri: tiddlerUri, path: candidate, disk: diskHash, records: gateRecords,
       base: base !== null ? { disk: base.disk, records: base.records } : null,
