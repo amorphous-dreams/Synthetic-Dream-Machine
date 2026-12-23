@@ -99,6 +99,12 @@ export async function rig(options: Parameters<typeof hasRecordPort>[0] = {}, cap
     get wikiListenerCount() { return wikiListeners.size; }, get invoked() { return invoked; } };
 }
 
+export function addBag(r: { composite: CompositeStore }, bagId: string): AtomicMemoryStore {
+  const store = new AtomicMemoryStore(bagId);
+  r.composite.addLayer({ bagId, store, writable: true, defaultWritable: false });
+  return store;
+}
+
 export async function renderButton(r: Awaited<ReturnType<typeof rig>>) {
   await r.send(openMsg("p", { renders: ["blocks"] }));
   await r.send(askMsg("render", { subject: "Ordinary", form: "blocks" }));

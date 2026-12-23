@@ -15,7 +15,7 @@ import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 const kahuReachOfTab = await kahuHand();
 
 const origin = { kind: "tw-local", instanceId: "foreign" } as const;
-import { rig, settle, ioSettle, sendAwait, openMsg, writeMsg, askMsg, ofType, renderButton } from "./record-port-real-rig.js";
+import { rig, settle, ioSettle, sendAwait, openMsg, writeMsg, askMsg, ofType, renderButton, addBag } from "./record-port-real-rig.js";
 
 describe("record port handler", () => {
   test("port refuses a non-atomic family without a member write; CONTROL: atomic layer writes the family", async () => {
@@ -185,14 +185,12 @@ describe("record port handler", () => {
   test("port-write-explicit-system-bag-meets-kahu: an edit grant does not reach canon; CONTROL: an explicit user bag lands", async () => {
     const canon = "lar:///ha.ka.ba/bags/lares";
     const r = await rig();
-    const canonStore = new MemoryTiddlerStore(canon);
-    r.composite.addLayer({ bagId: canon, store: canonStore, writable: true, defaultWritable: false });
+    const canonStore = addBag(r, canon);
     await r.send(openMsg());
     await r.send({ type: "port:write", portId: "p", txId: "canon-1", records: [{ title: "Canon", fields: { text: "x" }, bag: canon }] });
     expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ txId: "canon-1", status: "refused", reason: "kahu-reach" });
     expect(await canonStore.get("Canon")).toBeNull();
-    const user = new MemoryTiddlerStore("second");
-    r.composite.addLayer({ bagId: "second", store: user, writable: true, defaultWritable: false });
+    const user = addBag(r, "second");
     await r.send({ type: "port:write", portId: "p", txId: "user-1", records: [{ title: "Mine", fields: { text: "x" }, bag: "second" }] });
     expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ txId: "user-1", status: "applied" });
     expect(await user.get("Mine")).not.toBeNull();
@@ -202,8 +200,7 @@ describe("record port handler", () => {
   test("port-write-tab-meets-kahu-alone (seat-canon-reach control): a tab whose hand holds the Kahu cabal lands its write in canon; the seat gate adds nothing to the record port", async () => {
     const canon = "lar:///ha.ka.ba/bags/lares";
     const r = await rig({ kahuReach: () => kahuReachOfTab });
-    const canonStore = new MemoryTiddlerStore(canon);
-    r.composite.addLayer({ bagId: canon, store: canonStore, writable: true, defaultWritable: false });
+    const canonStore = addBag(r, canon);
     await r.send(openMsg());
     await r.send({ type: "port:write", portId: "p", txId: "canon-tab", records: [{ title: "Canon", fields: { text: "x" }, bag: canon }] });
     expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ txId: "canon-tab", status: "applied" });
@@ -232,9 +229,8 @@ describe("record port handler", () => {
 
   test("port-write-named-bag-needs-a-bag-grant: a wiki edit grant does not reach another mounted bag; CONTROL: the lent bag lands", async () => {
     const r = await rig({ bagGrant: (_portId, _actor, bag) => bag === "granted" });
-    const daemon = new MemoryTiddlerStore("daemon"); const granted = new MemoryTiddlerStore("granted");
-    r.composite.addLayer({ bagId: "daemon", store: daemon, writable: true, defaultWritable: false });
-    r.composite.addLayer({ bagId: "granted", store: granted, writable: true, defaultWritable: false });
+    const daemon = addBag(r, "daemon");
+    addBag(r, "granted");
     await r.send(openMsg());
     await r.send({ type: "port:write", portId: "p", txId: "named-1", records: [{ title: "Probe", fields: { text: "x" }, bag: "daemon" }] });
     expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ txId: "named-1", status: "refused", reason: "bag-not-granted" });
@@ -466,10 +462,8 @@ describe("record port handler", () => {
         checks.push([proven, portId, `${access}:${bag}`]);
         return bag === denied ? { ok: false, reason: "withheld" } : { ok: true };
       } });
-    const from = new MemoryTiddlerStore(source);
-    const to = new MemoryTiddlerStore(destination);
-    r.composite.addLayer({ bagId: source, store: from, writable: true, defaultWritable: false });
-    r.composite.addLayer({ bagId: destination, store: to, writable: true, defaultWritable: false });
+    const from = addBag(r, source);
+    const to = addBag(r, destination);
     await from.put({ tiddler: { title: "CopyMe", text: "source" } }, origin);
     await r.send(openMsg());
     const copy = (askId: string) => askMsg("verb", { askId, subject: "COPY",
@@ -669,8 +663,7 @@ describe("record port handler", () => {
 
   test("port-txid-payload-mismatch-refuses-partial-retry: changed pending fields refuse; CONTROL: identical retry resumes", async () => {
     const r = await rig();
-    const second = new MemoryTiddlerStore("second");
-    r.composite.addLayer({ bagId: "second", store: second, writable: true, defaultWritable: false });
+    const second = addBag(r, "second");
     await r.send(openMsg());
     const original = r.composite.writeFamily.bind(r.composite);
     let fail = true;
@@ -731,8 +724,7 @@ describe("record port handler", () => {
 
   test("port-family-refusal-carries-reason: a family refused by name answers that name, whole or partial; CONTROL: a plain fault names write-failed, a landed write names none", async () => {
     const r = await rig();
-    const second = new MemoryTiddlerStore("second");
-    r.composite.addLayer({ bagId: "second", store: second, writable: true, defaultWritable: false });
+    addBag(r, "second");
     await r.send(openMsg());
     const original = r.composite.writeFamily.bind(r.composite);
     let fault: "sealed-default" | "sealed-second" | "plain" | null = "sealed-default";
@@ -765,10 +757,8 @@ describe("record port handler", () => {
 
   test("port-partial-retry-skips-applied-bag: retired applied bag never blocks pending family; CONTROL: both land", async () => {
     const r = await rig();
-    const first = new MemoryTiddlerStore("first");
-    const second = new MemoryTiddlerStore("second");
-    r.composite.addLayer({ bagId: "first", store: first, writable: true, defaultWritable: false });
-    r.composite.addLayer({ bagId: "second", store: second, writable: true, defaultWritable: false });
+    addBag(r, "first");
+    const second = addBag(r, "second");
     await r.send(openMsg());
     const original = r.composite.writeFamily.bind(r.composite);
     let fail = true;
@@ -789,8 +779,7 @@ describe("record port handler", () => {
   });
 
   test("port-write-boundary-drift: second bag retires after first commit and resumes; CONTROL: first landed", async () => {
-    const r = await rig(); const second = new MemoryTiddlerStore("second");
-    r.composite.addLayer({ bagId: "second", store: second, writable: true, defaultWritable: false });
+    const r = await rig(); const second = addBag(r, "second");
     await r.send(openMsg());
     const original = r.composite.writeFamily.bind(r.composite);
     let calls = 0;
@@ -996,7 +985,7 @@ describe("record port handler", () => {
 
   test("supersession stops after an in-flight family; CONTROL: the first family may finish", async () => {
     const r = await rig({ actorOf: portId => portId === "p" || portId === "new" ? "same-bound-actor" : undefined });
-    r.composite.addLayer({ bagId: "other", store: new MemoryTiddlerStore("other"), writable: true, defaultWritable: false });
+    addBag(r, "other");
     await r.send(openMsg());
     let release!: () => void;
     const held = new Promise<void>(resolve => { release = resolve; });
@@ -1017,7 +1006,7 @@ describe("record port handler", () => {
 
   test("port-committed-family-survives-supersession-retry; CONTROL: live family records and answers", async () => {
     const r = await rig({ actorOf: portId => portId === "p" || portId === "successor" ? "bound-writer" : undefined });
-    r.composite.addLayer({ bagId: "other", store: new MemoryTiddlerStore("other"), writable: true, defaultWritable: false });
+    addBag(r, "other");
     await r.send(openMsg());
     let firstChanges = 0;
     r.store.subscribe(change => { if (change.title === "First") firstChanges++; });
@@ -1048,7 +1037,7 @@ describe("record port handler", () => {
 
   test("late invalid family refuses whole transaction; CONTROL: two valid families land", async () => {
     const r = await rig();
-    r.composite.addLayer({ bagId: "other", store: new MemoryTiddlerStore("other"), writable: true, defaultWritable: false });
+    addBag(r, "other");
     await r.send(openMsg());
     await r.send({ type: "port:write", portId: "p", txId: "invalid", records: [
       { title: "First", fields: { text: "one" } },
@@ -1341,7 +1330,7 @@ describe("composed record port lease", () => {
 
   test("edits-and-explicit-bag-follow-the-grant; CONTROL: granted bag writes", async () => {
     const r = await rig({}, makeWikiBehavior());
-    r.composite.addLayer({ bagId: "b", store: new MemoryTiddlerStore("b"), writable: true, defaultWritable: false });
+    addBag(r, "b");
     await r.send(lease(grant({ edits: false })));
     await r.send(openMsg());
     await r.send(writeMsg("denied", "Denied"));
@@ -1399,7 +1388,7 @@ describe("composed record port lease", () => {
   test("system-canon-write-requires-kahu-reach; CONTROL: proven cabal facts admit it", async () => {
     const bag = bagUri("lares");
     const r = await rig({}, makeWikiBehavior());
-    r.composite.addLayer({ bagId: bag, store: new MemoryTiddlerStore(bag), writable: true, defaultWritable: false });
+    addBag(r, bag);
     await r.send(lease(grant({ bags: [bag] })));
     await r.send(openMsg());
     const write = (txId: string, title: string) => ({ ...writeMsg(txId, title), records: [{ title, fields: { text: "body" }, bag }] });
