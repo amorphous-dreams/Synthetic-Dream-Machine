@@ -5,12 +5,12 @@
  * re-registering the old URL under the face would leave its earlier history plain at the floor URL (`anon-lift`).
  *
  *   L1  RED: a draft made while anonymous is the face's draft after the join, at a NEW URL under the face with equal content;
- *       the floor record is GONE from the catalog (no mark on the floor) and the old document is deleted from the repo.
+ *       the floor record is GONE from the catalog (no mark on the floor) and a later stand deletes the old document from the repo.
  *   L2  RED: a second pass, a replayed join and a second face's join lift nothing twice.
  *   L3  RED: the lift carries no other vessel's material (`minted-by`).
  *   L4  CONTROL: a vessel that never joins keeps its draft at the floor, unmoved.
  *   L5  RED: a draft the vessel never resolves again still sits under the face after the join (the lift is a pass, not a lookup).
- *   L6  RED: a crash between the binding and the burn finishes on the next pass without a second copy.
+ *   L6  RED: a burn that faults finishes on the next pass without a second copy.
  *   A wiki's WORKING layer never rests at the floor (it rests in the wiki's realm working layer, which a face stands:
  *   cabal-realm#/the-working-layer), so no working document waits at the floor to lift.
  *   L8  RED: a draft the faceless floor bound under the public place label lifts under the face that lights later (the lit face names the floor's label).
@@ -59,11 +59,11 @@ async function vessel(): Promise<Vessel> {
 }
 
 /** A resolver over the vessel for one face (or none): the same repo, daemon bag and catalog every time. */
-function resolverFor(v: Vessel, face: { seated: () => boolean; door: FaceBagDoor; group: string } | null, repo: unknown = v.repo, mintedBy = MINTED_BY): SlotDocResolver {
+function resolverFor(v: Vessel, face: { seated: () => boolean; door: FaceBagDoor; group: string } | null, repo: unknown = v.repo, mintedBy = MINTED_BY, stand = "stand-one"): SlotDocResolver {
   return makeSlotDocResolver({
     repo: repo as Repo, daemonStore: v.daemon, keyhive: v.kh,
     catalog: makeCatalogAccessor(v.repo, v.catalogUrl),
-    vesselDid: () => DID, mintedByHex: () => mintedBy,
+    vesselDid: () => DID, mintedByHex: () => mintedBy, stand,
     ...(face ? { personaGroupId: face.group, faceSeated: async () => face.seated(), faceDoor: face.door } : {}),
   });
 }
@@ -116,9 +116,10 @@ describe("the anon-veil lift on join", () => {
     expect(a.minted, "the new document registers under the face's cap stack").toEqual([after.url]);
     expect(v.kh.docIdOfBag(after.url)).not.toBeNull();
     expect(await floorRecord(v), "the floor index keeps no record and no mark").toBeNull();
-    expect(await opens(v, anon.url), "the old document no longer opens from the repo's storage").toBe(false);
+    expect(await opens(v, anon.url), "the old document outlives the stand that lifted it").toBe(true);
+    expect((await resolverFor(v, a.face, v.repo, MINTED_BY, "stand-two").liftFloor()).finished).toHaveLength(1);
+    expect(await opens(v, anon.url), "a later stand burned it").toBe(false);
     expect(await bindingOf(v, draftKey(v, a.face.group))).toMatchObject({ text: after.url, "face-reach": "face" });
-    expect((await bindingOf(v, draftKey(v, a.face.group)))?.["lifted-from-url"], "the burn finished").toBeUndefined();
   });
 
   test("L8 — a draft bound at the faceless floor under the public place label lifts under the face that lights later (control: unnamed, it stays)", async () => {
@@ -212,24 +213,22 @@ describe("the anon-veil lift on join", () => {
     expect(await textOf(v, String(binding["text"]), "Draft")).toBe("never asked for again");
   });
 
-  test("L6 — a crash between the binding and the burn finishes on the next pass, with no second copy", async () => {
+  test("L6 — a later stand whose burn faults keeps the old document named, and the next one finishes with no second copy", async () => {
     const v = await vessel();
     const joined = { on: false };
     const a = await newFace(v, joined);
     const anon = await resolverFor(v, a.face).draft("garden");
     await write(v, anon.url, "Draft", "survives a crash");
     joined.on = true;
+    await resolverFor(v, a.face).liftFloor();
+    const bound = (await bindingOf(v, draftKey(v, a.face.group)))!["text"];
     const crashing = { create: v.repo.create.bind(v.repo), find: v.repo.find.bind(v.repo), flush: v.repo.flush.bind(v.repo), delete: () => { throw new Error("the disk faulted"); } };
-    await expect(resolverFor(v, a.face, crashing).liftFloor()).rejects.toThrow(/the disk faulted/);
-    const half = (await bindingOf(v, draftKey(v, a.face.group)))!;
-    expect(half["lifted-from-url"], "the binding keeps the old URL until the burn finishes").toBe(anon.url);
+    await expect(resolverFor(v, a.face, crashing, MINTED_BY, "stand-two").liftFloor()).rejects.toThrow(/the disk faulted/);
     expect(await opens(v, anon.url)).toBe(true);
-    const finished = await resolverFor(v, a.face).liftFloor();
+    const finished = await resolverFor(v, a.face, v.repo, MINTED_BY, "stand-two").liftFloor();
     expect(finished.finished).toHaveLength(1);
     expect(finished.moved).toEqual([]);
-    const done = (await bindingOf(v, draftKey(v, a.face.group)))!;
-    expect(done["text"], "the same new document, not a second copy").toBe(half["text"]);
-    expect(done["lifted-from-url"]).toBeUndefined();
+    expect((await bindingOf(v, draftKey(v, a.face.group)))!["text"], "the same new document, not a second copy").toBe(bound);
     expect(await opens(v, anon.url)).toBe(false);
     expect(await floorRecord(v)).toBeNull();
     expect(a.minted).toHaveLength(1);

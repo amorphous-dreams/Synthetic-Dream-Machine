@@ -326,7 +326,7 @@ test("R6 the resolver's lift never waits on the seat act", async () => {
     personaGroupId: group, faceSeated: async () => false, faceDoor: {} as never,
     seatSettled: async () => { settledCalls++; await new Promise(() => {}); },
   });
-  expect(await resolver.liftFloor()).toEqual({ moved: [], finished: [], skipped: [], skippedDocs: [] });
+  expect(await resolver.liftFloor()).toEqual({ moved: [], finished: [], skipped: [], skippedDocs: [], waiting: [] });
   expect(settledCalls).toBe(0);
 });
 
@@ -470,5 +470,31 @@ describe("the lift stands off the ea path (Sol/P5: the seated verdict gates the 
     expect(await seat.run()).toBe(true);
     await new Promise((r) => setTimeout(r, 10));
     expect(lifts(), "a lifted seat is not lifted again").toBe(2);
+  });
+  test("RED: a late word at an old document wakes one more lift, and one that lands while a lift runs waits for that lift's end", async () => {
+    let lifts = 0, running = 0, most = 0;
+    const words: Array<() => void> = [], ends: Array<() => void> = [];
+    const seat = makeFaceSeat({
+      group, selfVerifyingKey: self, personaRootDid: "root", personaKel: { prefix: "root", chain: [] },
+      knowsAgent: async () => true, grants: async () => [], founderStanding: async () => "clear",
+      verify: async () => ({ ok: true }), ingest: async () => {}, log: () => {},
+      lift: async () => {
+        lifts++; most = Math.max(most, ++running);
+        if (lifts > 1) await new Promise<void>((end) => { ends.push(end); });
+        running--;
+        return { skipped: 0, lateWords: [new Promise<void>((word) => { words.push(word); })] };
+      },
+    });
+    const turn = () => new Promise((r) => setTimeout(r, 10));
+    await seat.run(); await turn();
+    expect(lifts, "no word, no second lift").toBe(1);
+    words[0]!(); await turn();
+    expect(lifts, "the word wakes a lift").toBe(2);
+    words[0]!(); seat.wake(); await turn();
+    expect(lifts, "a wake inside a running lift opens no second one").toBe(2);
+    ends[0]!(); await turn();
+    words[1]!(); await turn();
+    expect([lifts, most]).toEqual([3, 1]);
+    ends[1]!();
   });
 });

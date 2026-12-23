@@ -136,6 +136,9 @@ export interface IslandMsg_Manifest {
     // sealed under the key the face's atom seed derives inside the island (`@lararium/mesh/veil-rest`).
     /** Public place key for place checks; the face's atom supplies Keyhive identity. */
     placeVerifyingKey:     string;
+    /** THIS STAND OF THE VESSEL: a random id its open mints once, the same at every re-open of this island inside it. Two stands
+     *  compare equal or not, and nothing reads an order from them. Absent: the lift carries and burns nothing. */
+    stand?:                string;
     /** THE MOUNTED FACE'S ADDRESS SECRET, hex, read from main-thread custody at the manifest's build (the node's
      *  `face-address-secret` record, the browser's keystore record): the face's own catalog derives its address from it
      *  (`faceCatalogDocUrl`). A wiki's working layer derives from no face secret: it rests in the wiki's realm working layer
