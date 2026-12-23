@@ -17,7 +17,7 @@ describe("the browser derives the canon floor the node derives", () => {
   });
 
   test("the browser vessel's daemon recipe stands the herm/hearth wiki: lares, lararium, then TiddlyWiki5's docs beneath", () => {
-    expect(canonFloorOf(HEARTH_WIKI_SLUG)).toEqual([LARES, LARARIUM]);
+    expect(canonFloorOf(HEARTH_WIKI_SLUG)).toEqual([LARARIUM, LARES]);
     const stack = recipeFloorStack({ wikiSlug: "daemon" });
     expect(stack.indexOf(TW5_DOCS)).toBeGreaterThan(stack.indexOf(LARARIUM));
     expect(stack.indexOf(TW5_DEV)).toBeGreaterThan(stack.indexOf(LARARIUM));

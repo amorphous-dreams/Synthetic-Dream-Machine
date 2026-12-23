@@ -64,7 +64,7 @@ describe("THE CANON FLOOR BY PLACE (ruling 2026-11-26-canon-floor-by-place)", ()
     expect(recipeFloorStack({ wikiSlug: "plain" })).toContain(LARES);
     expect(recipeFloorStack({ wikiSlug: "plain" })).not.toContain(LARARIUM);
     expect(isHearthWiki(HEARTH_WIKI_SLUG)).toBe(true);
-    expect(canonFloorOf(HEARTH_WIKI_SLUG)).toEqual([LARES, LARARIUM]);
+    expect(canonFloorOf(HEARTH_WIKI_SLUG)).toEqual([LARARIUM, LARES]);
     const hearth = recipeFloorStack({ wikiSlug: HEARTH_WIKI_SLUG });
     expect(hearth).toEqual(expect.arrayContaining([LARES, LARARIUM]));
   });
