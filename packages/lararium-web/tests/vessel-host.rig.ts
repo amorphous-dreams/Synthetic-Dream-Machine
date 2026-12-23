@@ -6,31 +6,39 @@ import type { PageToVessel, VesselBoot, VesselToPage } from "../src/vessel-proto
 
 export const ROUTE = "this face keeps its own fire";
 
-/** One tab: it hears every message, and its ceremony answers each ask with `route` down a fresh channel. */
-export function tab(route: string) {
+type Told<T extends VesselToPage["t"]> = Extract<VesselToPage, { t: T }>;
+
+/** Answer the ask that stands at `port`'s far end with `route`, as the ceremony document would. */
+export function answerAt(port: MessagePort, route: string): void {
+  port.onmessage = (e: MessageEvent) => {
+    const ask = e.data as { t: string; askId: string };
+    if (ask.t !== "ask") return;
+    const bytes = new TextEncoder().encode(route).buffer as ArrayBuffer;
+    port.postMessage({ t: "answer", askId: ask.askId, answer: { kind: "passphrase", bytes } }, [bytes]);
+  };
+}
+
+/** One tab: it hears every message, and its ceremony answers each ask with `route` down a fresh channel (null leaves asks standing). */
+export function tab(route: string | null) {
   const heard: VesselToPage[] = [];
   let receive: ((msg: PageToVessel) => void) | null = null;
   const scope: VesselScope = {
     postMessage(msg) {
       heard.push(msg);
-      if (msg.t !== "ask") return;
+      if (msg.t !== "ask" || route === null) return;
       const channel = new MessageChannel();
-      channel.port2.onmessage = (e: MessageEvent) => {
-        const ask = e.data as { t: string; askId: string };
-        if (ask.t !== "ask") return;
-        const bytes = new TextEncoder().encode(route).buffer as ArrayBuffer;
-        channel.port2.postMessage({ t: "answer", askId: ask.askId, answer: { kind: "passphrase", bytes } }, [bytes]);
-      };
+      answerAt(channel.port2, route);
       queueMicrotask(() => receive?.({ t: "ceremony:port", askId: msg.askId, port: channel.port1 }));
     },
   };
-  return { heard, scope, bind: (r: (msg: PageToVessel) => void) => { receive = r; }, asks: () => heard.filter((m): m is Extract<VesselToPage, { t: "ask" }> => m.t === "ask") };
+  const all = <T extends VesselToPage["t"]>(t: T): Told<T>[] => heard.filter((m): m is Told<T> => m.t === t);
+  return { heard, scope, all, bind: (r: (msg: PageToVessel) => void) => { receive = r; }, asks: () => all("ask"), admitted: () => stoodIn({ heard }) };
 }
 
 export const boot = (idbName: string): VesselBoot => ({ idbName, hostId: "h", wikiId: "w", genesisSeed: "", genesisCasBaseUrl: "", daemonWorkerUrl: "about:blank", workerScriptUrl: "about:blank" } as unknown as VesselBoot);
 
 /** The vessel a host lights, standing in for the real one; `log` hears its faces light and drop, and its close. */
-export function fakeVessel(log: string[]) {
+export function fakeVessel(log: string[] = []) {
   return async (o: { idbName: string; face?: string | null }) => ({
     face: o.face ?? null,
     identity: { verifyingKey: "00".repeat(32) },
@@ -40,6 +48,7 @@ export function fakeVessel(log: string[]) {
     pool: { waitRoad: () => [], onWaitsMoved: () => () => undefined },   // the wait board hears the lit vessel's island pool
     litFaces: () => (o.face ? [o.face] : []),
     siblingSeals: () => [],
+    floorStatus: async () => ({ ok: false, refusal: "floor-no-nexus", detail: "no Nexus AID is known for this hearth" }),
     planeWaits: () => [], onPlaneWaitsMoved: () => () => undefined,
     flush: async () => undefined, close: async () => { log.push("down"); },
   });
@@ -54,17 +63,17 @@ export const until = async (what: string, ok: () => boolean): Promise<void> => {
 export const stoodIn = (t: { heard: VesselToPage[] }): boolean => t.heard.some((m) => m.t === "status" && m.status.vessel !== undefined);
 
 /** A face bound and locked, as a fresh worker finds it. */
-export async function boundFace(idbName: string): Promise<string> {
+export async function boundFace(idbName: string, passphrase = ROUTE): Promise<string> {
   const face = `pg-host-${crypto.randomUUID()}`;
-  await bindFirstFaceSlot(idbName, face, { kind: "passphrase", passphrase: ROUTE });
+  await bindFirstFaceSlot(idbName, face, { kind: "passphrase", passphrase });
   lockFaceCustody(idbName, face);
   return face;
 }
 
 /** A host over `openVessel`; each call sits one tab at it by its hello, and answers what that tab hears, sends and calls. */
-export function hostOver(idbName: string, openVessel: unknown, locks: unknown = navigator.locks) {
-  const host = standVesselHost({ locks, openVessel } as never);
-  return ({ face, finishJoin, route = ROUTE }: { face?: string; finishJoin?: string; route?: string } = {}) => {
+export function hostOver(idbName: string, openVessel: unknown, env: Record<string, unknown> = {}) {
+  const host = standVesselHost({ locks: navigator.locks, openVessel, ...env } as never);
+  return ({ face, finishJoin, route = ROUTE, hello = {} }: { face?: string; finishJoin?: string; route?: string | null; hello?: Record<string, unknown> } = {}) => {
     const t = tab(route), conn = host.connect(t.scope);
     t.bind(conn.receive);
     const send = (msg: Record<string, unknown>): void => conn.receive(msg as unknown as PageToVessel);
@@ -75,7 +84,7 @@ export function hostOver(idbName: string, openVessel: unknown, locks: unknown = 
       await until(`the reply to ${JSON.stringify(msg).slice(0, 80)}`, () => reply() !== undefined);
       return reply()!;
     };
-    send({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: crypto.randomUUID(), boot: { ...boot(idbName), ...(finishJoin ? { finishJoin } : {}) }, ...(face ? { face } : {}) });
+    send({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: crypto.randomUUID(), boot: { ...boot(idbName), ...(finishJoin ? { finishJoin } : {}) }, ...(face ? { face } : {}), ...hello });
     return { ...t, send, call };
   };
 }

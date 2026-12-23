@@ -24,61 +24,26 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
 import { describe, expect, test } from "vitest";
-import { bindFirstFaceSlot, lockFaceCustody } from "@lararium/browser";
-import { standVesselHost, type VesselScope } from "../src/workers/vessel-host.js";
 import { VESSEL_PROTOCOL } from "../src/vessel-protocol.js";
-import type { PageToVessel, VesselBoot, VesselToPage } from "../src/vessel-protocol.js";
+import type { PageToVessel, VesselToPage } from "../src/vessel-protocol.js";
+import { standVesselHost } from "../src/workers/vessel-host.js";
 import { client, standBroker } from "./fixtures/broker-scope.js";
+import { answerAt, boot, boundFace, fakeVessel, hostOver, ROUTE, stoodIn, until } from "./vessel-host.rig.js";
 
 const SLOW = 300_000;
-const ROUTE = "this face keeps its own fire";
 
 type Ask = Extract<VesselToPage, { t: "ask" }>;
 type Minted = { t: "port:minted"; wantId: string; port?: MessagePort; refused?: string };
+const mintedTo = (t: { heard: VesselToPage[] }): Minted | undefined => (t.heard as unknown as Minted[]).find((m) => m.t === "port:minted");
 
-/** The owner's tab: its ceremony answers each ask directly down a fresh channel (its own door, unbrokered here). */
-function ownerTab(route: string) {
-  const heard: VesselToPage[] = [];
-  let receive: ((msg: PageToVessel) => void) | null = null;
-  const scope: VesselScope = {
-    postMessage(msg) {
-      heard.push(msg);
-      if (msg.t !== "ask") return;
-      const channel = new MessageChannel();
-      channel.port2.onmessage = (e: MessageEvent) => {
-        const ask = e.data as { t: string; askId: string };
-        if (ask.t !== "ask") return;
-        const bytes = new TextEncoder().encode(route).buffer as ArrayBuffer;
-        channel.port2.postMessage({ t: "answer", askId: ask.askId, answer: { kind: "passphrase", bytes } }, [bytes]);
-      };
-      queueMicrotask(() => receive?.({ t: "ceremony:port", askId: msg.askId, port: channel.port1 }));
-    },
-  };
-  return { heard, scope, bind: (r: (msg: PageToVessel) => void) => { receive = r; } };
+/** An owner admitted at its own host over a fresh store; `downs` counts the vessel's closes. */
+async function standOwner() {
+  const idbName = `host-follower-${crypto.randomUUID()}`, face = await boundFace(idbName);
+  const log: string[] = [];
+  const owner = hostOver(idbName, fakeVessel(log))({ face });
+  await until("the owner admitted", owner.admitted);
+  return { idbName, face, owner, downs: () => log.filter((l) => l === "down").length };
 }
-
-const boot = (idbName: string): VesselBoot => ({ idbName, hostId: "h", wikiId: "w", genesisSeed: "", genesisCasBaseUrl: "", daemonWorkerUrl: "about:blank", workerScriptUrl: "about:blank" } as unknown as VesselBoot);
-
-function fakeVessel(downs = { n: 0 }) {
-  return async (o: { idbName: string; face?: string | null }) => ({
-    face: o.face ?? null,
-    identity: { verifyingKey: "00".repeat(32) },
-    connectionState: { getSnapshot: () => ({ status: "local" }), subscribe: () => () => undefined },
-    activeWikiId: "w", wikiDocUrl: "automerge:w", floorDocUrl: "automerge:o",
-    faceProviders: { lit: async () => undefined, drop: async () => undefined },
-    pool: { waitRoad: () => [], onWaitsMoved: () => () => undefined },   // the wait board hears the lit vessel's island pool
-    // The faces it serves lit (the worn one alone here) and the face planes standing unsynced (none).
-    litFaces: () => (o.face ? [o.face] : []),
-    siblingSeals: () => [],
-    planeWaits: () => [], onPlaneWaitsMoved: () => () => undefined,
-    flush: async () => undefined, close: async () => { downs.n++; },
-  });
-}
-
-const until = async (what: string, ok: () => boolean): Promise<void> => {
-  for (let i = 0; i < 400 && !ok(); i++) await new Promise((r) => setTimeout(r, 25));
-  if (!ok()) throw new Error(`never: ${what}`);
-};
 
 /** True when `v` carries an `answer` key or binary bytes anywhere in its structure. */
 const carriesAnswer = (v: unknown, depth = 0): boolean => {
@@ -93,18 +58,7 @@ const carriesAnswer = (v: unknown, depth = 0): boolean => {
  * owner page asks its vessel worker for a port and offers it, and whose ceremony port rides the broker's ceremony routes.
  */
 async function standFloor(followerRoute: string) {
-  const downs = { n: 0 };
-  const idbName = `host-follower-${crypto.randomUUID()}`;
-  const face = `pg-follow-${crypto.randomUUID()}`;
-  await bindFirstFaceSlot(idbName, face, { kind: "passphrase", passphrase: ROUTE });
-  lockFaceCustody(idbName, face);
-  const host = standVesselHost({ locks: navigator.locks, openVessel: fakeVessel(downs) } as never);
-
-  const owner = ownerTab(ROUTE);
-  const oc = host.connect(owner.scope);
-  owner.bind(oc.receive);
-  oc.receive({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: "tab-owner", boot: boot(idbName), face } as PageToVessel);
-  await until("the owner admitted", () => owner.heard.some((m) => m.t === "status" && m.status.vessel !== undefined));
+  const { idbName, face, owner, downs } = await standOwner();
 
   const ownerWin = client("lead", "/"), followerWin = client("follow", "/"), ceremonyWin = client("rite", "/ceremony.html");
   const broker = standBroker([ownerWin, followerWin, ceremonyWin]);
@@ -113,9 +67,9 @@ async function standFloor(followerRoute: string) {
   await broker.send(followerWin, { t: "vessel:claim", tabSession: "tab-follower" });
   const want = ownerWin.posted.map((p) => p.msg as { t?: string; claimId?: string }).find((m) => m.t === "vessel:want");
   expect(want?.claimId, "the owner's window hears the follower's want").toBeTypeOf("string");
-  oc.receive({ t: "port:want", wantId: want!.claimId!, tabSession: "tab-follower" } as unknown as PageToVessel);
-  await until("port:minted", () => owner.heard.some((m) => (m as { t: string }).t === "port:minted"));
-  const minted = owner.heard.find((m) => (m as { t: string }).t === "port:minted") as unknown as Minted;
+  owner.send({ t: "port:want", wantId: want!.claimId!, tabSession: "tab-follower" });
+  await until("port:minted", () => mintedTo(owner) !== undefined);
+  const minted = mintedTo(owner)!;
   expect(minted.port, "the host hands the owner's page the follower's end").toBeInstanceOf(MessagePort);
   await broker.send(ownerWin, { t: "vessel:offer", claimId: want!.claimId }, [minted.port!]);
   const handed = followerWin.posted.find((p) => (p.msg as { t?: string }).t === "vessel:port");
@@ -134,17 +88,11 @@ async function standFloor(followerRoute: string) {
       await broker.send(followerWin, { t: "ceremony:offer", askId: msg.askId }, [rite.port2]);
       await broker.send(ceremonyWin, { t: "ceremony:claim", askId: msg.askId });
       const got = ceremonyWin.posted.find((p) => (p.msg as { t?: string; askId?: string }).t === "ceremony:port" && (p.msg as { askId?: string }).askId === msg.askId);
-      const door = got!.ports[0]!;
-      door.onmessage = (ev: MessageEvent) => {
-        const ask = ev.data as { t: string; askId: string };
-        if (ask.t !== "ask") return;
-        const bytes = new TextEncoder().encode(followerRoute).buffer as ArrayBuffer;
-        door.postMessage({ t: "answer", askId: ask.askId, answer: { kind: "passphrase", bytes } }, [bytes]);
-      };
+      answerAt(got!.ports[0]!, followerRoute);
     })();
   };
   port.postMessage({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: "tab-follower", boot: boot(idbName), face });
-  return { face, owner, oc, downs, follower: { heard, port, asks: () => heard.filter((m): m is Ask => m.t === "ask") }, broker };
+  return { face, owner, downs, follower: { heard, port, admitted: () => stoodIn({ heard }), asks: () => heard.filter((m): m is Ask => m.t === "ask") }, broker };
 }
 
 describe("a follower tab opens its own session over a brokered port", () => {
@@ -158,7 +106,7 @@ describe("a follower tab opens its own session over a brokered port", () => {
     await until("the follower's ask", () => follower.asks().length > 0);
     expect(follower.asks()[0], "the follower's ask names its face").toMatchObject({ kind: "unlock", face });
     // barrier: the follower's admitted status, the far side of its own ceremony's answer
-    await until("the follower admitted", () => follower.heard.some((m) => m.t === "status" && m.status.vessel !== undefined));
+    await until("the follower admitted", follower.admitted);
     expect(follower.heard.some((m) => m.t === "ended"), "its own unlock admitted it").toBe(false);
     expect(owner.heard.filter((m) => m.t === "ask").length, "the owner's tab hears none of the follower's asks").toBe(ownerAsks);
     const kinds = broker.seen.map((m) => (m as { t?: string }).t);
@@ -173,13 +121,10 @@ describe("a follower tab opens its own session over a brokered port", () => {
     expect(follower.heard.find((m) => m.t === "ended"), "the follower's own unlock refuses it").toMatchObject({ stage: "custody" });
     expect(owner.heard.some((m) => m.t === "ended"), "the owner's session stands").toBe(false);
 
-    const host = standVesselHost({ locks: navigator.locks, openVessel: fakeVessel() } as never);
-    const bare = ownerTab(ROUTE);
-    const c = host.connect(bare.scope);
-    bare.bind(c.receive);
-    c.receive({ t: "port:want", wantId: "w1", tabSession: "tab-x" } as unknown as PageToVessel);
-    await until("the refusal", () => bare.heard.some((m) => (m as { t: string }).t === "port:minted"));
-    const refused = bare.heard.find((m) => (m as { t: string }).t === "port:minted") as unknown as Minted;
+    const bare = { heard: [] as VesselToPage[] };
+    standVesselHost({ locks: navigator.locks, openVessel: fakeVessel() } as never).connect({ postMessage: (m) => { bare.heard.push(m); } }).receive({ t: "port:want", wantId: "w1", tabSession: "tab-x" } as unknown as PageToVessel);
+    await until("the refusal", () => mintedTo(bare) !== undefined);
+    const refused = mintedTo(bare)!;
     expect(refused, "CONTROL: a want with no admitted session mints nothing").toMatchObject({ wantId: "w1", refused: "session-unadmitted" });
     expect(refused.port).toBeUndefined();
   }, SLOW);
@@ -187,19 +132,10 @@ describe("a follower tab opens its own session over a brokered port", () => {
 
 describe("a brokered port before its hello", () => {
   test("FB10 a brokered port that speaks before hello refuses `session-unadmitted` — CONTROL: the owner's admitted session reads", async () => {
-    const idbName = `host-fence-${crypto.randomUUID()}`;
-    const face = `pg-fence-${crypto.randomUUID()}`;
-    await bindFirstFaceSlot(idbName, face, { kind: "passphrase", passphrase: ROUTE });
-    lockFaceCustody(idbName, face);
-    const host = standVesselHost({ locks: navigator.locks, openVessel: fakeVessel() } as never);
-    const owner = ownerTab(ROUTE);
-    const oc = host.connect(owner.scope);
-    owner.bind(oc.receive);
-    oc.receive({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: "tab-owner", boot: boot(idbName), face } as PageToVessel);
-    await until("the owner admitted", () => owner.heard.some((m) => m.t === "status" && m.status.vessel !== undefined));
-    oc.receive({ t: "port:want", wantId: "w-fence", tabSession: "tab-fenced" } as unknown as PageToVessel);
-    await until("port:minted", () => owner.heard.some((m) => (m as { t: string }).t === "port:minted"));
-    const port = (owner.heard.find((m) => (m as { t: string }).t === "port:minted") as unknown as Minted).port!;
+    const { owner } = await standOwner();
+    owner.send({ t: "port:want", wantId: "w-fence", tabSession: "tab-fenced" });
+    await until("port:minted", () => mintedTo(owner) !== undefined);
+    const port = mintedTo(owner)!.port!;
     const heard: Array<{ t: string; callId?: string; ok?: boolean; error?: unknown }> = [];
     port.onmessage = (e: MessageEvent) => { heard.push(e.data); };
     port.postMessage({ t: "read:mirror-inputs", callId: "c-fenced", surface: "lares" });
@@ -207,10 +143,8 @@ describe("a brokered port before its hello", () => {
     const reply = heard.find((m) => m.t === "reply" && m.callId === "c-fenced")!;
     expect(reply.ok, "a port before its hello reads nothing").toBe(false);
     expect(JSON.stringify(reply.error)).toContain("session-unadmitted");
-    oc.receive({ t: "read:mirror-inputs", callId: "c-owner", surface: "lares" } as unknown as PageToVessel);
-    await until("the owner's reply", () => owner.heard.some((m) => (m as { t: string; callId?: string }).t === "reply" && (m as { callId?: string }).callId === "c-owner"));
-    const ownReply = owner.heard.find((m) => (m as { callId?: string }).callId === "c-owner") as unknown as { error?: unknown };
-    expect(JSON.stringify(ownReply.error ?? null), "CONTROL: the admitted owner is never refused unadmitted").not.toContain("session-unadmitted");
+    const ownReply = await owner.call({ t: "read:mirror-inputs", surface: "lares" });
+    expect(JSON.stringify(ownReply), "CONTROL: the admitted owner is never refused unadmitted").not.toContain("session-unadmitted");
   }, SLOW);
 });
 
@@ -234,57 +168,44 @@ const floorHeard = (heard: readonly VesselToPage[]): boolean => heard.some((m) =
  * follower's included, runs the lock (the vessel comes down).
  */
 describe("a follower tab's session ends with its tab", () => {
-  test("FB7 RED the follower held the last session: its minted port closing locks the house", async (ctx) => {
-    if (!(await portCloseFires())) { console.warn("[probe] this engine fires no MessagePort close: FB7 stands a probe item here; FB8/FB9 carry the loss"); ctx.skip(); }
+  /** Three ways a tab goes, each with whether this engine shows it to a minted port. */
+  const portCloses = (f: Awaited<ReturnType<typeof standFloor>>): void => { f.follower.port.close(); };
+  const goings: ReadonlyArray<readonly [string, (f: Awaited<ReturnType<typeof standFloor>>) => void | Promise<void>, () => Promise<boolean>]> = [
+    ["FB7b its minted port closes", portCloses, portCloseFires],
+    ["FB8 its page says it leaves", (f) => { f.follower.port.postMessage({ t: "page:life", life: "pagehide" } satisfies PageToVessel); }, async () => true],
+    ["FB9 its lifetime lock frees (its context gone)", async (f) => {
+      const greeting = f.follower.heard.find((m): m is Extract<VesselToPage, { t: "greeting" }> => m.t === "greeting")!;
+      let release!: () => void;
+      await new Promise<void>((armed) => { void navigator.locks.request(greeting.lifetimeLock, () => new Promise<void>((r) => { release = r; armed(); })); });
+      f.follower.port.postMessage({ t: "session:armed", sessionId: greeting.sessionId } satisfies PageToVessel);
+      await new Promise((r) => setTimeout(r, 100));
+      release();
+    }, async () => true],
+  ];
+  test.for(goings)("RED %s: its session ends alone, and the owner leaving then locks the house", { timeout: SLOW }, async ([, go, shown], ctx) => {
+    if (!(await shown())) ctx.skip("this engine fires no MessagePort close; FB8/FB9 carry the loss");
     const f = await standFloor(ROUTE);
-    await until("the follower admitted", () => f.follower.heard.some((m) => m.t === "status" && m.status.vessel !== undefined));
-    f.oc.receive({ t: "page:life", life: "pagehide" } as PageToVessel);
+    await until("the follower admitted", f.follower.admitted);
+    const heardBefore = f.owner.heard.length;
+    await go(f);
     await new Promise((r) => setTimeout(r, 300));
-    expect(f.downs.n, "CONTROL: the follower's session keeps the house lit after the owner leaves").toBe(0);
-    expect(floorHeard(f.follower.heard), "CONTROL: the follower hears no floor while its session stands").toBe(false);
-    f.follower.port.close();
-    await until("the house locks at its last session (the follower's port closed)", () => f.downs.n === 1);
-  }, SLOW);
-
-  test("FB7b RED the follower's minted port closing ends its session alone — CONTROL: the owner's session survives it", async (ctx) => {
-    if (!(await portCloseFires())) { console.warn("[probe] this engine fires no MessagePort close: FB7b stands a probe item here"); ctx.skip(); }
-    const f = await standFloor(ROUTE);
-    await until("the follower admitted", () => f.follower.heard.some((m) => m.t === "status" && m.status.vessel !== undefined));
-    f.follower.port.close();
-    await new Promise((r) => setTimeout(r, 300));
-    expect(f.downs.n, "CONTROL: a follower's loss leaves the owner's house lit").toBe(0);
-    expect(floorHeard(f.owner.heard), "CONTROL: the owner hears no floor").toBe(false);
-    expect(f.owner.heard.some((m) => m.t === "ended"), "CONTROL: the owner's session stands").toBe(false);
+    expect(f.downs(), "CONTROL: a follower's loss leaves the owner's house lit").toBe(0);
+    expect(floorHeard(f.owner.heard.slice(heardBefore)), "CONTROL: the owner hears no floor").toBe(false);
+    expect(f.owner.all("ended"), "CONTROL: the owner's session stands").toEqual([]);
     // barrier: the owner leaving now leaves no session standing, so the house locks only if the follower's session ended
-    f.oc.receive({ t: "page:life", life: "pagehide" } as PageToVessel);
-    await until("the house locks once the owner leaves (the follower's session ended with its port)", () => f.downs.n === 1);
-  }, SLOW);
+    f.owner.send({ t: "page:life", life: "pagehide" });
+    await until("the house locks once the owner leaves", () => f.downs() === 1);
+  });
 
-  test("FB8 the follower page's leaving word over its own port ends its session; the owner leaving then locks the house", async () => {
+  test("FB7 RED the follower held the last session: its minted port closing locks the house", async (ctx) => {
+    if (!(await portCloseFires())) ctx.skip("this engine fires no MessagePort close; FB8/FB9 carry the loss");
     const f = await standFloor(ROUTE);
-    await until("the follower admitted", () => f.follower.heard.some((m) => m.t === "status" && m.status.vessel !== undefined));
-    f.follower.port.postMessage({ t: "page:life", life: "pagehide" } satisfies PageToVessel);
+    await until("the follower admitted", f.follower.admitted);
+    f.owner.send({ t: "page:life", life: "pagehide" });
     await new Promise((r) => setTimeout(r, 300));
-    expect(f.downs.n, "CONTROL: the follower's leaving leaves the owner's house lit").toBe(0);
-    f.oc.receive({ t: "page:life", life: "pagehide" } as PageToVessel);
-    await until("the house locks once the owner leaves", () => f.downs.n === 1);
-  }, SLOW);
-
-  test("FB9 the follower's lifetime lock released (its context gone) ends its session; the owner leaving then locks the house", async () => {
-    const f = await standFloor(ROUTE);
-    await until("the follower admitted", () => f.follower.heard.some((m) => m.t === "status" && m.status.vessel !== undefined));
-    const greeting = f.follower.heard.find((m): m is Extract<VesselToPage, { t: "greeting" }> => m.t === "greeting")!;
-    let release!: () => void;
-    const held = new Promise<void>((armed) => {
-      void navigator.locks.request(greeting.lifetimeLock, () => new Promise<void>((r) => { release = r; armed(); }));
-    });
-    await held;
-    f.follower.port.postMessage({ t: "session:armed", sessionId: greeting.sessionId } satisfies PageToVessel);
-    await new Promise((r) => setTimeout(r, 100));
-    release();
-    await new Promise((r) => setTimeout(r, 300));
-    expect(f.downs.n, "CONTROL: the follower's loss leaves the owner's house lit").toBe(0);
-    f.oc.receive({ t: "page:life", life: "pagehide" } as PageToVessel);
-    await until("the house locks once the owner leaves", () => f.downs.n === 1);
+    expect(f.downs(), "CONTROL: the follower's session keeps the house lit after the owner leaves").toBe(0);
+    expect(floorHeard(f.follower.heard), "CONTROL: the follower hears no floor while its session stands").toBe(false);
+    portCloses(f);
+    await until("the house locks at its last session (the follower's port closed)", () => f.downs() === 1);
   }, SLOW);
 });

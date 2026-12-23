@@ -217,7 +217,7 @@ describe("a fleet join acts as the session's own face", () => {
         held.push(asked);
         return asked;
       } };
-      const t = hostOver(idbName, openVessel, locks)(finishJoin ? { face: finishJoin, finishJoin } : {});
+      const t = hostOver(idbName, openVessel, { locks })(finishJoin ? { face: finishJoin, finishJoin } : {});
       const waits = () => t.heard.flatMap((m) => m.t === "status" && m.status.joins ? [m.status.joins] : []).at(-1);
       await until("the vessel stands or ends", () => stoodIn(t) || t.heard.some((m) => m.t === "ended"));
       await until(`the page hears what waits: ${JSON.stringify(t.heard).slice(-600)}`, () => waits() !== undefined);
