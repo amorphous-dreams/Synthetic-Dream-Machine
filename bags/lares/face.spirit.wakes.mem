@@ -22,20 +22,21 @@ uri-path  = "face.spirit.wakes"
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ wake · instance · resume · found
+!! shows ~ wake · instance · resume · found · read-again
 
 ```memetic-wikitext
 <<has entity=`example` name=`wake` params=`pet/lares-alpha ~ wake the record at the default range`>>
 <<has entity=`example` name=`instance` params=`pet/lares-alpha instance/s-01 ~ take each slot's digest`>>
 <<has entity=`example` name=`resume` params=`pet/lares-alpha source/resume ~ a resume reads one line`>>
 <<has entity=`example` name=`found` params=`pet/ferry-read intent/[[''Ferry read.'' Carry the ferry across.]] ~ found the shrine with the course item's words; the item leaves the course in that act`>>
+<<has entity=`example` name=`read-again` params=`pet/ferry-read stream/lar:///ha.ka.ba/shrine/spirit/ferry-read/ferry.crosses.east mu/pentacle ~ read a stream's card and land nothing`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ pet · intent · bearing · aperture · source · instance · held · title · shrine · stream
+!! takes ~ pet · intent · bearing · aperture · source · instance · held · title · shrine · stream · mu
 
 ```memetic-wikitext
 <<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name: lower-case letters, digits and hyphens`>>
@@ -48,6 +49,8 @@ uri-path  = "face.spirit.wakes"
 <<has entity=`arg` name=`title` params=`takes/title ~ wake onto another record the shrine names`>>
 <<has entity=`arg` name=`shrine` params=`takes/ref ~ a summoned stream's shrine pinned by its canonical hash, <uri>@<hash>; its bearing= names the stream whose summoned entry carries the launch`>>
 <<has entity=`arg` name=`stream` params=`takes/ref ~ the stream the wake serves, as the launcher's one line names it: lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream> or the shrine's #/intent; a stream of another pet's shrine refuses usage`>>
+<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
+<<has entity=`cell` name=`_0` params=`mu/pentacle ~ with stream=, read the card again and land nothing: no wires, no om; a bearing whose last stream hummed stays rested`>>
 ```
 
 <<~/ahu>>
@@ -119,6 +122,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oUMmM8C8BfC3Sxwo71OXnkzxHtx3kXNltI2ADZQR_xY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xoiJk4zitG0s5kKj_Uq7dph1Tah_mavGtWy9fJov3-Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>
