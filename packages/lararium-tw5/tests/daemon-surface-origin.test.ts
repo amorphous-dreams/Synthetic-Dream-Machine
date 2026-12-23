@@ -45,7 +45,7 @@ const FAMILIES: ReadonlyArray<{ name: string; specs: readonly Spec[]; marker: st
   },
   {
     name: "persona", specs: DAEMON_PERSONA_TIDDLERS as readonly Spec[], marker: "lares-persona-mint-btn",
-    state: [{ title: PERSONA_STATE_TITLE, list: "0 1", active: "0", held: "0 1", custody: "sealed", custodyClears: "face h0" }],
+    state: [{ title: PERSONA_STATE_TITLE, list: "0 1", active: "0", held: "0", others: "AFaceThisBrowserHolds", custody: "sealed", custodyClears: "face h0" }],
     clicks: [{ verb: "persona-wear", cls: "lares-persona-wear" }, { verb: "persona-mint", cls: "lares-persona-mint-btn" }, { verb: "custody-clear", cls: "lares-persona-clear-btn" }],
   },
   {

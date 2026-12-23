@@ -25,7 +25,7 @@ import {
   DAEMON_SURFACE_ID, requestDurableStorage, storageFloorReport, vesselLeaderLockName, type HearthFloorRead,
 } from "@lararium/browser/page";
 import { phoneSeatExplanation, ambientPhoneSeatHost, seedRestStatus } from "./phone-seat.js";
-import { standVesselPort, vesselWorkerOfPort, VesselRefused, type VesselAsk, type VesselPort } from "./vessel-port.js";
+import { selectTabFace, standVesselPort, vesselWorkerOfPort, VesselRefused, type VesselAsk, type VesselPort } from "./vessel-port.js";
 import type { VesselStatus } from "./vessel-protocol.js";
 import { paintCeremonyAsk, paintResetAsk, resetAskAnswer, settleCeremonyAsk, standCeremonyBroker, standingAsks } from "./ceremony-page.js";
 import { OPFS_HOLD_LOCK, RESET_CHANNEL } from "./ceremony-protocol.js";
@@ -718,6 +718,10 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   $("mirror").setAttribute("data-lar-tab", port ? "follower" : "owner");
   // The mirror stands once the first frame names the surface the page shows; the vessel's word that it stands comes after its open returns.
   let mirrorTrigger: (() => void) | null = null;
+  /** Put on another face this browser holds: the page keeps the choice and loads again under it (the standing page names what still waits). */
+  /** The face that goes on once the page's last save is answered; each answer on the page's port asks again. */
+  let wearWaits: string | null = null;
+  let wearNext = (face: string): void => { selectTabFace(face); location.reload(); };
   let mirrorShownSync: (() => void) | null = null;
   // ONE WIKI, TWO CAMERAS (daemon-surface): the console paints the daemon's panes, and home shows a wiki's own pages. Where home shows the
   // daemon's wiki both carry one surface name, so the page holds which of the two the person asked for.
@@ -738,10 +742,11 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     onHome: () => { atConsole = false; projectionSink.awaitSurface(DAEMON_SURFACE_ID); mirrorTrigger?.(); mirrorShownSync?.(); },
     onControlResult: (_surface, result) => { projectionSink.applyResult(result); },
     onControlPending: (_surface, eventId) => { projectionSink.applyPending(eventId); },
-    onPortMessage: (binding, islandKey, msg) => pagePortDelivery.onPortMessage(binding, islandKey, msg),
+    onPortMessage: (binding, islandKey, msg) => { pagePortDelivery.onPortMessage(binding, islandKey, msg); if (wearWaits !== null) wearNext(wearWaits); },
     onStatus: (status) => {
       if (status.rest) paintRest(document, status.rest);
       if (status.vessel) opened(status.vessel);
+      if (status.wearNext) wearNext(status.wearNext);
       if (status.joins) { joinsWaiting = status.joins; pendingJoinNamed ||= joinsWaiting.some((join) => join.face === pendingJoin); paintJoins(); }
       // THE FACE'S LAST SESSION CLOSED (this page left) AND THE VESSEL RESTS AT ITS FLOOR: a page the browser restores from its
       // back-forward cache holds a session that stands closed, so it boots afresh and asks for its unlock again.
@@ -831,6 +836,17 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     const word = host.getAttribute("data-lar-mirror");
     const standing = word === "skinny" || word === "full";
     host.setAttribute("data-lar-shown", standing && !atConsole && mirrorSurface !== null && projectionSink.surface() === mirrorSurface ? "mirror" : "floor");
+  };
+  // A WEAR LEAVES THIS PAGE, so it leaves nothing behind: a write still waiting holds it till the answer lands, and a draft the house
+  // refused stops it by name.
+  const putOn = wearNext;
+  wearNext = (face) => {
+    wearWaits = null;
+    const said = $("unkept-words"), [draft] = standingMirror?.unkept() ?? [];
+    if (draft !== undefined) { said.textContent = `"${draft}" rests nowhere but this page. Copy it or throw it away, then press "Wear this face" again.`; return; }
+    if ((standingMirror?.pending() ?? 0) > 0) { said.textContent = "Your last words still save. The other face goes on once they rest."; wearWaits = face; return; }
+    said.textContent = "";
+    putOn(face);
   };
   /** Put the mirror down, so the next trigger stands one afresh on the wiki shown then. */
   const letMirrorGo = (): void => { standingMirror?.unmount(); standingMirror = null; mirrorStanding = false; mirrorSurface = null; };

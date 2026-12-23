@@ -141,11 +141,7 @@ jobs:
             --reporter=default --reporter=blob --reporter=json \
             --outputFile.json=".vitest/blob/report-shard-${{ matrix.set }}-${{ matrix.shard }}.json"
         timeout-minutes: 45
-      # The catfood vessel suites above enter the normal tracked-file shard set. These no-socket
-      # controls pin the product image's state mounts and the host shim used by the runbook.
-      - name: Catfood surface controls
-        if: ${{ matrix.set == 'tests' && matrix.shard == 4 }}
-        run: node --test tools/compose-surface-root.test.mjs tools/lares-container.test.mjs tools/container-founding-seat.test.mjs
+      # The container shim's own suites (`tools/*.test.mjs`) walk once, in ci.yml's `self-tests` witness cell.
       # THE HOST BRIDGE AGAINST REAL DOCKER: the built host `lares` forwards through the real shim into a throwaway
       # compose project (its own name, a busybox image, a stand-in CLI), never the product image. It walks argv, the
       # forwarded env values, TTY, exit codes, and a lone SIGTERM and a Ctrl+C leaving nothing running in the vessel.

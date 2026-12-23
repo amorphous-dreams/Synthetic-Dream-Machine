@@ -15,7 +15,7 @@
  *   L3  a layer MOVE onto its own bag refuses by name; an empty layer answers zero and moves nothing.
  *   L4  CONTROL: a titled MOVE moves one family alone and the other families stay on the layer.
  *   L5  a write that lands on the layer after its record's landing stays there (the next promotion carries it), however
- *       the writes interleave: the layer's record leaves only while it still holds the fields that landed.
+ *       the writes interleave: the layer's record leaves only while it still holds the fields that landed. One meme's move keeps the same law.
  *   L6  a delete that lands after the landing stands on the layer; the MOVE removes no tombstone.
  */
 import { describe, expect, test } from "vitest";
@@ -107,7 +107,7 @@ describe("a title-less MOVE promotes the whole working layer", () => {
     return () => n;
   };
 
-  test("L5 — a write that lands on the layer after its record's landing is never lost: the newest resolves on top", async () => {
+  test.each<[string, Record<string, unknown>, readonly string[]]>([["the whole layer", {}, FAMILIES], ["one meme", { title: TWO }, [TWO]]])("L5 — a write that lands on the layer after its record's landing is never lost, moving %s: the newest resolves on top", async (_, args, carried) => {
     const r = await rig();
     const source = r.stores.get(workingBag)!;
     let newest = "";
@@ -115,12 +115,12 @@ describe("a title-less MOVE promotes the whole working layer", () => {
       newest = `text of two, write ${n}`;
       await source.put({ tiddler: { title: TWO, text: newest }, meta: { changeId: `change:two-${n}` } }, hand);
     }, 2);
-    const result = await r.run({});
+    const result = await r.run(args);
     expect(writes()).toBeGreaterThanOrEqual(1);
     expect((await r.composite.resolveLayered(TWO))?.record.tiddler.text, "the newest write resolves").toBe(newest);
     expect((await source.get(TWO))?.tiddler.text, "the layer keeps the record that moved since its landing").toBe(newest);
-    expect(result).toMatchObject({ moved: 3, kept: 1 });
-    expect(await r.holds(canonBag)).toEqual(FAMILIES);
+    expect(result).toMatchObject({ moved: carried.length - 1, kept: 1 });
+    expect(await r.holds(canonBag)).toEqual(carried);
   });
 
   test("L6 — a delete that lands on the layer after its record's landing stands: the MOVE never removes the tombstone", async () => {

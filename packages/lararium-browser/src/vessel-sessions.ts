@@ -97,7 +97,7 @@ const SAYS: Record<VesselSessionRefusal, string> = {
   "session-switching": "this session is changing face; its calls wait for the switch to settle",
   "face-lighting": "the vessel lights a face this session has not unlocked; it wears none, and admits once the vessel stands by its own unlock of that face",
   "face-name-reserved": "the `unnamed:` spelling keys a founding's tree on this thread alone and names no face",
-  "face-dark": "this session's face stands neither worn nor lit on this vessel; it reaches none of its ports until its face lights",
+  "face-dark": "this session's face stands neither worn nor lit on this vessel; it reaches none of its ports until its face lights (in a browser, press \"Wear this face\" in the Personas pane)",
 };
 
 /** A refusal by name. */
