@@ -46,7 +46,7 @@ let priorHome: string | undefined;
 let door: { unlockTestCustody: (root: string, act?: string, face?: number) => Promise<Record<string, unknown> | null> };
 const wear = async (face: number): Promise<void> => {
   const a = await bound(`wear h${face}`, door.unlockTestCustody(lar.root, "unlock", face), 150_000);
-  console.log(`[walk] the test door wears h${face}: ${JSON.stringify({ wears: a?.["wears"], reading: a?.["reading"], held: a?.["held"] })}`);
+  console.log(`[walk] the test door wears h${face}: ${JSON.stringify(a)}`);
   expect(a?.["wears"]).toBe(face);
 };
 const lock = async (face: number): Promise<void> => {
