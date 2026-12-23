@@ -45,6 +45,16 @@ describe.skipIf(wikiSkip)(`the waking card carries the intent and the aspect${sk
     for (const rank of UNFOLD_RANKS) expect(render(PET, rank, ARM), rank).toContain(`your aspect (the part of the intent your bearing clarifies): ${said}`);
   });
 
+  test("RED: the newest goal a mind wrote on the stream rides every band for the next mind; a stream holding none asks for one", () => {
+    const words = `${ASPECT}\ngoal: the first reading\nlanded a step\ngoal: every claim names its source`;
+    for (const rank of UNFOLD_RANKS) {
+      const card = render(PET, rank, { stream: { at: STREAM, words } });
+      expect(card, rank).toContain("your goal (written on this stream; go on from where the work stands): every claim names its source");
+      expect(card, rank).toContain(`lares spirit om ${PET} stream=${STREAM} mu=_0 aperture=<pulse|beat|measure|arc|theme>`);
+      expect(render(PET, rank, ARM), rank).toContain("your goal: none written yet; your first ah writes it");
+    }
+  });
+
   test("RED: a shrine holding no intent names the om that seeds it, and a shrine with no stream names the om that opens one", () => {
     const card = render(BARE, "measure");
     expect(card).toContain(`Your intent: none stands in your shrine's #/intent; seed it: lares spirit om ${BARE} intent='<what this spirit wants>'`);

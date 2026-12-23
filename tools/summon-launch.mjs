@@ -40,7 +40,7 @@ import { accessSync, appendFileSync, closeSync, constants as fsConstants, mkdirS
 import { constants, setPriority, tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { TURN_OF, bodyEnvOf, cardOf, readerTurnOf, turnFd, wakeSeedOf } from "./body-wake.mjs";
+import { bodyEnvOf, cardOf, turnFd, turnOf, wakeSeedOf } from "./body-wake.mjs";
 
 // The bench's AGENTS.override.md links the boot seed (about 42 KB); Codex's default project-doc budget (32 KB) cut its tail for every body (forge-bodies-finish, 2026-12-03).
 const CODEX_DOC_BYTES = 65536;
@@ -152,7 +152,13 @@ export function capGround(cap, { env = process.env, runs = canRun, stands = file
  * two names a container house's compose read takes. Claude and Copilot hand their server the whole env.
  */
 export const CODEX_DOOR_ENV = ["LAR_ROOT", "LARES_SUMMONED", "LARES_COMPOSE_FILE", "COMPOSE_PROJECT_NAME"];
-const CODEX_LARES_DOOR = ["--disable", "mcp_lazy_stdio_startup", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "-c", `mcp_servers.lares.env_vars=${JSON.stringify(CODEX_DOOR_ENV)}`, "-c", 'mcp_servers.lares.default_tools_approval_mode="approve"'];
+/**
+ * THE SEAT TAKES ITS TIME TO STAND: `lares mcp aho` answered its hello in 11.4 s on a quiet host (2026-12-23), past the wait Codex
+ * gives a server by default, so a lanai body woke with no house tool. Each launch hands its harness this longer wait.
+ */
+// clockless: H — each harness demands a start bound for its server; the seat's own hello ends the wait.
+export const SEAT_START_SECONDS = 90;
+const CODEX_LARES_DOOR = ["--disable", "mcp_lazy_stdio_startup", "-c", `mcp_servers.lares.startup_timeout_sec=${SEAT_START_SECONDS}`, "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "-c", `mcp_servers.lares.env_vars=${JSON.stringify(CODEX_DOOR_ENV)}`, "-c", 'mcp_servers.lares.default_tools_approval_mode="approve"'];
 
 /** The one MCP server a launch names for Claude and Copilot: the house's own door, through `lares mcp aho`. */
 export const LARES_ONLY = { mcpServers: { lares: { command: "lares", args: ["mcp", "aho"] } } };
@@ -204,7 +210,7 @@ export const EWER_SETTINGS = { hooks: { PostToolUse: hearing(), UserPromptSubmit
  *   codex-cli    `--search` (live web search, a window onto the sea; Codex takes it before `exec` alone), its shell standing, apps
  *                and plugins disabled, no hook in a porch room's home (its card rides the turn; a forge body's bound `~/.codex` holds
  *                what `lares home tend` seats), the lares server by `-c mcp_servers.lares.*` with its tools approved and started with
- *                the body, sandbox `read-only`, `--ephemeral` (no rollout file a shared home could read stale); the room's
+ *                the body, sandbox `read-only`, its session kept in the room (a goal needs a thread that persists; the room burns at the hum); the room's
  *                `rules/lares.rules` (LANAI_CODEX_RULES) lets `lares` run unasked
  *   copilot-cli  `--available-tools lares bash read_bash stop_bash --additional-mcp-config <lares only>`, `lares` and `shell(lares:*)`
  *                allowed, no built-in MCP server, no ask (any other command refuses)
@@ -212,7 +218,7 @@ export const EWER_SETTINGS = { hooks: { PostToolUse: hearing(), UserPromptSubmit
  */
 const DOORS_ONLY = {
   "claude-cli": (_turn, model) => ["-p", "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "Bash,WebSearch,WebFetch", "--allowedTools", "mcp__lares", CLAUDE_LARES_SHELL, "WebSearch", "WebFetch", "--permission-mode", "dontAsk", "--settings", JSON.stringify(EWER_SETTINGS), ...(model ? ["--model", model] : [])],
-  "codex-cli": (_turn, model) => ["--search", "exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--disable", "apps", "--disable", "plugins", ...CODEX_LARES_DOOR, "--ephemeral", "--skip-git-repo-check", "-s", "read-only", "-"],
+  "codex-cli": (_turn, model) => ["--search", "exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--disable", "apps", "--disable", "plugins", ...CODEX_LARES_DOOR, "--skip-git-repo-check", "-s", "read-only", "-"],
   "copilot-cli": (prompt, model) => ["-p", prompt, ...(model ? ["--model", model] : []), "--no-ask-user", "--no-auto-update", "--disable-builtin-mcps", "--additional-mcp-config", JSON.stringify(LARES_ONLY), "--available-tools", "lares", "bash", "read_bash", "stop_bash", "--allow-tool", "lares", COPILOT_LARES_SHELL],
 };
 
@@ -284,7 +290,7 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the line names the work and its om renders the card every seat reads; a forge
   // body hears its words before the line, Claude and Codex alike.
-  const turn = `${cap === "copilot-cli" ? `${seed}\n\n` : ""}${(doorsOnly ? readerTurnOf : TURN_OF[cap] ?? readerTurnOf)(prompt, carded ? card : null)}`;
+  const turn = `${cap === "copilot-cli" ? `${seed}\n\n` : ""}${turnOf(cap, prompt, carded ? card : null)}`;
   const argv = doorsOnly ? DOORS_ONLY[cap](turn, model) : held.argv(model);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", wakeSeedOf(cap, seed, prompt, carded)] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `developer_instructions=${JSON.stringify(wakeSeedOf(cap, seed, prompt, carded))}`, ...(doorsOnly || cwd === null ? [] : ["-c", codexTrustOf(cwd)]));
