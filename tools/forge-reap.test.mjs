@@ -300,6 +300,17 @@ test('RED a bench whose head already holds a crest record reads its breath befor
 });
 
 // Live evidence (2026-12-23): four benches whose heads develop carried read `crest ask unsettled` sweep after sweep, beside benches with nothing to ask.
+test('a head refused in a shared batch and landed alone reads landed; CONTROL: one only refused reads refused', async () => {
+  const { crestRecordOf } = await import('./forge-reap.mjs');
+  const sha = 'f'.repeat(40), head = `bench/reap/late.crosses.east@${sha}`;
+  const read = (...fields) => crestRecordOf({ branch: 'bench/reap/late.crosses.east', sha }, '/e', async () => ({ stdout: JSON.stringify({ data: { entries: fields.map((f) => ({ fields: f })) } }) }));
+  const refused = { breath: 'refused', 'caused-by': `bench/kai/kai.breaks.west@${'1'.repeat(40)} ${head}`, why: 'the build refused' };
+  assert.equal((await read(refused, { breath: 'landed', 'caused-by': head })).breath, 'landed');
+  assert.equal((await read(refused)).breath, 'refused');
+  assert.equal(await read(), null);
+});
+
+// Live evidence (2026-12-23), the same sweeps:
 test('a bench with nothing to ask never outruns a crest ask, and an ask that outlives its sweep answers the next one, asked once', async () => {
   const { reap } = await import('./forge-reap.mjs');
   const heads = { quick: 'c'.repeat(40), slow: 'd'.repeat(40), dirty: 'e'.repeat(40) };

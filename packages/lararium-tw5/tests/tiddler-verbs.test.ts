@@ -1636,7 +1636,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
       expect(JSON.stringify(out)).not.toContain(PERSONAL);
       expect(wiki.getTiddler("Hidden Note")!.fields["text"]).toBe("theirs");
     }
-  });
+  }, 30_000); // it boots a wiki per case, near the default limit on a slow runner
 
   test("RED (the relink follows the move): a slot tagged to its own root, and a record tagged to itself, land once under the new title carrying the relinked tag; no record stands again at a title the rename left", async () => {
     const r = await rig();

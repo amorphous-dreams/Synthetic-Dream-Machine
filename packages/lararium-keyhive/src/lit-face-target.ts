@@ -139,7 +139,7 @@ export function namedWorkingOver<Seat extends { readonly realmId: string }>(port
   return async (face, slug, bag) => {
     const seated = await ports.seat(face, slug);
     if (!(await ports.writes(face, slug, seated))) {
-      throw new VerbRefusal("leave-seat-reads-only", `leave-seat-reads-only: face h${face} holds a reader's seat in the wiki ${slug}, so its working layer takes no write from it, and a leave never lands in its personal layer; nothing left. The wiki's owner seats the face as a writer (\`lares wiki share ${slug} write=<face>\`)`);
+      throw new VerbRefusal("leave-seat-reads-only", `leave-seat-reads-only: face h${face} holds no writer's seat in the wiki ${slug}, so its working layer takes no write from it, and a leave never lands in its personal layer; nothing left. The wiki's owner seats the face as a writer (\`lares wiki share ${slug} write=<face>\`)`);
     }
     return ports.open(face, slug, bag, seated.realmId);
   };

@@ -164,6 +164,8 @@ RUN ln -s /app/packages/lares-cli/bin/lares.mjs /usr/local/bin/lares
 # from the image, so an unmounted run reads node:node here, never root-owned. The cache and run classes stand sticky
 # and world-writable for whatever uid the compose `user:` names. The harness composes root their scratch vessels at
 # /state (`LAR_ROOT=/state`), so that mount point stands node-owned for their named volumes too.
+# Any uid crosses /lar to its bound classes: a script above makes the root private to its own uid, and compose may name
+# another (LARES_UID), so the mode stands stated here.
 # THE PŪLAMA'S SOCKET DIRECTORY (/pulama/socket) rides a named volume the vessel and the pūlama share, bound to no host
 # path (docker-compose.surface.yml). A fresh named volume copies its mount point's owner and mode from the image at its
 # first mount, so the image stands it node-owned and sticky, world-writable: the runtime uid compose names (LARES_UID)
@@ -173,6 +175,7 @@ RUN ln -s /app/packages/lares-cli/bin/lares.mjs /usr/local/bin/lares
 # world-writable, for the same first-mount reason as the socket directory; no vessel and no host path reaches it.
 RUN mkdir -p /lar/hearth /lar/sensoriums /lar/config /lar/cache /lar/run /state /workspace /pulama/socket /pulama/device \
  && chown node:node /lar /lar/hearth /lar/sensoriums /lar/config /state /workspace /pulama/socket /pulama/device \
+ && chmod 0755 /lar /lar/hearth /lar/sensoriums /lar/config /state /workspace \
  && chmod 1777 /lar/cache /lar/run /pulama/socket /pulama/device
 VOLUME /lar/hearth
 VOLUME /lar/sensoriums

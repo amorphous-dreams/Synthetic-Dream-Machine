@@ -152,6 +152,6 @@ describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
     const ghost = await bound("delete at a wiki with no seat", lar.cli(["delete", `title=engineer:lar://ghost/${pageOf("d4")}`, "json=false"]), 90_000);
     say("h0 deletes in a wiki the engineer holds no seat in", ghost);
     expect(ghost.code).not.toBe(0);
-    expect(said(ghost)).toMatch(/cross-face-wiki-(unseated|unreached)|votum-bag-unheld|no seat/);
+    expect(said(ghost)).toMatch(/cross-face-wiki-(unseated|unreached)|votum-bag-unheld|leave-seat-reads-only: .*no writer's seat in the wiki ghost/);
   }, 300_000);
 });
