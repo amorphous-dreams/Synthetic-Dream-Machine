@@ -35,6 +35,8 @@ export interface LocalSession {
   switch(target: string): Promise<{ readonly outcome: "switched" | "unchanged"; readonly faceRef: string; readonly generation: number }>;
   /** The face this session wears now, as the vessel answered it. */
   readonly faceRef: string;
+  /** The word that opens this same face again (`h<N>`), as the vessel answered it at the opening; null where it named none. */
+  readonly face: string | null;
   close(): Promise<void>;
 }
 
@@ -133,6 +135,7 @@ export async function openLocalSession(opts: { faceRef: string; hand?: Hand; dat
       return { outcome: answer.outcome, faceRef: answer.faceRef, generation: answer.generation };
     },
     get faceRef() { return bound().faceRef; },
+    face: typeof opened.face === "string" ? opened.face : null,
     cancel: (requestId) => query("session:cancel", requestId),
     async close() {
       if (closed) return;

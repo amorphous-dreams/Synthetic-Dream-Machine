@@ -4,8 +4,9 @@
  * A fake asker stands in for the vessel; nothing here polls on a timer.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { watchLine, type WatchAsk, type WatchDoor } from "../src/commands/watch-line.js";
+import { watchAsker, watchLine, type WatchAsk, type WatchDoor } from "../src/commands/watch-line.js";
 import { OutcomeUnknown } from "../src/local-connector.js";
+import { SessionRefused, type LocalSession } from "../src/session-connector.js";
 import { isCallWord } from "../src/parse-args.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import type { SubmitResult } from "../src/verb-result.js";
@@ -109,6 +110,16 @@ describe("lares watch takes its ask up again", () => {
     expect(inner.calls.map((c) => [c.params["id"], c.params["as-of"]])).toEqual([[undefined, undefined], ["w1", "d1"]]);
     expect(said.filter((l) => l.includes("watch w1") && l.includes("taking the ask up again"))).toHaveLength(1);
     expect(said.some((l) => l.includes("may go unheard"))).toBe(false);
+  });
+
+  test("RED: a line taken up again opens as the face that bound the watch, never as the one worn since, and waits while that face stands dark", async () => {
+    const asked: string[] = [];
+    const answers: Array<() => Promise<LocalSession>> = [];
+    const session = { face: "h0", close: async () => {}, call: async () => ({ status: "done" }) } as unknown as LocalSession;
+    answers.push(async () => session, async () => { throw new SessionRefused("face-dark"); }, async () => session);
+    const door = await watchAsker((faceRef) => { asked.push(faceRef); return answers.shift()!(); }, async () => {});
+    await door.retake();
+    expect(asked).toEqual(["worn", "h0", "h0"]);
   });
 
   test("a loss before any answer, with no until, says a word may go unheard", async () => {
