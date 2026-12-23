@@ -30,6 +30,12 @@ export function familiarMark(title) {
   return m === null ? null : `${m[1]}@lar:///ha.ka.ba/shrine/spirit/${m[1]}/${m[2]}`;
 }
 
+/**
+ * THE STREAM A FAMILIAR'S SESSION SERVES (spirit-streams-hold-parity): its title names the pet and the bearing outright, so its wake
+ * and its end ride the road a summoned body's do, read by the one reader (`summonedOf`). Null where the title names no bearing.
+ */
+export const familiarStream = (title) => { const mark = familiarMark(title); return mark === null ? null : summonedOf({ LARES_SUMMONED: mark }); };
+
 /** The inbox read: every msg whose `msg-to` names this stream (either form), its shrine (either form) or its pet. */
 export function inboxFilter(at) {
   const realm = at.recipe === null ? [] : [`lar://${at.recipe}/${at.shrine.slice("lar:///".length)}`];

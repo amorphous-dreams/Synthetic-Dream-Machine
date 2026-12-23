@@ -225,7 +225,10 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // THE SEAT READS FROM THE WAKE (wake.reads.the-familiar-seat): a summons or a bearing seats an ARM on its stream; no stream seats
   // THE FAMILIAR in the operator's own chat, never the model or the harness. The familiar's card renders at arc unless a hand names
   // the aperture, so it carries the shrine's #/intent and #/kulana whole with the course; a pulse card leaves the intent home.
-  const seat: WakingSeat = summoned === null ? "familiar" : "arm";
+  // A FAMILIAR'S SESSION NAMES ITS BEARING TOO (spirit-streams-hold-parity): its hook speaks the turn (`source=`) beside `bearing=`,
+  // so its stream breathes as any does while the card stays the familiar's.
+  const session = bearing !== null && wordOf(args.options["source"]) !== null && summonedStreamRef(process.env) === null;
+  const seat: WakingSeat = summoned === null || session ? "familiar" : "arm";
   const cardRank: UnfoldRank = seat === "familiar" && !ask.named ? "arc" : ask.rank;
   if (found === null) {
     // No record and no gate: a title's offer prints the starter (it founds nothing), and a precompact hands back no shape.

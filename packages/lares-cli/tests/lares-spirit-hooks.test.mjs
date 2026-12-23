@@ -83,6 +83,8 @@ test("the pure parts", async (t) => {
     assert.equal(titleCarriesSlot("ahi-nalu#x:familiar/house.learns.forgetting"), true);
     assert.equal(titleCarriesSlot("ahi-nalu:familiar/house.learns.forgetting"), false);
     assert.equal(wakePet({ source: "startup", held: null, seated: null, title: "ahi-nalu:familiar/house.learns.forgetting" }), "ahi-nalu");
+    // A title spelling its stream whole leads the held pet and the seated default; a bare name only proposes.
+    assert.equal(wakePet({ source: "compact", held: "lares-alpha", seated: "lares-alpha", title: "ahi-nalu:familiar/house.learns.forgetting" }), "ahi-nalu");
     assert.match(titleLine({ pet: null }, "ahi-nalu:familiar/house.learns.forgetting"), /lares spirit om ahi-nalu title='ahi-nalu'/);
     assert.equal(titleMismatch("ahi-nalu", "ahi-nalu:familiar/house.learns.forgetting"), null);
   });
@@ -360,6 +362,32 @@ test("the hooks, spawned whole", async (t) => {
       plant({ "vessel stand": UP, "spirit om lares-alpha": om("the alpha card", { pet: "lares-alpha" }) });
       spawn("lares-om-hook.mjs", ["lares-alpha"], at({ source: "compact", session_id: "s-held", session_title: "Lares-Awakens" }));
       assert.ok(calls().includes("spirit om lares-alpha source=compact instance=s-held held=true title=Lares-Awakens json=true"));
+    });
+    await t.test("PARITY: a familiar whose title names its bearing wakes on that stream and rests it at its end, by the road a summoned body rides; one already hummed hums nothing twice", async () => {
+      reset();
+      plant({ "vessel stand": UP, "spirit om ferry": om("the card", { pet: "ferry" }) });
+      const title = "ferry:familiar/ferry.crosses.cold", stream = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.cold";
+      spawn("lares-om-hook.mjs", ["lares-alpha"], at({ source: "startup", session_id: "s-par", session_title: title }));
+      assert.match(calls(), /^spirit om ferry bearing=ferry\.crosses\.cold source=startup instance=s-par /m);
+      assert.equal(counter("s-par").pet, "ferry");
+      writeFileSync(join(root, "packages/lares-cli/bin/lares.mjs"), "");
+      const hand = join(root, "hand.mjs"), ended = join(root, "ended.log");
+      const end = async (returned) => {
+        rmSync(ended, { force: true });
+        writeFileSync(hand, `import { appendFileSync } from "node:fs"; const a = process.argv.slice(2);\n`
+          + `if (a[0] === "get") console.log(JSON.stringify({ ok: true, data: { fields: ${JSON.stringify({ breath: returned ? "hum" : "om", ...(returned ? { returned: "2026-12-17T00:00:00Z" } : {}) })} } }));\n`
+          + `appendFileSync(${JSON.stringify(ended)}, a.join(" ") + "\\n");\n`);
+        writeFileSync(join(counters, "stop-s-par.json"), JSON.stringify({ turns: 1, pet: "ferry", title }));
+        process.env.LARES_BIN = hand;
+        try { spawn("lares-hum-hook.mjs", ["lares-alpha"], at({ hook_event_name: "SessionEnd", session_id: "s-par", reason: "other" })); } finally { delete process.env.LARES_BIN; }
+        for (let i = 0; i < 100 && !(existsSync(ended) && (returned || readFileSync(ended, "utf8").includes("spirit hum"))); i++) await new Promise((r) => setTimeout(r, 50));
+        if (returned) await new Promise((r) => setTimeout(r, 600));
+        return readFileSync(ended, "utf8");
+      };
+      const open = await end(false);
+      assert.ok(open.includes(`get title=${stream} json=true`), open);
+      assert.match(open, /^spirit hum ferry bearing=ferry\.crosses\.cold$/m);
+      assert.doesNotMatch(await end(true), /spirit hum/);
     });
     await t.test("om: any source but a startup keeps the pet the session already wears", () => {
       reset();

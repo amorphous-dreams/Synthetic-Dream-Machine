@@ -141,7 +141,7 @@ export function humPlan(input, env, event, { stream = null, pending = 0, summary
     const text = said ?? compactionWords({ trigger: input?.trigger ?? null, before: event === "PreCompact" });
     return { end, argv: ["spirit", "hum", at.pet, "end=compaction", ...instanceOf(input)], words: text };
   }
-  // A STREAM ALREADY RETURNED hums nothing twice; a stream the read never reached still hums (the door refuses a second by name).
+  // A STREAM ALREADY RETURNED hums nothing twice; a stream the read never reached still hums (the door takes a second as one more entry).
   if (stream !== null && typeof stream.returned === "string" && stream.returned.trim() !== "") return null;
   // A WAKE THAT LANDED NOTHING hums so by name (`refused: no door`); a stream the read never reached claims nothing either way.
   // AN ARM'S REPORT IS ITS RETURN (`SubagentStop`, lar:///iris.arm.wakes): the words it handed its parent land in its stream.

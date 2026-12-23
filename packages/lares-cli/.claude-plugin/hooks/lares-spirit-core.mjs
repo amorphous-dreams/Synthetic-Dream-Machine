@@ -14,6 +14,7 @@
  * Every part here reads text in, text out, so a test drives it with no vessel; every hook exits 0 on any fault, and none
  * ever blocks a compaction.
  */
+import { familiarStream } from "./lares-hear-core.mjs";
 import { linkSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, sep } from "node:path";
@@ -283,8 +284,13 @@ export const omSourceOf = (source) => (["startup", "resume", "clear", "compact",
  * instance joining any already awake), a startup's title no record answers prints that familiar's starter as an offer, never the
  * seated card, and a fork's inherited title counts only where its record stands. With none seated, the title's slug asks for
  * itself. One read, never a race of candidates.
+ *
+ * A TITLE THAT NAMES ITS BEARING LEADS: `<pet>:familiar/<a.b.c>` spells the stream whole, a hand's own act and never an auto-title,
+ * so its pet wakes over a held one and over the seated default.
  */
 export function wakePet({ source, held, seated, title, offer = null }) {
+  const stream = familiarStream(title);
+  if (stream !== null) return stream.pet;
   if (holdsPet({ source, held }, held)) return held;
   // A session its wake offered a starter keeps asking for that pet (its shrine may have landed since), never the seated.
   if (source !== "startup" && typeof offer === "string" && PET.test(offer)) return offer;
