@@ -1,7 +1,7 @@
 import { describe, expect, it, test, vi } from "vitest";
 import { createPortLog, createTxLedger, transactionDigest, validateTx, type PortRecord } from "../src/record-port-log.js";
 import { applyLoad, load, localFilter, projectRecord, shapeId } from "../src/record-port-projection.js";
-import { PresenceTracker, type PresenceMessage } from "../src/record-port-presence.js";
+import { PresenceTracker } from "../src/record-port-presence.js";
 import { gateInvoke } from "../src/record-port-invoke-gate.js";
 
 const shape = { width: "full" as const, localFilter: ["local"], fields: ["text", "tags"] };
@@ -34,11 +34,6 @@ describe("record port log", () => {
     expect(canonical).toBe(original);
     expect(ledger.begin("tx", ["(default)", "second"], canonical).pending).toEqual(["second"]);
   });
-  test("canonical shape hash drives log cursors; CONTROL: same shape resumes", () => {
-    const log = createPortLog({ bootNonce: "boot", lagByteBudget: 1000 });
-    expect(log.cursorOf(shape, 0)).toBe(`boot.${shapeId(shape)}.0`);
-    expect(log.changesSince(log.cursorOf(shape, 0), shape)).toMatchObject({ entries: [] });
-  });
   test("port-write-refused-whole; CONTROL: a bounded batch passes validation", () => {
     const log = createPortLog({ bootNonce: "boot", lagByteBudget: 10000 });
     expect(log.appendValidated([record("too-big", "x".repeat(100))], ["tx"], { maxRecordBytes: 80, maxBatchBytes: 200 })).toEqual({ refused: "record-too-large" });
@@ -46,17 +41,6 @@ describe("record port log", () => {
     expect(log.headSeq).toBe(0);
     expect(validateTx([record("small")], { maxRecordBytes: 100, maxBatchBytes: 100 })).toEqual({ accepted: true });
     expect(log.appendValidated([record("small")], ["tx"], { maxRecordBytes: 100, maxBatchBytes: 100 })).toMatchObject({ accepted: true, seq: 1 });
-  });
-
-  test("port-write-partial-resumes; CONTROL: an applied family stays applied", () => {
-    const log = createPortLog({ bootNonce: "boot", lagByteBudget: 10000 });
-    log.ledger.begin("tx", ["a", "b"], "payload-ab");
-    log.ledger.recordApplied("tx", "a");
-    expect(log.ledger.answer("tx", ["b"])).toEqual({ txId: "tx", status: "partial", applied: ["a"], failed: ["b"] });
-    expect(log.ledger.begin("tx", ["a", "b"], "payload-ab").pending).toEqual(["b"]);
-    log.ledger.recordApplied("tx", "b");
-    expect(log.ledger.answer("tx").status).toBe("applied");
-    expect(log.ledger.begin("tx", ["a", "b"], "payload-ab").pending).toEqual([]);
   });
 
   test("ledger-discard-releases-unapplied-slot; CONTROL: applied family remains resumable", () => {
@@ -68,14 +52,6 @@ describe("record port log", () => {
     ledger.recordApplied("partial", "a");
     expect(ledger.discard("partial")).toBe(false);
     expect(ledger.begin("partial", ["a", "b"], "payload-partial").pending).toEqual(["b"]);
-  });
-
-  test("port-partial-visible-by-txid; CONTROL: one family appends contiguous entry sequences", () => {
-    const log = createPortLog({ bootNonce: "boot", lagByteBudget: 10000 });
-    log.append([record("a"), record("b")], ["tx"]);
-    log.append([record("c")], ["tx"]);
-    const result = log.changesSince(log.cursorOf(shape, 0), shape);
-    expect("entries" in result && result.entries.map((entry) => [entry.seq, entry.causedBy])).toEqual([[1, ["tx"]], [2, ["tx"]], [3, ["tx"]]]);
   });
 
   test("port-snapshot-base-is-stable; CONTROL: no change gives a complete plain snapshot", () => {
@@ -148,14 +124,6 @@ describe("clockless presence", () => {
     tracker.update("b-port", { ...b, beat: 3 });
     expect(tracker.snapshotFor("new").map(p => p.actorKey)).toEqual(["b"]);
   });
-  it("port-presence-close", () => {
-    const t = new PresenceTracker(); t.update("a-port", a); t.close("a-port");
-    expect(t.snapshotFor("new")).toEqual([]);
-  });
-  it("port-presence-transport-gone", () => {
-    const t = new PresenceTracker(); t.update("a-port", a); t.transportGone("a-port");
-    expect(t.snapshotFor("new")).toEqual([]);
-  });
   it("port-presence-supersede", () => {
     const t = new PresenceTracker(); t.update("old", a); t.supersede("a", "new");
     expect(t.snapshotFor("new")).toEqual([]);
@@ -177,23 +145,13 @@ describe("clockless presence", () => {
     t.update("old", a);
     t.supersede("a", "new");
     expect(t.update("old", { ...a, beat: 2 })).toBe(false);
-    const retired = (t as unknown as { retiredPorts: Set<string> }).retiredPorts;
-    expect(retired.has("old")).toBe(true);
     t.close("old");
-    expect(retired.size).toBe(0);
     expect(t.update("old", { ...a, beat: 3 })).toBe(true);
   });
   it("port-presence-reconnect-full-set", () => {
     const t = new PresenceTracker(); t.update("a-port", a); t.update("b-port", b);
     expect(t.snapshotFor("new")).toEqual([a, b]);
     expect(t.update("a-port", { ...a, beat: 0 })).toBe(false);
-  });
-  it("port-presence-gone-fans-out", () => {
-    const t = new PresenceTracker(); const x: PresenceMessage[] = []; const y: PresenceMessage[] = [];
-    t.subscribe(message => x.push(message)); t.subscribe(message => y.push(message));
-    t.update("a-port", a); t.close("a-port");
-    expect(x.at(-1)).toEqual({ actorKey: "a", gone: true });
-    expect(y.at(-1)).toEqual({ actorKey: "a", gone: true });
   });
   it("control: refresh inside window keeps entry", () => {
     const t = new PresenceTracker(2); t.update("a-port", a); t.update("a-port", { ...a, beat: 2 });

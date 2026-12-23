@@ -122,6 +122,7 @@ describe("record port handler", () => {
     expect(output.map(message => message.type)).toEqual(["port:changes", "port:changes", "port:written"]);
     expect(output.slice(0, 2).map(message => message.type === "port:changes" ? message.entries.map(entry => [entry.title, entry.causedBy]) : []))
       .toEqual([[["FirstBag", ["two"]]], [["SecondBag", ["two"]]]]);
+    expect(output.flatMap(message => message.type === "port:changes" ? message.entries.map(entry => entry.seq) : [])).toEqual([1, 2]);
     const oneBefore = r.messages.length;
     await r.send(writeMsg("one", "Single"));
     expect(r.messages.slice(oneBefore).filter(message => message.type === "port:changes")).toHaveLength(1);
