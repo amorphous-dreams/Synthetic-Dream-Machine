@@ -8,6 +8,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, ciSweepRead, readCovered, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, BENCH_CUT_REF, memSealDriverOf, weighNetwork, failureSignature, redCrestOf, clearCoveredSweeps } from "./talos-land.mjs";
+import { finishedAnswers } from "./gh-rest.mjs";
 import { distModule } from "./corpus-read.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { NODE_FORGE, benchTitleOf, repoNameOf, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -330,8 +331,8 @@ async function trunkRead(n) {
     if (w.refuse) throw Object.assign(new Error(w.refuse), { stderr: w.refuse });
     return path.includes("/check-runs") ? { total_count: w.checks.length, check_runs: w.checks } : { workflow_runs: w.runs };
   };
-  const detail = async (_branch, sha) => { w.named.push(sha); return { state: "red", why: "failed", failing: [{ job: "Test", steps: ["Typecheck"] }] }; };
-  w.read = (sha, line = new Map()) => ciSweepRead("develop", sha, { tree: root, get, detail, line });
+  const detail = async (_branch, sha) => { w.named.push(sha); return { state: "red", why: "failed", failing: [{ job: "Test", steps: ["Typecheck"] }], names: { state: w.whole ? "read" : "unread", new: ["a"] } }; };
+  w.read = (sha, line = new Map()) => ciSweepRead("develop", sha, { tree: root, get, detail, line, kept: finishedAnswers({ home: root }) });
   w.run = (id, at, conclusion, status = "completed") => ({ id, head_sha: heads[at], status, conclusion, html_url: `https://github.com/o/r/actions/runs/${id}`, event: "workflow_dispatch" });
   return w;
 }
@@ -350,6 +351,22 @@ test("one look answers a whole line: each head reads at its own full run or the 
     assert.equal(w.paths.length, 1, "six heads, one request");
     assert.deepEqual(w.named, [red]);
     assert.notEqual(gaveWay, notes); assert.notEqual(gone, green);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a red run read whole answers every later line from disk; one read in part, or run again, asks afresh", async () => {
+  const w = await trunkRead(1);
+  try {
+    w.runs = [w.run(11, 0, "failure")];
+    await w.read(w.heads[0]); await w.read(w.heads[0]);
+    assert.equal(w.named.length, 2, "a part reading rests nowhere");
+    w.whole = true;
+    const first = await w.read(w.heads[0]);
+    assert.deepEqual(await w.read(w.heads[0]), first);
+    assert.equal(w.named.length, 3);
+    w.runs = [{ ...w.run(11, 0, "failure"), run_attempt: 2 }];
+    await w.read(w.heads[0]);
+    assert.equal(w.named.length, 4);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 

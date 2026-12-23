@@ -23,7 +23,7 @@ import { houseExec as exec } from "./house-ask.mjs";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
 import { CREST_FILTER, isDraft, sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { checkRunsForHead, checkVerdict } from "./ci-verdict.mjs";
-import { curlGet, repoOf, runReading } from "./gh-rest.mjs";
+import { curlGet, finishedAnswers, repoOf, runReading } from "./gh-rest.mjs";
 
 
 /** The tree this walk runs from: the forge's own checkout, built, whose lares CLI already stands on it. */
@@ -466,11 +466,11 @@ export function fullRunOf(runs, sha, contains) {
 /**
  * ONE LOOK ANSWERS THE WHOLE LINE (lar:///ha.ka.ba/kina/stale-sweeps-spend-the-ci-allowance): the first sweep of a line asks GitHub
  * for the trunk's full runs, and every sweep behind it reads that same answer, a refusal among them (`line`, held by `talosWalk`
- * until the line empties). A red pays once for its failing names. Only a head no full run speaks for looks at its own checks: a push
+ * until the line empties). A red pays once for its failing names, ever: a whole reading rests (`finishedAnswers`). Only a head no full run speaks for looks at its own checks: a push
  * whose small checks failed asks for no full run, and a trunk that dispatches none carries its verdict there. Small checks alone
  * never read green.
  */
-export async function ciSweepRead(branch, sha, { tree, get = curlGet, detail = ciRead, line = new Map() } = {}) {
+export async function ciSweepRead(branch, sha, { tree, get = curlGet, detail = ciRead, line = new Map(), kept = finishedAnswers() } = {}) {
   const once = async (key, look) => { if (!line.has(key)) line.set(key, Promise.resolve().then(look)); return line.get(key); };
   try {
     const origin = (await exec("git", ["remote", "get-url", "origin"], { cwd: tree })).stdout.trim();
@@ -494,8 +494,13 @@ export async function ciSweepRead(branch, sha, { tree, get = curlGet, detail = c
     const base = { run: run.databaseId, url: run.url, head: sha };
     if (run.status !== "completed") return { ...base, state: "unread", why: `run ${run.databaseId} still reads ${run.status}` };
     if (run.conclusion === "success") return { ...base, state: "green", why: `run ${run.databaseId} completed success` };
+    const whole = `run-${run.databaseId}-${run.attempt}`;
+    const held = kept.get(whole);
+    if (held) return held;
     const full = await names(sha);
-    return { ...full, url: full.url ?? run.url, run: full.run ?? run.databaseId };
+    const reading = { ...full, url: full.url ?? run.url, run: full.run ?? run.databaseId };
+    if (reading.state === "red" && reading.names?.state === "read") kept.put(whole, reading);
+    return reading;
   } catch (error) {
     const why = lastLine(error);
     return { state: /HTTP 429/.test(why) ? "rate-limited" : "unreadable", why };

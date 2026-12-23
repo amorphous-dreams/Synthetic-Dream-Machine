@@ -1,7 +1,10 @@
 // gh-rest answers ci-verdict's three gh reads over REST, in gh's own field names, with no network here: `get` rides a port.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { repoOf, restSh, jobReading, runReading, annotationsArgs, curlGet } from "./gh-rest.mjs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { askOnce, finishedAnswers, repoOf, restSh, jobReading, runReading, annotationsArgs, curlGet } from "./gh-rest.mjs";
 import { classifyFailure, main } from "./ci-verdict.mjs";
 
 test("the origin names the repository, ssh or https", () => {
@@ -65,4 +68,20 @@ test("a job carries its id (a job's check-run id equals its job id), and its ann
   const sh = restSh((cmd, args) => { if (cmd === "git") return "git@github.com:o/r.git"; throw new Error(`unplanted ${cmd} ${args}`); }, { get: (p) => { asked.push(p); return [note]; } });
   assert.deepEqual(JSON.parse(sh("gh", annotationsArgs(77))), [note]);
   assert.equal(asked[0], "repos/o/r/check-runs/77/annotations?per_page=100");
+});
+
+test("a job's annotations get asked for once, a refusal rests nowhere, and the oldest entries leave first", () => {
+  const home = mkdtempSync(join(tmpdir(), "ci-read-"));
+  try {
+    const asked = []; let refuse = true;
+    const get = askOnce((path) => { asked.push(path); if (refuse) throw new Error("HTTP 429"); return [{ title: path }]; }, finishedAnswers({ home, most: 2 }));
+    const notes = (id) => get(`repos/o/r/check-runs/${id}/annotations?per_page=100`);
+    assert.throws(() => notes(7)); refuse = false;
+    assert.deepEqual(notes(7), notes(7));
+    assert.equal(asked.length, 2);
+    get("repos/o/r/actions/runs/7/jobs"); get("repos/o/r/actions/runs/7/jobs");
+    assert.equal(asked.length, 4, "a rerun gives one run new jobs, so its job list gets asked for each time");
+    notes(8); notes(9); notes(7);
+    assert.equal(asked.length, 7, "7 left when 9 came");
+  } finally { rmSync(home, { recursive: true, force: true }); }
 });
