@@ -108,7 +108,7 @@ export async function settleHomes(core: ProjectorCore, bagId: string, uri: strin
     const base = core.syncedTree.baseAt(syncedTreeKey(bagId, uri), home);
     await captureMoved(core, {
       bagId, uri, path: home, disk: verdict.held, records: recordsHash,
-      base: base !== null ? { disk: base.disk, records: base.records } : null,
+      base,
       ...(verdict.behind ? { behind: true as const } : {}),
     });
   }

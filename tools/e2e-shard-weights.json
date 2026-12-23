@@ -391,7 +391,6 @@
     "tests/place-rotation.test.ts": 10,
     "tests/plane-secrets.test.ts": 1,
     "tests/port-page-real-island.test.ts": 4,
-    "tests/projection-conflict-reaches-the-operator.test.ts": 1,
     "tests/projection-conflict-surfaces.test.ts": 1,
     "tests/projector-meets-a-family-whole.test.ts": 2,
     "tests/pronaos-adapter.test.ts": 1,
