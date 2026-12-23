@@ -519,12 +519,18 @@ describe("a browser device at the floor, then under a joined face", () => {
     expect(await wornOf(control), `no record: the lowest face\n${tail(control)}`).toBe(h0);
   }, 900_000);
 
-  test("F10 — no control record reaches the hearth's plaintext trees after the joins and wears above; CONTROL: those trees hold projected records", () => {
+  test("F10 — no control record reaches the hearth's plaintext trees after the joins and wears above; CONTROL: a record put by hand projects there", async () => {
+    // CONTROL: one plain record crosses to disk, so an empty reading below speaks of the control plane and not of a still projector.
+    const put = await hearth!.cli(["put", "title=lar:///floor.crossing.projects/plain", "text=a plain record"]);
+    expect(put.code, `${put.stderr}\n${put.stdout}`).toBe(0);
     // A checkpoint, a persona act, a cap event, a seal, a binding, an intent or a verb's outcome under an owner root reads as a leak.
     const CONTROL_TITLE = /checkpoint|persona[-_/]?act|cap[-_/]?event|\/seal|binding|intent|outcomes?\/|summons|delegation|\$:\//i;
-    const files = ["faces", "realms"].map((d) => join(hearth!.root, d)).filter((d) => existsSync(d))
+    const projected = (): string[] => ["faces", "realms"].map((d) => join(hearth!.root, d)).filter((d) => existsSync(d))
       .flatMap((d) => readdirSync(d, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && /\.(tid|mem|meta)$/.test(e.name)).map((e) => join(e.parentPath, e.name)));
-    expect(files.length, "the owner roots hold projected records").toBeGreaterThan(0);
+    const plain = (f: string): boolean => f.includes("floor.crossing.projects");
+    for (const end = performance.now() + 30_000; !projected().some(plain) && performance.now() < end;) await new Promise((r) => setTimeout(r, 250));
+    const files = projected();
+    expect(files.some(plain), "the plain record projects").toBe(true);
     const titled = files.map((f) => ({ at: f.slice(hearth!.root.length), title: /^title\s*[:=]\s*"?(.*?)"?$/m.exec(readFileSync(f, "utf8").slice(0, 4000))?.[1] ?? "" }));
     expect(titled.filter(({ at, title }) => CONTROL_TITLE.test(at) || CONTROL_TITLE.test(title))).toEqual([]);
   });

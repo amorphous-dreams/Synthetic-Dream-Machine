@@ -92,6 +92,8 @@ export interface VesselHostEnv {
   readonly keeper?: Promise<MessagePort>;
 }
 
+/** What a founding beside standing faces asks: the new face's own passphrase, and which one the browser keeps. */
+const NEW_FACE_WORDS = "Choose a passphrase for your new face. It opens this face alone. This browser keeps the passphrase it already has, and asks for that one too where the two differ. Nothing here recovers either.";
 const BOOT_READING = { unlock: "opens", "bind-first": "bound", clear: "clear" } as const;
 
 /** Stand the vessel host: one house per store, one session per connected port. */
@@ -179,9 +181,11 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   /** A custody ask through one session's ceremony door: the ceremony offers a passkey route beside the passphrase wherever a passkey pin stands. */
   const askCustodyOf = (conn: Conn, act: string) => async (question: HouseAsk | CustodyAsk | { readonly kind: "clear" }): Promise<CustodyAnswer> => {
     // A house ask names its face; the vessel's own custody asks (its boot, the fleet join) speak for the session's face.
-    const face = "face" in question ? question.face : conn.session?.face ?? null;
+    // A founding beside standing faces binds a face no store names yet, so its ask speaks for none of them.
+    const newFace = question.kind === "bind-first" && !("face" in question) && typeof firstBoot?.foundFace === "object";
+    const face = "face" in question ? question.face : newFace ? null : conn.session?.face ?? null;
     const passkeys = question.kind === "bind-first" ? [] : face === null ? await readBrowserCustodyPasskeys(idbName) : await readFaceCustodyPasskeys(idbName, face);
-    return conn.door.ask({ kind: question.kind, act, words: wordsOf(question), face, passkeys });
+    return conn.door.ask({ kind: question.kind, act, words: newFace ? NEW_FACE_WORDS : wordsOf(question), face, passkeys });
   };
   /** A ward ask: a passphrase alone, for one act, its words named by the ask's kind (`open`, `bind`, `retype`). A declined ask
    *  answers empty, and the ward then refuses `ward-needs-fresh-unlock`. */
