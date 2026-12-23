@@ -228,6 +228,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const args = Object.fromEntries(process.argv.slice(2).map(s => { const i = s.indexOf('='); return [s.slice(0, i), s.slice(i + 1)]; }));
   const root = (process.env.LAR_ROOT ?? '').trim();
   if (root === '') { console.error('porch: HouseRootUnnamed: name the house root: LAR_ROOT=<house> node tools/porch-keeper.mjs'); process.exitCode = 2; }
+  // The keeper's pid on stdout where one stands by the kernel's word, else nothing: the shims' `down` names it (never the pid file alone).
+  else if (process.argv[2] === 'standing') { const at = porchStanding(resolve(root)); if (at.state === 'standing') console.log(at.pid); }
   else if (process.argv[2] === 'stand') {
     const r = await standPorch({ house: resolve(root) });
     if (r.deferred) console.error(`porch: keeper ${r.pid} runs this very raise, so it stands through it; it stands again on the new release once the raise has answered`);
