@@ -76,8 +76,6 @@ export interface WikiGrant {
   readonly place: { readonly key: string; readonly bags: WikiGrantBags };
   /** What the worn face adds. Absent where no face stands: never a fault, and never a wider reach. */
   readonly face?: WikiGrantFace;
-  /** What the Anon floor adds where no face stands and the vessel holds the floor's key. A herm derives none, so its place stands alone. */
-  readonly floor?: WikiGrantBags;
   /** Who the verb presents as. */
   readonly presenter: string;
   /** The asker's hand, as the vessel's door read it. */

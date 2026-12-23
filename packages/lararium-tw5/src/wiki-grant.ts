@@ -3,7 +3,7 @@
  *
  * The daemon wiki decides who may act, and the wiki's own island runs the act. `wikiGrantOf` stands on the daemon's side. It starts
  * from the place: the place's verifier answers for each bag of the wiki's stack. One seat then lays its own answers above: a worn face,
- * beside its Kahu facts and the session's seat, or, with no face, the Anon floor by the floor's key. `wiki-granted-verbs` serves under the whole on the wiki island's side. Both vessels run this road.
+ * beside its Kahu facts and the session's seat; with no face the Anon floor asks as the place. `wiki-granted-verbs` serves under the whole on the wiki island's side. Both vessels run this road.
  */
 import type { WikiGrant, WikiGrantBags, WikiGrantFace, WikiGrantVerdict } from "@lararium/mesh/island-protocol";
 import { isHouseCanonBag, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
@@ -26,12 +26,10 @@ export interface WikiGrantFaceInput extends Pick<VerbContext, "worn"> {
 
 export interface WikiGrantInput extends Pick<VerbContext, "asker"> {
   readonly recipe: WikiRecipe;
-  /** The place's key and its own verifier's answers. That verifier speaks for the place's ground ALONE: a bag a face holds answers no here. */
+  /** The place's key, and the daemon's own answers where no worn face speaks: a bag a face holds answers no here. */
   readonly place: { readonly key: string; readonly cap: Cap };
   /** The face the verb is asked under. Absent, the grant holds the place's reach alone. */
   readonly face?: WikiGrantFaceInput;
-  /** The Anon floor's own answers, handed where no face stands and the vessel holds the floor's key. */
-  readonly floor?: Cap;
   readonly faceRealms?: Readonly<Record<string, string>>;
   readonly realmLabels?: WikiGrant["realmLabels"];
 }
@@ -68,16 +66,16 @@ async function faceLayer(face: WikiGrantFaceInput, wiki: string, stack: readonly
   return { group, under, bags, kahu, ...(worn?.presenter !== undefined ? { worn } : {}) };
 }
 
-/** The grant for one asker in one wiki: the place's reach over the wiki's stack, and above it the worn face's or the Anon floor's. */
+/** The grant for one asker in one wiki: the place's reach over the wiki's stack, and above it the worn face's. */
 export async function wikiGrantOf(input: WikiGrantInput): Promise<WikiGrant> {
-  const { recipe, place, floor, asker, faceRealms, realmLabels } = input;
+  const { recipe, place, asker, faceRealms, realmLabels } = input;
   const stack = recipeFloorStack(recipe);
   const face = input.face ? await faceLayer(input.face, recipe.wikiSlug, stack) : undefined;
   return {
     wiki: recipe.wikiSlug,
     gate: wikiCanonOf(recipe),
     place: { key: place.key, bags: await bagsOf(place.cap, stack) },
-    ...(face ? { face } : floor ? { floor: await bagsOf(floor, stack) } : {}),
+    ...(face ? { face } : {}),
     presenter: input.face?.presenter ?? place.key,
     ...(asker ? { asker } : {}),
     ...(faceRealms ? { faceRealms } : {}),

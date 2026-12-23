@@ -52,7 +52,7 @@ import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX }
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
@@ -242,7 +242,7 @@ import { readLeaseUnderFace, stateLayerOf, type LeaseFrontier } from "./lease-fr
 import { readFace } from "@lararium/mesh/face-reading";
 import { answerDocStoreAsks, announceSlotDoc, announceLiftedDoc } from "@lararium/mesh/sealed-rest";
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
-import { FLOOR_UNKEYED, floorRegistryOf, FloorUnavailable, type FloorRegistry } from "@lararium/mesh/floor-registry";
+import { floorRegistryOf, FloorUnavailable, type FloorRegistry } from "@lararium/mesh/floor-registry";
 import { makeSlotDocResolver, type SlotDocResolver } from "./slot-doc-resolver.js";
 import { lateWords, type LiftRepo } from "./anon-lift.js";
 import { slotAnnouncer } from "./slot-announcer.js";
@@ -277,7 +277,7 @@ import {
 import { seatDutiesAskRefusal } from "@lararium/mesh/seat-duties";
 import { hex as memoryHex } from "@lararium/mesh/crypto";
 import { KeyhiveProvider, PrekeySecretAbsent } from "./keyhive-provider.js";
-import { makeFaceBagDoor, faceOwnerVerifier, placeHeldVerifier, PLACE_HELD_WORKING } from "./face-bag-door.js";
+import { makeFaceBagDoor, faceOwnerVerifier, placeHeldVerifier } from "./face-bag-door.js";
 import { answerKahuaCap } from "./kahua-cap.js";
 import { proposeDraftsToKahua, pageTitleList } from "./kahua-page-propose.js";
 import type { ProviderChunkRest } from "./capability-provider.js";
@@ -569,22 +569,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     else for (const bag of faceBags) await keyhive.registerBag(bag);
     (daemonAuth as { registerBags: readonly string[] }).registerBags = [...daemonAuth.registerBags, ...fresh];
   };
-  // THE PLACE'S GROUND AND THE FLOOR'S, each read off what this vessel holds: its own bags, and the wiki layers its floor registry names.
-  // The herm's layers belong to the place. Under a face only their working layer does, since a face lays its own draft and personal layers there.
-  const placeHolds = async (ctx: IslandContext, bag: string): Promise<boolean> =>
-    isVesselGround(bag) || ((!faceComposed || bag === PLACE_HELD_WORKING) && await floorNames(ctx, HERM_WIKI_SLUG, bag));
-  const floorNames = async (ctx: IslandContext, slug: string, bag: string): Promise<boolean> => {
-    const kind = bag === wikiBagUri(slug) ? "canon" : wikiSlotKindOf(slug, bag);
-    return kind !== null && await floorOf(ctx).get(floorSlotTitle(slug, kind)) !== null;
-  };
-  const groundVerifier = (holds: (bag: string) => boolean | Promise<boolean>): CapabilityVerifier => ({
-    verify: async ({ bagUrl, channel }) => channel === "local" && await holds(bagUrl) ? { ok: true } : { ok: false, reason: "waking-floor: lightAFace" },
-  });
   // THE FACELESS FLOOR'S VERIFIER. No Keyhive stands, so no capability delegates to anybody: the place acts on its own
   // ground. A verb the vessel's own presence channel took (`channel: "local"`) clears on a bag this vessel registered at the
   // floor; every other ask, a peer's or one that names a face's bag, answers the waking-floor refusal.
   const floorBags = new Set<string>(daemonAuth?.registerBags ?? []);
-  const floorVerifier = groundVerifier((bag) => floorBags.has(bag) || isVesselGround(bag));
+  const floorVerifier: CapabilityVerifier = {
+    verify: async ({ bagUrl, channel }) => channel === "local" && (floorBags.has(bagUrl) || isVesselGround(bagUrl))
+      ? { ok: true } : { ok: false, reason: "waking-floor: lightAFace" },
+  };
   let faceLedger: BagDocLedger | null = null;
   // THE CONTENT-KEY HOLDER, seated beside the face identity (sealed-store#/the-store). Bare
   // content keys live in it, in this island's memory alone: no verb answers one, and none crosses the port.
@@ -1930,7 +1922,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         };
         return { faceRealms: (vctx: { readonly presenter?: string }) => read(vctx).own, visits: (vctx: { readonly presenter?: string }) => { const { own: _own, ...visits } = read(vctx); return visits; } };
       })();
-      // WHAT ONE ASK MAY DO IN ONE WIKI (`wiki-grant`). Who asks comes off the vessel's own booking, and each cap reads the ask's own channel.
+      // WHAT ONE ASK MAY DO IN ONE WIKI (`wiki-grant`): what this island's own verifier answers the same asker, bag by bag, and nothing wider.
       // The wiki's island lays the worn face's layers, so a sibling draws no grant there.
       grantOf = async (slug, vctx) => {
         const record = await memeOpts.recipeOf?.(slug) ?? null;
@@ -1938,17 +1930,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const asks = bareKey(vctx.presenter ?? ""), mounted = daemonAuth.atom ? bareKey(daemonAuth.atom.key) : null;
         if (litSiblings.has(asks)) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
         const key = `0x${daemonAuth.placeVerifyingKey}`;
-        const under = (holds: (bag: string) => boolean | Promise<boolean>) => makeCapVerify(groundVerifier(holds), key, vctx.local === true);
+        const worn = mounted !== null && asks === mounted && daemonAuth.personaGroupId;
         const own = faceRealmsNow?.faceRealms(vctx), labels = realmLabels?.();
         return wikiGrantOf({
           recipe: recipeFromRecord(record, slug),
-          place: { key, cap: under((bag) => placeHolds(ctx, bag)) },
-          ...(mounted !== null && asks === mounted && daemonAuth.personaGroupId ? { face: {
-            group: daemonAuth.personaGroupId, under: ctx.repo ? repoReach(ctx.repo, mounted) : null, locked: !providers.has(mounted), presenter: vctx.presenter!, cap: vctx.cap,
+          // Beneath a worn face the place answers by its own key; with none the asker's own answers stand alone.
+          place: { key, cap: worn ? makeCapVerify(intentVerifier ?? undefined, key, vctx.local === true) : vctx.cap },
+          ...(worn ? { face: {
+            group: worn, under: ctx.repo ? repoReach(ctx.repo, mounted) : null, locked: !providers.has(mounted), presenter: vctx.presenter!, cap: vctx.cap,
             ...(kahuReach ? { kahuReach } : {}), ...(vctx.worn ? { worn: vctx.worn } : {}),
           } } : {}),
-          // With no face the Anon floor stands above the place by the floor's own key; a herm derives none and stands no floor.
-          ...(!faceComposed && floorOf(ctx).refusal() !== FLOOR_UNKEYED ? { floor: under((bag) => floorNames(ctx, slug, bag)) } : {}),
           ...(vctx.asker ? { asker: vctx.asker } : {}), ...(own ? { faceRealms: own } : {}), ...(labels ? { realmLabels: labels } : {}),
         });
       };

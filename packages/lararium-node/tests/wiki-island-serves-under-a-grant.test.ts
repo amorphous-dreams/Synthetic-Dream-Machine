@@ -200,9 +200,6 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     expect(working.doc()?.tiddlers?.["FromThePlace"]).toBeDefined();
     // With no face the place writes, under the actor the vessel derives for it.
     expect(A.getAllChanges(working.doc()!).map((c) => A.decodeChange(c).actor)).toContain(PLACE_ACTOR);
-    // The Anon floor stands on the same seat: its layer opens what the floor holds, above the place.
-    const floored = await tw5.wikiGrantOf({ recipe: { wikiSlug: SLUG }, place: placeOf({ [WORKING]: "read" }), floor: capOf({ [PERSONAL]: "read" }) });
-    expect(await place("tiddler-get", { recipe: SLUG, title: "HiddenTiddler" }, floored)).toMatchObject({ tiddler: { bag: PERSONAL } });
     // No reach of its own opens nothing.
     expect((await refusalOf(place("tiddler-get", { recipe: SLUG, title: "WorkingTiddler" }, await placeGrant({})))).message).toBe(`cap-denied: read on ${WORKING} required (waking-floor: lightAFace)`);
     // A face adds its layer above: the place's reach stays beneath it, and a face that turns takes the verbs asked under it alone.

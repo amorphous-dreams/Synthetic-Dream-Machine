@@ -10,19 +10,17 @@
  *        `floor`, then named by a `floor/slot/<slug>/canon` entry of the place's daemon document) in the same act
  *   G2 — a locked floor (`vessel-locked`) still refuses by naming the lift, and writes nothing
  *   G3 — a herm (`floor-unkeyed`: it derives no floor key) still refuses by naming the lift, and registers no floor entry
- *   G4 — a grant by the floor key opens the wiki layers the floor's registry names, to a local ask alone; a herm lays no floor and
- *        its place holds the herm's own layers; a locked floor's refusal keeps its name
  */
 import { describe, test, expect } from "vitest";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { ANSWER_HOME_ID, DAEMON_BAG_ID, recipeUri } from "@lararium/mesh/lar-uris";
+import { ANSWER_HOME_ID, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { answerStore } from "@lararium/mesh/answer-home";
-import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { isVeilBagEntry } from "@lararium/mesh/catalog-view";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
-import { FLOOR_BAG, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { MemoryTiddlerStore, VerbTable } from "@lararium/tw5";
 import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
 
@@ -52,11 +50,9 @@ function floor(floorKey: "stands" | "vessel-locked" | "floor-unkeyed" | undefine
   };
   const registry = new VerbTable();
   const ctx = { composite, answers, ...(floorKey ? { floorKey } : {}), repo, catalogUrl: catalog.url, tw5: {} as never, post: () => {} } as never;
+  operatorDaemonOptions({ daemonAuth: { placeVerifyingKey: PLACE, registerBags: [] } } as never, { docStoreDoor } as never).wireWorkerVerbs?.(registry, ctx);
   const verbCtx = { daemon: {} as never, invocation: { requestId: "r1" } as never, cap: async () => ({ ok: true }) } as never;
-  const opts = operatorDaemonOptions({ daemonAuth: { placeVerifyingKey: PLACE, registerBags: [] } } as never, { docStoreDoor } as never);
-  opts.wireWorkerVerbs?.(registry, ctx);
-  const grant = (slug: string, local = true) => opts.grantOf!(ctx, slug, { ...(verbCtx as object), presenter: `0x${PLACE}`, local } as never);
-  return { repo, catalog, answers, composite, posts, grant, run: (verb: string, args: Record<string, unknown>) => registry.get(verb)!(args, verbCtx) };
+  return { repo, catalog, answers, composite, posts, run: (verb: string, args: Record<string, unknown>) => registry.get(verb)!(args, verbCtx) };
 }
 
 describe("★ the floor's verb gate names the held key, never a seated face ★", () => {
@@ -73,36 +69,6 @@ describe("★ the floor's verb gate names the held key, never a seated face ★"
     expect(tiddlerText(await f.composite.get(floorSlotTitle("tabs", "canon")))).toBe(out.wikiDocUrl);
     expect(floorSlotTitle("tabs", "canon").startsWith(`${DAEMON_BAG_ID}/`)).toBe(true);
     expect(floorSlotTitle("tabs", "canon").startsWith(ANSWER_HOME_ID)).toBe(false);
-    await f.repo.shutdown();
-  });
-
-  test("RED G4 — a verb with no face passes by the floor key, over what the floor holds; a herm's place stands alone", async () => {
-    const ok = (bags: any, bag: string) => [bags[bag].read.ok, bags[bag].admin.ok];
-    const f = floor("stands"), working = wikiSlotUri("tabs", "working");
-    await f.run("init-wiki", { slug: "tabs" });
-    const name = (at: typeof f, slug: string, kind: string) => at.composite.put(mutableLarRecord(floorSlotTitle(slug, kind), { text: "automerge:named" }, "test"), { kind: "lares-verb", requestId: "t" }, { bag: DAEMON_BAG_ID });
-    await name(f, "tabs", "working");
-    const { floor: laid, face, place, presenter } = await f.grant("tabs") as any;
-    expect([face, presenter]).toEqual([undefined, `0x${PLACE}`]);
-    expect([ok(laid, wikiBagUri("tabs")), ok(laid, working), ok(laid, wikiSlotUri("tabs", "personal"))]).toEqual([[true, true], [true, true], [false, false]]);
-    expect([ok(place.bags, wikiBagUri("tabs")), ok(place.bags, FLOOR_BAG)]).toEqual([[false, false], [true, true]]);
-    // CONTROL: an ask that came off no local channel opens nothing, on either layer.
-    const far = await f.grant("tabs", false) as any;
-    expect([far.place.bags, far.floor].flatMap((bags) => Object.values(bags)).filter((v: any) => v.read.ok || v.admin.ok)).toEqual([]);
-
-    const recipe = f.catalog.doc()!.tiddlers[recipeUri("catalog", "tabs")]!;
-    for (const [key, slug, bag, want] of [
-      ["floor-unkeyed", "herm", wikiSlotUri("herm", "working"), { place: [true, true], floor: undefined }],
-      ["floor-unkeyed", "tabs", working, { place: [false, false], floor: undefined }],
-      ["vessel-locked", "tabs", working, { place: [false, false], floor: expect.stringContaining("floor-unavailable: vessel-locked") }],
-    ] as const) {
-      const at = floor(key);
-      at.catalog.change((d) => { d.tiddlers[recipeUri("catalog", slug)] = structuredClone(recipe); });
-      await name(at, slug, "working");
-      const got = await at.grant(slug) as any;
-      expect({ place: ok(got.place.bags, bag), floor: got.floor?.[bag].read.reason }, `${key} ${slug}`).toEqual(want);
-      await at.repo.shutdown();
-    }
     await f.repo.shutdown();
   });
 

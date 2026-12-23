@@ -3,7 +3,7 @@
  *
  * The island delegates `promote`, `retire`, `un-retire` and `purge` back to main (`daemon:delegate-verb`), where the reactors
  * stand. The hand the UDS door read rides beside the delegate, as the island booked it with the exact act (`asker-threads` holds that
- * book): a terminal's (`cli`) delegate lands, a seat's refuses `sense-needs-hand`, and one that carries no hand refuses.
+ * book), while the door still waits: a terminal's (`cli`) delegate lands, a seat's refuses `sense-needs-hand`, and one that carries no hand refuses.
  */
 import { createRequire } from "node:module";
 import { afterEach, expect, test } from "vitest";
@@ -59,7 +59,9 @@ function open() {
   (captureVerbCap().build(<T>() => provider as unknown as T) as VerbContribution)(registry);
   core.mountMainVerbs(registry);
   const say = (msg: unknown): void => { for (const l of [...listeners]) l(msg); };
-  const delegate = async (requestId: string, verb: string, args: Record<string, unknown>, beside: Partial<Parameters<typeof mkDaemonDelegateVerb>[0]> = {}): Promise<{ result?: unknown; error?: string }> => {
+  const delegate = async (requestId: string, verb: string, args: Record<string, unknown>, beside: Partial<Parameters<typeof mkDaemonDelegateVerb>[0]> = {}, gaveUp = false): Promise<{ result?: unknown; error?: string }> => {
+    core.placeVerb({ origin: "channel", verb, args, requestedBy: ATOM, requestId, ...(beside.asker ? { asker: beside.asker } : {}) });
+    if (gaveUp) core.retireAsk(requestId);
     const from = crossed.length;
     say(mkDaemonDelegateVerb({ requestId, verb, args, requestedBy: ATOM, ...beside }));
     for (let i = 0; i < 200; i++) {
@@ -90,9 +92,10 @@ for (const [verb, args] of VERBS) {
 }
 
 /** A one-shot line rides no session, and its hand still reaches the wiki's hand gate; the grant beside it reaches the same handler. */
-test("RED: a one-shot line's wiki-act delegate carries its hand and grant, and no face; CONTROL: one that carries neither reads neither", async () => {
+test("RED: a one-shot line's wiki-act delegate carries its hand and grant, and no face; once the door gave up, neither names a hand; CONTROL: one that carries neither reads neither", async () => {
   const { delegate } = open();
-  const grant = { wiki: "notes" } as never, take = { verb: "shore", args: { op: "remove", uris: ["$:/StoryList"] } };
+  const grant = { wiki: "notes", asker: "cli" } as never, take = { verb: "shore", args: { op: "remove", uris: ["$:/StoryList"] } };
   expect((await delegate("one-shot", "wiki-act", take, { asker: "cli", grant })).result).toEqual({ asker: "cli", worn: null, grant });
+  expect((await delegate("gave-up", "wiki-act", take, { asker: "cli", grant }, true)).result).toEqual({ asker: null, worn: null, grant: { wiki: "notes" } });
   expect((await delegate("bare", "wiki-act", { ...take, asker: "cli", grant })).result).toEqual({ asker: null, worn: null, grant: null });
 });

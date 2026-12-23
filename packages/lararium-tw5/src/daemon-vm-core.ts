@@ -62,6 +62,7 @@ import {
   type IslandMsg_Manifest,
   type IslandGrants,
   type DaemonMsg_DelegateVerb,
+  type WikiGrant,
   type DaemonMsg_ResolveBindingResult,
   type DaemonMsg_WikiSeatsMoved,
   type DaemonMsg_GateVerbResult,
@@ -396,6 +397,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // id (a summons, a replay) wears the face.
   // THE ASKER'S HAND RIDES THE DELEGATE (hitl-reads-a-hand): the vessel's door read it (`cli`, `seat`, …), the island booked it with
   // the exact act (`makeLocalAskBook`), and the island hands it back beside that act alone, session or none.
+  // It holds while the door still waits: this set names those asks, and a delegate that arrives after runs with no hand.
+  const handAsks = new Set<string>();
   const sessionAsks = new Map<string, SessionWorn & { readonly act: string }>();
   /** The delegated runs main still holds, by request id: a withdrawn held ask (`withdrawAsk`) aborts its run's signal here too,
    *  since the island's own abort only drops its pending entry and posts nothing to main. */
@@ -741,6 +744,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       const booked = sessionAsks.get(msg.requestId);
       const worn: SessionWorn | undefined = booked && booked.act === actOf(msg.verb, msg.args) ? { ordinal: booked.ordinal, presenter: booked.presenter, ...(booked.group !== undefined ? { group: booked.group } : {}) } : undefined;
       if (worn) sessionAsks.delete(msg.requestId);
+      const asker = handAsks.has(msg.requestId) ? msg.asker : undefined;
+      const { asker: _hand, ...reach } = msg.grant ?? {};
       const invocationLike = {
         title:       `${DAEMON_BAG_ID}/delegate/${msg.requestId}`,
         requestId:   msg.requestId,
@@ -761,8 +766,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
         registry: _registry!,
         signal:   abort.signal,
         ...(worn ? { wornOf: () => worn, localOf: () => true } : {}),
-        ...(msg.asker ? { askerOf: () => msg.asker } : {}),
-        ...(msg.grant ? { grant: msg.grant } : {}),
+        ...(asker ? { askerOf: () => asker } : {}),
+        ...(msg.grant ? { grant: { ...reach, ...(asker ? { asker } : {}) } as WikiGrant } : {}),
       })).finally(() => { if (delegateAborts.get(msg.requestId) === abort) delegateAborts.delete(msg.requestId); }).then((result) => {
         worker.post(mkDaemonVerbResult({ requestId: msg.requestId, result, touched: takeCallTouches(msg.requestId) ?? {} }));
       }).catch((err: unknown) => {
@@ -893,7 +898,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     lightFace: (entry) => askFace(entry.atom.key, "lit", mkDaemonFaceLit(entry)),
     dropFace: (atomKey) => askFace(atomKey, "dropped", mkDaemonFaceDrop(atomKey)),
     registerFaceBags: (atomKey, bags) => askFace(atomKey, "bags", mkDaemonFaceBags(atomKey, bags)),
-    retireAsk: (requestId: string) => { sessionAsks.delete(requestId); },
+    retireAsk: (requestId: string) => { sessionAsks.delete(requestId); handAsks.delete(requestId); },
     withdrawAsk: (requestId: string) => { worker.post(mkDaemonWithdrawVerb(requestId)); delegateAborts.get(requestId)?.abort(); },
     waits: () => waitsNow(),
     onWaits: (fn: (waits: string | null) => void) => { waitListeners.add(fn); return () => { waitListeners.delete(fn); }; },
@@ -919,6 +924,10 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
         const group = opts.wornGroupOf?.(o.ordinal) ?? null;
         sessionAsks.set(o.requestId, { ordinal: o.ordinal, presenter: o.requestedBy, ...(group !== null ? { group } : {}), act: actOf(o.verb, o.args) });
         if (sessionAsks.size > 4096) sessionAsks.delete(sessionAsks.keys().next().value as string);
+      }
+      if (o.requestId && o.asker) {
+        handAsks.add(o.requestId);
+        if (handAsks.size > 4096) handAsks.delete(handAsks.values().next().value as string);
       }
       // THE SESSION'S FACE RIDES THE ACT INTO THE ISLAND: the ordinal, the presenter its door verified, and the group the
       // vessel's worn face maps the ordinal to. Booked the same way as the delegate's worn face above.

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FACE_LANE_VERBS, FACE_NEUTRAL_VERBS, operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
-import { VerbDispatcher, VerbTable } from "@lararium/tw5";
+import { makeCapVerify, VerbDispatcher, VerbTable } from "@lararium/tw5";
 import * as ed25519 from "@noble/ed25519";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { realmFeedAskImage, signFaceLeafBond } from "@lararium/mesh/face-leaf-bond";
@@ -85,7 +85,6 @@ test("RED: the daemon's fence answers before any grant gets built; the mounted f
   seatRepoReach(ctx.repo, "life-1");
   const catalog = await ctx.repo.find(ctx.catalogUrl);
   for (const slug of ["notes", "herm"]) catalog.change((d: LarDoc) => { d.tiddlers[recipeUri("catalog", slug)] = storedLarRecord(recipeUri("catalog", slug), { "bag-stack": wikiBagUri(slug) }, "test"); });
-  for (const kind of ["working", "draft"]) await composite.put(mutableLarRecord(floorSlotTitle("herm", kind), { text: "automerge:named" }, "test"), { kind: "lares-verb", requestId: "t" }, { bag: DAEMON_BAG_ID });
   const crossed: Array<{ args: unknown; asker?: unknown; grant?: any }> = [], built: string[] = [];
   const dispatcher = (local: boolean) => new VerbDispatcher({ daemon: composite, registry, verifier: kh, localOf: () => local, askerOf: () => "cli",
     grantOf: (slug: string, context: never) => { built.push(slug); return opts.grantOf!(ctx, slug, context); },
@@ -101,22 +100,41 @@ test("RED: the daemon's fence answers before any grant gets built; the mounted f
   expect({ args, asker }).toEqual({ args: claims, asker: "cli" });
   expect(grant).toMatchObject({ wiki: "notes", presenter: mounted, asker: "cli", face: { group: expect.any(String), under: expect.stringContaining("life-1") } });
   expect(structuredClone(grant)).toEqual(grant);
-  // The place speaks for its own ground alone: it opens the floor bag, and never the wiki's layers a face holds.
-  expect(grant.place.bags[FLOOR_BAG].read.ok).toBe(true);
-  expect(Object.entries(grant.place.bags).filter(([bag, v]: any) => bag.includes("notes") && (v.read.ok || v.admin.ok))).toEqual([]);
-  expect(grant.floor).toBeUndefined();
-  // A label off the vessel's channel names no face, so the place stands alone; a wiki no recipe names draws no grant.
-  await dispatcher(true).routeGranted(ask("persona"), "notes");
-  expect(crossed[1]!.grant).toMatchObject({ presenter: grant.place.key });
-  expect(crossed[1]!.grant.face).toBeUndefined();
-  // The herm's working layer stays the place's under a face; the draft its island lays there belongs to the face.
-  await dispatcher(true).routeGranted(ask(mounted), "herm");
-  const herm = crossed[2]!.grant.place.bags;
-  expect([herm[wikiSlotUri("herm", "working")].admin.ok, herm[wikiSlotUri("herm", "draft")].read.ok]).toEqual([true, false]);
   // The wiki's island lays the worn face's layers, so a sibling's own session passes the fence and still draws no grant.
   await expect(dispatcher(true).routeGranted({ ...(ask(sibling) as object), face: "proof-session" } as never, "notes")).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
-  expect(crossed).toHaveLength(3);
+  expect(crossed).toHaveLength(1);
   await expect(dispatcher(true).routeGranted(ask(mounted), "nowhere")).rejects.toMatchObject({ reason: "wiki-unreached" });
+});
+
+test("RED: the grant opens what the daemon's own door opens the same asker, bag by bag, and nothing wider", async () => {
+  const { opts, kh, ctx, mounted, composite } = await standTwoFaces();
+  seatRepoReach(ctx.repo, "life-1");
+  const catalog = await ctx.repo.find(ctx.catalogUrl);
+  for (const slug of ["notes", "herm"]) {
+    catalog.change((d: LarDoc) => { d.tiddlers[recipeUri("catalog", slug)] = storedLarRecord(recipeUri("catalog", slug), { "bag-stack": wikiBagUri(slug) }, "test"); });
+    // The floor's registry names every layer, and a name there opens none: the door's verifier alone does.
+    for (const kind of ["canon", "working", "draft"] as const) await composite.put(mutableLarRecord(floorSlotTitle(slug, kind), { text: "automerge:named" }, "test"), { kind: "lares-verb", requestId: "t" }, { bag: DAEMON_BAG_ID });
+  }
+  // The same vessel with no face standing: its floor holds one wiki's draft layer.
+  const place = `0x${"a".repeat(64)}`, draft = wikiSlotUri("notes", "draft");
+  const bare = operatorDaemonOptions({ daemonAuth: { placeVerifyingKey: place.slice(2), registerBags: [draft] } } as never);
+  bare.wireWorkerVerbs!(new VerbTable(), ctx);
+  const vessels = { faced: [opts, kh], bare: [bare, await bare.verifierFactory!(ctx)] } as const;
+  const opened: string[] = [];
+  for (const [vessel, who, local] of [["faced", mounted, true], ["faced", mounted, false], ["faced", "persona", true], ["bare", place, true], ["bare", "persona", true], ["bare", place, false]] as const) {
+    const [at, door] = vessels[vessel], cap = makeCapVerify(door as never, who, local);
+    for (const slug of ["notes", "herm"]) {
+      const grant = await at.grantOf!(ctx, slug, { cap, presenter: who, local, invocation: { requestId: "r1", action: "tiddler-get", args: {} } } as never);
+      for (const bag of Object.keys(grant.place.bags)) for (const access of ["read", "admin"] as const) {
+        const row = `${vessel} ${who === mounted ? "face" : who === place ? "place" : who} ${local ? "here" : "afar"}: ${access} ${bag}`;
+        const granted = [grant.face?.bags, grant.place.bags].some((bags) => bags?.[bag]?.[access].ok);
+        expect(granted, row).toBe((await cap(access, bag)).ok);
+        if (granted) opened.push(row);
+      }
+    }
+  }
+  expect(opened).toEqual(expect.arrayContaining([`faced face here: admin ${wikiSlotUri("herm", "working")}`, `bare place here: admin ${draft}`, `bare place here: read ${FLOOR_BAG}`]));
+  expect(opened.filter((row) => row.startsWith("faced persona") || row.startsWith("bare place afar"))).toEqual([]);
 });
 
 const SEALED = ["sealed-seal", "sealed-open", "sealed-reading", "sealed-choose-head", "sealed-hand-over", "sealed-admit", "sealed-parcels", "sealed-receive", "sealed-serve", "sealed-memory-cut", "sealed-memory-door", "sealed-memory-import", "sealed-rolls", "seat-duties"];
