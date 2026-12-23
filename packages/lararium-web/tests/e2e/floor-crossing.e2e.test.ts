@@ -117,7 +117,7 @@ async function awaitLive(page: Page): Promise<void> {
 /**
  * THE DEVICE JOINS THE HEARTH'S FACE `face` through the fleet-join door, as a person pastes each carriage at the admit panel:
  * the hearth offers, the page mints its request, the hearth answers, and the page lands the answer and stands live again,
- * wearing the face it just joined. Answers the offer's file (its `personaGroup` names the face).
+ * wearing the face it just joined. The first join (h0) reloads the page between its request and its answer. Answers the offer's file (its `personaGroup` names the face).
  */
 async function joinFace(page: Page, face: number): Promise<string> {
   const offerFile = join(scratch, `offer-h${face}.json`), requestFile = join(scratch, `request-h${face}.json`), answerFile = join(scratch, `answer-h${face}.json`);
@@ -136,10 +136,17 @@ async function joinFace(page: Page, face: number): Promise<string> {
   }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<{ refused?: string; request?: string }>);
   expect(minted.refused, tail(page)).toBeUndefined();
   writeFileSync(requestFile, minted.request!);
+  if (face === 0) {
+    // THE PAGE GOES BEFORE THE ANSWER COMES: the join waits, in the page's own words, and the answer lands in the page after it.
+    await page.reload();
+    await awaitLive(page);
+    await page.locator('#join-waiting [data-lar-join="answer"]').waitFor({ timeout: WAIT });
+  }
   const answered = await hearth!.cli(["fleet", "join", "answer", requestFile, `sync-url=${relayOfBanner()}`, `out=${answerFile}`]);
   expect(answered.code, `${answered.stderr}\n${answered.stdout}`).toBe(0);
   const back = await hearth!.cli(["wear", "0", "yes=true"]);
   expect(back.code, `${back.stderr}\n${back.stdout}`).toBe(0);
+  await openConsole(page);
   await page.evaluate(() => { (globalThis as { __beforeLand?: boolean }).__beforeLand = true; });
   await page.locator("#admit-paste").fill(readFileSync(answerFile, "utf8"));
   await page.locator("#admit-apply").click();
@@ -293,32 +300,12 @@ describe("a browser device at the floor, then under a joined face", () => {
 
   test("F5 — a joined face crosses the hearth's sovereign gate under its own scoped key", async () => {
     const page = faceless!;
-    const offerFile = join(scratch, "offer.json"), requestFile = join(scratch, "request.json"), answerFile = join(scratch, "answer.json");
-    const offered = await hearth!.cli(["fleet", "join", "offer", `out=${offerFile}`]);
-    expect(offered.code, offered.stderr).toBe(0);
-    await openConsole(page);
-    await page.locator("#admit-paste").fill(readFileSync(offerFile, "utf8"));
-    await page.locator("#admit-apply").click();
-    const minted = await page.waitForFunction(() => {
-      const s = document.querySelector("#admit-status")?.textContent ?? "";
-      if (s.startsWith("✗")) return { refused: s };
-      return s.startsWith("✓ request minted") ? { request: (document.querySelector("#admit-paste") as HTMLTextAreaElement).value } : false;
-    }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<{ refused?: string; request?: string }>);
-    expect(minted.refused, tail(page)).toBeUndefined();
-    writeFileSync(requestFile, minted.request!);
-    const relay = relayOfBanner();
-    const answered = await hearth!.cli(["fleet", "join", "answer", requestFile, `sync-url=${relay}`, `out=${answerFile}`]);
-    expect(answered.code, answered.stderr).toBe(0);
-    const answer = JSON.parse(readFileSync(answerFile, "utf8")) as { carriage: { gatePin: { signingKey: string; tier: string } } };
+    await joinFace(page, 0);
+    const answer = JSON.parse(readFileSync(join(scratch, "answer-h0.json"), "utf8")) as { carriage: { gatePin: { signingKey: string; tier: string } } };
     expect(answer.carriage.gatePin.tier).toBe("sovereign");
     pinnedGate = answer.carriage.gatePin.signingKey;
     // The standing hearth's gate binds the device off the issued book the answer noted, with no restart: the answer's
     // refold resweeps its gates.
-    await page.evaluate(() => { (globalThis as { __beforeLand?: boolean }).__beforeLand = true; });
-    await page.locator("#admit-paste").fill(readFileSync(answerFile, "utf8"));
-    await page.locator("#admit-apply").click();
-    await page.waitForFunction(() => (globalThis as { __beforeLand?: boolean }).__beforeLand !== true, undefined, { timeout: WAIT, polling: 250 }).catch(() => null);
-    await awaitLive(page);
     const at = await awaitStanding(page, "connected");
     expect(at.standing, `${at.text}\n${tail(page)}`).toBe("connected");
     expect(at.gateKey).toBe(pinnedGate);
@@ -331,7 +318,7 @@ describe("a browser device at the floor, then under a joined face", () => {
   test("F6r — THE FIRST PLAIN RELOAD AFTER A FLEET JOIN: the page reloads with no admit in hand, unlocks by its own ceremony, and the vessel stands again wearing the joined face", async () => {
     const page = faceless!;
     type Read = { ok: boolean; data?: { vessel?: { faces?: { worn?: string | null } } } };
-    const h0 = (JSON.parse(readFileSync(join(scratch, "offer.json"), "utf8")) as { personaGroup?: string }).personaGroup ?? "";
+    const h0 = (JSON.parse(readFileSync(join(scratch, "offer-h0.json"), "utf8")) as { personaGroup?: string }).personaGroup ?? "";
     const from = consoles.get(page)?.length ?? 0;
     await page.reload();
     await awaitLive(page);
@@ -375,7 +362,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     type Read = { ok: boolean; data?: { vessel?: { session?: { admission?: string; face?: string | null } | null; faces?: { joined?: ReadonlyArray<{ personaGroup: string }>; worn?: string | null; siblings?: ReadonlyArray<{ group: string; relation: string | null; session: boolean }> } } } };
     const readOf = (p: Page): Promise<Read> => p.evaluate(() => (window as unknown as { lares: (...a: string[]) => Promise<Read> }).lares("vessel", "read"));
     const groupOf = (file: string): string => (JSON.parse(readFileSync(file, "utf8")) as { personaGroup?: string }).personaGroup ?? "";
-    const h0 = groupOf(join(scratch, "offer.json")), h1 = groupOf(offerFile);
+    const h0 = groupOf(join(scratch, "offer-h0.json")), h1 = groupOf(offerFile);
     expect(h0 !== "" && h1 !== "" && h0 !== h1, "the two offers name two face groups").toBe(true);
     // The landing tab wears the face it just joined, and its vessel names both faces joined here.
     const first = await readOf(page);
@@ -427,7 +414,7 @@ describe("a browser device at the floor, then under a joined face", () => {
 
     // THE THIRD FACE JOINS: the landing tab wears h2, and the vessel names all three faces joined here.
     const h2 = groupOf(await joinFace(page, 2));
-    const h0 = groupOf(join(scratch, "offer.json")), h1 = groupOf(join(scratch, "offer-h1.json"));
+    const h0 = groupOf(join(scratch, "offer-h0.json")), h1 = groupOf(join(scratch, "offer-h1.json"));
     expect(new Set([h0, h1, h2]).size, "the three offers name three face groups").toBe(3);
     await settle(h2);
     const joined = await lares<Read>(page, "vessel", "read");
@@ -483,7 +470,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     type Read = { ok: boolean; data?: { vessel?: { session?: { admission?: string; face?: string | null } | null; faces?: { worn?: string | null } } } };
     const lares = <T = Answer>(p: Page, ...argv: string[]): Promise<T> => p.evaluate((words) => (window as unknown as { lares: (...a: string[]) => Promise<unknown> }).lares(...words), argv) as Promise<T>;
     const groupOf = (file: string): string => (JSON.parse(readFileSync(file, "utf8")) as { personaGroup?: string }).personaGroup ?? "";
-    const h0 = groupOf(join(scratch, "offer.json")), h1 = groupOf(join(scratch, "offer-h1.json"));
+    const h0 = groupOf(join(scratch, "offer-h0.json")), h1 = groupOf(join(scratch, "offer-h1.json"));
     /** Each ceremony window the context opens (the unlock's own document): a wear opens none. */
     let asks = 0;
     ctx.on("page", (p) => { void p.waitForURL((u) => u.pathname === "/ceremony.html", { timeout: WAIT }).then(() => { asks++; }, () => {}); });

@@ -477,7 +477,7 @@ function jsonRecordCodec(check: (value: unknown) => boolean, name: string): Reco
 const pendingCodec = jsonRecordCodec((v) => {
   const p = v as { offer?: { kind?: unknown }; request?: { kind?: unknown }; sealSecret?: unknown; landed?: unknown } | null;
   return !!p && p.offer?.kind === "fleet-join-offer" && p.request?.kind === "fleet-join-request"
-    && typeof p.sealSecret === "string" && /^[0-9a-f]+$/.test(p.sealSecret) && (p.landed === undefined || p.landed === true);
+    && typeof p.sealSecret === "string" && /^[0-9a-f]+$/.test(p.sealSecret) && (p.landed === undefined || (p.landed as { kind?: unknown } | null)?.kind === "fleet-join-answer");
 }, "fleet join pending");
 const walkCodec = jsonRecordCodec(isWalkRecord, "walk");
 

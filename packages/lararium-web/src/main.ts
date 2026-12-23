@@ -32,6 +32,7 @@ import { OPFS_HOLD_LOCK, RESET_CHANNEL } from "./ceremony-protocol.js";
 import { OPFS_RELEASE } from "@lararium/browser/opfs-hold";
 import { originAskRecord } from "./ceremony/reset-core.js";
 import { standResetTab } from "./reset-tab.js";
+import { paintJoinsWaiting, type JoinWaitingDoors } from "./fleet/join-waiting.js";
 import type { GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { LAR_WHOLE_VALUE_MAX_CHARS } from "@lararium/mesh/lar-camera";
 import { readFloorCardCarriage, readHearthFloorCard } from "@lararium/mesh/hearth-floor-pins";
@@ -189,21 +190,33 @@ async function readFloor(read: FloorReader): Promise<void> {
 const projectionSink = createProjectionSink($("projection"), { inputMaxChars: LAR_WHOLE_VALUE_MAX_CHARS, addressBar: true });
 
 /**
- * The tab-local hand-off the fleet-join landing writes: a carriage waiting for the boot that consumes it.
- * The admit enters the vessel at the identity seat — before the PersonaGroup, the relay caps, and the
- * Handle stand — so a landed admission re-enters through boot rather than reaching behind a live cap stack. This page performs that re-entry itself; the human pastes and taps.
- *
- * The stash rides sessionStorage, never the URL. sessionStorage closes with the tab,
- * and this read REMOVES the entry — the carriage exists for exactly one boot. The vessel worker parses it.
+ * THE ACT TO FINISH A JOIN, carried across one boot: the name of the face to open, and nothing else. The admit enters the vessel
+ * at the identity seat, before the PersonaGroup, the relay caps and the Handle stand, so a landed join re-enters through boot.
+ * The answer itself rests in the vessel's own custody until the face stands, so a boot that stops costs the person nothing: the
+ * read here removes the act, and the next plain load stands where this browser stood before, with the join still waiting.
  */
-const ADMIT_STASH_KEY = "lares:admit-carriage";
-function takeStashedAdmit(): string | null {
-  let carriage: string | null = null;
-  try { carriage = sessionStorage.getItem(ADMIT_STASH_KEY); } catch { return null; }
-  if (!carriage) return null;
-  try { sessionStorage.removeItem(ADMIT_STASH_KEY); } catch { /* the read already holds the bytes */ }
-  return carriage;
+const FINISH_JOIN_KEY = "lares:finish-join";
+function takeFinishJoin(): string | null {
+  try {
+    const face = sessionStorage.getItem(FINISH_JOIN_KEY);
+    if (face) sessionStorage.removeItem(FINISH_JOIN_KEY);
+    return face || null;
+  } catch { return null; }
 }
+/** Boot again to finish the join that waits for `face`. */
+function finishJoin(face: string): void {
+  try { sessionStorage.setItem(FINISH_JOIN_KEY, face); }
+  catch {
+    $("admit-status").textContent = "✗ this browser withholds sessionStorage, so the page cannot carry the act across its reload. The answer stays kept here.";
+    $("admit-status").className = "err";
+    return;
+  }
+  location.reload();
+}
+/** The joins that wait in this browser, as the vessel last named them, painted with the acts a standing vessel offers. */
+let joinsWaiting: NonNullable<VesselStatus["joins"]> = [];
+let joinDoors: JoinWaitingDoors | null = null;
+const paintJoins = (): void => paintJoinsWaiting($("join-waiting"), joinsWaiting, joinDoors);
 
 /**
  * The place AID a person handed across apart from the floor card, kept per origin so the next arrival anchors without handing it
@@ -291,7 +304,7 @@ function fleetJoinFileOf(text: string): { readonly kind: "fleet-join-offer" | "f
  * Mount the identity + admit surface: this vessel names its own key, writes the command that starts a fleet join,
  * and takes the files back as pastes. THE FLEET-JOIN DOOR: the root holder's offer pastes in, and this browser
  * answers with its request (its face-scoped keys mint here); the root holder's answer pastes in, and this browser
- * lands it and re-enters boot on the admit it carried. The paste box reads a fleet-join offer or answer only.
+ * lands it, keeps it, and re-enters boot on it. The paste box reads a fleet-join offer or answer only.
  *
  * The alternative path costs a human a devtools console on a phone. The key, the command, and the door
  * all live on the page instead — the vessel says the one thing only it holds, and reads back the one
@@ -335,15 +348,6 @@ function mountAdmitSurface(verifyingKeyHex: string, vessel: VesselPort): void {
   }
 
   if (!paste || !apply) return;
-  const stashAndReboot = (carriage: string): void => {
-    try { sessionStorage.setItem(ADMIT_STASH_KEY, carriage); }
-    catch {
-      statusEl.textContent = "✗ this browser withholds sessionStorage — the admit cannot reach boot here.";
-      statusEl.className = "err";
-      return;
-    }
-    location.reload();
-  };
   apply.addEventListener("click", () => {
     const file = fleetJoinFileOf(paste.value);
     if (file) {
@@ -372,8 +376,7 @@ function mountAdmitSurface(verifyingKeyHex: string, vessel: VesselPort): void {
           statusEl.textContent = `✓ answer landed — signed by ${landed.signerDid.slice(0, 12)}… · re-entering boot`;
           statusEl.className = "ok";
           paste.value = "";
-          vessel.selectFace(landed.face);
-          stashAndReboot(landed.carriage);
+          finishJoin(landed.face);
         } catch (err) {
           statusEl.textContent = err instanceof VesselRefused && err.refusal !== undefined ? `✗ refused — ${err.message}` : `✗ ${String(err)}`;
           statusEl.className = "err";
@@ -420,19 +423,26 @@ function mountFoundingDoor(): void {
 
 /** The relay this page dials, once its arrival probe answered: null names a local boot. */
 let dialledRelay: string | null = null;
-let pendingAdmit: string | null = null;
+/** The face whose join this page took up and has not yet seen stand (a boot retry carries it). */
+let pendingJoin: string | null = null;
 /** A founding ask this page took off its stash and has not yet seen stand (a boot retry carries it). */
 let pendingFounding: FoundingAsk | null = null;
 /** This tab's place among the origin's tabs: stood once per page, before the first lead or follow. */
 let floorTab: ReturnType<typeof standFloorTab> | null = null;
 function offerBootRetry(): void {
   if (document.getElementById("retry-unlock")) return;
-  const button = document.createElement("button");
-  button.id = "retry-unlock";
-  button.type = "button";
-  button.textContent = "Unlock and retry";
-  button.addEventListener("click", () => { button.remove(); void bootVessel(); });
-  $("status").insertAdjacentElement("afterend", button);
+  const offer = (id: string, text: string, act: () => void): void => {
+    const button = document.createElement("button");
+    button.id = id;
+    button.type = "button";
+    button.textContent = text;
+    button.addEventListener("click", () => { button.remove(); act(); });
+    $("status").insertAdjacentElement("afterend", button);
+  };
+  // THE WAY BACK FROM A JOIN THAT DID NOT OPEN: a plain load carries no act to finish it, so this browser opens as it stood
+  // before the answer, its paste box with it, and the join goes on waiting.
+  if (pendingJoin !== null) offer("leave-join", "Open this browser without finishing the join", () => { location.reload(); });
+  offer("retry-unlock", "Unlock and retry", () => { void bootVessel(); });
 }
 
 async function probeArrivalWithLocalButton(): Promise<string | undefined> {
@@ -447,7 +457,7 @@ async function probeArrivalWithLocalButton(): Promise<string | undefined> {
 }
 
 async function bootVessel(): Promise<void> {
-  document.getElementById("retry-unlock")?.remove();
+  for (const id of ["retry-unlock", "leave-join"]) document.getElementById(id)?.remove();
   const phasesEl = $("phases");
   phasesEl.replaceChildren();
   pageReadings.restartPhases();
@@ -468,9 +478,9 @@ async function bootVessel(): Promise<void> {
   const { floor, anchor: floorAnchor } = keptFloorOf({ card: keptFloorCard(), anchor: keptFloorAnchor() }, readHearthFloorCard);
   mountFloorCarriageDoor();
   mountInviteDoor();
-  // The fleet-join landing stashes the admit it carried; this boot takes it and the vessel opens on it.
-  const admit = pendingAdmit ?? takeStashedAdmit();
-  pendingAdmit = admit;
+  // The person's act to finish a join, taken for this boot: the vessel opens that face on the answer it keeps.
+  const joining = pendingJoin ?? takeFinishJoin();
+  pendingJoin = joining;
   // The founding door stashed its ask; this boot takes it and the vessel founds a face over its floor.
   const foundingAsk = pendingFounding ?? takeStashedFounding();
   pendingFounding = foundingAsk;
@@ -512,7 +522,7 @@ async function bootVessel(): Promise<void> {
       "         To cross: open the page a hearth's banner prints (the hearth's own origin answers with its relay); this device stands at its floor, and a face joins it by the fleet-join door.",
     );
   }
-  const boot = { paint, relayUrl, floor, floorAnchor, admit, founding, foundingAsk, genesisCasBaseUrl, genesisSeed: served.seed as GenesisSeed };
+  const boot = { paint, relayUrl, floor, floorAnchor, joining, founding, foundingAsk, genesisCasBaseUrl, genesisSeed: served.seed as GenesisSeed };
   const broker = await ceremonyBroker;
   if ("refusal" in broker || !navigator.locks) { await lead(boot); return; }
   if (floorTab) {
@@ -678,8 +688,8 @@ function seedRestLine(status: VesselStatus): { readonly text: string; readonly o
 }
 
 async function lead(boot: { paint: (p: string) => void; relayUrl: string | undefined; floor: ReturnType<typeof keptFloorOf>["floor"]; floorAnchor: ReturnType<typeof keptFloorOf>["anchor"];
-  admit: string | null; founding: boolean; foundingAsk: FoundingAsk | null; genesisCasBaseUrl: string; genesisSeed: GenesisSeed }, port?: MessagePort): Promise<void> {
-  const { paint, relayUrl, floor, floorAnchor, admit, founding, foundingAsk, genesisCasBaseUrl, genesisSeed } = boot;
+  joining: string | null; founding: boolean; foundingAsk: FoundingAsk | null; genesisCasBaseUrl: string; genesisSeed: GenesisSeed }, port?: MessagePort): Promise<void> {
+  const { paint, relayUrl, floor, floorAnchor, joining, founding, foundingAsk, genesisCasBaseUrl, genesisSeed } = boot;
   // THE CLOSURE VERIFIES BEFORE THE FIRST VESSEL WORKER LOADS a byte of it (`keeperBesidePage`).
   if (!port) { keeperBesidePage(); await keeperBundle; vesselStood(); }
   $("mirror").setAttribute("data-lar-tab", port ? "follower" : "owner");
@@ -703,6 +713,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     onStatus: (status) => {
       if (status.rest) paintRest(document, status.rest);
       if (status.vessel) opened(status.vessel);
+      if (status.joins) { joinsWaiting = status.joins; paintJoins(); }
       // THE FACE'S LAST SESSION CLOSED (this page left) AND THE VESSEL RESTS AT ITS FLOOR: a page the browser restores from its
       // back-forward cache holds a session that stands closed, so it boots afresh and asks for its unlock again.
       if (status.floor === "floor" && openedYet) window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); }, { once: true });
@@ -723,10 +734,12 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     ...(relayUrl ? { relayUrl } : {}),
     ...(floor ? { floorCard: floor.text } : {}),
     ...(floorAnchor ? { floorAnchor } : {}),
-    ...(admit ? { admitCarriage: admit } : {}),
+    ...(joining ? { finishJoin: joining } : {}),
     // THE FOUNDING ACT ASKS FOR A FACE: the page's own door (the identity panel's button) carries the ask; a bare arrival stands the veil floor.
     ...(founding ? { foundFace: true as const } : {}),
   });
+  joinDoors = null;
+  paintJoins();
   const outcome = await Promise.race([stood.then((v) => ({ kind: "stood" as const, v })), stopped.then((e) => ({ kind: "ended" as const, e }))]);
   if (outcome.kind === "ended") {
     // A leader whose vessel refused to open keeps the lead (no other tab could open the store either) and offers the retry; its
@@ -741,7 +754,13 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   if (__LAR_WALK_DOOR__) (window as Window & { __larRestartDaemonIsland?: (reason: string) => Promise<{ restarts: number; leg: string }> }).__larRestartDaemonIsland = (reason: string) => vessel.restartDaemonIsland(reason);
   // and the walk's ward act: one ward act over `bytes`, its passphrase asked through the ceremony like every ward act.
   if (__LAR_WALK_DOOR__) (window as Window & { __larWalkWardAct?: (bytes: number[]) => Promise<{ key: string; signature: string }> }).__larWalkWardAct = (bytes: number[]) => vessel.walkWardAct(Uint8Array.from(bytes));
-  pendingAdmit = null;
+  pendingJoin = null;
+  joinDoors = {
+    paste: () => { const toggle = document.getElementById("lar-console-toggle") as HTMLInputElement | null; if (toggle) toggle.checked = true; $("admit-paste").focus(); },
+    finish: finishJoin,
+    abandon: vessel.joinAbandon,
+  };
+  paintJoins();
   pendingFounding = null;
   // Identity custody stays in the browser vessel. The web surface renders the public receipt the vessel reported.
   const did = result.did;

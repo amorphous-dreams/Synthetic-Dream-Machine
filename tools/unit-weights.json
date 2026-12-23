@@ -1,7 +1,6 @@
 {
  "_measured": "CI run 45587908073: seconds per file off the test cells' vitest JSON reports (endTime - startTime); a file under 5 s rides every bench's swift tier",
  "packages/lararium-browser": {
-  "tests/admit-carriage.test.ts": 0,
   "tests/alert-drop-diagnostics.test.ts": 0,
   "tests/ask-routes-five.test.ts": 0,
   "tests/browser-connection-state.test.ts": 0.1,
