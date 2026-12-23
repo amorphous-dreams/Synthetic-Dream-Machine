@@ -1,13 +1,13 @@
 import { describe, expect, test, vi } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
+import type { PortGrant } from "@lararium/mesh/record-port";
+import { bagUri } from "@lararium/mesh/lar-uris";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { type IslandToVesselMsg } from "@lararium/mesh/island-protocol";
-import { readPortIslandMsg, type PortMsg_Open, type PortMsg_Write, type PortMsg_Ask } from "@lararium/mesh/record-port";
+import { readPortIslandMsg, type PortMsg_Write } from "@lararium/mesh/record-port";
 import { AtomicMemoryStore as MemoryTiddlerStore } from "./atomic-memory-store.js";
 import { hasRecordPort } from "../src/record-port-handler.js";
 import { shapeId } from "../src/record-port-projection.js";
 import type { IslandContext } from "../src/island-context.js";
-import type { IslandCap } from "../src/island-caps.js";
 import { makeWikiBehavior } from "../src/wiki-behavior.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
 import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
@@ -15,75 +15,7 @@ import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 const kahuReachOfTab = await kahuHand();
 
 const origin = { kind: "tw-local", instanceId: "foreign" } as const;
-const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
-const ioSettle = async () => { for (let turn = 0; turn < 50; turn++) { await new Promise<void>((resolve) => setImmediate(resolve)); await settle(); } };
-/** Send an ask and pump macrotask turns, a bounded run, until it posts one more answer. */
-const sendAwait = async (r: { messages: unknown[]; send(msg: never): Promise<void> }, msg: unknown): Promise<void> => {
-  const count = () => r.messages.filter((m) => (m as { type?: string }).type === "port:answer").length;
-  const before = count();
-  await r.send(msg as never);
-  for (let turn = 0; turn < 5000 && count() <= before; turn++) await new Promise<void>((resolve) => setImmediate(resolve));
-};
-const openMsg = (portId = "p", overrides: Partial<PortMsg_Open> = {}): PortMsg_Open => ({
-  type: "port:open", portId, wikiUri: "wiki", actor: portId, width: "full",
-  edits: true, presence: true, maxRecordBytes: 4096, maxBatchBytes: 8192, ...overrides,
-});
-const writeMsg = (txId: string, title: string, fields: Record<string, string> = { text: "body" }): PortMsg_Write => ({
-  type: "port:write", portId: "p", txId, records: [{ title, fields }],
-});
-const askMsg = (kind: PortMsg_Ask["kind"], overrides: Partial<PortMsg_Ask> & { args?: Record<string, string> } = {}): PortMsg_Ask & { args?: Record<string, string> } => ({
-  type: "port:ask", portId: "p", askId: kind, kind, ...overrides,
-});
-
-async function rig(options: Parameters<typeof hasRecordPort>[0] = {}, cap: IslandCap = hasRecordPort({ mayEdit: () => true, bagGrant: () => true, ...options }), beforeEa?: (composite: CompositeStore) => void) {
-  const composite = new CompositeStore();
-  const store = new MemoryTiddlerStore("working");
-  composite.addLayer({ bagId: "working", store, writable: true });
-  const messages: IslandToVesselMsg[] = [];
-  const wikiListeners = new Set<() => void>();
-  let invoked = 0;
-  const tw5 = { $tw: { Tiddler: class {
-    constructor(private readonly fields: Record<string, unknown>) {}
-    getFieldStrings(): Record<string, string> {
-      return Object.fromEntries(Object.entries(this.fields).map(([key, value]) => [key, String(value)]));
-    }
-  }, config: { preferences: { jsonSpaces: 2 } }, wiki: {
-    filterTiddlers: () => ["Ordinary", "$:/StoryList"],
-    parseFilter: () => [], getFilterRunPrefixes: () => ({}), getTiddler: () => undefined,
-    makeTranscludeWidget: (_title: string, options: { document: { createTextNode: (text: string) => unknown; createElement: (tag: string) => { addEventListener: (type: string, listener: () => void) => void } } }) => {
-      let heldContainer: { appendChild: (node: unknown) => void; removeChild: (node: unknown) => void } | undefined;
-      let heldButton: ReturnType<typeof options.document.createElement> | undefined;
-      const button = () => {
-        const next = options.document.createElement("button");
-        next.addEventListener("click", () => { invoked++; });
-        return next;
-      };
-      return {
-      render: (container: { appendChild: (node: unknown) => void; removeChild: (node: unknown) => void }) => {
-        heldContainer = container;
-        container.appendChild(options.document.createTextNode("rendered"));
-        heldButton = button();
-        container.appendChild(heldButton);
-      }, refresh: () => {
-        if (heldContainer && heldButton) heldContainer.removeChild(heldButton);
-        heldButton = button();
-        heldContainer?.appendChild(heldButton);
-      }, domNodes: [],
-    }; },
-    addEventListener: (type: string, listener: () => void) => { if (type === "change") wikiListeners.add(listener); },
-    removeEventListener: (type: string, listener: () => void) => { if (type === "change") wikiListeners.delete(listener); },
-  },
-    rootWidget: { invokeActionString: () => { invoked++; } } } };
-  const ctx = { wikiUri: "wiki", composite, tw5, handles: new Map(), recipe: { wikiSlug: "wiki" }, post: (message: IslandToVesselMsg) => messages.push(message) } as unknown as IslandContext;
-  beforeEa?.(composite);
-  const cleanup = await cap.onEa?.(ctx);
-  const send = async <T extends { type: string }>(msg: T) => { expect(cap.onSignal?.(msg.type, msg, ctx)).toBe(true); await settle(); };
-  return { composite, store, messages, ctx, send, wikiChange: () => { for (const listener of wikiListeners) listener(); },
-    get wikiListenerCount() { return wikiListeners.size; }, get invoked() { return invoked; },
-    close: async () => { if (typeof cleanup === "function") await cleanup(); } };
-}
-const ofType = <T extends IslandToVesselMsg["type"]>(messages: IslandToVesselMsg[], type: T) =>
-  messages.filter((message): message is Extract<IslandToVesselMsg, { type: T }> => message.type === type);
+import { rig, settle, ioSettle, sendAwait, openMsg, writeMsg, askMsg, ofType, renderButton, addBag } from "./record-port-real-rig.js";
 
 describe("record port handler", () => {
   test("port refuses a non-atomic family without a member write; CONTROL: atomic layer writes the family", async () => {
@@ -109,7 +41,9 @@ describe("record port handler", () => {
       { title: "AtomicA", fields: { text: "a" } }, { title: "AtomicB", fields: { text: "b" } },
     ] });
     expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ status: "applied" });
-    expect(await r.store.get("AtomicB")).not.toBeNull();
+    const written = await r.store.get("AtomicB");
+    expect(written?.tiddler).toMatchObject({ title: "AtomicB", text: "b" });
+    expect(written?.meta?.deleted).not.toBe(true);
     await r.close();
   });
 
@@ -190,6 +124,7 @@ describe("record port handler", () => {
     expect(output.map(message => message.type)).toEqual(["port:changes", "port:changes", "port:written"]);
     expect(output.slice(0, 2).map(message => message.type === "port:changes" ? message.entries.map(entry => [entry.title, entry.causedBy]) : []))
       .toEqual([[["FirstBag", ["two"]]], [["SecondBag", ["two"]]]]);
+    expect(output.flatMap(message => message.type === "port:changes" ? message.entries.map(entry => entry.seq) : [])).toEqual([1, 2]);
     const oneBefore = r.messages.length;
     await r.send(writeMsg("one", "Single"));
     expect(r.messages.slice(oneBefore).filter(message => message.type === "port:changes")).toHaveLength(1);
@@ -223,49 +158,41 @@ describe("record port handler", () => {
     expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ txId: "fam2", status: "applied" });
     await r.close();
   });
-  test("port-memory-family-reentrant-rewrite-keeps-store-truth: a listener that rewrites a later member leaves the highest-seq port value equal to the store's; CONTROL: an untouched member keeps its own value", async () => {
+  test.each(["rewrite", "remove"] as const)("reentrant %s keeps the port aligned with the store", async (action) => {
     const r = await rig();
     await r.send(openMsg());
-    let rewrote = false;
+    let fired = false;
     r.composite.subscribe(change => {
-      if (change.title === "RA" && !rewrote) { rewrote = true; void r.composite.put({ tiddler: { title: "RB", text: "new" } }, { kind: "tw-local", instanceId: "elsewhere" }); }
+      if (change.title !== "First" || fired) return;
+      fired = true;
+      if (action === "rewrite") void r.composite.put({ tiddler: { title: "Second", text: "new" } }, origin);
+      else void r.composite.remove("Second", origin);
     });
-    await r.send({ type: "port:write", portId: "p", txId: "re", records: [{ title: "RA", fields: { text: "a" } }, { title: "RB", fields: { text: "old" } }, { title: "RC", fields: { text: "c" } }] });
+    await r.send({ type: "port:write", portId: "p", txId: "family", records: [
+      { title: "First", fields: { text: "a" } }, { title: "Second", fields: { text: "old" } }, { title: "Steady", fields: { text: "c" } },
+    ] });
     await settle();
     const last = (title: string) => ofType(r.messages, "port:changes").flatMap(message => message.entries).filter(entry => entry.title === title).sort((x, y) => x.seq - y.seq).at(-1);
-    expect((await r.store.get("RB"))?.tiddler["text"]).toBe("new");
-    expect(last("RB")?.fields["text"]).toBe("new");
-    expect(last("RC")?.fields["text"]).toBe("c");
-    await r.close();
-  });
-
-  test("port-memory-family-reentrant-removal-keeps-store-truth: a listener that hard-removes a later member leaves the port's last value absent like the store; CONTROL: an untouched member stays", async () => {
-    const r = await rig();
-    await r.send(openMsg());
-    let removed = false;
-    r.composite.subscribe(change => {
-      if (change.title === "GA" && !removed) { removed = true; void r.composite.remove("GB", { kind: "tw-local", instanceId: "elsewhere" }); }
-    });
-    await r.send({ type: "port:write", portId: "p", txId: "gone", records: [{ title: "GA", fields: { text: "a" } }, { title: "GB", fields: { text: "old" } }, { title: "GC", fields: { text: "c" } }] });
-    await settle();
-    const last = (title: string) => ofType(r.messages, "port:changes").flatMap(message => message.entries).filter(entry => entry.title === title).sort((x, y) => x.seq - y.seq).at(-1);
-    expect(await r.store.get("GB")).toBeNull();
-    expect(last("GB")?.deleted).toBe(true);
-    expect(last("GC")?.fields["text"]).toBe("c");
+    if (action === "rewrite") {
+      expect((await r.store.get("Second"))?.tiddler["text"]).toBe("new");
+      expect(last("Second")?.fields["text"]).toBe("new");
+    } else {
+      expect(await r.store.get("Second")).toBeNull();
+      expect(last("Second")?.deleted).toBe(true);
+    }
+    expect(last("Steady")?.fields["text"]).toBe("c");
     await r.close();
   });
 
   test("port-write-explicit-system-bag-meets-kahu: an edit grant does not reach canon; CONTROL: an explicit user bag lands", async () => {
     const canon = "lar:///ha.ka.ba/bags/lares";
     const r = await rig();
-    const canonStore = new MemoryTiddlerStore(canon);
-    r.composite.addLayer({ bagId: canon, store: canonStore, writable: true, defaultWritable: false });
+    const canonStore = addBag(r, canon);
     await r.send(openMsg());
     await r.send({ type: "port:write", portId: "p", txId: "canon-1", records: [{ title: "Canon", fields: { text: "x" }, bag: canon }] });
     expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ txId: "canon-1", status: "refused", reason: "kahu-reach" });
     expect(await canonStore.get("Canon")).toBeNull();
-    const user = new MemoryTiddlerStore("second");
-    r.composite.addLayer({ bagId: "second", store: user, writable: true, defaultWritable: false });
+    const user = addBag(r, "second");
     await r.send({ type: "port:write", portId: "p", txId: "user-1", records: [{ title: "Mine", fields: { text: "x" }, bag: "second" }] });
     expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ txId: "user-1", status: "applied" });
     expect(await user.get("Mine")).not.toBeNull();
@@ -275,8 +202,7 @@ describe("record port handler", () => {
   test("port-write-tab-meets-kahu-alone (seat-canon-reach control): a tab whose hand holds the Kahu cabal lands its write in canon; the seat gate adds nothing to the record port", async () => {
     const canon = "lar:///ha.ka.ba/bags/lares";
     const r = await rig({ kahuReach: () => kahuReachOfTab });
-    const canonStore = new MemoryTiddlerStore(canon);
-    r.composite.addLayer({ bagId: canon, store: canonStore, writable: true, defaultWritable: false });
+    const canonStore = addBag(r, canon);
     await r.send(openMsg());
     await r.send({ type: "port:write", portId: "p", txId: "canon-tab", records: [{ title: "Canon", fields: { text: "x" }, bag: canon }] });
     expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ txId: "canon-tab", status: "applied" });
@@ -305,16 +231,15 @@ describe("record port handler", () => {
 
   test("port-write-named-bag-needs-a-bag-grant: a wiki edit grant does not reach another mounted bag; CONTROL: the lent bag lands", async () => {
     const r = await rig({ bagGrant: (_portId, _actor, bag) => bag === "granted" });
-    const daemon = new MemoryTiddlerStore("daemon"); const granted = new MemoryTiddlerStore("granted");
-    r.composite.addLayer({ bagId: "daemon", store: daemon, writable: true, defaultWritable: false });
-    r.composite.addLayer({ bagId: "granted", store: granted, writable: true, defaultWritable: false });
+    const daemon = addBag(r, "daemon");
+    addBag(r, "granted");
     await r.send(openMsg());
     await r.send({ type: "port:write", portId: "p", txId: "named-1", records: [{ title: "Probe", fields: { text: "x" }, bag: "daemon" }] });
     expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ txId: "named-1", status: "refused", reason: "bag-not-granted" });
     expect(await daemon.get("Probe")).toBeNull();
     await r.send({ type: "port:write", portId: "p", txId: "named-2", records: [{ title: "Probe", fields: { text: "x" }, bag: "granted" }] });
     expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ txId: "named-2", status: "applied" });
-    const bare = await rig({ bagGrant: undefined });
+    const bare = await rig({}, hasRecordPort({ mayEdit: () => true }));
     await bare.send(openMsg());
     await bare.send({ type: "port:write", portId: "p", txId: "named-3", records: [{ title: "Probe", fields: { text: "x" }, bag: "working" }] });
     expect(ofType(bare.messages, "port:written").at(-1)).toMatchObject({ reason: "bag-not-granted" });
@@ -437,22 +362,26 @@ describe("record port handler", () => {
     let face: Record<string, unknown> = { id: "alice" };
     let release!: () => void;
     const gate = new Promise<void>(resolve => { release = resolve; });
+    let grantStarted!: () => void;
+    const started = new Promise<void>(resolve => { grantStarted = resolve; });
     let hold = true;
     const r = await rig({ faceOf: () => face, authority: () => ({ allowed: true }),
-      verbCap: () => async () => { if (hold) await gate; return { ok: true }; } });
+      verbCap: () => async () => { if (hold) { grantStarted(); await gate; } return { ok: true }; } });
     await r.send(openMsg());
     await r.store.put({ tiddler: { title: "Keep", text: "stays" } }, origin);
     const pending = askMsg("verb", { askId: "slow", subject: "CLEAR", args: { bag: "working" } });
     await r.send(pending);
+    await started;
     face = { id: "bob" };
     release(); await ioSettle();
     expect(ofType(r.messages, "port:answer").some(message => message.askId === "slow" && message.status === "answered")).toBe(false);
-    expect(await r.store.get("Keep")).not.toBeNull();   // CLEAR never ran its effect
+    expect((await r.store.get("Keep"))?.meta?.deleted).not.toBe(true);
     face = { id: "alice" };
     hold = false;
     await r.send(openMsg("again", { actor: "again" }));
     await r.send({ ...askMsg("verb", { askId: "steady", subject: "CLEAR", args: { bag: "working" } }), portId: "again" }); await ioSettle();
     expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ askId: "steady", status: "answered" });
+    expect((await r.store.get("Keep"))?.meta?.deleted).toBe(true);
     await r.close();
   });
 
@@ -539,10 +468,8 @@ describe("record port handler", () => {
         checks.push([proven, portId, `${access}:${bag}`]);
         return bag === denied ? { ok: false, reason: "withheld" } : { ok: true };
       } });
-    const from = new MemoryTiddlerStore(source);
-    const to = new MemoryTiddlerStore(destination);
-    r.composite.addLayer({ bagId: source, store: from, writable: true, defaultWritable: false });
-    r.composite.addLayer({ bagId: destination, store: to, writable: true, defaultWritable: false });
+    const from = addBag(r, source);
+    const to = addBag(r, destination);
     await from.put({ tiddler: { title: "CopyMe", text: "source" } }, origin);
     await r.send(openMsg());
     const copy = (askId: string) => askMsg("verb", { askId, subject: "COPY",
@@ -715,21 +642,6 @@ describe("record port handler", () => {
     await r.close();
   });
 
-  test("default makeWikiBehavior refuses an unleased open; CONTROL: server-granted handler writes", async () => {
-    const defaultPort = await rig({}, makeWikiBehavior());
-    await defaultPort.send(openMsg());
-    await defaultPort.send(writeMsg("default", "Denied"));
-    expect(ofType(defaultPort.messages, "port:reset").at(-1)).toMatchObject({ reason: "lagged" });
-    expect(ofType(defaultPort.messages, "port:written")).toHaveLength(0);
-    expect(await defaultPort.composite.get("Denied")).toBeNull();
-    await defaultPort.close();
-    const granted = await rig();
-    await granted.send(openMsg());
-    await granted.send(writeMsg("control", "Allowed"));
-    expect(await granted.composite.get("Allowed")).not.toBeNull();
-    await granted.close();
-  });
-
   test("port-rejected-opening-read-resets-and-unpins: failed entries resets; CONTROL: fresh read snapshots", async () => {
     const r = await rig({ retainEntries: 1, bootNonce: "read-fault" });
     await r.composite.put({ tiddler: { title: "Before", text: "one" } }, origin); await settle();
@@ -748,8 +660,8 @@ describe("record port handler", () => {
     expect(ofType(r.messages, "port:snapshot")).toHaveLength(0);
     expect(ofType(r.messages, "port:changes")).toHaveLength(0);
     await r.composite.put({ tiddler: { title: "Third", text: "three" } }, origin); await settle();
-    await r.send(openMsg("p", { since: `read-fault.${shapeId({ width: "full" })}.1` }));
-    expect(ofType(r.messages, "port:reset").at(-1)).toMatchObject({ reason: "compacted", floorSeq: 2 });
+    await r.send(openMsg("observer", { since: `read-fault.${shapeId({ width: "full" })}.1` }));
+    expect(ofType(r.messages, "port:reset").at(-1)).toMatchObject({ portId: "observer", reason: "compacted", floorSeq: 2 });
     await r.send(openMsg());
     expect(ofType(r.messages, "port:snapshot").at(-1)?.records.map(record => record.title)).toEqual(["Before", "After", "Third"]);
     await r.close();
@@ -757,8 +669,7 @@ describe("record port handler", () => {
 
   test("port-txid-payload-mismatch-refuses-partial-retry: changed pending fields refuse; CONTROL: identical retry resumes", async () => {
     const r = await rig();
-    const second = new MemoryTiddlerStore("second");
-    r.composite.addLayer({ bagId: "second", store: second, writable: true, defaultWritable: false });
+    const second = addBag(r, "second");
     await r.send(openMsg());
     const original = r.composite.writeFamily.bind(r.composite);
     let fail = true;
@@ -819,8 +730,7 @@ describe("record port handler", () => {
 
   test("port-family-refusal-carries-reason: a family refused by name answers that name, whole or partial; CONTROL: a plain fault names write-failed, a landed write names none", async () => {
     const r = await rig();
-    const second = new MemoryTiddlerStore("second");
-    r.composite.addLayer({ bagId: "second", store: second, writable: true, defaultWritable: false });
+    addBag(r, "second");
     await r.send(openMsg());
     const original = r.composite.writeFamily.bind(r.composite);
     let fault: "sealed-default" | "sealed-second" | "plain" | null = "sealed-default";
@@ -853,10 +763,8 @@ describe("record port handler", () => {
 
   test("port-partial-retry-skips-applied-bag: retired applied bag never blocks pending family; CONTROL: both land", async () => {
     const r = await rig();
-    const first = new MemoryTiddlerStore("first");
-    const second = new MemoryTiddlerStore("second");
-    r.composite.addLayer({ bagId: "first", store: first, writable: true, defaultWritable: false });
-    r.composite.addLayer({ bagId: "second", store: second, writable: true, defaultWritable: false });
+    addBag(r, "first");
+    const second = addBag(r, "second");
     await r.send(openMsg());
     const original = r.composite.writeFamily.bind(r.composite);
     let fail = true;
@@ -877,8 +785,7 @@ describe("record port handler", () => {
   });
 
   test("port-write-boundary-drift: second bag retires after first commit and resumes; CONTROL: first landed", async () => {
-    const r = await rig(); const second = new MemoryTiddlerStore("second");
-    r.composite.addLayer({ bagId: "second", store: second, writable: true, defaultWritable: false });
+    const r = await rig(); const second = addBag(r, "second");
     await r.send(openMsg());
     const original = r.composite.writeFamily.bind(r.composite);
     let calls = 0;
@@ -920,50 +827,28 @@ describe("record port handler", () => {
 
   test("port-tw5-change-stales-render: local wiki event refuses old affordance; CONTROL: quiet render invokes", async () => {
     const r = await rig({ faceOf: () => ({ id: "face" }), authority: () => ({ allowed: true }) });
-    await r.send(openMsg("p", { renders: ["blocks"] }));
-    await r.send(askMsg("render", { subject: "Ordinary", form: "blocks" }));
-    const result = ofType(r.messages, "port:answer").at(-1)!.result as { renderCursor: string; value: { children: { affordances: { id: string }[] }[] } };
-    const affordanceId = result.value.children.flatMap(child => child.affordances)[0]!.id;
-    await r.send(askMsg("invoke", { renderCursor: result.renderCursor, affordanceId }));
+    const { renderCursor, affordanceId } = await renderButton(r);
+    await r.send(askMsg("invoke", { renderCursor, affordanceId }));
     expect(r.invoked).toBe(1);
     r.wikiChange();
-    await r.send(askMsg("invoke", { renderCursor: result.renderCursor, affordanceId }));
+    await r.send(askMsg("invoke", { renderCursor, affordanceId }));
     expect(ofType(r.messages, "port:answer").at(-1)?.reason).toBe("stale-cursor");
     expect(r.invoked).toBe(1);
     await r.send(askMsg("render", { subject: "Ordinary", form: "blocks" }));
     expect(r.wikiListenerCount).toBe(2);
     await r.close(); expect(r.wikiListenerCount).toBe(0);
   });
-  test("port-echo-named-by-txid: the port echo names its tx; a foreign change carries no cause", async () => {
-    const r = await rig();
-    await r.send(openMsg());
-    await r.send(writeMsg("tx", "Ordinary"));
-    await r.composite.put({ tiddler: { title: "Foreign", text: "outside" } }, origin);
-    const entries = ofType(r.messages, "port:changes").flatMap(message => message.entries);
-    expect(entries.find(entry => entry.title === "Ordinary")?.causedBy).toEqual(["tx"]);
-    expect(entries.find(entry => entry.title === "Foreign")?.causedBy).toEqual([]);
-    await r.close();
-  });
-
-  test("port-written-follows-echo: one applied family echoes before its answer", async () => {
+  test("port-write-retry-is-idempotent: resend replays written with one change", async () => {
     const r = await rig();
     await r.send(openMsg());
     const before = r.messages.length;
     await r.send(writeMsg("tx", "Ordinary"));
     expect(r.messages.slice(before).map(message => message.type)).toEqual(["port:changes", "port:written"]);
-    expect(ofType(r.messages.slice(before), "port:changes")).toHaveLength(1);
-    expect(ofType(r.messages, "port:written")[0]?.status).toBe("applied");
-    await r.close();
-  });
-
-  test("port-write-retry-is-idempotent: resend replays written with one change", async () => {
-    const r = await rig();
-    await r.send(openMsg());
-    await r.send(writeMsg("tx", "Ordinary"));
     const original = ofType(r.messages, "port:written")[0];
     await r.composite.put({ tiddler: { title: "Foreign", text: "later" } }, origin);
     await r.send(writeMsg("tx", "Ordinary"));
-    expect(ofType(r.messages, "port:changes").flatMap(message => message.entries)).toHaveLength(2);
+    const entries = ofType(r.messages, "port:changes").flatMap(message => message.entries);
+    expect(entries.map(entry => [entry.title, entry.causedBy])).toEqual([["Ordinary", ["tx"]], ["Foreign", []]]);
     expect(ofType(r.messages, "port:written")).toHaveLength(2);
     expect(ofType(r.messages, "port:written")[1]).toEqual(original);
     await r.close();
@@ -1035,15 +920,12 @@ describe("record port handler", () => {
   test("non-admin-invoke-refused: claimed admin fails; CONTROL: proven admin fires", async () => {
     let role = "guest";
     const r = await rig({ faceOf: () => ({ id: "face", role }), authority: req => (req.provenFace as { role: string }).role === "admin" ? { allowed: true } : { allowed: false, reason: "not-admin" } });
-    await r.send(openMsg("p", { renders: ["blocks"] }));
-    await r.send(askMsg("render", { subject: "Ordinary", form: "blocks" }));
-    const result = ofType(r.messages, "port:answer").at(-1)?.result as { renderCursor: string; value: { children: { affordances: { id: string }[] }[] } };
-    const affordanceId = result.value.children.flatMap(child => child.affordances)[0]!.id;
-    await r.send({ ...askMsg("invoke", { askId: "denied", renderCursor: result.renderCursor, affordanceId }), provenFace: { role: "admin" }, requestedBy: "admin" });
+    const { renderCursor, affordanceId } = await renderButton(r);
+    await r.send({ ...askMsg("invoke", { askId: "denied", renderCursor, affordanceId }), provenFace: { role: "admin" }, requestedBy: "admin" });
     expect(ofType(r.messages, "port:answer").at(-1)?.reason).toBe("not-admin");
     expect(r.invoked).toBe(0);
     role = "admin";
-    await r.send(askMsg("invoke", { askId: "allowed", renderCursor: result.renderCursor, affordanceId }));
+    await r.send(askMsg("invoke", { askId: "allowed", renderCursor, affordanceId }));
     expect(ofType(r.messages, "port:answer").at(-1)?.result).toEqual({ invoked: true });
     expect(r.invoked).toBe(1);
     await r.close();
@@ -1064,13 +946,7 @@ describe("record port handler", () => {
   test("invoke-authority-rechecked-at-run: a later denial wins; admin render control invokes once", async () => {
     let allowed = true;
     const r = await rig({ faceOf: () => ({ id: "face" }), authority: () => allowed ? { allowed: true } : { allowed: false, reason: "revoked" } });
-    await r.send(openMsg("p", { renders: ["blocks"] }));
-    await r.send(askMsg("render", { subject: "Ordinary", form: "blocks" }));
-    const answer = ofType(r.messages, "port:answer").at(-1);
-    expect(answer?.status).toBe("answered");
-    const renderCursor = (answer?.result as { renderCursor: string }).renderCursor;
-    const value = (answer?.result as { value: { affordances: { id: string }[]; children: { affordances: { id: string }[] }[] } }).value;
-    const affordanceId = value.children.flatMap(child => child.affordances)[0]!.id;
+    const { renderCursor, affordanceId } = await renderButton(r);
     allowed = false;
     await r.send(askMsg("invoke", { askId: "denied", renderCursor, affordanceId }));
     expect(ofType(r.messages, "port:answer").at(-1)?.reason).toBe("revoked");
@@ -1078,16 +954,6 @@ describe("record port handler", () => {
     await r.send(askMsg("invoke", { askId: "allowed", renderCursor, affordanceId }));
     expect(ofType(r.messages, "port:answer").at(-1)?.result).toEqual({ invoked: true });
     expect(r.invoked).toBe(1);
-    await r.close();
-  });
-
-  test("default makeWikiBehavior composition holds no unleased invoke", async () => {
-    const behavior = makeWikiBehavior();
-    const r = await rig({}, behavior);
-    await r.send(openMsg());
-    await r.send(askMsg("invoke", { renderCursor: "x", affordanceId: "a0" }));
-    expect(ofType(r.messages, "port:reset").at(-1)?.reason).toBe("lagged");
-    expect(ofType(r.messages, "port:answer")).toHaveLength(0);
     await r.close();
   });
 
@@ -1125,7 +991,7 @@ describe("record port handler", () => {
 
   test("supersession stops after an in-flight family; CONTROL: the first family may finish", async () => {
     const r = await rig({ actorOf: portId => portId === "p" || portId === "new" ? "same-bound-actor" : undefined });
-    r.composite.addLayer({ bagId: "other", store: new MemoryTiddlerStore("other"), writable: true, defaultWritable: false });
+    addBag(r, "other");
     await r.send(openMsg());
     let release!: () => void;
     const held = new Promise<void>(resolve => { release = resolve; });
@@ -1146,7 +1012,7 @@ describe("record port handler", () => {
 
   test("port-committed-family-survives-supersession-retry; CONTROL: live family records and answers", async () => {
     const r = await rig({ actorOf: portId => portId === "p" || portId === "successor" ? "bound-writer" : undefined });
-    r.composite.addLayer({ bagId: "other", store: new MemoryTiddlerStore("other"), writable: true, defaultWritable: false });
+    addBag(r, "other");
     await r.send(openMsg());
     let firstChanges = 0;
     r.store.subscribe(change => { if (change.title === "First") firstChanges++; });
@@ -1177,7 +1043,7 @@ describe("record port handler", () => {
 
   test("late invalid family refuses whole transaction; CONTROL: two valid families land", async () => {
     const r = await rig();
-    r.composite.addLayer({ bagId: "other", store: new MemoryTiddlerStore("other"), writable: true, defaultWritable: false });
+    addBag(r, "other");
     await r.send(openMsg());
     await r.send({ type: "port:write", portId: "p", txId: "invalid", records: [
       { title: "First", fields: { text: "one" } },
@@ -1345,16 +1211,13 @@ describe("record port handler", () => {
     await r.composite.put({ tiddler: { title: "Ordinary", text: "{{Transcluded}}" } }, origin);
     await r.composite.put({ tiddler: { title: "Transcluded", text: "before" } }, origin);
     await settle();
-    await r.send(openMsg("p", { renders: ["blocks"] }));
-    await r.send(askMsg("render", { subject: "Ordinary", form: "blocks" }));
-    const result = ofType(r.messages, "port:answer").at(-1)!.result as { renderCursor: string; value: { children: { affordances: { id: string }[] }[] } };
-    const affordanceId = result.value.children.flatMap(child => child.affordances)[0]!.id;
-    await r.send(askMsg("invoke", { renderCursor: result.renderCursor, affordanceId: "forged" }));
+    const { renderCursor, affordanceId } = await renderButton(r);
+    await r.send(askMsg("invoke", { renderCursor, affordanceId: "forged" }));
     expect(ofType(r.messages, "port:answer").at(-1)?.reason).toBe("unknown-affordance");
-    await r.send(askMsg("invoke", { renderCursor: result.renderCursor, affordanceId }));
+    await r.send(askMsg("invoke", { renderCursor, affordanceId }));
     expect(r.invoked).toBe(1);
     await r.composite.put({ tiddler: { title: "Transcluded", text: "changed" } }, origin); await settle();
-    await r.send(askMsg("invoke", { renderCursor: result.renderCursor, affordanceId }));
+    await r.send(askMsg("invoke", { renderCursor, affordanceId }));
     expect(ofType(r.messages, "port:answer").at(-1)?.reason).toBe("stale-cursor");
     expect(r.invoked).toBe(1);
     await r.close();
@@ -1449,3 +1312,118 @@ test("the wiki behavior requests its adaptor drain and ignores an unrelated sign
   expect(behavior.onSignal("wiki:request-drain", { type: "wiki:request-drain" }, ctx)).toBe(true);
   expect(requestDrain).toHaveBeenCalledOnce();
 });
+
+const grant = (overrides: Partial<PortGrant> = {}): PortGrant =>
+  ({ faceId: "face", actor: "actor", edits: true, bags: ["b"], admin: false, ...overrides });
+const lease = (value: PortGrant, portId = "p") => ({ type: "port:lease", portId, grant: value });
+
+describe("composed record port lease", () => {
+  test("no-lease-open-resets-and-holds-nothing; CONTROL: leased write echoes its txId", async () => {
+    const r = await rig({}, makeWikiBehavior());
+    await r.send(openMsg());
+    expect(ofType(r.messages, "port:reset").at(-1)).toMatchObject({ portId: "p", reason: "lagged" });
+    await r.send(writeMsg("unheld", "NoLease"));
+    expect(await r.composite.get("NoLease")).toBeNull();
+    expect(ofType(r.messages, "port:written")).toHaveLength(0);
+    await r.send(lease(grant()));
+    await r.send(openMsg());
+    await r.send(writeMsg("leased", "Leased"));
+    expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ status: "applied", txId: "leased" });
+    expect(ofType(r.messages, "port:changes").flatMap(msg => msg.entries).find(entry => entry.title === "Leased")?.causedBy).toEqual(["leased"]);
+    expect(await r.composite.get("Leased")).not.toBeNull();
+    await r.close();
+  });
+
+  test("edits-and-explicit-bag-follow-the-grant; CONTROL: granted bag writes", async () => {
+    const r = await rig({}, makeWikiBehavior());
+    addBag(r, "b");
+    await r.send(lease(grant({ edits: false })));
+    await r.send(openMsg());
+    await r.send(writeMsg("denied", "Denied"));
+    expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ reason: "edits-not-granted" });
+    await r.send(lease(grant()));
+    await r.send({ ...writeMsg("bag", "Bag"), records: [{ title: "Bag", fields: { text: "body" }, bag: "b" }] });
+    expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ status: "applied" });
+    await r.send({ ...writeMsg("other", "Other"), records: [{ title: "Other", fields: { text: "body" }, bag: "other" }] });
+    expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ reason: "bag-not-granted" });
+    await r.close();
+  });
+
+  test("admin-grant-controls-invoke; CONTROL: admin invokes once", async () => {
+    const r = await rig({}, makeWikiBehavior());
+    await r.send(lease(grant()));
+    const { renderCursor, affordanceId } = await renderButton(r);
+    await r.send(askMsg("invoke", { askId: "denied", renderCursor, affordanceId }));
+    expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ reason: "not-admin" });
+    await r.send(lease(grant({ admin: true })));
+    await r.send(askMsg("invoke", { askId: "allowed", renderCursor, affordanceId }));
+    expect(ofType(r.messages, "port:answer").at(-1)?.result).toEqual({ invoked: true });
+    expect(r.invoked).toBe(1);
+    await r.close();
+  });
+
+  test("face-change-retires-open-port; CONTROL: same face continues", async () => {
+    const r = await rig({}, makeWikiBehavior());
+    await r.send(lease(grant()));
+    await r.send(openMsg());
+    await r.send(lease(grant({ edits: false })));
+    await r.send(askMsg("filter", { askId: "same", subject: "[all[]]" }));
+    expect(ofType(r.messages, "port:answer").at(-1)?.reason).not.toBe("face-changed");
+    await r.send(lease(grant({ faceId: "another" })));
+    await r.send(askMsg("filter", { askId: "moved", subject: "[all[]]" }));
+    expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ reason: "face-changed" });
+    await r.close();
+  });
+
+  test("port-gone-retires-a-port-and-fans-out-presence; CONTROL: live port receives a beat", async () => {
+    const r = await rig({}, makeWikiBehavior());
+    await r.send(lease(grant(), "p"));
+    await r.send(lease(grant({ actor: "other" }), "q"));
+    await r.send(openMsg("p"));
+    await r.send(openMsg("q"));
+    await r.send({ type: "port:presence", portId: "p", actorKey: "actor", beat: 1 });
+    expect(ofType(r.messages, "port:presence")).toContainEqual(expect.objectContaining({ portId: "q", beat: 1 }));
+    await r.send({ type: "port:gone", portId: "p" });
+    expect(ofType(r.messages, "port:presence")).toContainEqual(expect.objectContaining({ portId: "q", gone: true }));
+    const answers = ofType(r.messages, "port:answer").length;
+    await r.send(askMsg("filter", { askId: "after", subject: "[all[]]" }));
+    expect(ofType(r.messages, "port:answer")).toHaveLength(answers);
+    await r.close();
+  });
+
+  test("system-canon-write-requires-kahu-reach; CONTROL: proven cabal facts admit it", async () => {
+    const bag = bagUri("lares");
+    const r = await rig({}, makeWikiBehavior());
+    addBag(r, bag);
+    await r.send(lease(grant({ bags: [bag] })));
+    await r.send(openMsg());
+    const write = (txId: string, title: string) => ({ ...writeMsg(txId, title), records: [{ title, fields: { text: "body" }, bag }] });
+    await r.send(write("stranger", "Stranger"));
+    expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ reason: "kahu-reach" });
+    const source = await kahuHand();
+    await r.send(lease(grant({ bags: [bag], kahu: await source() })));
+    await r.send(write("kahu", "Kahu"));
+    expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ status: "applied" });
+    await r.close();
+  });
+
+  test("cas-ask-reads-only-a-public-grant-tier; CONTROL: public bytes answer", async () => {
+    const bytes = new TextEncoder().encode("public body");
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    const cid = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    const r = await rig({}, makeWikiBehavior());
+    let reads = 0;
+    r.ctx.resolveByCid = async () => { reads++; return bytes; };
+    await r.send(lease(grant()));
+    await r.send(openMsg());
+    await sendAwait(r, askMsg("cas", { askId: "unknown", subject: cid }));
+    expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ reason: "cas-tier-unknown" });
+    expect(reads).toBe(0);
+    await r.send(lease(grant({ casTier: { [cid]: "public" } })));
+    await sendAwait(r, askMsg("cas", { askId: "public", subject: cid }));
+    expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ status: "answered" });
+    expect(reads).toBe(1);
+    await r.close();
+  });
+});
+
