@@ -104,8 +104,8 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
       tag: "promote-probe",
       found: async (cli, root) => { await foundStagedHearth(cli, root, "hearth"); },
     });
-    // A hearth's floor names no herm recipe yet (the herm composition on a hearth waits on Y16/Y17), so the probe mints the herm wiki by
-    // its slug: the ward reads the slug (`isHermWiki`), and the herm's canon bag carries the probe's code as any herm layer would.
+    // The floor carries the herm's recipe with no canon bag of its own. The probe's code rides `bags/herm`, so the mint founds that bag;
+    // the ward reads the slug (`isHermWiki`).
     const mint = await hearth!.cli(["wiki", "init", HERM]);
     expect(mint.code, said(mint)).toBe(0);
   }, 600_000);
