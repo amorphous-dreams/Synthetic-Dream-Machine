@@ -47,8 +47,8 @@ export interface FaceSeatPorts {
   /** Takes the grant's cap events. `admit` answers whether this pass's reading still stands; the ingest asks it at the commit
    *  boundary, immediately before Keyhive mutates, and refuses with `IngestOvertaken` when it does not. */
   readonly ingest: (record: FaceGrantRecord, admit: () => boolean) => Promise<void>;
-  /** Lifts the floor under the face; answers how many records a silent floor document held back, so the next pass tries again. */
-  readonly lift: () => Promise<void | { readonly skipped: number; /** One promise per skipped document, settling when it arrives (a read peers never answered) or rests (a flush storage never confirmed): that wakes the seat. */ readonly arrivals?: readonly Promise<unknown>[] }>;
+  /** Lifts the floor under the face; answers how many records a silent floor document held back, so the next pass tries again, and one promise per old document that wakes a pass at its next word. */
+  readonly lift: () => Promise<void | { readonly skipped: number; /** One promise per skipped document, settling when it arrives (a read peers never answered) or rests (a flush storage never confirmed): that wakes the seat. */ readonly arrivals?: readonly Promise<unknown>[]; readonly lateWords?: readonly Promise<unknown>[] }>;
   readonly log: (message: string) => void;
 }
 
@@ -139,16 +139,23 @@ export function makeFaceSeat(ports: FaceSeatPorts) {
   let waitingOnProof = false;
   let announcedUnseated = false;
   const seated = () => ports.knowsAgent(ports.group);
+  // A late word that lands while a lift runs opens the latch once that lift ends: two lifts never run at once.
+  let lifting = false, wordsOwed = false;
+  const lateWord = (): void => { if (lifting) { wordsOwed = true; return; } lifted = false; wake(); };
   const lift = async () => {
-    if (lifted) return;
-    lifted = true;
+    if (lifted || lifting) return;
+    lifted = lifting = true;
     try {
       const result = await ports.lift();
+      for (const word of result?.lateWords ?? []) void word.then(lateWord, () => {});
       // A floor record the lift skipped (its document silent) has not moved: the latch stays open, so a later pass lifts it.
       if (result && result.skipped > 0) { lifted = false; ports.log(`face lift skipped ${result.skipped} floor record(s) its document held back; the document's arrival wakes the next pass`); for (const arrival of result.arrivals ?? []) void arrival.then(() => wake(), () => {}); }
     } catch (error) {
       lifted = false;
       ports.log(`face lift faulted: ${String(error)}`);
+    } finally {
+      lifting = false;
+      if (wordsOwed) { wordsOwed = false; lateWord(); }
     }
   };
   const pass = async (): Promise<boolean> => {
