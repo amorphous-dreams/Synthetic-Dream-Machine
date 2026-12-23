@@ -7,8 +7,15 @@ import { readFileSync } from "node:fs";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { bagUri } from "@lararium/mesh/lar-uris";
+import { deterministicDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
+import { REALM_BAG_DOMAIN } from "@lararium/mesh/domains";
+import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
+import { REALM_ID_TIDDLER, realmDocPointer, realmDocUrl, realmStewardPointer, writeRealmStanding } from "@lararium/mesh/realm-bag";
+import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
+import { storeMemeSink } from "../src/meme-sinks.js";
+import { makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions } from "../src/meme-verbs.js";
 import { placeMeme, wikiMemeSink } from "../src/place-meme.js";
 import {
   makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, makeTiddlerRenameReactor, makeWikiFilterReactor,
@@ -47,9 +54,9 @@ export const ctx = (by: By = writer): VerbContext => ({
   daemon: {} as CompositeStore, invocation: { requestId: "r1" } as VerbContext["invocation"], cap: writer, ...(typeof by === "function" ? { cap: by } : by),
 });
 
-/** A whole carrier at `MEME` holding one slot per name. */
-export const memeText = (slots: readonly string[], body = (s: string): string => `body of ${s}`): string =>
-  `<<^ code=\`&#x0001;\` from=\`?\` to=\`${MEME}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "t/x"\n\`\`\`\n\n` +
+/** A whole carrier at `uri` holding one slot per name. */
+export const memeText = (slots: readonly string[], body = (s: string): string => `body of ${s}`, uri = MEME): string =>
+  `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${uri.slice("lar:///".length)}"\n\`\`\`\n\n` +
   slots.map((s) => `<<~ ahu slot=\`#/${s}\`>>\n\n! ${s}\n\n${body(s)}\n\n<<~/ahu>>\n`).join("\n") +
   `\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
 
@@ -166,6 +173,60 @@ export function historyRig(more: { lane?: boolean } = {}) {
       const record = await store.get(title);
       return record ? { text: String((record.tiddler as Answer)["text"]), deleted: record.meta?.deleted === true } : null;
     },
+  };
+}
+
+/** The realm this vessel stands in. */
+export const OWN_REALM = "charter-own";
+export interface Pin { readonly realm?: string; readonly bag: string; readonly doc?: string; readonly steward?: string; readonly keptBy?: string; readonly pin?: string | null }
+
+/**
+ * A whole house beside the worn wiki, over real documents: a catalog that registers bags, stacks wikis and pins realms' books, and
+ * a document per layer of each wiki. The doors reach them by the vessel's own registry (`memeVerbOptions`).
+ */
+export async function houseRig(more: { stacks?: Record<string, readonly string[]>; floorStacks?: Record<string, readonly string[]>; registers?: readonly string[]; pins?: readonly Pin[] } = {}) {
+  const r = await rig();
+  const repo = new Repo({ network: [] });
+  const doc = () => repo.create<LarDoc>(emptyLarDoc());
+  const catalog = doc(), floor = doc(), registered = new Map((more.registers ?? []).map((bag) => [bag, doc()])), slots = new Map<string, ReturnType<typeof doc>>();
+  const pins = (more.pins ?? []).map((pin) => ({ realm: OWN_REALM, ...pin, doc: deterministicDocUrl(pin.doc ?? "a-book") }));
+  for (const pin of pins) await materializeSharedLarDoc(repo as never, pin.doc as never, "book");
+  const stackOf = (d: LarDoc, plane: "catalog" | "floor", stacks: Record<string, readonly string[]> = {}): void => {
+    for (const [slug, bags] of Object.entries(stacks)) d.tiddlers[recipeUri(plane, slug)] = storedLarRecord(recipeUri(plane, slug), { "bag-stack": bags.join(" "), ...(slug === "daemon" ? {} : { "writable-bag": wikiSlotUri(slug, "working") }) }, "vessel-boot");
+  };
+  floor.change((d: LarDoc) => stackOf(d, "floor", more.floorStacks));
+  catalog.change((d: LarDoc) => {
+    const say = (title: string, text: string): void => { d.tiddlers[title] = storedLarRecord(title, { text }, "vessel-boot"); };
+    say(REALM_ID_TIDDLER, OWN_REALM);
+    stackOf(d, "catalog", more.stacks);
+    for (const [bag, held] of registered) say(bag, held.url);
+    for (const { realm, bag, doc: docUrl, steward, keptBy, pin } of pins) {
+      if (pin !== null) say(realmDocPointer(realm), pin ?? realmDocUrl(realm));
+      if (steward) say(realmStewardPointer(realm), steward);
+      writeRealmStanding(d, realm, new Map([[bag, { kind: REALM_BAG_DOMAIN, realmId: realm, bagUri: bag, docUrl, keptBy: [keptBy ?? steward ?? "nobody"], readTier: "contract", signatures: [] }]]));
+    }
+  });
+  const slotDoc = async (slug: string, kind: string, { mint }: { mint: boolean }): Promise<string | null> => {
+    const bag = wikiSlotUri(slug, kind as "working");
+    if (mint && !slots.has(bag)) slots.set(bag, doc());
+    return slots.get(bag)?.url ?? null;
+  };
+  const reached = memeVerbOptions({ composite: r.composite, tw5: r.engine, repo: repo as never, catalogUrl: catalog.url, floorUrl: floor.url }, slotDoc);
+  const opts: TiddlerVerbOptions = { ...reached, wikis: { of: async (slug) => ((await reached.recipeOf!(slug)) ? { tw5: r.engine, composite: new CompositeStore() } : null) } };
+  const door = doorOver(opts);
+  const meme = (make: typeof makeMemeListReactor) => (args: Record<string, unknown>, by?: By): Promise<Answer> => make(opts)(args, ctx(by)) as Promise<Answer>;
+  /** The document a bag rests in: a registered bag's, or a wiki's own layer, minted on first ask. */
+  const store = async (bag: string): Promise<AutomergeDocStore> => {
+    const slot = /\/wikis\/([^/]+)\/([^/]+)$/.exec(bag);
+    if (slot) await slotDoc(slot[1]!, slot[2]!, { mint: true });
+    return new AutomergeDocStore((registered.get(bag) ?? slots.get(bag))!, bag);
+  };
+  return {
+    ...r, opts, ...door, store, list: meme(makeMemeListReactor), project: meme(makeMemeProjectReactor),
+    /** The text a realm's book holds under a title, read from the book itself. */
+    inBook: async (title: string, name = "a-book"): Promise<string | null> => String((await new AutomergeDocStore(await repo.find(deterministicDocUrl(name) as never), "book").get(title))?.tiddler["text"] ?? "") || null,
+    /** Lay a family in one layer, one slot per name. */
+    lay: async (bag: string, slotNames: readonly string[], uri = MEME): Promise<void> => { await placeMeme({ uri, text: memeText(slotNames, undefined, uri) }, storeMemeSink(await store(bag), bag, r.ORIGIN)); },
   };
 }
 

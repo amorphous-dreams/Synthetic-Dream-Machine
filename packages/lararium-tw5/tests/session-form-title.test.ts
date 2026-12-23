@@ -23,7 +23,9 @@ import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { type VerbContext } from "../src/verb-dispatcher.js";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
-import { makeMemeGetReactor, type MemeVerbOptions } from "../src/meme-verbs.js";
+import { storeMemeSink } from "../src/meme-sinks.js";
+import { readMeme } from "../src/place-meme.js";
+import { type MemeVerbOptions } from "../src/meme-verbs.js";
 import { makeTiddlerPutReactor, makeTiddlerDeleteReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import { LOAD_YIELD_QUANTUM, registerActionReactors, makeTw5Deserializer } from "../src/action-handler.js";
 import { VerbTable } from "../src/verb-dispatcher.js";
@@ -76,6 +78,9 @@ function wikiWithWorkingLayer(slug: string, storeOf: (bag: string) => LarTiddler
   return { opts, working };
 }
 
+/** What rests under a title in one layer, composed as every read composes it. */
+const readBack = (working: LarTiddlerStore, uri: string) => readMeme(uri, storeMemeSink(working, wikiSlotUri("lares", "working"), { kind: "lares-verb", requestId: "read" }));
+
 describe("a bag put: the title law through the verb path", () => {
   const SLOT = wikiSlotUri("lares", "working");
   for (const [storeName, storeOf] of STORES) {
@@ -91,15 +96,15 @@ describe("a bag put: the title law through the verb path", () => {
         expect(await working.listVisible()).toEqual([]);
       }
       // The read finds no record under the title: the refusal preserved nothing in the store, and said so.
-      expect((await makeMemeGetReactor(opts)({ recipe: "lares", uri: BAD_URI }, verbCtx("r2")))["meme"]).toBeNull();
+      expect(await readBack(working, BAD_URI)).toBeNull();
     });
 
     test(`B: a userinfo in the BODY passes untouched over ${storeName}`, async () => {
-      const { opts } = wikiWithWorkingLayer("lares", storeOf);
+      const { opts, working } = wikiWithWorkingLayer("lares", storeOf);
       const uri = "lar:///t.title.context/capture";
       const receipt = await makeTiddlerPutReactor(opts)({ recipe: "lares", bag: SLOT, because: "custody", title: uri, text: framed(uri, CAPTURE_BODY) }, verbCtx());
       expect(receipt["decision"]).toBe("put");
-      const meme = (await makeMemeGetReactor(opts)({ recipe: "lares", uri }, verbCtx("r2")))["meme"] as { text: string };
+      const meme = (await readBack(working, uri))!;
       // Three speaker URIs and one quoted link went in; all four read back.
       expect(meme.text.match(/lar:\/\/[a-z]+:[a-z]+@[a-z.]+/g)).toEqual([
         "lar://mara:operator@crossroads", "lar://compita:agent@crossroads", "lar://alias:grant@host", "lar://compita:agent@crossroads",
@@ -107,10 +112,10 @@ describe("a bag put: the title law through the verb path", () => {
     });
 
     test(`C: the permitted hostful title lands and reads back over ${storeName}`, async () => {
-      const { opts } = wikiWithWorkingLayer("lares", storeOf);
+      const { opts, working } = wikiWithWorkingLayer("lares", storeOf);
       const receipt = await makeTiddlerPutReactor(opts)({ recipe: "lares", bag: SLOT, because: "custody", title: OK_URI, text: "a permitted body\n" }, verbCtx());
       expect(receipt["decision"]).toBe("put");
-      const meme = (await makeMemeGetReactor(opts)({ recipe: "lares", uri: OK_URI }, verbCtx("r2")))["meme"] as { text: string };
+      const meme = (await readBack(working, OK_URI))!;
       expect(meme.text).toBe("a permitted body\n");
     });
 

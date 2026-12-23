@@ -41,7 +41,7 @@ describe("e2e/session-wears-the-lit-face", () => {
 
   test("S2 CONTROL: a claim naming a stranger's DID presents as that stranger and the content fence refuses it", async () => {
     const stranger = `0x${"11".repeat(32)}`;
-    const r = await invokeLocal("meme-get", { uri: URI, recipe: "lares" }, stranger,
+    const r = await invokeLocal("tiddler-get", { title: URI, recipe: "lares" }, stranger,
       { dataDir: vesselStorageDir(lar) }).catch((e: unknown) => ({ thrown: String(e) }));
     // The fence refuses before any cap check reads: the stranger is not the mounted face.
     expect(JSON.stringify(r)).toContain("content-mounted-only");
