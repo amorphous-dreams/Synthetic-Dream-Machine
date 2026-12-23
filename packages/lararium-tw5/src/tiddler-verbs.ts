@@ -1574,7 +1574,7 @@ async function memeAnswer(
 function readAtHeads(sink: Pick<MemeSink, "holdsHeads" | "readAt">, title: string, at: string, call: string): { readonly heads: readonly string[]; readonly record: Record<string, unknown> | null } {
   const heads = headsOfBase(at);
   if (heads === null || heads.length === 0 || !sink.readAt || sink.holdsHeads?.(heads) !== true) {
-    throw new VerbRefusal("read-at-unheld", `read-at-unheld: this layer holds no heads "${at}" in its history; \`at\` takes the \`heads:…\` a delete's \`covered\` or a read's base names, in the layer that answered it (\`lares get ${call}\` reads it as it stands). Nothing was read.`);
+    throw new VerbRefusal("read-at-unheld", `read-at-unheld: this layer holds no heads "${at}" in its history; \`at\` takes the \`heads:…\` a delete's \`covered\` or a read's base names, in the layer that answered it (\`lares get ${call}\` reads it as it stands). The read answers nothing.`);
   }
   return { heads, record: sink.readAt(title, heads) };
 }
@@ -1617,7 +1617,7 @@ async function bagGet(
  */
 function refuseUnreadWords(args: Readonly<Record<string, unknown>>, title: string, lens: boolean, asked: ApertureRank | null, slot: string | null): void {
   const unread = (word: string, why: string): VerbRefusal =>
-    new VerbRefusal("read-word-unread", `read-word-unread: tiddler-get reads no \`${word}\` here; ${why}. Nothing was read.`);
+    new VerbRefusal("read-word-unread", `read-word-unread: tiddler-get reads no \`${word}\` here; ${why}. The read answers nothing.`);
   if (!lens && optionalStringArg(args, "after")) throw unread("after", "a cursor continues a meme's whole carrier (`meme: true`, `aperture=arc`), and a record answers in one");
   if (lens && args["fields"] !== undefined) throw unread("fields", "the meme lens answers the carrier, never a field subset; drop `meme` to narrow the record");
   if (lens && args["maxBytes"] !== undefined) throw unread("maxBytes", "the meme lens pages its carrier on slot boundaries; the byte cap narrows a record alone");

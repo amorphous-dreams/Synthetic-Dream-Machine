@@ -50,6 +50,9 @@ const exceptions: Record<string, string> = {
 const readyGated: Record<string, string> = {
   "packages/lararium-web/src/workers/daemon.worker.ts": "packages/lararium-browser/src/browser-daemon-island.ts",
   "packages/lararium-web/src/workers/wiki.worker.ts": "packages/lararium-browser/src/browser-wiki-worker.ts",
+  // The two-face visit's own copies of the page's bodies: each loads the same delegate from source.
+  "packages/lararium-browser/tests/fixtures/two-faces-daemon.worker.ts": "packages/lararium-browser/src/browser-daemon-island.ts",
+  "packages/lararium-browser/tests/fixtures/two-faces-wiki.worker.ts": "packages/lararium-browser/src/browser-wiki-worker.ts",
 };
 const sharedWorkers = new Set<string>();
 // SharedWorker targets read off their source sites alone: the buffered-shared fixture burned with its model (826f095be).

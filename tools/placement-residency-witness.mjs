@@ -30,9 +30,9 @@ const ceremony = read("packages/lararium-keyhive/src/ceremony-core.ts");
 for (const writer of ["writeDyad(doc", "writeGroupSecretSeal(doc"]) {
   let at = ceremony.indexOf(writer);
   while (at >= 0) {
-    const opener = ceremony.lastIndexOf(".change(", at);
-    const holder = ceremony.slice(Math.max(0, opener - 24), opener);
-    if (!/secretHandle$/.test(holder)) throw new Error(`ceremony-core: ${writer.slice(0, -4)} lands outside the secret handle (${holder.trim()}.change)`);
+    // The nearest write opener above it, a mesh door (`landX(handle, …`) or a bare `handle.change(`: only the secret home's door passes.
+    const opener = [...ceremony.slice(0, at).matchAll(/\bland\w*\(\s*\w+|\b\w+\.change\(/g)].at(-1)?.[0] ?? "no opener";
+    if (!/^landSecret\(\s*secretHandle$/.test(opener)) throw new Error(`ceremony-core: ${writer.slice(0, -4)} lands outside the secret home's door (${opener})`);
     at = ceremony.indexOf(writer, at + 1);
   }
 }

@@ -8,8 +8,8 @@ import { describe, expect, test } from "vitest";
 const SRC = readFileSync(join(__dirname, "..", "..", "lararium-browser", "src", "open-browser-vessel.ts"), "utf8");
 
 describe("the browser vessel's island events", () => {
-  test("the worker-event place and the daemon's own verb-event place each drop a DaemonRestarting refusal and rethrow any other", () => {
-    expect((SRC.match(/catch \(err\) \{ if \(!\(err instanceof DaemonRestarting\)\) throw err;/g) ?? []).length).toBe(2);
+  test("the worker-event place, the daemon's own verb-event place and the wiki restart's engine drop each let go of a DaemonRestarting refusal and rethrow any other", () => {
+    expect((SRC.match(/catch \(err\) \{ if \(!\(err instanceof DaemonRestarting\)\) throw err;/g) ?? []).length).toBe(3);
     expect(SRC).toMatch(/import \{[^}]*\bDaemonRestarting\b[^}]*\} from "@lararium\/tw5"/);
   });
 

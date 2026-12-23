@@ -242,7 +242,8 @@ test("the hooks, spawned whole", async (t) => {
   for (const name of readdirSync(sourceDir)) if (name.endsWith(".mjs")) copyFileSync(join(sourceDir, name), join(hooks, name));
   // The one outbox's writer, as built: a hook rests an unlanded carry through it (lar:///iris.keeps.an-outbox).
   mkdirSync(join(root, "packages/lares-cli/dist/src"), { recursive: true });
-  copyFileSync(resolve(import.meta.dirname, "..", "dist", "src", "outbox.js"), join(root, "packages/lares-cli/dist/src/outbox.js"));
+  // The writer rides with the lock it holds: a module missing here reads as a carry that never rested.
+  for (const built of ["outbox.js", "kernel-lock.js"]) copyFileSync(resolve(import.meta.dirname, "..", "dist", "src", built), join(root, "packages/lares-cli/dist/src", built));
   const log = join(root, "argv.log");
   const fed = join(root, "stdin.log");
   const shim = join(tools, "lares-container.sh");

@@ -486,7 +486,7 @@ test("a mirror lock left by a dead owner clears; a live peer's lock holds its wa
 });
 
 // Live evidence (2026-12-23): a reboot replaced the forge container while its lock stood; every bench and crest then waited on
-// `pid 7, host ebe92bafaff8`, a container no longer standing, and the forge landed nothing.
+// `pid 7, host ebe92bafaff8`, a container already gone, and the forge landed nothing.
 test("a lock a replaced forge container left clears at the next take, naming no holder", async (t) => {
   const { withMirrorLock } = await import("./forge-launch.mjs");
   const { equal, deepEqual } = await import("node:assert/strict");
