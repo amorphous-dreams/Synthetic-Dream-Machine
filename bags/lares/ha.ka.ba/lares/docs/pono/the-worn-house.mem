@@ -99,8 +99,8 @@ The plan's first wording (a host process that redials the vessel's socket) fails
 
 ''What the cord does'':
 # It never exits on a child's death; the client never sees a respawn (field reports show respawned stdio servers whose tools never re-register).
-# It caches the child's `initialize` answer and `tools/list`, answers both from the cache while no child stands, and replays `initialize` to each new child itself.
-# A call arriving while no child stands answers at once with a tool error `hearth-sleeps`; it never waits behind a locked vessel, since an unlock may take hours.
+# It caches the child's `initialize` answer and `tools/list`, shelves them on disk for the next session, answers both from the cache while no child stands, and replays `initialize` to each new child itself.
+# A call arriving while the first child rises waits for that child. A call arriving after a child fell answers at once (a `get` off disk, a write owed in the outbox, anything else the tool error `hearth-sleeps`); it never waits behind a locked vessel, since an unlock may take hours.
 # A call in flight at a child's death answers `outcome-unknown: re-read before re-trying`; the cord never sends it again.
 # A new child whose tool list hashes differently draws one `notifications/tools/list_changed`.
 # It logs no payload and holds no key: a relay that sees every tool call must stay keyless and house-stateless, or it becomes the key-on-a-surface the house forbids.
@@ -310,6 +310,6 @@ Three different things answer to the word "record" in the design's talk-out; thi
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;m-v3y4lRF6UWArnKAm59ViaP6j91fXQud6mZ19qh6xs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;73qM6Hyho_nf8tE-o07LAhjX-ZIKxPTjqb0TFJtevLY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

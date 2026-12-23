@@ -11,7 +11,7 @@
  */
 import { repoRoot } from "@lararium/mesh/node";
 import { resolveLaresSurface } from "./mcp-resolve.js";
-import { mainCloneOf } from "./reality-tunnel/catalog.js";
+import { mainCloneOf } from "./main-clone.js";
 
 /** The surface's argv and the env it adds, or null while none resolves. */
 export function resolveAhoChild(): { argv: string[]; env: Record<string, string> } | null {

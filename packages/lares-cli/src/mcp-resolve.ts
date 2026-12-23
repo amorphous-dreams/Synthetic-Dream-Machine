@@ -29,7 +29,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { resolveLaresMcpSpawn } from "@lararium/mempalace";
-import { HouseRootUnnamed, larHouseRoot } from "@lararium/node";
+import { HouseRootUnnamed, larHouseRoot } from "@lararium/node/door";
 
 export type WireAction = "wired" | "present" | "missing-script";
 

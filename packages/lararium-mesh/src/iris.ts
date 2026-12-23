@@ -9,7 +9,8 @@
  *   it never exits on a child's death      only the client's close ends it
  *   it answers from its cache              the child's handshake answer and its whole tool list, while no child stands
  *   it replays the handshake itself        each child reads discovery, or initialize followed by initialized
- *   a call with no child standing          answers the tool error `hearth-sleeps` at once; nothing waits in the seat
+ *   a call after a child fell              answers the tool error `hearth-sleeps` at once; nothing waits in the seat
+ *   a call while the first child rises     waits for that child, and its fall answers `hearth-sleeps`
  *   a call in flight at the death          answers the tool error `outcome-unknown: re-read before re-trying`; never sent again
  *   a new tool list                        draws one `notifications/tools/list_changed`; a mere respawn draws none
  *   it logs no payload and holds no key    a log names an event from `IrisLogEvent` and two counts, nothing of any frame
@@ -24,10 +25,14 @@
  * stays open, and `standing` each time a child completes its handshake. A binding owns the timer between a `spawn` intent and
  * the spawn it performs, and reads `standing` as the sign to start its pacing over.
  *
+ * THE SHELF. A seat starts with the greeting and tool list an earlier child gave (`IrisShelf`), so a new session reads both at
+ * once, house standing or dark (rulings/the-doors-answer-at-once). Each child that answers otherwise draws one `shelf` effect
+ * for the binding to keep, and a moved list draws the one `list_changed`.
+ *
  * WITH NO CHILD AND NO CACHE the seat still answers: `initialize` reads a plain answer naming the seat itself, and the tool
- * list answers an error. The first real list then draws one `list_changed`. One wait stands: an
- * `initialize`, `server/discover`, or `tools/list` that arrives while the FIRST spawn has neither stood nor fallen waits for that child, so a
- * client that writes at once reads the child's own answers; the child's fall ends the wait with the plain ones.
+ * list answers an error. The first real list then draws one `list_changed`. A request the seat cannot answer yet (an
+ * `initialize`, `server/discover`, or `tools/list` with nothing shelved, and any `tools/call`) that arrives while the FIRST
+ * spawn has neither stood nor fallen waits for that child; the child's fall ends the wait with the plain answers.
  */
 import { MODERN_VERSION, VERSION_KEY, SUBSCRIPTION_KEY, subscriptionTable, modernMeta, cacheResult, completeResult, discoveryResult, legacyAnswer, legacyParams } from "./iris-frames.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
@@ -53,12 +58,24 @@ export type IrisLogEvent =
 /** Where the seat stands: no child (`sleeps`), a child that takes calls (`standing`), or a child whose surface answers `vessel-locked` (`locked`). */
 export type IrisState = "sleeps" | "standing" | "locked";
 
+/** What a child last said of itself: the greeting on each road it spoke, and its whole tool list. */
+export interface IrisShelf { readonly greeting: IrisFrame | null; readonly discovery: IrisFrame | null; readonly tools: readonly unknown[] }
+
+/** A shelf read back from a store, or null where the bytes hold none. */
+export function readShelf(value: unknown): IrisShelf | null {
+  if (!object(value) || !Array.isArray(value["tools"]) || value["tools"].length === 0 || !value["tools"].every((t) => object(t) && typeof t["name"] === "string")) return null;
+  const greeting = object(value["greeting"]) ? value["greeting"] : null, discovery = object(value["discovery"]) ? value["discovery"] : null;
+  return greeting === null && discovery === null ? null : { greeting, discovery, tools: value["tools"] };
+}
+
 export type IrisEffect =
   | { readonly type: "to-client"; readonly frame: IrisFrame }
   | { readonly type: "to-child"; readonly frame: IrisFrame }
   /** A child stands wanted; the binding paces the spawn. */
   | { readonly type: "spawn" }
   | { readonly type: "kill" }
+  /** A child said something the shelf does not hold; the binding keeps it for the next session. */
+  | { readonly type: "shelf"; readonly shelf: IrisShelf }
   /** The child completed its handshake and takes calls. */
   | { readonly type: "standing" }
   /** The seat's state moved; a session reads `locked` as the sign to call the operator, `sleeps` as a sleep that mends itself. */
@@ -67,9 +84,17 @@ export type IrisEffect =
   /** `generation` counts the children that came up; `pending` counts the client's requests in flight. */
   | { readonly type: "log"; readonly event: IrisLogEvent; readonly generation: number; readonly pending: number };
 
-export interface Iris { step(event: IrisEvent): IrisEffect[]; state(): IrisState }
+export interface Iris {
+  step(event: IrisEvent): IrisEffect[];
+  state(): IrisState;
+  /** Whether the first child still rises, so a call waits on it. */
+  rises(): boolean;
+}
 
-export const HEARTH_SLEEPS = "hearth-sleeps: the house raises; your writes rest owed. Carry on with work that needs no read; the ear hands you the standing message";
+/** What a door says while the island behind it sleeps: `<island>-sleeps`, the island named as a person says it. */
+export const sleepsWords = (island: string, named: string): string =>
+  `${island}-sleeps: ${named} raises; your writes rest owed. Carry on with work that needs no read; the ear hands you the standing message`;
+export const HEARTH_SLEEPS = sleepsWords("hearth", "the house");
 /** The name a surface leads a tool answer with while the vessel stays locked: `vessel-locked: run lares wear`. */
 export const VESSEL_LOCKED = "vessel-locked";
 export const OUTCOME_UNKNOWN = "outcome-unknown: re-read before re-trying";
@@ -104,7 +129,7 @@ export function toolListHash(tools: readonly unknown[]): string {
   return sha256HexBytesSync(canonicalJsonBytes(tools.map((t) => sha256HexBytesSync(canonicalJsonBytes(t))).sort()));
 }
 
-export function iris(): Iris {
+export function iris(shelf: IrisShelf | null = null): Iris {
   let closed = false, generation = 0, nextId = 0;
   let child: "none" | "up" | "standing" = "none";
   let handshaking = false;
@@ -118,16 +143,22 @@ export function iris(): Iris {
   let childSubscription: number | undefined;
   const subscriptions = subscriptionTable();
   let discoveryParams: unknown;
-  let discoverResult: IrisFrame | null = null;
-  let initResult: IrisFrame | null = null;
+  let discoverResult: IrisFrame | null = shelf?.discovery ?? (shelf?.greeting ? discoveryResult({ capabilities: shelf.greeting["capabilities"] }) : null);
+  let initResult: IrisFrame | null = shelf?.greeting ?? null;
   let listErrorSeen = false;
-  let tools: { readonly list: readonly unknown[]; readonly hash: string } | null = null;
+  let tools: { readonly list: readonly unknown[]; readonly hash: string } | null = shelf === null ? null : { list: shelf.tools, hash: toolListHash(shelf.tools) };
+  /** The shelf as the store holds it, and the greeting each road's child gave (never one this seat derived). */
+  let shelved = shelf === null ? "" : sha256HexBytesSync(canonicalJsonBytes(shelf));
+  let greeted = false, greeting = shelf?.greeting ?? null, discovery = shelf?.discovery ?? null;
   const owners = new Map<number, Owner>();
   /** A client request's id -> the id it rides under toward the child. */
   const clientIds = new Map<string, number>();
   /** The seat's id toward the client -> the child's own id for a request it sent, and the reverse. */
   const childAsks = new Map<string, Id>(), askIds = new Map<string, string>();
   const initWaiters: Id[] = [], discoverWaiters: Id[] = [], listWaiters: Id[] = [];
+  /** The client's requests that arrived while the first child rises, in order. */
+  const callWaiters: IrisFrame[] = [];
+  const rises = (): boolean => !fell && !closed && clientHasInit && child !== "standing";
 
   let out: IrisEffect[] = [];
   const pending = (): number => [...owners.values()].filter((o) => o.kind === "client").length;
@@ -148,7 +179,11 @@ export function iris(): Iris {
   };
 
   /** The answer the client reads for `initialize`: the child's own, with the seat's vow to send `list_changed` added. */
-  const initAnswer = (): IrisFrame => legacyAnswer(initResult, clientInit);
+  const initAnswer = (): IrisFrame => {
+    // A shelved greeting names the protocol an earlier client asked for; this client reads its own until the child answers.
+    const asked = object(clientInit) && typeof clientInit["protocolVersion"] === "string" ? { protocolVersion: clientInit["protocolVersion"] } : {};
+    return legacyAnswer(initResult !== null && !greeted ? { ...initResult, ...asked } : initResult, clientInit);
+  };
   const answerList = (id: Id): void => {
     tools ??= { list: [], hash: toolListHash([]) };
     client({ jsonrpc: "2.0", id, result: modern ? cacheResult({ tools: tools.list }) : { tools: tools.list } });
@@ -163,6 +198,10 @@ export function iris(): Iris {
     tools = { list, hash };
     if (child === "up") { child = "standing"; handshaking = false; log("child-standing"); out.push({ type: "standing" }); move("standing"); }
     for (const id of listWaiters.splice(0)) answerList(id);
+    const next: IrisShelf = { greeting, discovery, tools: list };
+    const hashed = sha256HexBytesSync(canonicalJsonBytes(next));
+    if (list.length > 0 && hashed !== shelved) { shelved = hashed; out.push({ type: "shelf", shelf: next }); }
+    for (const frame of callWaiters.splice(0)) fromClient(frame);
     if ((prior !== null && prior.hash !== hash) || (prior === null && listErrorSeen)) {
       listErrorSeen = false;
       log("tools-changed");
@@ -189,6 +228,10 @@ export function iris(): Iris {
       if (id !== undefined) { log("frame-refused"); return; }
       if (method === "notifications/initialized") { clientReady = true; return; }
       if (method === "notifications/cancelled" && object(frame["params"]) && isId(frame["params"]["requestId"]) && subscriptions.delete(key(frame["params"]["requestId"]))) return;
+      if (method === "notifications/cancelled" && object(frame["params"])) {
+        const at = callWaiters.findIndex((w) => w["id"] === (frame["params"] as IrisFrame)["requestId"]);
+        if (at !== -1) { callWaiters.splice(at, 1); return; }
+      }
       if (child !== "standing") return;
       if (method === "notifications/cancelled" && object(frame["params"]) && isId(frame["params"]["requestId"])) {
         const rides = clientIds.get(key(frame["params"]["requestId"]));
@@ -204,7 +247,7 @@ export function iris(): Iris {
       if (child === "standing") {
         const rides = nextId++; owners.set(rides, { kind: "client", id, method }); clientIds.set(key(id), rides); send({ ...frame, id: rides }); return;
       }
-      if (discoverResult !== null || (child === "none" && fell)) { client({ jsonrpc: "2.0", id, result: discoverResult ?? discoveryResult() }); return; }
+      if (discoverResult !== null || (child === "none" && fell)) { client({ jsonrpc: "2.0", id, result: discoverResult ?? discoveryResult() }); if (child === "up" && !handshaking) handshake(); return; }
       discoverWaiters.push(id);
       if (child !== "none" && !handshaking) handshake();
       return;
@@ -214,7 +257,7 @@ export function iris(): Iris {
     if (method === "initialize") {
       modern = false; legacyClient = true; clientReady = false;
       clientInit = frame["params"]; clientHasInit = true;
-      if (initResult !== null || discoverResult !== null || (child === "none" && fell)) { client({ jsonrpc: "2.0", id, result: initAnswer() }); return; }
+      if (initResult !== null || discoverResult !== null || (child === "none" && fell)) { client({ jsonrpc: "2.0", id, result: initAnswer() }); if (child === "up" && !handshaking) handshake(); return; }
       initWaiters.push(id);
       if (child !== "none" && !handshaking) handshake();
       return;
@@ -235,6 +278,7 @@ export function iris(): Iris {
       if (child !== "none" && !handshaking) handshake();
       return;
     }
+    if (rises()) { callWaiters.push(frame); return; }
     if (child !== "standing") {
       log("call-while-asleep");
       client(method === "tools/call" ? toolError(id, HEARTH_SLEEPS, modern) : rpcError(id, HEARTH_SLEEPS));
@@ -300,7 +344,7 @@ export function iris(): Iris {
         if (!legacyClient) clientInit = legacyParams(discoveryParams);
         ask({ kind: "init" }, "initialize", clientInit); return;
       }
-      childModern = true; discoverResult = frame["result"];
+      childModern = true; discoverResult = discovery = frame["result"];
       for (const waiter of discoverWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: discoverResult });
       for (const waiter of initWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: initAnswer() });
       childSubscription = ask({ kind: "subscription" }, "subscriptions/listen", { _meta: modernMeta(discoveryParams), notifications: { toolsListChanged: true } });
@@ -308,7 +352,7 @@ export function iris(): Iris {
     }
     if (owner.kind === "init") {
       if (!object(frame["result"])) { log("handshake-refused"); out.push({ type: "kill" }); return; }
-      initResult = frame["result"];
+      initResult = greeting = frame["result"]; greeted = true;
       if (modern || discoverWaiters.length > 0) {
         discoverResult = discoveryResult({ capabilities: initResult["capabilities"] });
         for (const waiter of discoverWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: discoverResult });
@@ -345,12 +389,14 @@ export function iris(): Iris {
       if (tools === null) { listErrorSeen = true; client(rpcError(waiter, HEARTH_SLEEPS)); }
       else answerList(waiter);
     }
+    for (const waiting of callWaiters.splice(0)) fromClient(waiting);
     log("child-down");
     if (!closed) out.push({ type: "spawn" });
   }
 
   return {
     state: () => state,
+    rises,
     step(event) {
       out = [];
       switch (event.type) {

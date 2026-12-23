@@ -6,7 +6,6 @@
 import { existsSync } from "node:fs";
 import { hostname } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { houseAsk, seatHouseAsk } from "./house-door.js";
 import { readVerbOutcome } from "./verb-result.js";
 
 /** A hook module, from `src/` or from `dist/src/`. */
@@ -20,6 +19,8 @@ async function hook(name: string): Promise<any> { // eslint-disable-line @typesc
 
 /** One hearing in one wiki, through the house's `ewer-pour` door: `{ heard, pending }`, or null where no house answers or it refused. */
 async function ewerPour({ recipe, key, params, count }: { recipe: string | null; key: string; params: Record<string, string>; count: boolean }): Promise<Record<string, unknown> | null> {
+  // The door loads at the first hearing, never while the seat still owes its client a greeting.
+  const { houseAsk, seatHouseAsk } = await import("./house-door.js");
   const ask = await houseAsk();
   if (ask === null) return null;
   try {

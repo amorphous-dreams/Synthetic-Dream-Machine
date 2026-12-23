@@ -25,13 +25,17 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { StringDecoder } from "node:string_decoder";
 import { recheckAfter } from "./recheck-cadence.js";
-import { HEARTH_SLEEPS, iris, type IrisEvent, type IrisFrame } from "@lararium/mesh/iris";
+import { HEARTH_SLEEPS, iris, type IrisEvent, type IrisFrame, type IrisShelf } from "@lararium/mesh/iris";
+import { darkRead, keepShelf, takeShelf } from "./mcp-dark.js";
 import { enqueue, outboxDir, pour, type OutboxEntry, type PourAnswer } from "./outbox.js";
-import { liveSend } from "./outbox-live.js";
 import { isMuFault, readMu } from "@lararium/tw5/dials";
 import { streamRefOf } from "@lararium/mesh/spirit-summons";
+
+/** The live sender loads at the first entry that rests: its door's imports never stand between a client and the greeting. */
+const liveSend = async (entry: OutboxEntry): Promise<PourAnswer> => (await import("./outbox-live.js")).liveSend(entry);
 
 /** The respawn cadence after a child fell: it SPACES the respawns (so a crash loop never spins) and decides nothing. */
 export interface AhoPacing { readonly firstMs: number; readonly capMs: number }
@@ -43,7 +47,7 @@ export interface AhoChild { readonly argv: readonly string[]; readonly env?: Rea
 export interface AhoHostOptions {
   /** The surface's command and arguments, spawned as written (no shell); or a resolver the aho asks at EACH spawn, so what
    *  stands beneath the seat may change between two children. A resolver that names none reads as a spawn that failed. */
-  readonly argv: readonly string[] | (() => AhoChild | null);
+  readonly argv: readonly string[] | (() => AhoChild | null | Promise<AhoChild | null>);
   readonly stdin: NodeJS.ReadableStream;
   readonly stdout: NodeJS.WritableStream;
   readonly stderr: NodeJS.WritableStream;
@@ -51,6 +55,8 @@ export interface AhoHostOptions {
   readonly pacing?: AhoPacing;
   /** What the seat lays beside a tool call's answer (the ewer's pour, `mcp-ewer.ts`): the words, or null for none. */
   readonly pour?: (call: unknown) => string | null | Promise<string | null>;
+  /** What a new session reads before a child stands, and where a child's newer answer goes. Absent: the session waits for its child. */
+  readonly shelf?: { readonly held: IrisShelf; readonly keep: (shelf: IrisShelf) => void };
   readonly outboxSend?: (entry: OutboxEntry) => Promise<PourAnswer>;
 }
 
@@ -83,7 +89,7 @@ function darkWrite(params: unknown, env: NodeJS.ProcessEnv): OutboxEntry["intent
 
 type Answer = { id?: unknown; result?: { content?: unknown[]; isError?: boolean; structuredContent?: unknown } };
 
-/** The MCP get fallback marks a projection or deferred read with this boolean; neither means the vessel answered. */
+/** The MCP get fallback marks a projection or deferred read with this boolean: no vessel answered, so the seat reads the disk itself. */
 function houseDownRead(call: unknown, result: Answer["result"]): boolean {
   if ((call as { name?: unknown } | null)?.name !== "get") return false;
   const marked = (value: unknown): boolean => typeof value === "object" && value !== null && (value as Record<string, unknown>)["house-down"] === true;
@@ -127,7 +133,8 @@ function lines(stream: NodeJS.ReadableStream, each: (frame: unknown, parsed: boo
 }
 
 export function ahoHost(opts: AhoHostOptions): AhoHost {
-  const seat = iris();
+  const env = opts.env ?? process.env;
+  const seat = iris(opts.shelf?.held ?? null);
   const pacing = opts.pacing ?? AHO_PACING;
   let child: ChildProcess | null = null;
   /** The tool calls the client asked and the seat has not answered yet, by id: what the pour weighs the answer against. */
@@ -144,7 +151,7 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
   };
   const response = (id: unknown, text: string): IrisFrame => ({ jsonrpc: "2.0", id, result: { ...(modern ? { resultType: "complete" } : {}), content: [{ type: "text", text }], isError: true } });
   function restDark(id: unknown, params: unknown): IrisFrame | null {
-    const env = opts.env ?? process.env, intent = darkWrite(params, env);
+    const intent = darkWrite(params, env);
     if (intent === null) return null;
     try {
       const rested = enqueue(intent, { hand: "mcp", why: "vessel-dark", dir: outboxDir(env) });
@@ -152,6 +159,13 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
     } catch (error) {
       return response(id, `outbox-refused: ${error instanceof Error ? error.message : String(error)}`);
     }
+  }
+  /** What the seat answers with no house to ask: a write rests owed, a read answers off the disk, anything else names what sleeps. */
+  function answerDark(id: unknown, params: unknown, otherwise: IrisFrame = response(id, HEARTH_SLEEPS)): void {
+    const rested = restDark(id, params);
+    if (rested !== null) { write(opts.stdout, rested); return; }
+    void darkRead(params, env).catch(() => null).then((words) => write(opts.stdout, words === null ? otherwise
+      : { jsonrpc: "2.0", id, result: { ...(modern ? { resultType: "complete" } : {}), content: [{ type: "text", text: words }] } }));
   }
   function pourResting(): void {
     void pour(opts.outboxSend ?? liveSend, { dir: outboxDir(opts.env ?? process.env), env: opts.env ?? process.env }).catch(() => {});
@@ -170,10 +184,11 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
     stop(c);
   }
 
-  function raise(): void {
+  async function raise(): Promise<void> {
     if (ended) return;
     let named: AhoChild | null;
-    try { named = typeof opts.argv === "function" ? opts.argv() : { argv: opts.argv }; } catch { named = null; }
+    try { named = typeof opts.argv === "function" ? await opts.argv() : { argv: opts.argv }; } catch { named = null; }
+    if (ended) return;
     if (named === null || named.argv.length === 0) { note("child-unresolved"); feed({ type: "child-down" }); return; }
     let down = false;
     const c = spawn(named.argv[0]!, named.argv.slice(1), { stdio: ["pipe", "pipe", "inherit"], env: { ...(opts.env ?? process.env), ...named.env } });
@@ -207,9 +222,10 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
           calls.delete(id);
           const result = (effect.frame as Answer).result;
           const first = result?.content?.[0] as { text?: unknown } | undefined;
-          if (call !== undefined && houseDownRead(call, result)) { write(opts.stdout, response(id, HEARTH_SLEEPS)); break; }
+          if (call !== undefined && houseDownRead(call, result)) { answerDark(id, call, effect.frame); break; }
+          if (call !== undefined && result?.isError === true && first?.text === HEARTH_SLEEPS) { answerDark(id, call); break; }
           if (call !== undefined && result?.isError === true && typeof first?.text === "string" && /^Error executing tool [^:]+: (?:no lares daemon at |lares daemon not answering at )/.test(first.text)) {
-            write(opts.stdout, restDark(id, call) ?? response(id, HEARTH_SLEEPS));
+            answerDark(id, call);
             break;
           }
           if (call !== undefined && result?.isError !== true && effect.frame["error"] === undefined) pourResting();
@@ -222,6 +238,7 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
         }
         case "to-child": write(child?.stdin, effect.frame); break;
         case "log": generation = effect.generation; pending = effect.pending; note(effect.event); break;
+        case "shelf": opts.shelf?.keep(effect.shelf); break;
         case "standing":
           wait = 0;
           pourResting();
@@ -230,7 +247,7 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
         case "spawn":
           if (ended || respawning) break;
           respawning = true;
-          void recheckAfter(wait).then(() => { respawning = false; raise(); });
+          void recheckAfter(wait).then(() => { respawning = false; return raise(); });
           wait = wait === 0 ? pacing.firstMs : Math.min(wait * 2, pacing.capMs);
           break;
         case "exit":
@@ -251,7 +268,7 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
     if (asked.method === "server/discover") modern = true;
     const meta = (asked.params as { _meta?: Record<string, unknown> } | null)?._meta;
     if (meta?.["io.modelcontextprotocol/protocolVersion"] === "2026-07-28") modern = true;
-    if (asked.method === "tools/call" && (typeof asked.id === "string" || (typeof asked.id === "number" && Number.isFinite(asked.id))) && seat.state() === "sleeps") {
+    if (asked.method === "tools/call" && (typeof asked.id === "string" || (typeof asked.id === "number" && Number.isFinite(asked.id))) && seat.state() === "sleeps" && !seat.rises()) {
       const rested = restDark(asked.id, asked.params);
       if (rested !== null) { write(opts.stdout, rested); return; }
     }
@@ -269,16 +286,32 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
 
 export const AHO_USAGE = "usage: lares mcp aho [-- <child argv…>]   hold this client's MCP seat; the surface runs as a child that may fall and rise (the house's own, unless the line names one)";
 
+/** The house root a host's surface env file names, where this process's own env names none. */
+async function houseNamed(): Promise<NodeJS.ProcessEnv> {
+  if (outboxDir() !== null) return {};
+  const { envValue, surfaceEnvPath } = await import("./surface-env.js");
+  const file = surfaceEnvPath(process.env);
+  let text = "";
+  try { text = file === null ? "" : readFileSync(file, "utf8"); } catch { return {}; }
+  const house = envValue("LARES_HOUSE", process.env, text);
+  return house.startsWith("/") ? { LARES_HOUSE: house } : {};
+}
+
 /** The process entry: this process's own stdio, its stop signals, and its exit code. */
 export async function ahoMain(argv: readonly string[] | null): Promise<number> {
   if (argv !== null && argv.length === 0) { process.stderr.write(`${AHO_USAGE}\n`); return 2; }
   // A line that names no child takes the house's own surface, resolved again at each spawn (`mcp-aho-child.ts`).
-  const child = argv ?? (await import("./mcp-aho-child.js")).resolveAhoChild;
+  // The resolver loads at the first spawn, after the seat already reads its client.
+  const child = argv ?? (async () => (await import("./mcp-aho-child.js")).resolveAhoChild());
   // THE EWER STANDS BESIDE THE SEAT (`mcp-ewer.ts`): a summoned body's one standing connection to its house; the frames never wait
   // on it, and its pour beside each answer reads the same tideline the hearing hook asks (lar:///ha.ka.ba/memory/rulings/the-ear-marks-a-tideline).
   let standing: Awaited<ReturnType<typeof import("./mcp-ewer.js").standSeatEwer>> = null;
   const ewer = import("./mcp-ewer.js").then((m) => m.standSeatEwer()).then((e) => (standing = e), () => null);
-  const host = ahoHost({ argv: child, stdin: process.stdin, stdout: process.stdout, stderr: process.stderr, pour: (call) => standing?.pour(call) ?? null });
+  // A host shell names no house root; the surface env file does, so the outbox, the shelf and a dark read find the house's disk.
+  const env = { ...process.env, ...(await houseNamed()) };
+  // The shelf speaks for the house alone: a line that names another child reads that child's own greeting and tools.
+  const shelf = argv === null ? { held: await takeShelf(env), keep: (next: IrisShelf) => keepShelf(next, env) } : undefined;
+  const host = ahoHost({ argv: child, env, ...(shelf ? { shelf } : {}), stdin: process.stdin, stdout: process.stdout, stderr: process.stderr, pour: (call) => standing?.pour(call) ?? null });
   for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) process.once(signal, () => host.close());
   const code = await host.done;
   (await ewer)?.close();
