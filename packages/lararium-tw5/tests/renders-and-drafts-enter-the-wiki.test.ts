@@ -4,7 +4,7 @@ import type { IslandContext } from "../src/island-context.js";
 import { hasRenderedTiddlers } from "../src/rendered-tiddler.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { makeDraftReactor } from "../src/wiki-draft-handlers.js";
-import { seatShore } from "../src/island-recipe.js";
+import { seatShore, wikiLandsWhole } from "../src/island-recipe.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeTiddlerPutReactor } from "../src/tiddler-verbs.js";
 import { CANON, DAEMON, rig, type Rig } from "./door-rig.js";
@@ -91,6 +91,18 @@ describe.skipIf(wikiSkip)(`renders and drafts enter the wiki${skipNote}`, () => 
     expect(await r.put({ title: "Page", bag: workingBag, text: "shared", create: true })).toMatchObject({ decision: "put" });
     await r.rest();
     expect([(await r.held(workingBag))?.["text"], (await r.held(above))?.["text"], r.wiki.getTiddler("Page")!.fields["text"]]).toEqual(["shared", "mine", "mine"]);
+    await r.stop();
+  });
+
+  test("an act that puts a draft lands it in the layer the act names, though the wiki routes no draft of its own", async () => {
+    const r = await named();
+    r.wiki.addTiddler(new r.Tiddler({ title: "lar:///ha.ka.ba/lararium/config/current-wiki-draft", text: "" }));
+    await r.rest();
+    const landed = wikiLandsWhole(r.engine, { act: "page#1", bag: workingBag, puts: [{ title: "Draft of 'Page'", "draft.of": "Page", "draft.title": "Page", text: "words" }], leaves: [] });
+    landed.catch(() => {});
+    await r.rest();
+    await landed;
+    expect((await r.composite.storeForBag(workingBag)!.get("Draft of 'Page'"))?.tiddler["text"], "an act that answers landed rests in its layer").toBe("words");
     await r.stop();
   });
 });
