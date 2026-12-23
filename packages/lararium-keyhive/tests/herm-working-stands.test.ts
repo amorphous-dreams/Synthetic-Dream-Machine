@@ -18,9 +18,12 @@
  *   H5 — THE HERM'S WIKI PERSISTS (F4): a herm derives no floor key (`floor-unkeyed`) and still stands the herm wiki's
  *        working layer, the composition's writable top; it rests clear in the vessel replica (the one clear class sprites
  *        write); every other floor entry still refuses `floor-unkeyed`
+ *   H7 — a face that brings its own daemon document names the place's layer, and a layer it once named alone lays its words
+ *        beside the place's: nothing overwrites, nothing burns, and it lays once
  */
 import { describe, test, expect } from "vitest";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { computeRecipeFingerprint, wikiBagUri } from "@lararium/mesh/wiki-recipe";
@@ -78,7 +81,7 @@ async function house(opts: { floorKey?: FloorKeyRefusal | null; realmSeats?: boo
   const trace = { wikiDocId: wikiHandle.url, libraryBagDocIds: [] as readonly string[] };
   const fingerprint = await computeRecipeFingerprint(trace);
   const done = async () => { await kh.dispose(); await repo.shutdown(); };
-  return { daemon, ledger, faced, faceless, trace, fingerprint, order, done };
+  return { base, repo, daemon, ledger, faced, faceless, trace, fingerprint, order, done };
 }
 
 describe("★ the herm's realm stands its working layer at the place, as the daemon face stands its own ★", () => {
@@ -141,6 +144,36 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     // CONTROL: every other wiki's floor slot still refuses on a herm
     expect((await h.faceless.bindings(h.fingerprint, h.trace, "garden")).workingUrl).toBeNull();
     expect(await h.daemon.get(floorSlotTitle("garden", "working"))).toBeNull();
+    await h.done();
+  });
+
+  test("H7 — a second face with its own daemon document mounts the place's herm layer, and its old copy's words join once", async () => {
+    const h = await house(), title = floorSlotTitle(HERM, "working");
+    const own = () => { const store = new CompositeStore(); store.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true }); return store; };
+    const face = (daemonStore: CompositeStore) => makeSlotDocResolver({ ...h.base, daemonStore, faceSeated: async () => false }).bindings(h.fingerprint, h.trace, HERM);
+    const write = (url: string, words: Record<string, string>) => h.repo.find<LarDoc>(url as never).then((doc) => doc.change((d) => { for (const [t, text] of Object.entries(words)) (d.tiddlers as Record<string, LarTiddlerRecord>)[t] = mutableLarRecord(t, { text }, "test"); }));
+    const words = async (url: string) => { const doc = await h.repo.find<LarDoc>(url as never), said = new CompositeStore(); said.addLayer({ bagId: "read", store: new AutomergeDocStore(doc as never, "read"), writable: false });
+      return Object.fromEntries(await Promise.all((await said.listVisible()).sort().map(async (t) => [t, tiddlerText(await said.get(t))]))); };
+    // An old copy where the place names no layer yet: the place takes it, and no word moves.
+    const alone = h.repo.create<LarDoc>(emptyLarDoc());
+    await write(alone.url, { Board: "first" });
+    const first = own();
+    await first.put(mutableLarRecord(title, { text: alone.url, kind: "registry" }, "test"), { kind: "local" } as never, { bag: DAEMON_BAG_ID });
+    expect((await face(first)).workingUrl).toBe(alone.url);
+    // A second old copy: its own words land beside the place's, and a title both speak keeps the place's words.
+    const copy = h.repo.create<LarDoc>(emptyLarDoc());
+    await write(copy.url, { Board: "second", Proposal: "restand" });
+    const second = own();
+    await second.put(mutableLarRecord(title, { text: copy.url, kind: "registry" }, "test"), { kind: "local" } as never, { bag: DAEMON_BAG_ID });
+    expect((await face(second)).workingUrl).toBe(alone.url);
+    expect(await words(alone.url)).toEqual({ Board: "first", Proposal: "restand" });
+    expect(await words(copy.url), "the old copy stands whole").toEqual({ Board: "second", Proposal: "restand" });
+    // A record that later left the place never comes back from the old copy.
+    await h.repo.find<LarDoc>(alone.url as never).then((doc) => doc.change((d) => { delete (d.tiddlers as Record<string, unknown>)["Proposal"]; }));
+    expect((await face(second)).workingUrl).toBe(alone.url);
+    expect(await words(alone.url)).toEqual({ Board: "first" });
+    // CONTROL: a face with nothing of its own mounts the same layer.
+    expect((await face(own())).workingUrl).toBe(alone.url);
     await h.done();
   });
 
