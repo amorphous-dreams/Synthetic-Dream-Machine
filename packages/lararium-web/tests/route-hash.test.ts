@@ -4,6 +4,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { isHouseAddress, routeFragment, routeTailOf, spokenTitle } from "../src/route-hash.js";
+import { ADDRESSES, PLAIN, REFUSED } from "../../lararium-mesh/tests/address-doors.js";
 
 const label = (slug: string): Record<string, unknown> => ({ title: `lar:///ha.ka.ba/lararium/islands/worn/${slug}`, owner: "worn", slug, petname: slug, space: slug });
 const wikiOf = (slugs: readonly string[]) => {
@@ -36,4 +37,13 @@ describe("the address bar and a copied link", () => {
     expect(isHouseAddress("https://example.test/")).toBe(false);
     expect(isHouseAddress("mailto:a@b.test")).toBe(false);
   });
+});
+
+test("the glass reads the shared address table: each word crosses the address bar whole, pasted or copied, and only an address reads as the house's", () => {
+  for (const word of [...ADDRESSES.map((a) => a.word), ...REFUSED.map(([w]) => w)]) {
+    expect(routeTailOf(`#${word}`), word).toBe(word);
+    expect(routeTailOf(routeFragment(word, null)), word).toBe(word);
+  }
+  for (const { word } of ADDRESSES) expect(isHouseAddress(word), word).toBe(true);
+  for (const word of [...REFUSED.map(([w]) => w), ...PLAIN]) expect(isHouseAddress(word), word).toBe(false);
 });

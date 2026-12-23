@@ -18,6 +18,7 @@ import { makeWikiFilterReactor, type TiddlerVerbOptions } from "../src/tiddler-v
 import { HOUSE_FILTERS_TITLE, HOUSE_FILTERS_FLOOR, HOUSE_FUNCTION_NAMES, houseBlocksOf } from "../src/house-filters.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki } from "./test-wiki.js";
+import { ADDRESSES, PLAIN } from "../../lararium-mesh/tests/address-doors.js";
 
 const DAEMON = bagUri("daemon");
 const WORKING_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
@@ -108,4 +109,10 @@ describe("the address prints and reads itself", () => {
       expect(readQualifiedLar(word).ok, word).toBe(true);
     }
   });
+});
+
+test("wikitext reads the shared address table: each word takes the form its place names, and a plain title takes none", async () => {
+  const filter = await rig();
+  for (const { word, place } of ADDRESSES) expect(await filter(`[[${word}]lar.form[]]`), word).toEqual([place.realm !== null ? "Realm" : place.who !== null || place.wiki !== null ? "Wiki" : "Local"]);
+  for (const word of PLAIN) expect(await filter(`[[${word}]lar.form[]]`), word).toEqual(["Plain"]);
 });

@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { answerHouseDown, houseDownGet, projectionFileFor } from "../src/house-down-get.js";
 import { cmdCall } from "../src/commands/call.js";
 import { parseArgs } from "../src/parse-args.js";
+import { ADDRESSES } from "../../lararium-mesh/tests/address-doors.js";
 
 let house = "";
 const TITLE = "lar:///ha.ka.ba/memory/state/held-thoughts";
@@ -187,5 +188,21 @@ describe("the CLI's get answers through it when no daemon holds the socket", () 
     expect(answer).toMatchObject({ ok: true, data: { "house-down": true } });
     expect(answer.data.await.command).toContain("json=true");
     vi.unstubAllEnvs();
+  });
+});
+
+describe("a stood-down house reads the shared address table", () => {
+  it("RED: every address reaches its record's file, whatever part names the place and however many terms the root holds", () => {
+    for (const title of new Set(ADDRESSES.map((a) => a.title))) plant(`faces/kahu/wikis/daemon/${title.slice("lar:///".length)}.tid`);
+    for (const { word, title } of ADDRESSES) {
+      const path = join(house, "faces/kahu/wikis/daemon", `${title.slice("lar:///".length)}.tid`);
+      const answer = houseDownGet(["get", `title=${word}`], house);
+      expect(answer?.kind === "path" ? [answer.path] : answer?.kind === "paths" ? answer.holdings.map((h) => h.path) : answer, word).toEqual([path]);
+    }
+  });
+  it("CONTROL: a folder inside a wiki never reads as a holding, and a longer name never answers for a shorter one", () => {
+    plant("faces/kahu/wikis/daemon/config/notes/x.tid");
+    plant("faces/kahu/wikis/daemon/notes/x.y.tid");
+    expect(projectionFileFor(house, "lar:///notes/x", null)).toEqual([]);
   });
 });

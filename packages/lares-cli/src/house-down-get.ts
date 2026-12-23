@@ -11,16 +11,16 @@
  * ONE RESOLVER, TWO SURFACES: the CLI's `lares get` (the host bridge's refused door, and a daemon socket that holds none)
  * and the MCP `get` tool (which runs the CLI line when its own socket reaches no daemon) read the layout here.
  *
- * THE LAYOUT, READ AS THE MIRRORS WRITE IT: a record at `lar:///<w.w.w>/<path>` rests at
- * `<holding dir>/<w.w.w>/<path>.<ext>`, where the holding dir stands anywhere beneath the projections root (a face's
- * `faces/<face>/wikis/<slug>`, `faces/<face>/bags/<slug>`, a realm's `realms/<realm>/wikis/<slug>`, `bags/<slug>`) or
- * beneath the canon source (`LAR_BAGS`, one slug dir per bag) where the house names one. The resolver walks directories,
- * never listing a bag, and the first holding dir in name order wins.
+ * THE LAYOUT, READ AS THE MIRRORS WRITE IT: a record at `lar:///<root>/<path>` rests at
+ * `<holding dir>/<root>/<path>.<ext>`, where the holding dir stands three below the house root's owner dirs (a face's
+ * `faces/<face>/wikis/<slug>`, `faces/<face>/bags/<slug>`, a realm's `realms/<realm>/wikis/<slug>`) or one below the canon
+ * source (`LAR_BAGS`, one slug dir per bag) where the house names one. The resolver reads those holdings alone, so a root of any
+ * count of terms answers and a folder inside a wiki never reads as a holding.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
 
-import { existsSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { addressedParams } from "@lararium/mesh/address-fold";
 import { islandBookOf } from "@lararium/mesh/island";
@@ -37,8 +37,6 @@ export type HouseDownAnswer =
   | { readonly kind: "paths"; readonly title: string; readonly holdings: readonly { readonly holding: string; readonly path: string }[] }
   | { readonly kind: "await"; readonly read: string; readonly command: string; readonly why: string };
 
-/** How deep beneath a root a holding dir may stand (`faces/<face>/wikis/<slug>` is three below the projections root). */
-const HOLDING_DEPTH = 4;
 /** The sidecar and tool suffixes that name no record body. */
 const SIDECAR = /\.(meta|git)$/;
 
@@ -60,27 +58,23 @@ const FILE_PARAMS: ReadonlySet<string> = new Set(["title", "bag", "form", "json"
 /** One word as a shell quotes it where the word holds a space or a quote. */
 const shellWord = (word: string): string => (/[\s'"`$\\]/.test(word) ? `'${word.replace(/'/g, "'\\''")}'` : word);
 
-/** Every path beneath `root` (to `depth` below) whose holding dir carries `<first segment>/<rest>.<ext>`, in name order. */
-function findAllBeneath(root: string, segments: readonly string[], depth: number, out: string[] = []): string[] {
-  const first = segments[0]!;
-  const last = segments[segments.length - 1]!;
-  let entries: import("node:fs").Dirent[];
-  try { entries = readdirSync(root, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)); }
-  catch { return out; }
-  if (entries.some((e) => e.isDirectory() && e.name === first)) {
-    const dir = join(root, ...segments.slice(0, -1));
-    let leaves: string[] = [];
-    try { leaves = readdirSync(dir).sort(); } catch { leaves = []; }
-    // The record's body: `<last>.<ext>` (a `.tid`, `.mem`, `.md`, …), never a `.meta` sidecar.
-    const body = leaves.find((name) => name.startsWith(`${last}.`) && !SIDECAR.test(name) && name.slice(last.length + 1) !== "");
-    if (body !== undefined) out.push(join(dir, body));
-  }
-  if (depth <= 0) return out;
-  for (const entry of entries) {
-    if (!entry.isDirectory() || entry.name === ".git" || entry.name === first) continue;
-    findAllBeneath(join(root, entry.name), segments, depth - 1, out);
-  }
-  return out;
+/** The directories exactly `depth` below `root`, relative to it, in name order. */
+function dirsAt(root: string, depth: number): string[] {
+  if (depth === 0) return [""];
+  return dirsAt(root, depth - 1).flatMap((at) => {
+    let entries: import("node:fs").Dirent[];
+    try { entries = readdirSync(join(root, at), { withFileTypes: true }); } catch { return []; }
+    return entries.filter((e) => e.isDirectory() && e.name !== ".git").map((e) => join(at, e.name)).sort();
+  });
+}
+
+/** The record's body in one holding: `<path>.<ext>` (a `.tid`, `.mem`, `.md`, …), never a `.meta` sidecar and never a longer name. */
+function bodyIn(holding: string, segments: readonly string[]): string | null {
+  const dir = join(holding, ...segments.slice(0, -1)), lead = `${segments[segments.length - 1]!}.`;
+  let leaves: string[];
+  try { leaves = readdirSync(dir).sort(); } catch { return null; }
+  const body = leaves.find((name) => name.startsWith(lead) && /^[^.]+$/.test(name.slice(lead.length)) && !SIDECAR.test(name));
+  return body === undefined ? null : join(dir, body);
 }
 
 /** One holding that carries a title: where it rests, labeled by its holding dir (relative to the root it stands under). */
@@ -91,16 +85,13 @@ export function projectionHoldings(house: string, title: string, canonBags: stri
   if (!URI.test(title)) return [];
   const segments = title.replace(URI, "").split("/");
   if (segments.some((seg) => seg === "" || seg === "." || seg === ".." || /[\\\0]/.test(seg))) return [];
-  if (!/^[^/]+\.[^/]+\.[^/]+$/.test(segments[0]!)) return [];
   const out: Holding[] = [];
-  const roots: Array<{ root: string; label: string }> = [{ root: join(house, FACES_PROJECTION_DIR), label: FACES_PROJECTION_DIR }, { root: join(house, REALMS_PROJECTION_DIR), label: REALMS_PROJECTION_DIR }];
-  if (canonBags !== null && canonBags.trim() !== "") roots.push({ root: canonBags, label: "canon-bags" });
-  for (const { root, label } of roots) {
-    if (!existsSync(root)) continue;
-    for (const path of findAllBeneath(root, segments, HOLDING_DEPTH)) {
-      const rel = path.slice(root.length + 1).split("/");
-      const holding = rel.slice(0, rel.length - segments.length).join("/");
-      out.push({ holding: holding === "" ? label : `${label}/${holding}`, path });
+  const roots: Array<{ root: string; label: string; depth: number }> = [{ root: join(house, FACES_PROJECTION_DIR), label: FACES_PROJECTION_DIR, depth: 3 }, { root: join(house, REALMS_PROJECTION_DIR), label: REALMS_PROJECTION_DIR, depth: 3 }];
+  if (canonBags !== null && canonBags.trim() !== "") roots.push({ root: canonBags, label: "canon-bags", depth: 1 });
+  for (const { root, label, depth } of roots) {
+    for (const at of dirsAt(root, depth)) {
+      const path = bodyIn(join(root, at), segments);
+      if (path !== null) out.push({ holding: `${label}/${at}`, path });
     }
   }
   return out;
@@ -136,7 +127,7 @@ export function houseDownGet(argv: readonly string[], house: string | null, cano
   }
   // An address rests on disk under its record's own title: the folder names the wiki, and every holding answers labeled.
   const read = readQualifiedLar(title);
-  const resting = read.ok && read.lar.path !== "" && read.lar.who === null && read.lar.fragment === null ? titleOfLar({ ...read.lar, pin: null }) : title;
+  const resting = read.ok && read.lar.path !== "" && read.lar.grant === null && read.lar.fragment === null ? titleOfLar({ ...read.lar, pin: null }) : title;
   const held = projectionFileFor(house, resting, canonBags);
   if (held.length === 0) {
     return { kind: "await", read: asked, command, why: `no projection under ${join(house, FACES_PROJECTION_DIR)} or ${join(house, REALMS_PROJECTION_DIR)} holds ${title}, and the house stands down` };
