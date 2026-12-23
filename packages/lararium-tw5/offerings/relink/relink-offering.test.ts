@@ -34,6 +34,7 @@ import { computePluginsCid } from "@lararium/mesh/genesis-doc";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { CompositeStore } from "@lararium/mesh/composite-store";
+import { MemoryTiddlerStore } from "../../src/memory-store.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { casBlobPreloads } from "../../src/module-pins.js";
 import { makeTiddlerRenameReactor } from "../../src/tiddler-verbs.js";
@@ -166,7 +167,20 @@ async function island(withRelink: boolean, dry?: "summary" | "diff") {
       { title: "Bystander", type: CARRIER_TYPE, text: "<<~ loulou uri=`lar:///t/older`>>\n\n[[lar:///t/older]]\n", ...HOME },
     ],
   });
-  const rename = await makeTiddlerRenameReactor({ composite: new CompositeStore(), tw5: engine })({ recipe: "default", title: OLD, to: NEW, ...(dry ? { dry } : {}) }, ctx);
+  const composite = new CompositeStore();
+  composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
+  // The shore: each change the store takes lands in the island's wiki before the write answers.
+  const landings: Promise<void>[] = [];
+  composite.subscribe((change) => {
+    landings.push((async () => {
+      const top = await composite.resolveLayered(change.title);
+      if (top && !top.record.meta?.deleted) engine.wiki.addTiddler({ ...(top.record.tiddler as Record<string, unknown>), ...HOME });
+      else engine.wiki.deleteTiddler(change.title);
+    })());
+  });
+  const writeFamily = composite.writeFamily.bind(composite);
+  composite.writeFamily = async (...change) => { await writeFamily(...change); while (landings.length > 0) await landings.shift(); };
+  const rename = await makeTiddlerRenameReactor({ composite, tw5: engine })({ recipe: "default", title: OLD, to: NEW, ...(dry ? { dry } : {}) }, ctx);
   return { wiki: engine.wiki, engine, rename };
 }
 

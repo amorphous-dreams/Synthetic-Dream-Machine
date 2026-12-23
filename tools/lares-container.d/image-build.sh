@@ -117,9 +117,10 @@ prune_build_cache() {
   else printf 'lares-container: the build cache could not prune; it stands\n' >&2; fi
 }
 # THE WIRE BILL: before the build fetches, say what the wire must carry where the locks tell. A lock whose digest matches the
-# last build's (kept under $HOUSE/cache/lock-digests) means its layer reads CACHED and the wire stays quiet.
+# last build that stood (kept under $HOUSE/cache/lock-digests) means its layer reads CACHED and the wire stays quiet. The new
+# digests wait beside the context and rest only once the build stands: a build that broke mid-fetch proves no lock cached.
 wire_bill() { # $1 = the unpacked build context
-  wb_new="$HOUSE/cache/lock-digests.new"; wb_old="$HOUSE/cache/lock-digests"
+  wb_new="$1.locks"; wb_old="$HOUSE/cache/lock-digests"
   for wb_f in pnpm-lock.yaml packages/lararium-sensorium/requirements-image.lock; do
     [ -f "$1/$wb_f" ] || continue
     printf '%s %s\n' "$(sha256sum "$1/$wb_f" | cut -c1-16)" "$wb_f"
@@ -133,7 +134,6 @@ wire_bill() { # $1 = the unpacked build context
       printf 'lares-container: wire bill: %s moved or unseen; up to %s %s to fetch over the wire (cache mounts serve what they hold)\n' "$wb_f" "$wb_n" "$wb_what" >&2
     fi
   done
-  mv -f -- "$wb_new" "$wb_old" 2>/dev/null || true
 }
 build_image() { # $1 = the revision; the rest = compose-build args
   b_at=$1; shift
@@ -152,7 +152,7 @@ build_image() { # $1 = the revision; the rest = compose-build args
   case "$(realpath -m -- "$b_ctx")/" in "$(realpath -m -- "$b_top")/"*) rm -rf -- "$b_ctx"; die "build refuses: the house's cache ($HOUSE/cache) rests inside the checkout; name a LARES_HOUSE outside it" ;; esac
   case "$b_ctx" in *"'"*|*"
 "*) rm -rf -- "$b_ctx"; die "build refuses a house path that holds a quote or a newline" ;; esac
-  b_fail() { rm -rf -- "$b_ctx" "$b_ctx.tar" "$b_ov"; die "$1"; }
+  b_fail() { rm -rf -- "$b_ctx" "$b_ctx.tar" "$b_ctx.locks" "$b_ov"; die "$1"; }
   git -C "$b_top" archive --format=tar -o "$b_ctx.tar" "$b_rev" && tar -xf "$b_ctx.tar" -C "$b_ctx" || b_fail "the archive of $b_short did not unpack; nothing built"
   rm -f -- "$b_ctx.tar"
   # Each submodule at the commit this revision pins (a gitlink: mode 160000), from its own checkout.
@@ -216,7 +216,8 @@ EOF
   if floor_run sh -c 'if [ "$3" != "$2" ] && [ "$(docker image inspect --format "{{ index .Config.Labels \"org.opencontainers.image.revision\" }}" "$1" 2>/dev/null | tr -d "\r")" = "$2" ]; then printf "lares-container: %s took the image of %s while this build waited for the floor; that image stands, and no second build moves the tag\n" "$1" "$(printf "%s" "$2" | cut -c1-12)" >&2; exit 0; fi; shift 3; exec "$@"' \
     sh "$IMAGE_REF" "$b_rev" "$b_was" docker compose --env-file "$b_envf" -f "$COMPOSE_FILE_PATH" -f "$b_ov" build "$@" lares $b_forge; then b_rc=0; else b_rc=$?; fi
   prune_build_cache
-  rm -rf -- "$b_ctx" "$b_ov"
+  if [ "$b_rc" -eq 0 ] && [ -f "$b_ctx.locks" ]; then mv -f -- "$b_ctx.locks" "$HOUSE/cache/lock-digests" 2>/dev/null || true; fi
+  rm -rf -- "$b_ctx" "$b_ctx.locks" "$b_ov"
   [ "$b_rc" -eq 0 ] || die "the build failed (above); $IMAGE_REF stands as it stood"
   BUILT_REV=$b_rev
   prune_rev_tags

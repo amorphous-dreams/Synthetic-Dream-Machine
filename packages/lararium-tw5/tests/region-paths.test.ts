@@ -15,6 +15,7 @@ describe("the bundle's region comments read one spelling wherever it builds", ()
     const borrowed = "//#region ../../../../node_modules/.pnpm/smol-toml@1.3.1/node_modules/smol-toml/dist/index.js\nvar x = 1;\n//#endregion\n";
     expect(normalizeRegionPaths(borrowed)).toBe("//#region ../../node_modules/.pnpm/smol-toml@1.3.1/node_modules/smol-toml/dist/index.js\nvar x = 1;\n//#endregion\n");
     expect(normalizeRegionPaths("//#region ../../../../../../node_modules/a/b.js")).toBe("//#region ../../node_modules/a/b.js");
+    expect(normalizeRegionPaths("}\n// ../../../../node_modules/a/b.js\nvar x;")).toBe("}\n// ../../node_modules/a/b.js\nvar x;");
   });
   test("CONTROL: the package's own spelling, its sources and the sibling packages' sources pass unchanged; code that names node_modules outside a region comment stays", () => {
     for (const line of ["//#region ../../node_modules/a/b.js", "//#region src/toml-ast.ts", "//#region ../lararium-mesh/src/crypto.ts", 'const p = "../../../../node_modules/x";']) {
@@ -24,8 +25,8 @@ describe("the bundle's region comments read one spelling wherever it builds", ()
   test("every tracked skin bundle already reads normalized (the fold moves no byte of a bench-built pack)", () => {
     for (const name of ["lares-lararium.json", "lares-memetic-wikitext.json"]) {
       const text = readFileSync(join(import.meta.dirname, "..", "plugins", name), "utf8");
-      expect(text.includes("//#region ../../node_modules/"), name).toBe(true);
-      expect(/\/\/#region (?:\.\.\/){3,}node_modules\//.test(text), name).toBe(false);
+      expect(/\/\/(?:#region)? \.\.\/\.\.\/node_modules\//.test(text), name).toBe(true);
+      expect(/\/\/(?:#region)? (?:\.\.\/){3,}node_modules\//.test(text), name).toBe(false);
     }
   });
 });
