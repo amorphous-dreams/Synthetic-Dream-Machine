@@ -19,8 +19,7 @@ import type { PersonaMultitudeEntry } from "@lararium/mesh/persona-petname";
 
 /**
  * Shape the panel push args. `list` = the indices (the TW5 list field), `active` = the worn index
- * (empty when none worn — no inference), `held` = the founder-held indices (enlist+match gates the
- * WEAR button, so a joinee record without a held root offers no wear), and one `petname-<idx>` per
+ * (empty when none worn, no inference), and one `petname-<idx>` per
  * named persona (the PRIVATE label, blank when unnamed).
  */
 export function personaPanelStateArgs(
@@ -30,7 +29,6 @@ export function personaPanelStateArgs(
   const args: Record<string, string> = {
     list:   view.map((e) => String(e.handleIndex)).join(" "),
     active: active !== undefined ? String(active) : "",
-    held:   view.filter((e) => e.heldHere).map((e) => String(e.handleIndex)).join(" "),
   };
   for (const e of view) {
     args[`petname-${e.handleIndex}`] = e.petname ?? "";

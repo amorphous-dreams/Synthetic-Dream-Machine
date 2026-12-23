@@ -3,8 +3,8 @@
  *
  * The isomorphic sibling of daemon-ui-tiddlers' wiki-switcher: a SMALL born-from-source
  * surface on the daemon story river that LISTS a human's held persona-roots (index +
- * worn marker + private pet-name), MINTS a new persona-root at the next index, and WEARS
- * one (reboot-to-switch — one-face-to-mesh). A human contains a multitude; this surface
+ * worn marker + private pet-name), MINTS a new persona-root at the next index, and names the
+ * OTHER faces this browser holds, each with one press that puts it on (the page loads again under it). A human contains a multitude; this surface
  * lets them hold, name, and don their faces.
  *
  * SOVEREIGNTY SPLIT (same rule as the switcher):
@@ -17,8 +17,8 @@
  *           projection, which carries no way to tell a fleet peer from a stranger.
  *
  * WHAT THIS PANEL ACCEPTS. The projection round-trip carries BOTH legs — clicks and typed text — so the
- * shape here says what a persona panel should take, never what the transport allows. An entry's WEAR button
- * carries that entry's own index, known at render time. MINT carries no name, because a pet-name is PRIVATE
+ * shape here says what a persona panel should take, never what the transport allows. A WEAR button
+ * carries its own face's public name, known at render time; the face's private name opens with its own passphrase. MINT carries no name, because a pet-name is PRIVATE
  * and a value typed into a projected field crosses a render surface with no way to tell a fleet peer from
  * a stranger; the mint sets a default label and the human renames it through the pet-name store's own bag.
  *
@@ -46,7 +46,7 @@ const VERB_PREFIX = "lar:///lararium.local.vm/verb/";
 //
 // The entry reads the private label by INTERPOLATED field name: each persona's pet-name rides
 // $:/temp/lares/personas under the field `petname-<idx>`, so `[[…]get<petField>]` (petField =
-// "petname-"+idx) fetches it. `held`/`active` ride enlist+match, exactly as the switcher's pins.
+// "petname-"+idx) fetches it. `active` rides a match, exactly as the switcher's pins.
 const SURFACE_BODY = `\\whitespace trim
 ! daemon · Personas
 
@@ -55,16 +55,26 @@ const SURFACE_BODY = `\\whitespace trim
 <h2 class="lares-persona-title">Your faces <span class="lares-persona-private">(private — one face to the mesh)</span></h2>
 <div class="lares-persona-list">
 <$list filter="[list[${PERSONA_STATE_TITLE}]]" variable="idx" emptyMessage="<p class='lares-empty' data-lares-empty='personas'>No personas yet — mint one below.</p>">
-<$let petField={{{ [[petname-]addsuffix<idx>] }}} pet={{{ [[${PERSONA_STATE_TITLE}]get<petField>] }}} activeHit={{{ [{${PERSONA_STATE_TITLE}!!active}match<idx>] }}} heldHit={{{ [enlist{${PERSONA_STATE_TITLE}!!held}] +[match<idx>] }}}>
+<$let petField={{{ [[petname-]addsuffix<idx>] }}} pet={{{ [[${PERSONA_STATE_TITLE}]get<petField>] }}} activeHit={{{ [{${PERSONA_STATE_TITLE}!!active}match<idx>] }}}>
 <div class="lares-persona-card" data-lares-persona=<<idx>>>
 <span class="lares-persona-idx">h<$text text=<<idx>>/></span>
 <span class="lares-persona-petname"><$text text={{{ [<pet>!is[blank]] ~[[(unnamed)]] }}}/></span>
 <$list filter="[<activeHit>minlength[1]]" variable="_"><span class="lares-persona-worn" data-lares-worn=<<idx>>>● worn</span></$list>
-<$list filter="[<heldHit>minlength[1]] -[<activeHit>minlength[1]]" variable="_"><$button class="lares-persona-wear" data-lares-wear=<<idx>>><$action-setfield $tiddler="${VERB_PREFIX}persona-wear" verb="persona-wear" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}index=<<idx>>/>wear</$button></$list>
 </div>
 </$let>
 </$list>
 </div>
+
+<$list filter="[enlist{${PERSONA_STATE_TITLE}!!others}limit[1]]" variable="_">
+<div class="lares-persona-others">
+<h3>Other faces in this browser</h3>
+<$list filter="[enlist{${PERSONA_STATE_TITLE}!!others}]" variable="face">
+<div class="lares-persona-card" data-lares-face=<<face>>><span class="lares-persona-petname">face&#32;<$text text={{{ [<face>split[]first[8]join[]] }}}/></span>&#32;
+<$button class="lares-persona-wear" data-lares-wear=<<face>>><$action-setfield $tiddler="${VERB_PREFIX}persona-wear" verb="persona-wear" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}face=<<face>>/>Wear this face</$button></div>
+</$list>
+<p class="lares-persona-note">The page loads again and asks for that face's own passphrase. What you saved stays with this face.</p>
+</div>
+</$list>
 
 <div class="lares-persona-mint">
 <$button class="lares-persona-mint-btn" data-lares-mint="1">
@@ -72,7 +82,7 @@ const SURFACE_BODY = `\\whitespace trim
 + Mint a new persona
 </$button>
 <$list filter="[{${PERSONA_STATE_TITLE}!!refused}minlength[1]]" variable="why"><p class="lares-persona-refused" role="alert" data-lares-refused="persona-mint"><$text text=<<why>>/></p></$list>
-<p class="lares-persona-note">A mint gives a face that holds no root its first one, and names it for you. Wearing dons that face for the mesh — the switch lands on the next reboot (one face at a time).</p>
+<p class="lares-persona-note">A mint gives a face that holds no root its first one, and names it for you.</p>
 </div>
 
 <$list filter="[{${PERSONA_STATE_TITLE}!!custody}match[sealed]]" variable="_">
@@ -117,12 +127,12 @@ export function seedDaemonPersonaTiddlers(tw5: TW5Engine): void {
 
 /**
  * makePersonaStateReactor — the `persona-state` worker verb. The main thread (which HOLDS the
- * IDB persona vault) pushes the live multitude-view (indices · worn · held · per-index private
+ * IDB persona vault) pushes the live multitude-view (indices · worn · other faces · per-index private
  * pet-names) and this writes the LOCAL, volatile $:/temp/lares/personas tiddler so the projected
  * persona surface re-renders. Reactive (fired after a mint/wear + on summon), never a poll.
  *
  * The args arrive pre-shaped by the vessel (personaPanelStateArgs): `list` = the indices (the
- * TW5 list field the surface iterates), `active`/`held` = enlist strings, `petname-<idx>` = the
+ * TW5 list field the surface iterates), `active` = the worn index, `others` = the other faces this browser holds, `petname-<idx>` = the
  * private labels. Every value copies straight to a field — the tiddler stays in the volatile temp
  * slot, so the pet-names it carries never sync cross-device (the never-federates wall).
  */

@@ -451,6 +451,8 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
   /** THE GLASS'S REKEY, raised from the persona surface's `<$button>` (`custody-rekey`): the host asks the ceremony window for
    *  the current passphrase and the new one twice, and the keeper moves every custody tree. Absent, the verb refuses by name. */
   glassRekey?: () => Promise<unknown>;
+  /** THE GLASS'S WEAR, raised from the persona surface's `<$button>` (`persona-wear`): the tab that pressed loads again under `face`. */
+  glassWear?: (face: string) => void;
   /**
    * The PLAIN-DATA genesis seed (seed.json) — the oracle doc's initial state the
    * boot MATERIALIZES fresh under the deterministic doc id (the node-parity materialize-fresh
@@ -1801,7 +1803,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const custody  = await readBrowserCustody(idbName);
     void daemon.placeVerb({ origin: "channel",
       verb:        "persona-state",
-      args:        { ...personaPanelStateArgs(view, active), custody: custody.reading, custodyClears: CLEAR_CUSTODY_CLEARS, refused },
+      args:        { ...personaPanelStateArgs(view, active), others: (await readBrowserVesselFaces(idbName)).filter((face) => face !== social.personaGroupId).join(" "), custody: custody.reading, custodyClears: CLEAR_CUSTODY_CLEARS, refused },
       requestedBy: "persona",
     });
   };
@@ -2769,19 +2771,14 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ? { verb: "custody-rekey", answer: await opts.glassRekey() }
         : { verb: "custody-rekey", refused: "hand-needs-keeper" });
 
-      // persona-wear — don the face at `index` (reboot-to-switch, one-face-to-mesh). FAIL CLOSED
-      // on custody: wearBrowserPersona REFUSES when this vessel holds no root at that index (the
-      // custody-by-type wall — sign only as a persona whose sovereign secret this vessel carries).
-      // Wearing moves only the selector pointer; the worker BINDS the worn persona at boot
-      // (`readFaceMount` reads the selector and that face's own mount entry), so the switch lands on the
-      // next reboot —
-      // rebootRequired names that for the web shell (the reboot itself is the caller's act).
+      // persona-wear — THE PERSON PUTS ON ANOTHER FACE THIS BROWSER HOLDS. Each face's keys open by its own passphrase alone, so no
+      // running vessel dons it: the tab that pressed selects the face and loads again, and that face's own ceremony admits it.
       registry.register("persona-wear", async (args) => {
-        const index = Number(args["index"]);
-        if (!Number.isSafeInteger(index) || index < 0) throw new Error("persona-wear: valid `index` required");
-        await wearBrowserPersona(idbName, index);   // custody-gated — throws when no root held
-        void pushPersonaState();
-        return { verb: "persona-wear", index, rebootRequired: true };
+        const face = String(args["face"] ?? "");
+        if (!(await readBrowserVesselFaces(idbName)).includes(face)) throw new Error("persona-wear: this browser holds no such face");
+        if (!opts.glassWear) throw new Error("persona-wear: no glass stands to load again under that face");
+        opts.glassWear(face);
+        return { verb: "persona-wear", face };
       });
 
       // ── The FACE surface (the public "here I am" door) ──────────────────────────
