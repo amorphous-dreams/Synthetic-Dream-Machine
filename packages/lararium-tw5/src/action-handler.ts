@@ -2421,23 +2421,34 @@ async function executeMove(action: MoveAction, access: BagAccess): Promise<Recor
   // land fails, the source stays intact (no orphaned deaccession); a tombstone
   // failure after land surfaces the error (the atomicity gap stands: a landed
   // group is not rolled back).
-  let moved = 0;
+  const landed = new Map<string, LarTiddlerRecord>();
   for (const t of group) {
     const source = await readFromBag(access, action.fromBag, t);
     if (!source) continue;
     // change-id identity survives the move: the root and each child keep their own (the record's
     // lineage); the gesture's id names the act in the effect record.
     await landInBag(access, action.toBag, source, lineageOf(source, action.changeId), o);
+    landed.set(t, source);
   }
-  for (const t of group) {
-    // RETRACT (hard-remove → ABSENT), never a kāpae tombstone: a MOVE relocates,
-    // so the source falls through to wherever the carrier now lives below —
-    // promotion working → canon reveals the canon copy, not a hide
-    // (residency-model anti-pattern #3; kāpae shadows, absent falls through).
-    await removeIn(access, action.fromBag, t, o);
-    moved++;
+  const { moved, kept } = await leaveSource(access, action.fromBag, landed, o);
+  return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, moved, ...(kept > 0 ? { kept } : {}) };
+}
+
+/**
+ * THE MOVED RECORDS LEAVE THEIR SOURCE. Each retracts to absent, never a kāpae: a move relocates, so the title falls through to where the
+ * record now rests below. A WRITE THAT LANDS ON THE SOURCE AFTER ITS RECORD'S LANDING IS NEVER LOST: a record leaves only while it still
+ * holds the fields that landed (the store tests and removes in one change). One another hand wrote or deleted since stays where it
+ * stands, above the landed copy, for the next promotion, and the answer counts it kept.
+ */
+async function leaveSource(access: BagAccess, bag: string, landed: ReadonlyMap<string, LarTiddlerRecord>, o: ChangeOrigin): Promise<{ moved: number; kept: number }> {
+  const source = await access.write(bag);
+  if (!source) throw new Error(`action-handler: target bag "${bag}" unreachable — cannot remove (no silent misroute).`);
+  let moved = 0, kept = 0;
+  for (const [title, record] of landed) {
+    await source.remove(title, o, { only: record });
+    if ((await source.get(title)) === null) moved++; else kept++;
   }
-  return { title: action.title, fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, moved };
+  return { moved, kept };
 }
 
 /**
@@ -2457,16 +2468,7 @@ async function executeLayerMove(action: MoveAction, access: BagAccess, o: Change
     await landInBag(access, action.toBag, source, lineageOf(source, action.changeId), o);
     landed.set(t, source);
   }
-  // A WRITE THAT LANDS ON THE LAYER AFTER ITS RECORD'S LANDING IS NEVER LOST: each record leaves the layer only while it
-  // still holds the fields that landed (the store tests and removes in one change), so a record another hand wrote or
-  // deleted since stays where it stands, for the next promotion, and the answer counts it kept.
-  const source = await access.write(action.fromBag);
-  if (!source) throw new Error(`action-handler: target bag "${action.fromBag}" unreachable — cannot remove (no silent misroute).`);
-  let moved = 0, kept = 0;
-  for (const [t, record] of landed) {
-    await source.remove(t, o, { only: record });
-    if ((await source.get(t)) === null) moved++; else kept++;
-  }
+  const { moved, kept } = await leaveSource(access, action.fromBag, landed, o);
   return { fromBag: action.fromBag, toBag: action.toBag, changeId: action.changeId, moved, kept };
 }
 
