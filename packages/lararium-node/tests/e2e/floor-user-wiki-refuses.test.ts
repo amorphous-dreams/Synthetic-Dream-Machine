@@ -52,6 +52,7 @@ import {
 } from "../../dist/src/index.js";
 import type { NodeOpenPhase, NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
+import { askIslandVerb } from "../../src/island-verb-ask.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
 
 seatFaceRoute(async () => [TEST_SLOT]);
@@ -171,7 +172,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     expect([null, "absent"], "nothing waits once the face stands").toContain(waiting(vessel));
   }, 600_000);
 
-  test("W4: an unlocked veil mints a wiki, restarts, and boots on it with none waiting", async () => {
+  test("W4: an unlocked veil acts in its herm, mints a wiki, restarts, and boots on it with none waiting", async () => {
     const at = await stage(false);
     // `lares wear` on a root that founded no face: the vessel key opens, and no face lights.
     await withLarRoot(at.root, () => unlockTestCustody());
@@ -191,6 +192,12 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
       const minted = await askOverChannel(first.vessel.storeClaim.socketPath, { verb: "init-wiki", args: { slug: "veil-own" }, requestedBy, requestId: "w4-init-veil-own" });
       expect(minted["status"], `the veil mints its own wiki: ${JSON.stringify(minted)}`).toBe("done");
     } finally { await front.close(); }
+    // THE PLACE ACTS IN ITS OWN HERM with no face lit: the vessel's own ask writes the working layer the place holds, and reads it back.
+    const ask = (verb: string, args: Record<string, unknown>) => askIslandVerb({ answers: first.vessel.daemon.answers, verb, args, requestedBy, requestId: `w4-${verb}`,
+      placeVerb: (o) => first.vessel.daemon.placeVerb({ ...o, origin: "channel" }) }).answer;
+    await ask("init-wiki", { slug: "herm" });
+    await ask("tiddler-put", { recipe: "herm", title: "Visitor", text: "hello", fields: {} });
+    expect(await ask("tiddler-get", { recipe: "herm", title: "Visitor" })).toMatchObject({ tiddler: { bag: "lar:///ha.ka.ba/wikis/herm/working", fields: { text: "hello" } } });
     await first.down();
     // The restart: the same root, still unlocked, asks for the wiki it minted.
     await withLarRoot(at.root, () => unlockTestCustody());

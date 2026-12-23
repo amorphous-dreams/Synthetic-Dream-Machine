@@ -282,7 +282,7 @@ import {
 import { seatDutiesAskRefusal } from "@lararium/mesh/seat-duties";
 import { hex as memoryHex } from "@lararium/mesh/crypto";
 import { KeyhiveProvider, PrekeySecretAbsent } from "./keyhive-provider.js";
-import { makeFaceBagDoor, faceOwnerVerifier, placeHeldVerifier } from "./face-bag-door.js";
+import { makeFaceBagDoor, faceOwnerVerifier, placeHeldVerifier, PLACE_HELD_WORKING } from "./face-bag-door.js";
 import { answerKahuaCap } from "./kahua-cap.js";
 import { proposeDraftsToKahua, pageTitleList } from "./kahua-page-propose.js";
 import type { ProviderChunkRest } from "./capability-provider.js";
@@ -577,10 +577,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   // THE FACELESS FLOOR'S VERIFIER. No Keyhive stands, so no capability delegates to anybody: the place acts on its own
   // ground. A verb the vessel's own presence channel took (`channel: "local"`) clears on a bag this vessel registered at the
-  // floor; every other ask, a peer's or one that names a face's bag, answers the waking-floor refusal.
+  // floor, and on the herm's working layer, which the place holds; every other ask, a peer's or one that names a face's bag, answers the waking-floor refusal.
   const floorBags = new Set<string>(daemonAuth?.registerBags ?? []);
   const floorVerifier: CapabilityVerifier = {
-    verify: async ({ bagUrl, channel }) => channel === "local" && (floorBags.has(bagUrl) || isVesselGround(bagUrl))
+    verify: async ({ bagUrl, channel }) => channel === "local" && (floorBags.has(bagUrl) || isVesselGround(bagUrl) || bagUrl === PLACE_HELD_WORKING)
       ? { ok: true } : { ok: false, reason: "waking-floor: lightAFace" },
   };
   let faceLedger: BagDocLedger | null = null;
