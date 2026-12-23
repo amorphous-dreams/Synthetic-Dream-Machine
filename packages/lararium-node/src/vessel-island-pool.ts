@@ -103,8 +103,8 @@ export class VesselIslandPool extends VesselIslandPoolCore {
       host: {
         spawnWorker: (spawn) => {
           const handle = spawn?.session ? nodeSpawnSessionWorker(workerUrl, options.caps) : nodeSpawnWikiWorker(workerUrl, options.caps, casData);
-          answerWikiIslandAsks(handle, spawn?.session ? null : options.mainRepo ?? null);
-          return handle;
+          const detach = answerWikiIslandAsks(handle, spawn?.session ? null : options.mainRepo ?? null);
+          return { ...handle, terminate: () => { detach(); handle.terminate(); } };
         },
         newSyncChannel: nodeNewSyncChannel,
       },

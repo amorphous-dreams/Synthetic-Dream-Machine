@@ -90,8 +90,8 @@ export interface WikiMsg_GrantAsk { type: "wiki:grant-ask"; requestId: string; u
 /** What the vessel reads of the reach a grant names: it stands, another took its place, or no daemon-face wiki stands to say. */
 export type WikiGrantStanding = "stands" | "stale" | "unavailable";
 
-/** Vessel → wiki island: the answer. */
-export interface WikiMsg_GrantAnswer { type: "wiki:grant-answer"; requestId: string; standing: WikiGrantStanding }
+/** Vessel → wiki island: the answer. The last ask that read `stands` draws a second one, unasked, when that reach turns. */
+export interface WikiMsg_GrantAnswer { type: "wiki:grant-answer"; requestId: string; under: string; standing: WikiGrantStanding }
 
 /**
  * Vessel → island: place a wiki-scope verb invocation into a wiki island's TW5 wiki.

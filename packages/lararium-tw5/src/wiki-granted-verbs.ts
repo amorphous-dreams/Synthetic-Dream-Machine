@@ -7,12 +7,18 @@
  */
 import type { WikiGrant, WikiGrantBags, WikiGrantStanding, WikiGrantVerdict, WikiMsg_GrantAnswer, WikiMsg_GrantAsk } from "@lararium/mesh/island-protocol";
 import { floorReadFace } from "@lararium/mesh/floor-bag";
+import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import { refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { IslandContext } from "./island-context.js";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
+import { refuseCatalogWrite } from "./catalog-wiki.js";
+import { wikiFencesRequest } from "./island-recipe.js";
+import { readContainer } from "./meme-verbs.js";
+import { watchBookOf, type WatchWiki } from "./modules/watch.js";
 import { makeCourseLeaveReactor } from "./course-leave-verb.js";
 import {
-  makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor, makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor,
+  foldedDoorArgs, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor, makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor,
   makeTiddlerRenameReactor, makeWikiActionReactor, makeWikiFilterReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeWikiRenderReactor,
   makeWikiStatusReactor, type TiddlerVerbOptions,
 } from "./tiddler-verbs.js";
@@ -38,25 +44,51 @@ const GRANTED: ReadonlyMap<string, (opts: TiddlerVerbOptions) => VerbReactor> = 
 /** Whether a verb needs the daemon's grant here. */
 export function needsGrant(verb: string): boolean { return GRANTED.has(verb); }
 
-/** The island's half of the grant's one ask: does the reach it was read under still stand? The vessel answers (`answerWikiIslandAsks`). */
+/** The verbs that write, as the daemon's table marks them: neither the catalog nor the TW5 docs takes one. */
+const WRITES: ReadonlySet<string> = new Set(["wiki-render-out-prepare", "wiki-action", "carrier-act", "ewer-pour", "tiddler-put", "tiddler-delete", "tiddler-rename"]);
+
+/** The island's half of the grant's one ask: does the reach it was read under still stand? The vessel answers, and speaks again when a reach
+ *  it vouched for turns (`answerWikiIslandAsks`). */
 export interface GrantAsker {
   standing(under: string): Promise<WikiGrantStanding>;
+  /** What the vessel last said of a reach that no longer stands; null while nothing says it turned. */
+  turned(under: string): Exclude<WikiGrantStanding, "stands"> | null;
+  /** Run `act` once when the reach turns; a later `act` under the same key takes its place. Answers the leave. */
+  onTurn(under: string, key: string, act: () => void): () => void;
   answer(msg: WikiMsg_GrantAnswer): void;
-  /** The island goes: every ask still waiting reads unavailable. */
+  /** The island goes: every ask, waiting or yet to come, reads unavailable. */
   close(): void;
 }
 
 export function makeGrantAsker(post: (msg: WikiMsg_GrantAsk) => void): GrantAsker {
   const waiting = new Map<string, (standing: WikiGrantStanding) => void>();
-  let seq = 0;
+  const gone = new Map<string, Exclude<WikiGrantStanding, "stands">>();
+  const acts = new Map<string, Map<string, () => void>>();
+  let seq = 0, closed = false;
   return {
-    standing: (under) => new Promise((resolve) => {
+    standing: (under) => closed ? Promise.resolve("unavailable") : new Promise((resolve) => {
       const requestId = `grant-${++seq}`;
       waiting.set(requestId, resolve);
       post({ type: "wiki:grant-ask", requestId, under });
     }),
-    answer: (msg) => { waiting.get(msg.requestId)?.(msg.standing); waiting.delete(msg.requestId); },
-    close: () => { for (const settle of waiting.values()) settle("unavailable"); waiting.clear(); },
+    turned: (under) => gone.get(under) ?? null,
+    onTurn: (under, key, act) => {
+      const held = acts.get(under) ?? new Map<string, () => void>();
+      acts.set(under, held.set(key, act));
+      return () => { if (held.get(key) === act) held.delete(key); };
+    },
+    answer: ({ requestId, under, standing }) => {
+      if (standing === "stands") gone.delete(under);
+      else {
+        gone.set(under, standing);
+        const owed = acts.get(under);
+        acts.delete(under);
+        for (const act of owed?.values() ?? []) act();
+      }
+      waiting.get(requestId)?.(standing);
+      waiting.delete(requestId);
+    },
+    close: () => { closed = true; for (const settle of waiting.values()) settle("unavailable"); waiting.clear(); acts.clear(); },
   };
 }
 
@@ -71,24 +103,77 @@ function reachThrough(layers: readonly (WikiGrantBags | undefined)[], access: "r
   return said[0] ?? { ok: false, reason: "the daemon's grant names no such bag" };
 }
 
-/** Run one granted verb over this island's engine. The grant decides everything the reactor asks about its asker. */
+/** The refusal a verb draws once its face's reach stands no more. */
+function turnedRefusal(standing: WikiGrantStanding, face: string, verb: string, slug: string): VerbRefusal {
+  return standing === "stale"
+    ? new VerbRefusal("wiki-grant-stale", `wiki-grant-stale: face ${face} gave this grant, and that reach has turned since; ${verb} landed nothing in wiki "${slug}", so ask again under the face worn now`)
+    : new VerbRefusal("wiki-grant-unread", `wiki-grant-unread: no daemon wiki stands to vouch for the grant face ${face} gave; ${verb} landed nothing in wiki "${slug}", so ask again once it stands`);
+}
+
+/** The names of a write's answer that tell what it did. They cross even where the face turned after the write; what the verb read stays home. */
+const DEEDS: ReadonlySet<string> = new Set([
+  "recipe", "title", "to", "bag", "layer", "decision", "mode", "created", "changed", "hash", "textHash", "landed", "kept", "tombstoned", "retracted", "forwarder", "relinked",
+  "moved", "rested", "restWhy", "filed", "name", "action", "address", "act", "wrote", "removed", "receipt", "receipts", "key", "marks", "verb",
+]);
+
+/** A write that landed before its face turned: what it did, and a word that the face turned. Never a refusal, since the words stand. */
+function landedThenTurned(answer: Readonly<Record<string, unknown>>, standing: WikiGrantStanding, wrote: ReadonlySet<string>, note: string): Record<string, unknown> {
+  return { ...Object.fromEntries(Object.entries(answer).filter(([name]) => DEEDS.has(name))), turned: { reach: standing, wrote: [...wrote], note } };
+}
+
+/** The write methods a layer's store and the composite share, and the titles each call moves. */
+const STORE_WRITES: Readonly<Record<string, (args: readonly unknown[]) => readonly string[]>> = {
+  put: ([record]) => [String((record as LarTiddlerRecord).tiddler.title)],
+  writeFamily: ([puts, tombstones, , options]) => [...(puts as readonly LarTiddlerRecord[]).map((r) => String(r.tiddler.title)), ...(tombstones as readonly string[]), ...((options as { retracts?: readonly string[] } | undefined)?.retracts ?? [])],
+  tombstone: ([title]) => [String(title)],
+  remove: ([title]) => [String(title)],
+  tombstoneInBag: ([, title]) => [String(title)],
+  removeInBag: ([, title]) => [String(title)],
+};
+
+/** A store, or the composite, whose every write passes the fence in the same step it begins. A layer's store it hands out stands fenced too. */
+function fenced<T extends object>(store: T, fence: (titles: readonly string[]) => void): T {
+  return new Proxy(store, {
+    get(held, name) {
+      const member = Reflect.get(held, name, held) as unknown;
+      if (typeof member !== "function") return member;
+      const titles = typeof name === "string" && Object.hasOwn(STORE_WRITES, name) ? STORE_WRITES[name]! : null;
+      if (titles) return (...args: unknown[]) => { fence(titles(args)); return member.apply(held, args) as unknown; };
+      if (name === "storeForBag" || name === "writableStoreForBag") return (bag: string) => { const layer = member.call(held, bag) as object | null; return layer && fenced(layer, fence); };
+      return member.bind(held) as unknown;
+    },
+  });
+}
+
+/**
+ * Run one granted verb over this island's engine. The grant decides everything the reactor asks about its asker.
+ *
+ * A VERB ASKED UNDER A FACE SERVES WHILE THAT FACE'S REACH STANDS, and never falls through to the place's reach under it: the act would land
+ * as somebody who never asked. The vessel gets asked as the verb arrives, at each write cap, and before the answer leaves. TiddlyWiki lands a
+ * write in one step that waits on nobody, so the last look before it reads what the vessel has said by then (`GrantAsker.turned`).
+ * An act whose first write landed finishes, and its answer says the face turned. The place wears nothing that turns, so its own asks skip all of it.
+ */
 export async function serveGranted(
-  ctx: IslandContext, asker: GrantAsker, verb: string, args: Readonly<Record<string, unknown>>, grant: WikiGrant | undefined, invocation: VerbContext["invocation"],
+  ctx: IslandContext, asker: GrantAsker, verb: string, rawArgs: Readonly<Record<string, unknown>>, grant: WikiGrant | undefined, invocation: VerbContext["invocation"],
+  signal?: AbortSignal,
 ): Promise<Record<string, unknown>> {
   const slug = ctx.recipe.wikiSlug;
-  if (grant === undefined) throw new VerbRefusal("wiki-grant-missing", `wiki-grant-missing: ${verb} runs in wiki "${slug}" under the grant the daemon island reads for its asker, and none rode beside it`);
+  if (grant === undefined) throw new VerbRefusal("wiki-grant-missing", `wiki-grant-missing: ${verb} runs in wiki "${slug}" under the grant the daemon island reads for its asker, and none rode beside it; ask through the wiki's door (\`lares get\`, \`lares put\`)`);
   if (grant.wiki !== slug) throw new VerbRefusal("wiki-grant-foreign", `wiki-grant-foreign: this grant opens wiki "${grant.wiki}", and "${slug}" runs here`);
   const { place, face, faceRealms, realmLabels, asker: hand } = grant;
-  // A VERB ASKED UNDER A FACE SERVES WHILE THAT FACE'S REACH STANDS, and never falls through to the place's reach under it: the act would land
-  // as somebody who never asked. The place wears nothing that turns, so its own asks wait on no word here.
-  if (face) {
-    const standing = await asker.standing(face.under), named = `${face.group.slice(0, 12)}…`;
-    if (standing === "stale") throw new VerbRefusal("wiki-grant-stale", `wiki-grant-stale: face ${named} gave this grant, and that reach has turned since; ${verb} ran nothing in wiki "${slug}", so ask again under the face worn now`);
-    if (standing !== "stands") throw new VerbRefusal("wiki-grant-unread", `wiki-grant-unread: no daemon wiki stands to vouch for the grant face ${named} gave; ${verb} ran nothing in wiki "${slug}", so ask again once it stands`);
-  }
-  const kahu = face?.kahu ?? null, worn = face?.worn;
-  const reactor = GRANTED.get(verb)!({
-    composite: ctx.composite,
+  const kahu = face?.kahu ?? null, worn = face?.worn, named = face ? `${face.group.slice(0, 12)}…` : "";
+  const wrote = new Set<string>();
+  const refused = (standing: WikiGrantStanding): VerbRefusal => turnedRefusal(standing, named, verb, slug);
+  const heard = (): void => { const gone = face ? asker.turned(face.under) : null; if (gone) throw refused(gone); };
+  const ask = async (): Promise<WikiGrantStanding> => (face ? asker.standing(face.under) : "stands");
+  const vouched = async (): Promise<void> => { const standing = await ask(); if (standing !== "stands") throw refused(standing); };
+  /** The last look, in the write's own step. */
+  const fence = (titles: readonly string[]): void => { if (wrote.size === 0) heard(); for (const title of titles) wrote.add(title); };
+  await vouched();
+
+  const composite = face ? fenced(ctx.composite, fence) : ctx.composite;
+  const opts: TiddlerVerbOptions = {
+    composite,
     tw5: ctx.tw5,
     wiki: { slug, gate: grant.gate },
     kahuReach: () => { if (kahu !== null && "fault" in kahu) throw new Error(kahu.fault); return kahu; },
@@ -96,13 +181,48 @@ export async function serveGranted(
     ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
     ...(faceRealms ? { faceRealms: () => faceRealms } : {}),
     ...(realmLabels ? { realmLabels: () => realmLabels } : {}),
-  });
-  return reactor(args, {
-    daemon: ctx.composite,
+  };
+  // THE CALLER LEAVES, OR THE FACE TURNS BEFORE ANYTHING LANDED: either ends a held verb.
+  const ending = new AbortController();
+  const end = (): void => ending.abort();
+  if (signal?.aborted) end(); else signal?.addEventListener("abort", end, { once: true });
+  const leaves = face ? [
+    asker.onTurn(face.under, `verb:${invocation.requestId}`, () => { if (wrote.size === 0) end(); }),
+    wikiFencesRequest(ctx.tw5, invocation.requestId, (title) => fence([title])),
+  ] : [];
+  const context: VerbContext = {
+    daemon: composite,
     invocation,
     presenter: grant.presenter,
+    signal: ending.signal,
     ...(worn ? { worn } : {}),
     ...(hand ? { asker: hand } : {}),
-    cap: async (access, bag) => reachThrough([face?.bags, place.bags], access, bag),
-  });
+    cap: async (access, bag) => {
+      if (access === "admin") await vouched(); else heard();
+      return reachThrough([face?.bags, place.bags], access, bag);
+    },
+  };
+  try {
+    const args = await foldedDoorArgs(opts, verb, rawArgs, context);
+    if (WRITES.has(verb)) for (const name of Object.values(readContainer(args, verb))) { refuseTw5DocsWrite(name, verb); refuseCatalogWrite(name, verb); }
+    const answer = await GRANTED.get(verb)!(opts)(args, context);
+    // A WATCH OUTLIVES ITS CALL in the book, and leaves it with the reach it reads under.
+    if (face && verb === "filter-watch") {
+      const book = watchBookOf(ctx.tw5.$tw.wiki as unknown as WatchWiki), id = String(answer["id"]), entry = book.entry(id);
+      if (entry) asker.onTurn(face.under, `watch:${id}`, () => { if (book.entry(id) === entry) book.end(id); });
+    }
+    const standing = await ask();
+    if (standing === "stands") return answer;
+    if (wrote.size === 0) throw refused(standing);
+    return landedThenTurned(answer, standing, wrote, `this write landed in wiki "${slug}" before face ${named} turned; read it under the face worn now`);
+  } catch (fault) {
+    const gone = face ? asker.turned(face.under) : null;
+    if (gone === null) throw fault;
+    if (wrote.size === 0) throw refused(gone);
+    return landedThenTurned({ recipe: slug, decision: "partial" }, gone, wrote,
+      `face ${named} turned after these records landed in wiki "${slug}", and the rest of ${verb} did not: ${fault instanceof Error ? fault.message : String(fault)}`);
+  } finally {
+    for (const leave of leaves) leave();
+    signal?.removeEventListener("abort", end);
+  }
 }

@@ -375,12 +375,23 @@ export function wikiLandedCovers(tw5: TW5Engine, bag: string, named: readonly st
   return adaptors.get(tw5)?.landedCovers(bag, named) ?? false;
 }
 
+/** Each request's fence over an engine: it hears a title right before that request's hand moves it, and a throw leaves the wiki as it stood. */
+const fences = new WeakMap<object, Map<string, (title: string) => void>>();
+
+/** Stand a fence before every hand one request lands in this engine (`wikiWearsNext`, the last step before each). Answers the leave. */
+export function wikiFencesRequest(tw5: object, requestId: string, fence: (title: string) => void): () => void {
+  const held = fences.get(tw5) ?? new Map<string, (title: string) => void>();
+  fences.set(tw5, held.set(requestId, fence));
+  return () => { held.delete(requestId); };
+}
+
 /**
  * Name the face the next hand of `title` wears on the shore mounted over this engine (`IslandAdaptor.wearNext`): a tool
  * door that lands a record through `wiki.addTiddler` calls this first, so the record lands under the face's actor. An
  * engine whose recipe mounted no shore takes nothing.
  */
 export function wikiWearsNext(tw5: object, title: string, face: string | null | undefined, act?: string): void {
+  if (act !== undefined) fences.get(tw5)?.get(act.slice(act.lastIndexOf("#") + 1))?.(title);
   adaptors.get(tw5 as TW5Engine)?.wearNext(title, face, act);
 }
 

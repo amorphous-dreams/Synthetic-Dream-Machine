@@ -13,7 +13,7 @@
  */
 
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
-import { mkWikiVerbResult, type DaemonMsg_WearActorResult, type WikiMsg_GrantAnswer, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
+import { mkWikiVerbResult, type DaemonMsg_WearActorResult, type DaemonMsg_WithdrawVerb, type WikiMsg_GrantAnswer, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -115,6 +115,8 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
   let _registry: VerbTable | null = null;
   let _wear: IslandWearDoor | null = null;
   let _grants: GrantAsker | null = null;
+  /** The granted verbs running now, each by its request id: a caller that leaves withdraws its own. */
+  const _running = new Map<string, AbortController>();
 
   // #has wiki-dispatch — the ACTION verb registry + the wiki:place-verb channel (the synapse).
   const dispatchCap: IslandCap = {
@@ -171,6 +173,7 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       if (type === "wiki:request-drain") { ctx.requestDrain?.(); return true; }
       if (type === "daemon:wear-actor-result") { _wear?.answer(raw as DaemonMsg_WearActorResult); return true; }
       if (type === "wiki:grant-answer") { _grants?.answer(raw as WikiMsg_GrantAnswer); return true; }
+      if (type === "daemon:withdraw-verb") { _running.get((raw as DaemonMsg_WithdrawVerb).requestId)?.abort(); return true; }
       if (type !== "wiki:place-verb") return false;
       if (!_registry || !_grants) return false;
       const grants = _grants;
@@ -196,8 +199,10 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       // THE WIKI ISLAND'S VERB TAGS ITS CALL (`call-touches`): its answer reports what it changed, even nothing.
       // THE TIDDLER DOOR'S VERBS SERVE UNDER THE GRANT beside them. An act verb (`wiki-act`) cleared its caps at the daemon's routed gate, and
       // an alert speaks for the vessel, so each runs under the channel's own trust.
+      const withdrawn = new AbortController();
+      if (granted) _running.set(requestId, withdrawn);
       void inCallScope(requestId, () => granted
-        ? serveGranted(ctx, grants, msg.verb, msg.args, msg.grant, invocation)
+        ? serveGranted(ctx, grants, msg.verb, msg.args, msg.grant, invocation, withdrawn.signal).finally(() => { _running.delete(requestId); })
         : handler!(msg.args, { daemon: ctx.composite, invocation, cap: async () => ({ ok: true, reason: "worker-trust" }) }),
       ).then((result) => {
         if (msg.requestId) ctx.post(mkWikiVerbResult({ requestId, result, touched: takeCallTouches(requestId) ?? {} }));

@@ -13,6 +13,7 @@
  *   G7  a grant read before a rotation serves nothing after it, and the island goes on breathing under the new reach
  *   G8  a cap that broke before it answered refuses in its own words, never as an empty answer
  *   G9  with no face the place's own reach stands alone and no rotation reaches it; a face lays its reach above, and takes only that away
+ *   G10 a held watch ends when its face turns; a write that landed before the turn never reads as refused, and one after it lands nothing
  *   G6  CONTROL: an act verb and an alert run with no grant, as the daemon's routed gate cleared them; an unknown verb answers so
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
@@ -208,6 +209,22 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     seatRepoReach(repo, "reach-6");
     expect((await refusalOf(place("tiddler-get", { recipe: SLUG, title: "WorkingTiddler" }, layered))).reason).toBe("wiki-grant-stale");
     expect(await place("tiddler-get", { recipe: SLUG, title: "WorkingTiddler" }, grant)).toMatchObject({ tiddler: { bag: WORKING } });
+  }, TIMEOUT);
+
+  test("G10 RED: a watch ends when its face turns; a write that reached the document before the turn answers as landed, and one after it lands nothing", async () => {
+    const whole = await grantFor({ [CANON]: "write", [WORKING]: "write", [PERSONAL]: "read" }, { worn: { ordinal: 1, presenter: "asker", group: FACE } });
+    const held = refusalOf(place("filter-watch", { recipe: SLUG, filter: "[prefix[AfterTheTurn]]", id: "held" }, whole));
+    const turned = new Promise<void>((resolve) => {
+      const heard = (): void => { if (working.doc()?.tiddlers?.["LandedFirst"] === undefined) return; working.off("change", heard); seatRepoReach(repo, "reach-10"); resolve(); };
+      working.on("change", heard);
+    });
+    const answer = await place("tiddler-put", { recipe: SLUG, title: "LandedFirst", text: "hello" }, whole);
+    await turned;
+    expect((await held).reason).toBe("wiki-grant-stale");
+    // The turn may meet the put's answer on its way out, or miss it; a landed write reads as landed on either road.
+    expect(answer).toMatchObject({ title: "LandedFirst", decision: "put" });
+    expect((await refusalOf(place("tiddler-put", { recipe: SLUG, title: "AfterTheTurn", text: "hello" }, whole))).reason).toBe("wiki-grant-stale");
+    expect(working.doc()?.tiddlers?.["AfterTheTurn"]).toBeUndefined();
   }, TIMEOUT);
 
   test("G6 CONTROL: act verbs and alerts run with no grant, and an unknown verb answers so", async () => {

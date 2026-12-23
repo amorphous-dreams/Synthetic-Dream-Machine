@@ -56,6 +56,7 @@ const browserNode = {
       "tests/browser-island-caps.test.ts",
       "tests/browser-island-receipt.test.ts",
       "tests/browser-wiki-grant.test.ts",
+      "tests/browser-session-island-reaches-no-face.test.ts",
       "tests/strict-idb-adapter.test.ts",
       "tests/browser-own-hearth-pins.test.ts",
       "tests/browser-share-config.test.ts",
