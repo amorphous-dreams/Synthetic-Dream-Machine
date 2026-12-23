@@ -94,8 +94,6 @@ describe("the floor reaches the island through its seed", () => {
     // A full read opens that envelope alone, verified.
     expect(typeof (await composite.get(ordinary!))?.tiddler.text).toBe("string");
     expect(opened.length).toBe(mounted + 1);
-    const welcome = seen.get("lar:///ha.ka.ba/lares/docs/welcome")?.record?.tiddler;
-    expect(welcome?.tags).toContain("$:/tags/lares/Landing");
     const palette = seen.get("lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark#/palette")?.record?.tiddler;
     expect(palette?.type).toBe("application/x-tiddler-dictionary");
     expect(String(palette?.text)).toContain("#282828");

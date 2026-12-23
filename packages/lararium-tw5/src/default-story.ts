@@ -9,7 +9,7 @@
  *
  * WHAT THE STORY READS. The wiki's `$:/DefaultTiddlers` as it stands at that moment, through TW5's own
  * `th-opening-default-tiddlers-list` hook. The house plugin's shadow reads the wiki's own landing records (tagged
- * `$:/tags/lares/Landing`) and falls back to stock's GettingStarted; a wiki that authors its own `$:/DefaultTiddlers`
+ * `$:/tags/lares/Landing`) and falls back to the plugin's own welcome page; a wiki that authors its own `$:/DefaultTiddlers`
  * overrides the shadow as TW5 always lets it.
  *
  * A story that already landed (the `$:/StoryList` the island's temp layer holds) stays: `keepLanded` names that. This opens the
