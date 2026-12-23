@@ -595,7 +595,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
 
     const stale = join(rootB, "b-stale.mem");
     writeFileSync(stale, memeWithSlot("/stale"));
-    const r = await B!.cli(["put", `title=${wikiTitle(SHORE, URI)}`, "bag=ford", "because=realm-book", `base=${"0".repeat(64)}`, `file=${stale}`, "json=true"]);
+    const r = await B!.cli(["put", `title=${wikiTitle(SHORE, URI)}`, "bag=ford", "because=realm-book", `base=sha256:${"0".repeat(64)}`, `file=${stale}`, "json=true"]);
     const decision = String(((r.json?.["data"] ?? {}) as Record<string, unknown>)["decision"] ?? said(r));
     expect(decision, said(r)).toMatch(/conflict/i);
     const after = await A!.cli(["get", `title=${wikiTitle(SHORE, URI)}`, "bag=ford", "meme=true", "mu=!0", "json=true"]);
