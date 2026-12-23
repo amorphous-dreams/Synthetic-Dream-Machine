@@ -23,6 +23,7 @@ export interface CanonFloorTiddler {
 }
 
 export const CANON_FLOOR_VECTOR: readonly CanonFloorTiddler[] = [
+  { name: "the herm wiki", recipe: { wikiSlug: "herm" }, floorTail: [LARES, LARARIUM, FLOOR, TW5_DOCS, TW5_DEV], never: [] },
   { name: "a plain wiki", recipe: { wikiSlug: "plain" }, floorTail: [LARES, FLOOR], never: [LARARIUM, TW5_DOCS, TW5_DEV] },
   { name: "a wiki with a library", recipe: { wikiSlug: "corpus", libraryBags: [bagUri("elyncia")] }, floorTail: [LARES, FLOOR], never: [LARARIUM, TW5_DOCS, TW5_DEV] },
   { name: "the lares quine wiki", recipe: { wikiSlug: "lares" }, floorTail: [FLOOR], never: [LARARIUM, TW5_DOCS, TW5_DEV] },

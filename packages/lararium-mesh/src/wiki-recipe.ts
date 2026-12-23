@@ -331,7 +331,7 @@ export function expandRecipe(r: WikiRecipe): readonly SlotUri[] {
     // oracle = the universal floor (engine + grammar + bag-oracle, and the house-canon bags its
     // read-face lays by index CID). The LIVE lares and lararium documents never stand as the floor — each rides its own
     // house-canon wiki's stack as that wiki's canon. Which bags the read-face lays follows THE CANON FLOOR BY PLACE
-    // (`canonFloorOf`, `floorBagsFor`): `lares` under every wiki, `lararium` under the herm/hearth wiki alone.
+    // (`canonFloorOf`, `floorBagsFor`): `lares` under every wiki, `lararium` under the herm and the hearth wiki alone.
     FLOOR_BAG,
     // TiddlyWiki5's own native docs, the canon of a foreign house, lowest of all: every house layer shadows them, and the
     // herm/hearth wiki alone stacks them (`foreignDocsOf`).
@@ -361,8 +361,8 @@ export const TW5_DEV_BAG:  SlotUri = bagUri(TW5_DEV_SLUG) as SlotUri;
  * beneath its own canon and libraries, and the foreign docs bags beneath every house layer:
  *
  *   · `every`  — every wiki stacks `lares`: the house's law reaches every wiki.
- *   · `hearth` — the herm/hearth wiki stacks `lares` and `lararium` both (the lararium's own canon rides only where the place
- *                holds law), and beneath them TiddlyWiki5's native docs (`tw5-docs`, `tw5-dev`), read-only, never written.
+ *   · `hearth` — the herm, which stands under every other wiki, and the daemon wiki each stack `lares` and `lararium` both,
+ *                and beneath them TiddlyWiki5's native docs (`tw5-docs`, `tw5-dev`), read-only, never written.
  *
  * No other wiki stacks `lararium` (or the TW5 docs) by default; a hand that wants them names them on its own recipe
  * (`lares wiki add-bag`). The oracle read-face lays exactly the house-canon bags this table admits (`floorAdmits`, read by
@@ -376,7 +376,7 @@ export const CANON_FLOOR: {
   hearth: { canon: [LARES_DOC_URI as SlotUri, LARARIUM_DOC_URI as SlotUri], foreign: [TW5_DOCS_BAG, TW5_DEV_BAG] },
 };
 
-const floorEntryOf = (slug: string) => (isHearthWiki(slug) ? CANON_FLOOR.hearth : CANON_FLOOR.every);
+const floorEntryOf = (slug: string) => (isHearthWiki(slug) || isHermWiki(slug) ? CANON_FLOOR.hearth : CANON_FLOOR.every);
 
 /** The live house-canon bags a household's `slug` composes above its oracle (its place's tiddler, `canonFloorOf`); none off a checkout. */
 export function householdCanonOf(slug: string): readonly SlotUri[] {

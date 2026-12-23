@@ -3179,9 +3179,11 @@ async function prepareNodeBootOn(
   const realmPaceCell = makeRealmPaceCell();
   // THE HOLD BUDGET READS FROM THE HERM WIKI: the cap's grant asks this cell at every hold, and the cell reads the herm's record
   // afresh through the daemon island's one tiddler-get door (recipe `herm`), so a change re-grants with no restart.
-  // With no face lit the place asks in its own name.
+  // WHO ASKS, NAMED PER ASK: the worn face, or, with none worn, the place in its own name. The two never stand for each other: the
+  // place's key signs no face relation, and the herm's door answers the place under the place's own grant (`placeHeldVerifier`).
+  const hermAsker = (): string => activeAtom ? activeAtom.key : vesselIdentity.verifyingKey;
   const hermAsk = (verb: string, args: Record<string, unknown>): Promise<unknown> => islandAsk(daemonHolder)((ports) => askIslandVerb({
-    ...ports, verb, args, requestedBy: `0x${activeAtom?.key ?? vesselIdentity.verifyingKey}`, requestId: newRequestId(),
+    ...ports, verb, args, requestedBy: `0x${hermAsker()}`, requestId: newRequestId(),
   })).answer;
   const holdBudgetCell = makeHoldBudgetCell(hermAsk);
   // THE HERM'S LANDING DOORS (herm-landings.ts): the restand proposal, the lei board and the load bill each put through the
