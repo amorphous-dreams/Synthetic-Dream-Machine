@@ -6,7 +6,7 @@
  * A floor document (`face-reach = vessel-only`) rides the vessel's own key alone and is delegated to nobody. Re-registering its
  * URL under the face would COPY it: the document's earlier history stays plain at the floor URL for anyone who holds it. So the
  * lift MOVES the content: a NEW document, minted under the face door, takes the floor document's tiddlers; the binding record
- * names the new URL; the floor's own name for the old document leaves, and a later stand burns it (`repo.delete`). Nothing re-registers
+ * names the new URL; the floor's own name for the lifted document leaves, and a later stand burns it (`repo.delete`). Nothing re-registers
  * an old URL under a face, here or at the next reuse.
  *
  * ── THE SET IS DERIVED, NEVER LISTED ────────────────────────────────────────────────────────────
@@ -35,9 +35,9 @@
  * floor entry leaves replays the whole leg; one after it leaves a document the face's map already names, whose floor values
  * open under the floor's key until the re-file runs.
  *
- * ── THE OLD DOCUMENT OUTLIVES THE STAND THAT LIFTED IT ──────────────────────────────────────────
+ * ── THE LIFTED DOCUMENT OUTLIVES THE STAND THAT LIFTED IT ──────────────────────────────────────────
  * An island mounted before the seat landed still holds the floor document, and its words arrive when they arrive. So a lift burns
- * nothing of its own stand. It copies, binds the face's entry, names the old document in a LIFTED entry
+ * nothing of its own stand. It copies, binds the face's entry, names the lifted document in a LIFTED entry
  * (`floor/lifted/<group>/<documentId>`: where its words went, the heads that copy read, the stand that carried) and frees the floor's
  * own name for it, so no later mount and no other face reaches it. Each late word wakes a pass that carries it. A pass of a LATER
  * stand (`stand`, compared equal or not, never a clock) carries what rests there and burns: no island of the earlier stand lives.
@@ -141,7 +141,7 @@ export interface LiftArgs {
   };
   /** This stand of the vessel: a lifted document burns only in a stand that carried none of it. Absent, none burns. */
   readonly stand?: string;
-  /** Heard once every entry of the face stands, before the pass turns to the old documents. */
+  /** Heard once every entry of the face stands, before the pass turns to the lifted documents. */
   readonly landed?: () => void;
   /** The binding slot a wiki's draft floor belongs to: its fingerprint and trace, or null where the wiki is unregistered. */
   readonly traceOf: (slug: string) => Promise<{ readonly fingerprint: string; readonly recipeTrace: { readonly wikiDocId: string; readonly libraryBagDocIds: readonly string[] } } | null>;
@@ -505,7 +505,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
   }
   args.landed?.();
 
-  // 5 — THE OLD DOCUMENTS this face lifted: each carries its late words, and burns where an earlier stand carried it.
+  // 5 — THE DOCUMENTS this face lifted: each carries its late words, and burns where an earlier stand carried it.
   const mine = floorLiftedTitle(args.personaGroupId, "");
   for (const { title, bagId } of await args.daemonStore.entries()) {
     if (bagId !== DAEMON_BAG_ID || !title.startsWith(mine)) continue;

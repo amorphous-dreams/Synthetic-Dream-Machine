@@ -50,7 +50,7 @@ const WRITES: ReadonlySet<string> = new Set(["wiki-render-out-prepare", "wiki-ac
  *  it vouched for turns (`answerWikiIslandAsks`). */
 export interface GrantAsker {
   standing(under: string): Promise<WikiGrantStanding>;
-  /** What the vessel last said of a reach that no longer stands; null while nothing says it turned. */
+  /** What the vessel last said of a turned reach; null while nothing says it turned. */
   turned(under: string): Exclude<WikiGrantStanding, "stands"> | null;
   /** Run `act` once when the reach turns; a later `act` under the same key takes its place. Answers the leave. */
   onTurn(under: string, key: string, act: () => void): () => void;
