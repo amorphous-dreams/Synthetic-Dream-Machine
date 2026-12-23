@@ -70,7 +70,7 @@ export function storeMemeSink(
       return store.put(record, origin, { bag, ...(writtenOn !== undefined ? { base: writtenOn } : {}), ...(message !== undefined ? { message } : {}) });
     },
     tombstone: (title, message, base) => store.tombstone(title, origin, message !== undefined || base !== undefined ? { ...(message !== undefined ? { message } : {}), ...(base !== undefined ? { base } : {}) } : undefined),
-    landFamily: async (records, leaving, message) => move(await Promise.all(records.map(recordOf)), leaving, [], message !== undefined ? { message } : {}),
+    landFamily: async (records, leaving, message, base) => move(await Promise.all(records.map(recordOf)), leaving, [], { ...(message !== undefined ? { message } : {}), ...(base !== undefined ? { base } : {}) }),
     leaveFamily: (tombstones, retracts, change) => move([], tombstones, retracts, change),
     // A SINK THAT KNOWS ITS LAYERS removes in kind: a kāpae where a lower record would surface, a plain retract elsewhere.
     ...(beneath ? { beneath } : {}),

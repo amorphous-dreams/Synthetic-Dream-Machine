@@ -18,7 +18,7 @@ uri-path  = "engine.record.puts"
 
 A put patches one record: it sets and unsets fields, adds and removes tags, and moves the text only where `text`, `file`, `append` or `replace` names it. Every field the patch leaves unnamed stays as it stood, so a field or tag patch never touches the text and a text put keeps the fields. The write lands in the wiki's working layer (`wiki status` names it), or this face's personal layer of a wiki where it holds no writer's seat, and the receipt's `layer` names that placement; `bag` lands in that one bag through its store, below every wiki: the engine's hooks and the lane's touch log never see it, so a bag put names why it stands there with `because=genesis|custody|canon-copy-up|realm-book|sibling-lane` (the receipt echoes it) and a bag put naming none refuses `bag-put-unreasoned`, its cure `title=lar://<wiki>/…`; it keeps the gates its own writes keep. A seat's write aimed at a house canon bag refuses `seat-canon-reach`: a seat reaches canon through a recipe's copy-up and `act(address="lar:///realm.offer.signs")`. The address stays a candidate until the operator reads the landing's list.
 
-`base` carries the hash last read (a record's `hash`, a root's carrier `canonicalHash`; a slot read's partial base `partial:#/x:…` patches within its span and refuses `base-outside-span` beyond it): a record's heads base lands the write there and merges it beside what landed since (a field two hands moved stands as a draft); a family's carrier hash that moved past it answers `conflict`, naming the live hash, and nothing lands. The answer's own `base` names the heads after its write lands, so a later write or delete that hands it back reads this put's words as read; where the write has not landed in its layer, the answer hands no base. A base guards honest reuse, never a lock. `create` lands only where no record stands, a family's root included; one standing answers `exists`.
+`base` carries the hash last read (a record's `hash`, a root's carrier `canonicalHash`; a slot read's partial base `partial:#/x:…` patches within its span and refuses `base-outside-span` beyond it): a record's heads base lands the write there and merges it beside what landed since (a field two hands moved stands as a draft); a whole read of a family (or of one slot) hands the same heads as `meme.base`, and a put that names them lands section by section: a section nobody else moved merges, and one both hands moved stands as a draft; a family's carrier hash that moved past it answers `conflict`, naming the live hash, and nothing lands. The answer's own `base` names the heads after its write lands, so a later write or delete that hands it back reads this put's words as read; where the write has not landed in its layer, the answer hands no base. A base guards honest reuse, never a lock. `create` lands only where no record stands, a family's root included; one standing answers `exists`.
 
 `append` lands words at the end of the standing text with no base, read and written in one step on the live wiki, so two appends at once both land, in the order the record took them; a text that does not end on a newline takes one before the words. A terminal reads the words from a host path, or `-` for stdin; a seat names them. It names its words alone (`text`, `file`, `base`, `fields`, `unset` beside it refuse); `tag-add`, `tag-remove` and `create` ride beside it, and a missing title refuses unless `create` names it. Each call appends again.
 
@@ -75,7 +75,7 @@ The fences refuse by name: a family's `type` and carriage fields derive from its
 <<has entity=`arg` name=`cut-slot` params=`takes/slots ~ the slots that leave, each a rooted path #/name; absence never cuts`>>
 <<has entity=`arg` name=`slot` params=`takes/slot-path ~ folds into the title as <root>#/x`>>
 <<has entity=`arg` name=`because` params=`takes/word ~ with bag= alone: why this put writes below the engine (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag put naming none refuses bag-put-unreasoned (cure: title=lar://<wiki>/<root>)`>>
-<<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a stale record base merges; a stale carrier hash answers conflict and nothing lands`>>
+<<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a base of heads merges, a family's section by section; a stale carrier hash answers conflict and nothing lands`>>
 <<has entity=`arg` name=`create` params=`kind/switch ~ land only where no record stands, a family's root included`>>
 ```
 
@@ -184,6 +184,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;94sFE05Wwbb0arx2_-xIVzRmnlXhQowUTs1VNtUG9FQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;t95scsZf2u2KqpDTIKgrT09F-bncIh3W0Gb-ME9euIk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -159,16 +159,16 @@ export async function rig(more: { as?: string; relink?: boolean; personal?: bool
 }
 
 /** One bag over a document that keeps history, no wiki standing: the seat a `bag=` call writes through; `lane` seats it as another face's. */
-export function historyRig(more: { lane?: boolean } = {}) {
+export function historyRig(more: { lane?: boolean; engine?: TW5Engine } = {}) {
   const repo = new Repo({ network: [] });
   const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), DAEMON);
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON, store, writable: true });
-  const opts = { composite, tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as never, ...(more.lane ? { faceLane: { bag: DAEMON, store } } : {}) } as TiddlerVerbOptions;
+  const opts = { composite, tw5: more.engine ?? { $tw: { wiki: { getTiddlerText: () => "" } } } as never, ...(more.lane ? { faceLane: { bag: DAEMON, store } } : {}) } as TiddlerVerbOptions;
   const door = doorOver(opts);
   const at = (verb: typeof door.put) => (args: Record<string, unknown>): Promise<Answer> => verb({ bag: "daemon", because: "sibling-lane", ...args }, everywhere);
   return {
-    store, put: at(door.put), del: at(door.del), heads: (): string => store.headsNow()!.join(","),
+    store, get: at(door.get), put: at(door.put), del: at(door.del), heads: (): string => store.headsNow()!.join(","),
     held: async (title: string): Promise<{ text: string; deleted: boolean } | null> => {
       const record = await store.get(title);
       return record ? { text: String((record.tiddler as Answer)["text"]), deleted: record.meta?.deleted === true } : null;

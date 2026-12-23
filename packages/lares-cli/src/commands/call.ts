@@ -475,7 +475,7 @@ function printAnswer(args: ParsedArgs, ran: Ran): number {
 const wordsOf = (part: unknown): string | null => { const said = (part as { words?: unknown } | null | undefined)?.words; return typeof said === "string" ? said : null; };
 
 interface GotTiddler { fields: Record<string, string>; hash: string; base?: string; textHash: string | null; bag: string | null; position: string; family?: string; omitted?: string[] }
-interface GotMeme { uri: string; text?: string; slotText?: string; canonicalHash: string; bytes: number; slots: Array<{ slot: string; bytes: number; first: string | null }>; slot?: string; page?: { page: number; pages: number } }
+interface GotMeme { uri: string; text?: string; slotText?: string; canonicalHash: string; base?: string; bytes: number; slots: Array<{ slot: string; bytes: number; first: string | null }>; slot?: string; page?: { page: number; pages: number } }
 interface GotAperture { asked: string | null; applied: string; why: string }
 interface GotNext { aperture: string; after?: string }
 
@@ -564,7 +564,7 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
         } else {
           stdout.write(`${has}\n`);
         }
-        console.error(`base: ${meme.canonicalHash}`);
+        console.error(`base: ${meme.base ?? meme.canonicalHash}`);
         console.error(`size: ${meme.bytes} bytes`);
         if (joinedRange) console.error(`aperture: ${joinedRange.applied} (${joinedRange.why})`);
         if (typeof meme.text !== "string" && typeof meme.slotText !== "string") console.error("the carrier runs past one page: stdout carries its has-stack; aperture=arc reads the whole carrier, paged on slot boundaries");
