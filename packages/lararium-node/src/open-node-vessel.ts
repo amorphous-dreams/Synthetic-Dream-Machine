@@ -3918,7 +3918,7 @@ async function prepareNodeBootOn(
             stores: nodePromoteStores(personaGroupId), cas: nodePromoteCas(heldHomes, promoteHolder, personaGroupId),
             // THE OWNER (road L23): this device's atom binds its ledger into each ward signature and signs the drops boot lands.
             atom: promoteAtom, epoch: () => readFace(personaKelChain ?? [], faceAnchor)?.lineage.at(-1)?.epoch ?? 0,
-            wikiItems: promoteWikiItems({ repo, catalog: () => assembly.catalogHandle.doc() }), restart: restartWikiIsland,
+            wikiItems: promoteWikiItems({ repo, catalog: () => assembly.catalogHandle.doc(), place: async () => (await readDaemonDoc()).doc() }), restart: restartWikiIsland,
             onArrive: async () => { await pushPromoteSnapshot?.(); },
             onFault: (reason) => console.warn(`[promote] ${reason}`),
             onItemsFault: (wiki, error) => console.warn(`[promote] ${wiki}: stage enumeration rejected: ${error instanceof Error ? error.message : String(error)}`),
@@ -5478,7 +5478,7 @@ async function prepareNodeBootOn(
     }, (e: unknown) => { console.warn(`[offerings] the recovery read faulted: ${e instanceof Error ? e.message : String(e)}`); });
     const doors = storeDoorReactors({
       storageDir, sealHome, repo, catalogUrl: assembly.catalogHandle.url,
-      casDir: cidDir, restartWiki: reloadWikiAfterVerb,
+      casDir: cidDir, restartWiki: reloadWikiAfterVerb, placeDoc: async () => (await readDaemonDoc()).doc(),
       onRolled: afterRoll,
       // A FLOOR ACCEPT REACHES EVERY ISLAND BY ITS ENTRY (floor-design §4, §14 Q2), as the checkout re-cut does: the vessel
       // rewrites the floor each recipe mounts now (`vesselFloorCid`: a checkout house keeps its checkout floor), and the daemon

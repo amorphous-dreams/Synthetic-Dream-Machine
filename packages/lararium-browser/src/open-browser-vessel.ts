@@ -2168,7 +2168,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             stores: browserPromoteStores(idbName, wornGroup), cas: browserPromoteCas(),
             // THE OWNER (road L23): this device's atom binds its ledger into each ward signature and signs the drops boot lands.
             atom: wornAtom, epoch: () => readFace(personaKelChain)?.lineage.at(-1)?.epoch ?? 0,
-            wikiItems: promoteWikiItems({ repo, catalog: () => assembly.catalogHandle.doc() }), restart: restartWikiIsland,
+            wikiItems: promoteWikiItems({ repo, catalog: () => assembly.catalogHandle.doc(), place: async () => (await placeDaemonDoc())?.doc() }), restart: restartWikiIsland,
             onArrive: async () => { await pushPromoteSnapshot?.(); },
             onFault: (reason) => console.warn(`[promote] ${reason}`),
             onReport: (wiki, r) => { if (r.orphans.length || r.updateWaits.length || r.voided.length) console.warn(`[promote] ${wiki}: orphans=${r.orphans.join(",")} updateWaits=${r.updateWaits.join(",")} voided=${r.voided.map(v => v.digest).join(",")}`); },
