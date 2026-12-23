@@ -502,6 +502,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // this single piece instead of hand-rolling a pending-map each.
   let _askSeq = 0;
   const _pending = new Map<string, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+  /** Why the island never woke, once its wake has ended so. */
+  let neverWoke: string | null = null;
   function askIsland<T>(prefix: string, makeMsg: (requestId: string) => unknown, signal?: AbortSignal): Promise<T> {
     const requestId = `${prefix}-${++_askSeq}`;
     return new Promise<T>((resolve, reject) => {
@@ -512,6 +514,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       // island sends after that finds no entry (`settleAsk`), so a late reply lands nowhere. Leaving says the asker stopped
       // waiting, never that the island did nothing: an act the island already ran stays ran.
       if (signal?.aborted) { reject(new Error(`the asker withdrew ${requestId} before it crossed`)); return; }
+      // An ask made after the wake ended meets the same end as the asks that stood waiting then (`failPendingAsks`).
+      if (neverWoke !== null) { reject(new Error(neverWoke)); return; }
       const off = (): void => signal?.removeEventListener("abort", withdraw);
       const withdraw = (): void => {
         if (!_pending.delete(requestId)) return;
@@ -526,6 +530,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       void manifestPosted.then(() => worker.post(makeMsg(requestId)));
     });
   }
+  let manifestCrossed = false;
   let manifestPostedNow!: () => void;
   const manifestPosted = new Promise<void>((resolve) => { manifestPostedNow = resolve; });
   const facePending = new Map<string, Array<{ resolve: () => void; reject: (error: Error) => void }>>();
@@ -581,7 +586,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   }).then(() => undefined);
   workerEa.then(() => { woken = "woke"; reportWaits(); }, () => { woken = "ended"; reportWaits(); });
   // An island that never woke answers no ask.
-  workerEa.catch((err: unknown) => failPendingAsks(`the island never woke: ${err instanceof Error ? err.message : String(err)}`));
+  workerEa.catch((err: unknown) => failPendingAsks(neverWoke = `the island never woke: ${err instanceof Error ? err.message : String(err)}`));
   // Settle-safety: a dispose() mid-boot ends the wake on the worker's exit; this no-op handler keeps that rejection from
   // going unhandled while real awaiters still receive it.
   workerEa.catch(() => {});
@@ -868,6 +873,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     : Promise.resolve();
   void manifestGate.then(() => {
     worker.post(initialPost.msg, initialPost.transfer);
+    manifestCrossed = true;
     manifestPostedNow();
   });
 
@@ -1044,8 +1050,10 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     shutdown: (): Promise<{ acked: boolean }> => (_down ??= (async () => {
       // Post teardown, await the island's teardown:ack (it flushes its docs +
       // capture state before acking). On the island's fault or exit, terminate anyway.
-      let acked = true;
-      try {
+      // AN ISLAND THAT NEVER MET ITS MANIFEST holds no document to flush, and a worker whose body failed to load hears no
+      // teardown: no handshake runs, so a failed boot reaches its own words.
+      let acked = manifestCrossed;
+      if (manifestCrossed) try {
         await awaitIslandMsg<IslandMsg_TeardownAck>({
           expectedType:   "teardown:ack",
           // The island answers its teardown either way: an ack, or a fault by name (`teardown-fault: …`) that ends the wait at

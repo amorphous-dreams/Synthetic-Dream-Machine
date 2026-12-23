@@ -13,4 +13,7 @@ const run = async (): Promise<void> => {
   await initKeyhiveWasm();
   await import("@lararium/browser/browser-wiki-worker");
 };
-void run().catch((e) => console.error("[wiki-worker] run-threw", e instanceof Error ? e.stack : String(e)));
+void run().catch((e) => {
+  console.error("[wiki-worker] run-threw", e instanceof Error ? e.stack : String(e));
+  self.reportError(e);   // the vessel hears a worker's error event and no rejection (`daemon.worker`)
+});

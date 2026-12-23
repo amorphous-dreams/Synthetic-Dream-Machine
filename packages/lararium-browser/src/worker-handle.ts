@@ -21,6 +21,8 @@ export function browserWorkerHandle(w: Worker): VesselWorkerHandle {
     onError: (cb) => {
       const fn = (e: Event): void => {
         const ev = e as ErrorEvent;
+        // Heard here, it stops here: an error left standing climbs to the page, which would read one failed island as the whole vessel.
+        e.preventDefault();
         // Surface the real worker throw on the MAIN console (the worker's own console
         // doesn't bubble reliably; ErrorEvent.message is often empty for module workers).
         console.error("[worker-handle] worker error:", ev.message, "@", ev.filename, ev.lineno, ev.error);
