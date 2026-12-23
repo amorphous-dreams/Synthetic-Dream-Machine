@@ -316,7 +316,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       opts.signers?.seat({ signer: minted.signer, anchor: supplied.supply.anchor, subject: opened.session.face.proofSubject, ...(seatFace !== undefined ? { face: seatFace } : {}) });
       sessionReply(sock, { kind: "session:opened", requestId, ownerEpoch: opened.session.ownerEpoch,
         sessionId: opened.session.sessionId, generation: opened.session.generation,
-        faceRef: opened.session.face.proofSubject, caps: opened.session.caps });
+        faceRef: opened.session.face.proofSubject, face: `h${supplied.supply.ordinal}`, caps: opened.session.caps });
       return;
     }
     if (frame["op"] === "session:switch") {
