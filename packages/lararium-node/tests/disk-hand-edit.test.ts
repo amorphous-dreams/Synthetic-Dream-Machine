@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import type { CarrierFile } from "@lararium/tw5";
 import { LarDiskProjector, type LarDiskProjectorOptions } from "../src/disk-projector.js";
-import { diskCapture } from "../src/disk-capture.js";
+import { diskCapture, grewFrom } from "../src/disk-capture.js";
 import { SyncedTree } from "../src/synced-tree.js";
 
 type Fields = Record<string, unknown>;
@@ -41,6 +41,9 @@ function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: 
   const wiki = new Map<string, Fields>();
   const listeners = new Set<(c: Fields) => void>();
   const bagOf = (title: string): string => title.startsWith("Draft of ") ? DRAFT : CANON;
+  /** Every state the records stood in, as a document's heads name them. */
+  const history: Array<Map<string, Fields>> = [];
+  const heads = (): string[] => { history.push(new Map(wiki)); return [String(history.length - 1)]; };
   const put = (f: Fields): void => { wiki.set(String(f["title"]), { ...f, "$origin-bag": bagOf(String(f["title"])) }); };
   /** The wiki's own dispatch, a turn after the write. */
   const dispatched = (titles: string[]): Promise<void> => new Promise((done) => setTimeout(() => { for (const l of listeners) l(Object.fromEntries(titles.map((t) => [t, {}]))); done(); }, 0));
@@ -48,7 +51,8 @@ function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: 
     const f = wiki.get(uri);
     if (f === undefined) return null;
     if (uri.startsWith("Draft of ")) return { ext: ".tid", body: `title: ${uri}\n\n${String(f["text"])}`, defaultRelPath: `${encodeURIComponent(uri)}.tid` };
-    return { ext: kind, body: frame(String(f["text"])), defaultRelPath: `x${kind}`, ...(kind === ".txt" ? { metaBody: `title: ${uri}\ncaption: ${String(f["caption"])}\n` } : {}) };
+    const slot = wiki.get(SLOT);
+    return { ext: kind, body: frame(String(f["text"]) + (kind === ".mem" && slot !== undefined ? `|${String(slot["text"])}` : "")), defaultRelPath: `x${kind}`, ...(kind === ".txt" ? { metaBody: `title: ${uri}\ncaption: ${String(f["caption"])}\n` } : {}) };
   };
   const capture = diskCapture({
     wiki: {
@@ -56,8 +60,10 @@ function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: 
       titles: () => [...wiki.keys()],
       act: async (write) => { const seen: string[] = []; write((f) => { put(f); seen.push(String(f["title"])); }, (t) => { wiki.delete(t); seen.push(t); }); await dispatched(seen); },
     },
-    land: (uri, text) => text.includes("<<broken") ? { why: "the grade refuses it" } : { records: [{ title: uri, text }] },
+    // A `|` parts a page from its slot.
+    land: (uri, text) => text.includes("<<broken") ? { why: "the grade refuses it" } : { records: text.split("|").map((t, i) => ({ title: i === 0 ? uri : SLOT, text: t })) },
     landNative: (uri, _ext, body, meta) => ({ records: [{ title: uri, text: read(body), ...(meta !== undefined ? { caption: /caption: (.*)/.exec(meta)?.[1] } : {}) }] }),
+    recordAt: (_bag, title, at) => history[Number(at[0])]?.get(title),
     saveBag: bagOf,
     grants: () => true,
   });
@@ -74,6 +80,7 @@ function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: 
         carrierFileFn: async (uri) => render(uri),
         bagsHolding: async (uri) => wiki.has(uri) ? [bagOf(uri)] : [],
         syncedTree: new SyncedTree(join(root, "synced-tree")),
+        lineageOf: () => ({ heads: heads(), holds: () => true }),
         onRefusal: (info) => { refusals.push(info.reason); },
         ...(door === null ? {} : { capture: door(capture) }),
         ...rest,
@@ -87,6 +94,8 @@ function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: 
       await settle();
     },
     down: () => halt(),
+    /** Both sides move while the house rests. */
+    apart: async (hand: string, records: () => void) => { await halt(); h.hand(hand); records(); await h.up(); },
     /** The records move without a word to the projector (a house at rest), or `write` them under its eye. */
     records: (text: string, more: Fields = {}) => { put({ caption: "c0", ...wiki.get(URI), title: URI, text, ...more }); },
     write: async (text: string) => { h.records(text); await dispatched([URI]); await settle(); },
@@ -126,17 +135,16 @@ describe.each(Object.keys(KINDS) as Kind[])("a %s file", (kind) => {
     await h.down();
   });
 
-  test("edited while the records moved keeps every word: the records on the page, each edit in a draft of its own", async () => {
+  test("edited from the page while the records moved keeps every word: the records on the page, each edit in a draft of its own", async () => {
     const h = await agreed(kind);
-    for (const n of [1, 2]) {
-      await h.down();
-      h.hand(`hand ${n}`);
-      h.records(`records ${n}`);
-      await h.up();
-      expect([h.says(), h.onDisk()]).toEqual([`records ${n}`, `records ${n}`]);
+    await h.write("The page reads thus.");
+    // The records move far past the page the second edit began from, and that edit still counts as a fresh one.
+    for (const [n, text] of [[1, "The page reads so."], [2, "Other words altogether, and many more of them."]] as const) {
+      await h.apart(`${String(h.onDisk())} Hand ${n}.`, () => h.records(text));
+      expect([h.says(), h.onDisk()]).toEqual([text, text]);
     }
-    expect(h.drafts()).toEqual(["hand 1", "hand 2"]);
-    expect(h.draftFiles()).toEqual(["hand 1", "hand 2"]);
+    expect(h.drafts()).toEqual(["The page reads thus. Hand 1.", "The page reads so. Hand 2."]);
+    expect(h.draftFiles()).toEqual(["The page reads so. Hand 2.", "The page reads thus. Hand 1."]);
     await h.down();
   });
 
@@ -198,9 +206,50 @@ describe("a body beside its sidecar", () => {
     expect(meta(h)).toContain("caption: c1");
     await h.down();
   });
+  test("whose sidecar a hand edited after the crash, at rest or awake, never goes under the house's write", async () => {
+    const byHand = `title: ${URI}\ncaption: by hand\n`;
+    for (const awake of [false, true]) {
+      const h = await agreed(".txt");
+      if (!awake) await h.down();
+      h.records("v1", { caption: "c1" });
+      h.hand("v1");
+      writeFileSync(`${h.file}.meta${DEAD}`, `title: ${URI}\ncaption: c1\n`);
+      writeFileSync(`${h.file}.meta`, byHand);
+      await (awake ? h.look() : h.up());
+      expect([awake, h.says(), [...h.wiki.values()].map((f) => f["caption"]).sort()]).toEqual([awake, "v1", ["by hand", "c1"]]);
+      await h.down();
+    }
+  });
   test("edited after such a crash still keeps the hand's words", async () => {
     const h = await cut("the hand's words");
     expect([h.onDisk(), h.says(), h.drafts()]).toEqual(["v1", "v1", ["the hand's words"]]);
+    await h.down();
+  });
+});
+
+describe("words weighed against a standing draft and the page", () => {
+  const PAGE = "one two three four five six seven eight";
+  test.each([
+    ["typed on", `${PAGE} nine ten`, `${PAGE} nine`, true],
+    ["a slip mended", `${PAGE} nine`, `${PAGE} nien`, true],
+    ["a word replaced by typing", "one two twenty four five six seven eight", "one two four five six seven eight", true],
+    ["typed on in two places", `zero ${PAGE} nine ten`, `zero ${PAGE} nine`, true],
+    ["typed on at the end and the top at once", `zero ${PAGE} nine ten`, `${PAGE} nine`, true],
+    ["another ending from the page", `${PAGE} second.`, `${PAGE} first.`, false],
+    ["as close to either", `${PAGE}b`, `${PAGE}ab`, false],
+    ["edits at both ends from the page, past a draft that dropped a line", `X${PAGE}Y`, "one two three four six seven eight", false],
+    ["a whole rewrite beside a short draft", "nothing of it stays", "a short word", false],
+  ] as const)("%s", (_name, words, draft, grew) => { expect(grewFrom(words, draft, [PAGE])).toBe(grew); });
+
+  test("follow the closest of several drafts", async () => {
+    const h = await agreed(".mem");
+    await h.write(PAGE);
+    const first = `${PAGE} <<broken and long`, second = `${PAGE} <<broken`;
+    // Both stand as the hand left them; the words typed next lie nearer the second.
+    for (const [n, text] of [["", first], [" (2)", second]]) h.wiki.set(`Draft of '${URI}' by disk${n}`, { title: `Draft of '${URI}' by disk${n}`, "draft.of": URI, text, type: "text/memetic-wikitext+tiddlywiki", "$origin-bag": DRAFT });
+    h.hand(`${second} on`);
+    await h.look();
+    expect(h.drafts()).toEqual([first, `${second} on`]);
     await h.down();
   });
 });
@@ -237,21 +286,38 @@ describe("the door between the file and the records", () => {
     await h.down();
   });
 
-  test("a draft follows the file while the file still moves on from it", async () => {
-    const h = await agreed(".mem", { door: (real) => async (moved) => {
-      const outcome = await real(moved);
-      if (readFileSync(h.file, "utf8") === "<<broken") writeFileSync(h.file, "<<broken, and more");
-      return outcome;
-    } });
-    h.hand("<<broken");
+  const PAGE = "A page that stands, with words of its own.";
+  test("one stretch of typing the grade refuses makes one draft with its last words; an edit from the page stands beside it", async () => {
+    const h = await agreed(".mem");
+    await h.write(PAGE);
+    const typed = "<<broken and still growing, save after save";
+    for (let n = 1; n <= 25; n++) { h.hand(`${PAGE} ${typed.slice(0, 8 + n)}`); await h.look(); }
+    expect([h.says(), h.onDisk(), h.drafts()]).toEqual([PAGE, PAGE, [`${PAGE} ${typed.slice(0, 33)}`]]);
+    h.hand(`<<broken elsewhere ${PAGE}`);
     await h.look();
-    expect([h.says(), h.onDisk(), h.drafts()]).toEqual(["v0", "v0", ["<<broken, and more"]]);
+    expect(h.drafts()).toEqual([`${PAGE} ${typed.slice(0, 33)}`, `<<broken elsewhere ${PAGE}`]);
+    // The person goes back to the first stretch, and its own draft follows.
+    h.hand(`${PAGE} ${typed}`);
+    await h.look();
+    expect(h.drafts()).toEqual([`${PAGE} ${typed}`, `<<broken elsewhere ${PAGE}`]);
+    await h.down();
+  });
+
+  test("two records in one file each keep their own drafts, whichever of them the file moved on for", async () => {
+    const h = await agreed(".mem");
+    h.wiki.set(SLOT, { title: SLOT, text: "The slot stands.", "$origin-bag": CANON });
+    await h.write("The page stands.");
+    await h.apart("The page stands. One.|The slot stands. Two.", () => h.records("The page stood."));
+    // The page's typing goes on from its draft; the slot's edit begins from the page again.
+    await h.apart("The page stands. One, and more.|The slot stands. Another.", () => h.records("The page stood up."));
+    expect(h.drafts().sort()).toEqual(["The page stands. One, and more.", "The slot stands. Another.", "The slot stands. Two."]);
     await h.down();
   });
 
   test("a slot the file no longer says stays, with a removal draft beside it", async () => {
     const h = await agreed(".mem");
     h.wiki.set(SLOT, { title: SLOT, text: "a slot", "$origin-bag": CANON });
+    await h.write("v0");
     h.hand("the page alone");
     await h.look();
     expect([h.says(), h.wiki.get(SLOT)!["text"]]).toEqual(["the page alone", "a slot"]);

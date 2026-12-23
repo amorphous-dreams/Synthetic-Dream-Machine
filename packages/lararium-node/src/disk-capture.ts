@@ -23,8 +23,8 @@
  *   4. STANDS THE WORDS AS PARALLEL DRAFTS everywhere else: both moved, no base, a dropped carrier, records that lost the
  *      history their base read, a save that would land in another bag. Each record the file says differently takes
  *      `Draft of '<title>' by disk` in TW5's draft shape (`draft.of`, `draft.title` and the parallel-draft fields of
- *      `@lararium/mesh` parallel-drafts). While the file still moves on from the words a draft took, that draft follows it in place; an edit made
- *      after the records rendered over the file takes the next free name, so no draft loses the words it holds. Words the grade
+ *      `@lararium/mesh` parallel-drafts). Words that grew from a standing draft follow it in place, and an edit that began from the page
+ *      takes the next free name (`grewFrom`), so no draft loses the words it holds. Words the grade
  *      cannot parse, and a binary body, come inside the same way: the raw text as one draft of the carrier, no parse.
  *      The wiki shore routes a `draft.of` tiddler to the face's draft layer, which projects to disk as a layer of its own.
  *
@@ -67,6 +67,8 @@ export interface DiskCaptureDeps {
   readonly landNative: (uri: string, ext: string, body: string, meta: string | undefined) => { readonly records: readonly Fields[] } | { readonly why: string };
   /** Where a save of `title` would land (the cascade's save bag, asked as a probe), or null where no layer takes it. */
   readonly saveBag: (title: string) => string | null;
+  /** The record a bag's document held for `title` at `heads`, where it still reads them. */
+  readonly recordAt?: (bagId: string, title: string, heads: readonly string[]) => Fields | undefined;
   /** Whether the vessel's grant lets `bagId`'s mirror carry the file at `path`. */
   readonly grants: (bagId: string, path: string) => boolean;
   /** Whether `bagId` was DROPped and takes no writes. */
@@ -117,26 +119,43 @@ export function movedFields(a: Fields | undefined, b: Fields | undefined): strin
   return [...keys].filter((k) => !BOOKKEEPING.has(k) && k !== "title" && comparedValue(a, k) !== comparedValue(b, k)).sort();
 }
 
+/** How many characters two texts share: their common start and end, and between those every word both hold. */
+function shared(a: string, b: string): number {
+  const most = Math.min(a.length, b.length);
+  let start = 0, end = 0;
+  while (start < most && a[start] === b[start]) start++;
+  while (end < most - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+  const words = (t: string): string[] => t.slice(start, t.length - end).match(/\s+|\S+/g) ?? [];
+  const left = new Map<string, number>();
+  for (const w of words(b)) left.set(w, (left.get(w) ?? 0) + 1);
+  let kept = start + end;
+  for (const w of words(a)) { const n = left.get(w) ?? 0; if (n > 0) { left.set(w, n - 1); kept += w.length; } }
+  return kept;
+}
+/** How many characters stand in one text and not the other. */
+const apart = (a: string, b: string): number => a.length + b.length - 2 * shared(a, b);
+
+/**
+ * DID THESE WORDS GROW FROM THAT DRAFT? They did where more than half the draft lives on in them, and they stand closer to it
+ * than to every page a hand could have begun from. As close to a page reads as a fresh start, so a doubt costs a draft, never words.
+ */
+export function grewFrom(words: string, draft: string, pages: readonly string[]): boolean {
+  const near = apart(words, draft);
+  return 2 * shared(words, draft) > draft.length && pages.every((page) => near < apart(words, page));
+}
+
 /** The capture door over an island's wiki (`LarDiskProjectorOptions.capture`). */
 export function diskCapture(deps: DiskCaptureDeps): (moved: MovedFile) => Promise<CaptureOutcome> {
   let chain: Promise<unknown> = Promise.resolve();
-  // The file's hash as each path's last drafts took it: a base that names it says no render stands between the two edits.
-  const drafted = new Map<string, string>();
-  const capture = async (moved: MovedFile): Promise<CaptureOutcome> => {
-    const outcome = await captureNow(deps, moved, moved.base !== null && drafted.get(moved.path) === moved.base.disk);
-    if (outcome.kind === "drafted") drafted.set(moved.path, moved.disk);
-    else if (outcome.kind === "landed") drafted.delete(moved.path);
-    return outcome;
-  };
   // One capture at a time: each reads the wiki its predecessor left.
   return (moved) => {
-    const next = chain.then(() => capture(moved), () => capture(moved));
+    const next = chain.then(() => captureNow(deps, moved), () => captureNow(deps, moved));
     chain = next.catch(() => undefined);
     return next;
   };
 }
 
-async function captureNow(deps: DiskCaptureDeps, moved: MovedFile, onward: boolean): Promise<CaptureOutcome> {
+async function captureNow(deps: DiskCaptureDeps, moved: MovedFile): Promise<CaptureOutcome> {
   const { bagId, uri, path } = moved;
   const refused = (why: string): CaptureOutcome => ({ kind: "refused", why });
   if (!deps.grants(bagId, path)) return refused(`${bagId}'s grant does not reach ${path}`);
@@ -152,7 +171,7 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile, onward: boole
   const landed = raw ? null : ext === ".mem" ? deps.land(uri, carrier.body) : deps.landNative(uri, ext, carrier.body, carrier.meta);
   if (landed === null || "why" in landed) {
     const fields: Record<string, unknown> = { title: uri, text: carrier.body, type: carrier.binary || ext === ".mem" ? mediaTypeFromExt(ext, carrier.binary) : declaredType(carrier.meta) ?? mediaTypeFromExt(ext, false) };
-    const drafts = await standDrafts(deps, (title) => deps.wiki.get(title), [fields], [], "*", onward);
+    const drafts = await standDrafts(deps, moved, (title) => deps.wiki.get(title), [fields], [], "*");
     deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${landed === null ? "a binary body" : `words the ingest grade refuses (${landed.why})`} stand raw as ${drafts.join(", ")}`);
     return { kind: "drafted", drafts };
   }
@@ -184,14 +203,14 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile, onward: boole
           return writes.length;
         });
       }
-      const drafts = await standDrafts(deps, heldOf, [], omitted, "", onward);
+      const drafts = await standDrafts(deps, moved, heldOf, [], omitted, "");
       deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: ${writes.length} record(s) took the file's words${drafts.length > 0 ? `; ${drafts.length} record(s) the file omits stand as removal drafts` : ""}`);
       return drafts.length > 0 ? { kind: "drafted", drafts } : { kind: "landed" };
     }
   }
 
   // EVERYWHERE ELSE THE FILE'S WORDS STAND AS PARALLEL DRAFTS beside the records, and the records stay as the CRDT holds them.
-  const drafts = await standDrafts(deps, heldOf, records, omitted, "", onward);
+  const drafts = await standDrafts(deps, moved, heldOf, records, omitted, "");
   if (drafts.length === 0) return { kind: "landed" };
   deps.notice?.(`[capture] ${uri} (${path}) in ${bagId}: the file's words stand as ${drafts.length} parallel draft(s) beside the records: ${drafts.join(", ")}`);
   return { kind: "drafted", drafts };
@@ -199,20 +218,35 @@ async function captureNow(deps: DiskCaptureDeps, moved: MovedFile, onward: boole
 
 /**
  * Stand the disk's drafts in one wiki act: a draft of each record whose words differ from the record's (`fields: "*"` marks a
- * raw draft whose every field differs by kind), and a removal draft for each record the file omits. `onward` says the file moved
- * on from the words the last draft took, and that draft follows it; otherwise a standing draft with other words keeps them. Answers every draft title standing for these.
+ * raw draft whose every field differs by kind), and a removal draft for each record the file omits. Words that grew from a
+ * standing draft (`grewFrom`) follow it in place; any other words take the next free name, and every standing draft keeps its
+ * own. The page they are weighed against reads as the records stand now and as the file's base left them, for the hand began
+ * from what the file last showed. Answers every draft title standing for these.
  */
-async function standDrafts(deps: DiskCaptureDeps, heldOf: (title: string) => Fields | undefined, records: readonly Fields[], omitted: readonly string[], whole: "" | "*", onward: boolean): Promise<string[]> {
+async function standDrafts(deps: DiskCaptureDeps, moved: MovedFile, heldOf: (title: string) => Fields | undefined, records: readonly Fields[], omitted: readonly string[], whole: "" | "*"): Promise<string[]> {
   const drafts: string[] = [];
   const writes: Array<Record<string, unknown>> = [];
-  const stand = (title: string, draft: Record<string, unknown>): void => {
+  // A bag's document reads a past state whole, so each title's page gets read once, and only where a draft already stands.
+  const pagesOf = (title: string): Fields[] => {
+    if (whole === "*" && moved.render === undefined && heldOf(title) !== undefined) return [records[0]!];
+    const past = moved.base?.heads === undefined ? undefined : deps.recordAt?.(moved.bagId, title, moved.base.heads);
+    const pages = [heldOf(title), past].filter((f): f is Fields => f !== undefined);
+    return whole === "*" && moved.render !== undefined ? [...pages, { ...records[0], text: moved.render }] : pages;
+  };
+  const stand = (title: string, draft: Record<string, unknown>, said: Fields): void => {
     const words = { ...draft, "draft.of": title, "draft.title": title, "lar-conflict-actor": "disk", "lar-conflict-live": "" };
-    const holds = (n: number): Fields | undefined => deps.wiki.get(captureDraftTitle(title, n));
-    let n = 1;
-    while (holds(n) !== undefined && movedFields(holds(n), words).length > 0 && !(onward && holds(n + 1) === undefined)) n++;
-    const draftTitle = captureDraftTitle(title, n);
-    drafts.push(draftTitle);
-    if (holds(n) === undefined || movedFields(holds(n), words).length > 0) writes.push({ ...words, title: draftTitle });
+    const first = captureDraftTitle(title);
+    const standing = deps.wiki.titles().filter((t) => t === first || t.startsWith(`${first} (`)).sort();
+    const says = (fields: Fields | undefined): string => Object.keys(said).filter((k) => k !== "title" && !BOOKKEEPING.has(k)).sort().map((k) => comparedValue(fields, k)).join("\n");
+    let at = standing.find((t) => says(deps.wiki.get(t)) === says(said) && deps.wiki.get(t)?.["lar-conflict-removed"] === draft["lar-conflict-removed"]);
+    if (at === undefined && standing.length > 0) {
+      const pages = pagesOf(title).map(says);
+      at = standing.filter((t) => grewFrom(says(said), says(deps.wiki.get(t)), pages))
+        .sort((a, b) => apart(says(said), says(deps.wiki.get(a))) - apart(says(said), says(deps.wiki.get(b))))[0];
+    }
+    for (let n = 1; at === undefined; n++) if (!standing.includes(captureDraftTitle(title, n))) at = captureDraftTitle(title, n);
+    drafts.push(at);
+    if (movedFields(deps.wiki.get(at), words).length > 0) writes.push({ ...words, title: at });
   };
   for (const r of records) {
     const title = String(r["title"]);
@@ -220,9 +254,9 @@ async function standDrafts(deps: DiskCaptureDeps, heldOf: (title: string) => Fie
     if (moves.length === 0) continue;
     const draft: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(r)) if (!BOOKKEEPING.has(k)) draft[k] = v;
-    stand(title, { ...draft, "lar-conflict-fields": moves.join(" ") });
+    stand(title, { ...draft, "lar-conflict-fields": moves.join(" ") }, draft);
   }
-  for (const title of omitted) stand(title, { text: "", "lar-conflict-fields": "*", "lar-conflict-removed": "*" });
+  for (const title of omitted) stand(title, { text: "", "lar-conflict-fields": "*", "lar-conflict-removed": "*" }, { text: "" });
   if (writes.length > 0) await deps.wiki.act((put) => { for (const d of writes) put(d); return writes.length; });
   return drafts;
 }

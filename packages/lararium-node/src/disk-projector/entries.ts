@@ -40,8 +40,12 @@ export interface MovedFile {
   readonly uri: string;
   readonly path: string;
   readonly disk: string;
-  readonly base: { readonly disk: string; readonly records: string } | null;
+  readonly base: { readonly disk: string; readonly records: string; readonly heads?: readonly string[] } | null;
   readonly records: string | null;
+  /** The carrier's body as the records render it now, where the projector holds that render. */
+  readonly render?: string;
+  /** The digest of the sidecar this reading found beside the file. */
+  readonly meta?: string;
   readonly behind?: true;
 }
 
