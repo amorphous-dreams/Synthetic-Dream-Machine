@@ -4,14 +4,14 @@ import { mkdtemp, writeFile, readFile, readlink, rm, stat } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { EventEmitter } from 'node:events';
-import { writeSync } from 'node:fs';
+import { readFileSync, writeSync } from 'node:fs';
 import { launchPorch } from './porch-launch.mjs';
 import { LANAI_CODEX_RULES } from './summon-launch.mjs';
 const bare = async () => null;
 const gone = async path => { try { await stat(path); return false; } catch (e) { return e.code === 'ENOENT'; } };
 const prompt = 'lares spirit om serpent stream=lar:///ha.ka.ba/shrine/spirit/serpent/porch.opens.host';
 async function fixture(t) { const root = await mkdtemp(join(tmpdir(), 'porch-')); t.after(() => rm(root,{recursive:true,force:true})); const auth = join(root,'host-auth'); await writeFile(auth,'secret'); return {root,auth}; }
-function fakeSpawn(bin,argv,options) { const child = new EventEmitter(); child.pid=42; fakeSpawn.call={bin,argv,options}; return child; }
+function fakeSpawn(bin,argv,options) { const child = new EventEmitter(); child.pid=42; fakeSpawn.call={bin,argv,options,heard:readFileSync(options.stdio[0],"utf8")}; return child; }
 test('doors-only porch links host auth, launches plan, hums clean and burns its room',async t=>{ const {root,auth}=await fixture(t); const fields=[]; const r=await launchPorch({place:'herm-lanai',doorsOnly:true,island:'forge',cap:'codex-cli',prompt},{house:root,authFile:auth,spawn:fakeSpawn,card:bare,put:async f=>fields.push(f),standing:async()=>({returned:'x'})}); assert.equal(r.ok,true); assert.equal(await readlink(join(r.home,'auth.json')),auth); assert.equal(fakeSpawn.call.options.env.CODEX_HOME,r.home); assert.ok(fakeSpawn.call.argv.includes('--ephemeral')); writeSync(fakeSpawn.call.options.stdio[1],'hello'); writeSync(fakeSpawn.call.options.stdio[2],'oops'); r.child.emit('exit',0,null); await r.finished; assert.equal(fields[0].breath,'om'); assert.equal(fields[1].breath,'hum'); assert.match(fields[1].exit,/code=0/); assert.equal(fields[1].log,'','the hum blanks the log wire'); assert.equal(fields[1].why,undefined,'a clean end carries no diagnostics'); assert.ok(await gone(r.body),'the room burns whole at hum'); assert.equal(await readFile(auth,'utf8'),'secret','the credential link burns as a link, never its target'); });
 test('refuses missing auth and wrong place or mode',async t=>{const {root,auth}=await fixture(t); for (const ask of [{place:'elsewhere',doorsOnly:true},{place:'herm-lanai',doorsOnly:false}]) assert.equal((await launchPorch({...ask,island:'forge',cap:'codex-cli',prompt},{house:root,authFile:auth,spawn:fakeSpawn,card:bare})).ok,false); assert.equal((await launchPorch({place:'herm-lanai',doorsOnly:true,island:'forge',cap:'codex-cli',prompt},{house:root,authFile:join(root,'absent'),spawn:fakeSpawn,card:bare})).ok,false); });
 test('refuses a malformed island and answers on any named island',async t=>{const {root,auth}=await fixture(t); const ok=await launchPorch({place:'herm-lanai',doorsOnly:true,island:'elyncia',cap:'codex-cli',prompt},{house:root,authFile:auth,spawn:fakeSpawn,card:bare}); assert.equal(ok.ok,true); ok.child.emit('exit',0,null); await ok.finished; const r=await launchPorch({place:'herm-lanai',doorsOnly:true,island:'../wikis',cap:'codex-cli',prompt},{house:root,authFile:auth,spawn:fakeSpawn,card:bare}); assert.equal(r.ok,false); });
@@ -28,7 +28,7 @@ test("RED the porch says om as the forge does: the card rides the turn, the body
     const asked=[];
     const r=await launchPorch({place:'herm-lanai',doorsOnly:true,island:'forge',cap,prompt,breath},{house:root,authFile:auth,spawn:fakeSpawn,card:async line=>{asked.push(line); return 'THE CARD WHOLE';}});
     assert.deepEqual(asked,[prompt]);
-    assert.ok(fakeSpawn.call.argv.some(a=>a.includes('THE CARD WHOLE')&&a.trimEnd().endsWith(prompt)),'the card, then the line that reads it fresh');
+    assert.ok(fakeSpawn.call.heard.includes('THE CARD WHOLE')&&fakeSpawn.call.heard.trimEnd().endsWith(prompt),'the card, then the line that reads it fresh');
     assert.equal(fakeSpawn.call.options.env.LARES_SUMMONED,`serpent@${breath}`,'unnamed, its ah lands on the shrine root, never its stream');
     assert.equal(fakeSpawn.call.options.env.LARES_CARD_HANDED,'1');
     assert.equal(await gone(join(r.home,'config.toml')),true);

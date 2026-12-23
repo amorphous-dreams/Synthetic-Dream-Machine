@@ -11,7 +11,7 @@
  * TIDDLER the summons landed (`wakeLineOfStream`: its title, the realm it rests in, its `face`), and it reads
  *   lares spirit om <pet> stream=lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream>
  * and any other prompt refuses (`launch-prompt-malformed`), so no brief rides the harness: the seed rides the system prompt (Codex
- * `developer_instructions=`), the line rides the prompt alone, and its om renders the one waking card (lar:///ha.ka.ba/lares/templates/waking-card)
+ * `developer_instructions=`), the line rides the opening turn on stdin, and its om renders the one waking card (lar:///ha.ka.ba/lares/templates/waking-card)
  * every seat reads: the stream's orders, its words and the breath it owes, read LIVE from the house; no pin, no grant rides the line. `WAKE_LINE` carries the same
  * pattern as the mesh core's (`shrine-pin.ts`); this tool's suite holds the two equal and runs the core's `wakeLine` and a kilo
  * wake through `launchPlan`, so neither drifts alone.
@@ -40,7 +40,7 @@ import { accessSync, appendFileSync, closeSync, constants as fsConstants, mkdirS
 import { constants, setPriority, tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { TURN_OF, bodyEnvOf, cardOf, readerTurnOf, wakeSeedOf } from "./body-wake.mjs";
+import { TURN_OF, bodyEnvOf, cardOf, readerTurnOf, turnFd, wakeSeedOf } from "./body-wake.mjs";
 
 // The bench's AGENTS.override.md links the boot seed (about 42 KB); Codex's default project-doc budget (32 KB) cut its tail for every body (forge-bodies-finish, 2026-12-03).
 const CODEX_DOC_BYTES = 65536;
@@ -105,12 +105,12 @@ export const MODEL_SLUG = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/;
 export const LAUNCH_CAPS = {
   // A Claude body reads its project's settings alone: the operator's own (user) settings carry the familiar's hooks at host paths.
   // The forge binds one projection, its own realm (the smithy wears only its own room); a body reads the rest through the door.
-  "claude-cli": { bin: "claude", argv: (prompt, model) => ["-p", prompt, "--setting-sources", "project,local", "--mcp-config", JSON.stringify(LARES_ONLY), "--add-dir", "/lar/realms/forge", "--permission-mode", "bypassPermissions", ...(model ? ["--model", model] : [])] },
+  "claude-cli": { bin: "claude", argv: (model) => ["-p", "--setting-sources", "project,local", "--mcp-config", JSON.stringify(LARES_ONLY), "--add-dir", "/lar/realms/forge", "--permission-mode", "bypassPermissions", ...(model ? ["--model", model] : [])] },
   // A Codex body wakes from the same one line: it runs unwalled (operator ruling 2026-11-29, no sandbox) and answers no
   // approval ask, so a headless run never stalls; its reach rides the house's doors, the lares server named beside its shell.
   // Copilot starts only doors-only (the lanai launch); its plan refuses a bare launch by name.
   "copilot-cli": { bin: "copilot", argv: () => { throw new LaunchRefused("launch-copilot-doors-only", "launch-copilot-doors-only: a Copilot launch runs doors-only; nothing started. Name it: doors-only=true (the summons carries it: `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba> cap=copilot-cli doors-only=true`)"); } },
-  "codex-cli": { bin: "codex", argv: (prompt, model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", `project_doc_max_bytes=${CODEX_DOC_BYTES}`, ...CODEX_LARES_DOOR, prompt] },
+  "codex-cli": { bin: "codex", argv: (model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", `project_doc_max_bytes=${CODEX_DOC_BYTES}`, ...CODEX_LARES_DOOR, "-"] },
 };
 
 /**
@@ -211,8 +211,8 @@ export const EWER_SETTINGS = { hooks: { PostToolUse: hearing(), UserPromptSubmit
  * Each takes the seed in its system slot (Copilot has none, so the seed leads its prompt).
  */
 const DOORS_ONLY = {
-  "claude-cli": (prompt, model) => ["-p", prompt, "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "Bash,WebSearch,WebFetch", "--allowedTools", "mcp__lares", CLAUDE_LARES_SHELL, "WebSearch", "WebFetch", "--permission-mode", "dontAsk", "--settings", JSON.stringify(EWER_SETTINGS), ...(model ? ["--model", model] : [])],
-  "codex-cli": (prompt, model) => ["--search", "exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--disable", "apps", "--disable", "plugins", ...CODEX_LARES_DOOR, "--ephemeral", "--skip-git-repo-check", "-s", "read-only", prompt],
+  "claude-cli": (_turn, model) => ["-p", "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "Bash,WebSearch,WebFetch", "--allowedTools", "mcp__lares", CLAUDE_LARES_SHELL, "WebSearch", "WebFetch", "--permission-mode", "dontAsk", "--settings", JSON.stringify(EWER_SETTINGS), ...(model ? ["--model", model] : [])],
+  "codex-cli": (_turn, model) => ["--search", "exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--disable", "apps", "--disable", "plugins", ...CODEX_LARES_DOOR, "--ephemeral", "--skip-git-repo-check", "-s", "read-only", "-"],
   "copilot-cli": (prompt, model) => ["-p", prompt, ...(model ? ["--model", model] : []), "--no-ask-user", "--no-auto-update", "--disable-builtin-mcps", "--additional-mcp-config", JSON.stringify(LARES_ONLY), "--available-tools", "lares", "bash", "read_bash", "stop_bash", "--allow-tool", "lares", COPILOT_LARES_SHELL],
 };
 
@@ -284,10 +284,12 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the line names the work and its om renders the card every seat reads; a forge
   // body hears its words before the line, Claude and Codex alike.
-  const argv = doorsOnly ? DOORS_ONLY[cap]((cap === "copilot-cli" ? `${seed}\n\n` : "") + readerTurnOf(prompt, carded ? card : null), model) : held.argv(TURN_OF[cap] ? TURN_OF[cap](prompt, carded ? card : null) : prompt, model);
+  const turn = `${cap === "copilot-cli" ? `${seed}\n\n` : ""}${(doorsOnly ? readerTurnOf : TURN_OF[cap] ?? readerTurnOf)(prompt, carded ? card : null)}`;
+  const argv = doorsOnly ? DOORS_ONLY[cap](turn, model) : held.argv(model);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", wakeSeedOf(cap, seed, prompt, carded)] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `developer_instructions=${JSON.stringify(wakeSeedOf(cap, seed, prompt, carded))}`, ...(doorsOnly || cwd === null ? [] : ["-c", codexTrustOf(cwd)]));
-  return { cap, bin: held.bin, argv, model, breath, doorsOnly, carded, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, address: `${line.pet}/${line.name}` };
+  // Copilot reads its opening turn from `-p` alone; the others read it from stdin (body-wake `turnFd`).
+  return { cap, bin: held.bin, argv, turn: cap === "copilot-cli" ? null : turn, model, breath, doorsOnly, carded, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, address: `${line.pet}/${line.name}` };
 }
 
 /** The floor a Codex window keeps: a window at or under it refuses the launch (`codex-pool-floor`); the used ceiling only warns in the summary. */
@@ -494,6 +496,13 @@ export async function launch(plan, opts = {}, deps = {}) {
   return start(plan, opts, deps);
 }
 
+/** Why a start failed, named for what the kernel said: words too long for one command, or a binary that answers nothing. Pure. */
+export function startRefusal(bin, error) {
+  const said = String(error?.message ?? error);
+  if (error?.code === "E2BIG" || /\bE2BIG\b/.test(said)) return new LaunchRefused("launch-words-too-long", `launch-words-too-long: \`${bin}\` started nothing: its command carries more words than this host takes (${said}). The binary stands well; shorten what rides the command.`);
+  return new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${bin}\` started nothing on this host (${said}). Check the binary: \`command -v ${bin}\``);
+}
+
 function start(plan, { cwd = process.cwd(), log = null } = {}, deps = {}) {
   const spawn = deps.spawn ?? nodeSpawn;
   const holdsDir = deps.holdsDir ?? ((dir) => { try { return statSync(dir).isDirectory(); } catch { return false; } });
@@ -508,10 +517,12 @@ function start(plan, { cwd = process.cwd(), log = null } = {}, deps = {}) {
   const yieldTo = deps.setPriority ?? (deps.spawn ? () => {} : setPriority);
   return new Promise((resolve, reject) => {
     let child;
-    const done = () => { if (typeof out === "number") closeSync(out); };
-    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, ...(plan.cap === "claude-cli" ? claudeProjectEnv(cwd, deps.projectReaders) : {}), ...bodyEnvOf(plan) } }); }
-    catch (error) { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); return; }
-    child.once("error", (error) => { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); });
+    let words = "ignore";
+    const done = () => { for (const fd of [words, out]) if (typeof fd === "number") closeSync(fd); };
+    const startless = (error) => { done(); reject(startRefusal(plan.bin, error)); };
+    try { words = plan.turn === null ? "ignore" : turnFd(plan.turn); child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: [words, out, out], env: { ...process.env, ...(plan.cap === "claude-cli" ? claudeProjectEnv(cwd, deps.projectReaders) : {}), ...bodyEnvOf(plan) } }); }
+    catch (error) { startless(error); return; }
+    child.once("error", startless);
     child.once("spawn", () => {
       // A CREST OUTRANKS A BODY: everyone waits on a landing and nobody on one stream's test run, so a body and all it starts take
       // the processor only where the forge and its crest leave it free. A host that refuses the word leaves the body as it stands.
@@ -557,7 +568,7 @@ export async function run(argv, deps = {}) {
     // A dry run spawns nothing and reads nothing.
     const card = o.dryRun || wakeOfLine(o.prompt) === null ? null : await cardOf(o.prompt, deps.card ?? {});
     const plan = launchPlan({ ...o, card, cwd: benchPathOf(o.cwd ?? process.cwd()) });
-    if (o.dryRun) { say(JSON.stringify({ ok: true, dryRun: true, cap: plan.cap, argv: [plan.bin, ...plan.argv] })); return 0; }
+    if (o.dryRun) { say(JSON.stringify({ ok: true, dryRun: true, cap: plan.cap, argv: [plan.bin, ...plan.argv], turn: plan.turn })); return 0; }
     const started = await launch(plan, { cwd: o.cwd ?? process.cwd(), log: o.log }, deps);
     say(JSON.stringify({ ok: true, cap: plan.cap, pid: started.pid, ...(started.log == null ? {} : { log: started.log }), argv: [plan.bin, ...plan.argv] }));
     return 0;

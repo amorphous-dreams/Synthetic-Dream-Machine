@@ -8,7 +8,7 @@
  */
 import { VESSEL_STATE_HOME } from "../src/vessel-state.js";
 import { describe, expect, test } from "vitest";
-import { ANSWER_HOME_ID, DAEMON_BAG_ID, daemonFaceCanonBag, deviceDaemonDocs, floorDaemonSlotTitle, floorOnlyDocIds, isFloorRegistryTitle, makeVesselOnlyDocs, floorSlotOf, floorSlotTitle, emptyLarDoc, storedLarRecord, wikiSlotUri, type LarDoc, type LitDeviceFace, type LitDeviceFaces } from "../src/index.js";
+import { ANSWER_HOME_ID, DAEMON_BAG_ID, daemonFaceCanonBag, deviceDaemonDocs, floorDaemonSlotTitle, floorLiftedTitle, floorOnlyDocIds, isFloorRegistryTitle, makeVesselOnlyDocs, floorSlotOf, floorSlotTitle, emptyLarDoc, storedLarRecord, wikiSlotUri, type LarDoc, type LitDeviceFace, type LitDeviceFaces } from "../src/index.js";
 
 const WORKING = wikiSlotUri("daemon", "working");
 const G1 = "group-one", G2 = "group-two";
@@ -214,5 +214,18 @@ describe("the floor's registry stands with no control document (the-veil-ladder#
     only.refresh(null, null);
     expect(only.has("garden-floor")).toBe(true);
     expect(only.refreshFloor(tiddlers), "the same tiddlers again grow nothing").toBe(false);
+  });
+
+  test("RED: a floor document a face lifted keeps its rest key and its reach until it burns", () => {
+    const { docs, floor } = table();
+    const lifted = daemon({ [floorLiftedTitle(G1, "garden-floor")]: "garden-floor", [floorLiftedTitle(G1, "memory-floor")]: "memory-floor", [floorLiftedTitle(G1, "bound-floor")]: "bound-floor" });
+    const says = (id: string, slotName: string) => { (lifted.tiddlers[floorLiftedTitle(G1, id)] as unknown as { tiddler: Record<string, string> }).tiddler["floor-slot"] = slotName; };
+    says("garden-floor", "garden/personal"); says("memory-floor", "daemon/working");
+    expect(docs.readFloor(lifted), "a later stand files each by its lifted entry alone").toBe(true);
+    expect(floor).toEqual([["garden-floor", wikiSlotUri("garden", "personal")], ["memory-floor", WORKING]]);
+    expect([docs.floorWiki("garden-floor"), docs.floorWiki("memory-floor")], "a wiki island still reaches its own old layer").toEqual([true, false]);
+    // A document the registry never named keeps the reach it had: the floor's deny set would cut the island still writing to it.
+    expect(docs.has("bound-floor")).toBe(false);
+    expect(floorOnlyDocIds(lifted)).toEqual(new Set(["garden-floor", "memory-floor"]));
   });
 });

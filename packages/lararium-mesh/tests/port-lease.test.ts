@@ -1,100 +1,64 @@
+/** port-lease — the door between a page's port and its island: one holder acts, on the grant that stands now. */
 import { describe, expect, test } from "vitest";
-import { makePortDoor, makePortLeaseTable } from "../src/port-lease.js";
-import type { PortGrant, PortMsg_Open, PortVesselToIslandMsg } from "../src/record-port.js";
+import { makePortDoor } from "../src/port-lease.js";
+import type { PortGrant, PortMsg_Open } from "../src/record-port.js";
 
-const open: PortMsg_Open = { type: "port:open", portId: "p", wikiUri: "wiki", width: "full", actor: "page",
-  edits: true, maxRecordBytes: 4096, maxBatchBytes: 8192 };
 const grant: PortGrant = { faceId: "face", actor: "actor", edits: true, bags: ["b"], admin: false };
+const open: PortMsg_Open = { type: "port:open", portId: "p", wikiUri: "wiki", width: "skinny", actor: "page", edits: true, maxRecordBytes: 4096, maxBatchBytes: 8192 };
+const write = { type: "port:write", portId: "p", txId: "t", records: [{ title: "T", fields: {} }] };
+const refused = (reason: string) => ({ ok: false, reason });
 
-describe("port lease door", () => {
-  test("second-binding-cannot-act-under-anothers-portid; CONTROL: holder places every page kind", () => {
-    const posted: PortVesselToIslandMsg[] = [];
-    const door = makePortDoor({ policy: () => grant, post: (_scope, msg) => { posted.push(msg); } });
-    expect(door.place("wiki", "A", { type: "port:close", portId: "p" })).toEqual({ ok: false, reason: "port-unleased" });
-    expect(door.place("wiki", "A", open)).toEqual({ ok: true });
-    const others = [
-      { type: "port:close", portId: "p" }, { type: "port:ack", portId: "p", cursor: "c" },
-      { type: "port:ask", portId: "p", askId: "a", kind: "filter", subject: "[all[]]" },
-      { type: "port:write", portId: "p", txId: "t", records: [{ title: "T", fields: {} }] },
-      { type: "port:presence", portId: "p", actorKey: "a", beat: 1 }, open,
-    ];
-    const count = posted.length;
-    for (const msg of others) expect(door.place("wiki", "B", msg)).toEqual({ ok: false, reason: "port-owned" });
-    expect(posted).toHaveLength(count);
-    for (const msg of others.slice(1)) expect(door.place("wiki", "A", msg).ok).toBe(true);
-    expect(door.place("wiki", "A", others[0]).ok).toBe(true);
+function door(first: PortGrant | null = grant) {
+  const now = { grant: first }, posted: string[] = [];
+  const made = makePortDoor({ policy: () => now.grant, post: (scope, msg) => { posted.push(`${scope} ${msg.type}`); } });
+  return { ...made, now, posted };
+}
+
+describe("a page's port", () => {
+  test.each([
+    open, write, { type: "port:ack", portId: "p", cursor: "c" }, { type: "port:ask", portId: "p", askId: "a", kind: "filter", subject: "[all[]]" },
+    { type: "port:presence", portId: "p", actorKey: "a", beat: 1 }, { type: "port:widen", portId: "p", width: "full" }, { type: "port:close", portId: "p" },
+  ])("$type: its holder alone acts on it", (msg) => {
+    const { place, posted } = door();
+    if (msg !== open) expect(place("wiki", "A", msg)).toEqual(refused("port-unleased"));
+    expect(place("wiki", "A", open)).toEqual({ ok: true });
+    expect(posted, "the lease reaches the island first").toEqual(["wiki port:lease", "wiki port:open"]);
+    expect(place("wiki", "B", msg)).toEqual(refused("port-owned"));
+    expect(posted).toHaveLength(2);
+    if (msg !== open) expect(place("wiki", "A", msg)).toEqual({ ok: true });
   });
 
-  test("a-page-cannot-forge-the-lease; CONTROL: the door posts lease before open", () => {
-    const posted: PortVesselToIslandMsg[] = [];
-    const door = makePortDoor({ policy: () => grant, post: (_scope, msg) => { posted.push(msg); } });
-    for (const type of ["port:lease", "port:gone"]) expect(door.place("wiki", "A", { type, portId: "p", grant }))
-      .toEqual({ ok: false, reason: "port-kind-refused" });
-    expect(door.place("wiki", "A", { type: "port:snapshot", portId: "p" })).toEqual({ ok: false, reason: "port-kind-refused" });
-    expect(door.place("wiki", "A", { type: "port:write", portId: "p" })).toEqual({ ok: false, reason: "port-malformed" });
+  test.each([
+    ["a forged lease", { type: "port:lease", portId: "p", grant }, "port-kind-refused"],
+    ["the island's own word", { type: "port:snapshot", portId: "p" }, "port-kind-refused"],
+    ["a write with no records", { type: "port:write", portId: "p" }, "port-malformed"],
+  ])("%s never crosses", (_name, msg, reason) => {
+    const { place, posted } = door();
+    expect(place("wiki", "A", msg)).toEqual(refused(reason));
     expect(posted).toEqual([]);
-    expect(door.place("wiki", "A", open).ok).toBe(true);
-    expect(posted.map(msg => msg.type)).toEqual(["port:lease", "port:open"]);
   });
 
-  test("no-policy-no-port; CONTROL: a live grant admits; revocation sends gone", () => {
-    const posted: PortVesselToIslandMsg[] = [];
-    expect(makePortDoor({ post: (_scope, msg) => { posted.push(msg); } }).place("wiki", "A", open))
-      .toEqual({ ok: false, reason: "port-not-granted" });
-    let held: PortGrant | null = null;
-    const door = makePortDoor({ policy: () => held, post: (_scope, msg) => { posted.push(msg); } });
-    expect(door.place("wiki", "A", open)).toEqual({ ok: false, reason: "port-not-granted" });
-    held = grant;
-    expect(door.place("wiki", "A", open).ok).toBe(true);
-    held = null;
-    expect(door.place("wiki", "A", { type: "port:ack", portId: "p", cursor: "c" }))
-      .toEqual({ ok: false, reason: "port-not-granted" });
-    expect(posted.at(-1)?.type).toBe("port:gone");
-    expect(door.holderOf("wiki", "p")).toBeUndefined();
+  test("a grant that moves re-leases before the next act, and one that ends frees the port", () => {
+    const { place, posted, now } = door(null);
+    expect(place("wiki", "A", open)).toEqual(refused("port-not-granted"));
+    now.grant = grant;
+    place("wiki", "A", open); place("wiki", "A", write);
+    now.grant = { ...grant, edits: false };
+    place("wiki", "A", write);
+    now.grant = null;
+    expect(place("wiki", "A", write)).toEqual(refused("port-not-granted"));
+    expect(posted.map((p) => p.slice("wiki port:".length))).toEqual(["lease", "open", "write", "lease", "write", "gone"]);
+    now.grant = grant;
+    expect(place("wiki", "B", open).ok).toBe(true);
   });
 
-  test("grant-change-resends-the-lease-before-the-write; CONTROL: unchanged grant sends one lease", () => {
-    let current: PortGrant = grant;
-    const posted: PortVesselToIslandMsg[] = [];
-    const door = makePortDoor({ policy: () => current, post: (_scope, msg) => { posted.push(msg); } });
-    const write = { type: "port:write", portId: "p", txId: "t", records: [{ title: "T", fields: {} }] };
-    door.place("wiki", "A", open);
-    door.place("wiki", "A", write);
-    expect(posted.map(msg => msg.type)).toEqual(["port:lease", "port:open", "port:write"]);
-    current = { ...grant, edits: false };
-    door.place("wiki", "A", { ...write, txId: "u" });
-    expect(posted.slice(-2).map(msg => msg.type)).toEqual(["port:lease", "port:write"]);
-  });
-
-  test("closePortBinding-posts-gone-for-every-lease-and-frees-the-portid; CONTROL: another binding opens", () => {
-    const posted: Array<{ scope: string; msg: PortVesselToIslandMsg }> = [];
-    const door = makePortDoor({ policy: () => grant, post: (scope, msg) => { posted.push({ scope, msg }); } });
-    door.place("one", "A", open);
-    door.place("two", "A", open);
-    door.closeBinding("A");
-    expect(posted.filter(({ msg }) => msg.type === "port:gone").map(({ scope }) => scope)).toEqual(["one", "two"]);
-    expect(door.place("one", "B", open).ok).toBe(true);
-  });
-
-  test("scope release and holder table keep separate islands", () => {
-    const table = makePortLeaseTable();
-    expect(table.admit("one", "p", "A")).toBe(true);
-    expect(table.admit("two", "p", "B")).toBe(true);
-    expect(table.admit("one", "p", "B")).toBe(false);
-    table.releaseScope("one");
-    expect(table.holder("one", "p")).toBeUndefined();
-    expect(table.holder("two", "p")).toBe("B");
-  });
-
-  test("port:widen travels the holder's road like any page kind; another binding meets port-owned; CONTROL: an unleased widen refuses", () => {
-    const posted: PortVesselToIslandMsg[] = [];
-    const door = makePortDoor({ policy: () => grant, post: (_scope, msg) => { posted.push(msg); } });
-    const widen = { type: "port:widen", portId: "p", width: "full" };
-    expect(door.place("wiki", "A", widen)).toEqual({ ok: false, reason: "port-unleased" });
-    expect(door.place("wiki", "A", { ...open, width: "skinny" })).toEqual({ ok: true });
-    expect(door.place("wiki", "B", widen)).toEqual({ ok: false, reason: "port-owned" });
-    expect(door.place("wiki", "A", widen)).toEqual({ ok: true });
-    expect(posted.at(-1)).toMatchObject({ type: "port:widen", width: "full" });
-    expect(door.place("wiki", "A", { type: "port:widen", portId: "p", width: "huge" })).toEqual({ ok: false, reason: "port-malformed" });
+  test("a binding that closes frees its port on every island, and an island that leaves frees its own alone", () => {
+    const { place, posted, closeBinding, releaseScope } = door();
+    for (const scope of ["one", "two"]) place(scope, "A", open);
+    releaseScope("one");
+    expect([place("one", "B", open).ok, place("two", "B", open).ok]).toEqual([true, false]);
+    closeBinding("A");
+    expect(posted.filter((p) => p.endsWith("gone"))).toEqual(["two port:gone"]);
+    expect(place("two", "B", open).ok).toBe(true);
   });
 });

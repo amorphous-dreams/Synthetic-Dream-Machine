@@ -6,6 +6,7 @@
  * Kit: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane, first slice.
  */
 
+import { READS_IN_FLIGHT, sideBySide } from "./side-by-side.js";
 import { sha256HexBytesSync } from "./crypto.js";
 import { ownEntry, hasOwnEntry, isPrototypeKey } from "./stored-value.js";
 import { canonText, isPlainObject, FloorEnvelopeRefusal } from "./floor-envelope.js";
@@ -370,11 +371,19 @@ export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (ci
     const { manifest } = opened;
     const indexes: Record<string, FloorIndex> = {};
     const boots: Record<string, Record<string, LarTiddlerRecord>> = {};
-    const openInto = async (slug: string, title: string, entry: FloorIndexEntry): Promise<FloorResolveFault | null> => {
-      const bytes = await resolveByCid(entry.cid);
-      if (!bytes) return { refusal: "floor-envelope-pending", reason: `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches` };
-      try { boots[slug]![title] = openIndexedEnvelope(bytes, title, entry); return null; }
-      catch (error) { const fault = envelopeFault(error); return { refusal: fault.refusal, reason: `${slug}: ${title}: ${fault.reason}` }; }
+    // The records land in the index's own order, and the first fault in that order names the refusal.
+    const openInto = async (slug: string, wanted: ReadonlyArray<readonly [string, FloorIndexEntry]>): Promise<FloorResolveFault | null> => {
+      const opened = await sideBySide(wanted, READS_IN_FLIGHT, async ([title, entry]): Promise<LarTiddlerRecord | FloorResolveFault> => {
+        const bytes = await resolveByCid(entry.cid);
+        if (!bytes) return { refusal: "floor-envelope-pending", reason: `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches` };
+        try { return openIndexedEnvelope(bytes, title, entry); }
+        catch (error) { const fault = envelopeFault(error); return { refusal: fault.refusal, reason: `${slug}: ${title}: ${fault.reason}` }; }
+      });
+      for (const [at, record] of opened.entries()) {
+        if ("refusal" in record) return record;
+        boots[slug]![wanted[at]![0]] = record;
+      }
+      return null;
     };
     for (const slug of floorSlugs(manifest)) {
       const indexCid = manifest.records[slug]!;
@@ -386,11 +395,8 @@ export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (ci
       // carrier family the call reader routes by (`carrierFamilyTitles`), verified whole before TiddlyWiki starts.
       boots[slug] = {};
       const carriers = carrierFamilyTitles(index.index);
-      for (const [title, entry] of Object.entries(index.index)) {
-        if (!floorBootRequired(title, entry.fields, entry.boot) && !carriers.has(title)) continue;
-        const fault = await openInto(slug, title, entry);
-        if (fault) return fault;
-      }
+      const fault = await openInto(slug, Object.entries(index.index).filter(([title, entry]) => floorBootRequired(title, entry.fields, entry.boot) || carriers.has(title)));
+      if (fault) return fault;
       indexes[slug] = index.index;
     }
     // THE SHARED SLOTS THE CARRIERS CALL open too (`calledFamilyTitles`): a carrier's `#/takes` reads the affordance law's
@@ -402,11 +408,9 @@ export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (ci
     }
     const bags: Record<string, FloorBag> = {};
     for (const slug of Object.keys(indexes)) {
-      for (const title of calledFamilyTitles(indexes[slug]!, called)) {
-        if (boots[slug]![title] !== undefined) continue;
-        const fault = await openInto(slug, title, indexes[slug]![title]!);
-        if (fault) return fault;
-      }
+      const fault = await openInto(slug, [...calledFamilyTitles(indexes[slug]!, called)].filter((title) => boots[slug]![title] === undefined)
+        .map((title) => [title, indexes[slug]![title]!] as const));
+      if (fault) return fault;
       bags[slug] = floorBag(slug, indexes[slug]!, resolveByCid, boots[slug]);
     }
     return { manifest, indexes, bags };

@@ -5,7 +5,6 @@
  */
 import { describe, expect, test } from "vitest";
 import * as verbTiddler from "../src/verb-tiddler.js";
-import { isResidencyActionUri } from "../src/residency-actions.js";
 import { LARES_VERB_TAG } from "../src/lar-uris.js";
 
 describe("the summons channel burns", () => {
@@ -18,7 +17,6 @@ describe("the summons channel burns", () => {
     const title = ["lar:///ha.ka.ba/bags/", "control/summons/r1"].join(""); // the burned title, spelled from its parts
     const fields = { title, tags: LARES_VERB_TAG, verb: "status", "request-id": "r1", status: "pending", args: "{}", targets: "[]" };
     expect(verbTiddler.parseVerb(fields)).toBeNull();
-    expect(isResidencyActionUri(title)).toBe(false);
   });
 
   test("CONTROL: a volatile invocation still parses", () => {

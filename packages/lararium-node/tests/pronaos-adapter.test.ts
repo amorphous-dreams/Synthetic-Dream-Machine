@@ -68,12 +68,13 @@ describe("Pronaos adapter — prepared Herm/Lararium projection", () => {
       ["/manifest.webmanifest", '{"name":"Lararium"}', "application/manifest+json"],
       ["/genesis/seed.json", '{"seed":"public"}', "application/json"],
       [`/genesis/cas/${CID}`, "seed-named-cas", "application/octet-stream"],
+      ["/genesis/pack", `{"format":"lararium-cas-pack","members":[["${CID}",14]]}\nseed-named-cas`, "application/octet-stream"],
     ] as const) {
       const response = await fetch(`${origin}${path}`);
       expect(response.status, path).toBe(200);
       expect(response.headers.get("content-type"), path).toContain(type);
       const cache = response.headers.get("cache-control");
-      if (path === "/" || path === "/manifest.webmanifest" || path === "/genesis/seed.json") {
+      if (path === "/" || path === "/manifest.webmanifest" || path === "/genesis/seed.json" || path === "/genesis/pack") {
         expect(cache, path).toBe("no-store");
       } else {
         expect(cache, path).toContain("public");

@@ -1,0 +1,209 @@
+/** A PUT: a write lands once, in the wiki or the bag it names, or refuses by name and moves nothing. */
+import { beforeEach, describe, expect, test } from "vitest";
+import { sha256HexSync } from "@lararium/mesh/crypto";
+import { verifyBcc } from "@lararium/memetic-frame";
+import { evaluateMeme, readMeme, wikiMemeSink } from "../src/place-meme.js";
+import { CANON, DAEMON, MEME, SECRET, historyRig, memeText, reader, rig, type Answer, type Rig } from "./door-rig.js";
+import { skipNote, wikiSkip } from "./test-wiki.js";
+
+let r: Rig;
+const A_SLOT = `${MEME}#/a`, B_SLOT = `${MEME}#/b`, TAIL = `${A_SLOT}/$postamble`;
+const refuses = (ask: Promise<unknown>, reason: string): Promise<void> => expect(ask).rejects.toMatchObject({ reason });
+
+describe.skipIf(wikiSkip)(`a put on a plain tiddler${skipNote}`, () => {
+  beforeEach(async () => { r = await rig(); });
+
+  test("moves the fields it names and no others; the answer names what moved", async () => {
+    const before = (await r.get({ title: "Note 03" }))["tiddler"];
+    const patched = await r.put({ title: "Note 03", fields: { status: "done" }, tagsAdd: "reviewed [[two words]]", tagsRemove: "memory" });
+    expect(patched).toMatchObject({ decision: "put", bag: DAEMON, created: false, textHash: before.textHash });
+    expect([...patched["changed"]].sort()).toEqual(["status", "tags"]);
+    expect(await r.put({ title: "Note 03", text: "rewritten", unset: "priority absent" })).toMatchObject({ decision: "put" });
+    expect(r.fields("Note 03")).toEqual({ title: "Note 03", type: "text/vnd.tiddlywiki", tags: "reviewed [[two words]]", status: "done", text: "rewritten" });
+    expect(await r.put({ title: "Note 03", fields: { status: "done" } })).toMatchObject({ decision: "noop", changed: [] });
+  });
+
+  test("`create` never overwrites a standing record", async () => {
+    const made = await r.put({ title: "Room 4", create: true, text: "bed by the window", fields: { todo: "open" } });
+    expect(made).toMatchObject({ decision: "put", created: true });
+    expect(await r.put({ title: "Room 4", create: true, text: "again" })).toMatchObject({ decision: "exists", hash: made["hash"] });
+    expect(r.fields("Room 4")).toEqual({ title: "Room 4", todo: "open", text: "bed by the window" });
+  });
+
+  test("a card's base moves no text by any road; a base no layer holds lands and says so", async () => {
+    const card = `card:heads:${"ab".repeat(32)}`;
+    for (const move of [{ text: "blind" }, { fields: { text: "blind" } }, { unset: ["text"] }]) {
+      await expect(r.put({ title: "Note 04", base: card, ...move })).rejects.toMatchObject({ reason: "base-from-card" });
+    }
+    expect(r.text("Note 04")).toBe("see [[Note 01]] and note 4");
+    expect(await r.put({ title: "Note 04", fields: { status: "seen" }, base: card })).toMatchObject({ decision: "put" });
+    expect(await r.put({ title: "Note 04", fields: { status: "done" }, base: `sha256-${"0".repeat(64)}` })).toMatchObject({ decision: "put", note: expect.stringMatching(/names no heads/) });
+  });
+
+  test("an append joins the end on its own line, two at once both stand, and it names only its words", async () => {
+    await refuses(r.put({ title: "Ledger", append: "one" }), "append-target-missing");
+    await r.put({ title: "Ledger", append: "one", create: true });
+    await r.put({ title: "Ledger", append: "two\n", leftBy: "scribe" });
+    expect((await Promise.all(["three", "four"].map((append) => r.put({ title: "Ledger", append })))).map((x) => x["decision"])).toEqual(["put", "put"]);
+    expect(r.text("Ledger")).toMatch(/^one\ntwo\n(three\nfour|four\nthree)$/);
+    expect(r.fields("Ledger")!["modifier"], "a put another face left names its sender").toBe("scribe");
+    for (const crossed of [{ text: "x" }, { base: "sha256-0" }, { fields: { kind: "x" } }]) await refuses(r.put({ title: "Ledger", append: "five", ...crossed }), "append-alone");
+    expect(r.text("Ledger")).not.toContain("five");
+  });
+
+  test("a replace changes the one span it names, or refuses", async () => {
+    await r.put({ title: "Errata", create: true, text: "the cat sat; the cat ran, aaa" });
+    for (const [ask, reason] of [
+      [{ replace: "the cat", with: "a dog" }, "replace-ambiguous"], [{ replace: "aa", with: "b" }, "replace-ambiguous"], [{ replace: "a bird", with: "x" }, "replace-absent"],
+      [{ replace: "sat" }, "replace-with-missing"], [{ with: "1" }, "replace-span-missing"],
+      ...[{ text: "x" }, { append: "x" }, { create: true }, { cut: ["#/a"] }, { fields: { text: "x" } }, { unset: ["text"] }].map((crossed) => [{ replace: "sat", with: "s", ...crossed }, "replace-alone"] as const),
+    ] as const) await refuses(r.put({ title: "Errata", ...ask }), reason);
+    await refuses(r.put({ title: "Nowhere", replace: "a", with: "b" }), "replace-target-missing");
+    expect(r.text("Errata")).toBe("the cat sat; the cat ran, aaa");
+    expect(await r.put({ title: "Errata", replace: "; the cat ran, aaa", with: "", fields: { status: "trued" } })).toMatchObject({ decision: "put", replaced: { with: 0 } });
+    expect(r.fields("Errata")).toMatchObject({ text: "the cat sat", status: "trued" });
+  });
+
+  test("a stream's bench and breath marks: a ready bench names what lands, and a finished stream owed again sheds its old placement", async () => {
+    const stream = "lar:///ha.ka.ba/shrine/spirit/owl/hand.ready.writes", bench = `${stream}#/bench/node/repo`;
+    await r.put({ title: bench, fields: { state: "ready", tree: "tree1" } });
+    expect(r.fields(bench)).toMatchObject({ build: "landing", staged: "tree1" });
+    await refuses(r.put({ title: bench, fields: { state: "ready", build: "0" } }), "bench-marks-required");
+    await refuses(r.put({ title: bench, fields: { state: "ready" }, unset: "build" }), "bench-marks-required");
+    for (const [breath, place] of [["hum", undefined], ["refused", undefined], ["cut", undefined], ["owed", "live"]] as const) {
+      r.wiki.addTiddler({ title: stream, breath, place: "live", "need-shell": "yes" });
+      await r.put({ title: stream, fields: { breath: "owed", note: "again" } });
+      expect(r.fields(stream), breath).toMatchObject({ breath: "owed", "need-shell": "yes" });
+      expect(r.fields(stream)!["place"], breath).toBe(place);
+    }
+  });
+});
+
+describe.skipIf(wikiSkip)(`a put on a meme's family${skipNote}`, () => {
+  /** The family's carrier, sealed and a clean noop at its own gate. */
+  const carrier = async (): Promise<{ text: string; canonicalHash: string }> => {
+    const sink = wikiMemeSink(r.wiki), now = (await readMeme(MEME, sink))!;
+    expect(verifyBcc(now.text)).toMatch(/^(ok|head-unbound)$/);
+    expect(await evaluateMeme({ uri: MEME, text: now.text, baseHash: now.canonicalHash }, sink)).toMatchObject({ decision: "noop", grade: "clean" });
+    return now;
+  };
+  beforeEach(async () => { r = await rig(); });
+
+  test("a framed carrier founds the family whole and speaks for its own fields; the same bytes again write nothing", async () => {
+    for (const beside of [{ fields: { pet: "x" } }, { unset: "catma" }]) await refuses(r.put({ title: MEME, text: memeText(["a"]), ...beside }), "carrier-speaks-whole");
+    expect(r.stands(MEME)).toBe(false);
+    const founded = await r.put({ title: MEME, text: memeText(["a", "b"]) });
+    expect(founded).toMatchObject({ decision: "put", created: true, position: "root", landed: expect.arrayContaining([MEME, A_SLOT, B_SLOT]) });
+    const { text, canonicalHash } = await carrier();
+    expect([founded["canonicalHash"], canonicalHash]).toEqual([canonicalHash, `sha256:${sha256HexSync(text)}`]);
+    expect(await r.put({ title: MEME, text: memeText(["a", "b"]) })).toMatchObject({ decision: "noop", canonicalHash });
+  });
+
+  test("a slot's text, append, replace and field each reseal the carrier and leave its siblings", async () => {
+    await r.family("a", "b");
+    for (const move of [{ text: "a new body" }, { fields: { text: "a newer body" } }, { append: "one line more" }, { replace: "newer", with: "newest" }, { fields: { status: "ripe" } }]) {
+      expect(await r.put({ title: A_SLOT, ...move })).toMatchObject({ decision: "put", position: "slot", family: MEME });
+      expect((await carrier()).text).toContain("body of b");
+    }
+    expect(r.text(A_SLOT)).toMatch(/a newest body\n\none line more/);
+    for (const move of [{ fields: { $slot: "#/z" } }, { fields: { type: "text/plain" } }]) await refuses(r.put({ title: A_SLOT, ...move }), "family-carriage-derives");
+    await refuses(r.put({ title: `${MEME}#/c`, text: "x" }), "family-joins-by-text");
+    expect(r.stands(`${MEME}#/c`)).toBe(false);
+  });
+
+  test("an append on a slot with words after its child joins those words; the slot's new text leaves them standing", async () => {
+    const nested = memeText(["a", "b"]).replace("body of a\n", "body of a\n\n<<~ ahu slot=`#/a/z`>>\n\nbody of z\n\n<<~/ahu>>\n\na tail after the child\n");
+    await r.put({ title: MEME, text: nested });
+    expect(await r.put({ title: A_SLOT, append: "\nwords at the end\n" })).toMatchObject({ decision: "put", appendedTo: TAIL });
+    expect(r.text(TAIL)).toMatch(/a tail after the child\n\nwords at the end/);
+    expect(await r.put({ title: A_SLOT, text: "a body with no call" })).toMatchObject({ decision: "put", kept: expect.arrayContaining([`${A_SLOT}/z`]) });
+    for (const words of ["a body with no call", "body of z", "words at the end", "body of b"]) expect((await carrier()).text).toContain(words);
+  });
+
+  test("a slot leaves by name alone: text that omits it keeps it, `cut` drops it, and a cut that names nothing refuses", async () => {
+    await r.family("a", "b");
+    expect(await r.put({ title: MEME, text: "bare" })).toMatchObject({ decision: "put", kept: [A_SLOT, B_SLOT], tombstoned: [] });
+    expect((await carrier()).text).toMatch(/bare[\s\S]*body of a[\s\S]*body of b/);
+    for (const [ask, reason] of [[{ title: MEME, cut: ["#/nope"] }, "cut-not-omitted"], [{ title: MEME, cut: ["a"] }, "cut-malformed"], [{ title: "Note 05", cut: ["#/a"] }, "cut-not-omitted"]] as const) await refuses(r.put(ask), reason);
+    expect(await r.put({ title: MEME, cut: ["#/a"] })).toMatchObject({ decision: "put", tombstoned: expect.arrayContaining([A_SLOT]) });
+    expect((await carrier()).text).not.toContain("body of a");
+    expect(await r.put({ title: MEME, text: memeText([]), cut: ["#/b"] })).toMatchObject({ decision: "put", kept: [] });
+    expect([r.stands(A_SLOT), r.stands(B_SLOT)]).toEqual([false, false]);
+  });
+
+  test("a base guards the words it read: a moved carrier answers conflict, and a slot's base reaches no other slot", async () => {
+    await r.family("a", "b");
+    const whole = (await carrier()).canonicalHash;
+    const base = (await r.get({ title: MEME, meme: true, slot: "#/a" }))["meme"].canonicalHash;
+    expect(base).toMatch(/^partial:#\/a:sha256:/);
+    await refuses(r.put({ title: B_SLOT, text: "b moved", base }), "base-outside-span");
+    await refuses(r.put({ title: A_SLOT, text: "x", base: "partial:no-span" }), "base-outside-span");
+    await refuses(r.put({ title: MEME, text: memeText(["a"]), base }), "base-from-partial");
+    expect(await r.put({ title: A_SLOT, text: "a moved", base })).toMatchObject({ decision: "put" });
+    const newer = (await carrier()).canonicalHash;
+    for (const ask of [{ title: A_SLOT, text: "stale", base }, { title: MEME, text: memeText(["a", "b"]), base: whole }]) expect(await r.put(ask)).toMatchObject({ decision: "conflict", canonicalHash: newer });
+    expect((await carrier()).canonicalHash).toBe(newer);
+  });
+});
+
+describe.skipIf(wikiSkip)(`a put into one bag's own store${skipNote}`, () => {
+  const BAG = { bag: "daemon", because: "custody" };
+  beforeEach(async () => { r = await rig(); });
+
+  test("names why it stands below the wiki, passes the bag's gates, and refuses with nothing landed", async () => {
+    for (const because of [undefined, "whim"]) await refuses(r.put({ bag: "daemon", because, title: "x", text: "y" }), "bag-put-unreasoned");
+    await expect(r.put({ ...BAG, title: "x", text: "y" }, reader)).rejects.toThrow(/cap-denied: admin/);
+    await expect(r.put({ ...BAG, bag: "lares", title: "x", text: "y" })).rejects.toThrow(/holds no writable layer/);
+    await refuses(r.put({ ...BAG, bag: "elsewhere", title: "x", text: "y" }), "wiki-layer-unstacked");
+    await refuses(r.put({ ...BAG, title: SECRET, text: "y" }), "tiddler-withheld");
+    await refuses(r.put({ ...BAG, title: "x", text: "y", fields: { "rendered-from": "lar:///t/road" } }), "rendered-derives");
+    expect([await r.layer(DAEMON, "x"), await r.layer(CANON, "x")]).toEqual([null, null]);
+  });
+
+  test("reads the wiki's own law over the bag alone: create, noop, append, and a family through its gate", async () => {
+    const made = await r.put({ ...BAG, title: "Bag note", text: "one", tagsAdd: "[[two words]]" });
+    expect(made).toMatchObject({ decision: "put", bag: DAEMON, because: "custody", created: true });
+    expect((await r.get({ bag: "daemon", title: "Bag note" }))["tiddler"].hash).toBe(made["hash"]);
+    expect(await r.put({ ...BAG, title: "Bag note", text: "two", create: true })).toMatchObject({ decision: "exists" });
+    expect(await r.put({ ...BAG, title: "Bag note", text: "one" })).toMatchObject({ decision: "noop" });
+    await r.put({ ...BAG, title: "Bag note", append: "three" });
+    expect(await r.layer(DAEMON, "Bag note")).toBe("one\nthree");
+    await r.put({ ...BAG, title: MEME, text: memeText(["a", "b"]) });
+    await r.put({ ...BAG, title: A_SLOT, text: "a in the bag" });
+    expect(await r.put({ ...BAG, title: MEME, text: memeText(["a", "b"]), base: `sha256:${"0".repeat(64)}` })).toMatchObject({ decision: "conflict" });
+    expect(await r.put({ ...BAG, title: MEME, text: "bare", cut: ["#/b"] })).toMatchObject({ decision: "put", kept: [A_SLOT] });
+    const read: Answer = await r.get({ bag: "daemon", title: MEME, meme: true, aperture: "arc" });
+    expect(read["meme"].text).toMatch(/bare[\s\S]*a in the bag/);
+    expect(read["meme"].text).not.toContain("body of b");
+  });
+});
+
+describe("a put at an older version", () => {
+  const title = "lar:///t/page";
+
+  test("moves only what its hand wrote: newer words stand, and a field sent back unchanged writes nothing", async () => {
+    const h = historyRig();
+    const base = (await h.put({ title, text: "read", fields: { a: "1" }, create: true }))["base"];
+    await h.put({ title, text: "the newer words" });
+    expect(await h.put({ title, text: "read", fields: { b: "2" }, base })).toMatchObject({ decision: "put", changed: ["b"] });
+    expect((await h.store.get(title))?.tiddler).toMatchObject({ text: "the newer words", a: "1", b: "2" });
+    expect(await h.put({ title, fields: { c: "3" }, base }), "a field alone names itself, never the words that moved since").toMatchObject({ decision: "put", changed: ["c"] });
+    const settled = h.heads();
+    expect(await h.put({ title, fields: { a: "1" }, base })).toMatchObject({ decision: "noop", changed: [] });
+    expect(h.heads()).toBe(settled);
+  });
+
+  test("a leave lands once by its own mark, whatever landed since: no page overwritten, no words appended twice", async () => {
+    const h = historyRig({ lane: true });
+    const base = (await h.put({ title, text: "read", create: true }))["base"];
+    const left = [{ title, text: "first", base, leftId: "1" }, { title, text: "second", base, leftId: "2" }, { title, append: "tail", leftId: "3" }, { title: `${title}/new`, create: true, text: "made", leftId: "4" }, { title: A_SLOT, append: "tail", leftId: "5" }];
+    await h.put({ title, text: "moved" });
+    await h.put({ title: MEME, text: memeText(["a"]) });
+    for (const leave of left) expect(await h.put({ ...leave, leftBy: "steward" })).toMatchObject({ decision: "put" });
+    await h.put({ title, text: "newest" });
+    const settled = h.heads();
+    for (const leave of left) expect(await h.put({ ...leave, leftBy: "steward" })).toMatchObject({ decision: "noop", already: `votum:${leave.leftId}` });
+    expect(h.heads()).toBe(settled);
+    expect(await h.held(title)).toEqual({ text: "newest", deleted: false });
+  });
+});

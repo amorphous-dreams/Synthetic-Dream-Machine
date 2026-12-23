@@ -548,6 +548,10 @@
       "import": "./dist/durability-receipt.js",
       "types": "./dist/durability-receipt.d.ts"
     },
+    "./cas-pack": {
+      "import": "./dist/cas-pack.js",
+      "types": "./dist/cas-pack.d.ts"
+    },
     "./dyad": {
       "import": "./dist/dyad.js",
       "types": "./dist/dyad.d.ts"

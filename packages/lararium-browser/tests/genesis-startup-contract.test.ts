@@ -1,103 +1,89 @@
 /**
- * Browser's startup face consumes the seed-derived inventory over its HTTP byte
- * source, then verifies the exact named bytes in OPFS before a worker is eligible.
+ * The browser fills its OPFS store from the house that serves it, by one inventory: the named members, then every envelope the
+ * floor's indexes name. Each byte verifies against its CID before a worker reads it, and a return visit reopens none it holds.
  */
-import { describe, expect, test, vi } from "vitest";
-import { buildGenesisDoc, genesisCasManifestFromSeed } from "@lararium/mesh/genesis-doc";
-import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
-import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { casPackHeader } from "@lararium/mesh/cas-pack";
+import { cutFloor, floorCutMembers, FLOOR_INDEX_MIME, FLOOR_MANIFEST_MIME } from "@lararium/mesh/floor-manifest";
 import { fetchGenesisCasToOpfs, readCasBlobFromOpfs } from "../src/browser-genesis.js";
 
-describe("Browser startup contract — seed-derived HTTP/OPFS source", () => {
-  test("fetches exactly the seed inventory and retains hash-valid bytes in OPFS", async () => {
-    const core = utf8Bytes("browser startup core");
-    const plugin = utf8Bytes("browser startup plugin");
-    const artifact = buildGenesisDoc({
-      actorSeed: "03".repeat(32),
-      coreBlob: core,
-      coreVersion: "test",
-      plugins: [{
-        id: LARES_MEMETIC_WIKITEXT_PLUGIN_URI,
-        version: "test",
-        sha256: sha256HexBytesSync(plugin),
-        mimeType: "application/javascript",
-        blob: plugin,
-      }],
-    });
-    const manifest = genesisCasManifestFromSeed(artifact.seed);
-    const bytesByCid = new Map(artifact.casEntries.map(({ cid, bytes }) => [cid, bytes]));
-    const requested: string[] = [];
-    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-      const url = String(input);
-      const cid = url.slice(url.lastIndexOf("/") + 1);
-      requested.push(cid);
-      const bytes = bytesByCid.get(cid);
-      return bytes
-        ? new Response(bytes.slice(), { status: 200 })
-        : new Response("missing", { status: 404 });
-    });
-    try {
-      await fetchGenesisCasToOpfs(manifest, "https://genesis.invalid/genesis");
-      expect(requested).toEqual(manifest.blobs.map(({ cid }) => cid));
-      for (const { cid } of manifest.blobs) {
-        const bytes = await readCasBlobFromOpfs(cid);
-        expect(bytes).not.toBeNull();
-        expect(sha256HexBytesSync(bytes!)).toBe(cid);
-      }
-    } finally {
-      vi.unstubAllGlobals();
-    }
+/** A house that serves one floor of its own, `records` long, and every member in one `pack`; a case changes what it `serves` and reads what the page `asked` and `opened`. */
+function house(records = 40) {
+  const tag = crypto.randomUUID(), title = (n: number) => `lar:///t/${tag}-${n}`;
+  const record = (n: number) => ({ tiddler: { title: title(n), text: `body ${n}` } });
+  const { mount, envelopes } = floorCutMembers(cutFloor({ engine: "engine", plugins: "f".repeat(64),
+    bags: { lares: Object.fromEntries(Array.from({ length: records }, (_, n) => [title(n), record(n)])), lararium: { [title(99)]: record(99) } } } as unknown as Parameters<typeof cutFloor>[0]));
+  const serves = new Map<string, Uint8Array | Promise<never>>([...mount, ...envelopes].map(({ cid, bytes }) => [cid, bytes]));
+  const members = [...serves] as [string, Uint8Array][];
+  const pack = [casPackHeader(members), ...members.map(([, bytes]) => bytes)].flatMap((part) => [...part]);
+  serves.set("pack", new Uint8Array(pack));
+  const asked: string[] = [], opened: string[] = [], drops: (Response | Error)[] = [];
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const cid = String(input).split("/").at(-1)!;
+    const drop = !mount.some((member) => member.cid === cid) ? drops.pop() : undefined;
+    if (drop instanceof Error) throw drop;
+    if (drop) return drop;
+    asked.push(cid);
+    const bytes = await serves.get(cid);
+    return bytes ? new Response(bytes.slice()) : new Response("missing", { status: 404 });
+  });
+  const getFile = FileSystemFileHandle.prototype.getFile;
+  vi.spyOn(FileSystemFileHandle.prototype, "getFile").mockImplementation(function (this: FileSystemFileHandle) { opened.push(this.name); return getFile.call(this); });
+  const manifest = { format: "lararium-genesis-cas", engineCid: "e", pluginsCid: "p",
+    blobs: mount.map(({ cid }, i) => ({ cid, id: `m-${i}`, mimeType: i === 0 ? FLOOR_MANIFEST_MIME : FLOOR_INDEX_MIME, version: "test" })) } as unknown as Parameters<typeof fetchGenesisCasToOpfs>[0];
+  return { serves, drops, asked, opened, members: mount.map(({ cid }) => cid), envelopes: envelopes.map(({ cid }) => cid),
+    visit: () => { asked.length = opened.length = 0; return fetchGenesisCasToOpfs(manifest, "https://genesis.invalid/genesis"); } };
+}
+const stored = async (cid: string) => (await navigator.storage.getDirectory()).getDirectoryHandle("cas").then((cas) => cas.getFileHandle(cid));
+
+describe("the browser's store fills from its house", () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+  test("a first visit takes the whole inventory, a restarting house included; a return reopens no envelope it holds and fetches the one it lost", async () => {
+    const h = house();
+    h.drops.push(new TypeError("Failed to fetch"), new Response("the house restarts", { status: 502 }));
+    await h.visit();
+    expect(h.drops).toEqual([]);
+    expect([...h.asked].sort()).toEqual([...h.members, ...h.envelopes].sort());
+    for (const cid of h.asked) expect(sha256HexBytesSync((await readCasBlobFromOpfs(cid))!)).toBe(cid);
+    await h.visit();
+    expect([h.asked, h.opened.filter((name) => h.envelopes.includes(name))]).toEqual([[], []]);
+    expect(h.opened, "the members the engine boots from still verify").toEqual(expect.arrayContaining(h.members));
+    await (await (await navigator.storage.getDirectory()).getDirectoryHandle("cas")).removeEntry(h.envelopes[7]!);
+    expect(await h.visit()).toBe(1);
   });
 
-  test("refuses a source response whose bytes do not match its seed-named CID", async () => {
-    const core = utf8Bytes("browser malformed source core");
-    const plugin = utf8Bytes("browser malformed source plugin");
-    const artifact = buildGenesisDoc({
-      actorSeed: "04".repeat(32),
-      coreBlob: core,
-      coreVersion: "test",
-      plugins: [{
-        id: LARES_MEMETIC_WIKITEXT_PLUGIN_URI,
-        version: "test",
-        sha256: sha256HexBytesSync(plugin),
-        mimeType: "application/javascript",
-        blob: plugin,
-      }],
-    });
-    const manifest = genesisCasManifestFromSeed(artifact.seed);
-    vi.stubGlobal("fetch", async () => new Response(utf8Bytes("wrong bytes"), { status: 200 }));
-    try {
-      await expect(fetchGenesisCasToOpfs(manifest, "https://genesis.invalid/genesis"))
-        .rejects.toThrow(/failed content-address verification/);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+  test("bytes that miss their CID refuse, and that broken-off visit leaves every envelope to verify again: a torn one mends", async () => {
+    const h = house();
+    const last = h.envelopes.at(-1)!, bytes = h.serves.get(last)!;
+    h.serves.set(last, new TextEncoder().encode("wrong bytes"));
+    await expect(h.visit()).rejects.toThrow(/failed content-address verification/);
+    const torn = await (await stored(h.envelopes[0]!)).createWritable(); await torn.write("half"); await torn.close();
+    h.serves.set(last, bytes);
+    await h.visit();
+    for (const cid of h.envelopes) expect(await readCasBlobFromOpfs(cid), cid).not.toBeNull();
   });
 
-  test("one silent fetch among 32 never stalls the other 31: each lands in OPFS while it hangs", async () => {
-    const bodies = Array.from({ length: 32 }, (_, i) => utf8Bytes(`a genesis blob, number ${i}`));
-    const cids = bodies.map((b) => sha256HexBytesSync(b));
-    const byCid = new Map(cids.map((cid, i) => [cid, bodies[i]!]));
-    const manifest = {
-      format: "lararium-genesis-cas", engineCid: "e", pluginsCid: "p",
-      blobs: cids.map((cid, i) => ({ cid, id: `blob-${i}`, mimeType: "application/octet-stream", version: "test" })),
-    } as unknown as Parameters<typeof fetchGenesisCasToOpfs>[0];
-    let silentSignal: AbortSignal | undefined;
-    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const cid = url.slice(url.lastIndexOf("/") + 1);
-      if (cid === cids[0]) { silentSignal = init?.signal ?? undefined; return new Promise<Response>(() => {}); }
-      return new Response(byCid.get(cid)!.slice(), { status: 200 });
-    });
-    try {
-      void fetchGenesisCasToOpfs(manifest, "https://genesis.invalid/genesis");
-      await vi.waitFor(async () => {
-        for (const cid of cids.slice(1)) expect(await readCasBlobFromOpfs(cid)).not.toBeNull();
-      });
-      expect(await readCasBlobFromOpfs(cids[0]!)).toBeNull();
-      expect(silentSignal?.aborted).toBe(false);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+  test("a long floor travels as one pack: cut off midway it comes again, a wrong body in it lands nothing, a return asks nothing", async () => {
+    const h = house(300), pack = await h.serves.get("pack")!;
+    h.serves.set("pack", pack.map((byte, at) => at === pack.length - 1 ? byte ^ 1 : byte));
+    await expect(h.visit()).rejects.toThrow(/pack's member .* failed content-address verification/);
+    expect(await readCasBlobFromOpfs(h.envelopes[0]!)).toBeNull();
+    h.serves.set("pack", pack);
+    h.drops.push(new Response(new ReadableStream({ start(body) { body.enqueue(pack.slice(0, 9)); body.error(new TypeError("the house restarts")); } })));
+    await h.visit();
+    expect([h.drops, h.asked]).toEqual([[], ["pack"]]);
+    for (const cid of h.envelopes) expect(sha256HexBytesSync((await readCasBlobFromOpfs(cid))!)).toBe(cid);
+    await h.visit();
+    expect(h.asked).toEqual([]);
+  });
+
+  test("one silent fetch holds its own lane and none of the rest", async () => {
+    const h = house();
+    h.serves.set(h.envelopes[0]!, new Promise<never>(() => {}));
+    void h.visit();
+    await vi.waitFor(async () => { for (const cid of h.envelopes.slice(1)) expect(await readCasBlobFromOpfs(cid)).not.toBeNull(); });
+    expect(await readCasBlobFromOpfs(h.envelopes[0]!)).toBeNull();
   });
 });

@@ -126,6 +126,8 @@ export interface SlotDocResolverArgs {
   readonly mintedByHex: () => string;
   /** The labels the faceless floor gave its documents, so a lit face lifts them (`anon-lift`). */
   readonly floorMinter?: () => { readonly mintedByHex: string; readonly vesselDid: string };
+  /** This stand of the vessel (`daemonAuth.stand`): the lift burns only what an earlier stand carried. Absent, it burns nothing. */
+  readonly stand?: string;
   readonly personaGroupId?: string | undefined;
   /** Read the veil seat without taking a grant. */
   readonly faceSeated?: () => Promise<boolean>;
@@ -177,7 +179,7 @@ export interface SlotDocResolver {
   /** The ONE draft resolver: `slotDoc(slug, "draft")`, minting on absent — never null. */
   draft(slug: string): Promise<SlotDoc>;
   /** The anon-veil lift (`anon-lift`): everything this vessel minted at the floor moves under the seated face. Idempotent. */
-  liftFloor(): Promise<LiftResult>;
+  liftFloor(opts?: { /** Heard once the face's own entries stand, before the pass turns to the lifted documents. */ readonly landed?: () => void }): Promise<LiftResult>;
 }
 
 type RecipeTrace = { readonly wikiDocId: string; readonly libraryBagDocIds: readonly string[] };
@@ -519,13 +521,14 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     },
     slotDoc,
     draft: async (slug) => (await slotDoc(slug, "draft"))!,
-    liftFloor: async () => {
-      if (!args.faceDoor || !args.personaGroupId || !(await seated())) return { moved: [], finished: [], skipped: [], skippedDocs: [] };   // no seat, nothing to lift into
+    liftFloor: async (opts) => {
+      if (!args.faceDoor || !args.personaGroupId || !(await seated())) return { moved: [], finished: [], skipped: [], skippedDocs: [], waiting: [] };   // no seat, nothing to lift into
       const repo = args.repo as unknown as Partial<LiftRepo>;
       if (typeof repo.find !== "function" || typeof repo.delete !== "function") throw new Error("slot-doc: the lift needs a repo that finds and deletes documents");
       return liftVesselOnlyIntoFace({
         repo: args.repo as unknown as LiftRepo, daemonStore: args.daemonStore, catalog: args.catalog, faceDoor: args.faceDoor,
         mintedByHex: args.mintedByHex(), vesselDid: String(await args.vesselDid()), personaGroupId: args.personaGroupId,
+        ...(args.stand ? { stand: args.stand } : {}), ...(opts?.landed ? { landed: opts.landed } : {}),
         ...(args.floorMinter ? { floor: args.floorMinter() } : {}),
         // THE WORKING FLOOR lifts into the face's realm working layer, stood on ask (`workingDoc` with mint).
         ...(args.floor && args.workingLayerRealm ? { working: { floor: args.floor, workingLayer: async (slug: string) => {

@@ -82,7 +82,7 @@ const standing = (verb: Parameters<typeof storeDoorDirect>[0], args: Record<stri
       canon.change((d) => { for (const r of staged) d.tiddlers[r.title] = storedLarRecord(r.title, { text: r.text }, "put"); });
       const reactors = storeDoorReactors({ storageDir: storage, sealHome: larSealHome(), repo, catalogUrl, faceCanon: async () => canon,
         askIsland: async (asked) => (asked === "kahua-cap" ? { verb: asked, held, ...(held ? {} : { reason: "not a member" }) } : {}) });
-      return reactors[verb](args, { worn: { ordinal: 0 } } as never) as Promise<Record<string, unknown>>;
+      return reactors[verb](args, { worn: { ordinal: 0, presenter: `0x${"b1".repeat(32)}` } } as never) as Promise<Record<string, unknown>>;
     });
   });
 /** A face's stage read on a standing vessel whose daemon mount stands at `mount`: the store door names the mount honestly. */
@@ -93,7 +93,7 @@ const readUnderMount = (face: number, mount: number) =>
       const catalogUrl = readFileSync(join(storage, "catalog-url"), "utf8").trim();
       const reactors = storeDoorReactors({ storageDir: storage, sealHome: larSealHome(), repo, catalogUrl, mountFace: () => mount });
       // The CLI's `--face N` rides a session wearing face N: the face tiddler reads as that face.
-      return reactors["kahua-read"]({ face }, { worn: { ordinal: face } } as never) as Promise<Record<string, unknown>>;
+      return reactors["kahua-read"]({ face }, { worn: { ordinal: face, presenter: `0x${"b1".repeat(32)}` } } as never) as Promise<Record<string, unknown>>;
     });
   });
 /** A stage read on a standing vessel that proved `lit` faces lit, each under its relation: the composition's own proof. */
@@ -104,7 +104,7 @@ const readProvedLit = (face: number, mount: number, lit: Readonly<Record<number,
       const catalogUrl = readFileSync(join(storage, "catalog-url"), "utf8").trim();
       const reactors = storeDoorReactors({ storageDir: storage, sealHome: larSealHome(), repo, catalogUrl, mountFace: () => mount,
         composedRelation: (ordinal: number) => lit[ordinal] ?? null });
-      return reactors["kahua-read"]({ face }, { worn: { ordinal: face } } as never) as Promise<Record<string, unknown>>;
+      return reactors["kahua-read"]({ face }, { worn: { ordinal: face, presenter: `0x${"b1".repeat(32)}` } } as never) as Promise<Record<string, unknown>>;
     });
   });
 const src = [{ title: "daemon/note", revision: "r1" }];

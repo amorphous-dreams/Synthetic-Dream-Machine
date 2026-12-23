@@ -6,7 +6,6 @@
  * the mount places and its answer carries the receipt mark (`ChoreReceiptMark`: the acting face, the asker's hand, its session).
  * Reads keep their path, and a place tiddler acts as the place.
  */
-import { CHORE_FREE_VERBS } from "../src/chore-face.js";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -189,8 +188,6 @@ test("CONTROL: reads keep their path from the h1 session (a meme read, a recall)
     expect(reply["chore"], verb).toBeUndefined();
   }
   expect(v.placed.map((p) => p.verb)).toEqual(["tiddler-get", "recall", "floor-status"]);
-  // The internal `meme-get` holds no surface and no chore-free seat: a sibling session's call to it reads as a chore.
-  expect(CHORE_FREE_VERBS).not.toHaveProperty("meme-get");
 });
 
 // THE ASKER RIDES THE PLACEMENT (seat-canon-reach, T4-2): the door hands the hand it read (`seat` off the seat kind, `cli`

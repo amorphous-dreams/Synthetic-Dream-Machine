@@ -126,7 +126,7 @@ import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { consequence, familyOf, isFragmentTitle, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
 import { anchorBagOf, readBagStore, readContainer, refuseUnstackedLayer, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
-import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, joinedParagraph, placeMeme, readMeme, removeMeme, retitledMember, slotAppendTarget, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
+import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, joinedParagraph, placeMeme, readMeme, leaveBy, leavingOf, removeMeme, retitledMember, slotAppendTarget, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
 import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type ApertureEcho } from "./read-gradient.js";
 import { floorCidOf, hydrateFloorFields, skinnyCid } from "./lazy-resolver.js";
 import { readCarrierShape } from "./carrier-shape.js";
@@ -2093,15 +2093,18 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
   const act = actOf(ctx);
   const stamp = (kind: "save" | "delete", title: string, before: Record<string, string> | null, after: Record<string, string> | null): void =>
     wikiStampsReceipt(opts.tw5, { kind, title, face: wornOrigin(ctx.worn).face, before: before ? hashOf(before) : null, after: after ? hashOf(after) : null, bag, act });
+  const stamped = async (lands: readonly TiddlerFields[], gone: readonly string[], write: () => unknown): Promise<void> => {
+    const landing = lands.map((fields) => stringsOf(fields as Record<string, unknown>)), titles = landing.map((fields) => fields["title"] ?? "");
+    const before = await Promise.all([...titles, ...gone].map(read));
+    await write();
+    titles.forEach((title, i) => stamp("save", title, before[i] ?? null, landing[i]!));
+    gone.forEach((title, i) => stamp("delete", title, before[titles.length + i] ?? null, null));
+  };
   const sink: MemeSink = !wikiCollectsAct(opts.tw5, act) ? bare : {
     ...bare,
-    land: async (fields, base, message) => { const title = String((fields as { title?: unknown }).title ?? ""); const before = await read(title); await bare.land(fields, base, message); stamp("save", title, before, stringsOf(fields as Record<string, unknown>)); },
-    tombstone: async (gone, message, at) => { const before = await read(gone); await bare.tombstone(gone, message, at); stamp("delete", gone, before, null); },
-    ...(bare.tombstoneFamily ? { tombstoneFamily: async (titles: readonly string[]) => {
-      const before = await Promise.all(titles.map(read));
-      await bare.tombstoneFamily!(titles);
-      titles.forEach((title, i) => stamp("delete", title, before[i] ?? null, null));
-    } } : {}),
+    land: (fields, base, message) => stamped([fields], [], () => bare.land(fields, base, message)),
+    landFamily: (records, leaving, message) => stamped(records, leaving, () => bare.landFamily!(records, leaving, message)),
+    leaveFamily: (tombstones, retracts, change) => stamped([], [...tombstones, ...retracts], () => bare.leaveFamily!(tombstones, retracts, change)),
   };
   return {
     answered: because === null ? {} : { because },
@@ -2393,7 +2396,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
         // The record this round read still stands as it read; a record that moved sends the round back.
         const now = await seat.read(title);
         if ((now ? hashOf(now) : null) !== liveHash) continue;
-        const receipt = await placeMeme({ uri: root, text: carrier.text, baseHash: carrier.baseHash, vet, keepAbsent: true, cut, holdAnswer: true, ...(ctx.signal ? { signal: ctx.signal } : {}) }, seat.sink);
+        const receipt = await placeMeme({ uri: root, text: carrier.text, baseHash: carrier.baseHash, vet, keepAbsent: true, cut, holdAnswer: true, ...(mark !== undefined ? { message: mark } : {}), ...(ctx.signal ? { signal: ctx.signal } : {}) }, seat.sink);
         if (receipt.decision === "refuse") {
           const cutWall = receipt.diagnostics.find((d) => d.code === CUT_NOT_OMITTED_CODE);
           if (cutWall) throw new VerbRefusal(CUT_NOT_OMITTED_CODE, cutWall.message);
@@ -2462,8 +2465,12 @@ interface DrySeat extends PutSeat { readonly overlay: ReadonlyMap<string, Settle
 function drySeatOf(seat: PutSeat): DrySeat {
   const overlay = new Map<string, Settled | null>();
   const real = seat.sink;
-  const { beneath, leaveFamily } = real;
+  const { beneath } = real;
+  // The layer's history reads through, so a write at an older version, a repeated leave and a kāpae answer as the real write answers them.
+  const past = Object.fromEntries((["headsNow", "holdsHeads", "readAt", "setAside", "carriesMessage"] as const)
+    .flatMap((name) => { const read = real[name]; return read === undefined ? [] : [[name, (read as (...asked: unknown[]) => unknown).bind(real)]]; })) as Partial<MemeSink>;
   const sink: MemeSink = {
+    ...past,
     titles: async () => {
       const held = new Set(await real.titles());
       for (const [title, next] of overlay) { if (next === null) held.delete(title); else held.add(title); }
@@ -2472,12 +2479,9 @@ function drySeatOf(seat: PutSeat): DrySeat {
     read: async (title) => (overlay.has(title) ? overlay.get(title)?.fields : await real.read(title)),
     land: (fields) => { overlay.set(String((fields as { title?: unknown }).title ?? ""), seat.settle(fields as unknown as Record<string, unknown>)); },
     tombstone: (gone) => { overlay.set(gone, null); },
-    tombstoneFamily: (titles) => { for (const gone of titles) overlay.set(gone, null); },
+    leaveFamily: (tombstones, retracts) => { for (const gone of [...tombstones, ...retracts]) overlay.set(gone, null); },
     // A sink that knows its layers still answers which removal raises a kāpae; the removal itself lands in the overlay.
-    ...(beneath !== undefined && leaveFamily !== undefined ? {
-      beneath: (title: string) => beneath.call(real, title),
-      leaveFamily: (tombstones: readonly string[], retracts: readonly string[]) => { for (const gone of [...tombstones, ...retracts]) overlay.set(gone, null); },
-    } : {}),
+    ...(beneath !== undefined ? { beneath: (title: string) => beneath.call(real, title) } : {}),
   };
   const shown = (title: string): Record<string, string> | null => { const next = overlay.get(title); return next ? { ...next.strings } : null; };
   return {
@@ -2492,10 +2496,17 @@ function drySeatOf(seat: PutSeat): DrySeat {
       const reading = await familyReadingIn(title, sink);
       return { position: reading.position, family: reading.root, orphan: reading.orphan };
     },
-    swap: async (title, liveHash, next) => {
+    swap: async (title, liveHash, next, heads) => {
       const now = overlay.has(title) ? shown(title) : await seat.read(title);
       if ((now ? hashOf(now) : null) !== liveHash) return false;
-      overlay.set(title, seat.settle(next));
+      const from = heads === undefined ? null : stringsOf(real.readAt?.(title, heads) ?? {});
+      // At an older version the fields this write moved land over the record as it stands now.
+      const merged: Record<string, string> = from === null ? next : { ...now, title };
+      if (from !== null) for (const name of Object.keys({ ...from, ...next })) {
+        if (from[name] === next[name]) continue;
+        if (next[name] === undefined) delete merged[name]; else merged[name] = next[name]!;
+      }
+      overlay.set(title, seat.settle(merged));
       return true;
     },
   };
@@ -2612,7 +2623,7 @@ function removalsOf(wiki: EngineWiki, titles: readonly string[]): DryChange[] {
 
 /** A dry answer: the real call's answer as it would land, its depth, the base it needs, and at `diff` every record it would move. */
 function dryAnswer(answer: Record<string, unknown>, depth: DryDepth, needs: Record<string, unknown>, diff: readonly DryChange[] | null): Record<string, unknown> {
-  return { ...answer, dry: depth, needs, ...(diff !== null ? { diff } : {}), note: "a dry run: the door walked its law to the last step and landed nothing" };
+  return { ...answer, dry: depth, needs, ...(diff !== null ? { diff } : {}), note: [answer["note"], "a dry run: the door walked its law to the last step and landed nothing"].filter(Boolean).join("; ") };
 }
 
 /** The base a write on `title` takes: the record's hash, and on a family member the carrier's canonical hash. */
@@ -3121,12 +3132,6 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         const refused = (...said: Parameters<typeof refusedAs>): { readonly refusal: Record<string, unknown> } => ({ refusal: refusedAs(...said) });
         const now = wiki.getTiddler(title);
         if ((now ? hashOf(readRecord(now).fields) : null) !== hash) return null;
-        if (wiki.tiddlerExists(to)) {
-          return refused("rename-target-stands", seen(to)
-            ? `"${to}" already stands; run \`lares delete ${calledIn(anchor.recipe, to)}\` to clear it (or name another title), then rename again. Nothing moved.`
-            : `a record this face may not read holds the new title; name another title (${reaches}). Nothing moved.`);
-        }
-
         // THE FAMILY LAW reads what a rename moves over the whole wiki (a member the face cannot see would strand): a slot
         // refuses, a root takes its slots, every member rests in the working layer. The answer carries the reading over the
         // face's own view, and a count of what the whole reading named beyond it.
@@ -3308,7 +3313,7 @@ function cutsAsSlot(reading: { readonly position: string; readonly orphan: boole
  */
 async function cutSlot(
   opts: TiddlerVerbOptions, seat: PutSeat, from: Record<string, unknown>, title: string, parent: string, hash: string, base: string | null,
-  mode: string | null, ctx: VerbContext, read?: Consequence,
+  mode: string | null, ctx: VerbContext, read?: Consequence, left: { readonly leftId?: unknown } = {},
 ): Promise<Record<string, unknown>> {
   if (mode !== null) {
     throw new VerbRefusal("delete-mode-unread", `delete-mode-unread: "${title}" stands as a slot, which leaves by a cut of its parent's text, and a cut names no layer for \`mode: "${mode}"\` to choose; drop the mode (\`lares delete ${seat.calls(title)} because=<reason>\`). Nothing moved.`);
@@ -3320,7 +3325,7 @@ async function cutSlot(
   // THE CUT READS THE LIVE TEXT: a carrier hash the family moved past covers the newer edit (the slot's words stay in history) and refuses nothing.
   const stale = carrierBase !== null && (await readMeme(parent, seat.sink))?.canonicalHash !== carrierBase;
   const stood = seat.sink.headsNow?.();
-  const put = await putThrough(opts, seat, parent, { cut: [slot] }, ctx);
+  const put = await putThrough(opts, seat, parent, { cut: [slot], ...left }, ctx);
   const family = { canonicalHash: put["canonicalHash"] ?? null, landed: put["landed"] ?? [], kept: put["kept"] ?? [] };
   return answer("removed", { tombstoned: put["tombstoned"] ?? [], ...family, ...coveredAnswer(title, stale ? "another hand" : null, stood, seat.calls) });
 }
@@ -3328,9 +3333,9 @@ async function cutSlot(
 /** A slot's cut, dry or landing: a dry cut runs the put on the parent over a dry seat and answers what it would land. */
 async function cutOrDry(
   opts: TiddlerVerbOptions, seat: PutSeat, from: Record<string, unknown>, title: string, parent: string, hash: string, base: string | null,
-  mode: string | null, ctx: VerbContext, dry: DryDepth | null, read?: Consequence,
+  mode: string | null, ctx: VerbContext, dry: DryDepth | null, read?: Consequence, left?: { readonly leftId?: unknown },
 ): Promise<Record<string, unknown>> {
-  if (dry === null) return cutSlot(opts, seat, from, title, parent, hash, base, mode, ctx, read);
+  if (dry === null) return cutSlot(opts, seat, from, title, parent, hash, base, mode, ctx, read, left);
   const carrier = await readMeme(rootAddressOf(title), seat.sink);
   const shadow = drySeatOf(seat);
   const answer = await cutSlot(opts, shadow, from, title, parent, hash, base, mode, ctx, read);
@@ -3405,7 +3410,7 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   if (rendered !== null) return refused(RENDERED_DERIVES_REASON, rendered.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
   const base = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
   const dry = dryOf(args);
-  if (cutsAsSlot(reading, before)) return cutOrDry(opts, seat, from, title, reading.parent!, hash, base, mode, ctx, dry);
+  if (cutsAsSlot(reading, before)) return cutOrDry(opts, seat, from, title, reading.parent!, hash, base, mode, ctx, dry, undefined, { leftId: args["leftId"] });
   if (mode !== null) {
     throw new VerbRefusal("delete-mode-unread", `delete-mode-unread: a mode chooses between the layers of a wiki's stack (\`kapae\`, \`reveal\`), and a bag holds one layer; drop the mode (\`lares delete ${seat.calls(title)} because=<reason>\`), or name the wiki in the address (\`lar://<wiki>/<path>\`). Nothing moved.`);
   }
@@ -3419,7 +3424,7 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
     // A carrier hash the family moved past covers the newer edit instead of refusing: every member leaves as a kāpae, its words in history.
     const stale = carrierBase !== null && (await readMeme(title, seat.sink))?.canonicalHash !== carrierBase;
     const stood = seat.sink.headsNow?.();
-    const receipt = await removeMeme({ uri: title, covers: stale }, shadow?.sink ?? seat.sink);
+    const receipt = await removeMeme({ uri: title, covers: stale, ...(mark !== undefined ? { message: mark } : {}) }, shadow?.sink ?? seat.sink);
     const answer = {
       ...from, title, decision: receipt.decision, mode: "plain", tombstoned: receipt.tombstoned, retracted: receipt.retracted ?? [], hash, ...coveredAnswer(title, stale && receipt.decision === "removed" ? "another hand" : null, stood, seat.calls),
       ...(receipt.canonicalHash !== undefined ? { canonicalHash: receipt.canonicalHash } : {}), ...(receipt.consequence ? { consequence: receipt.consequence } : {}),
@@ -3435,25 +3440,12 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   const sink = seat.sink;
   // A KEY LEAVING TAKES A NEWER EDIT WITH IT: where the meme or tiddler took an edit past the heads this delete read, the kāpae rises over it instead,
   // and the answer names whose edit it covered and the heads where those words stay in history.
-  const hidesOf = async (): Promise<{ hides: boolean; said: ReturnType<typeof coveredAnswer> }> => {
-    const lower = sink.beneath && sink.leaveFamily ? await sink.beneath(title) : true;
-    const by = !lower && leftAt ? sink.editedSince?.(title, leftAt) ?? null : null;
-    return { hides: lower || by !== null, said: coveredAnswer(title, by, sink.headsNow?.(), seat.calls) };
-  };
-  if (dry !== null) {
-    const { hides, said } = await hidesOf();
-    const answer = { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash, ...said };
-    return dryAnswer(answer, dry, { base: headsBase(sink.headsNow?.()) }, dry === "diff" ? changesOf([changeOf(title, before, null)]) : null);
-  }
-  if (sink.beneath && sink.leaveFamily) {
-    const { hides, said } = await hidesOf();
-    await sink.leaveFamily(hides ? [title] : [], hides ? [] : [title]);
-    return { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash, ...said };
-  }
-  const stood = sink.headsNow?.();
   const by = leftAt ? sink.editedSince?.(title, leftAt) ?? null : null;
-  await sink.tombstone(title, mark, leftAt);
-  return { ...from, title, decision: "removed", mode: "plain", tombstoned: [title], retracted: [], hash, ...coveredAnswer(title, by, stood, seat.calls) };
+  const leaving = await leavingOf(sink, [title], by !== null);
+  const answer = { ...from, title, decision: "removed", mode: "plain", ...leaving, hash, ...coveredAnswer(title, by, sink.headsNow?.(), seat.calls) };
+  if (dry !== null) return dryAnswer(answer, dry, { base: headsBase(sink.headsNow?.()) }, dry === "diff" ? changesOf([changeOf(title, before, null)]) : null);
+  await leaveBy(sink, leaving, { ...(mark !== undefined ? { message: mark } : {}), ...(leftAt !== undefined ? { base: leftAt } : {}) });
+  return answer;
 }
 
 export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts: TiddlerVerbOptions): VerbReactor => {
