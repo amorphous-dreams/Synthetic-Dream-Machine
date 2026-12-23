@@ -94,6 +94,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     const log = join(dir, "calls.log");
     await writeFile(join(dir, "docker"), `#!/bin/sh\nprintf '%s\\n' "$*" >> "$CALL_LOG"\n[ -z "\${LAR_KUKULU_OFFER:-}" ] || printf 'LAR_KUKULU_OFFER=%s\\n' "$LAR_KUKULU_OFFER" >> "$CALL_LOG"\n` +
       `for a in "$@"; do case "$a" in -f) :;; *override*|/tmp/*) [ -f "$a" ] && cat "$a" >> "$CALL_LOG";; esac; done\n` +
+      `case "$*" in "system df "*) printf 'Images|76.5GB\\nBuild Cache|%s\\n' "\${FAKE_BUILD_CACHE:-3.2GB}"; exit 0;; esac\n` +
       `case " $* " in *" down --remove-orphans"*|*" stop "*lares*) : > "$CALL_LOG.down";; esac\n` +
       // A same-image restart marks the run: a census after it answers FAKE_CENSUS_AFTER_RESTART where a test names one (a hung vessel that answers again).
       `case " $* " in *" restart lares"*) : > "$CALL_LOG.restarted";; esac\n` +
@@ -1805,7 +1806,17 @@ for (const [name, shim] of shims) {
     assert.match(asked.stderr, /the image build asks the floor/);
     assert.match(asked.calls, /^lares floor run holder=image-build -- sh -c .* docker compose .*build lares forge-node$/m);
     assert.match(asked.calls, /^compose --env-file .*build lares forge-node$/m);
-    assert.match(asked.calls, /builder prune --force --keep-storage=\d+gb/);
+    // The cache stands whole under its budget: any prune that takes a layer costs the next build every cached step.
+    assert.doesNotMatch(asked.calls, /builder prune/);
+    assert.match(asked.stderr, /the build cache holds 3G of its \d+G; it stands whole/);
+    assert.deepEqual(asked.cacheLeft, ["lock-digests"]);
+    // Past it, the whole size counts (docker's own bounds leave shared layers out), only layers this build never used leave,
+    // the download mounts stay, and the wire bill's proof leaves with the layers.
+    const past = await run(shim, ["build"], { env: { ...MOUNTS, LARES_BIN: "@HOUSE@/floor-stub.mjs", FAKE_BUILD_CACHE: "65.4GB", LARES_BUILD_CACHE_BUDGET_GB: "20" }, houseFiles: { "floor-stub.mjs": stub }, checkout: "clean" });
+    assert.equal(past.status, 0, past.stderr);
+    assert.match(past.calls, /^builder prune --all --force --filter type=regular --filter until=\d+s$/m);
+    assert.match(past.stderr, /held 65G past its 20G/);
+    assert.deepEqual(past.cacheLeft, []);
     assert.doesNotMatch(asked.calls, /(^|\s)(rmi|image prune|system prune)(\s|$)/m);
     const cold = await run(shim, ["build"], { env: MOUNTS, checkout: "clean" });
     assert.equal(cold.status, 0, cold.stderr);

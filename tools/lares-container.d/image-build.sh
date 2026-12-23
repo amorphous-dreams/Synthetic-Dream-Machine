@@ -76,7 +76,7 @@ prune_rev_tags() {
 # house runs it as a metered lone run). A build already inside a held run (a kūkulu under `lares floor run`) runs on:
 # tools/floor-held.mjs reads the run's key off its ancestry. With no host node, or a host CLI not yet built (a cold clone's
 # first build), no floor answers, so the image builds unpaced and the line says so. After each build the build CACHE
-# prunes to a budget (`docker builder prune --keep-storage`): cache only, never an image, so the kept revision tags still back
+# stays under a budget (`prune_build_cache` below): cache only, never an image, so the kept revision tags still back
 # `lares rite kukulu rollback=` (the image before) and `rollback=<rev>`.
 floor_run() { # the command, run under its place on the work floor; answers the command's own exit code
   if ! command -v node >/dev/null 2>&1; then
@@ -95,26 +95,36 @@ floor_run() { # the command, run under its place on the work floor; answers the 
   printf '%s\n' 'lares-container: the image build asks the floor (lares floor run holder=image-build)' >&2
   node "$fr_bin" floor run holder=image-build -- "$@"
 }
-# THE BUDGETED PRUNE (kina each-raise-fetches-the-world-again): burn-all made every raise refetch every wheel and package. The cache
-# now keeps what recent builds used (the lock-keyed deps and sensorium-python-seat layers, the pip and pnpm cache mounts) and
-# evicts the least recently used past a byte budget (`docker builder prune --keep-storage`). The budget reads, in order, from
-# LARES_BUILD_CACHE_BUDGET (a docker size, e.g. 8gb), then a quarter of the free space on the work floor's C: drive where it
-# answers (/mnt/c on WSL; clamped 2gb..BUILD_CACHE_DEFAULT_GB), else the named default of 10gb. 22G of cache killed a disk once;
-# the ceiling holds that wound shut.
-BUILD_CACHE_DEFAULT_GB=10
+# THE BUDGETED PRUNE (kina each-raise-fetches-the-world-again). Any prune that takes one layer makes BuildKit rebuild every step of
+# the next build, though the layers still stand (moby/buildkit #7193; measured here 2026-12-23, engine 29.4); a prune that takes
+# nothing costs nothing. A prune after each build so left no raise a cached step, and each raise laid down one more 1.1G copy
+# of the Python seat. Docker's own size bounds (`--keep-storage`, `--max-used-space`) leave out every layer an image shares, so 54G of copies
+# read as nothing. So the cache stands untouched while its WHOLE size, shared layers in, fits the budget. Past it, every
+# layer this build never used leaves (`--all` with `until=` the build's own start); the pip and pnpm download mounts stay, so
+# the cold build after it fetches few bytes. The budget reads LARES_BUILD_CACHE_BUDGET_GB (whole gigabytes), else a quarter of
+# the free space on the work floor's C: drive (/mnt/c on WSL), held between the two named bounds.
+BUILD_CACHE_LEAST_GB=12
+BUILD_CACHE_MOST_GB=25
 build_cache_budget() {
-  if [ -n "${LARES_BUILD_CACHE_BUDGET:-}" ]; then printf '%s' "$LARES_BUILD_CACHE_BUDGET"; return 0; fi
+  case "${LARES_BUILD_CACHE_BUDGET_GB:-}" in ''|*[!0-9]*) : ;; *) printf '%s' "$LARES_BUILD_CACHE_BUDGET_GB"; return 0 ;; esac
   bc_free=""
   if [ -d /mnt/c ]; then bc_free=$(df -Pk /mnt/c 2>/dev/null | awk 'NR==2 { print int($4 / 1048576) }'); fi
-  case "$bc_free" in
-    ''|*[!0-9]*) printf '%sgb' "$BUILD_CACHE_DEFAULT_GB" ;;
-    *) bc_q=$((bc_free / 4)); [ "$bc_q" -ge 2 ] || bc_q=2; [ "$bc_q" -le "$BUILD_CACHE_DEFAULT_GB" ] || bc_q=$BUILD_CACHE_DEFAULT_GB; printf '%sgb' "$bc_q" ;;
-  esac
+  case "$bc_free" in ''|*[!0-9]*) printf '%s' "$BUILD_CACHE_LEAST_GB"; return 0 ;; esac
+  bc_q=$((bc_free / 4)); [ "$bc_q" -ge "$BUILD_CACHE_LEAST_GB" ] || bc_q=$BUILD_CACHE_LEAST_GB
+  [ "$bc_q" -le "$BUILD_CACHE_MOST_GB" ] || bc_q=$BUILD_CACHE_MOST_GB
+  printf '%s' "$bc_q"
 }
-prune_build_cache() {
-  pb_budget=$(build_cache_budget)
-  if docker builder prune --force --keep-storage="$pb_budget" >/dev/null 2>&1; then printf 'lares-container: the build cache keeps up to %s (least recently used evicts; the lock-named layers and mounts stay; every image stands)\n' "$pb_budget" >&2
-  else printf 'lares-container: the build cache could not prune; it stands\n' >&2; fi
+build_cache_held() { # whole gigabytes, shared layers in; empty where docker does not say
+  docker system df --format '{{.Type}}|{{.Size}}' 2>/dev/null | tr -d '\r' | awk -F'|' '$1 == "Build Cache" { v = $2 + 0; if ($2 ~ /TB/) v *= 1000; else if ($2 !~ /GB/) v = 0; print int(v) }'
+}
+prune_build_cache() { # $1 = the second this build began; answers 0 where layers left, 1 where the cache stands whole
+  pb_budget=$(build_cache_budget); pb_held=$(build_cache_held)
+  case "$pb_held" in ''|*[!0-9]*) printf 'lares-container: docker did not say how much the build cache holds; it stands\n' >&2; return 1 ;; esac
+  if [ "$pb_held" -lt "$pb_budget" ]; then printf 'lares-container: the build cache holds %sG of its %sG; it stands whole, so the next build reuses it\n' "$pb_held" "$pb_budget" >&2; return 1; fi
+  if docker builder prune --all --force --filter type=regular --filter "until=$(($(date +%s) - $1))s" >/dev/null 2>&1; then
+    printf 'lares-container: the build cache held %sG past its %sG; each layer this build never used left (now %sG), and the next build runs every step from the download mounts\n' "$pb_held" "$pb_budget" "$(build_cache_held)" >&2; return 0
+  fi
+  printf 'lares-container: the build cache held %sG past its %sG and could not prune; it stands\n' "$pb_held" "$pb_budget" >&2; return 1
 }
 # THE WIRE BILL: before the build fetches, say what the wire must carry where the locks tell. A lock whose digest matches the
 # last build that stood (kept under $HOUSE/cache/lock-digests) means its layer reads CACHED and the wire stays quiet. The new
@@ -212,11 +222,13 @@ EOF
   # left the tag on this very revision, that image stands and no second build moves it. A tag already on the revision before the
   # wait (a deliberate rebuild) builds as asked.
   b_was=$(label_of "$IMAGE_REF")
+  b_began=$(date +%s)
   # shellcheck disable=SC2016
   if floor_run sh -c 'if [ "$3" != "$2" ] && [ "$(docker image inspect --format "{{ index .Config.Labels \"org.opencontainers.image.revision\" }}" "$1" 2>/dev/null | tr -d "\r")" = "$2" ]; then printf "lares-container: %s took the image of %s while this build waited for the floor; that image stands, and no second build moves the tag\n" "$1" "$(printf "%s" "$2" | cut -c1-12)" >&2; exit 0; fi; shift 3; exec "$@"' \
     sh "$IMAGE_REF" "$b_rev" "$b_was" docker compose --env-file "$b_envf" -f "$COMPOSE_FILE_PATH" -f "$b_ov" build "$@" lares $b_forge; then b_rc=0; else b_rc=$?; fi
-  prune_build_cache
-  if [ "$b_rc" -eq 0 ] && [ -f "$b_ctx.locks" ]; then mv -f -- "$b_ctx.locks" "$HOUSE/cache/lock-digests" 2>/dev/null || true; fi
+  # A prune leaves no lock cached, so the wire bill's proof leaves with the layers.
+  if prune_build_cache "$b_began"; then rm -f -- "$HOUSE/cache/lock-digests"
+  elif [ "$b_rc" -eq 0 ] && [ -f "$b_ctx.locks" ]; then mv -f -- "$b_ctx.locks" "$HOUSE/cache/lock-digests" 2>/dev/null || true; fi
   rm -rf -- "$b_ctx" "$b_ctx.locks" "$b_ov"
   [ "$b_rc" -eq 0 ] || die "the build failed (above); $IMAGE_REF stands as it stood"
   BUILT_REV=$b_rev
