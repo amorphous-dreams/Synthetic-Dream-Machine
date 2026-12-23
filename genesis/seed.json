@@ -177,6 +177,17 @@
         "authority": "genesis"
       }
     },
+    "lar:///ha.ka.ba/bags/floor/recipes/herm": {
+      "tiddler": {
+        "title": "lar:///ha.ka.ba/bags/floor/recipes/herm",
+        "label": "herm",
+        "bag-stack": "lar:///ha.ka.ba/bags/floor lar:///ha.ka.ba/bags/herm",
+        "writable-bag": "lar:///ha.ka.ba/wikis/herm/working"
+      },
+      "meta": {
+        "authority": "genesis"
+      }
+    },
     "lar:///ha.ka.ba/bags/floor/blobs/themes/tiddlywiki/snowwhite": {
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/blobs/themes/tiddlywiki/snowwhite",
