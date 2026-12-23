@@ -137,7 +137,7 @@ describe("a floor twin dropped into a realm bag leaf of a scratch house", () => 
     expect(readFileSync(twin, "utf8")).toBe(FILE);
     expect(captured).toEqual([]);
     expect(writes.filter((w) => String(w["title"]).startsWith("Draft of "))).toEqual([]);
-    expect(writes.map((w) => w["title"])).not.toContain(captureDraftTitle(URI));
+    expect(writes.map((w) => w["title"])).not.toContain(captureDraftTitle(URI, undefined));
     expect(tree().bases(syncedTreeKey(BAG, URI))).toEqual([]);
   });
 });

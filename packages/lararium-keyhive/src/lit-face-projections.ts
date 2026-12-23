@@ -23,6 +23,8 @@ import type { IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
 export interface LitFaceProjectionEntry {
   readonly handleIndex?: number;
   readonly diskMirrors?: IslandMsg_Manifest["diskMirrors"];
+  /** The face's atom on this device: its key names the hearth on the drafts the projection stands. */
+  readonly atom?: { readonly key: string };
 }
 
 /** The shore's mount: one projector over the face's own engine, or undefined where none mounts. */

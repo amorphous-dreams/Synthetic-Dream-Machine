@@ -1,0 +1,15 @@
+title: lar:///ha.ka.ba/lararium/templates/parallel-drafts/kept-copies
+tags: $:/tags/SideBarSegment
+list-before: $:/core/ui/SideBarSegments/tabs
+type: text/vnd.tiddlywiki
+
+\whitespace trim
+<$list filter="[all[tiddlers]has[draft.of]has[lar-conflict-actor]limit[1]]" variable="-">
+<div class="lar-kept-copies" title="Words another edit or a delete would have taken. Open one to use it or discard it.">
+<h3>Kept copies</h3>
+<$list filter="[all[tiddlers]has[draft.of]has[lar-conflict-actor]sort[draft.of]]">
+<div><$link to=<<currentTiddler>>>⋔ <$text text={{!!draft.of}}/></$link>
+<$list filter="[<currentTiddler>get[draft.of]is[missing]]" variable="-">&#32;(page deleted)</$list></div>
+</$list>
+</div>
+</$list>

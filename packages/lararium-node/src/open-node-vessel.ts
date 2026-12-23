@@ -453,6 +453,7 @@ import { vesselMountFloorCid } from "@lararium/mesh/floor-pin";
 import { casReferences } from "@lararium/mesh/cas";
 import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
 import { nodeEngineServing, seedFollower } from "./seed-follow.js";
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import { nodeFloorPorts } from "./commands/floor.js";
 
 /** The genesis dir when a caller sites none — resolves through the composable genesis cap
@@ -5980,6 +5981,7 @@ async function prepareNodeBootOn(
       imageSeedBlobs: () => readGenesisSeed(genesisDir)?.blobs ?? null,
       resolvePluginCids: (recipe) => recipePlugins(recipe),
       diskMirrorGrant,
+      hearth: () => activeAtom === null ? null : hearthName(activeAtom.key),
       onWorkerEvent: (wikiId, msg) => {
         if (msg.type !== "event") return;   // a camera's frame or answer from an island outside any session has no ring to ride on this vessel
         eventBus.enqueueToRing("vm-ring", "worker.event", { wikiId, listenable: msg.listenable, payload: msg.payload });

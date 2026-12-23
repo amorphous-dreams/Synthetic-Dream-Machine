@@ -33,6 +33,8 @@ export interface IslandContext {
   tw5:       TW5Engine;
   handles:   Map<string, DocHandle<LarDoc>>;
   post:      (msg: IslandToVesselMsg) => void;
+  /** This hearth's short name under the worn face, as the manifest carried it (`hearthName`). */
+  hearth?:   string;
   /** Request a best-effort drain; no persistence acknowledgement follows. */
   requestDrain?: () => void;
   /**

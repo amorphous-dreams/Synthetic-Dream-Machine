@@ -119,6 +119,8 @@ export interface IslandMsg_Manifest {
    * Absent = no disk projection for this island.
    */
   diskMirrors?: readonly { bagId: string; mirrorRoot: string; scope: string; titlePaths?: boolean; tempLayer?: boolean }[];
+  /** THIS HEARTH'S SHORT NAME under the worn face (`hearthName`): the drafts this island stands carry it. Absent where no face stands lit. */
+  hearth?: string;
   /**
    * DAEMON-ISLAND ONLY — operator authn/z material for in-worker keyhive boot
    * (isomorphic-vessel epic, Stage 1). The daemon worker's `onEa` calls

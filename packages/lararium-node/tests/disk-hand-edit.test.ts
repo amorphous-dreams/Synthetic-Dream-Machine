@@ -33,11 +33,11 @@ const KINDS = {
 } as const;
 type Kind = keyof typeof KINDS;
 
-function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: ((real: Door) => Door) | null } = {}) {
+function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: ((real: Door) => Door) | null; hearth?: string } = {}) {
   const root = mkdtempSync(join(tmpdir(), "disk-hand-"));
   roots.push(root);
   const { frame, read } = KINDS[kind];
-  const { door = (d: Door) => d, ...rest } = options;
+  const { door = (d: Door) => d, hearth, ...rest } = options;
   const wiki = new Map<string, Fields>();
   const listeners = new Set<(c: Fields) => void>();
   const bagOf = (title: string): string => title.startsWith("Draft of ") ? DRAFT : CANON;
@@ -61,6 +61,7 @@ function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: 
     land: (uri, text) => text.includes("<<broken") ? { why: "the grade refuses it" } : { records: text.split("|").map((t, i) => ({ title: i === 0 ? uri : SLOT, text: t })) },
     landNative: (uri, _ext, body, meta) => ({ records: [{ title: uri, text: read(body), ...Object.fromEntries([...(meta ?? "").matchAll(/^(caption|note): (.*)$/gm)].map((m) => [m[1], m[2]])) }] }),
     saveBag: bagOf,
+    ...(hearth === undefined ? {} : { hearth }),
     grants: () => true,
   });
   const refusals: string[] = [];
@@ -326,6 +327,17 @@ describe("the door between the file and the records", () => {
     await h.apart("The page stands. One. And more.|The slot stands. Another.", () => h.records("The page stood up."));
     expect(h.drafts().sort()).toEqual(["The page stands. One. And more.", "The slot stands. Another.", "The slot stands. Two."]);
     await h.down();
+  });
+
+  test("two hearths that stood apart each name their own drafts, so both hands' words stand when their records meet", async () => {
+    const met = new Map<string, Fields>();
+    for (const hearth of ["home", "studio"]) {
+      const h = await agreed(".mem", { hearth });
+      for (const n of [1, 2]) await h.apart(`${String(h.onDisk())} ${n} at ${hearth}.`, () => h.records(`Records ${n}, moved on.`));
+      for (const [title, fields] of h.wiki) if (fields["draft.of"] === URI) met.set(title, fields);
+      await h.down();
+    }
+    expect([...met.values()].map((f) => f["text"])).toEqual(["v0 1 at home.", "Records 1, moved on. 2 at home.", "v0 1 at studio.", "Records 1, moved on. 2 at studio."]);
   });
 
   test("a slot the file no longer says stays, with a removal draft beside it", async () => {

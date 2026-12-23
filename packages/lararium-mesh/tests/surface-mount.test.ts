@@ -394,7 +394,7 @@ function islandHost(opts: HostOptions = {}): { host: VesselIslandHost; islands: 
 }
 /** Every address the pool asked the vessel's content store for. */
 const storeAsked: string[] = [];
-function poolOver(v: Vessel, opts: HostOptions = {}) {
+function poolOver(v: Vessel, opts: HostOptions & { hearth?: string } = {}) {
   const { host, islands } = islandHost(opts);
   storeAsked.length = 0;
   const pool = new VesselIslandPoolCore({
@@ -402,6 +402,7 @@ function poolOver(v: Vessel, opts: HostOptions = {}) {
     // The store holds the offered plugin whole, holds CORRUPT bytes under the grammar's address, and lacks the core.
     readContent: (cid) => { storeAsked.push(cid); return cid === OFFERED_CID ? OFFERED_BYTES : cid === GRAMMAR_CID ? new Uint8Array([1, 2, 3]) : null; },
     diskMirrorGrant: [{ bagId: SHARED_BAG, mirrorRoot: "/nonexistent/mirror", scope: "@test" }],
+    hearth: () => opts.hearth ?? null,
     maxMountFailures: 2,
   });
   pools.push(pool);
@@ -495,7 +496,7 @@ describe("the island pool keys by the whole session key", () => {
     const v = vessel();
     v.writeRecipe("catalog", { wikiSlug: SLUG, libraryBags: [SHARED_BAG] });
     const recipe = await resolved(inputOf(v, "player"));
-    const { pool, islands } = poolOver(v);
+    const { pool, islands } = poolOver(v, { hearth: "home" });
     await pool.mountSurface({ sessionId: "session-1", generation: 0, surfaceId: "surface-a", recipe });
     const manifest = islands[0]!.manifest;
     expect(manifest.wikiUri).toBe(WIKI);
@@ -517,6 +518,11 @@ describe("the island pool keys by the whole session key", () => {
     expect(islands[2]!.manifest.rest).toBeUndefined();
     expect(islands[2]!.manifest.diskMirrors?.length).toBe(1);
     expect(islands[2]!.manifest.view).toBeUndefined();
+    // Every island names the hearth its drafts stand from; a pool that names none leaves the word out.
+    expect(islands.map((island) => island.manifest.hearth)).toEqual(["home", "home", "home"]);
+    const plain = poolOver(v);
+    await plain.pool.mountWiki("lar:///ha.ka.ba/wikis/outside", { coreHash: null, recipe: { wikiSlug: "outside" }, grants: { islandUrl: v.floor.url, catalogUrl: v.catalog.url } });
+    expect(plain.islands[0]!.manifest).not.toHaveProperty("hearth");
   });
 
   test("the island rides its scoped view: its own layers read and write, another face's cross as no byte", async () => {

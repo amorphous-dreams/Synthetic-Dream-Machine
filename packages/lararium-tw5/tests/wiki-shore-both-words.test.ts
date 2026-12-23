@@ -2,10 +2,16 @@
  * TWO HANDS AT ONCE KEEP BOTH WORDS: one stands on the page, the other as a draft beside it. Another device acts over the same page
  * while this page has not heard it, or after this page's own write left; whichever way they meet, no hand's words go.
  */
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test } from "vitest";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 import { afterDispatch, remote, shore, stopShores, turns, workingBag, type Shore } from "./wiki-shore-rig.js";
 
+/** The badge as its source file says it. */
+const source = (name: string): string => readFileSync(new URL(`../tiddlers-lararium/${name}.tid`, import.meta.url), "utf8").split("\n\n").slice(1).join("\n\n");
+const BADGE = source("parallel-drafts-badge");
+/** The sidebar's list, for a copy whose page left takes its badge along. */
+const COPIES = source("kept-copies");
 const X = "lar:///t/both/x", Y = "lar:///t/both/y";
 const put = (text: string, more: Record<string, unknown> = {}, title = X) => async (store: Shore["working"]): Promise<void> => { await store.put({ tiddler: { title, ...more, text } }, remote); };
 const theirDelete = async (store: Shore["working"]): Promise<void> => { await store.writeFamily([], [], remote, { retracts: [X] } as never); };
@@ -98,6 +104,56 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
       s.type(X, `mine ${n}`); await s.rest(); await s.release();
     }
     expect(await standing(s)).toEqual(["mine 1", "mine 2", "theirs 2"]);
+  });
+
+  test("on two hearths that stood apart keep each hearth's words when their drafts meet", async () => {
+    const seed = await shore({ canon: [{ title: X, text: "old" }] });
+    const docs = { canon: seed.export("canon"), working: seed.export("working"), draft: seed.export("draft") };
+    const [home, studio] = [await shore({}, { docs, hearth: "home" }), await shore({}, { docs, hearth: "studio" })];
+    for (const [name, s] of [["home", home], ["studio", studio]] as const) {
+      s.hold(); await s.peer("canon", put("theirs"));
+      s.type(X, `mine at ${name}`); await s.rest(); await s.release();
+    }
+    studio.draftHandle.merge(home.draftHandle); await turns(12); await studio.rest();
+    expect(studio.kept(X)).toEqual(["mine at home", "mine at studio"]);
+    // The badge beside the page tells them apart by the same word, whoever typed; a draft with no hearth names its writer alone.
+    const badge = (): string => studio.engine.$tw.wiki.renderText("text/plain", "text/vnd.tiddlywiki", BADGE, { variables: { currentTiddler: X } }).replace(/\s+/g, " ").trim();
+    for (const title of studio.wiki.filterTiddlers(`[draft.of[${X}]]`)) studio.type(title, { modifier: "mara" });
+    expect(badge()).toBe("⋔mara at home⋔mara at studio");
+    for (const title of studio.wiki.filterTiddlers(`[draft.of[${X}]]`)) studio.type(title, { "lar-conflict-hearth": undefined, modifier: undefined });
+    expect(badge()).toMatch(/^⋔.+ at home⋔.+ at studio$/);
+  });
+
+  test("where this one's saved edit meets a delete that never saw it keep the page gone and the words in one draft, on however many devices", async () => {
+    const seed = await shore({ working: [{ title: X, text: "old" }] });
+    seed.hold();
+    const phone = { working: seed.export("working") };
+    seed.type(X, "mine"); await seed.rest(); await seed.release();
+    const docs = { working: seed.export("working"), draft: seed.export("draft") };
+    const [a, b, late] = [await shore({}, { docs, hearth: "home" }), await shore({}, { docs, hearth: "studio" }), await shore({}, { docs, hearth: "attic" })];
+    const gone = await shore({}, { docs: phone });
+    await theirDelete(gone.working);
+    for (const s of [a, b]) { s.workingHandle.merge(gone.workingHandle); await turns(12); await s.rest(); }
+    expect([a.says(X), await a.composite.getLive(X), a.kept(X), a.alerts()]).toEqual([null, null, ["mine"], []]);
+    const copies = (s: typeof a): string => s.engine.$tw.wiki.renderText("text/plain", "text/vnd.tiddlywiki", COPIES).replace(/\s+/g, " ").trim();
+    expect([copies(a), copies(late)]).toEqual([`Kept copies⋔${X} (page deleted)`, ""]);
+    b.draftHandle.merge(a.draftHandle); await turns(12); await b.rest();
+    expect(b.kept(X)).toEqual(["mine"]);
+    // The person closes the draft; a device that hears the delete last never stands it again.
+    b.wiki.deleteTiddler(b.wiki.filterTiddlers(`[draft.of[${X}]]`)[0]!); await b.rest();
+    late.draftHandle.merge(b.draftHandle); await turns(12); await late.rest();
+    late.workingHandle.merge(gone.workingHandle); await turns(12); await late.rest();
+    expect([late.says(X), late.kept(X)]).toEqual([null, []]);
+  });
+
+  test("a page made again with the same words and lost again comes back again, though the first draft was closed", async () => {
+    const s = await shore({ working: [{ title: X, text: "todo" }] });
+    for (const round of [1, 2]) {
+      await s.peer("working", theirDelete, async () => { s.type(X, "done"); await s.rest(); });
+      expect([round, s.says(X), s.kept(X)]).toEqual([round, null, ["done"]]);
+      s.wiki.deleteTiddler(s.wiki.filterTiddlers(`[draft.of[${X}]]`)[0]!); await s.rest();
+      s.lay({ title: X, text: "todo" }); await s.rest();
+    }
   });
 
   test("where the store refuses this one, then another's lands, keep both: at its next answer, or in the layer that still answers", async () => {
