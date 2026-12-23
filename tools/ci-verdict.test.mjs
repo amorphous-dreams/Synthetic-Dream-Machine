@@ -596,7 +596,8 @@ const redView = (ids) => ({ jobs: ids.map((id) => mkJob(`Test cell ${id}`, T0, T
 
 test("NAMES: the door reads this run's names against the whole run before it, by run id, and shows the three lists in text and JSON", async () => {
   const table = {
-    runs: [mkRun({ databaseId: 30, conclusion: "failure" }), mkRun({ databaseId: 20, headSha: "b".repeat(40), conclusion: "failure" }), mkRun({ databaseId: 40, headSha: "c".repeat(40), status: "in_progress", conclusion: null })],
+    // Run 25 rests between them: a gated push whose small checks succeeded ran no test, so it never stands as the run before.
+    runs: [mkRun({ databaseId: 30, conclusion: "failure", event: "workflow_dispatch" }), mkRun({ databaseId: 25, headSha: "d".repeat(40), conclusion: "success", event: "push" }), mkRun({ databaseId: 20, headSha: "b".repeat(40), conclusion: "failure", event: "workflow_dispatch" }), mkRun({ databaseId: 40, headSha: "c".repeat(40), status: "in_progress", conclusion: null })],
     "view:30": redView([301]), "view:20": redView([201]), heldRuns: [], heldRunsAtSha: [], branchApi: "x",
     ...annTable({ 301: [generic, note("kept"), note("fresh")], 201: [generic, note("kept"), note("fixed")] }),
   };
@@ -612,6 +613,7 @@ test("NAMES: the door reads this run's names against the whole run before it, by
   assert.deepEqual([json.failingNames.new, json.failingNames.still, json.failingNames.gone], [["t.test.ts > fresh"], ["t.test.ts > kept"], ["t.test.ts > fixed"]]);
   assert.equal(json.failingNames.run, 30);
   assert.equal(json.failingNames.previousRun, 20);
+  assert.equal(json.failingNames.previousHead, "b".repeat(40));
 });
 
 test("NAMES RED: a red run whose annotations name no test reads unread in text and JSON, and reads no second run", async () => {

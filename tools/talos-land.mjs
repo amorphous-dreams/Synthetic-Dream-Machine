@@ -309,9 +309,27 @@ export function failureSignature(failing) {
   return JSON.stringify([...new Set((failing ?? []).flatMap((f) => f.steps?.length ? f.steps.map((step) => String(step)) : [`job without a named step: ${f.job}`]))].sort());
 }
 
+const sameTrunk = (r, seat, branch) => r.forge === seat?.forge && r.repo === seat?.repo && r.target === branch;
+/** The landed crest that pushed `head`, or null. Pure. */
+export const crestAt = (records, { seat, branch, head }) => records.find((r) => sameTrunk(r, seat, branch) && r.breath === "landed" && r.subscribable !== "sweep"
+  && r.contained !== "yes" && typeof r.landed === "string" && r.landed.length >= 7 && head.startsWith(r.landed)) ?? null;
+
+/** Failing names (`<file> > <test>`) folded by file, so one broken file reads as one thing: a lone test keeps its name, many read as a count. Pure. */
+export function byFile(names) {
+  const files = new Map();
+  for (const name of names) { const [file, ...test] = name.split(" > "); files.set(file, [...(files.get(file) ?? []), test.join(" > ")]); }
+  return [...files].map(([file, tests]) => `${file} (${tests.length === 1 ? tests[0].slice(0, 120) : `${tests.length} tests`})`).join("; ");
+}
+
+/**
+ * THE MAKERS OF A SPAN OF THE TRUNK: the pets whose benches its merges name (`Merge remote-tracking branch 'origin/bench/<pet>/…'`),
+ * each once. A word goes to the pet: the stream that landed folded with its landing, and no body reads a folded stream's inbox. Pure.
+ */
+export const makersIn = (subjects) => [...new Set([...String(subjects ?? "").matchAll(/'origin\/(bench\/[^']+)'/g)].map((m) => petOf(m[1])).filter(Boolean))];
+
 /** The crest and earlier sweep evidence in first-parent order, bounded by the last green. */
 export function redCrestOf({ records, ancestry, head, signature, seat, branch, title }) {
-  const same = (r) => r.forge === seat?.forge && r.repo === seat?.repo && r.target === branch;
+  const same = (r) => sameTrunk(r, seat, branch);
   const matches = (short, full) => typeof short === "string" && short.length >= 7 && full.startsWith(short);
   const at = (r) => String(r["ci-head"] || String(r["caused-by"] ?? "").split("@").at(-1));
   const sweeps = records.filter((r) => same(r) && r.subscribable === "sweep" && r.title !== title);
@@ -327,7 +345,7 @@ export function redCrestOf({ records, ancestry, head, signature, seat, branch, t
     const held = onHead.find((r) => r.breath === "held");
     if (held) return { pending: true, reopen: held.title };
   }
-  const crest = records.find((r) => same(r) && r.breath === "landed" && r.subscribable !== "sweep" && r.contained !== "yes" && matches(r.landed, head));
+  const crest = crestAt(records, { seat, branch, head });
   return crest ? { crest } : { missing: true };
 }
 /** A `contains(rev, head)` over one git dir: `fetch()` once before the first read, then the ancestry read. */
@@ -431,7 +449,7 @@ export async function ciRead(branch, sha, { tree, rerun = (id) => exec("gh", ["r
   let v;
   try { v = JSON.parse(stdout); }
   catch { return { state: "unreadable", why: why || "ci-verdict answered no reading" }; }
-  return weighNetwork({ state: v.state === "unreadable" && /HTTP 429/.test(v.why ?? "") ? "rate-limited" : String(v.state), why: String(v.why ?? ""), network: v.network === true, run: v.run ?? null, url: v.url ?? null, failing: v.failing ?? [], attempt: Number(v.attempt ?? 1), ...(typeof v.coveredBy === "string" ? { coveredBy: v.coveredBy } : {}) }, { rerun });
+  return weighNetwork({ state: v.state === "unreadable" && /HTTP 429/.test(v.why ?? "") ? "rate-limited" : String(v.state), why: String(v.why ?? ""), network: v.network === true, run: v.run ?? null, url: v.url ?? null, failing: v.failing ?? [], names: v.failingNames ?? null, attempt: Number(v.attempt ?? 1), ...(typeof v.coveredBy === "string" ? { coveredBy: v.coveredBy } : {}) }, { rerun });
 }
 
 /**
@@ -790,29 +808,40 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
   if (stop) {
     let failures = (reading.failing ?? []).map((f) => `${f.job}: ${f.steps?.length ? f.steps.join(", ") : "no failing step named"}`).join("; ");
     let signature = failureSignature(reading.failing), at = reading.at ?? sha, url = reading.url;
+    const newly = reading.names?.state === "read" && reading.names.previousHead ? reading.names : null;
+    if (newly) failures = newly.new.length ? `newly failing: ${byFile(newly.new)}${newly.still.length ? `; ${newly.still.length} more failed before it` : ""}` : `nothing newly failing; ${newly.still.length} failed before it`;
     if (crests && notify) {
       try {
-        const records = await crests({ head: reading.at ?? sha });
+        const records = await crests({ head: at });
         const own = records.find((r) => r.title === open.title);
         // Freeze the exact message before sending: a crash or a partial send retries the same idempotent msg key.
         if (own?.["ci-signature"] && own["ci-head"] && own["ci-url"] && own["ci-failures"]) {
           signature = own["ci-signature"]; at = own["ci-head"]; url = own["ci-url"]; failures = own["ci-failures"];
         }
         if (signature === "[]" || !url || !failures) return { outcome: "ask", why: "the red run's failing steps or address went unread; the makers remain owed" };
-        const ancestry = (await git(["-C", mirror, "rev-list", "--first-parent", at])).trim().split("\n").filter(Boolean);
-        const plan = redCrestOf({ records, ancestry, head: at, signature, seat: seatOfFields(open.ask), branch: head.branch, title: open.title });
-        if (plan.pending) {
-          if (plan.reopen) await put(plan.reopen, { breath: "ask", why: "a later red asks this held sweep to read again before choosing its first red crest" });
-          return { outcome: "ask", why: "an earlier sweep still asks; its verdict chooses the first red crest" };
+        const seat = seatOfFields(open.ask);
+        let crest = null, pets = [];
+        if (newly) {
+          // THE RUN BEFORE IT NAMES WHAT BROKE AND WHO LANDED SINCE: only a name that failed anew speaks, to each maker between the two heads.
+          crest = crestAt(records, { seat, branch: head.branch, head: at });
+          if (newly.new.length) pets = makersIn(await git(["-C", mirror, "log", "--first-parent", "--format=%s", `${newly.previousHead}..${at}`]));
+        } else {
+          const ancestry = (await git(["-C", mirror, "rev-list", "--first-parent", at])).trim().split("\n").filter(Boolean);
+          const plan = redCrestOf({ records, ancestry, head: at, signature, seat, branch: head.branch, title: open.title });
+          if (plan.pending) {
+            if (plan.reopen) await put(plan.reopen, { breath: "ask", why: "a later red asks this held sweep to read again before choosing its first red crest" });
+            return { outcome: "ask", why: "an earlier sweep still asks; its verdict chooses the first red crest" };
+          }
+          crest = plan.crest ?? null;
+          if (crest) pets = [...new Set(String(crest.walked || crest["caused-by"] || "").split(/\s+/).map((word) => petOf(word.split("@")[0])).filter(Boolean))];
+          if (crest && !pets.length) return { outcome: "ask", why: `crest ${crest.title} names no maker's pet` };
+          if (!crest && !plan.duplicate) return { outcome: "ask", why: `no landed crest names ${at}; the makers remain owed` };
         }
-        if (plan.missing) return { outcome: "ask", why: `no landed crest names ${at}; the makers remain owed` };
-        if (!plan.duplicate) {
-          const branches = String(plan.crest.walked || plan.crest["caused-by"] || "").split(/\s+/).map((word) => word.split("@")[0]);
-          const streams = [...new Set(branches.map(streamOf).filter(Boolean))];
-          if (!streams.length) return { outcome: "ask", why: `crest ${plan.crest.title} names no maker's stream` };
+        if (pets.length) {
+          if (!crest) return { outcome: "ask", why: `no landed crest names ${at}; the makers remain owed` };
           await put(open.title, { "ci-signature": signature, "ci-head": at, "ci-url": url, "ci-failures": failures });
-          const note = `CI reads ${head.branch}@${at} red: ${failures}; run ${url}. Fix forward.`;
-          for (const stream of streams) await notify(stream, plan.crest.title, note);
+          const note = `CI reads ${head.branch}@${at.slice(0, 10)} red: ${failures}; run ${url}. ${newly ? `Landed since ${newly.previousHead.slice(0, 10)}, the last head it read. ` : ""}Fix forward.`;
+          for (const pet of pets) await notify(pet, crest.title, note);
         }
       } catch (error) { return { outcome: "ask", why: `the makers remain owed: ${lastLine(error)}` }; }
     }
@@ -867,8 +896,8 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   const ci = (branch, sha, tree) => ciRead(branch, sha, { tree });
   const sweepCi = (branch, sha, tree, line) => ciSweepRead(branch, sha, { tree, line });
   const crests = forgeCrests;
-  const notify = async (stream, cause, note) => {
-    const { stdout } = await exec("lares", ["msg", "stream=talos", "from=lar://forge/ha.ka.ba/shrine/sprite/talos", `to=${stream}`, `caused-by=${cause}`, `note=${note}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+  const notify = async (pet, cause, note) => {
+    const { stdout } = await exec("lares", ["msg", "stream=talos", "from=lar://forge/ha.ka.ba/shrine/sprite/talos", `to=${pet}`, `caused-by=${cause}`, `note=${note}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
     const result = JSON.parse(stdout);
     if (result.ok !== true) throw new Error(`the maker's msg refused: ${stdout.slice(0, 300)}`);
   };
