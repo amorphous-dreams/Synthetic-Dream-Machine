@@ -121,7 +121,7 @@ export interface WireToPoolArgs {
   onDaemonRestarted?: (fn: () => void) => unknown;
   /** The live island pool — the activation cap reads it + the alert delivery places verbs into it. */
   pool: ActivationPool & VesselResidencyPool & {
-    placeWikiVerb(wikiId: string, opts: VesselAlertVerbOpts & { readonly asker?: Hand; readonly grant?: WikiGrant; readonly held?: boolean }, session?: undefined, signal?: AbortSignal): Promise<Record<string, unknown>>;
+    placeWikiVerb(wikiId: string, opts: VesselAlertVerbOpts & { readonly asker?: Hand; readonly grant?: WikiGrant; readonly held?: boolean; readonly reads?: boolean }, session?: undefined, signal?: AbortSignal): Promise<Record<string, unknown>>;
   };
   /** The engine core hash (genesis assembly). */
   coreHash: string;
@@ -298,7 +298,7 @@ export function makeVesselResidency(
         // The cap may have called its place in before the hold stood.
         if (!pool.has(slug)) await wake();
         if (leavesState(verb.verb)) residency.keepMemory(slug);
-        return await pool.placeWikiVerb(slug, { ...verb, held: verb.verb === "filter-watch" }, undefined, signal);
+        return await pool.placeWikiVerb(slug, { ...verb, held: verb.verb === "filter-watch", reads: grantedWake(verb.verb, verb.args) === "read" }, undefined, signal);
       } finally {
         const others = inside.get(slug)! - 1;
         if (others > 0) inside.set(slug, others);

@@ -273,7 +273,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     const dies = (): void => { if (personal.doc()?.tiddlers?.["LastWords"] !== undefined) { personal.off("change", dies); worker.terminate(); } };
     personal.on("change", dies);
     const lost = await refusalOf(place("tiddler-put", { recipe: SLUG, title: "LastWords", text: "hello" }, whole));
-    expect(lost).toMatchObject({ reason: "island-lost", message: expect.stringMatching(/may have landed/) });
+    expect(lost).toMatchObject({ reason: "write-unanswered", message: expect.stringMatching(/may already stand.* title='LastWords'/) });
     expect(await pool.ensureWiki(KEY)).toBe(true);
     expect(await place("tiddler-get", { recipe: SLUG, title: "LastWords" }, whole)).toMatchObject({ tiddler: { fields: { text: "hello" } } });
   }, TIMEOUT);

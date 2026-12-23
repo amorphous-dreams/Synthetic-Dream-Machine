@@ -1002,7 +1002,7 @@ describe("the island pool keys by the whole session key", () => {
     let otherSettled = false;
     void pool.placeWikiVerb(other, { verb: "never-answered", args: {}, requestedBy: "test" }, { sessionId: "session-2", generation: 0 }).then(() => { otherSettled = true; }, () => { otherSettled = true; });
     await pool.closeSession("session-1");
-    expect(await parked).toContain("went down with this call parked");
+    expect(await parked).toContain("its island went down");
     await quiet(50);
     expect(otherSettled).toBe(false);                                                    // control: the other island's call still waits
     await pool.closeSession("session-2");

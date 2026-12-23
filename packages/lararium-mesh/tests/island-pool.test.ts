@@ -196,12 +196,13 @@ describe("a spec that moves reaches the wiki", () => {
     expect([await again, w.islands[1]!.grants["draftUrl"]]).toEqual(["remounted", "automerge:draft"]);
   });
 
-  test("a call lost with its island says a write may have landed, and the next one wakes a new island", async () => {
+  test("a call lost with its island says whether anything may stand changed, a write unless it named itself a read, and the next one wakes a new island", async () => {
     const v = stand({ held: ["wiki:place-verb"] });
     await v.pool.mountWiki(WIKI, OLD);
-    const lost = v.pool.placeWikiVerb(WIKI, VERB).catch((err: unknown) => err);
+    const [lost, read] = [{}, { reads: true }].map((says) => v.pool.placeWikiVerb(WIKI, { ...VERB, args: { title: "Line" }, ...says }).catch((err: unknown) => err));
     v.islands[0]!.exit();
-    expect(await lost).toMatchObject({ reason: "island-lost", message: expect.stringMatching(/may have landed/) });
+    expect(await lost).toMatchObject({ reason: "write-unanswered", message: expect.stringMatching(/may already stand.* title='Line'/) });
+    expect(await read).toMatchObject({ reason: "read-unanswered", message: expect.stringMatching(/Nothing changed; ask again/) });
     expect(v.pool.has(WIKI)).toBe(false);
     v.held.clear();
     expect([await v.pool.ensureWiki(WIKI), await v.call()]).toEqual([true, { landed: true }]);

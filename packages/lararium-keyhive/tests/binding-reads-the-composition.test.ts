@@ -163,6 +163,12 @@ function vesselOver(slug: string, bind: ReturnType<typeof island>["bind"], hear:
           post: (raw: unknown) => {
             const m = raw as { type: string; grants?: Record<string, unknown> };
             if (m.type === "manifest") grants.push(m.grants!);
+            // A layer the wiki gains joins the standing island: its grants widen where they stand.
+            const { verb, args, requestId } = raw as { verb?: string; args?: Record<string, unknown>; requestId?: string };
+            if (m.type === "wiki:place-verb" && verb === "layers-join") {
+              Object.assign(grants.at(-1)!, args);
+              queueMicrotask(() => { for (const h of [...heard]) h({ type: "wiki:verb-result", requestId, result: {} }); });
+            }
             if (m.type === "manifest" || m.type === "teardown") queueMicrotask(() => { for (const h of [...heard]) h(m.type === "teardown" ? mkTeardownAck() : mkEa(slug)); });
           },
           listen: (h: (raw: unknown) => void) => { heard.add(h); return () => { heard.delete(h); }; },
@@ -235,7 +241,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     await owner.dispose();
   });
 
-  test("the seat's lift moves a floor wiki's layers under the face, and its standing island mounts again on them", async () => {
+  test("the seat's lift moves a floor wiki's layers under the face, and its standing island takes them where it stands", async () => {
     // The place stood the wiki at its floor, before any face.
     const floor = await island({ floor: true, floorKey: "stands" }).bind("meadow", true);
     expect(floor.draftUrl && floor.personalUrl).toBeTruthy();
@@ -247,7 +253,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     expect((await cap.ensureActive("meadow", "read")).ok).toBe(true);
     for (const layer of ["personalUrl", "draftUrl", "workingUrl"]) expect(grants[0]![layer] ?? null, `${layer} before the lift`).toBeNull();
     await stand();
-    // The lift moves layer by layer, so the ledger's event may mount the island on some of them; the lift's own word lands the rest.
+    // The lift moves layer by layer, so the ledger's event may bring the island some of them; the lift's own word lands the rest.
     // Waits on the island alone: a binding asked here would count as the vessel's own answer and hide the move.
     await vi.waitFor(() => {
       for (const layer of ["personalUrl", "draftUrl", "workingUrl"]) expect(grants.at(-1)![layer] ?? null, `${layer} after the lift`).not.toBeNull();
@@ -255,6 +261,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     });
     const { personalUrl, draftUrl, workingUrl } = await bind("meadow", false);
     expect(grants.at(-1)).toMatchObject({ personalUrl, draftUrl, workingUrl });
+    expect(grants, "one island stood throughout").toHaveLength(1);
     deaf.mockRestore();
     await pool.disposeAll();
   });
