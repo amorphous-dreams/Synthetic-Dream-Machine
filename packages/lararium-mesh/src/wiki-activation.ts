@@ -37,9 +37,12 @@ export interface ActivationPool {
   knowsSpec(wikiId: string): boolean;
   registerSpec(wikiId: string, spec: WikiMountSpec, opts?: { pinned?: boolean }): void;
   ensureWiki(wikiId: string): Promise<boolean>;
+  /** Hears each wiki whose spec the pool first keeps. */
+  onSpecKept(listener: (wikiId: string) => void): () => void;
   keptSpec(wikiId: string): WikiMountSpec | null;
   keptWikis(): string[];
-  replaceSpec(wikiId: string, spec: WikiMountSpec): Promise<unknown>;
+  /** `onParked` fires where the move waits on a call parked on the standing island. */
+  replaceSpec(wikiId: string, spec: WikiMountSpec, onParked?: () => void): Promise<unknown>;
   forgetSpec(wikiId: string): Promise<void>;
 }
 
@@ -130,9 +133,21 @@ export function makeWikiActivationCap(
   // ONE TURN PER WIKI: the reading that teaches a wiki its spec, the one that moves it and the one that opens it never
   // interleave, so a spec read before a seat moved never lands over the one read after.
   const turns = new Map<string, Promise<unknown>>();
+  // A MOVE THAT WAITS ON A PARKED CALL HOLDS NO REFERENCE: the pool holds each new call for the new island by itself, so a
+  // reference answers at once, and a parked call that leads back to its own wiki never waits on its own answer.
+  const parked = new Map<string, { readonly promise: Promise<void>; readonly fire: () => void }>();
+  const parkedAt = (wikiId: string): { readonly promise: Promise<void>; readonly fire: () => void } => {
+    const known = parked.get(wikiId);
+    if (known) return known;
+    let fire!: () => void;
+    const mark = { promise: new Promise<void>((resolve) => { fire = resolve; }), fire: () => fire() };
+    parked.set(wikiId, mark);
+    return mark;
+  };
+  const replace = (wikiId: string, spec: WikiMountSpec): Promise<unknown> => pool.replaceSpec(wikiId, spec, () => parkedAt(wikiId).fire());
   const turn = <T>(wikiId: string, act: () => Promise<T>): Promise<T> => {
     const run = (turns.get(wikiId) ?? Promise.resolve()).then(act);
-    const tail: Promise<unknown> = run.catch(() => {}).finally(() => { if (turns.get(wikiId) === tail) turns.delete(wikiId); });
+    const tail: Promise<unknown> = run.catch(() => {}).finally(() => { if (turns.get(wikiId) === tail) { turns.delete(wikiId); parked.delete(wikiId); } });
     turns.set(wikiId, tail);
     return run;
   };
@@ -155,21 +170,31 @@ export function makeWikiActivationCap(
     holds.delete(wikiId);
   };
 
+  const moveFailed = (wikiId: string, err: unknown): void => {
+    console.warn(`[wiki-activation] ${wikiId} ${pool.has(wikiId) ? "keeps the seat it mounted on" : "stands down"}: ${err instanceof Error ? err.message : String(err)}`);
+  };
+
   // The one activation chokepoint — closed over so `hold` and the method share it
   // (destructure-safe: no `this`).
   const ensureActive = async (wikiId: string, need: WikiWakeNeed = "open"): Promise<WikiActivationResult> => {
     // Already live → done (cheap, the common case for a pinned/active wiki).
-    if (!turns.has(wikiId) && pool.has(wikiId) && (need === "read" || opened(wikiId))) return { ok: true };
+    const stands = (): boolean => pool.has(wikiId) && (need === "read" || opened(wikiId));
+    if (!turns.has(wikiId) && stands()) return { ok: true };
     // Unknown grain (the pool never mounted it, no retained spec): the true swap
     // RESOLVES its spec from the recipe/catalog and teaches the pool, so a bare
     // reference wakes ANY wiki cold. A genuinely-unknown reference (resolveSpec
     // null, or no resolver under retain-only) refuses cleanly — the caller parks;
     // touching an unresolved grain would strand a phantom resident (wela in the
     // collector, cold in the pool), so we teach-BEFORE-touch or not at all.
-    const known = await turn(wikiId, async (): Promise<WikiActivationResult> => {
+    for (let standing = turns.get(wikiId); standing && stands(); standing = turns.get(wikiId)) {
+      const settled = await Promise.race([standing.then(() => true), parkedAt(wikiId).promise.then(() => false)]);
+      if (stands() && (!settled || !turns.has(wikiId))) return { ok: true };
+      if (!settled) break;
+    }
+    const work = turn(wikiId, async (): Promise<WikiActivationResult> => {
       const kept = pool.keptSpec(wikiId);
       if (kept) {
-        if (need === "open" && kept.slots === "standing" && rebindSpec) await pool.replaceSpec(wikiId, await rebindSpec(wikiId, kept, "open"));
+        if (need === "open" && kept.slots === "standing" && rebindSpec) await replace(wikiId, await rebindSpec(wikiId, kept, "open"));
         return { ok: true };
       }
       const resolved = resolveSpec ? await resolveSpec(wikiId, need) : { ok: false as const, cause: "no-such-bag" as const, detail: wikiId };
@@ -177,6 +202,9 @@ export function makeWikiActivationCap(
       pool.registerSpec(wikiId, resolved.spec);   // teach it (no mount) — now knowsSpec
       return { ok: true };
     });
+    const early = await Promise.race([work, parkedAt(wikiId).promise.then(() => null)]);
+    if (early === null && stands()) { void work.catch((err: unknown) => moveFailed(wikiId, err)); return { ok: true }; }
+    const known = early ?? await work;
     if (!known.ok) return known;
     // Heat the grain through the ONE collector: `touch` marks it wela (its
     // onHydrate mounts the now-known grain via pool.ensureWiki, single-flight) and
@@ -194,8 +222,8 @@ export function makeWikiActivationCap(
       if (!rebindSpec) return;
       await Promise.all(wikiIds.map((wikiId) => turn(wikiId, async () => {
         const kept = pool.keptSpec(wikiId);
-        if (kept) await pool.replaceSpec(wikiId, await rebindSpec(wikiId, kept, kept.slots === "standing" ? "read" : "open"));
-      }).catch((err: unknown) => { console.warn(`[wiki-activation] ${wikiId} keeps the seat it mounted on: ${err instanceof Error ? err.message : String(err)}`); })));
+        if (kept) await replace(wikiId, await rebindSpec(wikiId, kept, kept.slots === "standing" ? "read" : "open"));
+      }).catch((err: unknown) => moveFailed(wikiId, err))));
     },
     wikiLeft: (wikiId: string): Promise<void> => turn(wikiId, () => pool.forgetSpec(wikiId)),
     async hold(wikiId: string, holder: string): Promise<WikiHoldResult> {

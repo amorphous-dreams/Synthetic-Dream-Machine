@@ -2,31 +2,36 @@
  * seat-moves-under-a-mount — the vessel's own wiring over a real pool and collector: a seat that moves after a wiki mounted
  * reaches the wiki's kept spec and its standing island by the daemon's word, and a read wakes a wiki without asking for a mint.
  */
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
-import { mkEa, mkTeardownAck } from "@lararium/mesh/island-protocol";
+import { mkEa, mkTeardownAck, mkWikiVerbResult } from "@lararium/mesh/island-protocol";
 import type { VesselIslandHost, VesselWorkerHandle } from "@lararium/mesh/vessel-host";
 import type { LarDoc } from "@lararium/mesh/base-doc";
+import { mountPrimaryWiki } from "../src/vessel-steps.js";
 import { makeVesselResidency } from "../src/vessel-residency-wiring.js";
 
 const url = (name: string): string => deterministicDocUrl(`seat-moves-${name}`);
 type Seat = { workingUrl: string | null; writeSlot?: "personal" };
 
-function vessel(seat: Seat) {
+function vessel(seat: Seat, opts: { failMounts?: number[]; movesInMint?: Seat } = {}) {
+  const parked: (() => void)[] = [];
   const booted: { grants: Record<string, unknown>; mirrorBags: readonly string[] }[] = [];
   const host: VesselIslandHost = {
     spawnWorker(): VesselWorkerHandle {
-      let on: ((raw: unknown) => void) | null = null;
+      const heard = new Set<(raw: unknown) => void>();
+      const on = (raw: unknown): void => { for (const h of [...heard]) h(raw); };
       return {
         post: (msg: unknown) => {
           const m = msg as { type?: string; grants?: Record<string, unknown>; recipe?: { mirrorBags?: readonly string[] } };
           if (m.grants) booted.push({ grants: m.grants, mirrorBags: m.recipe?.mirrorBags ?? [] });
-          queueMicrotask(() => on?.(m.type === "teardown" ? mkTeardownAck() : mkEa("garden")));
+          if (m.type === "wiki:place-verb") { parked.push(() => on(mkWikiVerbResult({ requestId: (m as { requestId: string }).requestId, result: {} }))); return; }
+          const fails = m.type === "manifest" && opts.failMounts?.includes(booted.length - 1);
+          queueMicrotask(() => on(m.type === "teardown" ? mkTeardownAck() : fails ? { type: "fault", wikiUri: "garden", error: "planted" } : mkEa("garden")));
         },
-        listen: (h) => { on = h; return () => { on = null; }; },
+        listen: (h) => { heard.add(h); return () => { heard.delete(h); }; },
         onError: () => () => {},
         terminate: () => {},
       };
@@ -40,10 +45,13 @@ function vessel(seat: Seat) {
   let moved: ((slugs: readonly string[], left: readonly string[]) => void) | null = null;
   let restarted: (() => void) | null = null;
   const daemon = {
-    resolveBinding: async (_f: string, _t: unknown, _slug: string, opts?: { mint?: boolean }) => {
-      asks.push(opts?.mint === false ? "read" : "mint");
-      if (opts?.mint !== false) stood.minted = true;
-      return { personalUrl: stood.minted ? url("personal") : null, draftUrl: stood.minted ? url("draft") : null, ...seat };
+    resolveBinding: async (_f: string, _t: unknown, _slug: string, opts2?: { mint?: boolean }) => {
+      asks.push(opts2?.mint === false ? "read" : "mint");
+      if (opts2?.mint !== false) stood.minted = true;
+      const read = { ...seat };
+      // The daemon recorded its answer; the seat moves while it still mints the caps, so its word overtakes the answer.
+      if (opts2?.mint !== false && opts.movesInMint) { const to = opts.movesInMint; delete opts.movesInMint; Object.assign(seat, to); if (!to.writeSlot) delete seat.writeSlot; moved?.(["garden"], []); }
+      return { personalUrl: stood.minted ? url("personal") : null, draftUrl: stood.minted ? url("draft") : null, ...read };
     },
     onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, daemonHandle: {},
     onWikiSeatsMoved: (fn: typeof moved) => { moved = fn; },
@@ -52,7 +60,7 @@ function vessel(seat: Seat) {
   const { residency, wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 4, wikiHoldBudget: 3 }, { onUndeliverableAlert: () => {} });
   const cap = wireToPool({ daemon: daemon as never, pool: pool as never, coreHash: "c0", islandUrl: url("island"),
     catalogHandle: { doc: () => catalog, url: url("catalog") } as never, onDaemonRestarted: (fn: () => void) => { restarted = fn; } });
-  return { pool, residency, cap, booted, asks, stood, seatMoves: (to: Seat, left: string[] = []) => { Object.assign(seat, to); if (!to.writeSlot) delete seat.writeSlot; moved?.(["garden"], left); },
+  return { pool, daemon, parked, residency, cap, booted, asks, stood, seatMoves: (to: Seat, left: string[] = []) => { Object.assign(seat, to); if (!to.writeSlot) delete seat.writeSlot; moved?.(["garden"], left); },
     daemonRestarts: () => restarted?.() };
 }
 /** A reference that arrives behind a moving seat waits for it: the cap's own order, no clock. */
@@ -100,9 +108,57 @@ describe("a seat moves after the mount", () => {
     const v = vessel({ workingUrl: url("mine") });
     await v.cap.ensureActive("garden");
     v.seatMoves({ workingUrl: null }, ["garden"]);
-    await v.cap.wikiLeft("garden");
+    await vi.waitFor(() => expect(v.pool.has("garden")).toBe(false));
     expect(v.pool.keptWikis()).toEqual([]);
     expect(v.pool.has("garden")).toBe(false);
+    await v.pool.disposeAll();
+  });
+});
+
+describe("a seat moves before the wiki first stands", () => {
+  test("on a first reference: the wiki ends on the moved seat", async () => {
+    const v = vessel({ workingUrl: url("shared"), writeSlot: "personal" }, { movesInMint: { workingUrl: url("shared") } });
+    await v.cap.ensureActive("garden");
+    await vi.waitFor(() => expect(v.booted.at(-1)!.grants["writeSlot"]).toBeUndefined());
+    expect(v.pool.keptSpec("garden")!.grants.writeSlot).toBeUndefined();
+    await v.pool.disposeAll();
+  });
+
+  test("on the boot's own mount: the pinned wiki ends on the moved seat, still pinned", async () => {
+    const v = vessel({ workingUrl: url("shared"), writeSlot: "personal" }, { movesInMint: { workingUrl: url("shared") } });
+    await mountPrimaryWiki(v.pool as never, v.daemon as never, { activeWikiId: "garden", recipe: { wikiSlug: "garden" }, coreHash: "c0", islandUrl: url("island"), wikiUrl: url("canon"), catalogUrl: url("catalog") } as never);
+    await vi.waitFor(() => { expect(v.pool.has("garden")).toBe(true); expect(v.booted.at(-1)!.grants["writeSlot"]).toBeUndefined(); });
+    expect(v.pool.isPinned("garden")).toBe(true);
+    await v.pool.disposeAll();
+  });
+});
+
+describe("a move that waits, and one that fails", () => {
+  test("a reference to the wiki answers while the move waits on a parked call, so the call may lead back to it", async () => {
+    const v = vessel({ workingUrl: url("shared"), writeSlot: "personal" });
+    await v.cap.ensureActive("garden");
+    const call = v.pool.placeWikiVerb("garden", { verb: "put", args: {}, requestedBy: "t" });
+    v.seatMoves({ workingUrl: url("shared") });
+    const reference = await Promise.race([v.cap.ensureActive("garden"), new Promise((r) => setTimeout(() => r("locked"), 500))]);
+    expect(reference).toEqual({ ok: true });
+    v.parked[0]!();
+    await call;
+    await vi.waitFor(() => { expect(v.booted).toHaveLength(2); expect(v.pool.has("garden")).toBe(true); });
+    await v.pool.disposeAll();
+  });
+
+  test("a wiki whose new island failed reads as down, never as keeping its seat", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const v = vessel({ workingUrl: url("shared"), writeSlot: "personal" }, { failMounts: [1] });
+    await v.cap.ensureActive("garden");
+    v.seatMoves({ workingUrl: url("shared") });
+    const words = await vi.waitFor(() => { const line = warn.mock.calls.map((c) => String(c[0])).find((l) => l.startsWith("[wiki-activation]")); expect(line).toBeDefined(); return line!; });
+    expect(v.pool.has("garden")).toBe(false);
+    expect(words).toContain("stands down");
+    expect(words).not.toContain("keeps the seat");
+    warn.mockRestore();
+    expect((await v.cap.ensureActive("garden")).ok, "the next reference mounts it on the moved seat").toBe(true);
+    expect(v.booted.at(-1)!.grants["writeSlot"]).toBeUndefined();
     await v.pool.disposeAll();
   });
 });

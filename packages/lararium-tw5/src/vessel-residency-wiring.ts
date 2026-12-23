@@ -42,6 +42,7 @@ import { wikiCanonAddress } from "@lararium/mesh/house-canon-doc";
 import { plainRecordOrNull, plainField } from "@lararium/mesh/stored-value";
 import type { ActivationPool, WikiActivationCap, ResolveWikiSpec } from "@lararium/mesh/wiki-activation";
 import type { LarDoc } from "@lararium/mesh/base-doc";
+import type { PortGoneReason } from "@lararium/mesh/record-port";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { buildWikiMountSpec, rebindWikiSpec } from "./vessel-steps.js";
 import type { DaemonVmCore } from "./daemon-vm-core.js";
@@ -53,7 +54,7 @@ export interface VesselResidencyPool {
   /** Returns whatever the pool wants to report about the teardown (H3/M4: whether the island
    *  acked its own teardown or got cut past the handshake timeout) — the residency hydrate/evict
    *  wiring only ever awaits it, never reads the value, so any shape satisfies this. */
-  unmountWiki(wikiId: string): Promise<unknown>;
+  unmountWiki(wikiId: string, why?: PortGoneReason): Promise<unknown>;
 }
 
 /** A system-alert job placed into a wiki island (the daemon's operator-facing alert). */
@@ -159,7 +160,7 @@ export function makeVesselResidency(
     },
     onEvict: async (id, grainType) => {
       if (grainType === "wiki") {
-        await getPool().unmountWiki(id);
+        await getPool().unmountWiki(id, "island-cooled");
         hooks.onWikiCooled?.(id);
       } else {
         hooks.onBagCooled?.(id);
@@ -221,11 +222,18 @@ export function makeVesselResidency(
 
     // THE KEPT SPECS FOLLOW THE SEAT: the daemon island names each wiki whose bindings moved, and the cap reads them again. A
     // daemon island that opened afresh answered none of them yet, so the vessel asks for every one it keeps.
+    const unkept = new Set<string>();   // the slugs that moved before the pool kept them
     daemon.onWikiSeatsMoved((slugs, left) => {
       const ids = (named: readonly string[]): string[] => pool.keptWikis().filter((id) => named.includes(slugFromUri(id)));
       for (const id of ids(left)) void wikiActivation.wikiLeft(id).catch((err: unknown) => console.warn(`[residency] ${id} did not leave whole: ${err instanceof Error ? err.message : String(err)}`));
-      void wikiActivation.seatsMoved(ids(slugs));
+      for (const slug of left) unkept.delete(slug);
+      const known = ids(slugs);
+      for (const slug of slugs) if (!known.some((id) => slugFromUri(id) === slug)) unkept.add(slug);
+      void wikiActivation.seatsMoved(known);
     });
+    // A MOVE MAY OUTRUN THE ANSWER IT MOVES: the daemon island names it before the pool keeps the wiki's first spec. The slug
+    // waits here, and the first spec the pool keeps for it reads its seat again at once.
+    pool.onSpecKept((wikiId) => { if (unkept.delete(slugFromUri(wikiId))) void wikiActivation.seatsMoved([wikiId]); });
     onDaemonRestarted?.(() => { void wikiActivation.seatsMoved(); });
 
     // ── D. Sovereign-worker residency binding: a daemon evict routes THROUGH the ONE collector

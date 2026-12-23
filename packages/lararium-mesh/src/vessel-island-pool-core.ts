@@ -74,7 +74,7 @@ import { verifyCidBytes } from "./cas-transit.js";
 import { answerReceiptWithHeads } from "./receipt-with-heads.js";
 import { receiptSettlement } from "./capability-record.js";
 import { makePortDoor, type PortPlacement, type PortPolicy } from "./port-lease.js";
-import { isPortKind, type PortIslandToVesselMsg } from "./record-port.js";
+import { isPortKind, mkPortGone, type PortGoneReason, type PortHolderMsg, type PortIslandToVesselMsg } from "./record-port.js";
 import type { IslandGrants, IslandMsg_ReceiptRequest, IslandMsg_ViewCatalog, IslandMsg_ViewContent, IslandMsg_ViewSettle } from "./island-protocol.js";
 
 // ── Slots — two-state thermal axis (wela/anu) + orthogonal pin flag ──────────
@@ -325,7 +325,8 @@ export interface VesselRestState { readonly asked: number; readonly rested: numb
 export interface VesselIslandPoolCoreOptions {
   host: VesselIslandHost;
   portPolicy?: PortPolicy;
-  onPortMessage?: (binding: string, islandKey: string, msg: PortIslandToVesselMsg) => void;
+  /** Hears each message a leased port's holder takes: the island's own, and `port:gone` with its reason once the island leaves. */
+  onPortMessage?: (binding: string, islandKey: string, msg: PortHolderMsg) => void;
   onPortDrop?: (islandKey: string, type: string, reason: "no-port-lease") => void;
   /** Vessel main Repo — each island's mainPort wires to it for CRDT sync. */
   mainRepo?: Repo | null;
@@ -406,6 +407,9 @@ const sameMount = (a: WikiMountSpec | undefined, b: WikiMountSpec): boolean => {
   return a !== undefined && read(a) === read(b);
 };
 
+/** One wiki-scope job as a caller places it. */
+type WikiVerbPlacement = { verb: string; args: Record<string, unknown>; requestedBy: string; targets?: string[]; batchMode?: string; asker?: Hand };
+
 export class VesselIslandPoolCore {
   private readonly _slots = new Map<string, Slot>();
   /** The one teardown handshake in flight per island; a call that arrives while it waits reads it. */
@@ -421,6 +425,13 @@ export class VesselIslandPoolCore {
   private readonly _mountSpecs = new Map<string, { spec: WikiMountSpec; pinned: boolean }>();
   /** The spec each wiki island booted on, so a spec that moves reads against what stands and not against what is kept. */
   private readonly _bootSpecs = new Map<string, WikiMountSpec>();
+  /** The wikis whose seat moved under a standing island, each until its new island stands or fails: a call placed meanwhile waits on it. */
+  private readonly _moves = new Map<string, Promise<void>>();
+  /** How many calls each move holds for the new island. */
+  private readonly _heldCalls = new Map<string, number>();
+  /** The ports whose island left, each until its holder hears why. */
+  private readonly _portsLeft = new Map<string, Array<{ binding: string; portId: string }>>();
+  private readonly _specListeners = new Set<(wikiId: string) => void>();
   /** The core hash and resolved plugin CIDs each wiki island last booted with. */
   private readonly _bootInputs = new Map<string, { coreCid: string; pluginCids: readonly string[] }>();
   private readonly _host:           VesselIslandHost;
@@ -590,7 +601,7 @@ export class VesselIslandPoolCore {
     // Retain the spec BEFORE the mount can fail — so a later reference re-mounts the
     // grain identically whether this activation lands or not (the spec is the grain's
     // durable identity; the worker is just its current body).
-    this._mountSpecs.set(wikiId, { spec, pinned: opts.pinned ?? false });
+    this._keepSpec(wikiId, { spec, pinned: opts.pinned ?? false });
     const activation = this._activate(wikiId, {
       wikiUri: wikiId, coreHash: spec.coreHash, recipe: spec.recipe, grants: spec.grants,
       // R3/R4 — PLUGINS LOAD BY THIS WIKI'S OWN RECIPE, on every platform.
@@ -608,29 +619,85 @@ export class VesselIslandPoolCore {
 
   /**
    * THE KEPT SPEC MOVES (a seat, a share, a layer minted since): the wiki's next mount reads `spec`, and an island standing
-   * on other grants goes down and mounts again on these. The calls parked on it answer first, and its teardown settles every
-   * write it owes before it leaves. A wiki this pool never learned keeps nothing.
+   * on other grants goes down and mounts again on these. The calls already parked on it answer first, a call placed from
+   * then on waits for the new island, and the teardown settles every write the old one owes before it leaves. `onParked` fires
+   * where the move waits on a parked call. A wiki this pool never learned keeps nothing. Where no new island stands, this
+   * throws and names the wiki down; a pinned wiki gets a second mount first.
    */
-  async replaceSpec(wikiId: string, spec: WikiMountSpec): Promise<"unknown" | "kept" | "same" | "remounted"> {
+  async replaceSpec(wikiId: string, spec: WikiMountSpec, onParked?: () => void): Promise<"unknown" | "kept" | "same" | "remounted"> {
     const kept = this._mountSpecs.get(wikiId);
     if (!kept) return "unknown";
     this._mountSpecs.set(wikiId, { spec, pinned: kept.pinned });
+    for (let move = this._moves.get(wikiId); move; move = this._moves.get(wikiId)) await move;
     await this._activating.get(wikiId)?.catch(() => {});
     await this._ending.get(wikiId);
     if (!this.has(wikiId)) return "kept";
     if (sameMount(this._bootSpecs.get(wikiId), spec)) return "same";
-    await this._callsAnswered(wikiId);
-    const end = await this.unmountWiki(wikiId);
-    if (!end.acked) console.warn(`[vessel-pool] ${wikiId}: the island left for its moved seat without settling every write; its own words above name what stayed unsaved`);
-    await this.ensureWiki(wikiId);
-    return "remounted";
+    let settled!: () => void;
+    this._moves.set(wikiId, new Promise<void>((resolve) => { settled = resolve; }));
+    try {
+      if (this._parkedOn(wikiId)) onParked?.();
+      await this._callsAnswered(wikiId);
+      // Another act took the island down while the move waited (a cooling): the next reference mounts it on the moved spec, and
+      // only a pinned wiki or a held call brings it back here.
+      if (!this.has(wikiId) || this._ending.has(wikiId)) {
+        await this._ending.get(wikiId);
+        if (!kept.pinned && !this._heldCalls.has(wikiId)) return "kept";
+      } else {
+        const end = await this.unmountWiki(wikiId, "island-remounted");
+        if (!end.acked) console.warn(`[vessel-pool] ${wikiId}: the island left for its moved seat without settling every write; its own words above name what stayed unsaved`);
+      }
+      await this._standAgain(wikiId, kept.pinned);
+      return "remounted";
+    } finally {
+      this._moves.delete(wikiId);
+      this._tellPortsGone(wikiId, this.has(wikiId) ? "island-remounted" : "island-down");
+      settled();
+    }
+  }
+
+  /** Mount the wiki's new island after its old one left: once, and once more for a pinned wiki. A failure names the wiki down. */
+  private async _standAgain(wikiId: string, pinned: boolean): Promise<void> {
+    let why: unknown;
+    for (let mount = 0; mount < (pinned ? 2 : 1) && !this._disposing; mount++) {
+      try { await this.ensureWiki(wikiId); return; } catch (err) { why = err; }
+    }
+    const words = why instanceof Error ? why.message : "the pool closes";
+    throw new Error(`${pinned ? "this pinned wiki stands down" : "the wiki stands down"}: its old island left for a moved seat and no new one mounted (${words}); the next reference mounts it on the moved seat`);
+  }
+
+  /** Each holder whose port left with this island hears so by name. A move holds the word until the new island stands or fails. */
+  private _tellPortsGone(wikiId: string, reason: PortGoneReason): void {
+    if (this._moves.has(wikiId)) return;
+    const left = this._portsLeft.get(wikiId) ?? [];
+    this._portsLeft.delete(wikiId);
+    for (const { binding, portId } of left) {
+      try { this._onPortMessage?.(binding, wikiId, mkPortGone({ portId, reason })); }
+      catch (err) { console.error(`[vessel-pool] ${wikiId}: a port's holder did not hear its island leave`, err); }
+    }
+  }
+  /** Drop every lease of this island and keep who held them until `_tellPortsGone`. */
+  private _releasePorts(wikiId: string): void {
+    const left = this._portDoor.releaseScope(wikiId);
+    if (left.length > 0) this._portsLeft.set(wikiId, [...this._portsLeft.get(wikiId) ?? [], ...left]);
+  }
+
+  /** Hears each wiki whose spec this pool first keeps; answers its unsubscribe. */
+  onSpecKept(listener: (wikiId: string) => void): () => void {
+    this._specListeners.add(listener);
+    return () => { this._specListeners.delete(listener); };
+  }
+  private _keepSpec(wikiId: string, kept: { spec: WikiMountSpec; pinned: boolean }): void {
+    const first = !this._mountSpecs.has(wikiId);
+    this._mountSpecs.set(wikiId, kept);
+    if (first) for (const hear of [...this._specListeners]) hear(wikiId);
   }
 
   /** The wiki leaves this vessel: its kept spec drops, and a standing island settles its writes and goes down. */
   async forgetSpec(wikiId: string): Promise<void> {
     this._mountSpecs.delete(wikiId);
     await this._activating.get(wikiId)?.catch(() => {});
-    await this.unmountWiki(wikiId);
+    await this.unmountWiki(wikiId, "wiki-retired");
   }
 
   /** The spec a wiki's next mount reads, or null for a wiki this pool never learned. */
@@ -640,11 +707,13 @@ export class VesselIslandPoolCore {
 
   /** Resolves once no call stands parked on the island, or the island leaves. */
   private _callsAnswered(wikiId: string): Promise<void> {
-    const parked = (): boolean => this.has(wikiId) && [...this._pendingWikiVerbs.values()].some((p) => p.key === wikiId);
-    if (!parked()) return Promise.resolve();
+    if (!this._parkedOn(wikiId)) return Promise.resolve();
     return new Promise((resolve) => {
-      const off = this.onWaitsMoved(() => { if (!parked()) { off(); resolve(); } });
+      const off = this.onWaitsMoved(() => { if (!this._parkedOn(wikiId)) { off(); resolve(); } });
     });
+  }
+  private _parkedOn(wikiId: string): boolean {
+    return this.has(wikiId) && [...this._pendingWikiVerbs.values()].some((p) => p.key === wikiId);
   }
 
   /**
@@ -1057,12 +1126,13 @@ export class VesselIslandPoolCore {
    * bound and terminated the worker, the second would wait out a second bound for an ack no island stood
    * to give.
    */
-  unmountWiki(wikiId: string): Promise<IslandEnd> {
+  /** `why` names the reason each port's holder hears. */
+  unmountWiki(wikiId: string, why: PortGoneReason = "island-down"): Promise<IslandEnd> {
     const inFlight = this._ending.get(wikiId);
     if (inFlight) return inFlight;
     const slot = this._slots.get(wikiId);
     if (!slot || slot.temperature === "anu") return Promise.resolve({ wikiId, acked: true });
-    const ending = this._unmountOnce(wikiId, slot).finally(() => { this._ending.delete(wikiId); });
+    const ending = this._unmountOnce(wikiId, slot).finally(() => { this._ending.delete(wikiId); this._tellPortsGone(wikiId, why); });
     this._ending.set(wikiId, ending);
     return ending;
   }
@@ -1072,7 +1142,6 @@ export class VesselIslandPoolCore {
     // The island takes no placement from here on: a verb placed after its settle would write past what
     // `settled` vouches for.
     workerSlot.closing = true;
-    this._portDoor.releaseScope(wikiId);
     // ONLY A SETTLE THIS TEARDOWN DRAWS COUNTS. An island that settled earlier and wrote again leaves here
     // unsettled unless it asks afresh, so `settled` never vouches for a write the owner may lack.
     if (workerSlot.surface) {
@@ -1105,6 +1174,8 @@ export class VesselIslandPoolCore {
       this._waitsMoved();
     }
 
+    // The ports leave after the handshake: a write that settled in it reaches its page first.
+    this._releasePorts(wikiId);
     // The scoped view closes with its island: the leg stands down and every gate refuses from here on.
     workerSlot.surface?.view.close();
     workerSlot.mainPort.close();
@@ -1138,7 +1209,7 @@ export class VesselIslandPoolCore {
     try {
       await Promise.allSettled([...this._activating.values()]);
       for (const slot of this._slots.values()) {
-        if (slot.temperature === "wela") teardowns.push(this.unmountWiki(slot.wikiId));
+        if (slot.temperature === "wela") teardowns.push(this.unmountWiki(slot.wikiId, "vessel-closing"));
       }
       settled = await Promise.allSettled(teardowns);
     } finally {
@@ -1157,12 +1228,26 @@ export class VesselIslandPoolCore {
 
   // ── Wiki-scope job dispatch ──────────────────────────────────────────────────
 
-  /** Place a wiki-scope job into a live island and await the result. */
+  /** Place a wiki-scope job into a live island and await the result. While the wiki's seat moves, the job waits for the new island. */
   placeWikiVerb(
     wikiId: string,
-    opts: { verb: string; args: Record<string, unknown>; requestedBy: string; targets?: string[]; batchMode?: string; asker?: Hand },
+    opts: WikiVerbPlacement,
     session?: PlacingSession,
   ): Promise<Record<string, unknown>> {
+    const call = currentCall();
+    const move = this._moves.get(wikiId);
+    if (!move) return this._placeVerbNow(wikiId, opts, session, call);
+    this._heldCalls.set(wikiId, (this._heldCalls.get(wikiId) ?? 0) + 1);
+    this._waitsMoved();
+    return move.then(() => {
+      const others = this._heldCalls.get(wikiId)! - 1;
+      if (others > 0) this._heldCalls.set(wikiId, others); else this._heldCalls.delete(wikiId);
+      this._waitsMoved();
+      return this._placeVerbNow(wikiId, opts, session, call);
+    });
+  }
+
+  private _placeVerbNow(wikiId: string, opts: WikiVerbPlacement, session: PlacingSession | undefined, call: ReturnType<typeof currentCall>): Promise<Record<string, unknown>> {
     const slot = this._placeable(wikiId, session);
     if (typeof slot === "string") return Promise.reject(new Error(`[vessel-pool] ${slot} for ${wikiId}`));
     const requestId = crypto.randomUUID();
@@ -1170,7 +1255,6 @@ export class VesselIslandPoolCore {
     return new Promise<Record<string, unknown>>((resolve, reject) => {
       // The verb ends on the island's answer, its unmount (a lease that dropped), or its exit or error (`_failParkedVerbs`);
       // no timer answers for a verb running long on a live island.
-      const call = currentCall();
       this._pendingWikiVerbs.set(requestId, { key: wikiId, resolve, reject, ...(call !== undefined ? { call } : {}) });
       this._waitsMoved();
       worker.post(mkWikiPlaceVerb({ ...opts, requestId }));
@@ -1192,6 +1276,7 @@ export class VesselIslandPoolCore {
       if (parked >= 0) parts[parked] = words; else parts.push(words);
       out.set(pending.key, parts);
     }
+    for (const [wikiId, count] of this._heldCalls) out.set(wikiId, [...out.get(wikiId) ?? [], `${count} call${count === 1 ? "" : "s"} held for its new island`]);
     return [...out].map(([wikiId, parts]) => ({ wikiId, waitsOn: parts.join("; ") }));
   }
 
@@ -1361,7 +1446,7 @@ export class VesselIslandPoolCore {
    *  resolve never clobbers a live grain's retained spec. */
   registerSpec(wikiId: string, spec: WikiMountSpec, opts: { pinned?: boolean } = {}): void {
     if (this._mountSpecs.has(wikiId)) return;
-    this._mountSpecs.set(wikiId, { spec, pinned: opts.pinned ?? false });
+    this._keepSpec(wikiId, { spec, pinned: opts.pinned ?? false });
   }
 
   // ── Private ───────────────────────────────────────────────────────────────────
@@ -1547,10 +1632,21 @@ export class VesselIslandPoolCore {
         console.error(`[vessel-pool] island fault for ${wikiId}: ${(raw as { error: string }).error}`);
       }
     });
-    worker.onExit?.((why) => this._failParkedVerbs(wikiId, why));
+    // AN EXIT OR ERROR SPEAKS FOR ITS OWN ISLAND ALONE: a worker's exit can arrive after its successor stands under the same id.
+    // A closing island's own teardown rejects its calls and tells its ports.
+    const serves = (): boolean => { const slot = this._slots.get(wikiId); return slot?.temperature === "wela" && slot.worker === worker && !slot.closing; };
+    worker.onExit?.((why) => {
+      if (!serves()) return;
+      this._failParkedVerbs(wikiId, why);
+      this._releasePorts(wikiId);
+      this._tellPortsGone(wikiId, "island-failed");
+    });
     worker.onError((err) => {
-      this._failParkedVerbs(wikiId, `error: ${err.message}`);
-      this._portDoor.releaseScope(wikiId);
+      if (serves()) {
+        this._failParkedVerbs(wikiId, `error: ${err.message}`);
+        this._releasePorts(wikiId);
+        this._tellPortsGone(wikiId, "island-failed");
+      }
       // A SESSION ISLAND THAT ERRED LEAVES THE HOUSE (road `P26`): its scoped view closes, so its leg's arrival unseats and
       // no gone island reads as standing in the arrival table.
       const erred = this._slots.get(wikiId);

@@ -20,7 +20,7 @@ import { holdDaemonVm, DaemonRestarting, KAPAE_EMERGENCY_REASON, type DaemonVmHo
 
 import { pagePortGrant } from "./page-port-grant.js";
 import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
-import type { PortIslandToVesselMsg } from "@lararium/mesh/record-port";
+import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { VesselRestState } from "@lararium/mesh/vessel-island-pool-core-door";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
 import { openRepo, type Repo }               from "@lararium/mesh/automerge-repo";
@@ -426,7 +426,7 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
    */
   onDaemonIsland?: (island: { waits(): string | null; onWaits(fn: (waits: string | null) => void): () => void; dispose(why?: string): void }) => void;
   portPolicy?: PortPolicy;
-  onPortMessage?: (binding: string, islandKey: string, msg: PortIslandToVesselMsg) => void;
+  onPortMessage?: (binding: string, islandKey: string, msg: PortHolderMsg) => void;
   idbName?:        string;
   /** The Web Locks host the one-holder-per-store law rides; the platform's own when omitted (the test door). */
   locks?:          LockHost | null;
@@ -1690,7 +1690,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     } else {
       // The daemon's own engine of the wiki closes beside the mount; a restarting island holds none.
       try { daemon.placeVerb({ verb: "wiki-engine-drop", args: { wiki }, requestedBy: "promote", origin: "channel" }); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; }
-      await vmManager.unmountWiki(wiki);
+      await vmManager.unmountWiki(wiki, "island-reloading");
       const refused = activationRefusal(await wikiActivation.ensureActive(wiki));
       if (refused !== null) throw new Error(`reload ${wiki}: the wiki did not come back: ${refused}`);
     }

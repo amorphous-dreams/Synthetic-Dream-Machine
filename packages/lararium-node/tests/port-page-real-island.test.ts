@@ -8,7 +8,7 @@ import { ENGINE_CORE_ID, emptyLarDoc, type LarDoc } from "@lararium/mesh/base-do
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { wikiUri } from "@lararium/mesh/lar-uris";
-import { type PortIslandToVesselMsg } from "@lararium/mesh/record-port";
+import { type PortHolderMsg } from "@lararium/mesh/record-port";
 import { resolveSurfaceRecipe } from "../../lararium-mesh/src/surface-recipe.js";
 import { casDirForStorage, readCasBlobFromFs } from "../src/node-cas.js";
 import { VesselIslandPool } from "../src/vessel-island-pool.js";
@@ -45,7 +45,7 @@ describe("page port on the real island kernel", () => {
     });
     if (!verdict.ok) throw new Error(`${verdict.refusal}: ${verdict.detail}`);
     let edits = false;
-    const received: PortIslandToVesselMsg[] = [];
+    const received: PortHolderMsg[] = [];
     const waiting: Array<() => void> = [];
     const pool = new VesselIslandPool({ caps: {},
       workerScriptUrl: ISLAND_JS, mainRepo: repo, storageRoot: cas.storageDir, cidDir: cas.cidDir,

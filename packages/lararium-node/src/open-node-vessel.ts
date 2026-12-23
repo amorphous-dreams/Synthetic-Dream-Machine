@@ -162,7 +162,7 @@ import { makeEdgeShadowRing, ringDyadDoor, type EdgeShadowRing } from "./edge-sh
 import { floorShadowRing } from "./floor-fleet-lanes.js";
 import type { JoinedFaceAuth } from "@lararium/mesh/island-protocol";
 import { type WikiActivationCap, activationRefusal } from "@lararium/mesh/wiki-activation";
-import type { PortIslandToVesselMsg } from "@lararium/mesh/record-port";
+import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
 import type { DocCensusReading, DocRef } from "@lararium/mesh/doc-census";
 import type { HeldSaves } from "@lararium/mesh/sealed-doc-store";
@@ -580,7 +580,7 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
    */
   readonly shoreLog?: Pick<VesselLogSink, "attach" | "replay">;
   portPolicy?: PortPolicy;
-  onPortMessage?: (binding: string, islandKey: string, msg: PortIslandToVesselMsg) => void;
+  onPortMessage?(binding: string, islandKey: string, msg: PortHolderMsg): void;
   storageDir: string;
   wss:        WebSocketServer;
   catalogUrl?: string | null;
@@ -2958,7 +2958,7 @@ async function prepareNodeBootOn(
     } else {
       // The daemon's own engine of the wiki closes beside the mount; a restarting island holds none.
       try { daemonVm.placeVerb({ verb: "wiki-engine-drop", args: { wiki }, requestedBy: "promote", origin: "channel" }); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; }
-      await vmManager.unmountWiki(wiki);
+      await vmManager.unmountWiki(wiki, "island-reloading");
       // The grain stays wela in the collector across its own reload, so a touch hydrates nothing: the pool re-mounts it from its
       // retained spec, reading its promoted set afresh; a grain the pool never retained wakes through activation.
       if (await vmManager.ensureWiki(wiki)) return;

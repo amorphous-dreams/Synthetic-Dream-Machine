@@ -51,7 +51,14 @@ export interface PortGrant {
 }
 
 export interface PortMsg_Lease { type: typeof PORT_LEASE; portId: string; grant: PortGrant }
-export interface PortMsg_Gone { type: typeof PORT_GONE; portId: string }
+/**
+ * Why an island's port left its holder: `island-remounted` (the wiki stands again on a moved seat, so a fresh open lands),
+ * `island-cooled` (the vessel freed it; a reference wakes it), `island-reloading`, `island-failed` (it exited on its own),
+ * `island-down` (it left and stands nowhere now), `wiki-retired`, `vessel-closing`.
+ */
+export type PortGoneReason = "island-remounted" | "island-cooled" | "island-reloading" | "island-failed" | "island-down" | "wiki-retired" | "vessel-closing";
+/** A port ended: to the island, its holder left; to the holder, the island left, and `reason` names why. */
+export interface PortMsg_Gone { type: typeof PORT_GONE; portId: string; reason?: PortGoneReason }
 
 /** A record as the port carries it: fields at the width, the fields left unprojected named in `omitted`. */
 export interface PortWireRecord {
@@ -200,6 +207,8 @@ export interface PortMsg_Answer {
 }
 
 export type PortVesselToIslandMsg = PortMsg_Open | PortMsg_Write | PortMsg_Ask | PortMsg_Presence | PortMsg_Close | PortMsg_Ack | PortMsg_Widen | PortMsg_Lease | PortMsg_Gone;
+/** What a port's holder hears: its island's own answers, and the vessel's word that the island left. */
+export type PortHolderMsg = PortIslandToVesselMsg | PortMsg_Gone;
 export type PortIslandToVesselMsg = PortMsg_Boot | PortMsg_Snapshot | PortMsg_Changes | PortMsg_Reset | PortMsg_Written | PortMsg_Answer | PortMsg_Presence;
 
 // ── Readers ─────────────────────────────────────────────────────
