@@ -38,7 +38,9 @@ export type FoundingPour =
 export async function pourFoundedFace(index: number, send: typeof sendCustodyFrame = sendCustodyFrame, land: () => Promise<unknown> = landHouseholdShares): Promise<FoundingPour> {
   const census = await send({ op: "census" });
   const worn = typeof census?.["worn"] === "number" ? census["worn"] as number : null;
-  const first = await send({ op: "wear", face: index, yes: true, settle: true });
+  // THE POUR NAMES THE FACE IT RETURNS TO, so the vessel holds a write that names no place until that face wears again (`pour-mount`).
+  const returns = worn !== null && worn !== index ? { returns: worn } : {};
+  const first = await send({ op: "wear", face: index, yes: true, settle: true, ...returns });
   if (first === null) return { poured: false, why: "the vessel stopped answering" };
   if (first["status"] === "error") return { poured: false, why: typeof first["errorMessage"] === "string" ? first["errorMessage"] : "the wear refused" };
   if (typeof first["switchRefused"] === "string") return { poured: false, why: first["switchRefused"] };
@@ -65,7 +67,7 @@ export async function pourFoundedFace(index: number, send: typeof sendCustodyFra
       }
       catch (error) { failures.push(`household share landing: ${error instanceof Error ? error.message : String(error)}`); }
       if (failures.length === 0) {
-        const again = await send({ op: "wear", face: index, yes: true, settle: true });
+        const again = await send({ op: "wear", face: index, yes: true, settle: true, ...returns });
         if (again === null) failures.push("settled wear after household share landing: the vessel stopped answering");
         else if (again["status"] === "error" || typeof again["switchRefused"] === "string") failures.push(`settled wear after household share landing: ${again["switchRefused"] ?? again["errorMessage"] ?? "the wear refused"}`);
         else there = again;

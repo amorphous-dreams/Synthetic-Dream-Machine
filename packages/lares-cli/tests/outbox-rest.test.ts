@@ -172,6 +172,7 @@ describe("a not-yet waits, and old words never land over new", () => {
   it.each([
     "vessel-stops: the vessel (pid 7) on this store stops — run again once it has gone",
     "vessel-composing: the vessel recomposes — run again",
+    "mount-pours: the stand pours another face and returns to h1",
     "request-abandoned: this vessel already refused request r before dispatch — mint a fresh request id",
   ])("a letter that meets a vessel between two standings waits for the next one, never held: %s", async (error) => {
     const made = enqueue(whole("a"), { hand: "cli", why: "w" }).entry;

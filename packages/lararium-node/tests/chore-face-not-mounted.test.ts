@@ -7,7 +7,7 @@
  * Reads keep their path, and a place tiddler acts as the place.
  */
 import { CHORE_FREE_VERBS } from "../src/chore-face.js";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -62,7 +62,7 @@ const cleanups: Array<() => Promise<void> | void> = [];
 afterEach(async () => { for (const c of cleanups.splice(0).reverse()) await c(); });
 
 /** A seat whose daemon mounts h0 and whose holder lends {h0, h1}; a session's `faceRef` (`h<N>`) names the face it wears. */
-async function stand(lane: { readonly faceDark?: (face: number) => string | null; readonly acts?: string[]; readonly composed?: readonly number[]; readonly signers?: SessionSignBook; readonly faceLife?: FaceLives; readonly visitVerbs?: ReadonlySet<string>; readonly hold?: ReadonlySet<string>; 
+async function stand(lane: { readonly faceDark?: (face: number) => string | null; readonly pourReturns?: number; readonly acts?: string[]; readonly composed?: readonly number[]; readonly signers?: SessionSignBook; readonly faceLife?: FaceLives; readonly visitVerbs?: ReadonlySet<string>; readonly hold?: ReadonlySet<string>; 
   readonly output?: (o: { verb: string; args: Record<string, unknown> }) => Record<string, unknown>; readonly petnames?: ReadonlyArray<readonly [number, string]> } = {}) {
   const repo = new Repo({ sharePolicy: async () => true });
   const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
@@ -81,6 +81,7 @@ async function stand(lane: { readonly faceDark?: (face: number) => string | null
   front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
     switchActs: { write: async () => {} },
     mountOrdinal: () => 0,
+    ...(lane.pourReturns !== undefined ? { pourReturns: () => lane.pourReturns! } : {}),
     litOrdinals: async () => [0, 1],
     ...(lane.composed ? { composedOrdinals: () => lane.composed!, siblingFaceOf: (presenter: string) => presenter === "verified-h1" && lane.composed!.includes(1) ? "atom-h1" : undefined } : {}),
     ...(lane.signers ? { signers: lane.signers } : {}),
@@ -592,4 +593,31 @@ test("CONTROL (visit through call): a call with no target, or targeting the worn
   expect(await v.peer.ask({ op: "session:call", ...env, requestId: "call-worn", verb: "call", args: CALL_GET("h0") }))
     .toMatchObject({ status: "done" });
   expect(v.placed.map((p) => p.requestId).length).toBe(2);
+});
+
+describe("a pour borrows the mount, never the reader's here (kina/a-warm-up-write-wears-the-keeps-face)", () => {
+  const put = (title: string, more: Record<string, unknown> = {}) => ({ verb: "call", args: { verb: "put", params: { title, text: "x", ...more } }, requestedBy: "0xhand" });
+
+  test("RED: while a pour holds h0 and returns to h1, a put with a blank address refuses mount-pours on both roads, naming h1; nothing places", async () => {
+    const v = await stand({ pourReturns: 1 });
+    for (const title of ["lar:///ha.ka.ba/notes", "Room 4", "lar://default/ha.ka.ba/notes"]) {
+      const reply = await v.oneShot(put(title));
+      expect(reply, title).toMatchObject({ status: "error", refusal: { reason: "mount-pours" } });
+      expect(String(reply["errorMessage"])).toMatch(/^mount-pours: .*h1/);
+    }
+    expect(await v.oneShot({ verb: "call", args: { verb: "lar:///engine.msg.lands", params: { to: "pueo", note: "x" } }, requestedBy: "0xhand" })).toMatchObject({ refusal: { reason: "mount-pours" } });
+    const env = await v.open("h0");
+    expect(await v.peer.ask({ op: "session:call", ...env, requestId: "pours", verb: "tiddler-put", args: MEME })).toMatchObject({ kind: "session:refused", refusal: "mount-pours" });
+    expect(v.placed).toEqual([]);
+  });
+
+  test("CONTROL: a write that names its place, and a read, run through the pour; with no pour the blank put places", async () => {
+    const v = await stand({ pourReturns: 1 });
+    for (const title of ["lar://forge/ha.ka.ba/notes", "lar://engineer@/ha.ka.ba/notes", "engineer:lar:///ha.ka.ba/notes"]) expect((await v.oneShot(put(title)))["refusal"], title).toBeUndefined();
+    expect((await v.oneShot({ verb: "tiddler-get", args: { recipe: "default", title: "T" }, requestedBy: "0xhand" }))["refusal"]).toBeUndefined();
+    expect(v.placed).toHaveLength(4);
+    const calm = await stand();
+    expect((await calm.oneShot(put("lar:///ha.ka.ba/notes")))["refusal"]).toBeUndefined();
+    expect(calm.placed).toHaveLength(1);
+  });
 });

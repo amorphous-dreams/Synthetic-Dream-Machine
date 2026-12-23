@@ -201,9 +201,9 @@ export function rest(intent: OutboxIntent, opts: { readonly hand: string; readon
 
 const freshRequestId = (): string => `outbox-${randomUUID()}`;
 
-/** The refusals that read "not yet": the house seats its wikis or its composition still, this vessel lets go of the store before the act ran,
+/** The refusals that read "not yet": the house seats its wikis or its composition still, a pour borrows the mount, this vessel lets go of the store before the act ran,
  *  or the caller hung up before it ran. */
-export const notYet = (message: string): boolean => /(^|\W)(wiki-unreached|vessel-composing|vessel-stops|request-abandoned):/.test(message);
+export const notYet = (message: string): boolean => /(^|\W)(wiki-unreached|vessel-composing|mount-pours|vessel-stops|request-abandoned):/.test(message);
 
 /** The title a whole-page put replaces, or null where the intent is no such write (an append, a create, another verb, a line). */
 function wholePutTitle(intent: OutboxIntent): string | null {
