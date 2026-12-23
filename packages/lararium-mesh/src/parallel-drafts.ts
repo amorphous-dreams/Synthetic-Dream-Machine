@@ -36,8 +36,8 @@
  * A REMOVAL surfaces beside these (`AutomergeDocStore`): a hand that removed a field a concurrent writer
  * set leaves no conflict op, so the store raises the hand's record without the field as one draft whose
  * `lar-conflict-removed` names the removed fields; none of them reads live.
- * WORDS A DELETE NEVER SAW surface beside these too (`AutomergeDocStore`, `_surfaceUnseen`): the whole record, `<who>` followed by a digest of
- * its words, so every device that held them names one draft.
+ * WORDS A DELETE NEVER SAW surface beside these too (`AutomergeDocStore`, `_surfaceUnseen`): the whole record as
+ * `Draft of '<title>' #<digest>`, the digest of the delete that took it and its words, so every device that held them names one draft.
  * `<who>` reads the actor's own `modifier` value when it wrote one, else the actor id; colliding names
  * gain actor and operation identity so titles remain unique even for one actor.
  */
@@ -54,7 +54,7 @@ export interface ParallelDraftsChange {
   readonly title:  string;
   readonly bag:    string | undefined;
   readonly drafts: readonly LarTiddlerRecord[];
-  /** The drafts' titles name their words, so a draft that already stands under one, closed ones included, holds them: a reader leaves it as it is. */
+  /** The drafts' titles name their words and the delete that took them, so a draft that already stands under one, closed ones included, holds them: a reader leaves it as it is. */
   readonly namesWords?: true;
 }
 
@@ -93,6 +93,9 @@ export function parallelDraftTitle(title: string, who: string): string {
 
 /** Who a hearth's own draft names: the hand, and the hearth it moved at, so two hearths that stood apart never write one title. A place with no face lit holds no draft layer and names the hand alone. */
 export const handAt = (hand: string, hearth: string | undefined): string => hearth ? `${hand} at ${hearth}` : hand;
+
+/** The draft of words a delete never saw: `digest` names that delete and the words, and the writer stands in its `modifier` alone. */
+export const unseenDraftTitle = (title: string, digest: string): string => `Draft of '${title}' #${digest}`;
 
 /** The modifier a draft's own side read, kept by title and first op (an op id names one change for good), so a repeat surfacing builds no second view. */
 const MODIFIER_SEEN = new Map<string, string | null>();

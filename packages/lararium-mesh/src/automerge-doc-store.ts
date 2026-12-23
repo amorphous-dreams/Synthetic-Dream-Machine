@@ -33,7 +33,7 @@ import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
 import { MemeProvider } from "./meme-provider.js";
 import type { LarDoc } from "./base-doc.js";
-import { parallelDraftTitle, readParallelDrafts, readsParallelDrafts, type ParallelDraftsChange } from "./parallel-drafts.js";
+import { parallelDraftTitle, unseenDraftTitle, readParallelDrafts, readsParallelDrafts, type ParallelDraftsChange } from "./parallel-drafts.js";
 import { headsEqual } from "./wiki-recipe.js";
 import { plainField, plainRecord, plainValue, storedDeleted, type StoredLarRecord, ownEntry, hasOwnEntry } from "./stored-value.js";
 import { storedRecord } from "./stored-record.js";
@@ -363,7 +363,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
    * record they saw reads otherwise (stamps aside), the record held here is raised whole as one draft; the delete stands.
    *
    * The history gets read only here: a wave that drops no record this store holds decodes nothing. Every device that held the same words
-   * raises the same draft under the same title, for the title names the words.
+   * raises one title, for it names the delete that took them (the lowest hash of several) and the words; the same words lost to a later delete
+   * take a title of their own.
    */
   private _surfaceUnseen(titles: Iterable<unknown>, before: LarDoc | undefined, since?: readonly string[]): void {
     const after = this.handle.doc();
@@ -395,11 +396,10 @@ export class AutomergeDocStore implements LarTiddlerStore {
         for (const change of unseen) if (last === null || change.startOp > last.startOp || (change.startOp === last.startOp && change.actor > last.actor)) last = change;
       }
       if (last === null) continue;
-      const modifier = (record.tiddler as Record<string, unknown>)["modifier"];
-      const who = typeof modifier === "string" && modifier !== "" ? modifier : last.actor;
+      const took = drops.map((drop) => drop.hash!).sort()[0]!;
       const draft: LarTiddlerRecord = Object.freeze({ tiddler: Object.freeze({
         ...(plainValue(record.tiddler) as Record<string, unknown>),
-        title: parallelDraftTitle(title, `${who} #${sha256HexSync(_wordsOf(record)).slice(0, 8)}`),
+        title: unseenDraftTitle(title, sha256HexSync(`${took}\n${_wordsOf(record)}`).slice(0, 8)),
         "draft.of": title,
         "draft.title": title,
         "lar-conflict-actor": last.actor,

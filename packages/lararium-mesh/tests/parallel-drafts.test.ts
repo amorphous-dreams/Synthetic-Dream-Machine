@@ -257,6 +257,18 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     expect(new Set(raised.map((d) => JSON.stringify(d.tiddler))).size).toBe(1);
   });
 
+  test("two devices whose copies differ in stamps alone name one title, and the writer stands as a field", async () => {
+    const { a, ha } = twoPeers();
+    await a.put(rec("base", "Root"), origin);
+    const [phone, studio] = [new Repo({ network: [] }).clone(ha), new Repo({ network: [] }).clone(ha)];
+    await a.put(rec("done", "Alice", "20261005000000001"), origin);
+    await new AutomergeDocStore(studio, "bag-a").put(rec("done", "Bob", "20261005000000002"), origin);
+    await del(new AutomergeDocStore(phone, "bag-a"), phone);
+    const raised = [ha, studio].flatMap((handle) => { const got: LarTiddlerRecord[] = []; new AutomergeDocStore(handle, "bag-a").onParallelDrafts((c) => { got.push(...c.drafts); }); handle.merge(phone); return got; });
+    expect(raised.map((d) => d.tiddler.modifier)).toEqual(["Alice", "Bob"]);
+    expect(new Set(raised.map((d) => d.tiddler.title)).size).toBe(1);
+  });
+
   test("different words take different titles", async () => {
     const [one, two] = [await meet([save("one")], [del]), await meet([save("two")], [del])];
     expect(one.raised[0]!.tiddler.title).not.toBe(two.raised[0]!.tiddler.title);

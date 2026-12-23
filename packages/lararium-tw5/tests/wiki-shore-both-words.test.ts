@@ -141,6 +141,16 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     expect([late.says(X), late.kept(X)]).toEqual([null, []]);
   });
 
+  test("a page made again with the same words and lost again comes back again, though the first draft was closed", async () => {
+    const s = await shore({ working: [{ title: X, text: "todo" }] });
+    for (const round of [1, 2]) {
+      await s.peer("working", theirDelete, async () => { s.type(X, "done"); await s.rest(); });
+      expect([round, s.says(X), s.kept(X)]).toEqual([round, null, ["done"]]);
+      s.wiki.deleteTiddler(s.wiki.filterTiddlers(`[draft.of[${X}]]`)[0]!); await s.rest();
+      s.lay({ title: X, text: "todo" }); await s.rest();
+    }
+  });
+
   test("where the store refuses this one, then another's lands, keep both: at its next answer, or in the layer that still answers", async () => {
     for (const answers of [true, false]) {
       const s = await shore({ working: [{ title: X, text: "old" }] });
