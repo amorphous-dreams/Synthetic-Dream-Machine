@@ -3569,6 +3569,9 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     if (named !== null && named !== "kapae" && named !== "reveal") {
       throw new VerbRefusal("delete-mode-unknown", `delete-mode-unknown: args.mode reads "kapae" (a tombstone that keeps a lower layer's record of the title hidden) or "reveal" (the topmost record retracts and the one beneath surfaces); got "${named}". Name none for a plain delete.`);
     }
+    // A DELETE THIS LAYER ALREADY CARRIES MOVES NOTHING: another face's delete names its votum in the change (`leaveMark`), so a replay spares what stands there since.
+    const mark = leaveMark(args);
+    if (mark !== undefined && await opts.composite.storeForBag(anchor.bag)?.carriesMessage?.(mark)) return { recipe: anchor.recipe, title, decision: "absent", tombstoned: [], retracted: [], already: mark };
     const wiki = anchor.engine.wiki;
     const standing = wiki.tiddlerExists(title) ? wiki.getTiddler(title) : undefined;
     if (!standing) return await retractBareKapae(opts, anchor, args, ctx, title, named);
@@ -3664,14 +3667,14 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     // record, the shore routes the removal over the wiki's own recipe stack as a hand's delete routes, and the projection
     // mirrors what the wiki then holds. The door reads no layer's flags here, and moves no other record: a stream entry
     // leaves alone, and the chain rule (a stream burns whole or from an end) lives in o-takiage.
-    if (named === null && read.position === "plain") {
+    if (named === null && read.position === "plain" && mark === undefined) {
       wikiWearsNext(opts.tw5, title, wornOrigin(ctx.worn).face, actOf(ctx));
       if (leftAt) wikiLandsAt(opts.tw5, title, anchor.bag, leftAt);
       wiki.deleteTiddler(title);
       return removed;
     }
 
-    // A NAMED MODE OR A FAMILY ACT chooses per layer: each layer's members leave the wiki in one turn, and the shore lands them as ONE
+    // A NAMED MODE, A FAMILY ACT OR A MARKED DELETE chooses per layer: each layer's members leave the wiki in one turn, and the shore lands them as ONE
     // change (tombstones and retracts together). A record no layer holds leaves through the live wiki, as a hand's delete.
     const perBag = new Map<string, { tombstones: string[]; retracts: string[] }>();
     const byHand: string[] = [];
@@ -3679,11 +3682,12 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       if (entry.act !== "tombstone" && entry.act !== "retract") continue;
       if (entry.bag === null || (entry.holds?.length ?? 0) === 0 || !opts.composite.hasWritableBag(entry.bag)) { byHand.push(entry.title); continue; }
       const group = perBag.get(entry.bag) ?? { tombstones: [], retracts: [] };
-      (entry.act === "tombstone" ? group.tombstones : group.retracts).push(entry.title);
+      (entry.act === "tombstone" || (over !== null && entry.title === title) ? group.tombstones : group.retracts).push(entry.title);
       perBag.set(entry.bag, group);
     }
     for (const [landing, group] of perBag) {
-      await wikiLandsWhole(opts.tw5, { act: actOf(ctx), ...wornOrigin(ctx.worn), bag: landing, puts: [], leaves: [...group.tombstones, ...group.retracts], retracts: group.retracts });
+      await wikiLandsWhole(opts.tw5, { act: actOf(ctx), ...wornOrigin(ctx.worn), bag: landing, puts: [], leaves: [...group.tombstones, ...group.retracts], retracts: group.retracts,
+        ...(mark !== undefined ? { message: mark } : {}) });
     }
     for (const member of byHand) { wikiWearsNext(opts.tw5, member, wornOrigin(ctx.worn).face, actOf(ctx)); wiki.deleteTiddler(member); }
     return removed;

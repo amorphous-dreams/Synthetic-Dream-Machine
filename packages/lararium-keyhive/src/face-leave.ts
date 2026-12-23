@@ -41,17 +41,19 @@ export function leaveAct(face: string, ctx: { readonly invocation?: { readonly r
 /**
  * The arguments the holder's own door verb takes off an admitted votum. THE DOOR NAMES THE VOTUM A LEAVE RUNS: a leave (it names its
  * sender, `leftBy`) carries this votum's id, set here and nowhere else; an id a caller's args bring in drops, so no one fences another's
- * record by naming its id. A run that meets its own id in the layer lands nothing twice. A RENAME RUNS IN THE HOLDER'S ENGINE: the bag
- * its vower signed names the wiki, and the engine's own relink reads the whole of it, so the wiki rides in the bag's place.
+ * record by naming its id. A run that meets its own id in the layer lands nothing twice. A RENAME, AND A DELETE THAT NAMES ITS `mode`,
+ * RUN IN THE HOLDER'S ENGINE: the bag the vower signed names the wiki, so the wiki rides in the bag's place. The engine's relink reads the
+ * whole of it, and its `reveal` takes a record, or a bare kāpae, to absent. A delete naming no mode stays on the layer's own road and
+ * raises a kāpae: a sibling's engine leaves the kahua stage and the daemon document unread, and either may hold the title.
  */
 export function doorArgsOfVotum(verb: string, paid: Readonly<Record<string, unknown>>, votum: string): Record<string, unknown> {
   const { leftId: _callerLeftId, ...said } = paid;
   const left = typeof said["leftBy"] === "string" && said["leftBy"] !== "" ? { ...said, leftId: votum } : said;
-  if (verb !== "tiddler-rename") return left;
+  if (verb !== "tiddler-rename" && !(verb === "tiddler-delete" && typeof said["mode"] === "string")) return left;
   const { bag, because: _because, ...move } = left;
   const wiki = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/working$/.exec(String(bag))?.[1];
-  // Any other layer names no wiki whose engine writes there, so the bag rides on and the rename refuses it by name.
-  return wiki === undefined ? { ...move, bag } : { ...move, recipe: wiki === DAEMON_WIKI_SLUG ? "default" : wiki };
+  // Any other layer names no wiki whose engine writes there: the bag rides on, a rename refuses it by name, and a delete takes that one layer.
+  return wiki === undefined ? (verb === "tiddler-delete" ? left : { ...move, bag }) : { ...move, recipe: wiki === DAEMON_WIKI_SLUG ? "default" : wiki };
 }
 
 /** What one crossing answers: landed, owed (the receiving door has not settled it yet), or refused with the drain's words. */

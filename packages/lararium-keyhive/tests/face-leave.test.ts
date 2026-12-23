@@ -486,10 +486,12 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     expect(counts.get("rename New name"), "it lands once").toBe(1);
   });
 
-  test("a votum runs at the holder's own door: a rename names its wiki in the bag's place, a named wiki keeps its name, and a caller's own votum id drops", () => {
+  test("a votum runs at the holder's own door: a rename and a delete naming its mode name their wiki in the bag's place, a named wiki keeps its name, and a caller's own votum id drops", () => {
     const args = { title: "A", to: "B", because: "sibling-lane", leftBy: "steward", leftId: "forged" };
     expect(doorArgsOfVotum("tiddler-rename", { ...args, bag: BAG }, "v1")).toEqual({ title: "A", to: "B", recipe: "default", leftBy: "steward", leftId: "v1" });
     expect(doorArgsOfVotum("tiddler-rename", { ...args, bag: "lar:///ha.ka.ba/wikis/garden/working" }, "v1")).toMatchObject({ recipe: "garden" });
+    expect(doorArgsOfVotum("tiddler-delete", { title: "A", mode: "reveal", bag: BAG, because: "sibling-lane", leftBy: "steward" }, "v1")).toEqual({ title: "A", mode: "reveal", recipe: "default", leftBy: "steward", leftId: "v1" });
+    expect(doorArgsOfVotum("tiddler-delete", { title: "A", bag: BAG, because: "sibling-lane", leftBy: "steward" }, "v1"), "no mode: the layer's own road").toMatchObject({ bag: BAG, because: "sibling-lane", leftId: "v1" });
     expect(doorArgsOfVotum("tiddler-put", { title: "A", bag: BAG, leftId: "forged" }, "v1")).toEqual({ title: "A", bag: BAG });
   });
 });

@@ -16,7 +16,7 @@
  * Every answer the walk reads prints as a `[walk]` line. SKIPS LOUDLY when the built CLI or vessel stands absent. Staged only.
  */
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { openStaged, awaitRendezvous, foundStagedHearth, stageDir, type CliResult, type LarInstance } from "../harness/instance.js";
 
@@ -59,7 +59,14 @@ const read1 = (name: string) => bound(`get ${name}`, lar.cli(["get", `title=lar:
 /** The base a put hands back: the heads the layer stood at once it landed (a write lands at the heads it read). */
 const headsIn = (r: CliResult): string => { const m = /base: (heads:[\w,]+)/.exec(said(r)); if (!m) throw new Error(`no base in: ${said(r)}`); return m[1]!; };
 const own = (name: string, words: string, create: boolean) => bound(`h1 puts ${name}`, lar.cli(["put", `title=lar:///${pageOf(name)}`, `text=${words}`, ...(create ? ["create=true"] : []), "json=false"]), 90_000);
-const del = (name: string, base?: string) => bound(`delete for engineer (${name})`, lar.cli(["delete", `title=engineer:lar:///${pageOf(name)}`, ...(base === undefined ? [] : [`base=${base}`]), "json=false"]), 90_000);
+const del = (name: string, base?: string, way?: string) => bound(`delete for engineer (${name})`, lar.cli(["delete", `title=engineer:lar:///${pageOf(name)}`, ...(base === undefined ? [] : [`base=${base}`]), ...(way === undefined ? [] : [`way=${way}`]), "json=false"]), 90_000);
+
+/** The files the engineer's mirror holds for a page, once they read as `want`: the page's own, its kāpae mark, or none. */
+const onDisk = async (name: string, want: readonly string[]): Promise<string[]> => {
+  const held = (): string[] => readdirSync(lar.root, { recursive: true, encoding: "utf8" }).filter((f) => f.includes("/engineer/") && f.includes(`owed-${name}-${PID}.`)).map((f) => f.slice(f.lastIndexOf(".")));
+  for (let tries = 0; tries < 60 && String(held()) !== String(want); tries++) await new Promise<void>((resume) => setTimeout(resume, 500));
+  return held();
+};
 
 describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
   beforeAll(async () => {
@@ -84,11 +91,16 @@ describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
     const words = `the engineer's page ${PID}`;
     const first = await own("d1", words, true);
     const read = headsIn(first);
+    expect(await onDisk("d1", [".tid"])).toEqual([".tid"]);
     await wear(0);
     const gone = await del("d1", read);
     say("h0 deletes through the visit", gone);
     expect(gone.code, said(gone)).toBe(0);
     expect(said(gone)).toMatch(/landed/);
+    // Two layers of a face nobody wears stand unread, so a delete naming no way leaves a mark; `way=reveal` lifts it.
+    expect(await onDisk("d1", [".kapae"])).toEqual([".kapae"]);
+    expect(said(await del("d1", undefined, "reveal"))).toMatch(/landed/);
+    expect(await onDisk("d1", []), "the reveal leaves nothing").toEqual([]);
     await wear(1);
     const back = await read1("d1");
     say("h1 reads the page", back);
