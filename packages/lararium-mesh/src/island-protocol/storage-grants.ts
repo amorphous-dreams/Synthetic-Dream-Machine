@@ -73,6 +73,9 @@ export interface IslandGrants {
    *  to the daemon island of a vessel that crosses to its own hearth. The daemon wiki's working slot mounts it. Absent/null:
    *  the slot stays this device's own. */
   hearthWorkingUrl?: string | null;
+  /** THE PLACE'S OWN DAEMON DOCUMENT, granted to the daemon island where the worn face brings another one: the floor's registry
+   *  rests here (`floor-registry`), so one place names one floor whatever face sits. Absent: the island's daemon document serves. */
+  placeDaemonUrl?: string | null;
   /** THE DAEMON ISLAND ANSWERS VERBS (`answer-home`): its answer store stands in its memory and hands each answer to the
    *  vessel's. Granted to the daemon island alone; absent on every wiki island. */
   answers?: true;

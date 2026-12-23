@@ -70,6 +70,8 @@ export interface IslandContext {
   /** The hearth's daemon working document the manifest granted (`IslandGrants.hearthWorkingUrl`, road entry `L4f`); the daemon
    *  wiki's working slot mounts it where it stands. */
   hearthWorkingUrl?: string | null;
+  /** The place's own daemon document where the worn face brings another one (`IslandGrants.placeDaemonUrl`); the floor's registry rests there. */
+  placeDaemonUrl?: string | null;
   /** The face the kahua stage folds under (its group and its grant); null or absent, the stage reads empty. */
   kahuaFace?: () => import("@lararium/mesh/kahua-stage-store").KahuaStageFace | null;
   /** Wakes the kahua layer's re-fold when the face's lineage moves under the running island (`liveKahuaFace`). */
