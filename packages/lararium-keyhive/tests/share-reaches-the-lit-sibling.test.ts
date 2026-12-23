@@ -35,7 +35,7 @@ describe("the share landing reaches a lit sibling", () => {
 
   test("W3 RED (static): the share landing closes the named wikis' engines, whose write slot a seat change leaves stale", () => {
     const verb = island.slice(island.indexOf('registry.register("share-apply"'), island.indexOf('registry.register("working-layer-seat"'));
-    expect(verb).toMatch(/await applyShares\(/);
-    expect(verb, "after the landing, before the answer, every named wiki's engine closes").toMatch(/await applyShares\([\s\S]*await namedWikiEngines\?\.dropAll\(\)[\s\S]*return \{ ok: true, \.\.\.applied/);
+    expect(verb).toMatch(/seatWatchOf\(ctx\)\.during\(\(\) => applyShares\(/);
+    expect(verb, "after the landing, before the answer, every named wiki's engine closes").toMatch(/applyShares\([\s\S]*await namedWikiEngines\?\.dropAll\(\)[\s\S]*return \{ ok: true, \.\.\.applied/);
   });
 });
