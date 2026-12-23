@@ -343,6 +343,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       },
       onTeardownWait: (wait) => { teardownWait = wait; waits.moved(); },
       onFrame: ofThisLight((frame) => { holdFrame(frame); surfaceFanout({ t: "frame", frame }); }),
+      onHome: ofThisLight(() => surfaceFanout({ t: "home" })),
       onControlResult: ofThisLight((surfaceId, result) => {
         const sender = controlSenders.get(result.eventId);
         controlSenders.delete(result.eventId);

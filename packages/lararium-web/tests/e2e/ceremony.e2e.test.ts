@@ -37,7 +37,7 @@
  *   K6b RED     THE CEREMONY REFUSES AN OPENER: a page script that opens the document itself, WITHOUT `noopener`, could read its
  *               field, so it refuses `ceremony-has-opener` before it paints one, for a reset ask and a vessel ask alike.
  *               CONTROL: the same ask, opened by the page's own button (no opener), stands its form.
- *   K7 RED      A LAPTOP, A PHONE AND NO NODE (lar:///ha.ka.ba/course/the-join-road): the phone joins the laptop's face, each file by
+ *   K7 RED      A LAPTOP, A PHONE AND NO NODE, THEN A WIKI OF ONE'S OWN (lar:///ha.ka.ba/course/the-join-road): the phone joins the laptop's face, each file by
  *               paste. The first passphrase warns that it locks the phone's browser too. The phone reloads before the answer and says
  *               a join waits; the notice's button leaves it with no ceremony. A fresh request's answer meets a declined unlock, and
  *               the way back stands on the floor. The notice finishes the join from there; that boot stops past the record's
@@ -604,5 +604,28 @@ test("K7 RED — a laptop, a phone and no node: the phone's join outlives a relo
     await stands(phone);
     assert.equal(await worn(), face, "the retry wears the laptop's face");
     assert.deepEqual(await waits(), []);
+
+    // A WIKI OF ONE'S OWN, AND NO NODE: the laptop names it in the console's list, writes a line there, reloads and finds it.
+    const pick = async (slug: string): Promise<void> => {
+      if (await laptop.locator("#mirror").getAttribute("data-lar-shown") === "mirror") { await openConsole(laptop); await laptop.locator("#summon-daemon").click(); }
+      await laptop.locator(`#projection [data-lares-wiki="${slug}"]`).click();
+      await laptop.waitForFunction((w) => document.querySelector("#projection-wiki")?.textContent === w && document.querySelector("#mirror")?.getAttribute("data-lar-shown") === "mirror", slug);
+      if (await laptop.locator("#lar-console-toggle").isChecked()) await laptop.locator("label.console-toggle").click();
+    };
+    await laptop.locator("#summon-daemon").click();
+    await laptop.locator("#projection .lares-wiki-new input").fill("garden");
+    await laptop.locator("#projection .lares-wiki-new-btn").click();
+    await pick("garden");
+    await laptop.locator('#mirror button[aria-label="new tiddler"]').first().click();
+    await laptop.locator("#mirror input.tc-titlebar").fill("First row");
+    await laptop.locator("#mirror .tc-tiddler-edit-frame .tc-tiddler-controls button").last().click();
+    await laptop.waitForFunction(() => (document.querySelector("#mirror") as unknown as { larMirrorQuiescent?: boolean }).larMirrorQuiescent === true);
+    await reloads(laptop, () => laptop.reload());
+    await stands(laptop);
+    await pick("garden");
+    await laptop.locator('#mirror input[type="search"]').first().fill("First row");
+    await laptop.locator("#mirror a", { hasText: "First row" }).first().waitFor();
+    await pick("lares");    // a wiki already awake paints again for the page that picks it
+    await pick("daemon");   // and the daemon's own line goes home
   } finally { await laptop.context().close(); await phone.context().close(); }
 });
