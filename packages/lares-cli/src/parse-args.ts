@@ -22,6 +22,8 @@
  * as written: the call door splits them itself (`splitCall`). The terminal's own params (TERMINAL_PARAMS) lift out of a call
  * line into flags, since they shape this process and never the carrier.
  */
+import { readSessionName } from "@lararium/tw5/breath-grammar";
+
 
 /**
  * THE GLOBAL PARAMS: the names every door line reads beside its carriers' own takes, each a flag (`json=true`). `json` picks
@@ -134,17 +136,14 @@ export interface ParsedArgs {
   readonly flags:      Readonly<Record<string, boolean>>;
 }
 
-/** A session's whole name, `<pet>:familiar/<a.b.c>`, as the hooks read it (`FAMILIAR`, lares-hear-core.mjs). */
-const SESSION_NAME = /^(?:lar:\/\/)?([a-z0-9][a-z0-9-]{0,62}):familiar(?:@[^\s/]+)?\/([a-z0-9-]+\.[a-z0-9-]+\.[a-z0-9-]+)$/;
-
 /**
  * A SPIRIT LINE TAKES THE NAME THE SESSION WEARS (lar:///ha.ka.ba/kina/the-wake-refuses-its-own-title): the pet and the bearing come
  * out of it here, ahead of every reader of the line. A `bearing=` beside it that names another stream refuses.
  */
 function sessionNamed(args: ParsedArgs): ParsedArgs {
-  const named = args.command === "spirit" ? SESSION_NAME.exec(args.positional[1] ?? "") : null;
+  const named = args.command === "spirit" ? readSessionName(args.positional[1] ?? "") : null;
   if (named === null) return args;
-  const [, pet, bearing] = named as unknown as [string, string, string];
+  const { pet, bearing } = named;
   const beside = args.options["bearing"];
   if (beside !== undefined && beside !== bearing) throw new ArgsError(`spirit-bearing-differs: the name says ${bearing} and bearing= says ${beside}; name one: lares spirit ${args.positional[0]} ${pet} bearing=${bearing}`);
   return { ...args, positional: [args.positional[0]!, pet, ...args.positional.slice(2)], options: { ...args.options, bearing } };

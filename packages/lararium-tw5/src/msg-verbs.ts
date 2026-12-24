@@ -64,7 +64,7 @@ import { CallRefusal, cureCall, type CallSeat } from "./modules/call.js";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { hasLine, param } from "./has-line.js";
 import { CAUSED_BY, canonicalCauses, causedByOf, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, noteLineOf, streamRootOf, type StreamClue, type StreamEntry } from "./msg-log.js";
-import { isAddress, readStream, slugOf } from "./breath-grammar.js";
+import { isAddress, readSessionName, readStream, slugOf } from "./breath-grammar.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
 import { msgLandingOf, msgTargetOf, shrineMsgTitle, shrineOf as shrineOfPet } from "./msg-wire.js";
 
@@ -304,7 +304,9 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (given === "") throw new CallRefusal("note-needed", "a msg lands words in its note", cureCall("msg", { stream, note: "<words>" }));
   const note = noteLineOf(given);
   const whole = note === given ? null : given;
-  const to = textArg(args, "to");
+  // A SESSION ANSWERS TO THE NAME ITS TITLE WEARS (lar:///ha.ka.ba/kina/a-house-letter-shows-no-hearer): the entry keeps the stream's address.
+  const said = textArg(args, "to"), session = said === null ? null : readSessionName(said);
+  const to = session === null ? said : `${shrineOfPet(session.pet)}/${session.bearing}`;
   if (to !== null && !isAddress(to)) {
     throw new CallRefusal("to-malformed", `"${to}" reads no address: to names a Spirit by its pet (lares-alpha; ${PET_NAME_LAW}), a place by its lar: address (lar://<space>/<root>/…, <realm>:lar://<space>/…, or lar:///<root>/… here) or a repository's branch (github.com/<owner>/<repo>@<branch>)`, cureCall("msg", { stream, to: "<pet>", note }));
   }

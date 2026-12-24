@@ -20,6 +20,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
 
+import { writerWord } from "../summoned-stream.js";
 import { missSaid, wikiTitle } from "@lararium/mesh/wiki-title";
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
@@ -52,14 +53,14 @@ export function callLineOf(args: ParsedArgs): CallLine {
 export interface CallSources {
   readonly read: (path: string) => Buffer;
   readonly stdin: () => Promise<Buffer>;
-  /** The raw summons word (`LARES_SUMMONED`, `<pet>@<stream address>`) a msg hands the vessel whole; absent or null: none. A test seats its own. */
+  /** Who writes a msg (`writerWord`, `<pet>@<stream address>`), handed to the vessel whole; absent or null: none. A test seats its own. */
   readonly summoned?: () => string | null;
   /** The work read's ports (`get work=`); absent: the live host ports. A test seats its own. */
   readonly work?: WorkPorts;
 }
 
 const LIVE_SOURCES: CallSources = {
-  summoned: () => process.env["LARES_SUMMONED"]?.trim() || null,
+  summoned: () => writerWord(process.env),
   read: (path) => readFileSync(path),
   stdin: async () => {
     const chunks: Buffer[] = [];
