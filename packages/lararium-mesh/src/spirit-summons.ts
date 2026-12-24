@@ -151,6 +151,10 @@ export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
   if (doors !== null && doors !== "true" && doors !== "false") {
     return new SpiritRefusal("launch-doors-only-malformed", `launch-doors-only-malformed: the summons names doors-only="${doors}", and a launch reads it as true or false; nothing started. Name one: \`${again} doors-only=true\``, 4);
   }
+  // A Copilot body starts with the doors alone, wherever it sits (tools/summon-launch.mjs holds no other Copilot shape).
+  if (launch.launchCap === "copilot-cli" && doors !== "true") {
+    return new SpiritRefusal("launch-copilot-doors-only", `launch-copilot-doors-only: a Copilot body starts only doors-only, the lares door alone; nothing started. Name it: \`${again} cap=copilot-cli doors-only=true\``, 4);
+  }
   for (const key of ["workdir", "log"] as const) {
     const path = paramOf(launch, key);
     if (path !== null && !HOST_PATH.test(path)) {
@@ -167,25 +171,26 @@ export const launchStream = (launch: Pick<SummonLaunch, "pet" | "bearing">): str
 export const CRAFT_WORDS = ["branch", "bench", "repo", "workdir"] as const satisfies readonly LaunchKey[];
 /**
  * WHAT A SUMMONS NEEDS OF A PLACE, in the words kilo's chooser reads (`@lararium/tw5` `placeOwed`): its cap, the place it names,
- * hands that edit a tree where a word asks a bench (`CRAFT_WORDS`, `doors-only=false`, or `kind=worker` with no place named), the doors alone where it
- * says `doors-only=true`. A summons that says none of them meets every place, and the chooser takes the default one.
+ * hands that edit a tree where a word asks a bench (`CRAFT_WORDS`, `doors-only=false`, or `kind=worker` with no place named), the house's own door where it
+ * says `doors-only=true` (any place with that door may hold a body to it). A summons that says none of them meets every place, and the chooser takes the default one.
  */
 export function summonsNeeds(launch: Pick<SummonLaunch, "params" | "launchCap">): Record<string, string> {
   const named = paramOf(launch, "place"), doors = paramOf(launch, "doors-only");
   const craft = CRAFT_WORDS.some((key) => paramOf(launch, key) !== null) || doors === "false" || (doors === null && named === null && paramOf(launch, "kind") === "worker");
-  return { cap: launch.launchCap, ...(named === null ? {} : { place: named }), ...(craft ? { "need-edit": "yes" } : {}), ...(doors === "true" ? { "need-doors-only": "yes" } : {}) };
+  return { cap: launch.launchCap, ...(named === null ? {} : { place: named }), ...(craft ? { "need-edit": "yes" } : {}), ...(doors === "true" ? { "need-lares-door": "yes" } : {}) };
 }
 /**
  * WHERE A SUMMONED STREAM BREATHES (lar:///ha.ka.ba/memory/rulings/who-at-island): the record of the place that starts its body
- * names the wiki its keeper hears (`realm`) and whether its bodies hold the doors alone. The shrine's root (`#/intent`,
+ * names the wiki its keeper hears (`realm`) and whether its bodies edit a tree (`edit`); a body holds the doors alone where
+ * the summons asks so or the place offers nothing more. The shrine's root (`#/intent`,
  * `#/kulana`) stays on its own island; the stream's address crosses absolute (`lar://herm/…`, `lar://forge/…`, the carriage act),
  * and every later reader follows that address through the one island book.
  */
-export interface SummonsSeat { readonly place: string; readonly wiki: string; readonly doorsOnly: boolean }
+export interface SummonsSeat { readonly place: string; readonly wiki: string; readonly doorsOnly: boolean; readonly edits: boolean }
 /** The seat a place's own record gives; null where the record names no realm. */
-export function summonsSeatOf(place: string, record: Readonly<Record<string, string>>): SummonsSeat | null {
+export function summonsSeatOf(launch: Pick<SummonLaunch, "params">, place: string, record: Readonly<Record<string, string>>): SummonsSeat | null {
   const wiki = (record["realm"] ?? "").trim();
-  return wiki === "" ? null : { place, wiki, doorsOnly: record["doors-only"] === "yes" };
+  return wiki === "" ? null : { place, wiki, doorsOnly: record["doors-only"] === "yes" || paramOf(launch, "doors-only") === "true", edits: record["edit"] === "yes" };
 }
 /** The stream's address as the launch carries it from its seat. */
 export const launchStreamAddress = (launch: Pick<SummonLaunch, "pet" | "bearing">, seat: SummonsSeat): string => streamAddressOf(launchStream(launch), seat.wiki);

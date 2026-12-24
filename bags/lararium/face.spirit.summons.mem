@@ -78,7 +78,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · shrine-unknown · shrine-moved · launch-cap-unknown · launch-model-malformed · launch-path-malformed · launch-kind-unknown · launch-doors-only-malformed · place-unmatched · forge-craft-unmatched · launch-cap-failed · spirit-write-refused
+!! refuses ~ usage · shrine-unknown · shrine-moved · launch-cap-unknown · launch-model-malformed · launch-path-malformed · launch-kind-unknown · launch-doors-only-malformed · launch-copilot-doors-only · place-unmatched · forge-craft-unmatched · launch-cap-failed · spirit-write-refused
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.summons to/ferry-read bearing/ferry.reads.crossing shrine/<uri>@<hash>]] ~ no pet, a word breaking the pet-name grammar, no three-term bearing, or no shrine pin`>>
@@ -89,6 +89,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`launch-path-malformed` params=`~ a workdir or log reads as no absolute host path`>>
 <<has entity=`refusal` name=`launch-kind-unknown` params=`~ the kind names neither worker nor thought`>>
 <<has entity=`refusal` name=`launch-doors-only-malformed` params=`~ doors-only names neither true nor false`>>
+<<has entity=`refusal` name=`launch-copilot-doors-only` params=`~ a copilot-cli summons names no doors-only=true; a Copilot body starts with the doors alone, at a place whose page names its cap`>>
 <<has entity=`refusal` name=`place-unmatched` params=`~ no place record stands for the place named, or none declares what the summons needs; the answer names the clause and the standing places`>>
 <<has entity=`refusal` name=`forge-craft-unmatched` params=`~ no forge offers node, the cap and the shrine`>>
 <<has entity=`refusal` name=`launch-cap-failed` params=`~ the forge answered no receipt; whether a process started stands unknown`>>
@@ -134,6 +135,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;sEi7ilVjD1bFZqWZujzbHSzRxU4CzF7y58796oBZu34`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2p5oZZSVcXAqOKkoKg08VyjJ0TUpr--cf76O0xrPpQU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

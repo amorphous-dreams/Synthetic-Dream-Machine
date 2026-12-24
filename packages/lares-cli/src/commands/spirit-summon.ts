@@ -385,7 +385,7 @@ async function placesAt(ctx: Pick<SummonCtx, "door">, label: string): Promise<Ma
 /** THE ONE CHOOSER SEATS A SUMMONS: kilo's `placeOwed` over the place records, or a refusal naming the clause no place met. */
 function seatAt(launch: SummonLaunch, places: ReadonlyMap<string, Record<string, string>>): SummonsSeat {
   const found = placeOwed(summonsNeeds(launch), places);
-  const seat = found.placed === null ? null : summonsSeatOf(found.placed, found.place);
+  const seat = found.placed === null ? null : summonsSeatOf(launch, found.placed, found.place);
   if (seat !== null) return seat;
   const why = found.placed === null ? found.clause : `place ${found.placed}: its record names no realm`;
   throw new SpiritRefusal("place-unmatched", `place-unmatched: ${why}; nothing started. Standing places: ${[...places.keys()].sort().join(", ") || "none"}. Read one: \`lares get title=${shq(wikiTitle(HERM_WIKI_SLUG, `${PLACE}<place>`))}\``, 4);
@@ -501,8 +501,8 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   }
   // THE SHRINE'S INTENT OR THE STREAM'S OWN WORDS NAME THE TASK, or nothing lands and nothing starts.
   taskHeld(launch, address, intent.body, stands.fields);
-  // A FORGE MUST WELCOME THE CRAFT before a stream lands in its wiki; a doors-only stream asks no bench, so it asks no forge.
-  if (!seat.doorsOnly) await selectForge(ctx, launch);
+  // A FORGE MUST WELCOME THE BODY before a stream lands in its wiki; a place that edits no tree asks no forge.
+  if (seat.edits) await selectForge(ctx, launch);
   // A MSG TO A RESTING STREAM LANDS ITS RECORD BESIDE THE WAKE: the body hears it, and the whole words land above the summons line.
   const msg = whole === null ? null : await landMsg(ctx, launch.pet, summoner, whole, address);
   // THE WORDS AND THE MSG LAND AHEAD OF THE PROCESS: the stream the body serves already reads what woke it, and who asked.
@@ -528,7 +528,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   const said = asked ? `asked: the forge answers the breath on the stream (read it: ${read})${started.prior === undefined ? "" : `; it refused the last ask: ${started.prior}`}` : `breath ${answered}: ${launch.launchCap}${launchModel(launch) === null ? "" : ` ${launchModel(launch)}`}${started.pid === null ? "" : ` (pid ${started.pid})`} in ${cwd}`;
   emit(args, {
     ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pin.uri, stream, at: address, decision: asked ? "asked" : "launched", breath: asked ? "ask" : answered, ...(msg === null ? {} : { msg: msg.delivers }), pid: started.pid, ...(started.prior === undefined ? {} : { prior: started.prior }), prompt, offerer: launch.offerer, face: launch.face, cwd, branch, log, params: launch.params, summoner, fork },
-    human: () => console.log(`woke: ${launch.address} under ${pin.uri}\n  ${said}\n  ${branch === null ? `seated: ${seat.place}, no bench${seat.doorsOnly && benches.length > 0 ? `; for a bench name ${benches.map((slug) => `place=${slug}`).join(" or ")}` : ""}` : `bench branch: ${started.branch ?? branch}`}\n  ${log === null ? "its log lands nowhere (wake with log=/absolute/file to keep one)" : `its log: ${log}`}\n  stream: ${address} reads the summons in its words${summoner === null ? "" : ` (offered by ${summoner})`}\n  it hums by: lares spirit hum ${launch.pet} bearing=${launch.bearing} <<'EOF' … EOF (its words on stdin)`),
+    human: () => console.log(`woke: ${launch.address} under ${pin.uri}\n  ${said}\n  ${branch === null ? `seated: ${seat.place}, no bench${!seat.edits && benches.length > 0 ? `; for a bench name ${benches.map((slug) => `place=${slug}`).join(" or ")}` : ""}` : `bench branch: ${started.branch ?? branch}`}\n  ${log === null ? "its log lands nowhere (wake with log=/absolute/file to keep one)" : `its log: ${log}`}\n  stream: ${address} reads the summons in its words${summoner === null ? "" : ` (offered by ${summoner})`}\n  it hums by: lares spirit hum ${launch.pet} bearing=${launch.bearing} <<'EOF' … EOF (its words on stdin)`),
   });
   return 0;
 }

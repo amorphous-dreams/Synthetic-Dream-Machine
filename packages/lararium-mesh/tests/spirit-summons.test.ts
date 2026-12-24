@@ -11,7 +11,7 @@ import * as S from "../src/spirit-summons.js";
 const H = "a".repeat(64);
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/charter-fold";
 const PIN = S.shrinePinOf(`${SHRINE}@${H}`)!;
-const LANAI = { place: "herm-lanai", wiki: "herm", doorsOnly: true }, FORGE = { place: "forge-node", wiki: "forge", doorsOnly: false };
+const LANAI = { place: "herm-lanai", wiki: "herm", doorsOnly: true, edits: false }, FORGE = { place: "forge-node", wiki: "forge", doorsOnly: false, edits: true };
 const TAG = S.streamTagOf("cold-reader", "reader.cold.reads")!;
 const launch = (words: Record<string, string> = {}, face: number | null = 1) => S.launchOf(TAG, PIN, { model: "claude-fable-5-2", ...words }, "lares-alpha", face);
 
@@ -75,9 +75,10 @@ describe("the launch envelope", () => {
     expect(needs({})).toEqual({ cap });
     for (const craft of [{ kind: "worker" }, { branch: "bench/a/b" }, { "doors-only": "false" }]) expect(needs(craft), JSON.stringify(craft)).toEqual({ cap, "need-edit": "yes" });
     expect(needs({ kind: "worker", place: "herm-lanai" }), "a named place outranks what a kind hints").toEqual({ cap, place: "herm-lanai" });
-    expect(needs({ "doors-only": "true", kind: "worker" })).toEqual({ cap, "need-doors-only": "yes" });
-    expect(S.summonsSeatOf("herm-lanai", { realm: "herm", "doors-only": "yes" })).toEqual(LANAI);
-    expect(S.summonsSeatOf("nowhere", { "doors-only": "yes" })).toBeNull();
+    expect(needs({ "doors-only": "true", kind: "worker" })).toEqual({ cap, "need-lares-door": "yes" });
+    expect(S.summonsSeatOf(launch(), "herm-lanai", { realm: "herm", "doors-only": "yes" })).toEqual(LANAI);
+    expect(S.summonsSeatOf(launch({ "doors-only": "true" }), "forge-node", { realm: "forge", edit: "yes" }), "a forge may hold a body to the doors").toEqual({ ...FORGE, doorsOnly: true });
+    expect(S.summonsSeatOf(launch(), "nowhere", { "doors-only": "yes" })).toBeNull();
     expect([S.summonsFields(launch(), LANAI), S.summonsFields(launch(), FORGE)].map((f) => [f["place"], f["msg-to"]!.slice(0, 11), f["doors-only"]])).toEqual([
       ["herm-lanai", "lar://herm/", "true"], ["forge-node", "lar://forge", undefined],
     ]);
@@ -111,6 +112,8 @@ describe("the launch envelope", () => {
     expect(S.launchHolds(launch({ model: "--yolo" }))?.code).toBe("launch-model-malformed");
     expect(S.launchHolds(launch({ workdir: "bench/here" }))?.code).toBe("launch-path-malformed");
     expect(S.launchHolds(launch({ log: "/srv/logs/two words.log" }))?.code).toBe("launch-path-malformed");
+    expect(S.launchHolds(launch({ cap: "copilot-cli" }))?.code).toBe("launch-copilot-doors-only");
+    expect(S.launchHolds(launch({ cap: "copilot-cli", "doors-only": "true" }))).toBeNull();
     expect(S.launchHolds(launch({ "doors-only": "yes" }))?.code).toBe("launch-doors-only-malformed");
   });
   test("ONE CARD: a wake on a stream hands its card fields alone (the template composes every line), never a line of prose", () => {
