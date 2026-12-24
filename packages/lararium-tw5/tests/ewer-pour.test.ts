@@ -44,7 +44,7 @@ function hear(said = "", who: Listener = body, reaches = true, room = ""): { hea
   widget.render(tw.fakeDocument.createElement("div"), null);
   widget.invokeActionString(tw.wiki.getTiddlerText(EWER_ACT), widget, undefined, {
     "ewer-pins": `[[${STREAM}]] [prefix[${SHRINE}/]] [[${SHRINE}#/intent]] [[${SHRINE}#/kulana]] [field:msg-to[${SHRINE}]]`,
-    "ewer-marks": MARKS, "ewer-shrine": SHRINE, "ewer-bearing": "ewer.x", "ewer-self": `[[${STREAM}]]`, "ewer-said": said, "ewer-got": who.got, ...(room === "" ? {} : { "ewer-room": room }),
+    "ewer-marks": MARKS, "ewer-shrine": SHRINE, "ewer-bearing": "ewer.x", "ewer-to": `[[${STREAM}]] [[${SHRINE}]]`, "ewer-self": `[[${STREAM}]]`, "ewer-said": said, "ewer-got": who.got, ...(room === "" ? {} : { "ewer-room": room }),
   });
   const after = tw.wiki.getTiddler(OFFERED)?.fields;
   if (after === undefined || after === before) return { heard: null, pending: 0 };
@@ -85,6 +85,13 @@ describe("the ewer's act", () => {
     expect(hear("lares spirit ah lamp <<'EOF'\nmy own ah words\nEOF")).toEqual({ heard: null, pending: 0 });
     add({ title: STREAM, text: "orders\na hand's new word\nanother order" });
     expect(hear("lares spirit ah lamp <<'EOF'\nsomething else\nEOF")?.heard).toBe(`· your stream · ${STREAM} · another order`);
+  });
+
+  test("RED: a letter to a sibling's stream pours into that sibling alone; one to this stream pours here", () => {
+    add({ title: `${SHRINE}/sib.ling/msg/hear/1`, text: "for the sibling", "msg-to": `${SHRINE}/sib.ling`, "msg-from": AHI });
+    expect(hear()).toEqual({ heard: null, pending: 0 });
+    add({ title: `${STREAM}/msg/hear/1`, text: "for this stream", "msg-to": STREAM, "msg-from": AHI });
+    expect(hear()).toEqual({ heard: `· ${AHI} · ${STREAM}/msg/hear/1 · for this stream`, pending: 1 });
   });
 
   test("a rewrite hands its first line; an absent slot pins nothing", () => {

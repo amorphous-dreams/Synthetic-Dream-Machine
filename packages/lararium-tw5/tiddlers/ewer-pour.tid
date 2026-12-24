@@ -18,7 +18,7 @@ type: text/vnd.tiddlywiki
 \function ewer.old() [<ewer.base>get[text]else[{}]]
 \function ewer.was() [<ewer.base>getindex<currentTiddler>]
 \function ewer.from-self() [enlist<ewer-self>match{!!msg-from}]
-\function ewer.is-msg() [<currentTiddler>has[msg-to]] -[function[ewer.from-self]then<currentTiddler>]
+\function ewer.is-msg() [<currentTiddler>has[msg-to]] :filter[enlist<ewer-to>match{!!msg-to}] -[function[ewer.from-self]then<currentTiddler>]
 \function ewer.is-slot() [<ewer-shrine>addsuffix[#/intent]] [<ewer-shrine>addsuffix[#/kulana]] +[match<currentTiddler>]
 \function ewer.is-head() [<currentTiddler>removeprefix<ewer-shrine>regexp<ewer.head-shape>]
 \function ewer.is-entry() [<currentTiddler>has[bearing]removeprefix<ewer-shrine>regexp<ewer.entry-shape>]

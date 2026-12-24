@@ -1,9 +1,12 @@
 /**
  * mcp-ewer — the seat's ewer on a Node host (`.claude-plugin/hooks/lares-ewer-seat.mjs`, lar:///ha.ka.ba/course/the-ewer-pours-in-wikitext):
- * every `lares mcp aho` stands the seat's socket for the body that spawned it and forwards each ask to the house's `ewer-pour`
+ * a process of its own beside every `lares mcp aho` (`ewerBeside`). The seat lives as long as its client, so it keeps the code it was
+ * born with; the ewer takes a fresh body each time the seat's surface stands again, and so carries the code of the house it asks.
+ * It stands the socket for the body that spawned the seat and forwards each ask to the house's `ewer-pour`
  * door, one call per wiki the stream's pins rest in. The marks rest in those wikis, never here. One held watch per spirit and wiki
  * (`watched`) tells the seat when an ask would hear anything. The aho's frame machine never sees it.
  */
+import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { hostname } from "node:os";
@@ -68,24 +71,66 @@ async function holdWatch({ recipe, filter, moved }: { recipe: string | null; fil
   }
 }
 
-/** Stand the seat for the body that spawned this process; null where no house root stands named. */
-export async function standSeatEwer(env: NodeJS.ProcessEnv = process.env): Promise<{ pour(call: unknown): Promise<string | null>; close(): void } | null> {
-  const [{ summonedOf, saidOf }, { hookHouseRoot, surfaceText }, seats, { unpouredLine }] = await Promise.all(["lares-hear-core.mjs", "lares-house-root.mjs", "lares-ewer-seat.mjs", "lares-hear-hook.mjs"].map(hook));
+/** Stand the socket for the process `body`; null where no house root stands named. */
+export async function standSeatEwer(body: number, env: NodeJS.ProcessEnv = process.env): Promise<{ ready: Promise<void>; close(): void } | null> {
+  const [{ hookHouseRoot, surfaceText }, seats] = await Promise.all(["lares-house-root.mjs", "lares-ewer-seat.mjs"].map(hook));
   const root = hookHouseRoot(env, surfaceText(env));
   if (root === null) return null;
   const held = new Set<LocalSession>();
   const door = seats.watched(seats.receipted(ewerPour), (watch: Parameters<typeof holdWatch>[0]) => holdWatch(watch, held));
   const hear = seats.hearing(door) as (at: unknown, asked: { event: string; said?: string; fresh?: boolean }) => Promise<{ block: string | null; unpoured: string | null }>;
-  const seat = seats.standSeat(seats.seatPath(root, hostname(), process.ppid), hear);
-  const at = summonedOf(env);
+  const seat = seats.standSeat(seats.seatPath(root, hostname(), body), hear);
   return {
+    ready: seat.ready,
+    close: () => { seat.close(); for (const session of held) void session.close().catch(() => { /* the socket already went */ }); },
+  };
+}
+
+/** The process entry, `lares mcp ewer <body pid>`: it says `standing` once its socket takes asks, and ends where its stdin does, as the seat lets go or dies. */
+export async function ewerMain(body: number): Promise<number> {
+  const stands = Number.isInteger(body) && body > 0 ? await standSeatEwer(body) : null;
+  if (stands === null) return 2;
+  const gone = new Promise<void>((resolve) => { process.stdin.once("end", resolve); process.stdin.once("close", resolve); });
+  process.stdin.resume();
+  await stands.ready;
+  process.stdout.write("standing\n");
+  await gone;
+  stands.close();
+  return 0;
+}
+
+/**
+ * THE EWER BESIDE A SEAT. `renew()` spawns a body off `bin` as it stands now, and lets the older one go once the new one says it
+ * stands: a build that cannot stand leaves the older body pouring. `pour(call)` asks that body for a summoned stream whose
+ * client runs no hook.
+ */
+export function ewerBeside({ bin, env = process.env, body = process.ppid }: { readonly bin: string; readonly env?: NodeJS.ProcessEnv; readonly body?: number }): { renew(): void; pour(call: unknown): Promise<string | null>; close(): void } {
+  let standing: ChildProcess | null = null, coming: ChildProcess | null = null;
+  const letGo = (c: ChildProcess | null): void => { c?.stdin?.end(); };
+  return {
+    renew: () => {
+      letGo(coming);
+      const next = coming = spawn(process.execPath, [bin, "mcp", "ewer", String(body)], { stdio: ["pipe", "pipe", "inherit"], env });
+      const left = (): void => { if (coming === next) coming = null; if (standing === next) standing = null; };
+      next.once("error", left);
+      next.once("close", left);
+      next.stdin!.on("error", () => { /* a body that went: its `close` says so */ });
+      next.stdout!.once("data", () => {
+        if (coming !== next) return;
+        coming = null;
+        letGo(standing);
+        standing = next;
+      });
+    },
     // A client with no hook names no turn, and its call reaches the house anyway, so each one asks fresh.
     // The call's own words (its arguments) keep its own ah from echoing back, as the hook's `said` does.
     pour: async (call) => {
-      if (at === null) return null;
-      const { block, unpoured } = await hear(at, { event: "PostToolUse", said: saidOf({ tool_input: call }), fresh: true });
-      return [block, unpoured === null ? null : unpouredLine(at, unpoured)].filter((w) => w !== null).join("\n") || null;
+      const [{ summonedOf, saidOf }, { hookHouseRoot, surfaceText }, seats, { unpouredLine }] = await Promise.all(["lares-hear-core.mjs", "lares-house-root.mjs", "lares-ewer-seat.mjs", "lares-hear-hook.mjs"].map(hook));
+      const at = summonedOf(env), root = hookHouseRoot(env, surfaceText(env));
+      if (at === null || root === null) return null;
+      const answer = await seats.askSeat(seats.seatPath(root, hostname(), body), { event: "PostToolUse", stream: `${at.pet}@${at.address}`, said: saidOf({ tool_input: call }), fresh: true });
+      return [answer?.block, answer?.unpoured ? unpouredLine(at, answer.unpoured) : null].filter(Boolean).join("\n") || null;
     },
-    close: () => { seat.close(); for (const session of held) void session.close().catch(() => { /* the socket already went */ }); },
+    close: () => { letGo(coming); letGo(standing); },
   };
 }

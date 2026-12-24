@@ -36,12 +36,14 @@ export function familiarMark(title) {
  */
 export const familiarStream = (title) => { const mark = familiarMark(title); return mark === null ? null : summonedOf({ LARES_SUMMONED: mark }); };
 
-/** The inbox read: every msg whose `msg-to` names this stream (either form), its shrine (either form) or its pet. */
-export function inboxFilter(at) {
+/** The names a msg reaches this stream by: the stream (either form), its shrine (either form), its pet. A sibling's own name reaches the sibling alone. */
+export function toNames(at) {
   const realm = at.recipe === null ? [] : [`lar://${at.recipe}/${at.shrine.slice("lar:///".length)}`];
-  const names = [...new Set([at.address, at.title, at.shrine, ...realm, at.pet])];
-  return names.map((n) => `[field:msg-to[${n}]]`).join(" ");
+  return [...new Set([at.address, at.title, at.shrine, ...realm, at.pet])];
 }
+
+/** The inbox read: every msg whose `msg-to` holds one of those names. */
+export const inboxFilter = (at) => toNames(at).map((n) => `[field:msg-to[${n}]]`).join(" ");
 
 /** The names a body's own stream answers to, as a `msg-from` spells it. */
 const selfNames = (at) => [at.title, at.address, ...(at.recipe === null ? [] : [`lar://${at.recipe}/${at.title.slice("lar:///".length)}`])];
@@ -58,7 +60,7 @@ export function hearingsOf(at) {
   const inbox = inboxFilter(at);
   const realm = `[[${at.title}]] [prefix[${at.shrine}/]] ${inbox}`;
   const home = `[[${at.shrine}#/intent]] [[${at.shrine}#/kulana]] ${inbox}`;
-  const params = { "ewer-shrine": at.shrine, "ewer-bearing": at.bearing, "ewer-self": selfNames(at).map((n) => `[[${n}]]`).join(" ") };
+  const params = { "ewer-shrine": at.shrine, "ewer-bearing": at.bearing, "ewer-to": toNames(at).map((n) => `[[${n}]]`).join(" "), "ewer-self": selfNames(at).map((n) => `[[${n}]]`).join(" ") };
   const one = (recipe, pins) => ({ recipe, key: `${at.pet}/${at.bearing}/${recipe ?? "home"}`, params: { ...params, "ewer-pins": pins } });
   const hearings = at.recipe === null ? [one(null, `${realm} ${home}`)] : [one(at.recipe, realm), one(null, home)];
   for (const h of hearings) h.params["ewer-room"] = String(Math.floor(CUP / hearings.length));

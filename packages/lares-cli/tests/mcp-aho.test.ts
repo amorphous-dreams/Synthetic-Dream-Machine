@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { spawn } from "node:child_process";
 import { darkRead, keepShelf, shelfPath, takeShelf } from "../src/mcp-dark.js";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
@@ -443,6 +443,35 @@ describe("`lares mcp aho` as a process", () => {
     } finally {
       if (proc.exitCode === null) proc.kill("SIGKILL");
       if (existsSync(join(dir, "pid")) && alive(pid())) process.kill(pid(), "SIGKILL");
+    }
+  });
+
+  it("the ewer takes a fresh body as the surface stands again, off the release standing then, and leaves with its seat", async () => {
+    // A release is a link that moves (`~/.lares/cli/current`): the seat runs from it, and so does each new ewer.
+    const release = join(dir, "lares.mjs"), stood = join(dir, "ewers");
+    const fake = (word: string): void => writeFileSync(join(dir, `${word}.mjs`), `import { appendFileSync } from "node:fs";
+      if (process.argv[3] !== "ewer") await import(${JSON.stringify(BIN)});
+      else { appendFileSync(${JSON.stringify(stood)}, "${word} " + process.argv[4] + "\\n"); console.log("standing"); process.stdin.resume().on("end", () => { appendFileSync(${JSON.stringify(stood)}, "${word} left\\n"); }); }`);
+    fake("old"); fake("new");
+    symlinkSync(join(dir, "old.mjs"), release);
+    const proc = spawn(process.execPath, [release, "mcp", "aho", "--", process.execPath, CHILD, dir], { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, LAR_ROOT: join(dir, "house") } });
+    const client = wire((line) => proc.stdin.write(line), proc.stdout), log = logOf(proc.stderr);
+    const heard = (): string[] => existsSync(stood) ? readFileSync(stood, "utf8").trim().split("\n") : [];
+    try {
+      await client.ask({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
+      client.send({ jsonrpc: "2.0", method: "notifications/initialized" });
+      await client.ask({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+      await until(() => heard().length === 1);
+      rmSync(release); symlinkSync(join(dir, "new.mjs"), release);
+      process.kill(pid(), "SIGKILL");
+      await log.heard(/child-standing generation=2\b/);
+      await until(() => heard().length === 3);
+      expect(heard()).toEqual([`old ${process.pid}`, `new ${process.pid}`, "old left"]);
+      proc.stdin.end();
+      await until(() => heard().length === 4);
+      expect(heard()[3]).toBe("new left");
+    } finally {
+      if (proc.exitCode === null) proc.kill("SIGKILL");
     }
   });
 
