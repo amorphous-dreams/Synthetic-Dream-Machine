@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { shutdownComposition, closeCompositionRepo, ownDialPresentation, IslandShutdownCut, shutdownExitCode, CompositionShutdownError, closeRefusedComposition, type ShutdownEntry } from "../src/composition-shutdown.js";
 
 const vessel = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
@@ -18,8 +18,10 @@ describe("composition shutdown owns its last wave and store", () => {
       { what: "seal", phase: "flush", down: () => { expect(pending && signer && daemon).toBe(true); seen.push("seal"); } },
       { what: "watch", phase: "producers", down: () => { pending = true; seen.push("wave"); } },
     ];
-    await shutdownComposition(entries, async () => { seen.push("claim"); });
-    expect(seen).toEqual(["wave", "seal", "signers", "islands", "repo", "claim"]);
+    const said = vi.spyOn(console, "log").mockImplementation((line: string) => { seen.push(line.replace(/^.*shutdown: /, "")); });
+    try { await shutdownComposition(entries, async () => { seen.push("claim"); }); } finally { said.mockRestore(); }
+    // Each step names itself before it runs, so a kill leaves the holding step as the last line.
+    expect(seen).toEqual(["producers · watch", "wave", "flush · seal", "seal", "signers · signers", "signers", "islands · islands", "islands", "repo · repo", "repo", "claim"]);
     expect(entries).toEqual([]);
   });
 
