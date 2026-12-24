@@ -1096,6 +1096,10 @@
       "import": "./dist/persona-planes.js",
       "types": "./dist/persona-planes.d.ts"
     },
+    "./persona-selves": {
+      "import": "./dist/persona-selves.js",
+      "types": "./dist/persona-selves.d.ts"
+    },
     "./persona-scope": {
       "import": "./dist/persona-scope.js",
       "types": "./dist/persona-scope.d.ts"
@@ -1423,6 +1427,10 @@
     "./hand-store-tessera": {
       "import": "./dist/hand-store-tessera.js",
       "types": "./dist/hand-store-tessera.d.ts"
+    },
+    "./hand-store-refused": {
+      "import": "./dist/hand-store-refused.js",
+      "types": "./dist/hand-store-refused.d.ts"
     },
     "./hand-store-tiddlers": {
       "import": "./dist/hand-store-tiddlers.js",

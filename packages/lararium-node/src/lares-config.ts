@@ -6,14 +6,14 @@
  * `LAR_ROOT` supplies the corpus root when present; otherwise `daemonCorpusRoot` names the checkout.
  * House-state resolvers separately require a named `LAR_ROOT`.
  *
- * Genesis resolves through `genesis-resolve`: explicit/configured locations, a corpus seed, then shipped
+ * Genesis resolves through `genesis-site`: explicit/configured locations, a corpus seed, then shipped
  * genesis read in place. An absent config supplies no overrides; malformed config throws with its path.
  */
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoRoot } from "@lararium/mesh/node";
-import { resolveGenesis } from "./genesis-resolve.js";
+import { resolveGenesis } from "./genesis-site.js";
 import { HouseRootUnnamed, larConfigHome } from "./vessel-paths.js";
 import type { ExplicitOriginComposition } from "./lan-address.js";
 

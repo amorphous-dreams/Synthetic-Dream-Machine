@@ -1,14 +1,5 @@
 /**
- * genesis-resolve -- the ONE resolver that names the genesis dir (seed.json + cas/).
- *
- * The founding, the daemon and the CLI all call it, because the genesis manifest is the CAS sweep's protect set
- * (an empty set means delete): two readers resolving differently would let one sweep away a seed the other
- * never saw.
- *
- * ORDER. An explicit declaration (`genesis=`, `LAR_GENESIS`) wins and never falls back; so does a configured
- * one (`config.resources.genesis`). Otherwise `<corpus>/genesis` when it holds a `seed.json` (a torn one stays
- * the root's to refuse; it never falls back). Otherwise the SHIPPED genesis of the build (`<repo>/genesis`),
- * read in place and never written, when it holds a seed. Otherwise the root path, failing as it always did.
+ * genesis-resolve -- the seed witness a founding records and a boot reads. `genesis-site` names the dir.
  *
  * THE SEED WITNESS. Every founding records the seed it used (`genesis-pin.json` beside the store): the seed CID and
  * the seed's ratchet digests (engine, grammar, plugins, floor), whatever the seed's source (shipped, root-held,
@@ -17,8 +8,7 @@
  * OFFER, never a refusal: the boot prints "a newer seed waits: engine same · grammar moved · ..." and serves the
  * founding record unchanged. Only a torn witness refuses, since then the founding seed reads as unknown.
  *
- * This file imports no other genesis module of this package: `lares-config` calls it, and `genesis-artifact`
- * calls `lares-config`. The ratchet fold comes from the mesh (`genesis-compare`), pure.
+ * The ratchet fold comes from the mesh (`genesis-compare`), pure.
  */
 
 import { spawnSync } from "node:child_process";
@@ -32,32 +22,7 @@ import {
   type GenesisDigests,
   type GenesisRecordLike,
 } from "@lararium/mesh/genesis-compare";
-
-export type GenesisSource = "explicit" | "configured" | "root" | "shipped";
-
-export interface GenesisResolution {
-  readonly dir: string;
-  readonly source: GenesisSource;
-}
-
-export interface GenesisResolveInputs {
-  readonly explicit?: string | undefined;
-  readonly configured?: string | undefined;
-  readonly corpusRoot: string;
-  readonly shippedRoot: string;
-}
-
-const holdsSeed = (dir: string): boolean => existsSync(join(dir, "seed.json"));
-
-export function resolveGenesis(inputs: GenesisResolveInputs): GenesisResolution {
-  if (inputs.explicit !== undefined && inputs.explicit !== "") return { dir: inputs.explicit, source: "explicit" };
-  if (inputs.configured !== undefined && inputs.configured !== "") return { dir: inputs.configured, source: "configured" };
-  const rootDir = join(inputs.corpusRoot, "genesis");
-  if (holdsSeed(rootDir)) return { dir: rootDir, source: "root" };
-  const shippedDir = join(inputs.shippedRoot, "genesis");
-  if (holdsSeed(shippedDir)) return { dir: shippedDir, source: "shipped" };
-  return { dir: rootDir, source: "root" };
-}
+import { resolveGenesis, type GenesisResolution, type GenesisResolveInputs } from "./genesis-site.js";
 
 /** The seed CID as published: sha256 over the seed.json bytes, or null when no seed file reads. */
 function seedCidAt(dir: string): string | null {

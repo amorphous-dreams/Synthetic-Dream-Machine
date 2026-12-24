@@ -9,17 +9,8 @@ import { STORE_DOOR_FACE_VERBS, STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS
 import { storeVerbGatesFirst, storeVerbNeedsWard } from "../src/ward-credential.js";
 import { beginLitFaces, litOfferFaces, offerVouchesOf, refuseStandingBegin, standingKukuluBegins, supersedeBegins, tesseraFaceRefusal } from "../src/commands/rite.js";
 import { kukuluRiteOver } from "../src/kukulu-lei-seat.js";
-import {
-  HandStoreRefused,
-  checkReturn,
-  signHandStoreAct,
-  handStoreActCid,
-  handStoreLeiRecordTitle,
-  handStoreLeiReturnedPrefix,
-  handStoreLeiReturnedTitle,
-  type HandStoreTrust,
-  type HandStoreWikiPort,
-} from "@lararium/mesh/hand-store-tiddlers";
+import { HandStoreRefused } from "@lararium/mesh/hand-store-refused";
+import { checkReturn, signHandStoreAct, handStoreActCid, handStoreLeiRecordTitle, handStoreLeiReturnedPrefix, handStoreLeiReturnedTitle, type HandStoreTrust, type HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
 import { abandonRite, beginChecked, conferre, landRite, pendingBegins } from "@lararium/mesh/hand-store-tessera";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 

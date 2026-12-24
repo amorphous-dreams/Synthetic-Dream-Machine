@@ -10,7 +10,7 @@
 import { describe, expect, test } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { selvesRecordOf } from "@lararium/mesh/persona-planes";
+import { selvesRecordOf } from "@lararium/mesh/persona-selves";
 import { repoPersonaSelvesPlane } from "../src/persona-selves-plane.js";
 import type { PlaneRest } from "../src/sealed-acts.js";
 
