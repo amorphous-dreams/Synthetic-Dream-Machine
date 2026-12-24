@@ -40,7 +40,7 @@ import {
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, recipeSlugsOf, wikiGrantOf, type PortShown, type WikiGround, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   bindShoreCustody, wikiWearsFace, startKairosBridge,
-  askedAtDoor, grantedWake, asksAVisit, bagUriOf, callReaderOfPack, readContainer, CATALOG_SLUG, type CallPack, type CallReader,
+  askedAtDoor, grantedWake, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
 import { applyShares, liftCarriedShares } from "./share-apply.js";
@@ -2056,17 +2056,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // Any other bag's record reads, lands and leaves by its own store, and no engine of the wiki stands for it.
         return bag !== null && !await mounts(slug, bagUriOf(bag)) ? byStore(args, vctx) : cross!({ verb, args, slug, mints: grantedWake(verb, args) === "open", asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
       };
-      /** The carriers each wiki's island last handed, by the hash they read at. */
-      const packs = new Map<string, { readonly as: string; readonly reader: CallReader }>();
+      const packOf = keepPacks();
       const carriers = async (name: string, vctx: VerbContext): Promise<CallReader | null> => {
         const slug = await atHome(name);
-        if (slug === null) return null;
-        const held = packs.get(slug);
-        const { pack } = await cross!({ verb: "wiki-carriers", args: { recipe: slug, ...(held ? { as: held.as } : {}) }, slug }, vctx) as { pack?: CallPack };
-        if (pack === undefined) return held!.reader;
-        const reader = callReaderOfPack(pack);
-        packs.set(slug, { as: pack.as, reader });
-        return reader;
+        return slug === null ? null : packOf(slug, async (wiki, as) =>
+          await cross!({ verb: "wiki-carriers", args: { recipe: wiki, ...(as === undefined ? {} : { as }) }, slug: wiki }, vctx) as { pack?: CallPack });
       };
       const engineOpts = { ...doorOpts, wikis: { ...namedWikiEnginesOf(ctx, memeOpts), carriers } };
       const { libraryWritable: _shut, ...storeOpts } = { ...doorOpts, bagsAlone: true as const };
