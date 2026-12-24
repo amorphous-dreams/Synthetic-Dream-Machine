@@ -87,7 +87,7 @@ export interface ProjectorCore {
   // ── instance methods the modules call through the instance ──
   flush(bagId: string, tiddlerUri: string, ownRecord?: boolean, signal?: AbortSignal): Promise<void>;
   reconcile(rootUri: string, signal?: AbortSignal): Promise<void>;
-  atomicWrite(candidate: string, body: string | Buffer): void;
+  atomicWrite(candidate: string, body: string | Buffer, still?: () => boolean): Promise<boolean>;
   idle(): Promise<void>;
   sense(uris?: readonly string[]): Promise<void>;
   stop(): Promise<void>;

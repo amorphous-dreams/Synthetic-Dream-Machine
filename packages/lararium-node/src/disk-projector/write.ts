@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from "fs";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { CarrierFile } from "@lararium/tw5";
-import { atomicWriteFileSync, stageAtomicWriteSync, type StagedWrite } from "../fs-atomic.js";
+import { stageAtomicWrite, type StagedFile } from "../fs-atomic.js";
 import type { ProjectorCore } from "./core.js";
 import { PROJECTION_FILE_MODE } from "./entries.js";
 import { projectorTempPath } from "./temp-name.js";
@@ -23,13 +23,27 @@ export function noteFirstWrite(core: ProjectorCore): void {
   }
 }
 
+/** The raw bytes standing at a path, or null where none read. */
+export function bytesAt(path: string): Buffer | null {
+  try { return readFileSync(path); } catch { return null; }
+}
+
+/** Whether a path still holds the bytes a reader found there: a wait on the disk gives a hand time to save the file. */
+export function stillHolds(path: string, was: Buffer | null): boolean {
+  const now = bytesAt(path);
+  return was === null ? now === null : now !== null && now.equals(was);
+}
+
 /** Write bytes atomically and durably: a temp file in the SAME dir created at mode 0600, fsynced, renamed over the
- *  target, then the parent dir fsynced (`atomicWriteFileSync`). A watcher or editor never observes a torn file, a
+ *  target, then the parent dir fsynced (`stageAtomicWrite`). A watcher or editor never observes a torn file, a
  *  crash leaves the whole old file or the whole new one (or a stray temp naming its writer, `temp-name`, which the house
- *  ignores), and the rename survives the crash. */
-export function atomicWrite(core: ProjectorCore, candidate: string, body: string | Buffer): void {
-  noteFirstWrite(core);
-  atomicWriteFileSync(candidate, typeof body === "string" ? Buffer.from(body, "utf-8") : body, projectorTempPath(candidate), { mode: PROJECTION_FILE_MODE });
+ *  ignores), and the rename survives the crash. The thread goes on with other work through each fsync, so `still` reads
+ *  once more right before the rename: false drops the write, and the answer says whether the bytes landed. */
+export async function atomicWrite(core: ProjectorCore, candidate: string, body: string | Buffer, still: () => boolean = () => true): Promise<boolean> {
+  const staged = await stageWrite(core, candidate, body);
+  if (!still()) { await staged.drop(); return false; }
+  await staged.land();
+  return true;
 }
 
 /**
@@ -37,9 +51,9 @@ export function atomicWrite(core: ProjectorCore, candidate: string, body: string
  * lands, so the temp stands beside the fresh body until the `.meta` lands over it. A reader in any thread (the face pool's
  * watch) reads that temp as the projector holding the carrier mid-write (`sidecarStaged`). The body still lands first.
  */
-export function stageWrite(core: ProjectorCore, candidate: string, body: string): StagedWrite {
-  const staged = stageAtomicWriteSync(candidate, Buffer.from(body, "utf-8"), projectorTempPath(candidate), { mode: PROJECTION_FILE_MODE });
-  return { land: () => { noteFirstWrite(core); staged.land(); }, drop: () => staged.drop() };
+export async function stageWrite(core: ProjectorCore, candidate: string, body: string | Buffer): Promise<StagedFile> {
+  const staged = await stageAtomicWrite(candidate, typeof body === "string" ? Buffer.from(body, "utf-8") : body, projectorTempPath(candidate), { mode: PROJECTION_FILE_MODE });
+  return { land: () => { noteFirstWrite(core); return staged.land(); }, drop: () => staged.drop() };
 }
 
 /**

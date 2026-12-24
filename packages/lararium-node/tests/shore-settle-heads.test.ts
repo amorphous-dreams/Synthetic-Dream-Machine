@@ -116,12 +116,12 @@ describe("the settle word follows the heads its gesture landed", () => {
   test("CONTROL: heads named, neither shown nor closed: the wait goes on through other events, then the heads settle it", async () => {
     const s = await stand();
     let answered: Record<string, unknown> | null = null;
-    void ask(s, "THE NAMED RECORDS", HEADS).then((a) => { answered = a; });
+    const word = ask(s, "THE NAMED RECORDS", HEADS).then((a) => { answered = a; });
     s.arrive("SOME OTHER WORDS", ["b".repeat(64)]);   // other heads land; the named ones stay absent
     await flushJobs();
     expect(answered).toBeNull();
     s.arrive("THE NAMED RECORDS");
-    await flushJobs();
+    await word;   // the write confirms on the disk in its own time
     expect(answered).toMatchObject({ ok: true, settledCount: 1 });
     expect(waitsHeld(s.projector)).toBe(0);
   });
@@ -159,14 +159,14 @@ describe("the settle word follows the heads its gesture landed", () => {
   test("a close with the heads already in the island's own replica keeps the wait: only heads the replica lacks can no longer arrive", async () => {
     const s = await stand();
     let answered: Record<string, unknown> | null = null;
-    void ask(s, "THE NAMED RECORDS", HEADS).then((a) => { answered = a; });
+    const word = ask(s, "THE NAMED RECORDS", HEADS).then((a) => { answered = a; });
     await flushJobs();
     s.held.add(HEADS[0]!);   // the replica holds the change; the view has not landed it yet
     s.far.close();
     await flushJobs();
     expect(answered, "the heads stand in the replica, so the view still gets them").toBeNull();
     s.arrive("THE NAMED RECORDS");
-    await flushJobs();
+    await word;   // the write confirms on the disk in its own time
     expect(answered).toMatchObject({ ok: true, settledCount: 1 });
     expect(waitsHeld(s.projector)).toBe(0);
   });
