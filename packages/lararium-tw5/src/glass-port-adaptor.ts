@@ -241,7 +241,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       // reads it back after rewriting tags, lists and dates (TW5 notifies later and matches that one).
       const wire = imageOf(fields);
       tag(title, wire);
-      // THE NALU FORM below, as the mirror's boot store took it above (`glass-mirror.ts`). The merge with the prior landing and the
+      // THE NALU FORM below, as the page's boot store took it above (`page-stand.ts`). The merge with the prior landing and the
       // width's omitted fields stay here: a port record carries a field set cut to the port's width, which no CRDT envelope does.
       write({ title, record: { tiddler: { ...shownFields(fields!, missing), title } }, origin });
       const readBack = imageOf(ownFields(wiki, title));

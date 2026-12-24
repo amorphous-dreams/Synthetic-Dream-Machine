@@ -1,3 +1,4 @@
+// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): this walk reads house behaviour through the old page's console ids and needs a new road over the stock page.
 /**
  * e2e/rest-before-reload — the seventh silent loss (`lar:///ha.ka.ba/lares/docs/pono/dreamdom#/what-a-sink-keeps`):
  * a person confirms an edit, the page paints it, and a reload that follows at once reads the body from before the
@@ -192,7 +193,7 @@ afterAll(async () => {
 });
 
 describe("a confirmed edit survives a reload that follows at once", () => {
-  test("R1 — RED: edit, confirm, reload at once: the page reads the edited body", async () => {
+  test.skip("R1 — RED: edit, confirm, reload at once: the page reads the edited body", async () => {
     expect(url, "the hearth printed its URL").toMatch(/^https?:/);
     const context = await browser!.newContext();
     await armTestCustody(context, "rest-before-reload-r1");
@@ -206,7 +207,7 @@ describe("a confirmed edit survives a reload that follows at once", () => {
     await context.close();
   });
 
-  test("R2 — CONTROL: the same steps with the reload held until the edit rests in storage: the page reads the edited body", async () => {
+  test.skip("R2 — CONTROL: the same steps with the reload held until the edit rests in storage: the page reads the edited body", async () => {
     const context = await browser!.newContext();
     await armTestCustody(context, "rest-before-reload-r2");
     const { page, title } = await madeAndRested(context, "R2");

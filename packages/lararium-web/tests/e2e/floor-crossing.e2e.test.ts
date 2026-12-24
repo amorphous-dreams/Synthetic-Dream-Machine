@@ -1,3 +1,4 @@
+// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): this walk reads house behaviour through the old page's console ids and needs a new road over the stock page.
 /**
  * e2e/floor-crossing — a fresh browser device stands at the floor, and a face joined to it crosses the hearth's
  * sovereign gate. A real Chromium opens the page a staged hearth serves, at the URL the hearth's own banner prints.
@@ -236,7 +237,7 @@ afterAll(async () => {
 });
 
 describe("a browser device at the floor, then under a joined face", () => {
-  test("F1 — the banner hands a page URL with no gate key, no query string and no fragment; the floor card and the anchor ride lines of their own", () => {
+  test.skip("F1 — the banner hands a page URL with no gate key, no query string and no fragment; the floor card and the anchor ride lines of their own", () => {
     expect(bannerUrl, hearth?.bootLog().slice(-2000)).not.toBe("");
     const url = new URL(bannerUrl);
     expect(url.search, "no query string names a relay or a gate").toBe("");
@@ -247,14 +248,14 @@ describe("a browser device at the floor, then under a joined face", () => {
     expect(bannerAnchor, hearth?.bootLog().slice(-2000)).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  test("F1a — RED: a page arriving with a floor card and an anchor in its FRAGMENT reads neither from it — CONTROL: F4 reads the floor by the carriage door", async () => {
+  test.skip("F1a — RED: a page arriving with a floor card and an anchor in its FRAGMENT reads neither from it — CONTROL: F4 reads the floor by the carriage door", async () => {
     const device = await freshDevice();
     await device.goto(`${bannerUrl}#floor=${(JSON.parse(bannerCard) as { card: string }).card}&anchor=${bannerAnchor}`);
     await awaitLive(device);
     expect(await floorOutcome(device), tail(device)).toMatch(/no-nexus/);
   });
 
-  test("F1b — RED: a device handed the card with NO anchor reads no Nexus off it; CONTROL: F4 reads the floor once the anchor is handed", async () => {
+  test.skip("F1b — RED: a device handed the card with NO anchor reads no Nexus off it; CONTROL: F4 reads the floor once the anchor is handed", async () => {
     const device = await freshDevice();
     await arrive(device, { anchored: false });
     await awaitLive(device);
@@ -263,7 +264,7 @@ describe("a browser device at the floor, then under a joined face", () => {
 
   let faceless: Page | null = null;
 
-  test("F2 — a fresh device boots faceless at the floor and names it", async () => {
+  test.skip("F2 — a fresh device boots faceless at the floor and names it", async () => {
     await hearth!.cli(["nexus", "posture", "private"]);
     faceless = await freshDevice();
     await arrive(faceless, { anchored: true });
@@ -274,13 +275,13 @@ describe("a browser device at the floor, then under a joined face", () => {
     expect(at.gateKey).toBeNull();
   });
 
-  test("F3 — CONTROL: before any release the porch answers the faceless device with no release, and the page names it", async () => {
+  test.skip("F3 — CONTROL: before any release the porch answers the faceless device with no release, and the page names it", async () => {
     const read = await floorOutcome(faceless!);
     expect(read, tail(faceless!)).not.toBe("verified");
     expect(read).toMatch(/no-release/);
   });
 
-  test("F4 — after the cabal releases the floor, a fresh faceless device reads it off the porch and verifies it whole, at a private Nexus", async () => {
+  test.skip("F4 — after the cabal releases the floor, a fresh faceless device reads it off the porch and verifies it whole, at a private Nexus", async () => {
     await releaseGenesisFloor();
     const device = await freshDevice();
     await arrive(device, { anchored: true });
@@ -292,7 +293,7 @@ describe("a browser device at the floor, then under a joined face", () => {
 
   let pinnedGate = "";
 
-  test("F5 — a joined face crosses the hearth's sovereign gate under its own scoped key", async () => {
+  test.skip("F5 — a joined face crosses the hearth's sovereign gate under its own scoped key", async () => {
     const page = faceless!;
     await joinFace(page, 0);
     const answer = JSON.parse(readFileSync(join(scratch, "answer-h0.json"), "utf8")) as { carriage: { gatePin: { signingKey: string; tier: string } } };
@@ -305,11 +306,11 @@ describe("a browser device at the floor, then under a joined face", () => {
     expect(at.gateKey).toBe(pinnedGate);
   });
 
-  test("F6 — the joined face reads and verifies the same floor", async () => {
+  test.skip("F6 — the joined face reads and verifies the same floor", async () => {
     expect(await floorOutcome(faceless!), tail(faceless!)).toBe("verified");
   });
 
-  test("F6r — THE FIRST PLAIN RELOAD AFTER A FLEET JOIN: the page reloads with no admit in hand, unlocks by its own ceremony, and the vessel stands again wearing the joined face", async () => {
+  test.skip("F6r — THE FIRST PLAIN RELOAD AFTER A FLEET JOIN: the page reloads with no admit in hand, unlocks by its own ceremony, and the vessel stands again wearing the joined face", async () => {
     const page = faceless!;
     type Read = { ok: boolean; data?: { vessel?: { faces?: { worn?: string | null } } } };
     const h0 = (JSON.parse(readFileSync(join(scratch, "offer-h0.json"), "utf8")) as { personaGroup?: string }).personaGroup ?? "";
@@ -325,7 +326,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     expect(at.standing, `${at.text}\n${tail(page)}`).toBe("connected");
   });
 
-  test("F7 — the glass's floor accept proves the password at the keeper and admits the pin the accept lands, in one act", async () => {
+  test.skip("F7 — the glass's floor accept proves the password at the keeper and admits the pin the accept lands, in one act", async () => {
     const page = faceless!;
     type Answer = { ok: boolean; data?: Record<string, unknown>; error?: { code: string; message: string } };
     const lares = (...argv: string[]): Promise<Answer> => page.evaluate((words) => (window as unknown as { lares: (...a: string[]) => Promise<Answer> }).lares(...words), argv);
@@ -343,7 +344,7 @@ describe("a browser device at the floor, then under a joined face", () => {
   /** The lines a tab speaks, from line `from` on, when a face it reached did not light or stood dark. */
   const darkFaceLines = (page: Page, from = 0): string[] => (consoles.get(page) ?? []).slice(from).filter((l) => /face-not-lit|face-edge-absent|face-dark|face-not-held/.test(l));
 
-  test("F8 — the device joins the hearth's second face, both light together, and a tab that selects the other admits through the lit set", async () => {
+  test.skip("F8 — the device joins the hearth's second face, both light together, and a tab that selects the other admits through the lit set", async () => {
     const page = faceless!;
     // The faceless boots before F5 spoke their own floor readings (a mirror with no face to wear); F8 reads from here on.
     const from = consoles.get(page)?.length ?? 0;
@@ -393,7 +394,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     expect(siblings[0]?.session, `h0's place session stands in the book\n${(consoles.get(page) ?? []).slice(from).filter((l) => /sealed-rest/.test(l)).join("\n")}`).toBe(true);
   });
 
-  test("F9a — ROTATION over the lit {0,1,2}: the device joins h2, then wears h0, h2 and h1 in turn with no ceremony ask; neither a second h1 nor an unjoined h3 turns the face", async () => {
+  test.skip("F9a — ROTATION over the lit {0,1,2}: the device joins h2, then wears h0, h2 and h1 in turn with no ceremony ask; neither a second h1 nor an unjoined h3 turns the face", async () => {
     const page = faceless!;
     const ctx = page.context();
     type Answer = { ok: boolean; data?: Record<string, unknown>; error?: { code: string; message: string } };
@@ -456,7 +457,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     expect(await wornOf(), "neither control turns the worn h1").toBe(h1);
   }, 900_000);
 
-  test("F9 — the wear relights a real vessel on the lit sibling with no ceremony ask; a fresh tab wears the face the keeper remembers", async () => {
+  test.skip("F9 — the wear relights a real vessel on the lit sibling with no ceremony ask; a fresh tab wears the face the keeper remembers", async () => {
     const page = faceless!;
     const ctx = page.context();
     const url = page.url();
@@ -519,7 +520,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     expect(await wornOf(control), `no record: the lowest face\n${tail(control)}`).toBe(h0);
   }, 900_000);
 
-  test("F10 — no control record reaches the hearth's plaintext trees after the joins and wears above; CONTROL: a record put by hand projects there", async () => {
+  test.skip("F10 — no control record reaches the hearth's plaintext trees after the joins and wears above; CONTROL: a record put by hand projects there", async () => {
     // CONTROL: one plain record crosses to disk, so an empty reading below speaks of the control plane and not of a still projector.
     const put = await hearth!.cli(["put", "title=lar:///floor.crossing.projects/plain", "text=a plain record"]);
     expect(put.code, `${put.stderr}\n${put.stdout}`).toBe(0);

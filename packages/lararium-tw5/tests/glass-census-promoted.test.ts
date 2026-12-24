@@ -6,7 +6,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/glass-mirror
  */
 import { describe, expect, test } from "vitest";
-import { censusPreloads } from "../src/glass-mirror.js";
+import { censusPreloads } from "../src/port-census.js";
 
 const bundle = (title: string, shadows: Record<string, unknown>) => ({ title, "plugin-type": "plugin", text: JSON.stringify({ tiddlers: shadows }) });
 
