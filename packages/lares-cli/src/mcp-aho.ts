@@ -55,6 +55,8 @@ export interface AhoHostOptions {
   readonly pacing?: AhoPacing;
   /** What the seat lays beside a tool call's answer (the ewer's pour, `mcp-ewer.ts`): the words, or null for none. */
   readonly pour?: (call: unknown) => string | null | Promise<string | null>;
+  /** Called each time a surface stands, the first and every one after a raise. */
+  readonly stood?: () => void;
   /** What a new session reads before a child stands, and where a child's newer answer goes. Absent: the session waits for its child. */
   readonly shelf?: { readonly held: IrisShelf; readonly keep: (shelf: IrisShelf) => void };
   readonly outboxSend?: (entry: OutboxEntry) => Promise<PourAnswer>;
@@ -241,6 +243,7 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
         case "shelf": opts.shelf?.keep(effect.shelf); break;
         case "standing":
           wait = 0;
+          opts.stood?.();
           pourResting();
           break;
         case "kill": release(); break;
@@ -303,18 +306,20 @@ export async function ahoMain(argv: readonly string[] | null): Promise<number> {
   // A line that names no child takes the house's own surface, resolved again at each spawn (`mcp-aho-child.ts`).
   // The resolver loads at the first spawn, after the seat already reads its client.
   const child = argv ?? (async () => (await import("./mcp-aho-child.js")).resolveAhoChild());
-  // THE EWER STANDS BESIDE THE SEAT (`mcp-ewer.ts`): a summoned body's one standing connection to its house; the frames never wait
-  // on it, and its pour beside each answer reads the same tideline the hearing hook asks (lar:///ha.ka.ba/memory/rulings/the-ear-marks-a-tideline).
-  let standing: Awaited<ReturnType<typeof import("./mcp-ewer.js").standSeatEwer>> = null;
-  const ewer = import("./mcp-ewer.js").then((m) => m.standSeatEwer()).then((e) => (standing = e), () => null);
   // A host shell names no house root; the surface env file does, so the outbox, the shelf and a dark read find the house's disk.
   const env = { ...process.env, ...(await houseNamed()) };
+  // THE EWER STANDS BESIDE THE SEAT (`mcp-ewer.ts`), a body of its own: the frames never wait on it, and its pour beside each answer
+  // reads the same tideline the hearing hook asks (lar:///ha.ka.ba/memory/rulings/the-ewer-marks-a-tideline). It stands at once, so a dark
+  // house still says why nothing pours, and takes a fresh body at every surface after the first.
+  const ewer = (await import("./mcp-ewer.js")).ewerBeside({ bin: process.argv[1]!, env });
+  ewer.renew();
+  let surfaces = 0;
   // The shelf speaks for the house alone: a line that names another child reads that child's own greeting and tools.
   const shelf = argv === null ? { held: await takeShelf(env), keep: (next: IrisShelf) => keepShelf(next, env) } : undefined;
-  const host = ahoHost({ argv: child, env, ...(shelf ? { shelf } : {}), stdin: process.stdin, stdout: process.stdout, stderr: process.stderr, pour: (call) => standing?.pour(call) ?? null });
+  const host = ahoHost({ argv: child, env, ...(shelf ? { shelf } : {}), stdin: process.stdin, stdout: process.stdout, stderr: process.stderr, pour: (call) => ewer.pour(call), stood: () => { if (surfaces++ > 0) ewer.renew(); } });
   for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) process.once(signal, () => host.close());
   const code = await host.done;
-  (await ewer)?.close();
+  ewer.close();
   // The client's stream closed; stdin may still hold the loop open on a terminal.
   process.stdin.pause();
   return code;

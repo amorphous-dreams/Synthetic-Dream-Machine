@@ -39,7 +39,7 @@ uri-path  = "face.spirit.wakes"
 !! takes ~ pet · intent · bearing · aperture · source · instance · held · title · shrine · stream · mu
 
 ```memetic-wikitext
-<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name: lower-case letters, digits and hyphens`>>
+<<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name: lower-case letters, digits and hyphens; a session's whole name, <pet>:familiar/<bearing>, reads as the pet and its bearing`>>
 <<has entity=`arg` name=`intent` params=`takes/words ~ the shrine's #/intent, seeded on the founding om alone: a pet no shrine answers, or a blank #/intent; onto a standing intent it refuses spirit-intent-stands. Words leading with a course item's title move that item out of the course in the founding act`>>
 <<has entity=`arg` name=`bearing` params=`takes/word ~ the stream's three-term root (heading.angle.dynamic): om makes or reads the child <shrine>/<bearing>, opening a new one on the aspect of the intent it clarifies, and wakes on it under the key its pet and bearing derive`>>
 <<has entity=`arg` name=`aperture` params=`takes/rank default/measure ~ the fold's range: a rank, a level 0..20, or the pair 10/measure`>>
@@ -122,6 +122,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xoiJk4zitG0s5kKj_Uq7dph1Tah_mavGtWy9fJov3-Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cWSsgwqgdhk5khn86KgLT8Q7GOKXnzVg8ijxue16-kI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

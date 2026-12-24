@@ -15,7 +15,7 @@ export interface RepoOpening extends Pick<RepoConfig, "storage" | "peerId" | "ne
   /** Who hears of each document, and who may hold it. No default stands: an opener that shares with every peer says so. */
   readonly share: ShareConfigOf;
   /** Held ready for automerge-repo 3, whose backend takes one signer each; the pinned engine signs nothing, so only `null` fits.
-   *  One signer holds one live link there: a second Repo under the same key leaves the first deaf. */
+   *  One signer holds one live link there: a second Repo under the same key leaves the first with no link. */
   readonly signer: null;
 }
 

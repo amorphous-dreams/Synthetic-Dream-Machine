@@ -181,12 +181,12 @@ describe("the forge hears the land hand's answer", () => {
   it("kilo's talos pass fires the burn when the land hand's answer moves the crest, the forge's run fact with it", () => {
     const forge = tw([...world({ kulana: "burn: live" }).filter((f) => !f["title"]!.startsWith(CREST)), crest({ breath: "ask" })]);
     const gates = new GitNalu({ forge: "node", repo: "r", branch: "develop", doors: { offer: () => new Promise(() => {}), raise: () => Promise.resolve(), verdict: () => {} }, yieldPort: () => Promise.resolve() });
-    const deaf = hearRuns(forge.wiki, () => gates, { hear: () => {} });
+    const leave = hearRuns(forge.wiki, () => gates, { hear: () => {} });
     forge.wiki.addTiddler({ ...crest() });
     expect(forge.held.has(`${CREST}k1`)).toBe(false);
     expect(forge.held.has(HEARD())).toBe(false);
     expect(forge.held.has(RUN())).toBe(false);
-    deaf();
+    leave();
   });
 });
 
@@ -211,13 +211,13 @@ describe.skipIf(wikiSkip)(`a landing converges over a TW5 wiki${skipNote}`, () =
     wiki.addTiddler = (f) => { if (String(f["title"]).startsWith(CREST)) crestWrites.push(String(f["title"])); add(f); };
     let passes = 0;
     const gates = new GitNalu({ forge: "node", repo: "r", branch: "develop", doors: { offer: () => new Promise(() => {}), raise: () => Promise.resolve(), verdict: () => {} }, yieldPort: () => Promise.resolve() });
-    let deaf: (() => void) | null = null;
-    // a pass that never settles chains on nextTick and starves every timer, so the ear leaves past the bound
-    deaf = hearRuns(wiki, () => gates, { hear: (moved) => { if (moved.length && ++passes > 40) { deaf?.(); deaf = null; } } });
+    let leave: (() => void) | null = null;
+    // a pass that never settles chains on nextTick and starves every timer, so the hearing leaves past the bound
+    leave = hearRuns(wiki, () => gates, { hear: (moved) => { if (moved.length && ++passes > 40) { leave?.(); leave = null; } } });
     crestWrites.length = 0;
     wiki.addTiddler(crest());
     for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
-    deaf?.();
+    leave?.();
     expect(passes, `passes ${passes}, crest writes ${crestWrites.length}: ${crestWrites.slice(0, 8).join(", ")}`).toBe(1);
     expect(crestWrites, "one writer per crest: the land hand's answer alone moves a crest; the burn writes none").toEqual([`${CREST}k1`]);
     expect(wiki.getTiddler(DRY_LIST)?.fields["crest"]).toBe(`${CREST}k1`);

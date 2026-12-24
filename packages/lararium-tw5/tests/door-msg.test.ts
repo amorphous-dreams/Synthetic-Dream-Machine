@@ -64,6 +64,13 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
     expect(await r.call(queued[0]!["args"].verb, queued[0]!["args"].params), "the vessel's own notice speaks this door").toMatchObject({ place: "forge", decision: "put" });
   });
 
+  test("a session answers to the name its title wears: the entry keeps the stream's own address", async () => {
+    for (const to of ["owl:familiar/watch.house.waits", "lar://owl:familiar@hearth/watch.house.waits"]) {
+      const { title } = await msg({ stream: "skein", to, note: `to ${to}` });
+      expect(r.fields(title)!["to"]).toBe(`${shrine("owl")}/watch.house.waits`);
+    }
+  });
+
   test("one it cannot place refuses by name before anything lands, its stream's root included", async () => {
     for (const [params, reason] of [
       [{ stream: "skein" }, "note-needed"], [{ note: "x" }, "stream-unnamed"], [{ stream: "weave#1", note: "x" }, "stream-malformed"], [{ stream: "skein", to: "Lares Alpha", note: "x" }, "to-malformed"], [{ stream: "skein", to: "github.com/o/r", note: "x" }, "to-malformed"],

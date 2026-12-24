@@ -45,7 +45,7 @@ function openAndSend(path: string, verb: string): { sock: Socket; reply: Promise
  * and waits for that word before it opens the next, so the park's order follows the vector's order on any machine
  * and no pause stands in for "the park read the line".
  */
-function parkEar(): { onPark: (verb: string) => void; parked: (verb: string) => Promise<void> } {
+function parkReader(): { onPark: (verb: string) => void; parked: (verb: string) => Promise<void> } {
   const words = new Map<string, Arrival<void>>();
   const of = (verb: string): Arrival<void> => {
     let word = words.get(verb);
@@ -61,8 +61,8 @@ function settledWithin(p: Promise<unknown>, ms: number): Promise<"settled" | "pe
 
 describe("owned-store park — a COUNT bound, never an age bound (M8′)", () => {
   it("★ RED→cure: past parkLimit, the OLDEST parked caller is evicted by a NAMED refusal; the rest stay parked ★", async () => {
-    const ear = parkEar();
-    const claim = await claimStore(dir, { holder: "vessel", parkLimit: 3, onPark: ear.onPark });
+    const parks = parkReader();
+    const claim = await claimStore(dir, { holder: "vessel", parkLimit: 3, onPark: parks.onPark });
     try {
       const path = socketOf(dir);
       // One caller at a time, each parked by the park's own word before the next connects: "a" stands oldest
@@ -70,7 +70,7 @@ describe("owned-store park — a COUNT bound, never an age bound (M8′)", () =>
       const callers: Array<ReturnType<typeof openAndSend>> = [];
       for (const verb of ["a", "b", "c"]) {
         callers.push(openAndSend(path, verb));
-        await ear.parked(verb);
+        await parks.parked(verb);
       }
       for (const c of callers) {
         expect(await settledWithin(c.reply, 50), "a caller within the bound must still be parked, unanswered").toBe("pending");
@@ -83,7 +83,7 @@ describe("owned-store park — a COUNT bound, never an age bound (M8′)", () =>
       expect(oldestReply).toMatch(/verb \\"a\\"/);
 
       // "b", "c", and the newly-arrived "d" all stay parked — the eviction took exactly one.
-      await ear.parked("d");
+      await parks.parked("d");
       expect(await settledWithin(callers[1]!.reply, 50)).toBe("pending");
       expect(await settledWithin(callers[2]!.reply, 50)).toBe("pending");
       expect(await settledWithin(fourth.reply, 50)).toBe("pending");
@@ -95,12 +95,12 @@ describe("owned-store park — a COUNT bound, never an age bound (M8′)", () =>
   });
 
   it("CONTROL: within parkLimit, nothing is evicted, and every caller replays once `serve` takes over", async () => {
-    const ear = parkEar();
-    const claim = await claimStore(dir, { holder: "vessel", parkLimit: 3, onPark: ear.onPark });
+    const parks = parkReader();
+    const claim = await claimStore(dir, { holder: "vessel", parkLimit: 3, onPark: parks.onPark });
     try {
       const path = socketOf(dir);
       const callers = [openAndSend(path, "x"), openAndSend(path, "y")];
-      await Promise.all([ear.parked("x"), ear.parked("y")]);
+      await Promise.all([parks.parked("x"), parks.parked("y")]);
       for (const c of callers) {
         expect(await settledWithin(c.reply, 50)).toBe("pending");
       }
@@ -127,12 +127,12 @@ describe("owned-store park — a COUNT bound, never an age bound (M8′)", () =>
   });
 
   it("CONTROL: the default parkLimit (PARK_LIMIT) requires no caller-side option", async () => {
-    const ear = parkEar();
-    const claim = await claimStore(dir, { holder: "vessel", onPark: ear.onPark });
+    const parks = parkReader();
+    const claim = await claimStore(dir, { holder: "vessel", onPark: parks.onPark });
     try {
       const path = socketOf(dir);
       const c = openAndSend(path, "solo");
-      await ear.parked("solo");
+      await parks.parked("solo");
       expect(await settledWithin(c.reply, 50)).toBe("pending"); // a lone caller well under any sane default stays parked
       c.sock.destroy();
     } finally {

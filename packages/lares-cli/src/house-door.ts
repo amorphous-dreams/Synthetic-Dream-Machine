@@ -28,7 +28,7 @@ import { udsSocketPresent } from "./local-connector.js";
 import { vesselDid } from "./env.js";
 import { runVerb } from "./verb-call.js";
 import type { SubmitResult } from "./verb-result.js";
-import { relayReached, relaySocket, seatRelay, RELAY_SOURCE, RELAY_WAKING, type RelaySocket, type RelaySpawn } from "./vessel-dial.js";
+import { relayReached, relaySocket, seatDial, seatRelay, RELAY_SOURCE, RELAY_WAKING, type RelaySocket, type RelaySpawn } from "./vessel-dial.js";
 
 /** The names the relay hands into the vessel by `-e NAME`: display, debug and the seat marks the door reads. */
 export const RELAY_ENV: readonly string[] = ["NO_COLOR", "TERM", "COLORTERM", "LARES_DEBUG", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SUMMONED"];
@@ -151,7 +151,7 @@ export async function openDoor(input: DoorInput, ports: DoorPorts = {}): Promise
 // ── the process's one door ─────────────────────────────────────────────────────────────────────
 
 /** One ask of the house: a vessel verb and its args, answered by the vessel's own result. */
-export type HouseAsk = (verb: string, args: Record<string, unknown>, opts?: { readonly requestId?: string; readonly signal?: AbortSignal }) => Promise<SubmitResult>;
+export type HouseAsk = (verb: string, args: Record<string, unknown>, opts?: { readonly requestId?: string }) => Promise<SubmitResult>;
 
 /** The road a host process's door takes; a test plants its own input and ports. */
 export const doorRoad = {
@@ -161,8 +161,17 @@ export const doorRoad = {
   ports: {} as DoorPorts,
 };
 
-/** The door's one ask: the place it presents (the vessel's own key inside, the hello's place through the relay). */
-const askAs = (): HouseAsk => async (verb, args, opts) => runVerb(verb, args, await vesselDid(), opts);
+/**
+ * The door's one ask: the place it presents (the vessel's own key inside, the hello's place through the relay). An ask that throws
+ * closes the door it rode, so a process that outlives its vessel reaches the next one.
+ */
+const askAs = (): HouseAsk => {
+  const ask: HouseAsk = async (verb, args, opts) => {
+    try { return await runVerb(verb, args, await vesselDid(), opts?.requestId !== undefined ? { requestId: opts.requestId } : {}); }
+    catch (why) { if (door === ask) seatHouseAsk(null); throw why; }
+  };
+  return ask;
+};
 
 let door: HouseAsk | null = null;
 
@@ -200,7 +209,8 @@ export async function seatHouseDoor(input: DoorInput, ports: DoorPorts = doorRoa
   return { seated: true };
 }
 
-/** Seat the door a process asks (a test seats its own; null closes it so the next ask knocks again). */
+/** Seat the door a process asks (a test seats its own). Null closes it with its dial, which names one container, so the next ask knocks afresh. */
 export function seatHouseAsk(ask: HouseAsk | null): void {
   door = ask;
+  if (ask === null) seatDial(null);
 }

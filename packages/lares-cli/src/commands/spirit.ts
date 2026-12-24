@@ -81,7 +81,7 @@ export { shrineCarrier } from "./spirit/summon.js";
 
 
 import { isCarrierType } from "@lararium/mesh/carrier-type";
-import { SHRINE_SLOTS, intentAsk, intentUnseeded, shrineSlotBody, MEMORY_PREFIX, PET_NAME, SPIRIT_RECIPE, SpiritRefusal, fieldsAndHashOf, shq, spiritRecordOf, spiritUnknown, cardRecordOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { SHRINE_SLOTS, intentAsk, intentUnseeded, shrineSlotBody, PET_NAME, SPIRIT_RECIPE, SpiritRefusal, fieldsAndHashOf, shq, spiritRecordOf, spiritUnknown, cardRecordOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 
 import { INTENT_SLOT, spiritOf } from "@lararium/mesh/spirit-stack";
 import { courseTitleOf } from "@lararium/tw5/course-item";
@@ -135,7 +135,7 @@ export type HandRead = () => HandReading;
 function petOf(args: ParsedArgs, verb: string): string {
   const pet = args.positional[1];
   if (!pet) throw new DoorUsage(`a pet name is required (e.g. \`lares spirit ${verb} lares-alpha\`)`);
-  if (!PET.test(pet)) throw new SpiritRefusal("spirit-pet-malformed", `spirit-pet-malformed: "${pet}" reads as no pet name (lower-case letters, digits and hyphens); name it as the record does: \`lares get filter='[prefix[${MEMORY_PREFIX}familiar/]!regexp[#]]'\``, 2);
+  if (!PET.test(pet)) throw new SpiritRefusal("spirit-pet-malformed", `spirit-pet-malformed: "${pet}" reads as no pet name (lower-case letters, digits and hyphens); name the pet and its stream: \`lares spirit ${verb} <pet> bearing=<heading.angle.dynamic>\``, 2);
   return pet;
 }
 

@@ -331,10 +331,17 @@ async function ownedByLiver(bench) {
   let raw; try { raw = await readFile(join(bench, MARKER), "utf8"); } catch (error) { if (error.code === "ENOENT") return false; throw error; }
   return ownerLives(raw);
 }
-// A built bench adopts only when the install finished (pnpm writes node_modules/.modules.yaml last) and the build output stands.
+// A built bench adopts only when the install finished (pnpm writes node_modules/.modules.yaml last) and the CLI's build output stands.
 async function builtIntact(bench) {
-  try { await access(join(bench, "node_modules", ".modules.yaml")); await access(join(bench, "dist")); return true; }
+  try { await access(join(bench, "node_modules", ".modules.yaml")); await access(join(bench, "packages", "lares-cli", "dist")); return true; }
   catch (error) { if (error.code === "ENOENT") return false; throw error; }
+}
+/** A failed setup's own words: its named refusal (`bench-build-failed: …`) through its last line, else its last lines, the floor's record aside. Pure. */
+export function setupWords(error) {
+  const lines = String(error?.stderr ?? "").split("\n").filter((line) => line.trim() !== "" && !line.startsWith("floor:"));
+  const named = lines.findIndex((line) => /^bench-[a-z]+-failed: /.test(line));
+  const said = named < 0 ? lines.slice(-12) : lines.slice(named);
+  return said.length > 0 ? said.join("\n") : String(error?.message ?? error);
 }
 // One bench cut per branch at a time: a retry that lands while the first ask still provisions joins that ask and gets its answer.
 export function provisionBench(branch, opts = {}) {
@@ -364,7 +371,8 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
     if (provision) await provision(bench);
     else {
       const { args, env } = provisionInvocation(bench, branch);
-      await exec(process.execPath, args, { env, maxBuffer: 16 * 1024 * 1024 });
+      try { await exec(process.execPath, args, { env, maxBuffer: 16 * 1024 * 1024 }); }
+      catch (error) { throw new Error(setupWords(error), { cause: error }); }
     }
   };
   // Under the lock: fetch, find a held bench or add a fresh worktree. Provisioning (the install) runs after the lock lifts.
@@ -411,6 +419,13 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
   if (!cut.provision) return cut.bench;
   try { await run(cut.bench); await unmark(cut.bench); }
   catch (error) {
+    // A RED BUILD OF THE STREAM'S OWN WORK WAKES ITS BODY: a branch carrying commits its trunk lacks holds the very hand that
+    // cures the red. A bench with no work of its own refuses, since its red stands on the trunk.
+    if (/^bench-build-failed: /.test(error.message) && await exec("git", ["-C", cut.bench, "merge-base", "--is-ancestor", "HEAD", `refs/remotes/origin/${trunk}`]).then(() => false, (e) => e.code === 1)) {
+      await unmark(cut.bench);
+      console.log(`forge: ${branch} wakes on its own red build: ${error.message.replace(/\s+/g, " ")}`);
+      return cut.bench;
+    }
     if (!cut.fresh) await unmark(cut.bench);
     // A fresh bench that failed leaves nothing behind; an adopted half-made one stays for the next retry. The cleanup never
     // speaks over the failure: where git lists the bench as no worktree, the directory goes and git prunes its entry,

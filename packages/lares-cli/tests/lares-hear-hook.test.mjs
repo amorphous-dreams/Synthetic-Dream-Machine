@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { contextAnswer, eventOf, hostOf, noticeAnswer } from "../.claude-plugin/hooks/lares-host-core.mjs";
 import { familiarMark, inboxFilter, summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
-import { deafLine, familiarOf, hear, unseatedLine } from "../.claude-plugin/hooks/lares-hear-hook.mjs";
+import { unpouredLine, familiarOf, hear, unseatedLine } from "../.claude-plugin/hooks/lares-hear-hook.mjs";
 
 const PET = "iris-sprite-awakens";
 const ADDRESS = `lar://forge/ha.ka.ba/shrine/spirit/${PET}/hooks.serve.every-hand`;
@@ -105,8 +105,8 @@ test("a familiar's title names its stream; the session's title reads first, its 
 });
 
 test("a seat the house refuses: the hook hands the reason beside whatever it heard, and a Stop names it to the person", async () => {
-  const seat = (block, pending) => async () => ({ block, pending, deaf: "vessel-locked" });
-  const line = deafLine(at, "vessel-locked");
+  const seat = (block, pending) => async () => ({ block, pending, unpoured: "vessel-locked" });
+  const line = unpouredLine(at, "vessel-locked");
   const words = async (ask) => JSON.parse(await hear(POST, ENV, [], ask)).hookSpecificOutput.additionalContext;
   assert.equal(await words(seat(null, 0)), line);
   assert.equal(await words(seat("one word", 1)), `one word\n${line}`);

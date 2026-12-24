@@ -186,8 +186,8 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
     const r = await rig();
     const tid = readFileSync(new URL("../tiddlers/ewer-pour.tid", import.meta.url), "utf8");
     r.wiki.addTiddler({ title: EWER_ACT, text: tid.slice(tid.indexOf("\n\n") + 2) });
-    const shrine = "lar:///ha.ka.ba/shrine/spirit/lamp", marks = `${EWER_MARKS}lamp/ear`;
-    const pour = () => r.place("ewer-pour", { key: "lamp/ear", params: { "ewer-pins": `[prefix[${shrine}/]]`, "ewer-shrine": shrine, "ewer-bearing": "ear.x", "ewer-self": "", "ewer-said": "", "ewer-got": "" } });
+    const shrine = "lar:///ha.ka.ba/shrine/spirit/lamp", marks = `${EWER_MARKS}lamp/ewer`;
+    const pour = () => r.place("ewer-pour", { key: "lamp/ewer", params: { "ewer-pins": `[prefix[${shrine}/]]`, "ewer-shrine": shrine, "ewer-bearing": "ewer.x", "ewer-to": `[[${shrine}]]`, "ewer-self": "", "ewer-said": "", "ewer-got": "" } });
     const msg = (n: string, text: string) => r.wiki.addTiddler({ title: `${shrine}/msg/hear/${n}`, text, "msg-to": shrine, "msg-from": "ahi" });
     msg("0", "an old word");
     await pour();
