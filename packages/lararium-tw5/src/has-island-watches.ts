@@ -14,7 +14,7 @@ import { startEngineWatch } from "./engine-watch.js";
 import { startRecipeWatch } from "./recipe-watch.js";
 import { wikiHandBoundary, wikiHandBoundaryAfterAct } from "./island-recipe.js";
 import { dispatchLarControlEvent, resendLarCamera } from "./tw5-projection.js";
-import type { IslandCap } from "./island-caps.js";
+import { followsFaceCatalog, type IslandCap } from "./island-caps.js";
 import type { IslandContext } from "./island-context.js";
 import { LAR_CONTROL_EVENT, LAR_RESEND, readLarControlEvent, readLarResend } from "@lararium/mesh/lar-camera";
 
@@ -50,7 +50,7 @@ export function hasHandBoundary(): IslandCap {
 
 /** `#has` recipe/composition watch — applies recipe membership + oracle moves live, no reboot. */
 export function hasRecipeWatch(): IslandCap {
-  return { name: "recipe-watch", onEa: (ctx) => startRecipeWatch(ctx) };
+  return followsFaceCatalog({ name: "recipe-watch", onEa: (ctx) => startRecipeWatch(ctx) });
 }
 
 /**

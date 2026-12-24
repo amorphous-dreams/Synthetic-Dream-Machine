@@ -49,6 +49,23 @@ export interface IslandCap {
   onHooAnu?(ctx: IslandContext): void | Promise<void>;
 }
 
+/** A cap that reads the catalog once as it stands: it stands again where a face's catalog joins the island, and the first standing goes down. */
+export function followsFaceCatalog(cap: IslandCap): IslandCap {
+  return {
+    ...cap,
+    async onEa(ctx) {
+      let stop = await cap.onEa?.(ctx);
+      const off = ctx.faceCatalogWatch?.(async () => {
+        const before = stop;
+        stop = undefined;
+        if (typeof before === "function") await before();
+        stop = await cap.onEa?.(ctx);
+      });
+      return async () => { off?.(); if (typeof stop === "function") await stop(); };
+    },
+  };
+}
+
 /**
  * Fold a `#has` cap stack into one IslandBehavior — the nameless causal island. Stack order is
  * signal precedence (earlier caps claim first) and teardown is the mirror (LIFO), so a cap never

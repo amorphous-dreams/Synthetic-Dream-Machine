@@ -43,8 +43,8 @@ export interface IslandContext {
    * it. Absent where the island stands no adaptor.
    */
   saveBagOf?: (title: string, fields?: Readonly<Record<string, unknown>>) => string | null;
-  /** Lay in the slot layers this wiki gained since its mount, each by its granted address. Absent where no kernel stands the island. */
-  joinLayers?: (gained: { readonly workingUrl?: string; readonly draftUrl?: string; readonly personalUrl?: string }) => Promise<void>;
+  /** Lay in the slot layers this wiki gained since its mount, and the catalog of a face that lit since, each by its granted address. Absent where no kernel stands the island. */
+  joinLayers?: (gained: { readonly workingUrl?: string; readonly draftUrl?: string; readonly personalUrl?: string; readonly faceCatalogUrl?: string }) => Promise<void>;
   /** Where a hand's delete of `title` would land: the layer its record rests in. Stands beside `saveBagOf`. */
   deleteBagOf?: (title: string) => string | null;
   /** Settles once this island's shore landing queue stands drained (no wave queued, none draining). Absent where the island stands no adaptor. */
@@ -65,6 +65,8 @@ export interface IslandContext {
   catalogUrl: string | null;
   /** The lit face's own catalog laid over `catalogUrl` (`grants.faceCatalogUrl`); null at the floor. */
   faceCatalogUrl?: string | null;
+  /** Hear a face's catalog join this standing island (it woke before the face lit); `faceCatalogUrl` already names it. Answers the unsubscribe. */
+  faceCatalogWatch?: (fn: () => Promise<void>) => () => void;
   /** The face's kahua stage the manifest granted (`IslandGrants.kahuaUrl`); `bags/kahua` mounts from this alone. */
   kahuaUrl?: string | null;
   /** The hearth's daemon working document the manifest granted (`IslandGrants.hearthWorkingUrl`, road entry `L4f`); the daemon

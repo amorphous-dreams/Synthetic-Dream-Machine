@@ -119,10 +119,10 @@ export type WikiGrantStanding = "stands" | "stale" | "unavailable";
 export interface WikiMsg_GrantAnswer { type: "wiki:grant-answer"; requestId: string; under: string; standing: WikiGrantStanding }
 
 /**
- * Vessel → wiki island: a standing wiki takes the slot layers it gained, each by its granted address. The vessel's own act, and no
+ * Vessel → wiki island: a standing wiki takes the slot layers it gained, and the catalog of a face that lit since, each by its granted address. The vessel's own act, and no
  * verb, so no door names it. The island answers `wiki:verb-result` under the same id.
  */
-export interface WikiMsg_LayersJoin { type: "wiki:layers-join"; requestId: string; gained: { readonly workingUrl?: string; readonly draftUrl?: string; readonly personalUrl?: string } }
+export interface WikiMsg_LayersJoin { type: "wiki:layers-join"; requestId: string; gained: { readonly workingUrl?: string; readonly draftUrl?: string; readonly personalUrl?: string; readonly faceCatalogUrl?: string } }
 
 /**
  * Vessel → island: place a wiki-scope verb invocation into a wiki island's TW5 wiki.
