@@ -28,6 +28,8 @@ export interface HouseFloor {
   standOn(cid: string): void;
   /** One re-cut over the code standing now (the hints' pass); the cut stands only once `moved` hands it back. */
   recut(known: readonly string[] | null): CheckoutFloorCut;
+  /** Whether the checkout still reads as the standing cut read it; false where a stand-in floor or none stands. */
+  stands(): boolean;
   /** A re-cut that published: it stands. */
   moved(cut: CheckoutFloorCut): void;
   /** THE HOUSE FLOOR CARRIES WHAT ITS NEXUS STAGES: the standing cut takes `manifest`'s code where it moved, its canon unread again (a
@@ -42,6 +44,8 @@ export interface HouseFloor {
 export function houseFloor(o: {
   /** The checkout cut over one code (`cutCheckoutFloor` with its staging bound). */
   readonly cut: (code: FloorCode, known: readonly string[] | null) => CheckoutFloorCut;
+  /** Whether the checkout still stands as a cut read it (`checkoutFloorStands`). */
+  readonly stands: (cut: CheckoutFloorCut) => boolean;
   /** A standing cut's canon under other code (`restampCheckoutFloor` with its staging bound). */
   readonly restamp: (cut: CheckoutFloorCut, code: FloorCode) => CheckoutFloorCut;
   /** A floor manifest's code fields off the runtime CAS; null where it reads no manifest. */
@@ -66,6 +70,7 @@ export function houseFloor(o: {
     boot(genesis) { code = genesis; const cut = recut(null); stand(cut); return cut; },
     standOn(cid) { standing = { cid, paths: null }; },
     recut,
+    stands: () => standing?.cut !== undefined && o.stands(standing.cut),
     moved: stand,
     async carry(manifest) {
       if (code === null || standing === null || codeFloor === manifest) return;

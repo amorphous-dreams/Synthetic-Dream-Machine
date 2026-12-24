@@ -342,7 +342,7 @@ import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
 import { readCasBlobFromFs, readVerifiedCasBlobFromFs } from "./node-cas.js";
-import { checkoutFloorDir, checkoutFloorPorts, cutCheckoutFloor, restampCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor, type FloorMember } from "./checkout-floor.js";
+import { checkoutFloorDir, checkoutFloorPorts, checkoutFloorStands, cutCheckoutFloor, restampCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor, type FloorMember } from "./checkout-floor.js";
 import { houseFloor } from "./house-floor.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
@@ -3420,6 +3420,7 @@ async function prepareNodeBootOn(
   const stageFloor = (members: readonly FloorMember[]): void => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); };
   const house = houseFloor({
     cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: stageFloor }),
+    stands: (cut) => checkoutFloorStands(dirname(resolvePath(daemonBagsDir())), cut),
     restamp: (cut, code) => restampCheckoutFloor(cut, { floorDir: checkoutFloorDir(), ...code, stage: stageFloor }),
     codeOf: (manifest) => floorCodeFieldsOf(readCasBlobFromFs(manifest, cidDir)),
   });
@@ -6148,7 +6149,7 @@ async function prepareNodeBootOn(
         const floorWatch = armCheckoutWatch({
           bags: canonSource, log: ckLog,
           ports: checkoutFloorPorts({
-            cut: house.recut, log: ckLog, ...(house.paths() ? { known: house.paths()! } : {}),
+            cut: house.recut, stands: house.stands, log: ckLog, ...(house.paths() ? { known: house.paths()! } : {}),
             moved: async (cut) => {
               house.moved(cut);
               checkoutFloorStanding = `verified checkout floor ${cut.manifestCid} stands`;
