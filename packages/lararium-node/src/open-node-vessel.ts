@@ -4583,6 +4583,8 @@ async function prepareNodeBootOn(
     /** What the open now under way composed: each face's ordinal, atom key and lit opening (a fresh array per open, never
      *  written again), so the island's refusal of one reaches the life that stood at that open and no later one. */
     let composedManifest: readonly ComposedFace[] = [];
+    /** How many opens of the island read their faces: a light that finds it moved lit in an island that left. */
+    let islandOpens = 0;
     /**
      * EVERY OPEN OF THE ISLAND composes the faces whose actor reads lit, and asks no custody, so a face closing stays out whether
      * or not its key has locked, and no cycle can form with a drop. THE FIRST OPEN CARRIES THE WORN FACE ALONE: a hat is no caller's
@@ -4591,6 +4593,7 @@ async function prepareNodeBootOn(
      */
     const readJoinedFaces = async (): Promise<JoinedFaceAuth[]> => {
       if (!siblingPorts) return [];
+      islandOpens += 1;
       const ordinals = faceLife.lit().filter((o) => o !== mountedFace);
       const litNow = (ordinal: number): boolean => faceLife.state(ordinal).kind === "lit";
       // Each lit face composes again from the entry its light proved, held in memory; its island reads the face's newest Archive
@@ -4633,6 +4636,7 @@ async function prepareNodeBootOn(
       if (!proved) throw new Error(`face h${ordinal} stands shut, or proves nothing here`);
       const entry = await withFaceMirrors(proved);
       // A LIGHT THAT REFUSES DROPS THE MOUNT ITS PROOF LANDED: a refused light reaches no close, so no teardown would.
+      let litInOpen = islandOpens;
       try {
         if (!live()) throw new Error(`face h${ordinal} closed while it lit`);
         classDeviceLedgers(vesselPrivate, [entry.atom.key]);
@@ -4643,13 +4647,14 @@ async function prepareNodeBootOn(
       faceEntries.set(ordinal, entry);
       const lit: FaceLit = { atomKey: entry.atom.key, custody };
       if (!live()) return lit;
-      try { await litSibling(entry, live); }
-      catch (error) {
-        // The awaited mint refused: release its provider too, so nothing of the face stands in the island.
-        await daemonVm.dropFace(entry.atom.key);
+      // The mint refused, or the island left: release the face's provider too, so nothing of it stands in the island. An island that
+      // restarts holds nothing to drop.
+      const release = async (error: unknown): Promise<never> => {
+        await daemonVm.dropFace(entry.atom.key).catch(() => {});
         dropSiblingPlanes(entry.personaGroupId);
         throw error;
-      }
+      };
+      await litSibling(entry, live).catch(release);
       if (!live()) return lit;
       mapMoved();
       const group = entry.personaGroupId;
@@ -4667,6 +4672,9 @@ async function prepareNodeBootOn(
         register: (bag, url) => { if (live()) registerInCatalogOf(group)(bag, url); },
       });
       if (live()) await intentRelay?.refresh();
+      // AN ISLAND THAT OPENED MEANWHILE NEVER MET THIS FACE (its open composed lit faces alone, and this one still lit): it lights there
+      // too, last, so no step stands between the check and the actor's word.
+      while (live() && litInOpen !== islandOpens) { litInOpen = islandOpens; await daemonVm.lightFace(entry).catch(release); }
       return lit;
     });
     // The answer rides back to a caller that must know it (the custody door's recard reads a held or refused light as no light).
@@ -4858,7 +4866,8 @@ async function prepareNodeBootOn(
     // THE ISLAND SUPERVISOR: a refused drop composes the island again from the actors' states, and every open (that one, or any
     // restart) releases each closing face the composition left out.
     restartForFaces = async (reason) => { await daemonHolder.restart(reason); };
-    daemonHolder.onRestarted(() => faceLife.recomposed(composedWith));
+    // A LIGHT THE RESTART CUT stands dark, so the island's return replays the lit set: one replay per restart, on that event alone.
+    daemonHolder.onRestarted(() => { faceLife.recomposed(composedWith); replayLight(); });
     // THE VESSEL'S LOG RECORDS reach the daemon temp layer from here on (`vessel-log-sink`), and every re-opened island takes the whole ring again.
     if (opts.shoreLog) {
       const shoreLog = opts.shoreLog;
