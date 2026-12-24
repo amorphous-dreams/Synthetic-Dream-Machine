@@ -66,14 +66,15 @@ describe("the herm waits on no daemon", () => {
 });
 
 describe("the boot's own mount meets a standing wiki", () => {
-  test("a wiki that stood first with no working layer takes the one the boot brings, and stays pinned", async () => {
+  test("a wiki that stood first with no working layer takes the one the boot brings, on the engine and role it stood with, and stays pinned", async () => {
     const v = vessel(SHARED);
     const inputs = { activeWikiId: WIKI, recipe: { wikiSlug: WIKI }, coreHash: "c0", islandUrl: url("island"), wikiUrl: url("canon"), catalogUrl: url("catalog") } as never;
     const place = { resolveBinding: async () => ({ personalUrl: null, draftUrl: null, workingUrl: null }) };
-    await v.pool.mountWiki(WIKI, (await buildWikiMountSpec(place as never, inputs)).spec);
+    await v.pool.mountWiki(WIKI, (await buildWikiMountSpec(place as never, { ...(inputs as object), coreHash: "served", floorJudge: true } as never)).spec);
     await mountPrimaryWiki(v.pool as never, v.daemon as never, inputs);
     expect(v.islands).toHaveLength(1);
     expect(v.last().heard("wiki:layers-join").map((m) => m["gained"])).toEqual([expect.objectContaining({ workingUrl: url("shared") })]);
+    expect(v.pool.keptSpec(WIKI)).toMatchObject({ coreHash: "served", grants: { floorJudge: true } });
     expect(v.pool.isPinned(WIKI)).toBe(true);
   });
 });

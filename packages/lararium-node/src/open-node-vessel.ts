@@ -6383,7 +6383,7 @@ async function prepareNodeBootOn(
     // The shared cap composer resolves the slot first → it calls openDaemon with slot PRESENT; the
     // wrapper bridges the required-slot field to the optional-slot impl the herm caps share.
     openDaemon: ({ assembly, slot }) => openDaemon({ assembly, slot }),
-    wireVerbs, afterDaemon, makePool, afterLive,
+    wireVerbs, afterDaemon, makePool, servedCore: serving.coreHash, afterLive,
   };
 
   return {

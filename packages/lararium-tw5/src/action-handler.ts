@@ -745,7 +745,9 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
       const causeLines = causes.length > 0 ? ` The planes answered: ${causes.map((c) => c.replace(/\.+$/, "")).join("; ")}.` : "";
       throw new VerbRefusal("wiki-unreached",
         `wiki-unreached: ${verb} — destination bag "${destBag}" unreachable: ` +
-        `not registered, or access resolved nothing. No silent fall-through.${causeLines}`,
+        `not registered, or access resolved nothing. No silent fall-through.${causeLines}` +
+        // No promotion writes live canon (lar:///ha.ka.ba/lares/docs/pono/offering#/the-canon-offer): the refusal names the road that does move it.
+        (isHouseCanonBag(destBag) ? ` House canon moves by the checkout alone: offer the page to its steward (\`lares meme offer <uri> bag=${destBag.slice(destBag.lastIndexOf("/") + 1)}\`), who carries it into bags/.` : ""),
       );
     }
 
