@@ -1261,7 +1261,8 @@ test("RED a land crest that names no head builds nothing and answers malformed, 
 
 test("RED a landing the machine refused a process to asks again; a true red still refuses", async () => {
   const { waitsForRoom } = await import("./talos-land.mjs");
-  for (const why of ["the genesis bake or its parity reads red: fatal: unable to create threaded lstat: Resource temporarily unavailable", "talos-hand-broken: spawn git EAGAIN", "error: cannot fork() for ssh", "pthread_create failed"])
+  for (const why of ["the genesis bake or its parity reads red: fatal: unable to create threaded lstat: Resource temporarily unavailable", "talos-hand-broken: spawn git EAGAIN", "error: cannot fork() for ssh", "pthread_create failed",
+    "the build refused: floor: STOPPED run=1-2 · floor: stopped on memory (under its floor or past its pressure ceiling) · node", "the build refused: floor: stopped below the C: floor"])
     assert.equal(waitsForRoom({ outcome: "refused", why }).outcome, "fault");
   const red = { outcome: "refused", why: "the genesis bake or its parity reads red: DRIFT" };
   assert.equal(waitsForRoom(red), red);
@@ -1284,6 +1285,21 @@ test("a long diagnostic still carries its resource refusal into the verdict", as
   });
   assert.equal(verdict.outcome, "fault");
   assert.match(puts[0][1].why, /pthread_create/);
+});
+
+test("a build the floor gate stopped on disk or memory names the limit and waits; one that fell still refuses and says so", async () => {
+  const w = await world();
+  try {
+    const branch = "bench/ahi/gate.stops-the.build";
+    const sha = await w.arm(branch, { "README": "another\n" });
+    for (const [said, outcome] of [["floor: stopped on memory (under its floor or past its pressure ceiling)", "fault"], ["stopped on stillness", "refused"]]) {
+      const h = hands(w);
+      h.provision = async () => { throw Object.assign(new Error("node exited 65"), { code: 65, stderr: `floor: stopped run=9-9 · ${said} · node provision`, stdout: "SUBMODULE a: cloned\nSUBMODULE b: cloned\nSUBMODULE c: cloned" }); };
+      const verdict = await land(ask(`${branch}@${sha}`), h);
+      assert.equal(verdict.outcome, outcome, said);
+      assert.ok(verdict.why.includes(said), verdict.why);
+    }
+  } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
 test("resource refusals at git guards and merge wait without waking the head", async () => {
