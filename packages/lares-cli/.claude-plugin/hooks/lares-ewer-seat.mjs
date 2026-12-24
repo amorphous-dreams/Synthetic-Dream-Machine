@@ -5,10 +5,13 @@
  * stream's pins rest in (`hearingsOf`), each running the ewer's act in that wiki's own engine, which moves the marks the wiki
  * holds and renders what moved. The seat keeps no cursor, so a seat that restarts hears what landed while it stood down, once.
  * A Stop counts and moves nothing. No seat standing: the asker hears nothing, and no clock decides.
+ *
+ * A DEAF SEAT SAYS SO: where a wiki's door refuses or no house answers, the answer carries `deaf`, the reason, and never a bare
+ * zero, since a zero reads as a quiet house.
  */
 import { createHash } from "node:crypto";
 import { createConnection, createServer } from "node:net";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { hearBlock, hearingsOf, summonedOf } from "./lares-hear-core.mjs";
 
@@ -25,16 +28,37 @@ export function ancestorsOf(pid) {
   return out;
 }
 
+/** A refusal's first line, short enough to ride a hook's answer. */
+const reasonOf = (why) => String(why instanceof Error ? why.message : why || "the house refused and named no reason").split("\n")[0].slice(0, 200);
+
 /**
- * One hearing, forwarded: `door({ recipe, key, params, count })` runs the ewer's act in one wiki and answers `{ heard, pending }`
- * (null where the house refused, which moves nothing there). Answers `{ block, pending }` across the wikis.
+ * One hearing, forwarded: `door({ recipe, key, params, count })` runs the ewer's act in one wiki and answers `{ heard, pending }`,
+ * or `{ deaf }` where the house refused, which moves nothing there. Answers `{ block, pending, deaf }` across the wikis; `deaf`
+ * names each reason once, or null where every wiki answered.
  */
 export async function hearOf(at, door, { event, said = "" }) {
   const count = event === "Stop";
-  const answers = await Promise.all(hearingsOf(at).map((h) => door({ ...h, params: { ...h.params, "ewer-said": said }, count }).catch(() => null)));
-  const lines = [...new Set(answers.flatMap((a) => (typeof a?.heard === "string" ? a.heard.split(/\n(?! {4})/) : [])))];
-  const pending = answers.reduce((n, a) => n + (Number(a?.pending) || 0), 0);
-  return { block: count || lines.length === 0 ? null : hearBlock(at, lines), pending: count ? pending : lines.length };
+  const answers = await Promise.all(hearingsOf(at).map(async (h) => {
+    try { return (await door({ ...h, params: { ...h.params, "ewer-said": said }, count })) ?? { deaf: reasonOf(null) }; } catch (why) { return { deaf: reasonOf(why) }; }
+  }));
+  const lines = [...new Set(answers.flatMap((a) => (typeof a.heard === "string" ? a.heard.split(/\n(?! {4})/) : [])))];
+  const pending = answers.reduce((n, a) => n + (Number(a.pending) || 0), 0);
+  const deaf = [...new Set(answers.flatMap((a) => (a.deaf === undefined ? [] : [reasonOf(a.deaf)])))].join(" · ") || null;
+  return { block: count || lines.length === 0 ? null : hearBlock(at, lines), pending: count ? pending : lines.length, deaf };
+}
+
+/**
+ * A seat's hearing over `door`. A tool call hears a reason once, when it arrives or changes; a turn's start and a Stop name it each
+ * time while it stands, so a turn that opens without one hears.
+ */
+export function hearing(door) {
+  const told = new Map();
+  return async (at, asked) => {
+    const answer = await hearOf(at, door, asked);
+    const same = told.get(at.address) === answer.deaf;
+    told.set(at.address, answer.deaf);
+    return asked.event === "PostToolUse" && same ? { ...answer, deaf: null } : answer;
+  };
 }
 
 /** Ask the seat at `path`: its answer `{ block, pending }`, or null where no seat answers. */
@@ -61,10 +85,16 @@ export async function askAbove(root, host, pid, ask) {
   return null;
 }
 
+let seats = 0;
+
 /** Stand the seat's socket at `path`: each ask `{ stream, event, said }` forwards through `hear(at, asked)`. Answers `{ ready, close }`. */
 export function standSeat(path, hear) {
   mkdirSync(dirname(path), { recursive: true });
-  rmSync(path, { force: true });
+  // ONE BODY, TWO SEATS FOR A BREATH: a client that reconnects spawns its next seat before the last one ends, both at `path`. A
+  // closing server unlinks the name it bound, so each binds its own name and moves it onto `path`; and a seat takes down
+  // `path` only while its own socket still stands there.
+  const bound = `${path}.${process.pid}-${++seats}`;
+  let own = null;
   // The asker half-closes its side once its ask is sent; the seat keeps its own side open until the door has answered
   // (a hearing awaits the house, seconds at times), so the answer reaches the hook rather than an empty close.
   const server = createServer({ allowHalfOpen: true }, (sock) => {
@@ -75,7 +105,7 @@ export function standSeat(path, hear) {
       raw += chunk;
       const nl = raw.indexOf("\n");
       if (nl < 0) return;
-      let answer = { block: null, pending: 0 };
+      let answer = { block: null, pending: 0, deaf: null };
       try {
         const asked = JSON.parse(raw.slice(0, nl));
         const at = summonedOf({ LARES_SUMMONED: asked.stream });
@@ -85,9 +115,14 @@ export function standSeat(path, hear) {
     });
   });
   let open = true;
-  const close = () => { if (!open) return; open = false; server.close(); rmSync(path, { force: true }); };
+  const stands = () => { try { return own !== null && statSync(path).ino === own; } catch { return false; } };
+  const close = () => { if (!open) return; open = false; server.close(); if (stands()) rmSync(path, { force: true }); };
   // A socket that cannot stand leaves the seat ewerless, never fallen: every asker then hears that no seat stands.
   server.on("error", close);
-  server.listen(path);
-  return { ready: new Promise((resolve) => server.once("listening", resolve)), close };
+  const ready = new Promise((resolve) => server.once("listening", () => {
+    try { own = statSync(bound).ino; renameSync(bound, path); } catch { close(); }
+    resolve();
+  }));
+  server.listen(bound);
+  return { ready, close };
 }

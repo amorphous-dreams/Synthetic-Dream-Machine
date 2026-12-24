@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { hearingsOf, summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
-import { ancestorsOf, askAbove, askSeat, hearOf, seatPath, standSeat } from "../.claude-plugin/hooks/lares-ewer-seat.mjs";
+import { ancestorsOf, askAbove, askSeat, hearing, hearOf, seatPath, standSeat } from "../.claude-plugin/hooks/lares-ewer-seat.mjs";
 
 const PET = "lamplighter";
 const ADDRESS = `lar://forge/ha.ka.ba/shrine/spirit/${PET}/ear.asks-the.seat`;
@@ -52,18 +52,18 @@ test("the seat forwards: a move hands once across both wikis, a second ask hears
   const seat = standSeat(path, (a, asked) => hearOf(a, h.door, asked));
   try {
     await seat.ready;
-    assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0 }, "the first hearing lays the marks");
+    assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0, deaf: null }, "the first hearing lays the marks");
     h.records.forge[STREAM] = "orders\na hand's new word";
     h.records.home[`${SHRINE}/msg/hear/1`] = "a sibling asks";
-    assert.deepEqual(await ask(path, { event: "Stop" }), { block: null, pending: 2 }, "a Stop counts and moves nothing");
+    assert.deepEqual(await ask(path, { event: "Stop" }), { block: null, pending: 2, deaf: null }, "a Stop counts and moves nothing");
     const { block, pending } = await ask(path, { event: "PostToolUse", said: "ls" });
     assert.equal(pending, 2);
     assert.match(block, /^Iris hears 2 moved on .*ear\.asks-the\.seat since your last call/);
     assert.match(block, /a hand's new word/);
     assert.match(block, /msg\/hear\/1 · a sibling asks/);
     assert.equal(h.asked.at(-1).params["ewer-said"], "ls", "the call's own words ride to the act");
-    assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0 });
-    assert.deepEqual(await askSeat(path, { stream: "no stream", event: "PostToolUse" }), { block: null, pending: 0 }, "an ask naming no stream hears nothing");
+    assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0, deaf: null });
+    assert.deepEqual(await askSeat(path, { stream: "no stream", event: "PostToolUse" }), { block: null, pending: 0, deaf: null }, "an ask naming no stream hears nothing");
   } finally {
     seat.close();
     rmSync(root, { recursive: true, force: true });
@@ -79,14 +79,14 @@ test("a seat restart between a msg landing and the next ask still hands that msg
   try {
     let seat = stand();
     await seat.ready;
-    assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0 });
+    assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0, deaf: null });
     seat.close();
     h.records.home[`${SHRINE}/msg/hear/2`] = "landed while no seat stood";
     seat = stand();
     await seat.ready;
     const { block } = (await ask(path, { event: "PostToolUse" })) ?? {};
     assert.match(String(block), /landed while no seat stood/, "the restarted seat hands the msg that landed while none stood");
-    assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0 }, "and the ask after hands nothing");
+    assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0, deaf: null }, "and the ask after hands nothing");
     seat.close();
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -98,14 +98,15 @@ test("a wiki the house refuses hears nothing there and moves nothing; a hook fin
   await hearOf(at, h.door, { event: "PostToolUse" });
   h.records.forge[STREAM] = "orders\nmore";
   const refusing = (hearing) => (hearing.recipe === null ? Promise.reject(new Error("refused")) : h.door(hearing));
-  const { block } = await hearOf(at, refusing, { event: "PostToolUse" });
+  const { block, deaf } = await hearOf(at, refusing, { event: "PostToolUse" });
   assert.match(block, /· more$/, "the realm still hears");
+  assert.equal(deaf, "refused", "and the wiki that refused names its reason");
   const root = mkdtempSync(join(tmpdir(), "ewer-"));
   const seat = standSeat(seatPath(root, "host", process.pid), (a, asked) => hearOf(a, h.door, asked));
   try {
     await seat.ready;
     assert.ok(ancestorsOf(process.pid).includes(process.pid));
-    assert.deepEqual(await askAbove(root, "host", process.pid, { stream: `${PET}@${ADDRESS}`, event: "Stop" }), { block: null, pending: 0 });
+    assert.deepEqual(await askAbove(root, "host", process.pid, { stream: `${PET}@${ADDRESS}`, event: "Stop" }), { block: null, pending: 0, deaf: null });
     assert.equal(await askAbove(root, "elsewhere", process.pid, { event: "Stop" }), null, "no seat above: null");
   } finally {
     seat.close();
@@ -129,4 +130,31 @@ test("the seat answers after a slow hearing: a client that half-closes its side 
     assert.deepEqual(await asked, { block: "a slow word", pending: 1 });
     seat.close();
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("a deaf seat names its reason: once to tool calls, again when it changes, and at every turn's start and Stop while it stands", async () => {
+  let why = "vessel-locked: the vessel's key stays shut\nand more";
+  const hear = hearing(async () => (why === null ? { heard: null, pending: 0 } : { deaf: why }));
+  const deafAt = async (event) => (await hear(at, { event })).deaf;
+  const locked = "vessel-locked: the vessel's key stays shut";
+  assert.deepEqual([await deafAt("PostToolUse"), await deafAt("PostToolUse"), await deafAt("UserPromptSubmit"), await deafAt("Stop"), await deafAt("PostToolUse")], [locked, null, locked, locked, null]);
+  why = "no house answers";
+  assert.equal(await deafAt("PostToolUse"), why, "a new reason speaks");
+  why = null;
+  assert.deepEqual([await deafAt("PostToolUse"), await deafAt("UserPromptSubmit")], [null, null], "a house that answers leaves no deafness standing");
+});
+
+test("a body that reconnects: its last seat ends after the next one stands, and the next one keeps its socket", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ewer-"));
+  const path = seatPath(root, "host", 9);
+  const stand = (block) => standSeat(path, async () => ({ block, pending: 1, deaf: null }));
+  try {
+    const last = stand("last"); await last.ready;
+    const next = stand("next"); await next.ready;
+    last.close();
+    await new Promise((r) => setImmediate(r));
+    assert.equal((await ask(path, { event: "PostToolUse" }))?.block, "next");
+    next.close();
+    assert.equal(await ask(path, { event: "PostToolUse" }), null);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
