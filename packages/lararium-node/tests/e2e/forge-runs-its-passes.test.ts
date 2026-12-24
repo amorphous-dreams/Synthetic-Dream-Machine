@@ -32,7 +32,8 @@ import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
 import { tapProcessStreams } from "../../dist/src/vessel-log-sink.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
 import { HOUSE_FACT, KILO_POINTER, RAISE, benchFactTitle, proposalTitle } from "../../../lararium-tw5/src/vulcan-pass.js";
-import { trunkFactTitle } from "@lararium/mesh/config-defaults";
+import { benchTitleOf, seatWordOf, trunkFactTitle } from "@lararium/mesh/config-defaults";
+import { heardTitleOf } from "../../../lararium-tw5/src/talos-pass.js";
 import * as ed from "@noble/ed25519";
 import { runPromoteVerb } from "../../dist/src/commands/promote.js";
 import { nodeNexusIsland } from "../../dist/src/nexus-standing.js";
@@ -227,6 +228,9 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(minted["status"], `the face mints forge: ${JSON.stringify(minted).slice(0, 400)}`).toBe("done");
     await first.down();
 
+    const engines: string[] = [];
+    const untap = tapProcessStreams({ take: (line) => { if (/\[engine\] \S*forge: /.test(line)) engines.push(line); } });
+    leaving.push(async () => { untap(); });
     const { vessel } = await composeLit(at, "forge");
     await vessel.homeWikiSettled();
     const bench = "/forge/benches/bench-probe";
@@ -241,6 +245,11 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(raise, "the trunk's landing asks one raise").toMatchObject({ breath: "ask", "caused-by": HEAD, revision: HOUSE });
     expect(await fieldsIn(at, vessel, "forge", proposalTitle(bench)), "the bench fact earns its proposal").toMatchObject({ subscribable: "keep", why: "uncommitted work" });
     expect(await fieldsIn(at, vessel, "forge", "$:/state/lares/kilo/unrun"), "every pass the pointer names runs").toBeNull();
+    // TALOS HEARS WHERE THE DOORS ANSWER: a head readied through the door reads heard, and one engine did all of it.
+    const branch = "bench/ahi/ahi.crosses.east";
+    await put(at, vessel, "forge", benchTitleOf(SEAT, branch)!, { text: "", create: true, fields: { ...SEAT, seat: seatWordOf(SEAT), branch, head: "abc1234def", state: "ready", tree: "t1", staged: "t1", build: "0", tests: "0:a.test.ts" } });
+    expect(await until(() => fieldsIn(at, vessel, "forge", heardTitleOf(SEAT, branch)!), (f) => f !== null, 15_000), "the head reads heard").toMatchObject({ ready: "yes", rev: "abc1234def" });
+    expect(engines, engines.join("\n")).toHaveLength(1);
   }, 300_000);
 
   test("F2 RED: the mount and a door list one set for a wiki, its floor plugin, its offering and its promoted module in it, and a second wiki lists neither", async () => {

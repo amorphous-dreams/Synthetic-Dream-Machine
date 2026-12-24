@@ -53,7 +53,6 @@ import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX }
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { BENCH_RECIPE } from "@lararium/mesh/config-defaults";
 import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isHermWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
@@ -102,7 +101,7 @@ import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 /** A lit face as the island knows it: its ordinal and relation. */
 export interface FaceOrdinal { readonly handleIndex: number; readonly relation: string | null }
 /** The wikis that answer in the daemon's island, each by its own road. */
-const AWAY_FROM_HOME: ReadonlySet<string> = new Set([DAEMON_WIKI_SLUG, BENCH_RECIPE, CATALOG_SLUG]);
+const AWAY_FROM_HOME: ReadonlySet<string> = new Set([DAEMON_WIKI_SLUG, CATALOG_SLUG]);
 
 type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | "runnableHulls"> & {
   /** Whether this island rests this face's Archive at all (a browser island's rest stands per worn atom, so it routes the worn
@@ -2069,7 +2068,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const doorOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), leave: leaveOver(ctx), ...(realmLabels === undefined ? {} : { realmLabels }), directory };
       /**
        * A WIKI RUNS IN ONE ENGINE, ITS OWN ISLAND'S, and every verb asked of it here crosses to it, under the worn face or the place
-       * alone. The daemon wiki, the forge and the catalog answer in this island, and so does a visit.
+       * alone. The daemon wiki and the catalog answer in this island, and so does a visit.
        */
       const atHome = async (slug: unknown): Promise<string | null> => {
         if (daemonAuth?.wikisAtHome !== true || cross === undefined || typeof slug !== "string") return null;

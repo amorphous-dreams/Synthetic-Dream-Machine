@@ -8,7 +8,7 @@ import { BENCH_KAPAE, BENCH_READY, HOUSE_REPO, NODE_FORGE, TrunkUnnamed, benchKe
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, touchesOf, writeVerdict, talosWakes, talosWikiOf, setAsideOf, heardTitleOf, petOfBench, talosFeed, talosPass, unreadyWhy, eraOf, LANDING_BUILDS, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
-import { askOf as openAskOf, HOUSE_FACT, CREST as SHORE_CREST, CREST_TAG as SHORE_CREST_TAG } from "../src/vulcan-pass.js";
+import { askOf as openAskOf, HOUSE_FACT, TRUNK_FACTS, CREST as SHORE_CREST, CREST_TAG as SHORE_CREST_TAG } from "../src/vulcan-pass.js";
 import { GitNalu } from "../src/talos-gates.js";
 import { hearRuns, hearRunsWhileNamed, talosGates, type RunWiki } from "../src/wave-shore.js";
 import { composeWikiEngineSource, wikiEngines, type WikiEngineDeps } from "../src/wiki-engine.js";
@@ -23,6 +23,8 @@ const green = { head: "r1", state: "ready", tree: "t1", staged: "t1", build: "0"
 /** The bench record and heard mark a branch titles on a seat (the house's own by default). */
 const benchOf = (branch: string, at: { forge: string; repo: string } = SEAT): string => benchTitleOf(at, branch)!;
 const heardOf = (branch: string, at: { forge: string; repo: string } = SEAT): string => heardTitleOf(at, branch)!;
+/** Where a hand lays the seat's trunk: the fact that names the engine that hears. */
+const trunkFact = `${TRUNK_FACTS}${SEAT.forge}/${SEAT.repo}`;
 
 describe("ready reads over the run fact", () => {
   it("reads ready only where the build and every named test read 0 over the staged tree", () => {
@@ -186,13 +188,15 @@ describe("the talos pass wakes by the wiki's own kilo pointer, never its slug", 
     expect(talosWakes({ get: () => ({}) })).toBe(false);
   });
 
-  it("RED hears the forge wiki's own run facts only while the pointer names talos, whatever the wiki's slug, and hears nothing once the pass drops", () => {
+  it("RED hears the forge wiki's own run facts only while the pointer names talos and a hand's trunk fact rests here, whatever the wiki's slug, and hears nothing once the pass drops", () => {
     const run = benchOf("bench/ahi/ahi.crosses.east"), mark = heardOf("bench/ahi/ahi.crosses.east");
     const bare = pointed("placement");
     const leaveBare = hearRunsWhileNamed(bare.wiki);
     bare.wiki.addTiddler({ title: run, ...green });
     expect(bare.held.has(mark), "no pass named, no hearing").toBe(false);
     bare.wiki.addTiddler({ title: KILO_POINTER, passes: "placement talos" });
+    expect(bare.held.has(mark), "a copy no hand speaks to (another vessel's, a page's) hears nothing").toBe(false);
+    bare.wiki.addTiddler({ title: trunkFact, head: "f00d" });
     expect(bare.held.get(mark), "the fact the wiki already holds reads as the hearing opens").toMatchObject({ ready: "yes" });
     bare.wiki.addTiddler({ title: KILO_POINTER, passes: "placement" });
     bare.wiki.addTiddler({ title: run, ...green, build: "1" });
@@ -400,7 +404,7 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
   it("RED hearRunsWhileNamed wires the road: a run fact put in the forge wiki lands a crest msg there, and the answer moving resolves it", async () => {
     // the forge wiki answers the house repo's entry (the plugin ships it as a shadow), so the gates read its trunk
     const entry = forgeRepoTitle({ forge: NODE_FORGE, repo: HOUSE_REPO });
-    const held = new Map<string, Record<string, string>>([[KILO_POINTER, { title: KILO_POINTER, passes: "placement talos" }], [entry, { title: entry, trunk: "develop" }]]);
+    const held = new Map<string, Record<string, string>>([[KILO_POINTER, { title: KILO_POINTER, passes: "placement talos" }], [entry, { title: entry, trunk: "develop" }], [trunkFact, { title: trunkFact, head: "f00d" }]]);
     const hears = new Set<(changes: Record<string, unknown>) => void>();
     const wiki: RunWiki = {
       getTiddler: (t) => (held.has(t) ? { fields: held.get(t)! } : undefined),
@@ -423,7 +427,7 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
   });
   it("RED JOINT: ready facts whose crest the familiar deleted unanswered gather into one crest again, with the facts readied after it", async () => {
     const entry = forgeRepoTitle({ forge: NODE_FORGE, repo: HOUSE_REPO });
-    const held = new Map<string, Record<string, string>>([[KILO_POINTER, { title: KILO_POINTER, passes: "placement talos" }], [entry, { title: entry, trunk: "develop" }]]);
+    const held = new Map<string, Record<string, string>>([[KILO_POINTER, { title: KILO_POINTER, passes: "placement talos" }], [entry, { title: entry, trunk: "develop" }], [trunkFact, { title: trunkFact, head: "f00d" }]]);
     const hears = new Set<(changes: Record<string, unknown>) => void>();
     const tell = (t: string, change: Record<string, unknown>): void => { for (const fn of [...hears]) fn({ [t]: change }); };
     const wiki: RunWiki = {
@@ -644,6 +648,13 @@ describe.skipIf(wikiSkip)(`RED a run put in the forge wiki reaches Talos there${
     };
   }
 
+  /** The forge wiki's one engine, heard as its island hears it (`hasWaveShore`), with the trunk fact a hand laid. */
+  const hearForge = async (engines: ReturnType<typeof wikiEngines>): Promise<void> => {
+    const wiki = (await engines.of(FORGE_SLUG, { write: true }))!.tw5.$tw.wiki as unknown as RunWiki;
+    wiki.addTiddler({ title: trunkFact, head: "f00d" });
+    downs.push(hearRunsWhileNamed(wiki));
+  };
+
   it("hears the fact the forge wiki holds, and a moved tree reads unready", async () => {
     const d = deps();
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(d, slug, need)); downs.push(() => engines.dropAll());
@@ -653,6 +664,7 @@ describe.skipIf(wikiSkip)(`RED a run put in the forge wiki reaches Talos there${
     const heard = () => makeTiddlerGetReactor(opts)({ recipe: FORGE_SLUG, title: heardOf("bench/ahi/ahi.crosses.east"), aperture: "arc" }, ctx());
     const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
 
+    await hearForge(engines);
     await put(green);           // the forge wiki holds the run before its hearing opens
     // the forge wiki's own kilo pointer names the talos pass; no slug wakes the pass
     await makeTiddlerPutReactor(opts)({ recipe: FORGE_SLUG, title: KILO_POINTER, fields: { passes: "placement talos" } }, ctx());
@@ -679,6 +691,7 @@ describe.skipIf(wikiSkip)(`RED a run put in the forge wiki reaches Talos there${
     const run = (id: string, more: Record<string, string>) => put(`${CI_RUN}${id}-1`, { ...seat, run: id, ...more });
     const cell = (job: string, tests: string[], more = {}) => ({ job, conclusion: "failure", steps: ["Run tests"], tests, ...more });
 
+    await hearForge(engines);
     await put(KILO_POINTER, { passes: "placement talos" });
     await run("1", { conclusion: "failure", head: "a".repeat(40), jobs: JSON.stringify([cell("Test cell mesh", ["old.test.ts > stays red"]), cell("E2E / 1", [], { conclusion: "cancelled", cut: true })]) });
     await settle();

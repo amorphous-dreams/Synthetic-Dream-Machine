@@ -48,7 +48,7 @@ import { composeFaceEngine, enginePool, type FaceBoot, type FaceEngine, type Fac
 import type { RecipeReadyBinding } from "./island-recipe.js";
 import { CATALOG_RECIPE, CATALOG_SLUG, catalogReadFace } from "./catalog-wiki.js";
 import { CATALOG_DOC_URI } from "@lararium/mesh/lar-uris";
-import { hearRunsWhileNamed, landWaves, openWaveChannel, type RunWiki } from "./wave-shore.js";
+import { landWaves, openWaveChannel, type RunWiki } from "./wave-shore.js";
 
 /** The doors a named wiki's engine composes through: the meme door's own reaches, the island's held documents, and the boot. */
 export interface WikiEngineDeps {
@@ -185,8 +185,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
 /**
  * Compose a named wiki's engine from its source. The herm's engine also lands the roads' waves, so the door reads the
  * wave board (`lares get title=lar://herm/ filter=[prefix[$:/state/lares/wave/]]`): the herm island's own records stay in its VM.
- * The herm's engine sends its benches' run facts; every other engine hears them while its kilo pointer names the talos pass
- * (the forge's, `wave-shore.ts`).
+ * No engine here hears a run: a wiki's own island does (`hasWaveShore`).
  */
 export async function composeWikiEngine(source: WikiEngineSource): Promise<WikiEngine> {
   const engine = await composeFaceEngine(source);
@@ -195,8 +194,7 @@ export async function composeWikiEngine(source: WikiEngineSource): Promise<WikiE
   const unfollow = source.floorFollow?.() ?? (() => {});
   const composed = { ...engine, gate: source.gate, writeLayer, seat: source.seat ?? null, close: () => { unfollow(); return engine.close(); } };
   const slug = source.recipe.wikiSlug;
-  const run = engine.tw5.$tw.wiki as unknown as RunWiki;
-  const leave = slug === HERM_WIKI_SLUG ? landWaves(run, openWaveChannel()) : hearRunsWhileNamed(run);
+  const leave = slug === HERM_WIKI_SLUG ? landWaves(engine.tw5.$tw.wiki as unknown as RunWiki, openWaveChannel()) : () => {};
   return { ...composed, close: () => { leave(); return composed.close(); } };
 }
 
