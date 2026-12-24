@@ -1,1 +1,1 @@
-bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem
+bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem

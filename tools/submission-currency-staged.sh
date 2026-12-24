@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # submission-currency-staged — refuse a commit that lets a submission pair drift from its source.
 #
-# The shelf (`bags/lares/ha.ka.ba/lares/api/pono/submissions/`) holds `<name>.md` + `<name>.md.meta`
+# The shelf (`bags/lararium/ha.ka.ba/lares/api/pono/submissions/`) holds `<name>.md` + `<name>.md.meta`
 # PAIRS, each meta naming its `source: lar:///…` — the memetic-wikitext carrier the pair was projected
 # from. Nothing enforced that a source edit carried its pair forward until `lares meme project to=md
 # --check` provides one proof door. This script fires that door FROM THE SOURCE SIDE, beside `meme-check-staged` —
@@ -38,7 +38,7 @@ cd "$REPO" || exit 1
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GATE="submission-currency-staged"
 source "$HERE/tools/staged-lares.sh"
-SHELF="bags/lares/ha.ka.ba/lares/api/pono/submissions"
+SHELF="bags/lararium/ha.ka.ba/lares/api/pono/submissions"
 
 mapfile -d '' STAGED < <(git diff --cached --name-only --diff-filter=ACMR -z)
 
@@ -61,7 +61,7 @@ for meta in "${METAS[@]}"; do
   if is_staged "$meta"; then content="$(git show ":$meta")"; else content="$(cat "$meta")"; fi
   source_uri="$(printf '%s\n' "$content" | sed -n 's/^source: //p')"
   [ -z "$source_uri" ] && continue
-  src="bags/lares/${source_uri#lar:///}.mem"
+  src="bags/lararium/${source_uri#lar:///}.mem"
   md="${meta%.meta}"
 
   if is_staged "$src" || is_staged "$md" || is_staged "$meta"; then
@@ -107,7 +107,7 @@ mirror_aka_targets() {
         path="${uri#lar:///}"
         path="${path%%#*}"
         [ -z "$path" ] && continue
-        mirror "bags/lares/${path}.mem"
+        mirror "bags/lararium/${path}.mem"
       done
 }
 

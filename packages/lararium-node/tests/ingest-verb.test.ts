@@ -28,13 +28,13 @@ import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { memeticWikitextDeserializer, expandMemeRefs } from "../../lararium-tw5/src/deserializer.js";
 import { tw5 } from "../../lararium-tw5/tests/test-tw5.js";
 
-/** `bags/lares` is system canon: the suite stands as a Kahu hand (a counted admission AND a sentinel membership). */
+/** `bags/lararium` is system canon: the suite stands as a Kahu hand (a counted admission AND a sentinel membership). */
 const KAHU = await kahuHand();
 
 const REPO_ROOT = new URL("../../..", import.meta.url).pathname;
-const BOOT = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
+const BOOT = join(REPO_ROOT, "bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem");
 const URI  = "lar:///ha.ka.ba/lares/api/noosphere-boot";
-const BAG  = "lar:///ha.ka.ba/bags/lares";
+const BAG  = "lar:///ha.ka.ba/bags/lararium";
 
 const sha = (s: string) => `sha256:${createHash("sha256").update(s, "utf8").digest("hex")}`;
 

@@ -24,7 +24,7 @@ import type { GateBundlePin } from "../src/index.js";
 
 const PIN_A = sovereignPinAt("nexus-shape", 1);
 const PIN_B = sovereignPinAt("nexus-shape", 2);
-const CANON_A: AdmitCarriage["canon"] = { "bags/lares": "automerge:lares-a", "bags/lararium": "automerge:lararium-a" };
+const CANON_A: AdmitCarriage["canon"] = { "bags/ledger": "automerge:ledger-a", "bags/lararium": "automerge:lararium-a" };
 const carriageOf = (gatePin: GateBundlePin, canon: AdmitCarriage["canon"] = CANON_A): AdmitCarriage => ({ gatePin, canon });
 
 async function rootOf(charter: SeatedCharter): Promise<HeldNexusRoot> {
@@ -44,8 +44,8 @@ describe("an admit's carried pin and canon read only as the quorum committed to 
     expect(readAdmitCarriage(carriageOf(PIN_A, {}))).toEqual(carriageOf(PIN_A, {}));
     for (const bad of [null, {}, { gatePin: PIN_A }, { canon: CANON_A }, carriageOf("a1".repeat(32) as never), carriageOf({ ...PIN_A, signingKey: "A1".repeat(32) }),
       carriageOf({ ...PIN_A, tier: "floor" }), carriageOf({ ...PIN_A, route: "/flow" }), carriageOf({ ...PIN_A, extra: 1 } as never),
-      { ...carriageOf(PIN_A), extra: 1 }, carriageOf(PIN_A, { "": "automerge:x" }), carriageOf(PIN_A, { "bags/lares": "" }),
-      carriageOf(PIN_A, { "bags/lares": 7 } as never), carriageOf(PIN_A, ["automerge:x"] as never)]) {
+      { ...carriageOf(PIN_A), extra: 1 }, carriageOf(PIN_A, { "": "automerge:x" }), carriageOf(PIN_A, { "bags/ledger": "" }),
+      carriageOf(PIN_A, { "bags/ledger": 7 } as never), carriageOf(PIN_A, ["automerge:x"] as never)]) {
       expect(readAdmitCarriage(bad)).toBeNull();
     }
     const opening = openAdmitCarriage(carriageOf(PIN_A));
@@ -70,12 +70,12 @@ describe("an admit's carried pin and canon read only as the quorum committed to 
     const committed = { ...bare, carriageCommit: admitCarriageCommit(opening) };
     expect(new TextDecoder().decode(carriageEntryBytes(committed))).toContain(`"carriageCommit":`);
     expect(carriageEntryActCid(committed)).not.toBe(carriageEntryActCid(bare));
-    for (const moved of [{ ...opening, carriage: carriageOf(PIN_B) }, { ...opening, carriage: carriageOf(PIN_A, { "bags/lares": "automerge:lares-b" }) },
+    for (const moved of [{ ...opening, carriage: carriageOf(PIN_B) }, { ...opening, carriage: carriageOf(PIN_A, { "bags/ledger": "automerge:ledger-b" }) },
       { ...opening, salt: "cd".repeat(32) }]) {
       expect(admitCarriageCommit(moved)).not.toBe(committed.carriageCommit);
     }
     // Key order never moves the commitment: the canon map reads canonically.
-    const reordered = { ...opening, carriage: carriageOf(PIN_A, { "bags/lararium": CANON_A["bags/lararium"]!, "bags/lares": CANON_A["bags/lares"]! }) };
+    const reordered = { ...opening, carriage: carriageOf(PIN_A, { "bags/lararium": CANON_A["bags/lararium"]!, "bags/ledger": CANON_A["bags/ledger"]! }) };
     expect(admitCarriageCommit(reordered)).toBe(committed.carriageCommit);
   });
 
@@ -85,7 +85,7 @@ describe("an admit's carried pin and canon read only as the quorum committed to 
     const roots = await Promise.all(nexuses.map(rootOf));
     for (const [n, charter] of nexuses.entries()) {
       for (const [f, face] of faces.entries()) {
-        const opening = openAdmitCarriage(carriageOf(sovereignPinAt(charter.aid, 1 + n), { "bags/lares": `automerge:lares-${n}-${f}` }));
+        const opening = openAdmitCarriage(carriageOf(sovereignPinAt(charter.aid, 1 + n), { "bags/ledger": `automerge:ledger-${n}-${f}` }));
         const admit = await admitAt(charter, face, opening);
         const held = await verifySignedAdmitBundle(bundleOf(charter, admit, opening), roots[n]);
         expect(held).toMatchObject({ carriage: opening.carriage, reading: { nexus: charter.aid, head: admit.nym } });
@@ -94,7 +94,7 @@ describe("an admit's carried pin and canon read only as the quorum committed to 
 
         const otherPin = { ...opening, carriage: { ...opening.carriage, gatePin: sovereignPinAt(charter.aid, 77) } };
         expect(await verifySignedAdmitBundle(bundleOf(charter, admit, otherPin), roots[n])).toEqual({ refusal: "opening-differs" });
-        const otherCanon = { ...opening, carriage: { ...opening.carriage, canon: { "bags/lares": "automerge:swapped" } } };
+        const otherCanon = { ...opening, carriage: { ...opening.carriage, canon: { "bags/ledger": "automerge:swapped" } } };
         expect(await verifySignedAdmitBundle(bundleOf(charter, admit, otherCanon), roots[n])).toEqual({ refusal: "opening-differs" });
         expect(await verifySignedAdmitBundle(bundleOf(charter, admit, { ...opening, salt: "ef".repeat(32) }), roots[n])).toEqual({ refusal: "opening-differs" });
         // A commitment moved inside the admit fails its quorum.
@@ -106,14 +106,14 @@ describe("an admit's carried pin and canon read only as the quorum committed to 
         expect(await verifySignedAdmitBundle(bundleOf(charter, admit, opening, "cc".repeat(32)), roots[n])).toEqual({ refusal: "pin-differs" });
         expect(await verifySignedAdmitBundle(bundleOf(charter, admit, opening), roots[1 - n])).toEqual({ refusal: "bundle-other-nexus" });
         // A pin the quorum committed to, standing at ANOTHER Nexus, hands out nothing: the admit names the Nexus it stands at.
-        const strayed = openAdmitCarriage(carriageOf(sovereignPinAt(nexuses[1 - n]!.aid, 1), { "bags/lares": `automerge:stray-${n}-${f}` }));
+        const strayed = openAdmitCarriage(carriageOf(sovereignPinAt(nexuses[1 - n]!.aid, 1), { "bags/ledger": `automerge:stray-${n}-${f}` }));
         const strayedAdmit = await admitAt(charter, face, strayed);
         expect(await verifySignedAdmitBundle(bundleOf(charter, strayedAdmit, strayed), roots[n])).toEqual({ refusal: "pin-other-nexus" });
         expect(await verifySignedAdmitBundle(bundleOf(charter, admit, opening), null)).toEqual({ refusal: "no-held-root" });
       }
     }
     // A face's opening lifted onto the other face's admit fails that admit's commitment.
-    const o0 = openAdmitCarriage(carriageOf(PIN_A)), o1 = openAdmitCarriage(carriageOf(PIN_A, { "bags/lares": "automerge:face-1" }));
+    const o0 = openAdmitCarriage(carriageOf(PIN_A)), o1 = openAdmitCarriage(carriageOf(PIN_A, { "bags/ledger": "automerge:face-1" }));
     const a1 = await admitAt(nexuses[0]!, faces[1]!, o1);
     expect(await verifySignedAdmitBundle(bundleOf(nexuses[0]!, a1, o0), roots[0])).toEqual({ refusal: "opening-differs" });
   });

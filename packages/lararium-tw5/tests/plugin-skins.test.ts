@@ -14,7 +14,7 @@ import FORGE from "../plugins/lares-lararium-forge.json" with { type: "json" };
 import { describe, test, expect, afterEach } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { LARES_DOC_URI, LARARIUM_DOC_URI, LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI, LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { rootMetaFields } from "../src/root-meta.js";
 import { HEARTH_WIKI_SLUG, recipeFloorStack } from "@lararium/mesh/wiki-recipe";
@@ -64,7 +64,7 @@ describe("two skins: the grammar and the house", () => {
 describe("a skin packs modules, and the carriers that window them rest in canon", () => {
   const CARRIER = "text/memetic-wikitext+tiddlywiki";
   const metaOf = (text: string, key: string): string => rootMetaFields(text)[key] as string;
-  const canonAt = (rel: string): string => fileURLToPath(new URL(`../../../bags/lares/ha.ka.ba/lararium/tw5/${rel}`, import.meta.url));
+  const canonAt = (rel: string): string => fileURLToPath(new URL(`../../../bags/lararium/ha.ka.ba/lararium/tw5/${rel}`, import.meta.url));
 
   test("S4: no skin packs a heleuma carrier (a .tid structure or a .mem carrier, never mixed)", () => {
     for (const stem of ["lares-memetic-wikitext", "lares-lararium"]) {
@@ -85,16 +85,14 @@ describe("a skin packs modules, and the carriers that window them rest in canon"
     }
   });
 
-  test("a plain recipe reads both skin carriers from lares; the herm also reads lararium", () => {
+  test("a plain recipe and the herm each read both skin carriers from lararium", () => {
     const plain = recipeFloorStack({ wikiSlug: "plain" });
     const herm = recipeFloorStack({ wikiSlug: HEARTH_WIKI_SLUG });
-    expect(plain).toContain(LARES_DOC_URI);
-    expect(plain).not.toContain(LARARIUM_DOC_URI);
-    expect(herm).toEqual(expect.arrayContaining([LARES_DOC_URI, LARARIUM_DOC_URI]));
+    expect(plain).toContain(LARARIUM_DOC_URI);
+    expect(herm).toContain(LARARIUM_DOC_URI);
     for (const name of ["heleuma/relink", "heleuma/meme-fold"]) {
       const text = readFileSync(canonAt(`${name}.mem`), "utf8");
       expect(metaOf(text, "title")).toBe(`lar:///ha.ka.ba/lararium/tw5/${name}`);
-      expect(existsSync(fileURLToPath(new URL(`../../../bags/lararium/ha.ka.ba/lararium/tw5/${name}.mem`, import.meta.url)))).toBe(false);
     }
   });
 });

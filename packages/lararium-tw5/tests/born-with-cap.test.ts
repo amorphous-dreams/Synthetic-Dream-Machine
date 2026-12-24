@@ -334,7 +334,7 @@ describe("CREATE — a bag that resolves elsewhere stands already", () => {
       kahuReach: await kahuHand(),
       registerBag: async (bagUrl) => { registered.push(bagUrl); },
     });
-    const result = await reactor({ bag: "lar:///ha.ka.ba/bags/lares" }, makeContext()) as Record<string, unknown>;
+    const result = await reactor({ bag: "lar:///ha.ka.ba/bags/lararium" }, makeContext()) as Record<string, unknown>;
     expect(result).toMatchObject({ alreadyStood: true, resolvedElsewhere: true, count: 1 });
     expect(mintedUrls).toEqual([]);
     expect(registered).toEqual([]);

@@ -72,7 +72,7 @@ describe("a folded sub-path refuses the flags it does not read", () => {
 
 describe("★ each param binds by the kind its carrier states (kind/switch, or a value) ★", () => {
   test("★ every cli carrier's arg entry states its kind: kind/switch, a takes/ shape, or a seat; none rides inferred ★", () => {
-    const afford = join(import.meta.dirname, "..", "..", "..", "bags", "lares");
+    const afford = join(import.meta.dirname, "..", "..", "..", "bags", "lararium");
     const unstated: string[] = [];
     for (const file of readdirSync(afford).filter((f) => f.endsWith(".mem") && f !== "README.mem")) {
       const text = readFileSync(join(afford, file), "utf8");

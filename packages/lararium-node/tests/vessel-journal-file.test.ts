@@ -50,17 +50,17 @@ describe("fileJournal", () => {
 
     const promise = j.waitFor((e) => {
       if (e.kind === "bag-projected" && "bagId" in e.data) {
-        return e.data.bagId === "lares";
+        return e.data.bagId === "lararium";
       }
       return false;
     });
 
     // The waiter stands before the entry lands: the promise exists, then the append runs.
-    j.append("bag-projected", { bagId: "lares", path: "/mirrors/lares" });
+    j.append("bag-projected", { bagId: "lararium", path: "/mirrors/lararium" });
 
     const entry = await promise;
     if (entry.kind === "bag-projected") {
-      expect(entry.data.bagId).toBe("lares");
+      expect(entry.data.bagId).toBe("lararium");
     }
 
     // Verify the entry stands in the file
@@ -182,17 +182,17 @@ describe("fileJournal", () => {
   test("RED: an entry handed in through the daemon's journal resolves a waiter held before it, and a non-matching entry before it resolves nothing", async () => {
     const daemon = fileJournal(journalPath, "boot-1", "node-daemon");
     const seen: string[] = [];
-    const waiter = daemon.waitFor((e) => e.kind === "bag-projected" && (e.data as { bagId: string }).bagId === "lares")
+    const waiter = daemon.waitFor((e) => e.kind === "bag-projected" && (e.data as { bagId: string }).bagId === "lararium")
       .then((e) => { seen.push((e.data as { bagId: string }).bagId); return e; });
     daemon.append("bag-projected", { bagId: "other", path: "/mirrors/other" });
-    daemon.append("bag-projected", { bagId: "lares", path: "/mirrors/lares" });
+    daemon.append("bag-projected", { bagId: "lararium", path: "/mirrors/lararium" });
     const entry = await waiter;
-    expect(seen).toEqual(["lares"]);
+    expect(seen).toEqual(["lararium"]);
     expect(entry.seq).toBe(2);
   });
   test("T1/B3 RED: second boot answers current epoch only; old epoch entries not returned without old cursor", () => {
     const j1 = fileJournal(journalPath, "genesis-1", "daemon");
-    j1.append("bag-projected", { bagId: "lares", path: "/mirrors/lares" });
+    j1.append("bag-projected", { bagId: "lararium", path: "/mirrors/lararium" });
     j1.append("verb-receipt", { verb: "load", ok: true });
 
     // Fresh boot, new epoch
@@ -211,27 +211,27 @@ describe("fileJournal", () => {
 
   test("T1/B3 RED: projector re-announces bag after restart when first file stands again", async () => {
     const j1 = fileJournal(journalPath, "genesis-1", "daemon");
-    j1.append("bag-projected", { bagId: "lares", path: "/mirrors/lares" });
+    j1.append("bag-projected", { bagId: "lararium", path: "/mirrors/lararium" });
 
     // Fresh boot, new epoch — no old entries visible, so projector can re-announce
     const j2 = fileJournal(journalPath, "genesis-2", "daemon");
 
-    // Projector sees no "lares" entry in current epoch, so can announce again
+    // Projector sees no "lararium" entry in current epoch, so can announce again
     const currentEntries = j2.since();
     const hasLares = currentEntries.some((e) => {
       if (e.kind === "bag-projected" && "bagId" in e.data) {
-        return e.data.bagId === "lares";
+        return e.data.bagId === "lararium";
       }
       return false;
     });
     expect(hasLares).toBe(false);
 
     // Append the same bag again
-    j2.append("bag-projected", { bagId: "lares", path: "/mirrors/lares" });
+    j2.append("bag-projected", { bagId: "lararium", path: "/mirrors/lararium" });
     const updated = j2.since();
     const reannounced = updated.filter((e) => {
       if (e.kind === "bag-projected" && "bagId" in e.data) {
-        return e.data.bagId === "lares";
+        return e.data.bagId === "lararium";
       }
       return false;
     });

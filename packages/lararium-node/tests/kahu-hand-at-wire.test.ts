@@ -12,8 +12,8 @@ import { kahuCanonDocIds, kahuHandAtWire } from "../src/kahu-realm.js";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 
 const group = "0x" + "ab".repeat(32);
-const lares = deterministicDocUrl("kahu-hand-lares") as AutomergeUrl, lararium = deterministicDocUrl("kahu-hand-lararium") as AutomergeUrl;
-const canon = { lares, lararium };
+const lararium = deterministicDocUrl("kahu-hand-lararium") as AutomergeUrl;
+const canon = { lararium };
 const sameOp = (personaGroup: string) => ({ class: "same-operator", face: { personaGroup } });
 
 describe("Kahu reach at the hearth's wire", () => {
@@ -42,8 +42,8 @@ describe("Kahu reach at the hearth's wire", () => {
       expect(kahuHandAtWire({ session: sameOp(group), custodyGroup: group, faceProven: true, canon, kahuStanding: false })).toBe(false);
     } finally { seatHouseCanon([]); }
   });
-  test("the canon's document ids are the two live documents, and nothing else", () => {
-    expect([...kahuCanonDocIds(canon)].sort()).toEqual([String(interpretAsDocumentId(lares)), String(interpretAsDocumentId(lararium))].sort());
+  test("the canon's document ids name the one live document, and nothing else", () => {
+    expect([...kahuCanonDocIds(canon)].sort()).toEqual([String(interpretAsDocumentId(lararium))]);
     expect(kahuCanonDocIds({}).size).toBe(0);
   });
 });

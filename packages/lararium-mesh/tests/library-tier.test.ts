@@ -20,7 +20,7 @@ describe("the reference grammar", () => {
   });
 
   test("★ anything that could walk out of a shelf reads null ★", () => {
-    for (const bad of ["library:", "library:../x", "library:a/../b", "library:a/b/c", "library:a/.git", "library:a/", "library:a/ x", "bags/lares", 7, null]) {
+    for (const bad of ["library:", "library:../x", "library:a/../b", "library:a/b/c", "library:a/.git", "library:a/", "library:a/ x", "bags/lararium", 7, null]) {
       expect(parseLibraryRef(bad), String(bad)).toBeNull();
     }
   });

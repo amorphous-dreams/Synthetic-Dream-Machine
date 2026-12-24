@@ -2,7 +2,7 @@
  * realm-bag-carrier-leg.test — THE CARRIER LEG of `mayFederate`: a faceless PLACE that contracted as a
  * CARRIER reads a realm's PUBLIC-declared books by hash, and nothing else.
  *
- * The design (`bags/lares/ha.ka.ba/lares/docs/pono/heraldry.mem` #/the-herm-card): a Herm's grant is exactly
+ * The design (`bags/lararium/ha.ka.ba/lares/docs/pono/heraldry.mem` #/the-herm-card): a Herm's grant is exactly
  * PUBLIC-by-hash — not CONTRACT, not a read cap. The shore already skips a CONTRACT book
  * (`bulb-read-face.ts:99`); this is the leg one step upstream, which decides whether the book's doc ever
  * reaches the Herm's replica at all.

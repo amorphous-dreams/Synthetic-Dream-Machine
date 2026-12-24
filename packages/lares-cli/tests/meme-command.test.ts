@@ -79,7 +79,7 @@ async function said(run: () => Promise<number>): Promise<{ code: number; json: R
 
 const REPO = new URL("../../..", import.meta.url).pathname;
 /** A real carrier, so the local seats read every mark a hand-built stub would lack. */
-const PRISM = join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/prism.mem");
+const PRISM = join(REPO, "bags/lararium/ha.ka.ba/lares/api/pono/prism.mem");
 
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); h.calls.length = 0; h.refuse = ""; h.replyFor = null; });
@@ -114,7 +114,7 @@ describe("the meme door's argument law, no daemon", () => {
   });
   test("the family listing rides the call door: `lares get meme=true` sends its container and tree= as params", async () => {
     expect((await callPlan(parseArgs(["get", "meme=true", "bag=sdm"]), NO_SOURCES)).plan).toEqual(sent("get", { meme: "true", bag: "sdm" }));
-    expect((await callPlan(parseArgs(["get", "title=lar://lares/", "meme=true", "tree=true"]), NO_SOURCES))).toEqual({ plan: sent("get", { title: "lar://lares/", meme: "true", tree: "true" }) });
+    expect((await callPlan(parseArgs(["get", "title=lar://lararium/", "meme=true", "tree=true"]), NO_SOURCES))).toEqual({ plan: sent("get", { title: "lar://lararium/", meme: "true", tree: "true" }) });
   });
   test("a bag beside realm= names that bag's realm: both ride the call as written, for the VM to bind", async () => {
     const realm = "c1ab".repeat(16);
@@ -469,7 +469,7 @@ describe("lares meme project store targets", () => {
  * proves it rather than a hand-built stub.
  */
 describe("lares meme project to=md — a bare re-project reads the pair's OWN recorded target", () => {
-  const LAR_URI = join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/lar-uri.mem");
+  const LAR_URI = join(REPO, "bags/lararium/ha.ka.ba/lares/api/pono/lar-uri.mem");
 
   test("★ RED→GREEN: a bare re-project of a standing kramdown pair keeps its dialect — no flags, no clobber ★", async () => {
     const d = mkdtempSync(join(tmpdir(), "lares-meme-")); dirs.push(d);
@@ -535,7 +535,7 @@ describe("lares meme project to=md — a bare re-project reads the pair's OWN re
 /**
  * The `project --to md --check <file|dir>` door
  * re-projects each named pair's SOURCE (read off the meta's `source:` field, resolved against the
- * repo's `bags/lares` tree) and compares in memory — no write, no wire. `PRISM`'s own declared
+ * repo's `bags/lararium` tree) and compares in memory — no write, no wire. `PRISM`'s own declared
  * address (`lar:///ha.ka.ba/lares/api/pono/prism`) resolves back to itself, so a pair projected
  * from it here proves current against the real corpus file, exactly as the shelf's pairs do.
  */
@@ -663,7 +663,7 @@ describe("lares meme project to=md check=<dir> — the fold of submission-parity
 
     const editedRoot = mkdtempSync(join(tmpdir(), "lares-meme-root-"))
     dirs.push(editedRoot);
-    const srcDir = join(editedRoot, "bags/lares/ha.ka.ba/lares/api/pono");
+    const srcDir = join(editedRoot, "bags/lararium/ha.ka.ba/lares/api/pono");
     mkdirSync(srcDir, { recursive: true });
     writeFileSync(join(srcDir, "prism.mem"), readFileSync(PRISM, "utf8") + "\nan edit the shelf pair never saw\n");
     logs = [];

@@ -253,7 +253,7 @@ describe("R4 — what never retires", () => {
     const v = await vessel();
     const engineer = await v.face(ENGINEER, 0x81);
     await expect(engineer.retire()).rejects.toThrow(/^no-such-wiki:/);
-    await expect(engineer.retire({ slug: "lares" })).rejects.toThrow(/^system-bag:/);
+    await expect(engineer.retire({ slug: "lararium" })).rejects.toThrow(/^system-bag:/);
     await expect(engineer.retire({ slug: "daemon" })).rejects.toThrow(/^wiki-face-private:/);
   });
 

@@ -34,7 +34,7 @@ export const spiritOf = (pet: string): string => `${SPIRIT_PREFIX}${pet}`;
 /**
  * Where every sprite's shrine stands (lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine): a sprite spends no token, wakes by
  * its kilo pointer and never by a summons, and reads by its bare name beside the spirits (`talos`, `vulcan`, `agathodaemon`,
- * `pulama`, `iris`). Its root rests as canon in the lares bag; its act streams `<shrine>/<act>` land live in the wiki the act runs in.
+ * `pulama`, `iris`). Its root rests as canon in the lararium bag; its act streams `<shrine>/<act>` land live in the wiki the act runs in.
  */
 export const SPRITE_PREFIX = "lar:///ha.ka.ba/shrine/sprite/";
 /** The shrine a sprite's name answers at. */

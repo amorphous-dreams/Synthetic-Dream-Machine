@@ -24,7 +24,7 @@ import type { TW5Engine } from "@lararium/tw5";
 let root = "";
 afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); root = ""; } });
 
-const BAG = "lares";
+const BAG = "lararium";
 const URI = "lar:///ha.ka.ba/probe/remove-reads-back";
 
 /** A projector over one pending carrier, with a delete door that removes the carrier from the view or not. */

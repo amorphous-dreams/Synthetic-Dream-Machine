@@ -38,7 +38,7 @@ function place(bag: string, source: string): string {
 
 function fixture(): { repoRoot: string; floorDir: string } {
   root = mkdtempSync(join(tmpdir(), "checkout-floor-"));
-  fixtureFiles = [place("lares", realA), place("lararium", realC)];
+  fixtureFiles = [place("lararium", realA), place("lararium", realC)];
   forgetCarrierFiles(root);
   return { repoRoot: root, floorDir: join(root, "house", "cache", "floor") };
 }
@@ -57,7 +57,7 @@ describe("the checkout floor cut", () => {
     expect(readCheckoutFloorPointer(floorDir)).toBe(cut.manifestCid);
     const manifest = readFloorManifest(readCheckoutFloorMember(floorDir, cut.manifestCid)!);
     expect("manifest" in manifest && manifest.manifest.engine).toBe("engine");
-    const named = cut.manifest.records["lares"]!;
+    const named = cut.manifest.records["lararium"]!;
     const index = readFloorIndex(readCheckoutFloorMember(floorDir, named)!, named);
     if ("refusal" in index) throw new Error(index.reason);
     const cid = index.index[A]!.cid;

@@ -29,9 +29,9 @@ async function bake(plugins = PLUGINS, offeringPlugins = PLUGINS) {
   const inputs: GenesisInputs = { actorSeed: ACTOR, coreBlob, coreVersion: "1", plugins };
   const baseline = buildGenesisDoc(inputs);
   const offering = await genesisFloorOffering({ actorSeed: ACTOR, plugins: offeringPlugins, provenanceOf });
-  const lares = cutFloorBag({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares" } } }), lararium = cutFloorBag({});
-  const manifest: FloorManifest = { format: "lararium-floor-manifest", engine: baseline.engineCid, plugins: offering.cid, records: { lararium: lararium.index.cid, lares: lares.index.cid } };
-  return { inputs, offering, manifest, floor: { manifest, bags: { lares, lararium }, offering: { bytes: offering.bytes, cid: offering.cid } } };
+  const ledger = cutFloorBag({ "lar:///t/ledger": { tiddler: { title: "lar:///t/ledger" } } }), lararium = cutFloorBag({});
+  const manifest: FloorManifest = { format: "lararium-floor-manifest", engine: baseline.engineCid, plugins: offering.cid, records: { lararium: lararium.index.cid, ledger: ledger.index.cid } };
+  return { inputs, offering, manifest, floor: { manifest, bags: { ledger, lararium }, offering: { bytes: offering.bytes, cid: offering.cid } } };
 }
 
 describe("the genesis floor's plugins offering", () => {

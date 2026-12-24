@@ -52,7 +52,7 @@ describe("lares bag cas — blobs · referenced · unreferenced · bytes, refere
   test("a projected pointer references its blob; an orphan reads unreferenced; a genesis cid reads protected", () => {
     const held = "held png bytes", orphan = "orphan bytes", core = "engine core";
     for (const s of [held, orphan, core]) writeFileSync(join(CAS, cidOf(s)), s);
-    const bagDir = join(ROOT, "bags/lares/t.w.b");
+    const bagDir = join(ROOT, "bags/lararium/t.w.b");
     mkdirSync(bagDir, { recursive: true });
     writeFileSync(join(bagDir, "photo.tid"), `_is_skinny: yes\ntextCid: ${cidOf(held)}\ntitle: lar:///t.w.b/photo\ntype: image/png\n\n`);
     const genesisDir = join(ROOT, "genesis");
@@ -66,7 +66,7 @@ describe("lares bag cas — blobs · referenced · unreferenced · bytes, refere
     expect(r.bytes).toBe(held.length + orphan.length + core.length);
     expect(r.protected).toEqual([cidOf(core)]);
     const heldEntry = r.entries.find((e) => e.cid === cidOf(held));
-    expect(heldEntry?.refs).toEqual(["bags/lares/t.w.b/photo.tid"]);
+    expect(heldEntry?.refs).toEqual(["bags/lararium/t.w.b/photo.tid"]);
     expect(r.entries.find((e) => e.cid === cidOf(orphan))?.refs).toEqual([]);
     expect(r.entries.find((e) => e.cid === cidOf(core))?.protected).toBe(true);
   });

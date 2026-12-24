@@ -21,7 +21,7 @@ const OFFER = await signFloorOffering({ seed: new Uint8Array(32).fill(5), blobs:
 
 function rig(engineOf: string, opts: { readonly coreInCas?: boolean } = {}) {
   const cut = cutFloor({ engine: computeEngineCid(engineOf), plugins: OFFER.cid, bags: {
-    lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "lares" } } },
+    ledger: { "lar:///t/ledger": { tiddler: { title: "lar:///t/ledger", text: "ledger" } } },
     lararium: { "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: "lararium" } } },
   } });
   const cas = new Map<string, Uint8Array>([[OFFER.cid, OFFER.bytes], [G2.sha256, G2.bytes], [OLD_CORE.sha256, OLD_CORE.bytes]]);

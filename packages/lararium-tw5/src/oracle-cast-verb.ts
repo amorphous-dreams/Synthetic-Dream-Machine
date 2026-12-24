@@ -222,7 +222,7 @@ async function readRecord(get: VerbReactor, container: Record<string, unknown>, 
   if (floor) rungs.push({ text: floor.record.join("\n"), receipt: { carrier: `${floor.carrier ?? ORACLE_CARRIER}${RECORD_SLOT}`, bag: "pack", base: floor.hash ?? "" } });
   const read = recordOfRungs(rungs);
   if (read) return read;
-  throw new VerbRefusal("oracle-record-unread", `oracle-record-unread: neither ${containerWords(container)} nor the baked affordance pack answers loop entries for ${ORACLE_AFFORDANCE}${RECORD_SLOT}${called ? ` (its carrier calls ${called.uri}${called.slot ?? RECORD_SLOT})` : ""}, so no act record lands; read it with \`lares get ${titleIn(container, ORACLE_AFFORDANCE)} slot='${RECORD_SLOT}' aperture=arc\`, then seat a carrier whose #/record names act slots (or ingest the lares canon), or re-bake the pack (\`pnpm --filter @lararium/tw5 build\`)`);
+  throw new VerbRefusal("oracle-record-unread", `oracle-record-unread: neither ${containerWords(container)} nor the baked affordance pack answers loop entries for ${ORACLE_AFFORDANCE}${RECORD_SLOT}${called ? ` (its carrier calls ${called.uri}${called.slot ?? RECORD_SLOT})` : ""}, so no act record lands; read it with \`lares get ${titleIn(container, ORACLE_AFFORDANCE)} slot='${RECORD_SLOT}' aperture=arc\`, then seat a carrier whose #/record names act slots (or ingest the canon), or re-bake the pack (\`pnpm --filter @lararium/tw5 build\`)`);
 }
 
 /**

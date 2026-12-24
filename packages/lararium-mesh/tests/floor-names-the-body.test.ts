@@ -37,11 +37,11 @@ describe("the floor names what a body is", () => {
   });
 
   it("the manifest names each bag's index alone, and a cut over unmoved canon answers the same bytes", () => {
-    const first = cutFloor({ bags: { lares: { [A]: tiddlerA, [B]: tiddlerB }, lararium: {} }, engine: "engine", plugins: "f".repeat(64) });
-    expect(first.manifest.records).toEqual({ lararium: cutFloorBag({}).index.cid, lares: cutFloorBag({ [A]: tiddlerA, [B]: tiddlerB }).index.cid });
-    const second = cutFloor({ bags: { lares: { [A]: tiddlerA, [B]: tiddlerB }, lararium: { [B]: tiddlerB } }, engine: "engine", plugins: "f".repeat(64) });
-    expect(second.manifest.records["lares"]).toBe(first.manifest.records["lares"]);
+    const first = cutFloor({ bags: { ledger: { [A]: tiddlerA, [B]: tiddlerB }, lararium: {} }, engine: "engine", plugins: "f".repeat(64) });
+    expect(first.manifest.records).toEqual({ lararium: cutFloorBag({}).index.cid, ledger: cutFloorBag({ [A]: tiddlerA, [B]: tiddlerB }).index.cid });
+    const second = cutFloor({ bags: { ledger: { [A]: tiddlerA, [B]: tiddlerB }, lararium: { [B]: tiddlerB } }, engine: "engine", plugins: "f".repeat(64) });
+    expect(second.manifest.records["ledger"]).toBe(first.manifest.records["ledger"]);
     expect(readFloorManifest(second.manifestBytes)).toEqual({ manifest: second.manifest });
-    expect(cutFloor({ bags: { lares: { [B]: tiddlerB, [A]: tiddlerAShuffled }, lararium: { [B]: tiddlerB } }, engine: "engine", plugins: "f".repeat(64) }).manifestCid).toBe(second.manifestCid);
+    expect(cutFloor({ bags: { ledger: { [B]: tiddlerB, [A]: tiddlerAShuffled }, lararium: { [B]: tiddlerB } }, engine: "engine", plugins: "f".repeat(64) }).manifestCid).toBe(second.manifestCid);
   });
 });

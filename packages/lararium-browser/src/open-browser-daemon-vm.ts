@@ -47,7 +47,7 @@ export interface BrowserDaemonVmOptions {
   /** Canonical one-recipe model for the daemon island. */
   recipe:           WikiRecipe;
   faceRelation?:    string | null;
-  /** Typed structural capabilities (engine doc, daemon bag, the lares bag, catalog registry access). */
+  /** Typed structural capabilities (engine doc, daemon bag, the lararium bag, catalog registry access). */
   grants:           IslandGrants;
   /**
    * Operator authn/z material delivered to the daemon island for in-worker

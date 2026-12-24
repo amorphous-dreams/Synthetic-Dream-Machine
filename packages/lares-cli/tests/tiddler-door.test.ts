@@ -225,7 +225,7 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
       [["delete", "title=lar:///t/x", "family=true"], call("delete", { title: "lar:///t/x", family: "true" })],
       [["rename", "title=Old", "to=New", "base=sha256-x"], call("rename", { title: "Old", to: "New", base: "sha256-x" })],
       [["get", "filter=[tag[x]]", "limit=5"], call("get", { filter: "[tag[x]]", limit: "5" })],
-      [["get", "meme=true", "tree=true", "bag=lares"], call("get", { meme: "true", tree: "true", bag: "lares" })],
+      [["get", "meme=true", "tree=true", "bag=lararium"], call("get", { meme: "true", tree: "true", bag: "lararium" })],
     ];
     for (const [tokens, plan] of plans) expect((await callPlan(parseArgs(tokens), NO_SOURCES)).plan, tokens.join(" ")).toEqual(plan);
   });
@@ -434,16 +434,16 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
 describe("a bag names one store and no wiki", () => {
   test("RED: the engine verbs refuse bag= before the wire and name the call that reads a bag; CONTROL: get, put and delete bag= ride the call", async () => {
     for (const positional of [["render", "T"], ["status"]]) {
-      const r = await run(argv("wiki", [...positional], { bag: "lares" }));
+      const r = await run(argv("wiki", [...positional], { bag: "lararium" }));
       expect(r.exit).toBe(2);
       expect(r.printed).toMatchObject({ ok: false, error: { code: "wiki-not-anchored", message: expect.stringMatching(/runs in a wiki's own engine.*lares get title=<title> bag=<slug>.*aperture=arc.*lares get meme=true bag=<slug>.*recipe=<slug>/s) } });
     }
     expect(h.calls).toEqual([]);
-    h.reply = { bag: "lar:///ha.ka.ba/bags/lares", title: "T", tiddler: { fields: { title: "T", text: "words" }, hash: "sha256-x", textHash: "sha256-y", bag: "lar:///ha.ka.ba/bags/lares", position: "plain" }, ...by("engine.record.reads") };
-    expect(await run(line("get", "title=T", "bag=lares"))).toMatchObject({ exit: 0, printed: { ok: true } });
-    expect(h.calls).toEqual([call("get", { title: "T", bag: "lares" })]);
-    expect((await callPlan(parseArgs(["put", "title=T", "bag=lares", "text=x"]), NO_SOURCES)).plan).toEqual(call("put", { title: "T", bag: "lares", text: "x" }));
-    expect((await callPlan(parseArgs(["delete", "title=T", "bag=lares", "family=true"]), NO_SOURCES)).plan).toEqual(call("delete", { title: "T", bag: "lares", family: "true" }));
+    h.reply = { bag: "lar:///ha.ka.ba/bags/lararium", title: "T", tiddler: { fields: { title: "T", text: "words" }, hash: "sha256-x", textHash: "sha256-y", bag: "lar:///ha.ka.ba/bags/lararium", position: "plain" }, ...by("engine.record.reads") };
+    expect(await run(line("get", "title=T", "bag=lararium"))).toMatchObject({ exit: 0, printed: { ok: true } });
+    expect(h.calls).toEqual([call("get", { title: "T", bag: "lararium" })]);
+    expect((await callPlan(parseArgs(["put", "title=T", "bag=lararium", "text=x"]), NO_SOURCES)).plan).toEqual(call("put", { title: "T", bag: "lararium", text: "x" }));
+    expect((await callPlan(parseArgs(["delete", "title=T", "bag=lararium", "family=true"]), NO_SOURCES)).plan).toEqual(call("delete", { title: "T", bag: "lararium", family: "true" }));
   });
 });
 
@@ -583,9 +583,9 @@ describe("no silent loss: a write whose save cannot seal answers owed, never a b
   // next down. The vessel's door now stamps `rest: { band: "owed" }` on a write whose document still waits unsealed.
   const owed = { band: "owed", documents: [{ documentId: "2hUgpNYoRGAkCcCXTgZGecaQBXsp", refusal: "save-unsealed", error: "record-refused", cause: "signer-refused:signer-refused" }] };
   test("a put the vessel answers owed exits owed, carries the band in data and names the waiting document", async () => {
-    h.reply = { decision: "put", hash: "sha256-new", changed: ["text"], bag: "lar:///ha.ka.ba/wikis/lares/working", ...by("engine.record.puts") };
+    h.reply = { decision: "put", hash: "sha256-new", changed: ["text"], bag: "lar:///ha.ka.ba/wikis/lararium/working", ...by("engine.record.puts") };
     h.rest = owed;
-    const put = await run(line("put", `title=${wikiTitle("lares", "T")}`, "text=x"));
+    const put = await run(line("put", `title=${wikiTitle("lararium", "T")}`, "text=x"));
     expect(put).toMatchObject({ exit: 6, printed: { ok: false, error: { code: "owed", message: expect.stringContaining("2hUgpNYoRGAk") }, data: { decision: "put", rest: owed } } });
   });
   test("one path for every door: readVerbOutcome reads an owed answer as a refusal by code owed, the receipt kept beside it", async () => {
@@ -597,10 +597,10 @@ describe("no silent loss: a write whose save cannot seal answers owed, never a b
   test("a delete the vessel answers owed exits owed too; a put with no band stays ok", async () => {
     h.reply = { decision: "removed", tombstoned: ["T"], ...by("engine.record.removes") };
     h.rest = owed;
-    expect(await run(line("delete", "title=T", "recipe=lares"))).toMatchObject({ exit: 6, printed: { ok: false, error: { code: "owed" } } });
+    expect(await run(line("delete", "title=T", "recipe=lararium"))).toMatchObject({ exit: 6, printed: { ok: false, error: { code: "owed" } } });
     h.rest = null;
     h.reply = { decision: "put", hash: "sha256-new", changed: ["text"], ...by("engine.record.puts") };
-    expect(await run(line("put", `title=${wikiTitle("lares", "T")}`, "text=x"))).toMatchObject({ exit: 0, printed: { ok: true } });
+    expect(await run(line("put", `title=${wikiTitle("lararium", "T")}`, "text=x"))).toMatchObject({ exit: 0, printed: { ok: true } });
   });
 });
 

@@ -7,8 +7,8 @@
  */
 import { describe, test, expect } from "vitest";
 import {
-  expandRecipe, recipeFromRecord, recipeRecordFields, wikiBagUri, wikiSlotUri,
-  FLOOR_BAG, LARARIUM_BAG, LARES_BAG, bagUri, designatedBagOf, bagStackFromRec,
+  expandRecipe, recipeFromRecord, recipeRecordFields, wikiSlotUri,
+  FLOOR_BAG, LARARIUM_BAG, bagUri, designatedBagOf, bagStackFromRec,
 } from "../src/index.js";
 import { buildGenesisSeed } from "../src/genesis-doc.js";
 import { houseCanonBagsSeated } from "../src/kahu-canon-reach.js";
@@ -26,7 +26,7 @@ const minted = (slug: string, libraryBags: readonly string[]): LarTiddlerRecord 
 
 describe("★ the recipe record ↔ the mount struct ★", () => {
   test("the record's bag-stack IS the expanded cascade, bottom-up, minus the instance slots the grants mint", () => {
-    for (const [slug, libs] of [["sdm", [LARES_BAG, LARARIUM_BAG, bagUri("ftls")]], ["lares", [LARARIUM_BAG]], ["solo", []]] as const) {
+    for (const [slug, libs] of [["sdm", [LARARIUM_BAG, bagUri("ftls")]], ["lararium", [bagUri("ftls")]], ["solo", []]] as const) {
       const rec = minted(slug, libs);
       const laid = expandRecipe({ wikiSlug: slug, libraryBags: libs }).filter((s) => !INSTANCE(slug).has(s));
       expect([...bagStackFromRec(rec)].reverse(), `${slug}: the record and the mount disagree`).toEqual(laid);
@@ -34,21 +34,21 @@ describe("★ the recipe record ↔ the mount struct ★", () => {
   });
 
   test("a record round-trips through recipeFromRecord: the same libraries in the same order", () => {
-    const libs = [LARES_BAG, LARARIUM_BAG, bagUri("ftls")];
+    const libs = [LARARIUM_BAG, bagUri("ftls")];
     const rec = minted("sdm", libs);
     expect(recipeFromRecord(rec, "sdm").libraryBags).toEqual(libs);
     expect(expandRecipe(recipeFromRecord(rec, "sdm"))).toEqual(expandRecipe({ wikiSlug: "sdm", libraryBags: libs }));
   });
 
   test("writable-bag names the working slot — the mount's default writable — and is the designated bag", () => {
-    const rec = minted("sdm", [LARES_BAG]);
+    const rec = minted("sdm", [LARARIUM_BAG]);
     expect(rec.tiddler["writable-bag"]).toBe(wikiSlotUri("sdm", "working"));
     expect(designatedBagOf(rec)).toBe(wikiSlotUri("sdm", "working"));
     expect(expandRecipe({ wikiSlug: "sdm" })).toContain(designatedBagOf(rec));
   });
 
   test("the catalog registry never rides a bag-stack (access ≠ load)", () => {
-    expect(bagStackFromRec(minted("sdm", [LARES_BAG]))).not.toContain(bagUri("catalog"));
+    expect(bagStackFromRec(minted("sdm", [LARARIUM_BAG]))).not.toContain(bagUri("catalog"));
   });
 
   test("the genesis system recipes obey the same law", () => {
@@ -56,8 +56,7 @@ describe("★ the recipe record ↔ the mount struct ★", () => {
       actorSeed: "00".repeat(32), coreBlob: new Uint8Array([1, 2, 3]), coreVersion: "0.0.0-test",
       plugins: [],
     });
-    // THE CANON FLOOR BY PLACE: neither quine wiki names the other as a library (`lararium` stacks in the herm/hearth wiki alone).
-    for (const [slug, libs] of [["lares", []], ["lararium", []]] as const) {
+    for (const [slug, libs] of [["lararium", []]] as const) {
       const rec = seed.tiddlers[recipeUri("floor", slug)] as LarTiddlerRecord | undefined;
       expect(rec, `genesis carries no recipe for ${slug}`).toBeDefined();
       const laid = expandRecipe({ wikiSlug: slug, libraryBags: libs }).filter((s) => !INSTANCE(slug).has(s));
@@ -65,43 +64,41 @@ describe("★ the recipe record ↔ the mount struct ★", () => {
       expect(rec!.tiddler["writable-bag"]).toBe(wikiSlotUri(slug, "working"));
       expect(recipeFromRecord(rec!, slug).libraryBags ?? []).toEqual(libs);
     }
-    expect(expandRecipe({ wikiSlug: "lares", libraryBags: [LARARIUM_BAG] })).toEqual(
-      [wikiSlotUri("lares", "temp"), wikiSlotUri("lares", "draft"), wikiSlotUri("lares", "personal"), wikiSlotUri("lares", "working"), wikiBagUri("lares"), LARARIUM_BAG, FLOOR_BAG],
+    expect(expandRecipe({ wikiSlug: "lararium", libraryBags: [bagUri("ftls")] })).toEqual(
+      [wikiSlotUri("lararium", "temp"), wikiSlotUri("lararium", "draft"), wikiSlotUri("lararium", "personal"), wikiSlotUri("lararium", "working"), LARARIUM_BAG, bagUri("ftls"), FLOOR_BAG],
     );
   });
 });
 
 /**
- * ★ THE LARES WIKI MOUNTS ITS OWN LIVE CANON; THE DAEMON WIKI MOUNTS THE FLOOR (operator rulings 2026-11-23 and
+ * ★ THE LARARIUM WIKI MOUNTS ITS OWN LIVE CANON; THE DAEMON WIKI MOUNTS THE FLOOR (operator rulings 2026-11-23 and
  * 2026-11-26-canon-floor-by-place) ★
  *
- * The 2026-11-23 ruling keeps the daemon off every live house canon document: it reads `lares` and `lararium` through the floor's
- * CID-pinned snapshots alone. THE CANON FLOOR BY PLACE ("I want `lares` in all wikis, `lararium+lares` in the herm/hearth wiki")
- * places the canon each wiki stacks: the `lares` system recipe the genesis carries lays its own canon live above the oracle floor
- * and stacks no `lararium` (neither live nor through its floor), and the herm/hearth (daemon) wiki's floor lays both snapshots,
- * TiddlyWiki5's native docs beneath. Which vessel holds the live documents rides the cabal's admission (register-bags.test).
+ * The 2026-11-23 ruling keeps the daemon off every live house canon document: it reads `lararium` through the floor's
+ * CID-pinned snapshot alone. THE CANON FLOOR BY PLACE
+ * places the canon each wiki stacks: the `lararium` system recipe the genesis carries lays its own canon live above the oracle
+ * floor, and the herm/hearth (daemon) wiki's floor lays the snapshot, TiddlyWiki5's native docs beneath. Which vessel holds the live documents rides the cabal's admission (register-bags.test).
  */
-describe("★ the lares wiki mounts its own live canon above the floor; the daemon wiki mounts the floor alone ★", () => {
-  const genesisLares = () => {
+describe("★ the lararium wiki mounts its own live canon above the floor; the daemon wiki mounts the floor alone ★", () => {
+  const genesisLararium = () => {
     const seed = buildGenesisSeed({ actorSeed: "00".repeat(32), coreBlob: new Uint8Array([1, 2, 3]), coreVersion: "0.0.0-test", plugins: [] });
-    const rec = seed.tiddlers[recipeUri("floor", "lares")] as LarTiddlerRecord | undefined;
-    expect(rec, "genesis carries no lares recipe").toBeDefined();
-    return recipeFromRecord(rec!, "lares");
+    const rec = seed.tiddlers[recipeUri("floor", "lararium")] as LarTiddlerRecord | undefined;
+    expect(rec, "genesis carries no lararium recipe").toBeDefined();
+    return recipeFromRecord(rec!, "lararium");
   };
 
-  test("the lares wiki lays its own canon live above the oracle floor, its working slot writable on top, and stacks no lararium", () => {
-    const slots = expandRecipe(genesisLares());
+  test("the lararium wiki lays its own canon live above the oracle floor, its working slot writable on top", () => {
+    const slots = expandRecipe(genesisLararium());
     const floorAt = slots.indexOf(FLOOR_BAG);
-    expect(floorAt, "the lares wiki lost its floor").toBe(slots.length - 1);
-    expect(houseCanonBagsSeated()).toContain(LARES_BAG);
-    expect(slots, "the lares wiki lays no live lares canon").toContain(LARES_BAG);
-    expect(slots.indexOf(LARES_BAG)).toBeLessThan(floorAt);
-    expect(slots.indexOf(LARES_BAG)).toBeGreaterThan(slots.indexOf(wikiSlotUri("lares", "working")));
-    expect(slots).not.toContain(LARARIUM_BAG);
-    expect(recipeFloorStack(genesisLares())).not.toContain(LARARIUM_BAG);
+    expect(floorAt, "the lararium wiki lost its floor").toBe(slots.length - 1);
+    expect(houseCanonBagsSeated()).toContain(LARARIUM_BAG);
+    expect(slots, "the lararium wiki lays no live canon").toContain(LARARIUM_BAG);
+    expect(slots.indexOf(LARARIUM_BAG)).toBeLessThan(floorAt);
+    expect(slots.indexOf(LARARIUM_BAG)).toBeGreaterThan(slots.indexOf(wikiSlotUri("lararium", "working")));
+    expect(recipeFloorStack(genesisLararium()).filter((s) => s === LARARIUM_BAG)).toHaveLength(1);
   });
 
-  test("the daemon wiki, as the daemon VM composes it, lays no house canon bag: it reads lares and lararium through the floor", () => {
+  test("the daemon wiki, as the daemon VM composes it, lays no house canon bag: it reads lararium through the floor", () => {
     const slots = expandRecipe(daemonRecipe({ wikiSlug: "daemon", libraryBags: [CROSSROADS_BAG] }));
     // The floor closes the stack: TiddlyWiki5's native docs lie on it beside the house canon, and mount no layer of their own.
     expect(slots.at(-1)).toBe(FLOOR_BAG);

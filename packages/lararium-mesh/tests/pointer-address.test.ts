@@ -82,7 +82,7 @@ describe("the reference reader counts an authored pointer", () => {
     expect(casCidOfRecord({ title: "a", _canonical_uri: NI })).toBe(HEX);
     expect(casCidOfRecord({ title: "b", _canonical_uri: `cid:${HEX}` })).toBe(HEX);
     expect(casCidOfRecord({ title: "c", _canonical_uri: "https://example.org/a.png" })).toBeNull();
-    const refs = casReferences([{ title: "a", bagId: "lares", record: { tiddler: { title: "a", _canonical_uri: NI } } }]);
+    const refs = casReferences([{ title: "a", bagId: "lararium", record: { tiddler: { title: "a", _canonical_uri: NI } } }]);
     expect(refs.get(HEX)?.size).toBe(1);
   });
 });

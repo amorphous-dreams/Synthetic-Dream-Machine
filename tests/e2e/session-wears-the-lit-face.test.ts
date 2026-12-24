@@ -34,14 +34,14 @@ afterAll(async () => { await lar?.stop(); });
 
 describe("e2e/session-wears-the-lit-face", () => {
   test("S1 RED: the CLI, naming the place, reads its lit face's wiki as the face", async () => {
-    const got = await lar.cli(["get", `title=${wikiTitle("lares", URI)}`, "mu=!0", "json=true"]);
+    const got = await lar.cli(["get", `title=${wikiTitle("lararium", URI)}`, "mu=!0", "json=true"]);
     expect(JSON.stringify(got.json), "the wiki answers not-found, never cap-denied").toContain("not-found");
     expect(JSON.stringify(got.json)).not.toContain("cap-denied");
   });
 
   test("S2 CONTROL: a claim naming a stranger's DID presents as that stranger and the content fence refuses it", async () => {
     const stranger = `0x${"11".repeat(32)}`;
-    const r = await invokeLocal("tiddler-get", { title: URI, recipe: "lares" }, stranger,
+    const r = await invokeLocal("tiddler-get", { title: URI, recipe: "lararium" }, stranger,
       { dataDir: vesselStorageDir(lar) }).catch((e: unknown) => ({ thrown: String(e) }));
     // The fence refuses before any cap check reads: the stranger is not the mounted face.
     expect(JSON.stringify(r)).toContain("content-mounted-only");

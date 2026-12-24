@@ -118,11 +118,11 @@ describe("carrier-lifecycle — the tag family carries the stage", () => {
       'lifecycle/harvest: no harvest-to — name the living bag, harvest-to = "lar:///ha.ka.ba/bags/<bag>"',
     ]);
     const named = carrier([
-      `harvest-to = "lar:///ha.ka.ba/bags/lares"`,
+      `harvest-to = "lar:///ha.ka.ba/bags/lararium"`,
       `tags       = ["lifecycle/harvest"]`,
     ]);
     expect(checkCarrierLifecycle(named)).toEqual([]);
-    expect(readCarrierLifecycle(named).harvestTo).toBe("lar:///ha.ka.ba/bags/lares");
+    expect(readCarrierLifecycle(named).harvestTo).toBe("lar:///ha.ka.ba/bags/lararium");
   });
 
   /**
@@ -131,7 +131,7 @@ describe("carrier-lifecycle — the tag family carries the stage", () => {
    */
   test("a bare (unquoted) harvest-to reads null — quote it or the fault stands", () => {
     const bare = carrier([
-      `harvest-to = lar:///ha.ka.ba/bags/lares`,
+      `harvest-to = lar:///ha.ka.ba/bags/lararium`,
       `tags       = ["lifecycle/harvest"]`,
     ]);
     expect(readCarrierLifecycle(bare).harvestTo).toBeNull();

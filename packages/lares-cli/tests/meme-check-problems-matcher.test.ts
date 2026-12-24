@@ -14,7 +14,7 @@ import { PROBLEM_LINE_SOURCE } from "../src/problems.js";
 import { GOLDEN, NAMES } from "./fixtures/problems/golden.js";
 
 const REPO = path.resolve(new URL("../../..", import.meta.url).pathname);
-const CANON = path.join(REPO, "bags/lares/ha.ka.ba/lares/cli/problems.mem");
+const CANON = path.join(REPO, "bags/lararium/ha.ka.ba/lares/cli/problems.mem");
 
 describe("the canon's matcher regexp reads every golden line", () => {
   test("the tasks.json sample parses, and its pattern captures file, line, column, severity, code, message", () => {

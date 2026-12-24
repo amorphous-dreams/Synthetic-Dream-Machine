@@ -20,7 +20,7 @@ import { removeReceiptLines, retiredByCarrier, shorePendingLines } from "../src/
 const dirs: string[] = [];
 afterEach(() => { vi.unstubAllEnvs(); for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
-const BAG = "lar:///ha.ka.ba/bags/lares";
+const BAG = "lar:///ha.ka.ba/bags/lararium";
 
 /** A scratch checkout: `git` runs in it, `at` names a path under it. */
 function checkout(): { dir: string; git: (...args: string[]) => string; at: (...parts: string[]) => string } {
@@ -203,7 +203,7 @@ describe("the shore names the receipt wherever it names a pending removal", () =
   });
 
   plain("a carrier two bags name reads the receipt of the bag the answer reached, keyed by bag and carrier", () => {
-    const other = "lar:///ha.ka.ba/bags/lararium";
+    const other = "lar:///ha.ka.ba/bags/sdm";
     const a = retiredEntry("retire voice into api/voices", BAG);
     const b = retiredEntry("retire voice into api/masks", other);
     const entries = [a.entry, b.entry];

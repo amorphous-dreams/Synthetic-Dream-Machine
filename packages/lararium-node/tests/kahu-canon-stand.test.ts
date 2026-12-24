@@ -1,5 +1,5 @@
 /**
- * kahu-canon-stand — W26 slice 3: a vessel holds the live `lares` and `lararium` documents only where the Kahu cabal
+ * kahu-canon-stand — W26 slice 3: a vessel holds the live `lararium` document only where the Kahu cabal
  * admitted its group. The registrations rest on the hearth's realm doc (landed at the founding); the vessel NAMES them at
  * boot from the realm, folded and seal-verified, and from no catalog record.
  *
@@ -11,7 +11,7 @@ import { afterAll, describe, expect, test, vi } from "vitest";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LARES_DOC_URI, LARARIUM_DOC_URI, PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI, PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
 import { foldRealmBags, realmDocUrl } from "@lararium/mesh/realm-bag";
 import { kahuRealmGroup } from "@lararium/mesh/kahu-canon-reach";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
@@ -49,12 +49,10 @@ describe("a vessel stands its system canon from the Kahu realm", () => {
         const canon = await standKahuCanon({ repo, sealHome: larSealHome(), vesselKey, personaGroupId: groupPin() });
         const aid = (await import("../src/nexus-doc.js")).readNexusDoc(larSealHome())!.sealLineage![0]!.epochCid;
         const folded = await foldRealmBags((await materializeSharedLarDoc(repo, realmDocUrl(aid), "realm")).doc(), aid);
-        return { canon, registered: { lares: folded.get(LARES_DOC_URI)?.docUrl, lararium: folded.get(LARARIUM_DOC_URI)?.docUrl, bags: Object.fromEntries([...folded].map(([bag, rec]) => [bag, rec.docUrl])) } };
+        return { canon, registered: { lararium: folded.get(LARARIUM_DOC_URI)?.docUrl, bags: Object.fromEntries([...folded].map(([bag, rec]) => [bag, rec.docUrl])) } };
       });
-      expect(stood.canon.lares).toBeDefined();
       expect(stood.canon.lararium).toBeDefined();
       expect(stood.canon).toEqual(stood.registered);
-      expect(stood.canon.lares).not.toBe(stood.canon.lararium);
       await ownedStore(larDataDir(), async (repo) => {
         // CONTROLS: no face; a group the cabal never admitted
         expect(await standKahuCanon({ repo, sealHome: larSealHome(), vesselKey, personaGroupId: null })).toEqual({});
@@ -95,7 +93,7 @@ describe("the house canon: every disk-sourced holding but the board rests in the
           const canon = await standKahuCanon({ repo, sealHome: larSealHome(), vesselKey, personaGroupId: groupPin() });
           const aid = (await import("../src/nexus-doc.js")).readNexusDoc(larSealHome())!.sealLineage![0]!.epochCid;
           const folded = await foldRealmBags((await materializeSharedLarDoc(repo, realmDocUrl(aid), "realm")).doc(), aid);
-          expect([...kahuRealmBags()].sort()).toEqual(["elyncia", "elyncia-referee", "lararium", "lares", "sdm"].map((s) => `lar:///ha.ka.ba/bags/${s}`).sort());
+          expect([...kahuRealmBags()].sort()).toEqual(["elyncia", "elyncia-referee", "lararium", "sdm"].map((s) => `lar:///ha.ka.ba/bags/${s}`).sort());
           for (const bag of kahuRealmBags()) {
             expect(folded.get(bag)?.readTier).toBe("contract");
             expect(canon.bags?.[bag]).toBe(folded.get(bag)?.docUrl);
@@ -131,7 +129,6 @@ describe("a household stands its live canon for every face it wears", () => {
           const canon = await standKahuCanon({ repo, sealHome: larSealHome(), vesselKey, personaGroupId: h1 });
           const aid = (await import("../src/nexus-doc.js")).readNexusDoc(larSealHome())!.sealLineage![0]!.epochCid;
           const folded = await foldRealmBags((await materializeSharedLarDoc(repo, realmDocUrl(aid), "realm")).doc(), aid);
-          expect(canon.lares).toBe(folded.get(LARES_DOC_URI)?.docUrl);
           expect(canon.lararium).toBe(folded.get(LARARIUM_DOC_URI)?.docUrl);
           // The reading lands nothing: a bag the set gained waits on the admitted steward's boot.
           expect(folded.has("lar:///ha.ka.ba/bags/sdm")).toBe(false);

@@ -22,7 +22,7 @@ describe("the vessel-only class reads by bag in the boot window", () => {
     for (const bag of [wikiSlotUri("daemon", "working"), wikiSlotUri("daemon", "draft"), wikiSlotUri("daemon", "personal"), daemonFaceCanonBag(F1), SECRET_HOME_ID]) {
       expect(isDevicePrivateBag(bag), bag).toBe(true);
     }
-    for (const bag of [wikiSlotUri("lares", "working"), wikiBagUri("daemon"), "lar:///ha.ka.ba/bags/daemon-not-a-relation"]) expect(isDevicePrivateBag(bag), bag).toBe(false);
+    for (const bag of [wikiSlotUri("lararium", "working"), wikiBagUri("daemon"), "lar:///ha.ka.ba/bags/daemon-not-a-relation"]) expect(isDevicePrivateBag(bag), bag).toBe(false);
   });
 
   test("RED: a device-private document asked during the boot window (the control document not yet read) is refused a wire peer", () => {
@@ -31,7 +31,7 @@ describe("the vessel-only class reads by bag in the boot window", () => {
     device.announced(wikiSlotUri("daemon", "working"), "announced-slot");
     const catalog = emptyLarDoc();
     catalog.tiddlers[daemonFaceCanonBag(F1)] = storedLarRecord(daemonFaceCanonBag(F1), { text: "automerge:canon-doc" }, "test");
-    catalog.tiddlers[wikiBagUri("lares")] = storedLarRecord(wikiBagUri("lares"), { text: "automerge:public-doc" }, "test");
+    catalog.tiddlers[wikiBagUri("lararium")] = storedLarRecord(wikiBagUri("lararium"), { text: "automerge:public-doc" }, "test");
     const held = new Set(["floor-slot"]);
     const docs = vesselOnlyClass({ named, held, device, catalog: () => catalog as LarDoc });
     for (const id of ["announced-slot", "canon-doc", "floor-slot"]) {

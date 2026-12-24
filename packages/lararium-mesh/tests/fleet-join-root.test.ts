@@ -20,7 +20,7 @@ const SALT = "5a".repeat(32);
 
 /** A hearth's dial over face `a`'s key at its Nexus: what a root holder standing a gate carries. */
 function hearthDial(a: Chain): FleetJoinHearthDial {
-  const carriage = { gatePin: sovereignPinAt(HEARTH_NEXUS, 5), canon: { lares: "automerge:canon-lares" } };
+  const carriage = { gatePin: sovereignPinAt(HEARTH_NEXUS, 5), canon: { lararium: "automerge:canon-lares" } };
   return {
     carriage, charter: "the hearth's charter, as its seal file's text",
     admit: { admit: { nym: a.scope.faceKey, action: "admit", parents: [], sealEpochCid: "epoch-synthetic", carriageCommit: admitCarriageCommit({ carriage, salt: SALT }), signatures: [] } as unknown as CarriageEntry, lineage: [], salt: SALT },

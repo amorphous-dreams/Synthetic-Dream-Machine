@@ -1,7 +1,7 @@
 /**
  * weave-xml2rfc-heldout — a held-out toolchain witness over the kramdown-rfc2629 shelf.
  *
- * The shelf at bags/lares/ha.ka.ba/lares/api/pono/submissions holds projected .md + .md.meta
+ * The shelf at bags/lararium/ha.ka.ba/lares/api/pono/submissions holds projected .md + .md.meta
  * pairs; the house specs among them are the pairs whose .md.meta records
  * `variant: kramdown-rfc2629` — derived here by reading every *.md.meta on the shelf, never
  * hand-listed. Each derived .md already carries kramdown-rfc YAML frontmatter (projectSubmission
@@ -32,7 +32,7 @@ import { join } from "node:path";
 import { recordedTargetOf } from "../src/weave/index.js";
 
 const REPO = new URL("../../..", import.meta.url).pathname;
-const SHELF = join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/submissions");
+const SHELF = join(REPO, "bags/lararium/ha.ka.ba/lares/api/pono/submissions");
 
 const INSTALL_KRAMDOWN = "gem install --user-install kramdown-rfc";
 const INSTALL_XML2RFC = "~/.venv/bin/pip install xml2rfc";

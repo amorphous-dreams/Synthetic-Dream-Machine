@@ -6,9 +6,9 @@
  * compatibility mirror?"  Mesh owns that shore; runtimes only ask.
  */
 
-import { LARARIUM_DOC_URI, LARES_DOC_URI, LAR_PREFIX } from "./lar-uris.js";
+import { LARARIUM_DOC_URI, LAR_PREFIX } from "./lar-uris.js";
 
-export type MirrorPathStrategy = "lares" | "engine" | "wiki-shadow";
+export type MirrorPathStrategy = "lares" | "wiki-shadow";
 
 /**
  * The meme file extension. A meme carries memetic-wikitext, not CommonMark, so
@@ -35,15 +35,15 @@ function larTail(uri: string): string | null {
   return uri.startsWith(LAR_PREFIX) ? uri.slice(LAR_PREFIX.length) : null;
 }
 
-/** Canonical lares-bag mirror path. */
+/** Canonical canon-bag mirror path. */
 export function laresMirrorRelPath(uri: string): string | null {
   const rest = larTail(uri);
   if (rest === null) return null;
   // THE TAIL ARRIVES KIND-SEGMENTED. `larTail` strips `lar:///ha.ka.ba/`, so what lands here reads
-  // `bags/lares/…` — the segment names the plane and the slug carries no marker. A matcher testing the
+  // `bags/lararium/…` — the segment names the plane and the slug carries no marker. A matcher testing the
   // marked form answers null for every URI the minters produce, which reads identically to "this URI
   // names no mirror" and so says nothing at all.
-  const prefix = `bags/lares/`;
+  const prefix = `bags/lararium/`;
   if (!rest.startsWith(prefix)) return null;
 
   const [pathPart, frag] = splitHash(rest.slice(prefix.length));
@@ -51,18 +51,7 @@ export function laresMirrorRelPath(uri: string): string | null {
   return base ? withFrag(base, frag) : null;
 }
 
-/** Canonical lararium-bag engine mirror path. */
-export function engineMirrorRelPath(uri: string): string | null {
-  const rest = larTail(uri);
-  const prefix = `bags/lararium/`;
-  if (rest === null || !rest.startsWith(prefix)) return null;
-
-  const [pathPart, frag] = splitHash(rest.slice(prefix.length));
-  const base = stripMemeExt(pathPart ?? "");
-  return base ? withFrag(base, frag) : null;
-}
-
-/** Wiki-shadow path used when one mirror contains both lares and lararium bag views. */
+/** Wiki-shadow path used when one mirror holds the pages under both `lares` and `lararium` names. */
 export function wikiShadowMirrorRelPath(uri: string): string | null {
   let rest = larTail(uri);
   if (rest === null) return null;
@@ -87,13 +76,10 @@ export function wikiShadowMirrorRelPath(uri: string): string | null {
 export function mirrorRelPath(uri: string, strategy: MirrorPathStrategy): string | null {
   switch (strategy) {
     case "lares": return laresMirrorRelPath(uri);
-    case "engine": return engineMirrorRelPath(uri);
     case "wiki-shadow": return wikiShadowMirrorRelPath(uri);
   }
 }
 
 export function mirrorStrategyForBag(targetBagId: string): MirrorPathStrategy | null {
-  if (targetBagId === LARES_DOC_URI) return "lares";
-  if (targetBagId === LARARIUM_DOC_URI) return "engine";
-  return null;
+  return targetBagId === LARARIUM_DOC_URI ? "lares" : null;
 }

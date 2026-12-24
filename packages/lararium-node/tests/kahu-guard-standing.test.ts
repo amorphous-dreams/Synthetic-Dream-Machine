@@ -28,7 +28,7 @@ import { join } from "node:path";
 import * as ed from "@noble/ed25519";
 import { interpretAsDocumentId, type AutomergeUrl } from "@automerge/automerge-repo";
 import * as mesh from "@lararium/mesh/deterministic-doc";
-import { LARES_DOC_URI } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { hex } from "@lararium/mesh/crypto";
 import { protectedDocGuard } from "@lararium/mesh/protected-doc-guard";
 import { signRealmBagRegistration } from "@lararium/mesh/realm-bag";
@@ -40,7 +40,7 @@ import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE } from "../src/self-slot-s
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 const idOf = (url: string): string => String(interpretAsDocumentId(url as AutomergeUrl));
-async function registration(nexus: string, docUrl: string, bag = LARES_DOC_URI) {
+async function registration(nexus: string, docUrl: string, bag = LARARIUM_DOC_URI) {
   const seed = new Uint8Array(32).fill(5);
   return signRealmBagRegistration({ realmId: nexus, bagUri: bag, docUrl, readTier: "contract" },
     [{ signer: hex(await ed.getPublicKeyAsync(seed)), sign: (b: Uint8Array) => ed.signAsync(b, seed).then(hex) }]);
@@ -66,7 +66,7 @@ describe("the guard serves the standing count and each document's own home", () 
     const doc = mesh.deterministicDocUrl("a-carried-home-canon");
     const dir = join(sealHome, "carried", carried, "nexus", "kahu-realm", carried);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, `${encodeURIComponent(LARES_DOC_URI)}.json`), JSON.stringify(await registration(carried, doc)));
+    writeFileSync(join(dir, `${encodeURIComponent(LARARIUM_DOC_URI)}.json`), JSON.stringify(await registration(carried, doc)));
     const holder = kahuProtectedHolder({ sealHome, canon: () => ({}) }) as ReturnType<typeof kahuProtectedHolder> & { homeOf?: (id: string) => string | null };
     try {
       await holder.recount();

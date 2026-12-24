@@ -56,7 +56,7 @@ describe("a destination no plane reaches", () => {
   });
 
   test("RED: a wiki's slot doc that never arrives names that in the refusal too", async () => {
-    const working = "lar:///ha.ka.ba/wikis/lares/working";
+    const working = "lar:///ha.ka.ba/wikis/lararium/working";
     const message = await refusalOf(repoOf([CATALOG_URL, FLOOR_URL]), working, async () => "automerge:working-doc");
     expect(message).toContain(`destination bag "${working}" unreachable`);
     expect(message).toContain("The planes answered: slot: [document-unavailable]");

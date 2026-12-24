@@ -17,16 +17,16 @@ afterEach(() => { rmSync(root, { recursive: true, force: true }); });
 
 describe("discoverHoldings — the discovered holdings map", () => {
   test("maps every dir, sorted, with source path + lar bag address", () => {
-    for (const slug of ["lares", "elyncia", "sdm"]) mkdirSync(join(root, "bags", slug), { recursive: true });
+    for (const slug of ["lararium", "elyncia", "sdm"]) mkdirSync(join(root, "bags", slug), { recursive: true });
     const holdings = discoverHoldings(join(root, "bags"));
-    expect(holdings.map((h) => h.holding)).toEqual(["elyncia", "lares", "sdm"]);
+    expect(holdings.map((h) => h.holding)).toEqual(["elyncia", "lararium", "sdm"]);
     expect(holdings[0]).toEqual({ holding: "elyncia", source: join(root, "bags", "elyncia"), toBag: "lar:///ha.ka.ba/bags/elyncia" });
   });
 
   test("holds every dir; files and dotted entries stay out", () => {
-    for (const slug of ["lares", "scratch", ".git"]) mkdirSync(join(root, "bags", slug), { recursive: true });
+    for (const slug of ["lararium", "scratch", ".git"]) mkdirSync(join(root, "bags", slug), { recursive: true });
     writeFileSync(join(root, "bags", "note.md"), "not a holding\n");
-    expect(discoverHoldings(join(root, "bags")).map((h) => h.holding)).toEqual(["lares", "scratch"]);
+    expect(discoverHoldings(join(root, "bags")).map((h) => h.holding)).toEqual(["lararium", "scratch"]);
   });
 
   test("a missing bags/ answers the empty map (no throw)", () => {

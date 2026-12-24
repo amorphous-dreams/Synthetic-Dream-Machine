@@ -34,9 +34,9 @@ import { SessionSignBook, type BookedSession } from "../../lararium-mesh/src/ses
 import { answerSessionSign } from "../../lararium-mesh/src/capability-record.js";
 
 const SECRET = "the-personal-layer-holds-the-heron-count";
-const SLOT: WikiSlotBags = { wikiBagId: wikiBagUri("lares"), workingBagId: wikiSlotUri("lares", "working"), draftBagId: wikiSlotUri("lares", "draft") };
+const SLOT: WikiSlotBags = { wikiBagId: wikiBagUri("lararium"), workingBagId: wikiSlotUri("lararium", "working"), draftBagId: wikiSlotUri("lararium", "draft") };
 /** The mount's own personal layer: the boot's register set carries it (`wornFaceWikiBags`). */
-const MOUNT_PERSONAL = wikiSlotUri("lares", "personal");
+const MOUNT_PERSONAL = wikiSlotUri("lararium", "personal");
 /** Another wiki's personal layer no catalog entry announced: it joins the register set at the resolver's naming. */
 const LATE_PERSONAL = wikiSlotUri("notes", "personal");
 const DAEMON_WORKING = wikiSlotUri("daemon", "working");

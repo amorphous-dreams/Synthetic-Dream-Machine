@@ -148,7 +148,7 @@ export function isVesselGround(bag: string): boolean {
  * produce one comparable set, and two groups naming a bag in common register it once.
  */
 export function deriveRegisterBags(input: RegisterBagsInput): string[] {
-  // A HOUSE CANON BAG ENTERS THROUGH THE CABAL'S ADMISSION ALONE. The wiki a face stands may compose house canon (`lares`), and
+  // A HOUSE CANON BAG ENTERS THROUGH THE CABAL'S ADMISSION ALONE. The wiki a face stands may compose house canon (`lararium`), and
   // its slot names that canon bag as the wiki's own; a vessel outside the cabal holds no document of it, so it registers the
   // wiki's slots and never the canon bag: its read cap over that bag never forms, and its reads answer from the floor.
   const wikiBags = (input.wikiBags ?? []).filter((bag) => input.systemCanon === true || !isHouseCanonBag(bag));

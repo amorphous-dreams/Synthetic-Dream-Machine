@@ -262,7 +262,7 @@ jobs:
           # shellcheck disable=SC2016
           node -e '
             const fs = require("node:fs");
-            const p = "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem";
+            const p = "bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem";
             // A MISSING SEED IS ITS OWN FAULT, NEVER A BUDGET ONE.
             if (!fs.existsSync(p)) {
               console.error("::error::" + p + " does not exist — the hooks load the seed from here, and nothing stands to load.");

@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "code-meme: projects a lar:/// URI to its mirror-relative .mem path under the lares, engine, or wiki-shadow strategy"
 source-file   = "packages/lararium-mesh/src/mirror-paths.ts"
-source-sha256 = "sha256:5fc3af1c635b3e8129774a476a6f0ea11812addc3315777c26e8d345d768a8ac"
+source-sha256 = "sha256:e81c14b978518d8396203b950c3392549dd09a0c49e438ec17f2b22a21318e34"
 title         = "lar:///ha.ka.ba/lararium/mesh/mirror-paths"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/mirror-paths"
@@ -19,6 +19,6 @@ TODO: describe the load-bearing surface this file owns.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;en48Nb6bfgb8xINUpj7TsKnVARNJ4l_wqTJNLaAdpcM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NJFOcBLrR1aUvL66FBAq9pj5Ka7gBFn9ivJJ078lTKI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

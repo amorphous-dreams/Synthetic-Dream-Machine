@@ -43,7 +43,7 @@ const ports = (nexus: string, b: CanonOfferBoard): CanonOfferPorts => ({ nexus, 
 
 /** The lit face offers at one Nexus, as the daemon island's door does it: under its offer key at that Nexus, derived from its atom seed. */
 async function offerAt(nexus: string, b: CanonOfferBoard, title: string) {
-  return offerCanonRecords({ ...ports(nexus, b), source: source({ [title]: rec(title, "offered") }), signer: nexusOfferSigner(ATOM_SEED, nexus) }, { bag: "lares", titles: [title] });
+  return offerCanonRecords({ ...ports(nexus, b), source: source({ [title]: rec(title, "offered") }), signer: nexusOfferSigner(ATOM_SEED, nexus) }, { bag: "lararium", titles: [title] });
 }
 const entryText = (b: CanonOfferBoard, cid: string): string => String((b.doc()!.tiddlers[`${CANON_OFFER_PREFIX}${cid}`] as { tiddler: { text: string } }).tiddler.text);
 

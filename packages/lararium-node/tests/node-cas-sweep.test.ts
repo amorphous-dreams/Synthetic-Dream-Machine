@@ -57,7 +57,7 @@ describe("casSweep — retain by reference, release by DROP, never the genesis",
   test("a landed pointer holds its blob; DROP the bag → grace 0 sweeps it", () => {
     const photo = blob("png bytes");
     writeCasEntriesFs([photo], casDir);
-    const held = casSweep({ casDir, references: casReferences([pointer("lares", "lar:///t.w.b/photo", photo.cid)]), protect: new Set(), grace: 0, ageOf: () => OLD, currentLife: LIFE });
+    const held = casSweep({ casDir, references: casReferences([pointer("lararium", "lar:///t.w.b/photo", photo.cid)]), protect: new Set(), grace: 0, ageOf: () => OLD, currentLife: LIFE });
     expect(held.swept).toEqual([]);
     expect(existsSync(join(casDir, photo.cid))).toBe(true);
     // DROP <bag> — the bag's records leave the composite, so the derived count reads zero.
@@ -78,9 +78,9 @@ describe("casSweep — retain by reference, release by DROP, never the genesis",
   test("CONTROL: a blob referenced by TWO bags survives DROP of one", () => {
     const photo = blob("shared png");
     writeCasEntriesFs([photo], casDir);
-    const two = [pointer("lares", "lar:///t.w.b/photo", photo.cid), pointer("crossroads", "lar:///t.w.b/photo", photo.cid)];
+    const two = [pointer("lararium", "lar:///t.w.b/photo", photo.cid), pointer("crossroads", "lar:///t.w.b/photo", photo.cid)];
     expect(casReferences(two).get(photo.cid)?.size).toBe(2);
-    const afterDrop = two.filter((e) => e.bagId !== "lares");
+    const afterDrop = two.filter((e) => e.bagId !== "lararium");
     const r = casSweep({ casDir, references: casReferences(afterDrop), protect: new Set(), grace: 0, ageOf: () => OLD, currentLife: LIFE });
     expect(r.swept).toEqual([]);
     expect(existsSync(join(casDir, photo.cid))).toBe(true);
@@ -451,7 +451,7 @@ describe("the sweep tick and the cas-sweep verb", () => {
     try {
       const verb = registry.verbs.get("cas-sweep")!;
       await verb({});                                    // seen unreferenced at roll 2
-      epoch = 6; refs = [pointer("lares", "lar:///t.w.b/photo", photo.cid)];
+      epoch = 6; refs = [pointer("lararium", "lar:///t.w.b/photo", photo.cid)];
       await verb({});                                    // referenced — the ledger forgets it
       epoch = 12; refs = [];
       const again = (await verb({})) as unknown as CasSweepVerbResult;

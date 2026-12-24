@@ -18,7 +18,7 @@ const carrier = (i: number, bodyBytes = 18_000, slots = 6): Record<string, unkno
   return { uri: `lar:///ha.ka.ba/t/c${i}`, file: `/b/c${i}.mem`, size: bodyBytes, diskHash: "sha256:a", syncedHash: null, ext: ".mem", text: slot.repeat(slots) + filler };
 };
 const wave = (n: number, bodyBytes?: number, slots?: number): Record<string, unknown> => ({
-  "source-uri": "/b", "to-bag": "lar:///ha.ka.ba/bags/lares", "change-id": "c", carriers: Array.from({ length: n }, (_, i) => carrier(i, bodyBytes, slots)),
+  "source-uri": "/b", "to-bag": "lar:///ha.ka.ba/bags/lararium", "change-id": "c", carriers: Array.from({ length: n }, (_, i) => carrier(i, bodyBytes, slots)),
 });
 
 describe("ingest wave weight", () => {
@@ -75,14 +75,14 @@ describe("the daemon's per-doc wave budget", () => {
   test("HOLE: no carriers, 5,000 deletions and 5,000 kāpae refuse", () => {
     const deletions = Array.from({ length: 5_000 }, (_, i) => ({ uri: `lar:///gone/${i}`, syncedHash: "sha256:g" }));
     const kapae = Array.from({ length: 5_000 }, (_, i) => `lar:///shade/${i}`);
-    expect(ingestWaveRefusal("INGEST", { "to-bag": "lar:///ha.ka.ba/bags/lares", carriers: [], deletions, kapae })?.reason).toBe(INGEST_WAVE_OVER_BUDGET);
+    expect(ingestWaveRefusal("INGEST", { "to-bag": "lar:///ha.ka.ba/bags/lararium", carriers: [], deletions, kapae })?.reason).toBe(INGEST_WAVE_OVER_BUDGET);
   });
 
   test("HOLE: CAS-pointer carriers weigh their staged size, since a framed body lands inline", () => {
     const pointer = (i: number) => ({ uri: `lar:///t/p${i}`, file: `/b/p${i}.mem`, size: 8 * 1024 * 1024, diskHash: "sha256:a", syncedHash: null, ext: ".mem", textCid: `cid${i}` });
     expect(ingestCarrierWeight(pointer(0)).bytes).toBeGreaterThanOrEqual(8 * 1024 * 1024);
     expect(ingestCarrierWeight(pointer(0)).ops).toBeGreaterThan(ingestCarrierWeight({ ...pointer(0), size: 100 }).ops);
-    expect(ingestWaveRefusal("INGEST", { "to-bag": "lar:///ha.ka.ba/bags/lares", carriers: Array.from({ length: 48 }, (_, i) => pointer(i)) })?.reason).toBe(INGEST_WAVE_OVER_BUDGET);
+    expect(ingestWaveRefusal("INGEST", { "to-bag": "lar:///ha.ka.ba/bags/lararium", carriers: Array.from({ length: 48 }, (_, i) => pointer(i)) })?.reason).toBe(INGEST_WAVE_OVER_BUDGET);
   });
 });
 

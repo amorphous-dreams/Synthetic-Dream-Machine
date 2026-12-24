@@ -13,7 +13,7 @@ describe.skipIf(wikiSkip)(`spirit cards transclude their public slots${skipNote}
     const face = (e.$tw as unknown as { lares: { meme: LaresMemeFace } }).lares.meme;
     for (const kind of ["mask-spirit", "tasked-spirit"]) {
       const title = `${base}${kind}-template`;
-      await face.place(title, readFileSync(`${REPO}/bags/lares/ha.ka.ba/lares/docs/pono/${kind}-template.mem`, "utf8"));
+      await face.place(title, readFileSync(`${REPO}/bags/lararium/ha.ka.ba/lares/docs/pono/${kind}-template.mem`, "utf8"));
     }
   }, 60_000);
 

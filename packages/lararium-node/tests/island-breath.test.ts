@@ -18,7 +18,7 @@ const dirs: string[] = [];
 const scratch = (): string => { const d = mkdtempSync(join(tmpdir(), "island-breath-")); dirs.push(d); return join(d, "run", "breath"); };
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
-const FACE = "lar:///ha.ka.ba/daemon/h0", WIKI = "lar:///ha.ka.ba/wiki/lares";
+const FACE = "lar:///ha.ka.ba/daemon/h0", WIKI = "lar:///ha.ka.ba/wiki/lararium";
 
 describe("islandBreathTap", () => {
   test("RED: a breath, then an ea, write one record per wiki, the latest alone, carrying the process's CPU work", () => {

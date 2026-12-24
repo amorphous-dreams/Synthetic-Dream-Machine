@@ -47,7 +47,7 @@ import { boundOutcomeOutput } from "../../lararium-tw5/src/verb-vm.js";
 import { LarDiskProjector } from "../src/disk-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
 
-/** `bags/lares` is system canon: the suite stands as a Kahu hand (a counted admission AND a sentinel membership). */
+/** `bags/lararium` is system canon: the suite stands as a Kahu hand (a counted admission AND a sentinel membership). */
 const KAHU = await kahuHand();
 
 const REPO = new URL("../../..", import.meta.url).pathname;
@@ -57,7 +57,7 @@ const coreBlobSkip = existsSync(CORE)
   : `TW5 core blob absent at ${CORE} — run: pnpm --filter @lararium/tw5 build:tw5-vendor`;
 
 /** The house bags the seed carries: the two large ones and the leaf bags whose non-`.mem` carriers (a csv table, a stylesheet) stand beside them. */
-const HOUSE_BAGS = ["lares", "lararium", "elyncia", "sdm"] as const;
+const HOUSE_BAGS = ["lararium", "elyncia", "sdm"] as const;
 
 /** Every tracked file under one bag, repo-relative. */
 function trackedFiles(bag: string): string[] {
@@ -400,8 +400,8 @@ describe.skipIf(coreBlobSkip)(
 
   test("CONTROL: a real change to one record writes that carrier and no other", async () => {
     const victim = "lar:///ha.ka.ba/wsl2/setup";
-    const at = path.join(scratch, "bags/lares/ha.ka.ba/wsl2/setup.mem");
-    const neighbour = path.join(scratch, "bags/lares/ha.ka.ba/lares/ref/RFC-2119.mem");
+    const at = path.join(scratch, "bags/lararium/ha.ka.ba/wsl2/setup.mem");
+    const neighbour = path.join(scratch, "bags/lararium/ha.ka.ba/lares/ref/RFC-2119.mem");
     const neighbourBefore = readFileSync(neighbour);
     const before = readFileSync(at, "utf8");
     const $tw = engine.$tw as unknown as {

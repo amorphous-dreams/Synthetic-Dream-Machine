@@ -133,7 +133,7 @@ function fakeVessel() {
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 200));
 
 type Tab = ReturnType<ReturnType<typeof hostOver>>;
-const openOn = (binding: string) => ({ t: "port:place", surface: "lares", binding, msg: { type: "port:open", portId: binding } });
+const openOn = (binding: string) => ({ t: "port:place", surface: "lararium", binding, msg: { type: "port:open", portId: binding } });
 
 describe("surface traffic reaches each session over its own port", () => {
   test("SV1 RED both sessions of the lit face hear the frame; each hears its own binding alone — CONTROL: another face hears nothing", async () => {
@@ -396,7 +396,7 @@ describe("surface traffic reaches each session over its own port", () => {
     const replyOf = (t: Tab, callId: string) => t.heard.find((m) => m.t === "reply" && m.callId === callId);
     const refusalOf = (t: Tab, binding: string) => t.heard.find((m) => m.t === "port:refused" && m.binding === binding);
 
-    g.send({ t: "control-event", surface: "lares", ev: { eventId: "evG" } });
+    g.send({ t: "control-event", surface: "lararium", ev: { eventId: "evG" } });
     g.send({ t: "set-surface", surface: "g-surface" });
     g.send(openOn("bind-g"));
     g.send({ t: "read:mirror-inputs", callId: "read-g", surface: "g-read" });
@@ -404,7 +404,7 @@ describe("surface traffic reaches each session over its own port", () => {
     await until("G's mirror read answers", () => replyOf(g, "read-g") !== undefined);
 
     // CONTROL, and the barrier: the lit face's own four acts, sent after G's, reach the vessel.
-    a.send({ t: "control-event", surface: "lares", ev: { eventId: "evA" } });
+    a.send({ t: "control-event", surface: "lararium", ev: { eventId: "evA" } });
     a.send({ t: "set-surface", surface: "a-surface" });
     a.send(openOn("bind-a"));
     a.send({ t: "read:mirror-inputs", callId: "read-a", surface: "a-read" });
@@ -435,26 +435,26 @@ describe("surface traffic reaches each session over its own port", () => {
     const results = (t: Tab) => t.all("control-result").map((m) => m.result.eventId);
     const result = (eventId: string) => ({ eventId } as Extract<VesselToPage, { t: "control-result" }>["result"]);
 
-    a.send({ t: "control-event", surface: "lares", ev: { eventId: "evX" } });
+    a.send({ t: "control-event", surface: "lararium", ev: { eventId: "evX" } });
     await until("A's event reaches the vessel", () => v.controlEvents.includes("evX"));
-    b.send({ t: "control-event", surface: "lares", ev: { eventId: "evX" } });
-    b.send({ t: "control-event", surface: "lares", ev: { eventId: "evB" } });
+    b.send({ t: "control-event", surface: "lararium", ev: { eventId: "evX" } });
+    b.send({ t: "control-event", surface: "lararium", ev: { eventId: "evB" } });
     await until("CONTROL: B's own event reaches the vessel", () => v.controlEvents.includes("evB"));
     expect(v.controlEvents, "B's event under A's pending eventId never reaches the vessel").toEqual(["evX", "evB"]);
     // THE RETRY LAW (dreamdom-port-contract #/retry-law): a resend that meets its act still waiting draws a named, causal reply to its
     // sender, so the page counts that send as acknowledged; it never reaches the vessel a second time.
-    a.send({ t: "control-event", surface: "lares", ev: { eventId: "evX" } });
+    a.send({ t: "control-event", surface: "lararium", ev: { eventId: "evX" } });
     const pendings = (t: Tab) => t.all("control-pending").map((m) => m.eventId);
     await until("A's resend draws the pending reply", () => pendings(a).length > 0);
     expect(pendings(a), "A's resend of its waiting act hears it pending").toEqual(["evX"]);
     expect(pendings(b), "B's send under A's pending eventId hears it pending too, and reaches nothing").toEqual(["evX"]);
     expect(v.controlEvents, "CONTROL: no resend reaches the vessel twice").toEqual(["evX", "evB"]);
 
-    v.hooks.onControlResult!("lares", result("evX"));
-    v.hooks.onControlResult!("lares", result("evB"));
+    v.hooks.onControlResult!("lararium", result("evX"));
+    v.hooks.onControlResult!("lararium", result("evB"));
     expect(results(a), "A's pending result returns to A").toEqual(["evX"]);
     expect(results(b), "CONTROL: B hears its own result alone").toEqual(["evB"]);
-    v.hooks.onControlResult!("lares", result("unknown"));
+    v.hooks.onControlResult!("lararium", result("unknown"));
     expect([results(a), results(b)], "a result no session asked for reaches every session of the face").toEqual([["evX", "unknown"], ["evB", "unknown"]]);
   }, SLOW);
 
@@ -467,9 +467,9 @@ describe("surface traffic reaches each session over its own port", () => {
     await until("A admitted", a.admitted);
     let wake!: () => void;
     const woken = new Promise<void>((r) => { wake = r; });
-    v.cold.set("lares", () => woken);
+    v.cold.set("lararium", () => woken);
     a.send(openOn("bind-a"));
-    a.send({ t: "port:place", surface: "lares", binding: "bind-a", msg: { type: "port:write", portId: "bind-a" } });
+    a.send({ t: "port:place", surface: "lararium", binding: "bind-a", msg: { type: "port:write", portId: "bind-a" } });
     await until("the wake is asked", () => v.order.length > 0);
     a.send({ t: "port:place", surface: "other", binding: "bind-b", msg: { type: "port:ask", portId: "bind-b" } });
     await until("CONTROL: another binding never waits on this one", () => v.order.includes("bind-b port:ask"));

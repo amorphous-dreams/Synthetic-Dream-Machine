@@ -52,11 +52,11 @@ describe("binary projection — base64 body decodes to raw bytes on disk", () =>
     const b64 = rawBytes.toString("base64");
 
     const projector = new LarDiskProjector({
-      mirrors: [{ bagId: "lares", mirrorRoot: root }],
+      mirrors: [{ bagId: "lararium", mirrorRoot: root }],
       carrierFileFn: async () => ({ ext: ".png", body: b64, metaBody: "type: image/png\n", encoding: "base64" }),
     });
     await (projector as unknown as { flush: (b: string, u: string) => Promise<void> })
-      .flush("lares", "lar:///ha.ka.ba/lares/api/pic");
+      .flush("lararium", "lar:///ha.ka.ba/lares/api/pic");
 
     const file = join(root, "ha.ka.ba/lares/api/pic.png");
     expect(existsSync(file)).toBe(true);
@@ -74,18 +74,18 @@ describe("THE POINTER projects as the WHOLE FILE beside its .meta", () => {
     const tree = new SyncedTree(join(root, "synced-tree"));
     const asked: string[] = [];
     const projector = new LarDiskProjector({
-      mirrors: [{ bagId: "lares", mirrorRoot: root }],
+      mirrors: [{ bagId: "lararium", mirrorRoot: root }],
       carrierFileFn: async () => ({ ext: ".png", body: "", metaBody: META, encoding: "base64", pointerCid: CID }),
       resolveByCid: async (cid) => { asked.push(cid); return cid === CID ? new Uint8Array(PNG) : null; },
       syncedTree: tree,
     });
-    await flushOf(projector)("lares", "lar:///ha.ka.ba/lares/api/photo");
+    await flushOf(projector)("lararium", "lar:///ha.ka.ba/lares/api/photo");
 
     const file = join(root, "ha.ka.ba/lares/api/photo.png");
     expect(asked).toEqual([CID]);
     expect(readFileSync(file).equals(PNG)).toBe(true);
     expect(readFileSync(file + ".meta", "utf8")).toBe(META);
-    expect(tree.get(syncedTreeKey("lares", "lar:///ha.ka.ba/lares/api/photo"))).toBe(carrierHash(PNG.toString("base64"), META));
+    expect(tree.get(syncedTreeKey("lararium", "lar:///ha.ka.ba/lares/api/photo"))).toBe(carrierHash(PNG.toString("base64"), META));
   });
 
   test("★ bytes the tier LACKS → the .meta lands ALONE, and a photo.png the projector did not write stays ★", async () => {
@@ -95,11 +95,11 @@ describe("THE POINTER projects as the WHOLE FILE beside its .meta", () => {
     const foreign = Buffer.from("an operator-laid file the projector never wrote");
     writeFileSync(join(dir, "photo.png"), foreign);
     const projector = new LarDiskProjector({
-      mirrors: [{ bagId: "lares", mirrorRoot: root }],
+      mirrors: [{ bagId: "lararium", mirrorRoot: root }],
       carrierFileFn: async () => ({ ext: ".png", body: "", metaBody: META, encoding: "base64", pointerCid: CID }),
       resolveByCid: async () => null,
     });
-    await flushOf(projector)("lares", "lar:///ha.ka.ba/lares/api/photo");
+    await flushOf(projector)("lararium", "lar:///ha.ka.ba/lares/api/photo");
     expect(readFileSync(join(dir, "photo.png.meta"), "utf8")).toBe(META);
     expect(readFileSync(join(dir, "photo.png")).equals(foreign)).toBe(true);
   });
@@ -107,11 +107,11 @@ describe("THE POINTER projects as the WHOLE FILE beside its .meta", () => {
   test("bytes that fail `sha256(bytes) == cid` never reach disk — the .meta lands alone", async () => {
     root = mkdtempSync(join(tmpdir(), "lar-ptrproj-"));
     const projector = new LarDiskProjector({
-      mirrors: [{ bagId: "lares", mirrorRoot: root }],
+      mirrors: [{ bagId: "lararium", mirrorRoot: root }],
       carrierFileFn: async () => ({ ext: ".png", body: "", metaBody: META, encoding: "base64", pointerCid: CID }),
       resolveByCid: async () => new Uint8Array(Buffer.from("tampered")),
     });
-    await flushOf(projector)("lares", "lar:///ha.ka.ba/lares/api/photo");
+    await flushOf(projector)("lararium", "lar:///ha.ka.ba/lares/api/photo");
     expect(existsSync(join(root, "ha.ka.ba/lares/api/photo.png"))).toBe(false);
     expect(existsSync(join(root, "ha.ka.ba/lares/api/photo.png.meta"))).toBe(true);
   });

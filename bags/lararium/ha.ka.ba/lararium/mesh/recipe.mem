@@ -41,10 +41,10 @@ island mounts from.
 
 Recipes split by bag tier, each plane its own home:
 
-* ''System wiki-recipes'' (`lares` wiki, `lararium` wiki) live in the
+* ''The system wiki-recipe'' (the `lararium` wiki) lives in the
   ''`@floor`'' runtime-system-island plane — protocol substrate, seeded at
-  genesis. `lares`/`lararium` stand in the house canon; their recipes are
-  substrate, not user composition, and a vessel's own composition shadows them.
+  genesis. `lararium` stands in the house canon; its recipe rides as
+  substrate, never user composition, and a vessel's own composition shadows it.
 * ''User wiki-recipes'' live in the user's ''`@catalog`'' (registry), minted
   per-wiki by init-wiki and read+written via the catalog accessor (access≠load).
 
@@ -76,6 +76,6 @@ class, where the alert stays the permanent mechanism.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0hjaTDbHOdgjuy2erjSo9zihCxlO9MvP5upxw0dvzVQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3OQTvTsVEd6xFsfpnF5FHdpQcx_DAMby2EMdV8cCBWI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

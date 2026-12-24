@@ -155,32 +155,31 @@ describe("the worn face's books: the bridge until O1 (an allow-list the catalog 
 });
 
 describe("the bridge names the Kahu canon this vessel stands (walk R4: the canon reaches a joined leaf)", () => {
-  // The catalog points at the vessel's books; the Kahu realm, never the catalog, registers `@lares` and `@lararium`
+  // The catalog points at the vessel's books; the Kahu realm, never the catalog, registers `lararium`
   // (one owner per registry). A worn face's session read every book the catalog named and none of the canon, so a
   // seated leaf's wiki faulted on `slot bags/lararium unavailable — the peer answered WITHOUT doc` (measured, w1).
-  const WIKI = generateAutomergeUrl(), LARES = generateAutomergeUrl(), LARARIUM = generateAutomergeUrl();
+  const WIKI = generateAutomergeUrl(), LARARIUM = generateAutomergeUrl(), OTHER = generateAutomergeUrl();
   const catalog = { tiddlers: { "lar:///ha.ka.ba/bags/notes": { tiddler: { title: "lar:///ha.ka.ba/bags/notes", text: WIKI } } } } as unknown as LarDoc;
 
   test("RED: the books name the catalog's pointers and the canon the realm stands for this vessel", () => {
-    const books = bridgeBooks(catalog, { lares: LARES as never, lararium: LARARIUM as never });
+    const books = bridgeBooks(catalog, { lararium: LARARIUM as never });
     expect(books.has(String(idOf(WIKI)))).toBe(true);
-    expect(books.has(String(idOf(LARES)))).toBe(true);
     expect(books.has(String(idOf(LARARIUM)))).toBe(true);
-    expect(books.size).toBe(3);
+    expect(books.size).toBe(2);
   });
 
-  test("CONTROL: no canon named adds no book; a canon the catalog also points at counts once; a half-stood canon names its half", () => {
+  test("CONTROL: no canon named adds no book; a canon the catalog also points at counts once; the books name no document beyond the two", () => {
     expect([...bridgeBooks(catalog, {})]).toEqual([String(idOf(WIKI))]);
     expect([...bridgeBooks(catalog)]).toEqual([String(idOf(WIKI))]);
-    const both = { tiddlers: { ...(catalog as unknown as { tiddlers: Record<string, unknown> }).tiddlers, "lar:///ha.ka.ba/bags/lares": { tiddler: { title: "lar:///ha.ka.ba/bags/lares", text: LARES } } } } as unknown as LarDoc;
-    expect(bridgeBooks(both, { lares: LARES as never }).size).toBe(2);
+    const both = { tiddlers: { ...(catalog as unknown as { tiddlers: Record<string, unknown> }).tiddlers, "lar:///ha.ka.ba/bags/lararium": { tiddler: { title: "lar:///ha.ka.ba/bags/lararium", text: LARARIUM } } } } as unknown as LarDoc;
+    expect(bridgeBooks(both, { lararium: LARARIUM as never }).size).toBe(2);
     expect(bridgeBooks(catalog, { lararium: LARARIUM as never }).has(String(idOf(LARARIUM)))).toBe(true);
-    expect(bridgeBooks(catalog, { lararium: LARARIUM as never }).has(String(idOf(LARES)))).toBe(false);
+    expect(bridgeBooks(catalog, { lararium: LARARIUM as never }).has(String(idOf(OTHER)))).toBe(false);
   });
 
   test("through the share verdict: the worn face's session reads the canon the vessel stands; a carried face's session does not", async () => {
     const pinned = { ...bootstrap(ONE, TWO) };
-    const books = () => bridgeBooks(catalog, { lares: LARES as never, lararium: LARARIUM as never });
+    const books = () => bridgeBooks(catalog, { lararium: LARARIUM as never });
     const views = faceFleetViews(() => pinned, () => G1, books);
     views.seat("worn-device", grant(G1));
     views.seat("other-device", grant(G2));

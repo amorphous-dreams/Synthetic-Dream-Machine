@@ -1,6 +1,6 @@
 /**
- * kahu-reach-doors.test — W26 slice 6: every door that can land a byte in system canon (`bags/lares`,
- * `bags/lararium`) refuses a hand outside the Kahu cabal through the ONE predicate, BEFORE it writes. One red per
+ * kahu-reach-doors.test — W26 slice 6: every door that can land a byte in system canon (`bags/lararium`)
+ * refuses a hand outside the Kahu cabal through the ONE predicate, BEFORE it writes. One red per
  * door, so a door left open reads red by name:
  *
  *   residency reactor  ADD · COPY · MOVE · CLEAR · DROP · LOAD · INGEST   (into canon; MOVE also out of it)
@@ -36,8 +36,9 @@ import type { CatalogAccessor } from "../src/catalog-accessor.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { kahuHand, strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 
-const LARES = bagUri("lares");
-const LARARIUM = bagUri("lararium");
+const CANON = bagUri("lararium");
+/** A canon bag the floor below carries no snapshot of. */
+const UNFLOORED = bagUri("sdm");
 const GARDEN = bagUri("garden");
 const WORKING = "lar:///ha.ka.ba/wikis/trove/working";
 const hand = { kind: "tw-local", instanceId: "test" } as const;
@@ -58,13 +59,13 @@ async function rig() {
   const repo = new Repo({ network: [] });
   const stores = new Map<string, AutomergeDocStore>();
   const composite = new CompositeStore();
-  for (const bag of [LARES, LARARIUM, GARDEN, WORKING]) {
+  for (const bag of [CANON, GARDEN, WORKING]) {
     const store = new AutomergeDocStore(repo.create(emptyLarDoc()), bag);
     stores.set(bag, store);
     composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: bag === WORKING });
   }
   await stores.get(WORKING)!.put(live("T"), hand);
-  await stores.get(LARES)!.put(live("canon"), hand);
+  await stores.get(CANON)!.put(live("canon"), hand);
   const heads = () => [...stores.values()].map((s) => s.headsNow());
   return { repo, stores, composite, heads };
 }
@@ -80,23 +81,21 @@ const TRANSFERS = ["ADD", "COPY", "MOVE"] as const;
 const into = (bag: string) => ({ title: "T", "from-bag": WORKING, "to-bag": bag, "change-id": "c1" });
 
 describe("the residency reactor — every verb into canon", () => {
-  test.each(TRANSFERS)("%s into each system bag refuses a stranger and moves no byte", async (verb) => {
-    for (const bag of [LARES, LARARIUM]) {
-      const r = await rig();
-      try {
-        const before = r.heads();
-        expect(await reasonOf(async () => run(r.composite, verb, await strangerHand("joined-without-admission"), into(bag)))).toBe("kahu-reach");
-        expect(await reasonOf(async () => run(r.composite, verb, undefined, into(bag)))).toBe("kahu-reach");          // fail closed
-        expect(r.heads()).toEqual(before);
-      } finally { await r.repo.shutdown(); }
-    }
+  test.each(TRANSFERS)("%s into the system bag refuses a stranger and moves no byte", async (verb) => {
+    const r = await rig();
+    try {
+      const before = r.heads();
+      expect(await reasonOf(async () => run(r.composite, verb, await strangerHand("joined-without-admission"), into(CANON)))).toBe("kahu-reach");
+      expect(await reasonOf(async () => run(r.composite, verb, undefined, into(CANON)))).toBe("kahu-reach");          // fail closed
+      expect(r.heads()).toEqual(before);
+    } finally { await r.repo.shutdown(); }
   });
 
   test.each(TRANSFERS)("CONTROL: %s into canon lands for a Kahu hand", async (verb) => {
     const r = await rig();
     try {
-      await run(r.composite, verb, await kahuHand(), into(LARES));
-      expect(await r.stores.get(LARES)!.get("T")).toMatchObject({ tiddler: { text: "T" } });
+      await run(r.composite, verb, await kahuHand(), into(CANON));
+      expect(await r.stores.get(CANON)!.get("T")).toMatchObject({ tiddler: { text: "T" } });
     } finally { await r.repo.shutdown(); }
   });
 
@@ -105,11 +104,11 @@ describe("the residency reactor — every verb into canon", () => {
     try {
       const before = r.heads();
       const stranger = await strangerHand("admitted-not-joined");
-      expect(await reasonOf(async () => run(r.composite, "CLEAR", stranger, { bag: LARES }))).toBe("kahu-reach");
-      expect(await reasonOf(async () => run(r.composite, "DROP", stranger, { bag: LARARIUM }))).toBe("kahu-reach");
+      expect(await reasonOf(async () => run(r.composite, "CLEAR", stranger, { bag: CANON }))).toBe("kahu-reach");
+      expect(await reasonOf(async () => run(r.composite, "DROP", stranger, { bag: CANON }))).toBe("kahu-reach");
       expect(r.heads()).toEqual(before);
-      await run(r.composite, "CLEAR", await kahuHand(), { bag: LARES });                                          // CONTROL
-      expect((await r.stores.get(LARES)!.get("canon"))?.meta?.deleted).toBe(true);
+      await run(r.composite, "CLEAR", await kahuHand(), { bag: CANON });                                          // CONTROL
+      expect((await r.stores.get(CANON)!.get("canon"))?.meta?.deleted).toBe(true);
     } finally { await r.repo.shutdown(); }
   });
 
@@ -119,8 +118,8 @@ describe("the residency reactor — every verb into canon", () => {
       const before = r.heads();
       const stranger = await strangerHand("removed");
       const carrier = { uri: "lar:///t/x", text: meme("/x"), diskHash: "d", syncedHash: null };
-      expect(await reasonOf(async () => run(r.composite, "LOAD", stranger, { "source-uri": "lar:///t/src", "to-bag": LARES, "change-id": "c", carriers: [{ text: meme("/x") }] }))).toBe("kahu-reach");
-      expect(await reasonOf(async () => run(r.composite, "INGEST", stranger, { "source-uri": "lar:///t/src", "to-bag": LARES, "change-id": "c", carriers: [carrier] }))).toBe("kahu-reach");
+      expect(await reasonOf(async () => run(r.composite, "LOAD", stranger, { "source-uri": "lar:///t/src", "to-bag": CANON, "change-id": "c", carriers: [{ text: meme("/x") }] }))).toBe("kahu-reach");
+      expect(await reasonOf(async () => run(r.composite, "INGEST", stranger, { "source-uri": "lar:///t/src", "to-bag": CANON, "change-id": "c", carriers: [carrier] }))).toBe("kahu-reach");
       expect(r.heads()).toEqual(before);
       // CONTROL: the same INGEST into a user bag asks no source and draws no kahu-reach.
       expect(await reasonOf(async () => run(r.composite, "INGEST", undefined, { "source-uri": "lar:///t/src", "to-bag": GARDEN, "change-id": "c", carriers: [carrier] }))).not.toBe("kahu-reach");
@@ -132,11 +131,11 @@ describe("the residency reactor — every verb into canon", () => {
     try {
       const stranger = await strangerHand("no-cabal");
       const before = r.heads();
-      expect(await reasonOf(async () => run(r.composite, "MOVE", stranger, { title: "canon", "from-bag": LARES, "to-bag": WORKING, "change-id": "c2" }))).toBe("kahu-reach");
+      expect(await reasonOf(async () => run(r.composite, "MOVE", stranger, { title: "canon", "from-bag": CANON, "to-bag": WORKING, "change-id": "c2" }))).toBe("kahu-reach");
       expect(r.heads()).toEqual(before);
-      await run(r.composite, "COPY", stranger, { title: "canon", "from-bag": LARES, "to-bag": WORKING, "change-id": "c3" });
+      await run(r.composite, "COPY", stranger, { title: "canon", "from-bag": CANON, "to-bag": WORKING, "change-id": "c3" });
       expect(await r.stores.get(WORKING)!.get("canon")).toMatchObject({ tiddler: { text: "canon" } });
-      expect(await r.stores.get(LARES)!.get("canon")).toMatchObject({ tiddler: { text: "canon" } });             // canon unmoved
+      expect(await r.stores.get(CANON)!.get("canon")).toMatchObject({ tiddler: { text: "canon" } });             // canon unmoved
     } finally { await r.repo.shutdown(); }
   });
 });
@@ -148,11 +147,11 @@ describe("a family put and a family delete into a bag", () => {
     ...(reach ? { kahuReach: reach } : {}),
   });
 
-  test("a put --bag lares refuses a stranger, fails closed, and lands for a Kahu hand (CONTROL)", async () => {
+  test("a put bag=lararium refuses a stranger, fails closed, and lands for a Kahu hand (CONTROL)", async () => {
     const r = await rig();
     try {
       const before = r.heads();
-      const put = (reach?: KahuReachSource) => makeTiddlerPutReactor(optsFor(r, reach))({ title: URI, bag: "lares", because: "custody", text: meme("/a") }, ctxOf(r.composite, "tiddler-put"));
+      const put = (reach?: KahuReachSource) => makeTiddlerPutReactor(optsFor(r, reach))({ title: URI, bag: "lararium", because: "custody", text: meme("/a") }, ctxOf(r.composite, "tiddler-put"));
       expect(await reasonOf(async () => put(await strangerHand("joined-without-admission")))).toBe("kahu-reach");
       expect(await reasonOf(async () => put())).toBe("kahu-reach");
       expect(r.heads()).toEqual(before);
@@ -173,16 +172,16 @@ describe("a family put and a family delete into a bag", () => {
       expect(r.heads()).toEqual(before);
       await del(await kahuHand());
       // Nothing lies beneath, so the Kahu hand's delete retracts the record plainly (no kāpae).
-      expect(await r.stores.get(LARARIUM)!.get(URI)).toBeNull();
+      expect(await r.stores.get(CANON)!.get(URI)).toBeNull();
     } finally { await r.repo.shutdown(); }
   });
 
   test("a realm steward's write into a system bag still asks the predicate: the realm grant stands in for no check", async () => {
     const r = await rig();
     try {
-      const realm: LarTiddlerStore = new MemoryTiddlerStore(LARES);
-      const opts = (reach?: KahuReachSource): MemeVerbOptions => ({ ...optsFor(r, reach), realmWritable: async (bag) => (bag === LARES ? realm : null) });
-      const put = (reach?: KahuReachSource) => makeTiddlerPutReactor(opts(reach))({ title: URI, bag: "lares", because: "custody", text: meme("/s") }, ctxOf(r.composite, "tiddler-put"));
+      const realm: LarTiddlerStore = new MemoryTiddlerStore(CANON);
+      const opts = (reach?: KahuReachSource): MemeVerbOptions => ({ ...optsFor(r, reach), realmWritable: async (bag) => (bag === CANON ? realm : null) });
+      const put = (reach?: KahuReachSource) => makeTiddlerPutReactor(opts(reach))({ title: URI, bag: "lararium", because: "custody", text: meme("/s") }, ctxOf(r.composite, "tiddler-put"));
       expect(await reasonOf(async () => put(await strangerHand("removed")))).toBe("kahu-reach");
       expect(await reasonOf(async () => put())).toBe("kahu-reach");
       expect(await realm.get(URI)).toBeNull();
@@ -196,12 +195,12 @@ describe("draft placement", () => {
   test("a draft into a system bag refuses a stranger and lands for a Kahu hand (CONTROL)", async () => {
     const r = await rig();
     try {
-      const draft = (reach?: KahuReachSource) => makeDraftReactor({ composite: r.composite, tw5: undefined as never, ...(reach ? { kahuReach: reach } : {}) })({ tiddler: "T", toBag: LARES }, ctxOf(r.composite, "draft"));
+      const draft = (reach?: KahuReachSource) => makeDraftReactor({ composite: r.composite, tw5: undefined as never, ...(reach ? { kahuReach: reach } : {}) })({ tiddler: "T", toBag: CANON }, ctxOf(r.composite, "draft"));
       const before = r.heads();
       expect(await reasonOf(async () => draft(await strangerHand("no-cabal")))).toBe("kahu-reach");
       expect(await reasonOf(async () => draft())).toBe("kahu-reach");
       expect(r.heads()).toEqual(before);
-      expect(await draft(await kahuHand())).toMatchObject({ status: "drafted", toBag: LARES });
+      expect(await draft(await kahuHand())).toMatchObject({ status: "drafted", toBag: CANON });
     } finally { await r.repo.shutdown(); }
   });
 });
@@ -222,22 +221,21 @@ describe("wiki-mint", () => {
   });
   const ctx = {} as VerbContext;
 
-  test("a minted wiki's recipe names neither system bag as a live library: the floor carries them read-only through @floor", async () => {
+  test("a minted wiki's recipe names no system bag as a live library: the floor carries it read-only through @floor", async () => {
     const catalog = catalogOf({});
     const floor = catalogOf({});
     await makeInitWikiReactor(mintOpts(catalog.accessor, floor.accessor))({ slug: "garden" }, ctx);
     const stack = String(plainField(catalog.tiddlers[recipeUri("catalog", "garden")], "bag-stack"));
-    expect(stack).not.toContain(LARES);
-    expect(stack).not.toContain(LARARIUM);
+    expect(stack).not.toContain(CANON);
   });
 
   test("a system slug's canon document goes to a hand holding canon alone; any other hand finds no wiki (CONTROL: the hand with canon is named it)", async () => {
-    const floor = catalogOf({ [recipeUri("floor", "lares")]: { tiddler: { title: recipeUri("floor", "lares"), "bag-stack": `${LARARIUM} ${LARES}` } } as LarTiddlerRecord });
+    const floor = catalogOf({ [recipeUri("floor", "lararium")]: { tiddler: { title: recipeUri("floor", "lararium"), "bag-stack": CANON } } as LarTiddlerRecord });
     const catalog = catalogOf({});
-    const naming = async (bag: string): Promise<string | null> => (bag === wikiBagUri("lares") ? "automerge:lares-live" : null);
-    await expect(makeInitWikiReactor(mintOpts(catalog.accessor, floor.accessor, { systemCanonUrl: async () => null }))({ slug: "lares" }, ctx)).rejects.toThrow(/system-bag/);
-    await expect(makeInitWikiReactor(mintOpts(catalog.accessor, floor.accessor))({ slug: "lares" }, ctx)).rejects.toThrow(/system-bag/);
-    expect(await makeInitWikiReactor(mintOpts(catalog.accessor, floor.accessor, { systemCanonUrl: naming }))({ slug: "lares" }, ctx)).toMatchObject({ system: true, wikiDocUrl: "automerge:lares-live" });
+    const naming = async (bag: string): Promise<string | null> => (bag === wikiBagUri("lararium") ? "automerge:canon-live" : null);
+    await expect(makeInitWikiReactor(mintOpts(catalog.accessor, floor.accessor, { systemCanonUrl: async () => null }))({ slug: "lararium" }, ctx)).rejects.toThrow(/system-bag/);
+    await expect(makeInitWikiReactor(mintOpts(catalog.accessor, floor.accessor))({ slug: "lararium" }, ctx)).rejects.toThrow(/system-bag/);
+    expect(await makeInitWikiReactor(mintOpts(catalog.accessor, floor.accessor, { systemCanonUrl: naming }))({ slug: "lararium" }, ctx)).toMatchObject({ system: true, wikiDocUrl: "automerge:canon-live" });
   });
 });
 
@@ -245,7 +243,7 @@ describe("wiki-mint", () => {
  * HOUSE CANON'S ONE DOCUMENT, AT EVERY DOOR THAT REACHES IT BY ACCESS (offering#/the-canon-offer, "One canon document"). The Kahu
  * realm's standing document carries a house canon bag wherever the vessel names one: the document the keel mounts, the mirror
  * projects, the retire and the floor cut read. A registry entry that names another document for the bag (the stand-in a floor boot
- * of the `lares` wiki leaves in the catalog) answers no door once the realm names its own.
+ * of the `lararium` wiki leaves in the catalog) answers no door once the realm names its own.
  */
 describe("house canon resolves the Kahu realm's standing document at the action door and the meme door", () => {
   async function split(realmNames: boolean) {
@@ -255,25 +253,25 @@ describe("house canon resolves the Kahu realm's standing document at the action 
     island.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });
     await working.put(live("T"), hand);
     const realm = repo.create<LarDoc>(emptyLarDoc()), stray = repo.create<LarDoc>(emptyLarDoc()), garden = repo.create<LarDoc>(emptyLarDoc());
-    await new AutomergeDocStore(realm, LARES).put({ tiddler: { title: "where", text: "realm" } }, hand);
-    await new AutomergeDocStore(stray, LARES).put({ tiddler: { title: "where", text: "stray" } }, hand);
+    await new AutomergeDocStore(realm, CANON).put({ tiddler: { title: "where", text: "realm" } }, hand);
+    await new AutomergeDocStore(stray, CANON).put({ tiddler: { title: "where", text: "stray" } }, hand);
     const catalog = repo.create<LarDoc>(emptyLarDoc());
     catalog.change((d) => {
-      d.tiddlers[LARES] = storedLarRecord(LARES, { text: stray.url }, "vessel-boot");
+      d.tiddlers[CANON] = storedLarRecord(CANON, { text: stray.url }, "vessel-boot");
       d.tiddlers[GARDEN] = storedLarRecord(GARDEN, { text: garden.url }, "test");
     });
-    const systemCanonUrl = async (bag: string): Promise<string | null> => (realmNames && bag === LARES ? realm.url : null);
+    const systemCanonUrl = async (bag: string): Promise<string | null> => (realmNames && bag === CANON ? realm.url : null);
     const reach = { repo: repo as unknown as RepoType, catalogUrl: catalog.url, floorUrl: null, systemCanonUrl };
     const textIn = async (doc: DocHandle<LarDoc>, bag: string, title: string) => (await new AutomergeDocStore(doc, bag).get(title))?.tiddler.text ?? null;
     return { repo, island, realm, stray, garden, catalog, reach, systemCanonUrl, textIn };
   }
 
-  test("RED: a COPY into bags/lares lands in the realm's document while a catalog entry names another (the seed's INGEST rides the same access)", async () => {
+  test("RED: a COPY into bags/lararium lands in the realm's document while a catalog entry names another (the seed's INGEST rides the same access)", async () => {
     const s = await split(true);
     try {
-      await makeActionReactorFor("COPY", { tw5, composite: s.island, reach: s.reach, kahuReach: await kahuHand() })(into(LARES), ctxOf(s.island, "COPY"));
-      expect(await s.textIn(s.realm, LARES, "T")).toBe("T");
-      expect(await s.textIn(s.stray, LARES, "T")).toBeNull();                 // the stand-in takes no byte
+      await makeActionReactorFor("COPY", { tw5, composite: s.island, reach: s.reach, kahuReach: await kahuHand() })(into(CANON), ctxOf(s.island, "COPY"));
+      expect(await s.textIn(s.realm, CANON, "T")).toBe("T");
+      expect(await s.textIn(s.stray, CANON, "T")).toBeNull();                 // the stand-in takes no byte
       // CONTROL: a user bag still lands in the document its catalog entry names.
       await makeActionReactorFor("COPY", { tw5, composite: s.island, reach: s.reach })(into(GARDEN), ctxOf(s.island, "COPY"));
       expect(await s.textIn(s.garden, GARDEN, "T")).toBe("T");
@@ -283,19 +281,19 @@ describe("house canon resolves the Kahu realm's standing document at the action 
   test("CONTROL: where the realm names no document (a rig, a vessel outside every realm), the action door reaches the bag by its registry entry", async () => {
     const s = await split(false);
     try {
-      await makeActionReactorFor("COPY", { tw5, composite: s.island, reach: s.reach, kahuReach: await kahuHand() })(into(LARES), ctxOf(s.island, "COPY"));
-      expect(await s.textIn(s.stray, LARES, "T")).toBe("T");
+      await makeActionReactorFor("COPY", { tw5, composite: s.island, reach: s.reach, kahuReach: await kahuHand() })(into(CANON), ctxOf(s.island, "COPY"));
+      expect(await s.textIn(s.stray, CANON, "T")).toBe("T");
     } finally { await s.repo.shutdown(); }
   });
 
-  test("RED: the meme door reads bags/lares off the realm's document while a catalog entry names another (CONTROL: with no realm document, the entry answers)", async () => {
+  test("RED: the meme door reads bags/lararium off the realm's document while a catalog entry names another (CONTROL: with no realm document, the entry answers)", async () => {
     const s = await split(true);
     try {
       const ctx = { composite: s.island, tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as never, repo: s.repo as unknown as RepoType, catalogUrl: s.catalog.url, floorUrl: null };
       const named = memeVerbOptions(ctx, async () => null, s.systemCanonUrl);
-      expect((await (await named.reach!(LARES, LARES))!.get("where"))?.tiddler.text).toBe("realm");
+      expect((await (await named.reach!(CANON, CANON))!.get("where"))?.tiddler.text).toBe("realm");
       const unnamed = memeVerbOptions(ctx, async () => null, async () => null);
-      expect((await (await unnamed.reach!(LARES, LARES))!.get("where"))?.tiddler.text).toBe("stray");
+      expect((await (await unnamed.reach!(CANON, CANON))!.get("where"))?.tiddler.text).toBe("stray");
     } finally { await s.repo.shutdown(); }
   });
 
@@ -308,7 +306,7 @@ describe("house canon resolves the Kahu realm's standing document at the action 
   async function outsideFace() {
     const repo = new Repo({ network: [] });
     const store = (bag: string) => new AutomergeDocStore(repo.create(emptyLarDoc()), bag);
-    const liveLararium = store(LARARIUM), floorLararium = store(LARARIUM), liveLares = store(LARES), working = new MemoryTiddlerStore(WORKING);
+    const liveCanon = store(CANON), floorCanon = store(CANON), liveUnfloored = store(UNFLOORED), working = new MemoryTiddlerStore(WORKING);
     const lay = async (into: LarTiddlerStore, bag: string, uri: string, slot: string): Promise<void> => {
       const composite = new CompositeStore();
       composite.addLayer({ bagId: bag, store: into, writable: true });
@@ -316,39 +314,39 @@ describe("house canon resolves the Kahu realm's standing document at the action 
       await makeTiddlerPutReactor({ composite, tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as never, kahuReach: await kahuHand() })({ title: uri, bag, because: "custody", text }, ctxOf(composite, "tiddler-put"));
     };
     // The floor carries the released page; live canon has moved past it, and holds a page no release carries yet.
-    await lay(floorLararium, LARARIUM, "lar:///t/released", "/floor");
-    await lay(liveLararium, LARARIUM, "lar:///t/released", "/live");
-    await lay(liveLararium, LARARIUM, "lar:///t/unreleased", "/live");
-    await lay(liveLares, LARES, "lar:///t/lares-page", "/live");
+    await lay(floorCanon, CANON, "lar:///t/released", "/floor");
+    await lay(liveCanon, CANON, "lar:///t/released", "/live");
+    await lay(liveCanon, CANON, "lar:///t/unreleased", "/live");
+    await lay(liveUnfloored, UNFLOORED, "lar:///t/unfloored-page", "/live");
     // The face's daemon wiki stacks both house canon layers (one shore: a bag named alone reads a layer of that wiki).
     const recipes = new Map<string, LarTiddlerRecord>([
-      [recipeUri("catalog", "trove"), { tiddler: { title: recipeUri("catalog", "trove"), "bag-stack": `${LARARIUM} ${WORKING}`, "writable-bag": WORKING } }],
-      [recipeUri("catalog", "daemon"), { tiddler: { title: recipeUri("catalog", "daemon"), "bag-stack": `${LARARIUM} ${LARES}` } }],
+      [recipeUri("catalog", "trove"), { tiddler: { title: recipeUri("catalog", "trove"), "bag-stack": `${CANON} ${WORKING}`, "writable-bag": WORKING } }],
+      [recipeUri("catalog", "daemon"), { tiddler: { title: recipeUri("catalog", "daemon"), "bag-stack": `${CANON} ${UNFLOORED}` } }],
     ]);
     const opts: MemeVerbOptions = {
       composite: new CompositeStore(),                                     // this face's daemon island mounts no canon layer
       tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as unknown as MemeVerbOptions["tw5"],
       recipeOf: async (slug) => recipes.get(recipeUri("catalog", slug)) ?? null,
       slotStore: async (_slug, kind) => (kind === "working" ? working : null),
-      reach: async (key) => (key === LARARIUM ? liveLararium : key === LARES ? liveLares : null),   // the vessel-wide realm pointer
-      floorCanon: (bag) => (bag === LARARIUM ? floorLararium : null),      // the floor this island mounted carries lararium; no lares snapshot here
+      reach: async (key) => (key === CANON ? liveCanon : key === UNFLOORED ? liveUnfloored : null),   // the vessel-wide realm pointer
+      floorCanon: (bag) => (bag === CANON ? floorCanon : null),      // the floor this island mounted carries lararium; no other snapshot here
       kahuReach: await strangerHand("joined-without-admission"),
     };
     // The face's hive registered neither house canon bag: its verifier answers as the live one does.
-    const cap: VerbContext["cap"] = async (_access, bag) => (bag === LARARIUM || bag === LARES ? { ok: false, reason: `bag not registered: ${bag}` } : { ok: true });
+    const cap: VerbContext["cap"] = async (_access, bag) => (bag === CANON || bag === UNFLOORED ? { ok: false, reason: `bag not registered: ${bag}` } : { ok: true });
     const ctx = (action: string): VerbContext => ({ ...ctxOf(opts.composite, action), cap });
-    return { repo, opts, ctx, live: liveLararium, floor: floorLararium };
+    return { repo, opts, ctx, live: liveCanon, floor: floorCanon };
   }
   test("RED: a face whose cap names no house canon bag lists and gets bags/lararium from its floor snapshot, by bag and through a wiki's stack", async () => {
     const f = await outsideFace();
     try {
       const listed = await makeMemeListReactor(f.opts)({ bag: "lararium" }, f.ctx("meme-list"));
-      expect(listed).toMatchObject({ bag: LARARIUM, floor: true });
+      expect(listed).toMatchObject({ bag: CANON, floor: true });
       expect((listed["roots"] as Array<{ uri: string }>).map((r) => r.uri)).toEqual(["lar:///t/released"]);   // the floor's roots: no unreleased page
-      const got = await readBagStore(f.opts, { recipe: "default", bag: LARARIUM }, hand, f.ctx("tiddler-get").cap);
+      const got = await readBagStore(f.opts, { recipe: "default", bag: CANON }, hand, f.ctx("tiddler-get").cap);
       expect([got.floor, await got.sink.titles()]).toEqual([true, await f.floor.listVisible()]);
       const stack = await makeMemeListReactor(f.opts)({ recipe: "trove" }, f.ctx("meme-list"));
-      expect((stack["roots"] as Array<{ uri: string; bag: string; floor?: boolean }>)).toEqual([expect.objectContaining({ uri: "lar:///t/released", bag: LARARIUM, floor: true })]);
+      expect((stack["roots"] as Array<{ uri: string; bag: string; floor?: boolean }>)).toEqual([expect.objectContaining({ uri: "lar:///t/released", bag: CANON, floor: true })]);
       const viaWiki = await makeMemeProjectReactor(f.opts)({ uri: "lar:///t/released", recipe: "trove", to: "md" }, f.ctx("meme-project"));
       expect(viaWiki["text"]).toContain("/floor");
       expect(viaWiki["text"]).not.toContain("/live");
@@ -362,11 +360,11 @@ describe("house canon resolves the Kahu realm's standing document at the action 
       // with none (this face's own island) it finds no layer to write. Either way no byte moves.
       const before = [f.live.headsNow(), f.floor.headsNow()];
       const mounted = new CompositeStore();
-      mounted.addLayer({ bagId: LARARIUM, store: f.live, writable: true });
+      mounted.addLayer({ bagId: CANON, store: f.live, writable: true });
       expect(await reasonOf(async () => makeTiddlerPutReactor({ ...f.opts, composite: mounted })({ title: "lar:///t/released", bag: "lararium", because: "custody", text: meme("/x") }, f.ctx("tiddler-put")))).toBe("kahu-reach");
       await expect(makeTiddlerPutReactor(f.opts)({ title: "lar:///t/released", bag: "lararium", because: "custody", text: meme("/x") }, f.ctx("tiddler-put"))).rejects.toThrow();
       expect([f.live.headsNow(), f.floor.headsNow()]).toEqual(before);
-      await expect(makeMemeListReactor(f.opts)({ bag: "lares" }, f.ctx("meme-list"))).rejects.toThrow(/cap-denied: read on lar:\/\/\/ha\.ka\.ba\/bags\/lares required \(bag not registered/);
+      await expect(makeMemeListReactor(f.opts)({ bag: "sdm" }, f.ctx("meme-list"))).rejects.toThrow(/cap-denied: read on lar:\/\/\/ha\.ka\.ba\/bags\/sdm required \(bag not registered/);
       const held = await makeMemeListReactor(f.opts)({ bag: "lararium" }, { ...f.ctx("meme-list"), cap: async () => ({ ok: true }) });
       expect(held["floor"]).toBeUndefined();
       expect((held["roots"] as Array<{ uri: string }>).map((r) => r.uri)).toEqual(["lar:///t/released", "lar:///t/unreleased"]);

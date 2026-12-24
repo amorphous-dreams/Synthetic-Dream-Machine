@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { addressTitleForLoad } from "../src/commands/act.js";
 
 const BAG = "lar:///ha.ka.ba/bags/pool";
-const named = (file: string) => addressTitleForLoad("/x/bags/lares", `/x/bags/lares/${file}`, BAG);
+const named = (file: string) => addressTitleForLoad("/x/bags/lararium", `/x/bags/lararium/${file}`, BAG);
 
 test("RED: a three-term root names the file, hyphens in its terms and a bare root included", () => {
   expect(named("breach-watch.names.the-fire/first.md")).toBe("lar:///breach-watch.names.the-fire/first");

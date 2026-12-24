@@ -52,7 +52,7 @@ describe("profileOf / recordedTargetOf / resolveWeaveTarget / pinTargetsOf", () 
   });
 
   test("CONTROL: every pair standing on the shelf carries exactly the default title its source mints", () => {
-    const shelf = join(REPO_ROOT_FOR_SHELF, "bags/lares/ha.ka.ba/lares/api/pono/submissions");
+    const shelf = join(REPO_ROOT_FOR_SHELF, "bags/lararium/ha.ka.ba/lares/api/pono/submissions");
     const metas = readdirSync(shelf).filter((f) => f.endsWith(".md.meta"));
     expect(metas.length).toBeGreaterThan(0);
     for (const f of metas) {

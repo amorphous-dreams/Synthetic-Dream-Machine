@@ -327,7 +327,7 @@ describe("WP5 — the workspace folders: each bound workspace, then each wiki a 
     for (const slug of ["notes", "works", "elyncia"]) placeInRealm(projections, "Garden", { slug, id: null });
     for (const slug of ["notes", "works", "elyncia"]) mkdirSync(join(realmRoot(projections, "Garden"), "wikis", slug), { recursive: true });
     const bound = workspaceRootsOf({ entries: [{ slug: "notes", kind: "wiki", workspace: "notes" }, { slug: "works", kind: "wiki" }], workspacesHome: join(house, "workspaces"), hearth: join(house, "hearth"), sourcedSlugs: [] });
-    const folders = workspaceFolders({ projectionRoot: projections, workspaces: bound, sourcedSlugs: ["lares"], realms: realmPlacement(projections).realms() });
+    const folders = workspaceFolders({ projectionRoot: projections, workspaces: bound, sourcedSlugs: ["lararium"], realms: realmPlacement(projections).realms() });
     expect(folders).toEqual([
       { slug: "notes", dir: bound.roots["notes"], name: "notes", tree: bound.roots["notes"] },
       { slug: "elyncia", dir: join(projections, "realms", "Garden", "wikis", "elyncia"), name: "elyncia", tree: join(projections, "realms", "Garden") },
@@ -339,8 +339,8 @@ describe("WP5 — the workspace folders: each bound workspace, then each wiki a 
     const projections = join(house, "projections");
     expect(workspaceFolders({ projectionRoot: projections, workspaces: { roots: {}, names: {} }, sourcedSlugs: [], realms: [] })).toEqual([]);
     mkdirSync(join(projections, "wikis", "notes"), { recursive: true });
-    mkdirSync(join(projections, "wikis", "lares"), { recursive: true });
-    expect(workspaceFolders({ projectionRoot: projections, workspaces: { roots: {}, names: {} }, sourcedSlugs: ["lares"], realms: realmPlacement(projections).realms() })).toEqual([]);
+    mkdirSync(join(projections, "wikis", "lararium"), { recursive: true });
+    expect(workspaceFolders({ projectionRoot: projections, workspaces: { roots: {}, names: {} }, sourcedSlugs: ["lararium"], realms: realmPlacement(projections).realms() })).toEqual([]);
     nameRealm(projections, "Garden");
     placeInRealm(projections, "Garden", { slug: "notes", id: null });
     expect(workspaceFolders({ projectionRoot: projections, workspaces: { roots: {}, names: {} }, sourcedSlugs: [], realms: realmPlacement(projections).realms() })).toEqual([]);

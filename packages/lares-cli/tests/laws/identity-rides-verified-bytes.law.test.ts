@@ -34,7 +34,7 @@ const niHash = fc.stringMatching(/^[A-Za-z0-9_-]{43}$/).map((h) => `ni:///sha-25
 
 // ── 1 · a signature verifies exactly the bytes it asserts ───────────────────
 describe("L16 · sign → verify holds; one changed byte refuses", () => {
-  test.prop([bytes], { examples: [[Uint8Array.of(0)], [new TextEncoder().encode("lar:///ha.ka.ba/bags/lares")]] })(
+  test.prop([bytes], { examples: [[Uint8Array.of(0)], [new TextEncoder().encode("lar:///ha.ka.ba/bags/lararium")]] })(
     "sign then verify holds for any payload",
     async (msg) => {
       const sig = hex(await ed.signAsync(msg, SEED));
@@ -77,7 +77,7 @@ const crossing = fc.tuple(lar, niHash, word, word, word).filter(([, , f, t]) => 
   .map(([s, h, f, t, p]) => [s, h, `lar:///ha.ka.ba/bags/${f}`, `lar:///ha.ka.ba/bags/${t}`, p] as const);
 
 describe("L16 · a promotion receipt verifies exactly its assertion", () => {
-  const seed = [["lar:///ha.ka.ba/lares/docs/pono/t-witness-promote", "ni:///sha-256;s9wMX2yprC8TPIZRdXj0IdPXjLCmt9WM-qYIq-7UQSo", "lar:///ha.ka.ba/bags/working", "lar:///ha.ka.ba/bags/lares", "proposer-nym"]] as const;
+  const seed = [["lar:///ha.ka.ba/lares/docs/pono/t-witness-promote", "ni:///sha-256;s9wMX2yprC8TPIZRdXj0IdPXjLCmt9WM-qYIq-7UQSo", "lar:///ha.ka.ba/bags/working", "lar:///ha.ka.ba/bags/lararium", "proposer-nym"]] as const;
   test.prop([crossing], { examples: [[seed[0]]] })("a minted receipt verifies; moving the attached region leaves it valid", async (c) => {
     const r = await mint(...c);
     expect(await verifyPromotionReceipt(r)).toBe(true);

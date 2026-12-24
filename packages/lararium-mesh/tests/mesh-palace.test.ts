@@ -356,11 +356,11 @@ describe("★ the classifier REFUSES what the grammar never declared ★", () =>
   // those: the right verdict by accident of a list, from a classifier giving the wrong answer.
   test("★ a bag surface names its bag ★", () => {
     expect(bagOf("lar:///ha.ka.ba/bags/daemon/flows/crystal")).toBe("daemon");
-    expect(bagOf("lar:///ha.ka.ba/bags/lares")).toBe("lares");
+    expect(bagOf("lar:///ha.ka.ba/bags/lararium")).toBe("lararium");
   });
 
-  test("a meme namespace belongs to the bag of the same name", () => {
-    expect(bagOf("lar:///ha.ka.ba/lares/api/pono/persona-circle")).toBe("lares");
+  test("a meme namespace belongs to the bag its corpus rests in: the Lares' pages rest in lararium", () => {
+    expect(bagOf("lar:///ha.ka.ba/lares/api/pono/persona-circle")).toBe("lararium");
     expect(bagOf("lar:///ha.ka.ba/lararium/mesh/open-vessel")).toBe("lararium");
   });
 

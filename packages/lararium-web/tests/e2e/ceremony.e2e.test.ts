@@ -625,7 +625,7 @@ test("K7 RED — a laptop, a phone and no node: the phone's join outlives a relo
     await pick("garden");
     await laptop.locator('#mirror input[type="search"]').first().fill("First line");
     await laptop.locator("#mirror a", { hasText: "First line" }).first().waitFor();
-    await pick("lares");    // a wiki already awake paints again for the page that picks it
+    await pick("lararium");    // a wiki already awake paints again for the page that picks it
     await pick("daemon");   // and the daemon's own line goes home
   } finally { await laptop.context().close(); await phone.context().close(); }
 });

@@ -36,7 +36,7 @@
  * roots the wiki's whole stack resolves, as `lares get title=lar://<wiki>/…` reads them (a tombstone in the working layer
  * shadows canon, so a carrier the wiki removed lists nowhere), each entry naming the bag that answered.
  *
- * Slugs ride bare (`sdm`, `lares`). Exit classes: a conflict exits `conflict`; an island refusal `verb-error`;
+ * Slugs ride bare (`sdm`, `lararium`). Exit classes: a conflict exits `conflict`; an island refusal `verb-error`;
  * a missing or doubled container exits `no-container` (2);
  * drift under `check` exits 1 for a CI gate.
  *
@@ -692,12 +692,12 @@ function profileForCli(name: string): WeaveProfile {
 }
 
 /**
- * A READ-ONLY resolver over the repo's own `bags/lares` corpus — the same address law
- * `projectMdCheck` already uses to find a pair's `source:` on disk (`bags/lares/<path>.mem`), so a
+ * A READ-ONLY resolver over the repo's own `bags/lararium` corpus — the same address law
+ * `projectMdCheck` already uses to find a pair's `source:` on disk (`bags/lararium/<path>.mem`), so a
  * frozen `aka` edge (`lar:///ha.ka.ba/...`) can PIN its target's current text rather than always
  * falling back unresolved. The fragment (`#/slot`) is stripped — `aka` inlines the whole target
  * carrier, never one slot alone, matching how it already reads in-house. Reads only; never writes,
- * never reaches past `bags/lares`, and answers `null` (the weave's own unresolved fallback) for
+ * never reaches past `bags/lararium`, and answers `null` (the weave's own unresolved fallback) for
  * anything outside it or missing.
  */
 export function bagsResolver(root: string): (uri: string) => string | null {
@@ -705,7 +705,7 @@ export function bagsResolver(root: string): (uri: string) => string | null {
     if (!uri.startsWith("lar:///")) return null;
     const path = uri.slice("lar:///".length).split("#")[0];
     if (!path) return null;
-    const filePath = join(root, "bags/lares", `${path}.mem`);
+    const filePath = join(root, "bags/lararium", `${path}.mem`);
     if (!existsSync(filePath)) return null;
     try { return readFileSync(filePath, "utf8"); } catch { return null; }
   };
@@ -830,7 +830,7 @@ function projectMdCheck(args: ParsedArgs): number {
     const { variant, tongue: recordedTongue } = recordedTargetOf(meta);
     const profile = variant ? profileForCli(variant) : PROFILES.CommonMark;
     if (!source) { console.log(`  ${name}: the meta names no source`); failed += 1; continue; }
-    const srcPath = join(root, "bags/lares", source.replace(/^lar:\/\/\//, "") + ".mem");
+    const srcPath = join(root, "bags/lararium", source.replace(/^lar:\/\/\//, "") + ".mem");
     if (!existsSync(srcPath)) { console.log(`  ${name}: source GONE — ${source}`); failed += 1; continue; }
     const p = projectSubmission(readFileSync(srcPath, "utf8"), {
       ...(title ? { title } : {}),

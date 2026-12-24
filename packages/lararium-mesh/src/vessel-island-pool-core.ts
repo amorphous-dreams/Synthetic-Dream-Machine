@@ -234,7 +234,7 @@ export type DiskMirrorGrant = readonly {
  *  - A `selfCanon` entry is the per-wiki CANON authority (the wiki's own
  *    `bags/{slug}` bag → disk `bags/{slug}`), yielding only when the recipe
  *    designates that canon AND no literal grant already covers it — so system
- *    wikis (lares/lararium, literal grants) keep their static roots and never
+ *    wikis (lararium, a literal grant) keep their static roots and never
  *    double-project; a system wiki's canon never projects by self-canon at all
  *    (`bags/` projects on the Kahu's vessel alone, road `W26`).
  *
@@ -279,7 +279,7 @@ export function resolveDiskMirrors(
       if (g.realmBase !== undefined && !Object.hasOwn(g.sourcedRoots ?? {}, wikiSlug)
         && !(g.wikiSlot === "working" && Object.hasOwn(g.workspaceRoots ?? {}, wikiSlug)) && g.realmBase(wikiSlug) === null) return false;
       // A SYSTEM wiki's canon projects through its LITERAL grant alone, which only the Kahu's vessel holds: self-canon
-      // never reaches `bags/lares` or `bags/lararium`, so no vessel outside the cabal writes under them.
+      // never reaches `bags/lararium`, so no vessel outside the cabal writes under them.
       return g.selfCanon
         ? Boolean(mirrorBags?.includes(bag)) && !literalBags.has(bag) && !SYSTEM_BAGS.has(bag)
         : Boolean(mirrorBags?.includes(bag));

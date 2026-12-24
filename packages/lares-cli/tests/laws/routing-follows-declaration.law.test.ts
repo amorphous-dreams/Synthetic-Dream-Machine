@@ -203,7 +203,7 @@ describe("L8 · the call door: each verb word reaches the one daemon verb `call`
   const plan = async (...tokens: string[]) => (await callPlan(parseArgs(tokens), NO_SOURCES)).plan;
 
   for (const verb of ["get", "put", "delete", "rename"] as const) {
-    for (const container of [{ recipe: "sdm" }, { bag: "lares" }]) {
+    for (const container of [{ recipe: "sdm" }, { bag: "lararium" }]) {
       const [name, value] = Object.entries(container)[0]!;
       test(`${verb} ${name} -> call`, async () => {
         const sent = await plan(verb, "title=lar:///t/x", `${name}=${value}`);
@@ -216,7 +216,7 @@ describe("L8 · the call door: each verb word reaches the one daemon verb `call`
     });
   }
   test("an address names its carrier as the verb, past every skin spelling", async () => {
-    expect((await plan("lar:///engine.record.removes", "title=lar:///t/x", "bag=lares")).args).toEqual({ verb: "lar:///engine.record.removes", params: { title: "lar:///t/x", bag: "lares" }, surface: "cli" });
+    expect((await plan("lar:///engine.record.removes", "title=lar:///t/x", "bag=lararium")).args).toEqual({ verb: "lar:///engine.record.removes", params: { title: "lar:///t/x", bag: "lararium" }, surface: "cli" });
   });
   test("the listing addresses the wiki whole, never one meme", async () => {
     expect((await plan("get", "title=lar://sdm/", "meme=true", "tree=true")).args).toEqual({ verb: "get", params: { title: "lar://sdm/", meme: "true", tree: "true" }, surface: "cli" });

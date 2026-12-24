@@ -171,14 +171,14 @@ describe("the vessel census", () => {
 
   test("V7 — a file the checkout never tracked prints by path, an owed commit, and the census exits 3", async () => {
     const c = capture();
-    const PATH = "/lar/workspaces/sdm/wikis/lares/ha.ka.ba/lares/docs/history/first-contact.mem";
-    const owed = lines({ shore: async () => ({ carriers: [], untracked: [{ path: PATH, bagId: "lares", island: "wiki:works" }], unanswered: [] }) });
+    const PATH = "/lar/workspaces/sdm/wikis/lararium/ha.ka.ba/lares/docs/history/first-contact.mem";
+    const owed = lines({ shore: async () => ({ carriers: [], untracked: [{ path: PATH, bagId: "lararium", island: "wiki:works" }], unanswered: [] }) });
     expect(await cmdCensus(args(false), owed)).toBe(3);
-    expect(c.out).toEqual([`untracked  ${PATH}  bag lares  island wiki:works  (an owed commit: commit it, or remove it by hand)`]);
+    expect(c.out).toEqual([`untracked  ${PATH}  bag lararium  island wiki:works  (an owed commit: commit it, or remove it by hand)`]);
     expect(c.err.join("\n")).toMatch(/1 item\(s\) rest nowhere yet/);
     c.out.length = 0;
     expect(await cmdCensus(args(true), owed)).toBe(3);
-    expect(JSON.parse(c.out.join("")).data.census.items).toEqual([{ kind: "untracked", path: PATH, bagId: "lares", island: "wiki:works" }]);
+    expect(JSON.parse(c.out.join("")).data.census.items).toEqual([{ kind: "untracked", path: PATH, bagId: "lararium", island: "wiki:works" }]);
   });
 
   test("V2 — a clean vessel answers clean and exits 0; the JSON names empty lists", async () => {
@@ -271,12 +271,12 @@ describe("the shore census", () => {
       if (name === "wiki-act") {
         return shoreArgs["after"] === undefined
           ? answer({ ok: true, op: "census", carriers: [{ state: "failed", uri: "lar:///a/one", bagId: "b" }], carrierCount: 2, drained: true, next: "c1",
-            untracked: [{ path: "/lar/workspaces/sdm/wikis/lares/ha.ka.ba/lares/docs/history/first-contact.mem", bagId: "lares" }] })
+            untracked: [{ path: "/lar/workspaces/sdm/wikis/lararium/ha.ka.ba/lares/docs/history/first-contact.mem", bagId: "lararium" }] })
           : answer({ ok: true, op: "census", carriers: [{ state: "pending", uri: "lar:///a/two", bagId: null }], carrierCount: 2, drained: true, next: null });
       }
       return answer({ ok: true, op: "census", carriers: [], carrierCount: 0, drained: true, next: null,
-        untracked: [{ path: "/lar/workspaces/sdm/wikis/lares/ha.ka.ba/lares/docs/history/first-contact.mem", bagId: "lares" }],
-        untrackedUnread: [{ root: "/lar/workspaces/sdm/bags/lares", why: "git cannot run in this runtime" }] });
+        untracked: [{ path: "/lar/workspaces/sdm/wikis/lararium/ha.ka.ba/lares/docs/history/first-contact.mem", bagId: "lararium" }],
+        untrackedUnread: [{ root: "/lar/workspaces/sdm/bags/lararium", why: "git cannot run in this runtime" }] });
     };
     const census = await askShoreCensus("did:test", run);
     expect(census).toEqual({
@@ -284,8 +284,8 @@ describe("the shore census", () => {
         { state: "failed", uri: "lar:///a/one", bagId: "b", island: "wiki:works" },
         { state: "pending", uri: "lar:///a/two", bagId: null, island: "wiki:works" },
       ],
-      untracked: [{ path: "/lar/workspaces/sdm/wikis/lares/ha.ka.ba/lares/docs/history/first-contact.mem", bagId: "lares", island: "wiki:works" }],
-      unanswered: [{ part: "the checkout under /lar/workspaces/sdm/bags/lares", why: "git cannot run in this runtime" }],
+      untracked: [{ path: "/lar/workspaces/sdm/wikis/lararium/ha.ka.ba/lares/docs/history/first-contact.mem", bagId: "lararium", island: "wiki:works" }],
+      unanswered: [{ part: "the checkout under /lar/workspaces/sdm/bags/lararium", why: "git cannot run in this runtime" }],
     });
     expect(seen).toEqual([{ name: "wiki-act", after: undefined }, { name: "wiki-act", after: "c1" }, { name: "shore", after: undefined }]);
   });

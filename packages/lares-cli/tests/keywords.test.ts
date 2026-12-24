@@ -58,7 +58,7 @@ describe("one door, keyword params: key=value keywords in any order, exactly one
     // An address rides its own line (`lares lar:///…`), so `act=` names no act keyword.
     expect(refusal("act=lar:///engine.law.indexes").code).toBe("act-keyword-unnamed");
     // A container word beside an act keyword reads as the container, never a second act.
-    expect(read("get=Room 4", "bag=lares", "realm=r1")).toMatchObject({ kind: "call", params: { title: "Room 4", bag: "lares", realm: "r1" } });
+    expect(read("get=Room 4", "bag=lararium", "realm=r1")).toMatchObject({ kind: "call", params: { title: "Room 4", bag: "lararium", realm: "r1" } });
   });
 
   test("RED: the set panel's keywords ride every line as testimony, a delete's included; its own choice rides way=", () => {

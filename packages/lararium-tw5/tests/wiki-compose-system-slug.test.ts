@@ -35,17 +35,17 @@ function plane(url: string, tiddlers: Tiddlers) {
   return { accessor, tiddlers };
 }
 
-const LARES = wikiBagUri("lares");
+const CANON = wikiBagUri("lararium");
 const X = "lar:///ha.ka.ba/bags/corpus/elyncia";
-const DEFAULT_STACK = "lar:///ha.ka.ba/bags/floor lar:///ha.ka.ba/bags/lararium lar:///ha.ka.ba/bags/lares";
+const DEFAULT_STACK = "lar:///ha.ka.ba/bags/floor lar:///ha.ka.ba/bags/lararium";
 
 function rig() {
   const floor  = plane("automerge:floor", {
-    [recipeUri("floor", "lares")]: rec(recipeUri("floor", "lares"), { "bag-stack": DEFAULT_STACK }),
+    [recipeUri("floor", "lararium")]: rec(recipeUri("floor", "lararium"), { "bag-stack": DEFAULT_STACK }),
   });
   const catalog = plane("automerge:catalog", {});
   // The Kahu realm names the live canon doc to the hand the cabal admits; no catalog entry carries it.
-  const systemCanonUrl = async (bag: string): Promise<string | null> => (bag === LARES ? "automerge:lares-canon" : null);
+  const systemCanonUrl = async (bag: string): Promise<string | null> => (bag === CANON ? "automerge:lararium-canon" : null);
   const created: string[] = [];
   const repo = {
     create: () => { created.push("create"); return { url: "automerge:minted", whenReady: async () => {} }; },
@@ -71,55 +71,55 @@ describe("a system slug composes through the vessel's own record", () => {
   test("init-wiki on a system slug mints nothing and answers what stands in the floor", async () => {
     const r = rig();
     const before = JSON.stringify(r.catalog.tiddlers);
-    const out = await makeInitWikiReactor(r.mint)({ slug: "lares" }, ctx);
+    const out = await makeInitWikiReactor(r.mint)({ slug: "lararium" }, ctx);
     expect(r.created).toEqual([]);
     expect(JSON.stringify(r.catalog.tiddlers)).toBe(before);
-    expect(out).toMatchObject({ status: "already-exists", system: true, wikiDocUrl: "automerge:lares-canon", recipePlane: "floor", recipeUri: recipeUri("floor", "lares") });
+    expect(out).toMatchObject({ status: "already-exists", system: true, wikiDocUrl: "automerge:lararium-canon", recipePlane: "floor", recipeUri: recipeUri("floor", "lararium") });
     // ONE NAME, ONE URI: the answer names the stack (`wikis/<slug>`), the canon bag beside it as its own field.
-    expect(out).toMatchObject({ wikiUri: wikiUri("lares"), canonBag: wikiBagUri("lares") });
+    expect(out).toMatchObject({ wikiUri: wikiUri("lararium"), canonBag: wikiBagUri("lararium") });
   });
 
   test("CONTROL: a vessel outside the Kahu cabal (no live canon named) finds no wiki on a system slug, and lists its entry without a document", async () => {
     const r = rig();
-    await expect(makeInitWikiReactor({ ...r.mint, systemCanonUrl: async () => null })({ slug: "lares" }, ctx)).rejects.toThrow(/system-bag: "lares" names a system bag, and no wiki stands on it/);
-    await expect(makeInitWikiReactor({ ...r.mint, systemCanonUrl: undefined as never })({ slug: "lares" }, ctx)).rejects.toThrow(/system-bag/);
+    await expect(makeInitWikiReactor({ ...r.mint, systemCanonUrl: async () => null })({ slug: "lararium" }, ctx)).rejects.toThrow(/system-bag: "lararium" names a system bag, and no wiki stands on it/);
+    await expect(makeInitWikiReactor({ ...r.mint, systemCanonUrl: undefined as never })({ slug: "lararium" }, ctx)).rejects.toThrow(/system-bag/);
     const entries = (await makeListWikisReactor(r.catalog.accessor, r.floor.accessor, async () => null)({}, ctx))["wikis"];
     // The entry says why it names no document: its canon reads through the floor snapshot, which no document stands behind.
-    expect(entries).toEqual([expect.objectContaining({ slug: "lares", kind: "system", automergeUrl: null, canon: "floor" })]);
+    expect(entries).toEqual([expect.objectContaining({ slug: "lararium", kind: "system", automergeUrl: null, canon: "floor" })]);
     const held = (await makeListWikisReactor(r.catalog.accessor, r.floor.accessor, r.systemCanonUrl)({}, ctx))["wikis"];
-    expect(held).toEqual([expect.objectContaining({ slug: "lares", kind: "system", automergeUrl: "automerge:lares-canon" })]);
+    expect(held).toEqual([expect.objectContaining({ slug: "lararium", kind: "system", automergeUrl: "automerge:lararium-canon" })]);
     expect(held).toEqual([expect.not.objectContaining({ canon: "floor" })]);
   });
 
   test("init-wiki and list-wikis on a system slug answer the realm's document while a catalog entry names another (CONTROL: with no realm document named, the entry answers)", async () => {
     const r = rig();
-    r.catalog.tiddlers[LARES] = rec(LARES, { text: "automerge:stray" });
-    expect(await makeInitWikiReactor(r.mint)({ slug: "lares" }, ctx)).toMatchObject({ system: true, wikiDocUrl: "automerge:lares-canon" });
-    expect((await makeListWikisReactor(r.catalog.accessor, r.floor.accessor, r.systemCanonUrl)({}, ctx))["wikis"]).toEqual([expect.objectContaining({ slug: "lares", automergeUrl: "automerge:lares-canon" })]);
-    expect(await makeInitWikiReactor({ ...r.mint, systemCanonUrl: async () => null })({ slug: "lares" }, ctx)).toMatchObject({ wikiDocUrl: "automerge:stray" });
-    expect((await makeListWikisReactor(r.catalog.accessor, r.floor.accessor, async () => null)({}, ctx))["wikis"]).toEqual([expect.objectContaining({ slug: "lares", automergeUrl: "automerge:stray" })]);
+    r.catalog.tiddlers[CANON] = rec(CANON, { text: "automerge:stray" });
+    expect(await makeInitWikiReactor(r.mint)({ slug: "lararium" }, ctx)).toMatchObject({ system: true, wikiDocUrl: "automerge:lararium-canon" });
+    expect((await makeListWikisReactor(r.catalog.accessor, r.floor.accessor, r.systemCanonUrl)({}, ctx))["wikis"]).toEqual([expect.objectContaining({ slug: "lararium", automergeUrl: "automerge:lararium-canon" })]);
+    expect(await makeInitWikiReactor({ ...r.mint, systemCanonUrl: async () => null })({ slug: "lararium" }, ctx)).toMatchObject({ wikiDocUrl: "automerge:stray" });
+    expect((await makeListWikisReactor(r.catalog.accessor, r.floor.accessor, async () => null)({}, ctx))["wikis"]).toEqual([expect.objectContaining({ slug: "lararium", automergeUrl: "automerge:stray" })]);
   });
 
   test("init-wiki on a system slug with no floor recipe refuses by name", async () => {
     const r = rig();
     await expect(makeInitWikiReactor(r.mint)({ slug: "floor" }, ctx)).rejects.toThrow(/system-bag: "floor" names a system bag, and no wiki stands on it/);
-    await expect(makeInitWikiReactor({ ...r.mint, floor: undefined as never })({ slug: "lares" }, ctx)).rejects.toThrow(/system-bag/);
+    await expect(makeInitWikiReactor({ ...r.mint, floor: undefined as never })({ slug: "lararium" }, ctx)).rejects.toThrow(/system-bag/);
   });
 
   test("add-bag adopts the default into the catalog, once; the floor stays byte-identical", async () => {
     const r = rig();
     const floorBefore = JSON.stringify(r.floor.tiddlers);
     const add = makeAddBagReactor({ catalog: r.catalog.accessor, floor: r.floor.accessor, post: r.post });
-    const first = await add({ slug: "lares", bagUrl: X }, ctx);
-    const own = plainRecord(r.catalog.tiddlers[recipeUri("catalog", "lares")]!);
+    const first = await add({ slug: "lararium", bagUrl: X }, ctx);
+    const own = plainRecord(r.catalog.tiddlers[recipeUri("catalog", "lararium")]!);
     expect(first).toMatchObject({ status: "added", adopted: true, recipePlane: "catalog" });
     expect(own.tiddler["bag-stack"]).toBe(`${DEFAULT_STACK} ${X}`);
-    expect(own.tiddler["composed-from"]).toBe(recipeUri("floor", "lares"));
+    expect(own.tiddler["composed-from"]).toBe(recipeUri("floor", "lararium"));
     expect(own.meta?.authority).toBe("lares-cli:wiki-add-bag");
     expect(JSON.stringify(r.floor.tiddlers)).toBe(floorBefore);
 
     const snapshot = JSON.stringify(r.catalog.tiddlers);
-    const again = await add({ slug: "lares", bagUrl: X }, ctx);
+    const again = await add({ slug: "lararium", bagUrl: X }, ctx);
     expect(again).toMatchObject({ status: "already-in-stack" });
     expect(again).not.toHaveProperty("adopted");
     expect(JSON.stringify(r.catalog.tiddlers)).toBe(snapshot);
@@ -128,25 +128,25 @@ describe("a system slug composes through the vessel's own record", () => {
   test("remove-bag returns the own stack to the default's, and list-wikis reads the composition", async () => {
     const r = rig();
     const opts = { catalog: r.catalog.accessor, floor: r.floor.accessor, post: r.post };
-    await makeAddBagReactor(opts)({ slug: "lares", bagUrl: X }, ctx);
+    await makeAddBagReactor(opts)({ slug: "lararium", bagUrl: X }, ctx);
     const list = makeListWikisReactor(r.catalog.accessor, r.floor.accessor);
-    expect((await list({}, ctx))["wikis"]).toEqual([expect.objectContaining({ slug: "lares", kind: "system", composition: "own", defaultDiffers: true })]);
-    await makeRemoveBagReactor(opts)({ slug: "lares", bagUrl: X }, ctx);
-    expect(plainField(r.catalog.tiddlers[recipeUri("catalog", "lares")], "bag-stack")).toBe(DEFAULT_STACK);
-    expect((await list({}, ctx))["wikis"]).toEqual([expect.objectContaining({ slug: "lares", kind: "system", composition: "own", defaultDiffers: false })]);
+    expect((await list({}, ctx))["wikis"]).toEqual([expect.objectContaining({ slug: "lararium", kind: "system", composition: "own", defaultDiffers: true })]);
+    await makeRemoveBagReactor(opts)({ slug: "lararium", bagUrl: X }, ctx);
+    expect(plainField(r.catalog.tiddlers[recipeUri("catalog", "lararium")], "bag-stack")).toBe(DEFAULT_STACK);
+    expect((await list({}, ctx))["wikis"]).toEqual([expect.objectContaining({ slug: "lararium", kind: "system", composition: "own", defaultDiffers: false })]);
   });
 
   test("a default-composed system wiki lists once as default", async () => {
     const r = rig();
     const entries = (await makeListWikisReactor(r.catalog.accessor, r.floor.accessor)({}, ctx))["wikis"];
-    expect(entries).toEqual([expect.objectContaining({ slug: "lares", composition: "default" })]);
+    expect(entries).toEqual([expect.objectContaining({ slug: "lararium", composition: "default" })]);
     expect(entries).toEqual([expect.not.objectContaining({ defaultDiffers: expect.anything() })]);
   });
 
   test("a system slug with no floor recipe refuses with advice that fits, never `wiki init`", async () => {
     const r = rig();
-    delete r.floor.tiddlers[recipeUri("floor", "lares")];
-    const err = await makeAddBagReactor({ catalog: r.catalog.accessor, floor: r.floor.accessor, post: r.post })({ slug: "lares", bagUrl: X }, ctx).catch((e: Error) => e);
+    delete r.floor.tiddlers[recipeUri("floor", "lararium")];
+    const err = await makeAddBagReactor({ catalog: r.catalog.accessor, floor: r.floor.accessor, post: r.post })({ slug: "lararium", bagUrl: X }, ctx).catch((e: Error) => e);
     expect(String(err)).toMatch(/floor plane carries no default recipe/);
     expect(String(err)).not.toMatch(/wiki init/);
   });

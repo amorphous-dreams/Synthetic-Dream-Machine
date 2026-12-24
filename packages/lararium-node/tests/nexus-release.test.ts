@@ -90,7 +90,7 @@ async function wholeFloor(name: string, tag: string, ids: readonly string[] = RE
   const blobs = ids.map((id) => ({ id, bytes: new TextEncoder().encode(`${id} bytes`) }));
   const offering = await signFloorOffering({ seed: new Uint8Array(32).fill(3), blobs: blobs.map((b) => ({ id: b.id, version: "unknown", sha256: sha256HexBytesSync(b.bytes), provenance: PROVENANCE })) });
   const cut = cutFloor({ engine: "e".repeat(64), plugins: offering.cid, bags: {
-    lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: `l ${tag}` } } },
+    ledger: { "lar:///t/ledger": { tiddler: { title: "lar:///t/ledger", text: `l ${tag}` } } },
     lararium: { "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: `r ${tag}` } } },
   } });
   const bytes = cut.manifestBytes;
@@ -99,7 +99,7 @@ async function wholeFloor(name: string, tag: string, ids: readonly string[] = RE
   const file = join(work, name); writeFileSync(file, bytes);
   return {
     file, bytes, cid: sha256HexBytesSync(bytes),
-    bags: [partsOf("lares"), partsOf("lararium")],
+    bags: [partsOf("ledger"), partsOf("lararium")],
     offering: { cid: offering.cid, bytes: offering.bytes },
     blobs: blobs.map((b) => ({ cid: sha256HexBytesSync(b.bytes), bytes: b.bytes })),
   };

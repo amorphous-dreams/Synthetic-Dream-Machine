@@ -4,7 +4,7 @@
  * … <<~/ahu>> … <<~/ahu>>` names the child at `#/observe/observe-ha`, never
  * `#/observe/observe/observe-ha`. The deserializer's `composeSlotPath` used to suffix-append the
  * nested open's (already-full) path onto its parent's prefix a second time, doubling the shared
- * segment. Live corpus: bags/lares/ha.ka.ba/lares/docs/history/dreamnet-memewiki.mem.
+ * segment. Live corpus: bags/lararium/ha.ka.ba/lares/docs/history/dreamnet-memewiki.mem.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -14,7 +14,7 @@ import { memeticWikitextDeserializer } from "../src/deserializer.js";
 
 const CORPUS_PATH = resolve(
   import.meta.dirname,
-  "../../../bags/lares/ha.ka.ba/lares/docs/history/dreamnet-memewiki.mem",
+  "../../../bags/lararium/ha.ka.ba/lares/docs/history/dreamnet-memewiki.mem",
 );
 
 describe("★ a nested ahu open addresses its full path exactly once ★", () => {

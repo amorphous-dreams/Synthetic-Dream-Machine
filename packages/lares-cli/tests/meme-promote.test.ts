@@ -93,14 +93,14 @@ function pointer(uriPath: string, at: string): string {
 
 const SUBJECT_URI   = "ha.ka.ba/lares/docs/pono/fixture-crossing";
 const SUBJECT_TITLE = `lar:///${SUBJECT_URI}`;
-const SUBJECT_REL   = "bags/lares/ha.ka.ba/lares/docs/pono/fixture-crossing.mem";
-const POINTER_REL   = "bags/lares/ha.ka.ba/lares/docs/pono/fixture-pointer.mem";
+const SUBJECT_REL   = "bags/lararium/ha.ka.ba/lares/docs/pono/fixture-crossing.mem";
+const POINTER_REL   = "bags/lararium/ha.ka.ba/lares/docs/pono/fixture-pointer.mem";
 /** The address the invented rename WOULD have assigned. Nothing rules it, so nothing here may produce it. */
 const RENAMED_URI   = "ha.ka.ba/lares/api/pono/fixture-crossing";
-const RENAMED_REL   = "bags/lares/ha.ka.ba/lares/api/pono/fixture-crossing.mem";
+const RENAMED_REL   = "bags/lararium/ha.ka.ba/lares/api/pono/fixture-crossing.mem";
 
 const LIVE_BAG  = "lar:///ha.ka.ba/bags/working";
-const CANON_BAG = "lar:///ha.ka.ba/bags/lares";
+const CANON_BAG = "lar:///ha.ka.ba/bags/lararium";
 
 /** A refusal read off a PATH SEGMENT rather than off residency. The address itself carries `/docs/`, so the
  *  tell is the COMPLAINT — "names no `docs/` segment", or the invented `api/` twin — never the address. */
@@ -108,7 +108,7 @@ const PATH_COMPLAINT = /segment|\/api\//;
 
 function tree(tags = '"docs/pono/design", "lifecycle/standing"'): string {
   const root = mkdtempSync(join(tmpdir(), "lr-promote-"));
-  mkdirSync(join(root, "bags/lares/ha.ka.ba/lares/docs/pono"), { recursive: true });
+  mkdirSync(join(root, "bags/lararium/ha.ka.ba/lares/docs/pono"), { recursive: true });
   writeFileSync(join(root, SUBJECT_REL), carrier(SUBJECT_URI, tags));
   writeFileSync(join(root, POINTER_REL), pointer("ha.ka.ba/lares/docs/pono/fixture-pointer", SUBJECT_URI));
   return root;
@@ -444,7 +444,7 @@ describe("lares meme promote — the crossing moves residency, and the address h
     // gate this refused; under a residency gate the path says nothing either way.
     const root = mkdtempSync(join(tmpdir(), "lr-promote-api-"));
     try {
-      mkdirSync(join(root, "bags/lares/ha.ka.ba/lares/api/pono"), { recursive: true });
+      mkdirSync(join(root, "bags/lararium/ha.ka.ba/lares/api/pono"), { recursive: true });
       writeFileSync(join(root, RENAMED_REL), carrier(RENAMED_URI, '"lifecycle/standing"'));
       const title = `lar:///${RENAMED_URI}`;
       const { seat, moves } = await seated({ residency: ledger([[LIVE_BAG, [title]]]) });

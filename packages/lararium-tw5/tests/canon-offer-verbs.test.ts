@@ -1,6 +1,6 @@
 /**
  * canon-offer-verbs.test — the daemon island's skins of the offering door (offering#/the-canon-offer), the reactors node and
- * browser both register. One rig: a working layer (`wikis/lares/working`) over the canon bag (`bags/lares`), an offer table.
+ * browser both register. One rig: a working layer (`wikis/lararium/working`) over the canon bag (`bags/lararium`), an offer table.
  *
  * REDS:
  *   · `offer-make` from an unadmitted face lands a signed offer and moves no canon byte;
@@ -37,8 +37,8 @@ test("plane entries bound empty and many answers with a checked continuation", (
   expect(() => pagePlaneEntries(entries.slice(1), first.next)).toThrow(/plane-cursor-stale/);
 });
 
-const LARES = bagUri("lares");
-const WORKING = "lar:///ha.ka.ba/wikis/lares/working";
+const CANON = bagUri("lararium");
+const WORKING = "lar:///ha.ka.ba/wikis/lararium/working";
 const T = "lar:///ha.ka.ba/lares/docs/pono/offered";
 /** The Nexus is a charter's AID. */
 let NEXUS: string;
@@ -59,9 +59,9 @@ async function atom(fill: number): Promise<OfferSigner> {
 async function rig() {
   const repo = new Repo({ network: [] });
   const composite = new CompositeStore();
-  const canon = new AutomergeDocStore(repo.create(emptyLarDoc()), LARES);
+  const canon = new AutomergeDocStore(repo.create(emptyLarDoc()), CANON);
   const working = new AutomergeDocStore(repo.create(emptyLarDoc()), WORKING);
-  composite.addLayer({ bagId: LARES, store: canon, writable: true, defaultWritable: false });
+  composite.addLayer({ bagId: CANON, store: canon, writable: true, defaultWritable: false });
   composite.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });
   await canon.put({ tiddler: { title: T, text: "canon says" } }, hand);
   const base = carrierHashOf((await canon.get(T))!.tiddler as Record<string, unknown>);
@@ -87,11 +87,11 @@ describe("the offer verbs", () => {
     try {
       const h1 = await atom(41);
       const canonHeads = r.canon.headsNow();
-      const made = await makeOfferMakeReactor(r.opts(await strangerHand("joined-without-admission"), h1))({ bag: "lares", titles: [T] }, ctxOf(r.composite));
+      const made = await makeOfferMakeReactor(r.opts(await strangerHand("joined-without-admission"), h1))({ bag: "lararium", titles: [T] }, ctxOf(r.composite));
       expect(made).toMatchObject({ ok: true, landed: true, nexus: NEXUS });
       expect(r.canon.headsNow()).toEqual(canonHeads);
       const cid = String(made["cid"]);
-      const listed = await makeOfferListReactor(r.opts(undefined, h1))({ bag: "lares" }, ctxOf(r.composite));
+      const listed = await makeOfferListReactor(r.opts(undefined, h1))({ bag: "lararium" }, ctxOf(r.composite));
       expect(listed).toMatchObject({ source: "nexus-offer-table", grain: "list", count: 1, next: null });
       expect(String(listed["has"])).toMatch(/^<<~ has /);
       expect((listed["offers"] as Array<{ cid: string; records: Array<{ freshness: string }> }>)[0]).toMatchObject({ cid, records: [{ freshness: "base-holds" }] });
@@ -109,9 +109,9 @@ describe("the offer verbs", () => {
   test("RED: a cap/** title refuses as data; a faceless floor refuses waking-floor", async () => {
     const r = await rig();
     try {
-      const out = await makeOfferMakeReactor(r.opts(undefined, await atom(41)))({ bag: "lares", titles: ["lar:///ha.ka.ba/bags/daemon/cap/x"] }, ctxOf(r.composite));
+      const out = await makeOfferMakeReactor(r.opts(undefined, await atom(41)))({ bag: "lararium", titles: ["lar:///ha.ka.ba/bags/daemon/cap/x"] }, ctxOf(r.composite));
       expect(out).toMatchObject({ ok: false, refusal: "offer-withheld-title" });
-      expect(await reasonOf(() => makeOfferMakeReactor(r.opts(undefined, null))({ bag: "lares", titles: [T] }, ctxOf(r.composite)))).toBe("waking-floor");
+      expect(await reasonOf(() => makeOfferMakeReactor(r.opts(undefined, null))({ bag: "lararium", titles: [T] }, ctxOf(r.composite)))).toBe("waking-floor");
     } finally { await r.repo.shutdown(); }
   });
 
@@ -121,7 +121,7 @@ describe("the offer verbs", () => {
       try {
         const shore = host === "node" ? NEXUS : null;
         const named = host === "browser" ? { nexus: NEXUS } : {};
-        const made = await makeOfferMakeReactor(r.opts(undefined, await atom(41), shore))({ bag: "lares", titles: [T], ...named }, ctxOf(r.composite));
+        const made = await makeOfferMakeReactor(r.opts(undefined, await atom(41), shore))({ bag: "lararium", titles: [T], ...named }, ctxOf(r.composite));
         const shown = await makeOfferShowReactor(r.opts(undefined, await atom(41), shore))({ cid: made["cid"], ...named }, ctxOf(r.composite));
         return { made, shown, text: (await r.canon.get(T))?.tiddler.text };
       } finally { await r.repo.shutdown(); }
@@ -130,8 +130,8 @@ describe("the offer verbs", () => {
     // CONTROL: a page naming a Nexus other than the charter's refuses by name; naming none where no charter stands refuses too.
     const r = await rig();
     try {
-      expect(await makeOfferMakeReactor(r.opts(undefined, await atom(41)))({ bag: "lares", titles: [T], nexus: "nexus-other" }, ctxOf(r.composite))).toMatchObject({ ok: false, refusal: "offer-foreign-nexus" });
-      expect(await makeOfferMakeReactor(r.opts(undefined, await atom(41), null))({ bag: "lares", titles: [T] }, ctxOf(r.composite))).toMatchObject({ ok: false, refusal: "offer-no-nexus" });
+      expect(await makeOfferMakeReactor(r.opts(undefined, await atom(41)))({ bag: "lararium", titles: [T], nexus: "nexus-other" }, ctxOf(r.composite))).toMatchObject({ ok: false, refusal: "offer-foreign-nexus" });
+      expect(await makeOfferMakeReactor(r.opts(undefined, await atom(41), null))({ bag: "lararium", titles: [T] }, ctxOf(r.composite))).toMatchObject({ ok: false, refusal: "offer-no-nexus" });
     } finally { await r.repo.shutdown(); }
   });
 });

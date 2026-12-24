@@ -21,7 +21,7 @@ import { envValue, surfaceEnvPath } from "../surface-env.js";
 import { mainCloneOf } from "../main-clone.js";
 export { mainCloneOf };
 
-export const CARRIER = "bags/lares/ha.ka.ba/lares/cli/reality-tunnel.mem";
+export const CARRIER = "bags/lararium/ha.ka.ba/lares/cli/reality-tunnel.mem";
 export const RULE_MARKER = "<!-- written by lares";
 export const SCOUT_MARKER = "# projected by";
 

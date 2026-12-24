@@ -104,7 +104,7 @@ async function stageFounded({ older = false, checkout = false } = {}): Promise<S
   if (older) await ageGenesis(genesisDir);
   if (checkout) {
     writeFileSync(join(root, "pnpm-workspace.yaml"), "");
-    for (const file of ["meta.mem", "carriage.bag.reads.mem"]) cpSync(join(SHIPPED, "..", "bags", "lares", file), join(root, "bags", "lares", file));
+    for (const file of ["meta.mem", "carriage.bag.reads.mem"]) cpSync(join(SHIPPED, "..", "bags", "lararium", file), join(root, "bags", "lararium", file));
   }
   leaving.push(async () => { rmSync(root, { recursive: true, force: true }); });
   await withLarRoot(root, () => direct(runInit)({ storageDir, genesisDir, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } }));
@@ -222,7 +222,7 @@ async function promoteModule(at: Staged, vessel: NodeVesselResult, slug: string,
 describe("the forge wiki's own engine runs the passes its pointer names, on a real vessel", () => {
   test("F1 RED: the house, trunk and bench facts laid through the door land the raise page and the bench's proposal", async () => {
     const at = await stageFounded();
-    const first = await composeLit(at, "lares");
+    const first = await composeLit(at, "lararium");
     const minted = await askVerb(at, first.vessel, "init-wiki", { slug: "forge" });
     expect(minted["status"], `the face mints forge: ${JSON.stringify(minted).slice(0, 400)}`).toBe("done");
     await first.down();
@@ -246,7 +246,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
   test("F2 RED: the mount and a door list one set for a wiki, its floor plugin, its offering and its promoted module in it, and a second wiki lists neither", async () => {
     const OFFERED = "$:/plugins/probe/offered", MODULE = "$:/probe/promoted-operator";
     const at = await stageFounded();
-    const first = await composeLit(at, "lares");
+    const first = await composeLit(at, "lararium");
     for (const slug of ["workshop", "notes"]) expect((await askVerb(at, first.vessel, "init-wiki", { slug }))["status"], `the face mints ${slug}`).toBe("done");
 
     // AN OFFERING, announced on the publication board and named by the workshop's recipe alone, written before the workshop opens:
@@ -298,7 +298,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
 
   test("F3 RED: a house founded on an older engine, before the forge had a plugin, opens the forge with it by its mount and by a door", async () => {
     const at = await stageFounded({ older: true });
-    const first = await composeLit(at, "lares");
+    const first = await composeLit(at, "lararium");
     expect((await askVerb(at, first.vessel, "init-wiki", { slug: "forge" }))["status"], "the face mints forge").toBe("done");
     await first.down();
     // A raise: the image's genesis moves to the shipped one, and the next boot follows it.
@@ -320,7 +320,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
 
   test("F4 RED: one approval and one boot give one run of a startup module, with the wiki read by its mount and then by a door", async () => {
     const at = await stageFounded();
-    const first = await composeLit(at, "lares");
+    const first = await composeLit(at, "lararium");
     expect((await askVerb(at, first.vessel, "init-wiki", { slug: "workshop" }))["status"], "the face mints workshop").toBe("done");
     await first.down();
     const approving = await composeLit(at, "workshop");
@@ -357,7 +357,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     const first = await composeLit(at, "lararium");
     expect((await askVerb(at, first.vessel, "init-wiki", { slug: "workshop" }))["status"], "the face mints workshop").toBe("done");
     // A wiki nobody wrote in holds no layer yet, and its first read answers.
-    expect((await askVerb(at, first.vessel, "tiddler-get", { recipe: "lares", title: "Nowhere" }))["status"]).toBe("done");
+    expect((await askVerb(at, first.vessel, "tiddler-get", { recipe: "lararium", title: "Nowhere" }))["status"]).toBe("done");
     await first.down();
 
     const engines: string[] = [];
@@ -370,12 +370,12 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
       return answer["errorMessage"] ?? outputOf(answer);
     };
     for (const seat of [true, false]) {
-      const title = `lar:///ha.ka.ba/probe/by-${seat ? "seat" : "hand"}`, own = { recipe: "workshop", bag: "workshop", title }, house = { recipe: "workshop", bag: "lares", title };
+      const title = `lar:///ha.ka.ba/probe/by-${seat ? "seat" : "hand"}`, own = { recipe: "workshop", bag: "workshop", title }, house = { recipe: "workshop", bag: "lararium", title };
       expect(await ask("tiddler-put", { ...own, text: "x", create: true }, seat)).toMatchObject({ decision: "put", bag: wikiBagUri("workshop") });
       expect(await ask("tiddler-get", { recipe: "workshop", title }, seat)).toMatchObject({ tiddler: { fields: { text: "x" } } });
-      expect(await ask("tiddler-put", { ...house, text: "x", create: true }, seat)).toMatch(/bags\/lares" holds no writable layer/);
-      expect(await ask("tiddler-delete", house, seat)).toMatch(/bags\/lares" holds no writable layer/);
-      expect(await ask("tiddler-get", house, seat)).toMatchObject({ bag: wikiBagUri("lares"), floor: true, tiddler: null });
+      expect(await ask("tiddler-put", { ...house, text: "x", create: true }, seat)).toMatch(/bags\/lararium" holds no writable layer/);
+      expect(await ask("tiddler-delete", house, seat)).toMatch(/bags\/lararium" holds no writable layer/);
+      expect(await ask("tiddler-get", house, seat)).toMatchObject({ bag: wikiBagUri("lararium"), floor: true, tiddler: null });
     }
     expect(engines, engines.join("\n")).toHaveLength(1);
   }, 300_000);
@@ -397,11 +397,11 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
   };
 
   test("F6 RED: on a fresh house a face's very first write lands in each kind of ordinary wiki", async () => {
-    const { at, vessel, put } = await freshHouse("lares"), title = "lar:///ha.ka.ba/probe/first-line";
+    const { at, vessel, put } = await freshHouse("lararium"), title = "lar:///ha.ka.ba/probe/first-line";
     expect(await put("lararium", title), "one the house ships").toMatchObject({ decision: "put" });
     expect((await askVerb(at, vessel, "init-wiki", { slug: "workshop" }))["status"]).toBe("done");
     expect(await put("workshop", title), "one this face mints").toMatchObject({ decision: "put" });
-    expect(await put("lares", title), "its home").toMatchObject({ decision: "put" });
+    expect(await put("lararium", title), "its home").toMatchObject({ decision: "put" });
   }, 300_000);
 
   test("F7 RED: the first line written into a wiki somebody watches lands in the island that stands, the watch hears it, and the next one lands too", async () => {
@@ -410,16 +410,16 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     leaving.push(async () => { untap(); });
     const { ask, put } = await freshHouse("lararium");
     const first = "lar:///ha.ka.ba/probe/first-line", next = "lar:///ha.ka.ba/probe/next-line";
-    const watching = ask("filter-watch", { recipe: "lares", filter: "[prefix[lar:///ha.ka.ba/probe/]]", fields: "text" });
+    const watching = ask("filter-watch", { recipe: "lararium", filter: "[prefix[lar:///ha.ka.ba/probe/]]", fields: "text" });
     let ended: unknown;
     void watching.then((said) => { ended = said; });
-    const listed = async () => (await ask("wiki-filter", { recipe: "lares", filter: "[prefix[$:/state/lares/watch/]]" }) as { total?: number }).total;
+    const listed = async () => (await ask("wiki-filter", { recipe: "lararium", filter: "[prefix[$:/state/lares/watch/]]" }) as { total?: number }).total;
     while (await listed() !== 1 && ended === undefined) await new Promise((resolve) => setTimeout(resolve, 50));
     expect(ended, "the watch listens").toBeUndefined();
-    expect(await put("lares", first)).toMatchObject({ decision: "put", bag: wikiSlotUri("lares", "working"), rested: true, filed: true });
+    expect(await put("lararium", first)).toMatchObject({ decision: "put", bag: wikiSlotUri("lararium", "working"), rested: true, filed: true });
     expect(await watching).toMatchObject({ band: "changed", titles: [first], entries: [{ title: first, fields: { text: "x" } }] });
-    expect(await put("lares", next)).toMatchObject({ decision: "put" });
-    expect(await ask("tiddler-get", { recipe: "lares", title: first })).toMatchObject({ tiddler: { fields: { text: "x" } } });
+    expect(await put("lararium", next)).toMatchObject({ decision: "put" });
+    expect(await ask("tiddler-get", { recipe: "lararium", title: first })).toMatchObject({ tiddler: { fields: { text: "x" } } });
     expect(booted, booted.join("\n")).toHaveLength(1);
   }, 120_000);
 
@@ -431,7 +431,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     const { ask } = await litDoor(at, "lararium"), filter = "[prefix[lar:///ha.ka.ba/probe/]]";
     expect(await ask("wiki-filter", { recipe: "workshop", filter })).toMatchObject({ titles: [title] });
     expect(await ask("wiki-filter", { recipe: "lararium", filter })).toMatchObject({ titles: [title] });
-    for (const recipe of ["lares", "blank"]) expect(await ask("wiki-filter", { recipe, filter })).toMatchObject({ titles: [] });
+    for (const recipe of ["lararium", "blank"]) expect(await ask("wiki-filter", { recipe, filter })).toMatchObject({ titles: [] });
     expect(await ask("wiki-act", { wiki: "workshop", verb: "layers-join", args: {} }), "no door names the vessel's own act").toMatch(/no handler for "layers-join"/);
   }, 300_000);
 });

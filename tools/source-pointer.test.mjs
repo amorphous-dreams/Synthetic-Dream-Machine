@@ -37,8 +37,8 @@ test('an edge whose body carries a bearing arrow still yields its target', () =>
 
 test('each tracked path reads one kind by rule', () => {
   const kinds = {
-    'bags/lares/ha.ka.ba/lares/api/x.mem': 'carrier',
-    'wikis/lares/ha.ka.ba/lares/docs/y.mem': 'carrier',
+    'bags/lararium/ha.ka.ba/lares/api/x.mem': 'carrier',
+    'wikis/lararium/ha.ka.ba/lares/docs/y.mem': 'carrier',
     'packages/lararium-tw5/tiddlers/z.tid': 'tiddler',
     'bags/sdm/ha.ka.ba/sdm/procedures/p.css.meta': 'sidecar',
     'packages/a/tests/fixtures/f.mem': 'fixture',
@@ -183,8 +183,8 @@ test('exemptions retain named paths and expose stale entries without a gate', ()
 
 test('the report names stale exemptions and unclassified paths without failing', () => {
   const root = tree({
-    'bags/lares/ha.ka.ba/lares/docs/pono/molt-census.mem': '```census-exempt\nmissing | old entry\n```',
-    'bags/lares/one.mem': codeMeme('packages/a/src/one.ts'),
+    'bags/lararium/ha.ka.ba/lares/docs/pono/molt-census.mem': '```census-exempt\nmissing | old entry\n```',
+    'bags/lararium/one.mem': codeMeme('packages/a/src/one.ts'),
     'packages/a/src/one.ts': 'export const one = 1;',
     'unknown.xyz': 'x',
   });

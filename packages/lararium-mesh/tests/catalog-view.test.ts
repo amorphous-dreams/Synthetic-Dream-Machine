@@ -222,7 +222,7 @@ describe("the catalog splits by face (U1)", () => {
   });
 
   test("NONSENSE — the classifier: floor entries name public, signed infrastructure alone; everything else routes D", () => {
-    for (const t of [CATALOG_DOC_URI, FLOOR_DOC_URI, CROSSROADS_DOC_URI, catalogCorpusEntryUri("x"), bagUri("lares"), bagUri("lararium"),
+    for (const t of [CATALOG_DOC_URI, FLOOR_DOC_URI, CROSSROADS_DOC_URI, catalogCorpusEntryUri("x"), bagUri("lararium"),
       bagUri("daemon"), recipeUri("catalog", "daemon"), `${bagUri("realm")}/realm-id`, wikiDraftDocKey("w", `0x${"cd".repeat(32)}` as never)]) {
       expect([t, catalogEntryHalf(t)]).toEqual([t, "floor"]);
     }
@@ -352,7 +352,7 @@ describe("a vessel that wears no face boots no user wiki", () => {
   });
   test("controls: a worn face, a floor entry's wiki and a public bag's wiki wait for nothing", () => {
     expect(facelessWikiWaits({ wikiId: "floor-user", source: "boot-arg", wikiBagId: user, faceWorn: true, catalog })).toBeNull();
-    expect(facelessWikiWaits({ wikiId: "lares", source: "boot-arg", wikiBagId: bagUri("lares"), faceWorn: false, catalog })).toBeNull();
+    expect(facelessWikiWaits({ wikiId: "lararium", source: "boot-arg", wikiBagId: bagUri("lararium"), faceWorn: false, catalog })).toBeNull();
     expect(facelessWikiWaits({ wikiId: FLOOR_WIKI, source: "boot-arg", wikiBagId: recipeHostFacets(FLOOR_WIKI).wikiBagId, faceWorn: false, catalog }), "the floor wiki waits for no face").toBeNull();
     expect(facelessWikiWaits({ wikiId: "shelf", source: "boot-arg", wikiBagId: pub, faceWorn: false, catalog })).toBeNull();
   });
@@ -367,7 +367,7 @@ describe("house canon takes no entry in any face's catalog (cap-tier.mem, house 
     const a = await faceA, b = await faceB;
     seated(() => {
       const viewA = makeCatalogView(floor, a);
-      for (const slug of ["sdm", "elyncia", "elyncia-referee", "lares", "lararium"]) {
+      for (const slug of ["sdm", "elyncia", "elyncia-referee", "lararium"]) {
         const canon = bagUri(slug);
         expect(catalogEntryHalf(canon)).toBe("floor");
         viewA.change((doc) => { doc.tiddlers[canon] = entry(canon, `automerge:${slug}`); });
@@ -391,7 +391,7 @@ describe("house canon takes no entry in any face's catalog (cap-tier.mem, house 
 
   test("CONTROL — unseated, sdm is an ordinary bag title and rests on the face", () => {
     expect(catalogEntryHalf(bagUri("sdm"))).toBe("face");
-    expect(catalogEntryHalf(bagUri("lares"))).toBe("floor");
+    expect(catalogEntryHalf(bagUri("lararium"))).toBe("floor");
   });
 
   test("RED VEIL — a wiki the vessel itself minted at its floor (`face-reach = vessel-only`) mounts with no face; a face-sealed one still waits", () => {

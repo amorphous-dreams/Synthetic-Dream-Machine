@@ -23,7 +23,7 @@ import { join } from "path";
 const REPO = process.env["REPO"] ?? process.cwd();
 const { carrierFiles } = await distCarrierFiles(REPO, "frame-parity");
 
-const SPEC = join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/memetic-wikitext-framing.mem");
+const SPEC = join(REPO, "bags/lararium/ha.ka.ba/lares/api/pono/memetic-wikitext-framing.mem");
 
 /** Lines of the control-set table: `|`&#x000N;` |MARK |slots |carries |`. */
 const LINE = /^\|`(&#x[0-9A-Fa-f]{4};)`\s*\|([A-Za-z₂]+)\s*\|([^|]*)\|/gm;

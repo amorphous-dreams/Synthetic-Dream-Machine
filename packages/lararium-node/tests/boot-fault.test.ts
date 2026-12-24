@@ -12,7 +12,7 @@ const skew = new Error("[vessel-host] fault: tag for enum is not valid, found 7"
 
 /** The attestation a supervisor reads: the boot log text after its start offset. */
 const attest = (err: unknown): string =>
-  ["[lararium] booting wiki lares", ...bootFaultReport(err).lines, ""].join("\n");
+  ["[lararium] booting wiki lararium", ...bootFaultReport(err).lines, ""].join("\n");
 
 describe("boot-fault attestation", () => {
   it("a serde skew leads with ONE fatal: line naming the skew and its cure, and exits 75", () => {

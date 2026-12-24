@@ -2,7 +2,7 @@
  * carriage-carrier.test.ts — THE CARRIER CONTRACT: a faceless PLACE enters a Nexus by a contract its own
  * VESSEL key signs, and never enters the member set.
  *
- * The wall this answers (`bags/lares/ha.ka.ba/lares/docs/pono/heraldry.mem` #/the-herm-card): a Nexus knows
+ * The wall this answers (`bags/lararium/ha.ka.ba/lares/docs/pono/heraldry.mem` #/the-herm-card): a Nexus knows
  * exactly one way to seat a vessel and it runs through a persona root — `resolveContractIn` obtains the
  * accepts-carriage seal from a HELD persona seed or an out-of-band token from one, and a Herm holds neither
  * (`personaSlotCeiling("herm") === 0`). The refusal guards against conscripting a PERSON; a Herm is a place.

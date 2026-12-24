@@ -17,7 +17,7 @@ export const pinAt = (nexus: string, tag = 5): GateBundlePin => {
 /** The root's signed answer to `request`, whole with the hearth's dial, for the face `face` at its own Nexus. */
 export async function answerTo(s: { group: string; root: Pair; face: Chain }, request: FleetJoinRequest, secret: Uint8Array = ADDRESS_SECRET) {
   const { group, root, face } = s, { nexus } = face.scope;
-  const carriage = { gatePin: pinAt(nexus), canon: { "lar:///ha.ka.ba/bags/lares": "automerge:canon-lares" } };
+  const carriage = { gatePin: pinAt(nexus), canon: { "lar:///ha.ka.ba/bags/lararium": "automerge:canon-lares" } };
   const body = {
     nonce: request.nonce, atomKey: request.atomKey, personaGroup: group,
     edge: { kind: "device-admit", personaGroupId: group, deviceEdge: "synthetic", hearthTrueName: nexus },

@@ -40,7 +40,7 @@ function fixtureBulb(): BulbArtifact {
 }
 
 const PUBLIC_BAG  = "lar:///ha.ka.ba/bags/crossroads";
-const PRIVATE_BAG = "lar:///ha.ka.ba/bags/lares";
+const PRIVATE_BAG = "lar:///ha.ka.ba/bags/lararium";
 const pointer = (bagId: string, title: string, cid: string): CasReferenceEntry =>
   ({ title, bagId, record: { tiddler: { title, _is_skinny: "yes", textCid: cid } } });
 

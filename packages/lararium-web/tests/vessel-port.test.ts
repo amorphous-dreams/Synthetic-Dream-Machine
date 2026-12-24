@@ -55,10 +55,10 @@ test("RED: an ask crosses as public words and the page posts no answer; the cere
 test("a read resolves on its own reply, a refusal rejects with the vessel's named refusal, and a reply for no call goes nowhere", async () => {
   const { worker, sent, say } = fakeWorker();
   const port = standVesselPort(worker, {});
-  const inputs = port.mirrorInputs("lares");
+  const inputs = port.mirrorInputs("lararium");
   const join = port.joinOffer("{}");
   const [read, offer] = sent.map((s) => s.msg) as [Extract<PageToVessel, { t: "read:mirror-inputs" }>, Extract<PageToVessel, { t: "join:offer" }>];
-  expect(read).toMatchObject({ t: "read:mirror-inputs", surface: "lares" });
+  expect(read).toMatchObject({ t: "read:mirror-inputs", surface: "lararium" });
   expect(offer).toMatchObject({ t: "join:offer", text: "{}" });
   say({ t: "reply", callId: "nobody", ok: true, value: 1 });
   say({ t: "reply", callId: offer.callId, ok: false, error: { name: "BrowserFleetJoinRefused", message: "pending", refusal: "join-pending" } });
@@ -73,15 +73,15 @@ test("the page's acts cross as typed messages: a control event, a surface switch
   const { worker, sent } = fakeWorker();
   const port = standVesselPort(worker, {});
   const ev = { type: "lar:control-event", eventId: "e" } as never;
-  port.sendControlEvent("lares", ev);
+  port.sendControlEvent("lararium", ev);
   port.setActiveSurface("daemon");
-  expect(port.ports.place("lares", "b", { type: "port:open" })).toEqual({ ok: true });
+  expect(port.ports.place("lararium", "b", { type: "port:open" })).toEqual({ ok: true });
   port.ports.close("b");
   port.pageLife("hidden");
   expect(sent.map((s) => s.msg)).toEqual([
-    { t: "control-event", surface: "lares", ev },
+    { t: "control-event", surface: "lararium", ev },
     { t: "set-surface", surface: "daemon" },
-    { t: "port:place", surface: "lares", binding: "b", msg: { type: "port:open" } },
+    { t: "port:place", surface: "lararium", binding: "b", msg: { type: "port:open" } },
     { t: "port:close", binding: "b" },
     { t: "page:life", life: "hidden" },
   ]);

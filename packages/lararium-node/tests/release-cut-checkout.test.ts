@@ -24,7 +24,7 @@ afterEach(() => { files = []; for (const dir of dirs.splice(0)) rmSync(dir, { re
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), "release-checkout-")); dirs.push(root);
   const repoRoot = join(root, "checkout"), casDir = join(root, "release-cas");
-  const path = "bags/lares/ha.ka.ba/lares/ref/RFC-2119.mem";
+  const path = "bags/lararium/ha.ka.ba/lares/ref/RFC-2119.mem";
   mkdirSync(dirname(join(repoRoot, path)), { recursive: true });
   writeFileSync(join(repoRoot, path), carrier); files = [path];
   const prior = releaseFloor("prior");
@@ -52,7 +52,7 @@ describe("release cut shares the build and boot envelope", () => {
       expect(readCheckoutFloorMember(floorDir, member.cid)).toEqual(member.bytes);
     }
     expect(await resolveFloorWhole(release.manifestCid, async (cid) => readVerifiedCasBlobFromFs(cid, f.casDir), { required: [PLUGIN] })).toHaveProperty("offering");
-    expect(release).toMatchObject({ cut: ["lararium", "lares"], moved: ["lararium", "lares"] });
+    expect(release).toMatchObject({ cut: ["lararium"], moved: ["lararium"] });
   });
 
   test("a changed authored field moves its envelope; changing only engine leaves record members identical", async () => {
@@ -61,7 +61,7 @@ describe("release cut shares the build and boot envelope", () => {
     writeFileSync(join(f.repoRoot, f.path), carrier.replace("A reference meme.", "A changed reference meme."));
     const changed = cutGenesisFloor({ repoRoot: f.repoRoot, ...f.code });
     expect(changed.manifestCid).not.toBe(before.manifestCid);
-    expect(changed.bags.lares!.envelopes.map((b) => b.cid)).not.toEqual(before.bags.lares!.envelopes.map((b) => b.cid));
+    expect(changed.bags.lararium!.envelopes.map((b) => b.cid)).not.toEqual(before.bags.lararium!.envelopes.map((b) => b.cid));
     const recoded = cutGenesisFloor({ repoRoot: f.repoRoot, ...f.code, engine: "other-engine" });
     expect(recoded.manifestCid).not.toBe(changed.manifestCid);
     expect(floorCutMembers(recoded).envelopes).toEqual(floorCutMembers(changed).envelopes);

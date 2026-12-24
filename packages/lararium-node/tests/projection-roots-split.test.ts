@@ -38,22 +38,22 @@ function tree(...bags: string[]): { state: string; projections: string; canon: s
 
 describe("projectionRoots — the mirror root splits by origin", () => {
   test("a bag present in the canon source projects back to it, and its wiki beside it", () => {
-    const { projections, canon } = tree("lares", "elyncia");
+    const { projections, canon } = tree("lararium", "elyncia");
     const roots = projectionRoots({ projectionRoot: projections, canonBags: canon });
-    expect(roots.bagRoot("lares")).toBe(join(canon, "lares"));
+    expect(roots.bagRoot("lararium")).toBe(join(canon, "lararium"));
     expect(roots.bagRoot("elyncia")).toBe(join(canon, "elyncia"));
-    expect(roots.sourcedSlugs()).toEqual(["elyncia", "lares"]);
+    expect(roots.sourcedSlugs()).toEqual(["elyncia", "lararium"]);
   });
   test("a house bag with no source dir projects under the projections root, never the state root", () => {
-    const { state, projections, canon } = tree("lares");
+    const { state, projections, canon } = tree("lararium");
     const roots = projectionRoots({ projectionRoot: projections, canonBags: canon });
     expect(roots.bagRoot("notes")).toBe(join(projections, "bags", "notes"));
     expect(roots.bagRoot("notes").startsWith(join(state, "bags"))).toBe(false);
   });
   test("a canon source dir named for the TW5 docs library stands no bag: the slug rests reserved", () => {
-    const { projections, canon } = tree("lares", "tw5-docs");
+    const { projections, canon } = tree("lararium", "tw5-docs");
     const roots = projectionRoots({ projectionRoot: projections, canonBags: canon });
-    expect(roots.sourcedSlugs()).toEqual(["lares"]);
+    expect(roots.sourcedSlugs()).toEqual(["lararium"]);
     expect(roots.bagRoot("tw5-docs")).toBe(join(projections, "bags", "tw5-docs"));
   });
   test("a private plane stays under the projections root even where a source dir of its name stands", () => {
@@ -73,7 +73,7 @@ describe("projectionRoots — the mirror root splits by origin", () => {
     dir = mkdtempSync(join(tmpdir(), "proj-split-"));
     const roots = projectionRoots({ projectionRoot: join(dir, "projections"), canonBags: join(dir, "nowhere") });
     expect(roots.sourcedSlugs()).toEqual([]);
-    expect(roots.bagRoot("lares")).toBe(join(dir, "projections", "bags", "lares"));
+    expect(roots.bagRoot("lararium")).toBe(join(dir, "projections", "bags", "lararium"));
   });
 });
 

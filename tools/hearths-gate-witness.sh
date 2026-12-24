@@ -33,7 +33,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 REPO_ROOT="$(pwd)"
 GATE="$REPO_ROOT/tools/hearths-gate.mjs"
-LEDGER="bags/lares/ha.ka.ba/lares/docs/pono/hearths.mem"
+LEDGER="bags/lararium/ha.ka.ba/lares/docs/pono/hearths.mem"
 
 FAILED=0
 step() { printf '  %-62s' "$*"; }
@@ -233,7 +233,7 @@ else bad "refused for the wrong reason"; sed 's/^/      /' "$WORK/out.txt" | hea
 # and the ledger's own law demands that entry BEFORE the hand starts. These vectors read a fixture where a
 # hearth claims the docs ground (the natural claim to make), because the live fence claims it today by
 # nobody and a vector over that proves only the accident.
-sed 's|^  "packages/lares-cli/src/commands/persona.ts",|  "packages/lares-cli/src/commands/persona.ts",\n  "bags/lares/ha.ka.ba/lares/docs/pono/**",|' \
+sed 's|^  "packages/lares-cli/src/commands/persona.ts",|  "packages/lares-cli/src/commands/persona.ts",\n  "bags/lararium/ha.ka.ba/lares/docs/pono/**",|' \
   "$WORK/fixture-ledger.mem" > "$WORK/claimed-ledger.mem"
 use_ledger "$WORK/claimed-ledger.mem"
 
@@ -250,7 +250,7 @@ else bad "the ledger refused the hand its own law sends to it — the carve-out 
 use_ledger "$WORK/claimed-ledger.mem"
 
 step "CONTROL: the carve-out frees the LEDGER ALONE — a sibling under the same glob still refuses"
-stage "bags/lares/ha.ka.ba/lares/docs/pono/otakiage.mem"
+stage "bags/lararium/ha.ka.ba/lares/docs/pono/otakiage.mem"
 printf 'lar:///a.b.c — a neighbour\n\nClaude-Session: https://claude.ai/code/session_SECONDHEARTHWRITES\n' | attempt
 if [ $? -eq 0 ]; then bad "the carve-out widened past the ledger — every docs/pono path now passes"
 elif grep -q "REFUSED" "$WORK/out.txt"; then ok

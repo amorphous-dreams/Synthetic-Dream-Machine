@@ -9,12 +9,12 @@
  *   pack.json                  two foreign-titled tiddlers
  *
  *   ENTER   server: the wiki folder's `tiddlers/` (`$tw.loadTiddlersFromPath` reads them at boot)
- *           island: `lares ingest source=<dir> to=lar:///ha.ka.ba/bags/lares apply=true yes=true`, from a
+ *           island: `lares ingest source=<dir> to=lar:///ha.ka.ba/bags/lararium apply=true yes=true`, from a
  *                   holding directory BESIDE the bag's mirror (`<root>/bags/parity-in/…`)
  *   LEAVE   server: `tiddlywiki --savewikifolder` — the same `generateTiddlerFileInfo` +
  *                   `saveTiddlerToFileSync` law the filesystem adaptor writes through, under a
  *                   real `$:/config/FileSystemPaths` carrying the loci rule
- *           island: the projector into `<root>/bags/lares/…`, where no file stood
+ *           island: the projector into `<root>/bags/lararium/…`, where no file stood
  *
  * THE SOURCE ENTERS BESIDE THE MIRROR, NEVER INSIDE IT. A projection of an unchanged carrier writes
  * nothing: a file a hand laid in the mirror says what its records say, so the island leaves its bytes as
@@ -39,7 +39,7 @@ import { bootForkServer, forkMissing, layWikiFolder, runFork, REPO_ROOT, type Fo
 const CLI_BIN   = join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js");
 const NODE_MAIN = join(REPO_ROOT, "packages/lararium-node/dist/src/main.js");
 
-const BAG_URI  = "lar:///ha.ka.ba/bags/lares";
+const BAG_URI  = "lar:///ha.ka.ba/bags/lararium";
 const REL_DIR  = "ha.ka.ba/lares/parity";
 const NOTE_URI = `lar:///${REL_DIR}/note`;
 const PHOTO_URI = `lar:///${REL_DIR}/photo`;
@@ -101,7 +101,7 @@ function laySource(dir: string): void {
 
 let lar: LarInstance;
 let fork: ForkServer;
-let islandDir = "";     // <root>/bags/lares/ha.ka.ba/lares/parity — the PROJECTION (the island wrote every file here)
+let islandDir = "";     // <root>/bags/lararium/ha.ka.ba/lares/parity — the PROJECTION (the island wrote every file here)
 let islandIn = "";      // <root>/bags/parity-in/ha.ka.ba/lares/parity — the SOURCE the island's door read
 let serverOut = "";     // <fork root>/out/tiddlers/ha.ka.ba/lares/parity
 let serverPaths: Record<string, string> = {};
@@ -127,7 +127,7 @@ describe.skipIf(gaps.length > 0)("★ NON-MEME PARITY — one file, two doors, o
 
     // ── the island door ───────────────────────────────────────────────────────────────────────
     lar = await targetInstance();
-    islandDir = join(lar.root, "bags/lares", REL_DIR);
+    islandDir = join(lar.root, "bags/lararium", REL_DIR);
     islandIn = join(lar.root, "bags/parity-in", REL_DIR);
     laySource(islandIn);
     const r = await lar.cli(["ingest", `source=${islandIn}`, `to=${BAG_URI}`, "apply=true", "yes=true", "json=true"]);
@@ -283,7 +283,7 @@ describe.skipIf(gaps.length > 0)("★ NON-MEME PARITY — one file, two doors, o
   test("NAMED: the server explodes the pack into per-member .tid files; the island keeps it packed", () => {
     for (const t of PACK_MEMBERS) {
       expect(existsSync(join(serverOut, "../../..", `${t}.tid`)), `server: tiddlers/${t}.tid`).toBe(true);
-      expect(walk(join(lar.root, "bags/lares")).some((f) => f.endsWith(`${t}.tid`)), `island: ${t}.tid must not exist`).toBe(false);
+      expect(walk(join(lar.root, "bags/lararium")).some((f) => f.endsWith(`${t}.tid`)), `island: ${t}.tid must not exist`).toBe(false);
     }
     // The pack owns no file under the mirror: its members ride records, and REPACK re-renders it whole.
     expect(existsSync(join(islandDir, "pack.json")), "a pack never projects back").toBe(false);

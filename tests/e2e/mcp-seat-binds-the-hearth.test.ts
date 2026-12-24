@@ -189,16 +189,16 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
   test("a put and a get that speak `recipe` through the seat refuse with the whole call as an address, and the put as printed lands its words", async () => {
     // Commands come from the herm, whose founded floor trails the checkout; the checkout's own two cards seat there.
     for (const card of ["engine.record.puts", "engine.record.reads"]) {
-      const seated = await lar.cli(["put", `title=herm:lar:///${card}`, `file=${join(REPO_ROOT, `bags/lares/${card}.mem`)}`, "json=true"]);
+      const seated = await lar.cli(["put", `title=herm:lar:///${card}`, `file=${join(REPO_ROOT, `bags/lararium/${card}.mem`)}`, "json=true"]);
       expect(seated.code, seated.stderr).toBe(0);
     }
     const words = "it's \"kept\"\n`whole`\n";
-    const address = "lar://lares/#Seat%20page";
+    const address = "lar://lararium/#Seat%20page";
     const said = await speak(entry, harnessEnv(entry.env), [
-      { name: "put", arguments: { title: "Seat page", recipe: "lares", text: words, fields: { mood: "dry" } } },
+      { name: "put", arguments: { title: "Seat page", recipe: "lararium", text: words, fields: { mood: "dry" } } },
       { name: "get", arguments: { title: address } },
       { name: "put", arguments: { title: address, text: words, fields: { mood: "dry" } } },
-      { name: "get", arguments: { title: "Seat page", recipe: "lares" } },
+      { name: "get", arguments: { title: "Seat page", recipe: "lararium" } },
       // A record within one page answers whole with no range named; the staged floor's `aperture` skins no seat yet (see the owed leg below).
       { name: "get", arguments: { title: address } },
     ]);
@@ -212,7 +212,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     expect(refusal(0)).toContain(`put(title="${address}", text=${JSON.stringify(words)}, fields={"mood":"dry"})`);
     expect(payload(said.results[1])["tiddler"], "the refused put landed nothing").toBeNull();
     expect(payload(said.results[2])["decision"]).toBe("put");
-    expect(refusal(3)).toContain(`get(title="lares:lar:///#Seat%20page")`);
+    expect(refusal(3)).toContain(`get(title="lararium:lar:///#Seat%20page")`);
     expect(JSON.stringify(payload(said.results[4]))).toContain(JSON.stringify(words).slice(1, -1));
   }, 120_000);
 

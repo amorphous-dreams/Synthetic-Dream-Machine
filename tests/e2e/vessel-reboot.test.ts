@@ -25,8 +25,8 @@ const NODE_CWD  = join(REPO_ROOT, "packages/lararium-node");
 // The WHOLE corpus — the live failure rode a 1,464-record store while a
 // single-meme reboot passed; the vector must carry the real load.
 // `@` marks a SURFACE (the bag); the content tree inside it reads bare.
-const CORPUS    = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares");
-const LARES_URI = "lar:///ha.ka.ba/wikis/lares/working";
+const CORPUS    = join(REPO_ROOT, "bags/lararium/ha.ka.ba/lares");
+const LARES_URI = "lar:///ha.ka.ba/wikis/lararium/working";
 /** How many reads run at once. */
 const READERS = 8;
 
@@ -77,7 +77,7 @@ async function readBack(uris: readonly string[]): Promise<Map<string, string>> {
     const reader = async (): Promise<void> => {
       while (next < uris.length) {
         const uri = uris[next++]!;
-        const given = parseArgs(["get", `title=${wikiTitle("lares", uri)}`, "meme=true", "aperture=arc", "mu=!0", "json=true"]);
+        const given = parseArgs(["get", `title=${wikiTitle("lararium", uri)}`, "meme=true", "aperture=arc", "mu=!0", "json=true"]);
         const { plan } = await callPlan(given);
         const answer = await tryDoor(given, plan);
         const text = answer.ok ? (answer.output["meme"] as { text?: unknown } | undefined)?.text : undefined;

@@ -69,7 +69,7 @@ DEFAULT_SEED = 0x51611
 CARRIERS = ("kumulipo-liliuokalani.mem", "kumulipo-beckwith.mem")
 
 #: The real library shelf (relative to the repo root) and the fixtures home.
-LIBRARY_DIR = os.path.join("bags", "@lares", "ha.ka.ba", "lares", "library",
+LIBRARY_DIR = os.path.join("bags", "lararium", "ha.ka.ba", "lares", "library",
                            "hawaii", "kumulipo")
 # fixtures/ stays in the parent scripts/ dir (shared with the core suites),
 # one level up from this testbeds/ home

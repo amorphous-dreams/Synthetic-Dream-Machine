@@ -537,16 +537,16 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
   });
   // A FAILED CARRIER IN DOWN: one shore flush cures what the census names, so the down flushes once and reads again.
   test("sh: RED down-flushes-a-failed-carrier: a census naming a failed carrier flushes the shores once and reads again; a cured census stops, an uncured one refuses naming the flush's cause", async () => {
-    const CARRIER = "carrier  failed  lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm  bag lares  island wiki";
-    const base = { ...AI, FAKE_RUNNING_ID: "cid", FAKE_LEI_SHOW: leiOf(standingLei), FAKE_CENSUS_OUTPUT: CARRIER, FAKE_CENSUS_RC: "3", FAKE_SHORE_FLUSH: "wiki:lares: wrote 1 owed carrier(s) (1 file write(s)); 0 unwritten" };
+    const CARRIER = "carrier  failed  lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm  bag lararium  island wiki";
+    const base = { ...AI, FAKE_RUNNING_ID: "cid", FAKE_LEI_SHOW: leiOf(standingLei), FAKE_CENSUS_OUTPUT: CARRIER, FAKE_CENSUS_RC: "3", FAKE_SHORE_FLUSH: "wiki:lararium: wrote 1 owed carrier(s) (1 file write(s)); 0 unwritten" };
     const down = (env) => run(SH, ["down"], { checkout: "clean", env: { ...base, ...env }, rawSeat: true });
     const cured = await down({ FAKE_CENSUS_AFTER_FLUSH: "census: clean — no save waits in memory, and no carrier's reconcile failed" });
     assert.equal(cured.status, 0, cured.stderr);
     assert.match(cured.calls, / down --remove-orphans| stop lares/, cured.calls);
     assert.ok(cured.calls.indexOf("shore flush") < cured.calls.lastIndexOf("vessel census json=false"), cured.calls);
-    assert.match(cured.stderr, /the shores flush once, then the census reads again\n {2}wiki:lares: wrote 1 owed carrier\(s\)/);
+    assert.match(cured.stderr, /the shores flush once, then the census reads again\n {2}wiki:lararium: wrote 1 owed carrier\(s\)/);
     assert.doesNotMatch(cured.stderr, /down refuses/);
-    const uncured = await down({ FAKE_SHORE_FLUSH: "wiki:lares: wrote 0 owed carrier(s) (0 file write(s)); 1 unwritten\n  failed lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm: EACCES", FAKE_SHORE_FLUSH_RC: "4" });
+    const uncured = await down({ FAKE_SHORE_FLUSH: "wiki:lararium: wrote 0 owed carrier(s) (0 file write(s)); 1 unwritten\n  failed lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm: EACCES", FAKE_SHORE_FLUSH_RC: "4" });
     assert.equal(uncured.status, 2, uncured.stderr);
     assert.doesNotMatch(uncured.calls, / down --remove-orphans| stop lares/, uncured.calls);
     assert.equal(uncured.calls.split("shore flush").length - 1, 1, "the flush runs once per down");

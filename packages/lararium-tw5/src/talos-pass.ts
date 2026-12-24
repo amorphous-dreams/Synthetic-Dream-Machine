@@ -233,7 +233,7 @@ export function talosPass(wiki: TalosWiki): void {
 // re-reads, never re-runs. ONE WRITER PER CREST (talos.crest.reads-one-record): the pass writes a crest once, where none stands;
 // the land hand answers on it; the burn (talos-burn.ts) only removes it whole.
 
-/** Talos's shrine: its root stands as canon in the lares bag, its act streams land live in the forge wiki. */
+/** Talos's shrine: its root stands as canon in the lararium bag, its act streams land live in the forge wiki. */
 export const TALOS_SHRINE = "lar:///ha.ka.ba/shrine/sprite/talos";
 /** Where crest msgs rest: `<root><key>`, a stream of Talos's shrine, the key hashing msg-from, caused-by and msg-to. */
 export const CREST = `${TALOS_SHRINE}/crest-`;
