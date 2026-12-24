@@ -5,6 +5,10 @@ import { verifyBcc } from "@lararium/memetic-frame";
 import { evaluateMeme, readMeme, wikiMemeSink } from "../src/place-meme.js";
 import { CANON, DAEMON, MEME, SECRET, historyRig, memeText, reader, rig, type Answer, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
+import { doorOver, everywhere } from "./door-rig.js";
+import { seatShore } from "../src/island-recipe.js";
+import { KILO_POINTER } from "../src/kilo-place.js";
+import { draftBag, shore, stopShores } from "./wiki-shore-rig.js";
 
 let r: Rig;
 const A_SLOT = `${MEME}#/a`, B_SLOT = `${MEME}#/b`, TAIL = `${A_SLOT}/$postamble`;
@@ -230,5 +234,41 @@ describe("a put at an older version", () => {
     for (const leave of left) expect(await h.put({ ...leave, leftBy: "steward" })).toMatchObject({ decision: "noop", already: `votum:${leave.leftId}` });
     expect(h.heads()).toBe(settled);
     expect(await h.held(title)).toEqual({ text: "newest", deleted: false });
+  });
+});
+
+describe.skipIf(wikiSkip)(`a put on a draft${skipNote}`, () => {
+  test("lands at the version its hand read, in the draft layer: a later hand's field stands beside the words", async () => {
+    const s = await shore({ working: [{ title: "Page", text: "old" }] });
+    seatShore(s.engine, s.adaptor);
+    try {
+      const draft = await s.draftOf("Page", "first words"), door = doorOver({ composite: s.composite, tw5: s.engine } as never);
+      const base = (await door.get({ title: draft }, everywhere))["tiddler"].base;
+      expect(base).toMatch(/^heads:/);
+      s.type(draft, { caption: "a later hand" }); await s.rest();
+      const put = await door.put({ title: draft, text: "second words", base }, everywhere);
+      expect(put).toMatchObject({ decision: "put", bag: draftBag });
+      expect(put["note"]).toBeUndefined();
+      await s.rest();
+      expect([s.held("draft", draft), s.fields(draft)["caption"]]).toEqual(["second words", "a later hand"]);
+    } finally { await stopShores(); }
+  });
+});
+
+describe.skipIf(wikiSkip)(`a put of a stream that owes a wake${skipNote}`, () => {
+  const STREAM = "lar:///ha.ka.ba/shrine/spirit/reader/a.b.c";
+  const owed = (more: Record<string, unknown> = {}): Promise<Answer> => r.put({ title: STREAM, text: "read these", create: true, fields: { breath: "owed" }, ...more });
+  beforeEach(async () => { r = await rig(); });
+
+  test("lands, and says so where this wiki places no work, naming the herm", async () => {
+    expect(await owed()).toMatchObject({ decision: "put", note: expect.stringContaining("lar://herm/ha.ka.ba/shrine/spirit/reader/a.b.c") });
+    r.wiki.addTiddler({ title: KILO_POINTER, passes: "aftermath" });
+    expect(await owed({ create: false, text: "again" })).toMatchObject({ decision: "put", note: expect.stringContaining("nobody places work") });
+  });
+
+  test("CONTROL: a wiki whose pointer names placement, and a stream that owes nothing, hear no note", async () => {
+    expect((await owed({ fields: { breath: "om" } }))["note"]).toBeUndefined();
+    r.wiki.addTiddler({ title: KILO_POINTER, passes: "placement talos" });
+    expect((await owed({ create: false, text: "again" }))["note"]).toBeUndefined();
   });
 });

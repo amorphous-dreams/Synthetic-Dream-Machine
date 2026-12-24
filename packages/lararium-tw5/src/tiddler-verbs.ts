@@ -139,7 +139,7 @@ import { optionalStringArg, stringArg } from "./handler-args.js";
 import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./parse-tree-cut.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow, watchWithdrawn } from "./verb-dispatcher.js";
-import { sourceOf } from "./kilo-place.js";
+import { KILO_POINTER, owes, passesOf, sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { changeCountOf } from "./wiki-change-count.js";
 import { mentionsOf, movedWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
@@ -2024,6 +2024,8 @@ interface PutSeat {
   readonly wiki: string;
   /** The family's sink: the three-way gate reads and lands through it. */
   readonly sink: MemeSink;
+  /** True where this wiki's own watcher places owed streams (its kilo pointer names `placement`); a bag's seat names none. */
+  readonly places?: () => boolean;
   /** The record under a title, its fields as strings, or null where none stands; a record this face may not read refuses. */
   read(title: string): Promise<Record<string, string> | null>;
   /** True where `create` finds a record standing. */
@@ -2075,15 +2077,15 @@ async function restedPut(seat: PutSeat, title: string, put: Record<string, unkno
   return { ...said, ...(handed !== undefined && base !== null ? { base } : {}), rested: rest.rested, ...(rest.rested ? {} : { restWhy: rest.why ?? "the vessel named no reason" }), ...(rest.filed !== undefined ? { filed: rest.filed } : {}), ...(rest.noFile ? { noFile: rest.noFile } : {}) };
 }
 
-/** A wiki's seat: the anchor's live engine, read through the reader's view. */
-async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbContext): Promise<PutSeat> {
+/** A wiki's seat: the anchor's live engine, read through the reader's view. `laneBag` names the layer the title rests in. */
+async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbContext, laneBag: string = anchor.bag): Promise<PutSeat> {
   const { wiki, Tiddler } = anchor.engine;
   const { view, mayRead } = await viewFor(opts, anchor, ctx.cap);
   const face = wornOrigin(ctx.worn).face;
   const act = actOf(ctx);
   const bare = wikiMemeSink(wiki as unknown as Parameters<typeof wikiMemeSink>[0]);
   // THE FACE CROSSES THE HOP: the shore's write of each title carries the session's worn face on its origin.
-  const lane = opts.composite.storeForBag(anchor.bag);
+  const lane = opts.composite.storeForBag(laneBag);
   const sink: MemeSink = {
     ...bare,
     // THE WIKI'S LAYER KEEPS HISTORY: the heads a caller handed back name a version this layer holds, and the shore lands the write there.
@@ -2094,18 +2096,19 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     land: async (fields, at) => {
       const landed = String((fields as { title?: unknown }).title ?? "");
       wikiWearsNext(opts.tw5, landed, face, act);
-      if (at) wikiLandsAt(opts.tw5, landed, anchor.bag, at);
+      if (at) wikiLandsAt(opts.tw5, landed, laneBag, at);
       await bare.land(fields);
     },
-    tombstone: (gone, _message, at) => { wikiWearsNext(opts.tw5, gone, face, act); if (at) wikiLandsAt(opts.tw5, gone, anchor.bag, at); return bare.tombstone(gone); },
+    tombstone: (gone, _message, at) => { wikiWearsNext(opts.tw5, gone, face, act); if (at) wikiLandsAt(opts.tw5, gone, laneBag, at); return bare.tombstone(gone); },
   };
-  const layer = opts.wiki ? wikiSlotKindOf(anchor.slug, anchor.bag) : null;
+  const layer = opts.wiki ? wikiSlotKindOf(anchor.slug, laneBag) : null;
   /** Each floor header this seat opened, by hash, and the hash of the record it opened to. */
   const openedFrom = new Map<string, string>();
   return {
     rest: (titles) => wikiTitlesRested(opts.tw5, titles),
     answered: { recipe: anchor.recipe },
-    landing: { bag: anchor.bag, ...(layer ? { layer } : {}) },
+    places: () => { const pointer = wiki.getTiddler(KILO_POINTER); return passesOf(pointer ? stringsOf(pointer.fields) : undefined).has("placement"); },
+    landing: { bag: laneBag, ...(layer ? { layer } : {}) },
     calls: (title) => calledIn(anchor.recipe, title),
     root: rootIn(anchor.recipe),
     lists: wholeIn(anchor.recipe),
@@ -2132,7 +2135,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
       const stands = now ? hashOf(readRecord(now).fields) : null;
       if ((stands === null ? null : openedFrom.get(stands) ?? stands) !== liveHash) return false;
       wikiWearsNext(opts.tw5, title, face, act);
-      if (at) wikiLandsAt(opts.tw5, title, anchor.bag, at);
+      if (at) wikiLandsAt(opts.tw5, title, laneBag, at);
       wiki.addTiddler(new Tiddler(next));
       return true;
     },
@@ -2245,13 +2248,21 @@ function bagPutReason(args: Readonly<Record<string, unknown>>, bag: string, verb
 const leaveMark = (args: Readonly<Record<string, unknown>>): string | undefined =>
   typeof args["leftId"] === "string" && args["leftId"] !== "" ? `votum:${args["leftId"]}` : undefined;
 
+/** The layer a put's versions read from: the wiki's own draft layer where the title holds (or this put makes) a draft, else the write layer. */
+function draftLaneOf(opts: TiddlerVerbOptions, anchor: Anchor, args: Readonly<Record<string, unknown>>): string {
+  const { wiki } = anchor.engine;
+  const drafts = wiki.getTiddler(String(args["title"] ?? ""))?.fields["draft.of"] ?? patchArg(args["fields"])["draft.of"];
+  const layer = drafts === undefined ? "" : String(wiki.getTiddler("lar:///ha.ka.ba/lararium/config/current-wiki-draft")?.fields["text"] ?? "").trim();
+  return layer !== "" && opts.composite.storeForBag(layer) ? layer : anchor.bag;
+}
+
 /** The seat a put names: the bag's own store where the call names a bag (a lit sibling's lane among them), else the wiki's engine. */
 async function putSeatOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<PutSeat> {
   const container = readContainer(args, "tiddler-put");
   if (container.bag !== null) return bagSeat(opts, container, "tiddler put", ctx, bagPutReason(args, container.bag));
   const anchor = anchorOf(opts, args, "tiddler-put", true);
   await requireWrite(opts, anchor, ctx.cap, "tiddler put", ctx.asker);
-  return wikiSeat(opts, anchor, ctx);
+  return wikiSeat(opts, anchor, ctx, draftLaneOf(opts, anchor, args));
 }
 
 /**
@@ -2566,6 +2577,8 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       lifts ? `${title} stood set aside (a kāpae); this write lifted it and its words stand` : null,
       beneath ? `${title} was set aside since you read it; your words rest beneath the mark (a new write to this title lifts it)` : null,
       baseNote ?? null,
+      // Every daemon wiki stacks the herm's pages, so the door that takes the write tells its hand; no watcher refuses the page.
+      seat.places?.() === false && owes(next) && sourceOf(title) !== null ? `nobody places work from this wiki, so this stream wakes no one here; lay it at ${title.replace(/^lar:\/\/\//, "lar://herm/")}` : null,
     ].filter((note): note is string => note !== null);
     const hash = hashOf(landed);
     return {
