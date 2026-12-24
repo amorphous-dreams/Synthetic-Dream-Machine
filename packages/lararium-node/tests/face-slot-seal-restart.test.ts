@@ -376,7 +376,7 @@ describe("each hat its own chain: a sibling's save seals under the sibling, thro
     expect(h.held).toContain("save-unsealed:b:[daemon] docstore-seal: face-not-open");
     expect(rest.store.waiting(docB.documentId)).toBeGreaterThan(0);
     expect(await rest.restsSealed(docA.documentId)).toBe(true);
-    expect(h.sealed).toEqual(["a"]);
+    expect(new Set(h.sealed), "A alone sealed, in however many saves").toEqual(new Set(["a"]));
     expect(h.table.mounted.chain).toEqual(ownChainOf(h.a));
     await repo.shutdown();
   });

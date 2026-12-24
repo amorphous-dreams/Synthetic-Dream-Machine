@@ -21,6 +21,7 @@ import { holdDaemonVm, recipeSlugsOf, DaemonRestarting, KAPAE_EMERGENCY_REASON, 
 import { pagePortGrant } from "./page-port-grant.js";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
+import { answerPageCall, pageCallOf } from "@lararium/mesh/page-call";
 import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { VesselRestState } from "@lararium/mesh/vessel-island-pool-core-door";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
@@ -3167,8 +3168,19 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     sendControlEvent: returnLeg.sendControlEvent,
     ports: {
       // The daemon's wiki stands outside the pool, and its island fences what a page reads there (`fenced-port`).
-      place: (surface, binding, msg) => surface === DAEMON_SURFACE_ID ? daemonPort(() => daemon.placePort(binding, msg)) : !vmManager.has(surface)
-        ? { ok: false, reason: "surface-unknown" } : vmManager.placePort(surface, binding, msg),
+      place: (surface, binding, msg) => {
+        const call = pageCallOf(msg);
+        if (call !== null) {
+          if (portPolicy(binding, surface) === null) return { ok: false, reason: "port-not-granted" };
+          void answerPageCall(call, surface === DAEMON_SURFACE_ID ? null : surface, {
+            answers: daemon.answers, placeVerb: (placed) => { daemon.placeVerb({ ...placed, origin: "channel" }); },
+            guardAsk: (ask) => daemonHolder.guardAsk(ask), requestedBy: `0x${(bootedAtomKey ?? vesselVerifyingKey).replace(/^0x/, "")}`,
+          }).then((answer) => opts.onPortMessage?.(binding, surface, answer));
+          return { ok: true };
+        }
+        return surface === DAEMON_SURFACE_ID ? daemonPort(() => daemon.placePort(binding, msg)) : !vmManager.has(surface)
+        ? { ok: false, reason: "surface-unknown" } : vmManager.placePort(surface, binding, msg);
+      },
       close: (binding) => { vmManager.closePortBinding(binding); daemonPort(() => { daemon.closePortBinding(binding); return { ok: true }; }); },
       wake: async (surface, binding) => surface !== DAEMON_SURFACE_ID && !vmManager.knowsSpec(surface) ? "surface-unknown"
         : portPolicy(binding, surface) === null ? "port-not-granted" : surface === DAEMON_SURFACE_ID ? null : activationRefusal(await wikiActivation.ensureActive(surface, "open")),
