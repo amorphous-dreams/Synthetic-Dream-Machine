@@ -342,6 +342,11 @@ services:
       - type: bind
         source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/run/ewer
         target: /lar/run/ewer
+      # THE FORGE'S OWN HOME DIR: its letter tray rests here (outbox.ts: a write a dark house could not take), so it lives
+      # on the host's disk and a recreated forge finds its letters. The host's tray stays apart at run/outbox.
+      - type: bind
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/run/forge-home
+        target: /home/forge/.lares
       - type: bind
         source: ${LARES_FORGE_CHECKOUT:-.}
         target: /checkout
