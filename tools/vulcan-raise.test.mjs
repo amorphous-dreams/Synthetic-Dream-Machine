@@ -354,6 +354,8 @@ test('RED: the hand keeps the rite\'s whole output in a file under its run dir, 
   assert.equal(answer.log, r.log);
   assert.match(answer.why, new RegExp(`the whole output rests at ${r.log.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
   // CONTROL: no run dir names no file, and the stopping lines still ride.
+  const crowded = await keptRun([process.execPath, ['-e', "console.error('floor: STOPPED run=1-2 wrote=0.00G · floor: stopped on memory (under its floor or past its pressure ceiling) · sh'); process.exit(2)"]], {});
+  assert.equal(crowded.crowded, true, "the gate's own word marks the run");
   const bare = await keptRun([process.execPath, ['-e', "process.stderr.write('lares-container: x\\n'); process.exit(2)"]], {});
   assert.equal(bare.log, null);
   assert.equal(bare.why, 'lares-container: x');
@@ -440,6 +442,19 @@ test('RED: a begun-stale refusal: the hand sets each named half down by the rite
   assert.match(h.wiki.get(RAISE).why, /the hand cleared h0 set down, h1 set down under the lei and raised once more/);
   await h.keeper.reconcile();
   assert.equal(h.state.rites, 2, 'one clearing per head, never a loop');
+});
+
+test('RED: a raise the machine stopped on memory before it began runs again, says so, and gives up by name after three', async () => {
+  const stop = { ok: false, crowded: true, why: 'kūkulu: step-in', data: { begun: false, stopped: 'image' } };
+  const h = clearingHouse({ runs: [stop, { ok: true, data: {} }] });
+  assert.equal((await h.keeper.reconcile()).outcome, 'raised');
+  assert.equal(h.state.rites, 2);
+  assert.ok(h.state.lines.some((l) => /waits for memory \(run 2 of 3\)/.test(l)));
+  const full = clearingHouse({ runs: [stop, stop, stop] });
+  assert.equal((await full.keeper.reconcile()).outcome, 'refused');
+  assert.match(full.wiki.get(RAISE).answer, /ran short of memory in each of 3 runs/);
+  const begun = clearingHouse({ runs: [{ ...stop, data: { begun: true, stopped: 'image' } }] });
+  assert.equal((await begun.keeper.reconcile()).outcome, 'refused', 'a rite that began never runs twice');
 });
 
 test('RED: begun-unmatched clears the same way; a half the rite names at the head the house stands on and the image the vessel runs lands instead of setting down', async () => {
