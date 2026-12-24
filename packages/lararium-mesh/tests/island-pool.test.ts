@@ -27,6 +27,13 @@ function stand(script: Parameters<typeof islandRig>[0] = {}, opts: Partial<Vesse
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("one island stands for a wiki", () => {
+  test("a wiki that woke before a face lit takes the face's catalog where it stands, beside the layers it gained", async () => {
+    const v = stand(), lit = mountSpec({ workingUrl: "automerge:old", draftUrl: "automerge:draft", faceCatalogUrl: "automerge:face" });
+    await v.pool.mountWiki(WIKI, OLD);
+    expect([await v.pool.replaceSpec(WIKI, lit), v.islands.length]).toEqual(["joined", 1]);
+    expect(v.islands[0]!.heard("wiki:layers-join").map((m) => m["gained"])).toEqual([{ draftUrl: "automerge:draft", faceCatalogUrl: "automerge:face" }]);
+  });
+
   test.each<[string, (v: ReturnType<typeof stand>) => Promise<unknown>, number]>([
     ["references that arrive together", ({ pool }) => Promise.all(Array.from({ length: 6 }, () => pool.mountWiki(WIKI, OLD))), 1],
     ["a reference to a standing wiki", async ({ pool }) => { await pool.mountWiki(WIKI, OLD); await pool.mountWiki(WIKI, OLD); }, 1],
