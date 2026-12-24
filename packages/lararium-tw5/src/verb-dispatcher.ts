@@ -411,130 +411,143 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     // THE FOLD STANDS ONCE: a call folds its address here, and the door verb it reaches reads the ctx's mark, so no title folds twice
     // (a record whose own bytes spell `lar://<wiki>/…` stays that literal title once the call has folded it).
     const ctx = { ...callerCtx, addressFolded: true } as VerbContext;
-    const raw = args["params"];
-    let params = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
-    let verb = typeof args["verb"] === "string" ? args["verb"].trim() : "";
-    const sigil = typeof args["sigil"] === "string" ? args["sigil"] : (isCallSigil(verb) ? verb : "");
-    if (sigil !== "") {
-      const read = callOfSigil(sigil, source.parse, source.evaluator);
-      verb = read.word;
-      params = { ...params, ...read.params };
-    }
-    const surface = surfaceOf(typeof args["surface"] === "string" ? args["surface"] : "console");
-    // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
-    // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
-    let reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.(), leaving: source.leave !== undefined };
-    const spokenTitle = typeof params["title"] === "string" ? params["title"].trim() : "";
-    // THE ADDRESS ALONE NAMES A READ'S WIKI: a spoken `recipe` refuses before the fold sets the one the door reads by, against the
-    // caller's own carriers, since the word itself may name a wiki out of reach.
-    // A terminal line's words route longest spelling first, as its bind reads them; what stands past the door's words sits in its seats.
-    const words = args["bind"] === true && Array.isArray(args["words"]) ? (args["words"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== "") : [];
-    const spelled = words.length > 0 ? words.map((_, i) => ({ word: words.slice(0, words.length - i).join(" "), seated: words.slice(words.length - i) })) : verb === "" ? [] : [{ word: verb, seated: [] }];
-    const wholeSaid = namesWholeWiki(params["title"]);
-    if (params["recipe"] !== undefined || params["uri"] !== undefined || wholeSaid || words.length > 0) {
-      const own = await source.readerOf(ctx, {});
-      for (const { word, seated } of spelled) {
-        const refused = recipeUnspoken(own, word, params, surface, (said) => addressedParams(said, reach), sigil !== "", typeof args["file"] === "string" ? args["file"] : "", seated);
-        if (refused !== null) throw await voicedRefusal(refused, own, source.voice, word);
-      }
-      // THE CARD SAYS WHERE A WHOLE WIKI ANSWERS, so the fold hears it before the address picks a wiki.
-      if (wholeSaid && spelled.some(({ word }) => wholeAnswered(own, word, params))) reach = { ...reach, whole: true };
-    }
-    // A RENAME'S `to=` rides the same fold: the title's wiki and the new title's wiki read as one, or the call refuses by name.
-    const renames = verb === "rename" || /\/engine\.record\.renames$/.test(verb);
-    const read = foldAddressParams(params, reach.book, reach);
-    const folded = renames ? foldRenameTarget(params, read, reach.book, reach) : read;
-    if (folded.refusal !== undefined) {
-      const { reason, detail, cure } = folded.refusal;
-      // The cure keeps every word the caller said and moves the address alone; a crossed `recipe=` or `target=` leaves, since the title names the wiki.
-      const crossed = reason === "island-recipe-crossed" ? "recipe" : reason === "address-target-crossed" ? "target" : null;
-      const kept = Object.fromEntries(Object.entries(params).filter(([key]) => key !== crossed));
-      throw new CallRefusal(reason, detail, cure === undefined ? undefined : cureCall(verb === "" ? "get" : verb, { ...kept, ...cure }));
-    }
-    params = folded.params;
-    // THE ADDRESS GOES BACK OUT AS IT CAME IN: a source that holds an island book stands at a shore, so its answers and cures spell
-    // another wiki in the address. A source with none (a wiki VM's own port) reads its one wiki, where every title already reads as here.
-    const atShore = source.islandBook !== undefined;
-    const speak: CallSpeech | undefined = atShore ? (said) => spokenParams(said, reach) : undefined;
-    // THE BIND ALONE (`bind: true`): a terminal line's words, longest spelling first, bind against the carrier the stack routes,
-    // and nothing runs. The answer names the address and the bound params; a line no spelling routes answers `bound: false`.
-    // A door's own handler then runs on the terminal, so a typo refuses by name before any act, against the live stack.
-    if (args["bind"] === true && Array.isArray(args["words"])) {
-      const words = (args["words"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== "");
-      const reader = await source.readerOf(ctx, params);
-      try {
-        for (let n = words.length; n > 0; n--) {
-          const spelled = words.slice(0, n).join(" ");
-          let plan: ReturnType<typeof planCall>;
-          try { plan = planCall(reader, spelled, params, surface, source.now, speak); }
-          catch (fault) { if (fault instanceof CallRefusal && fault.reason === "call-unrouted") continue; throw fault; }
-          return { bound: true, spelled, address: plan.address, params: plan.params };
-        }
-        return { bound: false };
-      } catch (fault) {
-        throw await voicedRefusal(fault, reader, source.voice, words.join(" "));
-      }
-    }
-    if (verb === "") throw new Error("call: name args.verb (a verb word, a skin spelling or an affordance address) or args.sigil (a whole call sigil)");
-    // A PUT TO ANOTHER FACE'S REALM LEAVES A RECORD THERE (a-face-leaves-things-for-another-at-once): a visit reads, and a put routes to the
-    // island's leave, which vows it to that face's own hand and answers by the drain. A dark face answers a put, a delete or a rename alone; every other verb
-    // naming it refuses as a shut face, and a lit face's other writes refuse below as before.
-    if (folded.visit !== undefined && source.leave !== undefined) {
-      const { target: visited, ...bareWhole } = params;
-      // A LOCKED FACE'S NAMED WIKI stands in no book of this caller and rides no `target`: the plan reads the put's shape over the caller's own
-      // wiki, and the wiki's name rides to the island apart (the receiving face's own seat opens it when it lights).
-      const { recipe: darkWiki, ...bareDark } = bareWhole;
-      const bare = folded.dark === true ? bareDark : bareWhole;
-      // The reader takes the call with its `target`: the wiki belongs to the visited face, so the caller's own carriers route it.
-      const leaveReader = await source.readerOf(ctx, folded.dark === true ? { ...bareDark } : params);
-      let leavePlan: ReturnType<typeof planCall> | undefined;
-      try { leavePlan = planCall(leaveReader, verb, bare, surface, source.now, speak); } catch { leavePlan = undefined; }
-      const leaveSeat = leavePlan === undefined ? undefined : table.seatOf(leavePlan.address);
-      const leaveArgs = leavePlan === undefined || leaveSeat === undefined ? undefined : reactorArgs(leavePlan.params, leaveSeat);
-      const leaveVerb = leaveSeat === undefined || leaveArgs === undefined ? undefined : seatVerbOf(leaveSeat, leaveArgs);
-      if (leavePlan !== undefined && leaveArgs !== undefined && isShoreVotumVerb(leaveVerb) && !isDryPlan(leavePlan)) {
-        const at = typeof visited === "string" ? /^h(\d+)$/.exec(visited)?.[1] : undefined;
-        const { recipe, bag: _bag, mu: _mu, ...putArgs } = leaveArgs;
-        const namedWiki = folded.dark === true ? darkWiki : recipe;
-        const answered = await source.leave({ ctx, verb: leaveVerb, face: folded.visit, ordinal: at === undefined ? null : Number(at), dark: folded.dark === true,
-          vower: Object.keys(reach.faces ?? {})[0] ?? null, wiki: typeof namedWiki === "string" && namedWiki !== "" && namedWiki !== "default" ? namedWiki : null, args: putArgs, address: spokenTitle });
-        if (answered.status === "refused") throw new CallRefusal(answered.reason, answered.detail);
-        // A RENAME ANSWERS BY ADDRESS: the new title reads in the same realm and wiki its old one stands in.
-        const to = typeof putArgs["to"] === "string" ? putArgs["to"] : null;
-        const toAddress = to === null ? null : addressOf(to, typeof namedWiki === "string" && namedWiki !== "" ? namedWiki : "default", reach, folded.visit);
-        return { verb: leaveVerb, title: spokenTitle, address: spokenTitle, ...(to === null ? {} : { to, ...(toAddress === null ? {} : { toAddress }) }), face: folded.visit, status: answered.status, id: answered.id,
-          ...(answered.outcome ? { outcome: answered.outcome } : {}), ...(answered.covered === undefined ? {} : { covered: answered.covered }),
-          ...(answered.status === "landed" ? { landed: true } : { owed: true }) };
-      }
-      if (folded.dark === true) throw new CallRefusal("face-not-open", `${verb} names the realm of the face ${folded.visit}, which stands locked on this house; a locked face receives a put, a delete or a rename (it lands when the face lights), and a read waits until it lights. Nothing ran.`);
-    }
-    const reader = await source.readerOf(ctx, params);
-    // A REFUSAL NAMES THE ADDRESS ASKED: the routed address once the plan stands, else the word the caller spelled; a door's own
-    // refusal cures by reading the carrier that refused.
-    let asked = verb;
-    let carrier: string | undefined;
+    const meant = await meaningOfCall(table, source, args, ctx);
+    if (meant.means === "answer") return meant.answer;
+    if (meant.means === "leave") return leftAnswer(meant, await source.leave!({ ...meant.input, ctx }));
+    const { plan, reader, reach } = meant;
     try {
-      let plan: ReturnType<typeof planCall>;
-      try { plan = planCall(reader, verb, params, surface, source.now, speak); }
-      catch (fault) {
-        // A VISIT READS; A WRITE ASKS: the visit's `target` rides the read carriers alone, so a write carrier that takes none refuses here by name.
-        if (folded.visit !== undefined && fault instanceof CallRefusal && fault.reason === "param-unknown" && fault.detail.includes('param "target"')) {
-          const at = typeof folded.params["target"] === "string" ? /^h(\d+)$/.exec(folded.params["target"])?.[1] : undefined;
-          throw new CallRefusal("cross-face-write-refused", `${verb} names the realm of the face ${folded.visit}; a read visits another lit face, a put there leaves its record in that face's working layer at once, a delete there removes it from that layer the same way, a rename there moves it inside that layer, and any other write there needs that face worn (\`lares wear <n>\`). Nothing moved`,
-            at === undefined ? `lares wear <${folded.visit}'s number>` : `lares wear ${at}`);
-        }
-        throw fault;
-      }
-      asked = plan.address;
-      carrier = plan.carrier;
       const receipt = reader.receiptOf(plan.carrier);
       if (plan.host) return await voicedAnswer(hostAnswer(plan, receipt), reader, source.voice);
       const answer = muAnswer(stampAnswer(await runPlan(table, plan, ctx), plan.address, receipt), plan);
-      return await voicedAnswer(addressedAnswer(answer, plan, atShore ? reach : null), reader, source.voice);
+      return await voicedAnswer(addressedAnswer(answer, plan, reach), reader, source.voice);
     } catch (fault) {
-      throw await voicedRefusal(fault, reader, source.voice, asked, carrier);
+      // A door's own refusal cures by reading the carrier that refused.
+      throw await voicedRefusal(fault, reader, source.voice, plan.address, plan.carrier);
     }
   };
+}
+
+/** What a call means, before anything runs: an answer already whole (a bind), a record to leave for another face, or a plan to run. */
+type CallMeaning =
+  | { readonly means: "answer"; readonly answer: Record<string, unknown> }
+  | { readonly means: "leave"; readonly input: Omit<LeaveInput, "ctx">; readonly toAddress: string | null }
+  | { readonly means: "run"; readonly plan: CallPlan; readonly reader: CallReader; readonly reach: AddressReach | null };
+
+/** THE READING OF A CALL, apart from its running (the-herm-stands-first): it folds the address, routes the word and binds the params. */
+async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<CallMeaning> {
+  const raw = args["params"];
+  let params = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
+  let verb = typeof args["verb"] === "string" ? args["verb"].trim() : "";
+  const sigil = typeof args["sigil"] === "string" ? args["sigil"] : (isCallSigil(verb) ? verb : "");
+  if (sigil !== "") {
+    const read = callOfSigil(sigil, source.parse, source.evaluator);
+    verb = read.word;
+    params = { ...params, ...read.params };
+  }
+  const surface = surfaceOf(typeof args["surface"] === "string" ? args["surface"] : "console");
+  // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
+  // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
+  let reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.(), leaving: source.leave !== undefined };
+  const spokenTitle = typeof params["title"] === "string" ? params["title"].trim() : "";
+  // THE ADDRESS ALONE NAMES A READ'S WIKI: a spoken `recipe` refuses before the fold sets the one the door reads by, against the
+  // caller's own carriers, since the word itself may name a wiki out of reach.
+  // A terminal line's words route longest spelling first, as its bind reads them; what stands past the door's words sits in its seats.
+  const words = args["bind"] === true && Array.isArray(args["words"]) ? (args["words"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== "") : [];
+  const spelled = words.length > 0 ? words.map((_, i) => ({ word: words.slice(0, words.length - i).join(" "), seated: words.slice(words.length - i) })) : verb === "" ? [] : [{ word: verb, seated: [] }];
+  const wholeSaid = namesWholeWiki(params["title"]);
+  if (params["recipe"] !== undefined || params["uri"] !== undefined || wholeSaid || words.length > 0) {
+    const own = await source.readerOf(ctx, {});
+    for (const { word, seated } of spelled) {
+      const refused = recipeUnspoken(own, word, params, surface, (said) => addressedParams(said, reach), sigil !== "", typeof args["file"] === "string" ? args["file"] : "", seated);
+      if (refused !== null) throw await voicedRefusal(refused, own, source.voice, word);
+    }
+    // THE CARD SAYS WHERE A WHOLE WIKI ANSWERS, so the fold hears it before the address picks a wiki.
+    if (wholeSaid && spelled.some(({ word }) => wholeAnswered(own, word, params))) reach = { ...reach, whole: true };
+  }
+  // A RENAME'S `to=` rides the same fold: the title's wiki and the new title's wiki read as one, or the call refuses by name.
+  const renames = verb === "rename" || /\/engine\.record\.renames$/.test(verb);
+  const read = foldAddressParams(params, reach.book, reach);
+  const folded = renames ? foldRenameTarget(params, read, reach.book, reach) : read;
+  if (folded.refusal !== undefined) {
+    const { reason, detail, cure } = folded.refusal;
+    // The cure keeps every word the caller said and moves the address alone; a crossed `recipe=` or `target=` leaves, since the title names the wiki.
+    const crossed = reason === "island-recipe-crossed" ? "recipe" : reason === "address-target-crossed" ? "target" : null;
+    const kept = Object.fromEntries(Object.entries(params).filter(([key]) => key !== crossed));
+    throw new CallRefusal(reason, detail, cure === undefined ? undefined : cureCall(verb === "" ? "get" : verb, { ...kept, ...cure }));
+  }
+  params = folded.params;
+  // THE ADDRESS GOES BACK OUT AS IT CAME IN: a source that holds an island book stands at a shore, so its answers and cures spell
+  // another wiki in the address. A source with none (a wiki VM's own port) reads its one wiki, where every title already reads as here.
+  const atShore = source.islandBook !== undefined;
+  const speak: CallSpeech | undefined = atShore ? (said) => spokenParams(said, reach) : undefined;
+  // THE BIND ALONE (`bind: true`): a terminal line's words, longest spelling first, bind against the carrier the stack routes,
+  // and nothing runs. The answer names the address and the bound params; a line no spelling routes answers `bound: false`.
+  // A door's own handler then runs on the terminal, so a typo refuses by name before any act, against the live stack.
+  if (args["bind"] === true && Array.isArray(args["words"])) {
+    const words = (args["words"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== "");
+    const reader = await source.readerOf(ctx, params);
+    try {
+      for (let n = words.length; n > 0; n--) {
+        const spelled = words.slice(0, n).join(" ");
+        let plan: ReturnType<typeof planCall>;
+        try { plan = planCall(reader, spelled, params, surface, source.now, speak); }
+        catch (fault) { if (fault instanceof CallRefusal && fault.reason === "call-unrouted") continue; throw fault; }
+        return { means: "answer", answer: { bound: true, spelled, address: plan.address, params: plan.params } };
+      }
+      return { means: "answer", answer: { bound: false } };
+    } catch (fault) {
+      throw await voicedRefusal(fault, reader, source.voice, words.join(" "));
+    }
+  }
+  if (verb === "") throw new Error("call: name args.verb (a verb word, a skin spelling or an affordance address) or args.sigil (a whole call sigil)");
+  // A PUT TO ANOTHER FACE'S REALM LEAVES A RECORD THERE (a-face-leaves-things-for-another-at-once): a visit reads, and a put routes to the
+  // island's leave, which vows it to that face's own hand and answers by the drain. A dark face answers a put, a delete or a rename alone; every other verb
+  // naming it refuses as a shut face, and a lit face's other writes refuse below as before.
+  if (folded.visit !== undefined && source.leave !== undefined) {
+    const { target: visited, ...bareWhole } = params;
+    // A LOCKED FACE'S NAMED WIKI stands in no book of this caller and rides no `target`: the plan reads the put's shape over the caller's own
+    // wiki, and the wiki's name rides to the island apart (the receiving face's own seat opens it when it lights).
+    const { recipe: darkWiki, ...bareDark } = bareWhole;
+    const bare = folded.dark === true ? bareDark : bareWhole;
+    // The reader takes the call with its `target`: the wiki belongs to the visited face, so the caller's own carriers route it.
+    const leaveReader = await source.readerOf(ctx, folded.dark === true ? { ...bareDark } : params);
+    let leavePlan: ReturnType<typeof planCall> | undefined;
+    try { leavePlan = planCall(leaveReader, verb, bare, surface, source.now, speak); } catch { leavePlan = undefined; }
+    const leaveSeat = leavePlan === undefined ? undefined : table.seatOf(leavePlan.address);
+    const leaveArgs = leavePlan === undefined || leaveSeat === undefined ? undefined : reactorArgs(leavePlan.params, leaveSeat);
+    const leaveVerb = leaveSeat === undefined || leaveArgs === undefined ? undefined : seatVerbOf(leaveSeat, leaveArgs);
+    if (leavePlan !== undefined && leaveArgs !== undefined && isShoreVotumVerb(leaveVerb) && !isDryPlan(leavePlan)) {
+      const at = typeof visited === "string" ? /^h(\d+)$/.exec(visited)?.[1] : undefined;
+      const { recipe, bag: _bag, mu: _mu, ...putArgs } = leaveArgs;
+      const namedWiki = folded.dark === true ? darkWiki : recipe;
+      // A RENAME ANSWERS BY ADDRESS: the new title reads in the same realm and wiki its old one stands in.
+      const to = typeof putArgs["to"] === "string" ? putArgs["to"] : null;
+      return { means: "leave", toAddress: to === null ? null : addressOf(to, typeof namedWiki === "string" && namedWiki !== "" ? namedWiki : "default", reach, folded.visit),
+        input: { verb: leaveVerb, face: folded.visit, ordinal: at === undefined ? null : Number(at), dark: folded.dark === true, vower: Object.keys(reach.faces ?? {})[0] ?? null,
+          wiki: typeof namedWiki === "string" && namedWiki !== "" && namedWiki !== "default" ? namedWiki : null, args: putArgs, address: spokenTitle } };
+    }
+    if (folded.dark === true) throw new CallRefusal("face-not-open", `${verb} names the realm of the face ${folded.visit}, which stands locked on this house; a locked face receives a put, a delete or a rename (it lands when the face lights), and a read waits until it lights. Nothing ran.`);
+  }
+  const reader = await source.readerOf(ctx, params);
+  try { return { means: "run", plan: planCall(reader, verb, params, surface, source.now, speak), reader, reach: atShore ? reach : null }; }
+  catch (fault) {
+    // A VISIT READS; A WRITE ASKS: the visit's `target` rides the read carriers alone, so a write carrier that takes none refuses here by name.
+    if (folded.visit !== undefined && fault instanceof CallRefusal && fault.reason === "param-unknown" && fault.detail.includes('param "target"')) {
+      const at = typeof folded.params["target"] === "string" ? /^h(\d+)$/.exec(folded.params["target"])?.[1] : undefined;
+      throw await voicedRefusal(new CallRefusal("cross-face-write-refused", `${verb} names the realm of the face ${folded.visit}; a read visits another lit face, a put there leaves its record in that face's working layer at once, a delete there removes it from that layer the same way, a rename there moves it inside that layer, and any other write there needs that face worn (\`lares wear <n>\`). Nothing moved`,
+        at === undefined ? `lares wear <${folded.visit}'s number>` : `lares wear ${at}`), reader, source.voice, verb);
+    }
+    throw await voicedRefusal(fault, reader, source.voice, verb);
+  }
+}
+
+/** The answer of a leave: where the record rests, and whether it landed or waits for its face. */
+function leftAnswer({ input, toAddress }: Extract<CallMeaning, { means: "leave" }>, answered: LeaveAnswer): Record<string, unknown> {
+  if (answered.status === "refused") throw new CallRefusal(answered.reason, answered.detail);
+  const to = typeof input.args["to"] === "string" ? input.args["to"] : null;
+  return { verb: input.verb, title: input.address, address: input.address, ...(to === null ? {} : { to, ...(toAddress === null ? {} : { toAddress }) }), face: input.face, status: answered.status, id: answered.id,
+    ...(answered.outcome ? { outcome: answered.outcome } : {}), ...(answered.covered === undefined ? {} : { covered: answered.covered }),
+    ...(answered.status === "landed" ? { landed: true } : { owed: true }) };
 }
 
 export interface VerbDispatcherOptions {
