@@ -45,6 +45,15 @@ export interface FaceLightPorts {
   readonly log: (line: string) => void;
 }
 
+/**
+ * THE ISLAND'S FIRST OPEN ADOPTS A FACE IT LIT before any await: a pūlama's close landing in the custody read's gap finds the
+ * actor (and closes it); the custody opening lands as its read does.
+ */
+export async function adoptFirstLit(faceLife: Pick<FaceLives, "adopt" | "noteCustody">, ordinal: number, atomKey: string | null, noteCustody: (ordinal: number) => Promise<string | null>): Promise<void> {
+  faceLife.adopt(ordinal, { atomKey, custody: null });
+  faceLife.noteCustody(ordinal, await noteCustody(ordinal));
+}
+
 /** One face an open of the island composed with: its ordinal, its atom key and the opening it stood lit under. */
 export interface ComposedFace { readonly ordinal: number; readonly atomKey: string; readonly opening: string }
 
