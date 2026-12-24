@@ -128,13 +128,16 @@ describe("the shore's flush", () => {
 
   test("S3b — every island names the heads it holds before any drains, and each flush carries them all", async () => {
     const carried: Array<Readonly<Record<string, string[][]>>> = [];
+    const said: string[] = [];
     const answered = { ok: true, op: "flush", written: [], writtenCount: 0, unwritten: [], unwrittenCount: 0, fileWrites: 0, drained: true };
     const reading = await flushEveryShore([
       { island: "daemon", heads: async () => ({ ok: true, op: "heads", documents: { docA: ["a1"], docB: ["b1", "b2"] } }), ask: async (holds) => { carried.push(holds); return answered; } },
       { island: "wiki:notes", heads: async () => ({ ok: true, op: "heads", documents: { docA: ["a0"] } }), ask: async (holds) => { carried.push(holds); return answered; } },
       { island: "wiki:gone", heads: async () => { throw new Error("the island went away"); }, ask: async (holds) => { carried.push(holds); return answered; } },
-    ]);
+    ], (line) => said.push(line.replace(/\d+ms/, "_")));
     expect(reading.whole).toBe(true);
+    // A stop some supervisor kills leaves the island it still waited on as the one name missing here.
+    expect(said).toEqual(["[shore] flush: every island named its heads by _", ...["daemon", "wiki:notes", "wiki:gone"].map((i) => `[shore] flush: ${i} answered by _, 0 file(s) written`)]);
     expect(carried).toEqual(Array.from({ length: 3 }, () => ({ docA: [["a1"], ["a0"]], docB: [["b1", "b2"]] })));
   });
 
