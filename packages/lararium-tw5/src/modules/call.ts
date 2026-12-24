@@ -73,10 +73,10 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, kaheaTitles, renderCall, shellValue, sigilQuote, spellArg, unquoted, wordRuns, skinOmits, skinLine } from "../affordance-lines.js";
-import { baseWikiOf, changeCountOf } from "../wiki-change-count.js";
+import { baseWikiOf, heedChanges } from "../wiki-change-count.js";
 import { argOnSurface, answersWhole, boundInside, carrierOf, carrierRootsIn, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { hasLine, param } from "../has-line.js";
-import { HOUSE_FILTERS_FLOOR, filtersTextOfWiki, houseBlocksOf } from "../house-filters.js";
+import { HOUSE_FILTERS_FLOOR, HOUSE_FILTERS_TITLE, filtersTextOfWiki, houseBlocksOf } from "../house-filters.js";
 import { isDryCarry, isMuFault, lookupMu, muCellsOf, muWordsOf, readMu, type MuFault, type MuReading } from "./mu.js";
 import { apertureWords, isApertureFault, readAperture, type Aperture } from "./aperture.js";
 
@@ -1243,21 +1243,38 @@ function compassWidgetOf(wiki: ReaderWiki): unknown {
 }
 
 /**
- * What one wiki's reads derive across calls, held while its change count and its view's reach stand still (lar:///door.stops.rewalking):
- * the title list, the routes, the compass widget and each bearing's listing. A call over an unchanged wiki reads them; a change
- * the wiki takes, or a reach that moved, drops them all and the next call derives them once.
+ * What one wiki's reads derive across calls (lar:///door.stops.rewalking): the title list, the routes, the compass widget, each
+ * bearing's listing and the pack, held for each view's reach apart. They stand until a change moves a record that shapes a call
+ * (`shapesCalls`), so a page saved, a draft or a state mark drops none of them.
  */
-interface CallDerived { key: string; pack?: CallPack; titles?: string[]; routes?: AffordRoutes; compass?: { widget: unknown }; listed: Map<string, readonly string[]> }
-const DERIVED = new WeakMap<object, CallDerived>();
+interface CallDerived { pack?: CallPack; titles?: string[]; routes?: AffordRoutes; compass?: { widget: unknown }; listed: Map<string, readonly string[]>; readonly read: Set<string> }
+const DERIVED = new WeakMap<object, Map<string, CallDerived>>();
+/** The most reaches one wiki holds derivations for; the oldest leaves first. */
+const REACHES = 8;
+
+/** Whether a record shapes a call: a carrier or a slot of one, a record wearing the API tag, the house's filters, or one a derivation read. */
+function shapesCalls(wiki: ReaderWiki, held: Map<string, CallDerived>, title: string): boolean {
+  const cut = title.indexOf("#/");
+  if (addressOfTitle(cut < 0 ? title : title.slice(0, cut)) !== null || title === HOUSE_FILTERS_TITLE) return true;
+  if ([...held.values()].some((d) => d.read.has(title))) return true;
+  const tags = wiki.getTiddler(title)?.fields?.["tags"];
+  return Array.isArray(tags) && tags.includes(AFFORDANCE_TAG);
+}
 
 function derivedOf(wiki: ReaderWiki): CallDerived {
-  const base = baseWikiOf(wiki);
+  const base = baseWikiOf(wiki) as ReaderWiki;
+  let held = DERIVED.get(base);
+  if (held === undefined) {
+    const reaches = held = new Map<string, CallDerived>();
+    DERIVED.set(base, reaches);
+    heedChanges(base, (title) => { if (reaches.size > 0 && (title === null || shapesCalls(base, reaches, title))) reaches.clear(); });
+  }
   const reach = (wiki as { laresViewKey?: string }).laresViewKey ?? "";
-  const key = `${changeCountOf(wiki)}|${reach}`;
-  const held = DERIVED.get(base);
-  if (held !== undefined && held.key === key) return held;
-  const fresh: CallDerived = { key, listed: new Map() };
-  DERIVED.set(base, fresh);
+  const standing = held.get(reach);
+  if (standing !== undefined) return standing;
+  if (held.size >= REACHES) held.delete(held.keys().next().value!);
+  const fresh: CallDerived = { listed: new Map(), read: new Set() };
+  held.set(reach, fresh);
   return fresh;
 }
 
@@ -1279,7 +1296,7 @@ export function callReaderOf(wiki: ReaderWiki): CallReader {
     titles,
     routes: () => {
       const d = derivedOf(wiki);
-      return d.routes ??= routesOf(textOf, titles(), carriers);
+      return d.routes ??= routesOf((title) => { d.read.add(title); return textOf(title); }, titles(), carriers);
     },
     carriers,
     receiptOf: (title) => {
@@ -1298,6 +1315,7 @@ export function callReaderOf(wiki: ReaderWiki): CallReader {
         ? [...wiki.filterTiddlers(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]!is[draft]]`)].filter((t) => t === `lar:///${bearing}`)
         : (wiki.filterTiddlers as (f: string, w?: unknown) => string[])(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]!is[draft]] :filter[lar.bearing[]match[${bearing}]] +[sort[]]`, compass);
       d.listed.set(bearing, found);
+      for (const title of found) d.read.add(title);
       return found;
     },
   };
@@ -1316,10 +1334,11 @@ export function callPackOf(wiki: ReaderWiki): CallPack {
   const d = derivedOf(wiki);
   if (d.pack !== undefined) return d.pack;
   const reader = callReaderOf(wiki), records: Record<string, string> = {}, receipts: Record<string, CallReceipt> = {}, listed: Record<string, string[]> = {};
-  const take = (title: string): string => { const text = reader.textOf(title); if (text !== undefined) records[title] = text; return text ?? ""; };
+  const take = (title: string): string => { d.read.add(title); const text = reader.textOf(title); if (text !== undefined) records[title] = text; return text ?? ""; };
   const tagged = wiki.filterTiddlers(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]!is[draft]]`);
   const titles = [...reader.titles()];
   // A record that skins no surface and wears no tag shapes no call, so a page's words stay home.
+  for (const title of tagged) d.read.add(title);
   const roots = new Set([...carrierRootsIn(titles.filter((title) => title.includes("#/skins"))), ...carrierRootsIn(tagged)]);
   for (const title of titles) {
     const cut = title.indexOf("#/");
