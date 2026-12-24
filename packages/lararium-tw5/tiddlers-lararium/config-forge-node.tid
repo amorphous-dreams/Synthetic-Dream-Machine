@@ -4,7 +4,7 @@ kind: forge
 capabilities: node
 image: lares-forge:local
 bench-volume: /forge/benches
-launch-caps: claude-cli codex-cli
+launch-caps: claude-cli codex-cli copilot-cli
 terms: [prefix[lar:///ha.ka.ba/shrine/spirit/]]
 
 The node forge reads its asks off the forge wiki's shore and answers on the same records; it opens no port.

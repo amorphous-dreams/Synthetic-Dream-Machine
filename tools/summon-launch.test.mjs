@@ -223,7 +223,7 @@ test("the wake line welds to the mesh core: one pattern, imported from the built
   assert.equal(core.WAKE_LINE.flags, "");
 });
 
-const FORGE_SEAT = { place: "forge-node", wiki: "forge", doorsOnly: false };
+const FORGE_SEAT = { place: "forge-node", wiki: "forge", doorsOnly: false, edits: true };
 test("the line from the stream welds to the mesh core: the tool and the core speak one line from the same stream tiddler", () => {
   const cases = [
     [STREAM, null], [STREAM, "forge"], [`${OWN}#/intent`, null],

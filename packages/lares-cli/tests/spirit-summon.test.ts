@@ -554,13 +554,19 @@ describe("summon reads the pinned shrine whole and starts", () => {
     const bad = stub();
     expect(error(await run(summon("reader.cold.n4", pin, { "doors-only": "yes" }), { launch: bad.launch })).code).toBe("launch-doors-only-malformed");
     for (const [asks, says] of [
-      [{ cap: "copilot-cli" }, "cap copilot-cli"], [{ "doors-only": "true" }, "doors-only yes"],
+      [{ cap: "copilot-cli", "doors-only": "true", place: "herm-lanai" }, "cap copilot-cli"],
       [{ place: "herm-lanai", branch: "bench/a/b" }, "edit yes"], [{ place: "forge-nod" }, "place forge-nod: no place record stands"],
     ] as const) {
       const refused = error(await run(summon("reader.cold.n4", pin, asks), { launch: bad.launch }));
       expect([refused.code, refused.message.includes(says), refused.message.includes("forge-node, herm-lanai")], refused.message).toEqual(["place-unmatched", true, true]);
     }
+    expect(error(await run(summon("reader.cold.n4", pin, { cap: "copilot-cli" }), { launch: bad.launch })).code).toBe("launch-copilot-doors-only");
     expect(fieldsOf(streamOf("reader.cold.n4")), "a refusal lands no word").toBeNull();
+    // A COPILOT BODY FINDS ITS SEAT: the porch's page names no Copilot cap, the forge's does, and the body holds the doors alone there.
+    h.store.set("$:/config/lares/forge/node", { fields: { ...h.store.get("$:/config/lares/forge/node")!.fields, "launch-caps": "claude-cli codex-cli copilot-cli" }, rev: 2 });
+    const copilot = stub();
+    expect((await run(wakeMsg({ to: PET, shrine: pin, bearing: "reader.cold.n5", cap: "copilot-cli", "doors-only": "true" }), { launch: copilot.launch })).exit).toBe(0);
+    expect(copilot.asks[0]).toMatchObject({ cap: "copilot-cli", doorsOnly: true, branch: null, wiki: "forge" });
     expect(bad.asks).toHaveLength(0);
   });
   test("a summons that names no place seats on the lanai: its stream lands in the herm, asks no forge and takes no bench", async () => {
