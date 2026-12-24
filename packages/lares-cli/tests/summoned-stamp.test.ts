@@ -5,7 +5,11 @@
  * `summoned=`, which fills the stream and from (msg-verbs `summonedArgs`); a floor run holds as its pet.
  * A name the call gives wins; a call no summons started stamps nothing.
  */
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { writerWord } from "../src/summoned-stream.js";
 import { callPlan, type CallSources } from "../src/commands/call.js";
 import { floorLineOf } from "../src/floor-gate.js";
 import { parseArgs } from "../src/parse-args.js";
@@ -26,6 +30,21 @@ describe("a summoned msg hands its summons word to the vessel whole (msg-papaloh
   test("a summoned word the call names wins; a call no summons started carries none", async () => {
     expect((await callPlan(parseArgs(["msg", "summoned=kite", "note=n"]), sources("ferry"))).plan).toEqual(call("msg", { summoned: "kite", note: "n" }));
     expect((await callPlan(parseArgs(["msg", "stream=tern", "note=n"]), sources(null))).plan).toEqual(call("msg", { stream: "tern", note: "n" }));
+  });
+});
+
+describe("a familiar's session signs its msg with its bearing", () => {
+  const house = mkdtempSync(join(tmpdir(), "writer-word-"));
+  mkdirSync(join(house, "run", "familiar"), { recursive: true });
+  const env = (title: string, more = {}) => {
+    writeFileSync(join(house, "run", "familiar", "stop-s1.json"), JSON.stringify({ title }));
+    return { LARES_HOUSE: house, CLAUDE_CODE_SESSION_ID: "s1", ...more };
+  };
+  test("the title names the stream; a summons wins over it; an untitled or unknown session signs none", () => {
+    expect(writerWord(env("tern:familiar/tide.turns.early"))).toBe("tern@lar:///ha.ka.ba/shrine/spirit/tern/tide.turns.early");
+    expect(writerWord(env("tern:familiar/tide.turns.early", { LARES_SUMMONED: "ferry" }))).toBe("ferry");
+    expect(writerWord(env("fix the tests"))).toBeNull();
+    expect(writerWord(env("tern:familiar/tide.turns.early", { CLAUDE_CODE_SESSION_ID: "../s1" }))).toBeNull();
   });
 });
 

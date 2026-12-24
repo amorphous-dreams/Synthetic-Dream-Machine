@@ -6,7 +6,9 @@
  * process's `lares msg` hands the word whole to the vessel (`summoned=`), and `lares spirit ah` / `hum` (their words on stdin) land in the stream
  * the address names. Null where no summons started the process, or the word reads no pet.
  */
-import { readStream } from "@lararium/tw5/breath-grammar";
+import { readFileSync } from "node:fs";
+import { isAbsolute, join } from "node:path";
+import { readSessionName, readStream } from "@lararium/tw5/breath-grammar";
 import { spaceOfIsland, streamRefOf, type IslandBook, type StreamRef } from "@lararium/mesh/spirit-summons";
 
 const split = (env: Readonly<Record<string, string | undefined>>): [string, string | undefined, number] => {
@@ -14,6 +16,22 @@ const split = (env: Readonly<Record<string, string | undefined>>): [string, stri
   const at = word.indexOf("@");
   return at < 0 ? [word, undefined, 0] : [word.slice(0, at), word.slice(at + 1), word.slice(at + 1).includes("@") ? 1 : 0];
 };
+
+/**
+ * WHO WRITES A MSG: the word a summons laid (`LARES_SUMMONED`), else the stream a familiar's session title names, in the same shape
+ * (lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity). The hooks keep that title at `<house>/run/familiar/stop-<session>.json`;
+ * Claude Code names the session in `CLAUDE_CODE_SESSION_ID`. Null where neither stands, and the msg then signs with its pet alone.
+ */
+export function writerWord(env: Readonly<Record<string, string | undefined>>): string | null {
+  const summoned = env["LARES_SUMMONED"]?.trim();
+  if (summoned) return summoned;
+  const id = env["CLAUDE_CODE_SESSION_ID"] ?? "", house = [env["LAR_ROOT"], env["LARES_HOUSE"]].find((root) => root !== undefined && isAbsolute(root));
+  if (house === undefined || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) return null;
+  let title: unknown;
+  try { title = (JSON.parse(readFileSync(join(house, "run", "familiar", `stop-${id}.json`), "utf8")) as { title?: unknown }).title; } catch { return null; }
+  const session = typeof title === "string" ? readSessionName(title) : null;
+  return session === null ? null : `${session.pet}@lar:///ha.ka.ba/shrine/spirit/${session.pet}/${session.bearing}`;
+}
 
 export function summonedStream(env: Readonly<Record<string, string | undefined>>): string | null {
   const [pet, address, extra] = split(env);
