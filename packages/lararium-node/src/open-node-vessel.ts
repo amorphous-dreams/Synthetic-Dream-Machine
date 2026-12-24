@@ -5466,8 +5466,9 @@ async function prepareNodeBootOn(
       return moves;
     };
     houseFloorEntries = publishHouseFloor;
-    // The boot's own cut stands by now: the floors older lives cut leave here, before any re-cut moves the floor again.
-    void collectFloors();
+    // THE HOUSE ANSWERS, THEN CLEANS: nothing in the start reads what the floors older lives cut leave behind, so they leave once
+    // the daemon's working layer stands. A composition that never gets there cleans nothing; the next one does.
+    void mountHostWorking().then(collectFloors, () => {});
     // THE LOAD BILL LANDS IN THE HERM through the herm's write door (`hermDoors.loadBill`: the daemon's `tiddler-put`, `recipe: "herm"`;
     // the herm wiki island holds no such verb), once the pools stand armed (progress, never a clock): every fact the boot meter
     // holds, then each new one.
@@ -5604,7 +5605,7 @@ async function prepareNodeBootOn(
         // before this life leaves the replica cache only where git re-derives it (the census's own homes ~ held refs, the shipped
         // genesis, the checkout's genesis history ~ then offerings and the library's heads) and no live record, genesis cid or pin
         // names it; a blob git cannot re-derive stays.
-        stand: { rested: restedBeforeLife, rederives: (() => {
+        stand: { rested: restedBeforeLife, after: mountHostWorking(), rederives: (() => {
           const census = heldRederives(heldHomes), offered = offeredBlobReader(larRealmsHome()), library = libraryBlobReader(larRealmsHome());
           return (cid: string): boolean => census(cid) || offered(cid) !== null || library(cid) !== null;
         })() } });
