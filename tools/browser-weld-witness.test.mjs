@@ -19,7 +19,6 @@ const OPEN_VESSEL = join(REPO, "packages/lararium-browser/src/open-browser-vesse
 const OPEN_CORE = join(REPO, "packages/lararium-mesh/src/open-vessel-core.ts");
 const DAEMON_CORE = join(REPO, "packages/lararium-tw5/src/daemon-vm-core.ts");
 const DAEMON_WORKER = join(REPO, "packages/lararium-web/src/workers/daemon.worker.ts");
-const WEB_MAIN = join(REPO, "packages/lararium-web/src/main.ts");
 
 process.env.LEAF_BOOT_TRACE = "1";
 const { emptyBootChainRead, instrumentBootSource, observeKelRead, readKelObservation } = await import("./browser-weld/leaf-continuity.mjs");
@@ -177,12 +176,11 @@ async function testC4TraceHookIsOptIn() {
 }
 
 async function testC4TraceAnchorsStillStand() {
-  const [vessel, openCore, daemon, worker, webMain] = await Promise.all([
+  const [vessel, openCore, daemon, worker] = await Promise.all([
     readFile(OPEN_VESSEL, "utf8"),
     readFile(OPEN_CORE, "utf8"),
     readFile(DAEMON_CORE, "utf8"),
     readFile(DAEMON_WORKER, "utf8"),
-    readFile(WEB_MAIN, "utf8"),
   ]);
   for (const [label, source, pattern] of [
     ["corpus-ready", openCore, /emit\("corpus-ready"\);/g],
@@ -194,7 +192,8 @@ async function testC4TraceAnchorsStillStand() {
     ["worker WASM init", worker, /await initKeyhiveWasm\(\);/g],
     ["worker kernel import", worker, /await import\("@lararium\/browser\/browser-daemon-island"\);/g],
     ["worker trace gate", worker, /searchParams\.get\("c4trace"\) !== "1"/g],
-    ["worker trace route", webMain, /daemonWorkerUrl\.searchParams\.set\("c4trace", "1"\);/g],
+    // The page's `?c4trace=1` route burned with the old console (`packages/lararium-web/src/page/vessel-boot.ts` names it among
+    // the boot behaviours left out); the worker's own gate above still stands for a caller that sets the key.
   ]) {
     assert.equal(source.match(pattern)?.length ?? 0, 1, `${label} trace anchor drifted`);
   }

@@ -44,19 +44,3 @@ test("a reply for the transport's own binding reaches its listeners once; CONTRO
     delivery.onPortMessage("someone-else", "wiki", { type: "port:changes", portId: "p" });
     expect(heard).toEqual([{ type: "port:snapshot", portId: "p" }]);
 });
-
-test("standPagePort stands one transport over the doors and the module's delivery reaches it for its own binding", async () => {
-  const module = await import("../src/page-port.js");
-  const { pagePortDelivery, standPagePort } = module;
-  // The ambient getter burned: the root hands the binding it holds to the mirror explicitly.
-  expect("pagePort" in module).toBe(false);
-  const placed: unknown[] = [];
-  const transport = standPagePort({ place: (_s, b, m) => { placed.push([b, m]); return { ok: true }; }, close() {} }, () => "wiki");
-  const heard: unknown[] = [];
-  transport.onMessage((m) => heard.push(m));
-  pagePortDelivery.onPortMessage(transport.binding, "wiki", { type: "port:reset", portId: "p" });
-  pagePortDelivery.onPortMessage("other", "wiki", { type: "port:reset", portId: "q" });
-  expect(heard).toEqual([{ type: "port:reset", portId: "p" }]);
-  expect(transport.send({ type: "port:close", portId: "p" })).toEqual({ ok: true });
-  expect(placed).toEqual([[transport.binding, { type: "port:close", portId: "p" }]]);
-});

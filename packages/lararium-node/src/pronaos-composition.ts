@@ -13,30 +13,41 @@
 
 import type { Server } from "node:http";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { validatePronaosArtifactRecord, type PronaosArtifactRecord } from "@lararium/mesh/pronaos";
 import {
   type ArrivalMirror,
-  type PronaosMount,
+  type PronaosReadMount,
   mountPronaosReadFace,
 } from "./pronaos-adapter.js";
-import { buildPronaosProjection, type PronaosProjectionInputs } from "./pronaos-projection.js";
+import { buildPronaosProjection, prepareArrival, readPreparedArrival, writePreparedArrival, type PreparedArrivalReceipt, type PronaosProjectionInputs } from "./pronaos-projection.js";
 import { assertWaystoneCustody, type OriginStanding } from "./lan-address.js";
 
 const WEB_ROOT = "LAR_PRONAOS_WEB_ROOT";
 const ARTIFACT_RECORD = "LAR_PRONAOS_ARTIFACT_RECORD";
 const MIRRORS = "LAR_PRONAOS_MIRRORS";
+const PREPARED_ROOT = "LAR_PRONAOS_PREPARED_ROOT";
 
 export interface PronaosCompositionConfig {
   readonly webArtifactRoot: string;
   readonly artifactRecordPath: string;
   /** Optional path to a JSON array of `{ cid, origin }` mirrors the descriptor lists. */
   readonly mirrorsPath?: string;
+  /** Optional folder, outside the build, where the last re-projected arrival page rests with its receipt. */
+  readonly preparedArrivalRoot?: string;
 }
 
 export interface PronaosComposition {
+  /** The projection serving now; a re-projection replaces it. */
   readonly projection: ReturnType<typeof buildPronaosProjection>;
-  readonly mount: PronaosMount;
+  readonly mount: PronaosReadMount;
+  /**
+   * RE-PROJECT THE ARRIVAL PAGE, LIVE: `render` receives the built entry's route and returns the shell tiddler's render. The
+   * prepared bytes rest with their receipt first, then the mount serves them; a house that sleeps and wakes serves the same
+   * bytes from that rest. A composition with no prepared folder declared refuses by name.
+   */
+  reproject(render: (entry: string) => string, renderedFrom: string): PreparedArrivalReceipt;
   dispose(): void;
 }
 
@@ -63,9 +74,14 @@ export function parsePronaosCompositionConfig(
   if (mirrorsPath !== undefined && (typeof mirrorsPath !== "string" || mirrorsPath.length === 0 || mirrorsPath.trim() !== mirrorsPath)) {
     throw new Error(`[pronaos-composition] ${MIRRORS} must be a non-empty exact path`);
   }
+  const preparedRoot = env[PREPARED_ROOT];
+  if (preparedRoot !== undefined && (typeof preparedRoot !== "string" || preparedRoot.length === 0 || preparedRoot.trim() !== preparedRoot)) {
+    throw new Error(`[pronaos-composition] ${PREPARED_ROOT} must be a non-empty exact path`);
+  }
   return {
     webArtifactRoot: webRoot, artifactRecordPath: recordPath,
     ...(mirrorsPath !== undefined ? { mirrorsPath: mirrorsPath as string } : {}),
+    ...(preparedRoot !== undefined ? { preparedArrivalRoot: preparedRoot as string } : {}),
   };
 }
 
@@ -124,15 +140,45 @@ export function composePronaosFromEnv(args: {
   const config = parsePronaosCompositionConfig(env);
   if (!config) return null;
   const artifactRecord = readArtifactRecord(config.artifactRecordPath);
-  const inputs: PronaosProjectionInputs = {
+  const base: PronaosProjectionInputs = {
     webArtifactRoot: config.webArtifactRoot,
     genesisBundleRoot: args.genesisDir,
     artifactRecord,
   };
-  const projection = buildPronaosProjection(inputs);
-  const mount = mountPronaosReadFace(args.httpServer, projection, args.dispatcher, {
+  // THE LAST PREPARED ARRIVAL: a sleeping house wakes serving the page a hand last re-projected, read from its own rest.
+  // A rest that does not read whole never fails the wake: the house says so and serves the build's own page.
+  let projection: ReturnType<typeof buildPronaosProjection> | null = null;
+  if (config.preparedArrivalRoot && existsSync(config.preparedArrivalRoot)) {
+    try {
+      const rested = readPreparedArrival(config.preparedArrivalRoot);
+      if (rested) projection = buildPronaosProjection({ ...base, preparedArrival: rested });
+    } catch (error) {
+      console.warn(`[pronaos-composition] the prepared arrival does not serve, so the build's own page does: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  projection ??= buildPronaosProjection(base);
+  let serving = projection;
+  const mount = mountPronaosReadFace(args.httpServer, serving, args.dispatcher, {
     houseOrigins: args.houseOrigins ?? [],
     ...(config.mirrorsPath ? { mirrors: readMirrors(config.mirrorsPath) } : {}),
   });
-  return { projection, mount, dispose: () => mount.dispose() };
+  return {
+    get projection() { return serving; },
+    mount,
+    reproject: (render, renderedFrom) => {
+      if (!config.preparedArrivalRoot) throw new Error(`[pronaos-composition] PreparedRootUndeclared: ${PREPARED_ROOT} names no folder, so a re-projected arrival has nowhere to rest`);
+      const builtIndex = new Uint8Array(readFileSync(join(config.webArtifactRoot, "index.html")));
+      const prepared = prepareArrival({ artifactRecord, builtIndex, render, renderedFrom });
+      // ORDER: every step that can refuse runs before a byte rests. The projection builds and the mount readies its handler
+      // (both check the page whole); then the pair rests and its pointer moves by one rename; then the commit, which cannot
+      // refuse, serves it. A refused render leaves the last page serving and resting.
+      const next = buildPronaosProjection({ ...base, preparedArrival: prepared });
+      const commit = mount.ready(next);
+      writePreparedArrival(config.preparedArrivalRoot, prepared);
+      commit();
+      serving = next;
+      return prepared.receipt;
+    },
+    dispose: () => mount.dispose(),
+  };
 }

@@ -1,0 +1,33 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/page-shell-splash`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "The splash the served page shows until its wiki paints; stock's render startup removes every tc-remove-when-wiki-loaded element"
+tags      = ["$:/tags/RawMarkupWikified/TopBody"]
+title     = "lar:///ha.ka.ba/lararium/tw5/ui/page-shell-splash"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/tw5/ui/page-shell-splash"
+```
+
+\rules only filteredtranscludeinline transcludeinline
+<div class="tc-remove-when-wiki-loaded lar-page-splash" role="status">
+<style>
+html { color-scheme: dark; }
+.lar-page-splash { font: 15px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #c9d1d9; background: #0d0f14; position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; }
+.lar-page-splash [data-lar-boot-line] { color: #768390; min-height: 1.5em; }
+.lar-page-splash [data-lar-boot-line][data-tone="err"] { color: #f85149; }
+.lar-page-splash button { font: inherit; color: inherit; background: #1c2128; border: 1px solid #444c56; border-radius: 4px; padding: 0.3rem 0.9rem; cursor: pointer; }
+.lar-page-splash button[hidden] { display: none; }
+</style>
+<div>⬡ lararium — warming causal islands…</div>
+<div data-lar-boot-line></div>
+<button type="button" data-lar-boot-again hidden>Try again</button>
+<button type="button" data-lar-boot-local hidden>Start without the house</button>
+</div>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CC1etHiG66iHMoXNzpmV367COsH1W_888SgV5WfZszA`>>
+
+<<^ code=`&#x0004;` to=`?`>>
