@@ -31,7 +31,8 @@ test("a shard names its bytes by the ni address and counts its lines", () => {
   assert.equal(f.cid, `ni:///sha-256;${createHash("sha256").update(bytes).digest("base64url")}`);
   assert.equal(f._canonical_uri, f.cid);
   assert.equal(f._integrity, f.cid);
-  assert.equal(f._lar_cas, "yes");
+  assert.equal(f.textCid, createHash("sha256").update(bytes).digest("hex"));
+  assert.ok(!("_lar_cas" in f) && !("text" in f), "a shard names its bytes and stages none");
   assert.equal(f.size, String(bytes.length));
   assert.equal(f.lines, "2");
   assert.equal(f.tends, "");
@@ -63,11 +64,11 @@ const shard = (path, over = {}) => ({ path, fields: { title: title(path), cid: "
 const tiddler = (path, over = {}) => ({ title: title(path), fields: { cid: "c1", size: "1", lines: "1", reads: "", tends: "", words: "", ...over } });
 
 test("a land owes the new, the moved and the departed, and leaves the rest", () => {
-  const shards = [shard("tools/new.mjs"), shard("tools/same.mjs"), shard("tools/moved.mjs", { cid: "c2" }), shard("tools/rereads.mjs", { reads: "tools/same.mjs" })];
-  const tiddlers = [tiddler("tools/same.mjs"), tiddler("tools/moved.mjs"), tiddler("tools/rereads.mjs"), tiddler("tools/gone.mjs"), tiddler("tools/unwalked.mjs")];
+  const shards = [shard("tools/new.mjs"), shard("tools/same.mjs"), shard("tools/moved.mjs", { cid: "c2" }), shard("tools/rereads.mjs", { reads: "tools/same.mjs" }), shard("tools/staged.mjs")];
+  const tiddlers = [tiddler("tools/same.mjs"), tiddler("tools/staged.mjs", { _lar_cas: "yes" }), tiddler("tools/moved.mjs"), tiddler("tools/rereads.mjs"), tiddler("tools/gone.mjs"), tiddler("tools/unwalked.mjs")];
   const due = landingOf(shards, tiddlers, (path) => path === "tools/unwalked.mjs");
   assert.deepEqual(due.create.map((s) => s.path), ["tools/new.mjs"]);
-  assert.deepEqual(due.refresh.map((s) => s.path), ["tools/moved.mjs", "tools/rereads.mjs"]);
+  assert.deepEqual(due.refresh.map((s) => s.path), ["tools/moved.mjs", "tools/rereads.mjs", "tools/staged.mjs"]);
   assert.deepEqual(due.remove, [title("tools/gone.mjs")]);
 });
 
@@ -90,9 +91,11 @@ test("land creates, patches without create, and deletes through lares, every cal
   assert.equal(FORGE_WIKI, "forge");
   assert.ok(h.calls.every((args) => args.some((a) => a.startsWith(`title=lar://${FORGE_WIKI}/`)) && !args.some((a) => a.startsWith("recipe="))));
   assert.equal(h.calls.filter((args) => args[0] === "get").length, 1);
-  const [, created, patched, removed, manifest] = h.calls;
+  const [, manifest, created, patched, removed] = h.calls;
+  assert.ok(!h.calls.some((args) => args.some((a) => a.startsWith("file="))), "no body travels");
   assert.ok(!manifest.includes("create=true") && manifest.includes(`title=${wikiTitle(FORGE_WIKI, `${PROJECT}/manifest`)}`));
   assert.ok(created.includes("create=true") && created.includes(`title=${wikiTitle(FORGE_WIKI, title("tools/new.mjs"))}`));
+  assert.ok(patched.includes("unset=text,_lar_cas") && !created.some((a) => a.startsWith("unset=")));
   assert.ok(!patched.includes("create=true") && patched.includes(`title=${wikiTitle(FORGE_WIKI, title("tools/moved.mjs"))}`));
   assert.deepEqual(removed, ["delete", `title=${wikiTitle(FORGE_WIKI, title("tools/gone.mjs"))}`]);
 });
@@ -119,7 +122,7 @@ test("a tool's own seam never counts as care", () => {
 test("one commit plans one set of bytes, a shard for each tracked tool", async () => {
   const [a, b] = [await plan(ROOT), await plan(ROOT)];
   assert.equal(JSON.stringify(a), JSON.stringify(b));
-  const tracked = execFileSync("git", ["-C", ROOT, "ls-files", "tools"], { encoding: "utf8" }).split("\n").filter(Boolean);
+  const tracked = execFileSync("git", ["-C", ROOT, "ls-tree", "-r", "--name-only", "HEAD", "tools"], { encoding: "utf8" }).split("\n").filter(Boolean);
   assert.equal(a.count, tracked.length);
   assert.equal(new Set(a.shards.map((s) => s.fields.title)).size, a.count);
   assert.equal(a.manifest.cid, niOf(Buffer.from(manifestText(a.shards))));
