@@ -11,6 +11,8 @@ export interface PortRecord {
 }
 
 export interface PortEntry extends PortRecord {
+  /** The layer the copy rests in, where the entry carries one. */
+  readonly bag?: string;
   readonly seq: number;
   readonly causedBy: readonly string[];
 }
@@ -55,6 +57,7 @@ export function transactionDigest(records: readonly {
   readonly fields: Readonly<Record<string, string>>;
   readonly tombstone?: true;
   readonly mode?: string;
+  readonly from?: string;
   readonly bag?: string;
 }[]): string {
   const families = [...new Set(records.map(record => record.bag ?? "(default)"))];
@@ -63,6 +66,7 @@ export function transactionDigest(records: readonly {
     Object.entries(record.fields).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
     record.tombstone === true && (record.mode ?? null),
     record.bag ?? null,
+    ...(record.from === undefined ? [] : [record.from]),
   ])]);
   let hash = 0xcbf29ce484222325n;
   for (const byte of new TextEncoder().encode(canonical)) {

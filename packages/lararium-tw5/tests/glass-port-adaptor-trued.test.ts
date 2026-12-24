@@ -10,7 +10,7 @@ import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import type { GlassPortOptions } from "../src/glass-port-adaptor.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
-type Wire = { title: string; fields: Record<string, string>; tombstone?: boolean; mode?: string };
+type Wire = { title: string; fields: Record<string, string>; tombstone?: boolean; mode?: string; from?: string };
 type Store = Awaited<ReturnType<typeof bootTestWiki>>;
 /** TiddlyWiki dispatches a change on its own next tick; a few turns of the timer queue let it and the adaptor's follow-up run. */
 const turn = async (): Promise<void> => { for (let i = 0; i < 3; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
@@ -26,7 +26,7 @@ function port(store: Store, portId: string, extra: Partial<GlassPortOptions> = {
     writes: (): Wire[] => sent.filter(msg => msg["type"] === "port:write").flatMap(msg => msg["records"] as Wire[]),
     asks: (): string[] => sent.filter(msg => msg["type"] === "port:ask").map(msg => String(msg["subject"])),
     hear(msg: Record<string, unknown>) { for (const listener of listeners) listener({ portId, ...msg }); },
-    snapshot(records: Array<{ title: string; fields: Record<string, string>; omitted?: string[] }>) {
+    snapshot(records: Array<{ title: string; fields: Record<string, string>; omitted?: string[]; bag?: string }>) {
       for (const listener of listeners) listener({ type: "port:snapshot", portId, snapshotId: `s-${++next}`, i: 1, n: 1, records: records.map((record, seq) => ({ ...record, seq: seq + 1 })) });
     } };
 }
@@ -109,15 +109,71 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
   it("adaptor-reveal-goes-once: a reveal whose lower copy the next snapshot shows landed already, so no second reveal takes the layer beneath", async () => {
     const store = await bootTestWiki();
     const page = port(store, "p");
-    page.snapshot([{ title: "Page", fields: { text: "mine" } }]);
+    page.snapshot([{ title: "Page", fields: { text: "mine" }, bag: "working" }]);
     await turn();
     store.wiki.deleteTiddler("Page");
     await turn();
     page.hear({ type: "port:reset", reason: "island-restarted", floorSeq: 0, headSeq: 0 });
-    page.snapshot([{ title: "Page", fields: { text: "the layer beneath" } }]);
+    // The same words in both layers: the layer tells the two copies apart, the words never could.
+    page.snapshot([{ title: "Page", fields: { text: "mine" }, bag: "beneath" }]);
     await turn();
     expect(page.writes().map(record => record.mode)).toEqual(["reveal"]);
-    expect(store.wiki.getTiddlerText("Page")).toBe("the layer beneath");
+    expect(store.wiki.getTiddlerText("Page")).toBe("mine");
+  });
+
+  const reset = { type: "port:reset", reason: "island-restarted", floorSeq: 0, headSeq: 0 };
+
+  it("adaptor-delete-behind-a-save-survives-a-reset: the save landed before the island restarted, and the delete that waited behind it goes once", async () => {
+    const store = await bootTestWiki();
+    const page = port(store, "p");
+    page.snapshot([{ title: "Page", fields: { text: "base" }, bag: "working" }]);
+    await turn();
+    add(store, { title: "Page", text: "edited" });
+    await turn();
+    store.wiki.deleteTiddler("Page");
+    await turn();
+    expect(page.adaptor.deferredTitles()).toEqual(["Page"]);
+    page.hear(reset);
+    page.snapshot([{ title: "Page", fields: { text: "edited" }, bag: "working" }]);
+    await turn();
+    expect(store.wiki.tiddlerExists("Page")).toBe(false);
+    expect(page.writes().map(record => record.mode ?? "put")).toEqual(["put", "reveal"]);
+    page.hear({ type: "port:written", txId: page.adaptor.pendingWrites()[0]!.txId, status: "applied", applied: ["(default)"], failed: [] });
+    await turn();
+    expect(page.writes()).toHaveLength(2);
+    expect(page.adaptor.quiescent()).toBe(true);
+  });
+
+  it.each([
+    ["a peer's edit", { text: "a peer's words" }],
+    ["a field the island wrote itself", { text: "mine", modified: "20261224000000000" }],
+  ])("adaptor-delete-survives-a-reset beside %s: the copy still rests in the layer the person deleted from, so the delete goes again", async (_why, fields) => {
+    const store = await bootTestWiki();
+    const page = port(store, "p");
+    page.snapshot([{ title: "Page", fields: { text: "mine" }, bag: "working" }]);
+    await turn();
+    store.wiki.deleteTiddler("Page");
+    await turn();
+    page.hear(reset);
+    page.snapshot([{ title: "Page", fields, bag: "working" }]);
+    await turn();
+    expect(page.writes().map(record => [record.mode, record.from])).toEqual([["reveal", "working"], ["reveal", "working"]]);
+    expect(store.wiki.tiddlerExists("Page")).toBe(false);
+  });
+
+  it("adaptor-reveal-names-the-layer-its-own-save-landed-in, read off the save's echo", async () => {
+    const store = await bootTestWiki();
+    const page = port(store, "p");
+    page.snapshot([{ title: "Page", fields: { text: "canon" }, bag: "canon" }]);
+    await turn();
+    add(store, { title: "Page", text: "mine" });
+    await turn();
+    const { txId } = page.adaptor.pendingWrites()[0]!;
+    page.hear({ type: "port:changes", cursor: "c", entries: [{ title: "Page", seq: 2, fields: { text: "mine" }, omitted: [], bag: "working", causedBy: [txId] }] });
+    page.hear({ type: "port:written", txId, status: "applied", applied: ["(default)"], failed: [] });
+    store.wiki.deleteTiddler("Page");
+    await turn();
+    expect(page.writes().at(-1)).toMatchObject({ mode: "reveal", from: "working" });
   });
 
   it("adaptor-sends-no-shadow-title: a plugin that lands live crosses as its own record and never as the titles it packs", async () => {

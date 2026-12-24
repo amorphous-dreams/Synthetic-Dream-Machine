@@ -126,7 +126,7 @@ function visible(title: string, port: OpenPort): boolean {
 function projected(entry: PortEntry, port: OpenPort): PortWireRecord & { seq: number; causedBy: string[] } {
   const value = projectRecord(entry, port.shape);
   return { title: entry.title, seq: entry.seq, fields: value.fields as Record<string, string>,
-    omitted: [...value.omitted], ...(entry.deleted ? { deleted: true as const } : {}), causedBy: [...entry.causedBy] };
+    omitted: [...value.omitted], ...(entry.deleted ? { deleted: true as const } : entry.bag === undefined ? {} : { bag: entry.bag }), causedBy: [...entry.causedBy] };
 }
 
 /** Wider ports carry more of each record; a widen only moves up this order. */
@@ -267,7 +267,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     const logged: PortEntry[] = records.map((record, index) => {
       const entrySeq = seq - records.length + index + 1;
       lastSeq.set(record.title, entrySeq);
-      return { ...record, seq: entrySeq, causedBy: batch[index]!.causedBy };
+      const { bag } = batch[index]!.change;
+      return { ...record, seq: entrySeq, causedBy: batch[index]!.causedBy, ...(bag === undefined ? {} : { bag }) };
     });
     for (const port of ports.values()) postEntries(ctx, port, logged);
   };
@@ -323,7 +324,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
           const value = pastBatch(shaped, msg.maxBatchBytes) ? projectRecord(whole, { ...port.shape, width: "skinny" }) : shaped;
           return { title: value.title, seq: value.seq ?? 0, fields: value.fields as Record<string, string>, omitted: [...value.omitted] };
         });
-        const omitted = new Map(records.map(record => [record.title, record.omitted]));
+        const omitted = new Map(records.map(record => [record.title, record.omitted])), rests = new Map(entries.map(entry => [entry.title, entry.bagId]));
         const snapshot = log.openSnapshot(port.shape, records, msg.maxBatchBytes, port.baseSeq);
         log.finishSnapshot(reservation.snapshotId);
         port.snapshotId = snapshot.snapshotId;
@@ -334,7 +335,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
             records: chunk.records.map(record => ({ title: record.title, seq: record.seq ?? 0,
               fields: { ...record.fields },
               omitted: omitted.get(record.title) ?? [],
-              ...(record.deleted ? { deleted: true as const } : {}) })) }));
+              ...(record.deleted ? { deleted: true as const } : { bag: rests.get(record.title)! }) })) }));
         }
         finish(port);
         port.opening = false;
@@ -363,9 +364,19 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
    * A REVEAL TAKES THE TOPMOST RECORD OR NOTHING (`reveal-top-unwritable`, the tiddler door's own refusal): where the title's topmost
    * record rests outside the layer this leave lands in, or the engine alone holds the title, there stands nothing here to retract. A
    * title nobody holds leaves quietly. The read opens each copy beneath, so the one that surfaces reaches the ports whole.
+   *
+   * A KĀPAE NEVER FALLS TO A STOCK DELETE (`reveal-over-kapae`): lowering one stands as its own act (`kapae`#/law), and the page that
+   * sent this read a copy, never the hide another hand raised over it meanwhile. ONE COPY FALLS TO ONE DELETE (`stale-basis`): `from`
+   * names the layer of the copy the page read, so a second delete of that copy never takes the next one down.
+   *
+   * AN UNREAD LAYER BENEATH HOLDS UP NO REVEAL (`unknownBeneath`). That guard serves a delete that named no mode, where the house must
+   * choose between hiding and revealing; a record here always names one, and `reveal` means whatever stands beneath surfaces, a copy
+   * the island reads later too. The tiddler door answers a named reveal the same way.
    */
-  const requireRevealable = async (title: string, bag: string, ctx: IslandContext): Promise<void> => {
+  const requireRevealable = async ({ title, from }: PortMsg_Write["records"][number], bag: string, ctx: IslandContext): Promise<void> => {
     const top = await ctx.composite.resolveLayered(title);
+    if (top?.record.meta?.deleted) throw new VerbRefusal("reveal-over-kapae", `a kapae in ${top.bagId} hides "${title}", and a reveal lowers none`);
+    if (top && from !== undefined && top.bagId !== from) throw new VerbRefusal("stale-basis", `the copy of "${title}" this page read in ${from} left; the one that stands now rests in ${top.bagId}`);
     const engineAlone = !top && (ctx.tw5.$tw?.wiki as { tiddlerExists?(title: string): boolean } | undefined)?.tiddlerExists?.(title) === true && !wikiHoldsHand(ctx.tw5, title);
     if (top ? top.bagId !== bag : engineAlone)
       throw new VerbRefusal("reveal-top-unwritable", `the topmost record of "${title}" rests in ${top?.bagId ?? "no mounted layer"}, and this leave lands in ${bag}; a kapae hides it instead`);
@@ -465,7 +476,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const puts = members.filter(record => !record.tombstone).map(record => ({ tiddler: { ...record.fields, title: record.title } }));
         const tombstones = members.filter(record => record.tombstone).map(record => record.title);
         await ctx.composite.precheckFamily(puts, tombstones, family === "(default)" ? undefined : { bag: family });
-        for (const record of members) if (record.mode === "reveal") await requireRevealable(record.title, family === "(default)" ? working! : family, ctx);
+        for (const record of members) if (record.mode === "reveal") await requireRevealable(record, family === "(default)" ? working! : family, ctx);
         if (!faceHolds(port)) { if (port.ledger.discard(msg.txId)) port.actorState.unanswered.delete(msg.txId); return; }
       }
       const failed: string[] = [];

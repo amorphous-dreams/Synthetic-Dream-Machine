@@ -7,15 +7,20 @@ import { describe, expect, test } from "vitest";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import { transactionDigest } from "../src/record-port-log.js";
 import { AtomicMemoryStore } from "./atomic-memory-store.js";
+import { refusedDeleteAlertTitle, standRefusedWords } from "../src/refused-words.js";
 import { ofType, open, pump, realPort } from "./record-port-real-rig.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const foreign = { kind: "tw-local", instanceId: "foreign" } as const;
 const rec = (title: string, text: string) => ({ tiddler: { title, text } });
 
-async function layered(o: { top?: string; below?: string }) {
-  const engine = await bootTestWiki(), r = await realPort({}, engine), canon = new AtomicMemoryStore("canon");
-  await r.composite.addLayer({ bagId: "canon", store: canon, writable: false }, 0);
+/** `lent`: the layer beneath takes this port's deletes too, as a second writable layer does; a delete goes where the title stands topmost. */
+async function layered(o: { top?: string; below?: string; lent?: true }) {
+  const engine = await bootTestWiki(), canon = new AtomicMemoryStore("canon");
+  const stands: { at?: (title: string) => string } = {};
+  const r = await realPort({}, engine, o.lent ? { saveBagOf: () => "working", deleteBagOf: (title: string) => stands.at!(title) } : {});
+  stands.at = (title) => r.composite.standsNow(title)?.bagId ?? "working";
+  await r.composite.addLayer({ bagId: "canon", store: canon, writable: o.lent === true, defaultWritable: false }, 0);
   if (o.below !== undefined) await canon.put(rec("Map", o.below), foreign);
   if (o.top !== undefined) await r.defaultStore.put(rec("Map", o.top), foreign);
   await pump();
@@ -29,6 +34,27 @@ async function layered(o: { top?: string; below?: string }) {
   const entries = () => ofType(r.messages, "port:changes").flatMap((m) => m.entries).filter((e) => e.title === "Map").map((e) => e.deleted ? "gone" : e.fields["text"]);
   return { ...r, engine, canon, leave, working, entries, shows: () => engine.$tw.wiki.getTiddlerText("Map") };
 }
+
+/** Pages over one island, each a stock wiki behind its own port; `idle` runs every page's road until it rests. */
+function pagesOver(r: Awaited<ReturnType<typeof layered>>) {
+  const listeners = new Set<(msg: any) => void>();
+  let read = 0, serial = 0, queue = Promise.resolve();
+  const drain = () => { for (; read < r.messages.length; read++) for (const listener of [...listeners]) listener(r.messages[read]); };
+  const idle = async () => { for (let i = 0; i < 8; i++) { await pump(); await queue; drain(); } };
+  const stand = async (portId: string) => {
+    const page = await bootTestWiki();
+    const glass = makeGlassPortAdaptor({ wiki: page.wiki as never, Tiddler: page.$tw.Tiddler as never, portId, wikiUri: "wiki", actor: portId, width: "full", mintTx: () => `${portId}-${++serial}`,
+      transport: { send(msg) { queue = queue.then(() => r.send(msg as { type: string })).then(drain); }, onMessage(l) { listeners.add(l); return () => { listeners.delete(l); }; } } });
+    const words = standRefusedWords(page.$tw as never);
+    glass.onRefused(words.keep);
+    await idle();
+    return { wiki: page.wiki as any, $tw: page.$tw as any, glass, close: () => { words.stop(); glass.close(); } };
+  };
+  return { stand, idle };
+}
+
+/** An alert as the page's own alert template reads it: over the alert as the current tiddler. */
+const shown = (page: { wiki: any }, title: string): string => page.wiki.renderTiddler("text/plain", title, { variables: { currentTiddler: title } });
 
 describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, () => {
   test("port-reveal-surfaces-the-lower-copy: the working record retracts, the wiki and every port read the canon copy", async () => {
@@ -95,5 +121,112 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
     expect(await raised).toMatchObject({ status: "answered" });
     expect([page.wiki.getTiddlerText("Map"), await r.working(), r.shows()]).toEqual([undefined, "kapae", undefined]);
     glass.close(); await idle(); await r.close();
+  });
+
+  test("port-reveal-lowers-no-kapae: a hide another page raised stands over a stock delete", async () => {
+    const r = await layered({ top: "mine", below: "canon" });
+    await r.send(open);
+    expect(await r.leave("kapae")).toMatchObject({ status: "applied" });
+    expect(await r.leave("reveal")).toMatchObject({ status: "refused", reason: "reveal-over-kapae" });
+    expect([await r.working(), r.shows()]).toEqual(["kapae", undefined]);
+    await r.close();
+  });
+
+  test("port-two-deletes-take-one-copy: two pages delete the copy both read, the second refuses stale and the layer beneath keeps its own; CONTROL: a delete made after reading that copy takes it", async () => {
+    const r = await layered({ top: "mine", below: "beneath", lent: true });
+    const { stand, idle } = pagesOver(r), a = await stand("a"), b = await stand("b");
+    a.wiki.deleteTiddler("Map"); b.wiki.deleteTiddler("Map");
+    await idle();
+    expect(ofType(r.messages, "port:written").map((m) => [m.status, m.reason])).toEqual([["applied", undefined], ["refused", "stale-basis"]]);
+    expect([await r.working(), (await r.canon.get("Map"))?.tiddler.text]).toEqual(["absent", "beneath"]);
+    expect([a.wiki.getTiddlerText("Map"), b.wiki.getTiddlerText("Map")]).toEqual(["beneath", "beneath"]);
+    expect(b.wiki.getTiddler(refusedDeleteAlertTitle("Map"))?.fields["reason"]).toBe("stale-basis");
+    b.wiki.deleteTiddler("Map");
+    await idle();
+    expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ status: "applied" });
+    expect(await r.canon.get("Map")).toBe(null);
+    a.close(); b.close(); await idle(); await r.close();
+  });
+
+  test("port-reveal-passes-an-unread-layer: a page names its mode, so a layer this composition could not reach holds up no reveal", async () => {
+    const r = await layered({ top: "mine" });
+    r.composite.markUnreached(["working", "far"], ["far"]);
+    expect(r.composite.unknownBeneath("working")).toBe(true);
+    await r.send(open);
+    expect(await r.leave("reveal")).toMatchObject({ status: "applied" });
+    expect(await r.working()).toBe("absent");
+    await r.close();
+  });
+
+  test("page-refused-delete-says-why: a delete of a copy beneath stands the tiddler back beside an alert that names the hide", async () => {
+    const r = await layered({ below: "canon" }), { stand, idle } = pagesOver(r), page = await stand("a");
+    page.wiki.deleteTiddler("Map");
+    await idle();
+    expect(page.wiki.getTiddlerText("Map")).toBe("canon");
+    const alert = page.wiki.getTiddler(refusedDeleteAlertTitle("Map"));
+    expect(alert?.fields).toMatchObject({ tags: ["$:/tags/Alert"], reason: "reveal-top-unwritable", "refused-title": "Map" });
+    const read = shown(page, refusedDeleteAlertTitle("Map"));
+    expect(read).toContain("Map was not deleted");
+    expect(read).toContain("hide it here");
+    // The hide takes the title off the page, and the alert goes with it.
+    void page.glass.raiseKapae("Map");
+    await idle();
+    expect([page.wiki.getTiddlerText("Map"), page.wiki.getTiddler(refusedDeleteAlertTitle("Map"))]).toEqual([undefined, undefined]);
+    page.close(); await idle(); await r.close();
+  });
+
+  /** A rename by TiddlyWiki's own editor: the navigator saves a draft whose title moved. */
+  const rename = (page: Awaited<ReturnType<ReturnType<typeof pagesOver>["stand"]>>, to: string) => {
+    const $tw = page.$tw as any, draft = "Draft of 'Map'";
+    page.wiki.addTiddler(new $tw.Tiddler({ title: "$:/StoryList", list: [draft] }));
+    page.wiki.addTiddler(new $tw.Tiddler({ title: draft, text: "my words", "draft.of": "Map", "draft.title": to }));
+    $tw.rootWidget ??= { dispatchEvent() {} };
+    $tw.utils.confirm = () => true;   // the person lets the new title overwrite what stood there
+    const root = $tw.wiki.makeWidget({ tree: [{ type: "navigator", attributes: { story: { type: "string", value: "$:/StoryList" }, history: { type: "string", value: "$:/HistoryList" } } }] }, { document: $tw.fakeDocument });
+    root.render($tw.fakeDocument.createElement("div"), null);
+    root.children[0].handleSaveTiddlerEvent({ type: "tm-save-tiddler", param: draft, tiddlerTitle: draft });
+  };
+
+  test.each([
+    ["a new title", undefined],
+    ["a title that stood already", "an older plan"],
+  ])("page-refused-rename-leaves-one-title: a rename of a copy beneath to %s comes back whole as a draft", async (_why, stood) => {
+    const r = await layered({ below: "canon" });
+    if (stood) await r.defaultStore.put(rec("Plan", stood), foreign);
+    const { stand, idle } = pagesOver(r), page = await stand("a");
+    rename(page, "Plan");
+    await idle();
+    expect([page.wiki.getTiddlerText("Map"), page.wiki.getTiddlerText("Plan")]).toEqual(["canon", stood]);
+    expect((await r.composite.get("Plan"))?.tiddler.text).toBe(stood);
+    expect(page.wiki.getTiddler("Draft of 'Map'")?.fields).toMatchObject({ text: "my words", "draft.of": "Map", "draft.title": "Plan" });
+    expect(page.wiki.getTiddlerList("$:/StoryList")).toEqual(["Draft of 'Map'"]);
+    expect(page.wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((title: string) => shown(page, title)).join()).toContain("Map was not renamed to Plan");
+    page.close(); await idle(); await r.close();
+  });
+
+  test("page-rename CONTROL: a rename of this wiki's own tiddler completes, one title stands and no alert rises; a later refused save of the new title brings the old one back never", async () => {
+    const r = await layered({ top: "mine" }), { stand, idle } = pagesOver(r), page = await stand("a");
+    rename(page, "Plan");
+    await idle();
+    expect([page.wiki.getTiddlerText("Map"), page.wiki.getTiddlerText("Plan"), page.wiki.filterTiddlers("[tag[$:/tags/Alert]]")]).toEqual([undefined, "my words", []]);
+    page.wiki.addTiddler(new (page.$tw.Tiddler as any)({ title: "Plan", text: "x".repeat(1_100_000) }));
+    await idle();
+    expect([page.wiki.tiddlerExists("Map"), page.wiki.getTiddlerText("Plan")]).toEqual([false, "my words"]);
+    page.close(); await idle(); await r.close();
+  });
+
+  test("page-rename-refused-at-the-save: the new title's words find no room, so the old tiddler comes back and the words wait in a draft", async () => {
+    const r = await layered({ top: "mine" }), { stand, idle } = pagesOver(r), page = await stand("a");
+    page.wiki.renameTiddler("Map", "Map");   // CONTROL: a rename to itself moves nothing
+    const Tiddler = page.$tw.Tiddler as any;
+    page.wiki.addTiddler(new Tiddler({ title: "Map", text: "mine", weight: "x".repeat(10) }));
+    await idle();
+    // Only the renamed copy passes the wall.
+    (page.$tw as any).hooks.addHook("th-renaming-tiddler", (next: any) => new Tiddler(next, { text: "x".repeat(1_100_000) }));
+    page.wiki.renameTiddler("Map", "Plan");
+    await idle();
+    expect([page.wiki.getTiddlerText("Map"), page.wiki.tiddlerExists("Plan"), await r.working()]).toEqual(["mine", false, "mine"]);
+    expect(page.wiki.getTiddler("Draft of 'Map'")?.fields["draft.title"]).toBe("Plan");
+    page.close(); await idle(); await r.close();
   });
 });
