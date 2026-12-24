@@ -10,7 +10,7 @@ import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import {
-  COMPACTION_DISPLAY, COMPACTION_WORD, OBSERVE_BUDGET_MS, OM_BUDGET_MS, PRECOMPACT_CHARS, WAKE_CEILING_MS, busy, compactionAsk, FILING, filingOf, handbackPetOf, handbackWho, inHouse,
+  COMPACTION_DISPLAY, COMPACTION_WORD, PRECOMPACT_CHARS, busy, compactionAsk, FILING, filingOf, handbackPetOf, handbackWho, inHouse,
   omContext, omSeatOf, omSourceOf, petOf, seatsSummonedOm, precompactText, readState, sessionPet, stateDirOf, statePathOf, stopStep, holdsPet, titleLine, titleMismatch, trueUpText, updateState, wakePet, TRUE_UP_EVERY,
 } from "../.claude-plugin/hooks/lares-spirit-core.mjs";
 
@@ -153,11 +153,6 @@ test("the pure parts", async (t) => {
     assert.match(line, /this session's title reads "Kahu Night Watch"; the seated familiar reads "lares-alpha"/);
     assert.match(line, /never retargets/);
     assert.match(line, /lares spirit ah lares-alpha slot='#\/entry' add='/);
-  });
-  await t.test("the wake's worst case (the gate, the read, one TERM grace) finishes under its ceiling", async () => {
-    const { TERM_GRACE_MS } = await import("../.claude-plugin/hooks/lares-wake-core.mjs");
-    assert.ok(OBSERVE_BUDGET_MS + OM_BUDGET_MS + TERM_GRACE_MS + 250 <= WAKE_CEILING_MS);
-    assert.ok(WAKE_CEILING_MS <= 9_000);
   });
   await t.test("the compaction asks for its closing section, under the word and the pet name", () => {
     const ask = compactionAsk("lares-alpha", null);
@@ -332,7 +327,7 @@ test("the hooks, spawned whole", async (t) => {
       plant({ "vessel stand": UP, "spirit om": om("the card"), "get filter=": JSON.stringify({ ok: true, data: { entries: [], total: 0, next: null } }), "spirit hum": "{}" });
       assert.equal(spawn("lares-true-up-hook.mjs", ["lares-alpha"], at({ session_id: "s-aw" })), "");
       spawn("lares-compact-hook.mjs", ["lares-alpha"], at({ session_id: "s-aw" }));
-      spawn("lares-postcompact-hook.mjs", ["lares-alpha"], at({ session_id: "s-aw", compact_summary: "s" }));
+      spawn("lares-postcompact-hook.mjs", ["--landing", "lares-alpha"], at({ session_id: "s-aw", compact_summary: "s" }));
       assert.ok(!calls().includes("lares-alpha"), calls());
     });
     await t.test("om: a pet whose shrine holds no intent refuses; the hook records no pet and hands the refusal with the om that seeds it", () => {
@@ -450,12 +445,13 @@ test("the hooks, spawned whole", async (t) => {
         assert.equal(calls(), "");
       } finally { rmSync(elsewhere, { recursive: true, force: true }); }
     });
-    await t.test("om: a read past its budget stops by SIGTERM first, so the shim's trap runs", () => {
+    await t.test("om: a read past its budget gets SIGTERM, so the shim's trap runs", async () => {
       reset();
       const marker = join(root, "termed");
       rmSync(marker, { force: true });
       writeFileSync(shim, `#!/bin/sh\ntrap 'printf term > "${marker}"; exit 0' TERM\nsleep 30 &\nwait\n`, { mode: 0o755 });
       spawn("lares-om-hook.mjs", ["lares-alpha"], at({ source: "startup" }));
+      while (!existsSync(marker) || readFileSync(marker, "utf8") === "") await new Promise((look) => setTimeout(look, 20));
       assert.equal(readFileSync(marker, "utf8"), "term");
     });
     await t.test("compact: the card reads first, the fixed-slot ask follows naming the inherited hash (no carry-shape: era A sunset), a manual /compact's instructions echo, the crossing marks", () => {
@@ -477,19 +473,19 @@ test("the hooks, spawned whole", async (t) => {
       writeFileSync(join(counters, "stop-s-1.json"), JSON.stringify({ turns: 0, pet: "lares-alpha", epoch: 4 }));
       plant({ "vessel stand": UP, "spirit hum": JSON.stringify({ ok: true, data: { title: "t", landed: "put" } }) });
       const summary = `the summary\n${"x".repeat(70_000)}\nclosing (lares-alpha)`;
-      spawn("lares-postcompact-hook.mjs", [], at({ hook_event_name: "PostCompact", session_id: "s-1", compact_summary: summary }));
+      spawn("lares-postcompact-hook.mjs", ["--landing"], at({ hook_event_name: "PostCompact", session_id: "s-1", compact_summary: summary }));
       assert.ok(calls().split("\n").includes("spirit hum lares-alpha end=compaction instance=s-1 json=true"));
       assert.equal(readFileSync(fed, "utf8"), summary);
       assert.equal(outbox().length, 0, "a landed carry rests nowhere");
       // A title spelling its stream whole hands the carry its bearing, as a summoned body's does.
       writeFileSync(join(counters, "stop-s-2.json"), JSON.stringify({ turns: 0, pet: "ferry", title: "ferry:familiar/ferry.crosses.cold" }));
-      spawn("lares-postcompact-hook.mjs", [], at({ hook_event_name: "PostCompact", session_id: "s-2", compact_summary: "s" }));
+      spawn("lares-postcompact-hook.mjs", ["--landing"], at({ hook_event_name: "PostCompact", session_id: "s-2", compact_summary: "s" }));
       assert.ok(calls().split("\n").includes("spirit hum ferry end=compaction bearing=ferry.crosses.cold instance=s-2 json=true"));
     });
     await t.test("RED (the-hook.owes-in-the.house): with the vessel down nothing lands and nothing runs offline; the carry rests whole in the one outbox, and the next wake names it", () => {
       reset();
       plant({ "vessel stand": DOWN });
-      spawn("lares-postcompact-hook.mjs", ["lares-alpha"], at({ session_id: "s-6", compact_summary: "the whole summary" }));
+      spawn("lares-postcompact-hook.mjs", ["--landing", "lares-alpha"], at({ session_id: "s-6", compact_summary: "the whole summary" }));
       assert.ok(!calls().includes("spirit hum"));
       const [entry] = outbox();
       assert.deepEqual(entry.intent, { kind: "line", argv: ["spirit", "hum", "lares-alpha", "end=compaction", "instance=s-6"], stdin: "the whole summary" });
@@ -501,12 +497,23 @@ test("the hooks, spawned whole", async (t) => {
     await t.test("RED (the-hook.owes-in-the.house): a carry the door refuses rests in the outbox with the refusal's words", () => {
       reset();
       plant({ "vessel stand": UP, "spirit hum": JSON.stringify({ ok: false, error: { message: "spirit-slot-over-budget: trim it" } }) });
-      spawn("lares-postcompact-hook.mjs", ["lares-alpha"], at({ session_id: "s-8", compact_summary: "words" }));
+      spawn("lares-postcompact-hook.mjs", ["--landing", "lares-alpha"], at({ session_id: "s-8", compact_summary: "words" }));
       assert.ok(outbox().some((e) => e.why === "spirit-slot-over-budget: trim it" && e.intent.stdin === "words"));
+    });
+    await t.test("postcompact: the hook leaves while the door still works, and the landing ends by the door's word alone", async () => {
+      reset();
+      const open = join(root, "door-opens"), landed = join(root, "door-landed");
+      for (const f of [open, landed]) rmSync(f, { force: true });
+      writeFileSync(shim, `#!/bin/sh\ncase "$*" in *"vessel stand"*) printf '%s' '${UP}';; *) while [ ! -e "${open}" ]; do sleep 0.05; done; cat > "${landed}"; printf '{"ok":true}';; esac\n`, { mode: 0o755 });
+      spawn("lares-postcompact-hook.mjs", ["lares-alpha"], at({ session_id: "s-late", compact_summary: "late words" }));
+      assert.equal(existsSync(landed), false, "the hook left first");
+      writeFileSync(open, "");
+      while (!existsSync(landed) || readFileSync(landed, "utf8") === "") await new Promise((look) => setTimeout(look, 20));
+      assert.equal(readFileSync(landed, "utf8"), "late words");
     });
     await t.test("postcompact: an empty summary lands nothing", () => {
       reset();
-      spawn("lares-postcompact-hook.mjs", ["lares-alpha"], at({ session_id: "s-2", compact_summary: "" }));
+      spawn("lares-postcompact-hook.mjs", ["--landing", "lares-alpha"], at({ session_id: "s-2", compact_summary: "" }));
       assert.equal(calls(), "");
     });
     await t.test("true-up: steps aside while a stop already continues, and while background work runs", () => {
@@ -550,19 +557,19 @@ test("the hooks, spawned whole", async (t) => {
       reset();
       plant({ "vessel stand": UP, "spirit hum": JSON.stringify({ ok: true, data: {} }) });
       const message = "Om-Wright (Lares Spirit)\nreport";
-      spawn("lares-handback-hook.mjs", ["lares-alpha"], at({ tool_name: "SubagentHandback", session_id: "s-h", agent_id: "a-1", tool_input: { message } }));
+      spawn("lares-handback-hook.mjs", ["--landing", "lares-alpha"], at({ tool_name: "SubagentHandback", session_id: "s-h", agent_id: "a-1", tool_input: { message } }));
       assert.ok(calls().split("\n").includes("spirit hum om-wright key=s-h:a-1 json=true"));
       assert.equal(readFileSync(fed, "utf8"), message);
     });
     await t.test("handback: a filing line whose name holds `#` files nothing, so the door hears the agent's id; no filing line falls back the same way", () => {
       reset();
       plant({ "vessel stand": UP, "spirit hum": JSON.stringify({ ok: true, data: {} }) });
-      spawn("lares-handback-hook.mjs", ["lares-alpha"], at({ tool_name: "SubagentHandback", session_id: "s-h", agent_id: "a-2", tool_input: { message: "norton#1 (Lares Spirit)\nreport" } }));
+      spawn("lares-handback-hook.mjs", ["--landing", "lares-alpha"], at({ tool_name: "SubagentHandback", session_id: "s-h", agent_id: "a-2", tool_input: { message: "norton#1 (Lares Spirit)\nreport" } }));
       assert.ok(calls().split("\n").includes("spirit hum a-2 key=s-h:a-2 json=true"));
       assert.ok(!calls().includes("norton#1"));
       reset();
       plant({ "vessel stand": UP, "spirit hum": JSON.stringify({ ok: true, data: {} }) });
-      spawn("lares-handback-hook.mjs", ["lares-alpha"], at({ tool_name: "SubagentHandback", session_id: "s-h", agent_id: "Agent_9", tool_input: { message: "a report with no filing line" } }));
+      spawn("lares-handback-hook.mjs", ["--landing", "lares-alpha"], at({ tool_name: "SubagentHandback", session_id: "s-h", agent_id: "Agent_9", tool_input: { message: "a report with no filing line" } }));
       assert.ok(calls().split("\n").includes("spirit hum agent-9 key=s-h:Agent_9 json=true"));
     });
     await t.test("handback: outside the house, with no familiar at all, or for another tool, nothing lands", () => {
@@ -575,7 +582,7 @@ test("the hooks, spawned whole", async (t) => {
         ]) {
           reset();
           plant({ "vessel stand": UP, "spirit hum": "{}" });
-          spawn("lares-handback-hook.mjs", args, JSON.stringify(input));
+          spawn("lares-handback-hook.mjs", ["--landing", ...args], JSON.stringify(input));
           assert.ok(!calls().includes("spirit hum"), JSON.stringify(input));
         }
       } finally { rmSync(elsewhere, { recursive: true, force: true }); }

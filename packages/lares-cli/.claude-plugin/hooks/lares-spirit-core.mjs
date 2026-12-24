@@ -8,8 +8,8 @@
  * (`lares spirit hum <pet> key=<session:agent>`, the report on stdin, PostToolUse on SubagentHandback). The seated familiar's pet name rides each hook as its argument, never an env var.
  *
  * ONLINE ONLY. A shim verb with no vessel standing runs offline over the store (`compose run`), so every hook that reaches
- * the door asks the observation first and acts only where the vessel answers up. A read the budget closes stops by SIGTERM,
- * then SIGKILL (`spawnRead`'s kill), and the hook waits out the grace, so the shim's trap stops its own act.
+ * the door asks the observation first and acts only where the vessel answers up. A read the budget closes gets SIGTERM alone,
+ * so the shim's trap stops its own act. A LANDING CARRIES NO BUDGET: it runs past its hook (`outlive`), and the door's word ends it.
  *
  * Every part here reads text in, text out, so a test drives it with no vessel; every hook exits 0 on any fault, and none
  * ever blocks a compaction.
@@ -20,7 +20,8 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { envValue, hookHouseRoot, surfaceText } from "./lares-house-root.mjs";
-import { OWED_READ, TERM_GRACE_MS, observation, observeArgv, spawnRead } from "./lares-wake-core.mjs";
+import { spawn } from "node:child_process";
+import { OWED_READ, observation, observeArgv, spawnRead } from "./lares-wake-core.mjs";
 
 /**
  * The carry's name, a pair: the command spelling (its stage address, `memory/<word>/`; hum lands it, `end=compaction`) and the
@@ -34,17 +35,8 @@ export const COMPACTION_DISPLAY = "hoʻoili";
 export const PET = /^[a-z0-9][a-z0-9-]{0,62}$/;
 /** The observation's budget: the gate every door read waits on. */
 export const OBSERVE_BUDGET_MS = 2_500;
-/**
- * The wake's read, after the gate. The whole wake (observe, om, and the TERM grace past a budget) finishes under 9 s, well
- * inside the harness's 12-second bound once node itself starts.
- */
+/** The wake's read, after the gate, inside the harness's own bound. */
 export const OM_BUDGET_MS = 3_500;
-/** The whole wake's ceiling, its worst case included: the gate, the read, and one TERM grace. */
-export const WAKE_CEILING_MS = 9_000;
-/** The landing's budget, inside the harness's 30-second bound. */
-export const LANDING_BUDGET_MS = 22_000;
-/** A returning hum's budget, inside the harness's 20-second bound. */
-export const RESIDUE_BUDGET_MS = 12_000;
 /** How many stops pass between two true-up nudges. */
 export const TRUE_UP_EVERY = 25;
 
@@ -197,7 +189,7 @@ export function parseAnswer(stdout) {
   return null;
 }
 
-/** Race one read against a budget; a read the budget closes stops (TERM, then KILL) and answers null once its group leaves or the grace runs out. */
+/** Race one read against a budget; a read the budget closes gets TERM and answers null. */
 export async function settle(read, budgetMs) {
   if (!read) return null;
   let timer;
@@ -207,10 +199,6 @@ export async function settle(read, budgetMs) {
   clearTimeout(timer);
   if (result !== null) return result;
   try { read.kill(); } catch { /* the read already left */ }
-  let grace;
-  // clockless: S — a signalled child gets its leave inside the harness's bound; its close ends the wait sooner.
-  await Promise.race([read.done, new Promise((resolve) => { grace = setTimeout(resolve, TERM_GRACE_MS + 250); })]);
-  clearTimeout(grace);
   return null;
 }
 
@@ -230,6 +218,22 @@ export async function vesselReading(run, asks = 2) {
 
 /** Does the vessel answer up? The gate every door read waits on; an owed answer reads as no here, and `vesselReading` tells the two apart. */
 export const vesselUp = async (run) => (await vesselReading(run, 1)) === "up";
+
+/** The same gate for a landing, with no clock on it: a slow house answers late and still answers. */
+export const vesselStands = async (run) => observation(await run(observeArgv()).done).up;
+
+/**
+ * A LANDING OUTLIVES ITS HOOK: the harness's clock ends the hook, so the hook hands its input to a process of its own (this script
+ * again, under `--landing`) and leaves. Only the door's answer ends that one, or the outbox that takes the words.
+ */
+export async function outlive(hookUrl, args, raw) {
+  const child = spawn(process.execPath, [fileURLToPath(hookUrl), LANDING, ...args], { detached: true, stdio: ["pipe", "ignore", "ignore"] });
+  await new Promise((handed) => { child.on("error", handed); child.stdin.on("error", handed); child.stdin.end(raw, handed); });
+  child.unref();
+}
+export const LANDING = "--landing";
+/** Takes the landing mark off this process's words; false where the harness itself started the hook. */
+export const landingStarts = (argv) => { if (argv[2] !== LANDING) return false; argv.splice(2, 1); return true; };
 
 /** One shell word, single-quoted: what every suggested command wraps a title or a line in. */
 export const shq = (word) => `'${String(word).replace(/'/g, `'\\''`)}'`;
