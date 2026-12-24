@@ -30,7 +30,7 @@ export interface EventRecord {
 }
 
 export interface EventStore {
-  /** Persist a single event. */
+  /** Persist a single event. The first writer of a hash stands: an event the store holds already lands nothing, whatever variant names it now. */
   put(rec: EventRecord): Promise<void>;
   /** Read stored events. Order doesn't matter — Keyhive resolves causality. Pass `islandId` to
    *  fetch just ONE island's slice (its own events PLUS the cross-cutting unattributed ones, which
@@ -63,7 +63,7 @@ export class InMemoryEventStore implements EventStore {
   private counter = 0;
 
   async put(rec: EventRecord): Promise<void> {
-    this.records.set(rec.hash, rec);
+    if (!this.records.has(rec.hash)) this.records.set(rec.hash, rec);
   }
 
   async list(islandId?: string): Promise<readonly EventRecord[]> {

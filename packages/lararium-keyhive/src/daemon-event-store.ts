@@ -58,10 +58,10 @@ function subTagFor(variant: string): string | null {
 }
 
 /** Title for a cap-event tiddler in the secret home. */
-export function capEventTitle(face: string, hash: string): string {
-  const scope = sha256HexBytesSync(new TextEncoder().encode(face)).slice(0, 24);
-  return `${SECRET_HOME_ID}/cap/${scope}/${hash}`;
-}
+export function capEventTitle(face: string, hash: string): string { return `${capScopeOf(face)}${hash}`; }
+const capScopeOf = (face: string): string => `${SECRET_HOME_ID}/cap/${sha256HexBytesSync(new TextEncoder().encode(face)).slice(0, 24)}/`;
+/** A title that names its face's scope. */
+const SCOPED = new RegExp(`^${SECRET_HOME_ID}/cap/[0-9a-f]{24}/`);
 
 /** Base64-encode bytes for tiddler `text` storage (tiddler.text is string). */
 /** Compute a stable hash for an event payload. SHA-256, hex-encoded. */
@@ -130,9 +130,11 @@ export class DaemonEventStore implements EventStore {
   async list(islandId?: string): Promise<readonly EventRecord[]> {
     const home = await this.home();
     const out: EventRecord[] = [];
-    const titles = await home.listVisible();
-    for (const title of titles) {
+    const own = capScopeOf(this.opts.face);
+    for (const title of await home.listVisible()) {
       if (!title.startsWith(`${SECRET_HOME_ID}/cap/`)) continue;
+      // The title names whose event it holds, so another face's events stay unopened: a home holds every face's, thousands of them.
+      if (!title.startsWith(own) && SCOPED.test(title)) continue;
       const rec = await home.get(title);
       if (!rec || rec.meta?.deleted) continue;
       const fields = rec.tiddler as Record<string, string>;

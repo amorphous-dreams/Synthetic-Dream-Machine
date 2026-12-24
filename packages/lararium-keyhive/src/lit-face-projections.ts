@@ -16,6 +16,7 @@
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
+import { yieldToHost } from "@lararium/mesh/host-task";
 import type { FaceEngine } from "@lararium/tw5";
 import type { IslandMsg_Manifest } from "@lararium/mesh/island-protocol";
 
@@ -60,6 +61,13 @@ export function litFaceProjections(ports: {
   const log = ports.log ?? (() => {});
   /** Each face's mount by its key: the seat names this light's own mount, so a drop during it reads as a drop. */
   const held = new Map<string, Seat>();
+  /** ONE ENGINE AT A TIME: each boots on the island's one thread, so the next waits for it and for a host turn, where a waiting call is served. */
+  let boots: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(boot: () => Promise<T>): Promise<T> => {
+    const turn = boots.then(boot);
+    boots = turn.then(() => {}, () => {}).then(yieldToHost);
+    return turn;
+  };
   const keyOf = (handleIndex: number): string | undefined => { for (const [key, seat] of held) if (seat.face.handleIndex === handleIndex) return key; return undefined; };
   const light = async (key: string, entry: LitFaceProjectionEntry): Promise<void> => {
     const standing = held.get(key);
@@ -71,9 +79,9 @@ export function litFaceProjections(ports: {
     held.set(key, seat);
     seat.mounting = (async () => {
       if (ports.awake) await ports.awake;
-      // A face that dropped before the doors opened composes no engine.
-      if (held.get(key) !== seat) return undefined;
-      const engine = await ports.engine(handleIndex);
+      // A face that dropped before its turn composes no engine.
+      const engine = await inTurn(async () => (held.get(key) === seat ? await ports.engine(handleIndex) : undefined));
+      if (engine === undefined) return undefined;
       seat.awaitingEngine = false;
       if (engine === null) { log(`face h${handleIndex} composes no engine; it projects nothing`); return undefined; }
       // A drop that came while the engine composed leaves nothing to mount.
@@ -84,7 +92,9 @@ export function litFaceProjections(ports: {
       return undefined;
     });
     const stop = await seat.mounting;
-    if (stop === undefined && held.get(key) === seat && !seat.rebuilding) held.delete(key);
+    // A rebuild lit the face again meanwhile: this light stands once that one does.
+    if (held.get(key) !== seat) { await held.get(key)?.mounting; return; }
+    if (stop === undefined && !seat.rebuilding) held.delete(key);
     else if (stop !== undefined) log(`face h${handleIndex} projects its own writes under its own root`);
   };
   return {
