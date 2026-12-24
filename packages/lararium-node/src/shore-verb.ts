@@ -330,12 +330,16 @@ export interface ShoreFlushReading {
  * the refusal its ask road names (its exit, fault, teardown or a fallen engine); an island still working keeps the flush
  * waiting. Nothing here throws.
  */
-export async function flushEveryShore(asks: readonly ShoreIslandAsk[]): Promise<ShoreFlushReading> {
+export async function flushEveryShore(asks: readonly ShoreIslandAsk[], say: (line: string) => void = console.log): Promise<ShoreFlushReading> {
+  // THE SPANS ONLY WITNESS: an ask waits in its island's own line, so a flush that writes nothing still costs two waits there.
+  const began = performance.now();
+  const since = (): string => `${Math.round(performance.now() - began)}ms`;
   // THE HEADS EVERY WRITING ISLAND HOLDS NOW, read before any island drains: a record one island's engine landed reaches the
   // island that projects it only by sync, so each flush waits until its view landed these. An island whose read refuses or
   // throws names no heads, and its own flush part names it.
   const heads = await Promise.all(asks.map(({ heads: read }) => (read ? read().catch(() => null) : Promise.resolve(null))));
   const holds = foldShoreHeads(heads);
+  say(`[shore] flush: every island named its heads by ${since()}`);
   const one = async ({ island, ask }: ShoreIslandAsk): Promise<ShoreFlushIsland | null> => {
     try {
       const answer = await ask(holds);
@@ -347,6 +351,7 @@ export async function flushEveryShore(asks: readonly ShoreIslandAsk[]): Promise<
       if (!Array.isArray(o["written"]) || !Array.isArray(o["unwritten"]) || typeof o["fileWrites"] !== "number") {
         return { island, answered: false, why: "the island answered no flush (a vessel older than this op)" };
       }
+      say(`[shore] flush: ${island} answered by ${since()}, ${o["fileWrites"]} file(s) written`);
       return {
         island, answered: true,
         written: o["written"] as ShoreFlush["written"], writtenCount: Number(o["writtenCount"] ?? (o["written"] as unknown[]).length),
