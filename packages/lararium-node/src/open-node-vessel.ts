@@ -6023,18 +6023,19 @@ async function prepareNodeBootOn(
    * islands still flush, and the daemon island's part names `engine-terminated` (its answer rides the document the fallen
    * engine holds). A flush places no record: it writes what an island already holds to its mirrors.
    */
-  const flushShores = (): Promise<ShoreFlushReading> => {
+  /** `leaving`: the composition stands down, so each island drops the looks its next start makes again (`shedLooks`). */
+  const flushShores = (leaving = false): Promise<ShoreFlushReading> => {
     const requestedBy = `0x${activeAtom?.key ?? ""}`;
     const asks: ShoreIslandAsk[] = [];
     // EACH ISLAND NAMES THE HEADS IT HOLDS FIRST (`heads`), and each flush waits until its view landed every writer's: a put
     // lands through the daemon island's engine and reaches a wiki island's projector only by sync.
     if (daemonHolder) {
       const daemonShore = (args: Record<string, unknown>) => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "shore", args, requestedBy, requestId: newRequestId() })).answer;
-      asks.push({ island: "daemon", heads: () => daemonShore({ op: "heads" }), ask: (holds) => daemonShore({ op: "flush", holds }) });
+      asks.push({ island: "daemon", heads: () => daemonShore({ op: "heads" }), ask: (holds) => daemonShore({ op: "flush", holds, leaving }) });
     }
     for (const wikiId of mirroredWikis()) {
       const wikiShore = (args: Record<string, unknown>) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy });
-      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds }) });
+      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds, leaving }) });
     }
     return flushEveryShore(asks);
   };
@@ -6071,7 +6072,7 @@ async function prepareNodeBootOn(
     // THE TEARDOWN'S FLUSH PHASE ASKS EVERY SHORE FIRST: pushed after the Repo's own flush entries, it runs ahead of them (the
     // registry stands down in reverse), so what the islands hold reaches the mirrors while the islands still stand. It seals
     // first: the shore's last pins reach each Synced tree's directory only once their heads rest sealed.
-    stood.push(shoreFlushStandDown(flushShores, { seal: sealedRestDown }));
+    stood.push(shoreFlushStandDown(() => flushShores(true), { seal: sealedRestDown }));
     // THE WATCH OVER THE WORN FACE'S POOL (face-pools W1, W2): armed here, off the boot path (the arm hands back at once), over
     // `faces/<pet name>/`. It names the wake's stage edits, catches up once, and lands each settled wave by itself
     // (`poolIngestPorts`): an UNATTENDED INGEST wave per plane on the daemon island (`islandIngestSubmit`), the working layer
@@ -6440,7 +6441,7 @@ async function prepareNodeBootOn(
     sealedRestStandDown: () => standSealedRestDown(),
     facePoolStandDown: async () => { await facePoolWatch?.down("down"); await Promise.all([...workspaceWatches].map((w) => w.down("down"))); },
     heldSaves: () => sealedRest.store.held(),
-    shoreFlush: flushShores,
+    shoreFlush: () => flushShores(),
     // THE DOCUMENT CENSUS reads this vessel's own stores, read-only: the pointers this composition reads back, the roles
     // it knows its documents by, and the sealed rest under the worn session for a sealed document no handle holds.
     docCensus: () => {

@@ -118,6 +118,16 @@ describe("CoalesceSeat, counted lanes: each slot frees on its own completion", (
     expect(seat.stats().drained).toBe(31);               // its late end lands unheard
   });
 
+  test("a seat about to leave sheds the asks that repeat; one plain ask on a key keeps it", async () => {
+    const ran: string[] = [];
+    const seat = new CoalesceSeat<string>({ yieldPort: async () => {}, report: () => {}, run: (key) => { ran.push(key); } });
+    for (const key of ["look", "changed-after", "changed-before"]) { if (key === "changed-before") seat.mark(key); seat.mark(key, { repeats: true }); }
+    seat.mark("changed-after");
+    expect(seat.shed()).toBe(1);
+    await seat.idle();
+    expect(ran).toEqual(["changed-after", "changed-before"]);
+  });
+
   test("a due key waits in arrival order and starts as a flight ends; a waiting key withdraws without a run", async () => {
     const opened = [gate(), gate()];
     const started: string[] = [];
