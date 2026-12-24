@@ -1396,7 +1396,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const custody = await standCustody(ctx);
       await bootWait("island-working", "the daemon working layer's attach (its slot's address, its document, its registration)", attachDaemonWorking(ctx));
       // The edit slots stand beside the working layer; one that stands not names itself and holds no boot.
-      await attachDaemonEditSlots(ctx).catch((cause: unknown) => console.warn(`[daemon] the daemon wiki's edit slots stand not: ${cause instanceof Error ? cause.message : String(cause)}`));
+      await bootWait("island-edit-slots", "the daemon wiki's draft and personal layers, beside its working layer", attachDaemonEditSlots(ctx)).catch((cause: unknown) => console.warn(`[daemon] the daemon wiki's edit slots stand not: ${cause instanceof Error ? cause.message : String(cause)}`));
       attachOf(ctx).settle();
       return custody;
     })();
@@ -1740,7 +1740,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     veil.whenDisposed(() => { stopped = true; stopLease(); fleetWatch.stop(); groupDoc.stop(); });
     void fleetWatch.attach();
     void groupDoc.attempt();
-    await seat.run();
+    await bootWait("island-seat", "the face seat's verdict, and the lift of its floor documents", seat.run());
     return { group, edge, veil, catalog, onDaemonChange: (hear) => { hearers.push(hear); } };
   };
 
