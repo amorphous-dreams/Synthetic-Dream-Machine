@@ -114,7 +114,7 @@ export interface LiftArgs {
   readonly working?: {
     readonly floor: FloorRegistry;
     readonly workingLayer: (slug: string) => Promise<string>;
-    /** The wikis whose floor working layer the place keeps (the herm's, `placeScoped`): no seat's lift carries it off. */
+    /** The wikis whose floor working layer the place keeps (`isPlaceWiki`): no seat's lift carries it off. */
     readonly keeps?: (slug: string) => boolean;
   };
   /**

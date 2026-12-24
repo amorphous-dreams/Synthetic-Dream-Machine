@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import { join, relative, basename, dirname } from "node:path";
 import { LarDiskProjector } from "../src/disk-projector.js";
 import { daemonDiskMirrors, daemonWorkingMirror, kahuaStageMirror } from "../src/bag-paths.js";
-import { CROSSROADS_DOC_URI, DAEMON_BAG_ID, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
 import { KAHUA_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { PERSONA_ACT_ENTRY_PREFIX } from "@lararium/mesh/persona-act-board";
@@ -54,7 +54,7 @@ function rig(canonDirs: readonly string[] = ["lararium", "crossroads"]): { proje
   for (const d of canonDirs) mkdirSync(join(workspace, "bags", d), { recursive: true });
   mkdirSync(join(workspace, "wikis"), { recursive: true });
   const projector = new LarDiskProjector({
-    mirrors: daemonDiskMirrors({ projectionRoot: state, canonBags: join(workspace, "bags"), face: SITE }),
+    mirrors: daemonDiskMirrors({ projectionRoot: state, face: SITE }),
     carrierFileFn: carrier,
   }) as unknown as Flushable;
   return { projector, state, workspace };
@@ -80,17 +80,15 @@ const daemonBagDirs = (dir: string): string[] =>
   walk(dir).filter((p) => basename(p) === "daemon" && basename(dirname(join(dir, p))) === "bags");
 
 describe("the daemon VM's mirror list names the ruled layout", () => {
-  test("the daemon working top, the kahua stage and crossroads mirror; the control families rest in the unmirrored control document", () => {
+  test("the daemon working top, and the kahua stage mirror, and nothing else; the control families rest in the unmirrored control document", () => {
     const state = "/house/state";
-    const mirrors = daemonDiskMirrors({ projectionRoot: state, canonBags: "/house/workspace/bags-absent", face: SITE });
+    const mirrors = daemonDiskMirrors({ projectionRoot: state, face: SITE });
     expect(mirrors.map((m) => [m.bagId, m.mirrorRoot])).toEqual([
       [WORKING, join(state, "faces", "Heron", "wikis", "daemon")],
       [KAHUA_BAG, join(state, "faces", "Heron", "bags", "kahua")],
-      [CROSSROADS_DOC_URI, join(state, "bags", "crossroads")],
     ]);
     expect(mirrors.some((m) => m.bagId === DAEMON_BAG_ID), "the legacy daemon bag carries no canon mirror").toBe(false);
     expect(mirrors.some((m) => m.mirrorRoot.startsWith("/house/workspace")), "a mirror roots in the workspace").toBe(false);
-    expect(mirrors.find((m) => m.bagId === CROSSROADS_DOC_URI)).toMatchObject({ bagId: CROSSROADS_DOC_URI, mirrorRoot: join(state, "bags", "crossroads") });
   });
 
   test("CONTROL: the working top and the stage mirror by their own minters", () => {

@@ -54,7 +54,7 @@ import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { BENCH_RECIPE } from "@lararium/mesh/config-defaults";
-import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isHermWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
@@ -189,7 +189,7 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
 /** What a shore injects so the content-key holder can stand in the daemon island. */
 
 /** A bag a face's PersonaGroup may hold: never the vessel's ground, and never a layer the PLACE holds, which every face shares and none owns. */
-export const facesOwnBag = (bag: string): boolean => !isVesselGround(bag) && bag !== PLACE_HELD_WORKING;
+export const facesOwnBag = (bag: string): boolean => !isVesselGround(bag) && !PLACE_HELD_WORKING.has(bag);
 
 /** THE PERSONA PLANE'S ROAD: it rests as a private-synced home, which the catalog's store road passes by; its own readers and
  *  writers (the face-join grant and its operation record, the face seat's grants, the face-bag ledger) take the home road. */
@@ -609,10 +609,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   // THE FACELESS FLOOR'S VERIFIER. No Keyhive stands, so no capability delegates to anybody: the place acts on its own
   // ground. A verb the vessel's own presence channel took (`channel: "local"`) clears on a bag this vessel registered at the
-  // floor, and on the herm's working layer, which the place holds; every other ask, a peer's or one that names a face's bag, answers the waking-floor refusal.
+  // floor, and on a working layer the place holds; every other ask, a peer's or one that names a face's bag, answers the waking-floor refusal.
   const floorBags = new Set<string>(daemonAuth?.registerBags ?? []);
   const floorVerifier: CapabilityVerifier = {
-    verify: async ({ bagUrl, channel }) => channel === "local" && (floorBags.has(bagUrl) || isVesselGround(bagUrl) || bagUrl === PLACE_HELD_WORKING)
+    verify: async ({ bagUrl, channel }) => channel === "local" && (floorBags.has(bagUrl) || isVesselGround(bagUrl) || PLACE_HELD_WORKING.has(bagUrl))
       ? { ok: true } : { ok: false, reason: "waking-floor: lightAFace" },
   };
   let faceLedger: BagDocLedger | null = null;
@@ -1083,8 +1083,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const visitedSeatOf = (ctx: IslandContext) => async (handleIndex: number, slug: string) => {
     const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
     const { lit, wornFace } = litFaceOf(ctx, handleIndex);
-    // The herm's working layer belongs to the place and takes the house's own records alone, so no face holds a seat to leave words in.
-    if (isHermWiki(slug)) throw new VerbRefusal("cross-face-wiki-unseated", `cross-face-wiki-unseated: the working layer of ${slug} belongs to the place, never to face h${handleIndex}, and takes the house's own records alone; leave the words in that face's daemon wiki. Nothing ran.`);
+    // A working layer the place holds belongs to no face, so no face holds a seat to leave words in.
+    if (isPlaceWiki(slug)) throw new VerbRefusal("cross-face-wiki-unseated", `cross-face-wiki-unseated: the working layer of ${slug} belongs to the place, never to face h${handleIndex}; leave the words in that face's daemon wiki. Nothing ran.`);
     const hive = lit.hive;
     if (hive === null) throw unreached("its keyhive stands not on this island");
     // THE SEAT, READ FROM THE FACE'S OWN STANDING at each ask (a seat may move): the realm whose own key Document seats this face's hive.
@@ -1104,8 +1104,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   const visitedWikiOf = (ctx: IslandContext) => async (handleIndex: number, slug: string): Promise<Pick<FaceEngine, "tw5" | "composite">> => {
     const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
-    // THE HERM STANDS UNDER EVERY FACE: a visit reads the place's own document (`placeHeldWorkingUrl`), and asks no realm for a seat.
-    const { lit, realmId } = isHermWiki(slug) ? { lit: litFaceOf(ctx, handleIndex).lit, realmId: null } : await visitedSeatOf(ctx)(handleIndex, slug);
+    // A PLACE WIKI STANDS UNDER EVERY FACE: a visit reads the place's own document (`placeHeldWorkingUrl`), and asks no realm for a seat.
+    const { lit, realmId } = isPlaceWiki(slug) ? { lit: litFaceOf(ctx, handleIndex).lit, realmId: null } : await visitedSeatOf(ctx)(handleIndex, slug);
     const key = `${handleIndex}\u0000${slug}`;
     const standing = visitedWikis.get(key);
     if (standing) {
@@ -1123,7 +1123,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         slotStore: async (_slug, kind, bag) => {
           if (kind !== "working") return null;
           const handle = realmId === null
-            ? await findOrThrow(ctx.repo, await placeHeldWorkingUrl(floorOf(ctx), handleIndex, slug), `${bag} (the place's own, visited through h${handleIndex})`)
+            ? await findOrThrow(ctx.repo, await placeHeldWorkingUrl(async (w) => (await slotDocsOf(ctx).slotDoc(w, "working", { mint: false }))?.url ?? null, handleIndex, slug), `${bag} (the place's own, visited through h${handleIndex})`)
             : await openVisitedWorkingLayer({
               handleIndex, slug, realmId, announce: (w, url) => announced(w, "working", url), restsAtVessel,
               open: (url) => findOrThrow(ctx.repo, url, `${bag} (h${handleIndex}'s working layer of ${slug}, visited)`),

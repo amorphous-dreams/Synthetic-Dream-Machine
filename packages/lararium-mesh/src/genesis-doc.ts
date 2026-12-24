@@ -37,7 +37,7 @@ import {
   bagDescriptorUri,
   recipeUri,
 } from "./lar-uris.js";
-import { recipeRecordFields, type WikiRecipe } from "./wiki-recipe.js";
+import { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG, recipeRecordFields, type WikiRecipe } from "./wiki-recipe.js";
 import type { LarDoc, LarBlobEntry } from "./base-doc.js";
 import { ENGINE_CORE_ID, blobDescriptorUri } from "./base-doc.js";
 import { plainField, ownEntry, isPrototypeKey } from "./stored-value.js";
@@ -686,8 +686,8 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
     };
   }
 
-  // SYSTEM wiki-recipes — the lararium quine wiki, and the herm every install stands on, with a face or
-  // with none, ride the oracle system plane, never the catalog registry (USER recipes mint into it).
+  // SYSTEM wiki-recipes — the lararium quine wiki, and the two the place holds (the herm every install stands on, with a face
+  // or with none, and the Nexus's crossroads) ride the oracle system plane, never the catalog registry (USER recipes mint into it).
   // The record spells the SAME cascade the mount lays (`recipeRecordFields` ⇆ `recipeFromRecord`):
   // the lararium wiki = oracle floor + its own canon; `writable-bag` = working.
   const systemRecipe = (recipe: WikiRecipe) => {
@@ -698,7 +698,8 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
     };
   };
   systemRecipe({ wikiSlug: "lararium" });
-  systemRecipe({ wikiSlug: "herm" });
+  systemRecipe({ wikiSlug: HERM_WIKI_SLUG });
+  systemRecipe({ wikiSlug: CROSSROADS_WIKI_SLUG });
 
   // Blob descriptor tiddlers (sorted by blob id — deterministic).
   for (const blobId of Object.keys(blobs).sort()) {

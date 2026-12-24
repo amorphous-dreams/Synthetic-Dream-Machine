@@ -21,9 +21,9 @@ describe("a sibling's own cabal of one, read off the vessel's map", () => {
 
 describe("the herm stands under every face", () => {
   test("two faces' visits open the one document the place names; a floor that names none, or stands shut, refuses by name", async () => {
-    const floor = { get: async () => "automerge:place" };
+    const floor = async () => "automerge:place";
     expect([await placeHeldWorkingUrl(floor, 0, "herm"), await placeHeldWorkingUrl(floor, 2, "herm")]).toEqual(["automerge:place", "automerge:place"]);
-    await expect(placeHeldWorkingUrl({ get: async () => null }, 0, "herm")).rejects.toMatchObject({ reason: "cross-face-wiki-unreached" });
-    await expect(placeHeldWorkingUrl({ get: async () => { throw new Error("shut"); } }, 0, "herm")).rejects.toMatchObject({ reason: "cross-face-wiki-unreached" });
+    await expect(placeHeldWorkingUrl(async () => null, 0, "herm")).rejects.toMatchObject({ reason: "cross-face-wiki-unreached" });
+    await expect(placeHeldWorkingUrl(async () => { throw new Error("shut"); }, 0, "herm")).rejects.toMatchObject({ reason: "cross-face-wiki-unreached" });
   });
 });

@@ -67,6 +67,16 @@ describe("the projection pre-check — what the founding rite reads before it tr
     expect(roots.sourcedSlugs()).not.toContain("daemon");
   });
 
+  test("a wiki the place holds keeps its bag's canon source and rests its pages in the realm it stands in", () => {
+    const canonBags = fixtureCanon();
+    mkdirSync(join(canonBags, "crossroads"));
+    const roots = projectionRoots({ projectionRoot: "/state", canonBags });
+    expect(roots.sourcedSlugs()).toContain("crossroads");
+    expect(roots.sourcedWikis()).not.toContain("crossroads");
+    expect(roots.sourcedRoots("wikis")["crossroads"]).toBeUndefined();
+    expect(roots.sourcedWikis()).toContain("lararium");
+  });
+
   test("CONTROL: a sourced slug lands under the canon parent, its wiki beside the canon source", () => {
     const canonBags = fixtureCanon();
     const roots = projectionRoots({ projectionRoot: "/state", canonBags });

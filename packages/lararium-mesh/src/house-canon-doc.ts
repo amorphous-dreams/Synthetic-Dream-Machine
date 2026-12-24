@@ -5,7 +5,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/offering#/the-canon-offer ("One canon document")
  */
 
-import { HERM_WIKI_SLUG, wikiBagUri } from "./wiki-recipe.js";
+import { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG, wikiBagUri } from "./wiki-recipe.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
 
 /** What answered: the Kahu realm's standing document (its url), or a registry entry (whatever the door reads an entry as). */
@@ -50,10 +50,14 @@ export function floorCanonAddress(bag: string): string { return `${FLOOR_CANON_S
 /** Whether `address` names a floor address (no document stands behind it; an island lays no layer from it). */
 export function isFloorCanonAddress(address: string): boolean { return address.startsWith(FLOOR_CANON_SCHEME); }
 
+/** The bags named for the wikis the place holds (`isPlaceWiki`): neither carries a canon, so each wiki keys on its bag's floor address. */
+const PLACE_BAGS: readonly string[] = [HERM_WIKI_SLUG, CROSSROADS_WIKI_SLUG].map(wikiBagUri);
+
 /**
  * THE ADDRESS A WIKI'S CANON KEYS ON, for a wiki this session has not mounted: the document `resolveHouseCanon` names; else,
- * for a house canon bag or the herm's (the floor carries both wikis' recipes), its floor address; else null (a user wiki no entry names does not stand).
+ * for a house canon bag, its floor address; a wiki the place holds always keys on its floor address (the catalog's `bags/crossroads` names that wiki's working layer, never a canon); else null (a user wiki no entry names does not stand).
  */
 export async function wikiCanonAddress(bag: string, door: Parameters<typeof resolveHouseCanon<string>>[1]): Promise<string | null> {
-  return houseCanonUrl(await resolveHouseCanon<string>(bag, door)) ?? (isHouseCanonBag(bag) || bag === wikiBagUri(HERM_WIKI_SLUG) ? floorCanonAddress(bag) : null);
+  if (PLACE_BAGS.includes(bag)) return floorCanonAddress(bag);
+  return houseCanonUrl(await resolveHouseCanon<string>(bag, door)) ?? (isHouseCanonBag(bag) ? floorCanonAddress(bag) : null);
 }

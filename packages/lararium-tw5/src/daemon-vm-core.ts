@@ -28,7 +28,7 @@ import { makePortDoor, type PortPlacement, type PortPolicy } from "@lararium/mes
 import { isPortKind, mkPortGone, type PortGoneReason, type PortHolderMsg, type PortIslandToVesselMsg } from "@lararium/mesh/record-port";
 import { canonicalJson } from "@lararium/mesh/crypto";
 import type { ShoreLogPlacement } from "@lararium/mesh/shore-log";
-import { DAEMON_BAG_ID, CROSSROADS_DOC_URI, verbArgsFromPayload } from "@lararium/mesh/lar-uris";
+import { DAEMON_BAG_ID, verbArgsFromPayload } from "@lararium/mesh/lar-uris";
 import { NoWorkingLayerRefusal, CompositeStore } from "@lararium/mesh/composite-store";
 import { WorkingDocumentUnavailableRefusal, findOrThrow } from "@lararium/mesh/find-or-throw";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -845,19 +845,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // DROPPED, and the kernel then waits forever (no breath, no fault). Browser hosts therefore
   // wait for ready; Node omits the handshake and posts immediately. Deferred (not awaited)
   // so the synchronous return holds — workerEa resolves once the worker boots off this manifest.
-  // ISOMORPHIC crossroads plane: the daemon renders the public oracle plane on ANY vessel (node or browser). One
-  // shore, both wrappers funnel through here — so splice the crossroads bag into the recipe (resolves via the catalog's
-  // pointer, or skips gracefully when a vessel hasn't registered it) + registerBags (so keyhive can access it).
-  // Writing the catalog pointer rides the vessel boot (registerCrossroadsPointer), keyed by the nexus the
-  // vessel belongs to — that value differs (a node's own key vs a browser's relay key), the daemon code does not.
   // The daemon wiki stacks over the face's kahua bag (its one fleet-syncing layer), which rides above the other library bags, read-only.
-  const daemonWikiRecipe: WikiRecipe = daemonRecipe({
-    ...recipe,
-    libraryBags: [...(recipe.libraryBags ?? []), CROSSROADS_DOC_URI],
-  });
-  const daemonAuthWithCrossroads = daemonAuth
-    ? { ...daemonAuth, registerBags: [...new Set([...daemonAuth.registerBags, CROSSROADS_DOC_URI])] }
-    : daemonAuth;
+  const daemonWikiRecipe: WikiRecipe = daemonRecipe(recipe);
   let crossingRetired = false;
   const retireCrossing = (): void => {
     _unseatReach();
@@ -868,7 +857,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   const makeManifestPost = (): { msg: IslandMsg_Manifest; transfer: VesselMessagePort[] } => {
     const msg = mkManifest(DAEMON_BAG_ID, syncPort, daemonWikiRecipe, grants, coreHash, {
       ...(rest ? { rest } : {}),
-      ...(daemonAuthWithCrossroads ? { daemonAuth: daemonAuthWithCrossroads } : {}),
+      ...(daemonAuth ? { daemonAuth } : {}),
       ...(pluginCids?.length ? { pluginCids } : {}),
       ...(diskMirrors?.length ? { diskMirrors } : {}),
       ...(daemonAuth?.atom ? { hearth: hearthName(daemonAuth.atom.key) } : {}),

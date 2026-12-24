@@ -10,10 +10,9 @@
 import { resolve as resolvePath, join as joinPath, dirname, basename, extname, isAbsolute, relative as relativePath, sep } from "path";
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "fs";
 import { stripMemeExt } from "@lararium/mesh/mirror-paths";
-import { wikiSlotUri, daemonFaceCanonBag, KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
+import { wikiSlotUri, daemonFaceCanonBag, isPlaceWiki, KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { projectionWithheld, type ProjectionClass } from "@lararium/mesh/projection-filter";
 import { namesTw5Docs } from "@lararium/mesh/tw5-docs-name";
-import { CROSSROADS_DOC_URI } from "@lararium/mesh/lar-uris";
 import { ORPHAN_FOLDER_SUFFIX } from "@lararium/mesh/family";
 
 export interface BagMirrorConfig {
@@ -365,15 +364,13 @@ export type DaemonDiskMirror = BagMirrorConfig & { readonly scope: string };
 /**
  * THE DAEMON VM'S DISK MIRRORS, the one list its island receives: the daemon mount's working top (`faces/<pet name>/wikis/daemon`), its
  * daemon canon (`faces/<pet name>/bags/daemon`, where the face's catalog names one), its kahua stage (`faces/<pet name>/bags/kahua`, items
- * sited by title), and the public crossroads bag, split by origin back to its canon source where one stands. The daemon
- * document and the control document have no mirror.
+ * sited by title). The daemon document and the control document have no mirror.
  *
  * `face` names the face the composition wears: its relation from the verified founding record, its segment from its pet name.
  * With no face worn (`null`) the list holds no private mirror at all; a later composition wearing a face mirrors under its root.
  */
 export function daemonDiskMirrors(opts: {
   readonly projectionRoot: string;
-  readonly canonBags: string;
   readonly face: FaceSite | null;
   /** True where the daemon recipe mounts the face's daemon canon (`canonBag`): the list then carries its mirror. */
   readonly canon?: boolean;
@@ -381,21 +378,19 @@ export function daemonDiskMirrors(opts: {
    *  the list then carries the temp layer's mirror (`daemonTempMirror`). */
   readonly temp?: boolean;
 }): readonly DaemonDiskMirror[] {
-  const { projectionRoot, canonBags, face, canon = false, temp = false } = opts;
+  const { projectionRoot, face, canon = false, temp = false } = opts;
+  if (face === null) return [];
   return [
-    ...(face === null ? [] : [
-      { ...daemonWorkingMirror(projectionRoot, face), scope: "daemon" },
-      ...(canon ? [{ ...daemonCanonMirror(projectionRoot, face), scope: "daemon-canon" }] : []),
-      { ...kahuaStageMirror(projectionRoot, face), scope: "kahua" },
-      ...(temp ? [{ ...daemonTempMirror(projectionRoot, face), scope: "daemon-temp" }] : []),
-    ]),
-    { bagId: CROSSROADS_DOC_URI, mirrorRoot: projectionRoots({ projectionRoot, canonBags }).bagRoot("crossroads"), scope: "crossroads" },
+    { ...daemonWorkingMirror(projectionRoot, face), scope: "daemon" },
+    ...(canon ? [{ ...daemonCanonMirror(projectionRoot, face), scope: "daemon-canon" }] : []),
+    { ...kahuaStageMirror(projectionRoot, face), scope: "kahua" },
+    ...(temp ? [{ ...daemonTempMirror(projectionRoot, face), scope: "daemon-temp" }] : []),
   ];
 }
 
 /**
  * A LIT FACE'S OWN MIRRORS, the grants a face that stands lit but unworn projects through: its daemon working top, its daemon
- * canon and its kahua stage, each under ITS OWN face root, never another face's. The crossroads and the temp layer stay with the
+ * canon and its kahua stage, each under ITS OWN face root, never another face's. The temp layer stays with the
  * worn composition's list (`daemonDiskMirrors`), so no file answers two projectors. With no face site (no pet name, or one the
  * segment rule refuses) the face projects nothing.
  */
@@ -432,6 +427,8 @@ export function isPrivateProjectionSlug(slug: string): boolean {
 export interface ProjectionRoots {
   /** The slugs whose bag source dir stands under the canon source (sorted), the private planes excepted. */
   sourcedSlugs(): readonly string[];
+  /** The sourced slugs whose WIKI rests beside that source: every one but a wiki the place holds, whose pages rest in the herm realm. */
+  sourcedWikis(): readonly string[];
   /** The mirror dir of bag `slug`: `<canon>/<slug>` for a sourced bag, else `<root>/bags/<slug>`. */
   bagRoot(slug: string): string;
   /** The canon-side bases a per-wiki grant carries by slug (`DiskMirrorGrant` `sourcedRoots`). */
@@ -457,12 +454,13 @@ export function projectionRoots(opts: { readonly projectionRoot: string; readonl
       .filter((e) => e.isDirectory() && !e.name.startsWith(".") && !isPrivateProjectionSlug(e.name) && !namesTw5Docs(e.name))
       .map((e) => e.name).sort();
   } catch { /* an absent canon source sources nothing */ }
-  const sourced = new Set(held);
+  const sourced = new Set(held), wikis = held.filter((slug) => !isPlaceWiki(slug));
   const canonWikis = joinPath(dirname(resolvePath(opts.canonBags)), "wikis");
   return {
     sourcedSlugs: () => held,
+    sourcedWikis: () => wikis,
     bagRoot: (slug) => sourced.has(slug) ? joinPath(opts.canonBags, slug) : joinPath(opts.projectionRoot, "bags", slug),
-    sourcedRoots: (kind) => Object.fromEntries(held.map((slug) => [slug, kind === "bags" ? resolvePath(opts.canonBags) : canonWikis])),
+    sourcedRoots: (kind) => Object.fromEntries((kind === "bags" ? held : wikis).map((slug) => [slug, kind === "bags" ? resolvePath(opts.canonBags) : canonWikis])),
   };
 }
 
