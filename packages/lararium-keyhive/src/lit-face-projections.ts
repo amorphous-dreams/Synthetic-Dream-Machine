@@ -53,6 +53,8 @@ export function litFaceProjections(ports: {
   readonly mount: LitFaceProjectionMount;
   /** The face's own engine (`face-engine`), or null where none composes. */
   readonly engine: (handleIndex: number) => Promise<Pick<FaceEngine, "tw5" | "composite"> | null>;
+  /** THE DOORS OPEN FIRST: a projection's engine boots on the island's one thread, so it waits on this event (the daemon stands awake); absent, it boots at once. */
+  readonly awake?: Promise<void>;
   readonly log?: (line: string) => void;
 }): LitFaceProjections {
   const log = ports.log ?? (() => {});
@@ -68,6 +70,9 @@ export function litFaceProjections(ports: {
     const seat: Seat = { face, mounting: Promise.resolve(undefined), rebuilding: false, awaitingEngine: true };
     held.set(key, seat);
     seat.mounting = (async () => {
+      if (ports.awake) await ports.awake;
+      // A face that dropped before the doors opened composes no engine.
+      if (held.get(key) !== seat) return undefined;
       const engine = await ports.engine(handleIndex);
       seat.awaitingEngine = false;
       if (engine === null) { log(`face h${handleIndex} composes no engine; it projects nothing`); return undefined; }
