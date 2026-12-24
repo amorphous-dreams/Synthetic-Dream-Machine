@@ -29,7 +29,7 @@ import { emptyLarDoc, tiddlerText, type LarDoc } from "./base-doc.js";
 import { personaSiblingBagIds } from "./persona-scope.js";
 import { BAG_IDS, DAEMON_BAG_ID, FLOOR_DOC_URI } from "./lar-uris.js";
 import type { PersonaPlaneRef } from "./persona-planes.js";
-import { slotLayerFlags, wikiSlotUri } from "./wiki-recipe.js";
+import { isHermWiki, slotLayerFlags, wikiBagUri, wikiSlotUri } from "./wiki-recipe.js";
 import { resolveBootDoc, isStillJoining } from "./boot-resolver.js";
 import { isCondemned, isSealedVerdict, isUnresolved, type DocLoadProbe, type ProbeResult } from "./doc-load-probe-contract.js";
 import { storedLarRecord } from "./stored-record.js";
@@ -528,7 +528,9 @@ export async function mountWikiSlot(
     (url) => url ? waitHandle<LarDoc>(url as AutomergeUrl, slot.wikiBagId) : blankDocFor(repo, slot.wikiBagId),
     "vessel-boot",
   ));
-  const canonAddress = wikiHandle?.url ?? floorCanonAddress(slot.wikiBagId);
+  // The herm reads the house's canon as its own (`canonBagOf`) and holds none under its slug, so its draft and personal layers key on
+  // its own floor address, as every unmounted read keys them (`wikiCanonAddress`). Keyed on the bag it reads, it takes that wiki's pair.
+  const canonAddress = isHermWiki(slot.wikiSlug) ? floorCanonAddress(wikiBagUri(slot.wikiSlug)) : wikiHandle?.url ?? floorCanonAddress(slot.wikiBagId);
   // When the wiki's own bag coincides with an already-mounted substrate layer
   // (the quine), the read-only substrate layer yields to the writable one.
   if (wikiHandle && composite.hasBag(slot.wikiBagId)) composite.removeLayer(slot.wikiBagId);
