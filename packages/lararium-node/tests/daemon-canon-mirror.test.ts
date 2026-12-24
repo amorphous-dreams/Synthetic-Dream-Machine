@@ -17,17 +17,17 @@ const F = "123e4567-e89b-42d3-a456-426614174000";
 
 describe("the daemon wiki's mirrors follow the worn face", () => {
   test("RED: a worn face with its canon mirrors the working top at faces/<pet name>/wikis/daemon and the canon bag bags/daemon-<F> at faces/<pet name>/bags/daemon; neither the daemon nor the control document mirrors", () => {
-    const list = daemonDiskMirrors({ projectionRoot: "/p", canonBags: "/absent", face: { relation: F, segment: "Heron" }, canon: true });
+    const list = daemonDiskMirrors({ projectionRoot: "/p", face: { relation: F, segment: "Heron" }, canon: true });
     expect(list.find((m) => m.scope === "daemon")).toMatchObject({ bagId: wikiSlotUri("daemon", "working"), mirrorRoot: "/p/faces/Heron/wikis/daemon" });
     expect(list.find((m) => m.scope === "daemon-canon")).toMatchObject({ bagId: daemonFaceCanonBag(F), mirrorRoot: "/p/faces/Heron/bags/daemon" });
-    expect(list.map((m) => m.scope)).toEqual(expect.arrayContaining(["kahua", "crossroads"]));
+    expect(list.map((m) => m.scope)).toEqual(expect.arrayContaining(["kahua"]));
     expect(list.some((m) => m.bagId === DAEMON_BAG_ID || m.bagId === ANSWER_HOME_ID)).toBe(false);
   });
 
   test("CONTROL: the floor (no face worn) mirrors no private layer; a face whose catalog names no canon mirrors no canon", () => {
-    const floor = daemonDiskMirrors({ projectionRoot: "/p", canonBags: "/absent", face: null });
-    expect(floor.map((m) => m.scope)).toEqual(["crossroads"]);
-    const noCanon = daemonDiskMirrors({ projectionRoot: "/p", canonBags: "/absent", face: { relation: F, segment: "Heron" } });
+    const floor = daemonDiskMirrors({ projectionRoot: "/p", face: null });
+    expect(floor).toEqual([]);
+    const noCanon = daemonDiskMirrors({ projectionRoot: "/p", face: { relation: F, segment: "Heron" } });
     expect(noCanon.some((m) => m.scope === "daemon-canon")).toBe(false);
     expect(noCanon.some((m) => m.scope === "daemon")).toBe(true);
   });

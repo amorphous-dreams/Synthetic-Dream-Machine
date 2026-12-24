@@ -50,11 +50,10 @@ describe("R1 — every per-face mirror sites under faces/<pet name>/", () => {
   });
 
   test("the daemon VM's one list: each private mirror under the face root; no face worn, none", () => {
-    const list = daemonDiskMirrors({ projectionRoot: P, canonBags: "/absent", face: heron, canon: true, temp: true });
-    const privates = list.filter((m) => m.scope !== "crossroads");
-    expect(privates.map((m) => m.mirrorRoot).sort()).toEqual([`${P}/faces/Heron/bags/daemon`, `${P}/faces/Heron/bags/kahua`, `${P}/faces/Heron/wikis/daemon`, `${P}/faces/Heron/wikis/daemon/temp`]);
+    const list = daemonDiskMirrors({ projectionRoot: P, face: heron, canon: true, temp: true });
+    expect(list.map((m) => m.mirrorRoot).sort()).toEqual([`${P}/faces/Heron/bags/daemon`, `${P}/faces/Heron/bags/kahua`, `${P}/faces/Heron/wikis/daemon`, `${P}/faces/Heron/wikis/daemon/temp`]);
     for (const m of list) expect(m.mirrorRoot).not.toMatch(/daemon-|kahua-|\/personal\//);
-    expect(daemonDiskMirrors({ projectionRoot: P, canonBags: "/absent", face: null }).map((m) => m.scope)).toEqual(["crossroads"]);
+    expect(daemonDiskMirrors({ projectionRoot: P, face: null })).toEqual([]);
   });
 });
 
@@ -109,8 +108,8 @@ describe("R3 — the pet-name segment rule", () => {
 
 describe("R4 — a re-minted face under the same pet name sites the same folder", () => {
   test("the relation changes; every face path holds", () => {
-    const before = daemonDiskMirrors({ projectionRoot: P, canonBags: "/absent", face: { relation: F1, segment: "Heron" }, canon: true, temp: true });
-    const after = daemonDiskMirrors({ projectionRoot: P, canonBags: "/absent", face: { relation: F2, segment: "Heron" }, canon: true, temp: true });
+    const before = daemonDiskMirrors({ projectionRoot: P, face: { relation: F1, segment: "Heron" }, canon: true, temp: true });
+    const after = daemonDiskMirrors({ projectionRoot: P, face: { relation: F2, segment: "Heron" }, canon: true, temp: true });
     expect(after.map((m) => m.mirrorRoot)).toEqual(before.map((m) => m.mirrorRoot));
     for (const m of after) expect(m.mirrorRoot).not.toContain(F2);
     // The canon BAG still follows the relation (a record identity), never its folder.

@@ -341,7 +341,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
 
   test("⑥ CONTROL: @crossroads carries that the bag exists and who keeps it — never its content", async () => {
     // The crossroads plane holds no record of the ledger's meme: the count never rides the herm.
-    const r = await A!.cli(["get", `title=${URI}`, "bag=crossroads", "meme=true", "mu=!0", "json=true"]);
+    const r = await A!.cli(["get", `title=lar://crossroads/${PATH}`, "meme=true", "mu=!0", "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(false);
     expect(said(r)).toContain("not-found");
   }, 60_000);

@@ -11,7 +11,8 @@
  *   F3  RED: a house founded on an older engine, before the forge had a plugin, follows the shipped seed, and both roads hold it
  *   F4  RED: a startup module approved for a wiki runs once in one boot, though the wiki's mount and a door both read it,
  *       since the wiki's own island answers its doors (lar:///ha.ka.ba/course/one-island-one-engine)
- *   F5  RED: a bag named beside a wiki answers from the wiki's island where the island holds it, and from its own store where it does not
+ *   F5  RED: a bag named beside a wiki answers from the wiki's island where the island holds it, and from its own store where it does not; an oracle's
+ *       shelf read answers from the library's island
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { EventEmitter } from "node:events";
@@ -33,6 +34,7 @@ import { tapProcessStreams } from "../../dist/src/vessel-log-sink.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
 import { HOUSE_FACT, KILO_POINTER, RAISE, benchFactTitle, proposalTitle } from "../../../lararium-tw5/src/vulcan-pass.js";
 import { trunkFactTitle } from "@lararium/mesh/config-defaults";
+import { ORACLE_SPREAD_PARAM, oracleShelfTitle } from "@lararium/mesh/oracle-cast";
 import * as ed from "@noble/ed25519";
 import { runPromoteVerb } from "../../dist/src/commands/promote.js";
 import { nodeNexusIsland } from "../../dist/src/nexus-standing.js";
@@ -352,16 +354,16 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(behindDoor, "the door reads the engine the mount stands").toEqual(mounted);
   }, 300_000);
 
-  test("F5 RED: a seat writes a wiki's own canon in the wiki's island, and house canon beside a wiki answers from its floor and takes no write; neither stands a second engine", async () => {
+  test("F5 RED: a seat writes a wiki's own canon in the wiki's island, and house canon beside a wiki answers from its floor and takes no write; an oracle reads its shelf in the library's island; no wiki stands a second engine", async () => {
     const at = await stageFounded({ checkout: true });
     const first = await composeLit(at, "lararium");
-    expect((await askVerb(at, first.vessel, "init-wiki", { slug: "workshop" }))["status"], "the face mints workshop").toBe("done");
+    for (const slug of ["workshop", "library"]) expect((await askVerb(at, first.vessel, "init-wiki", { slug }))["status"], `the face mints ${slug}`).toBe("done");
     // A wiki nobody wrote in holds no layer yet, and its first read answers.
     expect((await askVerb(at, first.vessel, "tiddler-get", { recipe: "lararium", title: "Nowhere" }))["status"]).toBe("done");
     await first.down();
 
     const engines: string[] = [];
-    const untap = tapProcessStreams({ take: (line) => { if (/\[engine\] \S*(?:workshop|lares): /.test(line)) engines.push(line); } });
+    const untap = tapProcessStreams({ take: (line) => { if (/\[engine\] \S*(?:workshop|library): /.test(line)) engines.push(line); } });
     leaving.push(async () => { untap(); });
     const { vessel } = await composeLit(at, "lararium");
     await vessel.homeWikiSettled();
@@ -377,7 +379,10 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
       expect(await ask("tiddler-delete", house, seat)).toMatch(/bags\/lararium" holds no writable layer/);
       expect(await ask("tiddler-get", house, seat)).toMatchObject({ bag: wikiBagUri("lararium"), floor: true, tiddler: null });
     }
-    expect(engines, engines.join("\n")).toHaveLength(1);
+    // A cast landing in another wiki reads its shelf where the library runs: this one stands in the library alone, so the baked pack answers nothing for it.
+    await ask("tiddler-put", { recipe: "library", title: oracleShelfTitle("probe"), text: "", fields: { method: "die", sides: "6" }, create: true }, false);
+    expect(await ask("oracle-cast", { recipe: "default", [ORACLE_SPREAD_PARAM]: "oracle/probe/d6", at: "2026-12-24T00:00:00.000Z", nonce: "one" }, false)).toMatchObject({ band: "answered", decision: "put" });
+    expect(engines.map((line) => line.replace(/^.*\[engine\] /, "").trim()).sort()).toEqual(["library: boots in its own island", "workshop: boots in its own island"]);
   }, 300_000);
 
   /** A fresh house over one home wiki, and its lit face's asks at the door. */

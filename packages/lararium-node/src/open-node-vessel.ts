@@ -266,7 +266,7 @@ import {
 } from "@lararium/mesh/sibling-channel";
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
-import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
+import { CROSSROADS_WIKI_SLUG, DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, floorsHeldOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
@@ -341,7 +341,7 @@ import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
-import { readCasBlobFromFs, readVerifiedCasBlobFromFs } from "./node-cas.js";
+import { readCasBlobFromFs, readVerifiedCasBlobFromFs, shelfOrHeld } from "./node-cas.js";
 import { checkoutFloorPorts, checkoutFloorStands, cutCheckoutFloor, restampCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor, type FloorMember } from "./checkout-floor.js";
 import { houseFloor } from "./house-floor.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
@@ -2675,8 +2675,9 @@ async function prepareNodeBootOn(
       }
     }, (e: unknown) => { console.warn(`[offerings] ${realm}: the fold faulted: ${e instanceof Error ? e.message : String(e)}`); });
   };
+  const heldBytes = heldBlobReader(heldHomes.realmRoot, heldHomes.genesisGit);
   const resolveCid = makeNodeCasResolver({
-    cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()), offered: offeredBlobReader(larRealmsHome()), held: heldBlobReader(heldHomes.realmRoot, heldHomes.genesisGit),
+    cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()), offered: offeredBlobReader(larRealmsHome()), held: heldBytes,
     shards: shardBlobReader(larRealmsHome(), dirname(resolvePath(daemonBagsDir()))),
     offer: (bytes) => { if (realmTakesOfferings(receivingRealm)) offering.arrive(bytes, { origin: "shore" }); },
   });
@@ -3406,7 +3407,7 @@ async function prepareNodeBootOn(
     return carriedFloorOf({
       entries: async () => floorReleaseEntriesFromBoard(board.doc()), nexus: pick.nexus, genesisManifest: genesis,
       requiredBlobIds: floorRequiredBlobIds(islandDoc()?.blobs),
-      fetchCas: async (cid) => readCasBlobFromFs(cid, cidDir),
+      fetchCas: async (cid) => floorBytes(cid),
       stage: async (blobs) => { holdStagedFloors(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), heldHomes); },
     });
   };
@@ -3424,12 +3425,13 @@ async function prepareNodeBootOn(
   // code each carries (the genesis floor's at the boot's cut; the local floor its Nexus stages once this boot claims that floor's
   // attempt, floor.mounts.what-it-stages), and the floor each cut stands on for the boot's par settlement. Every member stages in the
   // runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
+  const floorBytes = shelfOrHeld(cidDir, heldBytes, (cid) => { sweepProtect.add(cid); });
   const stageFloor = (members: readonly FloorMember[]): void => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); };
   const house = houseFloor({
     cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), casDir: cidDir, ...code, ...(known ? { known } : {}), stage: stageFloor }),
     stands: (cut) => checkoutFloorStands(dirname(resolvePath(daemonBagsDir())), cut),
     restamp: (cut, code) => restampCheckoutFloor(cut, { casDir: cidDir, ...code, stage: stageFloor }),
-    codeOf: (manifest) => floorCodeFieldsOf(readCasBlobFromFs(manifest, cidDir)),
+    codeOf: (manifest) => floorCodeFieldsOf(floorBytes(manifest)),
   });
   // Whether the boot stood a house floor code at all: the hints' re-cut arms only where it did.
   let houseCodeStood = false;
@@ -3739,7 +3741,7 @@ async function prepareNodeBootOn(
         onFloorFallback: logFloorFallback,
         // Read fresh at each ask, so an offering announced later resolves without a vessel restart.
         lookup: nodeOfferingLookup(board.doc()),
-        readBytes: (cid) => readCasBlobFromFs(cid, cidDir),
+        readBytes: floorBytes,
         promoted: promotedFor,
         onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
       });
@@ -4051,10 +4053,9 @@ async function prepareNodeBootOn(
       priorIslands: nexusIslandsBelow(nexusStandsAt),
       realmId:      nexusAidOf(readNexusDoc(sealHome)),
     });
-    // Register the per-Nexus crossroads plane into the oracle plane (isomorphic with the browser). Both shores
+    // Name the per-Nexus crossroads document in the vessel catalog (isomorphic with the browser): the crossroads wiki's working layer. Both shores
     // compose the SAME `nexusIdentity` ruling — this one off its charter, a leaf off the anchor gate key it
-    // passes back — so a node, its browser leaves and its Herm resolve the identical crossroads doc. The daemon core
-    // splices the crossroads bag into the recipe + registerBags for either vessel.
+    // passes back — so a node, its browser leaves and its Herm resolve the identical crossroads doc.
     await registerCrossroadsPointer(repo, assembly.catalogHandle, nexusPubkey);
     // ── THE REALM PLANE — the relation's shared CRDT, materialized on every member's boot ──────────────
     // The realm doc's id derives from the charter both stewards hold (its genesis epoch), so A and B compute
@@ -5451,6 +5452,7 @@ async function prepareNodeBootOn(
     // holds its cid. A torn genesis withholds the collect.
     // THE DOORS OPEN FIRST: the collect reads git and the whole cache on the thread every door answers on, so it begins once the
     // vessel serves its callers, and it breathes between one floor's hold and the next.
+    let floorReach: ReadonlySet<string> = new Set();
     let floorCollect: Promise<void> = opts.doorsOpen ?? Promise.resolve();
     const collectFloors = (): Promise<void> => {
       floorCollect = floorCollect.then(async () => {
@@ -5486,6 +5488,7 @@ async function prepareNodeBootOn(
           if (abandoned.length > 0) console.log(`[floor] ${abandoned.length} staged floor ref(s) whose stager left unpinned left the holding realm's git`);
         }
         const r = collectSupersededFloors({ casDir: cidDir, floors, protect: new Set([...genesisHeld, ...sweepProtect]), references, pins: readCasPins(cidDir), currentLife: storeClaim.life });
+        floorReach = r.reach;
         if (r.withheld) console.warn(`[floor] superseded floor members stay: ${r.withheld}`);
         else if (r.collected.length > 0) console.log(`[floor] ${r.collected.length} superseded floor member(s) left the CAS · ${r.kept.length} held`);
       }).catch((e: unknown) => { console.warn(`[floor] the superseded floor collect faulted: ${(e as Error)?.message ?? e}`); });
@@ -5667,8 +5670,8 @@ async function prepareNodeBootOn(
         // THE STAND PACES ONE SHED (kīnā cas-sweep-never-paced), after the census's held-refs ingest above: a blob that rested
         // before this life leaves the replica cache only where git re-derives it (the census's own homes ~ held refs, the shipped
         // genesis, the checkout's genesis history ~ then offerings and the library's heads) and no live record, genesis cid or pin
-        // names it; a blob git cannot re-derive stays.
-        stand: { rested: restedBeforeLife, after: mountHostWorking(), rederives: (() => {
+        // names it; a blob git cannot re-derive stays. The floors' own collect runs first, so every member a held floor reaches stays too.
+        stand: { rested: restedBeforeLife, after: mountHostWorking().then(() => floorCollect), keeps: () => floorReach, rederives: (() => {
           const census = heldRederives(heldHomes), offered = offeredBlobReader(larRealmsHome()), library = libraryBlobReader(larRealmsHome());
           return (cid: string): boolean => census(cid) || offered(cid) !== null || library(cid) !== null;
         })() } });
@@ -5906,7 +5909,7 @@ async function prepareNodeBootOn(
     })();
     const workspaces = (() => {
       const entries: ShareEntry[] = shareEntries;
-      const read = workspaceRootsOf({ entries, workspacesHome: larWorkspacesHome(), hearth: larHearthHome(), sourcedSlugs: projection.sourcedSlugs() });
+      const read = workspaceRootsOf({ entries, workspacesHome: larWorkspacesHome(), hearth: larHearthHome(), sourcedSlugs: projection.sourcedWikis() });
       for (const line of read.refused) console.warn(`[workspaces] refused: ${line}`);
       for (const line of read.unbound) console.warn(`[workspaces] ${line}`);
       return read;
@@ -5930,14 +5933,14 @@ async function prepareNodeBootOn(
     settleRealmFolders();
     // FIRST READ AT BOOT: each realm standing on this house (a working layer the ledger binds, a wiki a share entry names) takes its
     // label now if it holds none, so an existing house lays its folders at once with no step.
-    const sourced = projection.sourcedSlugs();
-    const standingRealms = new Set([...ledgerWorkingLayers(workingLayerLedger?.doc()).map((b) => b.slug), ...shareEntries.filter((r) => r.kind === "wiki").map((r) => r.slug)]);
+    const sourced = projection.sourcedWikis();
+    const standingRealms = new Set([CROSSROADS_WIKI_SLUG, ...ledgerWorkingLayers(workingLayerLedger?.doc()).map((b) => b.slug), ...shareEntries.filter((r) => r.kind === "wiki").map((r) => r.slug)]);
     for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && slug !== "kahua" && faceLeafShelf(projectionRoot, slug, "wikis") === null) ensureRealm(slug);
     // ONE TREE PER ENTITY, HEALED AT THE RE-STAND: each face root and each realm root standing on disk takes its git tree where
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a
     // root laid before this step stood heals with no hand act; a standing tree's author, exclude and history stay as they stand.
     healPoolTrees(projectionRoot, (line) => console.log(`[pools] ${line}`));
-    readWorkspaces = () => workspaceFolders({ projectionRoot, workspaces, sourcedSlugs: projection.sourcedSlugs(), realms: realmPlacement(projectionRoot).realms() });
+    readWorkspaces = () => workspaceFolders({ projectionRoot, workspaces, sourcedSlugs: projection.sourcedWikis(), realms: realmPlacement(projectionRoot).realms() });
     // A realm root takes its one tree where the mount lays a wiki or bag folder in it (a wiki minted, moved into a realm, or shared
     // in since the re-stand); each realm root is read once a boot.
     const poolsLaid = new Set<string>();
@@ -5961,12 +5964,6 @@ async function prepareNodeBootOn(
       // `bags/` PROJECTS ON THE KAHU'S VESSEL ALONE: a vessel the cabal did not admit holds no live document, so it
       // grants no mirror and writes nothing under `bags/lararium`.
       ...(kahuCanon.lararium ? [{ bagId: LARARIUM_DOC_URI, mirrorRoot: projection.bagRoot("lararium"), scope: "lararium" }] : []),
-      // crossroads = the PUBLIC plane's seed/canon bag — it holds the moved public-domain
-      // library (raw .txt books + .mem memes with large source ahus). It projects to
-      // bags/crossroads like the other seed bags. Safe to project ONLY with the skinny-handle
-      // rule in place (T3): a book too big for the CRDT lands as a skinny handle, and the
-      // projector writes only its handle — the body stays in the cid/ CAS, never re-overflowing.
-      { bagId: CROSSROADS_DOC_URI, mirrorRoot: projection.bagRoot("crossroads"), scope: "crossroads" },
       // VIRTUAL BAGS. `working` (and `self` below) name LAYER COORDINATES, never bags on disk — a write
       // layer and a per-wiki canon authority the mount expands from the slug. They carry no `@` for the
       // same reason a bag does not: the SEGMENT and the FLAGS say what a name is, so the name says only
@@ -6157,7 +6154,7 @@ async function prepareNodeBootOn(
       const canonSource = daemonBagsDir();
       const checkout = canonSourceStandsInCheckout(canonSource) ? dirname(resolvePath(canonSource)) : null;
       const ckLog = (line: string): void => console.log(`[checkout] ${line}`);
-      const holdings = (): string[] => projectionRoots({ projectionRoot: larHouseRoot(), canonBags: canonSource }).sourcedSlugs().filter((slug) => !namesTw5Docs(slug));
+      const holdings = (): string[] => projectionRoots({ projectionRoot: larHouseRoot(), canonBags: canonSource }).sourcedWikis().filter((slug) => !namesTw5Docs(slug));
       // THE CHECKOUT'S HINTS RE-CUT THE HOUSE FLOOR (floor-design §4, §14 Q2): each settle re-cuts and the hash decides. A moved
       // floor mounts under every island that boots after it, and the daemon island and every live wiki swap to it now
       // (`publishHouseFloor`, each recipe's entry in the floor document): each island mounts the new floor on that change, adoption reads each moved title, the daemon's wiki engines re-read
@@ -6235,7 +6232,7 @@ async function prepareNodeBootOn(
       // EVERY REALM BAG LEAF POURS TOO (`realms/<pet>/bags/<slug>/`): a wiki's canon as its realm holds it on disk, into the wiki's
       // canon bag, before that wiki's working layer pours (a working copy forks its override base off the canon beneath it).
       const bagLeaves = bagLeavesOf(houseRoot);
-      const sourcedSlugs = new Set(projectionRoots({ projectionRoot: houseRoot, canonBags: daemonBagsDir() }).sourcedSlugs());
+      const sourcedSlugs = new Set(projectionRoots({ projectionRoot: houseRoot, canonBags: daemonBagsDir() }).sourcedWikis());
       const named: LeafPour[] = [];
       const placement = realmPlacement(houseRoot);
       // A realm bag leaf with no wiki leaf beside it declares its wiki too: its realm takes it as it takes a wiki leaf.
@@ -6252,8 +6249,8 @@ async function prepareNodeBootOn(
       const pouring: Array<{ readonly leaf: string; readonly slug?: string; readonly watch: FacePoolWatch }> = [{ leaf: `${leafOf(pool)}/`, watch }];
       const isNamed = (leaf: WikiLeaf): boolean => named.some((n) => n.leaf === leafOf(leaf.dir));
       // HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): every face of the one human seats in every household realm, so a
-      // realm leaf pours under each face; a share entry stands only as an exception that narrows it (`realmLeafOutside`). The herm
-      // wiki's working layer the PLACE holds under every face (`isHermWiki`), so its leaf pours under each, entry or none.
+      // realm leaf pours under each face; a share entry stands only as an exception that narrows it (`realmLeafOutside`). The PLACE holds
+      // the herm's and the crossroads' working layers under every face (`isPlaceWiki`), so each leaf pours under each, entry or none.
       const readLedger = (): LarDoc | undefined => { try { return workingLayerLedger?.doc(); } catch { return undefined; } };
       const askDaemon = (verb: string, args: Record<string, unknown>): Promise<unknown> =>
         islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb, args, requestedBy, requestId: newRequestId() })).answer;
@@ -6308,7 +6305,7 @@ async function prepareNodeBootOn(
           const handleIndex = wornMount?.handleIndex ?? 0;
           const petname = (await (await makeNodePersonaPetnameStore()).get(handleIndex).catch(() => undefined)) ?? wornFaceSegment;
           const ledger = readLedger();
-          const outsideOf = (leaf: WikiLeaf): LeafPour | null => leaf.owner !== "realm" || isHermWiki(leaf.slug) ? null
+          const outsideOf = (leaf: WikiLeaf): LeafPour | null => leaf.owner !== "realm" || isPlaceWiki(leaf.slug) ? null
             : realmLeafOutside(leafOf(leaf.dir), leaf.slug, exceptions.find((r) => r.slug === leaf.slug), { handleIndex, petname },
               wornDeviceGroup !== null && ledgerWorkingLayerRealms(ledger, leaf.slug).includes(privateCabalRealmId(wornDeviceGroup, leaf.slug)));
           // EACH REALM BAG LEAF POURS where the vessel grants its realm's `bags/` shelf the slug's canon mirror (the realm label

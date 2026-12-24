@@ -18,7 +18,7 @@ import {
   signRealmBagRegistration,
   writeRealmBagRegistration,
 } from "@lararium/mesh/realm-bag";
-import { CROSSROADS_DOC_URI } from "@lararium/mesh/lar-uris";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import {
   crossroadsDocUrl,
   materializeSharedLarDoc,
@@ -45,12 +45,14 @@ const announceTitles = (doc: LarDoc | undefined): string[] =>
   Object.keys(doc?.tiddlers ?? {}).filter((t) => t.startsWith(REALM_BAG_ANNOUNCE_PREFIX));
 
 const F = "123e4567-e89b-42d3-a456-426614174000";
+/** The crossroads wiki's working layer, whose mirror rests in the herm realm. */
+const CROSSROADS_PAGES = wikiSlotUri("crossroads", "working");
 const roots: string[] = [];
 afterEach(() => { for (const r of roots.splice(0)) rmSync(r, { recursive: true, force: true }); });
 
 /**
  * THE INSTRUMENT: stand a disk projector over every mirror the daemon composes (faceless, and a face with its canon and temp
- * layer), each mirrored bag reading its record off the document that bag binds (the crossroads bag binds the island's
+ * layer) and the crossroads wiki's own, each mirrored bag reading its record off the document that bag binds (the crossroads bag binds the island's
  * crossroads document; a face's private bags bind documents no house writer touches), and flush EVERY title any board in
  * the Repo holds through EVERY mirror. A record reaches a file only where a mirrored bag's own document holds it: the
  * projector writes what rests in a mirrored layer, never what a title names. Answers the files written.
@@ -59,8 +61,9 @@ async function projectEveryTitle(r: Repo, boards: readonly AutomergeUrl[], bagDo
   const root = mkdtempSync(join(tmpdir(), "lar-announce-mirror-"));
   roots.push(root);
   const mirrors = [
-    ...daemonDiskMirrors({ projectionRoot: join(root, "faceless"), canonBags: join(root, "absent"), face: null }),
-    ...daemonDiskMirrors({ projectionRoot: join(root, "faced"), canonBags: join(root, "absent"), face: { relation: F, segment: "Heron" }, canon: true, temp: true }),
+    ...daemonDiskMirrors({ projectionRoot: join(root, "faceless"), face: null }),
+    ...daemonDiskMirrors({ projectionRoot: join(root, "faced"), face: { relation: F, segment: "Heron" }, canon: true, temp: true }),
+    { bagId: CROSSROADS_PAGES, mirrorRoot: join(root, "realms", "herm", "wikis", "crossroads"), scope: "crossroads" },
   ];
   const held = async (bagId: string, uri: string) => {
     const url = bagDocs.get(bagId);
@@ -108,7 +111,7 @@ describe("a realm announce rests where no mirror reaches", () => {
     const rec = await publicBook(bag);
     (await board(r, realmDocUrl(REALM))).change((d) => writeRealmBagRegistration(d, rec));
     expect((await reAnnounceRealmBooksAtIsland({ repo: r, nexusPubkey: ISLAND, realmId: REALM })).landed).toBe(1);
-    const bagDocs = new Map([[CROSSROADS_DOC_URI, crossroadsDocUrl(ISLAND)]]);
+    const bagDocs = new Map([[CROSSROADS_PAGES, crossroadsDocUrl(ISLAND)]]);
     const boards = [realmAnnounceDocUrl(ISLAND), crossroadsDocUrl(ISLAND), realmDocUrl(REALM)];
     expect(await projectEveryTitle(r, boards, bagDocs), "an announce reached a mirror").toEqual([]);
     // POSITIVE: a record resting in the mirrored crossroads document reaches its file through the same projector.
@@ -143,7 +146,7 @@ describe("a Nexus publication rests where no mirror reaches", () => {
     const offering = { kind: PLUGIN_OFFERING_DOMAIN, offeror: "ab".repeat(32), pluginsCid: "bafy-plugins", blobs: [], sig: "00" };
     (await board(r, url)).change((d) => writeOfferingAnnounce(d, offering as never));
     expect(Object.keys((await board(r, url)).doc()?.tiddlers ?? {}).length, "the offering announce landed on its board").toBe(1);
-    const bagDocs = new Map([[CROSSROADS_DOC_URI, crossroadsDocUrl(ISLAND)]]);
+    const bagDocs = new Map([[CROSSROADS_PAGES, crossroadsDocUrl(ISLAND)]]);
     expect(await projectEveryTitle(r, [url, crossroadsDocUrl(ISLAND)], bagDocs), "an offering announce reached a mirror").toEqual([]);
   }, 30_000);
 });

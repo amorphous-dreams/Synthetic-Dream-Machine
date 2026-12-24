@@ -152,7 +152,7 @@ describe("the kahua recipe stacks top, kahua, canon", () => {
     await repo.shutdown();
   });
 
-  test("the daemon VM manifest carries the kahua bag in its recipe, ahead of crossroads", async () => {
+  test("the daemon VM manifest carries the kahua bag in its recipe, and stacks no crossroads: their own wiki holds them", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
     const ports: MessagePort[] = [];
@@ -166,8 +166,7 @@ describe("the kahua recipe stacks top, kahua, canon", () => {
     try {
       await new Promise((r) => setTimeout(r, 10));
       const libs = posted[0]?.recipe.libraryBags ?? [];
-      expect(libs[0]).toBe(KAHUA_BAG);
-      expect(libs.length).toBeGreaterThan(1);
+      expect(libs).toEqual([KAHUA_BAG]);
     } finally { core.dispose(); ports.forEach((p) => p.close()); await repo.shutdown(); }
   });
 });

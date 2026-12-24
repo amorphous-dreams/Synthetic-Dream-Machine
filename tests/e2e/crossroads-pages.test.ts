@@ -1,0 +1,78 @@
+/**
+ * THE CROSSROADS STANDS IN THE HERM REALM (operator ruling 2026-12-24): `herm:lar://crossroads/`, one page book every hand on the
+ * vessel reads and writes, and every vessel of one Nexus opens the same pages.
+ *
+ *   C1  a page one face saves reads back under a second face, and rests at realms/herm/wikis/crossroads/
+ *   C2  the pages survive a restart, and the disk shows them once
+ *   C3  no daemon wiki holds them: the page answers `not-found` at the face's own wiki
+ *   C4  a second vessel of the Nexus reads the page, and its own page reads back at the first
+ */
+import { describe, test, expect, beforeAll, afterAll } from "vitest";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { openStaged, openStagedJoinee, stageDir, type CliResult, type LarInstance, type StagedJoinee } from "../harness/instance.js";
+
+const DOOR = join(new URL("../..", import.meta.url).pathname, "tools/unlock-test-custody.mjs");
+const PAGE = "ha.ka.ba/probe/crossroads-page", HERE = `herm:lar://crossroads/${PAGE}`;
+const said = (r: CliResult): string => `${r.stdout}\n${r.stderr}`.trim();
+const get = (at: LarInstance, title: string) => at.cli(["get", `title=${title}`, "json=true"]);
+const put = (at: LarInstance, title: string, text: string) => at.cli(["put", `title=${title}`, `text=${text}`, "json=true"]);
+/** Ask until the page carries `words`; the last answer stands where it never does. */
+async function until(at: LarInstance, title: string, words: string): Promise<string> {
+  let out = "";
+  for (let i = 0; i < 30; i++) { out = said(await get(at, title)); if (out.includes(words)) return out; await new Promise((r) => setTimeout(r, 1000)); }
+  return out;
+}
+
+describe.skipIf(process.env["LAR_TARGET"] === "live")("the crossroads wiki", () => {
+  let pair: StagedJoinee, A: LarInstance, priorHome: string | undefined;
+  let door: { unlockTestCustody: (root: string, act?: string, face?: number) => Promise<Record<string, unknown> | null> };
+  const wear = async (face: number): Promise<void> => { expect((await door.unlockTestCustody(A.root, "unlock", face))?.["wears"]).toBe(face); };
+
+  beforeAll(async () => {
+    priorHome = process.env["HOME"];
+    process.env["HOME"] = join(mkdtempSync(join(stageDir(), "crossroads-home-")), "home");
+    mkdirSync(process.env["HOME"], { recursive: true });
+    pair = await openStagedJoinee({ tag: "crossroads", facesA: ["engineer"], afterA: async (a) => {
+      const p = await a.cli(["persona", "new", "1", "name=engineer", "json=true"]);
+      expect(p.code, said(p)).toBe(0);
+    } });
+    A = pair.A;
+    door = await import(DOOR) as typeof door;
+  }, 600_000);
+  afterAll(async () => { await pair?.stop(); if (priorHome === undefined) delete process.env["HOME"]; else process.env["HOME"] = priorHome; }, 120_000);
+
+  // FIRST, while the link the join dialed still stands: wearing a face re-stands the vessel and drops it.
+  test("C4 a second vessel of the Nexus opens the same pages, both ways", async () => {
+    expect(pair.B, pair.joinGate ?? "").not.toBeNull();
+    const saved = await put(A, `lar://crossroads/${PAGE}-from-a`, "WORDS-FROM-A");
+    expect(saved.code, said(saved)).toBe(0);
+    expect(await until(pair.B!, `${HERE}-from-a`, "WORDS-FROM-A")).toContain("WORDS-FROM-A");
+    const from = await put(pair.B!, `lar://crossroads/${PAGE}-from-b`, "WORDS-FROM-B");
+    expect(from.code, said(from)).toBe(0);
+    expect(await until(A, `${HERE}-from-b`, "WORDS-FROM-B")).toContain("WORDS-FROM-B");
+  }, 300_000);
+
+  test("C1 C3 two faces share the pages, the herm realm's folder holds them, and no daemon wiki does", async () => {
+    await wear(0);
+    const saved = await put(A, `lar://crossroads/${PAGE}`, "FIRST-WORDS");
+    expect(saved.code, said(saved)).toBe(0);
+    expect(said(await get(A, `lar:///${PAGE}`)), "the face's own wiki stacks no crossroads").not.toContain("FIRST-WORDS");
+    await wear(1);
+    expect(said(await get(A, HERE))).toContain("FIRST-WORDS");
+    const second = await put(A, `lar://crossroads/${PAGE}-second`, "SECOND-WORDS");
+    expect(second.code, said(second)).toBe(0);
+    await wear(0);
+    expect(said(await get(A, `${HERE}-second`))).toContain("SECOND-WORDS");
+    const files = join(A.root, "realms", "herm", "wikis", "crossroads");
+    await expect.poll(() => [PAGE, `${PAGE}-second`].map((p) => [".mem", ".tid"].map((x) => join(files, p + x)).find(existsSync)).map((f) => (f ? readFileSync(f, "utf8") : "")).join("\n"), { timeout: 30_000 })
+      .toMatch(/FIRST-WORDS[^]*SECOND-WORDS/);
+  }, 300_000);
+
+  test("C2 the pages survive a restart", async () => {
+    const { root, port } = A;
+    await A.stopDaemonOnly();
+    A = await openStaged({ root, port, found: async () => {} });
+    expect(await until(A, HERE, "FIRST-WORDS")).toContain("FIRST-WORDS");
+  }, 300_000);
+});
