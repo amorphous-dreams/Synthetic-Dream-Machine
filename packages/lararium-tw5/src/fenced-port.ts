@@ -11,7 +11,7 @@ import { onRepoReach } from "@lararium/mesh/repo-wear";
 import { mkPortAnswer, mkPortReset, readPortVesselMsg, type PortMsg_Lease, type PortVesselToIslandMsg } from "@lararium/mesh/record-port";
 import type { WikiGrant } from "@lararium/mesh/island-protocol";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { canonFloorOf, foreignDocsOf, FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { FLOOR_BAG, placedFloorOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { IslandCap } from "./island-caps.js";
 import type { IslandContext } from "./island-context.js";
 import { hasPortLease } from "./record-port-lease.js";
@@ -28,7 +28,7 @@ const ENGINE_ASKS: ReadonlySet<string> = new Set(["filter", "render", "invoke", 
  * the face reads it: it holds the vessel's own state (its bag ledger among it) and no page of anyone's.
  */
 export function pageBagsOf(grant: WikiGrant): string[] {
-  const canon = new Set<string>([FLOOR_BAG, ...canonFloorOf(grant.wiki), ...foreignDocsOf(grant.wiki)]);
+  const canon = new Set<string>([FLOOR_BAG, ...placedFloorOf(grant.wiki)]);
   return Object.keys(grant.place.bags).filter((bag) => bag !== DAEMON_BAG_ID && (canon.has(bag) || grant.face?.bags[bag]?.read.ok === true));
 }
 

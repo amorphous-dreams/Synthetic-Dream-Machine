@@ -32,7 +32,7 @@ import {
   HERM_WIKI_SLUG,
   KAHUA_BAG,
   FLOOR_BAG,
-  canonFloorOf,
+  placedFloorOf,
   expandRecipe,
   recipeFloorStack,
   recipeFromRecord,
@@ -49,7 +49,7 @@ import { floorHold, type FloorBag } from "@lararium/mesh/floor-bag";
 import { MemoryTiddlerStore } from "./memory-store.js";
 import { composeFaceEngine, enginePool, type FaceBoot, type FaceEngine, type FaceEngineSource } from "./face-engine.js";
 import type { RecipeReadyBinding } from "./island-recipe.js";
-import { isTw5Docs, isTw5DocsLibraryBag, tw5DocsStore, tw5LibraryBag, tw5LibraryRecipe, tw5LibraryStackStore } from "./tw5-docs-library.js";
+import { isTw5Docs, tw5DocsStore, tw5LibraryBag, tw5LibraryRecipe } from "./tw5-docs-library.js";
 import { CATALOG_RECIPE, CATALOG_SLUG, catalogReadFace } from "./catalog-wiki.js";
 import { CATALOG_DOC_URI } from "@lararium/mesh/lar-uris";
 import { hearRunsWhileNamed, landWaves, openWaveChannel, type RunWiki } from "./wave-shore.js";
@@ -130,14 +130,12 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
   // Every canon slot the floor answers for, in recipe order: a swap re-reads each off the island's new floor.
   const floorSlots: string[] = [];
   let reached = 0;
-  const houseLaw = new Set<string>(canonFloorOf(slug)), ownCanon = wikiCanonOf(recipe), composed = new Set<string>(expandRecipe(recipe));
+  const houseLaw = new Set<string>(placedFloorOf(slug)), ownCanon = wikiCanonOf(recipe), composed = new Set<string>(expandRecipe(recipe));
   // THE HOUSE FLOOR REACHES EVERY WIKI (the-floor, `recipeFloorStack`): the stack the wiki reads, the canon floor by place
   // unfolded above the oracle, so `lares` lays under a wiki whose recipe composes no live `lares` document.
   for (const slot of recipeFloorStack(recipe)) {
     const kind = wikiSlotKindOf(slug, slot);
     if (kind === "temp" || slot === KAHUA_BAG || slot === DAEMON_BAG_ID) continue;
-    // A TW5 docs bag the recipe stacks (the herm/hearth wiki's foreign floor) rides code, read-only, and counts as no reach.
-    if (isTw5DocsLibraryBag(slot)) { ready.push({ slot, store: await tw5LibraryStackStore(slot) }); continue; }
     if (kind !== null && INSTANCE.has(kind)) {
       const store = await deps.slotStore(slug, kind, slot, { mint: need.mint && kind === write });
       if (store) { ready.push({ slot, store }); reached++; }
@@ -161,7 +159,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     if (floor) { await floor.openAll(); floorBags.push(floor); }
     if (handle) ready.push({ slot, handle });
     else if (live) ready.push({ slot, store: live });
-    // The house's law alone reaches no wiki: a slot the canon floor by place lays counts only as the wiki's own canon.
+    // The placed floor alone reaches no wiki: a slot the canon floor by place lays counts only as the wiki's own canon.
     if ((handle || live || floor) && (!houseLaw.has(slot) || slot === ownCanon)) reached++;
   }
   if (reached === 0) return null;

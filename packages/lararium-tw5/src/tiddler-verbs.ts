@@ -576,8 +576,8 @@ function refuseWithheld(title: string, verb: string, read = false): void {
   if (read ? withheldFromReads(title) : withheldFromDoor(title)) throw new VerbRefusal("tiddler-withheld", doorWithheldReason(title, verb));
 }
 
-/** A bag that rests public: the TW5 docs, which hold no house record, or a house canon bag the floor carries. No face needs a cap on it. */
-const openToAll = (opts: TiddlerVerbOptions, bag: string): boolean => isTw5DocsBag(bag) || (opts.floorCanon?.(bag) ?? null) !== null;
+/** A bag that rests public: the floor, which carries public bags alone, or one bag the floor carries. No face needs a cap on it. */
+const openToAll = (opts: TiddlerVerbOptions, bag: string): boolean => bag === FLOOR_BAG || (opts.floorCanon?.(bag) ?? null) !== null;
 
 /**
  * THE CALLER'S FACE DECIDES REACH. The door's own gate asks the face's read cap on the anchor's working bag. Past it, a
