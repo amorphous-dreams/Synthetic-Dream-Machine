@@ -194,6 +194,23 @@ describe("the process's one door", () => {
     expect((doorRoad as unknown as { opened: number }).opened).toBe(0);
   });
 
+  it("RED: a process that outlives its vessel reaches the next one, its door let go with the dial that named the dead container", async () => {
+    await plant();
+    // The house's own check for a socket here, which reads a seated dial as one.
+    doorRoad.inside = road.inside;
+    await (await houseAsk())!("call", { bind: true });
+    const old = root;
+    server!.close();
+    rmSync(rendezvousOf(old), { force: true });
+    await expect((await houseAsk())!("call", { bind: true })).rejects.toThrow();
+    root = mkdtempSync(join(tmpdir(), "door-root-"));
+    keyUnder(root);
+    await standDaemon(rendezvousOf(root));
+    expect(await (await houseAsk())!("wiki-render", { text: "<<x>>" })).toMatchObject({ results: { heard: "wiki-render" } });
+    rmSync(old, { recursive: true, force: true });
+    rmSync(standingOf(rendezvousOf(old)), { force: true });
+  });
+
   it("CONTROL: a door that answered nothing holds no refusal; the next ask knocks again", async () => {
     let knocks = 0;
     doorRoad.inside = () => false;

@@ -16,6 +16,9 @@ try {
     const { ahoMain } = await import("../dist/src/mcp-aho.js");
     // `lares mcp aho` alone takes the house's own surface; `-- <argv>` names another child.
     process.exitCode = await ahoMain(argv.length === 2 ? null : argv.slice(3));
+  } else if (argv[0] === "mcp" && argv[1] === "ewer" && argv.length === 3) {
+    // THE EWER'S OWN BODY, which the seat spawns beside itself and replaces as the house rises (../dist/src/mcp-ewer.js).
+    process.exitCode = await (await import("../dist/src/mcp-ewer.js")).ewerMain(Number(argv[2]));
   } else {
     // ONE ROAD, WHATEVER THE SEAT (../dist/src/jalan.js): a call rides the vessel's socket under one key, and every other
     // line takes the entry's one seam into the dispatcher.
