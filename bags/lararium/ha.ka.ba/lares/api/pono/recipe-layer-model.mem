@@ -52,7 +52,7 @@ Two facts the table hides. (1) ''Every CRDT slot except the oracle floor registe
 
 !!! B. The daemon ISLAND composite (`recipe: { wikiSlug: "daemon" }`)
 
-Same kernel (`packages/lararium-node/src/open-daemon-vm.ts`; browser `open-browser-vessel.ts`). The grants carry `islandUrl`, `wikiUrl` (= the daemon bag) and `catalogUrl` only, so at open `slotUrl` returns null for draft/working/personal; draft and personal slots prune for want of a handle, while `attachDaemonWorking` adds working afterward and `attachDaemonEditSlots` adds draft and personal after it, each a device slot of the face; the crossroads stack in no daemon wiki (their own wiki holds them, the next rows). Then — the daemon reads as a wiki (ruling) — its own behavior LATE-ATTACHES a working layer: `attachDaemonWorking` (`packages/lararium-keyhive/src/operator-daemon-behavior.ts`) resolves `wikis/daemon/working` through THE ONE slot-doc resolver under the same binding law as every wiki, splices it above the daemon bag `defaultWritable: true`, registers the slot URI with keyhive (delegated to a seated face), and re-seeds `current-wiki-bag` to it. The attach runs after the keyhive and the veil stand, inside the fail-closed boot window; a failed attach refuses the boot by name (`WorkingLayerAttachRefusal`), and no canon bag stands in.
+Same kernel (`packages/lararium-node/src/open-daemon-vm.ts`; browser `open-browser-vessel.ts`). The grants carry `islandUrl`, `wikiUrl` (= the daemon bag) and `catalogUrl` only, so at open `slotUrl` returns null for draft/working/personal; draft and personal slots prune for want of a handle, while `attachDaemonWorking` adds working afterward and `attachDaemonEditSlots` adds draft and personal after it, each a device slot of the face; the crossroads stack in no daemon wiki (their own wiki holds them, below). Then — the daemon reads as a wiki (ruling) — its own behavior LATE-ATTACHES a working layer: `attachDaemonWorking` (`packages/lararium-keyhive/src/operator-daemon-behavior.ts`) resolves `wikis/daemon/working` through THE ONE slot-doc resolver under the same binding law as every wiki, splices it above the daemon bag `defaultWritable: true`, registers the slot URI with keyhive (delegated to a seated face), and re-seeds `current-wiki-bag` to it. The attach runs after the keyhive and the veil stand, inside the fail-closed boot window; a failed attach refuses the boot by name (`WorkingLayerAttachRefusal`), and no canon bag stands in.
 
 | layer (top wins) | writable | default | sync class | disk mirror |
 |---|---|---|---|---|
@@ -360,6 +360,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HrOj1bQTdk7dt183RTNPEmNavtz7RBBpQWf_MuLRiws`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;e1i8tH-TKn9Af7P552NNglGaRGYw7eqTVSdHm367s4s`>>
 
 <<^ code=`&#x0004;` to=`?`>>
