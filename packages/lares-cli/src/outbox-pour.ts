@@ -5,6 +5,7 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
+import { isMuFault, readMu } from "@lararium/tw5/dials";
 import { flockOn } from "./kernel-lock.js";
 import { burn, enqueue, freshRequestId, holdSuperseded, listOutbox, outboxDir, POURING_ENV, pourable, readEntry, writeEntry, type OutboxEntry, type OutboxIntent, type PourAnswer, type PourReport } from "./outbox.js";
 
@@ -18,6 +19,14 @@ export function wikiOf(intent: OutboxIntent): string {
     if (read?.ok && (read.lar.slug ?? read.lar.owner) !== null) return (read.lar.slug ?? read.lar.owner)!;
   }
   return typeof said["recipe"] === "string" && said["recipe"].trim() !== "" ? said["recipe"].trim() : "default";
+}
+
+/** Whether a call lands nothing by its own carry: a preview (any `_`), or a msg's inbox (`mu=?0`). Such a call never rests, and one
+ *  that rested before this law leaves at its turn: no answer to it ever says it landed, so it would ride every pour. */
+export function landsNothing(verb: string, params: Readonly<Record<string, unknown>> | undefined): boolean {
+  if (params?.["mu"] === undefined || params["mu"] === null) return false;
+  const mu = readMu(params["mu"]);
+  return !isMuFault(mu) && (mu.tools.includes("_") || ((verb === "msg" || verb === "lar:///engine.msg.lands") && mu.carry === "?0"));
 }
 
 /** The lock one wiki's line pours under. */
@@ -50,6 +59,7 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
         // Read again at its turn: its own caller may have settled or claimed it since the list.
         const entry = readEntry(dir, listed.id);
         if (entry === null || !pourable(entry)) continue;
+        if (entry.intent.kind === "call" && landsNothing(String(entry.intent.args["verb"]), entry.intent.args["params"] as Record<string, unknown> | undefined)) { burn(entry.id, dir); voided.push(entry.id); continue; }
         let answer: PourAnswer;
         try { answer = await send(entry); }
         catch (err) { answer = { state: "silent", message: err instanceof Error ? err.message : String(err) }; }

@@ -31,7 +31,7 @@ import { recheckAfter } from "./recheck-cadence.js";
 import { HEARTH_SLEEPS, iris, type IrisEvent, type IrisFrame, type IrisShelf } from "@lararium/mesh/iris";
 import { darkRead, keepShelf, takeShelf } from "./mcp-dark.js";
 import { enqueue, outboxDir, type OutboxEntry, type PourAnswer } from "./outbox.js";
-import { pour } from "./outbox-pour.js";
+import { landsNothing, pour } from "./outbox-pour.js";
 import { isMuFault, readMu } from "@lararium/tw5/dials";
 import { streamRefOf } from "@lararium/mesh/spirit-summons";
 
@@ -77,10 +77,7 @@ function darkWrite(params: unknown, env: NodeJS.ProcessEnv): OutboxEntry["intent
   const { params: extra, ...fields } = named as Record<string, unknown>;
   const merged = name === "act" ? named as Record<string, unknown> : { ...(typeof extra === "object" && extra !== null && !Array.isArray(extra) ? extra : {}), ...fields };
   const normalized = Object.fromEntries(Object.entries(merged).filter(([, value]) => value !== null && value !== undefined).map(([key, value]) => [key.replaceAll("_", "-"), value]));
-  if (normalized["mu"] !== undefined) {
-    const mu = readMu(normalized["mu"]);
-    if (isMuFault(mu) || mu.tools.includes("_") || (verb === "lar:///engine.msg.lands" && mu.carry === "?0")) return null;
-  }
+  if (normalized["mu"] !== undefined && (isMuFault(readMu(normalized["mu"])) || landsNothing(verb, normalized))) return null;
   if (verb === "lar:///engine.msg.lands" && normalized["summoned"] === undefined && env["LARES_SUMMONED"]) normalized["summoned"] = env["LARES_SUMMONED"];
   const summons = env["LARES_SUMMONED"]?.trim() ?? "";
   const at = summons.indexOf("@");

@@ -708,14 +708,9 @@ export class KeyhiveProvider implements CapabilityProvider {
   private async keepIngested(events: readonly Uint8Array[]): Promise<void> {
     const store = this.eventStore;
     if (!store || events.length === 0) return;
+    // The handler's typed entries land first, and the store keeps the first writer of a hash: an event it holds lands nothing here.
     await this.settleEvents();
-    const taken = new Set((await store.list()).map((r) => r.hash));
-    for (const bytes of events) {
-      const hash = sha256HexBytesSync(bytes);
-      if (taken.has(hash)) continue;
-      taken.add(hash);
-      await store.put({ hash, variant: "UNTYPED", bytes });
-    }
+    for (const bytes of events) await store.put({ hash: sha256HexBytesSync(bytes), variant: "UNTYPED", bytes });
   }
 
   /**
