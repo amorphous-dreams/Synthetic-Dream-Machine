@@ -71,7 +71,7 @@ export interface VesselOrchestration<TPool extends PrimaryMountPool> {
   /** Capability hook AFTER daemon VM lives (node: arm the inbound gate). */
   afterDaemon?:  (daemon: VesselDaemonVm, assembly: VesselCoreAssembly) => void;
   /** Build the island pool (platform: VesselIslandPool ↔ BrowserVesselIslandPool). */
-  makePool:     (daemon: VesselDaemonVm, assembly: VesselCoreAssembly) => TPool | Promise<TPool>;
+  makePool:     (assembly: VesselCoreAssembly) => TPool | Promise<TPool>;
   /** Capability hook AFTER `live` (browser: broadcast presence). */
   afterLive?:   (ctx: { pool: TPool; assembly: VesselCoreAssembly; wikiHandle: DocHandle<LarDoc> | null }) => void;
 }
@@ -187,19 +187,19 @@ export function wikiCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<T
 }
 
 /** pool — build the platform island pool (VesselIslandPool ↔ BrowserVesselIslandPool). Requires
- *  substrate + daemon (the pool drives the daemon-resolved bindings); OPTIONALLY routes the wiki slot.
+ *  substrate alone: THE HERM WAKES HERE, AHEAD OF THE DAEMON (lar:///ha.ka.ba/memory/rulings/the-herm-boots-first-in-every-vessel),
+ *  and the daemon joins the pool once it stands (`wireToPool`). OPTIONALLY routes the wiki slot.
  *  THE WIKI BODY BOOTS BESIDE THE DAEMON: the primary wiki island's manifest needs the slot bindings,
  *  which the daemon island answers only once its keyhive and the face's seat stand; the island's spawn, bundle
  *  and engine need none of them. So where a slot stands, the pool spawns that body here, while the
  *  daemon still boots, and the mount cap's manifest reaches a body already loaded. */
 export function poolCap<TPool extends PrimaryMountPool>(o: Pick<VesselOrchestration<TPool>, "makePool">): CapModule {
   return {
-    id: CORE_CAP.pool, requires: [CORE_CAP.substrate, CORE_CAP.daemon], optional: [CORE_CAP.wikislot],
+    id: CORE_CAP.pool, requires: [CORE_CAP.substrate], optional: [CORE_CAP.wikislot],
     build: async (resolve): Promise<TPool> => {
       const assembly = resolve<VesselCoreAssembly>(CORE_CAP.substrate);
-      const daemon   = resolve<VesselDaemonVm>(CORE_CAP.daemon);
       const slot     = resolve<VesselWikiSlot | undefined>(CORE_CAP.wikislot);
-      const pool     = await o.makePool(daemon, assembly);
+      const pool     = await o.makePool(assembly);
       if (slot) pool.prewarmWiki?.(slot.activeWikiId);
       return pool;
     },
@@ -255,6 +255,7 @@ export async function composeCoreVessel<TPool extends PrimaryMountPool>(
   const vessel = await composeVessel([
     substrateCap(o.keel),
     wikiSlotCap(o),
+    poolCap(o),   // the herm stands before the daemon opens
     daemonCap({
       // The full vessel ALWAYS resolves the slot first (wikislot is in the stack) → bridge the
       // shared optional-slot daemon cap to this orchestration's required-slot openDaemon.
@@ -262,9 +263,6 @@ export async function composeCoreVessel<TPool extends PrimaryMountPool>(
       ...(o.wireVerbs   ? { wireVerbs:   o.wireVerbs   } : {}),
       ...(o.afterDaemon ? { afterDaemon: o.afterDaemon } : {}),
     }),
-    // The pool builds AHEAD of the wiki cap, whose binding ask waits on the daemon's seat reading: its body boots beside
-    // the daemon's (`poolCap`).
-    poolCap(o),
     wikiCap(o),
     mountCap(o),
     ...extraCaps, // the hearth caps above ride ON the floor every vessel stands; these add its role (carriage, WHO)

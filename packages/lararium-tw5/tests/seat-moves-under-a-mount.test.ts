@@ -50,6 +50,21 @@ function vessel(first: Seat, script: Parameters<typeof islandRig>[0] = {}, moves
 }
 afterEach(() => { vi.restoreAllMocks(); });
 
+describe("the herm waits on no daemon", () => {
+  // `joined`: a daemon that arrived and still boots, so it answers no binding yet.
+  test.each([["a daemon that never arrives", false], ["a daemon that arrived and still boots", true]])("%s: the herm stands on the layer the place names", async (_name, joined) => {
+    const rig = islandRig({}), pool = new VesselIslandPoolCore({ host: rig.host, resolvePluginCids: NO_PLUGINS });
+    const shore = (): void => {};
+    const booting = { resolveBinding: () => new Promise(() => {}), onWikiSeatsMoved: shore, onEvictRequest: shore, onResidencyOp: shore, onWikiAlert: shore, onGrantedVerb: shore };
+    const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 4, wikiHoldBudget: 3 }, { onUndeliverableAlert: () => {} });
+    wireToPool({ daemon: (joined ? Promise.resolve(booting) : new Promise(() => {})) as never, hermWorking: async () => { await turns(); return url("herm-shared"); }, pool: pool as never,
+      coreHash: "c0", islandUrl: url("island"), catalogHandle: { doc: () => ({ tiddlers: {} }), url: url("catalog") } as never });
+    await vi.waitFor(() => { expect(pool.has("herm")).toBe(true); });
+    expect(rig.islands.at(-1)!.grants).toMatchObject({ workingUrl: url("herm-shared") });
+    expect(rig.islands.at(-1)!.grants["personalUrl"]).toBeUndefined();
+  });
+});
+
 describe("a seat that moves reaches the wiki", () => {
   type Vessel = ReturnType<typeof vessel>;
   const boot = (v: Vessel) => mountPrimaryWiki(v.pool as never, v.daemon as never, { activeWikiId: WIKI, recipe: { wikiSlug: WIKI }, coreHash: "c0", islandUrl: url("island"), wikiUrl: url("canon"), catalogUrl: url("catalog") } as never);

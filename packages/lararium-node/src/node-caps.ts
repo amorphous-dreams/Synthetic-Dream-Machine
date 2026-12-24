@@ -208,8 +208,8 @@ export interface ComposedHerm {
 export async function composeHerm(d: HermStackDeps): Promise<ComposedHerm> {
   const vessel = await composeVessel([
     substrateCap(d.keel),
+    poolCap(d),   // the herm stands before the daemon opens
     daemonCap(d),
-    poolCap(d),
     // The carriage rides UNCONDITIONALLY here, self or no self: the read-face below REQUIRES the
     // meshpalace doc it projects, so a Herm that has met nobody still stands its map and serves an empty
     // one. That is what a crossroads IS before anyone passes.
