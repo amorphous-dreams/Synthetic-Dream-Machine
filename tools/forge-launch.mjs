@@ -396,7 +396,14 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
       const taken = (why) => Object.assign(new Error(`bench-branch-held: ${branch} held by ${held}; ${why}`), { held: true });
       if (await ownedByLiver(held)) throw taken("another process still provisions it. Cure: wait for it, or retry once it ends");
       if (!existsSync(join(held, MARKER)) && readBench(held).live) throw taken("a body still works there. Cure: wait for it to end, or name another branch");
-      const built = await builtIntact(held);
+      // A RESTED BENCH TAKES THE NEWER WORDS, as a fresh cut does: origin's head of its branch, then the trunk where every commit
+      // landed. Git moves it only forward and only where no unsaved file would be overwritten; a refusal leaves the bench as it stood.
+      const own = dirname(held) === benches, head = async () => (await exec("git", ["-C", held, "rev-parse", "HEAD"])).stdout.trim();
+      const stood = own ? await head() : null;
+      if (own) for (const onto of [branch, ...(from ? [] : [trunk])]) await exec("git", ["-C", held, "merge", "-q", "--ff-only", `refs/remotes/origin/${onto}`]).catch(() => {});
+      const moved = own && (await head()) !== stood;
+      if (moved) await exec("git", ["-C", held, "update-ref", BENCH_CUT_REF, "HEAD"]);
+      const built = !moved && await builtIntact(held);
       // Claimed under the mirror's lock, so no sweep takes it between this read and its body.
       if (built) { reds.delete(held); return { bench: claimBench(held), provision: false }; }
       // A bench this forge cut for the branch (its own prefix) that never finished provisioning, or whose install stands partial, is the retry's own half-made bench: adopt it and finish.

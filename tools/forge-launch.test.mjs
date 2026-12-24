@@ -443,6 +443,24 @@ test("A BEARING FINDS ITS BENCH BY THE NAME THE FORGE GAVE IT: a bench whose hea
   await writeFile(join(bench, "file"), "work no commit holds\n");
   equal(await provisionBench("bench/pet/head.comes.loose", { ...fx, provision: built }), bench);
   equal(readFileSync(join(bench, "file"), "utf8"), "work no commit holds\n");
+  // Another hand pushes newer work to the branch while the bench rests: the next wake takes it, and never over an unsaved file.
+  const origin = execFileSync("git", ["-C", bench, "remote", "get-url", "origin"], { encoding: "utf8" }).trim();
+  const git = (...args) => execFileSync("git", ["-C", bench, "-c", "user.email=test@example.invalid", "-c", "user.name=test", ...args], { encoding: "utf8" }).trim();
+  const pushed = async (name) => {
+    const blob = execFileSync("git", ["-C", bench, "hash-object", "-w", "--stdin"], { input: `newer ${name}\n`, encoding: "utf8" }).trim();
+    const kept = git("ls-tree", "HEAD").split("\n").filter((l) => !l.endsWith(`\t${name}`)).join("\n");
+    const tree = execFileSync("git", ["-C", bench, "mktree"], { input: `${kept}\n100644 blob ${blob}\t${name}\n`, encoding: "utf8" }).trim();
+    const commit = git("commit-tree", tree, "-p", "HEAD", "-m", `newer ${name}`);
+    git("push", "-q", origin, `${commit}:refs/heads/bench/pet/head.comes.loose`);
+    return commit;
+  };
+  const newer = await pushed("other");
+  equal(await provisionBench("bench/pet/head.comes.loose", { ...fx, provision: built }), bench);
+  equal(git("rev-parse", "HEAD"), newer);
+  await pushed("file");
+  equal(await provisionBench("bench/pet/head.comes.loose", { ...fx, provision: built }), bench);
+  equal(git("rev-parse", "HEAD"), newer);
+  equal(readFileSync(join(bench, "file"), "utf8"), "work no commit holds\n");
 });
 
 test("A BENCH WHOSE DIRECTORY LEFT HOLDS NO BRANCH: the next wake cuts a fresh bench on the same branch, its commits whole", async (t) => {
