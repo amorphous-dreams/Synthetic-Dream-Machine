@@ -170,6 +170,7 @@ import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors, listCasBlobs } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
+import { shardBlobReader } from "./shard-store.js";
 import { boardReleaseManifests, foundingKey, genesisGitOf, heldBlobReader, heldCensusRefusal, heldRederives, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, settleFloorHolds, type HeldHomes, type HoldReading } from "./held-git.js";
 import { readGenesisPinCommit } from "./genesis-resolve.js";
 import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offering.js";
@@ -2644,6 +2645,7 @@ async function prepareNodeBootOn(
   // THE OFFERINGS ride as the fourth: a body some realm holds on offer reads out of that realm's git, so the replica cache drops
   // whole and the house still reads it; a body the shore carries in offers itself to the receiving realm before the cache takes it.
   // THE HELD REFS ride as the fifth: a body a live record pins reads out of the holding realm's `refs/held/*` (held-git.ts).
+  // THE FORGE SHARDS ride as the sixth: a shard's text reads out of the checkout's git at the commit its manifest names (shard-store.ts).
   // THE OFFERING HAND (offering-hand.ts) carries every arrival: the body rests in git before the put answers, and one `offered`
   // record lands in the herm, where kilo's `offering` pass hears it and asks the fold at kairos. Its records ride the herm's write
   // door, bound once the pools stand armed (below); `hermAsk` stands later in this boot and the hand asks it only after that bind.
@@ -2661,6 +2663,7 @@ async function prepareNodeBootOn(
   };
   const resolveCid = makeNodeCasResolver({
     cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()), offered: offeredBlobReader(larRealmsHome()), held: heldBlobReader(heldHomes.realmRoot, heldHomes.genesisGit),
+    shards: shardBlobReader(larRealmsHome(), dirname(resolvePath(daemonBagsDir()))),
     offer: (bytes) => { if (realmTakesOfferings(receivingRealm)) offering.arrive(bytes, { origin: "shore" }); },
   });
   // The floor stack carries `resolveCid` as the record's `cas` (below): a boot that refuses before it composes leaves no `cas` behind.

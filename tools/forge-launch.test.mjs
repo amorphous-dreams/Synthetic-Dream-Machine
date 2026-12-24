@@ -982,21 +982,22 @@ test("an ask that lands with no file event answers at the door's return: the ret
   deepStrictEqual(said, [`${wakeMsg.title}: taken (asked ${wakeMsg.asked})`], "the take names itself once");
 });
 
-test("deferred asks rest under one pause whatever wakes the keeper, then look again together; a hand that asks anew walks at once", async (t) => {
-  const { shoreKeeper } = await import("./forge-launch.mjs");
+test("a word to a maker reads told only once the msg door took it; words it refuses rest under one pause whatever wakes the keeper, then go again together", async (t) => {
+  const { actOn, shoreKeeper } = await import("./forge-launch.mjs");
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const settle = async (keeper) => { await keeper.reconcile(); await new Promise((r) => setImmediate(r)); };
-  const calls = [], asks = ["one", "two"].map((title) => ({ title, asked: "same", kind: "land", ask: { sweep: true } }));
-  const keeper = shoreKeeper({ records: async () => asks, select: (x) => x, supervised: async () => new Set(), sweep: async () => {}, say: () => {},
-    act: async (ask) => { calls.push(ask.title); return { outcome: "ask", retryAfterMs: ask.title === "two" ? 900 : 300 }; } });
+  const sent = [], puts = [], word = (title) => ({ title, breath: "ask", asked: "same", subscribable: "tell", place: "forge-node", "msg-to": `lar:///ha.ka.ba/shrine/spirit/${title}`, "caused-by": "run", note: "red" });
+  let shut = true;
+  const keeper = shoreKeeper({ records: async () => ["one", "two"].filter((title) => !puts.some((p) => p[0] === title)).map(word), supervised: async () => new Set(), sweep: async () => {}, say: () => {},
+    put: async (...answer) => { puts.push(answer); },
+    act: (open, put) => actOn(open, put, { say: () => {}, carry: async (ask) => { sent.push(ask); if (shut) throw new Error("the house stands down"); } }) });
   await settle(keeper); await settle(keeper);
-  deepStrictEqual(calls, ["one", "two"], "a wake inside the pause asks nothing again");
-  t.mock.timers.tick(300); await settle(keeper);
-  equal(calls.length, 2, "the longest pause asked holds for the line");
-  asks[0].asked = "anew"; await settle(keeper);
-  deepStrictEqual(calls, ["one", "two", "one"]);
-  t.mock.timers.tick(600); await settle(keeper);
-  deepStrictEqual(calls.slice(3), ["one", "two"]);
+  deepStrictEqual(sent, ["one", "two"].map((pet) => ({ pet, cause: "run", note: "red" })), "a wake inside the pause sends nothing again");
+  deepStrictEqual(puts, []);
+  shut = false;
+  t.mock.timers.tick(4 * 60 * 1000); await settle(keeper); await settle(keeper);
+  equal(sent.length, 4);
+  deepStrictEqual(puts, [["one", { breath: "told" }], ["two", { breath: "told" }]]);
 });
 
 test("an answer put that fails stays owed: the keeper names its cause, and each pass puts it again until the shore shows it", async (t) => {

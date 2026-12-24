@@ -25,6 +25,7 @@
  *   sendControlEvent                  page → vessel  `control-event`
  *   setActiveSurface                  page → vessel  `set-surface`
  *   openWiki                          page → vessel  `open-wiki`, answered by `reply` (null, or why the wiki stays shut)
+ *   readAddress                       page → vessel  `read:address`, answered by `reply` (the wiki and title it names, or why none answers)
  *   ports.place / ports.close         page → vessel  `port:place` / `port:close` (the mirror's port road)
  *   mirrorInputs / readFloor          page → vessel  `read:mirror-inputs` / `read:floor`, answered by `reply`
  *   identity, wiki, connectionState   vessel → page  `status{vessel, connection}`
@@ -150,6 +151,7 @@ export type PageToVessel =
   | { readonly t: "page:life"; readonly life: PageLife }
   | { readonly t: "read:mirror-inputs"; readonly callId: string; readonly surface: string }
   | { readonly t: "open-wiki"; readonly callId: string; readonly surface: string }
+  | { readonly t: "read:address"; readonly callId: string; readonly address: string }
   | { readonly t: "read:floor"; readonly callId: string; readonly baseUrl: string }
   | { readonly t: "join:offer"; readonly callId: string; readonly text: string }
   | { readonly t: "join:answer"; readonly callId: string; readonly text: string }
@@ -232,7 +234,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "port:close": { binding: 1 },
     "page:life": { life: 1 },
     "read:mirror-inputs": { callId: 1, surface: 1 },
-    "open-wiki": { callId: 1, surface: 1 },
+    "open-wiki": { callId: 1, surface: 1 }, "read:address": { callId: 1, address: 1 },
     "read:floor": { callId: 1, baseUrl: 1 },
     "join:offer": { callId: 1, text: 1 },
     "join:answer": { callId: 1, text: 1 },
@@ -304,7 +306,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-8ea88c4a49241bad2178118f542a8e2f375961e3c7b0569e90802d524155786b";
+export const VESSEL_PROTOCOL = "sha256-7ebb2fa09c47ad6b46abaf17f35e8b81b3f953922bd3a7a2e5b0bc10b85453f1";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

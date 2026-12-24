@@ -71,7 +71,7 @@ Lararia stabilize through use. Offerings, repeated gestures, negotiated rites, a
 
 !! Infrastructure Map
 
-The `lares` bag holds the node's own law and its working shelves. The map names shelves and carries no counts, since a count in prose ages with every carrier that lands or leaves (`lares get meme=true bag=lares` counts the tree). ''Every file here carries the `.mem`
+The `lararium` bag holds the node's own law and its working shelves. The map names shelves and carries no counts, since a count in prose ages with every carrier that lands or leaves (`lares get meme=true bag=lararium` counts the tree). ''Every file here carries the `.mem`
 extension and declares its own address''; the directory only says where the bytes rest, and a carrier's
 `uri-path` says what it IS.
 
@@ -139,6 +139,6 @@ file, a browser agent takes the carrier pasted in.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rQvTvTQ9ISwwSC4Dw4IeWVhWpTzId-Wcz_B-uW9yK00`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FvOfyGeJoQylGJy5hcvEXd4KDXlNNasy97cAz1R-CT8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

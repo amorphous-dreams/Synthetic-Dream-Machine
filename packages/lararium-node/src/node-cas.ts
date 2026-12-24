@@ -286,13 +286,15 @@ export function makeNodeCasResolver(opts: {
   /** The holding realm's held refs (`heldBlobReader`): the fifth local tier, so a body a live record pins (a founding member, a
    *  held floor's closure, promoted code) refetches from git once the cache drops whole. */
   readonly held?: (cid: string) => Uint8Array | null;
+  /** The forge's shards (`shardBlobReader`): the sixth local tier, so a shard's text reads from the checkout's git and rests nowhere else. */
+  readonly shards?: (cid: string) => Uint8Array | null;
   /** Where a body the shore carried in rests before the cache takes it (`offerBody` into the receiving realm): a peer's blob
    *  ahead of its bag rests in git, never in the replica cache alone. */
   readonly offer?: (bytes: Uint8Array) => void;
 }): (cid: string) => Promise<Uint8Array | null> {
-  const { cidDir, corpusCasDir, shore, library, offered, held, offer } = opts;
+  const { cidDir, corpusCasDir, shore, library, offered, held, shards, offer } = opts;
   const local = (cid: string): Uint8Array | null =>
-    readVerifiedCasBlobFromFs(cid, cidDir) ?? (corpusCasDir ? readVerifiedCasBlobFromFs(cid, corpusCasDir) : null) ?? library?.(cid) ?? offered?.(cid) ?? held?.(cid) ?? null;
+    readVerifiedCasBlobFromFs(cid, cidDir) ?? (corpusCasDir ? readVerifiedCasBlobFromFs(cid, corpusCasDir) : null) ?? library?.(cid) ?? offered?.(cid) ?? held?.(cid) ?? shards?.(cid) ?? null;
   if (!shore) return async (cid) => local(cid);
   return makeCidResolver(local, shore, (cid, bytes) => { offer?.(bytes); writeCasEntriesFs([{ cid, bytes }], cidDir); });
 }

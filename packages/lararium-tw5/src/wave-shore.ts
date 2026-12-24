@@ -16,6 +16,7 @@ import { HOUSE_FACT, trunkOf } from "./vulcan-pass.js";
 import { CREST, READYING, crestDoors, gateDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki, type TalosWiki } from "./talos-pass.js";
 import { GitNalu } from "./talos-gates.js";
 import { crestLands } from "./talos-burn.js";
+import { RUN, ciPass } from "./talos-ci.js";
 
 export const WAVE_CHANNEL = "lares:nalu-wave";
 
@@ -91,7 +92,7 @@ export function landWaves(wiki: WaveWiki, channel: WaveChannel): () => void {
 /** No hand answers without a wiki, so its door refuses by name. */
 const unhanded = (): Promise<never> => Promise.reject(new Error("talos: no hand answers yet"));
 /**
- * The gates read no clock. With crest doors, each ready crest and each whole-tier sweep lands as one msg the land hand answers
+ * The gates read no clock. With crest doors, each ready crest lands as one msg the land hand answers
  * (talos-pass.ts, the crest road); without them, the offer refuses by name and each head rests held on its ref. With the wiki, the
  * gates' own doors stand over it (talos-pass.ts `gateDoors`): heads the trunk holds read landed, heads sharing a file crest in
  * sequence, the contained and bounced verdicts land in the arm's stream, and the raise lands the familiar's hand act. ONE GATE
@@ -111,7 +112,8 @@ export const talosGates = (at: ForgeRepo, crests?: Pick<CrestDoors, "offer">, wi
  * tools/talos-land.mjs `benchReadies`, `pushedReadies`; the glass sets it aside), and each change to one, or to a seat's readying record, judges again, so the record
  * the wiki holds stands as the whole evidence. A landed crest burns its heads' ready slots in the same wiki (talos-burn.ts). Talos's gates stand here, on the host side (the wiki VM
  * holds no AbortController), and queue each ready head with its seat's gates: `gatesFor(at)` stands one per (forge, repo) the
- * first time a head names it, and the leave disposes every one.
+ * first time a head names it, and the leave disposes every one. The same ear hears each CI run the CI hand laid (talos-ci.ts): one ear
+ * per wiki answers on it, so no two islands write one run.
  */
 export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, crests?: Pick<CrestDoors, "hear">): () => void {
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
@@ -143,11 +145,13 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
     for (const [key, gate] of seats) {
       if (titles.includes(`$:/state/lares/vulcan/trunk/${key}`)) gate.trunkMoved();
     }
+    if (titles.some((t) => t.startsWith(RUN))) ciPass(view);
     // a bench slot moving judges again (a head set aside withdraws from its gates), as a seat's readying record resting does
     if (titles.some((t) => isBenchSlot(t) || t.startsWith(READYING))) judge();
   };
   wiki.addEventListener("change", hear);
   judge();
+  ciPass(view);
   return () => { wiki.removeEventListener("change", hear); for (const g of seats.values()) g.dispose(); };
 }
 

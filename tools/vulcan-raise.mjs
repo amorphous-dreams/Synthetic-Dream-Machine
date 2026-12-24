@@ -115,6 +115,14 @@ export function stoppingLines(text, n = 4) {
   return (own.length > 0 ? own : lines).slice(-n).map((l) => l.replace(/\s+/g, ' ').slice(0, 300));
 }
 
+/**
+ * A CROWDED RAISE ASKS AGAIN (lar:///ha.ka.ba/kina/a-crowded-raise-waits-for-the-next-landing): the floor gate stopped the rite on
+ * memory before anything began, so the same rite may run again; the gate itself waits for the room before a run starts. Three runs
+ * in all, since a raise that empties the machine by itself would stop the same way each time. Pure.
+ */
+export const CROWDED_RUNS = 3;
+export const stoppedCrowded = (ran) => ran?.ok === false && ran.crowded === true && ran.data?.begun === false;
+
 /** What the rite left whole: its output file and its stopping lines, as one clause for a why (empty where none). Pure. */
 const keptOf = (ran) => `${ran?.stops?.length ? `; its stopping lines: ${ran.stops.join(' | ')}` : ''}${ran?.log ? `; the whole output rests at ${ran.log}` : ''}`;
 
@@ -373,8 +381,18 @@ export function raiseKeeper(ports) {
     ran.add(open.head);
     await put(RAISE, { answer: `raising ${short(open.head)}` });
     say(`${short(open.head)}: lares rite kukulu runs`);
-    let r = await kukulu(open.head).catch((error) => ({ ok: false, why: lastLine(error) }));
-    if (r.log) say(`${short(open.head)}: the rite's whole output rests at ${r.log}`);
+    const raised = async () => {
+      for (let runs = 1; ; runs++) {
+        const r = await kukulu(open.head).catch((error) => ({ ok: false, why: lastLine(error) }));
+        if (r.log) say(`${short(open.head)}: the rite's whole output rests at ${r.log}`);
+        if (!stoppedCrowded(r)) return r;
+        if (runs === CROWDED_RUNS) return { ...r, why: `the machine ran short of memory in each of ${runs} runs: ${r.why}` };
+        const answer = `raising ${short(open.head)} · waits for memory (run ${runs + 1} of ${CROWDED_RUNS})`;
+        await put(RAISE, { answer });
+        say(`${short(open.head)}: ${answer}`);
+      }
+    };
+    let r = await raised();
     // BEGUN-STALE NEVER STALLS A SELF-RAISE: a debt the rite names, the hand clears by the rite's words under the lei, then
     // raises ONCE more; a debt it cannot clear, or a clearing that refuses, answers refused by name.
     let clearedBy = null;
@@ -393,8 +411,7 @@ export function raiseKeeper(ports) {
       }
       clearedBy = done.cleared;
       say(`${short(open.head)}: lares rite kukulu runs once more`);
-      r = await kukulu(open.head).catch((error) => ({ ok: false, why: lastLine(error) }));
-      if (r.log) say(`${short(open.head)}: the rite's whole output rests at ${r.log}`);
+      r = await raised();
     }
     // PHASE 8 LEFT HALVES OWED: the hand lands each by the rite's own words, then reads the house.
     const owed = land ? owedOf(r.data) : [];
@@ -614,7 +631,7 @@ export function keptRun([cmd, args], { runDir = null, name = 'run', dataOf = () 
     take(child.stdout, true); take(child.stderr, false);
     const done = (code, error = null) => {
       const stops = stoppingLines(all);
-      const end = () => ok(code === 0 ? { ok: true, data: dataOf(out), log, stops } : { ok: false, why: stops.at(-1) ?? lastLine(error ?? `exit ${code}`), data: dataOf(out), log, stops });
+      const end = () => ok(code === 0 ? { ok: true, data: dataOf(out), log, stops } : { ok: false, why: stops.at(-1) ?? lastLine(error ?? `exit ${code}`), data: dataOf(out), log, stops, crowded: /^floor: STOPPED .*floor: stopped on memory/m.test(all) });
       const after = () => { if (code === 0 && runDir && Array.isArray(keep)) burnRaiseLogs(runDir, keep, () => true); end(); };
       if (file) { file.write(`\n[exit ${code}]\n`); file.end(after); } else after();
     };

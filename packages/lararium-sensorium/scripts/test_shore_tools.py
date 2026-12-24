@@ -38,6 +38,7 @@ class _ShoreDaemon:
                                      "unwrittenCount": 0, "fileWrites": 0, "drained": True}], "whole": True}
         self._srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self._srv.bind(path)
+        open(path[: -len(".sock")] + ".standing", "w").close()  # a vessel that serves publishes its standing
         self._srv.listen(8)
         threading.Thread(target=self._serve, daemon=True).start()
 

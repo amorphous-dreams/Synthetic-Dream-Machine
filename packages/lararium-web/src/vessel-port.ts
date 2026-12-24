@@ -5,7 +5,7 @@
  * signals and the person's events in, and takes phases, frames, port traffic, asks and public status readings back. The
  * messages read in `vessel-protocol.ts`. Nothing here holds a key, a store or a ceremony.
  */
-import type { BrowserConnectionListener, BrowserConnectionSnapshot, HearthFloorRead, PageLife, ProjectionSurfaceFrame } from "@lararium/browser/page";
+import type { AddressRead, BrowserConnectionListener, BrowserConnectionSnapshot, HearthFloorRead, PageLife, ProjectionSurfaceFrame } from "@lararium/browser/page";
 import type { LarMsg_ControlEvent, LarMsg_ControlResult } from "@lararium/mesh/lar-camera";
 import type { StandingWait } from "@lararium/mesh/nalu";
 import type { PortTransportDoors } from "./port-transport.js";
@@ -190,6 +190,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     } satisfies PortTransportDoors,
     mirrorInputs: (surface: string) => call<{ coreCid: string; pluginCids: readonly string[] } | null>((callId) => ({ t: "read:mirror-inputs", callId, surface })),
     openWiki: (surface: string) => call<string | null>((callId) => ({ t: "open-wiki", callId, surface })),
+    readAddress: (address: string) => call<AddressRead>((callId) => ({ t: "read:address", callId, address })),
     readFloor: (baseUrl: string) => call<HearthFloorRead>((callId) => ({ t: "read:floor", callId, baseUrl })),
     joinOffer: (text: string) => call<JoinOfferReply>((callId) => ({ t: "join:offer", callId, text })),
     joinAnswer: (text: string) => call<JoinAnswerReply>((callId) => ({ t: "join:answer", callId, text })),

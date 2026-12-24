@@ -48,7 +48,10 @@ function herm(): { held: Map<string, Record<string, string>>; down: boolean; ask
       if (verb === "tiddler-get") return { tiddler: held.has(title) ? { fields: held.get(title) } : null };
       if (verb === "wiki-filter") {
         const m = /^\[prefix\[(.*)\]\]$/.exec(String(args["filter"]));
-        return { titles: m ? [...held.keys()].filter((t) => t.startsWith(m[1]!)).sort() : [] };
+        // The door answers two titles a page, so every reader of a list walks its pages.
+        const all = m ? [...held.keys()].filter((t) => t.startsWith(m[1]!)).sort() : [];
+        const at = Number(args["after"] ?? 0);
+        return { titles: all.slice(at, at + 2), next: at + 2 < all.length ? String(at + 2) : null };
       }
       throw new Error(`no verb ${verb}`);
     },
@@ -99,13 +102,13 @@ describe("the vessel's offering hand", () => {
     const library = join(realms, "library");
     offerBody(library, body("folded already"));
     foldOfferings(library);
-    const held = hand.arrive(body("its record stands"), { origin: "shore" }).cid;
+    const held = ["one", "two", "three", "four", "five"].map((s) => hand.arrive(body(`${s} stands on record`), { origin: "shore" }).cid);
     await hand.settled();
     const dropped = offerBody(library, body("a crash dropped my record")).cid;
     const laid = await hand.recover();
     expect(laid).toEqual([offeredTitle("library", dropped)]);
     expect(h.held.get(offeredTitle("library", dropped)!)?.["origin"]).toBe("recovered");
-    expect(h.held.get(offeredTitle("library", held)!)?.["origin"]).toBe("shore");
+    for (const cid of held) expect(h.held.get(offeredTitle("library", cid)!)?.["origin"]).toBe("shore");
   });
 
   test("H5 — a door that refuses keeps the record owed; the next bind lands it", async () => {

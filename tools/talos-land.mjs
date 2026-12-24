@@ -22,8 +22,6 @@ import { BENCH_KAPAE, BENCH_RECIPE, BENCH_SLOT, READYING_RESTS, READYING_WALKS, 
 import { houseExec as exec } from "./house-ask.mjs";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
 import { CREST_FILTER, isDraft, sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
-import { checkRunsForHead, checkVerdict } from "./ci-verdict.mjs";
-import { curlGet, repoOf, runReading } from "./gh-rest.mjs";
 
 
 /** The tree this walk runs from: the forge's own checkout, built, whose lares CLI already stands on it. */
@@ -76,20 +74,24 @@ export function verdictLine({ at, about, outcome, landed, why, gates, contained,
   if (outcome === "landed") return `[${at}] Talos: landed ${about} on ${trunk} as ${landed}${ran}.`;
   if (outcome === "held") return `[${at}] Talos: held ${about}: ${why}${ran}. The familiar's host seat runs the host gate and lands it.`;
   if (outcome === "fault") return `[${at}] Talos: fault ${about}: ${why}.`;
-  if (outcome === "ask") return `[${at}] Talos: waits ${about}: ${why}${ran}.`;
   return `[${at}] Talos: refused ${about}: ${why}${ran}. Cure it on your bench, push, and ask again.`;
 }
 
 /**
- * A FULL FORGE WAITS, IT NEVER JUDGES (kīnā the-forge-runs-out-of-process-slots): a landing the machine refused a process to read
- * nothing of its heads, so a refusal in the kernel's own words asks again in place of bouncing them. Pure.
+ * The machine's own words for a run it had no room for: the kernel refusing a process, or the floor gate stopping a run on disk, on
+ * memory, or on stillness (which the gate stops only where the process slots ran out while the run stood).
+ */
+const NO_ROOM = /\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create|floor: stopped (?:below the C: floor|on memory)|stopped on stillness/i;
+/**
+ * A FULL FORGE WAITS, IT NEVER JUDGES (kīnā the-forge-runs-out-of-process-slots, a-crowded-host-refuses-a-sound-landing): a landing
+ * the machine had no room for reads nothing of its heads, so it asks again and names the limit in place of bouncing them. Pure.
  */
 export function waitsForRoom(verdict) {
-  if (verdict.outcome !== "refused" || !/\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create/i.test(verdict.why ?? "")) return verdict;
-  return { outcome: "fault", why: `the forge had no room for a new process, so the crest asks again: ${verdict.why}` };
+  if (verdict.outcome !== "refused" || !NO_ROOM.test(verdict.why ?? "")) return verdict;
+  return { outcome: "fault", why: `the forge had no room for this run, so the crest asks again: ${verdict.why}` };
 }
 
-const roomError = (error) => /\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create/i.test([error?.code, error?.message, error?.stderr, error?.stdout].filter(Boolean).join("\n"));
+const roomError = (error) => NO_ROOM.test([error?.code, error?.message, error?.stderr, error?.stdout].filter(Boolean).join("\n"));
 const throwIfNoRoom = (error) => { if (roomError(error)) throw error; };
 
 /**
@@ -281,79 +283,6 @@ export async function forgeRuns() {
   return out;
 }
 
-/** Read every crest page from the forge; never mistake a truncated page for the whole history. */
-export async function forgeCrests({ head } = {}) {
-  if (!/^[0-9a-f]{7,40}$/.test(String(head ?? ""))) throw new Error("a commit head must name the crest history read");
-  const filter = `[tag[crest]field:subscribable[sweep]] [tag[crest]field:landed[${head.slice(0, 10)}]]`, fields = "title,breath,landed,caused-by,walked,owners,forge,repo,target,subscribable,contained,ci-signature,ci-head,ci-url,ci-failures";
-  const out = [], seen = new Set();
-  let after = null;
-  for (;;) {
-    let stdout;
-    try { ({ stdout } = await exec("lares", ["get", `title=${wikiTitle("forge")}`, `filter=${filter}`, `fields=${fields}`, ...(after ? [`after=${after}`] : []), "json=true"], { maxBuffer: 16 * 1024 * 1024 })); }
-    catch (error) {
-      if (after && /filter-cursor-stale/.test(String(error.stdout ?? ""))) { after = null; out.length = 0; seen.clear(); continue; }
-      throw error;
-    }
-    const data = JSON.parse(stdout)?.data;
-    if (!Array.isArray(data?.entries) || data?.["house-down"]) throw new Error("the forge did not answer its crest history");
-    if (data.entries.some((entry) => entry.omitted?.length)) throw new Error("the forge omitted fields from its crest history");
-    out.push(...data.entries.map((entry) => entry.fields));
-    if (!data.next) return out;
-    if (seen.has(data.next)) throw new Error("the forge's crest history repeated its page cursor");
-    seen.add(data.next); after = data.next;
-  }
-}
-
-/** The reading a crest holds of one finished run (`crestReadings`), or null where none does. */
-export async function forgeReading(run) {
-  const { stdout } = await exec("lares", ["get", `title=${wikiTitle("forge")}`, `filter=[tag[crest]field:ci-run[${run}]limit[1]]`, "fields=ci-read", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
-  return JSON.parse(stdout)?.data?.entries?.[0]?.fields?.["ci-read"] ?? null;
-}
-
-/** One canonical failing-step set: order and duplicated gate names do not create a new red. */
-export function failureSignature(failing) {
-  return JSON.stringify([...new Set((failing ?? []).flatMap((f) => f.steps?.length ? f.steps.map((step) => String(step)) : [`job without a named step: ${f.job}`]))].sort());
-}
-
-const sameTrunk = (r, seat, branch) => r.forge === seat?.forge && r.repo === seat?.repo && r.target === branch;
-/** The landed crest that pushed `head`, or null. Pure. */
-export const crestAt = (records, { seat, branch, head }) => records.find((r) => sameTrunk(r, seat, branch) && r.breath === "landed" && r.subscribable !== "sweep"
-  && r.contained !== "yes" && typeof r.landed === "string" && r.landed.length >= 7 && head.startsWith(r.landed)) ?? null;
-
-/** Failing names (`<file> > <test>`) folded by file, so one broken file reads as one thing: a lone test keeps its name, many read as a count. Pure. */
-export function byFile(names) {
-  const files = new Map();
-  for (const name of names) { const [file, ...test] = name.split(" > "); files.set(file, [...(files.get(file) ?? []), test.join(" > ")]); }
-  return [...files].map(([file, tests]) => `${file} (${tests.length === 1 ? tests[0].slice(0, 120) : `${tests.length} tests`})`).join("; ");
-}
-
-/**
- * THE MAKERS OF A SPAN OF THE TRUNK: the pets whose benches its merges name (`Merge remote-tracking branch 'origin/bench/<pet>/…'`),
- * each once. A word goes to the pet: the stream that landed folded with its landing, and no body reads a folded stream's inbox. Pure.
- */
-export const makersIn = (subjects) => [...new Set([...String(subjects ?? "").matchAll(/'origin\/(bench\/[^']+)'/g)].map((m) => petOf(m[1])).filter(Boolean))];
-
-/** The crest and earlier sweep evidence in first-parent order, bounded by the last green. */
-export function redCrestOf({ records, ancestry, head, signature, seat, branch, title }) {
-  const same = (r) => sameTrunk(r, seat, branch);
-  const matches = (short, full) => typeof short === "string" && short.length >= 7 && full.startsWith(short);
-  const at = (r) => String(r["ci-head"] || String(r["caused-by"] ?? "").split("@").at(-1));
-  const sweeps = records.filter((r) => same(r) && r.subscribable === "sweep" && r.title !== title);
-  for (const ancestor of ancestry) {
-    const onHead = sweeps.filter((r) => matches(at(r), ancestor));
-    if (onHead.some((r) => r.breath === "refused" && r["ci-signature"] === signature)) return { duplicate: true };
-    // A covering read and the covered head's own sweep can both ask about this very head; neither may wait on the other.
-    if (ancestor === head) continue;
-    if (onHead.some((r) => r.breath === "landed")) break;
-    const unnamed = onHead.find((r) => r.breath === "refused" && !r["ci-signature"]);
-    if (unnamed) return { pending: true, reopen: unnamed.title };
-    if (onHead.some((r) => r.breath === "ask")) return { pending: true };
-    const held = onHead.find((r) => r.breath === "held");
-    if (held) return { pending: true, reopen: held.title };
-  }
-  const crest = crestAt(records, { seat, branch, head });
-  return crest ? { crest } : { missing: true };
-}
 /** A `contains(rev, head)` over one git dir: `fetch()` once before the first read, then the ancestry read. */
 export function containsOver(gitDir, fetch) {
   let fetched = null;
@@ -392,7 +321,7 @@ export function ciGateOf(readings) {
   if (waits.length) return { outcome: "held", gate: `ci-verdict ${waits.map((r) => `${r.branch}@${r.sha}`).join(" ")}`, seat: HOST_SEAT, why: waits.map((r) => `CI reads ${r.branch}@${r.sha.slice(0, 10)} ${r.state}: ${r.why}`).join("; ") };
   return null;
 }
-/** The gate an alpha landing names: CI reads the pushed trunk after it lands (the whole-tier sweep), never ahead of the push. */
+/** The gate an alpha landing names: CI reads the pushed trunk after it lands (tools/talos-ci.mjs), never ahead of the push. */
 export const CI_AFTER = "the genesis bake and its parity; CI reads the pushed trunk after";
 /** The one tree a landing takes a side on and re-cuts: genesis follows the tree as a build write. */
 export const GENESIS = "genesis/";
@@ -442,7 +371,7 @@ export function rewakeFieldsOf(fields, sha, now = new Date()) {
 }
 
 /** One ci-verdict reading of a pushed head, through the reader's JSON door; an exit with no JSON reads `unreadable`. */
-// THE READER RUNS FROM THE TREE IT JUDGES: `tree` names the land bench or the sweep's tree pinned to the landed sha, whose own
+// THE READER RUNS FROM THE TREE IT JUDGES: `tree` names the land bench, whose own
 // tools/ci-verdict.mjs runs there. The forge's code tree links into the host's live checkout, which a hand moves under the running
 // forge, so no read runs from it. A tree standing absent (a reap took it, or no cut made it) reads `unreadable` in words naming
 // that tree and the sha to cut it at, never a bare `spawn node ENOENT` off the missing cwd.
@@ -455,71 +384,7 @@ export async function ciRead(branch, sha, { tree, rerun = (id) => exec("gh", ["r
   let v;
   try { v = JSON.parse(stdout); }
   catch { return { state: "unreadable", why: why || "ci-verdict answered no reading" }; }
-  return weighNetwork({ state: v.state === "unreadable" && /HTTP 429/.test(v.why ?? "") ? "rate-limited" : String(v.state), why: String(v.why ?? ""), network: v.network === true, run: v.run ?? null, url: v.url ?? null, failing: v.failing ?? [], names: v.failingNames ?? null, attempt: Number(v.attempt ?? 1), ...(typeof v.coveredBy === "string" ? { coveredBy: v.coveredBy } : {}) }, { rerun });
-}
-
-/**
- * WHERE A HEAD READS IN THE TRUNK'S FULL RUNS (landings ride five waters). `runs` lists the trunk's dispatched runs, each a whole
- * battery; `contains(sha)` says whether that run's head carries this one. A head whose own run ran on answers by it. A head whose
- * run gave way, or that never asked for one (notes alone), reads at the first later run that ran on and carries it: no head waits
- * on a verdict that cannot come. Null where no full run speaks for the head yet. Runs order by id, never by a clock. Pure.
- */
-export function fullRunOf(runs, sha, contains) {
-  const ran = runs.filter((r) => r.conclusion !== "cancelled").sort((a, b) => a.databaseId - b.databaseId);
-  return ran.findLast((r) => r.headSha === sha) ?? ran.find((r) => r.headSha !== sha && contains(r.headSha)) ?? null;
-}
-
-/**
- * WHAT A FINISHED RUN SAID RESTS ON THE CREST THAT ASKED: `ci-run` names the run and its attempt, `ci-read` holds the whole reading. A
- * finished run never changes, so every later sweep, past a restart too, reads it off the forge wiki, and it burns with its crest.
- */
-export const crestReadings = ({ title, heldReading, put }) => ({
-  async get(run) { try { return JSON.parse(await heldReading(run)); } catch { return null; } },
-  put: async (run, reading) => { await put(title, { "ci-run": run, "ci-read": JSON.stringify(reading) }).catch(() => {}); },
-});
-
-/**
- * ONE LOOK ANSWERS THE WHOLE LINE (lar:///ha.ka.ba/kina/stale-sweeps-spend-the-ci-allowance): the first sweep of a line asks GitHub
- * for the trunk's full runs, and every sweep behind it reads that same answer, a refusal among them (`line`, held by `talosWalk`
- * until the line empties). A red pays once for its failing names, ever: a whole reading rests on a crest (`crestReadings`, `kept`). Only a head no full run speaks for looks at its own checks: a push
- * whose small checks failed asks for no full run, and a trunk that dispatches none carries its verdict there. Small checks alone
- * never read green.
- */
-export async function ciSweepRead(branch, sha, { tree, get = curlGet, detail = ciRead, line = new Map(), kept = null } = {}) {
-  const once = async (key, look) => { if (!line.has(key)) line.set(key, Promise.resolve().then(look)); return line.get(key); };
-  try {
-    const origin = (await exec("git", ["remote", "get-url", "origin"], { cwd: tree })).stdout.trim();
-    const repo = repoOf(origin);
-    if (!repo) return { state: "unreadable", why: "origin names no GitHub repository" };
-    const names = (at) => once(`names ${repo} ${at}`, () => detail(branch, at, { tree }));
-    const runs = await once(`runs ${repo} ${branch}`, () => (get(`repos/${repo}/actions/workflows/ci.yml/runs?branch=${encodeURIComponent(branch)}&event=workflow_dispatch&per_page=100`).workflow_runs ?? []).map(runReading));
-    const carries = new Set();
-    for (const { headSha } of runs) {
-      // A head the mirror has not fetched yet carries nothing this look can prove.
-      try { await exec("git", ["merge-base", "--is-ancestor", sha, headSha], { cwd: tree }); carries.add(headSha); } catch { /* not carried */ }
-    }
-    const run = fullRunOf(runs, sha, (head) => carries.has(head));
-    if (run === null) {
-      const reading = checkVerdict(checkRunsForHead(repo, sha, { get }), sha);
-      if (reading.state !== "red" && (runs.length > 0 || (reading.state !== "cancelled" && !reading.smallOnly))) return reading;
-      const full = await names(sha);
-      return { ...full, url: full.url ?? reading.url, run: full.run ?? reading.run };
-    }
-    if (run.headSha !== sha) return { state: "unread", coveredBy: run.headSha, why: `the full run ${run.databaseId} carries this head` };
-    const base = { run: run.databaseId, url: run.url, head: sha };
-    if (run.status !== "completed") return { ...base, state: "unread", why: `run ${run.databaseId} still reads ${run.status}` };
-    if (run.conclusion === "success") return { ...base, state: "green", why: `run ${run.databaseId} completed success` };
-    const whole = `run-${run.databaseId}-${run.attempt}`;
-    const held = await once(`held ${whole}`, async () => await kept?.get(whole) ?? null);
-    if (held) return held;
-    const full = await names(sha);
-    const reading = { ...full, url: full.url ?? run.url, run: full.run ?? run.databaseId };
-    if (reading.state === "red" && reading.names?.state === "read") await kept?.put(whole, reading);
-    return reading;
-  } catch (error) {
-    const why = lastLine(error);
-    return { state: /HTTP 429/.test(why) ? "rate-limited" : "unreadable", why };
-  }
+  return weighNetwork({ state: String(v.state), why: String(v.why ?? ""), network: v.network === true, run: v.run ?? null, attempt: Number(v.attempt ?? 1) }, { rerun });
 }
 
 /**
@@ -541,9 +406,9 @@ export async function weighNetwork(reading, { rerun }) {
 const hhmm = (now = new Date()) => now.toISOString().slice(11, 16);
 const lastLine = (error) => {
   const lines = [error?.stderr, error?.stdout, error?.message, error?.code].filter(Boolean).join("\n").trim().split("\n").filter(Boolean);
-  const room = lines.find((line) => roomError({ message: line }));
+  const room = lines.find((line) => NO_ROOM.test(line));
   if (room) {
-    const at = room.search(/\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create/i);
+    const at = room.search(NO_ROOM);
     return room.slice(Math.max(0, at - 100), at + 300).replace(/\s+/g, " ");
   }
   return (lines.slice(-3).join(" ") || String(error)).replace(/\s+/g, " ").slice(0, 400);
@@ -575,7 +440,6 @@ export async function land(open, hands) {
 }
 
 async function walkCrest(open, hands) {
-  if (open.ask?.sweep === true) return sweepLand(open, hands);
   const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, aside = benchInForge, now = () => new Date(), shore = SHORE } = hands;
   const asked = open.ask?.heads ?? [];
   let heads = asked;
@@ -682,7 +546,7 @@ async function walkCrest(open, hands) {
       } else {
         // THE ALPHA LANDING (lar:///ha.ka.ba/memory/rulings/land-early-ci-delivers): the push holds only on what the landing alone
         // can do, the merge, the build, the genesis bake and genesis parity. No suite and no witness runs
-        // here (the operator, 2026-12-20: "CI carries the full QA weight _after_ crests land"); CI judges the pushed trunk after, through the sweep,
+        // here (the operator, 2026-12-20: "CI carries the full QA weight _after_ crests land"); CI judges the pushed trunk after (tools/talos-ci.mjs),
         // and a red two branches make between them gets its cure landed after.
         gates = { ...gates, ci: CI_AFTER };
       }
@@ -723,155 +587,6 @@ async function walkCrest(open, hands) {
 }
 
 /**
- * THE WHOLE-TIER SWEEP (the alpha era, Talos #/kulana): after a landing, GitHub's sharded CI judges the trunk whole at the sha the
- * landing pushed, and the sweep reads that verdict on the record that asked: `landed` green, `refused` red (fix forward), `held` for
- * the host seat while CI has not read it. It speaks to no arm's stream. No CI hand: it holds for the seat by name.
- */
-/**
- * THE SWEEP WAITS ON A RUN STILL RUNNING (talos.carries.the-whole-landing): a landing pushes before CI reads it, so the sweep's first
- * read mostly finds the run still going (`unread`). It reads again under the house poll law (CI reads at least three minutes apart;
- * ci-verdict.mjs), one read a pass, the crest asking again, so no count gives up and no pin rests held between reads. The verdict alone decides.
- */
-export const SWEEP_PAUSE_MS = 4 * 60 * 1000;
-/**
- * A COVERED HEAD TAKES THE COVERING HEAD'S VERDICT (landings ride five waters, step 2): on a gated trunk one full run flies and the newest head
- * waits, so a head between them loses its run before any job began and never gets a verdict of its own (`coveredBy`, ci-verdict.mjs). The reader
- * follows to the head that took its place, and on where that one lost its place too. Each hop names a newer run, so a head met twice ends the walk
- * unread: no head holds a crest for a verdict that cannot come. The answer names the head it was read at (`at`).
- */
-export async function readCovered(ci, branch, sha, tree) {
-  const met = new Set([sha]);
-  let reading = await ci(branch, sha, tree);
-  while (typeof reading.coveredBy === "string" && !met.has(reading.coveredBy)) {
-    const at = reading.coveredBy;
-    met.add(at);
-    const next = await ci(branch, at, tree);
-    reading = { ...next, at, why: `${sha.slice(0, 10)} lost its run to the newer head ${at.slice(0, 10)}, whose reading stands for it: ${next.why}` };
-  }
-  return met.size > 1 ? { ...reading, covered: [...met].slice(0, -1) } : reading;
-}
-
-/** Only an explicitly followed covering chain, or the same head, clears a held sweep. */
-export async function clearCoveredSweeps({ records, reading, head, seat, branch, title, put, verdict, ancestry = [], fields = {} }) {
-  const covered = [...(reading.covered ?? []), reading.at ?? head];
-  for (const r of records) {
-    if (r.title === title || r.subscribable !== "sweep" || r.breath !== "held" || r.forge !== seat?.forge || r.repo !== seat?.repo || r.target !== branch) continue;
-    const m = /^(.*)@([0-9a-f]{7,40})$/.exec(String(r["caused-by"] ?? ""));
-    if (!m || m[1] !== branch) continue;
-    if (covered.some((sha) => sha.startsWith(m[2]))) {
-      await put(r.title, { ...landFields(verdict), ...fields, why: `covered by ${String(reading.at ?? head).slice(0, 10)}: ${verdict.why}`, "ci-head": reading.at ?? head });
-    } else if (ancestry.some((sha) => sha.startsWith(m[2]))) {
-      // The verdict may cover it; only that head's check-run reading can establish the cancellation.
-      await put(r.title, { breath: "ask", why: `a newer verdict at ${String(reading.at ?? head).slice(0, 10)} asks this held sweep to read coverage` });
-    }
-  }
-}
-// THE SWEEP HOLDS NO PIN BETWEEN READS (forge-hand.the-raise.wakes-the-forge): one read a pass; a run still going answers `ask` and the next image reads again.
-export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, sweepCi = ci, line, crests = null, heldReading = null, notify = null, claim = () => {}, release = () => {} }) {
-  const head = open.ask?.heads?.[0];
-  const kept = heldReading && crestReadings({ title: open.title, heldReading, put });
-  let reading;
-  const answer = async (verdict, fields = {}) => {
-    if (crests && ["landed", "refused"].includes(verdict.outcome) && reading) {
-      try {
-        const records = await crests({ head: reading.at ?? sha });
-        const ancestry = (await git(["-C", mirror, "rev-list", "--first-parent", reading.at ?? sha])).trim().split("\n").filter(Boolean);
-        await clearCoveredSweeps({ records, reading, head: sha, seat: seatOfFields(open.ask), branch: head.branch, title: open.title, put, verdict, ancestry, fields });
-      } catch (error) { return { outcome: "ask", why: `covered sweeps remain owed: ${lastLine(error)}` }; }
-    }
-    await put(open.title, { ...landFields(verdict), ...fields });
-    if (verdict.outcome === "held") await put(SEAT_ACT, seatActOf({ crest: open.title, gate: verdict.gate, why: verdict.why })).catch(() => {});
-    return verdict;
-  };
-  if (!head) return answer({ outcome: "refused", why: "sweep-malformed: caused-by names no <target>@<sha>" });
-  if (sweepCi === null) return answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: "this hand reads no CI" });
-  let sha = head.sha;
-  try { await refresh(head.branch); sha = (await git(["-C", mirror, "rev-parse", `${head.sha}^{commit}`])).trim(); }
-  catch (error) { return answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: `the sweep could not resolve ${head.sha}: ${lastLine(error)}` }); }
-  // THE READER RUNS FROM A TREE PINNED TO THE LANDED SHA: a detached worktree off the mirror, cut as a landing cuts its bench, so
-  // the sweep never runs the forge's code tree (the live checkout a hand moves). It leaves the mirror once the sweep reads.
-  // THE SWEEP HOLDS ITS TREE (talos.ci-read.finds-its-tree): the forge's reap takes every clean, landed, unclaimed worktree, and
-  // this one reads clean and landed by design, so the sweep claims it from its cut to its answer, as a landing claims its bench.
-  // Before each read the tree must stand: one the reap or an orphan sweep took anyway gets cut again at the landed sha.
-  const tree = await mkdtemp(join(benches, "talos-sweep-"));
-  claim(tree);
-  const pin = async () => {
-    if (existsSync(join(tree, ".git"))) return;
-    await rm(tree, { recursive: true, force: true });
-    // `--force` re-registers a path whose dir left while the mirror still lists it (an orphan sweep removes the dir alone).
-    await git(["-C", mirror, "worktree", "add", "--force", "--detach", tree, sha]);
-  };
-  const unpinned = (error) => answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: `the sweep could not pin a tree at ${sha.slice(0, 10)}: ${lastLine(error)}` });
-  try {
-    const read = async () => {
-      try { await pin(); } catch (error) { return { unpinned: error }; }
-      return readCovered((branch, at, cut) => sweepCi(branch, at, cut, line, kept), head.branch, sha, tree).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
-    };
-    reading = await read();
-    if (reading.unpinned) return unpinned(reading.unpinned);
-  } finally {
-    await git(["-C", mirror, "worktree", "remove", "--force", tree]).catch(() => {});
-    await rm(tree, { recursive: true, force: true }).catch(() => {});
-    release(tree);
-  }
-  // A SWEEP NEVER HOLDS (lar:///ha.ka.ba/kina/an-empty-crest-holds-the-line): only a verdict answers, green or red. A run still
-  // going, a chain that ends unread, a network red its rerun owes and a look that went unread each ask again: the crest stays `ask`,
-  // and the next image reads once more, SWEEP_PAUSE_MS on (or past a rate limit's allowance), holding no pin between.
-  if (reading.state !== "green" && reading.state !== "red") {
-    const reset = /allowance resets at (\S+)/.exec(reading.why)?.[1];
-    const retry = /retry after (\d+)/i.exec(reading.why)?.[1];
-    const until = reading.state !== "rate-limited" ? SWEEP_PAUSE_MS : reset ? Date.parse(reset) - Date.now() : retry ? Number(retry) * 1000 : SWEEP_PAUSE_MS;
-    // clockless: P — the allowance's time spaces a new pass; it never counts a look or decides the result.
-    const retryAfterMs = Number.isFinite(until) ? Math.min(2147483647, Math.max(SWEEP_PAUSE_MS, until)) : SWEEP_PAUSE_MS;
-    return { outcome: "ask", why: reading.why, retryAfterMs };
-  }
-  const stop = ciGateOf([{ ...head, sha, ...reading }]);
-  if (stop) {
-    let failures = (reading.failing ?? []).map((f) => `${f.job}: ${f.steps?.length ? f.steps.join(", ") : "no failing step named"}`).join("; ");
-    let signature = failureSignature(reading.failing), at = reading.at ?? sha, url = reading.url;
-    const newly = reading.names?.state === "read" && reading.names.previousHead ? reading.names : null;
-    if (newly) failures = newly.new.length ? `newly failing: ${byFile(newly.new)}${newly.still.length ? `; ${newly.still.length} more failed before it` : ""}` : `nothing newly failing; ${newly.still.length} failed before it`;
-    if (crests && notify) {
-      try {
-        const records = await crests({ head: at });
-        const own = records.find((r) => r.title === open.title);
-        // Freeze the exact message before sending: a crash or a partial send retries the same idempotent msg key.
-        if (own?.["ci-signature"] && own["ci-head"] && own["ci-url"] && own["ci-failures"]) {
-          signature = own["ci-signature"]; at = own["ci-head"]; url = own["ci-url"]; failures = own["ci-failures"];
-        }
-        if (signature === "[]" || !url || !failures) return { outcome: "ask", why: "the red run's failing steps or address went unread; the makers remain owed" };
-        const seat = seatOfFields(open.ask);
-        let crest = null, pets = [];
-        if (newly) {
-          // THE RUN BEFORE IT NAMES WHAT BROKE AND WHO LANDED SINCE: only a name that failed anew speaks, to each maker between the two heads.
-          crest = crestAt(records, { seat, branch: head.branch, head: at });
-          if (newly.new.length) pets = makersIn(await git(["-C", mirror, "log", "--first-parent", "--format=%s", `${newly.previousHead}..${at}`]));
-        } else {
-          const ancestry = (await git(["-C", mirror, "rev-list", "--first-parent", at])).trim().split("\n").filter(Boolean);
-          const plan = redCrestOf({ records, ancestry, head: at, signature, seat, branch: head.branch, title: open.title });
-          if (plan.pending) {
-            if (plan.reopen) await put(plan.reopen, { breath: "ask", why: "a later red asks this held sweep to read again before choosing its first red crest" });
-            return { outcome: "ask", why: "an earlier sweep still asks; its verdict chooses the first red crest" };
-          }
-          crest = plan.crest ?? null;
-          if (crest) pets = [...new Set(String(crest.walked || crest["caused-by"] || "").split(/\s+/).map((word) => petOf(word.split("@")[0])).filter(Boolean))];
-          if (crest && !pets.length) return { outcome: "ask", why: `crest ${crest.title} names no maker's pet` };
-          if (!crest && !plan.duplicate) return { outcome: "ask", why: `no landed crest names ${at}; the makers remain owed` };
-        }
-        if (pets.length) {
-          if (!crest) return { outcome: "ask", why: `no landed crest names ${at}; the makers remain owed` };
-          await put(open.title, { "ci-signature": signature, "ci-head": at, "ci-url": url, "ci-failures": failures });
-          const note = `CI reads ${head.branch}@${at.slice(0, 10)} red: ${failures}; run ${url}. ${newly ? `Landed since ${newly.previousHead.slice(0, 10)}, the last head it read. ` : ""}Fix forward.`;
-          for (const pet of pets) await notify(pet, crest.title, note);
-        }
-      } catch (error) { return { outcome: "ask", why: `the makers remain owed: ${lastLine(error)}` }; }
-    }
-    return answer({ outcome: "refused", why: `${stop.why}${failures ? `; failing jobs and steps: ${failures}` : ""}${url ? `; ${url}` : ""}: fix forward` }, { "ci-signature": signature, "ci-head": at, ...(url ? { "ci-url": url } : {}), ...(failures ? { "ci-failures": failures } : {}) });
-  }
-  return answer({ outcome: "landed", landed: head.sha, why: `CI reads ${head.branch}@${sha.slice(0, 10)} green: ${reading.why}` });
-}
-
-/**
  * THE WALK SAYS ITS ANSWER (talos.crest.reads-one-record): one forge log line per answer, naming the crest, the outcome, and its
  * heads in order (the heads it walked, where origin moved one off the head the crest asked), so a landed crest never reads as a
  * hang. Pure.
@@ -881,7 +596,6 @@ export function walkLine(open, verdict) {
   const why = verdict?.why ? `: ${String(verdict.why).replace(/\s+/g, " ")}` : "";
   const outcome = verdict?.outcome ?? "refused";
   if (outcome === "fault") return `${open.title}: fault ${about}${why}`;
-  if (outcome === "ask") return `${open.title}: CI read deferred${why}`;
   if (outcome === "landed" && verdict.contained) return `${open.title}: contained ${about} at ${verdict.landed}`;
   if (outcome === "landed") return `${open.title}: landed ${about} as ${verdict.landed ?? "an unnamed head"}`;
   if (outcome === "held") return `${open.title}: held ${about} for ${verdict.gate ?? "a host gate"}${why}`;
@@ -890,18 +604,8 @@ export function walkLine(open, verdict) {
 
 /** ONE SHIP AT A TIME: Talos walks one landing to its end before the next, so two greens never race the trunk. */
 export function talosWalk(walk = land) {
-  let tail = Promise.resolve(), sweeps = Promise.resolve(), line = null, waiting = 0;
-  // A sweep reads CI on a trunk already pushed and moves nothing, so it never waits in the queue a landing holds, nor holds one.
-  return (open, hands) => {
-    // The sweeps that stand in line together share one look at GitHub (`ciSweepRead`); the look leaves with the last of them.
-    if (open?.ask?.sweep === true) {
-      line ??= new Map(); waiting++;
-      const look = line, next = sweeps.then(() => walk(open, { ...hands, line: look }));
-      sweeps = next.catch(() => {}).then(() => { if (--waiting === 0) line = null; });
-      return next;
-    }
-    const next = tail.then(() => walk(open, hands)); tail = next.catch(() => {}); return next;
-  };
+  let tail = Promise.resolve();
+  return (open, hands) => { const next = tail.then(() => walk(open, hands)); tail = next.catch(() => {}); return next; };
 }
 
 /** The real hands, over the forge's own exec and door. */
@@ -913,15 +617,8 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   const append = (title, text) => exec("lares", ["put", `title=${wikiTitle("forge", title)}`, `append=${text}`]);
   const scratch = () => mkdtemp(join(benches, ".talos-lar-"));
   // The CI reader: GitHub's verdict on a pushed head, run from the tree each read names; the era picks when it reads.
-  // A landing names its bench and a sweep its tree pinned to the landed sha (`tree`), so the reader runs from the tree it judges.
+  // A landing names its bench (`tree`), so the reader runs from the tree it judges.
   const ci = (branch, sha, tree) => ciRead(branch, sha, { tree });
-  const sweepCi = (branch, sha, tree, line, kept) => ciSweepRead(branch, sha, { tree, line, kept });
-  const crests = forgeCrests;
-  const notify = async (pet, cause, note) => {
-    const { stdout } = await exec("lares", ["msg", "stream=talos", "from=lar://forge/ha.ka.ba/shrine/sprite/talos", `to=${pet}`, `caused-by=${cause}`, `note=${note}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
-    const result = JSON.parse(stdout);
-    if (result.ok !== true) throw new Error(`the maker's msg refused: ${stdout.slice(0, 300)}`);
-  };
   const bake = (bench) => bakeLanding(bench, { run, git });
   // The era and each repo's trunk ride the forge wiki, the records kilo's talos pass reads; the trunk reads where a crest names no target.
   const era = () => readForgeEra();
@@ -932,7 +629,7 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
     const fields = rewakeFieldsOf(live?.fields, sha);
     if (fields !== null) await put(stream, fields);
   };
-  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, sweepCi, crests, heldReading: forgeReading, notify, bake, rewake, era, trunk, aside };
+  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, era, trunk, aside };
 }
 
 /** One record through the door, `{ fields, hash }`, or null where the wiki holds none. */

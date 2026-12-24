@@ -856,11 +856,14 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   };
   /** Where a link walks: the page to open once its wiki shows here. */
   let walksTo: { wiki: string; title: string } | null = null;
-  const walk = async (wiki: string, title: string): Promise<void> => {
-    walksTo = { wiki, title };
-    const refused = await vessel.openWiki(wiki);
-    if (refused !== null) { walksTo = null; throw new Error(`${wiki} did not open: ${refused}`); }
-    projectionSink.awaitSurface(wiki);
+  const walk = async (address: string): Promise<void> => {
+    const read = await vessel.readAddress(address);
+    if ("refused" in read) throw new Error(read.refused);
+    // Named before the wiki opens: its first frame may land ahead of the answer, and the mirror asks then where to arrive.
+    walksTo = read;
+    const refused = await vessel.openWiki(read.wiki);
+    if (refused !== null) { walksTo = null; throw new Error(`${read.wiki} did not open: ${refused}`); }
+    projectionSink.awaitSurface(read.wiki);
   };
   /** Put the mirror down, so the next trigger stands one afresh on the wiki shown then. */
   const letMirrorGo = (): void => { standingMirror?.unmount(); standingMirror = null; mirrorStanding = false; mirrorSurface = null; };

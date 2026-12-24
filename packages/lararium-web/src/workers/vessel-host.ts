@@ -779,6 +779,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
             }
             case "read:mirror-inputs": reply(msg.callId, async () => (await litFaceVessel()).mirrorInputs(msg.surface)); return;
             case "open-wiki": reply(msg.callId, async () => (await litFaceVessel()).openWiki(msg.surface)); return;
+            case "read:address": reply(msg.callId, async () => (await litFaceVessel()).readAddress(msg.address)); return;
             case "read:floor": reply(msg.callId, async () => (await vessel()).readFloor(msg.baseUrl)); return;
             case "join:offer": reply(msg.callId, async () => { const { h, s } = await own(); return join.offer(conn, h, s, msg.text); }); return;
             case "join:answer": reply(msg.callId, async () => { const { h, s } = await own(); return join.answer(conn, h, s, msg.text); }); return;

@@ -14,7 +14,11 @@ const HEAD = "a".repeat(40);
 const runs = [{ id: 9, head_sha: HEAD, status: "completed", conclusion: "success", created_at: "2026-12-17T08:00:00Z", html_url: "u9" }];
 const jobs = [{ id: 5, name: "Test", status: "completed", conclusion: "success", started_at: "2026-12-17T08:00:00Z", completed_at: "2026-12-17T08:03:00Z", steps: [{ name: "s", status: "completed", conclusion: "success", number: 1 }] }];
 
-test("rate limiting reports the allowance reset from response headers", () => {
+test("rate limiting reports the allowance reset from response headers, and a wait read off GitHub's clock alone", () => {
+  const refused = (headers) => { try { curlGet("x", { env: {}, exec: () => `HTTP/2 403\r\n${headers}\r\n\r\n{"message":"API rate limit exceeded"}\n403` }); } catch (error) { return error; } };
+  assert.equal(refused("date: Thu, 09 Oct 2025 08:43:20 GMT\r\nx-ratelimit-reset: 1760000000").wait, 600);
+  assert.equal(refused("retry-after: 60").wait, 60);
+  assert.equal(refused("x-ratelimit-reset: 1760000000").wait, undefined, "a reset with no date of GitHub's names no wait");
   assert.throws(() => curlGet("x", { env: {}, exec: () => 'HTTP/2 403\r\nx-ratelimit-reset: 1760000000\r\n\r\n{"message":"API rate limit exceeded"}\n403' }), /HTTP 429; allowance resets at 2025-10-09T08:53:20.000Z/);
 });
 

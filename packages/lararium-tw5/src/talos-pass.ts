@@ -252,7 +252,7 @@ export const crestCause = (votum: Pick<BenchVotum, "heads">): string => votum.he
 /** A crest's seat as its title hashes it: `<forge>/<repo>`, since a fork shares its upstream's shas. Pure. */
 const seatKeyOf = (votum: Pick<BenchVotum, "forge" | "repo">): string => `${votum.forge}/${votum.repo}`;
 
-/** The one msg a small-tier crest writes. One per (msg-from, seat, caused-by, msg-to): the title hashes all four. Pure. */
+/** The one msg a crest writes. One per (msg-from, seat, caused-by, msg-to): the title hashes all four. Pure. */
 export function crestMsgOf(votum: BenchVotum): Record<string, string> {
   const cause = crestCause(votum);
   const key = sha256HexSync(`${TALOS_FROM}\n${seatKeyOf(votum)}\n${cause}${votum.at ? `\nat ${votum.at}` : ""}\n${LAND_HAND}`).slice(0, 16);
@@ -295,30 +295,12 @@ export interface CrestDoors {
   hear(titles: readonly string[]): void;
 }
 
-/**
- * THE WHOLE-TIER SWEEP as one msg (the alpha era, Talos #/kulana): after a landing, the land hand reads GitHub CI's verdict on the
- * trunk's head the landing named, and answers on this record as it answers a crest (`landed` green, `refused` red, `held` while CI
- * has not read it). One per seat and landed trunk sha: `caused-by=<target>@<sha>`, `subscribable=sweep`. Pure.
- */
-export function sweepMsgOf(votum: BenchVotum): Record<string, string> | null {
-  if (!votum.at) return null;
-  const cause = `${votum.branch}@${votum.at}`;
-  const key = sha256HexSync(`${TALOS_FROM}\n${seatKeyOf(votum)}\nsweep ${cause}\n${LAND_HAND}`).slice(0, 16);
-  return {
-    title: `${CREST}${key}`, tags: CREST_TAG, breath: "ask", asked: key,
-    "msg-to": LAND_HAND, "msg-from": TALOS_FROM, "caused-by": cause, listenable: "crest-ready", subscribable: "sweep", place: LAND_PLACE,
-    forge: votum.forge, repo: votum.repo, target: votum.branch,
-    text: `Talos asks the land hand to sweep ${votum.branch} whole at ${votum.at}: read CI's verdict on that head`,
-  };
-}
-
 export function crestDoors(wiki: TalosWiki): CrestDoors {
   const waiting = new Map<string, Array<(answer: BenchAnswer) => void>>();
   return {
     offer(votum) {
-      // The whole-tier sweep rides its own msg, keyed on the trunk sha the last landing named; with none named, nothing landed to sweep.
-      const msg = votum.tier === "whole" ? sweepMsgOf(votum) : votum.heads.length === 0 ? null : crestMsgOf(votum);
-      if (msg === null) return Promise.reject(new Error(`talos: no ${votum.tier === "whole" ? "landed trunk sha names the whole-tier sweep" : "head rides the crest"}`));
+      if (votum.heads.length === 0) return Promise.reject(new Error("talos: no head rides the crest"));
+      const msg = crestMsgOf(votum);
       // A head the house set aside forms no crest: the offer refuses naming no culprit, so the gates bisect it out.
       const aside = crestAsideWhy(wiki, votum, votum.heads);
       if (aside) return Promise.resolve({ green: false, note: aside });
@@ -359,12 +341,12 @@ export const armStreamOf = (branch: string): string | null => {
   return m ? `${SPIRIT}${m[1]}/${m[2]}` : null;
 };
 
-/** The landed crest (never a sweep) that carried `<branch>@<rev>`, by title; undefined where none did. Pure over the wiki. */
+/** The landed crest that carried `<branch>@<rev>`, by title; undefined where none did. Pure over the wiki. */
 function landedCrestOf(wiki: Pick<TalosWiki, "get" | "titles">, branch: string, rev: string): string | undefined {
   if (!branch || !rev) return undefined;
   return wiki.titles(CREST).find((title) => {
     const f = wiki.get(title);
-    return f?.["breath"] === "landed" && f["subscribable"] !== "sweep" && answeredHeads(f).some((h) => h.branch === branch && h.sha === rev);
+    return f?.["breath"] === "landed" && answeredHeads(f).some((h) => h.branch === branch && h.sha === rev);
   });
 }
 
@@ -376,7 +358,7 @@ export function containedIn(wiki: Pick<TalosWiki, "get" | "titles">, sha: string
   if (sha.length < 7) return undefined;
   for (const title of wiki.titles(CREST)) {
     const f = wiki.get(title);
-    if (f?.["breath"] !== "landed" || f["subscribable"] === "sweep") continue;
+    if (f?.["breath"] !== "landed") continue;
     if (answeredHeads(f).some((h) => h.sha === sha)) return f["landed"] || f["asked"] || "landed";
   }
   return undefined;

@@ -1,3 +1,4 @@
+import { RUN as CI_RUN, WORD as CI_WORD } from "../src/talos-ci.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -6,7 +7,7 @@ import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { BENCH_KAPAE, BENCH_READY, HOUSE_REPO, NODE_FORGE, TrunkUnnamed, benchKeyOf, benchTitleOf, forgeRepoTitle, readyingTitleOf, READYING_RESTS, READYING_WALKS, seatWordOf } from "@lararium/mesh/config-defaults";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, sweepMsgOf, touchesOf, writeVerdict, talosWakes, talosWikiOf, setAsideOf, heardTitleOf, petOfBench, talosFeed, talosPass, unreadyWhy, eraOf, LANDING_BUILDS, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
+import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, touchesOf, writeVerdict, talosWakes, talosWikiOf, setAsideOf, heardTitleOf, petOfBench, talosFeed, talosPass, unreadyWhy, eraOf, LANDING_BUILDS, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
 import { askOf as openAskOf, HOUSE_FACT, CREST as SHORE_CREST, CREST_TAG as SHORE_CREST_TAG } from "../src/vulcan-pass.js";
 import { GitNalu } from "../src/talos-gates.js";
 import { hearRuns, hearRunsWhileNamed, talosGates, type RunWiki } from "../src/wave-shore.js";
@@ -216,7 +217,7 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
   const head = (branch: string, sha: string, owner = branch.split("/")[1]!) => ({ branch, sha, owner, entry: `e-${branch}`, entries: [`e-${branch}`] });
 
   it("speaks the one msg shape: to the land hand, from the pass, caused by the heads in order, at forge-node", () => {
-    const msg = crestMsgOf({ forge: "node", repo: "r", branch: "develop", tier: "small", heads: [head("bench/ahi/a.b.c", "abc1234"), head("bench/kai/d.e.f", "def5678")] });
+    const msg = crestMsgOf({ forge: "node", repo: "r", branch: "develop", heads: [head("bench/ahi/a.b.c", "abc1234"), head("bench/kai/d.e.f", "def5678")] });
     expect(msg).toMatchObject({ tags: CREST_TAG, breath: "ask", "msg-to": LAND_HAND, "msg-from": TALOS_FROM, "caused-by": "bench/ahi/a.b.c@abc1234 bench/kai/d.e.f@def5678", listenable: "crest-ready", subscribable: "land", place: "forge-node", target: "develop", owners: "ahi kai" });
     expect(msg["title"]!.startsWith(CREST)).toBe(true);
     // the crest rests as an act stream of Talos's own shrine, and its address fields read msg-to / msg-from alone
@@ -226,19 +227,16 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     expect([SHORE_CREST, SHORE_CREST_TAG]).toEqual([CREST, CREST_TAG]);
     expect(msg["asked"]).toBe(msg["title"]!.slice(CREST.length));
     // one per (msg-from, caused-by, msg-to): the same heads name the same msg, another order another
-    expect(crestMsgOf({ forge: "node", repo: "r", branch: "develop", tier: "small", heads: [head("bench/ahi/a.b.c", "abc1234"), head("bench/kai/d.e.f", "def5678")] })["title"]).toBe(msg["title"]);
+    expect(crestMsgOf({ forge: "node", repo: "r", branch: "develop", heads: [head("bench/ahi/a.b.c", "abc1234"), head("bench/kai/d.e.f", "def5678")] })["title"]).toBe(msg["title"]);
     // RED a fork shares its upstream's shas: one sha in two repos names two crests, each on its own (forge, repo)
-    const fork = crestMsgOf({ forge: "node", repo: "x", branch: "develop", tier: "small", heads: [head("bench/ahi/a.b.c", "abc1234"), head("bench/kai/d.e.f", "def5678")] });
+    const fork = crestMsgOf({ forge: "node", repo: "x", branch: "develop", heads: [head("bench/ahi/a.b.c", "abc1234"), head("bench/kai/d.e.f", "def5678")] });
     expect(fork["title"]).not.toBe(msg["title"]);
     expect([fork["forge"], fork["repo"]]).toEqual(["node", "x"]);
     // a trunk holding `/` rides the target field whole; the title stays one hashed segment
-    const slashed = crestMsgOf({ forge: "node", repo: "amorphous-dreams-mempalace", branch: "dev/sdm-integration", tier: "small", heads: [head("bench/ahi/a.b.c", "abc1234")] });
+    const slashed = crestMsgOf({ forge: "node", repo: "amorphous-dreams-mempalace", branch: "dev/sdm-integration", heads: [head("bench/ahi/a.b.c", "abc1234")] });
     expect(slashed["title"]).toMatch(/^lar:\/\/\/ha\.ka\.ba\/shrine\/sprite\/talos\/crest-[0-9a-f]{16}$/);
     expect(slashed["target"]).toBe("dev/sdm-integration");
-    expect(sweepMsgOf({ forge: "node", repo: "m", branch: "dev/sdm-integration", tier: "whole", heads: [], at: "f00dcafe00" })!["caused-by"]).toBe("dev/sdm-integration@f00dcafe00");
-    const swept = (repo: string) => sweepMsgOf({ forge: "node", repo, branch: "develop", tier: "whole", heads: [], at: "f00dcafe00" })!["title"];
-    expect(swept("r")).not.toBe(swept("x"));
-    expect(crestMsgOf({ forge: "node", repo: "r", branch: "develop", tier: "small", heads: [head("bench/kai/d.e.f", "def5678"), head("bench/ahi/a.b.c", "abc1234")] })["title"]).not.toBe(msg["title"]);
+    expect(crestMsgOf({ forge: "node", repo: "r", branch: "develop", heads: [head("bench/kai/d.e.f", "def5678"), head("bench/ahi/a.b.c", "abc1234")] })["title"]).not.toBe(msg["title"]);
   });
 
   it("reads the hand's answer: landed green, refused red naming its culprits, held naming its gate and seat, ask and om still waiting", () => {
@@ -327,18 +325,17 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     const opened = wiki.titles(CREST).map((t) => held.get(t)!);
     expect(opened.filter((f) => !f["caused-by"]).map((f) => f["title"])).toEqual([]);
     expect(opened.map((f) => f["caused-by"]).sort()).toEqual(["bench/ahi/a.b.c@abc1234", "bench/ahi/a.b.c@abc1234 bench/kai/d.e.f@def5678"]);
-    await expect(crests.offer({ forge: "node", repo: "r", branch: "develop", tier: "small", heads: [], at: "abc0000" })).rejects.toThrow(/no head/);
+    await expect(crests.offer({ forge: "node", repo: "r", branch: "develop", heads: [], at: "abc0000" })).rejects.toThrow(/no head/);
     gates.dispose();
   });
 
   it("a crest already answered answers again from its record: a restart re-offering the same heads re-reads, never re-asks", async () => {
     const { held, wiki } = mapWiki();
-    const votum = { forge: "node", repo: "r", branch: "develop", tier: "small" as const, heads: [head("bench/ahi/a.b.c", "abc1234")] };
+    const votum = { forge: "node", repo: "r", branch: "develop", heads: [head("bench/ahi/a.b.c", "abc1234")] };
     const msg = crestMsgOf(votum);
     held.set(msg["title"]!, { ...msg, breath: "landed", landed: "f00d" });
     await expect(crestDoors(wiki).offer(votum)).resolves.toEqual({ green: true, sha: "f00d" });
     expect(held.get(msg["title"]!)!["breath"]).toBe("landed");
-    await expect(crestDoors(wiki).offer({ ...votum, tier: "whole", heads: [] })).rejects.toThrow(/whole-tier/);
   });
 
   it("RED a crest record that leaves before any answer frees its flight: its still-ready heads gather again, whole, with the heads that queued behind it", async () => {
@@ -420,9 +417,8 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     const [title] = view.titles(CREST);
     expect(held.get(title!)).toMatchObject({ subscribable: "land", "caused-by": "bench/ahi/ahi.crosses.east@abc1234def", "msg-to": LAND_HAND });
     wiki.addTiddler({ ...held.get(title!)!, breath: "landed", landed: "f00d" });
-    await settle(() => view.titles(CREST).length > 1);
-    // the landing owes the whole-tier sweep: one more msg, reading CI on the trunk sha the landing named
-    expect(view.titles(CREST).filter((t) => t !== title).map((t) => [held.get(t)!["subscribable"], held.get(t)!["caused-by"]])).toEqual([["sweep", "develop@f00d"]]);
+    await settle(() => held.has(RAISE_ACT));
+    expect(view.titles(CREST), "the landing asks the hand for nothing more").toEqual([title]);
     leave();
   });
   it("RED JOINT: ready facts whose crest the familiar deleted unanswered gather into one crest again, with the facts readied after it", async () => {
@@ -595,9 +591,9 @@ describe("RED kapae: a head the house set aside never crests", () => {
 
   it("a crest at ask carrying a set-aside head refuses naming it, no culprit named so the gates bisect the rest; an answered crest stays", () => {
     const { held, wiki } = mapWiki();
-    const both = crestMsgOf({ forge: "node", repo: "r", branch: "develop", tier: "small", heads: [head("bench/kai/d.e.f", "def5678"), head("bench/ahi/ahi.crosses.east", "r1")] });
-    const clean = crestMsgOf({ forge: "node", repo: "r", branch: "develop", tier: "small", heads: [head("bench/kai/d.e.f", "def5678")] });
-    const landed = { ...crestMsgOf({ forge: "node", repo: "r", branch: "develop", tier: "small", heads: [head("bench/ahi/ahi.crosses.east", "r1"), head("bench/lua/g.h.i", "0123abc")] }), breath: "landed", landed: "f00d" } as Record<string, string>;
+    const both = crestMsgOf({ forge: "node", repo: "r", branch: "develop", heads: [head("bench/kai/d.e.f", "def5678"), head("bench/ahi/ahi.crosses.east", "r1")] });
+    const clean = crestMsgOf({ forge: "node", repo: "r", branch: "develop", heads: [head("bench/kai/d.e.f", "def5678")] });
+    const landed = { ...crestMsgOf({ forge: "node", repo: "r", branch: "develop", heads: [head("bench/ahi/ahi.crosses.east", "r1"), head("bench/lua/g.h.i", "0123abc")] }), breath: "landed", landed: "f00d" } as Record<string, string>;
     for (const m of [both, clean, landed]) held.set(m["title"]!, m);
     talosPass(wiki);
     expect(held.get(both["title"]!)).toMatchObject({ breath: "ask" });
@@ -669,9 +665,53 @@ describe.skipIf(wikiSkip)(`RED a run put in the forge wiki reaches Talos there${
     await settle();
     expect(await heard()).toMatchObject({ tiddler: { fields: { ready: "no", why: "tree moved" } } });
   }, 60_000);
+
+  // THE PLANTED RED: the CI hand's own fields, laid through the put door into a forge wiki running the real pass
+  it("RED a red CI run asks one msg for each maker who landed since the run before, none for a failure in a cell that run never finished, and hearing it again asks nothing more", async () => {
+    const d = deps();
+    const engines = wikiEngines((slug, need) => composeWikiEngineSource(d, slug, need)); downs.push(() => engines.dropAll());
+    const opts = { composite: null as never, tw5: null as never, wikis: engines };
+    const ctx = (): VerbContext => ({ daemon: {} as never, invocation: { requestId: `r-${Math.random()}` } as VerbContext["invocation"], cap: async () => ({ ok: true }) });
+    const put = (title: string, fields: Record<string, string>) => makeTiddlerPutReactor(opts)({ recipe: FORGE_SLUG, title, fields }, ctx());
+    const get = async (title: string): Promise<Record<string, string> | undefined> => ((await makeTiddlerGetReactor(opts)({ recipe: FORGE_SLUG, title, aperture: "arc" }, ctx()).catch(() => ({}))) as { tiddler?: { fields?: Record<string, string> } | null }).tiddler?.fields;
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
+    const seat = { ...SEAT, target: "develop", event: "workflow_dispatch", attempt: "1", url: "https://ci/1" };
+    const run = (id: string, more: Record<string, string>) => put(`${CI_RUN}${id}-1`, { ...seat, run: id, ...more });
+    const cell = (job: string, tests: string[], more = {}) => ({ job, conclusion: "failure", steps: ["Run tests"], tests, ...more });
+
+    await put(KILO_POINTER, { passes: "placement talos" });
+    await run("1", { conclusion: "failure", head: "a".repeat(40), jobs: JSON.stringify([cell("Test cell mesh", ["old.test.ts > stays red"]), cell("E2E / 1", [], { conclusion: "cancelled", cut: true })]) });
+    await settle();
+    expect(await get(`${CI_RUN}1-1`), "a first run stands alone and blames nobody").toMatchObject({ heard: "yes", new: "{}" });
+
+    const red = { conclusion: "failure", head: "b".repeat(40), before: `${CI_RUN}1-1`, landed: "bench/ahi/one.two.three@abc bench/kai/one.two.three@def bench/ahi/four.five.six@fed",
+      jobs: JSON.stringify([cell("Test cell mesh", ["old.test.ts > stays red", "new.test.ts > broke"]), cell("E2E / 1", ["seen.spec.ts > unsure"]), { job: "Test", conclusion: "failure", steps: ["Gate on every cell"] }]) };
+    await run("2", red);
+    await settle();
+    const words = async () => [await get(`${CI_WORD}2-ahi`), await get(`${CI_WORD}2-kai`)];
+    const [ahi, kai] = await words();
+    for (const [pet, word] of [["ahi", ahi], ["kai", kai]] as const) expect(openAskOf({ ...word!, title: `${CI_WORD}2-${pet}` })).toMatchObject({ kind: "tell", ask: { pet, cause: `${CI_RUN}2-1` } });
+    expect(ahi!["note"]).toContain("newly failing: new.test.ts (broke); 1 failed before it; 1 unsure");
+    expect(ahi!["note"]).not.toContain("seen.spec");
+    expect((await get(`${CI_RUN}2-1`))!["new"]).toBe(JSON.stringify({ "new.test.ts > broke": "Test cell mesh" }));
+
+    // the hand carried both words; the same run laid again finds them told and asks nothing more
+    for (const [pet, word] of [["ahi", ahi], ["kai", kai]] as const) await put(`${CI_WORD}2-${pet}`, { ...word!, breath: "told" });
+    await run("2", red);
+    await settle();
+    expect((await words()).map((w) => w!["breath"])).toEqual(["told", "told"]);
+
+    // a run whose only fresh red sits in the cell the run before cut short tells nobody
+    await run("3", { conclusion: "failure", head: "c".repeat(40), before: `${CI_RUN}2-1`, landed: "bench/kai/seven.eight.nine@abc", jobs: JSON.stringify([cell("E2E / 1", ["seen.spec.ts > unsure"])]) });
+    await run("4", { conclusion: "success", head: "d".repeat(40), before: `${CI_RUN}3-1`, landed: "", jobs: "[]" });
+    await settle();
+    expect(await get(`${CI_WORD}3-kai`)).toBeUndefined();
+    expect([await get(`${CI_RUN}1-1`), await get(`${CI_RUN}2-1`), ...(await words())], "healed runs leave with their words").toEqual([undefined, undefined, undefined, undefined]);
+    expect((await get(`${CI_RUN}3-1`))!["heard"], "the newest run keeps the one it reads against").toBe("yes");
+  }, 60_000);
 });
 
-describe("the gates' own doors over the forge wiki: contained, touches, the verdict writes, the sweep and the raise", () => {
+describe("the gates' own doors over the forge wiki: contained, touches, the verdict writes and the raise", () => {
   const mapWiki = () => {
     const held = new Map<string, Record<string, string>>();
     const wiki: TalosWiki = { get: (t) => held.get(t), put: (f) => { held.set(f["title"]!, { ...f }); }, remove: (t) => { held.delete(t); }, titles: (p) => [...held.keys()].filter((t) => t.startsWith(p)).sort() };
@@ -683,14 +723,12 @@ describe("the gates' own doors over the forge wiki: contained, touches, the verd
   const tick = () => new Promise<void>((r) => setTimeout(r, 0));
   const STREAM = "lar:///ha.ka.ba/shrine/spirit/ahi/a.b.c";
 
-  it("CONTAINED reads a head a landed crest carried, never a refused one nor a sweep; TOUCHES reads the heard record's paths at its rev", () => {
+  it("CONTAINED reads a head a landed crest carried, never a refused one; TOUCHES reads the heard record's paths at its rev", () => {
     const { held, wiki } = mapWiki();
     held.set(`${CREST}1`, { title: `${CREST}1`, breath: "landed", landed: "f00dcafe00", "caused-by": "bench/ahi/a.b.c@abc1234 bench/kai/d.e.f@def5678" });
     held.set(`${CREST}2`, { title: `${CREST}2`, breath: "refused", "caused-by": "bench/ahi/a.b.c@0badbad" });
-    held.set(`${CREST}3`, { title: `${CREST}3`, breath: "landed", subscribable: "sweep", landed: "x", "caused-by": "develop@5eed5eed" });
     expect(containedIn(wiki, "def5678")).toBe("f00dcafe00");
     expect(containedIn(wiki, "0badbad")).toBeUndefined();
-    expect(containedIn(wiki, "5eed5eed")).toBeUndefined();
     expect(containedIn(wiki, "abc")).toBeUndefined();
     held.set(heardOf("bench/ahi/a.b.c"), { title: heardOf("bench/ahi/a.b.c"), branch: "bench/ahi/a.b.c", rev: "abc1234", touches: "tools/a.mjs README" });
     held.set(heardOf("bench/kai/d.e.f"), { title: heardOf("bench/kai/d.e.f"), branch: "bench/kai/d.e.f", rev: "def5678", touches: "" });
@@ -753,28 +791,15 @@ describe("the gates' own doors over the forge wiki: contained, touches, the verd
     gates.dispose();
   });
 
-  it("the whole-tier sweep lands one msg per landed trunk sha, and the raise lands the familiar's hand act and awaits the hand", async () => {
+  it("the raise lands the familiar's hand act and awaits the hand", async () => {
     const { held, wiki } = mapWiki();
-    const votum = { forge: "node", repo: "r", branch: "develop", tier: "whole" as const, heads: [], at: "f00dcafe00" };
-    const msg = sweepMsgOf(votum)!;
-    expect(msg).toMatchObject({ tags: CREST_TAG, breath: "ask", subscribable: "sweep", "caused-by": "develop@f00dcafe00", "msg-to": LAND_HAND, "msg-from": TALOS_FROM });
-    expect(openAskOf(msg)).toMatchObject({ kind: "land", ask: { heads: [{ branch: "develop", sha: "f00dcafe00" }], sweep: true } });
-    expect(sweepMsgOf({ ...votum, at: "beef" })!["title"]).not.toBe(msg["title"]);
-    const { at: _at, ...atless } = votum;
-    expect(sweepMsgOf(atless)).toBeNull();
-    const crests = crestDoors(wiki);
-    const asked = crests.offer(votum);
-    expect(held.get(msg["title"]!)!["breath"]).toBe("ask");
-    held.set(msg["title"]!, { ...msg, breath: "refused", why: "CI reads develop red: fix forward" });
-    crests.hear([msg["title"]!]);
-    await expect(asked).resolves.toEqual({ green: false, note: "CI reads develop red: fix forward" });
     // the raise: a hand act lands, and the gates read it as awaiting the hand, never a failure
     const verdicts: Array<{ kind: string }> = [];
     const doors = gateDoors(wiki);
-    const gates = new GitNalu({ forge: "node", repo: "r", branch: "develop", doors: { ...doors, offer: async (v) => (v.tier === "whole" ? { green: true } : { green: true, sha: "f00dcafe00" }), verdict: (v) => { verdicts.push({ kind: v.kind }); } }, yieldPort: tick });
+    const gates = new GitNalu({ forge: "node", repo: "r", branch: "develop", doors: { ...doors, offer: async () => ({ green: true, sha: "f00dcafe00" }), verdict: (v) => { verdicts.push({ kind: v.kind }); } }, yieldPort: tick });
     gates.ingest([{ title: "e1", owner: "ahi", about: "bench/ahi/a.b.c@abc1234" }]);
     await gates.idle();
-    expect(verdicts.map((v) => v.kind)).toEqual(["landed", "crest-green", "raise-awaits-hand"]);
+    expect(verdicts.map((v) => v.kind)).toEqual(["landed", "raise-awaits-hand"]);
     expect(held.get(RAISE_ACT)).toMatchObject({ kind: "hand-act", relation: "raise", asker: "talos-sprite", state: "asked", repo: "r" });
     gates.dispose();
   });
@@ -786,16 +811,16 @@ describe("the gates' own doors over the forge wiki: contained, touches, the verd
     held.set(HOUSE_FACT, { title: HOUSE_FACT, revision: "9f8e7d6c5b", ...SEAT });
     const run = async (at: { forge: string; repo: string }) => {
       const offered: Array<{ forge: string; repo: string; branch: string }> = [];
-      const gates = talosGates(at, { offer: async (v) => { offered.push({ forge: v.forge, repo: v.repo, branch: v.branch }); return v.tier === "whole" ? { green: true } : { green: true, sha: "f00dcafe00" }; } }, wiki);
+      const gates = talosGates(at, { offer: async (v) => { offered.push({ forge: v.forge, repo: v.repo, branch: v.branch }); return { green: true, sha: "f00dcafe00" }; } }, wiki);
       gates.ingest([{ title: "e1", owner: "ahi", about: "bench/ahi/a.b.c@abc1234" }]);
       await gates.idle();
       gates.dispose();
       return offered;
     };
     held.delete(RAISE_ACT);
-    expect(await run(TW5)).toEqual([{ ...TW5, branch: "lares" }, { ...TW5, branch: "lares" }]);
+    expect(await run(TW5)).toEqual([{ ...TW5, branch: "lares" }]);
     expect(held.get(RAISE_ACT)).toBeUndefined();
-    expect(await run(SEAT)).toEqual([{ ...SEAT, branch: "develop" }, { ...SEAT, branch: "develop" }]);
+    expect(await run(SEAT)).toEqual([{ ...SEAT, branch: "develop" }]);
     expect(held.get(RAISE_ACT)).toMatchObject({ relation: "raise", repo: HOUSE_REPO });
   });
 });
@@ -811,7 +836,7 @@ describe("RED one bench, one record", () => {
     const wiki: TalosWiki = { get: (t) => held.get(t), put: (f) => { held.set(f["title"]!, { ...f }); }, remove: (t) => { held.delete(t); }, titles: (p) => [...held.keys()].filter((t) => t.startsWith(p)).sort() };
     return { held, wiki };
   };
-  const record = (at: { forge: string; repo: string }, fields: Record<string, string> = {}) => ({ title: benchTitleOf(at, branch)!, seat: seatWordOf(at), forge: at.forge, repo: at.repo, branch, head: "r1", state: BENCH_READY, tree: "t1", staged: "t1", build: LANDING_BUILDS, tests: "", tier: "small", ...fields });
+  const record = (at: { forge: string; repo: string }, fields: Record<string, string> = {}) => ({ title: benchTitleOf(at, branch)!, seat: seatWordOf(at), forge: at.forge, repo: at.repo, branch, head: "r1", state: BENCH_READY, tree: "t1", staged: "t1", build: LANDING_BUILDS, tests: "", ...fields });
 
   it("titles one slot per (seat, branch) in the stream child the branch names; a seat or branch it lacks titles none", () => {
     const here = benchTitleOf(SEAT, branch)!, there = benchTitleOf(TW5, branch)!;
@@ -850,8 +875,8 @@ describe("RED one bench, one record", () => {
     expect(held.get(heardTitleOf(TW5, branch)!)).toMatchObject({ ready: "yes" });
     expect(held.get(heardTitleOf(SEAT, branch)!)).toMatchObject({ ready: "no" });
     const head = { branch, sha: "r1", owner: "ahi", entry: "e", entries: ["e"] };
-    const tw5Crest = crestMsgOf({ ...TW5, branch: "develop", tier: "small", heads: [head] });
-    const houseCrest = crestMsgOf({ ...SEAT, branch: "develop", tier: "small", heads: [head] });
+    const tw5Crest = crestMsgOf({ ...TW5, branch: "develop", heads: [head] });
+    const houseCrest = crestMsgOf({ ...SEAT, branch: "develop", heads: [head] });
     for (const m of [tw5Crest, houseCrest]) held.set(m["title"]!, m);
     talosPass(wiki);
     expect(held.get(tw5Crest["title"]!)).toMatchObject({ breath: "ask" });

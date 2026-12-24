@@ -421,12 +421,14 @@ export interface LaunchAsk { cap: string | null; prompt: string | null; cwd: str
 export interface CrestHead { readonly branch: string; readonly sha: string }
 /**
  * What a crest msg asks the land hand: its heads in order, the target trunk (null where the crest names none, so the land hand
- * reads the crest seat's entry in the forge wiki), the seat (`forge`, `repo`) whose mirror it lands through; `sweep` marks the whole-tier sweep (`subscribable=sweep`, its one head the
- * target at the landed sha).
+ * reads the crest seat's entry in the forge wiki), and the seat (`forge`, `repo`) whose mirror it lands through.
  */
-export interface CrestAsk { readonly heads: readonly CrestHead[]; readonly target: string | null; readonly forge: string | null; readonly repo: string | null; readonly sweep?: true }
+export interface CrestAsk { readonly heads: readonly CrestHead[]; readonly target: string | null; readonly forge: string | null; readonly repo: string | null }
+/** What a word asks the tell hand: carry `note` to the maker `pet` through the msg door, naming the run that caused it (talos-ci.ts). */
+export interface TellAsk { readonly pet: string; readonly cause: string; readonly note: string }
 export type OpenAsk =
   | { readonly title: string; readonly asked: string; readonly kind: "land"; readonly ask: CrestAsk }
+  | { readonly title: string; readonly asked: string; readonly kind: "tell"; readonly ask: TellAsk }
   | { readonly title: string; readonly asked: string; readonly kind: "launch"; readonly ask: LaunchAsk };
 
 /**
@@ -440,9 +442,11 @@ export function askOf(fields: Fields | null | undefined): OpenAsk | null {
   const asked = fields["asked"] || "";
   const opt = (key: string): string | null => ((fields[key] ?? "") === "" ? null : fields[key]!);
   if (tags.includes(CREST_TAG)) {
-    const sweep = fields["subscribable"] === "sweep";
-    if (fields["subscribable"] !== "land" && !sweep) return null;
-    return { title: fields["title"], asked, kind: "land", ask: { heads: crestHeadsOf(fields["caused-by"]), target: opt("target"), forge: opt("forge"), repo: opt("repo"), ...(sweep ? { sweep: true as const } : {}) } };
+    if (fields["subscribable"] !== "land") return null;
+    return { title: fields["title"], asked, kind: "land", ask: { heads: crestHeadsOf(fields["caused-by"]), target: opt("target"), forge: opt("forge"), repo: opt("repo") } };
+  }
+  if (fields["subscribable"] === "tell" && fields["place"] === "forge-node") {
+    return { title: fields["title"], asked, kind: "tell", ask: { pet: (fields["msg-to"] ?? "").split("/").at(-1)!, cause: fields["caused-by"] ?? "", note: fields["note"] ?? "" } };
   }
   if (!tags.includes(WAKE_TAG) || fields["place"] !== "forge-node") return null;
   return { title: fields["title"], asked, kind: "launch", ask: {

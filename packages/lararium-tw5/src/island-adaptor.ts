@@ -2665,7 +2665,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     // slots compose onto that ONE path (`#/a/z`), never a second fragment (`#/a#/z`).
     const cut = title.indexOf("#");
     const isDraft = fields["draft.of"] !== undefined;
-    const { parent, children }: ReturnType<typeof splitBodyTiddler> = isDraft
+    // A RECORD THAT HOLDS NO TEXT LANDS WITH NONE: a pointer names its bytes elsewhere, and an empty `text` beside that name
+    // would read as its whole body (`readPointerAddress`), so no reader would ask for the bytes.
+    const { parent, children }: ReturnType<typeof splitBodyTiddler> = isDraft || fields["text"] === undefined
       ? { parent: { ...fields, title }, children: [] }
       : cut < 0
         ? splitBodyTiddler(title, "", bodyText, fields)

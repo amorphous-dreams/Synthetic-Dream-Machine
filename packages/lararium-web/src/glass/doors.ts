@@ -9,8 +9,8 @@ export { routeFragment };
 export interface MirrorRoute {
   /** Boot the mirror afresh from a new handoff (stock's "refresh the page"): the page stays, the engine goes and comes back. */
   reload(): void | Promise<void>;
-  /** Walk this pane to another wiki at one of its titles; a wiki that stays shut throws why. */
-  open?(wiki: string, title: string): Promise<void>;
+  /** Walk this pane to the record an address names; an address that opens nothing throws why. */
+  open?(address: string): Promise<void>;
 }
 
 /**
@@ -38,7 +38,7 @@ export function makeMirrorDoor(opts: { host: HTMLElement; route: MirrorRoute; st
           const action = String(args["action"] ?? "");
           if (action === "reload") { await opts.route.reload(); return; }
           if (action === "open" && opts.route.open) {
-            await opts.route.open(String(args["wiki"] ?? ""), String(args["title"] ?? "")).catch((err: unknown) => once(err instanceof Error ? err.message : String(err)));
+            await opts.route.open(String(args["address"] ?? "")).catch((err: unknown) => once(err instanceof Error ? err.message : String(err)));
             return;
           }
           if (action === "permalink" || action === "permaview") {

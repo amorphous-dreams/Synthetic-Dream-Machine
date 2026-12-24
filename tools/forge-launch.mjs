@@ -19,6 +19,8 @@ import { restingTmp, shedRested } from "./forge-tmp-shed.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver, BENCH_CUT_REF } from "./talos-land.mjs";
+import { ciKeeper, tell } from "./talos-ci.mjs";
+import { RUN as CI_RUN } from "../packages/lararium-tw5/src/talos-ci.ts";
 import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, readsThroughRestand, repoNameOf, seatOf, standsDown, waitsThroughRestand } from "./forge-config.mjs";
 import { READYING_RESTS, READYING_WALKS, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -639,7 +641,7 @@ export function streamAskOf(fields, place = FORGE_PLACE, realm = FORGE_REALM) {
   const prompt = wakeLineOfStream(fields.title, realm);
   return { title: fields.title, asked: fields.asked || "", kind: "launch", prompt, line: wakeOfLine(prompt) };
 }
-// A crest's open-ask read stands in Vulcan's pass (packages/lararium-tw5/src/vulcan-pass.ts); a stream's stands here: the keeper
+// A crest's open-ask read, and a word's to a maker, stand in Vulcan's pass (packages/lararium-tw5/src/vulcan-pass.ts); a stream's stands here: the keeper
 // speaks its line FROM THE STREAM, never a prompt it carries, and seats its home and bench.
 export function askOf(fields) {
   // A parallel draft keeps its target's breath, yet asks nothing (vulcan-pass.ts `isDraft`).
@@ -647,7 +649,7 @@ export function askOf(fields) {
   const stream = streamAskOf(fields);
   if (stream === null) {
     const open = recordAskOf(fields);
-    return open?.kind === "land" ? open : null;
+    return open?.kind === "land" || open?.kind === "tell" ? open : null;
   }
   const opt = (key) => ((fields[key] ?? "") === "" ? null : fields[key]);
   const doorsOnly = fields["doors-only"] === "true";
@@ -918,7 +920,7 @@ export function pushedReadying({
 
 /**
  * THE HEARD PUSH SURVIVES THE STAND-DOWN (forge-hand.heard.survives-the-stand-down): one sweep reaps, then hears the trunk and
- * walks the pushed benches side by side, and attends the pin once both settle. The walk reads by the heads the mirror holds, so it
+ * walks the pushed benches side by side, and attends the pin and Talos's CI once both settle. The walk reads by the heads the mirror holds, so it
  * never waits on the hearing: a hearing held by a restand's paced reads (or by any wait of its own) leaves a push the pushed record
  * woke readying on this very sweep. A refusal of either names itself and leaves the other's word standing.
  */
@@ -963,20 +965,24 @@ export function superviseWake(open, put, { hold, start = fork, script = join(HER
     catch (error) { void failed(error.message); }
   });
 }
-export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, tail = logTail, talos = async (o, p, rest) => { const at = seatOfFields(o.ask); return walkLand(o, at ? { ...(await talosHandsHere(at)), put: p, rest } : { put: p, rest }); }, rests = streamRests, readies = readiesHere, hold = () => () => {}, say = (line) => console.log(`forge: ${line}`) } = {}) {
+export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, tail = logTail, talos = async (o, p) => { const at = seatOfFields(o.ask); return walkLand(o, at ? { ...(await talosHandsHere(at)), put: p } : { put: p }); }, carry = tell, rests = streamRests, readies = readiesHere, hold = () => () => {}, say = (line) => console.log(`forge: ${line}`) } = {}) {
   // THE ACT HOLDS ITS TREE (tools/forge-pin.mjs): a land walk holds the pin it started on until it answers, a body until its end
   // reaches this forge, so a re-pin waits for kairos and never hands a child new code under an old parent.
-  let release = hold();
-  // A REST HOLDS NO TREE (forge-hand.the-raise.wakes-the-forge): `rest(work)` lets the hold go for the span of `work` (a sweep's
-  // pause between two CI reads) and takes a fresh hold after, so a ready pin re-execs inside the rest and never behind it.
-  const rest = async (work) => { release(); try { return await work(); } finally { release = hold(); } };
+  const release = hold();
+  // A WORD TO A MAKER (talos-ci.ts): the msg door takes it, and only then the word reads `told`; a door that refuses leaves it asking,
+  // so the keeper carries it again after its pause.
+  if (open.kind === "tell") {
+    try { await carry(open.ask); await put(open.title, { breath: "told" }); say(`${open.title}: told ${open.ask.pet}`); return { outcome: "told" }; }
+    catch (error) { say(`${open.title}: the word to ${open.ask.pet} waits (${putCause(error)})`); return { outcome: "ask" }; }
+    finally { release(); }
+  }
   // A land act answers on the crest on every exit: hands that throw before the walk (talos-land.mjs `land` guards the walk itself)
   // land `fault` with their words, so the gate can re-offer its heads.
   if (open.kind === "land") {
     // Every answer says one line with its heads (talos-land.mjs `walkLine`): a landed walk writes one as a refused one does.
     let verdict;
     try {
-      try { verdict = await talos(open, put, rest); }
+      try { verdict = await talos(open, put); }
       catch (error) { verdict = { outcome: "fault", why: `talos-hand-broken: ${putCause(error)}` }; await put(open.title, landFields(verdict)); }
       say(walkLine(open, verdict));
     } finally { release(); }
@@ -1038,16 +1044,12 @@ export const putCause = (error) => {
  */
 export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = askOf, act = actOn, put = putAnswer, sweep = () => sweepBenches(), admits = () => true, supervised = supervisedAsks, say = (line) => console.log(`forge: ${line}`) } = {}) {
   const taken = new Map(), owed = new Map(), flying = new Set(), resting = new Map();
-  // THE LINE LOOKS AGAIN TOGETHER: every deferred ask rests under one pause and wakes in one pass, so its reads share one look
-  // (`talosWalk`). The longest pause asked holds for all; a hand that asks a title anew walks at once.
-  let pause = null, pauseMs = 0;
-  const rest = (ask, ms = 4 * 60 * 1000) => {
+  // Every deferred ask rests under one pause and wakes in one pass; a hand that asks a title anew walks at once.
+  let pause = null;
+  const rest = (ask) => {
     resting.set(ask.title, ask.asked);
-    if (pause !== null && pauseMs >= ms) return;
-    if (pause !== null) clearTimeout(pause);
-    pauseMs = ms;
-    // clockless: P — this pause only wakes another pass; the read, never elapsed time, decides the sweep.
-    pause = setTimeout(() => { pause = null; pauseMs = 0; resting.clear(); void reconcile(); }, ms);
+    // clockless: P — this pause only wakes another pass; the act's own answer decides.
+    pause ??= setTimeout(() => { pause = null; resting.clear(); void reconcile(); }, 4 * 60 * 1000);
     pause.unref?.();
   };
   const flush = async (title) => {
@@ -1083,7 +1085,7 @@ export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = as
       try { void Promise.resolve(act(ask, land)).then((result) => {
         if (result?.outcome !== "ask" || taken.get(ask.title) !== ask.asked) return;
         taken.delete(ask.title);
-        rest(ask, result.retryAfterMs);
+        rest(ask);
       }).catch((error) => say(`${ask.title}: the act refused (${putCause(error)})`)); }
       catch (error) { say(`${ask.title}: the act refused (${putCause(error)})`); }
     }
@@ -1245,7 +1247,12 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     const hold = () => { const release = pin.hold(); return () => { release(); void pin.attend(); }; };
     // Each sweep hears the trunk for the pin too, so a trunk fact that moves with no act in flight still re-pins at the next idle.
     const hear = trunkHearing(), readyPushed = pushedReadying();
-    const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, attend: () => void pin.attend() });
+    const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, attend: () => { void pin.attend(); void ci.wake(); } });
+    const ci = ciKeeper({
+      mirrors: mirrorsHere, trunk: (at) => readForgeTrunk(at), hold, put: putAnswer,
+      laid: async () => (await shoreRecords(SHORE, ["ha.ka.ba/shrine/sprite/talos"])).filter((f) => f.title?.startsWith(CI_RUN)),
+      git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout,
+    });
     const keeper = shoreKeeper({ sweep: () => door.sweep(swept), admits: (ask) => heard && pin.admits(ask), act: actsOn({ hold, pinned: () => running !== null || pin.ready }) });
     // The kernel's file events on the shore pace the keeper; a shore absent now takes its watch at the door's next return.
     let shoreHeld = null, shoreSaid = false;

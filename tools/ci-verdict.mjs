@@ -69,11 +69,12 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { DRIVERS } from "./held-out-cells.mjs";
-import { ghStands, restSh, annotationsArgs, curlGet } from "./gh-rest.mjs";
+import { ghStands, restSh, annotationsArgs } from "./gh-rest.mjs";
 import { MORE_TITLE } from "./ci-annotations.mjs";
+import { GATE_STEP, NETWORK_STEP, diffNames } from "../packages/lararium-tw5/src/talos-ci.ts";
 
 /** A run that reached its own end: it measured something. A cancelled or skipped run measured nothing whole. */
-const WHOLE = new Set(["success", "failure", "timed_out", "startup_failure", "action_required"]);
+export const WHOLE = new Set(["success", "failure", "timed_out", "startup_failure", "action_required"]);
 /**
  * NO CLOCK ORDERS THE RUNS (lar:///ha.ka.ba/memory/claude/project/no-global-now-attacker-clock): newest first by run id
  * (databaseId), then by attempt within one run; a run's createdAt never reaches this reader. Pure.
@@ -82,56 +83,6 @@ export const byRunId = (a, b) => (Number(b.databaseId) - Number(a.databaseId)) |
 /** A job or step conclusion that counts as a red. */
 const RED = new Set(["failure", "timed_out", "startup_failure", "action_required"]);
 
-/** A single check-runs response contains all jobs; page only when GitHub reports more. */
-export function checkRunsForHead(repo, head, { get = curlGet } = {}) {
-  const checks = [];
-  let total = Infinity;
-  for (let page = 1; checks.length < total; page++) {
-    const body = get(`repos/${repo}/commits/${head}/check-runs?per_page=100&page=${page}`);
-    if (!Array.isArray(body.check_runs) || !Number.isInteger(body.total_count)) throw new Error("check-runs answered no complete list");
-    total = body.total_count;
-    if (body.check_runs.length === 0 && checks.length < total) throw new Error("check-runs pagination ended early");
-    checks.push(...body.check_runs);
-  }
-  return checks;
-}
-
-/** Group checks by Actions run, excluding other workflows by CI's own Scope and Quick job names. */
-export function checkVerdict(checks, head) {
-  const groups = new Map();
-  for (const check of checks) {
-    const id = /\/actions\/runs\/(\d+)/.exec(check.details_url ?? "")?.[1];
-    if (!id) continue;
-    const group = groups.get(id) ?? [];
-    group.push(check); groups.set(id, group);
-  }
-  const runs = [...groups].filter(([, jobs]) => jobs.some((j) => j.name === "Scope" || j.name === "Quick gates"))
-    .sort(([a], [b]) => BigInt(a) > BigInt(b) ? -1 : BigInt(a) < BigInt(b) ? 1 : 0);
-  if (!runs.length) return { state: "unread", why: "no CI check run names this head" };
-  const [run, allJobs] = runs[0];
-  // An Actions rerun can retain prior check runs under the same run id. The newest check for each job names its current attempt.
-  const latest = new Map();
-  for (const job of allJobs) {
-    const prior = latest.get(job.name);
-    if (!prior || BigInt(job.id ?? 0) > BigInt(prior.id ?? 0)) latest.set(job.name, job);
-  }
-  const jobs = [...latest.values()];
-  const reds = jobs.filter((j) => RED.has(j.conclusion));
-  const url = jobs.find((j) => j.details_url)?.details_url?.replace(/\/job\/\d+.*$/, "") ?? null;
-  const base = { run: Number(run), url, head };
-  if (reds.length) return { ...base, state: "red", why: `run ${run} has failing jobs: ${reds.map((j) => j.name).join(", ")}` };
-  if (jobs.some((j) => j.status !== "completed")) return { ...base, state: "unread", why: `run ${run} still has jobs in progress` };
-  const view = { jobs: jobs.map((j) => ({ name: j.name, conclusion: j.conclusion })) };
-  if (smallChecksOnly(view)) return { ...base, state: "unread", smallOnly: true, why: `run ${run} asked for the full run` };
-  if (jobs.some((j) => j.conclusion === "cancelled")) return { ...base, state: "cancelled", why: `run ${run} was cancelled` };
-  if (scopedOut(view)) return { ...base, state: "unread", why: `run ${run} skipped its test cells and witnesses no whole verdict` };
-  if (!jobs.some((j) => CELL_JOB.test(j.name ?? "") && j.conclusion === "success")) return { ...base, state: "unread", why: `run ${run} has not run a test or witness cell` };
-  if (!jobs.some((j) => j.name === "Quick gates" && j.conclusion === "success") ||
-      !["Test", "Witnesses", ASK_JOB].every((name) => jobs.some((j) => j.name === name && ["success", "skipped"].includes(j.conclusion)))) return { ...base, state: "unread", why: `run ${run} has not completed its CI gates` };
-  if (jobs.some((j) => !["success", "skipped", "neutral"].includes(j.conclusion))) return { ...base, state: "unread", why: `run ${run} has an unmeasured conclusion` };
-  return { ...base, state: "green", why: `run ${run} completed successfully` };
-}
-
 /** The failing jobs of one run view (`gh run view <id> --json jobs`), each with its failing steps. */
 export function failing(view) {
   return (view?.jobs ?? [])
@@ -139,10 +90,6 @@ export function failing(view) {
     .map((j) => ({ job: j.name, conclusion: j.conclusion, steps: (j.steps ?? []).filter((s) => RED.has(s.conclusion)).map((s) => s.name) }));
 }
 
-/** A gate step reads the cells beside it and fails because one of them failed: it names no cause of its own. */
-const GATE_STEP = /^(merge )?gate\b/i;
-/** A step that reaches the network for the tree itself: the checkout, a fetch, a clone, a submodule. Read off the step's name. */
-const NETWORK_STEP = /checkout|fetch|clone|submodule/i;
 /**
  * RED: NETWORK (talos.the-ci-read.weighs-what-ran): a red whose failed steps, gate steps set aside, all reach the network for the
  * tree, and at least one does. A failing job that names no failed step, or any other failed step, keeps the red a code red. Pure.
@@ -392,32 +339,20 @@ export function render(v) {
 // whole run before it, and says which are new, which still fail and which are gone. Order rides run ids, never a clock.
 
 /** The test names one job's annotations carry (each message reads `<file> > <test>`), plus how many the job's own cap left unnamed. Pure. */
+/** What GitHub writes on a job its time limit stopped: the tests past that point never reported. */
+const CUT_NOTE = /has timed out after|exceeded the maximum execution time/;
 export function namesOfAnnotations(list) {
-  const names = []; let unnamed = 0;
+  const names = []; let unnamed = 0, cut = false;
   for (const a of Array.isArray(list) ? list : []) {
     const level = a?.annotation_level ?? a?.level;
     if (level !== undefined && level !== null && level !== "failure") continue;
     const title = String(a?.title ?? "").trim();
+    if (!title && CUT_NOTE.test(String(a?.message ?? ""))) cut = true;
     if (!title) continue; // the generic "Process completed with exit code 1." names no test
     if (title === MORE_TITLE) { unnamed += Number(/^(\d+) more/.exec(String(a.message ?? ""))?.[1] ?? 1); continue; }
     names.push(String(a.message ?? title).trim());
   }
-  return { names, unnamed };
-}
-
-/**
- * New, still failing and gone, from the failing names of this run (`now`) and of the previous whole run (`before`). Pure.
- * `null` or an empty `now` reads UNREAD: a red run that named nothing says so and never reads as "nothing new". `before` null reads
- * unread (no baseline: the names of this run stand alone); `before` = [] reads a previous whole run that failed no test.
- * `partial` (a cell's cap left names unnamed) rides through, so a name missing from the list never reads as gone for certain.
- */
-export function diffNames({ now, before, partial = false }) {
-  const set = (x) => (Array.isArray(x) ? [...new Set(x)].sort() : null);
-  const n = set(now), b = set(before);
-  if (n === null || n.length === 0) return { state: "unread", why: "its annotations name no test, so nothing can be said of new, still failing or gone", now: [], before: b, new: null, still: null, gone: null, partial };
-  if (b === null) return { state: "no-baseline", why: "the previous whole run's failing test names went unread, so this run's names stand alone", now: n, before: null, new: null, still: null, gone: null, partial };
-  const had = new Set(b), has = new Set(n);
-  return { state: "read", why: partial ? "a cell's cap of ten left some names unnamed, so a gone name may still fail" : "", now: n, before: b, new: n.filter((x) => !had.has(x)), still: n.filter((x) => had.has(x)), gone: b.filter((x) => !has.has(x)), partial };
+  return { names, unnamed, cut };
 }
 
 /** The failing names as the lines a person reads. */
@@ -427,7 +362,7 @@ export function renderNames(d) {
   if (d.state === "unread") return [`  ${head} — names went unread: ${d.why}`];
   const list = (label, xs) => [`    ${label} (${xs.length}):`, ...xs.map((x) => `      ${x}`)];
   if (d.state === "no-baseline") return [`  ${head} — ${d.why}`, ...list("failing now", d.now)];
-  return [`  ${head}${d.why ? ` — ${d.why}` : ""}`, ...list("new", d.new), ...list("still failing", d.still), ...list("gone", d.gone)];
+  return [`  ${head}${d.why ? ` — ${d.why}` : ""}`, ...list("new", d.new), ...(d.unsure?.length ? list("unsure, their cell got cut short in the run before", d.unsure) : []), ...list("still failing", d.still), ...list("gone", d.gone)];
 }
 
 export const exitOf = (state) => ({ green: 0, red: 1, unread: 2, unreadable: 4 })[state];
@@ -501,16 +436,20 @@ export function namingJobs(view, cap = 12) {
 
 /** The failing names of one whole run: null where unread; [] where the run itself succeeded. Reads only the run's failing jobs' annotations. */
 function namesOfRun({ sh, run, view }) {
-  if (run.conclusion === "success") return { names: [], unnamed: 0 };
+  if (run.conclusion === "success") return { names: [], unnamed: 0, cells: new Map(), cut: new Set() };
   if (!view) return null;
-  const names = []; let unnamed = 0;
+  const names = [], cells = new Map(); let unnamed = 0;
+  // A cell its time limit stopped, or that got cancelled, never reported the tests past that point.
+  const cut = new Set((view.jobs ?? []).filter((j) => j.conclusion === "cancelled").map((j) => j.name));
   for (const j of namingJobs(view)) {
     try {
       const got = namesOfAnnotations(JSON.parse(sh("gh", annotationsArgs(j.databaseId))));
       names.push(...got.names); unnamed += got.unnamed;
+      for (const name of got.names) cells.set(name, j.name);
+      if (got.cut) cut.add(j.name);
     } catch { /* a job whose annotations stayed unreadable adds no name; an empty answer reads unread below */ }
   }
-  return names.length === 0 ? null : { names, unnamed };
+  return names.length === 0 ? null : { names, unnamed, cells, cut };
 }
 
 const reasonOf = (e) => String(e?.stderr || e?.message || e).trim().split("\n")[0].slice(0, 200);
@@ -589,7 +528,8 @@ async function readOnce({ sh, branch, head, opt }) {
       // The previous run needs no read where this run named nothing: the diff would read unread whatever it held.
       let before = null;
       if (previous !== null && now !== null) before = namesOfRun({ sh, run: previous, view: previous.conclusion === "success" ? null : (views[previous.databaseId] ?? await viewOf(previous.databaseId)) });
-      names = { run: subject, previousRun: previous?.databaseId ?? null, previousHead: previous?.headSha ?? null, ...diffNames({ now: now?.names ?? null, before: before?.names ?? null, partial: (now?.unnamed ?? 0) + (before?.unnamed ?? 0) > 0 }) };
+      names = { run: subject, previousRun: previous?.databaseId ?? null, previousHead: previous?.headSha ?? null, ...diffNames({ now: now?.names ?? null, before: before?.names ?? null,
+        partial: (now?.unnamed ?? 0) + (before?.unnamed ?? 0) > 0 || (now?.cut.size ?? 0) > 0, blind: [...(now?.cells ?? [])].filter(([, cell]) => before?.cut.has(cell)).map(([name]) => name) }) };
     } catch { names = null; }
   }
 

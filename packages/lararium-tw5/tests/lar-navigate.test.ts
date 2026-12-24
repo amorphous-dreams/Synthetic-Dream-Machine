@@ -30,20 +30,17 @@ describe("a navigation that carries an address", () => {
     expect(f.navigate("lar:///ha.ka.ba/notes/a")["navigateTo"]).toBe("lar:///ha.ka.ba/notes/a");
   });
 
-  test("an address that names another of the face's wikis walks there through the page's door; with no page it alerts, and another face's opens nothing", () => {
+  test("any other address goes whole to the page's door, whatever this wiki's labels know; its refusal reaches the rail, as does a missing page", () => {
     const asks: unknown[] = [];
     const page = fixture(["notes", "yard"], "notes", { ask: (kind, args, settle) => { asks.push([kind, args]); settle("yard did not open: it sleeps"); } });
-    expect(page.navigate("lar://yard/#Room%204")["navigateTo"]).toBe("");
-    expect(asks).toEqual([["route", { action: "open", wiki: "yard", title: "Room 4" }]]);
-    expect(String(page.wiki.getTiddler("$:/temp/lares/alert/refused/navigate")?.fields["text"])).toContain("it sleeps");
-    page.navigate("mara:lar://yard/#Room%204");
-    expect(asks.length).toBe(1);
-    // The herm answers under every face, named as a realm, with no label record behind it.
-    page.navigate("herm:lar:///ha.ka.ba/lares/api/pono/lar-uri");
-    expect(asks[1]).toEqual(["route", { action: "open", wiki: "herm", title: "lar:///ha.ka.ba/lares/api/pono/lar-uri" }]);
+    const elsewhere = ["lar://yard/#Room%204", "herm:lar:///ha.ka.ba/lares/api/pono/lar-uri", "library:lar:///ha.ka.ba/lares/library/kumulipo", "mara:lar://yard/#Room%204"];
+    for (const address of elsewhere) expect(page.navigate(address)["navigateTo"]).toBe("");
+    expect(asks).toEqual(elsewhere.map((address) => ["route", { action: "open", address }]));
+    const alert = (f: ReturnType<typeof fixture>): string => String(f.wiki.getTiddler("$:/temp/lares/alert/refused/navigate")?.fields["text"]);
+    expect(alert(page)).toContain("it sleeps");
     const f = fixture(["notes", "yard"], "notes");
     expect(f.navigate("lar://yard/#Room%204")["navigateTo"]).toBe("");
-    expect(String(f.wiki.getTiddler("$:/temp/lares/alert/refused/navigate")?.fields["text"])).toContain("navigate-other-wiki");
+    expect(alert(f)).toContain("navigate-other-wiki");
   });
 
   test("OPEN QUESTION ANSWERED: a plain title such as $:/config/x opens in the wiki the person stands in, as written", () => {
