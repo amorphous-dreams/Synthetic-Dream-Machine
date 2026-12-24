@@ -24,9 +24,9 @@ import { verifyLoads, type VerifyResult } from "../reality-tunnel/verify.js";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
+import { TUNNEL_VERBS } from "../door-verbs.js";
 
 type Door = "repo" | "home";
-export const TUNNEL_VERBS = ["read", "tend", "verify", "undo"] as const;
 
 /** The index as a reader: what a commit carries, a link's target from its staged blob. */
 export const indexReader = (repo: string): Reader => ({

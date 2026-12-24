@@ -64,6 +64,7 @@ import { verbFailure, refusalCode, refusalHint } from "../verb-call.js";
 import { emit, wantsJson, exitFor } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { cmdDraft } from "./draft.js";
+import { seatedHostDoor, type HostDoor } from "../host-doors.js";
 
 /**
  * The `lar:` title a LOADed file carries — used when the file is NOT a memetic
@@ -115,16 +116,6 @@ const said = (verb: string): string => `lares ${Object.keys(RESIDENCY_ACTS).find
 /** The draft pull's address: the door pulls a lower-bag tiddler into a writable draft. */
 export const DRAFT_PULL = "lar:///carriage.draft.pulls";
 
-/**
- * A host door the call answers `handler/host` for: it runs with the parsed line and the bound params, and answers an exit code.
- * `dry` names whether its code walks a dry path; a door that walks none never sees a `_` carry (the call door refuses it
- * `mu-cell-empty`), whatever a carrier's entry claims.
- */
-export interface HostDoor {
-  readonly dry: boolean;
-  readonly run: (args: ParsedArgs, params: Readonly<Record<string, unknown>>, carry: string | null) => Promise<number>;
-}
-
 /** The residency acts whose runner previews: the island runs each through a capturing access (REPACK writes the bundle, so none). */
 const DRY_WALKS: ReadonlySet<string> = new Set(["ADD", "COPY", "MOVE", "CLEAR", "DROP", "LOAD", "CREATE"]);
 
@@ -146,41 +137,12 @@ export function actArgsOf(args: ParsedArgs, verb: string | null, params: Readonl
 }
 
 /**
- * THE DOORS A HOST SEATS FROM ABOVE: a door whose runner needs what `commands/` may not import (the bin's dispatcher, which the
- * status door's views run through) seats here from the bin at load, so the call door finds it by address with no import cycle.
- */
-const SEATED_DOORS = new Map<string, HostDoor>();
-
-/** Seat (or replace) the host door one address answers through; the bin seats the status door, a test its own. */
-export function seatHostDoor(address: string, door: HostDoor): void {
-  SEATED_DOORS.set(address, door);
-}
-
-/** The pool commit's address: the host door that commits what the house agrees with, never a push. */
-export const POOL_COMMITS = "lar:///face.pool.commits";
-
-/**
- * `lar:///face.pool.commits` AS A HOST DOOR: the address runs `lares surface commit` with the bound params as `name=value`
- * (`face=` by index or pet name, `message=`, `realm=`), so the address form and the sub-verb answer alike. The bin seats it
- * over its own dispatcher.
- */
-export function surfaceCommitHostDoor(dispatch: (argv: readonly string[]) => Promise<number>): HostDoor {
-  return {
-    dry: false,
-    run: async (args, params) => {
-      const words = Object.entries(params).filter(([key, value]) => key !== "mu" && key !== "recipe" && value !== undefined && value !== null && value !== false).map(([key, value]) => `${key}=${String(value)}`);
-      return await dispatch(["surface", "commit", ...words, ...(args.flags["json"] === true ? ["json=true"] : [])]);
-    },
-  };
-}
-
-/**
  * THE HOST DOOR FOR AN ADDRESS, or null where the terminal runs none: each residency act through `cmdAct`, the draft pull
  * through `cmdDraft` (its `uri` the tiddler pulled), and any door the bin seated (`seatHostDoor`: the status door).
  */
 export function actHostDoor(address: string): HostDoor | null {
-  const seated = SEATED_DOORS.get(address);
-  if (seated !== undefined) return seated;
+  const seated = seatedHostDoor(address);
+  if (seated !== null) return seated;
   const verb = RESIDENCY_ACTS[address];
   if (verb !== undefined) return { dry: DRY_WALKS.has(verb), run: async (args, params, carry) => await cmdAct(actArgsOf(args, verb, params, carry)) };
   if (address === DRAFT_PULL) {

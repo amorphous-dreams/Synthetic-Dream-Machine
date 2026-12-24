@@ -53,13 +53,12 @@ import { summaryOutput } from "../verb-result.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { tableCovers } from "../verb-table.js";
+import { CABAL_VERBS } from "../door-verbs.js";
 
 function usage(args: ParsedArgs, detail?: string): number {
   return refuseUsage(args, "cabal", helpLines("cabal"), detail);
 }
 
-/** Every verb the cabal door answers. */
-export const CABAL_VERBS = ["face", "vouch", "join", "feed", "clock"] as const;
 
 /** `lares cabal …` — the realm doors: the JOIN axis, the offering, and the clock. */
 export async function cmdCabal(args: ParsedArgs): Promise<number> {

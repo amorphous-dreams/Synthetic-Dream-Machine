@@ -19,18 +19,19 @@ const ENTRY = new URL("../dist/src/jalan.js", import.meta.url).href;
 const BIN = fileURLToPath(new URL("../bin/lares.mjs", import.meta.url));
 const DISPATCHER = new URL("../dist/src/bin/lares.js", import.meta.url).href;
 /** The island modules, and the document engine itself: a terminal line asks a house that holds the store, and opens none. */
-const HEAVY = /lararium-node\/dist\/src\/(index|sealed-acts|store-door-verbs|custody-holder|ward-credential|open-node-vessel)\.js$|\/@automerge\//;
+const HEAVY = /lararium-node\/dist\/src\/(index|sealed-acts|store-door-verbs|custody-holder|ward-credential|open-node-vessel)\.js$|lararium-tw5\/dist\/index\.js$|\/@automerge\//;
 
 describe("the one client entry", () => {
-  it("loads neither the node package index nor a module that boots the engine", () => {
+  // THE DISPATCHER LOADS NO COMMAND: a mistyped word hears its answer before any command's code, or the wiki engine, reaches the terminal.
+  it.each([["the client entry", ENTRY], ["the dispatcher", DISPATCHER]])("%s loads neither a package index nor a module that boots the engine", (_name, entry) => {
     const script = `
       const { registerHooks } = require("node:module");
       const seen = [];
       registerHooks({ load(url, context, next) { seen.push(url); return next(url, context); } });
-      import(${JSON.stringify(ENTRY)}).then(() => process.stdout.write(JSON.stringify(seen)));
+      import(${JSON.stringify(entry)}).then(() => process.stdout.write(JSON.stringify(seen)));
     `;
     const loaded = JSON.parse(execFileSync(process.execPath, ["-e", script], { cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8" })) as string[];
-    expect(loaded).toContain(ENTRY);
+    expect(loaded).toContain(entry);
     expect(loaded.filter((url) => HEAVY.test(url))).toEqual([]);
   }, 30_000);
 });

@@ -38,6 +38,7 @@ import { helpLines } from "../command-help.js";
 import { stdout } from "node:process";
 import { cmdWikiRender } from "./wiki-render.js";
 import type { ParsedArgs } from "../parse-args.js";
+import type { WIKI_VERBS } from "../door-verbs.js";
 
 type WikiSubcommand = (args: ParsedArgs) => Promise<number>;
 
@@ -770,7 +771,7 @@ export function wikiStatusLines(out: Record<string, unknown>, consented: readonl
 }
 
 /** The wiki door's verbs, each to its handler; each verb's words ride its carrier (`lares help wiki <verb>`). */
-const SUBCOMMANDS: Readonly<Record<string, WikiSubcommand>> = {
+const SUBCOMMANDS: Readonly<Record<Exclude<(typeof WIKI_VERBS)[number], "help">, WikiSubcommand>> = {
   "init":         (a) => cmdWikiInit(a),
   "retire":       (a) => cmdWikiRetire(a),
   "share":        cmdShare("wiki"),
@@ -788,8 +789,6 @@ const SUBCOMMANDS: Readonly<Record<string, WikiSubcommand>> = {
   "status":       cmdWikiStatus,
 };
 
-/** Every verb the wiki door answers; `help` prints the door's carriers. */
-export const WIKI_VERBS: readonly string[] = ["help", ...Object.keys(SUBCOMMANDS)];
 
 export async function cmdWiki(args: ParsedArgs): Promise<number> {
   const verb = args.positional[0];
@@ -797,7 +796,7 @@ export async function cmdWiki(args: ParsedArgs): Promise<number> {
     for (const line of helpLines("wiki")) console.log(line);
     return verb ? 0 : 2;
   }
-  const entry = SUBCOMMANDS[verb];
+  const entry = (SUBCOMMANDS as Readonly<Record<string, WikiSubcommand | undefined>>)[verb];
   if (!entry) {
     console.error(`lares wiki: unknown verb "${verb}"`);
     for (const line of helpLines("wiki")) console.error(line);

@@ -58,6 +58,7 @@ import { summaryOutput } from "../verb-result.js";
 
 import { cmdFloor } from "./floor.js";
 import { cmdHearthRoster } from "./hearth-roster.js";
+import type { VESSEL_SUBS } from "../door-verbs.js";
 
 type Sub = (args: ParsedArgs) => Promise<number>;
 
@@ -132,7 +133,7 @@ async function runRite(args: ParsedArgs): Promise<number> {
 export const VESSEL_CENSUS_ROUTE = (args: ParsedArgs): "docs" | "stop" => (args.flags["docs"] === true ? "docs" : "stop");
 
 /** The door's map. Every entry names a primitive, a read, or the one composed sub-door. */
-const SUBS: Readonly<Record<string, { readonly run: Sub }>> = {
+const SUBS: Readonly<Record<(typeof VESSEL_SUBS)[number], { readonly run: Sub }>> = {
   unbound: { run: async () => {
     const result = await runVerb("unbound-docs", {}, await vesselDid());
     if (result.status === "error") { console.error(result.errorMessage ?? "daemon refused the read"); return 2; }
@@ -207,7 +208,7 @@ function printVesselHelp(): void {
 export async function cmdVessel(args: ParsedArgs): Promise<number> {
   const sub = args.positional[0];
   if (!sub || sub === "help") { printVesselHelp(); return 0; }
-  const entry = SUBS[sub];
+  const entry = (SUBS as Readonly<Record<string, { readonly run: Sub } | undefined>>)[sub];
   if (!entry) {
     console.error(`lares vessel: unknown sub-door "${sub}"\n`);
     printVesselHelp();
@@ -216,5 +217,3 @@ export async function cmdVessel(args: ParsedArgs): Promise<number> {
   return entry.run(args);
 }
 
-/** The sub-door names, for the surfaces that mirror this table rather than keeping their own. */
-export const VESSEL_SUBS: readonly string[] = Object.keys(SUBS);

@@ -25,6 +25,7 @@ import { helpLines } from "../command-help.js";
 import { storeVerb, storeFailure } from "../store-door.js";
 import { partialOutOrRefuse, writePartialFile } from "./partial-file.js";
 import type { ParsedArgs } from "../parse-args.js";
+import { NEXUS_APPROVE_VERBS } from "../door-verbs.js";
 
 const refuse = (msg: string): Error => new PromoteError(msg);
 const verdictLine = (v: PromotionApprovalVerdict): string =>
@@ -35,8 +36,6 @@ function readApproval(path: string): unknown {
   try { return JSON.parse(readFileSync(path, "utf8")); } catch { throw new PromoteError(`cannot read ${path} as an approval file`); }
 }
 
-/** Every verb `lares nexus approve` answers. */
-export const NEXUS_APPROVE_VERBS = ["open", "sign", "check"] as const;
 
 export async function cmdPromote(args: ParsedArgs): Promise<number> {
   const sub = args.positional[1];

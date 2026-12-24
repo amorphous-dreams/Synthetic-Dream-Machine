@@ -33,6 +33,7 @@ import { emit, exitFor, refuseUsage, wantsJson } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { tableCovers } from "../verb-table.js";
+import { VAULT_VERBS } from "../door-verbs.js";
 
 function usage(args: ParsedArgs, typed?: string): number {
   return refuseUsage(args, "vault", helpLines("vault"), typed ? `unknown sub-verb "${typed}"` : undefined);
@@ -55,8 +56,6 @@ const RELATION_LINE =
   "rotation never repairs the loss of a relation carrier: a relation secret derives from no house key, so only the " +
   "other party can re-issue it. Back the carrier itself up.";
 
-/** Every verb the vault door answers. */
-export const VAULT_VERBS = ["status", "lock", "bind", "unbind", "backup", "restore", "recard"] as const;
 
 export async function cmdVault(given: ParsedArgs): Promise<number> {
   const sub = given.positional[0];

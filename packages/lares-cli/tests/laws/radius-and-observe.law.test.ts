@@ -20,8 +20,8 @@ import { Ledger, read, tend, type Item } from "../../src/reality-tunnel/engine.j
 import { CARRIER, declared, homeItems, repoItems } from "../../src/reality-tunnel/catalog.js";
 import { readLoads, verifyLoads } from "../../src/reality-tunnel/verify.js";
 import { loadLogPath } from "../../src/reality-tunnel/places.js";
-import { VESSEL_SUBS } from "../../src/commands/vessel.js";
-import { TUNNEL_VERBS } from "../../src/commands/tunnel-door.js";
+import { VESSEL_SUBS } from "../../src/door-verbs.js";
+import { TUNNEL_VERBS } from "../../src/door-verbs.js";
 import { freshBuildGate, type FreshBuildDeps } from "../../src/build-freshness.js";
 import type { ParsedArgs } from "../../src/parse-args.js";
 import { door } from "./harness.js";

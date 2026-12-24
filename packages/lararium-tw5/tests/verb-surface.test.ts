@@ -10,7 +10,8 @@
  * the vessel actually COMPOSED, so capability-degradation reaches the surface with no allowlist to maintain.
  */
 import { describe, test, expect } from "vitest";
-import { VerbTable, VERB_SURFACE, type VerbSpec } from "../src/verb-dispatcher.js";
+import { VerbTable, type VerbSpec } from "../src/verb-dispatcher.js";
+import { VERB_SURFACE } from "../src/verb-surface.js";
 
 const noop = async () => ({});
 const spec = (over: Partial<VerbSpec> = {}): VerbSpec =>

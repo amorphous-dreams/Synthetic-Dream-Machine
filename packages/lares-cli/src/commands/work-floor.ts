@@ -17,8 +17,6 @@ import type { ParsedArgs } from "../parse-args.js";
 /** The checkout this CLI runs from: a `ref=` bench adds its worktree there and provisions it with the floor's own tool. */
 const CHECKOUT = repoRoot;
 
-/** The verbs the floor door answers: the ledger it reads, a run it admits and meters, a stop of a held run. */
-export const FLOOR_VERBS = ["ledger", "run", "stop"] as const;
 
 export async function cmdWorkFloor(args: ParsedArgs): Promise<number> {
   let line;

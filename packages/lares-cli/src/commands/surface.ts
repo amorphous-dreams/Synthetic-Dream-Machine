@@ -69,6 +69,7 @@ import { tableCovers } from "../verb-table.js";
 import { vesselDid } from "../env.js";
 import { askShore, readShoreList } from "../shore-core.js";
 import { settlementPreview } from "./shore-settlement.js";
+import { SURFACE_VERBS } from "../door-verbs.js";
 
 // ── the doors ───────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -525,8 +526,6 @@ export function surfaceCommit(root: string, tree: SyncedTree, seam: string = HAN
 
 // ── the command ────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Every verb the surface door answers. */
-export const SURFACE_VERBS = ["init", "check", "open", "commit", "face"] as const;
 const SUB_DOORS = SURFACE_VERBS;
 
 /** The face the house resolves and the pet name it wears: the one line the host asks the vessel. */

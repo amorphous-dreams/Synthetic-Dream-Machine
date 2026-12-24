@@ -29,6 +29,7 @@ import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { sealedActVia } from "../sealed-act-door.js";
 import type { ParsedArgs } from "../parse-args.js";
+import { HOST_VERBS } from "../door-verbs.js";
 
 /** Run a host act on the custody door; the door's own refusal comes back as a `HostRefusal`, on either path. */
 async function hostDoor(act: "host.state" | "host.roll" | "host.invite", args: Record<string, unknown> = {}): Promise<{ output: Record<string, unknown>; via: string }> {
@@ -54,8 +55,6 @@ function refuse(args: ParsedArgs, verb: string, err: unknown): number {
   return exitFor(code);
 }
 
-/** Every verb the host door answers (bare, it reads the host's state). */
-export const HOST_VERBS = ["roll", "invite"] as const;
 
 export async function cmdHost(args: ParsedArgs): Promise<number> {
   const sub = args.positional[0];

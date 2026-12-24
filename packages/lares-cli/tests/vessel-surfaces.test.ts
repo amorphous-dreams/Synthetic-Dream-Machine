@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dispatch } from "../src/bin/lares.js";
-import { VESSEL_SUBS } from "../src/commands/vessel.js";
+import { VESSEL_SUBS } from "../src/door-verbs.js";
 import { cmdVessel } from "../src/commands/vessel.js";
 import { cmdRiteRefresh } from "../src/commands/scripted.js";
 

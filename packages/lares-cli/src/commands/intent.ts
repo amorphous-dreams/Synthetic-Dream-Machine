@@ -3,9 +3,8 @@ import type { ParsedArgs } from "../parse-args.js";
 import { helpLines } from "../command-help.js";
 import { refuseUsage } from "../render.js";
 import { storeVerb, StoreDoorRefusal } from "../store-door.js";
+import { INTENT_VERBS } from "../door-verbs.js";
 
-/** Every verb the intent door answers. */
-export const INTENT_VERBS = ["issue", "show", "ask", "answer", "claim", "takeover", "release", "cancel", "supersede", "release-root", "delegate", "delegate-revoke", "delegations", "keeper-cosign"] as const;
 const acts: ReadonlySet<string> = new Set(INTENT_VERBS);
 function faceOf(args: ParsedArgs): { face?: number } {
   const raw = args.options["face"];

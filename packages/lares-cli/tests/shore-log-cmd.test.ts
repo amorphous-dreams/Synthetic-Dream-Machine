@@ -19,7 +19,8 @@ vi.mock("../src/commands/door-call.js", async (importOriginal) => ({
 }));
 
 const { cmdShoreLog, readFlatShoreLog, selectShoreLog, shoreLogFilter, shoreLogQuery } = await import("../src/commands/shore-log.js");
-const { shoreArgs, SHORE_ACTS } = await import("../src/commands/shore.js");
+const { shoreArgs } = await import("../src/commands/shore.js");
+const { SHORE_ACTS } = await import("../src/door-verbs.js");
 
 const parsed = (positional: string[], options: Record<string, string> = {}, flags: Record<string, boolean> = {}): ParsedArgs =>
   ({ positional, options, flags }) as unknown as ParsedArgs;

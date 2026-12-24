@@ -56,6 +56,7 @@ import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { cmdRaiseSign } from "./raise.js";
 import { tableCovers } from "../verb-table.js";
+import { PERSONA_VERBS } from "../door-verbs.js";
 
 class UsageError extends Error {}
 
@@ -101,11 +102,6 @@ export function parseIndex(raw: string | undefined, env: NodeJS.ProcessEnv = pro
   return n;
 }
 
-/** Every verb the persona door answers; `recovery-contact` names its own. */
-export const PERSONA_VERBS = {
-  new: null, list: null, sync: null, reissue: null, lease: null,
-  "recovery-contact": ["offer", "show", "enrol", "view"], provisional: null, confirm: null, view: null, "raise-sign": null,
-} as const;
 type PersonaVerb = keyof typeof PERSONA_VERBS;
 
 export async function cmdPersona(args: ParsedArgs): Promise<number> {

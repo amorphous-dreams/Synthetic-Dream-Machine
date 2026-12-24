@@ -51,7 +51,8 @@ vi.mock("../src/env.js", async (orig) => ({
 
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { cmdCall, callPlan, type CallSources } from "../src/commands/call.js";
-import { actArgsOf, surfaceCommitHostDoor } from "../src/commands/act.js";
+import { actArgsOf } from "../src/commands/act.js";
+import { surfaceCommitHostDoor } from "../src/host-doors.js";
 import { DoorUsage } from "../src/commands/door-call.js";
 import { cmdWiki, wikiParsePlan, wikiRenderPlan } from "../src/commands/wiki.js";
 import { cmdKahua } from "../src/commands/kahua.js";

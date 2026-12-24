@@ -29,7 +29,7 @@ import { join, dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { builtRoot, repoRoot } from "@lararium/mesh/node";
 import { udsAlive } from "./local-connector.js";
-import { VESSEL_SUBS } from "./commands/vessel.js";
+import { VESSEL_SUBS } from "./door-verbs.js";
 import type { ParsedArgs } from "./parse-args.js";
 
 /**

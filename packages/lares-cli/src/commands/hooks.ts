@@ -17,6 +17,7 @@ import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { tableCovers } from "../verb-table.js";
+import { HOOKS_VERBS } from "../door-verbs.js";
 
 function cmdPause(args: ParsedArgs): number {
   const reason = args.options["reason"] ?? "manual";
@@ -71,8 +72,6 @@ function printHelp(): void {
   console.log(`\nMarker file: ${hookPauseMarkerPath()}`);
 }
 
-/** Every verb the hooks door answers. */
-export const HOOKS_VERBS = ["help", "pause", "resume", "status"] as const;
 
 export async function cmdHooks(args: ParsedArgs): Promise<number> {
   const verb = args.positional[0];
