@@ -5,11 +5,8 @@
  * every write replaces a field whole, and nothing in the house edits a value at character grain. A plain
  * string handed to Automerge rests as a Text object, one operation per character, and every peer that
  * receives the document pays that cost again; an immutable scalar rests as one operation per field.
- * ONE FIELD STEPS OUT (island-hunt): a record's BODY (`text`, a register's or a draft's) rests as a scalar, and
- * earns Automerge text only where a hand edits it in place below the earned-text line (`stored-record.ts`
- * `EARNED_TEXT_LINE`); every later write to a text body lands through `updateText`. An append-only body (a stream,
- * a ledger, a msg log) rests as scalar writes, so it holds no per-character history an engine pays for at every
- * load. Both forms read the same through this door.
+ * ONE FIELD STEPS OUT: a DRAFT's `text` rests as characters, so two hands on one draft merge (`stored-record.ts`). A standing
+ * tiddler's text stays whole, whatever edits it. Both forms read the same through this door.
  *
  * Automerge hands an immutable scalar back as a wrapper object, never as a string. So a document's
  * record never reads directly: `plainRecord` · `plainField` · `plainValue` · `plainEntries` unwrap it on
