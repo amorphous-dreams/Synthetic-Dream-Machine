@@ -47,7 +47,8 @@ describe("the keel boots the wiki island's body beside the daemon", () => {
     };
     const pool: PrimaryMountPool = {
       prewarmWiki: (id) => { seen.push(`prewarm ${id}`); prewarmed(); },
-      mountWiki: async (id) => { seen.push(`mount ${id}`); },
+      mountWiki: async (id) => { seen.push(`mount ${id}`); return "mounted" as const; },
+      replaceSpec: async () => "same",
     };
     const o: VesselOrchestration<PrimaryMountPool> = {
       keel: {} as never,
