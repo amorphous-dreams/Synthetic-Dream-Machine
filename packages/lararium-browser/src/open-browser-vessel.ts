@@ -74,6 +74,7 @@ import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/pers
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { vesselOnlyBook } from "@lararium/mesh/vessel-only-book";
 import { islandPeersOf, wikiIslandPeersOf } from "@lararium/mesh/island-repo-door";
+import { vesselDocBags, wikiIslandReach } from "@lararium/mesh/wiki-island-reach";
 import { slugFromUri, recipeHostFacets } from "@lararium/mesh/wiki-recipe";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { type WikiActivationCap, activationRefusal } from "@lararium/mesh/wiki-activation";
@@ -850,6 +851,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   let houseIslands: { has(peerId: string): boolean } = new Set<string>();
   // The wiki islands among them (the pool marks each): they render pages and receive no custody document.
   let wikiIslands: { has(peerId: string): boolean } = new Set<string>();
+  let wikiReach: ReturnType<typeof wikiIslandReach> = () => undefined;
   let   fedGate: FederationGate | null = null;
   /** The public boards and the admitted hearth canon alone (`hearthCrossingOf().clearShelf`): what the clear-name roster reads. */
   let   clearShelf: FederationGate | null = null;
@@ -1082,7 +1084,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       gate: () => siblingGate,
       // THE DYAD'S SHADOW (kapae#/reach): a sibling whose device the fleet root set aside reaches nothing.
       aside: (peerId) => siblingAside(peerId),
-    }, { has: (id) => vesselOnly.has(id) || secretHomes.has(id) }, { has: (peerId) => houseIslands.has(peerId) }, { has: (peerId) => wikiIslands.has(peerId) }, { has: (id) => deviceDocs.floorWiki(id) }, hearthDaemonDocs),
+    }, { has: (id) => vesselOnly.has(id) || secretHomes.has(id) }, { has: (peerId) => houseIslands.has(peerId) }, { has: (peerId) => wikiIslands.has(peerId), reach: (peerId, documentId) => wikiReach(peerId, documentId) }, { has: (id) => deviceDocs.floorWiki(id) }, hearthDaemonDocs),
   });
   // A SEALED BAG MOUNTS NO WRITABLE FALLBACK (`seatSealedRest`): every `waitHandle` over this Repo holds a sealed document
   // read-only over its own id until its keyed load opens it. This browser keeps no quarantine door: a load refused on
@@ -1124,6 +1126,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   };
   houseIslands = islandPeersOf(repo);
   wikiIslands = wikiIslandPeersOf(repo);
+  // ONE REACH WITH THE NODE (`wikiIslandReach`): over the mounts this Repo marked and the names this vessel's books hold.
+  wikiReach = wikiIslandReach({
+    mountOf: (peerId) => wikiIslandPeersOf(repo).mountOf(peerId), proven: (peerId) => houseIslands.has(peerId),
+    bagOf: vesselDocBags({ slotDocs: slotDocsNamed, catalog: () => sealedCells.catalog(), named: () => [[DAEMON_BAG_ID, sealedCells.mounted(DAEMON_BAG_ID)]] }),
+  });
   // THE FLOOR'S REGISTRY rests in the place's daemon document (`device-daemon-docs` `readFloor`): each record files a floor
   // document under the floor's rest key and keeps it on this vessel, with no control document standing.
   const floorWatched = new Set<string>();
@@ -3233,7 +3240,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
  * A SIBLING — a peer the sibling channel proved — never reads as a house member: `siblings` hands it to the
  * sibling gate, the ring's sibling path, and nothing else reaches it.
  */
-export function browserShareConfig(relayPeers: ReadonlySet<string>, fedGateOf: () => FederationGate | null, siblings?: SiblingShare | null, vesselOnly?: { has(id: string): boolean }, islands?: { has(id: string): boolean }, wikiIslands?: { has(id: string): boolean }, floorWiki?: { has(id: string): boolean }, hearthDaemon?: { has(id: string): boolean }) {
+export function browserShareConfig(relayPeers: ReadonlySet<string>, fedGateOf: () => FederationGate | null, siblings?: SiblingShare | null, vesselOnly?: { has(id: string): boolean }, islands?: { has(id: string): boolean }, wikiIslands?: { has(id: string): boolean; reach?: ReturnType<typeof wikiIslandReach> }, floorWiki?: { has(id: string): boolean }, hearthDaemon?: { has(id: string): boolean }) {
   // `siblings.aside` carries the dyad's shadow: mesh's one law reads it ahead of the sibling gate.
   // VESSEL-ONLY DOCUMENTS (the secret home, the control document and what it names) reach only this vessel's own DAEMON
   // island: a wiki island renders pages and never needs a custody document, so it never receives one (`wikiIslands`).
@@ -3242,7 +3249,10 @@ export function browserShareConfig(relayPeers: ReadonlySet<string>, fedGateOf: (
   // THE HEARTH'S DAEMON WORKING DOCUMENT (`hearthDaemon`, road line `L4f`) alone reaches a relay peer: the own-hearth crossing
   // opened it off the worn face's signed log, this vessel's control record names it as the face's working slot, and the
   // crossing's gate decides it like any plane that crossing opened. A sibling and a wiki island still read none of it.
+  // THE WIKI ISLAND'S REACH reads first (`reach`), for a peer neither carrier claims: what the island's mount names, and no other wiki's.
   return shareConfigOf(async (peerId, documentId) => {
+    const reached = relayPeers.has(peerId) || siblings?.isSibling(peerId) ? undefined : wikiIslands?.reach?.(peerId, documentId);
+    if (reached !== undefined) return reached;
     if (documentId && hearthDaemon?.has(documentId) && relayPeers.has(peerId) && !siblings?.isSibling(peerId)) return federationShareDecision(relayPeers, fedGateOf(), peerId, documentId, siblings ?? null);
     if (documentId && vesselOnly?.has(documentId)) return !relayPeers.has(peerId) && !siblings?.isSibling(peerId) && !!islands?.has(peerId) && (!wikiIslands?.has(peerId) || !!floorWiki?.has(documentId));
     return federationShareDecision(relayPeers, fedGateOf(), peerId, documentId, siblings ?? null);

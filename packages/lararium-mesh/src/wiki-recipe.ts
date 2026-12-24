@@ -689,7 +689,8 @@ export const hatOfWikiId = (wikiId: string): number | null => { const read = HAT
 
 /** What a hat's mount carries of its own, where every other mount reads the worn face's: its folder grants, and the name its drafts wear. */
 export interface HatMount {
-  readonly diskMirrors: readonly { bagId: string; mirrorRoot: string; scope: string; titlePaths?: boolean; tempLayer?: boolean }[];
+  /** The folders this hat's island writes, where the vessel holds a disk. Absent: it writes none. */
+  readonly diskMirrors?: readonly { bagId: string; mirrorRoot: string; scope: string; titlePaths?: boolean; tempLayer?: boolean }[];
   readonly hearth: string | null;
 }
 

@@ -1150,7 +1150,7 @@ export class VesselIslandPoolCore {
     // EVERY ISLAND THIS POOL SPAWNS HOLDS AN EPHEMERAL REPLICA: no storage rides its manifest, on any platform. The
     // vessel's Repo rests every document once (single-owner law), and the island relays through it. A session island
     // carries no disk mirror either.
-    const diskMirrors = plan.surface ? [] : plan.hat ? plan.hat.diskMirrors : resolveDiskMirrors(this._diskMirrorGrant, plan.recipe.mirrorBags, plan.recipe.wikiSlug);
+    const diskMirrors = plan.surface ? [] : plan.hat ? (plan.hat.diskMirrors ?? []) : resolveDiskMirrors(this._diskMirrorGrant, plan.recipe.mirrorBags, plan.recipe.wikiSlug);
 
     const manifestMsg = mkManifest(
       plan.wikiUri, syncPort, plan.recipe, plan.grants, plan.coreHash,

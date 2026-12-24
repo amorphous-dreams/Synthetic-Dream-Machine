@@ -12,6 +12,8 @@
  */
 import { describe, expect, test } from "vitest";
 import { generateAutomergeUrl, parseAutomergeUrl } from "@automerge/automerge-repo";
+import { vesselDocBags, wikiIslandReach } from "@lararium/mesh/wiki-island-reach";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { browserShareConfig } from "../src/open-browser-vessel.js";
 
 const SOURCES = import.meta.glob(["../../lararium-mesh/src/vessel-island-pool-core.ts", "../src/open-browser-vessel.ts", "../../lararium-node/src/open-node-vessel.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
@@ -28,6 +30,20 @@ describe("a wiki island holds no custody document", () => {
       expect(await hook("daemon" as never, secret as never), "CONTROL: the daemon island syncs it").toBe(true);
       expect(await hook("relay" as never, secret as never), "CONTROL: a relay peer never does").toBe(false);
       expect(await hook("wiki" as never, page as never), "CONTROL: a page document still reaches the wiki island").toBe(true);
+    }
+  });
+
+  test("W2 — RED: another wiki's layer never reaches a wiki island, and a hat's own device layer reaches that hat's island alone; no carrier borrows the reach", async () => {
+    const mine = docId(), other = docId(), personal = wikiSlotUri("daemon", "personal"), notes = docId();
+    const slotDocs = new Map([[personal, new Set([mine, other])], [wikiSlotUri("notes", "working"), new Set([notes])]]);
+    const reach = wikiIslandReach({ bagOf: vesselDocBags({ slotDocs }), proven: (p) => p === "hat", mountOf: (p) => p === "daemon" ? null : { slug: "daemon", bags: [personal], own: new Set([mine]) } });
+    const config = browserShareConfig(new Set(["relay"]), () => null, null, { has: (id) => id === mine || id === other }, { has: (p) => p !== "relay" }, { has: (p) => p !== "daemon", reach });
+    for (const hook of [config.announce, config.access]) {
+      const reads = (peer: string) => Promise.all([mine, other, notes].map((id) => hook(peer as never, id as never)));
+      expect(await reads("hat")).toEqual([true, false, false]);
+      expect(await reads("unproven"), "a peer the house never proved").toEqual([false, false, false]);
+      expect(await reads("daemon"), "CONTROL").toEqual([true, true, true]);
+      expect((await reads("relay")).slice(0, 2), "a relay peer reads its own lane").toEqual([false, false]);
     }
   });
 

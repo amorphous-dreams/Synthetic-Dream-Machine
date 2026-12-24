@@ -49,6 +49,29 @@ export function wikiIslandWithholds(mount: WikiIslandMount, bagId: string | null
 }
 
 /**
+ * ONE REACH FOR EVERY VESSEL: what a wiki island may receive, read ahead of the vessel's other lanes. Each vessel's share verdict
+ * asks it, over the mounts its own Repo marked and the names its own books hold.
+ *
+ * `true`: the document belongs to the hat this island serves. A hat's daemon layers stay on their device, so the vessel's
+ * device-only lane refuses them to every wiki island; this answer lets each reach the one island that mounts it, and only where
+ * the house proved that peer its own. `false`: the mount does not name it. `undefined`: the vessel's other lanes decide.
+ */
+export function wikiIslandReach(input: {
+  readonly mountOf: (peerId: string) => WikiIslandMount | null;
+  readonly bagOf: (documentId: string) => string | null;
+  /** The house proved this peer one of its own in-process islands. */
+  readonly proven: (peerId: string) => boolean;
+}): (peerId: string, documentId: string | undefined) => boolean | undefined {
+  return (peerId, documentId) => {
+    if (documentId === undefined) return undefined;
+    const mount = input.mountOf(peerId);
+    if (mount === null) return undefined;
+    if (mount.own?.has(documentId)) return input.proven(peerId);
+    return wikiIslandWithholds(mount, input.bagOf(documentId), documentId) ? false : undefined;
+  };
+}
+
+/**
  * The bag the vessel files a document under, by every name it holds: the slot documents its resolvers named, each further
  * pair the vessel names (`named`: its mounted layers), and the catalog's tiddlers. Null: the vessel files it under no bag.
  */
