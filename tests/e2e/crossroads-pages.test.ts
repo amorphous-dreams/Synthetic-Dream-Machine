@@ -37,12 +37,14 @@ function olderSeed(root: string): void {
 }
 
 describe.skipIf(process.env["LAR_TARGET"] === "live")("the crossroads wiki", () => {
-  let pair: StagedJoinee, A: LarInstance, priorHome: string | undefined;
+  let pair: StagedJoinee, A: LarInstance, priorHome: string | undefined, priorGenesis: string | undefined;
   let door: { unlockTestCustody: (root: string, act?: string, face?: number) => Promise<Record<string, unknown> | null> };
   const wear = async (face: number): Promise<void> => { expect((await door.unlockTestCustody(A.root, "unlock", face))?.["wears"]).toBe(face); };
 
   beforeAll(async () => {
     priorHome = process.env["HOME"];
+    priorGenesis = process.env["LAR_GENESIS"];
+    delete process.env["LAR_GENESIS"];   // a named seed outranks the one this house carries
     process.env["HOME"] = join(mkdtempSync(join(stageDir(), "crossroads-home-")), "home");
     mkdirSync(process.env["HOME"], { recursive: true });
     pair = await openStagedJoinee({ tag: "crossroads", facesA: ["engineer"], seedA: olderSeed, afterA: async (a) => {
@@ -52,7 +54,12 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("the crossroads wiki", () 
     A = pair.A;
     door = await import(DOOR) as typeof door;
   }, 600_000);
-  afterAll(async () => { await pair?.stop(); if (priorHome === undefined) delete process.env["HOME"]; else process.env["HOME"] = priorHome; }, 120_000);
+  afterAll(async () => { await pair?.stop(); if (priorHome === undefined) delete process.env["HOME"]; else process.env["HOME"] = priorHome; if (priorGenesis !== undefined) process.env["LAR_GENESIS"] = priorGenesis; }, 120_000);
+
+  test("the founding wrote neither wiki into its floor", async () => {
+    const held = await A.cli(["get", "filter=[prefix[lar:///ha.ka.ba/bags/floor/recipes/]]", "json=true"]);
+    expect((held.json?.["data"] as { titles?: string[] } | undefined)?.titles, said(held)).toEqual(["lar:///ha.ka.ba/bags/floor/recipes/lararium"]);
+  }, 60_000);
 
   // FIRST, while the link the join dialed still stands: wearing a face re-stands the vessel and drops it.
   test("C4 a second vessel of the Nexus opens the same pages, both ways", async () => {
