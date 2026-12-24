@@ -12,7 +12,7 @@ import { WAVE } from "./kilo.js";
 import type { IslandCap } from "./island-caps.js";
 import { KILO_POINTER } from "./kilo-place.js";
 import { forgeTrunk, trunkFactTitle, isBenchSlot, sameSeat, seatOfFields, type ForgeRepo } from "@lararium/mesh/config-defaults";
-import { HOUSE_FACT, trunkOf } from "./vulcan-pass.js";
+import { HOUSE_FACT, TRUNK_FACTS, trunkOf } from "./vulcan-pass.js";
 import { CREST, READYING, crestDoors, gateDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki, type TalosWiki } from "./talos-pass.js";
 import { GitNalu } from "./talos-gates.js";
 import { crestLands } from "./talos-burn.js";
@@ -143,7 +143,7 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
       crestLands(burnView, moved);
     }
     for (const [key, gate] of seats) {
-      if (titles.includes(`$:/state/lares/vulcan/trunk/${key}`)) gate.trunkMoved();
+      if (titles.includes(`${TRUNK_FACTS}${key}`)) gate.trunkMoved();
     }
     if (titles.some((t) => t.startsWith(RUN))) ciPass(view);
     // a bench slot moving judges again (a head set aside withdraws from its gates), as a seat's readying record resting does
@@ -157,26 +157,26 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
 
 /**
  * The talos pass wakes by the wiki's own kilo pointer, never its slug (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo):
- * while the pointer names the `talos` pass the wiki hears the run facts it holds, fed to one gate per (forge, repo) the run
+ * while the pointer names the `talos` pass and a hand's trunk fact rests here, the wiki hears the run facts it holds, fed to one gate per (forge, repo) the run
  * facts name; the pointer dropping the pass closes them. Each ready crest lands as a msg the land hand answers (the crest road).
  * Answers the leave.
  *
- * ONE HEARING PER WIKI: the wiki's door engine alone calls this (wiki-engine.ts `composeWikiEngine`), since the hands' `$:/state` facts
- * (the trunk, the readying walk, the house) land in that engine's memory and reach no pooled island. An island that heard too stood a
- * second set of gates, blind to those facts, and asked every head again under another crest id.
+ * ONE HEARING PER WIKI: the hands' `$:/state` facts (the trunk, the readying walk, the house) rest in the memory of the one engine the
+ * doors answer from and cross to no other, so the trunk fact names the engine that hears. The same wiki standing in another vessel, or
+ * open in a browser, holds the pointer and no trunk fact, and stands no second set of gates to ask every head again.
  */
 export function hearRunsWhileNamed(wiki: RunWiki): () => void {
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
   let leave: (() => void) | null = null;
   const check = (): void => {
-    const wakes = talosWakes(view);
+    const wakes = talosWakes(view) && view.titles(TRUNK_FACTS).length > 0;
     if (wakes && leave === null) {
       const crests = crestDoors(view);
       leave = hearRuns(wiki, (at) => talosGates(at, crests, view), crests);
     }
     else if (!wakes && leave !== null) { leave(); leave = null; }
   };
-  const hear = (changes: Record<string, unknown>): void => { if (KILO_POINTER in changes) check(); };
+  const hear = (changes: Record<string, unknown>): void => { if (Object.keys(changes).some((t) => t === KILO_POINTER || t.startsWith(TRUNK_FACTS))) check(); };
   wiki.addEventListener("change", hear);
   check();
   return () => { wiki.removeEventListener("change", hear); leave?.(); leave = null; };
@@ -184,7 +184,7 @@ export function hearRunsWhileNamed(wiki: RunWiki): () => void {
 
 /**
  * The vessel's herm grant picks the side. The herm island lands waves and asks once for the latest; every other island
- * stands its own port, and hears no run (`hearRunsWhileNamed`). The herm stands none: a wave of its own landing would move the
+ * stands its own port, and hears its wiki's runs (`hearRunsWhileNamed`). The herm stands none: a wave of its own landing would move the
  * road that reports it.
  */
 export function hasWaveShore(open: () => WaveChannel = openWaveChannel): IslandCap {
@@ -195,7 +195,8 @@ export function hasWaveShore(open: () => WaveChannel = openWaveChannel): IslandC
       if (!ctx.floorJudge) {
         const shore = islandWaveShore(open());
         const leave = standIslandPort(underRoad(shore.port, () => ctx.recipe?.wikiSlug ?? ctx.wikiUri));
-        return () => { leave(); shore.close(); };
+        const unhear = wiki ? hearRunsWhileNamed(wiki) : () => {};
+        return () => { unhear(); leave(); shore.close(); };
       }
       if (!wiki) return;
       return landWaves(wiki, open());
