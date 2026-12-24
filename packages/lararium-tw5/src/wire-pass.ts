@@ -113,19 +113,23 @@ export interface WireCross { readonly spaceOf: SpaceOf; readonly here?: () => st
  * hears the put as its own wave, and its answer home lays `crossed`. Answers the titles it wrote.
  */
 export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFrom">, uri: string, cross?: WireCross): string[] {
+  // Most pages wire nothing: the bindings answer first, and the source's words hash only where a wire asks for its head.
+  const bindings = graph.bindingsFrom(uri);
+  if (bindings.length === 0) return [];
   const source = wiki.fields(uri);
   if (!source) return [];
-  const head = sourceHead(source);
+  let hashed: string | undefined;
+  const head = (): string => hashed ??= sourceHead(source);
   const realm = realmOfRecord(source);
   const written: string[] = [];
-  for (const b of graph.bindingsFrom(uri)) {
+  for (const b of bindings) {
     if (b.toUri === uri) continue;
     const crossing = crossingOf(b.toUri, realm);
     const to = crossing?.local ?? b.toUri;
     const title = papaloheMsgTitle({ ...b, toUri: to });
     if (title === uri) continue;
     // A one-shot drop's head is the drop itself: one msg per (msg-from, caused-by, msg-to), and a msg standing there stands.
-    const cause = b.once ?? head;
+    const cause = b.once ?? head();
     const was = wiki.fields(title);
     if (was?.["caused-by"] === cause || (b.once !== undefined && was !== undefined)) continue;
     const msg: Record<string, unknown> = { ...(b.carry ?? {}), title, "msg-from": b.fromUri, "msg-to": to, listenable: b.listenable, subscribable: b.subscribable, "caused-by": cause,
