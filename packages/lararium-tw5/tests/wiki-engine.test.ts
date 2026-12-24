@@ -126,6 +126,21 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     await expect(makeTiddlerPutReactor(opts)({ recipe: TW5_DOCS_SLUG, title: "No", text: "no" }, ctx())).rejects.toMatchObject({ reason: TW5_DOCS_READ_ONLY });
   }, 60_000);
 
+  test("the herm serves the TW5 docs its stack carries to a face holding no cap on them, by title and by filter; a write there refuses, and a private layer of the same stack stays hidden", async () => {
+    const w = sharedWiki({ slug: "herm", standing: ["working", "personal"], canon: false });
+    seed(w.slots.get("working")!, { title: "Another hand's note", text: "private", tags: "[[Filter Operators]]" });
+    const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
+    const opts = { composite: null as never, tw5: null as never, wikis: engines };
+    const own = wikiSlotUri("herm", "personal");
+    const reader: VerbContext = { ...ctx(), cap: async (_want, bag) => (bag === own ? { ok: true } : { ok: false, reason: `no read on ${bag}` }) };
+    expect(await makeTiddlerGetReactor(opts)({ recipe: "herm", title: "backlinks Operator" }, reader)).toMatchObject({ tiddler: { fields: { caption: "backlinks" }, bag: TW5_DOCS_BAG } });
+    const { titles } = await makeWikiFilterReactor(opts)({ recipe: "herm", filter: "[tag[Filter Operators]]" }, reader);
+    expect(titles).toContain("backlinks Operator");
+    expect(titles).not.toContain("Another hand's note");
+    await expect(makeTiddlerGetReactor(opts)({ recipe: "herm", title: "Another hand's note" }, reader)).rejects.toThrow(/cap-denied/);
+    await expect(makeTiddlerPutReactor(opts)({ bag: TW5_DOCS_BAG, title: "backlinks Operator", text: "no" }, ctx())).rejects.toMatchObject({ reason: TW5_DOCS_READ_ONLY });
+  }, 60_000);
+
   test("C1 RED: the catalog answers at its own address: it lists what stands, hears a wiki made after, withholds every document id, and refuses a save by name", async () => {
     const w = sharedWiki({ recipe: false, standing: [], canon: false, writeSlot: null });
     const catalog = w.repo.create<LarDoc>(emptyLarDoc());

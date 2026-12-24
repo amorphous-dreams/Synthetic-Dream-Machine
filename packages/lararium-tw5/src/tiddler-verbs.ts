@@ -576,10 +576,13 @@ function refuseWithheld(title: string, verb: string, read = false): void {
   if (read ? withheldFromReads(title) : withheldFromDoor(title)) throw new VerbRefusal("tiddler-withheld", doorWithheldReason(title, verb));
 }
 
+/** A bag that rests public: the TW5 docs, which hold no house record, or a house canon bag the floor carries. No face needs a cap on it. */
+const openToAll = (opts: TiddlerVerbOptions, bag: string): boolean => isTw5DocsBag(bag) || (opts.floorCanon?.(bag) ?? null) !== null;
+
 /**
  * THE CALLER'S FACE DECIDES REACH. The door's own gate asks the face's read cap on the anchor's working bag. Past it, a
  * record names the bag that answered it (`$origin-bag`): the face reads that record where it holds a read on that bag,
- * where the bag's floor snapshot rests public, or where the bag names the daemon wiki's own device-local temp slot.
+ * where the bag rests public (`openToAll`), or where the bag names the daemon wiki's own device-local temp slot.
  * A record with no stamp belongs to the engine itself (a shadow, a boot tiddler). One ask per bag per verb.
  */
 async function reachOf(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"]): Promise<(bag: string | null) => Promise<boolean>> {
@@ -594,10 +597,10 @@ async function reachOf(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContex
       // A PASSING FAILURE IS NO "NO" (lar:///blank.names-its.cause): `bag not registered` says the bag's cap has not minted yet
       // (a rested house, a first mount), so the reach asks once more before it hides the bag; a real denial answers as it stood.
       known = (async () => {
-        if (wikiSlotKindOf(anchor.slug, bag) === "temp") return true;
+        if (wikiSlotKindOf(anchor.slug, bag) === "temp" || openToAll(opts, bag)) return true;
         let proof = await cap("read", bag);
         if (!proof.ok && proof.kind === "bag-not-registered") proof = await cap("read", bag);
-        return proof.ok || (opts.floorCanon?.(bag) ?? null) !== null;
+        return proof.ok;
       })();
       memo.set(bag, known);
     }
@@ -3786,13 +3789,13 @@ export const makeWikiStatusReactor = everyWiki("wiki-status", false, (opts: Tidd
       // CANON TAKES NO LANE WRITE: it mounts writable so a promotion (an ACTION verb) can land in it, and `defaultWritable: false` keeps
       // every put off it (`recipe-layer-model` #/the-recipe-stack). Status names it `promotion-only`, never a writable door.
       if (isCanonLayer(opts, slug, bag) && opts.composite.hasWritableBag(bag)) {
-        const read = isTw5DocsBag(bag) || (await ctx.cap("read", bag)).ok || (opts.floorCanon?.(bag) ?? null) !== null;
+        const read = openToAll(opts, bag) || (await ctx.cap("read", bag)).ok;
         layers.push({ bag, mounted: "promotion-only", read, write: false });
         continue;
       }
       const mounted = opts.composite.hasWritableBag(bag);
       // The TW5 docs library reads freely (`reachOf`), and its status says so.
-      const read = isTw5DocsBag(bag) || (await ctx.cap("read", bag)).ok || (opts.floorCanon?.(bag) ?? null) !== null || wikiSlotKindOf(slug, bag) === "temp";
+      const read = openToAll(opts, bag) || (await ctx.cap("read", bag)).ok || wikiSlotKindOf(slug, bag) === "temp";
       let write = false;
       let why: string | undefined;
       if (mounted) {
