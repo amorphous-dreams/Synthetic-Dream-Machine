@@ -12,7 +12,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { burn, callPourAnswer, enqueue, intentId, listOutbox, outboxDir, outboxOwed, OutboxUnseated, pourLine, POURING_ENV, unhold, withdraw, type OutboxEntry, type PourAnswer } from "../src/outbox.js";
-import { pour, pourLock, wikiOf } from "../src/outbox-pour.js";
+import { landsNothing, pour, pourLock, wikiOf } from "../src/outbox-pour.js";
 import { pourBeforeCall, pouredIntent } from "../src/outbox-live.js";
 import { cmdCall, queueCall, withdrawCall } from "../src/commands/call.js";
 import { flockOn } from "../src/kernel-lock.js";
@@ -187,6 +187,21 @@ describe("the pour: a landed entry burns, a refusal holds by name, a silent door
     const a = enqueue(putIntent("a"), { hand: "cli", why: "w" }).entry;
     enqueue(putIntent("b"), { hand: "cli", why: "w" });
     expect(enqueue(putIntent("a"), { hand: "cli", why: "w" }).entry.count).toBe(a.count);
+  });
+
+  it("a read never rests: an inbox or a preview queues nothing, and one that rested before leaves the line unsent", async () => {
+    const sources = { read: () => Buffer.from(""), stdin: async () => Buffer.from(""), summoned: () => null };
+    expect(await queueCall(parsed("msg", ["stream=ahi-nalu", "mu=?0"]), sources, new Error("dark"))).toBeNull();
+    expect(await queueCall(parsed("put", ["title=Room 4", "text=x", "mu=pentacle"]), sources, new Error("dark"))).toBeNull();
+    expect(files()).toEqual([]);
+    // CONTROL: a retract (`mu=00`) and a plain msg land words, so both may rest.
+    expect([landsNothing("msg", { mu: "00" }), landsNothing("msg", { note: "x" }), landsNothing("put", { mu: "?0" })]).toEqual([false, false, false]);
+    const old = enqueue({ kind: "call", verb: "call", args: { verb: "msg", params: { stream: "ahi-nalu", mu: "?0" }, surface: "cli" } }, { hand: "cli", why: "older hand" }).entry;
+    const word = enqueue(putIntent("a"), { hand: "cli", why: "w" }).entry;
+    const sent: string[] = [];
+    const report = await pour(async (e) => { sent.push(e.id); return { state: "landed" }; });
+    expect(sent).toEqual([word.id]);
+    expect(report).toMatchObject({ landed: [word.id], voided: [old.id], resting: 0 });
   });
 
   it("a door still silent stops the pour and keeps every entry, its request id unchanged for the retry", async () => {

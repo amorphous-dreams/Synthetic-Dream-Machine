@@ -275,6 +275,10 @@ const WRITE_HEADS: ReadonlySet<string> = new Set(["put", "delete", "rename", "ms
  *  replay of a delete long after its caller left could take a page written since. */
 const REST_FIRST_HEADS: ReadonlySet<string> = new Set(["put", "msg", "lar:///engine.record.puts", "lar:///engine.msg.lands"]);
 
+/** A preview, or a msg's inbox: it lands nothing, so nothing of it rests. */
+const readsOnly = async (plan: DoorPlan): Promise<boolean> =>
+  (await import("../outbox-pour.js")).landsNothing(String(plan.args["verb"]), plan.args["params"] as Record<string, unknown> | undefined);
+
 interface Rested { readonly entry: OutboxEntry; readonly path: string; readonly fresh: boolean; readonly plan: DoorPlan }
 
 /** Rest a put's or msg's plan in the outbox, marked in flight; null where the line rests nothing (another head, a line that
@@ -287,6 +291,7 @@ async function restFirst(given: ParsedArgs, sources: CallSources): Promise<Reste
   let plan: DoorPlan;
   // A line that plans no call refuses by name where the call itself runs.
   try { plan = (await callPlan(given, sources)).plan; } catch { return null; }
+  if (await readsOnly(plan)) return null;
   // A disk that takes no entry never stops a send: the call runs as it would with no outbox, and says so.
   try {
     const rested = rest({ kind: "call", verb: plan.verb, args: plan.args }, { hand: "cli" });
@@ -368,7 +373,7 @@ export async function queueCall(given: ParsedArgs, sources: CallSources, error: 
   let planned: Awaited<ReturnType<typeof callPlan>>;
   try { planned = await callPlan(given, sources); } catch { return null; }
   const head = typeof planned.plan.args["verb"] === "string" ? planned.plan.args["verb"] : null;
-  if (head === null || !WRITE_HEADS.has(head)) return null;
+  if (head === null || !WRITE_HEADS.has(head) || await readsOnly(planned.plan)) return null;
   const { enqueue, owedBand, owedParams, queuedWords, OutboxUnseated } = await import("../outbox.js");
   const why = error instanceof Error ? error.message : String(error);
   let queued: ReturnType<typeof enqueue>;
