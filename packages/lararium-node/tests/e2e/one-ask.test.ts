@@ -135,13 +135,12 @@ describe("one ask visits every wiki, on a real vessel", () => {
       const got = outputOf(await call("get", { title: address }));
       expect((got["tiddler"] as { fields: Record<string, string> } | undefined)?.fields["text"], address).toBe(words);
     }
-    // THE HOUSE'S CANON ANSWERS A SEARCH: `lares` lies under every wiki, and the herm lays `lararium` over it.
+    // THE HOUSE'S CANON ANSWERS A SEARCH: one bag, `lararium`, holds both of its paths.
     const LARES = "lar:///ha.ka.ba/lares/api/pono/lar-uri", LARARIUM = "lar:///ha.ka.ba/lararium/mesh/founding-runbook";
     const holds = async (wiki: string, title: string) =>
       JSON.stringify((await ask(`[[lar:///ha.ka.ba/wikis/${wiki}]] :visit[search:title:literal[${title.split("/").pop()}]]`)).out["titles"] ?? []).includes(title.slice("lar:///".length));
     for (const wiki of ["herm", ...slugs]) expect(await holds(wiki, LARES), `${wiki} finds lares canon`).toBe(true);
     expect(await holds("herm", LARARIUM), "the herm finds lararium canon").toBe(true);
-    expect(await holds("notes", LARARIUM), "a plain wiki stacks no lararium").toBe(false);
     // Asked of every wiki at once, canon answers one time, under the realm of the herm that holds it, and that address reads back.
     for (const title of [LARES, LARARIUM]) {
       const all = (await ask(`[all[wikis]] :visit[all[tiddlers]field:title[${title}]]`)).out["titles"];
