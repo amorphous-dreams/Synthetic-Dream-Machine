@@ -520,6 +520,10 @@
       "import": "./dist/device-seat.js",
       "types": "./dist/device-seat.d.ts"
     },
+    "./thread-share": {
+      "import": "./dist/thread-share.js",
+      "types": "./dist/thread-share.d.ts"
+    },
     "./engine-raise-ledger": {
       "import": "./dist/engine-raise-ledger.js",
       "types": "./dist/engine-raise-ledger.d.ts"

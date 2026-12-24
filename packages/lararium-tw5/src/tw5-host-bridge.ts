@@ -1,5 +1,6 @@
 import { MIRROR_TOKEN } from "./glass-token.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { nameWikiWork } from "@lararium/mesh/thread-share";
 
 import type { TW5Instance } from "./types/tiddlywiki.js";
 
@@ -630,6 +631,7 @@ export async function bootWithHostBridge(
       restoreStdout?.();
       if (browserRequire || !isBrowser) restoreGlobal(hostGlobal, "require", savedRequire);
       if (!isBrowser) restoreGlobal(hostGlobal, "module", savedModule);
+      nameWikiWork(instance.wiki);
       Promise.resolve(onBoot()).then(() => resolve()).catch(() => resolve());
     });
   });
