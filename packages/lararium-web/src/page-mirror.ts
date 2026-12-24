@@ -37,7 +37,7 @@ export async function standPageMirror(root: {
   /** Boot the mirror afresh (the `route` door's `reload`): the caller unmounts this mirror and stands another. */
   reload?: () => void | Promise<void>;
   /** Walk the pane to another wiki at a title (the `route` door's `open`). */
-  open?: (wiki: string, title: string) => Promise<void>;
+  open?: (address: string) => Promise<void>;
   /** The title this mirror opens at, where a walk brought the person here; read once. */
   arrives?: () => string | null;
   /** The page's readings model (`console-readings.ts`): mounted on this mirror's engine as tab-local tiddlers, replayed whole at each stand. */
