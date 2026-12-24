@@ -37,6 +37,7 @@ import { HAND_STORE_ACT_DOMAIN } from "./domains.js";
 import { verifyEd25519 } from "./ed25519-door.js";
 import { HAND_STORE_URI_PREFIX } from "./lar-uris.js";
 import { HAND_STORE_LEI_RITES, isHandStoreLeiRite, leiRiteCosigns, wardLeiVerb, type HandStoreLeiRite } from "./hand-store-lei-rite.js";
+import { HandStoreRefused } from "./hand-store-refused.js";
 import { wardActRefusal, type WardActRefusal, type WardActWitness } from "./ward-cosign.js";
 
 export { HAND_STORE_URI_PREFIX } from "./lar-uris.js";
@@ -57,11 +58,6 @@ export interface HandStoreWikiPort {
 export interface HandStoreTrust {
   readonly hand: (key: string) => boolean;
   readonly vessel: (key: string) => boolean;
-}
-
-export class HandStoreRefused extends Error {
-  override name = "HandStoreRefused";
-  constructor(public code: string, detail: string) { super(`${code}: ${detail}`); }
 }
 
 const malformed = (detail: string): never => { throw new HandStoreRefused("hand-store-name-malformed", detail); };

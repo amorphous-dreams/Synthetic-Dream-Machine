@@ -288,7 +288,7 @@ import type { PersonaGroupIdentityRing } from "@lararium/mesh/persona-group-ring
 import { selfSlotShareDecision } from "./self-slot-share.js";
 import { vesselOnlyShareVerdict, vesselOnlyClass } from "./vessel-only-share.js";
 import { deviceDaemonDocs, DAEMON_SLOT_PREFIX, floorSlotTitle, type LitDeviceFaces } from "@lararium/mesh/device-daemon-docs";
-import { selvesRecordBagOf, selvesRestOf, type SelvesRecordRef } from "@lararium/mesh/persona-planes";
+import { selvesRecordBagOf, selvesRestOf, type SelvesRecordRef } from "@lararium/mesh/persona-selves";
 import { vesselOnlyBook } from "@lararium/mesh/vessel-only-book";
 import { classDeviceLedgers, readBootTiddlers, vesselPrivateBook, vesselPrivateRelationOpens } from "./vessel-private.js";
 import { makeAntigenRingHolder } from "./antigen-ring.js";

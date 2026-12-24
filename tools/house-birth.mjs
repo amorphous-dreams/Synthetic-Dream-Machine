@@ -89,7 +89,8 @@ function markedAttempt(cmd, args, opts, inspect) {
       if (retry) return resolve({ retry: true });
       const stdout = Buffer.concat(out).toString(opts.encoding ?? 'utf8'), stderr = Buffer.concat(err).toString(opts.encoding ?? 'utf8');
       if (spawnError || code !== 0 || bytes > limit) {
-        const error = spawnError ?? new Error(bytes > limit ? `${cmd} output exceeded maxBuffer` : `${cmd} exited ${code ?? signal}`);
+        // The child's own words ride the refusal: a reader tells a house still raising from a write it refused (forge-config.mjs `standsDown`).
+        const error = spawnError ?? new Error(bytes > limit ? `${cmd} output exceeded maxBuffer` : [`${cmd} exited ${code ?? signal}`, (stderr || stdout).trim()].filter(Boolean).join(': '));
         Object.assign(error, { code: spawnError?.code ?? code, signal, stdout, stderr });
         return reject(error);
       }

@@ -30,7 +30,7 @@
 import type { Repo, AutomergeUrl } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { selvesRecordOf } from "@lararium/mesh/persona-planes";
+import { selvesRecordOf } from "@lararium/mesh/persona-selves";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { readPersonaSelves, writePersonaSelfName } from "@lararium/tw5";
 import type { PersonaSelfLine, PersonaSelvesPlane, PlaneRest } from "./sealed-acts.js";

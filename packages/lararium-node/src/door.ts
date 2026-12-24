@@ -19,7 +19,7 @@ export { offerBody, readOffered, realmTakesOfferings, RECEIVING_REALM } from "./
 export { initRealmPool, poolGit } from "./pool-tree.js";
 export { faceSegmentRefusal, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, REALM_PLANES, realmRoot } from "./bag-paths.js";
 export { findRealmLabel, realmPlacement } from "./realm-labels.js";
-export { resolveGenesis } from "./genesis-resolve.js";
+export { resolveGenesis } from "./genesis-site.js";
 export { ownPeerKind } from "./hand-act-gate.js";
 export { labelledRelations, readFaceLabel } from "./face-labels.js";
 export { readSocialBootstrap } from "./social-bootstrap.js";

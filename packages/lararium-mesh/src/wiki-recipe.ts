@@ -52,7 +52,7 @@ import { HERM_WIKI_SLUG, FLOOR_DOC_URI, LARARIUM_DOC_URI, CROSSROADS_DOC_URI, KA
 import { bagStackFromRec } from "./bag-stack-from-rec.js";
 import { requireLarDid, type LarDid } from "./lar-did.js";
 import { TW5_DOCS_SLUG, TW5_DEV_SLUG } from "./tw5-docs-name.js";
-import { houseCanonIsHousehold } from "./kahu-canon-reach.js";
+import { houseCanonIsHousehold } from "./house-canon.js";
 import { readQualifiedLar } from "./realm-prefix.js";
 
 /** A slot URI in the lar:///ha.ka.ba/{bags,wikis}/@<name> namespace. */
