@@ -24,7 +24,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { HERM_WIKI_SLUG, wikiBagUri, wikiSlotUri, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
+import { FLOOR_BAG, HERM_WIKI_SLUG, wikiBagUri, wikiSlotUri, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { standIslandPort } from "@lararium/mesh/nalu";
 import { WAVE } from "../src/kilo.js";
 import { islandWaveShore, openWaveChannel } from "../src/wave-shore.js";
@@ -37,7 +37,7 @@ import { CATALOG_READ_ONLY, CATALOG_SLUG } from "../src/catalog-wiki.js";
 import { houseCanonIsHousehold, houseCanonSlugsSeated, seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { composeWikiEngineSource, wikiEngines, type WikiEngineDeps } from "../src/wiki-engine.js";
 import { makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiActionReactor, makeWikiFilterReactor, makeWikiRenderOutReactor, makeWikiStatusReactor } from "../src/tiddler-verbs.js";
-import { TW5_DOCS_BAG, TW5_DOCS_READ_ONLY, TW5_DOCS_SLUG } from "../src/tw5-docs-library.js";
+import { shippedManualBag, TW5_DOCS_BAG, TW5_DOCS_READ_ONLY, TW5_DOCS_SLUG } from "../src/tw5-docs-library.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -111,7 +111,8 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
   test("the TW5 docs library answers a face that reaches no other wiki and holds no read cap: its card leads with a has line, and its tags list the operators", async () => {
     const w = sharedWiki({ recipe: false, standing: [], canon: false, writeSlot: null });
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
-    const opts = { composite: null as never, tw5: null as never, wikis: engines };
+    const manual = await shippedManualBag(TW5_DOCS_BAG);
+    const opts = { composite: null as never, tw5: null as never, wikis: engines, floorCanon: (bag: string) => (bag === TW5_DOCS_BAG ? manual : null) };
     const denied: VerbContext = { ...ctx(), cap: async () => ({ ok: false, reason: "this face reaches nothing" }) };
     const got = await makeTiddlerGetReactor(opts)({ recipe: TW5_DOCS_SLUG, title: "backlinks Operator" }, denied);
     expect(got).toMatchObject({ recipe: TW5_DOCS_SLUG, tiddler: { fields: { title: "backlinks Operator", caption: "backlinks" }, bag: TW5_DOCS_BAG } });
@@ -126,14 +127,15 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     await expect(makeTiddlerPutReactor(opts)({ recipe: TW5_DOCS_SLUG, title: "No", text: "no" }, ctx())).rejects.toMatchObject({ reason: TW5_DOCS_READ_ONLY });
   }, 60_000);
 
-  test("the herm serves the TW5 docs its stack carries to a face holding no cap on them, by title and by filter; a write there refuses, and a private layer of the same stack stays hidden", async () => {
+  test("the herm serves the TW5 docs its floor carries to a face holding no cap on them, by title and by filter; a write there refuses, and a private layer of the same stack stays hidden", async () => {
     const w = sharedWiki({ slug: "herm", standing: ["working", "personal"], canon: false });
-    seed(w.slots.get("working")!, { title: "Another hand's note", text: "private", tags: "[[Filter Operators]]" });
-    const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
+    seed(w.slots.get("personal")!, { title: "Another hand's note", text: "private", tags: "[[Filter Operators]]" });
+    const manual = await shippedManualBag(TW5_DOCS_BAG);
+    const engines = wikiEngines((slug, need) => composeWikiEngineSource({ ...w.deps, floorCanon: (bag) => (bag === TW5_DOCS_BAG ? manual : null) }, slug, need)); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
-    const own = wikiSlotUri("herm", "personal");
-    const reader: VerbContext = { ...ctx(), cap: async (_want, bag) => (bag === own ? { ok: true } : { ok: false, reason: `no read on ${bag}` }) };
-    expect(await makeTiddlerGetReactor(opts)({ recipe: "herm", title: "backlinks Operator" }, reader)).toMatchObject({ tiddler: { fields: { caption: "backlinks" }, bag: TW5_DOCS_BAG } });
+    const shared = wikiSlotUri("herm", "working");
+    const reader: VerbContext = { ...ctx(), cap: async (_want, bag) => (bag === shared ? { ok: true } : { ok: false, reason: `no read on ${bag}` }) };
+    expect(await makeTiddlerGetReactor(opts)({ recipe: "herm", title: "backlinks Operator" }, reader)).toMatchObject({ tiddler: { fields: { caption: "backlinks" }, bag: FLOOR_BAG } });
     const { titles } = await makeWikiFilterReactor(opts)({ recipe: "herm", filter: "[tag[Filter Operators]]" }, reader);
     expect(titles).toContain("backlinks Operator");
     expect(titles).not.toContain("Another hand's note");

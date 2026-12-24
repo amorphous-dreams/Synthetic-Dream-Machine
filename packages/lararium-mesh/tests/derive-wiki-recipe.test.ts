@@ -82,16 +82,17 @@ describe("THE CANON FLOOR BY PLACE (ruling 2026-11-26-canon-floor-by-place)", ()
     expect(recipeFromRecord({ tiddler: { title: recipeUri("catalog", HEARTH_WIKI_SLUG), "bag-stack": `${FLOOR} ${TW5_DOCS}` } } as LarTiddlerRecord, HEARTH_WIKI_SLUG).libraryBags).toBeUndefined();
   });
 
-  test("the oracle read-face lays lararium only under the hearth", () => {
+  test("the oracle read-face lays lararium and TiddlyWiki's manual only under the hearth", () => {
     const snap = (title: string) => ({ [title]: { tiddler: { title } } });
     const floor = {
       manifest: { format: "lararium-floor-manifest", engine: "e", plugins: "p", records: { lararium: "a".repeat(64), lares: "b".repeat(64), sdm: "c".repeat(64) } },
       indexes: {},
-      bags: { lararium: floorBagOfTiddlers("lararium", snap("ll")), lares: floorBagOfTiddlers("lares", snap("ls")), sdm: floorBagOfTiddlers("sdm", snap("sd")) },
+      bags: { lararium: floorBagOfTiddlers("lararium", snap("ll")), lares: floorBagOfTiddlers("lares", snap("ls")), sdm: floorBagOfTiddlers("sdm", snap("sd")), "tw5-docs": floorBagOfTiddlers("tw5-docs", snap("td")) },
     } as unknown as IndexedFloor;
     const titles = (slug: string) => floorBagsFor(floor, slug).flatMap((bag) => [...bag.titles()]).sort();
     expect(titles("plain")).toEqual(["ls", "sd"]);
-    expect(titles(HEARTH_WIKI_SLUG)).toEqual(["ll", "ls", "sd"]);
+    expect(titles(HEARTH_WIKI_SLUG)).toEqual(["ll", "ls", "sd", "td"]);
+    expect(titles("herm")).toEqual(["ll", "ls", "sd", "td"]);
     expect(titles("lararium")).toEqual(["ls", "sd"]);
     expect(titles("lares")).toEqual(["ls", "sd"]);
   });

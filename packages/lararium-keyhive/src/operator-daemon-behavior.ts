@@ -1114,7 +1114,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         daemon: ctx.composite.hasBag(DAEMON_BAG_ID) ? ctx.composite.storeForBag(DAEMON_BAG_ID) : null,
       });
       // The view lays every layer read-only, with no actor door and no write slot (`composeCrossFaceView`).
-      return composeCrossFaceView({ boot: source.boot, recipe: source.recipe, ready: source.ready }, { privateDocs: guard.docs, unread: guard.unread });
+      return composeCrossFaceView({ boot: source.boot, recipe: source.recipe, ready: source.ready, ...(source.floorBags ? { floorBags: source.floorBags } : {}) }, { privateDocs: guard.docs, unread: guard.unread });
     })();
     visitedWikis.set(key, { face: handleIndex, slug, engine: composing });
     try {
