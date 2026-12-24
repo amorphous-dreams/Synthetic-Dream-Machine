@@ -32,7 +32,7 @@ import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle"
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
 import { answerHouseDown } from "../house-down-get.js";
 import { DaemonUnreachable } from "../verb-call.js";
-import { ArgsError, CALL_VERBS, parseArgs, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
+import { ArgsError, CALL_VERBS, TERMINAL_PARAMS, parseArgs, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
 import { VesselKeyAbsent } from "../env.js";
 import { cmdWatchLine } from "./watch-line.js";
 import { callPourAnswer, POURING_ENV, rest, settle, withdraw, type OutboxEntry, type OutboxIntent } from "../outbox.js";
@@ -148,7 +148,7 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   // word's reach would print as a line no terminal can run.
   const file = given["file"], words = crossed["text"];
   const long = file !== undefined && file !== "-" && words !== undefined && !wordRuns("text", words) ? { file } : {};
-  return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli", ...long } } };
+  return { plan: { verb: "call", args: { verb, ...(line.words.length > 1 ? { words: line.words } : {}), params: crossed, surface: "cli", ...long } } };
 }
 
 /** The face a receipt names, as the answer prints it where no address in it says whose wiki it wrote. */
@@ -204,6 +204,15 @@ const titleWord = (title: string): string => (/[\s'"]/.test(title) ? `title='${t
 /** The faults that name a house with no vessel to answer: no daemon at the socket, no vessel key, no house root named. A door that answers (a mock, a live vessel) never raises them. */
 function houseStandsSilent(error: unknown): boolean {
   return error instanceof DaemonUnreachable || error instanceof VesselKeyAbsent || (error instanceof Error && error.name === "HouseRootUnnamed");
+}
+
+/**
+ * A DOOR WHOSE CARD RUNS IN THE HOUSE: the line crosses as one call, its words and its params whole, and the vessel seats, binds, runs
+ * and draws it. The terminal keeps no code of the door's own.
+ */
+export async function cmdCard(args: ParsedArgs): Promise<number> {
+  const switches = Object.entries(args.flags).filter(([name]) => !TERMINAL_PARAMS.includes(name));
+  return await cmdCall({ ...args, positional: [...args.positional, ...[...Object.entries(args.options), ...switches].map(([name, value]) => `${name}=${value}`)] });
 }
 
 export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<number> {
@@ -485,6 +494,8 @@ function printAnswer(args: ParsedArgs, ran: Ran): number {
     human: () => {
       const { has, human, ...rest } = ran.output;
       if (typeof human === "string" && human !== "") console.log(human);
+      // A card's own page says the whole answer; `json=true` carries the rest.
+      if (typeof rest["page"] === "string") { if (rest["truncated"] === true) console.error("the page runs longer than one answer carries; ask it for fewer (limit=)"); return; }
       else if (typeof has === "string") console.log(has);
       for (const [key, value] of Object.entries(rest)) console.log(`${key}: ${typeof value === "string" ? value : wordsOf(value) ?? JSON.stringify(value)}`);
     },

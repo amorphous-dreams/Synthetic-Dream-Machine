@@ -369,8 +369,8 @@ export class LarDiskProjector {
   }
 
   /** Write bytes atomically and durably (`write.ts`). An instance method, so every internal write reaches an instance's own. */
-  protected atomicWrite(candidate: string, body: string | Buffer): void {
-    writes.atomicWrite(core(this), candidate, body);
+  protected atomicWrite(candidate: string, body: string | Buffer, still?: () => boolean): Promise<boolean> {
+    return writes.atomicWrite(core(this), candidate, body, still);
   }
 
   /** THE SETTLE WORD: answers once the projection the named records cause has run (`settle-word.ts` names the six readings). */

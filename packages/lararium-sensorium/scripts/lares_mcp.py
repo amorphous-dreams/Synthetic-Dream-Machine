@@ -185,19 +185,6 @@ MSG_ADDRESS = "lar:///engine.msg.lands"
 # never a raw tiddler). Each rides a local SESSION under the `seat` hand (`lares_uds.session_act`), whose profile the vessel
 # refuses every kahua pin, lift, withdraw and carry. THE SEAT PROPOSES AND STAGES; THE OPERATOR'S HAND LIFTS.
 
-# THE LAW INDEX (lar:///engine.law.indexes · pins · unpins) — the house's law offered where an agent wakes: `law_index`
-# reads the pinned law first (the boot seed, then the Mu family), then every root meme under a bag's `api/` tree, each with
-# its one line (description, else role); `law_pin` / `law_unpin` order the pins. The filters are `@lararium/tw5`'s
-# `daemon-law-tiddlers`: the law by address (every root meme under a bag's `api/` tree), the pin set the worn face's daemon
-# wiki holds (`$:/config/lares/law/pins`), and a canon guard that keeps every entry to a record a canon layer answers (the
-# oracle floor, the system canon bags) under a title that reads as one `lar:` address, so nothing a face writes prints as
-# law. Every read runs the tiddler door's `wiki-filter`, and a pin lands through `tiddler-put` in the face's working layer,
-# never in house canon (the seat's canon fence holds); a pin orders canon law and adds none.
-LAW_PINS_TITLE = "$:/config/lares/law/pins"
-LAW_PINS_FILTER = "[lares.law.pins[]]"
-LAW_INDEX_FILTER = "[lares.law[]]"
-LAW_ENTRY_FIELDS = ("description", "role")
-
 # THE HEARTH ROSTER (lar:///face.roster.reads) — who is home, offered beside the law: `vessel_roster` reads the worn face and
 # who holds that slot, the seats in two grains (here by presence on the vessel's socket, far by last signed act on the face
 # intent plane), the lanes a seat claims and the vota still waiting. It mirrors `lares vessel roster json=true`: both ride the one
@@ -1498,132 +1485,6 @@ def build_mcp(coordinator: LaresCoordinator):
         args["at"] = now.isoformat(timespec="milliseconds").replace("+00:00", "Z")
         return _meme_wire("oracle-cast", args)
 
-    # ── THE LAW INDEX — the pinned law first, then the law canon derives; a pin orders it ──
-
-    def _law_titles(filter_text: str) -> list:
-        """Every title a filter answers in the worn face's daemon wiki, page after page."""
-        titles: list = []
-        after = None
-        while True:
-            args: dict = {"recipe": "default", "filter": filter_text}
-            if after:
-                args["after"] = after
-            out = _meme_wire("wiki-filter", args) or {}
-            titles.extend(out.get("titles") or [])
-            nxt = out.get("next")
-            if not nxt or nxt == after:
-                return titles
-            after = nxt
-
-    def _law_line(fields) -> str:
-        """An entry's one line: its description, else its role, its whitespace folded."""
-        for name in LAW_ENTRY_FIELDS:
-            value = " ".join(str((fields or {}).get(name) or "").split())
-            if value:
-                return value
-        return ""
-
-    def _law_uri(verb: str, uri) -> str:
-        """A title a run can quote: no whitespace and none of the filter's brackets or the list bar."""
-        if not isinstance(uri, str) or not uri.strip():
-            raise SeatArgumentRefused(f"{verb}: name the law meme by its lar: address")
-        uri = uri.strip()
-        if any(c.isspace() or c in "[]{}|" for c in uri):
-            raise SeatArgumentRefused(f"{verb}: a pin names one title with no whitespace, brackets, braces or bar (got {uri!r})")
-        return uri
-
-    def _without_run(text: str, run: str) -> str:
-        """Every run equal to `run` leaves with the whitespace before it (after it, where it leads); the layout stands."""
-        parts = re.split(r"(\s+)", text)
-        out: list = []
-        i = 0
-        while i < len(parts):
-            part = parts[i]
-            if i % 2 == 1 or part != run:
-                out.append(part)
-            elif out:
-                out.pop()
-            else:
-                i += 1
-            i += 1
-        return "".join(out)
-
-    def _with_run(text: str, run: str) -> str:
-        """`run` after the last run, ahead of any trailing whitespace (a closing newline stands)."""
-        body = text.rstrip()
-        tail = text[len(body):]
-        return f"{run}{tail}" if not body else f"{body} {run}{tail}"
-
-    def _law_move(verb: str, uri: str, mode: str) -> dict:
-        """Edit the pin set by one run and land it against the base read; the engine says whether the title stands selected."""
-        if mode == "pin" and not _law_titles(f"[lares.law[]match[{uri}]]"):
-            raise uds.LaresVerbError(f"law-pin-absent: no canon law stands at {uri} in the worn face's daemon wiki "
-                                     "(a pin orders canon law and adds none); nothing moved")
-        # READ WHOLE: a read-modify-write takes its base only from an answer that carried the text.
-        got = _meme_wire("tiddler-get", {"recipe": "default", "title": LAW_PINS_TITLE, "aperture": "arc"}) or {}
-        held = got.get("tiddler") or None
-        text = str(((held or {}).get("fields") or {}).get("text") or "")
-
-        def selects(filter_text: str) -> bool:
-            return bool(filter_text.strip()) and bool(_law_titles(f"{filter_text} +[match[{uri}]]"))
-
-        if selects(text) == (mode == "pin"):
-            return {"title": LAW_PINS_TITLE, "uri": uri, "decision": "noop", "pinned": mode == "pin", "text": text,
-                    "hash": (held or {}).get("hash")}
-        if mode == "pin":
-            candidate = _without_run(text, f"-[[{uri}]]")
-            if not selects(candidate):
-                candidate = _with_run(candidate, f"[[{uri}]]")
-        else:
-            candidate = _without_run(text, f"[[{uri}]]")
-            if selects(candidate):
-                candidate = _with_run(candidate, f"-[[{uri}]]")
-        args: dict = {"recipe": "default", "title": LAW_PINS_TITLE, "text": candidate}
-        if held and held.get("hash"):
-            args["base"] = held["hash"]
-        put = _meme_wire("tiddler-put", args) or {}
-        decision = str(put.get("decision") or "")
-        if decision not in ("put", "noop"):
-            raise uds.LaresVerbError(f"law-pins-moved: the pin set moved since this read it ({decision}); call {verb} again")
-        return {"title": LAW_PINS_TITLE, "uri": uri, "decision": decision, "pinned": mode == "pin", "text": candidate,
-                "hash": put.get("hash"), "bag": put.get("bag")}
-
-    def law_index(limit: "int | None" = None, after: "str | None" = None, all: bool = False) -> dict:
-        # THE SEAT'S OWN ACT FOR lar:///engine.law.indexes: the vessel binds its args against the carrier and answers handler/seat;
-        # this function keeps behaviour alone, and the carrier holds its words.
-        pins = _law_titles(LAW_PINS_FILTER)
-        pinned = set(pins)
-        entries: list = []
-        page: dict = {}
-        cursor = after or None
-        while True:
-            args: dict = {"recipe": "default", "filter": LAW_INDEX_FILTER, "fields": list(LAW_ENTRY_FIELDS)}
-            if limit is not None:
-                args["limit"] = limit
-            if cursor:
-                args["after"] = cursor
-            page = _meme_wire("wiki-filter", args) or {}
-            entries.extend({"title": r.get("title"), "description": _law_line(r.get("fields")), "pinned": r.get("title") in pinned}
-                        for r in (page.get("entries") or []))
-            nxt = page.get("next")
-            # `all` follows every cursor to the end, as `lares law index --all` does; otherwise one page answers.
-            if not all or not nxt or nxt == cursor:
-                break
-            cursor = nxt
-        total = page.get("total")
-        return {"filter": LAW_INDEX_FILTER, "pinsTitle": LAW_PINS_TITLE, "pins": pins,
-                "entries": entries, "total": total if isinstance(total, int) else len(entries), "next": page.get("next") or None}
-
-    def law_pin(uri: str) -> dict:
-        # THE SEAT'S OWN ACT FOR lar:///engine.law.pins: the vessel binds its args against the carrier and answers handler/seat;
-        # this function keeps behaviour alone, and the carrier holds its words.
-        return _law_move("law_pin", _law_uri("law_pin", uri), "pin")
-
-    def law_unpin(uri: str) -> dict:
-        # THE SEAT'S OWN ACT FOR lar:///engine.law.unpins: the vessel binds its args against the carrier and answers handler/seat;
-        # this function keeps behaviour alone, and the carrier holds its words.
-        return _law_move("law_unpin", _law_uri("law_unpin", uri), "unpin")
-
     # ── THE HEARTH ROSTER — who is home, the vessel's own reading ──
 
     def vessel_roster() -> dict:
@@ -1922,7 +1783,6 @@ def build_mcp(coordinator: LaresCoordinator):
         "lar:///engine.wiki.releases": lambda slug: wiki("release", slug),
         "lar:///engine.meme.projects": meme_project, "lar:///engine.wiki.renders": wiki_render, "lar:///engine.layer.reads": wiki_status,
         "lar:///oracle.calendar.dates": ddate, "lar:///library.oracle.speaks": oracle_cast,
-        "lar:///engine.law.indexes": law_index, "lar:///engine.law.pins": law_pin, "lar:///engine.law.unpins": law_unpin,
         "lar:///face.roster.reads": vessel_roster, "lar:///carriage.disk.reads": shore, "lar:///carriage.disk.flushes": shore_flush,
         "lar:///realm.offer.signs": meme_offer, "lar:///realm.offer.shows": meme_offer_show,
         "lar:///engine.work.reads": work_read,

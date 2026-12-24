@@ -35,6 +35,7 @@ import { authorizeAddress, readContentKey, sealedImage } from "./sealed-chunk.js
 import { base64UrlEncode, base64UrlDecode, hex, hexToBytes, sha256HexBytesSync } from "./crypto.js";
 import { WALK_CARRY_DOCUMENT_INFO } from "./domains.js";
 import { walkCarrySecret } from "./hosting.js";
+import { serialLanes, type SerialLanes } from "./nalu/lane.js";
 import type { LarSessionMsg } from "./leaf-presentation.js";
 import { tellWalkFault, type WalkStore, type WalkLeaf, type WalkTransport, type CarryReceipt, type WalkFault } from "./walk-client.js";
 
@@ -62,15 +63,11 @@ function receiptKey(receipt: CarryReceipt, nexusAid: string): PrivateBodyKey | n
 }
 
 /** Carries in flight, per store and hearth: each waits for the one before it. */
-const carriesInTurn = new WeakMap<WalkStore, Map<string, Promise<unknown>>>();
+const carriesInTurn = new WeakMap<WalkStore, SerialLanes<string>>();
 function inTurn<T>(store: WalkStore, gate: string, act: () => Promise<T>): Promise<T> {
   let gates = carriesInTurn.get(store);
-  if (!gates) { gates = new Map(); carriesInTurn.set(store, gates); }
-  const run = (gates.get(gate) ?? Promise.resolve()).then(act, act);
-  const tail = run.catch(() => undefined);
-  gates.set(gate, tail);
-  void tail.then(() => { if (gates!.get(gate) === tail) gates!.delete(gate); });
-  return run;
+  if (!gates) carriesInTurn.set(store, gates = serialLanes());
+  return gates.run(gate, act);
 }
 
 /** The session kinds of the walker's carriage. */

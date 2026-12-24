@@ -323,7 +323,7 @@ export * from "./conformance-verb-breathing.js";
 export * from "./social-seed.js";
 export { didKeyFromVerifyingKey, buildCeremonyTiddlers, landCeremonyTiddlers } from "./cold-boot-ceremony.js";
 export type { CeremonyTiddler } from "./cold-boot-ceremony.js";
-export { RECIPE_PLANES, effectiveRecipe, recipeRecordStands } from "./recipe-planes.js";
+export { PLACE_WIKIS, RECIPE_PLANES, effectiveRecipe, placeRecipe, recipeRecordStands } from "./recipe-planes.js";
 export type { EffectiveRecipe, RecipePlane } from "./recipe-planes.js";
 export { resolveRecipePluginCids, deriveWikiRecipe, wikiSlugOfBag, floorMountSet } from "./surface-recipe.js";
 export type { WikiRecipeDerivation, FloorMountReading } from "./surface-recipe.js";

@@ -56,7 +56,7 @@ import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EF
 import type { WikiGrant, WikiGrantAsked } from "@lararium/mesh/island-protocol";
 import type { Beside } from "./delegation-book.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
-import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, recipeUnspoken, wholeAnswered, speaksBlankWiki, wikiRidesInside, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, seatWords, recipeUnspoken, wholeAnswered, speaksBlankWiki, wikiRidesInside, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandOfGrant } from "./wiki-grant.js";
 import { dryDepthOf } from "./modules/mu.js";
@@ -268,7 +268,12 @@ export class VerbTable {
  */
 export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext): Promise<Record<string, unknown>> {
   const seat = table.seatOf(plan.address);
-  if (seat === undefined && plan.act !== undefined) return runCarrierAct(table, plan, ctx);
+  if (seat === undefined && (plan.act !== undefined || plan.page !== undefined)) {
+    if (plan.act === undefined && isDryPlan(plan)) throw dryUnwalked(plan);
+    const acted = plan.act === undefined ? {} : await runCarrierAct(table, plan, ctx);
+    // THE PAGE DRAWS AFTER THE ACT, so it says how the wiki stands now; a dry act moved nothing and draws none.
+    return plan.page === undefined || isDryPlan(plan) ? acted : { ...acted, ...(await drawCarrierPage(table, plan, ctx)) };
+  }
   if (seat === undefined) throw unhandled(plan);
   // A DRY CARRY REACHES ONLY A SEAT THAT WALKS A DRY PATH (landing 7): any other refuses and names the plain call, so a layer
   // that tables a dry cell on a door with no preview still lands no write.
@@ -292,6 +297,19 @@ async function runCarrierAct(table: VerbTable, plan: CallPlan, ctx: VerbContext)
   const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
   const dry = isDryPlan(plan) && plan.mu !== undefined ? dryDepthOf(plan.mu.carry) : null;
   return reactor({ ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), act: plan.act, address: plan.address, params, ...(dry !== null ? { dry } : {}) }, ctx);
+}
+
+/**
+ * A CARRIER'S OWN PAGE (`reads/<title>`): its template renders to plain text through the registry's `wiki-render`, over the caller's
+ * own view of the wiki the call names, the bound params as its variables. A render past the page cap names the cursor it cut at.
+ */
+async function drawCarrierPage(table: VerbTable, plan: CallPlan, ctx: VerbContext): Promise<Record<string, unknown>> {
+  const reactor = table.get("wiki-render");
+  if (reactor === undefined) throw unhandled(plan);
+  const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
+  const variables = Object.fromEntries(Object.entries(params).map(([name, value]) => [name, typeof value === "string" ? value : JSON.stringify(value)]));
+  const drawn = await reactor({ ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), text: plan.page!.text, variables }, ctx);
+  return { page: plan.page!.title, human: String(drawn["text"] ?? "").trim(), ...(drawn["truncated"] === true ? { truncated: true } : {}) };
 }
 
 /** Where the daemon `call` reads: the reader view of the recipe a call's params name, and the engine's own macro-call parser. */
@@ -466,6 +484,11 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
     } catch (fault) {
       throw await voicedRefusal(fault, reader, source.voice, words.join(" "));
     }
+  }
+  if (args["bind"] !== true && Array.isArray(args["words"])) {
+    const own = await source.readerOf(ctx, params);
+    try { ({ word: verb, params } = seatWords(own, (args["words"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== ""), params)); }
+    catch (fault) { throw await voicedRefusal(fault, own, source.voice, verb); }
   }
   if (verb === "") throw new Error("call: name args.verb (a verb word, a skin spelling or an affordance address) or args.sigil (a whole call sigil)");
   // A PUT TO ANOTHER FACE'S REALM LEAVES A RECORD THERE (a-face-leaves-things-for-another-at-once): a visit reads, and a put routes to the

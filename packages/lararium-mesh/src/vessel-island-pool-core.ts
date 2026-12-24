@@ -536,7 +536,7 @@ export class VesselIslandPoolCore {
   // THE WARM BODIES (`prewarmWiki`): a wiki island spawned ahead of its mount, loading its bundle and engine while the
   // vessel still waits on the bindings its manifest names. The mount adopts it; nothing else reads it.
   private readonly _warm = new Map<string, { readonly worker: VesselWorkerHandle; readonly ready: Promise<void> }>();
-  // True while `disposeAll` runs: a mount that lands meanwhile takes no slot.
+  // True from `disposeAll` on, for good: a mount that lands meanwhile or later (the herm's own wake runs unawaited) takes no slot.
   private _disposing = false;
   // OTP intensity bookkeeping — per-wiki consecutive failure COUNT (no clock window); a clean mount or the operator's remount clears it.
   private readonly _mountFailures = new Map<string, number>();
@@ -1324,16 +1324,11 @@ export class VesselIslandPoolCore {
     for (const warm of this._warm.values()) warm.worker.terminate();
     this._warm.clear();
     const teardowns: Promise<IslandEnd>[] = [];
-    let settled: PromiseSettledResult<IslandEnd>[];
-    try {
-      await Promise.allSettled([...this._activating.values()]);
-      for (const slot of this._slots.values()) {
-        if (slot.temperature === "wela") teardowns.push(this.unmountWiki(slot.wikiId, "vessel-closing"));
-      }
-      settled = await Promise.allSettled(teardowns);
-    } finally {
-      this._disposing = false;
+    await Promise.allSettled([...this._activating.values()]);
+    for (const slot of this._slots.values()) {
+      if (slot.temperature === "wela") teardowns.push(this.unmountWiki(slot.wikiId, "vessel-closing"));
     }
+    const settled = await Promise.allSettled(teardowns);
     this._slots.clear();
     const acked: string[] = [];
     const cut: string[] = [];

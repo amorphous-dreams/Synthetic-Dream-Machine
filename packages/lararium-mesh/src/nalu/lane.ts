@@ -11,3 +11,24 @@ export function serialLane(): SerialLane {
     return run;
   };
 }
+
+/** One serial lane per key: acts on one key take turns, acts on two never wait on each other. A key leaves once its last act ends. */
+export interface SerialLanes<K> {
+  run<T>(key: K, act: () => T | PromiseLike<T>): Promise<T>;
+  /** Ends once every act now standing has ended, on the named keys or on all. */
+  settled(keys?: Iterable<K>): Promise<void>;
+}
+
+export function serialLanes<K>(): SerialLanes<K> {
+  const tails = new Map<K, Promise<unknown>>();
+  return {
+    run(key, act) {
+      const run = (tails.get(key) ?? Promise.resolve()).then(act);
+      const tail = run.then(noop, noop);
+      tails.set(key, tail);
+      void tail.then(() => { if (tails.get(key) === tail) tails.delete(key); });
+      return run;
+    },
+    async settled(keys) { await Promise.all([...(keys ?? tails.keys())].map((key) => tails.get(key))); },
+  };
+}

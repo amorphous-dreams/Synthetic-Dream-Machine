@@ -310,6 +310,11 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
   });
 });
 
+test("a changed page no wire leaves asks the graph alone: its words never read, so a wave of plain pages hashes nothing", () => {
+  const wiki = { fields: () => { throw new Error("the pass read a page no wire leaves"); }, put: () => { throw new Error("the pass wrote"); } };
+  expect(deliverWires(wiki, { bindingsFrom: () => [] }, "lar:///ha.ka.ba/notes/plain")).toEqual([]);
+});
+
 describe("a hand's msg names another island (msg.names.another-island): the one-shot crosses by the road a standing wire crosses by", () => {
   const ENTRY = `${STREAM_STAGE}iris-sprite-awakens-0badc0de-a-crossing-word`;
   const FROM = "lar://forge/ha.ka.ba/shrine/spirit/iris-sprite-awakens/msg.names.another-island";

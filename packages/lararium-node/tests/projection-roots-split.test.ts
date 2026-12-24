@@ -11,9 +11,9 @@
  *
  * Membership reads the source tree; no bag name is listed, save the private planes.
  */
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import { CROSSROADS_DOC_URI, DAEMON_BAG_ID, ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
 import { KAHUA_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -115,21 +115,34 @@ describe("the projector's write lands durably", () => {
     expect(readdirSync(dir)).toEqual(["f.mem"]);
   });
 
-  test("a projected carrier lands at mode 0600 with fsync before and after its rename", async () => {
+  /** One carrier projected through a real projector, `onSync` standing in for the disk's confirmation. */
+  async function project(onSync: (nth: number, file: string) => void): Promise<string> {
     dir = mkdtempSync(join(tmpdir(), "proj-mode-"));
-    const calls: string[] = [];
-    const { fsyncSync } = durableSyncIo;
-    durableSyncIo.fsyncSync = (fd) => { calls.push("fsync"); fsyncSync(fd); };
+    const file = join(dir, "faces", "Heron", "wikis", "daemon", "ha.ka.ba/t/x.mem");
+    const { sync } = durableSyncIo;
+    let nth = 0;
+    durableSyncIo.sync = async (fh) => { onSync(++nth, file); await sync(fh); };
     const projector = new LarDiskProjector({
       mirrors: [daemonWorkingMirror(dir, { relation: TAG, segment: "Heron" })],
       carrierFileFn: async () => ({ ext: ".mem", body: "carrier", defaultRelPath: "ha.ka.ba/t/x.mem" }),
     });
     try {
       await (projector as unknown as { flush(b: string, t: string): Promise<void> }).flush(wikiSlotUri("daemon", "working"), "lar:///ha.ka.ba/t/x");
-    } finally { durableSyncIo.fsyncSync = fsyncSync; }
-    const file = join(dir, "faces", "Heron", "wikis", "daemon", "ha.ka.ba/t/x.mem");
-    expect(existsSync(file)).toBe(true);
+    } finally { durableSyncIo.sync = sync; }
+    return file;
+  }
+
+  test("a projected carrier lands at mode 0600, its bytes confirmed before the rename and its folder after", async () => {
+    const stood: boolean[] = [];
+    const file = await project((_nth, path) => stood.push(existsSync(path)));
+    expect(stood).toEqual([false, true]);
+    expect(readFileSync(file, "utf-8")).toBe("carrier");
     expect(statSync(file).mode & 0o777).toBe(PROJECTION_FILE_MODE);
-    expect(calls.length).toBeGreaterThanOrEqual(2);
+  });
+
+  test("a file a hand saves while the disk confirms the projector's bytes stands as the hand left it", async () => {
+    const file = await project((nth, path) => { if (nth === 1) writeFileSync(path, "a hand's words"); });
+    expect(readFileSync(file, "utf-8")).toBe("a hand's words");
+    expect(readdirSync(dirname(file))).toEqual(["x.mem"]);
   });
 });

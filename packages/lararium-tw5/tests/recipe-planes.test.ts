@@ -3,6 +3,8 @@ import { recipeUri } from "@lararium/mesh/lar-uris";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { RECIPE_PLANES, effectiveRecipe, effectiveRecipeOf } from "../src/recipe-planes.js";
 import type { CatalogAccessor } from "../src/catalog-accessor.js";
+import { recipeSlugsOf } from "../src/island-book-cap.js";
+import { makeListWikisReactor } from "../src/worker-data-verbs.js";
 
 const rec = (title: string, stack: string, meta?: LarTiddlerRecord["meta"]): LarTiddlerRecord =>
   ({ tiddler: { title, "bag-stack": stack }, ...(meta ? { meta } : {}) });
@@ -52,5 +54,26 @@ describe("the one recipe reader", () => {
     const onlyFloor = await effectiveRecipeOf("lararium", { catalog: null, floor: accessor({ [DEFAULT]: rec(DEFAULT, "default") }) });
     expect(onlyFloor?.plane).toBe("floor");
     expect(await effectiveRecipeOf("lararium", {})).toBeNull();
+  });
+});
+
+describe("a house founded before a place wiki existed", () => {
+  const floor = { [DEFAULT]: rec(DEFAULT, "default") }, plane = (tiddlers: Record<string, LarTiddlerRecord>): CatalogAccessor =>
+    ({ ...accessor(tiddlers), handle: async () => ({ doc: () => ({ tiddlers }) }), urlOf: async () => null }) as unknown as CatalogAccessor;
+
+  test("its floor names neither the herm nor the crossroads, and both still list and read", async () => {
+    expect(recipeSlugsOf(floor, "floor").sort()).toEqual(["crossroads", "herm", "lararium"]);
+    expect(recipeSlugsOf({}, "catalog")).toEqual([]);
+    const listed = (await makeListWikisReactor(plane({}), plane(floor))({}, {} as never))["wikis"] as { slug: string; kind: string }[];
+    expect(listed.map(({ slug, kind }) => `${slug} ${kind}`).sort()).toEqual(["crossroads system", "herm system", "lararium system"]);
+    for (const got of [effectiveRecipe("crossroads", planes({ floor })), await effectiveRecipeOf("crossroads", { floor: accessor(floor) })]) {
+      expect(got).toMatchObject({ plane: "floor", title: recipeUri("floor", "crossroads") });
+      expect(String(got?.record.tiddler["writable-bag"])).toContain("crossroads");
+    }
+  });
+
+  test("its own composition still wins", () => {
+    const own = recipeUri("catalog", "crossroads");
+    expect(effectiveRecipe("crossroads", planes({ catalog: { [own]: rec(own, "own") }, floor }))?.title).toBe(own);
   });
 });

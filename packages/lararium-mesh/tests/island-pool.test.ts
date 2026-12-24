@@ -65,6 +65,8 @@ describe("one island stands for a wiki", () => {
     v.islands[1]!.answer("teardown");
     expect(await late).toContain("pool-closing");
     await closing;
+    expect(await words(v.pool.mountWiki(WIKI, OLD)), "a mount that arrives after the close finds the pool shut").toContain("pool-closing");
+    v.pool.prewarmWiki(WIKI);
     expect(v.islands).toHaveLength(2);
   });
 

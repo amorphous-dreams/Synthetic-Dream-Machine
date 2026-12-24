@@ -54,6 +54,19 @@ describe.skipIf(wikiSkip)(`a door call over an unchanged wiki re-walks nothing${
     expect(callPackOf(wiki).as).not.toBe(pack.as);
   }, 120_000);
 
+  test("a page no call reads leaves the pack standing, for each reach apart; a page a carrier calls in moves it", async () => {
+    const shared = "lar:///ha.ka.ba/test/shared-lines";
+    const [root, skins, takes] = carrier("test.echo.answers", "echo");
+    const engine = await bootTestWiki({ tiddlers: [root!, skins!, { ...takes!, text: `<<~ kahea uri=\`${shared}\`>>` }] });
+    const wiki = engine.wiki as never;
+    const reach = (key: string): never => Object.assign(Object.create(wiki), { laresViewBase: wiki, laresViewKey: key }) as never;
+    const [one, two] = [callPackOf(reach("one")), callPackOf(reach("two"))];
+    for (const title of ["lar:///ha.ka.ba/memory/a-page", "Plain", "$:/state/lares/a-mark"]) engine.setTiddler({ title, text: "words" });
+    expect([callPackOf(reach("one")) === one, callPackOf(reach("two")) === two]).toEqual([true, true]);
+    engine.setTiddler({ title: shared, text: "now it stands" });
+    expect(callPackOf(reach("one")).records[shared]).toBe("now it stands");
+  }, 120_000);
+
   test("a write that moves a carrier drops the held routes, and the next call answers the new carrier", async () => {
     const engine = await bootTestWiki({ tiddlers: carrier("test.echo.answers", "echo") });
     const wiki = engine.wiki as never;
