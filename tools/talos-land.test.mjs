@@ -1287,16 +1287,16 @@ test("a long diagnostic still carries its resource refusal into the verdict", as
   assert.match(puts[0][1].why, /pthread_create/);
 });
 
-test("a build the floor gate stopped on disk or memory names the limit and waits; one that fell still refuses and says so", async () => {
+test("a build the floor gate stopped names the limit and waits, stillness beside memory, since each stop speaks of the machine", async () => {
   const w = await world();
   try {
     const branch = "bench/ahi/gate.stops-the.build";
     const sha = await w.arm(branch, { "README": "another\n" });
-    for (const [said, outcome] of [["floor: stopped on memory (under its floor or past its pressure ceiling)", "fault"], ["stopped on stillness", "refused"]]) {
+    for (const said of ["floor: stopped on memory (under its floor or past its pressure ceiling)", "stopped on stillness"]) {
       const h = hands(w);
       h.provision = async () => { throw Object.assign(new Error("node exited 65"), { code: 65, stderr: `floor: stopped run=9-9 · ${said} · node provision`, stdout: "SUBMODULE a: cloned\nSUBMODULE b: cloned\nSUBMODULE c: cloned" }); };
       const verdict = await land(ask(`${branch}@${sha}`), h);
-      assert.equal(verdict.outcome, outcome, said);
+      assert.equal(verdict.outcome, "fault", said);
       assert.ok(verdict.why.includes(said), verdict.why);
     }
   } finally { await rm(w.root, { recursive: true, force: true }); }

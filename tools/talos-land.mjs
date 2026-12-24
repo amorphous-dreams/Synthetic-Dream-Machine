@@ -77,10 +77,11 @@ export function verdictLine({ at, about, outcome, landed, why, gates, contained,
   return `[${at}] Talos: refused ${about}: ${why}${ran}. Cure it on your bench, push, and ask again.`;
 }
 
-/** The machine's own words for a run it had no room for: the kernel refusing a process, or the floor gate stopping a run on disk or memory. */
-const NO_ROOM = /\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create|floor: stopped (?:below the C: floor|on memory)/i;
-/** The floor gate's every stop, stillness beside them: a run that fell still may hang on its own work, so it refuses and says so. */
-const STOP_WORDS = new RegExp(`${NO_ROOM.source}|stopped on stillness`, "i");
+/**
+ * The machine's own words for a run it had no room for: the kernel refusing a process, or the floor gate stopping a run on disk, on
+ * memory, or on stillness (which the gate stops only where the process slots ran out while the run stood).
+ */
+const NO_ROOM = /\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create|floor: stopped (?:below the C: floor|on memory)|stopped on stillness/i;
 /**
  * A FULL FORGE WAITS, IT NEVER JUDGES (kīnā the-forge-runs-out-of-process-slots, a-crowded-host-refuses-a-sound-landing): a landing
  * the machine had no room for reads nothing of its heads, so it asks again and names the limit in place of bouncing them. Pure.
@@ -405,9 +406,9 @@ export async function weighNetwork(reading, { rerun }) {
 const hhmm = (now = new Date()) => now.toISOString().slice(11, 16);
 const lastLine = (error) => {
   const lines = [error?.stderr, error?.stdout, error?.message, error?.code].filter(Boolean).join("\n").trim().split("\n").filter(Boolean);
-  const room = lines.find((line) => STOP_WORDS.test(line));
+  const room = lines.find((line) => NO_ROOM.test(line));
   if (room) {
-    const at = room.search(STOP_WORDS);
+    const at = room.search(NO_ROOM);
     return room.slice(Math.max(0, at - 100), at + 300).replace(/\s+/g, " ");
   }
   return (lines.slice(-3).join(" ") || String(error)).replace(/\s+/g, " ").slice(0, 400);
