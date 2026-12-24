@@ -441,15 +441,15 @@ export function usageOf(surface: AffordSurface, spells: string, takes: readonly 
   return surface === "cli" ? `usage: ${[spells, ...parts].join(" ")}` : `${spells}(${parts.join(", ")})`;
 }
 
-/** The carrier's address spelled at the herm, whose wiki answers for house canon: the address names the wiki, never a recipe beside it. */
-const atHerm = (address: string): string => address.replace(/^lar:\/\/\//, "herm:lar:///");
+/** The carrier's address spelled in the herm's realm, which carries the released canon on every vessel. */
+const inHerm = (address: string): string => address.replace(/^lar:\/\/\//, "herm:lar:///");
 
 /** The read that opens the next depth on one surface: the read door's own words, never a new unfold verb. */
 export function unfoldRead(surface: AffordSurface, address: string, slot?: string): string {
   const title = slot ? `${address}${slot}` : address;
   switch (surface) {
-    case "cli": return `lares get title=${atHerm(title)}${slot ? " aperture=arc" : " aperture=measure"}`;
-    case "mcp": return `get(title=${JSON.stringify(atHerm(address))}, aperture=${slot ? `"arc", slot=${JSON.stringify(slot)}` : `"measure"`})`;
+    case "cli": return `lares get title=${inHerm(title)}${slot ? " aperture=arc" : " aperture=measure"}`;
+    case "mcp": return `get(title=${JSON.stringify(inHerm(address))}, aperture=${slot ? `"arc", slot=${JSON.stringify(slot)}` : `"measure"`})`;
     case "tw5": return `[[${title}]]`;
     case "console": return slot ? `$tw.lares.afford.slot(${JSON.stringify(address.replace(/^lar:\/\/\//, ""))}, ${JSON.stringify(slot)})` : `$tw.lares.afford.whole(${JSON.stringify(address.replace(/^lar:\/\/\//, ""))})`;
   }

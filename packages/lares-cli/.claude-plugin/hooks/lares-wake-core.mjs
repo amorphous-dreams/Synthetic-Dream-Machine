@@ -449,7 +449,7 @@ export function rosterLines(result) {
 }
 
 /** The refusal a locked vessel answers, in the words a session reads: it calls the operator at once. */
-export const LOCKED_LINE = "vessel locked: tell the operator now (the harness's push notification) to run `lares wear` (the pūlama's dial); tool calls answer `vessel-locked` until it opens";
+export const LOCKED_LINE = "vessel locked: tell the operator now (the harness's push notification) to run `lares up` (it opens the house, and stands the forge and the raise keeper where a restart left them down); tool calls answer `vessel-locked` until it opens";
 
 /** Whether a door's answer names the locked vessel, by its error code or the lead of its message. */
 const refusesLocked = (answer) => {
