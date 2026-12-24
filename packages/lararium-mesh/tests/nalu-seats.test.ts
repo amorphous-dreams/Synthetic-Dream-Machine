@@ -36,6 +36,24 @@ describe("CoalesceSeat, level-triggered", () => {
     expect(runs).toBe(2);
   });
 
+  test("a wait on one key runs it next and ends with it, while the rest still wait", async () => {
+    const first = gate(), rest = gate();
+    const ran: string[] = [];
+    const seat = new CoalesceSeat<string>({ ...ports, run: (key) => { ran.push(key); return key === "a" ? first.held : key === "b" ? rest.held : undefined; } });
+    for (const key of ["a", "b", "c", "d"]) seat.mark(key);
+    await Promise.resolve();
+    const reached = seat.reached("d");
+    first.open();
+    await reached;
+    expect(ran.slice(0, 2)).toEqual(["a", "d"]);
+    expect(seat.pending()).toEqual(["b", "c"]);
+    await seat.reached("never-marked");
+    seat.withdraw("c");
+    rest.open();
+    await seat.idle();
+    expect(ran).toEqual(["a", "d", "b"]);
+  });
+
   test("a throwing run is reported with its key and the drain goes on", async () => {
     const faults: unknown[] = [];
     const ran: string[] = [];

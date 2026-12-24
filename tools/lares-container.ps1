@@ -1599,6 +1599,7 @@ function StandHouse {
   # THE PRUNE RUNS ONCE THE RAISE LANDS (kīnā raise-images-accumulate): the build's own prune still reads the outgoing vessel
   # and keeper on their older images, so their holds keep a second rev; here the new vessel stands and those holds release.
   PruneRevTags
+  LandForgeShards
   $worn = $script:Wore -replace '^h', ''
   if (-not $worn) { $worn = WornNow }
   $rev = LabelOf $ImageRef

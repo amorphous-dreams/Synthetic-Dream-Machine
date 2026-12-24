@@ -246,10 +246,10 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
       { name: "get", arguments: { title: URI, mu: "assert" } },
     ]);
     // No house root named: the aho resolves its child at each spawn and the resolver names none rather than guess a home,
-    // so no child ever stands (`child-unresolved`, never `child-up`) and the call answers `hearth-sleeps`: it never left
-    // the seat. The seat itself answers on (a7562300d: a resolver that names no child reads as a failed spawn).
+    // so no child ever stands (`child-unresolved`, never `child-up`) and the read answers owed, naming the line to run once the
+    // house stands (lar:///ha.ka.ba/memory/rulings/the-doors-answer-at-once): it never left the seat. The seat itself answers on (a7562300d: a resolver that names no child reads as a failed spawn).
     expect(said.stderr).toMatch(/aho: child-unresolved/);
     expect(said.stderr).not.toMatch(/aho: child-up/);
-    expect(JSON.stringify(said.results[0])).toContain("hearth-sleeps");
+    expect(JSON.stringify(said.results[0])).toMatch(/band\/owed ~ the house sleeps/);
   }, 60_000);
 });

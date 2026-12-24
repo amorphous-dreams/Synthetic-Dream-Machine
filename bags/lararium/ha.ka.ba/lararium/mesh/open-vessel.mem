@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "The Vessel — one clean composable web3-protocol design: a vessel composes from sovereign protocol participations named by its KEEL (VesselKeel); openVesselCore owns the sequence, the keel supplies the substrate atoms; role rides as a capability bundle, never a platform. `recipe` names the pinned wiki's composition and nothing else."
 source-file   = "packages/lararium-mesh/src/open-vessel-core.ts"
-source-sha256 = "sha256:f0808188b21eea4b65133a989369111ff3aabc68b0e109b402197dc2d6800ce1"
+source-sha256 = "sha256:4b0d1768494eb30cf1fc3409d516855677d96fd55f3648927827868f23a34201"
 title         = "lar:///ha.ka.ba/lararium/mesh/open-vessel"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/open-vessel"
@@ -162,6 +162,6 @@ argument. What stays open sits one level out: a live-daemon exercise of the full
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/lar-vessel`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kMBLlj2TaiHAlobc55Crl-uoQbTcgRnu1TJ2AsSc4PA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HTJjgL1ppKzfnv9k8lRuUdqYe2NWVLcop4XhKxEwtwI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

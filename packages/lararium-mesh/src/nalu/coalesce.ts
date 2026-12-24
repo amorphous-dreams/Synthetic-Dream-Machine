@@ -112,6 +112,7 @@ export class CoalesceSeat<K> {
       state.ctl?.abort();
       state.release?.();
     }
+    this.wake(this.endWaiters);
     this.publish();
     return true;
   }
@@ -131,6 +132,18 @@ export class CoalesceSeat<K> {
   idle(): Promise<void> {
     if (!this.busy()) return Promise.resolve();
     return new Promise((resolve) => this.idleWaiters.push(resolve));
+  }
+
+  /**
+   * WAIT ON ONE KEY ALONE: a key waiting its turn runs next, and the wait ends once that key stands owed no run, however many
+   * others still wait. A key owed nothing answers at once.
+   */
+  async reached(key: K): Promise<void> {
+    while (this.keys.has(key) && !this.cancel.signal.aborted) {
+      const at = this.queue.indexOf(key);
+      if (at > 0) { this.queue.splice(at, 1); this.queue.unshift(key); }
+      await new Promise<void>((resolve) => this.endWaiters.push(resolve));
+    }
   }
 
   breath(): Breath {
