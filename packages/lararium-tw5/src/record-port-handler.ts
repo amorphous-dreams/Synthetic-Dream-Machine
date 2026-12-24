@@ -588,12 +588,13 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         let raced = true;
         for (let attempt = 0; attempt < 3; attempt++) {
           const before = lastSeq.get(title) ?? 0;
-          const top = await ctx.composite.resolveLayered(title), record = top?.record;
+          const record = await ctx.composite.get(title);
+          const bag = record ? (await ctx.composite.resolveLayered(title))?.bagId : undefined;
           const after = lastSeq.get(title) ?? 0;
           if (before !== after) continue;
           raced = false;
           if (record && !record.meta?.deleted) results.push({ ...load({ title, seq: before,
-            fields: fieldsOf(record) }, msg.fields ?? []), bag: top!.bagId });
+            fields: fieldsOf(record) }, msg.fields ?? []), ...(bag === undefined ? {} : { bag }) });
           break;
         }
         if (raced) { refused("load-raced"); return; }
