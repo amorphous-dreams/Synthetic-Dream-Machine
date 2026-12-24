@@ -4,6 +4,7 @@
  * the instance's first stream entry carrying the launch, and starts the instance through the launch cap with the one wake line.
  * The launch cap rides a stub in every case: no test starts a model. No mandate record and no lane ledger stand anywhere.
  */
+import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -117,6 +118,7 @@ vi.mock("../src/verb-call.js", async () => {
       h.store.set(delivers, { fields: { "msg-from": from, "msg-to": shrineOf(to), "caused-by": entry, listenable: "msg", subscribable: "hear", note: fields["note"]!, ...(fields["about"] ? { about: fields["about"] } : {}) }, rev: 1 });
       return { ...faced, title: entry, stream, prev, decision: "put", delivers };
     }
+    if (verb === "wiki-filter" && String(args["filter"]).includes("ha.ka.ba/lararium/place/")) return { ...faced, titles: PLACES.map((p) => p.title), entries: PLACES };
     if (verb === "wiki-filter" && /^\[lares\.heads\[/.test(String(args["filter"]))) {
       const stream = /^\[lares\.heads\[([^\]]+)\]\]$/.exec(String(args["filter"]))![1]!;
       const graph = [...h.store].map(([t, r]) => entryOf(t, r.fields)).filter((e): e is NonNullable<typeof e> => e !== null);
@@ -241,6 +243,13 @@ const error = (r: { printed: Record<string, unknown> }) => r.printed["error"] as
 const closed = (r: { printed: Record<string, unknown> }) => data(r)["edge"] as Record<string, unknown>;
 const fieldsOf = (title: string) => h.store.get(title)?.fields ?? null;
 
+
+/** The place records as they ship, read from the lararium plugin's own pages. */
+const PLACES = ["herm-lanai", "forge-node"].map((slug) => {
+  const head = readFileSync(new URL(`../../lararium-tw5/tiddlers-lararium/place-${slug}.tid`, import.meta.url), "utf8").split("\n\n")[0]!;
+  const fields = Object.fromEntries(head.split("\n").map((line) => [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1).trim()]));
+  return { title: fields["title"]!, fields };
+});
 
 beforeEach(() => {
   h.store.clear(); h.carriers.clear(); h.face = null; h.msgs = 0; h.msgRefuse = null; h.card = ""; h.cardFails = null;
@@ -533,18 +542,25 @@ describe("summon reads the pinned shrine whole and starts", () => {
     expect(cap.asks[0]).not.toHaveProperty("allowedTools");
     expect(data(r)).not.toHaveProperty("reach");
   });
-  test("doors-only=true rides the summons to the launch cap as the lanai launch; a word not true or false starts nothing", async () => {
+  test("doors-only=true seats a body on the lanai; a place that lacks what the summons needs, or that no record names, starts nothing and says so", async () => {
     const pin = shrine();
     const cap = stub();
-    const r = await run(summon("reader.cold.n2", pin, { "doors-only": "true" }), { launch: cap.launch });
+    const r = await run(wakeMsg({ to: PET, shrine: pin, bearing: "reader.cold.n2", "doors-only": "true" }), { launch: cap.launch });
     expect(r.exit).toBe(0);
-    expect(cap.asks[0]).toMatchObject({ doorsOnly: true });
+    expect(cap.asks[0]).toMatchObject({ doorsOnly: true, wiki: "herm" });
     const plain = stub();
     await run(summon("reader.cold.n3", pin), { launch: plain.launch });
     expect(plain.asks[0]).not.toHaveProperty("doorsOnly");
     const bad = stub();
     expect(error(await run(summon("reader.cold.n4", pin, { "doors-only": "yes" }), { launch: bad.launch })).code).toBe("launch-doors-only-malformed");
-    expect(error(await run(summon("reader.cold.n4", pin, { cap: "copilot-cli" }), { launch: bad.launch })).code).toBe("launch-copilot-doors-only");
+    for (const [asks, says] of [
+      [{ cap: "copilot-cli" }, "cap copilot-cli"], [{ "doors-only": "true" }, "doors-only yes"],
+      [{ place: "herm-lanai", branch: "bench/a/b" }, "edit yes"], [{ place: "forge-nod" }, "place forge-nod: no place record stands"],
+    ] as const) {
+      const refused = error(await run(summon("reader.cold.n4", pin, asks), { launch: bad.launch }));
+      expect([refused.code, refused.message.includes(says), refused.message.includes("forge-node, herm-lanai")], refused.message).toEqual(["place-unmatched", true, true]);
+    }
+    expect(fieldsOf(streamOf("reader.cold.n4")), "a refusal lands no word").toBeNull();
     expect(bad.asks).toHaveLength(0);
   });
   test("a summons that names no place seats on the lanai: its stream lands in the herm, asks no forge and takes no bench", async () => {

@@ -74,6 +74,8 @@ const NEEDS: Readonly<Record<string, readonly [field: string, kind: NeedKind]>> 
   shell: ["shell", "bool"], web: ["web", "bool"], edit: ["edit", "bool"], "lares-door": ["lares-door", "bool"], "doors-only": ["doors-only", "bool"],
   "custody-class": ["custody-class", "scalar"], realm: ["realm", "scalar"],
 };
+/** Every field a place record answers a need with. */
+export const PLACE_FIELDS: readonly string[] = [...new Set(Object.values(NEEDS).map(([field]) => field))];
 const NEED = "need-";
 /** The breath an owed stream holds until a keeper answers it. */
 export const OWED = "owed";

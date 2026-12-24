@@ -4,6 +4,7 @@
  * the instance's first stream entry carrying the launch, and starts the instance through the launch cap with the one wake line.
  * The launch cap rides a stub in every case: no test starts a model. No mandate record and no lane ledger stand anywhere.
  */
+import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -113,6 +114,7 @@ vi.mock("../src/verb-call.js", async () => {
       h.store.set(delivers, { fields: { "msg-from": from, "msg-to": shrineOf(to), "caused-by": entry, listenable: "msg", subscribable: "hear", note: fields["note"]!, ...(fields["about"] ? { about: fields["about"] } : {}) }, rev: 1 });
       return { ...faced, title: entry, stream, prev, decision: "put", delivers };
     }
+    if (verb === "wiki-filter" && String(args["filter"]).includes("ha.ka.ba/lararium/place/")) return { ...faced, titles: PLACES.map((p) => p.title), entries: PLACES };
     if (verb === "wiki-filter" && /^\[lares\.heads\[/.test(String(args["filter"]))) {
       const stream = /^\[lares\.heads\[([^\]]+)\]\]$/.exec(String(args["filter"]))![1]!;
       const graph = [...h.store].map(([t, r]) => entryOf(t, r.fields)).filter((e): e is NonNullable<typeof e> => e !== null);
@@ -217,6 +219,13 @@ async function run(args: ParsedArgs, seams: Record<string, unknown> = {}): Promi
 const data = (r: { printed: Record<string, unknown> }) => r.printed["data"] as Record<string, unknown>;
 /** What the one return door answers of the summons edge it closed (`data.edge`; null where no edge names the instance). */
 
+
+/** The place records as they ship, read from the lararium plugin's own pages. */
+const PLACES = ["herm-lanai", "forge-node"].map((slug) => {
+  const head = readFileSync(new URL(`../../lararium-tw5/tiddlers-lararium/place-${slug}.tid`, import.meta.url), "utf8").split("\n\n")[0]!;
+  const fields = Object.fromEntries(head.split("\n").map((line) => [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1).trim()]));
+  return { title: fields["title"]!, fields };
+});
 
 beforeEach(() => {
   h.store.clear(); h.carriers.clear(); h.face = null; h.msgs = 0; h.msgRefuse = null; h.card = "";

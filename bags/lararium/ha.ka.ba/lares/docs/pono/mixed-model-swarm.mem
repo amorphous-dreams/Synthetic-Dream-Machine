@@ -161,7 +161,7 @@ GitHub Copilot reaches models the Codex budget never spends. Nothing the house g
 A premium request counts per prompt, never per tool call.
 
 !!! Its fences
-# ''One cap, doors-only'': the launch cap's `copilot-cli` starts only the lanai launch (`doors-only=true` on the summons, `lares msg to=<pet> … cap=copilot-cli doors-only=true`: the lares door alone, no built-in MCP server, no ask, no auto-update); a bare Copilot summons refuses `launch-copilot-doors-only` by name.
+# ''One cap, doors-only'': the launch cap's `copilot-cli` starts only the lanai launch (`doors-only=true` on the summons, `lares msg to=<pet> … cap=copilot-cli doors-only=true`: the lares door alone, no built-in MCP server, no ask, no auto-update); a bare Copilot launch refuses `launch-copilot-doors-only` by name. A summons reaches it once a place's page names `copilot-cli` among its `caps`; none does today, so the summons refuses `place-unmatched`.
 # ''Read-only when it reads'' (`read`): every write, commit and push tool denied; git and file reads alone.
 # ''Walled when it builds'' (`build`, where a build must go to Copilot): file writes in the lane's build worktree alone, `npx vitest` and `npx tsc` there; every git write, push, network fetch, `rm`, `mv`, `npm` and `pnpm` denied; it refuses the main checkout, a directory that holds no worktree, and a missing or in-checkout `LAR_ROOT`, refuses `--add-dir`, and drops any `LAR_BAGS`. A launch never widens these walls (no `shell(bash)`, no `shell(env)`, never `--allow-all-*` or `--yolo`).
 # ''No laundering.'' A step this session's safety check refused never travels to Copilot, since routing a refused step through a second permission system counts as a retry.
@@ -316,6 +316,6 @@ Ruled by the operator, 2026-11-05: "Does it apply to all tasked spirits... all l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QtQOTph5kXSj253W-gFJZWdegP2Ku_Ad77JH8qLN4f8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3e9D0THUP4w3KOiLj_Y7rXtDnNeJJVeL6zdAwvFu0ig`>>
 
 <<^ code=`&#x0004;` to=`?`>>
