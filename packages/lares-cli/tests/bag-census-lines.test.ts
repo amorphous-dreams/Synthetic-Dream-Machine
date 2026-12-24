@@ -37,6 +37,12 @@ describe("lares bag census prints the ranking", () => {
     expect(lines[first]).toContain("modifier=spirit-ah");
     expect(lines[first]).toContain("abcdef01@");
     expect(lines.at(-1)).toContain("abcdef0123456789");
+    // A longer list crosses as a count and a sample: the sample prints, and the lines say how many it leaves out.
+    const bounded = (list: readonly unknown[], count: number) => ({ boundedArrayCount: count, tallies: {}, sha256: "0", sample: list, held: [], heldMore: 0 });
+    const long = censusLines({ ...ANSWER, ranked: bounded(ANSWER.ranked, 40), actors: bounded(ANSWER.actors, 1671) });
+    expect(long.some((l) => l.includes("shrine/spirit/x/stream"))).toBe(true);
+    expect(long.some((l) => l.includes("38 more title(s)"))).toBe(true);
+    expect(long.some((l) => l.includes("actors (1 of 1671)"))).toBe(true);
   });
 
   test("C2 — the door asks bag-census with the bag and the cut; json prints the answer whole", async () => {
