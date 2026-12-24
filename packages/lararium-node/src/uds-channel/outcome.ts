@@ -6,9 +6,12 @@
  */
 
 import { choreReceiptMarkOf, type ChoreReceiptMark } from "@lararium/mesh/chore-ask";
-import { releasedBodyOf, verbInputDigest } from "@lararium/mesh/verb-tiddler";
+import { releasedBodyOf, VERB_RESULT_KEY, verbInputDigest } from "@lararium/mesh/verb-tiddler";
+import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
+import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { boundOutcomeOutput, type PlaceInHerm } from "@lararium/tw5";
 import type { CallTouches } from "@lararium/mesh/call-touches";
-import type { Invocation } from "./shapes.js";
+import type { Invocation, UdsEarlyDoor } from "./shapes.js";
 
 /** Merge the documents a call changed on the island (its outcome's `touched`) with those it changed here: the later heads win. */
 export function mergeCallTouches(...parts: ReadonlyArray<CallTouches | null | undefined>): CallTouches | null {
@@ -130,4 +133,34 @@ export function heldAsk(verb: string, args: Readonly<Record<string, unknown>> | 
   const sigil = typeof a["sigil"] === "string" ? a["sigil"] : word.startsWith("<<") ? word : "";
   const act = /^<<~\s*lares\s(?:[^>]*\s)?act=(?:`+|"+|'|\[\[)([^`"'\]]+)/.exec(sigil.trim());
   return act !== null && HELD_CALL_WORDS.has(act[1]!.trim());
+}
+
+const fieldsOf = (value: unknown): Record<string, unknown> | null =>
+  value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+
+/** A title whose address names the herm: `lar://herm/…`, or `herm:lar://…` under the herm's own wiki. */
+function namesHerm(title: unknown): boolean {
+  const read = typeof title === "string" ? readQualifiedLar(title) : null;
+  if (!read?.ok || read.lar.who !== null) return false;
+  const { owner, slug } = read.lar;
+  return owner === null ? slug === HERM_WIKI_SLUG : owner === HERM_WIKI_SLUG && (slug === null || slug === HERM_WIKI_SLUG);
+}
+
+/**
+ * THE HERM'S EARLY DOOR (lar:///front.asks-the.herm-first): a one-shot `get` of a herm page, naming no face, runs in the herm's
+ * island before any daemon stands. A refusal, or a miss, answers null: the daemon answers that ask, since layers may still arrive.
+ */
+export function hermDoor(place: PlaceInHerm): UdsEarlyDoor {
+  return (parsed) => {
+    const frame = fieldsOf(parsed), args = fieldsOf(frame?.["args"]), params = fieldsOf(args?.["params"]);
+    if (!frame || !args || !params || frame["op"] !== undefined || frame["verb"] !== "call" || args["verb"] !== "get" || args["sigil"] !== undefined) return null;
+    const { requestId, requestedBy } = frame;
+    if (typeof requestId !== "string" || typeof requestedBy !== "string" || frame["effectKey"] !== undefined) return null;
+    if ([frame, args, params].some((at) => ["face", "ordinal", "as", "filter"].some((word) => at[word] !== undefined))) return null;
+    if (!namesHerm(params["title"])) return null;
+    return place({ verb: "call", args, requestedBy }).then((output) => output["miss"] !== undefined ? null : toldOutcome({
+      status: "done",
+      results: JSON.stringify({ [VERB_RESULT_KEY]: { ok: true, output: boundOutcomeOutput(output) } }),
+    }, requestId));
+  };
 }

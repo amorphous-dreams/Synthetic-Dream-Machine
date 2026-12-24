@@ -119,7 +119,7 @@ export type { WikiEngine, WikiEngineDeps, WikiEngineSource, WikiEngines } from "
 export { CATALOG_SLUG } from "./catalog-wiki.js";
 export { TW5_DEV_BAG, TW5_DOCS_BAG, tw5DocsRecords } from "./tw5-docs-library.js";
 export type { CrossFaceViewGuard, CrossFaceViewSource, EnginePool, FaceBoot, FaceEngine, FaceEngines, FaceEngineSource, SeedFor } from "./face-engine.js";
-export { writeOutcome, dispatchVerb } from "./verb-vm.js";
+export { writeOutcome, dispatchVerb, boundOutcomeOutput } from "./verb-vm.js";
 export type { VerbPlacement } from "./verb-vm.js";
 export { MemoryTiddlerStore } from "./memory-store.js";
 export { registerActionReactors, makeActionReactorFor, isFaceOwnedLayer, makeTw5Deserializer, makeFresherCanonReactor, makeOverrideBasesReactor } from "./action-handler.js";
@@ -195,7 +195,7 @@ export {
 } from "./vessel-residency-wiring.js";
 export type {
   VesselResidency, VesselResidencyPool, VesselResidencyConfig, VesselResidencyHooks,
-  VesselAlertVerbOpts, AlertDropReason, WireToPoolArgs,
+  VesselAlertVerbOpts, AlertDropReason, WireToPoolArgs, PlaceInHerm,
 } from "./vessel-residency-wiring.js";
 export { loadCatalogCorpora } from "./load-corpora.js";
 export type { CorpusLoaderDeps } from "./load-corpora.js";

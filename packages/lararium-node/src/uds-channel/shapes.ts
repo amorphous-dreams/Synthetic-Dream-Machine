@@ -284,15 +284,18 @@ export interface UdsSeat {
   readonly close: () => void | Promise<void>;
 }
 
+/** One frame's early answer: null declines it at once; the promise's null (or its fault) declines it late. */
+export type UdsEarlyDoor = (parsed: unknown) => Promise<Record<string, unknown> | null> | null;
+
 /** The floor's hold on the verb socket: it serves the claim once and outlives every composition. */
 export interface UdsFront {
   /** Seat a composition; held callers are handed over in arrival order without another seat reading them first. */
   readonly attach: (seat: UdsSeat) => void;
   /**
-   * Seat an early door: while no seat stands, it sees each frame before the park and takes it (true) or declines it (false, the
-   * frame parks as today). It steps aside when a seat attaches, and never returns. Answers its own unseat.
+   * Seat an early door: while no seat stands, each frame (those already parked first) is offered to it before the park. It steps
+   * aside when a seat attaches. Answers its own unseat.
    */
-  readonly early: (door: (parsed: unknown, sock: import("node:net").Socket) => boolean) => () => void;
+  readonly early: (door: UdsEarlyDoor) => () => void;
   /**
    * Unseat it. New callers remain held until the next attach. Resolves once the seat's own `close` settles: every
    * frame already handed to it has answered, so nothing of the retiring composition still serves a caller.

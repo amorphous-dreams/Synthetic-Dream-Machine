@@ -6014,6 +6014,7 @@ async function prepareNodeBootOn(
       daemon:        daemonVmStood.then(() => daemonVm),
       hermWorking:   async () => tiddlerText(ownEntry((await readDaemonDoc()).doc()?.tiddlers, floorSlotTitle(HERM_WIKI_SLUG, "working"))) ?? null,
       onDaemonRestarted: (fn) => { void daemonVmStood.then(() => { daemonHolder.onRestarted(fn); }); },
+      ...(opts.onHermStands ? { onHermStands: opts.onHermStands } : {}),
       pool:          vmManager,
       coreHash:      serving.coreHash(assembly.coreHash),
       islandUrl:     assembly.islandHandle.url,
