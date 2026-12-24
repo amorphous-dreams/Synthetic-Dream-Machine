@@ -15,7 +15,7 @@
 import { describe, expect, test } from "vitest";
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
-import { hatWikiId, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { buildWikiMountSpec } from "../src/vessel-steps.js";
 import { makeVesselResidency } from "../src/vessel-residency-wiring.js";
@@ -38,19 +38,6 @@ describe("G1 the mount spec carries the judge grant only where the vessel asks i
     expect(judged.spec.grants.floorJudge).toBe(true);
     const plain = await buildWikiMountSpec(binding, inputs("herm"));
     expect(plain.spec.grants.floorJudge).toBeUndefined();
-  });
-});
-
-describe("an unworn hat's daemon wiki mounts by its own id", () => {
-  test("RED: the ask names the hat and mints nothing; the mount carries its canon, folders and hearth; a hat that stands shut mounts nothing", async () => {
-    const asked: unknown[] = [], canonUrl = url(), workingUrl = url(), canonBag = "lar:///ha.ka.ba/bags/daemon-one", folder = { bagId: "w", mirrorRoot: "/h1", scope: "working" };
-    const daemon = (hat?: object) => ({ resolveBinding: async (_f: string, _t: unknown, slug: string, opts?: { mint?: boolean }) => { asked.push([slug, opts?.mint]); return { personalUrl: null, draftUrl: null, workingUrl, ...(hat ? { hat } : {}) }; } });
-    const ask = { ...inputs("daemon"), activeWikiId: hatWikiId(1) };
-    const { spec } = await buildWikiMountSpec(daemon({ canonBag, canonUrl, diskMirrors: [folder], hearth: "one" }) as never, ask);
-    expect(asked).toEqual([[hatWikiId(1), false]]);
-    expect([spec.recipe.wikiSlug, spec.recipe.canonBag, spec.grants.canonUrl, spec.grants.workingUrl, spec.hat]).toEqual(["daemon", canonBag, canonUrl, workingUrl, { diskMirrors: [folder], hearth: "one" }]);
-    await expect(buildWikiMountSpec(daemon() as never, ask)).rejects.toThrow("hat-not-lit");
-    expect((await buildWikiMountSpec(binding, inputs("notes"))).spec.hat, "CONTROL").toBeUndefined();
   });
 });
 

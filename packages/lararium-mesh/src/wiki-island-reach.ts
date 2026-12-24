@@ -23,7 +23,7 @@ import { documentIdOfUrl } from "./document-id.js";
 export interface WikiIslandMount {
   readonly slug: string;
   readonly bags: readonly string[];
-  /** A HAT'S ISLAND names the slot documents that hat owns: every hat holds a wiki of this name, so a layer's name alone tells no two apart. */
+  /** A HAT'S ISLAND names the documents that hat owns: every hat holds a wiki of this name, so a layer's name alone tells no two apart. */
   readonly own?: ReadonlySet<string>;
 }
 

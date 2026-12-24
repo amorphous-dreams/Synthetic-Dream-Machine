@@ -200,9 +200,9 @@ interface ActivationPlan {
   readonly hat?:        HatMount;
 }
 
-/** The documents a mount's slot grants name. */
-const slotDocsOf = (grants: Partial<IslandGrants>): string[] =>
-  [grants.workingUrl, grants.draftUrl, grants.personalUrl].flatMap((url) => documentIdOfUrl(url) ?? []);
+/** The documents a hat's mount names as that hat's own: its slot layers and its daemon canon. */
+const hatDocsOf = (grants: Partial<IslandGrants>): string[] =>
+  [grants.workingUrl, grants.draftUrl, grants.personalUrl, grants.canonUrl].flatMap((url) => documentIdOfUrl(url) ?? []);
 
 interface ColdSlot {
   temperature: "anu";
@@ -478,9 +478,9 @@ export class VesselIslandPoolCore {
   // worker + ports, but its spec (recipe/grants/coreHash + pinned) stays here, so a
   // later REFERENCE re-mounts it byte-for-byte (Orleans activation-on-reference: the
   // grain identity outlives its physical activation). `ensureWiki` reads this.
-  /** Each unworn hat's slot documents, as its island's reach reads them (`wiki-island-reach`). */
-  private readonly _hatDocs = new Map<string, Set<string>>();
   private readonly _mountSpecs = new Map<string, { spec: WikiMountSpec; pinned: boolean }>();
+  /** Each unworn hat's own documents, as its island's reach reads them (`wiki-island-reach`). */
+  private readonly _hatDocs = new Map<string, Set<string>>();
   /** The spec each wiki island booted on, so a spec that moves reads against what stands and not against what is kept. */
   private readonly _bootSpecs = new Map<string, WikiMountSpec>();
   /** The wikis whose seat moved under a standing island, each until its new island stands or fails: a call placed meanwhile waits on it. */
@@ -732,7 +732,7 @@ export class VesselIslandPoolCore {
     if (slot?.temperature !== "wela" || slot.surface) return false;
     this._slotGrants.set(slot.worker, { grants: spec.grants, view: null });
     // A hat's reach widens to the layers it gains before the vessel pushes them.
-    for (const id of slotDocsOf(gained)) this._hatDocs.get(wikiId)?.add(id);
+    for (const id of hatDocsOf(gained)) this._hatDocs.get(wikiId)?.add(id);
     if (this._mainRepo) openGrantedDocuments(this._mainRepo, gained as IslandGrants);
     const urls = Object.fromEntries(GAINABLE.flatMap((slot) => (gained[slot] ? [[slot, gained[slot]]] : [])));
     try { await this._parked({ key: wikiId, verb: "the layers' join", reads: false, title: null }, (requestId) => slot.worker.post({ type: "wiki:layers-join", requestId, gained: urls })); }
@@ -1125,7 +1125,7 @@ export class VesselIslandPoolCore {
       const repo = this._mainRepo;
       // Each island's mark names the mount it serves, so the vessel's verdict withholds what that mount never names
       // (`wiki-island-reach`): another wiki's layers, the daemon document, a face's planes.
-      const own = plan.hat ? new Set(slotDocsOf(plan.grants)) : undefined;
+      const own = plan.hat ? new Set(hatDocsOf(plan.grants)) : undefined;
       if (own) this._hatDocs.set(wikiId, own); else this._hatDocs.delete(wikiId);
       const mount = { slug: plan.recipe.wikiSlug, bags: expandRecipe(plan.recipe), ...(own ? { own } : {}) };
       if (view) { markWikiIslandPeer(repo, view.peerId, mount); view.attach(this._mainRepo, mainPort); }
