@@ -20,7 +20,7 @@ async function hook(name: string): Promise<any> { // eslint-disable-line @typesc
   throw new Error(`${name} stands in no plugin beside this build`);
 }
 
-/** One hearing in one wiki, through the house's `ewer-pour` door: `{ heard, pending }`, or `{ deaf }`, the reason, where no house answers or it refused. */
+/** One hearing in one wiki, through the house's `ewer-pour` door: `{ heard, pending, offer }`, or `{ deaf }`, the reason, where no house answers or it refused. */
 async function ewerPour({ recipe, key, params, count }: { recipe: string | null; key: string; params: Record<string, string>; count: boolean }): Promise<Record<string, unknown>> {
   // The door loads at the first hearing, never while the seat still owes its client a greeting.
   const { houseAsk, seatHouseAsk } = await import("./house-door.js");
@@ -28,7 +28,8 @@ async function ewerPour({ recipe, key, params, count }: { recipe: string | null;
   if (ask === null) return { deaf: "no house answers at this seat's door" };
   try {
     const outcome = readVerbOutcome(await ask("ewer-pour", { ...(recipe === null ? {} : { recipe }), key, params, ...(count ? { count: true } : {}) }));
-    if (outcome.ok) return outcome.output as Record<string, unknown>;
+    // A face that turned mid-ask answers what landed and no words: nothing got heard.
+    if (outcome.ok) return "pending" in (outcome.output as object) ? outcome.output as Record<string, unknown> : { deaf: "the worn face turned while the house answered" };
     // A door opened to an earlier standing of the house may refuse where a fresh one hears: the next ask knocks again.
     seatHouseAsk(null);
     return { deaf: outcome.error };
@@ -73,7 +74,7 @@ export async function standSeatEwer(env: NodeJS.ProcessEnv = process.env): Promi
   const root = hookHouseRoot(env, surfaceText(env));
   if (root === null) return null;
   const held = new Set<LocalSession>();
-  const door = seats.eared(ewerPour, (ear: Parameters<typeof listen>[0]) => listen(ear, held));
+  const door = seats.eared(seats.receipted(ewerPour), (ear: Parameters<typeof listen>[0]) => listen(ear, held));
   const hear = seats.hearing(door) as (at: unknown, asked: { event: string; said?: string; fresh?: boolean }) => Promise<{ block: string | null; deaf: string | null }>;
   const seat = seats.standSeat(seats.seatPath(root, hostname(), process.ppid), hear);
   const at = summonedOf(env);

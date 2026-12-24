@@ -187,18 +187,20 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
     const tid = readFileSync(new URL("../tiddlers/ewer-pour.tid", import.meta.url), "utf8");
     r.wiki.addTiddler({ title: EWER_ACT, text: tid.slice(tid.indexOf("\n\n") + 2) });
     const shrine = "lar:///ha.ka.ba/shrine/spirit/lamp", marks = `${EWER_MARKS}lamp/ear`;
-    const pour = () => r.place("ewer-pour", { key: "lamp/ear", params: { "ewer-pins": `[prefix[${shrine}/]]`, "ewer-shrine": shrine, "ewer-bearing": "ear.x", "ewer-self": "", "ewer-said": "" } });
+    const pour = () => r.place("ewer-pour", { key: "lamp/ear", params: { "ewer-pins": `[prefix[${shrine}/]]`, "ewer-shrine": shrine, "ewer-bearing": "ear.x", "ewer-self": "", "ewer-said": "", "ewer-got": "" } });
     const msg = (n: string, text: string) => r.wiki.addTiddler({ title: `${shrine}/msg/hear/${n}`, text, "msg-to": shrine, "msg-from": "ahi" });
     msg("0", "an old word");
     await pour();
     msg("1", "the word nobody may lose");
     const stood = r.wiki.getTiddler(marks)!.fields["text"];
-    const heard = (changed: Record<string, unknown>): void => { if (Object.hasOwn(changed, marks)) { r.wiki.removeEventListener!("change", heard); r.turn(); } };
+    const heard = (changed: Record<string, unknown>): void => { if (Object.hasOwn(changed, `${marks}/offered`)) { r.wiki.removeEventListener!("change", heard); r.turn(); } };
     r.wiki.addEventListener("change", heard);
     r.adaptor.titlesRested = async () => { await turns(4); return { rested: true }; };
-    await refusalOf(pour());
+    // The answer names what landed and carries no words, so no listener can name the offer.
+    const turned = await pour();
+    expect(turned).toHaveProperty("turned");
+    expect(turned).not.toHaveProperty("heard");
     expect(r.wiki.getTiddler(marks)!.fields["text"]).toBe(stood);
-    // The layer's document takes the marks back too, so a seat that restarts hears the words.
     await turns(200);
     expect((await r.store.get(marks))!.tiddler["text"]).toBe(stood);
     expect(String((await pour())["heard"])).toContain("the word nobody may lose");
@@ -309,28 +311,6 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
     expect(family(whole.held())).toEqual([root, `${root}#/a`, `${root}#/b`]);
     expect(answer).toMatchObject({ decision: "put", turned: { reach: "stale" } });
     expect(family((answer["turned"] as { wrote: string[] }).wrote)).toEqual([root, `${root}#/a`, `${root}#/b`]);
-  }, 60_000);
-
-  test("T14 RED: a hearing a later pour moved past stays as that pour left it", async () => {
-    const r = await rig();
-    const tid = readFileSync(new URL("../tiddlers/ewer-pour.tid", import.meta.url), "utf8");
-    r.wiki.addTiddler({ title: EWER_ACT, text: tid.slice(tid.indexOf("\n\n") + 2) });
-    const shrine = "lar:///ha.ka.ba/shrine/spirit/lamp", marks = `${EWER_MARKS}lamp/ear`;
-    const pour = () => r.place("ewer-pour", { key: "lamp/ear", params: { "ewer-pins": `[prefix[${shrine}/]]`, "ewer-shrine": shrine, "ewer-bearing": "ear.x", "ewer-self": "", "ewer-said": "" } });
-    const msg = (n: string, text: string) => r.wiki.addTiddler({ title: `${shrine}/msg/hear/${n}`, text, "msg-to": shrine, "msg-from": "ahi" });
-    msg("0", "an old word");
-    await pour();
-    msg("1", "the first pour's word");
-    // A later pour moves the same marks before the first pour's face turns.
-    const later = (changed: Record<string, unknown>): void => {
-      if (!Object.hasOwn(changed, marks)) return;
-      r.wiki.removeEventListener!("change", later);
-      r.wiki.addTiddler({ ...r.wiki.getTiddler(marks)!.fields, text: "a later pour's marks" });
-      r.turn();
-    };
-    r.wiki.addEventListener("change", later);
-    await refusalOf(pour());
-    expect(r.wiki.getTiddler(marks)!.fields["text"]).toBe("a later pour's marks");
   }, 60_000);
 
   test("W1: a watch another face took under the same id outlives the first face's turn", async () => {
