@@ -101,7 +101,8 @@ import { CARRIAGE_RADIUS_TITLE, MEMORY_PREWARM_TITLE, configNumber, configOn } f
 import { openVesselLogSink, tapProcessStreams, VESSEL_LIVE_LOG, type VesselLogSink } from "./vessel-log-sink.js";
 import { mkdirSync, writeFileSync, rmSync, readFileSync } from "fs";
 import { REPO_ROOT }   from "./node-host.js";
-import { resolveGenesis, checkGenesisPin, type GenesisResolution } from "./genesis-resolve.js";
+import { checkGenesisPin } from "./genesis-resolve.js";
+import { resolveGenesis, type GenesisResolution } from "./genesis-site.js";
 import { mountReachFaceWatch, reachFaceBootNotice } from "./reach-face-watch.js";
 import { loadLaresConfig, originDeclaration, hermWaymarkDeclared } from "./lares-config.js";
 import { composePronaosFromEnv, pronaosShoreBootNotice } from "./pronaos-composition.js";

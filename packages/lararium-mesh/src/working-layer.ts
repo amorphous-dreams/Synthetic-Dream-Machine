@@ -36,11 +36,12 @@ import { EDGE_LEDGER_PREFIX } from "./edge-ledger.js";
 import { CABAL_REALM_RE } from "./realm-bag.js";
 import { realmWorkingLayerDocUrl } from "./deterministic-doc.js";
 import { documentIdOfUrl } from "./document-id.js";
-import { DAEMON_WIKI_SLUG } from "./wiki-recipe.js";
+import { isFacePrivateSlug, WORKSPACE_NAME_RE } from "./workspace-name.js";
 import { PRIVATE_CABAL_REALM_DOMAIN } from "./domains.js";
 import { sha256HexBytesSync, utf8Bytes } from "./crypto.js";
 
 export { realmWorkingLayerDocUrl };
+export { isFacePrivateSlug, WORKSPACE_NAME_RE };
 
 /**
  * THE PRIVATE CABAL OF ONE'S NAME: a realm id derived from the owning face (its PersonaGroup, which every device of the face
@@ -77,14 +78,6 @@ export class WorkingLayerRefusal extends Error {
   override readonly name = "WorkingLayerRefusal";
   constructor(readonly reason: WorkingLayerRefusalReason, detail: string) { super(`${reason}: ${detail}`); }
 }
-
-/** Whether a slug names a face-private wiki: the daemon wiki, or one face's daemon folder. These never share. */
-export function isFacePrivateSlug(slug: string): boolean {
-  return slug === DAEMON_WIKI_SLUG || slug.startsWith(`${DAEMON_WIKI_SLUG}-`);
-}
-
-/** A workspace name: what the host shim binds under `/lar/workspaces/<name>` and a share entry names. */
-export const WORKSPACE_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
 /**
  * THE SHARE'S GATE, before any realm founds: the daemon slug refuses `working-layer-face-private`, a slug whose canon stands in

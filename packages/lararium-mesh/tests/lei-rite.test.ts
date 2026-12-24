@@ -10,10 +10,8 @@ import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed255
 import { WARD_COSIGN_VERBS, faceIntentVerbs } from "../src/intent-verbs.js";
 import { handStoreCommand, type HandStoreDoorDeps } from "../src/hand-store-door.js";
 import { HAND_STORE_LEI_RITES, leiRiteCosigns, wardLeiVerb } from "../src/hand-store-lei-rite.js";
-import {
-  HandStoreRefused, putHandStoreAct, readLei, readHandStoreRecord, signHandStoreAct, returnLei, handStoreActCid, handStoreLeiHead, handStoreLeiRecordTitle, handStoreLeiTitle,
-  type HandStoreBodyParts, type HandStoreWikiPort,
-} from "../src/hand-store-tiddlers.js";
+import { HandStoreRefused } from "../src/hand-store-refused.js";
+import { putHandStoreAct, readLei, readHandStoreRecord, signHandStoreAct, returnLei, handStoreActCid, handStoreLeiHead, handStoreLeiRecordTitle, handStoreLeiTitle, type HandStoreBodyParts, type HandStoreWikiPort } from "../src/hand-store-tiddlers.js";
 import type { WardCosignAct } from "../src/ward-cosign.js";
 import { soloCosign } from "./ward-cosign-table.js";
 

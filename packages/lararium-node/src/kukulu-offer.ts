@@ -43,10 +43,8 @@
 import { createHash } from "node:crypto";
 import { closeSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
-import {
-  HandStoreRefused, readLei, readLeiChain, handStoreLeiUnstrungTitle, handStoreTesseraTitle, verifyHandStoreRecord,
-  type SignedHandStoreAct, type HandStoreRiteBegunBody, type HandStoreTrust, type HandStoreWikiPort,
-} from "@lararium/mesh/hand-store-tiddlers";
+import { HandStoreRefused } from "@lararium/mesh/hand-store-refused";
+import { readLei, readLeiChain, handStoreLeiUnstrungTitle, handStoreTesseraTitle, verifyHandStoreRecord, type SignedHandStoreAct, type HandStoreRiteBegunBody, type HandStoreTrust, type HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
 import { tesseraOf } from "@lararium/mesh/hand-store-tessera";
 import { kukuluVouchDigest, signKukuluVouch, type SignedKukuluVouch } from "@lararium/mesh/kukulu-vouch";
 import { type WardActWitness } from "@lararium/mesh/ward-cosign";

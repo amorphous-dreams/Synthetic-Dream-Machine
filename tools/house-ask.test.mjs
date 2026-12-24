@@ -28,6 +28,12 @@ test("a refused read keeps the house's own answer for its reader", async () => {
   await rejects(houseExec(refuses, ["get", "title=x"]), (e) => { equal(JSON.parse(e.stdout).error.code, "not-found"); equal(e.code, 1); return true; });
 });
 
+test("a write the CLI queued carries the house's words, so a reader knows the house still raises", async () => {
+  const { standsDown } = await import("./forge-config.mjs");
+  const queues = lares("console.error('lares put: queued: the door answered nothing (no vessel key); the write rests'); process.exitCode = 6;");
+  await rejects(houseExec(queues, ["put", "title=x"]), (e) => { equal(e.code, 6); equal(standsDown(e), true, e.message); return true; });
+});
+
 test('a marked write may keep running through repeated startup looks', async () => {
   const { markedExec } = await import('./house-birth.mjs');
   // clockless: H — the child remains live across a watchdog pass and records completion itself.

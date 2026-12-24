@@ -11,7 +11,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HandStoreRefused } from "@lararium/mesh/hand-store-tiddlers";
+import { HandStoreRefused } from "@lararium/mesh/hand-store-refused";
 import { readGitBlobAt, readGitObject, treeOfHead } from "../src/git-tree-reader.js";
 import { gitTreeOf } from "../src/commands/rite.js";
 
