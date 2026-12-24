@@ -491,7 +491,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       throw new FaceRecardRefused("archive-unrouted", `this vessel rests no Archive for face ${handle} here, so its card would burn a prekey no kept Archive holds; nothing minted. Unlock the vessel's custody (\`lares wear\`), then \`${recardCommand(face.handleIndex)}\` again`);
     }
     const lease = await readLeaseUnderFace(ctx.vesselState, face.personaGroupId, readFace(face.personaKel.chain, face.faceAnchor));
-    const joined = await bootDaemonKeyhive({
+    // Each part of the light names its own span, so a slow start says which one it waited on.
+    const part = `island-face-${handle.replace("…", "")}`;
+    const joined = await bootWait(`${part}-keyhive`, "the joined face's keyhive boot: its archive restore, its cap event replay and the Binding Gate", async () => bootDaemonKeyhive({
       atomSeed: meshHexToBytes(face.atom.seed), faceVerifyingKey: face.atom.key,
       eventStore: secretEvents(ctx, face.personaGroupId),
       personaGroupId: face.personaGroupId,
@@ -504,11 +506,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       ...(sealedStore?.chunks ? { chunkRest: sealedStore.chunks } : {}),
       ...(typeof face.handleIndex === "number" ? { handle: face.handleIndex } : {}),
       ...(face.recard ? { recard: true as const } : {}),
-    });
+    }));
     try {
       const registerOwn = async (): Promise<void> => { for (const bag of face.registerBags.filter((bag) => !isVesselGround(bag))) await joined.keyhive.registerBag(bag); };
       let recard = joined.recard;
-      try { await namingThePrekey(face.atom.key, registerOwn, face.handleIndex); }
+      try { await bootWait(`${part}-bags`, "the joined face's own bags registering on its keyhive", namingThePrekey(face.atom.key, registerOwn, face.handleIndex)); }
       catch (error) {
         if (!face.recard || !(error instanceof FaceHoldsNoPrekeySecret)) throw error;
         // THE RECARD MEETS THE FAULT AT THE FACE'S OWN BAGS: the ground registered under a prekey this stand still held, and
@@ -526,12 +528,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // later ask of this stand (a grant, a working layer seat, a revoke) presents that same card, so the Archive the next light
       // restores holds the secret behind every prekey this stand presented. Without it the face's log runs ahead of its
       // Archive, one card per light, until no prekey it holds stays live and its next light mints no Document.
-      const floor = await persistArchiveFloor({
+      const floor = await bootWait(`${part}-archive`, "the joined face's archive export and its rest", persistArchiveFloor({
         archiveOpens: daemonAuth.archiveOpens,
         writers: archiveWriters,
         face: face.personaGroupId,
         exportVeilArchive: () => exportVeil(joined.keyhive, face.personaGroupId),
-      }).catch((cause: unknown) => { throw recard ? recardFloorThrew(recard, handle, cause, face.handleIndex) : cause; });
+      })).catch((cause: unknown) => { throw recard ? recardFloorThrew(recard, handle, cause, face.handleIndex) : cause; });
       await surfaceFloorRefusals(ctx, floor, key);
       if (recard) {
         // THE RECARD LANDS ONLY WITH ITS ARCHIVE (landRecard): a stale stand whose Archive rested nothing refuses
@@ -552,8 +554,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const worn = daemonAuth.atom ? providers.get(bareKey(daemonAuth.atom.key))?.provider : undefined;
       if (worn && worn !== joined.keyhive) {
         try {
-          const { id } = await joined.keyhive.receiveContactCard(await worn.contactCard());
-          await worn.ingestPeerEvents(await joined.keyhive.eventsForPeer(id));
+          await bootWait(`${part}-handover`, "the cap events the joined face hands the worn one", async () => {
+            const { id } = await joined.keyhive.receiveContactCard(await worn.contactCard());
+            await worn.ingestPeerEvents(await joined.keyhive.eventsForPeer(id));
+          });
         } catch (error) { console.warn(`[daemon] face ${key.slice(0, 12)}… handed the worn face no cap events: ${error instanceof Error ? error.message : String(error)}`); }
       }
     } catch (error) {
