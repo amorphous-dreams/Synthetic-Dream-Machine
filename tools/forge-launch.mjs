@@ -157,26 +157,21 @@ export function childProcesses(pid = process.pid, { read = (path) => readFileSyn
   }
   return [...found.values()];
 }
-/** Wait for locks and direct children, allowing a named child through after repeated observations. */
-export async function mirrorHoldsDrain({ paceMs = 1_000, children = childProcesses, maxChildLooks = 30, say = (line) => console.error(line) } = {}) {
-  const counts = new Map(), passed = new Set();
+/** Wait for locks and direct children to end. A child still there on a second look gets named once, and holds the drain: a person ends it, never a count. */
+export async function mirrorHoldsDrain({ paceMs = 1_000, children = childProcesses, say = (line) => console.error(line) } = {}) {
+  const seen = new Set(), named = new Set();
   for (;;) {
     const current = children();
-    const present = new Set(current.map(child => `${child.pid}:${child.start}`));
-    for (const key of counts.keys()) if (!present.has(key)) counts.delete(key);
-    let pending = false;
     for (const child of current) {
       const key = `${child.pid}:${child.start}`;
-      if (passed.has(key)) continue;
-      const count = (counts.get(key) ?? 0) + 1; counts.set(key, count);
-      if (count >= maxChildLooks) { passed.add(key); say(`forge-drain: passing child pid ${child.pid} command ${JSON.stringify(child.command)}`); }
-      else pending = true;
+      if (seen.has(key) && !named.has(key)) { named.add(key); say(`forge-drain: the re-exec waits for child pid ${child.pid} command ${JSON.stringify(child.command)}`); }
+      seen.add(key);
     }
-    if (heldHere.size === 0 && !pending) return;
+    if (heldHere.size === 0 && current.length === 0) return;
     // clockless: E — the last lock release wakes the drain; the pace only re-reads the kernel's children.
     await new Promise((resolve) => {
       const done = () => { clearTimeout(pace); const i = drainWaiters.indexOf(done); if (i >= 0) drainWaiters.splice(i, 1); resolve(); };
-      // clockless: E — the pace triggers another child observation; the count decides.
+      // clockless: E — the pace triggers another child observation and decides nothing.
       const pace = setTimeout(done, paceMs); drainWaiters.push(done);
     });
   }
@@ -1260,7 +1255,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
         return cutPin(head, { mirror, lock: (work) => withMirrorLock(mirror, work), provision: async (at) => { const { args, env } = provisionInvocation(at, "bench/forge-pin"); await exec(process.execPath, args, { env, maxBuffer: 64 * 1024 * 1024 }); } });
       },
       // THE RE-EXEC WAITS FOR QUIET: the sweep's fetches and reaps take the mirror lock outside any act's hold, so the execve waits
-      // until locks release and children finish or reach their counted limit, then fires in the same tick.
+      // until locks release and children end, then fires in the same tick.
       exec: async (next) => { await mirrorHoldsDrain(); process.execve(process.execPath, [process.execPath, join(next, "tools", "forge-launch.mjs")], pinEnv(next)); },
     });
     // A checkout boot takes no ask until its first hearing settles (the pin re-execs, or refuses and the forge runs on unpinned).
