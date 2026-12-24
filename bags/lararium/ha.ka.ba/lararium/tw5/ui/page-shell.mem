@@ -1,0 +1,48 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/page-shell`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "The served page's shell: the house's counterpart of $:/core/templates/tiddlywiki5.html, rendered as plain text into the page the Pronaos serves at /"
+title     = "lar:///ha.ka.ba/lararium/tw5/ui/page-shell"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/tw5/ui/page-shell"
+```
+
+`<!doctype html>
+<html lang="`<$text text={{{ [{$:/language}get[name]] }}}/>`">
+<head>
+<meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
+<!--~~ Raw markup for the top of the head section ~~-->
+`{{{ [all[shadows+tiddlers]tag[$:/tags/RawMarkupWikified/TopHead]!is[draft]] ||$:/core/templates/raw-static-tiddler}}}`
+<meta name="application-name" content="Lararium" />
+<meta name="generator" content="TiddlyWiki" />
+<meta name="tiddlywiki-version" content="`{{$:/core/templates/version}}`" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Lararium" />
+<meta name="theme-color" content="#0d0f14" />
+<meta name="format-detection" content="telephone=no" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20128%20128'%3E%3Crect%20width='128'%20height='128'%20rx='24'%20fill='%230d0f14'/%3E%3Cpath%20d='M24%2060%20L64%2024%20L104%2060%20Z'%20fill='%23c9d1d9'/%3E%3Crect%20x='34'%20y='60'%20width='60'%20height='44'%20fill='%2311151c'%20stroke='%23c9d1d9'%20stroke-width='4'/%3E%3Crect%20x='56'%20y='76'%20width='16'%20height='28'%20fill='%23d29922'/%3E%3C/svg%3E" />
+<title>`{{$:/core/wiki/title}}`</title>
+<!--~~ Raw markup ~~-->
+`{{{ [all[shadows+tiddlers]tag[$:/tags/RawMarkup]!is[draft]] ||$:/core/templates/plain-text-tiddler}}}
+{{{ [all[shadows+tiddlers]tag[$:/tags/RawMarkupWikified]!is[draft]] ||$:/core/templates/raw-static-tiddler}}}`
+</head>
+<body class="tc-body">
+<!--~~ Raw markup for the top of the body section ~~-->
+`{{{ [all[shadows+tiddlers]tag[$:/tags/RawMarkupWikified/TopBody]!is[draft]] ||$:/core/templates/raw-static-tiddler}}}`
+<!--~~ Raw markup for the bottom of the body section ~~-->
+`{{{ [all[shadows+tiddlers]tag[$:/tags/RawMarkupWikified/BottomBody]!is[draft]] ||$:/core/templates/raw-static-tiddler}}}`
+<!--~~ The page entry: the one script, which boots the vessel and stands the wiki over this document ~~-->
+<script type="module" src="`<$text text={{{ [<page-entry>!is[blank]else[/src/page/entry.ts]] }}}/>`"></script>
+</body>
+</html>`
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lJtaXVxvNDlYXk6pBngRGJQsqf5oUForUmyIOjubSDI`>>
+
+<<^ code=`&#x0004;` to=`?`>>

@@ -1,0 +1,83 @@
+/**
+ * port-census — the two censuses a page engine runs over what its record port handed it, before TiddlyWiki boots.
+ *
+ * `censusPreloads` reads the verified boot set; `censusRecords` reads the wiki's own records from the first whole snapshot. Both
+ * lean on `boot-census.ts` for what the boot set owns; this file adds the one refusal a port-fed engine needs, a syncer.
+ */
+import type { PortWireRecord } from "@lararium/mesh/record-port";
+import { glassLocalTitle } from "./glass-port-adaptor.js";
+import { bootSetOwns } from "./boot-census.js";
+
+/** A plugin or loose module that would stand a syncer in the engine: a port-fed engine takes its truth from the port alone. */
+const SYNCER_TYPES: readonly string[] = ["syncadaptor", "saver"];
+const shadowsOf = (text: unknown): Record<string, unknown>[] | null => {
+  try {
+    const tiddlers = (JSON.parse(String(text ?? "{}")) as { tiddlers?: Record<string, unknown> }).tiddlers ?? {};
+    return Object.values(tiddlers).filter((value): value is Record<string, unknown> => !!value && typeof value === "object");
+  } catch { return null; }
+};
+const standsSyncer = (fields: Readonly<Record<string, unknown>>): boolean => {
+  if (fields["plugin-type"] === undefined) return SYNCER_TYPES.includes(String(fields["module-type"]));
+  return (shadowsOf(fields["text"]) ?? []).some(value => SYNCER_TYPES.includes(String(value["module-type"])));
+};
+
+/**
+ * THE BOOT SET'S CENSUS. The page boots its boot set the way TiddlyWiki boots any store: every plugin unpacks and every module
+ * it packs defines. One kind refuses: a plugin carrying a `syncadaptor` or `saver` shadow, or a loose module of either type
+ * (`plugin-syncadaptor`, `module-syncadaptor`). The page takes its records from the port alone, and a syncer standing in the engine fails the
+ * stand (`syncer-stood`): that guards the house's own sync architecture.
+ */
+export function censusPreloads(preloads: Record<string, unknown>[]) {
+  const refused: { title: string; kind: string }[] = [];
+  const accepted = preloads.filter(preload => {
+    if (!standsSyncer(preload)) return true;
+    refused.push({ title: String(preload.title ?? ""), kind: preload["plugin-type"] === undefined ? "module-syncadaptor" : "plugin-syncadaptor" });
+    return false;
+  });
+  return { accepted, refused };
+}
+
+/**
+ * THE RECORD CENSUS: which of the wiki's own records the page's engine boots with. The whole handoff lands before the engine
+ * stands, so a record reaches `$tw.preloadTiddlers` and TW5 unpacks a person's plugin, defines a module, runs a startup action,
+ * and lays a theme, palette or language at boot, the way it boots a store a server handed it. A record boots with the engine
+ * unless one of these holds it back:
+ *
+ *   boot-set-shadow     its title names a tiddler of the verified boot set (the core, the house plugin, a stock theme): the boot
+ *                       set carries it already, and a record never replaces bytes the vessel named by CID.
+ *   (module's namesake) a record that shares its title with a module the boot set packs, or sits under `$:/core/modules/` or
+ *                       `$:/boot/`: held with no alert, so the engine's own module stays defined.
+ *   plugin-syncadaptor  a plugin carrying a `syncadaptor` or `saver` shadow, or a loose module of either type: the page takes
+ *   module-syncadaptor  its truth from the port alone.
+ *   (unreadable)        a plugin whose body the port left out (a skinny open) or whose packed text will not parse: no engine
+ *                       boots bytes it never received.
+ *
+ * A held record still LANDS, after boot, as an ordinary record: the person sees it, edits it, deletes it.
+ */
+export function censusRecords(records: readonly PortWireRecord[], bootTitles: ReadonlySet<string>, localFilter: readonly string[] = [],
+  bootModules: ReadonlySet<string> = new Set()) {
+  const preloaded: PortWireRecord[] = [];
+  const held: PortWireRecord[] = [];
+  const refused: { title: string; kind: string }[] = [];
+  for (const record of records) {
+    if (record.deleted || glassLocalTitle(record.title, localFilter)) continue;
+    const fields = record.fields;
+    const hold = (kind: string): void => { held.push(record); refused.push({ title: record.title, kind }); };
+    if (bootTitles.has(record.title)) { hold("boot-set-shadow"); continue; }
+    // A record that shares its title with a MODULE the boot set packs (house canon names a carrier and its module alike) waits out
+    // the boot: TW5 defines no shadow module an ordinary tiddler overrides, so the record in the boot store would unseat the
+    // engine's own code. Landed after boot it overrides the shadow's text and the module stands, exactly as in the island
+    // (`bootSetOwns`, the rule the island's wave zero shares).
+    if (bootSetOwns(record.title, bootTitles, bootModules)) { held.push(record); continue; }
+    if (fields["plugin-type"] === undefined) {
+      if (SYNCER_TYPES.includes(String(fields["module-type"]))) hold("module-syncadaptor");
+      else preloaded.push(record);
+      continue;
+    }
+    const shadows = record.omitted?.includes("text") ? null : shadowsOf(fields["text"]);
+    if (shadows === null) { held.push(record); continue; }
+    if (shadows.some(value => SYNCER_TYPES.includes(String(value["module-type"])))) hold("plugin-syncadaptor");
+    else preloaded.push(record);
+  }
+  return { preloaded, held, refused };
+}
