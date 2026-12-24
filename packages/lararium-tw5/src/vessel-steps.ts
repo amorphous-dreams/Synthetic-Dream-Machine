@@ -93,7 +93,10 @@ export function seedVesselDefaults(registry: VerbTable): void {
  *  `opts.pinned` is a node residency capability; a pool without residency
  *  ignores it (composition by capability, never a per-platform branch). */
 export interface PrimaryMountPool {
-  mountWiki(id: string, spec: WikiMountSpec, opts?: { pinned?: boolean }): Promise<void>;
+  /** Answers `stood` where the wiki stood already, on whatever layers its own first mount named. */
+  mountWiki(id: string, spec: WikiMountSpec, opts?: { pinned?: boolean }): Promise<"mounted" | "stood">;
+  /** Move a standing wiki onto another spec: it joins the layers it gained, or mounts again. The same spec moves nothing. */
+  replaceSpec(id: string, spec: WikiMountSpec): Promise<unknown>;
   /** Spawn the island body for `id` ahead of its mount, so it loads beside the daemon's boot; the mount adopts it. A pool
    *  that holds no such capability boots its body at mount. */
   prewarmWiki?(id: string): void;
@@ -248,7 +251,8 @@ export async function mountPrimaryWiki(
   console.info(`[mount] binding ${inputs.activeWikiId}`);
   const { spec, personalUrl, draftUrl, workingUrl } = await buildWikiMountSpec(binding, inputs);
   console.info(`[mount] binding ready ${inputs.activeWikiId}; awaiting ea`);
-  await pool.mountWiki(inputs.activeWikiId, spec, { pinned: true });
+  // The herm stands before the daemon answers, on a new house with no shared layer: it takes the layers this binding minted.
+  if (await pool.mountWiki(inputs.activeWikiId, spec, { pinned: true }) === "stood") await pool.replaceSpec(inputs.activeWikiId, spec);
   console.info(`[mount] ea ${inputs.activeWikiId}`);
   return { personalUrl, draftUrl, workingUrl };
 }
