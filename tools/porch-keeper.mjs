@@ -12,8 +12,9 @@
  * that island's space. Island petnames ride vessel-local today (the forge holds no island key yet): the island names its space.
  *
  *   LAR_ROOT=<house> node tools/porch-keeper.mjs [shore=<dir>] [island=<petname>]
- *     shore: a space's projection (default `$LAR_ROOT/realms/forge/wikis/forge`, the forge island where summons streams breathe);
- *     island: the island it holds (default the shore's `wikis/<slug>` segment, else `forge`). An unnamed house root refuses.
+ *     shore: one space's projection (default both: the herm's `realms/herm/wikis/herm`, where a summons naming no wiki rests and the
+ *     Agathodaemon-Sprite places it, and the forge's `realms/forge/wikis/forge`, whose streams and raise proposals rest there);
+ *     island: the island that one shore holds (default its `wikis/<slug>` segment, else `forge`). An unnamed house root refuses.
  *   LAR_ROOT=<house> node tools/porch-keeper.mjs stand
  *     THE PORCH STANDS BESIDE EACH RAISE (lar:///ha.ka.ba/memory/rulings/the-lanai-stands-beside-the-house): the raise's own tail
  *     (tools/lares-container.d/raise.sh `stand_porch`, no shim verb) runs this act on the host. It stops the keeper the house's
@@ -65,6 +66,10 @@ export const islandOfShore = shore => /\/wikis\/([a-z0-9][a-z0-9_-]{0,62})\/?$/.
 
 /** The `lares` a keeper calls: the released tree's bin where the stand named one (`LARES_BIN`), else the host's own on PATH. */
 export const laresCall = (env = process.env) => { const bin = (env.LARES_BIN ?? '').trim(); return bin ? [process.execPath, [bin]] : ['lares', []]; };
+
+/** The shores one porch keeper stands over: the one a hand names, else the herm's and the forge's. Pure. */
+export const porchShores = (house, { shore, island } = {}) => (shore ? [resolve(shore)] : ['herm', 'forge'].map(realm => join(house, 'realms', realm, 'wikis', realm)))
+  .map(at => ({ shore: at, island: island || islandOfShore(at) }));
 
 /** The answer lands on the stream in the island's space (a vessel-local petname: the island names its space). */
 export const putAnswerOn = (island, [cmd, lead] = laresCall()) => (title, fields) => new Promise((resolvePut, reject) =>
@@ -237,24 +242,27 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else console.error(`porch: ${r.gone ? `keeper ${r.gone} read dark (gone); ` : ''}the keeper stands beside the raise (pid ${r.pid}${r.replaced ? `, replacing ${r.replaced}` : ''}; ${r.release ? `release ${r.release}` : 'no release cut: the host lares'}); its log rests at ${join(porchRun(resolve(root)), PORCH_LOG)}`);
   }
   else {
-    const house = resolve(root), shore = resolve(args.shore || join(house, 'realms', 'forge', 'wikis', 'forge'));
-    const island = args.island || islandOfShore(shore);
+    const house = resolve(root), shores = porchShores(house, args);
     // THE ROOT SITES THE SHORE, NEVER THE DOOR: on the host, `lares` reaches the vessel's door with no house root named, and a
     // named root sends it looking for a host-run daemon (live, 2026-12-16: the answer put found no socket). The keeper reads the
     // root once for its shore and room; its answers and its bodies take the host CLI's own road to the door.
     delete process.env.LAR_ROOT;
-    const keeper = porchKeeper({ shore, house, island });
+    const keepers = shores.map(at => ({ ...at, keeper: porchKeeper({ ...at, house }), watcher: null }));
     const hands = hostHands({ checkout: keeperCheckout(), runDir: porchRun(house), house });
     const raise = raiseKeeper({ ...hands, yields: () => standOwed(house) });
     const raiseOnce = raiseHand({ reconcile: raise.reconcile, put: hands.put, after: () => restandOwed(house) });
     // THE CLAIM FOLLOWS THE WATCH: a keeper that will not stand never claims, so no stand reads it as standing.
-    let watcher = null;
-    try { watcher = watch(shore, { recursive: true }, (_event, filename) => { const moved = String(filename ?? ''); if (wakesMoved(moved)) void keeper.reconcile(); if (raiseWakes(moved)) raiseOnce(); }); }
-    catch (error) { console.error(`porch: the shore ${shore} took no watch (${error.message}); stand it once the forge wiki projects there`); process.exitCode = 2; }
-    const claim = watcher && claimPorch(house, { release: (process.env.PORCH_RELEASE ?? '').trim() || null });
+    // Each shore wakes its own keeper; Vulcan's proposal rests on the forge's alone, and one shore still unprojected darkens no other.
+    for (const at of keepers) {
+      try { at.watcher = watch(at.shore, { recursive: true }, (_event, filename) => { const moved = String(filename ?? ''); if (wakesMoved(moved)) void at.keeper.reconcile(); if (raiseWakes(moved)) raiseOnce(); }); }
+      catch (error) { console.error(`porch: the shore ${at.shore} took no watch (${error.message}); stand the keeper again once the ${at.island} wiki projects there`); }
+    }
+    const standing = keepers.filter(at => at.watcher !== null);
+    if (standing.length === 0) process.exitCode = 2;
+    const claim = standing.length > 0 && claimPorch(house, { release: (process.env.PORCH_RELEASE ?? '').trim() || null });
     const held = claim?.ok === true;
     if (held) guardKeeper(house);
-    else if (claim) { watcher.close(); console.error(`porch: porch-keeper-stands: keeper ${claim.held.pid} holds this house's porch (${join(porchRun(house), PORCH_OWNER)}); one keeper per house, and the next raise replaces it`); process.exitCode = 2; }
-    if (held) { console.log(`porch: standing over ${shore} (island ${island}); the raise hand stands beside it`); raiseOnce(); await keeper.reconcile(); }
+    else if (claim) { for (const at of standing) at.watcher.close(); console.error(`porch: porch-keeper-stands: keeper ${claim.held.pid} holds this house's porch (${join(porchRun(house), PORCH_OWNER)}); one keeper per house, and the next raise replaces it`); process.exitCode = 2; }
+    if (held) { for (const at of standing) console.log(`porch: standing over ${at.shore} (island ${at.island})`); raiseOnce(); await Promise.all(standing.map(at => at.keeper.reconcile())); }
   }
 }
