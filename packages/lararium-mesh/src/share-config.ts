@@ -28,7 +28,7 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hex, utf8Bytes } from "./crypto.js";
 import { bagUri } from "./lar-uris.js";
-import { isFacePrivateSlug, WORKSPACE_NAME_RE } from "./working-layer.js";
+import { isFacePrivateSlug, WORKSPACE_NAME_RE } from "./workspace-name.js";
 import { WIKI_WORD } from "./realm-prefix.js";
 
 /** The prefix every share entry titles under. */

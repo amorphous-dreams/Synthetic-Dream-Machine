@@ -1544,6 +1544,10 @@
       "import": "./dist/wiki-recipe.js",
       "types": "./dist/wiki-recipe.d.ts"
     },
+    "./workspace-name": {
+      "import": "./dist/workspace-name.js",
+      "types": "./dist/workspace-name.d.ts"
+    },
     "./working-layer": {
       "import": "./dist/working-layer.js",
       "types": "./dist/working-layer.d.ts"
