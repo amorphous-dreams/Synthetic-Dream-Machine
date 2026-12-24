@@ -1,4 +1,3 @@
-// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): this walk reads house behaviour through the old page's console ids and needs a new road over the stock page.
 /**
  * e2e/second-boot — A BROWSER VESSEL THAT STANDS AGAIN WRITES NOTHING NEW INTO ITS STORE.
  *
@@ -117,7 +116,12 @@ function read(lines: readonly Line[]): Reading {
   return { heads, sealed, peers, stores };
 }
 
-const live = (page: Page) => page.waitForFunction(() => [...document.querySelectorAll("#phases .phase")].some((p) => p.textContent === "live"), undefined, { timeout: 60_000 });
+type Stood = { lares?: { page?: { adaptor: { quiescent(): boolean } }; boot?: { state(): { phases: readonly string[] } } }; $tw: { wiki: { addTiddler(fields: Record<string, string>): void } } };
+/** The page reports live and its stock engine stands over the record port (the stock page; the old console's `#phases` burned). */
+const live = (page: Page) => page.waitForFunction(() => {
+  const house = (window as unknown as Stood).lares;
+  return house?.boot?.state().phases.includes("live") === true && house.page !== undefined && document.querySelector(".tc-story-river .tc-tiddler-frame") !== null;
+}, undefined, { timeout: 240_000 });
 
 /** The signature a reading settles on: every Document's heads and every peer line. */
 const signature = (r: Reading): string => JSON.stringify([[...r.heads].sort(), [...r.sealed].sort(), [...r.peers].sort()]);
@@ -139,7 +143,7 @@ async function settled(page: Page): Promise<Reading> {
 
 const names = (m: Map<string, string>) => [...m.keys()].sort();
 
-test.skip("B1/B2 — a browser vessel's second and third boot hold every Document's heads, mint none and add no peer line; CONTROL: a saved edit moves heads", { timeout: 300_000 }, async () => {
+test("B1/B2 — a browser vessel's second and third boot hold every Document's heads, mint none and add no peer line; CONTROL: a saved edit moves heads", { timeout: 900_000 }, async () => {
   const context = await browser.newContext();
   await armTestCustody(context, "second-boot");
   const page = await context.newPage();
@@ -149,14 +153,9 @@ test.skip("B1/B2 — a browser vessel's second and third boot hold every Documen
     await page.goto(baseUrl);
     const one = await settled(page);
 
-    // CONTROL: a real edit through the page moves a Document's heads.
-    await page.waitForFunction(() => document.querySelector("#mirror")?.getAttribute("data-lar-shown") === "mirror", undefined, { timeout: 60_000 });
-    const wiki = page.locator("#mirror");
-    await wiki.evaluate((host) => (host.shadowRoot!.querySelector('button[title="Create a new tiddler"]') as HTMLElement).click());
-    await wiki.locator("input.tc-titlebar").fill("Second Boot Control");
-    await page.frameLocator("#mirror iframe").first().locator("textarea").fill("the control writes between boots");
-    await wiki.locator('button[title="Confirm changes to this tiddler"]').click();
-    await page.waitForFunction(() => document.querySelector("#mirror")?.shadowRoot?.querySelector(".lar-mirror")?.textContent?.includes("Second Boot Control") ?? false, undefined, { timeout: 30_000 });
+    // CONTROL: a real edit through the page's engine and its record port moves a Document's heads.
+    await page.evaluate(() => (window as unknown as Stood).$tw.wiki.addTiddler({ title: "Second Boot Control", text: "the control writes between boots" }));
+    await page.waitForFunction(() => (window as unknown as Stood).lares!.page!.adaptor.quiescent(), undefined, { timeout: 60_000 });
     const edited = await settled(page);
     const moved = [...edited.heads].filter(([k, h]) => one.heads.has(k) && one.heads.get(k) !== h).map(([k]) => k);
     const resealed = [...edited.sealed].filter(([k, c]) => one.sealed.has(k) && one.sealed.get(k) !== c).map(([k]) => k);

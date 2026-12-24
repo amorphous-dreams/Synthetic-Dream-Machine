@@ -1,4 +1,4 @@
-// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): this walk reads house behaviour through the old page's console ids and needs a new road over the stock page.
+// SKIPPED in part by lar:///page.renders-from.a-tiddler (the old glass burned): K2 to K7 read house behaviour through the old page's console ids (`#mirror`, `#reset`, `#join-waiting`, the console door) and need a new road over the stock page. K1 reads the ceremony document and its broker alone, and runs.
 /**
  * e2e/ceremony — THE CLEAN CEREMONY DOCUMENT TAKES THE SECRET, AND THE SURFACE PAGE NEVER HOLDS IT (browser-vessel-lift#/the-slices,
  * slice 1b; the operator's ruling, 2026-11-05: "Approve").
@@ -83,7 +83,7 @@ const found = async (page: Page): Promise<void> => {
 };
 const live = (page: Page) => page.waitForFunction(() => [...document.querySelectorAll("#phases .phase")].some((p) => p.textContent === "live"), undefined, { timeout: 240_000 });   // a cold boot on a busy host
 
-test.skip("K1 RED — at the floor the ceremony document and its broker answer, the document carries its policy, and a frame of it stands blocked", { timeout: 120_000 }, async () => {
+test("K1 RED — at the floor the ceremony document and its broker answer, the document carries its policy, and a frame of it stands blocked", { timeout: 120_000 }, async () => {
   const doc = await fetch(`${baseUrl}/ceremony.html`);
   assert.equal(doc.status, 200);
   const policy = doc.headers.get("content-security-policy") ?? "";

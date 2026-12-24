@@ -1,4 +1,4 @@
-// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): this walk reads house behaviour through the old page's console ids and needs a new road over the stock page.
+// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): O1 founds a face through the old console's `#found-face` door before it goes offline; that door stands set aside, so this walk waits on the join road's redesign.
 /**
  * e2e/offline-start — A BROWSER THAT VISITED ONCE STANDS WITH ITS HOUSE GONE.
  *

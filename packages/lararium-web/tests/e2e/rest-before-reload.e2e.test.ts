@@ -1,4 +1,4 @@
-// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): this walk reads house behaviour through the old page's console ids and needs a new road over the stock page.
+// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): R1 and R2 read `data-lar-rest`, the word the old page wrote on the document root from the vessel's rest report, and drive the old mirror's shadow root; the stock page seats no rest reading yet. The leave-hold half runs in page-stands (A3).
 /**
  * e2e/rest-before-reload — the seventh silent loss (`lar:///ha.ka.ba/lares/docs/pono/dreamdom#/what-a-sink-keeps`):
  * a person confirms an edit, the page paints it, and a reload that follows at once reads the body from before the

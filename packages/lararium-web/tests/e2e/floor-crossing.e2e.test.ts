@@ -1,4 +1,4 @@
-// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): this walk reads house behaviour through the old page's console ids and needs a new road over the stock page.
+// SKIPPED in part by lar:///page.renders-from.a-tiddler (the old glass burned): F1a to F10 read house behaviour through the old page's console ids (`#vessel`, `#floor-status`, the admit and carriage doors, the console door) and need a new road over the stock page. F1 reads the hearth's banner alone, and runs.
 /**
  * e2e/floor-crossing — a fresh browser device stands at the floor, and a face joined to it crosses the hearth's
  * sovereign gate. A real Chromium opens the page a staged hearth serves, at the URL the hearth's own banner prints.
@@ -237,7 +237,7 @@ afterAll(async () => {
 });
 
 describe("a browser device at the floor, then under a joined face", () => {
-  test.skip("F1 — the banner hands a page URL with no gate key, no query string and no fragment; the floor card and the anchor ride lines of their own", () => {
+  test("F1 — the banner hands a page URL with no gate key, no query string and no fragment; the floor card and the anchor ride lines of their own", () => {
     expect(bannerUrl, hearth?.bootLog().slice(-2000)).not.toBe("");
     const url = new URL(bannerUrl);
     expect(url.search, "no query string names a relay or a gate").toBe("");

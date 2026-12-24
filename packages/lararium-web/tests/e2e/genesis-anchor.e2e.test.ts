@@ -1,4 +1,3 @@
-// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): this walk reads house behaviour through the old page's console ids and needs a new road over the stock page.
 /**
  * e2e/genesis-anchor — the page boots the seed its hearth serves, and refuses the crossing by name when that seed's CID
  * differs from the one the hearth's own arrival descriptor names. A real Chromium opens the page a staged hearth serves,
@@ -49,14 +48,13 @@ async function freshDevice(): Promise<Page> {
 
 const tail = (page: Page): string => (consoles.get(page) ?? []).slice(-80).join("\n");
 
-/** The vessel's status line once it reads an outcome: live, a boot failure, or a named genesis refusal. */
+/** The boot's outcome on the stock page, off `window.lares.boot`: live, or the name the boot ended on (a genesis refusal among them). */
 async function statusOutcome(page: Page): Promise<string> {
   return page.waitForFunction(() => {
-    const t = document.querySelector("#status")?.textContent ?? "";
-    const items = [...document.querySelectorAll("#vessel .line")];
-    const live = items.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
-    for (const s of [t, live]) if (s.startsWith("live") || s.startsWith("boot failed") || s.startsWith("genesis-")) return s;
-    return false;
+    const state = (window as unknown as { lares?: { boot?: { state(): { phases: readonly string[]; ended: { why: string } | null } } } }).lares?.boot?.state();
+    if (!state) return false;
+    if (state.ended) return state.ended.why;
+    return state.phases.includes("live") ? "live" : false;
   }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<string>).catch(() => "no outcome");
 }
 
@@ -81,7 +79,7 @@ afterAll(async () => {
 });
 
 describe("the page checks the seed it boots against the hearth's own descriptor", () => {
-  test.skip("G1 — CONTROL: equal seeds cross as today", async () => {
+  test("G1 — CONTROL: equal seeds cross as today", async () => {
     expect(bannerUrl, hearth?.bootLog().slice(-2000)).not.toBe("");
     const device = await freshDevice();
     await device.goto(bannerUrl);
@@ -90,7 +88,7 @@ describe("the page checks the seed it boots against the hearth's own descriptor"
     expect(tail(device)).not.toMatch(/genesis-mismatch/);
   });
 
-  test.skip("G2 — a served seed whose CID differs from the descriptor's refuses the crossing by name", async () => {
+  test("G2 — a served seed whose CID differs from the descriptor's refuses the crossing by name", async () => {
     const device = await freshDevice();
     await device.route("**/genesis/seed.json", (route) => route.fulfill({ status: 200, contentType: "application/json", body: OTHER_BYTES }));
     await device.goto(bannerUrl);

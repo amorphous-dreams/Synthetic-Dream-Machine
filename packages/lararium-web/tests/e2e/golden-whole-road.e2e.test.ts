@@ -1,4 +1,4 @@
-// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): this walk reads house behaviour through the old page's console ids and needs a new road over the stock page.
+// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): every step drives the worker-rendered `#projection` and the old mirror host, both burned; the stock page needs its own whole-road walk.
 /**
  * e2e/golden-whole-road — interaction golden 01 (`lar:///ha.ka.ba/lares/docs/pono/dreamdom#/conformance/interaction/1`,
  * `tests/goldens/interaction/01-link-ordinary-modified-middle-external.json`) over a STAGED VESSEL, end to end.

@@ -1,4 +1,4 @@
-// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): this walk reads house behaviour through the old page's console ids and needs a new road over the stock page.
+// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): it reads the old console's `#vessel` and `#phases` panels and the `#mirror` host; page-stands covers the same boot on the stock page.
 /**
  * e2e/vessel-worker — THE VESSEL RUNS ON ITS OWN WORKER'S THREAD, AND THE PAGE PAINTS (browser-vessel-lift#/the-slices, slice 2).
  *
