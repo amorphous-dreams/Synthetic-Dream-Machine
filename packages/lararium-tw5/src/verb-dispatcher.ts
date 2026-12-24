@@ -394,10 +394,8 @@ export const callDoorOf = (table: VerbTable, ctx: VerbContext) => (plan: CallPla
  * A SIGIL GOES IN (landing 5): `{sigil: "<<~ lares get=`…`>>"}` stands for `{verb, params}`, read by the engine's own macro-call
  * parser (`source.parse`); params given beside it fill what the sigil leaves out.
  *
- * THE NAMED RECIPE'S STACK DECIDES: each call reads its carriers over the reader view of the recipe its params name (`recipe`,
- * else `default`), so a carrier seated in that wiki's working layers shapes the call and one the caller's face may not read
- * shapes none. The operator's stack decides per recipe (mutability at the root). A word that wiki seats no carrier for routes
- * through the caller's own daemon wiki, beneath it: a wiki of plain pages owes no carrier.
+ * THE HERM'S STACK DECIDES (`tiddlerCallSource`): each call reads its carriers there, through the caller's own view, so a carrier the
+ * caller's face may not read shapes none. An island with no door to a herm reads the stack of the wiki its params name.
  *
  * THE HAND STAYS AT THE DOOR: a seated address runs through `VerbTable.get`, so a hand-only verb refuses every ask that did
  * not arrive on a hand's own path by its own code, whatever the carrier's `#/gate` or `#/skins` lines say and whatever grants
