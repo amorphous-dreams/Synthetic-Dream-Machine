@@ -394,7 +394,7 @@ describe("synced-tree — the R2 content-addressed rename-index", () => {
 
 describe("synced-tree — CONCURRENT WRITERS over one tree (the island-per-worker law)", () => {
   // ONE tree serves EVERY projector in the vessel: the daemon island mirrors
-  // wikis/daemon + bags/crossroads, each wiki island mirrors its recipe's bags, and
+  // wikis/daemon + bags/kahua, each wiki island mirrors its recipe's bags, and
   // the CLI's ingest gate records packs and renames. They live in SEPARATE workers and
   // SEPARATE processes, so each holds its own in-memory map loaded at open. A persist
   // that writes the WHOLE map erases every observation a sibling recorded after that

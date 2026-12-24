@@ -85,7 +85,7 @@ async function wornIsland() {
   root = mkdtempSync(join(tmpdir(), "lar-lit-face-"));
   const projections = join(root, "projections");
   const worn = await faceEngine();
-  const manifest = { diskMirrors: daemonDiskMirrors({ projectionRoot: projections, canonBags: join(root, "bags"), face: { relation: relationOf(0), segment: "h-zero" } }) } as never;
+  const manifest = { diskMirrors: daemonDiskMirrors({ projectionRoot: projections, face: { relation: relationOf(0), segment: "h-zero" } }) } as never;
   const stopWorn = mountDiskProjection(manifest, ctxOf(worn))!;
   const wornProjector = mountedDiskProjector()!;
   /** Light a sibling: its own engine, its own grants, its own projector. */
@@ -212,7 +212,7 @@ describe("every lit face projects its own writes", () => {
     const house = await wornIsland();
     const intruder = await faceEngine();
     try {
-      const stop = mountLitFaceProjection({ diskMirrors: daemonDiskMirrors({ projectionRoot: house.projections, canonBags: join(root, "bags"), face: { relation: relationOf(0), segment: "h-zero" } }) },
+      const stop = mountLitFaceProjection({ diskMirrors: daemonDiskMirrors({ projectionRoot: house.projections, face: { relation: relationOf(0), segment: "h-zero" } }) },
         { handleIndex: 4, diskMirrors: [
           { bagId: WORKING, mirrorRoot: join(house.wornRoot, "wikis", "daemon"), scope: "daemon" },
           { bagId: wikiSlotUri("daemon", "temp"), mirrorRoot: join(faceRoot(house.projections, "h-four"), "wikis", "daemon", "temp"), scope: "daemon-temp", tempLayer: true },

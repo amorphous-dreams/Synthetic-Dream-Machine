@@ -123,8 +123,7 @@ not_contains 'live — wiki-less wayfarer' 'live — wiki:' || { printf 'harbor-
 
 printf '── the walk: a scratch house stood through its keeper\n'
 new_scratch
-# Source membership gets captured when projection grants stand, before the stand. Crossroads carries a public mirror on every
-# hearth; making a directory grants nothing more on this fresh house.
+# A checkout holding a crossroads source pulls no page back into itself: the pages rest in the herm realm.
 mkdir -p "$SCRATCH_WORKSPACE/bags/crossroads"
 scratch stage >/dev/null
 scratch found pet=ci-face faces=ci-egret
@@ -148,16 +147,17 @@ sed -e 's#ha.ka.ba/lares/docs/federation#ha.ka.ba/lares/docs/harbor-walk-probe#g
 lares meme normalize /workspace/wikis/inbox/ha.ka.ba/lares/docs/harbor-walk-probe.mem >/dev/null
 # Keep the settle answer visible: a record can land with no granted mirror.
 lares ingest source=/workspace/wikis/inbox/ha.ka.ba/lares/docs/harbor-walk-probe.mem to=lar:///ha.ka.ba/bags/crossroads apply=true yes=true
-projected="$SCRATCH_WORKSPACE/bags/crossroads/ha.ka.ba/lares/docs/harbor-walk-probe.mem"
-# The projector publishes the file; the witness watches the workspace for it (tools/await-event.mjs: the watch stands, then
-# the read, then the wait). A projection that never lands holds here until the outer job ends the witness.
-node "$HERE/await-event.mjs" file="$projected" under="$SCRATCH_WORKSPACE"
-result 'a sourced canon bag projects back under /workspace/bags' test -f "$projected"
-result 'the house writes no private plane under /workspace'     test -z "$(find "$SCRATCH_WORKSPACE" -mindepth 1 \( -path "$SCRATCH_WORKSPACE/bags" -o -path "$SCRATCH_WORKSPACE/wikis" -o -path "$SCRATCH_WORKSPACE/.git" \) -prune -o -print -quit)$(find "$SCRATCH_WORKSPACE/bags" "$SCRATCH_WORKSPACE/wikis" -maxdepth 1 \( -name daemon -o -name kahua \) -print -quit)"
-# The daemon recipe explicitly includes the public crossroads library. A record call rides the house door, which the shim
+projected="$SCRATCH_HOUSE/realms/herm/wikis/crossroads/ha.ka.ba/lares/docs/harbor-walk-probe.mem"
+# The read wakes the crossroads' own wiki, whose island projects its pages. A record call rides the house door, which the shim
 # leaves to a CLI beside the vessel: the witness asks the vessel's own CLI inside its container.
-got=$(compose exec -T lares node packages/lares-cli/bin/lares.mjs get title=lar:///ha.ka.ba/lares/docs/harbor-walk-probe aperture=arc json=true 2>&1 </dev/null || :)
-result "the wiki's recipe resolves the carrier"                contains "$got" '"ok":true'
+got=$(compose exec -T lares node packages/lares-cli/bin/lares.mjs get title=herm:lar://crossroads/ha.ka.ba/lares/docs/harbor-walk-probe aperture=arc json=true 2>&1 </dev/null || :)
+# The projector publishes the file; the witness watches the house for it (tools/await-event.mjs: the watch stands, then
+# the read, then the wait). A projection that never lands holds here until the outer job ends the witness.
+node "$HERE/await-event.mjs" file="$projected" under="$SCRATCH_HOUSE"
+result 'the crossroads page rests in the herm realm'            test -f "$projected"
+result 'the checkout takes no crossroads page'                  test ! -e "$SCRATCH_WORKSPACE/bags/crossroads/ha.ka.ba"
+result 'the house writes no private plane under /workspace'     test -z "$(find "$SCRATCH_WORKSPACE" -mindepth 1 \( -path "$SCRATCH_WORKSPACE/bags" -o -path "$SCRATCH_WORKSPACE/wikis" -o -path "$SCRATCH_WORKSPACE/.git" \) -prune -o -print -quit)$(find "$SCRATCH_WORKSPACE/bags" "$SCRATCH_WORKSPACE/wikis" -maxdepth 1 \( -name daemon -o -name kahua \) -print -quit)"
+result "the crossroads wiki answers the carrier"               contains "$got" '"ok":true'
 before=$(started_at)
 lares persona list json=true >/dev/null
 result 'control: a reading verb restarts nothing'               test "$before" = "$(started_at)"

@@ -32,6 +32,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
+import { HERM_WIKI_SLUG, isHermWiki, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { faceSegmentRefusal, isPrivateProjectionSlug, LABEL_SHELF_CLASS, realmRoot, REALM_PLANES, REALMS_PROJECTION_DIR } from "./bag-paths.js";
 import { commitRealmMove, retagRealmAuthor } from "./pool-tree.js";
@@ -233,7 +234,7 @@ export interface RealmEnsured { readonly label: RealmLabel; readonly minted: boo
  * holds `slug`, else one minted now under the DEFAULT PET NAME, the slug itself (canon stands each wiki as its own realm, so its
  * folder reads `realms/<slug>/wikis/<slug>/`), written once. A default that meets another realm's pet name (compared without
  * case) takes the slug plus the shortest prefix of the canon realm id (`id`) that names it apart, and the line says so; with no
- * id read yet, the shortest counter (`-2`, `-3`, …) does.
+ * id read yet, the shortest counter (`-2`, `-3`, …) does. A wiki the place holds beside the herm (`isPlaceWiki`) joins the herm's realm.
  */
 export function ensureRealmLabel(projections: string, slug: string, id: string | null): RealmEnsured {
   const labels = readRealmLabels(projections);
@@ -248,6 +249,10 @@ export function ensureRealmLabel(projections: string, slug: string, id: string |
   }
   if (!WIKI_WORD.test(slug)) throw new RealmRefused("realm-slug-malformed", `a wiki slug reads a-z, 0-9, '_', '-' (no dot: a dot blurs the authority into DNS), never ${JSON.stringify(slug)}`);
   if (isPrivateProjectionSlug(slug)) throw new RealmRefused("realm-slug-private", `"${slug}" holds one face's memory, which rests in that face's root (faces/<pet name>/): it joins no realm`);
+  if (isPlaceWiki(slug) && !isHermWiki(slug)) {
+    const label = placeInRealm(projections, ensureRealmLabel(projections, HERM_WIKI_SLUG, null).label.petName, { slug, id: null });
+    return { label, minted: true, line: `${slug}: the realm "${label.petName}" holds it (its folder: realms/${label.petName}/${REALM_PLANES.wikis}/${slug}/)` };
+  }
   const taken = new Set(labels.map((l) => fold(l.petName)));
   const realmId = id !== null && REALM_ID.test(id) ? id : null;
   let petName = slug;

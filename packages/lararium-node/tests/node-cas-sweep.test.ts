@@ -773,6 +773,22 @@ describe("the stand's shed — loss-free: a replica blob leaves only where git r
     } finally { sweep.stop(); }
   });
 
+  test("RED: a body a held floor reaches stays on the shelf, and so does one staged while the shed breathes", async () => {
+    const reached = blob("a plugin the house's own floor names"), staged = blob("a floor the house stages mid-shed"), stale = blob("a body nothing names");
+    const all = [reached, staged, stale];
+    writeCasEntriesFs(all, casDir);
+    const protect = new Set<string>();
+    const sweep = installCasSweep({ onRealmChange: () => () => {},
+      registry: fakeRegistry(), casDir, references: async () => { setImmediate(() => protect.add(staged.cid)); return []; },
+      protect, pins: () => [], currentLife: () => LIFE, realmClock: () => null, log: () => {},
+      stand: { rested: new Set(all.map((b) => b.cid)), rederives: () => true, keeps: () => new Set([reached.cid]) },
+    });
+    try {
+      await sweep.settled();
+      expect(listCasBlobs(casDir).map((b) => b.cid).sort()).toEqual([reached.cid, staged.cid].sort());
+    } finally { sweep.stop(); }
+  });
+
   test("RED: a blob named only by a wiki outside the main composite, held by no ref, survives the shed", async () => {
     const otherWikis = blob("a carrier body only a non-main wiki's record names");
     writeCasEntriesFs([otherWikis], casDir);

@@ -27,7 +27,7 @@ import { join } from "node:path";
 import { cutFloor, floorCutMembers, floorIndexEnvelopeCids, type FloorCut } from "@lararium/mesh/floor-manifest";
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
-import { casDirForStorage, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
+import { casDirForStorage, readVerifiedCasBlobFromFs, shelfOrHeld, writeCasEntriesFs } from "../src/node-cas.js";
 import { GENESIS_CAS_PATH, HELD_REFS, foundingKey, genesisGitBodies, genesisGitOf, heldBlobReader, heldCensusRefusal, heldEntries, heldRederives, heldRef, heldRestsIn, heldStagers, holdBodies, holdInGit, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, settleFloorHolds, stagerOf, stagerStands, type HeldHomes } from "../src/held-git.js";
 import { nodePromoteCas } from "../src/promoted-store.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
@@ -94,6 +94,11 @@ describe("the founding record's members rest in git", () => {
     rmSync(homes.genesisCasDir, { recursive: true, force: true });
     dropReplica(storage);
     expect(heldBlobReader(homes.realmRoot)(engine.cid)).toEqual(engine.bytes);
+    // A start asks before any census runs: the body comes out of git and rests on the shelf, where an island opens it by cid.
+    const laid: string[] = [], read = shelfOrHeld(homes.cacheDir, heldBlobReader(homes.realmRoot), (cid) => laid.push(cid));
+    expect([read(plugin.cid), read(plugin.cid)]).toEqual([plugin.bytes, plugin.bytes]);
+    expect(readVerifiedCasBlobFromFs(plugin.cid, homes.cacheDir)).toEqual(plugin.bytes);
+    expect(laid, "a shelved body reads off the shelf").toEqual([plugin.cid]);
     const again = holdNamed("founding", foundingKey(named), named, homes);
     expect(again.missing).toEqual([]);
     expect(again.ingested).toEqual([]);

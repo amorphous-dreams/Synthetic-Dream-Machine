@@ -180,6 +180,8 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
     of(slug: string, need: { readonly write: boolean }): Promise<NamedWikiEngine | null>;
     /** The carriers of a wiki that runs in its own island alone, as that island hands them; null where the wiki answers by `of`. */
     carriers?(slug: string, ctx: VerbContext): Promise<CallReader | null>;
+    /** A record read that names its wiki, answered in that wiki's own island; absent, the caller's own read answers by `of`. */
+    get?: VerbReactor;
   };
   /** Set on a named wiki's engine options alone: the wiki this engine composes. Absent: the daemon anchor. */
   readonly wiki?: { readonly slug: string; readonly gate?: string };
