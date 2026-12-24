@@ -3886,15 +3886,13 @@ function rankArg(raw: unknown): ApertureRank | null {
 }
 
 /**
- * Where the daemon `call` reads (landing 5): THE NAMED RECIPE'S READER VIEW. Each call resolves and binds over the stack of the
- * wiki its params name (`recipe`, else `default`; a call naming a `bag` reads the daemon wiki's), through that wiki's own engine
- * and the face's reader view (`viewFor`), so a carrier that wiki's layers seat shapes the call and a record the face may not read
- * enters no route and no `#/takes`. THE CALLER'S OWN CARRIERS STAND BENEATH (`beneathReaderOf`): where the named wiki seats none for a
- * word, the caller's daemon wiki routes it, so a wiki of plain pages (the TW5 docs libraries) answers a read. A sigil reads through the same engine's own macro-call parser.
+ * Where the daemon `call` reads: THE HERM FINDS EVERY COMMAND (lar:///ha.ka.ba/course/the-herm-stands-first). The herm's island hands
+ * its carriers as one pack, read through the calling face's own view there, and each call resolves and binds over them; the wiki the
+ * params name then does the work and never learns how the call got found. A word the herm seats no carrier for resolves in the named
+ * wiki, so a wiki keeps words of its own and none of them stands over the house's. The herm named, the pack answers alone.
  *
- * THE STACK ALONE ANSWERS: a node vessel reads its carriers where a browser island reads them, off the stack its layers seat
- * (canon follows the checkout at each raise, and the bag floors carry the carriers by CID). `floor` seats a floor beneath the
- * stack for a rig that holds one (`floorReaderOf`); absent, none stands.
+ * An island that holds no door to the herm (a rig over one engine) reads the named wiki's stack, and `floor` beneath it where a rig seats one.
+ * A sigil reads through the daemon engine's own macro-call parser.
  */
 export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFloor | null | Promise<CallFloor | null> = () => null): CallSource {
   return {
@@ -3924,19 +3922,26 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
     ...(opts.visits === undefined ? {} : { visits: opts.visits }),
     readerOf: async (ctx, params) => {
       const asked = params["recipe"];
-      // A VISIT TO A LIT FACE (`target`) resolves its carriers over the caller's own anchor: the named wiki is the TARGET's, composed
-      // under that face's own seat by the visit door (`crossFaceReactor`), never by the caller's reach.
+      // A VISIT TO A LIT FACE (`target`) names the TARGET's wiki, which the visit door composes under that face's own seat
+      // (`crossFaceReactor`): its words of its own never route a caller's command, so the caller's anchor stands in here.
       const visiting = typeof params["target"] === "string" ? params["target"].trim() !== "" : typeof params["target"] === "number";
-      const container = { recipe: !visiting && typeof asked === "string" && asked.trim() !== "" ? asked.trim() : "default" };
-      let named = container.recipe === "default" ? null : (await opts.wikis?.carriers?.(container.recipe, ctx)) ?? null;
+      const recipe = !visiting && typeof asked === "string" && asked.trim() !== "" ? asked.trim() : "default";
+      const handed = async (slug: string): Promise<CallReader | null> => (await opts.wikis?.carriers?.(slug, ctx)) ?? null;
+      // Where the herm runs in this same island (a relay, a rig), its engine hands the same carriers.
+      const beside = async (): Promise<CallReader | null> => {
+        const engine = (await opts.wikis?.of(HERM_WIKI_SLUG, { write: false })) ?? null;
+        if (engine === null) return null;
+        const wiki = (await namedWikiOptions(opts, { recipe: HERM_WIKI_SLUG }, "call", false))!;
+        return callReaderOf((await viewFor(wiki, anchorOf(wiki, { recipe: HERM_WIKI_SLUG }, "call"), ctx.cap)).view as never);
+      };
+      const herm = (await handed(HERM_WIKI_SLUG)) ?? (await beside());
+      if (herm !== null && recipe === HERM_WIKI_SLUG) return herm;
+      let named = recipe === "default" ? null : await handed(recipe);
       if (named === null) {
-        const wiki = (await namedWikiOptions(opts, container, "call", false)) ?? opts;
-        const { view } = await viewFor(wiki, anchorOf(wiki, container, "call"), ctx.cap);
-        named = callReaderOf(view as never);
-        if (wiki === opts) return floorReaderOf(named, await floor());
+        const wiki = (await namedWikiOptions(opts, { recipe }, "call", false)) ?? opts;
+        named = callReaderOf((await viewFor(wiki, anchorOf(wiki, { recipe }, "call"), ctx.cap)).view as never);
       }
-      const own = await viewFor(opts, anchorOf(opts, { recipe: "default" }, "call"), ctx.cap);
-      return floorReaderOf(beneathReaderOf(named, callReaderOf(own.view as never)), await floor());
+      return herm === null ? floorReaderOf(named, await floor()) : beneathReaderOf(herm, named);
     },
     // THE MACHINA'S VOICE (landing 21): Iris-Sprite's templates render in the anchor's own engine, read at the call; a rig that
     // boots no engine renders none and the plain words stand.

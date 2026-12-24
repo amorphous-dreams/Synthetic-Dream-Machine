@@ -1340,9 +1340,7 @@ export function floorReaderOf(stack: CallReader, floor: CallFloor | null | undef
 const FLOOR_ROUTES = new WeakMap<CallFloor, { under: AffordRoutes; routes: AffordRoutes }>();
 
 /**
- * THE CALLER'S OWN CARRIERS BENEATH A NAMED WIKI'S: a reader over the wiki a call names, with the reader of the caller's own wiki
- * under it. A carrier the named wiki seats still shapes the call there; a word it seats no carrier for routes through the caller's,
- * so a wiki of plain pages answers a read and owes no carrier of its own.
+ * ONE READER BENEATH ANOTHER: the herm's carriers lead, and a wiki's own answer each word the herm seats none for.
  */
 export function beneathReaderOf(named: CallReader, own: CallReader): CallReader {
   const seated = (title: string): boolean => named.carriers.has(title);

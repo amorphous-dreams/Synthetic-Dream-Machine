@@ -1,6 +1,6 @@
 /**
  * seat-follow-scenario — one scenario both vessels run over their own pool class: a seat moves under a standing wiki, a read
- * wakes another without a mint, an open page keeps its wiki awake past the cap, and a rotated face stands a pool that keeps nothing the old face worked out.
+ * wakes another without a mint, the herm stands past the cap with nobody asking, an open page keeps its wiki awake past the cap, and a rotated face stands a pool that keeps nothing the old face worked out.
  */
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
@@ -72,5 +72,5 @@ export async function seatFollowScenario(makePool: (portPolicy: PortPolicy) => V
 export const SEAT_FOLLOW_ANSWERS = {
   before: { writeSlot: "personal", draft: url("ada/garden/draft") }, after: { writeSlot: "working", draft: url("ada/garden/draft") },
   read: { writeSlot: "working", draft: null }, mintedByRead: false, opened: { writeSlot: "working", draft: url("ada/notes/draft") },
-  underAPage: ["garden", "notes", "orchard"], pageGone: ["notes", "orchard"], keptAtRotation: [], rotated: { writeSlot: "personal", draft: url("bo/garden/draft") },
+  underAPage: ["herm", "garden", "notes", "orchard"], pageGone: ["herm", "notes", "orchard"], keptAtRotation: [], rotated: { writeSlot: "personal", draft: url("bo/garden/draft") },
 };

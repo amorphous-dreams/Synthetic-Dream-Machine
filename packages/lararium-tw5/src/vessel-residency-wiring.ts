@@ -36,7 +36,7 @@ import type { WikiGrant } from "@lararium/mesh/island-protocol";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { grantedWake, leavesState } from "./wiki-granted-verbs.js";
 import { makeWikiActivationCap } from "@lararium/mesh/wiki-activation";
-import { slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { HERM_WIKI_SLUG, slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { deriveWikiRecipe } from "@lararium/mesh/surface-recipe-door";
@@ -237,6 +237,7 @@ export function makeVesselResidency(
       const known = ids(slugs);
       for (const slug of slugs) if (!known.some((id) => slugFromUri(id) === slug)) unkept.add(slug);
       void wikiActivation.seatsMoved(known);
+      if (slugs.includes(HERM_WIKI_SLUG)) void standHerm();
     });
     // A MOVE MAY OUTRUN THE ANSWER IT MOVES: the daemon island names it before the pool keeps the wiki's first spec. The slug
     // waits here, and the first spec the pool keeps for it reads its seat again at once.
@@ -246,7 +247,20 @@ export function makeVesselResidency(
       const holder = `page:${key}`;
       if (held) void residency.holdLit(holder, [key], "wiki"); else residency.dropLit(holder);
     });
-    onDaemonRestarted?.(() => { void wikiActivation.seatsMoved(); });
+    // THE HERM STANDS ALWAYS (lar:///ha.ka.ba/memory/rulings/the-herm-stands-always): every vessel wakes it first and holds it for
+    // its whole life, on node and in a browser alike, beside the faces' holds and outside their budget. A vessel whose catalog
+    // names no herm yet hears the seat land and stands it then.
+    let hermStands: Promise<void> | null = null;
+    const standHerm = (): Promise<void> => hermStands ??= (async () => {
+      const woke = await wikiActivation.ensureActive(HERM_WIKI_SLUG, "read");
+      if (!woke.ok) throw new Error(`${woke.cause}: ${woke.detail}`);
+      await residency.holdLit("vessel", [HERM_WIKI_SLUG], "wiki");
+    })().catch((err: unknown) => {
+      hermStands = null;
+      console.warn(`[herm] the herm does not stand yet: ${err instanceof Error ? err.message : String(err)}`);
+    });
+    void standHerm();
+    onDaemonRestarted?.(() => { void wikiActivation.seatsMoved(); void standHerm(); });
 
     // ── D. Sovereign-worker residency binding: a daemon evict routes THROUGH the ONE collector
     //    (cool → onEvict → unmountWiki) so the collector stays authoritative — never a direct

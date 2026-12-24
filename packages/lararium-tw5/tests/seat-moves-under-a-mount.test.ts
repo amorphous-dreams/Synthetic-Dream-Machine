@@ -26,7 +26,9 @@ function vessel(first: Seat, script: Parameters<typeof islandRig>[0] = {}, moves
   let granted!: GrantedVerbRoad;
   let moved!: (slugs: readonly string[], left: readonly string[]) => void, restarted!: () => void;
   const daemon = {
-    resolveBinding: async (_f: string, _t: unknown, _slug: string, opts?: { mint?: boolean }) => {
+    resolveBinding: async (_f: string, _t: unknown, slug: string, opts?: { mint?: boolean }) => {
+      // Every vessel stands a herm unasked (proven in seat-follow-scenario); this rig counts the garden's islands alone.
+      if (slug === "herm") throw new Error("this rig stands no herm");
       const mint = opts?.mint !== false, answer = seat;
       asks.push(mint ? "mint" : "read");
       minted ||= mint;
