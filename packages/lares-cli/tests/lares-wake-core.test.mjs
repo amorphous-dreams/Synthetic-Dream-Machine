@@ -578,21 +578,21 @@ test("menu failures and timeouts name their cause", async () => {
 
 test("wake-names-the-docs-library: the line names the library only where the vessel answers it, and a refusal reads unread by its cause", async () => {
   const calls = {};
-  const status = JSON.stringify({ ok: true, requestId: "r", data: { recipe: "tw5-docs", layers: [{ bag: "lar:///ha.ka.ba/bags/tw5-docs" }] } });
+  const page1 = JSON.stringify({ ok: true, requestId: "r", data: { recipe: "herm", tiddler: { bag: "lar:///ha.ka.ba/bags/tw5-docs" } } });
   const base = { observe: answered(UP), homes: answered("h"), index: answered(page([])) };
-  const read = await wake({ run: runner({ ...base, docs: answered(status) }, calls) });
-  assert.match(read, /^Library: tw5-docs \(TiddlyWiki docs, read-only\)/m);
-  assert.deepEqual(calls.docs, ["wiki", "status", "title=lar://tw5-docs/", "json=true"]);
+  const read = await wake({ run: runner({ ...base, docs: answered(page1) }, calls) });
+  assert.match(read, /^Library: the TiddlyWiki docs, read-only, in the herm · .*herm:lar:\/\/\/#backlinks%20Operator/m);
+  assert.deepEqual(calls.docs, ["get", "title=herm:lar:///#backlinks%20Operator", "aperture=measure", "json=true"]);
   assert.deepEqual(calls.docs, core.docsArgv());
-  const older = JSON.stringify({ ok: false, error: { code: "wiki-unreached", message: "wiki-unreached: wiki-status — no wiki \"tw5-docs\" this face reaches" } });
+  const older = JSON.stringify({ ok: false, error: { code: "cap-denied", message: "cap-denied: read on lar:///ha.ka.ba/bags/tw5-docs required" } });
   const unreached = await wake({ run: runner({ ...base, docs: answered(older, 4) }) });
-  assert.match(unreached, /^Library: tw5-docs unread \(wiki-unreached: wiki-status — no wiki "tw5-docs" this face reaches\)$/m);
-  assert.doesNotMatch(unreached, /TiddlyWiki docs, read-only/);
+  assert.match(unreached, /^Library: the TiddlyWiki docs unread \(cap-denied: read on lar:\/\/\/ha\.ka\.ba\/bags\/tw5-docs required\)$/m);
+  assert.doesNotMatch(unreached, /docs, read-only/);
   const slow = await wake({ budgetMs: 40, run: runner({ ...base, docs: hung([], "docs") }) });
-  assert.match(slow, /^Library: tw5-docs unread \(no answer inside the wake's budget\)$/m);
+  assert.match(slow, /^Library: the TiddlyWiki docs unread \(no answer inside the wake's budget\)$/m);
   const killed = [];
   const down = await wake({ run: runner({ observe: answered(JSON.stringify({ data: { node: { up: false } } })), homes: answered("h"), index: hung([], "index"), docs: hung(killed, "docs") }) });
-  assert.doesNotMatch(down, /Library: tw5-docs/);
+  assert.doesNotMatch(down, /^Library:/m);
   assert.ok(killed.includes("docs"), "a vessel that answers down stops the library read");
 });
 test("wake names attractor stores, their absence and read failures", async () => {
