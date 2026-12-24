@@ -341,7 +341,7 @@ import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
-import { readCasBlobFromFs, readVerifiedCasBlobFromFs } from "./node-cas.js";
+import { readCasBlobFromFs, readVerifiedCasBlobFromFs, shelfOrHeld } from "./node-cas.js";
 import { checkoutFloorPorts, checkoutFloorStands, cutCheckoutFloor, restampCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor, type FloorMember } from "./checkout-floor.js";
 import { houseFloor } from "./house-floor.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
@@ -2675,8 +2675,9 @@ async function prepareNodeBootOn(
       }
     }, (e: unknown) => { console.warn(`[offerings] ${realm}: the fold faulted: ${e instanceof Error ? e.message : String(e)}`); });
   };
+  const heldBytes = heldBlobReader(heldHomes.realmRoot, heldHomes.genesisGit);
   const resolveCid = makeNodeCasResolver({
-    cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()), offered: offeredBlobReader(larRealmsHome()), held: heldBlobReader(heldHomes.realmRoot, heldHomes.genesisGit),
+    cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()), offered: offeredBlobReader(larRealmsHome()), held: heldBytes,
     shards: shardBlobReader(larRealmsHome(), dirname(resolvePath(daemonBagsDir()))),
     offer: (bytes) => { if (realmTakesOfferings(receivingRealm)) offering.arrive(bytes, { origin: "shore" }); },
   });
@@ -3406,7 +3407,7 @@ async function prepareNodeBootOn(
     return carriedFloorOf({
       entries: async () => floorReleaseEntriesFromBoard(board.doc()), nexus: pick.nexus, genesisManifest: genesis,
       requiredBlobIds: floorRequiredBlobIds(islandDoc()?.blobs),
-      fetchCas: async (cid) => readCasBlobFromFs(cid, cidDir),
+      fetchCas: async (cid) => floorBytes(cid),
       stage: async (blobs) => { holdStagedFloors(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), heldHomes); },
     });
   };
@@ -3424,12 +3425,13 @@ async function prepareNodeBootOn(
   // code each carries (the genesis floor's at the boot's cut; the local floor its Nexus stages once this boot claims that floor's
   // attempt, floor.mounts.what-it-stages), and the floor each cut stands on for the boot's par settlement. Every member stages in the
   // runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
+  const floorBytes = shelfOrHeld(cidDir, heldBytes, (cid) => { sweepProtect.add(cid); });
   const stageFloor = (members: readonly FloorMember[]): void => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); };
   const house = houseFloor({
     cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), casDir: cidDir, ...code, ...(known ? { known } : {}), stage: stageFloor }),
     stands: (cut) => checkoutFloorStands(dirname(resolvePath(daemonBagsDir())), cut),
     restamp: (cut, code) => restampCheckoutFloor(cut, { casDir: cidDir, ...code, stage: stageFloor }),
-    codeOf: (manifest) => floorCodeFieldsOf(readCasBlobFromFs(manifest, cidDir)),
+    codeOf: (manifest) => floorCodeFieldsOf(floorBytes(manifest)),
   });
   // Whether the boot stood a house floor code at all: the hints' re-cut arms only where it did.
   let houseCodeStood = false;
@@ -3739,7 +3741,7 @@ async function prepareNodeBootOn(
         onFloorFallback: logFloorFallback,
         // Read fresh at each ask, so an offering announced later resolves without a vessel restart.
         lookup: nodeOfferingLookup(board.doc()),
-        readBytes: (cid) => readCasBlobFromFs(cid, cidDir),
+        readBytes: floorBytes,
         promoted: promotedFor,
         onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
       });
@@ -5451,6 +5453,7 @@ async function prepareNodeBootOn(
     // holds its cid. A torn genesis withholds the collect.
     // THE DOORS OPEN FIRST: the collect reads git and the whole cache on the thread every door answers on, so it begins once the
     // vessel serves its callers, and it breathes between one floor's hold and the next.
+    let floorReach: ReadonlySet<string> = new Set();
     let floorCollect: Promise<void> = opts.doorsOpen ?? Promise.resolve();
     const collectFloors = (): Promise<void> => {
       floorCollect = floorCollect.then(async () => {
@@ -5486,6 +5489,7 @@ async function prepareNodeBootOn(
           if (abandoned.length > 0) console.log(`[floor] ${abandoned.length} staged floor ref(s) whose stager left unpinned left the holding realm's git`);
         }
         const r = collectSupersededFloors({ casDir: cidDir, floors, protect: new Set([...genesisHeld, ...sweepProtect]), references, pins: readCasPins(cidDir), currentLife: storeClaim.life });
+        floorReach = r.reach;
         if (r.withheld) console.warn(`[floor] superseded floor members stay: ${r.withheld}`);
         else if (r.collected.length > 0) console.log(`[floor] ${r.collected.length} superseded floor member(s) left the CAS · ${r.kept.length} held`);
       }).catch((e: unknown) => { console.warn(`[floor] the superseded floor collect faulted: ${(e as Error)?.message ?? e}`); });
@@ -5667,8 +5671,8 @@ async function prepareNodeBootOn(
         // THE STAND PACES ONE SHED (kīnā cas-sweep-never-paced), after the census's held-refs ingest above: a blob that rested
         // before this life leaves the replica cache only where git re-derives it (the census's own homes ~ held refs, the shipped
         // genesis, the checkout's genesis history ~ then offerings and the library's heads) and no live record, genesis cid or pin
-        // names it; a blob git cannot re-derive stays.
-        stand: { rested: restedBeforeLife, after: mountHostWorking(), rederives: (() => {
+        // names it; a blob git cannot re-derive stays. The floors' own collect runs first, so every member a held floor reaches stays too.
+        stand: { rested: restedBeforeLife, after: mountHostWorking().then(() => floorCollect), keeps: () => floorReach, rederives: (() => {
           const census = heldRederives(heldHomes), offered = offeredBlobReader(larRealmsHome()), library = libraryBlobReader(larRealmsHome());
           return (cid: string): boolean => census(cid) || offered(cid) !== null || library(cid) !== null;
         })() } });
