@@ -86,6 +86,16 @@ describe("the board watcher", () => {
   });
 });
 
+describe("a wiki that booted before its approvals could read", () => {
+  test("RED: the watcher restarts it once to load them; CONTROL: a wiki that holds none stands on", async () => {
+    const w = await world();
+    const stop = w.wiring.watch(["daemon", "holds-none"]);
+    await w.wiring.settle();
+    expect(w.st.restarts).toEqual(["daemon"]);
+    stop();
+  });
+});
+
 describe("the watcher reconciles at attach (Sol #3)", () => {
   test("RED: a raise that landed between the boot preload and the listener restarts that wiki once the watcher attaches; CONTROL: a board with no raise restarts nothing", async () => {
     const quiet = await world();

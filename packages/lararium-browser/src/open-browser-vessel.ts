@@ -1717,6 +1717,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   let wardAnswerHandler: ((args: Record<string, unknown>) => Promise<Record<string, unknown>>) | null = null;
   let pushPromoteSnapshot: (() => Promise<void>) | null = null;
   let promoteWiringRef: ReturnType<typeof promoteWiring> | null = null;
+  /** Wikis that booted before the face's approvals could read (the herm wakes ahead of every face); the watch reads them again. */
+  const bootedEarly = new Set<string>();
+  const promotedFor = (wiki: string): Promise<readonly string[]> => {
+    if (promoteWiringRef) return promoteWiringRef.boot.promotedFor(wiki);
+    bootedEarly.add(wiki);
+    return Promise.resolve([]);
+  };
   const restartWikiIsland = async (wiki: string) => {
     if (wiki === "daemon") {
       await daemonHolder.restart(KAPAE_EMERGENCY_REASON);
@@ -2898,7 +2905,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
           recipe,
           lookup: browserOfferingLookup(board.doc()),
-          promoted: (slug) => promoteWiringRef ? promoteWiringRef.boot.promotedFor(slug) : Promise.resolve([]),
+          promoted: promotedFor,
           onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
         });
       };
@@ -3033,7 +3040,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             });
           } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a daemon surface verb dropped: the island restarts"); }
         });
-        const stopPromoteWatch = promoteWiringRef?.watch();
+        const stopPromoteWatch = promoteWiringRef?.watch(bootedEarly);
         if (stopPromoteWatch) held.stood.push({ what: "the promote watcher", down: stopPromoteWatch });
       });
       if (opts.pageLife) {

@@ -66,7 +66,11 @@ export function promoteWiring(opts: {
   let attach: Promise<void> = Promise.resolve();
   return {
     boot, board, itemsOf, loadedFor: core.loadedFor, restart: opts.restart,
-    watch(): () => void {
+    /**
+     * Follow the board. `early` names the wikis that booted before this wiring stood: the herm wakes ahead of every face, so no approval
+     * read for it. Each reads its approvals here, and one that holds any restarts once to load them; one that holds none stands on.
+     */
+    watch(early: Iterable<string> = []): () => void {
       let stopped = false;
       let detach = () => {};
       if (opts.boardUrl !== null) {
@@ -79,6 +83,10 @@ export function promoteWiring(opts: {
           // RECONCILE AT ATTACH: a raise that landed between the boot's preload and this listener changes nothing the listener sees, so one arrive
           // against the board as it stands now restarts what that raise shadowed.
           onChange();
+          for (const wiki of early) tail = tail.then(async () => {
+            if (stopped || (await boot.promotedFor(wiki)).length === 0) return;
+            try { await opts.restart(wiki); } catch (error) { opts.onRestartFailed?.(wiki, error); }
+          });
           detach = () => { handle.off("change", onChange); };
         }).catch(() => { opts.onFault?.("board-unreadable"); });
       }
