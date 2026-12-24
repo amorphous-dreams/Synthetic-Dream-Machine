@@ -347,7 +347,9 @@ async function nameWhatRests(): Promise<void> {
 export async function pourOutbox(): Promise<void> {
   const { pourBeforeCall } = await import("../outbox-live.js");
   const { pourLine } = await import("../outbox.js");
-  const report = await pourBeforeCall();
+  const report = await pourBeforeCall(undefined, process.env, (entry, answer) => {
+    console.error(`outbox: ${entry.id} ${answer.state}${"message" in answer ? `: ${answer.message}` : ""}`);
+  });
   const line = report === null ? null : pourLine(report);
   if (line !== null) console.error(line);
 }

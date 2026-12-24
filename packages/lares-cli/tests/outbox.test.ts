@@ -80,17 +80,19 @@ describe("the pour: a landed entry burns, a refusal holds by name, a silent door
     let sent = false;
     let freeSent!: () => void;
     const freeArrived = new Promise<void>((resolve) => { freeSent = resolve; });
+    const reported: string[] = [];
     const pouring = pour(async (entry) => {
       if (entry.id === stuck.id) { await wait; return { state: "silent", message: "closed" }; }
       sent = true;
       freeSent();
       return { state: "landed" };
-    });
+    }, { onAnswer: (entry, answer) => { if (answer.state === "landed") reported.push(entry.id); } });
     try {
       await Promise.race([freeArrived, new Promise<void>((resolve) => setTimeout(resolve, 2000))]);
       await new Promise<void>((resolve) => setImmediate(resolve));
       expect(sent).toBe(true);
       expect(listOutbox().map((entry) => entry.id)).not.toContain(free.id);
+      expect(reported).toEqual([free.id]);
     } finally { release(); await pouring; }
   });
 

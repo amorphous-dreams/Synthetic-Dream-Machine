@@ -323,7 +323,7 @@ function wikiOf(entry: OutboxEntry): string {
 }
 
 /** Each wiki pours in count order under its own kernel lock; different wikis pour concurrently. */
-export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, opts: { readonly dir?: string | null; readonly env?: NodeJS.ProcessEnv } = {}): Promise<PourReport> {
+export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, opts: { readonly dir?: string | null; readonly env?: NodeJS.ProcessEnv; readonly onAnswer?: (entry: OutboxEntry, answer: PourAnswer) => void } = {}): Promise<PourReport> {
   const dir = opts.dir === undefined ? outboxDir(opts.env) : opts.dir;
   const landed: string[] = [];
   const voided: string[] = [];
@@ -356,7 +356,7 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
       let answer: PourAnswer;
       try { answer = await send(entry); }
       catch (err) { answer = { state: "silent", message: err instanceof Error ? err.message : String(err) }; }
-      if (answer.state === "silent") { silent = answer.message; break; }
+      if (answer.state === "silent") { silent = answer.message; opts.onAnswer?.(entry, answer); break; }
       // Queue the receipt before disposing of the write. A crash here replays the same request and creates the same receipt.
       if (entry.intent.kind === "call" && entry.intent.notify && (answer.state === "landed" || answer.state === "void" || answer.state === "refused")) {
         const outcome = answer.state === "landed" ? "landed" : `${answer.state}: ${answer.message}`;
@@ -373,17 +373,19 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
           else { const next = [receipt]; lines.set(receiptWiki, next); workers.push(run(receiptWiki, next)); }
         }
       }
-      if (answer.state === "landed") { burn(entry.id, dir); holdSuperseded(entry, dir); landed.push(entry.id); continue; }
-      if (answer.state === "void") { burn(entry.id, dir); voided.push(entry.id); continue; }
+      if (answer.state === "landed") { burn(entry.id, dir); holdSuperseded(entry, dir); landed.push(entry.id); opts.onAnswer?.(entry, answer); continue; }
+      if (answer.state === "void") { burn(entry.id, dir); voided.push(entry.id); opts.onAnswer?.(entry, answer); continue; }
       // Withdrawn while it rode: nothing to write back.
       if (readEntry(dir, entry.id) === null) continue;
       if (answer.state === "owed" || answer.state === "waiting") {
         writeEntry(dir, { ...entry, why: answer.message, ...(answer.state === "waiting" ? { requestId: freshRequestId() } : {}) });
         owed.push({ id: entry.id, message: answer.message });
+        opts.onAnswer?.(entry, answer);
         continue;
       }
       writeEntry(dir, { ...entry, held: answer.message });
       held.push({ id: entry.id, message: answer.message });
+      opts.onAnswer?.(entry, answer);
     }
     } finally {
       if (lines.get(wiki) === line) lines.delete(wiki);
