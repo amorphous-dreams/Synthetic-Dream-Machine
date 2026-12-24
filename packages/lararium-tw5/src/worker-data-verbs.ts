@@ -23,6 +23,7 @@ import {
 } from "@lararium/mesh/island-protocol";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { recipeUri } from "@lararium/mesh/lar-uris";
+import { PLACE_WIKIS, placeRecipe } from "@lararium/mesh/recipe-planes";
 import { wikiBagUri, wikiSlotUri, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -197,7 +198,9 @@ export function makeListWikisReactor(catalog: CatalogAccessor, sysPlane?: Catalo
     if (sysPlane) {
       const sys = await sysPlane.handle();
       const recipePrefix = recipeUri("floor", "");
-      for (const [title, rec] of plainEntries(sys.doc()?.tiddlers)) {
+      const held = Object.fromEntries(plainEntries(sys.doc()?.tiddlers));
+      for (const slug of PLACE_WIKIS) held[recipeUri("floor", slug)] ??= placeRecipe(slug)!.record;
+      for (const [title, rec] of Object.entries(held)) {
         if (!title.startsWith(recipePrefix)) continue;
         if (rec.meta?.deleted) continue;
         const slug = title.slice(recipePrefix.length);

@@ -367,7 +367,7 @@ export function makeVesselResidency(
         await residency.holdLit(door(slug), [slug], "wiki");
         // The cap may have called its place in before the hold stood.
         if (!pool.has(slug)) await wake();
-        if (leavesState(verb.verb)) residency.keepMemory(slug);
+        if (leavesState(verb.verb, verb.args)) residency.keepMemory(slug);
         return await pool.placeWikiVerb(slug, { ...verb, held: verb.verb === "filter-watch", reads: grantedWake(verb.verb, verb.args) === "read" }, undefined, signal);
       } finally {
         const others = inside.get(slug)! - 1;

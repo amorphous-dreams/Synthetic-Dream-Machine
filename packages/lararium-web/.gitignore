@@ -1,0 +1,3 @@
+
+# The stock-boot witness reads the library shelf plugins from here; a hand copies them in, and none ride the checkout.
+tests/witness-shelf/

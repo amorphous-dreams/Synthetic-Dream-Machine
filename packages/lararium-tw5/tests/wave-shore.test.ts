@@ -3,6 +3,7 @@ import { proposePass, PROPOSAL, WAVE, type KiloWiki } from "../src/kilo.js";
 import { islandTap } from "@lararium/mesh/nalu";
 import { hasWaveShore, islandWaveShore, landWave,WAVE_ASK, WAVE_CHANNEL, type WaveChannel } from "../src/wave-shore.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
+import { TRUNK_FACTS } from "../src/vulcan-pass.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
 import { IslandKernel } from "../src/island-kernel.js";
@@ -86,14 +87,16 @@ describe("the island's own port", () => {
     leave();
   });
 
-  it("RED stands no gate over the forge wiki: its engine alone judges (wiki-engine.ts), so one head rides one crest", () => {
+  it("RED hears the runs of the wiki it stands over, and lets go as it leaves", () => {
     const { channel } = fake();
     const s = store();
     s.held.set(KILO_POINTER, { title: KILO_POINTER, passes: "placement talos" });
-    const heard = vi.spyOn(s.tw, "addEventListener");
+    s.held.set(`${TRUNK_FACTS}node/r`, { title: `${TRUNK_FACTS}node/r`, head: "f00d" });
+    const hears = vi.spyOn(s.tw, "addEventListener"), lets = vi.spyOn(s.tw, "removeEventListener");
     const leave = mount({ recipe: { wikiSlug: "forge" }, tw5: { ready: true, $tw: { wiki: s.tw } } }, channel);
-    expect(heard, "the island of a wiki whose pointer names talos opens no second hearing").not.toHaveBeenCalled();
+    expect(hears).toHaveBeenCalled();
     leave();
+    expect(lets).toHaveBeenCalledTimes(hears.mock.calls.length);
   });
 
   it("asks once as the herm mounts and lands no ask as a wave", () => {

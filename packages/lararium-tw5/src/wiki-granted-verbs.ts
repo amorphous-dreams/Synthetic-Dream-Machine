@@ -91,8 +91,11 @@ const WRITES: ReadonlySet<string> = new Set(["wiki-render-out-prepare", "wiki-ac
 export const grantedWake = (verb: string, args: Readonly<Record<string, unknown>>): "open" | "read" =>
   WRITES.has(verb) || verb === "oracle-cast" || (verb === "msg" && args["read"] !== "inbox") ? "open" : "read";
 
-/** The verbs that leave something in the island's own memory (a watch, a stream's marks, what an action sets): their wiki outlasts its quiet after them, until the cap wants its place. */
-export const leavesState = (verb: string): boolean => verb === "filter-watch" || verb === "wiki-action" || verb === "carrier-act" || verb === "ewer-pour";
+/** The verbs that leave something in the island's own memory (a watch, a stream's marks, what an action sets, a `$:/state` or `$:/temp`
+ *  title no document rests): their wiki outlasts its quiet after them, until the cap wants its place. */
+export const leavesState = (verb: string, args: Readonly<Record<string, unknown>>): boolean =>
+  verb === "filter-watch" || verb === "wiki-action" || verb === "carrier-act" || verb === "ewer-pour"
+  || (verb === "tiddler-put" && /^\$:\/(state|temp)\//.test(String(args["title"] ?? "")));
 
 /** The island's half of the grant's one ask: does the reach it was read under still stand? The vessel answers, and speaks again when a reach
  *  it vouched for turns (`answerWikiIslandAsks`). */
