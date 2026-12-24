@@ -33,7 +33,7 @@ A seat reads the shore through `shore`; the answers that settle an entry stay a 
 ```memetic-wikitext
 <<has entity=`example` name=`what-stands` params=`~ list every pending removal`>>
 <<has entity=`example` name=`a-siblings-shore` params=`target/2 ~ read a lit sibling's shore without wearing it`>>
-<<has entity=`example` name=`one-bag` params=`bag/lares ~ narrow the list to one bag`>>
+<<has entity=`example` name=`one-bag` params=`bag/lararium ~ narrow the list to one bag`>>
 ```
 
 <<~/ahu>>
@@ -118,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LqiJRz1ly3izFF9Qe7CEQPjuj5RPOyPuCjOZws9dZdY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xAM11DUJsZ-Wsuav55YKdrA60--Cf0OxrWdU2uE-B-k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

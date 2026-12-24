@@ -57,7 +57,7 @@ describe("the wikis the lit faces reach", () => {
   it("the sibling asks from its own seat, and the worn face's wikis read as another face's", async () => {
     const { ports } = await house();
     const seen = await reachedWikis(ports(1));
-    expect(Object.fromEntries(seen.wikis.map((w) => [w.realm, w.place]))).toMatchObject({ engineer: "engineer:lar:///", mara: "mara:lar:///", yard: "lar://yard/", lares: "mara:lar://lararium/" });
+    expect(Object.fromEntries(seen.wikis.map((w) => [w.realm, w.place]))).toMatchObject({ engineer: "engineer:lar:///", mara: "mara:lar:///", yard: "lar://yard/", lararium: "mara:lar://lararium/" });
     expect(seen.reach).toEqual({ faces: { engineer: "default" }, visits: { self: 1, lit: { mara: 0 }, dark: ["quiet"] } });
   });
 

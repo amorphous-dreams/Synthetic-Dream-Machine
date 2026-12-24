@@ -28,7 +28,7 @@ The survey reads `dir=` (default the bags dir); with no `dir=`, a bag with no ca
 
 ```memetic-wikitext
 <<has entity=`example` name=`survey` params=`~ every bag, its declared tier and home`>>
-<<has entity=`example` name=`one-bag` params=`bag/lares ~ one bag's declaration and its resolution here`>>
+<<has entity=`example` name=`one-bag` params=`bag/lararium ~ one bag's declaration and its resolution here`>>
 <<has entity=`example` name=`a-page` params=`limit/10 after/<cursor> ~ ten entries behind a cursor an answer named`>>
 ```
 
@@ -105,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dUJL0z8jgMwp3qqmjyUCGQ-7cg-B-AGZR8MZSczl0hk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;h8OAGeDU-hgJ9TM4EKFoQJ7puwqIVgpsH8sUpGHayIc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

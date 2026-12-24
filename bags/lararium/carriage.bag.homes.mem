@@ -27,8 +27,8 @@ The move relocates an operator's bytes across a boundary that matters (into a tr
 !! shows ~ plan-the-move · perform-it
 
 ```memetic-wikitext
-<<has entity=`example` name=`plan-the-move` params=`bag/lares to/repository repo/lares-repo ~ print the plan and the command that performs it`>>
-<<has entity=`example` name=`perform-it` params=`bag/lares to/repository repo/lares-repo approve/true ~ move the bytes and re-anchor the declaration`>>
+<<has entity=`example` name=`plan-the-move` params=`bag/lararium to/repository repo/lares-repo ~ print the plan and the command that performs it`>>
+<<has entity=`example` name=`perform-it` params=`bag/lararium to/repository repo/lares-repo approve/true ~ move the bytes and re-anchor the declaration`>>
 ```
 
 <<~/ahu>>
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;i3qL1bvSU0qysoKmm8KlGukubBuxHWDpXKYe5lNFC6M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;akEncNNP7XyjRlDEfVMFQs26uG2yEFjaTATlVHsfQLg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

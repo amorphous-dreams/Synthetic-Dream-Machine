@@ -31,7 +31,7 @@
  *   placeholder  the tiddler binds a `<placeholder>` value (`base/<hash>`): it teaches a shape, and no press can fill it.
  *   off-surface  the tiddler binds an arg the cli skin never takes, so the terminal renders no line for it (affordance-read's
  *                `linesOf` drops it on that surface); the glass may still press it.
- *   canon-reach  a write carrier (`.puts` `.adds` `.renames` `.removes`) whose tiddler binds `recipe/lares` or a `from/` bag: it lands in canon,
+ *   canon-reach  a write carrier (`.puts` `.adds` `.renames` `.removes`) whose tiddler binds `recipe/lararium` or a `from/` bag: it lands in canon,
  *                which the witness never seeds and a scratch house takes no write into. The law holding, never a red.
  *   no-bag       the tiddler binds a `bag/` slug no scratch genesis seats (`ABSENT_BAGS`).
  *   watch        only under `--hold-watch`: a watch tiddler binds a face session, and `lares -` rides a one-shot call. By default the
@@ -82,7 +82,7 @@ export const CUSTODY_GATES = new Set(["custody", "quorum", "root", "keep-key"]);
 export const CUSTODY_KEYS = new Set(["face-root", "route", "seat", "seats", "persona-root-or-seats", "persona-leaf", "keep-key", "vessel"]);
 /** The held reasons, in census order. */
 export const HELD_REASONS = ["hand", "custody", "placeholder", "off-surface", "canon-reach", "no-bag", "no-content", "face-unmounted", "watch"];
-/** Carriers whose tiddlers WRITE a record; one reaching canon (`recipe/lares`, a `from/` bag) lands where a scratch house takes no write. */
+/** Carriers whose tiddlers WRITE a record; one reaching canon (`recipe/lararium`, a `from/` bag) lands where a scratch house takes no write. */
 const WRITE_CARRIER = /\.(puts|adds|renames|removes)$/;
 /** Carriers whose examples need content no scratch house holds (a source bag lacking the title, a host directory of carriers, a bundle file). */
 const NO_CONTENT = /(carriage\.bag\.copies|carriage\.bag\.loads|carriage\.bundle\.repacks)$/;
@@ -147,12 +147,12 @@ export function planTiddlers(pack, lib, { only = null, posture = "seat", watch =
       if (NO_CONTENT.test(address)) return { ...tiddler, held: "no-content", why: "the example needs content no scratch house holds (a source title, a host directory of carriers, a bundle file)" };
       if (ex.params["target"] !== undefined) return { ...tiddler, held: "face-unmounted", why: `target/${ex.params["target"]}: the vessel wears one face at a time, and a lit sibling's daemon wiki mounts only when worn` };
       const bagTouch = ["from", "to", "bag"].find((k) => ex.params[k] === CANON_BAG);
-      const canonReach = (WRITE_CARRIER.test(address) && (ex.params["recipe"] === "lares" || /^lar:\/\/\/ha\.ka\.ba\/bags\//.test(ex.params["from"] ?? "")))
+      const canonReach = (WRITE_CARRIER.test(address) && (ex.params["recipe"] === "lararium" || /^lar:\/\/\/ha\.ka\.ba\/bags\//.test(ex.params["from"] ?? "")))
         || (/carriage\.bag\./.test(address) && bagTouch !== undefined);
-      if (canonReach) return { ...tiddler, held: "canon-reach", why: `a write into canon (${ex.params["recipe"] === "lares" ? "recipe/lares" : `${bagTouch ?? "from"}/${ex.params[bagTouch ?? "from"]}`}); the law holding, no scratch house takes it` };
+      if (canonReach) return { ...tiddler, held: "canon-reach", why: `a write into canon (${ex.params["recipe"] === "lararium" ? "recipe/lararium" : `${bagTouch ?? "from"}/${ex.params[bagTouch ?? "from"]}`}); the law holding, no scratch house takes it` };
       if (/\.record\.reads$/.test(address) && /^lar:\/\/\/ha\.ka\.ba\/lares\//.test(ex.params["title"] ?? "")) return { ...tiddler, held: "no-bag", why: `title ${ex.params["title"]}: a canon title the scratch genesis does not resolve` };
       // A seed lands in the default layer and never in canon, so a read pinned to the canon bag finds no seeded title there.
-      if (/\.record\.reads$/.test(address) && ex.params["bag"] === "lares") return { ...tiddler, held: "no-bag", why: "bag/lares: the scratch seeds land in the default layer, never in canon" };
+      if (/\.record\.reads$/.test(address) && ex.params["bag"] === "lararium") return { ...tiddler, held: "no-bag", why: "bag/lararium: the scratch seeds land in the default layer, never in canon" };
       const absent = ABSENT_BAGS.has(ex.params["bag"] ?? "");
       if (absent) return { ...tiddler, held: "no-bag", why: `bag/${ex.params["bag"]}, a bag no scratch genesis seats` };
       const watchTiddler = watches && !bound.includes("id") && !bound.includes("face") && !/watch\//.test(ex.params["filter"] ?? "");

@@ -41,7 +41,7 @@ A rendered tiddler answers whole here: a source marked `projection: rendered` de
 <<has entity=`example` name=`the-depth-card` params=`title/herm:lar:///ha.ka.ba/lares/api/pono/affordance aperture/measure ~ the card at aperture measure: the has-stack, one line per slot`>>
 <<has entity=`example` name=`the-depth-whole` params=`title/herm:lar:///ha.ka.ba/lares/api/pono/affordance aperture/arc slot/#/takes ~ the whole at aperture arc, slot narrowing it to one span`>>
 <<has entity=`example` name=`the-card` params=`title/[[Room 4]] aperture/measure ~ every field, the text left home`>>
-<<has entity=`example` name=`one-bag` params=`title/[[Room 4]] bag/lares ~ that one bag's record, its base and the bag that answered`>>
+<<has entity=`example` name=`one-bag` params=`title/[[Room 4]] bag/lararium ~ that one bag's record, its base and the bag that answered`>>
 <<has entity=`example` name=`one-slot` params=`title/herm:lar:///ha.ka.ba/lares/api/pono/affordance meme/true slot/#/takes ~ one slot of a meme, its partial base beside it`>>
 <<has entity=`example` name=`the-whole-carrier` params=`title/herm:lar:///ha.ka.ba/lares/api/pono/affordance aperture/arc ~ the whole carrier, paged on slot boundaries and joined`>>
 <<has entity=`example` name=`the-text-alone` params=`title/[[Room 4]] form/text ~ the text alone on stdout, ready for a pipe; the has line and base on stderr`>>
@@ -165,6 +165,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cdlutbsu8VMnbm2acHTud-uGI2HuR-7YQSTH2vDf-LU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HBnuOiG8RY1FN2gCpv9-Ke-OdVNYDfsfRqWCiDiYjZE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

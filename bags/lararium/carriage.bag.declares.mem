@@ -27,8 +27,8 @@ The reserved TW5 docs name refuses (`bag declare`).
 !! shows ~ tighten-the-tier · name-a-home
 
 ```memetic-wikitext
-<<has entity=`example` name=`tighten-the-tier` params=`bag/lares tier/private ~ declare the bag's cap-tier`>>
-<<has entity=`example` name=`name-a-home` params=`bag/lares home/repository repo/lares-repo ~ declare the bag's home as a registered repo`>>
+<<has entity=`example` name=`tighten-the-tier` params=`bag/lararium tier/private ~ declare the bag's cap-tier`>>
+<<has entity=`example` name=`name-a-home` params=`bag/lararium home/repository repo/lares-repo ~ declare the bag's home as a registered repo`>>
 ```
 
 <<~/ahu>>
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yCBJf0QTV0AdjmeTUTLdKW5ntkx24IYYAtYNtSKWxPU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iZ_OnSmM6wscmzcDGlOY8S4kBlo6PIVo39j37tv-Jtw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -30,7 +30,7 @@ The entry writes through to `$LAR_ROOT/config/share.tid` (it survives a re-found
 <<has entity=`example` name=`share-with-a-face` params=`bag/lararium read/[[Lares Alpha]] note/[[the review face reads the lararium bag]] ~ add one reader beside the standing ones`>>
 <<has entity=`example` name=`narrow-a-list` params=`bag/lararium read-remove/[[Lares Alpha]] ~ take a name out; its landed grant revokes`>>
 <<has entity=`example` name=`read-the-entries` params=`list/true ~ every entry and the resolver's answer per bag`>>
-<<has entity=`example` name=`unshare` params=`bag/lares remove/true ~ the entry leaves the file and the vessel state`>>
+<<has entity=`example` name=`unshare` params=`bag/lararium remove/true ~ the entry leaves the file and the vessel state`>>
 ```
 
 <<~/ahu>>
@@ -113,6 +113,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IQyMO6qLtmk1PuRYs0An2XNP5gbjMEWbYTALcl3LC6w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;z0x3W1aLRuHzBOUKmtCkbEBJIZ236_8ZmMsb3pqCbxA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
