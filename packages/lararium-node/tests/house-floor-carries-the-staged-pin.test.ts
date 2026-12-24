@@ -91,7 +91,7 @@ function standHouse() {
   };
   /** One boot as the vessel stands it: a fresh house floor over the genesis code, the mount, and the daemon's par settlement. */
   const boot = (id: string) => {
-    const house: HouseFloor = houseFloor({ cut, restamp: (standing, code) => restampCheckoutFloor(standing, { floorDir, ...code, stage }), codeOf: (m) => floorCodeFieldsOf(cas.get(m) ?? null), log: { info: () => {}, warn: () => {} } });
+    const house: HouseFloor = houseFloor({ cut, stands: () => false, restamp: (standing, code) => restampCheckoutFloor(standing, { floorDir, ...code, stage }), codeOf: (m) => floorCodeFieldsOf(cas.get(m) ?? null), log: { info: () => {}, warn: () => {} } });
     house.boot(GENESIS_CODE);
     const mount = () => vesselFloorCid({
       daemon: async () => home, islandDoc: () => undefined, pick: { nexus: NEXUS }, source: "checkout", house: () => house.cid(),

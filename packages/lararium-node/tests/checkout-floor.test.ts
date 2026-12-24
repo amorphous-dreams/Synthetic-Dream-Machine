@@ -18,7 +18,7 @@ import { frameCarrier } from "@lararium/memetic-frame";
 import { readFloorIndex, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
 import { cutGenesisFloor } from "../src/genesis-floor.js";
-import { CheckoutMovedMidCut, lastVerifiedCheckoutFloor, checkoutFloorPorts, cutCheckoutFloor, readCheckoutFloorMember, readCheckoutFloorPointer, type CheckoutFloorCut } from "../src/checkout-floor.js";
+import { CheckoutMovedMidCut, lastVerifiedCheckoutFloor, checkoutFloorPorts, checkoutFloorStands, cutCheckoutFloor, readCheckoutFloorMember, readCheckoutFloorPointer, type CheckoutFloorCut } from "../src/checkout-floor.js";
 
 /** A fixture carrier framed by the house's own frame hand (`frameCarrier`), never canon bytes read off the checkout. */
 const carrierOf = (uri: string, body: string): string => frameCarrier({ head: { uri }, body: ["```toml meta", `title = "${uri}"`, 'type  = "text/memetic-wikitext+tiddlywiki"', "```", "", "<<~ ahu slot=`#/head`>>", "", body, "", "<<~/ahu>>"].join("\n") });
@@ -124,25 +124,27 @@ describe("the checkout floor cut", () => {
     expect(readCheckoutFloorMember(floorDir, moved.manifestCid)).not.toBeNull();
   });
 
-  test("C0b: a hint re-cuts and the hash decides: an unmoved checkout reaches no move, a moved carrier reaches one, a refused cut keeps the floor", async () => {
+  test("C0b: a hint asks the checkout first: an unmoved one cuts nothing, a moved carrier reaches one, a refused cut keeps the floor", async () => {
     const { repoRoot, floorDir } = fixture();
     const moves: CheckoutFloorCut[] = [];
     const lines: string[] = [];
-    let refuse = false;
+    let refuse = false, cuts = 0;
     const ports = checkoutFloorPorts({
-      cut: () => { if (refuse) throw new Error("torn frame"); forgetCarrierFiles(root); return cutCheckoutFloor({ repoRoot, floorDir, ...code }); },
+      cut: () => { cuts += 1; if (refuse) throw new Error("torn frame"); forgetCarrierFiles(root); return cutCheckoutFloor({ repoRoot, floorDir, ...code }); },
       moved: (cut) => { moves.push(cut); },
+      stands: () => moves.length > 0 && checkoutFloorStands(repoRoot, moves.at(-1)!),
       log: (line) => lines.push(line),
     });
     await ports.catchUp();
     expect(moves).toHaveLength(1);
     await ports.wave([join(root, fixtureFiles[0]!)]);
-    expect(moves, "an unmoved checkout re-cuts to the same manifest").toHaveLength(1);
+    expect([moves.length, cuts], "the standing cut answers for an unmoved checkout").toEqual([1, 1]);
     writeFileSync(join(root, fixtureFiles[0]!), realA.replace("A reference meme.", "A reference meme, pulled."));
     await ports.wave([join(root, fixtureFiles[0]!)]);
     expect(moves).toHaveLength(2);
     expect(readCheckoutFloorPointer(floorDir)).toBe(moves[1]!.manifestCid);
     refuse = true;
+    writeFileSync(join(root, fixtureFiles[0]!), realA.replace("A reference meme.", "A reference meme, torn."));
     await ports.wave([join(root, fixtureFiles[0]!)]);
     expect(moves).toHaveLength(2);
     expect(lines.some((l) => l.includes("torn frame"))).toBe(true);

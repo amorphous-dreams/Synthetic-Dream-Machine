@@ -16,7 +16,7 @@ import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { larCacheHome } from "./vessel-paths.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
-import { checkoutCanonStands, readCheckoutCanon } from "./genesis-floor.js";
+import { checkoutCanonStands, readCheckoutCanon, type CheckoutCanon } from "./genesis-floor.js";
 
 /** The floor cut's home under the house cache: `<root>/cache/floor`. */
 export function checkoutFloorDir(cacheHome: string = larCacheHome()): string { return join(cacheHome, "floor"); }
@@ -49,7 +49,12 @@ export interface CheckoutFloorCut {
   readonly moved: boolean;
   /** The carrier paths this cut read (the next cut's `known`). */
   readonly paths: readonly string[];
+  /** The canon this cut read, by its walk and each carrier's digest: what `checkoutFloorStands` reads the checkout against. */
+  readonly canon: Pick<CheckoutCanon, "slugs" | "paths" | "digests">;
 }
+
+/** Whether the checkout still stands as `cut` read it: a walk and a digest of each carrier, and no cut. */
+export const checkoutFloorStands = (repoRoot: string, cut: CheckoutFloorCut): boolean => checkoutCanonStands(repoRoot, cut.canon);
 
 /** The checkout moved between the cut's read and its publication: the pointer stays, and the cut asks another pass. */
 export class CheckoutMovedMidCut extends Error {
@@ -120,7 +125,7 @@ export function cutCheckoutFloor(opts: {
   if (!checkoutCanonStands(opts.repoRoot, canon)) throw new CheckoutMovedMidCut();
   const moved = readCheckoutFloorPointer(opts.floorDir) !== manifestCid;
   if (moved) atomicWriteFileSync(join(opts.floorDir, POINTER), `${manifestCid}\n`);
-  return { manifest, manifestCid, mountMembers, bodies, written, moved, paths: canon.paths };
+  return { manifest, manifestCid, mountMembers, bodies, written, moved, paths: canon.paths, canon: { slugs: canon.slugs, paths: canon.paths, digests: canon.digests } };
 }
 
 /**
@@ -188,11 +193,15 @@ export function checkoutFloorPorts(o: {
   readonly moved: (cut: CheckoutFloorCut) => void | Promise<void>;
   /** The carrier paths the floor standing now was cut from (the boot's cut), where one stands. */
   readonly known?: readonly string[];
+  /** Whether the checkout still stands as the floor standing now read it: a pass that finds it so cuts nothing. */
+  readonly stands?: () => boolean;
   readonly log?: (line: string) => void;
 }): { catchUp: () => Promise<void>; wave: (files: readonly string[]) => Promise<void>; commit: () => Promise<{ committed: false; why: "checkout-history" }> } {
   const log = o.log ?? ((line: string) => console.log(`[floor] ${line}`));
   let known: readonly string[] | null = o.known ?? null;
   const pass = async (): Promise<boolean> => {
+    // THE BOOT'S CUT ANSWERS THE ARM'S CATCH-UP: over canon nothing moved since, a pass reads digests and cuts nothing.
+    if (o.stands?.() === true) return true;
     let cut: CheckoutFloorCut;
     try { cut = o.cut(known); }
     catch (error) {
