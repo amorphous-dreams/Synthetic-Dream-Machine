@@ -36,41 +36,41 @@ function place(bag: string, source: string): string {
   return rel;
 }
 
-function fixture(): { repoRoot: string; floorDir: string } {
+function fixture(): { repoRoot: string; casDir: string } {
   root = mkdtempSync(join(tmpdir(), "checkout-floor-"));
   fixtureFiles = [place("lararium", realA), place("lararium", realC)];
   forgetCarrierFiles(root);
-  return { repoRoot: root, floorDir: join(root, "house", "cache", "floor") };
+  return { repoRoot: root, casDir: join(root, "house", "cas") };
 }
 
 const code = { engine: "engine", plugins: "b".repeat(64) };
 
 describe("the checkout floor cut", () => {
   test("rests each record's envelope under the CID its bag's record index names, and the pointer names the manifest", () => {
-    const { repoRoot, floorDir } = fixture();
+    const { repoRoot, casDir } = fixture();
     const staged: string[] = [];
-    expect(() => cutCheckoutFloor({ repoRoot, floorDir, ...code, stage: () => { throw new Error("staging refused"); } })).toThrow(/staging refused/);
-    expect(readCheckoutFloorPointer(floorDir), "a staging fault never moves the pointer").toBeNull();
-    const cut = cutCheckoutFloor({ repoRoot, floorDir, ...code, stage: (members) => { staged.push(...members.map((m) => m.cid)); } });
+    expect(() => cutCheckoutFloor({ repoRoot, casDir, ...code, stage: () => { throw new Error("staging refused"); } })).toThrow(/staging refused/);
+    expect(readCheckoutFloorPointer(casDir), "a staging fault never moves the pointer").toBeNull();
+    const cut = cutCheckoutFloor({ repoRoot, casDir, ...code, stage: (members) => { staged.push(...members.map((m) => m.cid)); } });
     expect(staged).toEqual(expect.arrayContaining([cut.manifestCid, cut.bodies[A]!]));
     expect(cut.moved).toBe(true);
-    expect(readCheckoutFloorPointer(floorDir)).toBe(cut.manifestCid);
-    const manifest = readFloorManifest(readCheckoutFloorMember(floorDir, cut.manifestCid)!);
+    expect(readCheckoutFloorPointer(casDir)).toBe(cut.manifestCid);
+    const manifest = readFloorManifest(readCheckoutFloorMember(casDir, cut.manifestCid)!);
     expect("manifest" in manifest && manifest.manifest.engine).toBe("engine");
     const named = cut.manifest.records["lararium"]!;
-    const index = readFloorIndex(readCheckoutFloorMember(floorDir, named)!, named);
+    const index = readFloorIndex(readCheckoutFloorMember(casDir, named)!, named);
     if ("refusal" in index) throw new Error(index.reason);
     const cid = index.index[A]!.cid;
     expect(cid).toBe(cut.bodies[A]);
-    const record = openFloorEnvelope(readCheckoutFloorMember(floorDir, cid)!, cid);
+    const record = openFloorEnvelope(readCheckoutFloorMember(casDir, cid)!, cid);
     expect(record.tiddler.title).toBe(A);
   });
 
   test("G1: build, boot and release cut one tree to one manifest: identical envelopes and indexes; an engine move changes the manifest and no record", () => {
     const { repoRoot } = fixture();
-    // The build (`floor-cache=<dir>`) and the boot both call `cutCheckoutFloor`, each into its own house; the release bake calls `cutGenesisFloor`.
-    const build = cutCheckoutFloor({ repoRoot, floorDir: join(root, "build-house", "floor"), ...code });
-    const boot = cutCheckoutFloor({ repoRoot, floorDir: join(root, "boot-house", "floor"), ...code });
+    // Two houses each call `cutCheckoutFloor`; the release bake calls `cutGenesisFloor`.
+    const build = cutCheckoutFloor({ repoRoot, casDir: join(root, "build-house", "floor"), ...code });
+    const boot = cutCheckoutFloor({ repoRoot, casDir: join(root, "boot-house", "floor"), ...code });
     const release = cutGenesisFloor({ repoRoot, ...code });
     expect(boot.manifestCid).toBe(build.manifestCid);
     expect(release.manifestCid).toBe(build.manifestCid);
@@ -84,53 +84,53 @@ describe("the checkout floor cut", () => {
   });
 
   test("G4: a refused recut keeps the last verified checkout floor, read whole and staged; a gone envelope or no cut names why and stands none", async () => {
-    const { repoRoot, floorDir } = fixture();
-    expect(await lastVerifiedCheckoutFloor(floorDir)).toMatchObject({ cid: null, reason: expect.stringMatching(/no checkout floor cut/) });
-    const cut = cutCheckoutFloor({ repoRoot, floorDir, ...code });
+    const { repoRoot, casDir } = fixture();
+    expect(await lastVerifiedCheckoutFloor(casDir)).toMatchObject({ cid: null, reason: expect.stringMatching(/no checkout floor cut/) });
+    const cut = cutCheckoutFloor({ repoRoot, casDir, ...code });
     // A torn carrier refuses the recut and leaves the pointer on the last verified floor.
     writeFileSync(join(repoRoot, fixtureFiles[0]!), realA.replace("RFC", "RFC "));
     forgetCarrierFiles(root);
-    expect(() => cutCheckoutFloor({ repoRoot, floorDir, ...code })).toThrow(/torn/);
-    expect(readCheckoutFloorPointer(floorDir)).toBe(cut.manifestCid);
+    expect(() => cutCheckoutFloor({ repoRoot, casDir, ...code })).toThrow(/torn/);
+    expect(readCheckoutFloorPointer(casDir)).toBe(cut.manifestCid);
     const staged: string[] = [];
-    expect(await lastVerifiedCheckoutFloor(floorDir, (members) => staged.push(...members.map((m) => m.cid)))).toEqual({ cid: cut.manifestCid });
+    expect(await lastVerifiedCheckoutFloor(casDir, (members) => staged.push(...members.map((m) => m.cid)))).toEqual({ cid: cut.manifestCid });
     expect(staged).toEqual(expect.arrayContaining([cut.manifestCid, cut.bodies[A]!]));
-    rmSync(join(floorDir, "cas", cut.bodies[A]!));
-    expect(await lastVerifiedCheckoutFloor(floorDir)).toMatchObject({ cid: null, reason: expect.stringMatching(/floor-envelope-pending/) });
+    rmSync(join(casDir, cut.bodies[A]!));
+    expect(await lastVerifiedCheckoutFloor(casDir)).toMatchObject({ cid: null, reason: expect.stringMatching(/floor-envelope-pending/) });
   });
 
   test("a cut over unmoved canon writes no member and keeps the pointer; a moved carrier moves its CID and the pointer", () => {
-    const { repoRoot, floorDir } = fixture();
-    const first = cutCheckoutFloor({ repoRoot, floorDir, ...code });
+    const { repoRoot, casDir } = fixture();
+    const first = cutCheckoutFloor({ repoRoot, casDir, ...code });
     forgetCarrierFiles(root);
-    const again = cutCheckoutFloor({ repoRoot, floorDir, ...code });
+    const again = cutCheckoutFloor({ repoRoot, casDir, ...code });
     expect(again).toMatchObject({ manifestCid: first.manifestCid, written: 0, moved: false });
     writeFileSync(join(root, fixtureFiles[0]!), realA.replace("A reference meme.", "A reference meme, moved."));
     forgetCarrierFiles(root);
-    const moved = cutCheckoutFloor({ repoRoot, floorDir, ...code });
+    const moved = cutCheckoutFloor({ repoRoot, casDir, ...code });
     expect(moved.moved).toBe(true);
     // The carrier's records whose bytes moved name new CIDs; every other record keeps its own.
     const shifted = Object.keys(moved.bodies).filter((t) => moved.bodies[t] !== first.bodies[t]);
     expect(shifted.length).toBeGreaterThan(0);
     expect(shifted.length).toBeLessThan(Object.keys(moved.bodies).length);
-    expect(readCheckoutFloorPointer(floorDir)).toBe(moved.manifestCid);
+    expect(readCheckoutFloorPointer(casDir)).toBe(moved.manifestCid);
     // The prior floor's members still rest: a reader holding the old manifest finishes its read.
-    expect(readCheckoutFloorMember(floorDir, first.manifestCid)).not.toBeNull();
+    expect(readCheckoutFloorMember(casDir, first.manifestCid)).not.toBeNull();
     // A corrupt member at rest never reads as verified, and the next cut rewrites it.
-    writeFileSync(join(floorDir, "cas", moved.manifestCid), "corrupt");
-    expect(readCheckoutFloorMember(floorDir, moved.manifestCid)).toBeNull();
+    writeFileSync(join(casDir, moved.manifestCid), "corrupt");
+    expect(readCheckoutFloorMember(casDir, moved.manifestCid)).toBeNull();
     forgetCarrierFiles(root);
-    expect(cutCheckoutFloor({ repoRoot, floorDir, ...code }).written).toBe(1);
-    expect(readCheckoutFloorMember(floorDir, moved.manifestCid)).not.toBeNull();
+    expect(cutCheckoutFloor({ repoRoot, casDir, ...code }).written).toBe(1);
+    expect(readCheckoutFloorMember(casDir, moved.manifestCid)).not.toBeNull();
   });
 
   test("C0b: a hint asks the checkout first: an unmoved one cuts nothing, a moved carrier reaches one, a refused cut keeps the floor", async () => {
-    const { repoRoot, floorDir } = fixture();
+    const { repoRoot, casDir } = fixture();
     const moves: CheckoutFloorCut[] = [];
     const lines: string[] = [];
     let refuse = false, cuts = 0;
     const ports = checkoutFloorPorts({
-      cut: () => { cuts += 1; if (refuse) throw new Error("torn frame"); forgetCarrierFiles(root); return cutCheckoutFloor({ repoRoot, floorDir, ...code }); },
+      cut: () => { cuts += 1; if (refuse) throw new Error("torn frame"); forgetCarrierFiles(root); return cutCheckoutFloor({ repoRoot, casDir, ...code }); },
       moved: (cut) => { moves.push(cut); },
       stands: () => moves.length > 0 && checkoutFloorStands(repoRoot, moves.at(-1)!),
       log: (line) => lines.push(line),
@@ -142,28 +142,28 @@ describe("the checkout floor cut", () => {
     writeFileSync(join(root, fixtureFiles[0]!), realA.replace("A reference meme.", "A reference meme, pulled."));
     await ports.wave([join(root, fixtureFiles[0]!)]);
     expect(moves).toHaveLength(2);
-    expect(readCheckoutFloorPointer(floorDir)).toBe(moves[1]!.manifestCid);
+    expect(readCheckoutFloorPointer(casDir)).toBe(moves[1]!.manifestCid);
     refuse = true;
     writeFileSync(join(root, fixtureFiles[0]!), realA.replace("A reference meme.", "A reference meme, torn."));
     await ports.wave([join(root, fixtureFiles[0]!)]);
     expect(moves).toHaveLength(2);
     expect(lines.some((l) => l.includes("torn frame"))).toBe(true);
-    expect(readCheckoutFloorPointer(floorDir)).toBe(moves[1]!.manifestCid);
+    expect(readCheckoutFloorPointer(casDir)).toBe(moves[1]!.manifestCid);
   });
   test("G8: a known carrier that loses its frame refuses the cut; a withdrawn one leaves the floor and names itself", async () => {
-    const { repoRoot, floorDir } = fixture();
-    const first = cutCheckoutFloor({ repoRoot, floorDir, ...code });
+    const { repoRoot, casDir } = fixture();
+    const first = cutCheckoutFloor({ repoRoot, casDir, ...code });
     expect(first.paths).toEqual([...fixtureFiles].sort());
     writeFileSync(join(root, fixtureFiles[0]!), "no frame here\n");
-    expect(() => cutCheckoutFloor({ repoRoot, floorDir, ...code, known: first.paths })).toThrow(/no longer declares/);
-    expect(readCheckoutFloorPointer(floorDir)).toBe(first.manifestCid);
+    expect(() => cutCheckoutFloor({ repoRoot, casDir, ...code, known: first.paths })).toThrow(/no longer declares/);
+    expect(readCheckoutFloorPointer(casDir)).toBe(first.manifestCid);
     // Gone from disk and from the tracked walk: the entries withdraw and the floor moves.
     const [gone, kept] = fixtureFiles as [string, string];
     rmSync(join(root, gone));
     fixtureFiles = [kept];
     const lines: string[] = [];
     const moves: CheckoutFloorCut[] = [];
-    const ports = checkoutFloorPorts({ cut: (known) => cutCheckoutFloor({ repoRoot, floorDir, ...code, ...(known ? { known } : {}) }), moved: (cut) => { moves.push(cut); }, known: first.paths, log: (line) => lines.push(line) });
+    const ports = checkoutFloorPorts({ cut: (known) => cutCheckoutFloor({ repoRoot, casDir, ...code, ...(known ? { known } : {}) }), moved: (cut) => { moves.push(cut); }, known: first.paths, log: (line) => lines.push(line) });
     await ports.catchUp();
     expect(moves).toHaveLength(1);
     expect(moves[0]!.paths).toEqual([kept]);
@@ -171,11 +171,11 @@ describe("the checkout floor cut", () => {
   });
 
   test("G8: a carrier moving between the read and the publication keeps the pointer; the hints read afresh and converge, one pass at a time", async () => {
-    const { repoRoot, floorDir } = fixture();
-    const first = cutCheckoutFloor({ repoRoot, floorDir, ...code });
+    const { repoRoot, casDir } = fixture();
+    const first = cutCheckoutFloor({ repoRoot, casDir, ...code });
     const racing = realA.replace("A reference meme.", "A reference meme, mid-cut.");
-    expect(() => cutCheckoutFloor({ repoRoot, floorDir, ...code, stage: () => { writeFileSync(join(root, fixtureFiles[0]!), racing); } })).toThrow(CheckoutMovedMidCut);
-    expect(readCheckoutFloorPointer(floorDir)).toBe(first.manifestCid);
+    expect(() => cutCheckoutFloor({ repoRoot, casDir, ...code, stage: () => { writeFileSync(join(root, fixtureFiles[0]!), racing); } })).toThrow(CheckoutMovedMidCut);
+    expect(readCheckoutFloorPointer(casDir)).toBe(first.manifestCid);
     writeFileSync(join(root, fixtureFiles[0]!), realA);
     let live = 0;
     let most = 0;
@@ -185,7 +185,7 @@ describe("the checkout floor cut", () => {
       cut: (known) => {
         live += 1; most = Math.max(most, live);
         try {
-          return cutCheckoutFloor({ repoRoot, floorDir, ...code, ...(known ? { known } : {}), stage: () => { if (!raced) { raced = true; writeFileSync(join(root, fixtureFiles[0]!), racing); } } });
+          return cutCheckoutFloor({ repoRoot, casDir, ...code, ...(known ? { known } : {}), stage: () => { if (!raced) { raced = true; writeFileSync(join(root, fixtureFiles[0]!), racing); } } });
         } finally { live -= 1; }
       },
       moved: async (cut) => { moves.push(cut); await Promise.resolve(); },
@@ -194,7 +194,7 @@ describe("the checkout floor cut", () => {
     await Promise.all([ports.wave([]), ports.wave([]), ports.catchUp()]);
     expect(most).toBe(1);
     expect(moves).toHaveLength(1);
-    expect(readCheckoutFloorPointer(floorDir)).toBe(moves[0]!.manifestCid);
-    expect(cutCheckoutFloor({ repoRoot, floorDir, ...code }).moved).toBe(false);
+    expect(readCheckoutFloorPointer(casDir)).toBe(moves[0]!.manifestCid);
+    expect(cutCheckoutFloor({ repoRoot, casDir, ...code }).moved).toBe(false);
   });
 });
