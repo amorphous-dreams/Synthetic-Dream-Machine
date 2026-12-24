@@ -13,8 +13,9 @@
  * only for records it renders; the scan marks each HEAD base it hands the wave (`headBase`), and the island drops it where
  * the records hold nothing under the carrier, so such a file lands as an arrival and no echo pins a base for it.
  *
- * HEAD READS BY COMMIT. The port places a file off the disk, resolves HEAD once a pass and reads blobs in one batch, held
- * by (commit, path) until the pass ends. The base read (`basePoolText`, below) walks history through `poolPlaceOf` and `blobAt`.
+ * HEAD READS BY COMMIT. The port places a file off the disk, reads the commit HEAD names off the disk once a pass, lists that
+ * commit's files once, and reads blobs in one batch, held by (commit, path) until the pass ends. A commit's files never change,
+ * so the list stands until HEAD names another commit: a wave of new pages starts git once, never once a page. The base read (`basePoolText`, below) walks history through `poolPlaceOf` and `blobAt`.
  *
  * Git runs walled (`walledGit`): no caller `GIT_*` crosses, an empty global config, no system config, as `lares surface`
  * runs it. A pool with no `.git` and a file outside every pool spawn no git at all (`poolHeads`).
@@ -25,6 +26,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { FACES_PROJECTION_DIR } from "./bag-paths.js";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
+import { readGitHead } from "./git-tree-reader.js";
 import { contentHash } from "./synced-tree.js";
 import type { GitRun } from "./watch-core.js";
 
@@ -112,10 +114,21 @@ function headsOver(rootOf: (at: string) => string | null, git: GitRun): BaseFrom
   const commitOf = (top: string): string | null => {
     let commit = commits.get(top);
     if (commit === undefined) {
-      const r = git(["rev-parse", "--verify", "-q", "HEAD^{commit}"], top);
-      commits.set(top, commit = r.code === 0 ? r.stdout.trim() : null);
+      commits.set(top, commit = readGitHead(top));
     }
     return commit;
+  };
+  // One list per repository, for the commit HEAD last named.
+  const listed = new Map<string, { readonly commit: string; readonly files: ReadonlySet<string> }>();
+  /** Whether `commit` may hold `rel`: false where its list leaves the file out, true where git could not list it. */
+  const mayHold = (top: string, commit: string, rel: string): boolean => {
+    let list = listed.get(top);
+    if (list?.commit !== commit) {
+      const r = git(["ls-tree", "-r", "-z", "--name-only", commit], top, "");
+      if (r.code !== 0) return true;
+      listed.set(top, list = { commit, files: new Set(Buffer.from(r.stdout, "latin1").toString("utf8").split("\0")) });
+    }
+    return list.files.has(rel);
   };
   const placed = (file: string): { top: string; rel: string; commit: string; key: string } | null => {
     const at = resolve(file);
@@ -138,6 +151,7 @@ function headsOver(rootOf: (at: string) => string | null, git: GitRun): BaseFrom
   const port = (file: string): PoolHead | null => {
     const p = placed(file);
     if (p === null) return null;
+    if (!words.has(p.key) && !mayHold(p.top, p.commit, p.rel)) return null;
     if (!words.has(p.key)) readInto(p.top, [p.key]);
     return words.get(p.key) ?? null;
   };
