@@ -37,7 +37,7 @@ import type { Hand } from "@lararium/mesh/session-contract";
 import { grantedWake, leavesState } from "./wiki-granted-verbs.js";
 import { makeWikiActivationCap } from "@lararium/mesh/wiki-activation";
 import { groundOfRecipe, wikiGrantOf } from "./wiki-grant.js";
-import { HERM_WIKI_SLUG, isHermWiki, slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { HERM_WIKI_SLUG, isHermWiki, slugFromUri, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { deriveWikiRecipe } from "@lararium/mesh/surface-recipe-door";
@@ -115,8 +115,9 @@ export interface VesselResidencyConfig {
   floorJudgeSlugs?: readonly string[];
 }
 
-/** One verb, run in the herm's island under a no-face grant that reads and never administers. */
-export type PlaceInHerm = (verb: VesselAlertVerbOpts) => Promise<Record<string, unknown>>;
+/** One verb, run in the herm's island under a no-face grant that reads and never administers. `canonAlone` shuts the layers people
+ *  edit, whatever the island carries: a house with its key shut reads nothing a person saved. */
+export type PlaceInHerm = (verb: VesselAlertVerbOpts, canonAlone?: boolean) => Promise<Record<string, unknown>>;
 
 /** The now-live pieces `wireToPool` composes over — supplied inside the vessel's makePool, once
  *  the pool + daemon + genesis assembly stand. */
@@ -126,8 +127,9 @@ export interface WireToPoolArgs {
   /** The herm's shared working layer, read from the place's own daemon document: the herm wakes on it while the daemon still
    *  opens. Null where no slot stands yet: the herm wakes on canon alone, and the daemon names its seat moved. */
   hermWorking?: () => Promise<string | null>;
-  /** Hear once the herm stands on the place's working layer, with the way to run one verb in its island on the place's reads alone (the socket's early door). */
-  onHermStands?: (place: PlaceInHerm) => void;
+  /** Hear once the herm stands, with the way to run one verb in its island on the place's reads alone, and whether it woke on the
+   *  place's working layer (`edits`) or on canon alone. */
+  onHermStands?: (place: PlaceInHerm, edits: boolean) => void;
   /** Hear each time the vessel opened its daemon island afresh (`DaemonVmHolder.onRestarted`). */
   onDaemonRestarted?: (fn: () => void) => unknown;
   /** The live island pool — the activation cap reads it + the alert delivery places verbs into it. */
@@ -189,7 +191,7 @@ export function makeVesselResidency(
     let joined: DaemonVmCore | null = "then" in core ? null : core;
     let hermReadsThePlace = hermWorking !== undefined;
     // True once the herm woke on the place's working layer. Woke on canon alone (a new or locked house), it may hold older words than
-    // a page someone edited, so no early door hears of it.
+    // a page someone edited: `onHermStands` says which.
     let hermHoldsEdits = false;
     const binding: BindingResolver = {
       resolveBinding: async (fingerprint, trace, slug, opts) => {
@@ -289,10 +291,12 @@ export function makeVesselResidency(
     // its whole life, on node and in a browser alike, beside the faces' holds and outside their budget. A vessel whose catalog
     // names no herm yet hears the seat land and stands it then.
     // The place shares the herm with every face and the socket opens to its owner alone, so a read asks no key.
-    const placeInHerm: PlaceInHerm = async (verb) => {
+    const placeInHerm: PlaceInHerm = async (verb, canonAlone = false) => {
       const { derived } = await recipeOfSlug(HERM_WIKI_SLUG);
       if (!derived.ok) throw new Error(`${derived.cause}: ${derived.detail}`);
-      const cap = async (access: "read" | "admin") => access === "read" ? { ok: true as const } : { ok: false as const, reason: "the early door reads alone" };
+      const edited = new Set((["working", "draft", "personal"] as const).map((kind) => wikiSlotUri(HERM_WIKI_SLUG, kind)));
+      const cap = async (access: "read" | "admin", bag: string) => access !== "read" ? { ok: false as const, reason: "the early door reads alone" }
+        : canonAlone && edited.has(bag) ? { ok: false as const, reason: "the house reads canon alone while its key stays shut" } : { ok: true as const };
       const grant = await wikiGrantOf({ ground: groundOfRecipe(derived.recipe), place: { key: "herm-early-door", cap } });
       return pool.placeWikiVerb(HERM_WIKI_SLUG, { ...verb, grant, reads: true });
     };
@@ -303,7 +307,7 @@ export function makeVesselResidency(
       if (!woke.ok) throw new Error(`${woke.cause}: ${woke.detail}`);
       console.info("[herm] the herm stands");
       await residency.holdLit("vessel", [HERM_WIKI_SLUG], "wiki");
-      if (hermHoldsEdits) onHermStands?.(placeInHerm);
+      onHermStands?.(placeInHerm, hermHoldsEdits);
     })().catch((err: unknown) => {
       hermStands = null;
       console.warn(`[herm] the herm does not stand yet: ${err instanceof Error ? err.message : String(err)}`);

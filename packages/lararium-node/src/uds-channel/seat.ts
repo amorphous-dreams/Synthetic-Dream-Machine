@@ -883,7 +883,10 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         const floorRefused = standing;
         // THE FLOOR'S ONE-SHOT: a floor verb alone runs while the vessel stands refused; its answer waits in the answer
         // store's memory and rests nowhere.
-        if (floorRefused && !floorVerbs.has(inv.verb)) return fail(floorRefused.message, floorRefused.refusal);
+        if (floorRefused && !floorVerbs.has(inv.verb)) {
+          const canon = await (opts.refusedReads?.(parsed) ?? Promise.resolve(null)).catch(() => null);
+          return canon !== null ? respond(canon) : fail(floorRefused.message, floorRefused.refusal);
+        }
         // A READ RIDES THE ANSWER RING AND LEAVES NO ENTRY (`ridesAnswerRing`: a READ verb, no effect key). A write leaves its
         // verdict entry (the act record), and its answer leaves only once that entry stands (`awaitOutcome` `needsEntry`).
         const read = ridesAnswerRing(inv.verb, inv.effectKey);

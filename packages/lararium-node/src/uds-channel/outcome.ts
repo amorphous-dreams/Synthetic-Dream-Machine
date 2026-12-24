@@ -140,17 +140,18 @@ const fieldsOf = (value: unknown): Record<string, unknown> | null =>
 /**
  * THE HERM'S EARLY DOOR (lar:///front.asks-the.herm-first): a one-shot `get` of a herm page, naming no face, runs in the herm's
  * island before any daemon stands. A refusal, or a miss, answers null: the daemon answers that ask, since layers may still arrive.
+ * `standing` names a house that reads canon alone (`vessel-locked`, `place-faceless`): the answer carries it.
  */
-export function hermDoor(place: PlaceInHerm): UdsEarlyDoor {
+export function hermDoor(place: PlaceInHerm, standing?: string): UdsEarlyDoor {
   return (parsed) => {
     const frame = fieldsOf(parsed), args = fieldsOf(frame?.["args"]), params = fieldsOf(args?.["params"]);
     if (!frame || !args || !params || frame["op"] !== undefined || frame["verb"] !== "call" || args["sigil"] !== undefined) return null;
     const { requestId, requestedBy } = frame;
     if (typeof requestId !== "string" || typeof requestedBy !== "string" || frame["effectKey"] !== undefined) return null;
     if ([frame, args].some((at) => HERM_EARLY_BARS.some((word) => at[word] !== undefined)) || !hermTakes(args["verb"], params)) return null;
-    return place({ verb: "call", args, requestedBy }).then((output) => output["miss"] !== undefined ? null : toldOutcome({
+    return place({ verb: "call", args, requestedBy }, standing !== undefined).then((output) => output["miss"] !== undefined ? null : toldOutcome({
       status: "done",
-      results: JSON.stringify({ [VERB_RESULT_KEY]: { ok: true, output: boundOutcomeOutput(output) } }),
+      results: JSON.stringify({ [VERB_RESULT_KEY]: { ok: true, output: boundOutcomeOutput(standing === undefined ? output : { ...output, standing }) } }),
     }, requestId));
   };
 }
