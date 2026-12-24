@@ -506,7 +506,7 @@ describe("LOAD handler", () => {
     registerActionReactors(table, { tw5, composite });
     const handler = table.get("LOAD")!;
     const args = {
-      "source-uri": "bags/lares/api/example.md",
+      "source-uri": "bags/lararium/api/example.md",
       "to-bag": WORKING_HIGH,
       "change-id": "c-load-1",
       carriers: [{ title: "lar:///ha.ka.ba/lares/example", text: "Aloha — carrier body.\n" }],

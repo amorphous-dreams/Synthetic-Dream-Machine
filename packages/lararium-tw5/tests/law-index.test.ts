@@ -42,7 +42,7 @@ const CANON_ENTRIES = [
   law(`${API}/mu/the-four-tools`, "the four tools"),
   law(`${API}/mu/chao`, "chao"),
   law(`${API}/pono/lar-uri`, "the address law"),
-  law(`${API}/pono/drift-ward`, "the ward", bagUri("lares")),
+  law(`${API}/pono/drift-ward`, "the ward", bagUri("lararium")),
   law(`${API}/masks/stage`, "the mask stage"),
   law("lar:///ha.ka.ba/lararium/api/residency-model", "the residency model", bagUri("lararium")),
   law(HYPHEN, "a hyphenated bag's law"),

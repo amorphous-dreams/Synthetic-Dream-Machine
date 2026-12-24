@@ -462,7 +462,7 @@ This unified ledger renumbers once; every in-body cross-reference resolves here.
 Q1 (slot priority order) ✅ approved — `personal` among the per-wiki live slots, above the `bags/{slug}` canon.
 Q2 (one personal-slot or per-wiki) ✅ resolved — a per-wiki slot URI (`wikis/{slug}/personal`); the resolver binds the doc per `(PersonaGroup × recipe-fingerprint)`.
 Q3 (`$:/palette` scope) ✅ resolved — palette routes to the personal layer (operator-across-devices). The personal rule (`[lar-kind[]match[personal]then{lar:///ha.ka.ba/lararium/config/current-wiki-personal}]`) matches the palette-choice title `$:/palette` exactly and lands above the `$:/state/` catch-all. Custom palette definitions under `$:/palettes/*` are NOT covered — open follow-up if operator-built palettes need to travel across recipes.
-Q4 (fingerprint algorithm) ✅ resolved — SHA-256 over canonical encoding of `(bags/{slug}-doc-id + sorted libraryBags doc-ids)` only. `lares` and `lararium` doc-ids do NOT participate — switching Lares personality or system bag does not fork the operator's view state across devices. `computeRecipeFingerprint()` in `wiki-recipe.ts` carries the same exclusion.
+Q4 (fingerprint algorithm) ✅ resolved — SHA-256 over canonical encoding of `(bags/{slug}-doc-id + sorted libraryBags doc-ids)` only. The `lararium` doc-id does NOT participate — switching Lares personality or system bag does not fork the operator's view state across devices. `computeRecipeFingerprint()` in `wiki-recipe.ts` carries the same exclusion.
 
 ''Binding storage''
 
@@ -506,6 +506,6 @@ register's lived surface — the living grammar in use before curation lifts it 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3XI4OxZUxRII_2SIogUtfNKmRiEz44LMuEBVKS6FK4Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Go7et7a-WCqM0FfPym32w-leTW5MURBmiNbh-wfRemg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

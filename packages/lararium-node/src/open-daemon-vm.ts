@@ -84,7 +84,7 @@ export interface DaemonVmOptions {
   /** The engine's plugin-tiddler CIDs — the daemon island pulls them by CID from the local
    *  CAS (the breath path), never CRDT-syncing the bytes over the port. */
   pluginCids?:       readonly string[];
-  /** Typed structural capabilities: the lararium engine doc, daemon bag, the lares bag,
+  /** Typed structural capabilities: the lararium engine doc, daemon bag, the lararium bag,
    *  catalog registry access. Library bags resolve island-side from the catalog registry. */
   grants:            IslandGrants;
   /**

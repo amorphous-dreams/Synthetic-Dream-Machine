@@ -1,6 +1,6 @@
 /**
  * e2e/corpus-feed — vector 4's staged witness: the WHOLE lares corpus
- * (bags/lares/ha.ka.ba/lares, the hearth's content tree) rides one directory-batch LOAD
+ * (bags/lararium/ha.ka.ba/lares, the hearth's content tree) rides one directory-batch LOAD
  * into the lares working slot, whose disk projection writes carrier-whole.
  *
  * What this soaks (first contact at scale for the 2026-06-11 grain burn):
@@ -24,7 +24,7 @@ import { memeticWikitextDeserializer, expandMemeRefs } from "../../packages/lara
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 // `@` marks a SURFACE (the bag), never a meme namespace — so the content tree inside the bag reads
 // bare. `BOOT_PROJ` below already carried that; this constant is the one that needed to follow.
-const CORPUS    = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares");
+const CORPUS    = join(REPO_ROOT, "bags/lararium/ha.ka.ba/lares");
 const BOOT_REL  = "api/noosphere-boot.mem";
 // Projected (staged) siting under the full-path-inside-bag rule:
 const BOOT_PROJ = "ha.ka.ba/lares/api/noosphere-boot.mem";
@@ -101,7 +101,7 @@ function expectedRoots(): Set<string> {
 interface MirrorReading { readonly files: string[]; readonly measure: string }
 
 async function awaitStableMirror(root: string, expected: ReadonlySet<string>, capMs = 300_000): Promise<MirrorReading> {
-  const mirrorRoot = wikiWorkspaceDir(root, "lares");
+  const mirrorRoot = wikiWorkspaceDir(root, "lararium");
   const start = Date.now();
   const seconds = (): number => Math.round((Date.now() - start) / 1000);
   let last = -1;
@@ -152,7 +152,7 @@ beforeAll(async () => {
   lar = await targetInstance();
   if (!stagedTarget) return;   // mutating, corpus-scale — staged only
   const at = Date.now();
-  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${CORPUS}`, "to=lar:///ha.ka.ba/wikis/lares/working", "yes=true", "json=true"]);
+  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${CORPUS}`, "to=lar:///ha.ka.ba/wikis/lararium/working", "yes=true", "json=true"]);
   loadOk = r.json?.["ok"] === true;
   loadCount = Number((r.json?.["data"] as { count?: number } | undefined)?.count ?? 0);
   // NAME WHAT IT SAID. A bare count reads as "the corpus grew past the budget" whichever way the door
@@ -179,7 +179,7 @@ describe.skipIf(!stagedTarget)("corpus feed — the whole hearth in one gesture 
     // holds (lawful residents outside the corpus namespace included), so the
     // law reads as membership: every corpus root projects to exactly one
     // file at its full-name path; fragments never surface.
-    const mirrorRoot = wikiWorkspaceDir(lar.root, "lares");
+    const mirrorRoot = wikiWorkspaceDir(lar.root, "lararium");
     const fileUris = new Set(files.map((f) =>
       "lar:///" + relative(mirrorRoot, f).split(sep).join("/").replace(/\.mem$/, ""),
     ));
@@ -196,7 +196,7 @@ describe.skipIf(!stagedTarget)("corpus feed — the whole hearth in one gesture 
   }, 360_000);
 
   test("F3 — the boot meme projects content-whole (iam framing normalizes once)", async () => {
-    const projected = join(wikiWorkspaceDir(lar.root, "lares"), BOOT_PROJ);
+    const projected = join(wikiWorkspaceDir(lar.root, "lararium"), BOOT_PROJ);
     expect(existsSync(projected)).toBe(true);
     const metaFence = /```toml meta\n[\s\S]*?```\n/g;
     const contentView = (s: string) => s.replace(metaFence, "```toml meta\n<normalized>\n```\n");
@@ -207,9 +207,9 @@ describe.skipIf(!stagedTarget)("corpus feed — the whole hearth in one gesture 
   });
 
   test("F4 — pipeline idempotence: re-feeding a projection leaves it byte-stable", async () => {
-    const projected = join(wikiWorkspaceDir(lar.root, "lares"), BOOT_PROJ);
+    const projected = join(wikiWorkspaceDir(lar.root, "lararium"), BOOT_PROJ);
     const before = readFileSync(projected, "utf8");
-    const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${projected}`, "to=lar:///ha.ka.ba/wikis/lares/working", "yes=true", "json=true"]);
+    const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${projected}`, "to=lar:///ha.ka.ba/wikis/lararium/working", "yes=true", "json=true"]);
     let late = "";
     if (r.json?.["ok"] !== true) {
       // A verb that answered `outcome-unknown` may still be running: read its receipt once more after a

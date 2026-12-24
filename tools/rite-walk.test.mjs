@@ -80,7 +80,7 @@ test("CONTROL rite-walk-binds-every-line: a passing stand step names its runbook
   const share = entry(entries, "share-lares");
   const line = Number(share.runbook.split(":")[1]);
   assert.match(share.runbook, /^founding-runbook\.mem:\d+$/);
-  assert.equal(LIVE.split("\n")[line - 1].startsWith("lares wiki share lares write=joshua-fontany-engineer read=joshua-fontany-referee"), true);
+  assert.equal(LIVE.split("\n")[line - 1].startsWith("lares wiki share lararium write=joshua-fontany-engineer read=joshua-fontany-referee"), true);
   assert.equal(share.outcome, "pass");
   assert.ok(LIVE.includes(share.expect), "the step's expected answer stands in the runbook, verbatim");
 });

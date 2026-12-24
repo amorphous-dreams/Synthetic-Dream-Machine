@@ -118,7 +118,7 @@ FORGE_ID=$(docker image inspect --format '{{.Id}}' lares-forge:local 2>/dev/null
 [ -n "$FORGE_ID" ] || { FORGE_ID=lares-surface-witness:$PROJECT-forge; OWN_FORGE=$FORGE_ID; }
 
 # The scanners prove themselves on a known positive before any leg trusts them.
-contains 'live — wiki: lares' 'live — wiki:' || { printf 'harbor-walk-witness: the contains scanner matches nothing\n' >&2; exit 2; }
+contains 'live — wiki: lararium' 'live — wiki:' || { printf 'harbor-walk-witness: the contains scanner matches nothing\n' >&2; exit 2; }
 not_contains 'live — wiki-less wayfarer' 'live — wiki:' || { printf 'harbor-walk-witness: the not_contains scanner misreads\n' >&2; exit 2; }
 
 printf '── the walk: a scratch house stood through its keeper\n'
@@ -144,7 +144,7 @@ result 'the engine restarted nothing'                          test "$(docker in
 # back there, while the house's private planes (the daemon wiki, the store, custody) land under the house root alone.
 mkdir -p "$SCRATCH_WORKSPACE/wikis/inbox/ha.ka.ba/lares/docs"
 sed -e 's#ha.ka.ba/lares/docs/federation#ha.ka.ba/lares/docs/harbor-walk-probe#g' \
-  "$ROOT/bags/lares/ha.ka.ba/lares/docs/federation.mem" > "$SCRATCH_WORKSPACE/wikis/inbox/ha.ka.ba/lares/docs/harbor-walk-probe.mem"
+  "$ROOT/bags/lararium/ha.ka.ba/lares/docs/federation.mem" > "$SCRATCH_WORKSPACE/wikis/inbox/ha.ka.ba/lares/docs/harbor-walk-probe.mem"
 lares meme normalize /workspace/wikis/inbox/ha.ka.ba/lares/docs/harbor-walk-probe.mem >/dev/null
 # Keep the settle answer visible: a record can land with no granted mirror.
 lares ingest source=/workspace/wikis/inbox/ha.ka.ba/lares/docs/harbor-walk-probe.mem to=lar:///ha.ka.ba/bags/crossroads apply=true yes=true

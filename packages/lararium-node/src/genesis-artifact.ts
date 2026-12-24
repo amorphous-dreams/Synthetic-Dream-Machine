@@ -6,7 +6,7 @@
  * keeps only what genuinely belongs to node:
  *   - the fs byte source (genesis/seed.json + cas/)
  *
- * The live `lares` and `lararium` documents mint in the Kahu realm at the founding (`kahu-realm`), never here: no
+ * The live `lararium` document mints in the Kahu realm at the founding (`kahu-realm`), never here: no
  * genesis office mints a system document, and no catalog entry names one.
  */
 

@@ -193,7 +193,7 @@ export async function runRealmBag(opts: {
   }
   if (!target || !target.realmId() || !target.nexusAid()) throw refusedNoRealm();
   const bagUri = typeof args["bag"] === "string" ? (args["bag"] as string).trim() : "";
-  if (!bagUri) throw new Error("realm-bag: `bag` required (the bag's lar: URI, e.g. lar:///ha.ka.ba/bags/lares)");
+  if (!bagUri) throw new Error("realm-bag: `bag` required (the bag's lar: URI, e.g. lar:///ha.ka.ba/bags/lararium)");
   const cosign = args["cosign"] === true;
   const join = args["join"] === true;
   if (cosign && join) throw new Error("realm-bag: `join` asks to keep and `cosign` consents — one act per call");

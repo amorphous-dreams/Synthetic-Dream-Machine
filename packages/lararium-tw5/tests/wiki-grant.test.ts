@@ -14,7 +14,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
-import { LARES_DOC_URI } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import type { WikiGrantFace, WikiMsg_GrantAnswer } from "@lararium/mesh/island-protocol";
 import { answerWikiIslandAsks, hearRepoReach, repoReach, seatRepoReach, seatRepoWear } from "@lararium/mesh/repo-wear";
 import { recipeFloorStack, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -94,7 +94,7 @@ describe("the grant for one asker in one wiki", () => {
   test("C5 RED: the Kahu facts decide house canon past the port as they decide it here", async () => {
     const past = async (kahuReach: NonNullable<WikiGrantFaceInput["kahuReach"]>): Promise<WikiGrantFace["kahu"]> => structuredClone((await wikiGrantOf(input({ kahuReach }))).face!.kahu);
     const kahu = await past(await kahuHand()), stranger = await past(await strangerHand("admitted-not-joined")), none = await past(await strangerHand("no-cabal"));
-    const reach = (facts: WikiGrantFace["kahu"]) => requireKahuReach(LARES_DOC_URI, () => facts as never, "tiddler-put");
+    const reach = (facts: WikiGrantFace["kahu"]) => requireKahuReach(LARARIUM_DOC_URI, () => facts as never, "tiddler-put");
     await expect(reach(kahu)).resolves.toBeUndefined();
     await expect(reach(stranger)).rejects.toMatchObject({ reason: "kahu-reach" });
     await expect(reach(none)).rejects.toMatchObject({ reason: "kahu-reach" });

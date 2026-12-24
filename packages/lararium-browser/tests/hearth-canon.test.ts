@@ -2,7 +2,7 @@
  * hearth-canon — AN ADMITTED LEAF TAKES THE CANON DOCUMENTS ITS OWN ADMIT NAMES, AND NOTHING ELSE.
  *
  * The cross-operator gate federates the public boards alone. A leaf dialing the hearth that admitted it also
- * takes the documents its carried admit names (`@lares`, `@lararium`), so the wiki it opens is the hearth's.
+ * takes the documents its carried admit names (`lararium`), so the wiki it opens is the hearth's.
  * The floor seed and each vessel's catalog stay behind the gate; a leaf seats admitted pointers
  * in its own catalog and leaves the hearth's catalog untouched.
  */
@@ -10,7 +10,7 @@ import { describe, expect, test } from "vitest";
 import { Repo, generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import { DeterministicFederationGate, type FederationGate } from "@lararium/mesh/federation-gate";
-import { LARES_DOC_URI, LARARIUM_DOC_URI, CATALOG_DOC_URI, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI, CATALOG_DOC_URI, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { crossroadsDocUrl, whoBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { mutableLarRecord, emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
@@ -18,8 +18,7 @@ import { HearthCanonGate, admittedCanonDocs, hearthCanonDocIds, hearthCrossingOf
 import { browserShareConfig } from "../src/open-browser-vessel.js";
 
 const NEXUS = "ab".repeat(32);
-// Four distinct, well-formed document addresses: a random-id plane each, as a vessel mints them.
-const LARES_URL    = generateAutomergeUrl();
+// Three distinct, well-formed document addresses: a random-id plane each, as a vessel mints them.
 const LARARIUM_URL = generateAutomergeUrl();
 const DAEMON_URL   = generateAutomergeUrl();
 const CATALOG_URL  = generateAutomergeUrl();
@@ -38,50 +37,47 @@ describe("isOwnHearthCrossing", () => {
 });
 
 describe("admittedCanonDocs — what a carried admit may name", () => {
-  test("keeps the canon titles with well-formed document urls, and drops everything else", () => {
+  test("keeps the canon title with a well-formed document url, and drops everything else", () => {
     expect(admittedCanonDocs({
-      [LARES_DOC_URI]: LARES_URL, [LARARIUM_DOC_URI]: LARARIUM_URL,
+      [LARARIUM_DOC_URI]: LARARIUM_URL,
       // A carried admit names canon alone: a private plane's title, a torn url and a non-string each fall out.
       [DAEMON_BAG_ID]: DAEMON_URL, [CATALOG_DOC_URI]: CATALOG_URL,
-    })).toEqual({ [LARES_DOC_URI]: LARES_URL, [LARARIUM_DOC_URI]: LARARIUM_URL });
-    expect(admittedCanonDocs({ [LARES_DOC_URI]: "not-a-document", [LARARIUM_DOC_URI]: 7 })).toEqual({});
+    })).toEqual({ [LARARIUM_DOC_URI]: LARARIUM_URL });
+    expect(admittedCanonDocs({ [LARARIUM_DOC_URI]: "not-a-document" })).toEqual({});
+    expect(admittedCanonDocs({ [LARARIUM_DOC_URI]: 7 })).toEqual({});
     expect(admittedCanonDocs(undefined)).toEqual({});
     expect(admittedCanonDocs("automerge:x")).toEqual({});
-    expect([...hearthCanonDocIds({ [LARES_DOC_URI]: LARES_URL })]).toEqual([id(LARES_URL)]);
+    expect([...hearthCanonDocIds({ [LARARIUM_DOC_URI]: LARARIUM_URL })]).toEqual([id(LARARIUM_URL)]);
   });
 });
 
 describe("admittedCanonDocs — a canon title never names a system plane", () => {
-  const HONEST = { [LARES_DOC_URI]: LARES_URL, [LARARIUM_DOC_URI]: LARARIUM_URL };
-  test("CONTROL: an honest admit still opens exactly its two documents", () => {
+  const HONEST = { [LARARIUM_DOC_URI]: LARARIUM_URL };
+  test("CONTROL: an honest admit still opens exactly its document", () => {
     expect(admittedCanonDocs(HONEST, NEXUS)).toEqual(HONEST);
     const gate = hearthCrossingOf({ pinnedGatePubKey: "cd".repeat(32), hearthGatePubKey: "cd".repeat(32), holdsDeviceEdge: true, hearthCanonDocs: HONEST, nexusPubkey: NEXUS });
     expect(gate.hearthCanon).toEqual(HONEST);
   });
   test("the floor plane named under a canon title opens nothing", () => {
     const floor = floorGenesisDocUrl();
-    expect(admittedCanonDocs({ [LARES_DOC_URI]: floor, [LARARIUM_DOC_URI]: LARARIUM_URL }, NEXUS)).toEqual({ [LARARIUM_DOC_URI]: LARARIUM_URL });
-    expect(admittedCanonDocs({ [LARES_DOC_URI]: floor })).toEqual({});
-    const crossing = hearthCrossingOf({ pinnedGatePubKey: "cd".repeat(32), hearthGatePubKey: "cd".repeat(32), holdsDeviceEdge: true, hearthCanonDocs: { [LARES_DOC_URI]: floor }, nexusPubkey: NEXUS });
+    expect(admittedCanonDocs({ [LARARIUM_DOC_URI]: floor }, NEXUS)).toEqual({});
+    expect(admittedCanonDocs({ [LARARIUM_DOC_URI]: floor })).toEqual({});
+    const crossing = hearthCrossingOf({ pinnedGatePubKey: "cd".repeat(32), hearthGatePubKey: "cd".repeat(32), holdsDeviceEdge: true, hearthCanonDocs: { [LARARIUM_DOC_URI]: floor }, nexusPubkey: NEXUS });
     expect(crossing.hearthCanon).toEqual({});
     expect(crossing.gate!.mayFederate(id(floor))).toBe(false);
   });
   test("a per-Nexus board named under a canon title opens nothing beyond the boards gate", () => {
     const board = whoBoardDocUrl(NEXUS);
-    expect(admittedCanonDocs({ [LARARIUM_DOC_URI]: board, [LARES_DOC_URI]: LARES_URL }, NEXUS)).toEqual({ [LARES_DOC_URI]: LARES_URL });
+    expect(admittedCanonDocs({ [LARARIUM_DOC_URI]: board }, NEXUS)).toEqual({});
     const crossing = hearthCrossingOf({ pinnedGatePubKey: "cd".repeat(32), hearthGatePubKey: "cd".repeat(32), holdsDeviceEdge: true, hearthCanonDocs: { [LARARIUM_DOC_URI]: board }, nexusPubkey: NEXUS });
     expect(crossing.hearthCanon).toEqual({});
-  });
-  test("one url under both titles names two documents in one: both fall out", () => {
-    expect(admittedCanonDocs({ [LARES_DOC_URI]: LARES_URL, [LARARIUM_DOC_URI]: LARES_URL }, NEXUS)).toEqual({});
   });
 });
 
 describe("HearthCanonGate", () => {
-  const gate = new HearthCanonGate(new DeterministicFederationGate(NEXUS), { [LARES_DOC_URI]: LARES_URL, [LARARIUM_DOC_URI]: LARARIUM_URL });
+  const gate = new HearthCanonGate(new DeterministicFederationGate(NEXUS), { [LARARIUM_DOC_URI]: LARARIUM_URL });
 
-  test("opens exactly the documents the admit names", () => {
-    expect(gate.mayFederate(id(LARES_URL))).toBe(true);
+  test("opens exactly the document the admit names", () => {
     expect(gate.mayFederate(id(LARARIUM_URL))).toBe(true);
     // The outer gate's public shelf still federates.
     expect(gate.mayFederate(id(crossroadsDocUrl(NEXUS)))).toBe(true);
@@ -95,7 +91,7 @@ describe("HearthCanonGate", () => {
 
   test("an admit that names no canon widens nothing", () => {
     const bare = new HearthCanonGate(new DeterministicFederationGate(NEXUS), {});
-    expect(bare.mayFederate(id(LARES_URL))).toBe(false);
+    expect(bare.mayFederate(id(LARARIUM_URL))).toBe(false);
     expect(bare.mayFederate(id(floorGenesisDocUrl()))).toBe(false);
     expect(bare.mayFederate(id(crossroadsDocUrl(NEXUS)))).toBe(true);
   });
@@ -106,13 +102,12 @@ describe("seatHearthCanon — the leaf's own catalog names the admitted canon", 
     const doc = emptyLarDoc();
     let changes = 0;
     const catalog = { doc: () => doc, change: (fn: (d: LarDoc) => void) => { changes++; fn(doc); } };
-    seatHearthCanon(catalog, { [LARES_DOC_URI]: LARES_URL, [LARARIUM_DOC_URI]: LARARIUM_URL });
-    expect(tiddlerText(doc.tiddlers[LARES_DOC_URI])).toBe(LARES_URL);
+    seatHearthCanon(catalog, { [LARARIUM_DOC_URI]: LARARIUM_URL });
     expect(tiddlerText(doc.tiddlers[LARARIUM_DOC_URI])).toBe(LARARIUM_URL);
-    expect(changes).toBe(2);
-    seatHearthCanon(catalog, { [LARES_DOC_URI]: LARES_URL, [LARARIUM_DOC_URI]: LARARIUM_URL });
+    expect(changes).toBe(1);
+    seatHearthCanon(catalog, { [LARARIUM_DOC_URI]: LARARIUM_URL });
     seatHearthCanon(catalog, {});
-    expect(changes).toBe(2);
+    expect(changes).toBe(1);
   });
 });
 
@@ -128,12 +123,12 @@ describe("a leaf's catalog write never reaches its hearth", () => {
     const { port1, port2 } = new MessageChannel();
     const hearth = new Repo({ peerId: "hearth" as PeerId, network: [new MessageChannelNetworkAdapter(port1 as never)], sharePolicy: async () => true });
     const hearthFloor = await materializeSharedLarDoc(hearth, floorGenesisDocUrl(), "floor");
-    const hearthLares = hearth.create<LarDoc>(emptyLarDoc());
-    hearthLares.change((d) => { d.tiddlers["lar:///t/canon/lady-aki"] = mutableLarRecord("lar:///t/canon/lady-aki", { text: "the hearth holds her" }, "test"); });
+    const hearthCanon = hearth.create<LarDoc>(emptyLarDoc());
+    hearthCanon.change((d) => { d.tiddlers["lar:///t/canon/lady-aki"] = mutableLarRecord("lar:///t/canon/lady-aki", { text: "the hearth holds her" }, "test"); });
     const hearthCatalog = hearth.create<LarDoc>(emptyLarDoc());
-    hearthCatalog.change((d) => { d.tiddlers[LARES_DOC_URI] = mutableLarRecord(LARES_DOC_URI, { text: hearthLares.url }, "hearth-boot"); });
+    hearthCatalog.change((d) => { d.tiddlers[LARARIUM_DOC_URI] = mutableLarRecord(LARARIUM_DOC_URI, { text: hearthCanon.url }, "hearth-boot"); });
 
-    const named = { [LARES_DOC_URI]: hearthLares.url as string };
+    const named = { [LARARIUM_DOC_URI]: hearthCanon.url as string };
     const gate = gateOf(named);
     const leaf = new Repo({
       peerId: "leaf" as PeerId,
@@ -142,27 +137,27 @@ describe("a leaf's catalog write never reaches its hearth", () => {
     });
     const leafFloor = await materializeSharedLarDoc(leaf, floorGenesisDocUrl(), "floor");
     const leafCatalog = leaf.create<LarDoc>(emptyLarDoc());
-    return { hearth, leaf, hearthFloor, leafFloor, hearthCatalog, leafCatalog, hearthLares, named, close: () => { port1.close(); port2.close(); } };
+    return { hearth, leaf, hearthFloor, leafFloor, hearthCatalog, leafCatalog, hearthCanon, named, close: () => { port1.close(); port2.close(); } };
   }
 
-  const MOVED = "automerge:4NMNnkMhL8jXrdJ9jamS58PAVdXu";   // where a hostile or mistaken leaf would point `bags/lares`
+  const MOVED = "automerge:4NMNnkMhL8jXrdJ9jamS58PAVdXu";   // where a hostile or mistaken leaf would point `bags/lararium`
 
   test("under the admit's gate: the named canon arrives, and the leaf's catalog write stays on the leaf", async () => {
     const boards = new DeterministicFederationGate(NEXUS);
     const c = await crossing((named) => new HearthCanonGate(boards, named));
     try {
       // The named canon document crosses: the leaf reads what the hearth holds.
-      const canon = await c.leaf.find<LarDoc>(c.hearthLares.url);
+      const canon = await c.leaf.find<LarDoc>(c.hearthCanon.url);
       expect(tiddlerText(canon.doc()?.tiddlers["lar:///t/canon/lady-aki"])).toBe("the hearth holds her");
 
       // The leaf seats its admitted pointer on its own catalog, then writes its own pointer.
       seatHearthCanon(c.leafCatalog, c.named);
       c.leafCatalog.change((d) => {
-        d.tiddlers[LARES_DOC_URI] = mutableLarRecord(LARES_DOC_URI, { text: MOVED }, "leaf-write");
+        d.tiddlers[LARARIUM_DOC_URI] = mutableLarRecord(LARARIUM_DOC_URI, { text: MOVED }, "leaf-write");
         d.tiddlers["lar:///t/leaf/planted"] = mutableLarRecord("lar:///t/leaf/planted", { text: "from the leaf" }, "leaf-write");
       });
       await settle();
-      expect(tiddlerText(c.hearthCatalog.doc()?.tiddlers[LARES_DOC_URI]), "the leaf moved the pointer its hearth boots from").toBe(c.hearthLares.url);
+      expect(tiddlerText(c.hearthCatalog.doc()?.tiddlers[LARARIUM_DOC_URI]), "the leaf moved the pointer its hearth boots from").toBe(c.hearthCanon.url);
       expect(c.hearthCatalog.doc()?.tiddlers["lar:///t/leaf/planted"], "a leaf's catalog write reached the hearth").toBeUndefined();
       // And nothing the hearth's catalog names beyond the admit reaches the leaf.
       c.hearthCatalog.change((d) => { d.tiddlers[DAEMON_BAG_ID] = mutableLarRecord(DAEMON_BAG_ID, { text: DAEMON_URL }, "hearth-boot"); });
@@ -185,7 +180,7 @@ describe("a leaf's catalog write never reaches its hearth", () => {
 describe("hearthCrossingOf — the vessel's crossing wears the widened gate for its own hearth alone", () => {
   const HEARTH = "cd".repeat(32);
   const FOREIGN = "ef".repeat(32);
-  const admit = { [LARES_DOC_URI]: LARES_URL, [LARARIUM_DOC_URI]: LARARIUM_URL };
+  const admit = { [LARARIUM_DOC_URI]: LARARIUM_URL };
   const at = (over: Partial<Parameters<typeof hearthCrossingOf>[0]>) => hearthCrossingOf({
     pinnedGatePubKey: HEARTH, hearthGatePubKey: HEARTH, holdsDeviceEdge: true, hearthCanonDocs: admit,
     nexusPubkey: NEXUS, ...over,
@@ -195,7 +190,6 @@ describe("hearthCrossingOf — the vessel's crossing wears the widened gate for 
   test("the own-hearth admit opens exactly the documents it names, and the boards", () => {
     const own = at({});
     expect(own.ownHearth).toBe(true);
-    expect(opens(own.gate, LARES_URL)).toBe(true);
     expect(opens(own.gate, LARARIUM_URL)).toBe(true);
     expect(opens(own.gate, crossroadsDocUrl(NEXUS))).toBe(true);
     expect(opens(own.gate, DAEMON_URL)).toBe(false);
@@ -204,7 +198,7 @@ describe("hearthCrossingOf — the vessel's crossing wears the widened gate for 
 
   test("an own-hearth admit that names no canon opens no canon document", () => {
     const bare = at({ hearthCanonDocs: {} });
-    expect(opens(bare.gate, LARES_URL)).toBe(false);
+    expect(opens(bare.gate, LARARIUM_URL)).toBe(false);
     expect(opens(bare.gate, crossroadsDocUrl(NEXUS))).toBe(true);
     expect(at({ hearthCanonDocs: undefined }).hearthCanon).toEqual({});
   });
@@ -217,7 +211,6 @@ describe("hearthCrossingOf — the vessel's crossing wears the widened gate for 
     ]) {
       expect(foreign.ownHearth).toBe(false);
       expect(foreign.hearthCanon).toEqual({});
-      expect(opens(foreign.gate, LARES_URL)).toBe(false);
       expect(opens(foreign.gate, LARARIUM_URL)).toBe(false);
       expect(opens(foreign.gate, crossroadsDocUrl(NEXUS))).toBe(true);
     }
@@ -239,7 +232,7 @@ describe("hearthCrossingOf — the vessel's crossing wears the widened gate for 
     for (const url of [PERSONA_URL, INTENTS_URL, CIRCLES_URL]) expect(opens(own.gate, url)).toBe(true);
     expect(opens(own.gate, CATALOG_URL), "a substituted plane never opens").toBe(false);
     // The canon and the boards still open; the daemon bag and the floor stay shut beside the planes.
-    expect(opens(own.gate, LARES_URL)).toBe(true);
+    expect(opens(own.gate, LARARIUM_URL)).toBe(true);
     expect(opens(own.gate, crossroadsDocUrl(NEXUS))).toBe(true);
     expect(opens(own.gate, DAEMON_URL)).toBe(false);
     expect(opens(own.gate, floorGenesisDocUrl())).toBe(false);
@@ -261,7 +254,7 @@ describe("hearthCrossingOf — the vessel's crossing wears the widened gate for 
 describe("hearthCrossingOf — the clear shelf never widens with a face's planes", () => {
   test("clear-shelf-refuses-planes: the public boards and the admitted canon read clear; a face plane and the hearth's daemon working document never do, though the fetch gate opens them", () => {
     const HEARTH = "cd".repeat(32);
-    const crossing = hearthCrossingOf({ pinnedGatePubKey: HEARTH, hearthGatePubKey: HEARTH, holdsDeviceEdge: true, hearthCanonDocs: { [LARES_DOC_URI]: LARES_URL }, nexusPubkey: NEXUS });
+    const crossing = hearthCrossingOf({ pinnedGatePubKey: HEARTH, hearthGatePubKey: HEARTH, holdsDeviceEdge: true, hearthCanonDocs: { [LARARIUM_DOC_URI]: LARARIUM_URL }, nexusPubkey: NEXUS });
     const PLANE_URL = generateAutomergeUrl();
     const WORKING_URL = generateAutomergeUrl();
     expect(crossing.openFacePlanes([PLANE_URL])).toBe(true);
@@ -272,7 +265,7 @@ describe("hearthCrossingOf — the clear shelf never widens with a face's planes
     // THE CLEAR SHELF did not: each rests sealed under the face, never clear on a fresh browser.
     expect(crossing.clearShelf!.mayFederate(id(PLANE_URL))).toBe(false);
     expect(crossing.clearShelf!.mayFederate(id(WORKING_URL))).toBe(false);
-    expect(crossing.clearShelf!.mayFederate(id(LARES_URL))).toBe(true);
+    expect(crossing.clearShelf!.mayFederate(id(LARARIUM_URL))).toBe(true);
     expect(crossing.clearShelf!.mayFederate(id(crossroadsDocUrl(NEXUS)))).toBe(true);
     // A crossing with no pin stands no shelf.
     expect(hearthCrossingOf({ pinnedGatePubKey: null, hearthGatePubKey: HEARTH, holdsDeviceEdge: true, hearthCanonDocs: {}, nexusPubkey: NEXUS }).clearShelf).toBeNull();

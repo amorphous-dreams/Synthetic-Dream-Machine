@@ -45,16 +45,16 @@ const ev = (renderId: string, action = "lar:click", mountEpoch = 1): LarMsg_Cont
 
 function vessel() {
   const daemon = island("daemon", ["7", "8"]);
-  const wiki = island("lares", ["7", "9"]);        // id 7 stands on BOTH surfaces
+  const wiki = island("lararium", ["7", "9"]);        // id 7 stands on BOTH surfaces
   const refusals: string[] = [];
   const answers: Array<{ surface: string; result: LarMsg_ControlResult }> = [];
   const sessions: Array<string | undefined> = [];
-  let active = "lares";
+  let active = "lararium";
   const leg = makeSurfaceReturnLeg({
     daemonSurfaceId: DAEMON,
     daemon: () => ({ sendControlEvent: (e) => daemon.take(e), resend: (cameraId) => daemon.resend(cameraId) }),
     pool: () => ({
-      has: (id) => id === "lares",
+      has: (id) => id === "lararium",
       placeControlEvent: (_id, e, session) => { sessions.push(session); wiki.take(e); },
       resendProjection: (_id, cameraId, session) => { sessions.push(session); wiki.resend(cameraId); },
     }),
@@ -70,8 +70,8 @@ describe("the return leg routes on the surface an event carries", () => {
   test("an event raised on the wiki's frame reaches the wiki after the daemon took the active pointer", () => {
     const v = vessel();
     v.setActive(DAEMON);   // the switch flipped; the pane still shows the wiki frame the person clicked
-    expect(v.leg.sendControlEvent("lares", ev("7"))).toBe("routed");
-    expect(v.wiki.log).toEqual(["lares:lar:click:7"]);
+    expect(v.leg.sendControlEvent("lararium", ev("7"))).toBe("routed");
+    expect(v.wiki.log).toEqual(["lararium:lar:click:7"]);
     expect(v.daemon.log).toEqual([]);
     // CONTROL: routed by the active pointer, the same click fires the DAEMON's node 7.
     v.byActivePointer(ev("7"));
@@ -82,30 +82,30 @@ describe("the return leg routes on the surface an event carries", () => {
     const v = vessel();
     v.setActive(DAEMON);
     expect(v.leg.sendControlEvent(DAEMON, ev("8"))).toBe("routed");
-    v.setActive("lares");
+    v.setActive("lararium");
     v.wiki.rerender(["21", "22"]);   // the wiki re-rendered on its return: ids 7 and 9 retired
     // A late event from the earlier wiki frame names id 7, which the DAEMON still holds live.
-    expect(v.leg.sendControlEvent("lares", ev("7"))).toBe("routed");
-    expect(v.wiki.log).toEqual(["lares:stale-target:7"]);
+    expect(v.leg.sendControlEvent("lararium", ev("7"))).toBe("routed");
+    expect(v.wiki.log).toEqual(["lararium:stale-target:7"]);
     expect(v.daemon.log).toEqual(["daemon:lar:click:8"]);   // the daemon's live node 7 never fired
     // A sense routes the same way.
-    expect(v.leg.sendControlEvent("lares", ev("9", "lar:sense"))).toBe("routed");
-    expect(v.wiki.log.at(-1)).toBe("lares:stale-target:9");
-    expect(v.leg.sendControlEvent("lares", ev("21", "lar:sense"))).toBe("routed");
-    expect(v.wiki.log.at(-1)).toBe("lares:lar:sense:21");
+    expect(v.leg.sendControlEvent("lararium", ev("9", "lar:sense"))).toBe("routed");
+    expect(v.wiki.log.at(-1)).toBe("lararium:stale-target:9");
+    expect(v.leg.sendControlEvent("lararium", ev("21", "lar:sense"))).toBe("routed");
+    expect(v.wiki.log.at(-1)).toBe("lararium:lar:sense:21");
   });
 
   test("a resend reaches the arriving surface's island, which mints a fresh epoch; an act under the old one answers stale-target", () => {
     const v = vessel();
-    expect(v.leg.resend("lares")).toBe("routed");
+    expect(v.leg.resend("lararium")).toBe("routed");
     expect(v.leg.resend(DAEMON)).toBe("routed");
-    expect(v.wiki.log).toEqual([`lares:resend:${LAR_CAMERA_STORY}:epoch-2`]);
+    expect(v.wiki.log).toEqual([`lararium:resend:${LAR_CAMERA_STORY}:epoch-2`]);
     expect(v.daemon.log).toEqual([`daemon:resend:${LAR_CAMERA_STORY}:epoch-2`]);
-    expect(v.leg.sendControlEvent("lares", ev("7", "lar:click", 1))).toBe("routed");
-    expect(v.wiki.log.at(-1)).toBe("lares:stale-target:7");
+    expect(v.leg.sendControlEvent("lararium", ev("7", "lar:click", 1))).toBe("routed");
+    expect(v.wiki.log.at(-1)).toBe("lararium:stale-target:7");
     // CONTROL: the same act under the fresh epoch applies.
-    expect(v.leg.sendControlEvent("lares", ev("7", "lar:click", 2))).toBe("routed");
-    expect(v.wiki.log.at(-1)).toBe("lares:lar:click:7");
+    expect(v.leg.sendControlEvent("lararium", ev("7", "lar:click", 2))).toBe("routed");
+    expect(v.wiki.log.at(-1)).toBe("lararium:lar:click:7");
     expect(v.sessions).toEqual([undefined, undefined, undefined]);   // no session names itself on this leg yet
   });
 
@@ -131,13 +131,13 @@ describe("the return leg routes on the surface an event carries", () => {
   test("RED (exit b): an act the contract's reader refuses answers refused: event-malformed and reaches no island", () => {
     const v = vessel();
     const twoTargets = { ...ev("7"), controlId: "also" } as LarMsg_ControlEvent;
-    expect(v.leg.sendControlEvent("lares", twoTargets)).toBe("event-malformed");
+    expect(v.leg.sendControlEvent("lararium", twoTargets)).toBe("event-malformed");
     expect(v.leg.sendControlEvent(DAEMON, { ...ev("8"), mountEpoch: -1 } as LarMsg_ControlEvent)).toBe("event-malformed");
     expect(v.wiki.log).toEqual([]);
     expect(v.daemon.log).toEqual([]);
     expect(v.refusals[0]).toMatch(/event-malformed/);
     expect(v.answers.map((a) => [a.surface, a.result.eventId, a.result.status, a.result.reason])).toEqual([
-      ["lares", ev("7").eventId, "refused", "event-malformed"],
+      ["lararium", ev("7").eventId, "refused", "event-malformed"],
       [DAEMON, ev("8").eventId, "refused", "event-malformed"],
     ]);
     // The answer reads whole on the page's reader even where the event's own epoch fails it.
@@ -147,17 +147,17 @@ describe("the return leg routes on the surface an event carries", () => {
 
   test("CONTROL: an act with no readable event id names nothing a page waits on, so it answers nothing", () => {
     const v = vessel();
-    expect(v.leg.sendControlEvent("lares", { ...ev("7"), eventId: "" } as LarMsg_ControlEvent)).toBe("event-malformed");
-    expect(v.leg.sendControlEvent("lares", null as unknown as LarMsg_ControlEvent)).toBe("event-malformed");
+    expect(v.leg.sendControlEvent("lararium", { ...ev("7"), eventId: "" } as LarMsg_ControlEvent)).toBe("event-malformed");
+    expect(v.leg.sendControlEvent("lararium", null as unknown as LarMsg_ControlEvent)).toBe("event-malformed");
     expect(v.answers).toEqual([]);
     expect(v.refusals).toHaveLength(2);
   });
 
   test("CONTROL: a routed act takes its answer from its island, never from the leg", () => {
     const v = vessel();
-    expect(v.leg.sendControlEvent("lares", ev("7"))).toBe("routed");
+    expect(v.leg.sendControlEvent("lararium", ev("7"))).toBe("routed");
     expect(v.leg.sendControlEvent(DAEMON, ev("8"))).toBe("routed");
-    expect(v.wiki.log).toEqual(["lares:lar:click:7"]);
+    expect(v.wiki.log).toEqual(["lararium:lar:click:7"]);
     expect(v.daemon.log).toEqual(["daemon:lar:click:8"]);
     expect(v.answers).toEqual([]);
   });

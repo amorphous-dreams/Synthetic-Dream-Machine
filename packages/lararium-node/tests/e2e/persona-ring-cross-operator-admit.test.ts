@@ -248,7 +248,7 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
     port = (http.address() as AddressInfo).port;
 
     vessel = await withLarRoot(FOUNDER.root, () => openNodeVessel({
-      hostId: "lararium-node", wikiId: "lares",
+      hostId: "lararium-node", wikiId: "lararium",
       storageDir: FOUNDER.storage, genesisDir: FOUNDER.genesis, wss, dispatcher,
     }));
     // The pin a dialer holds for the founder's gate: the public half of the sovereign bundle its custody root derives.

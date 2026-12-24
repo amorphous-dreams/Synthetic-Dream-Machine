@@ -73,9 +73,9 @@ describe("W2 — the daemon wiki holds one face's memory and never shares", () =
   test("a sourced slug's share lands and takes no workspace (its one folder rests beside its source); a workspace name and an owner round-trip through the file", () => {
     expect(() => requireWorkingLayerShareable({ slug: "sdm", checkoutSourced: true }), "one human's faces share a sourced wiki's working layer").not.toThrow();
     try { requireWorkingLayerShareable({ slug: "sdm", checkoutSourced: true, workspace: "field-notes" }); expect.unreachable(); } catch (e) { expect((e as WorkingLayerRefusal).reason).toBe("working-layer-checkout-sourced"); }
-    const owned = serializeShareFile([{ slug: "lares", kind: "wiki", read: "referee", write: "engineer", owner: "steward" }]);
+    const owned = serializeShareFile([{ slug: "lararium", kind: "wiki", read: "referee", write: "engineer", owner: "steward" }]);
     expect(parseShareFile(owned)[0]!.owner, "the vessel-private entry keeps its owner by pet-name").toBe("steward");
-    expect(parseShareFile(serializeShareFile([{ slug: "lares", kind: "wiki", read: "*", write: "" }]))[0]!.owner).toBeUndefined();
+    expect(parseShareFile(serializeShareFile([{ slug: "lararium", kind: "wiki", read: "*", write: "" }]))[0]!.owner).toBeUndefined();
     const text = serializeShareFile([{ slug: "notes", kind: "wiki", read: "*", write: "*", workspace: "field-notes" }]);
     expect(parseShareFile(text)[0]!.workspace).toBe("field-notes");
     try { requireWorkingLayerShareable({ slug: "notes", workspace: "../escape" }); expect.unreachable(); } catch (e) { expect((e as WorkingLayerRefusal).reason).toBe("working-layer-workspace-malformed"); }

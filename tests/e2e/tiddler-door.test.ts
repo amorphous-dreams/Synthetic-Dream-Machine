@@ -184,7 +184,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
   test("wiki status: the session's face reads its layers, and the working layer takes the write", async () => {
     // Commands come from the herm, whose founded floor trails the checkout; the cards that answer a wiki named whole (`whole/alone`) seat there.
     for (const card of ["engine.layer.reads", "render.sidebar.lays"]) {
-      const seated = await lar.cli(["put", `title=herm:lar:///${card}`, `file=${join(REPO_ROOT, `bags/lares/${card}.mem`)}`, "json=true"]);
+      const seated = await lar.cli(["put", `title=herm:lar:///${card}`, `file=${join(REPO_ROOT, `bags/lararium/${card}.mem`)}`, "json=true"]);
       expect(seated.code, seated.stderr).toBe(0);
     }
     const cli = await lar.cli(["wiki", "status", ...HERE]);

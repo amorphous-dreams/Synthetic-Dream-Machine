@@ -24,7 +24,7 @@ import { join } from "node:path";
 import * as ed from "@noble/ed25519";
 import { Repo, type DocHandle, type PeerId } from "@automerge/automerge-repo";
 import { ENGINE_CORE_ID, emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { LARES_BAG, recipeRecordFields, wikiBagUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { LARARIUM_BAG, recipeRecordFields, wikiBagUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { computePluginsCid } from "@lararium/mesh/genesis-doc";
 import { hex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { pluginOfferingAnnounceOf } from "@lararium/mesh/offering-announce";
@@ -75,7 +75,7 @@ async function vessel() {
     return handle;
   };
   const floor = doc("floor"), catalog = doc("catalog"), crossroads = repo.create<LarDoc>(emptyLarDoc());
-  const canon = doc("canon"), shared = doc("shared"), lares = doc("lares");
+  const canon = doc("canon"), shared = doc("shared"), lares = doc("lararium");
   const faces = {
     player:  { plane: doc("player-plane"),  working: doc("player-working"),  draft: doc("player-draft"),  personal: doc("player-personal") },
     referee: { plane: doc("referee-plane"), working: doc("referee-working"), draft: doc("referee-draft"), personal: doc("referee-personal") },
@@ -85,7 +85,7 @@ async function vessel() {
   };
   point(catalog, wikiBagUri(SLUG), canon.url);
   point(catalog, SHARED_BAG, shared.url);
-  point(floor, LARES_BAG, lares.url);
+  point(floor, LARARIUM_BAG, lares.url);
 
   // The fixed floor: the grammar's bytes rest in the content store, and the floor document names them.
   const grammarCid = putBlob(new TextEncoder().encode(JSON.stringify({ title: GRAMMAR_ID })));

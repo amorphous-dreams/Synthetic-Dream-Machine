@@ -166,7 +166,7 @@ FLOOR_MANIFEST = "floor-manifest"
 FLOOR_OFFERING = "floor-plugin-offering"
 FLOOR_OFFERING_MIME = "application/vnd.lararium.plugin-offering+json"
 FLOOR_FORMAT = "lararium-floor-manifest"
-FLOOR_REQUIRED = ("lares", "lararium")
+FLOOR_REQUIRED = ("lararium",)
 FLOOR_INDEX_MIME = "application/vnd.lararium.floor-index+json"
 FLOOR_INDEX_FORMAT = "lararium-floor-index"
 WITNESS_PREFIX = "lar:///ha.ka.ba/bags/floor/genesis-cid-"
@@ -193,7 +193,7 @@ if floor_ids or floor_witness is not None:
                 records = manifest["records"]
                 assert isinstance(records, dict) and list(records) == sorted(records), "records hold no map, or its slugs stand unsorted"
                 assert all(re.fullmatch(r"[a-z0-9][a-z0-9-]*", k) and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for k, v in records.items()), "a record slug or index cid reads malformed"
-                assert all(k in records for k in FLOOR_REQUIRED), "records lack lares or lararium"
+                assert all(k in records for k in FLOOR_REQUIRED), "records lack lararium"
                 # One canonical encoding across the floor family: keys sorted at every depth, as the index and envelope encode.
                 canonical = json.dumps(manifest, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
                 assert raw_bytes == canonical, "bytes differ from canonical encoding"

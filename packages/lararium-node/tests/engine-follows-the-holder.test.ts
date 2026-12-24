@@ -46,10 +46,10 @@ function household(opts: { readonly coreInCas?: boolean } = {}) {
   const genesisDir = join(root, "genesis"); mkdirSync(genesisDir);
   const mem = new Map<string, Uint8Array>();
   const base = manifestOf(restFloor(mem, { engine: computeEngineCid(OLD_CORE.sha256), plugins: OFFER1.cid, bags: {
-    lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "lares" } } },
+    ledger: { "lar:///t/ledger": { tiddler: { title: "lar:///t/ledger", text: "ledger" } } },
     lararium: { "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: "lararium" } } },
   } }).manifest);
-  const seedFloor = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: computeEngineCid(NEW_CORE.sha256), plugins: OFFER2.cid, records: { lares: "c".repeat(64), lararium: "d".repeat(64) } });
+  const seedFloor = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: computeEngineCid(NEW_CORE.sha256), plugins: OFFER2.cid, records: { ledger: "c".repeat(64), lararium: "d".repeat(64) } });
   for (const [cid, bytes] of [[base.cid, base.bytes], [seedFloor.cid, seedFloor.bytes], [OFFER1.cid, OFFER1.bytes], [OFFER2.cid, OFFER2.bytes],
     [G1.sha256, G1.bytes], [G2.sha256, G2.bytes], [FORGE.sha256, FORGE.bytes], [OLD_CORE.sha256, OLD_CORE.bytes], ...(opts.coreInCas === false ? [] : [[NEW_CORE.sha256, NEW_CORE.bytes]]), ...mem] as Array<[string, Uint8Array]>) {
     writeCasEntriesFs([{ cid, bytes }], casDir);

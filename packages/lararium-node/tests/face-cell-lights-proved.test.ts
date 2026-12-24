@@ -88,7 +88,7 @@ describe("the node's face cell reads the proved face", () => {
 
   test("C0 CONTROL: a floor node lights no face", async () => {
     const lines = mapLines();
-    await compose(false, "lares");
+    await compose(false, "lararium");
     expect(lines.filter((named) => named !== "none")).toEqual([]);
   }, 180_000);
 });

@@ -12,7 +12,7 @@
  *   4. persona zero's FACE (`runFoundTheFace`), whose device edge, dyad scope and cabal sentinel all bind that AID;
  *   5. the Kahu-cabal ADMISSION: a counted 1-of-1 act at the one seat admits persona zero's group (the group that
  *      holds the hearth's Kahu realm, `kahuRealmGroup`), so `kahuCabalCanonAccess` holds for it from birth;
- *   6. the Kahu REALM: the live `lares` and `lararium` documents, each registered as a realm bag of the hearth's realm
+ *   6. the Kahu REALM: the live `lararium` document and its fellows, each registered as a realm bag of the hearth's realm
  *      under persona zero's per-Nexus key (`landKahuRealm`), so the system documents rest in the realm from birth.
  *
  * ── A RESTORE AS PERSONA ZERO ───────────────────────────────────────────────────────────────────

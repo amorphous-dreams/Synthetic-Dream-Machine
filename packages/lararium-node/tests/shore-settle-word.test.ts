@@ -34,7 +34,7 @@ let root = "";
 const roots: string[] = [];
 afterEach(() => { for (const r of roots.splice(0)) rmSync(r, { recursive: true, force: true }); root = ""; });
 
-const BAG = "lares";
+const BAG = "lararium";
 const URI = "lar:///ha.ka.ba/probe/settle-word";
 const body = (words: string): string => `title: ${URI}\n\n${words}\n`;
 

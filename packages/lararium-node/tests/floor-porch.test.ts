@@ -45,13 +45,13 @@ async function rig(opts: { serveCas?: boolean } = {}) {
   const pluginCid = offering.offering.blobs[0]!.sha256;
   // One bag per house-canon slug, cut whole; sdm rides beside the system canon and the porch serves it under the release.
   const cut = cutFloor({ engine: "e".repeat(64), plugins: offering.cid, bags: {
-    lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "lares" } } },
+    ledger: { "lar:///t/ledger": { tiddler: { title: "lar:///t/ledger", text: "ledger" } } },
     lararium: { "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: "lararium" } } },
     sdm: { "lar:///t/sdm": { tiddler: { title: "lar:///t/sdm", text: "sdm" } } },
   } });
   const { mount, envelopes } = floorCutMembers(cut);
   const { manifestBytes, manifestCid } = cut;
-  const [lares, lararium, sdm] = (["lares", "lararium", "sdm"] as const).map((slug) => cut.bags[slug]!);
+  const [ledger, lararium, sdm] = (["ledger", "lararium", "sdm"] as const).map((slug) => cut.bags[slug]!);
   const secret = new TextEncoder().encode("a private blob this vessel holds");
   const secretCid = sha256HexBytesSync(secret);
   writeCasEntriesFs([
@@ -70,7 +70,7 @@ async function rig(opts: { serveCas?: boolean } = {}) {
   const porch = mountFloorPorch({ httpServer: server, dispatcher, repo, nexusPubkey: c.aid, casDir, serveCas: opts.serveCas ?? true });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-  return { c, board, crossroads, release, casDir, origin, porch, ids: { lares: lares!.index.cid, lararium: lararium!.index.cid, sdm: sdm!.index.cid, laresEnvelope: lares!.envelopes[0]!.cid, floor: [...mount, ...envelopes].map((m) => m.cid), manifest: manifestCid, secret: secretCid, offering: offering.cid, plugin: pluginCid } };
+  return { c, board, crossroads, release, casDir, origin, porch, ids: { ledger: ledger!.index.cid, lararium: lararium!.index.cid, sdm: sdm!.index.cid, ledgerEnvelope: ledger!.envelopes[0]!.cid, floor: [...mount, ...envelopes].map((m) => m.cid), manifest: manifestCid, secret: secretCid, offering: offering.cid, plugin: pluginCid } };
 }
 const land = (r: Awaited<ReturnType<typeof rig>>, release: FloorRelease) => r.board.change((d) => writeFloorRelease(d, release));
 const bodyOf = async (res: Response) => ({ status: res.status, text: await res.text(), cache: res.headers.get("cache-control") });
@@ -86,7 +86,7 @@ describe("the porch answers for the Nexus's floor", () => {
     });
     expect(read.ok).toBe(true);
     if (read.ok) {
-      expect(read.head.cid).toBe(r.release.cid); expect(Object.keys(read.entries["lares"]!)).toEqual(["lar:///t/lares"]);
+      expect(read.head.cid).toBe(r.release.cid); expect(Object.keys(read.entries["ledger"]!)).toEqual(["lar:///t/ledger"]);
       expect(Object.keys(read.entries["sdm"]!)).toEqual(["lar:///t/sdm"]);
     }
     expect((await fetch(`${r.origin}/cas/${r.ids.sdm}`)).status).toBe(200);

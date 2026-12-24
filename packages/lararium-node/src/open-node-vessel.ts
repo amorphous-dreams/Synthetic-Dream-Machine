@@ -92,7 +92,6 @@ import { plainRecord, plainRecordOrNull } from "@lararium/mesh/stored-value";
 import {
   LARARIUM_DOC_URI,
   CATALOG_DOC_URI,
-  LARES_DOC_URI,
   CROSSROADS_DOC_URI,
   DAEMON_BAG_ID,
   BAG_IDS,
@@ -3484,8 +3483,8 @@ async function prepareNodeBootOn(
       // serves as an advisory back-reference, not the identity mechanism.
       const islandHandle = await loadOrMaterializeFloor(repo, genesisDir);
 
-      // The live lares and lararium documents mint at the FOUNDING, in the Kahu realm (`kahu-realm`); no genesis office
-      // mints them and no catalog entry names them. The keel mounts what `systemCanon` names below.
+      // The live lararium document mints at the FOUNDING, in the Kahu realm (`kahu-realm`); no genesis office
+      // mints it and no catalog entry names it. The keel mounts what `systemCanon` names below.
 
       const coreBlobEntry = (islandHandle.doc()?.blobs ?? {})[ENGINE_CORE_ID];
       if (!coreBlobEntry) {
@@ -4751,7 +4750,7 @@ async function prepareNodeBootOn(
         }] : [],
         // The user wiki's slots ride as a wiki stands; the daemon wiki's slots ride with the lit face, which seals them.
         wikiBags: faceWikiBags(),
-        ...(kahuCanon.lares || kahuCanon.lararium ? { systemCanon: true } : {}),
+        ...(kahuCanon.lararium ? { systemCanon: true } : {}),
       }),
       ...(faceLit && signerDid ? { signerDid } : {}),
       ...(faceLit && personaKelPrefix && personaKelChain
@@ -4881,7 +4880,7 @@ async function prepareNodeBootOn(
       const late = deriveRegisterBags({
         fleets: personaGroupId && wornFaceProved ? [{ personaGroupId, catalogNamed: catalogNamedBags(assembly.catalogHandle.doc()) }] : [],
         wikiBags: faceWikiBags(),
-        ...(kahuCanon.lares || kahuCanon.lararium ? { systemCanon: true } : {}),
+        ...(kahuCanon.lararium ? { systemCanon: true } : {}),
       }).filter((bag) => !sent.has(bag));
       if (late.length) {
         // THE ASK LEAVES NOW AND THE BOOT WALKS ON: the island answers it only once its working layer stands, and nothing
@@ -5779,7 +5778,6 @@ async function prepareNodeBootOn(
       const pinFace = bootstrap.personaBagId ? personaSiblingBagIds(bootstrap.personaBagId) : null;
       void residency.holdLit(`face-${wornDeviceGroup}`, [
         BAG_IDS.catalog, BAG_IDS.floor, BAG_IDS.lararium,
-        ...(assembly.laresHandle ? [BAG_IDS.lares] : []),
         ...(pinFace ? [pinFace.identities, pinFace.circles, pinFace.sessions, pinFace.intents] : []),
         DAEMON_BAG_ID,
       ]);
@@ -5930,9 +5928,8 @@ async function prepareNodeBootOn(
       return base;
     };
     const diskMirrorGrant: DiskMirrorGrant = [
-      // `bags/` PROJECTS ON THE KAHU'S VESSEL ALONE: a vessel the cabal did not admit holds neither live document, so it
-      // grants neither mirror and writes nothing under `bags/lares` or `bags/lararium`.
-      ...(kahuCanon.lares    ? [{ bagId: LARES_DOC_URI,    mirrorRoot: projection.bagRoot("lares"),    scope: "lares" }] : []),
+      // `bags/` PROJECTS ON THE KAHU'S VESSEL ALONE: a vessel the cabal did not admit holds no live document, so it
+      // grants no mirror and writes nothing under `bags/lararium`.
       ...(kahuCanon.lararium ? [{ bagId: LARARIUM_DOC_URI, mirrorRoot: projection.bagRoot("lararium"), scope: "lararium" }] : []),
       // crossroads = the PUBLIC plane's seed/canon bag — it holds the moved public-domain
       // library (raw .txt books + .mem memes with large source ahus). It projects to
@@ -5969,7 +5966,7 @@ async function prepareNodeBootOn(
       { bagId: "temp",           mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "temp", wikiSlot: "temp", consentSlugs: tempConsentedSlugs(loadLaresConfig()), faceFolder: () => wornDeviceRelation === null ? null : wornFaceSegment },
       // self-canon = the per-wiki CANON authority: a minted user wiki's own
       // @{slug} bag projects to realms/<realm pet name>/bags/{slug} (both bagId and leaf fill from the
-      // slug at mount), in the realm that holds it (its default label minted on first read). System wikis (lares/lararium) carry literal grants
+      // slug at mount), in the realm that holds it (its default label minted on first read). The system wiki (lararium) carries literal grants
       // above, so resolveDiskMirrors skips this for them — no double-project.
       { bagId: "self",          mirrorRoot: join(projectionRoot, REALMS_PROJECTION_DIR), scope: "self",    perWikiSlug: true, selfCanon: true, sourcedRoots: projection.sourcedRoots("bags"), realmBase: realmBaseOf("bags") },
     ];

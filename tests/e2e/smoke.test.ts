@@ -29,9 +29,9 @@ import { realmStandingDocUrl } from "../../packages/lararium-mesh/src/realm-bag.
 import { docHomePath } from "../../packages/lararium-node/src/vessel-homes.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
-const BOOT_MEME = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
+const BOOT_MEME = join(REPO_ROOT, "bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem");
 const BOOT_URI  = "lar:///ha.ka.ba/lares/api/noosphere-boot";
-const LARES_URI = "lar:///ha.ka.ba/bags/lares";
+const LARES_URI = "lar:///ha.ka.ba/bags/lararium";
 
 let lar: LarInstance;
 
@@ -108,7 +108,7 @@ describe.skipIf(!stagedTarget)("smoke — the vessel stands", () => {
 
 describe.skipIf(!stagedTarget)("smoke — residency canon through the real CLI", () => {
   test("LOAD feeds the hearth carrier-borne: boot meme → parent + every ahu child", async () => {
-    const working = "lar:///ha.ka.ba/wikis/lares/working";
+    const working = "lar:///ha.ka.ba/wikis/lararium/working";
     const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${BOOT_MEME}`, `to=${working}`, "yes=true", "json=true"]);
     expect(r.json?.["ok"]).toBe(true);
     const data = r.json?.["data"] as { count: number; titles: string[] };
@@ -123,7 +123,7 @@ describe.skipIf(!stagedTarget)("smoke — residency canon through the real CLI",
   });
 
   test("LOAD refuses a carrier-less gesture loudly (islands never fetch)", async () => {
-    const r = await lar.cli(["lar:///carriage.bag.loads", "source-uri=https://example.org/nope", "to=lar:///ha.ka.ba/wikis/lares/working", "yes=true", "json=true"]);
+    const r = await lar.cli(["lar:///carriage.bag.loads", "source-uri=https://example.org/nope", "to=lar:///ha.ka.ba/wikis/lararium/working", "yes=true", "json=true"]);
     expect(r.json?.["ok"]).toBe(false);
     // The CLI's error rides a STRUCTURED envelope — `{ code, message, hint? }`. Stringifying the whole
     // object yields "[object Object]", which matches no assertion and names no cause.
@@ -136,7 +136,7 @@ describe.skipIf(!stagedTarget)("smoke — residency canon through the real CLI",
     expect(r.json?.["ok"]).toBe(false);
     const err = r.json?.["error"] as { message?: string } | undefined;
     expect(err?.message).toMatch(/load-into-canon/);
-    expect(err?.message).toContain("lar:///ha.ka.ba/wikis/lares/working");
+    expect(err?.message).toContain("lar:///ha.ka.ba/wikis/lararium/working");
     expect(err?.message).toContain("MOVE");
   });
 

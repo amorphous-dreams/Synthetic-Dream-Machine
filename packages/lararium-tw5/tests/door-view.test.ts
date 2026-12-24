@@ -19,7 +19,7 @@ describe.skipIf(wikiSkip)(`the reader's view${skipNote}`, () => {
   });
 
   test("a face with no read on the wiki reads nothing", async () => {
-    for (const ask of [r.filter({ filter: "[tag[memory]]" }, stranger), r.get({ title: "Note 01" }, stranger), r.render({ title: "Note 01" }, stranger), r.get({ bag: "lares", title: "x" }, stranger)]) await expect(ask).rejects.toThrow(/cap-denied: read/);
+    for (const ask of [r.filter({ filter: "[tag[memory]]" }, stranger), r.get({ title: "Note 01" }, stranger), r.render({ title: "Note 01" }, stranger), r.get({ bag: "lararium", title: "x" }, stranger)]) await expect(ask).rejects.toThrow(/cap-denied: read/);
   });
 
   test("a filter computes as if the hidden record never stood: by name, by iteration, by link, by its text", async () => {

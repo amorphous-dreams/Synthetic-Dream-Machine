@@ -30,30 +30,30 @@ describe("a projector over a journal names each bag it lays", () => {
   test("RED: the first carrier written into a bag appends one bag-projected entry, and the files stand when it resolves", async () => {
     const root = scratch();
     const journal = memoryJournal("epoch-test", "daemon");
-    const projector = new LarDiskProjector({ mirrors: [{ bagId: "lares", mirrorRoot: root }], carrierFileFn: carrier, journal });
+    const projector = new LarDiskProjector({ mirrors: [{ bagId: "lararium", mirrorRoot: root }], carrierFileFn: carrier, journal });
     const seen = journal.waitFor((e) => e.kind === "bag-projected").then((e: JournalEntry) => ({ e, files: filesUnder(root) }));
-    await (projector as unknown as Flushing).flush("lares", "lar:///ha.ka.ba/lares/api/note");
+    await (projector as unknown as Flushing).flush("lararium", "lar:///ha.ka.ba/lares/api/note");
     const { e, files } = await seen;
     expect(e.kind).toBe("bag-projected");
-    expect(e.data).toEqual({ bagId: "lares", path: root });
+    expect(e.data).toEqual({ bagId: "lararium", path: root });
     expect(files).toBeGreaterThan(0);
   });
 
   test("RED: a second carrier in the same bag appends no second entry", async () => {
     const root = scratch();
     const journal = memoryJournal("epoch-test", "daemon");
-    const projector = new LarDiskProjector({ mirrors: [{ bagId: "lares", mirrorRoot: root }], carrierFileFn: carrier, journal }) as unknown as Flushing;
-    await projector.flush("lares", "lar:///ha.ka.ba/lares/api/note");
-    await projector.flush("lares", "lar:///ha.ka.ba/lares/api/other");
+    const projector = new LarDiskProjector({ mirrors: [{ bagId: "lararium", mirrorRoot: root }], carrierFileFn: carrier, journal }) as unknown as Flushing;
+    await projector.flush("lararium", "lar:///ha.ka.ba/lares/api/note");
+    await projector.flush("lararium", "lar:///ha.ka.ba/lares/api/other");
     expect(journal.since().filter((e) => e.kind === "bag-projected")).toHaveLength(1);
   });
 
   test("RED: a bag the journal already names as projected in this epoch appends nothing on a fresh projector", async () => {
     const root = scratch();
     const journal = memoryJournal("epoch-test", "daemon");
-    journal.append("bag-projected", { bagId: "lares", path: root });
-    const projector = new LarDiskProjector({ mirrors: [{ bagId: "lares", mirrorRoot: root }], carrierFileFn: carrier, journal }) as unknown as Flushing;
-    await projector.flush("lares", "lar:///ha.ka.ba/lares/api/note");
+    journal.append("bag-projected", { bagId: "lararium", path: root });
+    const projector = new LarDiskProjector({ mirrors: [{ bagId: "lararium", mirrorRoot: root }], carrierFileFn: carrier, journal }) as unknown as Flushing;
+    await projector.flush("lararium", "lar:///ha.ka.ba/lares/api/note");
     expect(journal.since().filter((e) => e.kind === "bag-projected")).toHaveLength(1);
   });
 
@@ -62,15 +62,15 @@ describe("a projector over a journal names each bag it lays", () => {
     const other = scratch();
     const journal = memoryJournal("epoch-test", "daemon");
     const projector = new LarDiskProjector({
-      mirrors: [{ bagId: "lares", mirrorRoot: root }, { bagId: "lararium", mirrorRoot: other }],
+      mirrors: [{ bagId: "lararium", mirrorRoot: root }, { bagId: "sdm", mirrorRoot: other }],
       carrierFileFn: async (uri: string) => (uri.includes("/lararium/") ? carrier() : null),
       journal,
     }) as unknown as Flushing;
     const first = journal.waitFor((e) => e.kind === "bag-projected");
-    await projector.flush("lares", "lar:///ha.ka.ba/lares/api/absent");
-    await projector.flush("lararium", "lar:///ha.ka.ba/lararium/api/note");
+    await projector.flush("lararium", "lar:///ha.ka.ba/lares/api/absent");
+    await projector.flush("sdm", "lar:///ha.ka.ba/lararium/api/note");
     const e = await first;
-    expect(e.data).toEqual({ bagId: "lararium", path: other });
+    expect(e.data).toEqual({ bagId: "sdm", path: other });
     expect(filesUnder(root)).toBe(0);
   });
 });

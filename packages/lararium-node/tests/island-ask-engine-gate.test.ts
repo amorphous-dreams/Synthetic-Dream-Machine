@@ -31,7 +31,7 @@ describe("askIslandVerb — the fall gate and the wave budget", () => {
   test("an overweight INGEST refuses ingest-wave-over-budget and places nothing", async () => {
     const placed: unknown[] = [];
     const ask = askIslandVerb({ answers, placeVerb: (o) => { placed.push(o); }, verb: "INGEST",
-      args: { "to-bag": "lar:///ha.ka.ba/bags/lares", carriers: Array.from({ length: 194 }, (_, i) => carrier(i)) }, requestedBy: "0xabc", requestId: "r2", engine: createEngineWatch() });
+      args: { "to-bag": "lar:///ha.ka.ba/bags/lararium", carriers: Array.from({ length: 194 }, (_, i) => carrier(i)) }, requestedBy: "0xabc", requestId: "r2", engine: createEngineWatch() });
     const err = await ask.answer.catch((e: unknown) => e);
     expect((err as IslandVerbRefused).reason).toBe("ingest-wave-over-budget");
     expect(placed).toHaveLength(0);

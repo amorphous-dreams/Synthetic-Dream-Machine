@@ -27,8 +27,8 @@ describe("lares shore reads an act", () => {
 describe("lares shore reads an answer to a pending removal", () => {
   test("one carrier names itself; the bag rides where a person named it", () => {
     expect(shoreArgs("restore", parsed(["restore", "lar:///a.b.c/x"]))).toEqual({ args: { op: "restore", uris: ["lar:///a.b.c/x"] } });
-    expect(shoreArgs("remove", parsed(["remove", "lar:///a.b.c/x"], { bag: "lar:///ha.ka.ba/bags/lares" })))
-      .toEqual({ args: { op: "remove", uris: ["lar:///a.b.c/x"], bag: "lar:///ha.ka.ba/bags/lares" } });
+    expect(shoreArgs("remove", parsed(["remove", "lar:///a.b.c/x"], { bag: "lar:///ha.ka.ba/bags/lararium" })))
+      .toEqual({ args: { op: "remove", uris: ["lar:///a.b.c/x"], bag: "lar:///ha.ka.ba/bags/lararium" } });
   });
   test("an answer over many carries the count its giver read", () => {
     expect(shoreArgs("restore", parsed(["restore"], { count: "7" }, { all: true }))).toEqual({ args: { op: "restore", all: true, count: 7 } });

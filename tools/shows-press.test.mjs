@@ -184,7 +184,7 @@ test("write tiddlers into canon hold as canon-reach, an absent bag holds as no-b
     carriers: { "lar:///test.record.puts": {}, "lar:///test.record.removes": {}, "lar:///test.filter.watches": {}, "lar:///test.record.reads": {} },
     records: {
       ...carrier("test.record.puts", { takes: [has("arg", "title", "takes/title"), has("arg", "recipe", "takes/words"), has("arg", "file", "takes/host-path")],
-        shows: [has("example", "a-new", "title/[[New Note]] recipe/default ~ lands in the default layer"), has("example", "a-whole", "title/lar:///ha.ka.ba/lares/docs/x recipe/lares file/x.mem ~ lands a whole carrier")] }),
+        shows: [has("example", "a-new", "title/[[New Note]] recipe/default ~ lands in the default layer"), has("example", "a-whole", "title/lar:///ha.ka.ba/lares/docs/x recipe/lararium file/x.mem ~ lands a whole carrier")] }),
       ...carrier("test.record.removes", { takes: [has("arg", "title", "takes/title"), has("arg", "bag", "takes/words")],
         shows: [has("example", "one-bag", "title/[[Old Note]] bag/notes ~ that bag's record leaves"), has("example", "plain", "title/[[Old Note]] ~ leaves")] }),
       ...carrier("test.filter.watches", { takes: [has("arg", "filter", "takes/filter"), has("arg", "until", "takes/filter"), has("arg", "face", "takes/words"), has("arg", "hold", "takes/words"), has("arg", "id", "takes/words")],
@@ -195,7 +195,7 @@ test("write tiddlers into canon hold as canon-reach, an absent bag holds as no-b
   const fill = by(planTiddlers(pack, LIB));
   assert.equal(fill["test.record.puts#a-new"].held, undefined);
   assert.equal(fill["test.record.puts#a-whole"].held, "canon-reach");
-  assert.match(fill["test.record.puts#a-whole"].why, /recipe\/lares/);
+  assert.match(fill["test.record.puts#a-whole"].why, /recipe\/lararium/);
   assert.equal(fill["test.record.removes#one-bag"].held, "no-bag");
   assert.match(fill["test.record.removes#one-bag"].why, /bag\/notes/);
   assert.equal(fill["test.record.removes#plain"].held, undefined);
@@ -225,10 +225,10 @@ test("bag-wide canon tiddlers, no-content carriers, canon reads and sibling visi
   const pack = {
     carriers: { "lar:///carriage.bag.drops": {}, "lar:///carriage.bag.copies": {}, "lar:///engine.record.reads": {}, "lar:///lares.lararium.status": {}, "lar:///engine.record.renames": {} },
     records: {
-      ...carrier("carriage.bag.drops", { takes: [has("arg", "bag", "takes/uri")], shows: [has("example", "drop", "bag/lar:///ha.ka.ba/bags/lares ~ retire it"), has("example", "scratch", "bag/lar:///ha.ka.ba/bags/mine ~ retire mine")] }),
+      ...carrier("carriage.bag.drops", { takes: [has("arg", "bag", "takes/uri")], shows: [has("example", "drop", "bag/lar:///ha.ka.ba/bags/lararium ~ retire it"), has("example", "scratch", "bag/lar:///ha.ka.ba/bags/mine ~ retire mine")] }),
       ...carrier("carriage.bag.copies", { takes: [has("arg", "title", "takes/title")], shows: [has("example", "copy", "title/[[Room 4]] ~ copy")] }),
       ...carrier("engine.record.reads", { takes: [has("arg", "title", "takes/title"), has("arg", "recipe", "takes/words"), has("arg", "target", "takes/handle")],
-        shows: [has("example", "canon", "title/lar:///ha.ka.ba/lares/api/pono/affordance recipe/lares ~ canon"), has("example", "visit", "title/[[Room 4]] target/h1 ~ a visit"), has("example", "own", "title/[[Room 4]] ~ own")] }),
+        shows: [has("example", "canon", "title/lar:///ha.ka.ba/lares/api/pono/affordance recipe/lararium ~ canon"), has("example", "visit", "title/[[Room 4]] target/h1 ~ a visit"), has("example", "own", "title/[[Room 4]] ~ own")] }),
       ...carrier("lares.lararium.status", { takes: [has("arg", "face", "takes/handle")], shows: [has("example", "plain", "~ status"), has("example", "named", "face/1 ~ status of h1")] }),
       ...carrier("engine.record.renames", { takes: [has("arg", "title", "takes/title"), has("arg", "to", "takes/title")], shows: [has("example", "mv", "title/[[Room 4]] to/[[Room Four]] ~ rename")] }),
     },

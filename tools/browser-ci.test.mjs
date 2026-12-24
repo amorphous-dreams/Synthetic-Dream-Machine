@@ -31,7 +31,7 @@ case "$*" in
   *"logs --no-color lares"*) printf 'lares-1  | [herm]   gate key: %s\nlares-1  | [lararium] gate key: %s\n' "$(printf 'c%.0s' $(seq 64))" "$(printf 'b%.0s' $(seq 64))" ;;
   *"fleet join offer"*) printf '{\n  "kind": "fleet-join-offer",\n  "nonce": "n1"\n}\n[lares fleet join] carry the offer to the joining vessel\n' ;;
   *"fleet join answer"*) printf '{\n  "kind": "fleet-join-answer",\n  "request": %s\n}\n[lares fleet join] carry the answer to the joining vessel\n' "$(cat)" ;;
-  *"wiki status json=true"*) node -e 'const x=JSON.parse(process.env.INFO_WIKIS || "{}"); console.log(JSON.stringify({ok:true,data:{catalog:x.data ?? {},activation:{active:["lares"]},residency:{pinned:[],wela:[]}}}));'  ;;
+  *"wiki status json=true"*) node -e 'const x=JSON.parse(process.env.INFO_WIKIS || "{}"); console.log(JSON.stringify({ok:true,data:{catalog:x.data ?? {},activation:{active:["lararium"]},residency:{pinned:[],wela:[]}}}));'  ;;
   *" json=true"*) echo '{"ok":true}' ;;
 
 esac
@@ -86,7 +86,7 @@ test("ingest copies the carrier in and applies it", async () => {
   const r = await run(["ingest", "bags/elyncia/ha.ka.ba/elyncia/characters/primary-characters/lady-aki.mem"]);
   assert.equal(r.status, 0);
   assert.match(r.calls, /cp .*lady-aki\.mem cid123:\/workspace\/bags\/elyncia\//);
-  assert.match(r.calls, /ingest source=\/workspace\/bags\/elyncia\/.*lady-aki\.mem to=lar:\/\/\/ha\.ka\.ba\/bags\/lares apply=true yes=true/);
+  assert.match(r.calls, /ingest source=\/workspace\/bags\/elyncia\/.*lady-aki\.mem to=lar:\/\/\/ha\.ka\.ba\/bags\/lararium apply=true yes=true/);
 });
 
 test("qa runs the command in the disposable runner; no argv carries the Docker socket", async () => {
@@ -202,16 +202,16 @@ test("recipe add inits the mounted wiki, then adds; remove only removes", async 
   const bag = "lar:///ha.ka.ba/bags/aki-fixture";
   const add = await run(["recipe", "add", bag], {
     INFO_WIKIS: JSON.stringify({ ok: true, data: { wikis: [
-      { slug: "lares", kind: "system", uri: "lar:///ha.ka.ba/bags/lares", automergeUrl: "automerge:doc" },
+      { slug: "lararium", kind: "system", uri: "lar:///ha.ka.ba/bags/lararium", automergeUrl: "automerge:doc" },
     ] } }),
   });
   assert.match(add.calls, /wiki status json=true/);
-  assert.match(add.calls, /wiki init lares json=true/);
+  assert.match(add.calls, /wiki init lararium json=true/);
   assert.match(add.calls, /wiki status json=true/);
-  assert.match(add.stderr, /note: lares is a \[system\] wiki/);
+  assert.match(add.stderr, /note: lararium is a \[system\] wiki/);
   const rm = await run(["recipe", "remove", bag]);
   assert.equal(rm.status, 0);
-  assert.match(rm.calls, /wiki remove-bag lares lar:\/\/\/ha\.ka\.ba\/bags\/aki-fixture/);
+  assert.match(rm.calls, /wiki remove-bag lararium lar:\/\/\/ha\.ka\.ba\/bags\/aki-fixture/);
   assert.doesNotMatch(rm.calls, /wiki init/);
   assert.equal((await run(["recipe", "toggle", bag])).status, 2);
 });
@@ -224,7 +224,7 @@ test("BROWSER_CI_WIKI names the wiki without asking the node", async () => {
 
 test("get reads AS the mounted wiki by default, and takes an explicit bag= or another wiki's address", async () => {
   const u = "lar:///ha.ka.ba/x/y";
-  assert.match((await run(["get", u])).calls, / get title=lar:\/\/lares\/ha\.ka\.ba\/x\/y aperture=arc json=true/);
+  assert.match((await run(["get", u])).calls, / get title=lar:\/\/lararium\/ha\.ka\.ba\/x\/y aperture=arc json=true/);
   assert.match((await run(["get", u, "bag=aki-fixture"])).calls, / get title=\S+ bag=aki-fixture aperture=arc json=true/);
   assert.equal((await run(["get", u, "tag=z"])).status, 2);
 });
@@ -268,7 +268,7 @@ async function runJoin(runnerIds, env = {}, command = ["node", "x.mjs"]) {
     await writeFile(join(dir, "docker"), `#!/bin/sh
 printf '%s\\n' "$*" >> "$CALL_LOG"
 case "$*" in
-  *"wiki status json=true"*) node -e 'const x=JSON.parse(process.env.INFO_WIKIS || "{}"); console.log(JSON.stringify({ok:true,data:{catalog:x.data ?? {},activation:{active:["lares"]},residency:{pinned:[],wela:[]}}}));' ; exit 0 ;;
+  *"wiki status json=true"*) node -e 'const x=JSON.parse(process.env.INFO_WIKIS || "{}"); console.log(JSON.stringify({ok:true,data:{catalog:x.data ?? {},activation:{active:["lararium"]},residency:{pinned:[],wela:[]}}}));' ; exit 0 ;;
 esac
 await_file() { i=0; while [ ! -f "$1" ] && [ ! -f "$2" ] && [ "$i" -lt 100 ]; do i=$((i+1)); sleep 0.05; done; }
 got() { for f in "$@"; do [ -f "$f" ] && echo "GOT $(basename "$f"): $(cat "$f" | tr '\\n' ' ')"; done; return 0; }
@@ -348,15 +348,15 @@ test("up names the synthetic face before the restart that mounts it, and wears n
 
 test("CONTROL: info reads the mounted wiki document from a registered JSON system wiki", async () => {
   const r = await run(["info"], {
-    BROWSER_CI_WIKI: "lares",
+    BROWSER_CI_WIKI: "lararium",
     INFO_WIKIS: JSON.stringify({ ok: true, data: { wikis: [
-      { slug: "lares", uri: "lar:///ha.ka.ba/bags/lares", kind: "system", automergeUrl: "automerge:21Bk4FPMkZ6Gpbde8XXvZfxhCZcg" },
+      { slug: "lararium", uri: "lar:///ha.ka.ba/bags/lararium", kind: "system", automergeUrl: "automerge:21Bk4FPMkZ6Gpbde8XXvZfxhCZcg" },
     ] } }),
   });
   assert.equal(r.status, 0, r.stderr);
   const info = JSON.parse(r.stdout);
   assert.deepEqual(info.wikiDoc, {
-    url: "automerge:21Bk4FPMkZ6Gpbde8XXvZfxhCZcg", kind: "system", bag: "lar:///ha.ka.ba/bags/lares",
+    url: "automerge:21Bk4FPMkZ6Gpbde8XXvZfxhCZcg", kind: "system", bag: "lar:///ha.ka.ba/bags/lararium",
   });
   assert.deepEqual(info.wikiDocsRegistered, [{ url: info.wikiDoc.url, kind: "system" }]);
   assert.equal(info.gateKey, "b".repeat(64), "the gate key reads off the hearth's own boot line, never the crossroads line");
@@ -368,7 +368,7 @@ test("CONTROL: info reads the mounted wiki document from a registered JSON syste
 
 test("info refuses a walk start by name when the wiki has no document", async () => {
   const r = await run(["info"], {
-    BROWSER_CI_WIKI: "lares",
+    BROWSER_CI_WIKI: "lararium",
     INFO_WIKIS: JSON.stringify({ ok: true, data: { wikis: [] } }),
   });
   assert.equal(r.status, 2);
@@ -378,7 +378,7 @@ test("info refuses a walk start by name when the wiki has no document", async ()
 
 test("qa-join refuses a live walk before the runner starts when its wiki document is absent", async () => {
   const r = await runJoin([], {
-    BROWSER_CI_WIKI: "lares",
+    BROWSER_CI_WIKI: "lararium",
     INFO_WIKIS: JSON.stringify({ ok: true, data: { wikis: [] } }),
   }, ["node", "packages/lararium-web/tests/live-wiki.mjs", "crossing"]);
   assert.equal(r.status, 2);
@@ -390,9 +390,9 @@ test("qa-join refuses a live walk before the runner starts when its wiki documen
 test("qa-join treats empty and non-Automerge document URLs as absent", async () => {
   for (const automergeUrl of ["", "https://example.test/doc"]) {
     const r = await runJoin([], {
-      BROWSER_CI_WIKI: "lares",
+      BROWSER_CI_WIKI: "lararium",
       INFO_WIKIS: JSON.stringify({ ok: true, data: { wikis: [
-        { slug: "lares", uri: "lar:///ha.ka.ba/bags/lares", kind: "system", automergeUrl },
+        { slug: "lararium", uri: "lar:///ha.ka.ba/bags/lararium", kind: "system", automergeUrl },
       ] } }),
     }, ["node", "packages/lararium-web/tests/live-wiki.mjs", "crossing"]);
     assert.equal(r.status, 2, JSON.stringify({ automergeUrl }));
@@ -404,9 +404,9 @@ test("qa-join treats empty and non-Automerge document URLs as absent", async () 
 
 test("CONTROL: qa-join starts a live walk when the registered document is an Automerge URL", async () => {
   const r = await runJoin([], {
-    BROWSER_CI_WIKI: "lares",
+    BROWSER_CI_WIKI: "lararium",
     INFO_WIKIS: JSON.stringify({ ok: true, data: { wikis: [
-      { slug: "lares", uri: "lar:///ha.ka.ba/bags/lares", kind: "system", automergeUrl: "automerge:21Bk4FPMkZ6Gpbde8XXvZfxhCZcg" },
+      { slug: "lararium", uri: "lar:///ha.ka.ba/bags/lararium", kind: "system", automergeUrl: "automerge:21Bk4FPMkZ6Gpbde8XXvZfxhCZcg" },
     ] } }),
   }, ["node", "packages/lararium-web/tests/live-wiki.mjs", "crossing"]);
   assert.equal(r.status, 0, r.stderr);

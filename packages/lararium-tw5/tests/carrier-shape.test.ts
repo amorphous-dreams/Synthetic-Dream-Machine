@@ -98,7 +98,7 @@ describe("carrier-shape — every source reads as a carrier, with its marks and 
   test("every source remains a carrier while its declaration fields vary", () => {
     const of = (meta: string) => readCarrierShape(`${DECL}\n\n${head("lar:///ha.ka.ba/x/y")}\n\`\`\`toml meta\n${meta}\n\`\`\`\n`).marks;
     expect(of('uri-path = "ha.ka.ba/x/y"').uriPath).toBe("ha.ka.ba/x/y");
-    expect(of('bag = "lares"').bag).toBe("lares");
+    expect(of('bag = "lararium"').bag).toBe("lararium");
     expect(of('collection = "kumulipo"').uriPath).toBeNull();
     expect(readCarrierShape(`${DECL}\n\nbare prose\n`).faults.length).toBeGreaterThan(0);
   });
@@ -110,7 +110,7 @@ describe("carrier-shape — every source reads as a carrier, with its marks and 
 
   test("a bag-declaring carrier carries the complete frame that seals its declaration and prose", () => {
     const d = readCarrierShape(
-      `${DECL}\n\n${head("lar:///ha.ka.ba/bags/lares")}\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nbag = "lares"\n\`\`\`\n\nprose\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`,
+      `${DECL}\n\n${head("lar:///ha.ka.ba/bags/lararium")}\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nbag = "lararium"\n\`\`\`\n\nprose\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`,
     );
     expect(d.marks).toMatchObject({ stx: true, etx: true, eot: true });
     expect(d.faults).toEqual([]);

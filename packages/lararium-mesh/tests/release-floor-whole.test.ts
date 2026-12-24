@@ -36,7 +36,7 @@ describe("a package release holds every named member", () => {
       const whole = await resolveFloorWhole(cid!, async (c) => rig.local.get(c) ?? null, { required: [PLUGIN] });
       if ("refusal" in whole) throw new Error(whole.reason);
       expect(new Set(whole.members)).toEqual(new Set(next.cas.keys()));
-      const page = next.bags.lares!.envelopes[0]!;
+      const page = next.bags.ledger!.envelopes[0]!;
       expect(openFloorEnvelope(rig.local.get(page.cid)!, page.cid).tiddler.text).toBe("accepted");
       const envelope = next.bags.lararium!.envelopes[0]!;
       expect(openFloorEnvelope(rig.local.get(envelope.cid)!, envelope.cid).tiddler.text).toBe(PLUGIN_TEXT);
@@ -52,7 +52,7 @@ describe("a package release holds every named member", () => {
   test.each(["index", "envelope"] as const)("missing or corrupt %s refuses without staging or moving the pin", async (kind) => {
     const charter = await seatedCharter({ seats: 3, threshold: 1 });
     const next = releaseFloor("next"), release = await releaseFor(charter, next);
-    const snap = next.bags.lares!;
+    const snap = next.bags.ledger!;
     const cid = kind === "index" ? snap.index.cid : snap.envelopes[0]!.cid;
     for (const corrupt of [false, true]) {
       const remote = new Map(next.cas);

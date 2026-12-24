@@ -8,7 +8,7 @@
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { generateAutomergeUrl } from "@automerge/automerge-repo";
-import { LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { admittedJoineeIsland } from "@lararium/mesh/nexus-identity";
 import { crossroadsDocUrl } from "@lararium/mesh/deterministic-doc";
 import { BootHalted, admitNaming, bootOptions, observed, resetObserved } from "./wire-vessel-rig.js";
@@ -41,22 +41,20 @@ async function bootCarrying(canon: Record<string, string>): Promise<Record<strin
 afterEach(() => resetObserved());
 
 describe("the browser admit ingest wire", () => {
-  test("a derived Nexus board named under a canon title falls out before the crossing; the other canon title survives", async () => {
+  test("a derived Nexus board named under the canon title falls out before the crossing", async () => {
     const board = crossroadsDocUrl(nexusOf);
-    const lararium = generateAutomergeUrl();
-    const input = await bootCarrying({ [LARES_DOC_URI]: board, [LARARIUM_DOC_URI]: lararium });
-    expect(input.hearthCanonDocs).not.toHaveProperty(LARES_DOC_URI);
-    expect(input.hearthCanonDocs).toEqual({ [LARARIUM_DOC_URI]: lararium });
+    const input = await bootCarrying({ [LARARIUM_DOC_URI]: board });
+    expect(input.hearthCanonDocs).toEqual({});
   });
 
   test("CONTROL: ordinary canon document addresses reach the crossing untouched", async () => {
-    const plain = { [LARES_DOC_URI]: generateAutomergeUrl(), [LARARIUM_DOC_URI]: generateAutomergeUrl() };
+    const plain = { [LARARIUM_DOC_URI]: generateAutomergeUrl() };
     const input = await bootCarrying(plain);
     expect(input.hearthCanonDocs).toEqual(plain);
   });
 
   test("the crossing decision reads no plane url off the unsealed bootstrap (the proof opens the face's planes later)", async () => {
-    const input = await bootCarrying({ [LARES_DOC_URI]: generateAutomergeUrl(), [LARARIUM_DOC_URI]: generateAutomergeUrl() });
+    const input = await bootCarrying({ [LARARIUM_DOC_URI]: generateAutomergeUrl() });
     expect(input).not.toHaveProperty("facePlaneDocs");
   });
 });

@@ -113,7 +113,7 @@ async function custodyReading(): Promise<Record<string, unknown>> {
 }
 
 /** A recipe read of the witness carrier, as the vessel answers it right now: `meme=true` seats the carrier lens (meme.canonicalHash), `mu=!0` the machine answer. */
-const readCarrier = (): Promise<CliResult> => cli(PLAIN, ["get", `title=${wikiTitle("lares", URI)}`, "meme=true", "mu=!0", "json=true"]);
+const readCarrier = (): Promise<CliResult> => cli(PLAIN, ["get", `title=${wikiTitle("lararium", URI)}`, "meme=true", "mu=!0", "json=true"]);
 
 /**
  * This suite's rite: the Stable founding act, whose root split (every founding splits each face's root, operator ruling 2026-12-11)
@@ -171,7 +171,7 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
 
     const f = join(lar!.root, "seal-carrier.mem");
     writeFileSync(f, meme());
-    const put = await cli(PLAIN, ["put", `title=${wikiTitle("lares", URI)}`, `file=${f}`, "json=true"]);
+    const put = await cli(PLAIN, ["put", `title=${wikiTitle("lararium", URI)}`, `file=${f}`, "json=true"]);
     expect(put.json?.["ok"], said(put)).toBe(true);
     carrierHash = String(dataOf(put)["canonicalHash"]);
     const got = await readCarrier();

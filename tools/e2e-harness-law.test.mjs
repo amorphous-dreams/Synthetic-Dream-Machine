@@ -408,14 +408,14 @@ export function burnedRoads(text) {
 
 test("CONTROL: the burned-road scanner reads each planted road, and lets the house-root classes stand", () => {
   const planted = [
-    'const dir = join(lar.root, "projections/bags/lares");',
+    'const dir = join(lar.root, "projections/bags/lararium");',
     'walk(join(root, "projections", "wikis"));',
     'await hearth.cli(["kahua", "stage", title, `text=${body}`]);',
     '    seedTestCustody(root, "ignore");',
   ];
   for (const src of planted) assert.equal(burnedRoads(src).length, 1, `the scanner missed:\n${src}`);
   const honest = [
-    'const dir = join(lar.root, "bags/lares");',
+    'const dir = join(lar.root, "bags/lararium");',
     'const projections = walk.root;',
     'await hearth.cli(["kahua", "lift", title, "taint=none"]);',
     'markTestScratch(root, "ignore");',

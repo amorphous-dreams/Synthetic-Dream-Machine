@@ -2,7 +2,7 @@
  * frame-baseline — the numbers the DreamDOM train measures before it reaches for a finer grain.
  *
  * Boots the engine a founded vessel runs (the genesis CAS: core, boot shadows, grammar), ingests the house's own
- * carriers under `bags/lares` as the reference corpus, mounts the story-river projection over the fake
+ * carriers under `bags/lararium` as the reference corpus, mounts the story-river projection over the fake
  * document, and records: the boot, the corpus ingest, the first frame's HTML and CSS bytes, the per-edit frame
  * bytes and the camera's render and refresh times across a run of edits, and the render-id census at the end.
  *
@@ -30,7 +30,7 @@ import type { IslandContext } from "../src/island-context.js";
 
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..", "..");
 const GENESIS = path.join(REPO, "genesis");
-const CORPUS = path.join(REPO, "bags", "lares");
+const CORPUS = path.join(REPO, "bags", "lararium");
 const EDITS = Number(process.argv[2] ?? 100);
 
 interface Seed { blobs: Record<string, { id: string; sha256: string; mimeType: string }> }

@@ -2,7 +2,7 @@
  * PLANE LABELS DERIVE FROM ONE CONSTANT (Train Q, Cut 2).
  *
  * An `@` after whitespace triggers a file import in the house's own harness, so the plane and slot
- * names drop it: `daemon-plane`, `floor`, `personal-slot`, bare `lares`. Docs and code name the
+ * names drop it: `daemon-plane`, `floor`, `personal-slot`, bare `lararium`. Docs and code name the
  * same planes, so a text rename that left a code literal behind would desync the two. Every label the
  * code prints, asserts or keys a diagnostic by reads `PLANE_LABELS`; a spaced `@name` literal left in a
  * named source reads red here.
@@ -46,7 +46,7 @@ describe("★ one constant names every plane ★", () => {
       persona: "persona-plane", circles: "circles-plane", identities: "identities-plane",
       sessions: "sessions-plane", intents: "intents-plane", floor: "floor",
       personal: "personal-slot", working: "working-slot", draft: "draft-slot", temp: "temp-slot",
-      lares: "lares", lararium: "lararium",
+      lararium: "lararium",
     });
     expect(planeLabelOf("circles", "kin")).toBe("circles-plane-kin");
     expect(planeLabelOf("intents", "kin")).toBe("intents-plane-kin");

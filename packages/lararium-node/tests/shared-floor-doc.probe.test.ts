@@ -8,7 +8,7 @@ import { Repo } from "@automerge/automerge-repo";
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import { join } from "node:path";
 import { repoRoot } from "@lararium/mesh/node";
-import { CROSSROADS_DOC_URI, LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
+import { CROSSROADS_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, tiddlerText } from "@lararium/mesh/base-doc";
 import { materializeGenesisIsland } from "@lararium/mesh/genesis-intake";
 import { readGenesisSeed } from "../src/genesis-artifact.js";
@@ -49,11 +49,11 @@ describe("shared @floor document is a seed, not a registry", () => {
       expect(tiddlerText(a.catalog.doc()?.tiddlers?.[CROSSROADS_DOC_URI])).not.toBe(tiddlerText(b.catalog.doc()?.tiddlers?.[CROSSROADS_DOC_URI]));
       // The live system documents rest in the Kahu realm: no catalog carries an entry for either bag, and the shared
       // document names neither (the entries retire; no second home).
-      for (const title of [LARES_DOC_URI, LARARIUM_DOC_URI, CROSSROADS_DOC_URI]) {
+      for (const title of [LARARIUM_DOC_URI, CROSSROADS_DOC_URI]) {
         expect(a.floor.doc()?.tiddlers?.[title]).toBeUndefined();
         expect(b.floor.doc()?.tiddlers?.[title]).toBeUndefined();
       }
-      for (const title of [LARES_DOC_URI, LARARIUM_DOC_URI]) {
+      for (const title of [LARARIUM_DOC_URI]) {
         expect(a.catalog.doc()?.tiddlers?.[title]).toBeUndefined();
         expect(b.catalog.doc()?.tiddlers?.[title]).toBeUndefined();
       }

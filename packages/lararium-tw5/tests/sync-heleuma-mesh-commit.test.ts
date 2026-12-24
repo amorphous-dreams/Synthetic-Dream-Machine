@@ -9,7 +9,7 @@ test("--commit restamps the mesh anchor and the next dry run reads it clean", as
   // All paths below belong to this freshly created scratch tree.
   const fixture = {
     anchor: join(root, "bags/lararium/ha.ka.ba/lararium/mesh/wave-crest.mem"),
-    skin: join(root, "bags/lares/ha.ka.ba/lararium/tw5/heleuma/meme-fold.mem"),
+    skin: join(root, "bags/lararium/ha.ka.ba/lararium/tw5/heleuma/meme-fold.mem"),
     modules: join(root, "packages/lararium-tw5/dist-plugin/lararium/module-manifest.json"),
   };
   const source = join(root, "packages/lararium-mesh/src/wave-crest.ts");

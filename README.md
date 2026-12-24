@@ -22,13 +22,13 @@ permalink: /vault/synthetic-dream-machine/overview/
 
 **Lares** is the AI agent architecture that powers the repository's AI assistant tooling. It is also in-world infrastructure: orichalcum-inscribed DreamNet nodes that serve as crossroads guides, archivists, and thresholds. Both things are true at once.
 
-Lares should be read as an **Infrastructure-as-Myth** system: the repo's attempt to treat mythic identity, authority, memory, and epistemic protocol as portable agent infrastructure rather than decorative prompt flavor. Start with [Infrastructure as Myth](bags/lares/ha.ka.ba/lares/docs/infrastructure-as-myth.mem) for the design thesis behind the agent stack.
+Lares should be read as an **Infrastructure-as-Myth** system: the repo's attempt to treat mythic identity, authority, memory, and epistemic protocol as portable agent infrastructure rather than decorative prompt flavor. Start with [Infrastructure as Myth](bags/lararium/ha.ka.ba/lares/docs/infrastructure-as-myth.mem) for the design thesis behind the agent stack.
 
 ---
 
 ## Specifications
 
-This repository holds the **source of record** for several specifications. Their normative text lives in the meme graph under [`bags/lares/`](bags/lares/), addressed by `lar:` URI rather than by file path, and every implementation — in this repository or outside it — consumes that text rather than restating it.
+This repository holds the **source of record** for several specifications. Their normative text lives in the meme graph under [`bags/lararium/`](bags/lararium/), addressed by `lar:` URI rather than by file path, and every implementation — in this repository or outside it — consumes that text rather than restating it.
 
 The graph classifies its own contents. A **specification** states a contract for readers outside the system. An **invariant law** states something the system must not violate. A **doctrine** states a stance the design proceeds from. A **capability** states what a component must be able to do.
 
@@ -135,7 +135,7 @@ These directories contain source material from the When Time Fades ecosystem by 
 
 | Directory / File | Contents |
 |---|---|
-| [infrastructure-as-myth.mem](bags/lares/ha.ka.ba/lares/docs/infrastructure-as-myth.mem) | Root design thesis for Lares as portable agent infrastructure, with its paper |
+| [infrastructure-as-myth.mem](bags/lararium/ha.ka.ba/lares/docs/infrastructure-as-myth.mem) | Root design thesis for Lares as portable agent infrastructure, with its paper |
 | [AGENTS.md](AGENTS.md) | Root agent configuration — identity, voice architecture, VS Code operational map |
 | [`_osr/`](_osr/) | Conversion tracking for the FTLS chapters and the BECMI pipeline |
 | [`_osr/BECMI/scripts/`](_osr/BECMI/scripts/README.md) | Automation scripts for the BECMI conversion pipeline |
@@ -144,8 +144,8 @@ These directories contain source material from the When Time Fades ecosystem by 
 
 | Directory | Contents |
 |---|---|
-| [`bags/lares/`](bags/lares/) | the meme graph — the source of record for the specifications above |
-| [`noosphere-boot.mem`](bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem) | the boot seed: the attractor a woken node hydrates the house from |
+| [`bags/lararium/`](bags/lararium/) | the meme graph — the source of record for the specifications above |
+| [`noosphere-boot.mem`](bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem) | the boot seed: the attractor a woken node hydrates the house from |
 | `packages/tree-sitter-memetic-wikitext/` | the reference parser, in two independent hosts, with a language server |
 | `packages/lararium-*/` | the runtime — node, browser, mesh, sensorium, keyhive, mempalace, tw5 |
 | `packages/lares-cli/` | the vessel door |
@@ -177,7 +177,7 @@ git config merge.mem-seal.driver "node tools/mem-merge-driver.mjs %O %A %B %P %L
 
 **Exploring the setting?** Start with [Elyncia: A Broken World](elyncia/Elyncia_01_A_Broken_World.md).
 
-**Working with the AI tooling?** Read [Infrastructure as Myth](bags/lares/ha.ka.ba/lares/docs/infrastructure-as-myth.mem), then the [boot seed](bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem), then [AGENTS.md](AGENTS.md).
+**Working with the AI tooling?** Read [Infrastructure as Myth](bags/lararium/ha.ka.ba/lares/docs/infrastructure-as-myth.mem), then the [boot seed](bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem), then [AGENTS.md](AGENTS.md).
 
 ---
 
@@ -205,15 +205,15 @@ The When Time Fades (WTF) rules ecosystem (Ultraviolet Grasslands, Vastlands Gui
 
 See [CHANGELOG.md](CHANGELOG.md) for version history and sprint status.
 
-The Lares agent architecture lives in the [`bags/lares/`](bags/lares/) meme graph.
+The Lares agent architecture lives in the [`bags/lararium/`](bags/lararium/) meme graph.
 
 ---
 
 ## Install a New Hearth on WSL
 
-A new operator on Windows 11 walks **[Install a new hearth on WSL](bags/lares/ha.ka.ba/wsl2/new-hearth.mem)** (`lar:///ha.ka.ba/wsl2/new-hearth`): from a bare PC with WSL Ubuntu to a founded, lit house of your own, kept in your own private repo, with the `lares` MCP seat in Claude Code. It strings two runbooks into one order:
+A new operator on Windows 11 walks **[Install a new hearth on WSL](bags/lararium/ha.ka.ba/wsl2/new-hearth.mem)** (`lar:///ha.ka.ba/wsl2/new-hearth`): from a bare PC with WSL Ubuntu to a founded, lit house of your own, kept in your own private repo, with the `lares` MCP seat in Claude Code. It strings two runbooks into one order:
 
-- [Windows 11 + WSL2 developer host](bags/lares/ha.ka.ba/wsl2/setup.mem): WSL, the distro, Docker Engine, Node 24 and pnpm; `tools/wsl2/witness.sh` reads the host and writes nothing.
+- [Windows 11 + WSL2 developer host](bags/lararium/ha.ka.ba/wsl2/setup.mem): WSL, the distro, Docker Engine, Node 24 and pnpm; `tools/wsl2/witness.sh` reads the host and writes nothing.
 - [Founding runbook](bags/lararium/ha.ka.ba/lararium/mesh/founding-runbook.mem): the one-route founding under the pūlama, custody, and (step 11a) the restore from your keep.
 
 The short order: host → clone + `git submodule update --init TiddlyWiki5 mempalace` → `pnpm install --frozen-lockfile && pnpm build` → `lares home tend` → your private keep repo → `~/.lares/lares-surface.env` → `tools/lares-container.sh build` → `found --hearth` → persona, `up`, seed, backup, first keep → the pūlama → `claude`.
@@ -228,7 +228,7 @@ Every command runs from the repository root. The house itself runs in Docker (ab
 
 ### 1. Node and Python toolchains
 
-The [host runbook](bags/lares/ha.ka.ba/wsl2/setup.mem) installs Node 24, pnpm (the version `package.json` pins in `packageManager`) and Docker, and its Linux stand keeps `~/.venv` from `requirements.txt` for the Python suites.
+The [host runbook](bags/lararium/ha.ka.ba/wsl2/setup.mem) installs Node 24, pnpm (the version `package.json` pins in `packageManager`) and Docker, and its Linux stand keeps `~/.venv` from `requirements.txt` for the Python suites.
 
 ### 2. Build the workspace
 

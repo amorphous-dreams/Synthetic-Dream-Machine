@@ -66,7 +66,7 @@ const verdict = (o: { guard: Guard | null; sessionFace?: FederationGate; fed?: F
   } as Parameters<typeof selfSlotShareDecision>[0]);
 
 describe("the Kahu canon is classed by identity and decided live, by one guard", () => {
-  const canonUrl = deterministicDocUrl("guard-live-lares");
+  const canonUrl = deterministicDocUrl("guard-live-canon");
   /** A catalog an admitted same-face session wrote while admitted: an ordinary title pointing at the live canon. */
   const aliasCatalog = { tiddlers: { "lar:///ha.ka.ba/bags/notes": storedLarRecord("lar:///ha.ka.ba/bags/notes", { text: canonUrl }, "alias") } } as unknown as LarDoc;
 
@@ -98,30 +98,30 @@ describe("the Kahu canon is classed by identity and decided live, by one guard",
     await withLarRoot(r, async () => {
       const sealHome = larSealHome();
       const vesselKey = await loadVesselVerifyingKey();
-      let canon: { lares?: string; lararium?: string } = {};
+      let canon: { lararium?: string } = {};
       await ownedStore(larDataDir(), async (repo) => {
         canon = await standKahuCanon({ repo, sealHome, vesselKey, personaGroupId: groupPin() });
-        expect(canon.lares && canon.lararium, "the founding stands its canon").toBeTruthy();
+        expect(canon.lararium, "the founding stands its canon").toBeTruthy();
         await runCabalAct({ repo, sealHome, group: groupPin().replace(/^0x/, ""), action: "remove" });
         expect(await standKahuCanon({ repo, sealHome, vesselKey, personaGroupId: groupPin() }), "the keel stands none after removal").toEqual({});
       });
       // THE REBOOT: the protected set read afresh off disk, with no standing and no keel canon to lean on.
       const ids = await protectedIds!({ sealHome });
-      expect(ids.has(idOf(canon.lares!)) && ids.has(idOf(canon.lararium!)), "B1: both retained canon ids stay classed").toBe(true);
+      expect(ids.has(idOf(canon.lararium!)), "B1: the retained canon id stays classed").toBe(true);
       let held = false;
       const guard = guardOf!({ ids: () => new Map([...ids].map((id) => [id, "kahu-canon" as const])), decide: { "kahu-canon": () => held } });
-      for (const url of [canon.lares!, canon.lararium!]) {
+      for (const url of [canon.lararium!]) {
         expect(await verdict({ guard, fed: open, peerClass: "contracted", documentId: idOf(url) }), `B2: ${url}`).toBe(false);
       }
       const ordinary = deterministicDocUrl("an-ordinary-book");
       expect(await verdict({ guard, fed: open, peerClass: "contracted", documentId: idOf(ordinary) }), "B3: an ordinary book crosses").toBe(true);
       held = true;
-      expect(await verdict({ guard, fed: open, peerClass: "contracted", documentId: idOf(canon.lares!) }), "B3: a live Kahu hand reads").toBe(true);
+      expect(await verdict({ guard, fed: open, peerClass: "contracted", documentId: idOf(canon.lararium!) }), "B3: a live Kahu hand reads").toBe(true);
     });
   });
 });
 
-describe("house canon past lares and lararium stands under the same guard", () => {
+describe("house canon past lararium stands under the same guard", () => {
   const r = mkdtempSync(join(tmpdir(), "lar-kahu-guard-house-"));
   cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(r, "genesis"), { recursive: true, filter: (s) => !s.endsWith("social-bootstrap.json") });
   afterAll(() => { rmSync(r, { recursive: true, force: true }); });

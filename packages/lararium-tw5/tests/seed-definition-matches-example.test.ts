@@ -26,7 +26,7 @@ import { readFileSync } from "node:fs";
 
 import { readSigilAttrs } from "../src/sigil-attrs.js";
 
-const SEED = new URL("../../../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url).pathname;
+const SEED = new URL("../../../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url).pathname;
 const seed = readFileSync(SEED, "utf8");
 
 /** The parameter names a `\procedure ~name(…)` declares, defaults dropped. */

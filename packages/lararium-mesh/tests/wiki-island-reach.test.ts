@@ -39,8 +39,8 @@ describe("a wiki island receives what its own mount names", () => {
   it("the island serving `lares` reaches its own personal layer and its library, and never notes' personal layer, the daemon document or a face plane", async () => {
     const vesselSide = new MessageChannel();
     ports.push(vesselSide.port1, vesselSide.port2);
-    const recipe = { wikiSlug: "lares", libraryBags: [wikiBagUri("library-garden")] } as never;
-    const mount = { slug: "lares", bags: expandRecipe(recipe) };
+    const recipe = { wikiSlug: "lararium", libraryBags: [wikiBagUri("library-garden")] } as never;
+    const mount = { slug: "lararium", bags: expandRecipe(recipe) };
     // The vessel's files: each document by the bag it stands under (the resolver's names, the catalog's tiddlers).
     const slotDocs = new Map<string, Set<string>>();
     let catalog: LarDoc = emptyLarDoc();
@@ -64,7 +64,7 @@ describe("a wiki island receives what its own mount names", () => {
     const ownPersonal = doc("lares personal layer"), notesPersonal = doc("notes personal layer"), notesDraft = doc("notes draft");
     const daemon = doc("binding tiddlers"), plane = doc("face registrations"), library = doc("garden library"), engine = doc("engine bytes");
     const file = (bagId: string, documentId: string) => { const s = slotDocs.get(bagId) ?? new Set<string>(); s.add(documentId); slotDocs.set(bagId, s); };
-    file(wikiSlotUri("lares", "personal"), ownPersonal.documentId);
+    file(wikiSlotUri("lararium", "personal"), ownPersonal.documentId);
     file(wikiSlotUri("notes", "personal"), notesPersonal.documentId);
     file(wikiSlotUri("notes", "draft"), notesDraft.documentId);
     const planeBag = personaScopedBagIds("a".repeat(64)).persona;
@@ -84,9 +84,9 @@ describe("a wiki island receives what its own mount names", () => {
   });
 
   it("CONTROL: an island the pool did not mark as a wiki island (the daemon island) reaches every document", async () => {
-    const mount = { slug: "lares", bags: expandRecipe({ wikiSlug: "lares" } as never) };
+    const mount = { slug: "lararium", bags: expandRecipe({ wikiSlug: "lararium" } as never) };
     expect(wikiIslandWithholds(mount, null)).toBe(false);
-    expect(wikiIslandWithholds(mount, wikiSlotUri("lares", "draft"))).toBe(false);
+    expect(wikiIslandWithholds(mount, wikiSlotUri("lararium", "draft"))).toBe(false);
     expect(wikiIslandWithholds(mount, wikiSlotUri("notes", "working"))).toBe(true);
     expect(wikiIslandWithholds(mount, DAEMON_BAG_ID)).toBe(true);
     const repo = new Repo({ network: [] });

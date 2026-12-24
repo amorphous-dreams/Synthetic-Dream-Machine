@@ -395,12 +395,12 @@ describe("IslandAdaptor — outbound saveTiddler", () => {
     const orig = store.put.bind(store);
     store.put = async (rec, origin, options) => { puts.push({ bag: options?.bag, field: rec.tiddler["bag"] }); return orig(rec, origin, options); };
 
-    const done = adaptor.saveTiddler({ fields: { title: LAR_URI, text: "saved", bag: "lar:///ha.ka.ba/bags/lares" } });
+    const done = adaptor.saveTiddler({ fields: { title: LAR_URI, text: "saved", bag: "lar:///ha.ka.ba/bags/lararium" } });
     await adaptor.boundary();
     await done;
 
     expect(puts[0]?.bag).toBe(wikiSlotUri("test-wiki", "working"));
-    expect(puts[0]?.field).toBe("lar:///ha.ka.ba/bags/lares");
+    expect(puts[0]?.field).toBe("lar:///ha.ka.ba/bags/lararium");
   });
 
   // The working/canon split (shore-law): a LIVE edit (no explicit bag) routes
@@ -419,7 +419,7 @@ describe("IslandAdaptor — outbound saveTiddler", () => {
     await done;
 
     expect(bags).toContain(workingSlot);                  // saved to the live write layer
-    expect(bags).not.toContain("lar:///ha.ka.ba/bags/lares"); // never straight into canon
+    expect(bags).not.toContain("lar:///ha.ka.ba/bags/lararium"); // never straight into canon
   });
 
   test("$:/temp/ title → cascade routes to the per-wiki temp layer", async () => {

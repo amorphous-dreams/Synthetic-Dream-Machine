@@ -1,7 +1,7 @@
 /**
  * THE ROOT LAW, ONE SPELLING — the address law the three doors share, and the two leans it rests on.
  *
- * Phase 0 of the syncer-seams roundtable (`bags/lares/ha.ka.ba/lares/docs/pono/syncer-seams-roundtable.mem`)
+ * Phase 0 of the syncer-seams roundtable (`bags/lararium/ha.ka.ba/lares/docs/pono/syncer-seams-roundtable.mem`)
  * collides two claims BEFORE any cure rests on them; Phase 1 moves the law itself. A lean is not a
  * measurement, so each probe here names the sentence it tests and carries its own CONTROL.
  */

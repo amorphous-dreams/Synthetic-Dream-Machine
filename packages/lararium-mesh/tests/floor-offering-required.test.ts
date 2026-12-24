@@ -18,7 +18,7 @@ const BASE_ID = "lararium-boot-shadows";
 async function floorOffering(ids: Array<[string, string]>) {
   const signed = await signFloorOffering({ seed: new Uint8Array(32).fill(5), blobs: ids.map(([id, s]) => ({ id, version: "unknown", sha256: sha256HexBytesSync(bytesOf(s)), provenance })) });
   const cas = new Map<string, Uint8Array>([[signed.cid, signed.bytes]]);
-  const cut = restFloor(cas, { engine: "e".repeat(64), plugins: signed.cid, bags: { lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares" } } }, lararium: {} } });
+  const cut = restFloor(cas, { engine: "e".repeat(64), plugins: signed.cid, bags: { ledger: { "lar:///t/ledger": { tiddler: { title: "lar:///t/ledger" } } }, lararium: {} } });
   for (const [, s] of ids) cas.set(sha256HexBytesSync(bytesOf(s)), bytesOf(s));
   return { cid: cut.manifestCid, fetch: async (c: string) => cas.get(c) ?? null };
 }

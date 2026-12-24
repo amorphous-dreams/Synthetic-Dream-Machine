@@ -12,7 +12,7 @@ import { describe, test, expect } from "vitest";
 import { readShoreList, type ShoreAnswer } from "../src/shore-core.js";
 import { answeredEntries } from "../src/commands/shore.js";
 
-const entry = (n: number): Record<string, unknown> => ({ bagId: "lares", uri: `lar:///a.b.c/v-${String(n).padStart(3, "0")}`, path: `/m/v-${n}.mem` });
+const entry = (n: number): Record<string, unknown> => ({ bagId: "lararium", uri: `lar:///a.b.c/v-${String(n).padStart(3, "0")}`, path: `/m/v-${n}.mem` });
 const ok = (output: Record<string, unknown>): ShoreAnswer => ({ ok: true, output, refusal: null, why: null, requestId: "req" });
 
 /** An island holding `n` pending removals that answers pages of 32, each under the mark of the shore it read. */
@@ -73,10 +73,10 @@ describe("the door reads every page", () => {
 
   test("CONTROL: one page reads in one ask, and the island's own refusal keeps its name", async () => {
     const i = island(3);
-    const listed = await readShoreList(i.ask, { op: "list", bag: "lares" });
+    const listed = await readShoreList(i.ask, { op: "list", bag: "lararium" });
     expect(listed).toMatchObject({ ok: true });
     expect(listed.ok ? listed.pending : []).toHaveLength(3);
-    expect(i.asked).toEqual([{ op: "list", bag: "lares" }]);
+    expect(i.asked).toEqual([{ op: "list", bag: "lararium" }]);
     const refused = await readShoreList(async () => ({ ok: false, output: {}, refusal: "no-disk-shore", why: "no projection" }), { op: "list" });
     expect(refused).toMatchObject({ ok: false, refusal: "no-disk-shore" });
   });

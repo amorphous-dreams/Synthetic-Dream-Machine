@@ -26,7 +26,7 @@ const GROUP = "0xc0ffee00d15ea5e5";
 const answer = (over: Partial<FleetJoinAnswer> = {}): FleetJoinAnswer => ({
   kind: "fleet-join-answer", nonce: "ab".repeat(32), vesselKey: "cd".repeat(32), personaGroup: GROUP,
   edge: { kind: "device-admit", personaGroupId: GROUP, syncUrl: "ws://stale.synthetic/ws", deviceEdge: "synthetic" },
-  carriage: { gatePin: PIN, canon: { "lar:///ha.ka.ba/bags/lares": "automerge:canon" } },
+  carriage: { gatePin: PIN, canon: { "lar:///ha.ka.ba/bags/lararium": "automerge:canon" } },
   reach: { syncUrl: "ws://hearth.synthetic:7777/ws", islandKind: "charter", islandScope: "epoch-0" },
   secret: { epk: "00".repeat(32), nonce: "00".repeat(24), ciphertext: "00" },
   floorPins: [FLOOR],
@@ -41,7 +41,7 @@ describe("the admit a fleet-join answer carries", () => {
     expect(admit.kind).toBe("device-admit");
     expect(admit.hearthGatePubKey).toBe(PIN.signingKey);
     expect(admit.hearthGatePin).toEqual(PIN);
-    expect(admit.hearthCanonDocs).toEqual({ "lar:///ha.ka.ba/bags/lares": "automerge:canon" });
+    expect(admit.hearthCanonDocs).toEqual({ "lar:///ha.ka.ba/bags/lararium": "automerge:canon" });
     // The reach the root signed answers the dial, over whatever the edge itself named.
     expect(admit.syncUrl).toBe("ws://hearth.synthetic:7777/ws");
     expect([admit.hearthIslandKind, admit.hearthIslandScope]).toEqual(["charter", "epoch-0"]);

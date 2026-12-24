@@ -15,7 +15,7 @@ import { skipNote, wikiSkip } from "./test-wiki.js";
 
 const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
 const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
-const SLOT = "lar:///ha.ka.ba/wikis/lares/working";
+const SLOT = "lar:///ha.ka.ba/wikis/lararium/working";
 function receiptRig(opts: { flushOwn?: () => Promise<void> } = {}) {
   const handle = new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
   const posts: IslandToVesselMsg[] = [];
@@ -74,8 +74,8 @@ describe("the island's receipt capability", () => {
   test("RED: the receipt capability names which bags it holds a replica of — a bag it holds none of has no heads to compare, and `ack` still refuses it by name", async () => {
     const d = receiptRig();
     expect(d.receipt.holds(SLOT)).toBe(true);
-    expect(d.receipt.holds("lar:///ha.ka.ba/wikis/lares/temp")).toBe(false);
-    await expect(d.receipt.ack(["lar:///ha.ka.ba/wikis/lares/temp"])).rejects.toThrow();
+    expect(d.receipt.holds("lar:///ha.ka.ba/wikis/lararium/temp")).toBe(false);
+    await expect(d.receipt.ack(["lar:///ha.ka.ba/wikis/lararium/temp"])).rejects.toThrow();
   });
 
   test("an answer that issues no receipt still releases the act (the write itself stood), and an answer nobody waits for is consumed", async () => {

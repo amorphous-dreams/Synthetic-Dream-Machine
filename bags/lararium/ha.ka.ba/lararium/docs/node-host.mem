@@ -34,7 +34,7 @@ every downstream stratum reads one path law.
 climbs from the compiled module to its package root, `packages/lararium-node`.
 `BAGS_ROOT` and `LARES_MEMES_ROOT` derive from `repoRoot` (imported from
 `@lararium/mesh/node`): `BAGS_ROOT` joins `repoRoot` with `bags`, and
-`LARES_MEMES_ROOT` names the `lares` bag under it. `REPO_ROOT` re-exports
+`LARES_MEMES_ROOT` names the `lararium` bag under it. `REPO_ROOT` re-exports
 `repoRoot` directly.
 
 <<~/ahu>>
@@ -51,7 +51,7 @@ lares-root = "packages/lararium-node"
 
 # Derived from repoRoot (@lararium/mesh/node)
 bags-root        = "<repoRoot>/bags"
-lares-memes-root = "<repoRoot>/bags/lares"
+lares-memes-root = "<repoRoot>/bags/lararium"
 repo-root        = "<repoRoot>"
 
 # CorpusSource — the structural contract a corpus entry carries
@@ -123,6 +123,6 @@ export interface CorpusSource {
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QGcD9TUHRF86Rxrnb5-pP8Qs3TqIMSbVh-j7fyPT0dM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HIrTh2Ns9WooOVoElLeVatjkv_gxIwQfyxV4y5ZX6dc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

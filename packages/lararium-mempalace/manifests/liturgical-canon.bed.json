@@ -8,7 +8,6 @@
   "max_forms": 64,
   "flow": {
     "sources": [
-      "bags/lares",
       "bags/lararium",
       "bags/sdm",
       "bags/elyncia"

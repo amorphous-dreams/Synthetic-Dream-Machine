@@ -53,13 +53,13 @@ else bad "refused for another reason"; printf '%s\n' "$OUT" | tail -5 | sed 's/^
 
 step "④ RED (L7): a staged submission source, NO submission-currency-staged.sh at all → the hook refuses"
 git -C "$WORK" reset -q --hard
-SHELF="$WORK/bags/lares/ha.ka.ba/lares/api/pono/submissions"
-mkdir -p "$SHELF" "$WORK/bags/lares/ha.ka.ba/lares/scratch"
+SHELF="$WORK/bags/lararium/ha.ka.ba/lares/api/pono/submissions"
+mkdir -p "$SHELF" "$WORK/bags/lararium/ha.ka.ba/lares/scratch"
 printf 'source: lar:///ha.ka.ba/lares/scratch/witness-source\n' > "$SHELF/witness.md.meta"
 echo "# witness pair" > "$SHELF/witness.md"
 echo '<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>' \
-  > "$WORK/bags/lares/ha.ka.ba/lares/scratch/witness-source.mem"
-git -C "$WORK" add "$SHELF/witness.md" "$SHELF/witness.md.meta" "$WORK/bags/lares/ha.ka.ba/lares/scratch/witness-source.mem"
+  > "$WORK/bags/lararium/ha.ka.ba/lares/scratch/witness-source.mem"
+git -C "$WORK" add "$SHELF/witness.md" "$SHELF/witness.md.meta" "$WORK/bags/lararium/ha.ka.ba/lares/scratch/witness-source.mem"
 if OUT=$(cd "$WORK" && "$HOOK" 2>&1); then bad "passed a staged submission source/pair with the gate script absent"
 elif grep -q 'submission-currency-staged.sh is absent' <<<"$OUT"; then ok
 else bad "refused without naming the absent gate"; printf '%s\n' "$OUT" | tail -5 | sed 's/^/      /'; fi

@@ -37,7 +37,7 @@ export async function restsSealed(node, storageDir) {
  * Every document `root`'s stopped store rests, opened through the vessel: `{ docs: [{ id, doc }], sealedIds, opened }`,
  * where `opened` counts the sealed documents the vessel read. A sealed document that refuses to open throws, by name.
  */
-export async function openedStored(root, { node: given, wikiId = "lares", hostId = "opened-store-reader" } = {}) {
+export async function openedStored(root, { node: given, wikiId = "lararium", hostId = "opened-store-reader" } = {}) {
   const node = given ?? await loadNode();
   const prior = process.env.LAR_ROOT;
   process.env.LAR_ROOT = root;

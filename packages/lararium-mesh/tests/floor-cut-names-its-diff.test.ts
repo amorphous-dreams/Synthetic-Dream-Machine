@@ -31,9 +31,9 @@ const prior = indexOf({ [A]: entry(A, "a"), [B]: entry(B, "b"), [C]: entry(C, "c
 
 describe("the publish cut names its diff since the last cut (work/edit-not-publish)", () => {
   test("RED: each title added, changed and removed, with the hand its floor entry names", () => {
-    const diff = floorCutDiff("lares", prior, indexOf({ [A]: entry(A, "a"), [B]: entry(B, "b, edited", { modifier: "h1" }), [D]: entry(D, "d") }));
+    const diff = floorCutDiff("lararium", prior, indexOf({ [A]: entry(A, "a"), [B]: entry(B, "b, edited", { modifier: "h1" }), [D]: entry(D, "d") }));
     expect(diff).toEqual({
-      slug: "lares",
+      slug: "lararium",
       added: [{ title: D, by: null }],
       changed: [{ title: B, by: "h1" }],
       removed: [{ title: C, by: null }],
@@ -41,6 +41,6 @@ describe("the publish cut names its diff since the last cut (work/edit-not-publi
   });
 
   test("CONTROL: equal indexes name no title", () => {
-    expect(floorCutDiff("lares", prior, { ...prior })).toEqual({ slug: "lares", added: [], changed: [], removed: [] });
+    expect(floorCutDiff("lararium", prior, { ...prior })).toEqual({ slug: "lararium", added: [], changed: [], removed: [] });
   });
 });

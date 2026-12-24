@@ -153,7 +153,7 @@ describe("uds-channel — the daemon's own INGEST wave budget", () => {
   test("a direct client's overweight wave refuses ingest-wave-over-budget before arbitration; a light one runs", async () => {
     await withChannel(async ({ socketPath, placed, reads }) => {
       const before = reads();
-      const heavy = await sendLine(socketPath, { verb: "INGEST", args: { "to-bag": "lar:///ha.ka.ba/bags/lares", carriers: Array.from({ length: 194 }, (_, i) => carrier(i)) }, requestedBy: "did:key:test", requestId: "req-heavy" });
+      const heavy = await sendLine(socketPath, { verb: "INGEST", args: { "to-bag": "lar:///ha.ka.ba/bags/lararium", carriers: Array.from({ length: 194 }, (_, i) => carrier(i)) }, requestedBy: "did:key:test", requestId: "req-heavy" });
       expect(heavy["status"]).toBe("error");
       expect((heavy["refusal"] as { reason: string }).reason).toBe("ingest-wave-over-budget");
       expect(String(heavy["errorMessage"])).toMatch(/194 carriers/);
@@ -162,7 +162,7 @@ describe("uds-channel — the daemon's own INGEST wave budget", () => {
       const receipt = await sendLine(socketPath, { op: "receipt", requestId: "req-heavy" });
       expect(receipt["state"]).toBe("unknown");
 
-      const light = await sendLine(socketPath, { verb: "INGEST", args: { "to-bag": "lar:///ha.ka.ba/bags/lares", carriers: [carrier(0), carrier(1)] }, requestedBy: "did:key:test", requestId: "req-light" });
+      const light = await sendLine(socketPath, { verb: "INGEST", args: { "to-bag": "lar:///ha.ka.ba/bags/lararium", carriers: [carrier(0), carrier(1)] }, requestedBy: "did:key:test", requestId: "req-light" });
       expect(light["status"]).toBe("done");
       expect(placed).toHaveLength(1);
     });

@@ -1,9 +1,9 @@
 /**
  * admit-canon-reads-the-realm — THE CANON A HEARTH NAMES TO A JOINEE COMES FROM THE KAHU REALM (walk R4, catalog half).
  *
- * `@lares` and `@lararium` are REALM bags: the Kahu realm's registry names their documents (`standKahuCanon`, the one
+ * `lararium` rests as a REALM bag: the Kahu realm's registry names its document (`standKahuCanon`, the one
  * read the keel mounts them by). A vessel's catalog never carries them (measured on walk root w1: eighteen catalog
- * tiddlers, user bags alone, no `bags/lares`, no `bags/lararium`), so a canon list read off the catalog by those titles
+ * tiddlers, user bags alone, no `bags/lararium`), so a canon list read off the catalog by those titles
  * named nothing on every hearth, and every joined leaf read `the admit names no hearth canon`. One owner per registry:
  * the admit's canon derives from the realm's own reading, keyed by the face the hearth wears.
  *
@@ -12,7 +12,7 @@
  */
 import { describe, expect, test, vi } from "vitest";
 
-const seam = vi.hoisted(() => ({ standing: {} as { lares?: string; lararium?: string }, asked: [] as unknown[], atom: true }));
+const seam = vi.hoisted(() => ({ standing: {} as { lararium?: string }, asked: [] as unknown[], atom: true }));
 vi.mock("../src/commands/nexus-cabal.js", () => ({ NexusCabalError: class extends Error {}, cabalCore: () => ({}), readKahuCabalBoard: async () => null }));
 vi.mock("../src/face-atom-store.js", () => ({ loadFaceAtomOfGroup: async () => (seam.atom ? new Uint8Array(32).fill(7) : null) }));
 vi.mock("../src/nexus-leaf.js", () => ({ mintNexusLeaf: async () => ({ verifyingKey: "k", seed: new Uint8Array(32) }) }));
@@ -22,16 +22,16 @@ vi.mock("@lararium/mesh/face-atom", async (importActual) => ({
 }));
 
 import * as realm from "../src/kahu-realm.js";
-import { LARARIUM_DOC_URI, LARES_DOC_URI } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 
-type Stand = (opts: { repo: unknown; sealHome: string; vesselKey: string; personaGroupId: string | null }) => Promise<{ lares?: string; lararium?: string }>;
+type Stand = (opts: { repo: unknown; sealHome: string; vesselKey: string; personaGroupId: string | null }) => Promise<{ lararium?: string }>;
 const read = () => (realm as unknown as { admitCanonDocs: (repo: unknown, sealHome: string, group: string | null, stand?: Stand) => Promise<Record<string, string>> }).admitCanonDocs;
 
 describe("the admit's canon reads the Kahu realm", () => {
   test("C1 — the realm standing both documents names both by bag title", async () => {
-    const stand: Stand = async (opts) => { seam.asked.push(opts); return { lares: "automerge:3UQRlares", lararium: "automerge:3UQRlararium" }; };
+    const stand: Stand = async (opts) => { seam.asked.push(opts); return { lararium: "automerge:3UQRlararium" }; };
     const canon = await read()({}, "/seal", "group-1", stand);
-    expect(canon).toEqual({ [LARES_DOC_URI]: "automerge:3UQRlares", [LARARIUM_DOC_URI]: "automerge:3UQRlararium" });
+    expect(canon).toEqual({ [LARARIUM_DOC_URI]: "automerge:3UQRlararium" });
     expect(seam.asked[0]).toMatchObject({ sealHome: "/seal", personaGroupId: "group-1", vesselKey: "atom-key" });
   });
 

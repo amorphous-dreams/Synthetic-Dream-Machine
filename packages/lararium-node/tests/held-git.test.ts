@@ -56,7 +56,7 @@ async function floorParts(texts: readonly string[]) {
   return { offering: { cid: o.cid, bytes: o.bytes }, blobs: blobs.map((b) => ({ cid: b.sha256, bytes: b.bytes })) };
 }
 const cutOne = (plugins: string, text: string): FloorCut => cutFloor({ engine: ENGINE, plugins, bags: {
-  lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text } } },
+  ledger: { "lar:///t/ledger": { tiddler: { title: "lar:///t/ledger", text } } },
   lararium: { "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: "unmoved" } } },
 } });
 const membersOf = (cut: FloorCut) => { const m = floorCutMembers(cut); return [...m.mount, ...m.envelopes]; };
@@ -102,8 +102,8 @@ describe("the founding record's members rest in git", () => {
 
   test("the founding record's index carries its envelopes into the hold", () => {
     const { storage, homes } = scratchVessel();
-    const cut = cutOne("f".repeat(64), "the founding floor's lares bag");
-    const index = cut.manifest.records["lares"]!;
+    const cut = cutOne("f".repeat(64), "the founding floor's ledger bag");
+    const index = cut.manifest.records["ledger"]!;
     ship(homes.genesisCasDir, membersOf(cut));
     expect(holdNamed("founding", foundingKey([index]), [index], homes).missing).toEqual([]);
     rmSync(homes.genesisCasDir, { recursive: true, force: true });
@@ -352,7 +352,7 @@ describe("what develop's genesis carries rests in the checkout's git: a founding
 
   test("a canon floor rests in the checkout's git: the realm gains no blob the checkout holds, and every body reads back hash-checked", async () => {
     const parts = await floorParts(["plugin one"]);
-    const genesisCut = cutOne(parts.offering.cid, "the genesis floor's lares record");
+    const genesisCut = cutOne(parts.offering.cid, "the genesis floor's ledger record");
     const all = [parts.offering, ...parts.blobs, ...membersOf(genesisCut)];
     const { checkout } = developCheckout(all);
     const commit = git(checkout, "rev-parse", "HEAD");
@@ -406,7 +406,7 @@ describe("what develop's genesis carries rests in the checkout's git: a founding
     const parts = await floorParts(["plugin one"]);
     const baked = cutOne(parts.offering.cid, "the record develop baked");
     const { checkout } = developCheckout([parts.offering, ...parts.blobs, ...membersOf(baked)]);
-    // The canon moves past the bake: this cut's lares index and envelope, and its manifest, rest in no checkout commit.
+    // The canon moves past the bake: this cut's ledger index and envelope, and its manifest, rest in no checkout commit.
     const moved = cutOne(parts.offering.cid, "the record the bake has yet to carry");
     const known = new Set(git(checkout, "ls-tree", "--name-only", "HEAD", `${GENESIS_CAS_PATH}/`).split("\n").map((p) => p.slice(GENESIS_CAS_PATH.length + 1)));
     const fresh = membersOf(moved).filter((m) => !known.has(m.cid)).map((m) => m.cid).sort();
@@ -439,8 +439,8 @@ describe("release follows the pin: a ref leaves once no live record names it, re
   test("two floors cut: the first's ref leaves, its shared bodies read through the second, and the census reads clean", async () => {
     const { storage, homes } = scratchVessel();
     const parts = await floorParts(["plugin one", "plugin two"]);
-    const first = cutOne(parts.offering.cid, "the first floor's lares record");
-    const second = cutOne(parts.offering.cid, "the second floor's lares record");
+    const first = cutOne(parts.offering.cid, "the first floor's ledger record");
+    const second = cutOne(parts.offering.cid, "the second floor's ledger record");
     holdStagedFloors([parts.offering, ...parts.blobs, ...membersOf(first)], homes);
     holdStagedFloors(membersOf(second), homes);
     // Both pins landed in turn: each collect carries the floor its live set names out of staging, then releases the rest.

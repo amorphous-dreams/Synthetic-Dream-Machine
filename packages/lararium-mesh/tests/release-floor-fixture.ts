@@ -17,7 +17,7 @@ const offered = await signFloorOffering({ seed: new Uint8Array(32).fill(27), blo
 
 export function releaseFloor(text: string) {
   const cut = cutFloor({ engine: "e".repeat(64), plugins: offered.cid, bags: {
-    lares: { [PAGE]: { tiddler: { title: PAGE, text, tags: ["release"] } } },
+    ledger: { [PAGE]: { tiddler: { title: PAGE, text, tags: ["release"] } } },
     lararium: { [PLUGIN]: { tiddler: { title: PLUGIN, text: PLUGIN_TEXT, "plugin-type": "plugin", type: "application/json" } } },
   } });
   const members = floorCutMembers(cut);

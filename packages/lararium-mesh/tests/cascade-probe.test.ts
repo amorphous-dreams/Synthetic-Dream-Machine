@@ -16,7 +16,7 @@ const origin: ChangeOrigin = { kind: "canon-hydrate", receipt: "system" };
 const rec = (title: string, text: string) => ({ tiddler: { title, text } });
 const TOP = "lar:///ha.ka.ba/wikis/daemon/working";
 const SHARED = "lar:///ha.ka.ba/bags/kahua";
-const CANON = "lar:///ha.ka.ba/bags/lares";
+const CANON = "lar:///ha.ka.ba/bags/lararium";
 
 async function stack() {
   const composite = new CompositeStore();

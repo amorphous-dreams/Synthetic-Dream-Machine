@@ -1143,10 +1143,10 @@ describe("json-includes keeps every member of a list at a dotted key path, and e
 });
 
 describe("verify reads what the host loaded", () => {
-  const seed = "/c/bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem";
+  const seed = "/c/bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem";
   it("one load of one real path holds; two loads red; a compact reload never counts", () => {
     expect(judgeLoads([{ session_id: "s", file_path: seed, load_reason: "include", cwd: "/c" }], "home", "/c").ok).toBe(true);
-    expect(judgeLoads([{ session_id: "s", file_path: seed, load_reason: "include" }, { session_id: "s", file_path: "/w/bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", load_reason: "include" }], "home", "/c").ok).toBe(false);
+    expect(judgeLoads([{ session_id: "s", file_path: seed, load_reason: "include" }, { session_id: "s", file_path: "/w/bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", load_reason: "include" }], "home", "/c").ok).toBe(false);
     expect(judgeLoads([{ session_id: "s", file_path: seed, load_reason: "include" }, { session_id: "s", file_path: seed, load_reason: "compact" }], "home", "/c").ok).toBe(true);
   });
   it("no session in the log reads unverified", () => {
@@ -1378,7 +1378,7 @@ describe("the second cold reader's findings, each a red first", () => {
     const seed = join(REPO, declared(REPO).seed);
     const entries = [
       { session_id: "old", file_path: seed, load_reason: "include", cwd: REPO },
-      { session_id: "new", file_path: "/elsewhere/bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", load_reason: "include", cwd: REPO },
+      { session_id: "new", file_path: "/elsewhere/bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", load_reason: "include", cwd: REPO },
       { session_id: "old", file_path: join(REPO, "x/CLAUDE.md"), load_reason: "nested_traversal", cwd: REPO },
     ];
     const v = judgeLoads(entries, "repo", REPO, [seed]);

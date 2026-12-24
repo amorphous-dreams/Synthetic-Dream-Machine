@@ -15,7 +15,7 @@
 // anchors that made up the bulk (`AhuWidget`, `SigilWidget`,
 // `PranalaWidget` …) do not exist — those carriers name the `.tid` that declares each sigil and the
 // template cascade that renders it, and the ones naming a surface without a replacement were removed. What
-// remains sits in `bags/lararium/**/docs/` and `bags/lares/**/api/`: MCP tool names, Mu/Law-of-5s table
+// remains sits in `bags/lararium/**/docs/` and `bags/lararium/**/api/`: MCP tool names, Mu/Law-of-5s table
 // constants, and pono-layer types. `ABILITY_LADDER` sits here too, and its sibling appearance in
 // `mesh/causal-island.mem` promises a four-level gate that never existed.
 //

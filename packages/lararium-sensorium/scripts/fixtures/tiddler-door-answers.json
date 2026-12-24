@@ -237,21 +237,21 @@
     },
     {
       "tool": "get",
-      "cli": {"command": "get", "positional": ["title=Canon Note", "bag=lares"], "options": {}, "flags": {}},
-      "call": {"verb": "get", "params": {"title": "Canon Note", "bag": "lares"}},
+      "cli": {"command": "get", "positional": ["title=Canon Note", "bag=lararium"], "options": {}, "flags": {}},
+      "call": {"verb": "get", "params": {"title": "Canon Note", "bag": "lararium"}},
       "mcp": {
         "title": "Canon Note",
-        "bag": "lares"
+        "bag": "lararium"
       },
       "wire": {
         "verb": "tiddler-get",
         "args": {
-          "bag": "lares",
+          "bag": "lararium",
           "title": "Canon Note"
         }
       },
       "output": {
-        "bag": "lar:///ha.ka.ba/bags/lares",
+        "bag": "lar:///ha.ka.ba/bags/lararium",
         "title": "Canon Note",
         "tiddler": {
           "fields": {
@@ -260,7 +260,7 @@
           },
           "hash": "sha256-ee",
           "textHash": "sha256-ff",
-          "bag": "lar:///ha.ka.ba/bags/lares",
+          "bag": "lar:///ha.ka.ba/bags/lararium",
           "position": "plain"
         }
       }
@@ -727,7 +727,7 @@
         "working": "lar:///ha.ka.ba/wikis/daemon/working",
         "layers": [
           {
-            "bag": "lar:///ha.ka.ba/bags/lares",
+            "bag": "lar:///ha.ka.ba/bags/lararium",
             "mounted": "read-only",
             "read": true,
             "write": false

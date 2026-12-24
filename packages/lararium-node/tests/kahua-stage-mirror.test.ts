@@ -33,7 +33,7 @@ function rig(): { projector: Flushable; state: string; workspace: string; refusa
   base = mkdtempSync(join(tmpdir(), "lar-kahua-mirror-"));
   const state = join(base, "state"), workspace = join(base, "workspace");
   // The canon source holds every private plane's name as a dir, as a checkout that ever held one would.
-  for (const d of ["lares", "kahua", "daemon"]) mkdirSync(join(workspace, "bags", d), { recursive: true });
+  for (const d of ["lararium", "kahua", "daemon"]) mkdirSync(join(workspace, "bags", d), { recursive: true });
   mkdirSync(join(workspace, "wikis"), { recursive: true });
   const refusals: string[] = [];
   const roots = projectionRoots({ projectionRoot: state, canonBags: join(workspace, "bags") });
@@ -66,7 +66,7 @@ describe("the kahua stage projects under state", () => {
   test("CONTROL: nothing private appears under the workspace bags/ or wikis/", async () => {
     const { projector, workspace } = rig();
     await projector.flush(KAHUA_BAG, "lares-dev/notes/stage");
-    for (const d of ["lares", "kahua", "daemon"]) expect(readdirSync(join(workspace, "bags", d)), `workspace bags/${d}`).toEqual([]);
+    for (const d of ["lararium", "kahua", "daemon"]) expect(readdirSync(join(workspace, "bags", d)), `workspace bags/${d}`).toEqual([]);
     expect(readdirSync(join(workspace, "wikis"))).toEqual([]);
   });
 

@@ -254,7 +254,7 @@ describe("defect: bold/italic marks spanning a hard line break now close", () =>
 
 describe("against the live corpus", () => {
   test("the lar-uri spec projects whole", () => {
-    const src = readFileSync(join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/lar-uri.mem"), "utf8");
+    const src = readFileSync(join(REPO, "bags/lararium/ha.ka.ba/lares/api/pono/lar-uri.mem"), "utf8");
     const p = projectSubmission(src);
     expect(p.uri).toBe("lar:///ha.ka.ba/lares/api/pono/lar-uri");
     expect(p.check.startsWith("ni:///sha-256;")).toBe(true);
@@ -281,7 +281,7 @@ describe("against the live corpus", () => {
   });
 
   test("a second projection of the spec matches the first byte-for-byte", () => {
-    const src = readFileSync(join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/lar-uri.mem"), "utf8");
+    const src = readFileSync(join(REPO, "bags/lararium/ha.ka.ba/lares/api/pono/lar-uri.mem"), "utf8");
     expect(projectSubmission(src).markdown).toBe(projectSubmission(src).markdown);
   });
 });
@@ -406,7 +406,7 @@ uri-path = "ha.ka.ba/lares/api/pono/probe2"
     // "Proposed" names what the keys MEAN (docname `draft-fontany-lar-uri-scheme-00`, an unregistered
     // Internet-Draft name — ipr `trust200902` names the boilerplate an eventual submission would
     // carry) — not any uncertainty that the carrier's own toml meta holds them today.
-    const src = readFileSync(join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/lar-uri.mem"), "utf8");
+    const src = readFileSync(join(REPO, "bags/lararium/ha.ka.ba/lares/api/pono/lar-uri.mem"), "utf8");
     const p = projectSubmission(src, { profile: PROFILES["kramdown-rfc2629"] });
     expect(p.standalone).toBe(true);
     expect(p.markdown).toContain('docname: "draft-fontany-lar-uri-scheme-00"');
@@ -764,7 +764,7 @@ uri-path = "ha.ka.ba/lares/api/pono/target"
 <<^ code=\`&#x0004;\` to=\`?\`>>
 `;
 
-  // A REFERENCE meme, shaped exactly as Canon-Scribe's sibling work ships it (bags/lares/ha.ka.ba/
+  // A REFERENCE meme, shaped exactly as Canon-Scribe's sibling work ships it (bags/lararium/ha.ka.ba/
   // lares/ref/RFC-9498.mem): `reference-kind` top-level, citation fields under a nested `[reference]`
   // TOML table (`parseTaploFields` flattens it to `reference-<key>`). NOT RFC-2119/BCP 14 — an
   // ordinary informational reference, to prove detection reads meta, never a hardcoded path.

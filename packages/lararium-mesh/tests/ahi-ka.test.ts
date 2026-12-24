@@ -130,7 +130,7 @@ describe("realmPace — the realm's own clock, in rolls", () => {
 describe("the ahi kā parameters the canon quotes", () => {
   test("★ the carrier's quoted ratios match the constant it cites ★", () => {
     const carrier = readFileSync(
-      join(import.meta.dirname, "..", "..", "..", "bags", "lares", "ha.ka.ba", "lares", "docs", "pono",
+      join(import.meta.dirname, "..", "..", "..", "bags", "lararium", "ha.ka.ba", "lares", "docs", "pono",
            "scale-stories-basket-one.mem"), "utf8");
     // Read the numbers the carrier TEACHES, then hold them against the ones the code RUNS.
     const quoted = /AHI_KA_500YR = \{ ambientFloor: (\d+), warmRatio: ([\d.]+), coldRatio: ([\d.]+) \}/.exec(carrier);

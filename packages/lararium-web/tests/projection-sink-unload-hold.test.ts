@@ -20,9 +20,9 @@ function mount() {
   const sent: LarMsg_ControlEvent[] = [];
   sink.arm({ sendControlEvent: (_surface, ev) => { if (!sent.some((prior) => prior.eventId === ev.eventId)) sent.push(ev); } });
   const frame: LarSurfaceFrame = {
-    type: LAR_FRAME, wikiUri: "lar:///wiki/lares", cameraId: LAR_CAMERA_STORY, mountEpoch: 1,
+    type: LAR_FRAME, wikiUri: "lar:///wiki/lararium", cameraId: LAR_CAMERA_STORY, mountEpoch: 1,
     keys: [{ key: LAR_KEY_SURFACE, rev: 1, html: `<button class="go" data-lar-rid="5" data-lar-on="click" data-lar-cancel="click" data-lar-bubble="no">go</button>` }],
-    sensedRevision: {}, surface: "lares",
+    sensedRevision: {}, surface: "lararium",
   };
   expect(sink.apply(frame)).toBe("painted");
   teardowns.push(() => { sink.dispose(); host.remove(); });

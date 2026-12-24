@@ -25,7 +25,7 @@ import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
 import { TW5_CORE_DIR, TW5_CORE_SCRIPT_FILENAME } from "../../lararium-tw5/src/generated-tw5-version.js";
 
-/** `bags/lares` is system canon: the suite stands as a Kahu hand (a counted admission AND a sentinel membership). */
+/** `bags/lararium` is system canon: the suite stands as a Kahu hand (a counted admission AND a sentinel membership). */
 const KAHU = await kahuHand();
 
 const CORE = path.join(TW5_CORE_DIR, TW5_CORE_SCRIPT_FILENAME);
@@ -39,7 +39,7 @@ const coreBlobSkip = existsSync(CORE)
   ? false
   : `TW5 core blob absent at ${CORE} — run: pnpm --filter @lararium/tw5 build:tw5-vendor`;
 const URI  = "lar:///ha.ka.ba/lares/api/native/bundle";
-const BAG  = "lar:///ha.ka.ba/bags/lares";
+const BAG  = "lar:///ha.ka.ba/bags/lararium";
 const PACK = "ha.ka.ba/lares/api/native/bundle.json";      // the disk mirror-relative pack path
 const sha = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 

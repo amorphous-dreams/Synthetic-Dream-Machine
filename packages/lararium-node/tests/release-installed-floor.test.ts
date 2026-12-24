@@ -30,7 +30,7 @@ test("an installed package loads and restarts canon/plugins from its mirrored se
   const offering = await signFloorOffering({ seed: new Uint8Array(32).fill(47), blobs: plugins.map((p) => ({ id: p.id, version: "unknown", sha256: p.sha256,
     provenance: { source: "https://example.test", commit: "0".repeat(40), path: "plugin.json", licence: "MIT" } })) });
   const floor = cutFloor({ engine: computeEngineCid(sha256HexBytesSync(coreBlob)), plugins: offering.cid, bags: {
-    lares: { [PAGE]: { tiddler: { title: PAGE, text: "offline installed canon" } } },
+    ledger: { [PAGE]: { tiddler: { title: PAGE, text: "offline installed canon" } } },
     lararium: { [PLUGIN]: { tiddler: { title: PLUGIN, text: PLUGIN_TEXT, "plugin-type": "plugin" } } },
   } });
   const artifact = buildGenesisDoc({ actorSeed: "11".repeat(32), coreBlob, coreVersion: "1", plugins, floor: { ...floor, offering } });
@@ -50,7 +50,7 @@ test("an installed package loads and restarts canon/plugins from its mirrored se
       expect(cid).toBe(floor.manifestCid);
       const read = await resolveFloorWhole(cid!, async (c) => readVerifiedCasBlobFromFs(c, runtimeCas), { required: [PLUGIN] });
       expect(read).toHaveProperty("members");
-      for (const [slug, text] of [["lares", "offline installed canon"], ["lararium", PLUGIN_TEXT]]) {
+      for (const [slug, text] of [["ledger", "offline installed canon"], ["lararium", PLUGIN_TEXT]]) {
         const envelope = floor.bags[slug!]!.envelopes[0]!;
         expect(openFloorEnvelope(readVerifiedCasBlobFromFs(envelope.cid, runtimeCas)!, envelope.cid).tiddler.text).toBe(text);
       }

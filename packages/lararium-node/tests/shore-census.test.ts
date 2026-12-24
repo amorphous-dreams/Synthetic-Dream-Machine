@@ -24,7 +24,7 @@ import type { TW5Engine } from "@lararium/tw5";
 let root = "";
 afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); root = ""; } });
 
-const BAG = "lares";
+const BAG = "lararium";
 const OK = "lar:///ha.ka.ba/probe/census-lands";
 const FAILS = "lar:///ha.ka.ba/probe/census-throws";
 const HANGS = "lar:///ha.ka.ba/probe/census-waits";

@@ -145,7 +145,7 @@ describe("the book wires what stands (island.book.wires-what-stands)", () => {
     expect(book.spaceOf("kahu:default")).toBe("default");
   });
   it("THE VESSEL DERIVES A LABEL PER RECIPE: herm and kahu gain theirs; default, forge, the daemon slug and authored words do not", () => {
-    const derived = derivedIslandLabels(["lares", "herm", "forge", "default", "daemon", "kahu", "herm"], [...SHIPPED, rec("house", "lares")]);
+    const derived = derivedIslandLabels(["lararium", "herm", "forge", "default", "daemon", "kahu", "herm"], [...SHIPPED, rec("house", "lararium")]);
     expect(derived.map((r) => r.title)).toEqual([islandLabelTitle(WORN_OWNER, "herm"), islandLabelTitle(WORN_OWNER, "kahu")]);
     const book = islandBookOfRecords([...SHIPPED, ...derived]);
     expect([book.spaceOf("herm"), book.spaceOf("kahu"), book.spaceOf("worn:herm")]).toEqual(["herm", "kahu", "herm"]);

@@ -31,7 +31,6 @@ import {
   FLOOR_DOC_URI,
   LARARIUM_DOC_URI,
   CATALOG_DOC_URI,
-  LARES_DOC_URI,
   LARES_MEMETIC_WIKITEXT_PLUGIN_URI,
   LARES_LARARIUM_PLUGIN_URI,
   HOUSE_PLUGINS_PREFIX,
@@ -520,7 +519,7 @@ const isBaseSeed = (p: RegionEntry): boolean => p.kind === "base";
  * THE PLUGINS REGION — an OPERATOR'S OWN COLLECTION, layered on the required base.
  *
  * It folds neither the grammar nor the base seed: any operator offers their own plugins on top of the
- * required blobs and the lares/lararium bags, and doing so must overturn nothing anyone else stands on.
+ * required blobs and the lararium bag, and doing so must overturn nothing anyone else stands on.
  * A plugin added here moves THIS operator's plugin epoch and nothing further.
  */
 export function computePluginsCid(plugins: readonly RegionEntry[]): string {
@@ -573,7 +572,7 @@ export function regionEntriesOf(blobs: Readonly<Record<string, LarBlobEntry>> | 
  * every vessel shares can describe no plane belonging to one person. They describe themselves at founding,
  * where the knowledge lives.
  *
- * `readPolicy` LABELS WHAT GENESIS CARRIES, and no reader gates on it. For `lares` and `lararium` it names the floor every
+ * `readPolicy` LABELS WHAT GENESIS CARRIES, and no reader gates on it. For `lararium` it names the floor every
  * vessel holds (the record index the floor manifest keys by CID, public to every DreamNet user), never the live document: that
  * rests in the Kahu realm at contract (`landKahuRealm`, cap-tier.mem #/house-canon), and its read-cap rides the realm
  * registration's `readTier`, never this descriptor.
@@ -582,7 +581,6 @@ const ROOT_BAGS = [
   { bagId: FLOOR_DOC_URI,     label: "ha — runtime system island (Floor)",       readPolicy: "public",  writePolicy: "private" },
   { bagId: LARARIUM_DOC_URI,   label: "ha — memetic corpus (Lararium)",            readPolicy: "public",  writePolicy: "private" },
   { bagId: CATALOG_DOC_URI,    label: "ka — corpus discovery (Catalog)",            readPolicy: "public",  writePolicy: "private" },
-  { bagId: LARES_DOC_URI,      label: "ba — persona & doctrine (Lares)",            readPolicy: "public",  writePolicy: "private" },
 ] as const;
 
 // ---------------------------------------------------------------------------
@@ -688,11 +686,10 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
     };
   }
 
-  // SYSTEM wiki-recipes — the lares + lararium quine wikis, and the herm every install stands on, with a face or
+  // SYSTEM wiki-recipes — the lararium quine wiki, and the herm every install stands on, with a face or
   // with none, ride the oracle system plane, never the catalog registry (USER recipes mint into it).
   // The record spells the SAME cascade the mount lays (`recipeRecordFields` ⇆ `recipeFromRecord`):
-  // the lares wiki = oracle floor + its own canon; `writable-bag` = working. THE CANON FLOOR BY PLACE (`canonFloorOf`)
-  // stacks `lararium` in the herm/hearth wiki alone, so neither quine wiki names the other as a library.
+  // the lararium wiki = oracle floor + its own canon; `writable-bag` = working.
   const systemRecipe = (recipe: WikiRecipe) => {
     const title = recipeUri("floor", recipe.wikiSlug);
     tiddlers[title] = {
@@ -700,7 +697,6 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
       meta: { authority: "genesis" },
     };
   };
-  systemRecipe({ wikiSlug: "lares" });
   systemRecipe({ wikiSlug: "lararium" });
   systemRecipe({ wikiSlug: "herm" });
 

@@ -286,7 +286,7 @@ describe("RED wear flushes every shore before it turns the face", () => {
   const STRANDS: ShoreFlushReading = { whole: false, islands: [
     { island: "daemon", answered: true, written: [], writtenCount: 0, unwritten: [], unwrittenCount: 0, fileWrites: 0, drained: true },
     { island: "wiki:sdm", answered: true, written: [], writtenCount: 0, unwritten: [{ state: "failed", uri: "lar:///a.b.c/stuck", why: "its reconcile threw again on the retry" }] as never, unwrittenCount: 1, fileWrites: 0, drained: true },
-    { island: "wiki:lares", answered: false, why: "the island gave no answer within 15000ms" },
+    { island: "wiki:lararium", answered: false, why: "the island gave no answer within 15000ms" },
   ] };
 
   test("WF1 a wear that turns asks the whole-island flush while the old face still stands mounted, then turns, and its answer carries the reading", async () => {
@@ -307,7 +307,7 @@ describe("RED wear flushes every shore before it turns the face", () => {
     const a = await v.send({ op: "wear", face: 1 });
     expect(a).toMatchObject({ op: "wear", status: "error", refusal: { reason: "shore-unwritten", shore: STRANDS } });
     expect(String(a["errorMessage"])).toContain("lar:///a.b.c/stuck");
-    expect(String(a["errorMessage"])).toContain("wiki:lares");
+    expect(String(a["errorMessage"])).toContain("wiki:lararium");
     // The refusal names the face whose carrier stands stuck (the worn face's wiki holds it here), and the flush that writes it.
     expect(String(a["errorMessage"])).toMatch(/records unwritten on h0 \(/);
     expect(String(a["errorMessage"])).toContain("lares shore flush");

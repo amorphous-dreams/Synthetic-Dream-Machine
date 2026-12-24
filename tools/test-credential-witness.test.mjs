@@ -14,8 +14,8 @@ function repo(carrier, sources = true) {
     mkdirSync(join(root, src, ".."), { recursive: true });
     writeFileSync(join(root, src), sources ? `export const TEST_PASSPHRASE = "planted-route-passphrase";\n` : "// none here\n");
   }
-  mkdirSync(join(root, "bags/lares"), { recursive: true });
-  writeFileSync(join(root, "bags/lares/a.mem"), carrier);
+  mkdirSync(join(root, "bags/lararium"), { recursive: true });
+  writeFileSync(join(root, "bags/lararium/a.mem"), carrier);
   execFileSync("git", ["init", "-q", root]);
   execFileSync("git", ["-C", root, "add", "."]);
   return root;
@@ -27,7 +27,7 @@ test("literals parse off a source: the export and the passphrase field", () => {
 test("RED: a carrier that quotes a test credential names its line", () => {
   const out = run(repo("a line\nquotes planted-route-passphrase here\n"));
   assert.equal(out.code, 1);
-  assert.match(out.message, /bags\/lares\/a\.mem:2/);
+  assert.match(out.message, /bags\/lararium\/a\.mem:2/);
 });
 test("CONTROL: a clean carrier holds", () => {
   assert.equal(run(repo("names the route by its constant, TEST_PASSPHRASE\n")).code, 0);
