@@ -823,7 +823,7 @@ Two that run on a standing house, side by side:
 
 ```
 lares get title=lar:///ha.ka.ba/lares/api/pono/meme aperture=measure
-lares get title=lar://lararium/ha.ka.ba/lararium/mesh/lar-uris aperture=measure
+lares get title=herm:lar:///ha.ka.ba/lararium/mesh/lar-uris aperture=measure
 ```
 
 And each form read aloud:
@@ -943,6 +943,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aYyHarukIQ6IHZrMJAoDoPvSSDOnnf_hXu8Era4KghA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_giE2aDKOM6eRw6yOT9JK4PGR3xPaISllxRgkfyWeu4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

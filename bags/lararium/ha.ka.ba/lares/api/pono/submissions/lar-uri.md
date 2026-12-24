@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
-source-check: "ni:///sha-256;aYyHarukIQ6IHZrMJAoDoPvSSDOnnf_hXu8Era4KghA"
+source-check: "ni:///sha-256;_giE2aDKOM6eRw6yOT9JK4PGR3xPaISllxRgkfyWeu4"
 title: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -779,7 +779,7 @@ Two that run on a standing house, side by side:
 
 ```
 lares get title=lar:///ha.ka.ba/lares/api/pono/meme aperture=measure
-lares get title=lar://lararium/ha.ka.ba/lararium/mesh/lar-uris aperture=measure
+lares get title=herm:lar:///ha.ka.ba/lararium/mesh/lar-uris aperture=measure
 ```
 
 And each form read aloud:
