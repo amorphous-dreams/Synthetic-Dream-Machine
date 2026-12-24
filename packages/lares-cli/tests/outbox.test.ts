@@ -71,6 +71,66 @@ describe("a write rests whole, one file per write, idempotent by intent", () => 
 });
 
 describe("the pour: a landed entry burns, a refusal holds by name, a silent door keeps everything", () => {
+  it("a wiki that never answers does not stop another wiki's letter", async () => {
+    const letter = (wiki: string) => ({ kind: "call" as const, verb: "call", args: { verb: "put", params: { title: `lar://${wiki}/note`, text: wiki } } });
+    const stuck = enqueue(letter("lararium"), { hand: "cli", why: "w" }).entry;
+    const free = enqueue(letter("forge"), { hand: "cli", why: "w" }).entry;
+    let release!: () => void;
+    const wait = new Promise<void>((resolve) => { release = resolve; });
+    let sent = false;
+    let freeSent!: () => void;
+    const freeArrived = new Promise<void>((resolve) => { freeSent = resolve; });
+    const pouring = pour(async (entry) => {
+      if (entry.id === stuck.id) { await wait; return { state: "silent", message: "closed" }; }
+      sent = true;
+      freeSent();
+      return { state: "landed" };
+    });
+    try {
+      await Promise.race([freeArrived, new Promise<void>((resolve) => setTimeout(resolve, 2000))]);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(sent).toBe(true);
+      expect(listOutbox().map((entry) => entry.id)).not.toContain(free.id);
+    } finally { release(); await pouring; }
+  });
+
+  it("two hands keep one wiki in order while another hand pours a different wiki", async () => {
+    const letter = (title: string) => ({ kind: "call" as const, verb: "call", args: { verb: "put", params: { title, text: title } } });
+    const first = enqueue(letter("lar://forge/first"), { hand: "cli", why: "w" }).entry;
+    const next = enqueue(letter("lar://forge/next"), { hand: "cli", why: "w" }).entry;
+    let release!: () => void, started!: () => void;
+    const wait = new Promise<void>((resolve) => { release = resolve; });
+    const ready = new Promise<void>((resolve) => { started = resolve; });
+    const sent: string[] = [];
+    const send = async (entry: OutboxEntry): Promise<PourAnswer> => {
+      sent.push(entry.id);
+      if (entry.id === first.id) { started(); await wait; }
+      return { state: "landed" };
+    };
+    const one = pour(send);
+    await ready;
+    const other = enqueue(letter("lar://herm/other"), { hand: "cli", why: "w" }).entry;
+    try {
+      const report = await pour(send);
+      expect(report.landed).toContain(other.id);
+      expect(sent).toEqual([first.id, other.id]);
+    } finally { release(); await one; }
+    expect(sent).toEqual([first.id, other.id, next.id]);
+  });
+
+  it("lines with an addressed title and older recipe calls share that wiki's lock", async () => {
+    const first = enqueue({ kind: "line", argv: ["put", "title=lar://forge/note", "text=a"] }, { hand: "cli", why: "w" }).entry;
+    const next = enqueue({ kind: "call", verb: "call", args: { verb: "put", params: { title: "note", recipe: "forge", text: "b" } } }, { hand: "cli", why: "w" }).entry;
+    let release!: () => void, started!: () => void;
+    const wait = new Promise<void>((resolve) => { release = resolve; });
+    const ready = new Promise<void>((resolve) => { started = resolve; });
+    const sent: string[] = [];
+    const one = pour(async (entry) => { sent.push(entry.id); if (entry.id === first.id) { started(); await wait; } return { state: "landed" }; });
+    await ready;
+    try { await pour(async (entry) => { sent.push(entry.id); return { state: "landed" }; }); expect(sent).toEqual([first.id]); }
+    finally { release(); await one; }
+    expect(sent).toEqual([first.id, next.id]);
+  });
   it("keeps a caller's outcome message owed until it lands, without replaying the write", async () => {
     const target = "lar://forge/ha.ka.ba/shrine/spirit/owl/watch.house.waits";
     const entry = enqueue({ ...putIntent("message"), notify: target }, { hand: "mcp", why: "vessel-dark" }).entry;

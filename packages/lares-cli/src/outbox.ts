@@ -13,7 +13,7 @@
  * write queued twice rests as one entry. Each entry mints its request id once, at queue time, and every pour sends that id:
  * a pour whose answer went missing re-sends a retry of the same request, never a second write.
  *
- * ONE HAND POURS AT A TIME: a pour holds the kernel's flock in the outbox dir, and lists what rests once it holds it. A call
+ * ONE HAND PER WIKI: a pour holds that wiki's kernel flock, and lists what rests once it holds it. A call
  * still running its own entry marks it in flight (pid and start time), so no pour sends it under that hand's feet; a dead
  * hand's mark reads as none.
  *
@@ -33,7 +33,7 @@
  * call, and so the forge's dial-count wait too: a wake that rides the door through a vessel's restart starts a body whose first
  * `lares spirit om` is that next call.
  * A poured entry burns, and so does one whose act already stands (VOID ON REPLAY: the house answers a no-op, keyed on the
- * content it holds, so a write that landed before its answer went missing pours as nothing). A door still silent stops the pour and keeps everything. A write the house refuses (a base it moved
+ * content it holds, so a write that landed before its answer went missing pours as nothing). A door still silent stops its wiki's line. A write the house refuses (a base it moved
  * past, a conflict, any refusal by name) keeps its entry, marked HELD with the refusal, for a hand to read and burn or re-send.
  *
  * WHERE IT RESTS: `LARES_OUTBOX`, else the house root's run dir (`LAR_ROOT/run/outbox`,
@@ -44,6 +44,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { flockOn } from "./kernel-lock.js";
+import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 
 /** One write the house could not take, kept whole. */
 export type OutboxIntent =
@@ -305,12 +306,23 @@ export function owesPour(dir: string | null = outboxDir()): boolean {
   return listOutbox(dir).some(pourable);
 }
 
-/**
- * POUR THE OUTBOX through `send`, in the seat's count: a landed entry burns; an owed one keeps and pours again; a refusal holds
- * its entry with the refusal's words; a silent door stops the pour, every entry left resting. Held entries and entries a live
- * hand is sending are skipped. One hand pours at a time: the list reads under the outbox's flock. A process replaying a line
- * from the outbox (`LARES_OUTBOX_POURING`) pours nothing.
- */
+/** A call's title or a line's title= names its wiki; an older recipe names it when the title does not. Unreadable acts take the daemon line. */
+function wikiOf(entry: OutboxEntry): string {
+  const intent = entry.intent;
+  const args = intent.kind === "call" ? intent.args : Object.fromEntries(intent.argv.filter((word) => /^(title|recipe)=/.test(word)).map((word) => {
+    const at = word.indexOf("=");
+    return [word.slice(0, at), word.slice(at + 1)];
+  }));
+  const params = (args["params"] ?? args) as Record<string, unknown>;
+  const title = typeof params["title"] === "string" ? params["title"] : "";
+  const read = readQualifiedLar(title);
+  if (read.ok && read.lar.slug !== null) return read.lar.slug === "default" ? "default" : read.lar.slug;
+  if (read.ok && read.lar.owner !== null) return read.lar.owner;
+  const recipe = params["recipe"];
+  return typeof recipe === "string" && recipe.trim() ? recipe.trim() : "default";
+}
+
+/** Each wiki pours in count order under its own kernel lock; different wikis pour concurrently. */
 export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, opts: { readonly dir?: string | null; readonly env?: NodeJS.ProcessEnv } = {}): Promise<PourReport> {
   const dir = opts.dir === undefined ? outboxDir(opts.env) : opts.dir;
   const landed: string[] = [];
@@ -320,12 +332,24 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
   let silent: string | null = null;
   const report = (): PourReport => ({ landed, voided, held, owed, silent, resting: listOutbox(dir).length });
   if ((opts.env ?? process.env)[POURING_ENV] === "1" || dir === null || !owesPour(dir)) return report();
-  // Where no `flock` answers (a host without it), the pour runs unlocked: each entry's one request id still joins a second send.
-  const release = await flockOn(join(dir, ".pour.lock"), true, "outbox-pour");
-  try {
-    const pending = listOutbox(dir);
-    const scheduled = new Set(pending.map((entry) => entry.id));
-    for (const listed of pending) {
+  const pending = listOutbox(dir);
+  const scheduled = new Set(pending.map((entry) => entry.id));
+  const lines = new Map<string, OutboxEntry[]>();
+  for (const entry of pending) {
+    const wiki = wikiOf(entry);
+    const line = lines.get(wiki) ?? [];
+    line.push(entry);
+    lines.set(wiki, line);
+  }
+  const workers: Promise<void>[] = [];
+  const run = async (wiki: string, line: OutboxEntry[]): Promise<void> => {
+    const lock = createHash("sha256").update(wiki).digest("hex");
+    const release = await flockOn(join(dir, `.pour-${lock}.lock`), false, "outbox-pour");
+    if (release === null) return;
+    try {
+    // Another hand may have completed work before this lock opened.
+    line.splice(0, line.length, ...listOutbox(dir).filter((entry) => wikiOf(entry) === wiki));
+    for (const listed of line) {
       // Read again at its turn: its own caller may have settled or claimed it since the list.
       const entry = readEntry(dir, listed.id);
       if (entry === null || !pourable(entry)) continue;
@@ -341,7 +365,13 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
           stream: `outbox-${entry.id}`, from: "lar:///ha.ka.ba/shrine/sprite/iris/outbox", to: entry.intent.notify,
           note: `outbox ${entry.id}: ${outcome}`,
         }, surface: "mcp" } }, { hand: "outbox", why: "outcome-message", dir }).entry;
-        if (!scheduled.has(receipt.id)) { scheduled.add(receipt.id); pending.push(receipt); }
+        if (!scheduled.has(receipt.id)) {
+          scheduled.add(receipt.id);
+          const receiptWiki = wikiOf(receipt);
+          const target = lines.get(receiptWiki);
+          if (target !== undefined) target.push(receipt);
+          else { const next = [receipt]; lines.set(receiptWiki, next); workers.push(run(receiptWiki, next)); }
+        }
       }
       if (answer.state === "landed") { burn(entry.id, dir); holdSuperseded(entry, dir); landed.push(entry.id); continue; }
       if (answer.state === "void") { burn(entry.id, dir); voided.push(entry.id); continue; }
@@ -355,7 +385,13 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
       writeEntry(dir, { ...entry, held: answer.message });
       held.push({ id: entry.id, message: answer.message });
     }
-  } finally { await release?.(); }
+    } finally {
+      if (lines.get(wiki) === line) lines.delete(wiki);
+      await release();
+    }
+  };
+  for (const [wiki, line] of lines) workers.push(run(wiki, line));
+  for (let i = 0; i < workers.length; i++) await workers[i];
   return report();
 }
 
