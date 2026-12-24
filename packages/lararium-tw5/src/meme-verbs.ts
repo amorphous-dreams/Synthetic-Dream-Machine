@@ -323,7 +323,7 @@ export function readContainer(args: Readonly<Record<string, unknown>>, _verb: st
 /**
  * THE LAYER BELONGS TO THE WIKI: a bag named beside a recipe stands only where that wiki's own stack holds it (its expanded
  * recipe, or a layer its engine mounts). A bag the stack lacks refuses `wiki-layer-unstacked`, moves nothing, and names the
- * wikis whose recipes stack it, so the caller names one of them.
+ * wikis whose recipes stack it and the layers this wiki stacks, so the caller names one of them.
  */
 export async function refuseUnstackedLayer(opts: Pick<MemeVerbOptions, "composite" | "recipeOf" | "recipesStacking" | "faceLane">, target: { readonly recipe: string | null; readonly bag: string | null }, verb: string): Promise<void> {
   if (target.recipe === null || target.bag === null) return;
@@ -334,10 +334,11 @@ export async function refuseUnstackedLayer(opts: Pick<MemeVerbOptions, "composit
   const slug = target.recipe === "default" ? DAEMON_WIKI_SLUG : target.recipe;
   if (opts.composite.storeForBag(bag)) return;
   const rec = await opts.recipeOf?.(slug);
-  if (rec && expandRecipe(recipeFromRecord(rec, slug)).includes(bag)) return;
+  const stack = rec ? expandRecipe(recipeFromRecord(rec, slug)) : [];
+  if (stack.includes(bag)) return;
   const others = ((await opts.recipesStacking?.(bag)) ?? []).filter((s) => s !== slug);
   const named = others.length > 0 ? `the wikis whose recipes stack it: ${others.map((s) => `lar://${s}/`).join(" · ")}` : "no wiki's recipe stacks it that this face reads";
-  throw new VerbRefusal("wiki-layer-unstacked", `wiki-layer-unstacked: ${verb} wiki "${target.recipe}" holds no layer "${bag}" in its stack; ${named}. Nothing moved.`);
+  throw new VerbRefusal("wiki-layer-unstacked", `wiki-layer-unstacked: ${verb} wiki "${target.recipe}" holds no layer "${bag}" in its stack; ${named}.${stack.length > 0 ? ` This wiki stacks: ${stack.join(" · ")}.` : ""} Nothing moved.`);
 }
 
 /** A bag's own store, by the three reaches in order: a mounted layer (writable for a put), an
