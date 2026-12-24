@@ -1917,7 +1917,7 @@ async function prepareNodeBootOn(
       // A WIKI ISLAND NEVER RECEIVES ANOTHER WIKI'S LAYER, THE DAEMON DOCUMENT OR A FACE'S PLANES: its replica holds what it
       // receives, so the vessel withholds every document its mount does not name.
       const islandMount = wsSocket ? null : wikiIslands.mountOf(peerId);
-      if (islandMount !== null && documentId !== undefined && wikiIslandWithholds(islandMount, vesselDocBagOf(String(documentId)))) return false;
+      if (islandMount !== null && documentId !== undefined && wikiIslandWithholds(islandMount, vesselDocBagOf(String(documentId)), String(documentId))) return false;
       // OUTER peer-admission gate (unchanged): a WS peer whose session no face gate opened is not in
       // `peerIdentifierMap` → deny; an in-process island peer (no WS socket) is a house member → admit.
       if (wsSocket && !peerIdentifierMap.has(peerId)) return false;

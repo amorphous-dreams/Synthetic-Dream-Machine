@@ -23,6 +23,8 @@ import { documentIdOfUrl } from "./document-id.js";
 export interface WikiIslandMount {
   readonly slug: string;
   readonly bags: readonly string[];
+  /** A HAT'S ISLAND names the slot documents that hat owns: every hat holds a wiki of this name, so a layer's name alone tells no two apart. */
+  readonly own?: ReadonlySet<string>;
 }
 
 /** The wiki and slot kind a bag id names (`wikis/<slug>/<kind>`), or null for any other bag. */
@@ -37,9 +39,11 @@ export function wikiSlotOf(bagId: string): { readonly slug: string; readonly kin
 }
 
 /** Does the vessel withhold a document it files under `bagId` (null: under no bag) from the wiki island serving `mount`? */
-export function wikiIslandWithholds(mount: WikiIslandMount, bagId: string | null): boolean {
-  if (bagId === null || mount.bags.includes(bagId)) return false;
+export function wikiIslandWithholds(mount: WikiIslandMount, bagId: string | null, documentId: string): boolean {
+  if (bagId === null) return false;
   const slot = wikiSlotOf(bagId);
+  if (slot !== null && slot.slug === mount.slug && mount.own !== undefined) return !mount.own.has(documentId);
+  if (mount.bags.includes(bagId)) return false;
   if (slot !== null) return slot.slug !== mount.slug;
   return bagId === DAEMON_BAG_ID || isFaceScopedBag(bagId);
 }
