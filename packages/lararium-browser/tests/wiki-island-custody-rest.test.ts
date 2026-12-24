@@ -10,8 +10,11 @@
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed (V2)
  */
-import { describe, expect, test } from "vitest";
-import { generateAutomergeUrl, parseAutomergeUrl } from "@automerge/automerge-repo";
+import { describe, expect, test, vi } from "vitest";
+import { Repo, generateAutomergeUrl, parseAutomergeUrl, type AutomergeUrl, type PeerId } from "@automerge/automerge-repo";
+import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
+import { attachMessageChannelSync, islandAsksFirst, islandPeersOf } from "@lararium/mesh/island-repo-door";
+import type { AsksFirstFn } from "@lararium/mesh/federation-gate";
 import { vesselDocBags, wikiIslandReach } from "@lararium/mesh/wiki-island-reach";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { browserShareConfig } from "../src/open-browser-vessel.js";
@@ -45,6 +48,25 @@ describe("a wiki island holds no custody document", () => {
       expect(await reads("daemon"), "CONTROL").toEqual([true, true, true]);
       expect((await reads("relay")).slice(0, 2), "a relay peer reads its own lane").toEqual([false, false]);
     }
+  });
+
+  test("W3 — RED: a worker receives the document it asks for and no other; CONTROL: one made later still answers its ask", async () => {
+    let asks: AsksFirstFn = () => false;
+    let houses: { has(id: string): boolean } = new Set<string>();
+    const vessel = new Repo({ network: [], peerId: "vessel" as PeerId, shareConfig: browserShareConfig(new Set(), () => null, null, undefined, { has: (p) => houses.has(p), asksFirst: (p, d) => asks(p, d) }) });
+    houses = islandPeersOf(vessel);
+    asks = islandAsksFirst(vessel);
+    const docs = [1, 2, 3].map((n) => vessel.create({ n })), { port1, port2 } = new MessageChannel();
+    attachMessageChannelSync(vessel, port1 as never, () => {});
+    const worker = new Repo({ network: [new MessageChannelNetworkAdapter(port2 as never)], peerId: "worker" as PeerId });
+    const read = async (url: AutomergeUrl) => (await worker.find<{ n: number }>(url)).doc()?.n;
+    expect(await read(docs[0]!.url)).toBe(1);
+    const late = vessel.create({ n: 4 });
+    expect(await read(late.url)).toBe(4);
+    docs[0]!.change((d) => { d.n = 5; });
+    await vi.waitFor(async () => expect(await read(docs[0]!.url), "an edit still flows once asked").toBe(5));
+    expect(Object.keys(worker.handles).sort()).toEqual([docs[0]!, late].map((h) => String(h.documentId)).sort());
+    await Promise.all([vessel.shutdown(), worker.shutdown()]);
   });
 
   test("W4 — the pool marks every island it attaches a wiki island, and both vessels' verdicts read the mark", () => {
