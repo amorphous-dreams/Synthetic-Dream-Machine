@@ -63,6 +63,12 @@ export interface PronaosMount {
   dispose(): void;
 }
 
+/** The read face's mount: it can take another prepared projection while it stands. */
+export interface PronaosReadMount extends PronaosMount {
+  /** Serve another prepared projection from the next request on; a projection that fails its own check leaves the last serving. */
+  swap(projection: PronaosProjection): void;
+}
+
 const INDEX_ROUTE = "/";
 const ASSET_ROUTE = /^\/assets\/([A-Za-z0-9._-]+)$/;
 const MANIFEST_ROUTE = "/manifest.webmanifest";
@@ -433,8 +439,8 @@ export function mountPronaosReadFace(
   projection: PronaosProjection,
   dispatcher?: HttpFaceDispatcher,
   arrival?: ArrivalOptions,
-): PronaosMount {
-  const onRequest = pronaosRequestHandler(projection, arrival);
+): PronaosReadMount {
+  let onRequest = pronaosRequestHandler(projection, arrival);
   const listener = (req: IncomingMessage, res: ServerResponse): void => {
     void onRequest(req, res);
   };
@@ -452,5 +458,9 @@ export function mountPronaosReadFace(
     handle: listener,
   });
   if (!unregister) httpServer.on("request", listener);
-  return { dispose: () => unregister ? unregister() : httpServer.off("request", listener) };
+  return {
+    // The handler builds whole (its check, its descriptor, its pack) before the swap, so a refused projection changes nothing.
+    swap: (next) => { onRequest = pronaosRequestHandler(next, arrival); },
+    dispose: () => unregister ? unregister() : httpServer.off("request", listener),
+  };
 }
