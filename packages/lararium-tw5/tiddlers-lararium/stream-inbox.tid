@@ -38,7 +38,7 @@ send
 <div class="lar-stream-compose">
 <p><$edit-text tiddler="$:/state/lares/compose/new" field="to" tag="input" placeholder="to (a pet)"/>&#32;<$edit-text tiddler="$:/state/lares/compose/new" field="about" tag="input" placeholder="about (a title)"/></p>
 <p><$edit-text tiddler="$:/state/lares/compose/new" field="note" tag="input" placeholder="words"/>&#32;<$transclude $variable="send" draft="$:/state/lares/compose/new"/></p>
-<$list filter="[[$:/state/lares/call/$:/state/lares/compose/new]is[tiddler]]" variable="_"><p class={{{ [[$:/state/lares/call/$:/state/lares/compose/new]get[band]addprefix[lar-call-card lar-call-band-]] }}}><$text text={{{ [[$:/state/lares/call/$:/state/lares/compose/new]get[band]] }}}/>&#32;<$text text={{{ [[$:/state/lares/call/$:/state/lares/compose/new]get[refused]] }}}/></p></$list>
+<$transclude $variable="lares-call-card" result="$:/state/lares/call/$:/state/lares/compose/new"/>
 </div>
 </$list>
 </$let>
