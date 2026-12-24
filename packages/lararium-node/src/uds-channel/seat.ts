@@ -41,13 +41,15 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
   /**
    * A DOOR CALL THAT RAN LONG SAYS WHERE ITS TIME WENT, one line: the span from this seat's read of the line to its admitted
    * arbitration (the peer reading, the target, the digest, the ring and entry reads), and the span on the island until the
-   * outcome landed. Monotonic readings (`performance.now()`), an annotation alone: no reading here admits, refuses or ends
+   * outcome landed. A `call` names the word it carries, so the log says which act fills a queue. Monotonic readings (`performance.now()`), an annotation alone: no reading here admits, refuses or ends
    * anything, and a call under {@link SLOW_DOOR_CALL_MS} says nothing.
    */
-  const noteSlowCall = (verb: string, requestId: string, readAt: number, admittedAt: number): void => {
+  const noteSlowCall = (inv: Invocation, requestId: string, readAt: number, admittedAt: number): void => {
     const landedAt = performance.now();
     if (landedAt - readAt < SLOW_DOOR_CALL_MS) return;
-    log(`slow door call "${verb}" (request ${requestId}): ${Math.round(admittedAt - readAt)} ms from the read to the dispatch, ${Math.round(landedAt - admittedAt)} ms on the island until its outcome landed`);
+    const carried = inv.verb === "call" ? inv.args?.["verb"] : undefined;
+    const word = typeof carried === "string" ? `${inv.verb} ${carried.trim().replace(/\s+/g, " ").slice(0, 60)}` : inv.verb;
+    log(`slow door call "${word}" (request ${requestId}): ${Math.round(admittedAt - readAt)} ms from the read to the dispatch, ${Math.round(landedAt - admittedAt)} ms on the island until its outcome landed`);
   };
   /**
    * A SESSION ACT THAT RAN LONG SAYS WHERE ITS TIME WENT, the same annotation as a door call's: its whole span, and each step it
@@ -943,7 +945,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         withdrawOnHangUp(running, inv, requestId);
         releaseWhenSettled(running);
         running.then((outcome) => {
-          noteSlowCall(inv.verb, requestId, readAt, admittedAt);
+          noteSlowCall(inv, requestId, readAt, admittedAt);
           if (read) {
             // EVIDENCE BACKS THE DECLARATION: a read's change report comes back empty. One that names a document wrote
             // after all, and the island landed its verdict entry after the fact.
