@@ -88,6 +88,15 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
     at.wiki.addTiddler({ ...takes, text, "$origin-bag": DAEMON });
   };
 
+  test("a button reads and writes the wiki it stands in", async () => {
+    await both();
+    shelf.wiki.addTiddler({ title: "Press", text: "on the shelf" });
+    const press = (verb: string, params: Record<string, unknown>) => r.ask({ verb, params, surface: "tw5", here: "shelf" });
+    expect(await press("get", { title: "Press" })).toMatchObject({ recipe: "shelf", tiddler: { fields: { text: "on the shelf" } } });
+    await press("put", { title: "Pressed", text: "x", create: "true" });
+    expect([shelf.text("Pressed"), r.stands("Pressed")]).toEqual(["x", false]);
+  });
+
   test("the wiki the address names shapes it, and no other", async () => {
     await both();
     stamp(shelf);
