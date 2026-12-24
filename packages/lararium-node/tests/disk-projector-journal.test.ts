@@ -68,9 +68,9 @@ describe("a projector over a journal names each bag it lays", () => {
     }) as unknown as Flushing;
     const first = journal.waitFor((e) => e.kind === "bag-projected");
     await projector.flush("lararium", "lar:///ha.ka.ba/lares/api/absent");
-    await projector.flush("lararium", "lar:///ha.ka.ba/lararium/api/note");
+    await projector.flush("sdm", "lar:///ha.ka.ba/lararium/api/note");
     const e = await first;
-    expect(e.data).toEqual({ bagId: "lararium", path: other });
+    expect(e.data).toEqual({ bagId: "sdm", path: other });
     expect(filesUnder(root)).toBe(0);
   });
 });

@@ -220,7 +220,7 @@ describe("W2g — the cookie leaves a checkout's tree as it stood", () => {
     const silent = Object.assign(new EventEmitter(), { close() {} }) as unknown as import("node:fs").FSWatcher;
     const stop = new AbortController();
     const probe = wc.cookieSelfTest(bags, silent, stop.signal, () => silent);
-    expect(readdirSync(bags), "no folder stands while the test waits").toEqual(["lares"]);
+    expect(readdirSync(bags), "no folder stands while the test waits").toEqual(["lararium"]);
     await settle(50);
     expect(git("status", "--porcelain")).toBe("");
     stop.abort();

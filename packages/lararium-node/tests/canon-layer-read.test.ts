@@ -58,7 +58,8 @@ describe("canon-layer", () => {
     try {
       expect((await r.ask({ bag: CANON, titles: [], heads: r.canon.headsNow() })).holds).toBe(true);
       expect((await r.ask({ bag: CANON, titles: [], heads: ["f".repeat(64)] })).holds).toBe(false);
-      expect((await r.ask({ bag: bagUri("lararium") })).tiddlers).toBeNull();
+      const bare = makeCanonLayerReactor(new CompositeStore());   // house canon, and this island mounts no layer for it
+      expect(((await bare({ bag: CANON }, {} as never)) as unknown as CanonLayerAnswer).tiddlers).toBeNull();
       expect((await r.ask({ bag: WORKING })).tiddlers).toBeNull();   // mounted, and still no canon
     } finally { await r.repo.shutdown(); }
   });
