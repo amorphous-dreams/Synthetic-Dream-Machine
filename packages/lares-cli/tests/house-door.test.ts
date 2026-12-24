@@ -68,8 +68,8 @@ function standDaemon(at: string, waking = false): Promise<void> {
       buf += chunk;
       const nl = buf.indexOf("\n");
       if (nl === -1) return;
-      const line = JSON.parse(buf.slice(0, nl)) as { requestId: string; verb: string; seat?: string; requestedBy: string };
-      h.calls.push({ verb: line.verb, by: line.requestedBy });
+      const line = JSON.parse(buf.slice(0, nl)) as { requestId: string; verb: string; seat?: string; requestedBy: string; early?: boolean };
+      h.calls.push({ verb: line.verb, by: line.requestedBy, ...(line.early === true ? { early: true } : {}) });
       sock.write(`${JSON.stringify({ status: "ok", requestId: line.requestId, results: { heard: line.verb, seat: line.seat ?? null } })}\n`);
     });
   });
@@ -135,6 +135,25 @@ describe("one house, one engine, one door", () => {
     const r = await seatHouseDoor({ argv: ["get", "title=x"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("cid"), relay: () => relayFor(root) });
     expect(r).toEqual({ refused: expect.stringMatching(/^lares get: door-silent: the house \(house-x\) wakes/), dark: true });
     expect(h.calls).toEqual([]);
+  });
+
+  it("while the house wakes, a herm get knocks on the early door where its sign stands; every other line still refuses", async () => {
+    root = mkdtempSync(join(tmpdir(), "door-root-"));
+    const at = rendezvousOf(root);
+    await standDaemon(at, true);
+    const knock = (argv: string[]) => seatHouseDoor({ argv, composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("cid"), relay: () => relayFor(root) });
+    const wakes = { refused: expect.stringMatching(/door-silent: the house \(house-x\) wakes/), dark: true };
+    const herm = ["get", "title=lar://herm/ha.ka.ba/x"];
+    expect(await knock(herm)).toEqual(wakes);   // no sign yet: the herm stands not
+    writeFileSync(at.replace(/\.sock$/, ".early"), "");
+    for (const argv of [["put", "title=lar://herm/ha.ka.ba/x"], ["get", "title=x"], ["get", "title=lar://herm/ha.ka.ba/x", "face=1"], ["get", "filter=[all[]]"], []]) {
+      expect(await knock(argv)).toEqual(wakes);
+    }
+    expect(h.calls).toEqual([]);
+    expect(await knock(herm)).toEqual({ seated: true });
+    await invokeLocal("call", { verb: "get" }, "0xabc", { dataDir: "/nowhere/on/this/host", env: {} });
+    expect(h.calls).toEqual([{ verb: "call", by: "0xabc", early: true }]);
+    rmSync(at.replace(/\.sock$/, ".early"), { force: true });
   });
 
   it("seats the door where the probe reaches the daemon, its hello naming the place; no house root moves", async () => {

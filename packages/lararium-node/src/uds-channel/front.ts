@@ -5,6 +5,7 @@
  * Heleuma ha: see lararium/mesh/uds-channel-front.
  */
 
+import { rmSync, writeFileSync } from "node:fs";
 import type { Socket } from "node:net";
 import { callStepOf } from "@lararium/mesh/call-touches";
 import { PARK_LIMIT, type StoreClaim } from "../owned-store.js";
@@ -21,6 +22,10 @@ export function serveUdsFront(a: {
   let seat: UdsSeat | null = null;
   let early: UdsEarlyDoor | null = null;
   let stopped = false;
+  // THE EARLY SIGN stands beside the socket while the early door does, so a relay knows a waking house answers a herm read.
+  const sign = `${a.claim.socketPath.replace(/\.sock$/, "")}.early`;
+  const liftSign = (): void => { try { rmSync(sign, { force: true }); } catch { /* the sign stays; its callers meet a refusal */ } };
+  liftSign();
   const refusal = (sock: Socket) => {
     try { sock.end(JSON.stringify({ status: "error", errorMessage: "vessel-composing: the vessel recomposes — run again", refusal: { reason: "recomposing" } }) + "\n"); } catch { /* gone */ }
   };
@@ -47,6 +52,12 @@ export function serveUdsFront(a: {
   const settle = (parsed: unknown, sock: Socket): void => {
     if (stopped) return refusal(sock);
     if (seat) return seat.handle(parsed, sock);
+    // AN EARLY CALLER NEVER PARKS: its line carries `early`, and it hears an answer or this refusal at once.
+    const ask = parsed as { early?: unknown; requestId?: unknown } | null;
+    if (ask?.early === true) {
+      try { sock.end(JSON.stringify({ status: "error", requestId: ask.requestId, errorMessage: "vessel-waking: the house wakes and its early door holds no answer for this ask — run again once it stands", refusal: { reason: "vessel-waking" } }) + "\n"); } catch { /* gone */ }
+      return;
+    }
     const entry: Held = { parsed, sock, onClose: () => {
       const i = held.indexOf(entry);
       if (i !== -1) held.splice(i, 1);
@@ -166,6 +177,7 @@ export function serveUdsFront(a: {
       if (seat) throw new Error("UDS front already has a seat");
       seat = next;
       early = null;   // the early door steps aside for good: the seat answers every frame from here
+      liftSign();
       for (const entry of held.splice(0)) {
         entry.sock.off("close", entry.onClose);
         if (!entry.sock.destroyed) next.handle(entry.parsed, entry.sock);
@@ -174,12 +186,13 @@ export function serveUdsFront(a: {
     early: (door) => {
       if (stopped || seat) return () => {};
       early = door;
+      try { writeFileSync(sign, ""); } catch { /* no sign: a relay reads the house as waking and refuses */ }
       // A CALLER WHO CAME AHEAD OF THE DOOR waits in the park: the door sees each one now, in arrival order.
       for (const entry of held.splice(0)) {
         entry.sock.off("close", entry.onClose);
         offer(entry.parsed, entry.sock);
       }
-      return () => { if (early === door) early = null; };
+      return () => { if (early === door) { early = null; liftSign(); } };
     },
     detach: async () => {
       const old = seat;
@@ -189,6 +202,7 @@ export function serveUdsFront(a: {
     close: async () => {
       if (stopped) return;
       stopped = true;
+      liftSign();
       const closing = seat?.close();
       seat = null;
       for (const entry of held.splice(0)) {

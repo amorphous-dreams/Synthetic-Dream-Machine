@@ -28,7 +28,9 @@ import { udsSocketPresent } from "./local-connector.js";
 import { vesselDid } from "./env.js";
 import { runVerb } from "./verb-call.js";
 import type { SubmitResult } from "./verb-result.js";
-import { relayReached, relaySocket, seatDial, seatRelay, RELAY_SOURCE, RELAY_WAKING, type RelaySocket, type RelaySpawn } from "./vessel-dial.js";
+import { hermTakes } from "@lararium/mesh/wiki-recipe";
+import { parseArgs, splitCall } from "./parse-args.js";
+import { relayReached, relaySocket, seatDial, seatRelay, earlySpawn, RELAY_SOURCE, RELAY_WAKING, RELAY_WAKING_EARLY, type RelaySocket, type RelaySpawn } from "./vessel-dial.js";
 
 /** The names the relay hands into the vessel by `-e NAME`: display, debug and the seat marks the door reads. */
 export const RELAY_ENV: readonly string[] = ["NO_COLOR", "TERM", "COLORTERM", "LARES_DEBUG", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SUMMONED"];
@@ -109,6 +111,15 @@ export function relayFault(stderr: string): { readonly fault: string; readonly s
   };
 }
 
+/** True where a line asks what a waking house's early door takes: a `get` of a herm page, by the door's own test. */
+function knocksEarly(argv: readonly string[]): boolean {
+  try {
+    const given = parseArgs(argv);
+    const line = splitCall([given.command ?? "", ...given.positional]);
+    return line.words.length === 1 && hermTakes(line.words[0], line.params);
+  } catch { return false; }
+}
+
 /** The ports a door reading takes; a test plants its own relay. */
 export interface DoorPorts {
   readonly run?: typeof spawnSync;
@@ -134,18 +145,25 @@ export async function openDoor(input: DoorInput, ports: DoorPorts = {}): Promise
   }
   const container = runningVessel(project, ports.run);
   if (container === null) return { refused: `${verb}: no-vessel: no container of the house (${project}) runs, so no door answers; cure: \`lares up\``, dark: true };
-  const how = (ports.relay ?? relaySpawnFor)(container, input.env);
-  let said = "";
-  let ended: () => void = () => undefined;
-  const heard = new Promise<void>((resolve) => { ended = resolve; });
-  const probe = relaySocket(how, (stderr) => { said = stderr; ended(); });
-  if (!(await relayReached(probe))) {
+  const knock = async (how: RelaySpawn): Promise<{ readonly door: OpenDoor } | { readonly said: string }> => {
+    let said = "";
+    let ended: () => void = () => undefined;
+    const heard = new Promise<void>((resolve) => { ended = resolve; });
+    const probe = relaySocket(how, (stderr) => { said = stderr; ended(); });
+    if (await relayReached(probe)) return { door: { how, probe } };
     await heard;
-    const { fault, standing } = relayFault(said);
-    if (fault === RELAY_WAKING) return { refused: `${verb}: door-silent: the house (${project}) wakes and takes no call yet; a waking runs about two minutes; cure: run the line again then`, dark: true };
+    return { said };
+  };
+  const how = (ports.relay ?? relaySpawnFor)(container, input.env);
+  let got = await knock(how);
+  // A WAKING HOUSE STILL READS ITS HERM (lar:///front.asks-the.herm-first): that one line knocks again on the early door.
+  if ("said" in got && relayFault(got.said).fault === RELAY_WAKING_EARLY && knocksEarly(input.argv)) got = await knock(earlySpawn(how));
+  if ("said" in got) {
+    const { fault, standing } = relayFault(got.said);
+    if (fault === RELAY_WAKING || fault === RELAY_WAKING_EARLY) return { refused: `${verb}: door-silent: the house (${project}) wakes and takes no call yet; a waking runs about two minutes; cure: run the line again then`, dark: true };
     return { refused: `${verb}: door-silent: the vessel (${project}) runs and its socket answers nothing (${fault}); the daemon's standing: ${standing}; cure: \`lares vessel stand\``, dark: true };
   }
-  return { door: { how, probe } };
+  return got;
 }
 
 // ── the process's one door ─────────────────────────────────────────────────────────────────────

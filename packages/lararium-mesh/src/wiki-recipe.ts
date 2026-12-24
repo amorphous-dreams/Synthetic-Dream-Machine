@@ -53,6 +53,7 @@ import { bagStackFromRec } from "./bag-stack-from-rec.js";
 import { requireLarDid, type LarDid } from "./lar-did.js";
 import { TW5_DOCS_SLUG, TW5_DEV_SLUG } from "./tw5-docs-name.js";
 import { houseCanonIsHousehold } from "./kahu-canon-reach.js";
+import { readQualifiedLar } from "./realm-prefix.js";
 
 /** A slot URI in the lar:///ha.ka.ba/{bags,wikis}/@<name> namespace. */
 export type SlotUri = string;
@@ -684,4 +685,20 @@ export interface WikiMountSpec {
   /** `standing`: a read woke this wiki, so its slot grants name only the layers that already stood. Absent: a person's opening
    *  or a write asked for it, and every layer the face may hold was minted. */
   slots?: "standing";
+}
+
+/** Words that ask past the herm's early door: a face, a seat's ordinal, another's standing, or a filter. */
+export const HERM_EARLY_BARS = ["face", "ordinal", "as", "filter"] as const;
+
+/**
+ * WHAT THE HERM'S EARLY DOOR TAKES (lar:///front.asks-the.herm-first): a `get` of a herm page that names none of
+ * {@link HERM_EARLY_BARS}. The door and the terminal that knocks on it read this one test.
+ */
+export function hermTakes(verb: unknown, params: Readonly<Record<string, unknown>>): boolean {
+  if (verb !== "get" || HERM_EARLY_BARS.some((word) => params[word] !== undefined)) return false;
+  const title = params["title"];
+  const read = typeof title === "string" ? readQualifiedLar(title) : null;
+  if (!read?.ok || read.lar.who !== null) return false;
+  const { owner, slug } = read.lar;
+  return owner === null ? slug === HERM_WIKI_SLUG : owner === HERM_WIKI_SLUG && (slug === null || slug === HERM_WIKI_SLUG);
 }

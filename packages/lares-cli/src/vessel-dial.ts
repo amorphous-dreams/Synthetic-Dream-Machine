@@ -30,10 +30,16 @@ export type Dial = (path: string) => RendezvousSocket;
 let seated: Dial | null = null;
 /** The place the seated door named in its hello (`0x` + verifying key), or null where none stands seated or it named none. */
 let seatedPlace: string | null = null;
+let seatedEarly = false;
 
 /** Open the rendezvous at `path`: the seated relay where the bridge seated one, else the unix socket itself. */
 export function dialRendezvous(path: string): RendezvousSocket {
   return seated !== null ? seated(path) : createConnection(path);
+}
+
+/** True where this process's relay stands on an early door: each line it sends carries `early`, so the vessel parks none. */
+export function rendezvousEarly(): boolean {
+  return seatedEarly;
 }
 
 /** True where a relay stands seated: the socket file lives inside the vessel, so no host stat can read it. */
@@ -47,8 +53,9 @@ export function relayedPlaceDid(): string | null {
 }
 
 /** Seat a dial and the place its door named (null unseats both). */
-export function seatDial(dial: Dial | null, place: string | null = null): void {
+export function seatDial(dial: Dial | null, place: string | null = null, early = false): void {
   seated = dial;
+  seatedEarly = dial !== null && early;
   seatedPlace = dial === null ? null : place;
 }
 
@@ -60,13 +67,16 @@ export const RELAY_KEY_BYTES = 64;
 export const RELAY_UNREACHED_EXIT = 3;
 /** The relay's fault where the vessel holds its socket and serves no call yet: the house wakes. */
 export const RELAY_WAKING = "waking";
+/** The relay's fault where a waking house stands its early door: a herm read may knock again as {@link earlySpawn}. */
+export const RELAY_WAKING_EARLY = "waking-early";
 
 /**
  * THE RELAY, as the vessel runs it (`node -e`): it derives the rendezvous as both sides do (`rendezvousPath`: the first 12
  * hex of sha256 over `<LAR_ROOT>/hearth/vessel`, under `/tmp/lares-<uid>`), connects, writes its hello (ACK, then the place's
  * verifying key off `<LAR_ROOT>/hearth/identity/.vessel-key.json`, {@link RELAY_KEY_BYTES} hex), then pipes stdin to the
  * socket and the socket to stdout. A vessel that holds the socket and published no standing yet wakes: a call sent there would
- * hang until the door serves, so the relay names `waking` and exits as one that reached nothing. Its
+ * hang until the door serves, so the relay names `waking` and exits as one that reached nothing. Where the early sign
+ * (`<rendezvous>.early`) stands beside it, the relay names `waking-early`, and one spawned with the word `early` connects. Its
  * stdin's end (the host side gone, or done) ends it, so no relay outlives its caller. Where no daemon answers, it names the
  * socket's fault and the standing the vessel published beside it (`<rendezvous>.standing`) on stderr, and exits {@link RELAY_UNREACHED_EXIT}. Plain CommonJS with no
  * import, so the vessel loads nothing of the house's code.
@@ -78,7 +88,7 @@ export const RELAY_SOURCE = [
   'const s=net.createConnection(base+".sock");',
   'const key=(()=>{try{const k=JSON.parse(fs.readFileSync(root+"/hearth/identity/.vessel-key.json","utf8")).verifyingKey;return /^[0-9a-f]{64}$/i.test(k)?k:null;}catch{return null;}})()||"-".repeat(64);',
   // The socket binds before the store opens and its standing lands as the door starts to serve: a socket with none beside it wakes.
-  `s.on("connect",()=>{if(!fs.existsSync(base+".standing")){process.stderr.write("fault: ${RELAY_WAKING}\\nstanding: none yet\\n");process.exit(${RELAY_UNREACHED_EXIT});}});`,
+  `s.on("connect",()=>{if(fs.existsSync(base+".standing"))return;const early=fs.existsSync(base+".early");if(early&&process.argv[1]==="early")return;process.stderr.write("fault: "+(early?"${RELAY_WAKING_EARLY}":"${RELAY_WAKING}")+"\\nstanding: none yet\\n");process.exit(${RELAY_UNREACHED_EXIT});});`,
   's.on("connect",()=>{process.stdout.write(Buffer.concat([Buffer.from([6]),Buffer.from(key)]));process.stdin.on("data",(d)=>s.write(d));process.stdin.on("end",()=>{s.destroy();process.exit(0);});s.pipe(process.stdout);});',
   `s.on("error",(e)=>{let st="unread";try{st=fs.readFileSync(base+".standing","utf8").trim()||"empty";}catch{}process.stderr.write("fault: "+(e.code||e.message)+"\\nstanding: "+st+"\\n");process.exit(${RELAY_UNREACHED_EXIT});});`,
   's.on("close",()=>process.exit(0));',
@@ -89,7 +99,12 @@ export interface RelaySpawn {
   readonly command: string;
   readonly args: readonly string[];
   readonly env?: NodeJS.ProcessEnv;
+  /** This relay knocks on a waking house's early door: every line it carries says so. */
+  readonly early?: true;
 }
+
+/** The same relay, knocking on the early door of a waking house. */
+export const earlySpawn = (how: RelaySpawn): RelaySpawn => ({ ...how, args: [...how.args, "early"], early: true });
 
 const children = new Set<ChildProcess>();
 
@@ -157,7 +172,7 @@ export function relayReached(socket: RendezvousSocket): Promise<boolean> {
  * own connection, each later one starts a fresh relay.
  */
 export function seatRelay(how: RelaySpawn, probe: RelaySocket): void {
-  seatDial(relayDial(how, probe), probe.place);
+  seatDial(relayDial(how, probe), probe.place, how.early === true);
 }
 
 /**
