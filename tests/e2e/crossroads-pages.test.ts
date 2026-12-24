@@ -54,7 +54,8 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("the crossroads wiki", () 
     A = pair.A;
     door = await import(DOOR) as typeof door;
   }, 600_000);
-  afterAll(async () => { await pair?.stop(); if (priorHome === undefined) delete process.env["HOME"]; else process.env["HOME"] = priorHome; if (priorGenesis !== undefined) process.env["LAR_GENESIS"] = priorGenesis; }, 120_000);
+  afterAll(async () => { if (A !== pair?.A) await A?.stop(); await pair?.stop();   // C2 stands a second daemon on A's root, which the pair never held
+    if (priorHome === undefined) delete process.env["HOME"]; else process.env["HOME"] = priorHome; if (priorGenesis !== undefined) process.env["LAR_GENESIS"] = priorGenesis; }, 120_000);
 
   test("the founding wrote neither wiki into its floor", async () => {
     const held = await A.cli(["get", "filter=[prefix[lar:///ha.ka.ba/bags/floor/recipes/]]", "json=true"]);
