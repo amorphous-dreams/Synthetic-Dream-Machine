@@ -5,7 +5,7 @@
  * keeps its own answer types and its own words for a line lost; this reports only how the line ended. It sets no timer:
  * the wait ends on the vessel's line, its hang-up, a fault, or the caller's own signal.
  */
-import { dialRendezvous } from "./vessel-dial.js";
+import { dialRendezvous, rendezvousEarly } from "./vessel-dial.js";
 
 /** How one asked line ended. */
 export type Asked =
@@ -35,7 +35,7 @@ export function askLine(path: string, request: unknown, signal?: AbortSignal): P
     const onAbort = (): void => settle({ kind: "aborted" });
     signal?.addEventListener("abort", onAbort, { once: true });
     sock.setEncoding("utf8");
-    sock.on("connect", () => { sent = true; sock.write(JSON.stringify(request) + "\n"); });
+    sock.on("connect", () => { sent = true; sock.write(JSON.stringify(rendezvousEarly() ? { ...(request as object), early: true } : request) + "\n"); });
     sock.on("data", (chunk: string) => {
       buf += chunk;
       const nl = buf.indexOf("\n");
