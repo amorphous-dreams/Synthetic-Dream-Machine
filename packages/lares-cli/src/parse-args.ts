@@ -134,6 +134,22 @@ export interface ParsedArgs {
   readonly flags:      Readonly<Record<string, boolean>>;
 }
 
+/** A session's whole name, `<pet>:familiar/<a.b.c>`, as the hooks read it (`FAMILIAR`, lares-hear-core.mjs). */
+const SESSION_NAME = /^(?:lar:\/\/)?([a-z0-9][a-z0-9-]{0,62}):familiar(?:@[^\s/]+)?\/([a-z0-9-]+\.[a-z0-9-]+\.[a-z0-9-]+)$/;
+
+/**
+ * A SPIRIT LINE TAKES THE NAME THE SESSION WEARS (lar:///ha.ka.ba/kina/the-wake-refuses-its-own-title): the pet and the bearing come
+ * out of it here, ahead of every reader of the line. A `bearing=` beside it that names another stream refuses.
+ */
+function sessionNamed(args: ParsedArgs): ParsedArgs {
+  const named = args.command === "spirit" ? SESSION_NAME.exec(args.positional[1] ?? "") : null;
+  if (named === null) return args;
+  const [, pet, bearing] = named as unknown as [string, string, string];
+  const beside = args.options["bearing"];
+  if (beside !== undefined && beside !== bearing) throw new ArgsError(`spirit-bearing-differs: the name says ${bearing} and bearing= says ${beside}; name one: lares spirit ${args.positional[0]} ${pet} bearing=${bearing}`);
+  return { ...args, positional: [args.positional[0]!, pet, ...args.positional.slice(2)], options: { ...args.options, bearing } };
+}
+
 export function parseArgs(argv: readonly string[]): ParsedArgs {
   const tokens     = argv.slice();
   const command    = tokens.shift() ?? null;
@@ -163,5 +179,5 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   }
   if (end !== -1) positional.push(...tokens.slice(end + 1));
 
-  return { command, positional, options, flags };
+  return sessionNamed({ command, positional, options, flags });
 }

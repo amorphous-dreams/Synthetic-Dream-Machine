@@ -23,6 +23,12 @@ describe("parseArgs: a door line's params", () => {
     expect(a.positional).toEqual(["unbind", "abc"]);
     expect(a.flags).toEqual({ rotate: true });
   });
+  test("a spirit line takes the name its session wears: the pet and the bearing come out of it, for every verb; a second bearing refuses", () => {
+    const name = "ahi-nalu:familiar/sea-glass.refines.the-house";
+    for (const verb of ["om", "ah", "hum"]) expect(parseArgs(["spirit", verb, name])).toEqual(parseArgs(["spirit", verb, "ahi-nalu", "bearing=sea-glass.refines.the-house"]));
+    expect(() => parseArgs(["spirit", "om", name, "bearing=house.other.goes"])).toThrow("spirit-bearing-differs");
+    expect(parseArgs(["msg", "about", name]).positional).toEqual(["about", name]);
+  });
   test("splits at the FIRST `=`; an empty value stays an option; a repeat joins with a space", () => {
     expect(parseArgs(["x", "k=a=b"]).options).toEqual({ k: "a=b" });
     expect(parseArgs(["x", "k="]).options).toEqual({ k: "" });
