@@ -57,5 +57,5 @@ export async function rig(options: { gate?: Promise<void>; chunks?: number;
     opens: () => messages.filter(m => m.type === "port:open") };
 }
 
-/** A test starts from a tab with no evidence record: an earlier test's step-down leaves one behind, as a real boot would. */
-export const forgetEvidence = (): void => { try { sessionStorage.removeItem("lares:mirror:began:wiki"); sessionStorage.removeItem("lares:mirror:full-standing:wiki"); sessionStorage.removeItem("lares:mirror:began:lares"); } catch { /* storage may be blocked */ } };
+/** A test starts from a tab with no evidence record: an earlier test's boot leaves one behind under its own surface's name, as a real boot would, so every mirror evidence key leaves. */
+export const forgetEvidence = (): void => { try { for (const key of Object.keys(sessionStorage)) if (key.startsWith("lares:mirror:")) sessionStorage.removeItem(key); } catch { /* storage may be blocked */ } };

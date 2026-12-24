@@ -51,13 +51,17 @@ test("the mirror's sheet carries the stock vanilla rules and the palette reaches
   } finally { bare.result.unmount(); bare.r.host.remove(); }
 });
 
-test("the mirror opens its story after the port's first snapshot, on the wiki's own landing; CONTROL: a wiki with no landing opens the stock fallback", async () => {
-  const landed = await stand(true, [paletteRecord(), welcomeRecord]);
-  try { expect(landed.first).toBe(WELCOME); }
+test("the mirror opens its story after the port's first snapshot, on the wiki's own landing; CONTROL: a wiki with no landing of its own opens the house plugin's welcome shadow", async () => {
+  // The wiki's own landing: a real record under its own title, so it never reads as the plugin's shipped welcome.
+  const OWN = "lar:///ha.ka.ba/witness/own-landing";
+  const ownLanding = { title: OWN, fields: { type: "text/vnd.tiddlywiki", tags: ["$:/tags/lares/Landing"], text: "This wiki's own landing." } };
+  const landed = await stand(true, [paletteRecord(), ownLanding]);
+  try { expect(landed.first).toBe(OWN); }
   finally { landed.result.unmount(); landed.r.host.remove(); }
   forgetEvidence();
+  // The house plugin ships its welcome as a shadow wearing the landing tag: `$:/DefaultTiddlers` falls to it before `GettingStarted`.
   const bare = await stand(true, [paletteRecord()]);
-  try { expect(bare.first).toBe("GettingStarted"); }
+  try { expect(bare.first).toBe(WELCOME); }
   finally { bare.result.unmount(); bare.r.host.remove(); }
 });
 
