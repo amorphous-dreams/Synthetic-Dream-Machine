@@ -1707,6 +1707,13 @@ async function prepareNodeBootOn(
   let wornKahua: { readonly group: string; readonly url: string } | null = null;
   let wornPromote: string | null = null;
   let promoteWiringRef: ReturnType<typeof promoteWiring> | null = null;
+  /** Wikis that booted before the face's approvals could read (the herm wakes ahead of every face); the watch reads them again. */
+  const bootedEarly = new Set<string>();
+  const promotedFor = (wiki: string): Promise<readonly string[]> => {
+    if (promoteWiringRef) return promoteWiringRef.boot.promotedFor(wiki);
+    bootedEarly.add(wiki);
+    return Promise.resolve([]);
+  };
   let promoteHandlers: ReturnType<typeof promoteMainVerbs> | null = null;
   let pushPromoteSnapshot: (() => Promise<void>) | null = null;
   let setupPromotePanel: (() => Promise<void>) | null = null;
@@ -3732,7 +3739,7 @@ async function prepareNodeBootOn(
         // Read fresh at each ask, so an offering announced later resolves without a vessel restart.
         lookup: nodeOfferingLookup(board.doc()),
         readBytes: (cid) => readCasBlobFromFs(cid, cidDir),
-        promoted: (slug) => promoteWiringRef ? promoteWiringRef.boot.promotedFor(slug) : Promise.resolve([]),
+        promoted: promotedFor,
         onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
       });
     };
@@ -6075,7 +6082,7 @@ async function prepareNodeBootOn(
     // mountPrimaryWiki already mounted + spec-retained the home wiki, so onHydrate → ensureWiki
     // sees it live and no-ops (idempotent).
     void pushPromoteSnapshot?.().catch(console.warn);
-    const stopPromoteWatch = promoteWiringRef?.watch();
+    const stopPromoteWatch = promoteWiringRef?.watch(bootedEarly);
     if (stopPromoteWatch) stood.push({ what: "the promote watcher", phase: "producers", down: stopPromoteWatch });
     // THE SITTING SEALS AFTER THE SHORE WROTE IT: pushed ahead of the shore's flush, this entry runs after it (the registry stands
     // down in reverse), so the face pool's commit seam takes every record the sitting made, the flush's last writes included. The
