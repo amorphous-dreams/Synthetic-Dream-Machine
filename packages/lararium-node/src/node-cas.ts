@@ -14,7 +14,7 @@
 import { mkdirSync, readFileSync, existsSync, copyFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync, openSync, readSync, closeSync } from "node:fs";
 import { join } from "node:path";
 import { casReferences, type GenesisCasManifest, type CasReferenceEntry } from "@lararium/mesh/cas";
-import { FLOOR_INDEX_FORMAT, FLOOR_INDEX_MIME, floorIndexEnvelopeCids, readFloorIndex, readFloorManifest, type FloorManifest } from "@lararium/mesh/floor-manifest";
+import { FLOOR_INDEX_FORMAT, FLOOR_INDEX_MIME, floorIndexEnvelopeCids, readFloorManifest, type FloorManifest } from "@lararium/mesh/floor-manifest";
 import { readFloorOffering } from "@lararium/mesh/floor-offering";
 import { graceForTier, tiersByGraceDescending, pinnedCids, type PinCap } from "@lararium/mesh/cas-caps";
 import { realmPace } from "@lararium/mesh/ahi-ka";
@@ -472,14 +472,15 @@ const manifestOf = (cid: string, casDir: string): FloorManifest | null => {
   const opened = bytes ? readFloorManifest(bytes) : null;
   return opened && !("refusal" in opened) ? opened.manifest : null;
 };
-const membersOf = (manifest: FloorManifest, casDir: string): FloorMembers => {
+const membersOf = (manifest: FloorManifest, casDir: string, envelopesOf: (index: string) => readonly string[] | null): FloorMembers => {
   const offeringBytes = readVerifiedCasBlobFromFs(manifest.plugins, casDir);
   const offering = offeringBytes ? readFloorOffering(offeringBytes, manifest.plugins) : null;
   const indexes = Object.values(manifest.records);
   let envelopes: string[] | null = [];
   for (const index of indexes) {
-    const bytes = readVerifiedCasBlobFromFs(index, casDir);
-    try { if (!bytes) throw new Error("absent"); envelopes.push(...floorIndexEnvelopeCids(bytes, index)); } catch { envelopes = null; break; }
+    const named = envelopesOf(index);
+    if (named === null) { envelopes = null; break; }
+    for (const cid of named) envelopes.push(cid);
   }
   return { offering: manifest.plugins, blobs: offering && !("refusal" in offering) ? offering.offering.blobs.map((b) => b.sha256) : null, indexes, envelopes };
 };
@@ -496,6 +497,18 @@ export function collectSupersededFloors(opts: FloorCollectOptions): FloorCollect
     if (opensWith(read, FLOOR_MANIFEST_HEAD)) manifestHeads.push(cid); else if (opensWith(read, FLOOR_INDEX_HEAD)) indexHeads.push(cid);
   }
   const manifests = manifestHeads.filter((cid) => manifestOf(cid, opts.casDir) !== null);
+  // EACH INDEX READS ONCE: many floors name one index (megabytes, hashed and parsed whole), and this walk holds the thread every door
+  // answers on, so its reading rests here for every floor that names it and for the orphan read below.
+  const indexReads = new Map<string, readonly string[] | null>();
+  const envelopesOf = (index: string): readonly string[] | null => {
+    const known = indexReads.get(index);
+    if (known !== undefined) return known;
+    const bytes = readVerifiedCasBlobFromFs(index, opts.casDir);
+    let named: readonly string[] | null = null;
+    try { if (bytes) named = floorIndexEnvelopeCids(bytes, index); } catch { /* bytes that read as no index name no envelope */ }
+    indexReads.set(index, named);
+    return named;
+  };
   // THE REACH: every held floor, and every manifest a guard already holds, with its whole closure.
   const roots = new Set<string>([...opts.floors, ...manifests.filter((cid) => keep.has(cid))]);
   const reach = new Set<string>();
@@ -504,7 +517,7 @@ export function collectSupersededFloors(opts: FloorCollectOptions): FloorCollect
     const manifest = manifestOf(root, opts.casDir);
     // A held floor whose records this CAS cannot name leaves the reach unknowable: the collect withholds itself whole.
     if (!manifest) return { collected: [], kept: [], withheld: `held floor ${root} reads no manifest in ${opts.casDir}` };
-    const m = membersOf(manifest, opts.casDir);
+    const m = membersOf(manifest, opts.casDir, envelopesOf);
     reach.add(root); reach.add(m.offering);
     for (const cid of m.indexes) reach.add(cid);
     if (m.blobs) for (const cid of m.blobs) reach.add(cid); else offeringsKnown = false;
@@ -514,7 +527,7 @@ export function collectSupersededFloors(opts: FloorCollectOptions): FloorCollect
   const candidates = new Set<string>();
   for (const cid of manifests) {
     if (roots.has(cid)) continue;
-    const m = membersOf(manifestOf(cid, opts.casDir)!, opts.casDir);
+    const m = membersOf(manifestOf(cid, opts.casDir)!, opts.casDir, envelopesOf);
     candidates.add(cid);
     for (const index of m.indexes) candidates.add(index);
     if (offeringsKnown && m.blobs) { candidates.add(m.offering); for (const blob of m.blobs) candidates.add(blob); }
@@ -523,7 +536,7 @@ export function collectSupersededFloors(opts: FloorCollectOptions): FloorCollect
   const present = new Set(blobs);
   for (const cid of indexHeads) {
     // Only bytes that verify as an index under their own CID count; anything else that merely opens alike stays.
-    if (!("refusal" in readFloorIndex(new Uint8Array(readFileSync(join(opts.casDir, cid))), cid))) candidates.add(cid);
+    if (envelopesOf(cid) !== null) candidates.add(cid);
   }
   const collected: string[] = [], kept: string[] = [];
   for (const cid of [...candidates].sort()) {
