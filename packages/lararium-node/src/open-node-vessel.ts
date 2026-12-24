@@ -183,12 +183,12 @@ import { adoptPromotePlane, adoptedPromoteUrl, adoptPromoteBoard } from "@larari
 import { workingLayerDocIds, workingLayerDecider, workingLayerDocumentSeatHolds } from "@lararium/mesh/working-layer";
 import { edgeLedgerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { realmMaintenanceFromBoard } from "@lararium/mesh/cabal-realm-clock";
-import { shareConfigOf } from "@lararium/mesh/federation-gate";
+import { shareConfigOf, type AsksFirstFn } from "@lararium/mesh/federation-gate";
 import { wireIdentityOf, seatDialLeg } from "@lararium/mesh/wire-identity-door";
 import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { protectedDocGuard } from "@lararium/mesh/protected-doc-guard";
-import { islandPeersOf, wikiIslandPeersOf, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
+import { islandAsksFirst, islandPeersOf, wikiIslandPeersOf, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
 import { engineRaiseLedger, markRepoStorageActs, seatEngineStepWatch } from "@lararium/mesh/engine-raise-ledger";
 import { loadRoadsOf, measureLoadRoads, LOAD_BUNDLE, LOAD_CAP_MB, type RestPart } from "./load-measure.js";
 import { loadBillBook, type BillPlace } from "@lararium/mesh/load-bill";
@@ -1850,6 +1850,7 @@ async function prepareNodeBootOn(
   // its own islands (`islandPeersOf`). Read through this cell, which the Repo's own set fills once the Repo stands; until
   // then no peer reads as the house's own.
   let houseIslands: { has(peerId: string): boolean } = new Set<string>();
+  let asksFirst: AsksFirstFn = () => false;
   // The wiki islands among them (the pool marks each): they render pages and receive no custody document.
   let wikiIslands: { has(peerId: string): boolean; mountOf(peerId: string): WikiIslandMount | null } = { has: () => false, mountOf: () => null };
   // A WIKI ISLAND RECEIVES WHAT ITS OWN MOUNT NAMES (`wiki-island-reach`): the bag the vessel files each document under, by the
@@ -1949,7 +1950,8 @@ async function prepareNodeBootOn(
         // until the mounted face proves, since the reach reads the proof (road `P26`).
         protectedDocs,
       });
-    }, wireProbe ?? undefined),
+      // AN ISLAND ASKS FIRST: a document this vessel holds crosses to a house island once that island asks for it.
+    }, wireProbe ?? undefined, (peerId, documentId) => asksFirst(peerId, documentId)),
   });
   // THE CALL'S OWN CHANGES TAG AT THE CHANGE (`call-touches`): a seat's act or verb runs in its call's scope, and every change
   // this Repo makes inside it names that call's documents, so the door owes the call's own writes alone (sealed-store#/owed).
@@ -2060,6 +2062,7 @@ async function prepareNodeBootOn(
   stood.push({ what: "the receipt waits", down: () => { for (const close of [...receiptClosers]) close(); receiptClosers.clear(); } });
   stood.push({ what: "the stop's receipt fence", phase: "producers", down: () => { stopping = true; } });
   houseIslands = islandPeersOf(repo);
+  asksFirst = islandAsksFirst(repo);
   wikiIslands = wikiIslandPeersOf(repo);
   // THE SECRET HOME'S REST, bound to this Repo: an enrollment or an open maps the home before its first byte, and the rest
   // alone answers whether it holds the home sealed (`@lararium/mesh` `secret-home`).

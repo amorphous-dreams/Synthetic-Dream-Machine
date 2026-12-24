@@ -10,6 +10,8 @@
  *   S2  sync stays the truth path after a seed: a change on either side reaches the other.
  *   S3  a peer the vessel's share verdict refuses takes no seed bytes.
  *   T1  the seed's bytes cross by transfer: the vessel's buffer reads detached (byteLength 0) after the post.
+ *   S6  an island that joined long before it asked (the vessel's share asks an island first) still takes the saved bytes; both
+ *       sides' later changes and later documents cross.
  *   S4  a change the vessel holds in memory past its last stored chunk reaches the seeded island through sync.
  *   B1  the seed names its load bill: the operations and changes the imported history holds, and how far the import raised
  *       the engine's memory where an armed meter publishes it (null where none does).
@@ -20,7 +22,8 @@ import { describe, expect, test } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl, Chunk, StorageAdapterInterface, StorageKey } from "@automerge/automerge-repo";
 import { getHeads } from "@automerge/automerge";
-import { attachMessageChannelSync, makeIslandRepo, seedBeforeFind, publishEngineBytes, watchDocumentLoads, type DocumentLoadReading, type SeedReport } from "../src/island-repo.js";
+import { attachMessageChannelSync, islandAsksFirst, makeIslandRepo, seedBeforeFind, publishEngineBytes, watchDocumentLoads, type DocumentLoadReading, type SeedReport } from "../src/island-repo.js";
+import { shareConfigOf, type AsksFirstFn } from "../src/federation-gate.js";
 
 class MemoryStorage implements StorageAdapterInterface {
   readonly data = new Map<string, Uint8Array>();
@@ -44,7 +47,10 @@ const randomText = (n: number): string => Buffer.from(crypto.getRandomValues(new
 /** A vessel Repo with a store, holding one document of many changes, flushed to rest. */
 async function vesselWithDoc(changes = 200): Promise<{ vessel: Repo; url: AutomergeUrl; restBytes: number }> {
   const storage = new MemoryStorage();
-  const vessel = new Repo({ storage, network: [] });
+  // The vessel's own share: its islands ask first (`shareConfigOf`), read through a cell the standing Repo fills.
+  let asksFirst: AsksFirstFn = () => false;
+  const vessel = new Repo({ storage, network: [], shareConfig: shareConfigOf(async () => true, undefined, (peerId, documentId) => asksFirst(peerId, documentId)) });
+  asksFirst = islandAsksFirst(vessel);
   const handle = vessel.create<Doc>({ tiddlers: {} });
   for (let i = 0; i < changes; i++) handle.change((d) => { d.tiddlers[`t${i}`] = { text: randomText(2048) }; });
   await vessel.flush();
@@ -160,6 +166,40 @@ describe("a store-less island seeds from the vessel's rest", { timeout: 60_000 }
     expect(none).toEqual([expect.objectContaining({ bytes: 0, source: "none" })]);
     expect(y.transferred).toHaveLength(0);
     y.close(); await barred.shutdown(); await refused.vessel.shutdown();
+  });
+
+  test("S6: a vessel that holds the document open hands the saved bytes to an island that joined long before it asked", async () => {
+    const { vessel, url, restBytes } = await vesselWithDoc();
+    const x = crossing(vessel);
+    const seeds: SeedReport[] = [];
+    const island = makeIslandRepo({ seedFromRest: true, syncPort: x.syncPort, onSeeded: (r) => seeds.push(r) });
+    await tick(400);
+    expect(x.syncBytes(), "nothing crosses before the island asks").toBe(0);
+    await seedBeforeFind(island, url);
+    const h = await island.findWithProgress<Doc>(url).whenReady();
+    const v = await vessel.find<Doc>(url);
+    await settled(() => getHeads(h.doc()!), () => getHeads(v.doc()!));
+    expect(seeds).toEqual([expect.objectContaining({ source: "store", bytes: restBytes, covers: true })]);
+    expect(x.syncBytes()).toBeLessThan(restBytes / 20);
+    v.change((d) => { d.tiddlers["from-vessel"] = { text: "v" }; });
+    h.change((d) => { d.tiddlers["from-island"] = { text: "i" }; });
+    await settled(() => getHeads(h.doc()!), () => getHeads(v.doc()!));
+    // A document the island mints reaches the vessel, and one the vessel mints later reaches the island's ask.
+    const mint = island.create<Doc>({ tiddlers: { m: { text: "minted" } } });
+    expect((await vessel.find<Doc>(mint.url)).doc()!.tiddlers["m"]!.text).toBe("minted");
+    const late = vessel.create<Doc>({ tiddlers: { l: { text: "late" } } });
+    expect((await island.find<Doc>(late.url)).doc()!.tiddlers["l"]!.text).toBe("late");
+    x.close(); await island.shutdown(); await vessel.shutdown();
+  });
+
+  test("S7: a vessel that looks for a document nobody holds hears so while an island stands joined", async () => {
+    const { vessel } = await vesselWithDoc(1);
+    const x = crossing(vessel);
+    const island = makeIslandRepo({ seedFromRest: true, syncPort: x.syncPort });
+    await tick(100);
+    const nowhere = new Repo({ network: [] }).create<Doc>({ tiddlers: {} }).url;
+    await expect(vessel.find<Doc>(nowhere)).rejects.toThrow(/unavailable/);
+    x.close(); await island.shutdown(); await vessel.shutdown();
   });
 
   test("S4: a change past the last stored chunk reaches the seeded island through sync", async () => {
