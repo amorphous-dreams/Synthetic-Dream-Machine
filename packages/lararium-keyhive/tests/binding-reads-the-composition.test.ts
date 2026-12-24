@@ -181,7 +181,8 @@ function vesselOver(slug: string, bind: ReturnType<typeof island>["bind"], hear:
   const catalog = { tiddlers: { [wikiBagUri(slug)]: storedLarRecord(wikiBagUri(slug), { text: url("canon") }, "lararium-seed") } } as unknown as LarDoc;
   const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 2, wikiHoldBudget: 1 }, { onUndeliverableAlert: () => {} });
   const cap = wireToPool({ pool: pool as never, coreHash: "c0", islandUrl: url("island"), catalogHandle: { doc: () => catalog, url: url("catalog") } as never, daemon: {
-    resolveBinding: (_f: string, _t: unknown, named: string, opts?: { mint?: boolean }) => bind(named, opts?.mint !== false),
+    // Every vessel stands a herm unasked (proven in seat-follow-scenario); this rig counts its one wiki's islands alone.
+    resolveBinding: (_f: string, _t: unknown, named: string, opts?: { mint?: boolean }) => named === "herm" ? Promise.reject(new Error("this rig stands no herm")) : bind(named, opts?.mint !== false),
     onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: () => {}, daemonHandle: {},
     onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[]) => void) => hear((m) => { if (m.type === "daemon:wiki-seats-moved") fn(m.slugs ?? [], m.left ?? []); }),
   } as never });
