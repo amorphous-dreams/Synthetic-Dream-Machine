@@ -163,7 +163,7 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
 
   test("H8 — every face, no face, and a floor without its key open the one crossroads document the catalog names", async () => {
     const SLUG = "crossroads", nexus = "automerge:2akvofn6L1o4RMUEMQi7qzwRjKWZ";
-    for (const floorKey of [null, VESSEL_LOCKED, FLOOR_UNKEYED]) {
+    for (const floorKey of [null, VESSEL_LOCKED, FLOOR_UNKEYED] as const) {
       const h = await house({ floorKey });
       expect((await h.faceless.bindings(h.fingerprint, h.trace, SLUG)).workingUrl, "no Nexus named, no pages").toBeNull();
       expect(await h.faceless.writeSlot(SLUG)).toBeNull();
