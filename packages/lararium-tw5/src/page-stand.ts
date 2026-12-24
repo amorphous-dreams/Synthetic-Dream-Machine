@@ -97,7 +97,9 @@ export async function standStockPage(options: StockPageOptions) {
     };
     // THE LEAVE HOLDS WHILE A WRITE STILL TRAVELS: a record the person changed (a tiddler, a draft, a delete) that no island has
     // acknowledged yet stands only in this page, so the core's own unload walk (`$tw.unloadTasks`) asks before it goes.
-    const unkept = (): string[] => [...new Set(adaptors.flatMap(adaptor => [...adaptor.pendingWrites().map(write => write.title), ...adaptor.deferredTitles()]))];
+    // WHAT STANDS ONLY IN THIS PAGE: every title the adaptor still owes the house (a write in flight, an edit deferred behind
+    // one, a write waiting to go again after a reset, a waiting hide) and every draft that holds the words of a refused write.
+    const unkept = (): string[] => [...new Set(adaptors.flatMap(adaptor => [...adaptor.waitingTitles(), ...adaptor.unkeptDrafts()]))];
     const holdLeave = (event: { returnValue?: unknown; preventDefault?: () => void }): string | undefined => {
       if (closed || unkept().length === 0) return undefined;
       const words = "Some changes have not reached the house yet. Leave anyway?";

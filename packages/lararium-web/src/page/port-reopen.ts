@@ -60,6 +60,8 @@ export function reopeningEar(options: PortReopenOptions): (message: RoadMessage)
       ask(String(message["reason"] ?? "vessel-rebound"));
       return;
     }
+    // A refusal that names another port (one an earlier stand held) says nothing of this one.
+    if (message.type === "transport:refused" && typeof message["portId"] === "string" && message["portId"] !== options.portId) return;
     if (message.type === "transport:refused") { ask(String(message["reason"] ?? "transport-refused")); return; }
     if (message.type === "port:gone") {
       if (message["portId"] === undefined || message["portId"] === options.portId) ask(String(message["reason"] ?? "port-gone"));

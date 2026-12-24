@@ -21,6 +21,13 @@ export interface StandPageOptions {
   /** The word the wiki answers to (the vessel's surface name for it). */
   readonly wikiUri: string;
   readonly actor: string;
+  /**
+   * End a handoff that waits on a vessel that left (this tab's owner closed mid-handoff). Honoured until the engine starts to
+   * boot; from `booting` on the stand runs to its end, since one document takes one engine.
+   */
+  readonly signal?: AbortSignal;
+  /** The handoff arrived whole and the engine starts to boot over the document. */
+  readonly booting?: () => void;
   /** Hear the port's troubles once the engine stands: it reopens, it reopened, it gave up. */
   readonly trouble?: (trouble: RoadTrouble) => void;
 }
@@ -44,14 +51,19 @@ export async function standPage(options: StandPageOptions): ReturnType<typeof st
       if (message.type === "port:reset" && !whole) { reset = String((message as { reason?: unknown }).reason ?? "unnamed"); wake(); return; }
       // A vessel that refuses the open says so as the port gone, by name: the stand ends on that name and asks no more.
       const early = message as unknown as RoadMessage;
-      if ((early.type === "port:gone" || early.type === "transport:refused") && !whole) { gone = String(early["reason"] ?? "unnamed"); wake(); return; }
+      // A refusal that names ANOTHER port (a close sent for a port of an earlier stand) says nothing of this one.
+      const others = typeof early["portId"] === "string" && early["portId"] !== portId;
+      if ((early.type === "port:gone" || early.type === "transport:refused") && !whole && !others) { gone = String(early["reason"] ?? "unnamed"); wake(); return; }
       if (early.type.startsWith("transport:")) return;
       if (hand.take(message as never) && !whole) { whole = true; wake(); }
     });
     const quit = (why: string): Error => { off(); options.transport.send({ type: "port:close", portId }); return new Error(why); };
     const sent = options.transport.send(glassPortOpen({ portId, wikiUri: options.wikiUri, actor: options.actor, width: "full" }, true)) as { ok?: boolean; reason?: string } | void;
     if (sent && sent.ok === false) throw quit(sent.reason ?? "port-refused");
-    await arrived;
+    const aborted = new Promise<void>(resolve => { if (options.signal?.aborted) resolve(); else options.signal?.addEventListener("abort", () => resolve(), { once: true }); });
+    await Promise.race([arrived, aborted]);
+    // The vessel that held this port left, and the one that stands now never knew it: the stand ends with no close to send.
+    if (options.signal?.aborted && !whole) { off(); throw new Error("stand-aborted"); }
     if (gone !== null) throw quit(`port-gone:${gone}`);
     if (reset !== null) {
       const failure = quit(`port-reset:${reset}`);
@@ -69,6 +81,7 @@ export async function standPage(options: StandPageOptions): ReturnType<typeof st
         return () => { forward = null; off(); };
       },
     };
+    options.booting?.();
     try {
       return await standStockPage({ inputs: hand.inputs(), opened: { records: hand.records() },
         port: { transport: facade, portId, wikiUri: options.wikiUri, actor: options.actor, width: "full", mintTx: () => crypto.randomUUID() } });

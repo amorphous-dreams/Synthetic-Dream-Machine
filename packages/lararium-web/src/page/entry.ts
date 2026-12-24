@@ -35,8 +35,10 @@ type Page = Awaited<ReturnType<typeof standPage>>;
 let vessel: StoodVessel | null = null;
 let wiki: string | null = null;
 let page: Page | null = null;
-let standing = false;
-/** A vessel that stood while the engine's handoff still ran: the port rebinds once the engine stands. */
+/** The stand under way, if any: its count, the hand that ends its handoff, and whether its engine began to boot. */
+let standRun = 0;
+let standing: { readonly ends: AbortController; booting: boolean } | null = null;
+/** A vessel that stood while the engine booted: the port rebinds once the engine stands. */
 let reboundWaits: string | null = null;
 const transport = makePortTransport({
   doors: {
@@ -66,21 +68,38 @@ const PROBE_PATIENCE_MS = 4000;
 
 const RELOAD = `<$button message="tm-browser-refresh">Reload this page</$button>`;
 
+/** What still stands only in this page, as words for an alert. */
+const waitingWords = (): string => {
+  const titles = page?.unkept() ?? [];
+  return titles.length === 0 ? "Nothing you changed waits in this page."
+    : `''These changes have not reached the house, and a reload loses them:'' ${titles.slice(0, 12).map((title) => `<$text text="${title.replace(/"/g, "&quot;")}"/>`).join(", ")}${titles.length > 12 ? `, and ${titles.length - 12} more` : ""}. Copy what you need before you reload.`;
+};
+
+/**
+ * Stand the engine on the vessel that stands now. A vessel that leaves while the handoff still waits (this tab's owner closed)
+ * ends that handoff, and the stand begins again on the next vessel; once the engine boots it runs to its end, and the port
+ * rebinds after.
+ */
 const stand = async (stood: StoodVessel): Promise<void> => {
-  standing = true;
+  const run = ++standRun;
+  standing?.ends.abort();
+  const mine = { ends: new AbortController(), booting: false };
+  standing = mine;
+  const ended = new Promise<never>((_, reject) => mine.ends.signal.addEventListener("abort", () => reject(new Error("stand-aborted")), { once: true }));
+  ended.catch(() => { /* an abort no step awaits any more */ });
   try {
     const surface = stood.activeWikiId;
     wiki = surface;
     say(`asking the vessel for ${surface}'s boot set`);
-    const names = await stood.vessel.mirrorInputs(surface);
+    const names = await Promise.race([stood.vessel.mirrorInputs(surface), ended]);
     if (!names) throw new Error(`the vessel names no boot set for ${surface}`);
     say(`waiting on ${surface}'s handoff`);
     const made = await standPage({
-      names, wikiUri: surface, actor: stood.did,
+      names, wikiUri: surface, actor: stood.did, signal: mine.ends.signal, booting: () => { mine.booting = true; },
       transport: { send: message => transport.send(message), onMessage: listener => transport.onMessage(message => listener(message as never)) },
       trouble: (trouble) => {
         if (!page) return;
-        if (trouble.kind === "gave-up") page.alert("port", `The road to ''${surface}'' stays shut (${trouble.reason}). What you changed since still stands in this page and has not reached the house.\n\n${RELOAD}`);
+        if (trouble.kind === "gave-up") page.alert("port", `The road to ''${surface}'' stays shut (${trouble.reason}).\n\n${waitingWords()}\n\n${RELOAD}`);
         else if (trouble.kind === "reopened") page.settle("port");
       },
     });
@@ -88,11 +107,12 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     house["page"] = made;
     if (reboundWaits !== null) { const reason = reboundWaits; reboundWaits = null; transport.deliver({ type: "transport:rebound", reason }); }
   } catch (error) {
+    if (run !== standRun) return;     // a later stand took over; its own outcome speaks
     const why = error instanceof Error ? error.message : String(error);
     console.error(`[page] the wiki did not stand: ${why}`);
     say(`the wiki did not stand: ${why}`, "err");
     offer("again", false);
-  } finally { standing = false; }
+  } finally { if (run === standRun) standing = null; }
 };
 
 boot.on((event) => {
@@ -103,7 +123,7 @@ boot.on((event) => {
     // Before the wiki stands the splash says why and offers the boot again; after it, the core's alert rail does.
     say(event.why, "err");
     offer("again", true);
-    page?.alert("vessel", `This tab's vessel ended (${event.stage}): ${event.why}\n\nWhat you change from here stays in this page alone until it stands again.\n\n${RELOAD}`);
+    page?.alert("vessel", `This tab's vessel ended (${event.stage}): ${event.why}\n\nWhat you change from here stays in this page alone until it stands again.\n\n${waitingWords()}\n\n${RELOAD}`);
   }
   else if (event.kind === "ask") paintCeremonyAsk(document, event.ask, { broker: event.broker, port: event.port, refused: event.refused });
   else if (event.kind === "ask-settled") settleCeremonyAsk(document, event.askId);
@@ -112,7 +132,12 @@ boot.on((event) => {
     const changed = vessel !== null && vessel.vessel !== event.stood.vessel;
     vessel = event.stood;
     // THE WALK DOOR (walk build only): a harness restarts the daemon island through the vessel that stands now.
-    if (typeof __LAR_WALK_DOOR__ !== "undefined" && __LAR_WALK_DOOR__) (window as unknown as Record<string, unknown>)["__larRestartDaemonIsland"] = (reason: string) => event.stood.vessel.restartDaemonIsland(reason);
+    if (typeof __LAR_WALK_DOOR__ !== "undefined" && __LAR_WALK_DOOR__) {
+      const walk = window as unknown as Record<string, unknown>;
+      walk["__larRestartDaemonIsland"] = (reason: string) => event.stood.vessel.restartDaemonIsland(reason);
+      // The vessel says `ended` by its own post, the road a true end takes.
+      walk["__larEndVessel"] = (why: string) => event.stood.vessel.walkEnd(why);
+    }
     offer("again", false);
     page?.settle("vessel");
     if (first) void stand(event.stood);
@@ -120,6 +145,8 @@ boot.on((event) => {
     else if (changed) {
       const reason = event.stood.tab === "owner" ? "tab-took-the-floor" : "vessel-stood-again";
       if (page) transport.deliver({ type: "transport:rebound", reason });
+      // A handoff that still waits rides the vessel that left: it ends, and the stand begins again here.
+      else if (standing && !standing.booting) void stand(event.stood);
       else if (standing) reboundWaits = reason;
       else void stand(event.stood);
     }
