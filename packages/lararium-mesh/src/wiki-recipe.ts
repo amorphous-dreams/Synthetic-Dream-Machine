@@ -694,6 +694,12 @@ export interface HatMount {
   readonly hearth: string | null;
 }
 
+/** What the daemon names of a lit hat beside its slot layers: its daemon canon, and what its mount carries. */
+export interface HatLayers extends HatMount {
+  readonly canonBag?: string;
+  readonly canonUrl?: string;
+}
+
 export interface WikiMountSpec {
   /** SHA-256 hex of the TW5 core blob. null = pre-CAS; island resolves bytes from the mesh. */
   coreHash: string | null;

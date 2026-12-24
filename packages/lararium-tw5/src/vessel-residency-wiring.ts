@@ -37,7 +37,7 @@ import type { Hand } from "@lararium/mesh/session-contract";
 import { grantedWake, leavesState } from "./wiki-granted-verbs.js";
 import { makeWikiActivationCap } from "@lararium/mesh/wiki-activation";
 import { groundOfRecipe, wikiGrantOf } from "./wiki-grant.js";
-import { HERM_WIKI_SLUG, isHermWiki, slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, isHermWiki, slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { deriveWikiRecipe } from "@lararium/mesh/surface-recipe-door";
@@ -229,7 +229,7 @@ export function makeVesselResidency(
       return { wikiUrl, derived: deriveWikiRecipe({ slug, record: rec, canonUrl: wikiUrl }) };
     };
     const resolveWikiSpec: ResolveWikiSpec = async (wikiId, need) => {
-      const slug = slugFromUri(wikiId);
+      const slug = hatOfWikiId(wikiId) !== null ? DAEMON_WIKI_SLUG : slugFromUri(wikiId);
       const { wikiUrl, derived } = await recipeOfSlug(slug);
       if (!derived.ok) return derived;
       if (!wikiUrl) return { ok: false, cause: "no-such-bag", detail: wikiBagUri(slug) };

@@ -23,6 +23,7 @@ import {
   wikiSlotUri,
   type WikiRecipe,
   type WikiMountSpec,
+  hatOfWikiId, type HatLayers, type SlotUri,
 } from "@lararium/mesh/wiki-recipe";
 import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { type DocHandle, type AutomergeUrl } from "@lararium/mesh/automerge";
@@ -118,7 +119,7 @@ export interface BindingResolver {
 }
 
 /** A wiki's instance slots as the daemon answered them: a null names a layer that stands nowhere for this face. */
-export interface SlotBindings { personalUrl: string | null; draftUrl: string | null; workingUrl: string | null; writeSlot?: "personal" }
+export interface SlotBindings { personalUrl: string | null; draftUrl: string | null; workingUrl: string | null; writeSlot?: "personal"; hat?: HatLayers }
 
 export interface PrimaryMountInputs {
   activeWikiId: string;
@@ -187,7 +188,11 @@ export async function buildWikiMountSpec(
   opts:    { readonly mint?: boolean } = {},
 ): Promise<{ spec: WikiMountSpec; personalUrl: string | null; draftUrl: string | null; workingUrl: string | null }> {
   const { wikiSlug } = inputs.recipe;
-  const { personalUrl, draftUrl, workingUrl, writeSlot } = await resolveSlotDocs(binding, { wikiSlug, wikiUrl: inputs.wikiUrl }, opts);
+  // AN UNWORN HAT'S DAEMON WIKI asks under its own id and mints nothing: the daemon names the layers that hat's own wear made.
+  const ofHat = hatOfWikiId(inputs.activeWikiId) !== null;
+  if (ofHat) opts = { mint: false };
+  const { personalUrl, draftUrl, workingUrl, writeSlot, hat } = await resolveSlotDocs(binding, { wikiSlug: ofHat ? inputs.activeWikiId : wikiSlug, wikiUrl: inputs.wikiUrl }, opts);
+  if (ofHat && !hat) throw new Error(`hat-not-lit: ${inputs.activeWikiId}: the daemon names no layers for this hat`);
 
   // Typed structural grants — no slot dictionary. Library bags never ride the
   // mount: the island resolves them from the catalog registry itself (boot = first reconcile),
@@ -205,6 +210,7 @@ export async function buildWikiMountSpec(
     ...(workingUrl      ? { workingUrl  } : {}),
     // A face that holds no writer's seat in the wiki's working layer writes its own `personal` slot (cabal-realm#/the-working-layer).
     ...(writeSlot       ? { writeSlot   } : {}),
+    ...(hat?.canonUrl   ? { canonUrl: hat.canonUrl } : {}),
     ...(inputs.floorJudge ? { floorJudge: true as const } : {}),
   };
   // Designate the wiki's OWN canon (@{slug}) for disk projection alongside the
@@ -214,6 +220,7 @@ export async function buildWikiMountSpec(
   // The temp slot rides the designation too; its grant yields only for a slug the operator's consent entry names.
   const recipe: WikiRecipe = {
     ...inputs.recipe,
+    ...(hat?.canonBag ? { canonBag: hat.canonBag as SlotUri } : {}),
     // The personal slot rides the designation too: it holds the face's own overlay over the working layer, and its grant roots
     // per face (`faceFolder`); plaintext survives for it as for every other layer that holds content.
     // ONE FOLDER ANSWERS A WORKING LAYER, and a seated writer's wear writes it: a face that holds no writer's seat (seated `read`,
@@ -221,7 +228,7 @@ export async function buildWikiMountSpec(
     mirrorBags: [...PRIMARY_MIRROR_BAGS, wikiSlotUri(wikiSlug, "temp"), wikiSlotUri(wikiSlug, "draft"), ...(writeSlot === "personal" ? [] : [wikiSlotUri(wikiSlug, "working")]), wikiSlotUri(wikiSlug, "personal"), wikiBagUri(wikiSlug)],
   };
 
-  return { spec: { coreHash: inputs.coreHash, recipe, grants, canonUrl: inputs.wikiUrl, ...(opts.mint === false ? { slots: "standing" as const } : {}) }, personalUrl, draftUrl, workingUrl };
+  return { spec: { coreHash: inputs.coreHash, recipe, grants, canonUrl: inputs.wikiUrl, ...(opts.mint === false ? { slots: "standing" as const } : {}), ...(hat ? { hat: { hearth: hat.hearth, ...(hat.diskMirrors ? { diskMirrors: hat.diskMirrors } : {}) } } : {}) }, personalUrl, draftUrl, workingUrl };
 }
 
 /**

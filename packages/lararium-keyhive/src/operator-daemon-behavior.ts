@@ -53,7 +53,7 @@ import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX }
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
@@ -254,7 +254,7 @@ import { floorRegistryOf, FloorUnavailable, type FloorRegistry } from "@lararium
 import { makeSlotDocResolver, type SlotDocResolver } from "./slot-doc-resolver.js";
 import { lateWords, type LiftRepo } from "./anon-lift.js";
 import { slotAnnouncer } from "./slot-announcer.js";
-import { makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "./lit-face-target.js";
+import { hatLayersOf, makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "./lit-face-target.js";
 import { bootForRecipe, composeCrossFaceViewSource, composeSiblingEngineSource, crossFacePrivateDocs } from "./face-engine-source.js";
 import { type FaceJoinSummons } from "./face-join.js";
 import { answerFleetSeatDuties, type FleetSeatFacts } from "./fleet-seat-duties.js";
@@ -3314,6 +3314,17 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // A binding reads no engine: it may arrive over the composed context (the kernel fills that same object in at the marker).
     resolveBinding: async (composed: ComposedIslandContext, fingerprint: string, recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] }, wikiSlug: string, opts: { readonly mint: boolean } = { mint: true }) => {
       const ctx = composed as IslandContext;
+      // AN UNWORN HAT'S OWN DAEMON WIKI (`hatWikiId`): its layers stand off its own light, and a hat that stands shut refuses by name.
+      const hat = hatOfWikiId(wikiSlug);
+      if (hat !== null) {
+        const face = litSiblingFaces().find((f) => f.handleIndex === hat);
+        const lit = [...litSiblings.values()].find((f) => f.handleIndex === hat);
+        if (!face || !lit) throw new VerbRefusal("face-not-open", `face-not-open: no lit hat h${hat} stands beside the worn one`);
+        return hatLayersOf({
+          face, docs: makeLitFaceDocs({ worn: () => asLit(daemonAuth), siblings: litSiblingFaces, state: () => ctx.vesselState ?? null }),
+          ...(lit.diskMirrors ? { diskMirrors: lit.diskMirrors } : {}), hearth: lit.atom ? hearthName(lit.atom.key) : null,
+        });
+      }
       const slots = slotDocsOf(ctx);
       const bind = (): Promise<SlotBindings> => opts.mint ? slots.bindings(fingerprint, recipeTrace, wikiSlug) : slots.bindings(fingerprint, recipeTrace, wikiSlug, { mint: false });
       // The daemon wiki mounts in no pool island, so no kept spec of it follows a seat.
