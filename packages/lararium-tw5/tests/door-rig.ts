@@ -258,7 +258,7 @@ export async function houseRig(more: { stacks?: Record<string, readonly string[]
   };
 }
 
-const CALL_CANON = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.record.reads", "lar:///engine.record.puts", "lar:///engine.record.removes", "lar:///engine.record.renames", "lar:///engine.filter.pages"];
+export const CALL_CANON = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.record.reads", "lar:///engine.record.puts", "lar:///engine.record.removes", "lar:///engine.record.renames", "lar:///engine.filter.pages"];
 export type CallRig = Awaited<ReturnType<typeof callRig>>;
 
 /**
