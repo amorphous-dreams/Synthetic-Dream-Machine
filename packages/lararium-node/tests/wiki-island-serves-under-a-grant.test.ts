@@ -246,6 +246,16 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     expect(await place("wiki-carriers", { recipe: SLUG, as: pack.as }, asked)).toEqual({ as: pack.as });
   }, TIMEOUT);
 
+  test("G15 RED: a whole call answers a read from the island with no face, and a write by the same road refuses and lands nothing", async () => {
+    // No face: the grant holds the place's reach alone.
+    const bare = await tw5.wikiGrantOf({ ground: tw5.groundOfRecipe({ wikiSlug: SLUG }), place: placeOf({ [CANON]: "read", [WORKING]: "read" }) });
+    const got = await place("call", { verb: "get", params: { title: "WorkingTiddler", recipe: SLUG } }, bare);
+    expect(JSON.stringify(got)).toContain("WorkingTiddler");
+    const refused = await refusalOf(place("call", { verb: "put", params: { title: "Unwanted15", text: "no", recipe: SLUG } }, bare));
+    expect(refused.message).toMatch(/^call-needs-daemon: tiddler-put/);
+    expect(working.doc()?.tiddlers?.["Unwanted15"]).toBeUndefined();
+  }, TIMEOUT);
+
   test("G6 CONTROL: act verbs and alerts run with no grant, and an unknown verb answers so", async () => {
     await place("COPY", { title: "CanonTiddler", "from-bag": CANON, "to-bag": WORKING, "change-id": "grant-control" });
     expect(await place("system-alert", { message: "m", cause: "test", kind: "probe" })).toMatchObject({ seeded: true });

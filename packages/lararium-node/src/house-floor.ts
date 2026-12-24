@@ -30,7 +30,8 @@ export interface HouseFloor {
   recut(known: readonly string[] | null): CheckoutFloorCut;
   /** A re-cut that published: it stands. */
   moved(cut: CheckoutFloorCut): void;
-  /** THE HOUSE FLOOR CARRIES WHAT ITS NEXUS STAGES: re-cut over `manifest`'s code where it moved; the same code only names the floor. */
+  /** THE HOUSE FLOOR CARRIES WHAT ITS NEXUS STAGES: the standing cut takes `manifest`'s code where it moved, its canon unread again (a
+   *  stand-in floor re-cuts whole); the same code only names the floor. */
   carry(manifest: string): Promise<void>;
   /** The floor a house cut stands on: the local floor whose code it carries, else the cut itself. */
   floorOf(cid: string): string;
@@ -41,6 +42,8 @@ export interface HouseFloor {
 export function houseFloor(o: {
   /** The checkout cut over one code (`cutCheckoutFloor` with its staging bound). */
   readonly cut: (code: FloorCode, known: readonly string[] | null) => CheckoutFloorCut;
+  /** A standing cut's canon under other code (`restampCheckoutFloor` with its staging bound). */
+  readonly restamp: (cut: CheckoutFloorCut, code: FloorCode) => CheckoutFloorCut;
   /** A floor manifest's code fields off the runtime CAS; null where it reads no manifest. */
   readonly codeOf: (manifest: string) => FloorCode | null;
   readonly log?: { readonly info: (line: string) => void; readonly warn: (line: string) => void };
@@ -48,15 +51,14 @@ export function houseFloor(o: {
   const log = o.log ?? { info: (line: string) => console.info(line), warn: (line: string) => console.warn(line) };
   let code: FloorCode | null = null;
   let codeFloor: string | null = null;
-  let standing: { readonly cid: string; readonly paths: readonly string[] | null } | null = null;
+  let standing: { readonly cid: string; readonly paths: readonly string[] | null; readonly cut?: CheckoutFloorCut } | null = null;
   const carries = new Map<string, string>();
+  const named = (cut: CheckoutFloorCut): CheckoutFloorCut => { if (codeFloor !== null) carries.set(cut.manifestCid, codeFloor); return cut; };
   const recut = (known: readonly string[] | null): CheckoutFloorCut => {
     if (code === null) throw new Error("[floor] the house floor stood no code: no boot cut ran");
-    const cut = o.cut(code, known);
-    if (codeFloor !== null) carries.set(cut.manifestCid, codeFloor);
-    return cut;
+    return named(o.cut(code, known));
   };
-  const stand = (cut: CheckoutFloorCut): void => { standing = { cid: cut.manifestCid, paths: cut.paths }; };
+  const stand = (cut: CheckoutFloorCut): void => { standing = { cid: cut.manifestCid, paths: cut.paths, cut }; };
   return {
     cid: () => standing?.cid ?? null,
     paths: () => standing?.paths ?? null,
@@ -75,7 +77,7 @@ export function houseFloor(o: {
       if (code.engine === fields.engine && code.plugins === fields.plugins) { carries.set(standing.cid, manifest); return; }
       code = fields;
       try {
-        const cut = recut(standing.paths);
+        const cut = standing.cut ? named(o.restamp(standing.cut, code)) : recut(standing.paths);
         stand(cut);
         log.info(`[floor] the house floor carries the local floor ${manifest.slice(0, 12)}…'s code: checkout floor ${cut.manifestCid.slice(0, 12)}… over plugins ${fields.plugins.slice(0, 12)}…`);
       } catch (e) {

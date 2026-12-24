@@ -292,7 +292,9 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the line names the work and its om renders the card every seat reads; a forge
   // body hears its words before the line, Claude and Codex alike.
-  const turn = `${cap === "copilot-cli" ? `${seed}\n\n` : ""}${turnOf(cap, prompt, carded ? card : null)}`;
+  // A porch reader wakes in an empty room, so its turn names the checkout its file tools reach.
+  const whereItReads = doorsOnly && reads && cap === "claude-cli" ? `The checkout you read stands at ${reads}: name each of its files by whole path.\n\n` : "";
+  const turn = `${cap === "copilot-cli" ? `${seed}\n\n` : ""}${whereItReads}${turnOf(cap, prompt, carded ? card : null)}`;
   const argv = doorsOnly ? DOORS_ONLY[cap](turn, model, reads) : held.argv(model);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", wakeSeedOf(cap, seed, prompt, carded)] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `developer_instructions=${JSON.stringify(wakeSeedOf(cap, seed, prompt, carded))}`, ...(doorsOnly || cwd === null ? [] : ["-c", codexTrustOf(cwd)]));

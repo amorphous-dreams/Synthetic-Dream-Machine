@@ -10,7 +10,7 @@ import { floorReadFace } from "@lararium/mesh/floor-bag";
 import { refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { IslandContext } from "./island-context.js";
-import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
+import { makeCallReactor, VerbTable, type VerbContext, type VerbReactor } from "./verb-dispatcher.js";
 import { refuseCatalogWrite } from "./catalog-wiki.js";
 import { wikiFencesRequest, wikiHoldsHand, wikiTitlesRested } from "./island-recipe.js";
 import { readContainer, type MemeVerbOptions } from "./meme-verbs.js";
@@ -21,7 +21,7 @@ import { makeOracleCastReactor } from "./oracle-cast-verb.js";
 import {
   foldedDoorArgs, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor, makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor,
   makeTiddlerRenameReactor, makeWikiActionReactor, makeWikiFilterReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeWikiRenderReactor,
-  makeWikiCarriersReactor, makeWikiStatusReactor, type TiddlerVerbOptions,
+  makeWikiCarriersReactor, makeWikiStatusReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, type TiddlerVerbOptions,
 } from "./tiddler-verbs.js";
 
 /** The verbs a wiki's own island serves only under a grant, each by the name the daemon's table gives it. */
@@ -43,7 +43,39 @@ const GRANTED: ReadonlyMap<string, (opts: TiddlerVerbOptions) => VerbReactor> = 
   "wiki-carriers": makeWikiCarriersReactor,
   "oracle-cast": makeOracleCastReactor,
   "msg": makeMsgReactor,
+  "call": (opts) => makeGrantedCallReactor(opts),
 }));
+
+/** The reads a whole `call` reaches inside this island, with no daemon standing. */
+const CALL_READS: ReadonlySet<string> = new Set(["tiddler-get", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status"]);
+
+/**
+ * THE ISLAND TAKES A WHOLE CALL (lar:///doors.open-at.the-herm): the call resolves and binds over this island's own engine and
+ * reaches the granted reads this island already serves, each on its seat from `TIDDLER_CALL_SEATS`. Every other seated word (a
+ * write, a watch) refuses `call-needs-daemon` with its cure, so nothing vanishes; a word no seat names refuses `affordance-unhandled`.
+ */
+function makeGrantedCallReactor(opts: TiddlerVerbOptions): VerbReactor {
+  const table = new VerbTable();
+  for (const verb of CALL_READS) table.register(verb, GRANTED.get(verb)!(opts));
+  const away = new Set<string>();
+  for (const [address, seat] of Object.entries(TIDDLER_CALL_SEATS)) {
+    const verb = (seat as { verb?: unknown }).verb;
+    if (typeof verb !== "string") continue;
+    if (CALL_READS.has(verb)) { table.answer(address, seat); continue; }
+    if (!away.has(verb)) {
+      away.add(verb);
+      table.register(verb, async () => {
+        throw new VerbRefusal("call-needs-daemon", `call-needs-daemon: ${verb} (${address}) runs at the daemon's door, and this island answers reads of its own pages alone; nothing landed. Run the same call again once the house stands (\`lares shore\` tells when)`);
+      });
+    }
+    table.answer(address, { verb });
+  }
+  // THE ISLAND'S OWN WIKI ANSWERS WHERE A CALL NAMES NONE: `default` names the daemon wiki, which stands in another engine.
+  const base = tiddlerCallSource(opts), own = opts.wiki?.slug;
+  const named = (params: Readonly<Record<string, unknown>>): boolean => typeof params["recipe"] === "string" && params["recipe"].trim() !== "";
+  return makeCallReactor(table, own === undefined ? base
+    : { ...base, readerOf: (ctx, params) => base.readerOf(ctx, named(params) ? params : { ...params, recipe: own }) });
+}
 
 /** Whether a verb needs the daemon's grant here. */
 export function needsGrant(verb: string): boolean { return GRANTED.has(verb); }

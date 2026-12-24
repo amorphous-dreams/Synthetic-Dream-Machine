@@ -685,6 +685,8 @@ test("a launch holding no card or a blank one opens on the one line; RED a doors
   const doors = launchPlan({ cap: "claude-cli", prompt: LINE, card: CARD, doorsOnly: true });
   assert.equal(doors.carded, true);
   assert.equal(doors.turn, turnOf("claude-cli", LINE, CARD));
+  const reader = launchPlan({ cap: "claude-cli", prompt: LINE, doorsOnly: true, card: CARD, reads: "/w/checkout/" });
+  assert.equal(reader.turn, `The checkout you read stands at /w/checkout/: name each of its files by whole path.\n\n${turnOf("claude-cli", LINE, CARD)}`, "a porch reader wakes in an empty room, so its turn names the checkout");
 });
 
 test("a card past the kernel's bound on one argument reaches a real body whole, and a command too long refuses by that name", async () => {
