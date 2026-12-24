@@ -9,11 +9,8 @@ import { describe, expect, test } from "vitest";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
 import { PROMOTE_ACT_DOMAIN, HAND_STORE_ACT_DOMAIN } from "../src/domains.js";
 import { canonicalJsonBytes } from "../src/crypto.js";
-import {
-  HandStoreRefused, putHandStoreAct, readLei, readHandStoreRecord, signHandStoreAct, returnLei, handStoreActCid, handStoreLeiRecordTitle, handStoreLeiReturnedTitle, handStoreLeiTitle,
-  HAND_STORE_URI_PREFIX,
-  type HandStoreWikiPort,
-} from "../src/hand-store-tiddlers.js";
+import { HandStoreRefused } from "../src/hand-store-refused.js";
+import { putHandStoreAct, readLei, readHandStoreRecord, signHandStoreAct, returnLei, handStoreActCid, handStoreLeiRecordTitle, handStoreLeiReturnedTitle, handStoreLeiTitle, HAND_STORE_URI_PREFIX, type HandStoreWikiPort } from "../src/hand-store-tiddlers.js";
 
 const GROUP = "face-group", HEAD = "a".repeat(40), TREE = "b".repeat(40);
 const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });

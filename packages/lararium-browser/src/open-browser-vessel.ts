@@ -36,7 +36,7 @@ import { facelessWikiWaits, FLOOR_WIKI, type FloorWikiRefusal } from "@lararium/
 import { bindSecretHomeRest, SecretHomeUnavailable, type SecretHome } from "@lararium/mesh/secret-home";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, floorSlotTitle, type LitDeviceFaces } from "@lararium/mesh/device-daemon-docs";
-import { selvesRecordBagOf } from "@lararium/mesh/persona-planes";
+import { selvesRecordBagOf } from "@lararium/mesh/persona-selves";
 import { fateStorage, memoryStorage } from "@lararium/mesh/fate-storage";
 import { openBrowserSecretHome, standBrowserSecretHome } from "./browser-secret-home.js";
 import { standBrowserFloorKey } from "./browser-floor-key.js";

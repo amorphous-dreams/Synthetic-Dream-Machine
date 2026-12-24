@@ -29,7 +29,8 @@
  */
 import type { Repo } from "@automerge/automerge-repo";
 import { readFileSync } from "node:fs";
-import { HandStoreRefused, checkReturn, handStoreTesseraTitle, type HandStoreSignerPort, type HandStoreTrust, type HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
+import { HandStoreRefused } from "@lararium/mesh/hand-store-refused";
+import { checkReturn, handStoreTesseraTitle, type HandStoreSignerPort, type HandStoreTrust, type HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
 import {
   abandonRite,
   beginChecked,

@@ -20,7 +20,8 @@ import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { GENESIS_FLOOR_TIDDLER } from "@lararium/mesh/floor-manifest";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { afterEach, describe, expect, test } from "vitest";
-import { checkGenesisPin, genesisFoundingLine, pinGenesisSeed, readGenesisPinCommit, resolveGenesis } from "../src/genesis-resolve.js";
+import { checkGenesisPin, genesisFoundingLine, pinGenesisSeed, readGenesisPinCommit } from "../src/genesis-resolve.js";
+import { resolveGenesis } from "../src/genesis-site.js";
 import { genesisSeedCid, readGenesisSeedBytes } from "../src/genesis-artifact.js";
 
 const roots: string[] = [];

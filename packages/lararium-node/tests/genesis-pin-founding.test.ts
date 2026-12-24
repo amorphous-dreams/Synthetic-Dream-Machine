@@ -15,7 +15,8 @@ import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { runInit } from "../src/commands/init.js";
 import { ownedStore } from "../src/owned-store.js";
 import { seatCustody } from "../src/custody-seat.js";
-import { checkGenesisPin, resolveGenesis } from "../src/genesis-resolve.js";
+import { checkGenesisPin } from "../src/genesis-resolve.js";
+import { resolveGenesis } from "../src/genesis-site.js";
 import { foundDirect, openTestCustody } from "./found-route.js";
 
 const SHIPPED = join(repoRoot, "genesis");

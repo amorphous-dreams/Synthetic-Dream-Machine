@@ -18,7 +18,8 @@ import { udsSocketPath } from "../src/local-connector.js";
 const ENTRY = new URL("../dist/src/jalan.js", import.meta.url).href;
 const BIN = fileURLToPath(new URL("../bin/lares.mjs", import.meta.url));
 const DISPATCHER = new URL("../dist/src/bin/lares.js", import.meta.url).href;
-const HEAVY = /lararium-node\/dist\/src\/(index|sealed-acts|store-door-verbs|custody-holder|ward-credential|open-node-vessel)\.js$/;
+/** The island modules, and the document engine itself: a terminal line asks a house that holds the store, and opens none. */
+const HEAVY = /lararium-node\/dist\/src\/(index|sealed-acts|store-door-verbs|custody-holder|ward-credential|open-node-vessel)\.js$|\/@automerge\//;
 
 describe("the one client entry", () => {
   it("loads neither the node package index nor a module that boots the engine", () => {
@@ -163,13 +164,13 @@ describe("a render line (lar:///ink-clerk.the-render-answers-in-time)", () => {
 
 describe("spirit lines", () => {
   for (const verb of ["om", "ah", "hum"]) {
-    it(`${verb} loads fewer than 400 modules without the dispatcher`, async () => {
+    it(`${verb} opens no store engine and no dispatcher`, async () => {
       const h = await scratchHouse("container", () => null);
       try {
         const loaded = await loadedAt("container", h.house, ["spirit", verb, "pueo"]);
         expect(loaded).not.toContain(DISPATCHER);
         expect(loaded).toContain(new URL("../dist/src/commands/spirit.js", import.meta.url).href);
-        expect(loaded.length).toBeLessThan(400);
+        expect(loaded.filter((url) => HEAVY.test(url))).toEqual([]);
       } finally { h.close(); }
     }, 60_000);
   }

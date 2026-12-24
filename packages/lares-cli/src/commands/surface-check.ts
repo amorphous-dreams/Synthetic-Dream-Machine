@@ -11,7 +11,7 @@ import {
   larHouseRoot, larConfigHome, larWorkspacesHome, findRealmLabel, realmPlacement, realmRoot,
 } from "@lararium/node/door";
 import { parseShareFile, SHARE_CONFIG_FILE, type ShareEntry } from "@lararium/mesh/share-config";
-import { WORKSPACE_NAME_RE } from "@lararium/mesh/working-layer";
+import { WORKSPACE_NAME_RE } from "@lararium/mesh/workspace-name";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";

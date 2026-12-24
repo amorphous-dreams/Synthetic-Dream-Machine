@@ -95,6 +95,7 @@ export * from "./promote.js";
 export * from "./promote-kapae.js";
 export * from "./promote-board.js";
 export * from "./hand-store-lei-rite.js";
+export * from "./hand-store-refused.js";
 export * from "./hand-store-tiddlers.js";
 export * from "./hand-store-tessera.js";
 export * from "./hand-store-door.js";
@@ -632,6 +633,7 @@ export type { FleetMembership, RegisterBagsInput } from "./register-bags.js";
 export { deriveRegisterBags, catalogNamedBags, catalogFaceSlotBags, isVesselGround, wornFaceWikiBags, isFaceSlotBag, standingDaemonCanonBag, litFaceOwnBags, DAEMON_WIKI_SLOT_BAGS, type WikiSlotBags } from "./register-bags.js";
 export * from "./persona-scope.js";
 export * from "./persona-planes.js";
+export * from "./persona-selves.js";
 export * from "./holdings-witness.js";
 export * from "./crossroads-cry.js";
 

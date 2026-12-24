@@ -1096,6 +1096,10 @@
       "import": "./dist/persona-planes.js",
       "types": "./dist/persona-planes.d.ts"
     },
+    "./persona-selves": {
+      "import": "./dist/persona-selves.js",
+      "types": "./dist/persona-selves.d.ts"
+    },
     "./persona-scope": {
       "import": "./dist/persona-scope.js",
       "types": "./dist/persona-scope.d.ts"
@@ -1424,6 +1428,10 @@
       "import": "./dist/hand-store-tessera.js",
       "types": "./dist/hand-store-tessera.d.ts"
     },
+    "./hand-store-refused": {
+      "import": "./dist/hand-store-refused.js",
+      "types": "./dist/hand-store-refused.d.ts"
+    },
     "./hand-store-tiddlers": {
       "import": "./dist/hand-store-tiddlers.js",
       "types": "./dist/hand-store-tiddlers.d.ts"
@@ -1535,6 +1543,10 @@
     "./wiki-recipe": {
       "import": "./dist/wiki-recipe.js",
       "types": "./dist/wiki-recipe.d.ts"
+    },
+    "./workspace-name": {
+      "import": "./dist/workspace-name.js",
+      "types": "./dist/workspace-name.d.ts"
     },
     "./working-layer": {
       "import": "./dist/working-layer.js",

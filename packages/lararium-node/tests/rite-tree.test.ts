@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HandStoreRefused } from "@lararium/mesh/hand-store-tiddlers";
+import { HandStoreRefused } from "@lararium/mesh/hand-store-refused";
 import { gitTreeOf, keepCutAt, riteTreeOf } from "../src/commands/rite.js";
 import { commitFile, ownerTree } from "./support/keep-trees-rig.js";
 

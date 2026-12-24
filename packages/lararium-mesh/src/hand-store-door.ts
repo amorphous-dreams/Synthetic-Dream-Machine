@@ -13,10 +13,8 @@
  * (a push lei waits on a second device here, at landing), the same tiddler. The vessel signs nothing of its own.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
-import {
-  HandStoreRefused, readLei, readLeiChain, HAND_STORE_URI_PREFIX, handStoreLeiTitle, handStoreLeiReturnedPrefix, handStoreLeiUnstrungTitle, signHandStoreAct, handStoreActCid, handStoreLeiHead, handStoreLeiRecordTitle,
-  verifyHandStoreRecord, type SignedHandStoreAct, type HandStoreSignerPort, type HandStoreTrust, type HandStoreLeiReach, type HandStoreLeiTerms, type HandStoreWikiPort,
-} from "./hand-store-tiddlers.js";
+import { HandStoreRefused } from "./hand-store-refused.js";
+import { readLei, readLeiChain, HAND_STORE_URI_PREFIX, handStoreLeiTitle, handStoreLeiReturnedPrefix, handStoreLeiUnstrungTitle, signHandStoreAct, handStoreActCid, handStoreLeiHead, handStoreLeiRecordTitle, verifyHandStoreRecord, type SignedHandStoreAct, type HandStoreSignerPort, type HandStoreTrust, type HandStoreLeiReach, type HandStoreLeiTerms, type HandStoreWikiPort } from "./hand-store-tiddlers.js";
 import { canonicalJsonBytes } from "./crypto.js";
 import { isHandStoreLeiRite, leiRiteCosigns, wardLeiVerb, type HandStoreLeiRite } from "./hand-store-lei-rite.js";
 import { cosignPortWitness, WardActAlreadyRun, wardCosignGate, type WardCosignAct, type WardCosignPort } from "./ward-cosign-gate.js";

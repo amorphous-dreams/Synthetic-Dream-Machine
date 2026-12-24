@@ -22,7 +22,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
-import { WORKSPACE_NAME_RE } from "@lararium/mesh/working-layer";
+import { WORKSPACE_NAME_RE } from "@lararium/mesh/workspace-name";
 import { backedTrees, keepCutOf, treesStandPushed, unbackedTrees, type KeepTree } from "@lararium/node";
 import type { RiteVerbAnswer } from "./rite-kukulu.js";
 

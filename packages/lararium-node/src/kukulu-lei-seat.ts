@@ -32,16 +32,8 @@
  * A `kukulu` lei waits on no co-sign (`leiRiteCosigns`), so the ward witness the family's reader takes decides nothing here.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
-import {
-  HandStoreRefused,
-  handStoreActCid,
-  handStoreLeiRecordTitle,
-  handStoreLeiUnstrungTitle,
-  verifyHandStoreRecord,
-  type SignedHandStoreAct,
-  type HandStoreTrust,
-  type HandStoreWikiPort,
-} from "@lararium/mesh/hand-store-tiddlers";
+import { HandStoreRefused } from "@lararium/mesh/hand-store-refused";
+import { handStoreActCid, handStoreLeiRecordTitle, handStoreLeiUnstrungTitle, verifyHandStoreRecord, type SignedHandStoreAct, type HandStoreTrust, type HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
 import { beginRite, landRite, pendingBegins } from "@lararium/mesh/hand-store-tessera";
 import { type WardActWitness } from "@lararium/mesh/ward-cosign";
 import type { KukuluRiteAt, KukuluRitePort } from "./kukulu-gate.js";
