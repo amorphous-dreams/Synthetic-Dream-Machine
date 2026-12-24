@@ -38,7 +38,7 @@ describe.skipIf(wikiSkip)(`the field forms derive from the booted engine's field
     expect(formsOfModules($tw.Tiddler.fieldModules)).toEqual({ ...BOOT_FIELD_FORMS });
   });
 
-  test("RED: instant for created/modified, members for tags/list, register for color/caption/JSON text, characters for a draft's text", () => {
+  test("RED: instant for created/modified, members for tags/list, structure for JSON text, register for color/caption and a draft's text", () => {
     const forms = formsOfModules($tw.Tiddler.fieldModules);
     const json = { title: "J", type: "application/json", text: "{\"a\":1}" };
     expect(formOf(json, "created", forms)).toBe("instant");
@@ -49,7 +49,7 @@ describe.skipIf(wikiSkip)(`the field forms derive from the booted engine's field
     expect(formOf(json, "text", forms)).toBe("structure");
     const draft = { title: "Draft of 'X'", "draft.of": "X", text: "t" };
     expect(new $tw.Tiddler(draft).isDraft()).toBe(true);
-    expect(formOf(draft, "text", forms)).toBe("characters");
+    expect(formOf(draft, "text", forms)).toBe("register");
   });
 
   test("RED: the stamp set equals the fields TW5's getModificationFields and getCreationFields write", () => {
