@@ -93,6 +93,12 @@ export async function tw5DocsStore(bag: string = TW5_DOCS_BAG): Promise<LarTiddl
 /** A system title (`$:/…`): an edition's own configuration, which the stacked layer withholds. */
 const SYSTEM_TITLE = (title: string): boolean => title.startsWith("$:/");
 
+/** The very stores `tw5LibraryStackStore` made. Membership goes by the object, so a store bound under a manual's name earns none. */
+const SHIPPED = new WeakSet<object>();
+
+/** Whether this very store came off the shipped TW5 edition: public to every face, and no face's document. */
+export const isShippedTw5Store = (store: object): boolean => SHIPPED.has(store);
+
 /**
  * A library as a STACKED layer of another wiki's recipe (the herm/hearth wiki's foreign floor): read-only, and withholding the
  * edition's `$:/` configuration (its default tiddlers, site title, palette and styles), so the docs read beneath the house and
@@ -102,5 +108,7 @@ export async function tw5LibraryStackStore(bag: string): Promise<LarTiddlerStore
   const whole = await tw5DocsRecords(bag);
   const docs: Record<string, LarTiddlerRecord> = Object.create(null) as Record<string, LarTiddlerRecord>;
   for (const [title, record] of Object.entries(whole)) if (!SYSTEM_TITLE(title)) docs[title] = record;
-  return floorReadFace({ bags: [floorBagOfTiddlers(bag, Object.freeze(docs))] });
+  const store = floorReadFace({ bags: [floorBagOfTiddlers(bag, Object.freeze(docs))] });
+  SHIPPED.add(store);
+  return store;
 }
