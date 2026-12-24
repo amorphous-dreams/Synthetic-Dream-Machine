@@ -263,6 +263,8 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       for (const tool of ["floor-held.mjs", "raise-plan.mjs", "forge-bodies.mjs", "pulama-lei-read.mjs"]) {
         await writeFile(join(repo, "tools", tool), await readFile(join(ROOT, "tools", tool), "utf8"));
       }
+      // The shard lander stands in as a refusal: the shim names it, and no test writes a forge.
+      await writeFile(join(repo, "tools", "forge-shards.mjs"), "process.exit(1);\n");
       // "pulama": a clean checkout that carries a pūlama entry, so a build reads its code closure.
       if (checkout === "pulama") await plantPulamaTree(repo);
       // "forge": a clean checkout that carries a Dockerfile.forge and its one context input, so a build reads the forge's closure.
@@ -1951,6 +1953,8 @@ for (const [name, shim] of shims) {
     const keep = r.calls.indexOf("HOSTCLI rite keep if-due=true"), census = r.calls.indexOf("vessel census json=false"), down = r.calls.search(/down --remove-orphans| stop lares/), build = r.calls.indexOf(" build "), up = r.calls.indexOf("up -d --wait lares");
     assert.ok(build >= 0 && keep > build && census > keep && down > census && up > down, `order build, keep, census, down, up:\n${r.calls}`);
     assert.match(r.stderr, /the house stands on revision 0123456789ab, wearing h2; keep: kept \(rite keep if-due=true\)/);
+    // THE RAISE FILLS THE FORGE SHARDS AS A PLAIN `up` DOES (up-lands-the-forge-shards).
+    assert.match(r.stderr, /the forge shards (?:stay unlanded \(no host node or lares on PATH\)|did not land)/);
     // THE HOST BUILDS FROM THE SAME REVISION: the checkout stands at the commit the image built, so its CLI builds after
     // the image and before the vessel stands, and the line says so.
     const host = r.calls.indexOf("PNPM --dir ");

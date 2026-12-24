@@ -45,6 +45,7 @@ describe("the outbox seats on the body's disk", () => {
   it("LARES_OUTBOX, then the forge body's home, then the house root's run dir; a process naming none refuses outbox-unseated", () => {
     expect(outboxDir({ LARES_OUTBOX: "/x/box", LARES_FORGE_HOME: "/home/forge", LAR_ROOT: "/lar" })).toBe("/x/box");
     expect(outboxDir({ LARES_FORGE_HOME: "/home/forge", LAR_ROOT: "/lar" })).toBe("/home/forge/.lares/outbox");
+    expect(outboxDir({ LARES_FORGE_HOME: "/home/forge", LAR_ROOT: "/tmp/scratch" })).toBe("/tmp/scratch/run/outbox"); // a house inside the forge never sees the real writes
     expect(outboxDir({ LAR_ROOT: "/lar" })).toBe("/lar/run/outbox");
     expect(outboxDir({ LARES_HOUSE: "/h" })).toBe("/h/run/outbox");
     expect(outboxDir({ LAR_ROOT: "relative", HOME: "/home/op" })).toBeNull();

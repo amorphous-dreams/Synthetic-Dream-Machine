@@ -1305,6 +1305,7 @@ stand_house() {
   # THE PRUNE RUNS ONCE THE RAISE LANDS (kīnā raise-images-accumulate): the build's own prune still reads the outgoing vessel
   # and keeper on their older images, so their holds keep a second rev; here the new vessel stands and those holds release.
   prune_rev_tags
+  land_forge_shards
   stand_porch
   r_worn=${WORE#h}; [ -n "$r_worn" ] || r_worn=$(worn_now)
   r_rev=$(label_of "$IMAGE_REF" | cut -c1-12)
