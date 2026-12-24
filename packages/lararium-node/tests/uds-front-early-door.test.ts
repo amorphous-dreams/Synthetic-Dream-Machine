@@ -4,15 +4,18 @@
  * faceless `get` of a herm page and nothing else.
  */
 import { EventEmitter } from "node:events";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import type { Socket } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, test } from "vitest";
 import { serveUdsFront } from "../src/uds-channel/front.js";
 import { hermDoor } from "../src/uds-channel/outcome.js";
 import type { UdsSeat } from "../src/uds-channel/shapes.js";
 
-const rig = () => {
+const rig = (socketPath = "/nowhere/front.sock") => {
   let conn: (sock: Socket) => void = () => {};
-  const claim = { holder: "vessel", socketPath: "/nowhere", serve: (on: (sock: Socket) => void) => { conn = on; }, refuse: () => {} };
+  const claim = { holder: "vessel", socketPath, serve: (on: (sock: Socket) => void) => { conn = on; }, refuse: () => {} };
   const front = serveUdsFront({ claim: claim as never });
   const send = (frame: object) => {
     const sock = Object.assign(new EventEmitter(), { wrote: [] as string[], destroyed: false, setEncoding: () => {}, write(line: string) { this.wrote.push(line); return true; }, end(line?: string) { if (line !== undefined) this.wrote.push(line); } });
@@ -90,4 +93,28 @@ test("the herm's door takes a faceless get of a herm page alone, and a miss answ
     expect(await get(title)).toEqual({ status: "done", requestId: "r", results: { summary: { ok: true, output: { title: "T" } } } });
   }
   expect(await get("lar://herm/ha.ka.ba/gone")).toBeNull();
+});
+
+test("the sign stands while the early door does; a line marked early never parks", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "early-sign-"));
+  const sign = join(dir, "front.early");
+  const { front, send, seat, seen } = rig(join(dir, "front.sock"));
+  expect(existsSync(sign)).toBe(false);
+  const before = send({ verb: "call", requestId: "r0", early: true });
+  front.early((parsed) => (parsed as { requestId: string }).requestId === "taken" ? Promise.resolve({ requestId: "taken" }) : null);
+  expect(existsSync(sign)).toBe(true);
+  const taken = send({ verb: "call", requestId: "taken", early: true });
+  const missed = send({ verb: "call", requestId: "r1", early: true });
+  await turn();
+  expect(taken.wrote).toEqual(['{"requestId":"taken"}\n']);
+  for (const [sock, id] of [[before, "r0"], [missed, "r1"]] as const) {
+    expect(sock.wrote.map((line) => JSON.parse(line))).toEqual([expect.objectContaining({ status: "error", requestId: id, refusal: { reason: "vessel-waking" } })]);
+  }
+  front.attach(seat);
+  expect(existsSync(sign)).toBe(false);
+  expect(seen).toEqual([]);
+  // A seated front takes a marked line as any other.
+  send({ verb: "call", requestId: "r2", early: true });
+  expect(seen).toHaveLength(1);
+  rmSync(dir, { recursive: true, force: true });
 });
