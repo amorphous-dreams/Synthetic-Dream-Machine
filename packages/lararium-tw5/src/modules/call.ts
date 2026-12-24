@@ -66,6 +66,7 @@ module-type: startup
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
+import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { isDoorBand, type DoorBand } from "@lararium/mesh/door-band";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -710,6 +711,18 @@ function takesOf(reader: CallReader, word: string, params: Readonly<Record<strin
 export function wholeAnswered(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>): boolean {
   const door = takesOf(reader, word, params);
   return door !== null && answersWhole(door.takes, params);
+}
+
+/** Whether the card a word opens takes its wiki from the address alone (`rides/inside` on its `recipe` line), and none stands there yet. */
+export function wikiRidesInside(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>): boolean {
+  if (params["recipe"] !== undefined && params["recipe"] !== "") return false;
+  return takesOf(reader, word, params)?.takes.some((r) => r.entity === "arg" && r.name === "recipe" && r.params["rides"] === "inside") ?? false;
+}
+
+/** Whether a spoken title leaves its wiki blank: a plain title, a hostless address, or no title at all. */
+export function speaksBlankWiki(title: string): boolean {
+  const read = readQualifiedLar(title);
+  return !read.ok || (read.lar.owner === null && read.lar.who === null && read.lar.slug === null);
 }
 
 /**

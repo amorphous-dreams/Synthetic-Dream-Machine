@@ -30,7 +30,7 @@ import { concludeVerb, verbInputDigest } from "@lararium/mesh/verb-tiddler";
 import { ANSWER_HOME_ID } from "@lararium/mesh/lar-uris";
 import { answerStore, vesselStandingOf, PLACE_FACELESS, VESSEL_LOCKED, type VesselUnavailable } from "@lararium/mesh/answer-home";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
-import { startUdsChannel } from "../src/uds-channel.js";
+import { hermDoor, startUdsChannel, type UdsEarlyDoor } from "../src/uds-channel.js";
 import { VEIL_FLOOR_VERBS, floorVerbsFor } from "../src/floor-verbs.js";
 import { FLOOR_VERBS } from "../src/floor-verbs.js";
 import { claimStore } from "../src/owned-store.js";
@@ -66,6 +66,25 @@ describe("a place that stands refused answers its floor", () => {
       expect(never["refusal"]).toEqual({ reason: PLACE_FACELESS });
       // NOTHING RESTS: the answer store holds the floor's answers in memory alone, and no receipt.
       expect(await titles(store, RECEIPT_TITLES)).toEqual([]);
+    } finally { await seat.close(); }
+    await v.repo.shutdown();
+  });
+
+  test("F7 — a refused place reads out its shared herm and names its standing; a miss, a write and another wiki's page refuse as before", async () => {
+    const v = faceless();
+    const standing = await vesselStandingOf(v.repo);
+    const placed: string[] = [];
+    const seat = await door(standing, answerStore(), v.repo, (o) => { placed.push(o.verb); }, undefined,
+      hermDoor(async ({ args }) => (args as { params: { title: string } }).params.title.endsWith("/gone") ? { miss: {} } : { text: "canon" }, standing!.refusal));
+    const ask = (verb: string, title: string) => send(seat.socketPath, { verb: "call", args: { verb, params: { title } }, requestedBy: "did:key:warden", requestId: `f7-${verb}-${title}` });
+    try {
+      const read = await ask("get", "lar://herm/ha.ka.ba/x");
+      expect(read["status"], JSON.stringify(read)).toBe("done");
+      expect(JSON.stringify(read)).toContain(`"standing":"${PLACE_FACELESS}"`);
+      for (const [verb, title] of [["get", "lar://herm/ha.ka.ba/gone"], ["put", "lar://herm/ha.ka.ba/x"], ["get", "lar:///ha.ka.ba/x"]] as const) {
+        expect((await ask(verb, title))["refusal"], `${verb} ${title}`).toEqual({ reason: PLACE_FACELESS });
+      }
+      expect(placed).toEqual([]);
     } finally { await seat.close(); }
     await v.repo.shutdown();
   });
@@ -158,10 +177,10 @@ function answerLater(store: CompositeStore, o: { requestId: string; verb: string
   }, 20);
 }
 
-async function door(standing: VesselUnavailable | null, answers: CompositeStore, repo: Repo, placeVerb: (o: { requestId: string; verb: string }) => void, floorVerbs?: ReadonlySet<string>) {
+async function door(standing: VesselUnavailable | null, answers: CompositeStore, repo: Repo, placeVerb: (o: { requestId: string; verb: string }) => void, floorVerbs?: ReadonlySet<string>, refusedReads?: UdsEarlyDoor) {
   const dir = mkdtempSync(join(tmpdir(), "uds-floor-"));
   const claim = await claimStore(dir, { holder: "vessel" });
-  const channel = startUdsChannel({ standing, answers, claim, repo, placeVerb, ...(floorVerbs ? { floorVerbs } : {}) });
+  const channel = startUdsChannel({ standing, answers, claim, repo, placeVerb, ...(floorVerbs ? { floorVerbs } : {}), ...(refusedReads ? { refusedReads } : {}) });
   for (let i = 0; i < 100 && !existsSync(claim.socketPath); i++) await new Promise((r) => setTimeout(r, 10));
   return { socketPath: claim.socketPath, close: async () => { await channel.close(); await claim.release(); rmSync(dir, { recursive: true, force: true }); } };
 }

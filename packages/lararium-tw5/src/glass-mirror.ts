@@ -192,7 +192,8 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
     // THE WORD THIS GLASS STANDS UNDER: an address that names it opens here (`lar-navigate`), one that names another wiki opens nothing here.
     lares["here"] = options.wikiUri;
     lares["callDoor"] = async (plan: CallPlan): Promise<Record<string, unknown>> => {
-      const reply = await adaptor!.call(plan.address, plan.params);
+      // The words as spoken cross, never what the bind filled: the wiki a card binds inside reads there as a word nobody may speak.
+      const reply = await adaptor!.call(plan.address, plan.said ?? plan.params);
       if (reply.status === "refused") {
         throw Object.assign(new VerbRefusal(reply.reason, reply.detail ?? `the island's door refused the call: ${reply.reason}`), reply.cure === undefined ? {} : { cure: reply.cure });
       }
