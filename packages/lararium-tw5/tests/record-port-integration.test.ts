@@ -1,3 +1,4 @@
+import { callPackOf, callReaderOfPack, type CallReader } from "../src/modules/call.js";
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { PORT_BOOT_CHUNK_BYTES, readPortIslandMsg, type PortMsg_Boot, type PortMsg_Snapshot, type PortMsg_Changes } from "@lararium/mesh/record-port";
@@ -205,7 +206,7 @@ const ECHO = "lar:///test.echo.answers";
 const ECHO_SEAT = "lar:///test.echo.answers";
 
 describe.skipIf(wikiSkip)(`the record port's call ask: the glass speaks the one call${skipNote}`, () => {
-  const seated = async () => {
+  const seated = async (hermReader?: (engine: Awaited<ReturnType<typeof bootTestWiki>>) => Promise<CallReader>) => {
     const engine = await bootTestWiki({ tiddlers: [
       { title: ECHO_SEAT, tags: "lar:///ha.ka.ba/lares/api", text: "! test.echo.answers ~ the echo the port's call reaches" },
       { title: `${ECHO_SEAT}#/takes`, text: "<<has entity=`arg` name=`word` params=`needs/required ~ the word echoed`>>" },
@@ -218,7 +219,7 @@ describe.skipIf(wikiSkip)(`the record port's call ask: the glass speaks the one 
       table.answer(ECHO, "echo-word");
       return table;
     };
-    const r = await realPort({ faceOf: () => ({ id: "admin" }), authority: () => ({ allowed: true }), verbs }, engine);
+    const r = await realPort({ faceOf: () => ({ id: "admin" }), authority: () => ({ allowed: true }), verbs, ...(hermReader ? { hermReader: () => hermReader(engine) } : {}) }, engine);
     await r.send(open);
     let n = 0;
     const ask = async (more: Record<string, unknown>) => {
@@ -240,6 +241,26 @@ describe.skipIf(wikiSkip)(`the record port's call ask: the glass speaks the one 
       // A refusal carries its words and its cure across the port: the glass offers the cure as the card's next press (comms-ux 12).
       expect(await ask({ subject: ECHO, args: {} })).toMatchObject({ status: "refused", reason: "param-needed", detail: expect.stringContaining("needs"), cure: expect.stringMatching(/^<<~ .*word=`<word>`.*>>$/) });
       expect(ran).toHaveLength(3);
+    } finally { await r.close(); }
+  });
+
+  test("a press finds its command in the herm, over this wiki's own page of the same word, and runs at this port; a word the herm seats none for resolves here; a herm that never answered refuses the press", async () => {
+    let herm: "seats" | "empty" | "down" = "seats";
+    const { r, ask, ran } = await seated(async (engine) => {
+      if (herm === "down") throw new Error("herm-unreached: asleep");
+      const pack = callPackOf(engine.$tw.wiki as never);
+      return callReaderOfPack(herm === "empty" ? { as: "none", records: {}, receipts: {}, listed: {} }
+        : { ...pack, receipts: Object.fromEntries(Object.entries(pack.receipts).map(([title, receipt]) => [title, { ...receipt, bag: "herm" }])) });
+    });
+    try {
+      expect(await ask({ subject: ECHO, args: { word: "one" } })).toMatchObject({ status: "answered", result: { echoed: "one", carrier: { bag: "herm" } } });
+      herm = "empty";
+      const own = await ask({ subject: ECHO, args: { word: "two" } });
+      expect(own).toMatchObject({ status: "answered", result: { echoed: "two" } });
+      expect((own.result as { carrier: { bag: string } }).carrier.bag).not.toBe("herm");
+      herm = "down";
+      expect(await ask({ subject: ECHO, args: { word: "three" } })).not.toMatchObject({ status: "answered" });
+      expect(ran).toEqual([{ word: "one" }, { word: "two" }]);
     } finally { await r.close(); }
   });
 });

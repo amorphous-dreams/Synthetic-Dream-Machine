@@ -21,7 +21,7 @@ export function makeHermPackAsker(post: (msg: WikiMsg_PackAsk) => void): HermPac
   let seq = 0, closed = false;
   return {
     reader: () => read(HERM_WIKI_SLUG, (_slug, as) => new Promise((resolve, reject) => {
-      if (closed) { reject(new Error("herm-unreached: this wiki's island is closing")); return; }
+      if (closed) { reject(new Error("herm-unreached: this wiki's island closes")); return; }
       const requestId = `pack-${++seq}`;
       waiting.set(requestId, { resolve, reject });
       post({ type: "wiki:pack-ask", requestId, ...(as === undefined ? {} : { as }) });
@@ -32,6 +32,6 @@ export function makeHermPackAsker(post: (msg: WikiMsg_PackAsk) => void): HermPac
       if (error !== undefined) ask?.reject(new Error(`herm-unreached: ${error}`));
       else ask?.resolve(pack === undefined ? {} : { pack: pack as CallPack });
     },
-    close: () => { closed = true; for (const { reject } of waiting.values()) reject(new Error("herm-unreached: this wiki's island is closing")); waiting.clear(); },
+    close: () => { closed = true; for (const { reject } of waiting.values()) reject(new Error("herm-unreached: this wiki's island closes")); waiting.clear(); },
   };
 }
