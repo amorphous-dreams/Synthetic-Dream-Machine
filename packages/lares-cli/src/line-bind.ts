@@ -34,7 +34,7 @@ export const vesselBinder: LineBinder = async (words, params) => {
     const outcome = readVerbOutcome(result);
     if (outcome.ok) return null;
     const message = outcome.error ?? "";
-    const code = result.refusal?.reason ?? /^([a-z][a-z0-9]*(?:-[a-z0-9]+)+):/.exec(message)?.[1] ?? "";
+    const code = outcome.named ?? "";
     return STOPS.has(code) ? { code, message } : null;
   } catch {
     // A vessel that answers nothing binds nothing; the handler meets the house on its own road.

@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
   reply: {} as Record<string, unknown>,
   refuse: "" as string,
   replyFor: null as null | ((args: Record<string, unknown>) => Record<string, unknown>),
+  refuseAs: null as string | null,
   rest: null as null | Record<string, unknown>,
 }));
 vi.mock("../src/verb-call.js", () => ({
@@ -28,7 +29,7 @@ vi.mock("../src/verb-call.js", () => ({
   verbFailure: (err: unknown) => ({ code: "error", message: err instanceof Error ? err.message : String(err) }),
   runVerb: async (verb: string, args: Record<string, unknown>) => {
     h.calls.push({ verb, args });
-    if (h.refuse) return { status: "error", requestId: "r", errorMessage: h.refuse };
+    if (h.refuse) return { status: "error", requestId: "r", errorMessage: h.refuse, ...(h.refuseAs ? { refusal: { reason: h.refuseAs } } : {}) };
     return { status: "done", requestId: "r", results: { summary: { ok: true, output: h.replyFor ? h.replyFor(args) : h.reply } }, ...(h.rest ? { rest: h.rest } : {}) };
   },
   runVerbAsFace: async (verb: string, args: Record<string, unknown>) => {
@@ -567,6 +568,9 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
     expect(await run(line("get", "filter=[tag[x"))).toMatchObject({ exit: 4, printed: { error: { hint: "refusal: filter-malformed" } } });
     h.refuse = "cap-denied: read on lar:///ha.ka.ba/wikis/daemon/working required (no-grant)";
     expect(await run(line("get", "title=T"))).toMatchObject({ exit: 5, printed: { error: { code: "cap-denied" } } });
+    // The vessel's own field names a refusal whose message leads with plain words.
+    h.refuse = 'no journal entry carries the kind "x"'; h.refuseAs = "unknown-kind";
+    try { expect(await run(line("get", "title=T"))).toMatchObject({ exit: 2, printed: { error: { code: "unknown-kind" } } }); } finally { h.refuseAs = null; }
   });
 
   test("a visit names the face it read: the worn face's one-shot rides `target`, and an answer naming no face carries none", async () => {

@@ -47,7 +47,7 @@ export interface SubmitResult {
    * refusal came from the door's own arbitration (abandoned, a changed-input reuse) or a handler's
    * named refusal, never from the verb's own handler faulting. An older CLI
    * build that never reads this field still reads the unchanged `errorMessage` prose; this is
-   * the machine-readable twin `verb-call.ts`'s `refusalCode` keys exit codes from.
+   * the machine-readable twin `render.ts`'s `refusalCode` keys exit codes from.
    */
   readonly refusal?: { readonly reason: string };
   /**
@@ -89,6 +89,8 @@ export interface VerbOutcome {
   /** `owed`: the verb ran and its write landed in the vessel's memory alone (the answer's `rest` band); every door reads it as a
    *  refusal by that code (exit 6), never as ok. */
   readonly code?:  "owed";
+  /** The refusal's own name: the vessel's `refusal` field, else the code that leads its message. */
+  readonly named?: string;
 }
 
 /**
@@ -101,7 +103,9 @@ export interface VerbOutcome {
  */
 export function readVerbOutcome(result: SubmitResult): VerbOutcome {
   if (result.status === "error") {
-    return { ok: false, output: {}, error: result.errorMessage ?? "the daemon refused and named no reason" };
+    const error = result.errorMessage ?? "the daemon refused and named no reason";
+    const named = result.refusal?.reason ?? /^([a-z][a-z0-9]*(?:-[a-z0-9]+)+):/.exec(error)?.[1];
+    return { ok: false, output: {}, error, ...(named !== undefined ? { named } : {}) };
   }
   const output = summaryOutput(result) ?? {};
   // NO SILENT LOSS, ONE PATH FOR EVERY DOOR: a write the vessel answers `owed` reads as a refusal by that code.
