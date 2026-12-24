@@ -248,8 +248,11 @@ export interface LarTiddlerStore {
    * Applies wiki recipe + Orichalcum ability checks.
    * Never returns $:/temp/* (session-local scratch).
    * "Draft of ..." titles get returned — drafts are identity-scoped, not session-scoped.
+   *
+   * `under` names a prefix: a store that can skips every other title before it weighs one, and any store may answer more, so a
+   * caller still reads each title it takes.
    */
-  listVisible(): Promise<string[]>;
+  listVisible(under?: string): Promise<string[]>;
 
   /**
    * Materialize one authorized tiddler record.

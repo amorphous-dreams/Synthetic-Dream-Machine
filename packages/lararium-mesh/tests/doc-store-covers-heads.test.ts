@@ -34,3 +34,15 @@ describe("AutomergeDocStore.coversHeads", () => {
     await repo.shutdown();
   });
 });
+
+describe("AutomergeDocStore.listVisible", () => {
+  test("a prefix answers its own live titles alone, and no prefix answers every one", async () => {
+    const repo = new Repo({ network: [] });
+    const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lists-under");
+    const [page, one, gone, other] = ["lar:///t/page", "lar:///t/page#/one", "lar:///t/page#/gone", "lar:///t/pages#/one"] as const;
+    for (const title of [page, one, gone, other]) await store.put({ tiddler: { title, text: "words" } }, origin);
+    await store.tombstone(gone, origin);
+    expect(await store.listVisible(`${page}#`)).toEqual([one]);
+    expect((await store.listVisible()).sort()).toEqual([page, one, other].sort());
+  });
+});

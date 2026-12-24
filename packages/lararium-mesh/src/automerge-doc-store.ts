@@ -438,11 +438,14 @@ export class AutomergeDocStore implements LarTiddlerStore {
     this.provider.markSyncComplete(this.bagId ?? "automerge");
   }
 
-  async listVisible(): Promise<string[]> {
+  async listVisible(under = ""): Promise<string[]> {
     const tiddlers = this.handle.doc()?.tiddlers;
     if (!tiddlers) return [];
     const titles: string[] = [];
-    for (const raw of Object.values(tiddlers)) {
+    // The map keys each record by its title, so a prefix skips the rest before the tombstone read, which asks Automerge each time.
+    for (const key of Object.keys(tiddlers)) {
+      if (!key.startsWith(under)) continue;
+      const raw = ownEntry(tiddlers, key);
       if (!raw || _gone(raw)) continue;
       const title = plainField(raw, "title");
       if (typeof title === "string" && title && !title.startsWith("$:/temp/")) titles.push(title);
