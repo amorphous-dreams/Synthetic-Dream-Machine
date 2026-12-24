@@ -101,27 +101,35 @@ export async function ewerMain(body: number): Promise<number> {
 
 /**
  * THE EWER BESIDE A SEAT. `renew()` spawns a body off `bin` as it stands now, and lets the older one go once the new one says it
- * stands: a build that cannot stand leaves the older body pouring. `pour(call)` asks that body for a summoned stream whose
+ * stands: a build that cannot stand leaves the older body pouring. A standing body that falls rises once more by its own end, and a
+ * second fall waits for the next `renew()`, so a broken build never spins; a hook then says that no seat stands. `pour(call)` asks that body for a summoned stream whose
  * client runs no hook.
  */
 export function ewerBeside({ bin, env = process.env, body = process.ppid }: { readonly bin: string; readonly env?: NodeJS.ProcessEnv; readonly body?: number }): { renew(): void; pour(call: unknown): Promise<string | null>; close(): void } {
   let standing: ChildProcess | null = null, coming: ChildProcess | null = null;
+  let mayRise = true, ended = false;
   const letGo = (c: ChildProcess | null): void => { c?.stdin?.end(); };
+  const rise = (): void => {
+    letGo(coming);
+    const next = coming = spawn(process.execPath, [bin, "mcp", "ewer", String(body)], { stdio: ["pipe", "pipe", "inherit"], env });
+    const left = (): void => {
+      if (coming === next) coming = null;
+      if (standing !== next) return;
+      standing = null;
+      if (mayRise && !ended && coming === null) { mayRise = false; rise(); }
+    };
+    next.once("error", left);
+    next.once("close", left);
+    next.stdin!.on("error", () => { /* a body that went: its `close` says so */ });
+    next.stdout!.once("data", () => {
+      if (coming !== next) return;
+      coming = null;
+      letGo(standing);
+      standing = next;
+    });
+  };
   return {
-    renew: () => {
-      letGo(coming);
-      const next = coming = spawn(process.execPath, [bin, "mcp", "ewer", String(body)], { stdio: ["pipe", "pipe", "inherit"], env });
-      const left = (): void => { if (coming === next) coming = null; if (standing === next) standing = null; };
-      next.once("error", left);
-      next.once("close", left);
-      next.stdin!.on("error", () => { /* a body that went: its `close` says so */ });
-      next.stdout!.once("data", () => {
-        if (coming !== next) return;
-        coming = null;
-        letGo(standing);
-        standing = next;
-      });
-    },
+    renew: () => { mayRise = true; rise(); },
     // A client with no hook names no turn, and its call reaches the house anyway, so each one asks fresh.
     // The call's own words (its arguments) keep its own ah from echoing back, as the hook's `said` does.
     pour: async (call) => {
@@ -131,6 +139,6 @@ export function ewerBeside({ bin, env = process.env, body = process.ppid }: { re
       const answer = await seats.askSeat(seats.seatPath(root, hostname(), body), { event: "PostToolUse", stream: `${at.pet}@${at.address}`, said: saidOf({ tool_input: call }), fresh: true });
       return [answer?.block, answer?.unpoured ? unpouredLine(at, answer.unpoured) : null].filter(Boolean).join("\n") || null;
     },
-    close: () => { letGo(coming); letGo(standing); },
+    close: () => { ended = true; letGo(coming); letGo(standing); },
   };
 }
