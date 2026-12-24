@@ -892,6 +892,7 @@ export function pushedReadying({
   records = benchesInForge,
   ready = readyInForge,
   lift = liftBench,
+  aside = benchInForge,
   readying = (at, state) => exec("lares", readyingArgsOf(at, state)),
   sleep = pause,
   say = (line) => console.log(`forge: ${line}`),
@@ -913,7 +914,7 @@ export function pushedReadying({
         }
         const worked = (await benches(mirror)).filter((b) => live(b.bench)).map((b) => b.branch);
         await readying(at, READYING_WALKS);
-        try { for (const r of await walk(at, { git, mirror, records: () => records(at), ready, lift, folded: folded(at), held: async (branch) => worked.includes(branch) })) { if (r.readied || r.lifted) say(r.why); else stays(at, r); } }
+        try { for (const r of await walk(at, { git, mirror, records: () => records(at), ready, lift, aside, folded: folded(at), held: async (branch) => worked.includes(branch) })) { if (r.readied || r.lifted) say(r.why); else stays(at, r); } }
         finally { await readying(at, READYING_RESTS); }
       } catch (error) {
         if (standsDown(error)) down.push(at.repo);

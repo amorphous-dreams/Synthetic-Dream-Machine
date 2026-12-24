@@ -777,10 +777,11 @@ export async function benchReadies({ bench, branch }, { git, ready, aside, trunk
  * head readies once; a head a kapae record names readies nothing. Every record of this seat whose branch the mirror's remote refs
  * lack lifts (the fetch prunes a deleted branch), whatever its state: no commit lookup, and no other seat's record. The ports:
  * `git(args)`, `mirror` (the seat's bare mirror, origin's heads under `refs/remotes/origin/`), `held(branch)`, `records()` -> this
- * seat's bench slots `{ title, hash, ...fields }`, `ready(record)`, `lift(record)`, `folded()` (the head the seat's trunk fact names folded; absent, a landed slot lifts at once), `trunk(at)`, `era()`. Answers each head it
+ * seat's bench slots `{ title, hash, ...fields }`, `aside(seat, branch)` -> the slot by its own title, asked where `records()` lacks
+ * the branch (a hold a hand wrote with no `seat` field holds as well as any), `ready(record)`, `lift(record)`, `folded()` (the head the seat's trunk fact names folded; absent, a landed slot lifts at once), `trunk(at)`, `era()`. Answers each head it
  * readied, held or set aside, and each record it lifted.
  */
-export async function pushedReadies(at, { git, mirror, held, records: recordsHand, ready, lift, folded = null, trunk: trunkHand = readForgeTrunk, era: eraHand = readForgeEra }) {
+export async function pushedReadies(at, { git, mirror, held, records: recordsHand, ready, lift, aside = async () => null, folded = null, trunk: trunkHand = readForgeTrunk, era: eraHand = readForgeEra }) {
   const trunk = `refs/remotes/origin/${await trunkHand(at)}`;
   const seat = seatWordOf(at);
   const records = new Map((await recordsHand()).filter((record) => record.seat === seat || sameSeat(seatOfFields(record), at)).map((record) => [record.branch, record]));
@@ -792,7 +793,7 @@ export async function pushedReadies(at, { git, mirror, held, records: recordsHan
     const branch = ref.slice("refs/remotes/origin/".length);
     standing.add(branch);
     if (streamOf(branch) === null || await holds(git, mirror, rev, trunk)) continue;
-    const record = records.get(branch);
+    const record = records.get(branch) ?? await aside(at, branch);
     const setAside = asideWhyOf(record, rev);
     if (setAside) { out.push({ branch, rev, readied: false, why: setAside }); continue; }
     if (await held(branch)) { out.push({ branch, rev, readied: false, why: "a live body holds its bench; its end readies it" }); continue; }
