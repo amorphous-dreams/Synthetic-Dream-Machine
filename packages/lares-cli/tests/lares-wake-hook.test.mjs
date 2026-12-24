@@ -29,14 +29,13 @@ if (process.argv[2] === "mcp") {
 } else console.log("home reading");
 `);
   const shim = join(tools, "lares-container.sh");
-  // The harness bounds a hook at 15 seconds (`hooks/hooks.json`); a run that outlasts it fails here as it would there.
   const spawnHook = (name, input = "") => {
     // A scratch HOME: the hook reads the keep workspace from ~/.lares/lares-surface.env, never the operator's own here.
     const env = { ...process.env, HOME: root, LAR_ROOT: join(root, "house") };
     delete env.NODE_TEST_CONTEXT;
     delete env.LARES_KEEP_WORKSPACE;
     delete env.LARES_WORKSPACES;
-    const r = spawnSync(process.execPath, [join(hooks, name)], { env, input, stdio: ["pipe", "pipe", "pipe"], encoding: "utf8", timeout: 15000 });
+    const r = spawnSync(process.execPath, [join(hooks, name)], { env, input, stdio: ["pipe", "pipe", "pipe"], encoding: "utf8" });
     assert.equal(r.status, 0, r.error?.message ?? r.stderr);
     return r.stdout;
   };
@@ -122,7 +121,7 @@ if (process.argv[2] === "mcp") {
     await t.test("names a shim that failed with no answer, by its exit, and never calls that a vessel down", () => {
       writeFileSync(shim, '#!/bin/sh\nexit 127\n');
       const context = run();
-      assert.match(context, /the hearth did not answer the wake in time \(the shim exited 127 with no answer\)/);
+      assert.match(context, /the hearth gave the wake no answer it could read \(the shim exited 127 with no answer\)/);
       assert.doesNotMatch(context, /vessel down|stand it with/);
       assert.match(context, /memory index owed/);
       assert.doesNotMatch(context, /memory index unread/);
@@ -130,7 +129,7 @@ if (process.argv[2] === "mcp") {
     await t.test("names an answer it could not read", () => {
       writeFileSync(shim, '#!/bin/sh\necho "compose: pulling"\n');
       const context = run();
-      assert.match(context, /the hearth did not answer the wake in time \(the shim's answer did not parse/);
+      assert.match(context, /the hearth gave the wake no answer it could read \(the shim's answer did not parse/);
       assert.doesNotMatch(context, /vessel down/);
     });
     await t.test("reports down only when the vessel itself answers down, and skips the index read", () => {
@@ -140,14 +139,6 @@ if (process.argv[2] === "mcp") {
       assert.equal(context.match(/memory index/g)?.length, 1);
       assert.match(context, /memory index skipped: no vessel answers/);
       assert.doesNotMatch(context, /Lares tool menu:/);
-    });
-    await t.test("names a hung shim timeout, all three reads inside the harness's 15 seconds", () => {
-      writeFileSync(shim, '#!/bin/sh\nsleep 30\n');
-      writeFileSync(join(bin, "lares.mjs"), "setTimeout(() => {}, 30000);\n");
-      const context = run();
-      assert.match(context, /the hearth did not answer the wake in time/);
-      assert.doesNotMatch(context, /stand it with/);
-      assert.match(context, /Lares homes: lares home read gave no answer inside the wake's budget/);
     });
   } finally {
     rmSync(root, { recursive: true, force: true });

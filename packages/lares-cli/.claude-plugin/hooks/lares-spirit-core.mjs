@@ -8,8 +8,8 @@
  * (`lares spirit hum <pet> key=<session:agent>`, the report on stdin, PostToolUse on SubagentHandback). The seated familiar's pet name rides each hook as its argument, never an env var.
  *
  * ONLINE ONLY. A shim verb with no vessel standing runs offline over the store (`compose run`), so every hook that reaches
- * the door asks the observation first and acts only where the vessel answers up. A read the budget closes gets SIGTERM alone,
- * so the shim's trap stops its own act. A LANDING CARRIES NO BUDGET: it runs past its hook (`outlive`), and the door's word ends it.
+ * the door asks the observation first and acts only where the vessel answers up. NO BUDGET STOPS A READ OR A LANDING: each
+ * runs past its hook (`outlive`; `lares-iris-holds.mjs` for a hook that hands an answer back), and the door's word ends it.
  *
  * Every part here reads text in, text out, so a test drives it with no vessel; every hook exits 0 on any fault, and none
  * ever blocks a compaction.
@@ -33,10 +33,6 @@ export const COMPACTION_DISPLAY = "hoʻoili";
 
 /** A pet name a hook carries; anything else reads as none. */
 export const PET = /^[a-z0-9][a-z0-9-]{0,62}$/;
-/** The observation's budget: the gate every door read waits on. */
-export const OBSERVE_BUDGET_MS = 2_500;
-/** The wake's read, after the gate, inside the harness's own bound. */
-export const OM_BUDGET_MS = 3_500;
 /** How many stops pass between two true-up nudges. */
 export const TRUE_UP_EVERY = 25;
 
@@ -117,16 +113,16 @@ export const liveArmWake = (env = process.env) => (agentId) => readArmWake(armWa
  * waking card (its orders, its words, its breath), keyed by the wake's instance (an arm's id), else the session's. A launch's body
  * and an arm wake by this one fold.
  */
-export async function summonedFold(wake, input, run, budget) {
+export async function summonedFold(wake, input, run) {
   const by = `lares spirit om ${wake.pet}${wake.stream === null ? "" : ` stream=${wake.stream}`}`;
   try {
     const key = typeof wake.instance === "string" && wake.instance !== "" ? wake.instance : [input?.session_id, input?.sessionId].find((id) => typeof id === "string" && SESSION.test(id)) ?? null;
     const instance = key === null ? [] : [`instance=${key}`];
     const stream = wake.stream === null ? [] : [`stream=${wake.stream}`];
-    const result = await settle(run(spiritArgv("om", wake.pet, ...stream, `source=${omSourceOf(input?.source)}`, ...instance)), budget);
+    const result = await run(spiritArgv("om", wake.pet, ...stream, `source=${omSourceOf(input?.source)}`, ...instance)).done;
     // THE CARD RODE THE LAUNCH (LARES_CARD_HANDED, the launcher's mark beside LARES_SUMMONED): this om still runs, for the stream's wires
     // and key, but an answer it gave whole adds no second card; a fault still speaks, so the body reads why.
-    if (wake.handed === true && parseAnswer(result?.stdout)?.ok === true) return `Lares spirit om · ${wake.pet}: your waking card rode your user turn whole, and this wake landed your stream's om mark; read it fresh by hand: ${by}`;
+    if (wake.handed === true && parseAnswer(result.stdout)?.ok === true) return `Lares spirit om · ${wake.pet}: your waking card rode your user turn whole, and this wake landed your stream's om mark; read it fresh by hand: ${by}`;
     return omContext(wake.pet, result, null).replace(`read it by hand: lares spirit om ${wake.pet}`, `read it by hand: ${by}`);
   } catch (err) {
     return `Lares spirit om: the wake faulted (${err?.message ?? err}); read it by hand: ${by}`;
@@ -189,38 +185,14 @@ export function parseAnswer(stdout) {
   return null;
 }
 
-/** Race one read against a budget; a read the budget closes gets TERM and answers null. */
-export async function settle(read, budgetMs) {
-  if (!read) return null;
-  let timer;
-  // clockless: S — the harness kills a hook at its own bound; a read past the budget answers nothing and its words stay owed.
-  const closed = new Promise((resolve) => { timer = setTimeout(() => resolve(null), budgetMs); });
-  const result = await Promise.race([read.done, closed]);
-  clearTimeout(timer);
-  if (result !== null) return result;
-  try { read.kill(); } catch { /* the read already left */ }
-  return null;
+/** What the vessel's observation reads: `up`, `down` (its own answer says node.up false), or `owed` (an answer no reader could parse). */
+export async function vesselReading(run) {
+  const read = observation(await run(observeArgv()).done);
+  return read.up ? "up" : read.owed ? "owed" : "down";
 }
 
-/**
- * What the vessel's observation reads: `up`, `down` (its own answer says node.up false), or `owed` (no answer whole inside the
- * budget). One retry rides the event the first ask's close leaves (it stopped), never a sleep. Only `down` names a stand.
- */
-export async function vesselReading(run, asks = 2) {
-  for (let ask = 0; ask < asks; ask += 1) {
-    const seen = await settle(run(observeArgv()), OBSERVE_BUDGET_MS);
-    const read = seen === null ? { up: false, owed: true } : observation(seen);
-    if (read.up) return "up";
-    if (!read.owed) return "down";
-  }
-  return "owed";
-}
-
-/** Does the vessel answer up? The gate every door read waits on; an owed answer reads as no here, and `vesselReading` tells the two apart. */
-export const vesselUp = async (run) => (await vesselReading(run, 1)) === "up";
-
-/** The same gate for a landing, with no clock on it: a slow house answers late and still answers. */
-export const vesselStands = async (run) => observation(await run(observeArgv()).done).up;
+/** Does the vessel answer up? The gate every door read waits on; the wait ends by the answer, never a clock. */
+export const vesselUp = async (run) => (await vesselReading(run)) === "up";
 
 /**
  * A LANDING OUTLIVES ITS HOOK: the harness's clock ends the hook, so the hook hands its input to a process of its own (this script
@@ -333,14 +305,11 @@ export const sessionPet = (state, seated) => familiarStream(state?.title)?.pet ?
 export function omContext(pet, result, mismatch = null) {
   const cure = `read it by hand: lares spirit om ${pet}`;
   let text;
-  if (result === null) text = `Lares spirit om · ${pet}: no answer inside the wake's budget; ${cure}`;
+  const answer = parseAnswer(result.stdout);
+  if (answer?.ok === true && typeof answer.data?.text === "string") text = answer.data.text;
   else {
-    const answer = parseAnswer(result.stdout);
-    if (answer?.ok === true && typeof answer.data?.text === "string") text = answer.data.text;
-    else {
-      const why = typeof answer?.error?.message === "string" ? answer.error.message : result.error ? `the read did not start (${result.error})` : `the read exited ${result.code ?? result.signal} with no answer`;
-      text = `Lares spirit om · ${pet}: ${why.slice(0, 600)}; ${cure}`;
-    }
+    const why = typeof answer?.error?.message === "string" ? answer.error.message : result.error ? `the read did not start (${result.error})` : `the read exited ${result.code ?? result.signal} with no answer`;
+    text = `Lares spirit om · ${pet}: ${why.slice(0, 600)}; ${cure}`;
   }
   return (mismatch === null ? text : `${mismatch}\n${text}`).slice(0, 9000);
 }
@@ -348,8 +317,11 @@ export function omContext(pet, result, mismatch = null) {
 /** The wake's one line where the vessel answers no up: nothing read, nothing run offline. */
 export const omDownLine = (pet) => `Lares spirit om · ${pet}: the vessel answers no up, so the wake read nothing; once it stands (tools/lares-container.sh up), read it: lares spirit om ${pet}`;
 
-/** The wake's one line where the vessel's observation stayed owed: the hearth may stand; the read is the arm's to take. */
-export const omOwedLine = (pet) => `Lares spirit om · ${pet}: the hearth did not answer the wake in time, so its record stays owed (never read as dark); take it now: \`${OWED_READ.replace("<pet>", pet)}\``;
+/** The wake's one line where the observation gave no answer to read: the hearth may stand; the read is the arm's to take. */
+export const omOwedLine = (pet) => `Lares spirit om · ${pet}: the hearth gave the wake no answer it could read, so its record stays owed (never read as dark); take it now: \`${OWED_READ.replace("<pet>", pet)}\``;
+
+/** What a wake says as its hook leaves with the card still on its way. */
+export const omLateLine = (pet) => `Lares spirit om · ${pet}: the house still reads your card; it reaches you with a later tool call or prompt. Sooner, by hand: \`${OWED_READ.replace("<pet>", pet)}\``;
 
 /**
  * What the compaction asks of its summary where a familiar stands: the carry in fixed slots, so a filter (or a chanter) sees

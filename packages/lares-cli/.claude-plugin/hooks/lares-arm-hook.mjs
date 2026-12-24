@@ -11,12 +11,12 @@
 import { closeSync, fstatSync, openSync, readFileSync, readSync } from "node:fs";
 import { armPlan, armTranscriptOf, briefFromParent, briefOf } from "./lares-arm-core.mjs";
 import { contextAnswer, eventOf } from "./lares-host-core.mjs";
-import { armWakePath, settle, summonedFold, writeArmWake } from "./lares-spirit-core.mjs";
+import { askPast, hand, lay } from "./lares-iris-holds.mjs";
+import { armWakePath, landingStarts, omLateLine, summonedFold, writeArmWake } from "./lares-spirit-core.mjs";
 import { spawnRead } from "./lares-wake-core.mjs";
 
-/** Each opening put this long at most; the om takes what stays of the wake's budget (a live om read in 8 to 11 s on 2026-12-18), which with its TERM grace (2 s) ends inside the item's 30 s. */
-const ARM_MINT_BUDGET_MS = 1_500;
-const ARM_WAKE_BUDGET_MS = 26_000;
+/** The hook leaves here, inside the item's 30 s; the arm's card comes on by itself (`askPast`). */
+const LEAVE_MS = 27_000;
 /** A transcript's head or tail this many bytes: the brief stands first. */
 const SPAN = 4 * 1024 * 1024;
 
@@ -41,6 +41,7 @@ function briefFor(input, armPath) {
 
 const cli = (argv) => (process.env.LARES_BIN ? [process.execPath, [process.env.LARES_BIN, ...argv]] : ["lares", argv]);
 
+const landing = landingStarts(process.argv);
 try {
   let raw = "";
   try { raw = readFileSync(0, "utf8"); } catch { /* An empty input breathes nothing. */ }
@@ -48,13 +49,16 @@ try {
   try { input = JSON.parse(raw) ?? {}; } catch { input = {}; }
   const event = eventOf(input);
   const plan = event === "SubagentStart" ? armPlan(event, input, { brief: briefFor(input, armTranscriptOf(input)), env: process.env }) : null;
-  if (plan?.act === "none") process.stdout.write(`${contextAnswer("claude", event, plan.line)}\n`);
-  else if (plan?.act === "om") {
-    // THE STREAM OPENS AS A SUMMONS OPENS IT, softly: a put the door refuses still wakes the arm on its bearing.
-    const until = Date.now() + ARM_WAKE_BUDGET_MS;
-    for (const argv of plan.mint) await settle(spawnRead(...cli(argv)), ARM_MINT_BUDGET_MS);
+  if (plan !== null && !landing) {
+    const say = (card) => contextAnswer("claude", event, card);
+    if (plan.act === "none") await hand(say(plan.line));
+    else await askPast(import.meta.url, "arm", { input, raw, leaveMs: LEAVE_MS, late: (said) => said ?? omLateLine(plan.wake.pet), say });
+  } else if (plan?.act === "om") {
+    // The record leads: from here the arm's tool calls hear its stream. THE STREAM OPENS AS A SUMMONS OPENS IT, softly: a put the
+    // door refuses still wakes the arm on its bearing.
     writeArmWake(armWakePath(input.agent_id), plan.word);
-    process.stdout.write(`${contextAnswer("claude", event, await summonedFold(plan.wake, input, (argv) => spawnRead(...cli(argv)), Math.max(until - Date.now(), 5_000)))}\n`);
+    for (const argv of plan.mint) await spawnRead(...cli(argv)).done;
+    lay(await summonedFold(plan.wake, input, (argv) => spawnRead(...cli(argv))));
   }
 } catch { /* An arm that cannot breathe runs on; its hand breathes it. */ }
 process.exit(0);

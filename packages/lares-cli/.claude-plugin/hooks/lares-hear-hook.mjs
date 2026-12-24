@@ -11,6 +11,9 @@
  *   UserPromptSubmit  the same hearing, for the gap between turns.
  *   Stop              a pending count alone (`systemMessage`), the tideline unmoved; it never blocks the stop.
  *
+ * A CARD THAT CAME LATE LEADS (`lares-iris-holds.mjs`): where a wake's answer outlived its hook, this call hands it over and the hearing
+ * waits for the next.
+ *
  * A seat the house refuses answers its reason, and each of the three says so (`unpouredLine`).
  *
  * A familiar's own session (no summons, a title that names its stream) hears the same way. Any other body no summons names hears nothing; an arm (its input names `agent_id`) hears the stream its
@@ -25,6 +28,7 @@ import { askAbove } from "./lares-ewer-seat.mjs";
 import { familiarMark, pendingLine, saidOf, summonedOf } from "./lares-hear-core.mjs";
 import { armTranscriptOf, briefOf, lateArmWake } from "./lares-arm-core.mjs";
 import { hookHouseRoot, surfaceText } from "./lares-house-root.mjs";
+import { hand, lateAnswer } from "./lares-iris-holds.mjs";
 import { armWakePath, hookInput, liveArmWake, readState, stateDirOf, statePathOf, summonedEnv, writeArmWake } from "./lares-spirit-core.mjs";
 
 /** The live ask: the seat of the body above this hook, for this stream; null where none answers (or no root stands named). */
@@ -79,10 +83,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     try { raw = readFileSync(0, "utf8"); } catch { /* no input */ }
     const input = hookInput(raw);
     try { lateArmWake(input, { stands: (id) => existsSync(armWakePath(id) ?? ""), brief: () => armBriefOf(input), lay: (id, word) => writeArmWake(armWakePath(id), word) }); } catch { /* an arm no record names hears nothing */ }
+    const event = eventOf(input, process.argv[2] ?? null);
+    const late = event === "PostToolUse" || event === "UserPromptSubmit" ? lateAnswer(input) : null;
     // An arm's tool call (its input names `agent_id`) hears the stream its start recorded, never its parent's.
     const root = hookHouseRoot(process.env, surfaceText(process.env));
     const mark = root === null ? null : familiarOf(input, process.env, stateDirOf({ LAR_ROOT: root }, null));
-    await hear(input, mark === null ? summonedEnv(input, process.env, liveArmWake()) : { ...process.env, LARES_SUMMONED: mark }, process.argv, seatAsk, (words) => new Promise((done) => process.stdout.write(`${words}\n`, done)));
+    if (late !== null) await hand(contextAnswer(hostOf(input), event, late.text), late.burn);
+    else await hear(input, mark === null ? summonedEnv(input, process.env, liveArmWake()) : { ...process.env, LARES_SUMMONED: mark }, process.argv, seatAsk, (words) => new Promise((done) => process.stdout.write(`${words}\n`, done)));
   } catch { /* silent */ }
   process.exitCode = 0;
 }

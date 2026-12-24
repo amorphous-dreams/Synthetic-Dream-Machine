@@ -18,7 +18,7 @@ import { eventOf } from "./lares-host-core.mjs";
 import { familiarStream } from "./lares-hear-core.mjs";
 import {
   hookInput, houseSession, landingStarts, liveArmWake, outlive, summonedEnv, parseAnswer, petOf, readState, restInOutbox, sessionCounter, sessionPet, shimRun,
-  spiritArgv, vesselStands,
+  spiritArgv, vesselUp,
 } from "./lares-spirit-core.mjs";
 
 if (process.argv[2] === "--summoned") {
@@ -47,7 +47,7 @@ try {
     const serves = stream !== null && stream.pet === pet ? [`bearing=${stream.bearing}`] : [];
     const argv = spiritArgv("hum", pet, "end=compaction", ...serves, ...instance);
     let unlanded;
-    if (!(await vesselStands(run))) unlanded = "the vessel answered no up";
+    if (!(await vesselUp(run))) unlanded = "the vessel answered no up";
     else {
       const answer = parseAnswer((await run(argv, summary).done).stdout);
       unlanded = answer?.ok !== true ? String(answer?.error?.message ?? "the door answered nothing") : null;
