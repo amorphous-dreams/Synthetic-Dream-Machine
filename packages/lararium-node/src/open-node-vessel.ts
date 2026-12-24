@@ -6008,6 +6008,7 @@ async function prepareNodeBootOn(
     wikiActivation = residencyWiring.wireToPool({
       daemon:        daemonVm,
       onDaemonRestarted: (fn) => daemonHolder.onRestarted(fn),
+      hermRoad:      { guardAsk: (ask) => daemonHolder.guardAsk(ask), asker: hermAsker },
       pool:          vmManager,
       coreHash:      serving.coreHash(assembly.coreHash),
       islandUrl:     assembly.islandHandle.url,

@@ -24,11 +24,14 @@ import { toBlocks, toLabelHtml, toText, type Block } from "./recording-serialise
 import { mountCamera } from "./tw5-camera.js";
 import { registerActionReactors, makeTw5Deserializer } from "./action-handler.js";
 import { VerbTable, makeCallReactor, callHostNow, type VerbContext } from "./verb-dispatcher.js";
-import { callReaderOf, evaluatorOf, type EvaluatorWiki, type MacroCallParse } from "./modules/call.js";
+import { beneathReaderOf, callReaderOf, evaluatorOf, type CallReader, type EvaluatorWiki, type MacroCallParse } from "./modules/call.js";
 import { checkFilter, pageFilterAnswer, type FilterEntry } from "./filter-page.js";
 import { filtersText, houseFilterWikiOf } from "./house-filters.js";
 
 export interface RecordPortOptions {
+  /** Where a press finds its command page: the herm's pack (`herm-pack-asker`), and a word the herm seats none for in this island's own
+   *  wiki. Absent, that wiki alone answers. */
+  hermReader?: () => Promise<CallReader>;
   authority?: (req: InvokeRequest) => AuthorityResult;
   faceOf?: (portId: string) => object | undefined;
   /** The composer lends bag grants tied to the verified face. */
@@ -661,7 +664,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         };
         const $tw = ctx.tw5.$tw as unknown as { wiki: Parameters<typeof callReaderOf>[0]; utils?: { parseMacroInvocationAsTransclusion?: MacroCallParse } };
         const reactor = makeCallReactor(verbTable(ctx, msg.portId), {
-          readerOf: () => callReaderOf($tw.wiki),
+          readerOf: async () => { const own = callReaderOf($tw.wiki); return opts.hermReader ? beneathReaderOf(await opts.hermReader(), own) : own; },
           parse: $tw.utils?.parseMacroInvocationAsTransclusion?.bind($tw.utils),
           // Evaluates in this port's own engine wiki (`ctx.tw5.$tw.wiki`): its tiddlers and global macros, a root widget, no actions.
           evaluator: evaluatorOf($tw.wiki as unknown as EvaluatorWiki, ($tw as unknown as { fakeDocument?: { createElement(tag: string): unknown } }).fakeDocument),

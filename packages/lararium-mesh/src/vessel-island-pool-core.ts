@@ -57,7 +57,7 @@ import type {
   IslandMsg_Ea,
   IslandMsg_Ready,
   IslandMsg_TeardownAck,
-  WikiMsg_VerbResult,
+  WikiMsg_PackAsk, WikiMsg_VerbResult,
 } from "./island-protocol.js";
 import type { WikiMountSpec, WikiRecipe } from "./wiki-recipe.js";
 import type { ResidencyTemperature } from "./bag-residency.js";
@@ -760,6 +760,10 @@ export class VesselIslandPoolCore {
   }
 
   /** Hears each island whose first page port opens (`true`) and whose last one leaves (`false`); answers its unsubscribe. */
+  /** Seat who answers a wiki island's ask for the herm's pack (`wiki:pack-ask`): one road for every page of this vessel. */
+  onPackAsk(answer: (as: string | undefined) => Promise<{ readonly pack?: unknown }>): void { this._packAnswerer = answer; }
+  private _packAnswerer: ((as: string | undefined) => Promise<{ readonly pack?: unknown }>) | null = null;
+
   onPortsHeld(listener: (key: string, held: boolean) => void): () => void {
     this._portsHeldListeners.add(listener);
     return () => { this._portsHeldListeners.delete(listener); };
@@ -1714,6 +1718,13 @@ export class VesselIslandPoolCore {
         const msg = raw as IslandMsg_Event | LarIslandToVesselMsg;
         if (surface) this._onSurfaceEvent?.(surface, msg);
         else if (this._onWorkerEvent) this._onWorkerEvent(wikiId, msg);
+        return;
+      }
+      if (raw.type === "wiki:pack-ask") {
+        const { requestId, as } = raw as WikiMsg_PackAsk;
+        const post = (said: { pack?: unknown; error?: string }): void => { try { worker.post({ type: "wiki:pack-answer", requestId, ...said }); } catch { /* the island went away */ } };
+        if (this._packAnswerer === null) post({ error: "no road stands to the herm yet" });
+        else void this._packAnswerer(as).then(({ pack }) => post(pack === undefined ? {} : { pack }), (err: unknown) => post({ error: err instanceof Error ? err.message : String(err) }));
         return;
       }
       if (raw.type === "wiki:verb-result") {

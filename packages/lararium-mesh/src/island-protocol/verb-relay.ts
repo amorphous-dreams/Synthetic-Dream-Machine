@@ -112,6 +112,12 @@ export interface DaemonMsg_ReachStands { type: "daemon:reach-stands"; mark: stri
 /** Wiki island → vessel, before it serves a verb asked under a face: does the reach that face gave still stand? */
 export interface WikiMsg_GrantAsk { type: "wiki:grant-ask"; requestId: string; under: string }
 
+/** Wiki island → vessel, as a page presses a command: the herm's pack of command pages, where it moved past the hash `as` this island holds. */
+export interface WikiMsg_PackAsk { type: "wiki:pack-ask"; requestId: string; as?: string }
+
+/** Vessel → wiki island: the pack where it moved, neither field where the held one stands, or why the herm did not answer. */
+export interface WikiMsg_PackAnswer { type: "wiki:pack-answer"; requestId: string; pack?: unknown; error?: string }
+
 /** What the vessel reads of the reach a grant names: it stands, another took its place, or no daemon-face wiki stands to say. */
 export type WikiGrantStanding = "stands" | "stale" | "unavailable";
 

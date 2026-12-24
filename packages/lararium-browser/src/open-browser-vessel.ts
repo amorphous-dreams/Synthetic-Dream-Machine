@@ -2970,6 +2970,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         daemon,
         pool:          vmManager,
         onDaemonRestarted: (fn) => daemonHolder.onRestarted(fn),
+        hermRoad:      { guardAsk: (ask) => daemonHolder.guardAsk(ask), asker: () => bootedAtomKey ?? vesselVerifyingKey },
         coreHash:      serving.coreHash(assembly.coreHash),
         islandUrl:     assembly.islandHandle.url,
         catalogHandle: assembly.catalogHandle,

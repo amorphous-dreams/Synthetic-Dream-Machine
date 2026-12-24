@@ -35,6 +35,8 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { WikiGrant } from "@lararium/mesh/island-protocol";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { grantedWake, leavesState } from "./wiki-granted-verbs.js";
+import { askIslandVerb } from "@lararium/mesh/island-verb-ask";
+import type { DaemonVmHolder } from "./daemon-vm-holder.js";
 import { makeWikiActivationCap } from "@lararium/mesh/wiki-activation";
 import { HERM_WIKI_SLUG, slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { tiddlerText } from "@lararium/mesh/base-doc";
@@ -119,8 +121,13 @@ export interface WireToPoolArgs {
   daemon: DaemonVmCore;
   /** Hear each time the vessel opened its daemon island afresh (`DaemonVmHolder.onRestarted`). */
   onDaemonRestarted?: (fn: () => void) => unknown;
+  /** A page's road to the herm's commands: the holder's guard on an ask of the daemon island (one that restarts ends the ask by name), and
+   *  who asks, the worn face's key or the place's own where none is worn. Absent, a press refuses naming the missing road. */
+  hermRoad?: { readonly guardAsk: DaemonVmHolder["guardAsk"]; readonly asker: () => string };
   /** The live island pool — the activation cap reads it + the alert delivery places verbs into it. */
   pool: ActivationPool & VesselResidencyPool & {
+    /** Seats who answers a page's island asking for the herm's commands (`VesselIslandPoolCore.onPackAsk`). */
+    onPackAsk?(answer: (as: string | undefined) => Promise<{ readonly pack?: unknown }>): void;
     placeWikiVerb(wikiId: string, opts: VesselAlertVerbOpts & { readonly asker?: Hand; readonly grant?: WikiGrant; readonly held?: boolean; readonly reads?: boolean }, session?: undefined, signal?: AbortSignal): Promise<Record<string, unknown>>;
   };
   /** The engine core hash (genesis assembly). */
@@ -172,7 +179,7 @@ export function makeVesselResidency(
     },
   });
 
-  const wireToPool = ({ daemon, pool, coreHash, islandUrl, catalogHandle, onDaemonRestarted }: WireToPoolArgs): WikiActivationCap => {
+  const wireToPool = ({ daemon, pool, coreHash, islandUrl, catalogHandle, onDaemonRestarted, hermRoad }: WireToPoolArgs): WikiActivationCap => {
     // ── B. resolveWikiSpec — the UNKNOWN-grain branch of activation-on-reference (the true
     //    multi-wiki swap). READ-ONLY catalog lookup: a bare reference to a never-opened wiki
     //    resolves its mount spec from the recipe/catalog; a slug with no automerge canon-doc
@@ -293,6 +300,13 @@ export function makeVesselResidency(
           ? pool.placeWikiVerb(wikiId, verbOpts).then(() => {}).catch(() => hooks.onUndeliverableAlert(wikiId, verbOpts, "raced-cold"))
           : hooks.onUndeliverableAlert(wikiId, verbOpts, "unmounted-no-mailbox")))
         .catch(() => hooks.onUndeliverableAlert(wikiId, verbOpts, "not-activatable"));
+    });
+
+    // A PAGE FINDS ITS COMMAND IN THE HERM: its island asks here, and the daemon answers through the crossing every call takes.
+    if (hermRoad) pool.onPackAsk?.(async (as) => {
+      const ask = askIslandVerb({ answers: daemon.answers, placeVerb: (placed) => daemon.placeVerb({ ...placed, origin: "channel" }), verb: "wiki-carriers",
+        args: { recipe: HERM_WIKI_SLUG, ...(as === undefined ? {} : { as }) }, requestedBy: `0x${hermRoad.asker().replace(/^0x/, "")}`, requestId: crypto.randomUUID() });
+      return await hermRoad.guardAsk(ask).answer;
     });
 
     // ── F. A VERB UNDER A GRANT RUNS IN ITS WIKI'S OWN ISLAND. A sleeping wiki wakes for it, and minting waits for a write. While a

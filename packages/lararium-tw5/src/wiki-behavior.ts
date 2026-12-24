@@ -14,7 +14,7 @@
 
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
 import { WIKI_MOVES } from "./tiddler-verbs.js";
-import { mkWikiVerbResult, type DaemonMsg_WearActorResult, type DaemonMsg_WithdrawVerb, type WikiMsg_GrantAnswer, type WikiMsg_LayersJoin, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
+import { mkWikiVerbResult, type DaemonMsg_WearActorResult, type DaemonMsg_WithdrawVerb, type WikiMsg_GrantAnswer, type WikiMsg_LayersJoin, type WikiMsg_PackAnswer, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -29,6 +29,7 @@ import { hasEngineWatch, hasHandBoundary, hasRecipeWatch, hasProjection } from "
 import type { IslandCap } from "./island-caps.js";
 import type { IslandBehavior, IslandContext } from "./island-context.js";
 import type { RecordPortOptions } from "./record-port-handler.js";
+import { makeHermPackAsker, type HermPackAsker } from "./herm-pack-asker.js";
 import { hasPortLease } from "./record-port-lease.js";
 import { hasRenderedTiddlers } from "./rendered-tiddler.js";
 import { hasFloorJudge } from "./floor-judge-cap.js";
@@ -116,6 +117,7 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
   let _registry: VerbTable | null = null;
   let _wear: IslandWearDoor | null = null;
   let _grants: GrantAsker | null = null;
+  let _packs: HermPackAsker | null = null;
   /** The granted verbs running now, each by its request id: a caller that leaves withdraws its own. */
   const _running = new Map<string, AbortController>();
 
@@ -162,10 +164,12 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       // The seat lasts as long as the island: the teardown's own flush may still carry such a write.
       if (ctx.repo) seatRepoWear(ctx.repo, _wear.door);
       const grants = _grants = makeGrantAsker((msg) => ctx.post(msg));
+      const packs = _packs = makeHermPackAsker((msg) => ctx.post(msg));
       _registry = registry;
       return () => {
         unfollow?.();
         grants.close();
+        packs.close();
         _registry = null;
       };
     },
@@ -173,6 +177,7 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
     onSignal(type: string, raw: unknown, ctx: IslandContext): boolean {
       if (type === "wiki:request-drain") { ctx.requestDrain?.(); return true; }
       if (type === "daemon:wear-actor-result") { _wear?.answer(raw as DaemonMsg_WearActorResult); return true; }
+      if (type === "wiki:pack-answer") { _packs?.answer(raw as WikiMsg_PackAnswer); return true; }
       if (type === "wiki:grant-answer") { _grants?.answer(raw as WikiMsg_GrantAnswer); return true; }
       if (type === "daemon:withdraw-verb") { const { requestId, moves } = raw as DaemonMsg_WithdrawVerb; _running.get(requestId)?.abort(moves ? WIKI_MOVES : undefined); return true; }
       if (type === "wiki:layers-join") {
@@ -227,5 +232,5 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
   // recipe · engine · projection-cleanup · registry-null. hasProjection is
   // the SHARED render cap the daemon also inherits — one VM, one surface path. Caller-supplied caps
   // fold at the tail — added capability, never a re-ordering of the base channels.
-  return composeIsland([hasHandBoundary(), dispatchCap, hasPortLease(opts.recordPort), hasProjection(opts.onBoot), hasEngineWatch(), hasRecipeWatch(), hasRenderedTiddlers(), hasFloorJudge(), hasTriad(), hasIslandBook(), hasLibraryShelf(), hasWaveShore(), ...(opts.caps ?? [])]);
+  return composeIsland([hasHandBoundary(), dispatchCap, hasPortLease({ hermReader: () => _packs!.reader(), ...opts.recordPort }), hasProjection(opts.onBoot), hasEngineWatch(), hasRecipeWatch(), hasRenderedTiddlers(), hasFloorJudge(), hasTriad(), hasIslandBook(), hasLibraryShelf(), hasWaveShore(), ...(opts.caps ?? [])]);
 }
