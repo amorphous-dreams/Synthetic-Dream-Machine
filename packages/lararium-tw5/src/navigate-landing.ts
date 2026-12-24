@@ -1,13 +1,13 @@
 /**
  * navigate-landing — where a navigation that carries an address lands, read through the mesh's one fold (`foldAddressParams`): an
- * address that names this wiki opens its hostless title, another wiki of the worn face names that wiki to walk to, and a title outside the
- * address grammar reads as written in the wiki the person stands in (lar:///ha.ka.ba/course/the-glass-speaks-the-address).
+ * address that names this wiki opens its hostless title, any other address goes whole to the vessel, whose book names every wiki it
+ * opens (`openAddress`), and a title outside the address grammar reads as written in the wiki the person stands in
+ * (lar:///ha.ka.ba/course/a-page-asks-the-house-where-a-link-leads).
  *
- * DAM: no clock, no state; the wiki's own island labels spell the book.
+ * DAM: no clock, no state; the wiki's own island labels spell the words this wiki answers to.
  */
 import { foldAddressParams } from "@lararium/mesh/address-fold";
 import { ISLAND_LABELS_FILTER, ISLAND_LABEL_PREFIX, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
-import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 
 export interface NavWiki {
   filterTiddlers(filter: string): string[];
@@ -15,24 +15,22 @@ export interface NavWiki {
   addTiddler(fields: Record<string, unknown>): void;
 }
 
-/** Where a navigation lands: a title of this wiki, a title of another wiki the worn face holds (the herm among them), or why no record opens. */
-export type Landing = { readonly to: string } | { readonly wiki: string; readonly title: string } | { readonly refused: string; readonly detail: string };
+/** Where a navigation lands: a title of this wiki, an address the vessel reads, or why no record opens. */
+export type Landing = { readonly to: string } | { readonly elsewhere: string } | { readonly refused: string; readonly detail: string };
 
 /** The space word the island's own wiki holds in the book: the door's blank, or the word the glass stood under. */
 const DOOR_SPACE = "default";
+/** What this wiki's own labels cannot settle: the address names a place, and the vessel's book says whether one stands there. */
+const PAST_THIS_WIKI: ReadonlySet<string> = new Set(["address-out-of-reach", "address-owner-unknown"]);
 
 export function landingOf(wiki: NavWiki, title: string, here: string = DOOR_SPACE): Landing {
   const labels = wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {});
-  // The wiki the glass stands in, and the herm that stands under every face, name themselves to the book even where no label record rests.
-  for (const space of new Set([here, HERM_WIKI_SLUG]))
-    if (space !== DOOR_SPACE && !labels.some((l) => l["space"] === space)) labels.push({ title: `${ISLAND_LABEL_PREFIX}worn/${space}`, owner: "worn", slug: space, petname: space, space });
-  const book = islandBookOfRecords(labels, { realms: [{ owner: HERM_WIKI_SLUG, slug: HERM_WIKI_SLUG }] });
+  // The wiki the glass stands in names itself to the book even where no label record rests, and a realm's own wiki bears its name.
+  if (here !== DOOR_SPACE && !labels.some((l) => l["space"] === here)) labels.push({ title: `${ISLAND_LABEL_PREFIX}worn/${here}`, owner: "worn", slug: here, petname: here, space: here });
+  const book = islandBookOfRecords(labels, here === DOOR_SPACE ? {} : { realms: [{ owner: here, slug: here }] });
   const folded = foldAddressParams({ title }, book);
-  if (folded.refusal !== undefined) return { refused: folded.refusal.reason, detail: folded.refusal.detail };
+  if (folded.refusal !== undefined) return PAST_THIS_WIKI.has(folded.refusal.reason) ? { elsewhere: title.trim() } : { refused: folded.refusal.reason, detail: folded.refusal.detail };
   const recipe = folded.params["recipe"];
-  const stays = folded.visit === undefined && (recipe === undefined || recipe === "" || recipe === DOOR_SPACE || recipe === here);
-  if (stays) return { to: String(folded.params["title"]) };
-  // Another face's wiki opens through its own visit, never by a link.
-  if (folded.visit !== undefined) return { refused: "navigate-other-face", detail: `${title} names a record of another face; a link opens no visit` };
-  return { wiki: String(recipe), title: String(folded.params["title"] ?? "") };
+  const stays = recipe === undefined || recipe === "" || recipe === DOOR_SPACE || recipe === here;
+  return stays ? { to: String(folded.params["title"]) } : { elsewhere: title.trim() };
 }

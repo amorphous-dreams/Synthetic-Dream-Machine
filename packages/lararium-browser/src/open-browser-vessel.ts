@@ -250,6 +250,7 @@ import { clearCustodyVerb, standFounderFace, type CustodyAsk, type CustodyAnswer
 import { sweepOrphanBrowserWards } from "./browser-ward-tree.js";
 import { guardedBoot, takeDownBoot, BootTeardownRefusal, type BootHold, type TeardownWait } from "./guarded-boot.js";
 import { daemonIslandDown } from "./daemon-island-down.js";
+import { addressInVessel, type AddressRead } from "./address-in-vessel.js";
 import { shoreInbound } from "@lararium/mesh/prototype-key-shore-door";
 // ── Bootstrap artifact (IDB-persisted) ──────────────────────────────────────────
 
@@ -664,6 +665,8 @@ export interface BrowserVesselResult extends VesselResult<BrowserVesselIslandPoo
   setActiveSurface: (surfaceId: string) => void;
   /** Wake one of the worn face's wikis and show it, as the switcher does: null once it shows, else why it stays shut. */
   openWiki: (slug: string) => Promise<string | null>;
+  /** Which of this vessel's wikis an address names, and the title there; or why none answers. It opens nothing. */
+  readAddress: (address: string) => AddressRead;
 }
 
 /**
@@ -3176,6 +3179,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     resend: (surface: string) => returnLeg.resend(surface),
     activeSurface: () => activeSurfaceId,
     openWiki,
+    readAddress: (address) => addressInVessel(address, wikisNamed()),
     // The uniform surface-selector: flip the live gate synchronously (mount-then-flip — daemon + the home wiki
     // are already mounted). No reboot — an active-surface change is a projection-gate flip, not a manifest rebuild.
     setActiveSurface: (surfaceId: string) => {

@@ -38,6 +38,7 @@ const browserNode = {
       "tests/kept-spec-follows-seat.test.ts",
       "tests/alert-drop-diagnostics.test.ts",
       "tests/browser-veil-archive-route.test.ts",
+      "tests/address-in-vessel.test.ts",
       "tests/browser-canon-floor.test.ts",
       "tests/browser-connection-state.test.ts",
       "tests/browser-device-daemon-seal.test.ts",
