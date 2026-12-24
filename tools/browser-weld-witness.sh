@@ -18,8 +18,6 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 
 PORT="${WELD_PORT:-5173}"
-# 240 × 0.5 s: a cold `npx vite` after a Chromium install on a loaded runner can take past 30 s to spawn.
-READY_ATTEMPTS="${WELD_READY_ATTEMPTS:-240}"
 READY_INTERVAL="${WELD_READY_INTERVAL:-0.5}"
 READY_SETTLE_SECONDS="${WELD_READY_SETTLE_SECONDS:-0.2}"
 ARTIFACT_DIR="${ARTIFACT_DIR:-}"
@@ -72,10 +70,9 @@ web_answers() {
 # Wait for the server to ANSWER, never for a fixed sleep — a fixed sleep reports a slow machine as a
 # broken one, and this house has already paid for that lesson in a readiness race.
 ready=0
-server_exited=0
-for _ in $(seq 1 "$READY_ATTEMPTS"); do
+# The wait ends on the server answering or on its process ending; no count of looks gives up on one that still stands.
+while :; do
   if ! kill -0 "$VITE_PID" 2>/dev/null; then
-    server_exited=1
     break
   fi
   # An unrelated server can answer this port. Require Vite's own startup
@@ -88,17 +85,12 @@ for _ in $(seq 1 "$READY_ATTEMPTS"); do
       ready=1
       break
     fi
-    server_exited=1
     break
   fi
   sleep "$READY_INTERVAL"
 done
 if [ "$ready" -ne 1 ]; then
-  if [ "$server_exited" -eq 1 ]; then
-    echo "browser-weld: web process exited before readiness on :$PORT — vite log follows"
-  else
-    echo "browser-weld: the web surface never answered on :$PORT — vite log follows"
-  fi
+  echo "browser-weld: web process exited before readiness on :$PORT — vite log follows"
   tail -12 "$LOG"
   exit 1
 fi
