@@ -3220,7 +3220,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       providers.set(bareKey(daemonAuth.atom!.key), { provider: keyhive, group: daemonAuth.personaGroupId! });
       litInputs.set(bareKey(daemonAuth.atom!.key), faceInputsDigest(daemonAuth));
       for (const face of daemonAuth.joinedFaces ?? []) {
-        try { await lightJoinedFace(face, ctx); }
+        try { await bootWait(`island-face-${typeof face.handleIndex === "number" ? `h${face.handleIndex}` : bareKey(face.atom.key).slice(0, 12)}`, "a joined face's light: its keyhive boot, its bags' registration and its archive's rest", lightJoinedFace(face, ctx)); }
         catch (error) {
           console.warn(`[daemon] face ${face.atom.key} refused: ${String(error)}`);
           // THE VESSEL HEARS IT BY NAME: it adopted this face lit before the island opened, and no ask of its own stands
