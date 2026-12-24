@@ -3,9 +3,9 @@
  * the wiki it shows; the vessel takes it here and hands it to the daemon's `call`, which finds the command in the herm and runs it in its
  * wiki under the worn face's own grant. `here` names the wiki the button stands in, so an address with a blank wiki still reads there.
  */
-import { askIslandVerb, IslandVerbRefused, type PlaceIslandVerb } from "./island-verb-ask.js";
-import type { CompositeStore } from "./composite-store.js";
-import { mkPortAnswer, readPortVesselMsg, type PortMsg_Answer, type PortMsg_Ask } from "./record-port.js";
+import { askIslandVerb, IslandVerbRefused, type PlaceIslandVerb } from "@lararium/mesh/island-verb-ask";
+import type { CompositeStore } from "@lararium/mesh/composite-store";
+import { mkPortAnswer, readPortVesselMsg, type PortMsg_Answer, type PortMsg_Ask } from "@lararium/mesh/record-port";
 
 /** The call a page's message carries, or null for every other message. */
 export function pageCallOf(raw: unknown): PortMsg_Ask | null {

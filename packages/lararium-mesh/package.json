@@ -852,10 +852,6 @@
       "import": "./dist/intent-view.js",
       "types": "./dist/intent-view.d.ts"
     },
-    "./page-call": {
-      "import": "./dist/page-call.js",
-      "types": "./dist/page-call.d.ts"
-    },
     "./island-verb-ask": {
       "import": "./dist/island-verb-ask.js",
       "types": "./dist/island-verb-ask.d.ts"

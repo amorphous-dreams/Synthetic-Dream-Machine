@@ -21,7 +21,7 @@ import { holdDaemonVm, recipeSlugsOf, DaemonRestarting, KAPAE_EMERGENCY_REASON, 
 import { pagePortGrant } from "./page-port-grant.js";
 import { hearthName } from "@lararium/mesh/hearth-roster";
 import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
-import { answerPageCall, pageCallOf } from "@lararium/mesh/page-call";
+import { answerPageCall, pageCallOf } from "./page-call.js";
 import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { VesselRestState } from "@lararium/mesh/vessel-island-pool-core-door";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
