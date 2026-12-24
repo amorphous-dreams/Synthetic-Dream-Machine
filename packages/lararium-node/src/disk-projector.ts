@@ -96,7 +96,8 @@
  */
 
 import { isFaceScopedBag } from "@lararium/mesh/persona-scope";
-import type { TW5Engine } from "@lararium/tw5";
+import { familyRootOf } from "@lararium/mesh/family";
+import { wikiFamilyView, type TW5Engine } from "@lararium/tw5";
 import { SyncedTree } from "./synced-tree.js";
 import type { LarDiskProjectorOptions } from "./disk-projector/options.js";
 import type { ProjectorCore } from "./disk-projector/core.js";
@@ -274,11 +275,15 @@ export class LarDiskProjector {
   }
 
   /**
-   * WHERE THE RECORD'S FILE STANDS, read after the projector settles: the files a mirror holds for the title, or why none stands (the
-   * siting law owns no file for it, or no mirror wrote one). A put's answer says "on disk" from this reading alone.
+   * WHERE THE RECORD'S FILE STANDS, read once this title's own carrier settles: the files a mirror holds for the title, or why none
+   * stands (the siting law owns no file for it, or no mirror wrote one). A put's answer says "on disk" from this reading alone, so it
+   * waits on its own carrier and never on the whole queue: a raise marks every page the face holds.
    */
   async fileOf(uri: string): Promise<{ readonly files: readonly string[] } | { readonly why: string }> {
-    await this.idle();
+    await this.ownScan;
+    const wiki = this._tw5?.$tw.wiki;
+    await this.gate?.reached(wiki === undefined ? uri : familyRootOf(wikiFamilyView(wiki as never), uri).root);
+    await this.syncedTree.settle();
     const found: string[] = [];
     for (const mirror of this.mirrors) found.push(...(mirrorCarrierFiles(core(this), mirror, uri) ?? []));
     if (found.length > 0) return { files: found };

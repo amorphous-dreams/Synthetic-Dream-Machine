@@ -13,7 +13,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { burn, callPourAnswer, enqueue, intentId, listOutbox, outboxDir, outboxOwed, OutboxUnseated, pour, pourLine, POURING_ENV, unhold, withdraw, type OutboxEntry, type PourAnswer } from "../src/outbox.js";
 import { pourBeforeCall, pouredIntent } from "../src/outbox-live.js";
-import { queueCall, withdrawCall } from "../src/commands/call.js";
+import { cmdCall, queueCall, withdrawCall } from "../src/commands/call.js";
+import { flockOn } from "../src/kernel-lock.js";
 import { cmdShore } from "../src/commands/shore.js";
 import { queueSpiritLine } from "../src/commands/spirit.js";
 import { stdinWords, useStdin } from "../src/commands/spirit/words.js";
@@ -269,6 +270,22 @@ describe("the CLI hand: a write that finds no door rests in the outbox and exits
     expect(said.at(-1)).toMatchObject({ ok: false, data: { band: "owed", act: entry!.id, base: "sha256-abc", queued: entry!.id }, error: { code: "queued" } });
     expect(String((said.at(-1) as { error: { message: string } }).error.message)).toMatch(new RegExp(`^band/owed act/${entry!.id} base/sha256-abc · `));
     expect(await queueCall(parsed("get", ["title=Room 4"]), sources, new Error("x"))).toBeNull();
+    expect(listOutbox()).toHaveLength(1);
+  });
+
+  it("a get answers while another hand's pour holds the queue, and names the writes that still wait", async () => {
+    enqueue(putIntent("hello"), { hand: "cli", why: "door-silent" });
+    const root = process.env["LAR_ROOT"];
+    const error = console.error;
+    const said: string[] = [];
+    // A house root of its own: no socket stands there, so no live house can answer.
+    process.env["LAR_ROOT"] = dir;
+    console.error = (...words: unknown[]) => { said.push(words.join(" ")); };
+    const release = await flockOn(join(box, ".pour.lock"), true, "another-hand");
+    try { await cmdCall(parsed("get", ["title=Room 4"])); }
+    finally { await release?.(); console.error = error; if (root === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = root; }
+    expect(release).not.toBeNull();
+    expect(said.join("\n")).toMatch(/1 write\(s\) still wait for the house/);
     expect(listOutbox()).toHaveLength(1);
   });
 
