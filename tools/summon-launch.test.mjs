@@ -223,6 +223,7 @@ test("the wake line welds to the mesh core: one pattern, imported from the built
   assert.equal(core.WAKE_LINE.flags, "");
 });
 
+const FORGE_SEAT = { place: "forge-node", wiki: "forge", doorsOnly: false };
 test("the line from the stream welds to the mesh core: the tool and the core speak one line from the same stream tiddler", () => {
   const cases = [
     [STREAM, null], [STREAM, "forge"], [`${OWN}#/intent`, null],
@@ -234,11 +235,11 @@ test("the line from the stream welds to the mesh core: the tool and the core spe
   // The core's own summons speaks the same line through launchPlan: the stream rests in the forge, so its address leads with it.
   const pin = core.shrinePinOf(`${OWN}@${HASH}`);
   const launch = core.launchOf(core.streamTagOf("cold-reader", "reader.cold.reads"), pin, { place: "forge-node" }, "hand", 1);
-  assert.equal(core.wakeLine(launch), `lares spirit om cold-reader stream=lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads`);
-  assert.equal(wakeLineOfStream(core.launchStream(launch), core.summonsIsland(launch)), core.wakeLine(launch));
-  const plan = launchPlan({ cap: "claude-cli", prompt: core.wakeLine(launch) });
+  assert.equal(core.wakeLine(launch, FORGE_SEAT), `lares spirit om cold-reader stream=lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads`);
+  assert.equal(wakeLineOfStream(core.launchStream(launch), "forge"), core.wakeLine(launch, FORGE_SEAT));
+  const plan = launchPlan({ cap: "claude-cli", prompt: core.wakeLine(launch, FORGE_SEAT) });
   assert.deepEqual([plan.stream, plan.pet, plan.bearing], ["lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", "cold-reader", "reader.cold.reads"]);
-  assert.deepEqual(wakeOfLine(core.wakeLine(launch)), { pet: "cold-reader", stream: "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", title: STREAM, realm: "forge", shrine: OWN, name: "reader.cold.reads", word: "reader.cold.reads" });
+  assert.deepEqual(wakeOfLine(core.wakeLine(launch, FORGE_SEAT)), { pet: "cold-reader", stream: "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", title: STREAM, realm: "forge", shrine: OWN, name: "reader.cold.reads", word: "reader.cold.reads" });
 });
 
 /** One slot of a checkout carrier, read off its bag the way the vessel binds a CLI line against it. */
@@ -266,7 +267,7 @@ test("the launcher's own line runs as written through the om verb on either hand
   const reader = omReader();
   const pin = core.shrinePinOf(`${OWN}@${HASH}`);
   const launch = core.launchOf(core.streamTagOf("cold-reader", "reader.cold.reads"), pin, { place: "forge-node" }, "hand", 1);
-  for (const line of [wakeLineOfStream(STREAM, "forge"), wakeLineOfStream(`${OWN}#/intent`), core.wakeLine(launch)]) {
+  for (const line of [wakeLineOfStream(STREAM, "forge"), wakeLineOfStream(`${OWN}#/intent`), core.wakeLine(launch, FORGE_SEAT)]) {
     assert.ok(line !== null && launchPlan({ cap: "codex-cli", prompt: line }), line);
     const params = paramsOfLine(line);
     const bound = bindCall(reader, OM_CARRIER, OM_CARRIER, "om", params, "cli");
