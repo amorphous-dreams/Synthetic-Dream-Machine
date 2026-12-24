@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, realpathSync, cpSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { assertDestination, provision, provisionExisting, provisionSourceOnly } from './provision-worktree.mjs';
+import { assertDestination, defaultRun, provision, provisionExisting, provisionSourceOnly } from './provision-worktree.mjs';
 
 const noGuard = () => {};
 
@@ -515,6 +515,10 @@ test('a failed bench build names itself: the package that stood red, the cure, a
     };
     assert.throws(() => provisionExisting({ worktree: f.worktree, guard: noGuard, store: null, log: () => {}, run }), (error) => /^bench-build-failed: @lares\/cli /.test(error.message) && /TS2307/.test(error.message) && /nothing launches/.test(error.message));
   } finally { f.close(); }
+});
+
+test('a failing command speaks both streams, stdout last, where tsc names its red', () => {
+  assert.throws(() => defaultRun(process.execPath, ['-e', 'console.error("$ tsc"); console.log("error TS2379"); process.exit(1)'], '.'), /\$ tsc\nerror TS2379$/);
 });
 
 test('a failed bench install names itself the same way', () => {
