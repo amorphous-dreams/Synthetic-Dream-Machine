@@ -41,7 +41,7 @@
  */
 
 import { type LarDoc, tiddlerText } from "./base-doc.js";
-import { BAG_IDS, CATALOG_DOC_URI, DAEMON_BAG_ID, isBagId, recipeUri, wikiUri } from "./lar-uris.js";
+import { BAG_IDS, CATALOG_DOC_URI, CROSSROADS_DOC_URI, DAEMON_BAG_ID, isBagId, recipeUri, wikiUri } from "./lar-uris.js";
 import { isFaceScopedBag, personaScopedBagIds, personaSelvesBagIdFor } from "./persona-scope.js";
 import { ownEntry, plainMeta } from "./stored-value.js";
 import { houseCanonBagsSeated, isHouseCanonBag } from "./kahu-canon-reach.js";
@@ -62,7 +62,8 @@ import { documentIdOfUrl } from "./document-id.js";
  * IT ADMITS ONLY BAGS. The catalog holds other kinds keyed the same way — a wiki slot's per-device draft
  * pointer is a `wikis/slug/drafts/<did>` title whose text is an automerge url, indistinguishable from a
  * bag entry by shape alone. Registering one mints a Keyhive Document for a thing that is not a bag, and
- * nothing throws. A reader that walks a registry and takes every entry for its own kind will register
+ * nothing throws. The crossroads' entry names a document the PLACE holds (`isPlaceWiki`), so it joins no face's list either.
+ * A reader that walks a registry and takes every entry for its own kind will register
  * whatever else was written there, and something else is always written there.
  *
  * It lived at ONE opener, which is why the other could not open its own operator's bags.
@@ -70,7 +71,7 @@ import { documentIdOfUrl } from "./document-id.js";
 export function catalogNamedBags(doc: LarDoc | undefined | null): string[] {
   const tiddlers = doc?.tiddlers ?? {};
   return Object.keys(tiddlers).filter(
-    (title) => isBagId(title) && documentIdOfUrl(tiddlerText(ownEntry(tiddlers, title))) !== null,
+    (title) => isBagId(title) && title !== CROSSROADS_DOC_URI && documentIdOfUrl(tiddlerText(ownEntry(tiddlers, title))) !== null,
   );
 }
 

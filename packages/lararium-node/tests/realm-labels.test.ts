@@ -178,6 +178,16 @@ describe("the realm label", () => {
     nameRealm(p, "Pond");
     expect(ensureRealmLabel(p, "pond", null).label.petName).toBe("pond-2");
   });
+
+  test("the crossroads joins the herm's realm, whatever name that realm wears, and a wiki already placed stays put", () => {
+    expect(ensureRealmLabel(p, "crossroads", null).label.petName).toBe("herm");
+    const at = realmPlacement(p);
+    expect(at.wikisBase("crossroads")).toBe(join(p, "realms", "herm", "wikis"));
+    expect(at.petNameOf("herm")).toBe("herm");
+    expect(ensureRealmLabel(p, "crossroads", null).minted, "written once").toBe(false);
+    moveWikiToRealm(p, "crossroads", "Plaza");
+    expect(ensureRealmLabel(p, "crossroads", null).label.petName).toBe("Plaza");
+  });
 });
 
 describe("one name law: a wiki slug reads the wiki word", () => {

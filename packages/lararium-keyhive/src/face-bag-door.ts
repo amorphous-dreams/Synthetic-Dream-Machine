@@ -1,5 +1,5 @@
 import type { CapabilityVerifier } from "@lararium/mesh/capability";
-import { HERM_WIKI_SLUG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { CapabilityProvider, KeyhiveAccess } from "./capability-provider.js";
 import type { KeyhiveProvider } from "./keyhive-provider.js";
 import type { BagDocLedger } from "./bag-doc-ledger.js";
@@ -57,18 +57,18 @@ export function faceOwnerVerifier({ face, mount }: {
   };
 }
 
-/** The working layer the PLACE holds (herm-working): the herm wiki's, resting in the place's own floor document. */
-export const PLACE_HELD_WORKING = wikiSlotUri(HERM_WIKI_SLUG, "working");
+/** The working layers the PLACE holds (`isPlaceWiki`): the herm's, in the place's own floor document, and the crossroads', in the Nexus's. */
+export const PLACE_HELD_WORKING: ReadonlySet<string> = new Set([HERM_WIKI_SLUG, CROSSROADS_WIKI_SLUG].map((slug) => wikiSlotUri(slug, "working")));
 
 /**
- * THE PLACE-HELD WORKING LAYER'S GATE. The herm's working layer rests in the place's own floor document, which the vessel
- * grants under every face and under none, so no Keyhive registers it and a face's provider answers `bag not registered`.
+ * THE PLACE-HELD WORKING LAYER'S GATE. The vessel grants the herm's and the crossroads' working layers under every face and
+ * under none, so no Keyhive registers it and a face's provider answers `bag not registered`.
  * A face lit on this vessel clears it; every other presenter and every other bag reaches the inner verifier, and the
  * Kahu predicate rides through unchanged.
  */
 export function placeHeldVerifier(inner: CapabilityVerifier, { lit }: { readonly lit: (presenter: string) => boolean }): CapabilityVerifier {
   return {
     ...inner,
-    verify: async (args) => args.bagUrl === PLACE_HELD_WORKING && lit(args.presenter) ? { ok: true, reason: "place-held" } : inner.verify(args),
+    verify: async (args) => PLACE_HELD_WORKING.has(args.bagUrl) && lit(args.presenter) ? { ok: true, reason: "place-held" } : inner.verify(args),
   };
 }

@@ -19,6 +19,9 @@
  *   H5 — THE HERM'S WIKI PERSISTS (F4): a herm derives no floor key (`floor-unkeyed`) and still stands the herm wiki's
  *        working layer, the composition's writable top; it rests clear in the vessel replica (the one clear class sprites
  *        write); every other floor entry still refuses `floor-unkeyed`
+ *   H8 — THE CROSSROADS STAND BESIDE IT (operator ruling 2026-12-24): the working layer reads the Nexus document the catalog names,
+ *        one for every face, for none, and under a shut or absent floor key; the floor registry names none (a floor entry would
+ *        cut the pages off from the Nexus), and a vessel whose catalog names no Nexus stands none
  *   H7 — a face that brings its own daemon document mounts the place's layer and mints none of its own
  */
 import { describe, test, expect } from "vitest";
@@ -81,7 +84,7 @@ async function house(opts: { floorKey?: FloorKeyRefusal | null; realmSeats?: boo
   const trace = { wikiDocId: wikiHandle.url, libraryBagDocIds: [] as readonly string[] };
   const fingerprint = await computeRecipeFingerprint(trace);
   const done = async () => { await kh.dispose(); await repo.shutdown(); };
-  return { base, facedArgs, repo, daemon, ledger, faced, faceless, trace, fingerprint, order, done };
+  return { base, facedArgs, catalogUrl: catalogHandle.url, repo, daemon, ledger, faced, faceless, trace, fingerprint, order, done };
 }
 
 describe("★ the herm's realm stands its working layer at the place, as the daemon face stands its own ★", () => {
@@ -156,6 +159,25 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     expect(out.workingUrl, "every face mounts the one shared layer").toBe(place);
     expect(await own.get(floorSlotTitle(HERM, "working")), "the face's own document names no herm layer").toBeNull();
     await h.done();
+  });
+
+  test("H8 — every face, no face, and a floor without its key open the one crossroads document the catalog names", async () => {
+    const SLUG = "crossroads", nexus = "automerge:2akvofn6L1o4RMUEMQi7qzwRjKWZ";
+    for (const floorKey of [null, VESSEL_LOCKED, FLOOR_UNKEYED]) {
+      const h = await house({ floorKey });
+      expect((await h.faceless.bindings(h.fingerprint, h.trace, SLUG)).workingUrl, "no Nexus named, no pages").toBeNull();
+      expect(await h.faceless.writeSlot(SLUG)).toBeNull();
+      const handle = await h.repo.find<LarDoc>(h.catalogUrl);
+      handle.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)[wikiBagUri(SLUG)] = mutableLarRecord(wikiBagUri(SLUG), { text: nexus, kind: "registry" }, "test"); });
+      for (const hand of [h.faced, h.faceless]) {
+        expect((await hand.bindings(h.fingerprint, h.trace, SLUG)).workingUrl).toBe(nexus);
+        expect((await hand.slotDoc(SLUG, "working", { mint: false }))?.url).toBe(nexus);
+        expect(await hand.writeSlot(SLUG)).toBe("working");
+      }
+      expect(await h.daemon.get(floorSlotTitle(SLUG, "working")), "the floor registry names none").toBeNull();
+      expect(ledgerWorkingLayers(h.ledger.doc()), "no realm founds for the crossroads").toEqual([]);
+      await h.done();
+    }
   });
 
   for (const [floor, floorKey] of [["a floor whose key stands", null], ["a relay that derives no floor key", FLOOR_UNKEYED]] as const) {

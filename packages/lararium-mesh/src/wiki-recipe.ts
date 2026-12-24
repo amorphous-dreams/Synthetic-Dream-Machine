@@ -48,7 +48,7 @@
 import { BENCH_RECIPE } from "./config-defaults.js";
 import { LARES_LARARIUM_FORGE_PLUGIN_URI } from "./lar-uris.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
-import { HERM_WIKI_SLUG, FLOOR_DOC_URI, LARARIUM_DOC_URI, CROSSROADS_DOC_URI, KAHUA_DOC_URI, LIBRARY_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
+import { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG, FLOOR_DOC_URI, LARARIUM_DOC_URI, CROSSROADS_DOC_URI, KAHUA_DOC_URI, LIBRARY_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
 import { bagStackFromRec } from "./bag-stack-from-rec.js";
 import { requireLarDid, type LarDid } from "./lar-did.js";
 import { TW5_DOCS_SLUG, TW5_DEV_SLUG } from "./tw5-docs-name.js";
@@ -83,7 +83,7 @@ export function wikiSlotUri(slug: string, kind: WikiSlotKind): SlotUri {
 export const LARARIUM_BAG = LARARIUM_DOC_URI;
 /** oracle — the runtime system island; the universal floor of every recipe. */
 export const FLOOR_BAG   = FLOOR_DOC_URI;
-/** crossroads — the public oracle plane; a recipe library bag whose pointer the oracle plane serves (public infra). */
+/** crossroads — the Nexus's public document: the catalog names it here, and the crossroads wiki's working layer reads it (`isPlaceWiki`). No recipe mounts it as a library. */
 export const CROSSROADS_BAG = CROSSROADS_DOC_URI;
 /** kahua — the face's lift-only fleet stage; a library bag a recipe mounts read-only, so a hand write aimed at it
  *  copies UP into the default writable and only a signed lift lands in it. */
@@ -436,11 +436,11 @@ export function wikiCanonOf(r: Pick<WikiRecipe, "wikiSlug" | "canonBag">): SlotU
 }
 
 /**
- * The canon bag a slug names: `bags/<slug>`. The herm holds no bag under its own slug: it reads the house's canon, so it names the
- * top of the floor its place stacks (`canonFloorOf`).
+ * The canon bag a slug names: `bags/<slug>`. A wiki the place holds keeps no canon under its own slug: it reads the house's canon, so
+ * it names the top of the floor its place stacks (`canonFloorOf`).
  */
 function canonBagOf(slug: string): SlotUri {
-  return isHermWiki(slug) ? canonFloorOf(slug)[0]! : wikiBagUri(slug);
+  return isPlaceWiki(slug) ? canonFloorOf(slug)[0]! : wikiBagUri(slug);
 }
 
 const FACE_RELATION = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -455,11 +455,19 @@ export const DAEMON_WIKI_SLUG = "daemon";
 /** The herm/hearth wiki's slug (`isHearthWiki`): the daemon wiki's, until a place-named slug swaps in. */
 export const HEARTH_WIKI_SLUG: string = DAEMON_WIKI_SLUG;
 
-export { HERM_WIKI_SLUG } from "./lar-uris.js";
+export { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG } from "./lar-uris.js";
 
-/** Whether `slug` names the herm wiki, whose working layer the place holds ({@link HERM_WIKI_SLUG}). */
+/** Whether `slug` names the herm wiki alone ({@link HERM_WIKI_SLUG}): its canon floor, its early door, its first wake. */
 export function isHermWiki(slug: string): boolean {
   return slug === HERM_WIKI_SLUG;
+}
+
+/**
+ * Whether the PLACE holds `slug`'s working layer, under every face and under none: the herm ({@link HERM_WIKI_SLUG}) and the
+ * crossroads ({@link CROSSROADS_WIKI_SLUG}). Both rest in the herm realm; no realm seat gates either.
+ */
+export function isPlaceWiki(slug: string): boolean {
+  return isHermWiki(slug) || slug === CROSSROADS_WIKI_SLUG;
 }
 
 export function daemonFaceCanonBag(faceRelation: string): SlotUri {

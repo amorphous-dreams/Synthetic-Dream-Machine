@@ -21,8 +21,8 @@ const gate = placeHeldVerifier(refusing, { lit: (presenter) => lit.has(presenter
 const ask = (presenter: string, bagUrl: string, access: "read" | "admin") => gate.verify({ presenter, bagUrl, access });
 
 describe("the place-held working layer clears for a face lit on this vessel", () => {
-  test.each(["read", "admin"] as const)("%s on the herm's working layer clears for a lit face", async (access) => {
-    expect(await ask("did:key:zlit", wikiSlotUri("herm", "working"), access)).toMatchObject({ ok: true });
+  test.each(["herm", "crossroads"].flatMap((slug) => [[slug, "read"], [slug, "admin"]] as const))("%s: %s on its working layer clears for a lit face", async (slug, access) => {
+    expect(await ask("did:key:zlit", wikiSlotUri(slug, "working"), access)).toMatchObject({ ok: true });
   });
 
   test("CONTROLS: a stranger, another wiki's working layer and the herm's own personal layer reach the inner verifier", async () => {
