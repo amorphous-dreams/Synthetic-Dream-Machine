@@ -300,34 +300,6 @@ test("the walk's meme driver names the tree the walk's own code rests in, so a p
   assert.ok(memSealDriverOf(TALOS_SHORE).includes(JSON.stringify(join(tree, "tools/mem-merge-driver.mjs"))));
 });
 
-// THE RAISE WAKES THE FORGE (forge-hand.the-raise.wakes-the-forge). Live, 2026-12-19: pin 57ebd8c5bb stood built at 07:49 and the
-// forge sat 25 minutes on `new asks wait for the re-exec` until a hand restarted it. The act that held: crest-fe9b02042f56324f, the
-// whole-tier sweep on develop, which pauses four minutes between CI reads up to eight reads and held the pin through every pause.
-// A sweep moves nothing and its crest stays `ask` until it answers, so the next image takes it again: its pauses hold no pin.
-test("a whole-tier sweep's paced CI wait holds no pin: the re-exec lands inside the pause, and a hold stands again around each read", async () => {
-  const b = "b".repeat(40);
-  const { keeper, execs } = keeperOf(b);
-  let resume, reading;
-  const read = () => new Promise((r) => { reading = r; });
-  const walking = actOn({ kind: "land", title: "crest", ask: { sweep: true } }, async () => {}, { hold: keeper.hold, say: () => {}, talos: async (_open, _put, rest) => {
-    await read();
-    await rest(() => new Promise((r) => { resume = r; }));
-    await read();
-    return { outcome: "held" };
-  } });
-  await keeper.attend();
-  assert.deepEqual(execs, [], "a CI read in flight holds the pin");
-  reading();
-  for (let i = 0; i < 20 && execs.length === 0; i++) await new Promise((r) => setImmediate(r));
-  assert.deepEqual(execs, [`/pins/${b}`], "the pause between two reads holds nothing, so the ready pin re-execs there");
-  resume();
-  for (let i = 0; i < 20 && keeper.holds === 0; i++) await new Promise((r) => setImmediate(r));
-  assert.equal(keeper.holds, 1, "the next read holds its tree again");
-  reading();
-  await walking;
-  assert.equal(keeper.holds, 0, "the answer releases the last hold");
-});
-
 test("a body that began before a pin stood ready never holds the re-exec: every launch on a pin starts supervised, and a landing still holds its tree", async () => {
   const took = [], moved = [];
   let ended; const body = new Promise((resolve) => { ended = resolve; });

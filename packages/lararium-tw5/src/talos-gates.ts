@@ -7,8 +7,8 @@
  *                  clock tunes the gate. A refused head rests held until its branch's ref moves. Disjoint heads ride one
  *                  crest, heads sharing a file crest in sequence, and a red crest lands nothing and splits (its named
  *                  culprits apart, else in halves) until the culprit stands alone.
- *   crest@measure  COALESCE: a landed wave owes a whole-tier sweep, run once the engine reads quiet. One flies at a time.
- *   raise@arc      a finished crest owes a raise, run once no crest stays owed.
+ *   raise@arc      COALESCE: a landed wave owes a raise, run once the engine reads quiet. CI judges the pushed trunk in its own
+ *                  time (talos-ci.ts), so no landing and no raise waits on it.
  *
  * THE RESERVE = THE INBOX: a spilled head leaves memory and the next ingest reads its entry again. Pure: doors and yield
  * enter as ports, and nothing reads a clock.
@@ -53,10 +53,8 @@ export interface BenchVotum {
   readonly repo: string;
   /** the target trunk the wave lands on (the forge wiki's entry for the gated repo). */
   readonly branch: string;
-  /** small: one wave of heads; whole: the crest's full sweep over the target (no heads). */
-  readonly tier: "small" | "whole";
   readonly heads: readonly VotumHead[];
-  /** a whole-tier sweep: the target's sha the last landing named, so one sweep msg answers per landed trunk head. */
+  /** the trunk head the crest forms over, where the trunk fact names one. */
   readonly at?: string;
 }
 
@@ -87,9 +85,9 @@ export interface BenchAnswer {
   readonly base?: string;
 }
 
-export type GitVerdictKind = "landed" | "red" | "bounced" | "held" | "crest-green" | "crest-red" | "raised" | "raise-failed" | "raise-awaits-hand";
+export type GitVerdictKind = "landed" | "red" | "bounced" | "held" | "raised" | "raise-failed" | "raise-awaits-hand";
 
-/** A verdict entry: caused-by= the head's entry, to= its owner (a crest or raise verdict names no head). */
+/** A verdict entry: caused-by= the head's entry, to= its owner (a raise verdict names no head). */
 export interface GitVerdict {
   readonly kind: GitVerdictKind;
   readonly repo: string;
@@ -129,7 +127,7 @@ export interface GitNaluOptions {
   readonly doors: GitNaluDoors;
   /** the host yield before each wave and between runs. */
   readonly yieldPort: () => Promise<void>;
-  /** whether a finished crest owes the house a raise, read as the crest ends: only the repo the house builds from raises it. */
+  /** whether a landing owes the house a raise, read as the engine reads quiet: only the repo the house builds from raises it. */
   readonly raises?: () => boolean;
 }
 
@@ -163,25 +161,16 @@ export class GitNalu {
   private readonly live = new Map<string, GitHead>();
   private readonly seen = new Set<string>();
   private readonly nalu: AccumulateSeat<GitHead>;
-  /** the target's sha the newest landing named: the sweep reads the trunk there. */
-  private lastSha: string | undefined;
   /** heads landed since the nalu stood. */
   private landedCount = 0;
   /** heads held for a host seat since the nalu stood. */
   private heldCount = 0;
-  private readonly crest: CoalesceSeat<"crest">;
   private readonly raises: CoalesceSeat<string>;
   private raiseOwed = false;
-  private crestOwed = false;
-  /** each landing moves this; a crest clears the owed weight only where no landing moved it during its flight. */
-  private landings = 0;
-  /** a crest marked or flying. */
-  private crestFlying = false;
   /** a wave gate flies. */
   private flying = false;
   /** an owed raise stands marked. */
   private raiseAsked = false;
-  private crestWaiters: Array<() => void> = [];
 
   /** The trunk the gates target, read now. */
   get branch(): string { return typeof this.trunk === "function" ? this.trunk() : this.trunk; }
@@ -208,33 +197,15 @@ export class GitNalu {
       },
       WAVE_GATE,
     );
-    this.crest = new CoalesceSeat<"crest">({
-      run: () => this.sweep(),
-      yieldPort,
-      report,
-      // NO WINDOW: the crest starts once the host comes back, and the engine's quiet decides when it is marked
-      start: "host-task",
-    });
     this.raises = new CoalesceSeat<string>({ run: (repo) => this.raise(repo), yieldPort, report });
   }
 
-  private markCrest(): void {
-    if (this.crestFlying) return;
-    this.crestFlying = true;
-    this.crest.mark("crest");
-  }
-
-  /**
-   * THE ENGINE'S QUIET: no wave flies, and the hot pool reads drained (or the waves hold). There an owed crest starts; once no
-   * crest stays owed, an owed raise starts. Every wave's end and every crest's end call it.
-   */
+  /** THE ENGINE'S QUIET: no wave flies and the hot pool reads drained (or the waves hold). There an owed raise starts. */
   private breathe(): void {
-    if (this.flying || !this.drained()) return;
-    if (this.crestOwed) { this.markCrest(); return; }
-    if (this.raiseOwed && !this.raiseAsked) {
-      this.raiseAsked = true;
-      this.raises.mark(this.repo);
-    }
+    if (!this.raiseOwed || this.raiseAsked || this.flying || !this.drained()) return;
+    if (!this.raises_()) { this.raiseOwed = false; return; }
+    this.raiseAsked = true;
+    this.raises.mark(this.repo);
   }
 
   /** The backlog reads drained: the hot pool holds no head. */
@@ -247,21 +218,13 @@ export class GitNalu {
     return this.nalu.rested();
   }
 
-  /**
-   * Resolve when no crest flies, no raise runs or waits, and no crest stands owed over a drained backlog. THE SWEEP FOLLOWS
-   * THE DRAIN: where heads still queue, an owed crest stays owed; idle never starts a sweep ahead of the backlog.
-   */
+  /** Resolve when no wave stands owed or flies and no raise runs or waits over a drained backlog. */
   async idle(): Promise<void> {
-    for (;;) {
+    do {
       await this.nalu.rested();
-      if (this.crestOwed && (this.crestFlying || this.drained())) {
-        const done = new Promise<void>((resolve) => this.crestWaiters.push(resolve));
-        if (!this.flying) this.markCrest();
-        await done;
-      }
+      this.breathe();
       await this.raises.idle();
-      if (!this.crestOwed || (!this.crestFlying && !this.drained())) return;
-    }
+    } while (this.raiseOwed && this.drained());
   }
 
   /**
@@ -312,7 +275,6 @@ export class GitNalu {
 
   dispose(): void {
     this.nalu.close();
-    void this.crest.settle();
     void this.raises.settle();
   }
 
@@ -367,14 +329,12 @@ export class GitNalu {
     this.live.delete(h.branch);
   }
 
-  /** Landed heads leave; their weight owes a crest, which runs once the engine reads quiet. */
+  /** Landed heads leave; their weight owes a raise, which runs once the engine reads quiet. */
   private landedOne(landed: readonly GitHead[], answer: BenchAnswer, carried: ReadonlyMap<string, string>): void {
     for (const h of landed) this.answeredAt(h, this.headVerdict("landed", h, answer.note ?? `landed on ${this.branch}${answer.sha ? `@${answer.sha}` : ""}`, false, carried.get(h.branch)));
     if (landed.length === 0) return;
-    if (answer.sha) this.lastSha = answer.sha;
     this.landedCount += landed.length;
-    this.landings++;
-    this.crestOwed = true;
+    this.raiseOwed = true;
   }
 
   /**
@@ -406,10 +366,10 @@ export class GitNalu {
     return true;
   }
 
-  /** One small-tier gate. */
-  private offerSmall(heads: readonly GitHead[]): Promise<BenchAnswer> {
+  /** One gate over some heads. */
+  private offer(heads: readonly GitHead[]): Promise<BenchAnswer> {
     const at = this.doors.trunkHead?.();
-    return this.doors.offer({ forge: this.forge, repo: this.repo, branch: this.branch, tier: "small", heads: heads.map((h) => this.votumHead(h)), ...(at ? { at } : {}) });
+    return this.doors.offer({ forge: this.forge, repo: this.repo, branch: this.branch, heads: heads.map((h) => this.votumHead(h)), ...(at ? { at } : {}) });
   }
 
   /**
@@ -429,7 +389,7 @@ export class GitNalu {
 
   /**
    * One wave's flight: heads the target already holds answer landed first and leave; the rest ride the wave. Its end reads
-   * the engine's quiet, where an owed crest or raise may start.
+   * the engine's quiet, where an owed raise may start.
    */
   private async flight(batch: readonly GitHead[]): Promise<number> {
     this.clearLanded();
@@ -445,7 +405,7 @@ export class GitNalu {
   /**
    * The wave SINK: one crest gates whole, and a red one splits through the same gate; a moved target keeps the causal retry. EVERY
    * CREST NAMES A HEAD (lar:///ha.ka.ba/kina/an-empty-crest-holds-the-line): no headless control asks whether the trunk itself reads
-   * red, since no hand lands an empty crest and one standing holds the line; CI's sweep after each landing names a red trunk's maker.
+   * red, since no hand lands an empty crest and one standing holds the line; CI's run after the landing names a red trunk's makers (talos-ci.ts).
    */
   private async wave(batch: readonly GitHead[]): Promise<number> {
     const retry: GitHead[] = [];
@@ -453,7 +413,7 @@ export class GitNalu {
     const gate = async (heads: readonly GitHead[], isolated: boolean): Promise<void> => {
       // the sha each head rides at, read as the votum forms: a ref that moves during the flight reads different at the answer
       const carried = new Map(heads.map((h) => [h.branch, this.refs.get(h.branch) ?? ""] as const));
-      const answer = await this.offerSmall(heads);
+      const answer = await this.offer(heads);
       if (answer.gone) return this.regather(heads);
       if (answer.held) return this.heldFor(heads, answer.held, answer.note, carried);
       if (answer.green) {
@@ -496,33 +456,10 @@ export class GitNalu {
     return count;
   }
 
-  /**
-   * The crest: the whole sweep over the target as it stands now, and the raise its landing owes where the repo raises the house. A
-   * SWEEP NEVER HOLDS THE LINE (lar:///ha.ka.ba/kina/an-empty-crest-holds-the-line; land early, CI delivers): it asks for its run and
-   * moves on, so neither the raise nor the next landing's sweep waits on CI; its verdict arrives as an event on its own record.
-   */
-  private async sweep(): Promise<void> {
-    const landings = this.landings;
-    try {
-      const at = { repo: this.repo, branch: this.branch };
-      void this.doors.offer({ forge: this.forge, repo: this.repo, branch: this.branch, tier: "whole", heads: [], ...(this.lastSha ? { at: this.lastSha } : {}) }).then(
-        (answer) => this.doors.verdict(answer.green ? { kind: "crest-green", ...at, note: answer.note ?? "the crest reads green" } : { kind: "crest-red", ...at, note: answer.note ?? "the crest reads red: fix forward" }),
-        (error: unknown) => console.error("[talos-gates] the sweep's ask refused", error),
-      );
-      if (this.raises_()) this.raiseOwed = true;
-    } finally {
-      // a landing during this flight leaves the crest owed: one more runs over it
-      if (this.landings === landings) this.crestOwed = false;
-      this.crestFlying = false;
-      // the owed crest or raise stands marked before idle() wakes, so it never sees a gap between them
-      this.breathe();
-      const waiters = this.crestWaiters;
-      this.crestWaiters = [];
-      for (const resolve of waiters) resolve();
-    }
-  }
-
   private async raise(repo: string): Promise<void> {
+    // cleared as the raise starts: a landing during it owes one more
+    this.raiseOwed = false;
+    this.raiseAsked = false;
     try {
       await this.doors.raise(repo);
       this.doors.verdict({ kind: "raised", repo, branch: this.branch, note: "raised from the crest" });
@@ -531,9 +468,6 @@ export class GitNalu {
       // A rite that stopped at the hand reads as a hand act waiting, never as a failure: its door carries `awaitsHand` on the fault.
       if (error instanceof Error && (error as Error & { awaitsHand?: unknown }).awaitsHand === true) this.doors.verdict({ kind: "raise-awaits-hand", repo, branch: this.branch, note: `the raise awaits the hand: ${why}` });
       else this.doors.verdict({ kind: "raise-failed", repo, branch: this.branch, note: `the raise failed: ${why}` });
-    } finally {
-      this.raiseOwed = false;
-      this.raiseAsked = false;
     }
   }
 }

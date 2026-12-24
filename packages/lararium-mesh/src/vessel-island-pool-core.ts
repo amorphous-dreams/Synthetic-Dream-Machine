@@ -1625,7 +1625,9 @@ export class VesselIslandPoolCore {
       permits: url => {
         const held = this._slotGrants.get(worker);
         if (!held) return false;
-        return held.view ? held.view.fetch(url).ok : Object.values(held.grants).includes(url);
+        // An island under a session's view asks for what that view names. A house island reads its library bags off the catalog, so
+        // its grants never list them; the share verdict judges their bytes (`wiki-island-reach`), and this answers how each stands.
+        return held.view ? held.view.fetch(url).ok : true;
       },
       post: answer => worker.post(answer),
     }) : null;

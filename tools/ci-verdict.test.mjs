@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DRIVERS } from "./held-out-cells.mjs";
-import { ASK_JOB, MERGE_JOB, byRunId, checkRunsForHead, checkVerdict, classifyFailure, driverOf, exitOf, failing, heldOutBranchPatterns, heldOutDrivers, heldOutMeasures, heldOutUnreadable, jobMinutes, main, noJobBegan, readHeldOut, readVerdict, render, renderHeldOut, renderJobMinutes, smallChecksOnly } from "./ci-verdict.mjs";
+import { ASK_JOB, MERGE_JOB, byRunId, classifyFailure, driverOf, exitOf, failing, heldOutBranchPatterns, heldOutDrivers, heldOutMeasures, heldOutUnreadable, jobMinutes, main, noJobBegan, readHeldOut, readVerdict, render, renderHeldOut, renderJobMinutes } from "./ci-verdict.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const { runs, views, heldOutRuns, heldOutViews } = JSON.parse(readFileSync(join(HERE, "ci-verdict.fixture.json"), "utf8"));
@@ -18,27 +18,6 @@ const HELD_HEAD = heldOutRuns.find((r) => r.databaseId === HELD_RUN).headSha;
 const RED_RUN = 38393357077;
 const shaOf = (id) => runs.find((r) => r.databaseId === id).headSha;
 const clone = (v) => JSON.parse(JSON.stringify(v));
-
-test("check-runs reads one page per look, pages a long answer, and names a recorded red run", () => {
-  const jobs = views[RED_RUN].jobs.map((j) => ({ name: j.name, status: "completed", conclusion: j.conclusion, details_url: `https://github.com/o/r/actions/runs/${RED_RUN}/job/1` }));
-  jobs.push({ name: "Scope", status: "completed", conclusion: "success", details_url: `https://github.com/o/r/actions/runs/${RED_RUN}/job/2` });
-  const paths = [];
-  const get = (path) => { paths.push(path); return { total_count: jobs.length, check_runs: jobs }; };
-  assert.equal(checkVerdict(checkRunsForHead("o/r", HEAD_FOR_CHECK(), { get }), HEAD_FOR_CHECK()).state, "red");
-  assert.equal(paths.length, 1);
-  let page = 0;
-  const paged = checkRunsForHead("o/r", HEAD_FOR_CHECK(), { get: () => ({ total_count: 101, check_runs: ++page === 1 ? Array(100).fill(jobs[0]) : [jobs[0]] }) });
-  assert.equal(paged.length, 101);
-  assert.equal(page, 2);
-});
-test("check-runs waits for the final gate and ignores an older failed attempt", () => {
-  const job = (name, id, conclusion = "success") => ({ name, id, status: "completed", conclusion, details_url: "https://github.com/o/r/actions/runs/42/job/1" });
-  const jobs = [job("Scope", 1), job("Quick gates", 2, "failure"), job("Quick gates", 3), job("Test", 4), job("Witnesses", 5), job("Test cell a", 6)];
-  assert.equal(checkVerdict(jobs, "a".repeat(40)).state, "unread");
-  jobs.push(job("Ask for the full run", 7, "skipped"));
-  assert.equal(checkVerdict(jobs, "a".repeat(40)).state, "green");
-});
-function HEAD_FOR_CHECK() { return shaOf(RED_RUN); }
 
 test("CONTROL: the recording holds what the cases lean on — a running run, cancelled runs, and whole red runs", () => {
   const tally = Object.groupBy(runs, (r) => (r.status === "completed" ? r.conclusion : r.status));
@@ -548,15 +527,16 @@ test("RED a head's run reads by run id and attempt, never by createdAt", () => {
 });
 
 // ── the failing names: this run against the whole run before it ──
-import { diffNames, namesOfAnnotations, namingJobs, renderNames } from "./ci-verdict.mjs";
+import { namesOfAnnotations, namingJobs, renderNames } from "./ci-verdict.mjs";
+import { diffNames } from "../packages/lararium-tw5/src/talos-ci.ts";
 
 const note = (name, o = {}) => ({ path: "t.test.ts", title: name, message: `t.test.ts > ${name}`, annotation_level: "failure", ...o });
 const generic = { path: ".github", title: null, message: "Process completed with exit code 1.", annotation_level: "failure" };
 
 test("NAMES: annotations read as test names; the generic exit-code line names none, and a cap's total rides as unnamed", () => {
-  assert.deepEqual(namesOfAnnotations([generic, note("a > b"), note("c > d", { annotation_level: "warning" })]), { names: ["t.test.ts > a > b"], unnamed: 0 });
-  assert.deepEqual(namesOfAnnotations([note("x"), { title: "more failing tests", message: "14 more failing tests beyond the 9 named (23 failing in all)", annotation_level: "failure" }]), { names: ["t.test.ts > x"], unnamed: 14 });
-  assert.deepEqual(namesOfAnnotations(null), { names: [], unnamed: 0 });
+  assert.deepEqual(namesOfAnnotations([generic, note("a > b"), note("c > d", { annotation_level: "warning" })]), { names: ["t.test.ts > a > b"], unnamed: 0, cut: false });
+  assert.deepEqual(namesOfAnnotations([note("x"), { title: "more failing tests", message: "14 more failing tests beyond the 9 named (23 failing in all)", annotation_level: "failure" }]), { names: ["t.test.ts > x"], unnamed: 14, cut: false });
+  assert.deepEqual(namesOfAnnotations(null), { names: [], unnamed: 0, cut: false });
 });
 
 test("NAMES: new, still failing and gone, sorted and deduped; the pure function reads no clock", () => {
@@ -614,6 +594,16 @@ test("NAMES: the door reads this run's names against the whole run before it, by
   assert.equal(json.failingNames.run, 30);
   assert.equal(json.failingNames.previousRun, 20);
   assert.equal(json.failingNames.previousHead, "b".repeat(40));
+});
+
+test("NAMES: a failure in a cell the run before cut short reads unsure, and one in a cell that finished reads new", async () => {
+  const cutNote = { path: ".github", title: "", message: "The action 'Run this shard' has timed out after 45 minutes.", annotation_level: "failure" };
+  const named = (ids) => ({ jobs: ids.map(([id, cell]) => mkJob(cell, T0, T1, { databaseId: id, conclusion: "failure", steps: [{ name: "Run", conclusion: "failure" }] })) });
+  const table = { runs: [mkRun({ databaseId: 30, conclusion: "failure" }), mkRun({ databaseId: 20, headSha: "b".repeat(40), conclusion: "failure" })],
+    "view:30": named([[301, "shard 1"], [302, "shard 2"]]), "view:20": named([[201, "shard 1"], [202, "shard 2"]]), heldRuns: [], heldRunsAtSha: [], branchApi: "x",
+    ...annTable({ 301: [note("never reached")], 302: [note("fresh")], 201: [cutNote], 202: [note("old")] }) };
+  const names = JSON.parse((await door(table, ["--json"])).out).failingNames;
+  assert.deepEqual([names.new, names.unsure, names.gone], [["t.test.ts > fresh"], ["t.test.ts > never reached"], ["t.test.ts > old"]]);
 });
 
 test("NAMES RED: a red run whose annotations name no test reads unread in text and JSON, and reads no second run", async () => {
