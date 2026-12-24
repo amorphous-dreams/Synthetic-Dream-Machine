@@ -56,7 +56,7 @@ export async function tryDoor(_args: ParsedArgs, plan: DoorPlan, opts: { readonl
   const output = outcome.output;
   if (outcome.ok) return { ok: true, requestId: result.requestId, output };
   const message = outcome.error ?? "the verb refused";
-  return { ok: false, requestId: result.requestId, message, named: /^([a-z][a-z0-9]*(?:-[a-z0-9]+)+):/.exec(message)?.[1] ?? null,
+  return { ok: false, requestId: result.requestId, message, named: outcome.named ?? null,
     ...(outcome.code === "owed" ? { owed: { output } } : {}) };
 }
 
