@@ -255,7 +255,10 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
       grants: { islandUrl: repo.import<LarDoc>(genesisBytes).url, wikiUrl: make("HermCanon").url, workingUrl: page.url, personalUrl: make("HermOwn").url } });
     const bare = await tw5.wikiGrantOf({ ground: tw5.groundOfRecipe({ wikiSlug: HERM }), place: placeOf({ [wikiBagUri(HERM)]: "read", [wikiSlotUri(HERM, "working")]: "read" }) });
     const ask = (title: string) => pool.placeWikiVerb(HKEY, { verb: "call", args: { verb: "get", params: { title } }, requestedBy: "test", grant: bare });
-    expect(JSON.stringify(await ask("lar://herm/#HermPage"))).toContain("HermPage body");
+    // Either spelling asks, and the answer spells the herm's page as the daemon's door spells it.
+    for (const title of ["lar://herm/#HermPage", "herm:lar:///#HermPage"]) {
+      expect(await ask(title)).toMatchObject({ address: "herm:lar:///#HermPage", tiddler: { fields: { text: "HermPage body" } } });
+    }
     // A blank wiki names the caller's own daemon wiki, which the herm never answers as.
     expect((await refusalOf(ask("HermPage"))).message).toMatch(/^wiki-not-anchored: tiddler-get/);
     const put = pool.placeWikiVerb(HKEY, { verb: "call", args: { verb: "put", params: { title: "lar://herm/#Unwanted", text: "no" } }, requestedBy: "test", grant: bare });

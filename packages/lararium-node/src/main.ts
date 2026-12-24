@@ -67,7 +67,7 @@ import { loadVesselVerifyingKey } from "./node-vessel-identity.js";
 import { faceStands } from "./commands/init.js";
 import { deriveMeshSelf } from "./node-caps.js";
 import { parseMeshPeer } from "@lararium/mesh/carriage-caps";
-import { makeUdsSeat, serveUdsFront, type UdsChannelOptions, type UdsFront } from "./uds-channel.js";
+import { hermDoor, makeUdsSeat, serveUdsFront, type UdsChannelOptions, type UdsFront } from "./uds-channel.js";
 import { hearthPlanesOver, readHearthPlane } from "./hearth-roster-read.js";
 import { floorVerbsFor } from "./floor-verbs.js";
 import { nodeSwitchActLog } from "./switch-act-log.js";
@@ -755,6 +755,7 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
           reachFaces, readinessState, readinessFace, pronaos, floor, front, lanSocket, standing, faceLit } = ctx;
 
   const herm = await openNodeHerm({
+    onHermStands: (place) => { front.early(hermDoor(place)); },
     // The name follows what STANDS, never which branch reached here. A vessel the operator asked to keep
     // faceless IS Lares Viales, gods of the crossroads; a hearth waiting on its face stands on the same
     // floor under its own name, and calling it a wayfarer would tell its operator they built the wrong thing.
@@ -934,6 +935,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   // derived meshSelf — a hearth that navigates the mesh, not a destination beside the roads.
   const result = await openNodeVessel({
     hostId:     "lararium-node",
+    onHermStands: (place) => { front.early(hermDoor(place)); },
     ...(shoreLog ? { shoreLog } : {}),
     floor,
     sovereign,
