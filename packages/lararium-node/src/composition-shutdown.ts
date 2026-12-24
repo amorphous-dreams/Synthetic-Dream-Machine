@@ -31,11 +31,13 @@ export async function closeCompositionRepo(owner: {
   if (errors.length > 0) throw new CompositionShutdownError(errors, closed);
 }
 
+/** Each step names itself as it opens, so a stop some supervisor kills leaves the step that held it as its last line. */
 export async function shutdownComposition(entries: ShutdownEntry[], release?: () => Promise<void>): Promise<void> {
   const pending = entries.splice(0).reverse();
   const errors: unknown[] = [];
   let storeClosed = !pending.some((e) => e.phase === "repo");
   const down = async (entry: ShutdownEntry): Promise<void> => {
+    console.log(`[lararium] shutdown: ${entry.phase ?? "resources"} · ${entry.what}`);
     try {
       await entry.down();
       if (entry.phase === "repo") storeClosed = true;
