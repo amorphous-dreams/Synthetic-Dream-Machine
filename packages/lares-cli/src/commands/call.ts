@@ -35,7 +35,7 @@ import { DaemonUnreachable } from "../verb-call.js";
 import { ArgsError, CALL_VERBS, parseArgs, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
 import { VesselKeyAbsent } from "../env.js";
 import { cmdWatchLine } from "./watch-line.js";
-import { callPourAnswer, POURING_ENV, rest, settle, withdraw, type OutboxEntry } from "../outbox.js";
+import { callPourAnswer, OutboxLineSilent, POURING_ENV, rest, settle, withdraw, type OutboxEntry } from "../outbox.js";
 import type { WorkPorts } from "../work-door.js";
 
 /** The heads that name the msg door: its verb word and its address. */
@@ -203,7 +203,7 @@ const titleWord = (title: string): string => (/[\s'"]/.test(title) ? `title='${t
 
 /** The faults that name a house with no vessel to answer: no daemon at the socket, no vessel key, no house root named. A door that answers (a mock, a live vessel) never raises them. */
 function houseStandsSilent(error: unknown): boolean {
-  return error instanceof DaemonUnreachable || error instanceof VesselKeyAbsent || (error instanceof Error && error.name === "HouseRootUnnamed");
+  return error instanceof OutboxLineSilent || error instanceof DaemonUnreachable || error instanceof VesselKeyAbsent || (error instanceof Error && error.name === "HouseRootUnnamed");
 }
 
 export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<number> {
@@ -246,7 +246,7 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
             }
           } catch { /* the live call names its own refusal */ }
         }
-        if (intent === undefined) { await pourOutbox(); await send(); }
+        if (intent === undefined) { await nameWhatRests(); await send(); }
         else await pourOutbox({ entry: rested?.entry ?? { intent }, run: send });
       }
       return answer!;
@@ -326,7 +326,7 @@ async function restFirst(given: ParsedArgs, sources: CallSources): Promise<Reste
 async function sendRested(given: ParsedArgs, sources: CallSources, rested: Rested): Promise<number> {
   const { entry, path } = rested;
   const head = String(rested.plan.args["verb"]);
-  const kept = (why: string): void => console.error(`outbox: kept ${entry.id} at ${path} (${why}); it pours at the next lares call`);
+  const kept = (why: string): void => console.error(`outbox: kept ${entry.id} at ${path} (${why}); it pours when its wiki next pours`);
   let keep: string | null = "the send ended with no answer";
   let told = false;
   let landed = false;

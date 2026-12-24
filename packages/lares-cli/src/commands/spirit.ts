@@ -96,7 +96,7 @@ import { emit, exitFor, refuseUsage } from "../render.js";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { flockOn, type Release } from "../kernel-lock.js";
-import type { OutboxEntry } from "../outbox.js";
+import { OutboxLineSilent, type OutboxEntry } from "../outbox.js";
 import { composeProject, runningVessel } from "../house-door.js";
 import { parseArgs } from "../parse-args.js";
 import { doorStillDark, waitForDoor, wakesSummonedStream, type DoorWaitResult } from "../door-wait.js";
@@ -363,6 +363,12 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
     try {
       await (await import("./call.js")).pourOutbox({ entry: rested?.entry ?? { intent: lineIntent(argv, undefined) }, run: execute });
       return answer!;
+    } catch (e) {
+      if ((verb === "ah" || verb === "hum") && e instanceof OutboxLineSilent) {
+        const queued = await queueSpiritLine(args, argv, seams.stdin ?? stdinWords, e.message, rested?.fresh);
+        if (queued !== null) return queued;
+      }
+      throw e;
     } finally {
       if (rested !== null) await releaseHumClaim(rested.id);
     }
@@ -442,7 +448,7 @@ async function restHum(args: ParsedArgs, argv: readonly string[], seamStdin: (()
   let release: Release | null = null;
   try {
     mkdirSync(dir, { recursive: true });
-    release = await flockOn(join(dir, `.claim-${id}.lock`), true, "outbox-hum", undefined, true);
+    release = await flockOn(join(dir, `.claim-${id}.lock`), true, "outbox-hum", true);
     if (release === null) throw new Error("the hum's outbox claim did not open");
     const rested = rest(intent, { hand: "cli" });
     // An entry this process rested ahead of the line's bind still reads new to the hand.

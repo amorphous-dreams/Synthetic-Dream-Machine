@@ -180,7 +180,6 @@ it.each(["call", "line"] as const)("the CLI exits after its own write while a %s
     : { kind: "line" as const, argv: ["put", "title=lar://lararium/note", "text=waiting"] };
   const stuck = enqueue(intent, { hand: "cli", why: "w" }).entry;
   let silent = false;
-  let ready: (() => void) | undefined;
   const sockets = new Set<Socket>();
   const server = createServer((sock) => {
     sockets.add(sock);
@@ -188,9 +187,9 @@ it.each(["call", "line"] as const)("the CLI exits after its own write while a %s
     sock.on("error", () => {});
     sock.once("data", (data) => {
       const request = JSON.parse(String(data).split("\n")[0]!) as { requestId: string; args?: { params?: { title?: string } } };
-      if (request.args?.params?.title === "lar://lararium/note") { silent = true; ready?.(); return; }
+      if (request.args?.params?.title === "lar://lararium/note") { silent = true; return; }
       const reply = (): void => { sock.end(JSON.stringify({ status: "done", requestId: request.requestId, results: { [VERB_RESULT_KEY]: { ok: true, output: { decision: "put" } } } }) + "\n"); };
-      if (silent) reply(); else ready = reply;
+      reply();
     });
   });
   await new Promise<void>((resolve) => server.listen(socketPath, resolve));
@@ -203,7 +202,7 @@ it.each(["call", "line"] as const)("the CLI exits after its own write while a %s
   try {
     const code = await Promise.race([new Promise<number | null>((resolve) => child.once("exit", resolve)), new Promise<"hung">((resolve) => { timer = setTimeout(() => resolve("hung"), 15000); })]);
     expect(code, output).toBe(0);
-    expect(silent).toBe(true);
+    expect(silent).toBe(false);
     expect(listOutbox().find((entry) => entry.id === stuck.id)?.requestId).toBe(stuck.requestId);
   } finally {
     clearTimeout(timer);
@@ -244,14 +243,13 @@ it("a spirit ah lands while a different wiki's line stays silent", async () => {
   const stuck = enqueue({ kind: "call", verb: "call", args: { verb: "put", params: { title: "lar://forge/note", text: "waiting" } } }, { hand: "cli", why: "w" }).entry;
   const sockets = new Set<Socket>();
   let silent = false, wrote = false;
-  let ownReady: (() => void) | undefined;
   const server = createServer((sock) => {
     sockets.add(sock); sock.on("close", () => sockets.delete(sock)); sock.on("error", () => {});
     sock.once("data", (data) => {
       const request = JSON.parse(String(data).split("\n")[0]!) as { requestId: string; verb?: string; args?: { title?: string; text?: string; params?: { title?: string } } };
-      if (request.args?.params?.title === "lar://forge/note") { silent = true; ownReady?.(); return; }
+      if (request.args?.params?.title === "lar://forge/note") { silent = true; return; }
       const reply = (): void => { sock.end(JSON.stringify({ status: "done", requestId: request.requestId, results: { [VERB_RESULT_KEY]: { ok: true, output: { decision: "put", tiddlers: [], titles: [] } } } }) + "\n"); };
-      if (request.verb === "tiddler-put") { wrote = request.args?.text === "one breath"; if (silent) reply(); else ownReady = reply; }
+      if (request.verb === "tiddler-put") { wrote = request.args?.text === "one breath"; reply(); }
       else reply();
     });
   });
@@ -267,7 +265,7 @@ it("a spirit ah lands while a different wiki's line stays silent", async () => {
     const code = await Promise.race([new Promise<number | null>((resolve) => child.once("exit", resolve)), new Promise<"hung">((resolve) => { timer = setTimeout(() => resolve("hung"), 15000); })]);
     expect(code, output).toBe(0);
     expect(wrote).toBe(true);
-    expect(silent).toBe(true);
+    expect(silent).toBe(false);
     expect(listOutbox().find((entry) => entry.id === stuck.id)?.requestId).toBe(stuck.requestId);
   } finally {
     clearTimeout(timer); child.kill();

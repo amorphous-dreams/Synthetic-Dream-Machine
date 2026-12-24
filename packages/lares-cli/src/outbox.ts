@@ -29,9 +29,8 @@
  * OLD STATE NEVER LANDS OVER NEW FROM THE SAME OUTBOX. Where a whole-page put lands, an older whole-page put of that title still
  * resting is HELD for a hand, its words kept. A newer value another body wrote stays outside this outbox's sight.
  *
- * THE KAIROS, NEVER A CLOCK. Nothing here waits or polls. The outbox pours when a hand next reaches the door: the CLI's next
- * call, and so the forge's dial-count wait too: a wake that rides the door through a vessel's restart starts a body whose first
- * `lares spirit om` is that next call.
+ * THE KAIROS, NEVER A CLOCK. A hand waits for its own wiki lock; a standing pourer serves all wiki lines side by side.
+ * A host raise starts a pour, and each later writing hand pours its own line before writing.
  * A poured entry burns, and so does one whose act already stands (VOID ON REPLAY: the house answers a no-op, keyed on the
  * content it holds, so a write that landed before its answer went missing pours as nothing). A door still silent stops its wiki's line. A write the house refuses (a base it moved
  * past, a conflict, any refusal by name) keeps its entry, marked HELD with the refusal, for a hand to read and burn or re-send.
@@ -322,8 +321,11 @@ function wikiOf(entry: Pick<OutboxEntry, "intent">): string {
   return typeof recipe === "string" && recipe.trim() ? recipe.trim() : "default";
 }
 
-/** Each wiki pours in count order under its own kernel lock. A hand waits only for its own wiki and ends the other sends. */
-export async function pour(send: (entry: OutboxEntry, signal?: AbortSignal) => Promise<PourAnswer>, opts: { readonly dir?: string | null; readonly env?: NodeJS.ProcessEnv; readonly onAnswer?: (entry: OutboxEntry, answer: PourAnswer) => void; readonly hand?: { readonly entry: Pick<OutboxEntry, "intent"> & Partial<Pick<OutboxEntry, "count">>; readonly run: () => Promise<void> } } = {}): Promise<PourReport> {
+/** An older write received no answer, so the hand keeps its own write for the next pour. */
+export class OutboxLineSilent extends Error {}
+
+/** Each wiki pours in count order under its own kernel lock. A hand pours only its own wiki; a standing pourer serves every wiki. */
+export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, opts: { readonly dir?: string | null; readonly env?: NodeJS.ProcessEnv; readonly onAnswer?: (entry: OutboxEntry, answer: PourAnswer) => void; readonly hand?: { readonly entry: Pick<OutboxEntry, "intent"> & Partial<Pick<OutboxEntry, "count">>; readonly run: () => Promise<void> } } = {}): Promise<PourReport> {
   const dir = opts.dir === undefined ? outboxDir(opts.env) : opts.dir;
   const landed: string[] = [];
   const voided: string[] = [];
@@ -344,18 +346,16 @@ export async function pour(send: (entry: OutboxEntry, signal?: AbortSignal) => P
   }
   const ownWiki = opts.hand === undefined ? null : wikiOf(opts.hand.entry);
   if (ownWiki !== null && !lines.has(ownWiki)) lines.set(ownWiki, []);
-  const stopping = new AbortController();
   const workers: Promise<void>[] = [];
   const run = async (wiki: string, line: OutboxEntry[]): Promise<void> => {
     const lock = createHash("sha256").update(wiki).digest("hex");
     const own = wiki === ownWiki;
-    let release = await flockOn(join(dir, `.pour-${lock}.lock`), own, "outbox-pour", own ? undefined : stopping.signal, true);
+    let release = await flockOn(join(dir, `.pour-${lock}.lock`), own, "outbox-pour", true);
     if (release === null) return;
     try {
     // Another hand may have completed work before this lock opened.
     line.splice(0, line.length, ...listOutbox(dir).filter((entry) => wikiOf(entry) === wiki));
     for (const listed of line) {
-      if (!own && opts.hand !== undefined && stopping.signal.aborted) break;
       if (own && opts.hand?.entry.count !== undefined && listed.count >= opts.hand.entry.count) break;
       // Read again at its turn: its own caller may have settled or claimed it since the list.
       const entry = readEntry(dir, listed.id);
@@ -363,14 +363,13 @@ export async function pour(send: (entry: OutboxEntry, signal?: AbortSignal) => P
       let entryClaim: (() => Promise<void>) | null = null;
       if (entry.intent.kind === "line") {
         const claimFile = join(dir, `.claim-${entry.id}.lock`);
-        entryClaim = await flockOn(claimFile, false, "outbox-line", own || opts.hand === undefined ? undefined : stopping.signal, true);
+        entryClaim = await flockOn(claimFile, false, "outbox-line", true);
         if (entryClaim === null) {
           // The older hand holds its claim: leave the wiki free for it, then re-read after the claim opens.
           await release(); release = null;
-          const claim = await flockOn(claimFile, true, "outbox-wait", own || opts.hand === undefined ? undefined : stopping.signal, true);
+          const claim = await flockOn(claimFile, true, "outbox-wait", true);
           if (claim === null) return;
           await claim();
-          if (!own && opts.hand !== undefined && stopping.signal.aborted) return;
           return await run(wiki, line);
         }
       }
@@ -378,19 +377,14 @@ export async function pour(send: (entry: OutboxEntry, signal?: AbortSignal) => P
       if (!pourable(entry)) continue;
       let answer: PourAnswer;
       try {
-        if (own || opts.hand === undefined) answer = await send(entry);
-        else {
-          let stop!: () => void;
-          const stopped = new Promise<PourAnswer>((resolve) => { stop = () => resolve({ state: "silent", message: "hand ended" }); });
-          stopping.signal.addEventListener("abort", stop, { once: true });
-          if (stopping.signal.aborted) stop();
-          try { answer = await Promise.race([send(entry, stopping.signal), stopped]); }
-          finally { stopping.signal.removeEventListener("abort", stop); }
-          if (stopping.signal.aborted) break;
-        }
+        answer = await send(entry);
       }
       catch (err) { answer = { state: "silent", message: err instanceof Error ? err.message : String(err) }; }
-      if (answer.state === "silent") { silent = answer.message; opts.onAnswer?.(entry, answer); break; }
+      if (answer.state === "silent") {
+        silent = answer.message; opts.onAnswer?.(entry, answer);
+        if (own) throw new OutboxLineSilent(answer.message);
+        break;
+      }
       // A withdrawal and a fresh identical request may reuse the path while this answer travels.
       if (readEntry(dir, entry.id)?.requestId !== entry.requestId) continue;
       // Queue the receipt before disposing of the write. A crash here replays the same request and creates the same receipt.
@@ -406,10 +400,10 @@ export async function pour(send: (entry: OutboxEntry, signal?: AbortSignal) => P
           const receiptWiki = wikiOf(receipt);
           const target = lines.get(receiptWiki);
           if (target !== undefined) target.push(receipt);
-          else {
+          else if (opts.hand === undefined) {
             const next = [receipt]; lines.set(receiptWiki, next);
             const worker = run(receiptWiki, next);
-            workers.push(opts.hand === undefined ? worker : worker.catch((error: unknown) => { console.error(`outbox: ${receiptWiki}: ${error instanceof Error ? error.message : String(error)}`); }));
+            workers.push(worker);
           }
         }
       }
@@ -432,15 +426,11 @@ export async function pour(send: (entry: OutboxEntry, signal?: AbortSignal) => P
       if (release !== null) await release();
     }
   };
-  let ownWorker: Promise<void> | undefined;
   for (const [wiki, line] of lines) {
-    const worker = wiki === ownWiki || opts.hand === undefined ? run(wiki, line) : run(wiki, line).catch((error: unknown) => { console.error(`outbox: ${wiki}: ${error instanceof Error ? error.message : String(error)}`); });
-    workers.push(worker);
-    if (wiki === ownWiki) ownWorker = worker;
+    if (ownWiki !== null && wiki !== ownWiki) continue;
+    workers.push(run(wiki, line));
   }
-  if (ownWorker !== undefined) {
-    try { await ownWorker; } finally { stopping.abort(); }
-  } else for (let i = 0; i < workers.length; i++) await workers[i];
+  for (let i = 0; i < workers.length; i++) await workers[i];
   return report();
 }
 
@@ -494,7 +484,7 @@ export function owedParams(entry: OutboxEntry): string {
 
 /** The words a queued write hands back: where it rests and when it pours. */
 export function queuedWords(path: string, fresh: boolean): string {
-  return `${fresh ? "queued" : "already queued"} in the outbox at ${path}; it pours when a hand next reaches the door (the next lares call)`;
+  return `${fresh ? "queued" : "already queued"} in the outbox at ${path}; it pours when its wiki next pours`;
 }
 
 /** The pour's report in one line, or null where nothing moved. */
@@ -548,6 +538,6 @@ export function owedLines(owed: ReturnType<typeof outboxOwed>): string[] {
   return [
     `outbox: ${owed.owed} owed, ${owed.held} held at ${owed.dir ?? "(unseated)"}`,
     ...owed.entries.map((e) => `  ${e.count}. ${e.head} act/${e.id}${e.base !== undefined ? ` base/${e.base}` : ""} · ${e.held !== undefined ? `held: ${e.held}` : `owed: ${e.why}`}`),
-    "  each owed entry pours at the next lares call; withdraw one with `lares <head> act=<id> mu=arcana`",
+    "  each owed entry pours when its wiki next pours; withdraw one with `lares <head> act=<id> mu=arcana`",
   ];
 }

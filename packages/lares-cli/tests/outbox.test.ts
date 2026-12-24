@@ -89,6 +89,17 @@ describe("the pour: a landed entry burns, a refusal holds by name, a silent door
     expect(sent).toEqual([old.id, own.id]);
   });
 
+  it("a silent older write keeps a newer hand from passing it", async () => {
+    const old = enqueue(putIntent("old"), { hand: "cli", why: "w" }).entry;
+    const own = rest(putIntent("new"), { hand: "cli", flight: false })!.entry;
+    let sent = false;
+    await expect(pour(async () => ({ state: "silent", message: "outcome unknown" }), {
+      hand: { entry: own, run: async () => { sent = true; } },
+    })).rejects.toThrow("outcome unknown");
+    expect(sent).toBe(false);
+    expect(listOutbox().map((entry) => entry.requestId)).toEqual([old.requestId, own.requestId]);
+  });
+
   it("an older rested hand can pour before it reaches the wiki lock", async () => {
     const letter = (text: string) => ({ kind: "call" as const, verb: "call", args: { verb: "put", params: { title: "lar://forge/note", text } } });
     const old = rest(letter("old"), { hand: "cli", flight: false })!.entry;
@@ -144,12 +155,13 @@ describe("the pour: a landed entry burns, a refusal holds by name, a silent door
     const own = rest(letter("forge"), { hand: "cli" })!.entry;
     let release!: () => void;
     const wait = new Promise<void>((resolve) => { release = resolve; });
-    let ran = false;
-    const pending = pour(async () => { await wait; return { state: "silent", message: "closed" }; }, { hand: { entry: own, run: async () => { ran = true; } } });
+    let ran = false, sent = false;
+    const pending = pour(async () => { sent = true; await wait; return { state: "silent", message: "closed" }; }, { hand: { entry: own, run: async () => { ran = true; } } });
     try {
       const done = await Promise.race([pending.then(() => true), new Promise<false>((resolve) => setTimeout(() => resolve(false), 500))]);
       expect(done).toBe(true);
       expect(ran).toBe(true);
+      expect(sent).toBe(false);
       expect(listOutbox().find((entry) => entry.id === stuck.id)?.requestId).toBe(stuck.requestId);
     } finally { release(); await pending; }
   });
