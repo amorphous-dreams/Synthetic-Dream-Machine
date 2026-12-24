@@ -26,7 +26,7 @@ async function twoFaces() {
   const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, faceAddressSecret } = b.daemonAuth;
   // NO ENTRY CARRIES AN ARCHIVE: the island reads the sibling's from its own rest.
   const sibling = { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex,
-    // A bag the sibling owns past the vessel ground: its Document mints once, and the face's own ledger names it at each later light.
+    // A bag the sibling owns past the vessel ground mints its Document at every light (no plane ledger stands for a sibling).
     faceAddressSecret, registerBags: [DAEMON_BAG_ID, OWN_BAG] };
   /** A fresh island rest holding both foundings' Archives, as the ceremonies land them. */
   const freshRest = async () => (await veilShore(teardown, a, b)).shore;
@@ -40,8 +40,8 @@ async function twoFaces() {
 
 /** The prekey a contact card presents (its rotation's new key), as hex. */
 function cardPrekeyHex(card: Uint8Array): string {
-  const op = JSON.parse(new TextDecoder().decode(card)) as { Rotate?: { payload: { new: number[] } }; Add?: { payload: { key: number[] } } };
-  const key = op.Rotate?.payload.new ?? op.Add?.payload.key;
+  const op = JSON.parse(new TextDecoder().decode(card)) as { Rotate?: { payload: { new: number[] } }; Add?: { payload: { share_key: number[] } } };
+  const key = op.Rotate?.payload.new ?? op.Add?.payload.share_key;
   if (!key) throw new Error("the card presents no prekey");
   return Buffer.from(key).toString("hex");
 }
@@ -51,6 +51,9 @@ async function holdsSecretFor(p: KeyhiveProvider, prekeyHex: string): Promise<bo
   const kh = (p as unknown as { requireKh: () => { exportPrekeySecrets: () => Promise<Uint8Array> } }).requireKh();
   return Buffer.from(await kh.exportPrekeySecrets()).toString("hex").includes(prekeyHex);
 }
+
+/** A stand that forgets the card it holds and mints another: the one road left to a card whose secret no kept Archive holds. */
+const forgetsItsCard = () => vi.spyOn(KeyhiveProvider.prototype as unknown as { heldCard: () => Promise<null> }, "heldCard").mockResolvedValue(null);
 
 /** One stand of the composition; answers the sibling's provider (null where it did not light) and the warn lines. */
 async function standOnce(a: Awaited<ReturnType<typeof standFoundedIsland>>, joined: unknown, siblingKey: string, shore: SealedStoreShore) {
@@ -93,17 +96,18 @@ test("a lit sibling rests its Archive after its card, and a face that cards at e
 
 test("a sibling whose Archive lags its log refuses by name: the face, and the cause, never a raw GenerateDocError", async () => {
   const { a, sibling, siblingKey, freshRest } = await twoFaces();
-  // Each stand stands over a fresh rest, so no Archive follows a card: every light restores the founding Archive and mints a new bag's Document and one card more, until
+  // Each stand stands over a fresh rest, so no Archive follows a card: every light restores the founding Archive and mints one card more, until
   // the face's live prekeys walk past every secret that Archive holds (measured within 11..32 stands for a fresh identity).
   let refused: string[] = [];
-  for (let i = 0; i < STANDS && refused.length === 0; i++) {
-    const { sibling: lit, providers, warns } = await standOnce(a, { ...sibling, registerBags: [...sibling.registerBags, `lar:///probe.new.bag/${i}`] }, siblingKey, await freshRest());
+  const forgets = forgetsItsCard();
+  try { for (let i = 0; i < STANDS && refused.length === 0; i++) {
+    const { sibling: lit, providers, warns } = await standOnce(a, sibling, siblingKey, await freshRest());
     try {
       refused = warns.filter((w) => w.toLowerCase().includes("refused"));
       if (refused.length === 0) { expect(lit, `stand ${i}`).not.toBeNull(); await lit!.contactCard(); }
       else expect(lit, `stand ${i}`).toBeNull();
     } finally { await Promise.all(providers.map((p) => p.dispose().catch(() => {}))); }
-  }
+  } } finally { forgets.mockRestore(); }
   expect(refused).toHaveLength(1);
   expect(refused[0]).toContain(`face ${siblingKey}`);
   expect(refused[0]).toContain("holds no prekey secret: its Archive stood absent or older than its latest card");
@@ -114,7 +118,8 @@ test("a reopen stands over the island's own rest: a reopen after a card-minting 
   const { a, sibling, siblingKey, freshRest, rested } = await twoFaces();
   const shore = await freshRest();
   // STAND ONE: the sibling lights from its founding Archive and rests the Archive after its card at the island's rest.
-  const first = await standOnce(a, sibling, siblingKey, shore);
+  const forgets = forgetsItsCard();
+  const first = await standOnce(a, sibling, siblingKey, shore).finally(() => forgets.mockRestore());
   let cardKey: string;
   try {
     expect(first.sibling).not.toBeNull();
@@ -129,6 +134,7 @@ test("a reopen stands over the island's own rest: a reopen after a card-minting 
     expect(again.warns.filter((w) => w.toLowerCase().includes("refused"))).toEqual([]);
     expect(again.sibling).not.toBeNull();
     expect(await holdsSecretFor(again.sibling!, cardKey), "the reopen keeps the newest card's secret").toBe(true);
+    expect(await holdsSecretFor(again.sibling!, cardPrekeyHex(await again.sibling!.contactCard())), "the reopen presents a card it holds the secret of").toBe(true);
   } finally { await Promise.all(again.providers.map((p) => p.dispose().catch(() => {}))); }
   // CONTROL: a rest holding only the founding Archive (before the card) holds no secret for that card.
   const stale = await standOnce(a, sibling, siblingKey, await freshRest());
