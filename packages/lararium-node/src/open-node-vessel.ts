@@ -223,7 +223,7 @@ import {
   makeCatalogAccessorOver, liveKahuaFace, KAPAE_EMERGENCY_REASON, PROMOTE_RESTART_REASON,
 } from "@lararium/tw5";
 import type {
-  VesselWikiSlot, DaemonVmCore, DaemonVmHolder, VesselDaemonVm, VesselOrchestration,
+  VesselWikiSlot, DaemonVmCore, DaemonVmHolder, VesselDaemonVm, VesselOrchestration, PlaceInHerm,
   VerbContribution, MempalaceProvider, FormPalaceProvider, DaemonVerbProvider, TelemetryProvider, RecallClient,
 } from "@lararium/tw5";
 import {
@@ -580,6 +580,8 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
    * vessel's console stays the flat log alone.
    */
   readonly shoreLog?: Pick<VesselLogSink, "attach" | "replay">;
+  /** Hear the herm's early door once the herm stands on the place's working layer (the socket's front seats it). */
+  onHermStands?: (place: PlaceInHerm) => void;
   portPolicy?: PortPolicy;
   onPortMessage?(binding: string, islandKey: string, msg: PortHolderMsg): void;
   storageDir: string;

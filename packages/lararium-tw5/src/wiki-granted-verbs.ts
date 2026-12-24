@@ -9,6 +9,8 @@ import type { WikiGrant, WikiGrantBags, WikiGrantStanding, WikiGrantVerdict, Wik
 import { floorReadFace } from "@lararium/mesh/floor-bag";
 import { refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { ISLAND_LABEL_PREFIX, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
+import { isHermWiki } from "@lararium/mesh/wiki-recipe";
 import type { IslandContext } from "./island-context.js";
 import { makeCallReactor, VerbTable, type VerbContext, type VerbReactor } from "./verb-dispatcher.js";
 import { refuseCatalogWrite } from "./catalog-wiki.js";
@@ -73,8 +75,10 @@ function makeGrantedCallReactor(opts: TiddlerVerbOptions): VerbReactor {
   // THE ISLAND'S OWN WIKI ANSWERS WHERE A CALL NAMES NONE: `default` names the daemon wiki, which stands in another engine.
   const base = tiddlerCallSource(opts), own = opts.wiki?.slug;
   const named = (params: Readonly<Record<string, unknown>>): boolean => typeof params["recipe"] === "string" && params["recipe"].trim() !== "";
+  // THE HERM SPELLS ITSELF AS THE DOOR SPELLS IT (`herm:lar:///…`), in and out: its engine holds no island label, so its own stands here.
+  const book: typeof base.islandBook = own !== undefined && isHermWiki(own) ? () => islandBookOfRecords([{ title: `${ISLAND_LABEL_PREFIX}${own}/${own}` }]) : base.islandBook;
   return makeCallReactor(table, own === undefined ? base
-    : { ...base, readerOf: (ctx, params) => base.readerOf(ctx, named(params) ? params : { ...params, recipe: own }) });
+    : { ...base, ...(book ? { islandBook: book } : {}), readerOf: (ctx, params) => base.readerOf(ctx, named(params) ? params : { ...params, recipe: own }) });
 }
 
 /** Whether a verb needs the daemon's grant here. */
