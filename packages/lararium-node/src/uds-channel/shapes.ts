@@ -47,10 +47,10 @@ export interface UdsChannelOptions {
   /**
    * EACH FACE LIVES ONE LIFE (`face-lifecycle`): the face actors this door admits work and visits through. A session verb or act
    * on a face the vessel knows dispatches only on its actor's yes, read in the same turn as the dispatch, after arbitration; a
-   * face closing refuses `face-closing`, a shut one `face-not-open`. A visit's reply delivers through the target's actor. Absent:
+   * face closing refuses `face-closing`, a shut one `face-not-open`, and a call naming a face still lighting joins its light (`light`). A visit's reply delivers through the target's actor. Absent:
    * no face gate (a vessel at its floor).
    */
-  readonly faceLife?: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known" | "stopped">;
+  readonly faceLife?: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known" | "stopped" | "light">;
   /**
    * A face its custody serves that stands dark here because its light refused, or that holds closing after the island's open
    * refused it: the census's own line for it (the cause and the act that clears it), or null. The door's `face-not-open` or

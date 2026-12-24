@@ -164,6 +164,14 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     }
     return { ok: false, refusal: "face-not-open", message: line !== null ? `face-not-open: ${line}; no ${what} ran` : `face-not-open: face h${face} stands shut on this vessel, and no ${what} ran` };
   };
+  /** A FACE STILL LIGHTING HOLDS ITS OWN CALLER, AND NO OTHER: a call naming it joins that light, then meets the gate as the light left
+   *  the face (lit, or dark by the name of its refusal). A face named by no ordinal may name any face lighting now, so it joins each. */
+  const lightSettled = async (face: number | null): Promise<void> => {
+    const life = opts.faceLife;
+    if (!life) return;
+    const named = face !== null ? [face] : await litOf() ?? [];
+    await Promise.all(named.filter((o) => life.known(o) && life.state(o).kind === "lighting").map((o) => life.light(o)));
+  };
   /**
    * The face a call VISITS: a visit verb naming, as its resolved `target`, a face other than the one it wears; else null. THE
    * GATE READS THE INNER VERB, as the door does (`crossFaceTargetAtDoor`): a `call` visits by the verb its word names
@@ -283,6 +291,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       const seatAsks = (frame["hand"] === "seat" || seatKindOf(frame) !== null) && faceRefOrdinal(frame["faceRef"]) !== null;
       const seatRefused = !seatAsks ? null : seatFaceRefusal({ seat: frame["hand"] === "seat" ? "ai" : seatKindOf(frame), named: faceRefOrdinal(frame["faceRef"]), worn: opts.mountOrdinal?.() ?? null, lit: await litOf() });
       if (seatRefused !== null) return sessionRefuse(sock, seatRefusalClass(seatRefused), requestId);
+      if (frame["faceRef"] !== undefined) await lightSettled(faceRefOrdinal(frame["faceRef"]));
       const supplied = await opts.sessions.open({ faceRef: frame["faceRef"] as string, hand: frame["hand"] as Hand })
         .catch((error: unknown) => {
           log(`session door failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -389,6 +398,8 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     const face = checked.session.face.proofSubject;
     // EACH FACE LIVES ONE LIFE: the call admits on its face's actor at its dispatch, after arbitration (`gateFor`); a visit admits
     // on its target's actor, and its answer delivers through that actor's mailbox.
+    const visited = visitTargetOf(state.supply.ordinal, frame["verb"], args);
+    if (visited !== null) { await lightSettled(visited); if (closing || sock.destroyed || !state.supply) return; }
     const gate = gateFor(state.supply.ordinal, frame["verb"], args);
     // THE SIGN DOOR'S BOOKING: the daemon island signs a sealed record through the session that placed this call, for
     // the call's life and under its verb alone; the booking drops when the call concludes or its socket goes.
@@ -868,6 +879,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
           // face it names, or the mount), as a session's verb does on the face it wears, so no one-shot write enters that face's
           // drain. ONLY A WRITE ENTERS A DRAIN: a read, or an entry of the place, that visits no face keeps its path.
           const acts = named ?? mount;
+          for (const face of [named, visitTargetOf(mount, inv.verb, inv.args)]) if (face !== null) await lightSettled(face);
           gate = mount !== null && visitTargetOf(mount, inv.verb, inv.args) !== null ? gateFor(mount, inv.verb, inv.args ?? {}) ?? undefined
             : acts !== null && entersADrain(inv.verb) ? workGate(acts) ?? undefined
             : undefined;
