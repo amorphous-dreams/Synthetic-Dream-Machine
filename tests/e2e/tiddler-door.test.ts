@@ -213,6 +213,11 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(Number(dataOf(lawCall)["total"])).toBeGreaterThan(10);
     const pinsCall = await lar.cli(["get", "filter=[lares.law.pins[]]", "json=true"]);
     expect((dataOf(pinsCall)["titles"] as string[])[0]).toBe("lar:///ha.ka.ba/lares/api/noosphere-boot");
+    // The shipped floor trails the checkout, so the law cards seat first: the herm plans from them, and an act's text reads in the face's own wiki.
+    for (const card of ["engine.law.indexes", "engine.law.pins", "engine.law.unpins"]) for (const at of ["herm:lar:///", "lar:///"]) {
+      const seated = await lar.cli(["put", `title=${at}${card}`, `file=${join(REPO_ROOT, `bags/lararium/${card}.mem`)}`, "json=true"]);
+      expect(seated.code, `${seated.stdout}\n${seated.stderr}`).toBe(0);
+    }
     const listCall = await lar.cli(["law", "index", "json=true"]);
     expect(listCall.code, `${listCall.stdout}\n${listCall.stderr}`).toBe(0);
     // THE CARD DRAWS ITS OWN PAGE in the house, and its act moves the pin set: the terminal holds no code of the door's own.
