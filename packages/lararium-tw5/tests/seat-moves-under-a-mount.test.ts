@@ -9,7 +9,7 @@ import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { NO_PLUGINS, islandRig, turns } from "../../lararium-mesh/tests/island-rig.js";
-import { mountPrimaryWiki } from "../src/vessel-steps.js";
+import { buildWikiMountSpec, mountPrimaryWiki } from "../src/vessel-steps.js";
 import type { GrantedVerbRoad } from "../src/daemon-vm-core.js";
 import { makeVesselResidency } from "../src/vessel-residency-wiring.js";
 
@@ -62,6 +62,19 @@ describe("the herm waits on no daemon", () => {
     await vi.waitFor(() => { expect(pool.has("herm")).toBe(true); });
     expect(rig.islands.at(-1)!.grants).toMatchObject({ workingUrl: url("herm-shared") });
     expect(rig.islands.at(-1)!.grants["personalUrl"]).toBeUndefined();
+  });
+});
+
+describe("the boot's own mount meets a standing wiki", () => {
+  test("a wiki that stood first with no working layer takes the one the boot brings, and stays pinned", async () => {
+    const v = vessel(SHARED);
+    const inputs = { activeWikiId: WIKI, recipe: { wikiSlug: WIKI }, coreHash: "c0", islandUrl: url("island"), wikiUrl: url("canon"), catalogUrl: url("catalog") } as never;
+    const place = { resolveBinding: async () => ({ personalUrl: null, draftUrl: null, workingUrl: null }) };
+    await v.pool.mountWiki(WIKI, (await buildWikiMountSpec(place as never, inputs)).spec);
+    await mountPrimaryWiki(v.pool as never, v.daemon as never, inputs);
+    expect(v.islands).toHaveLength(1);
+    expect(v.last().heard("wiki:layers-join").map((m) => m["gained"])).toEqual([expect.objectContaining({ workingUrl: url("shared") })]);
+    expect(v.pool.isPinned(WIKI)).toBe(true);
   });
 });
 
