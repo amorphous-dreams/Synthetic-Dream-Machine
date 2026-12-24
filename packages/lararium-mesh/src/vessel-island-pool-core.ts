@@ -405,10 +405,21 @@ const sameMount = (a: WikiMountSpec | undefined, b: WikiMountSpec): boolean => {
   return a !== undefined && read(a) === read(b);
 };
 
-/** The slot layers `next` adds to a mount it otherwise equals, or null where anything else moved. */
+/** What moved between two specs, by name alone (an address never reaches a log): each grant gained, lost or changed, the engine, the mirrors. */
+const specMoved = (a: WikiMountSpec | undefined, b: WikiMountSpec): string => {
+  if (a === undefined) return "no spec stood";
+  const was = a.grants as unknown as Record<string, unknown>, now = b.grants as unknown as Record<string, unknown>;
+  const words = [...new Set([...Object.keys(was), ...Object.keys(now)])].sort().flatMap((k) =>
+    JSON.stringify(was[k] ?? null) === JSON.stringify(now[k] ?? null) ? [] : [`${k} ${was[k] == null ? "gained" : now[k] == null ? "lost" : "changed"}`]);
+  const mirrors = (s: WikiMountSpec): string => [...(s.recipe.mirrorBags ?? [])].sort().join(" ");
+  return [...words, ...(a.coreHash === b.coreHash ? [] : ["engine changed"]), ...(mirrors(a) === mirrors(b) ? [] : ["mirrors changed"])].join(", ");
+};
+/** What a standing wiki takes in place: its slot layers, and the lit face's catalog, since a herm wakes before any face lights. */
+const GAINABLE = ["workingUrl", "draftUrl", "personalUrl", "faceCatalogUrl"] as const;
+/** What `next` adds to a mount it otherwise equals, or null where anything else moved (another face's catalog mounts again). */
 const layersGained = (stood: WikiMountSpec | undefined, next: WikiMountSpec): Partial<IslandGrants> | null => {
   if (stood === undefined) return null;
-  const gained = Object.fromEntries((["workingUrl", "draftUrl", "personalUrl"] as const).filter((slot) => next.grants[slot] && !stood.grants[slot]).map((slot) => [slot, next.grants[slot]!]));
+  const gained = Object.fromEntries(GAINABLE.filter((slot) => next.grants[slot] && !stood.grants[slot]).map((slot) => [slot, next.grants[slot]!]));
   return Object.keys(gained).length > 0 && sameMount({ ...stood, grants: { ...stood.grants, ...gained } }, next) ? gained : null;
 };
 
@@ -679,6 +690,7 @@ export class VesselIslandPoolCore {
     try {
       const gained = layersGained(this._bootSpecs.get(wikiId), spec);
       if (gained && await this._joinLayers(wikiId, spec, gained)) return "joined";
+      console.info(`[vessel-pool] ${wikiId}: mounts again (${specMoved(this._bootSpecs.get(wikiId), spec)})`);
       this._tellHeld(wikiId);
       if (this._parkedOn(wikiId)) by.onParked?.();
       await this._callsAnswered(wikiId);
@@ -711,7 +723,7 @@ export class VesselIslandPoolCore {
     if (slot?.temperature !== "wela" || slot.surface) return false;
     this._slotGrants.set(slot.worker, { grants: spec.grants, view: null });
     if (this._mainRepo) openGrantedDocuments(this._mainRepo, gained as IslandGrants);
-    const { workingUrl, draftUrl, personalUrl } = gained, urls = { ...(workingUrl ? { workingUrl } : {}), ...(draftUrl ? { draftUrl } : {}), ...(personalUrl ? { personalUrl } : {}) };
+    const urls = Object.fromEntries(GAINABLE.flatMap((slot) => (gained[slot] ? [[slot, gained[slot]]] : [])));
     try { await this._parked({ key: wikiId, verb: "the layers' join", reads: false, title: null }, (requestId) => slot.worker.post({ type: "wiki:layers-join", requestId, gained: urls })); }
     catch (err) {
       console.warn(`[vessel-pool] ${wikiId}: its island took no new layer (${err instanceof Error ? err.message : String(err)}), so the wiki mounts again`);
