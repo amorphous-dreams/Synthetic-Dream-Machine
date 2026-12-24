@@ -144,13 +144,24 @@ export interface BagCensusLine {
 
 const mb = (bytes: number): string => `${(bytes / 1_048_576).toFixed(1)}MB`;
 
+/** The most entries a list in a verb's answer carries whole (`AUDIT_ARRAY_CAP`, `@lararium/tw5` verb-vm); past it a count and a sample cross. */
+const ANSWER_LIST_CAP = 32;
+
+/** A list off an answer: whole, or the sample a longer one crosses as, with how many entries that sample leaves out. */
+function listOf<T>(value: unknown): { readonly rows: readonly T[]; readonly left: number } {
+  if (Array.isArray(value)) return { rows: value as T[], left: 0 };
+  const bounded = value as { boundedArrayCount?: number; sample?: readonly T[] } | null | undefined;
+  const rows = bounded?.sample ?? [];
+  return { rows, left: (bounded?.boundedArrayCount ?? rows.length) - rows.length };
+}
+
 /**
  * THE CENSUS AS LINES, heaviest first: the totals, then one line per title (load, versions, history characters, changes, ops,
  * the body's present length, the last actor and writer), then the actors. Pure.
  */
 export function censusLines(answer: Record<string, unknown>): string[] {
-  const ranked = (answer["ranked"] as BagCensusLine[] | undefined) ?? [];
-  const actors = (answer["actors"] as Array<{ actor: string; changes: number; ops: number; loadBytes: number }> | undefined) ?? [];
+  const { rows: ranked, left: unranked } = listOf<BagCensusLine>(answer["ranked"]);
+  const { rows: actors, left: unnamed } = listOf<{ actor: string; changes: number; ops: number; loadBytes: number }>(answer["actors"]);
   const num = (k: string): number => (typeof answer[k] === "number" ? (answer[k] as number) : 0);
   const out = [
     `bag census: ${String(answer["bagUrl"] ?? "")}`,
@@ -163,8 +174,9 @@ export function censusLines(answer: Record<string, unknown>): string[] {
     const when = r.lastTime > 0 ? new Date(r.lastTime * 1000).toISOString().slice(0, 16) : "-";
     out.push(`  ${String(i + 1).padStart(4)}  ${mb(r.loadBytes).padStart(8)}  ${String(r.textVersions).padStart(8)}  ${String(r.scalarChars + r.textChars).padStart(13)}  ${String(r.changes).padStart(7)}  ${String(r.ops).padStart(3)}  ${String(r.bodyChars ?? "-").padStart(4)}  ${r.lastActor.slice(0, 8)}@${when}  ${writer}  ${r.title}`);
   });
+  if (unranked > 0) out.push(`  … ${unranked} more title(s) stand unnamed: an answer carries at most ${ANSWER_LIST_CAP} whole; ask top=${ANSWER_LIST_CAP}`);
   if (actors.length > 0) {
-    out.push(`  actors:`);
+    out.push(`  actors${unnamed > 0 ? ` (${actors.length} of ${actors.length + unnamed})` : ""}:`);
     for (const a of actors) out.push(`    ${a.actor.slice(0, 16)}  ${mb(a.loadBytes).padStart(8)}  ${a.changes} changes  ${a.ops} ops`);
   }
   return out;
