@@ -343,6 +343,9 @@ export function setupWords(error) {
   const said = named < 0 ? lines.slice(-12) : lines.slice(named);
   return said.length > 0 ? said.join("\n") : String(error?.message ?? error);
 }
+// The red words a bench's last build spoke, until a build of it reads green: the wake's om carries them to the body.
+const reds = new Map();
+export const benchRed = (bench) => reds.get(bench) ?? null;
 // One bench cut per branch at a time: a retry that lands while the first ask still provisions joins that ask and gets its answer.
 export function provisionBench(branch, opts = {}) {
   const key = `${opts.benches ?? "/forge/benches"}\0${branch}`;
@@ -378,23 +381,27 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
   // Under the lock: fetch, find a held bench or add a fresh worktree. Provisioning (the install) runs after the lock lifts.
   const cut = await withMirrorLock(mirror, async () => {
     await refreshLocked(origin, mirror, [branch, ...(from ? [from] : [])], trunk);
-    const list = (await exec("git", ["-C", mirror, "worktree", "list", "--porcelain"])).stdout;
-    for (const entry of list.trim().split("\n\n")) {
-      const lines = entry.split("\n");
-      if (lines.includes(`branch refs/heads/${branch}`)) {
-        const held = lines[0].slice(9);
-        // A timed-out launcher can leave a completed build linked to this work branch before its body starts: reuse only that
-        // unoccupied worktree. `held` marks a refusal another worker causes.
-        const taken = (why) => Object.assign(new Error(`bench-branch-held: ${branch} held by ${held}; ${why}`), { held: true });
-        if (await ownedByLiver(held)) throw taken("another process still provisions it. Cure: wait for it, or retry once it ends");
-        if (!existsSync(join(held, MARKER)) && readBench(held).live) throw taken("a body still works there. Cure: wait for it to end, or name another branch");
-        const built = await builtIntact(held);
-        // Claimed under the mirror's lock, so no sweep takes it between this read and its body.
-        if (built) return { bench: claimBench(held), provision: false };
-        // A bench this forge cut for the branch (its own prefix) that never finished provisioning, or whose install stands partial, is the retry's own half-made bench: adopt it and finish.
-        if (dirname(held) === benches && basename(held).startsWith(basename(prefix))) { await markOwned(held); return { bench: held, provision: true, fresh: false }; }
-        throw new Error(`bench-branch-held: ${branch} held by ${held}; it stands unbuilt outside this forge's benches. Cure: \`git -C ${mirror} worktree remove --force ${held}\` once nothing uses it`);
-      }
+    // A BEARING FINDS ITS BENCH BY THE NAME THE FORGE GAVE IT: the worktree git lists on the branch, else the one whose directory
+    // carries the branch's own hash (`benchPrefix`), whatever its HEAD names now. A body that left its head detached (a checkout,
+    // a rebase it never finished) still left its bench, and the next wake takes that bench up with its work in place.
+    const trees = (await exec("git", ["-C", mirror, "worktree", "list", "--porcelain"])).stdout.trim().split("\n\n").map((entry) => entry.split("\n"));
+    const lines = trees.find((l) => l.includes(`branch refs/heads/${branch}`)) ?? trees.find((l) => dirname(l[0].slice(9)) === benches && basename(l[0].slice(9)).startsWith(basename(prefix)));
+    // A BENCH WHOSE DIRECTORY LEFT HOLDS NO BRANCH: git forgets the entry here, and the cut below stands a fresh bench on the
+    // branch, which kept every commit.
+    const held = lines?.[0].slice(9);
+    if (held && !existsSync(held)) await exec("git", ["-C", mirror, "worktree", "prune"]);
+    else if (held) {
+      // A timed-out launcher can leave a completed build linked to this work branch before its body starts: reuse only that
+      // unoccupied worktree. `held` marks a refusal another worker causes.
+      const taken = (why) => Object.assign(new Error(`bench-branch-held: ${branch} held by ${held}; ${why}`), { held: true });
+      if (await ownedByLiver(held)) throw taken("another process still provisions it. Cure: wait for it, or retry once it ends");
+      if (!existsSync(join(held, MARKER)) && readBench(held).live) throw taken("a body still works there. Cure: wait for it to end, or name another branch");
+      const built = await builtIntact(held);
+      // Claimed under the mirror's lock, so no sweep takes it between this read and its body.
+      if (built) { reds.delete(held); return { bench: claimBench(held), provision: false }; }
+      // A bench this forge cut for the branch (its own prefix) that never finished provisioning, or whose install stands partial, is the retry's own half-made bench: adopt it and finish.
+      if (dirname(held) === benches && basename(held).startsWith(basename(prefix))) { await markOwned(held); return { bench: held, provision: true, fresh: false }; }
+      throw new Error(`bench-branch-held: ${branch} held by ${held}; it stands unbuilt outside this forge's benches. Cure: \`git -C ${mirror} worktree remove --force ${held}\` once nothing uses it`);
     }
     const hasRef = async (ref) => {
       try { await exec("git", ["-C", mirror, "show-ref", "--verify", "--quiet", ref]); return true; }
@@ -417,15 +424,12 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
     return { bench, provision: true, fresh: true };
   });
   if (!cut.provision) return cut.bench;
-  try { await run(cut.bench); await unmark(cut.bench); }
+  try { await run(cut.bench); reds.delete(cut.bench); await unmark(cut.bench); }
   catch (error) {
-    // A RED BUILD OF THE STREAM'S OWN WORK WAKES ITS BODY: a branch carrying commits its trunk lacks holds the very hand that
-    // cures the red. A bench with no work of its own refuses, since its red stands on the trunk.
-    if (/^bench-build-failed: /.test(error.message) && await exec("git", ["-C", cut.bench, "merge-base", "--is-ancestor", "HEAD", `refs/remotes/origin/${trunk}`]).then(() => false, (e) => e.code === 1)) {
-      await unmark(cut.bench);
-      console.log(`forge: ${branch} wakes on its own red build: ${error.message.replace(/\s+/g, " ")}`);
-      return cut.bench;
-    }
+    // THE BUILD'S COLOUR NEVER REFUSES A WAKE: the forge owes a bench its tree and its install, and the build belongs to the
+    // stream. A red one wakes its body with the red's own words on the om (`benchRed`), whoever wrote the red: a body alone
+    // merges a trunk its old branch lacks, finishes work no commit holds yet, or cures the trunk itself.
+    if (/^bench-build-failed: /.test(error.message)) { reds.set(cut.bench, error.message); await unmark(cut.bench); return cut.bench; }
     if (!cut.fresh) await unmark(cut.bench);
     // A fresh bench that failed leaves nothing behind; an adopted half-made one stays for the next retry. The cleanup never
     // speaks over the failure: where git lists the bench as no worktree, the directory goes and git prunes its entry,
@@ -594,7 +598,7 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   if (receipt?.ok === false && branch !== null) claimed.delete(cwd); // no body follows a refused launch
   if (receipt?.ok === true && branch !== null) {
     if (typeof receipt.pid === "number") await markBody(cwd, ask, receipt.pid);
-    receipt = { ...receipt, bench: cwd, branch };
+    receipt = { ...receipt, bench: cwd, branch, ...(benchRed(cwd) ? { red: benchRed(cwd) } : {}) };
   }
   if (receipt && ready.doorWait) receipt = { ...receipt, doorWait: ready.doorWait };
   return receipt ? receipt : { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the cap answered no receipt; whether a process started stands unknown." };
@@ -684,6 +688,8 @@ export function answerFields(open, result) {
     ...(typeof result.branch === "string" ? { branch: result.branch } : {}), ...(typeof result.pid === "number" ? { pid: String(result.pid) } : {}), ...(typeof result.log === "string" ? { log: result.log } : {}),
     // A wake that rode the door through a vessel restart names its wait on the stream.
     ...(typeof result.doorWait?.seconds === "number" ? { "door-waited": `${result.doorWait.seconds}s` } : {}),
+    // A body that wakes on a red build reads the red on its own stream.
+    ...(typeof result.red === "string" ? { why: `your bench's build stood red and you wake to it; cure it or build past it: ${result.red}`.replace(/\s+/g, " ") } : {}),
   };
 }
 
