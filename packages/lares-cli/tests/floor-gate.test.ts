@@ -7,7 +7,7 @@
 import { describe, expect, test } from "vitest";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import {
   ancestryOf, FLOOR_KEY_ENV, floorLineOf, floorLockFile, floorLockPlace, insideKeyOf, floorRun, floorStop, hostFloorLock, keyOf, procStat, memAvailable, memPressure, lastTitleOf,
   STOP_SIGNAL, STOPPED_EXIT, meteredRun, groupProgress, holderProgress, slotRefusals, type Fields, type FloorHouse, type FloorLock, type HostFacts,
