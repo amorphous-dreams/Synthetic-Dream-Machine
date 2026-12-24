@@ -39,8 +39,8 @@ describe("release cut shares the build and boot envelope", () => {
   test("build, boot and steward release cut produce identical manifests and all members", async () => {
     const f = fixture();
     const baked = cutGenesisFloor({ repoRoot: f.repoRoot, ...f.code });
-    const floorDir = join(f.root, "house/cache/floor");
-    const boot = cutCheckoutFloor({ repoRoot: f.repoRoot, floorDir, ...f.code });
+    const casDir = join(f.root, "house/cas");
+    const boot = cutCheckoutFloor({ repoRoot: f.repoRoot, casDir, ...f.code });
     const release = await runFloorCutOver(f.opts);
     expect(release.manifestCid).toBe(baked.manifestCid);
     expect(release.manifestCid).toBe(boot.manifestCid);
@@ -49,7 +49,7 @@ describe("release cut shares the build and boot envelope", () => {
     for (const member of [...members.mount, ...members.envelopes]) {
       expect(readVerifiedCasBlobFromFs(member.cid, f.casDir)).toEqual(member.bytes);
       expect(heldEntries(f.realmRoot, heldRef("staging", release.manifestCid)).has(member.cid)).toBe(true);
-      expect(readCheckoutFloorMember(floorDir, member.cid)).toEqual(member.bytes);
+      expect(readCheckoutFloorMember(casDir, member.cid)).toEqual(member.bytes);
     }
     expect(await resolveFloorWhole(release.manifestCid, async (cid) => readVerifiedCasBlobFromFs(cid, f.casDir), { required: [PLUGIN] })).toHaveProperty("offering");
     expect(release).toMatchObject({ cut: ["lararium"], moved: ["lararium"] });

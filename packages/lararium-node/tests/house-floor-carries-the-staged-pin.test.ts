@@ -65,13 +65,13 @@ function standHouse() {
   root = mkdtempSync(join(tmpdir(), "house-floor-"));
   fixtureFiles = [place("lararium", carrierOf("lar:///ha.ka.ba/lares/ref/RFC-2119", "A reference meme.")), place("lararium", carrierOf("lar:///ha.ka.ba/lararium/keyhive/event-store", "The keyhive's event store."))];
   forgetCarrierFiles(root);
-  const floorDir = join(root, "house", "cache", "floor");
+  const casDir = join(root, "house", "cas");
   const cas = new Map<string, Uint8Array>([[OFFER1.cid, OFFER1.bytes], [OFFER2.cid, OFFER2.bytes], [G1.sha256, G1.bytes], [G2.sha256, G2.bytes]]);
   const stage = (members: readonly { cid: string; bytes: Uint8Array }[]): void => { for (const m of members) cas.set(m.cid, m.bytes); };
   let reads = 0;
   const cut = (code: { engine: string; plugins: string }, known: readonly string[] | null) => {
     reads += 1;
-    return cutCheckoutFloor({ repoRoot: root, floorDir, ...code, ...(known ? { known } : {}), stage });
+    return cutCheckoutFloor({ repoRoot: root, casDir, ...code, ...(known ? { known } : {}), stage });
   };
   // GENESIS: the founding floor is the checkout cut over the genesis code; the seed's floor moves the engine and the plugins.
   const genesis = cut(GENESIS_CODE, null).manifestCid;
@@ -91,7 +91,7 @@ function standHouse() {
   };
   /** One boot as the vessel stands it: a fresh house floor over the genesis code, the mount, and the daemon's par settlement. */
   const boot = (id: string) => {
-    const house: HouseFloor = houseFloor({ cut, stands: () => false, restamp: (standing, code) => restampCheckoutFloor(standing, { floorDir, ...code, stage }), codeOf: (m) => floorCodeFieldsOf(cas.get(m) ?? null), log: { info: () => {}, warn: () => {} } });
+    const house: HouseFloor = houseFloor({ cut, stands: () => false, restamp: (standing, code) => restampCheckoutFloor(standing, { casDir, ...code, stage }), codeOf: (m) => floorCodeFieldsOf(cas.get(m) ?? null), log: { info: () => {}, warn: () => {} } });
     house.boot(GENESIS_CODE);
     const mount = () => vesselFloorCid({
       daemon: async () => home, islandDoc: () => undefined, pick: { nexus: NEXUS }, source: "checkout", house: () => house.cid(),
@@ -101,7 +101,7 @@ function standHouse() {
     return { house, mount, settle };
   };
   const pluginsOf = (cid: string | null): string | null => {
-    const bytes = cid === null ? null : cas.get(cid) ?? readCheckoutFloorMember(floorDir, cid);
+    const bytes = cid === null ? null : cas.get(cid) ?? readCheckoutFloorMember(casDir, cid);
     const read = bytes ? readFloorManifest(bytes) : null;
     return read && "manifest" in read ? read.manifest.plugins : null;
   };

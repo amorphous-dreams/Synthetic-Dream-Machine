@@ -44,7 +44,7 @@ The floor law reads at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/w26-floor
 |followed |daemon doc `floor/followed/<Nexus>` (seed, act) |the follow, on an answered adopt |the follow alone |load for one law: a hand's move since the follow stands, and the same seed never re-adopts over it |
 |attempt |daemon doc `floor/attempt/<Nexus>` |the claim (one per boot) |the claim (spent), the settle (cause); the settle deletes it |load (crash safety) |
 |settlement |daemon doc `floor/settle/<Nexus>` |the settle |the follow (a reverted seed stands followed); status |load for that one rule, else report |
-|checkout cut |`cache/floor/manifest` + `cache/floor/cas/` |the boot's cut, the hints, the house floor's carry |a checkout house's every mount |load |
+|checkout cut |the runtime CAS, and the pointer `checkout-floor` beside it; both outlive a restart |the boot's cut, the hints, the house floor's carry |a checkout house's every mount |load |
 |house code + cut -> floor |`house-floor` (memory, one per boot) |the boot cut, `carry` |every re-cut; the settle's reading (`floorOf`) |load |
 |floor mount entries |`bags/floor/mount/<slug>` |`publishFloorMounts` |every island's live swap |load |
 |carried head |none (computed per mount) |`carriedFloorOf` |the herm's mounts |load (herm only) |
@@ -90,6 +90,6 @@ A release house and a herm mount a manifest whole: the pin's, or the carried one
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Dq2dxM8Ne6swd9LMNuXxt3vtoob50YXGWjEBqnZO-gA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8SHiQFLGSRk7ka79Y2eknKXcFjQYSar2TXFPE0sjiL8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
