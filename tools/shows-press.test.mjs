@@ -195,7 +195,7 @@ test("write tiddlers into canon hold as canon-reach, an absent bag holds as no-b
   const fill = by(planTiddlers(pack, LIB));
   assert.equal(fill["test.record.puts#a-new"].held, undefined);
   assert.equal(fill["test.record.puts#a-whole"].held, "canon-reach");
-  assert.match(fill["test.record.puts#a-whole"].why, /recipe\/lares/);
+  assert.match(fill["test.record.puts#a-whole"].why, /recipe\/lararium/);
   assert.equal(fill["test.record.removes#one-bag"].held, "no-bag");
   assert.match(fill["test.record.removes#one-bag"].why, /bag\/notes/);
   assert.equal(fill["test.record.removes#plain"].held, undefined);
