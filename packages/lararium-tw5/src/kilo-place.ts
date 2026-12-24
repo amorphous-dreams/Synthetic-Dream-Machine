@@ -38,7 +38,7 @@
  */
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { WIKI_WORD, qualifiedLarOf } from "@lararium/mesh/realm-prefix";
-import { SPIRIT_PREFIX, entryStreamOf } from "@lararium/mesh/spirit-stack";
+import { DEFAULT_PLACE, SPIRIT_PREFIX, entryStreamOf } from "@lararium/mesh/spirit-stack";
 
 /** Every shrine's root; an owed stream stands under one. */
 export const SHRINE = SPIRIT_PREFIX;
@@ -51,8 +51,7 @@ export const PLACEMENT = "lar:///ha.ka.ba/lararium/kilo/placement";
 export const PLACE = "lar:///ha.ka.ba/lararium/place/";
 export const KILO_POINTER = "lar:///ha.ka.ba/lararium/kau/kilo";
 export const CROWDING = "lar:///ha.ka.ba/lararium/kilo/crowding";
-/** The default summon place: a wake that names no place breathes on the herm lanai (ruling shrine-streams-as-tiddlers). */
-export const DEFAULT_PLACE = "herm-lanai";
+export { DEFAULT_PLACE };
 /** The passes a pointer naming none runs: the talos pass wakes only where a pointer names it (the forge wiki's). */
 export const DEFAULT_PASSES: readonly string[] = ["placement", "proposals"];
 export const DEFAULT_BOUND = 12;

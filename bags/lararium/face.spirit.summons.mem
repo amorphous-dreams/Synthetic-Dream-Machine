@@ -18,11 +18,11 @@ uri-path  = "face.spirit.summons"
 
 A WAKE CROSSES AS MSG (operator, 2026-12-08): om reads its own pet's record and never launches, so one stream wakes another by a msg. `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` names the Spirit by its pet (a pet name holds no `#`, which carries the slot), the bearing its stream takes (a three-term root, which tells two streams of one Spirit apart), and pins the offering Spirit's shrine by its canonical hash: the shrine carries the work: it holds an intent (`#/intent`: what the spirit wants, its bearing, the grounds to read first), stands somewhere (`#/kulana`, where every distill lands) and breathes through streams (`#/streams`, a view over the stream tiddlers `shrine/spirit/<pet>/<stream>`, read with `lares get filter='[prefix[<shrine>/]sort[title]]'`), and no per-instance record stands. A woken stream writes its words with `lares spirit ah <pet>`, its words on stdin, each ah landing as its own tiddler `<shrine>/<bearing>/ah/<h8>`, never in the view. The door reads the shrine whole through the meme lens and holds its canonical hash to the pin (`shrine-unknown`, `shrine-moved`), normalizes the launch params once, lands the wake msg in the forge wiki (`lar:///ha.ka.ba/memory/wake/<id16>`, named by the launch hash over the pin, the pet, the bearing and the params, carrying `to`, the bearing, the address, the pin, the offerer and every param) and a `summoned` entry on the Spirit's one stream carrying the bearing, the pin and every param, then asks the forge for a body on the wake itself with the one wake line (`wake as <pet> (<pet>:<grant>/<bearing>): lares spirit om <pet> shrine=<uri>@<hash> bearing=<bearing>`) and exactly those values. The stream's kind alone carries its grant (`kind=worker` writes, `kind=thought` reads), and every forge a summons reaches offers `node`. THE WAKE BREATHES: the record's `breath` reads `ask` (the forge has not answered), `om` (a body breathes; `bench`, `branch`, `pid` name where), `hum` (the body ended; `exit` names how) or `refused` (`why` names the cure); no number, no round and no launch receipt rides it. A retry that finds the wake at `om` or `hum` starts nothing; a launch that started nothing closes the wake as `refused` (`refused` and `why` name the cure) and leaves the entry standing, so the same line re-arms the wake with no second entry, and no hum reads a refused wake as an open edge.
 
-HOSPITALITY, NEVER FETTERS (operator, 2026-12-08: "burn the fetters, clear the way for pono-architecture"): a summons names no tool list. A summoned body launches in the forge, its own room, with every tool admitted and the network open (a Claude body under `--permission-mode bypassPermissions`, a Codex body `danger-full-access` with no approval ask); custody lives at the doors alone, which read it on each act.
+HOSPITALITY, NEVER FETTERS (operator, 2026-12-08: "burn the fetters, clear the way for pono-architecture"): a summons names no tool list. A PLAIN SUMMONS WAKES ON THE HERM LANAI, beside the porch, with both of the house's hands and no bench; `place=forge-node` asks the forge, and so does any word that needs a bench (`branch=`, `bench=`, `repo=`, `workdir=`, `kind=worker`, `doors-only=false`). A body at the forge launches in its own room, with every tool admitted and the network open (a Claude body under `--permission-mode bypassPermissions`, a Codex body `danger-full-access` with no approval ask); custody lives at the doors alone, which read it on each act.
 
 THE SUMMONS FORKS A STREAM: ahead of the launch the Spirit's one stream (its pet) takes a `summoned` entry through the msg door (lar:///engine.msg.lands), `bearing` the stream's own, its `re` naming the summoner's head (`stream= <pet>`, else the summoning process's own `LARES_SUMMONED`, the summoned Spirit's pet), its `about` the shrine pin, and the launch on the entry itself; the wake (`om shrine=… bearing=…`) reads the shrine again and that entry, its session key derived from the pet and the bearing. A hand-back that closes a wake lands one msg on the OFFERER's stream, `to` the offerer, its `re` the shrine pin and the stream's last entry, its `about` the hand-back record (`joined` on the wake); a stream write the msg door refuses stops neither act, and the answer names why.
 
-EVERY YANG NAMES ITS YIN (the operator's ruling of that name in the memory stage, 2026-12-16): the summons road burns its own residue as code, each at its kairos. A summons crossing to the forge island lays a twin on the home island (the stream's title in the shrine's own recipe, `msg-to` alone, so the home `#/streams` view reads it out of reach); the far stream's hum burns that twin where it still reads twin-only (`spirit-summon.ts` `twinBurns`), and a re-summons lays it again. A refused answer lays `refused` and `why`, which the asker's re-arm reads as its `prior`; the next breath answer that moves the stream on (`om`, `hum`) unsets both in the same put, unless it names its own (`tools/forge-launch.mjs` `residueUnset`, which the forge's and the porch's puts and this door's own answer share). ''Owed:'' a porch body that ends without its own hum leaves its twin standing, since the porch hands back no hum through the door as the forge does (`handBack`); a twin whose stream is never hummed or re-summoned waits on no kairos yet.
+EVERY YANG NAMES ITS YIN (the operator's ruling of that name in the memory stage, 2026-12-16): the summons road burns its own residue as code, each at its kairos. A summons crossing to the island its place hears (the herm for the lanai, the forge for the forge) lays a twin on the home island (the stream's title in the shrine's own recipe, `msg-to` alone, so the home `#/streams` view reads it out of reach); the far stream's hum burns that twin where it still reads twin-only (`spirit-summon.ts` `twinBurns`), and a re-summons lays it again. A refused answer lays `refused` and `why`, which the asker's re-arm reads as its `prior`; the next breath answer that moves the stream on (`om`, `hum`) unsets both in the same put, unless it names its own (`tools/forge-launch.mjs` `residueUnset`, which the forge's and the porch's puts and this door's own answer share). ''Owed:'' a porch body that ends without its own hum leaves its twin standing, since the porch hands back no hum through the door as the forge does (`handBack`); a twin whose stream is never hummed or re-summoned waits on no kairos yet.
 
 <<~/ahu>>
 
@@ -38,7 +38,7 @@ EVERY YANG NAMES ITS YIN (the operator's ruling of that name in the memory stage
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ to · bearing · shrine · stream · cap · model · workdir · branch · log · kind · repo · for · body · current · depth · bench · doors-only
+!! takes ~ to · bearing · shrine · stream · cap · model · workdir · branch · log · kind · repo · for · body · current · depth · bench · doors-only · place
 
 
 ```memetic-wikitext
@@ -47,18 +47,19 @@ EVERY YANG NAMES ITS YIN (the operator's ruling of that name in the memory stage
 <<has entity=`arg` name=`shrine` params=`takes/ref needs/required ~ the offering Spirit's shrine pinned by its canonical hash, <uri>@<hash>`>>
 <<has entity=`arg` name=`stream` params=`takes/stream ~ the summoner's stream, its pet, whose head the summoned entry names in caused-by; absent, LARES_SUMMONED`>>
 <<has entity=`arg` name=`cap` params=`takes/cap ~ the launch cap: claude-cli (default), codex-cli, or copilot-cli (doors-only alone)`>>
+<<has entity=`arg` name=`place` params=`takes/word ~ where the body wakes: herm-lanai (default, no bench) or forge-node; a word that needs a bench asks the forge by itself`>>
 <<has entity=`arg` name=`model` params=`takes/model ~ the model the launch names`>>
 <<has entity=`arg` name=`workdir` params=`takes/host-path ~ the launch's working directory`>>
 <<has entity=`arg` name=`branch` params=`takes/word ~ a spirit branch provisioned under the forge benches before launch`>>
 <<has entity=`arg` name=`log` params=`takes/host-path ~ an absolute file the instance's stream lands in`>>
-<<has entity=`arg` name=`kind` params=`takes/word ~ the stream's kind, worker (default, writes) or thought (reads, no bench); craft= folded into it`>>
+<<has entity=`arg` name=`kind` params=`takes/word ~ the stream's kind, worker (writes, at a forge bench) or thought (reads, no bench); absent, a writer wherever its place seats it; craft= folded into it`>>
 <<has entity=`arg` name=`repo` params=`takes/words ~ the repository the work rides`>>
 <<has entity=`arg` name=`for` params=`takes/words ~ the target platform`>>
 <<has entity=`arg` name=`body` params=`takes/word ~ the body that carries the instance`>>
 <<has entity=`arg` name=`current` params=`takes/word ~ the current the body draws, <family>/<model>`>>
 <<has entity=`arg` name=`depth` params=`takes/count ~ how many agents the arm admits at once`>>
 <<has entity=`arg` name=`bench` params=`takes/host-path ~ the bench the instance works in`>>
-<<has entity=`arg` name=`doors-only` params=`takes/switch ~ true starts the body on the lanai with both of Iris's hands (the lares seat and a shell that reaches `lares` alone) and no file tool; the forge hands it to the launch cap as doors-only=true`>>
+<<has entity=`arg` name=`doors-only` params=`takes/switch ~ true starts the body on the lanai with both of Iris's hands (the lares seat and a shell that reaches `lares` alone) and no file tool; every body on the lanai starts so, whether or not the summons says it`>>
 ```
 
 <<~/ahu>>
@@ -133,6 +134,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Gr567m28SNdeiaTQ39QaMUO_VZuNx3C0nsrU2KdpyK8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4EQat5_JyzTJCL-KcAqlQyAN5A4L2TpY6eiY0dmN_4s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

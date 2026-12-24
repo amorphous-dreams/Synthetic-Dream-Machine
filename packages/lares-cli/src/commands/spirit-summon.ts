@@ -6,8 +6,8 @@
  *   the msg   reads the named Spirit's shrine whole and live through the meme door (`shrine-unknown`), normalizes the launch params
  *             once, and lands the summons as words in the stream it serves (`<pet's shrine>/<bearing>`) carrying the msg fields
  *             (one-msg-shape: `msg-to`, `msg-from`, `caused-by`, `listenable`, `subscribable` `om`, `place`) and the launch, in
- *             the forge wiki, the forge island's space the forge keeper hears (the stream crosses there; its address rides `lar://forge/…`).
- *             The launch seam asks the breath on that same stream (`breath=ask`); the forge answers there `om`, then `hum` when
+ *             the wiki its place hears (the stream crosses there: `lar://herm/…` for a doors-only body, `lar://forge/…` for one with a bench).
+ *             The launch seam asks the breath on that same stream (`breath=ask`); the keeper answers there `om`, then `hum` when
  *             the body ends. A stream whose body breathes answers `standing` and starts nothing; a launch that started nothing
  *             closes the stream's breath as `refused` (naming why), so the same line re-arms it with no second words. No
  *             `memory/wake/<hex>` record, no sidecar.
@@ -23,8 +23,8 @@ import { wikiTitle } from "@lararium/mesh/wiki-title";
 import type { WakingStream } from "@lararium/mesh/spirit-unfold";
 import { PET_NAME_LAW, SpiritRefusal, aspectLineOf, fieldsAndHashOf, intentAsk, intentHeadingOf, shq, slotBody, tiddlersOf, titlesOf } from "@lararium/mesh/spirit-shrine";
 import {
-  FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, SUMMONS_ISLAND, breathOf, canonicalHex, launchDoorsOnly, launchKind, launchHolds, launchModel, launchOf, launchStream,
-  launchStreamAddress, paramOf, shrineRefOf, spaceOfIsland, streamAddressOf, streamInstanceOf, streamRefOf, streamTagOf, streamWaking, summonCall,
+  FORGE_CRAFT, LAUNCH_KEYS, PLACE_ISLANDS, SPIRIT_BEARING, breathOf, canonicalHex, summonsDoorsOnly, launchKind, launchHolds, launchModel, launchOf, launchStream,
+  launchStreamAddress, paramOf, shrineRefOf, spaceOfIsland, streamAddressOf, streamInstanceOf, streamRefOf, streamTagOf, streamWaking, summonsIsland, summonsPlace, summonCall,
   summonsFields, wakeLine, type IslandBook, type ShrinePin, type StreamRef, type StreamTag, type SummonLaunch,
 } from "@lararium/mesh/spirit-summons";
 import { SHRINE_KIND_FIELDS, SPIRIT_PREFIX, streamAhsFilterOf, streamWordsOf, streamsFilterAt } from "@lararium/mesh/spirit-stack";
@@ -41,13 +41,13 @@ import type { EdgeAsk, EdgeClosed } from "./spirit.js";
 export type { StreamRef };
 
 /** What a launch asks of the host: the cap, the one line, the model (no reach: a body launches with every tool admitted, custody at the doors), where the process stands, and where its stream lands (null: nowhere). */
-export interface LaunchAsk { readonly cap: string; readonly prompt: string; readonly model: string | null; readonly cwd: string; readonly branch?: string | null; readonly log: string | null; /** The lanai launch: the body starts with the lares door alone. */ readonly doorsOnly?: boolean; /** The stream tiddler in the forge wiki the ask rides on: the summons itself. */ readonly on: string }
+export interface LaunchAsk { readonly cap: string; readonly prompt: string; readonly model: string | null; readonly cwd: string; readonly branch?: string | null; readonly log: string | null; /** The lanai launch: the body starts with the lares door alone. */ readonly doorsOnly?: boolean; /** The stream tiddler the ask rides on: the summons itself. */ readonly on: string; /** The wiki that stream breathes in, the one its keeper hears. */ readonly wiki: string }
 /**
- * What the launch seam answers. THE SHORE IS THE DOOR: the ask lands as a record in the forge wiki and the forge answers on that
+ * What the launch seam answers. THE SHORE IS THE DOOR: the ask lands on the stream in the wiki its keeper hears, and the keeper answers on that
  * record, so the seam answers `asked` (the record named, no pid yet) or the forge's answer where one already stands on it.
  */
 export type LaunchAnswer = { readonly ok: true; readonly pid: number | null; /** The log holding the body's stream and exit code, where the forge keeps one in the bench. */ readonly log?: string; /** `asked`: the ask stands, the forge has not answered; `spawned`: the forge's child stands; `ended`: it exited. */ readonly state?: "asked" | "spawned" | "ended"; /** The bench the body stands in, where the forge cut one. */ readonly bench?: string; /** The branch that bench holds: the one asked, or the instance's own where another body held it. */ readonly branch?: string; /** The stream the ask rides on, in the forge wiki. */ readonly ask?: string; /** A refusal the forge answered the last round, which this call re-armed. */ readonly prior?: string } | { readonly ok: false; readonly code: string; readonly message: string };
-/** The launch seam: the breath asked on the stream in the forge wiki by default; a suite names a stub, so no test starts a model. */
+/** The launch seam: the breath asked on the stream by default; a suite names a stub, so no test starts a model. */
 export type Launch = (ask: LaunchAsk) => Promise<LaunchAnswer>;
 
 /** What this door borrows from the spirit door: its door call (refusals printed, the answering face kept), the hand read, the clock, the launch. */
@@ -85,8 +85,6 @@ export const FORGE_HOME = "/home/forge";
 // `ask` alone, once per `asked` moment; an asker re-arms a refused or hummed stream by landing `ask` again at a new moment, never by
 // a clock that expires it.
 
-/** The forge wiki's recipe: the space's word names its recipe, so the island a summoned stream breathes on names it. */
-export const FORGE_RECIPE: string = SUMMONS_ISLAND;
 /**
  * The space a stream's island reads under, or the refusal naming it out of reach. THE ISLAND BOOK ALONE (who-at-island: realms
  * keep custody and leave the address): the word reads through the island book whose labels rest as records (`island-book-door.ts`
@@ -101,7 +99,7 @@ export function spaceOrRefuse(island: string | null, address: string, book: Isla
 type Door = SummonCtx["door"];
 
 /** The fields a stream carries for the forge to read off its shore: the breath, the moment asked, then the launch. Pure. */
-export function askFields(ask: Omit<LaunchAsk, "on">, asked: string): Record<string, string> {
+export function askFields(ask: Omit<LaunchAsk, "on" | "wiki">, asked: string): Record<string, string> {
   return {
     // No prompt rides the record: the forge speaks the one line from the stream itself (its title, its island, its face).
     breath: "ask", asked, cap: ask.cap, cwd: ask.cwd,
@@ -137,15 +135,15 @@ const endMarksOn = (fields: Readonly<Record<string, string>>): { unset?: string[
  * Land one ask on its record and answer how it stands. A record that stands open or answered takes no second write (the forge
  * acts once per `asked` moment); one the forge refused, or whose body hummed, re-arms at a new moment, naming the refusal (`prior`).
  */
-async function landAsk(door: Door, title: string, fields: (asked: string) => Record<string, string>): Promise<{ live: Record<string, string>; prior: string | null }> {
-  const live = fieldsAndHashOf(await door("forge", "tiddler-get", { recipe: FORGE_RECIPE, title }));
+async function landAsk(door: Door, wiki: string, title: string, fields: (asked: string) => Record<string, string>): Promise<{ live: Record<string, string>; prior: string | null }> {
+  const live = fieldsAndHashOf(await door("summon", "tiddler-get", { recipe: wiki, title }));
   const stands = askStanding(live.fields);
   if (stands.state === "open" || stands.state === "answered") return { live: live.fields, prior: null };
   const prior = stands.state === "refused" ? `${live.fields["refused"] ?? ""}: ${live.fields["why"] ?? ""}`.trim() : null;
   const next = fields(new Date().toISOString());
-  const receipt = await door("forge", "tiddler-put", { recipe: FORGE_RECIPE, title, ...(live.hash !== null ? { base: live.hash } : {}), fields: next, ...endMarksOn(live.fields) });
+  const receipt = await door("summon", "tiddler-put", { recipe: wiki, title, ...(live.hash !== null ? { base: live.hash } : {}), fields: next, ...endMarksOn(live.fields) });
   const decision = String(receipt["decision"] ?? "");
-  if (decision !== "put" && decision !== "noop") throw new SpiritRefusal("forge-ask-unlanded", `forge-ask-unlanded: the forge wiki answered ${decision || "nothing"} for ${title}; nothing asked. Read it, then run the same line again: \`lares get title=${shq(wikiTitle(FORGE_RECIPE, title))}\``, 4);
+  if (decision !== "put" && decision !== "noop") throw new SpiritRefusal("forge-ask-unlanded", `forge-ask-unlanded: the ${wiki} wiki answered ${decision || "nothing"} for ${title}; nothing asked. Read it, then run the same line again: \`lares get title=${shq(wikiTitle(wiki, title))}\``, 4);
   return { live: { ...live.fields, ...next }, prior };
 }
 
@@ -159,10 +157,10 @@ export function launchAnswerOf(title: string, fields: Readonly<Record<string, st
   return { ok: true, pid: Number.isInteger(pid) && fields["pid"] !== undefined ? pid : null, state, ask: title, ...(fields["bench"] ? { bench: fields["bench"] } : {}), ...(fields["branch"] ? { branch: fields["branch"] } : {}), ...(fields["log"] ? { log: fields["log"] } : {}) };
 }
 
-/** THE LAUNCH SEAM: the ask lands on its stream in the forge wiki (`on`), and the forge answers there. */
+/** THE LAUNCH SEAM: the ask lands on its stream (`on`) in the wiki its keeper hears, and the keeper answers there. */
 export const askLaunch = (door: Door): Launch => async (ask) => {
-  const { on: title, ...rest } = ask;
-  const landed = await landAsk(door, title, (asked) => askFields(rest, asked));
+  const { on: title, wiki, ...rest } = ask;
+  const landed = await landAsk(door, wiki, title, (asked) => askFields(rest, asked));
   return launchAnswerOf(title, landed.live, landed.prior);
 };
 
@@ -289,10 +287,10 @@ export async function streamWords(ctx: SummonCtx, launch: SummonLaunch, summoner
 `;
   // An append carries no fields (the put door's append-alone law): the words land first, then the msg fields as their own patch.
   // A STREAM CHILD NEVER STANDS BLANK: one the summons founds opens on the aspect of the shrine's intent its bearing clarifies.
-  const answer = await ctx.soft("tiddler-put", { recipe: FORGE_RECIPE, title: stream, append: `${aspect === null ? "" : `${aspect}\n`}${lead}${words}\n`, create: true });
+  const answer = await ctx.soft("tiddler-put", { recipe: summonsIsland(launch), title: stream, append: `${aspect === null ? "" : `${aspect}\n`}${lead}${words}\n`, create: true });
   const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
   if (decision === "put" || decision === "noop") {
-    await streamNotes(ctx, "summons", stream, fields);
+    await streamNotes(ctx, "summons", stream, fields, summonsIsland(launch));
     await crossingAtHome(ctx, launch);
     return { stream, title: stream, decision: "landed", re: summoner === null ? [] : [summoner] };
   }
@@ -300,10 +298,10 @@ export async function streamWords(ctx: SummonCtx, launch: SummonLaunch, summoner
 }
 
 /**
- * THE CARRIAGE ACT, SEEN FROM HOME (lar:///ha.ka.ba/memory/rulings/who-at-island): the stream crossed to the forge island, so the
- * shrine's own island keeps one field on the stream's title, `msg-to` its absolute address (`lar://forge/…`). The `#/streams` view
+ * THE CARRIAGE ACT, SEEN FROM HOME (lar:///ha.ka.ba/memory/rulings/who-at-island): the stream crossed to the island its place hears, so the
+ * shrine's own island keeps one field on the stream's title, `msg-to` its absolute address (`lar://herm/…`). The `#/streams` view
  * lists it there by that address, reading out of reach, and a kilo here leaves it for the island it names. Softly: a home that took
- * no field never stops a summons the forge already holds. KAIROS (every-yang-names-its-yin): the far stream's hum burns the twin
+ * no field never stops a summons already landed. KAIROS (every-yang-names-its-yin): the far stream's hum burns the twin
  * (`twinBurns`), since a rested stream needs no pointer from home while it breathes; a re-summons lays it again.
  */
 async function crossingAtHome(ctx: Pick<SummonCtx, "soft">, launch: SummonLaunch): Promise<void> {
@@ -340,7 +338,7 @@ async function twinBurns(ctx: Pick<SummonCtx, "door" | "soft">, at: StreamRef & 
 }
 
 /** A base-checked field patch on a stream in the recipe it rests in; a conflict re-reads, a count of rounds, never a wait. A breath answer burns the refusal's residue in the same put. */
-async function streamNotes(ctx: Pick<SummonCtx, "door">, label: string, uri: string, fields: Record<string, string>, recipe: string = FORGE_RECIPE, initial?: Awaited<ReturnType<typeof fieldsAt>>, lifts: readonly string[] = []): Promise<void> {
+async function streamNotes(ctx: Pick<SummonCtx, "door">, label: string, uri: string, fields: Record<string, string>, recipe: string, initial?: Awaited<ReturnType<typeof fieldsAt>>, lifts: readonly string[] = []): Promise<void> {
   const unset = [...residueUnset(fields), ...lifts];
   for (let round = 0; round < 8; round++) {
     const live = round === 0 && initial !== undefined ? initial : await fieldsAt(ctx, label, uri, recipe);
@@ -453,11 +451,11 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   if (malformed !== null) throw malformed;
   // NO SPIRIT WORKS IN A SHARED CHECKOUT: the forge cuts each one its own bench, so a summons names no directory.
   if (paramOf(launch, "workdir") !== null) throw new SpiritRefusal("launch-workdir-refused", `launch-workdir-refused: every summoned Spirit works in its own bench, so a summons names no workdir; nothing started. Leave it out: \`${summonCall(launch, pin.uri)}\``, 4);
-  const stream = launchStream(launch), address = launchStreamAddress(launch);
-  const stands = await fieldsAt(ctx, "summon", stream, FORGE_RECIPE);
+  const stream = launchStream(launch), address = launchStreamAddress(launch), wiki: string = summonsIsland(launch);
+  const stands = await fieldsAt(ctx, "summon", stream, wiki);
   const breath = breathOf(stands.fields);
   const prompt = wakeLine(launch);
-  const read = `lares get title=${shq(wikiTitle(FORGE_RECIPE, stream))}`;
+  const read = `lares get title=${shq(wikiTitle(wiki, stream))}`;
   // A MSG TO A BREATHING STREAM LANDS AND IS HEARD: the body breathing there (or the one the ask wakes) hears it through the ewer at
   // its next tool call; no second body starts. The answer names the record (`heard-pending`).
   if ((breath === "om" || breath === "ask") && whole !== null) {
@@ -478,33 +476,33 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   }
   // THE SHRINE'S INTENT OR THE STREAM'S OWN WORDS NAME THE TASK, or nothing lands and nothing starts.
   taskHeld(launch, intent.body, stands.fields);
-  // A FORGE MUST WELCOME THE CRAFT before anything lands; the stream then rides the forge wiki, which every forge reads.
-  await selectForge(ctx, launch);
+  // A FORGE MUST WELCOME THE CRAFT before a stream lands in its wiki; a doors-only stream asks no bench, so it asks no forge.
+  if (wiki === PLACE_ISLANDS["forge-node"]) await selectForge(ctx, launch);
   // A MSG TO A RESTING STREAM LANDS ITS RECORD BESIDE THE WAKE: the body hears it, and the whole words land above the summons line.
   const msg = whole === null ? null : await landMsg(ctx, launch.pet, summoner, whole, address);
   // THE WORDS AND THE MSG LAND AHEAD OF THE PROCESS: the stream the body serves already reads what woke it, and who asked.
   const blank = (stands.fields["text"] ?? "").trim() === "";
   const fork = await streamWords(ctx, launch, summoner, false, whole, blank ? aspectLineOf(pin.pet, launch.bearing, intent.heading) : null);
-  if (fork.decision !== "landed") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the summons landed no words on ${stream} in the forge wiki (${fork.why ?? "nothing landed"}); nothing started. Read it: \`${read}\``, 4);
+  if (fork.decision !== "landed") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the summons landed no words on ${address} (${fork.why ?? "nothing landed"}); nothing started. Read it: \`${read}\``, 4);
   const log = paramOf(launch, "log");
-  // ONE BENCH BINDS WORKER BODIES ONLY: a stream of thought (`kind=thought`) edits no tree, so it asks no bench and wakes in the forge's home.
-  const branch = paramOf(launch, "branch") ?? (launchKind(launch) === "thought" ? null : `bench/${launch.pet}/${launch.bearing}`);
-  // THE STREAM IS THE ASK: the launch rides the stream itself, in the forge wiki, and the forge answers its breath there (om, bench, pid).
-  const started = await ctx.launch({ cap: launch.launchCap, prompt, model: launchModel(launch), cwd: FORGE_HOME, branch, log, ...(launchDoorsOnly(launch) ? { doorsOnly: true } : {}), on: stream });
+  // ONE BENCH BINDS WORKER BODIES ONLY: a stream of thought (`kind=thought`) or a body on the lanai edits no tree, so it asks no bench and wakes in the forge's home.
+  const branch = paramOf(launch, "branch") ?? (launchKind(launch) === "thought" || summonsDoorsOnly(launch) ? null : `bench/${launch.pet}/${launch.bearing}`);
+  // THE STREAM IS THE ASK: the launch rides the stream itself, and the keeper that hears its wiki answers its breath there (om, bench, pid).
+  const started = await ctx.launch({ cap: launch.launchCap, prompt, model: launchModel(launch), cwd: FORGE_HOME, branch, log, ...(summonsDoorsOnly(launch) ? { doorsOnly: true } : {}), on: stream, wiki });
   // A REFUSED LAUNCH CLOSES THE STREAM'S BREATH AS REFUSED, naming why; the same line re-arms it.
   if (!started.ok) {
-    await streamNotes(ctx, "summon", stream, { breath: "refused", refused: started.code, why: started.message });
+    await streamNotes(ctx, "summon", stream, { breath: "refused", refused: started.code, why: started.message }, wiki);
     throw new SpiritRefusal(started.code, `${started.message.startsWith(`${started.code}:`) ? started.message : `${started.code}: ${started.message}`} The stream ${address} reads refused, so the same line asks again: \`${line}\``, 4);
   }
   const asked = started.state === "asked";
   const cwd = started.bench ?? FORGE_HOME;
   const answered = started.state === "ended" ? "hum" : "om";
   // A seam that answered at once (no forge record) leaves its breath on the stream here; the forge writes its own answer.
-  if (started.ask === undefined) await streamNotes(ctx, "summon", stream, { breath: answered, bench: cwd, ...(branch === null ? {} : { branch: started.branch ?? branch }), ...(log === null ? {} : { log }), ...(started.pid === null ? {} : { pid: String(started.pid) }) });
+  if (started.ask === undefined) await streamNotes(ctx, "summon", stream, { breath: answered, bench: cwd, ...(branch === null ? {} : { branch: started.branch ?? branch }), ...(log === null ? {} : { log }), ...(started.pid === null ? {} : { pid: String(started.pid) }) }, wiki);
   const said = asked ? `asked: the forge answers the breath on the stream (read it: ${read})${started.prior === undefined ? "" : `; it refused the last ask: ${started.prior}`}` : `breath ${answered}: ${launch.launchCap}${launchModel(launch) === null ? "" : ` ${launchModel(launch)}`}${started.pid === null ? "" : ` (pid ${started.pid})`} in ${cwd}`;
   emit(args, {
     ok: true, data: { pet: launch.pet, bearing: launch.bearing, address: launch.address, shrine: pin.uri, stream, at: address, decision: asked ? "asked" : "launched", breath: asked ? "ask" : answered, ...(msg === null ? {} : { msg: msg.delivers }), pid: started.pid, ...(started.prior === undefined ? {} : { prior: started.prior }), prompt, offerer: launch.offerer, face: launch.face, cwd, branch, log, params: launch.params, summoner, fork },
-    human: () => console.log(`woke: ${launch.address} under ${pin.uri}\n  ${said}\n  ${branch === null ? "a stream of thought: no bench" : `bench branch: ${started.branch ?? branch}`}\n  ${log === null ? "its log lands nowhere (wake with log=/absolute/file to keep one)" : `its log: ${log}`}\n  stream: ${address} reads the summons in its words${summoner === null ? "" : ` (offered by ${summoner})`}\n  it hums by: lares spirit hum ${launch.pet} bearing=${launch.bearing} <<'EOF' … EOF (its words on stdin)`),
+    human: () => console.log(`woke: ${launch.address} under ${pin.uri}\n  ${said}\n  ${branch === null ? `seated: ${summonsPlace(launch)}, no bench${wiki === PLACE_ISLANDS["herm-lanai"] ? "; for a bench name place=forge-node" : ""}` : `bench branch: ${started.branch ?? branch}`}\n  ${log === null ? "its log lands nowhere (wake with log=/absolute/file to keep one)" : `its log: ${log}`}\n  stream: ${address} reads the summons in its words${summoner === null ? "" : ` (offered by ${summoner})`}\n  it hums by: lares spirit hum ${launch.pet} bearing=${launch.bearing} <<'EOF' … EOF (its words on stdin)`),
   });
   return 0;
 }
@@ -513,7 +511,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
 
 /**
  * WHICH STREAM A RETURN LANDS IN: the address the line names (`stream=`), else the stream the summons started this process under
- * (`LARES_SUMMONED`, where it names this pet), else the pet's stream on `bearing=` (in the forge wiki where a summons landed
+ * (`LARES_SUMMONED`, where it names this pet), else the pet's stream on `bearing=` (in the wiki where a summons landed
  * it, else beside its shrine). Null where none reads.
  */
 export async function returnStreamOf(ctx: Pick<SummonCtx, "door">, ask: EdgeAsk, env: Readonly<Record<string, string | undefined>> = process.env): Promise<(StreamRef & { readonly recipe: string }) | null> {
@@ -524,8 +522,14 @@ export async function returnStreamOf(ctx: Pick<SummonCtx, "door">, ask: EdgeAsk,
   if (own !== null && own.pet === ask.pet && (ask.bearing === null || own.name === ask.bearing)) return own;
   if (ask.bearing === null) return null;
   const title = `${SPIRIT_PREFIX}${ask.pet}/${ask.bearing}`;
-  const forge = await fieldsAt(ctx, "hum", title, FORGE_RECIPE);
-  if (forge.hash !== null) return { ...streamRefOf(streamAddressOf(title, SUMMONS_ISLAND))!, recipe: FORGE_RECIPE };
+  // A bearing outlasts its streams, so it may rest in more than one summons wiki: the one that breathes answers, else the first that stands.
+  const rests: Array<{ readonly wiki: string; readonly breathes: boolean }> = [];
+  for (const wiki of Object.values(PLACE_ISLANDS)) {
+    const { fields, hash } = await fieldsAt(ctx, "hum", title, wiki);
+    if (hash !== null) rests.push({ wiki, breathes: ["om", "ask"].includes(String(breathOf(fields))) });
+  }
+  const at = rests.find((rest) => rest.breathes) ?? rests[0];
+  if (at !== undefined) return { ...streamRefOf(streamAddressOf(title, at.wiki))!, recipe: at.wiki };
   return { ...streamRefOf(title)!, recipe: RECIPE };
 }
 
