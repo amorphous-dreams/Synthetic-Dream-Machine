@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs
 import type { FSWatcher } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { armFacePoolWatch, cookieSelfTest, drainSeat, COOKIE_PREFIX } from "../src/watch-core.js";
+import { armFacePoolWatch, cookieSelfTest, drainSeat, COOKIE_NAME, COOKIE_PREFIX } from "../src/watch-core.js";
 
 let pool: string;
 beforeEach(() => { pool = join(mkdtempSync(join(tmpdir(), "lar-watch-events-")), "Heron"); mkdirSync(pool, { recursive: true }); });
@@ -65,27 +65,27 @@ describe("the cookie answers what an event names", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "Date"] });
     const watcher = fakeWatcher();
     let verdict: boolean | "unanswered" = "unanswered";
-    void cookieSelfTest(pool, watcher as unknown as FSWatcher).then((live) => { verdict = live; });
+    const ear = fakeWatcher();
+    void cookieSelfTest(pool, watcher as unknown as FSWatcher, undefined, () => ear as unknown as FSWatcher).then((live) => { verdict = live; });
     await vi.advanceTimersByTimeAsync(24 * 60 * 60_000);
     expect(verdict, "a day of silence names nothing dead").toBe("unanswered");
-    const [cookie] = cookiesIn(pool);
-    expect(cookie).toBeDefined();
-    watcher.emit("change", "rename", cookie!);
+    expect(cookiesIn(pool), "the folder left in the breath that made it").toEqual([]);
+    ear.emit("change", "rename", COOKIE_NAME);
     await Promise.resolve(); await Promise.resolve();
     expect(verdict).toBe(true);
-    expect(cookiesIn(pool), "the cookie leaves as the test answers").toEqual([]);
+    expect(ear.closed, "the listener closes as the test answers").toBe(true);
   });
 
-  test("the watcher's error, its close and the caller's stop each answer false and clear the cookie", async () => {
+  test("the watcher's error, its close and the caller's stop each answer false and close the listener", async () => {
     for (const end of ["error", "close", "stop"] as const) {
       const watcher = fakeWatcher();
       watcher.on("error", () => {});
       const stop = new AbortController();
-      const probe = cookieSelfTest(pool, watcher as unknown as FSWatcher, stop.signal);
-      expect(cookiesIn(pool)).toHaveLength(1);
+      const ear = fakeWatcher();
+      const probe = cookieSelfTest(pool, watcher as unknown as FSWatcher, stop.signal, () => ear as unknown as FSWatcher);
       if (end === "error") watcher.emit("error", new Error("ENOSPC")); else if (end === "close") watcher.close(); else stop.abort();
       expect(await probe, end).toBe(false);
-      expect(cookiesIn(pool), end).toEqual([]);
+      expect(ear.closed, end).toBe(true);
     }
   });
 });
@@ -111,14 +111,14 @@ describe("the arm never waits on the cookie", () => {
     expect(r.lines.some((l) => /no event has echoed its cookie yet/.test(l))).toBe(true);
     await host.down("down");
     expect(r.order).toEqual(["catch-up", "catch-up", "seam"]);
-    expect(cookiesIn(pool), "the stand-down takes the unanswered cookie with it").toEqual([]);
+    expect(r.watchers.every((w) => w.closed), "the stand-down closes the unanswered listener with the watch").toBe(true);
   });
 
   test("a late echo moves the watch to live, and its close then reads no whole pool", async () => {
     const r = rig();
     const host = armFacePoolWatch({ pool, watch: r.watch, log: (l) => r.lines.push(l), ports: r.ports });
     expect(await host.armed).toBe("unechoed");
-    r.watchers[0]!.emit("change", "rename", cookiesIn(pool)[0]!);
+    r.watchers[1]!.emit("change", "rename", COOKIE_NAME);
     await Promise.resolve(); await Promise.resolve();
     expect(host.state()).toBe("live");
     await host.down("down");

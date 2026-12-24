@@ -25,13 +25,13 @@
  *       the realm's `.git`; a second heal changes nothing
  *   S1  stage/ joins the watched planes (RULED floor 4 (b)), and the wake names every stage edit made on disk since the last
  *       sitting, each title with its pool commit or "uncommitted"
- *   W2g THE COOKIE LEAVES THE TREE AS IT STOOD: an empty dot-folder, so a checkout's `git status` reads clean during the window
+ *   W2g THE COOKIE LEAVES THE TREE AS IT STOOD: an empty dot-folder made and removed in one breath, so nobody reading the tree meets it
  *       and after a killed life; the arm clears each cookie an earlier life left past its window
  *   C   control: the house's ignore list already keeps a pool's `.git/` out of every scan
  */
 import { describe, test, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 import { EventEmitter } from "node:events";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -219,7 +219,8 @@ describe("W2g — the cookie leaves a checkout's tree as it stood", () => {
     // A backend that never echoes: the test stands unanswered while git reads the tree, and the caller's stop ends it.
     const silent = Object.assign(new EventEmitter(), { close() {} }) as unknown as import("node:fs").FSWatcher;
     const stop = new AbortController();
-    const probe = wc.cookieSelfTest(bags, silent, stop.signal);
+    const probe = wc.cookieSelfTest(bags, silent, stop.signal, () => silent);
+    expect(readdirSync(bags), "no folder stands while the test waits").toEqual(["lares"]);
     await settle(50);
     expect(git("status", "--porcelain")).toBe("");
     stop.abort();
@@ -235,7 +236,7 @@ describe("W2g — the cookie leaves a checkout's tree as it stood", () => {
     const old = Date.now() - 60_000;
     put(`bags/${wc.COOKIE_PREFIX}aaaa1111-${old}`, "cookie");
     mkdirSync(join(pool, "bags", `${wc.COOKIE_PREFIX}bbbb2222-${Date.now()}`));   // another life's, a fresh stamp: the name decides, no age
-    const own = `${wc.COOKIE_PREFIX}${wc.COOKIE_BOOT_NONCE}-1`;
+    const own = wc.COOKIE_NAME;
     mkdirSync(join(pool, "bags", own));
     expect(wc.clearStaleCookies(join(pool, "bags"))).toBe(2);
     expect(existsSync(join(pool, "bags", `${wc.COOKIE_PREFIX}aaaa1111-${old}`))).toBe(false);
