@@ -328,7 +328,7 @@ import { CustodyLocked, WardNeedsFreshUnlock } from "./custody-holder.js";
 import { servesFaceOfGroup, standingCustody, custodyFloorKeyDoor, unlockedFaceOrdinals, watchCustodyOpened } from "./custody-seat.js";
 import { joinedFaceAuth, type JoinedFaceAuthPorts } from "@lararium/mesh/joined-face-auth";
 import { drainPlans, faceLives, type FaceLives, type FaceLit, type FacesClosed, type LightAnswer } from "@lararium/mesh/face-lifecycle";
-import { adoptFirstLit, composeRefusalHearing, faceLight, refusedHoldEntries, settleFaceSaves, type ComposedFace } from "./face-light.js";
+import { composeRefusalHearing, faceLight, refusedHoldEntries, settleFaceSaves, type ComposedFace } from "./face-light.js";
 import { fleetLineageOf } from "./fleet-lineage.js";
 import { hearthGatePins, hearthNameOf, chooseHearthDial, fileHearthPins, type HearthDialChoice } from "./hearth-gate-pins.js";
 import { certifyFounderAt, composeDialPresentation } from "./dial-presentation.js";
@@ -788,7 +788,7 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   /** EACH HAT REACHED BY NAME: the ordinals of the sibling faces lit beside the mount, each with its own place session. */
   composedOrdinals: () => readonly number[];
   /** EACH FACE LIVES ONE LIFE: the face actors the door admits work and visits through (`face-lifecycle`). */
-  faceLife: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known" | "stopped">;
+  faceLife: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known" | "stopped" | "light">;
   /**
    * Close every face through its actor (a whole lock, ahead of the custody door's line; a stand-down): resolves once each closed or
    * faulted. Under `strict` (a whole lock) a face that did not close whole rejects, naming it, so the key stays open.
@@ -1025,7 +1025,7 @@ interface NodeBootPrep {
   dropFace: (ordinal: number) => Promise<void>;
   mountOrdinal: () => number | null;
   composedOrdinals: () => readonly number[];
-  faceLife: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known" | "stopped">;
+  faceLife: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known" | "stopped" | "light">;
   closeFaces: (reason: string, options?: { readonly strict?: boolean; readonly stop?: boolean }) => Promise<FacesClosed>;
   releaseFace: (ordinal: number) => void;
   releaseFaces: () => void;
@@ -4580,38 +4580,29 @@ async function prepareNodeBootOn(
     };
     /** The faces the island's LAST open composed with: a restart releases every closing face it left out (the supervisor). */
     let composedWith: ReadonlySet<number> = new Set();
-    let composedOnce = false;
     /** What the open now under way composed: each face's ordinal, atom key and lit opening (a fresh array per open, never
      *  written again), so the island's refusal of one reaches the life that stood at that open and no later one. */
     let composedManifest: readonly ComposedFace[] = [];
     /**
-     * EVERY OPEN OF THE ISLAND. The first reads the custody standing (no actor stands yet) and adopts each face it lit; every later
-     * open (a refused drop's recompose, a restart) is the SUPERVISOR's: it lights only faces whose actor reads lit and never asks
-     * custody, so a face closing stays out whether or not its key has locked, and no cycle can form with a drop.
+     * EVERY OPEN OF THE ISLAND composes the faces whose actor reads lit, and asks no custody, so a face closing stays out whether
+     * or not its key has locked, and no cycle can form with a drop. THE FIRST OPEN CARRIES THE WORN FACE ALONE: a hat is no caller's
+     * wait (sealed-store#/the-lit-set, a shut face never blocks the rest), so every other face lights by the light watch's sweep
+     * once this composition stands, on the road an unlock takes.
      */
     const readJoinedFaces = async (): Promise<JoinedFaceAuth[]> => {
       if (!siblingPorts) return [];
-      const first = !composedOnce;
-      composedOnce = true;
-      const ordinals = first ? siblingPorts.ordinals() : faceLife.lit().filter((o) => o !== mountedFace);
+      const ordinals = faceLife.lit().filter((o) => o !== mountedFace);
       const litNow = (ordinal: number): boolean => faceLife.state(ordinal).kind === "lit";
-      // THE SUPERVISOR'S OPEN READS NO CUSTODY OF ITS OWN: each lit face composes again from the entry its light proved, held
-      // in memory; its island reads the face's newest Archive from its own rest, so no reopen carries one.
-      const faces = first
-        ? await Promise.all((await joinedFaceAuth({ ...siblingPorts, ordinals: () => ordinals, current: () => true })).filter((face) => typeof face.handleIndex === "number").map(withFaceMirrors))
-        : ordinals.flatMap((ordinal) => { const entry = faceEntries.get(ordinal); return entry !== undefined && litNow(ordinal) ? [entry] : []; });
-      if (!first) for (const face of faces) if (faceEntries.has(face.handleIndex!) && litNow(face.handleIndex!)) faceEntries.set(face.handleIndex!, face);
+      // Each lit face composes again from the entry its light proved, held in memory; its island reads the face's newest Archive
+      // from its own rest, so no reopen carries one.
+      const faces = ordinals.flatMap((ordinal) => { const entry = faceEntries.get(ordinal); return entry !== undefined && litNow(ordinal) ? [entry] : []; });
       classDeviceLedgers(vesselPrivate, faces.map((face) => face.atom.key));
       const open = new Set(faces.map((f) => f.handleIndex!));
       // A face whose actor reads lit that did not compose again closes through its actor.
-      if (!first) for (const ordinal of ordinals) if (!open.has(ordinal)) void faceLife.close(ordinal, "it did not compose again");
+      for (const ordinal of ordinals) if (!open.has(ordinal)) void faceLife.close(ordinal, "it did not compose again");
       // Each face stands on its own: no face's custody read or host stand waits behind another's.
       await Promise.all(faces.map(async (face) => {
         const ordinal = face.handleIndex!;
-        if (first) {
-          faceEntries.set(ordinal, face);
-          await adoptFirstLit(faceLife, ordinal, face.atom.key, noteCustody);
-        }
         const opening = faceLife.opening(ordinal);
         if (opening === null) return;
         const live = (): boolean => faceLife.opening(ordinal) === opening;
@@ -6694,6 +6685,10 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
 
   // NO EARLY READY: the composition returns standing on its working layer (red 3).
   await p.hostWorkingMounted();
+  // EVERY OTHER HAT LIGHTS ONCE THE COMPOSITION STANDS: each reads `lighting` from here, so a door that opens next holds a call naming
+  // one for that light alone. A caller that names no door of its own waits here for every one.
+  await p.replayLight();
+  if (opts.doorsOpen === undefined) await Promise.all((await unlockedFaceOrdinals()).filter((o) => p.faceLife.state(o).kind === "lighting").map((o) => p.faceLife.light(o)));
   sayCapMints(p.repo, (line) => console.log(`[lararium] ${line}`));
   let down: Promise<FacesClosed> | null = null;
   return {

@@ -73,7 +73,7 @@ async function rig(faceLife?: FaceLives) {
   const withdrawn: string[] = [];
   const withdrawWaits: Array<() => void> = [];
   const front = serveUdsFront({ claim });
-  front.attach(makeUdsSeat({ standing: null, ...(faceLife !== undefined && { faceLife }), answers: answersFor(daemonHandle), claim, repo, sessions: door,
+  front.attach(makeUdsSeat({ standing: null, ...(faceLife !== undefined && { faceLife, mountOrdinal: () => 0, litOrdinals: async () => [0, 1] }), answers: answersFor(daemonHandle), claim, repo, sessions: door,
     placeVerb: (o) => { placed.set(o.requestId, o); placedWaits.get(o.requestId)?.(); },
     withdrawAsk: (requestId) => { withdrawn.push(requestId); for (const wake of withdrawWaits.splice(0)) wake(); } }));
   const peers: Peer[] = [];
@@ -152,6 +152,23 @@ describe("a caller that leaves a held ask withdraws it", () => {
       r.land(watch); r.land(write);
       await closed;
       expect(drained).toBe(1);
+    } finally { await r.close(); }
+  }, 10_000);
+
+  test("RED: a session naming a face still lighting waits for that light alone; a session on a lit face opens beside it", async () => {
+    let lit!: () => void;
+    const lives = faceLives({ light: (o) => o === 0 ? Promise.resolve({ atomKey: "k0", custody: null }) : new Promise((r) => { lit = () => r({ atomKey: "k1", custody: null }); }),
+      drainSaves: async () => {}, dropWorker: async () => {}, teardownHost: () => {}, recompose: async () => {}, log: () => {} }, { nonce: "boot" });
+    expect(await lives.light(0)).toBe("lit");
+    void lives.light(1);
+    const r = await rig(lives);
+    try {
+      let opened = false;
+      const waits = r.open("h1").then((line) => { opened = true; return line; });
+      expect((await r.open("h0")).env.sessionId, "the lit face's caller waits on nothing").toBeTruthy();
+      expect(opened, "the other caller waits for its face").toBe(false);
+      lit();
+      expect((await waits).env.sessionId).toBeTruthy();
     } finally { await r.close(); }
   }, 10_000);
 
