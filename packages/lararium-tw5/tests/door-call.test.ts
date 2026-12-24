@@ -10,7 +10,7 @@ import type { FaceVisits } from "@lararium/mesh/address-fold";
 import { SHELL_WORD_MAX, AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-lines.js";
 import { skinLines } from "../src/affordance-read.js";
 import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
-import { IRIS_SHRINE, callFaceOf, callReaderOf, hostHandled, type MacroCallParse } from "../src/modules/call.js";
+import { IRIS_SHRINE, callFaceOf, callReaderOf, carrierPageOf, hostHandled, type MacroCallParse } from "../src/modules/call.js";
 import { MSG_CALL_SEATS } from "../src/msg-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { TIDDLER_CALL_SEATS, makeTiddlerGetReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
@@ -149,7 +149,10 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
     const cards = engine.wiki.filterTiddlers(`[all[tiddlers]tag[${AFFORDANCE_TAG}]!regexp[#/]]`), held = new Set(cards.map((card) => addressOfTitle(card)));
     expect(cards.length).toBeGreaterThan(50);
     expect(cards.filter((card) => !(addressOfTitle(card)! in seats) && !hostHandled(reader, card)
-      && !skinLines(reader.textOf, card).some((entry) => entry.params["handler"] === "seat" || (entry.name === "tw5" && entry.params["acts"] !== undefined)))).toEqual([]);
+      && !skinLines(reader.textOf, card).some((entry) => entry.params["handler"] === "seat" || (entry.name === "tw5" && entry.params["acts"] !== undefined))
+      && carrierPageOf(reader, card) === null)).toEqual([]);
+    // A card that names a page of its own holds it: a dangling name would draw nothing.
+    expect(cards.filter((card) => skinLines(reader.textOf, card).some((entry) => entry.params["reads"] !== undefined) && carrierPageOf(reader, card) === null)).toEqual([]);
     expect(Object.keys(seats).filter((address) => !held.has(address))).toEqual([]);
   });
 });
