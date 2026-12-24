@@ -61,12 +61,16 @@ export interface OfferingHand {
   owed(): string[];
 }
 
-/** The titles a herm prefix holds, through the filter door; a door that answers no list reads none. */
+/** Every title a herm prefix holds, page after page through the filter door; a door that answers no list reads none. */
 async function titlesUnder(ask: DaemonAsk, prefix: string): Promise<string[]> {
-  const page = await ask("wiki-filter", { recipe: HERM_WIKI_SLUG, filter: `[prefix[${prefix}]]` }) as { titles?: unknown; entries?: unknown } | null;
-  if (Array.isArray(page?.titles)) return page.titles.filter((t): t is string => typeof t === "string");
-  if (Array.isArray(page?.entries)) return page.entries.flatMap((e) => (typeof (e as { title?: unknown })?.title === "string" ? [(e as { title: string }).title] : []));
-  return [];
+  const titles: string[] = [];
+  let after: string | null = null;
+  do {
+    const page = await ask("wiki-filter", { recipe: HERM_WIKI_SLUG, filter: `[prefix[${prefix}]]`, ...(after === null ? {} : { after }) }) as { titles?: unknown; next?: unknown } | null;
+    if (Array.isArray(page?.titles)) titles.push(...page.titles.filter((t): t is string => typeof t === "string"));
+    after = typeof page?.next === "string" ? page.next : null;
+  } while (after !== null);
+  return titles;
 }
 
 export function offeringHand(ports: OfferingHandPorts): OfferingHand {

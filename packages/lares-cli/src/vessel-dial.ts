@@ -58,13 +58,17 @@ export const RELAY_ACK = 0x06;
 export const RELAY_KEY_BYTES = 64;
 /** The relay's exit where no daemon holds the rendezvous (ENOENT, ECONNREFUSED). */
 export const RELAY_UNREACHED_EXIT = 3;
+/** The relay's fault where the vessel holds its socket and serves no call yet: the house wakes. */
+export const RELAY_WAKING = "waking";
 
 /**
  * THE RELAY, as the vessel runs it (`node -e`): it derives the rendezvous as both sides do (`rendezvousPath`: the first 12
  * hex of sha256 over `<LAR_ROOT>/hearth/vessel`, under `/tmp/lares-<uid>`), connects, writes its hello (ACK, then the place's
  * verifying key off `<LAR_ROOT>/hearth/identity/.vessel-key.json`, {@link RELAY_KEY_BYTES} hex), then pipes stdin to the
- * socket and the socket to stdout. Its stdin's end (the host side gone, or done) ends it, so no relay outlives its caller. Where no daemon answers, it names the socket's fault and the standing the vessel
- * published beside it (`<rendezvous>.standing`) on stderr, and exits {@link RELAY_UNREACHED_EXIT}. Plain CommonJS with no
+ * socket and the socket to stdout. A vessel that holds the socket and published no standing yet wakes: a call sent there would
+ * hang until the door serves, so the relay names `waking` and exits as one that reached nothing. Its
+ * stdin's end (the host side gone, or done) ends it, so no relay outlives its caller. Where no daemon answers, it names the
+ * socket's fault and the standing the vessel published beside it (`<rendezvous>.standing`) on stderr, and exits {@link RELAY_UNREACHED_EXIT}. Plain CommonJS with no
  * import, so the vessel loads nothing of the house's code.
  */
 export const RELAY_SOURCE = [
@@ -73,6 +77,8 @@ export const RELAY_SOURCE = [
   'const base="/tmp/lares-"+process.getuid()+"/"+crypto.createHash("sha256").update(root+"/hearth/vessel").digest("hex").slice(0,12);',
   'const s=net.createConnection(base+".sock");',
   'const key=(()=>{try{const k=JSON.parse(fs.readFileSync(root+"/hearth/identity/.vessel-key.json","utf8")).verifyingKey;return /^[0-9a-f]{64}$/i.test(k)?k:null;}catch{return null;}})()||"-".repeat(64);',
+  // The socket binds before the store opens and its standing lands as the door starts to serve: a socket with none beside it wakes.
+  `s.on("connect",()=>{if(!fs.existsSync(base+".standing")){process.stderr.write("fault: ${RELAY_WAKING}\\nstanding: none yet\\n");process.exit(${RELAY_UNREACHED_EXIT});}});`,
   's.on("connect",()=>{process.stdout.write(Buffer.concat([Buffer.from([6]),Buffer.from(key)]));process.stdin.on("data",(d)=>s.write(d));process.stdin.on("end",()=>{s.destroy();process.exit(0);});s.pipe(process.stdout);});',
   `s.on("error",(e)=>{let st="unread";try{st=fs.readFileSync(base+".standing","utf8").trim()||"empty";}catch{}process.stderr.write("fault: "+(e.code||e.message)+"\\nstanding: "+st+"\\n");process.exit(${RELAY_UNREACHED_EXIT});});`,
   's.on("close",()=>process.exit(0));',

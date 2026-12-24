@@ -46,6 +46,7 @@ class _FakeDaemon:
         self.rest: "dict | None" = None
         self._srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self._srv.bind(path)
+        open(path[: -len(".sock")] + ".standing", "w").close()  # a vessel that serves publishes its standing
         self._srv.listen(4)
         self._thread = threading.Thread(target=self._serve, daemon=True)
         self._thread.start()
@@ -219,6 +220,7 @@ def test_an_act_the_vessel_answers_owed_raises_owed_at_the_session_door(monkeypa
     path = os.path.join(d, "daemon.sock")
     srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     srv.bind(path)
+    open(path[: -len(".sock")] + ".standing", "w").close()  # a vessel that serves publishes its standing
     srv.listen(2)
 
     def serve() -> None:

@@ -28,7 +28,7 @@ import { udsSocketPresent } from "./local-connector.js";
 import { vesselDid } from "./env.js";
 import { runVerb } from "./verb-call.js";
 import type { SubmitResult } from "./verb-result.js";
-import { relayReached, relaySocket, seatRelay, RELAY_SOURCE, type RelaySocket, type RelaySpawn } from "./vessel-dial.js";
+import { relayReached, relaySocket, seatRelay, RELAY_SOURCE, RELAY_WAKING, type RelaySocket, type RelaySpawn } from "./vessel-dial.js";
 
 /** The names the relay hands into the vessel by `-e NAME`: display, debug and the seat marks the door reads. */
 export const RELAY_ENV: readonly string[] = ["NO_COLOR", "TERM", "COLORTERM", "LARES_DEBUG", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SUMMONED"];
@@ -142,6 +142,7 @@ export async function openDoor(input: DoorInput, ports: DoorPorts = {}): Promise
   if (!(await relayReached(probe))) {
     await heard;
     const { fault, standing } = relayFault(said);
+    if (fault === RELAY_WAKING) return { refused: `${verb}: door-silent: the house (${project}) wakes and takes no call yet; a waking runs about two minutes; cure: run the line again then`, dark: true };
     return { refused: `${verb}: door-silent: the vessel (${project}) runs and its socket answers nothing (${fault}); the daemon's standing: ${standing}; cure: \`lares vessel stand\``, dark: true };
   }
   return { door: { how, probe } };
