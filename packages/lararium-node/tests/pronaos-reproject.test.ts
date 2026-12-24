@@ -11,7 +11,7 @@
  */
 import { createHash } from "node:crypto";
 import { createServer, type Server } from "node:http";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
@@ -70,11 +70,11 @@ function build(h: { web: string; record: string }, title: string): void {
 /** The page the rest's pointer names. */
 const restedPage = (h: { prepared: string }): string => readFileSync(join(h.prepared, readFileSync(join(h.prepared, "current"), "utf8").trim(), "index.html"), "utf8");
 
-async function wake(h: ReturnType<typeof house>, prepared = true): Promise<{ composition: NonNullable<ReturnType<typeof composePronaosFromEnv>>; get(path: string): Promise<string> }> {
+async function wake(h: ReturnType<typeof house>, prepared = true, mirrors?: string): Promise<{ composition: NonNullable<ReturnType<typeof composePronaosFromEnv>>; get(path: string): Promise<string> }> {
   const server = createServer(); servers.push(server);
   const composition = composePronaosFromEnv({
     httpServer: server, genesisDir: h.genesis, standing: "lararium",
-    env: { LAR_PRONAOS_WEB_ROOT: h.web, LAR_PRONAOS_ARTIFACT_RECORD: h.record, ...(prepared ? { LAR_PRONAOS_PREPARED_ROOT: h.prepared } : {}) },
+    env: { LAR_PRONAOS_WEB_ROOT: h.web, LAR_PRONAOS_ARTIFACT_RECORD: h.record, ...(prepared ? { LAR_PRONAOS_PREPARED_ROOT: h.prepared } : {}), ...(mirrors ? { LAR_PRONAOS_MIRRORS: mirrors } : {}) },
   })!;
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
   const port = (server.address() as AddressInfo).port;
@@ -158,4 +158,39 @@ test("A5/A6: a crash at any point of the rest leaves the last good pair served, 
   const before = readFileSync(join(h.prepared, "current"), "utf8");
   expect(() => lost.composition.reproject((entry) => shell("x")(entry).replace("</body>", '<img src="/assets/unlisted.png"></body>'), FROM)).toThrow(/unlisted asset/);
   expect(readFileSync(join(h.prepared, "current"), "utf8")).toBe(before);
+});
+
+test("A5 gap: re-projecting the page that already serves writes nothing, so the live pair never gets rewritten in place", async () => {
+  const h = house();
+  const live = await wake(h);
+  const receipt = live.composition.reproject(shell("same"), FROM);
+  const files = ["index.html", "arrival-receipt.json"].map((name) => join(h.prepared, receipt.sha256, name));
+  const stamp = (): string => JSON.stringify([...files, join(h.prepared, "current")].map((file) => { const s = statSync(file); return [s.ino, s.mtimeMs]; }));
+  const before = stamp();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(live.composition.reproject(shell("same"), FROM)).toEqual(receipt);
+  expect(stamp(), "no file of the live pair, nor its pointer, got written again").toBe(before);
+  expect(await live.get("/")).toBe(shell("same")(ENTRY));
+  // CONTROL: another page moves the pointer onto a new pair.
+  const other = live.composition.reproject(shell("other"), FROM);
+  expect(readFileSync(join(h.prepared, "current"), "utf8").trim()).toBe(other.sha256);
+});
+
+test("A6 gap: a page the MOUNT refuses (a mirror names the build's own `/` bytes) never rests, and a mirror added after a rest never fails the wake", async () => {
+  const h = house();
+  // The mirror list names the build's own index bytes: a prepared page replaces those bytes, so the mount's descriptor refuses it.
+  const mirrors = join(h.root, "mirrors.json");
+  writeFileSync(mirrors, JSON.stringify([{ cid: sha(built("built one")), origin: "https://mirror.example" }]));
+  const mirrored = await wake(h, true, mirrors);
+  expect(() => mirrored.composition.reproject(shell("refused by the mount"), FROM)).toThrow(/mirror names a CID/);
+  expect(await mirrored.get("/")).toBe(built("built one"));
+  expect(() => readFileSync(join(h.prepared, "current"), "utf8"), "the refused page left no pointer").toThrow();
+  expect(() => statSync(join(h.prepared, sha(shell("refused by the mount")(ENTRY)))), "and no pair").toThrow();
+  mirrored.composition.dispose();
+  // A page rests first, with no mirrors; the mirror list arrives later. The wake stands and serves the build's own page.
+  const plain = await wake(h);
+  plain.composition.reproject(shell("rested first"), FROM);
+  plain.composition.dispose();
+  const later = await wake(h, true, mirrors);
+  expect(await later.get("/")).toBe(built("built one"));
 });
