@@ -70,14 +70,16 @@ describe("the book wires what stands, in the wiki VM", () => {
     expect(islandBookShadows(wiki, ["herm"], null).map((r) => r["title"]), "no ring, no ring record").toEqual([islandLabelTitle("worn", "herm")]);
   });
 
-  test("hasIslandBook lays the book off the recipe planes and the worn face, keys every label, and lays again as a plane moves", async () => {
+  test("hasIslandBook lays the book off the recipe planes and the worn face, keys every label, and lays again as a plane moves or a face's catalog joins", async () => {
     const repo = new Repo({ network: [] });
     const floor = repo.create({ tiddlers: Object.fromEntries([recipe("floor", "lararium"), recipe("floor", "herm")]) } as never);
     const catalog = repo.create({ tiddlers: Object.fromEntries([recipe("catalog", "forge")]) } as never);
     const { wiki, engine, laid } = shadowWiki();
+    let joins!: () => Promise<void>;
     const ctx = {
       tw5: engine, repo, catalogUrl: catalog.url, faceCatalogUrl: null, floorUrl: floor.url,
       kahuaFace: () => ({ group: FLEET.id, grant: () => true }), kahuaFaceWatch: () => () => {},
+      faceCatalogWatch: (fn: () => Promise<void>) => { joins = fn; return () => {}; },
     } as unknown as IslandContext;
     const down = await hasIslandBook().onEa!(ctx);
     expect([...laid().keys()].sort()).toEqual([islandLabelTitle("worn", "catalog"), islandLabelTitle("worn", "herm"), islandLabelTitle("worn", "lararium"), ISLAND_RING_TITLE].sort());
@@ -88,6 +90,14 @@ describe("the book wires what stands, in the wiki VM", () => {
     catalog.change((d: { tiddlers: Record<string, unknown> }) => { const [t, r] = recipe("catalog", "kahu"); d.tiddlers[t] = r; });
     await tick();
     expect(islandBookOfWiki(wiki as unknown as KiloTw5Wiki).spaceOf("kahu"), "a recipe written later reads reachable").toBe("kahu");
+    // A face lights after the island stood: its own wikis join the book, and the book never stands empty on the way.
+    const face = repo.create({ tiddlers: Object.fromEntries([recipe("catalog", "garden")]) } as never);
+    ctx.faceCatalogUrl = face.url;
+    const joining = joins();
+    expect(islandBookOfWiki(wiki as unknown as KiloTw5Wiki).spaceOf("kahu")).toBe("kahu");
+    await joining;
+    const lit = islandBookOfWiki(wiki as unknown as KiloTw5Wiki);
+    expect(["garden", "kahu", "herm"].map((slug) => lit.spaceOf(slug))).toEqual(["garden", "kahu", "herm"]);
     await (down as () => Promise<void> | void)();
     expect(laid().size, "teardown withdraws the book").toBe(0);
   });
