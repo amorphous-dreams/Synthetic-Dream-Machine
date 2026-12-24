@@ -43,6 +43,8 @@ export interface Breath {
 interface KeyState {
   phase: "armed" | "queued" | "running";
   dirty: boolean;
+  /** every ask on this key said it repeats: whoever stands next asks it again, so {@link CoalesceSeat.shed} may let it go */
+  repeats?: boolean;
   /** the running run's own signal: the seat's settle or this key's withdrawal aborts it */
   ctl?: AbortController;
   /** frees the run's slot ahead of its end, on withdrawal */
@@ -73,16 +75,25 @@ export class CoalesceSeat<K> {
 
   constructor(private readonly options: CoalesceOptions<K>) {}
 
-  mark(key: K): void {
+  /** `repeats` names an ask the next stand makes again by itself. One plain ask on the key makes it owed whatever else asked. */
+  mark(key: K, how: { readonly repeats?: boolean } = {}): void {
     if (this.cancel.signal.aborted) return;
     const state = this.keys.get(key);
     if (state) {
+      if (how.repeats !== true) state.repeats = false;
       this.folded++;
       if (state.phase === "running") state.dirty = true;
       return;
     }
-    this.admit(key);
+    this.admit(key, how.repeats === true);
     this.publish();
+  }
+
+  /** Let go of every waiting key whose asks all repeat, for a seat about to leave. Answers how many left; a running key stays. */
+  shed(): number {
+    let left = 0;
+    for (const [key, state] of [...this.keys]) if (state.repeats === true && state.phase !== "running" && this.withdraw(key)) left++;
+    return left;
   }
 
   /** Counters for the wave: keys owed, runs ended, marks folded into a run already owed. */
@@ -184,8 +195,8 @@ export class CoalesceSeat<K> {
     for (const resolve of waiters.splice(0)) resolve();
   }
 
-  private admit(key: K): void {
-    const state: KeyState = { phase: "armed", dirty: false };
+  private admit(key: K, repeats = false): void {
+    const state: KeyState = { phase: "armed", dirty: false, repeats };
     this.keys.set(key, state);
     if (this.options.start === "host-task") {
       // The key stays armed until the host comes back; `flush` brings it due sooner. A yield that faults still brings

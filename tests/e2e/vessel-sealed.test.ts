@@ -8,7 +8,7 @@
  * staged vessel it owns:
  *
  *   ① stand, locked                    the custody door reads no key held; the records at rest carry the vessel key's
- *                                      seal; a recipe read answers nothing
+ *                                      seal; a recipe read answers nothing; the herm wiki stands awake
  *   ② unlock                           the door opens the key and the vessel composes again as a hearth; a carrier
  *                                      put through the recipe reads back        (the CONTROL for every floor below)
  *   ③ lock                             the vessel drops the key and stands at the floor; the sealed records keep their
@@ -156,7 +156,12 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
       await new Promise((res) => setTimeout(res, 250));
     }
     expect(lar!.bootLog()).toContain("this vessel stands holding no vessel key");
-  });
+    // THE HERM WAKES WITHOUT A KEY (lar:///ha.ka.ba/memory/rulings/the-herm-wakes-without-a-key), in its own island.
+    const woke = /\[kernel\] herm phase behavior held \d+ms -> ea/;
+    for (let look = 0; look < 240 && !woke.test(lar!.bootLog()); look++) await new Promise((res) => setTimeout(res, 250));
+    expect(lar!.bootLog()).toMatch(woke);
+    expect(lar!.bootLog()).not.toContain("[engine] herm: boots in the daemon");
+  }, 120_000);
 
   test("② unlock: the key opens, the vessel stands as a hearth, and a carrier put reads back", async () => {
     const opened = unlockTestCustody(lar!.root);

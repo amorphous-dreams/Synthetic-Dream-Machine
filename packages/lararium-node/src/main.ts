@@ -774,7 +774,7 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
     // THE BOOT NAMES ITSELF: its first line carries this process's pid, so a reader binds the log to the vessel it holds by identity, never by a file's time.
     onPhase:    (phase) => { if (phase === "boot") console.log(`[herm] boot pid ${process.pid}`); console.log(`[herm] phase → ${phase}`); },
   });
-  console.log(`[herm] live — wiki-less wayfarer | storage: ${storageDir}`);
+  console.log(`[herm] live — wayfarer, the herm wiki alone | storage: ${storageDir}`);
   for (const line of foldedBanner(processBanner, "[herm]", [
     ["catalog:   ", `${herm.catalogHandleUrl}`],
     ["floor:     ", `${herm.floorDocUrl}`],

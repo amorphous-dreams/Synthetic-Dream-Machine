@@ -916,10 +916,14 @@ test("RED the forge readies no head a kapae record names; a new head overwrites 
       at(elsewhere, "bench/kai/branch.left", { head: left, state: "kapae", why: "another repo's word", by }),
     ].map((r) => [r.title, r]));
     const readied = [], lifted = [];
+    const unseated = await w.arm("bench/mara/held.by.hand", { "README": "read me first\n" });
+    w.fetch();
     const ports = {
       git: async (args) => execFileSync("git", args, { encoding: "utf8" }), mirror: w.mirror, trunk: () => "develop", era: () => "alpha",
       held: async () => false,
       records: async () => [...records.values()],
+      // A hand wrote this hold with no `seat` field, so only its title finds it.
+      aside: async (seat, branch) => (branch === "bench/mara/held.by.hand" ? { state: "kapae", head: unseated, by, why: "wait for a reader" } : null),
       ready: async (record) => { readied.push([record.branch, record.head]); const title = benchTitleOf(record, record.branch); records.set(title, { ...records.get(title), ...record, title }); },
       lift: async (record) => { lifted.push(record.title); records.delete(record.title); },
     };

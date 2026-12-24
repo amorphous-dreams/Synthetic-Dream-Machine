@@ -31,8 +31,8 @@ const WHY: Record<FloorKeyRefusal, string> = {
 /**
  * THE HERM'S WIKI PERSISTS (the herm composition's writable top, residency-tiers#/clear-reads). The herm wiki's slot tiddlers
  * (`floor/slot/herm/<kind>`) name documents that rest CLEAR in the vessel replica: the one clear class the sprites write. A
- * herm derives no floor key, and it still stands them: `floor-unkeyed` gates every other floor tiddler, never these. A locked
- * hearth (`vessel-locked`) still holds them shut until its unlock, as it holds every floor tiddler.
+ * herm derives no floor key, and it still stands them: both refusals gate every other floor tiddler, never these: the herm wakes
+ * without a key, so a hearth still locked reads and writes them too (lar:///ha.ka.ba/memory/rulings/the-herm-wakes-without-a-key).
  */
 const HERM_SLOT_ROOT = floorSlotTitle("herm", "");
 const restsClear = (title: string): boolean => title.startsWith(HERM_SLOT_ROOT);
@@ -55,7 +55,7 @@ export function floorRefusalOf(message: string): FloorKeyRefusal | null {
 export interface FloorRegistry {
   /** The refusal this floor answers now, or null where its rest key stands. */
   refusal(): FloorKeyRefusal | null;
-  /** The refusal one tiddler answers now: the herm's clear tiddlers stand on a herm (`HERM_SLOT_ROOT`), every other tiddler as `refusal`. */
+  /** The refusal one tiddler answers now: the herm's clear tiddlers always stand (`HERM_SLOT_ROOT`), every other tiddler as `refusal`. */
   refusalFor(title: string): FloorKeyRefusal | null;
   /** The document url a floor tiddler names, or null where it names none. Refuses by name where the floor key does not stand. */
   get(title: string): Promise<string | null>;
@@ -77,7 +77,7 @@ const originFor = (tag: string): ChangeOrigin => ({ kind: "lares-verb", requestI
 export function floorRegistryOf(store: CompositeStore | (() => Promise<CompositeStore>), refusal: (() => FloorKeyRefusal | null) | undefined): FloorRegistry {
   const daemon = async (): Promise<CompositeStore> => typeof store === "function" ? store() : store;
   const read = (): FloorKeyRefusal | null => refusal ? refusal() : FLOOR_UNKEYED;
-  const readFor = (title: string): FloorKeyRefusal | null => { const refused = read(); return refused === FLOOR_UNKEYED && restsClear(title) ? null : refused; };
+  const readFor = (title: string): FloorKeyRefusal | null => restsClear(title) ? null : read();
   const open = (title?: string): void => { const refused = title === undefined ? read() : readFor(title); if (refused !== null) throw new FloorUnavailable(refused); };
   const tiddlerOf = (title: string): string => {
     if (!title.startsWith(FLOOR_REGISTRY_ROOT)) throw new TypeError(`floor-registry: ${JSON.stringify(title)} names no floor tiddler`);

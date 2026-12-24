@@ -29,6 +29,7 @@
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
+import { placelessTitle } from "@lararium/mesh/realm-prefix";
 import { NOTE_MAX, isRepoAddress, pointerOf, readStream, type Pointer } from "./breath-grammar.js";
 
 /** Where every stream's records stand: the stream class of the memory stage. */
@@ -118,8 +119,21 @@ export function chainOf(head: string, prevOf: (title: string) => string | null):
   return out;
 }
 
-/** True where an entry's `to` reaches the reader `me`: the Spirit or the branch it names, and no other. */
-export const addressedTo = (to: string | null, me: string): boolean => to !== null && to === me;
+/** A Spirit's shrine, where its msgs rest and under which each of its streams takes one more segment. */
+const SHRINE_PREFIX = "lar:///ha.ka.ba/shrine/spirit/";
+
+/**
+ * True where an entry's `to` reaches the reader `me`: the Spirit or the branch it names, the Spirit's shrine, or one stream under
+ * that shrine on any island (every stream of a Spirit writes the Spirit's one stream, so a letter to one arm reads in the pet's
+ * inbox), and no other.
+ */
+export const addressedTo = (to: string | null, me: string): boolean => {
+  if (to === null) return false;
+  if (to === me) return true;
+  const at = placelessTitle(to);
+  const shrine = `${SHRINE_PREFIX}${me}`;
+  return at === shrine || (at.startsWith(`${shrine}/`) && !at.slice(shrine.length + 1).includes("/"));
+};
 
 /** True where a stream writes as the reader `me`: the Spirit's one stream. */
 export const writesAs = (stream: string, me: string): boolean => stream === me;

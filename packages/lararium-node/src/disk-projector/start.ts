@@ -20,6 +20,9 @@ import { ownRecordMirrors, familyIndexMoved } from "./reconcile.js";
 import type { BagMirrorConfig } from "../bag-paths.js";
 import { wakeWaiters, reconcileWatched } from "./watches.js";
 
+/** A look the scan asks: the next start scans again, so a stop may let it go (`shedLooks`). A change heard is no look: it stays owed. */
+const LOOK = { repeats: true } as const;
+
 /**
  * Subscribe to TW5 wiki change events and begin projecting.
  *
@@ -98,7 +101,7 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
       const store = core.bagStore!(mirror.bagId)!;
       ownUnsubs.push(store.subscribe((change) => gate.mark(rootOf(change.title))));
       scans.push(store.listVisible().then((titles) => {
-        for (const title of titles) gate.mark(rootOf(title));
+        for (const title of titles) gate.mark(rootOf(title), LOOK);
       }));
     }
     // A KĀPAE STANDING IN A MIRROR'S BAG WRITES ITS SHADOW AS THE BAG IS HEARD. `listVisible` hides a tombstone, and a mirror root that
@@ -109,7 +112,7 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
       if (shadowed.has(mirror) || !store) continue;
       shadowed.add(mirror);
       if (typeof store.listTombstoned !== "function") continue;
-      for (const title of store.listTombstoned()) if (!isEffectRecordUri(title)) gate.mark(rootOf(title));
+      for (const title of store.listTombstoned()) if (!isEffectRecordUri(title)) gate.mark(rootOf(title), LOOK);
     }
     core.ownScan = Promise.all(scans).then(() => {});
   };
@@ -124,7 +127,7 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   for (const rootUri of roots) {
     const fields = wiki.getTiddler?.(rootUri)?.fields as Record<string, unknown> | undefined;
     const bagId = fields?.["$origin-bag"];
-    if (typeof bagId === "string" && core.mirrors.some((mirror) => mirror.bagId === bagId)) gate.mark(rootUri);
+    if (typeof bagId === "string" && core.mirrors.some((mirror) => mirror.bagId === bagId)) gate.mark(rootUri, LOOK);
   }
   // THE ORPHAN FLAGS RE-DERIVE AT BOOT. The flag lives in `$:/temp` and survives nothing, so each start reads
   // the view afresh: every root that holds orphans raises its flag and reconciles, and every orphan folder

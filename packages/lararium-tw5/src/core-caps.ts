@@ -71,7 +71,7 @@ export interface VesselOrchestration<TPool extends PrimaryMountPool> {
   /** Capability hook AFTER daemon VM lives (node: arm the inbound gate). */
   afterDaemon?:  (daemon: VesselDaemonVm, assembly: VesselCoreAssembly) => void;
   /** Build the island pool (platform: VesselIslandPool ↔ BrowserVesselIslandPool). */
-  makePool:     (daemon: VesselDaemonVm, assembly: VesselCoreAssembly) => TPool | Promise<TPool>;
+  makePool:     (assembly: VesselCoreAssembly) => TPool | Promise<TPool>;
   /** Capability hook AFTER `live` (browser: broadcast presence). */
   afterLive?:   (ctx: { pool: TPool; assembly: VesselCoreAssembly; wikiHandle: DocHandle<LarDoc> | null }) => void;
 }
@@ -83,16 +83,14 @@ export interface VesselCoreResult<TPool extends PrimaryMountPool> {
   daemon:        VesselDaemonVm;
   /** The wiki's canon document; null where a house canon wiki stands on the floor alone (`mountWikiSlot`). */
   wikiHandle:   DocHandle<LarDoc> | null;
-  draftHandle:  DocHandle<LarDoc>;
 }
 
-/** The wiki-slot layers the wiki cap exposes (the write + draft handles). */
+/** What the wiki cap exposes to the mount. */
 export interface WikiSlotComponent {
   /** The wiki's canon document; null where a house canon wiki stands on the floor alone (`mountWikiSlot`). */
   readonly wikiHandle:  DocHandle<LarDoc> | null;
   /** The address the slot bindings key on: the canon document's url, or the bag's floor address (`floorCanonAddress`). */
   readonly canonAddress: string;
-  readonly draftHandle: DocHandle<LarDoc>;
 }
 
 /** The cap-ids that name a core cap-module in a vessel's #has-cap-stack (shared by node + browser). */
@@ -175,37 +173,33 @@ export function wikiCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<T
       const presetWiki = (slot.wikiBagId === LARARIUM_DOC_URI ? assembly.larariumHandle : null) ?? undefined;
       let slotDocs: ReturnType<typeof resolveSlotDocs> | undefined;
       const resolveSlots = (canonAddress: string) => slotDocs ??= resolveSlotDocs(daemon.resolveBinding, { wikiSlug: slot.wikiSlug, wikiUrl: canonAddress });
-      const resolveDraft = async (canonAddress: string): Promise<string> => {
-        const { draftUrl } = await resolveSlots(canonAddress);
-        if (draftUrl === null) throw new Error(`the daemon named no draft layer for ${slot.wikiSlug}`);
-        return draftUrl;
-      };
+      const resolveDraft = async (canonAddress: string): Promise<string | null> => (await resolveSlots(canonAddress)).draftUrl;
       const resolveWorking = async (canonAddress: string): Promise<string | null> =>
         (await resolveSlots(canonAddress)).workingUrl;
       const resolveWriteSlot = async (canonAddress: string): Promise<"personal" | undefined> =>
         (await resolveSlots(canonAddress)).writeSlot;
-      const { wikiHandle, canonAddress, draftHandle } = await mountWikiSlot(o.keel, assembly.composite, slot, resolveDraft, resolveWorking, presetWiki, resolveWriteSlot);
+      const { wikiHandle, canonAddress } = await mountWikiSlot(o.keel, assembly.composite, slot, resolveDraft, resolveWorking, presetWiki, resolveWriteSlot);
       emit("wiki-ready");
       emit("vessel-ready");
-      return { wikiHandle, canonAddress, draftHandle };
+      return { wikiHandle, canonAddress };
     },
   };
 }
 
 /** pool — build the platform island pool (VesselIslandPool ↔ BrowserVesselIslandPool). Requires
- *  substrate + daemon (the pool drives the daemon-resolved bindings); OPTIONALLY routes the wiki slot.
+ *  substrate alone: THE HERM WAKES HERE, AHEAD OF THE DAEMON (lar:///ha.ka.ba/memory/rulings/the-herm-boots-first-in-every-vessel),
+ *  and the daemon joins the pool once it stands (`wireToPool`). OPTIONALLY routes the wiki slot.
  *  THE WIKI BODY BOOTS BESIDE THE DAEMON: the primary wiki island's manifest needs the slot bindings,
  *  which the daemon island answers only once its keyhive and the face's seat stand; the island's spawn, bundle
  *  and engine need none of them. So where a slot stands, the pool spawns that body here, while the
  *  daemon still boots, and the mount cap's manifest reaches a body already loaded. */
-export function poolCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<TPool>): CapModule {
+export function poolCap<TPool extends PrimaryMountPool>(o: Pick<VesselOrchestration<TPool>, "makePool">): CapModule {
   return {
-    id: CORE_CAP.pool, requires: [CORE_CAP.substrate, CORE_CAP.daemon], optional: [CORE_CAP.wikislot],
+    id: CORE_CAP.pool, requires: [CORE_CAP.substrate], optional: [CORE_CAP.wikislot],
     build: async (resolve): Promise<TPool> => {
       const assembly = resolve<VesselCoreAssembly>(CORE_CAP.substrate);
-      const daemon   = resolve<VesselDaemonVm>(CORE_CAP.daemon);
       const slot     = resolve<VesselWikiSlot | undefined>(CORE_CAP.wikislot);
-      const pool     = await o.makePool(daemon, assembly);
+      const pool     = await o.makePool(assembly);
       if (slot) pool.prewarmWiki?.(slot.activeWikiId);
       return pool;
     },
@@ -261,6 +255,7 @@ export async function composeCoreVessel<TPool extends PrimaryMountPool>(
   const vessel = await composeVessel([
     substrateCap(o.keel),
     wikiSlotCap(o),
+    poolCap(o),   // the herm stands before the daemon opens
     daemonCap({
       // The full vessel ALWAYS resolves the slot first (wikislot is in the stack) → bridge the
       // shared optional-slot daemon cap to this orchestration's required-slot openDaemon.
@@ -268,9 +263,6 @@ export async function composeCoreVessel<TPool extends PrimaryMountPool>(
       ...(o.wireVerbs   ? { wireVerbs:   o.wireVerbs   } : {}),
       ...(o.afterDaemon ? { afterDaemon: o.afterDaemon } : {}),
     }),
-    // The pool builds AHEAD of the wiki cap, whose binding ask waits on the daemon's seat reading: its body boots beside
-    // the daemon's (`poolCap`).
-    poolCap(o),
     wikiCap(o),
     mountCap(o),
     ...extraCaps, // the hearth caps above ride ON the floor every vessel stands; these add its role (carriage, WHO)
@@ -279,7 +271,7 @@ export async function composeCoreVessel<TPool extends PrimaryMountPool>(
   const assembly = vessel.get<VesselCoreAssembly>(CORE_CAP.substrate)!;
   const daemon   = vessel.get<VesselDaemonVm>(CORE_CAP.daemon)!;
   const pool     = vessel.get<TPool>(CORE_CAP.pool)!;
-  const { wikiHandle, draftHandle } = vessel.get<WikiSlotComponent>(CORE_CAP.wiki)!;
+  const { wikiHandle } = vessel.get<WikiSlotComponent>(CORE_CAP.wiki)!;
 
-  return { repo: assembly.repo, assembly, pool, daemon, wikiHandle, draftHandle };
+  return { repo: assembly.repo, assembly, pool, daemon, wikiHandle };
 }

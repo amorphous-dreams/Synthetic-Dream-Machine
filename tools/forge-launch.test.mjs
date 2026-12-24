@@ -411,15 +411,70 @@ test("a retry adopts its own half-made bench and finishes the provisioning", asy
   equal(ex("git", ["-C", again, "status", "--short"], { encoding: "utf8" }).includes(".forge-owner"), false);
 });
 
-test("a stream whose own commits build red wakes to cure them; a bench with no work of its own refuses", async (t) => {
-  const { provisionBench } = await import("./forge-launch.mjs");
+test("THE BUILD'S COLOUR NEVER REFUSES A WAKE: a red build wakes its body with the red's own words on the om; a failed install still refuses", async (t) => {
+  const { provisionBench, benchRed, answer: wake, answerFields } = await import("./forge-launch.mjs");
   const fx = await mirrorFixture(t, "own-red");
-  const red = { ...fx, provision: async () => { throw new Error("bench-build-failed: @lares/cli stood red: error TS2379"); } };
-  const bench = await provisionBench("bench/own", { ...fx, provision: async () => {} });
-  await rejects(provisionBench("bench/own", red), /TS2379/);
-  execFileSync("git", ["-C", bench, "-c", "user.email=test@example.invalid", "-c", "user.name=test", "commit", "--allow-empty", "-m", "work"]);
+  const words = "bench-build-failed: @lares/cli stood red: error TS2379";
+  const red = { ...fx, provision: async () => { throw new Error(words); } };
+  // A first wake on a red trunk, no commit of its own: the bench stands and the body wakes to the red.
+  const bench = await provisionBench("bench/own", red);
+  equal(benchRed(bench), words);
+  // A second wake takes the same bench: uncommitted work of its own stays under the next body's hand.
+  await writeFile(join(bench, "file"), "half a cure\n");
   equal(await provisionBench("bench/own", red), bench);
-  await rejects(provisionBench("bench/own", { ...fx, provision: async () => { throw new Error("bench-install-failed: the store lacks a package"); } }), /bench-install-failed/);
+  equal(readFileSync(join(bench, "file"), "utf8"), "half a cure\n");
+  // The om the forge answers carries the red's words, so the body reads them on its own stream.
+  const receipt = await wake({ ...ask, branch: "bench/own" }, async (_args, deps) => { deps.out(JSON.stringify({ ok: true, pid: 42 })); }, async () => ({ ok: true }), (branch) => provisionBench(branch, red), quiet);
+  equal(receipt.bench, bench);
+  ok(answerFields({ ask }, receipt).why.includes("TS2379"));
+  // A build that reads green again clears the words.
+  const green = async (b) => { await mkdir(join(b, "node_modules"), { recursive: true }); await writeFile(join(b, "node_modules", ".modules.yaml"), "x"); await mkdir(join(b, "packages", "lares-cli", "dist"), { recursive: true }); };
+  equal(await provisionBench("bench/own", { ...fx, provision: green }), bench);
+  equal(benchRed(bench), null);
+  await rejects(provisionBench("bench/other", { ...fx, provision: async () => { throw new Error("bench-install-failed: the store lacks a package"); } }), /bench-install-failed/);
+});
+
+test("A BEARING FINDS ITS BENCH BY THE NAME THE FORGE GAVE IT: a bench whose head detached wakes again with its work, and no second bench gets cut", async (t) => {
+  const { provisionBench } = await import("./forge-launch.mjs");
+  const fx = await mirrorFixture(t, "detached");
+  const built = async (b) => { await mkdir(join(b, "node_modules"), { recursive: true }); await writeFile(join(b, "node_modules", ".modules.yaml"), "x"); await mkdir(join(b, "packages", "lares-cli", "dist"), { recursive: true }); };
+  const bench = await provisionBench("bench/pet/head.comes.loose", { ...fx, provision: built });
+  execFileSync("git", ["-C", bench, "checkout", "-q", "--detach"]);
+  await writeFile(join(bench, "file"), "work no commit holds\n");
+  equal(await provisionBench("bench/pet/head.comes.loose", { ...fx, provision: built }), bench);
+  equal(readFileSync(join(bench, "file"), "utf8"), "work no commit holds\n");
+  // Another hand pushes newer work to the branch while the bench rests: the next wake takes it, and never over an unsaved file.
+  const origin = execFileSync("git", ["-C", bench, "remote", "get-url", "origin"], { encoding: "utf8" }).trim();
+  const git = (...args) => execFileSync("git", ["-C", bench, "-c", "user.email=test@example.invalid", "-c", "user.name=test", ...args], { encoding: "utf8" }).trim();
+  const pushed = async (name) => {
+    const blob = execFileSync("git", ["-C", bench, "hash-object", "-w", "--stdin"], { input: `newer ${name}\n`, encoding: "utf8" }).trim();
+    const kept = git("ls-tree", "HEAD").split("\n").filter((l) => !l.endsWith(`\t${name}`)).join("\n");
+    const tree = execFileSync("git", ["-C", bench, "mktree"], { input: `${kept}\n100644 blob ${blob}\t${name}\n`, encoding: "utf8" }).trim();
+    const commit = git("commit-tree", tree, "-p", "HEAD", "-m", `newer ${name}`);
+    git("push", "-q", origin, `${commit}:refs/heads/bench/pet/head.comes.loose`);
+    return commit;
+  };
+  const newer = await pushed("other");
+  equal(await provisionBench("bench/pet/head.comes.loose", { ...fx, provision: built }), bench);
+  equal(git("rev-parse", "HEAD"), newer);
+  await pushed("file");
+  equal(await provisionBench("bench/pet/head.comes.loose", { ...fx, provision: built }), bench);
+  equal(git("rev-parse", "HEAD"), newer);
+  equal(readFileSync(join(bench, "file"), "utf8"), "work no commit holds\n");
+});
+
+test("A BENCH WHOSE DIRECTORY LEFT HOLDS NO BRANCH: the next wake cuts a fresh bench on the same branch, its commits whole", async (t) => {
+  const { provisionBench } = await import("./forge-launch.mjs");
+  const fx = await mirrorFixture(t, "vanished");
+  const built = async (b) => { await mkdir(join(b, "node_modules"), { recursive: true }); await writeFile(join(b, "node_modules", ".modules.yaml"), "x"); await mkdir(join(b, "packages", "lares-cli", "dist"), { recursive: true }); };
+  const first = await provisionBench("bench/pet/dir.leaves.whole", { ...fx, provision: built });
+  execFileSync("git", ["-C", first, "-c", "user.email=test@example.invalid", "-c", "user.name=test", "commit", "-q", "--allow-empty", "-m", "work"]);
+  const head = execFileSync("git", ["-C", first, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  await rm(first, { recursive: true, force: true });
+  const second = await provisionBench("bench/pet/dir.leaves.whole", { ...fx, provision: built });
+  ok(second !== first);
+  equal(execFileSync("git", ["-C", second, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(), head);
+  equal(execFileSync("git", ["-C", second, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).trim(), "bench/pet/dir.leaves.whole");
 });
 
 test("a failed setup speaks its own words, the floor's record aside", async () => {

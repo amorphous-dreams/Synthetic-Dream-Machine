@@ -14,7 +14,8 @@
  *        announced as the vessel's own; the face writes it (`writeSlot` reads `working`, never `personal`)
  *   H2 — a face that could found a working layer founds none for the herm: the ledger stays empty, one working per place
  *   H3 — a seat's lift leaves the herm's working layer at the place
- *   H4 — a floor whose key stays shut stands no herm working layer, and a mint refuses by name with its cure
+ *   H4 — a floor whose key stays shut still stands the herm's working layer: the herm wakes without a key, and every other
+ *        wiki's floor layer waits for the unlock
  *   H5 — THE HERM'S WIKI PERSISTS (F4): a herm derives no floor key (`floor-unkeyed`) and still stands the herm wiki's
  *        working layer, the composition's writable top; it rests clear in the vessel replica (the one clear class sprites
  *        write); every other floor entry still refuses `floor-unkeyed`
@@ -122,13 +123,13 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     await h.done();
   });
 
-  test("RED H4 — a shut floor stands no herm working layer; a mint refuses by name and names the cure", async () => {
+  test("H4 — a shut floor still stands the herm's working layer, and keeps every other wiki's shut", async () => {
     const h = await house({ floorKey: VESSEL_LOCKED });
-    expect((await h.faced.bindings(h.fingerprint, h.trace, HERM)).workingUrl).toBeNull();
-    expect(await h.faced.writeSlot(HERM)).toBeNull();
-    await expect(h.faced.slotDoc(HERM, "working")).rejects.toMatchObject({ name: "WorkingSlotRefusal", reason: "herm-floor-shut" });
-    await expect(h.faced.slotDoc(HERM, "working")).rejects.toThrow(/lares wear/);
-    expect(ledgerWorkingLayers(h.ledger.doc()), "a shut floor founds no working layer in its stead").toEqual([]);
+    const at = await h.faceless.slotDoc(HERM, "working");
+    expect(at?.url).toBeTruthy();
+    expect(await h.faceless.writeSlot(HERM)).toBe("working");
+    expect((await h.faceless.bindings(h.fingerprint, h.trace, "garden")).workingUrl).toBeNull();
+    expect(ledgerWorkingLayers(h.ledger.doc()), "no realm founds for the herm").toEqual([]);
     await h.done();
   });
 

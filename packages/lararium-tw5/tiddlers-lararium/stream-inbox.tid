@@ -4,18 +4,19 @@ caption: inbox
 list-after: lar:///ha.ka.ba/lararium/tw5/stream/frontier
 type: text/vnd.tiddlywiki
 
-<!-- the inbox and compose (comms-ux-enacts landing 19). The reader names its stream once (its Spirit's pet, held at the config title
-     below); the inbox lists [lares.inbox[<reader>]], each entry with a reply that fires `msg` with `caused-by` naming the entry, so the
-     entry leaves the inbox when the reply lands (seen by direct naming in `caused-by`, msg-log). The compose form (to, about,
-     note) fires `msg` through <$action-call>. Drafts ride $:/state/lares/compose/… and never data; the answer lands at
+<!-- the inbox and compose. The reader names itself once, at the config title below: its Spirit's pet, or one stream's address
+     under that pet's shrine. The inbox lists [lares.owed[<reader>]]: the msgs the reader's shrine holds, in the one msg shape, that
+     no entry the reader wrote answers (shrine-hearing). Each msg carries a reply that fires `msg` back to its sender with `caused-by`
+     naming the msg, so it leaves the inbox when the reply lands. A reader that names a stream signs its reply `from` that stream.
+     The compose form (to, about, note) fires `msg` through <$action-call>. Drafts ride $:/state/lares/compose/… and never data; the answer lands at
      $:/state/lares/call/…. The view refreshes as records arrive over the mirror: TiddlyWiki re-renders on each change. -->
 \whitespace trim
-\procedure send(draft, cause:"")
+\procedure send(draft, cause:"", back:"")
 \whitespace trim
-<$let reader={{$:/config/lares/stream/reader}}>
+<$let reader={{$:/config/lares/stream/reader}} pet={{{ [<reader>removeprefix[lar:///ha.ka.ba/shrine/spirit/]split[/]first[]] :else[<reader>] }}} from={{{ [<reader>prefix[lar:///ha.ka.ba/shrine/spirit/]] }}}>
 <$list filter="[<draft>get[note]!is[blank]]" variable="note" emptyMessage="<$button class='lar-lares-call' disabled='yes'>send</$button>">
 <$button class="lar-lares-call" data-send=<<draft>>>
-<$action-call $word="msg" $result={{{ [<draft>addprefix[$:/state/lares/call/]] }}} stream=<<reader>> note=<<note>> to={{{ [<draft>get[to]] }}} about={{{ [<draft>get[about]] }}} caused-by=<<cause>>/>
+<$action-call $word="msg" $result={{{ [<draft>addprefix[$:/state/lares/call/]] }}} stream=<<pet>> from=<<from>> note=<<note>> to={{{ [<draft>get[to]] :else[<back>] }}} about={{{ [<draft>get[about]] }}} caused-by=<<cause>>/>
 <$action-deletetiddler $tiddler=<<draft>>/>
 send
 </$button>
@@ -24,21 +25,21 @@ send
 \end
 
 <div class="lar-stream-inbox">
-<p class="lar-stream-reader">reading as&#32;<$edit-text tiddler="$:/config/lares/stream/reader" tag="input" placeholder="pet" default=""/></p>
+<p class="lar-stream-reader">reading as&#32;<$edit-text tiddler="$:/config/lares/stream/reader" tag="input" placeholder="pet, or a stream's address" default=""/></p>
 <$let reader={{$:/config/lares/stream/reader}}>
-<$list filter="[<reader>!is[blank]]" variable="_" emptyMessage="<p class='lar-stream-empty'>name your stream (its Spirit's pet) to read its inbox</p>">
-<$list filter="[lares.inbox<reader>]" variable="entry" emptyMessage="<p class='lar-stream-empty'>the inbox reads empty</p>">
+<$list filter="[<reader>!is[blank]]" variable="_" emptyMessage="<p class='lar-stream-empty'>name yourself (a pet, or a stream's address) to read its inbox</p>">
+<$list filter="[lares.owed<reader>]" variable="entry" emptyMessage="<p class='lar-stream-empty'>the inbox reads empty</p>">
 <$let draft={{{ [<entry>addprefix[$:/state/lares/compose/reply/]] }}}>
 <div class="lar-stream-entry">
-<p><$link to=<<entry>>><$text text={{{ [<entry>get[note]] }}}/></$link>&#32;<span class="lar-stream-from">from&#32;<code><$text text={{{ [<entry>get[stream]] }}}/></code></span></p>
-<p class="lar-stream-reply"><$edit-text tiddler=<<draft>> field="note" tag="input" placeholder="reply"/>&#32;<$transclude $variable="send" draft=<<draft>> cause=<<entry>>/></p>
+<p><$link to=<<entry>>><$text text={{{ [<entry>get[note]] }}}/></$link>&#32;<span class="lar-stream-from">from&#32;<code><$text text={{{ [<entry>get[msg-from]] }}}/></code></span></p>
+<p class="lar-stream-reply"><$edit-text tiddler=<<draft>> field="note" tag="input" placeholder="reply"/>&#32;<$transclude $variable="send" draft=<<draft>> cause=<<entry>> back={{{ [<entry>get[msg-from]] }}}/></p>
 </div>
 </$let>
 </$list>
 <div class="lar-stream-compose">
 <p><$edit-text tiddler="$:/state/lares/compose/new" field="to" tag="input" placeholder="to (a pet)"/>&#32;<$edit-text tiddler="$:/state/lares/compose/new" field="about" tag="input" placeholder="about (a title)"/></p>
 <p><$edit-text tiddler="$:/state/lares/compose/new" field="note" tag="input" placeholder="words"/>&#32;<$transclude $variable="send" draft="$:/state/lares/compose/new"/></p>
-<$list filter="[[$:/state/lares/call/$:/state/lares/compose/new]is[tiddler]]" variable="_"><p class={{{ [[$:/state/lares/call/$:/state/lares/compose/new]get[band]addprefix[lar-call-card lar-call-band-]] }}}><$text text={{{ [[$:/state/lares/call/$:/state/lares/compose/new]get[band]] }}}/>&#32;<$text text={{{ [[$:/state/lares/call/$:/state/lares/compose/new]get[refused]] }}}/></p></$list>
+<$transclude $variable="lares-call-card" result="$:/state/lares/call/$:/state/lares/compose/new"/>
 </div>
 </$list>
 </$let>

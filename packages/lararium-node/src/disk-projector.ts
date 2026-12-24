@@ -418,6 +418,9 @@ export class LarDiskProjector {
     return this.failedRoots.size;
   }
 
+  /** A stop lets go of the looks the next start makes again (`start`'s scan); every change this life heard stays owed. */
+  shedLooks(): number { return this.gate?.shed() ?? 0; }
+
   /** WHAT THE PROJECTOR HAS NOT SETTLED, read and never moved (`watches.ts`). */
   unsettled(): { readonly pending: ReadonlyArray<{ readonly uri: string; readonly bagId: string | null }>; readonly failed: ReadonlyArray<{ readonly uri: string; readonly bagId: string | null }> } {
     return watches.unsettled(core(this));

@@ -224,7 +224,7 @@ export interface ShoreFlush {
  * each still owed reads `unwritten`, with why. Entries ride at most a page each (the outcome's entry cap), and the counts name
  * every entry.
  */
-export async function shoreFlush(projector: LarDiskProjector, opts: { readonly signal?: AbortSignal; readonly holds?: ShoreHolds } = {}): Promise<ShoreFlush> {
+export async function shoreFlush(projector: LarDiskProjector, opts: { readonly signal?: AbortSignal; readonly holds?: ShoreHolds; readonly leaving?: boolean } = {}): Promise<ShoreFlush> {
   const { signal } = opts;
   let told = signal?.aborted === true;
   let cancel: (() => void) | undefined;
@@ -237,6 +237,9 @@ export async function shoreFlush(projector: LarDiskProjector, opts: { readonly s
   // until the view landed it (`headsArrived`); a drain that ran at once read an empty queue while those records still
   // crossed. The caller's abort ends this wait too.
   if (opts.holds !== undefined && opts.holds.size > 0 && !told) await Promise.race([projector.headsArrived(opts.holds), aborted]);
+  // A STOP DRAINS WHAT THIS LIFE CHANGED. Each start looks at every carrier beside its file, so the looks still waiting come again.
+  const looksLeft = opts.leaving === true ? projector.shedLooks() : 0;
+  if (looksLeft > 0) console.log(`[shore] flush: ${looksLeft} look(s) left for the next start`);
   const owedBefore = projector.unsettled();
   const writesBefore = projector.fileWrites();
   projector.retryFailed();
@@ -330,12 +333,16 @@ export interface ShoreFlushReading {
  * the refusal its ask road names (its exit, fault, teardown or a fallen engine); an island still working keeps the flush
  * waiting. Nothing here throws.
  */
-export async function flushEveryShore(asks: readonly ShoreIslandAsk[]): Promise<ShoreFlushReading> {
+export async function flushEveryShore(asks: readonly ShoreIslandAsk[], say: (line: string) => void = console.log): Promise<ShoreFlushReading> {
+  // THE SPANS ONLY WITNESS: an ask waits in its island's own line, so a flush that writes nothing still costs two waits there.
+  const began = performance.now();
+  const since = (): string => `${Math.round(performance.now() - began)}ms`;
   // THE HEADS EVERY WRITING ISLAND HOLDS NOW, read before any island drains: a record one island's engine landed reaches the
   // island that projects it only by sync, so each flush waits until its view landed these. An island whose read refuses or
   // throws names no heads, and its own flush part names it.
   const heads = await Promise.all(asks.map(({ heads: read }) => (read ? read().catch(() => null) : Promise.resolve(null))));
   const holds = foldShoreHeads(heads);
+  say(`[shore] flush: every island named its heads by ${since()}`);
   const one = async ({ island, ask }: ShoreIslandAsk): Promise<ShoreFlushIsland | null> => {
     try {
       const answer = await ask(holds);
@@ -347,6 +354,7 @@ export async function flushEveryShore(asks: readonly ShoreIslandAsk[]): Promise<
       if (!Array.isArray(o["written"]) || !Array.isArray(o["unwritten"]) || typeof o["fileWrites"] !== "number") {
         return { island, answered: false, why: "the island answered no flush (a vessel older than this op)" };
       }
+      say(`[shore] flush: ${island} answered by ${since()}, ${o["fileWrites"]} file(s) written`);
       return {
         island, answered: true,
         written: o["written"] as ShoreFlush["written"], writtenCount: Number(o["writtenCount"] ?? (o["written"] as unknown[]).length),
@@ -676,7 +684,7 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
   if (op === "flush") {
     const holds = shoreHoldsOf(args["holds"]);
     if (holds === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "flush names the heads it waits for by document (`holds`: `{ <document id>: [[head, ...], ...] }`), or none" };
-    return { ok: true, op, ...(await shoreFlush(projector, { ...(signal ? { signal } : {}), holds })) };
+    return { ok: true, op, ...(await shoreFlush(projector, { ...(signal ? { signal } : {}), holds, leaving: args["leaving"] === true })) };
   }
   if (op === "heads") {
     // THE HEADS THIS ISLAND'S REPLICA HOLDS, by document: a vessel's flush reads them from each island before any drains.

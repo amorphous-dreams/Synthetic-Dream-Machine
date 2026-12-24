@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { ahoHost, poured, type AhoHost } from "../src/mcp-aho.js";
+import { ewerBeside } from "../src/mcp-ewer.js";
 import { listOutbox, type OutboxEntry } from "../src/outbox.js";
 import { seatHouseAsk } from "../src/house-door.js";
 
@@ -473,6 +474,33 @@ describe("`lares mcp aho` as a process", () => {
     } finally {
       if (proc.exitCode === null) proc.kill("SIGKILL");
     }
+  });
+
+  it("an ewer that falls rises once by its own end; a second fall waits for the next surface", async () => {
+    const bin = join(dir, "ewer.mjs"), stood = join(dir, "stood");
+    writeFileSync(bin, `import { appendFileSync } from "node:fs"; appendFileSync(${JSON.stringify(stood)}, process.pid + "\\n"); console.log("standing"); process.stdin.resume();`);
+    const pids = (): number[] => existsSync(stood) ? readFileSync(stood, "utf8").trim().split("\n").map(Number) : [];
+    const fall = async (): Promise<void> => {
+      const last = pids().at(-1)!;
+      // The seat counts a body as standing once it read its word, a breath after the word was written.
+      await new Promise((r) => setTimeout(r, 200));
+      process.kill(last, "SIGKILL");
+      await until(() => !alive(last));
+    };
+    const ewer = ewerBeside({ bin, body: 1 });
+    try {
+      ewer.renew();
+      await until(() => pids().length === 1);
+      await fall();
+      await until(() => pids().length === 2);
+      await fall();
+      await new Promise((r) => setTimeout(r, 400));
+      expect(pids()).toHaveLength(2);
+      ewer.renew();
+      await until(() => pids().length === 3);
+    } finally { ewer.close(); }
+    await until(() => !alive(pids()[2]!));
+    expect(pids()).toHaveLength(3);
   });
 
   it("a seat named no child refuses by usage and exits 2", async () => {

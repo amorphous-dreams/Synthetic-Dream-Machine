@@ -7,7 +7,6 @@
  * registers five `tiddlerfield` modules (`boot/boot.js`), and their `parse` names four forms:
  *   - INSTANT     `created`, `modified`: `parseDate` holds a `Date`;
  *   - MEMBERS     `tags`, `list`: `parseStringArray` holds a `string[]`;
- *   - CHARACTERS  the `text` of a record holding `draft.of` (`tiddler.isDraft()`): a form no module carries;
  *   - STRUCTURE   the `text` of a tiddler whose `type` TW5 reads as data (`application/json`, a dictionary): a list or a
  *                 map (`field-form-structure.ts`);
  *   - REGISTER    every other field (`color`'s module parses nothing): a string, last writer wins at the field.
@@ -24,8 +23,8 @@
 import { isContainer, renderStructure, structureKind, structureText } from "./field-form-structure.js";
 export { STRUCTURE_TYPES, isContainer, parseStructure, renderStructure, structureKind, structureText } from "./field-form-structure.js";
 
-/** The five forms a field rests in. */
-export type FieldForm = "register" | "instant" | "members" | "characters" | "structure";
+/** The four forms a field rests in. */
+export type FieldForm = "register" | "instant" | "members" | "structure";
 
 /**
  * The stamp set: the fields TW5's `getModificationFields` (`modified`, `modifier`) and `getCreationFields` (`created`,
@@ -71,12 +70,12 @@ export function formsOfModules(modules: Readonly<Record<string, FieldModule>>): 
 }
 
 /**
- * The form `name` rests in on a record holding `fields`: the draft's `text` takes characters (`tiddler.isDraft()`: the record
- * holds `draft.of`), the `text` of a tiddler whose `type` TW5 reads as data (`application/json`, a dictionary) takes
- * structure, every other field the form its module declares, a register where none does.
+ * The form `name` rests in on a record holding `fields`: a draft's `text` (`tiddler.isDraft()`: the record holds
+ * `draft.of`) rests whole as a register whatever its `type`, since a half-typed structure parses as none; the `text` of a
+ * tiddler whose `type` TW5 reads as data (`application/json`, a dictionary) takes structure; every other field the form its module declares, a register where none does.
  */
 export function formOf(fields: { readonly [field: string]: unknown } | null | undefined, name: string, forms: Readonly<Record<string, FieldForm>> = BOOT_FIELD_FORMS): FieldForm {
-  if (name === "text" && fields != null && Object.prototype.hasOwnProperty.call(fields, "draft.of")) return "characters";
+  if (name === "text" && fields != null && Object.prototype.hasOwnProperty.call(fields, "draft.of")) return "register";
   if (name === "text" && structureKind(fields) !== undefined) return "structure";
   return Object.prototype.hasOwnProperty.call(forms, name) ? forms[name]! : "register";
 }

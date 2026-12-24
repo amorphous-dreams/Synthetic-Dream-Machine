@@ -93,8 +93,8 @@ describe.skipIf(gaps.length > 0)("★ RECIPE PARITY — one meme, two doors, one
   }, 90_000);
 
   test("a put that speaks recipe= lands nothing and prints the whole call back; run as printed, it lands the words it carried", async () => {
-    // A founded house reads its cards off the floor its genesis cut, which trails the checkout; this seats the checkout's own card above it.
-    const card = await lar.cli(["put", "title=lar:///engine.record.puts", `file=${join(REPO_ROOT, "bags/lararium/engine.record.puts.mem")}`, "json=true"]);
+    // Commands come from the herm, whose founded floor trails the checkout; this seats the checkout's own card there.
+    const card = await lar.cli(["put", "title=herm:lar:///engine.record.puts", `file=${join(REPO_ROOT, "bags/lararium/engine.record.puts.mem")}`, "json=true"]);
     expect(card.json?.["ok"], said(card)).toBe(true);
     const words = `it's "kept"\n\`\`\`\n$HOME\n\`\`\`\n${"a long line of words\n".repeat(1500)}`;
     const file = join(scratch, "kept.txt");

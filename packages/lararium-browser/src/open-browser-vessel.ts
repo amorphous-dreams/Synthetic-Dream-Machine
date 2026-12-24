@@ -34,7 +34,7 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { facelessWikiWaits, FLOOR_WIKI, type FloorWikiRefusal } from "@lararium/mesh/catalog-view";
 import { bindSecretHomeRest, SecretHomeUnavailable, type SecretHome } from "@lararium/mesh/secret-home";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
-import { DAEMON_SLOT_PREFIX, type LitDeviceFaces } from "@lararium/mesh/device-daemon-docs";
+import { DAEMON_SLOT_PREFIX, floorSlotTitle, type LitDeviceFaces } from "@lararium/mesh/device-daemon-docs";
 import { selvesRecordBagOf } from "@lararium/mesh/persona-planes";
 import { fateStorage, memoryStorage } from "@lararium/mesh/fate-storage";
 import { openBrowserSecretHome, standBrowserSecretHome } from "./browser-secret-home.js";
@@ -1731,6 +1731,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   let wikiActivation!: WikiActivationCap;     // set in makePool — activation-on-reference cap (minimal grant)
   let daemonHolder!: DaemonVmHolder;
   let daemon!:     DaemonVmCore;      // set in openDaemon
+  let standDaemon: () => void = () => {};
+  const daemonStood = new Promise<void>((resolve) => { standDaemon = resolve; });   // the pool stands first; the daemon joins it here
   /** The booted face's atom key, public: the provider door drops that face's provider by it. */
   let bootedAtomKey: string | null = null;
   /** The lit set (B2a, `browser-face-lives`), seated once the daemon island stands under a worn face. */
@@ -2300,20 +2302,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(wornEdge ? { deviceEdge: wornEdge } : {}),
       };
       wornAtomSeed?.fill(0);   // the manifest carries the seed's hex; the byte copy leaves this closure
-      const board = publicationHandle ??= await materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication");
-      recipePlugins = async (recipe) => {
-        const floorCid = await vesselMountFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc()));
-        // The daemon's mount settles the engine this boot serves before the blob map reads (`engine-serving`).
-        if (recipe.wikiSlug === "daemon") await serving.settle(assembly.coreHash, floorCid);
-        return resolveBrowserIslandPluginCids({
-          floorCid,
-          islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
-          recipe,
-          lookup: browserOfferingLookup(board.doc()),
-          promoted: (slug) => promoteWiringRef ? promoteWiringRef.boot.promotedFor(slug) : Promise.resolve([]),
-          onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
-        });
-      };
       const resolveDaemonPlugins = async () => {
         const verdict = await recipePlugins({ wikiSlug: "daemon" });
         if (!verdict.ok) throw new Error(`[openBrowserVessel] the daemon island's plugin resolution refused: ${verdict.error}`);
@@ -2882,6 +2870,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     },
 
     afterDaemon: (_a, assembly) => {
+      standDaemon();
       // THE LIT SET HOLDS WHAT IT NEEDS WARM: the system bags and the lit face's own planes stay warm because a face stands
       // lit, and the hold ends at the face's lock (`lockThenDrop`). The anon floor stands no face, so it holds none.
       if (litDeviceGroup !== null) {
@@ -2896,7 +2885,22 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // NB: no inbound WS gate — a browser cannot listen on a socket (substrate floor).
     },
 
-    makePool: (_a, assembly) => {
+    makePool: async (assembly) => {
+      const board = publicationHandle ??= await materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication");
+      const floorOf = (slug: string) => vesselMountFloorCid(floorArgsFor(slug, () => assembly.islandHandle.doc()));
+      // The engine this boot serves settles under the daemon's floor before any island boots (`engine-serving`).
+      await serving.settle(assembly.coreHash, await floorOf("daemon"));
+      recipePlugins = async (recipe) => {
+        const floorCid = await floorOf(recipe.wikiSlug);
+        return resolveBrowserIslandPluginCids({
+          floorCid,
+          islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
+          recipe,
+          lookup: browserOfferingLookup(board.doc()),
+          promoted: (slug) => promoteWiringRef ? promoteWiringRef.boot.promotedFor(slug) : Promise.resolve([]),
+          onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
+        });
+      };
       // R4 — TWO WIKIS IN ONE VESSEL: each mount resolves its OWN recipe's plugin-offerings
       // through the selector + OPFS CAS (`resolveBrowserIslandPluginCids`), never one vessel-wide
       // floor. The Crossroads board materializes once (lazily,
@@ -2966,9 +2970,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // that same bare slug — never `${hostId}:${wikiSlug}`, which would fork the keyspace and
       // lose every alert. Browser resolves within its minimal grant exactly like node.
       wikiActivation = residencyWiring.wireToPool({
-        daemon,
+        daemon:        daemonStood.then(() => daemon),
+        hermWorking:   async () => {
+          const place = await repo.find<LarDoc>((bootstrap?.floor?.daemonUrl ?? social.daemonUrl) as AutomergeUrl);
+          return tiddlerText(ownEntry(place.doc()?.tiddlers, floorSlotTitle(HERM_WIKI_SLUG, "working"))) ?? null;
+        },
         pool:          vmManager,
-        onDaemonRestarted: (fn) => daemonHolder.onRestarted(fn),
+        onDaemonRestarted: (fn) => { void daemonStood.then(() => { daemonHolder.onRestarted(fn); }); },
         coreHash:      serving.coreHash(assembly.coreHash),
         islandUrl:     assembly.islandHandle.url,
         catalogHandle: assembly.catalogHandle,
@@ -2976,6 +2984,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // The daemon inherits the render cap (dormant-mounted at boot). Forward its frames into the SAME
       // #projection sink the pool wikis use — gated on the active-surface pointer, so a summoned daemon paints
       // and otherwise its frames drop. One sink, the daemon a peer surface among the wikis (KA·BA braid).
+      void daemonStood.then(() => {
       daemon.onFrame((raw) => {
         if (activeSurfaceId !== DAEMON_SURFACE_ID) return;
         const frame = readLarFrame(raw);
@@ -2984,6 +2993,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       daemon.onControlResult((raw) => {
         const result = readLarControlResult(raw);
         if (result) onControlResult?.(DAEMON_SURFACE_ID, result);
+      });
       });
       // A wiki made or retired moves the catalog: the switcher hears the new names, and nothing else a catalog write carries.
       let named = wikisNamed().join(" ");
@@ -2997,7 +3007,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // machinery's own invocation/outcome writes never set — so re-forwarding cannot loop.
       // Summon args ride the structured `verb-args` payload, not the URI (bearing-only).
       const DAEMON_SURFACE_VERBS_LIVE = true;   // #48 loop-safe dispatch — live
-      if (DAEMON_SURFACE_VERBS_LIVE) {
+      if (DAEMON_SURFACE_VERBS_LIVE) void daemonStood.then(() => {
         daemon.onVerbEvent((e) => {
           // A HAND ACT NEVER RIDES A BARE GESTURE: the glass's hand road asks the person's password first (`glassHand`).
           const act = handActOf(e.verb, e.args);
@@ -3022,9 +3032,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             });
           } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a daemon surface verb dropped: the island restarts"); }
         });
-      }
-      const stopPromoteWatch = promoteWiringRef?.watch();
-      if (stopPromoteWatch) held.stood.push({ what: "the promote watcher", down: stopPromoteWatch });
+        const stopPromoteWatch = promoteWiringRef?.watch();
+        if (stopPromoteWatch) held.stood.push({ what: "the promote watcher", down: stopPromoteWatch });
+      });
       if (opts.pageLife) {
         const stopPageDrains = opts.pageLife(() => vmManager.requestWikiDrains());
         held.stood.push({ what: "page drain signals", down: stopPageDrains });

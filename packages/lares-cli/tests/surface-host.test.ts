@@ -14,7 +14,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { ensureRealmLabel, faceRoot, syncedTreeDir, syncedTreeKey, SyncedTree, writeFaceLabel } from "@lararium/node";
-import { cmdSurface, liveSurfaceDoors, surfaceHouse, vesselSpelling, type SurfaceDoors } from "../src/commands/surface.js";
+import { cmdSurface, liveSurfaceDoors, vesselSpelling, type SurfaceDoors } from "../src/commands/surface.js";
+import { surfaceHouse } from "../src/commands/surface-check.js";
 import { commandScope, decideRoute } from "../src/host-bridge.js";
 import { git, openSurfaceRig, plant, surfaceArgs, type SurfaceRig } from "./support/surface-rig.js";
 

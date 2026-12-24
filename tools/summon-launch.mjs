@@ -202,11 +202,13 @@ export const EWER_SETTINGS = { hooks: { PostToolUse: hearing(), UserPromptSubmit
 
 /**
  * THE LANAI LAUNCH (a reader or surveyor wakes at place=lanai with no bench): each harness starts with BOTH of Iris's hands, the lares
- * door and a shell that reaches `lares`, and no file tool. The room's harness home stands fresh per stream, so no tunnel reaches it:
+ * door and a shell that reaches `lares`. The room's harness home stands fresh per stream, so no tunnel reaches it:
  * the argv carries both hands itself.
  *   claude-cli   `--strict-mcp-config --mcp-config <lares only> --tools "Bash,WebSearch,WebFetch"` (`--tools` names built-ins alone and
  *                never drops an MCP tool), the door, `Bash(lares:*)` and the two web tools allowed, `--permission-mode dontAsk` so any
- *                other call (another command included) refuses rather than waits on an ask no one answers
+ *                other call (another command included) refuses rather than waits on an ask no one answers. Where the porch names
+ *                its checkout (`reads`), the body reads it (`--add-dir`, Read, Grep, Glob) and writes no file; its room's `home/`,
+ *                where the harness's login rests, refuses every read
  *   codex-cli    `--search` (live web search, a window onto the sea; Codex takes it before `exec` alone), its shell standing, apps
  *                and plugins disabled, no hook in a porch room's home (its card rides the turn; a forge body's bound `~/.codex` holds
  *                what `lares home tend` seats), the lares server by `-c mcp_servers.lares.*` with its tools approved and started with
@@ -217,7 +219,7 @@ export const EWER_SETTINGS = { hooks: { PostToolUse: hearing(), UserPromptSubmit
  * Each takes the seed in its system slot (Copilot has none, so the seed leads its prompt).
  */
 const DOORS_ONLY = {
-  "claude-cli": (_turn, model) => ["-p", "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", "Bash,WebSearch,WebFetch", "--allowedTools", "mcp__lares", CLAUDE_LARES_SHELL, "WebSearch", "WebFetch", "--permission-mode", "dontAsk", "--settings", JSON.stringify(EWER_SETTINGS), ...(model ? ["--model", model] : [])],
+  "claude-cli": (_turn, model, reads) => ["-p", "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", JSON.stringify(LARES_ONLY), "--tools", `Bash,WebSearch,WebFetch${reads ? ",Read,Grep,Glob" : ""}`, ...(reads ? ["--add-dir", reads, "--disallowedTools", "Read(./home/**)"] : []), "--allowedTools", "mcp__lares", CLAUDE_LARES_SHELL, "WebSearch", "WebFetch", "--permission-mode", "dontAsk", "--settings", JSON.stringify(EWER_SETTINGS), ...(model ? ["--model", model] : [])],
   "codex-cli": (_turn, model) => ["--search", "exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--disable", "apps", "--disable", "plugins", ...CODEX_LARES_DOOR, "--skip-git-repo-check", "-s", "read-only", "-"],
   "copilot-cli": (prompt, model) => ["-p", prompt, ...(model ? ["--model", model] : []), "--no-ask-user", "--no-auto-update", "--disable-builtin-mcps", "--additional-mcp-config", JSON.stringify(LARES_ONLY), "--available-tools", "lares", "bash", "read_bash", "stop_bash", "--allow-tool", "lares", COPILOT_LARES_SHELL],
 };
@@ -278,7 +280,7 @@ export const codexTrustOf = (cwd) => `projects={${JSON.stringify(cwd)}={trust_le
 export const BODY_NICE = constants.priority.PRIORITY_BELOW_NORMAL;
 
 /** The command a launch runs, checked: a cap this table names, the one line, a model slug; `cwd` names the bench a Codex body trusts. */
-export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breath = null, cwd = null, card = null }) {
+export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breath = null, cwd = null, card = null, reads = null }) {
   if (breath !== null && !STREAM_ADDRESS.test(breath)) throw new LaunchRefused("launch-breath-malformed", "launch-breath-malformed: breath names the stream the body serves, absolute where it crosses (lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream>); nothing started.");
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
   if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: cap=${Object.keys(LAUNCH_CAPS)[0]}`);
@@ -291,7 +293,7 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the line names the work and its om renders the card every seat reads; a forge
   // body hears its words before the line, Claude and Codex alike.
   const turn = `${cap === "copilot-cli" ? `${seed}\n\n` : ""}${turnOf(cap, prompt, carded ? card : null)}`;
-  const argv = doorsOnly ? DOORS_ONLY[cap](turn, model) : held.argv(model);
+  const argv = doorsOnly ? DOORS_ONLY[cap](turn, model, reads) : held.argv(model);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", wakeSeedOf(cap, seed, prompt, carded)] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `developer_instructions=${JSON.stringify(wakeSeedOf(cap, seed, prompt, carded))}`, ...(doorsOnly || cwd === null ? [] : ["-c", codexTrustOf(cwd)]));
   // Copilot reads its opening turn from `-p` alone; the others read it from stdin (body-wake `turnFd`).

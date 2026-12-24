@@ -751,16 +751,22 @@ describe("the stand's shed — loss-free: a replica blob leaves only where git r
     writeCasEntriesFs([named, genesisBody, pinned, stale, fresh], casDir);
     const inGit = new Set([named.cid, genesisBody.cid, pinned.cid, stale.cid, fresh.cid]);
     const lines: string[] = [];
+    let live: () => void = () => {};
+    const after = new Promise<void>((resolve) => { live = resolve; });
     const sweep = installCasSweep({ onRealmChange: () => () => {},
       registry: fakeRegistry(), casDir,
-      references: async () => [pointer("bag", "Named", named.cid)],
+      references: async () => { lines.push("reads"); return [pointer("bag", "Named", named.cid)]; },
       protect: new Set([genesisBody.cid]),
       pins: () => [{ cid: pinned.cid, tier: "veil", holder: "operator" }],
       currentLife: () => LIFE, realmClock: () => null,
       log: (line) => lines.push(line),
-      stand: { rested: new Set([named.cid, genesisBody.cid, pinned.cid, stale.cid]), rederives: (cid) => inGit.has(cid) },
+      stand: { rested: new Set([named.cid, genesisBody.cid, pinned.cid, stale.cid]), rederives: (cid) => inGit.has(cid), after },
     });
     try {
+      // The house answers before it cleans: until it stands live, the shed reads nothing and takes nothing.
+      await new Promise((resolve) => { setImmediate(resolve); });
+      expect(lines).toEqual([]);
+      live();
       await sweep.settled();
       expect(listCasBlobs(casDir).map((b) => b.cid).sort()).toEqual([named.cid, genesisBody.cid, pinned.cid, fresh.cid].sort());
       expect(lines.filter((l) => l.startsWith("[cas-sweep] the stand shed"))).toEqual([expect.stringMatching(/^\[cas-sweep\] the stand shed 1 blob\(s\) git re-derives and no live record names \(\d+ bytes freed\) · 0 unnamed/)]);

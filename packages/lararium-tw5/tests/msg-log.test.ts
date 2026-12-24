@@ -112,6 +112,22 @@ describe("the log graph", () => {
     expect(addressedTo("lares-alpha#3", "lares-alpha")).toBe(false);
   });
 
+  test("RED: a pet's inbox holds a letter sent to its shrine or to one of its streams, on any island, and no other pet's", () => {
+    const shrine = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
+    const toStream = entry("s", "tern", { to: `${shrine}/sea-glass.refines.the-house` });
+    const toShrine = entry("h", "tern", { to: shrine });
+    const placed = entry("p", "tern", { to: "lar://forge/ha.ka.ba/shrine/spirit/lares-alpha/house.forges.forgetting" });
+    const other = entry("o", "tern", { to: "lar:///ha.ka.ba/shrine/spirit/lares-alpha-two/a.b.c" });
+    const deeper = entry("d", "tern", { to: `${shrine}/a.b.c/ah/12345678` });
+    const all = [toStream, toShrine, placed, other, deeper];
+    expect(inboxOf(all, all, "lares-alpha")).toEqual(["h", "p", "s"]);
+    // A reply from the pet's one stream names the letter, and it leaves the inbox as a bare-pet letter does.
+    const reply = entry("r", "lares-alpha", { causedBy: ["s"] });
+    expect(inboxOf(all, [...all, reply], "lares-alpha")).toEqual(["h", "p"]);
+    // The other way stays closed: a stream address reads no bare-pet letter as its own.
+    expect(addressedTo("lares-alpha", `${shrine}/sea-glass.refines.the-house`)).toBe(false);
+  });
+
   test("a repository branch reads as an address; its inbox holds the heads no entry of any stream names in caused-by (talos-gates)", () => {
     const repo = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
     expect(isAddress(repo)).toBe(true);

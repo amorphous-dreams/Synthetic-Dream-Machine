@@ -187,9 +187,9 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
   }, 120_000);
 
   test("a put and a get that speak `recipe` through the seat refuse with the whole call as an address, and the put as printed lands its words", async () => {
-    // The floor a genesis cuts trails the checkout, so the checkout's own two cards seat above it.
+    // Commands come from the herm, whose founded floor trails the checkout; the checkout's own two cards seat there.
     for (const card of ["engine.record.puts", "engine.record.reads"]) {
-      const seated = await lar.cli(["put", `title=lar:///${card}`, `file=${join(REPO_ROOT, `bags/lararium/${card}.mem`)}`, "json=true"]);
+      const seated = await lar.cli(["put", `title=herm:lar:///${card}`, `file=${join(REPO_ROOT, `bags/lararium/${card}.mem`)}`, "json=true"]);
       expect(seated.code, seated.stderr).toBe(0);
     }
     const words = "it's \"kept\"\n`whole`\n";

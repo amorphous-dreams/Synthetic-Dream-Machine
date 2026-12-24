@@ -84,10 +84,10 @@ async function scratchHouse(seat: Seat, reply: ((n: number, line: Record<string,
 }
 
 /** Run the committed bin on `argv` at a seat; answer the module URLs it loaded. A child still running at `patienceMs` ends. */
-async function loadedAt(seat: Seat, house: string, argv: readonly string[], patienceMs = 20_000): Promise<string[]> {
+async function loadedAt(seat: Seat, house: string, argv: readonly string[], patienceMs = 20_000, cwd = house): Promise<string[]> {
   const hook = join(house, "hook.cjs"), seen = join(house, "loaded.txt");
   writeFileSync(hook, hookSource(seen));
-  const child = spawn(process.execPath, ["--require", hook, BIN, ...argv], { cwd: house, env: seatEnv(seat, house), stdio: "ignore" });
+  const child = spawn(process.execPath, ["--require", hook, BIN, ...argv], { cwd, env: seatEnv(seat, house), stdio: "ignore" });
   const killer = setTimeout(() => child.kill("SIGKILL"), patienceMs);
   await new Promise<void>((resolve) => child.on("exit", () => resolve()));
   clearTimeout(killer);
@@ -110,8 +110,8 @@ describe("a record call, from every seat", () => {
 });
 
 /** Run the committed bin on `argv` in the container seat; answer its stdout (the render's text rides it). */
-async function stdoutAt(house: string, argv: readonly string[]): Promise<string> {
-  const child = spawn(process.execPath, [BIN, ...argv], { cwd: house, env: seatEnv("container", house), stdio: ["ignore", "pipe", "ignore"] });
+async function stdoutAt(house: string, argv: readonly string[], cwd = house): Promise<string> {
+  const child = spawn(process.execPath, [BIN, ...argv], { cwd, env: seatEnv("container", house), stdio: ["ignore", "pipe", "ignore"] });
   let out = "";
   child.stdout.setEncoding("utf8").on("data", (chunk: string) => { out += chunk; });
   const killer = setTimeout(() => child.kill("SIGKILL"), 20_000);
@@ -173,6 +173,23 @@ describe("spirit lines", () => {
       } finally { h.close(); }
     }, 60_000);
   }
+});
+
+describe("the hook's own line", () => {
+  it("the bare `surface check` reads the pool without the dispatcher, the package index or the vessel", async () => {
+    const h = await scratchHouse("container", () => null);
+    try {
+      const pool = join(h.house, "realms", "heron");
+      mkdirSync(pool, { recursive: true });
+      execFileSync("git", ["init", "-q", pool]);
+      const read = await loadedAt("container", h.house, ["surface", "check"], 20_000, pool);
+      expect(read).toContain(new URL("../dist/src/commands/surface-check.js", import.meta.url).href);
+      expect(read).not.toContain(DISPATCHER);
+      expect(read.filter((url) => HEAVY.test(url))).toEqual([]);
+      expect(h.reached()).toBe(0);
+      expect(await stdoutAt(h.house, ["surface", "check"], pool)).toContain('holds the realm "heron" alone');
+    } finally { h.close(); }
+  }, 60_000);
 });
 
 describe("the one seam", () => {
