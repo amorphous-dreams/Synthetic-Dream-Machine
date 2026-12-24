@@ -11,12 +11,14 @@ import { larIdentityDir } from "./vessel-paths.js";
 export {
   HouseRootUnnamed, larHouseRoot, larHearthHome, larFacesHome, larRealmsHome, larConfigHome, larRuntimeHome,
   larDataDir, larIdentityDir, larBootstrapPath, larProjectionCheckpointDir, larSealHome, larHarvestCheckpointDir,
-  larHarvestStagingDir, larStructurePalaceDir, larFormPalaceDir, larSensoriumsHome,
+  larHarvestStagingDir, larStructurePalaceDir, larFormPalaceDir, larSensoriumsHome, larWorkspacesHome,
 } from "./vessel-paths.js";
 export { loadLaresConfig, runtimeCasOverride } from "./lares-config.js";
 export { vesselCasCacheDir } from "./vessel-homes.js";
 export { offerBody, readOffered, realmTakesOfferings, RECEIVING_REALM } from "./offering.js";
-export { initRealmPool } from "./pool-tree.js";
+export { initRealmPool, poolGit } from "./pool-tree.js";
+export { faceSegmentRefusal, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, REALM_PLANES, realmRoot } from "./bag-paths.js";
+export { findRealmLabel, realmPlacement } from "./realm-labels.js";
 export { resolveGenesis } from "./genesis-resolve.js";
 export { ownPeerKind } from "./hand-act-gate.js";
 export { labelledRelations, readFaceLabel } from "./face-labels.js";

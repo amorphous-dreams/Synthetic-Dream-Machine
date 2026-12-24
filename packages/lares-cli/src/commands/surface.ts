@@ -43,19 +43,20 @@
  *
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { delimiter, dirname, join, posix, relative, resolve, sep } from "node:path";
 import {
-  poolGit, POOL_PRE_COMMIT, faceEmailSlug, REALM_EMAIL_DOMAIN, initFacePool, initRealmPool, initWorkspacePool, liftNestedTrees, PoolTreeRefused, type PoolInitResult, type LiftedTree,
-  faceRoot, faceSegmentRefusal, KAPAE_EXT, FACES_PROJECTION_DIR, FACE_LABELS_DIR, FACE_PLANES, SyncedTree, type SyncedBase,
-  larHouseRoot, larConfigHome, larWorkspacesHome, syncedTreeDir, labelledRelations, readFaceLabel, REALMS_PROJECTION_DIR,
-  REALM_PLANES, findRealmLabel, realmPlacement, realmRoot,
+  POOL_PRE_COMMIT, faceEmailSlug, REALM_EMAIL_DOMAIN, initFacePool, initRealmPool, initWorkspacePool, liftNestedTrees, PoolTreeRefused,
+  type PoolInitResult, type LiftedTree, faceRoot, KAPAE_EXT, FACE_LABELS_DIR, FACE_PLANES, SyncedTree, type SyncedBase, syncedTreeDir,
+  labelledRelations, readFaceLabel, realmPlacement,
 } from "@lararium/node";
 import { ownPersonaPetname } from "@lararium/mesh/persona-petname";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
-import { parseShareFile, SHARE_CONFIG_FILE, type ShareEntry } from "@lararium/mesh/share-config";
-import { WORKSPACE_NAME_RE } from "@lararium/mesh/working-layer";
+import {
+  cmdCheck, dirOrNull, hostCheckDoors, hostWorkspaces, houseFaceRoots, houseRealmRoots, real, realmOption, realmPoolsOf, ROOT_CHECK_DOORS, surfaceGit,
+  surfaceHouse, SurfaceRefused, surfaceVerb, within, type CheckDoors, type SurfaceHouse,
+} from "./surface-check.js";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { wornFace } from "../face-option.js";
@@ -63,7 +64,6 @@ import { openSyncedTree, readCarrierText } from "../ingest-core.js";
 import { sealedPetnameStore } from "../sealed-records.js";
 import { makeFleetPetnameStore } from "../daemon-persona-store.js";
 import type { ParsedArgs } from "../parse-args.js";
-import { envValue, VESSEL_IMAGE_ENV, surfaceEnvPath } from "../surface-env.js";
 import { locateShim, SHIM_ABSENT_EXIT } from "../shim-locate.js";
 import { tableCovers } from "../verb-table.js";
 import { vesselDid } from "../env.js";
@@ -76,35 +76,24 @@ import { settlementPreview } from "./shore-settlement.js";
 export interface SurfaceFace { readonly index: number; readonly petname: string }
 
 /** What `lares surface` reads from the house, injectable for a scratch house. */
-export interface SurfaceDoors {
+export interface SurfaceDoors extends CheckDoors {
   /** The worn face's current shore; unread never implies zero. */
   shore?(): ReturnType<typeof readShoreList>;
   /** The face the command acts as: the worn one, or the face a door already answered as (`index`, never a person's param). */
   face(index?: number): Promise<SurfaceFace>;
-  /** The house root the face and realm roots stand under (`faces/`, `realms/`). */
-  projections(): string;
-  /** The house's config home. */
-  config(): string;
   /** The vessel's Synced tree (the merge bases). */
   tree(): SyncedTree;
   /** Read the worn face's pending paths from the shore; an unread shore refuses rather than certifying removals. */
   pending(): Promise<readonly string[]>;
-  /** Where the command runs (`check` reads the repo standing here). */
-  cwd(): string;
   /** Run a command line on this machine (`open launch=true`); answers its exit code, {@link EDITOR_ABSENT_EXIT} where no such binary stands. */
   launch(argv: readonly string[]): number;
   /** The spelling a synced base carries for a file this door reads (the vessel's own, where it spells the house apart). */
   basePath(file: string): string;
-  /** The directory a workspace name binds on this machine, or null where it binds none. */
-  workspace(name: string): string | null;
   /** Whether a binary by this name stands on this machine's PATH. */
   onPath(name: string): boolean;
   /** The PATH this shell runs under (a VS Code remote shell carries its server's `remote-cli` folder in it). */
   shellPath(): string;
 }
-
-/** A directory standing at `dir`, else null. */
-const dirOrNull = (dir: string): string | null => { try { return statSync(dir).isDirectory() ? dir : null; } catch { return null; } };
 
 /** The doors over the house LAR_ROOT names: the vessel's own reading, and a dev or scratch house's. */
 export const LIVE_SURFACE_DOORS: SurfaceDoors = {
@@ -120,44 +109,23 @@ export const LIVE_SURFACE_DOORS: SurfaceDoors = {
     if (petname === undefined || petname.trim() === "") throw new SurfaceRefused("surface-face-unnamed", `the face h${index} wears no pet name, so it makes no folder under faces/: name it (\`lares persona new ${index} name=<label>\`)`);
     return { index, petname };
   },
-  projections: () => larHouseRoot(),
-  config: () => larConfigHome(),
+  ...ROOT_CHECK_DOORS,
   tree: () => openSyncedTree(),
   pending: async () => {
     const answer = await askShore({ op: "list" }, await vesselDid());
     if (!answer.ok || !Array.isArray(answer.output["pending"])) throw new SurfaceRefused("surface-shore-unread", answer.why ?? "the shore named no pending list");
     return pendingPaths(answer.output["pending"]);
   },
-  cwd: () => process.cwd(),
   launch: (argv) => {
     const r = spawnSync(argv[0]!, argv.slice(1), { stdio: "inherit" });
     return (r.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT" ? EDITOR_ABSENT_EXIT : r.status ?? 1;
   },
   basePath: (file) => resolve(file),
-  workspace: (name) => dirOrNull(join(larWorkspacesHome(), name)),
   onPath: (name) => (process.env["PATH"] ?? "").split(delimiter).some((d) => d !== "" && existsSync(join(d, name))),
   shellPath: () => process.env["PATH"] ?? "",
 };
 
 // ── the house, where the door runs ───────────────────────────────────────────────────────────────────────
-
-/** Where the house stands for this door: the root LAR_ROOT names, or the container house's host root. */
-export type SurfaceHouse = { readonly kind: "root" } | { readonly kind: "host"; readonly house: string };
-
-/**
- * THE HOUSE THIS DOOR READS. LAR_ROOT named (or the vessel's own marker standing): that root, as every house door reads it.
- * Neither, with LARES_HOUSE named (the environment first, else the env file the shim reads): the container house's host
- * root, an absolute path. None of those: a refusal by name.
- */
-export function surfaceHouse(env: Readonly<Record<string, string | undefined>> = process.env): SurfaceHouse {
-  if ((env["LAR_ROOT"] ?? "").trim() !== "" || (env[VESSEL_IMAGE_ENV] ?? "").trim() !== "") return { kind: "root" };
-  const envFile = surfaceEnvPath(env);
-  let text: string | null = null;
-  try { text = envFile === null ? null : readFileSync(envFile, "utf8"); } catch { text = null; }
-  const house = envValue("LARES_HOUSE", env, text);
-  if (house.startsWith("/")) return { kind: "host", house: resolve(house) };
-  throw new SurfaceRefused("surface-house-unnamed", `LAR_ROOT names no house root and no container house stands (${envFile ?? "~/.lares/lares-surface.env"} names no absolute LARES_HOUSE): set LAR_ROOT, or name LARES_HOUSE there`);
-}
 
 /** The classes the container house binds from LARES_HOUSE at `/lar/<class>` (`tools/lares-container.sh`). */
 const BOUND_CLASSES = ["hearth", "sensoriums", "faces", "realms", "config"] as const;
@@ -204,24 +172,6 @@ export function labelledFace(projections: string, index?: number): SurfaceFace |
 /** One answer of the vessel's `surface face json=true`, as it rests on stdout's last line. */
 interface FaceAnswer { readonly ok?: boolean; readonly data?: { readonly face?: unknown; readonly petname?: unknown }; readonly error?: { readonly code?: unknown; readonly message?: unknown } }
 
-/**
- * THE WORKSPACES THE HOST BINDS: each `<name>=<dir>` pair LARES_WORKSPACES names (the environment first, else the env file the
- * shim reads), the very directories the shim binds at `/lar/workspaces/<name>`. A pair naming no absolute directory reads none.
- */
-export function hostWorkspaces(env: Readonly<Record<string, string | undefined>>): ReadonlyMap<string, string> {
-  const envFile = surfaceEnvPath(env);
-  let text: string | null = null;
-  try { text = envFile === null ? null : readFileSync(envFile, "utf8"); } catch { text = null; }
-  const out = new Map<string, string>();
-  for (const pair of envValue("LARES_WORKSPACES", env, text).split(";")) {
-    const at = pair.indexOf("=");
-    if (at <= 0) continue;
-    const name = pair.slice(0, at).trim(), dir = pair.slice(at + 1).trim();
-    if (WORKSPACE_NAME_RE.test(name) && dir.startsWith("/") && !out.has(name)) out.set(name, resolve(dir));
-  }
-  return out;
-}
-
 /** The doors over the container house's host root: everything off this disk, the face alone from the vessel. */
 export function hostSurfaceDoors(house: string, ask: VesselAsk = SHIM_ASK, env: Readonly<Record<string, string | undefined>> = process.env): SurfaceDoors {
   const projections = house;
@@ -251,8 +201,7 @@ export function hostSurfaceDoors(house: string, ask: VesselAsk = SHIM_ASK, env: 
       if (answer?.ok === false && typeof answer.error?.code === "string") throw new SurfaceRefused(answer.error.code, String(answer.error.message ?? ""));
       throw new SurfaceRefused("surface-face-unanswered", `no face label under ${join(projections, "config", FACE_LABELS_DIR)} settles ${answered !== undefined ? `the face h${answered}` : "the worn face"}, and the vessel answered \`lares ${line.join(" ")}\` with ${r.code}: stand the vessel (\`lares up\`)`);
     },
-    projections: () => projections,
-    config: () => join(house, "config"),
+    ...hostCheckDoors(house, env),
     tree: () => new SyncedTree(syncedTreeDir(join(house, "hearth", "checkpoints", "projection"))),
     pending: async () => {
       const r = ask(["shore", "list", "json=true"]);
@@ -261,7 +210,6 @@ export function hostSurfaceDoors(house: string, ask: VesselAsk = SHIM_ASK, env: 
       if (r.code !== 0 || !answer.ok || !Array.isArray(answer.data?.pending)) throw new SurfaceRefused("surface-shore-unread", answer.error?.message ?? "the shore named no pending list");
       return pendingPaths(answer.data.pending);
     },
-    cwd: () => process.cwd(),
     launch: LIVE_SURFACE_DOORS.launch,
     basePath: (file) => {
       for (const [name, dir] of workspaces) {
@@ -269,7 +217,6 @@ export function hostSurfaceDoors(house: string, ask: VesselAsk = SHIM_ASK, env: 
       }
       return vesselSpelling(house, file);
     },
-    workspace: (name) => { const dir = workspaces.get(name); return dir === undefined ? null : dirOrNull(dir); },
     onPath: LIVE_SURFACE_DOORS.onPath,
     shellPath: LIVE_SURFACE_DOORS.shellPath,
   };
@@ -285,12 +232,6 @@ export function liveSurfaceDoors(env: Readonly<Record<string, string | undefined
   return house.kind === "root" ? LIVE_SURFACE_DOORS : hostSurfaceDoors(house.house, ask, env);
 }
 
-/** A refusal this door names by code. */
-export class SurfaceRefused extends Error {
-  override readonly name = "SurfaceRefused";
-  constructor(readonly code: string, message: string) { super(`${code}: ${message}`); }
-}
-
 function pendingPaths(entries: readonly unknown[]): string[] {
   return entries.map((entry) => {
     const path = (entry as { path?: unknown } | null)?.path;
@@ -300,18 +241,6 @@ function pendingPaths(entries: readonly unknown[]): string[] {
 }
 
 // ── git, walled ────────────────────────────────────────────────────────────────────────────────────────────
-
-/**
- * Run git in `cwd` with an empty global config and no system config, every `GIT_*` name stripped: the pools' one walled git
- * (`poolGit`), so nothing this door writes or reads reaches past the pool.
- */
-export const surfaceGit = poolGit;
-
-/** One local config value, or null where the pool sets none. */
-function localConfig(root: string, key: string): string | null {
-  const r = surfaceGit(root, ["config", "--local", "--get", key]);
-  return r.code === 0 ? r.out.trim() : null;
-}
 
 // ── init ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -348,155 +277,7 @@ export function surfaceInitWorkspace(root: string, slug: string): SurfaceInitRes
 
 // ── check ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** One breach the pool check names. */
-export interface SurfaceBreach { readonly code: string; readonly message: string }
-
-const real = (p: string): string => { try { return realpathSync(p); } catch { return resolve(p); } };
-/** `inner` stands at or below `outer`. */
-const within = (inner: string, outer: string): boolean => { const r = relative(outer, inner); return r === "" || (!r.startsWith("..") && !r.startsWith(sep) && r !== ".."); };
-
-/** The entity roots of one kind standing in this house: each folder under `<root>/<dir>/`. */
-function houseRoots(projections: string, dir: string): string[] {
-  const at = join(projections, dir);
-  let names: string[];
-  try { names = readdirSync(at); } catch { return []; }
-  return names.filter((n) => faceSegmentRefusal(n) === null).map((n) => join(at, n)).filter((p) => { try { return statSync(p).isDirectory(); } catch { return false; } });
-}
-/** The face roots standing in this house: each folder under `faces/`. */
-const houseFaceRoots = (projections: string): string[] => houseRoots(projections, FACES_PROJECTION_DIR);
-/** The realm roots standing in this house: each folder under `realms/`. */
-const houseRealmRoots = (projections: string): string[] => houseRoots(projections, REALMS_PROJECTION_DIR);
-
-/** How deep below an entity root the check looks for a nested tree: a plane, a slug folder in it, and one more. */
-const NESTED_DEPTH = 3;
-
-/** Each folder below `root` (to `NESTED_DEPTH`, dot folders unread) holding its own `.git`. */
-function nestedTrees(root: string): string[] {
-  const out: string[] = [];
-  const walk = (dir: string, depth: number): void => {
-    if (depth > NESTED_DEPTH) return;
-    let entries: import("node:fs").Dirent[];
-    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
-    for (const e of entries) {
-      if (!e.isDirectory() || e.name.startsWith(".")) continue;
-      const d = join(dir, e.name);
-      if (existsSync(join(d, ".git"))) { out.push(d); continue; }
-      walk(d, depth + 1);
-    }
-  };
-  walk(root, 1);
-  return out.sort();
-}
-
-/** THE POOL CHECK over the repo whose top stands at `top`, in a house whose root is `projections` (the root the face and realm
- *  roots stand under) and whose settings rest in `config`. */
-export function surfaceCheck(top: string, projections: string, config: string): SurfaceBreach[] {
-  const breaches: SurfaceBreach[] = [];
-  const at = real(top);
-  for (const home of [projections, config]) {
-    if (within(real(home), at)) breaches.push({ code: "surface-house-root", message: `the repo at ${at} holds the house's ${home}: no repo roots at the house root or config/ (one pool per face, under faces/<pet name>/)` });
-  }
-  // ONE TREE PER ENTITY: a face root or a realm root holds the one tree; a tree nested below it splits that root's history.
-  const entityRoots = [...houseFaceRoots(projections), ...houseRealmRoots(projections)].map(real);
-  for (const root of entityRoots) {
-    if (root !== at && within(at, root)) breaches.push({ code: "surface-nested-tree", message: `the repo at ${at} nests inside the entity root ${root}: that root holds the one tree (its .git at ${root}), never a tree below it` });
-  }
-  if (entityRoots.includes(at)) {
-    for (const nested of nestedTrees(at)) breaches.push({ code: "surface-nested-tree", message: `a tree stands nested at ${nested} inside the entity root ${at}: the root's one tree holds it (a realm root lifts it at the next re-stand, or by \`lares surface init realm=true\`)` });
-  }
-  for (const other of houseRealmRoots(projections).map(real)) {
-    if (other !== at && within(other, at)) breaches.push({ code: "surface-other-realm", message: `the repo at ${at} holds the realm root ${other}: one tree per realm, at its own root` });
-  }
-  const roots = houseFaceRoots(projections).map((p) => ({ path: real(p), petname: p.slice(p.lastIndexOf(sep) + 1) }));
-  for (const other of roots) {
-    if (other.path !== at && within(other.path, at)) breaches.push({ code: "surface-other-face", message: `the repo at ${at} holds the face "${other.petname}"'s root ${other.path}: one pool per face` });
-  }
-  const signing = localConfig(at, "user.signingkey");
-  for (const other of roots) {
-    if (other.path === at || within(at, other.path) || within(other.path, at) || !existsSync(join(other.path, ".git"))) continue;
-    const theirKey = localConfig(other.path, "user.signingkey");
-    if (signing !== null && signing !== "" && theirKey === signing) breaches.push({ code: "surface-signing-key-shared", message: `the signing key also signs the face "${other.petname}"'s pool (${other.path}): each face signs with its own` });
-  }
-  return breaches;
-}
-
 // ── the realm pool ─────────────────────────────────────────────────────────────────────────────────────────
-
-/** The share entries the house's config holds (`config/share.tid`); none where no file stands or it reads malformed. */
-export function houseShareEntries(config: string): ShareEntry[] {
-  try { return parseShareFile(readFileSync(join(config, SHARE_CONFIG_FILE), "utf8")); } catch { return []; }
-}
-
-/** One tree a realm's wikis rest in: the realm's own root (`kind: "realm"`, holding every wiki no workspace takes) or a workspace a
- *  share entry binds for one wiki (`kind: "workspace"`), with the wiki slugs it holds. */
-export interface RealmPool { readonly kind: "realm" | "workspace"; readonly root: string; readonly slugs: readonly string[] }
-
-/**
- * THE TREES A NAMED REALM'S WIKIS REST IN: the realm's root `<root>/realms/<realm pet name>/` for every wiki its label names
- * that no workspace takes, and the workspace each share entry names for its wiki (where that workspace binds here); `unlaid` names
- * each wiki of the realm's root whose folder stands nowhere yet. A pet name no label carries refuses by name; an entry naming a
- * workspace that binds nowhere refuses by name.
- */
-export function realmPoolsOf(doors: SurfaceDoors, petName: string): { readonly petName: string; readonly pools: readonly RealmPool[]; readonly unlaid: readonly string[] } {
-  const projections = doors.projections();
-  const label = findRealmLabel(projections, petName);
-  if (label === null) throw new SurfaceRefused("surface-realm-unnamed", `no realm on this house wears the pet name ${JSON.stringify(petName)}: \`lares realm list\` names them`);
-  const entries = houseShareEntries(doors.config());
-  const at = realmPlacement(projections);
-  const inRoot: string[] = [], unlaid: string[] = [];
-  const workspaces: RealmPool[] = [];
-  for (const { slug } of label.realms) {
-    const name = entries.find((r) => r.kind === "wiki" && r.slug === slug)?.workspace?.trim();
-    if (name) {
-      const dir = doors.workspace(name);
-      if (dir === null) throw new SurfaceRefused("surface-realm-workspace-unbound", `the share entry for "${slug}" names the workspace "${name}", and it binds no directory here: bind it (\`workspace=${name}=<dir>\` at \`up\`, or LARES_WORKSPACES)`);
-      workspaces.push({ kind: "workspace", root: dir, slugs: [slug] });
-      continue;
-    }
-    inRoot.push(slug);
-    if (dirOrNull(join(at.wikisBase(slug) ?? join(realmRoot(projections, label.petName), REALM_PLANES.wikis), slug)) === null) unlaid.push(slug);
-  }
-  return { petName: label.petName, pools: [{ kind: "realm", root: realmRoot(projections, label.petName), slugs: inRoot }, ...workspaces], unlaid };
-}
-
-/** The pool a repo top stands as: a realm root's pet name, or the wiki slug of a share entry's workspace whose top stands there;
- *  else null (a face pool, or no pool). */
-export function realmAt(top: string, doors: SurfaceDoors): string | null {
-  const at = real(top);
-  const realms = real(join(doors.projections(), REALMS_PROJECTION_DIR));
-  const parts = relative(realms, at).split(sep);
-  if (within(at, realms) && parts.length === 1 && parts[0] !== "") return parts[0]!;
-  for (const entry of houseShareEntries(doors.config())) {
-    const name = entry.workspace?.trim();
-    if (entry.kind !== "wiki" || !name) continue;
-    let dir: string | null = null;
-    try { dir = doors.workspace(name); } catch { dir = null; }
-    if (dir !== null && real(dir) === at) return entry.slug;
-  }
-  return null;
-}
-
-/** What the realm check found: each breach, and each warning it names without refusing. */
-export interface RealmCheck { readonly breaches: readonly SurfaceBreach[]; readonly warnings: readonly string[] }
-
-/**
- * THE REALM CHECK over the realm pool `name` (a realm root, or a workspace) whose top stands at `top`. Beside the pool check's
- * house-wide entries (no repo at the house root or config/, no house face root inside, no tree nested below an entity root), it refuses a
- * `faces/` folder at the pool's top or at the top of a wiki or bag folder it holds: a face root rests in its own pool, never inside a
- * realm's. A pet name binds nothing: an author naming a face, an index file and a remote on a cabal of one's realm all pass, since a
- * realm pool commits unsigned under the realm's identity and carries no crypto identity a remote could join.
- */
-export function surfaceCheckRealm(top: string, name: string, projections: string, config: string): RealmCheck {
-  const at = real(top);
-  const breaches: SurfaceBreach[] = surfaceCheck(top, projections, config).filter((b) => b.code !== "surface-signing-key-shared");
-  const tops = [at, ...[REALM_PLANES.wikis, REALM_PLANES.bags].flatMap((plane) => {
-    try { return readdirSync(join(at, plane), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => join(at, plane, e.name)); } catch { return []; }
-  })];
-  for (const t of tops) {
-    if (existsSync(join(t, FACES_PROJECTION_DIR))) breaches.push({ code: "surface-realm-face-root", message: `${join(t, FACES_PROJECTION_DIR)} stands inside the realm pool "${name}": a face root rests in its own pool (faces/<pet name>/), never in a realm's` });
-  }
-  return { breaches, warnings: [] };
-}
 
 // ── open ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -794,15 +575,6 @@ function seamOf(args: ParsedArgs): { readonly seam: string } | { readonly stray:
   return SEAM.test(seam) ? { seam } : { stray: `-m names the seam, one slug (a-z, 0-9, -), never ${JSON.stringify(seam)}` };
 }
 
-/** The realm `realm=<realm pet name>` names (null where absent), or why the line names none it can act on (`words`: a word past the verb strays). */
-function realmOption(args: ParsedArgs, words = false): { readonly realm: string | null } | { readonly stray: string } {
-  if (words && args.positional.length > 1) return { stray: `unknown word "${args.positional[1]}"` };
-  const named = args.options["realm"];
-  if (named === undefined) return { realm: null };
-  if (typeof named !== "string" || faceSegmentRefusal(named) !== null) return { stray: `realm= names a realm's pet name (one folder: no '/', '\\', ':' or leading dot), never ${JSON.stringify(named)}` };
-  return { realm: named };
-}
-
 async function cmdCommit(args: ParsedArgs, doors: SurfaceDoors): Promise<number> {
   const read = seamOf(args);
   if ("stray" in read) return refuseUsage(args, "surface commit", helpLines("surface commit"), read.stray);
@@ -942,74 +714,12 @@ async function cmdInit(args: ParsedArgs, doors: SurfaceDoors): Promise<number> {
   return 0;
 }
 
-/** The repo top a check reads: the repo standing at the command's working directory. */
-function checkTop(doors: SurfaceDoors): string {
-  const r = surfaceGit(doors.cwd(), ["rev-parse", "--show-toplevel"]);
-  if (r.code !== 0) throw new SurfaceRefused("surface-no-repo", `no git repository stands at ${doors.cwd()}`);
-  return r.out.trim();
-}
-
-async function cmdCheck(args: ParsedArgs, doors: SurfaceDoors): Promise<number> {
-  const named = realmOption(args, true);
-  if ("stray" in named) return refuseUsage(args, "surface check", helpLines("surface check"), named.stray);
-  if (named.realm !== null) return cmdCheckRealm(args, doors, named.realm);
-  const top = checkTop(doors);
-  if (!existsSync(join(top, ".git"))) throw new SurfaceRefused("surface-no-repo", `no git repository stands at ${top}`);
-  const realm = realmAt(top, doors);
-  const { breaches, warnings } = realm !== null
-    ? surfaceCheckRealm(top, realm, doors.projections(), doors.config())
-    : { breaches: surfaceCheck(top, doors.projections(), doors.config()), warnings: [] as string[] };
-  const scope = realm !== null ? { realm } : {};
-  if (breaches.length === 0) {
-    emit(args, {
-      ok: true, data: { top, ...scope, breaches: [], warnings },
-      human: () => {
-        console.log(realm !== null ? `lares surface check: ${top} holds the realm "${realm}" alone, under its own identity` : `lares surface check: ${top} holds one face's planes alone`);
-        for (const w of warnings) console.warn(`  warn ${w}`);
-      },
-    });
-    return 0;
-  }
-  emit(args, {
-    ok: false,
-    error: { code: "surface-check-breach", message: breaches.map((b) => b.message).join("; ") },
-    data: { top, ...scope, breaches, warnings },
-    human: () => {
-      console.error(`lares surface check: ${breaches.length} breach(es) in ${top}`);
-      for (const b of breaches) console.error(`  ${b.code}: ${b.message}`);
-      for (const w of warnings) console.warn(`  warn ${w}`);
-    },
-  });
-  return 1;
-}
-
-/** CHECK A REALM: the realm check over each tree its wikis rest in that stands on disk; exit 1 names each breach with its pool. */
-async function cmdCheckRealm(args: ParsedArgs, doors: SurfaceDoors, petName: string): Promise<number> {
-  const { petName: realm, pools } = realmPoolsOf(doors, petName);
-  const standing = pools.filter((p) => existsSync(join(p.root, ".git")));
-  if (standing.length === 0) throw new SurfaceRefused("surface-no-pool", `no pool of the realm "${realm}" stands yet: run \`lares surface init realm=${realm}\``);
-  const read = standing.map((p) => ({ ...p, ...surfaceCheckRealm(p.root, p.kind === "realm" ? realm : p.slugs[0]!, doors.projections(), doors.config()) }));
-  const breaches = read.flatMap((r) => r.breaches.map((b) => ({ ...b, pool: r.root })));
-  const warnings = read.flatMap((r) => r.warnings);
-  emit(args, {
-    ok: breaches.length === 0,
-    ...(breaches.length === 0 ? {} : { error: { code: "surface-check-breach", message: breaches.map((b) => b.message).join("; ") } }),
-    data: { realm, pools: read.map((r) => r.root), breaches, warnings },
-    human: () => {
-      if (breaches.length === 0) console.log(`lares surface check: the realm "${realm}" holds ${read.length} pool(s), each under its own identity`);
-      else { console.error(`lares surface check: ${breaches.length} breach(es) in the realm "${realm}"`); for (const b of breaches) console.error(`  ${b.code}: ${b.message}`); }
-      for (const w of warnings) console.warn(`  warn ${w}`);
-    },
-  });
-  return breaches.length === 0 ? 0 : 1;
-}
-
 export async function cmdSurface(args: ParsedArgs, doors: SurfaceDoors = liveSurfaceDoors()): Promise<number> {
   const verb = args.positional[0];
   if (verb === undefined || !(SUB_DOORS as readonly string[]).includes(verb)) {
     return refuseUsage(args, "surface", helpLines("surface"), verb === undefined ? "name a sub-verb" : `unknown sub-verb "${verb}"`);
   }
-  try {
+  return surfaceVerb(args, verb, async () => {
     const v = verb as (typeof SURFACE_VERBS)[number];
     switch (v) {
       case "init": return await cmdInit(args, doors);
@@ -1019,11 +729,5 @@ export async function cmdSurface(args: ParsedArgs, doors: SurfaceDoors = liveSur
       case "check": return await cmdCheck(args, doors);
       default: return refuseUsage(args, "surface", helpLines("surface"), `unknown sub-verb "${tableCovers(v)}"`);
     }
-  } catch (err) {
-    if (err instanceof SurfaceRefused) {
-      emit(args, { ok: false, error: { code: err.code, message: err.message }, human: () => console.error(`lares surface ${verb}: ${err.message}`) });
-      return 1;
-    }
-    throw err;
-  }
+  });
 }
