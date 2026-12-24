@@ -146,24 +146,37 @@ export function composePronaosFromEnv(args: {
     artifactRecord,
   };
   // THE LAST PREPARED ARRIVAL: a sleeping house wakes serving the page a hand last re-projected, read from its own rest.
-  const rested = config.preparedArrivalRoot && existsSync(config.preparedArrivalRoot) ? readPreparedArrival(config.preparedArrivalRoot) : null;
-  let projection = buildPronaosProjection(rested ? { ...base, preparedArrival: rested } : base);
-  const mount = mountPronaosReadFace(args.httpServer, projection, args.dispatcher, {
+  // A rest that does not read whole never fails the wake: the house says so and serves the build's own page.
+  let projection: ReturnType<typeof buildPronaosProjection> | null = null;
+  if (config.preparedArrivalRoot && existsSync(config.preparedArrivalRoot)) {
+    try {
+      const rested = readPreparedArrival(config.preparedArrivalRoot);
+      if (rested) projection = buildPronaosProjection({ ...base, preparedArrival: rested });
+    } catch (error) {
+      console.warn(`[pronaos-composition] the prepared arrival does not serve, so the build's own page does: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  projection ??= buildPronaosProjection(base);
+  let serving = projection;
+  const mount = mountPronaosReadFace(args.httpServer, serving, args.dispatcher, {
     houseOrigins: args.houseOrigins ?? [],
     ...(config.mirrorsPath ? { mirrors: readMirrors(config.mirrorsPath) } : {}),
   });
   return {
-    get projection() { return projection; },
+    get projection() { return serving; },
     mount,
     reproject: (render, renderedFrom) => {
       if (!config.preparedArrivalRoot) throw new Error(`[pronaos-composition] PreparedRootUndeclared: ${PREPARED_ROOT} names no folder, so a re-projected arrival has nowhere to rest`);
       const builtIndex = new Uint8Array(readFileSync(join(config.webArtifactRoot, "index.html")));
       const prepared = prepareArrival({ artifactRecord, builtIndex, render, renderedFrom });
-      // Build and check the whole projection before a byte rests or serves: a refused render leaves the last page standing.
+      // ORDER: every step that can refuse runs before a byte rests. The projection builds and the mount readies its handler
+      // (both check the page whole); then the pair rests and its pointer moves by one rename; then the commit, which cannot
+      // refuse, serves it. A refused render leaves the last page serving and resting.
       const next = buildPronaosProjection({ ...base, preparedArrival: prepared });
+      const commit = mount.ready(next);
       writePreparedArrival(config.preparedArrivalRoot, prepared);
-      mount.swap(next);
-      projection = next;
+      commit();
+      serving = next;
       return prepared.receipt;
     },
     dispose: () => mount.dispose(),

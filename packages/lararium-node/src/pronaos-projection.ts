@@ -9,7 +9,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, sep } from "node:path";
 import { genesisCasManifestFromSeed, type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
@@ -147,34 +147,55 @@ export function prepareArrival(args: {
 
 const PREPARED_INDEX = "index.html";
 const PREPARED_RECEIPT = "arrival-receipt.json";
+const PREPARED_POINTER = "current";
 
-/** Rest a prepared arrival in its own folder, outside the build: bytes first, then the receipt that vows them, each by rename. */
+/**
+ * Rest a prepared arrival in its own folder, outside the build. The pair lands whole in a folder named by the bytes' own hash,
+ * gets read back and checked there, and only then does ONE rename move the `current` pointer onto it. A crash at any point
+ * leaves the pointer on the last good pair: before the rename the old pair serves, after it the new one does.
+ */
 export function writePreparedArrival(root: string, prepared: PreparedArrival): void {
   if (!isAbsolute(root)) fail("preparedArrivalRoot must be an absolute path");
   mkdirSync(root, { recursive: true });
   const dir = rootOf("preparedArrivalRoot", root);
-  const land = (name: string, bytes: Uint8Array): void => {
-    const temp = join(dir, `.${name}.${process.pid}.tmp`);
-    writeFileSync(temp, bytes);
-    renameSync(temp, join(dir, name));
-  };
-  land(PREPARED_INDEX, prepared.indexBytes);
-  land(PREPARED_RECEIPT, new TextEncoder().encode(JSON.stringify(prepared.receipt, null, 2) + "\n"));
+  if (!CID.test(prepared.receipt.sha256) || sha256Hex(prepared.indexBytes) !== prepared.receipt.sha256) fail("prepared arrival does not match its receipt");
+  const pair = join(dir, prepared.receipt.sha256);
+  mkdirSync(pair, { recursive: true });
+  writeFileSync(join(pair, PREPARED_INDEX), prepared.indexBytes);
+  writeFileSync(join(pair, PREPARED_RECEIPT), JSON.stringify(prepared.receipt, null, 2) + "\n");
+  readPreparedPair(pair);
+  const temp = join(dir, `.${PREPARED_POINTER}.${process.pid}.tmp`);
+  writeFileSync(temp, prepared.receipt.sha256 + "\n");
+  renameSync(temp, join(dir, PREPARED_POINTER));
+  // Older pairs leave once the pointer moved; one that stays behind harms nothing.
+  try {
+    for (const name of readdirSync(dir)) if (name !== prepared.receipt.sha256 && CID.test(name)) rmSync(join(dir, name), { recursive: true, force: true });
+  } catch { /* a pair that would not leave rests unread */ }
 }
 
-/** Read the last prepared arrival; null where none rests. Bytes that miss their receipt refuse: a torn store never serves. */
-export function readPreparedArrival(root: string): PreparedArrival | null {
-  const dir = rootOf("preparedArrivalRoot", root);
-  const receiptPath = join(dir, PREPARED_RECEIPT);
-  if (!existsSync(receiptPath)) return null;
+function readPreparedPair(pair: string): PreparedArrival {
   let receipt: PreparedArrivalReceipt;
-  try { receipt = JSON.parse(readFileSync(receiptPath, "utf8")) as PreparedArrivalReceipt; }
+  try { receipt = JSON.parse(readFileSync(join(pair, PREPARED_RECEIPT), "utf8")) as PreparedArrivalReceipt; }
   catch (error) { fail(`prepared arrival receipt cannot be read: ${error instanceof Error ? error.message : String(error)}`); }
   if (!receipt || receipt.format !== PREPARED_ARRIVAL_FORMAT || typeof receipt.sha256 !== "string" || typeof receipt.base !== "string" ||
       typeof receipt.entry !== "string" || typeof receipt.renderedFrom !== "string") fail("prepared arrival receipt lacks its shape");
-  const indexBytes = new Uint8Array(readFileSync(join(dir, PREPARED_INDEX)));
+  let indexBytes: Uint8Array;
+  try { indexBytes = new Uint8Array(readFileSync(join(pair, PREPARED_INDEX))); }
+  catch (error) { fail(`prepared arrival cannot be read: ${error instanceof Error ? error.message : String(error)}`); }
   if (sha256Hex(indexBytes) !== receipt.sha256) fail("prepared arrival does not match its receipt");
   return { indexBytes, receipt };
+}
+
+/** Read the pair the pointer names; null where no pointer rests. A pointer or pair that does not read whole refuses by name. */
+export function readPreparedArrival(root: string): PreparedArrival | null {
+  const dir = rootOf("preparedArrivalRoot", root);
+  const pointer = join(dir, PREPARED_POINTER);
+  if (!existsSync(pointer)) return null;
+  const named = readFileSync(pointer, "utf8").trim();
+  if (!CID.test(named)) fail("prepared arrival pointer names no pair");
+  const prepared = readPreparedPair(join(dir, named));
+  if (prepared.receipt.sha256 !== named) fail("prepared arrival does not match its pointer");
+  return prepared;
 }
 
 export function buildPronaosProjection(

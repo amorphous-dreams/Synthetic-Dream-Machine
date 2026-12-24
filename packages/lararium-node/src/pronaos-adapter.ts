@@ -65,8 +65,11 @@ export interface PronaosMount {
 
 /** The read face's mount: it can take another prepared projection while it stands. */
 export interface PronaosReadMount extends PronaosMount {
-  /** Serve another prepared projection from the next request on; a projection that fails its own check leaves the last serving. */
-  swap(projection: PronaosProjection): void;
+  /**
+   * Make another prepared projection ready to serve: its check, its descriptor and its pack build here, and a projection that
+   * fails refuses here with the last one still serving. The returned commit serves it from the next request on and cannot refuse.
+   */
+  ready(projection: PronaosProjection): () => void;
 }
 
 const INDEX_ROUTE = "/";
@@ -459,8 +462,7 @@ export function mountPronaosReadFace(
   });
   if (!unregister) httpServer.on("request", listener);
   return {
-    // The handler builds whole (its check, its descriptor, its pack) before the swap, so a refused projection changes nothing.
-    swap: (next) => { onRequest = pronaosRequestHandler(next, arrival); },
+    ready: (next) => { const handler = pronaosRequestHandler(next, arrival); return () => { onRequest = handler; }; },
     dispose: () => unregister ? unregister() : httpServer.off("request", listener),
   };
 }

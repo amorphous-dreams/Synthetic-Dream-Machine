@@ -11,7 +11,7 @@
  */
 import { createHash } from "node:crypto";
 import { createServer, type Server } from "node:http";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
@@ -67,6 +67,9 @@ function build(h: { web: string; record: string }, title: string): void {
   }));
 }
 
+/** The page the rest's pointer names. */
+const restedPage = (h: { prepared: string }): string => readFileSync(join(h.prepared, readFileSync(join(h.prepared, "current"), "utf8").trim(), "index.html"), "utf8");
+
 async function wake(h: ReturnType<typeof house>, prepared = true): Promise<{ composition: NonNullable<ReturnType<typeof composePronaosFromEnv>>; get(path: string): Promise<string> }> {
   const server = createServer(); servers.push(server);
   const composition = composePronaosFromEnv({
@@ -87,8 +90,8 @@ test("R1/R2: one act re-projects the arrival live, with a receipt, and a woken h
   const page = shell("warming")(ENTRY);
   expect(receipt).toEqual({ format: PREPARED_ARRIVAL_FORMAT, sha256: sha(page), base: sha(built("built one")), entry: ENTRY, renderedFrom: FROM });
   expect(await first.get("/")).toBe(page);
-  expect(readFileSync(join(h.prepared, "index.html"), "utf8")).toBe(page);
-  expect(JSON.parse(readFileSync(join(h.prepared, "arrival-receipt.json"), "utf8"))).toEqual(receipt);
+  expect(restedPage(h)).toBe(page);
+  expect(JSON.parse(readFileSync(join(h.prepared, receipt.sha256, "arrival-receipt.json"), "utf8"))).toEqual(receipt);
   // The route inventory the arrival descriptor publishes carries the new bytes' line for `/`.
   const rootLine = (): string => JSON.stringify(first.composition.projection.routeInventory.routes.find((route) => route.path === "/"));
   expect(sha(first.composition.projection.index.bytes)).toBe(receipt.sha256);
@@ -112,20 +115,47 @@ test("R3: a refused render leaves the last page; torn rest refuses the wake; ano
   expect(() => live.composition.reproject(() => shell("x")("/assets/wiki.worker-def.js"), FROM)).toThrow(/one script/);
   expect(() => live.composition.reproject(() => "plain words", FROM)).toThrow(/no html document/);
   expect(await live.get("/")).toBe(kept);
-  expect(readFileSync(join(h.prepared, "index.html"), "utf8")).toBe(kept);
+  expect(restedPage(h)).toBe(kept);
   live.composition.dispose();
   // A new web build: the page rendered over the old build steps aside, and the rest stays for a hand to re-project.
   build(h, "built two");
   const rebuilt = await wake(h);
   expect(await rebuilt.get("/")).toBe(built("built two"));
-  expect(existsSync(join(h.prepared, "arrival-receipt.json"))).toBe(true);
+  expect(restedPage(h)).toBe(kept);
   rebuilt.composition.dispose();
-  // Torn bytes in the rest refuse the wake by name.
-  writeFileSync(join(h.prepared, "index.html"), kept + "torn");
-  expect(() => composePronaosFromEnv({ httpServer: createServer(), genesisDir: h.genesis, standing: "lararium",
-    env: { LAR_PRONAOS_WEB_ROOT: h.web, LAR_PRONAOS_ARTIFACT_RECORD: h.record, LAR_PRONAOS_PREPARED_ROOT: h.prepared } })).toThrow(/prepared arrival does not match its receipt/);
   // No prepared folder declared: the act refuses by name and the build's page serves.
   const bare = await wake(h, false);
   expect(() => bare.composition.reproject(shell("x"), FROM)).toThrow(/PreparedRootUndeclared/);
   expect(await bare.get("/")).toBe(built("built two"));
+});
+
+test("A5/A6: a crash at any point of the rest leaves the last good pair served, a torn rest never fails the wake, and no refused page rests", async () => {
+  const h = house();
+  const live = await wake(h);
+  const good = live.composition.reproject(shell("good"), FROM);
+  const goodPage = shell("good")(ENTRY);
+  live.composition.dispose();
+  // A CRASH BEFORE THE POINTER MOVED: the next pair rests whole or torn beside the old one, and the pointer still names the old.
+  const next = shell("next")(ENTRY);
+  mkdirSync(join(h.prepared, sha(next)), { recursive: true });
+  writeFileSync(join(h.prepared, sha(next), "index.html"), next);          // its receipt never landed
+  const afterCrash = await wake(h);
+  expect(await afterCrash.get("/")).toBe(goodPage);
+  afterCrash.composition.dispose();
+  // A TORN PAIR UNDER THE POINTER (a disk fault): the wake stands and serves the build's own page; it never throws.
+  writeFileSync(join(h.prepared, good.sha256, "index.html"), goodPage + "torn");
+  const torn = await wake(h);
+  expect(await torn.get("/")).toBe(built("built one"));
+  // The next act heals the rest.
+  torn.composition.reproject(shell("healed"), FROM);
+  expect(await torn.get("/")).toBe(shell("healed")(ENTRY));
+  torn.composition.dispose();
+  // A pointer that names nothing readable: the wake stands the same way.
+  writeFileSync(join(h.prepared, "current"), "not-a-hash\n");
+  const lost = await wake(h);
+  expect(await lost.get("/")).toBe(built("built one"));
+  // A REFUSED PAGE NEVER RESTS: the pointer stays where it stood and no pair of the refused bytes lands.
+  const before = readFileSync(join(h.prepared, "current"), "utf8");
+  expect(() => lost.composition.reproject((entry) => shell("x")(entry).replace("</body>", '<img src="/assets/unlisted.png"></body>'), FROM)).toThrow(/unlisted asset/);
+  expect(readFileSync(join(h.prepared, "current"), "utf8")).toBe(before);
 });
