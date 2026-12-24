@@ -29,7 +29,7 @@
 export {
   SLOW_DOOR_CALL_MS, sameAnchor,
   type RestOwedBand, type UdsChannelOptions, type UdsSessionSigner, type UdsSessionSupply, type SessionAnchor, type UdsSessionDoor,
-  type Invocation, type DoorGate, type ReceiptAnswer, type UdsChannel, type UdsSeat, type UdsFront,
+  type Invocation, type DoorGate, type ReceiptAnswer, type UdsChannel, type UdsSeat, type UdsFront, type UdsEarlyDoor,
 } from "./uds-channel/shapes.js";
 export { mergeCallTouches, touchedOfField, heldAsk, toldOutcome, withheldVisit, hermDoor } from "./uds-channel/outcome.js";
 export { AskBook, type AskEntry, type AskVerdict } from "./uds-channel/ask-book.js";

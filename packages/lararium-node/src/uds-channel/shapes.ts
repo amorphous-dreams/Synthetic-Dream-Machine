@@ -129,6 +129,8 @@ export interface UdsChannelOptions {
   readonly standing: VesselUnavailable | null;
   /** The verbs a one-shot runs while the vessel stands refused (`floor-verbs`); every other refuses by the standing's name. */
   readonly floorVerbs?: ReadonlySet<string>;
+  /** What a refused vessel still reads: the herm every face shares, no key asked. A null leaves the refusal standing. */
+  readonly refusedReads?: UdsEarlyDoor;
   /** The vessel's answer store (result.daemon.answers): the verdict entries a write leaves and the effect entries wait here. */
   readonly answers: CompositeStore;
   /**

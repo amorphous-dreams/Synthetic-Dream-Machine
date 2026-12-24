@@ -126,8 +126,9 @@ export interface WireToPoolArgs {
   /** The herm's shared working layer, read from the place's own daemon document: the herm wakes on it while the daemon still
    *  opens. Null where no slot stands yet: the herm wakes on canon alone, and the daemon names its seat moved. */
   hermWorking?: () => Promise<string | null>;
-  /** Hear once the herm stands on the place's working layer, with the way to run one verb in its island on the place's reads alone (the socket's early door). */
-  onHermStands?: (place: PlaceInHerm) => void;
+  /** Hear once the herm stands, with the way to run one verb in its island on the place's reads alone, and whether it woke on the
+   *  place's working layer (`edits`) or on canon alone. */
+  onHermStands?: (place: PlaceInHerm, edits: boolean) => void;
   /** Hear each time the vessel opened its daemon island afresh (`DaemonVmHolder.onRestarted`). */
   onDaemonRestarted?: (fn: () => void) => unknown;
   /** The live island pool — the activation cap reads it + the alert delivery places verbs into it. */
@@ -189,7 +190,7 @@ export function makeVesselResidency(
     let joined: DaemonVmCore | null = "then" in core ? null : core;
     let hermReadsThePlace = hermWorking !== undefined;
     // True once the herm woke on the place's working layer. Woke on canon alone (a new or locked house), it may hold older words than
-    // a page someone edited, so no early door hears of it.
+    // a page someone edited: `onHermStands` says which.
     let hermHoldsEdits = false;
     const binding: BindingResolver = {
       resolveBinding: async (fingerprint, trace, slug, opts) => {
@@ -303,7 +304,7 @@ export function makeVesselResidency(
       if (!woke.ok) throw new Error(`${woke.cause}: ${woke.detail}`);
       console.info("[herm] the herm stands");
       await residency.holdLit("vessel", [HERM_WIKI_SLUG], "wiki");
-      if (hermHoldsEdits) onHermStands?.(placeInHerm);
+      onHermStands?.(placeInHerm, hermHoldsEdits);
     })().catch((err: unknown) => {
       hermStands = null;
       console.warn(`[herm] the herm does not stand yet: ${err instanceof Error ? err.message : String(err)}`);

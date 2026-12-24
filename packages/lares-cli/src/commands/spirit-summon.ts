@@ -32,7 +32,6 @@ import { AH_LANDED, ahPutOf } from "./spirit/slots.js";
 import { OwedHome } from "./spirit/door.js";
 import { NOTE_MAX, readStream } from "@lararium/tw5/breath-grammar";
 import { WIRES_FIELD, wiresField, wiresOf } from "@lararium/tw5/kilo-pour";
-import { PLACE, PLACE_FIELDS, placeOwed } from "@lararium/tw5/kilo-place";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { summonedStream, summonedStreamRef } from "../summoned-stream.js";
 import { islandBookAtDoor } from "../island-book-door.js";
@@ -369,8 +368,12 @@ async function filterTitles(ctx: SummonCtx, filter: string): Promise<string[]> {
   }
 }
 
+/** Kilo's place reader, loaded by the acts that seat or close a summons: a breath (`om`, `ah`, `hum`) stays light. */
+const kiloPlace = (): Promise<typeof import("@lararium/tw5/kilo-place")> => import("@lararium/tw5/kilo-place");
+
 /** The place records the herm holds, by slug: each place declares what its bodies hold and the wiki its keeper hears. */
 async function placesAt(ctx: Pick<SummonCtx, "door">, label: string): Promise<Map<string, Record<string, string>>> {
+  const { PLACE, PLACE_FIELDS } = await kiloPlace();
   const places = new Map<string, Record<string, string>>(), filter = `[all[shadows+tiddlers]prefix[${PLACE}]]`;
   for (let after: string | undefined, more = true; more;) {
     const page = await ctx.door(label, "wiki-filter", { recipe: HERM_WIKI_SLUG, filter, fields: PLACE_FIELDS, ...(after === undefined ? {} : { after }) });
@@ -383,7 +386,8 @@ async function placesAt(ctx: Pick<SummonCtx, "door">, label: string): Promise<Ma
 }
 
 /** THE ONE CHOOSER SEATS A SUMMONS: kilo's `placeOwed` over the place records, or a refusal naming the clause no place met. */
-function seatAt(launch: SummonLaunch, places: ReadonlyMap<string, Record<string, string>>): SummonsSeat {
+async function seatAt(launch: SummonLaunch, places: ReadonlyMap<string, Record<string, string>>): Promise<SummonsSeat> {
+  const { PLACE, placeOwed } = await kiloPlace();
   const found = placeOwed(summonsNeeds(launch), places);
   const seat = found.placed === null ? null : summonsSeatOf(launch, found.placed, found.place);
   if (seat !== null) return seat;
@@ -475,7 +479,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   if (malformed !== null) throw malformed;
   // NO SPIRIT WORKS IN A SHARED CHECKOUT: the forge cuts each one its own bench, so a summons names no directory.
   if (paramOf(launch, "workdir") !== null) throw new SpiritRefusal("launch-workdir-refused", `launch-workdir-refused: every summoned Spirit works in its own bench, so a summons names no workdir; nothing started. Leave it out: \`${summonCall(launch, pin.uri)}\``, 4);
-  const places = await placesAt(ctx, "summon"), seat = seatAt(launch, places);
+  const places = await placesAt(ctx, "summon"), seat = await seatAt(launch, places);
   const stream = launchStream(launch), address = launchStreamAddress(launch, seat), { wiki } = seat;
   const stands = await fieldsAt(ctx, "summon", stream, wiki);
   const breath = breathOf(stands.fields);

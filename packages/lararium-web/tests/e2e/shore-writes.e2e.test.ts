@@ -71,6 +71,27 @@ test("served wiki saves a draft tiddler without worker errors", async () => {
 
 });
 
+test("a button in a page runs a command this browser's own herm holds, with no house behind it", async () => {
+  wikiWorkerErrors.length = 0;
+  await page.goto(baseUrl);
+  await waitForLivePage();
+  const wiki = page.locator("#mirror");
+  await wiki.evaluate((host) => host.shadowRoot.querySelector('button[title="Create a new tiddler"]').click());
+  await wiki.locator("input.tc-titlebar").fill("Press Probe");
+  await page.frameLocator("#mirror iframe").first().locator("textarea").fill(
+    `<$button class="press-probe"><$action-call $word="get" title="Press Probe" $result="$:/state/press-probe"/>press</$button><$button class="save-probe"><$action-call $word="put" title="Press Saved" text="by-button" $result="$:/state/save-probe"/>save</$button><p class="save-band">{{$:/state/save-probe!!band}} {{$:/state/save-probe!!refused}} {{Press Saved}}</p><p class="press-band">{{$:/state/press-probe!!band}} {{$:/state/press-probe!!refused}}</p><p class="press-answer">{{$:/state/press-probe!!answer}}</p>`);
+  await wiki.locator('button[title="Confirm changes to this tiddler"]').click();
+  await wiki.locator("button.press-probe").click();
+  const band = wiki.locator(".press-band");
+  await page.waitForFunction(() => /^(answered|void)/.test(document.querySelector("#mirror")?.shadowRoot?.querySelector(".press-band")?.textContent?.trim() ?? ""), undefined, { timeout: 20_000 });
+  assert.equal((await band.innerText()).trim(), "answered", await wiki.locator(".press-answer").innerText());
+  // A save by button lands in the wiki the button stands in, so the same page shows it.
+  await wiki.locator("button.save-probe").click();
+  await page.waitForFunction(() => /by-button|void|refused/.test(document.querySelector("#mirror")?.shadowRoot?.querySelector(".save-band")?.textContent ?? ""), undefined, { timeout: 20_000 }).catch(() => {});
+  assert.match((await wiki.locator(".save-band").innerText()).trim(), /^(answered|owed) by-button$/);
+  assert.deepEqual(wikiWorkerErrors, []);
+});
+
 test("the vessel page reports its instruments: long animation frames and heap after first paint, or names each absent", async () => {
   wikiWorkerErrors.length = 0;
   const bootContext = await browser.newContext();
