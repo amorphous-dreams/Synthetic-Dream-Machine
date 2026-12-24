@@ -58,11 +58,15 @@ describe("the browser vessel serves the followed core by the node's road", () =>
   test("CONTROL: a seed core the CAS lacks, or a floor naming the record's engine, serves the founding record's core", async () => {
     const lacks = rig(NEW_CORE.sha256, { coreInCas: false });
     const a = browserEngineServing(lacks.seed, { readBytes: lacks.readBytes });
-    expect(await a.settle(OLD_CORE.sha256, lacks.floorCid)).toMatchObject({ core: OLD_CORE.sha256, source: "record" });
+    expect(await a.settle(OLD_CORE.sha256, lacks.floorCid)).toMatchObject({ core: OLD_CORE.sha256, source: "record", fallback: expect.stringContaining("stand absent from this vessel's store") });
     expect(a.blobs(lacks.record)).toBe(lacks.record);
     const same = rig(OLD_CORE.sha256);
     const b = browserEngineServing(same.seed, { readBytes: same.readBytes });
-    expect(await b.settle(OLD_CORE.sha256, same.floorCid)).toMatchObject({ core: OLD_CORE.sha256, source: "record" });
+    expect(await b.settle(OLD_CORE.sha256, same.floorCid)).toMatchObject({ core: OLD_CORE.sha256, source: "record", fallback: null });
+    // A NAMED FLOOR WHOSE MANIFEST LEFT says so; read as no floor at all, the house would wake on older plugins in silence.
+    const gone = browserEngineServing(lacks.seed, { readBytes: async () => null });
+    expect(await gone.settle(OLD_CORE.sha256, lacks.floorCid)).toMatchObject({ source: "record", fallback: expect.stringContaining("manifest bytes stand absent") });
+    expect(await browserEngineServing(same.seed, { readBytes: same.readBytes }).settle(OLD_CORE.sha256, null)).toMatchObject({ source: "record", fallback: null });
     expect(b.coreHash(OLD_CORE.sha256)).toBe(OLD_CORE.sha256);
   });
 });

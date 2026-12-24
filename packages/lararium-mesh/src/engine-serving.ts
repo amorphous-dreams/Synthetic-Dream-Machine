@@ -31,7 +31,9 @@ export function seedCoreOf(seed: ServingSeed | null | undefined): string | null 
 }
 
 /** The engine a boot serves: the core's sha256, where it came from, and the seed's own core entry where the engine followed. */
-export interface ServedEngine { readonly core: string; readonly source: ServedEngineSource; readonly entry: LarBlobEntry | null }
+export interface ServedEngine { readonly core: string; readonly source: ServedEngineSource; readonly entry: LarBlobEntry | null;
+  /** Why a floor the daemon names did not choose the engine; null where it chose, or where none stands named. */
+  readonly fallback: string | null }
 
 /** The two ports a vessel binds: the image seed it booted from (null where none reads) and its CAS read. Bytes re-hash here. */
 export interface EngineServingPorts {
@@ -54,8 +56,16 @@ export async function servedEngineUnder(ports: EngineServingPorts, recordCore: s
   try { seed = ports.seed(); } catch { seed = null; }
   const seedCore = seedCoreOf(seed);
   const holds = seedCore !== null && (await verified(ports, seedCore)) !== null;
+  // A NAMED FLOOR THAT CHOOSES NOTHING SAYS WHY: read as no floor at all, it would hand the house its founding engine and plugins in silence.
+  const fallback = !floorCid ? null
+    : !bytes ? `its manifest bytes stand absent or hash elsewhere`
+    : floorEngine === null ? `its manifest does not read`
+    : floorEngine === computeEngineCid(recordCore) ? null
+    : seedCore === null || computeEngineCid(seedCore) !== floorEngine ? `it names engine ${floorEngine.slice(0, 12)}…, which neither the image seed nor the founding record holds`
+    : !holds ? `the bytes of its engine ${floorEngine.slice(0, 12)}… stand absent from this vessel's store`
+    : null;
   const served = servedEngineCore({ floorEngine, recordCore, seedCore, holds: (core) => core === seedCore && holds });
-  return served.source === "followed" ? { ...served, entry: ownEntry(seed?.blobs ?? undefined, ENGINE_CORE_ID) ?? null } : { ...served, entry: null };
+  return served.source === "followed" ? { ...served, fallback, entry: ownEntry(seed?.blobs ?? undefined, ENGINE_CORE_ID) ?? null } : { ...served, fallback, entry: null };
 }
 
 /** The island blob map with the served core laid over the founding record's: unchanged unless the engine followed. Pure. */
@@ -84,6 +94,7 @@ export function engineServing(ports: EngineServingPorts, onFollowed?: (served: S
     settle(recordCore, floorCid) {
       settling ??= servedEngineUnder(ports, recordCore, floorCid).then((s) => {
         settled = s;
+        if (s.fallback !== null) console.warn(`[engine] the floor ${floorCid?.slice(0, 12)}… chose no engine (${s.fallback}): this boot serves the founding record's core ${s.core.slice(0, 12)}…, so its wikis may stand on older plugins until a start reads that floor`);
         if (s.source === "followed") onFollowed?.(s, recordCore, floorCid);
         return s;
       });
