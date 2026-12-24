@@ -67,5 +67,6 @@ describe("a destination no plane reaches", () => {
     const message = await refusalOf(repoOf([CATALOG_URL, FLOOR_URL]));
     expect(message).toContain(`destination bag "${TO}" unreachable`);
     expect(message).not.toContain("The planes answered");
+    expect(message, "a wiki's own bag names no steward").not.toContain("lares meme offer");
   });
 });

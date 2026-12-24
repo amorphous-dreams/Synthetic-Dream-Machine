@@ -479,7 +479,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
    * those heads alone reads them again: a whole copy, paid only on that road.
    */
   getAt(title: string, heads: readonly string[]): LarTiddlerRecord | null {
-    const at = this._docAt(heads);
+    const at = this._docWhere(heads, [title]);
     const raw = ownEntry(at?.tiddlers, title);
     if (!raw) return null;
     if (at === this.handle.doc() || storedDeleted(raw) || !_gone(raw)) return _freezeRecord(raw);
@@ -487,6 +487,17 @@ export class AutomergeDocStore implements LarTiddlerStore {
     const past = load<LarDoc>(save(fork));
     free(fork);
     try { const own = ownEntry(past.tiddlers, title); return own ? _freezeRecord(own) : null; } finally { free(past); }
+  }
+
+  /**
+   * A document that reads `titles` as they stood at `heads`. TITLES THAT HELD STILL READ OFF THE STANDING DOCUMENT: a view rebuilds every
+   * record to answer for one, and its cost grows with the whole document, while the scan reads only the ops since. A title
+   * that moved, or heads this document never held, takes the view.
+   */
+  private _docWhere(heads: readonly string[], titles: readonly string[]): LarDoc | undefined {
+    const standing = this.handle.doc();
+    if (standing && !headsEqual(heads, this._headsOf(standing)) && hasHeads(standing, heads as string[]) && !this._titlesMovedSince(heads, titles)) return standing;
+    return this._docAt(heads);
   }
 
   /**
@@ -514,7 +525,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
   private _titlesMovedSince(base: readonly string[], titles: readonly string[]): boolean {
     const standing = this.handle.doc();
     if (!standing) return true;
-    const since = getChangesSince(standing, base as string[]);
+    const since = this._opsSince(standing, base);
     if (since.length === 0) return false;
     const keys = new Set(titles);
     const tiddlersId = getObjectId(standing.tiddlers);
@@ -523,13 +534,18 @@ export class AutomergeDocStore implements LarTiddlerStore {
       const record = ownEntry(standing.tiddlers, title);
       if (record !== null && typeof record === "object") _heldObjects(record as object, held);
     }
-    for (const bytes of since) {
-      for (const op of decodeChange(bytes).ops) {
-        if (opLandsUnderTitles(op, tiddlersId, keys, held)) return true;
-      }
-    }
-    return false;
+    return since.some((op) => opLandsUnderTitles(op, tiddlersId, keys, held));
   }
+
+  /** Every op the standing document holds past `base`, decoded once per document state and base: a family asks per title. */
+  private _opsSince(standing: LarDoc, base: readonly string[]): ReturnType<typeof decodeChange>["ops"] {
+    const key = [...base].sort().join(",");
+    if (this._span?.doc !== standing || this._span.key !== key) {
+      this._span = { doc: standing, key, ops: getChangesSince(standing, base as string[]).flatMap((bytes) => decodeChange(bytes).ops) };
+    }
+    return this._span.ops;
+  }
+  private _span: { readonly doc: LarDoc; readonly key: string; readonly ops: ReturnType<typeof decodeChange>["ops"] } | null = null;
 
   /**
    * WHETHER A MEME OR TIDDLER TOOK AN EDIT SINCE `base`, AND WHOSE: the standing record's modifier (else "another hand") where an op landed under
@@ -688,7 +704,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     }
     let atBase: LarDoc | undefined = docNow;
     try {
-      if (docNow && requestedBase) atBase = this._docAt(requestedBase);
+      if (docNow && requestedBase) atBase = this._docWhere(requestedBase, [...puts.map((record) => record.tiddler.title), ...tombstones, ...(options?.retracts ?? [])]);
     } catch (error) {
       throw new Error("AutomergeDocStore.writeFamily: requested base has no readable document view", { cause: error });
     }

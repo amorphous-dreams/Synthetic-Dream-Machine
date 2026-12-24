@@ -29,6 +29,8 @@ import { placelessTitle } from "./realm-prefix.js";
 
 /** Where every spirit's one record stands. */
 export const SPIRIT_PREFIX = "lar:///ha.ka.ba/shrine/spirit/";
+/** The place a wake breathes at where it names none (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers); the summons and the placement pass share it. */
+export const DEFAULT_PLACE = "herm-lanai" as const;
 /** The one record a pet name answers at. */
 export const spiritOf = (pet: string): string => `${SPIRIT_PREFIX}${pet}`;
 /**

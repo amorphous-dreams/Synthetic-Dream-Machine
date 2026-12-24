@@ -12,7 +12,8 @@ import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { OutcomeUnknown, UdsUnreachable } from "./local-connector.js";
 import { DaemonUnreachable } from "./verb-call.js";
-import { callPourAnswer, notYet, outboxDir, owesPour, pour, POURING_ENV, wornFace, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
+import { callPourAnswer, notYet, outboxDir, owesPour, POURING_ENV, wornFace, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
+import { pour } from "./outbox-pour.js";
 
 /** The faults that read as a door still silent: the pour stops and keeps the entry (an unknown outcome re-sends its own
  *  request id at the next kairos, so a write that did land answers as a retry, never twice). */

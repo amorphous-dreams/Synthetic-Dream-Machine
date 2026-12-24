@@ -40,8 +40,10 @@
 //                and `from before` each name a thing by the cut it stood on the far side of.
 // Most reads scan lines; the clock-flow reads parse source and track bindings within lexical scopes.
 //
-//   retired-name — a name the operator ruled out, anywhere in tracked source, tests, hooks or plugin tiddlers: an identifier, a string
+//   retired-name — a name the operator ruled out, anywhere in tracked source, tests, hooks, plugin tiddlers or a sprite's shrine: an identifier, a string
 //                or a comment. `RETIRED_NAMES` lists each with the names that stand and the ruling; the ruling's own address may be cited.
+//
+//   retired-home — a tracked file under a bag folder the house no longer reads (`RETIRED_HOMES`).
 //
 // MORE CLASSES hold the places a past shape lingers after its code burns (each over its own corpus):
 //   retired-test    — in tracked tests, a title or an assertion's comment that names the house's own earlier shape
@@ -81,11 +83,11 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer", "clock-timer-marked", "clock-age", "clock-count", "clock-bound", "clock-harness", "clock-compare", "clock-gives-up", "clock-field-age", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration", "retired-name"];
+export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer", "clock-timer-marked", "clock-age", "clock-count", "clock-bound", "clock-harness", "clock-compare", "clock-gives-up", "clock-field-age", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration", "retired-name", "retired-home"];
 /** Today's measured open debt, per rule. RATCHET: each number may only ever come DOWN. */
 /** Rules the report counts and never caps: a stamp that testifies stays allowed. */
 export const COUNTED_ONLY = new Set(["clock-witness", "clock-timer-marked", "clock-harness"]);
-export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, "clock-age": 0, "clock-count": 0, "clock-bound": 0, "clock-compare": 1, "clock-gives-up": 2, "clock-field-age": 0, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0, "retired-name": 0 };
+export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, "clock-age": 0, "clock-count": 0, "clock-bound": 0, "clock-compare": 1, "clock-gives-up": 2, "clock-field-age": 0, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0, "retired-name": 0, "retired-home": 0 };
 export const EXCEPTIONS = [
   { rule: "clock-compare", file: "packages/lararium-mesh/src/cert-expiry-gauge.ts", match: "if (elapsed >=", count: 4, reason: "X.509 certificates carry an outside validity window enforced by TLS clients; the gauge reads that window to warn before those clients reject it." },
   { rule: "clock-gives-up", file: "tools/held-out-steps.mjs", match: "else if (r.timedOut && state", reason: "GitHub Actions defines job and step timeouts; the held-out workflow runner reproduces that outside runner's cancellation semantics." },
@@ -530,13 +532,22 @@ function isUpgradeFile(rel) { return /\.(?:ts|mts|js|mjs)$/.test(rel) && !BUILT.
 function isCanonFile(rel) { return /^bags\/[^/]+\/[^/]+\/[^/]+\/(?:.*\/)?(?:api|mesh|browser|cli)\/(?:.*\/)?[^/]+\.mem$/.test(rel) && !/\/docs\//.test(rel); }
 /** Evergreen canon: a `.mem` under a bag's `api` tree; the operator's scope reads `docs/` trees as history, research and sketches. */
 function isApiCanonFile(rel) { return /^bags\/[^/]+\/[^/]+\/[^/]+\/(?:.*\/)?api\/(?:.*\/)?[^/]+\.mem$/.test(rel) && !/\/docs\//.test(rel); }
+/** The one canon bag's homes: a file under a name listed here speaks to no reader, since the floor cuts from `bags/lararium` alone. */
+const RETIRED_HOMES = [{ home: "bags/lares/", stands: "bags/lararium/", ruling: "lar:///ha.ka.ba/memory/rulings/one-canon-bag" }];
+function isBagFile(rel) { return /^bags\//.test(rel); }
+function scanHome(rel) {
+  return RETIRED_HOMES.filter(({ home }) => rel.startsWith(home)).map(({ home, stands, ruling }) => ({ rule: "retired-home", file: rel, line: 1, text: `move it under ${stands}: nothing reads ${home} (${ruling})` }));
+}
+/** A sprite's own shrine names its organs, so a name ruled out returns there first; other canon speaks of people, who have ears. */
+function isSpriteFile(rel) { return /^bags\/[^/]+\/ha\.ka\.ba\/shrine\/sprite\/.*\.mem$/.test(rel); }
 /** Everything the house writes by hand in code: source, tests, hooks and plugin tiddlers; never a fixture, a trial or a built bundle. */
 function isNamedFile(rel) {
   return !rel.startsWith(TRIALS) && !BUILT.test(rel) && !WITNESS_FILES.has(rel) && !/(?:^|\/)(?:fixtures|plugins|vendor)\//.test(rel) && (SOURCE.test(rel) || /\.tid$/.test(rel))
     && /^(?:packages|tools|tests|\.claude|\.github)\//.test(rel);
 }
 const CLASSES = {
-  "retired-name": { has: isNamedFile, scan: scanRetiredNames },
+  "retired-name": { has: (rel) => isNamedFile(rel) || isSpriteFile(rel), scan: scanRetiredNames },
+  "retired-home": { has: isBagFile, scan: scanHome },
   "old-shape": { has: eligible, scan: () => [] },
   "retired-test": { has: isTestFile, scan: scanTestText },
   "upgrade-delete": { has: isUpgradeFile, scan: scanUpgradeText },

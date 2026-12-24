@@ -2885,6 +2885,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // NB: no inbound WS gate — a browser cannot listen on a socket (substrate floor).
     },
 
+    servedCore: serving.coreHash,
     makePool: async (assembly) => {
       const board = publicationHandle ??= await materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication");
       const floorOf = (slug: string) => vesselMountFloorCid(floorArgsFor(slug, () => assembly.islandHandle.doc()));

@@ -6,10 +6,11 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, BENCH_CUT_REF, memSealDriverOf, weighNetwork } from "./talos-land.mjs";
+import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, claimsOf, CLAIMS_ROOM, BENCH_CUT_REF, memSealDriverOf, weighNetwork } from "./talos-land.mjs";
 import { distModule } from "./corpus-read.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { NODE_FORGE, benchTitleOf, repoNameOf, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
+import { pathsOverlap } from "../packages/lararium-mesh/src/wave-crest.ts";
 
 /** The tree this suite runs from, built: the shore a walk merges memes with. */
 const SHORE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -854,6 +855,15 @@ test("RED a walk logs one line per answer with its heads: landed, contained, ref
 // ONE ROAD FOR EVERY ARM (forge.readies.every-bench, the operator 2026-12-18): the forge readies any pushed `bench/<pet>/<bearing>`
 // head its mirror's fetch finds that the trunk lacks and no live body holds, so an arm that pushed from the host and a hummed body
 // reach Talos by the same `build=landing` run fact; no arm lays its own.
+test("RED a head that moves thousands of files readies: its claims fold into directories that still cover every path", () => {
+  const paths = ["README.md", ...Array.from({ length: 4000 }, (_, i) => `bags/lararium/ha.ka.ba/deep/${i % 40}/a-tiddler-with-a-long-name-${i}.mem`), "tools/one.mjs"];
+  const claims = benchRecordOf({ head: "h", tree: "t", branch: "bench/a/b.c.d", touches: paths, tier: "small", seat: { forge: "node", repo: "r" } }).touches.split(" ");
+  assert.ok(claims.join(" ").length <= CLAIMS_ROOM, "the claims fit one argument");
+  for (const path of paths) assert.ok(claims.some((c) => pathsOverlap(c, path)), `${path} stands uncovered`);
+  assert.ok(!claims.some((c) => pathsOverlap(c, "packages/alpha/a.ts")), "a path the change never touched reads claimed");
+  assert.deepEqual(claimsOf(["a/b.ts", "c.ts"]), ["a/b.ts", "c.ts"]);
+});
+
 test("RED a pushed bench head with no body readies once; a head the trunk holds never readies; a held head waits; touches names the changed paths", async () => {
   const { pushedReadies } = await import("./talos-land.mjs");
   const w = await world();

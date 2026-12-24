@@ -710,13 +710,27 @@ export function foldHands() {
 
 /** The tier a landing-build record names, off Talos's era: `whole` in beta, `small` in alpha. Pure. */
 export const tierOfEra = (era) => (era === "beta" ? "whole" : "small");
+/** The bytes a record's claims may fill: the record crosses to the door as one argument, and the kernel refuses one past 128 KiB. */
+export const CLAIMS_ROOM = 32 * 1024;
+/**
+ * The claims a change makes: each path it changes, or, where the list outgrows `room`, the directories that hold them (a trailing
+ * slash claims all beneath it, wave-crest.ts `pathsOverlap`), folded one level at a time from the deepest. A folded claim covers every
+ * path under it, so two heads that share a file still crest in sequence. Pure.
+ */
+export function claimsOf(paths, room = CLAIMS_ROOM) {
+  let claims = [...paths];
+  for (let depth = Math.max(0, ...claims.map((p) => p.split("/").length)) - 1; depth > 0 && Buffer.byteLength(claims.join(" ")) > room; depth--) {
+    claims = [...new Set(paths.map((p) => { const parts = p.split("/"); return parts.length > depth ? `${parts.slice(0, depth).join("/")}/` : p; }))];
+  }
+  return claims;
+}
 /**
  * The ready record a pushed head writes, every field named: a write in place overwrites a set-aside whole (the door's put patches
  * the fields it names, so a blank `why` and `by` clear a set-aside's words). Pure.
  */
 export const benchRecordOf = ({ head, tree, branch, touches, tier, seat }) => ({
   seat: seatWordOf(seat), forge: seat.forge, repo: seat.repo, branch, head, state: BENCH_READY, why: "", by: "",
-  tree, staged: tree, build: "landing", tests: "", touches: touches.join(" "), tier,
+  tree, staged: tree, build: "landing", tests: "", touches: claimsOf(touches).join(" "), tier,
 });
 /** The words a set-aside head carries, or null where the record sets this head nothing aside (another head, `ready`, or none). Pure. */
 export const asideWhyOf = (record, rev) => (record?.state === BENCH_KAPAE && record.head && record.head === rev ? `set aside by ${record.by || "an unnamed hand"}: ${record.why || "no why named"}` : null);

@@ -397,16 +397,16 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
   };
 
   test("F6 RED: on a fresh house a face's very first write lands in each kind of ordinary wiki", async () => {
-    const { at, vessel, put } = await freshHouse("lararium"), title = "lar:///ha.ka.ba/probe/first-line";
+    const { at, vessel, put } = await freshHouse("herm"), title = "lar:///ha.ka.ba/probe/first-line";
     expect(await put("lararium", title), "one the house ships").toMatchObject({ decision: "put" });
     expect((await askVerb(at, vessel, "init-wiki", { slug: "workshop" }))["status"]).toBe("done");
     expect(await put("workshop", title), "one this face mints").toMatchObject({ decision: "put" });
-    expect(await put("lararium", title), "its home").toMatchObject({ decision: "put" });
+    expect(await put("herm", title), "its home").toMatchObject({ decision: "put" });
   }, 300_000);
 
   test("F7 RED: the first line written into a wiki somebody watches lands in the island that stands, the watch hears it, and the next one lands too", async () => {
     const booted: string[] = [];
-    const untap = tapProcessStreams({ take: (line) => { if (/\[engine\] \S*lares: /.test(line)) booted.push(line); } });
+    const untap = tapProcessStreams({ take: (line) => { if (/\[engine\] \S*lararium: /.test(line)) booted.push(line); } });
     leaving.push(async () => { untap(); });
     const { ask, put } = await freshHouse("lararium");
     const first = "lar:///ha.ka.ba/probe/first-line", next = "lar:///ha.ka.ba/probe/next-line";
@@ -424,14 +424,14 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
   }, 120_000);
 
   test("F8 RED: the first read after a boot answers in each kind of ordinary wiki, over the lines that stand and where none was ever written", async () => {
-    const { at, vessel, put, down } = await freshHouse("lararium"), title = "lar:///ha.ka.ba/probe/kept-line";
+    const { at, vessel, put, down } = await freshHouse("herm"), title = "lar:///ha.ka.ba/probe/kept-line";
     for (const slug of ["workshop", "blank"]) expect((await askVerb(at, vessel, "init-wiki", { slug }))["status"]).toBe("done");
     for (const recipe of ["lararium", "workshop"]) expect(await put(recipe, title)).toMatchObject({ decision: "put" });
     await down();
-    const { ask } = await litDoor(at, "lararium"), filter = "[prefix[lar:///ha.ka.ba/probe/]]";
+    const { ask } = await litDoor(at, "herm"), filter = "[prefix[lar:///ha.ka.ba/probe/]]";
     expect(await ask("wiki-filter", { recipe: "workshop", filter })).toMatchObject({ titles: [title] });
     expect(await ask("wiki-filter", { recipe: "lararium", filter })).toMatchObject({ titles: [title] });
-    for (const recipe of ["lararium", "blank"]) expect(await ask("wiki-filter", { recipe, filter })).toMatchObject({ titles: [] });
+    for (const recipe of ["herm", "blank"]) expect(await ask("wiki-filter", { recipe, filter })).toMatchObject({ titles: [] });
     expect(await ask("wiki-act", { wiki: "workshop", verb: "layers-join", args: {} }), "no door names the vessel's own act").toMatch(/no handler for "layers-join"/);
   }, 300_000);
 });

@@ -72,6 +72,8 @@ export interface VesselOrchestration<TPool extends PrimaryMountPool> {
   afterDaemon?:  (daemon: VesselDaemonVm, assembly: VesselCoreAssembly) => void;
   /** Build the island pool (platform: VesselIslandPool ↔ BrowserVesselIslandPool). */
   makePool:     (assembly: VesselCoreAssembly) => TPool | Promise<TPool>;
+  /** The engine core this boot serves, for the core its founding record names; every island mounts it. Absent: the record's own. */
+  servedCore?:  (recordCore: string) => string;
   /** Capability hook AFTER `live` (browser: broadcast presence). */
   afterLive?:   (ctx: { pool: TPool; assembly: VesselCoreAssembly; wikiHandle: DocHandle<LarDoc> | null }) => void;
 }
@@ -230,7 +232,7 @@ export function mountCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<
       await mountPrimaryWiki(pool, daemon.resolveBinding, {
         activeWikiId: slot.activeWikiId,
         recipe:       rec ? recipeFromRecord(rec, slot.wikiSlug) : { wikiSlug: slot.wikiSlug, floorPlugins: unnamedFloorPlugins(slot.wikiSlug) },
-        coreHash:     assembly.coreHash,
+        coreHash:     o.servedCore?.(assembly.coreHash) ?? assembly.coreHash,
         islandUrl:    assembly.islandHandle.url,
         wikiUrl:      canonAddress,
         catalogUrl:   assembly.catalogHandle.url,

@@ -1265,13 +1265,14 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     });
     // A checkout boot takes no ask until its first hearing settles (the pin re-execs, or refuses and the forge runs on unpinned).
     let heard = running !== null;
-    const outbox = await import('../packages/lares-cli/dist/src/outbox.js');
+    const { enqueue } = await import('../packages/lares-cli/dist/src/outbox.js');
+    const { pour } = await import('../packages/lares-cli/dist/src/outbox-pour.js');
     const { liveSend } = await import('../packages/lares-cli/dist/src/outbox-live.js');
-    const notice = vesselNotices({ records: () => shoreRecords(SHORE, [STREAM_DIR]), enqueue: outbox.enqueue, pour: () => outbox.pour(liveSend) });
+    const notice = vesselNotices({ records: () => shoreRecords(SHORE, [STREAM_DIR]), enqueue, pour: () => pour(liveSend) });
     let firstDoor = true;
     const door = doorKeeper({ alive: socketAnswers, notice, wake: async () => {
       // A restarted forge may find notices from a previous dark span even though it observed no transition itself.
-      if (firstDoor) { firstDoor = false; void outbox.pour(liveSend).catch(error => console.error(`vessel-notice: the outbox pour waits: ${error?.message ?? error}`)); }
+      if (firstDoor) { firstDoor = false; void pour(liveSend).catch(error => console.error(`vessel-notice: the outbox pour waits: ${error?.message ?? error}`)); }
       armShore();
       if (!heard) { await pin.attend(); heard = true; } else void pin.attend();
       return keeper.reconcile();

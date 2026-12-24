@@ -52,7 +52,6 @@
     "carrier-roundtrip.test.ts": 44,
     "boot-holds-the-store.test.ts": 44,
     "meme-orphan-walk.test.ts": 44,
-    "promotion-publish-diff.test.ts": 42,
     "working-loop.test.ts": 42,
     "load-tw5-filetypes.test.ts": 37,
     "nonmeme-parity.test.ts": 36,

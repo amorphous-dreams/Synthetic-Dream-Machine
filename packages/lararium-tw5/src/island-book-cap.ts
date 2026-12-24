@@ -62,9 +62,9 @@ export function hasIslandBook(): IslandCap {
       const engine = ctx.tw5 as unknown as { ready?: boolean; $tw?: { wiki?: BookWiki }; setShadowTiddlers?: (plugin: string, records: ReadonlyArray<Record<string, string>>) => void };
       if (!engine?.ready || typeof engine.setShadowTiddlers !== "function" || !engine.$tw?.wiki) return;
       const wiki = engine.$tw.wiki;
-      const catalog = ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null;
+      const openCatalog = async () => (ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl).handle().catch(() => null) : null);
       const floor = ctx.floorUrl ? makeCatalogAccessor(ctx.repo, ctx.floorUrl) : null;
-      const catHandle = catalog ? await catalog.handle().catch(() => null) : null;
+      let catHandle = await openCatalog();
       const sysHandle = floor ? await floor.handle().catch(() => null) : null;
       let laid = "";
       const lay = (): void => {
@@ -86,10 +86,20 @@ export function hasIslandBook(): IslandCap {
       catHandle?.on("change", onChange);
       sysHandle?.on("change", onChange);
       const offFace = ctx.kahuaFaceWatch?.(onChange) ?? (() => {});
+      // A face's catalog that joins a standing island serves the book once it opens, so the book never stands empty between.
+      const offCatalog = ctx.faceCatalogWatch?.(async () => {
+        const joined = await openCatalog();
+        if (!joined) return;
+        catHandle?.off("change", onChange);
+        catHandle = joined;
+        catHandle.on("change", onChange);
+        lay();
+      }) ?? (() => {});
       return () => {
         catHandle?.off("change", onChange);
         sysHandle?.off("change", onChange);
         offFace();
+        offCatalog();
         if (laid !== "") engine.setShadowTiddlers!(ISLAND_BOOK_PLUGIN, []);
       };
     },

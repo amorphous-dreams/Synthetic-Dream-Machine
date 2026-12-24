@@ -187,7 +187,7 @@ describe("★ M1 — the node resolver, driven over a real fs CAS and a real Cro
     // The caller's own recipe rides as it came: a rebuilt literal would drop the fields it forgot, offerings among them.
     expect(call).toMatch(/^\s*recipe,$/m);
     expect(call).toMatch(/^\s*floorCid,$/m);
-    expect(src).toMatch(/const floorCid = await followImageSeed\(\)\.then\(\(\) => vesselMountFloorCid\(/);
+    expect(src).toMatch(/const floorOf = \(slug: string\) => followImageSeed\(\)\.then\(\(\) => vesselMountFloorCid\(/);
     expect(src, "the daemon's open").toMatch(/resolvePlugins: \(\) => recipePlugins\(/);
     expect(src, "each mount").toMatch(/resolvePluginCids: \(recipe\) => recipePlugins\(recipe\)/);
     expect(src, "the daemon island's ask").toMatch(/plugins: \(recipe\) => recipePlugins\(recipe\)/);

@@ -47,13 +47,13 @@ Iris-Sprite holds the MCP seat's Lar (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/
 
 ''Myth.'' Iris carries the gods' words and never speaks as their author.
 
-''Class it predicts.'' A pour that rewrites what it carries, or hands nothing and lets the silence read as "nothing moved" while the ewer stands deaf.
+''Class it predicts.'' A pour that rewrites what it carries, or hands nothing and lets the silence read as "nothing moved" while the ewer pours nothing.
 
 ''Guard:''
 * `packages/lararium-tw5/tests/ewer-pour.test.ts` ~ a msg pours its whole words with its cause, each move once.
 * `packages/lares-cli/tests/lares-hear-hook.test.mjs` ~ where no seat answers, the hook says so in one line.
 
-''Owed:'' where a seat stands and the house refuses or stands dark, `hearOf` (`packages/lares-cli/.claude-plugin/hooks/lares-ewer-seat.mjs`) answers no block and no pending count, so the hook stays silent: a deaf ewer reads like a quiet one, and no test reddens.
+''A dry ewer says so:'' where the house refuses a seat or stands dark, `hearOf` (`packages/lares-cli/.claude-plugin/hooks/lares-ewer-seat.mjs`) answers `unpoured` with the reason, and each hook speaks it, so no silence reads as a quiet house.
 
 <<~/ahu>>
 
@@ -237,6 +237,6 @@ Iris-Sprite stands as a Spirit the way every Spirit stands (<<~ loulou uri=`lar:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;08oiPUo5JgwLXpCzTAhX-SxO-iwvzATVN-_xMOS21dU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cVndbS4IPODwDo6G5K-Va7TKSUbdDmsX7J49defB0Tk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

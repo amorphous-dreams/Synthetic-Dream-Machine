@@ -353,7 +353,8 @@ async function intentOf(given: ParsedArgs, sources: CallSources): Promise<Outbox
 /** Pour the line of the wiki `before` writes to; its report rides stderr, so a call's own stdout stays its answer. */
 export async function pourOutbox(before: OutboxIntent): Promise<void> {
   const { pourBeforeCall } = await import("../outbox-live.js");
-  const { pourLine, wikiOf } = await import("../outbox.js");
+  const { pourLine } = await import("../outbox.js");
+  const { wikiOf } = await import("../outbox-pour.js");
   const report = await pourBeforeCall(undefined, undefined, wikiOf(before));
   const line = report === null ? null : pourLine(report);
   if (line !== null) console.error(line);
@@ -747,6 +748,7 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
       }
       if (decision === "put" && receipt["rested"] === false) console.log(`  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);
       if (decision === "noop" && typeof receipt["reason"] === "string") console.log(`  ${receipt["reason"]}`);
+      if (typeof receipt["note"] === "string") console.log(`  ! ${receipt["note"]}`);
       for (const w of Array.isArray(receipt["warnings"]) ? (receipt["warnings"] as string[]) : []) console.log(`  ! ${w}`);
       // TWO BASES, EACH FOR ITS OWN WRITE: the record's heads (its hash where the layer named none) land the next write at this
       // moment; the carrier hash guards a put of the family's whole carrier on its root.

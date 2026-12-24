@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { askLaunch, askStanding, launchAnswerOf } from "../src/commands/spirit-summon.js";
 
 const WAKE = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.east";
-const ask = { cap: "claude-cli", prompt: "wake line", model: null, cwd: "/home/forge", log: null, on: WAKE };
+const ask = { wiki: "forge", cap: "claude-cli", prompt: "wake line", model: null, cwd: "/home/forge", log: null, on: WAKE };
 
 /** A forge wiki of one door: tiddler-get answers the record, tiddler-put patches its fields. */
 function wiki() {
