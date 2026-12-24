@@ -11,7 +11,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { cutFloor, floorBlobCids, floorCutMembers, readFloorIndex, readFloorManifest, resolveFloor, type FloorBlob, type FloorIndex, type FloorManifest } from "@lararium/mesh/floor-manifest";
+import { cutFloor, floorBlobCids, floorCutMembers, floorManifestBytes, readFloorIndex, readFloorManifest, resolveFloor, type FloorBlob, type FloorIndex, type FloorManifest } from "@lararium/mesh/floor-manifest";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { larCacheHome } from "./vessel-paths.js";
@@ -121,6 +121,26 @@ export function cutCheckoutFloor(opts: {
   const moved = readCheckoutFloorPointer(opts.floorDir) !== manifestCid;
   if (moved) atomicWriteFileSync(join(opts.floorDir, POINTER), `${manifestCid}\n`);
   return { manifest, manifestCid, mountMembers, bodies, written, moved, paths: canon.paths };
+}
+
+/**
+ * THE SAME CANON UNDER OTHER CODE: a cut's record indexes named by a manifest carrying `engine` and `plugins`. The manifest alone
+ * holds the code fields, so no carrier reads again and every envelope rests where the cut laid it; the bytes equal a whole re-cut's
+ * over unmoved canon. The mount members stage and the pointer moves whole, as a cut's do.
+ */
+export function restampCheckoutFloor(cut: CheckoutFloorCut, opts: {
+  readonly floorDir: string; readonly engine: string; readonly plugins: string; readonly stage?: (members: readonly FloorMember[]) => void;
+}): CheckoutFloorCut {
+  const manifest: FloorManifest = { ...cut.manifest, engine: opts.engine, plugins: opts.plugins };
+  const bytes = floorManifestBytes(manifest);
+  const manifestCid = sha256HexBytesSync(bytes);
+  const mountMembers: FloorMember[] = [{ cid: manifestCid, bytes }, ...cut.mountMembers.filter((m) => m.cid !== cut.manifestCid)];
+  let written = 0;
+  for (const member of mountMembers) if (restMember(checkoutFloorCasDir(opts.floorDir), member)) written += 1;
+  opts.stage?.(mountMembers);
+  const moved = readCheckoutFloorPointer(opts.floorDir) !== manifestCid;
+  if (moved) atomicWriteFileSync(join(opts.floorDir, POINTER), `${manifestCid}\n`);
+  return { ...cut, manifest, manifestCid, mountMembers, written, moved };
 }
 
 /**

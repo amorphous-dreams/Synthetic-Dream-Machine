@@ -343,7 +343,7 @@ import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
 import { readCasBlobFromFs, readVerifiedCasBlobFromFs } from "./node-cas.js";
-import { checkoutFloorDir, checkoutFloorPorts, cutCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor } from "./checkout-floor.js";
+import { checkoutFloorDir, checkoutFloorPorts, cutCheckoutFloor, restampCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor, type FloorMember } from "./checkout-floor.js";
 import { houseFloor } from "./house-floor.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
@@ -3411,8 +3411,10 @@ async function prepareNodeBootOn(
   // code each carries (the genesis floor's at the boot's cut; the local floor its Nexus stages once this boot claims that floor's
   // attempt, floor.mounts.what-it-stages), and the floor each cut stands on for the boot's par settlement. Every member stages in the
   // runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
+  const stageFloor = (members: readonly FloorMember[]): void => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); };
   const house = houseFloor({
-    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: (members) => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); } }),
+    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: stageFloor }),
+    restamp: (cut, code) => restampCheckoutFloor(cut, { floorDir: checkoutFloorDir(), ...code, stage: stageFloor }),
     codeOf: (manifest) => floorCodeFieldsOf(readCasBlobFromFs(manifest, cidDir)),
   });
   // Whether the boot stood a house floor code at all: the hints' re-cut arms only where it did.
@@ -3435,7 +3437,7 @@ async function prepareNodeBootOn(
     } catch (error) {
       // A REFUSED RECUT KEEPS THE LAST VERIFIED CHECKOUT FLOOR (G4): the pointer's floor, read whole and staged; none, the baked floor.
       const why = error instanceof Error ? error.message : String(error);
-      const last = await lastVerifiedCheckoutFloor(checkoutFloorDir(), (members) => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); });
+      const last = await lastVerifiedCheckoutFloor(checkoutFloorDir(), stageFloor);
       if (last.cid !== null) house.standOn(last.cid);
       checkoutFloorStanding = last.cid !== null
         ? `last verified checkout floor ${last.cid} stands; checkout cut refused: ${why}`
@@ -5471,9 +5473,30 @@ async function prepareNodeBootOn(
       return moves;
     };
     houseFloorEntries = publishHouseFloor;
+    // THE LIBRARY TENDS ITSELF AT EACH STAND, once the house answers (no island waits on it; the pools' heal founded its tree before
+    // any mount): every shelf scanned, each line pinned to the commit carrying its body and verified against git, a lost projection
+    // written back, one commit where a byte moved (lar:///library.tends.its-shelves).
+    const tendShelves = (): void => {
+      try {
+        const tended = tendLibrary();
+        if (tended.why) console.log(`[library] ${tended.why}`);
+        if (tended.committed) {
+          console.log(`[library] the tend committed ${tended.committed.slice(0, 12)}`);
+          // A BAG'S FREEZE IS KAIROS: the tend froze shelf bodies into the library realm's git, so the realm names a `freeze` and
+          // kilo's `offering` pass asks the fold over every body offered since (the fact lands once the herm door binds).
+          void offering.kairos(RECEIVING_REALM, "freeze", tended.committed);
+        }
+        for (const k of tended.kinds) {
+          const named = ([["pinned", k.pinned], ["bodied", k.bodied], ["projected", k.projected], ["drift", k.drift], ["unindexed", k.unindexed], ["orphans", k.orphans], ["unpinned", k.unpinned]] as const)
+            .filter(([, l]) => l.length > 0).map(([w, l]) => `${w} ${l.join(", ")}`);
+          for (const b of k.broken) named.push(`broken ${b.name}: ${b.why}`);
+          if (named.length > 0) console.log(`[library] ${k.kind}: ${named.join(" · ")}`);
+        }
+      } catch (e) { console.warn(`[library] the tend faulted: ${e instanceof Error ? e.message : String(e)}`); }
+    };
     // THE HOUSE ANSWERS, THEN CLEANS: nothing in the start reads what the floors older lives cut leave behind, so they leave once
     // the daemon's working layer stands. A composition that never gets there cleans nothing; the next one does.
-    void mountHostWorking().then(collectFloors, () => {});
+    void mountHostWorking().then(async () => { await collectFloors(); tendShelves(); }, () => {});
     // THE LOAD BILL LANDS IN THE HERM through the herm's write door (`hermDoors.loadBill`: the daemon's `tiddler-put`, `recipe: "herm"`;
     // the herm wiki island holds no such verb), once the pools stand armed (progress, never a clock): every fact the boot meter
     // holds, then each new one.
@@ -5880,24 +5903,6 @@ async function prepareNodeBootOn(
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a
     // root laid before this step stood heals with no hand act; a standing tree's author, exclude and history stay as they stand.
     healPoolTrees(projectionRoot, (line) => console.log(`[pools] ${line}`));
-    // THE LIBRARY TENDS ITSELF AT EACH STAND, after the heal founds its tree: every shelf scanned, each line pinned to the commit
-    // carrying its body and verified against git, a lost projection written back, one commit where a byte moved (lar:///library.tends.its-shelves).
-    try {
-      const tended = tendLibrary();
-      if (tended.why) console.log(`[library] ${tended.why}`);
-      if (tended.committed) {
-        console.log(`[library] the tend committed ${tended.committed.slice(0, 12)}`);
-        // A BAG'S FREEZE IS KAIROS: the tend froze shelf bodies into the library realm's git, so the realm names a `freeze` and
-        // kilo's `offering` pass asks the fold over every body offered since (the fact lands once the herm door binds).
-        void offering.kairos(RECEIVING_REALM, "freeze", tended.committed);
-      }
-      for (const k of tended.kinds) {
-        const named = ([["pinned", k.pinned], ["bodied", k.bodied], ["projected", k.projected], ["drift", k.drift], ["unindexed", k.unindexed], ["orphans", k.orphans], ["unpinned", k.unpinned]] as const)
-          .filter(([, l]) => l.length > 0).map(([w, l]) => `${w} ${l.join(", ")}`);
-        for (const b of k.broken) named.push(`broken ${b.name}: ${b.why}`);
-        if (named.length > 0) console.log(`[library] ${k.kind}: ${named.join(" · ")}`);
-      }
-    } catch (e) { console.warn(`[library] the tend faulted: ${e instanceof Error ? e.message : String(e)}`); }
     readWorkspaces = () => workspaceFolders({ projectionRoot, workspaces, sourcedSlugs: projection.sourcedSlugs(), realms: realmPlacement(projectionRoot).realms() });
     // A realm root takes its one tree where the mount lays a wiki or bag folder in it (a wiki minted, moved into a realm, or shared
     // in since the re-stand); each realm root is read once a boot.

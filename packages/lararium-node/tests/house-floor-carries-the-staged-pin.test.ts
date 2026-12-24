@@ -34,7 +34,7 @@ import {
   type FloorPin, type FloorPinPorts,
 } from "@lararium/mesh/floor-pin";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
-import { cutCheckoutFloor, floorCodeFieldsOf, readCheckoutFloorMember } from "../src/checkout-floor.js";
+import { cutCheckoutFloor, floorCodeFieldsOf, readCheckoutFloorMember, restampCheckoutFloor } from "../src/checkout-floor.js";
 import { houseFloor, type HouseFloor } from "../src/house-floor.js";
 
 const NEXUS = "nexus-house-floor";
@@ -67,8 +67,12 @@ function standHouse() {
   forgetCarrierFiles(root);
   const floorDir = join(root, "house", "cache", "floor");
   const cas = new Map<string, Uint8Array>([[OFFER1.cid, OFFER1.bytes], [OFFER2.cid, OFFER2.bytes], [G1.sha256, G1.bytes], [G2.sha256, G2.bytes]]);
-  const cut = (code: { engine: string; plugins: string }, known: readonly string[] | null) =>
-    cutCheckoutFloor({ repoRoot: root, floorDir, ...code, ...(known ? { known } : {}), stage: (members) => { for (const m of members) cas.set(m.cid, m.bytes); } });
+  const stage = (members: readonly { cid: string; bytes: Uint8Array }[]): void => { for (const m of members) cas.set(m.cid, m.bytes); };
+  let reads = 0;
+  const cut = (code: { engine: string; plugins: string }, known: readonly string[] | null) => {
+    reads += 1;
+    return cutCheckoutFloor({ repoRoot: root, floorDir, ...code, ...(known ? { known } : {}), stage });
+  };
   // GENESIS: the founding floor is the checkout cut over the genesis code; the seed's floor moves the engine and the plugins.
   const genesis = cut(GENESIS_CODE, null).manifestCid;
   const seedManifest: FloorManifest = { format: FLOOR_MANIFEST_FORMAT, engine: "f".repeat(64), plugins: OFFER2.cid, records: { lares: "c".repeat(64), lararium: "d".repeat(64) } };
@@ -87,7 +91,7 @@ function standHouse() {
   };
   /** One boot as the vessel stands it: a fresh house floor over the genesis code, the mount, and the daemon's par settlement. */
   const boot = (id: string) => {
-    const house: HouseFloor = houseFloor({ cut, codeOf: (m) => floorCodeFieldsOf(cas.get(m) ?? null), log: { info: () => {}, warn: () => {} } });
+    const house: HouseFloor = houseFloor({ cut, restamp: (standing, code) => restampCheckoutFloor(standing, { floorDir, ...code, stage }), codeOf: (m) => floorCodeFieldsOf(cas.get(m) ?? null), log: { info: () => {}, warn: () => {} } });
     house.boot(GENESIS_CODE);
     const mount = () => vesselFloorCid({
       daemon: async () => home, islandDoc: () => undefined, pick: { nexus: NEXUS }, source: "checkout", house: () => house.cid(),
@@ -101,7 +105,7 @@ function standHouse() {
     const read = bytes ? readFloorManifest(bytes) : null;
     return read && "manifest" in read ? read.manifest.plugins : null;
   };
-  return { genesis, seedFloor, ports, boot, pluginsOf, home };
+  return { genesis, seedFloor, ports, boot, pluginsOf, home, reads: () => reads };
 }
 
 describe("a checkout house with a staged pin, boot by boot, through the vessel's house floor seam", () => {
@@ -114,7 +118,9 @@ describe("a checkout house with a staged pin, boot by boot, through the vessel's
     expect(await followSeedFloor(h.ports, { seedCid: RECEIPT, seedFloor: h.seedFloor })).toMatchObject({ adopt: { ok: true, moved: true, held: ["engine"] } });
     const staged = floorPinOf(h.home.doc(), NEXUS, h.genesis).pin;
     expect(staged.local?.state).toBe("staged");
+    const read = h.reads();
     const mounted = await n.mount();
+    expect(h.reads(), "the carry reads no canon again").toBe(read);
     expect(mounted, "the mount names the house floor's re-cut, never the genesis-code cut").not.toBe(h.genesis);
     expect(h.pluginsOf(mounted), "the house floor's own manifest carries the seed's plugins").toBe(OFFER2.cid);
     expect(n.house.carrying()).toBe(staged.manifest);
@@ -124,6 +130,7 @@ describe("a checkout house with a staged pin, boot by boot, through the vessel's
     // THE HINTS' RE-CUT after the claim rides the carried code, and its cut reads as the staged floor too.
     const hinted = n.house.recut(n.house.paths());
     n.house.moved(hinted);
+    expect(hinted.manifestCid, "a whole re-cut over the same canon names the very floor the carry named").toBe(mounted);
     expect(h.pluginsOf(hinted.manifestCid)).toBe(OFFER2.cid);
     expect(n.house.floorOf(hinted.manifestCid)).toBe(staged.manifest);
     // A LATER BOOT: the confirmed local floor claims nothing, its code still rides, and the settle finds nothing staged.
