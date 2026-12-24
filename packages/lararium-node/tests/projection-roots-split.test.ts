@@ -78,14 +78,14 @@ describe("projectionRoots — the mirror root splits by origin", () => {
 });
 
 describe("the daemon VM's mirrors under distinct state, canon and projection roots", () => {
-  test("the daemon working top, kahua and crossroads receive mirrors; the daemon and control documents remain unmirrored", () => {
+  test("the daemon working top and kahua receive mirrors; the crossroads, the daemon and control documents remain unmirrored", () => {
     const { state, projections, canon } = tree("crossroads");
-    const mirrors = daemonDiskMirrors({ projectionRoot: projections, canonBags: canon, face: { relation: TAG, segment: "Heron" } });
+    const mirrors = daemonDiskMirrors({ projectionRoot: projections, face: { relation: TAG, segment: "Heron" } });
     const byBag = new Map(mirrors.map((m) => [m.bagId, m.mirrorRoot]));
     expect(byBag.get(wikiSlotUri("daemon", "working"))).toBe(join(projections, "faces", "Heron", "wikis", "daemon"));
     expect(byBag.has(ANSWER_HOME_ID)).toBe(false);
     expect(byBag.get(KAHUA_BAG)).toBe(join(projections, "faces", "Heron", "bags", "kahua"));
-    expect(byBag.get(CROSSROADS_DOC_URI)).toBe(join(canon, "crossroads"));
+    expect(byBag.has(CROSSROADS_DOC_URI)).toBe(false);
     expect(mirrors.some((m) => m.bagId === DAEMON_BAG_ID)).toBe(false);
     for (const root of byBag.values()) expect(root.startsWith(join(state, "bags")) || root.startsWith(join(state, "wikis"))).toBe(false);
     expect(mirrors.some((m) => m.mirrorRoot.startsWith(join(canon, "daemon")))).toBe(false);
