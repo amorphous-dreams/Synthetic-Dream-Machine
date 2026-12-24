@@ -506,14 +506,14 @@ test('forge existing provision builds host workspace after install and vendor; a
   } finally { f.close(); }
 });
 
-test('a failed bench build names itself: the package that stood red, the cure, and that nothing launches', () => {
+test('a failed bench build names itself: the package that stood red, its words, and the bench it leaves installed', () => {
   const f = existingFixture();
   try {
     const run = (cmd, args, cwd) => {
       if (cmd === 'node' && args.includes('build')) throw new Error('node build-cache.mjs build: build-cache: @lararium/mesh HIT abc\nbuild-cache: @lares/cli MISS def123\nerror TS2307: Cannot find module @lararium/node');
       return f.run(cmd, args, cwd);
     };
-    assert.throws(() => provisionExisting({ worktree: f.worktree, guard: noGuard, store: null, log: () => {}, run }), (error) => /^bench-build-failed: @lares\/cli /.test(error.message) && /TS2307/.test(error.message) && /nothing launches/.test(error.message));
+    assert.throws(() => provisionExisting({ worktree: f.worktree, guard: noGuard, store: null, log: () => {}, run }), (error) => /^bench-build-failed: @lares\/cli /.test(error.message) && /TS2307/.test(error.message) && /stands installed and unbuilt$/.test(error.message) && !/nothing launches/.test(error.message));
   } finally { f.close(); }
 });
 

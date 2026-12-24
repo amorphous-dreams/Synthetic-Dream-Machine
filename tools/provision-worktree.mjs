@@ -244,7 +244,7 @@ export function provisionExisting({ worktree, run = defaultRun, log = console.lo
   catch (error) {
     // build-cache prints `build-cache: <pkg> MISS <key>` before each build, so the last such line names the red package.
     const red = [...String(error.message).matchAll(/build-cache: (\S+) MISS/g)].at(-1)?.[1] ?? 'the workspace';
-    throw new Error(`bench-build-failed: ${red} stood red: ${tailOf(error.message)}; nothing launches into an unbuilt tree. Cure: fix the build on develop, then cut the bench again`, { cause: error });
+    throw new Error(`bench-build-failed: ${red} stood red: ${tailOf(error.message)}; the bench stands installed and unbuilt`, { cause: error });
   }
   log('BUILT host workspace packages through the build cache');
   return { worktree };
