@@ -21,12 +21,14 @@ import { armWakePath, burnArmWake, endSession, hookInput, houseSession, liveArmW
 import { summonedHumDeps } from "./lares-hum-run.mjs";
 import { humSummoned } from "./lares-hum-core.mjs";
 import { familiarMark } from "./lares-hear-core.mjs";
+import { dropLate } from "./lares-iris-holds.mjs";
 import { eventOf } from "./lares-host-core.mjs";
 import { hookRunPath } from "./lares-house-root.mjs";
 
 let raw = "";
 try { raw = readFileSync(0, "utf8"); } catch { /* An empty input hums nothing. */ }
 const input = hookInput(raw);
+dropLate(input);
 if (process.argv[2] === "--summoned") {
   // The event: the host's own name (Claude, Codex), else the argv's after `--summoned` (Copilot hands none: `sessionEnd`).
   // AN ARM HUMS HERE TOO (`claude.hum-arm`, SubagentStop): its wake reads off the record its start laid, which burns once it hums.

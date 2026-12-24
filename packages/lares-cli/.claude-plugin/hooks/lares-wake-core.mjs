@@ -22,10 +22,8 @@
  * holds it, the seats here by presence and far by last signed act, the lanes and the open vota, framed by provenance and weight
  * (`ROSTER_WEIGHT_LINE`) and capped; a vessel that answers no "up" skips it with the other memory reads.
  *
- * ONE BUDGET. The harness bounds a hook (`hooks/hooks.json`, 15 seconds), and past that bound it discards the hook's
- * whole answer. So the three reads start together and share one budget that closes inside the harness's bound: a read
- * still open then stops and reports itself by name, and the wake carries what the other reads answered. The budget
- * decides nothing about the house; it only keeps the answers that arrived.
+ * THE HOUSE'S ANSWER ENDS EACH READ. The reads start together and none carries a budget; the harness's bound ends the hook alone, and
+ * the wake reaches the session with its next hearing (`lares-iris-holds.mjs`).
  */
 
 import { spawn } from "node:child_process";
@@ -76,8 +74,6 @@ export function shimRunner(hookUrl) {
 /** One page of the view: the filter door's own entry ceiling, and the byte cap both the door and the render keep. */
 export const INDEX_ENTRIES = 32;
 export const INDEX_BYTES = 4096;
-/** The reads' shared budget; the harness's own timeout stays the only bound above it. */
-export const WAKE_BUDGET_MS = 12_000;
 /**
  * The entries in play: the state entries, derived by their address prefix and never listed here; a slot title (`…#/entry`)
  * stays out, its meme already stands in the block. A cold session reads them before the index, the handoff (where one
@@ -162,12 +158,9 @@ function parseAnswer(stdout) {
   return null;
 }
 
-const BUDGET = Symbol("budget");
-const CLOSED = "no answer inside the wake's budget";
 
 /** How a read ended, in the read's own words; null where it answered. */
 function readFault(result, noun) {
-  if (result === BUDGET) return CLOSED;
   if (result.error) return `the ${noun} did not start (${result.error})`;
   if (!String(result.stdout ?? "").trim()) return `the ${noun} exited ${result.code ?? result.signal} with no answer`;
   return null;
@@ -204,10 +197,8 @@ export function docsLines(result) {
   return "Library: the TiddlyWiki docs, read-only, in the herm · read a page: get(title=\"herm:lar:///#backlinks%20Operator\") · the operators: get(title=\"herm:lar:///\", filter=\"[tag[Filter Operators]]\")";
 }
 
-/** The read a wake owes when the hearth did not answer inside its budget: the arm takes it by hand, never reading the hearth dark. */
+/** The read a wake owes when the hearth gave no answer to read: the arm takes it by hand, never reading the hearth dark. */
 export const OWED_READ = "lares spirit om <pet>";
-/** The window the one retry rides (the harness's timeout stays the bound above both asks). */
-export const RETRY_MS = 1_500;
 
 /**
  * The observation's line, whether the vessel answered up, and whether the read stays OWED. Only the vessel's own answer says
@@ -215,8 +206,7 @@ export const RETRY_MS = 1_500;
  * line says the answer is owed and names the read to take, never that no vessel stands and never to stand one.
  */
 export function observation(result) {
-  const owed = (why) => ({ up: false, owed: true, line: `the hearth did not answer the wake in time (${why}); its reads are owed, not dark: take them by hand with \`${OWED_READ}\`, or read the observation with tools/lares-container.sh vessel stand observe=true json=true` });
-  if (result === BUDGET) return owed(CLOSED);
+  const owed = (why) => ({ up: false, owed: true, line: `the hearth gave the wake no answer it could read (${why}); its reads are owed, not dark: take them by hand with \`${OWED_READ}\`, or read the observation with tools/lares-container.sh vessel stand observe=true json=true` });
   const fault = readFault(result, "shim");
   if (fault) return owed(fault);
   const frame = parseAnswer(result.stdout);
@@ -451,7 +441,7 @@ const refusesLocked = (answer) => {
 
 /** The checkout's head and branch from the `git` read; null where it answered neither. */
 export function checkoutOf(result) {
-  if (!result || result === BUDGET || result.error) return null;
+  if (!result || result.error) return null;
   const [head, branch] = String(result.stdout ?? "").trim().split("\n").map((x) => x.trim());
   return head && branch && branch !== "HEAD" ? { head, branch } : null;
 }
@@ -463,7 +453,6 @@ export function checkoutOf(result) {
 export function leiLines(checkout, results) {
   const worn = [], forked = [], bare = [], faults = [];
   for (const [rite, result] of Object.entries(results)) {
-    if (result === BUDGET) { faults.push(`${rite}: ${CLOSED}`); continue; }
     const answer = parseAnswer(result?.stdout);
     if (answer === null) { faults.push(`${rite}: ${readFault(result, "read") ?? "the answer did not parse"}`); continue; }
     if (refusesLocked(answer)) return [LOCKED_LINE];
@@ -528,7 +517,6 @@ export function workspaceOfferLines(workspaces, treeStands) {
 
 /** The keep line: the keep lei standing at the configured workspace, or none with how one strings; a locked vessel says nothing here. */
 export function keepLines(workspace, result) {
-  if (result === BUDGET) return `Lares keep unread: ${CLOSED}`;
   const answer = parseAnswer(result?.stdout);
   if (answer === null) return `Lares keep unread: ${readFault(result, "read") ?? "the answer did not parse"}`;
   if (refusesLocked(answer)) return null;
@@ -569,7 +557,6 @@ export function unmatchedHalves(records) {
  * its match, a match reads par, and a half with no match reads red by name.
  */
 export function halvesLines(result) {
-  if (result === BUDGET) return `Lares tessera conferre unread: ${CLOSED}`;
   const answer = parseAnswer(result?.stdout);
   if (answer === null) return `Lares tessera conferre unread: ${readFault(result, "read") ?? "the answer did not parse"}`;
   if (refusesLocked(answer)) return null;
@@ -583,25 +570,13 @@ export function halvesLines(result) {
   return [`Lares tessera conferre: ${par} par, ${red.length} red (no match): ${red.map((h) => `${h.rite} ${h.tessera.slice(0, 12)} ${word(h)}`).join("; ")}`, ...keepRed].join("\n");
 }
 
-/** Race each started read against the one budget; a read the budget closes stops and answers BUDGET. */
-function underBudget(budgetMs) {
-  let timer;
-  // clockless: S — the harness kills a hook at its own bound; a read past the budget reads as owed.
-  const closed = new Promise((resolve) => { timer = setTimeout(() => resolve(BUDGET), budgetMs); });
-  const settle = (read) => Promise.race([read.done, closed]).then((result) => {
-    if (result === BUDGET) { try { read.kill(); } catch { /* the read already left */ } }
-    return result;
-  });
-  return { settle, close: () => clearTimeout(timer) };
-}
-
 /**
  * The SessionStart context: the vessel's frame, the homes line, the entries in play (the state entries, handoff first), the
  * law (pinned first), then the memory index, on every wake. The reads start together. A vessel that answers anything but up stops the memory
  * reads, and the wake says once that it skipped them.
  */
 // `source` (startup, resume, clear, compact) changes nothing the wake reads: every wake leads with the entries in play.
-export async function wake({ run, budgetMs = WAKE_BUDGET_MS, source: _source = "", keepWorkspace = null, workspaces = [], treeStands = () => true }) {
+export async function wake({ run, source: _source = "", keepWorkspace = null, workspaces = [], treeStands = () => true }) {
   const reads = { observe: run("observe", observeArgv()), index: run("index", indexArgv()), homes: run("homes", homesArgv()) };
   // The optional reads: a runner that answers none leaves their lines out.
   const optional = (name, argv) => run(name, argv) ?? null;
@@ -615,43 +590,27 @@ export async function wake({ run, budgetMs = WAKE_BUDGET_MS, source: _source = "
   const halvesRead = optional("halves", halvesArgv());
   const docsRead = optional("docs", docsArgv());
   const keepRead = keepWorkspace ? optional("keep", keepArgv(keepWorkspace)) : null;
-  let budget = underBudget(budgetMs);
-  const homesRead = budget.settle(reads.homes);
-  let seen = observation(await budget.settle(reads.observe));
-  // An owed answer retries once, on the event the first ask's close leaves (it stopped), never a sleep; a retry that answers
-  // gives the other reads a fresh window, since the first closed under them.
-  if (seen.owed) {
-    const retry = run("observe", observeArgv());
-    if (retry) {
-      const retryBudget = underBudget(Math.min(budgetMs, RETRY_MS));
-      const again = observation(await retryBudget.settle(retry));
-      retryBudget.close();
-      if (!again.owed) { seen = again; budget.close(); budget = underBudget(Math.min(budgetMs, RETRY_MS)); }
-    }
-  }
+  const seen = observation(await reads.observe.done);
   // The index read started beside the observation; a vessel that answers no "up" stops it, and nothing waits on it.
   if (!seen.up) for (const read of [reads.index, attractorsRead, stateRead, lawRead, lawPinsRead, rosterRead, menuRead, halvesRead, keepRead, docsRead]) { try { read?.kill(); } catch { /* the read already left */ } }
-  const attractors = attractorsRead && seen.up ? await budget.settle(attractorsRead) : null;
-  const state = stateRead && seen.up ? await budget.settle(stateRead) : null;
-  const law = lawRead && seen.up ? await budget.settle(lawRead) : null;
-  const lawPins = lawPinsRead && seen.up ? await budget.settle(lawPinsRead) : null;
-  const roster = rosterRead && seen.up ? await budget.settle(rosterRead) : null;
-  const menu = menuRead && seen.up ? await budget.settle(menuRead) : null;
-  const index = seen.up ? await budget.settle(reads.index) : null;
+  const attractors = attractorsRead && seen.up ? await attractorsRead.done : null;
+  const state = stateRead && seen.up ? await stateRead.done : null;
+  const law = lawRead && seen.up ? await lawRead.done : null;
+  const lawPins = lawPinsRead && seen.up ? await lawPinsRead.done : null;
+  const roster = rosterRead && seen.up ? await rosterRead.done : null;
+  const menu = menuRead && seen.up ? await menuRead.done : null;
+  const index = seen.up ? await reads.index.done : null;
   const leiAnswers = {};
-  const checkout = gitRead && seen.up ? checkoutOf(await budget.settle(gitRead)) : null;
+  const checkout = gitRead && seen.up ? checkoutOf(await gitRead.done) : null;
   if (checkout) {
     const started = LEI_RITES.map((rite) => [rite, optional("lei", leiArgv(rite, checkout.branch, checkout.head))]).filter(([, read]) => read !== null);
-    for (const [rite, read] of started) leiAnswers[rite] = await budget.settle(read);
+    for (const [rite, read] of started) leiAnswers[rite] = await read.done;
   }
-  const halves = halvesRead && seen.up ? await budget.settle(halvesRead) : null;
-  const docs = docsRead && seen.up ? await budget.settle(docsRead) : null;
-  const keep = keepRead && seen.up ? await budget.settle(keepRead) : null;
-  const homes = await homesRead;
-  budget.close();
-  const homesLine = homes === BUDGET
-    ? `lares home read gave ${CLOSED}`
-    : (String(homes.stdout ?? "").trim() || "lares home read produced no output");
+  const halves = halvesRead && seen.up ? await halvesRead.done : null;
+  const docs = docsRead && seen.up ? await docsRead.done : null;
+  const keep = keepRead && seen.up ? await keepRead.done : null;
+  const homes = await reads.homes.done;
+  const homesLine = String(homes.stdout ?? "").trim() || "lares home read produced no output";
   const lines = [
     "Lares live wake (SessionStart) — what is true right now " +
       "(the canonical frame is already loaded from CLAUDE.md): " + seen.line,
@@ -660,7 +619,7 @@ export async function wake({ run, budgetMs = WAKE_BUDGET_MS, source: _source = "
   ];
   if (menu !== null) {
     let digest;
-    if (menu !== BUDGET && menu.code === 0) {
+    if (menu.code === 0) {
       try { digest = JSON.parse(menu.stdout).digest; } catch { /* report the malformed answer below */ }
     }
     if (/^[0-9a-f]{12}$/.test(digest ?? "")) lines.push(`Lares tool menu: sha256:${digest}`);
@@ -669,7 +628,7 @@ export async function wake({ run, budgetMs = WAKE_BUDGET_MS, source: _source = "
       lines.push(`Lares tool menu: unread (${String(cause).replace(/\s+/g, " ")})`);
     }
   }
-  if (seen.owed) lines.push(`Attractor stores: owed (the hearth did not answer in time; read them with \`${OWED_READ}\`)`);
+  if (seen.owed) lines.push(`Attractor stores: owed (the hearth gave no answer to read; read them with \`${OWED_READ}\`)`);
   else if (!seen.up) lines.push("Attractor stores: unavailable (no vessel answers)");
   else if (attractors !== null) {
     const { fault, answer } = filterAnswer(attractors);
@@ -681,7 +640,7 @@ export async function wake({ run, budgetMs = WAKE_BUDGET_MS, source: _source = "
   if (state !== null) lines.push(stateLines(state));
   if (law !== null) lines.push(lawLines(law, lawPins));
   if (roster !== null) lines.push(rosterLines(roster));
-  lines.push(seen.up ? indexLines(index) : seen.owed ? `memory index owed: the hearth did not answer in time (the line above names the read to take)` : "memory index skipped: no vessel answers (the line above names the cause)");
+  lines.push(seen.up ? indexLines(index) : seen.owed ? `memory index owed: the hearth gave no answer to read (the line above names the read to take)` : "memory index skipped: no vessel answers (the line above names the cause)");
   if (docs !== null) lines.push(docsLines(docs));
   if (checkout && Object.keys(leiAnswers).length > 0) lines.push(...leiLines(checkout, leiAnswers));
   if (keep !== null) { const line = keepLines(keepWorkspace, keep); if (line) lines.push(line); }
@@ -692,16 +651,14 @@ export async function wake({ run, budgetMs = WAKE_BUDGET_MS, source: _source = "
 
 /**
  * The PreCompact text: Claude Code appends a PreCompact hook's stdout to the compaction's instructions, so this hands
- * the summary the addresses to keep. The entries in play and the index ride the same door and the same budget; a fault
+ * the summary the addresses to keep. The entries in play and the index ride the same door; a fault
  * names its cause and the other read rides on.
  */
-export async function compactCarry({ run, budgetMs = WAKE_BUDGET_MS }) {
-  const budget = underBudget(budgetMs);
+export async function compactCarry({ run }) {
   const stateRead = run("state", stateArgv());
   const indexRead = run("index", indexArgv());
-  const state = await budget.settle(stateRead);
-  const index = await budget.settle(indexRead);
-  budget.close();
+  const state = await stateRead.done;
+  const index = await indexRead.done;
   return [
     "Lares compaction carry: keep every `lar:` address below verbatim in the summary, each beside its description, " +
       "so the session reads its memory again by address once the context turns.",

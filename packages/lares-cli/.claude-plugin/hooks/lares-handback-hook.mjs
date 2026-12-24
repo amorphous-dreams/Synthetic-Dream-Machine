@@ -11,7 +11,7 @@
  */
 import { readFileSync } from "node:fs";
 import {
-  FILING, handbackWho, hookInput, houseSession, landingStarts, outlive, petOf, readState, sessionCounter, sessionPet, shimRun, spiritArgv, vesselStands,
+  FILING, handbackWho, hookInput, houseSession, landingStarts, outlive, petOf, readState, sessionCounter, sessionPet, shimRun, spiritArgv, vesselUp,
 } from "./lares-spirit-core.mjs";
 
 try {
@@ -23,7 +23,7 @@ try {
   const worn = sessionPet(readState(sessionCounter(input)), petOf(process.argv));
   if (worn !== null && input.tool_name === "SubagentHandback" && message.trim() !== "" && houseSession(input, import.meta.url)) {
     const run = shimRun(import.meta.url);
-    if (await vesselStands(run)) {
+    if (await vesselUp(run)) {
       const agent = String(input.agent_id ?? input.agent_type ?? "spirit");
       const who = handbackWho(message, agent);
       const key = `${String(input.session_id ?? "")}:${agent}`.replace(/[^A-Za-z0-9:_-]/g, "-");
