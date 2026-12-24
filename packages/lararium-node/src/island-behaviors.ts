@@ -217,7 +217,7 @@ export function mountDiskProjection(
     const root = await store.get(uri);
     if (!root || root.meta?.deleted) return null;
     records.set(uri, root.tiddler);
-    for (const title of await store.listVisible()) {
+    for (const title of await store.listVisible(`${uri}#`)) {
       if (!title.startsWith(`${uri}#`)) continue;
       const record = await store.get(title);
       if (record && !record.meta?.deleted) records.set(title, record.tiddler);

@@ -195,27 +195,31 @@ describe("HEAD reads by commit", () => {
     return { pool, files, runs, counting };
   }
 
-  test("a scan of N no-base files spawns one HEAD resolve and one batch", () => {
+  test("a scan of N no-base files starts git once, for one batch", () => {
     const { pool, files, runs, counting } = stand("Ibis", 6);
     const tree = { baseAt: () => null } as unknown as Parameters<typeof scanFiles>[3];
     const scan = scanFiles(pool, files, RIG_BAG, tree, (_root, f) => `lar:///ha.ka.ba/ibis/${path.basename(f)}`, poolHeads(pool, counting));
-    expect(runs).toEqual(["rev-parse", "cat-file"]);
+    expect(runs).toEqual(["cat-file"]);
     expect(scan.entries.map((r) => r.headBase)).toEqual(files.map(() => true));
     expect(scan.entries.map((r) => r.syncedHash)).toEqual(scan.entries.map((r) => r.diskHash));
   });
 
-  test("a pass resolves HEAD once, a commit's words read once, and a moved HEAD reads at the next pass", () => {
+  test("a commit lists its files once across passes, a file it never held starts no git, and a moved HEAD reads at the next pass", () => {
     const { pool, files, runs, counting } = stand("Avocet", 3);
     const heads = poolHeads(pool, counting);
     const absent = path.join(pool, "wiki", "never.tid");
-    for (const f of [...files, absent, ...files, absent]) heads(f);
-    expect(runs.filter((r) => r === "rev-parse")).toHaveLength(1);
-    expect(runs.filter((r) => r === "cat-file")).toHaveLength(4);
+    for (const f of [...files, ...files]) heads(f);
+    expect(runs).toEqual(["ls-tree", ...files.map(() => "cat-file")]);
+    // A wave of new pages, each its own pass as the projector reconciles them.
+    for (let i = 0; i < 20; i++) { heads.endPass?.(); expect(heads(path.join(pool, "wiki", `new ${i}.tid`))).toBeNull(); }
+    expect(runs).toHaveLength(1 + files.length);
     expect(heads(files[0]!)).toEqual({ body: "title: Room 0\n\nʻōlelo 0 🜂\n", meta: "tags: kept\n" });
     expect(heads(absent)).toBeNull();
     writeFileSync(files[1]!, "title: Room 1\n\nmoved\n");
+    writeFileSync(absent, "title: never\n\narrived\n");
     commit(pool);
     heads.endPass?.();
+    expect(heads(absent)?.body).toBe("title: never\n\narrived\n");
     expect(heads(files[1]!)?.body).toBe("title: Room 1\n\nmoved\n");
   });
 
