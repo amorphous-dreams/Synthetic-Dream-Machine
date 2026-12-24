@@ -18,6 +18,7 @@
 
 import { readFileSync, readdirSync, statSync, existsSync, lstatSync } from "node:fs";
 import { dirname, join, resolve, sep, extname, relative } from "node:path";
+import { serialLane } from "@lararium/mesh/nalu";
 import { newChangeId } from "@lararium/mesh/residency-actions";
 import { newRequestId, VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { carrierHash } from "@lararium/mesh/crypto";
@@ -1809,16 +1810,10 @@ async function folderWave(
   };
 }
 
-/** One wave or catch-up at a time over one pool. */
-function serialChain(): <T>(work: () => Promise<T>) => Promise<T> {
-  let chain: Promise<unknown> = Promise.resolve();
-  return <T>(work: () => Promise<T>): Promise<T> => { const next = chain.then(work, work); chain = next.catch(() => {}); return next; };
-}
-
 export function poolIngestPorts(o: PoolIngestOptions): Pick<FacePoolPorts, "catchUp" | "wave"> {
   const log = o.log ?? (() => {});
   const vanished = new Map<PoolWavePlane, Map<string, { syncedHash: string; file: string }>>(POOL_WAVE_PLANES.map((p) => [p, new Map()]));
-  const serial = serialChain();
+  const serial = serialLane();
 
   /** One plane's wave: what it owes the shore, and whether a carrier newly vanished. */
   const planeWave = (plane: PoolWavePlane, bag: string, touched: readonly string[]): Promise<FolderWaveReading> => folderWave(
@@ -1963,7 +1958,7 @@ function folderDiffers(
 export function workspaceIngestPorts(o: WorkspaceIngestOptions): Pick<FacePoolPorts, "catchUp" | "wave"> {
   const log = o.log ?? (() => {});
   const gone = new Map<string, { syncedHash: string; file: string }>();
-  const serial = serialChain();
+  const serial = serialLane();
   const folder: WaveFolder = {
     dir: o.workspace, bag: o.bag ?? wikiSlotUri(o.slug, "working"), wiki: o.slug,
     site: (file, tree) => siteMirrorFile(dirname(o.workspace), file, tree, false), label: `the workspace of ${o.slug}`,

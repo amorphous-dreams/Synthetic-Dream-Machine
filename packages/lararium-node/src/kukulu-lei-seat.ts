@@ -32,6 +32,7 @@
  * A `kukulu` lei waits on no co-sign (`leiRiteCosigns`), so the ward witness the family's reader takes decides nothing here.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
+import { serialLane } from "@lararium/mesh/nalu";
 import { HandStoreRefused } from "@lararium/mesh/hand-store-refused";
 import { handStoreActCid, handStoreLeiRecordTitle, handStoreLeiUnstrungTitle, verifyHandStoreRecord, type SignedHandStoreAct, type HandStoreTrust, type HandStoreWikiPort } from "@lararium/mesh/hand-store-tiddlers";
 import { beginRite, landRite, pendingBegins } from "@lararium/mesh/hand-store-tessera";
@@ -61,8 +62,7 @@ async function landOffered(records: HandStoreWikiPort, raw: unknown, trust: Hand
 /** The kūkulu rite's port over the pūlama's record store. */
 export function kukuluRiteOver(records: HandStoreWikiPort): KukuluRitePort {
   // ONE RITE BEGINS AT A TIME: two hellos for one tree never interleave their writes.
-  let turn: Promise<unknown> = Promise.resolve();
-  const inTurn = <T>(act: () => Promise<T>): Promise<T> => { const run = turn.then(act, act); turn = run.catch(() => undefined); return run; };
+  const inTurn = serialLane();
   return {
     begin: (offer, at) => inTurn(async () => {
       const trust = trustOf(at);

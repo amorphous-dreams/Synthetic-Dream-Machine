@@ -60,6 +60,7 @@
 
 import { mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { serialLane } from "@lararium/mesh/nalu";
 import { verifyCiphertextCid } from "@lararium/mesh/ciphertext-cas";
 import { lapseRatio, foldRhythm, carryRecordKey, grantVerifiesAt, RECLAIM_RATIO } from "@lararium/mesh/hosting";
 import { base64UrlEncode, base64UrlDecode } from "@lararium/mesh/crypto";
@@ -274,12 +275,7 @@ async function reclaim(home: Home, depth: number, need: number, limits: CarryLim
 }
 
 /** The carriage's acts in flight (contacts, deposits and the reclaims they trigger): each waits for the one before it. */
-let carriageInTurn: Promise<unknown> = Promise.resolve();
-function inTurn<T>(act: () => Promise<T>): Promise<T> {
-  const run = carriageInTurn.then(act, act);
-  carriageInTurn = run.catch(() => undefined);
-  return run;
-}
+const inTurn = serialLane();
 
 /** Hold `ciphertext` (verified against `cid` by the caller) for the grant keyed `key`, under quota and pressure. */
 export function depositCarried(opts: {

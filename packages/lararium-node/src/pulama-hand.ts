@@ -136,6 +136,7 @@
  * only sealed to one successor's key.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
+import { serialLane } from "@lararium/mesh/nalu";
 import { LEI_RETURNS_ASK_ABOVE } from "@lararium/mesh/hand-store-door";
 import { isHandStoreLeiRite } from "@lararium/mesh/hand-store-lei-rite";
 import {
@@ -289,7 +290,7 @@ export function pulamaHandDoor(a: {
 }): (frame: unknown) => Promise<PulamaHandAnswer> {
   const { holder, server } = a;
   const log = a.onLog ?? (() => {});
-  let chain: Promise<unknown> = Promise.resolve();
+  const lane = serialLane();
   // THE SEED LINE the host reported beside the image; a later report with no line clears it.
   let seed: string | null = null;
   // THE CLOSURE THIS KEEPER RUNS, as the host reported it: memory alone, since a successor shares the state dir.
@@ -879,5 +880,5 @@ export function pulamaHandDoor(a: {
     }
   };
   // ONE ACT AT A TIME, as the custody door runs its own.
-  return (frame) => { const run = chain.then(() => act(frame)); chain = run.catch(() => undefined); return run; };
+  return (frame) => lane(() => act(frame));
 }

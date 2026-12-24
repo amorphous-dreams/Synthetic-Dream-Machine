@@ -59,6 +59,7 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed (step three) · lar:///ha.ka.ba/lares/api/pono/session-contract#/the-document-view
  */
 import * as A from "@automerge/automerge";
+import { serialLanes } from "./nalu/lane.js";
 import { withLoaded } from "./automerge-loaded.js";
 import type { DocStorageChunk, DocStorage, DocStorageKey } from "./automerge-repo.js";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -500,7 +501,7 @@ export class SealedDocumentStore implements DocStorage {
   readonly #classedSealed = new Set<string>();
   /** Seals run one at a time, in arrival order, so a change's parents name what rested before it. */
   /** ONE TURN LINE PER BAG: seals of one bag take their turns in order, and a bag of one face never waits behind another's. */
-  readonly #tails = new Map<string, Promise<unknown>>();
+  readonly #seals = serialLanes<string>();
 
   constructor(ports: SealedDocumentPorts) { this.#ports = ports; }
 
@@ -684,19 +685,10 @@ export class SealedDocumentStore implements DocStorage {
     }
   }
 
-  #inTurn<T>(bagId: string, act: () => Promise<T>): Promise<T> {
-    const run = (this.#tails.get(bagId) ?? Promise.resolve()).then(act, act);
-    const tail = run.then(() => undefined, () => undefined);
-    this.#tails.set(bagId, tail);
-    void tail.then(() => { if (this.#tails.get(bagId) === tail) this.#tails.delete(bagId); });
-    return run;
-  }
-
   /** Await every seal in flight (or those of the named bags alone): a lock flushes here, after the Repo's own flush, before any
    *  signer drops; a face's drain names its own bags, so it never waits behind another face's seals. */
   async flush(bagIds?: readonly string[]): Promise<void> {
-    const tails = bagIds === undefined ? [...this.#tails.values()] : bagIds.flatMap((b) => { const t = this.#tails.get(b); return t ? [t] : []; });
-    await Promise.all(tails);
+    await this.#seals.settled(bagIds);
   }
 
   /** How many content saves of one document wait in this process's memory alone (none of them at rest under the vessel's key):
@@ -738,7 +730,7 @@ export class SealedDocumentStore implements DocStorage {
     if (session === null || !this.#wears(bag.face, session.subject, bag.bagId)) return false;
     this.#classedSealed.add(documentId);
     this.#swept.delete(documentId);
-    await this.#inTurn(bag.bagId, () => this.#sweep(bag, documentId, clear[0]!.data, session));
+    await this.#seals.run(bag.bagId, () => this.#sweep(bag, documentId, clear[0]!.data, session));
     return true;
   }
 
@@ -761,7 +753,7 @@ export class SealedDocumentStore implements DocStorage {
     for (const chunk of under) {
       const opened = openHeld({ bagId: bag.bagId, held, role: ROLES[chunk.key[1]!]!, ref: logicalRefOf(chunk.key), sealed: chunk.data });
       if (!("plaintext" in opened)) continue;
-      await this.#inTurn(bag.bagId, () => this.#seal(bag, chunk.key, opened.plaintext, session));
+      await this.#seals.run(bag.bagId, () => this.#seal(bag, chunk.key, opened.plaintext, session));
       refiled++;
     }
     return refiled;
@@ -839,7 +831,7 @@ export class SealedDocumentStore implements DocStorage {
       }
       const session = this.#ports.sessionOf(key[0]!, data);
       if (bag === null || isKeyed(bag) || session === null || !this.#wears(bag.face, session.subject, bag.bagId)) continue;
-      try { await this.#inTurn(bag.bagId, () => this.#seal(bag, key, data, session)); }
+      try { await this.#seals.run(bag.bagId, () => this.#seal(bag, key, data, session)); }
       catch (error) { if (error instanceof SealedDocumentRefusal) continue; throw error; }
       this.#unwait(name);
       sealed++;
@@ -964,7 +956,7 @@ export class SealedDocumentStore implements DocStorage {
     if (!this.#wears(bag.face, session.subject, bag.bagId)) throw new SealedDocumentRefusal("session-face-foreign");
     // A SEAL THE HOLDER CANNOT ANSWER KEEPS ITS CHANGE: the save waits in memory, readable, rests sealed-pending where the
     // vessel's key stands in reach, and the next reseal seals it.
-    try { await this.#inTurn(bag.bagId, () => this.#seal(bag, key, data, session)); }
+    try { await this.#seals.run(bag.bagId, () => this.#seal(bag, key, data, session)); }
     catch (error) {
       if (!(error instanceof SealedDocumentRefusal)) throw error;
       return this.#hold(key, data, "save-unsealed", bag, { error: error.refusal, ...(error.why !== undefined ? { cause: error.why } : {}) });

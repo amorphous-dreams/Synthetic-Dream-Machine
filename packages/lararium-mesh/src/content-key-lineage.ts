@@ -45,6 +45,7 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/epochs · #/siblings
  */
 import { isWellFormedText, readKeyVersionId, type KeyVersionId } from "./sealed-chunk.js";
+import { serialLanes } from "./nalu/lane.js";
 import type { SeatRoll, SeatRollSink } from "./seat-duties.js";
 
 // ── Facts ───────────────────────────────────────────────────────────────────────────────────────
@@ -554,14 +555,7 @@ const COMES_AGAIN: ReadonlySet<RollOutcomeName> = new Set(["mint-failed", "no-he
  * no key act in that scope. A port that throws counts as a mint that failed.
  */
 export function contentKeyRollSink(ports: RollerPorts): SeatRollSink {
-  const tails = new Map<string, Promise<unknown>>();
-  const inTurn = <T>(bagId: string, act: () => Promise<T>): Promise<T> => {
-    const run = (tails.get(bagId) ?? Promise.resolve()).then(act, act);
-    const tail = run.catch(() => undefined);
-    tails.set(bagId, tail);
-    void tail.then(() => { if (tails.get(bagId) === tail) tails.delete(bagId); });
-    return run;
-  };
+  const { run: inTurn } = serialLanes<string>();
   const rollBag = async (roll: SeatRoll, bagId: string): Promise<RollOutcomeName[]> => {
     const say = (result: RollOutcomeName, founding?: string, keyVersion?: KeyVersionId): RollOutcomeName => {
       try { ports.report({ scope: roll.scope, bagId, ...(founding !== undefined ? { founding } : {}), raises: roll.raiseCids, result, ...(keyVersion !== undefined ? { keyVersion } : {}) }); } catch { /* a report that throws loses only itself */ }
