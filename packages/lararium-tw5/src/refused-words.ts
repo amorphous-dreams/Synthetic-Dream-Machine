@@ -13,6 +13,8 @@
  * A RENAME COMES BACK WHOLE. TiddlyWiki renames with a save of the new title and a delete of the old, two writes the island answers
  * apart. Where it refuses either, this hand undoes the other: one title stands, and the words wait in a draft that holds the new name.
  *
+ * No undo raises a title another hand took: the old title stands again only where this page's own delete took it.
+ *
  * Meme: lar:///ha.ka.ba/kina/a-refused-page-write-takes-the-words
  */
 import type { PortLeaveMode } from "@lararium/mesh/record-port";
@@ -20,7 +22,9 @@ import type { PortLeaveMode } from "@lararium/mesh/record-port";
 /** One refused write: the fields it took off the screen, where it took any. */
 export interface RefusedWrite { readonly title: string; readonly txId: string; readonly reason: string; readonly words?: Readonly<Record<string, string>>;
   /** How the write left, where it left: the page's own delete reveals, the hide-here act raises a kāpae. */
-  readonly left?: PortLeaveMode }
+  readonly left?: PortLeaveMode;
+  /** Take back a delete this page sent beside the refused save (`glass-port-adaptor.ts`): it never raises a title another hand took. */
+  readonly giveBack?: (title: string, tiddler: unknown) => void }
 
 interface Tiddler { readonly fields: Record<string, unknown> }
 interface WordsWiki {
@@ -50,6 +54,10 @@ const WHY: Readonly<Record<string, string>> = {
   "kahu-reach": "the face you wear may not write where this one rests",
   "record-too-large": "it holds more than one tiddler may, about a million letters; split it into parts",
   "reveal-top-unwritable": "it rests in a layer beneath this wiki's own, which this wiki reads and does not change. To take it off this wiki alone, hide it here",
+  "title-too-long": "its title runs past 1024 letters, and no house reads one so long; shorten the title",
+  "too-many-fields": "it carries more than 256 fields, and no house reads so many; split it into parts",
+  "port-malformed": "no house could read it as it stands",
+  "reveal-layer-unnamed": "more than one layer of this wiki holds it, and this page had not yet read which copy it shows; it reads it now, so try again",
   "face-changed": "the face you wear changed while it was on its way",
 };
 
@@ -87,9 +95,9 @@ export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler
     wiki.addTiddler(new Tiddler({ title: at, tags: ["$:/tags/Alert"], component, modified: new Date(), reason, why: WHY[reason] ?? reason, ...fields, text }));
   };
   /** The words as TiddlyWiki's own draft of `of`, in the story where `shown` stood. */
-  const standDraft = (fields: Readonly<Record<string, unknown>>, of: string, shown: string): string => {
+  const standDraft = (fields: Readonly<Record<string, unknown>>, of: string, shown: string, name: string = shown): string => {
     const draft = wiki.generateDraftTitle(of);
-    wiki.addTiddler(new Tiddler({ ...fields, title: draft, "draft.of": of, "draft.title": shown }));
+    wiki.addTiddler(new Tiddler({ ...fields, title: draft, "draft.of": of, "draft.title": name }));
     const story = wiki.getTiddlerList(STORY);
     if (story.includes(shown)) wiki.addTiddler(new Tiddler(wiki.getTiddler(STORY), { title: STORY, list: story.map((t) => (t === shown ? draft : t)) }));
     return draft;
@@ -109,7 +117,7 @@ export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler
         renames.delete(from);
         const draft = standDraft(words ?? wiki.getTiddler(to)!.fields, from, to);
         if (relinked && !prior) wiki.relinkTiddler(to, from);
-        if (!left) { if (!wiki.tiddlerExists(from)) wiki.addTiddler(was); }   // the refusal already stood the new title back
+        if (!left) refused.giveBack?.(from, was);   // the refusal already stood the new title back
         else if (prior) wiki.addTiddler(prior); else wiki.deleteTiddler(to);
         alert(refusedWordsAlertTitle(draft), draft, "Not renamed", reason, { "refused-title": from, "refused-name": to, "refused-draft": draft },
           `<$text text={{!!refused-title}}/> was not renamed to <$text text={{!!refused-name}}/>: <$text text={{!!why}}/>. Your words rest in <$link to={{!!refused-draft}}><$text text={{!!refused-draft}}/></$link>.`);
@@ -117,7 +125,8 @@ export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler
         const act = left === "kapae" ? "hidden" : "deleted";
         alert(refusedDeleteAlertTitle(title), title, `Not ${act}`, reason, { "refused-title": title }, `<$text text={{!!refused-title}}/> was not ${act}: <$text text={{!!why}}/>.`);
       } else if (words) {
-        const draft = standDraft(words, title, title);
+        // Words that stood as a draft stay one of the same tiddler, beside the copy that now shows under the draft's own title.
+        const of = words["draft.of"], draft = of ? standDraft(words, of, title, words["draft.title"]) : standDraft(words, title, title);
         alert(refusedWordsAlertTitle(draft), draft, "Not saved", reason, { "refused-title": title, "refused-draft": draft },
           `<$text text={{!!refused-title}}/> was not saved: <$text text={{!!why}}/>. Your words rest in <$link to={{!!refused-draft}}><$text text={{!!refused-draft}}/></$link>.`);
       }

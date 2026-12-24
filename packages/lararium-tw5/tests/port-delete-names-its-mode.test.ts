@@ -148,6 +148,33 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
     a.close(); b.close(); await idle(); await r.close();
   });
 
+  test("port-reveal-spares-an-unread-edit: a delete that left before the page read a peer's edit refuses, and the edit stands; CONTROL: the page's own unread echo and an acknowledged edit hold up no delete", async () => {
+    const r = await layered({ top: "mine" });
+    await r.send(open);
+    // The peer's edit and the delete meet at the island: the entry left for the page and no acknowledgement came back.
+    await r.defaultStore.put(rec("Map", "a peer's words"), foreign);
+    expect(await r.leave("reveal")).toMatchObject({ status: "refused", reason: "stale-basis" });
+    expect(await r.working()).toBe("a peer's words");
+    await r.send({ type: "port:ack", portId: "p", cursor: ofType(r.messages, "port:changes").at(-1)!.cursor });
+    expect(await r.leave("reveal")).toMatchObject({ status: "applied" });
+    await r.send({ type: "port:write", portId: "p", txId: "own", records: [{ title: "Map", fields: { text: "again" } }] });
+    await pump();
+    expect(await r.leave("reveal")).toMatchObject({ status: "applied" });
+    expect(await r.working()).toBe("absent");
+    await r.close();
+  });
+
+  test("port-unnamed-reveal-refuses-over-two-writable-layers, takes the copy once named, and a load answers the layer", async () => {
+    const r = await layered({ top: "mine", below: "beneath", lent: true });
+    await r.send(open);
+    expect(await r.leave("reveal")).toMatchObject({ status: "refused", reason: "reveal-layer-unnamed" });
+    expect(await r.working()).toBe("mine");
+    await r.send({ type: "port:ask", portId: "p", askId: "l", kind: "load", subject: "Map", fields: ["text"] });
+    await pump();
+    expect(ofType(r.messages, "port:answer").at(-1)?.result).toMatchObject([{ title: "Map", bag: "working" }]);
+    await r.close();
+  });
+
   test("port-reveal-passes-an-unread-layer: a page names its mode, so a layer this composition could not reach holds up no reveal", async () => {
     const r = await layered({ top: "mine" });
     r.composite.markUnreached(["working", "far"], ["far"]);
@@ -202,6 +229,31 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
     expect(page.wiki.getTiddlerList("$:/StoryList")).toEqual(["Draft of 'Map'"]);
     expect(page.wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((title: string) => shown(page, title)).join()).toContain("Map was not renamed to Plan");
     page.close(); await idle(); await r.close();
+  });
+
+  test.each(["hid", "deleted"])("page-rename-beside-a-peer: another page %s the old title first, so the new title stands with the words and the old one stays gone", async (how) => {
+    const r = await layered({ top: "mine" }), { stand, idle } = pagesOver(r), a = await stand("a"), b = await stand("b");
+    if (how === "hid") void b.glass.raiseKapae("Map"); else b.wiki.deleteTiddler("Map");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    rename(a, "Plan");
+    await idle();
+    expect([a.wiki.tiddlerExists("Map"), a.wiki.getTiddlerText("Plan")]).toEqual([false, "my words"]);
+    expect((await r.composite.get("Plan"))?.tiddler.text).toBe("my words");
+    expect(await r.working()).toBe(how === "hid" ? "kapae" : "absent");
+    a.close(); b.close(); await idle(); await r.close();
+  });
+
+  test("page-rename-undo-raises-no-title: the save of the new title refuses after another page deleted the old one, which stays gone while the words wait in a draft", async () => {
+    const r = await layered({ top: "mine" }), { stand, idle } = pagesOver(r), a = await stand("a"), b = await stand("b");
+    const Tiddler = a.$tw.Tiddler;
+    a.$tw.hooks.addHook("th-renaming-tiddler", (next: any) => new Tiddler(next, { text: "x".repeat(1_100_000) }));
+    b.wiki.deleteTiddler("Map");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    a.wiki.renameTiddler("Map", "Plan");
+    await idle();
+    expect([a.wiki.tiddlerExists("Map"), a.wiki.tiddlerExists("Plan"), await r.working()]).toEqual([false, false, "absent"]);
+    expect(a.wiki.getTiddler("Draft of 'Map'")?.fields["draft.title"]).toBe("Plan");
+    a.close(); b.close(); await idle(); await r.close();
   });
 
   test("page-rename CONTROL: a rename of this wiki's own tiddler completes, one title stands and no alert rises; a later refused save of the new title brings the old one back never", async () => {
