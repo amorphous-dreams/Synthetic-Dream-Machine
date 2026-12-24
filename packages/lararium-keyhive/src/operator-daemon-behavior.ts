@@ -2624,7 +2624,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
 
       // A person's answers at this island's own disk shore (the daemon wiki's working layer, crossroads).
       if (shore) registry.register("shore", async (args, context) => shore(args as Record<string, unknown>, context.asker));
-      if (events) registry.register("events", async (args, context) => events(args as Record<string, unknown>, context.signal));
+      if (events) {
+        registry.register("events", async (args, context) => events(args as Record<string, unknown>, context.signal));
+        registry.answer("lar:///engine.status.follows", { verb: "events" });
+      }
       if (journalAppend) registry.register("journal-append", async (args, context) => journalAppend(args as Record<string, unknown>, {
         requestedBy: context.invocation.requestedBy,
         ...(context.invocation.listenable !== undefined ? { listenable: context.invocation.listenable } : {}),

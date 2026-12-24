@@ -60,6 +60,9 @@ export interface LaresError {
 export const EXIT_FOR: Readonly<Record<string, number>> = {
   ok:                  0,
   usage:               2,
+  // The journal read names no such kind or cursor (engine.status.follows#/refuses).
+  "unknown-kind":      2,
+  "invalid-since":     2,
   "not-found":         3,
   "daemon-unreachable": 3,
   // The NOT-FOUND family (3): no store this face reaches answers the wiki or bag the act names (engine.record.puts#/refuses).
