@@ -30,7 +30,8 @@ import { StringDecoder } from "node:string_decoder";
 import { recheckAfter } from "./recheck-cadence.js";
 import { HEARTH_SLEEPS, iris, type IrisEvent, type IrisFrame, type IrisShelf } from "@lararium/mesh/iris";
 import { darkRead, keepShelf, takeShelf } from "./mcp-dark.js";
-import { enqueue, outboxDir, pour, type OutboxEntry, type PourAnswer } from "./outbox.js";
+import { enqueue, outboxDir, type OutboxEntry, type PourAnswer } from "./outbox.js";
+import { pour } from "./outbox-pour.js";
 import { isMuFault, readMu } from "@lararium/tw5/dials";
 import { streamRefOf } from "@lararium/mesh/spirit-summons";
 

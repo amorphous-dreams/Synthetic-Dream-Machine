@@ -353,7 +353,8 @@ async function intentOf(given: ParsedArgs, sources: CallSources): Promise<Outbox
 /** Pour the line of the wiki `before` writes to; its report rides stderr, so a call's own stdout stays its answer. */
 export async function pourOutbox(before: OutboxIntent): Promise<void> {
   const { pourBeforeCall } = await import("../outbox-live.js");
-  const { pourLine, wikiOf } = await import("../outbox.js");
+  const { pourLine } = await import("../outbox.js");
+  const { wikiOf } = await import("../outbox-pour.js");
   const report = await pourBeforeCall(undefined, undefined, wikiOf(before));
   const line = report === null ? null : pourLine(report);
   if (line !== null) console.error(line);
