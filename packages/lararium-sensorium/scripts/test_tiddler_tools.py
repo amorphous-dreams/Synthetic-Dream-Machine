@@ -514,3 +514,11 @@ def test_a_get_that_speaks_recipe_crosses_so_the_vessel_refuses_it_and_the_seat_
         assert daemon.wire() == call_line(name, {**args, "recipe": "forge"})
     is_error, said = _call(mcp, "get", {"title": "lar:///t/x", "recip": "forge"})
     assert is_error and "recip" in said
+
+
+def test_the_seat_reads_the_law_first_and_holds_none_of_its_code():
+    from lares_mcp import DaemonCoordinator, build_mcp, read_affordance_pack, seat_instructions
+    seat = build_mcp(DaemonCoordinator(wing="w"))
+    assert seat.instructions == seat_instructions(read_affordance_pack())
+    assert 'act(address="lar:///engine.law.indexes")' in seat.instructions and "pinned law" in seat.instructions
+    assert not [address for address in seat.seat_acts if "/engine.law." in address]

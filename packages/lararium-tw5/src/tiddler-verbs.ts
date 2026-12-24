@@ -143,7 +143,7 @@ import { KILO_POINTER, owes, passesOf, sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { changeCountOf } from "./wiki-change-count.js";
 import { mentionsOf, movedWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
-import { CallRefusal, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { CallRefusal, templateOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddressOf, type AddressReach } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
@@ -1843,8 +1843,10 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
         { variables: { ...links, "lares-render-title": title } });
     } else {
       const type = optionalStringArg(args, "type") ?? WIKITEXT;
+      // A CARRIER'S PAGE HANDS ITS CALL'S PARAMS as variables: words alone, never wikitext the span did not write.
+      const given = typeof args["variables"] === "object" && args["variables"] !== null && !Array.isArray(args["variables"]) ? Object.fromEntries(Object.entries(args["variables"]).filter(([, v]) => typeof v === "string")) as Record<string, string> : {};
       // The carrier type reads as a superset of wikitext, so the import pragma leads both; any other type renders as it stands.
-      rendered = view.renderText(outputType, type, type === WIKITEXT || type === CARRIER_TYPE ? `${globals}${span}` : span!, { variables: links });
+      rendered = view.renderText(outputType, type, type === WIKITEXT || type === CARRIER_TYPE ? `${globals}${span}` : span!, { variables: { ...given, ...links } });
     }
     // A BLANK RENDER NAMES ITS CAUSE: an answer of nothing, whose source transcludes a title the reader may not read or the
     // wiki does not hold, refuses by name. A template that truly renders nothing (every target stands and reads) stays blank.
@@ -2949,12 +2951,14 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   const engine = anchor.engine;
   const wiki = engine.wiki;
   type Reading = EngineWiki & { getTiddlerText(title: string, fallback?: string): string | undefined; renderTiddler(outputType: string, title: string, options?: { variables?: Record<string, unknown> }): string };
-  const { view } = await viewFor(opts, anchor, ctx.cap);
+  const { view, pragmas } = await viewFor(opts, anchor, ctx.cap);
   const reading = view as Reading;
-  const actions = reading.getTiddlerText(act);
-  if (actions === undefined) {
+  const held = reading.getTiddlerText(act);
+  if (held === undefined) {
     throw new CallRefusal("act-missing", `${address} names its act ${act}, and no such tiddler stands in ${anchor.recipe} for this face`, cureCall("get", { title: `${address}#/skins` }));
   }
+  // AN ACT READS THE HOUSE'S FUNCTIONS as a page does; one that rests in a carrier's slot stands in its fenced block.
+  const actions = `${pragmas}\n\n${templateOf(held) ?? held}`;
   const raw = args["params"];
   const named = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
   const variables = Object.fromEntries(Object.entries(named).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)]));

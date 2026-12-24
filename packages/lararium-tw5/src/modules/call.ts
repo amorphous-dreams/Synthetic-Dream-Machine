@@ -130,6 +130,8 @@ export interface CallPlan {
   readonly muDefaulted?: boolean | undefined;
   /** The action tiddler a skin line names (`acts/<title>`, landing 13): the carrier brings its own act. */
   readonly act?: string | undefined;
+  /** The page a skin line names (`reads/<title>`), its template as the card's own wiki holds it: the wiki the call names draws it. */
+  readonly page?: { readonly title: string; readonly text: string } | undefined;
 }
 
 /** One seat hint a carrier tables: a `gate` line (who may ask, the ocap the door checks) or a `signs` line. */
@@ -880,6 +882,42 @@ export function carrierActOf(reader: CallReader, carrier: string): string | null
   return line ? (line.params["acts"] ?? "").trim() : null;
 }
 
+/**
+ * THE PAGE A CARRIER BRINGS (`reads/<title>`, the twin of `acts/`): the tw5 line's first, else any line's; the template its first
+ * fenced block holds, else its whole text. The words come from the wiki that holds the card and the wiki the call names draws them,
+ * so a card answers with a filter and a template and no reactor of its own. Null where no line names a page that stands.
+ */
+export function carrierPageOf(reader: CallReader, carrier: string): { readonly title: string; readonly text: string } | null {
+  const lines = skinLines(reader.textOf, carrier).filter((r) => (r.params["reads"] ?? "").trim() !== "");
+  const title = ((lines.find((r) => r.name === "tw5") ?? lines[0])?.params["reads"] ?? "").trim();
+  const held = title === "" ? undefined : reader.textOf(title);
+  return held === undefined ? null : { title, text: templateOf(held) ?? held };
+}
+
+/**
+ * A LINE OF WORDS SEATS ITSELF: the longest run of leading words a carrier spells names the call, and each word past it takes the
+ * arg whose line names its place (`seat/1`, `seat/2` …). Words no spelling reaches, or no seat holds, ride back joined, so the
+ * plan refuses them by name.
+ */
+export function seatWords(reader: CallReader, words: readonly string[], params: Readonly<Record<string, unknown>>): { readonly word: string; readonly params: Record<string, unknown> } {
+  for (let n = words.length; n > 0; n--) {
+    const word = words.slice(0, n).join(" ");
+    let carrier: string;
+    try { carrier = resolveCall(reader, word, params).carrier; }
+    catch (fault) { if (fault instanceof CallRefusal && fault.reason === "call-unrouted") continue; throw fault; }
+    const args = takesLines(reader.textOf, carrier, "arg"), seated: Record<string, unknown> = { ...params };
+    const placed = words.slice(n).every((value, i) => {
+      const name = args.find((r) => r.params["seat"] === String(i + 1))?.name;
+      if (name === undefined || seated[name] !== undefined) return false;
+      seated[name] = value;
+      return true;
+    });
+    if (placed) return { word, params: seated };
+    break;
+  }
+  return { word: words.join(" "), params: { ...params } };
+}
+
 /** True where a skin line of the carrier names `handler/host`: the host runs the door, outside the registry. */
 export function hostHandled(reader: CallReader, carrier: string): boolean {
   return skinLines(reader.textOf, carrier).some((r) => r.params["handler"] === "host");
@@ -937,7 +975,7 @@ export function planCall(reader: CallReader, word: string, params: Readonly<Reco
   const mu = bound["mu"] === undefined ? undefined : muOfCall(reader, carrier, word, bound, params, speak);
   const aperture = bound["aperture"] === undefined ? undefined : apertureOfCall(word, bound, params, speak);
   const handler = handlerOf(reader, carrier, surface);
-  const act = carrierActOf(reader, carrier);
+  const act = carrierActOf(reader, carrier), page = carrierPageOf(reader, carrier);
   const shaped: Record<string, unknown> = { ...bound };
   // REST IS THE GROUND: a `00` carry leaves the bound params, so no seat or host door ever reads a lens it never asked. A door
   // that tables its own `00` cell (the msg door's retract, the watch's unask: the seed's Arcana, unask-the-question) answers an
@@ -954,6 +992,7 @@ export function planCall(reader: CallReader, word: string, params: Readonly<Reco
     ...(mu !== undefined ? { mu, muDefaulted: params["mu"] === undefined } : {}),
     ...(aperture !== undefined ? { aperture } : {}),
     ...(act !== null ? { act } : {}),
+    ...(page !== null ? { page } : {}),
   };
 }
 
@@ -1129,6 +1168,8 @@ export async function voiceLine(reader: CallReader, voice: CallVoice | undefined
 
 /** The answer with its human line in her voice (`human`), where her template renders one. */
 export async function voicedAnswer(answer: Record<string, unknown>, reader: CallReader, voice: CallVoice | undefined): Promise<Record<string, unknown>> {
+  // A PAGE SPEAKS FOR ITSELF: an answer that already carries its drawn words keeps them.
+  if (typeof answer["human"] === "string") return answer;
   const has = typeof answer["has"] === "string" ? answer["has"] : "";
   const line = await voiceLine(reader, voice, "answer", { has });
   return line === null || line === "" ? answer : { ...answer, human: line };
@@ -1164,7 +1205,7 @@ function carryOwn(fault: object): Record<string, unknown> {
 
 /** The refusal an address with no reactor and no host door answers. */
 export function unhandled(plan: CallPlan): CallRefusal {
-  return new CallRefusal("affordance-unhandled", `no reactor answers ${plan.address} and no skin line of ${plan.carrier} names handler/host or an acts/ tiddler`,
+  return new CallRefusal("affordance-unhandled", `no reactor answers ${plan.address} and no skin line of ${plan.carrier} names handler/host, an acts/ tiddler or a reads/ page`,
     cureCall("get", { title: `${plan.carrier}#/skins` }));
 }
 
