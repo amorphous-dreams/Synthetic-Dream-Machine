@@ -36,7 +36,7 @@ import type { WikiGrant } from "@lararium/mesh/island-protocol";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { grantedWake, leavesState } from "./wiki-granted-verbs.js";
 import { makeWikiActivationCap } from "@lararium/mesh/wiki-activation";
-import { groundOfRecipe, wikiGrantOf } from "./wiki-grant.js";
+import { groundOfRecipe, islandOfGrant, wikiGrantOf } from "./wiki-grant.js";
 import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, hatWikiId, isHermWiki, slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { recipeUri } from "@lararium/mesh/lar-uris";
@@ -372,7 +372,7 @@ export function makeVesselResidency(
     //    verb runs (a watch that listens among them) its wiki stays awake. One whose memory a verb left something in outlasts its quiet,
     //    until the cap wants a place and it stands idle longest.
     hear("onGrantedVerb", async (verb, signal) => {
-      const slug = verb.grant.wiki;
+      const slug = islandOfGrant(verb.grant);
       // AN ASKER THAT HOLDS THE CARRIERS NEVER WAITS ON A WAKE: the wiki wakes for the next ask, and this one refuses by the pool's own
       // state, so the pack held answers (`kept-packs`).
       if (verb.verb === "wiki-carriers" && verb.args["as"] !== undefined && !pool.has(slug)) {

@@ -53,7 +53,7 @@ import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX }
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, daemonFaceCanonBag, hatOfWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
@@ -658,7 +658,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   /** The face-join effect the intent door runs for a pinned `face-join` intent; the daemon-doc summons route carries no such verb. */
   let faceJoinEffect: ((args: Record<string, unknown>, at: { readonly intentId: string; readonly pinnedAtom: string }) => Promise<Record<string, unknown>>) | null = null;
   /** The grant for one ask in one wiki, over the door's own recipe and address reads. */
-  let grantOf: ((slug: string, ask: WikiGrantAsk) => Promise<WikiGrant>) | null = null;
+  let grantOf: ((slug: string, ask: WikiGrantAsk, hat?: number) => Promise<WikiGrant>) | null = null;
   let shownTo: (() => Promise<PortShown>) | null = null;
   let intentRegistry: VerbTable | null = null;
   let intentVerifier: CapabilityVerifier | null = null;
@@ -1987,25 +1987,32 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         return { faceRealms: (vctx: { readonly presenter?: string }) => read(vctx).own, visits: (vctx: { readonly presenter?: string }) => { const { own: _own, ...visits } = read(vctx); return visits; } };
       })();
       // WHAT ONE ASK MAY DO IN ONE WIKI (`wiki-grant`): what this island's own verifier answers the same asker, bag by bag, and nothing wider.
-      // The wiki's island lays the worn face's layers, so a sibling draws no grant there.
-      grantOf = async (slug, vctx) => {
+      // A named wiki's island lays the worn face's layers, so a sibling draws no grant there. Its OWN daemon wiki stands in its own
+      // island (`hat`), and that hat alone draws the grant that opens it.
+      grantOf = async (slug, vctx, hat) => {
+        if (hat !== undefined) {
+          const relation = [...litSiblings.values()].find((f) => f.handleIndex === hat)?.faceRelation ?? null;
+          return grantOn(groundOfRecipe({ wikiSlug: DAEMON_WIKI_SLUG, ...(relation !== null ? { canonBag: daemonFaceCanonBag(relation) } : {}) }), vctx, hat);
+        }
         const record = await memeOpts.recipeOf?.(slug) ?? null;
         if (record === null) throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${vctx.invocation.action}: no recipe names the wiki "${slug}", so no grant opens it`);
         return grantOn(groundOfRecipe(recipeFromRecord(record, slug)), vctx);
       };
-      const grantOn = async (ground: WikiGround, vctx: WikiGrantAsk): Promise<WikiGrant> => {
+      const grantOn = async (ground: WikiGround, vctx: WikiGrantAsk, hat?: number): Promise<WikiGrant> => {
         const slug = ground.wiki;
         const asks = bareKey(vctx.presenter ?? ""), mounted = daemonAuth.atom ? bareKey(daemonAuth.atom.key) : null;
-        if (litSiblings.has(asks)) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
+        const sibling = litSiblings.get(asks);
+        if (hat !== undefined && sibling?.handleIndex !== hat) throw new VerbRefusal("face-not-open", `face-not-open: ${vctx.invocation.action}: the daemon wiki of face h${hat} opens to that face alone, lit on this island; nothing ran`);
+        if (sibling && hat === undefined) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
         const key = `0x${daemonAuth.placeVerifyingKey}`;
-        const worn = mounted !== null && asks === mounted && daemonAuth.personaGroupId;
+        const worn = hat !== undefined ? sibling!.personaGroupId : mounted !== null && asks === mounted && daemonAuth.personaGroupId;
         const own = faceRealmsNow?.faceRealms(vctx), labels = realmLabels?.();
         return wikiGrantOf({
-          ground,
+          ground, ...(hat === undefined ? {} : { hat }),
           // Beneath a worn face the place answers by its own key; with none the asker's own answers stand alone.
           place: { key, cap: worn ? makeCapVerify(intentVerifier ?? undefined, key, vctx.local === true) : vctx.cap },
           ...(worn ? { face: {
-            group: worn, under: ctx.repo ? repoReach(ctx.repo, mounted) : null, locked: !providers.has(mounted), presenter: vctx.presenter!, cap: vctx.cap,
+            group: worn, under: ctx.repo ? repoReach(ctx.repo, asks) : null, locked: !providers.has(asks), presenter: vctx.presenter!, cap: vctx.cap,
             ...(kahuReach ? { kahuReach } : {}), ...(vctx.worn ? { worn: vctx.worn } : {}),
           } } : {}),
           ...(vctx.asker ? { asker: vctx.asker } : {}), ...(own ? { faceRealms: own } : {}), ...(labels ? { realmLabels: labels } : {}),
@@ -3126,7 +3133,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       return { state: "standing" };
     },
     shownTo: () => shownTo ? shownTo() : Promise.reject(new Error("no verb stands wired, so no page opens")),
-    grantOf: (_ctx, slug, context) => grantOf ? grantOf(slug, context) : Promise.reject(new Error("no verb stands wired, so no grant gets built")),
+    grantOf: (_ctx, slug, context, hat) => grantOf ? grantOf(slug, context, hat) : Promise.reject(new Error("no verb stands wired, so no grant gets built")),
     verifierFactory: async (ctx: IslandContext) => {
       if (!daemonAuth.atom && !daemonAuth.personaGroupId && !daemonAuth.deviceEdge) {
         await attachDaemonWorking(ctx);

@@ -9,6 +9,8 @@ import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { hatOfWikiId, hatWikiId, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { buildWikiMountSpec } from "../src/vessel-steps.js";
+import { groundOfRecipe, islandOfGrant, wikiGrantOf } from "../src/wiki-grant.js";
+import { serveGranted } from "../src/wiki-granted-verbs.js";
 import { makeVesselResidency } from "../src/vessel-residency-wiring.js";
 
 let n = 0;
@@ -29,25 +31,60 @@ describe("an unworn hat's daemon wiki mounts by its own id", () => {
   });
 });
 
+function rig() {
+  const catalog = { tiddlers: { [wikiBagUri("daemon")]: storedLarRecord(wikiBagUri("daemon"), { text: url() }, "lararium-seed") } };
+  const specs = new Map<string, unknown>(), up = new Set<string>(), said: string[] = [], ran: string[] = [];
+  let granted: (verb: unknown, signal?: AbortSignal) => Promise<unknown> = async () => ({});
+  let settling: Promise<void> = Promise.resolve();
+  const pool = {
+    has: (id: string) => up.has(id), knowsSpec: (id: string) => specs.has(id), keptSpec: (id: string) => specs.get(id) ?? null, keptWikis: () => [...specs.keys()],
+    onSpecKept: () => () => {}, onPortsHeld: () => () => {}, registerSpec: (id: string, spec: unknown) => { specs.set(id, spec); },
+    ensureWiki: async (id: string) => { if (!up.has(id)) { up.add(id); said.push(`${id} up`); } }, unmountWiki: async (id: string) => { up.delete(id); },
+    forgetSpec: async (id: string) => { specs.delete(id); await settling; if (up.delete(id)) said.push(`${id} settled`); }, placeWikiVerb: async (id: string) => { ran.push(id); return {}; },
+  };
+  const daemon = {
+    resolveBinding: async () => ({ personalUrl: null, draftUrl: null, workingUrl: url(), hat: { hearth: null } }),
+    onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: (fn: typeof granted) => { granted = fn; }, onWikiSeatsMoved: () => {}, daemonHandle: {},
+  };
+  const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 4, wikiHoldBudget: 3 }, { onUndeliverableAlert: () => {} });
+  const cap = wireToPool({ daemon: daemon as never, pool: pool as never, coreHash: "c0", islandUrl: url(), catalogHandle: { doc: () => catalog, url: url() } as never });
+  return { cap, said, ran, ask: (verb: unknown) => granted(verb), hats: () => [...up].filter((id) => hatOfWikiId(id) !== null), hold: (p: Promise<void>) => { settling = p; } };
+}
+
+describe("a grant that opens one hat's daemon wiki", () => {
+  const grantTo = (hat?: number) => wikiGrantOf({
+    ground: groundOfRecipe({ wikiSlug: "daemon" }), place: { key: "place", cap: async () => ({ ok: false, reason: "a face holds it" }) },
+    face: { group: `group-${hat}`, under: "reach", locked: false, presenter: "asker", cap: async () => ({ ok: true }) }, ...(hat === undefined ? {} : { hat }),
+  });
+  /** An island whose engine throws at a touch: a grant refused at the door reaches none of it. */
+  const at = (wikiUri: string) => serveGranted(
+    { recipe: { wikiSlug: "daemon" }, wikiUri, get tw5(): never { throw new Error("reached the engine"); } } as never,
+    { standing: async () => "stands", turned: () => null, onTurn: () => () => {}, answer: () => {}, close: () => {} }, "wiki-filter", {}, grant, {} as never);
+  let grant: Awaited<ReturnType<typeof grantTo>>;
+
+  test("RED: it serves in that hat's island alone, though every hat's daemon wiki carries one slug", async () => {
+    grant = await grantTo(1);
+    expect(islandOfGrant(grant)).toBe(hatWikiId(1));
+    await expect(at(hatWikiId(2))).rejects.toMatchObject({ reason: "wiki-grant-foreign" });
+    await expect(at("daemon")).rejects.toMatchObject({ reason: "wiki-grant-foreign" });
+    await expect(at(hatWikiId(1))).rejects.toThrow("reached the engine");
+    grant = await grantTo();
+    expect(islandOfGrant(grant)).toBe("daemon");
+    await expect(at(hatWikiId(1))).rejects.toMatchObject({ reason: "wiki-grant-foreign" });
+  });
+
+  test("RED: its verb wakes that hat's island and runs there; a hat that closed refuses", async () => {
+    const { cap, hats, ran, ask } = rig();
+    await cap.hats.light(1, { holds: false });
+    await ask({ verb: "wiki-filter", args: {}, grant: await grantTo(1) });
+    expect([hats(), ran]).toEqual([[hatWikiId(1)], [hatWikiId(1)]]);
+    await cap.hats.rest(1);
+    await expect(ask({ verb: "wiki-filter", args: {}, grant: await grantTo(1) })).rejects.toMatchObject({ reason: "wiki-unreached" });
+    expect(ran).toHaveLength(1);
+  });
+});
+
 describe("a hat's light and close decide its island", () => {
-  function rig() {
-    const catalog = { tiddlers: { [wikiBagUri("daemon")]: storedLarRecord(wikiBagUri("daemon"), { text: url() }, "lararium-seed") } };
-    const specs = new Map<string, unknown>(), up = new Set<string>(), said: string[] = [];
-    let settling: Promise<void> = Promise.resolve();
-    const pool = {
-      has: (id: string) => up.has(id), knowsSpec: (id: string) => specs.has(id), keptSpec: (id: string) => specs.get(id) ?? null, keptWikis: () => [...specs.keys()],
-      onSpecKept: () => () => {}, onPortsHeld: () => () => {}, registerSpec: (id: string, spec: unknown) => { specs.set(id, spec); },
-      ensureWiki: async (id: string) => { if (!up.has(id)) { up.add(id); said.push(`${id} up`); } }, unmountWiki: async (id: string) => { up.delete(id); },
-      forgetSpec: async (id: string) => { specs.delete(id); await settling; if (up.delete(id)) said.push(`${id} settled`); }, placeWikiVerb: async () => ({}),
-    };
-    const daemon = {
-      resolveBinding: async () => ({ personalUrl: null, draftUrl: null, workingUrl: url(), hat: { hearth: null } }),
-      onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: () => {}, onWikiSeatsMoved: () => {}, daemonHandle: {},
-    };
-    const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 4, wikiHoldBudget: 3 }, { onUndeliverableAlert: () => {} });
-    const cap = wireToPool({ daemon: daemon as never, pool: pool as never, coreHash: "c0", islandUrl: url(), catalogHandle: { doc: () => catalog, url: url() } as never });
-    return { cap, said, hats: () => [...up].filter((id) => hatOfWikiId(id) !== null), hold: (p: Promise<void>) => { settling = p; } };
-  }
   const H1 = hatWikiId(1);
 
   test("a hat no light named mounts nothing; a held one stands at its light, a lazy one at its first call", async () => {
