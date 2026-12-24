@@ -23,6 +23,7 @@ import { openLocalSession, SessionRefused } from "./session-connector.js";
 
 export interface RunVerbOptions extends SubmitOptions {
   readonly dataDir?: string;
+  readonly signal?: AbortSignal;
 }
 
 /** No daemon holds the socket — the operator must `lares vessel stand foreground=true`. */
@@ -188,7 +189,7 @@ export async function runVerbAsFace(
 ): Promise<SubmitResult> {
   if (!udsSocketPresent(opts.dataDir)) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
   let session: Awaited<ReturnType<typeof openLocalSession>>;
-  try { session = await openLocalSession({ faceRef: `h${face}`, hand: "cli", ...(opts.dataDir !== undefined ? { dataDir: opts.dataDir } : {}) }); }
+  try { session = await openLocalSession({ faceRef: `h${face}`, hand: "cli", ...(opts.dataDir !== undefined ? { dataDir: opts.dataDir } : {}), ...(opts.signal !== undefined ? { signal: opts.signal } : {}) }); }
   catch (e) {
     if (e instanceof UdsUnreachable) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
     if (e instanceof SessionRefused) {

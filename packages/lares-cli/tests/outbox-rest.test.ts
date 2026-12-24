@@ -6,8 +6,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, type Socket } from "node:net";
+import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const door = vi.hoisted(() => ({ sent: [] as Array<{ verb: unknown; requestId: string | undefined; resting: unknown[]; face?: number }>, answer: null as null | ((requestId: string) => unknown) }));
 vi.mock("../src/env.js", async (orig) => ({ ...(await orig<typeof import("../src/env.js")>()), vesselDid: async () => "did:key:ztest" }));
@@ -25,11 +28,12 @@ vi.mock("../src/verb-call.js", async (orig) => ({
 }));
 
 import { cmdCall } from "../src/commands/call.js";
-import { callPourAnswer, enqueue, listOutbox, pour, rest, settle, burnRequest, type PourAnswer } from "../src/outbox.js";
+import { callPourAnswer, enqueue, listOutbox, pour, rest, settle, burnRequest, type OutboxEntry, type PourAnswer } from "../src/outbox.js";
 import { parseArgs } from "../src/parse-args.js";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { DaemonUnreachable } from "../src/verb-call.js";
 import { OutcomeUnknown } from "../src/local-connector.js";
+import { udsSocketPath } from "../src/local-connector.js";
 
 let dir: string;
 const prior = process.env["LARES_OUTBOX"];
@@ -126,6 +130,25 @@ describe("one hand sends an entry at a time", () => {
     expect(new Set(sent).size).toBe(2);
   });
 
+  it("a live put waits behind an older in-flight put to its wiki", async () => {
+    const old = enqueue({ kind: "call", verb: "call", args: { verb: "put", params: { title: "lar://forge/note", text: "old" } } }, { hand: "cli", why: "w" }).entry;
+    let release!: () => void, started!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const entered = new Promise<void>((resolve) => { started = resolve; });
+    const first = pour(async () => { started(); await gate; return { state: "landed" }; });
+    await entered;
+    door.answer = done({ decision: "put" });
+    const second = cmdCall(parseArgs(["put", "title=lar://forge/note", "text=new"]));
+    try {
+      await new Promise<void>((resolve) => setTimeout(resolve, 100));
+      expect(door.sent).toHaveLength(0);
+      expect(listOutbox().some((entry) => entry.id === old.id)).toBe(true);
+    } finally { release(); }
+    await first;
+    expect(await second).toBe(0);
+    expect(door.sent).toHaveLength(1);
+  });
+
   it("a held entry sent again on purpose takes a fresh id", () => {
     const first = rest(intent, { hand: "cli" })!.entry;
     settle(first.id, { keep: "w" });
@@ -136,7 +159,160 @@ describe("one hand sends an entry at a time", () => {
       expect(rest(intent, { hand: "cli" })!.entry.requestId).not.toBe(first.requestId);
     });
   });
+
+  it("an earlier hand cannot settle a newer request that reused its entry path", () => {
+    const first = rest(intent, { hand: "cli", flight: false })!.entry;
+    settle(first.id, "landed");
+    const second = rest(intent, { hand: "cli", flight: false })!.entry;
+    expect(second.requestId).not.toBe(first.requestId);
+    settle(first.id, "landed", undefined, first.requestId);
+    expect(listOutbox().map((entry) => entry.requestId)).toEqual([second.requestId]);
+  });
 });
+
+it.each(["call", "line"] as const)("the CLI exits after its own write while a %s to another wiki never answers", async (kind) => {
+  const socketPath = udsSocketPath(join(dir, "hearth", "vessel"));
+  mkdirSync(dirname(socketPath), { recursive: true });
+  mkdirSync(join(dir, "hearth", "identity"), { recursive: true });
+  writeFileSync(join(dir, "hearth", "identity", ".vessel-key.json"), JSON.stringify({ verifyingKey: "a".repeat(64) }));
+  const intent = kind === "call"
+    ? { kind: "call" as const, verb: "call", args: { verb: "put", params: { title: "lar://lararium/note", text: "waiting" } } }
+    : { kind: "line" as const, argv: ["put", "title=lar://lararium/note", "text=waiting"] };
+  const stuck = enqueue(intent, { hand: "cli", why: "w" }).entry;
+  let silent = false;
+  let ready: (() => void) | undefined;
+  const sockets = new Set<Socket>();
+  const server = createServer((sock) => {
+    sockets.add(sock);
+    sock.on("close", () => sockets.delete(sock));
+    sock.on("error", () => {});
+    sock.once("data", (data) => {
+      const request = JSON.parse(String(data).split("\n")[0]!) as { requestId: string; args?: { params?: { title?: string } } };
+      if (request.args?.params?.title === "lar://lararium/note") { silent = true; ready?.(); return; }
+      const reply = (): void => { sock.end(JSON.stringify({ status: "done", requestId: request.requestId, results: { [VERB_RESULT_KEY]: { ok: true, output: { decision: "put" } } } }) + "\n"); };
+      if (silent) reply(); else ready = reply;
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(socketPath, resolve));
+  const bin = fileURLToPath(new URL("../bin/lares.mjs", import.meta.url));
+  const child = spawn(process.execPath, [bin, "put", "title=lar://forge/note", "text=own"], { env: { ...process.env, LAR_ROOT: dir, LARES_HOUSE: dir, LARES_OUTBOX: join(dir, "outbox") }, stdio: ["ignore", "pipe", "pipe"] });
+  let output = "";
+  child.stdout.on("data", (data: Buffer) => { output += data.toString(); });
+  child.stderr.on("data", (data: Buffer) => { output += data.toString(); });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const code = await Promise.race([new Promise<number | null>((resolve) => child.once("exit", resolve)), new Promise<"hung">((resolve) => { timer = setTimeout(() => resolve("hung"), 15000); })]);
+    expect(code, output).toBe(0);
+    expect(silent).toBe(true);
+    expect(listOutbox().find((entry) => entry.id === stuck.id)?.requestId).toBe(stuck.requestId);
+  } finally {
+    clearTimeout(timer);
+    child.kill();
+    for (const sock of sockets) sock.destroy();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+}, 20000);
+
+it("a spirit hand does not wait for another wiki's silent line", async () => {
+  const socketPath = udsSocketPath(join(dir, "hearth", "vessel"));
+  mkdirSync(dirname(socketPath), { recursive: true });
+  mkdirSync(join(dir, "hearth", "identity"), { recursive: true });
+  writeFileSync(join(dir, "hearth", "identity", ".vessel-key.json"), JSON.stringify({ verifyingKey: "a".repeat(64) }));
+  enqueue({ kind: "call", verb: "call", args: { verb: "put", params: { title: "lar://forge/note", text: "waiting" } } }, { hand: "cli", why: "w" });
+  const sockets = new Set<Socket>();
+  const server = createServer((sock) => { sockets.add(sock); sock.on("close", () => sockets.delete(sock)); sock.on("error", () => {}); });
+  await new Promise<void>((resolve) => server.listen(socketPath, resolve));
+  const bin = fileURLToPath(new URL("../bin/lares.mjs", import.meta.url));
+  const child = spawn(process.execPath, [bin, "spirit", "ah"], { env: { ...process.env, LAR_ROOT: dir, LARES_HOUSE: dir, LARES_OUTBOX: join(dir, "outbox") }, stdio: ["ignore", "pipe", "pipe"] });
+  child.stdout.resume(); child.stderr.resume();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const code = await Promise.race([new Promise<number | null>((resolve) => child.once("exit", resolve)), new Promise<"hung">((resolve) => { timer = setTimeout(() => resolve("hung"), 7000); })]);
+    expect(code).not.toBe("hung");
+  } finally {
+    clearTimeout(timer); child.kill();
+    for (const sock of sockets) sock.destroy();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+}, 12000);
+
+it("a spirit ah lands while a different wiki's line stays silent", async () => {
+  const socketPath = udsSocketPath(join(dir, "hearth", "vessel"));
+  mkdirSync(dirname(socketPath), { recursive: true });
+  mkdirSync(join(dir, "hearth", "identity"), { recursive: true });
+  writeFileSync(join(dir, "hearth", "identity", ".vessel-key.json"), JSON.stringify({ verifyingKey: "a".repeat(64) }));
+  const stuck = enqueue({ kind: "call", verb: "call", args: { verb: "put", params: { title: "lar://forge/note", text: "waiting" } } }, { hand: "cli", why: "w" }).entry;
+  const sockets = new Set<Socket>();
+  let silent = false, wrote = false;
+  let ownReady: (() => void) | undefined;
+  const server = createServer((sock) => {
+    sockets.add(sock); sock.on("close", () => sockets.delete(sock)); sock.on("error", () => {});
+    sock.once("data", (data) => {
+      const request = JSON.parse(String(data).split("\n")[0]!) as { requestId: string; verb?: string; args?: { title?: string; text?: string; params?: { title?: string } } };
+      if (request.args?.params?.title === "lar://forge/note") { silent = true; ownReady?.(); return; }
+      const reply = (): void => { sock.end(JSON.stringify({ status: "done", requestId: request.requestId, results: { [VERB_RESULT_KEY]: { ok: true, output: { decision: "put", tiddlers: [], titles: [] } } } }) + "\n"); };
+      if (request.verb === "tiddler-put") { wrote = request.args?.text === "one breath"; if (silent) reply(); else ownReady = reply; }
+      else reply();
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(socketPath, resolve));
+  const bin = fileURLToPath(new URL("../bin/lares.mjs", import.meta.url));
+  const child = spawn(process.execPath, [bin, "spirit", "ah", "iris", "home=engineer"], { env: { ...process.env, LAR_ROOT: dir, LARES_HOUSE: dir, LARES_OUTBOX: join(dir, "outbox"), LARES_SUMMONED: "" }, stdio: ["pipe", "pipe", "pipe"] });
+  child.stdin.end("one breath\n");
+  let output = "";
+  child.stdout.on("data", (data: Buffer) => { output += data.toString(); });
+  child.stderr.on("data", (data: Buffer) => { output += data.toString(); });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const code = await Promise.race([new Promise<number | null>((resolve) => child.once("exit", resolve)), new Promise<"hung">((resolve) => { timer = setTimeout(() => resolve("hung"), 15000); })]);
+    expect(code, output).toBe(0);
+    expect(wrote).toBe(true);
+    expect(silent).toBe(true);
+    expect(listOutbox().find((entry) => entry.id === stuck.id)?.requestId).toBe(stuck.requestId);
+  } finally {
+    clearTimeout(timer); child.kill();
+    for (const sock of sockets) sock.destroy();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+}, 20000);
+
+it("a dead claimed hand releases its wiki and its letter keeps its request id", async () => {
+  const outbox = new URL("../dist/src/outbox.js", import.meta.url).href;
+  const kernel = new URL("../dist/src/kernel-lock.js", import.meta.url).href;
+  const script = `
+    import { mkdirSync } from 'node:fs';
+    import { join } from 'node:path';
+    import { intentId, rest } from ${JSON.stringify(outbox)};
+    import { flockOn } from ${JSON.stringify(kernel)};
+    const dir = process.env.LARES_OUTBOX;
+    const intent = { kind: 'line', argv: ['spirit', 'hum', 'iris'] };
+    mkdirSync(dir, { recursive: true });
+    await flockOn(join(dir, '.claim-' + intentId(intent) + '.lock'), true, 'test-hand');
+    const entry = rest(intent, { hand: 'cli' }).entry;
+    process.stdout.write(JSON.stringify(entry) + '\\n');
+    process.stdin.resume();
+  `;
+  const child = spawn(process.execPath, ["--input-type=module", "-e", script], { env: { ...process.env, LARES_OUTBOX: join(dir, "outbox") }, stdio: ["pipe", "pipe", "pipe"] });
+  child.stderr.resume();
+  let output = "";
+  try {
+    const first = await new Promise<OutboxEntry>((resolve, reject) => {
+      child.once("exit", () => reject(new Error(`claim holder exited before ready: ${output}`)));
+      child.stdout.on("data", (data: Buffer) => {
+        output += data.toString();
+        if (output.includes("\n")) resolve(JSON.parse(output.split("\n")[0]!) as OutboxEntry);
+      });
+    });
+    const own = rest({ kind: "call", verb: "call", args: { verb: "put", params: { title: "note", text: "new" } } }, { hand: "cli", flight: false })!.entry;
+    const sent: string[] = [];
+    const waiting = pour(async (entry) => { sent.push(entry.requestId); return { state: "landed" }; }, { hand: { entry: own, run: async () => { sent.push(own.requestId); } } });
+    await new Promise<void>((resolve) => setTimeout(resolve, 100));
+    expect(sent).toEqual([]);
+    child.kill("SIGKILL");
+    await waiting;
+    expect(sent).toEqual([first.requestId, own.requestId]);
+  } finally { child.kill("SIGKILL"); }
+}, 20000);
 
 describe("only an answer that says it landed burns", () => {
   it.each([

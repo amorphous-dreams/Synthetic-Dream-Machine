@@ -171,7 +171,7 @@ function writeEntry(dir: string, entry: OutboxEntry): void {
  * QUEUE ONE WRITE: its intent rests whole on the body's disk. The same intent queued again keeps the first entry (its request id
  * stands) and answers `fresh: false`.
  */
-export function enqueue(asked: OutboxIntent, opts: { readonly hand: string; readonly why: string; readonly dir?: string | null }): { entry: OutboxEntry; path: string; fresh: boolean } {
+export function enqueue(asked: OutboxIntent, opts: { readonly hand: string; readonly why: string; readonly dir?: string | null; readonly requestId?: string; readonly flight?: OutboxEntry["flight"] }): { entry: OutboxEntry; path: string; fresh: boolean } {
   const dir = opts.dir === undefined ? outboxDir() : opts.dir;
   if (dir === null) throw new OutboxUnseated();
   const intent = underItsHat(asked);
@@ -181,7 +181,7 @@ export function enqueue(asked: OutboxIntent, opts: { readonly hand: string; read
   if (standing !== null) return { entry: standing, path, fresh: false };
   const base = baseOf(intent);
   const count = listOutbox(dir).reduce((n, e) => Math.max(n, e.count), 0) + 1;
-  const entry: OutboxEntry = { id, hand: opts.hand, requestId: freshRequestId(), count, ...(base !== undefined ? { base } : {}), why: opts.why, intent };
+  const entry: OutboxEntry = { id, hand: opts.hand, requestId: opts.requestId ?? freshRequestId(), count, ...(base !== undefined ? { base } : {}), why: opts.why, intent, ...(opts.flight ? { flight: opts.flight } : {}) };
   writeEntry(dir, entry);
   return { entry, path, fresh: true };
 }
@@ -207,17 +207,17 @@ const pourable = (entry: OutboxEntry): boolean => entry.held === undefined && !i
 export const RESTING = "resting before it is sent";
 
 /**
- * REST ONE WRITE BEFORE IT GETS SENT, marked in flight by this process. The same intent already resting keeps its request id (a
- * caller that lost its answer and sends again lands nothing twice); a HELD one takes a fresh id, since its hand sends again
- * on purpose and the house would otherwise hand back the refusal it keeps. Null where this process names no outbox.
+ * REST ONE WRITE BEFORE IT GETS SENT. By default its hand marks it in flight; a hand using the wiki lock leaves it pourable,
+ * so a preceding lock holder can send it under the same request id. A HELD entry takes a fresh id on an explicit retry.
  */
-export function rest(intent: OutboxIntent, opts: { readonly hand: string; readonly dir?: string | null }): { entry: OutboxEntry; path: string; fresh: boolean } | null {
+export function rest(intent: OutboxIntent, opts: { readonly hand: string; readonly dir?: string | null; readonly flight?: boolean }): { entry: OutboxEntry; path: string; fresh: boolean } | null {
   const dir = opts.dir === undefined ? outboxDir() : opts.dir;
   if (dir === null) return null;
-  const rested = enqueue(intent, { hand: opts.hand, why: RESTING, dir });
+  const flight = opts.flight === false ? undefined : { pid: process.pid, start: startOf(process.pid) };
+  const rested = enqueue(intent, { hand: opts.hand, why: RESTING, dir, ...(flight ? { flight } : {}) });
   // One atomic write over the held entry: the words never leave the disk between the two.
-  const { held, ...standingEntry } = rested.entry;
-  const entry: OutboxEntry = { ...standingEntry, ...(held !== undefined ? { requestId: freshRequestId(), why: RESTING } : {}), flight: { pid: process.pid, start: startOf(process.pid) } };
+  const { held, flight: _flight, ...standingEntry } = rested.entry;
+  const entry: OutboxEntry = { ...standingEntry, ...(held !== undefined ? { requestId: freshRequestId(), why: RESTING } : {}), ...(flight ? { flight } : {}) };
   writeEntry(dir, entry);
   return { entry, path: rested.path, fresh: rested.fresh || held !== undefined };
 }
@@ -249,10 +249,10 @@ function holdSuperseded(landed: OutboxEntry, dir: string): void {
 
 /** END A HAND'S FLIGHT: the house said it landed (`landed`), the caller heard a refusal (`burn`), or the entry keeps with its
  *  why, under a fresh request id where the house answered not-yet. */
-export function settle(id: string, outcome: "landed" | "burn" | { readonly keep: string }, dir: string | null = outboxDir()): void {
+export function settle(id: string, outcome: "landed" | "burn" | { readonly keep: string }, dir: string | null = outboxDir(), requestId?: string): void {
   if (dir === null) return;
   const entry = readEntry(dir, id);
-  if (entry === null) return;
+  if (entry === null || (requestId !== undefined && entry.requestId !== requestId)) return;
   if (typeof outcome === "string") {
     burn(id, dir);
     if (outcome === "landed") holdSuperseded(entry, dir);
@@ -307,7 +307,7 @@ export function owesPour(dir: string | null = outboxDir()): boolean {
 }
 
 /** A call's title or a line's title= names its wiki; an older recipe names it when the title does not. Unreadable acts take the daemon line. */
-function wikiOf(entry: OutboxEntry): string {
+function wikiOf(entry: Pick<OutboxEntry, "intent">): string {
   const intent = entry.intent;
   const args = intent.kind === "call" ? intent.args : Object.fromEntries(intent.argv.filter((word) => /^(title|recipe)=/.test(word)).map((word) => {
     const at = word.indexOf("=");
@@ -322,8 +322,8 @@ function wikiOf(entry: OutboxEntry): string {
   return typeof recipe === "string" && recipe.trim() ? recipe.trim() : "default";
 }
 
-/** Each wiki pours in count order under its own kernel lock; different wikis pour concurrently. */
-export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, opts: { readonly dir?: string | null; readonly env?: NodeJS.ProcessEnv; readonly onAnswer?: (entry: OutboxEntry, answer: PourAnswer) => void } = {}): Promise<PourReport> {
+/** Each wiki pours in count order under its own kernel lock. A hand waits only for its own wiki and ends the other sends. */
+export async function pour(send: (entry: OutboxEntry, signal?: AbortSignal) => Promise<PourAnswer>, opts: { readonly dir?: string | null; readonly env?: NodeJS.ProcessEnv; readonly onAnswer?: (entry: OutboxEntry, answer: PourAnswer) => void; readonly hand?: { readonly entry: Pick<OutboxEntry, "intent"> & Partial<Pick<OutboxEntry, "count">>; readonly run: () => Promise<void> } } = {}): Promise<PourReport> {
   const dir = opts.dir === undefined ? outboxDir(opts.env) : opts.dir;
   const landed: string[] = [];
   const voided: string[] = [];
@@ -331,7 +331,8 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
   const owed: { id: string; message: string }[] = [];
   let silent: string | null = null;
   const report = (): PourReport => ({ landed, voided, held, owed, silent, resting: listOutbox(dir).length });
-  if ((opts.env ?? process.env)[POURING_ENV] === "1" || dir === null || !owesPour(dir)) return report();
+  if ((opts.env ?? process.env)[POURING_ENV] === "1" || dir === null) { await opts.hand?.run(); return report(); }
+  if (opts.hand !== undefined) mkdirSync(dir, { recursive: true });
   const pending = listOutbox(dir);
   const scheduled = new Set(pending.map((entry) => entry.id));
   const lines = new Map<string, OutboxEntry[]>();
@@ -341,22 +342,57 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
     line.push(entry);
     lines.set(wiki, line);
   }
+  const ownWiki = opts.hand === undefined ? null : wikiOf(opts.hand.entry);
+  if (ownWiki !== null && !lines.has(ownWiki)) lines.set(ownWiki, []);
+  const stopping = new AbortController();
   const workers: Promise<void>[] = [];
   const run = async (wiki: string, line: OutboxEntry[]): Promise<void> => {
     const lock = createHash("sha256").update(wiki).digest("hex");
-    const release = await flockOn(join(dir, `.pour-${lock}.lock`), false, "outbox-pour");
+    const own = wiki === ownWiki;
+    let release = await flockOn(join(dir, `.pour-${lock}.lock`), own, "outbox-pour", own ? undefined : stopping.signal, true);
     if (release === null) return;
     try {
     // Another hand may have completed work before this lock opened.
     line.splice(0, line.length, ...listOutbox(dir).filter((entry) => wikiOf(entry) === wiki));
     for (const listed of line) {
+      if (!own && opts.hand !== undefined && stopping.signal.aborted) break;
+      if (own && opts.hand?.entry.count !== undefined && listed.count >= opts.hand.entry.count) break;
       // Read again at its turn: its own caller may have settled or claimed it since the list.
       const entry = readEntry(dir, listed.id);
-      if (entry === null || !pourable(entry)) continue;
+      if (entry === null || entry.held !== undefined) continue;
+      let entryClaim: (() => Promise<void>) | null = null;
+      if (entry.intent.kind === "line") {
+        const claimFile = join(dir, `.claim-${entry.id}.lock`);
+        entryClaim = await flockOn(claimFile, false, "outbox-line", own || opts.hand === undefined ? undefined : stopping.signal, true);
+        if (entryClaim === null) {
+          // The older hand holds its claim: leave the wiki free for it, then re-read after the claim opens.
+          await release(); release = null;
+          const claim = await flockOn(claimFile, true, "outbox-wait", own || opts.hand === undefined ? undefined : stopping.signal, true);
+          if (claim === null) return;
+          await claim();
+          if (!own && opts.hand !== undefined && stopping.signal.aborted) return;
+          return await run(wiki, line);
+        }
+      }
+      try {
+      if (!pourable(entry)) continue;
       let answer: PourAnswer;
-      try { answer = await send(entry); }
+      try {
+        if (own || opts.hand === undefined) answer = await send(entry);
+        else {
+          let stop!: () => void;
+          const stopped = new Promise<PourAnswer>((resolve) => { stop = () => resolve({ state: "silent", message: "hand ended" }); });
+          stopping.signal.addEventListener("abort", stop, { once: true });
+          if (stopping.signal.aborted) stop();
+          try { answer = await Promise.race([send(entry, stopping.signal), stopped]); }
+          finally { stopping.signal.removeEventListener("abort", stop); }
+          if (stopping.signal.aborted) break;
+        }
+      }
       catch (err) { answer = { state: "silent", message: err instanceof Error ? err.message : String(err) }; }
       if (answer.state === "silent") { silent = answer.message; opts.onAnswer?.(entry, answer); break; }
+      // A withdrawal and a fresh identical request may reuse the path while this answer travels.
+      if (readEntry(dir, entry.id)?.requestId !== entry.requestId) continue;
       // Queue the receipt before disposing of the write. A crash here replays the same request and creates the same receipt.
       if (entry.intent.kind === "call" && entry.intent.notify && (answer.state === "landed" || answer.state === "void" || answer.state === "refused")) {
         const outcome = answer.state === "landed" ? "landed" : `${answer.state}: ${answer.message}`;
@@ -370,13 +406,15 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
           const receiptWiki = wikiOf(receipt);
           const target = lines.get(receiptWiki);
           if (target !== undefined) target.push(receipt);
-          else { const next = [receipt]; lines.set(receiptWiki, next); workers.push(run(receiptWiki, next)); }
+          else {
+            const next = [receipt]; lines.set(receiptWiki, next);
+            const worker = run(receiptWiki, next);
+            workers.push(opts.hand === undefined ? worker : worker.catch((error: unknown) => { console.error(`outbox: ${receiptWiki}: ${error instanceof Error ? error.message : String(error)}`); }));
+          }
         }
       }
       if (answer.state === "landed") { burn(entry.id, dir); holdSuperseded(entry, dir); landed.push(entry.id); opts.onAnswer?.(entry, answer); continue; }
       if (answer.state === "void") { burn(entry.id, dir); voided.push(entry.id); opts.onAnswer?.(entry, answer); continue; }
-      // Withdrawn while it rode: nothing to write back.
-      if (readEntry(dir, entry.id) === null) continue;
       if (answer.state === "owed" || answer.state === "waiting") {
         writeEntry(dir, { ...entry, why: answer.message, ...(answer.state === "waiting" ? { requestId: freshRequestId() } : {}) });
         owed.push({ id: entry.id, message: answer.message });
@@ -386,14 +424,23 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
       writeEntry(dir, { ...entry, held: answer.message });
       held.push({ id: entry.id, message: answer.message });
       opts.onAnswer?.(entry, answer);
+      } finally { if (entryClaim !== null) await entryClaim(); }
     }
+    if (own) await opts.hand!.run();
     } finally {
       if (lines.get(wiki) === line) lines.delete(wiki);
-      await release();
+      if (release !== null) await release();
     }
   };
-  for (const [wiki, line] of lines) workers.push(run(wiki, line));
-  for (let i = 0; i < workers.length; i++) await workers[i];
+  let ownWorker: Promise<void> | undefined;
+  for (const [wiki, line] of lines) {
+    const worker = wiki === ownWiki || opts.hand === undefined ? run(wiki, line) : run(wiki, line).catch((error: unknown) => { console.error(`outbox: ${wiki}: ${error instanceof Error ? error.message : String(error)}`); });
+    workers.push(worker);
+    if (wiki === ownWiki) ownWorker = worker;
+  }
+  if (ownWorker !== undefined) {
+    try { await ownWorker; } finally { stopping.abort(); }
+  } else for (let i = 0; i < workers.length; i++) await workers[i];
   return report();
 }
 

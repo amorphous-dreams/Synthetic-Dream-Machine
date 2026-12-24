@@ -499,13 +499,14 @@ async function forwardCall(argv: readonly string[], shim: string | null): Promis
     }
     return { dispatch: translated.argv };
   }
-  // A BREATH NEVER GETS LOST TO A DARK HOUSE: an `ah`/`hum` with no vessel running rests in this host's outbox (the shim would
-  // refuse it unread), and a standing one first pours what rests, so an older breath never lands behind a newer one.
+  // A BREATH NEVER GETS LOST TO A DARK HOUSE: an `ah`/`hum` with no vessel running rests in this host's outbox.
   if (translated.argv[0] === "spirit" && (translated.argv[1] === "ah" || translated.argv[1] === "hum")) {
     if (house.startsWith("/")) process.env["LARES_HOUSE"] = house;
     const rested = await (await import("./commands/spirit.js")).restDarkBreath(argv, composeFile);
     if (rested !== null) return rested;
-    await (await import("./commands/call.js")).pourOutbox();
+    let result: number | undefined;
+    await (await import("./commands/call.js")).pourOutbox({ entry: { intent: { kind: "line", argv: [...translated.argv] } }, run: async () => { result = await forwardToShim(shim as string, translated.argv, env); } });
+    return result!;
   }
   // A summoned om crosses the shim before cmdSpirit can run; wait at that boundary while the vessel raises.
   if (env["LARES_SUMMONED"] && translated.argv[0] === "spirit" && translated.argv[1] === "om" && translated.argv.some((word) => word.startsWith("stream=") && word.length > 7)) {

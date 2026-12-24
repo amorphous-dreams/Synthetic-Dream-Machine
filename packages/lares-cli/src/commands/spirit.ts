@@ -93,7 +93,10 @@ import { courseTitleOf } from "@lararium/tw5/course-item";
 
 import { askLaunch, closeEdge, returnStreamOf, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { flockOn, type Release } from "../kernel-lock.js";
+import type { OutboxEntry } from "../outbox.js";
 import { composeProject, runningVessel } from "../house-door.js";
 import { parseArgs } from "../parse-args.js";
 import { doorStillDark, waitForDoor, wakesSummonedStream, type DoorWaitResult } from "../door-wait.js";
@@ -316,44 +319,52 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
     // A CLOSING HUM RESTS BEFORE IT IS SENT (outbox.ts): a body ended while the house restarts leaves its words behind.
     const argv = seams.argv?.() ?? process.argv.slice(2);
     const rested = verb === "hum" && closesStream(args, ctx.summoned()) ? await restHum(args, argv, seams.stdin) : null;
-    // THE KAIROS (outbox.ts): a spirit verb reaching the door pours what rests in the outbox first.
-    await (await import("./call.js")).pourOutbox();
-    /** Why the rested hum keeps, or null where this caller heard its word (landed, or refused) and the entry burns. */
-    let keep: string | null = "the hum ended with no answer";
-    try {
-      const v = verb as Exclude<Verb, "help">;
-      const run = async (): Promise<number> => {
-        switch (v) {
-          case "om":            return await om(args, ctx);
-          case "ah":            return await ah(args, ctx);
-          case "hum":           return await humDoor(args, ctx);
-          case "otakiage":      return await otakiage(args, ctx);
-          default:              return refuseUsage(args, "spirit", helpLines("spirit"), `unknown verb "${tableCovers(v)}"`);
+    let answer: number | undefined;
+    const execute = async (): Promise<void> => {
+      /** Why the rested hum keeps, or null where this caller heard its word and the entry burns. */
+      let keep: string | null = "the hum ended with no answer";
+      try {
+        const v = verb as Exclude<Verb, "help">;
+        const run = async (): Promise<number> => {
+          switch (v) {
+            case "om":            return await om(args, ctx);
+            case "ah":            return await ah(args, ctx);
+            case "hum":           return await humDoor(args, ctx);
+            case "otakiage":      return await otakiage(args, ctx);
+            default:              return refuseUsage(args, "spirit", helpLines("spirit"), `unknown verb "${tableCovers(v)}"`);
+          }
+        };
+        const code = await run();
+        // Exit 6 reads owed (or a kin whose outcome stays open): the hum keeps and pours again, landing nothing twice.
+        keep = code === exitFor("owed") ? "the house answered owed" : null;
+        answer = code;
+      } catch (e) {
+        if (e instanceof Printed || e instanceof SpiritRefusal) keep = e instanceof Printed && e.exit === exitFor("owed") ? "the house answered owed" : null;
+        else keep = e instanceof Error ? e.message : String(e);
+        if (e instanceof Printed) { answer = e.exit; return; }
+        if (e instanceof SpiritRefusal) {
+          emit(args, { ok: false, error: { code: e.code, message: e.message }, human: () => console.error(`lares spirit ${verb}: ${e.message}`) });
+          answer = e.exit; return;
         }
-      };
-      const code = await run();
-      // Exit 6 reads owed (or a kin whose outcome stays open): the hum keeps and pours again, landing nothing twice.
-      keep = code === exitFor("owed") ? "the house answered owed" : null;
-      return code;
-    } catch (e) {
-      if (e instanceof Printed || e instanceof SpiritRefusal) keep = e instanceof Printed && e.exit === exitFor("owed") ? "the house answered owed" : null;
-      else keep = e instanceof Error ? e.message : String(e);
-      if (e instanceof Printed) return e.exit;
-      if (e instanceof SpiritRefusal) {
-        emit(args, { ok: false, error: { code: e.code, message: e.message }, human: () => console.error(`lares spirit ${verb}: ${e.message}`) });
-        return e.exit;
+        // A BREATH THE DOOR COULD NOT TAKE RESTS IN THE OUTBOX: a body's `ah` or closing `hum` never vanishes with the socket.
+        if ((verb === "ah" || verb === "hum") && e instanceof DaemonUnreachable) {
+          const queued = await queueSpiritLine(args, argv, seams.stdin ?? stdinWords, e.message, rested?.fresh);
+          if (queued !== null) { answer = queued; return; }
+        }
+        throw e;
+      } finally {
+        if (rested !== null) {
+          const { settle } = await import("../outbox.js");
+          settle(rested.id, keep === null ? "burn" : { keep }, undefined, rested.entry.requestId);
+          await releaseHumClaim(rested.id);
+        }
       }
-      // A BREATH THE DOOR COULD NOT TAKE RESTS IN THE OUTBOX: a body's `ah` or closing `hum` never vanishes with the socket.
-      if ((verb === "ah" || verb === "hum") && e instanceof DaemonUnreachable) {
-        const queued = await queueSpiritLine(args, argv, seams.stdin ?? stdinWords, e.message, rested?.fresh);
-        if (queued !== null) return queued;
-      }
-      throw e;
+    };
+    try {
+      await (await import("./call.js")).pourOutbox({ entry: rested?.entry ?? { intent: lineIntent(argv, undefined) }, run: execute });
+      return answer!;
     } finally {
-      if (rested !== null) {
-        const { settle } = await import("../outbox.js");
-        settle(rested.id, keep === null ? "burn" : { keep });
-      }
+      if (rested !== null) await releaseHumClaim(rested.id);
     }
   });
 }
@@ -406,17 +417,41 @@ export async function restClosingHum(args: ParsedArgs): Promise<{ id: string; fr
  * whose words the breath itself refuses (a terminal with none piped, a burned param, an empty or secret-shaped body, which
  * never touches disk), or a process that names no outbox.
  */
-async function restHum(args: ParsedArgs, argv: readonly string[], seamStdin: (() => Promise<string>) | undefined): Promise<{ id: string; fresh: boolean } | null> {
-  const { POURING_ENV, RESTING, rest } = await import("../outbox.js");
+type RestedHum = { readonly id: string; readonly fresh: boolean; readonly entry: OutboxEntry; readonly release: Release };
+const humClaims = new Map<string, RestedHum>();
+
+export async function releaseHumClaim(id: string): Promise<void> {
+  const claim = humClaims.get(id);
+  if (claim === undefined) return;
+  humClaims.delete(id);
+  await claim.release();
+}
+
+async function restHum(args: ParsedArgs, argv: readonly string[], seamStdin: (() => Promise<string>) | undefined): Promise<RestedHum | null> {
+  const { POURING_ENV, RESTING, rest, outboxDir, intentId } = await import("../outbox.js");
   if (process.env[POURING_ENV] === "1" || (seamStdin === undefined && process.stdin.isTTY)) return null;
   if (BURNED_WORD_PARAMS.some((name) => args.options[name] !== undefined || args.flags[name] === true)) return null;
   const words = await stdinWords();
   if (words.trim() === "" || secretCount(words) > 0) return null;
+  const intent = lineIntent(argv, words);
+  const id = intentId(intent);
+  const prior = humClaims.get(id);
+  if (prior !== undefined) return prior;
+  const dir = outboxDir();
+  if (dir === null) return null;
+  let release: Release | null = null;
   try {
-    const rested = rest(lineIntent(argv, words), { hand: "cli" });
+    mkdirSync(dir, { recursive: true });
+    release = await flockOn(join(dir, `.claim-${id}.lock`), true, "outbox-hum", undefined, true);
+    if (release === null) throw new Error("the hum's outbox claim did not open");
+    const rested = rest(intent, { hand: "cli" });
     // An entry this process rested ahead of the line's bind still reads new to the hand.
-    return rested === null ? null : { id: rested.entry.id, fresh: rested.fresh || rested.entry.why === RESTING };
+    if (rested === null) { await release(); return null; }
+    const claim = { id: rested.entry.id, fresh: rested.fresh || rested.entry.why === RESTING, entry: rested.entry, release };
+    humClaims.set(id, claim);
+    return claim;
   } catch (error) {
+    if (release !== null) await release();
     console.error(`outbox: the hum could not rest (${error instanceof Error ? error.message : String(error)}); sending it unrested`);
     return null;
   }

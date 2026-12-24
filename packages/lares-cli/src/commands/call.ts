@@ -224,15 +224,35 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
     const rested = await restFirst(given, once);
     // THE KAIROS (outbox.ts): a call reaching the door pours what rests in the outbox first, oldest first. A `get` stands in no
     // such line: a write the house holds long would hold every read behind it, so the read answers now and names what still waits.
-    if (head === null) await pourOutbox(); else await nameWhatRests();
+    let answer: number | undefined;
+    const send = async (): Promise<void> => {
+      answer = rested === null ? await cmdCallLive(given, once) : await sendRested(given, once, rested);
+    };
     // A HOUSE THAT STANDS DOWN ANSWERS A `get` FROM ITS PROJECTION: no daemon holds the socket, so the bare file path (or the
     // await naming the command to run once the house stands) answers in the vessel's place (`house-down-get.ts`). The parser
     // lifts `json=true` off the line into a flag, so the line hands it back here: a caller that asked the envelope parses one.
     const down = (): number | null => answerHouseDown(["get", ...given.positional, ...(given.flags["json"] === true ? ["json=true"] : [])], houseRootNamed());
-    try { return rested === null ? await cmdCallLive(given, once) : await sendRested(given, once, rested); }
+    try {
+      if (head !== null) { await nameWhatRests(); await send(); }
+      else {
+        let intent = rested?.entry.intent;
+        if (intent === undefined) {
+          try {
+            const line = callLineOf(given);
+            if (WRITE_HEADS.has(line.words.join(" ").trim())) {
+              const { plan } = await callPlan(given, once);
+              intent = { kind: "call", verb: plan.verb, args: plan.args };
+            }
+          } catch { /* the live call names its own refusal */ }
+        }
+        if (intent === undefined) { await pourOutbox(); await send(); }
+        else await pourOutbox({ entry: rested?.entry ?? { intent }, run: send });
+      }
+      return answer!;
+    }
     catch (error) {
       if (given.command === "get" && houseStandsSilent(error)) { const said = down(); if (said !== null) return said; }
-      if (houseStandsSilent(error)) { const queued = await queueCall(given, once, error, rested?.fresh); if (queued !== null) return queued; }
+      if (houseStandsSilent(error)) { const queued = await queueCall(given, once, error, rested?.fresh, rested?.entry.requestId); if (queued !== null) return queued; }
       throw error;
     }
   });
@@ -276,7 +296,7 @@ const REST_FIRST_HEADS: ReadonlySet<string> = new Set(["put", "msg", "lar:///eng
 
 interface Rested { readonly entry: OutboxEntry; readonly path: string; readonly fresh: boolean; readonly plan: DoorPlan }
 
-/** Rest a put's or msg's plan in the outbox, marked in flight; null where the line rests nothing (another head, a line that
+/** Rest a put's or msg's plan in the outbox; null where the line rests nothing (another head, a line that
  *  plans no call, a replayed line, or a process that names no outbox). */
 async function restFirst(given: ParsedArgs, sources: CallSources): Promise<Rested | null> {
   if (process.env[POURING_ENV] === "1" || msgWakeOf(given) !== null) return null;
@@ -288,7 +308,8 @@ async function restFirst(given: ParsedArgs, sources: CallSources): Promise<Reste
   try { plan = (await callPlan(given, sources)).plan; } catch { return null; }
   // A disk that takes no entry never stops a send: the call runs as it would with no outbox, and says so.
   try {
-    const rested = rest({ kind: "call", verb: plan.verb, args: plan.args }, { hand: "cli" });
+    // Another hand holding this wiki can deliver this request before this hand acquires the lock; both keep its request id.
+    const rested = rest({ kind: "call", verb: plan.verb, args: plan.args }, { hand: "cli", flight: false });
     return rested === null ? null : { ...rested, plan };
   } catch (error) {
     console.error(`outbox: the write could not rest (${error instanceof Error ? error.message : String(error)}); sending it unrested`);
@@ -325,7 +346,7 @@ async function sendRested(given: ParsedArgs, sources: CallSources, rested: Reste
     if (!told) { keep = error instanceof Error ? error.message : String(error); if (!houseStandsSilent(error)) kept(keep); }
     throw error;
   } finally {
-    settle(entry.id, keep !== null ? { keep } : landed ? "landed" : "burn");
+    settle(entry.id, keep !== null ? { keep } : landed ? "landed" : "burn", undefined, entry.requestId);
     if (told && keep !== null) kept(keep);
   }
 }
@@ -344,12 +365,13 @@ async function nameWhatRests(): Promise<void> {
 }
 
 /** Pour the outbox before a call; its line rides stderr, so a call's own stdout stays its answer. */
-export async function pourOutbox(): Promise<void> {
+export async function pourOutbox(hand?: { readonly entry: Pick<OutboxEntry, "intent"> & Partial<Pick<OutboxEntry, "count">>; readonly run: () => Promise<void> }): Promise<void> {
   const { pourBeforeCall } = await import("../outbox-live.js");
   const { pourLine } = await import("../outbox.js");
   const report = await pourBeforeCall(undefined, process.env, (entry, answer) => {
     console.error(`outbox: ${entry.id} ${answer.state}${"message" in answer ? `: ${answer.message}` : ""}`);
-  });
+  }, hand);
+  if (report === null && hand !== undefined) await hand.run();
   const line = report === null ? null : pourLine(report);
   if (line !== null) console.error(line);
 }
@@ -358,7 +380,7 @@ export async function pourOutbox(): Promise<void> {
  * A WRITE THE DOOR COULD NOT TAKE RESTS IN THE OUTBOX (iris.keeps.an-outbox): its plan, whole, as the door would have sent it,
  * and the call answers `queued` (exit 6, owed's kin) naming where it rests. Null where the line names no write.
  */
-export async function queueCall(given: ParsedArgs, sources: CallSources, error: unknown, restedFresh?: boolean): Promise<number | null> {
+export async function queueCall(given: ParsedArgs, sources: CallSources, error: unknown, restedFresh?: boolean, requestId?: string): Promise<number | null> {
   let planned: Awaited<ReturnType<typeof callPlan>>;
   try { planned = await callPlan(given, sources); } catch { return null; }
   const head = typeof planned.plan.args["verb"] === "string" ? planned.plan.args["verb"] : null;
@@ -367,7 +389,7 @@ export async function queueCall(given: ParsedArgs, sources: CallSources, error: 
   const why = error instanceof Error ? error.message : String(error);
   let queued: ReturnType<typeof enqueue>;
   try {
-    queued = enqueue({ kind: "call", verb: planned.plan.verb, args: planned.plan.args }, { hand: "cli", why });
+    queued = enqueue({ kind: "call", verb: planned.plan.verb, args: planned.plan.args }, { hand: "cli", why, ...(requestId === undefined ? {} : { requestId }) });
   } catch (e) {
     if (e instanceof OutboxUnseated) return null;
     throw e;

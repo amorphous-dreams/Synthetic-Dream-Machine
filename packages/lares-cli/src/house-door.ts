@@ -151,7 +151,7 @@ export async function openDoor(input: DoorInput, ports: DoorPorts = {}): Promise
 // ── the process's one door ─────────────────────────────────────────────────────────────────────
 
 /** One ask of the house: a vessel verb and its args, answered by the vessel's own result. */
-export type HouseAsk = (verb: string, args: Record<string, unknown>, opts?: { readonly requestId?: string }) => Promise<SubmitResult>;
+export type HouseAsk = (verb: string, args: Record<string, unknown>, opts?: { readonly requestId?: string; readonly signal?: AbortSignal }) => Promise<SubmitResult>;
 
 /** The road a host process's door takes; a test plants its own input and ports. */
 export const doorRoad = {
@@ -162,7 +162,7 @@ export const doorRoad = {
 };
 
 /** The door's one ask: the place it presents (the vessel's own key inside, the hello's place through the relay). */
-const askAs = (): HouseAsk => async (verb, args, opts) => runVerb(verb, args, await vesselDid(), opts?.requestId !== undefined ? { requestId: opts.requestId } : {});
+const askAs = (): HouseAsk => async (verb, args, opts) => runVerb(verb, args, await vesselDid(), opts);
 
 let door: HouseAsk | null = null;
 

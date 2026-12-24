@@ -55,7 +55,7 @@ import { cmdSense } from "../commands/sense.js";
 import { cmdFlowRun }                 from "../commands/flow-run.js";
 import { cmdMempalace, MEMPALACE_OWN_VERBS } from "../commands/mempalace.js";
 import { cmdHooks }                   from "../commands/hooks.js";
-import { cmdSpirit, restClosingHum, SPIRIT_VERBS } from "../commands/spirit.js";
+import { cmdSpirit, releaseHumClaim, restClosingHum, SPIRIT_VERBS } from "../commands/spirit.js";
 import { cmdMcp }                     from "../commands/mcp.js";
 import { cmdLei }                     from "../commands/lei.js";
 import { cmdRite }                    from "../commands/rite.js";
@@ -465,14 +465,17 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
   if (cmd.verbs !== null && (argv.length === 1 || (argv.length === 2 && args.positional[0] === "help"))) return helpFor([cmd.name]);
   // A PARAM BINDS WHERE THE CARRIER LIVES (`line-bind.ts`): a line carrying params asks the vessel's `call` to bind it alone, and
   // an unknown param or a word its kind refuses stops here by name with the vessel's cure, before anything runs.
+  let humClaim: { id: string; fresh: boolean } | null = null;
   if (cmd.passesThrough?.(args) !== true) {
     const params: Record<string, unknown> = { ...args.flags, ...args.options };
     for (const name of [...GLOBAL_PARAMS, "face"]) delete params[name];
     // A CLOSING HUM RESTS BEFORE THE BIND ASKS (outbox.ts): a body ended while the house answers nothing keeps its words.
-    const hum = await restClosingHum(args);
-    const refused = await bindLine([cmd.name, ...args.positional], params);
+    humClaim = await restClosingHum(args);
+    let refused: Awaited<ReturnType<typeof bindLine>>;
+    try { refused = await bindLine([cmd.name, ...args.positional], params); }
+    catch (error) { if (humClaim !== null) await releaseHumClaim(humClaim.id); throw error; }
     if (refused !== null) {
-      if (hum !== null) (await import("../outbox.js")).settle(hum.id, "burn");
+      if (humClaim !== null) { (await import("../outbox.js")).settle(humClaim.id, "burn"); await releaseHumClaim(humClaim.id); }
       console.error(`lares: ${refused.message}`);
       return 2;
     }
@@ -481,12 +484,12 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
   // from stale dist: build the workspace, then re-exec this command in a fresh process.
   if (needsFreshBuild(args)) {
     const gate = await freshBuildGate(argv, args);
-    if (gate !== null) return gate;
+    if (gate !== null) { if (humClaim !== null) await releaseHumClaim(humClaim.id); return gate; }
   }
-  seatNewFaceRoute();
-  // An act this process runs itself with no ward route asks the person at this terminal, once per act (seat-harness#/the-ward).
-  seatTtyWardGatherer();
   try {
+    seatNewFaceRoute();
+    // An act this process runs itself with no ward route asks the person at this terminal, once per act (seat-harness#/the-ward).
+    seatTtyWardGatherer();
     return await cmd.handler(args);
   } catch (err) {
     // A sealed record that stayed shut names itself on one line: the key was not opened, or an entry does not open.
@@ -507,7 +510,7 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
       return exitFor(failure.code);
     }
     throw err;
-  }
+  } finally { if (humClaim !== null) await releaseHumClaim(humClaim.id); }
 }
 
 // Run dispatch when this file IS the entry point (not when imported).

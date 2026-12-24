@@ -11,6 +11,7 @@ import { join } from "node:path";
 type Env = Readonly<Record<string, string | undefined>>;
 export interface LockHolder { readonly pid: number; readonly cmdline: string }
 export type Release = () => Promise<void>;
+const unlockedRelease: Release = async () => {};
 
 /** The host's LARES_HOUSE as the surface env file names it (`~/.lares/lares-surface.env`), or "" where none stands. */
 export function surfaceHouse(env: Env): string {
@@ -62,19 +63,33 @@ export function kernelLockHolder(file: string, proc = "/proc"): LockHolder | nul
   return null;
 }
 
-/** Take the flock with `flock` (one try where `wait` stands false), holding it until the release closes the helper's stdin. */
-export function flockOn(file: string, wait: boolean, as: string): Promise<Release | null> {
+/** Take the flock with `flock` (one try where `wait` stands false). Only an opted-in caller pours without a missing flock. */
+export function flockOn(file: string, wait: boolean, as: string, signal?: AbortSignal, allowUnlocked = false): Promise<Release | null> {
   let boot = "";
   try { boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim(); } catch { boot = ""; }
   const holder = JSON.stringify({ pid: process.pid, boot, as });
-  const child = spawn("flock", [...(wait ? [] : ["-n"]), file, "sh", "-c", 'printf "%s\\n" "$1" > "$2"; printf "ready\\n"; cat >/dev/null', "kernel-lock", holder, file], { stdio: ["pipe", "pipe", "ignore"] });
-  return new Promise((resolve) => {
-    child.once("error", () => resolve(null));
-    child.stdout.once("data", () => resolve(async () => {
+  const child = spawn("flock", [...(wait ? [] : ["-n"]), file, "sh", "-c", 'printf "%s\\n" "$1" > "$2"; printf "ready\\n"; cat >/dev/null', "kernel-lock", holder, file], { stdio: ["pipe", "pipe", "ignore"], detached: process.platform !== "win32" });
+  return new Promise((resolve, reject) => {
+    const abort = (): void => {
+      try { if (process.platform !== "win32" && child.pid !== undefined) process.kill(-child.pid, "SIGKILL"); else child.kill("SIGKILL"); } catch { /* it already ended */ }
+      child.stdin.destroy(); child.stdout.destroy(); child.unref(); resolve(null);
+    };
+    signal?.addEventListener("abort", abort, { once: true });
+    if (signal?.aborted) abort();
+    child.once("error", (error: NodeJS.ErrnoException) => {
+      signal?.removeEventListener("abort", abort);
+      if (error.code === "ENOENT") resolve(allowUnlocked ? unlockedRelease : null);
+      else reject(error);
+    });
+    child.stdout.once("data", () => { signal?.removeEventListener("abort", abort); resolve(async () => {
       try { writeFileSync(file, ""); } catch { /* the flock still frees */ }
       child.stdin.end();
       await new Promise((done) => child.once("close", done));
-    }));
-    child.once("exit", () => resolve(null));
+    }); });
+    child.once("exit", (code) => {
+      signal?.removeEventListener("abort", abort);
+      if (wait && !signal?.aborted && code !== 0) reject(new Error(`flock failed for ${file} (exit ${code})`));
+      else resolve(null);
+    });
   });
 }

@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { burn, callPourAnswer, enqueue, intentId, listOutbox, outboxDir, outboxOwed, OutboxUnseated, pour, pourLine, POURING_ENV, unhold, withdraw, type OutboxEntry, type PourAnswer } from "../src/outbox.js";
+import { burn, callPourAnswer, enqueue, intentId, listOutbox, outboxDir, outboxOwed, OutboxUnseated, pour, pourLine, POURING_ENV, rest, settle, unhold, withdraw, type OutboxEntry, type PourAnswer } from "../src/outbox.js";
 import { pourBeforeCall, pouredIntent } from "../src/outbox-live.js";
 import { cmdCall, queueCall, withdrawCall } from "../src/commands/call.js";
 import { flockOn } from "../src/kernel-lock.js";
@@ -71,6 +71,99 @@ describe("a write rests whole, one file per write, idempotent by intent", () => 
 });
 
 describe("the pour: a landed entry burns, a refusal holds by name, a silent door keeps everything", () => {
+  it("a hand waits for its own busy wiki before sending its new write", async () => {
+    const letter = (text: string) => ({ kind: "call" as const, verb: "call", args: { verb: "put", params: { title: "lar://forge/note", text } } });
+    const old = enqueue(letter("old"), { hand: "cli", why: "w" }).entry;
+    let release!: () => void, started!: () => void;
+    const wait = new Promise<void>((resolve) => { release = resolve; });
+    const ready = new Promise<void>((resolve) => { started = resolve; });
+    const sent: string[] = [];
+    const first = pour(async (entry) => { sent.push(entry.id); started(); await wait; return { state: "landed" }; });
+    await ready;
+    const own = rest(letter("new"), { hand: "cli" })!.entry;
+    const second = pour(async () => ({ state: "landed" }), { hand: { entry: own, run: async () => { sent.push(own.id); } } });
+    try {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(sent).toEqual([old.id]);
+    } finally { release(); await Promise.all([first, second]); }
+    expect(sent).toEqual([old.id, own.id]);
+  });
+
+  it("an older rested hand can pour before it reaches the wiki lock", async () => {
+    const letter = (text: string) => ({ kind: "call" as const, verb: "call", args: { verb: "put", params: { title: "lar://forge/note", text } } });
+    const old = rest(letter("old"), { hand: "cli", flight: false })!.entry;
+    const own = rest(letter("new"), { hand: "cli", flight: false })!.entry;
+    const sent: string[] = [];
+    await pour(async (entry) => { sent.push(entry.id); return { state: "landed" }; }, { hand: { entry: own, run: async () => { sent.push(own.id); } } });
+    expect(sent).toEqual([old.id, own.id]);
+  });
+
+  it("a claimed line already in flight holds later writes until its hand finishes", async () => {
+    const old = rest({ kind: "line", argv: ["spirit", "hum", "iris"] }, { hand: "cli" })!.entry;
+    const lock = await flockOn(join(box, `.claim-${old.id}.lock`), true, "older-hand");
+    expect(lock).not.toBeNull();
+    const own = rest(putIntent("newer"), { hand: "cli", flight: false })!.entry;
+    let sent = false;
+    const second = pour(async () => ({ state: "landed" }), { hand: { entry: own, run: async () => { sent = true; } } });
+    try {
+      await new Promise<void>((resolve) => setTimeout(resolve, 100));
+      expect(sent).toBe(false);
+    } finally {
+      settle(old.id, "landed");
+      await lock!();
+      await second;
+    }
+    expect(sent).toBe(true);
+  });
+
+  it("a lost answer after another hand delivered the request keeps the same request id", async () => {
+    const entry = rest(putIntent("retry"), { hand: "cli", flight: false })!.entry;
+    await pour(async () => ({ state: "landed" }));
+    expect(listOutbox()).toHaveLength(0);
+    const again = enqueue(putIntent("retry"), { hand: "cli", why: "door-silent", requestId: entry.requestId }).entry;
+    expect(again.requestId).toBe(entry.requestId);
+  });
+
+  it("an answer never burns a later request that reused the same entry path", async () => {
+    const old = enqueue(putIntent("repeat"), { hand: "cli", why: "w" }).entry;
+    let release!: () => void, started!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const ready = new Promise<void>((resolve) => { started = resolve; });
+    const pouring = pour(async () => { started(); await gate; return { state: "landed" }; });
+    await ready;
+    burn(old.id);
+    const newer = enqueue(putIntent("repeat"), { hand: "cli", why: "new ask" }).entry;
+    release();
+    await pouring;
+    expect(listOutbox().map((entry) => entry.requestId)).toEqual([newer.requestId]);
+  });
+
+  it("a hand finishes its own wiki without waiting for another wiki's silent sender", async () => {
+    const letter = (wiki: string) => ({ kind: "call" as const, verb: "call", args: { verb: "put", params: { title: `lar://${wiki}/note`, text: wiki } } });
+    const stuck = enqueue(letter("lararium"), { hand: "cli", why: "w" }).entry;
+    const own = rest(letter("forge"), { hand: "cli" })!.entry;
+    let release!: () => void;
+    const wait = new Promise<void>((resolve) => { release = resolve; });
+    let ran = false;
+    const pending = pour(async () => { await wait; return { state: "silent", message: "closed" }; }, { hand: { entry: own, run: async () => { ran = true; } } });
+    try {
+      const done = await Promise.race([pending.then(() => true), new Promise<false>((resolve) => setTimeout(() => resolve(false), 500))]);
+      expect(done).toBe(true);
+      expect(ran).toBe(true);
+      expect(listOutbox().find((entry) => entry.id === stuck.id)?.requestId).toBe(stuck.requestId);
+    } finally { release(); await pending; }
+  });
+
+  it("a missing flock still pours rather than looking like a busy lock", async () => {
+    const path = process.env["PATH"];
+    enqueue(putIntent("missing-flock"), { hand: "cli", why: "w" });
+    try {
+      process.env["PATH"] = "";
+      expect(await flockOn(join(dir, "floor.lock"), false, "floor")).toBeNull();
+      const report = await pour(async () => ({ state: "landed" }));
+      expect(report.landed).toHaveLength(1);
+    } finally { if (path === undefined) delete process.env["PATH"]; else process.env["PATH"] = path; }
+  });
   it("a wiki that never answers does not stop another wiki's letter", async () => {
     const letter = (wiki: string) => ({ kind: "call" as const, verb: "call", args: { verb: "put", params: { title: `lar://${wiki}/note`, text: wiki } } });
     const stuck = enqueue(letter("lararium"), { hand: "cli", why: "w" }).entry;
