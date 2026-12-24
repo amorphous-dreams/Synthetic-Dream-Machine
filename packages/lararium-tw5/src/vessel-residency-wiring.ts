@@ -36,7 +36,7 @@ import type { WikiGrant } from "@lararium/mesh/island-protocol";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { grantedWake, leavesState } from "./wiki-granted-verbs.js";
 import { makeWikiActivationCap } from "@lararium/mesh/wiki-activation";
-import { HERM_WIKI_SLUG, slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { HERM_WIKI_SLUG, isHermWiki, slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { deriveWikiRecipe } from "@lararium/mesh/surface-recipe-door";
@@ -48,7 +48,7 @@ import type { ActivationPool, WikiActivationCap, ResolveWikiSpec } from "@larari
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { PortGoneReason } from "@lararium/mesh/record-port";
 import type { DocHandle } from "@lararium/mesh/automerge";
-import { buildWikiMountSpec, rebindWikiSpec } from "./vessel-steps.js";
+import { buildWikiMountSpec, rebindWikiSpec, type BindingResolver } from "./vessel-steps.js";
 import type { DaemonVmCore } from "./daemon-vm-core.js";
 
 /** The pool surface the residency HYDRATE/EVICT hooks drive — a wiki grain heats by re-mounting,
@@ -59,6 +59,8 @@ export interface VesselResidencyPool {
    *  acked its own teardown or got cut past the handshake timeout) — the residency hydrate/evict
    *  wiring only ever awaits it, never reads the value, so any shape satisfies this. */
   unmountWiki(wikiId: string, why?: PortGoneReason): Promise<unknown>;
+  /** Spawn a wiki's body ahead of its mount, where the pool can. */
+  prewarmWiki?(wikiId: string): void;
 }
 
 /** A system-alert job placed into a wiki island (the daemon's operator-facing alert). */
@@ -115,8 +117,11 @@ export interface VesselResidencyConfig {
 /** The now-live pieces `wireToPool` composes over — supplied inside the vessel's makePool, once
  *  the pool + daemon + genesis assembly stand. */
 export interface WireToPoolArgs {
-  /** The sovereign daemon core — carries resolveBinding (for the resolver) + the residency/alert shores. */
-  daemon: DaemonVmCore;
+  /** The sovereign daemon core — carries resolveBinding (for the resolver) + the residency/alert shores; a promise where the pool stands ahead of it. */
+  daemon: DaemonVmCore | Promise<DaemonVmCore>;
+  /** The herm's shared working layer, read from the place's own daemon document: the herm wakes on it while the daemon still
+   *  opens. Null where no slot stands yet: the herm wakes on canon alone, and the daemon names its seat moved. */
+  hermWorking?: () => Promise<string | null>;
   /** Hear each time the vessel opened its daemon island afresh (`DaemonVmHolder.onRestarted`). */
   onDaemonRestarted?: (fn: () => void) => unknown;
   /** The live island pool — the activation cap reads it + the alert delivery places verbs into it. */
@@ -172,7 +177,26 @@ export function makeVesselResidency(
     },
   });
 
-  const wireToPool = ({ daemon, pool, coreHash, islandUrl, catalogHandle, onDaemonRestarted }: WireToPoolArgs): WikiActivationCap => {
+  const wireToPool = ({ daemon: core, hermWorking, pool, coreHash, islandUrl, catalogHandle, onDaemonRestarted }: WireToPoolArgs): WikiActivationCap => {
+    // THE HERM WAITS ON NO DAEMON: its first binding reads the place's own document, whether or not a daemon has joined by then (a
+    // joined daemon may still boot). Every later ask, and every other wiki's binding, goes to the daemon.
+    let joined: DaemonVmCore | null = "then" in core ? null : core;
+    let hermReadsThePlace = hermWorking !== undefined;
+    const binding: BindingResolver = {
+      resolveBinding: async (fingerprint, trace, slug, opts) => {
+        if (hermReadsThePlace && hermWorking && isHermWiki(slug)) {
+          hermReadsThePlace = false;
+          return { personalUrl: null, draftUrl: null, workingUrl: await hermWorking() };
+        }
+        return (joined ?? await core).resolveBinding(fingerprint, trace, slug, opts);
+      },
+    };
+    /** Hear the daemon on one of its shores: now where it has joined, else the moment it joins. */
+    const joins: ((core: DaemonVmCore) => void)[] = [];
+    const hear = <K extends "onWikiSeatsMoved" | "onEvictRequest" | "onResidencyOp" | "onWikiAlert" | "onGrantedVerb">(shore: K, ...listener: Parameters<DaemonVmCore[K]>): void => {
+      const attach = (c: DaemonVmCore): void => { (c[shore] as (...l: Parameters<DaemonVmCore[K]>) => unknown)(...listener); };
+      if (joined) attach(joined); else joins.push(attach);
+    };
     // ── B. resolveWikiSpec — the UNKNOWN-grain branch of activation-on-reference (the true
     //    multi-wiki swap). READ-ONLY catalog lookup: a bare reference to a never-opened wiki
     //    resolves its mount spec from the recipe/catalog; a slug with no automerge canon-doc
@@ -199,7 +223,7 @@ export function makeVesselResidency(
         try { refused = config.wikiDocRefused(wikiUrl); } catch (err) { refused = `unreadable: ${String(err)}`; }
         if (refused !== null) return { ok: false, cause: "no-read-grant", detail: `${wikiBagUri(slug)} names a ${refused} document` };
       }
-      const { spec } = await buildWikiMountSpec(daemon, {
+      const { spec } = await buildWikiMountSpec(binding, {
         activeWikiId: wikiId,
         recipe:       derived.recipe,
         coreHash,
@@ -221,7 +245,7 @@ export function makeVesselResidency(
         get holdBudget(): number { return typeof config.wikiHoldBudget === "function" ? config.wikiHoldBudget() : config.wikiHoldBudget; },
       },
       resolveWikiSpec,
-      (wikiId, kept, need) => rebindWikiSpec(daemon, kept, wikiId, need === "read" ? { mint: false } : {}),
+      (wikiId, kept, need) => rebindWikiSpec(binding, kept, wikiId, need === "read" ? { mint: false } : {}),
     );
 
     /** The wikis verbs run in now, by how many. */
@@ -230,7 +254,7 @@ export function makeVesselResidency(
     // THE KEPT SPECS FOLLOW THE SEAT: the daemon island names each wiki whose bindings moved, and the cap reads them again. A
     // daemon island that opened afresh answered none of them yet, so the vessel asks for every one it keeps.
     const unkept = new Set<string>();   // the slugs that moved before the pool kept them
-    daemon.onWikiSeatsMoved((slugs, left) => {
+    hear("onWikiSeatsMoved", (slugs, left) => {
       const ids = (named: readonly string[]): string[] => pool.keptWikis().filter((id) => named.includes(slugFromUri(id)));
       for (const id of ids(left)) void wikiActivation.wikiLeft(id).then(() => pool.has(id) ? false : residency.cool(id, "reclaimed")).catch((err: unknown) => console.warn(`[residency] ${id} did not leave whole: ${err instanceof Error ? err.message : String(err)}`));
       for (const slug of left) unkept.delete(slug);
@@ -252,8 +276,10 @@ export function makeVesselResidency(
     // names no herm yet hears the seat land and stands it then.
     let hermStands: Promise<void> | null = null;
     const standHerm = (): Promise<void> => hermStands ??= (async () => {
+      if (hermReadsThePlace) pool.prewarmWiki?.(HERM_WIKI_SLUG);   // its body loads while the vessel's own thread still works
       const woke = await wikiActivation.ensureActive(HERM_WIKI_SLUG, "read");
       if (!woke.ok) throw new Error(`${woke.cause}: ${woke.detail}`);
+      console.info("[herm] the herm stands");
       await residency.holdLit("vessel", [HERM_WIKI_SLUG], "wiki");
     })().catch((err: unknown) => {
       hermStands = null;
@@ -268,8 +294,8 @@ export function makeVesselResidency(
     //    The daemon's register-cold op drives the same collector. ──
     // "reclaimed": an evict request is this vessel freeing memory, never the grain going unfed. A
     // reader converting temperature into a claim about a polity must not read a resource act as one.
-    daemon.onEvictRequest(async (bagId) => { await residency.cool(bagId, "reclaimed"); });
-    daemon.onResidencyOp(async (_op, bagId) => { residency.registerCold(bagId); });
+    hear("onEvictRequest", async (bagId) => { await residency.cool(bagId, "reclaimed"); });
+    hear("onResidencyOp", async (_op, bagId) => { residency.registerCold(bagId); });
 
     // ── E. Wiki-alert delivery. The worker names an affected wiki; place a system-alert verb into
     //    that wiki's live island. The SHARED part is the resolver-as-activator single-flight
@@ -279,7 +305,7 @@ export function makeVesselResidency(
     //    (a dropped verb stays observable, never nowhere — the Akka /deadLetters lesson); browser
     //    holds no durable mailbox, so an un-activatable grain is a best-effort drop, warned LOUD.
     //    Every failure path routes to the vessel's undeliverable hook, reason-named. ──
-    daemon.onWikiAlert((wikiSlug, message, cause, kind, instance) => {
+    hear("onWikiAlert", (wikiSlug, message, cause, kind, instance) => {
       const wikiId = wikiSlug;
       const verbOpts: VesselAlertVerbOpts = {
         verb: "system-alert",
@@ -298,7 +324,7 @@ export function makeVesselResidency(
     // ── F. A VERB UNDER A GRANT RUNS IN ITS WIKI'S OWN ISLAND. A sleeping wiki wakes for it, and minting waits for a write. While a
     //    verb runs (a watch that listens among them) its wiki stays awake. One whose memory a verb left something in outlasts its quiet,
     //    until the cap wants a place and it stands idle longest.
-    daemon.onGrantedVerb(async (verb, signal) => {
+    hear("onGrantedVerb", async (verb, signal) => {
       const slug = verb.grant.wiki;
       // AN ASKER THAT HOLDS THE CARRIERS NEVER WAITS ON A WAKE: the wiki wakes for the next ask, and this one refuses by the pool's own
       // state, so the pack held answers (`kept-packs`).
@@ -331,6 +357,14 @@ export function makeVesselResidency(
       }
     });
 
+    // THE DAEMON JOINS A POOL THAT ALREADY STANDS: its shores attach, and once both stand the herm asks it for the face's layers.
+    if ("then" in core) {
+      void core.then((c) => {
+        joined = c;
+        for (const attach of joins.splice(0)) attach(c);
+        void standHerm().then(() => wikiActivation.seatsMoved([HERM_WIKI_SLUG]));
+      }, () => { /* the boot itself names a daemon that never opened */ });
+    }
     return wikiActivation;
   };
 

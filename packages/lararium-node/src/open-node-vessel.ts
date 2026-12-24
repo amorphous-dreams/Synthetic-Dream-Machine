@@ -267,7 +267,7 @@ import {
 } from "@lararium/mesh/sibling-channel";
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
-import { DAEMON_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
 import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, floorsHeldOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
@@ -288,7 +288,7 @@ import type { PeerClass } from "@lararium/mesh/island-protocol";
 import type { PersonaGroupIdentityRing } from "@lararium/mesh/persona-group-ring";
 import { selfSlotShareDecision } from "./self-slot-share.js";
 import { vesselOnlyShareVerdict, vesselOnlyClass } from "./vessel-only-share.js";
-import { deviceDaemonDocs, DAEMON_SLOT_PREFIX, type LitDeviceFaces } from "@lararium/mesh/device-daemon-docs";
+import { deviceDaemonDocs, DAEMON_SLOT_PREFIX, floorSlotTitle, type LitDeviceFaces } from "@lararium/mesh/device-daemon-docs";
 import { selvesRecordBagOf, selvesRestOf, type SelvesRecordRef } from "@lararium/mesh/persona-planes";
 import { vesselOnlyBook } from "@lararium/mesh/vessel-only-book";
 import { classDeviceLedgers, readBootTiddlers, vesselPrivateBook, vesselPrivateRelationOpens } from "./vessel-private.js";
@@ -3371,7 +3371,7 @@ async function prepareNodeBootOn(
   });
   // THE ENGINE THE BOOT SERVES (engine.follows.the-holder): the founding record's core, else the image seed's core where the floor the
   // daemon mounts names ITS engine and the runtime CAS holds bytes hashing to it (a household's followed engine, `servedEngineCore`).
-  // The daemon's first plugin resolve settles it once per boot; every island after it boots the same core.
+  // `standPluginReader` settles it once per boot, ahead of every island.
   let engineServedMoved: (() => void) | null = null;
   const serving = nodeEngineServing({ genesisDir: genesisDir ?? defaultGenesisDir(), casDir: cidDir }, (served, recordCore, floorCid) => {
     console.log(`[engine] the floor ${floorCid?.slice(0, 12)}… names the image seed's engine ${computeEngineCid(served.core).slice(0, 12)}…: this boot serves its core ${served.core.slice(0, 12)}… (its bytes hash to it), past the founding record's ${recordCore.slice(0, 12)}…`);
@@ -3706,6 +3706,30 @@ async function prepareNodeBootOn(
 
   // Daemon VM — sovereign daemon island + the operator's authn/z home. `slot` ABSENT (herm) →
   // registerBags omits the user-wiki bags (the decouple); the daemon's OWN bag still mounts.
+  /** THE PLUGIN READER STANDS BEFORE ANY ISLAND: the publication board opens, and the engine this boot serves settles under the
+   *  daemon's floor (`engine-serving`), so the herm, which wakes first, boots the same core every later island does. */
+  const standPluginReader = async (assembly: VesselCoreAssembly): Promise<void> => {
+    const board = publicationHandle ??= await bootWait("publication-board", "the publication board's document", materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication"));
+    const floorOf = (slug: string) => followImageSeed().then(() => vesselMountFloorCid(floorArgsFor(slug, () => assembly.islandHandle.doc())));
+    await serving.settle(assembly.coreHash, await floorOf(DAEMON_WIKI_SLUG));
+    recipePlugins = async (recipe) => {
+      const floorCid = await floorOf(recipe.wikiSlug);
+      const daemon = recipe.wikiSlug === DAEMON_WIKI_SLUG;
+      return resolveNodeIslandPluginCids({
+        floorCid,
+        islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
+        recipe,
+        ...(daemon ? { onFloorReading: (reading) => { daemonFloorReading = reading; } } : {}),
+        onFloorFallback: logFloorFallback,
+        // Read fresh at each ask, so an offering announced later resolves without a vessel restart.
+        lookup: nodeOfferingLookup(board.doc()),
+        readBytes: (cid) => readCasBlobFromFs(cid, cidDir),
+        promoted: (slug) => promoteWiringRef ? promoteWiringRef.boot.promotedFor(slug) : Promise.resolve([]),
+        onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
+      });
+    };
+  };
+
   const openDaemon = async ({ assembly, slot }: { assembly: VesselCoreAssembly; slot?: VesselWikiSlot }): Promise<VesselDaemonVm> => {
     // R1: the daemon mount's wiki bags rest sealed, each document by the catalog's name for it.
     sealedCells.catalog = () => assembly.catalogHandle.doc() as LarDoc | undefined;
@@ -4731,25 +4755,6 @@ async function prepareNodeBootOn(
       ...(faceLit && deviceEdge ? { deviceEdge } : {}),
       ...(outboxKey ? { outboxKey } : {}),
     });
-    const board = publicationHandle ??= await bootWait("publication-board", "the publication board's document", materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication"));
-    recipePlugins = async (recipe) => {
-      const floorCid = await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc())));
-      // The daemon's mount settles the engine this boot serves before the blob map reads (`engine-serving`).
-      const daemon = recipe.wikiSlug === DAEMON_WIKI_SLUG;
-      if (daemon) await serving.settle(assembly.coreHash, floorCid);
-      return resolveNodeIslandPluginCids({
-        floorCid,
-        islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
-        recipe,
-        ...(daemon ? { onFloorReading: (reading) => { daemonFloorReading = reading; } } : {}),
-        onFloorFallback: logFloorFallback,
-        // Read fresh at each ask, so an offering announced later resolves without a vessel restart.
-        lookup: nodeOfferingLookup(board.doc()),
-        readBytes: (cid) => readCasBlobFromFs(cid, cidDir),
-        promoted: (slug) => promoteWiringRef ? promoteWiringRef.boot.promotedFor(slug) : Promise.resolve([]),
-        onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
-      });
-    };
     // THE VESSEL'S ANSWER STORE outlives each island: the socket seat and every ask subscribe to it once, so an in-place re-open
     // (a kapae raise, a promote verb) answers into the store they already read.
     const daemonAnswers = answerStore();
@@ -5807,7 +5812,8 @@ async function prepareNodeBootOn(
   };
 
   // Island pool (worker_threads) + the event bus + the sovereign-worker command bindings.
-  const makePool: VesselOrchestration<VesselIslandPool>["makePool"] = (_daemonForPool, assembly) => {
+  const makePool: VesselOrchestration<VesselIslandPool>["makePool"] = async (assembly) => {
+    await standPluginReader(assembly);
     // ── Durable mailbox (lane law §7) — keel mechanism (vessel-mailbox.ts,
     // substrate-agnostic); this vessel supplies only its live-delivery path. Assigned to the
     // forward-declared ref so the shared residency wiring's undeliverable-alert hook parks here.
@@ -6005,8 +6011,9 @@ async function prepareNodeBootOn(
     // keys the alert on that same bare slug — never `${hostId}:${wikiSlug}`, which would fork the
     // keyspace and silently lose every alert.
     wikiActivation = residencyWiring.wireToPool({
-      daemon:        daemonVm,
-      onDaemonRestarted: (fn) => daemonHolder.onRestarted(fn),
+      daemon:        daemonVmStood.then(() => daemonVm),
+      hermWorking:   async () => tiddlerText(ownEntry((await readDaemonDoc()).doc()?.tiddlers, floorSlotTitle(HERM_WIKI_SLUG, "working"))) ?? null,
+      onDaemonRestarted: (fn) => { void daemonVmStood.then(() => { daemonHolder.onRestarted(fn); }); },
       pool:          vmManager,
       coreHash:      serving.coreHash(assembly.coreHash),
       islandUrl:     assembly.islandHandle.url,
