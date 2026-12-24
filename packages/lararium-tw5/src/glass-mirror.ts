@@ -19,6 +19,13 @@ export interface MirrorSeams {
   landed?: (change: { title: string }) => void;
   /** Runs when the island refuses a write the mirror sent: the person's edit did not stand. */
   refused?: (result: RefusedWrite) => void;
+  /**
+   * THE STOCK-BOOT WITNESS SEAM (`stock-boot-witness.page.test.ts`): `disabled` replaces the page boot's disabled startup set (an
+   * empty one runs every stock startup over the page's own document), and `onInstance` hands the engine over before its boot runs,
+   * so a witness can count what each startup touches. A caller that passes it defers the paint and never calls it: the core's own
+   * `render` startup paints the page, and no camera mounts.
+   */
+  stockBoot?: { disabled: readonly string[]; onInstance?: (tw: unknown) => void };
 }
 type Adaptor = ReturnType<typeof makeGlassPortAdaptor>;
 const nameOf = (error: unknown): string => error instanceof Error ? error.name : "Error";
@@ -150,7 +157,8 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
     camera?.unmount(); refusedWords?.stop(); adaptor?.close(); engine.dispose(); engine.releaseGlass();
   };
   const paint = () => {
-    if (camera || closed) return;
+    // A stock boot painted the page already: the core's own `render` startup owns the document, and no camera mounts over it.
+    if (camera || closed || seams.stockBoot) return;
     try { seams.paint?.(); camera = mountGlassCamera({ tw: engine.$tw, shadowRoot: options.shadowRoot, keepsFocus, ...(options.door ? { door: options.door } : {}) }); }
     catch (error) { options.shadowRoot.replaceChildren(); throw new Error(`mirror-paint-threw:${nameOf(error)}`); }
   };
@@ -165,7 +173,8 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
       // record names no envelope bag (its fields already carry the node's own `$origin-bag`), so the form stamps none.
       const wikiPreloads: Record<string, unknown>[] = (wikiCensus?.preloaded ?? []).map(record => naluFieldsOf({ title: record.title, record: { tiddler: shownFields(record.fields, record.omitted) } }));
       const store = [...census.accepted, ...wikiPreloads];
-      await engine.boot({ bytes: options.inputs.coreBytes, sha256: options.inputs.coreCid }, store, MIRROR_TOKEN);
+      await engine.boot({ bytes: options.inputs.coreBytes, sha256: options.inputs.coreCid }, store, MIRROR_TOKEN,
+        seams.stockBoot ? { pageDisabledStartups: seams.stockBoot.disabled, ...(seams.stockBoot.onInstance ? { onInstance: seams.stockBoot.onInstance } : {}) } : undefined);
       const tw = engine.$tw;
       census.refused.push(...(wikiCensus?.refused ?? []));
       for (const refusal of census.refused) tw.wiki.addTiddler(new tw.Tiddler({ title: `$:/temp/lares/alert/refused/${refusal.kind}/${refusal.title}`, text: `Plugin refused: ${refusal.title}`, tags: ["$:/tags/Alert"] }));
@@ -205,7 +214,7 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
     return {
       tw, get adaptor() { return adaptor!; }, paint, unmount,
       /** Open the wiki's default story; the caller runs it once the port's first whole snapshot has landed, never inside engine boot. */
-      openStory: () => openDefaultStory(tw as never),
+      openStory: () => (seams.stockBoot && !seams.stockBoot.disabled.includes("story") ? null : openDefaultStory(tw as never)),
       /** Close the port and open a fresh one on the same engine; unsettled writes resend under their txId. */
       reopen(next: { transport: GlassPortOptions["transport"]; portId: string; width: GlassPortOptions["width"] }) {
         const adopt = adaptor!.pendingWrites();
