@@ -39,7 +39,7 @@ import { cmdMeme }                    from "../commands/meme.js";
 import { cmdBag }                                   from "../commands/bag.js";
 import { cmdEvents }                  from "../commands/events.js";
 import { cmdWiki }                                from "../commands/wiki.js";
-import { cmdCall } from "../commands/call.js";
+import { cmdCall, cmdCard } from "../commands/call.js";
 import { KeywordUsage, isKeywordLine, readKeywords, type KeywordLine } from "../keywords.js";
 import { BARE_ADDRESS, cmdBare, liveReaders, statusHostDoor } from "../commands/bare.js";
 import { POOL_COMMITS, seatHostDoor, surfaceCommitHostDoor } from "../commands/act.js";
@@ -50,7 +50,6 @@ import { cmdSurface }                 from "../commands/surface.js";
 import { cmdRealm } from "../commands/realm.js";
 import { cmdDdate }                   from "../commands/ddate-cmd.js";
 import { cmdOracle }                  from "../commands/oracle-cmd.js";
-import { cmdLaw }                     from "../commands/law.js";
 import { cmdSense } from "../commands/sense.js";
 import { cmdFlowRun }                 from "../commands/flow-run.js";
 import { cmdMempalace, MEMPALACE_OWN_VERBS } from "../commands/mempalace.js";
@@ -95,7 +94,6 @@ import { HOST_VERBS } from "../commands/host-cmd.js";
 import { INTENT_VERBS } from "../commands/intent.js";
 import { INTENT_RELAY_VERBS } from "../commands/intent-relay.js";
 import { KAHUA_VERBS } from "../commands/kahua.js";
-import { LAW_VERBS } from "../commands/law.js";
 import { LEI_VERBS } from "../commands/lei.js";
 import { LIBRARY_VERBS } from "../commands/library.js";
 import { MCP_VERBS } from "../commands/mcp.js";
@@ -240,7 +238,7 @@ export const COMMANDS: readonly Command[] = [
   { name: "events",        summary: "", handler: cmdEvents, verbs: null },
   { name: "realm",         summary: "", handler: (args) => cmdRealm(args), verbs: REALM_VERBS },
   { name: "wiki",          summary: "", handler: cmdWiki, verbs: WIKI_VERBS },
-  { name: "law",           summary: "", handler: cmdLaw, verbs: LAW_VERBS },
+  { name: "law",           summary: "", handler: cmdCard, verbs: ["index", "pin", "unpin"], passesThrough: () => true },
   { name: "oracle",        summary: "", handler: cmdOracle, verbs: CAST_DOOR_VERBS },
   // THE CALL SHAPE (comms-ux-enacts landing 8): each verb word takes `name=value` params alone, read by one token rule and bound in
   // the VM against the carrier's live `#/takes`; no flag table and no sub-verb (an address and `lares -` answer beside them). A verb
