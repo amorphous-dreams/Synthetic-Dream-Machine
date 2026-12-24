@@ -11,7 +11,7 @@ import type { LarDoc } from "@lararium/mesh/base-doc";
 import { NO_PLUGINS, islandRig, turns } from "../../lararium-mesh/tests/island-rig.js";
 import { buildWikiMountSpec, mountPrimaryWiki } from "../src/vessel-steps.js";
 import type { GrantedVerbRoad } from "../src/daemon-vm-core.js";
-import { makeVesselResidency } from "../src/vessel-residency-wiring.js";
+import { makeVesselResidency, type PlaceInHerm } from "../src/vessel-residency-wiring.js";
 
 const WIKI = "garden", MORE = ["w1", "w2", "w3", "w4", "w5"], VERB = { verb: "put", args: {}, requestedBy: "t" };
 const url = (name: string): string => deterministicDocUrl(`seat-moves-${name}`);
@@ -62,6 +62,33 @@ describe("the herm waits on no daemon", () => {
     await vi.waitFor(() => { expect(pool.has("herm")).toBe(true); });
     expect(rig.islands.at(-1)!.grants).toMatchObject({ workingUrl: url("herm-shared") });
     expect(rig.islands.at(-1)!.grants["personalUrl"]).toBeUndefined();
+  });
+
+  /** Stand the herm on what the place names, the daemon never arriving; answers the early door the vessel heard of. */
+  const stoodOn = async (working: string | null) => {
+    const rig = islandRig({}), pool = new VesselIslandPoolCore({ host: rig.host, resolvePluginCids: NO_PLUGINS });
+    const doors: PlaceInHerm[] = [], said = vi.spyOn(console, "info");
+    const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 4, wikiHoldBudget: 3 }, { onUndeliverableAlert: () => {} });
+    wireToPool({ daemon: new Promise(() => {}) as never, hermWorking: async () => working, onHermStands: (place) => { doors.push(place); }, pool: pool as never,
+      coreHash: "c0", islandUrl: url("island"), catalogHandle: { doc: () => ({ tiddlers: {} }), url: url("catalog") } as never });
+    await vi.waitFor(() => { expect(said).toHaveBeenCalledWith("[herm] the herm stands"); });
+    await turns();
+    return { doors, rig };
+  };
+
+  // Canon alone would answer an edited page with canon's older words.
+  test("a herm that woke on canon alone (a new or locked house) offers no early door", async () => {
+    expect((await stoodOn(null)).doors).toEqual([]);
+  });
+
+  test("a herm that woke on the place's working layer offers one, whose grant reads and never administers", async () => {
+    const { doors, rig } = await stoodOn(url("herm-shared"));
+    expect(doors).toHaveLength(1);
+    await doors[0]!({ verb: "call", args: {}, requestedBy: "t" });
+    const [ran] = rig.islands.at(-1)!.heard("wiki:place-verb");
+    const bags = Object.values((ran!["grant"] as { place: { bags: Record<string, { read: { ok: boolean }; admin: { ok: boolean } }> } }).place.bags);
+    expect(bags.length).toBeGreaterThan(0);
+    expect(bags.every((bag) => bag.read.ok && !bag.admin.ok)).toBe(true);
   });
 });
 

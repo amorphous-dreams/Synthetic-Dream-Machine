@@ -8,7 +8,7 @@
 import type { Socket } from "node:net";
 import { callStepOf } from "@lararium/mesh/call-touches";
 import { PARK_LIMIT, type StoreClaim } from "../owned-store.js";
-import type { UdsFront, UdsSeat } from "./shapes.js";
+import type { UdsEarlyDoor, UdsFront, UdsSeat } from "./shapes.js";
 
 export function serveUdsFront(a: {
   readonly claim: StoreClaim & { readonly holder: "vessel" };
@@ -19,7 +19,7 @@ export function serveUdsFront(a: {
   type Held = { parsed: unknown; sock: Socket; onClose: () => void };
   const held: Held[] = [];
   let seat: UdsSeat | null = null;
-  let early: ((parsed: unknown, sock: Socket) => boolean) | null = null;
+  let early: UdsEarlyDoor | null = null;
   let stopped = false;
   const refusal = (sock: Socket) => {
     try { sock.end(JSON.stringify({ status: "error", errorMessage: "vessel-composing: the vessel recomposes — run again", refusal: { reason: "recomposing" } }) + "\n"); } catch { /* gone */ }
@@ -28,9 +28,25 @@ export function serveUdsFront(a: {
     if (stopped) return refusal(sock);
     if (a.onFrame?.(parsed, sock)) return;
     if (seat) return seat.handle(parsed, sock);
-    // THE EARLY DOOR (lar:///front.asks-the.herm-first): while no seat stands, one door may take a frame it can answer alone; a frame
-    // it declines parks as every frame does. A door that throws declines.
-    try { if (early?.(parsed, sock)) return; } catch { /* declined */ }
+    offer(parsed, sock);
+  };
+  // THE EARLY DOOR (lar:///front.asks-the.herm-first): while no seat stands, one door may hold a frame and answer it. The door never
+  // touches the socket: the front alone writes its answer, to a living socket. A null, now or later, or a fault, sends the frame on
+  // as though no door stood, so no caller hears two answers.
+  const offer = (parsed: unknown, sock: Socket): void => {
+    let answer: ReturnType<UdsEarlyDoor> = null;
+    try { answer = early?.(parsed) ?? null; } catch { /* declined */ }
+    if (answer === null) return settle(parsed, sock);
+    void answer.catch(() => null).then((line) => {
+      if (sock.destroyed) return;
+      if (line === null || stopped) return settle(parsed, sock);
+      try { sock.end(JSON.stringify(line) + "\n"); } catch { /* gone */ }
+    });
+  };
+  /** Where a frame no door answers goes: the seat where one stands, else the park. */
+  const settle = (parsed: unknown, sock: Socket): void => {
+    if (stopped) return refusal(sock);
+    if (seat) return seat.handle(parsed, sock);
     const entry: Held = { parsed, sock, onClose: () => {
       const i = held.indexOf(entry);
       if (i !== -1) held.splice(i, 1);
@@ -158,6 +174,11 @@ export function serveUdsFront(a: {
     early: (door) => {
       if (stopped || seat) return () => {};
       early = door;
+      // A CALLER WHO CAME AHEAD OF THE DOOR waits in the park: the door sees each one now, in arrival order.
+      for (const entry of held.splice(0)) {
+        entry.sock.off("close", entry.onClose);
+        offer(entry.parsed, entry.sock);
+      }
       return () => { if (early === door) early = null; };
     },
     detach: async () => {
