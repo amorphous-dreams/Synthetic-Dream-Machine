@@ -2094,8 +2094,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         return slug === null ? null : packOf(slug, async (wiki, as) =>
           await cross!({ verb: "wiki-carriers", args: { recipe: wiki, ...(as === undefined ? {} : { as }) }, slug: wiki }, vctx) as { pack?: CallPack });
       };
-      const engineOpts = { ...doorOpts, wikis: { ...namedWikiEnginesOf(ctx, memeOpts), carriers } };
+      const engineOpts = { ...doorOpts, wikis: { ...namedWikiEnginesOf(ctx, memeOpts), carriers, get: (args: Record<string, unknown>, vctx: VerbContext) => homeGet(args, vctx) } };
       const { libraryWritable: _shut, ...storeOpts } = { ...doorOpts, bagsAlone: true as const };
+      const homeGet = homed("tiddler-get", makeTiddlerGetReactor(engineOpts), makeTiddlerGetReactor(storeOpts));
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
         visited(verb, faceEngineReactor(verb, homed(verb, make(engineOpts), make(storeOpts)), (engine) => make({ ...memeOpts, ...casOpts, directory, tw5: engine.tw5, composite: engine.composite }), enginePorts,
           (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make, (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx));

@@ -115,6 +115,11 @@ function mintNonce(): string {
   return hex(PLATFORM_ENTROPY.fill(new Uint8Array(16)));
 }
 
+/**
+ * The reader every shelf read rides: the library wiki's own island where one answers (`wikis.get`). A read by this door's own get
+ * composed a second library engine on the daemon's one thread, and every other verb waited it out (about 18 s, 2026-12-24).
+ */
+const shelfReader = (opts: TiddlerVerbOptions, get: VerbReactor): VerbReactor => opts.wikis?.get ?? get;
 /** The container every shelf read names: the library wiki, whatever wiki the cast lands in. */
 const LIBRARY: Readonly<Record<string, unknown>> = Object.freeze({ recipe: ORACLE_LIBRARY_RECIPE });
 
@@ -230,7 +235,7 @@ async function readRecord(get: VerbReactor, container: Record<string, unknown>, 
  * among it, the topmost answering), then the baked pack, the floor, the first that declares a method answering. A kind no source declares refuses `oracle-shelf-unknown`, a method the
  * verb runs not yet `oracle-method-unrun`, each naming the shelves that stand.
  */
-async function readShelf(jing: string, get: VerbReactor, ctx: VerbContext, packed: () => Promise<PackedConsult | null>): Promise<{ kind: string; title: string; method: string; sides: number }> {
+async function readShelf(jing: string, library: VerbReactor, ctx: VerbContext, packed: () => Promise<PackedConsult | null>): Promise<{ kind: string; title: string; method: string; sides: number }> {
   const shelves = (await packed())?.shelves ?? {};
   const kinds = Object.keys(shelves).sort();
   const standing = kinds.length > 0
@@ -245,7 +250,7 @@ async function readShelf(jing: string, get: VerbReactor, ctx: VerbContext, packe
   // pack answers where the library holds no shelf (or this face reaches no library wiki).
   let sides = 0;
   let method = await quietly(async () => {
-    const held = (await get({ ...LIBRARY, title, fields: ["method", "sides"] }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
+    const held = (await library({ ...LIBRARY, title, fields: ["method", "sides"] }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
     sides = Number(held?.fields["sides"] ?? 0);
     return String(held?.fields["method"] ?? "").trim();
   }, "");
@@ -271,10 +276,10 @@ export const ORACLE_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.free
  * so the shelf's `sides` rule both; a shelf that declares another method refuses `oracle-method-unrun`.
  */
 export function makeDieDraw(opts: TiddlerVerbOptions, consult: OracleConsultOptions = {}): (jing: string, ctx: VerbContext) => Promise<{ by: string; face: number; sides: number; entropy: string }> {
-  const get = makeTiddlerGetReactor(opts);
+  const library = shelfReader(opts, makeTiddlerGetReactor(opts));
   const packed = consult.packed ?? ((): Promise<PackedConsult | null> => Promise.resolve(null));
   return async (jing, ctx) => {
-    const shelf = await readShelf(jing, get, ctx, packed);
+    const shelf = await readShelf(jing, library, ctx, packed);
     if (shelf.method !== DIE_METHOD) throw new VerbRefusal("oracle-method-unrun", `oracle-method-unrun: the ${shelf.kind} shelf declares method \`${shelf.method}\`, not \`${DIE_METHOD}\`; a pure draw throws a die shelf`);
     return { by: shelf.kind, ...drawDie(PLATFORM_ENTROPY, shelf.sides) };
   };
@@ -283,6 +288,7 @@ export function makeDieDraw(opts: TiddlerVerbOptions, consult: OracleConsultOpti
 export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleConsultOptions = {}): VerbReactor {
   const put = makeTiddlerPutReactor(opts);
   const get = makeTiddlerGetReactor(opts);
+  const library = shelfReader(opts, get);
   const packed = consult.packed ?? ((): Promise<PackedConsult | null> => Promise.resolve(null));
   return async (args, ctx) => {
     const at = wordArg(args["at"]);
@@ -325,7 +331,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
     }
     const container = containerOf(args);
     // THE SHELF ANSWERS FIRST: a kind no shelf declares, or a method the verb runs not yet, refuses before any coin draws.
-    const shelf = await readShelf(jing, get, ctx, packed);
+    const shelf = await readShelf(jing, library, ctx, packed);
     if (shelf.method === DIE_METHOD && coins !== null) throw new VerbRefusal("oracle-cast-coins", `oracle-cast-coins: the ${shelf.kind} shelf throws a die, which takes no typed coins; name \`seed=\` for a person's own words`);
     const intent = askingId({ asker: bookedAsker(ctx), asking, nonce, seed, ...(coins ? { coins } : {}), by: shelf.kind });
     const title = askingCastTitle(intent);
@@ -342,7 +348,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
     const indexes = new Map<string, Promise<readonly ShelfIndexLine[]>>();
     const shelfLines = (source: string): Promise<readonly ShelfIndexLine[]> => {
       if (!indexes.has(source)) indexes.set(source, quietly(async () => {
-        const held = (await get({ ...LIBRARY, title: libraryIndexTitle(source), fields: ["text"] }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
+        const held = (await library({ ...LIBRARY, title: libraryIndexTitle(source), fields: ["text"] }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
         return parseShelfTable(String(held?.fields["text"] ?? ""));
       }, [] as readonly ShelfIndexLine[]));
       return indexes.get(source)!;
