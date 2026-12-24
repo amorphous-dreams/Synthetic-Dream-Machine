@@ -1,5 +1,5 @@
 import { glassPortOpen, makeBootHandoff } from "@lararium/tw5/glass";
-import type { GlassBootInputs, GlassBootNames, GlassDoor, GlassTransport } from "@lararium/tw5/glass";
+import type { GlassBootInputs, GlassBootNames, GlassDoor, GlassTransport, MirrorSeams } from "@lararium/tw5/glass";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { PortGoneReason } from "@lararium/mesh/record-port";
 import type { ReturnTypeOfPagePort } from "./transport-type.js";
@@ -10,6 +10,8 @@ type Seams = {
   readInputs?: (names: GlassBootNames) => Promise<GlassBootInputs>;
   attachShadow?: (host: HTMLElement) => ShadowRoot;
   bootEngine?: () => void | Promise<void>; paint?: () => void;
+  /** The stock-boot witness seam (`MirrorSeams.stockBoot`): the engine's own startups paint the page, and the shadow root stays empty. */
+  stockBoot?: NonNullable<MirrorSeams["stockBoot"]>;
   /** Runs on each record the mirror lands after its boot, with the width that landing serves, so a test can plant a capacity error in it. */
   landed?: (change: { title: string }, width: "skinny" | "full") => void };
 type Evidence = Pick<Storage, "getItem" | "setItem" | "removeItem">;
