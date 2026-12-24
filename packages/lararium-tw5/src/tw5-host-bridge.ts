@@ -336,10 +336,14 @@ function makeBrowserWorkerBootEnv(): HeadlessBootEnv {
   };
 }
 
-function makePageBootEnv(): HeadlessBootEnv {
+/** The stock startups today's page boot keeps off: the mirror's camera does their work inside a shadow root. */
+export const PAGE_DISABLED_STARTUPS: readonly string[] = ["story", "rootwidget", "render", "password", "favicon", "windows"];
+
+/** `disabled` names the startups this page boot keeps off; a witness passes its own set (an empty one boots stock, whole). */
+function makePageBootEnv(disabled: readonly string[] = PAGE_DISABLED_STARTUPS): HeadlessBootEnv {
   return {
     resolveBuiltin: (id) => { throw new Error(`TW5 page boot refused require(${id})`); },
-    preSeedTw: { boot: { suppressBoot: true, disabledStartupModules: ["story", "rootwidget", "render", "password", "favicon", "windows"] }, node: null },
+    preSeedTw: { boot: { suppressBoot: true, disabledStartupModules: [...disabled] }, node: null },
   };
 }
 
@@ -478,6 +482,8 @@ function lendAlertRailError(instance: TW5Instance): void {
 export async function prepareHostBootInstance(
   coreBlob?: TW5CoreBootBlob,
   mirrorToken?: symbol,
+  /** The page boot's disabled startups; absent, today's six stay off. A worker or Node boot ignores it. */
+  pageDisabledStartups?: readonly string[],
 ): Promise<{ instance: TW5Instance; isBrowser: boolean; release?: () => void }> {
   const isBrowserMain = typeof window !== "undefined" && typeof document !== "undefined";
   // Distinguish a browser Worker from a Node worker_thread by a POSITIVE browser signal:
@@ -503,7 +509,7 @@ export async function prepareHostBootInstance(
     const release = () => restoreGlobal(host, "$tw", priorTw);
     try {
       let instance: TW5Instance;
-      try { instance = loadTiddlyWikiFromBlob(coreBlob, makePageBootEnv()).TiddlyWiki() as TW5Instance; }
+      try { instance = loadTiddlyWikiFromBlob(coreBlob, makePageBootEnv(pageDisabledStartups)).TiddlyWiki() as TW5Instance; }
       finally { window.onerror = priorError; }
       lendGlobal(host, "$tw", instance);
       const tw = instance as unknown as Record<string, any>;

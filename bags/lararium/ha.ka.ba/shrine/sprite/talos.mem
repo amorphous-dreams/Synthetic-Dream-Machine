@@ -48,7 +48,7 @@ Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true
 
 ''Two witnesses read the landing, never the change.'' `tools/witness-all.sh` `LANDING` leaves them out under `--fast`, and the land hand's `--except-apart` runs both: `repo-tunnel-witness` reads the checkout's git config (the mem-seal driver, `hooksPath`), which a bench cut from the forge's mirror never carries, and `genesis-parity-witness` reads genesis against the built bundle, which a bench leaves to the landing's bake.
 
-''Gates.'' The forge wiki's engine constructs `GitNalu` with the crest doors (`wave-shore.ts` `hearRunsWhileNamed`): each heard yes queues its head, and each small-tier crest the gates offer lands as one crest record and waits on it. A `held` answer (the hand names `gate=` and `seat=`) resolves the flight: each head the crest carried answers `held`, leaves the queue without re-asking for the same proof, and frees the shore for the next head; a pushed ref rides again.
+''Gates.'' The forge wiki's own island constructs `GitNalu` with the crest doors (`wave-shore.ts` `hearRunsWhileNamed`), once its watcher pointer names Talos and a trunk fact rests there: each heard yes queues its head, and each small-tier crest the gates offer lands as one crest record and waits on it. A `held` answer (the hand names `gate=` and `seat=`) resolves the flight: each head the crest carried answers `held`, leaves the queue without re-asking for the same proof, and frees the shore for the next head; a pushed ref rides again.
 
 ''Every pushed bench readies (forge.readies.every-bench).'' One road carries every arm's head to Talos. A body's end, a hum or a death, pushes what the bench holds to its own branch before any reap and readies that head where the trunk lacks it (`tools/talos-land.mjs` `benchReadies`, from `tools/forge-launch.mjs` `actOn`). Each forge wake then fetches every mirror it holds under that mirror's lock and readies each pushed `bench/<pet>/<bearing>` head the trunk lacks, where no live body holds its bench (that body's end readies it) and the seat's slot stands at another head or at none, so each head readies once (`pushedReadies`, from `pushedReadying`): an arm that pushed from the host, a body whose end readied nothing. Each ready slot names every field, so a write in place overwrites a set-aside whole: `build=landing` with `touches` (the paths the head changes against the trunk, read from the mirror) and `tier` off the era (`small` in alpha, `whole` in beta); the pass reads it ready, its tests owed to CI (`talos-pass.ts` `LANDING_BUILDS`).
 
@@ -114,6 +114,6 @@ burn: dry
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ldK_Jvu0qtlVaXBHJwGoxo-GLmzpEl90tptRF9LnhRY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8xfzmToXJXLGlev_GipCE1MrYuLVqsqOGSmWgIMOEzo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
