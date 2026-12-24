@@ -75,9 +75,12 @@ export function curlGet(path, { env = process.env, exec = execFileSync } = {}) {
   const limited = code === 403 && /rate limit/i.test(text);
   const reset = /^x-ratelimit-reset:\s*(\d+)/im.exec(headers)?.[1];
   const retry = /^retry-after:\s*([^\r\n]+)/im.exec(headers)?.[1]?.trim();
+  // Both ends of the wait come off GitHub's own clock (its reset less its answer's date), so no clock of this house enters it.
+  const said = Date.parse(/^date:\s*([^\r\n]+)/im.exec(headers)?.[1] ?? "") / 1000;
+  const wait = reset && Number.isFinite(said) ? Number(reset) - said : /^\d+$/.test(retry ?? "") ? Number(retry) : undefined;
   const allowance = reset ? `; allowance resets at ${new Date(Number(reset) * 1000).toISOString()}` : retry ? `; retry after ${retry}` : "";
   const message = `HTTP ${limited ? 429 : code}${allowance}: ${text.replace(/\s+/g, " ").slice(0, 160)}`;
-  throw Object.assign(new Error(message), { stderr: message, status: limited ? 429 : code, reset, retry });
+  throw Object.assign(new Error(message), { stderr: message, status: limited ? 429 : code, wait });
 }
 
 /**

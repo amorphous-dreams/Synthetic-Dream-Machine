@@ -4,8 +4,8 @@
 // It judges nothing and remembers nothing the wiki holds: the runs laid on the shore say where to read on.
 //
 // THE ALLOWANCE (lar:///ha.ka.ba/kina/stale-sweeps-spend-the-ci-allowance): GitHub answers the forge without login, sixty requests an
-// hour. A look spends one request, and only for a trunk that moved since two looks one after the other found nothing still running; looks stand
-// four minutes apart. A red run spends one for its jobs and one for each failed job that names tests; each answer is held until its
+// hour. A look spends one request, and only for a trunk whose head CI still owes a reading: the runs themselves say when it rests
+// (`restsAt`), and no stretch of quiet ever does. The pause between looks only spaces them. A red run spends one for its jobs and one for each failed job that names tests; each answer is held until its
 // run lands in the wiki, so an hour cut short, or a wiki asleep, asks nothing twice.
 import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
 import { RUN } from "../packages/lararium-tw5/src/talos-ci.ts";
@@ -13,7 +13,7 @@ import { WHOLE, byRunId, namesOfAnnotations, namingJobs } from "./ci-verdict.mjs
 import { annotationsArgs, curlGet, jobReading, repoOf, runReading } from "./gh-rest.mjs";
 import { houseExec as exec } from "./house-ask.mjs";
 
-/** The house poll law: CI reads stand at least three minutes apart. */
+/** The house poll law: CI reads stand at least three minutes apart. It paces the looks and settles nothing. */
 export const LOOK_PAUSE_MS = 4 * 60 * 1000;
 /** What a trunk's CI answers by: the small checks of a push, and the whole battery a dispatch runs. Each reads against its own kind. */
 const KINDS = ["push", "workflow_dispatch"];
@@ -40,6 +40,21 @@ export function owedRuns(runs, laid) {
     }
   }
   return { owed, flies };
+}
+
+/** The job of a push's run that asks GitHub for the full run (.github/workflows/ci.yml). */
+export const ASK_FULL = "Ask for the full run";
+/**
+ * Whether CI owes the trunk's head nothing more, by its runs alone: the head's push run finished, and the full run it asked for
+ * finished too. A push run that ended red, or whose asking job stood aside (canon alone moved), asked for none.
+ * `asked(run)` answers whether that push run asked. Pure over it.
+ */
+export async function restsAt(tip, runs, asked) {
+  const at = (event) => runs.filter((r) => r.event === event && r.headSha === tip).sort(older).at(-1);
+  const push = at("push"), full = at("workflow_dispatch");
+  if (full?.status === "completed") return true;
+  if (full || push?.status !== "completed") return false;
+  return push.conclusion !== "success" || !(await asked(push));
 }
 
 /** The red jobs of one run, and those that stopped short, as the wiki reads them (talos-ci.ts `RunJob`). `ask(path)` answers GitHub's JSON. */
@@ -73,8 +88,8 @@ const laterHere = (work, ms) => {
  * (the forge's tree stands while a look reads), `later(work, ms)`.
  */
 export function ciKeeper({ mirrors, trunk, laid, git, put, get = curlGet, hold = () => () => {}, later = laterHere, say = (line) => console.log(`forge: ${line}`) }) {
-  // `rested`: the trunk head a seat's CI rests at; `quiet`: the head one look found nothing running at; `heard`: each owed run's answers.
-  const trunks = new Map(), rested = new Map(), quiet = new Map(), heard = new Map();
+  // `rested`: the trunk head a seat's CI rests at; `asks`: whether the head's push run asked for a full one; `heard`: each owed run's answers.
+  const trunks = new Map(), rested = new Map(), asks = new Map(), heard = new Map();
   let running = false, waiting = false, again = false, said = null;
   const read = async ({ at, mirror }, target, tip) => {
     const repo = repoOf(await git(["-C", mirror, "remote", "get-url", "origin"]));
@@ -82,7 +97,7 @@ export function ciKeeper({ mirrors, trunk, laid, git, put, get = curlGet, hold =
     const own = (await laid()).filter((f) => f.forge === at.forge && f.repo === at.repo && f.target === target);
     let runs;
     try { runs = ((await get(`repos/${repo}/actions/workflows/ci.yml/runs?branch=${encodeURIComponent(target)}&per_page=100`)).workflow_runs ?? []).map(runReading); }
-    catch (error) { if (error?.status !== 404) throw error; runs = []; }
+    catch (error) { if (error?.status !== 404) throw error; rested.set(mirror, tip); return; }
     const { owed, flies } = owedRuns(runs, own);
     for (const { run, before } of owed) {
       const title = runTitle(run);
@@ -98,9 +113,11 @@ export function ciKeeper({ mirrors, trunk, laid, git, put, get = curlGet, hold =
       heard.delete(title);
       say(`${title}: CI read ${target}@${run.headSha.slice(0, 10)} ${run.conclusion}`);
     }
-    // A push's run lists a moment after the push, and its full run a moment after that, so one quiet look owes another.
-    if (flies || owed.length > 0 || quiet.get(mirror) !== tip) quiet.set(mirror, flies || owed.length > 0 ? null : tip);
-    else rested.set(mirror, tip);
+    const asked = async (run) => {
+      if (asks.get(mirror)?.run !== run.databaseId) asks.set(mirror, { run: run.databaseId, full: ((await get(`repos/${repo}/actions/runs/${run.databaseId}/jobs?per_page=100`)).jobs ?? []).some((j) => j.name === ASK_FULL && j.conclusion === "success") });
+      return asks.get(mirror).full;
+    };
+    if (!flies && await restsAt(tip, runs, asked)) rested.set(mirror, tip);
   };
   /** Whether this seat's trunk owed a look, taken here under the forge's hold on its tree. */
   const seat = async (m) => {
@@ -119,9 +136,8 @@ export function ciKeeper({ mirrors, trunk, laid, git, put, get = curlGet, hold =
         const why = String(error?.stderr || error?.message || error).trim().split("\n").at(-1).slice(0, 300);
         if (said !== why) say(`${m.at.repo}: the CI read waits (${why})`);
         said = why;
-        // clockless: P — GitHub's own allowance time spaces the next look; no result reads off it.
-        const allowance = error?.reset ? Number(error.reset) * 1000 - Date.now() : Number(error?.retry) * 1000;
-        pause = Math.max(pause ?? 0, LOOK_PAUSE_MS, Number.isFinite(allowance) ? Math.min(allowance, 2 ** 31 - 1) : 0);
+        // GitHub names how long it wants left alone, an hour at most (its allowance's own span); its next answer settles the rest.
+        pause = Math.max(pause ?? 0, LOOK_PAUSE_MS, Math.min(error?.wait || 0, 3600) * 1000);
         if (error?.status === 429) break; // one allowance serves every seat
       }
     }
