@@ -47,6 +47,13 @@ export function isPlaceAddress(raw: string): boolean {
   return lar !== null && lar.rung === "bearing" && lar.grant === null && (lar.who === null || HANDLE_WORD.test(lar.who)) && (lar.slug !== null || lar.owner === null);
 }
 
+/** A session's whole name, `<pet>:familiar/<a.b.c>`, as a session's title wears it: the pet and the bearing it names, or null. */
+export function readSessionName(raw: string): { readonly pet: string; readonly bearing: string } | null {
+  const named = SESSION_NAME.exec(raw.trim());
+  return named === null || !PET_NAME.test(named[1]!) ? null : { pet: named[1]!, bearing: named[2]! };
+}
+const SESSION_NAME = /^(?:lar:\/\/)?([a-z0-9][a-z0-9-]{0,62}):familiar(?:@[^\s/]+)?\/([a-z0-9-]+\.[a-z0-9-]+\.[a-z0-9-]+)$/;
+
 /** True where a `to` names a Spirit (`lares-alpha`), a place by its `lar:` address, or a repository's branch. */
 export const isAddress = (raw: string): boolean => PET_NAME.test(raw) || isPlaceAddress(raw) || isRepoAddress(raw);
 

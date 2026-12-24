@@ -92,7 +92,7 @@ describe("the island's own port", () => {
     s.held.set(KILO_POINTER, { title: KILO_POINTER, passes: "placement talos" });
     const heard = vi.spyOn(s.tw, "addEventListener");
     const leave = mount({ recipe: { wikiSlug: "forge" }, tw5: { ready: true, $tw: { wiki: s.tw } } }, channel);
-    expect(heard, "the island of a wiki whose pointer names talos opens no second ear").not.toHaveBeenCalled();
+    expect(heard, "the island of a wiki whose pointer names talos opens no second hearing").not.toHaveBeenCalled();
     leave();
   });
 

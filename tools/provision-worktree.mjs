@@ -37,9 +37,10 @@ export function assertDestination(source, destination) {
 /** The last lines of a failure's text: the red error sits at the tail, and a whole build log would drown the refusal. */
 function tailOf(text, lines = 12) { return String(text).trim().split('\n').slice(-lines).join('\n'); }
 
-function defaultRun(command, args, cwd) {
+/** Both streams speak in a failure, stdout last: tsc and pnpm name their red there. */
+export function defaultRun(command, args, cwd) {
   const result = spawnSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 });
-  if (result.status !== 0) throw new Error(`${command} ${args.join(' ')}: ${(result.stderr || result.stdout || result.error?.message || result.status).trim()}`);
+  if (result.status !== 0) throw new Error(`${command} ${args.join(' ')}: ${[result.stderr, result.stdout].map((said) => (said ?? '').trim()).filter(Boolean).join('\n') || result.error?.message || result.status}`);
   return result.stdout;
 }
 function copy(source, destination, rel, log, options = {}) {

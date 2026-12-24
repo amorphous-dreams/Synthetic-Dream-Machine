@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { scanText, scanAll, scanTestText, scanUpgradeText, scanCanonText, scanCanonDatedText, scanCanonMetaText, scanCanonNarrationText, scanConfigText, isConfigFile, blindClasses, classify, RULES, COUNTED_ONLY, EXCEPTIONS, CEILINGS } from "./evergreen-boundary.mjs";
+import { scanText, scanAll, scanTestText, scanUpgradeText, scanCanonText, scanCanonDatedText, scanCanonMetaText, scanCanonNarrationText, scanRetiredNames, scanConfigText, isConfigFile, blindClasses, classify, RULES, COUNTED_ONLY, EXCEPTIONS, CEILINGS } from "./evergreen-boundary.mjs";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const cli = join(repo, "tools/evergreen-boundary.mjs");
@@ -262,7 +262,7 @@ test("E13b canon-narration: a line in the api canon that tells how the house cam
 });
 test("E14 a class whose corpus holds no file reads blind", () => {
   assert.deepEqual(blindClasses(["tools/a.mjs", "packages/x/src/a.ts"]), ["retired-test", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"]);
-  assert.deepEqual(blindClasses([]), ["old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"]);
+  assert.deepEqual(blindClasses([]), ["retired-name", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"]);
   assert.deepEqual(blindClasses(["packages/x/tests/a.test.ts", "packages/x/src/a.ts", "bags/lararium/ha.ka.ba/lares/api/a.mem"]), []);
 });
 test("E15 a comment that names its lane, wave or slice is narration; the lowercase domain words are not", () => {
@@ -425,4 +425,14 @@ test("field age follows wall time but leaves causal counters alone", () => {
   assert.equal(hits("const current = Date.now(); entry.idleFor = current - entry.lastTouched;").length, 1);
   assert.equal(hits("function entry(now, state) { return { idleFor: now - state.lastTouched }; }").length, 0);
   assert.equal(hits("entry.lastTouched = causalCounter();").length, 0);
+});
+test("E16 retired-name: a name the operator ruled out reads in an identifier, a string, a comment and a plugin tiddler; the names that stand do not", () => {
+  for (const line of ["const ear = open();", "function parkEar() {}", "const earFilter = 1;", "// the seat's ears", "say(`goes deaf`);", "eared(door)", "ONE EAR PER WIKI"]) assert.equal(scanRetiredNames("a.mjs", line).length, 1, line);
+  const lawful = "the year ends; clear the wear; hear the search; learned near the pearl; nuclearFamily; earlier, early, earned; the ewer pours, the watch wakes, lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo";
+  assert.deepEqual(scanRetiredNames("a.mjs", lawful), []);
+  for (const file of ["packages/a/src/a.ts", "packages/a/tests/a.test.ts", "packages/a/tiddlers/a.tid", "packages/a/.claude-plugin/hooks/a.mjs"]) {
+    const r = fixture({ [file]: "the ear hears\n", "tools/a.mjs": "const x = 1;" });
+    assert.equal(r.status, 1, file); assert.match(r.stdout, /retired-name +packages\/a.*ewer, pour, watch.*the-ewer-marks-a-tideline/);
+  }
+  const c = fixture({ "packages/a/fixtures/a.ts": "// the ear hears\n", "tools/a.mjs": "const x = 1;" }); assert.equal(c.status, 0, c.stdout + c.stderr);
 });

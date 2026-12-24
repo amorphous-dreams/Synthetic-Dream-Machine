@@ -11,7 +11,7 @@
  *   UserPromptSubmit  the same hearing, for the gap between turns.
  *   Stop              a pending count alone (`systemMessage`), the tideline unmoved; it never blocks the stop.
  *
- * A seat the house refuses answers its reason, and each of the three says so (`deafLine`).
+ * A seat the house refuses answers its reason, and each of the three says so (`unpouredLine`).
  *
  * A familiar's own session (no summons, a title that names its stream) hears the same way. Any other body no summons names hears nothing; an arm (its input names `agent_id`) hears the stream its
  * start recorded (lar:///iris.arm.wakes), and nothing where none stands. The hook spawns nothing and reads no house: no seat standing,
@@ -30,14 +30,14 @@ import { armWakePath, hookInput, liveArmWake, readState, stateDirOf, statePathOf
 /** The live ask: the seat of the body above this hook, for this stream; null where none answers (or no root stands named). */
 function seatAsk(at, ask) {
   const root = hookHouseRoot(process.env, surfaceText(process.env));
-  return root === null ? Promise.resolve(null) : askAbove(root, hostname(), process.ppid, { ...ask, stream: `${at.pet}@${at.address}` });
+  return root === null ? Promise.resolve(null) : askAbove(root, hostname(), process.ppid, { ...ask, hands: true, stream: `${at.pet}@${at.address}` });
 }
 
 /** The one line a body hears where no seat stands above it. */
 export const unseatedLine = (at) => `Iris: no seat stands above this body for ${at.title} (\`lares mcp aho\` holds the ewer); nothing heard.`;
 
 /** The line a body hears where its seat stands and the house gives it no hearing. */
-export const deafLine = (at, why) => `Iris: deaf on ${at.title}: ${why}. Words may rest there unheard; a turn that opens without this line hears.`;
+export const unpouredLine = (at, why) => `Iris: the ewer pours nothing on ${at.title}: ${why}. Words may rest there unheard; a turn that opens without this line hears.`;
 
 /** An arm's brief off its own transcript: the first user message, inside the transcript's head. */
 function armBriefOf(input) {
@@ -47,8 +47,8 @@ function armBriefOf(input) {
   try { const head = Buffer.alloc(1024 * 1024); return briefOf(head.toString("utf8", 0, readSync(fd, head, 0, head.length, 0))); } finally { closeSync(fd); }
 }
 
-/** One run: the answer line to print, or null for silence. `ask` lets a test stand in for the seat. */
-export async function hear(input, env, argv, ask = seatAsk) {
+/** One run: the answer line `print` hands the body, or null for silence. The seat hears `handed` only once the words are out. */
+export async function hear(input, env, argv, ask = seatAsk, print = async () => {}) {
   const at = summonedOf(env);
   if (at === null) return null;
   const host = hostOf(input, env);
@@ -57,10 +57,13 @@ export async function hear(input, env, argv, ask = seatAsk) {
   // THE CALL'S OWN WORDS: a line this very call landed in the stream reads as this body's own ah, never heard back.
   const answer = await ask(at, { event, said: event === "PostToolUse" ? saidOf(input) : "" });
   if (event !== "Stop" && answer === null) return contextAnswer(host, event, unseatedLine(at));
-  const deaf = answer?.deaf ? deafLine(at, answer.deaf) : null;
+  const unpoured = answer?.unpoured ? unpouredLine(at, answer.unpoured) : null;
   const words = event === "Stop" ? (answer !== null && answer.pending > 0 ? pendingLine(at, answer.pending) : null) : answer.block;
-  const said = [words, deaf].filter((w) => w !== null).join("\n");
-  return said === "" ? null : (event === "Stop" ? noticeAnswer(host, said) : contextAnswer(host, event, said));
+  const said = [words, unpoured].filter((w) => w !== null).join("\n");
+  const line = said === "" ? null : (event === "Stop" ? noticeAnswer(host, said) : contextAnswer(host, event, said));
+  if (line !== null) await print(line);
+  await answer?.handed?.();
+  return line;
 }
 
 /** The stream a main session's title names, as a summons spells it; null for an arm, a summoned body or any other session. */
@@ -78,8 +81,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // An arm's tool call (its input names `agent_id`) hears the stream its start recorded, never its parent's.
     const root = hookHouseRoot(process.env, surfaceText(process.env));
     const mark = root === null ? null : familiarOf(input, process.env, stateDirOf({ LAR_ROOT: root }, null));
-    const line = await hear(input, mark === null ? summonedEnv(input, process.env, liveArmWake()) : { ...process.env, LARES_SUMMONED: mark }, process.argv);
-    if (line !== null) process.stdout.write(`${line}\n`);
+    await hear(input, mark === null ? summonedEnv(input, process.env, liveArmWake()) : { ...process.env, LARES_SUMMONED: mark }, process.argv, seatAsk, (words) => new Promise((done) => process.stdout.write(`${words}\n`, done)));
   } catch { /* silent */ }
   process.exitCode = 0;
 }

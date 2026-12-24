@@ -65,15 +65,15 @@ describe("the cookie answers what an event names", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "Date"] });
     const watcher = fakeWatcher();
     let verdict: boolean | "unanswered" = "unanswered";
-    const ear = fakeWatcher();
-    void cookieSelfTest(pool, watcher as unknown as FSWatcher, undefined, () => ear as unknown as FSWatcher).then((live) => { verdict = live; });
+    const listener = fakeWatcher();
+    void cookieSelfTest(pool, watcher as unknown as FSWatcher, undefined, () => listener as unknown as FSWatcher).then((live) => { verdict = live; });
     await vi.advanceTimersByTimeAsync(24 * 60 * 60_000);
     expect(verdict, "a day of silence names nothing dead").toBe("unanswered");
     expect(cookiesIn(pool), "the folder left in the breath that made it").toEqual([]);
-    ear.emit("change", "rename", COOKIE_NAME);
+    listener.emit("change", "rename", COOKIE_NAME);
     await Promise.resolve(); await Promise.resolve();
     expect(verdict).toBe(true);
-    expect(ear.closed, "the listener closes as the test answers").toBe(true);
+    expect(listener.closed, "the listener closes as the test answers").toBe(true);
   });
 
   test("the watcher's error, its close and the caller's stop each answer false and close the listener", async () => {
@@ -81,11 +81,11 @@ describe("the cookie answers what an event names", () => {
       const watcher = fakeWatcher();
       watcher.on("error", () => {});
       const stop = new AbortController();
-      const ear = fakeWatcher();
-      const probe = cookieSelfTest(pool, watcher as unknown as FSWatcher, stop.signal, () => ear as unknown as FSWatcher);
+      const listener = fakeWatcher();
+      const probe = cookieSelfTest(pool, watcher as unknown as FSWatcher, stop.signal, () => listener as unknown as FSWatcher);
       if (end === "error") watcher.emit("error", new Error("ENOSPC")); else if (end === "close") watcher.close(); else stop.abort();
       expect(await probe, end).toBe(false);
-      expect(ear.closed, end).toBe(true);
+      expect(listener.closed, end).toBe(true);
     }
   });
 });

@@ -15,7 +15,7 @@ import { MSG_CALL_SEATS } from "../src/msg-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { TIDDLER_CALL_SEATS, makeTiddlerGetReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
 import { VerbTable, callDoorOf, makeCallReactor, type LeaveAnswer } from "../src/verb-dispatcher.js";
-import { CANON, DAEMON, MEME, SEALED, callRig, ctx, everywhere, refusalOf, rig, type Answer, type Cap, type CallRig, type Rig } from "./door-rig.js";
+import { CALL_CANON, CANON, DAEMON, MEME, SEALED, callRig, ctx, everywhere, refusalOf, rig, type Answer, type Cap, type CallRig, type Rig } from "./door-rig.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const READS = "lar:///engine.record.reads", PUTS = "lar:///engine.record.puts";
@@ -96,15 +96,21 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
     expect([shelf.fields("There")!["tags"], r.fields("Here")!["tags"], r.stands("There")]).toEqual(["stamped", undefined, false]);
   });
 
-  test("a wiki that seats no cards reads through the caller's; one card of its own still shapes its word", async () => {
+  test("the herm finds every command: a wiki with no cards does the work, and a card of its own never takes a house word over", async () => {
     shelf = await rig({ as: "shelf" });
-    r = await callRig({ wikis: { shelf }, plain: true });
+    const herm = await rig({ as: "herm" }), wick = "lar:///lantern.wick.trims";
+    r = await callRig({ wikis: { shelf, herm }, plain: true });
+    r.seatCanon(herm, CANON, ...CALL_CANON);
     shelf.wiki.addTiddler({ title: "Page", text: "only here", tags: "shelf" });
     const read = (): Promise<Answer> => r.call("get", { title: "lar://shelf/#Page" });
     expect(await read()).toMatchObject({ recipe: "shelf", tiddler: { fields: { text: "only here" } }, carrier: { bag: CANON } });
     r.seatCanon(shelf, DAEMON, READS);
-    expect((await read())["carrier"]).toMatchObject({ bag: DAEMON });
+    expect((await read())["carrier"], "the shelf's own card of a house word").toMatchObject({ bag: CANON });
     expect(await r.call("get", { title: "lar://shelf/", filter: "[tag[shelf]]" })).toMatchObject({ titles: ["Page"], carrier: { bag: CANON } });
+    // The caller's own daemon wiki finds nothing for the herm: its cards leave, and the call still reads.
+    for (const title of r.wiki.filterTiddlers(`[prefix[${READS}]]`)) r.wiki.deleteTiddler(title);
+    expect((await read())["carrier"]).toMatchObject({ bag: CANON });
+    expect((await refusalOf(r.call(wick))).reason).toBeDefined();
   });
 
   test("one this face may not read routes nothing for it", async () => {
@@ -229,7 +235,9 @@ describe.skipIf(wikiSkip)(`a call that spells recipe=${skipNote}`, () => {
   });
 
   test("every other card that reads a wiki does the same; one that works at home alone says where it would land", async () => {
-    r = await callRig({ wikis: { shelf }, cards: ["engine.wiki.renders", "engine.wiki.parses", "engine.meme.projects", "engine.floor.pins", "engine.layer.reads", "engine.filter.watches", "engine.msg.lands", "library.oracle.speaks", "forge.law.ash-list"].map((card) => `lar:///${card}`) });
+    const cards = ["engine.wiki.renders", "engine.wiki.parses", "engine.meme.projects", "engine.floor.pins", "engine.layer.reads", "engine.filter.watches", "engine.msg.lands", "library.oracle.speaks", "forge.law.ash-list"].map((card) => `lar:///${card}`), herm = await rig({ as: "herm" });
+    r = await callRig({ wikis: { shelf, herm } });
+    r.seatCanon(herm, CANON, ...cards);
     const book = islandBookOfRecords(["shelf", "default"].map((slug) => ({ title: islandLabelTitle("worn", slug) })));
     const reactor = makeCallReactor(r.table, { ...tiddlerCallSource(r.opts, () => null), islandBook: () => book });
     /** A terminal's line as the dispatcher binds it: the door's words with its positionals, then the named params. */

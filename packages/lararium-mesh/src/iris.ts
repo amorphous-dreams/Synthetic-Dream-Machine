@@ -93,7 +93,7 @@ export interface Iris {
 
 /** What a door says while the island behind it sleeps: `<island>-sleeps`, the island named as a person says it. */
 export const sleepsWords = (island: string, named: string): string =>
-  `${island}-sleeps: ${named} raises; your writes rest owed. Carry on with work that needs no read; the ear hands you the standing message`;
+  `${island}-sleeps: ${named} raises; your writes rest owed. Carry on with work that needs no read; the ewer hands you the standing message`;
 export const HEARTH_SLEEPS = sleepsWords("hearth", "the house");
 /** The name a surface leads a tool answer with while the vessel stays locked: `vessel-locked: run lares wear`. */
 export const VESSEL_LOCKED = "vessel-locked";

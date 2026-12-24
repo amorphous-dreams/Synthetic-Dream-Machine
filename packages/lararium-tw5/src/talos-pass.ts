@@ -288,7 +288,7 @@ export function crestAnswerOf(fields: Readonly<Record<string, string>> | undefin
   return { green: false, ...(fields!["base"] ? { base: fields!["base"] } : {}), ...(red.length ? { red } : {}), note: fields!["why"] || "the land hand refused the crest" };
 }
 
-/** The gates' offer door over a wiki, and the ear that hears the hand's answers. */
+/** The gates' offer door over a wiki, and the hearing of the hand's answers. */
 export interface CrestDoors {
   offer(votum: BenchVotum): Promise<BenchAnswer>;
   /** Hear titles that moved: each answered crest a flight waits on resolves. */

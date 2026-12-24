@@ -1,12 +1,16 @@
 /*
- * lares-ewer-seat — THE EWER ON THE SEAT (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext). Every body's standing seat (`lares mcp aho`)
+ * lares-ewer-seat — THE EWER ON THE SEAT (lar:///ha.ka.ba/course/the-ewer-pours-in-wikitext). Every body's standing seat (`lares mcp aho`)
  * listens on one local socket in the house's run dir, named for the body that spawned it (`seatPath`), so a summoned body, a
  * familiar and its arms all reach it. Each ask names its stream, and the seat FORWARDS it: one `ewer-pour` door call per wiki the
  * stream's pins rest in (`hearingsOf`), each running the ewer's act in that wiki's own engine, which moves the marks the wiki
- * holds and renders what moved. The seat keeps no cursor, so a seat that restarts hears what landed while it stood down, once.
+ * holds and renders what moved. The seat keeps no cursor, so a seat that restarts hears what landed while it stood down. It names
+ * the last pour it received in its next ask (`receipted`), and only then do the marks move, so words a dead body took pour again.
  * A Stop counts and moves nothing. No seat standing: the asker hears nothing, and no clock decides.
  *
- * A DEAF SEAT SAYS SO: where a wiki's door refuses or no house answers, the answer carries `deaf`, the reason, and never a bare
+ * ONE WATCH PER SPIRIT AND WIKI (`watched`): the seat holds it for every stream of that spirit, and a tool call asks the
+ * house only where the watch saw something move since that stream's last pour.
+ *
+ * A SEAT THAT CANNOT POUR SAYS SO: where a wiki's door refuses or no house answers, the answer carries `unpoured`, the reason, and never a bare
  * zero, since a zero reads as a quiet house.
  */
 import { createHash } from "node:crypto";
@@ -33,18 +37,86 @@ const reasonOf = (why) => String(why instanceof Error ? why.message : why || "th
 
 /**
  * One hearing, forwarded: `door({ recipe, key, params, count })` runs the ewer's act in one wiki and answers `{ heard, pending }`,
- * or `{ deaf }` where the house refused, which moves nothing there. Answers `{ block, pending, deaf }` across the wikis; `deaf`
+ * or `{ unpoured }` where the house refused, which moves nothing there. Answers `{ block, pending, unpoured }` across the wikis; `unpoured`
  * names each reason once, or null where every wiki answered.
  */
-export async function hearOf(at, door, { event, said = "" }) {
+export async function hearOf(at, door, { event, said = "", fresh = event === "UserPromptSubmit", took }) {
   const count = event === "Stop";
   const answers = await Promise.all(hearingsOf(at).map(async (h) => {
-    try { return (await door({ ...h, params: { ...h.params, "ewer-said": said }, count })) ?? { deaf: reasonOf(null) }; } catch (why) { return { deaf: reasonOf(why) }; }
+    try { return (await door({ ...h, params: { ...h.params, "ewer-said": said }, count, fresh, took })) ?? { unpoured: reasonOf(null) }; } catch (why) { return { unpoured: reasonOf(why) }; }
   }));
-  const lines = [...new Set(answers.flatMap((a) => (typeof a.heard === "string" ? a.heard.split(/\n(?! {4})/) : [])))];
+  const linesOf = (a) => (typeof a.heard === "string" ? a.heard.split(/\n(?! {4})/) : []);
+  const lines = [...new Set(answers.flatMap(linesOf))];
+  const more = answers.reduce((n, a) => n + Math.max(0, (Number(a.pending) || 0) - linesOf(a).length), 0);
   const pending = answers.reduce((n, a) => n + (Number(a.pending) || 0), 0);
-  const deaf = [...new Set(answers.flatMap((a) => (a.deaf === undefined ? [] : [reasonOf(a.deaf)])))].join(" · ") || null;
-  return { block: count || lines.length === 0 ? null : hearBlock(at, lines), pending: count ? pending : lines.length, deaf };
+  const unpoured = [...new Set(answers.flatMap((a) => (a.unpoured === undefined ? [] : [reasonOf(a.unpoured)])))].join(" · ") || null;
+  return { block: count || lines.length === 0 ? null : hearBlock(at, lines, more), pending: count ? pending : lines.length, unpoured };
+}
+
+/**
+ * EACH ASK NAMES THE POUR IT LAST RECEIVED (`ewer-got`), per stream and wiki, over `door`: the marks move by a receipt, never by the
+ * giving. One stream's asks to a wiki go one at a time, so two calls side by side never take the same words twice. An answer that
+ * goes astray leaves the seat naming an offer the wiki does not hold, so its words pour again.
+ *
+ * THE BODY GIVES THE RECEIPT: `took` resolves true once the asker has handed the words on, false once it went without. The seat names
+ * an offer only after a true, and the stream's next ask waits on that answer. A hearing with no `took` counts as handed on at once.
+ */
+export function receipted(door) {
+  const got = new Map();
+  const turns = new Map();
+  return (hearing) => {
+    const ask = async () => {
+      const answer = await door({ ...hearing, params: { ...hearing.params, "ewer-got": got.get(hearing.key) ?? "" } });
+      const pours = answer && answer.unpoured === undefined && !hearing.count;
+      const receipt = async () => { if (pours && (answer.offer === undefined || (await (hearing.took ?? true)))) got.set(hearing.key, answer.offer ?? ""); };
+      return { answer, receipt: receipt() };
+    };
+    const turn = (turns.get(hearing.key) ?? Promise.resolve()).then(ask, ask);
+    turns.set(hearing.key, turn.then(({ receipt }) => receipt));
+    return turn.then(({ answer }) => answer);
+  };
+}
+
+/** The titles one watch covers in a wiki: every pin any stream of the spirit `shrine` names may hold there (`hearingsOf`), and at most more. */
+export function pinFilter(shrine) {
+  const pet = shrine.slice(shrine.lastIndexOf("/") + 1);
+  return `[prefix[${shrine}/]] [prefix[${shrine}#/]] [has[msg-to]search:msg-to:literal[${shrine.slice("lar:///".length)}]] [field:msg-to[${pet}]]`;
+}
+
+/**
+ * THE SEAT'S WATCHES over `door`: one per spirit and wiki, shared by all its streams, so a dry tool call makes no house call.
+ * `hold({ recipe, filter, moved })` holds one and calls `moved()` once it stands and at each change; it settles when the
+ * watch goes. A watch says only that something moved: the pour alone reads words and moves marks, so a watch that wakes too often
+ * costs one call and loses nothing.
+ *
+ * A stream reads dry only while its watch stands and nothing moved since a pour the house answered. Every other case asks the
+ * house: no watch yet, a watch lost, a house that refused, words poured whose receipt still waits to go back, and a turn's start (`fresh`), since the worn face may have moved to
+ * another wiki. A count lays no marks, so it never proves a stream dry. A lost watch opens again after the next pour the house
+ * answers; one the house refused waits for the next fresh ask.
+ */
+export function watched(door, hold) {
+  const watches = new Map();
+  const open = (watch, recipe, shrine) => {
+    watch.open = true;
+    const moved = () => { watch.stands = true; watch.round += 1; watch.dry.clear(); };
+    const gone = (refused) => { watch.open = watch.stands = false; watch.refused = refused; watch.dry.clear(); };
+    hold({ recipe, filter: pinFilter(shrine), moved }).then((why) => gone(why === "refused"), () => gone(true));
+  };
+  return async ({ fresh = false, ...hearing }) => {
+    const shrine = hearing.params["ewer-shrine"];
+    const at = `${hearing.recipe ?? ""} ${shrine}`;
+    const watch = watches.get(at) ?? { open: false, stands: false, refused: false, round: 0, dry: new Set() };
+    watches.set(at, watch);
+    if (!fresh && watch.stands && watch.dry.has(hearing.key)) return { heard: null, pending: 0 };
+    // The round is read before the ask: a word that lands while the house answers leaves the stream wet.
+    const round = watch.round;
+    const answer = await door(hearing);
+    if (!answer || answer.unpoured !== undefined) { watch.dry.delete(hearing.key); return answer; }
+    if (answer.offer !== undefined) watch.dry.delete(hearing.key);
+    else if (!hearing.count && watch.stands && watch.round === round) watch.dry.add(hearing.key);
+    if (!watch.open && (fresh || !watch.refused)) open(watch, hearing.recipe, shrine);
+    return answer;
+  };
 }
 
 /**
@@ -55,22 +127,27 @@ export function hearing(door) {
   const told = new Map();
   return async (at, asked) => {
     const answer = await hearOf(at, door, asked);
-    const same = told.get(at.address) === answer.deaf;
-    told.set(at.address, answer.deaf);
-    return asked.event === "PostToolUse" && same ? { ...answer, deaf: null } : answer;
+    const same = told.get(at.address) === answer.unpoured;
+    told.set(at.address, answer.unpoured);
+    return asked.event === "PostToolUse" && same ? { ...answer, unpoured: null } : answer;
   };
 }
 
-/** Ask the seat at `path`: its answer `{ block, pending }`, or null where no seat answers. */
+/**
+ * Ask the seat at `path`: its answer `{ block, pending, unpoured }`, or null where no seat answers. An ask that `hands` keeps the line
+ * open past the answer, which then carries `handed()`: call it once the words reached the body. A hook that dies first drops the
+ * line, and the seat reads that as words nobody took.
+ */
 export function askSeat(path, ask) {
   return new Promise((resolve) => {
     let raw = "";
     const sock = createConnection(path);
+    const read = () => { try { resolve({ ...JSON.parse(raw), ...(ask.hands ? { handed: () => new Promise((done) => sock.end("handed\n", done)) } : {}) }); } catch { resolve(null); } };
     sock.setEncoding("utf8");
-    sock.on("data", (chunk) => { raw += chunk; });
+    sock.on("data", (chunk) => { raw += chunk; if (ask.hands && raw.includes("\n")) read(); });
     sock.on("error", () => resolve(null));
-    sock.on("end", () => { try { resolve(JSON.parse(raw)); } catch { resolve(null); } });
-    sock.end(`${JSON.stringify(ask)}\n`);
+    sock.on("end", read);
+    if (ask.hands) sock.write(`${JSON.stringify(ask)}\n`); else sock.end(`${JSON.stringify(ask)}\n`);
   });
 }
 
@@ -98,20 +175,28 @@ export function standSeat(path, hear) {
   // The asker half-closes its side once its ask is sent; the seat keeps its own side open until the door has answered
   // (a hearing awaits the house, seconds at times), so the answer reaches the hook rather than an empty close.
   const server = createServer({ allowHalfOpen: true }, (sock) => {
-    let raw = "";
+    let raw = "", asking = false;
+    // The line's own end answers for the body: its word that it handed the words on, or a line that closed without it.
+    const took = new Promise((resolve) => {
+      sock.on("close", () => resolve(false));
+      sock.on("end", () => resolve(raw.endsWith("\nhanded\n")));
+    });
     sock.setEncoding("utf8");
     sock.on("error", () => {});
     sock.on("data", async (chunk) => {
       raw += chunk;
       const nl = raw.indexOf("\n");
-      if (nl < 0) return;
-      let answer = { block: null, pending: 0, deaf: null };
+      if (nl < 0 || asking) return;
+      asking = true;
+      let hands = false;
+      let answer = { block: null, pending: 0, unpoured: null };
       try {
         const asked = JSON.parse(raw.slice(0, nl));
         const at = summonedOf({ LARES_SUMMONED: asked.stream });
-        if (at !== null) answer = await hear(at, asked);
+        hands = asked.hands === true;
+        if (at !== null) answer = await hear(at, { ...asked, took: hands ? took : undefined });
       } catch { /* a garbled ask hears nothing */ }
-      sock.end(JSON.stringify(answer));
+      if (hands) { sock.write(`${JSON.stringify(answer)}\n`); void took.then(() => sock.end()); } else sock.end(JSON.stringify(answer));
     });
   });
   let open = true;

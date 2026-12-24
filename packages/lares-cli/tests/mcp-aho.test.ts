@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { spawn } from "node:child_process";
 import { darkRead, keepShelf, shelfPath, takeShelf } from "../src/mcp-dark.js";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
@@ -47,7 +47,7 @@ function wire(write: (line: string) => void, read: NodeJS.ReadableStream) {
 }
 
 /** Text off a stream, and a wait for a line a pattern names (the seat's own log speaks the one signal a respawn gives). */
-function ear(read: NodeJS.ReadableStream) {
+function logOf(read: NodeJS.ReadableStream) {
   let text = "";
   const waiters: { want: RegExp; done: () => void }[] = [];
   read.setEncoding("utf8");
@@ -84,7 +84,7 @@ const seen = (): { pid: number; method: string | null; params: unknown }[] =>
 async function opened(pacing: { firstMs: number; capMs: number } = { firstMs: 5, capMs: 40 }) {
   const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
   host = ahoHost({ argv: [process.execPath, CHILD, dir], stdin, stdout, stderr, pacing });
-  const client = wire((line) => stdin.write(line), stdout), log = ear(stderr);
+  const client = wire((line) => stdin.write(line), stdout), log = logOf(stderr);
   const init = await client.ask({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
   client.send({ jsonrpc: "2.0", method: "notifications/initialized" });
   const listed = await client.ask({ jsonrpc: "2.0", id: 2, method: "tools/list" });
@@ -126,7 +126,7 @@ describe("the aho's Node binding, over a fake child", () => {
     const outbox = join(dir, "outbox"), landed: unknown[] = [];
     seatHouseAsk(async (verb, args, opts) => { landed.push({ verb, args, requestId: opts?.requestId }); return { status: "done", requestId: opts!.requestId!, results: { summary: { ok: true, output: { decision: "put" } } } }; });
     host = ahoHost({ argv: [process.execPath, CHILD, dir], stdin, stdout, stderr, env: { ...process.env, LARES_OUTBOX: outbox }, pacing: { firstMs: 5, capMs: 40 } });
-    const client = wire((line) => stdin.write(line), stdout), log = ear(stderr);
+    const client = wire((line) => stdin.write(line), stdout), log = logOf(stderr);
     await client.ask({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
     client.send({ jsonrpc: "2.0", method: "notifications/initialized" });
     await client.ask({ jsonrpc: "2.0", id: 2, method: "tools/list" });
@@ -190,7 +190,7 @@ describe("the aho's Node binding, over a fake child", () => {
     host = ahoHost({ argv: [process.execPath, CHILD, dir], stdin, stdout, stderr,
       env: { ...process.env, LARES_OUTBOX: outbox }, pacing: { firstMs: 5, capMs: 40 },
       outboxSend: async (entry) => { landed.push(entry.intent); return { state: "landed" }; } });
-    const client = wire((line) => stdin.write(line), stdout), log = ear(stderr);
+    const client = wire((line) => stdin.write(line), stdout), log = logOf(stderr);
     await client.ask({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
     client.send({ jsonrpc: "2.0", method: "notifications/initialized" });
     await client.ask({ jsonrpc: "2.0", id: 2, method: "tools/list" });
@@ -332,7 +332,7 @@ describe("the aho resolves its own child at each spawn", () => {
     const answer = await client.ask({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "put", arguments: { title: "lar:///test.modern.write", text: "kept" }, _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } } });
     expect(answer).toMatchObject({ result: { resultType: "complete", isError: true, content: [{ text: expect.stringMatching(/^vessel-dark:/) }] } });
   });
-  it("answers a dark read without waiting for the ear", async () => {
+  it("answers a dark read without waiting for the ewer", async () => {
     const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
     host = ahoHost({ argv: () => null, stdin, stdout, stderr, pour: () => new Promise(() => {}), pacing: { firstMs: 5, capMs: 40 } });
     const client = wire((line) => stdin.write(line), stdout);
@@ -378,7 +378,7 @@ describe("the aho resolves its own child at each spawn", () => {
     let asked = 0;
     const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
     host = ahoHost({ argv: () => { asked++; return child; }, stdin, stdout, stderr, pacing: { firstMs: 5, capMs: 40 } });
-    const client = wire((line) => stdin.write(line), stdout), log = ear(stderr);
+    const client = wire((line) => stdin.write(line), stdout), log = logOf(stderr);
     try {
       // No child resolves: the seat answers the handshake itself and a call reads hearth-sleeps.
       const init = await client.ask({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
@@ -424,7 +424,7 @@ describe("a child's death rides its own exit", () => {
 describe("`lares mcp aho` as a process", () => {
   it("the committed bin runs the seat: it answers through the fake child, outlives it, and exits 0 when the client closes", async () => {
     const proc = spawn(process.execPath, [BIN, "mcp", "aho", "--", process.execPath, CHILD, dir], { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, LAR_ROOT: join(dir, "house") } });
-    const client = wire((line) => proc.stdin.write(line), proc.stdout), log = ear(proc.stderr);
+    const client = wire((line) => proc.stdin.write(line), proc.stdout), log = logOf(proc.stderr);
     const exit = new Promise<number | null>((done) => proc.on("exit", (code) => done(code)));
     try {
       const init = await client.ask({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
@@ -446,9 +446,38 @@ describe("`lares mcp aho` as a process", () => {
     }
   });
 
+  it("the ewer takes a fresh body as the surface stands again, off the release standing then, and leaves with its seat", async () => {
+    // A release is a link that moves (`~/.lares/cli/current`): the seat runs from it, and so does each new ewer.
+    const release = join(dir, "lares.mjs"), stood = join(dir, "ewers");
+    const fake = (word: string): void => writeFileSync(join(dir, `${word}.mjs`), `import { appendFileSync } from "node:fs";
+      if (process.argv[3] !== "ewer") await import(${JSON.stringify(BIN)});
+      else { appendFileSync(${JSON.stringify(stood)}, "${word} " + process.argv[4] + "\\n"); console.log("standing"); process.stdin.resume().on("end", () => { appendFileSync(${JSON.stringify(stood)}, "${word} left\\n"); }); }`);
+    fake("old"); fake("new");
+    symlinkSync(join(dir, "old.mjs"), release);
+    const proc = spawn(process.execPath, [release, "mcp", "aho", "--", process.execPath, CHILD, dir], { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, LAR_ROOT: join(dir, "house") } });
+    const client = wire((line) => proc.stdin.write(line), proc.stdout), log = logOf(proc.stderr);
+    const heard = (): string[] => existsSync(stood) ? readFileSync(stood, "utf8").trim().split("\n") : [];
+    try {
+      await client.ask({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
+      client.send({ jsonrpc: "2.0", method: "notifications/initialized" });
+      await client.ask({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+      await until(() => heard().length === 1);
+      rmSync(release); symlinkSync(join(dir, "new.mjs"), release);
+      process.kill(pid(), "SIGKILL");
+      await log.heard(/child-standing generation=2\b/);
+      await until(() => heard().length === 3);
+      expect(heard()).toEqual([`old ${process.pid}`, `new ${process.pid}`, "old left"]);
+      proc.stdin.end();
+      await until(() => heard().length === 4);
+      expect(heard()[3]).toBe("new left");
+    } finally {
+      if (proc.exitCode === null) proc.kill("SIGKILL");
+    }
+  });
+
   it("a seat named no child refuses by usage and exits 2", async () => {
     const proc = spawn(process.execPath, [BIN, "mcp", "aho", "--"], { stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, LAR_ROOT: join(dir, "house") } });
-    const log = ear(proc.stderr);
+    const log = logOf(proc.stderr);
     expect(await new Promise<number | null>((done) => proc.on("exit", (code) => done(code)))).toBe(2);
     expect(log.text()).toMatch(/lares mcp aho \[-- <child argv/);
   });
@@ -461,7 +490,7 @@ describe("Python MCP 2.4.0 child", () => {
     const script = `import os, sys\nopen(sys.argv[1], "w").write(str(os.getpid()))\nfrom mcp.server.mcpserver import MCPServer\nm = MCPServer("iris-python-fixture")\n@m.tool()\ndef hello(name: str) -> str:\n    return "hello " + name\nm.run()\n`;
     const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
     host = ahoHost({ argv: [python!, "-c", script, join(dir, "python-pid")], stdin, stdout, stderr, pacing: { firstMs: 5, capMs: 40 } });
-    const client = wire((line) => stdin.write(line), stdout), log = ear(stderr);
+    const client = wire((line) => stdin.write(line), stdout), log = logOf(stderr);
     const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} };
     const discover = await client.ask({ jsonrpc: "2.0", id: 100, method: "server/discover", params: { _meta: meta } });
     expect(discover).toMatchObject({ result: { supportedVersions: expect.arrayContaining(["2026-07-28"]) } });
@@ -481,7 +510,7 @@ describe("Python MCP 2.4.0 child", () => {
   }, 20000);
 });
 
-// ear.asks-the.seat: the seat lays its ear's pour beside a tool call's answer, as one more text block; an error crosses unread.
+// the seat lays the ewer's pour beside a tool call's answer, as one more text block; an error crosses unread.
 describe("the pour beside the answer", () => {
   const answer = { jsonrpc: "2.0", id: 7, result: { content: [{ type: "text", text: "the answer" }] } } as const;
   it("lays the words as the answer's last block, and leaves an error or no words untouched", () => {

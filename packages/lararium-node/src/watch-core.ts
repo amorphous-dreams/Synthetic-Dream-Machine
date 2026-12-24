@@ -142,7 +142,7 @@ export type CookieListen = (dir: string) => Pick<FSWatcher, "on" | "close">;
  */
 export function cookieSelfTest(dir: string, watcher: FSWatcher, stop?: AbortSignal, listen: CookieListen = (d) => fsWatch(d)): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
-    let ear: ReturnType<CookieListen> | null = null;
+    let probe: ReturnType<CookieListen> | null = null;
     const dead = (): void => finish(false);
     let settled = false;
     const finish = (live: boolean): void => {
@@ -151,7 +151,7 @@ export function cookieSelfTest(dir: string, watcher: FSWatcher, stop?: AbortSign
       watcher.off("error", dead);
       watcher.off("close", dead);
       stop?.removeEventListener("abort", dead);
-      ear?.close();
+      probe?.close();
       resolve(live);
     };
     watcher.on("error", dead);
@@ -159,9 +159,9 @@ export function cookieSelfTest(dir: string, watcher: FSWatcher, stop?: AbortSign
     if (stop?.aborted) { finish(false); return; }
     stop?.addEventListener("abort", dead, { once: true });
     try {
-      ear = listen(dir);
-      ear.on("error", dead);
-      ear.on("change", (_e: string, name: string | Buffer | null) => { if (name?.toString() === COOKIE_NAME) finish(true); });
+      probe = listen(dir);
+      probe.on("error", dead);
+      probe.on("change", (_e: string, name: string | Buffer | null) => { if (name?.toString() === COOKIE_NAME) finish(true); });
       mkdirSync(join(dir, COOKIE_NAME));
       rmdirSync(join(dir, COOKIE_NAME));
     } catch { finish(false); }

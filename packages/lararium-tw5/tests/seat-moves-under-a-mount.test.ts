@@ -26,7 +26,9 @@ function vessel(first: Seat, script: Parameters<typeof islandRig>[0] = {}, moves
   let granted!: GrantedVerbRoad;
   let moved!: (slugs: readonly string[], left: readonly string[]) => void, restarted!: () => void;
   const daemon = {
-    resolveBinding: async (_f: string, _t: unknown, _slug: string, opts?: { mint?: boolean }) => {
+    resolveBinding: async (_f: string, _t: unknown, slug: string, opts?: { mint?: boolean }) => {
+      // Every vessel stands a herm unasked (proven in seat-follow-scenario); this rig counts the garden's islands alone.
+      if (slug === "herm") throw new Error("this rig stands no herm");
       const mint = opts?.mint !== false, answer = seat;
       asks.push(mint ? "mint" : "read");
       minted ||= mint;
@@ -42,7 +44,7 @@ function vessel(first: Seat, script: Parameters<typeof islandRig>[0] = {}, moves
   return { ...rig, pool, daemon, residency, cap, asks, wake: (need: "open" | "read" = "open") => cap.ensureActive(WIKI, need), last: () => rig.islands.at(-1)!,
     seatMoves: (to: Seat, left: string[] = []) => { seat = to; moved([WIKI], left); }, daemonRestarts: () => restarted(),
     /** A verb the daemon's door hands over under its grant for one wiki. */
-    door: (verb: string, wiki = WIKI, signal = new AbortController().signal) => granted({ verb, args: {}, requestedBy: "t", grant: { wiki } as never }, signal),
+    door: (verb: string, wiki = WIKI, signal = new AbortController().signal, args: Record<string, unknown> = {}) => granted({ verb, args, requestedBy: "t", grant: { wiki } as never }, signal),
     /** The pool and the collector read one answer: what stands takes a place, and what went down leaves it. */
     counted: (): boolean => { expect(residency.tier(WIKI)).toBe(pool.has(WIKI) ? "wela" : "anu"); return pool.has(WIKI); } };
 }
@@ -100,6 +102,15 @@ describe("a verb under a grant runs in its wiki's own island", () => {
     await v.door("tiddler-put");
     expect(v.asks).toEqual(["read", "mint"]);
     await expect(v.door("tiddler-get", "nowhere")).rejects.toMatchObject({ reason: "wiki-unreached" });
+  });
+
+  test("an asker that holds the carriers never waits on a wake: a sleeping wiki refuses it at once and wakes for the next; one that holds none waits", async () => {
+    const v = vessel(SHARED), ask = (args = {}) => v.door("wiki-carriers", WIKI, undefined, args);
+    await expect(ask({ as: "held" })).rejects.toMatchObject({ reason: "wiki-unreached" });
+    await vi.waitFor(() => expect(v.pool.has(WIKI)).toBe(true));
+    expect(await ask({ as: "held" })).toEqual({ landed: true });
+    await v.residency.cool(WIKI);
+    expect(await ask()).toEqual({ landed: true });
   });
 
   test("its wiki stays awake while the verb runs, and one that lets it go lets it cool", async () => {

@@ -331,10 +331,17 @@ async function ownedByLiver(bench) {
   let raw; try { raw = await readFile(join(bench, MARKER), "utf8"); } catch (error) { if (error.code === "ENOENT") return false; throw error; }
   return ownerLives(raw);
 }
-// A built bench adopts only when the install finished (pnpm writes node_modules/.modules.yaml last) and the build output stands.
+// A built bench adopts only when the install finished (pnpm writes node_modules/.modules.yaml last) and the CLI's build output stands.
 async function builtIntact(bench) {
-  try { await access(join(bench, "node_modules", ".modules.yaml")); await access(join(bench, "dist")); return true; }
+  try { await access(join(bench, "node_modules", ".modules.yaml")); await access(join(bench, "packages", "lares-cli", "dist")); return true; }
   catch (error) { if (error.code === "ENOENT") return false; throw error; }
+}
+/** A failed setup's own words: its named refusal (`bench-build-failed: …`) through its last line, else its last lines, the floor's record aside. Pure. */
+export function setupWords(error) {
+  const lines = String(error?.stderr ?? "").split("\n").filter((line) => line.trim() !== "" && !line.startsWith("floor:"));
+  const named = lines.findIndex((line) => /^bench-[a-z]+-failed: /.test(line));
+  const said = named < 0 ? lines.slice(-12) : lines.slice(named);
+  return said.length > 0 ? said.join("\n") : String(error?.message ?? error);
 }
 // One bench cut per branch at a time: a retry that lands while the first ask still provisions joins that ask and gets its answer.
 export function provisionBench(branch, opts = {}) {
@@ -364,7 +371,8 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
     if (provision) await provision(bench);
     else {
       const { args, env } = provisionInvocation(bench, branch);
-      await exec(process.execPath, args, { env, maxBuffer: 16 * 1024 * 1024 });
+      try { await exec(process.execPath, args, { env, maxBuffer: 16 * 1024 * 1024 }); }
+      catch (error) { throw new Error(setupWords(error), { cause: error }); }
     }
   };
   // Under the lock: fetch, find a held bench or add a fresh worktree. Provisioning (the install) runs after the lock lifts.
@@ -411,6 +419,13 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
   if (!cut.provision) return cut.bench;
   try { await run(cut.bench); await unmark(cut.bench); }
   catch (error) {
+    // A RED BUILD OF THE STREAM'S OWN WORK WAKES ITS BODY: a branch carrying commits its trunk lacks holds the very hand that
+    // cures the red. A bench with no work of its own refuses, since its red stands on the trunk.
+    if (/^bench-build-failed: /.test(error.message) && await exec("git", ["-C", cut.bench, "merge-base", "--is-ancestor", "HEAD", `refs/remotes/origin/${trunk}`]).then(() => false, (e) => e.code === 1)) {
+      await unmark(cut.bench);
+      console.log(`forge: ${branch} wakes on its own red build: ${error.message.replace(/\s+/g, " ")}`);
+      return cut.bench;
+    }
     if (!cut.fresh) await unmark(cut.bench);
     // A fresh bench that failed leaves nothing behind; an adopted half-made one stays for the next retry. The cleanup never
     // speaks over the failure: where git lists the bench as no worktree, the directory goes and git prunes its entry,
@@ -849,8 +864,8 @@ export function trunkHearing({ mirrors = mirrorsHere, house = async () => seatOf
 
 /**
  * EVERY PUSHED BENCH READIES BY ONE ROAD (forge.readies.every-bench): each wake, each mirror under `repos` fetches under its lock,
- * and every pushed `bench/<pet>/<bearing>` head it then holds readies for Talos where its trunk lacks it and no live body holds its
- * bench (talos-land.mjs `pushedReadies`): an arm that pushed from the host and a body whose end readied nothing reach Talos as a
+ * and every pushed `bench/<pet>/<bearing>` head it then holds readies for Talos where its trunk lacks it and no launched body holds its
+ * bench (talos-land.mjs `pushedReadies`; a run a hand started there holds nothing, since its end readies nothing): an arm that pushed from the host and a body whose end readied nothing reach Talos as a
  * hummed body does. A bench this process cut and no body has logged in yet holds as a live one. A head its seat's kapae slot
  * names readies nothing, and every slot of the seat whose branch left that seat's mirror lifts (mantle.holds.intent). One walk
  * at a time; a wake during one walks once more after it. THE BURST RIDES WHOLE: each mirror's walk stands its seat's readying
@@ -861,7 +876,7 @@ export function pushedReadying({
   mirrors = mirrorsHere,
   fetch = (mirror) => withMirrorLock(mirror, () => exec("git", ["-C", mirror, "fetch", "-q", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*"])),
   benches = async (mirror) => worktreesOf((await exec("git", ["-C", mirror, "worktree", "list", "--porcelain"])).stdout),
-  live = (bench) => claimed.has(bench) || readBench(bench).live,
+  live = (bench) => claimed.has(bench) || readBench(bench).body,
   walk = pushedReadies,
   // THE BACKLOG SHEDS AT RESUME (forge-hand.the-landing.sheds-its-branch): each seat's first walk in this forge process sheds every
   // bench branch origin holds whose head that seat's trunk already holds (talos-land.mjs `shedLanded`), before it readies.
@@ -877,6 +892,9 @@ export function pushedReadying({
 } = {}) {
   let running = null, again = false, waiting = false;
   const shedSeats = new Set();
+  // A head that stays behind (its bench held, or set aside) says why once, so a push that waits never waits in silence.
+  const stayed = new Set();
+  const stays = (at, r) => { const line = `${at.repo}: ${r.branch}@${String(r.rev).slice(0, 10)} stays: ${r.why}`; if (!stayed.has(line)) { stayed.add(line); say(line); } };
   // A mirror whose wiki read answers the house stood down rests out of this walk's words: the wait speaks for it, once.
   const once = async () => {
     const down = [];
@@ -889,7 +907,7 @@ export function pushedReadying({
         }
         const worked = (await benches(mirror)).filter((b) => live(b.bench)).map((b) => b.branch);
         await readying(at, READYING_WALKS);
-        try { for (const r of await walk(at, { git, mirror, records: () => records(at), ready, lift, folded: folded(at), held: async (branch) => worked.includes(branch) })) if (r.readied || r.lifted) say(r.why); }
+        try { for (const r of await walk(at, { git, mirror, records: () => records(at), ready, lift, folded: folded(at), held: async (branch) => worked.includes(branch) })) { if (r.readied || r.lifted) say(r.why); else stays(at, r); } }
         finally { await readying(at, READYING_RESTS); }
       } catch (error) {
         if (standsDown(error)) down.push(at.repo);

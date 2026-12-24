@@ -181,7 +181,8 @@ function vesselOver(slug: string, bind: ReturnType<typeof island>["bind"], hear:
   const catalog = { tiddlers: { [wikiBagUri(slug)]: storedLarRecord(wikiBagUri(slug), { text: url("canon") }, "lararium-seed") } } as unknown as LarDoc;
   const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 2, wikiHoldBudget: 1 }, { onUndeliverableAlert: () => {} });
   const cap = wireToPool({ pool: pool as never, coreHash: "c0", islandUrl: url("island"), catalogHandle: { doc: () => catalog, url: url("catalog") } as never, daemon: {
-    resolveBinding: (_f: string, _t: unknown, named: string, opts?: { mint?: boolean }) => bind(named, opts?.mint !== false),
+    // Every vessel stands a herm unasked (proven in seat-follow-scenario); this rig counts its one wiki's islands alone.
+    resolveBinding: (_f: string, _t: unknown, named: string, opts?: { mint?: boolean }) => named === "herm" ? Promise.reject(new Error("this rig stands no herm")) : bind(named, opts?.mint !== false),
     onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: () => {}, daemonHandle: {},
     onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[]) => void) => hear((m) => { if (m.type === "daemon:wiki-seats-moved") fn(m.slugs ?? [], m.left ?? []); }),
   } as never });
@@ -247,7 +248,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     expect(floor.draftUrl && floor.personalUrl).toBeTruthy();
     const { bind, composed, stand, hear } = island({ floorKey: "stands", catalogs: true });
     // Each layer the lift mints raises a membership act of its own; this test leaves those unheard, so the lift's own word carries it.
-    const deaf = vi.spyOn(KeyhiveProvider.prototype, "onMembership").mockReturnValue(() => {});
+    const unheard = vi.spyOn(KeyhiveProvider.prototype, "onMembership").mockReturnValue(() => {});
     composed();   // custody and the seat stand; the lift still waits on the working layer's attach
     const { pool, cap, grants } = vesselOver("meadow", bind, hear);
     expect((await cap.ensureActive("meadow", "read")).ok).toBe(true);
@@ -262,7 +263,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     const { personalUrl, draftUrl, workingUrl } = await bind("meadow", false);
     expect(grants.at(-1)).toMatchObject({ personalUrl, draftUrl, workingUrl });
     expect(grants, "one island stood throughout").toHaveLength(1);
-    deaf.mockRestore();
+    unheard.mockRestore();
     await pool.disposeAll();
   });
 

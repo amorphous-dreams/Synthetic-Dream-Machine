@@ -237,6 +237,7 @@ export { pageBagsOf, pageWritesOf, type PortShown } from "./fenced-port.js";
 export { groundOfRecipe, wikiGrantOf } from "./wiki-grant.js";
 export { grantedWake } from "./wiki-granted-verbs.js";
 export { callReaderOfPack, type CallPack } from "./modules/call.js";
+export { keepPacks } from "./kept-packs.js";
 export type { WikiCrossing } from "./verb-dispatcher.js";
 export type { WikiGrantAsk, WikiGrantFaceInput, WikiGrantInput, WikiGround } from "./wiki-grant.js";
 export { WatchBook, watchBookOf, WATCH_PREFIX } from "./modules/watch.js";
