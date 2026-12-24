@@ -30,7 +30,7 @@ import { WAVE } from "../src/kilo.js";
 import { islandWaveShore, openWaveChannel } from "../src/wave-shore.js";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { floorBagOfTiddlers, floorReadFace } from "@lararium/mesh/floor-bag";
+import { floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
 import { CATALOG_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { CATALOG_READ_ONLY, CATALOG_SLUG } from "../src/catalog-wiki.js";
