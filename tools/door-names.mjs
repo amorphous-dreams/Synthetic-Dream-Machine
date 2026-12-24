@@ -123,14 +123,8 @@ export function deadDoorOver({ lines, shim }) {
   return read;
 }
 
-/** The command module each handler comes from, read off the CLI table's own imports. */
-export function handlerModules(tableSource) {
-  const out = new Map();
-  for (const m of tableSource.matchAll(/import\s*\{([^}]*)\}\s*from\s*"\.\.\/commands\/([A-Za-z0-9_-]+)\.js"/g)) {
-    for (const name of m[1].split(',').map((n) => n.trim().split(' as ').at(-1).trim()).filter(Boolean)) out.set(name, m[2]);
-  }
-  return out;
-}
+/** The command module a door loads, read off its own handler (each door imports its one command as it runs), or null. */
+export const handlerModule = (handler) => /\bimport\("\.\.\/commands\/([A-Za-z0-9_-]+)\.js"\)/.exec(String(handler))?.[1] ?? null;
 
 /** The words a module branches on at its first positional: compared to a variable bound from it, switched on, or matched. */
 export function branchWords(src) {
@@ -184,11 +178,10 @@ async function main() {
   const silent = ROOTS.filter(({ dir }) => !named.some((n) => n.file.startsWith(`${dir}/`))).map(({ dir }) => dir);
   const dead = named.map((n) => ({ ...n, why: deadDoor(n.line) })).filter((n) => n.why !== null);
 
-  const modules = handlerModules(readFileSync(join(repo, 'packages/lares-cli/src/bin/lares.ts'), 'utf8'));
   const argumentDoors = cli.COMMANDS.filter((c) => c.verbs === null);
-  const unmapped = argumentDoors.filter((c) => !modules.has(c.handler.name)).map((c) => c.name);
-  const hidden = argumentDoors.filter((c) => modules.has(c.handler.name)).flatMap((c) => {
-    const words = branchWords(readFileSync(join(repo, 'packages/lares-cli/src/commands', `${modules.get(c.handler.name)}.ts`), 'utf8'));
+  const unmapped = argumentDoors.filter((c) => handlerModule(c.handler) === null).map((c) => c.name);
+  const hidden = argumentDoors.filter((c) => handlerModule(c.handler) !== null).flatMap((c) => {
+    const words = branchWords(readFileSync(join(repo, 'packages/lares-cli/src/commands', `${handlerModule(c.handler)}.ts`), 'utf8'));
     return words.length > 0 ? [{ door: c.name, words }] : [];
   });
 
@@ -199,7 +192,7 @@ async function main() {
   for (const dir of silent) fail(`${dir} contributed no named command: a silent root proves nothing`);
   for (const [line, live] of flipped) fail(`CONTROL flipped: \`${line}\` should read ${live ? 'live' : 'dead'}`);
   for (const d of dead) fail(`dead   ${d.file}  \`${d.line}\` — ${d.why}`);
-  for (const name of unmapped) fail(`argument door \`${name}\`: its handler's module does not resolve from the CLI table's imports`);
+  for (const name of unmapped) fail(`argument door \`${name}\`: its handler imports no command module by name`);
   for (const h of hidden) fail(`argument door \`${h.door}\` branches on ${h.words.map((w) => `"${w}"`).join(', ')}: declare its verbs on the line`);
   if (red) {
     console.log('  pono: name the live door, or write a verb not yet built without the `lares ` prefix; a hidden sub-verb takes a table on its line.');

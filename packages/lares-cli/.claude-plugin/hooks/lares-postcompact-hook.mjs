@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * PostCompact lands the carry (async: the harness waits on nothing, so this hook bounds itself). The harness hands it
+ * PostCompact lands the carry (async: the landing runs past this hook, `outlive`). The harness hands it
  * `compact_summary`; inside the house, for the pet this session wears, and only where the vessel answers up, the hook pipes
  * the summary whole on stdin to `lares spirit hum <pet> end=compaction` (a compaction hums; stdin, the one road a breath's words ride), bearing the instance; its
  * instance keys its own lineage. The door guards it (strict, uncut) and lands it with its lineage; hooks never write the card's
@@ -17,8 +17,8 @@ import { humSummoned } from "./lares-hum-core.mjs";
 import { eventOf } from "./lares-host-core.mjs";
 import { familiarStream } from "./lares-hear-core.mjs";
 import {
-  LANDING_BUDGET_MS, hookInput, houseSession, liveArmWake, summonedEnv, parseAnswer, petOf, readState, restInOutbox, sessionCounter, sessionPet, settle, shimRun,
-  spiritArgv, vesselUp,
+  hookInput, houseSession, landingStarts, liveArmWake, outlive, summonedEnv, parseAnswer, petOf, readState, restInOutbox, sessionCounter, sessionPet, shimRun,
+  spiritArgv, vesselStands,
 } from "./lares-spirit-core.mjs";
 
 if (process.argv[2] === "--summoned") {
@@ -34,6 +34,7 @@ if (process.argv[2] === "--summoned") {
 try {
   let raw = "";
   try { raw = readFileSync(0, "utf8"); } catch { /* An empty input lands nothing. */ }
+  if (!landingStarts(process.argv)) { await outlive(import.meta.url, process.argv.slice(2), raw); process.exit(0); }
   const input = hookInput(raw);
   const path = sessionCounter(input);
   const state = readState(path);
@@ -46,9 +47,9 @@ try {
     const serves = stream !== null && stream.pet === pet ? [`bearing=${stream.bearing}`] : [];
     const argv = spiritArgv("hum", pet, "end=compaction", ...serves, ...instance);
     let unlanded;
-    if (!(await vesselUp(run))) unlanded = "the vessel answered no up";
+    if (!(await vesselStands(run))) unlanded = "the vessel answered no up";
     else {
-      const answer = parseAnswer((await settle(run(argv, summary), LANDING_BUDGET_MS))?.stdout);
+      const answer = parseAnswer((await run(argv, summary).done).stdout);
       unlanded = answer?.ok !== true ? String(answer?.error?.message ?? "the door answered nothing") : null;
     }
     if (unlanded !== null) await restInOutbox(argv.filter((a) => a !== "json=true"), summary, unlanded);

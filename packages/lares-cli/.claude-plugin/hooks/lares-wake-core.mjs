@@ -32,13 +32,10 @@ import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** How long a stopped read's group holds after SIGTERM before SIGKILL: the shim's own trap stops its compose act inside it. */
-export const TERM_GRACE_MS = 2_000;
-
 /**
  * Start one read as a child in its own process group. `kill` stops the whole group, so a compose child cannot hold
- * the hook's pipes open past the read: SIGTERM first, so the shim's trap stops the act it waits on (an offline run's
- * container leaves with it), then SIGKILL once `TERM_GRACE_MS` passes with the group still standing. `input`, where
+ * the hook's pipes open past the read: SIGTERM, so the shim's trap stops the act it waits on (an offline run's
+ * container leaves with it). No clock sends a harder signal: a group that writes on ends by its own exit. `input`, where
  * given, rides the child's stdin whole. The hook harness's own bound (Claude Code's) decides when a read ends; a read it
  * ends reads "outcome unknown", never "house down", and the vessel withdraws the ask its closed socket held.
  */
@@ -60,11 +57,7 @@ export function spawnRead(command, argv, input = null) {
   });
   const kill = () => {
     if (!child?.pid) return;
-    const pid = child.pid;
-    try { process.kill(-pid, "SIGTERM"); } catch { /* The process already left. */ }
-    // clockless: S — a child that ignores TERM leaves by KILL before the harness's own bound ends the hook.
-    const hard = setTimeout(() => { try { process.kill(-pid, "SIGKILL"); } catch { /* The group already left. */ } }, TERM_GRACE_MS);
-    child.once("close", () => clearTimeout(hard));
+    try { process.kill(-child.pid, "SIGTERM"); } catch { /* The process already left. */ }
     child.stdout?.destroy();
   };
   return { done, kill };
