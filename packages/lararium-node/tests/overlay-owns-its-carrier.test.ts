@@ -12,7 +12,7 @@ import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import { overlayOwnerOf } from "../src/disk-projector/reconcile.js";
 import type { ProjectorCore } from "../src/disk-projector/core.js";
 
-const LARES = "lar:///ha.ka.ba/bags/lares";
+const CANON = "lar:///ha.ka.ba/bags/lararium";
 const ROOT = "lar:///ha.ka.ba/lares/api/seed";
 
 function coreOver(records: Record<string, Record<string, unknown>>, mirrored: readonly string[]): ProjectorCore {
@@ -31,14 +31,14 @@ const carrier = (slotOrigin: string): Record<string, Record<string, unknown>> =>
 
 describe("the overlay owns its carrier", () => {
   test("a slot the lares overlay holds over a floor root names the lares mirror the carrier's owner", () => {
-    expect(overlayOwnerOf(coreOver(carrier(LARES), [LARES]), ROOT)).toBe(LARES);
+    expect(overlayOwnerOf(coreOver(carrier(CANON), [CANON]), ROOT)).toBe(CANON);
   });
 
   test("a family the floor answers whole names no owner: the floor's own bytes reach no mirror", () => {
-    expect(overlayOwnerOf(coreOver(carrier(FLOOR_BAG), [LARES]), ROOT)).toBeUndefined();
+    expect(overlayOwnerOf(coreOver(carrier(FLOOR_BAG), [CANON]), ROOT)).toBeUndefined();
   });
 
   test("an overlay record in a bag no mirror holds names no owner", () => {
-    expect(overlayOwnerOf(coreOver(carrier("lar:///ha.ka.ba/bags/elsewhere"), [LARES]), ROOT)).toBeUndefined();
+    expect(overlayOwnerOf(coreOver(carrier("lar:///ha.ka.ba/bags/elsewhere"), [CANON]), ROOT)).toBeUndefined();
   });
 });

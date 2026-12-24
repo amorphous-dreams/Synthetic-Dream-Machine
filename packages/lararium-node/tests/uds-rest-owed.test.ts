@@ -120,7 +120,7 @@ describe("no silent loss at the UDS seat: one stamp for every call whose own cha
     try {
       const opened = await a.ask({ op: "session:open", requestId: "open-a", faceRef: "a", hand: "seat" });
       const env = { ownerEpoch: opened["ownerEpoch"], sessionId: opened["sessionId"], generation: opened["generation"], faceRef: opened["faceRef"] };
-      const call = (requestId: string, verb: string) => ({ op: "session:call", ...env, requestId, verb, args: { recipe: "lares", title: "T" } });
+      const call = (requestId: string, verb: string) => ({ op: "session:call", ...env, requestId, verb, args: { recipe: "lararium", title: "T" } });
       // A verb the island answered with its changed document: owed names that document alone, never the concurrent held one.
       const put = await a.ask(call("put-1", "tiddler-put"));
       expect(put).toMatchObject({ kind: "session:result", status: "done", rest: { band: "owed", documents: [{ documentId: "island-doc" }] } });

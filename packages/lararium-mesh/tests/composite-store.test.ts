@@ -6,7 +6,7 @@
  * islands may attach after wiki is already live.
  *
  * Bag order (lowest → highest priority):
- *   lararium (ha) → catalog (ka) → lares (ba) → corpus:* → wiki (writable) → draft (writable)
+ *   lararium (ha) → catalog (ka) → corpus:* → wiki (writable) → draft (writable)
  *
  * Bag ID law (M21): bag ID = lar: URI of the owning Automerge doc.
  * No opaque prefixes (e.g. "corpus:") — every bag carries a stable lar:/// address.
@@ -126,7 +126,7 @@ describe("CompositeStore — layer management", () => {
   test("removeLayer de-registers bag", () => {
     const store = new CompositeStore();
     const ms = new MemoryTiddlerStore();
-    const corpusId = corpusBagId("lares");
+    const corpusId = corpusBagId("elyncia");
     store.addLayer({ bagId: corpusId, store: ms, writable: false });
     store.removeLayer(corpusId);
     expect(store.hasBag(corpusId)).toBe(false);
@@ -156,7 +156,7 @@ describe("CompositeStore — read priority (ha < corpus < wiki)", () => {
     wiki   = new MemoryTiddlerStore();
     store  = new CompositeStore();
     store.addLayer({ bagId: BAG_IDS.lararium, store: system, writable: false });
-    store.addLayer({ bagId: corpusBagId("lares"), store: corpus, writable: false });
+    store.addLayer({ bagId: corpusBagId("elyncia"), store: corpus, writable: false });
     store.addLayer({ bagId: TEST_WIKI_URI, store: wiki, writable: true });
   });
 

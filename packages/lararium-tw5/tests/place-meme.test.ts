@@ -175,7 +175,7 @@ describe("★ placeMeme lands a meme from text alone ★", () => {
 });
 
 /**
- * ENTRY 16 (bags/lares/ha.ka.ba/lares/docs/pono/child-grade-decision.mem:355) — a `lar:` URI never
+ * ENTRY 16 (bags/lararium/ha.ka.ba/lares/docs/pono/child-grade-decision.mem:355) — a `lar:` URI never
  * carries a second raw `#`. Placing text AT A SLOT CHILD'S OWN ADDRESS would have to mint `#/a#/z`;
  * a fragment address never founds a meme, so the placement refuses and lands nothing (the doors
  * suite, fragment-doors.test.ts, holds every skin).

@@ -47,7 +47,7 @@ source-text NEVER changes · anything hand-review-shaped defers.
 | bags/lararium | 210 | ~1,022 | none | ✅ 2026-07-14 (968 headings · 938 lists · 65 indented-ul deferred) |
 | bags/lares (api/, docs/, cli/ — library/ excluded) | 239 of 249 | ~2,181 | RE-BAKE golden-corpus.json same commit | ✅ 2026-07-14 (2,181 headings · 2,265 lists · 239 hashes re-baked = files touched · 14 tests green) |
 | bags/lares library/ (framing only) | 10 | 62 framing headings | sectioner keys live INSIDE source-text → UNTOUCHED | ✅ 2026-07-14 (62 headings · 48 lists · 50 bold · 4 links · 19,220 source-text lines held) |
-| the boot seed (`bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem`) | 1 | ~40 | cache-stable attractor — operator co-edits | ✅ crossed |
+| the boot seed (`bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem`) | 1 | ~40 | cache-stable attractor — operator co-edits | ✅ crossed |
 
 ## The witness ritual (every sub-tree, before its commit)
 

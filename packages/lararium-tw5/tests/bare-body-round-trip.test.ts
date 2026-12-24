@@ -229,7 +229,7 @@ function wikiWithWorkingLayer(slug: string, storeOf: (bag: string) => LarTiddler
   const working = storeOf(workingBag);
   const recipes = new Map<string, LarTiddlerRecord>();
   recipes.set(recipeUri("catalog", slug), {
-    tiddler: { title: recipeUri("catalog", slug), "bag-stack": bagUri("lares"), "writable-bag": workingBag },
+    tiddler: { title: recipeUri("catalog", slug), "bag-stack": bagUri("lararium"), "writable-bag": workingBag },
   });
   const composite = new CompositeStore();
   const tw5Stub = { $tw: { wiki: {} } } as unknown as MemeVerbOptions["tw5"];
@@ -246,14 +246,14 @@ function wikiWithWorkingLayer(slug: string, storeOf: (bag: string) => LarTiddler
 }
 
 /** What rests under a title in one layer, composed as every read composes it. */
-const readBack = (working: LarTiddlerStore, uri: string) => readMeme(uri, storeMemeSink(working, wikiSlotUri("lares", "working"), { kind: "lares-verb", requestId: "read" }));
+const readBack = (working: LarTiddlerStore, uri: string) => readMeme(uri, storeMemeSink(working, wikiSlotUri("lararium", "working"), { kind: "lares-verb", requestId: "read" }));
 
 describe("a put then a read on a wiki's working layer", () => {
-  const SLOT = wikiSlotUri("lares", "working");
+  const SLOT = wikiSlotUri("lararium", "working");
   for (const [storeName, storeOf] of STORES) for (const [name, body] of BARE_BODIES) {
     test(`a frameless body reads back byte for byte from ${storeName}: ${name}`, async () => {
-      const { opts, working } = wikiWithWorkingLayer("lares", storeOf);
-      const receipt = await makeTiddlerPutReactor(opts)({ recipe: "lares", bag: SLOT, because: "custody", title: URI, text: body }, ctx());
+      const { opts, working } = wikiWithWorkingLayer("lararium", storeOf);
+      const receipt = await makeTiddlerPutReactor(opts)({ recipe: "lararium", bag: SLOT, because: "custody", title: URI, text: body }, ctx());
       expect(receipt).toMatchObject({ decision: "put", bag: SLOT, layer: "working", position: "plain", created: true });
       expect(receipt["recipe"]).toBeUndefined();
       expect((await working.get(URI))?.tiddler["text"]).toBe(body);
@@ -266,17 +266,17 @@ describe("a put then a read on a wiki's working layer", () => {
   }
 
   test("a delete removes the bare hold from the working layer", async () => {
-    const { opts, working } = wikiWithWorkingLayer("lares");
-    await makeTiddlerPutReactor(opts)({ recipe: "lares", bag: SLOT, because: "custody", title: URI, text: "a body\n" }, ctx());
+    const { opts, working } = wikiWithWorkingLayer("lararium");
+    await makeTiddlerPutReactor(opts)({ recipe: "lararium", bag: SLOT, because: "custody", title: URI, text: "a body\n" }, ctx());
     expect(await readBack(working, URI)).not.toBeNull();
-    const gone = await makeTiddlerDeleteReactor(opts)({ recipe: "lares", bag: SLOT, because: "custody", title: URI }, ctx("r4"));
+    const gone = await makeTiddlerDeleteReactor(opts)({ recipe: "lararium", bag: SLOT, because: "custody", title: URI }, ctx("r4"));
     expect(gone).toMatchObject({ decision: "removed", bag: SLOT, mode: "plain" });
     expect(await readBack(working, URI)).toBeNull();
   });
 
   test("CONTROL: a framed carrier founds its family and reads back with the hash the put reported", async () => {
-    const { opts, working } = wikiWithWorkingLayer("lares");
-    const receipt = await makeTiddlerPutReactor(opts)({ recipe: "lares", bag: SLOT, because: "custody", title: URI, text: framed(URI, ["a"]) }, ctx());
+    const { opts, working } = wikiWithWorkingLayer("lararium");
+    const receipt = await makeTiddlerPutReactor(opts)({ recipe: "lararium", bag: SLOT, because: "custody", title: URI, text: framed(URI, ["a"]) }, ctx());
     expect(receipt).toMatchObject({ decision: "put", position: "root", landed: expect.arrayContaining([URI, `${URI}#/a`]) });
     const meme = (await readBack(working, URI))!;
     expect(meme.canonicalHash).toBe(receipt["canonicalHash"]);
@@ -284,17 +284,17 @@ describe("a put then a read on a wiki's working layer", () => {
   });
 
   test("REFUSAL: a torn frame refuses by name, names the tear, and the working layer stays empty", async () => {
-    const { opts, working } = wikiWithWorkingLayer("lares");
-    const refusal = await makeTiddlerPutReactor(opts)({ recipe: "lares", bag: SLOT, because: "custody", title: URI, text: TORN }, ctx()).catch((e: unknown) => e) as { reason?: string; message?: string };
+    const { opts, working } = wikiWithWorkingLayer("lararium");
+    const refusal = await makeTiddlerPutReactor(opts)({ recipe: "lararium", bag: SLOT, because: "custody", title: URI, text: TORN }, ctx()).catch((e: unknown) => e) as { reason?: string; message?: string };
     expect(refusal.reason).toBe("family-gate-refused");
     expect(refusal.message).toMatch(/Nothing moved\.$/);
     expect(await working.listVisible()).toEqual([]);
   });
 
   test("REFUSAL: a projection over a pointer whose body rests in the content tier refuses by name, and the in-VM face read refuses too", async () => {
-    const { opts, working } = wikiWithWorkingLayer("lares");
-    await working.put({ tiddler: { title: URI, type: "image/png", _is_skinny: "yes", textCid: "ab".repeat(32) }, meta: {} }, { kind: "lares-verb", requestId: "seed" }, { bag: wikiSlotUri("lares", "working") });
-    const refusal = await makeMemeProjectReactor(opts)({ recipe: "lares", uri: URI, to: "md" }, ctx("r2")).catch((e: unknown) => e) as { name?: string; reason?: string };
+    const { opts, working } = wikiWithWorkingLayer("lararium");
+    await working.put({ tiddler: { title: URI, type: "image/png", _is_skinny: "yes", textCid: "ab".repeat(32) }, meta: {} }, { kind: "lares-verb", requestId: "seed" }, { bag: wikiSlotUri("lararium", "working") });
+    const refusal = await makeMemeProjectReactor(opts)({ recipe: "lararium", uri: URI, to: "md" }, ctx("r2")).catch((e: unknown) => e) as { name?: string; reason?: string };
     expect(refusal.name).toBe("VerbRefusal");
     expect(refusal.reason).toBe("pointer-body");
 

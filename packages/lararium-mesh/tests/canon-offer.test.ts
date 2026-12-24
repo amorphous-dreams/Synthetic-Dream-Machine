@@ -32,7 +32,7 @@ let CH: SeatedCharter;
 let NEXUS: string;
 beforeAll(async () => { CH = await seatedCharter({ seats: 3, threshold: 1 }); NEXUS = CH.aid; });
 
-const BAG = "lar:///ha.ka.ba/bags/lares";
+const BAG = "lar:///ha.ka.ba/bags/lararium";
 const T1 = "lar:///ha.ka.ba/lares/docs/pono/offered-one";
 const T2 = "lar:///ha.ka.ba/lares/docs/pono/offered-two";
 
@@ -78,7 +78,7 @@ describe("the offer", () => {
     const working = memoryStore({ [T1]: rec(T1, "the engineer says one", base), [T2]: rec(T2, "a new page") });
     const board = memoryBoard();
     const h1 = await signer(11);
-    const out = await offerCanonRecords({ ...ports(board, canon), source: working, signer: h1 }, { bag: "lares", titles: [T2, T1] });
+    const out = await offerCanonRecords({ ...ports(board, canon), source: working, signer: h1 }, { bag: "lararium", titles: [T2, T1] });
     expect(out.landed).toBe(true);
     expect(canon.puts).toBe(0);
     expect(canon.entries[T1]).toBe(canonBefore);
@@ -97,17 +97,17 @@ describe("the offer", () => {
   });
 
   test("RED: withheld and cap/** titles refuse to be offered; a forged entry carrying one is set aside", async () => {
-    for (const title of ["$:/lares/hand/lei/kukulu/main/cid", "$:/lares/else/../hand/lei/x", "$:/temp/lares/hand/lei-kui", "lar:///ha.ka.ba/bags/daemon/cap/abc", "lar:///ha.ka.ba/bags/secret/cap/face/x", "$:/temp/scratch", "lar:///ha.ka.ba/vessel/answers/outcomes/x", "lar:///ha.ka.ba/bags/lares/../daemon/cap/y"]) {
+    for (const title of ["$:/lares/hand/lei/kukulu/main/cid", "$:/lares/else/../hand/lei/x", "$:/temp/lares/hand/lei-kui", "lar:///ha.ka.ba/bags/daemon/cap/abc", "lar:///ha.ka.ba/bags/secret/cap/face/x", "$:/temp/scratch", "lar:///ha.ka.ba/vessel/answers/outcomes/x", "lar:///ha.ka.ba/bags/lararium/../daemon/cap/y"]) {
       expect(offerWithheldTitle(title)).toBe(true);
       const working = memoryStore({ [title]: rec(title, "secret") });
       const board = memoryBoard();
-      await expect(offerCanonRecords({ ...ports(board, memoryStore()), source: working, signer: await signer(11) }, { bag: "lares", titles: [title] }))
+      await expect(offerCanonRecords({ ...ports(board, memoryStore()), source: working, signer: await signer(11) }, { bag: "lararium", titles: [title] }))
         .rejects.toMatchObject({ refusal: "offer-withheld-title" });
       expect(Object.keys(board.doc()!.tiddlers)).toEqual([]);
     }
     // An entry forged past the door (signed, CID-true, but carrying a cap title) never counts on the board.
     const h1 = await signer(11);
-    const body = { ...openCanonOffer({ nexus: NEXUS, bag: "lares", offerer: h1.key, records: [{ record: rec(T1, "x"), base: null }] }) };
+    const body = { ...openCanonOffer({ nexus: NEXUS, bag: "lararium", offerer: h1.key, records: [{ record: rec(T1, "x"), base: null }] }) };
     const forgedRecord = { title: "lar:///ha.ka.ba/bags/daemon/cap/zz", fields: { title: "lar:///ha.ka.ba/bags/daemon/cap/zz", text: "k" }, digest: carrierHashOf({ title: "lar:///ha.ka.ba/bags/daemon/cap/zz", text: "k" }), base: null };
     const forged = await signCanonOffer({ ...body, records: [forgedRecord] }, h1);
     const doc = emptyLarDoc();
@@ -130,26 +130,26 @@ describe("the offer", () => {
     for (let i = 0; i < 105; i++) entries[`${T1}#/slot-${i}`] = rec(`${T1}#/slot-${i}`, `slot ${i}`);
     const h1 = await signer(11);
     const board = memoryBoard();
-    const out = await offerCanonRecords({ ...ports(board, memoryStore()), source: memoryStore(entries), signer: h1 }, { bag: "lares", titles: [T1] });
+    const out = await offerCanonRecords({ ...ports(board, memoryStore()), source: memoryStore(entries), signer: h1 }, { bag: "lararium", titles: [T1] });
     expect(out.landed).toBe(true);
     expect(out.offer.body.records).toHaveLength(106);
     expect(foldCanonOffers(board.doc(), NEXUS).offers.map((o) => o.cid)).toEqual([out.offer.cid]);
     const many = (n: number) => Array.from({ length: n }, (_, i) => `lar:///ha.ka.ba/lares/docs/pono/many-${String(i).padStart(2, "0")}`);
     const pages = Object.fromEntries(many(65).map((t) => [t, rec(t, "a page")]));
-    await expect(offerCanonRecords({ ...ports(memoryBoard(), memoryStore()), source: memoryStore(pages), signer: h1 }, { bag: "lares", titles: many(65) }))
+    await expect(offerCanonRecords({ ...ports(memoryBoard(), memoryStore()), source: memoryStore(pages), signer: h1 }, { bag: "lararium", titles: many(65) }))
       .rejects.toMatchObject({ refusal: "offer-too-many" });
-    expect((await offerCanonRecords({ ...ports(memoryBoard(), memoryStore()), source: memoryStore(pages), signer: h1 }, { bag: "lares", titles: many(64) })).landed).toBe(true);
+    expect((await offerCanonRecords({ ...ports(memoryBoard(), memoryStore()), source: memoryStore(pages), signer: h1 }, { bag: "lararium", titles: many(64) })).landed).toBe(true);
   });
 
   test("RED: an offer whose board entry would pass CANON_OFFER_RECORD_MAX refuses offer-too-large and lands no entry (CONTROL: a meme just under the bound lands and folds)", async () => {
     const h1 = await signer(11);
     const heavy = memoryStore({ [T1]: rec(T1, "x".repeat(CANON_OFFER_RECORD_MAX)) });
     const board = memoryBoard();
-    await expect(offerCanonRecords({ ...ports(board, memoryStore()), source: heavy, signer: h1 }, { bag: "lares", titles: [T1] }))
+    await expect(offerCanonRecords({ ...ports(board, memoryStore()), source: heavy, signer: h1 }, { bag: "lararium", titles: [T1] }))
       .rejects.toMatchObject({ refusal: "offer-too-large" });
     expect(Object.keys(board.doc()!.tiddlers)).toEqual([]);
     const under = memoryStore({ [T1]: rec(T1, "x".repeat(CANON_OFFER_RECORD_MAX - 4096)) });
-    const out = await offerCanonRecords({ ...ports(board, memoryStore()), source: under, signer: h1 }, { bag: "lares", titles: [T1] });
+    const out = await offerCanonRecords({ ...ports(board, memoryStore()), source: under, signer: h1 }, { bag: "lararium", titles: [T1] });
     expect(out.landed).toBe(true);
     const folded = foldCanonOffers(board.doc(), NEXUS);
     expect(folded.offers.map((o) => o.cid)).toEqual([out.offer.cid]);
@@ -160,9 +160,9 @@ describe("the offer", () => {
     const working = memoryStore({ [T2]: rec(T2, "a new page") });
     const board = memoryBoard();
     const h1 = await signer(11);
-    const first = await offerCanonRecords({ ...ports(board, memoryStore()), source: working, signer: h1 }, { bag: "lares", titles: [T2] });
+    const first = await offerCanonRecords({ ...ports(board, memoryStore()), source: working, signer: h1 }, { bag: "lararium", titles: [T2] });
     const before = JSON.stringify(board.doc());
-    const again = await offerCanonRecords({ ...ports(board, memoryStore()), source: working, signer: h1 }, { bag: "lares", titles: [T2] });
+    const again = await offerCanonRecords({ ...ports(board, memoryStore()), source: working, signer: h1 }, { bag: "lararium", titles: [T2] });
     expect(again).toMatchObject({ landed: false, offer: { cid: first.offer.cid } });
     expect(Object.keys(board.doc()!.tiddlers)).toHaveLength(1);
     expect(JSON.stringify(board.doc())).toBe(before);
@@ -176,7 +176,7 @@ describe("the steward's checkout carries an offer, and canon's own bytes say so"
     const base = carrierHashOf(canonBefore.tiddler as Record<string, unknown>);
     const working = memoryStore({ [T1]: rec(T1, "the engineer says one", base), [T2]: rec(T2, "a new page") });
     const board = memoryBoard();
-    const out = await offerCanonRecords({ ...ports(board, canon), source: working, signer: await signer(11) }, { bag: "lares", titles: [T1, T2] });
+    const out = await offerCanonRecords({ ...ports(board, canon), source: working, signer: await signer(11) }, { bag: "lararium", titles: [T1, T2] });
     return { canon, board, offer: out.offer, working };
   }
 
@@ -234,7 +234,7 @@ describe("both hosts", () => {
       }
       const p: CanonOfferPorts = { nexus: NEXUS, board, canon: async () => canon };
       const working = memoryStore({ [T1]: rec(T1, "offered", base), [T2]: rec(T2, "new") });
-      const { offer } = await offerCanonRecords({ ...p, source: working, signer: h1 }, { bag: "lares", titles: [T1, T2] });
+      const { offer } = await offerCanonRecords({ ...p, source: working, signer: h1 }, { bag: "lararium", titles: [T1, T2] });
       const listed = await readCanonOffers(p);
       await landInCanon(canon, offer);
       const after = await readCanonOffers(p, { all: true });
@@ -245,7 +245,7 @@ describe("both hosts", () => {
     expect(node).toEqual(browser);
     expect(node.carried).toEqual([true]);
     // CONTROL: the CID re-derives from the body alone, the same on either host.
-    expect(canonOfferCid(openCanonOffer({ nexus: NEXUS, bag: "lares", offerer: h1.key, records: [{ record: rec(T1, "offered", base), base }, { record: rec(T2, "new"), base: null }] }))).toBe(node.cid);
+    expect(canonOfferCid(openCanonOffer({ nexus: NEXUS, bag: "lararium", offerer: h1.key, records: [{ record: rec(T1, "offered", base), base }, { record: rec(T2, "new"), base: null }] }))).toBe(node.cid);
   });
 });
 
@@ -260,7 +260,7 @@ test("spirit swarm functions reach canon offerings after the custody prefix move
   expect(offerWithheldTitle(title)).toBe(false);
   const canon = memoryStore(), board = memoryBoard();
   const source = memoryStore({ [title]: rec(title, "\\function swarm.ready() [tag[work/ready]]") });
-  const out = await offerCanonRecords({ ...ports(board, canon), source, signer: await signer(11) }, { bag: "lares", titles: [title] });
+  const out = await offerCanonRecords({ ...ports(board, canon), source, signer: await signer(11) }, { bag: "lararium", titles: [title] });
   expect(out.landed).toBe(true);
   expect(out.offer.body.records.map((r) => r.title)).toEqual([title]);
 });

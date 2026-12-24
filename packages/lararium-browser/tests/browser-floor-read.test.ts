@@ -22,14 +22,14 @@ function floor(tag: string) {
   const cas = new Map<string, Uint8Array>();
   // The floor cut whole: every bag's snapshot, census, record index and envelopes rest in the CAS beside the manifest.
   const cut = cutFloor({ engine: "e".repeat(64), plugins: "b".repeat(64), bags: {
-    lares: { [`lar:///t/${tag}/lares`]: { tiddler: { title: `lar:///t/${tag}/lares`, text: tag } } },
+    ledger: { [`lar:///t/${tag}/ledger`]: { tiddler: { title: `lar:///t/${tag}/ledger`, text: tag } } },
     lararium: { [`lar:///t/${tag}/lararium`]: { tiddler: { title: `lar:///t/${tag}/lararium`, text: tag } } },
   } });
   const { mount, envelopes } = floorCutMembers(cut);
   for (const member of [...mount, ...envelopes]) cas.set(member.cid, member.bytes);
   const { manifestBytes, manifestCid } = cut;
-  const lares = cut.bags["lares"]!, lararium = cut.bags["lararium"]!;
-  return { cas, manifestBytes, manifestCid, lares, lararium };
+  const ledger = cut.bags["ledger"]!, lararium = cut.bags["lararium"]!;
+  return { cas, manifestBytes, manifestCid, ledger, lararium };
 }
 async function released(c: OneSeat, f: ReturnType<typeof floor>, prior: string | null = null): Promise<FloorRelease> {
   const steward = await c.handOf(c.chain.length - 1);
@@ -72,7 +72,7 @@ describe("the browser reads the floor and verifies every step", () => {
     const second = await released(c1, f2, first.cid);
     const read = await readHearthFloor({ baseUrl: "ws://hearth.example:8787/ws", nexusPin: pinOf(c0.aid), fetchFn: porch(c0.aid, [first, second], cas) });
     expect(read.ok).toBe(true);
-    if (read.ok) { expect(read.head.cid).toBe(second.cid); expect(Object.keys(read.entries["lares"]!)).toEqual(["lar:///t/two/lares"]); }
+    if (read.ok) { expect(read.head.cid).toBe(second.cid); expect(Object.keys(read.entries["ledger"]!)).toEqual(["lar:///t/two/ledger"]); }
   });
 
   test("no Nexus known, and a silent porch, each refuse by name", async () => {
@@ -96,7 +96,7 @@ describe("the browser reads the floor and verifies every step", () => {
     const base = porch(c.aid, [edited], f.cas);
     const read = await readHearthFloor({ baseUrl: "http://h", nexusPin: pinOf(c.aid), fetchFn: (async (i: RequestInfo | URL, init?: RequestInit) => { asked.push(new URL(String(i)).pathname); return base(i, init); }) as typeof fetch });
     expect(read).toMatchObject({ ok: false, reason: "lineage-genesis-differs" });
-    expect(asked.some((p) => p.startsWith("/cas/") && p.endsWith(f.lares.index.cid))).toBe(false);
+    expect(asked.some((p) => p.startsWith("/cas/") && p.endsWith(f.ledger.index.cid))).toBe(false);
   });
 
   test("RED: a forged epoch step and a skipped epoch step refuse", async () => {
@@ -135,9 +135,9 @@ describe("the browser reads the floor and verifies every step", () => {
     const rel = await released(c, f);
     const read = (tamper: Record<string, true>) => readHearthFloor({ baseUrl: "http://h", nexusPin: pinOf(c.aid), fetchFn: porch(c.aid, [rel], f.cas, tamper) });
     expect(await read({ [f.manifestCid]: true })).toMatchObject({ ok: false, reason: "manifest-bytes-differ" });
-    expect(await read({ [f.lares.index.cid]: true })).toMatchObject({ ok: false, reason: "floor-index-cid-mismatch" });
+    expect(await read({ [f.ledger.index.cid]: true })).toMatchObject({ ok: false, reason: "floor-index-cid-mismatch" });
     expect(await read({ [f.lararium.index.cid]: true })).toMatchObject({ ok: false, reason: "floor-index-cid-mismatch" });
-    expect(await read({ [f.lares.envelopes[0]!.cid]: true })).toMatchObject({ ok: false, reason: "floor-envelope-cid-mismatch" });
+    expect(await read({ [f.ledger.envelopes[0]!.cid]: true })).toMatchObject({ ok: false, reason: "floor-envelope-cid-mismatch" });
     expect((await read({})).ok).toBe(true);                                                                            // CONTROL
   });
 });

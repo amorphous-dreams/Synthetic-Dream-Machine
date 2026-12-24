@@ -152,11 +152,11 @@ async function heldNow(at: Staged, vessel: NodeVesselResult): Promise<string[]> 
 describe("a lit face lands on its own home wiki", () => {
   test("H1 RED: the face's home preference opens its wiki once the face lights", async () => {
     const at = await stageFounded();
-    const first = await composeLit(at, "lares");
+    const first = await composeLit(at, "lararium");
     await mintWiki(at, first.vessel, "home-own");
     await putHome(at, first.vessel, "home-own");
     await first.down();
-    const { vessel } = await composeLit(at, "lares");
+    const { vessel } = await composeLit(at, "lararium");
     await vessel.homeWikiSettled();
     expect(vessel.activeWikiId, "the lit face lands on its home wiki").toBe("home-own");
     expect(vessel.activeWikiSource).toBe("home-preference");
@@ -164,30 +164,30 @@ describe("a lit face lands on its own home wiki", () => {
 
   test("H2 RED: a home preference naming a wiki no tiddler holds leaves the boot's own wiki active", async () => {
     const at = await stageFounded();
-    const first = await composeLit(at, "lares");
+    const first = await composeLit(at, "lararium");
     await putHome(at, first.vessel, "no-such-home");
     await first.down();
-    const { vessel } = await composeLit(at, "lares");
+    const { vessel } = await composeLit(at, "lararium");
     await vessel.homeWikiSettled();
-    expect(vessel.activeWikiId, "a refused activation moves no slot").toBe("lares");
+    expect(vessel.activeWikiId, "a refused activation moves no slot").toBe("lararium");
     expect(vessel.activeWikiSource).not.toBe("home-preference");
   }, 600_000);
 
   test("H0 CONTROL: a lit face with no home preference stays on the boot's own ask", async () => {
     const at = await stageFounded();
-    const { vessel } = await composeLit(at, "lares");
+    const { vessel } = await composeLit(at, "lararium");
     await vessel.homeWikiSettled();
-    expect(vessel.activeWikiId).toBe("lares");
+    expect(vessel.activeWikiId).toBe("lararium");
     expect(vessel.activeWikiSource).not.toBe("home-preference");
   }, 600_000);
 
   test("K1 RED: the lit face's close frees its holds at the budget, where its hold list seated them at light", async () => {
     const at = await stageFounded();
-    const first = await composeLit(at, "lares");
+    const first = await composeLit(at, "lararium");
     await mintWiki(at, first.vessel, "holds-own");
     await putHoldList(at, first.vessel, ["holds-own"]);
     await first.down();
-    const { vessel } = await composeLit(at, "lares");
+    const { vessel } = await composeLit(at, "lararium");
     await vessel.homeWikiSettled();
     expect(await heldNow(at, vessel), "the hold list seats its hold at light").toContain("holds-own");
     const ordinal = vessel.mountOrdinal();

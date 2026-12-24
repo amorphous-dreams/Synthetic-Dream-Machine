@@ -20,10 +20,10 @@ LARES="${LARES_BIN:-packages/lares-cli/dist/src/bin/lares.js}"
 if [ "${1:-}" = "--control" ]; then
   scratch="$(mktemp -d "${TMPDIR:-/tmp}/repo-tunnel-control-XXXXXX")" || exit 1
   trap 'rm -rf "$scratch"' EXIT
-  for f in bags/lares/ha.ka.ba/lares/cli/reality-tunnel.mem bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem; do
+  for f in bags/lararium/ha.ka.ba/lares/cli/reality-tunnel.mem bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem; do
     mkdir -p "$scratch/$(dirname "$f")" && cp "$f" "$scratch/$f"
   done
-  mkdir -p "$scratch/.claude" && printf '../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem' > "$scratch/.claude/noosphere-boot"
+  mkdir -p "$scratch/.claude" && printf '../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem' > "$scratch/.claude/noosphere-boot"
   state="$(node --input-type=module -e "
     const { read } = await import('$PWD/packages/lares-cli/dist/src/reality-tunnel/engine.js');
     const { Ledger } = await import('$PWD/packages/lares-cli/dist/src/reality-tunnel/engine.js');

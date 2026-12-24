@@ -24,7 +24,7 @@ import type { TW5Engine } from "@lararium/tw5";
 let root = "";
 afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); root = ""; } });
 
-const BAG = "lares";
+const BAG = "lararium";
 const URI = "lar:///ha.ka.ba/probe/shore-verb";
 const RECORDS = "title: records\n\nWHAT THE RECORDS SAY\n";
 

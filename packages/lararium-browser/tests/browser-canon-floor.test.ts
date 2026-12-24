@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { HEARTH_WIKI_SLUG, canonFloorOf, recipeFloorStack } from "@lararium/mesh/wiki-recipe";
-import { CANON_FLOOR_VECTOR, LARARIUM, LARES, TW5_DEV, TW5_DOCS } from "../../lararium-mesh/tests/canon-floor-vector.js";
+import { CANON_FLOOR_VECTOR, LARARIUM, TW5_DEV, TW5_DOCS } from "../../lararium-mesh/tests/canon-floor-vector.js";
 
 describe("the browser derives the canon floor the node derives", () => {
   test("every entry of the one vector", () => {
@@ -16,11 +16,11 @@ describe("the browser derives the canon floor the node derives", () => {
     }
   });
 
-  test("the browser vessel's daemon recipe stands the herm/hearth wiki: lares, lararium, then TiddlyWiki5's docs beneath", () => {
-    expect(canonFloorOf(HEARTH_WIKI_SLUG)).toEqual([LARARIUM, LARES]);
+  test("the browser vessel's daemon recipe stands the herm/hearth wiki: lararium, then TiddlyWiki5's docs beneath", () => {
+    expect(canonFloorOf(HEARTH_WIKI_SLUG)).toEqual([LARARIUM]);
     const stack = recipeFloorStack({ wikiSlug: "daemon" });
     expect(stack.indexOf(TW5_DOCS)).toBeGreaterThan(stack.indexOf(LARARIUM));
     expect(stack.indexOf(TW5_DEV)).toBeGreaterThan(stack.indexOf(LARARIUM));
-    expect(recipeFloorStack({ wikiSlug: "plain" })).not.toContain(LARARIUM);
+    expect(recipeFloorStack({ wikiSlug: "plain" })).toContain(LARARIUM);
   });
 });

@@ -15,7 +15,7 @@
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { generateAutomergeUrl } from "@automerge/automerge-repo";
-import { LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { BootHalted, admitNaming, bootOptions, observed, resetObserved } from "./wire-vessel-rig.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace } from "./browser-custody-fixture.js";
 import { openBrowserVessel } from "../src/open-browser-vessel.js";
@@ -32,7 +32,7 @@ vi.mock("../../lararium-mesh/src/lar-ws-client-adapter.ts", async (orig) => {
 
 const SLOW = 300_000;
 const hearth = "cd".repeat(32);
-const named = { [LARES_DOC_URI]: generateAutomergeUrl(), [LARARIUM_DOC_URI]: generateAutomergeUrl() };
+const named = { [LARARIUM_DOC_URI]: generateAutomergeUrl() };
 const FACE_A = "a1".repeat(32);
 const FACE_B = "b2".repeat(32);
 

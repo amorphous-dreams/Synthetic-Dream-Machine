@@ -60,7 +60,7 @@ describe("writeBagManifest/readBagManifest — through carrier-render, not a bes
     return r;
   };
 
-  for (const bag of ["crossroads", "lares", "sdm"] as const) {
+  for (const bag of ["crossroads", "lararium", "sdm"] as const) {
     test(`★ BYTE-EXACT against the real corpus manifest — ${bag} ★`, () => {
       root = makeRoot();
       try {
@@ -97,11 +97,11 @@ describe("writeBagManifest/readBagManifest — through carrier-render, not a bes
   test("a round-trip through the deserializer's own TOML reader recovers every written field", () => {
     root = makeRoot();
     try {
-      writeBagManifest(join(root, "bag"), { bag: "lares", tier: "contract", home: "repository", repository: "canon", role: "a test role" });
+      writeBagManifest(join(root, "bag"), { bag: "lararium", tier: "contract", home: "repository", repository: "canon", role: "a test role" });
       const wire = readFileSync(join(root, "bag", "meta.mem"), "utf8");
-      const back = readBagManifest(join(root, "bag"), "lares");
-      expect(back).toMatchObject({ bag: "lares", tier: "contract", home: "repository", repository: "canon", role: "a test role" });
-      expect(metaFieldsFromBody(wire)["bag"]).toBe("lares");
+      const back = readBagManifest(join(root, "bag"), "lararium");
+      expect(back).toMatchObject({ bag: "lararium", tier: "contract", home: "repository", repository: "canon", role: "a test role" });
+      expect(metaFieldsFromBody(wire)["bag"]).toBe("lararium");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

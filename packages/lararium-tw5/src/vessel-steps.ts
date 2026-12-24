@@ -24,7 +24,7 @@ import {
   type WikiRecipe,
   type WikiMountSpec,
 } from "@lararium/mesh/wiki-recipe";
-import { LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { type DocHandle, type AutomergeUrl } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -151,7 +151,7 @@ export function recipeRecordOf(
 /** Canonical disk-mirror DESIGNATION (system canon). A pool's held grant decides
  *  whether it actually mirrors (node holds a disk grant; browser's empty grant
  *  ignores). The per-wiki draft, working layer and own canon append at mount (slug-scoped). */
-const PRIMARY_MIRROR_BAGS: readonly string[] = [LARES_DOC_URI, LARARIUM_DOC_URI];
+const PRIMARY_MIRROR_BAGS: readonly string[] = [LARARIUM_DOC_URI];
 
 /**
  * buildWikiMountSpec — the reusable resolver: per-wiki inputs → a WikiMountSpec
@@ -165,7 +165,7 @@ const PRIMARY_MIRROR_BAGS: readonly string[] = [LARES_DOC_URI, LARARIUM_DOC_URI]
  * Resolve a wiki's three instance-slot docs through the daemon's resolver — the ONE call every
  * site makes (the host wiki mount, the island mount spec), so host and island bind one doc per slot.
  * personal + draft + working bind TOGETHER per recipe-fingerprint (Q11). The fingerprint covers
- * wikiDocId + libraryBags only (the lares and lararium bags excluded per Q4); the live wiki carries
+ * wikiDocId + libraryBags only (the lararium bag excluded per Q4); the live wiki carries
  * no libraryBags in its trace, so it keys on the wiki doc url alone.
  */
 export async function resolveSlotDocs(
@@ -206,7 +206,7 @@ export async function buildWikiMountSpec(
   };
   // Designate the wiki's OWN canon (@{slug}) for disk projection alongside the
   // primaries. The pool's self-canon grant authorizes a minted user wiki to
-  // bags/{slug}; for the system wikis (lares/lararium) the slug-bag already
+  // bags/{slug}; for the system wiki (lararium) the slug-bag already
   // sits in PRIMARY via a literal grant, so resolveDiskMirrors skips the dup.
   // The temp slot rides the designation too; its grant yields only for a slug the operator's consent entry names.
   const recipe: WikiRecipe = {

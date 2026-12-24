@@ -27,7 +27,7 @@ type Flushable = { flush: (b: string, u: string) => Promise<void>; _scheduleUnli
 function rig(file: () => CarrierFile | null): { projector: Flushable; root: string } {
   root = mkdtempSync(join(tmpdir(), "lar-ruled-siting-"));
   const projector = new LarDiskProjector({
-    mirrors: [{ bagId: "lares", mirrorRoot: root }],
+    mirrors: [{ bagId: "lararium", mirrorRoot: root }],
     carrierFileFn: async () => file(),
   }) as unknown as Flushable;
   return { projector, root };
@@ -36,7 +36,7 @@ function rig(file: () => CarrierFile | null): { projector: Flushable; root: stri
 describe("ruled siting — the projector sites where the FileSystemPaths rule says", () => {
   test("★ a ruled relPath wins over the address siting rule ★", async () => {
     const { projector, root } = rig(() => ({ ext: ".md", body: "# note", metaBody: "type: text/markdown\n", relPath: "notes/note.md" }));
-    await projector.flush("lares", URI);
+    await projector.flush("lararium", URI);
     expect(existsSync(join(root, "notes/note.md"))).toBe(true);
     expect(existsSync(join(root, "notes/note.md.meta"))).toBe(true);
     expect(existsSync(join(root, "ha.ka.ba/lares/parity/note.md"))).toBe(false);
@@ -44,17 +44,17 @@ describe("ruled siting — the projector sites where the FileSystemPaths rule sa
 
   test("no rule: the address siting rule sites the uri-path, as before", async () => {
     const { projector, root } = rig(() => ({ ext: ".md", body: "# note", metaBody: "type: text/markdown\n" }));
-    await projector.flush("lares", URI);
+    await projector.flush("lararium", URI);
     expect(readFileSync(join(root, "ha.ka.ba/lares/parity/note.md"), "utf8")).toBe("# note");
   });
 
   test("a rule that moves a carrier unlinks its previous files (cleanupTiddlerFiles)", async () => {
     let relPath: string | undefined = "a/note.md";
     const { projector, root } = rig(() => ({ ext: ".md", body: "# note", metaBody: "type: text/markdown\n", ...(relPath ? { relPath } : {}) }));
-    await projector.flush("lares", URI);
+    await projector.flush("lararium", URI);
     expect(existsSync(join(root, "a/note.md"))).toBe(true);
     relPath = "b/note.md";
-    await projector.flush("lares", URI);
+    await projector.flush("lararium", URI);
     expect(existsSync(join(root, "b/note.md"))).toBe(true);
     expect(existsSync(join(root, "a/note.md"))).toBe(false);
     expect(existsSync(join(root, "a/note.md.meta"))).toBe(false);
@@ -62,7 +62,7 @@ describe("ruled siting — the projector sites where the FileSystemPaths rule sa
 
   test("★ a delete unlinks at the REMEMBERED siting — the rule cannot be re-run for a gone tiddler ★", async () => {
     const { projector, root } = rig(() => ({ ext: ".md", body: "# note", metaBody: "type: text/markdown\n", relPath: "notes/note.md" }));
-    await projector.flush("lares", URI);
+    await projector.flush("lararium", URI);
     await projector._scheduleUnlinkByTitle(URI);
     expect(existsSync(join(root, "notes/note.md"))).toBe(false);
     expect(existsSync(join(root, "notes/note.md.meta"))).toBe(false);
@@ -72,11 +72,11 @@ describe("ruled siting — the projector sites where the FileSystemPaths rule sa
     const refusals: string[] = [];
     root = mkdtempSync(join(tmpdir(), "lar-ruled-siting-"));
     const projector = new LarDiskProjector({
-      mirrors: [{ bagId: "lares", mirrorRoot: root }],
+      mirrors: [{ bagId: "lararium", mirrorRoot: root }],
       carrierFileFn: async () => ({ ext: ".md", body: "# note", relPath: "../escape.md" }),
       onRefusal: (r) => refusals.push(r.reason),
     }) as unknown as Flushable;
-    await projector.flush("lares", URI);
+    await projector.flush("lararium", URI);
     expect(refusals).toHaveLength(1);
     expect(existsSync(join(root, "..", "escape.md"))).toBe(false);
   });

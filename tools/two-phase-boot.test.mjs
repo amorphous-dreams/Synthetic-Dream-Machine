@@ -170,7 +170,7 @@ test("a composition tears down off its floor and a fresh one stands on it", { ti
   const genesisDir = join(root, "genesis");
   const phases = [];
   const open = (extra) => node.openNodeHerm({
-    hostId: "two-phase", wikiId: "lares", storageDir, genesisDir, rootDir: root, wss, httpServer, dispatcher, catalogUrl: null,
+    hostId: "two-phase", wikiId: "lararium", storageDir, genesisDir, rootDir: root, wss, httpServer, dispatcher, catalogUrl: null,
     onPhase: (p) => phases.push(p), ...extra,
   });
   let floor = null;
@@ -287,7 +287,7 @@ test("a composition tears down off its floor and a fresh one stands on it", { ti
     process.env.LAR_ROOT = bare;
     const bareStorage = node.larDataDir();
     await assert.rejects(
-      node.openNodeHerm({ hostId: "two-phase", wikiId: "lares", storageDir: bareStorage, genesisDir: join(bare, "genesis"), rootDir: bare, wss, httpServer, dispatcher, catalogUrl: null }),
+      node.openNodeHerm({ hostId: "two-phase", wikiId: "lararium", storageDir: bareStorage, genesisDir: join(bare, "genesis"), rootDir: bare, wss, httpServer, dispatcher, catalogUrl: null }),
       /names no daemon doc/,
     );
     const again = await node.standNodeFloor(bareStorage);

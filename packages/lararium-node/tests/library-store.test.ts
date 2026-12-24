@@ -188,7 +188,7 @@ describe("a reference names a shelf, a body by pet-name, or a body by cid", () =
   });
 
   test("★ a TRAVERSING or foreign reference resolves to NULL — never to a path of its own ★", () => {
-    for (const bad of ["library:../escape", "library:a/../b", "library:a/b/c", "library:a/.hidden", "library:", "bags/lares", "/abs/path"]) {
+    for (const bad of ["library:../escape", "library:a/../b", "library:a/b/c", "library:a/.hidden", "library:", "bags/lararium", "/abs/path"]) {
       expect(resolveLibraryRef(bad), bad).toBeNull();
     }
   });

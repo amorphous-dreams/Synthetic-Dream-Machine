@@ -28,9 +28,9 @@ function floorDoc() {
 
 const tiddler = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } as LarTiddlerRecord["tiddler"] });
 
-/** One floor over `lares` tiddlers, its members rested in `cas`; answers its manifest CID. */
-function floorOver(cas: Map<string, Uint8Array>, lares: Record<string, LarTiddlerRecord>): string {
-  const cut = cutFloor({ bags: { lares, lararium: {} }, engine: "engine-digest", plugins: PLUGINS });
+/** One floor over `lararium` tiddlers, its members rested in `cas`; answers its manifest CID. */
+function floorOver(cas: Map<string, Uint8Array>, lararium: Record<string, LarTiddlerRecord>): string {
+  const cut = cutFloor({ bags: { lararium }, engine: "engine-digest", plugins: PLUGINS });
   const { mount, envelopes } = floorCutMembers(cut);
   for (const m of [...mount, ...envelopes]) cas.set(m.cid, m.bytes);
   return cut.manifestCid;

@@ -37,9 +37,9 @@ describe("the ground every vessel stands on", () => {
   });
 
   test("★ the live system bags are NOT ground — only a vessel the Kahu cabal admitted registers them (W26 slice 3) ★", () => {
-    // `lares` and `lararium` rest in the Kahu realm: a vessel outside the cabal holds neither document, so it registers
-    // neither bag and its caps over them never form. They stay VESSEL-ground in kind (the daemon's own key holds them).
-    for (const bag of [BAG_IDS.lares, BAG_IDS.lararium]) {
+    // `lararium` rests in the Kahu realm: a vessel outside the cabal holds no such document, so it registers
+    // no such bag and its caps over it never form. It stays VESSEL-ground in kind (the daemon's own key holds it).
+    for (const bag of [BAG_IDS.lararium]) {
       expect(deriveRegisterBags({ fleets: [] })).not.toContain(bag);
       expect(deriveRegisterBags({ fleets: [standingIn("g1")], wikiBags: WIKI })).not.toContain(bag);
       expect(deriveRegisterBags({ fleets: [], systemCanon: true })).toContain(bag);       // CONTROL
@@ -48,15 +48,15 @@ describe("the ground every vessel stands on", () => {
   });
 
   test("RED: a face outside the cabal that stands a house canon wiki registers that wiki's slots and never its canon bag", () => {
-    // The active wiki's own canon bag rides `wikiBags` (`wornFaceWikiBags`). Where that wiki composes house canon (`lares`), the
+    // The active wiki's own canon bag rides `wikiBags` (`wornFaceWikiBags`). Where that wiki composes house canon (`lararium`), the
     // bag's live document rests in the Kahu realm: a face the cabal never admitted that registered the bag id held a read cap
-    // by name over a document it holds no seat in, so `meme get --bag lares` read the live document where the floor answers.
-    const slots = ["lar:///ha.ka.ba/wikis/lares/working", "lar:///ha.ka.ba/wikis/lares/draft"];
-    const outside = deriveRegisterBags({ fleets: [standingIn("g1")], wikiBags: [BAG_IDS.lares, ...slots] });
-    expect(outside).not.toContain(BAG_IDS.lares);
+    // by name over a document it holds no seat in, so `meme get --bag lararium` read the live document where the floor answers.
+    const slots = ["lar:///ha.ka.ba/wikis/lararium/working", "lar:///ha.ka.ba/wikis/lararium/draft"];
+    const outside = deriveRegisterBags({ fleets: [standingIn("g1")], wikiBags: [BAG_IDS.lararium, ...slots] });
+    expect(outside).not.toContain(BAG_IDS.lararium);
     for (const slot of slots) expect(outside).toContain(slot);
     // CONTROLS: the admitted vessel registers it; a wiki whose canon carries no house canon registers its own bag as before.
-    expect(deriveRegisterBags({ fleets: [standingIn("g1")], wikiBags: [BAG_IDS.lares, ...slots], systemCanon: true })).toContain(BAG_IDS.lares);
+    expect(deriveRegisterBags({ fleets: [standingIn("g1")], wikiBags: [BAG_IDS.lararium, ...slots], systemCanon: true })).toContain(BAG_IDS.lararium);
     expect(deriveRegisterBags({ fleets: [standingIn("g1")], wikiBags: WIKI })).toEqual(expect.arrayContaining(WIKI));
   });
 
@@ -231,7 +231,7 @@ describe("a group registers its own four planes and never another face's, by the
 describe("the boot's register set carries every layer the worn face's catalog announces", () => {
   const entry = (title: string, meta: Record<string, unknown> = {}) => ({ tiddler: { title, text: "" }, meta: { authority: "t", ...meta } });
   const catalogOf = (...slugs: string[]) => ({ tiddlers: Object.fromEntries(slugs.map((slug) => [recipeUri("catalog", slug), entry(recipeUri("catalog", slug))])) }) as unknown as Parameters<typeof catalogFaceSlotBags>[0];
-  const SLOT = { wikiBagId: wikiBagUri("lares"), workingBagId: wikiSlotUri("lares", "working"), draftBagId: wikiSlotUri("lares", "draft") };
+  const SLOT = { wikiBagId: wikiBagUri("lararium"), workingBagId: wikiSlotUri("lararium", "working"), draftBagId: wikiSlotUri("lararium", "draft") };
   const layers = (slug: string) => [wikiSlotUri(slug, "personal"), wikiSlotUri(slug, "draft")];
 
   test("each wiki the catalog names by its recipe entry announces its personal layer and its draft; a working layer, the daemon wiki and a tombstoned entry announce none", () => {
@@ -247,20 +247,20 @@ describe("the boot's register set carries every layer the worn face's catalog an
   });
 
   test("the mount's own personal layer rides the lit face's set with no catalog entry and no naming; the floor registers none", () => {
-    expect(wornFaceWikiBags({ slot: SLOT, lit: true }).registered).toContain(wikiSlotUri("lares", "personal"));
-    expect(wornFaceWikiBags({ slot: SLOT, lit: true }).sealed).toContain(wikiSlotUri("lares", "personal"));
-    expect(wornFaceWikiBags({ slot: SLOT, lit: false }).registered).not.toContain(wikiSlotUri("lares", "personal"));
+    expect(wornFaceWikiBags({ slot: SLOT, lit: true }).registered).toContain(wikiSlotUri("lararium", "personal"));
+    expect(wornFaceWikiBags({ slot: SLOT, lit: true }).sealed).toContain(wikiSlotUri("lararium", "personal"));
+    expect(wornFaceWikiBags({ slot: SLOT, lit: false }).registered).not.toContain(wikiSlotUri("lararium", "personal"));
     expect(wornFaceWikiBags({ slot: SLOT, lit: false, announced: catalogFaceSlotBags(catalogOf("notes")) }).registered).toEqual([SLOT.wikiBagId, SLOT.workingBagId, SLOT.draftBagId]);
   });
 
   test("TWO FACES LIT: the worn face's set carries the layers its own catalog announces and none a sibling's catalog names; the sibling's own set carries no wiki's layer", () => {
     const wornCatalog = catalogOf("notes"), siblingCatalog = catalogOf("ledger");
     const worn = deriveRegisterBags({ fleets: [{ personaGroupId: "ab".repeat(16) }], wikiBags: wornFaceWikiBags({ slot: SLOT, lit: true, announced: catalogFaceSlotBags(wornCatalog) }).registered });
-    for (const bag of [...layers("lares"), ...layers("notes")]) expect(worn, bag).toContain(bag);
+    for (const bag of [...layers("lararium"), ...layers("notes")]) expect(worn, bag).toContain(bag);
     for (const bag of catalogFaceSlotBags(siblingCatalog)) expect(worn, bag).not.toContain(bag);
     // The sibling registers what a lit face owns beside the worn one (`joined-face-auth`): no user wiki's personal layer or draft.
     const sibling = deriveRegisterBags({ fleets: [], wikiBags: litFaceOwnBags("0a1b2c3d-0a1b-4a1b-8a1b-0a1b2c3d4e5f") });
     expect(sibling.filter(isFaceSlotBag)).toEqual([]);
-    for (const bag of [...layers("lares"), ...layers("notes"), ...layers("ledger")]) expect(sibling, bag).not.toContain(bag);
+    for (const bag of [...layers("lararium"), ...layers("notes"), ...layers("ledger")]) expect(sibling, bag).not.toContain(bag);
   });
 });

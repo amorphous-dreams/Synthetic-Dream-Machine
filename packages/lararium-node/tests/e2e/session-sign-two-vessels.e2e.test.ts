@@ -101,7 +101,7 @@ describe("the herm floor and the lifted vessel in one process", () => {
   let httpLift: Server, httpHerm: Server;
   let wssLift: WebSocketServer, wssHerm: WebSocketServer;
   let dispLift: ReturnType<typeof mountHttpFaceDispatcher>, dispHerm: ReturnType<typeof mountHttpFaceDispatcher>;
-  const openLift = () => withLarRoot(LIFT.root, () => openNodeVessel({ hostId: "lararium-node", wikiId: "lares", storageDir: storageOf(LIFT.root), genesisDir: genesisOf(LIFT.root), wss: wssLift, dispatcher: dispLift }));
+  const openLift = () => withLarRoot(LIFT.root, () => openNodeVessel({ hostId: "lararium-node", wikiId: "lararium", storageDir: storageOf(LIFT.root), genesisDir: genesisOf(LIFT.root), wss: wssLift, dispatcher: dispLift }));
 
   beforeAll(async () => {
     await withLarRoot(LIFT.root, () => direct(runInit)({ storageDir: storageOf(LIFT.root), genesisDir: genesisOf(LIFT.root), custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } }));
@@ -144,7 +144,7 @@ describe("the herm floor and the lifted vessel in one process", () => {
     const liftMark = seen.workers.length;
     const lift = await openLift();
     const hermMark = seen.workers.length;
-    const herm = await withLarRoot(HERM.root, () => openNodeHerm({ hostId: "lares-viales", wikiId: "lares", storageDir: storageOf(HERM.root), genesisDir: genesisOf(HERM.root), wss: wssHerm, httpServer: httpHerm, dispatcher: dispHerm }));
+    const herm = await withLarRoot(HERM.root, () => openNodeHerm({ hostId: "lares-viales", wikiId: "lararium", storageDir: storageOf(HERM.root), genesisDir: genesisOf(HERM.root), wss: wssHerm, httpServer: httpHerm, dispatcher: dispHerm }));
     try {
       const liftDaemon = daemonWorkerSince(liftMark), hermDaemon = daemonWorkerSince(hermMark);
       expect(liftDaemon).not.toBe(hermDaemon);

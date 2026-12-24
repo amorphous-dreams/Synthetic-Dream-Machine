@@ -13,8 +13,8 @@ const planes = (tiddlers: { catalog?: Record<string, LarTiddlerRecord>; floor?: 
 const accessor = (tiddlers: Record<string, LarTiddlerRecord>): CatalogAccessor =>
   ({ recordOf: async (t: string) => tiddlers[t] ?? null }) as unknown as CatalogAccessor;
 
-const OWN = recipeUri("catalog", "lares");
-const DEFAULT = recipeUri("floor", "lares");
+const OWN = recipeUri("catalog", "lararium");
+const DEFAULT = recipeUri("floor", "lararium");
 
 describe("the one recipe reader", () => {
   test("the plane order spells the vessel's own composition first", () => {
@@ -22,24 +22,24 @@ describe("the one recipe reader", () => {
   });
 
   test("both planes carry a record: the catalog's wins", () => {
-    const got = effectiveRecipe("lares", planes({ catalog: { [OWN]: rec(OWN, "own") }, floor: { [DEFAULT]: rec(DEFAULT, "default") } }));
+    const got = effectiveRecipe("lararium", planes({ catalog: { [OWN]: rec(OWN, "own") }, floor: { [DEFAULT]: rec(DEFAULT, "default") } }));
     expect(got?.plane).toBe("catalog");
     expect(got?.title).toBe(OWN);
     expect(got?.record.tiddler["bag-stack"]).toBe("own");
   });
 
   test("only the floor carries one: the floor's, named as such", () => {
-    const got = effectiveRecipe("lares", planes({ floor: { [DEFAULT]: rec(DEFAULT, "default") } }));
+    const got = effectiveRecipe("lararium", planes({ floor: { [DEFAULT]: rec(DEFAULT, "default") } }));
     expect(got?.plane).toBe("floor");
     expect(got?.title).toBe(DEFAULT);
   });
 
   test("neither carries one: nothing", () => {
-    expect(effectiveRecipe("lares", planes({}))).toBeNull();
+    expect(effectiveRecipe("lararium", planes({}))).toBeNull();
   });
 
   test("a tombstoned catalog record counts as nothing: the floor's stands", () => {
-    const got = effectiveRecipe("lares", planes({
+    const got = effectiveRecipe("lararium", planes({
       catalog: { [OWN]: rec(OWN, "own", { deleted: true }) },
       floor:  { [DEFAULT]: rec(DEFAULT, "default") },
     }));
@@ -47,10 +47,10 @@ describe("the one recipe reader", () => {
   });
 
   test("the accessor walk reads the same order, and skips an absent plane", async () => {
-    const both = await effectiveRecipeOf("lares", { catalog: accessor({ [OWN]: rec(OWN, "own") }), floor: accessor({ [DEFAULT]: rec(DEFAULT, "default") }) });
+    const both = await effectiveRecipeOf("lararium", { catalog: accessor({ [OWN]: rec(OWN, "own") }), floor: accessor({ [DEFAULT]: rec(DEFAULT, "default") }) });
     expect(both?.plane).toBe("catalog");
-    const onlyFloor = await effectiveRecipeOf("lares", { catalog: null, floor: accessor({ [DEFAULT]: rec(DEFAULT, "default") }) });
+    const onlyFloor = await effectiveRecipeOf("lararium", { catalog: null, floor: accessor({ [DEFAULT]: rec(DEFAULT, "default") }) });
     expect(onlyFloor?.plane).toBe("floor");
-    expect(await effectiveRecipeOf("lares", {})).toBeNull();
+    expect(await effectiveRecipeOf("lararium", {})).toBeNull();
   });
 });

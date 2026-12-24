@@ -265,7 +265,7 @@ def test_sectioned_cap_falls_back_whole_for_unnamed_files(tmp_path):
 
 _LIBRARY = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.dirname(os.path.abspath(__file__))))),
-    "bags", "@lares", "ha.ka.ba", "@lares", "library", "hawaii", "kumulipo")
+    "bags", "lararium", "ha.ka.ba", "lares", "library", "hawaii", "kumulipo")
 
 
 @pytest.mark.skipif(not os.path.isdir(_LIBRARY), reason="the kumulipo library rides elsewhere")

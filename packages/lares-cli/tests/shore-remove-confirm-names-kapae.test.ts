@@ -8,7 +8,7 @@
 import { describe, expect, test } from "vitest";
 import { confirmLine, removeRaisingOf } from "../src/commands/shore.js";
 
-const LOW = "lar:///ha.ka.ba/bags/lares";
+const LOW = "lar:///ha.ka.ba/bags/sdm";
 const OWN = "lar:///ha.ka.ba/bags/lararium";
 const A = "lar:///ha.ka.ba/lararium/tw5/active-wiki";
 const B = "lar:///ha.ka.ba/lararium/tw5/other";

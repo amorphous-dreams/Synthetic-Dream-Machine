@@ -263,7 +263,7 @@ describe("foreign-title projection — the CONTROLs", () => {
       ext: ".mem", body: "x", relPath: uri.includes("#") ? "placed/fragment.mem" : "placed/manifest.mem",
     }));
     await projector.flush("wiki", "lar:///ha.ka.ba/lares/parity/note#slot");
-    await projector.flush("wiki", "lar:///ha.ka.ba/bags/lares");
+    await projector.flush("wiki", "lar:///ha.ka.ba/bags/lararium");
     expect(readFileSync(join(root, "placed/fragment.mem"), "utf8")).toBe("x");
     expect(readFileSync(join(root, "placed/manifest.mem"), "utf8")).toBe("x");
   });

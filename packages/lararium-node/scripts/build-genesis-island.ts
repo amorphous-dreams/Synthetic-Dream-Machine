@@ -14,7 +14,7 @@
  *     CARRIES the floor: `carryGenesisFloor` reads the indexes and envelopes the checkout's tracked `genesis/` names, byte for byte, and
  *     re-stamps only the manifest's code fields (`engine`, `plugins`). A canon edit on develop moves no genesis byte.
  *   · THE RELEASE BAKE (`build:genesis-release`, a `main` release's cut) re-cuts the floor from canon as well: `cutGenesisFloor`
- *     reads the checkout's tracked carriers (`bags/lares` and `bags/lararium` always; every other holding but the public board
+ *     reads the checkout's tracked carriers (`bags/lararium` always; every other holding but the public board
  *     `crossroads`, and only where the bag's own `meta.mem` declares `cap-tier = "public"`).
  *
  * The LIVE house-canon documents stay outside both: they rest in the Kahu realm, a founding mints them, and no seed entry or

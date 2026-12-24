@@ -7,7 +7,7 @@ import { afterEach, describe, test, expect, vi } from "vitest";
 
 const ANSWER = {
   wikis: [
-    { slug: "lares", uri: "lar:///ha.ka.ba/wikis/lares", automergeUrl: "automerge:abc", kind: "system", composition: "own", defaultDiffers: true },
+    { slug: "lararium", uri: "lar:///ha.ka.ba/wikis/lararium", automergeUrl: "automerge:abc", kind: "system", composition: "own", defaultDiffers: true },
     { slug: "plain", uri: "lar:///ha.ka.ba/wikis/plain", automergeUrl: null, kind: "system", composition: "default", canon: "floor" },
     { slug: "mine",  uri: "lar:///ha.ka.ba/wikis/mine",  automergeUrl: "automerge:def", kind: "user" },
     { slug: "bare",  uri: "lar:///ha.ka.ba/wikis/bare",  automergeUrl: null, kind: "user" },
@@ -47,7 +47,7 @@ describe("lares wiki list", () => {
     const c = capture();
     expect(await cmdWikiList(parseArgs(["wiki", "json=false"]))).toBe(0);
     const text = c.out();
-    expect(text).toMatch(/lares[^\n]*composition: own[^\n]*default differs/);
+    expect(text).toMatch(/lararium[^\n]*composition: own[^\n]*default differs/);
     expect(text).toMatch(/plain[^\n]*composition: default/);
     const mine = text.split("\n").find((l) => l.includes("mine")) ?? "";
     expect(mine).not.toMatch(/composition/);

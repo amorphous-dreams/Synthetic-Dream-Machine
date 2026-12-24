@@ -32,7 +32,7 @@ const GRAMMAR: GrammarRules = {
     { name: "observe", dagRequired: false, roleRecommended: false, confidenceBounded: true },
   ],
   sigils: [
-    { name: "lares", kind: "metadata" },
+    { name: "lararium", kind: "metadata" },
     { name: "hud", kind: "metadata" },
     { name: "ward", kind: "metadata" },
     { name: "confidence", kind: "metadata" },

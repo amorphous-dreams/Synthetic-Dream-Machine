@@ -23,7 +23,7 @@ import type { TW5Engine } from "@lararium/tw5";
 const roots: string[] = [];
 afterEach(() => { for (const r of roots.splice(0)) rmSync(r, { recursive: true, force: true }); });
 
-const BAG = "lares";
+const BAG = "lararium";
 const URI = "lar:///ha.ka.ba/probe/settle-heads";
 const HEADS = ["a".repeat(64)];
 const body = (words: string): string => `title: ${URI}\n\n${words}\n`;

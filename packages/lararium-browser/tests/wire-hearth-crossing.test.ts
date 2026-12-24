@@ -7,7 +7,7 @@
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl, type DocumentId } from "@automerge/automerge-repo";
-import { LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { admittedJoineeIsland } from "@lararium/mesh/nexus-identity";
 import { crossroadsDocUrl } from "@lararium/mesh/deterministic-doc";
 import { BootHalted, admitNaming, bootOptions, observed, relayPeerArrives, resetObserved } from "./wire-vessel-rig.js";
@@ -38,7 +38,7 @@ const hearth = "cd".repeat(32);
 const foreign = "ef".repeat(32);
 const nexusOf = admittedJoineeIsland({ hearthGatePubKey: hearth, hearthIslandKind: "anchor", hearthIslandScope: hearth, ownVesselKey: "01".repeat(32) });
 const canonUrl = generateAutomergeUrl();
-const named = { [LARES_DOC_URI]: canonUrl, [LARARIUM_DOC_URI]: generateAutomergeUrl() };
+const named = { [LARARIUM_DOC_URI]: canonUrl };
 const docIdOf = (url: string) => interpretAsDocumentId(url as AutomergeUrl) as DocumentId;
 
 /** Boot an admit of `hearth` that dials `pin`, then ask the vessel's installed policy about one relay peer. */

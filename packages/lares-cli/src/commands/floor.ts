@@ -272,7 +272,7 @@ export function floorSettledLine(title: string, r: FloorSettle): string {
     : `floor status → WITHDRAWN: the hold on ${title} ended before a floor carried it`;
 }
 
-/** The settle door's words with the wiki its title names read off it: `lar://lares/…` follows that recipe's mount, a hostless title the daemon's. */
+/** The settle door's words with the wiki its title names read off it: `lar://lararium/…` follows that recipe's mount, a hostless title the daemon's. */
 export async function foldedSettle(options: Readonly<Record<string, unknown>>, bind: typeof boundParams = boundParams): Promise<Readonly<Record<string, unknown>>> {
   const title = options["title"];
   if (typeof title !== "string" || !/^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:/.test(title.trim())) return options;

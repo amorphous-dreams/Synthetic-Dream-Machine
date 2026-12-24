@@ -39,7 +39,7 @@ const SEED_APPROVER = hexToBytes("a1".repeat(32));
 const signWith = (seed: Uint8Array) => async (b: Uint8Array): Promise<string> => hex(await ed.signAsync(b, seed));
 const didOf = async (seed: Uint8Array): Promise<string> => hex(await ed.getPublicKeyAsync(seed));
 
-const DEST = "lar:///ha.ka.ba/bags/lares";
+const DEST = "lar:///ha.ka.ba/bags/lararium";
 const FROM = "lar:///ha.ka.ba/bags/working";
 /** The subject's OWN address — identical either side of the crossing. A residency move moves no byte of it. */
 const SUBJECT = "lar:///ha.ka.ba/lares/docs/pono/t-witness-promote";

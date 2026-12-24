@@ -129,7 +129,7 @@ function splitHash(s: string): [string, string | null] {
 /**
  * A BARE BEARING names an act: a root of three terms and nothing after it (`engine.record.reads`, `face.bundle.backs-up`), the
  * title an affordance carrier wears. It sites at its own root, a file at the
- * top of its holding bag (`bags/lares/engine.record.reads.mem`); a slot stays inside its root's file.
+ * top of its holding bag (`bags/lararium/engine.record.reads.mem`); a slot stays inside its root's file.
  */
 export const BARE_BEARING = /^[\w-]+\.[\w-]+\.[\w-]+$/;
 

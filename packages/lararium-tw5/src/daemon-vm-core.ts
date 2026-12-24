@@ -164,7 +164,7 @@ export interface DaemonVmCoreOptions {
   standing:         VesselUnavailable | null;
   /** One-recipe model for the daemon island. */
   recipe:          WikiRecipe;
-  /** Typed structural capabilities (engine doc, daemon bag, the lares bag, catalog registry access). */
+  /** Typed structural capabilities (engine doc, daemon bag, the lararium bag, catalog registry access). */
   grants:          IslandGrants;
   /** SHA-256 hex of the TW5 core blob. null = pre-CAS. */
   coreHash:        string | null;

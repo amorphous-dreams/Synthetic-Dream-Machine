@@ -82,9 +82,9 @@ test("the stock fallback reads as a gap only while the grammar bundle carrying t
 });
 
 test("RED: a pane that names the summon target or nothing fails the label; CONTROL: the vessel card's own word passes", () => {
-  assert.equal(labelReading("daemon", "lares").status, "bad");
-  assert.equal(labelReading(null, "lares").status, "bad");
-  assert.equal(labelReading("lares", "lares").status, "ok");
+  assert.equal(labelReading("daemon", "lararium").status, "bad");
+  assert.equal(labelReading(null, "lararium").status, "bad");
+  assert.equal(labelReading("lararium", "lararium").status, "ok");
 });
 
 test("unbakedSources reads the declaration's sources, and an absent file declares nothing", () => {

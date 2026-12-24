@@ -41,7 +41,7 @@ describe("working layer residency", () => {
    * HOUSE CANON TAKES NO STAND-IN (offering#/the-canon-offer, "One canon document"). A house canon bag's live document rests in
    * the Kahu realm; a vessel the realm names none to reads the bag's floor snapshot through `@floor`. So a mount of the `lares`
    * wiki with no realm document named mints no document, lays no canon layer and files no catalog entry: no registry entry can then
-   * answer a door for `bags/lares` beside the realm's standing document. Its slot bindings key on the bag's floor address, one
+   * answer a door for `bags/lararium` beside the realm's standing document. Its slot bindings key on the bag's floor address, one
    * name on every boot.
    */
   async function mountOf(slug: string) {
@@ -60,15 +60,15 @@ describe("working layer residency", () => {
     return { mount, composite, catalogHandle, keyedOn };
   }
 
-  test("the lares wiki mounted with no realm document files no catalog entry for bags/lares", async () => {
-    const lares = wikiBagUri("lares");
-    const first = await mountOf("lares");
+  test("the lares wiki mounted with no realm document files no catalog entry for bags/lararium", async () => {
+    const lares = wikiBagUri("lararium");
+    const first = await mountOf("lararium");
     expect(Object.keys(first.catalogHandle.doc()!.tiddlers)).not.toContain(lares);
     expect(first.composite.hasBag(lares)).toBe(false);          // no canon layer: the floor answers through @floor
     expect(first.mount.wikiHandle).toBeNull();
     // The bindings key on the bag's floor address, the same name on a second boot (a per-boot document would fork them).
     expect(first.keyedOn).toEqual([floorCanonAddress(lares)]);
-    expect((await mountOf("lares")).keyedOn).toEqual(first.keyedOn);
+    expect((await mountOf("lararium")).keyedOn).toEqual(first.keyedOn);
   });
 
   test("the herm and the lararium wiki key their layers apart, whichever canon the herm reads", async () => {

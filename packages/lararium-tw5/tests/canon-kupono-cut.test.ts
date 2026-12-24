@@ -24,9 +24,9 @@ import { readFileSync } from "node:fs";
 const LARES_TID = readFileSync(new URL("../tiddlers/sigil-lares.tid", import.meta.url).pathname, "utf8");
 const LARES_ACT = /^lar-pattern: (.+)$/m.exec(LARES_TID)?.[1] ?? "(?!)";
 
-const BAG = new URL("../../../bags/lares/ha.ka.ba/lares/", import.meta.url).pathname;
+const BAG = new URL("../../../bags/lararium/ha.ka.ba/lares/", import.meta.url).pathname;
 
-/** The law memes this entry owns, relative to the lares bag. */
+/** The law memes this entry owns, relative to the lararium bag. */
 const LAW_MEMES = [
   "api/pono/memetic-wikitext.mem",
   "api/pono/memetic-wikitext-framing.mem",

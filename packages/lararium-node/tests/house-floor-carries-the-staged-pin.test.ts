@@ -63,7 +63,7 @@ function place(bag: string, source: string): string {
 /** One house: a checkout, its floor dir, one runtime CAS (the vessel's `cidDir`), one daemon document. */
 function standHouse() {
   root = mkdtempSync(join(tmpdir(), "house-floor-"));
-  fixtureFiles = [place("lares", carrierOf("lar:///ha.ka.ba/lares/ref/RFC-2119", "A reference meme.")), place("lararium", carrierOf("lar:///ha.ka.ba/lararium/keyhive/event-store", "The keyhive's event store."))];
+  fixtureFiles = [place("lararium", carrierOf("lar:///ha.ka.ba/lares/ref/RFC-2119", "A reference meme.")), place("lararium", carrierOf("lar:///ha.ka.ba/lararium/keyhive/event-store", "The keyhive's event store."))];
   forgetCarrierFiles(root);
   const floorDir = join(root, "house", "cache", "floor");
   const cas = new Map<string, Uint8Array>([[OFFER1.cid, OFFER1.bytes], [OFFER2.cid, OFFER2.bytes], [G1.sha256, G1.bytes], [G2.sha256, G2.bytes]]);
@@ -75,7 +75,7 @@ function standHouse() {
   };
   // GENESIS: the founding floor is the checkout cut over the genesis code; the seed's floor moves the engine and the plugins.
   const genesis = cut(GENESIS_CODE, null).manifestCid;
-  const seedManifest: FloorManifest = { format: FLOOR_MANIFEST_FORMAT, engine: "f".repeat(64), plugins: OFFER2.cid, records: { lares: "c".repeat(64), lararium: "d".repeat(64) } };
+  const seedManifest: FloorManifest = { format: FLOOR_MANIFEST_FORMAT, engine: "f".repeat(64), plugins: OFFER2.cid, records: { lararium: "d".repeat(64) } };
   const seedBytes = floorManifestBytes(seedManifest);
   const seedFloor = sha256HexBytesSync(seedBytes);
   cas.set(seedFloor, seedBytes);

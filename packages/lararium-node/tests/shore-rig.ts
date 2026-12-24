@@ -40,7 +40,7 @@ import type { CaptureOutcome, MovedFile } from "../src/disk-projector/entries.js
 import { SyncedTree } from "../src/synced-tree.js";
 import { layersBeneathOf, removeInOwnLayer } from "../src/shore-remove-door.js";
 
-/** `bags/lares` is system canon: the suite stands as a Kahu hand (a counted admission AND a sentinel membership). */
+/** `bags/lararium` is system canon: the suite stands as a Kahu hand (a counted admission AND a sentinel membership). */
 const KAHU = await kahuHand();
 
 const REPO = new URL("../../..", import.meta.url).pathname;
@@ -50,10 +50,10 @@ export const coreBlobSkip: false | string = existsSync(CORE)
   : `TW5 core blob absent at ${CORE} — run: pnpm --filter @lararium/tw5 build:tw5-vendor`;
 
 /** The one bag the rig mirrors. */
-export const RIG_BAG = bagUri("lares");
+export const RIG_BAG = bagUri("lararium");
 
 /** The tracked directory whose carriers the rig copies in as its corpus (read only). */
-const CORPUS_DIR = "bags/lares/ha.ka.ba/lares/api/pono";
+const CORPUS_DIR = "bags/lararium/ha.ka.ba/lares/api/pono";
 
 const allowCap = async (_a: CapabilityAccess, _b: string): Promise<CapabilityVerifyResult> => ({ ok: true });
 
@@ -92,7 +92,7 @@ export class ShoreRig {
 
   private constructor(readonly engine: TW5Engine, count: number) {
     this.scratch = mkdtempSync(path.join(tmpdir(), "lar-shore-rig-"));
-    this.bagDir = path.join(this.scratch, "bags", "lares");
+    this.bagDir = path.join(this.scratch, "bags", "lararium");
     const src = path.join(REPO, CORPUS_DIR);
     const files = readdirSync(src).filter((f) => f.endsWith(".mem"))
       .sort((a, b) => statSync(path.join(src, a)).size - statSync(path.join(src, b)).size || a.localeCompare(b))

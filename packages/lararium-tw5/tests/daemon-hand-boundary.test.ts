@@ -115,7 +115,7 @@ describe.skipIf(wikiSkip)(`a hand in the daemon surface lands on the island boun
   }, 60_000);
 
   test("CONTROL: a pool wiki island lands the same hand on the same signal", async () => {
-    const r = await rig("lares", () => makeWikiBehavior({}));
+    const r = await rig("lararium", () => makeWikiBehavior({}));
     await r.hand();
     expect(gated(r.adaptor)).toEqual([]);
     expect(held(r.working)).toContain(HAND);
@@ -138,7 +138,7 @@ describe.skipIf(wikiSkip)(`a hand in the daemon surface lands on the island boun
     },
   });
 
-  for (const slug of ["daemon", "lares"]) {
+  for (const slug of ["daemon", "lararium"]) {
     test(`RED: a save the control event itself carries lands on that event, with no second act (${slug})`, async () => {
       let owner: IslandCap | null = null;
       const r = await rig(slug, () => composeIsland([hasHandBoundary(), { name: "owner", onSignal: (type, raw, ctx) => owner!.onSignal!(type, raw, ctx) }]));

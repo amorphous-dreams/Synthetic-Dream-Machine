@@ -1,0 +1,121 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///engine.floor.pins`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "read, accept or seed the vessel's pin on its floor"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///engine.floor.pins"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "engine.floor.pins"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! engine.floor.pins ~ the vessel's floor pin, one per Nexus
+
+`lares vessel floor status|accept [<release>]|seed` reads and moves the vessel's floor pin. `status` names the pin, the newest release, fast-forward and fork (`grain=canon|seed|shadow|lag|all`); `accept` walks prior from the pin, refusing a non-descendant or an unsettled fork, a hand's act; `seed [genesis=<dir>]` reads the seed a genesis offers (`image=<digest>` prints the pūlama frame). A seed the image offers needs no hand: the image's boot follows it once as a local floor, and that boot's par settles it. `nexus=<aid>` names the Nexus, `porch=<origin>` the porch read. `status title=<title> file=<carrier>` (or `cid=<envelope-cid>`) holds at the settle door until the house's canon source has followed a checkout write: `recipe=`'s floor mount (the daemon's where unnamed) names a floor whose record index carries that record, and the answer names that floor; the mount's change event or the caller's leaving ends the hold, never a clock.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ status · accept · settle
+
+```memetic-wikitext
+<<has entity=`example` name=`status` params=`step/status ~ read the pin`>>
+<<has entity=`example` name=`accept` params=`step/accept ~ fast-forward to the sole newest`>>
+<<has entity=`example` name=`settle` params=`step/status title=lar:///ha.ka.ba/lares/api/a-note file=bags/lararium/ha.ka.ba/lares/api/a-note.mem ~ hold until the floor carries the written record`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ step · release · grain · title · file · cid · recipe · genesis · image · nexus · porch
+
+```memetic-wikitext
+<<has entity=`arg` name=`step` params=`takes/word needs/required seat/1 as/<status|accept|seed> ~ status, accept or seed`>>
+<<has entity=`arg` name=`release` params=`takes/cid seat/2 as/<release> ~ accept: the release to walk to`>>
+<<has entity=`arg` name=`grain` params=`takes/word ~ status: canon, seed, shadow, lag or all`>>
+<<has entity=`arg` name=`title` params=`takes/title ~ status: the record the settle door holds for; its address names the wiki whose floor mount the hold follows, the daemon's where it names none`>>
+<<has entity=`arg` name=`file` params=`takes/path ~ status: the carrier whose record bytes the floor must carry`>>
+<<has entity=`arg` name=`cid` params=`takes/cid ~ status: the record's envelope CID, in place of file`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug rides/inside ~ status: the wiki as the address fold hands it to the settle door; a caller speaks the address`>>
+<<has entity=`arg` name=`genesis` params=`takes/dir ~ seed: the genesis dir`>>
+<<has entity=`arg` name=`image` params=`takes/digest ~ seed: print the pūlama frame for this image`>>
+<<has entity=`arg` name=`nexus` params=`takes/aid ~ the Nexus whose floor`>>
+<<has entity=`arg` name=`porch` params=`takes/origin ~ the porch origin read`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ hand
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`hand` params=`who/seat-or-hand ~ status and seed open to a seat; accept refuses floor-needs-hand`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ usage · floor-not-descendant · floor-fork-unsettled · floor-needs-hand · floor-settle-unheld · floor-settle-withdrawn
+
+```memetic-wikitext
+<<has entity=`refusal` name=`usage` params=`cure/[[engine.floor.pins step/status]] ~ name status, accept or seed`>>
+<<has entity=`refusal` name=`floor-not-descendant` params=`~ the release descends from no pin`>>
+<<has entity=`refusal` name=`floor-fork-unsettled` params=`~ two heads stand; both named`>>
+<<has entity=`refusal` name=`floor-needs-hand` params=`~ a seat reads the floor and never accepts`>>
+<<has entity=`refusal` name=`floor-settle-unheld` params=`~ no standing vessel holds a floor document for the settle door to follow`>>
+<<has entity=`refusal` name=`floor-settle-withdrawn` params=`~ the caller left before a floor carried the record`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ status · settled · accepted
+
+```memetic-wikitext
+<<has entity=`band` name=`status` params=`exit/0 ~ the pin, the founding record, the seed and the drift`>>
+<<has entity=`band` name=`settled` params=`exit/0 ~ the floor that carries the record`>>
+<<has entity=`band` name=`accepted` params=`exit/0 ~ the pin moved; each live wiki raises reboot-pending`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares vessel floor
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vessel floor]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · vessel-door
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FpWqlHEWnjo4jpAxVt0SNtCFW96N_sEG5PcW3xPs7tE`>>
+
+<<^ code=`&#x0004;` to=`?`>>

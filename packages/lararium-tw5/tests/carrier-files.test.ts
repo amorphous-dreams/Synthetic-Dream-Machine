@@ -137,7 +137,7 @@ describe("carrierFiles — the corpus, from the declarations that make it", () =
   test("CONTROL — a real bags carrier rides in", () => {
     // The sensorium fixtures come from a live writer in the kupono frame, so they ride in as carriers.
     expect(found).toContain("packages/lararium-sensorium/scripts/fixtures/placebo-kumulipo/kumulipo-beckwith.mem");
-    expect(found).toContain("bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
+    expect(found).toContain("bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem");
   });
 
   test("no frozen-specimen path rides in", () => {

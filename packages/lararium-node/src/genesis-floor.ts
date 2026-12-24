@@ -1,6 +1,6 @@
 /**
  * The floor holds one record index per PUBLIC house-canon bag (`houseCanonSlugs` over the checkout's tracked `bags/<slug>` dirs: the
- * system canon `lares` and `lararium` always; every other holding but the Nexus's public board `crossroads`, and only where the
+ * system canon `lararium` always; every other holding but the Nexus's public board `crossroads`, and only where the
  * bag's own `meta.mem` declares `cap-tier = "public"`, `floorCarriesTier`), each cut from the tracked carriers alone, history-free
  * and read-only under every recipe, every record's envelope resting by its CID. A bag declared under `public` (the referee's `contract` bag) never rides the public floor. Non-carrier `.md`, `.md.meta` and `.txt` files
  * stay outside it. The bake reads the checkout it builds from (`repoRoot`), never a house root.

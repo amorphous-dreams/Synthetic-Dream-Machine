@@ -20,13 +20,13 @@ let root = "";
 afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); root = ""; } });
 const freshTree = (): SyncedTree => { root = mkdtempSync(join(tmpdir(), "ingest-pages-")); return new SyncedTree(join(root, "tree")); };
 
-const BAG = "lar:///ha.ka.ba/bags/lares";
+const BAG = "lar:///ha.ka.ba/bags/lararium";
 /** A carrier shaped like the lares holding's average: 18 KB and six ahu slots. */
 const record = (i: number, extra: Partial<ScanEntry> = {}): ScanEntry => ({
-  file: `/bags/lares/c${i}.mem`, uri: `lar:///ha.ka.ba/lares/c${String(i).padStart(3, "0")}`,
+  file: `/bags/lararium/c${i}.mem`, uri: `lar:///ha.ka.ba/lares/c${String(i).padStart(3, "0")}`,
   text: "<<~ ahu slot=`#/s`>>\n".repeat(6) + "x".repeat(18_000), diskHash: `sha256:${i}`, syncedHash: null, status: "new", ext: ".mem", ...extra,
 });
-const opts = (candidates: ScanEntry[], more: Partial<SubmitIngestOpts> = {}): SubmitIngestOpts => ({ source: "/bags/lares", toBag: BAG, candidates, did: "did:key:test", ...more });
+const opts = (candidates: ScanEntry[], more: Partial<SubmitIngestOpts> = {}): SubmitIngestOpts => ({ source: "/bags/lararium", toBag: BAG, candidates, did: "did:key:test", ...more });
 
 /** A stub island: lands every carrier it receives, unless `answer` says otherwise; records each wave. */
 function island(answer?: (wave: SubmitIngestOpts, n: number) => IngestSubmitResult | Error | null) {

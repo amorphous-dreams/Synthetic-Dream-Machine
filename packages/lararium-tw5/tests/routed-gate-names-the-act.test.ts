@@ -21,13 +21,13 @@ function recording(): { verifier: CapabilityVerifier; acts: string[] } {
 describe("the routed gate names the act it clears (work/edit-not-publish)", () => {
   test("RED: a wiki-act's inner verb reaches the act-named ask, never the envelope's name", async () => {
     const { verifier, acts } = recording();
-    await gateRoutedVerb(verb("wiki-act", { wiki: "lares", verb: "DROP", args: { bag: BAG_IDS.lares } }), verifier, "did:key:h1", true);
-    expect(acts).toEqual([`DROP ${BAG_IDS.lares}`]);
+    await gateRoutedVerb(verb("wiki-act", { wiki: "lararium", verb: "DROP", args: { bag: BAG_IDS.lararium } }), verifier, "did:key:h1", true);
+    expect(acts).toEqual([`DROP ${BAG_IDS.lararium}`]);
   });
 
   test("RED: a flat verb's own house canon bag meets the act-named ask by its act", async () => {
     const { verifier, acts } = recording();
-    await gateRoutedVerb(verb("DROP", { bag: BAG_IDS.lares }), verifier, "did:key:h1", true);
-    expect(acts).toEqual([`DROP ${BAG_IDS.lares}`]);
+    await gateRoutedVerb(verb("DROP", { bag: BAG_IDS.lararium }), verifier, "did:key:h1", true);
+    expect(acts).toEqual([`DROP ${BAG_IDS.lararium}`]);
   });
 });

@@ -18,8 +18,8 @@ describe("a face's home preference", () => {
   });
 
   test("the lit face's record selects its wiki at light; no record stands on the boot's own floor ask", () => {
-    expect(selectHomeWikiSlug("lares", { tiddler: { title: HOME_WIKI_TITLE, text: "[[probe-book]]" } })).toEqual({ slug: "probe-book", source: "home-preference" });
-    expect(selectHomeWikiSlug("lares", null)).toEqual({ slug: "lares", source: "boot-arg" });
+    expect(selectHomeWikiSlug("lararium", { tiddler: { title: HOME_WIKI_TITLE, text: "[[probe-book]]" } })).toEqual({ slug: "probe-book", source: "home-preference" });
+    expect(selectHomeWikiSlug("lararium", null)).toEqual({ slug: "lararium", source: "boot-arg" });
   });
 
   test("a record in the daemon wiki's working layer answers through the composite, and no active-wiki marker reads", async () => {

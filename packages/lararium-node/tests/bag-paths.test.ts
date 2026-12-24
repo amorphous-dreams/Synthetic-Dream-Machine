@@ -49,7 +49,7 @@ describe("the projection pre-check — what the founding rite reads before it tr
   const fixtureCanon = (): string => {
     const dir = mkdtempSync(join(tmpdir(), "bag-paths-canon-"));
     made.push(dir);
-    for (const slug of ["lares", "lararium"]) mkdirSync(join(dir, "bags", slug), { recursive: true });
+    for (const slug of ["lararium", "sdm"]) mkdirSync(join(dir, "bags", slug), { recursive: true });
     return join(dir, "bags");
   };
 
@@ -70,9 +70,9 @@ describe("the projection pre-check — what the founding rite reads before it tr
   test("CONTROL: a sourced slug lands under the canon parent, its wiki beside the canon source", () => {
     const canonBags = fixtureCanon();
     const roots = projectionRoots({ projectionRoot: "/state", canonBags });
-    expect(roots.sourcedSlugs()).toContain("lares");
-    expect(roots.bagRoot("lares")).toBe(join(canonBags, "lares"));
-    expect(roots.sourcedRoots("wikis")["lares"]).toBe(join(dirname(canonBags), "wikis"));
+    expect(roots.sourcedSlugs()).toContain("lararium");
+    expect(roots.bagRoot("lararium")).toBe(join(canonBags, "lararium"));
+    expect(roots.sourcedRoots("wikis")["lararium"]).toBe(join(dirname(canonBags), "wikis"));
     expect(roots.sourcedRoots("wikis")["daemon"]).toBeUndefined();
   });
 });

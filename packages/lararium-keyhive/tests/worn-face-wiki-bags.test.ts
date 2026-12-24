@@ -21,7 +21,7 @@ import { deriveRegisterBags, wornFaceWikiBags } from "@lararium/mesh/register-ba
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { ownChainStanding } from "../src/index.js";
 
-const USER_SLOT = { wikiBagId: "wikis/lares", workingBagId: wikiSlotUri("lares", "working"), draftBagId: wikiSlotUri("lares", "draft") };
+const USER_SLOT = { wikiBagId: "wikis/lararium", workingBagId: wikiSlotUri("lararium", "working"), draftBagId: wikiSlotUri("lararium", "draft") };
 const DAEMON_SLOTS = [wikiSlotUri("daemon", "working"), wikiSlotUri("daemon", "draft")];
 const GROUP = "4e1f0c2a9b7d43e8a6c5b1d2e3f4a5b6";
 const chain = { scope: { faceKey: "ab".repeat(32), nexus: "cd".repeat(32) }, vesselFaceKey: "ef".repeat(32) };

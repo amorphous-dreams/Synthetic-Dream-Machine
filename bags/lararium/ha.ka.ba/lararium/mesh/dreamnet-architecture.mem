@@ -149,7 +149,7 @@ The outermost reach. ''≥2 nexuses.'' No central server, no authority vessel. T
 
 Some nexuses carry degraded connections (network partition, protocol fork). Some evolve oppositional constitutions — different charter values, different grant policies. The protocol stays legible across these boundaries because the ''grammar'' (not the data) stays shared.
 
-The corpus-kahu hold ''kahu'' at this layer — a k-of-n quorum seated from the Amorphous Dreams Cabal, curator of the protocol corpus (`lararium`, `lares`, genesis artifact). The grammar lives and drifts by use; the corpus-kahu lift lived constructions into the corpus bags as lexicographers, and nothing ratifies a lift. Vessels enforce their own founding proofs. No live command crosses the DreamNet layer from the corpus-kahu to any operator. (See <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu`>>.)
+The corpus-kahu hold ''kahu'' at this layer — a k-of-n quorum seated from the Amorphous Dreams Cabal, curator of the protocol corpus (`lararium`, genesis artifact). The grammar lives and drifts by use; the corpus-kahu lift lived constructions into the corpus bags as lexicographers, and nothing ratifies a lift. Vessels enforce their own founding proofs. No live command crosses the DreamNet layer from the corpus-kahu to any operator. (See <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu`>>.)
 
 ''The engine cadence runs per Nexus, and devices move by adoption.'' A Nexus admits a rolling window of engine epochs; a cadence threshold seated apart from its kahu quorum — a self-governing lineage held by those who bear the reboot cost (operators whose places run the engine) — offers the next engine and advances the window. ''Each device moves only by its own adoption'' — a reboot onto the offered engine — and carrying never counts toward the cadence (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu#/contract`>>, the seated engine-update authority at <<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/engine-watch`>>).
 
@@ -504,7 +504,7 @@ Each rung names what an actor may do to a specific Keyhive bag doc. //Which bag/
 | SOCIAL | cabalGroup | cabal member | cabal infrastructure bags | read |
 | INFRA | relay floor | any lararium | //(sealed stream — no read)// | forward only |
 | INFRA | nexusGroup | nexus-contracted vessel | nexus shared bags | sync or read |
-| — | DreamNet corpus | Kahu (Cabal) | `lararium`, `lares`, genesis | admin |
+| — | DreamNet corpus | Kahu (Cabal) | `lararium`, genesis | admin |
 
 <<~/ahu>>
 
@@ -556,7 +556,7 @@ A vessel that imports a bag from a foreign cabalGroup parses its memes, verifies
 
 ''Carriage, never a registry.'' Every one of these publication surfaces passes the registry filter's mechanical test (#/golden-principles) because the subject ''announces it, peers replicate it causally, and readers read it as-of-last-sync'' — never compiled ABOUT subjects. The crossroads Handle-book "passes as self-announced cards only; a compiled index over the cards — however helpful its face — is the rejected registry" (`registry-filter.mem` #/the-test).
 
-''The return lane'' — CLOSED (`383301b4f`): a proposal written under a member's own nym replaced their counted registration, the fold dropped it, and a cached DENIED verdict never re-read after a co-sign refolded the plane. The fix fires `onRefold → reverdict` (`hearths.mem` #/crossings, "the return lane"). ''Still OWED'' behind it: the announce filter reads a peer's crossroads replica //as-of-last-sync//, and no vector yet walks a verdict against a replica that has NOT synced (`hearths.mem` #/owed-forward, re-derive: `grep -n "read/as-of-last-sync" bags/lares/ha.ka.ba/lares/docs/pono/offering.mem`).
+''The return lane'' — CLOSED (`383301b4f`): a proposal written under a member's own nym replaced their counted registration, the fold dropped it, and a cached DENIED verdict never re-read after a co-sign refolded the plane. The fix fires `onRefold → reverdict` (`hearths.mem` #/crossings, "the return lane"). ''Still OWED'' behind it: the announce filter reads a peer's crossroads replica //as-of-last-sync//, and no vector yet walks a verdict against a replica that has NOT synced (`hearths.mem` #/owed-forward, re-derive: `grep -n "read/as-of-last-sync" bags/lararium/ha.ka.ba/lares/docs/pono/offering.mem`).
 
 ''Access ≠ load.'' Watching crossroads-plane or catalog-plane is an ACCESS capability, never a mounted layer (`crossroads.mem` #/constraints) — the same discipline the Nexus-keying spine and the carriage door both keep: reading that something exists never mounts it, and mounting never widens what it exists to reach.
 
@@ -732,6 +732,6 @@ The carriage-client fetch item stays OWED (measured 2026-10-22). The vessel-side
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FPR-KEewUZY6o_QBFtv_hxLtIK57fEeAdqs1vnRQdTQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rQoPZVgtJVOtKhda2LVxXLW-yaa3rSlmx4WoMu3egDM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

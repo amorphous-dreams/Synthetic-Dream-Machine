@@ -33,13 +33,13 @@ const ENGINE = "e".repeat(64);
 /** The base floor cut whole: every member (indexes and envelopes too) rests in BASE_CAS. */
 const BASE_CAS = new Map<string, Uint8Array>();
 const BASE_CUT = restFloor(BASE_CAS, { engine: ENGINE, plugins: OFFER1.cid, bags: {
-  lares: { "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "lares" } } },
+  ledger: { "lar:///t/ledger": { tiddler: { title: "lar:///t/ledger", text: "ledger" } } },
   lararium: { "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: "lararium" } } },
 } });
 const manifestOf = (m: FloorManifest) => { const bytes = floorManifestBytes(m); return { m, bytes, cid: sha256HexBytesSync(bytes) }; };
 const BASE = manifestOf(BASE_CUT.manifest);
 /** The seed's own floor: a newer offering, its own record indexes (never carried), the same engine. */
-const SEED = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER2.cid, records: { lares: "c".repeat(64), lararium: "d".repeat(64) } });
+const SEED = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: ENGINE, plugins: OFFER2.cid, records: { ledger: "c".repeat(64), lararium: "d".repeat(64) } });
 const SEED_ENGINE_MOVED = manifestOf({ ...SEED.m, engine: "f".repeat(64) });
 /** A later image's seed: a third offering over the same engine. */
 const SEED_NEXT = manifestOf({ ...SEED.m, plugins: OFFER3.cid });

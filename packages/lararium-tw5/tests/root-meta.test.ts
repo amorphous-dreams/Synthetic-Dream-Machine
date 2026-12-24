@@ -60,8 +60,8 @@ describe("metaFenceAt — the bare locator, no STX routing", () => {
 
 describe("metaValueRaw — a parser-free quoted read", () => {
   test("reads a quoted top-level value out of a raw body", () => {
-    expect(metaValueRaw('harvest-to = "lar:///ha.ka.ba/bags/lares"', "harvest-to")).toBe(
-      "lar:///ha.ka.ba/bags/lares",
+    expect(metaValueRaw('harvest-to = "lar:///ha.ka.ba/bags/lararium"', "harvest-to")).toBe(
+      "lar:///ha.ka.ba/bags/lararium",
     );
   });
   test("answers null where the key is absent", () => {

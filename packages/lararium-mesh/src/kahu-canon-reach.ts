@@ -3,7 +3,7 @@
  * write door calls before it writes.
  *
  * The ruling (`lar:///ha.ka.ba/lares/docs/stable-founding-road` #/rulings, one owner per registry): only each
- * Nexus's Kahu cabal writes the `lares` and `lararium` bags live, and the house canon widens that to every disk-sourced
+ * Nexus's Kahu cabal writes the `lararium` bag live, and the house canon widens that to every disk-sourced
  * holding (`houseCanonSlugs`). A hand reaches house canon when
  * `kahuCabalCanonAccess` holds for the group that holds the Kahu realm: a counted seat-quorum admission AND a
  * sentinel membership, read apart. This module is that predicate's production caller. Every door that can land
@@ -46,7 +46,7 @@ export const SEAT_CANON_REACH_REASON = "seat-canon-reach" as const;
  * `lararium`) belongs to the set on every vessel, a checkout or none, and the Nexus's public board (`crossroads`, a floor
  * entry every face reads) never joins it.
  */
-export const SYSTEM_CANON_SLUGS: readonly string[] = ["lares", "lararium"];
+export const SYSTEM_CANON_SLUGS: readonly string[] = ["lararium"];
 /** The holdings a checkout carries that stay the Nexus's public board, never house canon. */
 export const PUBLIC_BOARD_SLUGS: readonly string[] = ["crossroads"];
 
@@ -67,7 +67,7 @@ const BAG_PREFIX = bagUri("");
 /**
  * THE SEATED SET. A vessel seats its house canon ONCE at boot, off its own disk-sourced holdings (`seatHouseCanon`); every
  * door that asks `isHouseCanonBag` reads the seat. A process that seats nothing (a browser vessel, which reads no checkout;
- * a unit test) holds the system canon alone, so the seat only ever WIDENS the set past `lares` and `lararium`.
+ * a unit test) holds the system canon alone, so the seat only ever WIDENS the set past `lararium`.
  */
 let SEATED: ReadonlySet<string> = new Set(houseCanonSlugs());
 

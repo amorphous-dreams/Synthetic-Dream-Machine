@@ -138,12 +138,12 @@ describe("a brokered port before its hello", () => {
     const port = mintedTo(owner)!.port!;
     const heard: Array<{ t: string; callId?: string; ok?: boolean; error?: unknown }> = [];
     port.onmessage = (e: MessageEvent) => { heard.push(e.data); };
-    port.postMessage({ t: "read:mirror-inputs", callId: "c-fenced", surface: "lares" });
+    port.postMessage({ t: "read:mirror-inputs", callId: "c-fenced", surface: "lararium" });
     await until("the fenced reply", () => heard.some((m) => m.t === "reply" && m.callId === "c-fenced"));
     const reply = heard.find((m) => m.t === "reply" && m.callId === "c-fenced")!;
     expect(reply.ok, "a port before its hello reads nothing").toBe(false);
     expect(JSON.stringify(reply.error)).toContain("session-unadmitted");
-    const ownReply = await owner.call({ t: "read:mirror-inputs", surface: "lares" });
+    const ownReply = await owner.call({ t: "read:mirror-inputs", surface: "lararium" });
     expect(JSON.stringify(ownReply), "CONTROL: the admitted owner is never refused unadmitted").not.toContain("session-unadmitted");
   }, SLOW);
 });

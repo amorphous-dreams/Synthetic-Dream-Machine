@@ -2,7 +2,7 @@
  * hearth-canon — what an admitted leaf takes from ITS OWN HEARTH beyond the public boards.
  *
  * A leaf that a hearth admitted wears that hearth's face, and the wiki it opens there reads the hearth's
- * base canon: the `lares` and `lararium` documents. The carried admit NAMES those documents by url
+ * base canon: the `lararium` document. The carried admit NAMES that document by url
  * (`hearthCanonDocs`), the way it names the persona plane and the hearth's door: a pointer per relation,
  * carried by the act that makes the relation. The cross-operator gate federates the public boards alone, so
  * without the names a carrier the hearth holds never reaches the page.
@@ -10,7 +10,7 @@
  * The widening rides the gate, deny-by-default:
  *   - it stands only for a crossing to the hearth whose admit this vessel carries (`isOwnHearthCrossing`):
  *     the pinned gate key equals the key the admit named, and the vessel holds the signed device edge;
- *   - it opens exactly the documents the admit names, and only under the canon titles;
+ *   - it opens exactly the document the admit names, and only under the canon title;
  *   - the oracle plane stays behind the gate with every other private plane (the daemon bag, the catalog,
  *     the slot documents). Every vessel holds the oracle under ONE derived document id, and a hearth boots
  *     from its own copy; a leaf that synced it would merge its writes into the registry its hearth reads.
@@ -23,12 +23,9 @@
  */
 import { interpretAsDocumentId, isValidAutomergeUrl, type AutomergeUrl, type DocumentId, type PeerId } from "@lararium/mesh/automerge-repo";
 import { DeterministicFederationGate, type FederationGate } from "@lararium/mesh/federation-gate";
-import { LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
-
-/** The canon titles an admit may name: the bags a leaf's wiki reads from its hearth. */
-export const HEARTH_CANON_TITLES: readonly string[] = [LARES_DOC_URI, LARARIUM_DOC_URI];
 
 /** The canon documents an admit names: canon title → document url. */
 export type HearthCanonDocs = Readonly<Record<string, string>>;
@@ -47,31 +44,25 @@ export function isOwnHearthCrossing(at: {
 }
 
 /**
- * What a carried admit's `hearthCanonDocs` may name, read as DATA: the canon titles alone, each with a
+ * What a carried admit's `hearthCanonDocs` may name, read as DATA: the canon title alone, with a
  * well-formed document url. Any other title, a torn url or a non-string falls out, so a carriage names
- * neither a private plane nor a key of the leaf's catalog beyond the two canon pointers.
+ * neither a private plane nor a key of the leaf's catalog beyond the canon pointer.
  *
  * A CANON TITLE NEVER NAMES A SYSTEM PLANE. The carried fields ride the unsigned part of the admit, so a url
  * whose document id DERIVES (the oracle genesis document, and every board the Nexus boards gate federates
- * for `nexusPubkey`) falls out; the refusal set comes from those derivations, never from a listed id. One url
- * under both titles names two documents as one, so both fall out. A dropped entry mounts no canon.
+ * for `nexusPubkey`) falls out; the refusal set comes from those derivations, never from a listed id. A
+ * dropped entry mounts no canon.
  */
 export function admittedCanonDocs(carried: unknown, nexusPubkey?: string): HearthCanonDocs {
-  const named: Record<string, string> = {};
-  if (!carried || typeof carried !== "object") return named;
+  if (!carried || typeof carried !== "object") return {};
   const floorId = interpretAsDocumentId(floorGenesisDocUrl());
   const boards = nexusPubkey ? new DeterministicFederationGate(nexusPubkey) : null;
   const reserved = (url: string): boolean => {
     const docId = interpretAsDocumentId(url as AutomergeUrl);
     return docId === floorId || (boards?.mayFederate(docId as DocumentId) ?? false);
   };
-  for (const title of HEARTH_CANON_TITLES) {
-    const url = (carried as Record<string, unknown>)[title];
-    if (typeof url === "string" && isValidAutomergeUrl(url) && !reserved(url)) named[title] = url;
-  }
-  const urls = Object.values(named).map((u) => interpretAsDocumentId(u as AutomergeUrl));
-  if (new Set(urls).size !== urls.length) return {};
-  return named;
+  const url = (carried as Record<string, unknown>)[LARARIUM_DOC_URI];
+  return typeof url === "string" && isValidAutomergeUrl(url) && !reserved(url) ? { [LARARIUM_DOC_URI]: url } : {};
 }
 
 /** The named canon documents, by document id. */
@@ -199,7 +190,7 @@ export function provenHearthDaemon(projection: { readonly hearthDaemons?: Readon
 /**
  * Seat the admitted canon on this vessel's own catalog: each named title points at the document the
  * admit named, through mesh's `nameInCatalog` (the door the node vessel names its catalog through). The keel and
- * every island resolve `lares` and `lararium` off that catalog, so the leaf's wiki mounts the hearth's canon.
+ * every island resolve `lararium` off that catalog, so the leaf's wiki mounts the hearth's canon.
  * A replica that already names a pointer takes no write for it.
  */
 export function seatHearthCanon(registry: Parameters<typeof nameInCatalog>[0], named: HearthCanonDocs): void {

@@ -74,11 +74,11 @@ const diff = (...paths) => paths.join("\0") + (paths.length ? "\0" : "");
 
 test("RED: a push to develop or main reads its change against the push's own `before` (the parent of a one-commit push)", () => {
   for (const branch of ["develop", "main"]) {
-    const canon = plantedGit({ fetch: "", [`diff --no-renames --name-only -z ${BEFORE} ${SHA}`]: diff("bags/lares/x.mem", "README.md") });
+    const canon = plantedGit({ fetch: "", [`diff --no-renames --name-only -z ${BEFORE} ${SHA}`]: diff("bags/lararium/x.mem", "README.md") });
     const r = pushScope({ event: "push", ref: `refs/heads/${branch}`, before: BEFORE, sha: SHA }, canon.git);
     assert.equal(r.canon, true, `${branch}: ${r.why}`);
     assert.equal(r.base, BEFORE);
-    const mixed = plantedGit({ fetch: "", diff: diff("bags/lares/x.mem", "tools/x.mjs") });
+    const mixed = plantedGit({ fetch: "", diff: diff("bags/lararium/x.mem", "tools/x.mjs") });
     assert.equal(pushScope({ event: "push", ref: `refs/heads/${branch}`, before: BEFORE, sha: SHA }, mixed.git).canon, false, `${branch}: a mixed push reads as code`);
   }
 });
@@ -115,8 +115,8 @@ test("RED: every other event reads as code without a git call, and a git fault o
 });
 
 test("RED: the matcher reads GitHub globs; CONTROL: code paths stay un-ignored", () => {
-  for (const p of ["bags/lares/ha.ka.ba/x.mem", "bags/a.mem", "README.md", "docs/deep/n.md", "wikis/w/working/t.tid", "CHANGELOG.md"]) assert.equal(isIgnoredPath(p), true, p);
-  for (const p of ["tools/talos-land.mjs", "packages/a/src/x.ts", "bags/lares/x.json", "bags/x.mem.ts", "wikis", "a/CHANGELOG.md.bak"]) assert.equal(isIgnoredPath(p), false, p);
+  for (const p of ["bags/lararium/ha.ka.ba/x.mem", "bags/a.mem", "README.md", "docs/deep/n.md", "wikis/w/working/t.tid", "CHANGELOG.md"]) assert.equal(isIgnoredPath(p), true, p);
+  for (const p of ["tools/talos-land.mjs", "packages/a/src/x.ts", "bags/lararium/x.json", "bags/x.mem.ts", "wikis", "a/CHANGELOG.md.bak"]) assert.equal(isIgnoredPath(p), false, p);
   assert.equal(onlyIgnoredPaths(["a.md", "bags/q.mem"]), true);
   assert.equal(onlyIgnoredPaths(["a.md", "tools/x.mjs"]), false);
   assert.equal(onlyIgnoredPaths([]), false, "an empty change reads nothing ignored");
@@ -156,7 +156,7 @@ test("RED: a mesh diff selects mesh and every in-repo package that depends on it
 });
 
 test("RED: a workflow edit, a tools/ edit, the root package.json or lockfile, and an unmapped path select the full battery", () => {
-  for (const p of [".github/workflows/ci.yml", "tools/ci-cells.mjs", "package.json", "pnpm-lock.yaml", "bags/lares/x.json", "mempalace", "packages/tree-sitter-memetic-wikitext/grammar.js"]) {
+  for (const p of [".github/workflows/ci.yml", "tools/ci-cells.mjs", "package.json", "pnpm-lock.yaml", "bags/lararium/x.json", "mempalace", "packages/tree-sitter-memetic-wikitext/grammar.js"]) {
     const s = lanePush(["packages/lares-cli/src/x.ts", p]);
     assert.equal(s.packages, "all", `${p}: ${s.why}`);
     assert.deepEqual(s.cells, ALL_CELLS, p);
@@ -165,10 +165,10 @@ test("RED: a workflow edit, a tools/ edit, the root package.json or lockfile, an
 });
 
 test("RED: canon beside code on a lane runs the code's cells and the witness cells; canon alone keeps the doorstep", () => {
-  const mixed = lanePush(["packages/lares-cli/src/x.ts", "bags/lares/ha.ka.ba/x.mem"]);
+  const mixed = lanePush(["packages/lares-cli/src/x.ts", "bags/lararium/ha.ka.ba/x.mem"]);
   assert.deepEqual(mixed.packages, ["@lares/cli"]);
   assert.equal(mixed.witnesses, true, "canon moved: the witnesses that read it run");
-  const canon = lanePush(["bags/lares/ha.ka.ba/x.mem", "README.md"]);
+  const canon = lanePush(["bags/lararium/ha.ka.ba/x.mem", "README.md"]);
   assert.equal(canon.canon, true);
   assert.deepEqual([canon.packages, canon.cells, canon.witnesses], ["none", [], false]);
 });
@@ -217,7 +217,7 @@ test("RED: CI alone rebuilds the grammar wasm and fails when it differs from the
 test("RED: a push to a gated branch is no lane: the scope answers canon from the diff and the full battery for code, and the ask reads canon alone", () => {
   const code = lanePush(["packages/lares-cli/src/x.ts"], "refs/heads/gate-proof/ask-one");
   assert.deepEqual([code.canon, code.packages, code.witnesses], [false, "all", true], "a gated push narrowed to a lane's cells: the dispatched run owes the whole battery");
-  const canon = lanePush(["bags/lares/ha.ka.ba/x.mem", "README.md"], "refs/heads/gate-proof/ask-one");
+  const canon = lanePush(["bags/lararium/ha.ka.ba/x.mem", "README.md"], "refs/heads/gate-proof/ask-one");
   assert.equal(canon.canon, true, "a canon-only gated push reads as code: it would ask for a full run");
   // The aside answer rides the scope job's `outputs:` off the event and the ref alone, never off the diff.
   const ci = workflow("ci.yml");

@@ -4,7 +4,7 @@
  *
  * Promotion is CARRIER-grain (operator ruling 2026-06-18): a MOVE of a carrier
  * root carries its whole group (root + #fragment + /path), so a meme publishes
- * entire and never orphans a fragment. Here the lares wiki's working layer → the lares bag (both
+ * entire and never orphans a fragment. Here the lararium wiki's working layer → the lararium bag (both
  * disk-mirrored, both in the one wiki's stack) IS the working→canon crossing. The lararium bag stacks under the
  * herm/hearth wiki alone (floor.split), so it stands no lares-wiki shore.
  *
@@ -25,14 +25,14 @@ import { OUTCOME_URI_PREFIX } from "../../packages/lararium-mesh/src/verb-tiddle
 
 /** The boot seed, by its house address: the harness finds its carrier through the house's canon walk. */
 const BOOT_MEME = "lar:///ha.ka.ba/lares/api/noosphere-boot";
-// A CARRIER THE FLOOR NEVER HELD: its whole family lands live in the lares bag, so the MOVE carries every member.
+// A CARRIER THE FLOOR NEVER HELD: its whole family lands live in the lararium bag, so the MOVE carries every member.
 const BOOT_URI  = "lar:///ha.ka.ba/lares/api/publish-probe";
-const WORKING_LARES = "lar:///ha.ka.ba/wikis/lares/working";
-const LARES_URI = "lar:///ha.ka.ba/bags/lares";
+const WORKING_LARES = "lar:///ha.ka.ba/wikis/lararium/working";
+const LARES_URI = "lar:///ha.ka.ba/bags/lararium";
 const REL = "ha.ka.ba/lares/api/publish-probe.mem";
 
-/** The lares wiki's working layer mirrors in its realm (`realms/<realm pet name>/wikis/<slug>`). */
-const WORKING_MIRROR = "realms/lares/wikis/lares";
+/** The lararium wiki's working layer mirrors in its realm (`realms/<realm pet name>/wikis/<slug>`). */
+const WORKING_MIRROR = "realms/lares/wikis/lararium";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let lar: LarInstance;
@@ -81,12 +81,12 @@ describe.skipIf(!stagedTarget)("promotion publish-diff — the cap-gated carrier
     expect(Number(data?.["moved"])).toBeGreaterThan(1);             // the WHOLE carrier group, not one title
   }, 60_000);
 
-  test("P2 — the disk publish-diff: the whole carrier moves the working mirror → bags/lares", async () => {
+  test("P2 — the disk publish-diff: the whole carrier moves the working mirror → bags/lararium", async () => {
     const { gained, lost } = await awaitPublishDiff(
-      join(lar.root, "bags/lares",    REL),
+      join(lar.root, "bags/lararium",    REL),
       join(lar.root, WORKING_MIRROR,  REL),
     );
-    expect(gained, "the carrier did not publish under bags/lares").toBe(true);
+    expect(gained, "the carrier did not publish under bags/lararium").toBe(true);
     expect(lost,   "the carrier still sits in the working mirror").toBe(true);
   }, 90_000);
 });

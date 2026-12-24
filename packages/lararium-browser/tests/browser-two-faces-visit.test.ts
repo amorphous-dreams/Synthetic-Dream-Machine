@@ -32,7 +32,7 @@ import { BootHalted } from "./wire-vessel-rig.js";
 const WALK = 540_000;
 const PATH = "lar:///two.faces.visit/b-alone";
 const ADDRESS = "lar://birch@/two.faces.visit/b-alone";
-const NAMED = "lar://lares/two.faces.visit/b-named";
+const NAMED = "lar://lararium/two.faces.visit/b-named";
 const NAMED_ADDRESS = "lar://birch@lares/two.faces.visit/b-named";
 const TEXT = `held by face B alone ${crypto.randomUUID()}`;
 
@@ -88,7 +88,7 @@ beforeAll(async () => {
   await petnames.set(B.ordinal, "birch");
   const genesisSeed = JSON.parse(new TextDecoder().decode(await fromDisk("seed.json")));
   const boot = (face: string) => openBrowserVessel({
-    idbName, face, wikiId: "lares", genesisSeed, genesisCasBaseUrl: GENESIS_BASE, askWardRoute: fixtureWardDialog,
+    idbName, face, wikiId: "lararium", genesisSeed, genesisCasBaseUrl: GENESIS_BASE, askWardRoute: fixtureWardDialog,
     daemonWorkerUrl: new URL("./fixtures/two-faces-daemon.worker.ts", import.meta.url),
     workerScriptUrl: new URL("./fixtures/two-faces-wiki.worker.ts", import.meta.url),
   } as unknown as BrowserVesselOptions);

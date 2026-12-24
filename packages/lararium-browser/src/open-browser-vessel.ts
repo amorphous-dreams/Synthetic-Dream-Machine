@@ -1787,7 +1787,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // recipe. The projection round-trip relays CLICKS only (never text input), so
     // recipe-add rides click-to-add candidates rather than a typed URI.
     const inRecipe = new Set(recipe);
-    const availableBags = [BAG_IDS.lares, BAG_IDS.lararium, BAG_IDS.crossroads]
+    const availableBags = [BAG_IDS.lararium, BAG_IDS.crossroads]
       .filter((b) => !inRecipe.has(b));
     void daemon.placeVerb({ origin: "channel",
       verb: "switcher-state",
@@ -2877,7 +2877,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const pinFace = social.personaBagId ? personaSiblingBagIds(social.personaBagId) : null;
         void residency.holdLit(BROWSER_WIKI_HOLDER, [
           BAG_IDS.catalog, BAG_IDS.floor,
-          ...(assembly.laresHandle ? [BAG_IDS.lares] : []),
           ...(pinFace ? [pinFace.identities, pinFace.circles, pinFace.sessions, pinFace.intents] : []),
           DAEMON_BAG_ID,
         ]);

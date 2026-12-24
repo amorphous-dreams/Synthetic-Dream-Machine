@@ -19,7 +19,7 @@ Cares for without owning. Honored for responsibility, not for power.
 In the DreamNet protocol layer, ''kahu'' names ONE role at TWO scales.
 
 * ''DreamNet scale — the corpus-kahu.'' A k-of-n quorum seated from the Amorphous Dreams Cabal
-  curates the living grammar and holds kahu over the corpus bags (`lararium`, `lares`, the genesis
+  curates the living grammar and holds kahu over the corpus bags (`lararium`, the genesis
   artifact). The Cabal names the community; the kahu seat names the keys and the threshold it seats.
 * ''Nexus scale — the kahu quorum.'' Each Nexus seats its own k-of-n kahu quorum, which
   holds ''admit, kapae and seal'' for that Nexus and nothing beyond it (#/nexus-scale).
@@ -47,8 +47,7 @@ vessel's own founding ceremony. No living authority tells a vessel what to do. T
 
 The corpus bags hold the written record of DreamNet's grammar:
 
-* `lararium` — the engine and protocol package definitions
-* `lares` — the API grammar and canonical meme vocabulary
+* `lararium` — the engine and protocol package definitions, the API grammar and the canonical meme vocabulary
 * genesis artifact — the founding CRDT document that bootstraps every vessel
 
 These bags do not contain user content, operator wikis, or social state. They carry
@@ -554,7 +553,7 @@ realm grant stands in for no check. The shore hands the island the charter's ros
 (`kahu-reach-source.ts`). A vessel that composes no source reads as a stranger and refuses a house-canon bag. A READ and a
 copy OUT of canon ask nothing.
 
-''THE LIVE HOUSE-CANON DOCUMENTS REST IN THE REALM.'' The house canon holds `lares` and `lararium` on every vessel and
+''THE LIVE HOUSE-CANON DOCUMENTS REST IN THE REALM.'' The house canon holds `lararium` on every vessel and
 every other disk-sourced holding but the public board `crossroads` (`houseCanonSlugs`). The founding mints one document
 per house-canon bag and registers each as a realm bag of the hearth's realm, sealed by persona zero's per-Nexus key as the steward (`kahu-realm.ts`,
 `landKahuRealm`; tier `contract`, kept by that one name). A document's id derives from the steward's own seed, a MAC under persona zero's per-Nexus seed over the Nexus and the bag (`kahuBagDocUrl`), so no peer can pre-seed the canon a founding adopts and a founding retried under that leaf registers the same document. A reader never recomputes it: the Kahu canon counts only registrations sealed by exactly that steward, the hearth keeps each registration it sealed and the kept copy stands first where it verifies, and the steward's seals over two documents for one bag stand none. What stays owed (roadmap item `P26`): a member's synced change counts only under Kahu reach, the steward's succession across a leaf reissue and a paper restore, and a whole-record conflict resolution verb. A vessel NAMES them at boot only where the board carries a
@@ -620,7 +619,7 @@ These two live in separate registers:
 
 An operator may hold `cap=admin` on their own cabalGroup's infrastructure bags. That
 does not make them kahu of DreamNet. Corpus-kahu attaches to the //corpus// specifically —
-`lararium`, `lares`, and the genesis artifact — and a Nexus's kahu seat attaches to that
+`lararium` and the genesis artifact — and a Nexus's kahu seat attaches to that
 Nexus's seal lineage alone.
 
 <<~/ahu>>
@@ -633,7 +632,7 @@ The corpus-kahu hold kahu over DreamNet's protocol corpus. The Amorphous Dreams 
 community they come from; the kahu seat names a key-set and a threshold, never the Cabal's people. In
 practice this means:
 
-* They hold `cap=admin` on the `lararium` and `lares` Keyhive bag docs.
+* They hold `cap=admin` on the `lararium` Keyhive bag doc.
 * Curated lifts (new sigil tiddlers, new protocol invariants, new ABILITY_LADDER rungs)
   land in the corpus bags as a record of use, never as dispatch.
 * No vessel obeys a live command from the corpus-kahu. Vessels enforce their own founding
@@ -685,8 +684,8 @@ The Keyhive gates prove vessel identity and cabal affiliation; neither encodes k
   cabal's shared canon (`boot-daemon-keyhive.ts`). For the Kahu cabal `kahuCabalCanonAccess` decides it (#/cabal-admission), and every write door into house canon calls it.
 
 Gate C checks cabal MEMBERSHIP, never the quorum's seats. Who holds kahu over the corpus bags
-rides a separate claim, encoded in the Keyhive docs for `lararium` and `lares`. The genesis
-founding ceremony initializes those docs with the corpus-kahu's seated keys and threshold —
+rides a separate claim, encoded in the Keyhive doc for `lararium`. The genesis
+founding ceremony initializes that doc with the corpus-kahu's seated keys and threshold —
 keys, never a membership list — and needs no subsequent runtime authority transfer.
 
 <<~/ahu>>
@@ -708,6 +707,6 @@ keys, never a membership list — and needs no subsequent runtime authority tran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qAnjtzXxIqbzt3GeMMlRUDj0ZnVW5WsLft-XJYqjEPs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DZSLEcXqL0zTko97jSc56JDl3cUbBodkyfjszIEZUoc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
