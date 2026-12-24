@@ -104,7 +104,8 @@ export interface CallReader {
 }
 
 /** The carrier that shaped an answer: its title, the bag that answered it, its base. */
-export interface CallReceipt { readonly carrier: string; readonly bag: string; readonly base: string }
+/** Where a call's carrier rested. `silent` names the wiki that did not answer, where the pack it last handed spoke for it. */
+export interface CallReceipt { readonly carrier: string; readonly bag: string; readonly base: string; readonly silent?: string }
 
 /** A call resolved and bound: the address, the carrier the stack seats, the surface, and the params in neutral names. */
 export interface CallPlan {
@@ -1054,7 +1055,7 @@ export function stampAnswer(answer: Record<string, unknown>, address: string, re
   // its has line still takes the band.
   const named = typeof answer["carrier"] === "object" && answer["carrier"] !== null;
   const band = bandOf(answer);
-  const stamps = named ? [] : [param("carrier", receipt.carrier), param("bag", receipt.bag), param("base", receipt.base)];
+  const stamps = named ? [] : [param("carrier", receipt.carrier), param("bag", receipt.bag), param("base", receipt.base), ...(receipt.silent === undefined ? [] : [param("silent", receipt.silent)])];
   const has = typeof answer["has"] === "string" ? answer["has"] : null;
   const seated = seat === "registry" || (has !== null && hasParam(has, "seat")) ? [] : [param("seat", seat)];
   const tokens = has !== null && hasBand(has) ? [...stamps, ...seated] : [...stamps, param("band", band), ...seated];

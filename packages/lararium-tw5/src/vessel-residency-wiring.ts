@@ -300,6 +300,12 @@ export function makeVesselResidency(
     //    until the cap wants a place and it stands idle longest.
     daemon.onGrantedVerb(async (verb, signal) => {
       const slug = verb.grant.wiki;
+      // AN ASKER THAT HOLDS THE CARRIERS NEVER WAITS ON A WAKE: the wiki wakes for the next ask, and this one refuses by the pool's own
+      // state, so the pack held answers (`kept-packs`).
+      if (verb.verb === "wiki-carriers" && verb.args["as"] !== undefined && !pool.has(slug)) {
+        void wikiActivation.ensureActive(slug, "read").catch(() => {});
+        throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb.verb}: the wiki "${slug}" does not stand yet`);
+      }
       inside.set(slug, (inside.get(slug) ?? 0) + 1);
       try {
         const wake = async (): Promise<void> => {
