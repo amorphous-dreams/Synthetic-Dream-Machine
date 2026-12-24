@@ -655,3 +655,10 @@ export const LARES_LARARIUM_FORGE_PLUGIN_URI = `${HOUSE_PLUGINS_PREFIX}lares/lar
  * own document, `floor/slot/herm/working`), granted by the vessel under every face and under none, never gated on a realm seat.
  */
 export const HERM_WIKI_SLUG = "herm";
+
+/**
+ * THE CROSSROADS WIKI (`herm:lar://crossroads/`): the Nexus's one public page book, which every hand on the vessel reads and writes. The
+ * PLACE holds its working layer as it holds the herm's, and that layer reads the document the Nexus key derives (`crossroadsDocUrl`),
+ * so every vessel of one Nexus opens the same pages.
+ */
+export const CROSSROADS_WIKI_SLUG = "crossroads";

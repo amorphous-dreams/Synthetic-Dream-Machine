@@ -159,6 +159,17 @@
         "authority": "genesis"
       }
     },
+    "lar:///ha.ka.ba/bags/floor/recipes/crossroads": {
+      "tiddler": {
+        "title": "lar:///ha.ka.ba/bags/floor/recipes/crossroads",
+        "label": "crossroads",
+        "bag-stack": "lar:///ha.ka.ba/bags/floor lar:///ha.ka.ba/bags/lararium",
+        "writable-bag": "lar:///ha.ka.ba/wikis/crossroads/working"
+      },
+      "meta": {
+        "authority": "genesis"
+      }
+    },
     "lar:///ha.ka.ba/bags/floor/blobs/themes/tiddlywiki/snowwhite": {
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/blobs/themes/tiddlywiki/snowwhite",

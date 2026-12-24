@@ -21,6 +21,7 @@ import { RECORD_SLOT, ORACLE_AFFORDANCE, ORACLE_CARRIER, kaheaTarget, recordSlot
 import { libraryIndexTitle, renderShelfTable } from "@lararium/mesh/library-tier";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
+import { makeTiddlerGetReactor } from "../src/tiddler-verbs.js";
 import { bookedAsker, makeDieDraw, makeOracleCastReactor, type PackedConsult } from "../src/oracle-cast-verb.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -119,7 +120,9 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
     const consult = { packed: opts.packed ?? seated({}) };
-    const wikis = { of: async (slug: string) => (slug === "library" ? { tw5: library, composite: libraryComposite } : null) };
+    // THE LIBRARY ANSWERS AT HOME: its own island's get serves every shelf, and this island stands no engine of it.
+    const atHome = makeTiddlerGetReactor({ composite, tw5: engine, wikis: { of: async (slug: string) => (slug === "library" ? { tw5: library, composite: libraryComposite } : null) } });
+    const wikis = { of: async (slug: string) => { if (slug === "library") throw new Error("a second library engine composed here"); return null; }, get: atHome };
     return { engine, library, bodies, reseat, draw: makeDieDraw({ composite, tw5: engine, wikis, resolveByCid }, consult), cast: makeOracleCastReactor({ composite, tw5: engine, wikis, resolveByCid }, consult), ctx: ctxOf(composite) };
   }
 

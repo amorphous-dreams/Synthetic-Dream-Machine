@@ -19,7 +19,7 @@
  */
 
 import { daemonDiskMirrors } from "./bag-paths.js";
-import { daemonBagsDir, loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
+import { loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
 import { parseAutomergeUrl } from "@lararium/mesh/automerge-repo";
 import { type Repo, type AutomergeUrl, type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -202,10 +202,10 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
     ...(daemonAuth ? { daemonAuth } : {}),
     ...(rest ? { rest } : {}),
     // The daemon VM's mirrors, one list (`daemonDiskMirrors`): the worn face's root `<root>/faces/<pet name>/` (its daemon
-    // working top under `wikis/daemon/`, its daemon canon under `bags/daemon/`, its kahua stage under `bags/kahua/`), crossroads back to its canon
-    // source where one stands; the daemon document holds none. The pet name names the folder (it carries
+    // working top under `wikis/daemon/`, its daemon canon under `bags/daemon/`, its kahua stage under `bags/kahua/`); the
+    // daemon document holds none. The pet name names the folder (it carries
     // across a re-found), the verified founding relation the bags; no daemon mount projects no private layer.
-    ...(projectionRoot ? { diskMirrors: daemonDiskMirrors({ projectionRoot, canonBags: daemonBagsDir(), face: faceRelation && faceSegment ? { relation: faceRelation, segment: faceSegment } : null, canon: canonBag !== undefined, temp: tempMirror }) } : {}),
+    ...(projectionRoot ? { diskMirrors: daemonDiskMirrors({ projectionRoot, face: faceRelation && faceSegment ? { relation: faceRelation, segment: faceSegment } : null, canon: canonBag !== undefined, temp: tempMirror }) } : {}),
     // THE PLACE'S FLOOR ACCEPT for the daemon recipe at the home charter, read by the host before the open (`vesselFloorCid`): the
     // daemon island mounts the accepted floor, so every face's meme reads over `bag=<house canon>` answer the released canon from
     // its next composition on. None names genesis, and the island reads its genesis seed's floor.
