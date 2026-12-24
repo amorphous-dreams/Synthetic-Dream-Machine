@@ -17,33 +17,40 @@ async function hook(name: string): Promise<any> { // eslint-disable-line @typesc
   throw new Error(`${name} stands in no plugin beside this build`);
 }
 
-/** One hearing in one wiki, through the house's `ewer-pour` door: `{ heard, pending }`, or null where no house answers or it refused. */
-async function ewerPour({ recipe, key, params, count }: { recipe: string | null; key: string; params: Record<string, string>; count: boolean }): Promise<Record<string, unknown> | null> {
+/** One hearing in one wiki, through the house's `ewer-pour` door: `{ heard, pending }`, or `{ deaf }`, the reason, where no house answers or it refused. */
+async function ewerPour({ recipe, key, params, count }: { recipe: string | null; key: string; params: Record<string, string>; count: boolean }): Promise<Record<string, unknown>> {
   // The door loads at the first hearing, never while the seat still owes its client a greeting.
   const { houseAsk, seatHouseAsk } = await import("./house-door.js");
   const ask = await houseAsk();
-  if (ask === null) return null;
+  if (ask === null) return { deaf: "no house answers at this seat's door" };
   try {
     const outcome = readVerbOutcome(await ask("ewer-pour", { ...(recipe === null ? {} : { recipe }), key, params, ...(count ? { count: true } : {}) }));
-    return outcome.ok ? (outcome.output as Record<string, unknown>) : null;
-  } catch {
+    if (outcome.ok) return outcome.output as Record<string, unknown>;
+    // A door opened to an earlier standing of the house may refuse where a fresh one hears: the next ask knocks again.
+    seatHouseAsk(null);
+    return { deaf: outcome.error };
+  } catch (why) {
     // A house that went (a restart): the next ask knocks again, and the marks it left still stand in the wiki.
     seatHouseAsk(null);
-    return null;
+    return { deaf: why instanceof Error ? why.message : String(why) };
   }
 }
 
 /** Stand the seat for the body that spawned this process; null where no house root stands named. */
 export async function standSeatEwer(env: NodeJS.ProcessEnv = process.env): Promise<{ pour(call: unknown): Promise<string | null>; close(): void } | null> {
-  const [{ summonedOf, saidOf }, { hookHouseRoot, surfaceText }, seats] = await Promise.all([hook("lares-hear-core.mjs"), hook("lares-house-root.mjs"), hook("lares-ewer-seat.mjs")]);
+  const [{ summonedOf, saidOf }, { hookHouseRoot, surfaceText }, seats, { deafLine }] = await Promise.all(["lares-hear-core.mjs", "lares-house-root.mjs", "lares-ewer-seat.mjs", "lares-hear-hook.mjs"].map(hook));
   const root = hookHouseRoot(env, surfaceText(env));
   if (root === null) return null;
-  const hear = (at: unknown, asked: { event: string; said?: string }) => seats.hearOf(at, ewerPour, asked);
+  const hear = seats.hearing(ewerPour) as (at: unknown, asked: { event: string; said?: string }) => Promise<{ block: string | null; deaf: string | null }>;
   const seat = seats.standSeat(seats.seatPath(root, hostname(), process.ppid), hear);
   const at = summonedOf(env);
   return {
     // The call's own words (its arguments) keep its own ah from echoing back, as the hook's `said` does.
-    pour: async (call) => (at === null ? null : (await hear(at, { event: "PostToolUse", said: saidOf({ tool_input: call }) })).block),
+    pour: async (call) => {
+      if (at === null) return null;
+      const { block, deaf } = await hear(at, { event: "PostToolUse", said: saidOf({ tool_input: call }) });
+      return [block, deaf === null ? null : deafLine(at, deaf)].filter((w) => w !== null).join("\n") || null;
+    },
     close: () => seat.close(),
   };
 }
