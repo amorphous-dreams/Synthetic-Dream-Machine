@@ -108,24 +108,10 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     }
   });
 
-  test("the TW5 docs library answers a face that reaches no other wiki and holds no read cap: its card leads with a has line, and its tags list the operators", async () => {
+  test("the TW5 docs stand as no wiki: an ask at either old slug composes nothing, as at any slug no recipe names", async () => {
     const w = sharedWiki({ recipe: false, standing: [], canon: false, writeSlot: null });
-    const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
-    const manual = await shippedManualBag(TW5_DOCS_BAG);
-    const opts = { composite: null as never, tw5: null as never, wikis: engines, floorCanon: (bag: string) => (bag === TW5_DOCS_BAG ? manual : null) };
-    const denied: VerbContext = { ...ctx(), cap: async () => ({ ok: false, reason: "this face reaches nothing" }) };
-    const got = await makeTiddlerGetReactor(opts)({ recipe: TW5_DOCS_SLUG, title: "backlinks Operator" }, denied);
-    expect(got).toMatchObject({ recipe: TW5_DOCS_SLUG, tiddler: { fields: { title: "backlinks Operator", caption: "backlinks" }, bag: TW5_DOCS_BAG } });
-    expect(String(got["has"])).toMatch(/^<<~ has /);
-    const whole = await makeTiddlerGetReactor(opts)({ recipe: TW5_DOCS_SLUG, title: "backlinks Operator", aperture: "arc" }, denied);
-    expect((whole["tiddler"] as { fields: Record<string, string> }).fields["text"], "`--all` reads the whole page").toMatch(/list of backlinks/);
-    const filtered = await makeWikiFilterReactor(opts)({ recipe: TW5_DOCS_SLUG, filter: "[tag[Filter Operators]]" }, denied);
-    expect(filtered.titles).toEqual(expect.arrayContaining(["backlinks Operator", "addprefix Operator", "count Operator"]));
-    expect(filtered["total"], "the whole operator vocabulary, paged").toBeGreaterThan(100);
-    const status = await makeWikiStatusReactor(opts)({ recipe: TW5_DOCS_SLUG }, denied);
-    expect(status["layers"], "the library reads freely, and its status says so").toEqual(expect.arrayContaining([expect.objectContaining({ bag: TW5_DOCS_BAG, read: true, write: false })]));
-    await expect(makeTiddlerPutReactor(opts)({ recipe: TW5_DOCS_SLUG, title: "No", text: "no" }, ctx())).rejects.toMatchObject({ reason: TW5_DOCS_READ_ONLY });
-  }, 60_000);
+    for (const slug of [TW5_DOCS_SLUG, "tw5-dev", "no-such-place"]) expect(await composeWikiEngineSource(w.deps, slug, { mint: false }), slug).toBeNull();
+  });
 
   test("the herm serves the TW5 docs its floor carries to a face holding no cap on them, by title and by filter; a write there refuses, and a private layer of the same stack stays hidden", async () => {
     const w = sharedWiki({ slug: "herm", standing: ["working", "personal"], canon: false });
@@ -137,7 +123,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const reader: VerbContext = { ...ctx(), cap: async (_want, bag) => (bag === shared ? { ok: true } : { ok: false, reason: `no read on ${bag}` }) };
     expect(await makeTiddlerGetReactor(opts)({ recipe: "herm", title: "backlinks Operator" }, reader)).toMatchObject({ tiddler: { fields: { caption: "backlinks" }, bag: FLOOR_BAG } });
     const { titles } = await makeWikiFilterReactor(opts)({ recipe: "herm", filter: "[tag[Filter Operators]]" }, reader);
-    expect(titles).toContain("backlinks Operator");
+    expect(titles).toEqual(expect.arrayContaining(["backlinks Operator", "addprefix Operator", "count Operator"]));
     expect(titles).not.toContain("Another hand's note");
     await expect(makeTiddlerGetReactor(opts)({ recipe: "herm", title: "Another hand's note" }, reader)).rejects.toThrow(/cap-denied/);
     await expect(makeTiddlerPutReactor(opts)({ bag: TW5_DOCS_BAG, title: "backlinks Operator", text: "no" }, ctx())).rejects.toMatchObject({ reason: TW5_DOCS_READ_ONLY });
