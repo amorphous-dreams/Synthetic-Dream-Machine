@@ -3,8 +3,8 @@
  *
  * A raise strands what stands mid-act in the live house: a forge body whose bench runs a lares verb against the house root, a git act
  * the house's own pool or projection holds, a checkout's index.lock a living git still holds. The rite reads these before it
- * spends anything and WAITS, naming each holder; the next read follows a supplied owner event, never a clock. A host that cannot observe
- * an independent holder says so and holds for the person's interrupt and retry. A lock no living process holds answers with its cure and stops the rite, since waiting would never clear it.
+ * spends anything and WAITS, naming each holder and looking again after each pause: the board read decides, never the pause. A lock no
+ * living process holds answers with its cure and stops the rite, since waiting would never clear it.
  *
  * `readBoard` stays pure over the readers a caller hands it; `liveBoardReaders` reads /proc and the git worktree list.
  */
@@ -69,7 +69,7 @@ export function readBoard(r: BoardReaders): BoardReading {
   return { holders, stale };
 }
 
-/** One board read per supplied owner event, naming each holder once as it appears; a clear read returns its stale locks. */
+/** One board read per pace, naming each holder once as it appears; a clear read returns its stale locks. */
 export async function waitBoard(read: () => BoardReading | Promise<BoardReading>, say: (line: string) => void, pace: () => Promise<void>): Promise<BoardReading> {
   const said = new Set<string>();
   for (;;) {
