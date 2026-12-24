@@ -1,6 +1,6 @@
 import type { RefusedWrite } from "./refused-words.js";
 import { SKINNY_CARRIER_THRESHOLD } from "@lararium/mesh/content-handle";
-import type { PortIslandToVesselMsg, PortWireRecord, PortWidthName } from "@lararium/mesh/record-port";
+import type { PortIslandToVesselMsg, PortLeaveMode, PortWireRecord, PortWidthName } from "@lararium/mesh/record-port";
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import { naluFieldsOf } from "./nalu-form.js";
 
@@ -83,9 +83,15 @@ export function glassLocalTitle(title: string, localFilter: readonly string[] = 
   return title === "$:/StoryList" || title === "$:/HistoryList" ||
     LOCAL.some(prefix => title === prefix || title.startsWith(`${prefix}/`)) || localFilter.some(prefix => title.startsWith(prefix));
 }
-export interface PendingWrite { txId: string; title: string; record: PortWireRecord; before?: PortWireRecord | null }
+/** What this page writes: a record's fields, or its leave under the mode the act named. */
+export type PageWrite = Omit<PortWireRecord, "deleted"> & ({ deleted: true; mode: PortLeaveMode } | { deleted?: never; mode?: never });
+export interface PendingWrite { txId: string; title: string; record: PageWrite; before?: PortWireRecord | null }
 /** Whether a snapshot's record already carries a write whole: each field it wrote, and none it took away. A field the port's width omits proves nothing. */
-function shows(record: PortWireRecord | undefined, write: PortWireRecord, before: PortWireRecord | null): boolean {
+function shows(record: PortWireRecord | undefined, write: PageWrite, before: PortWireRecord | null): boolean {
+  // A REVEAL GOES ONCE: another copy standing where the page's own stood means the reveal landed, and a second would take that copy too.
+  if (write.mode === "reveal" && record && !record.deleted && before)
+    return Object.entries(record.fields).some(([key, value]) => key !== "title" && before.fields[key] !== value) ||
+      Object.keys(before.fields).some(key => key !== "title" && !Object.hasOwn(record.fields, key) && !record.omitted?.includes(key));
   if (write.deleted || !record || record.deleted) return Boolean(write.deleted) && (!record || Boolean(record.deleted));
   return !record.omitted?.length && Object.entries(write.fields).every(([key, value]) => record.fields[key] === value) &&
     Object.keys(before?.fields ?? {}).every(key => key === "title" || Object.hasOwn(write.fields, key) || !Object.hasOwn(record.fields, key));
@@ -93,7 +99,7 @@ function shows(record: PortWireRecord | undefined, write: PortWireRecord, before
 
 type Change = { title: string; fields: Record<string, string>; deleted?: true };
 type Pending = { before: PortWireRecord | null; title: string; optimistic: string; generation: number;
-  peerGeneration: number; record: PortWireRecord; echoed?: true };
+  peerGeneration: number; record: PageWrite; echoed?: true };
 // `$:/info/*` is what this page knows of itself (its URL, its browser, its mode): a session fact, never a record the port carries.
 // `lar:///lararium.local.vm/glass` holds the glass's own verbs (the wait board's end), which the page answers and the island never hears.
 const LOCAL = ["$:/state", "$:/temp", "$:/status", "$:/info", "lar:///lararium.local.vm/glass"];
@@ -155,14 +161,14 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const pending = new Map<string, Pending>();
   /** Adopted writes that wait for the first whole snapshot, each with what its title held before it. */
   const adopted = new Map<string, PortWireRecord | null>();
-  const place = (txId: string, record: PortWireRecord): void => {
+  const place = (txId: string, record: PageWrite): void => {
     // PAST THE WALL THE PORT READS NO MESSAGE AT ALL, so no answer would come: the page answers its own write, as refused.
     if (pastWall(record.fields)) { queueMicrotask(() => onMessage({ type: "port:written", portId, txId, status: "refused", applied: [], failed: [record.title], reason: "record-too-large" })); return; }
     transport.send({ type: "port:write", portId, txId,
-      records: [{ title: toWire(record.title), fields: record.fields, ...(record.deleted ? { tombstone: true } : {}), ...unseenOf(record) }] });
+      records: [{ title: toWire(record.title), fields: record.fields, ...(record.deleted ? { tombstone: true, mode: record.mode } : {}), ...unseenOf(record) }] });
   };
   /** The fields this page never fetched, which its write must not speak for. */
-  const unseenOf = (record: PortWireRecord): { unseen?: string[] } => {
+  const unseenOf = (record: PageWrite): { unseen?: string[] } => {
     const unseen = record.deleted ? [] : (omitted.get(record.title) ?? []).filter((key) => !Object.hasOwn(record.fields, key));
     return unseen.length ? { unseen } : {};
   };
@@ -175,7 +181,15 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const tombstones = new Map<string, number>();
   const snapshots = new Map<string, { n: number; chunks: Map<number, PortWireRecord[]> }>();
   const resetTitles = new Set<string>(opts.inheritLanded ?? []);
-  const repost = new Set<string>();
+  const repost = new Map<string, Pending>();
+  /** Each `raiseKapae` this page still waits on, by title; `hideNext` names the titles whose hide waits behind a write in flight. */
+  const hiding = new Map<string, Array<(answer: GlassCallAnswer) => void>>();
+  const hideNext = new Set<string>();
+  const settleHide = (title: string, answer: GlassCallAnswer): void => {
+    const waiting = hiding.get(title) ?? [];
+    hiding.delete(title);
+    for (const settle of waiting) settle(answer);
+  };
   const deferred = new Set<string>(opts.inheritDeferred ?? []);
   const landedListeners = new Set<(change: Change) => void>();
   const peerListeners = new Set<(change: Change) => void>();
@@ -284,9 +298,12 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       sendLocal(title, fields, image, generation);
     }
   };
-  function sendLocal(title: string, fields: Record<string, string> | null, image: string, generation: number): void {
+  /** A page's own delete reveals, as TiddlyWiki's does; only a named act passes `kapae`. */
+  const writeOf = (title: string, fields: Record<string, string> | null, mode: PortLeaveMode = "reveal"): PageWrite =>
+    fields ? { title, fields } : { title, fields: {}, deleted: true, mode };
+  function sendLocal(title: string, fields: Record<string, string> | null, image: string, generation: number, mode?: PortLeaveMode): void {
     const txId = opts.mintTx();
-    const record: PortWireRecord = { title, fields: fields ?? {}, ...(fields ? {} : { deleted: true as const }) };
+    const record = writeOf(title, fields, mode);
     pending.set(txId, { title, before: landed.get(title) ?? null, optimistic: image, generation,
       peerGeneration: peerGenerations.get(title) ?? 0, record });
     rememberOwn(title, txId); writesSent++;
@@ -294,9 +311,18 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   }
   /** The edits that waited behind a write now answered go out as one write of the title's current state. */
   const flushDeferred = (title: string): void => {
+    if (!closed && !optimistic(title) && hideNext.delete(title)) { deferred.delete(title); sendHide(title); return; }
     if (!deferred.delete(title) || closed || optimistic(title)) return;
     const fields = ownFields(wiki, title);
     sendLocal(title, fields, imageOf(fields), generations.get(title) ?? 0);
+  };
+  /** Take the title off this page and send its leave as a kāpae. */
+  const sendHide = (title: string): void => {
+    const image = imageOf(null), generation = (generations.get(title) ?? 0) + 1;
+    generations.set(title, generation);
+    // The tag names this deletion as already sent, so `onChange` sends no second leave for it.
+    if (standsReal(wiki, title)) { tag(title, image); wiki.deleteTiddler(title); }
+    sendLocal(title, null, image, generation, "kapae");
   };
   wiki.addEventListener("change", onChange);
   // THE BODY COMES WHEN SOMEONE READS IT, by TiddlyWiki's own `lazyLoad`: a few asks at a time, one per title.
@@ -363,10 +389,12 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
           if (optimistic(record.title) || repost.has(record.title) || deferred.has(record.title)) landed.set(record.title, record);
           else land(record);
         }
-        for (const title of repost) {
-          const fields = ownFields(wiki, title);
+        for (const [title, was] of repost) {
+          const fields = ownFields(wiki, title), now = records.find(record => record.title === title);
+          if (fields && was.record.mode === "kapae") settleHide(title, { status: "refused", reason: "superseded" });   // the page wrote the title anew
+          if (!fields && now && shows(now, was.record, was.before)) { land(now); continue; }
           const txId = opts.mintTx();
-          const record: PortWireRecord = { title, fields: fields ?? {}, ...(fields ? {} : { deleted: true as const }) };
+          const record = writeOf(title, fields, was.record.mode);
           pending.set(txId, { title, before: landed.get(title) ?? null, optimistic: imageOf(fields),
             generation: generations.get(title) ?? 0, peerGeneration: peerGenerations.get(title) ?? 0, record });
           rememberOwn(title, txId);
@@ -388,8 +416,9 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
             const tx = pending.get(txId);
             if (tx) tx.echoed = true;
           }
+          // A REVEAL SHOWS WHAT LAY BENEATH, once the write settles: its own echo names the copy that surfaced.
           // THE HOUSE MERGED ANOTHER HAND'S WORDS INTO THIS SAVE: the page shows what came to rest once the write settles, as a peer's entry.
-          if (wrote && !wrote.deleted && !entry.deleted && wrote.fields["text"] !== undefined && entry.fields["text"] !== undefined && entry.fields["text"] !== wrote.fields["text"]) {
+          if (wrote && !entry.deleted && (wrote.deleted || wrote.fields["text"] !== undefined && entry.fields["text"] !== undefined && entry.fields["text"] !== wrote.fields["text"])) {
             heldPeer.set(entry.title, entry);
             echoSeq.set(entry.title, (entry.seq ?? 1) - 1);
           }
@@ -410,7 +439,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       transport.send({ type: "port:ack", portId, cursor: msg.cursor });
     } else if (msg.type === "port:reset") {
       for (const title of landed.keys()) resetTitles.add(title);
-      for (const [txId, tx] of pending) { repost.add(tx.title); settled.add(txId); }
+      for (const [txId, tx] of pending) { repost.set(tx.title, tx); settled.add(txId); }
       pending.clear(); adopted.clear(); ownTxs.clear(); heldPeer.clear(); echoSeq.clear();
       landed.clear(); omitted.clear(); tagged.clear(); snapshots.clear(); tombstones.clear();
       transport.send(glassPortOpen(opts));
@@ -422,6 +451,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
         settled.add(msg.txId);
         if (settled.size > 8192) settled.delete(settled.values().next().value!);
       }
+      if (tx.record.mode === "kapae") settleHide(tx.title, msg.status === "applied" ? { status: "answered", answer: { title: tx.title, mode: "kapae" } }
+        : { status: "refused", reason: msg.reason ?? msg.status });
       if (msg.status === "refused" || msg.status === "partial" && !msg.applied.length) {
         let words: Record<string, string> | undefined;   // what this refusal takes off the screen
         if (generations.get(tx.title) === tx.generation &&
@@ -523,16 +554,19 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       transport.send({ type: "port:ask", portId, askId, kind: "call", subject, args }); });
   };
   /**
-   * THE SEAM FOR THE SECOND MEANING OF DELETE (`lar:///ha.ka.ba/lares/api/pono/kapae` #/core-cut, recipe-layer-model
-   * #/delete-reveals-or-shadows). A page delete carries two acts. REVEAL: the record retracts to absent and whatever stands beneath
-   * surfaces, a plugin's shadow on this page or a lower bag on the island. HIDE HERE: a kāpae rises over every lower copy.
-   * The engine's own delete leaves through `onChange` as the first: one wire record with `tombstone: true`, the only leave form
-   * `port:write` carries. That flag names no mode: the island's shore decides (`_leavesAs`), plain over nothing beneath and kāpae
-   * over a lower bag. So the wire offers a leave, and lacks both a retract a page can insist on and a kāpae a page can raise by
-   * name; only a `call` on the tiddler door speaks `mode`. Until the wire carries a mode this act refuses by name and sends nothing.
+   * THE SECOND MEANING OF DELETE (`lar:///ha.ka.ba/lares/api/pono/kapae` #/core-cut, recipe-layer-model
+   * #/delete-reveals-or-shadows). The engine's own delete leaves through `onChange` as a `reveal`: the record retracts and whatever
+   * stands beneath surfaces. This act hides instead: the title leaves the page and a kāpae rises over every lower copy. It waits
+   * behind a write of the same title still in flight, and answers what the island answered; a refusal puts the page's words back.
    */
-  const raiseKapae = (_storeTitle: string): Promise<GlassCallAnswer> =>
-    Promise.resolve({ status: "refused", reason: closed ? "port-closed" : "kapae-wire-unbuilt" });
+  const raiseKapae = (storeTitle: string): Promise<GlassCallAnswer> => {
+    if (closed) return Promise.resolve({ status: "refused", reason: "port-closed" });
+    if (local(storeTitle)) return Promise.resolve({ status: "refused", reason: "local-title" });
+    return new Promise(resolve => {
+      hiding.set(storeTitle, [...(hiding.get(storeTitle) ?? []), resolve]);
+      if (optimistic(storeTitle)) hideNext.add(storeTitle); else sendHide(storeTitle);
+    });
+  };
   return {
     call,
     raiseKapae,
@@ -566,6 +600,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     close() { if (closed) return; closed = true; wiki.removeEventListener("change", onChange); wiki.removeEventListener("lazyLoad", onLazyLoad); unsubscribe();
       for (const settle of calling.values()) settle({ status: "refused", reason: "port-closed" });
       calling.clear();
+      for (const title of [...hiding.keys()]) settleHide(title, { status: "refused", reason: "port-closed" });
       transport.send({ type: "port:close", portId }); },
   };
 }

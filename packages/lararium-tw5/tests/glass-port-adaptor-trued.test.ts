@@ -10,7 +10,7 @@ import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import type { GlassPortOptions } from "../src/glass-port-adaptor.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
-type Wire = { title: string; fields: Record<string, string>; tombstone?: boolean };
+type Wire = { title: string; fields: Record<string, string>; tombstone?: boolean; mode?: string };
 type Store = Awaited<ReturnType<typeof bootTestWiki>>;
 /** TiddlyWiki dispatches a change on its own next tick; a few turns of the timer queue let it and the adaptor's follow-up run. */
 const turn = async (): Promise<void> => { for (let i = 0; i < 3; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
@@ -25,6 +25,7 @@ function port(store: Store, portId: string, extra: Partial<GlassPortOptions> = {
   return { adaptor, sent,
     writes: (): Wire[] => sent.filter(msg => msg["type"] === "port:write").flatMap(msg => msg["records"] as Wire[]),
     asks: (): string[] => sent.filter(msg => msg["type"] === "port:ask").map(msg => String(msg["subject"])),
+    hear(msg: Record<string, unknown>) { for (const listener of listeners) listener({ portId, ...msg }); },
     snapshot(records: Array<{ title: string; fields: Record<string, string>; omitted?: string[] }>) {
       for (const listener of listeners) listener({ type: "port:snapshot", portId, snapshotId: `s-${++next}`, i: 1, n: 1, records: records.map((record, seq) => ({ ...record, seq: seq + 1 })) });
     } };
@@ -52,15 +53,71 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     const crossed = page.writes().filter(record => record.title === SHADOWED);
     expect(crossed.length).toBe(1);
     expect(crossed[0]!.tombstone).toBe(true);
+    expect(crossed[0]!.mode, "TiddlyWiki's own delete reveals").toBe("reveal");
     expect(crossed[0]!.fields["text"]).toBeUndefined();
   });
 
-  it("adaptor-kapae-seam-refuses-by-name: the second delete act stands named and sends nothing until the wire carries a mode", async () => {
+  it("adaptor-raises-a-kapae-by-name: the hide-here act sends one leave whose mode reads kapae, and answers once the island does", async () => {
     const store = await bootTestWiki();
     const page = port(store, "p");
-    const before = page.sent.length;
-    expect(await page.adaptor.raiseKapae("Any Title")).toEqual({ status: "refused", reason: "kapae-wire-unbuilt" });
-    expect(page.sent.length).toBe(before);
+    page.snapshot([{ title: "Any Title", fields: { text: "words" } }]);
+    await turn();
+    const raised = page.adaptor.raiseKapae("Any Title");
+    await turn();
+    expect(store.wiki.tiddlerExists("Any Title")).toBe(false);
+    expect(page.writes()).toEqual([{ title: "Any Title", fields: {}, tombstone: true, mode: "kapae" }]);
+    page.hear({ type: "port:written", txId: page.adaptor.pendingWrites()[0]!.txId, status: "applied", applied: ["(default)"], failed: [] });
+    expect(await raised).toMatchObject({ status: "answered" });
+    // A title this page keeps to itself holds no record on the island, so nothing leaves.
+    expect(await page.adaptor.raiseKapae("$:/state/mine")).toEqual({ status: "refused", reason: "local-title" });
+    expect(page.writes()).toHaveLength(1);
+  });
+
+  it("adaptor-kapae-waits-behind-a-write: a hide asked while an edit stands in flight leaves after it, still a kapae; a refused hide gives the words back", async () => {
+    const store = await bootTestWiki();
+    const page = port(store, "p");
+    page.snapshot([{ title: "Page", fields: { text: "base" } }]);
+    await turn();
+    add(store, { title: "Page", text: "edited" });
+    await turn();
+    const raised = page.adaptor.raiseKapae("Page");
+    await turn();
+    expect(page.writes().map(record => record.mode ?? "put")).toEqual(["put"]);
+    page.hear({ type: "port:written", txId: page.adaptor.pendingWrites()[0]!.txId, status: "applied", applied: ["(default)"], failed: [] });
+    await turn();
+    expect(page.writes().map(record => record.mode ?? "put")).toEqual(["put", "kapae"]);
+    page.hear({ type: "port:written", txId: page.adaptor.pendingWrites()[0]!.txId, status: "refused", applied: [], failed: [], reason: "edits-not-granted" });
+    expect(await raised).toEqual({ status: "refused", reason: "edits-not-granted" });
+    await turn();
+    expect(store.wiki.getTiddlerText("Page")).toBe("edited");
+    expect(page.adaptor.quiescent()).toBe(true);
+  });
+
+  it("adaptor-reset-keeps-the-mode: a kapae unanswered when the island restarts goes again as a kapae", async () => {
+    const store = await bootTestWiki();
+    const page = port(store, "p");
+    page.snapshot([{ title: "Page", fields: { text: "base" } }]);
+    await turn();
+    void page.adaptor.raiseKapae("Page");
+    await turn();
+    page.hear({ type: "port:reset", reason: "island-restarted", floorSeq: 0, headSeq: 0 });
+    page.snapshot([{ title: "Page", fields: { text: "base" } }]);
+    await turn();
+    expect(page.writes().map(record => record.mode)).toEqual(["kapae", "kapae"]);
+  });
+
+  it("adaptor-reveal-goes-once: a reveal whose lower copy the next snapshot shows landed already, so no second reveal takes the layer beneath", async () => {
+    const store = await bootTestWiki();
+    const page = port(store, "p");
+    page.snapshot([{ title: "Page", fields: { text: "mine" } }]);
+    await turn();
+    store.wiki.deleteTiddler("Page");
+    await turn();
+    page.hear({ type: "port:reset", reason: "island-restarted", floorSeq: 0, headSeq: 0 });
+    page.snapshot([{ title: "Page", fields: { text: "the layer beneath" } }]);
+    await turn();
+    expect(page.writes().map(record => record.mode)).toEqual(["reveal"]);
+    expect(store.wiki.getTiddlerText("Page")).toBe("the layer beneath");
   });
 
   it("adaptor-sends-no-shadow-title: a plugin that lands live crosses as its own record and never as the titles it packs", async () => {

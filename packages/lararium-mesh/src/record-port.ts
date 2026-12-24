@@ -14,6 +14,7 @@
  */
 import type { CapTier } from "./cap-tier.js";
 import { SKINNY_CARRIER_THRESHOLD } from "./content-handle.js";
+import type { DeleteMode } from "./family.js";
 import type { KahuReachFacts } from "./kahu-canon-reach.js";
 
 // ── Kinds on the wire ────────────────────────────────────────────
@@ -94,13 +95,22 @@ export interface PortMsg_Open {
   maxBatchBytes: number;
 }
 
+/**
+ * HOW A RECORD LEAVES, and the sender always says which (lar:///ha.ka.ba/lares/api/pono/recipe-layer-model#/delete-reveals-or-shadows):
+ * `reveal` retracts the topmost record to absent and whatever lies beneath surfaces, as TiddlyWiki's own delete does; `kapae` raises
+ * a shadow-tombstone that hides every lower copy. No island picks a mode for a sender that named none.
+ */
+export type PortLeaveMode = DeleteMode;
+export type PortWriteRecord = { title: string; fields: Record<string, string>; bag?: string; unseen?: string[] }
+  & ({ tombstone: true; mode: PortLeaveMode } | { tombstone?: never; mode?: never });
+
 export interface PortMsg_Write {
   type: typeof PORT_WRITE;
   portId: string;
   txId: string;
   basis?: string;
   /** `unseen` names fields the port left out and the page never fetched: the write says nothing of them, so the island keeps its own. */
-  records: Array<{ title: string; fields: Record<string, string>; tombstone?: true; bag?: string; unseen?: string[] }>;
+  records: PortWriteRecord[];
 }
 
 export interface PortMsg_Ask {
@@ -283,7 +293,7 @@ export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
       if (!isName(v["txId"]) || (v["basis"] !== undefined && !isName(v["basis"]))) return null;
       if (!Array.isArray(v["records"]) || v["records"].length < 1 || v["records"].length > 4096) return null;
       if (!v["records"].every((r) => isRecord(r) && isName(r["title"]) && isFields(r["fields"])
-        && (r["tombstone"] === undefined || r["tombstone"] === true) && (r["unseen"] === undefined || isNames(r["unseen"])) && (r["bag"] === undefined || isName(r["bag"])))) return null;
+        && (r["tombstone"] === undefined ? r["mode"] === undefined : r["tombstone"] === true && (r["mode"] === "reveal" || r["mode"] === "kapae")) && (r["unseen"] === undefined || isNames(r["unseen"])) && (r["bag"] === undefined || isName(r["bag"])))) return null;
       return v as unknown as PortMsg_Write;
     case PORT_ASK:
       if (!isName(v["askId"]) || typeof v["kind"] !== "string" || !ASKS.has(v["kind"])) return null;

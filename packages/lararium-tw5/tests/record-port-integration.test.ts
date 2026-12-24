@@ -309,7 +309,7 @@ describe("port listener timing", () => {
       r.composite.addLayer({ bagId: own, store: mine, writable: true, defaultWritable: false });
       await r.defaultStore.put({ tiddler: { title: "House", text: "the place's word" } }, { kind: "tw-local", instanceId: "foreign" });
       await r.send(open);
-      await r.send({ type: "port:write", portId: "p", txId: "t", records: [{ title: "Note", fields: { text: "mine" } }, { title: "House", fields: {}, tombstone: true }] });
+      await r.send({ type: "port:write", portId: "p", txId: "t", records: [{ title: "Note", fields: { text: "mine" } }, { title: "House", fields: {}, tombstone: true, mode: "reveal" }] });
       const at = async (store: AtomicMemoryStore, title: string) => { const held = await store.get(title); return !held ? "none" : held.meta?.deleted ? "gone" : (held.tiddler as { text?: string }).text; };
       await pump();
       const saved = ofType(r.messages, "port:written").at(-1)?.status;

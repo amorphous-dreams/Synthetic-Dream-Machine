@@ -54,13 +54,14 @@ export function transactionDigest(records: readonly {
   readonly title: string;
   readonly fields: Readonly<Record<string, string>>;
   readonly tombstone?: true;
+  readonly mode?: string;
   readonly bag?: string;
 }[]): string {
   const families = [...new Set(records.map(record => record.bag ?? "(default)"))];
   const canonical = JSON.stringify([families, records.map(record => [
     record.title,
     Object.entries(record.fields).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
-    record.tombstone === true,
+    record.tombstone === true && (record.mode ?? null),
     record.bag ?? null,
   ])]);
   let hash = 0xcbf29ce484222325n;

@@ -1,11 +1,11 @@
 /** The record port binds one island's store, log, asks, and clockless presence. */
-import { wikiLandsWhole } from "./island-recipe.js";
+import { wikiHoldsHand, wikiLandsWhole } from "./island-recipe.js";
 import {
   readPortVesselMsg, mkPortAnswer, mkPortChanges, mkPortPresence, mkPortReset,
   mkPortBoot, mkPortSnapshot, mkPortWritten, PORT_BOOT_CHUNK_BYTES,
   type PortMsg_Open, type PortMsg_Ask, type PortMsg_Write, type PortMsg_Written, type PortWireRecord,
 } from "@lararium/mesh/record-port";
-import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
+import { isVerbRefusal, VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -359,6 +359,18 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     if (faceHolds(port) && msg.presence) for (const value of presence.snapshotFor(msg.portId))
       ctx.post(mkPortPresence({ portId: msg.portId, ...value }));
   };
+  /**
+   * A REVEAL TAKES THE TOPMOST RECORD OR NOTHING (`reveal-top-unwritable`, the tiddler door's own refusal): where the title's topmost
+   * record rests outside the layer this leave lands in, or the engine alone holds the title, there stands nothing here to retract. A
+   * title nobody holds leaves quietly. The read opens each copy beneath, so the one that surfaces reaches the ports whole.
+   */
+  const requireRevealable = async (title: string, bag: string, ctx: IslandContext): Promise<void> => {
+    const top = await ctx.composite.resolveLayered(title);
+    const engineAlone = !top && (ctx.tw5.$tw?.wiki as { tiddlerExists?(title: string): boolean } | undefined)?.tiddlerExists?.(title) === true && !wikiHoldsHand(ctx.tw5, title);
+    if (top ? top.bagId !== bag : engineAlone)
+      throw new VerbRefusal("reveal-top-unwritable", `the topmost record of "${title}" rests in ${top?.bagId ?? "no mounted layer"}, and this leave lands in ${bag}; a kapae hides it instead`);
+    await ctx.composite.resolveAll(title);
+  };
   const write = async (msg: PortMsg_Write, ctx: IslandContext, port: OpenPort): Promise<void> => {
     const answer = (status: "applied" | "partial" | "refused", applied: string[], failed: string[], reason?: string) => {
       const wire = mkPortWritten({ portId: msg.portId, txId: msg.txId, status, applied, failed,
@@ -453,6 +465,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const puts = members.filter(record => !record.tombstone).map(record => ({ tiddler: { ...record.fields, title: record.title } }));
         const tombstones = members.filter(record => record.tombstone).map(record => record.title);
         await ctx.composite.precheckFamily(puts, tombstones, family === "(default)" ? undefined : { bag: family });
+        for (const record of members) if (record.mode === "reveal") await requireRevealable(record.title, family === "(default)" ? working! : family, ctx);
         if (!faceHolds(port)) { if (port.ledger.discard(msg.txId)) port.actorState.unanswered.delete(msg.txId); return; }
       }
       const failed: string[] = [];
@@ -463,14 +476,15 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         if (!faceHolds(port)) { failed.push(...begun.pending.slice(begun.pending.indexOf(family))); break; }
         const members = msg.records.filter(record => landsIn.get(record) === family);
         const puts = members.filter(record => !record.tombstone).map(record => ({ tiddler: { ...record.fields, title: record.title } }));
-        const tombstones = members.filter(record => record.tombstone).map(record => record.title);
+        const leaves = members.filter(record => record.tombstone).map(record => record.title);
+        const retracts = members.filter(record => record.mode === "reveal").map(record => record.title);
         // A DRAFT REMEMBERS WHERE IT BEGAN, and its page's save merges from there: words another hand saved meanwhile stay.
         for (const put of puts) {
           const of = (put.tiddler as Record<string, string>)["draft.of"];
           const opened = of ? await noteDraft(ctx, put.tiddler.title, of) : undefined;
           if (opened) Object.assign(put.tiddler, draftBaseFields(opened));
         }
-        const base = puts.length === 1 && !tombstones.length ? baseOf(ctx, puts[0]!.tiddler.title, family === "(default)" ? working! : family) : undefined;
+        const base = puts.length === 1 && !leaves.length ? baseOf(ctx, puts[0]!.tiddler.title, family === "(default)" ? working! : family) : undefined;
         const token = `port:${++tokenCounter}:${crypto.randomUUID()}`;
         tokens.set(token, { portId: msg.portId, txId: msg.txId });
         try {
@@ -478,8 +492,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
           // THE WRITE ENTERS THE WIKI, AS A HAND'S EDIT DOES, and the shore lands it as one change of its layer under this act's name
           // (lar:///ha.ka.ba/course/every-edit-enters-at-the-shore). A refusal leaves the wiki as it stood.
           await wikiLandsWhole(ctx.tw5, { act: token, ...origins.get(family), bag: family === "(default)" ? working! : family,
-            puts: puts.map((put) => put.tiddler as Readonly<Record<string, string>>), leaves: tombstones, ...(base ? { base } : {}) });
-          for (const title of tombstones) draftsOpen.delete(title);
+            puts: puts.map((put) => put.tiddler as Readonly<Record<string, string>>), leaves, retracts, ...(base ? { base } : {}) });
+          for (const title of leaves) draftsOpen.delete(title);
           port.ledger.recordApplied(msg.txId, family);
         } catch (error) {
           failedReason = isVerbRefusal(error) ? error.reason : "write-failed";
@@ -715,6 +729,13 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         if (change.redelivery) return;
         const tokenId = change.origin.kind === "tw-local" ? change.origin.act : undefined;
         const token = tokenId ? tokens.get(tokenId) : undefined;
+        // A PORT CARRIES WHAT THE WIKI READS, never one layer's own news: a retract over a lower copy shows that copy, and a write
+        // beneath a higher record or a raised kāpae moves nothing a page may see.
+        const at = change.bag === undefined ? -1 : ctx.composite.layerIndexOf(change.bag), top = at < 0 ? undefined : ctx.composite.standsNow(change.title);
+        if (top && top.bagId !== change.bag) {
+          if (!token && ctx.composite.layerIndexOf(top.bagId) > at) return;
+          change = { ...change, bag: top.bagId, record: top.record.meta?.deleted ? null : top.record };
+        }
         for (const port of ports.values()) if (port.opening) port.dirty.add(change.title);
         // Every change joins one queue in the order the store fired it, a port write's echo naming its txId.
         const causedBy: string[] = token ? [token.txId] : [];
