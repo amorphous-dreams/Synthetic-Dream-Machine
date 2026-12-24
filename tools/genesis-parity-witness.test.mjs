@@ -196,10 +196,10 @@ await test("FLOOR RIDES RELEASES: a canon carrier the floor never cut reads gree
   });
 });
 
-await test("FLOOR RED: the manifest's lares CID differs from its index entry", async () => {
-  await withTree(floorPlant({ lares: sha("another lares cut") }), (run, out) => {
+await test("FLOOR RED: the manifest's ledger CID differs from its index entry", async () => {
+  await withTree(floorPlant({ ledger: sha("another ledger cut") }), (run, out) => {
     assert.equal(run.status, 1, out);
-    assert.match(out, /FLOOR\s+floor-manifest lares .* differs from floor-lares\.index entry/);
+    assert.match(out, /FLOOR\s+floor-manifest ledger .* differs from floor-ledger\.index entry/);
   });
 });
 
@@ -274,7 +274,7 @@ await test("FLOOR RED: missing manifest or index entries, and an orphan release 
   });
   await withTree(floorPlant({ omitEntry: "floor-ledger.index" }), (run, out) => {
     assert.equal(run.status, 1, out);
-    assert.match(out, /FLOOR\s+floor-manifest names floor-lares\.index but the seed holds no floor index entry/);
+    assert.match(out, /FLOOR\s+floor-manifest names floor-ledger\.index but the seed holds no floor index entry/);
   });
   const orphan = JSON.parse(seedFixture());
   orphan.tiddlers[WITNESS_PREFIX + "floor"] = { tiddler: { cid: sha("orphan") } };
