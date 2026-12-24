@@ -145,6 +145,9 @@ export function projectCommands(surface: string, executableOnly = false): readon
     .map((c) => ({ name: c.name, summary: c.summary, signs: c.signs === true, verbs: c.verbs }));
 }
 
+/** The one call door every call verb, and a bare address, runs through. */
+const callDoor: Handler = async (a) => (await import("../commands/call.js")).cmdCall(a);
+
 export const COMMANDS: readonly Command[] = [
   { name: "intent", summary: "", handler: async (a) => (await import("../commands/intent.js")).cmdIntent(a), verbs: INTENT_VERBS, signs: true },
   { name: "trust", summary: "", handler: async (a) => (await import("../commands/promote.js")).cmdPromote(a), verbs: TRUST_VERBS, signs: true },
@@ -173,13 +176,13 @@ export const COMMANDS: readonly Command[] = [
   // THE CALL SHAPE (comms-ux-enacts landing 8): each verb word takes `name=value` params alone, read by one token rule and bound in
   // the VM against the carrier's live `#/takes`; no flag table and no sub-verb (an address and `lares -` answer beside them). A verb
   // one carrier skins draws its words from the pack; `get` skins two (by title, by filter), and the pack gathers both under its door.
-  { name: "get", summary: "", handler: async (a) => (await import("../commands/call.js")).cmdCall(a), verbs: null },
-  { name: "put", summary: "", handler: async (a) => (await import("../commands/call.js")).cmdCall(a), verbs: null },
-  { name: "delete", summary: "", handler: async (a) => (await import("../commands/call.js")).cmdCall(a), verbs: null },
-  { name: "rename", summary: "", handler: async (a) => (await import("../commands/call.js")).cmdCall(a), verbs: null },
-  { name: "msg", summary: "", handler: async (a) => (await import("../commands/call.js")).cmdCall(a), verbs: null },
+  { name: "get", summary: "", handler: callDoor, verbs: null },
+  { name: "put", summary: "", handler: callDoor, verbs: null },
+  { name: "delete", summary: "", handler: callDoor, verbs: null },
+  { name: "rename", summary: "", handler: callDoor, verbs: null },
+  { name: "msg", summary: "", handler: callDoor, verbs: null },
   // THE LONG LINE (landing 16): `watch` holds its calls in a loop, one has line per change (`commands/watch-line.ts`).
-  { name: "watch", summary: "", handler: async (a) => (await import("../commands/call.js")).cmdCall(a), verbs: null },
+  { name: "watch", summary: "", handler: callDoor, verbs: null },
   { name: "repo",          summary: "", handler: async (a) => (await import("../commands/tunnel-door.js")).cmdRepo(a), verbs: TUNNEL_VERBS },
   { name: "home",          summary: "", handler: async (a) => (await import("../commands/tunnel-door.js")).cmdHome(a), verbs: TUNNEL_VERBS },
   { name: "sense",         summary: "", handler: async (a) => (await import("../commands/sense.js")).cmdSense(a), verbs: SENSE_VERBS, leads: "<sensorium>" },
@@ -383,7 +386,7 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
   if (args.command === "help") return helpFor(args.positional.filter((t) => !t.includes("=")));
   // AN ADDRESS NAMES ITS OWN VERB (comms-ux-enacts landing 8): `lares lar:///<address> name=value…` and `lares -` (one call
   // sigil on stdin) ride the call door, which takes params alone; the verb words (`get`, `put`, …) ride it through their entries.
-  if (isCallWord(args.command) && !COMMAND_NAMES.includes(args.command ?? "")) return await (await import("../commands/call.js")).cmdCall(args);
+  if (isCallWord(args.command) && !COMMAND_NAMES.includes(args.command ?? "")) return await callDoor(args);
   const cmd = COMMANDS.find((c) => c.name === args.command);
   if (!cmd) {
     console.error(`lares: unknown command "${args.command}".  Run \`lares help\` for the list.`);

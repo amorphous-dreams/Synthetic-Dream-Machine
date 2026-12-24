@@ -370,7 +370,7 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
   test("each call verb's entry reads no param of its own: the call door binds them in the VM, beside the global params", () => {
     for (const name of ["get", "put", "delete", "rename", "watch"]) {
       const entry = COMMANDS.find((c) => c.name === name)!;
-      expect(entry.handler, name).toBe(cmdCall);
+      expect(entry.handler, `${name} runs the one call door`).toBe(COMMANDS.find((c) => c.name === "msg")!.handler);
       // A call head keeps its params as written: this side folds none, so none refuses here; the carrier's #/takes binds them.
       const parsed = parseArgs([name, "title=T", "note=1"]);
       expect(parsed.positional, name).toEqual(["title=T", "note=1"]);
