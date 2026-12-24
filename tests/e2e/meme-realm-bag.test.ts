@@ -34,7 +34,7 @@
  * names her face (`--face 0`), and the realm record seals with the key that face presents
  * to this Nexus — the very key her contract-in names — so no persona root reaches `keptBy` or the public
  * announce. A NAME ENTERS A RECORD BY ITS OWN HAND FIRST: B ASKS to keep the bag from her own vessel
- * (`realm-bag lararium --join`) and A consents (`--cosign`); A naming a key that sealed nothing in the realm
+ * (`realm-bag ford --join`) and A consents (`--cosign`); A naming a key that sealed nothing in the realm
  * refuses `steward-name-unproven`. The share verdict seats on BOTH of
  * automerge-repo's hooks (announce AND access) and reads the admission maps AFTER they land — a stranger at
  * the floor asking for a private plane by its genesis-derived id draws nothing.

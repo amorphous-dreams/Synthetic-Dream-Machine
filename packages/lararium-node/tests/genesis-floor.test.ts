@@ -153,7 +153,7 @@ describe("genesis floor carrier cut", () => {
   });
 
   test("an empty lararium index remains valid", () => {
-    fixture([realA]);
+    fixture([]);
     const result = cutGenesisFloor(opts(root));
     expect(result.entries["lararium"]).toBe(0);
     expect(titlesOf(result.bags["lararium"]!)).toEqual([]);

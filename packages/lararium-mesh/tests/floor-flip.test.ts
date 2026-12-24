@@ -26,7 +26,7 @@ const blob = (id: string, label: string, kind: string, mimeType = "application/j
 const CORE = blob(ENGINE_CORE_ID, "core", "engine", "application/javascript");
 const GRAMMAR = blob(LARES_MEMETIC_WIKITEXT_PLUGIN_URI, "grammar-1", "grammar");
 const HOUSE = blob(LARES_LARARIUM_PLUGIN_URI, "house-1", "lararium");
-const BASE = blob("$:/plugins/ledger/base", "base-1", "base");
+const BASE = blob("$:/plugins/lares/base", "base-1", "base");
 const HOUSE2 = blob(LARES_LARARIUM_PLUGIN_URI, "house-2", "lararium");
 const EXTRA = blob("$:/plugins/operator/extra", "extra-1", "plugin");
 const island: Record<string, LarBlobEntry> = Object.fromEntries([CORE, GRAMMAR, HOUSE, BASE].map((b) => [b.id, b]));

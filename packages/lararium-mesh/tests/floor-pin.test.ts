@@ -40,7 +40,7 @@ const entry = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { t
 /** The plugins offering every test floor names: one blob whose bytes ride the floor's CAS beside the record. */
 const PLUGIN_BYTES = new TextEncoder().encode("plugin bytes");
 const OFFERING = await signFloorOffering({ seed: new Uint8Array(32).fill(3), blobs: [{
-  id: "lar:///ha.ka.ba/lararium/plugins/ledger/memetic-wikitext", version: "unknown", sha256: sha256HexBytesSync(PLUGIN_BYTES),
+  id: "lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext", version: "unknown", sha256: sha256HexBytesSync(PLUGIN_BYTES),
   provenance: { source: "https://example.test", commit: "0".repeat(40), path: "plugin.json", licence: "MIT" },
 }] });
 

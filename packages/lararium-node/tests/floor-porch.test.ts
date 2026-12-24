@@ -39,7 +39,7 @@ async function rig(opts: { serveCas?: boolean } = {}) {
   // The plugins offering the floor names, its one blob in the same CAS: the porch serves both under the release.
   const pluginBytes = new TextEncoder().encode("plugin bytes");
   const offering = await signFloorOffering({ seed: new Uint8Array(32).fill(3), blobs: [{
-    id: "lar:///ha.ka.ba/lararium/plugins/ledger/memetic-wikitext", version: "unknown", sha256: sha256HexBytesSync(pluginBytes),
+    id: "lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext", version: "unknown", sha256: sha256HexBytesSync(pluginBytes),
     provenance: { source: "https://example.test", commit: "0".repeat(40), path: "plugin.json", licence: "MIT" },
   }] });
   const pluginCid = offering.offering.blobs[0]!.sha256;

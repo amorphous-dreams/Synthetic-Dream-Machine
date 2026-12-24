@@ -17,7 +17,7 @@ const entry = (id: string, kind: NonNullable<GenesisPluginEntry["kind"]>, text: 
   return { id, version: "unknown", sha256: sha256HexBytesSync(blob), mimeType: "application/json", blob, license: "MIT", kind };
 };
 const PLUGINS: GenesisPluginEntry[] = [
-  entry("lar:///ha.ka.ba/lararium/plugins/ledger/memetic-wikitext", "grammar", "grammar"),
+  entry("lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext", "grammar", "grammar"),
   entry("lararium-boot-shadows", "base", "base"),
   entry("$:/themes/tiddlywiki/vanilla", "stock", "stock"),
 ];

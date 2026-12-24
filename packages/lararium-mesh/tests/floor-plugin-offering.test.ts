@@ -26,7 +26,7 @@ const bytesOf = (s: string) => new TextEncoder().encode(`blob-${s}`);
 const offered = (id: string, s: string): OfferedBlob => ({ id, version: "5.3.0", sha256: sha256HexBytesSync(bytesOf(s)), provenance });
 
 const BLOBS: OfferedBlob[] = [
-  offered("lar:///ha.ka.ba/lararium/plugins/ledger/memetic-wikitext", "grammar"),
+  offered("lar:///ha.ka.ba/lararium/plugins/lares/memetic-wikitext", "grammar"),
   offered("lar:///ha.ka.ba/lararium/boot-shadows", "base"),
   offered("$:/themes/tiddlywiki/vanilla", "stock"),
 ];
