@@ -11,7 +11,7 @@
  * Meme: lar:///ha.ka.ba/lararium/node/node-cas
  */
 
-import { mkdirSync, readFileSync, existsSync, copyFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, existsSync, copyFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync, openSync, readSync, closeSync } from "node:fs";
 import { join } from "node:path";
 import { casReferences, type GenesisCasManifest, type CasReferenceEntry } from "@lararium/mesh/cas";
 import { FLOOR_INDEX_FORMAT, FLOOR_INDEX_MIME, floorIndexEnvelopeCids, readFloorIndex, readFloorManifest, type FloorManifest } from "@lararium/mesh/floor-manifest";
@@ -457,11 +457,13 @@ export const FLOOR_INDEX_HEAD = Buffer.from(`{"format":${JSON.stringify(FLOOR_IN
 /** The manifest bytes' canonical head: `canonText` sorts `engine` first. */
 export const FLOOR_MANIFEST_HEAD = Buffer.from(`{"engine":`, "utf8");
 
-const opensWith = (path: string, head: Buffer): boolean => {
-  let bytes: Buffer;
-  try { bytes = readFileSync(path); } catch { return false; }
-  return bytes.length >= head.length && bytes.subarray(0, head.length).equals(head);
+/** The first bytes of a file, as many as the longest canonical head takes: the walk meets every blob, so it opens each once and reads no body. */
+const openingOf = (path: string, into: Buffer): Buffer => {
+  let fd: number;
+  try { fd = openSync(path, "r"); } catch { return into.subarray(0, 0); }
+  try { return into.subarray(0, readSync(fd, into, 0, into.length, 0)); } catch { return into.subarray(0, 0); } finally { closeSync(fd); }
 };
+const opensWith = (opening: Buffer, head: Buffer): boolean => opening.length >= head.length && opening.subarray(0, head.length).equals(head);
 
 /** One manifest's members, read off this CAS: `offering` and `envelopes` read null where their container will not read. */
 interface FloorMembers { readonly offering: string; readonly blobs: string[] | null; readonly indexes: string[]; readonly envelopes: string[] | null }
@@ -487,7 +489,13 @@ export function collectSupersededFloors(opts: FloorCollectOptions): FloorCollect
   const keep = new Set<string>([...opts.protect, ...pinnedCids(opts.pins ?? [], opts.currentLife)]);
   for (const [cid, holders] of opts.references ?? []) if (holders.size > 0) keep.add(cid);
   const blobs = listCasBlobs(opts.casDir).map((b) => b.cid);
-  const manifests = blobs.filter((cid) => opensWith(join(opts.casDir, cid), FLOOR_MANIFEST_HEAD) && manifestOf(cid, opts.casDir) !== null);
+  const opening = Buffer.alloc(Math.max(FLOOR_MANIFEST_HEAD.length, FLOOR_INDEX_HEAD.length));
+  const manifestHeads: string[] = [], indexHeads: string[] = [];
+  for (const cid of blobs) {
+    const read = openingOf(join(opts.casDir, cid), opening);
+    if (opensWith(read, FLOOR_MANIFEST_HEAD)) manifestHeads.push(cid); else if (opensWith(read, FLOOR_INDEX_HEAD)) indexHeads.push(cid);
+  }
+  const manifests = manifestHeads.filter((cid) => manifestOf(cid, opts.casDir) !== null);
   // THE REACH: every held floor, and every manifest a guard already holds, with its whole closure.
   const roots = new Set<string>([...opts.floors, ...manifests.filter((cid) => keep.has(cid))]);
   const reach = new Set<string>();
@@ -513,10 +521,9 @@ export function collectSupersededFloors(opts: FloorCollectOptions): FloorCollect
     if (envelopesKnown && m.envelopes) for (const envelope of m.envelopes) candidates.add(envelope);
   }
   const present = new Set(blobs);
-  for (const cid of blobs) {
-    const path = join(opts.casDir, cid);
+  for (const cid of indexHeads) {
     // Only bytes that verify as an index under their own CID count; anything else that merely opens alike stays.
-    if (opensWith(path, FLOOR_INDEX_HEAD) && !("refusal" in readFloorIndex(new Uint8Array(readFileSync(path)), cid))) candidates.add(cid);
+    if (!("refusal" in readFloorIndex(new Uint8Array(readFileSync(join(opts.casDir, cid))), cid))) candidates.add(cid);
   }
   const collected: string[] = [], kept: string[] = [];
   for (const cid of [...candidates].sort()) {

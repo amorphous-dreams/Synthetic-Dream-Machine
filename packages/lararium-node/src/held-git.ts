@@ -295,6 +295,24 @@ export function heldEverywhere(realmRoot: string): Map<string, string> {
 }
 
 /**
+ * ONE READING FOR SEVERAL HOLDS: what every held ref carries and what the checkout's git rests, each read once and shared by the
+ * holds of one act. A ref a hold of the same act writes meanwhile reads absent here, so its bodies cross again as bytes, and git
+ * keeps one object per body either way. No reading outlives its act.
+ */
+export interface HeldCensus {
+  everywhere(realmRoot: string): Map<string, string>;
+  durable(checkout: string, pins: readonly (string | null | undefined)[]): Map<string, CheckoutRest>;
+}
+export function heldCensus(): HeldCensus {
+  const held = new Map<string, Map<string, string>>(), rests = new Map<string, Map<string, CheckoutRest>>();
+  const once = <V>(at: Map<string, V>, key: string, read: () => V): V => { const had = at.get(key); if (had !== undefined) return had; const v = read(); at.set(key, v); return v; };
+  return {
+    everywhere: (realmRoot) => once(held, realmRoot, () => heldEverywhere(realmRoot)),
+    durable: (checkout, pins) => once(rests, [checkout, ...new Set(pins)].join("\n"), () => durableCheckoutBodies(checkout, pins)),
+  };
+}
+
+/**
  * HOLD BODIES UNDER ONE REF: each body whose bytes hash to its cid joins the ref's commit, beside every body it carries already
  * and each `link` (a cid another ref holds, named by its blob oid, so no byte crosses twice). The ref moves to one parentless
  * commit over the union, through one `git fast-import`, before this answers. Each `stagers` name (`stagerOf`) joins the
@@ -438,10 +456,10 @@ function closureOf(node: Node, bytes: Uint8Array): Node[] {
  * carries links by oid, a body found outside git writes in (the ingest). Each body the cache lacks lays back into it. A cid no
  * home holds reads `missing` under `cls`, and any closure behind it stays unread. Idempotent by content.
  */
-export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, homes: HeldHomes, staged: ReadonlyMap<string, Uint8Array> = new Map()): HoldReading {
+export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, homes: HeldHomes, staged: ReadonlyMap<string, Uint8Array> = new Map(), census: HeldCensus = heldCensus()): HoldReading {
   const ref = heldRef(cls, key);
   const own = heldEntries(homes.realmRoot, ref);
-  const everywhere = existsSync(join(homes.realmRoot, ".git")) ? heldEverywhere(homes.realmRoot) : new Map<string, string>();
+  const everywhere = existsSync(join(homes.realmRoot, ".git")) ? census.everywhere(homes.realmRoot) : new Map<string, string>();
   const verified = (cid: string, bytes: Uint8Array | undefined): Uint8Array | null => (bytes !== undefined && sha256HexBytesSync(bytes) === cid ? bytes : null);
   const fresh: Body[] = [], link = new Map<string, string>(), lay: Body[] = [];
   const missing: { class: HeldClass; cid: string }[] = [];
@@ -454,7 +472,7 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
   // no copy; a peer that fetches the ref reads the commits it names out of the shared develop history, and a body no checkout
   // commit carries (a cut past the last bake, a peer's floor) copies in whole.
   const ownRests = existsSync(join(homes.realmRoot, ".git")) ? heldRestsIn(homes.realmRoot, ref) : [];
-  const durable = homes.genesisGit ? durableCheckoutBodies(homes.genesisGit, [...ownRests, homes.genesisPin]) : new Map<string, CheckoutRest>();
+  const durable = homes.genesisGit ? census.durable(homes.genesisGit, [...ownRests, homes.genesisPin]) : new Map<string, CheckoutRest>();
   const rested: string[] = [];
   const restsIn = new Set<string>();
   const fromGenesisGit = (cid: string): Uint8Array | null => {

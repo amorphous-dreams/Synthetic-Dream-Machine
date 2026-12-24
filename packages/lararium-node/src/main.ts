@@ -932,8 +932,11 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
 
   // A Lararium also stands a first-class mesh-node: it carries the FLOW-map (meshpalace+carriage) from the SAME
   // derived meshSelf — a hearth that navigates the mesh, not a destination beside the roads.
+  let openDoors!: () => void;
+  const doorsOpen = new Promise<void>((resolve) => { openDoors = resolve; });
   const result = await openNodeVessel({
     hostId:     "lararium-node",
+    doorsOpen,
     ...(shoreLog ? { shoreLog } : {}),
     floor,
     sovereign,
@@ -970,34 +973,6 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   readinessState.notePlanes(result.mountManifest);
   const bootDocFragment = result.floorDocUrl ?? result.catalogHandleUrl ?? "";
   for (const [i, f] of reachFaces.entries()) console.log(`[lararium] ws:       ${wsUrlForOrigin(originCompositions[i]!.relayOrigin)}#${bootDocFragment}   (${f.kind})`);
-
-  // THE CROSSING, spoken aloud. Each line names a URL a fresh device opens and stands at the floor with: the relay, and
-  // the hearth's flow floor card in the fragment (the flow's floor pin beside the key its snapshot is signed under,
-  // carried by the person's own hand: `hearthFloorCardText`). No line names a gate key. A face crosses the sovereign gate
-  // only under the full pin its fleet join carries inside the root's signature (house ruling "The admit's gate pin"), so
-  // the banner names the fleet-join door beside the URLs. The `gate key:` line names this vessel's verifying key, so a
-  // person sees which hearth the page names; it opens no gate by itself. A vessel that keeps no charter stands no floor
-  // gate at a Nexus, so its URLs carry no card.
-  const gateIdentity = await loadVesselIdentity();
-  console.log(`[lararium] gate key: ${gateIdentity.verifyingKey}`);
-  // THE CARD carries the place's signed floor pin claim at the head of its own KEL, and the KEL records that fold to that head. The
-  // card never anchors itself: the place AID prints on its own line, to hand across apart from the URL (a deliberate transfer).
-  const floorCardPack = await (async (): Promise<{ text: string; aid: string } | null> => {
-    try {
-      const pin = stoodFloorPins(larSealHome(), await vesselFloorKeyDoor()).find((p) => p.route === HEARTH_FLOOR_CARD_ROUTE);
-      if (!pin) return null;
-      const proof = await hearthFloorProof([pin]);
-      return proof ? { text: hearthFloorCardText({ claim: proof.claims[0]!, kel: [...proof.kel] }), aid: proof.claims[0]!.aid } : null;
-    } catch (err) {
-      if (!(err instanceof NoStoodNexus)) console.log(`[lararium] floor card: none (${err instanceof Error ? err.message : String(err)})`);
-      return null;
-    }
-  })();
-  console.log("[lararium] browser crossing — open one of these on the device that crosses; it stands at the floor:");
-  const crossings = reachFaces.map((face, i) => ({ face, composition: originCompositions[i]! }));
-  for (const line of crossingBannerLines("lararium", crossings)) console.log(`[lararium]   ${line}`);
-  for (const line of floorCarriageBannerLines(floorCardPack ? { cardFile: floorCardCarriageText(floorCardPack.text), aid: floorCardPack.aid } : null)) console.log(`[lararium] ${line}`);
-  console.log("[lararium]   (a leaf joins a face by the fleet-join door: `lares fleet join offer` here, the offer pasted on the leaf's page)");
 
   // The CLIENT dial-out (Socket A) is read inside the vessel, from the hearth pin its admit carries and the pair index
   // of gate pins, never from the env; the vessel logs it as `[nexus-join]`.
@@ -1075,7 +1050,37 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   }));
   console.log(`[lararium] uds verb-channel on ${floor.storeClaim.socketPath} (perms 0600)`);
   console.log(`[lararium] phase → verb-seat`);
+  // The housekeeping and the banner wait behind the door: no caller reads either.
+  openDoors();
   await markReadyOnceStanding(readinessState, result.daemon.workerEa);
+
+  // THE CROSSING, spoken aloud. Each line names a URL a fresh device opens and stands at the floor with: the relay, and
+  // the hearth's flow floor card in the fragment (the flow's floor pin beside the key its snapshot is signed under,
+  // carried by the person's own hand: `hearthFloorCardText`). No line names a gate key. A face crosses the sovereign gate
+  // only under the full pin its fleet join carries inside the root's signature (house ruling "The admit's gate pin"), so
+  // the banner names the fleet-join door beside the URLs. The `gate key:` line names this vessel's verifying key, so a
+  // person sees which hearth the page names; it opens no gate by itself. A vessel that keeps no charter stands no floor
+  // gate at a Nexus, so its URLs carry no card.
+  const gateIdentity = await loadVesselIdentity();
+  console.log(`[lararium] gate key: ${gateIdentity.verifyingKey}`);
+  // THE CARD carries the place's signed floor pin claim at the head of its own KEL, and the KEL records that fold to that head. The
+  // card never anchors itself: the place AID prints on its own line, to hand across apart from the URL (a deliberate transfer).
+  const floorCardPack = await (async (): Promise<{ text: string; aid: string } | null> => {
+    try {
+      const pin = stoodFloorPins(larSealHome(), await vesselFloorKeyDoor()).find((p) => p.route === HEARTH_FLOOR_CARD_ROUTE);
+      if (!pin) return null;
+      const proof = await hearthFloorProof([pin]);
+      return proof ? { text: hearthFloorCardText({ claim: proof.claims[0]!, kel: [...proof.kel] }), aid: proof.claims[0]!.aid } : null;
+    } catch (err) {
+      if (!(err instanceof NoStoodNexus)) console.log(`[lararium] floor card: none (${err instanceof Error ? err.message : String(err)})`);
+      return null;
+    }
+  })();
+  console.log("[lararium] browser crossing — open one of these on the device that crosses; it stands at the floor:");
+  const crossings = reachFaces.map((face, i) => ({ face, composition: originCompositions[i]! }));
+  for (const line of crossingBannerLines("lararium", crossings)) console.log(`[lararium]   ${line}`);
+  for (const line of floorCarriageBannerLines(floorCardPack ? { cardFile: floorCardCarriageText(floorCardPack.text), aid: floorCardPack.aid } : null)) console.log(`[lararium] ${line}`);
+  console.log("[lararium]   (a leaf joins a face by the fleet-join door: `lares fleet join offer` here, the offer pasted on the leaf's page)");
 
   // The house switch `$:/config/lares/sensorium/memory-prewarm` reads `on` alone to pre-warm the mempalace read holder,
   // so the FIRST recall / recall-into-wake skips the ~8s cold chromadb start (the pool then stays warm for the daemon's

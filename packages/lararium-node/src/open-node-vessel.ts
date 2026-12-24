@@ -171,7 +171,7 @@ import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors, listCasBlobs } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
 import { shardBlobReader } from "./shard-store.js";
-import { boardReleaseManifests, foundingKey, genesisGitOf, heldBlobReader, heldCensusRefusal, heldRederives, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, settleFloorHolds, type HeldHomes, type HoldReading } from "./held-git.js";
+import { boardReleaseManifests, foundingKey, genesisGitOf, heldBlobReader, heldCensus, heldCensusRefusal, heldRederives, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, settleFloorHolds, type HeldHomes, type HoldReading } from "./held-git.js";
 import { readGenesisPinCommit } from "./genesis-resolve.js";
 import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offering.js";
 import { offeringHand } from "./offering-hand.js";
@@ -574,6 +574,8 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
    * boot dial alone may issue the founder's certificate at a new scope under it, and drops it once that dial settles.
    */
   readonly bootWard?: WardCredential;
+  /** Settles once the vessel's door serves its callers: the start's housekeeping waits on it. Absent, it runs as soon as it may. */
+  readonly doorsOpen?: Promise<void>;
   /**
    * The boot's log sink (`vessel-log-sink`): once the daemon island stands it takes the sink's records into the worn face's
    * daemon temp layer, and each island restart replays the whole ring (a re-opened temp layer stands empty). Absent: the
@@ -5426,19 +5428,26 @@ async function prepareNodeBootOn(
     // on a realm feed. The held floors: each mount entry, each accept with its base and prior, and the house pointer; genesis
     // and every member this life staged stay through the protect set, a standing pin holds its own, and a record reference
     // holds its cid. A torn genesis withholds the collect.
-    let floorCollect: Promise<void> = Promise.resolve();
+    // THE DOORS OPEN FIRST: the collect reads git and the whole cache on the thread every door answers on, so it begins once the
+    // vessel serves its callers, and it breathes between one floor's hold and the next.
+    let floorCollect: Promise<void> = opts.doorsOpen ?? Promise.resolve();
     const collectFloors = (): Promise<void> => {
       floorCollect = floorCollect.then(async () => {
-        // Every await comes first, so the held floors, the protect set and the walk read one moment the JS turn holds whole.
+        // EVERY HELD FLOOR RESTS IN GIT BEFORE THE COLLECT READS THE CACHE (held-git.ts): each accept's manifest, its local base and
+        // the prior it keeps for a red revert, with their closures, under `refs/held/floor/<manifest>`. A miss names class and cid.
+        const floorsOf = (stateDoc: LarDoc | undefined): string[] => { const houseCid = house.cid(); return [...new Set([...floorsHeldOf(assembly.islandHandle.doc(), stateDoc), ...(houseCid ? [houseCid] : [])])]; };
+        const census = heldCensus(), holds = new Map<string, HoldReading>();
+        const hold = (m: string): void => { if (!holds.has(m)) holds.set(m, holdNamed("floor", m, [m], heldHomes, undefined, census)); };
+        for (const m of floorsOf((await readDaemonDoc()).doc())) { hold(m); await new Promise<void>((next) => { setImmediate(next); }); }
+        // Every await comes first, so the held floors, the protect set and the walk read one moment the JS turn holds whole; a
+        // floor that came to be held while the holds above breathed takes its hold here.
         const references = casReferences([...(await assembly.composite.entries())]);
         const stateDoc = (await readDaemonDoc()).doc();
         const genesisHeld = genesisProtectSet(genesisDir, assembly.islandHandle.doc());
         if (genesisHeld === "unreadable") { console.warn("[floor] the genesis protect set will not derive: superseded floor members stay"); return; }
-        const houseCid = house.cid();
-        const floors = [...floorsHeldOf(assembly.islandHandle.doc(), stateDoc), ...(houseCid ? [houseCid] : [])];
-        // EVERY HELD FLOOR RESTS IN GIT BEFORE THE COLLECT READS THE CACHE (held-git.ts): each accept's manifest, its local base and
-        // the prior it keeps for a red revert, with their closures, under `refs/held/floor/<manifest>`. A miss names class and cid.
-        const held = [...new Set(floors)].map((m) => holdNamed("floor", m, [m], heldHomes));
+        const floors = floorsOf(stateDoc);
+        for (const m of floors) hold(m);
+        const held = floors.map((m) => holds.get(m)!);
         const refusal = heldCensusRefusal(held, heldHomes);
         if (refusal !== null) console.warn(`[floor] ${refusal}`);
         // RELEASE FOLLOWS THE PIN (held-git.ts `settleFloorHolds`): the live set reads whole here (the floor document, the
