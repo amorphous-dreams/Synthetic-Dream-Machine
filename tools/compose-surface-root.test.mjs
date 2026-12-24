@@ -398,6 +398,8 @@ test("the forge binds the host's $LARES_HOUSE/lock writable at /lar/lock, so a f
   const ewer = /source: \$\{LARES_HOUSE:\?[^}]*\}\/run\/ewer\s*\n\s*target: \/lar\/run\/ewer\s*\n/.exec(forge);
   assert.ok(ewer, "the forge service binds LARES_HOUSE/run/ewer at /lar/run/ewer, where a body's seat listens");
   assert.doesNotMatch(ewer[0], /read_only/, "the ewer's run dir stays writable");
+  const tray = /source: \$\{LARES_HOUSE:\?[^}]*\}\/run\/forge-home\s*\n\s*target: \/home\/forge\/\.lares\s*\n/.exec(forge);
+  assert.ok(tray, "the forge's letter tray rests on the host's disk, so a recreated forge keeps its letters");
 });
 
 // Exercise the lookup shape across npm's package-directory replacement without requiring Docker.
