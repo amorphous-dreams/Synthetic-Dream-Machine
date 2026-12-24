@@ -61,9 +61,13 @@ describe.skipIf(wikiSkip)(`a get${skipNote}`, () => {
 
   test("a pointer answers its handle until the read asks for the body, which the store hands over by its digest; a web address stays named", async () => {
     const body = utf8("the body the handle names"), cid = sha256HexBytesSync(body), fetched: string[] = [];
-    r.wiki.addTiddler({ title: "Pointer", _is_skinny: "yes", textCid: `sha256:${cid.toUpperCase()}`, type: "text/plain" });
-    r.wiki.addTiddler({ title: "Web", _canonical_uri: "https://example.org/a.png", type: "image/png" });
-    const { get } = doorOver({ ...r.opts, resolveByCid: async (c) => { fetched.push(c); return body; } });
+    // The house's own shore carries the put to its layer and back, and the pointer still holds no text of its own.
+    const house = await rig({ shore: true });
+    const { get, put } = doorOver({ ...house.opts, resolveByCid: async (c) => { fetched.push(c); return body; } });
+    await put({ title: "Pointer", fields: { type: "text/plain", textCid: `sha256:${cid.toUpperCase()}` }, create: true });
+    house.wiki.addTiddler({ title: "Web", _canonical_uri: "https://example.org/a.png", type: "image/png" });
+    await house.landed();
+    fetched.length = 0;
     expect(await get({ title: "Pointer" })).toMatchObject({ aperture: { applied: "measure" }, next: { aperture: "arc" } });
     expect(fetched).toEqual([]);
     expect(await get({ title: "Pointer", aperture: "arc" })).toMatchObject({ pointer: { body: "verified" }, tiddler: { fields: { text: "the body the handle names" } } });
