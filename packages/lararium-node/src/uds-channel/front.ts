@@ -19,6 +19,7 @@ export function serveUdsFront(a: {
   type Held = { parsed: unknown; sock: Socket; onClose: () => void };
   const held: Held[] = [];
   let seat: UdsSeat | null = null;
+  let early: ((parsed: unknown, sock: Socket) => boolean) | null = null;
   let stopped = false;
   const refusal = (sock: Socket) => {
     try { sock.end(JSON.stringify({ status: "error", errorMessage: "vessel-composing: the vessel recomposes — run again", refusal: { reason: "recomposing" } }) + "\n"); } catch { /* gone */ }
@@ -27,6 +28,9 @@ export function serveUdsFront(a: {
     if (stopped) return refusal(sock);
     if (a.onFrame?.(parsed, sock)) return;
     if (seat) return seat.handle(parsed, sock);
+    // THE EARLY DOOR (lar:///front.asks-the.herm-first): while no seat stands, one door may take a frame it can answer alone; a frame
+    // it declines parks as every frame does. A door that throws declines.
+    try { if (early?.(parsed, sock)) return; } catch { /* declined */ }
     const entry: Held = { parsed, sock, onClose: () => {
       const i = held.indexOf(entry);
       if (i !== -1) held.splice(i, 1);
@@ -145,10 +149,16 @@ export function serveUdsFront(a: {
       if (stopped) throw new Error("UDS front is closed");
       if (seat) throw new Error("UDS front already has a seat");
       seat = next;
+      early = null;   // the early door steps aside for good: the seat answers every frame from here
       for (const entry of held.splice(0)) {
         entry.sock.off("close", entry.onClose);
         if (!entry.sock.destroyed) next.handle(entry.parsed, entry.sock);
       }
+    },
+    early: (door) => {
+      if (stopped || seat) return () => {};
+      early = door;
+      return () => { if (early === door) early = null; };
     },
     detach: async () => {
       const old = seat;

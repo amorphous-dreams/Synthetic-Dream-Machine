@@ -326,7 +326,7 @@ export { RECIPE_PLANES, effectiveRecipe, recipeRecordStands } from "./recipe-pla
 export type { EffectiveRecipe, RecipePlane } from "./recipe-planes.js";
 export { resolveRecipePluginCids, deriveWikiRecipe, wikiSlugOfBag, floorMountSet } from "./surface-recipe.js";
 export type { WikiRecipeDerivation, FloorMountReading } from "./surface-recipe.js";
-export { makeIslandRepo, attachMessageChannelSync, replicaHeads, islandPeersOf, markIslandArrival, markWikiIslandPeer, wikiIslandPeersOf, publishEngineBytes, engineBytesNow, watchDocumentLoads, HEAVY_LOAD_OPS } from "./island-repo.js";
+export { makeIslandRepo, attachMessageChannelSync, replicaHeads, seedBeforeFind, islandPeersOf, markIslandArrival, markWikiIslandPeer, wikiIslandPeersOf, publishEngineBytes, engineBytesNow, watchDocumentLoads, HEAVY_LOAD_OPS } from "./island-repo.js";
 export { wikiIslandWithholds, vesselDocBags, wikiSlotOf, type WikiIslandMount } from "./wiki-island-reach.js";
 export { peerArrivals, type PeerArrival, type PeerArrivals } from "./peer-arrivals.js";
 export { wireIdentityOf, seatDialLeg } from "./wire-identity.js";

@@ -256,6 +256,19 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     expect(working.doc()?.tiddlers?.["Unwanted15"]).toBeUndefined();
   }, TIMEOUT);
 
+  test("G16 RED: the herm's own island answers a no-face call that names it by address, and a blank address refuses", async () => {
+    const HERM = "herm", HKEY = wikiUri(HERM);
+    const genesisBytes = loadGenesisBytes(), genesisDoc = automergeLoad<LarDoc>(genesisBytes);
+    const make = (title: string) => { const h = repo.create<LarDoc>(emptyLarDoc()); h.change((d) => { d.tiddlers[title] = storedLarRecord(title, { text: `${title} body` }, "test"); }); return h; };
+    await pool.mountWiki(HKEY, { coreHash: genesisDoc.blobs?.[ENGINE_CORE_ID]?.sha256 as string, recipe: { wikiSlug: HERM },
+      grants: { islandUrl: repo.import<LarDoc>(genesisBytes).url, wikiUrl: make("HermCanon").url, workingUrl: make("HermPage").url, personalUrl: make("HermOwn").url } });
+    const bare = await tw5.wikiGrantOf({ ground: tw5.groundOfRecipe({ wikiSlug: HERM }), place: placeOf({ [wikiBagUri(HERM)]: "read", [wikiSlotUri(HERM, "working")]: "read" }) });
+    const ask = (title: string) => pool.placeWikiVerb(HKEY, { verb: "call", args: { verb: "get", params: { title } }, requestedBy: "test", grant: bare });
+    expect(JSON.stringify(await ask("lar://herm/#HermPage"))).toContain("HermPage body");
+    // A blank wiki names the caller's own daemon wiki, which the herm never answers as.
+    expect((await refusalOf(ask("HermPage"))).message).toMatch(/^wiki-not-anchored: tiddler-get/);
+  }, TIMEOUT);
+
   test("G6 CONTROL: act verbs and alerts run with no grant, and an unknown verb answers so", async () => {
     await place("COPY", { title: "CanonTiddler", "from-bag": CANON, "to-bag": WORKING, "change-id": "grant-control" });
     expect(await place("system-alert", { message: "m", cause: "test", kind: "probe" })).toMatchObject({ seeded: true });

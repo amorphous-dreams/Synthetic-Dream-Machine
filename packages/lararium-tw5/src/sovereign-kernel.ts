@@ -63,7 +63,7 @@ import {
   type IslandToVesselMsg,
   mkDaemonFloorAnswer,
 } from "@lararium/mesh/island-protocol";
-import { makeIslandRepo, replicaHeads } from "@lararium/mesh/island-repo-door";
+import { makeIslandRepo, replicaHeads, seedBeforeFind } from "@lararium/mesh/island-repo-door";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { GENESIS_FLOOR_TIDDLER, resolveFloorIndexed, floorBagsFor, floorCanonReader } from "@lararium/mesh/floor-manifest";
 import { followFloorMount, type FloorMountSwap } from "@lararium/mesh/floor-pin";
@@ -299,6 +299,8 @@ export function runSovereignKernel(
 
   async function _resolveSlot(repo: Repo, docUrl: string, slot: string, wikiUri: string): Promise<DocHandle<LarDoc> | null> {
     _mountBreath?.slot(`joining ${slot}`);
+    // THE SLOT TAKES THE VESSEL'S SAVED BYTES FIRST (`seed-from-rest`): the pull then carries only what the rest lacks.
+    await seedBeforeFind(repo, docUrl as AutomergeUrl);
     const out = await waitForSlotDocument<DocHandle<LarDoc>>({
       askId: `slot-${++_slotSequence}`, slot, docUrl,
       query: () => repo.findWithProgress<LarDoc>(docUrl as AutomergeUrl),

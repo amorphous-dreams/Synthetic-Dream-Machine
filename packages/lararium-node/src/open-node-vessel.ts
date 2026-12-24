@@ -4880,9 +4880,12 @@ async function prepareNodeBootOn(
         ...(kahuCanon.lararium ? { systemCanon: true } : {}),
       }).filter((bag) => !sent.has(bag));
       if (late.length) {
-        await bootWait("late-bags", "the island's registration of the bags the face's own catalog names", daemonVm.registerFaceBags(activeAtom.key, late), () => `${late.length} bag(s)`);
-        sentRegisterBags = [...sentRegisterBags, ...late];
-        console.log(`[catalog] the island registered ${late.length} bag(s) the face's own catalog names`);
+        // THE ASK LEAVES NOW AND THE BOOT WALKS ON: the island answers it only once its working layer stands, and nothing
+        // on the way to `live` reads the answer. The island takes the ask in the order it left, ahead of every later call.
+        void bootWait("late-bags", "the island's registration of the bags the face's own catalog names", daemonVm.registerFaceBags(activeAtom.key, late), () => `${late.length} bag(s)`).then(() => {
+          sentRegisterBags = [...sentRegisterBags, ...late];
+          console.log(`[catalog] the island registered ${late.length} bag(s) the face's own catalog names`);
+        }, (e: unknown) => console.warn(`[catalog] the island did not register ${late.length} bag(s) the face's own catalog names: ${e instanceof Error ? e.message : String(e)}`));
       }
     }
     // ── THE PERSONAGROUP IDENTITY-SLOT RING (docs/pono/identity-slot-policy, arm B) ───────────────
