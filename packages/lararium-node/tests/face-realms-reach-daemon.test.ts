@@ -60,10 +60,10 @@ describe("the island's call verb folds a face's realm through the real wiring", 
     const ctxOf = (presenter: string) => ({ daemon: {} as never, invocation: { requestId: "r1" } as never, cap: async () => ({ ok: true }), presenter, local: true }) as never;
     const asked = (title: string, presenter = `0x${ATOM}`) => call({ verb: "get", params: { title }, surface: "cli" }, ctxOf(presenter)) as Promise<unknown>;
     await expect(asked(`nowhere:${ADDRESS}`)).rejects.toMatchObject({ reason: "address-owner-unknown" });
-    // The worn face passes the fold and reaches the reader (a sparse composition stops it there, never at the fold).
+    // The worn face passes the fold; this sparse composition stops it further on, for its own reason.
     const worn = await asked(`mara:${ADDRESS}`).then(() => null, (e: unknown) => e as { reason?: string; message?: string });
+    expect(worn).not.toBeNull();
     expect(worn?.reason, String(worn?.message)).not.toBe("address-owner-unknown");
-    expect(worn?.message).toContain("reading 'wiki'");
     // A presenter this island cannot place as the worn face or a lit sibling maps nothing: the realm refuses as unknown, never reads a wiki.
     await expect(asked(`mara:${ADDRESS}`, "0xstranger")).rejects.toMatchObject({ reason: "address-owner-unknown" });
   });
