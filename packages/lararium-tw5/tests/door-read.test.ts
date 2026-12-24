@@ -7,7 +7,7 @@ import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { placeMeme, readMeme, wikiMemeSink } from "../src/place-meme.js";
 import { AUDIT_ARRAY_CAP, boundOutcomeOutput } from "../src/verb-vm.js";
 import { pageFilterAnswer, WIKI_FILTER_ENTRIES } from "../src/tiddler-verbs.js";
-import { CANON, DAEMON, MEME, doorOver, memeText, reader, rig, writer, type Answer, type Rig } from "./door-rig.js";
+import { CANON, DAEMON, MEME, doorOver, memeText, only, reader, rig, writer, type Answer, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 let r: Rig;
@@ -42,6 +42,25 @@ describe.skipIf(wikiSkip)(`a get${skipNote}`, () => {
       [{ title: "Note 02", after: "1.0123456789abcdef" }, "read-word-unread"], [{ title: MEME, meme: true, fields: ["title"] }, "read-word-unread"], [{ title: "Note 02", aperture: "thin" }, "aperture-malformed"],
       [{ title: MEME, meme: true, slot: "#/none" }, "slot-missing"], [{ title: "Note 02", bag: "elsewhere" }, "wiki-layer-unstacked"], [{ title: "Note 02", recipe: "elsewhere" }, "wiki-unreached"],
     ] as const) await expect(r.get(ask), JSON.stringify(ask)).rejects.toMatchObject({ reason });
+  });
+
+  test("a read after a write walks no more than a quiet read, and weighs the layer that write brought", async () => {
+    await r.get({ title: "Card" });
+    const wiki = r.wiki as unknown as { each(...a: unknown[]): void; allTitles(): string[] }, { each, allTitles } = wiki;
+    let walks = 0;
+    wiki.each = function (...a) { walks++; each.apply(this, a); };
+    wiki.allTitles = function () { walks++; return allTitles.call(this); };
+    try {
+      await r.get({ title: "Card" }, only);
+      const quiet = walks;
+      walks = 0;
+      r.wiki.addTiddler({ title: "Fresh", text: "x" });
+      await r.get({ title: "Card" });
+      expect(walks).toBe(quiet);
+    } finally { wiki.each = each; wiki.allTitles = allTitles; }
+    r.wiki.addTiddler({ title: "Shut", tags: "new-here", text: "x", "$origin-bag": "lar:///ha.ka.ba/bags/nobody-reads" });
+    r.wiki.addTiddler({ title: "Open", tags: "new-here", text: "x" });
+    expect((await r.filter({ filter: "[tag[new-here]sort[title]]" }, only))["titles"]).toEqual(["Open"]);
   });
 
   test("a miss says nothing stands and names the full title a short one meant, on every door", async () => {
