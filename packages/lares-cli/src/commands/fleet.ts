@@ -35,6 +35,7 @@ import { storeFailure, storeVerb, standingRefusal, StoreDoorRefusal } from "../s
 import { vesselStanding } from "../custody-door.js";
 import { handFaceRouteToVessel, seatNewFaceRoute } from "../face-route-prompt.js";
 import { tableCovers } from "../verb-table.js";
+import { FLEET_VERBS } from "../door-verbs.js";
 
 function usage(args: ParsedArgs, group: string | undefined): number {
   return refuseUsage(args, "fleet", helpLines("fleet"), group === undefined ? "name a group: join" : `unknown group "${group}"`);
@@ -81,8 +82,6 @@ async function joinRequest(offer: unknown): Promise<unknown> {
   return (await storeVerb("fleet-join-request", { offer, faceRouteRef })).output["request"];
 }
 
-/** The fleet door answers one group, `join`, and the group its acts. */
-export const FLEET_VERBS = { join: ["offer", "request", "answer", "land", "abandon"] } as const;
 
 export async function cmdFleet(args: ParsedArgs): Promise<number> {
   seatNewFaceRoute();

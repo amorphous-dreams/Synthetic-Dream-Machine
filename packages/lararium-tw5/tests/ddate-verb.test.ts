@@ -3,7 +3,8 @@
  * naming today's day (the verb reads no clock), a refusal by name for a date out of range or a partial date.
  */
 import { describe, test, expect } from "vitest";
-import { VerbTable, VERB_SURFACE } from "../src/verb-dispatcher.js";
+import { VerbTable } from "../src/verb-dispatcher.js";
+import { VERB_SURFACE } from "../src/verb-surface.js";
 import { seedVesselDefaults } from "../src/vessel-steps.js";
 import { ddateVerb } from "../src/ddate-verb.js";
 

@@ -106,6 +106,7 @@ import { promoteCarrier, type PromotionSeat, type PromotionMove } from "./meme-p
 import type { ParsedArgs } from "../parse-args.js";
 
 import { UsageError } from "./meme-shared.js";
+import { MEME_VERBS } from "../door-verbs.js";
 
 /** The targets `project to=` renders. `md` over a file seats local; every other pairing rides the daemon. */
 /** `mem` left the list: the composed carrier reads through the one door, `lares get title=lar://<wiki>/<path> aperture=arc`. */
@@ -123,8 +124,6 @@ export interface ProjectPlan {
   readonly container: Record<string, string>;
 }
 
-/** Every verb the meme door answers; `offer` names its own (bare `offer <uri…>` makes one). */
-export const MEME_VERBS = { normalize: null, check: null, sitting: null, project: null, promote: null, offer: ["show"] } as const;
 const SUBS = Object.keys(MEME_VERBS) as ReadonlyArray<keyof typeof MEME_VERBS>;
 type Sub = keyof typeof MEME_VERBS;
 

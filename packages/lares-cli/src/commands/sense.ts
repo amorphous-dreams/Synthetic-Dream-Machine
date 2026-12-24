@@ -38,6 +38,7 @@ import {
   cmdSensePromote, cmdSenseRetire, cmdSenseUnRetire, cmdSensePurge,
 } from "./sense-lifecycle.js";
 import { setupSensorium } from "../setup-sensorium.js";
+import type { SENSE_VERBS } from "../door-verbs.js";
 
 /**
  * The SOVEREIGN door onto a sensorium island's lifecycle — the parallel of the guest
@@ -79,7 +80,7 @@ type Verb = (typeof VERBS)[number];
  * mempalace-pool; the daemon recall verb NAMES it, never the guest). Guest-shaped recall output means a
  * stale daemon dist or a dirty sovereign store, never a wrong-store read.
  */
-const LIFECYCLE: Readonly<Record<string, (a: ParsedArgs) => Promise<number> | number>> = {
+const LIFECYCLE_ACTS: Readonly<Record<Exclude<(typeof SENSE_VERBS)[number], Verb>, (a: ParsedArgs) => Promise<number> | number>> = {
   "trial-run": cmdTrialRun,
   // `setup` STANDS the sovereign organs, and founding never reaches it (operator ruling).
   // A vessel founds and serves without a single sensorium, so standing one rides its own act — on the
@@ -119,9 +120,8 @@ const LIFECYCLE: Readonly<Record<string, (a: ParsedArgs) => Promise<number> | nu
   "un-retire": cmdSenseUnRetire,
   purge:       cmdSensePurge,
 };
+const LIFECYCLE: Readonly<Record<string, ((a: ParsedArgs) => Promise<number> | number) | undefined>> = LIFECYCLE_ACTS;
 
-/** Every verb the sense door answers: the four plane reads and the lifecycle verbs. */
-export const SENSE_VERBS: readonly string[] = [...VERBS, ...Object.keys(LIFECYCLE)];
 
 /**
  * A FOLD READS ONLY ITS OWN PARAMS. The verb's carrier takes the union over its folds, so a fold beneath it names the narrower

@@ -28,6 +28,7 @@ import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { sealedActVia } from "../sealed-act-door.js";
 import type { ParsedArgs } from "../parse-args.js";
+import { WALK_VERBS } from "../door-verbs.js";
 
 function refuse(args: ParsedArgs, verb: string, err: unknown): number {
   const message = err instanceof Error ? err.message : String(err);
@@ -48,8 +49,6 @@ async function walkDoor(act: "walk.state" | "walk.take" | "walk.invite", args: R
   }
 }
 
-/** Every verb the walk door answers (bare, it reads the walk's state). */
-export const WALK_VERBS = ["take", "invite"] as const;
 
 export async function cmdWalk(args: ParsedArgs): Promise<number> {
   const sub = args.positional[0];

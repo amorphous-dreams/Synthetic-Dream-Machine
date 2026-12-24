@@ -56,9 +56,8 @@ import { cmdShoreLog } from "./shore-log.js";
 import { cmdShoreSettlement } from "./shore-settlement.js";
 import { outboxOwed, owedLines } from "../outbox.js";
 import { otakiageLine, pendingReceipts, retirementLine, withRetiredBy, type Retirement } from "../shore-retirement.js";
+import { SHORE_ACTS } from "../door-verbs.js";
 
-/** The acts this door carries. */
-export const SHORE_ACTS = ["list", "restore", "remove", "settle", "flush", "log"] as const;
 export type ShoreAct = (typeof SHORE_ACTS)[number];
 
 /** A refusal ends with the door's lines, drawn from the carriers (`lares help shore` prints the same). */

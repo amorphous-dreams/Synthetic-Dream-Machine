@@ -33,7 +33,8 @@ import { type IslandGrants } from "@lararium/mesh/island-protocol";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { litFaceCatalogOf } from "@lararium/mesh/catalog-view";
 import { isFloorCanonAddress } from "@lararium/mesh/house-canon-doc";
-import { VERB_SURFACE, type VerbTable } from "./verb-dispatcher.js";
+import { type VerbTable } from "./verb-dispatcher.js";
+import { VERB_SURFACE } from "./verb-surface.js";
 import { ddateVerb } from "./ddate-verb.js";
 import { effectiveRecipe } from "./recipe-planes.js";
 

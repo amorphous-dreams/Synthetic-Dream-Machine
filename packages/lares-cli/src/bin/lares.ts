@@ -20,101 +20,31 @@
  *     intent (capability-bearing verb-summons), never a session or login.
  */
 
-import { seatTtyWardGatherer } from "../ward-door.js";
 import { fileURLToPath } from "node:url";
 import { realpathSync }  from "node:fs";
 import { stdout }         from "node:process";
 import { bindLine } from "../line-bind.js";
 import { parseArgs, ArgsError, GLOBAL_PARAMS, bearingArgv, isCallWord, type ParsedArgs } from "../parse-args.js";
-import { CustodyLocked, CustodyRecordUnavailable, SealedActRefused } from "@lararium/node";
 import { bridge, commandScope, crashReading, houseRootUnnamed, shimHelpLines, HOUSE_ABSENT_EXIT } from "../host-bridge.js";
 import { releaseRelays } from "../vessel-dial.js";
 import { reportStanding } from "../standing-report.js";
-import { seatNewFaceRoute } from "../face-route-prompt.js";
-import { cmdHerm }                    from "../commands/herm.js";
-import { cmdWorkFloor, FLOOR_VERBS } from "../commands/work-floor.js";
-import { cmdHost }                    from "../commands/host-cmd.js";
-import { cmdWalk }                    from "../commands/walk-cmd.js";
-import { cmdMeme }                    from "../commands/meme.js";
-import { cmdBag }                                   from "../commands/bag.js";
-import { cmdEvents }                  from "../commands/events.js";
-import { cmdWiki }                                from "../commands/wiki.js";
-import { cmdCall, cmdCard } from "../commands/call.js";
 import { KeywordUsage, isKeywordLine, readKeywords, type KeywordLine } from "../keywords.js";
-import { BARE_ADDRESS, cmdBare, liveReaders, statusHostDoor } from "../commands/bare.js";
-import { POOL_COMMITS, seatHostDoor, surfaceCommitHostDoor } from "../commands/act.js";
+// THE DOORS' VERB TABLES: each entry below carries its door's own table as `verbs`.
+import {
+  FLOOR_VERBS, MEMPALACE_OWN_VERBS, SPIRIT_VERBS, BAG_VERBS, CABAL_VERBS, CIRCLE_VERBS,
+  EDGE_VERBS, FLEET_VERBS, HANDLE_VERBS, HERM_VERBS, HOOKS_VERBS, HOST_VERBS,
+  INTENT_VERBS, INTENT_RELAY_VERBS, KAHUA_VERBS, LAW_VERBS, LEI_VERBS, LIBRARY_VERBS,
+  MCP_VERBS, MEME_VERBS, NEXUS_VERBS, CAST_DOOR_VERBS, PERSONA_VERBS, KAPAE_VERBS,
+  TRUST_VERBS, REALM_VERBS, RITE_VERBS, SENSE_VERBS, SENSORIUM_VERBS, SHORE_ACTS,
+  SURFACE_VERBS, TUNNEL_VERBS, VAULT_VERBS, VESSEL_SUBS, WALK_VERBS, WIKI_VERBS,
+} from "../door-verbs.js";
+import { BARE_ADDRESS, POOL_COMMITS, seatHostDoor, statusHostDoor, surfaceCommitHostDoor } from "../host-doors.js";
 import { HOUSE_ANSWERS, houseAnswersHostDoor } from "../commands/house-answers.js";
-import { cmdIngest }                  from "../commands/ingest.js";
-import { cmdShore }                                 from "../commands/shore.js";
-import { cmdSurface }                 from "../commands/surface.js";
-import { cmdRealm } from "../commands/realm.js";
-import { cmdDdate }                   from "../commands/ddate-cmd.js";
-import { cmdOracle }                  from "../commands/oracle-cmd.js";
-import { cmdSense } from "../commands/sense.js";
-import { cmdFlowRun }                 from "../commands/flow-run.js";
-import { cmdMempalace, MEMPALACE_OWN_VERBS } from "../commands/mempalace.js";
-import { cmdHooks }                   from "../commands/hooks.js";
-import { cmdSpirit, restClosingHum, SPIRIT_VERBS } from "../commands/spirit.js";
-import { cmdMcp }                     from "../commands/mcp.js";
-import { cmdLei }                     from "../commands/lei.js";
-import { cmdRite }                    from "../commands/rite.js";
-import { cmdSensorium }               from "../commands/sensorium.js";
-import { cmdHome, cmdRepo }           from "../commands/tunnel-door.js";
 import { flattenVerbs, type VerbTable } from "../verb-table.js";
 import { bearingAddress, renderCommandHelp, renderActsIndex } from "../command-help.js";
 import { emit, exitFor } from "../render.js";
-import { storeFailure } from "../store-door.js";
-import { cmdFleet }                   from "../commands/fleet.js";
-import { cmdIntent }                  from "../commands/intent.js";
-import { cmdIntentRelay }             from "../commands/intent-relay.js";
-import { cmdPromote } from "../commands/promote.js";
-import { cmdKapae } from "../commands/kapae.js";
-import { cmdKahua }                   from "../commands/kahua.js";
-import { cmdHandle }                   from "../commands/handle.js";
-import { cmdVault }                    from "../commands/vault.js";
-import { cmdWear }                     from "../commands/wear.js";
-import { cmdFound }                    from "../commands/found.js";
-import { cmdPersona }                  from "../commands/persona.js";
-import { cmdLibrary }                  from "../commands/library.js";
-import { cmdCabal }                    from "../commands/cabal.js";
-import { cmdEdge }                     from "../commands/edge.js";
-import { cmdCircle }                   from "../commands/circle.js";
-import { cmdNexus }                    from "../commands/nexus.js";
-import { cmdVessel }                   from "../commands/vessel.js";
-// THE DOORS' VERB TABLES: each entry below carries its door's own table as `verbs`.
-import { BAG_VERBS } from "../commands/bag.js";
-import { CABAL_VERBS } from "../commands/cabal.js";
-import { CIRCLE_VERBS } from "../commands/circle.js";
-import { EDGE_VERBS } from "../commands/edge.js";
-import { FLEET_VERBS } from "../commands/fleet.js";
-import { HANDLE_VERBS } from "../commands/handle.js";
-import { HERM_VERBS } from "../commands/herm.js";
-import { HOOKS_VERBS } from "../commands/hooks.js";
-import { HOST_VERBS } from "../commands/host-cmd.js";
-import { INTENT_VERBS } from "../commands/intent.js";
-import { INTENT_RELAY_VERBS } from "../commands/intent-relay.js";
-import { KAHUA_VERBS } from "../commands/kahua.js";
-import { LEI_VERBS } from "../commands/lei.js";
-import { LIBRARY_VERBS } from "../commands/library.js";
-import { MCP_VERBS } from "../commands/mcp.js";
-import { MEME_VERBS } from "../commands/meme.js";
-import { NEXUS_VERBS } from "../commands/nexus.js";
-import { CAST_DOOR_VERBS } from "../commands/oracle-cmd.js";
-import { PERSONA_VERBS } from "../commands/persona.js";
-import { KAPAE_VERBS, TRUST_VERBS } from "../commands/promote.js";
-import { REALM_VERBS } from "../commands/realm.js";
-import { RITE_VERBS } from "../commands/rite.js";
-import { SENSE_VERBS } from "../commands/sense.js";
-import { SENSORIUM_VERBS } from "../commands/sensorium.js";
-import { SHORE_ACTS } from "../commands/shore.js";
-import { SURFACE_VERBS } from "../commands/surface.js";
-import { TUNNEL_VERBS } from "../commands/tunnel-door.js";
-import { VAULT_VERBS } from "../commands/vault.js";
-import { VESSEL_SUBS } from "../commands/vessel.js";
-import { WALK_VERBS } from "../commands/walk-cmd.js";
-import { WIKI_VERBS } from "../commands/wiki.js";
 import { freshBuildGate, needsFreshBuild } from "../build-freshness.js";
-import { VERB_SURFACE, projectOntoSurface } from "@lararium/tw5";
+import { VERB_SURFACE, projectOntoSurface } from "@lararium/tw5/verb-surface";
 import { exitAfterStreams, guardClosedStreams } from "../closed-stream.js";
 
 type Handler = (args: ParsedArgs) => Promise<number>;
@@ -215,61 +145,66 @@ export function projectCommands(surface: string, executableOnly = false): readon
     .map((c) => ({ name: c.name, summary: c.summary, signs: c.signs === true, verbs: c.verbs }));
 }
 
+/** The one call door every call verb, and a bare address, runs through. */
+const callDoor: Handler = async (a) => (await import("../commands/call.js")).cmdCall(a);
+/** A door whose card runs in the house: the whole line crosses as one call, bound there, so no bind asks ahead of it. */
+const cardDoor: Handler = async (a) => (await import("../commands/call.js")).cmdCard(a);
+
 export const COMMANDS: readonly Command[] = [
-  { name: "intent", summary: "", handler: cmdIntent, verbs: INTENT_VERBS, signs: true },
-  { name: "trust", summary: "", handler: cmdPromote, verbs: TRUST_VERBS, signs: true },
-  { name: "kapae", summary: "", handler: cmdKapae, verbs: KAPAE_VERBS, signs: true },
-  { name: "lei", summary: "", handler: cmdLei, verbs: LEI_VERBS, signs: true, signsOnly: ["kui", "unstring", "restring"] },
-  { name: "rite", summary: "", handler: cmdRite, verbs: RITE_VERBS },
-  { name: "kahua", summary: "", handler: cmdKahua, verbs: KAHUA_VERBS, signs: true, signsOnly: ["lift", "withdraw", "carry"] },
-  { name: "intent-relay", summary: "", handler: cmdIntentRelay, verbs: INTENT_RELAY_VERBS, signs: true },
+  { name: "intent", summary: "", handler: async (a) => (await import("../commands/intent.js")).cmdIntent(a), verbs: INTENT_VERBS, signs: true },
+  { name: "trust", summary: "", handler: async (a) => (await import("../commands/promote.js")).cmdPromote(a), verbs: TRUST_VERBS, signs: true },
+  { name: "kapae", summary: "", handler: async (a) => (await import("../commands/kapae.js")).cmdKapae(a), verbs: KAPAE_VERBS, signs: true },
+  { name: "lei", summary: "", handler: async (a) => (await import("../commands/lei.js")).cmdLei(a), verbs: LEI_VERBS, signs: true, signsOnly: ["kui", "unstring", "restring"] },
+  { name: "rite", summary: "", handler: async (a) => (await import("../commands/rite.js")).cmdRite(a), verbs: RITE_VERBS },
+  { name: "kahua", summary: "", handler: async (a) => (await import("../commands/kahua.js")).cmdKahua(a), verbs: KAHUA_VERBS, signs: true, signsOnly: ["lift", "withdraw", "carry"] },
+  { name: "intent-relay", summary: "", handler: async (a) => (await import("../commands/intent-relay.js")).cmdIntentRelay(a), verbs: INTENT_RELAY_VERBS, signs: true },
   // THE FOUNDING STANDS AT THE ROOT: one spelling at the shim (`lares found`) and at the keeper's exec inside it.
-  { name: "found",         summary: "", handler: cmdFound, verbs: null, signs: true /* mints the vessel key, every face and persona root under the one human route */ },
-  { name: "vessel",        summary: "", handler: cmdVessel, verbs: VESSEL_SUBS, signs: true /* lay writes founding material; rotate moves the place key */ },
-  { name: "herm", summary: "", handler: cmdHerm, verbs: HERM_VERBS },
-  { name: "floor", summary: "", handler: cmdWorkFloor, verbs: FLOOR_VERBS, passesThrough: (a) => a.positional[0] === "run" },
-  { name: "host",          summary: "", handler: cmdHost, verbs: HOST_VERBS, signs: true },
-  { name: "walk",          summary: "", handler: cmdWalk, verbs: WALK_VERBS },
-  { name: "ingest",        summary: "", handler: cmdIngest, verbs: null },
-  { name: "shore",         summary: "", handler: cmdShore, verbs: SHORE_ACTS },
-  { name: "surface",       summary: "", handler: (args) => cmdSurface(args), verbs: SURFACE_VERBS },
-  { name: "meme", summary: "", handler: cmdMeme, verbs: MEME_VERBS },
-  { name: "bag",           summary: "", handler: cmdBag, verbs: BAG_VERBS },
-  { name: "events",        summary: "", handler: cmdEvents, verbs: null },
-  { name: "realm",         summary: "", handler: (args) => cmdRealm(args), verbs: REALM_VERBS },
-  { name: "wiki",          summary: "", handler: cmdWiki, verbs: WIKI_VERBS },
-  { name: "law",           summary: "", handler: cmdCard, verbs: ["index", "pin", "unpin"], passesThrough: () => true },
-  { name: "oracle",        summary: "", handler: cmdOracle, verbs: CAST_DOOR_VERBS },
+  { name: "found",         summary: "", handler: async (a) => (await import("../commands/found.js")).cmdFound(a), verbs: null, signs: true /* mints the vessel key, every face and persona root under the one human route */ },
+  { name: "vessel",        summary: "", handler: async (a) => (await import("../commands/vessel.js")).cmdVessel(a), verbs: VESSEL_SUBS, signs: true /* lay writes founding material; rotate moves the place key */ },
+  { name: "herm", summary: "", handler: async (a) => (await import("../commands/herm.js")).cmdHerm(a), verbs: HERM_VERBS },
+  { name: "floor", summary: "", handler: async (a) => (await import("../commands/work-floor.js")).cmdWorkFloor(a), verbs: FLOOR_VERBS, passesThrough: (a) => a.positional[0] === "run" },
+  { name: "host",          summary: "", handler: async (a) => (await import("../commands/host-cmd.js")).cmdHost(a), verbs: HOST_VERBS, signs: true },
+  { name: "walk",          summary: "", handler: async (a) => (await import("../commands/walk-cmd.js")).cmdWalk(a), verbs: WALK_VERBS },
+  { name: "ingest",        summary: "", handler: async (a) => (await import("../commands/ingest.js")).cmdIngest(a), verbs: null },
+  { name: "shore",         summary: "", handler: async (a) => (await import("../commands/shore.js")).cmdShore(a), verbs: SHORE_ACTS },
+  { name: "surface",       summary: "", handler: async (a) => (await import("../commands/surface.js")).cmdSurface(a), verbs: SURFACE_VERBS },
+  { name: "meme", summary: "", handler: async (a) => (await import("../commands/meme.js")).cmdMeme(a), verbs: MEME_VERBS },
+  { name: "bag",           summary: "", handler: async (a) => (await import("../commands/bag.js")).cmdBag(a), verbs: BAG_VERBS },
+  { name: "events",        summary: "", handler: async (a) => (await import("../commands/events.js")).cmdEvents(a), verbs: null },
+  { name: "realm",         summary: "", handler: async (a) => (await import("../commands/realm.js")).cmdRealm(a), verbs: REALM_VERBS },
+  { name: "wiki",          summary: "", handler: async (a) => (await import("../commands/wiki.js")).cmdWiki(a), verbs: WIKI_VERBS },
+  { name: "law",           summary: "", handler: cardDoor, verbs: LAW_VERBS, passesThrough: () => true },
+  { name: "oracle",        summary: "", handler: async (a) => (await import("../commands/oracle-cmd.js")).cmdOracle(a), verbs: CAST_DOOR_VERBS },
   // THE CALL SHAPE (comms-ux-enacts landing 8): each verb word takes `name=value` params alone, read by one token rule and bound in
   // the VM against the carrier's live `#/takes`; no flag table and no sub-verb (an address and `lares -` answer beside them). A verb
   // one carrier skins draws its words from the pack; `get` skins two (by title, by filter), and the pack gathers both under its door.
-  { name: "get", summary: "", handler: cmdCall, verbs: null },
-  { name: "put", summary: "", handler: cmdCall, verbs: null },
-  { name: "delete", summary: "", handler: cmdCall, verbs: null },
-  { name: "rename", summary: "", handler: cmdCall, verbs: null },
-  { name: "msg", summary: "", handler: cmdCall, verbs: null },
+  { name: "get", summary: "", handler: callDoor, verbs: null },
+  { name: "put", summary: "", handler: callDoor, verbs: null },
+  { name: "delete", summary: "", handler: callDoor, verbs: null },
+  { name: "rename", summary: "", handler: callDoor, verbs: null },
+  { name: "msg", summary: "", handler: callDoor, verbs: null },
   // THE LONG LINE (landing 16): `watch` holds its calls in a loop, one has line per change (`commands/watch-line.ts`).
-  { name: "watch", summary: "", handler: cmdCall, verbs: null },
-  { name: "repo",          summary: "", handler: cmdRepo, verbs: TUNNEL_VERBS },
-  { name: "home",          summary: "", handler: cmdHome, verbs: TUNNEL_VERBS },
-  { name: "sense",         summary: "", handler: cmdSense, verbs: SENSE_VERBS, leads: "<sensorium>" },
-  { name: "flow",          summary: "", handler: cmdFlowRun, verbs: null },
-  { name: "ddate",         summary: "", handler: cmdDdate, verbs: null },
-  { name: "mempalace",     summary: "", handler: cmdMempalace, passesThrough: (a) => a.positional[0] !== undefined && !MEMPALACE_OWN_VERBS.includes(a.positional[0]), verbs: MEMPALACE_OWN_VERBS },
-  { name: "spirit",        summary: "", handler: cmdSpirit, verbs: SPIRIT_VERBS },
-  { name: "hooks",         summary: "", handler: cmdHooks, verbs: HOOKS_VERBS },
-  { name: "mcp",           summary: "", handler: cmdMcp, verbs: MCP_VERBS, passesThrough: () => true },
-  { name: "sensorium",     summary: "", handler: cmdSensorium, verbs: SENSORIUM_VERBS },
-  { name: "vault",         summary: "", handler: cmdVault, verbs: VAULT_VERBS, signs: true /* holds and rotates persona key material */ },
-  { name: "wear",          summary: "", handler: cmdWear, verbs: null },
-  { name: "library",       summary: "", handler: cmdLibrary, verbs: LIBRARY_VERBS },
-  { name: "persona",       summary: "", handler: cmdPersona, verbs: PERSONA_VERBS, signs: true /* mints persona roots */ },
-  { name: "circle",        summary: "", handler: cmdCircle, verbs: CIRCLE_VERBS },
-  { name: "cabal",         summary: "", handler: cmdCabal, verbs: CABAL_VERBS, signs: true /* a vouch STAKES the voucher's own standing */ },
-  { name: "edge",          summary: "", handler: cmdEdge, verbs: EDGE_VERBS, signs: true /* a kapae act signs over a relationship */ },
-  { name: "nexus",         summary: "", handler: cmdNexus, verbs: NEXUS_VERBS, signs: true /* quorum-signs admits, kapae and charter acts */ },
-  { name: "fleet",         summary: "", handler: cmdFleet, verbs: FLEET_VERBS, signs: true /* signs a device edge, certificates, grants and the answer */ },
-  { name: "handle",        summary: "", handler: cmdHandle, verbs: HANDLE_VERBS, signs: true /* mints + signs a HandleCard */ },
+  { name: "watch", summary: "", handler: callDoor, verbs: null },
+  { name: "repo",          summary: "", handler: async (a) => (await import("../commands/tunnel-door.js")).cmdRepo(a), verbs: TUNNEL_VERBS },
+  { name: "home",          summary: "", handler: async (a) => (await import("../commands/tunnel-door.js")).cmdHome(a), verbs: TUNNEL_VERBS },
+  { name: "sense",         summary: "", handler: async (a) => (await import("../commands/sense.js")).cmdSense(a), verbs: SENSE_VERBS, leads: "<sensorium>" },
+  { name: "flow",          summary: "", handler: async (a) => (await import("../commands/flow-run.js")).cmdFlowRun(a), verbs: null },
+  { name: "ddate",         summary: "", handler: async (a) => (await import("../commands/ddate-cmd.js")).cmdDdate(a), verbs: null },
+  { name: "mempalace",     summary: "", handler: async (a) => (await import("../commands/mempalace.js")).cmdMempalace(a), passesThrough: (a) => a.positional[0] !== undefined && !(MEMPALACE_OWN_VERBS as readonly string[]).includes(a.positional[0]), verbs: MEMPALACE_OWN_VERBS },
+  { name: "spirit",        summary: "", handler: async (a) => (await import("../commands/spirit.js")).cmdSpirit(a), verbs: SPIRIT_VERBS },
+  { name: "hooks",         summary: "", handler: async (a) => (await import("../commands/hooks.js")).cmdHooks(a), verbs: HOOKS_VERBS },
+  { name: "mcp",           summary: "", handler: async (a) => (await import("../commands/mcp.js")).cmdMcp(a), verbs: MCP_VERBS, passesThrough: () => true },
+  { name: "sensorium",     summary: "", handler: async (a) => (await import("../commands/sensorium.js")).cmdSensorium(a), verbs: SENSORIUM_VERBS },
+  { name: "vault",         summary: "", handler: async (a) => (await import("../commands/vault.js")).cmdVault(a), verbs: VAULT_VERBS, signs: true /* holds and rotates persona key material */ },
+  { name: "wear",          summary: "", handler: async (a) => (await import("../commands/wear.js")).cmdWear(a), verbs: null },
+  { name: "library",       summary: "", handler: async (a) => (await import("../commands/library.js")).cmdLibrary(a), verbs: LIBRARY_VERBS },
+  { name: "persona",       summary: "", handler: async (a) => (await import("../commands/persona.js")).cmdPersona(a), verbs: PERSONA_VERBS, signs: true /* mints persona roots */ },
+  { name: "circle",        summary: "", handler: async (a) => (await import("../commands/circle.js")).cmdCircle(a), verbs: CIRCLE_VERBS },
+  { name: "cabal",         summary: "", handler: async (a) => (await import("../commands/cabal.js")).cmdCabal(a), verbs: CABAL_VERBS, signs: true /* a vouch STAKES the voucher's own standing */ },
+  { name: "edge",          summary: "", handler: async (a) => (await import("../commands/edge.js")).cmdEdge(a), verbs: EDGE_VERBS, signs: true /* a kapae act signs over a relationship */ },
+  { name: "nexus",         summary: "", handler: async (a) => (await import("../commands/nexus.js")).cmdNexus(a), verbs: NEXUS_VERBS, signs: true /* quorum-signs admits, kapae and charter acts */ },
+  { name: "fleet",         summary: "", handler: async (a) => (await import("../commands/fleet.js")).cmdFleet(a), verbs: FLEET_VERBS, signs: true /* signs a device edge, certificates, grants and the answer */ },
+  { name: "handle",        summary: "", handler: async (a) => (await import("../commands/handle.js")).cmdHandle(a), verbs: HANDLE_VERBS, signs: true /* mints + signs a HandleCard */ },
 ];
 
 /**
@@ -368,6 +303,7 @@ export function keywordArgv(argv: readonly string[]): { readonly line: KeywordLi
  * report. Its views run other doors through this dispatcher; `aperture=theme` adds the full door list `lares help` prints.
  */
 async function bareDoor(params: Readonly<Record<string, string>>, args?: ParsedArgs): Promise<number> {
+  const { cmdBare, liveReaders } = await import("../commands/bare.js");
   return await cmdBare(params, liveReaders((argv) => dispatch(argv)), COMMAND_NAMES, async () => { await printHelp(); return 0; }, args);
 }
 
@@ -452,7 +388,7 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
   if (args.command === "help") return helpFor(args.positional.filter((t) => !t.includes("=")));
   // AN ADDRESS NAMES ITS OWN VERB (comms-ux-enacts landing 8): `lares lar:///<address> name=value…` and `lares -` (one call
   // sigil on stdin) ride the call door, which takes params alone; the verb words (`get`, `put`, …) ride it through their entries.
-  if (isCallWord(args.command) && !COMMAND_NAMES.includes(args.command ?? "")) return await cmdCall(args);
+  if (isCallWord(args.command) && !COMMAND_NAMES.includes(args.command ?? "")) return await callDoor(args);
   const cmd = COMMANDS.find((c) => c.name === args.command);
   if (!cmd) {
     console.error(`lares: unknown command "${args.command}".  Run \`lares help\` for the list.`);
@@ -467,7 +403,7 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
     const params: Record<string, unknown> = { ...args.flags, ...args.options };
     for (const name of [...GLOBAL_PARAMS, "face"]) delete params[name];
     // A CLOSING HUM RESTS BEFORE THE BIND ASKS (outbox.ts): a body ended while the house answers nothing keeps its words.
-    const hum = await restClosingHum(args);
+    const hum = args.command === "spirit" ? await (await import("../commands/spirit.js")).restClosingHum(args) : null;
     const refused = await bindLine([cmd.name, ...args.positional], params);
     if (refused !== null) {
       if (hum !== null) (await import("../outbox.js")).settle(hum.id, "burn");
@@ -481,12 +417,13 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
     const gate = await freshBuildGate(argv, args);
     if (gate !== null) return gate;
   }
-  seatNewFaceRoute();
+  (await import("../face-route-prompt.js")).seatNewFaceRoute();
   // An act this process runs itself with no ward route asks the person at this terminal, once per act (seat-harness#/the-ward).
-  seatTtyWardGatherer();
+  (await import("../ward-door.js")).seatTtyWardGatherer();
   try {
     return await cmd.handler(args);
   } catch (err) {
+    const { CustodyLocked, CustodyRecordUnavailable, SealedActRefused } = await import("@lararium/node");
     // A sealed record that stayed shut names itself on one line: the key was not opened, or an entry does not open.
     if (err instanceof CustodyLocked || err instanceof CustodyRecordUnavailable) {
       console.error(`lares ${cmd.name}: ${err.message}`);
@@ -499,7 +436,7 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
     }
     // A failure that came through the store door names itself wherever no command caught it: a refusal travels
     // as one parseable object under its own code, never as a stack trace.
-    const failure = storeFailure(err, "");
+    const failure = (await import("../store-door.js")).storeFailure(err, "");
     if (failure.code !== "") {
       emit(args, { ok: false, error: failure, human: () => console.error(`lares ${cmd.name}: ${failure.message}`) });
       return exitFor(failure.code);

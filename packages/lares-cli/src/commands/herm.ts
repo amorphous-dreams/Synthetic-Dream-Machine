@@ -24,10 +24,9 @@ import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { awaitBootPhase } from "../stand-socket-wait.js";
 import { watchChanges } from "../change-events.js";
+import { HERM_VERBS } from "../door-verbs.js";
 
 
-/** The one verb the herm door answers (bare, it stands the herm). */
-export const HERM_VERBS = ["relay-rotate"] as const;
 
 export async function cmdHerm(args: ParsedArgs): Promise<number> {
   const port      = Number(args.options["port"]       ?? process.env["LAR_PORT"] ?? "8080");     // http FLOW-map read-face

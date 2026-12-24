@@ -36,16 +36,14 @@
  * Meme: lar:///lares.lararium.status
  */
 import { execFileSync } from "node:child_process";
-import { isApertureFault, isMuFault, muWordsOf, readAperture, readMu, apertureWords, type ApertureRank } from "@lararium/tw5";
+import { isApertureFault, isMuFault, muWordsOf, readAperture, readMu, apertureWords, type ApertureRank } from "@lararium/tw5/dials";
 import { udsAlive } from "../local-connector.js";
 import { readPorchStanding, readStandingMarker } from "../standing-report.js";
 import { tryDoor } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emit } from "../render.js";
-import type { HostDoor } from "./act.js";
+import { BARE_ADDRESS } from "../host-doors.js";
 
-/** The carrier the bare door spells, and its pin records. */
-export const BARE_ADDRESS = "lar:///lares.lararium.status";
 export const HOUSE_PINS = "lar:///ha.ka.ba/lares/lararium/pins";
 export const FACE_PINS = "lar:///ha.ka.ba/memory/lararium/pins";
 
@@ -222,28 +220,6 @@ export async function verdict(readers: HouseReaders, status: StatusFields, face:
   const parts = ["hearth lit", wiki ? "daemon wiki lit" : "daemon wiki dark", asker ? `${who} lit` : `${who} dark`];
   const ok = wiki && asker;
   return { lines: [`verdict: ${ok ? "lit" : "dark"} · ${parts.join(" · ")}`], exit: ok ? 0 : 1 };
-}
-
-/**
- * THE STATUS DOOR ON THE CALL ROAD: a call that reaches lar:///lares.lararium.status (`lares -` with ``<<~ lares>>``, a sigil's
- * ``act=`lar:///lares.lararium.status` ``) answers `handler/host`, and the terminal runs the bare door over the bound params,
- * the plan's canonical carry as its `mu` and the session's `face` beside them. The status door reads only, so every carry walks
- * dry (`dry: true`), its Pentacle cells included. `run` names the bare door the bin holds (its views need the bin's dispatcher).
- */
-export function statusHostDoor(run: (params: Readonly<Record<string, string>>, args?: ParsedArgs) => Promise<number>): HostDoor {
-  return {
-    dry: true,
-    run: async (args, params, carry) => {
-      const asked: Record<string, string> = {};
-      for (const key of ["aperture", "face"]) {
-        const value = params[key];
-        if (typeof value === "string" && value !== "") asked[key] = value;
-      }
-      if (carry !== null) asked["mu"] = carry;
-      else if (typeof params["mu"] === "string" && params["mu"] !== "") asked["mu"] = params["mu"];
-      return await run(asked, args);
-    },
-  };
 }
 
 /** THE BARE DOOR: the status line, the pins, the keys, then the lens's views, at the asked range. */

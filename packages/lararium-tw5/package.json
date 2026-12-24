@@ -20,6 +20,10 @@
       "import": "./dist/meme-normalize.js",
       "types": "./dist/meme-normalize.d.ts"
     },
+    "./verb-surface": {
+      "import": "./dist/verb-surface.js",
+      "types": "./dist/verb-surface.d.ts"
+    },
     "./course-item": {
       "import": "./dist/course-item.js",
       "types": "./dist/course-item.d.ts"

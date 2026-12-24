@@ -61,14 +61,8 @@ import { partialOutOrRefuse, writePartialFile, type PartialWritten } from "./par
 import { cmdSeal, runQuorumRite } from "./nexus-seal.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { tableCovers } from "../verb-table.js";
-import { NEXUS_APPROVE_VERBS } from "./nexus-promote.js";
+import { NEXUS_VERBS } from "../door-verbs.js";
 
-/** Every verb the nexus door answers; `approve` names its own. */
-export const NEXUS_VERBS = {
-  seal: null, kapae: null, un_kapae: null, contract: null, revoke: null, carry: null, uncarry: null, members: null,
-  "accept-carriage": null, "admit-take": null, "carry-for": null, "carry-take": null, posture: null, rite: null, kahuli: null,
-  publish: null, offering: null, approve: NEXUS_APPROVE_VERBS, cabal: null, release: null, "realm-bag": null, "realm-bags": null,
-} as const;
 type NexusVerb = keyof typeof NEXUS_VERBS;
 
 export async function cmdNexus(args: ParsedArgs): Promise<number> {

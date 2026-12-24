@@ -117,9 +117,8 @@ export {
   residueOf, residueTitle, secretCount, shq, slotBody, slotDigest, stanzaVersions, starterText,
   testimonyLines,
 } from "@lararium/mesh/spirit-shrine";
+import { SPIRIT_VERBS } from "../door-verbs.js";
 
-/** Every verb the spirit door answers. */
-export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage"] as const;
 type Verb = (typeof SPIRIT_VERBS)[number];
 
 const RECIPE = SPIRIT_RECIPE;

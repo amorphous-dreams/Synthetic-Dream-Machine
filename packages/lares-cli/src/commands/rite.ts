@@ -61,6 +61,7 @@ import { bridgeEnv } from "../host-bridge.js";
 import { configuredKeepWorkspace } from "../keep-config.js";
 import { riteTend } from "./rite-tend.js";
 import { keepTreesOf, larHouseRoot } from "@lararium/node";
+import { RITE_VERBS } from "../door-verbs.js";
 
 export class RiteUsage extends Error {}
 
@@ -68,8 +69,6 @@ export type RiteVerb = "rite-begin" | "rite-land" | "rite-abandon" | "rite-recei
 export interface RitePlan { readonly verb: RiteVerb; readonly args: Record<string, unknown> }
 
 /** The host sub-verb's two spellings. */
-/** Every verb the rite door answers (`kūkulu` reads as `kukulu`; `hoala`, hoʻāla, the host shim walks itself). */
-export const RITE_VERBS = ["hoala", "kukulu", "keep", "keep-cut", "tend", "begin", "offer", "land", "receipts"] as const;
 
 /** hoʻāla stands and wakes containers, so the host shim walks it (`tools/lares-container.sh rite hoala`); no CLI entry answers it. */
 const HOALA_IN_THE_SHIM = "hoala runs in the host shim, which stands and wakes the keeper and the vessel: run `lares rite hoala` on the host with LAR_ROOT unset (the shim answers it), and it plans no single entry";

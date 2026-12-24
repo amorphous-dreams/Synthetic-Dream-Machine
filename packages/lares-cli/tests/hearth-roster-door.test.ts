@@ -24,7 +24,8 @@ vi.mock("../src/env.js", async (orig) => ({
   vesselDid: async () => "0x" + "ab".repeat(32),
 }));
 
-import { cmdVessel, VESSEL_SUBS } from "../src/commands/vessel.js";
+import { cmdVessel } from "../src/commands/vessel.js";
+import { VESSEL_SUBS } from "../src/door-verbs.js";
 import { PROSE_FIRST_READS } from "../src/render.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 

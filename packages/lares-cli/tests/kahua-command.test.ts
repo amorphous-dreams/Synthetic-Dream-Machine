@@ -19,7 +19,8 @@ vi.mock("../src/store-door.js", () => ({
   StoreDoorRefusal: class extends Error {},
 }));
 
-import { cmdKahua, kahuaLanding, KAHUA_VERBS } from "../src/commands/kahua.js";
+import { cmdKahua, kahuaLanding } from "../src/commands/kahua.js";
+import { KAHUA_VERBS } from "../src/door-verbs.js";
 import { parseArgs } from "../src/parse-args.js";
 
 const run = (...argv: string[]) => cmdKahua(parseArgs(["kahua", ...argv]), null);

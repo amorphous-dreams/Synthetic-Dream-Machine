@@ -39,6 +39,7 @@ import { houseFaces } from "../custody-door.js";
 import { gatherWardRoute } from "../ward-door.js";
 import { keepFaceOf, lineHeld, type HouseFaces } from "../rite-keep.js";
 import type { RiteVerbAnswer } from "../rite-kukulu.js";
+import type { LEI_VERBS } from "../door-verbs.js";
 
 export class LeiUsage extends Error {}
 /** A terms line the vessel's own reading refuses, by name: no lei to restring, a forked line, a keep lei standing unseen. */
@@ -47,7 +48,7 @@ export class LeiTermsRefused extends Error { constructor(readonly code: string, 
 export type LeiVerb = "lei-show" | "lei-kui" | "lei-unstring" | "lei-restring";
 export interface LeiPlan { readonly verb: LeiVerb; readonly args: Record<string, unknown> }
 
-const ACTS: Readonly<Record<string, LeiVerb>> = { show: "lei-show", kui: "lei-kui", unstring: "lei-unstring", restring: "lei-restring" };
+const ACTS: Readonly<Record<Exclude<(typeof LEI_VERBS)[number], "land" | "terms">, LeiVerb>> = { show: "lei-show", kui: "lei-kui", unstring: "lei-unstring", restring: "lei-restring" };
 
 /** One pūlama answer's (or a bare record's) entry: the record as `signed`, and the face the answer or the line names. */
 function landEntry(r: Record<string, unknown>, named: number | undefined): LeiPlan {
@@ -97,7 +98,7 @@ export function leiLandPlans(args: ParsedArgs): { readonly plans: readonly LeiPl
 /** One sub-verb's store entry and args, or a `LeiUsage` naming what the line lacks. The vessel's door judges the values. */
 export function leiPlan(args: ParsedArgs): LeiPlan {
   const sub = args.positional[0];
-  const verb = sub === undefined ? undefined : ACTS[sub];
+  const verb = sub === undefined ? undefined : (ACTS as Readonly<Record<string, LeiVerb | undefined>>)[sub];
   if (verb === undefined) throw new LeiUsage("name a sub-verb: show, kui, unstring, restring, land or terms");
   // Each flag reads by its own literal name, so the accepts law walks them.
   const word = (raw: string | undefined): string | undefined => (typeof raw === "string" && raw.trim() !== "" ? raw.trim() : undefined);
@@ -318,8 +319,6 @@ async function perFace(args: ParsedArgs, head: Record<string, unknown>, entries:
   return 0;
 }
 
-/** Every verb the lei door answers: the four store entries, the pūlama answer's landing, and the terms read. */
-export const LEI_VERBS: readonly string[] = [...Object.keys(ACTS), "land", "terms"];
 
 export async function cmdLei(args: ParsedArgs): Promise<number> {
   if (args.positional[0] === "terms") return cmdLeiTerms(args);

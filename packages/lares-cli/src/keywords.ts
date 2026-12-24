@@ -27,7 +27,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
-import { isMuFault, muWordsOf, readMu, readAperture, isApertureFault } from "@lararium/tw5";
+import { isMuFault, muWordsOf, readMu, readAperture, isApertureFault } from "@lararium/tw5/dials";
 import { PARAM_TOKEN } from "./parse-args.js";
 
 /** The call door's act keywords, each to the param its value fills. */

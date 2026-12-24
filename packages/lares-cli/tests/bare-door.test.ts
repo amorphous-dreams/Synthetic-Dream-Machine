@@ -8,8 +8,10 @@
 import { describe, test, expect, vi } from "vitest";
 import { MU_CARRY_ORDER, APERTURE_RANKS } from "@lararium/tw5";
 import { readPorchStanding } from "../src/standing-report.js";
-import { BARE_ADDRESS, FACE_PINS, HOUSE_PINS, bareAsk, cmdBare, keysLine, pinsOf, statusHostDoor, viewDoors, type HouseReaders } from "../src/commands/bare.js";
-import { actHostDoor, seatHostDoor } from "../src/commands/act.js";
+import { FACE_PINS, HOUSE_PINS, bareAsk, cmdBare, keysLine, pinsOf, viewDoors, type HouseReaders } from "../src/commands/bare.js";
+import { BARE_ADDRESS, statusHostDoor } from "../src/host-doors.js";
+import { actHostDoor } from "../src/commands/act.js";
+import { seatHostDoor } from "../src/host-doors.js";
 
 const DOORS = ["rite", "bag", "wiki", "vessel", "shore"];
 const PIN_TEXT = "!! pins\n\n```memetic-wikitext\n<<~ lares get=`lar:///h` aperture=`measure`>>\n<<~ lares act=`lar:///engine.law.indexes`>>\n```\n<<~ ahu slot=`#/x`>>\n<<has entity=`x` name=`y`>>";
