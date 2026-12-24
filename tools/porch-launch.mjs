@@ -26,6 +26,9 @@ export const ISLAND_WORD = /^[a-z0-9][a-z0-9_-]{0,62}$/; // the wiki word (packa
 /** The fs the room's burn touches; a test passes a fake. `rm` never follows a link: the credential's target survives. */
 export const ROOM_FS = { rm };
 
+/** The checkout this porch runs from: a reader's task names its files, so the body reads them where they stand. */
+const CHECKOUT = fileURLToPath(new URL('..', import.meta.url));
+
 /** Start exactly one body; return its receipt and an awaitable end. */
 export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, put = async () => {}, standing = async () => ({}), fs = ROOM_FS, card = cardOf } = {}) {
   const refuse = (code, message) => ({ok:false,code,message});
@@ -35,7 +38,7 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
   if (ask.island != null && !ISLAND_WORD.test(ask.island)) return refuse('porch-island-malformed','Name the island the porch answers on as one petname word (island=<a-z0-9_->), or none.');
   if (!['codex-cli','claude-cli'].includes(ask.cap)) return refuse('porch-cap-refused','The porch supports codex-cli and claude-cli.');
   let plan;
-  const planOf = held => launchPlan({cap:ask.cap,prompt:ask.prompt,model:ask.model ?? null,breath:ask.breath ?? null,doorsOnly:true,card:held});
+  const planOf = held => launchPlan({cap:ask.cap,prompt:ask.prompt,model:ask.model ?? null,breath:ask.breath ?? null,doorsOnly:true,card:held,reads:CHECKOUT});
   try { plan = planOf(null); }
   catch (e) { return refuse(e.code ?? 'porch-plan-refused',e.message); }
   const root = resolve(house ?? join(homedir(),'.lares'));
