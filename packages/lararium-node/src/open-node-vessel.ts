@@ -4692,8 +4692,7 @@ async function prepareNodeBootOn(
     const daemonAuthNow = (joinedFaces: readonly JoinedFaceAuth[]) => ({
       ...(joinedFaces.length ? { joinedFaces } : {}),
       placeVerifyingKey: vesselIdentity.verifyingKey,
-      // A relay composes no wiki pool, so its daemon island answers for the herm itself.
-      ...(placeClass === "herm" ? {} : { wikisAtHome: true as const }),
+      wikisAtHome: true as const,   // every composition stands the pool, so the herm answers from its own island and boots nowhere else
       stand: floorBoot,
       archiveOpens:         opens,
       ...(activeAtom && atomSeed ? { atom: { seed: Buffer.from(atomSeed).toString("hex"), key: activeAtom.key } } : {}),
@@ -6731,8 +6730,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
 
 /**
  * Open a node Herm (Lares Viales) — composeHerm's public #has-cap-stack: substrate + the daemon
- * immune core + a writable meshpalace FLOW-map + the read-face that serves it, with a clear place-owned
- * Herm working layer and no sovereign user-wiki pool.
+ * immune core + the pool that stands the herm wiki + a writable meshpalace FLOW-map + the read-face that serves it.
  * The daemon boots WITHOUT a user wiki (its own bag = bootstrap.daemonUrl); registerBags omits the
  * absent wiki bags. Requires an HTTP server for the FLOW-map read-face.
  */
@@ -6766,6 +6764,7 @@ async function composeNodeHermOn(
     })],
     keel:        p.orchestration.keel,
     openDaemon:  p.openDaemon,
+    makePool:    p.orchestration.makePool,
     wireVerbs:   p.wireVerbs,
     afterDaemon: p.afterDaemon,
     repo:        p.repo,
@@ -6815,6 +6814,7 @@ async function composeNodeHermOn(
     p.nexusDial?.stop();            // stop the client dial-out (Socket A) — a no-op when none stood
     // THE FLOOR OUTLASTS ITS ISLAND (T27, as the hearth's teardown runs): the daemon island's settlement round asks receipts
     // through the floor while it shuts, so the floor closes only after the island acked. A late worker ask then reads a miss.
+    await herm.pool.disposeAll();   // the herm wiki rests its last words while the daemon still answers
     await p.daemonVm().shutdown();
     await p.disposeIslandFloor();
     await herm.vessel.dispose();   // reverse build order → read-face disposes (clears the HTTP handler)

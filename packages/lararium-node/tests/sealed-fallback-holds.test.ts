@@ -154,7 +154,7 @@ async function mountDraft(repo: Repo, draftUrl: string) {
     tempStore: () => new MemoryTiddlerStore(),
   } as never;
   const { draftHandle } = await mountWikiSlot(keel, composite, SLOT, async () => draftUrl, async () => null);
-  return { composite, draftHandle };
+  return { composite, draftHandle: draftHandle! };
 }
 
 describe("a sealed bag never mounts a writable fallback under an id its map does not name", () => {

@@ -26,8 +26,8 @@
  *              THE HERM WIKI's working layer the PLACE holds (`placeScoped`, `isHermWiki`): the floor's own document
  *              (`floor/slot/herm/working`) under every face and under none, as a daemon face stands its own. It rests clear
  *              in the vessel replica, the one clear class sprites write, so a herm (`floor-unkeyed`) stands it too: the
- *              herm composition's writable top (`HERM_SLOT_ROOT`). A locked hearth holds it shut until its unlock, and a
- *              mint refuses `herm-floor-shut` with its cure.
+ *              herm composition's writable top (`HERM_SLOT_ROOT`). A locked hearth stands it as
+ *              well: the herm wakes without a key.
  *   personal — the PersonaGroup × fingerprint binding when seated, the vessel's own when not
  *
  * Lives in @lararium/keyhive because the mint sequence needs keyhive (`registerBag` + `delegate`).
@@ -269,7 +269,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
    * no mount stood it (the hold budget full) answers a document its read and its put both find.
    */
   const workingDoc = async (slug: string, mint: boolean): Promise<SlotDoc | null> => {
-    if (placeScoped(slug)) return placeWorking(slug, mint);
+    if (placeScoped(slug)) return floorWorking(slug, mint);   // the place's own floor document, whatever face sits and under none
     // leaf-fleet (Leaf-Finisher): a face pinned and not yet seated stands the floor's working layer, as a faceless vessel does.
     if (!args.personaGroupId || !args.workingLayerRealm || !(await seated())) {
       // No face: the veil floor's own document where the floor's rest key stands, and none where it does not.
@@ -405,15 +405,6 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
   /** Whether the floor's rest key stands on this vessel now (its registry refuses nothing). */
   const floorStands = (): boolean => floorRegistry.refusal() === null;
   const floorWorking = (slug: string, mint: boolean): Promise<SlotDoc | null> => floorSlot(slug, "working", mint);
-  /**
-   * A PLACE-HELD WORKING LAYER (`placeScoped`, the herm's): the floor's own document, whatever face sits. A mint over a shut
-   * floor refuses by name and carries its cure; a read answers none.
-   */
-  const placeWorking = async (slug: string, mint: boolean): Promise<SlotDoc | null> => {
-    const doc = await floorWorking(slug, mint);
-    if (doc || !mint) return doc;
-    throw new WorkingSlotRefusal("herm-floor-shut", `"${slug}" rests its working layer in the place's own floor document, and this vessel's floor key stands shut: unlock the vessel (\`lares wear\`) and the herm mounts its working layer at its next stand`);
-  };
   /** One floor document of a wiki, by kind: the working layer, the draft, or the personal layer. One law names all three. */
   const floorSlot = async (slug: string, kind: FloorSlotKind, mint: boolean): Promise<SlotDoc | null> => {
     const registry = floorRegistry;

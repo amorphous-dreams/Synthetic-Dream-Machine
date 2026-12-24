@@ -54,7 +54,7 @@ import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { BENCH_RECIPE } from "@lararium/mesh/config-defaults";
-import { DAEMON_WIKI_SLUG, isHermWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isHermWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
@@ -3320,10 +3320,15 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   let seatReadingSettles!: { resolve: () => void; reject: (cause: unknown) => void };
   const seatReading = new Promise<void>((resolve, reject) => { seatReadingSettles = { resolve, reject }; });
   seatReading.catch(() => {});
+  let seatRead = false, hermWokeAlone = false;
   /** Stand custody and the seat over this island's context, settling the seat reading on their conclusion (once per context). */
   const seatOver = (ctx: IslandContext): Promise<unknown> => {
     const stood = standSeat(ctx);
-    stood.then(() => seatReadingSettles.resolve(), (cause: unknown) => seatReadingSettles.reject(cause));
+    stood.then(() => {
+      seatRead = true;
+      seatReadingSettles.resolve();
+      if (hermWokeAlone) ctx.post(mkDaemonWikiSeatsMoved([HERM_WIKI_SLUG], []));   // the vessel asks again, and the face's layers join the herm
+    }, (cause: unknown) => seatReadingSettles.reject(cause));
     return stood;
   };
   const standVerifier = options.verifierFactory!;
@@ -3341,6 +3346,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       return standVerifier(ctx);
     },
     resolveBinding: async (ctx, fingerprint, recipeTrace, wikiSlug, opts) => {
+      // THE HERM WAKES WITHOUT A KEY (lar:///ha.ka.ba/memory/rulings/the-herm-wakes-without-a-key): it belongs to the place, so until a
+      // seat reads it answers the one layer the place holds. The draft and the personal layer belong to a face and join with it.
+      if (faceComposed && !seatRead && isHermWiki(wikiSlug)) {
+        hermWokeAlone = true;
+        const working = await slotDocsOf(ctx as IslandContext).slotDoc(wikiSlug, "working", { mint: opts?.mint !== false });
+        return { personalUrl: null, draftUrl: null, workingUrl: working?.url ?? null };
+      }
       if (faceComposed) await seatReading;
       return answerBinding(ctx, fingerprint, recipeTrace, wikiSlug, opts);
     },
