@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { toLarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { DaemonEventStore } from "../src/daemon-event-store.js";
@@ -50,6 +50,25 @@ test("a face opened again keeps its documents, adds no key document, and asks th
   const first = await light(), stood = entries.size;
   expect(await light()).toEqual(first);
   expect(entries.size).toBe(stood);
+  // THE LEDGER FOLLOWS THE BAG'S CURRENT DOCUMENT: one replaced since the last light opens at the next, never the old entry.
+  const hive = new KeyhiveProvider(), eventStore = storeOf("group-a");
+  await hive.init({ seed: new Uint8Array(32).fill(9), eventStore, archiveBytes: archiveBytes! });
+  await registerBagsDurably({ provider: hive, bags, ledger: eventStore.bagDocs() });
+  const { docId } = await hive.remintBag(bags[0]!);
+  await eventStore.bagDocs().put(bags[0]!, docId);
+  sealed = await hive.encryptContent(bags[0]!, new TextEncoder().encode("before"));
+  archiveBytes = await hive.exportArchive();
+  await hive.settleEvents(); await hive.dispose();
+  expect(docId).not.toBe(first[0]);
+  expect(await light()).toEqual([docId, first[1]]);
+  // AN ENTRY THAT NAMES NOTHING THIS FACE HOLDS mints again, says so, and leaves the ledger true.
+  const said = vi.spyOn(console, "warn").mockImplementation(() => {});
+  await eventStore.bagDocs().put(bags[1]!, "no document");
+  const healed = await light();
+  expect(said.mock.calls.flat().filter((line) => String(line).includes(bags[1]!))).toHaveLength(1);
+  said.mockRestore();
+  expect(healed[1]).toMatch(/^0x[0-9a-f]{64}$/);
+  expect(await light()).toEqual(healed);
   // The second face reads none of the first one's documents.
   expect(await storeOf("group-b").bagDocs().get(bags[0]!)).toBeNull();
   const handed = await storeOf("group-a").list(); asks = 0;
