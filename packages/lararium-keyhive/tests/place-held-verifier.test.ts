@@ -10,7 +10,7 @@
 import { describe, test, expect } from "vitest";
 import { type CapabilityVerifier } from "@lararium/mesh/capability";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { placeHeldVerifier } from "../src/face-bag-door.js";
+import { placeHeldVerifier, PLACE_HELD_WORKING } from "../src/face-bag-door.js";
 
 const refusing: CapabilityVerifier = {
   verify: async ({ bagUrl }) => ({ ok: false, kind: "bag-not-registered", bagUrl, reason: `bag not registered: ${bagUrl}` }),
@@ -34,4 +34,10 @@ describe("the place-held working layer clears for a face lit on this vessel", ()
   test("CONTROL: the Kahu predicate rides through", () => {
     expect(gate.kahuReach).toBe(refusing.kahuReach);
   });
+});
+
+test("a layer the place holds never joins a face's own bags, so no PersonaGroup comes to own it", async () => {
+  const { facesOwnBag } = await import("../src/operator-daemon-behavior.js");
+  expect([PLACE_HELD_WORKING, "lar:///ha.ka.ba/wikis/daemon/working", "lar:///ha.ka.ba/wikis/garden/working"].filter(facesOwnBag))
+    .toEqual(["lar:///ha.ka.ba/wikis/daemon/working", "lar:///ha.ka.ba/wikis/garden/working"]);
 });

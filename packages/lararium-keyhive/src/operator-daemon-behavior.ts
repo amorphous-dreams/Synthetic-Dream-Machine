@@ -188,6 +188,9 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
 
 /** What a shore injects so the content-key holder can stand in the daemon island. */
 
+/** A bag a face's PersonaGroup may hold: never the vessel's ground, and never a layer the PLACE holds, which every face shares and none owns. */
+export const facesOwnBag = (bag: string): boolean => !isVesselGround(bag) && bag !== PLACE_HELD_WORKING;
+
 /** THE PERSONA PLANE'S ROAD: it rests as a private-synced home, which the catalog's store road passes by; its own readers and
  *  writers (the face-join grant and its operation record, the face seat's grants, the face-bag ledger) take the home road. */
 const homeStoreOf = (catalog: { storeOf(bag: string): Promise<LarTiddlerStore | null>; homeStoreOf?(bag: string): Promise<LarTiddlerStore | null> }, bag: string): Promise<LarTiddlerStore | null> =>
@@ -477,6 +480,18 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const litInputs = new Map<string, string>();
   /** THE LIT SET: every sibling face lit beside the mounted one, by bare atom key (each under its own hive, `providers`). */
   const litSiblings = new Map<string, JoinedFaceAuth>();
+  /** A lit face's bag ledger, on the persona plane its own signed log names; null, said aloud, where no plane opens. */
+  const siblingLedger = async (face: JoinedFaceAuth, ctx: IslandContext, part: string): Promise<BagDocLedger | null> => {
+    const read = readSiblingFacePlanes(face.facePlanes);
+    try {
+      if (!read.ok) throw new Error(read.detail);
+      const handle = await bootWait(`${part}-plane`, "the joined face's own plane, which holds its bag ledger", findOrThrow(ctx.repo, read.planes.persona, "the joined face's persona plane"));
+      return planeBagDocLedger(new AutomergeDocStore(handle as never, personaBagIdFor(face.personaGroupId), wearOf(ctx.repo)));
+    } catch (cause) {
+      console.warn(`[daemon] face h${face.handleIndex ?? "?"}: its bag document plane reads unavailable (${cause instanceof Error ? cause.message : String(cause)}); its own bags take fresh Documents this stand`);
+      return null;
+    }
+  };
   const lightJoinedFace = async (face: JoinedFaceAuth, ctx: IslandContext): Promise<void> => {
     const key = bareKey(face.atom.key);
     if (providers.has(key)) {
@@ -508,11 +523,21 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       ...(face.recard ? { recard: true as const } : {}),
     }));
     try {
-      // THE FACE'S OWN BAGS KEEP THEIR DOCUMENTS: the ledger rests in this face's scope of the secret home, beside the events that made them.
-      // A recard holds the entries back until its Archive rests, as the ground's.
+      providers.set(key, { provider: joined.keyhive, group: face.personaGroupId });
+      litInputs.set(key, faceInputsDigest(face));
+      // THE LIT SET: the sibling joins the faces a face-named wave may name, under its own handle index and relation.
+      litSiblings.set(key, face);
+      // EACH HAT ITS OWN HOLDER: the sibling seats its own content-key holder beside its own identity, once the mounted
+      // holder stood (a sibling lit earlier seats at that standing).
+      if (holderCtx !== null) standSiblingSeat(holderCtx, key, face, joined.keyhive);
+      // ONE BAG, ONE DOCUMENT, HOWEVER THE FACE STANDS: a lit face reads the ledger its worn stand writes, on its own plane, which rests
+      // sealed and opens through the holder just seated. A recard holds its entries back until its Archive rests, as the ground's.
+      const ownBags = face.registerBags.filter(facesOwnBag);
+      const ledger = await siblingLedger(face, ctx, part);
       let own: DurableRegistration | null = null;
       const registerOwn = async (): Promise<void> => {
-        own = await registerBagsDurably({ provider: joined.keyhive, bags: face.registerBags.filter((bag) => !isVesselGround(bag)), ledger: secretEvents(ctx, face.personaGroupId).bagDocs(), hold: face.recard === true });
+        if (ledger) own = await registerBagsDurably({ provider: joined.keyhive, bags: ownBags, ledger, group: face.personaGroupId, hold: face.recard === true });
+        else for (const bag of ownBags) await joined.keyhive.registerBag(bag);
       };
       let recard = joined.recard;
       try { await bootWait(`${part}-bags`, "the joined face's own bags registering on its keyhive", namingThePrekey(face.atom.key, registerOwn, face.handleIndex)); }
@@ -547,13 +572,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         console.warn(recardLine(handle, recard));
       }
       await (own as DurableRegistration | null)?.commit();
-      providers.set(key, { provider: joined.keyhive, group: face.personaGroupId });
-      litInputs.set(key, faceInputsDigest(face));
-      // THE LIT SET: the sibling joins the faces a face-named wave may name, under its own handle index and relation.
-      litSiblings.set(key, face);
-      // EACH HAT ITS OWN HOLDER: the sibling seats its own content-key holder beside its own identity, once the mounted
-      // holder stood (a sibling lit earlier seats at that standing).
-      if (holderCtx !== null) standSiblingSeat(holderCtx, key, face, joined.keyhive);
       // A LIT SIBLING HANDS THE WORN FACE WHAT IT DELEGATED TO IT (sealed-store#/the-share-config): a share the sibling
       // landed while IT stood worn seated this face on a bag and on a wiki's realm, and those cap events rest in the
       // sibling's hive. The worn hive ingests them at the sibling's light, so its seat reads on its own replica.
@@ -584,8 +602,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const known = new Set(daemonAuth.registerBags);
     const fresh = [...new Set(bags)].filter((bag) => typeof bag === "string" && bag.length > 0 && !known.has(bag));
     if (fresh.length === 0) return;
-    const faceBags = fresh.filter((bag) => !isVesselGround(bag));
-    if (faceLedger) await registerBagsDurably({ provider: keyhive, bags: faceBags, ledger: faceLedger });
+    const faceBags = fresh.filter(facesOwnBag);
+    if (faceLedger) await registerBagsDurably({ provider: keyhive, bags: faceBags, ledger: faceLedger, ...faceGroupOf() });
     else for (const bag of faceBags) await keyhive.registerBag(bag);
     (daemonAuth as { registerBags: readonly string[] }).registerBags = [...daemonAuth.registerBags, ...fresh];
   };
@@ -598,6 +616,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       ? { ok: true } : { ok: false, reason: "waking-floor: lightAFace" },
   };
   let faceLedger: BagDocLedger | null = null;
+  const faceGroupOf = (): { group?: string } => daemonAuth?.personaGroupId ? { group: daemonAuth.personaGroupId } : {};
   // THE CONTENT-KEY HOLDER, seated beside the face identity (sealed-store#/the-store). Bare
   // content keys live in it, in this island's memory alone: no verb answers one, and none crosses the port.
   // THE FACE SEATS (face-seat-table): each face's content-key seat and the vessel's reading of that face, one entry per face.
@@ -1629,9 +1648,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             console.warn(`[daemon] face bag document plane unavailable (${(cause as Error)?.message ?? String(cause)}); registering face bags without durable bindings`);
           }
         }
-        const faceBags = daemonAuth.registerBags.filter((bag) => !isVesselGround(bag));
+        const faceBags = daemonAuth.registerBags.filter(facesOwnBag);
         await bootWait("island-face-bags", "the face bags' registration on the island's keyhive", namingThePrekey(daemonAuth.atom.key, async () => {
-          if (faceLedger) await registerBagsDurably({ provider: keyhive, bags: faceBags, ledger: faceLedger });
+          if (faceLedger) await registerBagsDurably({ provider: keyhive, bags: faceBags, ledger: faceLedger, ...faceGroupOf() });
           else for (const bag of faceBags) await keyhive.registerBag(bag);
         }, daemonAuth.handleIndex), () => `${faceBags.length} bag(s)`);
       }
@@ -2961,9 +2980,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const owner = holderOf(g.ownerGroup), grantee = holderOf(g.granteeGroup);
             if (!owner || !grantee) throw new VerbRefusal("share-face-shut", "share-face-shut: a face of this grant stands shut here");
             // EVERY MINT RIDES ITS FACE'S LEDGER, so a Document this grant mints adopts again after a restart: the mounted face's
-            // rests on its plane, a lit sibling's in its scope of the secret home, where its light reads it.
+            // rests on the plane this island mounts, a lit sibling's on the plane its light opened.
             const ownerIsMounted = daemonAuth.personaGroupId !== undefined && g.ownerGroup === daemonAuth.personaGroupId;
-            return grantShare({ owner, grantee, bag: g.bag, access: g.access, ...(ownerIsMounted ? (faceLedger ? { ownerLedger: faceLedger } : {}) : { ownerLedger: secretEvents(ctx, g.ownerGroup).bagDocs() }) });
+            const ownerLit = [...litSiblings.values()].find((face) => face.personaGroupId === g.ownerGroup);
+            const ownerLedger = ownerIsMounted ? faceLedger : ownerLit ? await siblingLedger(ownerLit, ctx, "share-grant") : null;
+            return grantShare({ owner, grantee, bag: g.bag, access: g.access, ...(ownerLedger ? { ownerLedger, ownerGroup: g.ownerGroup } : {}) });
           },
         }));
         // A SEAT OR SHARE CHANGE CLOSES THE NAMED WIKIS' ENGINES: each composed over the write slot its face's seat named then

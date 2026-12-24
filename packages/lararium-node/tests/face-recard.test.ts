@@ -40,8 +40,8 @@ async function twoFaces() {
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, faceAddressSecret } = b.daemonAuth;
   // THE SIBLING'S ARCHIVE RIDES NO MANIFEST: each stand lands the Archive it stands from at a fresh island rest (`veil-rest`).
-  const sibling = (archive: Uint8Array, recard?: true, gained: readonly string[] = []) => ({ archive, joined: { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex,
-    faceAddressSecret, handleIndex: HANDLE, registerBags: [DAEMON_BAG_ID, LATE_BAG, OWN_BAG, ...gained], ...(recard ? { recard } : {}) } });
+  const sibling = (archive: Uint8Array, recard?: true) => ({ archive, joined: { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex,
+    faceAddressSecret, handleIndex: HANDLE, registerBags: [DAEMON_BAG_ID, LATE_BAG, OWN_BAG], ...(recard ? { recard } : {}) } });
   return { a, sibling, siblingKey: atom.key, siblingSeed: atom.seed, faceAddressSecret, siblingGroup: personaGroupId, founded: b.veil.archive };
 }
 
@@ -83,9 +83,12 @@ async function standOnce(a: Awaited<ReturnType<typeof standFoundedIsland>>, stan
   } finally { spy.mockRestore(); for (const q of quiet) q.mockRestore(); }
 }
 
+/** A stand that forgets the card it holds and mints another: the one road left to a card whose secret no kept Archive holds. */
+const forgetsItsCard = () => vi.spyOn(KeyhiveProvider.prototype as unknown as { heldCard: () => Promise<null> }, "heldCard").mockResolvedValue(null);
+
 /**
  * Walk the face stale the way the live face walked: no writer stands, so every light restores the founding Archive and mints
- * a gained bag's Document and one card more. Each light that stands seals one line into the daemon bag; the last such seal rests under a Document whose
+ * one card more. Each light that stands seals one line into the daemon bag; the last such seal rests under a Document whose
  * Archive nobody kept. Answers the refusal and that ciphertext.
  */
 async function walkStale(f: Awaited<ReturnType<typeof twoFaces>>) {
@@ -93,10 +96,11 @@ async function walkStale(f: Awaited<ReturnType<typeof twoFaces>>) {
   let keptSeal: Uint8Array | null = null;
   // A PEER seals to the card the face minted at its first light, a stand whose Archive nobody kept.
   let peerShare: { readonly docId: string; readonly seal: Uint8Array; readonly events: Uint8Array[] } | null = null;
-  for (let i = 0; i < STANDS; i++) {
-    const s = await standOnce(f.a, f.sibling(f.founded, undefined, [`lar:///probe.new.bag/${i}`]), f.siblingKey, undefined, true);
+  const forgets = forgetsItsCard();
+  try { for (let i = 0; i < STANDS; i++) {
+    const s = await standOnce(f.a, f.sibling(f.founded), f.siblingKey, undefined, true);
     try {
-      if (s.refused.length > 0) { expect(s.sibling, `stand ${i}`).toBeNull(); return { gained: [`lar:///probe.new.bag/${i}`], refusal: s.refused, posted: s.posted, lateSeal: lateSeal!, keptSeal: keptSeal!, peerShare: peerShare! }; }
+      if (s.refused.length > 0) { expect(s.sibling, `stand ${i}`).toBeNull(); return { refusal: s.refused, posted: s.posted, lateSeal: lateSeal!, keptSeal: keptSeal!, peerShare: peerShare! }; }
       lateSeal = await s.sibling!.encryptContent(LATE_BAG, text(`late at stand ${i}`));
       keptSeal = await s.sibling!.encryptContent(DAEMON_BAG_ID, text(`kept at stand ${i}`));
       const card = await s.sibling!.contactCard();
@@ -112,13 +116,13 @@ async function walkStale(f: Awaited<ReturnType<typeof twoFaces>>) {
         } finally { await peer.dispose(); }
       }
     } finally { await s.dispose(); }
-  }
+  } } finally { forgets.mockRestore(); }
   throw new Error("the face never walked stale within the bound");
 }
 
 test("R1-R3, R6: a stale face recards under its own identity; its own seals and content after read, a peer's seal to a lost prekey reads unreadable by name, and no key reaches a log", async () => {
   const f = await twoFaces();
-  const { gained, refusal, posted, lateSeal, keptSeal, peerShare } = await walkStale(f);
+  const { refusal, posted, lateSeal, keptSeal, peerShare } = await walkStale(f);
   expect(peerShare).toBeTruthy();
   // THE VESSEL HEARS THE REFUSAL (it adopted this manifest face lit before the island opened): the island answers under op
   // `composed`, by the face's atom key, and its reason reads stale to the recard's guard.
@@ -133,7 +137,7 @@ test("R1-R3, R6: a stale face recards under its own identity; its own seals and 
   const records = new Map<string, Uint8Array>();
   const write = (bytes: Uint8Array, face: string) => { records.set(face, Uint8Array.from(bytes)); };
   // R1 — THE RECARD: the same stale Archive, asked to recard, lights.
-  const recard = await standOnce(f.a, f.sibling(f.founded, true, gained), f.siblingKey, write);
+  const recard = await standOnce(f.a, f.sibling(f.founded, true), f.siblingKey, write);
   let after: Uint8Array;
   try {
     expect(recard.refused).toEqual([]);

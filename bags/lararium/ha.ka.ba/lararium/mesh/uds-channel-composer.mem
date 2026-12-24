@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/uds-channel-composer"
 role          = "code-meme: names the verb door's surface: every type, helper and seat a caller imports, re-exported from the modules under `uds-channel/`"
 source-file   = "packages/lararium-node/src/uds-channel.ts"
-source-sha256 = "sha256:88eae5c128b9e86efd0a20ac73005545d688f9deeed8e6297696193a7552194a"
+source-sha256 = "sha256:18b593bbd87d47fb07cb5d0aa6504b2be4ef261f6e2290c48f96551c5ca66984"
 title         = "lar:///ha.ka.ba/lararium/mesh/uds-channel-composer"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-composer"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-composer"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;N78JkEfql1mEMY3cjuFdPgpwmBDgP4gMT1FqIOSZvrw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HP5sPTql6iLjLkswELmaXwny5yH2RHoCaAMvJh4J6_E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

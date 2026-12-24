@@ -67,6 +67,7 @@ import { loadVesselVerifyingKey } from "./node-vessel-identity.js";
 import { faceStands } from "./commands/init.js";
 import { deriveMeshSelf } from "./node-caps.js";
 import { parseMeshPeer } from "@lararium/mesh/carriage-caps";
+import type { PlaceInHerm } from "@lararium/tw5";
 import { hermDoor, makeUdsSeat, serveUdsFront, type UdsChannelOptions, type UdsFront } from "./uds-channel.js";
 import { hearthPlanesOver, readHearthPlane } from "./hearth-roster-read.js";
 import { floorVerbsFor } from "./floor-verbs.js";
@@ -754,8 +755,11 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
   const { askedStanding, wikiId, storageDir, genesisDir, rootDir, catalogUrl, wss, httpServer, dispatcher, meshSelf,
           reachFaces, readinessState, readinessFace, pronaos, floor, front, lanSocket, standing, faceLit } = ctx;
 
+  // A HOUSE WITH NO KEY STILL READS OUT ITS SHARED HERM, saved pages with canon
+  // (lar:///ha.ka.ba/memory/rulings/the-crossroads-stands-in-the-herm-realm); each face's own wiki stays shut.
+  let hermPlace: PlaceInHerm | null = null;
   const herm = await openNodeHerm({
-    onHermStands: (place) => { front.early(hermDoor(place)); },
+    onHermStands: (place) => { hermPlace = place; },
     // The name follows what STANDS, never which branch reached here. A vessel the operator asked to keep
     // faceless IS Lares Viales, gods of the crossroads; a hearth waiting on its face stands on the same
     // floor under its own name, and calling it a wayfarer would tell its operator they built the wrong thing.
@@ -869,8 +873,10 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
   // awaited it before it returned).
   console.log(`[herm] phase → daemon-ea`);
   publishStanding(storageDir, standing, faceLit);
+  const refusedAs = herm.daemon.standing?.refusal;
   front.attach(makeUdsSeat({
     standing:     herm.daemon.standing,
+    refusedReads: (parsed) => hermPlace && refusedAs ? hermDoor(hermPlace, refusedAs)(parsed) : null,
     answers:      herm.daemon.answers,
     // A veil floor (its rest key stands) also answers the wiki-minting and composing verbs, as the veil.
     floorVerbs:   floorVerbsFor(herm.floorKey === "stands"),
@@ -938,7 +944,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   const result = await openNodeVessel({
     hostId:     "lararium-node",
     doorsOpen,
-    onHermStands: (place) => { front.early(hermDoor(place)); },
+    onHermStands: (place, edits) => { if (edits) front.early(hermDoor(place)); },
     ...(shoreLog ? { shoreLog } : {}),
     floor,
     sovereign,

@@ -243,6 +243,8 @@ export class KeyhiveProvider implements CapabilityProvider {
   /** CIV-2b — the N=1 default boot (no self set) loads EVERY event eagerly, so no island ever defers;
    *  this flag makes `materializeIsland` a pure noop in that path (byte-identical to before CIV-2b). */
   private allEager = false;
+  /** This stand came back from its own Archive, so the cards it presented before still open here. */
+  private restored = false;
 
   /**
    * Hear each membership act this hive takes, its own or a peer's (DELEGATED, REVOKED). It fires inside the hive's own call,
@@ -302,6 +304,7 @@ export class KeyhiveProvider implements CapabilityProvider {
     // stable card — or a fresh init orphans them and the shared content reads "Key not found". Absent an
     // archive, mint a fresh identity (the founding path, and every not-yet-admitted vessel).
     if (opts.archiveBytes) {
+      this.restored = true;
       // AN ARCHIVE THAT DOES NOT DECODE REFUSES THE STAND. These bytes opened under the vessel key, so a decode
       // fault means this build cannot read what the vessel keeps; standing a fresh identity in its place would
       // strand every group the kept one created, silently. The fault names itself and nothing mints over it.
@@ -368,8 +371,8 @@ export class KeyhiveProvider implements CapabilityProvider {
   }
 
   /**
-   * This stand's contact card. ONE CARD PER STAND: the first call mints it and every later call answers the same
-   * bytes.
+   * This stand's contact card. ONE CARD PER STAND: every call answers the same bytes. A stand its Archive restored presents a card
+   * that Archive already holds the secret of, minting nothing; a fresh stand, or one holding no such secret, mints.
    *
    * Minting a card mints a prekey, and a prekey's secret rests in this provider and in whatever Archive leaves
    * AFTER the mint. A stand that minted a card per ask would hand peers prekeys no kept Archive holds: the peer
@@ -383,7 +386,7 @@ export class KeyhiveProvider implements CapabilityProvider {
     this.standCard ??= (async () => {
       // ContactCard serializes as JSON (toJson / fromJson).
       // We wrap it in a UTF-8 byte form so transport layers stay byte-uniform.
-      const card = await this.requireKh().contactCard();
+      const card = (this.restored && !this.recarding ? await this.heldCard() : null) ?? await this.requireKh().contactCard();
       return new TextEncoder().encode(card.toJson());
     })();
     const minting = this.standCard;
@@ -394,6 +397,17 @@ export class KeyhiveProvider implements CapabilityProvider {
       if (this.standCard === minting) this.standCard = null;
       throw err;
     }
+  }
+
+  /** A card this identity already presented whose prekey secret this stand holds, or null: a log ahead of its Archive names prekeys no
+   *  secret here opens, and a peer that sealed to one would seal to nobody. */
+  private async heldCard(): Promise<KH.ContactCard | null> {
+    const kh = this.requireKh();
+    const card = await kh.getExistingContactCard().catch(() => null);
+    if (!card) return null;
+    const op = JSON.parse(card.toJson()) as { Rotate?: { payload: { new: number[] } }; Add?: { payload: { share_key: number[] } } };
+    const prekey = op.Rotate?.payload.new ?? op.Add?.payload.share_key;
+    return prekey && bytesToHex(await kh.exportPrekeySecrets()).includes(bytesToHex(Uint8Array.from(prekey)).replace(/^0x/, "")) ? card : null;
   }
 
   /** Mark this stand a RECARD (`lares vault recard face=N`): each bag it reminted from here on names its lost Document. */

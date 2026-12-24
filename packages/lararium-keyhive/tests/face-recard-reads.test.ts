@@ -65,6 +65,7 @@ describe("the recard's keyhive floor", () => {
     let after: Uint8Array;
     try {
       await p.hydrateFromEventStore();
+      p.markRecard();
       await p.contactCard();
       await registerBagsDurably({ provider: p, bags: [BAG, "lar:///probe.recard.fresh"], ledger });
       expect(await p.whoami()).toBe(identity!);
@@ -91,6 +92,7 @@ describe("the recard's keyhive floor", () => {
     const s1 = new KeyhiveProvider();
     await s1.init({ seed, eventStore: store, archiveBytes: kept });
     await s1.hydrateFromEventStore();
+    s1.markRecard();   // a restored stand presents the card it holds; the mark mints a new one
     const lostCard = await s1.contactCard();
     await s1.settleEvents(); await s1.dispose();
     const peer = new KeyhiveProvider();

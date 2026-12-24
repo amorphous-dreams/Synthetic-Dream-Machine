@@ -4,6 +4,6 @@ list-before: $:/core/ui/ViewTemplate/body
 type: text/vnd.tiddlywiki
 
 \whitespace trim
-<$list filter="[<currentTiddler>is[missing]prefix[lar:///]] :filter[{lar:///ha.ka.ba/lararium/config/current-wiki-draft}!prefix[lar:///ha.ka.ba/wikis/herm/]]" variable="-">
+<$list filter="[<currentTiddler>is[missing]prefix[lar:///]] :filter[[lar:///ha.ka.ba/lararium/config/current-wiki-draft]get[text]!prefix[lar:///ha.ka.ba/wikis/herm/]]" variable="-">
 <p class="lar-missing-offer">This wiki holds no page here. The house keeps its own pages in the herm:&#32;<$link to={{{ [<currentTiddler>addprefix[herm:]] }}}>look for it there</$link>.</p>
 </$list>

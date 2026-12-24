@@ -2,7 +2,7 @@ import type { CapabilityVerifier } from "@lararium/mesh/capability";
 import { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { CapabilityProvider, KeyhiveAccess } from "./capability-provider.js";
 import type { KeyhiveProvider } from "./keyhive-provider.js";
-import type { BagDocLedger } from "./bag-doc-ledger.js";
+import { registerBagsDurably, type BagDocLedger } from "./bag-doc-ledger.js";
 
 export interface FaceBagDoor {
   mint(bagUrl: string, access: KeyhiveAccess): Promise<{ docId: string }>;
@@ -13,21 +13,14 @@ export interface FaceBagDoor {
 export function makeFaceBagDoor({ face, groupId, ledger }: { face: CapabilityProvider; groupId: string; ledger?: BagDocLedger }): FaceBagDoor {
   return {
     async mint(bagUrl, access) {
-      // A face that stands again finds the Document it minted: the ledger's record adopts while the face still holds its
-      // hand in it, and the grant it made then stands in the replayed events, so a second boot grants and writes nothing.
-      const recorded = ledger ? await ledger.get(bagUrl) : null;
-      if (recorded) {
-        face.adoptBag(bagUrl, recorded);
-        if (await face.holdsHand(bagUrl)) {
-          // The grant stands in the replayed events, or it is made now: a record that a registration wrote alone never
-          // names a Document the group was never granted.
-          if (!(await face.verify({ bagUrl, presenter: groupId, access })).ok) await face.delegate({ bagUrl, audience: groupId, access });
-          return { docId: recorded };
-        }
+      // THE ONE ROAD A FACE'S BAG TAKES (registerBagsDurably): the ledger's Document adopts, the group holds it, and a vessel its
+      // fleet has yet to seat waits rather than taking the bag from the others.
+      if (ledger) {
+        await registerBagsDurably({ provider: face, bags: [bagUrl], ledger, group: groupId });
+        return { docId: (await ledger.get(bagUrl))! };
       }
-      const { docId } = recorded ? await face.remintBag(bagUrl) : await face.registerBag(bagUrl);
+      const { docId } = await face.registerBag(bagUrl);
       await face.delegate({ bagUrl, audience: groupId, access });
-      if (ledger) await ledger.put(bagUrl, docId);
       return { docId };
     },
     adopt: (bagUrl, docId) => face.adoptBag(bagUrl, docId),

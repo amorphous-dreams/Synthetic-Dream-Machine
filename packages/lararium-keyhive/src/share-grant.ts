@@ -19,12 +19,14 @@ export interface ShareGrantInput {
    * standing again adopts the one the grantee adopted, never a fresh one. Absent, a minted Document lives in this process alone.
    */
   readonly ownerLedger?: BagDocLedger;
+  /** The owner's PersonaGroup, whose fleet shares the Document that ledger names. */
+  readonly ownerGroup?: string;
 }
 
 /** Land one grant. `fresh` where the owner's hive held no such delegation before. */
-export async function grantShare({ owner, grantee, bag, access: grade, ownerLedger }: ShareGrantInput): Promise<{ fresh: boolean }> {
+export async function grantShare({ owner, grantee, bag, access: grade, ownerLedger, ownerGroup }: ShareGrantInput): Promise<{ fresh: boolean }> {
   if (!owner.docIdOfBag(bag)) {
-    if (ownerLedger) await registerBagsDurably({ provider: owner, bags: [bag], ledger: ownerLedger });
+    if (ownerLedger) await registerBagsDurably({ provider: owner, bags: [bag], ledger: ownerLedger, ...(ownerGroup ? { group: ownerGroup } : {}) });
     else await owner.registerBag(bag);
   }
   const { id } = await owner.receiveContactCard(await grantee.contactCard());
