@@ -10,9 +10,8 @@ import { ahoMain } from "../mcp-aho.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
+import { MCP_VERBS } from "../door-verbs.js";
 
-/** The one verb the mcp door answers. */
-export const MCP_VERBS = ["aho"] as const;
 
 export async function cmdMcp(args: ParsedArgs): Promise<number> {
   if (args.positional[0] !== MCP_VERBS[0]) return refuseUsage(args, "mcp", helpLines("mcp"), args.positional[0] ? `unknown sub-verb "${args.positional[0]}"` : undefined);

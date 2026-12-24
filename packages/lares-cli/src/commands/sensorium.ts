@@ -22,6 +22,7 @@ import { emit, refuseUsage } from "../render.js";
 import { helpLines, renderCommandHelp } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { tableCovers } from "../verb-table.js";
+import { SENSORIUM_VERBS } from "../door-verbs.js";
 
 /** `sensorium run <path> [-- <analysis>] [keep=true] [name=<n>]` — ephemeral-default open/ingest/dissolve. */
 async function runVerb(args: ParsedArgs): Promise<number> {
@@ -191,8 +192,6 @@ function acceptNameVerb(args: ParsedArgs): number {
   return entry ? 0 : 3;
 }
 
-/** Every verb the sensorium door answers. */
-export const SENSORIUM_VERBS = ["help", "run", "open", "query", "ls", "keep", "dissolve", "name", "propose-name", "names", "accept-name"] as const;
 
 export async function cmdSensorium(args: ParsedArgs): Promise<number> {
   const sub = args.positional[0];

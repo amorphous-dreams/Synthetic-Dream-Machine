@@ -46,6 +46,7 @@ import { exitFor, wantsJson } from "../render.js";
 import { cmdShare } from "./share-cmd.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
+import type { BAG_VERBS } from "../door-verbs.js";
 
 /** `lares bag compact <bag-url>` — DXOS-style snapshot-restart on one bag.
  *
@@ -291,7 +292,7 @@ export async function cmdBagLoadMeasure(args: ParsedArgs, run: typeof runVerb = 
 
 type BagSubcommand = (args: ParsedArgs) => Promise<number>;
 
-const SUBCOMMANDS: Readonly<Record<string, { handler: BagSubcommand }>> = {
+const SUBCOMMANDS: Readonly<Record<Exclude<(typeof BAG_VERBS)[number], "help">, { handler: BagSubcommand }>> = {
   "register-cold": { handler: cmdRegisterCold },
   "compact":       { handler: (a) => cmdBagCompact(a) },
   "census":        { handler: (a) => cmdBagCensus(a) },
@@ -307,8 +308,6 @@ const SUBCOMMANDS: Readonly<Record<string, { handler: BagSubcommand }>> = {
   "share":         { handler: cmdShare("bag") },
 };
 
-/** Every verb the bag door answers (`help` prints this table). */
-export const BAG_VERBS: readonly string[] = ["help", ...Object.keys(SUBCOMMANDS)];
 
 /** The door's lines, drawn from the carriers `lares help bag` prints; `lares bag help` and a refusal print the same. */
 function printBagHelp(out: (line: string) => void): void {
@@ -321,7 +320,7 @@ export async function cmdBag(args: ParsedArgs): Promise<number> {
     printBagHelp((line) => console.log(line));
     return verb ? 0 : 2;
   }
-  const entry = SUBCOMMANDS[verb];
+  const entry = (SUBCOMMANDS as Readonly<Record<string, { handler: BagSubcommand } | undefined>>)[verb];
   if (!entry) {
     console.error(`lares bag: unknown verb "${verb}"`);
     printBagHelp((line) => console.error(line));

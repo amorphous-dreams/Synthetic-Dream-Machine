@@ -2,10 +2,8 @@ import type { ParsedArgs } from "../parse-args.js";
 import { helpLines } from "../command-help.js";
 import { refuseUsage } from "../render.js";
 import { storeVerb } from "../store-door.js";
+import { KAPAE_VERBS, TRUST_VERBS } from "../door-verbs.js";
 
-/** Every verb the trust door answers, and every verb its brake (`kapae`) answers. */
-export const TRUST_VERBS = ["list", "prepare", "commit", "drop", "orphan"] as const;
-export const KAPAE_VERBS = ["raise", "lower", "flag"] as const;
 
 export async function promotionDoor(args: ParsedArgs, command: "trust" | "kapae"): Promise<number> {
   const [act, digest] = args.positional;

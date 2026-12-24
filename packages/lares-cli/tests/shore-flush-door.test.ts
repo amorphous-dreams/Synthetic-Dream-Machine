@@ -16,7 +16,8 @@
 import { describe, expect, test } from "vitest";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { askShore, askShoreFlush, shoreFlushExit } from "../src/shore-core.js";
-import { shoreArgs, SHORE_ACTS } from "../src/commands/shore.js";
+import { shoreArgs } from "../src/commands/shore.js";
+import { SHORE_ACTS } from "../src/door-verbs.js";
 import type { CustodyDoorAnswer } from "../src/custody-door.js";
 import type { SubmitResult } from "../src/verb-result.js";
 import { parseArgs, type ParsedArgs } from "../src/parse-args.js";

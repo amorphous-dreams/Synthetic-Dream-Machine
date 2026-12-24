@@ -35,6 +35,7 @@ import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { tableCovers } from "../verb-table.js";
+import { LIBRARY_VERBS } from "../door-verbs.js";
 
 class LibraryUsageError extends Error {}
 
@@ -42,8 +43,6 @@ function usage(args: ParsedArgs, typed?: string): number {
   return refuseUsage(args, "library", helpLines("library"), typed ? `unknown sub-verb "${typed}"` : undefined);
 }
 
-/** Every verb the library door answers. */
-export const LIBRARY_VERBS = ["list", "show", "acquire", "verify", "index", "path"] as const;
 
 export async function cmdLibrary(args: ParsedArgs): Promise<number> {
   const verb = args.positional[0];

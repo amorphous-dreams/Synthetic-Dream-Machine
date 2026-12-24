@@ -31,9 +31,8 @@ import type { ParsedArgs } from "../parse-args.js";
 import { helpLines } from "../command-help.js";
 import { refuseUsage } from "../render.js";
 import { storeVerb, StoreDoorRefusal } from "../store-door.js";
+import { KAHUA_VERBS } from "../door-verbs.js";
 
-/** Every verb the kahua door answers (`list` answers only to name its move to `get`). */
-export const KAHUA_VERBS = ["propose", "lift", "withdraw", "carry", "get"] as const;
 const ACTS: ReadonlySet<string> = new Set([...KAHUA_VERBS, "list", "stage"]);
 /** Where an entry reaches the face's local canon now: the wiki's own put, never a kahua act. */
 const STAGE_BY_PUT = "stage through put: `lares put title=<T> bag=daemon-<F> because=canon-copy-up text=…` (`lares kahua lift <T>` previews the relation)";

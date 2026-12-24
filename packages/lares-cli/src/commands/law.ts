@@ -24,6 +24,7 @@ import { helpLines } from "../command-help.js";
 import { DoorUsage, countOf, guardDoor, runDoor, wordOf } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { tableCovers } from "../verb-table.js";
+import { LAW_VERBS } from "../door-verbs.js";
 
 /** The daemon wiki: the pin set and the law config live in the worn face's own. */
 const RECIPE = "default";
@@ -195,8 +196,6 @@ async function lawPin(args: ParsedArgs, mode: "pin" | "unpin"): Promise<number> 
   return 0;
 }
 
-/** Every verb the law door answers. */
-export const LAW_VERBS = ["index", "pin", "unpin"] as const;
 type LawVerb = (typeof LAW_VERBS)[number];
 
 export async function cmdLaw(args: ParsedArgs): Promise<number> {

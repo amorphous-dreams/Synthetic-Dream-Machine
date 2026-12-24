@@ -7,7 +7,8 @@
  */
 import { describe, test, expect } from "vitest";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
-import { SHORE_ACTS, shoreArgs } from "../src/commands/shore.js";
+import { shoreArgs } from "../src/commands/shore.js";
+import { SHORE_ACTS } from "../src/door-verbs.js";
 import { SHORE_VERB, askShore, readShoreAnswer } from "../src/shore-core.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import type { SubmitResult } from "../src/verb-result.js";

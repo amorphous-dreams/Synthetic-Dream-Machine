@@ -18,7 +18,7 @@ import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { emit, exitFor } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
-import type { HostDoor } from "./act.js";
+import type { HostDoor } from "../host-doors.js";
 
 export const HOUSE_ANSWERS = "lar:///engine.house.answers";
 

@@ -38,6 +38,7 @@ import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { tableCovers } from "../verb-table.js";
+import { CIRCLE_VERBS } from "../door-verbs.js";
 
 class UsageError extends Error {}
 
@@ -63,8 +64,6 @@ function readCardFile(path: string): HandleCard {
   catch { throw new UsageError(`card= file "${path}" holds no JSON that parses`); }
 }
 
-/** Every verb the circle door answers. */
-export const CIRCLE_VERBS = ["add", "card", "remove", "list"] as const;
 
 export async function cmdCircle(args: ParsedArgs): Promise<number> {
   const sub = args.positional[0];

@@ -34,6 +34,7 @@ import { emit, exitFor } from "../render.js";
 import { DoorUsage, guardDoor, runDoor, wordOf, type DoorPlan } from "./door-call.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
+import { CAST_DOOR_VERBS } from "../door-verbs.js";
 
 /** The caster a line names none for: the operator at the keyboard. */
 const DEFAULT_CASTER = "operator";
@@ -227,8 +228,6 @@ async function oracleCast(args: ParsedArgs): Promise<number> {
   return exitFor(ok ? "ok" : decision === "exists" ? "conflict" : "verb-error");
 }
 
-/** The one verb the oracle door answers. */
-export const CAST_DOOR_VERBS = ["cast"] as const;
 
 export async function cmdOracle(args: ParsedArgs): Promise<number> {
   const sub = args.positional[0];

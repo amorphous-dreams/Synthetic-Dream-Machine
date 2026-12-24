@@ -3,9 +3,8 @@ import type { ParsedArgs } from "../parse-args.js";
 import { helpLines } from "../command-help.js";
 import { refuseUsage } from "../render.js";
 import { storeVerb, StoreDoorRefusal } from "../store-door.js";
+import { INTENT_RELAY_VERBS } from "../door-verbs.js";
 
-/** Every verb the intent-relay door answers. */
-export const INTENT_RELAY_VERBS = ["enable", "disable", "status", "rotate"] as const;
 
 export async function cmdIntentRelay(args: ParsedArgs): Promise<number> {
   const action = args.positional[0] as (typeof INTENT_RELAY_VERBS)[number] | undefined;

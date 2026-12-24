@@ -32,6 +32,7 @@ import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { houseFaceNames, LIVE_REALM_DOORS, oneId, type RealmDoors } from "./realm-doors.js";
 import { tableCovers } from "../verb-table.js";
+import { REALM_VERBS } from "../door-verbs.js";
 
 export { ensureWikiRealm, houseFaceNames, LIVE_REALM_DOORS, placeWikiInRealm, type RealmDoors, type RealmSeat } from "./realm-doors.js";
 
@@ -126,8 +127,6 @@ async function cmdList(args: ParsedArgs, doors: RealmDoors): Promise<number> {
   return 0;
 }
 
-/** Every verb the realm door answers. */
-export const REALM_VERBS = ["rename", "move", "list"] as const;
 const SUB_DOORS = REALM_VERBS;
 
 export async function cmdRealm(args: ParsedArgs, doors: RealmDoors = LIVE_REALM_DOORS): Promise<number> {
