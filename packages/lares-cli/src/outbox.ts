@@ -13,7 +13,7 @@
  * write queued twice rests as one entry. Each entry mints its request id once, at queue time, and every pour sends that id:
  * a pour whose answer went missing re-sends a retry of the same request, never a second write.
  *
- * ONE HAND POURS AT A TIME: a pour holds the kernel's flock in the outbox dir, and lists what rests once it holds it. A call
+ * ONE HAND POURS A WIKI AT A TIME: a line holds that wiki's kernel flock in the outbox dir, and lists what rests once it holds it. A call
  * still running its own entry marks it in flight (pid and start time), so no pour sends it under that hand's feet; a dead
  * hand's mark reads as none.
  *
@@ -29,11 +29,11 @@
  * OLD STATE NEVER LANDS OVER NEW FROM THE SAME OUTBOX. Where a whole-page put lands, an older whole-page put of that title still
  * resting is HELD for a hand, its words kept. A newer value another body wrote stays outside this outbox's sight.
  *
- * THE KAIROS, NEVER A CLOCK. Nothing here waits or polls. The outbox pours when a hand next reaches the door: the CLI's next
+ * THE KAIROS, NEVER A CLOCK. Nothing here waits or polls. A hand's own line pours when it next reaches the door: the CLI's next
  * call, and so the forge's dial-count wait too: a wake that rides the door through a vessel's restart starts a body whose first
  * `lares spirit om` is that next call.
  * A poured entry burns, and so does one whose act already stands (VOID ON REPLAY: the house answers a no-op, keyed on the
- * content it holds, so a write that landed before its answer went missing pours as nothing). A door still silent stops the pour and keeps everything. A write the house refuses (a base it moved
+ * content it holds, so a write that landed before its answer went missing pours as nothing). A door still silent stops its wiki's line and keeps everything. A write the house refuses (a base it moved
  * past, a conflict, any refusal by name) keeps its entry, marked HELD with the refusal, for a hand to read and burn or re-send.
  *
  * WHERE IT RESTS: `LARES_OUTBOX`, else the house root's run dir (`LAR_ROOT/run/outbox`,
@@ -43,6 +43,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { flockOn } from "./kernel-lock.js";
 
 /** One write the house could not take, kept whole. */
@@ -305,13 +306,29 @@ export function owesPour(dir: string | null = outboxDir()): boolean {
   return listOutbox(dir).some(pourable);
 }
 
+/** The wiki an intent writes to, as its address names it: the word between the slashes, else the realm before them, else the
+ *  older `recipe` param. A blank address and an act naming no page share the worn face's own line. */
+export function wikiOf(intent: OutboxIntent): string {
+  const said: Record<string, unknown> = intent.kind === "call" ? { ...intent.args, ...(intent.args["params"] as object | undefined) }
+    : Object.fromEntries(intent.argv.filter((w) => /^(title|stream)=/.test(w)).map((w) => [w.slice(0, w.indexOf("=")), w.slice(w.indexOf("=") + 1)]));
+  for (const word of [said["title"], said["stream"]]) {
+    const read = typeof word === "string" ? readQualifiedLar(word) : null;
+    if (read?.ok && (read.lar.slug ?? read.lar.owner) !== null) return (read.lar.slug ?? read.lar.owner)!;
+  }
+  return typeof said["recipe"] === "string" && said["recipe"].trim() !== "" ? said["recipe"].trim() : "default";
+}
+
+/** The lock one wiki's line pours under. */
+export const pourLock = (dir: string, wiki: string): string => join(dir, `.pour-${createHash("sha256").update(wiki).digest("hex").slice(0, 16)}.lock`);
+
 /**
- * POUR THE OUTBOX through `send`, in the seat's count: a landed entry burns; an owed one keeps and pours again; a refusal holds
- * its entry with the refusal's words; a silent door stops the pour, every entry left resting. Held entries and entries a live
- * hand is sending are skipped. One hand pours at a time: the list reads under the outbox's flock. A process replaying a line
- * from the outbox (`LARES_OUTBOX_POURING`) pours nothing.
+ * POUR THE OUTBOX through `send`, one line per wiki, the lines side by side and each in the seat's count: a landed entry burns;
+ * an owed one keeps and pours again; a refusal holds its entry with the refusal's words; a silent door stops its own line, the
+ * rest of that line left resting. Held entries and entries a live hand is sending are skipped. ONE HAND POURS A WIKI AT A TIME,
+ * under that wiki's flock. A hand names its `wiki` and waits for that line alone; a standing pourer names none, takes every
+ * line, and leaves one another hand pours. A process replaying a line from the outbox (`LARES_OUTBOX_POURING`) pours nothing.
  */
-export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, opts: { readonly dir?: string | null; readonly env?: NodeJS.ProcessEnv } = {}): Promise<PourReport> {
+export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, opts: { readonly dir?: string | null; readonly env?: NodeJS.ProcessEnv; readonly wiki?: string } = {}): Promise<PourReport> {
   const dir = opts.dir === undefined ? outboxDir(opts.env) : opts.dir;
   const landed: string[] = [];
   const voided: string[] = [];
@@ -319,43 +336,49 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
   const owed: { id: string; message: string }[] = [];
   let silent: string | null = null;
   const report = (): PourReport => ({ landed, voided, held, owed, silent, resting: listOutbox(dir).length });
-  if ((opts.env ?? process.env)[POURING_ENV] === "1" || dir === null || !owesPour(dir)) return report();
-  // Where no `flock` answers (a host without it), the pour runs unlocked: each entry's one request id still joins a second send.
-  const release = await flockOn(join(dir, ".pour.lock"), true, "outbox-pour");
-  try {
-    const pending = listOutbox(dir);
-    const scheduled = new Set(pending.map((entry) => entry.id));
-    for (const listed of pending) {
-      // Read again at its turn: its own caller may have settled or claimed it since the list.
-      const entry = readEntry(dir, listed.id);
-      if (entry === null || !pourable(entry)) continue;
-      let answer: PourAnswer;
-      try { answer = await send(entry); }
-      catch (err) { answer = { state: "silent", message: err instanceof Error ? err.message : String(err) }; }
-      if (answer.state === "silent") { silent = answer.message; break; }
-      // Queue the receipt before disposing of the write. A crash here replays the same request and creates the same receipt.
-      if (entry.intent.kind === "call" && entry.intent.notify && (answer.state === "landed" || answer.state === "void" || answer.state === "refused")) {
-        const outcome = answer.state === "landed" ? "landed" : `${answer.state}: ${answer.message}`;
-        const receipt = enqueue({ kind: "call", verb: "call", args: { verb: "lar:///engine.msg.lands", params: {
-          // Each write holds its own receipt stream: concurrent outboxes cannot fork one shared msg log.
-          stream: `outbox-${entry.id}`, from: "lar:///ha.ka.ba/shrine/sprite/iris/outbox", to: entry.intent.notify,
-          note: `outbox ${entry.id}: ${outcome}`,
-        }, surface: "mcp" } }, { hand: "outbox", why: "outcome-message", dir }).entry;
-        if (!scheduled.has(receipt.id)) { scheduled.add(receipt.id); pending.push(receipt); }
+  if ((opts.env ?? process.env)[POURING_ENV] === "1" || dir === null) return report();
+  const receipts: string[] = [];
+  const line = async (wiki: string, only?: ReadonlySet<string>): Promise<void> => {
+    // Where no `flock` answers (a host without it), the line runs unlocked: each entry's one request id still joins a second send.
+    const release = await flockOn(pourLock(dir, wiki), opts.wiki !== undefined, "outbox-pour", true);
+    if (release === null) return;
+    try {
+      for (const listed of listOutbox(dir)) {
+        if (wikiOf(listed.intent) !== wiki || (only !== undefined && !only.has(listed.id))) continue;
+        // Read again at its turn: its own caller may have settled or claimed it since the list.
+        const entry = readEntry(dir, listed.id);
+        if (entry === null || !pourable(entry)) continue;
+        let answer: PourAnswer;
+        try { answer = await send(entry); }
+        catch (err) { answer = { state: "silent", message: err instanceof Error ? err.message : String(err) }; }
+        if (answer.state === "silent") { silent = answer.message; break; }
+        // Queue the receipt before disposing of the write. A crash here replays the same request and creates the same receipt.
+        if (entry.intent.kind === "call" && entry.intent.notify && (answer.state === "landed" || answer.state === "void" || answer.state === "refused")) {
+          const outcome = answer.state === "landed" ? "landed" : `${answer.state}: ${answer.message}`;
+          receipts.push(enqueue({ kind: "call", verb: "call", args: { verb: "lar:///engine.msg.lands", params: {
+            // Each write holds its own receipt stream: concurrent outboxes cannot fork one shared msg log.
+            stream: `outbox-${entry.id}`, from: "lar:///ha.ka.ba/shrine/sprite/iris/outbox", to: entry.intent.notify,
+            note: `outbox ${entry.id}: ${outcome}`,
+          }, surface: "mcp" } }, { hand: "outbox", why: "outcome-message", dir }).entry.id);
+        }
+        if (answer.state === "landed") { burn(entry.id, dir); holdSuperseded(entry, dir); landed.push(entry.id); continue; }
+        if (answer.state === "void") { burn(entry.id, dir); voided.push(entry.id); continue; }
+        // Withdrawn while it rode: nothing to write back.
+        if (readEntry(dir, entry.id) === null) continue;
+        if (answer.state === "owed" || answer.state === "waiting") {
+          writeEntry(dir, { ...entry, why: answer.message, ...(answer.state === "waiting" ? { requestId: freshRequestId() } : {}) });
+          owed.push({ id: entry.id, message: answer.message });
+          continue;
+        }
+        writeEntry(dir, { ...entry, held: answer.message });
+        held.push({ id: entry.id, message: answer.message });
       }
-      if (answer.state === "landed") { burn(entry.id, dir); holdSuperseded(entry, dir); landed.push(entry.id); continue; }
-      if (answer.state === "void") { burn(entry.id, dir); voided.push(entry.id); continue; }
-      // Withdrawn while it rode: nothing to write back.
-      if (readEntry(dir, entry.id) === null) continue;
-      if (answer.state === "owed" || answer.state === "waiting") {
-        writeEntry(dir, { ...entry, why: answer.message, ...(answer.state === "waiting" ? { requestId: freshRequestId() } : {}) });
-        owed.push({ id: entry.id, message: answer.message });
-        continue;
-      }
-      writeEntry(dir, { ...entry, held: answer.message });
-      held.push({ id: entry.id, message: answer.message });
-    }
-  } finally { await release?.(); }
+    } finally { await release(); }
+  };
+  const owing = listOutbox(dir).filter(pourable).map((entry) => wikiOf(entry.intent));
+  await Promise.all([...new Set(owing)].filter((wiki) => opts.wiki === undefined || wiki === opts.wiki).map((wiki) => line(wiki)));
+  // A receipt pours after the writes it tells of, on the worn face's own line, and stands in no line of its own making.
+  if (receipts.length > 0 && silent === null) await line("default", new Set(receipts));
   return report();
 }
 
@@ -409,7 +432,7 @@ export function owedParams(entry: OutboxEntry): string {
 
 /** The words a queued write hands back: where it rests and when it pours. */
 export function queuedWords(path: string, fresh: boolean): string {
-  return `${fresh ? "queued" : "already queued"} in the outbox at ${path}; it pours when a hand next reaches the door (the next lares call)`;
+  return `${fresh ? "queued" : "already queued"} in the outbox at ${path}; it pours when a hand next writes to that wiki, or a seat or a raise pours`;
 }
 
 /** The pour's report in one line, or null where nothing moved. */
@@ -463,6 +486,6 @@ export function owedLines(owed: ReturnType<typeof outboxOwed>): string[] {
   return [
     `outbox: ${owed.owed} owed, ${owed.held} held at ${owed.dir ?? "(unseated)"}`,
     ...owed.entries.map((e) => `  ${e.count}. ${e.head} act/${e.id}${e.base !== undefined ? ` base/${e.base}` : ""} · ${e.held !== undefined ? `held: ${e.held}` : `owed: ${e.why}`}`),
-    "  each owed entry pours at the next lares call; withdraw one with `lares <head> act=<id> mu=arcana`",
+    "  each owed entry pours at the next write to its wiki, or with a seat or a raise; withdraw one with `lares <head> act=<id> mu=arcana`",
   ];
 }

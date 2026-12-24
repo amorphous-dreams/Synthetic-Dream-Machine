@@ -505,7 +505,7 @@ async function forwardCall(argv: readonly string[], shim: string | null): Promis
     if (house.startsWith("/")) process.env["LARES_HOUSE"] = house;
     const rested = await (await import("./commands/spirit.js")).restDarkBreath(argv, composeFile);
     if (rested !== null) return rested;
-    await (await import("./commands/call.js")).pourOutbox();
+    await (await import("./commands/call.js")).pourOutbox({ kind: "line", argv: translated.argv });
   }
   // A summoned om crosses the shim before cmdSpirit can run; wait at that boundary while the vessel raises.
   if (env["LARES_SUMMONED"] && translated.argv[0] === "spirit" && translated.argv[1] === "om" && translated.argv.some((word) => word.startsWith("stream=") && word.length > 7)) {

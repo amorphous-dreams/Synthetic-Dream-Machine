@@ -108,6 +108,14 @@ up_verb() {
   pour_lit_faces
   land_forge_shards
   stand_porch
+  pour_host_outbox
+}
+
+# A hand pours the line of the wiki it writes to; the raise pours every line the host's outbox still holds, beside the raise.
+pour_host_outbox() {
+  po_live="$HOUSE/cli/current/packages/lares-cli/dist/src/outbox-live.js"
+  [ -f "$po_live" ] && command -v node >/dev/null 2>&1 || return 0
+  LARES_HOUSE="$HOUSE" node --input-type=module -e 'await (await import(process.argv[1])).pourBeforeCall()' "$po_live" </dev/null >&2 &
 }
 
 # THE STAND'S POUR (operator ruling 2026-12-13, lay-and-bundle-burn): once the vessel holds its key, `lares wear pour=true` wears

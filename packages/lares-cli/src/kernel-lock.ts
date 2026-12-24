@@ -62,14 +62,15 @@ export function kernelLockHolder(file: string, proc = "/proc"): LockHolder | nul
   return null;
 }
 
-/** Take the flock with `flock` (one try where `wait` stands false), holding it until the release closes the helper's stdin. */
-export function flockOn(file: string, wait: boolean, as: string): Promise<Release | null> {
+/** Take the flock with `flock` (one try where `wait` stands false), holding it until the release closes the helper's stdin. Null
+ *  reads held, or no `flock` on this host; `bare` answers the second with an empty release, for a caller that runs unlocked there. */
+export function flockOn(file: string, wait: boolean, as: string, bare = false): Promise<Release | null> {
   let boot = "";
   try { boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim(); } catch { boot = ""; }
   const holder = JSON.stringify({ pid: process.pid, boot, as });
   const child = spawn("flock", [...(wait ? [] : ["-n"]), file, "sh", "-c", 'printf "%s\\n" "$1" > "$2"; printf "ready\\n"; cat >/dev/null', "kernel-lock", holder, file], { stdio: ["pipe", "pipe", "ignore"] });
   return new Promise((resolve) => {
-    child.once("error", () => resolve(null));
+    child.once("error", () => resolve(bare ? async () => {} : null));
     child.stdout.once("data", () => resolve(async () => {
       try { writeFileSync(file, ""); } catch { /* the flock still frees */ }
       child.stdin.end();

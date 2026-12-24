@@ -114,11 +114,11 @@ export async function liveSend(entry: OutboxEntry): Promise<PourAnswer> {
 
 /**
  * THE KAIROS: a hand reaching the door pours what rests first, oldest first, so the house reads the writes in the order they
- * were made. Nothing rests (or this process replays a line): nothing moves, no door is dialed.
+ * were made. A hand names the `wiki` it writes to and waits on no other. Nothing rests (or this process replays a line): nothing moves, no door is dialed.
  */
-export async function pourBeforeCall(send: (entry: OutboxEntry) => Promise<PourAnswer> = liveSend, env: NodeJS.ProcessEnv = process.env): Promise<PourReport | null> {
+export async function pourBeforeCall(send: (entry: OutboxEntry) => Promise<PourAnswer> = liveSend, env: NodeJS.ProcessEnv = process.env, wiki?: string): Promise<PourReport | null> {
   if (env[POURING_ENV] === "1") return null;
   const dir = outboxDir(env);
   if (dir === null || !owesPour(dir)) return null;
-  return pour(send, { dir, env });
+  return pour(send, { dir, env, ...(wiki === undefined ? {} : { wiki }) });
 }
