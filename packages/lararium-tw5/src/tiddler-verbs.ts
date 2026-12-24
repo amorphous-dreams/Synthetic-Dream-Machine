@@ -2252,7 +2252,7 @@ const leaveMark = (args: Readonly<Record<string, unknown>>): string | undefined 
 function draftLaneOf(opts: TiddlerVerbOptions, anchor: Anchor, args: Readonly<Record<string, unknown>>): string {
   const { wiki } = anchor.engine;
   const drafts = wiki.getTiddler(String(args["title"] ?? ""))?.fields["draft.of"] ?? patchArg(args["fields"])["draft.of"];
-  const layer = drafts === undefined ? "" : (wiki.getTiddlerText("lar:///ha.ka.ba/lararium/config/current-wiki-draft") ?? "").trim();
+  const layer = drafts === undefined ? "" : String(wiki.getTiddler("lar:///ha.ka.ba/lararium/config/current-wiki-draft")?.fields["text"] ?? "").trim();
   return layer !== "" && opts.composite.storeForBag(layer) ? layer : anchor.bag;
 }
 
