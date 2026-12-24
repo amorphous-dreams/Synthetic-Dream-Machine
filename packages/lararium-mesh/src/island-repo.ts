@@ -439,13 +439,30 @@ function seedFromRest(repo: Repo, syncPort: MessagePort, onSeeded?: (report: See
       onSeeded?.({ documentId, bytes: bytes?.byteLength ?? 0, source: bytes ? answer.source : "none", vesselReadMs: answer.readMs, islandLoadMs, vesselHeads, covers, ops, changes, engineRaisedBytes });
     } catch { /* a display never breaks the mount */ }
   };
+  const seedOnce = (documentId: DocumentId): Promise<void> => {
+    let seeding = seeds.get(documentId);
+    if (!seeding) { seeding = seedOne(documentId); seeds.set(documentId, seeding); }
+    return seeding;
+  };
   const find = repo.find.bind(repo);
   repo.find = (<T>(id: AnyDocumentId, options?: Parameters<Repo["find"]>[1]) => {
     let documentId: DocumentId;
     try { documentId = interpretAsDocumentId(id); } catch { return find<T>(id, options); }
     if (repo.handles[documentId]) return find<T>(id, options);
-    let seeding = seeds.get(documentId);
-    if (!seeding) { seeding = seedOne(documentId); seeds.set(documentId, seeding); }
-    return seeding.then(() => find<T>(id, options));
+    return seedOnce(documentId).then(() => find<T>(id, options));
   }) as Repo["find"];
+  seeders.set(repo, (id) => {
+    let documentId: DocumentId;
+    try { documentId = interpretAsDocumentId(id); } catch { return Promise.resolve(); }
+    return repo.handles[documentId] ? Promise.resolve() : seedOnce(documentId);
+  });
+}
+
+const seeders = new WeakMap<Repo, (id: AnyDocumentId) => Promise<void>>();
+
+/** The seed a caller of `findWithProgress` takes first: the same one ask per document `find` makes on a seeding Repo. It
+ *  settles on the vessel's answer or the port's close and never rejects; a Repo that seeds nothing answers at once, and a
+ *  refused, absent or failed seed leaves the document to the ordinary pull. */
+export function seedBeforeFind(repo: Repo, id: AnyDocumentId): Promise<void> {
+  return (seeders.get(repo)?.(id) ?? Promise.resolve()).catch(() => undefined);
 }
