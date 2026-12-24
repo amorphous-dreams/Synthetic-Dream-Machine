@@ -118,7 +118,7 @@ FORGE_ID=$(docker image inspect --format '{{.Id}}' lares-forge:local 2>/dev/null
 [ -n "$FORGE_ID" ] || { FORGE_ID=lares-surface-witness:$PROJECT-forge; OWN_FORGE=$FORGE_ID; }
 
 # The scanners prove themselves on a known positive before any leg trusts them.
-contains 'live — wiki: lares' 'live — wiki:' || { printf 'harbor-walk-witness: the contains scanner matches nothing\n' >&2; exit 2; }
+contains 'live — wiki: lararium' 'live — wiki:' || { printf 'harbor-walk-witness: the contains scanner matches nothing\n' >&2; exit 2; }
 not_contains 'live — wiki-less wayfarer' 'live — wiki:' || { printf 'harbor-walk-witness: the not_contains scanner misreads\n' >&2; exit 2; }
 
 printf '── the walk: a scratch house stood through its keeper\n'

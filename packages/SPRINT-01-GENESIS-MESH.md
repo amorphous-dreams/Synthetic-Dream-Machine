@@ -63,7 +63,7 @@ The pono-evidence spirit confirmed the model's **spine already stands in code + 
 
 **Base canon (`@lares` + `@lararium`).**
 - **Node.js vessel:** feeds + syncs from **disk** (genesis-backed; unchanged path).
-- **Every other Lararium:** pointers ride the genesis `@oracle` doc (well-known `LARES_DOC_URI`/`LARARIUM_DOC_URI` tiddlers — `open-vessel-core.ts:110,121`); content federates from there.
+- **Every other Lararium:** pointers ride the genesis `@oracle` doc (well-known `LARARIUM_DOC_URI` tiddler — `open-vessel-core.ts:110,121`); content federates from there.
 - **Posture "fail gracefully but EXPECT them":** required, not optional → on un-federated content return `StillJoining` tagged **expected**, never hard-fail, never mint. *Found gap:* the keel falls back to `blankDoc(repo)` (`open-vessel-core.ts:112,123`) — a ghost-mint against the very `never mint-it-yourself` comment above it. **M2b closes it.**
 - **`@lares` in every wiki = KUPONO** (operator's question answered). Already realized: `@lares` rides the **protocol-invariant plane** (`open-vessel-core.ts:103-134`), mounted as a read-only **substrate layer** in every vessel + every wiki via the recipe cascade — navigational tiddlers appear everywhere **without** polluting each wiki's own writable canon (the read/write two-faces keep them separable). Out of `@catalog` is **correct**: catalog discovers *optional* user oracles; `@lares` is the *non-optional* universal floor. Un-pono only if nav tiddlers were COPIED into each wiki's writable bag (drift) — which we don't.
 

@@ -174,7 +174,7 @@ describe("the vessel census", () => {
     const PATH = "/lar/workspaces/sdm/wikis/lararium/ha.ka.ba/lares/docs/history/first-contact.mem";
     const owed = lines({ shore: async () => ({ carriers: [], untracked: [{ path: PATH, bagId: "lararium", island: "wiki:works" }], unanswered: [] }) });
     expect(await cmdCensus(args(false), owed)).toBe(3);
-    expect(c.out).toEqual([`untracked  ${PATH}  bag lares  island wiki:works  (an owed commit: commit it, or remove it by hand)`]);
+    expect(c.out).toEqual([`untracked  ${PATH}  bag lararium  island wiki:works  (an owed commit: commit it, or remove it by hand)`]);
     expect(c.err.join("\n")).toMatch(/1 item\(s\) rest nowhere yet/);
     c.out.length = 0;
     expect(await cmdCensus(args(true), owed)).toBe(3);

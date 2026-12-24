@@ -122,10 +122,10 @@ describe("sense and settle reach both islands", () => {
     const settle = (v: ReturnType<typeof vessel>) => askShore({ op: "settle", bag: "lar:///ha.ka.ba/bags/lararium", carriers: carriersOf(["a"]) }, "did:test", v.run);
     const asleep = vessel(herm, () => NO_SHORE, { lararium: reads }, roster);
     expect((await settle(asleep)).output).toMatchObject({ ok: true, mirrored: true, settledCount: 1 });
-    expect(asleep.sent.at(-1)).toEqual({ island: "wiki:lares", op: "settle" });
+    expect(asleep.sent.at(-1)).toEqual({ island: "wiki:lararium", op: "settle" });
     const read = vessel(herm, reads, { lararium: reads }, roster);
     await settle(read);
-    expect(read.sent.map((s) => s.island)).not.toContain("wiki:lares");
+    expect(read.sent.map((s) => s.island)).not.toContain("wiki:lararium");
     expect(await settle(vessel(herm, () => NO_SHORE, { lararium: herm }, roster))).toMatchObject({ ok: false, refusal: "bag-unmounted" });
   });
 

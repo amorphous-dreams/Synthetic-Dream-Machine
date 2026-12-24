@@ -147,7 +147,7 @@ describe("a family put and a family delete into a bag", () => {
     ...(reach ? { kahuReach: reach } : {}),
   });
 
-  test("a put --bag lares refuses a stranger, fails closed, and lands for a Kahu hand (CONTROL)", async () => {
+  test("a put bag=lararium refuses a stranger, fails closed, and lands for a Kahu hand (CONTROL)", async () => {
     const r = await rig();
     try {
       const before = r.heads();

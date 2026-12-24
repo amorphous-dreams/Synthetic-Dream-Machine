@@ -19,8 +19,8 @@
  *   H9 · the founding lands a counted 1-of-1 Kahu-cabal admission for persona zero's group, once: a second run lands
  *        no second act, and a group the act never named stands absent (W26 slice 3).
  *  H10 · the founding registers `lararium` as a realm bag on the hearth's realm: one counted registration,
- *        sealed by persona zero's per-Nexus key, each naming a live document of its own; run again it registers nothing
- *        new, and the catalog carries no pointer entry for either bag (W26 slice 3).
+ *        sealed by persona zero's per-Nexus key, naming a live document; run again it registers nothing
+ *        new, and the catalog carries no pointer entry for the bag (W26 slice 3).
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
@@ -192,7 +192,6 @@ describe("the Stable founding act", () => {
     expect(first.folded.map((r) => r.bag).sort()).toEqual([LARARIUM_DOC_URI]);
     expect(first.leaf).not.toBeNull();
     for (const rec of first.folded) { expect(rec.keptBy).toEqual([first.leaf]); expect(first.docs.get(rec.bag)).toBe(true); expect(rec.tier).toBe("contract"); }
-    expect(new Set(first.folded.map((r) => r.docUrl)).size).toBe(2);                       // two documents, never one
     await foldAgain();
     async function foldAgain() {
       const again = await foundAt(a);

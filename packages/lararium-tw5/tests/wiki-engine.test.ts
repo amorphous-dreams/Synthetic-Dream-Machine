@@ -11,7 +11,7 @@
  *   W4  RED: a write mints the face's write layer where none stood and recomposes; a cold engine closes and the next ask
  *       composes afresh
  *   W5  RED: a rendered record keeps `rendered-derives` on a write through a named wiki's engine
- *   W7  RED: the house floor reaches every named wiki: `lares` lays beneath a live canon document the island holds, and
+ *   W7  RED: the house floor reaches every named wiki: `lararium` lays beneath a live canon document the island holds, and
  *       beneath a wiki whose stack composes no live `lares` at all
  *   W8  RED: a put through a named wiki's engine answers once its record stands in the working document, though no receipt
  *       capability stands over that engine's shore: a sitting's close that reads the heads after its puts answered holds them all

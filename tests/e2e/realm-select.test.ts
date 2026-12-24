@@ -35,7 +35,7 @@ const NODE_MAIN = join(REPO_ROOT, "packages/lararium-node/dist/src/main.js");
 
 const PATH = "t.witness.realms/minutes";
 const URI  = `lar:///${PATH}`;
-const LARES_BAG = "lar:///ha.ka.ba/bags/ford";   // a user bag: system canon rests in the Kahu realm, never a relation's
+const USER_BAG = "lar:///ha.ka.ba/bags/ford";   // a user bag: system canon rests in the Kahu realm, never a relation's
 const REALM_R = "c1ab".repeat(16);          // the book club's realm
 const REALM_NEVER = "0ddba11".padEnd(64, "0");   // a realm this vessel never enters
 const said = (r: { stdout: string; stderr: string }): string => `${r.stdout}\n${r.stderr}`;
@@ -83,11 +83,11 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     // The live system canon rests in the Kahu realm, which IS the charter-derived realm: it lists `lararium`
     // beside any user bag. The relation here keeps a user bag.
     expect(bagsOf(list)).toEqual(expect.arrayContaining(["lar:///ha.ka.ba/bags/lararium"]));
-    const mint = await A!.cli(["lar:///carriage.bag.creates", `bag=${LARES_BAG}`, "yes=true", "json=true"]);
+    const mint = await A!.cli(["lar:///carriage.bag.creates", `bag=${USER_BAG}`, "yes=true", "json=true"]);
     expect(mint.json?.["ok"], said(mint)).toBe(true);
     const file = join(A!.root, "realms-stage-minutes.mem");
     writeFileSync(file, meme());
-    await seedUserBag(A!, file, LARES_BAG);
+    await seedUserBag(A!, file, USER_BAG);
   }, 120_000);
 
   test("② CONTROL (before): the realm nobody entered reads empty, and the read enters nothing", async () => {
@@ -105,7 +105,7 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     expect(dataOf(reg)["realm"]).toBe(REALM_R);
     expect(dataOf(reg)["counts"]).toBe(true);
     const inR = await A!.cli(["nexus", "realm-bags", `realm=${REALM_R}`, "json=true"]);
-    expect(bagsOf(inR)).toEqual([LARES_BAG]);
+    expect(bagsOf(inR)).toEqual([USER_BAG]);
     expect(dataOf(inR)["realm"]).toBe(REALM_R);
     expect((dataOf(inR)["realms"] as string[]).sort()).toEqual([charterRealm, REALM_R].sort());
     // THE RED: the charter-derived realm's plane holds nothing of it.
@@ -127,13 +127,13 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     const reg = await A!.cli(["nexus", "realm-bag", "ford", "json=true"]);
     expect(reg.json?.["ok"], said(reg)).toBe(true);
     expect(dataOf(reg)["realm"]).toBe(charterRealm);
-    expect(userBagsOf(await A!.cli(["nexus", "realm-bags", `realm=${charterRealm}`, "json=true"]))).toEqual([LARES_BAG]);
-    expect(bagsOf(await A!.cli(["nexus", "realm-bags", `realm=${REALM_R}`, "json=true"]))).toEqual([LARES_BAG]);
+    expect(userBagsOf(await A!.cli(["nexus", "realm-bags", `realm=${charterRealm}`, "json=true"]))).toEqual([USER_BAG]);
+    expect(bagsOf(await A!.cli(["nexus", "realm-bags", `realm=${REALM_R}`, "json=true"]))).toEqual([USER_BAG]);
     const unscoped = await A!.cli(["nexus", "realm-bags", "json=true"]);
-    const entries = entriesOf(unscoped).filter((entry) => entry["bag"] === LARES_BAG);
+    const entries = entriesOf(unscoped).filter((entry) => entry["bag"] === USER_BAG);
     expect(entries.map((entry) => entry["realm"]).sort()).toEqual([charterRealm, REALM_R].sort());
     expect(entries.every((entry) => typeof entry["realm"] === "string")).toBe(true);
-    expect(entries.map((entry) => entry["bag"])).toEqual([LARES_BAG, LARES_BAG]);
+    expect(entries.map((entry) => entry["bag"])).toEqual([USER_BAG, USER_BAG]);
     // A name that reads as no realm refuses by name.
     const bad = await A!.cli(["nexus", "realm-bag", "ford", "realm=not-a-realm", "json=true"]);
     expect(bad.json?.["ok"], said(bad)).toBe(false);

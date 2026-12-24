@@ -249,7 +249,7 @@ describe("the share door", () => {
       { slug: "garden", unhanded: [{ handleIndex: null, cause: "wrap-failed" }] },
       { slug: "quiet" },
     ] };
-    expect(unhandedLine(applied, FACES)).toBe("shares: 2 seated face(s) took no working layer lockbox: joshua-fontany-engineer (h1) in lares: seat-needs-keyholder: (fresh-base-unavailable); open the wiki; a seated face in garden: wrap-failed");
+    expect(unhandedLine(applied, FACES)).toBe("shares: 2 seated face(s) took no working layer lockbox: joshua-fontany-engineer (h1) in lararium: seat-needs-keyholder: (fresh-base-unavailable); open the wiki; a seated face in garden: wrap-failed");
     expect(unhandedLine({ workingLayers: [{ slug: "quiet" }] }), "CONTROL: every seat handed says nothing").toBe(null);
     expect(unhandedLine(null)).toBe(null);
   });
