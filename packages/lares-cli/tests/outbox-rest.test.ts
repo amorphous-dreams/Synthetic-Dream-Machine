@@ -25,7 +25,8 @@ vi.mock("../src/verb-call.js", async (orig) => ({
 }));
 
 import { cmdCall } from "../src/commands/call.js";
-import { callPourAnswer, enqueue, listOutbox, pour, rest, settle, burnRequest, type PourAnswer } from "../src/outbox.js";
+import { callPourAnswer, enqueue, listOutbox, rest, settle, burnRequest, type PourAnswer } from "../src/outbox.js";
+import { pour } from "../src/outbox-pour.js";
 import { parseArgs } from "../src/parse-args.js";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { DaemonUnreachable } from "../src/verb-call.js";

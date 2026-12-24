@@ -30,7 +30,7 @@ test('an omitted doors-only field never silently downgrades the request', () => 
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { porchKeeper, islandOfShore, wakesMoved } from './porch-keeper.mjs';
+import { porchKeeper, porchShores, islandOfShore, wakesMoved } from './porch-keeper.mjs';
 
 async function shoreWith(t, records) {
   const shore = await mkdtemp(join(tmpdir(), 'porch-shore-'));
@@ -85,6 +85,9 @@ test('only the streams wake the porch, and a shore names the island (the space) 
   assert.equal(islandOfShore('/lar/realms/forge/wikis/forge'), 'forge');
   assert.equal(islandOfShore('/home/x/.lares/realms/elyncia/wikis/elyncia-referee'), 'elyncia-referee', 'the space names the island, never its realm');
   assert.equal(islandOfShore('/tmp/porch-shore-x'), 'forge');
+  assert.deepEqual(porchShores('/h'), [{ shore: '/h/realms/herm/wikis/herm', island: 'herm' }, { shore: '/h/realms/forge/wikis/forge', island: 'forge' }],
+    'the herm, where the sprite places a summons, and the forge both wake the porch');
+  assert.deepEqual(porchShores('/h', { shore: '/x/wikis/lone', island: 'named' }), [{ shore: '/x/wikis/lone', island: 'named' }]);
   assert.equal(wakesMoved('ha.ka.ba/memory/land/abc.tid'), false);
   assert.equal(wakesMoved('ha.ka.ba/memory/owed/abc.tid'), false);
 });

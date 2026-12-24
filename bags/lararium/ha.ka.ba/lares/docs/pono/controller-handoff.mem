@@ -155,11 +155,11 @@ A session can close and a fresh one boot from carriers; a ''live'' handoff lets 
 # ''The outgoing seat trues #/state'' in this carrier, commits it, and names its lanes in flight: which will finish under it, and which pass to the incoming seat with their resume sheets.
 # ''The incoming seat reads first'': the boot seed, the roadmap's cold start, and this carrier whole, #/the-lane-law included. Then it asks the outgoing seat, by session name over the message channel, whatever stays unclear: a lane's intent, a house reading's reason, a red that looked like a flake.
 # ''The seat passes by message.'' The outgoing seat sends "the seat passes to <session>" once no push stands in flight and every lane it keeps has a named owner; the incoming seat answers "the seat holds". Until that answer, the outgoing seat still holds it.
-# ''Lanes keep their spirit.'' A running lane answers the session that launched it. A lane that passes gets a new lead launched by the incoming seat from its resume sheet, never a message to a subagent of another session.
+# ''Lanes keep their spirit.'' A running lane answers the session that launched it. A lane that passes gets a new lead launched by the incoming seat from its resume sheet, never a message to another session's tasked stream.
 # ''Questions flow both ways after the pass''; the outgoing session may keep a lane to finish, and reports its handback to the new seat-holder as a lane would.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gI6doxyrBlat6XDYg5nnvmszaxAvpUM62zn4VOg_Pvc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;p5kj7fG7V2LK4DJFU87PyaIEE3Of5zYGp4q6LrY7f9Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>
