@@ -141,7 +141,7 @@ import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow, watchWithdrawn } from "./verb-dispatcher.js";
 import { KILO_POINTER, owes, passesOf, sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
-import { changeCountOf } from "./wiki-change-count.js";
+import { heedChanges } from "./wiki-changes.js";
 import { mentionsOf, movedWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
 import { CallRefusal, templateOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddressOf, type AddressReach } from "@lararium/mesh/address-fold";
@@ -634,21 +634,28 @@ function redactedAlert(tiddler: EngineTiddler): EngineTiddler {
 }
 
 /**
- * THE WIKI'S BAG SURVEY, held while its change count stands still (lar:///door.stops.rewalking): each bag any record names, and
- * each open alert. A reach weighs these on every read call, and the survey walks every record: a wiki no write has touched
- * answers the walk it already made.
+ * THE WIKI'S BAG SURVEY (lar:///door.stops.rewalking): each bag a record has named, and each open alert. A reach weighs these on
+ * every read call. One walk makes it, then each page that moves corrects its own part; a plugin change drops it whole. A bag whose
+ * last record left stays named, and weighing it once more changes no reading.
  */
-const SURVEYS = new WeakMap<object, { count: number; seen: Set<string>; alerts: string[] }>();
-function surveyOf(wiki: EngineWiki): { seen: Set<string>; alerts: string[] } {
-  const count = changeCountOf(wiki);
-  const held = SURVEYS.get(wiki);
-  if (held !== undefined && held.count === count) return held;
-  const seen = new Set<string>();
-  wiki.each((tiddler) => { const bag = tiddler.fields[ORIGIN_BAG]; if (typeof bag === "string" && bag !== "") seen.add(bag); });
-  const alerts = wiki.allTitles().filter((title) => isOpenAlert(title));
-  const fresh = { count, seen, alerts };
-  SURVEYS.set(wiki, fresh);
-  return fresh;
+interface Survey { readonly seen: Set<string>; readonly alerts: Set<string> }
+const SURVEYS = new WeakMap<object, { held: Survey | null }>();
+function surveyOf(wiki: EngineWiki): Survey {
+  let seat = SURVEYS.get(wiki);
+  if (seat === undefined) {
+    const at = seat = { held: null as Survey | null };
+    SURVEYS.set(wiki, at);
+    heedChanges(wiki, (title) => { if (title === null) at.held = null; else if (at.held !== null) surveyPage(at.held, wiki, title); });
+  }
+  if (seat.held !== null) return seat.held;
+  const fresh: Survey = { seen: new Set(), alerts: new Set() };
+  for (const title of wiki.allTitles()) surveyPage(fresh, wiki, title);
+  return seat.held = fresh;
+}
+function surveyPage({ seen, alerts }: Survey, wiki: EngineWiki, title: string): void {
+  const bag = wiki.getTiddler(title)?.fields[ORIGIN_BAG];
+  if (typeof bag === "string" && bag !== "") seen.add(bag);
+  if (isOpenAlert(title) && wiki.tiddlerExists(title)) alerts.add(title); else alerts.delete(title);
 }
 
 function readerView(wiki: EngineWiki, visible: Visible, house?: { text: string; document: { createElement(tag: string): unknown } } | null): EngineWiki {
@@ -750,7 +757,7 @@ async function viewFor(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContex
   // THE REACH ASKED AGAIN: the door's own gate first (a face that lost the anchor's read refuses here), then every bag.
   const reweigh = async (): Promise<void> => { await weigh(await reachOf(opts, anchor, cap)); };
   const view = readerView(wiki, visible, document ? { text, document } : null);
-  // THE VIEW'S REACH NAMES ITSELF: a reader that holds a derivation across calls keys it on the wiki's change count and this.
+  // THE VIEW'S REACH NAMES ITSELF: a reader that holds a derivation across calls keys it on this.
   (view as unknown as Record<string, unknown>)["laresViewKey"] = `${[...hidden].sort().join(",")}|${[...shutAlerts].sort().join(",")}|${lasting}`;
   return { view, visible, mayRead, pragmas: functionPragmasOf(text), reweigh };
 }

@@ -9,7 +9,6 @@
  */
 import { describe, expect, test } from "vitest";
 import { callPackOf, callReaderOf, callReaderOfPack, floorReaderOf, planCall } from "../src/modules/call.js";
-import { changeCountOf } from "../src/wiki-change-count.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const API = "lar:///ha.ka.ba/lares/api";
@@ -98,7 +97,7 @@ describe.skipIf(wikiSkip)(`a door call over an unchanged wiki re-walks nothing${
     expect(() => call("echo")).toThrow();
   }, 120_000);
 
-  test("each plugin path alone moves the change count, so a held route rebuilds after it", async () => {
+  test("each plugin path alone drops a held route, so the next call rebuilds it", async () => {
     const engine = await bootTestWiki({ tiddlers: carrier("test.echo.answers", "echo") });
     const wiki = engine.wiki as unknown as Record<string, (...a: unknown[]) => unknown>;
     const calls: Record<string, unknown[]> = {
@@ -110,9 +109,7 @@ describe.skipIf(wikiSkip)(`a door call over an unchanged wiki re-walks nothing${
     for (const [name, args] of Object.entries(calls)) {
       const planned = () => planCall(floorReaderOf(callReaderOf(wiki as never), null), "echo", {});
       planned();
-      const before = changeCountOf(wiki);
       wiki[name]!(...args);
-      expect(changeCountOf(wiki), name).toBeGreaterThan(before);
       let walks = 0;
       const original = wiki["eachShadowPlusTiddlers"] as (cb: unknown) => void;
       wiki["eachShadowPlusTiddlers"] = ((cb: unknown) => { walks++; original.call(wiki, cb); }) as never;
