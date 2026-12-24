@@ -300,6 +300,22 @@ export function makeNodeCasResolver(opts: {
 }
 
 /**
+ * A BODY OFF THE SHELF, ELSE OUT OF GIT, laid back as it reads. The shelf serves as a cache, and an island opens its files by cid with
+ * no git at hand: so a start that finds a floor's manifest, offering or plugin gone lays it back before any island asks for it.
+ */
+export function shelfOrHeld(casDir: string, held: (cid: string) => Uint8Array | null, laid: (cid: string) => void): (cid: string) => Uint8Array | null {
+  return (cid) => {
+    const shelved = readCasBlobFromFs(cid, casDir);
+    if (shelved !== null) return shelved;
+    const bytes = held(cid);
+    if (bytes === null) return null;
+    writeCasEntriesFs([{ cid, bytes }], casDir);
+    laid(cid);
+    return bytes;
+  };
+}
+
+/**
  * The reading `cas-fetch` answers: whether the cid resolved (`held`), whether the vessel FETCHED it (`fetched`) and its size. `fetched`
  * compares against a VERIFIED local read of either local tier: a file whose bytes fail their address is not held, so
  * the resolver's fetch from the shore (and its write-through repair) reads as the fetch it was.
@@ -448,6 +464,8 @@ export interface FloorCollectResult {
   readonly collected: string[];
   /** The candidates that stay: reached, protected, pinned or referenced. */
   readonly kept:      string[];
+  /** Every member a held floor reaches, itself among them: the next start reads these, so the stand's shed keeps them. */
+  readonly reach:     ReadonlySet<string>;
   /** Why the collect withheld itself (a held floor whose manifest will not read); absent where it ran. */
   readonly withheld?: string;
 }
@@ -516,7 +534,7 @@ export function collectSupersededFloors(opts: FloorCollectOptions): FloorCollect
   for (const root of roots) {
     const manifest = manifestOf(root, opts.casDir);
     // A held floor whose records this CAS cannot name leaves the reach unknowable: the collect withholds itself whole.
-    if (!manifest) return { collected: [], kept: [], withheld: `held floor ${root} reads no manifest in ${opts.casDir}` };
+    if (!manifest) return { collected: [], kept: [], reach: new Set(), withheld: `held floor ${root} reads no manifest in ${opts.casDir}` };
     const m = membersOf(manifest, opts.casDir, envelopesOf);
     reach.add(root); reach.add(m.offering);
     for (const cid of m.indexes) reach.add(cid);
@@ -545,7 +563,7 @@ export function collectSupersededFloors(opts: FloorCollectOptions): FloorCollect
     if (!opts.dryRun) unlinkSync(join(opts.casDir, cid));
     collected.push(cid);
   }
-  return { collected, kept };
+  return { collected, kept, reach };
 }
 
 // ── The PIN sidecar — the pins a vessel holds beside its cleartext CAS ─────────────────────────────
@@ -709,7 +727,9 @@ export interface InstallCasSweepOptions {
    */
   readonly stand?:     { readonly rested: ReadonlySet<string>; readonly rederives: (cid: string) => boolean;
     /** The house answers before it cleans: the shed starts once this settles, and never where it rejects. */
-    readonly after?: Promise<unknown> };
+    readonly after?: Promise<unknown>;
+    /** What every held floor reaches, read as the shed starts: git re-derives it, and the next start reads it off the shelf. */
+    readonly keeps?: () => ReadonlySet<string> };
 }
 
 export interface CasSweepInstalled {
@@ -846,13 +866,15 @@ export function installCasSweep(opts: InstallCasSweepOptions): CasSweepInstalled
           casDir: opts.casDir, references, protect: opts.protect, pins: opts.pins(),
           currentLife: opts.currentLife(), grace: 1, ageOf: (cid) => (stand.rested.has(cid) ? 1 : 0), dryRun: true,
         });
-        const swept: string[] = [];
+        const swept: string[] = [], keeps = stand.keeps?.();
         let unrederived = 0;
         for (const cid of r.swept) {
-          // Each look reads git on this thread, so a turn passes between two: whoever knocks gets answered. A name that lands
-          // meanwhile loses nothing, since only a blob git re-derives leaves.
+          if (keeps?.has(cid)) continue;
+          // Each look reads git on this thread, so a turn passes between two: whoever knocks gets answered. A floor staged in one of
+          // those turns stands in the protect set by the next, and stays: its readers read the shelf.
           await new Promise<void>((resolve) => { setImmediate(resolve); });
           if (stopped) return;
+          if (opts.protect.has(cid)) continue;
           if (!stand.rederives(cid)) { unrederived++; continue; }
           unlinkSync(join(opts.casDir, cid));
           swept.push(cid);
