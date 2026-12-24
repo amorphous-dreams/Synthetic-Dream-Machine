@@ -1,83 +1,91 @@
 /**
- * a-body-rests-whole — A STANDING TIDDLER'S TEXT RESTS WHOLE; A DRAFT'S TEXT ALONE RESTS AS CHARACTERS (merge-grain).
+ * a-body-rests-whole — A TEXT BODY RESTS WHOLE, A PAGE'S AND A DRAFT'S ALIKE (merge-grain).
  *
  * An engine pays for every character a text body's history ever held, at every opening. TiddlyWiki replaces a tiddler whole, so
- * its text rests as one scalar a version, and only a draft pays for characters (`one-draft-takes-both-saves` holds that merge).
+ * its text rests as one scalar a version, and two saves made apart both surface, under the one title.
  *
- *   W1  a birth, an append, an in-place edit and a rewrite each leave a standing body whole, at a scalar's few operations
- *   W2  a body an older house left as characters reads as ever, and its next edit rests it whole
- *   W3  two hands edit one standing tiddler side by side: neither edit goes missing, and both surface as parallel drafts
- *   W4  a structure's text keeps its container
- *   W5  a draft past the line rests whole; two whole rewrites of one draft stand as parallel drafts, never interleaved
+ *   W1  a birth, an append, an in-place edit and a rewrite each leave the body whole, at a scalar's few operations
+ *   W2  two saves made apart: neither goes missing, both surface as parallel drafts, and a field one hand alone moved stands
+ *   W3  the same two saves over a body an older house left as characters: it reads as ever, and no word goes missing
+ *   W4  a structure's text keeps its container; a draft of one rests whole, half-typed or not
  */
 import { describe, expect, test } from "vitest";
 import * as A from "@automerge/automerge";
 import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
-import { DRAFT_TEXT_LINE } from "../src/stored-record.js";
 
 const hand = { kind: "tw-local", instanceId: "test" } as const;
-const TITLE = "lar:///ha.ka.ba/probe/body";
-const DRAFT = { title: `Draft of '${TITLE}'`, "draft.of": TITLE, "draft.title": TITLE };
+const PAGE = { title: "lar:///ha.ka.ba/probe/body" };
+const DRAFT = { title: `Draft of '${PAGE.title}'`, "draft.of": PAGE.title, "draft.title": PAGE.title };
+type Fields = { readonly title: string; readonly [field: string]: string };
 
-function rig() {
+function rig(of: Fields) {
   const handle = new Repo({ network: [] }).create<LarDoc>(emptyLarDoc());
   const store = new AutomergeDocStore(handle, "lar:///ha.ka.ba/bags/probe");
-  const raw = (title: string) => (handle.doc()!.tiddlers as unknown as Record<string, { tiddler: Record<string, unknown> }>)[title]!.tiddler["text"];
-  const put = (text: string, base?: readonly string[], fields: { title: string; [field: string]: string } = { title: TITLE }) =>
-    store.put({ tiddler: { ...fields, text } }, hand, base ? { base } : undefined);
-  return { handle, store, raw, put, text: async (title = TITLE) => (await store.get(title))!.tiddler.text, ops: () => A.stats(handle.doc()!).numOps };
+  const tiddlers = () => handle.doc()!.tiddlers as unknown as Record<string, { tiddler: Record<string, unknown> }>;
+  return {
+    handle, store, raw: () => tiddlers()[of.title]!.tiddler["text"],
+    put: (text: string, base?: readonly string[], more: Record<string, string> = {}) =>
+      store.put({ tiddler: { ...of, ...more, text } }, hand, base ? { base } : undefined),
+    read: async () => (await store.get(of.title))!.tiddler,
+    /** Each text the title still holds: the one that reads live and every parallel draft, each counted once. */
+    held: async () => [...new Set([(await store.get(of.title))!, ...store.parallelDrafts(of.title)].map((r) => r.tiddler.text))],
+  };
 }
 
-describe("a standing tiddler's text rests whole; a draft's alone rests as characters", () => {
-  test("W1 — a birth, an append, an in-place edit and a rewrite each leave the body whole", async () => {
-    const { raw, put, text, ops } = rig();
+const APART: ReadonlyArray<readonly [string, string, string, string]> = [
+  ["two places", "Milk\nEggs\n", "Milk\nEggs\nBread\n", "Tea\nMilk\nEggs\n"],
+  ["an edit in place against a rewrite", "call Ann about the boat today\n", "call Ann about the red boat today\n", "nothing left of it"],
+];
+
+describe.each([["a page", PAGE as Fields], ["a draft", DRAFT as Fields]])("%s", (_name, of) => {
+  test("W1 — every write leaves the body whole", async () => {
+    const { handle, raw, put, read } = rig(of);
     const body = "the house reads a record. ".repeat(160);
     for (const next of ["", body, `${body}and one line more.`, `THE${body.slice(3)}`, "a different body, whole"]) {
       await put(next);
-      expect(await text()).toBe(next);
-      expect(A.isImmutableString(raw(TITLE))).toBe(true);
+      expect((await read()).text).toBe(next);
+      expect(A.isImmutableString(raw())).toBe(true);
     }
-    expect(ops()).toBeLessThan(40);
+    expect(A.stats(handle.doc()!).numOps).toBeLessThan(40);
   });
 
-  test("W2 — a body left as characters reads as ever, and its next edit rests it whole", async () => {
-    const { handle, raw, put, text } = rig();
-    handle.change((d) => { (d.tiddlers as unknown as Record<string, unknown>)[TITLE] = { tiddler: { title: new A.ImmutableString(TITLE), text: "alpha beta gamma" } }; });
-    expect(typeof raw(TITLE)).toBe("string");
-    expect(await text()).toBe("alpha beta gamma");
-    await put("alpha BETA gamma");
-    expect(A.isImmutableString(raw(TITLE))).toBe(true);
-    expect(await text()).toBe("alpha BETA gamma");
-  });
-
-  test("W3 — two hands edit one standing tiddler side by side: both edits surface as parallel drafts", async () => {
-    const { store, put, text } = rig();
-    await put("alpha\nbeta\ngamma\n");
+  test.each(APART)("W2 — two saves made apart both surface: %s", async (_case, birth, first, second) => {
+    const { store, put, read, held } = rig(of);
+    await put(birth);
     const base = store.headsNow()!;
-    const edits = ["ALPHA\nbeta\ngamma\n", "alpha\nbeta\ngamma\ndelta\n"];
-    for (const edit of edits) await put(edit, base);
-    const held = new Set([await text(), ...store.parallelDrafts(TITLE).map((d) => d.tiddler.text)]);
-    for (const edit of edits) expect(held).toContain(edit);
+    await put(first, base, { note: "gate 4417" });
+    await put(second, base);
+    expect((await held()).sort()).toEqual([first, second].sort());
+    expect((await read())["note"]).toBe("gate 4417");
   });
 
-  test("W4 — a structure's text keeps its container", async () => {
-    const { raw, put } = rig();
-    await put("{\"a\":1}", undefined, { title: TITLE, type: "application/json" });
-    expect(typeof raw(TITLE)).toBe("object");
-    expect(A.isImmutableString(raw(TITLE))).toBe(false);
+  test.each(APART)("W3 — over a body left as characters: %s", async (_case, birth, first, second) => {
+    const { handle, store, raw, put, read, held } = rig(of);
+    handle.change((d) => {
+      const fields = Object.fromEntries(Object.entries(of).map(([k, v]) => [k, new A.ImmutableString(v)]));
+      (d.tiddlers as unknown as Record<string, unknown>)[of.title] = { tiddler: { ...fields, text: birth } };
+    });
+    expect(typeof raw()).toBe("string");
+    expect((await read()).text).toBe(birth);
+    const base = store.headsNow()!;
+    await put(first, base);
+    await put(second, base);
+    expect(A.isImmutableString(raw())).toBe(true);
+    expect((await held()).sort()).toEqual([first, second].sort());
   });
+});
 
-  test("W5 — a draft past the line rests whole; two whole rewrites of one draft never interleave", async () => {
-    const { store, raw, put, text } = rig();
-    await put("alpha beta", undefined, DRAFT);
-    expect(typeof raw(DRAFT.title)).toBe("string");
-    const base = store.headsNow()!, rewrites = ["a completely different body", "ONE UNRELATED REWRITE"];
-    for (const next of rewrites) await put(next, base, DRAFT);
-    expect(rewrites).toContain(await text(DRAFT.title));
-    expect(store.parallelDrafts(DRAFT.title).length).toBeGreaterThan(0);
-    await put("q".repeat(DRAFT_TEXT_LINE + 1), undefined, DRAFT);
-    expect(A.isImmutableString(raw(DRAFT.title))).toBe(true);
-  });
+test("W4 — a structure's text keeps its container; a draft of one rests whole", async () => {
+  const data = rig({ ...PAGE, type: "application/json" });
+  await data.put("{\"a\":1}");
+  expect(typeof data.raw()).toBe("object");
+  expect(A.isImmutableString(data.raw())).toBe(false);
+  const draft = rig({ ...DRAFT, type: "application/json" });
+  for (const text of ["{\"a\":1}", "{\"a\":"]) {
+    await draft.put(text);
+    expect(A.isImmutableString(draft.raw())).toBe(true);
+    expect((await draft.read()).text).toBe(text);
+  }
 });

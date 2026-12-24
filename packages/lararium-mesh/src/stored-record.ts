@@ -5,13 +5,15 @@
  * registry entry, a board entry and a store write share one refusal (`title-law.ts`).
  *
  * Every string becomes an Automerge immutable scalar, one operation per field, never a Text object of
- * one operation per character, save a DRAFT's `text`, which rests as characters so two hands on one draft merge; an instant (`created`, `modified`) rests as an Automerge timestamp (`field-form.ts`). `stored-value.ts` states the law and holds the read door; this module
+ * one operation per character: an engine pays for every character a text's history ever held, at every opening. A draft's text
+ * rests the same way, so two saves of one draft made apart surface as parallel drafts and neither goes missing. An instant
+ * (`created`, `modified`) rests as an Automerge timestamp (`field-form.ts`). `stored-value.ts` reads this back; this module
  * holds the half that needs the scalar's class, so a reader that never writes loads no CRDT engine.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/stored-value
  */
 
-import { ImmutableString, getConflicts, updateText } from "@automerge/automerge";
+import { ImmutableString, getConflicts } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { mutableLarRecord, type LarDoc } from "./base-doc.js";
 import { landOn, type Landing } from "./land-on.js";
@@ -88,45 +90,7 @@ export function storedFields(fields: Record<string, unknown>): unknown {
     if (raw === undefined) continue;
     out[key] = vmField(fields, key, raw);
   }
-  // A DRAFT'S TEXT RESTS AS CHARACTERS FROM ITS FIRST WRITE (merge-grain): two saves begun from that birth merge in the one draft.
-  const body = formOf(fields, "text") === "characters" ? textBody(fields, "text", out["text"]) : undefined;
-  const stored = storedValue(out) as Record<string, unknown>;
-  if (body !== undefined && body.length <= DRAFT_TEXT_LINE) stored["text"] = body;
-  return stored;
-}
-
-/**
- * A DRAFT's body: the one field that takes characters (merge-grain; operator, 2026-11-27: draft text sits "as the only field in
- * the design that takes per-character CRDT edits"). Undefined for every other field and every standing tiddler, whose text
- * TiddlyWiki replaces whole: it rests as one immutable scalar per version, and two saves made apart surface as parallel
- * drafts. An engine pays for every character a text body's history ever held, at every opening, deleted ones too.
- */
-function textBody(fields: Record<string, unknown>, key: string, raw: unknown): string | undefined {
-  if (key !== "text") return undefined;
-  if (formOf(fields, key) !== "characters") return undefined;
-  return typeof raw === "string" ? raw : isWrappedString(raw) ? raw.val : undefined;
-}
-
-/**
- * THE DRAFT'S LINE, in characters: a draft longer than this rests as scalar writes, so no draft's character history
- * outgrows what one load can carry.
- */
-export const DRAFT_TEXT_LINE = 16_384;
-
-/**
- * Whether `next` extends or edits `prior` rather than replacing it: the common head and tail it keeps cover at least half of
- * `prior`. An append, an insert or a span edit keeps most; a rewrite of the whole keeps little and rests a scalar, so a
- * concurrent rewrite still surfaces as a parallel draft.
- */
-function keepsMost(prior: string, next: string): boolean {
-  // An empty birth holds nothing to keep: its first body reads as a replacement and stays a scalar.
-  if (prior === next || prior.length === 0) return false;
-  const most = Math.min(prior.length, next.length);
-  let head = 0;
-  while (head < most && prior.charCodeAt(head) === next.charCodeAt(head)) head++;
-  let tail = 0;
-  while (tail < most - head && prior.charCodeAt(prior.length - 1 - tail) === next.charCodeAt(next.length - 1 - tail)) tail++;
-  return 2 * (head + tail) >= prior.length;
+  return storedValue(out);
 }
 
 /**
@@ -136,25 +100,11 @@ function keepsMost(prior: string, next: string): boolean {
  * runs only where the writer named a base (`based`; the doc store runs the change at that base). A write with no base on a
  * standing members field steps one down the gradient: it assigns the field whole, as a register, so the engine keeps any
  * concurrent value as a conflict op and the parallel-drafts reader surfaces it, never a silent delete of a member the
- * writer never saw. A DRAFT'S BODY
- * below `DRAFT_TEXT_LINE` takes the diff where this write edits it in place (`updateText`, against the body the change
- * reads); a scalar one takes characters whole, once; a draft past the line and a whole rewrite assign as a register.
+ * writer never saw. A TEXT BODY, a draft's too, assigns whole, over a body resting as characters too.
  */
 export function writeField(target: Record<string, unknown>, fields: Record<string, unknown>, key: string, raw: unknown, based: boolean): void {
   const next = vmField(fields, key, raw);
   const stored = target[key];
-  const body = textBody(fields, key, next);
-  // A BODY IN CONFLICT (concurrent values standing at the key) skips the diff: `updateText` edits the winning value alone and
-  // leaves the loser standing, so the write assigns whole and settles every value it saw, as a register write always has.
-  const bodySettles = body !== undefined && Object.keys((getConflicts(target as never, key as never) as object | undefined) ?? {}).length > 1;
-  if (body !== undefined && !bodySettles) {
-    // A whole rewrite assigns a scalar, so two concurrent rewrites stand as parallel drafts and never interleave into one body.
-    const prior = typeof stored === "string" ? stored : isWrappedString(stored) ? stored.val : undefined;
-    if (prior !== undefined && Math.max(prior.length, body.length) <= DRAFT_TEXT_LINE && keepsMost(prior, body)) {
-      if (typeof stored === "string") updateText(target as never, [key], body); else target[key] = body;
-      return;
-    }
-  }
   const form = formOf(fields, key);
   // A KEY STILL IN CONFLICT (a losing container the fold left standing) assigns whole: the assignment supersedes every op the
   // writer saw at its base, so a member the writer removed never returns from the loser, and a container the writer never saw

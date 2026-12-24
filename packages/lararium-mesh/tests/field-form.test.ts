@@ -32,9 +32,10 @@ describe("field-form", () => {
     expect(formOf({ title: "T", type: "application/json", "plugin-type": "plugin" }, "text")).toBe("register");
   });
 
-  test("RED: a draft's text takes characters (TW5's isDraft: the record holds draft.of); its other fields keep their forms", () => {
+  test("RED: a draft's text rests whole, a structure's draft too (TW5's isDraft: the record holds draft.of); its other fields keep their forms", () => {
     const draft = { title: "Draft of 'X'", "draft.of": "X", "draft.title": "X", text: "typing" };
-    expect(formOf(draft, "text")).toBe("characters");
+    expect(formOf(draft, "text")).toBe("register");
+    expect(formOf({ ...draft, type: "application/json" }, "text")).toBe("register");
     expect(formOf(draft, "tags")).toBe("members");
     expect(formOf(draft, "caption")).toBe("register");
   });
