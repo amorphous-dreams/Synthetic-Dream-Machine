@@ -27,6 +27,7 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { FLOOR_BAG, KAHUA_BAG, recipeFloorStack, wikiSlotKindOf, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { MemoryTiddlerStore } from "./memory-store.js";
+import { isShippedTw5Store } from "./tw5-docs-library.js";
 import { isWardBoundWiki } from "@lararium/mesh/promote";
 import { crossFacePrivateRefusal, crossFaceViewSlots, CROSS_FACE_PRIVATE } from "@lararium/mesh/cross-face-reach";
 import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
@@ -201,6 +202,8 @@ export async function composeCrossFaceView(source: CrossFaceViewSource, guard: C
   for (const binding of source.ready) {
     const refusal = crossFacePrivateRefusal(binding.slot);
     if (refusal !== null) throw new VerbRefusal(CROSS_FACE_PRIVATE, refusal);
+    // The shipped TW5 manual stands on no document and belongs to no face: the store its own builder made passes, whatever its slot reads.
+    if ("store" in binding && isShippedTw5Store(binding.store)) continue;
     const doc = documentIdOf(binding);
     if (doc === null) throw new VerbRefusal("cross-face-view-unidentified", `cross-face-view-unidentified: ${binding.slot} binds a store no document id names, so a view cannot check it against the private layers, and nothing composed`);
     if (guard.privateDocs.has(doc)) throw new VerbRefusal(CROSS_FACE_PRIVATE, `${CROSS_FACE_PRIVATE}: ${binding.slot} binds a document a face's personal or draft layer names, and no cross-face view composes it`);

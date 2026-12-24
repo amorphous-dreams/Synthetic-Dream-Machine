@@ -32,6 +32,7 @@ import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge"
 import { floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
 import { LARES_BAG } from "@lararium/mesh/wiki-recipe";
 import { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, faceEngines, type FaceEngineSource } from "../src/face-engine.js";
+import { TW5_DOCS_BAG, tw5LibraryStackStore } from "../src/tw5-docs-library.js";
 import { NoWorkingLayerRefusal } from "@lararium/mesh/composite-store";
 import { makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiFilterReactor, makeWikiRenderReactor } from "../src/tiddler-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
@@ -313,6 +314,24 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     const anonymous = { listVisible: async () => [], get: async () => null, put: async () => {}, tombstone: async () => {}, remove: async () => {}, subscribe: () => () => {} };
     await expect(composeCrossFaceView({ boot, recipe, ready: [{ slot: LIB, store: anonymous as never }] }, guard)).rejects.toMatchObject({ reason: "cross-face-view-unidentified" });
     expect(booted, "nothing boots over a refused binding").toBe(0);
+  }, 60_000);
+
+  test("E7b RED: a visit to the herm carries the shipped manual, and a store that only wears its name refuses", async () => {
+    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
+    const { h1, personal } = visited(repo);
+    const boot: FaceEngineSource["boot"] = async (seedFor) => bootTestWiki({ seed: await seedFor([]) });
+    const recipe = { wikiSlug: "herm" }, guard = { privateDocs: new Set([personal.documentId]) };
+    const working = { slot: wikiSlotUri("herm", "working"), handle: h1.working };
+    const shipped = await tw5LibraryStackStore(TW5_DOCS_BAG);
+    const [page] = (await shipped.listVisible()).filter((t) => !t.includes("/"));
+    const view = await composeCrossFaceView({ boot, recipe, ready: [working, { slot: TW5_DOCS_BAG, store: shipped }] }, guard);
+    downs.push(() => view.close());
+    expect(view.composite.hasBag(TW5_DOCS_BAG)).toBe(true);
+    expect(await view.composite.get(page!)).not.toBeNull();
+    // The same pages in a store some other hand made, bound under the manual's name.
+    const copy = { listVisible: () => shipped.listVisible(), get: (t: string) => shipped.get(t), put: async () => {}, tombstone: async () => {}, remove: async () => {}, subscribe: () => () => {} };
+    await expect(composeCrossFaceView({ boot, recipe, ready: [working, { slot: TW5_DOCS_BAG, store: copy as never }] }, guard)).rejects.toMatchObject({ reason: "cross-face-view-unidentified" });
+    await expect(composeCrossFaceView({ boot, recipe, ready: [{ slot: TW5_DOCS_BAG, handle: personal }] }, guard)).rejects.toMatchObject({ reason: "cross-face-private" });
   }, 60_000);
 
   test("E8 RED: no layer of the view takes a write, temp included, and a store it hands out refuses a put", async () => {
