@@ -2259,6 +2259,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const provenPlanes = faced?.provenPlanes ?? new Map<string, string>();
       const wornOrdinal = wornGroup ? await browserFaceOrdinal(idbName, wornGroup) : null;
       const daemonAuth = {
+        // Each wiki runs in its own island here too, so the daemon sends an act there and boots no second engine for it.
+        wikisAtHome: true as const,
         placeVerifyingKey: vesselIdentity.verifyingKey,
         stand: globalThis.crypto.randomUUID(),
         // A BROWSER VESSEL HOLDS NO SEALED IDENTITY HOME, so the archive-write door's reading is
