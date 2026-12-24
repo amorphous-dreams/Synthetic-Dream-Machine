@@ -354,7 +354,10 @@ const lightAFace = (verb: string): VerbReactor => async () => {
   );
 };
 
-export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: DaemonExtra = {}): DaemonBehaviorOptions {
+export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: DaemonExtra = {}): DaemonBehaviorOptions & { readonly stoodAwake?: () => void } {
+  /** The daemon stands awake: its behaviour step ended, so its doors answer. A lit face's disk projection boots its engine after this. */
+  let stoodAwake!: () => void;
+  const awake = new Promise<void>((resolve) => { stoodAwake = resolve; });
   const secretEvents = (ctx: IslandContext, face: string): DaemonEventStore => {
     return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), ...(ctx.secretRest ? { secretRest: ctx.secretRest } : {}), face });
   };
@@ -946,7 +949,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    */
   let litProjections: LitFaceProjections | null = null;
   const litProjectionsOf = (ctx: IslandContext): LitFaceProjections | null => projectLitFace
-    ? (litProjections ??= litFaceProjections({ mount: projectLitFace(ctx), engine: (handleIndex) => siblingEnginesOf(ctx).of(handleIndex), log: (line) => console.log(`[faces] ${line}`) }))
+    ? (litProjections ??= litFaceProjections({ awake, mount: projectLitFace(ctx), engine: (handleIndex) => siblingEnginesOf(ctx).of(handleIndex), log: (line) => console.log(`[faces] ${line}`) }))
     : null;
   /**
    * A LIT FACE RECEIVES VISITS: each lit face's CROSS-FACE VIEW (`composeCrossFaceView`), composed on the first visit over that
@@ -3335,6 +3338,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const answerBinding = options.resolveBinding!;
   return {
     ...options,
+    stoodAwake,
     onComposed: (composed) => {
       if (!faceComposed) return;
       // The kernel never awaits this start: the writable marker and ea read the same memories, and meet any refusal there.
@@ -3368,7 +3372,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
  * surface deserves to be readable on its own.
  */
 export function makeOperatorDaemonBehavior(manifest: IslandMsg_Manifest, extra: DaemonExtra = {}): IslandBehavior {
-  return makeDaemonBehavior(operatorDaemonOptions(manifest, extra));
+  const options = operatorDaemonOptions(manifest, extra);
+  const behavior = makeDaemonBehavior(options);
+  return { ...behavior, onEa: async (ctx) => { await behavior.onEa(ctx); options.stoodAwake?.(); } };
 }
 
 /**

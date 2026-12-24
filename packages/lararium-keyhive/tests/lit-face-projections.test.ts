@@ -114,6 +114,25 @@ describe("lit-face-projections", () => {
     expect(seat.standing()).toEqual([]);
   });
 
+  test("P5b — no engine boots before the daemon stands awake, and a face that drops first boots none", async () => {
+    let open!: () => void;
+    const booted: number[] = [];
+    const seat = litFaceProjections({
+      awake: new Promise<void>((resolve) => { open = resolve; }),
+      engine: async (face) => { booted.push(face); return engineOf(face); },
+      mount: () => async () => {},
+    });
+    const stays = seat.light("k1", { handleIndex: 1, diskMirrors: grants("h-one") });
+    const leaves = seat.light("k2", { handleIndex: 2, diskMirrors: grants("h-two") });
+    const dropped = seat.drop("k2");
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(booted).toEqual([]);
+    open();
+    await Promise.all([stays, leaves, dropped]);
+    expect(booted).toEqual([1]);
+    expect(seat.standing()).toEqual(["k1"]);
+  });
+
   test("P6 — a faulting mount leaves the face lit and unprojected", async () => {
     const { seat, mounted } = rig({ fault: true });
     await expect(seat.light("k1", { handleIndex: 1, diskMirrors: grants("h-one") })).resolves.toBeUndefined();
