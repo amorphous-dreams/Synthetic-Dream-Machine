@@ -160,7 +160,7 @@ export function laidText(rootText, slot, line) {
 }
 /**
  * THE LANDING HUMS ITS LANE (forge-hand.landing.hums-its-lane): a lane a harness om'd rests in the home wiki, beside its shrine,
- * and the forge holds no stream for it, so no body's exit ever hums it; its bench lands and its children, `ah/` lines and ear
+ * and the forge holds no stream for it, so no body's exit ever hums it; its bench lands and its children, `ah/` lines and seat
  * cursor linger as chatter. KAIROS, the trunk's hearing finds its head landed: the landing runs the same final hum the spirit's
  * own `lares spirit hum <pet> stream=<stream>` runs (the hum door, `closeEdge`: the last entry under breath `hum`, the stream
  * `returned`, its summoner joined), never a writer of its own. A lane whose root or any child already breathes `hum` reads

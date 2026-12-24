@@ -102,9 +102,9 @@ test("CONTROL: a widened capability, a new, extra or departed seam and a new ask
   const asker = structuredClone(committed);
   asker.askSites.push("packages/lararium-mesh/src/vessel-island-pool-core.ts: \"dyad:ask\"");
   assert.ok(differences(asker, committed).some((d) => d.includes("vessel-island-pool-core.ts") && d.includes("new asker or responder")));
-  const ears = structuredClone(committed);
-  ears.webListeners["web wiki"] += 1;
-  assert.ok(differences(ears, committed).some((d) => d.startsWith("web wiki: the spawn attaches")));
+  const planted = structuredClone(committed);
+  planted.webListeners["web wiki"] += 1;
+  assert.ok(differences(planted, committed).some((d) => d.startsWith("web wiki: the spawn attaches")));
   const extra = structuredClone(committed);
   extra.islands["web other"] = { cas: "grants", receipt: "silent", dyad: "silent", sessionSign: "silent" };
   assert.ok(differences(extra, committed).some((d) => d.startsWith("web other: measured")));

@@ -1,5 +1,5 @@
 /**
- * THE EWER HEARS IN WIKITEXT (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext): `$:/lares/ewer/pour` runs as an action string in a
+ * THE EWER HEARS IN WIKITEXT (lar:///ha.ka.ba/course/the-ewer-pours-in-wikitext): `$:/lares/ewer/pour` runs as an action string in a
  * booted TiddlyWiki 5.4.1, its marks one data tiddler in the wiki. Each run stands a fresh widget, as each door call does, so a
  * seat that restarts between two runs holds nothing the wiki does not.
  */
@@ -9,9 +9,9 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { EWER_ACT, EWER_MARKS } from "../src/tiddler-verbs.js";
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/lamp";
-const STREAM = `${SHRINE}/ear.x`;
+const STREAM = `${SHRINE}/ewer.x`;
 const AHI = "lar:///ha.ka.ba/shrine/spirit/ahi";
-const MARKS = `${EWER_MARKS}lamp/ear.x/home`;
+const MARKS = `${EWER_MARKS}lamp/ewer.x/home`;
 type Tw = { wiki: Wiki; fakeDocument: { createElement(tag: string): unknown } };
 type Wiki = {
   addTiddler(fields: Record<string, string>): void; deleteTiddler(title: string): void; getTiddler(title: string): { fields: Record<string, string> } | undefined;
@@ -44,7 +44,7 @@ function hear(said = "", who: Listener = body, reaches = true): { heard: string 
   widget.render(tw.fakeDocument.createElement("div"), null);
   widget.invokeActionString(tw.wiki.getTiddlerText(EWER_ACT), widget, undefined, {
     "ewer-pins": `[[${STREAM}]] [prefix[${SHRINE}/]] [[${SHRINE}#/intent]] [[${SHRINE}#/kulana]] [field:msg-to[${SHRINE}]]`,
-    "ewer-marks": MARKS, "ewer-shrine": SHRINE, "ewer-bearing": "ear.x", "ewer-self": `[[${STREAM}]]`, "ewer-said": said, "ewer-got": who.got,
+    "ewer-marks": MARKS, "ewer-shrine": SHRINE, "ewer-bearing": "ewer.x", "ewer-self": `[[${STREAM}]]`, "ewer-said": said, "ewer-got": who.got,
   });
   const after = tw.wiki.getTiddler(OFFERED)?.fields;
   if (after === undefined || after === before) return { heard: null, pending: 0 };
@@ -80,7 +80,7 @@ describe("the ewer's act", () => {
   });
 
   test("its own breath never echoes: its own ah the call said, its own msg; a hand's word in its stream still reads", () => {
-    add({ title: `${STREAM}/ah/bb`, text: "my own ah words", bearing: "ear.x" });
+    add({ title: `${STREAM}/ah/bb`, text: "my own ah words", bearing: "ewer.x" });
     add({ title: `${SHRINE}/msg/hear/2`, text: "my own msg", "msg-to": SHRINE, "msg-from": STREAM });
     expect(hear("lares spirit ah lamp <<'EOF'\nmy own ah words\nEOF")).toEqual({ heard: null, pending: 0 });
     add({ title: STREAM, text: "orders\na hand's new word\nanother order" });

@@ -59,7 +59,7 @@ function renderWatch(out: Record<string, unknown>, band: WatchBand): void {
     }
     return;
   }
-  console.log(`<<~ ear band=${quote(band)}${typeof out["total"] === "number" ? ` total=${quote(out["total"])}` : ""}>>`);
+  console.log(`<<~ watch band=${quote(band)}${typeof out["total"] === "number" ? ` total=${quote(out["total"])}` : ""}>>`);
 }
 
 /** The refusals that say the house is closing or moving under the ask, never a word on the ask itself. */

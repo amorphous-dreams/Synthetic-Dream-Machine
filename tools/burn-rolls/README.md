@@ -12,9 +12,9 @@ Each family gets one roll. Each roll reads the live house through `lares` doors 
 
 | roll | family | the writer's cure |
 |---|---|---|
-| `f2-sprite-era.mjs` | `*-sprite-awakens` streams, ear cursors, memory traces | no source lays a `*-sprite-awakens` title (`git grep sprite-awakens` answers only fixtures); sprites keep their state at `shrine/sprite/<name>` (`spirit-stack.ts` `SPRITE_PREFIX`) |
+| `f2-sprite-era.mjs` | `*-sprite-awakens` streams, seat cursors, memory traces | no source lays a `*-sprite-awakens` title (`git grep sprite-awakens` answers only fixtures); sprites keep their state at `shrine/sprite/<name>` (`spirit-stack.ts` `SPRITE_PREFIX`) |
 | `sprite-named-spirits.mjs` | `shrine/spirit/{talos,vulcan}` | the land hand writes its verdict into the asking arm's own stream (`tools/talos-land.mjs`, ruling `a-sprite-keeps-a-shrine`), and no source names `shrine/spirit/{talos,vulcan}`; a landed lane hums at its landing (4606f05) |
-| `landed-lanes.mjs` | landed lane streams, their `ah/` children and ear cursors | the landing hums its lane through the hum door (4606f05, `talos-land.mjs` `landingHum`); the lane's final hum lifts its gems and burns what it marked under the lane-head's landed git head (`spirit-otakiage.ts` `finalHum`) |
+| `landed-lanes.mjs` | landed lane streams, their `ah/` children and seat cursors | the landing hums its lane through the hum door (4606f05, `talos-land.mjs` `landingHum`); the lane's final hum lifts its gems and burns what it marked under the lane-head's landed git head (`spirit-otakiage.ts` `finalHum`) |
 | `retired-land-asks.mjs` | `memory/land/<pet>-<bearing>` | the hand-asked landing road burned: the crest road covers every head (`tools/talos-land.mjs` head comment); no source lays one |
 | `stale-drafts.mjs` | render conflicts standing as `Draft of '<t>' by disk` | a disk wave over a render lands nothing and answers `derived` on its rung (c28ecf6152, `action-handler.ts`); the library's hand drafts stay for the human discard the parallel-drafts law names, never a roll's |
 | `library-bag-twins.mjs` | the library's `doa` and `e-jing` bag twins of its shelf blobs (260 records) | the shelf projection serves each reading from its pinned blob (ruling `library-shelves-project`), the realm commit removed the bag files so no founding ingests them back, and no writer lays a bag twin |

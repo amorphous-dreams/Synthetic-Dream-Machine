@@ -3080,7 +3080,7 @@ export const EWER_MARKS = "$:/state/lares/ewer/";
 const EWER_KEY = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*){0,3}$/;
 
 /**
- * THE EWER'S ONE DOOR (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext): one hearing runs the ewer's act live as a carrier's act,
+ * THE EWER'S ONE DOOR (lar:///ha.ka.ba/course/the-ewer-pours-in-wikitext): one hearing runs the ewer's act live as a carrier's act,
  * its marks at `$:/state/lares/ewer/<key>` and its pins, words and self as the act's variables. The act compares each pin's length
  * and digest to its mark, moves the marks and renders what moved; the answer carries `heard` (null where nothing moved) and
  * `pending`. `count` (a Stop) runs it dry: the count alone, nothing moved. The marks rest in the wiki, so a seat that restarts

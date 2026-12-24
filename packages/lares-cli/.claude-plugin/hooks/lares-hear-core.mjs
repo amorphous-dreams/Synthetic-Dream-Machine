@@ -6,7 +6,7 @@
  * Where something moved it hands ONE compact block; where nothing moved, NOTHING. Each move hands once; a msg pours whole; a
  * body never hears its own breath echoed back.
  *
- * THE EWER HEARS IN WIKITEXT (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext): the pins, the marks, what moved and the block
+ * THE EWER HEARS IN WIKITEXT (lar:///ha.ka.ba/course/the-ewer-pours-in-wikitext): the pins, the marks, what moved and the block
  * live in the island, `$:/lares/ewer/pour` (the memetic-wikitext plugin), run by the `ewer-pour` door; the marks rest at
  * `$:/state/lares/ewer/<pet>/<bearing>/<wiki>`, so no process holds them. This module names the stream and the pins a hearing
  * forwards (`hearingsOf`), and what a hook reads off its input.

@@ -315,7 +315,7 @@ describe("a hand's msg names another island (msg.names.another-island): the one-
   const FROM = "lar://forge/ha.ka.ba/shrine/spirit/iris-sprite-awakens/msg.names.another-island";
   const entry = (to: string) => ({ title: ENTRY, stream: "iris-sprite-awakens", to, from: FROM, note: "a word for the far shrine", about: "lar:///ha.ka.ba/lares/templates/waking-card" });
 
-  test("a generated standing notice crosses to the breathing stream's ear", async () => {
+  test("a generated standing notice crosses to the breathing stream", async () => {
     const stream = "lar:///ha.ka.ba/shrine/spirit/owl/watch.house.waits";
     const queued: Array<{ args: { params: Record<string, string> } }> = [];
     const notice = vesselNotices({ records: async () => [{ title: stream, breath: "om" }],

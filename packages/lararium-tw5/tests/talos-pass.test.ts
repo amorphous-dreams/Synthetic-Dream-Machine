@@ -186,14 +186,14 @@ describe("the talos pass wakes by the wiki's own kilo pointer, never its slug", 
     expect(talosWakes({ get: () => ({}) })).toBe(false);
   });
 
-  it("RED hears the forge wiki's own run facts only while the pointer names talos, whatever the wiki's slug, and goes deaf when the pass drops", () => {
+  it("RED hears the forge wiki's own run facts only while the pointer names talos, whatever the wiki's slug, and hears nothing once the pass drops", () => {
     const run = benchOf("bench/ahi/ahi.crosses.east"), mark = heardOf("bench/ahi/ahi.crosses.east");
     const bare = pointed("placement");
     const leaveBare = hearRunsWhileNamed(bare.wiki);
     bare.wiki.addTiddler({ title: run, ...green });
-    expect(bare.held.has(mark), "no pass named, no ear").toBe(false);
+    expect(bare.held.has(mark), "no pass named, no hearing").toBe(false);
     bare.wiki.addTiddler({ title: KILO_POINTER, passes: "placement talos" });
-    expect(bare.held.get(mark), "the fact the wiki already holds reads at the ear's opening").toMatchObject({ ready: "yes" });
+    expect(bare.held.get(mark), "the fact the wiki already holds reads as the hearing opens").toMatchObject({ ready: "yes" });
     bare.wiki.addTiddler({ title: KILO_POINTER, passes: "placement" });
     bare.wiki.addTiddler({ title: run, ...green, build: "1" });
     expect(bare.held.get(mark)).toMatchObject({ ready: "yes" });
@@ -348,7 +348,7 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     const [first] = wiki.titles(CREST);
     // a head readied while the first crest flies queues behind it
     gates.ingest([{ title: "e3", owner: "iris", about: "bench/iris/g.h.i@0123abcd" }]);
-    // the familiar deletes the crest unanswered (`lares delete`); the record's move reaches the ear
+    // the familiar deletes the crest unanswered (`lares delete`); the record's move reaches the hearing
     held.delete(first!);
     crests.hear([first!]);
     await settle(() => wiki.titles(CREST).length > 0);
@@ -653,7 +653,7 @@ describe.skipIf(wikiSkip)(`RED a run put in the forge wiki reaches Talos there${
     const heard = () => makeTiddlerGetReactor(opts)({ recipe: FORGE_SLUG, title: heardOf("bench/ahi/ahi.crosses.east"), aperture: "arc" }, ctx());
     const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
 
-    await put(green);           // the forge wiki holds the run before its ear opens
+    await put(green);           // the forge wiki holds the run before its hearing opens
     // the forge wiki's own kilo pointer names the talos pass; no slug wakes the pass
     await makeTiddlerPutReactor(opts)({ recipe: FORGE_SLUG, title: KILO_POINTER, fields: { passes: "placement talos" } }, ctx());
     await heard().catch(() => {});

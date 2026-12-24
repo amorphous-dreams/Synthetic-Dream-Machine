@@ -108,7 +108,7 @@ describe("the engine raise ledger", () => {
   test("E6 — the step log speaks once per stride, each road with its share; a throwing hearer breaks nothing", () => {
     const MB = 1048576, lines: string[] = [];
     const log = engineStepLog((l) => lines.push(l), 64 * MB);
-    const ledger = makeEngineRaiseLedger({ engineBytes: () => 0, onStep: (s) => { log(s); throw new Error("deaf"); } });
+    const ledger = makeEngineRaiseLedger({ engineBytes: () => 0, onStep: (s) => { log(s); throw new Error("unheard"); } });
     ledger.noteStep("save", 10 * MB, MB, 20 * MB, ["a.ts:1"]);
     ledger.noteStep("save", 10 * MB, MB, 30 * MB, ["a.ts:1"]);
     expect(lines).toEqual([]);
