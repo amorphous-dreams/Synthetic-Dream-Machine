@@ -9,8 +9,8 @@ import type { IntentEntryBody, SignedIntentEntry } from "@lararium/mesh/intent-e
 import type { IntentPaneModel } from "@lararium/mesh/intent-view";
 import type { IntentRelayResult } from "@lararium/mesh/intent-relay-door";
 import { buildIntent, buildOutcome, faceRosterForIntents } from "@lararium/mesh/intent-issue";
-import { readShoreVotum, vowShoreVotum, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
-import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { isShoreVotumVerb, readShoreVotum, vowShoreVotum, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
+import { isVerbRefusal, VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { choreReceiptMark, choreReceiptMarkOf } from "@lararium/mesh/chore-ask";
 import { intentEntryCid, intentEntryRecordsOfGroup, intentId, landIntent } from "@lararium/mesh/intent-entry";
 import { intentPaneModel } from "@lararium/mesh/intent-view";
@@ -359,7 +359,18 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
         catch (error) { owed.set(state.id, { verb: state.verb, fields }); ports.log(`face intent ${state.id} ran; its receipt is owed: ${String(error)}`); }
       } catch (error) {
         // A votum that waits on another face (a face not yet lit) stays open and silent: it answers at the next pass that finds the face.
-        if ((error as { owed?: unknown } | null)?.owed !== true) { refused.set(state.id, error instanceof Error ? error.message : String(error)); ports.log(`face intent ${state.id} faulted: ${String(error)}`); notifySettled(state.id); }
+        if ((error as { owed?: unknown } | null)?.owed !== true) {
+          refused.set(state.id, error instanceof Error ? error.message : String(error)); ports.log(`face intent ${state.id} faulted: ${String(error)}`);
+          // A REFUSED LEAVE ENDS WHERE IT REFUSED: its writer reads the refusal at the call, and one call names one leave, so an open one
+          // would only try again at every start and could land old words over the writer's next. Any other votum stays open: its id
+          // comes back on a retry, and a grant that arrives later may still pay it.
+          if (isVerbRefusal(error) && isLeave(state.verb, invocation.body.args)) {
+            const fields = receiptFields({ decision: "refused", refusal: error.reason, why: error.message.slice(0, 480) });
+            try { await publish(state.id, state.verb, fields); }
+            catch (fault) { owed.set(state.id, { verb: state.verb, fields }); ports.log(`face intent ${state.id} refused; its receipt is owed: ${String(fault)}`); }
+          }
+          notifySettled(state.id);
+        }
       }
       finally {
         answering.done();
@@ -413,6 +424,7 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
       // A put that ran and moved nothing (its record already stood) answers refused: the vower reads what happened. A write lands at the heads it read, so no stale base refuses.
       const result = (state.outcomes[0] as { entry?: { body?: { result?: Record<string, unknown> } } } | undefined)?.entry?.body?.result;
       if (result?.["decision"] === "refused" && "tombstoned" in result) return { status: "refused", detail: String(result["why"] ?? "delete-refused: the delete refused; nothing left") };
+      if (typeof result?.["refusal"] === "string") return { status: "refused", detail: String(result["why"] ?? `${result["refusal"]}: refused; nothing landed`) };
       // A rename moves the record or it does not: every other decision (refused, absent, a record that kept moving) reads refused by its name.
       if (state.verb === "tiddler-rename" && result?.["decision"] !== "renamed") {
         const named = String(result?.["refusal"] ?? `rename-${String(result?.["decision"] ?? "unanswered")}`);
@@ -432,6 +444,12 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
     void outcomeNow(id).then((now) => { if (now.status !== "owed") { settling.get(id)?.delete(wake); queueMicrotask(wake); } });
   };
   return { heed, attach, describe, outcomeOf, outcomeNow, onSettled };
+}
+
+/** Whether a votum on a face's plane carries a leave: a door write another face's call left, its act named by `leaveAct` (`leave#<face>#<request>`). */
+function isLeave(verb: string, args: unknown): boolean {
+  const act = (args as { readonly act?: unknown } | null)?.act;
+  return isShoreVotumVerb(verb) && typeof act === "string" && act.startsWith("leave#");
 }
 
 /** What a drain left of one votum (`outcomeOf`). */

@@ -29,9 +29,13 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a library of plain pages 
     const listed = await lar.cli(["get", ...operators!, "json=true"]);
     expect(listed.code, listed.stderr).toBe(0);
     expect((dataOf(listed)["titles"] as string[]).length).toBeGreaterThan(10);
-    const dev = await lar.cli(["get", "title=lar://tw5-dev/", "filter=[all[tiddlers]limit[3]]", "json=true"]);
+    // The dev edition lies on the same floor; neither edition stands as a wiki, so its old address gets the plain miss, which lists the herm.
+    const dev = await lar.cli(["get", "title=herm:lar:///", "filter=[prefix[How to Create a Custom Cascade]]", "json=true"]);
     expect(dev.code, dev.stderr).toBe(0);
-    expect(dataOf(dev)["titles"]).toHaveLength(3);
+    expect((dataOf(dev)["titles"] as string[]).length).toBeGreaterThan(0);
+    const old = await lar.cli(["get", "title=lar://tw5-docs/", "filter=[all[tiddlers]limit[3]]", "json=true"]);
+    expect(old.code).not.toBe(0);
+    expect(old.stdout + old.stderr).toMatch(/herm/);
     const memes = await lar.cli(["get", "title=herm:lar:///", "meme=true", "json=true"]);
     expect(memes.code, memes.stderr).toBe(0);
     expect(dataOf(memes)).toMatchObject({ recipe: "herm" });

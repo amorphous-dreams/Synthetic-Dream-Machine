@@ -101,7 +101,7 @@ The host mounts the wiki's working layer as its default writable (`mountWikiSlot
 | the herm wiki, the daemon wiki | `lararium` | `tw5-docs` (the tw5.com edition), `tw5-dev` (the dev edition) |
 
 * ''The floor carries the house tiddlers.'' The oracle read-face lays exactly the system-canon snapshots the table admits for the wiki, plus the wiki's own canon (`floorAdmits`, read by `floorBagsFor`); every other public house-canon snapshot rides as the floor carries it. A wiki that composes a live document for a bag keeps it at its own higher seat (`recipeFloorStack` reads the stack whole).
-* ''The docs lie on the floor, lowest of all.'' Each docs bag reads a vendored TW5 wiki folder whole through TW5's own loader (`scripts/build-tw5-docs.ts`), never written: the canon of a foreign house. The table places the two bags on the floor of those two wikis alone (`placedFloorOf`), beneath the house canon, and each withholds its edition's `$:/` configuration so the docs never re-skin the house (`shippedManualBag`). They mount no layer of their own, so every reader of the floor, a visit included, reads them with the canon; read by its own slug (`recipe=tw5-docs`, `recipe=tw5-dev`), a library answers whole.
+* ''The docs lie on the floor, lowest of all.'' Each docs bag reads a vendored TW5 wiki folder whole through TW5's own loader (`scripts/build-tw5-docs.ts`), never written: the canon of a foreign house. The table places the two bags on the floor of those two wikis alone (`placedFloorOf`), beneath the house canon, and each withholds its edition's `$:/` configuration so the docs never re-skin the house (`shippedManualBag`). They mount no layer of their own, so every reader of the floor, a visit included, reads them with the canon; no recipe names either as a wiki.
 * ''A record names none of it.'' `structuralSlots` and `recipeRecordFields` keep the table's lines out of every `bag-stack`.
 
 Witnesses: `packages/lararium-mesh/tests/derive-wiki-recipe.test.ts` and `packages/lararium-browser/tests/browser-canon-floor.test.ts` run one vector (`packages/lararium-mesh/tests/canon-floor-vector.ts`) on two hosts; `packages/lararium-tw5/tests/wiki-compose-system-slug.test.ts` drives the compose doors.
@@ -360,6 +360,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gCwxFS30Spg4fItUdrUncX0C6O90fNYNEBgVSfHELeA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;lWx8FWuuBNga0TPGqvyLOCqEb1YIVf4hosBvNy2YCto`>>
 
 <<^ code=`&#x0004;` to=`?`>>

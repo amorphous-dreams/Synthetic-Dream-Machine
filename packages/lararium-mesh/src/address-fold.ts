@@ -216,7 +216,7 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     const labelled = owner !== null && slug !== null ? labelledRefusal(said, owner, slug, hostless, ctx) : null;
     if (labelled !== null) return labelled;
     const islands = book.petnames();
-    return { refusal: { reason: "address-out-of-reach", detail: `title=${said} names the island ${word}, and this vessel's island book binds no space to it (${islands.length > 0 ? `it binds ${islands.join(", ")}` : "it binds none"}; a realm never stands in an authority slot and rides beside it as <realm>:lar://<wiki>/…); read the hostless title=${hostless} with the recipe that holds it`, cure: { title: hostless } } };
+    return { refusal: { reason: "address-out-of-reach", detail: `title=${said} names the island ${word}, and this vessel's island book binds no space to it (${islands.length > 0 ? `it binds ${islands.join(", ")}` : "it binds none"}; a realm never stands in an authority slot and rides beside it as <realm>:lar://<wiki>/…); read the hostless title=${hostless} with the recipe that holds it, or herm:${hostless} at the herm every face shares`, cure: { title: hostless } } };
   }
   const named = params["recipe"];
   if (!blank(named) && named !== space) {
