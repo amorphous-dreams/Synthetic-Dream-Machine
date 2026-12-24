@@ -12,7 +12,7 @@ stream ran no measurement; it lands the hunt's tools on develop and names the op
   (3,039 MiB). Patch 0002 (`third-party/automerge/README.md`) cuts that load to ~154 MiB; the third write road
   (737d7be6ec) stops minting the gaps. Source: `nakama-draft-automerge-doc-chunk-load.md` beside this note.
 - **Retention across edits, cured by 0001** and pinned by `tools/engine-retention-witness.sh`.
-- **History bytes**: scalar versions of long appended bodies (the `EARNED_TEXT_LINE` era) bill every prefix; two
+- **History bytes**: scalar versions of long appended bodies (the era of whole versions) bill every prefix; two
   engines load the daemon bag, so each version costs twice. Source: `lar:///ha.ka.ba/memory/finding/oom-root-2026-12-17`.
 
 ## The open question

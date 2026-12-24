@@ -4,7 +4,7 @@
  * The op meter (`heavy load …: N ops`) bills a whole-scalar version as one op, so a body grown by scalar rewrites never shows
  * in it (lar:///ha.ka.ba/memory/finding/oom-root-2026-12-17). The census reads the change graph and bills every version whole.
  *
- *   H1  an append-only body past the earned-text line ranks first by load, its every version counted whole (the triangle),
+ *   H1  an append-only body past the draft line ranks first by load, its every version counted whole (the triangle),
  *       though a text body beside it holds more ops
  *   H2  a text body bills the characters its history inserted, its deleted ones included
  *   H3  per title: changes, ops, body versions, the fields that carried the scalar characters, the last actor and writer
@@ -16,7 +16,7 @@ import * as A from "@automerge/automerge";
 import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
-import { EARNED_TEXT_LINE } from "../src/stored-record.js";
+import { DRAFT_TEXT_LINE } from "../src/stored-record.js";
 import { censusRecordHistory, SCALAR_LOAD_BYTES_PER_CHAR, TEXT_LOAD_BYTES_PER_CHAR, ROOT_TITLE } from "../src/history-census.js";
 
 const BAG = "lar:///ha.ka.ba/bags/probe";
@@ -32,7 +32,7 @@ function rig() {
 
 /** A stream past the line, grown by `n` appends of `size` characters; answers every version's length, in order. */
 async function growStream(store: AutomergeDocStore, n: number, size: number): Promise<number[]> {
-  let body = "s".repeat(EARNED_TEXT_LINE + 1);
+  let body = "s".repeat(DRAFT_TEXT_LINE + 1);
   const versions: number[] = [];
   await store.put({ tiddler: { title: STREAM, text: body, modifier: "spirit-ah" } }, hand);
   versions.push(body.length);
@@ -44,13 +44,13 @@ async function growStream(store: AutomergeDocStore, n: number, size: number): Pr
   return versions;
 }
 
-/** A small note a hand edits in place many times (it earns text): answers the characters its history inserted. */
+/** A small draft a hand edits in place many times (characters): answers the characters its history inserted. */
 async function editNote(store: AutomergeDocStore, edits: number): Promise<void> {
   let body = "a note a hand keeps editing in place, one word at a time.";
-  await store.put({ tiddler: { title: NOTE, text: body, modifier: "operator" } }, hand);
+  await store.put({ tiddler: { title: NOTE, "draft.of": "note", text: body, modifier: "operator" } }, hand);
   for (let i = 0; i < edits; i++) {
     body = body.replace(/one word|two words/, i % 2 === 0 ? "two words" : "one word");
-    await store.put({ tiddler: { title: NOTE, text: body, modifier: "operator" } }, hand);
+    await store.put({ tiddler: { title: NOTE, "draft.of": "note", text: body, modifier: "operator" } }, hand);
   }
 }
 
@@ -80,9 +80,9 @@ describe("the history census bills each record for the history a load pays", () 
     await editNote(store, 20);
     const note = censusRecordHistory(handle.doc()!).ranked.find((r) => r.title === NOTE)!;
     const present = (await store.get(NOTE))!.tiddler.text as string;
-    // the first body rests a scalar; the first in-place edit converts it to text whole; each later swap inserts its span
+    // the draft rests as characters from its birth; each swap inserts its span
     expect(note.textChars).toBeGreaterThan(present.length);
-    expect(note.textVersions).toBe(2);
+    expect(note.textVersions).toBe(1);
     expect(note.bodyChars).toBe(present.length);
     expect(note.loadBytes).toBe(note.scalarChars * SCALAR_LOAD_BYTES_PER_CHAR + note.textChars * TEXT_LOAD_BYTES_PER_CHAR);
   });
