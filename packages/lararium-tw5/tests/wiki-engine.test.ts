@@ -304,14 +304,14 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     expect(moved, "no road moved by the landing").toEqual([]);
   }, 60_000);
 
-  test("a put on the herm names its hand: a face's words land in its own layer, the herm's records in the layer every face reads; CONTROL: another wiki", async () => {
+  test("a put on the herm lands in the working layer every face reads, a plain page and a herm record alike, as on another wiki", async () => {
     const lands = async (slug: string, title: string) => {
       const w = sharedWiki({ slug });
       const engines = wikiEngines((of, need) => composeWikiEngineSource(w.deps, of, need)); downs.push(() => engines.dropAll());
       await makeTiddlerPutReactor({ composite: null as never, tw5: null as never, wikis: engines })({ recipe: slug, title, text: "word" }, ctx());
       return (["working", "personal"] as const).filter((kind) => w.slots.get(kind)?.doc()?.tiddlers[title] !== undefined);
     };
-    expect(await lands(HERM_WIKI_SLUG, "lar:///notes/kalo")).toEqual(["personal"]);
+    expect(await lands(HERM_WIKI_SLUG, "lar:///notes/kalo")).toEqual(["working"]);
     expect(await lands(HERM_WIKI_SLUG, "lar:///ha.ka.ba/herm/floor/gauge/one")).toEqual(["working"]);
     expect(await lands(SLUG, "lar:///notes/kalo")).toEqual(["working"]);
   }, 60_000);
