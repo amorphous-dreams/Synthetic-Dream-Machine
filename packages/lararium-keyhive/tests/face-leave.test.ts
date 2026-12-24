@@ -328,18 +328,28 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     }
   });
 
-  test("FL9 RED: a refusal the resolver names (a reader's seat) reaches the sender whole: nothing lands, and the words name why instead of a bare no-seat", async () => {
+  test("FL9 RED: a refusal the resolver names (a reader's seat) reaches the sender whole and ends the leave: the seat arrives, the house starts again, and the refused words never land; CONTROL: a vow that names no leave stays open and pays then", async () => {
     const s = await faceOf("face-s", 1), r = await faceOf("face-r", 2);
     const landed = new Map<string, Record<string, unknown>>();
     const planes = { s: plane(), r: plane() };
     const reads = new VerbRefusal("leave-seat-reads-only", "leave-seat-reads-only: face h1 holds a reader's seat in the wiki mine; nothing left");
-    const isl = island({ s, r }, planes, landed, new Set(), new Map(), { holds: async () => { throw reads; } });
+    let seated = false;
+    const hooks = { holds: async () => { if (!seated) throw reads; return true; } };
+    const isl = island({ s, r }, planes, landed, new Set(), new Map(), hooks);
     isl.light(s, planes.s); isl.light(r, planes.r);
     const answer = await crossLeave({ vow: isl.vow, outcomeOf: (holder, id) => isl.doors.get(holder)!.outcomeOf(id) }, "face-r",
       { vowerGroup: "face-s", bag: BAG, args: PUT, act: "leave#engineer#reader" });
     expect(answer).toMatchObject({ status: "refused" });
     expect(JSON.stringify(answer), "the resolver's own words reach the sender").toContain("leave-seat-reads-only");
     expect(landed.size, "nothing lands").toBe(0);
+    const open = await isl.vow({ holder: "face-r", vower: "face-s", verb: "tiddler-put", args: { ...PUT, title: "Shore note", bag: BAG }, act: "shore#1" });
+    expect(await isl.doors.get("face-r")!.outcomeOf(open)).toMatchObject({ status: "refused" });
+    seated = true;
+    const again = island({ s, r }, planes, landed, new Set(), new Map(), hooks);
+    again.light(s, planes.s); again.light(r, planes.r);
+    await again.heedAll();
+    expect([...landed.keys()], "the refused leave ended; the open vow paid once its seat stood").toEqual(["Shore note"]);
+    expect(again.refusals, "a fresh start tries the ended leave no more").toEqual([]);
   });
 
   test("FL2 RED: a sender that locks before the receiver drains still lands: the vow waits for it with no refusal and pays when it lights", async () => {
