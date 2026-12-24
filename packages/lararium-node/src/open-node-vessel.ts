@@ -328,7 +328,7 @@ import { CustodyLocked, WardNeedsFreshUnlock } from "./custody-holder.js";
 import { servesFaceOfGroup, standingCustody, custodyFloorKeyDoor, unlockedFaceOrdinals, watchCustodyOpened } from "./custody-seat.js";
 import { joinedFaceAuth, type JoinedFaceAuthPorts } from "@lararium/mesh/joined-face-auth";
 import { drainPlans, faceLives, type FaceLives, type FaceLit, type FacesClosed, type LightAnswer } from "@lararium/mesh/face-lifecycle";
-import { composeRefusalHearing, faceLight, refusedHoldEntries, settleFaceSaves, type ComposedFace } from "./face-light.js";
+import { adoptFirstLit, composeRefusalHearing, faceLight, refusedHoldEntries, settleFaceSaves, type ComposedFace } from "./face-light.js";
 import { fleetLineageOf } from "./fleet-lineage.js";
 import { hearthGatePins, hearthNameOf, chooseHearthDial, fileHearthPins, type HearthDialChoice } from "./hearth-gate-pins.js";
 import { certifyFounderAt, composeDialPresentation } from "./dial-presentation.js";
@@ -342,7 +342,7 @@ import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
 import { readCasBlobFromFs, readVerifiedCasBlobFromFs } from "./node-cas.js";
-import { checkoutFloorDir, checkoutFloorPorts, checkoutFloorStands, cutCheckoutFloor, restampCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor, type FloorMember } from "./checkout-floor.js";
+import { checkoutFloorPorts, checkoutFloorStands, cutCheckoutFloor, restampCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor, type FloorMember } from "./checkout-floor.js";
 import { houseFloor } from "./house-floor.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
@@ -3426,9 +3426,9 @@ async function prepareNodeBootOn(
   // runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
   const stageFloor = (members: readonly FloorMember[]): void => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); };
   const house = houseFloor({
-    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: stageFloor }),
+    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), casDir: cidDir, ...code, ...(known ? { known } : {}), stage: stageFloor }),
     stands: (cut) => checkoutFloorStands(dirname(resolvePath(daemonBagsDir())), cut),
-    restamp: (cut, code) => restampCheckoutFloor(cut, { floorDir: checkoutFloorDir(), ...code, stage: stageFloor }),
+    restamp: (cut, code) => restampCheckoutFloor(cut, { casDir: cidDir, ...code, stage: stageFloor }),
     codeOf: (manifest) => floorCodeFieldsOf(readCasBlobFromFs(manifest, cidDir)),
   });
   // Whether the boot stood a house floor code at all: the hints' re-cut arms only where it did.
@@ -3451,7 +3451,7 @@ async function prepareNodeBootOn(
     } catch (error) {
       // A REFUSED RECUT KEEPS THE LAST VERIFIED CHECKOUT FLOOR (G4): the pointer's floor, read whole and staged; none, the baked floor.
       const why = error instanceof Error ? error.message : String(error);
-      const last = await lastVerifiedCheckoutFloor(checkoutFloorDir(), stageFloor);
+      const last = await lastVerifiedCheckoutFloor(cidDir, stageFloor);
       if (last.cid !== null) house.standOn(last.cid);
       checkoutFloorStanding = last.cid !== null
         ? `last verified checkout floor ${last.cid} stands; checkout cut refused: ${why}`
@@ -3542,7 +3542,7 @@ async function prepareNodeBootOn(
       const foundingReleased = releaseHeld(heldHomes.realmRoot, "founding", [foundingSet]);
       if (foundingReleased.length > 0) console.log(`[openNodeVessel] held: ${foundingReleased.length} founding set(s) no founding record names left git's refs`);
       // THE HOUSE'S OWN FLOOR (floor-design §3, §14 Q4): a house whose canon source stands in a checkout cuts that checkout's
-      // public house canon into `<root>/cache/floor/` at each boot, over the genesis floor's engine and plugins, and stages the
+      // public house canon into the runtime CAS at each boot, over the genesis floor's engine and plugins, and stages the
       // members a mount reads whole in the runtime CAS. A cut the checkout refuses keeps the genesis floor and names why.
       await cutCheckoutFloorAtBoot(islandHandle.doc(), runtimeCas);
       // EVERY FLOOR THE FLOOR DOCUMENT HOLDS joins the census once the boot's cut stands: the genesis floor, each recipe's mount
@@ -4588,32 +4588,43 @@ async function prepareNodeBootOn(
     };
     /** The faces the island's LAST open composed with: a restart releases every closing face it left out (the supervisor). */
     let composedWith: ReadonlySet<number> = new Set();
+    let composedOnce = false;
     /** What the open now under way composed: each face's ordinal, atom key and lit opening (a fresh array per open, never
      *  written again), so the island's refusal of one reaches the life that stood at that open and no later one. */
     let composedManifest: readonly ComposedFace[] = [];
     /** How many opens of the island read their faces: a light that finds it moved lit in an island that left. */
     let islandOpens = 0;
     /**
-     * EVERY OPEN OF THE ISLAND composes the faces whose actor reads lit, and asks no custody, so a face closing stays out whether
-     * or not its key has locked, and no cycle can form with a drop. THE FIRST OPEN CARRIES THE WORN FACE ALONE: a hat is no caller's
-     * wait (sealed-store#/the-lit-set, a shut face never blocks the rest), so every other face lights by the light watch's sweep
-     * once this composition stands, on the road an unlock takes.
+     * EVERY OPEN OF THE ISLAND. The first reads the custody standing (no actor stands yet) and adopts each face it lit; every later
+     * open (a refused drop's recompose, a restart) is the SUPERVISOR's: it lights only faces whose actor reads lit and never asks
+     * custody, so a face closing stays out whether or not its key has locked, and no cycle can form with a drop.
+     * THE FIRST OPEN CARRIES EVERY FACE: a light behind the open door queues each of its many small reads against every caller, and
+     * measured 82 s of keyhive boot for 5 s ahead of the door.
      */
     const readJoinedFaces = async (): Promise<JoinedFaceAuth[]> => {
       if (!siblingPorts) return [];
       islandOpens += 1;
-      const ordinals = faceLife.lit().filter((o) => o !== mountedFace);
+      const first = !composedOnce;
+      composedOnce = true;
+      const ordinals = first ? siblingPorts.ordinals() : faceLife.lit().filter((o) => o !== mountedFace);
       const litNow = (ordinal: number): boolean => faceLife.state(ordinal).kind === "lit";
-      // Each lit face composes again from the entry its light proved, held in memory; its island reads the face's newest Archive
-      // from its own rest, so no reopen carries one.
-      const faces = ordinals.flatMap((ordinal) => { const entry = faceEntries.get(ordinal); return entry !== undefined && litNow(ordinal) ? [entry] : []; });
+      // THE SUPERVISOR'S OPEN READS NO CUSTODY OF ITS OWN: each lit face composes again from the entry its light proved, held
+      // in memory; its island reads the face's newest Archive from its own rest, so no reopen carries one.
+      const faces = first
+        ? await Promise.all((await joinedFaceAuth({ ...siblingPorts, ordinals: () => ordinals, current: () => true })).filter((face) => typeof face.handleIndex === "number").map(withFaceMirrors))
+        : ordinals.flatMap((ordinal) => { const entry = faceEntries.get(ordinal); return entry !== undefined && litNow(ordinal) ? [entry] : []; });
+      if (!first) for (const face of faces) if (faceEntries.has(face.handleIndex!) && litNow(face.handleIndex!)) faceEntries.set(face.handleIndex!, face);
       classDeviceLedgers(vesselPrivate, faces.map((face) => face.atom.key));
       const open = new Set(faces.map((f) => f.handleIndex!));
       // A face whose actor reads lit that did not compose again closes through its actor.
-      for (const ordinal of ordinals) if (!open.has(ordinal)) void faceLife.close(ordinal, "it did not compose again");
+      if (!first) for (const ordinal of ordinals) if (!open.has(ordinal)) void faceLife.close(ordinal, "it did not compose again");
       // Each face stands on its own: no face's custody read or host stand waits behind another's.
       await Promise.all(faces.map(async (face) => {
         const ordinal = face.handleIndex!;
+        if (first) {
+          faceEntries.set(ordinal, face);
+          await adoptFirstLit(faceLife, ordinal, face.atom.key, noteCustody);
+        }
         const opening = faceLife.opening(ordinal);
         if (opening === null) return;
         const live = (): boolean => faceLife.opening(ordinal) === opening;
@@ -6702,10 +6713,6 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
 
   // NO EARLY READY: the composition returns standing on its working layer (red 3).
   await p.hostWorkingMounted();
-  // EVERY OTHER HAT LIGHTS ONCE THE COMPOSITION STANDS: each reads `lighting` from here, so a door that opens next holds a call naming
-  // one for that light alone. A caller that names no door of its own waits here for every one.
-  await p.replayLight();
-  if (opts.doorsOpen === undefined) await Promise.all((await unlockedFaceOrdinals()).filter((o) => p.faceLife.state(o).kind === "lighting").map((o) => p.faceLife.light(o)));
   sayCapMints(p.repo, (line) => console.log(`[lararium] ${line}`));
   let down: Promise<FacesClosed> | null = null;
   return {

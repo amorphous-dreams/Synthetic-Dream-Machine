@@ -2,28 +2,25 @@
  * checkout-floor — THE HOUSE'S OWN FLOOR, CUT FROM ITS CHECKOUT (floor-design §3, §14 Q4, §15 C0). A house whose canon source
  * stands in a checkout cuts the checkout's public house-canon `bags/` into a floor beneath every recipe: one record index per
  * bag named in the manifest (title -> envelope CID and fields, `floor-envelope`), and every record's envelope resting in the
- * floor's own CAS under that CID, so a reader verifies one record by the one hash its index names. The manifest carries the
+ * house's runtime CAS under that CID, so a reader verifies one record by the one hash its index names. The manifest carries the
  * genesis floor's code fields (engine, plugins): canon changes and code changes never ride one step.
  *
- * The cut rests under `<root>/cache/floor/`, never tracked: `cas/<cid>` holds every member, and `manifest` names the manifest
- * CID the house reads. The pointer moves whole (one rename), so a reader sees the floor before the move or the floor after it, never a mix. A cut
- * over unmoved canon writes no member and leaves the pointer's bytes as they stand.
+ * ONE HOME PER MEMBER: the cut rests in the runtime CAS the islands read (`<vessel>/replica/cas`), and one pointer file beside it
+ * names the manifest CID the house reads. Both outlive a restart, so a start over unmoved canon writes nothing, and a checkout that
+ * refuses a cut finds the last verified floor. The pointer moves whole (one rename), so a reader sees the floor before the move or
+ * the floor after it, never a mix.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { cutFloor, floorBlobCids, floorCutMembers, floorManifestBytes, readFloorIndex, readFloorManifest, resolveFloor, type FloorBlob, type FloorIndex, type FloorManifest } from "@lararium/mesh/floor-manifest";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { larCacheHome } from "./vessel-paths.js";
+import { readVerifiedCasBlobFromFs, layReplicaEntriesFs } from "./node-cas.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { checkoutCanonStands, readCheckoutCanon, type CheckoutCanon } from "./genesis-floor.js";
 
-/** The floor cut's home under the house cache: `<root>/cache/floor`. */
-export function checkoutFloorDir(cacheHome: string = larCacheHome()): string { return join(cacheHome, "floor"); }
-/** The members' home inside a floor dir: every blob by its CID. */
-export function checkoutFloorCasDir(floorDir: string): string { return join(floorDir, "cas"); }
-/** The pointer file naming the manifest CID the house reads. */
-const POINTER = "manifest";
+/** The pointer file naming the manifest CID the house reads, beside the CAS its members rest in. */
+const pointerOf = (casDir: string): string => join(dirname(casDir), "checkout-floor");
 const HEX64 = /^[0-9a-f]{64}$/;
 
 /** One member of a cut: bytes and the CID that names them. */
@@ -61,47 +58,28 @@ export class CheckoutMovedMidCut extends Error {
   constructor() { super("[checkout-floor] the checkout moved while the cut read it; the pointer stays for another pass"); }
 }
 
-/** Write one member under its CID unless it already rests there: a temp beside it, one rename. Bytes that hash elsewhere refuse. */
-function restMember(casDir: string, member: FloorMember): boolean {
-  const path = join(casDir, member.cid);
-  if (sha256HexBytesSync(member.bytes) !== member.cid) throw new Error(`[checkout-floor] member bytes fail their CID ${member.cid}`);
-  // PRESENCE PROVES NOTHING (floor-design §18 G1): a member at rest counts only where its bytes still hash to its name; a corrupt
-  // one gets rewritten.
-  if (existsSync(path)) {
-    try { if (sha256HexBytesSync(new Uint8Array(readFileSync(path))) === member.cid) return false; } catch { /* unreadable: rewrite */ }
-  }
-  const tmp = `${path}.${process.pid}.tmp`;
-  writeFileSync(tmp, member.bytes);
-  renameSync(tmp, path);
-  return true;
-}
-
-/** The manifest CID the floor dir's pointer names, or null where no cut rests there yet (or the pointer names no CID). */
-export function readCheckoutFloorPointer(floorDir: string): string | null {
+/** The manifest CID the pointer names, or null where no cut rests there yet (or the pointer names no CID). */
+export function readCheckoutFloorPointer(casDir: string): string | null {
   try {
-    const cid = readFileSync(join(floorDir, POINTER), "utf8").trim();
+    const cid = readFileSync(pointerOf(casDir), "utf8").trim();
     return HEX64.test(cid) ? cid : null;
   } catch { return null; }
 }
 
-/** One member off the floor's CAS, verified against its CID; null where it rests nowhere or its bytes hash elsewhere. */
-export function readCheckoutFloorMember(floorDir: string, cid: string): Uint8Array | null {
-  if (!HEX64.test(cid)) return null;
-  try {
-    const bytes = new Uint8Array(readFileSync(join(checkoutFloorCasDir(floorDir), cid)));
-    return sha256HexBytesSync(bytes) === cid ? bytes : null;
-  } catch { return null; }
+/** One member off the CAS, verified against its CID; null where it rests nowhere or its bytes hash elsewhere. */
+export function readCheckoutFloorMember(casDir: string, cid: string): Uint8Array | null {
+  return HEX64.test(cid) ? readVerifiedCasBlobFromFs(cid, casDir) : null;
 }
 
 /**
  * CUT THE CHECKOUT INTO THE HOUSE FLOOR: read the checkout's canon (`readCheckoutCanon`), assemble it through the one floor cut
  * (`cutFloor`: one record index per bag), rest every record's envelope and every mount member in
- * `<floorDir>/cas/`, then move the pointer whole.
+ * the runtime CAS, then move the pointer whole.
  * `engine` and `plugins` carry the genesis floor's code fields. Throws where the checkout refuses a cut (a torn frame, a title
  * two bags carry); the pointer then keeps the floor it named.
  */
 export function cutCheckoutFloor(opts: {
-  readonly repoRoot: string; readonly floorDir: string; readonly engine: string; readonly plugins: string;
+  readonly repoRoot: string; readonly casDir: string; readonly engine: string; readonly plugins: string;
   /** Stage every member (envelopes, indexes, manifest) where islands read them, BEFORE the pointer moves (§18 G8); a throw keeps the pointer. */
   readonly stage?: (members: readonly FloorMember[]) => void;
   /** The carrier paths the last published cut read: a known path still on disk that declares nothing refuses the cut (§18 G8). */
@@ -110,21 +88,19 @@ export function cutCheckoutFloor(opts: {
   // ONE READ, CAPTURED: a fresh walk, every carrier's bytes read once; the cut, the staging and the verify all answer to it.
   const canon = readCheckoutCanon(opts.repoRoot, { fresh: true, ...(opts.known ? { known: opts.known } : {}) });
   const { bags } = canon;
-  const casDir = checkoutFloorCasDir(opts.floorDir);
-  mkdirSync(casDir, { recursive: true });
   const cut = cutFloor({ bags: bags as unknown as Record<string, Record<string, LarTiddlerRecord>>, engine: opts.engine, plugins: opts.plugins });
   const { mount, envelopes } = floorCutMembers(cut);
   const mountMembers: FloorMember[] = [...mount];
   const bodies: Record<string, string> = {};
   for (const slug of Object.keys(cut.bags)) for (const [title, entry] of Object.entries(readIndexOf(cut.bags[slug]!.index))) bodies[title] = entry.cid;
   const { manifest, manifestCid } = cut;
-  let written = 0;
-  for (const member of [...envelopes, ...mountMembers]) if (restMember(casDir, member)) written += 1;
+  // PRESENCE PROVES NOTHING (floor-design §18 G1): a member at rest counts only where its bytes still hash to its name.
+  const written = layReplicaEntriesFs([...envelopes, ...mountMembers], opts.casDir);
   opts.stage?.([...envelopes, ...mountMembers]);
   // THE SECOND LOOK before publication (§18 G8): the walk and every read file's bytes must stand as the read captured them.
   if (!checkoutCanonStands(opts.repoRoot, canon)) throw new CheckoutMovedMidCut();
-  const moved = readCheckoutFloorPointer(opts.floorDir) !== manifestCid;
-  if (moved) atomicWriteFileSync(join(opts.floorDir, POINTER), `${manifestCid}\n`);
+  const moved = readCheckoutFloorPointer(opts.casDir) !== manifestCid;
+  if (moved) atomicWriteFileSync(pointerOf(opts.casDir), `${manifestCid}\n`);
   return { manifest, manifestCid, mountMembers, bodies, written, moved, paths: canon.paths, canon: { slugs: canon.slugs, paths: canon.paths, digests: canon.digests } };
 }
 
@@ -134,35 +110,34 @@ export function cutCheckoutFloor(opts: {
  * over unmoved canon. The mount members stage and the pointer moves whole, as a cut's do.
  */
 export function restampCheckoutFloor(cut: CheckoutFloorCut, opts: {
-  readonly floorDir: string; readonly engine: string; readonly plugins: string; readonly stage?: (members: readonly FloorMember[]) => void;
+  readonly casDir: string; readonly engine: string; readonly plugins: string; readonly stage?: (members: readonly FloorMember[]) => void;
 }): CheckoutFloorCut {
   const manifest: FloorManifest = { ...cut.manifest, engine: opts.engine, plugins: opts.plugins };
   const bytes = floorManifestBytes(manifest);
   const manifestCid = sha256HexBytesSync(bytes);
   const mountMembers: FloorMember[] = [{ cid: manifestCid, bytes }, ...cut.mountMembers.filter((m) => m.cid !== cut.manifestCid)];
-  let written = 0;
-  for (const member of mountMembers) if (restMember(checkoutFloorCasDir(opts.floorDir), member)) written += 1;
+  const written = layReplicaEntriesFs(mountMembers, opts.casDir);
   opts.stage?.(mountMembers);
-  const moved = readCheckoutFloorPointer(opts.floorDir) !== manifestCid;
-  if (moved) atomicWriteFileSync(join(opts.floorDir, POINTER), `${manifestCid}\n`);
+  const moved = readCheckoutFloorPointer(opts.casDir) !== manifestCid;
+  if (moved) atomicWriteFileSync(pointerOf(opts.casDir), `${manifestCid}\n`);
   return { ...cut, manifest, manifestCid, mountMembers, written, moved };
 }
 
 /**
  * THE LAST VERIFIED CHECKOUT FLOOR (floor-design §18 G4): where a recut refuses, the floor the pointer still names, read whole off
- * the floor's own CAS (manifest, indexes, every envelope verified by CID) and staged where islands read it. Null names
+ * the runtime CAS (manifest, indexes, every envelope verified by CID) and staged where islands read it. Null names
  * no verified floor (no pointer, or a member gone or corrupt), with the reason: the caller then mounts the baked floor and
  * names the cut failure, never an unrelated release.
  */
-export async function lastVerifiedCheckoutFloor(floorDir: string, stage?: (members: readonly FloorMember[]) => void): Promise<{ readonly cid: string } | { readonly cid: null; readonly reason: string }> {
-  const cid = readCheckoutFloorPointer(floorDir);
-  if (cid === null) return { cid: null, reason: "no checkout floor cut rests in the house cache" };
-  const floor = await resolveFloor(cid, async (c) => readCheckoutFloorMember(floorDir, c));
+export async function lastVerifiedCheckoutFloor(casDir: string, stage?: (members: readonly FloorMember[]) => void): Promise<{ readonly cid: string } | { readonly cid: null; readonly reason: string }> {
+  const cid = readCheckoutFloorPointer(casDir);
+  if (cid === null) return { cid: null, reason: "no checkout floor cut rests in this house" };
+  const floor = await resolveFloor(cid, async (c) => readCheckoutFloorMember(casDir, c));
   if ("refusal" in floor) return { cid: null, reason: `the last checkout floor ${cid.slice(0, 12)}… reads no longer whole (${floor.refusal}): ${floor.reason}` };
   const members: FloorMember[] = [];
   // The plugins offering rests with genesis in the runtime CAS, never in the floor's own: every member the floor cut wrote stages.
   for (const member of floorBlobCids(cid, floor.manifest, undefined, floor.indexes)) {
-    const bytes = readCheckoutFloorMember(floorDir, member);
+    const bytes = readCheckoutFloorMember(casDir, member);
     if (bytes) members.push({ cid: member, bytes });
   }
   stage?.(members);
