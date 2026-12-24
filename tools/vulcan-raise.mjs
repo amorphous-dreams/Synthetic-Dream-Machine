@@ -12,6 +12,7 @@
  *   the house already stands on the head    -> `raised <rev>`, no rite runs (a hand raised it first), once no half rests begun there
  *   a rite already runs                     -> `held <why>`, the proposal keeps breathing `ask`; the next wake reads again
  *   a rite this hand began (`raising`) ended short of the head -> `refused <why>`, never a second rite for the head
+ *   a rite this hand began under an earlier boot of the machine -> it runs again: the restart ended it, no verdict did
  *   otherwise `lares rite kukulu` runs ONCE for the head -> `raised <rev>` (the revision the house then stands on) or
  *       `refused <why>`; either answer breathes `answered`, and the hand never runs the rite for that head again.
  *
@@ -90,6 +91,8 @@ export const PORCH_RAISING = 'PORCH_RAISING';
 export const RAISE_DIR = 'ha.ka.ba/shrine/sprite/vulcan';
 
 const lastLine = (error) => String(error?.stderr || error?.stdout || error?.message || error).trim().split('\n').filter(Boolean).slice(-2).join(' ').replace(/\s+/g, ' ').slice(0, 300);
+/** The name the kernel gives this boot of the machine; null where no kernel here names one. */
+const machineBoot = () => { try { return readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim().slice(0, 8) || null; } catch { return null; } };
 const short = (rev) => String(rev ?? '').slice(0, 10);
 
 /**
@@ -289,8 +292,9 @@ export async function clearDebt(clearing, { land, wear, abandon }) {
  * successor, on the new release, reads the trunk as it starts. So no hand raises a second head on the code it loaded before the first.
  */
 export function raiseKeeper(ports) {
-  const { put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, forgeUp = null, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, foldLanded = null, yields = () => false, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
+  const { put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, forgeUp = null, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, boot = machineBoot(), foldLanded = null, yields = () => false, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
   const ran = new Set();
+  const bootWord = boot ? ` · boot ${boot}` : '';
   // A REFUSED READ SAYS SO: the hand goes on as over an unread record, and the log names the door's own words, once while they stay the same.
   const refusals = new Map();
   const read = async (title) => {
@@ -351,7 +355,12 @@ export function raiseKeeper(ports) {
     if (open === null) return { outcome: 'none' };
     if (ran.has(open.head)) return { outcome: 'ran' };
     // A `raising` mark counts for the head it names alone: one left over an older head never refuses the head now asked.
-    const pending = sameRevision(/^raising\s+(\S+)/.exec(fields?.answer ?? '')?.[1], open.head);
+    // THE MACHINE RESTARTED UNDER IT: the mark names the boot it began in, and the kernel names each boot afresh, so a mark from
+    // another boot says the machine went and the rite reached no verdict. The rite spends nothing twice for one intent.
+    const mark = /^raising\s+(\S+)(?:.* · boot (\S+))?/.exec(fields?.answer ?? '');
+    const begun = sameRevision(mark?.[1], open.head), cut = begun && Boolean(boot) && mark[2] !== undefined && mark[2] !== boot;
+    const pending = begun && !cut;
+    if (cut) say(`${short(open.head)}: the machine restarted under its raise; the rite runs again`);
     // THE RAISE ANSWERS ITS HEAD: every answer carries the head it answers, so one landing over a newer ask (a head that landed
     // mid-rite) leaves that ask's head unanswered, and the pass and the next read ask it again.
     const answerFor = (answer) => ({ ...answer, 'caused-by': open.head, asked: open.asked });
@@ -379,7 +388,7 @@ export function raiseKeeper(ports) {
       return { outcome: 'held', why: gate.why };
     }
     ran.add(open.head);
-    await put(RAISE, { answer: `raising ${short(open.head)}` });
+    await put(RAISE, { answer: `raising ${short(open.head)}${bootWord}` });
     say(`${short(open.head)}: lares rite kukulu runs`);
     const raised = async () => {
       for (let runs = 1; ; runs++) {
@@ -387,7 +396,7 @@ export function raiseKeeper(ports) {
         if (r.log) say(`${short(open.head)}: the rite's whole output rests at ${r.log}`);
         if (!stoppedCrowded(r)) return r;
         if (runs === CROWDED_RUNS) return { ...r, why: `the machine ran short of memory in each of ${runs} runs: ${r.why}` };
-        const answer = `raising ${short(open.head)} · waits for memory (run ${runs + 1} of ${CROWDED_RUNS})`;
+        const answer = `raising ${short(open.head)} · waits for memory (run ${runs + 1} of ${CROWDED_RUNS})${bootWord}`;
         await put(RAISE, { answer });
         say(`${short(open.head)}: ${answer}`);
       }

@@ -506,7 +506,7 @@ test('CONTROL: a half no lit face holds waits for its face: the hand clears noth
 // ── raise-leaves-halves-begun (live at 34d52c2fd81f): the raise's tail ended the keeper that held the hand, the fresh keeper met the
 // house on the head and answered raised off its revision alone, and three halves rested begun with no landing and no mark.
 /** A keeper that meets a raise another hand began: the house on `stands`, the halves resting on the lei, a rite that may still run. */
-function metHouse({ stands = HEAD, answer = `raising ${HEAD.slice(0, 10)}`, rests = { standing: OWED, pending: OWED }, ran = IMG, running = 0, lands = () => ({ ok: true, par: true }), kukulu = null } = {}) {
+function metHouse({ stands = HEAD, answer = `raising ${HEAD.slice(0, 10)}`, rests = { standing: OWED, pending: OWED }, ran = IMG, running = 0, lands = () => ({ ok: true, par: true }), kukulu = null, boot = 'b0070002' } = {}) {
   const h = house({ stands });
   h.wiki.put({ ...raiseProposalOf({ head: HEAD, branch: 'develop' }, { revision: OLD, ...SEAT }), answer });
   const calls = [], marks = [];
@@ -522,7 +522,7 @@ function metHouse({ stands = HEAD, answer = `raising ${HEAD.slice(0, 10)}`, rest
     land: async (o) => { calls.push(landArgs(o).join(' ')); return lands(o); },
     wear: async () => { calls.push('wear'); return true; },
     mark: async (m) => { marks.push(m); },
-    ranImage: async () => ran,
+    ranImage: async () => ran, boot,
     say: (line) => h.state.lines.push(line),
   });
   return { ...h, calls, marks };
@@ -660,4 +660,17 @@ test('RED a refused read says so once: the hand goes on as over an unread record
   said.length = 0;
   await keeperOver(async () => null).reconcile();
   assert.deepEqual(said, []);
+});
+
+test('a raise the machine restarted under runs again; one that ended inside this same boot answers refused', async () => {
+  const met = (began) => metHouse({ stands: OLD, answer: `raising ${HEAD.slice(0, 10)} · boot ${began}`, rests: { standing: [], pending: [] }, kukulu: { ok: true } });
+  const cut = met('b0070001');
+  await cut.keeper.reconcile();
+  assert.equal(cut.state.rites, 1);
+  assert.equal(cut.wiki.get(RAISE).answer, `raised ${HEAD.slice(0, 10)}`);
+  assert.ok(cut.state.lines.some((line) => /the machine restarted under its raise; the rite runs again/.test(line)));
+  const ended = met('b0070002');
+  await ended.keeper.reconcile();
+  assert.equal(ended.state.rites, 0);
+  assert.match(ended.wiki.get(RAISE).answer, /^refused the rite begun/);
 });
