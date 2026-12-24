@@ -27,6 +27,8 @@ import {
   CAP_EVENT_REVOCATION_TAG,
 } from "@lararium/mesh/lar-uris";
 import { type SecretHomeStore } from "@lararium/mesh/secret-home";
+import { mutableLarRecord } from "@lararium/mesh/base-doc";
+import type { BagDocLedger } from "./bag-doc-ledger.js";
 import { type ChangeOrigin, type LarTiddlerRecord, toLarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { hex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { EventStore, EventRecord } from "./event-store.js";
@@ -59,7 +61,8 @@ function subTagFor(variant: string): string | null {
 
 /** Title for a cap-event tiddler in the secret home. */
 export function capEventTitle(face: string, hash: string): string { return `${capScopeOf(face)}${hash}`; }
-const capScopeOf = (face: string): string => `${SECRET_HOME_ID}/cap/${sha256HexBytesSync(new TextEncoder().encode(face)).slice(0, 24)}/`;
+const faceDigest = (face: string): string => sha256HexBytesSync(new TextEncoder().encode(face)).slice(0, 24);
+const capScopeOf = (face: string): string => `${SECRET_HOME_ID}/cap/${faceDigest(face)}/`;
 /** A title that names its face's scope. */
 const SCOPED = new RegExp(`^${SECRET_HOME_ID}/cap/[0-9a-f]{24}/`);
 
@@ -96,8 +99,30 @@ export class DaemonEventStore implements EventStore {
     return this.opts.secretStore;
   }
 
-  async put(rec: EventRecord): Promise<void> {
+  async put(...records: readonly EventRecord[]): Promise<void> {
+    if (records.length === 0) return;
     const home = await this.home();
+    for (const rec of records) await this.keep(home, rec);
+  }
+
+  /**
+   * WHICH DOCUMENT EACH BAG OF THIS FACE HOLDS, resting beside the events that made it and under the same face's scope. A face that
+   * remembers none mints a fresh Document per bag at every light, and each one's events replay at every light after it.
+   */
+  bagDocs(): BagDocLedger {
+    const titleOf = (bag: string): string => `${SECRET_HOME_ID}/bag-doc/${faceDigest(this.opts.face)}/${sha256HexBytesSync(new TextEncoder().encode(bag))}`;
+    return {
+      get: async (bag) => {
+        const record = await (await this.home()).get(titleOf(bag));
+        return record?.meta?.deleted || record?.tiddler?.bag !== bag ? null : record.tiddler.text ?? null;
+      },
+      put: async (bag, docId) => {
+        await (await this.home()).put(mutableLarRecord(titleOf(bag), { text: docId, bag }, "lares-keyhive"), { kind: "lares-verb", requestId: "bag-doc-ledger" });
+      },
+    };
+  }
+
+  private async keep(home: SecretHomeStore, rec: EventRecord): Promise<void> {
     const hash    = rec.hash || (await hashBytes(rec.bytes));
     const title   = capEventTitle(this.opts.face, hash);
     // Avoid re-writing identical events.
@@ -159,11 +184,6 @@ export class DaemonEventStore implements EventStore {
   }
 }
 
-/** Identify an event by its bytes — the one key both writers share. */
-function bytesKey(bytes: Uint8Array): string {
-  return hex(bytes);
-}
-
 /** The reach `absorbCapEvents` needs of a live keyhive — ingest, then let its handler's writes land. */
 export interface CapEventSink {
   ingestPeerEvents(events: readonly Uint8Array[]): Promise<void>;
@@ -211,12 +231,6 @@ export async function absorbCapEvents(
   }
   // The handler persists fire-and-forget, so its typed entries are not yet in the store when ingest returns.
   await kh.settleEvents();
-  // What the handler already wrote, read by CONTENT: both writers name an entry by the sha256 of its bytes, and the
-  // bytes are what identify an event across them.
-  const taken = new Set<string>();
-  for (const rec of await store.list()) taken.add(bytesKey(rec.bytes));
-  for (const bytes of events) {
-    if (taken.has(bytesKey(bytes))) continue;
-    await store.put({ bytes, variant: CAP_EVENT_VARIANT_UNKNOWN, hash: await hashBytes(bytes) });
-  }
+  // Both writers name an entry by the sha256 of its bytes and the first writer stands, so what the handler kept lands nothing here.
+  await store.put(...await Promise.all(events.map(async (bytes) => ({ bytes, variant: CAP_EVENT_VARIANT_UNKNOWN, hash: await hashBytes(bytes) }))));
 }

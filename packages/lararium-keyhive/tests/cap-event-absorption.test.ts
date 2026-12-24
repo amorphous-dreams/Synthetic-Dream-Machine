@@ -40,9 +40,8 @@ function recordingStore(): EventStore & { entries: EventRecord[] } {
   const keyOf = (b: Uint8Array): string => Buffer.from(b).toString("hex");
   return {
     entries,
-    put: async (rec: EventRecord): Promise<void> => {
-      if (entries.some((r) => keyOf(r.bytes) === keyOf(rec.bytes))) return;
-      entries.push(rec);
+    put: async (...recs: readonly EventRecord[]): Promise<void> => {
+      for (const rec of recs) if (!entries.some((r) => keyOf(r.bytes) === keyOf(rec.bytes))) entries.push(rec);
     },
     list: async (): Promise<readonly EventRecord[]> => entries,
   };
