@@ -1447,14 +1447,26 @@ test("RED every wake fetches each mirror and readies its pushed bench heads; a b
     fetch: async (mirror) => { seen.push(`fetch ${mirror}`); },
     benches: async () => [{ bench: "/b/lua", branch: "bench/lua/body.breathes" }, { bench: "/b/ahi", branch: "bench/ahi/body.hummed" }],
     live: (bench) => bench === "/b/lua",
-    walk: async (at, { mirror, held, records, lift }) => { seen.push(`walk ${at.repo} ${mirror} lua:${await held("bench/lua/body.breathes")} ahi:${await held("bench/ahi/body.hummed")} kai:${await held("bench/kai/host.pushed")} records:${(await records()).map((r) => r.title).join(",")}`); await lift({ title: "t" }); return [{ readied: true, why: "readied" }, { readied: false, why: "set aside" }, { readied: false, lifted: true, why: "lifted" }]; },
+    walk: async (at, { mirror, held, records, lift }) => { seen.push(`walk ${at.repo} ${mirror} lua:${await held("bench/lua/body.breathes")} ahi:${await held("bench/ahi/body.hummed")} kai:${await held("bench/kai/host.pushed")} records:${(await records()).map((r) => r.title).join(",")}`); await lift({ title: "t" }); return [{ readied: true, why: "readied" }, { branch: "bench/kai/set.by", rev: "0123456789ab", readied: false, why: "set aside" }, { readied: false, lifted: true, why: "lifted" }]; },
     records: async (at) => [{ title: `t-${at.repo}` }],
     lift: async (record) => { seen.push(`lift ${record.title}`); },
     readying: async (at, state) => { seen.push(`readying ${at.forge}/${at.repo} ${state}`); },
     say: (line) => seen.push(line),
   });
   await walkOnce();
-  deepStrictEqual(seen, ["fetch /m/r.git", "readying node/r walking", "walk r /m/r.git lua:true ahi:false kai:false records:t-r", "lift t", "readied", "lifted", "readying node/r rested"]);
+  deepStrictEqual(seen, ["fetch /m/r.git", "readying node/r walking", "walk r /m/r.git lua:true ahi:false kai:false records:t-r", "lift t", "readied", "r: bench/kai/set.by@0123456789 stays: set aside", "lifted", "readying node/r rested"]);
+});
+
+test("a head that stays behind says why once, and again only when its head or its reason moves", async () => {
+  const { pushedReadying } = await import("./forge-launch.mjs");
+  const seen = []; let rev = "0123456789ab";
+  const walkOnce = pushedReadying({
+    mirrors: async () => [{ at: { forge: "node", repo: "r" }, mirror: "/m/r.git" }], shed: async () => [], fetch: async () => {}, benches: async () => [], live: () => false,
+    walk: async () => [{ branch: "bench/lua/body.breathes", rev, readied: false, why: "a live body holds its bench; its end readies it" }],
+    records: async () => [], lift: async () => {}, readying: async () => {}, say: (line) => seen.push(line),
+  });
+  await walkOnce(); await walkOnce(); rev = "ba9876543210"; await walkOnce();
+  deepStrictEqual(seen, ["0123456789", "ba98765432"].map((r) => `r: bench/lua/body.breathes@${r} stays: a live body holds its bench; its end readies it`));
 });
 
 test("RED THE FORGE WAITS FOR ITS ISLANDS: a walk whose wiki read answers the house stood down names its wait once and walks again, paced, until the wiki reads", async () => {
