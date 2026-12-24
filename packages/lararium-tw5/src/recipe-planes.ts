@@ -13,6 +13,7 @@
 import {
   RECIPE_PLANES,
   effectiveRecipe,
+  placeRecipe,
   recipeRecordStands as standing,
   type EffectiveRecipe,
   type RecipePlane,
@@ -37,5 +38,5 @@ export async function effectiveRecipeOf(
     const record = await accessor.recordOf(title).catch(() => null);
     if (standing(record)) return { record, plane, title };
   }
-  return null;
+  return placeRecipe(slug);
 }
