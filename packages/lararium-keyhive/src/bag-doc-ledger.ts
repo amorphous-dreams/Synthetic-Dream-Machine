@@ -42,6 +42,7 @@ export async function registerBagsDurably({ provider, bags, ledger, hold = false
       const { docId } = await provider.remintBag(bag);
       await rest(bag, docId);
       reminted.push(bag);
+      console.warn(`[keyhive] ${bag}: this face holds no hand in the Document its ledger names (${recorded.slice(0, 12)}…), so a fresh one takes its place; words sealed under the old one stay unreadable to it`);
     } else {
       const { docId } = await provider.registerBag(bag);
       await rest(bag, docId);

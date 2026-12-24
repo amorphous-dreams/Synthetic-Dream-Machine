@@ -710,7 +710,7 @@ export class KeyhiveProvider implements CapabilityProvider {
     if (!store || events.length === 0) return;
     // The handler's typed entries land first, and the store keeps the first writer of a hash: an event it holds lands nothing here.
     await this.settleEvents();
-    for (const bytes of events) await store.put({ hash: sha256HexBytesSync(bytes), variant: "UNTYPED", bytes });
+    await store.put(...events.map((bytes) => ({ hash: sha256HexBytesSync(bytes), variant: "UNTYPED", bytes })));
   }
 
   /**

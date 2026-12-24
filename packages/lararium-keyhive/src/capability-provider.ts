@@ -78,7 +78,7 @@ export function memoryProviderChunkRest(): ProviderChunkRest {
  *  Real implementations import EventStore from event-store.ts directly. The optional `island` scope
  *  (CIV-3) rides each record; `list(islandId)` fetches one island's slice + cross-cutting (CIV-2b). */
 export interface EventStoreRef {
-  put(rec: { hash: string; variant: string; bytes: Uint8Array; island?: string }): Promise<void>;
+  put(...recs: readonly ({ hash: string; variant: string; bytes: Uint8Array; island?: string })[]): Promise<void>;
   list(islandId?: string): Promise<readonly { hash: string; variant: string; bytes: Uint8Array; island?: string }[]>;
 }
 

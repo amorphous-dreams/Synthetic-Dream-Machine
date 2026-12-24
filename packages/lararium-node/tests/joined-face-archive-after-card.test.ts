@@ -26,7 +26,7 @@ async function twoFaces() {
   const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, faceAddressSecret } = b.daemonAuth;
   // NO ENTRY CARRIES AN ARCHIVE: the island reads the sibling's from its own rest.
   const sibling = { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex,
-    // A bag the sibling owns past the vessel ground mints its Document at every light (no plane ledger stands for a sibling).
+    // A bag the sibling owns past the vessel ground: its Document mints once, and the face's own ledger names it at each later light.
     faceAddressSecret, registerBags: [DAEMON_BAG_ID, OWN_BAG] };
   /** A fresh island rest holding both foundings' Archives, as the ceremonies land them. */
   const freshRest = async () => (await veilShore(teardown, a, b)).shore;
@@ -93,11 +93,11 @@ test("a lit sibling rests its Archive after its card, and a face that cards at e
 
 test("a sibling whose Archive lags its log refuses by name: the face, and the cause, never a raw GenerateDocError", async () => {
   const { a, sibling, siblingKey, freshRest } = await twoFaces();
-  // Each stand stands over a fresh rest, so no Archive follows a card: every light restores the founding Archive and mints one card more, until
+  // Each stand stands over a fresh rest, so no Archive follows a card: every light restores the founding Archive and mints a new bag's Document and one card more, until
   // the face's live prekeys walk past every secret that Archive holds (measured within 11..32 stands for a fresh identity).
   let refused: string[] = [];
   for (let i = 0; i < STANDS && refused.length === 0; i++) {
-    const { sibling: lit, providers, warns } = await standOnce(a, sibling, siblingKey, await freshRest());
+    const { sibling: lit, providers, warns } = await standOnce(a, { ...sibling, registerBags: [...sibling.registerBags, `lar:///probe.new.bag/${i}`] }, siblingKey, await freshRest());
     try {
       refused = warns.filter((w) => w.toLowerCase().includes("refused"));
       if (refused.length === 0) { expect(lit, `stand ${i}`).not.toBeNull(); await lit!.contactCard(); }

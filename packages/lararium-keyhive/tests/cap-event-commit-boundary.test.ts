@@ -20,7 +20,7 @@ const b64 = (s: string): Uint8Array => new Uint8Array(Buffer.from(s, "base64"));
 
 function recordingStore(): EventStore & { entries: EventRecord[] } {
   const entries: EventRecord[] = [];
-  return { entries, put: async (rec) => { entries.push(rec); }, list: async () => entries };
+  return { entries, put: async (...recs) => { entries.push(...recs); }, list: async () => entries };
 }
 
 /** A founder standing a face, the crossing it packs for a joinee, and the joinee stood to take it. */

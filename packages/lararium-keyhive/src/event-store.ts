@@ -30,15 +30,14 @@ export interface EventRecord {
 }
 
 export interface EventStore {
-  /** Persist a single event. The first writer of a hash stands: an event the store holds already lands nothing, whatever variant names it now. */
-  put(rec: EventRecord): Promise<void>;
+  /** Persist events, asking the store's rest ONCE for them all: a crossing hands hundreds, nearly all held. The first writer of a
+   *  hash stands: an event the store holds already lands nothing, whatever variant names it now. */
+  put(...records: readonly EventRecord[]): Promise<void>;
   /** Read stored events. Order doesn't matter — Keyhive resolves causality. Pass `islandId` to
    *  fetch just ONE island's slice (its own events PLUS the cross-cutting unattributed ones, which
    *  every island must co-load) — the shore boot-flatness (CIV-2) draws on to hydrate self-only and
    *  materialize a peer's island lazily on connect. Absent → every stored event, as before. */
   list(islandId?: string): Promise<readonly EventRecord[]>;
-  /** Optional bulk operation; the tiddler-backed store batches writes. */
-  putMany?(records: readonly EventRecord[]): Promise<void>;
 }
 
 /** True when a stored event belongs to the requested island slice: its own island, or a
@@ -62,8 +61,8 @@ export class InMemoryEventStore implements EventStore {
   private readonly records = new Map<string, EventRecord>();
   private counter = 0;
 
-  async put(rec: EventRecord): Promise<void> {
-    if (!this.records.has(rec.hash)) this.records.set(rec.hash, rec);
+  async put(...records: readonly EventRecord[]): Promise<void> {
+    for (const rec of records) if (!this.records.has(rec.hash)) this.records.set(rec.hash, rec);
   }
 
   async list(islandId?: string): Promise<readonly EventRecord[]> {

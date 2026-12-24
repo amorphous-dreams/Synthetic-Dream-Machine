@@ -232,7 +232,7 @@ export function requireDyadReader(reader: DyadReader | undefined, gate: "the Bin
   return reader;
 }
 import { bootDaemonKeyhive, FaceHoldsNoPrekeySecret, FaceRecardRefused, landRecard, recardCommand, recardFloorThrew, type BootDaemonKeyhiveRecard } from "./boot-daemon-keyhive.js";
-import { daemonBagDocLedger, planeBagDocLedger, registerBagsDurably, type BagDocLedger } from "./bag-doc-ledger.js";
+import { daemonBagDocLedger, planeBagDocLedger, registerBagsDurably, type BagDocLedger, type DurableRegistration } from "./bag-doc-ledger.js";
 import { persistArchiveFloor } from "./archive-floor-write.js";
 import { requireArchiveOf } from "./archive-is-of.js";
 import { readVeilRest, restVeilArchive } from "@lararium/mesh/veil-rest";
@@ -508,7 +508,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       ...(face.recard ? { recard: true as const } : {}),
     }));
     try {
-      const registerOwn = async (): Promise<void> => { for (const bag of face.registerBags.filter((bag) => !isVesselGround(bag))) await joined.keyhive.registerBag(bag); };
+      // THE FACE'S OWN BAGS KEEP THEIR DOCUMENTS: the ledger rests in this face's scope of the secret home, beside the events that made them.
+      // A recard holds the entries back until its Archive rests, as the ground's.
+      let own: DurableRegistration | null = null;
+      const registerOwn = async (): Promise<void> => {
+        own = await registerBagsDurably({ provider: joined.keyhive, bags: face.registerBags.filter((bag) => !isVesselGround(bag)), ledger: secretEvents(ctx, face.personaGroupId).bagDocs(), hold: face.recard === true });
+      };
       let recard = joined.recard;
       try { await bootWait(`${part}-bags`, "the joined face's own bags registering on its keyhive", namingThePrekey(face.atom.key, registerOwn, face.handleIndex)); }
       catch (error) {
@@ -541,6 +546,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         await landRecard(recard, floor, handle, face.handleIndex);
         console.warn(recardLine(handle, recard));
       }
+      await (own as DurableRegistration | null)?.commit();
       providers.set(key, { provider: joined.keyhive, group: face.personaGroupId });
       litInputs.set(key, faceInputsDigest(face));
       // THE LIT SET: the sibling joins the faces a face-named wave may name, under its own handle index and relation.
@@ -2954,10 +2960,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           grant: async (g) => {
             const owner = holderOf(g.ownerGroup), grantee = holderOf(g.granteeGroup);
             if (!owner || !grantee) throw new VerbRefusal("share-face-shut", "share-face-shut: a face of this grant stands shut here");
-            // THE MOUNTED FACE'S MINT RIDES ITS LEDGER: its late registration reads the face plane's ledger, so a Document this
-            // grant mints adopts again after a restart; a lit sibling registers its bags in-process (no plane ledger here).
+            // EVERY MINT RIDES ITS FACE'S LEDGER, so a Document this grant mints adopts again after a restart: the mounted face's
+            // rests on its plane, a lit sibling's in its scope of the secret home, where its light reads it.
             const ownerIsMounted = daemonAuth.personaGroupId !== undefined && g.ownerGroup === daemonAuth.personaGroupId;
-            return grantShare({ owner, grantee, bag: g.bag, access: g.access, ...(ownerIsMounted && faceLedger ? { ownerLedger: faceLedger } : {}) });
+            return grantShare({ owner, grantee, bag: g.bag, access: g.access, ...(ownerIsMounted ? (faceLedger ? { ownerLedger: faceLedger } : {}) : { ownerLedger: secretEvents(ctx, g.ownerGroup).bagDocs() }) });
           },
         }));
         // A SEAT OR SHARE CHANGE CLOSES THE NAMED WIKIS' ENGINES: each composed over the write slot its face's seat named then
