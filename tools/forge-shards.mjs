@@ -3,19 +3,21 @@
 //
 //   plan  [--root <checkout>] [--spec <file>]    one JSON plan on stdout: a shard per tracked file, and the manifest
 //   land  [--root <checkout>] [--spec <file>]    bring the house to the plan: put each new or moved shard through `lares put`
-//                                                (bytes stage into the CAS as pointers), delete each record whose file left
+//                                                (a pointer; no body travels), delete each record whose file left
 //
 // THE SANDED WALKER. The spec speaks the `tiddlywiki.files` dialect (directories, filesRegExp, searchSubdirectories,
 // fields with a `source` of filename or filepath plus prefix and suffix). It honors the deterministic subset only and
 // refuses by name `isEditableFile` (write-back) and every stat-derived field (`modified`, `created`, mtime clocks):
-// two walks over one commit answer the same bytes. The files come from `git ls-files`, so the walk reads the commit's
-// tree and no untracked stray. `walk` and `shardOf` take their reads as arguments and touch no disk or clock, so the
-// pair lifts into a wiki VM module without change.
+// two walks over one commit answer the same bytes. The files and their bytes come from the tree HEAD names, so the walk
+// reads what the commit holds: no untracked stray, and no edit still waiting for its commit. `walk` and `shardOf` take
+// their reads as arguments and touch no disk or clock, so the pair lifts into a wiki VM module without change.
 //
 // A SHARD carries `cid` (the `ni:///sha-256` form the bcc seal speaks), `size`, `lines`, `reads` (tracked paths its text
 // names or imports relatively), `tends` (the seams of the floor seam table those reads land in, folded by the floor-owes fold itself) and
-// `words`. Its text stays out: `_lar_cas` sends the bytes to the CAS and `_canonical_uri` names them. A tool that tends no
-// seam stands ash-ready. One shard stands per file and one manifest per project, each replaced whole: nothing here accrues.
+// `words`. Its text stays out: `textCid` and `_canonical_uri` name the bytes, and they rest in git alone. THE MANIFEST SERVES
+// AS THE INDEX: it pins each path to its cid at `head`, and the vessel reads a shard's text there (packages/lararium-node/src/
+// shard-store.ts), so `head` must name a commit the checkout keeps. A tool that tends no seam stands ash-ready. One shard
+// stands per file and one manifest per project, each replaced whole: nothing here accrues.
 import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -116,7 +118,7 @@ export function shardOf({ tiddler, bytes, tracked, tendsOf }) {
   const { fields } = tiddler;
   return {
     ...fields,
-    cid, _canonical_uri: cid, _integrity: cid, _lar_cas: "yes",
+    type: "text/plain", cid, _canonical_uri: cid, _integrity: cid, textCid: createHash("sha256").update(bytes).digest("hex"),
     size: String(bytes.length), lines: String(lines),
     reads: reads.join(" "), tends: tends.join(" "), words: wordsOf(text),
   };
@@ -127,6 +129,24 @@ export const manifestText = (shards) => shards.map((s) => `${s.path} ${s.fields.
 
 const git = (root, ...args) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 1 << 28 });
 
+/** Every path the commit `head` names, as `path -> { mode, oid }`. */
+function treeAt(root, head) {
+  const entries = git(root, "ls-tree", "-r", "-z", head).split("\0").filter(Boolean).map((line) => line.split("\t"));
+  return new Map(entries.map(([meta, path]) => { const [mode, , oid] = meta.split(" "); return [path, { mode, oid }]; }));
+}
+
+/** The bytes of each blob `oids` names, in order, through one `git cat-file --batch`. */
+function blobsOf(root, oids) {
+  const out = execFileSync("git", ["-C", root, "cat-file", "--batch"], { input: oids.map((oid) => `${oid}\n`).join(""), maxBuffer: 1 << 28 });
+  let at = 0;
+  return oids.map(() => {
+    const body = out.indexOf(10, at) + 1;
+    const end = body + Number(out.toString("latin1", at, body).split(" ")[2]);
+    at = end + 1;
+    return out.subarray(body, end);
+  });
+}
+
 /** The plan for the checkout at `root`: the head, every shard, and the manifest. */
 export async function plan(root, specFile) {
   const specPath = resolve(root, specFile ?? "tools/tiddlywiki.files");
@@ -135,8 +155,10 @@ export async function plan(root, specFile) {
   const specDir = inside.startsWith("..") ? "tools" : posix.dirname(inside);
   const spec = JSON.parse(readFileSync(specPath, "utf8"));
   const head = git(root, "rev-parse", "HEAD").trim();
-  const tracked = new Set(git(root, "ls-files", "-z").split("\0").filter(Boolean));
-  const listing = [...tracked].filter((p) => p.startsWith(`${specDir}/`)).map((p) => p.slice(specDir.length + 1));
+  const tree = treeAt(root, head);
+  const tracked = new Set(tree.keys());
+  // A link or a submodule holds no bytes of its own, so no shard stands for one.
+  const listing = [...tracked].filter((p) => p.startsWith(`${specDir}/`) && tree.get(p).mode.startsWith("100")).map((p) => p.slice(specDir.length + 1));
   const { floorOwesEntries } = await import(pathToFileURL(join(root, FOLD)).href);
   const table = readFileSync(join(root, TABLE), "utf8").split("\n").slice(4).join("\n");
   const memo = new Map();
@@ -145,11 +167,9 @@ export async function plan(root, specFile) {
     if (!memo.has(key)) memo.set(key, paths.length === 0 ? [] : floorOwesEntries(`${table}\n${paths.map((p) => `TOUCH ${p}`).join("\n")}`, "seams"));
     return memo.get(key);
   };
-  const shards = walk(spec, listing).map((tiddler) => {
-    const path = `${specDir}/${tiddler.rel}`;
-    const bytes = readFileSync(join(root, path));
-    return { path, fields: shardOf({ tiddler: { rel: path, fields: tiddler.fields }, bytes, tracked, tendsOf }) };
-  });
+  const walked = walk(spec, listing).map((tiddler) => ({ path: `${specDir}/${tiddler.rel}`, fields: tiddler.fields }));
+  const bodies = blobsOf(root, walked.map(({ path }) => tree.get(path).oid));
+  const shards = walked.map(({ path, fields }, i) => ({ path, fields: shardOf({ tiddler: { rel: path, fields }, bytes: bodies[i], tracked, tendsOf }) }));
   const body = manifestText(shards);
   const manifest = { title: `${PROJECT}/manifest`, text: body, cid: niOf(Buffer.from(body)), head };
   const ash = shards.filter((s) => s.fields.tends === "").map((s) => s.path);
@@ -157,8 +177,8 @@ export async function plan(root, specFile) {
 }
 
 const SHARDS = `${PROJECT}/shard/`;
-// The fields the walker derives from bytes and tree; a record that differs in any one reads stale.
-const DERIVED = ["cid", "size", "lines", "reads", "tends", "words"];
+// The fields the walker derives from bytes and tree, and `_lar_cas`, which no shard carries; a record that differs in any one reads stale.
+const DERIVED = ["cid", "size", "lines", "reads", "tends", "words", "_lar_cas"];
 
 /**
  * What a land owes the standing records `tiddlers` (`{ title, fields }`): the shards to create, the shards to refresh and the
@@ -171,7 +191,7 @@ export function landingOf(shards, tiddlers, present) {
     create: shards.filter((s) => !standing.has(s.fields.title)),
     refresh: shards.filter((s) => {
       const held = standing.get(s.fields.title);
-      return held !== undefined && DERIVED.some((name) => (held[name] ?? "") !== s.fields[name]);
+      return held !== undefined && DERIVED.some((name) => (held[name] ?? "") !== (s.fields[name] ?? ""));
     }),
     remove: [...standing.keys()].filter((t) => t.startsWith(SHARDS) && !planned.has(t) && !present(t.slice(SHARDS.length))).sort(),
   };
@@ -199,17 +219,19 @@ export function land(root, p, run, present = (path) => existsSync(join(root, pat
     return r.ok || (create && /exists/.test(r.said)) ? "" : r.said;
   };
   const shard = (s, create) => {
-    const said = put([`title=${wikiTitle(FORGE_WIKI, s.fields.title)}`, `file=${join(root, s.path)}`, `fields=${JSON.stringify(s.fields)}`], create);
+    const said = put([`title=${wikiTitle(FORGE_WIKI, s.fields.title)}`, `fields=${JSON.stringify(s.fields)}`, ...(create ? [] : ["unset=text,_lar_cas"])], create);
     if (said !== "") throw refused("put", said);
   };
+  // THE MANIFEST LANDS FIRST: each shard put after it names a cid the index already pins, so a land that stops partway
+  // leaves no shard it wrote without text.
+  const said = put([`title=${wikiTitle(FORGE_WIKI, p.manifest.title)}`, `text=${p.manifest.text}`, `fields=${JSON.stringify({ cid: p.manifest.cid, head: p.head, tags: "forge manifest" })}`], false);
+  if (said !== "") throw refused("manifest put", said);
   for (const s of due.create) shard(s, true);
   for (const s of due.refresh) shard(s, false);
   for (const title of due.remove) {
     const r = call(["delete", `title=${wikiTitle(FORGE_WIKI, title)}`]);
     if (!r.ok) throw refused("delete", r.said);
   }
-  const said = put([`title=${wikiTitle(FORGE_WIKI, p.manifest.title)}`, `text=${p.manifest.text}`, `fields=${JSON.stringify({ cid: p.manifest.cid, head: p.head, tags: "forge manifest" })}`], false);
-  if (said !== "") throw refused("manifest put", said);
   return { created: due.create.length, refreshed: due.refresh.length, removed: due.remove.length };
 }
 
