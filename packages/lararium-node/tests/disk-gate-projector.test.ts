@@ -85,8 +85,9 @@ describe("disk shore gate projector", () => {
       await reconcile(uri);
     };
     let writes = 0;
-    const atomicWrite = (p as unknown as { atomicWrite: (path: string, body: string | Buffer) => void }).atomicWrite.bind(p);
-    (p as unknown as { atomicWrite: (path: string, body: string | Buffer) => void }).atomicWrite = (path, body) => { writes++; atomicWrite(path, body); };
+    type Seat = { atomicWrite: (path: string, body: string | Buffer, still?: () => boolean) => Promise<boolean> };
+    const atomicWrite = (p as unknown as Seat).atomicWrite.bind(p);
+    (p as unknown as Seat).atomicWrite = (path, body, still) => { writes++; return atomicWrite(path, body, still); };
     const stop = p.start(engine);
     await p.idle();
     const timerSpy = vi.spyOn(globalThis, "setTimeout");

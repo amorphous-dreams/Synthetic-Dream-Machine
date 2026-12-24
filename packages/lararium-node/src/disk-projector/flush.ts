@@ -21,7 +21,7 @@ import { settleHomes } from "./homes.js";
 import { _leavePending } from "./pending.js";
 import { neverOnDisk } from "./reconcile.js";
 import { mirrorCarrierFiles, mirrorCarrierFilesAt, siteBase } from "./siting.js";
-import { renderedOutput, stageWrite } from "./write.js";
+import { bytesAt, renderedOutput, stageWrite, stillHolds } from "./write.js";
 
 /**
  * `signal`: the reconcile's own (the gate's settle aborts it). THE TOLD FLUSH TOUCHES NOTHING: each await may return after
@@ -113,6 +113,10 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
   // answer reads the file against the base at its path: a file a hand moved goes to capture, and nothing writes over it.
   // A POINTER WHOSE BYTES THE TIER LACKS projects its sidecar alone, and that sidecar meets the same read.
   const gateRecords = bodyPending ? carrierHash("", metaBody) : obsHash;
+  // WHAT THE GATE JUDGES, held to be read once more: the thread leaves this write while the disk confirms it, and a hand may save
+  // the file meanwhile. The rename lands over the judged bytes alone; anything else asks a fresh reconcile, and the gate decides again.
+  const judgedBody = bytesAt(candidate), judgedMeta = metaPath === null ? null : bytesAt(metaPath);
+  const still = (): boolean => !signal?.aborted && stillHolds(candidate, judgedBody) && (metaPath === null || stillHolds(metaPath, judgedMeta));
   if (!await projectingLeg(core, { mirror, bagId, tiddlerUri, file, candidate, metaPath, isBinary, bodyPending, gateRecords, obsHash }) || signal?.aborted) return;
 
   // ── A SIBLING AT AN EARLIER EXTENSION ───────────────────────────────────
@@ -136,12 +140,21 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
     // claiming the pair, and the next reconcile reads the disk against the records afresh.
     // THE GAP SHOWS ON DISK: the `.meta` stages its temp before the body lands, so through the gap its temp stands beside the
     // fresh body, naming this writer; the face pool's watch (another thread) reads it and leaves the carrier unread (`sidecarStaged`).
-    const sidecar = !bodyPending && metaPath !== null ? stageWrite(core, metaPath, metaBody!) : null;
+    const sidecar = !bodyPending && metaPath !== null ? await stageWrite(core, metaPath, metaBody!) : null;
+    let landed = true;
     try {
-      if (!bodyPending) core.atomicWrite(candidate, writeBytes);
-      if (sidecar !== null) sidecar.land();
-      else if (metaPath !== null) core.atomicWrite(metaPath, metaBody!);
-    } finally { sidecar?.drop(); }
+      if (!bodyPending) landed = await core.atomicWrite(candidate, writeBytes, still);
+      if (sidecar !== null) {
+        // The body's own confirmation gave a hand time to save the sidecar: it reads once more too.
+        landed = landed && stillHolds(metaPath!, judgedMeta);
+        if (landed) await sidecar.land();
+      }
+      else if (metaPath !== null) landed = await core.atomicWrite(metaPath, metaBody!, still);
+    } finally { await sidecar?.drop(); }
+    if (!landed) {
+      if (core.gate !== null && !core.stopping && !signal?.aborted) core.gate.mark(tiddlerUri);
+      return;
+    }
     // THE KĀPAE LOWERED: the carrier writes back, so a shadow standing at its stem leaves with the raise.
     lowerShadowAt(core, bagId, tiddlerUri, candidate.slice(0, candidate.length - extname(candidate).length) + KAPAE_EXT);
     // The observation names the WHOLE carrier; under a pending body it names the sidecar alone.

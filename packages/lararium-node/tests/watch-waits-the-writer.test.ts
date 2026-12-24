@@ -60,7 +60,7 @@ const sense = async (): Promise<unknown> => ({});
 let house = "";
 afterEach(() => { if (house) { rmSync(house, { recursive: true, force: true }); house = ""; } });
 
-type Seat = { flush(b: string, u: string): Promise<void>; atomicWrite(candidate: string, body: string | Buffer): void };
+type Seat = { flush(b: string, u: string): Promise<void>; atomicWrite(candidate: string, body: string | Buffer, still?: () => boolean): Promise<boolean> };
 
 /** The real projector over the face's daemon canon mirror, its body write held: `window` copies the pool as it stands then. */
 function rig() {
@@ -71,9 +71,10 @@ function rig() {
   const projector = new LarDiskProjector({ mirrors: [daemonCanonMirror(house, SITE)], carrierFileFn: async () => MODULE, syncedTree: tree }) as unknown as Seat;
   const write = projector.atomicWrite.bind(projector);
   let held = false;
-  projector.atomicWrite = (candidate, body) => {
-    write(candidate, body);
+  projector.atomicWrite = async (candidate, body, still) => {
+    const landed = await write(candidate, body, still);
     if (candidate.endsWith(".js") && !held) { held = true; cpSync(pool, window, { recursive: true }); }
+    return landed;
   };
   return { pool, window, tree, projector, heldOnce: () => held };
 }

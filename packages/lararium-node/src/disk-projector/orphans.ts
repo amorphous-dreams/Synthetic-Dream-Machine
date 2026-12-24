@@ -18,6 +18,7 @@ import { safeReadEquals } from "./entries.js";
 import type { OrphanWiki } from "./entries.js";
 import { orphanRecordFile, orphanRelPath } from "./orphan-files.js";
 import { ownBaseAt, pin, forgetAt, mountsBag } from "./bases.js";
+import { bytesAt, stillHolds } from "./write.js";
 import { neverOnDisk } from "./reconcile.js";
 
 /** Every mirror an orphan folder may rest in: each over a bag this composition mounts. */
@@ -122,6 +123,7 @@ export async function reconcileOrphans(core: ProjectorCore, rootUri: string, sig
     for (const [path, { body, key }] of wanted) {
       if (signal?.aborted) return;
       const hash = carrierHash(body);
+      const was = bytesAt(path);
       if (safeReadEquals(path, body)) { pin(core, mirror.bagId, key, path, hash); continue; }
       // A file a hand left at this path stays: the base alone vouches for bytes the projector may replace.
       if (existsSync(path)) {
@@ -133,8 +135,7 @@ export async function reconcileOrphans(core: ProjectorCore, rootUri: string, sig
       core.writing.add(key);
       try {
         mkdirSync(dirname(path), { recursive: true });
-        core.atomicWrite(path, body);
-        pin(core, mirror.bagId, key, path, hash);
+        if (await core.atomicWrite(path, body, () => !signal?.aborted && stillHolds(path, was))) pin(core, mirror.bagId, key, path, hash);
       } finally { core.writing.delete(key); }
     }
     if (!existsSync(folder)) continue;
