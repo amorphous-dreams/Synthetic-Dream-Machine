@@ -11,6 +11,7 @@
  */
 
 import type { WikiIslandMount } from "./wiki-island-reach.js";
+import type { AsksFirstFn } from "./federation-gate.js";
 import { openRepo, shareWithEveryPeer, type DocStorage } from "./automerge-repo.js";
 import { getHeads, getMissingDeps, save, stats } from "@automerge/automerge";
 import { interpretAsDocumentId } from "@automerge/automerge-repo";
@@ -206,6 +207,19 @@ const HOUSE = "house" as const;
 export function islandPeersOf(repo: Repo): { has(peerId: string): boolean } {
   const arrivals = peerArrivals(repo);
   return { has: (peerId) => arrivals.of(peerId)?.relation === HOUSE };
+}
+/**
+ * WHERE AN ISLAND ASKS FIRST (`shareConfigOf`'s `asksFirst`): a house island, and a document the vessel already holds. For a
+ * document the vessel lacks it does the asking itself, and its search settles only once each island answered; a rule that hushed
+ * that ask too would leave the search open for good.
+ */
+export function islandAsksFirst(repo: Repo): AsksFirstFn {
+  const islands = islandPeersOf(repo);
+  return (peerId, documentId) => {
+    if (documentId === undefined || !islands.has(peerId)) return false;
+    const handle = repo.handles[documentId as DocumentId];
+    return handle?.isReady() === true && handle.heads().length > 0;
+  };
 }
 /**
  * THE WIKI ISLANDS AMONG THE HOUSE'S ISLANDS. A wiki island renders pages and never needs a custody document (the secret

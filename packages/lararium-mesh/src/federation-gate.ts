@@ -594,6 +594,7 @@ export interface ShareVerdictRecord {
 
 /** An INJECTABLE, side-effect-only sink over the share verdict — the seam a witness arms and production leaves
  *  unarmed. Absent a sink `shareConfigOf` hands the policy through untouched, so an unarmed vessel wraps nothing. */
+export type AsksFirstFn = (peerId: string, documentId: string | undefined) => boolean;
 export type ShareVerdictSink = (record: ShareVerdictRecord) => void;
 
 /**
@@ -601,13 +602,19 @@ export type ShareVerdictSink = (record: ShareVerdictRecord) => void;
  * `access: () => true`, so a peer that asks for a doc by id pulls it past a denying policy. Every vessel
  * composes its share decision through this one function; the node's `nodeShareConfig` and the browser's
  * `browserShareConfig` both read it.
+ *
+ * `asksFirst` names what a peer asks for before it hears of it (`islandAsksFirst`: a house island, a document the vessel
+ * holds). Nothing advertises that document there; the verdict still decides what the ask takes, and once it asks, sync flows
+ * both ways. A document pushed ahead of the ask would cross as sync messages built on the vessel's thread, and leave the
+ * island's seed (`seed-from-rest`) nothing to bring.
  */
-export function shareConfigOf(policy: SharePolicyFn, onVerdict?: ShareVerdictSink): ShareConfigOf {
-  if (!onVerdict) return { announce: policy, access: policy };
-  const watched = (hook: "announce" | "access"): SharePolicyFn => async (peerId, documentId) => {
-    const verdict = await policy(peerId, documentId);
+export function shareConfigOf(policy: SharePolicyFn, onVerdict?: ShareVerdictSink, asksFirst?: AsksFirstFn): ShareConfigOf {
+  const announce: SharePolicyFn = asksFirst ? async (peerId, documentId) => !asksFirst(peerId, documentId) && policy(peerId, documentId) : policy;
+  if (!onVerdict) return { announce, access: policy };
+  const watched = (hook: "announce" | "access", decide: SharePolicyFn): SharePolicyFn => async (peerId, documentId) => {
+    const verdict = await decide(peerId, documentId);
     onVerdict({ hook, peerId, documentId, verdict });
     return verdict;
   };
-  return { announce: watched("announce"), access: watched("access") };
+  return { announce: watched("announce", announce), access: watched("access", policy) };
 }
