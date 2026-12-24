@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { resolveIntentFaceIndex, intentAudience, askShown, answerRefusal } from "../src/commands/intent.js";
+import { resolveIntentFaceIndex, intentAudience, askShown, answerRefusal, intentHolds } from "../src/commands/intent.js";
 import { buildAnswer, buildAsks, buildCancel, buildIntent, buildOutcome } from "@lararium/mesh/intent-issue";
 import { cosignDigest } from "@lararium/mesh/ward-cosign";
 import { faceIntentVerbs, fixtureIntentVerbs } from "@lararium/mesh/intent-verbs";
@@ -50,6 +50,15 @@ describe("intent command guards", () => {
     }
     const pinned = await f.issue();
     expect(f.fold([pinned]).intents).toHaveLength(1);
+  });
+
+  test("a named save shows the words it holds; CONTROL: another entry's cid and another face's group read nothing", async () => {
+    const f = await fixture(), args = { title: "lar:///notes/kalo", text: "words nobody landed" };
+    const held = await buildIntent({ group: "scratch-face", signer: f.atom, verb: "echo", args, nonce: "", audience: { mode: "pinned", atom: f.atom.key }, verbs: f.verbs });
+    const records = [await f.issue(), held];
+    expect(intentHolds(records, "scratch-face", intentEntryCid(held))).toEqual(args);
+    expect(intentHolds(records, "scratch-face", "no-such-cid")).toBeNull();
+    expect(intentHolds(records, "another-face", intentEntryCid(held))).toBeNull();
   });
 
   test("root cancel voids; foreign root and wrong epoch refuse", async () => {
