@@ -808,6 +808,8 @@ export interface JoineeOptions {
    * relation.
    */
   readonly joinDocUrl?: string | (() => string | null | Promise<string | null>);
+  /** Changes A's copy of the seed before its founding reads it (an older seed, say); B founds by the same copy. */
+  readonly seedA?: (root: string) => void;
   /** A's own rite BEYOND the Stable founding act, run while NO daemon stands: an in-process act on A's root alone (a
    *  staged nexus key, `mintStagedNexusKey`). A CLI act that opens the vessel key rides `afterA`, never here (eb185f0db). */
   readonly riteA?: (cli: (args: readonly string[]) => Promise<CliResult>, root: string) => Promise<void>;
@@ -930,6 +932,7 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
     const A = await openStaged({
       tag: `${tag}A`, port: portA, daemonEnv: { ...(opts.daemonEnv ?? {}), ...(opts.daemonEnvA ?? {}) },
       found: async (cliA, rootA) => {
+        opts.seedA?.(rootA);
         await foundStagedHearth(cliA, rootA, "alpha", opts.facesA ?? []);
         await opts.riteA?.(cliA, rootA);
         // B founds by A's genesis, copied whole: the land reads the hearth true-name off `<root>/genesis`, and A's
