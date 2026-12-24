@@ -344,7 +344,7 @@ interface Anchor {
 }
 
 const refuseUnreached = (verb: string, why: string): VerbRefusal =>
-  new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb} — ${why}; \`lares wiki status\` names the wikis this face reaches, and a hostless \`lar:///<path>\` names its daemon wiki (\`lar://<wiki>/<path>\` another).`);
+  new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb} — ${why}; \`lares wiki status\` names the wikis this face reaches, and a hostless \`lar:///<path>\` names its daemon wiki (\`lar://<wiki>/<path>\` another, \`herm:lar:///<path>\` the herm every face shares).`);
 
 /**
  * THE NAMED WIKI'S OPTIONS: where the call names a registered wiki, the options its own engine answers under, or null where
