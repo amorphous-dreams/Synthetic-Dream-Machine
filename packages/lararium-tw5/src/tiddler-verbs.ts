@@ -143,7 +143,7 @@ import { sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { changeCountOf } from "./wiki-change-count.js";
 import { mentionsOf, movedWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
-import { CallRefusal, beneathReaderOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { CallRefusal, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddressOf, type AddressReach } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
@@ -3893,8 +3893,8 @@ function rankArg(raw: unknown): ApertureRank | null {
 /**
  * Where the daemon `call` reads: THE HERM FINDS EVERY COMMAND (lar:///ha.ka.ba/course/the-herm-stands-first). The herm's island hands
  * its carriers as one pack, read through the calling face's own view there, and each call resolves and binds over them; the wiki the
- * params name then does the work and never learns how the call got found. A word the herm seats no carrier for resolves in the named
- * wiki, so a wiki keeps words of its own and none of them stands over the house's. The herm named, the pack answers alone.
+ * params name then does the work and lends no words. A command a person writes seats in the herm, in a layer every face shares or in
+ * the face's own there.
  *
  * An island that holds no door to the herm (a rig over one engine) reads the named wiki's stack, and `floor` beneath it where a rig seats one.
  * A sigil reads through the daemon engine's own macro-call parser.
@@ -3940,13 +3940,14 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
         return callReaderOf((await viewFor(wiki, anchorOf(wiki, { recipe: HERM_WIKI_SLUG }, "call"), ctx.cap)).view as never);
       };
       const herm = (await handed(HERM_WIKI_SLUG)) ?? (await beside());
-      if (herm !== null && recipe === HERM_WIKI_SLUG) return herm;
+      // THE HERM READS EVERY COMMAND (the-herm-takes-every-command): the wiki a call names does the work and lends no words.
+      if (herm !== null) return herm;
       let named = recipe === "default" ? null : await handed(recipe);
       if (named === null) {
         const wiki = (await namedWikiOptions(opts, { recipe }, "call", false)) ?? opts;
         named = callReaderOf((await viewFor(wiki, anchorOf(wiki, { recipe }, "call"), ctx.cap)).view as never);
       }
-      return herm === null ? floorReaderOf(named, await floor()) : beneathReaderOf(herm, named);
+      return floorReaderOf(named, await floor());
     },
     // THE MACHINA'S VOICE (landing 21): Iris-Sprite's templates render in the anchor's own engine, read at the call; a rig that
     // boots no engine renders none and the plain words stand.
