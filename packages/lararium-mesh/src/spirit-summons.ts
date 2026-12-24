@@ -23,7 +23,7 @@
 import { sha256HexSync } from "./crypto.js";
 import { SPIRIT_BEARING, shrineRefOf, streamAddress, streamAddressOf, streamAt, summonCall, wakeLineOf, type ShrinePin, type StreamParts } from "./shrine-pin.js";
 import { PET_NAME, SpiritRefusal } from "./spirit-shrine.js";
-import { DEFAULT_PLACE, SPIRIT_PREFIX } from "./spirit-stack.js";
+import { SPIRIT_PREFIX } from "./spirit-stack.js";
 export * from "./shrine-pin.js";
 export { ISLAND_GROUP_KINDS, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
 import type { WakingStream } from "./spirit-unfold.js";
@@ -94,7 +94,6 @@ export const launchKind = (launch: Pick<SummonLaunch, "params">): string => para
  * THE LANAI LAUNCH (weave#/two-hands): `doors-only=true` starts the body with both of Iris's hands (the lares seat, a shell reaching `lares`) and no file tool; the
  * summons carries it as one launch key, the wake record holds it, and the forge hands it to the launch cap.
  */
-export const launchDoorsOnly = (launch: Pick<SummonLaunch, "params">): boolean => paramOf(launch, "doors-only") === "true";
 /** The grant a kind carries: a thought reads; a worker (and any kind `launchHolds` refuses) writes. */
 export const grantOfKind = (kind: string): "writer" | "reader" => (kind === "thought" ? "reader" : "writer");
 
@@ -152,8 +151,8 @@ export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
   if (doors !== null && doors !== "true" && doors !== "false") {
     return new SpiritRefusal("launch-doors-only-malformed", `launch-doors-only-malformed: the summons names doors-only="${doors}", and a launch reads it as true or false; nothing started. Name one: \`${again} doors-only=true\``, 4);
   }
-  // A Copilot body starts only on the lanai (tools/summon-launch.mjs holds no other Copilot shape).
-  if (launch.launchCap === "copilot-cli" && !summonsDoorsOnly(launch)) {
+  // A Copilot body starts with the doors alone, wherever it sits (tools/summon-launch.mjs holds no other Copilot shape).
+  if (launch.launchCap === "copilot-cli" && doors !== "true") {
     return new SpiritRefusal("launch-copilot-doors-only", `launch-copilot-doors-only: a Copilot body starts only doors-only, the lares door alone; nothing started. Name it: \`${again} cap=copilot-cli doors-only=true\``, 4);
   }
   for (const key of ["workdir", "log"] as const) {
@@ -168,37 +167,35 @@ export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
 /** The stream a summons serves: the stream tiddler on the bearing it takes, in its own pet's shrine (`<shrine>/<bearing>`), where its words land. */
 export const launchStream = (launch: Pick<SummonLaunch, "pet" | "bearing">): string => streamAt(`${SPIRIT_PREFIX}${launch.pet}`, launch.bearing);
 
-/**
- * WHERE A SUMMONED STREAM BREATHES (lar:///ha.ka.ba/memory/rulings/who-at-island): the place that starts its body names the
- * island, the space that place's keeper hears. The lanai stands by default, in the herm; bench work breathes at
- * the forge, in the forge wiki. The shrine's root (`#/intent`, `#/kulana`) stays on its own island; the stream's address crosses
- * absolute (`lar://herm/…`, `lar://forge/…`, the carriage act), and every later reader follows that address. Every reader takes the
- * authority word through the one island book, whose labels rest as records (`ISLAND_LABELS_FILTER`): the space's word reads as
- * its recipe name, so `forge` names the forge wiki.
- */
-export const PLACE_ISLANDS = { "herm-lanai": "herm", "forge-node": "forge" } as const;
-export type SummonsPlace = keyof typeof PLACE_ISLANDS;
-export type SummonsIsland = (typeof PLACE_ISLANDS)[SummonsPlace];
 /** The words that ask a bench: each names a tree, a branch or a forge's own hands. */
 export const CRAFT_WORDS = ["branch", "bench", "repo", "workdir"] as const satisfies readonly LaunchKey[];
 /**
- * THE PLACE A SUMMONS ASKS (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers): the one it names, else the forge where a
- * word asks a bench (`CRAFT_WORDS`, `kind=worker`, `doors-only=false`), else the default place, the herm lanai, with no bench.
+ * WHAT A SUMMONS NEEDS OF A PLACE, in the words kilo's chooser reads (`@lararium/tw5` `placeOwed`): its cap, the place it names,
+ * hands that edit a tree where a word asks a bench (`CRAFT_WORDS`, `doors-only=false`, or `kind=worker` with no place named), the house's own door where it
+ * says `doors-only=true` (any place with that door may hold a body to it). A summons that says none of them meets every place, and the chooser takes the default one.
  */
-export const summonsPlace = (launch: Pick<SummonLaunch, "params">): SummonsPlace => {
+export function summonsNeeds(launch: Pick<SummonLaunch, "params" | "launchCap">): Record<string, string> {
   const named = paramOf(launch, "place"), doors = paramOf(launch, "doors-only");
-  if (named !== null && Object.hasOwn(PLACE_ISLANDS, named)) return named as SummonsPlace;
-  if (doors === "true") return DEFAULT_PLACE;
-  return doors === "false" || paramOf(launch, "kind") === "worker" || CRAFT_WORDS.some((key) => paramOf(launch, key) !== null) ? "forge-node" : DEFAULT_PLACE;
-};
-/** Whether the body starts with the doors alone: every body on the lanai, and one a summons names so at the forge. */
-export const summonsDoorsOnly = (launch: Pick<SummonLaunch, "params">): boolean => launchDoorsOnly(launch) || summonsPlace(launch) === "herm-lanai";
-/** The island its stream breathes on. */
-export const summonsIsland = (launch: Pick<SummonLaunch, "params">): SummonsIsland => PLACE_ISLANDS[summonsPlace(launch)];
-/** The stream's address as the launch carries it. */
-export const launchStreamAddress = (launch: Pick<SummonLaunch, "pet" | "bearing" | "params">): string => streamAddressOf(launchStream(launch), summonsIsland(launch));
+  const craft = CRAFT_WORDS.some((key) => paramOf(launch, key) !== null) || doors === "false" || (doors === null && named === null && paramOf(launch, "kind") === "worker");
+  return { cap: launch.launchCap, ...(named === null ? {} : { place: named }), ...(craft ? { "need-edit": "yes" } : {}), ...(doors === "true" ? { "need-lares-door": "yes" } : {}) };
+}
+/**
+ * WHERE A SUMMONED STREAM BREATHES (lar:///ha.ka.ba/memory/rulings/who-at-island): the record of the place that starts its body
+ * names the wiki its keeper hears (`realm`) and whether its bodies edit a tree (`edit`); a body holds the doors alone where
+ * the summons asks so or the place offers nothing more. The shrine's root (`#/intent`,
+ * `#/kulana`) stays on its own island; the stream's address crosses absolute (`lar://herm/…`, `lar://forge/…`, the carriage act),
+ * and every later reader follows that address through the one island book.
+ */
+export interface SummonsSeat { readonly place: string; readonly wiki: string; readonly doorsOnly: boolean; readonly edits: boolean }
+/** The seat a place's own record gives; null where the record names no realm. */
+export function summonsSeatOf(launch: Pick<SummonLaunch, "params">, place: string, record: Readonly<Record<string, string>>): SummonsSeat | null {
+  const wiki = (record["realm"] ?? "").trim();
+  return wiki === "" ? null : { place, wiki, doorsOnly: record["doors-only"] === "yes" || paramOf(launch, "doors-only") === "true", edits: record["edit"] === "yes" };
+}
+/** The stream's address as the launch carries it from its seat. */
+export const launchStreamAddress = (launch: Pick<SummonLaunch, "pet" | "bearing">, seat: SummonsSeat): string => streamAddressOf(launchStream(launch), seat.wiki);
 /** The one line a launch cap carries for this launch, spoken from the stream's address (the act rides the stream, never the line). */
-export const wakeLine = (launch: SummonLaunch): string => wakeLineOf({ to: launch.pet, stream: launchStreamAddress(launch) });
+export const wakeLine = (launch: SummonLaunch, seat: SummonsSeat): string => wakeLineOf({ to: launch.pet, stream: launchStreamAddress(launch, seat) });
 
 /**
  * THE MSG FIELDS A SUMMONS LANDS ON ITS STREAM (lar:///ha.ka.ba/memory/rulings/one-msg-shape): `msg-to` the stream's own address
@@ -206,11 +203,11 @@ export const wakeLine = (launch: SummonLaunch): string => wakeLineOf({ to: launc
  * hash (one msg per from, cause and to), `listenable` `summons`, `subscribable` `om`, `place` the hands it asks; then the launch
  * the keeper reads (the face, each param). The breath lands apart, as the launch seam asks it.
  */
-export function summonsFields(launch: SummonLaunch): Record<string, string> {
+export function summonsFields(launch: SummonLaunch, seat: SummonsSeat): Record<string, string> {
   const hash = launchHashOf(launch);
   return {
-    "msg-to": launchStreamAddress(launch), "msg-from": launch.offerer, "caused-by": `${launch.offerer}@${hash.slice(0, 16)}`,
-    listenable: "summons", subscribable: "om", place: summonsPlace(launch), ...launchFields(launch), ...(summonsDoorsOnly(launch) ? { "doors-only": "true" } : {}),
+    "msg-to": launchStreamAddress(launch, seat), "msg-from": launch.offerer, "caused-by": `${launch.offerer}@${hash.slice(0, 16)}`,
+    listenable: "summons", subscribable: "om", ...launchFields(launch), place: seat.place, ...(seat.doorsOnly ? { "doors-only": "true" } : {}),
   };
 }
 

@@ -11,6 +11,7 @@ import * as S from "../src/spirit-summons.js";
 const H = "a".repeat(64);
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/charter-fold";
 const PIN = S.shrinePinOf(`${SHRINE}@${H}`)!;
+const LANAI = { place: "herm-lanai", wiki: "herm", doorsOnly: true, edits: false }, FORGE = { place: "forge-node", wiki: "forge", doorsOnly: false, edits: true };
 const TAG = S.streamTagOf("cold-reader", "reader.cold.reads")!;
 const launch = (words: Record<string, string> = {}, face: number | null = 1) => S.launchOf(TAG, PIN, { model: "claude-fable-5-2", ...words }, "lares-alpha", face);
 
@@ -67,33 +68,30 @@ describe("the launch envelope", () => {
     expect(S.launchRead(TAG, fields)).toEqual({ ...l, shrine: { ...l.shrine, hash: "" } });
     expect(S.launchRead(TAG, { model: "x" })).toBeNull();
   });
-  test("place rides the launch without inventing a default field; the stream lives where its place listens, the herm by default and the forge where a word asks a bench", () => {
-    const ordinary = launch();
-    const placed = launch({ place: "herm-lanai" });
-    expect(S.launchFields(ordinary)).not.toHaveProperty("place");
-    expect(S.launchFields(placed)).toHaveProperty("place", "herm-lanai");
-    expect(S.launchRead(TAG, S.launchFields(placed))?.params.place).toBe("herm-lanai");
-    expect(S.summonsFields(ordinary)).toHaveProperty("place", "herm-lanai");
-    expect(S.summonsFields(placed)).toHaveProperty("place", "herm-lanai");
-    const doors = launch({ "doors-only": "true" }), atForge = launch({ "doors-only": "true", place: "forge-node" });
-    const craft = [launch({ kind: "worker" }), launch({ branch: "bench/a/b" }), launch({ "doors-only": "false" })];
-    expect(craft.map(S.summonsPlace)).toEqual(["forge-node", "forge-node", "forge-node"]);
-    expect([S.summonsDoorsOnly(ordinary), S.summonsDoorsOnly(craft[0]!), S.summonsFields(ordinary)["doors-only"]]).toEqual([true, false, "true"]);
-    expect([ordinary, placed, doors, atForge].map((l) => [S.summonsPlace(l), S.launchStreamAddress(l).slice(0, 11)])).toEqual([
-      ["herm-lanai", "lar://herm/"], ["herm-lanai", "lar://herm/"], ["herm-lanai", "lar://herm/"], ["forge-node", "lar://forge"],
+  test("a summons says what it needs of a place, and the place's own record says where its stream breathes", () => {
+    expect(S.launchFields(launch())).not.toHaveProperty("place");
+    expect(S.launchRead(TAG, S.launchFields(launch({ place: "herm-lanai" })))?.params.place).toBe("herm-lanai");
+    const cap = "claude-cli", needs = (params: Record<string, string>) => S.summonsNeeds(launch(params));
+    expect(needs({})).toEqual({ cap });
+    for (const craft of [{ kind: "worker" }, { branch: "bench/a/b" }, { "doors-only": "false" }]) expect(needs(craft), JSON.stringify(craft)).toEqual({ cap, "need-edit": "yes" });
+    expect(needs({ kind: "worker", place: "herm-lanai" }), "a named place outranks what a kind hints").toEqual({ cap, place: "herm-lanai" });
+    expect(needs({ "doors-only": "true", kind: "worker" })).toEqual({ cap, "need-lares-door": "yes" });
+    expect(S.summonsSeatOf(launch(), "herm-lanai", { realm: "herm", "doors-only": "yes" })).toEqual(LANAI);
+    expect(S.summonsSeatOf(launch({ "doors-only": "true" }), "forge-node", { realm: "forge", edit: "yes" }), "a forge may hold a body to the doors").toEqual({ ...FORGE, doorsOnly: true });
+    expect(S.summonsSeatOf(launch(), "nowhere", { "doors-only": "yes" })).toBeNull();
+    expect([S.summonsFields(launch(), LANAI), S.summonsFields(launch(), FORGE)].map((f) => [f["place"], f["msg-to"]!.slice(0, 11), f["doors-only"]])).toEqual([
+      ["herm-lanai", "lar://herm/", "true"], ["forge-node", "lar://forge", undefined],
     ]);
-    expect(S.summonsFields(doors)).toMatchObject({ place: "herm-lanai", "msg-to": S.launchStreamAddress(doors) });
-    expect(S.wakeLine(doors)).toContain("lar://herm/");
   });
   test("THE SUMMONS IS THE STREAM: the msg fields land on `<shrine>/<bearing>`, its address crossing into the herm; the cause keys the launch, whatever hash the shrine reads", () => {
     const own = "lar:///ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads";
-    const a = S.summonsFields(launch());
+    const a = S.summonsFields(launch(), LANAI);
     expect(S.launchStream(launch())).toBe(own);
-    expect(S.launchStreamAddress(launch())).toBe("lar://herm/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads");
+    expect(S.launchStreamAddress(launch(), LANAI)).toBe("lar://herm/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads");
     expect(a).toMatchObject({ "msg-to": "lar://herm/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", "msg-from": "lares-alpha", listenable: "summons", subscribable: "om", place: "herm-lanai", shrine: SHRINE, face: "1" });
     expect(a["caused-by"]).toBe(`lares-alpha@${S.launchHashOf(launch()).slice(0, 16)}`);
-    expect(S.summonsFields(S.launchOf(TAG, { ...PIN, hash: "b".repeat(64) }, { model: "claude-fable-5-2" }, "lares-alpha", 1))["caused-by"]).toBe(a["caused-by"]);
-    expect(S.summonsFields(launch({ model: "claude-sonnet-5" }))["caused-by"]).not.toBe(a["caused-by"]);
+    expect(S.summonsFields(S.launchOf(TAG, { ...PIN, hash: "b".repeat(64) }, { model: "claude-fable-5-2" }, "lares-alpha", 1), LANAI)["caused-by"]).toBe(a["caused-by"]);
+    expect(S.summonsFields(launch({ model: "claude-sonnet-5" }), LANAI)["caused-by"]).not.toBe(a["caused-by"]);
     // No wake noun survives: no tag, no to/from field a title already says, no breath the launch seam has not asked.
     for (const gone of ["tags", "to", "from", "stream", "bearing", "breath", "instance", "launch-hash", "launched"]) expect(a).not.toHaveProperty(gone);
     for (const gone of ["wakeWrite", "wakeRead", "wakeOf", "WAKE_TAG", "circlesHeld", "wakeLineOfRecord", "wakeStreamOf"]) expect(S, gone).not.toHaveProperty(gone);
@@ -104,8 +102,8 @@ describe("the launch envelope", () => {
   test("no reach rides a summons: the launch keys name no allowed-tools, and the hash never reads one (hospitality, never fetters)", () => {
     expect(S.LAUNCH_KEYS as readonly string[]).not.toContain("allowed-tools");
     expect(S.launchHashOf(launch({ "allowed-tools": "Bash(lares:*)" }))).toBe(S.launchHashOf(launch()));
-    expect(S.summonsFields(launch({ "allowed-tools": "Read" }))).not.toHaveProperty("allowed-tools");
-    expect(Object.keys(S.streamWaking(S.streamPartsOf(`${SHRINE}/reader.cold.reads`)!, S.summonsFields(launch())))).not.toContain("reach");
+    expect(S.summonsFields(launch({ "allowed-tools": "Read" }), LANAI)).not.toHaveProperty("allowed-tools");
+    expect(Object.keys(S.streamWaking(S.streamPartsOf(`${SHRINE}/reader.cold.reads`)!, S.summonsFields(launch(), LANAI)))).not.toContain("reach");
     for (const gone of ["GUEST_REACH", "REACH_WIDENS", "ALLOWED_TOOLS", "launchReach"]) expect(S, gone).not.toHaveProperty(gone);
   });
   test("an unknown cap, a flag-shaped model, and a relative or blank path each refuse", () => {
@@ -114,16 +112,13 @@ describe("the launch envelope", () => {
     expect(S.launchHolds(launch({ model: "--yolo" }))?.code).toBe("launch-model-malformed");
     expect(S.launchHolds(launch({ workdir: "bench/here" }))?.code).toBe("launch-path-malformed");
     expect(S.launchHolds(launch({ log: "/srv/logs/two words.log" }))?.code).toBe("launch-path-malformed");
-    expect(S.launchHolds(launch({ "doors-only": "yes" }))?.code).toBe("launch-doors-only-malformed");
-    expect(S.launchHolds(launch({ cap: "copilot-cli", place: "forge-node" }))?.code).toBe("launch-copilot-doors-only");
-    expect(S.launchHolds(launch({ cap: "copilot-cli" })), "the lanai holds the doors alone").toBeNull();
+    expect(S.launchHolds(launch({ cap: "copilot-cli" }))?.code).toBe("launch-copilot-doors-only");
     expect(S.launchHolds(launch({ cap: "copilot-cli", "doors-only": "true" }))).toBeNull();
-    expect(S.launchDoorsOnly(launch({ "doors-only": "true" }))).toBe(true);
-    expect(S.launchDoorsOnly(launch())).toBe(false);
+    expect(S.launchHolds(launch({ "doors-only": "yes" }))?.code).toBe("launch-doors-only-malformed");
   });
   test("ONE CARD: a wake on a stream hands its card fields alone (the template composes every line), never a line of prose", () => {
     const own = "lar:///ha.ka.ba/shrine/spirit/cold-reader";
-    const fields = S.streamWaking(S.streamPartsOf(`${own}/reader.cold.reads`)!, { ...S.summonsFields(launch({ workdir: "/srv/bench" })), text: " carry it \n" });
+    const fields = S.streamWaking(S.streamPartsOf(`${own}/reader.cold.reads`)!, { ...S.summonsFields(launch({ workdir: "/srv/bench" }), LANAI), text: " carry it \n" });
     expect(fields).toEqual({ at: `${own}/reader.cold.reads`, model: "claude-fable-5-2", words: "carry it", setter: "lares-alpha" });
     expect(S, "streamWakeLines").not.toHaveProperty("streamWakeLines");
     expect(S.streamWaking(S.streamPartsOf(`${own}/reader.cold.reads`)!, null)).toEqual({ at: `${own}/reader.cold.reads`, model: "", words: "", setter: "" });
@@ -152,17 +147,18 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
   const FORGE_OWN = "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads";
   const HERM_OWN = "lar://herm/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads";
   test("the pattern matches every line wakeLine writes, whatever face the summoner wore: the pet and its own stream's address, the island leading it", () => {
-    for (const [l, island, own] of [[launch(), "herm", HERM_OWN], [launch({}, null), "herm", HERM_OWN], [launch({ kind: "thought" }), "herm", HERM_OWN], [launch({ place: "forge-node" }), "forge", FORGE_OWN]] as const) {
-      const hit = S.WAKE_LINE.exec(S.wakeLine(l))!;
-      expect(hit, S.wakeLine(l)).not.toBeNull();
+    for (const [l, seat, own] of [[launch(), LANAI, HERM_OWN], [launch({}, null), LANAI, HERM_OWN], [launch(), FORGE, FORGE_OWN]] as const) {
+      const island = seat.wiki;
+      const hit = S.WAKE_LINE.exec(S.wakeLine(l, seat))!;
+      expect(hit, S.wakeLine(l, seat)).not.toBeNull();
       expect([hit[1], hit[3], hit[4]]).toEqual([l.pet, island, l.pet]);
       expect(hit[2]).toBe(own);
-      expect(S.wakeLineOfStream(S.launchStream(l), S.summonsIsland(l))).toBe(S.wakeLine(l));
+      expect(S.wakeLineOfStream(S.launchStream(l), island)).toBe(S.wakeLine(l, seat));
     }
-    expect(S.wakeLine(launch())).toBe(`lares spirit om cold-reader stream=${HERM_OWN}`);
+    expect(S.wakeLine(launch(), LANAI)).toBe(`lares spirit om cold-reader stream=${HERM_OWN}`);
     expect(S.WAKE_LINE.test(`lares spirit om cold-reader stream=${OWN} face=1`)).toBe(false);
     expect(S.WAKE_LINE.test(`lares spirit om cold-reader stream=${OWN}`)).toBe(true);
-    expect(S.WAKE_LINE.test(`${S.wakeLine(launch())}\nand a brief`)).toBe(false);
+    expect(S.WAKE_LINE.test(`${S.wakeLine(launch(), LANAI)}\nand a brief`)).toBe(false);
     expect(S.WAKE_LINE.test(`wake as cold-reader (cold-reader:writer/reader.cold.reads): lares spirit om cold-reader shrine=${S.pinLine(PIN)} bearing=reader.cold.reads face=1`)).toBe(false);
     expect(S.WAKE_LINE.test(`lares spirit om cold-reader stream=${OWN} act=x`)).toBe(false);
     for (const bad of ["lar://Forge/", "lar://x@y/", "lar://forge:default/"]) expect(S.WAKE_LINE.test(`lares spirit om cold-reader stream=${bad}ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads`), bad).toBe(false);
@@ -192,7 +188,7 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     const t = await tool();
     expect(t.WAKE_LINE.source).toBe(S.WAKE_LINE.source);
     const l = launch();
-    const plan = t.launchPlan({ cap: S.DEFAULT_LAUNCH_CAP, prompt: S.wakeLine(l), model: S.launchModel(l) });
+    const plan = t.launchPlan({ cap: S.DEFAULT_LAUNCH_CAP, prompt: S.wakeLine(l, LANAI), model: S.launchModel(l) });
     expect(plan).toMatchObject({ pet: l.pet, bearing: l.bearing, shrine: "lar:///ha.ka.ba/shrine/spirit/cold-reader" });
     expect(plan.turn).toContain(`lares spirit om ${l.pet} stream=${HERM_OWN}`);
   });
@@ -214,7 +210,7 @@ describe("the summons door trues: the pin's hash forms, and the task rests in th
     expect(S.LAUNCH_KEYS).not.toContain("about");
     expect(S.LAUNCH_FIELDS.filter((f) => f.startsWith("errand"))).toEqual([]);
     const l = launch({ note: "read PR 412 cold", about: "lar:///ha.ka.ba/memory/state/course" });
-    expect(Object.keys(S.summonsFields(l)).filter((f) => /errand|^note$|^about$/.test(f))).toEqual([]);
+    expect(Object.keys(S.summonsFields(l, LANAI)).filter((f) => /errand|^note$|^about$/.test(f))).toEqual([]);
     expect(S.launchHashOf(l)).toBe(S.launchHashOf(launch()));
   });
 });
@@ -225,8 +221,8 @@ describe("the summons wakes the stream its title names (an-owed-act-is-a-stream-
     const l = launch({ act: "the-wake-names-its-act" });
     expect(S.paramOf(l, "act" as never)).toBeNull();
     expect(S.launchHashOf(l)).toBe(S.launchHashOf(launch()));
-    expect(S.wakeLine(l)).toBe(S.wakeLine(launch()));
-    expect(S.summonsFields(l)["act"]).toBeUndefined();
+    expect(S.wakeLine(l, LANAI)).toBe(S.wakeLine(launch(), LANAI));
+    expect(S.summonsFields(l, LANAI)["act"]).toBeUndefined();
     expect(S.launchHolds(l)).toBeNull();
   });
 });
