@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
-source-check: "ni:///sha-256;cTPNNRfRECaTlpoUSVJtsTKItSdqQr8gn5aAhZ1WxSk"
+source-check: "ni:///sha-256;ruo--UrjJXPLNAVfGL-LxENP2kEOM2kUOkD99GzqG0U"
 title: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -460,7 +460,7 @@ reads it through the reader's ISLAND BOOK alone, never through a realm's index. 
 its own wiki's, a Node seat the worn face's daemon wiki's through the door. Each island derives a label for every recipe its planes
 stand (`worn/<slug>`) and lays it as a shadow beside the shipped ones, so every space the vessel runs reads reachable by its own
 word. No two wikis share a word and none stands without one: where another label already claims a wiki's slug, the derived label takes
-its owner's word in front (`worn:lar://<slug>/…`). The TiddlyWiki docs libraries ship theirs, `lar://tw5-docs/` and `lar://tw5-dev/`. The catalog answers at `lar://catalog/`: the wikis and bags this house holds and what each declares, read live, with no document id and no save. A record added reads reachable at once. The ring record (`lar:///ha.ka.ba/lararium/islands/ring`, the worn face's
+its owner's word in front (`worn:lar://<slug>/…`). TiddlyWiki's own docs stand as no wiki: they lie on the herm's floor, and `herm:lar:///#<title>` reads a page of them. The catalog answers at `lar://catalog/`: the wikis and bags this house holds and what each declares, read live, with no document id and no save. A record added reads reachable at once. The ring record (`lar:///ha.ka.ba/lararium/islands/ring`, the worn face's
 PersonaGroup the vessel's identity ring holds) keys every label under the fleet, and a label naming its own group (a cabal's
 shared space) keys by that group. A prefixed word (`<owner>:lar://<wiki>/…`) reads as the book word `<owner>:<wiki>`, the label
 resting at that (owner, slug) key; a perspective word (`lar://<who>@<wiki>/…`) reads

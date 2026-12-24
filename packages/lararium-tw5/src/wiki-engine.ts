@@ -13,9 +13,6 @@
  *   · the face's write layer (`writeSlot`): `working` where it holds a writer's seat in the wiki's working layer, `personal`
  *     where it holds none, none where no layer takes a write.
  *
- * The TW5 docs library (`tw5-docs`) composes apart from every recipe: its one layer, the packed tw5.com edition read-only, for
- * every face, on its first ask (`tw5-docs-library`).
- *
  * A wiki no recipe names, or one none of whose layers stands for the face, composes nothing: the door refuses
  * `wiki-unreached` by name. A WRITE mints the face's write layer where none stood (the meme door's own mint) and recomposes,
  * so a read never mints. The engine boots from the island's own core and the plugin set the vessel resolves for this wiki's recipe,
@@ -49,7 +46,6 @@ import { floorHold, type FloorBag } from "@lararium/mesh/floor-bag";
 import { MemoryTiddlerStore } from "./memory-store.js";
 import { composeFaceEngine, enginePool, type FaceBoot, type FaceEngine, type FaceEngineSource } from "./face-engine.js";
 import type { RecipeReadyBinding } from "./island-recipe.js";
-import { isTw5Docs, tw5DocsStore, tw5LibraryBag, tw5LibraryRecipe } from "./tw5-docs-library.js";
 import { CATALOG_RECIPE, CATALOG_SLUG, catalogReadFace } from "./catalog-wiki.js";
 import { CATALOG_DOC_URI } from "@lararium/mesh/lar-uris";
 import { hearRunsWhileNamed, landWaves, openWaveChannel, type RunWiki } from "./wave-shore.js";
@@ -110,12 +106,6 @@ const CURRENT_WIKI_BAG = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
  */
 export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string, need: { readonly mint: boolean }): Promise<WikiEngineSource | null> {
   if (slug === DAEMON_WIKI_SLUG) return null;
-  // THE TW5 DOCS LIBRARIES: every face reaches each, on its one read-only layer, and no write layer ever stands (`tw5-docs-library`).
-  if (isTw5Docs(slug)) {
-    const bag = tw5LibraryBag(slug);
-    const recipe = tw5LibraryRecipe(slug);
-    return { boot: deps.boot(recipe), recipe, ready: [{ slot: bag, store: await tw5DocsStore(bag) }], gate: bag };
-  }
   // THE CATALOG: one read-only layer over the entries the face's catalog holds, live, and no write layer (`catalog-wiki`).
   if (slug === CATALOG_SLUG) {
     const store = (await deps.catalog?.()) ?? null;
@@ -235,7 +225,7 @@ export function wikiEngines(
   return {
     of: async (slug, need) => {
       let engine = await pool.of(slug);
-      if (engine !== null && opts.seatOf && !isTw5Docs(slug) && slug !== CATALOG_SLUG) {
+      if (engine !== null && opts.seatOf && slug !== CATALOG_SLUG) {
         const seat = await opts.seatOf(slug);
         if (seat !== engine.seat) { await pool.drop(slug); engine = await pool.of(slug); }
       }

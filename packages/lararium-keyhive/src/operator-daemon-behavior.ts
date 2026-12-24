@@ -40,7 +40,7 @@ import {
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, recipeSlugsOf, wikiGrantOf, type PortShown, type WikiGround, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   bindShoreCustody, wikiWearsFace, startKairosBridge,
-  askedAtDoor, grantedWake, asksAVisit, bagUriOf, callReaderOfPack, readContainer, isTw5Docs, CATALOG_SLUG, type CallPack, type CallReader,
+  askedAtDoor, grantedWake, asksAVisit, bagUriOf, callReaderOfPack, readContainer, CATALOG_SLUG, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
 import { applyShares, liftCarriedShares } from "./share-apply.js";
@@ -2037,12 +2037,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const doorOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), leave: leaveOver(ctx), ...(realmLabels === undefined ? {} : { realmLabels }), directory };
       /**
        * A WIKI RUNS IN ONE ENGINE, ITS OWN ISLAND'S, and every verb asked of it here crosses to it, under the worn face or the place
-       * alone. The daemon wiki, the forge, the TW5 docs and the catalog answer in this island, and so does a visit.
+       * alone. The daemon wiki, the forge and the catalog answer in this island, and so does a visit.
        */
       const atHome = async (slug: unknown): Promise<string | null> => {
         if (daemonAuth?.wikisAtHome !== true || cross === undefined || typeof slug !== "string") return null;
         const wiki = slug.trim();
-        if (wiki === "" || wiki === "default" || AWAY_FROM_HOME.has(wiki) || isTw5Docs(wiki)) return null;
+        if (wiki === "" || wiki === "default" || AWAY_FROM_HOME.has(wiki)) return null;
         return await memeOpts.recipeOf?.(wiki) ? wiki : null;
       };
       /** Whether a wiki's own island holds the bag a call names: its slots, and its canon where neither the house nor a realm carries it. */

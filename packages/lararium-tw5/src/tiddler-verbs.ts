@@ -155,7 +155,7 @@ import { FACE_PROFILE, stageRead } from "./memory-profile.js";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { COMPACTION_WORD } from "@lararium/mesh/spirit-shrine";
 import { refuseCatalogWrite } from "./catalog-wiki.js";
-import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
+import { refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
 import type { WikiGrantAsked } from "@lararium/mesh/island-protocol";
@@ -344,7 +344,7 @@ interface Anchor {
 }
 
 const refuseUnreached = (verb: string, why: string): VerbRefusal =>
-  new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb} — ${why}; \`lares wiki status\` names the wikis this face reaches, and a hostless \`lar:///<path>\` names its daemon wiki (\`lar://<wiki>/<path>\` another).`);
+  new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb} — ${why}; \`lares wiki status\` names the wikis this face reaches, and a hostless \`lar:///<path>\` names its daemon wiki (\`lar://<wiki>/<path>\` another, \`herm:lar:///<path>\` the herm every face shares).`);
 
 /**
  * THE NAMED WIKI'S OPTIONS: where the call names a registered wiki, the options its own engine answers under, or null where
@@ -586,8 +586,7 @@ const openToAll = (opts: TiddlerVerbOptions, bag: string): boolean => bag === FL
  * A record with no stamp belongs to the engine itself (a shadow, a boot tiddler). One ask per bag per verb.
  */
 async function reachOf(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"]): Promise<(bag: string | null) => Promise<boolean>> {
-  // The TW5 docs library rests public: its bag carries no house record, so every face reads it without a cap ask.
-  const proof = isTw5DocsBag(anchor.bag) ? { ok: true as const } : await cap("read", anchor.bag);
+  const proof = await cap("read", anchor.bag);
   if (!proof.ok) throw new Error(`cap-denied: read on ${anchor.bag} required (${proof.reason ?? "no reason"})`);
   const memo = new Map<string, Promise<boolean>>([[anchor.bag, Promise.resolve(true)]]);
   return (bag) => {
