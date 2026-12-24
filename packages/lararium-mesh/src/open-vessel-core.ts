@@ -507,8 +507,9 @@ export async function mountWikiSlot(
   keel: VesselKeel,
   composite: CompositeStore,
   slot: { wikiSlug: string; wikiKey: string; wikiBagId: string; draftBagId: string },
-  /** The draft doc url for this wiki, given its canon address (its document url, or a house canon bag's floor address) — the daemon's resolver. */
-  resolveDraft: (canonAddress: string) => Promise<string>,
+  /** The draft doc url for this wiki, given its canon address (its document url, or a house canon bag's floor address) — the daemon's resolver.
+   *  Null where the herm wakes ahead of any face: its island gains the draft layer when a face stands. */
+  resolveDraft: (canonAddress: string) => Promise<string | null>,
   /** The working doc url for this wiki, given its canon address; null where the vessel wears no face (`no-face`): the faceless
    *  floor lays no working layer, so the wiki stands with no default writable and its writes refuse by name. */
   resolveWorking: (canonAddress: string) => Promise<string | null>,
@@ -518,7 +519,7 @@ export async function mountWikiSlot(
   /** `personal` where the worn face holds no writer's seat in the wiki's working layer: the host mounts the working layer it may read
    *  as a layer that takes no write (the island's `personal` slot takes the face's saves; the host composite lays none). */
   resolveWriteSlot?: (canonAddress: string) => Promise<"personal" | undefined>,
-): Promise<{ wikiHandle: DocHandle<LarDoc> | null; canonAddress: string; draftHandle: DocHandle<LarDoc> }> {
+): Promise<{ wikiHandle: DocHandle<LarDoc> | null; canonAddress: string; draftHandle: DocHandle<LarDoc> | null }> {
   const { repo, catalogHandle, waitHandle } = keel;
   // Resolve the CANON doc by its content key (bags/{slug}) — where the mint
   // writer keys it. The wiki IDENTITY (wikis/{slug}, slot.wikiKey) is a separate
@@ -542,8 +543,9 @@ export async function mountWikiSlot(
   if (wikiHandle) composite.addLayer({ bagId: slot.wikiBagId, store: new AutomergeDocStore(wikiHandle, slot.wikiBagId, wearOf(repo)), ...flags(slot.wikiBagId) });
   if (workingHandle) composite.addLayer({ bagId: workingSlot, store: new AutomergeDocStore(workingHandle, workingSlot, wearOf(repo)), ...flags(workingSlot) });
 
-  const draftHandle = await waitHandle<LarDoc>(await resolveDraft(canonAddress) as AutomergeUrl, slot.draftBagId);
-  composite.addLayer({ bagId: slot.draftBagId, store: new AutomergeDocStore(draftHandle, slot.draftBagId, wearOf(repo)), ...flags(slot.draftBagId) });
+  const draftUrl = await resolveDraft(canonAddress);
+  const draftHandle = draftUrl === null ? null : await waitHandle<LarDoc>(draftUrl as AutomergeUrl, slot.draftBagId);
+  if (draftHandle) composite.addLayer({ bagId: slot.draftBagId, store: new AutomergeDocStore(draftHandle, slot.draftBagId, wearOf(repo)), ...flags(slot.draftBagId) });
 
   const tempSlot = wikiSlotUri(slot.wikiSlug, "temp");
   composite.addLayer({ bagId: tempSlot, store: keel.tempStore(), ...flags(tempSlot) });

@@ -141,6 +141,20 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
     expect(answered.draftUrl).toBe(String(entries[daemonSlotTitle("draft", ceremony.personaGroupId)]?.tiddler?.text));
   });
 
+  test("the herm answers while its vessel stays locked and its face never stands, and takes the face's layers once the seat lands", async () => {
+    const { bind, stand, posts } = island();
+    const early = await bind("herm", true);
+    expect(early.workingUrl, "the place's own layer").toBeTruthy();
+    expect([early.personalUrl, early.draftUrl], "both belong to a face").toEqual([null, null]);
+    expect(await Promise.race([bind("garden", false).then(() => "answered" as const), hostTask()]), "a face's wiki still waits").toBe("waits");
+
+    await stand();
+    await vi.waitFor(() => expect(posts().filter((m) => m.type === "daemon:wiki-seats-moved").flatMap((m) => m.slugs ?? [])).toContain("herm"));
+    const seated = await bind("herm", true);
+    expect(seated.workingUrl, "one shared layer, before and after").toBe(early.workingUrl);
+    expect(seated.personalUrl && seated.draftUrl).toBeTruthy();
+  });
+
   test("under the floor composition, an ask answers by the floor's own word with no keyhive to wait on", async () => {
     const { ask } = island({ floor: true });
     // No verifier stands here: the floor composition names no face, so nothing waits. This island holds no floor key, so the

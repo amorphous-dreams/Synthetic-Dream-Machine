@@ -83,16 +83,14 @@ export interface VesselCoreResult<TPool extends PrimaryMountPool> {
   daemon:        VesselDaemonVm;
   /** The wiki's canon document; null where a house canon wiki stands on the floor alone (`mountWikiSlot`). */
   wikiHandle:   DocHandle<LarDoc> | null;
-  draftHandle:  DocHandle<LarDoc>;
 }
 
-/** The wiki-slot layers the wiki cap exposes (the write + draft handles). */
+/** What the wiki cap exposes to the mount. */
 export interface WikiSlotComponent {
   /** The wiki's canon document; null where a house canon wiki stands on the floor alone (`mountWikiSlot`). */
   readonly wikiHandle:  DocHandle<LarDoc> | null;
   /** The address the slot bindings key on: the canon document's url, or the bag's floor address (`floorCanonAddress`). */
   readonly canonAddress: string;
-  readonly draftHandle: DocHandle<LarDoc>;
 }
 
 /** The cap-ids that name a core cap-module in a vessel's #has-cap-stack (shared by node + browser). */
@@ -175,19 +173,15 @@ export function wikiCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<T
       const presetWiki = (slot.wikiBagId === LARES_DOC_URI ? assembly.laresHandle : slot.wikiBagId === LARARIUM_DOC_URI ? assembly.larariumHandle : null) ?? undefined;
       let slotDocs: ReturnType<typeof resolveSlotDocs> | undefined;
       const resolveSlots = (canonAddress: string) => slotDocs ??= resolveSlotDocs(daemon.resolveBinding, { wikiSlug: slot.wikiSlug, wikiUrl: canonAddress });
-      const resolveDraft = async (canonAddress: string): Promise<string> => {
-        const { draftUrl } = await resolveSlots(canonAddress);
-        if (draftUrl === null) throw new Error(`the daemon named no draft layer for ${slot.wikiSlug}`);
-        return draftUrl;
-      };
+      const resolveDraft = async (canonAddress: string): Promise<string | null> => (await resolveSlots(canonAddress)).draftUrl;
       const resolveWorking = async (canonAddress: string): Promise<string | null> =>
         (await resolveSlots(canonAddress)).workingUrl;
       const resolveWriteSlot = async (canonAddress: string): Promise<"personal" | undefined> =>
         (await resolveSlots(canonAddress)).writeSlot;
-      const { wikiHandle, canonAddress, draftHandle } = await mountWikiSlot(o.keel, assembly.composite, slot, resolveDraft, resolveWorking, presetWiki, resolveWriteSlot);
+      const { wikiHandle, canonAddress } = await mountWikiSlot(o.keel, assembly.composite, slot, resolveDraft, resolveWorking, presetWiki, resolveWriteSlot);
       emit("wiki-ready");
       emit("vessel-ready");
-      return { wikiHandle, canonAddress, draftHandle };
+      return { wikiHandle, canonAddress };
     },
   };
 }
@@ -198,7 +192,7 @@ export function wikiCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<T
  *  which the daemon island answers only once its keyhive and the face's seat stand; the island's spawn, bundle
  *  and engine need none of them. So where a slot stands, the pool spawns that body here, while the
  *  daemon still boots, and the mount cap's manifest reaches a body already loaded. */
-export function poolCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<TPool>): CapModule {
+export function poolCap<TPool extends PrimaryMountPool>(o: Pick<VesselOrchestration<TPool>, "makePool">): CapModule {
   return {
     id: CORE_CAP.pool, requires: [CORE_CAP.substrate, CORE_CAP.daemon], optional: [CORE_CAP.wikislot],
     build: async (resolve): Promise<TPool> => {
@@ -279,7 +273,7 @@ export async function composeCoreVessel<TPool extends PrimaryMountPool>(
   const assembly = vessel.get<VesselCoreAssembly>(CORE_CAP.substrate)!;
   const daemon   = vessel.get<VesselDaemonVm>(CORE_CAP.daemon)!;
   const pool     = vessel.get<TPool>(CORE_CAP.pool)!;
-  const { wikiHandle, draftHandle } = vessel.get<WikiSlotComponent>(CORE_CAP.wiki)!;
+  const { wikiHandle } = vessel.get<WikiSlotComponent>(CORE_CAP.wiki)!;
 
-  return { repo: assembly.repo, assembly, pool, daemon, wikiHandle, draftHandle };
+  return { repo: assembly.repo, assembly, pool, daemon, wikiHandle };
 }

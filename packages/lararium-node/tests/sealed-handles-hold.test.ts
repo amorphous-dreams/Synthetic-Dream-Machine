@@ -185,7 +185,7 @@ async function mountDraft(repo: Repo, draftUrl: string) {
     tempStore: () => new MemoryTiddlerStore(),
   } as never;
   const { draftHandle } = await mountWikiSlot(keel, composite, SLOT, async () => draftUrl, async () => null);
-  return { composite, draftHandle };
+  return { composite, draftHandle: draftHandle! };
 }
 
 type Doc = { tiddlers: Record<string, { tiddler: { title: string; text: string } }> };

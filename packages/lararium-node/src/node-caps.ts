@@ -6,8 +6,8 @@
  * Vessel-kinds are different STACKS, never feature-flags, and the difference runs BASE-THEN-LIFT. The
  * composed stacks each vessel actually stands, measured at a live boot:
  *
- *   BASE      substrate · daemon · meshpalace · carriage · who-face   — every vessel that carries
- *   LIFT      wikislot · wiki · pool · mount                          — added when a FACE stands
+ *   BASE      substrate · daemon · pool · meshpalace · carriage · who-face   — every vessel; its pool stands the herm wiki
+ *   LIFT      wikislot · wiki · mount                                 — added when a FACE stands
  *   CROSSROADS  read-face · bulb                                      — added when an httpServer stands
  *
  * BASE + LIFT = a Lararium. BASE + CROSSROADS = a Herm. The three groups compose by what a vessel HOLDS
@@ -25,9 +25,9 @@
  * Two node stacks ride here:
  *   - composeHerm — BASE + CROSSROADS: substrate (the oracle island + social plane), the daemon immune
  *     core, the carriage pair (a writable meshpalace FLOW-map + the puller that fills it), the read-face
- *     that serves that map, and — where a genesis stands to hand — the bulb. The Herm recipe holds a clear
- *     place-owned working layer; no sovereign user-wiki pool opens.
- *   - composeLararium — BASE + LIFT, wired by `composeCoreVessel` (wiki-slot, wiki, pool, mount); its
+ *     that serves that map, and — where a genesis stands to hand — the bulb. Its pool stands
+ *     the herm wiki, which needs no face; a wiki some face owns still waits for that face.
+ *   - composeLararium — BASE + LIFT, wired by `composeCoreVessel` (wiki-slot, wiki, mount); its
  *     opener composes the carriage pair alongside. The daemon rides BOTH — the immune core, present
  *     from founding — and its registerBags omits the user-wiki bags where no wiki stands: the decouple.
  *
@@ -47,13 +47,14 @@ import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { type PlaceSigner } from "@lararium/mesh/place-signer";
 import {
-  composeCoreVessel, substrateCap, daemonCap, CORE_CAP,
-  type DaemonCapDeps, type VesselDaemonVm,
+  composeCoreVessel, substrateCap, daemonCap, poolCap, CORE_CAP,
+  type DaemonCapDeps, type VesselDaemonVm, type VesselOrchestration,
 } from "@lararium/tw5";
 import { mountFlowMapReadFace, type FlowReadFace, type FlowGateArgs } from "./flow-read-face.js";
 import { mountBulbReadFace, type PublicCasShore } from "./bulb-read-face.js";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
 import type { BulbArtifact } from "./bulb.js";
+import type { VesselIslandPool } from "./vessel-island-pool.js";
 
 /**
  * The carriage symbols node-side callers reach through this one door — the same modules
@@ -155,6 +156,8 @@ export function bulbCap(deps: {
 export const composeLararium = composeCoreVessel;
 
 export interface HermStackDeps extends DaemonCapDeps {
+  /** The vessel's island pool: its wiring wakes the herm wiki and holds it (lar:///ha.ka.ba/memory/rulings/the-herm-wakes-without-a-key). */
+  readonly makePool:       VesselOrchestration<VesselIslandPool>["makePool"];
   readonly keel:           VesselKeel;
   readonly repo:           Repo;
   /** The Herm's own vessel key: its meshpalace map's address derives from it, so every compose finds the one map. */
@@ -192,12 +195,13 @@ export interface ComposedHerm {
   readonly vessel:   ComposedVessel;
   readonly assembly: VesselCoreAssembly;
   readonly daemon:   VesselDaemonVm;
+  readonly pool:     VesselIslandPool;
 }
 
 /**
  * composeHerm — the public wayfarer #has-cap-stack, BASE + CROSSROADS:
- * [substrate, daemon, meshpalace, carriage, read-face, (bulb), …extraCaps].
- * No sovereign user-wiki pool; the Herm recipe carries a clear place-owned working layer. The daemon stays (the immune core);
+ * [substrate, daemon, pool, meshpalace, carriage, read-face, (bulb), …extraCaps].
+ * The pool stands the herm wiki, over the clear working layer the place owns. The daemon stays (the immune core);
  * its registerBags omits the absent user-wiki bags (the decouple the daemon-without-wiki finding
  * proved). The read-face serves the meshpalace FLOW-map the carriage pair carries.
  */
@@ -205,6 +209,7 @@ export async function composeHerm(d: HermStackDeps): Promise<ComposedHerm> {
   const vessel = await composeVessel([
     substrateCap(d.keel),
     daemonCap(d),
+    poolCap(d),
     // The carriage rides UNCONDITIONALLY here, self or no self: the read-face below REQUIRES the
     // meshpalace doc it projects, so a Herm that has met nobody still stands its map and serves an empty
     // one. That is what a crossroads IS before anyone passes.
@@ -234,5 +239,6 @@ export async function composeHerm(d: HermStackDeps): Promise<ComposedHerm> {
     vessel,
     assembly: vessel.get<VesselCoreAssembly>(CAP.substrate)!,
     daemon:   vessel.get<VesselDaemonVm>(CAP.daemon)!,
+    pool:     vessel.get<VesselIslandPool>(CORE_CAP.pool)!,
   };
 }

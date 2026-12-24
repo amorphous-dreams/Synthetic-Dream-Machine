@@ -224,7 +224,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     }
     opts.resolveBinding(ctx, msg.fingerprint, msg.recipeTrace, msg.wikiSlug, { mint: msg.mint !== false })
       .then((r) => post(mkDaemonResolveBindingResult({
-        requestId: msg.requestId, ...(r.personalUrl ? { personalUrl: r.personalUrl } : {}), ...(r.draftUrl ? { draftUrl: r.draftUrl } : {}), ...(msg.mint === false ? { standing: true as const } : {}), ...(r.workingUrl ? { workingUrl: r.workingUrl } : {}),
+        requestId: msg.requestId, ...(r.personalUrl ? { personalUrl: r.personalUrl } : {}), ...(r.draftUrl ? { draftUrl: r.draftUrl } : {}), ...(msg.mint === false || !r.personalUrl || !r.draftUrl ? { standing: true as const } : {}), ...(r.workingUrl ? { workingUrl: r.workingUrl } : {}),
         // The stood working document crosses WITH its name, so the vessel holds it before the mount reads it.
         ...(r.workingUrl && r.workingDoc ? { workingDoc: r.workingDoc } : {}),
         ...(r.writeSlot ? { writeSlot: r.writeSlot } : {}),
