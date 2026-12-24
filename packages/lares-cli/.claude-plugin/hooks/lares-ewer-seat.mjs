@@ -6,6 +6,9 @@
  * holds and renders what moved. The seat keeps no cursor, so a seat that restarts hears what landed while it stood down, once.
  * A Stop counts and moves nothing. No seat standing: the asker hears nothing, and no clock decides.
  *
+ * ONE EAR PER SPIRIT AND WIKI (`eared`): the seat holds one watch there for every stream of that spirit, and a tool call asks the
+ * house only where the ear heard something move since that stream's last pour.
+ *
  * A DEAF SEAT SAYS SO: where a wiki's door refuses or no house answers, the answer carries `deaf`, the reason, and never a bare
  * zero, since a zero reads as a quiet house.
  */
@@ -36,15 +39,56 @@ const reasonOf = (why) => String(why instanceof Error ? why.message : why || "th
  * or `{ deaf }` where the house refused, which moves nothing there. Answers `{ block, pending, deaf }` across the wikis; `deaf`
  * names each reason once, or null where every wiki answered.
  */
-export async function hearOf(at, door, { event, said = "" }) {
+export async function hearOf(at, door, { event, said = "", fresh = event === "UserPromptSubmit" }) {
   const count = event === "Stop";
   const answers = await Promise.all(hearingsOf(at).map(async (h) => {
-    try { return (await door({ ...h, params: { ...h.params, "ewer-said": said }, count })) ?? { deaf: reasonOf(null) }; } catch (why) { return { deaf: reasonOf(why) }; }
+    try { return (await door({ ...h, params: { ...h.params, "ewer-said": said }, count, fresh })) ?? { deaf: reasonOf(null) }; } catch (why) { return { deaf: reasonOf(why) }; }
   }));
   const lines = [...new Set(answers.flatMap((a) => (typeof a.heard === "string" ? a.heard.split(/\n(?! {4})/) : [])))];
   const pending = answers.reduce((n, a) => n + (Number(a.pending) || 0), 0);
   const deaf = [...new Set(answers.flatMap((a) => (a.deaf === undefined ? [] : [reasonOf(a.deaf)])))].join(" · ") || null;
   return { block: count || lines.length === 0 ? null : hearBlock(at, lines), pending: count ? pending : lines.length, deaf };
+}
+
+/** The titles one ear watches in a wiki: every pin any stream of the spirit `shrine` names may hold there (`hearingsOf`), and at most more. */
+export function earFilter(shrine) {
+  const pet = shrine.slice(shrine.lastIndexOf("/") + 1);
+  return `[prefix[${shrine}/]] [prefix[${shrine}#/]] [has[msg-to]search:msg-to:literal[${shrine.slice("lar:///".length)}]] [field:msg-to[${pet}]]`;
+}
+
+/**
+ * THE SEAT'S EARS over `door`: one ear per spirit and wiki, shared by all its streams, so a dry tool call makes no house call.
+ * `listen({ recipe, filter, moved })` holds a watch and calls `moved()` once it stands and at each change; it settles when the
+ * watch goes. An ear says only that something moved: the pour alone reads words and moves marks, so an ear that hears too much
+ * costs one call and loses nothing.
+ *
+ * A stream reads dry only while its ear stands and nothing moved since a pour the house answered. Every other case asks the
+ * house: no ear yet, an ear lost, a house that refused, and a turn's start (`fresh`), since the worn face may have moved to
+ * another wiki. A count lays no marks, so it never proves a stream dry. A lost ear opens again after the next pour the house
+ * answers; one the house refused waits for the next fresh ask.
+ */
+export function eared(door, listen) {
+  const ears = new Map();
+  const open = (ear, recipe, shrine) => {
+    ear.open = true;
+    const moved = () => { ear.stands = true; ear.round += 1; ear.dry.clear(); };
+    const gone = (refused) => { ear.open = ear.stands = false; ear.refused = refused; ear.dry.clear(); };
+    listen({ recipe, filter: earFilter(shrine), moved }).then((why) => gone(why === "refused"), () => gone(true));
+  };
+  return async ({ fresh = false, ...hearing }) => {
+    const shrine = hearing.params["ewer-shrine"];
+    const at = `${hearing.recipe ?? ""} ${shrine}`;
+    const ear = ears.get(at) ?? { open: false, stands: false, refused: false, round: 0, dry: new Set() };
+    ears.set(at, ear);
+    if (!fresh && ear.stands && ear.dry.has(hearing.key)) return { heard: null, pending: 0 };
+    // The round is read before the ask: a word that lands while the house answers leaves the stream wet.
+    const round = ear.round;
+    const answer = await door(hearing);
+    if (!answer || answer.deaf !== undefined) { ear.dry.delete(hearing.key); return answer; }
+    if (!hearing.count && ear.stands && ear.round === round) ear.dry.add(hearing.key);
+    if (!ear.open && (fresh || !ear.refused)) open(ear, hearing.recipe, shrine);
+    return answer;
+  };
 }
 
 /**
