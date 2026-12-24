@@ -5,6 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
+import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -265,4 +266,29 @@ test("the wikis of one ask share one cup, and a pour that left words behind says
   assert.match(block, /hears 1 moved/);
   assert.match(block, /4 more wait: they pour at your next calls$/);
   assert.doesNotMatch(hearBlock(at, ["· one"]), /wait/);
+});
+
+test("RED: a hook that dies between the seat and its body takes no words: the next hook hears them, and one that hands them on clears them", async () => {
+  const words = ["· one"]; let marks = 0, offered = null;
+  const door = async ({ params }) => {
+    if (offered !== null && params["ewer-got"] === offered) { marks = words.length; offered = null; }
+    if (marks === words.length) return { heard: null, pending: 0 };
+    offered = "o1";
+    return { heard: words.slice(marks).join("\n"), pending: words.length - marks, offer: offered };
+  };
+  const give = receipted(door);
+  const root = mkdtempSync(join(tmpdir(), "ewer-hands-"));
+  const path = join(root, "seat.sock");
+  const seat = standSeat(path, (a, asked) => hearOf({ ...a, recipe: null }, give, asked));
+  await seat.ready;
+  try {
+    const ask = (hands) => askSeat(path, { stream: `${at.pet}@${at.address}`, event: "PostToolUse", ...(hands ? { hands: true } : {}) });
+    // A hook that took the answer and died: its line closes with no word that the body has it.
+    await new Promise((resolve) => { const sock = createConnection(path); sock.on("data", () => { sock.destroy(); resolve(); }); sock.write(`${JSON.stringify({ stream: `${at.pet}@${at.address}`, event: "PostToolUse", hands: true })}\n`); });
+    const next = await ask(true);
+    assert.match(next.block, /· one/, "the words pour again");
+    await next.handed();
+    assert.equal((await ask(false)).block, null, "handed on, they rest");
+    assert.equal(marks, 1);
+  } finally { seat.close(); rmSync(root, { recursive: true, force: true }); }
 });
