@@ -27,6 +27,8 @@ export interface Miss {
   readonly kind: "nothing-here" | "beneath-only";
   readonly beneath?: { readonly count: number; readonly names: readonly string[] };
   readonly near?: readonly string[];
+  /** The herm gave no answer, so its canon may still hold the address. */
+  readonly hermSilent?: true;
   /** The miss said to a person, spelled once for every surface. */
   readonly words?: string;
 }
@@ -36,11 +38,12 @@ const SAID = 8;
 
 /** A miss in words, at the address its reader spoke. */
 export function missWords(address: string, miss: Omit<Miss, "kind"> = {}): string {
-  const { beneath, near } = miss;
+  const { beneath, near, hermSilent } = miss;
   const names = beneath === undefined ? [] : [...beneath.names.slice(0, SAID), ...(beneath.count > SAID ? ["…"] : [])];
   return [`no meme/tiddler at ${address} in this copy`,
     ...(beneath === undefined ? [] : [`${beneath.count} ${beneath.count === 1 ? "meme/tiddler" : "memes/tiddlers"} beneath: ${names.join(" · ")}`]),
-    ...(near === undefined ? [] : [`near it: ${near.join(" · ")}`])].join("; ");
+    ...(near === undefined ? [] : [`near it: ${near.join(" · ")}`]),
+    ...(hermSilent ? ["the herm gave no answer, and its canon may hold this"] : [])].join("; ");
 }
 
 /** The miss an answer carries, as the vessel says it, or the bare words where it carries none. */
