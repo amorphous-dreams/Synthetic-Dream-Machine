@@ -40,10 +40,10 @@ const reasonOf = (why) => String(why instanceof Error ? why.message : why || "th
  * or `{ unpoured }` where the house refused, which moves nothing there. Answers `{ block, pending, unpoured }` across the wikis; `unpoured`
  * names each reason once, or null where every wiki answered.
  */
-export async function hearOf(at, door, { event, said = "", fresh = event === "UserPromptSubmit" }) {
+export async function hearOf(at, door, { event, said = "", fresh = event === "UserPromptSubmit", took }) {
   const count = event === "Stop";
   const answers = await Promise.all(hearingsOf(at).map(async (h) => {
-    try { return (await door({ ...h, params: { ...h.params, "ewer-said": said }, count, fresh })) ?? { unpoured: reasonOf(null) }; } catch (why) { return { unpoured: reasonOf(why) }; }
+    try { return (await door({ ...h, params: { ...h.params, "ewer-said": said }, count, fresh, took })) ?? { unpoured: reasonOf(null) }; } catch (why) { return { unpoured: reasonOf(why) }; }
   }));
   const linesOf = (a) => (typeof a.heard === "string" ? a.heard.split(/\n(?! {4})/) : []);
   const lines = [...new Set(answers.flatMap(linesOf))];
@@ -57,6 +57,9 @@ export async function hearOf(at, door, { event, said = "", fresh = event === "Us
  * EACH ASK NAMES THE POUR IT LAST RECEIVED (`ewer-got`), per stream and wiki, over `door`: the marks move by a receipt, never by the
  * giving. One stream's asks to a wiki go one at a time, so two calls side by side never take the same words twice. An answer that
  * goes astray leaves the seat naming an offer the wiki does not hold, so its words pour again.
+ *
+ * THE BODY GIVES THE RECEIPT: `took` resolves true once the asker has handed the words on, false once it went without. The seat names
+ * an offer only after a true, and the stream's next ask waits on that answer. A hearing with no `took` counts as handed on at once.
  */
 export function receipted(door) {
   const got = new Map();
@@ -64,12 +67,13 @@ export function receipted(door) {
   return (hearing) => {
     const ask = async () => {
       const answer = await door({ ...hearing, params: { ...hearing.params, "ewer-got": got.get(hearing.key) ?? "" } });
-      if (answer && answer.unpoured === undefined && !hearing.count) got.set(hearing.key, answer.offer ?? "");
-      return answer;
+      const pours = answer && answer.unpoured === undefined && !hearing.count;
+      const receipt = async () => { if (pours && (answer.offer === undefined || (await (hearing.took ?? true)))) got.set(hearing.key, answer.offer ?? ""); };
+      return { answer, receipt: receipt() };
     };
     const turn = (turns.get(hearing.key) ?? Promise.resolve()).then(ask, ask);
-    turns.set(hearing.key, turn);
-    return turn;
+    turns.set(hearing.key, turn.then(({ receipt }) => receipt));
+    return turn.then(({ answer }) => answer);
   };
 }
 
@@ -129,16 +133,21 @@ export function hearing(door) {
   };
 }
 
-/** Ask the seat at `path`: its answer `{ block, pending }`, or null where no seat answers. */
+/**
+ * Ask the seat at `path`: its answer `{ block, pending, unpoured }`, or null where no seat answers. An ask that `hands` keeps the line
+ * open past the answer, which then carries `handed()`: call it once the words reached the body. A hook that dies first drops the
+ * line, and the seat reads that as words nobody took.
+ */
 export function askSeat(path, ask) {
   return new Promise((resolve) => {
     let raw = "";
     const sock = createConnection(path);
+    const read = () => { try { resolve({ ...JSON.parse(raw), ...(ask.hands ? { handed: () => new Promise((done) => sock.end("handed\n", done)) } : {}) }); } catch { resolve(null); } };
     sock.setEncoding("utf8");
-    sock.on("data", (chunk) => { raw += chunk; });
+    sock.on("data", (chunk) => { raw += chunk; if (ask.hands && raw.includes("\n")) read(); });
     sock.on("error", () => resolve(null));
-    sock.on("end", () => { try { resolve(JSON.parse(raw)); } catch { resolve(null); } });
-    sock.end(`${JSON.stringify(ask)}\n`);
+    sock.on("end", read);
+    if (ask.hands) sock.write(`${JSON.stringify(ask)}\n`); else sock.end(`${JSON.stringify(ask)}\n`);
   });
 }
 
@@ -166,20 +175,28 @@ export function standSeat(path, hear) {
   // The asker half-closes its side once its ask is sent; the seat keeps its own side open until the door has answered
   // (a hearing awaits the house, seconds at times), so the answer reaches the hook rather than an empty close.
   const server = createServer({ allowHalfOpen: true }, (sock) => {
-    let raw = "";
+    let raw = "", asking = false;
+    // The line's own end answers for the body: its word that it handed the words on, or a line that closed without it.
+    const took = new Promise((resolve) => {
+      sock.on("close", () => resolve(false));
+      sock.on("end", () => resolve(raw.endsWith("\nhanded\n")));
+    });
     sock.setEncoding("utf8");
     sock.on("error", () => {});
     sock.on("data", async (chunk) => {
       raw += chunk;
       const nl = raw.indexOf("\n");
-      if (nl < 0) return;
+      if (nl < 0 || asking) return;
+      asking = true;
+      let hands = false;
       let answer = { block: null, pending: 0, unpoured: null };
       try {
         const asked = JSON.parse(raw.slice(0, nl));
         const at = summonedOf({ LARES_SUMMONED: asked.stream });
-        if (at !== null) answer = await hear(at, asked);
+        hands = asked.hands === true;
+        if (at !== null) answer = await hear(at, { ...asked, took: hands ? took : undefined });
       } catch { /* a garbled ask hears nothing */ }
-      sock.end(JSON.stringify(answer));
+      if (hands) { sock.write(`${JSON.stringify(answer)}\n`); void took.then(() => sock.end()); } else sock.end(JSON.stringify(answer));
     });
   });
   let open = true;
