@@ -160,13 +160,23 @@ export function writePreparedArrival(root: string, prepared: PreparedArrival): v
   const dir = rootOf("preparedArrivalRoot", root);
   if (!CID.test(prepared.receipt.sha256) || sha256Hex(prepared.indexBytes) !== prepared.receipt.sha256) fail("prepared arrival does not match its receipt");
   const pair = join(dir, prepared.receipt.sha256);
+  const pointer = join(dir, PREPARED_POINTER);
+  // THE SAME PAGE AGAIN: the pointer already names a pair that reads whole with these bytes, so nothing gets written. A live
+  // pair never gets rewritten in place, where a crash mid-write would tear the pair the pointer serves.
+  if (existsSync(pointer) && readFileSync(pointer, "utf8").trim() === prepared.receipt.sha256) {
+    try { if (JSON.stringify(readPreparedPair(pair).receipt) === JSON.stringify(prepared.receipt)) return; }
+    catch { /* a torn live pair heals below, through a fresh folder and the pointer */ }
+    // A live pair that does not read whole (or carries another receipt): the pointer steps off it first, then the pair lands anew.
+    rmSync(pointer, { force: true });
+    rmSync(pair, { recursive: true, force: true });
+  }
   mkdirSync(pair, { recursive: true });
   writeFileSync(join(pair, PREPARED_INDEX), prepared.indexBytes);
   writeFileSync(join(pair, PREPARED_RECEIPT), JSON.stringify(prepared.receipt, null, 2) + "\n");
   readPreparedPair(pair);
   const temp = join(dir, `.${PREPARED_POINTER}.${process.pid}.tmp`);
   writeFileSync(temp, prepared.receipt.sha256 + "\n");
-  renameSync(temp, join(dir, PREPARED_POINTER));
+  renameSync(temp, pointer);
   // Older pairs leave once the pointer moved; one that stays behind harms nothing.
   try {
     for (const name of readdirSync(dir)) if (name !== prepared.receipt.sha256 && CID.test(name)) rmSync(join(dir, name), { recursive: true, force: true });
