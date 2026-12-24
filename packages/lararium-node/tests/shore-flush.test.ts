@@ -38,7 +38,8 @@ const RETRIES = "lar:///ha.ka.ba/probe/flush-retries";
 const FAILS = "lar:///ha.ka.ba/probe/flush-throws";
 const HANGS = "lar:///ha.ka.ba/probe/flush-waits";
 
-function stand(uris: string[], fileOf: (uri: string) => Promise<{ ext: string; body: string; encoding: "utf8" }>): LarDiskProjector {
+function stand(uris: string[], fileOf: (uri: string) => Promise<{ ext: string; body: string; encoding: "utf8" }>,
+  hear: (listener: (changes: Record<string, unknown>) => void) => void = () => {}): LarDiskProjector {
   if (root) roots.push(root);
   root = mkdtempSync(join(tmpdir(), "lar-shore-flush-"));
   const projector = new LarDiskProjector({
@@ -49,7 +50,7 @@ function stand(uris: string[], fileOf: (uri: string) => Promise<{ ext: string; b
   const engine = { $tw: { wiki: {
     getTiddler: (title: string) => (uris.includes(title) ? { fields: { title, "$origin-bag": BAG } } : undefined),
     allTitles: () => uris,
-    addEventListener: () => {}, removeEventListener: () => {},
+    addEventListener: (_type: string, listener: (changes: Record<string, unknown>) => void) => hear(listener), removeEventListener: () => {},
   } } } as unknown as TW5Engine;
   projector.start(engine);
   return projector;
@@ -99,6 +100,19 @@ describe("the shore's flush", () => {
     expect(owed.unwritten).toEqual([{ state: "pending", uri: HANGS, bagId: BAG, why: expect.stringMatching(/^the caller ended the wait before the queue drained; the file still stands owed$/) }]);
     release();
     await projector.idle();
+    await projector.stop();
+  });
+
+  test("S1d — a stop writes what this life changed and leaves the start's own looks for the next start", async () => {
+    const looks = Array.from({ length: 40 }, (_, i) => `${LANDS}-look-${i}`), uris = [...looks, LANDS];
+    const looked: string[] = [];
+    let hear: (changes: Record<string, unknown>) => void = () => {};
+    const projector = stand(uris, async (uri) => { looked.push(uri); return renders(uri); }, (listener) => { hear = listener; });
+    hear({ [LANDS]: { modified: true } });
+    const flushed = await answerShore(projector, { op: "flush", leaving: true });
+    expect(flushed).toMatchObject({ ok: true, drained: true, unwrittenCount: 0 });
+    expect(looked).toContain(LANDS);
+    expect(looked.length).toBeLessThan(5);
     await projector.stop();
   });
 
