@@ -24,9 +24,9 @@
  */
 
 import { queryReceipt, cancelRequest, UdsUnreachable, type ReceiptAnswer } from "../local-connector.js";
-import { emit, exitFor } from "../render.js";
+import { emit, exitFor, refusalCode } from "../render.js";
 import { burnRequest } from "../outbox.js";
-import { refusalCode, refusalHint } from "../verb-call.js";
+import { refusalHint } from "../verb-call.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 function printReceiptUsage(verb: "receipt" | "cancel"): void {

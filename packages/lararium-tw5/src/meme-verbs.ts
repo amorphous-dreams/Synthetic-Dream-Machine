@@ -334,7 +334,8 @@ export async function refuseUnstackedLayer(opts: Pick<MemeVerbOptions, "composit
   const slug = target.recipe === "default" ? DAEMON_WIKI_SLUG : target.recipe;
   if (opts.composite.storeForBag(bag)) return;
   const rec = await opts.recipeOf?.(slug);
-  const stack = rec ? expandRecipe(recipeFromRecord(rec, slug)) : [];
+  // The daemon wiki rests no recipe page: its stack stands mounted here.
+  const stack = rec ? expandRecipe(recipeFromRecord(rec, slug)) : slug === DAEMON_WIKI_SLUG ? opts.composite.layerIds : [];
   if (stack.includes(bag)) return;
   const others = ((await opts.recipesStacking?.(bag)) ?? []).filter((s) => s !== slug);
   const named = others.length > 0 ? `the wikis whose recipes stack it: ${others.map((s) => `lar://${s}/`).join(" · ")}` : "no wiki's recipe stacks it that this face reads";

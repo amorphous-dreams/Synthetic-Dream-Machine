@@ -47,7 +47,7 @@ export interface SubmitResult {
    * refusal came from the door's own arbitration (abandoned, a changed-input reuse) or a handler's
    * named refusal, never from the verb's own handler faulting. An older CLI
    * build that never reads this field still reads the unchanged `errorMessage` prose; this is
-   * the machine-readable twin `verb-call.ts`'s `refusalCode` keys exit codes from.
+   * the machine-readable twin `render.ts`'s `refusalCode` keys exit codes from.
    */
   readonly refusal?: { readonly reason: string };
   /**

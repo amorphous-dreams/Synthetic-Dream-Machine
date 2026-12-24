@@ -44,6 +44,10 @@ describe.skipIf(wikiSkip)(`a get${skipNote}`, () => {
     ] as const) await expect(r.get(ask), JSON.stringify(ask)).rejects.toMatchObject({ reason });
   });
 
+  test("a layer the daemon wiki lacks refuses naming the layers it stacks", async () => {
+    await expect(r.get({ title: "Card", bag: "elsewhere" })).rejects.toMatchObject({ message: expect.stringContaining(`This wiki stacks: ${r.opts.composite.layerIds.join(" · ")}.`) });
+  });
+
   test("a miss says nothing stands and names the full title a short one meant, on every door", async () => {
     const full = "lar:///ha.ka.ba/memory/road/crest", short = "todo:road/crest";
     r.wiki.addTiddler({ title: full, text: "full" });

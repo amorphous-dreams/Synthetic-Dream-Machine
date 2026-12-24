@@ -70,6 +70,8 @@ export const EXIT_FOR: Readonly<Record<string, number>> = {
   conflict:            4,
   "verb-error":        4,
   "cap-denied":        5,
+  // The cap-denied family (5): the face stands shut, and a hand opens it.
+  "face-not-open":     5,
   // NEITHER "nothing answered" (3) NOR "the work faulted" (4) — the socket connected, the daemon took
   // the verb, and the socket went before its answer came back; the act may have run. Its own rank keeps
   // a caller from reading a running act as a failure (4's). `outcome-unknown` is raised from
@@ -127,6 +129,20 @@ export const EXIT_FOR: Readonly<Record<string, number>> = {
 /** The process exit code for an error class (unknown → 1, generic failure). */
 export function exitFor(code: string): number {
   return EXIT_FOR[code] ?? 1;
+}
+
+/**
+ * Map a channel's own ADDITIVE refusal `reason` (`uds-channel`'s `fail(msg, reason)`)
+ * to this CLI's error-code vocabulary, told apart by the reason's own NAME, never by sniffing
+ * `errorMessage` prose (the pattern M3/M3′ already closed for every other refusal class here).
+ *
+ * `EXIT_FOR` holds every code and its exit, so a reason that stands there keeps its own name. Two reasons speak another name
+ * at the terminal; any other falls to `verb-error`, its words whole in the message.
+ */
+export function refusalCode(reason: string): string {
+  if (reason === "abandoned") return "request-abandoned";
+  if (reason === "request-id-reused-with-changed-input") return "request-id-reused";
+  return Object.hasOwn(EXIT_FOR, reason) ? reason : "verb-error";
 }
 
 /**
