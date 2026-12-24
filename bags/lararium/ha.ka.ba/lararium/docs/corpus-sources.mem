@@ -49,7 +49,7 @@ The loader discovers carrier files by walking the corpus path at hydration time.
 It produces `LarTiddlerRecord[]` via the projection codec — one record per tiddler.
 Carrier text does not travel to Automerge directly.
 
-The quine-corpus (`lares`) differs: it also defines the infrastructure the machinery reads.
+The quine-corpus (`lararium`) differs: it also defines the infrastructure the machinery reads.
 It hydrates before all other corpora. All other corpora treat it as read-only at runtime.
 
 <<~/ahu>>
@@ -69,7 +69,7 @@ never a blank ghost standing in for content that has not arrived.
 # ''The loader is ONE body for both vessels.'' `loadCatalogCorpora` adds each entry as a read-only layer
 on the composite; node and browser differ only in an injected local-mint factory and a provenance string.
 
-''The `lares` corpus differs'': it defines the infrastructure the machinery itself reads, so it hydrates
+''The `lararium` corpus differs'': it defines the infrastructure the machinery itself reads, so it hydrates
 before the others, which treat it as read-only at runtime.
 
 ''Carrier text never travels to Automerge directly.'' The loader walks a corpus's carriers at hydration
@@ -83,8 +83,7 @@ and produces `LarTiddlerRecord[]` through the projection codec — one record pe
 
 ```
 system bag    ← invariant TW5 boot corpus (read-only)
-lararium bag  ← engine self-doc memes for the TypeScript packages
-lares bag     ← infrastructure-as-myth; the QUINE corpus, read at runtime by the machinery itself
+lararium bag  ← house canon: the engine's self-doc memes, and infrastructure-as-myth, the QUINE corpus the machinery reads at runtime
 elyncia bag   ← setting content
 sdm bag       ← SDM core rules
 crossroads    ← the announce plane
@@ -107,6 +106,6 @@ A setting-only table composes: lares + elyncia + room.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OHhjp1rSPjosLaRd3hz5GORRU8IWjL9ET3hdhxG4MCI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;djTfMxZyEGmxZzcDtcbSxqE54Mh_K9WGzE9RN_iBeEw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

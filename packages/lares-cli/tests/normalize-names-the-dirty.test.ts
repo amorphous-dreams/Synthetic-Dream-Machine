@@ -27,7 +27,7 @@ const REPO = path.resolve(new URL("../../..", import.meta.url).pathname);
 const BIN = path.join(REPO, "packages/lares-cli/dist/src/bin/lares.js");
 /** The suite names its own scratch house root: the child never reads the runner's. */
 const HOUSE = mkdtempSync(path.join(tmpdir(), "lar-suite-root-"));
-const SOURCE = path.join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/prism.mem");
+const SOURCE = path.join(REPO, "bags/lararium/ha.ka.ba/lares/api/pono/prism.mem");
 
 const skip = !existsSync(BIN) || !existsSync(SOURCE);
 const note = skip ? " [SKIPPED: no built binary — run: pnpm --filter @lares/cli build]" : "";
@@ -41,9 +41,9 @@ describe.skipIf(skip)(`normalize names the dirty it did not stamp${note}`, () =>
     // A REAL GIT TREE. The guard asks git which carriers stand dirty, so a bare tmpdir would answer
     // "none" and the law would pass over a door that never looked.
     tree = mkdtempSync(path.join(tmpdir(), "lares-normalize-guard-"));
-    mkdirSync(path.join(tree, "bags/lares/x"), { recursive: true });
-    named   = path.join(tree, "bags/lares/x/named.mem");
-    unnamed = path.join(tree, "bags/lares/x/unnamed.mem");
+    mkdirSync(path.join(tree, "bags/lararium/x"), { recursive: true });
+    named   = path.join(tree, "bags/lararium/x/named.mem");
+    unnamed = path.join(tree, "bags/lararium/x/unnamed.mem");
     copyFileSync(SOURCE, named);
     copyFileSync(SOURCE, unnamed);
     const git = (...a: string[]) => execFileSync("git", a, { cwd: tree, encoding: "utf8", env: { ...process.env, LAR_ROOT: HOUSE } });

@@ -8,7 +8,7 @@
  *   2. no module hand-rolls help text: the refusal path draws from the pack, the one home.
  *
  * The help module stays PURE DATA: no `node:fs`, so any vessel that can hold the module can read the door. A carrier reads
- * whole through the one read door (`lares get title=lar://lares/<carrier> aperture=arc`), never a file read.
+ * whole through the one read door (`lares get title=herm:lar:///<carrier> aperture=arc`), never a file read.
  */
 import { describe, test, expect, vi, afterEach } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";

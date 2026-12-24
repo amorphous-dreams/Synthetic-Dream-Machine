@@ -27,7 +27,7 @@ import { deterministicDocUrl } from "../src/deterministic-doc.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { storedLarRecord } from "../src/stored-record.js";
 import { shareConfigOf, type FederationGate, type NexusMembership } from "../src/federation-gate.js";
-import { LARES_DOC_URI } from "../src/lar-uris.js";
+import { LARARIUM_DOC_URI } from "../src/lar-uris.js";
 
 const realm = "b".repeat(64);
 const realmUrl = deterministicDocUrl("kahu-reach-realm");
@@ -74,7 +74,7 @@ async function syncedWrite(members: NexusMembership, hands: readonly string[], p
   const canon = hearth.create<LarDoc>(emptyLarDoc());
   canon.change((d) => { d.tiddlers["$:/canon/standing"] = storedLarRecord("$:/canon/standing", { text: "the steward's" }, "kahu"); });
   kahu.set(String(canon.documentId), "kahu-canon");
-  await gate.refold(await realmWith([{ bagUri: LARES_DOC_URI, docUrl: canon.url, seed: stewardSeed }]), realm);
+  await gate.refold(await realmWith([{ bagUri: LARARIUM_DOC_URI, docUrl: canon.url, seed: stewardSeed }]), realm);
   const { port1, port2 } = new MessageChannel();
   hearth.networkSubsystem.addNetworkAdapter(new MessageChannelNetworkAdapter(port1));
   const other = new Repo({ network: [new MessageChannelNetworkAdapter(port2)], peerId: peerName as PeerId });
@@ -106,7 +106,7 @@ describe("the one guard: the Kahu canon crosses only to Kahu hands", () => {
   test("RED 2 — the member, whom the Nexus lane opens, draws denial on the canon", async () => {
     const canonUrl = deterministicDocUrl("kahu-lares-doc");
     const gate = new RealmBagGate(base, membership("member"), realmUrl);
-    await gate.refold(await realmWith([{ bagUri: LARES_DOC_URI, docUrl: canonUrl, seed: stewardSeed }]), realm);
+    await gate.refold(await realmWith([{ bagUri: LARARIUM_DOC_URI, docUrl: canonUrl, seed: stewardSeed }]), realm);
     expect(await gate.mayFederate(id(canonUrl) as DocumentId, "member" as PeerId), "the Nexus lane alone opens it").toBe(true);
     const verdict = composed(guardOver(() => new Map([[id(canonUrl), "kahu-canon"]]), ["steward-leaf"]), gate);
     expect(await verdict.mayFederate(id(canonUrl) as DocumentId, "member" as PeerId)).toBe(false);
@@ -116,7 +116,7 @@ describe("the one guard: the Kahu canon crosses only to Kahu hands", () => {
     const canonUrl = deterministicDocUrl("kahu-lares-doc-3");
     const gate = new RealmBagGate(base, membership("member"), realmUrl);
     await gate.refold(await realmWith([
-      { bagUri: LARES_DOC_URI, docUrl: canonUrl, seed: stewardSeed },
+      { bagUri: LARARIUM_DOC_URI, docUrl: canonUrl, seed: stewardSeed },
       { bagUri: "lar:///ha.ka.ba/bags/forged", docUrl: canonUrl, seed: forgerSeed },
     ]), realm);
     const verdict = composed(guardOver(() => new Map([[id(canonUrl), "kahu-canon"]]), []), gate);
@@ -149,7 +149,7 @@ describe("the one guard: the Kahu canon crosses only to Kahu hands", () => {
   test("CONTROL 3 — a self-signed registration naming an ordinary book under @lares classes nothing", async () => {
     const bookUrl = deterministicDocUrl("ordinary-book-c3");
     const gate = new RealmBagGate(base, membership("member"), realmUrl);
-    await gate.refold(await realmWith([{ bagUri: LARES_DOC_URI, docUrl: bookUrl, seed: forgerSeed }]), realm);
+    await gate.refold(await realmWith([{ bagUri: LARARIUM_DOC_URI, docUrl: bookUrl, seed: forgerSeed }]), realm);
     const verdict = composed(guardOver(() => new Map([[id(deterministicDocUrl("the-canon")), "kahu-canon"]]), []), gate);
     expect(await verdict.mayFederate(id(bookUrl) as DocumentId, "member" as PeerId)).toBe(true);
   });

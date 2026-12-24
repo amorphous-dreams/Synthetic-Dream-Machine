@@ -2,7 +2,7 @@
  * stock-tab-baseline — the browser-side numbers D0 owes beside `measure:frames`: a STOCK TiddlyWiki tab.
  *
  * Renders a stock single-file wiki from the TW5 fork (`tiddlywiki.js`, `editions/empty`, `--render $:/core/save/all`)
- * holding the house's carriers under `bags/lares` as the reference corpus (each `.mem` loads as one tiddler of type
+ * holding the house's carriers under `bags/lararium` as the reference corpus (each `.mem` loads as one tiddler of type
  * `text/memetic-wikitext+tiddlywiki`, titled by its toml meta `title`, read the way `frame-baseline.ts` reads them),
  * with `$:/config/Performance/Instrumentation` = `yes` baked in and a `$:/StoryList` naming the first twelve
  * non-system titles sorted. Stock startup replaces `$:/StoryList` from `$:/DefaultTiddlers`, so the baked
@@ -27,7 +27,7 @@ import { chromium } from "playwright";
 
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..", "..");
 const TW5 = path.join(REPO, "TiddlyWiki5");
-const CORPUS = path.join(REPO, "bags", "lares");
+const CORPUS = path.join(REPO, "bags", "lararium");
 const EDITS = Number(process.argv[2] ?? 100);
 const REPORTS = ["mainRender", "mainRefresh", "styleRefresh", "throttledRefresh"] as const;
 const MEM_TYPE = "text/memetic-wikitext+tiddlywiki";

@@ -25,7 +25,7 @@ const lit = (presenter: string): boolean => presenter === LIT;
 describe("the household edit cap stands in the verifier (work/edit-not-publish)", () => {
   test("RED: a lit face's admin on house canon clears as the household edit cap, past an inner verifier that grants none", async () => {
     const gate = withKahuReach(inner, await strangerHand("joined-without-admission"), { householdFace: lit });
-    for (const bag of [BAG_IDS.lares, BAG_IDS.lararium]) {
+    for (const bag of [BAG_IDS.lararium]) {
       expect(await gate.verify({ presenter: LIT, bagUrl: bag, access: "admin" })).toEqual({ ok: true, reason: "household-edit" });
     }
   });
@@ -35,12 +35,12 @@ describe("the household edit cap stands in the verifier (work/edit-not-publish)"
   // met the inner verifier's `bag not registered` while its edit already cleared. Every face this vessel lit reads house canon as the
   // household realm (road (a)); another human's face reads a contract-tier canon only by its contract's read grant (road (b)).
   const REFEREE = bagUri("elyncia-referee");
-  beforeAll(() => { seatHouseCanon(["lares", "lararium", "elyncia-referee"]); });
+  beforeAll(() => { seatHouseCanon(["lararium", "elyncia-referee"]); });
   afterAll(() => { seatHouseCanon([]); });
 
   test("RED: a lit face reads every house canon bag, contract-tier included, as the household realm past an inner verifier that never registered it", async () => {
     const gate = withKahuReach(inner, await strangerHand("joined-without-admission"), { householdFace: lit });
-    for (const bag of [REFEREE, BAG_IDS.lares, BAG_IDS.lararium]) {
+    for (const bag of [REFEREE, BAG_IDS.lararium]) {
       expect(await gate.verify({ presenter: LIT, bagUrl: bag, access: "read" })).toEqual({ ok: true, reason: "household-read" });
     }
   });
@@ -55,21 +55,21 @@ describe("the household edit cap stands in the verifier (work/edit-not-publish)"
 
   test("CONTROL: a presenter never lit reads house canon only by the inner verifier's grant; a read asks no Kahu predicate", async () => {
     const gate = withKahuReach(inner, undefined, { householdFace: lit });
-    expect(await gate.verify({ presenter: "did:key:far", bagUrl: BAG_IDS.lares, access: "read" })).toMatchObject({ ok: false, reason: expect.stringContaining("inner") });
+    expect(await gate.verify({ presenter: "did:key:far", bagUrl: BAG_IDS.lararium, access: "read" })).toMatchObject({ ok: false, reason: expect.stringContaining("inner") });
     expect(await gate.verify({ presenter: LIT, bagUrl: bagUri("garden"), access: "read" })).toMatchObject({ ok: false, reason: expect.stringContaining("inner") });
   });
 
   test("RED: the act-named ask clears an edit act for a lit face and refuses a shape act by kahu-reach", async () => {
     const gate = withKahuReach(inner, await strangerHand("joined-without-admission"), { householdFace: lit });
-    await expect(gate.kahuReach!(BAG_IDS.lares, "INGEST", LIT)).resolves.toBeUndefined();
-    await expect(gate.kahuReach!(BAG_IDS.lares, "MOVE", LIT)).resolves.toBeUndefined();
-    await expect(gate.kahuReach!(BAG_IDS.lares, "DROP", LIT)).rejects.toMatchObject({ reason: "kahu-reach" });
+    await expect(gate.kahuReach!(BAG_IDS.lararium, "INGEST", LIT)).resolves.toBeUndefined();
+    await expect(gate.kahuReach!(BAG_IDS.lararium, "MOVE", LIT)).resolves.toBeUndefined();
+    await expect(gate.kahuReach!(BAG_IDS.lararium, "DROP", LIT)).rejects.toMatchObject({ reason: "kahu-reach" });
   });
 
   test("CONTROL: a presenter never lit meets the Kahu predicate; a user bag reaches the inner verifier", async () => {
     const gate = withKahuReach(inner, await strangerHand("joined-without-admission"), { householdFace: lit });
-    expect(await gate.verify({ presenter: "did:key:far", bagUrl: BAG_IDS.lares, access: "admin" })).toMatchObject({ ok: false, reason: expect.stringContaining("kahu-reach") });
-    await expect(gate.kahuReach!(BAG_IDS.lares, "INGEST", "did:key:far")).rejects.toMatchObject({ reason: "kahu-reach" });
+    expect(await gate.verify({ presenter: "did:key:far", bagUrl: BAG_IDS.lararium, access: "admin" })).toMatchObject({ ok: false, reason: expect.stringContaining("kahu-reach") });
+    await expect(gate.kahuReach!(BAG_IDS.lararium, "INGEST", "did:key:far")).rejects.toMatchObject({ reason: "kahu-reach" });
     expect(await gate.verify({ presenter: LIT, bagUrl: bagUri("garden"), access: "admin" })).toMatchObject({ ok: false, reason: expect.stringContaining("inner") });
   });
 });

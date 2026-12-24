@@ -2,7 +2,7 @@
 /**
  * hearths-gate — refuse a commit that reaches into ANOTHER hearth's ground.
  *
- * One tree, several sessions. `bags/lares/ha.ka.ba/lares/docs/pono/hearths.mem#/holds` names, per hearth,
+ * One tree, several sessions. `bags/lararium/ha.ka.ba/lares/docs/pono/hearths.mem#/holds` names, per hearth,
  * the repo-relative globs that hearth holds, keyed by the `Claude-Session:` trailer its commits carry. This
  * gate reads the ledger, reads the trailer off the commit message git is about to write, and refuses when
  * the staged paths cross into a hold the committing hearth does not own — printing the entry so the hand
@@ -36,7 +36,7 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
-const LEDGER = "bags/lares/ha.ka.ba/lares/docs/pono/hearths.mem";
+const LEDGER = "bags/lararium/ha.ka.ba/lares/docs/pono/hearths.mem";
 
 /** Every `[[hold]]` entry the `holds` fence names, whole or torn. Deliberately narrow: `[[hold]]` tables of
  *  scalar strings plus one `globs` array; a key in any other shape reads as absent from its entry. */

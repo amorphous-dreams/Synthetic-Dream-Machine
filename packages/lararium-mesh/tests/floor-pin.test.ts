@@ -48,7 +48,7 @@ function floor(tag: string) {
   const cas = new Map<string, Uint8Array>();
   cas.set(OFFERING.cid, OFFERING.bytes); cas.set(OFFERING.offering.blobs[0]!.sha256, PLUGIN_BYTES);
   const cut = restFloor(cas, { engine: "e".repeat(64), plugins: OFFERING.cid, bags: {
-    lares: { [`lar:///t/${tag}/lares`]: entry(`lar:///t/${tag}/lares`, `lares ${tag}`) },
+    ledger: { [`lar:///t/${tag}/ledger`]: entry(`lar:///t/${tag}/ledger`, `lares ${tag}`) },
     lararium: { [`lar:///t/${tag}/lararium`]: entry(`lar:///t/${tag}/lararium`, `lararium ${tag}`) },
   } });
   return { cas, manifestBytes: cut.manifestBytes, manifestCid: cut.manifestCid };

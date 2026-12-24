@@ -1,5 +1,5 @@
 /**
- * kahu-realm — where the live `lares` and `lararium` documents REST: as realm bags of the hearth's own realm, kept
+ * kahu-realm — where the live `lararium` document RESTS: beside the other house canon, as realm bags of the hearth's own realm, kept
  * by the Kahu cabal, and held by no vessel outside it.
  *
  * The ruling (`lar:///ha.ka.ba/lares/docs/stable-founding-road` #/rulings, one owner per registry): the Kahu realm holds
@@ -23,7 +23,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-slices
  */
 import { interpretAsDocumentId, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
-import { LARARIUM_DOC_URI, LARES_DOC_URI } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { deterministicDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { kahuCabalStanding, kahuCabalActsFromBoard } from "@lararium/mesh/kahu-cabal-admission";
@@ -88,16 +88,16 @@ export function kahuRealmHandleIndex(): number { return 0; }
 
 /**
  * The live documents a vessel holds, by bag; a field stays absent where this vessel holds none. `bags` names every house
- * canon document that stands (the system canon among them); `lares` and `lararium` name the two the keel mounts by name.
+ * canon document that stands (the system canon among them); `lararium` names the one the keel mounts by name.
  */
-export interface KahuCanonDocs { readonly lares?: AutomergeUrl; readonly lararium?: AutomergeUrl; readonly bags?: Readonly<Record<string, AutomergeUrl>> }
+export interface KahuCanonDocs { readonly lararium?: AutomergeUrl; readonly bags?: Readonly<Record<string, AutomergeUrl>> }
 
 /** The canon docs a standing map names: every bag, and the system canon by name. */
 function canonDocsOf(standing: ReadonlyMap<string, { readonly docUrl: string }>): KahuCanonDocs {
   const bags: Record<string, AutomergeUrl> = {};
   for (const [bag, rec] of standing) bags[bag] = rec.docUrl as AutomergeUrl;
-  const lares = urlOf(standing, LARES_DOC_URI), lararium = urlOf(standing, LARARIUM_DOC_URI);
-  return { ...(lares ? { lares } : {}), ...(lararium ? { lararium } : {}), ...(Object.keys(bags).length > 0 ? { bags } : {}) };
+  const lararium = urlOf(standing, LARARIUM_DOC_URI);
+  return { ...(lararium ? { lararium } : {}), ...(Object.keys(bags).length > 0 ? { bags } : {}) };
 }
 
 /**
@@ -290,8 +290,8 @@ export async function landKahuRealm(opts: {
   const registered: string[] = [...restored, ...await landUnstood({ repo: opts.repo, sealHome: opts.sealHome, nexus: core.nexus, realm, standing, line, ...(opts.steward ? { steward: opts.steward } : {}) })];
   const { standing: landed } = await standKahuRegistrations(realm, opts.sealHome, core.nexus, line);
   const docs = canonDocsOf(landed);
-  if (!docs.lares || !docs.lararium || kahuRealmBags().some((bag) => !landed.has(bag))) throw new NexusCabalError("the Kahu realm's registrations did not fold to standing");
-  return { nexus: core.nexus, docs: { lares: docs.lares, lararium: docs.lararium, bags: docs.bags ?? {} }, registered };
+  if (!docs.lararium || kahuRealmBags().some((bag) => !landed.has(bag))) throw new NexusCabalError("the Kahu realm's registrations did not fold to standing");
+  return { nexus: core.nexus, docs: { lararium: docs.lararium, bags: docs.bags ?? {} }, registered };
 }
 
 /**
@@ -355,7 +355,7 @@ export async function standKahuCanon(opts: {
   // registers here, at contract. Only a bag with NO trace lands: never the system canon (the founding's own), never a bag the
   // hearth keeps a registration file for (a file that fails to verify stands none, never re-minted over), never an
   // equivocal one.
-  const skip = kahuRealmBags().filter((bag) => bag === LARES_DOC_URI || bag === LARARIUM_DOC_URI || first.equivocal.includes(bag) || existsSync(keptRegistrationPath(opts.sealHome, core.nexus, bag)));
+  const skip = kahuRealmBags().filter((bag) => bag === LARARIUM_DOC_URI || first.equivocal.includes(bag) || existsSync(keptRegistrationPath(opts.sealHome, core.nexus, bag)));
   const gained = admitted && kahuRealmBags().some((bag) => !first.standing.has(bag) && !skip.includes(bag))
     ? await landUnstood({ repo: opts.repo, sealHome: opts.sealHome, nexus: core.nexus, realm, standing: first.standing, line, skip })
     : [];
@@ -365,7 +365,7 @@ export async function standKahuCanon(opts: {
 }
 
 /**
- * THE CANON DOCUMENTS A HEARTH NAMES TO A JOINEE — `lares` and `lararium` by bag title, as the Kahu realm's registry
+ * THE CANON DOCUMENTS A HEARTH NAMES TO A JOINEE — `lararium` and its fellows by bag title, as the Kahu realm's registry
  * stands them for the face this hearth wears: the one read the keel mounts them by (`standKahuCanon`). A catalog never
  * names them (the realm registry owns the system bags; one owner per registry), so a list read off catalog titles named
  * nothing on every hearth and every joined leaf read "the admit names no hearth canon" (walk R4). They ride the
@@ -381,7 +381,7 @@ export async function admitCanonDocs(
   if (!seed) return {};
   const vesselKey = faceAtomKeyFromSeed(seed, personaGroupId).key;
   const docs = await stand({ repo, sealHome, vesselKey, personaGroupId });
-  return { ...(docs.bags ?? {}), ...(docs.lares ? { [LARES_DOC_URI]: docs.lares } : {}), ...(docs.lararium ? { [LARARIUM_DOC_URI]: docs.lararium } : {}) };
+  return { ...(docs.bags ?? {}), ...(docs.lararium ? { [LARARIUM_DOC_URI]: docs.lararium } : {}) };
 }
 
 /** The face this hearth wears under sealed custody: the founding face's anchors' group (the composer's own reading); a locked or faceless place names none. */
@@ -403,7 +403,7 @@ export async function faceCustodyGroup(face: number): Promise<string | null> {
 /** The document ids of the live system documents this vessel holds: the Kahu canon a realm gate closes (road `P26`). */
 export function kahuCanonDocIds(canon: KahuCanonDocs): ReadonlySet<string> {
   const ids = new Set<string>();
-  for (const url of [canon.lares, canon.lararium, ...Object.values(canon.bags ?? {})]) {
+  for (const url of [canon.lararium, ...Object.values(canon.bags ?? {})]) {
     if (!url) continue;
     try { ids.add(String(interpretAsDocumentId(url))); } catch { /* a malformed url names nothing */ }
   }
@@ -431,7 +431,7 @@ export function kahuHandAtWire(input: {
 }): boolean {
   // A household's worn face reads its own canon whatever the cabal's standing: every face stands the one operator's hat (fork 5).
   if ((!input.kahuStanding && !houseCanonIsHousehold()) || !input.faceProven || input.custodyGroup === null) return false;
-  if (!input.canon.lares && !input.canon.lararium && Object.keys(input.canon.bags ?? {}).length === 0) return false;
+  if (!input.canon.lararium && Object.keys(input.canon.bags ?? {}).length === 0) return false;
   const session = input.session;
   if (!session || session.class !== "same-operator" || !session.face) return false;
   return session.face.personaGroup.toLowerCase() === input.custodyGroup.toLowerCase();
@@ -521,7 +521,7 @@ export function kahuStandingBook(): {
 
 /**
  * THE KAHU CANON'S IDS, DURABLY, OVER EVERY HOME (road `P26`; controller design rulings 2026-10-31): every document id this
- * vessel would hold as a live `lares` or `lararium` document at ANY Nexus it holds a charter for, read without consulting
+ * vessel would hold as a live `lararium` document at ANY Nexus it holds a charter for, read without consulting
  * standing, titles, catalog entries or a registration's presence, so a document keeps its class after a removal, across a
  * reboot, under any other name, and at a carried home as at the primary one. The set joins:
  *   (1) every document a kept registration names under the primary home and under every carried home

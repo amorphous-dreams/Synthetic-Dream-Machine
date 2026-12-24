@@ -22,7 +22,7 @@ const honestHand = async (n: number): Promise<Hand> => {
 const seat = (h: Hand) => ({ signer: h.key, sign: h.sign });
 
 describe("promotion receipt (verifyPromotionReceipt)", () => {
-  const DEST = "lar:///ha.ka.ba/bags/lares";
+  const DEST = "lar:///ha.ka.ba/bags/lararium";
   const receiptBy = async (approver: Hand) => {
     const minted = await mintPromotionReceipt({
       subjectUri: "lar:///ha.ka.ba/lares/docs/pono/t-witness-promote", carrierHash: "ni:///sha-256;s9wMX2yprC8TPIZRdXj0IdPXjLCmt9WM-qYIq-7UQSo",

@@ -7,7 +7,7 @@ import { mirrorRelPath, type MirrorPathStrategy } from "@lararium/mesh/mirror-pa
 import type { TW5FilterOperator, TW5FilterSource } from "../types/tiddlywiki.js";
 
 function isMirrorPathStrategy(value: string): value is MirrorPathStrategy {
-  return value === "lares" || value === "engine" || value === "wiki-shadow";
+  return value === "lares" || value === "wiki-shadow";
 }
 
 export function bagPath(source: TW5FilterSource, operator: TW5FilterOperator): string[] {

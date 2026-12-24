@@ -24,7 +24,7 @@ import {
   type WikiRecipe,
   type WikiMountSpec,
 } from "@lararium/mesh/wiki-recipe";
-import { LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
+import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { type DocHandle, type AutomergeUrl } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -93,7 +93,10 @@ export function seedVesselDefaults(registry: VerbTable): void {
  *  `opts.pinned` is a node residency capability; a pool without residency
  *  ignores it (composition by capability, never a per-platform branch). */
 export interface PrimaryMountPool {
-  mountWiki(id: string, spec: WikiMountSpec, opts?: { pinned?: boolean }): Promise<void>;
+  /** Answers `stood` where the wiki stood already, on whatever layers its own first mount named. */
+  mountWiki(id: string, spec: WikiMountSpec, opts?: { pinned?: boolean }): Promise<"mounted" | "stood">;
+  /** Move a standing wiki onto another spec: it joins the layers it gained, or mounts again. The same spec moves nothing. */
+  replaceSpec(id: string, spec: WikiMountSpec): Promise<unknown>;
   /** Spawn the island body for `id` ahead of its mount, so it loads beside the daemon's boot; the mount adopts it. A pool
    *  that holds no such capability boots its body at mount. */
   prewarmWiki?(id: string): void;
@@ -148,7 +151,7 @@ export function recipeRecordOf(
 /** Canonical disk-mirror DESIGNATION (system canon). A pool's held grant decides
  *  whether it actually mirrors (node holds a disk grant; browser's empty grant
  *  ignores). The per-wiki draft, working layer and own canon append at mount (slug-scoped). */
-const PRIMARY_MIRROR_BAGS: readonly string[] = [LARES_DOC_URI, LARARIUM_DOC_URI];
+const PRIMARY_MIRROR_BAGS: readonly string[] = [LARARIUM_DOC_URI];
 
 /**
  * buildWikiMountSpec — the reusable resolver: per-wiki inputs → a WikiMountSpec
@@ -162,7 +165,7 @@ const PRIMARY_MIRROR_BAGS: readonly string[] = [LARES_DOC_URI, LARARIUM_DOC_URI]
  * Resolve a wiki's three instance-slot docs through the daemon's resolver — the ONE call every
  * site makes (the host wiki mount, the island mount spec), so host and island bind one doc per slot.
  * personal + draft + working bind TOGETHER per recipe-fingerprint (Q11). The fingerprint covers
- * wikiDocId + libraryBags only (the lares and lararium bags excluded per Q4); the live wiki carries
+ * wikiDocId + libraryBags only (the lararium bag excluded per Q4); the live wiki carries
  * no libraryBags in its trace, so it keys on the wiki doc url alone.
  */
 export async function resolveSlotDocs(
@@ -203,7 +206,7 @@ export async function buildWikiMountSpec(
   };
   // Designate the wiki's OWN canon (@{slug}) for disk projection alongside the
   // primaries. The pool's self-canon grant authorizes a minted user wiki to
-  // bags/{slug}; for the system wikis (lares/lararium) the slug-bag already
+  // bags/{slug}; for the system wiki (lararium) the slug-bag already
   // sits in PRIMARY via a literal grant, so resolveDiskMirrors skips the dup.
   // The temp slot rides the designation too; its grant yields only for a slug the operator's consent entry names.
   const recipe: WikiRecipe = {
@@ -248,7 +251,8 @@ export async function mountPrimaryWiki(
   console.info(`[mount] binding ${inputs.activeWikiId}`);
   const { spec, personalUrl, draftUrl, workingUrl } = await buildWikiMountSpec(binding, inputs);
   console.info(`[mount] binding ready ${inputs.activeWikiId}; awaiting ea`);
-  await pool.mountWiki(inputs.activeWikiId, spec, { pinned: true });
+  // The herm stands before the daemon answers, on a new house with no shared layer: it takes the layers this binding minted.
+  if (await pool.mountWiki(inputs.activeWikiId, spec, { pinned: true }) === "stood") await pool.replaceSpec(inputs.activeWikiId, spec);
   console.info(`[mount] ea ${inputs.activeWikiId}`);
   return { personalUrl, draftUrl, workingUrl };
 }

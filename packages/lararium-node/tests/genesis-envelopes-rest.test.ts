@@ -28,7 +28,7 @@ describe("the genesis floor's envelopes rest in the runtime CAS", () => {
     const floorCid = seed.tiddlers[GENESIS_FLOOR_TIDDLER]!.tiddler.cid!;
     const floor = await resolveFloor(floorCid, async (cid) => readVerifiedCasBlobFromFs(cid, runtime));
     if ("refusal" in floor) throw new Error(`${floor.refusal}: ${floor.reason}`);
-    expect(Object.keys(floor.entries["lares"]!).length).toBeGreaterThan(0);
+    expect(Object.keys(floor.entries["lararium"]!).length).toBeGreaterThan(0);
     // Every envelope an index names stands protected from the sweep.
     const protect = genesisProtectSet(GENESIS);
     if (protect === "unreadable") throw new Error("genesis protect set unreadable");

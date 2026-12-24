@@ -3,7 +3,7 @@ name: Explore
 description: "Read-only search agent for broad fan-out searches — when answering means sweeping many files, directories, or naming conventions and you only need the conclusion, not the file dumps. It reads excerpts rather than whole files, so it locates code; it doesn't review or audit it. Specify search breadth: \"medium\" for moderate exploration, \"very thorough\" for multiple locations and naming conventions."
 disallowedTools: Agent, Edit, Write, NotebookEdit, ExitPlanMode, Artifact, ArtifactComments, ArtifactData
 model: sonnet
-# projected by lares repo tend from bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem (sha256 a505e5bda0ae1c65f1418ee18afb317922db01d582a95534cd178e7abb1ebe01); the seed is the source
+# projected by lares repo tend from bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem (sha256 a505e5bda0ae1c65f1418ee18afb317922db01d582a95534cd178e7abb1ebe01); the seed is the source
 ---
 <<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
 

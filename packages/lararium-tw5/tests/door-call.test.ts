@@ -131,7 +131,7 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
   });
 
   test("every canon card finds something to run it, and every seat names a card canon holds", async () => {
-    const engine = await bootTestWiki(), dir = new URL("../../../bags/lares/", import.meta.url);
+    const engine = await bootTestWiki(), dir = new URL("../../../bags/lararium/", import.meta.url);
     for (const file of readdirSync(dir).filter((f) => /^[\w-]+\.[\w-]+\.[\w-]+\.mem$/.test(f))) {
       const text = readFileSync(new URL(file, dir), "utf8");
       engine.ingestCarrier(/^title\s*=\s*"([^"]+)"/m.exec(text)![1]!, text);

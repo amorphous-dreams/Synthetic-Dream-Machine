@@ -65,8 +65,8 @@ describe("more than one holding never prints one guessed path", () => {
   it("lists the canon source's copy beside a face's, never choosing between them", () => {
     plant(`faces/alpha/wikis/daemon/${REL}`);
     const canon = join(house, "co", "bags");
-    mkdirSync(join(canon, "lares", "ha.ka.ba/memory/state"), { recursive: true });
-    writeFileSync(join(canon, "lares", REL.replace(".tid", ".mem")), "x");
+    mkdirSync(join(canon, "lararium", "ha.ka.ba/memory/state"), { recursive: true });
+    writeFileSync(join(canon, "lararium", REL.replace(".tid", ".mem")), "x");
     expect(houseDownGet(["get", `title=${TITLE}`], house, canon)?.kind).toBe("paths");
   });
 });

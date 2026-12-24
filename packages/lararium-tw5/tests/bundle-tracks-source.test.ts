@@ -34,7 +34,7 @@ describe.skipIf(wikiSkip)(`the packed plugin tracks src/${skipNote}`, () => {
 
   test("the packed reader and the source reader produce the same records", () => {
     // A carrier with the shapes that exercise the carriage: a prologue, an meta, ahu fragments, a frame.
-    const file = "bags/lares/ha.ka.ba/lares/api/pono/ahu.mem";
+    const file = "bags/lararium/ha.ka.ba/lares/api/pono/ahu.mem";
     const src = readFileSync(path.join(REPO, file), "utf8");
     const uri = `lar:///${/^uri-path\s*=\s*"([^"]+)"/m.exec(src)![1]!}`;
 

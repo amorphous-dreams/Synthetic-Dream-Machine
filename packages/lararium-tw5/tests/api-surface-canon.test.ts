@@ -12,7 +12,7 @@ import { AFFORDANCE_TAG, bareAddressOf } from "../src/affordance-lines.js";
 import { carrierFiles } from "../src/carrier-files.js";
 
 const REPO = new URL("../../..", import.meta.url).pathname;
-const LARES = path.join(REPO, "bags/lares");
+const LARES = path.join(REPO, "bags/lararium");
 const FORMER_SEATS = path.join(LARES, "ha.ka.ba/lares", ["af", "ford"].join(""));
 const API = "lar:///ha.ka.ba/lares/api";
 const OLD_TAG = "lar:///ha.ka.ba/lares/api/pono/affordance";

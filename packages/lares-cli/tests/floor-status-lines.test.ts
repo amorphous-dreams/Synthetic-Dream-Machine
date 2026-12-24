@@ -235,8 +235,8 @@ describe("the settle door's ask, off status's args (step-5b §N)", () => {
       asked.push([words, params]);
       return recipe === null ? null : { title, recipe };
     };
-    expect(await foldedSettle({ title: "lar://lares/engine.floor.pins", cid: "c" }, bind("lares"))).toEqual({ title, cid: "c", recipe: "lares" });
-    expect(asked).toEqual([[["vessel", "floor"], { step: "status", title: "lar://lares/engine.floor.pins" }]]);
+    expect(await foldedSettle({ title: "lar://lararium/engine.floor.pins", cid: "c" }, bind("lararium"))).toEqual({ title, cid: "c", recipe: "lararium" });
+    expect(asked).toEqual([[["vessel", "floor"], { step: "status", title: "lar://lararium/engine.floor.pins" }]]);
     expect(await foldedSettle({ title: "lar://default/x", cid: "c" }, bind("default")), "the daemon's own mount").toEqual({ title, cid: "c" });
     expect(await foldedSettle({ title, cid: "c" }, bind(null)), "a hostless title asks nobody").toEqual({ title, cid: "c" });
     await expect(foldedSettle({ title: "lar://gone/x", cid: "c" }, bind(null))).rejects.toThrow(/address-out-of-reach/);

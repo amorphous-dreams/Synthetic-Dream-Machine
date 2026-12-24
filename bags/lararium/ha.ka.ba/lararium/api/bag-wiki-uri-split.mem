@@ -29,7 +29,7 @@ A wiki's IDENTITY (`wikis/slug`, its recipe/`#has`-stack) stands apart from its 
 
 !! Meme URIs carry NO relation to bag URIs
 
-A meme moves between bags freely, or lives in several at once. Bag identity NEVER prefixes a meme's URI — lexical containment names nothing real. `bagsFileToUri` enacts this: `bags/<holding>/<meme-path>.md` → `lar:///<meme-path>`, the holding bag discarded from the URI, so `bags/lares/…/noosphere-boot.mem` and `bags/sdm/…/noosphere-boot.mem` project the SAME meme URI. This keeps meme-URI arity safe: the boot seed rules path segments 0–4, `@lares/api/lares/noosphere-boot` already spends four, and `bags/`/`wikis/` name IDENTITY (the bag, the stack), never the content inside — so no `bags/` prefix ever rides a meme URI.
+A meme moves between bags freely, or lives in several at once. Bag identity NEVER prefixes a meme's URI — lexical containment names nothing real. `bagsFileToUri` enacts this: `bags/<holding>/<meme-path>.md` → `lar:///<meme-path>`, the holding bag discarded from the URI, so `bags/lararium/…/noosphere-boot.mem` and `bags/sdm/…/noosphere-boot.mem` project the SAME meme URI. This keeps meme-URI arity safe: the boot seed rules path segments 0–4, `@lares/api/lares/noosphere-boot` already spends four, and `bags/`/`wikis/` name IDENTITY (the bag, the stack), never the content inside — so no `bags/` prefix ever rides a meme URI.
 
 !! The edit/publish shore
 
@@ -41,14 +41,14 @@ The two disk planes carry the two STATES of a meme:
 
 The per-wiki live layers ride above the fold, each rooted at the wiki's identity — `wikis/{slug}/{temp,draft,working,personal}` (minted by `wikiSlotUri(slug, kind)`); the `bags/{slug}` canon rides below as the read-only, promotion-target library member. The `@working`/`@draft`/`@personal` binding keys per `(PersonaGroup × recipe-fingerprint)` — the slot URI carries the address, the resolver hands over the per-fingerprint doc.
 
-!! The two uses of one name (`lares` · `lararium`)
+!! The two uses of one name (`lararium`)
 
-`bags/lares` (and each house-canon bag beside it) names two things, and no reader may fuse them:
+`bags/lararium` (and each house-canon bag beside it) names two things, and no reader may fuse them:
 
 * ''The static floor — a seed for every wiki.'' A `main` release's genesis bake cuts one history-free snapshot per public house-canon bag from the tracked carriers, and each develop bake between releases carries them forward unchanged (`cutGenesisFloor`, `carryGenesisFloor`; a bag that declares a tier under `public` in its own `meta.mem` keys none), a manifest names each by ''CID'', and every recipe composes them read-only through `@floor` (`floorReadFace`): reproducible from the hash, unreachable by an edit. A later floor reaches a vessel only as a release its Nexus's Kahu cabal approved and the vessel accepted. A write aimed at the floor copies up into the wiki's own working layer.
-* ''The live canon — the `wikis/lares` stack's canon layer.'' One CRDT document in the Kahu realm, which the Kahu cabal holds the write reach on (`requireKahuReach`). The `lares` wiki composes it beneath its draft and working layers and above the floor; a hand edits in the working layer and a promotion carries the edit into canon (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/offering`>> #/the-canon-offer). On the Kahu's vessel, in a checkout-sourced boot, that document mirrors to disk at `bags/lares`. A vessel outside the cabal holds no live document and reads the floor.
+* ''The live canon — the `wikis/lararium` stack's canon layer.'' One CRDT document in the Kahu realm, which the Kahu cabal holds the write reach on (`requireKahuReach`). The `lararium` wiki composes it beneath its draft and working layers and above the floor; a hand edits in the working layer and a promotion carries the edit into canon (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/offering`>> #/the-canon-offer). On the Kahu's vessel, in a checkout-sourced boot, that document mirrors to disk at `bags/lararium`. A vessel outside the cabal holds no live document and reads the floor.
 
-''The decoupling carries the safety.'' The floor answers to a CID, so editing `wikis/lares` cannot break what another wiki reads: a promotion moves live canon alone, and every other wiki's floor moves only when a release cuts a fresh snapshot from that canon and the vessel accepts it. Edit freely, promote deliberately, release by the cabal's act.
+''The decoupling carries the safety.'' The floor answers to a CID, so editing `wikis/lararium` cannot break what another wiki reads: a promotion moves live canon alone, and every other wiki's floor moves only when a release cuts a fresh snapshot from that canon and the vessel accepts it. Edit freely, promote deliberately, release by the cabal's act.
 
 ''THE DAEMON HOLDS THE ENGINE'' (operator ruling). The memetic-wikitext engine rides the daemon-plane
 wiki-worker, CID-frozen beside the boot seed, and every device reaches THE SAME ENGINE by hash. That
@@ -58,7 +58,7 @@ third that lags reads it identically once its CAS answers the hash. A wiki gains
 mounting a bag and loses none by dropping one.
 
 ''AND THE CONTROL SURFACE STANDS APART FROM USER DATA.'' The engine crosses by CAS, the corpus by
-recipe, and the two paths never fuse — the pair the next paragraph names. So an operator edits `wikis/lares`
+recipe, and the two paths never fuse — the pair the next paragraph names. So an operator edits `wikis/lararium`
 freely without touching what parses it, and promoting an edit mints a new CID rather than mutating a
 running engine. The safety and the idempotence carry one mechanism: ''the engine has no edit surface
 at all'' — it answers to a hash, and a hash answers to nobody.
@@ -70,7 +70,7 @@ at all'' — it answers to a hash, and a hash answers to nobody.
 
 The catalog binds the two: `bags/floor` → the genesis island's own doc URL, so the address a recipe floors on and the doc a CID pull reads name the same doc.
 
-`@floor` splits from the memetic corpus (`disk-projection#oracle-split`); the LIVE `lares` and `lararium` documents never stand as the floor — they ride their own system wikis' stacks (the lares wiki-recipe = oracle floor + lararium bag + lares bag), while every other wiki reads their snapshots through the floor's read-face. `lararium` carries the engine's authored self-doc memes: corpus, never engine.
+`@floor` splits from the memetic corpus (`disk-projection#oracle-split`); the LIVE `lararium` document never stands as the floor — it rides the `lararium` wiki's own stack (the oracle floor beneath the lararium bag), while every other wiki reads its snapshot through the floor's read-face. `lararium` carries the house's law and the engine's authored self-doc memes: corpus, never engine.
 
 !! The isomorphic wiki core
 
@@ -90,6 +90,6 @@ Two maps, cleanly separated — each the operator's own, never a registry of oth
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection#/oracle-split`>> — separates floor records from vessel pointers
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/recipe-layer-model#/one-model`>> — places system floor beneath writable recipe layers
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1w6fJZ77Ar0QVzAjLVuG_KwCG99fN0m0kfyYBMBrKEo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qLPnYFWlkH3gYpPNtGJOjnHkOilK4pNEuIcLzn8kKPA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

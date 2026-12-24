@@ -36,7 +36,7 @@ export function announceToWhoFace(whoFaceHandle: DocHandle<LarDoc>, card: Handle
 
 /**
  * Register the per-Nexus crossroads (the public oracle plane) into the vessel catalog — the pointer plane,
- * alongside the lares/lararium system-bag pointers. ISOMORPHIC: node and browser boots both call this so a
+ * alongside the lararium system-bag pointer. ISOMORPHIC: node and browser boots both call this so a
  * vessel's TW5 kernel resolves the crossroads plane the same well-known-tiddler way (sovereign-kernel). A RUNTIME write,
  * not genesis-seeded like the static system bags — the crossroads plane is per-Nexus, so its address is known only once
  * the vessel holds its confederation key (the node's own gate key; a browser leaf's admitted island). Idempotent:

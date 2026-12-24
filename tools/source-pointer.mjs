@@ -106,7 +106,7 @@ export function kindOf(path, { gitlink = false, hasMeta = false } = {}) {
 /** The kinds that already stand as something in a wiki. */
 const WIKI_KINDS = new Set(["carrier", "tiddler", "sidecar", "bare-entry"]);
 
-export const EXEMPT_CARRIER = "bags/lares/ha.ka.ba/lares/docs/pono/molt-census.mem";
+export const EXEMPT_CARRIER = "bags/lararium/ha.ka.ba/lares/docs/pono/molt-census.mem";
 export function exemptionsOf(text) {
   const result = new Map();
   for (const match of (text ?? "").matchAll(/```census-exempt[^\n]*\n([\s\S]*?)```/g)) {

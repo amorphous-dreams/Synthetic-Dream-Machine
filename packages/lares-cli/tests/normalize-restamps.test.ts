@@ -46,7 +46,7 @@ const BIN = path.join(REPO, "packages/lares-cli/dist/src/bin/lares.js");
 /** The suite names its own scratch house root: the child never reads the runner's. */
 const HOUSE = mkdtempSync(path.join(tmpdir(), "lar-suite-root-"));
 /** A real carrier, so the fixture carries every mark the door reads rather than a hand-built stub. */
-const SOURCE = path.join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/prism.mem");
+const SOURCE = path.join(REPO, "bags/lararium/ha.ka.ba/lares/api/pono/prism.mem");
 
 /** The ETX mark's slot run: the check rides ` bcc=`ni:///…`` inside the mark. */
 const BCC_RUN = / bcc=`ni:\/\/\/[a-z0-9-]+;[A-Za-z0-9_-]+`/;
@@ -184,10 +184,10 @@ describe("meme normalize — the check follows the body", () => {
     expect(readFileSync(bare, "utf8")).not.toMatch(/ni:\/\/\//);
   });
 
-  test("★ CORPUS: the six bag-declaring carriers stand fully framed, sealed, and canonical ★", () => {
+  test("★ CORPUS: the five bag-declaring carriers stand fully framed, sealed, and canonical ★", () => {
     // A bag-declaring carrier has no `uri-path`, and its self-description remains authored content. Its STX–ETX
     // body and BCC make that content independently inspectable and preserve a single carrier law.
-    const bagCarriers = ["sdm", "crossroads", "elyncia", "lares", "elyncia-referee", "lararium"]
+    const bagCarriers = ["sdm", "crossroads", "elyncia", "elyncia-referee", "lararium"]
       .map((bag) => path.join(REPO, "bags", bag, "meta.mem"));
     const copies = bagCarriers.map((src) => {
       const copy = path.join(dir, `meta-${path.basename(path.dirname(src))}.mem`);
@@ -196,9 +196,9 @@ describe("meme normalize — the check follows the body", () => {
       expect(verifyBcc(before), `${src} must carry a checked bag-declaring body`).toBe("ok");
       return { src, copy, before };
     });
-    // ONE SPAWN NORMALIZES ALL SIX: the verb takes every carrier it names, so the binary boots once.
+    // ONE SPAWN NORMALIZES ALL FIVE: the verb takes every carrier it names, so the binary boots once.
     const [first, ...rest] = copies.map((c) => c.copy);
-    expect(rest).toHaveLength(5);
+    expect(rest).toHaveLength(4);
     meme("normalize", first!, rest);
     for (const { src, copy, before } of copies) expect(readFileSync(copy, "utf8"), `${src} drifted under normalization`).toBe(before);
     // One binary spawn; the default 5s budget is the parallel suite's, not this law's.

@@ -11,7 +11,7 @@ const ROOT = "/srv/vessel";
 
 describe("bagsFileToUri — address reverse-derivation (full-path-inside-bag)", () => {
   test("residency dir strips; the interior IS the name", () => {
-    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lares/ha.ka.ba/lares/api/pono/meme.mem"))
+    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lararium/ha.ka.ba/lares/api/pono/meme.mem"))
       .toBe("lar:///ha.ka.ba/lares/api/pono/meme");
   });
 
@@ -29,15 +29,15 @@ describe("bagsFileToUri — address reverse-derivation (full-path-inside-bag)", 
   });
 
   test("a bare bearing at a bag's top derives its own root; two or four terms derive none", () => {
-    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lares/engine.record.reads.mem")).toBe("lar:///engine.record.reads");
-    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lares/face.bundle.backs-up.mem")).toBe("lar:///face.bundle.backs-up");
-    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lares/meta.mem")).toBeNull();
-    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lares/two.terms.mem")).toBeNull();
-    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lares/four.terms.read.wrong.mem")).toBeNull();
+    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lararium/engine.record.reads.mem")).toBe("lar:///engine.record.reads");
+    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lararium/face.bundle.backs-up.mem")).toBe("lar:///face.bundle.backs-up");
+    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lararium/meta.mem")).toBeNull();
+    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lararium/two.terms.mem")).toBeNull();
+    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lararium/four.terms.read.wrong.mem")).toBeNull();
   });
 
   test("rootless interior, .meta sidecar, no-extension, outside bags/ → null", () => {
-    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lares/api/pono/meme.mem")).toBeNull();
+    expect(bagsFileToUri(ROOT, "/srv/vessel/bags/lararium/api/pono/meme.mem")).toBeNull();
     // a .meta sidecar rides with its content file, never a carrier root
     expect(bagsFileToUri(ROOT, "/srv/vessel/bags/sdm/ha.ka.ba/sdm/api/data.json.meta")).toBeNull();
     // an extension-less file is not a projected carrier file

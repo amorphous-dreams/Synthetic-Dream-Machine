@@ -433,7 +433,7 @@ export function childCone(parent: AngularCone, index: number, fanout: number): A
 export const HERM_CAPS: readonly WireCap[] = ["rhizome.forward"];
 
 /** The public-floor bags a Herm MAY read — the base ontology, the shared corpus, its own FLOW-map. */
-const HERM_READABLE_BAGS: ReadonlySet<string> = new Set(["floor", "lararium", "lares", "meshpalace"]);
+const HERM_READABLE_BAGS: ReadonlySet<string> = new Set(["floor", "lararium", "meshpalace"]);
 /** A local operator's sovereign bags — the hearths a Herm NEVER reads (the territory). */
 const SOVEREIGN_BAGS: ReadonlySet<string> = new Set(["catalog", "persona", "daemon"]);
 
@@ -450,15 +450,15 @@ export function isSovereignBag(slug: string): boolean {
   return SOVEREIGN_BAGS.has(slug) || isFaceScopedBag(slug);
 }
 
-/** The first segments that name a MEME namespace — a corpus whose tiddlers belong to the same-named bag.
+/** The first segments that name a MEME namespace, each with the bag its corpus rests in: `lararium` holds the Lares' pages too.
  *  Listed rather than inferred, because inferring made every unknown segment a bag (see below). */
-const MEME_NAMESPACES: ReadonlySet<string> = new Set(["lares", "lararium", "meshpalace", "floor"]);
+const MEME_NAMESPACES: ReadonlyMap<string, string> = new Map([["lares", "lararium"], ["lararium", "lararium"], ["meshpalace", "meshpalace"], ["floor", "floor"]]);
 
 /**
  * The bag a `lar:///ha.ka.ba/…` URI belongs to, or `undefined` where the URI names no bag.
  *
  * ── IT REFUSES WHAT IT CANNOT NAME ──────────────────────────────────────────────────────────────
- * A surface `…/bags/bag/…` names its bag directly, and a meme namespace belongs to its same-named bag.
+ * A surface `…/bags/bag/…` names its bag directly, and a meme namespace belongs to the bag its corpus rests in.
  * EVERYTHING ELSE reads as `undefined`, and that refusal carries the whole point.
  *
  * The grammar mints first segments that name no bag at all — `tags/`, `state/`, the plugin memes, the
@@ -478,13 +478,12 @@ export function bagOf(uri: string): string | undefined {
   if (!m) return undefined;
   const seg = m[1]!;
   if (seg === "bags") return /^lar:\/\/\/ha\.ka\.ba\/bags\/([^/]+)/.exec(uri)?.[1];
-  if (MEME_NAMESPACES.has(seg)) return seg;          // a corpus meme → the bag of the same name
-  return undefined;                                  // every other kind names no bag — say so
+  return MEME_NAMESPACES.get(seg);                   // a corpus meme → its corpus's bag; every other kind names no bag — say so
 }
 
 /**
  * The Lares Viales read-scope: a Herm reads the public floor (the oracle floor's base-ontology, the
- * lararium and lares corpus bags, its own meshpalace FLOW-map) and NEVER a local operator's sovereign
+ * lararium corpus bag, its own meshpalace FLOW-map) and NEVER a local operator's sovereign
  * bag (the catalog registry, the daemon bag, and every PersonaGroup plane). **Fail-closed** — an unparseable or
  * unknown bag denies.
  * Blind to the territory, sighted on the map (#lares-viales). A full Lararium reads its own sovereign

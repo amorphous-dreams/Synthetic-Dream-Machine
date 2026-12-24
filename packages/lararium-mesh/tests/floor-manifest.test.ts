@@ -12,7 +12,7 @@ const entries = {
   "lar:///ha.ka.ba/lares/api/probe": { tiddler: { title: "lar:///ha.ka.ba/lares/api/probe", text: "probe" } },
   "lar:///ha.ka.ba/lares/api/second": { tiddler: { title: "lar:///ha.ka.ba/lares/api/second", text: "second" } },
 };
-const manifest: FloorManifest = { format: "lararium-floor-manifest", engine: "engine", plugins: "f".repeat(64), records: { lararium: "b".repeat(64), lares: "a".repeat(64), sdm: "c".repeat(64) } };
+const manifest: FloorManifest = { format: "lararium-floor-manifest", engine: "engine", plugins: "f".repeat(64), records: { lararium: "b".repeat(64), ledger: "a".repeat(64), sdm: "c".repeat(64) } };
 
 describe("floor manifest and record indexes", () => {
   test("cuts one canonical index per bag whatever the entry order, and refuses a key/title split", () => {
@@ -51,10 +51,10 @@ describe("floor manifest and record indexes", () => {
     const cases = [
       ['{"format":"unknown"}', "floor-manifest-format"],
       ['{"format":"lararium-floor-manifest"}', "floor-manifest-malformed"],
-      // A house canon without the system canon reads malformed: lares and lararium stand in every floor.
+      // A house canon without the system canon reads malformed: ledger and lararium stand in every floor.
       [JSON.stringify({ ...manifest, records: { sdm: "c".repeat(64) } }), "floor-manifest-malformed"],
       // Unsorted slugs differ from the canonical bytes.
-      [JSON.stringify({ ...manifest, records: { sdm: "c".repeat(64), lares: "a".repeat(64), lararium: "b".repeat(64) } }), "floor-manifest-malformed"],
+      [JSON.stringify({ ...manifest, records: { sdm: "c".repeat(64), ledger: "a".repeat(64), lararium: "b".repeat(64) } }), "floor-manifest-malformed"],
       // A slug that spells no bag.
       [JSON.stringify({ ...manifest, records: { ...manifest.records, "../x": "d".repeat(64) } }), "floor-manifest-malformed"],
       // An index CID that names no blob.
@@ -82,10 +82,10 @@ describe("floor manifest and record indexes", () => {
   test("resolves a floor by its indexes and envelopes, naming a pending envelope and corrupt content", async () => {
     const sdmEntries = { "lar:///ha.ka.ba/sdm/probe": { tiddler: { title: "lar:///ha.ka.ba/sdm/probe", text: "sdm" } } };
     const map = new Map<string, Uint8Array>();
-    const cut = restFloor(map, { engine: "engine", plugins: "f".repeat(64), bags: { lares: entries, lararium: {}, sdm: sdmEntries } });
+    const cut = restFloor(map, { engine: "engine", plugins: "f".repeat(64), bags: { ledger: entries, lararium: {}, sdm: sdmEntries } });
     const read = (key: string) => Promise.resolve(map.get(key) ?? null);
     // One bag per house-canon slug: sdm reads beside the system canon, every record opened from its own envelope.
-    expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ entries: { lares: entries, lararium: {}, sdm: sdmEntries } });
+    expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ entries: { ledger: entries, lararium: {}, sdm: sdmEntries } });
     const envelope = cut.bags["sdm"]!.envelopes[0]!;
     map.delete(envelope.cid);
     expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ refusal: "floor-envelope-pending", reason: expect.stringContaining("lar:///ha.ka.ba/sdm/probe") });
@@ -93,7 +93,7 @@ describe("floor manifest and record indexes", () => {
     expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ refusal: "floor-envelope-cid-mismatch" });
     map.set(envelope.cid, envelope.bytes);
     expect(await resolveFloor(cut.manifestCid, async () => null)).toMatchObject({ refusal: "floor-absent" });
-    map.set(cut.bags["lares"]!.index.cid, Uint8Array.of(9));
+    map.set(cut.bags["ledger"]!.index.cid, Uint8Array.of(9));
     expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ refusal: "floor-index-cid-mismatch" });
   });
 });

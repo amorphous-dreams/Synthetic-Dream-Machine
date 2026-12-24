@@ -5,7 +5,8 @@
  * every seat (host, container, bench), and this entry loads what a call needs alone: the bridge, the call door and the relay. It
  * reads no seat and no environment to pick a road: a call (a call word, an address, a bearing, `-`) rides the vessel's socket under
  * one key (`verb-call.ts`), `lares help <words>` renders the carriers your wiki holds, and a render line (`lares wiki render`,
- * no `output=`) loads its own handler alone (`commands/wiki-render.ts`). THE ONE SEAM: any other line (a door, a
+ * no `output=`) loads its own handler alone (`commands/wiki-render.ts`), as does the bare `lares surface check` every pool's
+ * commit runs (`commands/surface-check.ts`). THE ONE SEAM: any other line (a door, a
  * keyword line, the bare line, the door list) and a call the vessel binds as a host door (`handler: host`, `commands/call.ts`) load
  * the dispatcher (`bin/lares.ts`), which runs what needs this machine.
  */
@@ -31,10 +32,15 @@ export function renderLine(argv: readonly string[]): boolean {
   return argv[0] === "wiki" && argv[1] === "render" && argv.length > 2 && !argv.slice(2).some((t) => HELP_ASK(t) || t.startsWith("output="));
 }
 
+/** True for the bare `surface check`, the line every pool's pre-commit hook runs. */
+const checkLine = (argv: readonly string[]): boolean => argv.length === 2 && argv[0] === "surface" && argv[1] === "check";
+
 async function run(argvIn: readonly string[], render: boolean, spirit: boolean): Promise<number> {
   // A RENDER LINE WALKS ITS OWN ROAD (`commands/wiki-render.ts`): the vessel renders in one ask, so the line loads the render's
   // handler alone and never the dispatcher's table.
   if (render) return await (await import("./commands/wiki-render.js")).runRenderLine(argvIn);
+  // THE HOOK'S CHECK READS THIS DISK ALONE (`commands/surface-check.ts`), wherever it runs: no bridge, no dispatcher's table.
+  if (checkLine(argvIn)) return await (await import("./commands/surface-check.js")).runCheckLine({ ...parseArgs(argvIn), positional: ["check"] });
   if (spirit) {
     const forwarded = await bridge([...argvIn], ["spirit"]);
     if (typeof forwarded === "number") return forwarded;
@@ -63,7 +69,7 @@ export async function main(): Promise<void> {
   const argv = bearingArgv(process.argv.slice(2));
   const render = renderLine(argv);
   const spirit = argv[0] === "spirit" && ["om", "ah", "hum"].includes(argv[1] ?? "") && !argv.slice(2).some(HELP_ASK);
-  if (!render && !spirit && jalanOf(argv) === "hand") return seam();
+  if (!render && !spirit && !checkLine(argv) && jalanOf(argv) === "hand") return seam();
   // A help no carrier spells: the dispatcher names the cure (a shim verb's entry, an unknown door).
   if (argv[0] === "help") {
     if (await (await import("./command-help.js")).renderCommandHelp(argv.slice(1))) return;

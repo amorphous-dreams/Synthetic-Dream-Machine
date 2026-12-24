@@ -25,7 +25,7 @@ import type { TW5Engine } from "@lararium/tw5";
 let root = "";
 afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); root = ""; } });
 
-const BAG = "lares";
+const BAG = "lararium";
 const uriOf = (n: number): string => `lar:///ha.ka.ba/probe/vanish-${String(n).padStart(3, "0")}`;
 const fileOf = (uri: string): string => join(root, `${uri.slice("lar:///".length)}${MEME_EXT}`);
 

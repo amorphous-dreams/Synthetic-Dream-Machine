@@ -190,7 +190,7 @@ export function makeListWikisReactor(catalog: CatalogAccessor, sysPlane?: Catalo
     const wikis: Array<{ slug: string; uri: string; automergeUrl: string | null; kind: string; composition?: "own" | "default"; defaultDiffers?: boolean; canon?: "floor" }> = [];
     const cat = await catalog.handle();
     const catTiddlers: Record<string, LarTiddlerRecord> = Object.fromEntries(plainEntries(cat.doc()?.tiddlers));
-    // System wikis — oracle-plane recipes (the lares/lararium quine system bags) carry the DEFAULT.
+    // System wikis — oracle-plane recipes (the lararium quine system bag) carry the DEFAULT.
     // The vessel's own catalog record for the same slug is its composition: the entry lists ONCE, as
     // the system entry, and reads `composition: "own"` with whether the own stack differs from the default.
     const systemSlugs = new Set<string>();

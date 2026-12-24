@@ -2,7 +2,7 @@
  * minted-canon-projection.test.ts — thread 1: a minted USER wiki's own
  * `@{slug}` canon projects to `bags/{slug}`.
  *
- * The disk grant carried literal mirrors for the lares and lararium bags and a per-wiki
+ * The disk grant carried a literal mirror for the lararium bag and a per-wiki
  * working leaf, but nothing projected a freshly-minted wiki's own canon. The
  * self-canon grant (authority) + the recipe designating wikiBagUri(slug)
  * (designation) now close it: resolveDiskMirrors expands @{slug} → bags/{slug}

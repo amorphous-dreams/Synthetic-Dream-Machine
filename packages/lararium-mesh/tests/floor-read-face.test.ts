@@ -6,7 +6,7 @@ import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const title = "lar:///ha.ka.ba/lares/api/probe";
-const laresTiddlers: Record<string, LarTiddlerRecord> = { [title]: { tiddler: { title, text: "floor carrier" } } };
+const ledgerTiddlers: Record<string, LarTiddlerRecord> = { [title]: { tiddler: { title, text: "floor carrier" } } };
 const larariumTiddlers: Record<string, LarTiddlerRecord> = {};
 /** A house-canon bag past the system canon (v2 keys one snapshot per slug): its floor tiddlers stack as a peer layer. */
 const sdmTitle = "lar:///ha.ka.ba/sdm/probe";
@@ -18,7 +18,7 @@ describe("floor read-face in a wiki cascade", () => {
     const base = new MemoryTiddlerStore();
     await base.put({ tiddler: { title: "lar:///base-only", text: "base" } }, origin);
     await base.put({ tiddler: { title, text: "base shadow" } }, origin);
-    const face = floorReadFace({ bags: [floorBagOfTiddlers("lararium", larariumTiddlers), floorBagOfTiddlers("lares", laresTiddlers), floorBagOfTiddlers("sdm", sdmTiddlers)], base });
+    const face = floorReadFace({ bags: [floorBagOfTiddlers("lararium", larariumTiddlers), floorBagOfTiddlers("ledger", ledgerTiddlers), floorBagOfTiddlers("sdm", sdmTiddlers)], base });
     const composite = new CompositeStore();
     const slug = "floor-read-face";
     composite.addLayer({ bagId: FLOOR_BAG, store: face, ...slotLayerFlags(FLOOR_BAG, slug) });
@@ -30,8 +30,8 @@ describe("floor read-face in a wiki cascade", () => {
     expect((await composite.get(title))?.tiddler.text).toBe("floor carrier");
     await composite.put({ tiddler: { title, text: "wiki edit" } }, origin);
     expect((await working.get(title))?.tiddler.text).toBe("wiki edit");
-    expect((await face.get(title))?.tiddler.text).toBe("floor carrier"); expect(laresTiddlers[title]?.tiddler.text).toBe("floor carrier");
-    // A house-canon snapshot past lares/lararium reads the same way: an edit copies up into working, never into the floor.
+    expect((await face.get(title))?.tiddler.text).toBe("floor carrier"); expect(ledgerTiddlers[title]?.tiddler.text).toBe("floor carrier");
+    // A house-canon snapshot past ledger/lararium reads the same way: an edit copies up into working, never into the floor.
     expect((await composite.get(sdmTitle))?.tiddler.text).toBe("sdm floor");
     await composite.put({ tiddler: { title: sdmTitle, text: "sdm wiki edit" } }, origin);
     expect((await working.get(sdmTitle))?.tiddler.text).toBe("sdm wiki edit");

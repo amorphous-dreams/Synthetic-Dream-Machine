@@ -30,7 +30,7 @@ describe("the narrow rebuild reads its own precondition", () => {
 
   test("R3 — a layer accepted lost on the record stops refusing; another owing keeps the refusal", () => {
     const a = { layer: "lar:///ha.ka.ba/wikis/daemon/personal", face: "joshua-fontany-referee", owes: 1 };
-    const b = { layer: "lar:///ha.ka.ba/wikis/lares/draft", face: "joshua-fontany", owes: 2 };
+    const b = { layer: "lar:///ha.ka.ba/wikis/lararium/draft", face: "joshua-fontany", owes: 2 };
     expect(replicaRebuildReading({ owed: [a], acceptedLost: [`${a.face}:${a.layer}`] })).toEqual({ ok: true });
     const both = replicaRebuildReading({ owed: [a, b], acceptedLost: [`${a.face}:${a.layer}`] });
     expect(both.ok).toBe(false);

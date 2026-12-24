@@ -48,7 +48,7 @@ describe("the floor reaches the island through its seed", () => {
         [SEED_TITLE]: { tiddler: { title: SEED_TITLE, text: "seed" } },
         [SHADOWED]: { tiddler: { title: SHADOWED, text: "seed copy" } },
       }) }],
-      floorBags: [floorBagOfTiddlers("lares", {
+      floorBags: [floorBagOfTiddlers("lararium", {
         [FLOOR_TITLE]: { tiddler: { title: FLOOR_TITLE, text: "floor", tags: ["$:/tags/lares/Landing"] } },
         [SHADOWED]: { tiddler: { title: SHADOWED, text: "floor copy" } },
       })],
@@ -78,14 +78,14 @@ describe("the floor reaches the island through its seed", () => {
     const floor = await resolveFloorIndexed(floorCid!, async cid => { opened.push(cid); return fromCas(cid); });
     if ("refusal" in floor) throw new Error(`${floor.refusal}: ${floor.reason}`);
     const composite = new CompositeStore();
-    layIslandComposition({ composite, recipe: { wikiSlug: "lares" },
-      ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: wikiSlotUri("lares", "working"), handle: fakeHandle() }],
+    layIslandComposition({ composite, recipe: { wikiSlug: "lararium" },
+      ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: wikiSlotUri("lararium", "working"), handle: fakeHandle() }],
       floorBags: floorSlugs(floor.manifest).map((slug) => floor.bags[slug]!) });
     const mounted = opened.length;
     const seen = await seeded(composite);
     // THE SEED OPENS NO ORDINARY ENVELOPE (G3): an untagged carrier boots as its skinny header, named by its envelope CID.
     expect(opened.length).toBe(mounted);
-    const lares = floor.bags["lares"]!;
+    const lares = floor.bags["lararium"]!;
     const ordinary = lares.titles().find((t) => t.startsWith("lar:///") && !lares.peek(t)!.tiddler.text);
     expect(ordinary, "an ordinary carrier stays unopened").toBeDefined();
     const header = seen.get(ordinary!)?.record?.tiddler;
@@ -104,7 +104,7 @@ describe("the composer hands the slots it skipped", () => {
   test("★ a recipe slot the composer bound nothing for stands unread beneath the working layer (a delete there raises a kāpae); an unbound instance slot holds nothing; CONTROL: every slot bound, nothing unread ★", () => {
     const slug = "skipped-slots";
     const realm = "lar:///ha.ka.ba/bags/realm-r";
-    const lares = "lar:///ha.ka.ba/bags/lares";
+    const lares = "lar:///ha.ka.ba/bags/lararium";
     const working = wikiSlotUri(slug, "working");
     const recipe = { wikiSlug: slug, canonBag: realm, libraryBags: [lares] } as never;
     const own = `lar:///ha.ka.ba/bags/${slug}`;

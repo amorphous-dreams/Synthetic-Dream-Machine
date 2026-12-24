@@ -16,7 +16,7 @@
 #                                           A bare name becomes lar:///ha.ka.ba/bags/<name>; a lar: URI passes through
 #   browser-ci.sh ingest <path>             copy a repo carrier (bags/<bag>/<w.w.w>/…) into the scratch workspace volume and
 #                                           `lares ingest source=… to=<bag uri> apply=true yes=true`
-#                                           (default bag lar:///ha.ka.ba/bags/lares; BROWSER_CI_BAG overrides)
+#                                           (default bag lar:///ha.ka.ba/bags/lararium; BROWSER_CI_BAG overrides)
 #   browser-ci.sh recipe add <bag-uri>      ensure the catalog recipe exists, then add the bag to the wiki the browser mounts
 #   browser-ci.sh recipe remove <bag-uri>   `wiki remove-bag` — the swarm's negative control
 #   browser-ci.sh get <meme-uri | lar://<wiki>/<path>> [bag=<slug>]
@@ -200,7 +200,7 @@ case "$verb" in
     case "$1" in /*|*..*) die "ingest path stays relative to the repo, without .." ;; esac
     [ -f "$ROOT/$1" ] || die "no carrier at $1"
     # The target bag is one the vessel holds admin on; carrier URIs derive from the path, not from this bag.
-    BAG=${BROWSER_CI_BAG:-lar:///ha.ka.ba/bags/lares}
+    BAG=${BROWSER_CI_BAG:-lar:///ha.ka.ba/bags/lararium}
     cid=$(compose ps -q lares)
     [ -n "$cid" ] || die "the node does not stand; run up first"
     # `docker cp` into the named workspace volume's mount: the node reads /workspace/<path>.
@@ -228,7 +228,7 @@ case "$verb" in
             const wikis = reply.data?.catalog?.wikis;
             process.exit(Array.isArray(wikis) && wikis.some((wiki) => wiki.slug === process.argv[1] && wiki.kind === "system") ? 0 : 1);
           });' "$slug"; then
-          printf '%s\n' "browser-ci: note: $slug is a [system] wiki; this verb writes the node's own recipe (its catalog), which the node's mount and \`get title=lar://<wiki>/…\` read, and which no leaf receives. An admitted leaf mounts the default recipe (floor lararium lares): ingest into a bag that recipe stacks (the default lar:///ha.ka.ba/bags/lares) to reach a leaf (see info: recipe.leafReadsDefaultRecipe)" >&2
+          printf '%s\n' "browser-ci: note: $slug is a [system] wiki; this verb writes the node's own recipe (its catalog), which the node's mount and \`get title=lar://<wiki>/…\` read, and which no leaf receives. An admitted leaf mounts the default recipe (floor lararium lares): ingest into a bag that recipe stacks (the default lar:///ha.ka.ba/bags/lararium) to reach a leaf (see info: recipe.leafReadsDefaultRecipe)" >&2
         fi
         json_verb wiki add-bag "$slug" "$uri" json=true ;;
       # remove-bag answers in prose; its exit status carries the verdict.

@@ -7,9 +7,9 @@ test("the projection pane names the shown surface in the vessel card's word; CON
   const summon = document.createElement("button");
   summon.textContent = "☰ @daemon";
   heading.append("projection — ", label, summon);
-  paintPaneLabel(label, "lares");
-  expect(label.textContent).toBe("lares");
-  expect(label.getAttribute("data-lar-pane-wiki")).toBe("lares");
+  paintPaneLabel(label, "lararium");
+  expect(label.textContent).toBe("lararium");
+  expect(label.getAttribute("data-lar-pane-wiki")).toBe("lararium");
   paintPaneLabel(label, "daemon");
   expect(label.getAttribute("data-lar-pane-wiki")).toBe("daemon");
   // The summon button stays the summon button: the label never writes into it.

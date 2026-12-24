@@ -687,7 +687,9 @@ export interface InstallCasSweepOptions {
    * `refs/offered/*`, a head the cid index names). Once, at install, a rested blob leaves only where git re-derives it AND no
    * record, protect cid or standing pin names it; a blob git cannot re-derive never leaves, whatever names it.
    */
-  readonly stand?:     { readonly rested: ReadonlySet<string>; readonly rederives: (cid: string) => boolean };
+  readonly stand?:     { readonly rested: ReadonlySet<string>; readonly rederives: (cid: string) => boolean;
+    /** The house answers before it cleans: the shed starts once this settles, and never where it rejects. */
+    readonly after?: Promise<unknown> };
 }
 
 export interface CasSweepInstalled {
@@ -816,6 +818,8 @@ export function installCasSweep(opts: InstallCasSweepOptions): CasSweepInstalled
   if (stand) {
     standing = chain = chain.then(async () => {
       try {
+        await stand.after;
+        if (stopped) return;
         const references = casReferences([...(await opts.references())]);
         const sizes = new Map(listCasBlobs(opts.casDir).map((b) => [b.cid, b.size] as const));
         const r = casSweep({
@@ -825,6 +829,10 @@ export function installCasSweep(opts: InstallCasSweepOptions): CasSweepInstalled
         const swept: string[] = [];
         let unrederived = 0;
         for (const cid of r.swept) {
+          // Each look reads git on this thread, so a turn passes between two: whoever knocks gets answered. A name that lands
+          // meanwhile loses nothing, since only a blob git re-derives leaves.
+          await new Promise<void>((resolve) => { setImmediate(resolve); });
+          if (stopped) return;
           if (!stand.rederives(cid)) { unrederived++; continue; }
           unlinkSync(join(opts.casDir, cid));
           swept.push(cid);

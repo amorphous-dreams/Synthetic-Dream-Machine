@@ -400,7 +400,7 @@ describe("synced-tree — CONCURRENT WRITERS over one tree (the island-per-worke
   // that writes the WHOLE map erases every observation a sibling recorded after that
   // load — and a bag whose observations vanish reads `new` forever, so the echo gate
   // re-lands it and NO deletion is ever detectable (deletionsOf needs a syncedHash).
-  const A = "lar:///ha.ka.ba/bags/lares";
+  const A = "lar:///ha.ka.ba/bags/lararium";
   const B = "lar:///ha.ka.ba/wikis/daemon/working";
 
   test("a sibling's observation survives another writer's persist", () => {
@@ -498,7 +498,7 @@ describe("a base stands at one path", () => {
 
   test("a carrier holds one entry per path: an agreement at a second path displaces none at the first", () => {
     const { dir, p } = fresh();
-    const MIRROR = "/scratch/bags/lares/a.mem", HOLDING = "/scratch/wikis/inbox/a.mem";
+    const MIRROR = "/scratch/bags/lararium/a.mem", HOLDING = "/scratch/wikis/inbox/a.mem";
     const projector = new SyncedTree(p);
     projector.set("k", MIRROR, "d1", "r1");                    // the projector pins the mirror's base
     const gesture = new SyncedTree(p);
@@ -511,7 +511,7 @@ describe("a base stands at one path", () => {
       expect(t.size).toBe(2);
     }
     // CONTROL: a path no agreement stood at still names no base, and one base leaves alone.
-    expect(gesture.baseAt("k", "/scratch/bags/lares/moved/a.mem")).toBeNull();
+    expect(gesture.baseAt("k", "/scratch/bags/lararium/moved/a.mem")).toBeNull();
     gesture.deleteAt("k", HOLDING);
     const after = new SyncedTree(p);
     expect(after.baseAt("k", HOLDING)).toBeNull();
@@ -562,7 +562,7 @@ describe("a base stands at one path", () => {
 });
 
 describe("an observation rests the moment it gets recorded", () => {
-  const K = syncedTreeKey("lar:///ha.ka.ba/bags/lares", "lar:///a.b.c");
+  const K = syncedTreeKey("lar:///ha.ka.ba/bags/lararium", "lar:///a.b.c");
   const fresh = (): { dir: string; p: string } => {
     const dir = mkdtempSync(join(tmpdir(), "synced-tree-now-"));
     return { dir, p: join(dir, "synced-tree") };
@@ -597,7 +597,7 @@ describe("an observation rests the moment it gets recorded", () => {
     sibling.deleteAt(K, AT);
     expect(entryFiles(p)).toEqual([]);
     // The projector goes on working and holds the entry in memory still; nothing of it reaches the disk again.
-    projector.set(syncedTreeKey("lar:///ha.ka.ba/bags/lares", "lar:///other"), AT, "d2");
+    projector.set(syncedTreeKey("lar:///ha.ka.ba/bags/lararium", "lar:///other"), AT, "d2");
     const onDisk = new SyncedTree(p);
     expect(onDisk.baseAt(K, AT)).toBeNull();
     expect(onDisk.size).toBe(1);

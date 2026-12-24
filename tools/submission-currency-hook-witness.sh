@@ -7,7 +7,7 @@
 # to a pair's `.md`, source and meta untouched, refuses as DRIFTED). A closing FAIL-CLOSED step proves
 # the missing-binary refusal names the build, matching `meme-check-hook-witness`'s discipline.
 #
-# The fixture source is the real repo's `bags/lares/ha.ka.ba/lares/api/pono/prism.mem` — the same
+# The fixture source is the real repo's `bags/lararium/ha.ka.ba/lares/api/pono/prism.mem` — the same
 # carrier `meme-command.test.ts` already uses as a stable projection fixture — mirrored into the
 # throwaway repo under its own declared path so `projectSubmission` resolves it exactly as the real
 # shelf does. Runs under `${TMPDIR:-/tmp}`; touches no repo of the operator's. Needs the built CLI.
@@ -23,7 +23,7 @@ if [ ! -f "$LARES" ]; then
 fi
 # The scratch repo stands as its own common dir, so the hook takes the CLI by explicit choice here.
 export LARES_BIN="$LARES"
-PRISM_SRC="$REPO_ROOT/bags/lares/ha.ka.ba/lares/api/pono/prism.mem"
+PRISM_SRC="$REPO_ROOT/bags/lararium/ha.ka.ba/lares/api/pono/prism.mem"
 
 FAILED=0
 step() { printf '  %-58s' "$*"; }
@@ -45,9 +45,9 @@ git -C "$WORK" init -q
 git -C "$WORK" config user.email witness@example.invalid
 git -C "$WORK" config user.name witness
 
-SRC_DIR="bags/lares/ha.ka.ba/lares/api/pono"
-REF_DIR="bags/lares/ha.ka.ba/lares/ref"
-SHELF="bags/lares/ha.ka.ba/lares/api/pono/submissions"
+SRC_DIR="bags/lararium/ha.ka.ba/lares/api/pono"
+REF_DIR="bags/lararium/ha.ka.ba/lares/ref"
+SHELF="bags/lararium/ha.ka.ba/lares/api/pono/submissions"
 mkdir -p "$WORK/$SRC_DIR" "$WORK/$REF_DIR" "$WORK/$SHELF"
 cp "$PRISM_SRC" "$WORK/$SRC_DIR/prism.mem"
 # prism.mem carries a `kanawai` (binding) pin of the RFC-2119 REFERENCE meme — weave PINS it for
@@ -55,7 +55,7 @@ cp "$PRISM_SRC" "$WORK/$SRC_DIR/prism.mem"
 # currency gate's scratch mirror (which mirrors only what the real repo's commit involves) never
 # finds it and reads a false DRIFT. A real committer's working tree already holds it; this mirrors
 # that reality. The pin targets the reference meme at `ref/RFC-2119`, so this mirrors THAT path.
-RFC2119_SRC="$REPO_ROOT/bags/lares/ha.ka.ba/lares/ref/RFC-2119.mem"
+RFC2119_SRC="$REPO_ROOT/bags/lararium/ha.ka.ba/lares/ref/RFC-2119.mem"
 [ -f "$RFC2119_SRC" ] && cp "$RFC2119_SRC" "$WORK/$REF_DIR/RFC-2119.mem"
 
 ( cd "$WORK" && node "$LARES" meme project "$SRC_DIR/prism.mem" to=md out="$SHELF" >/dev/null 2>&1 )
@@ -75,13 +75,13 @@ else bad "refused without naming the pair"; printf '%s\n' "$OUT" | tail -6 | sed
 git -C "$WORK" reset -q -- "$SRC_DIR/prism.mem"
 
 step "② CONTROL: an unrelated .mem edit staged → passes silently"
-mkdir -p "$WORK/bags/lares/elsewhere"
-echo '<<!DOCTYPE unrelated>>' > "$WORK/bags/lares/elsewhere/other.mem"
-git -C "$WORK" add "bags/lares/elsewhere/other.mem"
+mkdir -p "$WORK/bags/lararium/elsewhere"
+echo '<<!DOCTYPE unrelated>>' > "$WORK/bags/lararium/elsewhere/other.mem"
+git -C "$WORK" add "bags/lararium/elsewhere/other.mem"
 if OUT=$(cd "$WORK" && "$HOOK" 2>&1); then
   if [ -z "$OUT" ]; then ok; else bad "passed but was not silent"; printf '%s\n' "$OUT" | sed 's/^/      /'; fi
 else bad "fired on a commit that never touches the shelf"; fi
-git -C "$WORK" reset -q -- "bags/lares/elsewhere/other.mem"
+git -C "$WORK" reset -q -- "bags/lararium/elsewhere/other.mem"
 
 step "③ GREEN: the source edit plus a fresh re-projection → passes"
 ( cd "$WORK" && node "$LARES" meme project "$SRC_DIR/prism.mem" to=md out="$SHELF" >/dev/null 2>&1 )

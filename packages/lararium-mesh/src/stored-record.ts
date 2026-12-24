@@ -5,13 +5,15 @@
  * registry entry, a board entry and a store write share one refusal (`title-law.ts`).
  *
  * Every string becomes an Automerge immutable scalar, one operation per field, never a Text object of
- * one operation per character, save a record's body (`text`) once a write extends or edits it, which then rests as text so each write stores its moved span; an instant (`created`, `modified`) rests as an Automerge timestamp (`field-form.ts`). `stored-value.ts` states the law and holds the read door; this module
+ * one operation per character: an engine pays for every character a text's history ever held, at every opening. A draft's text
+ * rests the same way, so two saves of one draft made apart surface as parallel drafts and neither goes missing. An instant
+ * (`created`, `modified`) rests as an Automerge timestamp (`field-form.ts`). `stored-value.ts` reads this back; this module
  * holds the half that needs the scalar's class, so a reader that never writes loads no CRDT engine.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/stored-value
  */
 
-import { ImmutableString, getConflicts, updateText } from "@automerge/automerge";
+import { ImmutableString, getConflicts } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { mutableLarRecord, type LarDoc } from "./base-doc.js";
 import { landOn, type Landing } from "./land-on.js";
@@ -88,63 +90,7 @@ export function storedFields(fields: Record<string, unknown>): unknown {
     if (raw === undefined) continue;
     out[key] = vmField(fields, key, raw);
   }
-  // A DRAFT'S TEXT RESTS AS CHARACTERS FROM ITS FIRST WRITE (merge-grain): two saves begun from that birth merge in the one draft.
-  const body = formOf(fields, "text") === "characters" ? textBody(fields, "text", out["text"]) : undefined;
-  const stored = storedValue(out) as Record<string, unknown>;
-  if (body !== undefined && body.length <= EARNED_TEXT_LINE) stored["text"] = body;
-  return stored;
-}
-
-/**
- * A record's BODY (island-hunt): the `text` of a register or a draft (characters). Undefined for every other field, and for
- * a structure's text (a container). A body rests as an immutable scalar, at a scalar's load cost, by default. A body a hand
- * EDITS IN PLACE (`earnsText`) below `EARNED_TEXT_LINE` earns Automerge text, and every later write lands as `updateText`'s
- * diff, so two writers' span edits both land. An APPEND-ONLY body (a stream, a ledger, a msg log, a map: each write extends
- * the last) rests as scalar writes: it pays its whole text once per version and holds no per-character history, since an
- * engine pays ~124 bytes of wasm at every load for every character a text body's history ever held, deleted ones too.
- */
-function textBody(fields: Record<string, unknown>, key: string, raw: unknown): string | undefined {
-  if (key !== "text") return undefined;
-  const form = formOf(fields, key);
-  if (form !== "register" && form !== "characters") return undefined;
-  return typeof raw === "string" ? raw : isWrappedString(raw) ? raw.val : undefined;
-}
-
-/**
- * THE EARNED-TEXT LINE, in characters: a body longer than this rests as scalar writes whatever its writes do, so no body's
- * text history outgrows what one load can carry. Below it, an in-place edit earns text.
- */
-export const EARNED_TEXT_LINE = 16_384;
-
-/**
- * Whether `next` extends or edits `prior` rather than replacing it: the common head and tail it keeps cover at least half of
- * `prior`. An append, an insert or a span edit keeps most; a rewrite of the whole keeps little and stays a scalar, so a
- * concurrent rewrite still surfaces as a parallel draft.
- */
-function keepsMost(prior: string, next: string): boolean {
-  // An empty birth holds nothing to keep: its first body reads as a replacement and stays a scalar.
-  if (prior === next || prior.length === 0) return false;
-  const most = Math.min(prior.length, next.length);
-  let head = 0;
-  while (head < most && prior.charCodeAt(head) === next.charCodeAt(head)) head++;
-  let tail = 0;
-  while (tail < most - head && prior.charCodeAt(prior.length - 1 - tail) === next.charCodeAt(next.length - 1 - tail)) tail++;
-  return 2 * (head + tail) >= prior.length;
-}
-
-/** Whether `next` only appends to `prior`: it keeps `prior` whole as its head and adds a tail. */
-function appendsTo(prior: string, next: string): boolean {
-  return next.length > prior.length && next.startsWith(prior);
-}
-
-/**
- * Whether this write lands as a text diff. A body already in text keeps taking diffs while it edits in place and stays below
- * the line (an append onto it included, so a concurrent span edit still lands beside it). A scalar body earns text only by an
- * in-place edit below the line: an append leaves it a scalar, so an append-only body never grows character history.
- */
-function earnsText(prior: string, next: string, asText: boolean): boolean {
-  if (next.length > EARNED_TEXT_LINE || prior.length > EARNED_TEXT_LINE || !keepsMost(prior, next)) return false;
-  return asText || !appendsTo(prior, next);
+  return storedValue(out);
 }
 
 /**
@@ -154,24 +100,11 @@ function earnsText(prior: string, next: string, asText: boolean): boolean {
  * runs only where the writer named a base (`based`; the doc store runs the change at that base). A write with no base on a
  * standing members field steps one down the gradient: it assigns the field whole, as a register, so the engine keeps any
  * concurrent value as a conflict op and the parallel-drafts reader surfaces it, never a silent delete of a member the
- * writer never saw. THE BODY (`text`, a register's or a draft's) earns text by an in-place edit below `EARNED_TEXT_LINE`
- * (`earnsText`): a body already resting as text lands as `updateText`'s diff against the body the change reads (the writer's
- * base, or the doc's heads); a scalar body this write edits in place takes the text whole, once; an append onto a scalar, a
- * body past the line and a whole rewrite assign as a register.
+ * writer never saw. A TEXT BODY, a draft's too, assigns whole, over a body resting as characters too.
  */
 export function writeField(target: Record<string, unknown>, fields: Record<string, unknown>, key: string, raw: unknown, based: boolean): void {
   const next = vmField(fields, key, raw);
   const stored = target[key];
-  const body = textBody(fields, key, next);
-  // A BODY IN CONFLICT (concurrent values standing at the key) skips the diff: `updateText` edits the winning value alone and
-  // leaves the loser standing, so the write assigns whole and settles every value it saw, as a register write always has.
-  const bodySettles = body !== undefined && Object.keys((getConflicts(target as never, key as never) as object | undefined) ?? {}).length > 1;
-  if (body !== undefined && !bodySettles) {
-    // A text body takes the diff only where this write edits it; a whole rewrite assigns a scalar, so two concurrent
-    // rewrites stand as parallel drafts and never interleave into one garbled body.
-    if (typeof stored === "string" && earnsText(stored, body, true)) { updateText(target as never, [key], body); return; }
-    if (isWrappedString(stored) && earnsText(stored.val, body, false)) { target[key] = body; return; }
-  }
   const form = formOf(fields, key);
   // A KEY STILL IN CONFLICT (a losing container the fold left standing) assigns whole: the assignment supersedes every op the
   // writer saw at its base, so a member the writer removed never returns from the loser, and a container the writer never saw

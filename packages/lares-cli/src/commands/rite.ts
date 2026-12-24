@@ -34,7 +34,6 @@
  */
 import { sendCustodyFrame } from "../custody-door.js";
 import { execFile, spawn } from "node:child_process";
-import { MessageChannel } from "node:worker_threads";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { createInterface } from "node:readline";
@@ -46,6 +45,7 @@ import type { ParsedArgs } from "../parse-args.js";
 import { emitAnswer, exitFor, refuseUsage } from "../render.js";
 import { INTERRUPTED, priorImageRef, riteKukulu, type PermanentMark, syncPlan, type PriorImage, type RefillPort, type RefillReq, type RitePorts, type RiteVerbAnswer, type StandingAnswer, type StageTarget, type StandReading, type SyncAnswer } from "../rite-kukulu.js";
 import { markPathOf, readMarkAt, writeMarkAt } from "../rite-kukulu-mark.js";
+import { DOOR_LOOK_PACE_MS, restOnDoor } from "../door-wait.js";
 import { liveBoardReaders, readBoard } from "../rite-board.js";
 import { buildHost, FRESH_ENV, freshRite, type FreshDeps } from "../rite-fresh.js";
 import { foundingRecordFromStatus, hostSeedOfferPort } from "../seed-offered.js";
@@ -650,16 +650,8 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
     imageStands: readImageStands,
     // The vessel's breath remains diagnostic; custody completion supplies readiness.
     breath: async () => { const read = await cliVerb(["vessel", "breath"]); return read.ok ? breathOf(read.output) : null; },
-    // A separately owned process supplies no portable exit notification. The existing cancel/retry act resumes this held board claim.
-    pace: () => {
-      say("kūkulu: the board stays held; this host cannot observe that independent process leaving. Interrupt and retry once its holder leaves.");
-      return new Promise<void>((resolve) => {
-        const { port1, port2 } = new MessageChannel();
-        port1.on("close", () => { port2.close(); resolve(); });
-        port1.on("message", () => {});
-        port1.ref();
-      });
-    },
+    // Another program's git sends no notice as it leaves, so the rite looks again after a pause: the board it reads decides, never the pause.
+    pace: () => restOnDoor(DOOR_LOOK_PACE_MS, ""),
     // THE PERMANENT MARK: written at par, read by the next run's supersede.
     markPermanent: async (mark) => writePermanentMark(mark),
     permanent: async () => readPermanentMark(),

@@ -56,8 +56,8 @@ def test_a_family_put_rides_the_one_call_with_its_container_and_answers_the_rece
     assert daemon.wire() == call_line("put", {"title": _URI, "text": "the body"})
     assert daemon.lines[-1]["requestedBy"] == "0xwitness"
     assert out == _PUT_OUTPUT
-    _tools()["put"](title=_URI, text="the body", bag="lares", base="sha256-get")
-    assert daemon.wire() == call_line("put", {"title": _URI, "text": "the body", "bag": "lares", "base": "sha256-get"})
+    _tools()["put"](title=_URI, text="the body", bag="lararium", base="sha256-get")
+    assert daemon.wire() == call_line("put", {"title": _URI, "text": "the body", "bag": "lararium", "base": "sha256-get"})
 
 
 def test_a_family_put_the_gate_refuses_raises_its_refusal_by_name(daemon):
@@ -104,8 +104,8 @@ def test_meme_project_rides_the_wiki_the_vessel_bound_and_a_layer_beside_it(daem
     assert daemon.wire() == {"verb": "meme-project", "args": {"recipe": "default", "uri": _URI, "to": "html"}}
     _project(title=_URI, to="tid", recipe="sdm")
     assert daemon.wire() == {"verb": "meme-project", "args": {"recipe": "sdm", "uri": _URI, "to": "tid"}}
-    _project(title=_URI, to="json", recipe="default", bag="lares")
-    assert daemon.wire() == {"verb": "meme-project", "args": {"recipe": "default", "bag": "lares", "uri": _URI, "to": "json"}}
+    _project(title=_URI, to="json", recipe="default", bag="lararium")
+    assert daemon.wire() == {"verb": "meme-project", "args": {"recipe": "default", "bag": "lararium", "uri": _URI, "to": "json"}}
 
 
 def test_meme_project_through_act_rides_the_call_then_the_projection(daemon):
@@ -133,8 +133,8 @@ def test_a_family_delete_rides_the_family_flag_on_the_one_call(daemon):
     out = _tools()["delete"](title=_URI, family=True)
     assert daemon.wire() == call_line("delete", {"title": _URI, "family": True})
     assert out == _DELETE_OUTPUT
-    _tools()["delete"](title=_URI, family=True, bag="lares", base="sha256-get")
-    assert daemon.wire() == call_line("delete", {"title": _URI, "family": True, "bag": "lares", "base": "sha256-get"})
+    _tools()["delete"](title=_URI, family=True, bag="lararium", base="sha256-get")
+    assert daemon.wire() == call_line("delete", {"title": _URI, "family": True, "bag": "lararium", "base": "sha256-get"})
 
 
 # ─── THE SEAT'S OWN ANSWER ───────────────────────────────────────────────────────────────────────────────

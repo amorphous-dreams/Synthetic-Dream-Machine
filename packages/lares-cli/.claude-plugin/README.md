@@ -27,4 +27,4 @@ The static `CLAUDE.md` @-import carries the canonical seed (always-true); this p
 - `lares vessel stand init=true` — found a *first* vessel (build · init · genesis, each found-if-absent; genesis never rebuilt; keypair never wiped). It writes `LAR_ROOT` alone; `lares home tend` keeps the operator's homes.
 - `lares vessel stand admit=<payload>` — stand up a *joining* vessel into an existing operator PersonGroup (same idempotent standup; the init step joins from a `device-admit` payload).
 
-**Federating a second vessel** (out-of-band identity transmit + the device-admit flow) is written up at the meme `lar:///ha.ka.ba/lares/docs/federation` (`bags/lares/ha.ka.ba/lares/docs/federation.md`). Note: `social-bootstrap.json` and the operator key are identity-bearing — gitignored, never committed, transmitted out-of-band only.
+**Federating a second vessel** (out-of-band identity transmit + the device-admit flow) is written up at the meme `lar:///ha.ka.ba/lares/docs/federation` (`bags/lararium/ha.ka.ba/lares/docs/federation.md`). Note: `social-bootstrap.json` and the operator key are identity-bearing — gitignored, never committed, transmitted out-of-band only.

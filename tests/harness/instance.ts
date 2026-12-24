@@ -906,7 +906,7 @@ async function laresDocAt(instance: LarInstance): Promise<string> {
   finally { if (prior === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = prior; }
   const wl = await invokeLocal("list-wikis", {}, place, { dataDir: vesselStorageDir(instance) }) as
     { results?: { summary?: { output?: { wikis?: Array<{ slug: string; automergeUrl: string | null }> } } } };
-  return wl.results?.summary?.output?.wikis?.find((w) => w.slug === "lares")?.automergeUrl ?? "";
+  return wl.results?.summary?.output?.wikis?.find((w) => w.slug === "lararium")?.automergeUrl ?? "";
 }
 
 export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<StagedJoinee> {

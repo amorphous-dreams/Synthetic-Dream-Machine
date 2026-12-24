@@ -82,7 +82,7 @@ describe.skipIf(wikiSkip)(`a booted wiki executes the laws from the library${ski
     for (const name of ["bccOf", "verifyBcc", "checkSpan", "readFrame", "matchCarrierHead", "frameCarrier", "stampCarrier"]) {
       expect(typeof frame[name], name).toBe("function");
     }
-    const src = readFileSync(path.join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/ahu.mem"), "utf8");
+    const src = readFileSync(path.join(REPO, "bags/lararium/ha.ka.ba/lares/api/pono/ahu.mem"), "utf8");
     expect((frame["verifyBcc"] as (t: string) => string)(src)).toBe("ok");
     expect((laws["readCarrierShape"] as (t: string) => { faults: readonly string[] })(src).faults).toEqual([]);
   });

@@ -17,7 +17,7 @@
  * BagMirrorConfig. Bags without a mirror config never write to disk. The two
  * projection surfaces split by bag role (see api/lararium/disk-projection):
  *   - wiki content (@<slug>)      → `wikis/{slug}/...`   (projection / output)
- *   - seed/canon bags (lares/lararium/sdm) → `bags/NAME/...` (seed / canon)
+ *   - seed/canon bags (lararium/sdm) → `bags/NAME/...` (seed / canon)
  * Every mirror projects alike, its own bag to its own root: a wiki's draft layer projects under the face's
  * `recovery/<slug>` (each draft its own file, as each draft stands as its own tiddler), and a consented user temp
  * layer under `temp/<slug>` (internal volatile state barred by namespace).
@@ -417,6 +417,9 @@ export class LarDiskProjector {
     for (const rootUri of this.failedRoots) this.gate.mark(rootUri);
     return this.failedRoots.size;
   }
+
+  /** A stop lets go of the looks the next start makes again (`start`'s scan); every change this life heard stays owed. */
+  shedLooks(): number { return this.gate?.shed() ?? 0; }
 
   /** WHAT THE PROJECTOR HAS NOT SETTLED, read and never moved (`watches.ts`). */
   unsettled(): { readonly pending: ReadonlyArray<{ readonly uri: string; readonly bagId: string | null }>; readonly failed: ReadonlyArray<{ readonly uri: string; readonly bagId: string | null }> } {

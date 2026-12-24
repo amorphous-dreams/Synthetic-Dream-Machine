@@ -66,7 +66,7 @@ describe("the PersonaGroup ring — the face's grant records decide, and nothing
   test("CONTROL: a peer named only in a realm registration's keptBy is refused — the realm never reads persona planes", async () => {
     // The registration a realm would carry for this hand, verbatim in its `keptBy`. The ring takes no realm
     // reading at all, so the name grants nothing here — which is the ruling, stated as an absence in the type.
-    const realmRegistration = { bagUri: "lar:///ha.ka.ba/bags/lares", keptBy: [STRANGER_KEY], readTier: "contract" };
+    const realmRegistration = { bagUri: "lar:///ha.ka.ba/bags/lararium", keptBy: [STRANGER_KEY], readTier: "contract" };
     expect(realmRegistration.keptBy).toContain(STRANGER_KEY);
     expect(await ring().admitsPeer(PLANE, STRANGER)).toBe(false);
   });

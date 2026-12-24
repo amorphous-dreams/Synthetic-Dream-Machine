@@ -6,7 +6,7 @@
  * DERIVED address, and the island stands it through `materializeSharedLarDoc`, which first asks every peer, the host among them.
  * The host holds nothing yet, answers `unavailable`, and keeps that verdict; the island's push of the stood board travels one
  * port, its binding answer another. When the answer landed first, the host's find met its own verdict and the boot died
- * `[document-unavailable] lar:///ha.ka.ba/wikis/lares/working (working layer)` (held-out browser-weld W1: card, bind-first).
+ * `[document-unavailable] lar:///ha.ka.ba/wikis/lararium/working (working layer)` (held-out browser-weld W1: card, bind-first).
  *
  * The ordering now rides the answer itself, never a clock: the island's answer carries the stood document's bytes beside its
  * name (`workingDoc`, `stoodDocumentBytes`), and the host lands them at that url (`landBindingDocuments`, the same call the
@@ -52,7 +52,7 @@ async function vesselPair(): Promise<{ host: Repo; island: Repo }> {
 
 /** The island's answer under a face: stand the lares working layer (asking the host first), mark it, and name it. */
 async function islandAnswer(island: Repo, carry: boolean) {
-  const url = realmWorkingLayerDocUrl(privateCabalRealmId("ab".repeat(16), "lares"), "lares");
+  const url = realmWorkingLayerDocUrl(privateCabalRealmId("ab".repeat(16), "lararium"), "lararium");
   const stood = await materializeSharedLarDoc(island, url, "board:working-layer");
   stood.change((doc) => { doc.tiddlers["lar:///weld/stood"] = { tiddler: { title: "lar:///weld/stood", text: "the island stood it" } } as never; });
   const draft = island.create<LarDoc>(emptyLarDoc());
@@ -75,7 +75,7 @@ async function hostMount(host: Repo, answer: ReturnType<typeof mkDaemonResolveBi
     tempStore: () => new MemoryTiddlerStore(),
   } as never;
   await mountWikiSlot(keel, composite,
-    { wikiSlug: "lares", wikiKey: wikiHandle.url, wikiBagId: wikiBagUri("lares"), draftBagId: wikiSlotUri("lares", "draft") },
+    { wikiSlug: "lararium", wikiKey: wikiHandle.url, wikiBagId: wikiBagUri("lararium"), draftBagId: wikiSlotUri("lararium", "draft") },
     async () => draftHandle.url, async () => answer.workingUrl ?? null, wikiHandle);
   return composite;
 }
@@ -89,7 +89,7 @@ describe("the stood working document crosses with its name", () => {
   test("R1 RED: the answer carries the stood bytes; the host lands them and mounts the working layer as its working layer", async () => {
     const { host, island } = await vesselPair();
     const composite = await hostMount(host, await islandAnswer(island, true));
-    const working = wikiSlotUri("lares", "working");
+    const working = wikiSlotUri("lararium", "working");
     expect(composite.defaultWritableBagId()).toBe(working);
     expect((await composite.storeForBag(working)!.get("lar:///weld/stood"))?.tiddler.text).toBe("the island stood it");
   }, 30_000);
@@ -100,7 +100,7 @@ describe("the stood working document crosses with its name", () => {
     const answer = mkDaemonResolveBindingResult({ requestId: "r0", personalUrl: draft.url, draftUrl: draft.url });
     expect(answer.workingDoc).toBeUndefined();
     const composite = await hostMount(host, answer);
-    expect(composite.hasBag(wikiSlotUri("lares", "working"))).toBe(false);
+    expect(composite.hasBag(wikiSlotUri("lararium", "working"))).toBe(false);
     expect(composite.defaultWritableBagId()).toBeNull();
   }, 30_000);
 
@@ -108,7 +108,7 @@ describe("the stood working document crosses with its name", () => {
     const { host, island } = await vesselPair();
     const answer = await islandAnswer(island, true);
     const first = await hostMount(host, answer);
-    expect(first.defaultWritableBagId()).toBe(wikiSlotUri("lares", "working"));
+    expect(first.defaultWritableBagId()).toBe(wikiSlotUri("lararium", "working"));
     landBindingDocuments(host, answer);
     const held = await host.find<LarDoc>(answer.workingUrl as never);
     const islandHeads = A.getHeads((await island.find<LarDoc>(answer.workingUrl as never)).doc()!);

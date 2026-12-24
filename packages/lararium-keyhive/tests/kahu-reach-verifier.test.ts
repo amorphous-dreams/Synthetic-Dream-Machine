@@ -17,7 +17,7 @@ const inner: CapabilityVerifier = { verify: async () => ({ ok: true, reason: "in
 const ask = (gate: CapabilityVerifier, bagUrl: string, access: "read" | "admin") => gate.verify({ presenter: "did:key:z", bagUrl, access });
 
 describe("the cap verifier carries the Kahu predicate", () => {
-  test.each([BAG_IDS.lares, BAG_IDS.lararium])("admin on %s: a stranger and a missing source refuse; a Kahu hand reaches the inner verifier", async (bag) => {
+  test.each([BAG_IDS.lararium])("admin on %s: a stranger and a missing source refuse; a Kahu hand reaches the inner verifier", async (bag) => {
     const stranger = withKahuReach(inner, await strangerHand("admitted-not-joined"));
     expect(await ask(stranger, bag, "admin")).toMatchObject({ ok: false, reason: expect.stringContaining("kahu-reach") });
     expect(await ask(withKahuReach(inner, undefined), bag, "admin")).toMatchObject({ ok: false });
@@ -26,7 +26,7 @@ describe("the cap verifier carries the Kahu predicate", () => {
 
   test("CONTROLS: a read on canon and an admin on a user bag never consult the source", async () => {
     const closed = withKahuReach(inner, undefined);
-    expect(await ask(closed, BAG_IDS.lares, "read")).toEqual({ ok: true, reason: "inner" });
+    expect(await ask(closed, BAG_IDS.lararium, "read")).toEqual({ ok: true, reason: "inner" });
     expect(await ask(closed, bagUri("garden"), "admin")).toEqual({ ok: true, reason: "inner" });
   });
 });
@@ -34,9 +34,9 @@ describe("the cap verifier carries the Kahu predicate", () => {
 describe("the verifier answers the Kahu predicate for a bag inside a routed envelope", () => {
   test("a stranger and a missing source refuse a system bag by kahu-reach; a Kahu hand and a user bag pass", async () => {
     const stranger = withKahuReach(inner, await strangerHand("admitted-not-joined"));
-    await expect(stranger.kahuReach!(BAG_IDS.lares, "wiki-act")).rejects.toMatchObject({ reason: "kahu-reach" });
+    await expect(stranger.kahuReach!(BAG_IDS.lararium, "wiki-act")).rejects.toMatchObject({ reason: "kahu-reach" });
     await expect(withKahuReach(inner, undefined).kahuReach!(BAG_IDS.lararium, "wiki-act")).rejects.toMatchObject({ reason: "kahu-reach" });
-    await expect(withKahuReach(inner, await kahuHand()).kahuReach!(BAG_IDS.lares, "wiki-act")).resolves.toBeUndefined();
+    await expect(withKahuReach(inner, await kahuHand()).kahuReach!(BAG_IDS.lararium, "wiki-act")).resolves.toBeUndefined();
     await expect(stranger.kahuReach!(bagUri("garden"), "wiki-act")).resolves.toBeUndefined();
   });
 });

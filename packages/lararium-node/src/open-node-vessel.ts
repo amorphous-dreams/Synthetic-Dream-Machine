@@ -92,7 +92,6 @@ import { plainRecord, plainRecordOrNull } from "@lararium/mesh/stored-value";
 import {
   LARARIUM_DOC_URI,
   CATALOG_DOC_URI,
-  LARES_DOC_URI,
   CROSSROADS_DOC_URI,
   DAEMON_BAG_ID,
   BAG_IDS,
@@ -343,7 +342,7 @@ import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
 import { readCasBlobFromFs, readVerifiedCasBlobFromFs } from "./node-cas.js";
-import { checkoutFloorDir, checkoutFloorPorts, cutCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor } from "./checkout-floor.js";
+import { checkoutFloorDir, checkoutFloorPorts, cutCheckoutFloor, restampCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor, type FloorMember } from "./checkout-floor.js";
 import { houseFloor } from "./house-floor.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
@@ -3411,8 +3410,10 @@ async function prepareNodeBootOn(
   // code each carries (the genesis floor's at the boot's cut; the local floor its Nexus stages once this boot claims that floor's
   // attempt, floor.mounts.what-it-stages), and the floor each cut stands on for the boot's par settlement. Every member stages in the
   // runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
+  const stageFloor = (members: readonly FloorMember[]): void => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); };
   const house = houseFloor({
-    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: (members) => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); } }),
+    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: stageFloor }),
+    restamp: (cut, code) => restampCheckoutFloor(cut, { floorDir: checkoutFloorDir(), ...code, stage: stageFloor }),
     codeOf: (manifest) => floorCodeFieldsOf(readCasBlobFromFs(manifest, cidDir)),
   });
   // Whether the boot stood a house floor code at all: the hints' re-cut arms only where it did.
@@ -3435,7 +3436,7 @@ async function prepareNodeBootOn(
     } catch (error) {
       // A REFUSED RECUT KEEPS THE LAST VERIFIED CHECKOUT FLOOR (G4): the pointer's floor, read whole and staged; none, the baked floor.
       const why = error instanceof Error ? error.message : String(error);
-      const last = await lastVerifiedCheckoutFloor(checkoutFloorDir(), (members) => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); });
+      const last = await lastVerifiedCheckoutFloor(checkoutFloorDir(), stageFloor);
       if (last.cid !== null) house.standOn(last.cid);
       checkoutFloorStanding = last.cid !== null
         ? `last verified checkout floor ${last.cid} stands; checkout cut refused: ${why}`
@@ -3479,8 +3480,8 @@ async function prepareNodeBootOn(
       // serves as an advisory back-reference, not the identity mechanism.
       const islandHandle = await loadOrMaterializeFloor(repo, genesisDir);
 
-      // The live lares and lararium documents mint at the FOUNDING, in the Kahu realm (`kahu-realm`); no genesis office
-      // mints them and no catalog entry names them. The keel mounts what `systemCanon` names below.
+      // The live lararium document mints at the FOUNDING, in the Kahu realm (`kahu-realm`); no genesis office
+      // mints it and no catalog entry names it. The keel mounts what `systemCanon` names below.
 
       const coreBlobEntry = (islandHandle.doc()?.blobs ?? {})[ENGINE_CORE_ID];
       if (!coreBlobEntry) {
@@ -4746,7 +4747,7 @@ async function prepareNodeBootOn(
         }] : [],
         // The user wiki's slots ride as a wiki stands; the daemon wiki's slots ride with the lit face, which seals them.
         wikiBags: faceWikiBags(),
-        ...(kahuCanon.lares || kahuCanon.lararium ? { systemCanon: true } : {}),
+        ...(kahuCanon.lararium ? { systemCanon: true } : {}),
       }),
       ...(faceLit && signerDid ? { signerDid } : {}),
       ...(faceLit && personaKelPrefix && personaKelChain
@@ -4876,12 +4877,15 @@ async function prepareNodeBootOn(
       const late = deriveRegisterBags({
         fleets: personaGroupId && wornFaceProved ? [{ personaGroupId, catalogNamed: catalogNamedBags(assembly.catalogHandle.doc()) }] : [],
         wikiBags: faceWikiBags(),
-        ...(kahuCanon.lares || kahuCanon.lararium ? { systemCanon: true } : {}),
+        ...(kahuCanon.lararium ? { systemCanon: true } : {}),
       }).filter((bag) => !sent.has(bag));
       if (late.length) {
-        await bootWait("late-bags", "the island's registration of the bags the face's own catalog names", daemonVm.registerFaceBags(activeAtom.key, late), () => `${late.length} bag(s)`);
-        sentRegisterBags = [...sentRegisterBags, ...late];
-        console.log(`[catalog] the island registered ${late.length} bag(s) the face's own catalog names`);
+        // THE ASK LEAVES NOW AND THE BOOT WALKS ON: the island answers it only once its working layer stands, and nothing
+        // on the way to `live` reads the answer. The island takes the ask in the order it left, ahead of every later call.
+        void bootWait("late-bags", "the island's registration of the bags the face's own catalog names", daemonVm.registerFaceBags(activeAtom.key, late), () => `${late.length} bag(s)`).then(() => {
+          sentRegisterBags = [...sentRegisterBags, ...late];
+          console.log(`[catalog] the island registered ${late.length} bag(s) the face's own catalog names`);
+        }, (e: unknown) => console.warn(`[catalog] the island did not register ${late.length} bag(s) the face's own catalog names: ${e instanceof Error ? e.message : String(e)}`));
       }
     }
     // ── THE PERSONAGROUP IDENTITY-SLOT RING (docs/pono/identity-slot-policy, arm B) ───────────────
@@ -5471,8 +5475,30 @@ async function prepareNodeBootOn(
       return moves;
     };
     houseFloorEntries = publishHouseFloor;
-    // The boot's own cut stands by now: the floors older lives cut leave here, before any re-cut moves the floor again.
-    void collectFloors();
+    // THE LIBRARY TENDS ITSELF AT EACH STAND, once the house answers (no island waits on it; the pools' heal founded its tree before
+    // any mount): every shelf scanned, each line pinned to the commit carrying its body and verified against git, a lost projection
+    // written back, one commit where a byte moved (lar:///library.tends.its-shelves).
+    const tendShelves = (): void => {
+      try {
+        const tended = tendLibrary();
+        if (tended.why) console.log(`[library] ${tended.why}`);
+        if (tended.committed) {
+          console.log(`[library] the tend committed ${tended.committed.slice(0, 12)}`);
+          // A BAG'S FREEZE IS KAIROS: the tend froze shelf bodies into the library realm's git, so the realm names a `freeze` and
+          // kilo's `offering` pass asks the fold over every body offered since (the fact lands once the herm door binds).
+          void offering.kairos(RECEIVING_REALM, "freeze", tended.committed);
+        }
+        for (const k of tended.kinds) {
+          const named = ([["pinned", k.pinned], ["bodied", k.bodied], ["projected", k.projected], ["drift", k.drift], ["unindexed", k.unindexed], ["orphans", k.orphans], ["unpinned", k.unpinned]] as const)
+            .filter(([, l]) => l.length > 0).map(([w, l]) => `${w} ${l.join(", ")}`);
+          for (const b of k.broken) named.push(`broken ${b.name}: ${b.why}`);
+          if (named.length > 0) console.log(`[library] ${k.kind}: ${named.join(" · ")}`);
+        }
+      } catch (e) { console.warn(`[library] the tend faulted: ${e instanceof Error ? e.message : String(e)}`); }
+    };
+    // THE HOUSE ANSWERS, THEN CLEANS: nothing in the start reads what the floors older lives cut leave behind, so they leave once
+    // the daemon's working layer stands. A composition that never gets there cleans nothing; the next one does.
+    void mountHostWorking().then(async () => { await collectFloors(); tendShelves(); }, () => {});
     // THE LOAD BILL LANDS IN THE HERM through the herm's write door (`hermDoors.loadBill`: the daemon's `tiddler-put`, `recipe: "herm"`;
     // the herm wiki island holds no such verb), once the pools stand armed (progress, never a clock): every fact the boot meter
     // holds, then each new one.
@@ -5609,7 +5635,7 @@ async function prepareNodeBootOn(
         // before this life leaves the replica cache only where git re-derives it (the census's own homes ~ held refs, the shipped
         // genesis, the checkout's genesis history ~ then offerings and the library's heads) and no live record, genesis cid or pin
         // names it; a blob git cannot re-derive stays.
-        stand: { rested: restedBeforeLife, rederives: (() => {
+        stand: { rested: restedBeforeLife, after: mountHostWorking(), rederives: (() => {
           const census = heldRederives(heldHomes), offered = offeredBlobReader(larRealmsHome()), library = libraryBlobReader(larRealmsHome());
           return (cid: string): boolean => census(cid) || offered(cid) !== null || library(cid) !== null;
         })() } });
@@ -5749,7 +5775,6 @@ async function prepareNodeBootOn(
       const pinFace = bootstrap.personaBagId ? personaSiblingBagIds(bootstrap.personaBagId) : null;
       void residency.holdLit(`face-${wornDeviceGroup}`, [
         BAG_IDS.catalog, BAG_IDS.floor, BAG_IDS.lararium,
-        ...(assembly.laresHandle ? [BAG_IDS.lares] : []),
         ...(pinFace ? [pinFace.identities, pinFace.circles, pinFace.sessions, pinFace.intents] : []),
         DAEMON_BAG_ID,
       ]);
@@ -5879,24 +5904,6 @@ async function prepareNodeBootOn(
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a
     // root laid before this step stood heals with no hand act; a standing tree's author, exclude and history stay as they stand.
     healPoolTrees(projectionRoot, (line) => console.log(`[pools] ${line}`));
-    // THE LIBRARY TENDS ITSELF AT EACH STAND, after the heal founds its tree: every shelf scanned, each line pinned to the commit
-    // carrying its body and verified against git, a lost projection written back, one commit where a byte moved (lar:///library.tends.its-shelves).
-    try {
-      const tended = tendLibrary();
-      if (tended.why) console.log(`[library] ${tended.why}`);
-      if (tended.committed) {
-        console.log(`[library] the tend committed ${tended.committed.slice(0, 12)}`);
-        // A BAG'S FREEZE IS KAIROS: the tend froze shelf bodies into the library realm's git, so the realm names a `freeze` and
-        // kilo's `offering` pass asks the fold over every body offered since (the fact lands once the herm door binds).
-        void offering.kairos(RECEIVING_REALM, "freeze", tended.committed);
-      }
-      for (const k of tended.kinds) {
-        const named = ([["pinned", k.pinned], ["bodied", k.bodied], ["projected", k.projected], ["drift", k.drift], ["unindexed", k.unindexed], ["orphans", k.orphans], ["unpinned", k.unpinned]] as const)
-          .filter(([, l]) => l.length > 0).map(([w, l]) => `${w} ${l.join(", ")}`);
-        for (const b of k.broken) named.push(`broken ${b.name}: ${b.why}`);
-        if (named.length > 0) console.log(`[library] ${k.kind}: ${named.join(" · ")}`);
-      }
-    } catch (e) { console.warn(`[library] the tend faulted: ${e instanceof Error ? e.message : String(e)}`); }
     readWorkspaces = () => workspaceFolders({ projectionRoot, workspaces, sourcedSlugs: projection.sourcedSlugs(), realms: realmPlacement(projectionRoot).realms() });
     // A realm root takes its one tree where the mount lays a wiki or bag folder in it (a wiki minted, moved into a realm, or shared
     // in since the re-stand); each realm root is read once a boot.
@@ -5918,9 +5925,8 @@ async function prepareNodeBootOn(
       return base;
     };
     const diskMirrorGrant: DiskMirrorGrant = [
-      // `bags/` PROJECTS ON THE KAHU'S VESSEL ALONE: a vessel the cabal did not admit holds neither live document, so it
-      // grants neither mirror and writes nothing under `bags/lares` or `bags/lararium`.
-      ...(kahuCanon.lares    ? [{ bagId: LARES_DOC_URI,    mirrorRoot: projection.bagRoot("lares"),    scope: "lares" }] : []),
+      // `bags/` PROJECTS ON THE KAHU'S VESSEL ALONE: a vessel the cabal did not admit holds no live document, so it
+      // grants no mirror and writes nothing under `bags/lararium`.
       ...(kahuCanon.lararium ? [{ bagId: LARARIUM_DOC_URI, mirrorRoot: projection.bagRoot("lararium"), scope: "lararium" }] : []),
       // crossroads = the PUBLIC plane's seed/canon bag — it holds the moved public-domain
       // library (raw .txt books + .mem memes with large source ahus). It projects to
@@ -5957,7 +5963,7 @@ async function prepareNodeBootOn(
       { bagId: "temp",           mirrorRoot: join(projectionRoot, FACES_PROJECTION_DIR), scope: "temp", wikiSlot: "temp", consentSlugs: tempConsentedSlugs(loadLaresConfig()), faceFolder: () => wornDeviceRelation === null ? null : wornFaceSegment },
       // self-canon = the per-wiki CANON authority: a minted user wiki's own
       // @{slug} bag projects to realms/<realm pet name>/bags/{slug} (both bagId and leaf fill from the
-      // slug at mount), in the realm that holds it (its default label minted on first read). System wikis (lares/lararium) carry literal grants
+      // slug at mount), in the realm that holds it (its default label minted on first read). The system wiki (lararium) carries literal grants
       // above, so resolveDiskMirrors skips this for them — no double-project.
       { bagId: "self",          mirrorRoot: join(projectionRoot, REALMS_PROJECTION_DIR), scope: "self",    perWikiSlug: true, selfCanon: true, sourcedRoots: projection.sourcedRoots("bags"), realmBase: realmBaseOf("bags") },
     ];
@@ -6031,18 +6037,19 @@ async function prepareNodeBootOn(
    * islands still flush, and the daemon island's part names `engine-terminated` (its answer rides the document the fallen
    * engine holds). A flush places no record: it writes what an island already holds to its mirrors.
    */
-  const flushShores = (): Promise<ShoreFlushReading> => {
+  /** `leaving`: the composition stands down, so each island drops the looks its next start makes again (`shedLooks`). */
+  const flushShores = (leaving = false): Promise<ShoreFlushReading> => {
     const requestedBy = `0x${activeAtom?.key ?? ""}`;
     const asks: ShoreIslandAsk[] = [];
     // EACH ISLAND NAMES THE HEADS IT HOLDS FIRST (`heads`), and each flush waits until its view landed every writer's: a put
     // lands through the daemon island's engine and reaches a wiki island's projector only by sync.
     if (daemonHolder) {
       const daemonShore = (args: Record<string, unknown>) => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "shore", args, requestedBy, requestId: newRequestId() })).answer;
-      asks.push({ island: "daemon", heads: () => daemonShore({ op: "heads" }), ask: (holds) => daemonShore({ op: "flush", holds }) });
+      asks.push({ island: "daemon", heads: () => daemonShore({ op: "heads" }), ask: (holds) => daemonShore({ op: "flush", holds, leaving }) });
     }
     for (const wikiId of mirroredWikis()) {
       const wikiShore = (args: Record<string, unknown>) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy });
-      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds }) });
+      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds, leaving }) });
     }
     return flushEveryShore(asks);
   };
@@ -6079,7 +6086,7 @@ async function prepareNodeBootOn(
     // THE TEARDOWN'S FLUSH PHASE ASKS EVERY SHORE FIRST: pushed after the Repo's own flush entries, it runs ahead of them (the
     // registry stands down in reverse), so what the islands hold reaches the mirrors while the islands still stand. It seals
     // first: the shore's last pins reach each Synced tree's directory only once their heads rest sealed.
-    stood.push(shoreFlushStandDown(flushShores, { seal: sealedRestDown }));
+    stood.push(shoreFlushStandDown(() => flushShores(true), { seal: sealedRestDown }));
     // THE WATCH OVER THE WORN FACE'S POOL (face-pools W1, W2): armed here, off the boot path (the arm hands back at once), over
     // `faces/<pet name>/`. It names the wake's stage edits, catches up once, and lands each settled wave by itself
     // (`poolIngestPorts`): an UNATTENDED INGEST wave per plane on the daemon island (`islandIngestSubmit`), the working layer
@@ -6448,7 +6455,7 @@ async function prepareNodeBootOn(
     sealedRestStandDown: () => standSealedRestDown(),
     facePoolStandDown: async () => { await facePoolWatch?.down("down"); await Promise.all([...workspaceWatches].map((w) => w.down("down"))); },
     heldSaves: () => sealedRest.store.held(),
-    shoreFlush: flushShores,
+    shoreFlush: () => flushShores(),
     // THE DOCUMENT CENSUS reads this vessel's own stores, read-only: the pointers this composition reads back, the roles
     // it knows its documents by, and the sealed rest under the worn session for a sealed document no handle holds.
     docCensus: () => {

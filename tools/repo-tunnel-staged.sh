@@ -15,7 +15,7 @@ cd "$REPO" || exit 1
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GATE="repo-tunnel-staged"
 source "$HERE/tools/staged-lares.sh"
-CARRIER="bags/lares/ha.ka.ba/lares/cli/reality-tunnel.mem"
+CARRIER="bags/lararium/ha.ka.ba/lares/cli/reality-tunnel.mem"
 # The seat's own paths, read from the staged carrier: the carrier, its seed, and every checkout item's file.
 # A commit that stages none of them leaves the seat as the last commit held it, so it needs no reading.
 seat="$(printf '%s\n' "$CARRIER"; git show ":$CARRIER" 2>/dev/null | awk '

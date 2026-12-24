@@ -153,7 +153,7 @@ describe.skipIf(wikiSkip)(`a put into one bag's own store${skipNote}`, () => {
   test("names why it stands below the wiki, passes the bag's gates, and refuses with nothing landed", async () => {
     for (const because of [undefined, "whim"]) await refuses(r.put({ bag: "daemon", because, title: "x", text: "y" }), "bag-put-unreasoned");
     await expect(r.put({ ...BAG, title: "x", text: "y" }, reader)).rejects.toThrow(/cap-denied: admin/);
-    await expect(r.put({ ...BAG, bag: "lares", title: "x", text: "y" })).rejects.toThrow(/holds no writable layer/);
+    await expect(r.put({ ...BAG, bag: "lararium", title: "x", text: "y" })).rejects.toThrow(/holds no writable layer/);
     await refuses(r.put({ ...BAG, bag: "elsewhere", title: "x", text: "y" }), "wiki-layer-unstacked");
     await refuses(r.put({ ...BAG, title: SECRET, text: "y" }), "tiddler-withheld");
     await refuses(r.put({ ...BAG, title: "x", text: "y", fields: { "rendered-from": "lar:///t/road" } }), "rendered-derives");

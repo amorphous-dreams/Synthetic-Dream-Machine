@@ -18,11 +18,12 @@ import type { CatalogAccessor } from "./catalog-accessor.js";
 import type { CompactSlotPort } from "./compaction-handlers.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
 import { stringArg } from "./handler-args.js";
+import { AUDIT_ARRAY_CAP } from "./verb-vm.js";
 
 export const CENSUS_UNRESOLVED = "bag-census-unresolved";
 export const CENSUS_UNOPENED = "bag-census-unopened";
 /** The ranking's default cut: the census reads every title, and answers the heaviest this many. */
-export const CENSUS_TOP = 40;
+export const CENSUS_TOP = AUDIT_ARRAY_CAP;
 
 export interface BagCensusOptions {
   readonly repo: Pick<Repo, "find">;

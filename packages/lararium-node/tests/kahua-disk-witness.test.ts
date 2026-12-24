@@ -47,8 +47,8 @@ const carrier = async (uri: string): Promise<CarrierFile> => uri.startsWith("lar
   ? { ext: ".mem", body: "<<^ code=`&#x0001;`>>\n" }
   : { ext: ".tid", body: `title: ${uri}\n\nbody of ${uri}\n`, defaultRelPath: `${uri.replace(/\/|\\/g, "_")}.tid` };
 
-/** A house: the canon source stands checkout-like (`<workspace>/bags/{lares,lararium,crossroads}` beside `wikis/`). */
-function rig(canonDirs: readonly string[] = ["lares", "lararium", "crossroads"]): { projector: Flushable; state: string; workspace: string } {
+/** A house: the canon source stands checkout-like (`<workspace>/bags/{lararium,crossroads}` beside `wikis/`). */
+function rig(canonDirs: readonly string[] = ["lararium", "crossroads"]): { projector: Flushable; state: string; workspace: string } {
   base = mkdtempSync(join(tmpdir(), "lar-kahua-disk-"));
   const state = join(base, "state"), workspace = join(base, "workspace");
   for (const d of canonDirs) mkdirSync(join(workspace, "bags", d), { recursive: true });
@@ -144,7 +144,7 @@ describe("the kahua disk witnesses", () => {
   });
 
   test("CONTROL (c): a canon source holding stale daemon/ and kahua/ dirs receives nothing into them", async () => {
-    const { projector, state, workspace } = rig(["lares", "crossroads", "daemon", "kahua"]);
+    const { projector, state, workspace } = rig(["lararium", "crossroads", "daemon", "kahua"]);
     for (const title of CONTROL_RECORDS) await projector.flush(DAEMON_BAG_ID, title);
     await projector.flush(WORKING, "Plain Note");
     await projector.flush(KAHUA_BAG, "lares-dev/notes/stage");

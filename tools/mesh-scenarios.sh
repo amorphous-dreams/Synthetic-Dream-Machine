@@ -1601,7 +1601,7 @@ run_climb() {
 
   step "the face STANDS and is USED — a carrier lands under it"
   $COMPOSE exec -T lararium-a sh -c "printf '<<^ code=\`&#x0001;\` from=\`?\` to=\`$URI\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = \"t.climb.witness/one\"\n\`\`\`\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n' > /tmp/climb.mem" 2>/dev/null
-  if $COMPOSE exec -T lararium-a $LARES put "title=lar://lares/${URI#lar:///}" file=/tmp/climb.mem json=true 2>&1 \
+  if $COMPOSE exec -T lararium-a $LARES put "title=lar://lararium/${URI#lar:///}" file=/tmp/climb.mem json=true 2>&1 \
      | grep '"ok":true' >/dev/null; then ok; else bad "the face wrote nothing — the roll has no inception to strand"; fi
 
   # THE ROLL. Two more chairs stand on faces of their own, the seed card reveals, and `seal rotate` rolls the charter
@@ -1807,11 +1807,11 @@ run_title() {
   # THE HALF AS IMPORTANT AS THE REFUSAL. A refusal that also loses the text is the worse failure.
   #
   # THE READ DOOR IS THE WIKI'S. A put at a wiki's address lands in the wiki's WORKING layer, and the canon bag
-  # moves only by a residency move: a read of `--bag lares` answers not-found for every such put, whatever
+  # moves only by a residency move: a read of `--bag lararium` answers not-found for every such put, whatever
   # happened to the record. So each read-back here asks the wiki the put went through.
   step "A — and the record SURVIVES where its author can see it"
   local BACK
-  BACK=$($COMPOSE exec -T lararium-a $LARES get "title=lar://lares/#$(printf '%s' "$BAD_URI" | sed 's/:/%3A/g; s/@/%40/g')" aperture=arc json=true 2>&1)
+  BACK=$($COMPOSE exec -T lararium-a $LARES get "title=lar://lararium/#$(printf '%s' "$BAD_URI" | sed 's/:/%3A/g; s/@/%40/g')" aperture=arc json=true 2>&1)
   if grep -q '"ok":false' <<<"$PUT" && ! grep -q '"ok":true' <<<"$BACK"; then
     gap "the write was refused and nothing was stored — the author's copy stands only on their screen"
     printf '      the spec asks a refusal to PRESERVE the record; a bare refusal preserves nothing\n'
@@ -1833,12 +1833,12 @@ run_title() {
   local BODY_URI="lar:///t.title.context/capture"
   $COMPOSE exec -T lararium-a sh -c "printf '<<^ code=\`&#x0001;\` from=\`?\` to=\`$BODY_URI\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = \"t.title.context/capture\"\n\`\`\`\n\n<<~ set lares=\`aim\` from=\`lar://mara:operator@crossroads/operator.asks.the-cost\` to=\`lar://compita:agent@crossroads/clerk.reads.the-record\`>>\n\nA quoted link: lar://alias:grant@host/some.path.here\n\n\`\`\`\n<<~ set lares=\`yield\` from=\`lar://compita:agent@crossroads/clerk.named.the-source\` to=\`?\`>>\n\`\`\`\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n' > /tmp/capture.mem" 2>/dev/null
   local CPUT CGET
-  CPUT=$($COMPOSE exec -T lararium-a $LARES put "title=lar://lares/${BODY_URI#lar:///}" file=/tmp/capture.mem json=true 2>&1)
+  CPUT=$($COMPOSE exec -T lararium-a $LARES put "title=lar://lararium/${BODY_URI#lar:///}" file=/tmp/capture.mem json=true 2>&1)
   if ! grep -q '"ok":true' <<<"$CPUT"; then
     bad "a capture carrying userinfo in its BODY was refused — the check read the text, not the title slot"
     printf '      %s\n' "$(printf '%s' "$CPUT" | tail -1 | cut -c1-240)"
   else
-    CGET=$($COMPOSE exec -T lararium-a $LARES get "title=lar://lares/${BODY_URI#lar:///}" aperture=arc json=true 2>&1)
+    CGET=$($COMPOSE exec -T lararium-a $LARES get "title=lar://lararium/${BODY_URI#lar:///}" aperture=arc json=true 2>&1)
     # THREE SPEAKER-AIMS WENT IN; ALL THREE MUST READ BACK. A processor that stripped one and kept two
     # would satisfy any check that only asked whether the record survived.
     local N
@@ -1860,7 +1860,7 @@ run_title() {
   step "★ C — the PERMITTED \`lar://host/path\` title is accepted ★"
   local OPUT
   $COMPOSE exec -T lararium-a sh -c "printf 'a permitted body\n' > /tmp/allowed.mem" 2>/dev/null
-  OPUT=$($COMPOSE exec -T lararium-a $LARES put "title=lar://lares/#$(printf '%s' "$OK_URI" | sed 's/:/%3A/g')" file=/tmp/allowed.mem json=true 2>&1)
+  OPUT=$($COMPOSE exec -T lararium-a $LARES put "title=lar://lararium/#$(printf '%s' "$OK_URI" | sed 's/:/%3A/g')" file=/tmp/allowed.mem json=true 2>&1)
   if grep -q '"ok":true' <<<"$OPUT"; then ok
   else
     bad "the PERMITTED hostful form was refused — the ruling's allowed shape does not stand"
@@ -2009,7 +2009,7 @@ run_conflict() {
 
   step "a carrier is placed, and projects once"
   $COMPOSE exec -T lararium-a sh -c "printf 'the base text\n' > /tmp/conf.mem" 2>/dev/null
-  if $COMPOSE exec -T lararium-a $LARES put "title=lar://lares/${URI#lar:///}" file=/tmp/conf.mem json=true 2>&1 \
+  if $COMPOSE exec -T lararium-a $LARES put "title=lar://lararium/${URI#lar:///}" file=/tmp/conf.mem json=true 2>&1 \
      | grep '"ok":true' >/dev/null; then ok
   else bad "the base carrier never landed"; clear_all; return; fi
 
@@ -2024,11 +2024,11 @@ run_conflict() {
     gap "the carrier projected to no file — the mtime reading has nothing to watch"
   else
     M1=$($COMPOSE exec -T lararium-a sh -c "stat -c %Y '$F'" 2>/dev/null | tr -d '\r')
-    $COMPOSE exec -T lararium-a $LARES put "title=lar://lares/${URI#lar:///}" file=/tmp/conf.mem >/dev/null 2>&1
+    $COMPOSE exec -T lararium-a $LARES put "title=lar://lararium/${URI#lar:///}" file=/tmp/conf.mem >/dev/null 2>&1
     # THE BARRIER IS A LATER CARRIER'S FILE: one projector drains both in arrival order, so once a carrier placed after
     # the re-place stands on disk, the projector has read the re-place too. The hold rides A's own log lines.
     $COMPOSE exec -T lararium-a sh -c "printf 'the barrier text\n' > /tmp/barrier.mem" 2>/dev/null
-    $COMPOSE exec -T lararium-a $LARES put "title=lar://lares/t.noop.barrier/one" file=/tmp/barrier.mem >/dev/null 2>&1
+    $COMPOSE exec -T lararium-a $LARES put "title=lar://lararium/t.noop.barrier/one" file=/tmp/barrier.mem >/dev/null 2>&1
     held_until lararium-a -- barrier_projected || true
     M2=$($COMPOSE exec -T lararium-a sh -c "stat -c %Y '$F'" 2>/dev/null | tr -d '\r')
     if [ "$M1" = "$M2" ]; then ok; else bad "an identical write churned the mtime ($M1 → $M2)"; fi
@@ -2043,7 +2043,7 @@ run_conflict() {
   else
     $COMPOSE exec -T lararium-a sh -c "printf 'the DISK hand moved this\n' >> '$F'" 2>/dev/null
     $COMPOSE exec -T lararium-a sh -c "printf 'the RECORD hand moved this\n' > /tmp/conf2.mem" 2>/dev/null
-    $COMPOSE exec -T lararium-a $LARES put "title=lar://lares/${URI#lar:///}" file=/tmp/conf2.mem >/dev/null 2>&1
+    $COMPOSE exec -T lararium-a $LARES put "title=lar://lararium/${URI#lar:///}" file=/tmp/conf2.mem >/dev/null 2>&1
     held_until lararium-a -- logs_have "[capture] $URI" lararium-a || true
     if logs_have "parallel draft(s) beside the records: Draft of '$URI' by disk" lararium-a; then ok
     else
@@ -2056,7 +2056,7 @@ run_conflict() {
     # projector that rendered over the file before the capture landed would lose the disk hand's line.
     step "NEG c — the disk hand's words stand in the house as a draft, and the records keep the record hand's"
     local DRAFT_OUTPUT
-    DRAFT_OUTPUT=$($COMPOSE exec -T lararium-a $LARES get "title=lar://lares/${URI#lar:///}" json=true 2>&1 || true)
+    DRAFT_OUTPUT=$($COMPOSE exec -T lararium-a $LARES get "title=lar://lararium/${URI#lar:///}" json=true 2>&1 || true)
     if logs_have "Draft of '$URI' by disk" lararium-a && grep -qF 'the RECORD hand moved this' <<<"$DRAFT_OUTPUT"; then ok
     else bad "the disk hand's words reached no draft, or the records lost the record hand's words"; fi
   fi
@@ -2066,7 +2066,7 @@ run_conflict() {
   step "NEG a — CONTROL: a clean carrier still projects"
   local CLEAN="lar:///t.conflict.clean/one"
   $COMPOSE exec -T lararium-a sh -c "printf 'clean text\n' > /tmp/clean.mem" 2>/dev/null
-  if $COMPOSE exec -T lararium-a $LARES put "title=lar://lares/${CLEAN#lar:///}" file=/tmp/clean.mem json=true 2>&1 \
+  if $COMPOSE exec -T lararium-a $LARES put "title=lar://lararium/${CLEAN#lar:///}" file=/tmp/clean.mem json=true 2>&1 \
      | grep '"ok":true' >/dev/null; then ok
   else bad "a clean carrier no longer projects — the gate refuses everything"; fi
   clear_all

@@ -32,14 +32,14 @@ const pinOf = (aid: string): string => Array.from(new TextEncoder().encode(aid),
 
 function floor(tag: string) {
   const cut = cutFloor({ engine: "e".repeat(64), plugins: OFFERING.cid, bags: {
-    lares: { [`lar:///t/${tag}/lares`]: { tiddler: { title: `lar:///t/${tag}/lares`, text: tag } } },
+    ledger: { [`lar:///t/${tag}/ledger`]: { tiddler: { title: `lar:///t/${tag}/ledger`, text: tag } } },
     lararium: { [`lar:///t/${tag}/lararium`]: { tiddler: { title: `lar:///t/${tag}/lararium`, text: tag } } },
   } });
   // The floor cut whole: every bag's snapshot, census, record index and envelopes rest in the CAS beside the manifest.
   const members = floorCutMembers(cut);
   const cas = new Map([...members.mount, ...members.envelopes].map((b) => [b.cid, b.bytes]));
   cas.set(OFFERING.cid, OFFERING.bytes); cas.set(OFFERING.offering.blobs[0]!.sha256, PLUGIN_BYTES);
-  return { cas, manifestBytes: cut.manifestBytes, manifestCid: cut.manifestCid, envelopeCid: cut.bags.lares!.envelopes[0]!.cid };
+  return { cas, manifestBytes: cut.manifestBytes, manifestCid: cut.manifestCid, envelopeCid: cut.bags.ledger!.envelopes[0]!.cid };
 }
 async function released(c: OneSeat, f: ReturnType<typeof floor>, prior: string | null = null): Promise<FloorRelease> {
   const steward = await c.handOf(c.chain.length - 1);

@@ -230,7 +230,7 @@ export type CarriedAdmitPayload = DeviceAdmitPayload & {
   /** The hearth's FLOOR pins at that Nexus, which the root-signed answer carried (house ruling "The admit's gate pin", carrier (b)):
    *  what the oracle read files under the same hearth, before any crossing. */
   readonly hearthFloorPins?: readonly GateBundlePin[];
-  /** The hearth's base-canon documents the joinee mounts, keyed by canon bag URI (`bags/lares`,
+  /** The hearth's base-canon documents the joinee mounts, keyed by canon bag URI (`bags/lararium`,
    *  `bags/lararium`) and valued by document url. The joinee's gate widens by exactly these documents when it
    *  dials this hearth; the hearth's oracle plane never crosses to it. */
   readonly hearthCanonDocs?: Readonly<Record<string, string>>;

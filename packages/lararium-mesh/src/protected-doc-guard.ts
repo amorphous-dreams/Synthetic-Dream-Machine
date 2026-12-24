@@ -13,7 +13,7 @@
  *     withholds its documents; a classed ask with no peer withholds.
  *   · ONE GUARD, MANY CLASSES. `ProtectedDocClass` names each class the guard serves; a later security feature adds its
  *     class (its ids and its decider) to this guard rather than standing a second one. P26 populates `kahu-canon`: the
- *     live `lares` and `lararium` documents, decided by Kahu reach at the wire. Lane `ralias` populates `vessel-private`:
+ *     live `lararium` document, decided by Kahu reach at the wire. Lane `ralias` populates `vessel-private`:
  *     the vessel's daemon document, each face's five planes and the catalog, decided by the relation the peer proved
  *     (the same-face view, the sibling gate, a face-join grant), never by a realm, registration, contract or carriage lane.
  *     The private cabal populates `realm-working-layer`: each shared wiki's working layer, decided by whether the face the peer proved

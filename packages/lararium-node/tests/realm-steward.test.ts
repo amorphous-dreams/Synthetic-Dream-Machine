@@ -63,7 +63,7 @@ import { FaceNotNamed } from "../src/face-selector.js";
 
 const REALM = `nexus-${"e1".repeat(32)}`;
 const AID = "nexus-genesis-aid";
-const BAG = "lar:///ha.ka.ba/bags/lares";
+const BAG = "lar:///ha.ka.ba/bags/lararium";
 const DOC = deterministicDocUrl("the-registered-book");
 const denyAll: FederationGate = { mayFederate: async () => false };
 const noMembers: NexusMembership = { holdsCarriagePeer: () => false };

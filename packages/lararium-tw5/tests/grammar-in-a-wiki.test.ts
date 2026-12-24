@@ -79,7 +79,7 @@ describe.skipIf(wikiSkip)(
     memeticWikitextDeserializer.call({ wiki: engine.$tw.wiki } as never, text, { title }, CARRIER_TYPE) as Array<Record<string, unknown>>;
 
   test("the wiki dispatches a carrier by its type, under the name the corpus writes", () => {
-    const src = readFileSync(path.join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/boot-loader.mem"), "utf8");
+    const src = readFileSync(path.join(REPO, "bags/lararium/ha.ka.ba/lares/api/pono/boot-loader.mem"), "utf8");
     const records = deserialize(src, "lar:///ha.ka.ba/lares/api/pono/boot-loader");
     // A type the wiki does not dispatch yields NOTHING — no throw, no records. So the count is the
     // claim: the deserializer registered, the filetype resolved, and the frame divided the carrier.
@@ -274,7 +274,7 @@ describe.skipIf(wikiSkip)(
     // every recompose and never reach the meta, which is what keeps `postamble` and `slot` available to
     // an author as ordinary custom fields.
     const isCarriage = (k: string) => k.charAt(0) === "$";
-    const carrier = readFileSync(path.join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/ahu.mem"), "utf8");
+    const carrier = readFileSync(path.join(REPO, "bags/lararium/ha.ka.ba/lares/api/pono/ahu.mem"), "utf8");
     const uri = `lar:///${/^uri-path\s*=\s*"([^"]+)"/m.exec(carrier)![1]!}`;
     const base = deserializeFromSource(carrier, uri);
     const produced = [...new Set(base.flatMap((r) => Object.keys(r)))].filter((k) => !HOST_OWNED.has(k) && !HEAD_BOUND.has(k) && !isCarriage(k));

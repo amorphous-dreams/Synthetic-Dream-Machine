@@ -2,7 +2,7 @@
  * `lares shore remove` RETRACTS TO ABSENT; ONLY A LOWER COPY RAISES A KĀPAE (lar:///ha.ka.ba/lares/api/pono/kapae#/disk-sense).
  *
  * The operator's report: removing a pending carrier whose canon file a commit burned raised a kāpae over a title no other
- * layer held, and its shadow file landed in the WORKING LAYER's mirror (`wikis/lares/…/active-wiki.kapae`) for a record of a
+ * layer held, and its shadow file landed in the WORKING LAYER's mirror (`wikis/lararium/…/active-wiki.kapae`) for a record of a
  * canon bag. The remove rode the browser's delete, which tombstones a canon-landed title in the working layer above it.
  *
  * Every remove names its bag, as the CLI does from the tiddlers it read: a house-canon remove with none refuses by name.
@@ -33,9 +33,9 @@ import { layersBeneathOf, removeInOwnLayer } from "../src/shore-remove-door.js";
 let root = "";
 afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); root = ""; } });
 
-const LOW = "lar:///ha.ka.ba/bags/lares";
+const LOW = "lar:///ha.ka.ba/bags/sdm";
 const OWN = "lar:///ha.ka.ba/bags/lararium";
-const WORKING = "lar:///ha.ka.ba/wikis/lares/working";
+const WORKING = "lar:///ha.ka.ba/wikis/lararium/working";
 const URI = "lar:///ha.ka.ba/lararium/tw5/active-wiki";
 const REL = URI.slice("lar:///".length);
 const origin: ChangeOrigin = { kind: "crdt-remote", edgeIsland: OWN };
@@ -43,7 +43,7 @@ const origin: ChangeOrigin = { kind: "crdt-remote", edgeIsland: OWN };
 /** One pending carrier of OWN; `lower` puts a copy of its title in the canon bag beneath. */
 async function stand(lower: boolean) {
   root = mkdtempSync(join(tmpdir(), "lar-shore-remove-kapae-"));
-  const dirs = { low: join(root, "bags", "lares"), own: join(root, "bags", "lararium"), working: join(root, "wikis", "lares") };
+  const dirs = { low: join(root, "bags", "sdm"), own: join(root, "bags", "lararium"), working: join(root, "wikis", "lararium") };
   const stores = { low: new MemoryTiddlerStore(LOW), own: new MemoryTiddlerStore(OWN), working: new MemoryTiddlerStore(WORKING) };
   const composite = new CompositeStore();
   composite.addLayer({ bagId: LOW, store: stores.low, writable: false });

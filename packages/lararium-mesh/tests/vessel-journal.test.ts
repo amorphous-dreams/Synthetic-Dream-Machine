@@ -61,24 +61,24 @@ describe("memoryJournal", () => {
 
   test("RED: waitFor resolves on matching entry already present", async () => {
     const j = memoryJournal("genesis-1", "writer-a");
-    j.append("bag-projected", { bagId: "lares", path: "/mirrors/lares" });
+    j.append("bag-projected", { bagId: "lararium", path: "/mirrors/lares" });
     j.append("bag-projected", { bagId: "other", path: "/mirrors/other" });
 
-    const entry = await j.waitFor((e) => e.data.bagId === "lares");
+    const entry = await j.waitFor((e) => e.data.bagId === "lararium");
 
-    expect(entry.data).toEqual({ bagId: "lares", path: "/mirrors/lares" });
+    expect(entry.data).toEqual({ bagId: "lararium", path: "/mirrors/lares" });
   });
 
   test("RED: waitFor resolves on matching entry appended later", async () => {
     const j = memoryJournal("genesis-1", "writer-a");
     j.append("bag-projected", { bagId: "b1", path: "/mirrors/b1" });
 
-    const promise = j.waitFor((e) => e.data.bagId === "lares");
+    const promise = j.waitFor((e) => e.data.bagId === "lararium");
 
-    j.append("bag-projected", { bagId: "lares", path: "/mirrors/lares" });
+    j.append("bag-projected", { bagId: "lararium", path: "/mirrors/lares" });
 
     const entry = await promise;
-    expect(entry.data.bagId).toBe("lares");
+    expect(entry.data.bagId).toBe("lararium");
   });
 
   test("CONTROL: waitFor never resolves on non-matching entry appended after cursor", async () => {

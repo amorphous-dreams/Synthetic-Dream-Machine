@@ -98,16 +98,14 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     expect((await other.rig.composite.get("Draft of 'Page'"))?.tiddler).not.toHaveProperty("_is_skinny");
   });
 
-  it("a page saved from a draft keeps the words another hand saved meanwhile; CONTROL: with none, the save stands as typed", async () => {
+  it("a page saved from a draft loses no words another hand saved meanwhile: both saves surface; CONTROL: with none, the save stands as typed", async () => {
     const { Repo } = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo");
     for (const theirs of ["Kalo by the wall.\nTaro soup on Friday.\nBring rope.", undefined]) {
       const g = await glass();
       const layer = new AutomergeDocStore(new Repo({ network: [] }).create(emptyLarDoc()), "note" as never);
       g.rig.composite.addLayer({ bagId: "note", store: layer, writable: true });
       const other = { kind: "tw-local", instanceId: "foreign" } as const;
-      // A body weaves once a small edit has touched it (`stored-record.ts`); a first body still rests whole.
-      for (const text of ["Kalo by the wall.\nTaro soup.\nBring a rope.", "Kalo by the wall.\nTaro soup.\nBring rope."])
-        await g.rig.composite.put({ tiddler: { title: "Note", text } }, other);
+      await g.rig.composite.put({ tiddler: { title: "Note", text: "Kalo by the wall.\nTaro soup.\nBring rope." } }, other);
       await g.rig.composite.put({ tiddler: { title: "Note#/b", text: "the other section" } }, other);
       await g.settle();
       const draft = (text: string) => new g.wiki.$tw.Tiddler({ title: "Draft of 'Note'", "draft.of": "Note", "draft.title": "Note", text });
@@ -122,11 +120,14 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
       g.wiki.wiki.deleteTiddler("Draft of 'Note'");
       g.wiki.wiki.addTiddler(new g.wiki.$tw.Tiddler({ title: "Note", text: "Kalo by the wall.\nTaro soup.\nBring rope and salt." }));
       await g.settle();
-      const both = `Kalo by the wall.\nTaro soup${theirs ? " on Friday" : ""}.\nBring rope and salt.`;
-      expect((await g.rig.composite.get("Note"))?.tiddler.text).toBe(both);
-      expect(g.wiki.wiki.getTiddler("Note")?.fields.text, "the page shows what the house holds").toBe(both);
+      const mine = "Kalo by the wall.\nTaro soup.\nBring rope and salt.";
+      const live = (await g.rig.composite.get("Note"))?.tiddler.text;
+      // The store holds each side as a parallel draft; `parallel-drafts-persist` walks them on into the draft bag.
+      const held = [live, ...layer.parallelDrafts("Note").map((side) => side.tiddler.text)];
+      expect([...new Set(held)].sort()).toEqual([mine, ...(theirs ? [theirs] : [])].sort());
+      expect(g.wiki.wiki.getTiddler("Note")?.fields.text, "the page shows what the house holds").toBe(live);
       expect((await g.rig.composite.get("Note#/b"))?.tiddler.text).toBe("the other section, newer");
-      expect((await g.rig.composite.listVisible()).filter((title) => title.startsWith("Draft of"))).toEqual([]);
+      expect(layer.parallelDrafts("Note#/b"), "a section beside it raises no draft").toEqual([]);
       expect(Object.keys(g.wiki.wiki.getTiddler("Note")!.fields).filter((name) => name.startsWith("lar-draft"))).toEqual([]);
     }
   });

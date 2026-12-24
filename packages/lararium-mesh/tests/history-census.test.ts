@@ -4,9 +4,9 @@
  * The op meter (`heavy load …: N ops`) bills a whole-scalar version as one op, so a body grown by scalar rewrites never shows
  * in it (lar:///ha.ka.ba/memory/finding/oom-root-2026-12-17). The census reads the change graph and bills every version whole.
  *
- *   H1  an append-only body past the earned-text line ranks first by load, its every version counted whole (the triangle),
+ *   H1  a long append-only body ranks first by load, its every version counted whole (the triangle),
  *       though a text body beside it holds more ops
- *   H2  a text body bills the characters its history inserted, its deleted ones included
+ *   H2  a body left as characters bills every character its history inserted, its deleted ones included
  *   H3  per title: changes, ops, body versions, the fields that carried the scalar characters, the last actor and writer
  *   H4  saved bytes read the same census as the loaded document; `top` cuts the ranking and keeps the totals
  *   H5  the actors rank by the load their writes cost
@@ -16,7 +16,6 @@ import * as A from "@automerge/automerge";
 import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
-import { EARNED_TEXT_LINE } from "../src/stored-record.js";
 import { censusRecordHistory, SCALAR_LOAD_BYTES_PER_CHAR, TEXT_LOAD_BYTES_PER_CHAR, ROOT_TITLE } from "../src/history-census.js";
 
 const BAG = "lar:///ha.ka.ba/bags/probe";
@@ -30,9 +29,9 @@ function rig() {
   return { handle, store: new AutomergeDocStore(handle, BAG) };
 }
 
-/** A stream past the line, grown by `n` appends of `size` characters; answers every version's length, in order. */
+/** A long stream, grown by `n` appends of `size` characters; answers every version's length, in order. */
 async function growStream(store: AutomergeDocStore, n: number, size: number): Promise<number[]> {
-  let body = "s".repeat(EARNED_TEXT_LINE + 1);
+  let body = "s".repeat(16_385);
   const versions: number[] = [];
   await store.put({ tiddler: { title: STREAM, text: body, modifier: "spirit-ah" } }, hand);
   versions.push(body.length);
@@ -44,21 +43,21 @@ async function growStream(store: AutomergeDocStore, n: number, size: number): Pr
   return versions;
 }
 
-/** A small note a hand edits in place many times (it earns text): answers the characters its history inserted. */
-async function editNote(store: AutomergeDocStore, edits: number): Promise<void> {
+/** A small body an older house left as characters, edited in place many times. */
+function editNote(handle: ReturnType<typeof rig>["handle"], edits: number): void {
   let body = "a note a hand keeps editing in place, one word at a time.";
-  await store.put({ tiddler: { title: NOTE, text: body, modifier: "operator" } }, hand);
+  handle.change((d) => { (d.tiddlers as unknown as Record<string, unknown>)[NOTE] = { tiddler: { title: new A.ImmutableString(NOTE), text: body } }; });
   for (let i = 0; i < edits; i++) {
     body = body.replace(/one word|two words/, i % 2 === 0 ? "two words" : "one word");
-    await store.put({ tiddler: { title: NOTE, text: body, modifier: "operator" } }, hand);
+    handle.change((d) => A.updateText((d.tiddlers as unknown as Record<string, { tiddler: object }>)[NOTE]!.tiddler as never, ["text"], body));
   }
 }
 
 describe("the history census bills each record for the history a load pays", () => {
-  test("H1 — an append-only body past the line ranks first by load, every version counted whole, though another holds more ops", async () => {
+  test("H1 — a long append-only body ranks first by load, every version counted whole, though another holds more ops", async () => {
     const { handle, store } = rig();
     const versions = await growStream(store, 40, 400);
-    await editNote(store, 200);
+    editNote(handle, 200);
     const census = censusRecordHistory(handle.doc()!);
     const stream = census.ranked.find((r) => r.title === STREAM)!;
     const note = census.ranked.find((r) => r.title === NOTE)!;
@@ -75,14 +74,14 @@ describe("the history census bills each record for the history a load pays", () 
     expect(stream.loadBytes).toBe(stream.scalarChars * SCALAR_LOAD_BYTES_PER_CHAR);
   });
 
-  test("H2 — a text body bills the characters its history inserted, its deleted ones included", async () => {
+  test("H2 — a body left as characters bills the characters its history inserted, its deleted ones included", async () => {
     const { handle, store } = rig();
-    await editNote(store, 20);
+    editNote(handle, 20);
     const note = censusRecordHistory(handle.doc()!).ranked.find((r) => r.title === NOTE)!;
     const present = (await store.get(NOTE))!.tiddler.text as string;
-    // the first body rests a scalar; the first in-place edit converts it to text whole; each later swap inserts its span
+    // each swap inserts its span
     expect(note.textChars).toBeGreaterThan(present.length);
-    expect(note.textVersions).toBe(2);
+    expect(note.textVersions).toBe(1);
     expect(note.bodyChars).toBe(present.length);
     expect(note.loadBytes).toBe(note.scalarChars * SCALAR_LOAD_BYTES_PER_CHAR + note.textChars * TEXT_LOAD_BYTES_PER_CHAR);
   });
@@ -103,7 +102,7 @@ describe("the history census bills each record for the history a load pays", () 
   test("H4 — saved bytes read the same census; `top` cuts the ranking and keeps the totals", async () => {
     const { handle, store } = rig();
     await growStream(store, 10, 200);
-    await editNote(store, 10);
+    editNote(handle, 10);
     const live = censusRecordHistory(handle.doc()!);
     const saved = censusRecordHistory(A.save(handle.doc()!));
     expect(saved.ranked.map((r) => [r.title, r.loadBytes, r.ops, r.changes])).toEqual(live.ranked.map((r) => [r.title, r.loadBytes, r.ops, r.changes]));

@@ -44,12 +44,12 @@ describe("bag / wiki identity — the two kinds the catalog tracks", () => {
   });
 
   test("a leading @ on the slug never doubles", () => {
-    expect(bagUri("lares")).toBe("lar:///ha.ka.ba/bags/lares");
-    expect(wikiUri("lares")).toBe("lar:///ha.ka.ba/wikis/lares");
+    expect(bagUri("lararium")).toBe("lar:///ha.ka.ba/bags/lararium");
+    expect(wikiUri("lararium")).toBe("lar:///ha.ka.ba/wikis/lararium");
   });
 
   test("the two kinds NEVER collide for one slug", () => {
-    expect(bagUri("lares")).not.toBe(wikiUri("lares"));
+    expect(bagUri("lararium")).not.toBe(wikiUri("lararium"));
   });
 
 
@@ -64,7 +64,7 @@ describe("bag / wiki identity — the two kinds the catalog tracks", () => {
   });
 
   test("identitySlug returns null for a nested path — a bare identity carries none", () => {
-    expect(identitySlug("lar:///ha.ka.ba/wikis/lares/drafts/did%3Aweb")).toBeNull();
+    expect(identitySlug("lar:///ha.ka.ba/wikis/lararium/drafts/did%3Aweb")).toBeNull();
     expect(identitySlug("lar:///ha.ka.ba/lares/api/noosphere-boot")).toBeNull();
     expect(identitySlug("lar:///threshold.uncertain.opens")).toBeNull();
   });

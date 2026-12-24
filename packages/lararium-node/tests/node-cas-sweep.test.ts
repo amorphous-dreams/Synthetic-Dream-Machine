@@ -57,7 +57,7 @@ describe("casSweep — retain by reference, release by DROP, never the genesis",
   test("a landed pointer holds its blob; DROP the bag → grace 0 sweeps it", () => {
     const photo = blob("png bytes");
     writeCasEntriesFs([photo], casDir);
-    const held = casSweep({ casDir, references: casReferences([pointer("lares", "lar:///t.w.b/photo", photo.cid)]), protect: new Set(), grace: 0, ageOf: () => OLD, currentLife: LIFE });
+    const held = casSweep({ casDir, references: casReferences([pointer("lararium", "lar:///t.w.b/photo", photo.cid)]), protect: new Set(), grace: 0, ageOf: () => OLD, currentLife: LIFE });
     expect(held.swept).toEqual([]);
     expect(existsSync(join(casDir, photo.cid))).toBe(true);
     // DROP <bag> — the bag's records leave the composite, so the derived count reads zero.
@@ -78,9 +78,9 @@ describe("casSweep — retain by reference, release by DROP, never the genesis",
   test("CONTROL: a blob referenced by TWO bags survives DROP of one", () => {
     const photo = blob("shared png");
     writeCasEntriesFs([photo], casDir);
-    const two = [pointer("lares", "lar:///t.w.b/photo", photo.cid), pointer("crossroads", "lar:///t.w.b/photo", photo.cid)];
+    const two = [pointer("lararium", "lar:///t.w.b/photo", photo.cid), pointer("crossroads", "lar:///t.w.b/photo", photo.cid)];
     expect(casReferences(two).get(photo.cid)?.size).toBe(2);
-    const afterDrop = two.filter((e) => e.bagId !== "lares");
+    const afterDrop = two.filter((e) => e.bagId !== "lararium");
     const r = casSweep({ casDir, references: casReferences(afterDrop), protect: new Set(), grace: 0, ageOf: () => OLD, currentLife: LIFE });
     expect(r.swept).toEqual([]);
     expect(existsSync(join(casDir, photo.cid))).toBe(true);
@@ -451,7 +451,7 @@ describe("the sweep tick and the cas-sweep verb", () => {
     try {
       const verb = registry.verbs.get("cas-sweep")!;
       await verb({});                                    // seen unreferenced at roll 2
-      epoch = 6; refs = [pointer("lares", "lar:///t.w.b/photo", photo.cid)];
+      epoch = 6; refs = [pointer("lararium", "lar:///t.w.b/photo", photo.cid)];
       await verb({});                                    // referenced — the ledger forgets it
       epoch = 12; refs = [];
       const again = (await verb({})) as unknown as CasSweepVerbResult;
@@ -751,16 +751,22 @@ describe("the stand's shed — loss-free: a replica blob leaves only where git r
     writeCasEntriesFs([named, genesisBody, pinned, stale, fresh], casDir);
     const inGit = new Set([named.cid, genesisBody.cid, pinned.cid, stale.cid, fresh.cid]);
     const lines: string[] = [];
+    let live: () => void = () => {};
+    const after = new Promise<void>((resolve) => { live = resolve; });
     const sweep = installCasSweep({ onRealmChange: () => () => {},
       registry: fakeRegistry(), casDir,
-      references: async () => [pointer("bag", "Named", named.cid)],
+      references: async () => { lines.push("reads"); return [pointer("bag", "Named", named.cid)]; },
       protect: new Set([genesisBody.cid]),
       pins: () => [{ cid: pinned.cid, tier: "veil", holder: "operator" }],
       currentLife: () => LIFE, realmClock: () => null,
       log: (line) => lines.push(line),
-      stand: { rested: new Set([named.cid, genesisBody.cid, pinned.cid, stale.cid]), rederives: (cid) => inGit.has(cid) },
+      stand: { rested: new Set([named.cid, genesisBody.cid, pinned.cid, stale.cid]), rederives: (cid) => inGit.has(cid), after },
     });
     try {
+      // The house answers before it cleans: until it stands live, the shed reads nothing and takes nothing.
+      await new Promise((resolve) => { setImmediate(resolve); });
+      expect(lines).toEqual([]);
+      live();
       await sweep.settled();
       expect(listCasBlobs(casDir).map((b) => b.cid).sort()).toEqual([named.cid, genesisBody.cid, pinned.cid, fresh.cid].sort());
       expect(lines.filter((l) => l.startsWith("[cas-sweep] the stand shed"))).toEqual([expect.stringMatching(/^\[cas-sweep\] the stand shed 1 blob\(s\) git re-derives and no live record names \(\d+ bytes freed\) · 0 unnamed/)]);

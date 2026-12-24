@@ -21,9 +21,9 @@ const textOf = (change: LarTiddlerChange): string | null => change.record === nu
 describe("the floor swap speaks ONE family against one published floor generation (nalu F4)", () => {
   test("a swap of N titles lands as one family: floor headers and base reads together, through the projection's changeset door", async () => {
     const titles = Array.from({ length: 6 }, (_, i) => `swap/${i}`);
-    const before = floorBagOfTiddlers("lares", Object.fromEntries(titles.map((t) => [t, { tiddler: { title: t, text: "old" } }])));
+    const before = floorBagOfTiddlers("lararium", Object.fromEntries(titles.map((t) => [t, { tiddler: { title: t, text: "old" } }])));
     // The new floor carries the first four afresh and drops the last two: those read the base beneath.
-    const after = floorBagOfTiddlers("lares", Object.fromEntries(titles.slice(0, 4).map((t) => [t, { tiddler: { title: t, text: "new" } }])));
+    const after = floorBagOfTiddlers("lararium", Object.fromEntries(titles.slice(0, 4).map((t) => [t, { tiddler: { title: t, text: "new" } }])));
     const gated = gatedBase({ "swap/4": "beneath" });
     const hold = floorHold([before]);
     const face = floorReadFace({ bags: hold, base: gated.base });
@@ -44,9 +44,9 @@ describe("the floor swap speaks ONE family against one published floor generatio
 
   test("a second swap while the first family's reads wait: the family reads afresh against the newer floor, never half of each", async () => {
     const A = "swap/a", B = "swap/b";
-    const one = floorBagOfTiddlers("lares", { [A]: { tiddler: { title: A, text: "one" } }, [B]: { tiddler: { title: B, text: "one" } } });
-    const two = floorBagOfTiddlers("lares", { [A]: { tiddler: { title: A, text: "two" } } });
-    const three = floorBagOfTiddlers("lares", { [A]: { tiddler: { title: A, text: "three" } }, [B]: { tiddler: { title: B, text: "three" } } });
+    const one = floorBagOfTiddlers("lararium", { [A]: { tiddler: { title: A, text: "one" } }, [B]: { tiddler: { title: B, text: "one" } } });
+    const two = floorBagOfTiddlers("lararium", { [A]: { tiddler: { title: A, text: "two" } } });
+    const three = floorBagOfTiddlers("lararium", { [A]: { tiddler: { title: A, text: "three" } }, [B]: { tiddler: { title: B, text: "three" } } });
     const gated = gatedBase({ [B]: "beneath" });
     const hold = floorHold([one]);
     const face = floorReadFace({ bags: hold, base: gated.base });
@@ -64,11 +64,11 @@ describe("the floor swap speaks ONE family against one published floor generatio
 
   test("CONTROL: a plain subscriber hears the same family title by title, in one synchronous run", async () => {
     const T = "swap/plain";
-    const hold = floorHold([floorBagOfTiddlers("lares", { [T]: { tiddler: { title: T, text: "old" } } })]);
+    const hold = floorHold([floorBagOfTiddlers("lararium", { [T]: { tiddler: { title: T, text: "old" } } })]);
     const face = floorReadFace({ bags: hold });
     const heard: Array<[string, string | null]> = [];
     face.subscribe((change) => heard.push([change.title, textOf(change)]));
-    hold.swap([floorBagOfTiddlers("lares", { [T]: { tiddler: { title: T, text: "new" } } })]);
+    hold.swap([floorBagOfTiddlers("lararium", { [T]: { tiddler: { title: T, text: "new" } } })]);
     expect(heard, "a floor-held swap speaks synchronously").toEqual([[T, "new"]]);
   });
 });

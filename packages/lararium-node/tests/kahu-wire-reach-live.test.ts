@@ -32,7 +32,7 @@ import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 });
 const group = "0x" + "ab".repeat(32);
-const canon = { lares: deterministicDocUrl("live-lares") as never, lararium: deterministicDocUrl("live-lararium") as never };
+const canon = { lararium: deterministicDocUrl("live-lararium") as never };
 const sameOp = { class: "same-operator", face: { personaGroup: group } };
 
 type Watch = { held(): boolean; refresh(): void; close(): void };

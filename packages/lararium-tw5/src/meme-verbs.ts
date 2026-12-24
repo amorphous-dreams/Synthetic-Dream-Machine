@@ -38,7 +38,7 @@
  *     through THE ONE slot-doc resolver, a registered bag by access. A bag the island cannot write fails a write loud,
  *     naming the bag; a placement never shadows up.
  *
- * Bag and wiki slugs ride BARE (`sdm`, `lares`); a full `lar:` bag URI passes through.
+ * Bag and wiki slugs ride BARE (`sdm`, `lararium`); a full `lar:` bag URI passes through.
  *
  * Runs daemon-side (a plain module, never a plugin tiddler).
  *

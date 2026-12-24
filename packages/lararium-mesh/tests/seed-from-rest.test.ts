@@ -20,7 +20,7 @@ import { describe, expect, test } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import type { AutomergeUrl, Chunk, StorageAdapterInterface, StorageKey } from "@automerge/automerge-repo";
 import { getHeads } from "@automerge/automerge";
-import { attachMessageChannelSync, makeIslandRepo, publishEngineBytes, watchDocumentLoads, type DocumentLoadReading, type SeedReport } from "../src/island-repo.js";
+import { attachMessageChannelSync, makeIslandRepo, seedBeforeFind, publishEngineBytes, watchDocumentLoads, type DocumentLoadReading, type SeedReport } from "../src/island-repo.js";
 
 class MemoryStorage implements StorageAdapterInterface {
   readonly data = new Map<string, Uint8Array>();
@@ -132,6 +132,34 @@ describe("a store-less island seeds from the vessel's rest", { timeout: 60_000 }
     expect(seeds).toEqual([expect.objectContaining({ bytes: 0, source: "none" })]);
     expect(x.transferred).toHaveLength(0);
     x.close(); await island.shutdown(); await vessel.shutdown();
+  });
+
+  test("S5: a slot's `findWithProgress` takes the seed first; a refused seed settles and leaves the pull", async () => {
+    const { vessel, url, restBytes } = await vesselWithDoc();
+    const x = crossing(vessel);
+    const seeds: SeedReport[] = [];
+    const island = makeIslandRepo({ seedFromRest: true, syncPort: x.syncPort, onSeeded: (r) => seeds.push(r) });
+    await seedBeforeFind(island, url);
+    const h = await island.findWithProgress<Doc>(url).whenReady();
+    const v = await vessel.find<Doc>(url);
+    await settled(() => getHeads(h.doc()!), () => getHeads(v.doc()!));
+    expect(seeds).toEqual([expect.objectContaining({ source: "store", bytes: restBytes, covers: true })]);
+    expect(x.syncBytes()).toBeLessThan(restBytes / 20);
+    // A document the island holds asks nothing more, and a Repo that seeds nothing answers at once.
+    await seedBeforeFind(island, url);
+    await seedBeforeFind(vessel, url);
+    expect(seeds).toHaveLength(1);
+    x.close(); await island.shutdown(); await vessel.shutdown();
+
+    const refused = await vesselWithDoc(20);
+    refused.vessel.shareConfig = { announce: async () => false, access: async () => false };
+    const y = crossing(refused.vessel);
+    const none: SeedReport[] = [];
+    const barred = makeIslandRepo({ seedFromRest: true, syncPort: y.syncPort, onSeeded: (r) => none.push(r) });
+    await seedBeforeFind(barred, refused.url);
+    expect(none).toEqual([expect.objectContaining({ bytes: 0, source: "none" })]);
+    expect(y.transferred).toHaveLength(0);
+    y.close(); await barred.shutdown(); await refused.vessel.shutdown();
   });
 
   test("S4: a change past the last stored chunk reaches the seeded island through sync", async () => {

@@ -234,7 +234,7 @@ export type DiskMirrorGrant = readonly {
  *  - A `selfCanon` entry is the per-wiki CANON authority (the wiki's own
  *    `bags/{slug}` bag → disk `bags/{slug}`), yielding only when the recipe
  *    designates that canon AND no literal grant already covers it — so system
- *    wikis (lares/lararium, literal grants) keep their static roots and never
+ *    wikis (lararium, a literal grant) keep their static roots and never
  *    double-project; a system wiki's canon never projects by self-canon at all
  *    (`bags/` projects on the Kahu's vessel alone, road `W26`).
  *
@@ -279,7 +279,7 @@ export function resolveDiskMirrors(
       if (g.realmBase !== undefined && !Object.hasOwn(g.sourcedRoots ?? {}, wikiSlug)
         && !(g.wikiSlot === "working" && Object.hasOwn(g.workspaceRoots ?? {}, wikiSlug)) && g.realmBase(wikiSlug) === null) return false;
       // A SYSTEM wiki's canon projects through its LITERAL grant alone, which only the Kahu's vessel holds: self-canon
-      // never reaches `bags/lares` or `bags/lararium`, so no vessel outside the cabal writes under them.
+      // never reaches `bags/lararium`, so no vessel outside the cabal writes under them.
       return g.selfCanon
         ? Boolean(mirrorBags?.includes(bag)) && !literalBags.has(bag) && !SYSTEM_BAGS.has(bag)
         : Boolean(mirrorBags?.includes(bag));
@@ -606,7 +606,7 @@ export class VesselIslandPoolCore {
 
   /** Mount a wiki as a live (`wela`) island. `opts.pinned` exempts from LRU.
    *  Single-flight per grain: concurrent activations of one wikiId fold into ONE. */
-  async mountWiki(wikiId: string, spec: WikiMountSpec, opts: { pinned?: boolean } = {}): Promise<void> {
+  async mountWiki(wikiId: string, spec: WikiMountSpec, opts: { pinned?: boolean } = {}): Promise<"mounted" | "stood"> {
     // The wiki door never reaches a session's island: an id spelled as a surface key refuses.
     if (typeof wikiId === "string" && wikiId.startsWith(SURFACE_KEY_PREFIX)) throw new SurfaceMountError("wiki-id-reads-as-surface-key");
     // A pool that closes admits no mount: one that entered now could land after the close returned.
@@ -623,7 +623,8 @@ export class VesselIslandPoolCore {
     // Already live — done.
     const existing = this._slots.get(wikiId);
     if (existing && existing.temperature === "wela") {
-      return;
+      if (opts.pinned) this._pin(wikiId);
+      return "stood";
     }
     // Single-flight activation latch: an activation for this grain already runs →
     // FOLD into it. One sovereign body per stream, never two workers for one wikiId
@@ -633,7 +634,8 @@ export class VesselIslandPoolCore {
     const inFlight = this._activating.get(wikiId);
     if (inFlight) {
       await inFlight;
-      return;
+      if (opts.pinned) this._pin(wikiId);
+      return "stood";
     }
     // Retain the spec BEFORE the mount can fail — so a later reference re-mounts the
     // grain identically whether this activation lands or not (the spec is the grain's
@@ -652,6 +654,7 @@ export class VesselIslandPoolCore {
     } finally {
       this._activating.delete(wikiId);
     }
+    return "mounted";
   }
 
   /**
@@ -763,6 +766,13 @@ export class VesselIslandPoolCore {
   onPortsHeld(listener: (key: string, held: boolean) => void): () => void {
     this._portsHeldListeners.add(listener);
     return () => { this._portsHeldListeners.delete(listener); };
+  }
+
+  /** A wiki that stood before its pinned mount asked takes the pin, on its island and on its kept spec. */
+  private _pin(wikiId: string): void {
+    const slot = this._slots.get(wikiId), kept = this._mountSpecs.get(wikiId);
+    if (slot?.temperature === "wela") slot.pinned = true;
+    if (kept) kept.pinned = true;
   }
 
   /** Hears each wiki whose spec this pool first keeps; answers its unsubscribe. */

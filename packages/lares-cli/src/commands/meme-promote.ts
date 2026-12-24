@@ -124,7 +124,7 @@ export type PromotionOutcome =
       readonly moved: number;
     };
 
-const DEFAULT_DEST_BAG = "lar:///ha.ka.ba/bags/lares";
+const DEFAULT_DEST_BAG = "lar:///ha.ka.ba/bags/lararium";
 
 /** The tags the carrier's ROOT meta declares (the fence that opens the body, read by the house's TOML
  *  reader), never a `tags =` line in prose, a slot or a table. */

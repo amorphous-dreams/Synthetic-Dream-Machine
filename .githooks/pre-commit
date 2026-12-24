@@ -29,14 +29,14 @@ run_gate() {
   # `submission-currency-staged.sh` happened to be absent from the index. This gates the SAME set that
   # script would have checked, fail-closed exactly as the `.mem` branch above does.
   if [ "$script" = "submission-currency-staged.sh" ]; then
-    shelf="bags/lares/ha.ka.ba/lares/api/pono/submissions"
+    shelf="bags/lararium/ha.ka.ba/lares/api/pono/submissions"
     staged="$(git -C "$REPO" diff --cached --name-only --diff-filter=ACMR)"
     involved="$(printf '%s\n' "$staged" | grep -F "$shelf/" || true)"
     for meta in "$REPO/$shelf"/*.md.meta; do
       [ -f "$meta" ] || continue
       source_uri="$(sed -n 's/^source: //p' "$meta" | head -n 1)"
       [ -z "$source_uri" ] && continue
-      src="bags/lares/${source_uri#lar:///}.mem"
+      src="bags/lararium/${source_uri#lar:///}.mem"
       if printf '%s\n' "$staged" | grep -qxF "$src"; then
         involved="$involved
 $src"
@@ -51,7 +51,7 @@ $src"
   fi
   # A tree whose index still carries the reality-tunnel carrier carries the checkout's seat, so the gate that reads
   # it applies: a commit that stages the gate's own deletion beside it refuses rather than slipping past.
-  if [ "$script" = "repo-tunnel-staged.sh" ] && git -C "$REPO" ls-files --cached --error-unmatch "bags/lares/ha.ka.ba/lares/cli/reality-tunnel.mem" >/dev/null 2>&1; then
+  if [ "$script" = "repo-tunnel-staged.sh" ] && git -C "$REPO" ls-files --cached --error-unmatch "bags/lararium/ha.ka.ba/lares/cli/reality-tunnel.mem" >/dev/null 2>&1; then
     echo "[pre-commit] the index carries the reality-tunnel carrier but not tools/$script — refusing" >&2
     return 1
   fi

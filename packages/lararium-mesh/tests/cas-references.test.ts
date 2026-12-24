@@ -24,31 +24,31 @@ const entry = (bagId: string, fields: Record<string, unknown>): CasReferenceEntr
 
 describe("casReferences — cid → the records that hold it, derived", () => {
   test("a pointer landed in one bag → referenced once", () => {
-    const refs = casReferences([entry("lares", pointer("lar:///t.w.b/photo", CID_A))]);
+    const refs = casReferences([entry("lararium", pointer("lar:///t.w.b/photo", CID_A))]);
     expect(refs.get(CID_A)?.size).toBe(1);
-    expect([...refs.get(CID_A)!][0]).toBe("lares lar:///t.w.b/photo");
+    expect([...refs.get(CID_A)!][0]).toBe("lararium lar:///t.w.b/photo");
   });
 
   test("the same pointer in TWO bags → twice; DROP one → the survivor keeps it; DROP both → zero", () => {
-    const both = [entry("lares", pointer("lar:///t.w.b/photo", CID_A)), entry("crossroads", pointer("lar:///t.w.b/photo", CID_A))];
+    const both = [entry("lararium", pointer("lar:///t.w.b/photo", CID_A)), entry("crossroads", pointer("lar:///t.w.b/photo", CID_A))];
     expect(casReferences(both).get(CID_A)?.size).toBe(2);
-    const afterDrop = both.filter((e) => e.bagId !== "lares");
+    const afterDrop = both.filter((e) => e.bagId !== "lararium");
     expect(casReferences(afterDrop).get(CID_A)?.size).toBe(1);
     expect(casReferences([]).get(CID_A)).toBeUndefined();
   });
 
   test("an inline record and a web2 _canonical_uri reference nothing; a lar cid _canonical_uri does", () => {
     const refs = casReferences([
-      entry("lares", { title: "inline", text: "hello" }),
-      entry("lares", { title: "web2", _is_skinny: "yes", _canonical_uri: "https://example.org/x.png" }),
-      entry("lares", { title: "lar", _is_skinny: "yes", _canonical_uri: `lar:///ha.ka.ba/cid/${CID_B}` }),
+      entry("lararium", { title: "inline", text: "hello" }),
+      entry("lararium", { title: "web2", _is_skinny: "yes", _canonical_uri: "https://example.org/x.png" }),
+      entry("lararium", { title: "lar", _is_skinny: "yes", _canonical_uri: `lar:///ha.ka.ba/cid/${CID_B}` }),
     ]);
     expect(refs.size).toBe(1);
     expect(refs.get(CID_B)?.size).toBe(1);
   });
 
   test("summarizeCas — blobs · referenced · unreferenced · bytes, off the store + the references", () => {
-    const refs = casReferences([entry("lares", pointer("lar:///t.w.b/photo", CID_A))]);
+    const refs = casReferences([entry("lararium", pointer("lar:///t.w.b/photo", CID_A))]);
     const s = summarizeCas([{ cid: CID_A, size: 10 }, { cid: CID_B, size: 5 }], refs);
     expect(s).toEqual({ blobs: 2, referenced: 1, unreferenced: 1, pending: 0, bytes: 15 });
     // A pointer whose blob the store lacks reads PENDING — the fleet peer's shape after a record crossed.

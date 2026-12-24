@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # workshop-home-witness — does the workshop wiki's home hold exactly the carriers its waves landed, each at its own address?
 #
-# The workshop history stands in the `lares` canon bag, after each wave landed in the workshop wiki's working
+# The workshop history stands in the `lararium` canon bag, after each wave landed in the workshop wiki's working
 # layer through INGEST. The wikis siting rule reads the first segment under
-# `wikis/` as the slug and the interior as the name, so `bags/lares/<interior>.mem` answers at `lar:///<interior>`. This
+# `wikis/` as the slug and the interior as the name, so `bags/lararium/<interior>.mem` answers at `lar:///<interior>`. This
 # witness holds three readings over that home:
 #
 #   ADDRESS / TITLE — each carrier's head sigil (read by the shore, never by a regex here) and its meta `title` name the address
@@ -24,7 +24,7 @@ import json, os, pathlib, re, subprocess, sys
 
 repo = pathlib.Path(os.environ.get("REPO") or ".")
 shelf = "ha.ka.ba/lares/docs/history/workshop"
-home = repo / "bags" / "lares"
+home = repo / "bags" / "lararium"
 manifest_path = repo / "tools" / "workshop-home.manifest"
 
 if not manifest_path.is_file():
@@ -70,7 +70,7 @@ on_disk = {os.path.relpath(f, home / shelf)[: -len(".mem")] for f in carriers}
 for p in sorted(on_disk - set(listed)):
     reds.append(f"UNLISTED {p}.mem stands in the home and no wave manifest entry names it")
 for p in sorted(set(listed) - on_disk):
-    reds.append(f"MISSING  {p} the manifest names it and no carrier stands at bags/lares/{shelf}/{p}.mem")
+    reds.append(f"MISSING  {p} the manifest names it and no carrier stands at bags/lararium/{shelf}/{p}.mem")
 
 # TWO-HOME
 for f in others:

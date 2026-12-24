@@ -107,6 +107,7 @@ test("a familiar's title names its stream; the session's title reads first, its 
 test("a seat the house refuses: the hook hands the reason beside whatever it heard, and a Stop names it to the person", async () => {
   const seat = (block, pending) => async () => ({ block, pending, unpoured: "vessel-locked" });
   const line = unpouredLine(at, "vessel-locked");
+  assert.equal(unpouredLine(at, "no daemon at the door — start one"), "Iris hears nothing: no daemon at the door.");
   const words = async (ask) => JSON.parse(await hear(POST, ENV, [], ask)).hookSpecificOutput.additionalContext;
   assert.equal(await words(seat(null, 0)), line);
   assert.equal(await words(seat("one word", 1)), `one word\n${line}`);

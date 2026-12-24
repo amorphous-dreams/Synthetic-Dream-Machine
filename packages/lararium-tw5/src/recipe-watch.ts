@@ -8,7 +8,7 @@
  * the diff to its own composite:
  *
  *   - bag added to the recipe   → resolve via the catalog oracle, insert the
- *     layer above the lares bag (library position); the join lands its visible delta in the wiki.
+ *     layer above the lararium bag (library position); the join lands its visible delta in the wiki.
  *   - bag removed               → removeLayerLive: departed titles tombstone,
  *     unshadowed lower records resurface (no reboot).
  *   - oracle URL moved (epoch)  → swap the layer's store in place at the same
@@ -26,7 +26,7 @@
 import { wearOf } from "@lararium/mesh/repo-wear";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import {
-  LARES_BAG,
+  LARARIUM_BAG,
   KAHUA_BAG,
   FLOOR_BAG,
   structuralSlots,
@@ -82,8 +82,7 @@ export async function startRecipeWatch(ctx: IslandContext): Promise<(() => void)
   // slots threaded through the manifest, never named in a recipe's bag-stack — exempt, else this
   // reconcile evicts the live write layer the shore just mounted (the OCI
   // writable-upper-layer law: keep the scratch layer out of the membership diff). The wiki's OWN
-  // canon and the oracle floor are structural too. The lares bag is a LIBRARY like the lararium
-  // bag: a record that names it mounts it, one that does not, does not.
+  // canon and the oracle floor are structural too.
   const structural = structuralSlots(slug);
 
   const origin = (): ChangeOrigin =>
@@ -117,12 +116,12 @@ export async function startRecipeWatch(ctx: IslandContext): Promise<(() => void)
     return true;
   };
 
-  /** Library bags insert above the lares bag, below the wiki bag. */
+  /** Library bags insert above the lararium bag, below the wiki bag. */
   const libraryInsertIndex = (): number => {
-    const lares = ctx.composite.layerIndexOf(LARES_BAG);
-    if (lares !== -1) return lares + 1;
-    const lararium = ctx.composite.layerIndexOf(FLOOR_BAG);
-    return lararium === -1 ? 0 : lararium + 1;
+    const lararium = ctx.composite.layerIndexOf(LARARIUM_BAG);
+    if (lararium !== -1) return lararium + 1;
+    const floor = ctx.composite.layerIndexOf(FLOOR_BAG);
+    return floor === -1 ? 0 : floor + 1;
   };
 
   let busy = false;

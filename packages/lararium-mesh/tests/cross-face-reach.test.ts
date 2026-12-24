@@ -23,7 +23,7 @@ const REL = "11111111-1111-4111-8111-111111111111";
 
 describe("a lit face receives visits: the PRIVATE classification", () => {
   test("X1 RED: the personal and draft layers of every wiki read PRIVATE; canon, working and libraries read visitable", () => {
-    for (const slug of ["daemon", "garden", "lares"]) {
+    for (const slug of ["daemon", "garden", "lararium"]) {
       expect(isPrivateBag(wikiSlotUri(slug, "personal")), slug).toBe(true);
       expect(bagReachOf(wikiSlotUri(slug, "personal")), slug).toBe("private");
       expect(isPrivateBag(wikiSlotUri(slug, "draft")), `${slug} draft`).toBe(true);
