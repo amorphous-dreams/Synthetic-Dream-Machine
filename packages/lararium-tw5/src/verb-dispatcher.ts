@@ -56,7 +56,7 @@ import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EF
 import type { WikiGrant, WikiGrantAsked } from "@lararium/mesh/island-protocol";
 import type { Beside } from "./delegation-book.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
-import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, recipeUnspoken, wholeAnswered, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, recipeUnspoken, wholeAnswered, speaksBlankWiki, wikiRidesInside, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { dryDepthOf } from "./modules/mu.js";
 import { surfaceOf } from "./affordance-read.js";
@@ -474,6 +474,10 @@ async function meaningOfCall(table: VerbTable, source: CallSource, args: Readonl
     throw new CallRefusal(reason, detail, cure === undefined ? undefined : cureCall(verb === "" ? "get" : verb, { ...kept, ...cure }));
   }
   params = folded.params;
+  // A BLANK WIKI READS WHERE THE CALLER STANDS (`here`, the wiki a page's button stands in): it fills the wiki a card takes from its
+  // address, and leaves every other card's call as spoken.
+  const here = typeof args["here"] === "string" ? args["here"].trim() : "";
+  if (here !== "" && folded.visit === undefined && speaksBlankWiki(spokenTitle) && wikiRidesInside(await source.readerOf(ctx, { recipe: here }), verb, params)) params = { ...params, recipe: here };
   // THE ADDRESS GOES BACK OUT AS IT CAME IN: a source that holds an island book stands at a shore, so its answers and cures spell
   // another wiki in the address. A source with none (a wiki VM's own port) reads its one wiki, where every title already reads as here.
   const atShore = source.islandBook !== undefined;
