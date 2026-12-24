@@ -59,7 +59,9 @@ vi.mock("../src/verb-call.js", async () => {
         const carrier = h.carriers.get(title);
         return carrier === undefined ? { ...faced, title, tiddler: null } : { ...faced, title, lens: "meme", meme: { uri: title, text: carrier, canonicalHash: canonical(carrier), bytes: carrier.length, slots: slotsOfCarrier(carrier) }, next: null };
       }
-      const held = h.store.get(title);
+      // One shelf holds every wiki here, so a summoned stream answers from the summons wiki its own `msg-to` names and no other.
+      const shelved = h.store.get(title), island = /^lar:\/\/(herm|forge)\//.exec(shelved?.fields["msg-to"] ?? "")?.[1];
+      const held = island !== undefined && ["herm", "forge"].includes(String(args["recipe"])) && args["recipe"] !== island ? undefined : shelved;
       // A family's root reads its carrier type, as the real door answers it, so a shrine standing whole resolves as a record.
       const typed = h.carriers.has(title) ? { type: "text/memetic-wikitext+tiddlywiki" } : null;
       if (held === undefined && typed !== null) return { ...faced, tiddler: { fields: { title, ...typed }, hash: `sha256-${title.slice(-6)}-0` } };
@@ -211,7 +213,7 @@ const ownShrine = (): void => { h.carriers.set(OWN_SHRINE, `${ORDERS}\n<<~ ahu s
 const addressOf = (bearing: string): string => `lar://forge/ha.ka.ba/shrine/spirit/${PET}/${bearing}`;
 /** A wake crosses as msg: `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> …`, as the call door hands it on. */
 const wakeMsg = (options: Record<string, string>): ParsedArgs => ({ command: "msg", positional: ["msg"], options, flags: { json: true } } as unknown as ParsedArgs);
-const summon = (bearing: string, pin: string, options: Record<string, string> = {}) => wakeMsg({ to: PET, shrine: pin, bearing, ...options });
+const summon = (bearing: string, pin: string, options: Record<string, string> = {}) => wakeMsg({ to: PET, shrine: pin, bearing, place: "forge-node", ...options });
 const returning = (bearing: string | null, options: Record<string, string>) => argv(["hum", PET], { ...(bearing === null ? {} : { bearing }), ...options });
 
 /** The launch cap, stubbed: it records what it got asked and starts nothing. */
@@ -544,6 +546,18 @@ describe("summon reads the pinned shrine whole and starts", () => {
     expect(error(await run(summon("reader.cold.n4", pin, { "doors-only": "yes" }), { launch: bad.launch })).code).toBe("launch-doors-only-malformed");
     expect(error(await run(summon("reader.cold.n4", pin, { cap: "copilot-cli" }), { launch: bad.launch })).code).toBe("launch-copilot-doors-only");
     expect(bad.asks).toHaveLength(0);
+  });
+  test("a summons that names no place seats on the lanai: its stream lands in the herm, asks no forge and takes no bench", async () => {
+    const pin = shrine(), cap = stub(), plain = { to: PET, shrine: pin, bearing: "reader.cold.n2" };
+    h.store.delete("$:/config/lares/forge/node");
+    const r = await run(wakeMsg(plain), { launch: cap.launch });
+    expect(r.exit).toBe(0);
+    const at = "lar://herm/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.n2";
+    expect(cap.asks[0]).toMatchObject({ doorsOnly: true, branch: null, wiki: "herm", prompt: `lares spirit om cold-reader stream=${at}` });
+    expect(data(r)).toMatchObject({ decision: "launched", at });
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ "msg-to": at, place: "herm-lanai", "doors-only": "true" });
+    expect(h.calls.filter((c) => c.verb === "tiddler-put" && c.args["recipe"] === "forge")).toHaveLength(0);
+    expect(error(await run(wakeMsg({ ...plain, bearing: "reader.cold.n3", branch: "bench/a/b" }), { launch: cap.launch })).code, "a bench asks a forge").toBe("forge-craft-unmatched");
   });
   test("the shrine reads whole through the meme door before anything lands", async () => {
     const pin = shrine();
