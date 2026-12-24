@@ -148,6 +148,11 @@ describe("one ask visits every wiki, on a real vessel", () => {
       expect(all, title).toEqual([`herm:${title}`]);
       expect((outputOf(await call("get", { title: `herm:${title}` }))["tiddler"] as { fields: Record<string, string> } | undefined)?.fields["title"], title).toBe(title);
     }
+    // TiddlyWiki's own docs ship in the herm: a search finds a page there once, and its address reads back.
+    const docs = (await ask("[all[wikis]] :visit[all[tiddlers]field:title[ListWidget]]")).out["titles"] as string[];
+    expect(docs).toHaveLength(1);
+    expect(docs[0]).toMatch(/herm.*#ListWidget$/);
+    expect((outputOf(await call("get", { title: docs[0] }))["tiddler"] as { fields: Record<string, string> } | undefined)?.fields["title"]).toBe("ListWidget");
     const six = cards.slice(0, 6).map((card) => `[[${card.title}]]`).join(" ");
     const warm: number[] = [];
     for (let i = 0; i < 5; i++) warm.push((await ask(`${six} :visit[search[zephyrboat]]`)).ms);
