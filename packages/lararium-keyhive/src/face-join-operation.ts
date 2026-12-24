@@ -7,6 +7,7 @@
  * the issue re-enters to the very record it issued, and a crash after the publish returns the outcome it published.
  */
 
+import { serialLanes } from "@lararium/mesh/nalu";
 import type { DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import type { EdgeStanding } from "@lararium/mesh/edge-kapae";
 import type { LarTiddlerRecord, LarTiddlerStore } from "@lararium/mesh/tiddler-store";
@@ -46,15 +47,10 @@ export interface FaceJoinOperationInput {
 }
 
 /** One lane per group: joins of one face take their serials and publish in turn, so two never read one standing grant. */
-const lanes = new Map<string, Promise<unknown>>();
+const lanes = serialLanes<string>();
 
 export function runFaceJoinOperation(input: FaceJoinOperationInput): Promise<Record<string, unknown>> {
-  const key = input.ctx.personaGroupId;
-  const turn = (lanes.get(key) ?? Promise.resolve()).then(() => runOne(input), () => runOne(input));
-  lanes.set(key, turn);
-  const clear = (): void => { if (lanes.get(key) === turn) lanes.delete(key); };
-  turn.then(clear, clear);
-  return turn;
+  return lanes.run(input.ctx.personaGroupId, () => runOne(input));
 }
 
 async function runOne(input: FaceJoinOperationInput): Promise<Record<string, unknown>> {

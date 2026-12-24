@@ -55,6 +55,7 @@ import {
   updateWardCarrier,
   type CustodyIo,
 } from "@lararium/mesh/sealed-writer";
+import { serialLane } from "@lararium/mesh/nalu";
 import { treeKeyEquals, type TreeKey } from "@lararium/mesh/tree-key-door";
 import { bindSlot, decodeSlotTree, type Credential, type SlotSpec, type SlotTree } from "@lararium/mesh/keyslot-door";
 import { mintFck, type FaceCarrier, type FaceCustodyKey } from "@lararium/mesh/fck";
@@ -388,16 +389,14 @@ export function makeCustodyHolder(a: {
   /** Ward keys opened for an act in flight: never a face's seat, zeroed when the act settles or a lock lands. */
   const wardKeys = new Set<WardKey>();
   let wardWatch: ((key: WardKey) => void) | null = null;
-  let unlockChain: Promise<unknown> = Promise.resolve();
+  const inTurn = serialLane();
   let accepting = true;
   const active = new Set<Promise<unknown>>();
   const openedListeners = new Set<() => void>();
   const keyOpened = (): void => { for (const listener of [...openedListeners]) { try { listener(); } catch { /* a listener's fault never reaches the holder */ } } };
 
   const enqueueUnlock = (credentials: readonly Credential[]): Promise<HolderUnlock> => {
-    const run = unlockChain.then(() => doUnlock(credentials), () => doUnlock(credentials));
-    unlockChain = run.catch(() => undefined);
-    return run;
+    return inTurn(() => doUnlock(credentials));
   };
   const doUnlock = async (credentials: readonly Credential[]): Promise<HolderUnlock> => {
     if (treeKey !== null) return { reading: "already-unlocked" };
@@ -786,14 +785,10 @@ export function makeCustodyHolder(a: {
     unlock: enqueueUnlock,
     onOpened(listener) { openedListeners.add(listener); return () => { openedListeners.delete(listener); }; },
     proves(credentials) {
-      const run = unlockChain.then(() => doProve(credentials), () => doProve(credentials));
-      unlockChain = run.catch(() => undefined);
-      return run;
+      return inTurn(() => doProve(credentials));
     },
     adopt(handed) {
-      const run = unlockChain.then(() => doAdopt(handed), () => doAdopt(handed));
-      unlockChain = run.catch(() => undefined);
-      return run;
+      return inTurn(() => doAdopt(handed));
     },
     lock(): Promise<void> {
       accepting = false;
@@ -814,18 +809,14 @@ export function makeCustodyHolder(a: {
         slot = null;
         accepting = true;
       };
-      const run = unlockChain.then(drop, drop);
-      unlockChain = run.catch(() => undefined);
-      return run;
+      return inTurn(drop);
     },
     handOver() {
       if (treeKey === null || !accepting) return null;
       return { treeKey: Uint8Array.from(treeKey), faces: [...faces].map(([custodyId, seat]) => ({ custodyId, ordinal: seat.ordinal, fck: Uint8Array.from(seat.fck), spent: faceSpent.get(custodyId) ?? 0 })) };
     },
     adoptFace(custodyId, handed) {
-      const run = unlockChain.then(() => doAdoptFace(custodyId, handed), () => doAdoptFace(custodyId, handed));
-      unlockChain = run.catch(() => undefined);
-      return run;
+      return inTurn(() => doAdoptFace(custodyId, handed));
     },
     seedSpent(n, carried) {
       if (Number.isSafeInteger(n) && n > spent) spent = Math.min(n, UNLOCK_ATTEMPTS_PER_BOOT);
@@ -980,40 +971,27 @@ export function makeCustodyHolder(a: {
       return custodyDerive(root, domain);
     },
     foundFace(args) {
-      const run = unlockChain.then(() => doFoundFace(args), () => doFoundFace(args));
-      unlockChain = run.catch(() => undefined);
-      return run;
+      return inTurn(() => doFoundFace(args));
     },
     bindFace(custodyId, groupDigest) {
-      const run = unlockChain.then(() => doBindFace(custodyId, groupDigest), () => doBindFace(custodyId, groupDigest));
-      unlockChain = run.catch(() => undefined);
-      return run;
+      return inTurn(() => doBindFace(custodyId, groupDigest));
     },
     openFaceForAct(face, credentials, act) {
       const open = () => doOpenVerified(face, credentials, { requireAnchors: true, ...(act?.whileOpen === true ? { whileOpen: true } : {}) });
-      const run = unlockChain.then(open, open);
-      unlockChain = run.catch(() => undefined);
+      const run = inTurn(open);
       return run.then((o): FaceActOpening => (o.reading === "opens" ? { reading: "opens", custodyId: o.custodyId, ordinal: o.ordinal, groupDigest: o.group, fck: o.fck } : o));
     },
     unlockFace(face, credentials) {
-      const run = unlockChain.then(() => doUnlockFace(face, credentials), () => doUnlockFace(face, credentials));
-      unlockChain = run.catch(() => undefined);
-      return run;
+      return inTurn(() => doUnlockFace(face, credentials));
     },
     unlockFaces(credentials) {
-      const run = unlockChain.then(() => doUnlockFaces(credentials), () => doUnlockFaces(credentials));
-      unlockChain = run.catch(() => undefined);
-      return run;
+      return inTurn(() => doUnlockFaces(credentials));
     },
     bindFaceAsk(custodyId, askDigest) {
-      const run = unlockChain.then(() => a.io.exclusive(() => bindFaceAsk(heldPort(a.io), a.homes.identity, custodyId, askDigest)), () => a.io.exclusive(() => bindFaceAsk(heldPort(a.io), a.homes.identity, custodyId, askDigest)));
-      unlockChain = run.catch(() => undefined);
-      return run;
+      return inTurn(() => a.io.exclusive(() => bindFaceAsk(heldPort(a.io), a.homes.identity, custodyId, askDigest)));
     },
     retireFaceAsk(custodyId) {
-      const run = unlockChain.then(() => a.io.exclusive(() => retireFaceAsk(heldPort(a.io), a.homes.identity, custodyId)), () => a.io.exclusive(() => retireFaceAsk(heldPort(a.io), a.homes.identity, custodyId)));
-      unlockChain = run.catch(() => undefined);
-      return run;
+      return inTurn(() => a.io.exclusive(() => retireFaceAsk(heldPort(a.io), a.homes.identity, custodyId)));
     },
     async faceStanding(face) {
       const found = await resolveFace(face);
@@ -1025,17 +1003,14 @@ export function makeCustodyHolder(a: {
         faces.get(custodyId)?.fck.fill(0);
         if (faces.delete(custodyId)) faceClosed();
       };
-      const run = unlockChain.then(drop, drop);
-      unlockChain = run.catch(() => undefined);
-      return run;
+      return inTurn(drop);
     },
     unlockedFaces: () => [...faces.keys()],
     faceOpening: (custodyId) => { const seat = faces.get(custodyId); return seat ? `${bootNonce}:${seat.opening}` : null; },
     onClosed(listener) { closedListeners.add(listener); return () => { closedListeners.delete(listener); }; },
     async withWardKey(face, credentials, act) {
       // The derivation takes its turn on the unlock chain (attempts never race); the act runs outside it, and the key zeroes after.
-      const run = unlockChain.then(() => doWardOpen(face, credentials), () => doWardOpen(face, credentials));
-      unlockChain = run.catch(() => undefined);
+      const run = inTurn(() => doWardOpen(face, credentials));
       const { custodyId, key } = await run;
       try { return await act(seatOf(custodyId, key)); } finally { dropWard(key); }
     },

@@ -18,6 +18,7 @@
  * Canon: lar:///ha.ka.ba/lararium/api/personal-slot
  */
 
+import { serialLanes, type SerialLanes } from "@lararium/mesh/nalu";
 import { type LarDoc, emptyLarDoc, mutableLarRecord, tiddlerText } from "@lararium/mesh/base-doc";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
@@ -119,17 +120,13 @@ export interface ResolveBindingResult {
  * names the flight, since a face's entry and the floor's answer for one slot. The daemon document belongs to one vessel, and one
  * daemon island writes it, so no caller stands outside this map.
  */
-const flights = new WeakMap<CompositeStore, Map<string, Promise<void>>>();
+const flights = new WeakMap<CompositeStore, SerialLanes<string>>();
 
 /** Run `act` once every earlier act on this slot has ended. `act` never enters the same slot again. */
 export async function bindingFlight<T>(daemonStore: CompositeStore, prefix: string, fingerprint: string, act: () => Promise<T>): Promise<T> {
   let slots = flights.get(daemonStore);
-  if (!slots) flights.set(daemonStore, slots = new Map());
-  const key = slotBindingKey(prefix, fingerprint);
-  const run = (slots.get(key) ?? Promise.resolve()).then(act);
-  const tail = run.then(() => {}, () => {});
-  slots.set(key, tail);
-  try { return await run; } finally { if (slots.get(key) === tail) slots.delete(key); }
+  if (!slots) flights.set(daemonStore, slots = serialLanes());
+  return slots.run(slotBindingKey(prefix, fingerprint), act);
 }
 
 export class BindingRegistrationRefusal extends Error {

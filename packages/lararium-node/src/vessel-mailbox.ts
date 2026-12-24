@@ -13,6 +13,7 @@
  * Lane law: this rides the merge seat. Nothing here touches workers or ports — the caller supplies `placeVerb` (its own
  * live-delivery path). Node-main only: the record door (`custody-seat`) never runs in a worker.
  */
+import { serialLane } from "@lararium/mesh/nalu";
 import { readCustodyRecord, updateCustodyRecord } from "./custody-seat.js";
 
 /** The custody record the mailbox rests in (identity home, hot, sealed under the device key). */
@@ -59,8 +60,7 @@ export function makeDurableMailbox(
   log: (line: string) => void = () => {},
 ): DurableMailbox {
   // One record change at a time in this process: a park never lands between a drain's read and its removal.
-  let turn: Promise<unknown> = Promise.resolve();
-  const inTurn = <T>(act: () => Promise<T>): Promise<T> => { const run = turn.then(act, act); turn = run.catch(() => undefined); return run; };
+  const inTurn = serialLane();
   return {
     park: (wikiId, v) => inTurn(async () => {
       const record: ParkedVerb = { id: crypto.randomUUID(), wikiId, verb: v.verb, args: v.args, requestedBy: v.requestedBy };
