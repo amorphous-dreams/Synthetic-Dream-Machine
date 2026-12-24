@@ -38,6 +38,6 @@ describe("the place-held working layer clears for a face lit on this vessel", ()
 
 test("a layer the place holds never joins a face's own bags, so no PersonaGroup comes to own it", async () => {
   const { facesOwnBag } = await import("../src/operator-daemon-behavior.js");
-  expect([PLACE_HELD_WORKING, "lar:///ha.ka.ba/wikis/daemon/working", "lar:///ha.ka.ba/wikis/garden/working"].filter(facesOwnBag))
+  expect([...PLACE_HELD_WORKING, "lar:///ha.ka.ba/wikis/daemon/working", "lar:///ha.ka.ba/wikis/garden/working"].filter(facesOwnBag))
     .toEqual(["lar:///ha.ka.ba/wikis/daemon/working", "lar:///ha.ka.ba/wikis/garden/working"]);
 });

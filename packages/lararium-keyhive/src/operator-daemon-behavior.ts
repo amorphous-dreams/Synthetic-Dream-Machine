@@ -189,7 +189,7 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
 /** What a shore injects so the content-key holder can stand in the daemon island. */
 
 /** A bag a face's PersonaGroup may hold: never the vessel's ground, and never a layer the PLACE holds, which every face shares and none owns. */
-export const facesOwnBag = (bag: string): boolean => !isVesselGround(bag) && bag !== PLACE_HELD_WORKING;
+export const facesOwnBag = (bag: string): boolean => !isVesselGround(bag) && !PLACE_HELD_WORKING.has(bag);
 
 /** THE PERSONA PLANE'S ROAD: it rests as a private-synced home, which the catalog's store road passes by; its own readers and
  *  writers (the face-join grant and its operation record, the face seat's grants, the face-bag ledger) take the home road. */

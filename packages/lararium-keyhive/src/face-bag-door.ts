@@ -1,5 +1,5 @@
 import type { CapabilityVerifier } from "@lararium/mesh/capability";
-import { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { CROSSROADS_BAG, CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { CapabilityProvider, KeyhiveAccess } from "./capability-provider.js";
 import type { KeyhiveProvider } from "./keyhive-provider.js";
 import { registerBagsDurably, type BagDocLedger } from "./bag-doc-ledger.js";
@@ -50,8 +50,9 @@ export function faceOwnerVerifier({ face, mount }: {
   };
 }
 
-/** The working layers the PLACE holds (`isPlaceWiki`): the herm's, in the place's own floor document, and the crossroads', in the Nexus's. */
-export const PLACE_HELD_WORKING: ReadonlySet<string> = new Set([HERM_WIKI_SLUG, CROSSROADS_WIKI_SLUG].map((slug) => wikiSlotUri(slug, "working")));
+/** The working layers the PLACE holds (`isPlaceWiki`): the herm's, in the place's own floor document, and the crossroads', in the Nexus's,
+ *  which the catalog also names as a bag: an ingest or a promotion names it so, and lands in the same document. */
+export const PLACE_HELD_WORKING: ReadonlySet<string> = new Set([wikiSlotUri(HERM_WIKI_SLUG, "working"), wikiSlotUri(CROSSROADS_WIKI_SLUG, "working"), CROSSROADS_BAG]);
 
 /**
  * THE PLACE-HELD WORKING LAYER'S GATE. The vessel grants the herm's and the crossroads' working layers under every face and
