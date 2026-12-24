@@ -11,7 +11,7 @@ type Seams = {
   attachShadow?: (host: HTMLElement) => ShadowRoot;
   bootEngine?: () => void | Promise<void>; paint?: () => void;
   /** The stock-boot witness seam (`MirrorSeams.stockBoot`): the engine's own startups paint the page, and the shadow root stays empty. */
-  stockBoot?: MirrorSeams["stockBoot"];
+  stockBoot?: NonNullable<MirrorSeams["stockBoot"]>;
   /** Runs on each record the mirror lands after its boot, with the width that landing serves, so a test can plant a capacity error in it. */
   landed?: (change: { title: string }, width: "skinny" | "full") => void };
 type Evidence = Pick<Storage, "getItem" | "setItem" | "removeItem">;

@@ -249,7 +249,7 @@ test("stock-witness 7: a second record port on the one page store (a count of wh
   let second: ReturnType<typeof makeGlassPortAdaptor> | undefined;
   try {
     second = makeGlassPortAdaptor({ wiki: tw.wiki, Tiddler: tw.Tiddler, wikiUri: "herm", actor: "actor", width: "full", portId: crypto.randomUUID(), mintTx: () => crypto.randomUUID(),
-      transport: { send: message => herm.port.send(message as never), onMessage: listener => herm.port.onMessage(message => { if (message.type.startsWith("port:")) listener(message as never); }) } } as never);
+      transport: { send: (message: unknown) => herm.port.send(message as never), onMessage: (listener: (message: never) => void) => herm.port.onMessage(message => { if (message.type.startsWith("port:")) listener(message as never); }) } } as never);
     await boot.settle(100);
     lines.push(["the herm page landed in the one store", tw.wiki.getTiddlerText("lar://herm/ha.ka.ba/herm/witness") ?? null]);
     lines.push(["its landing, written by the FIRST adaptor to the active wiki's port (a cross-write)", writes(boot.r).slice(firstBefore)]);
