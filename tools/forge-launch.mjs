@@ -849,8 +849,8 @@ export function trunkHearing({ mirrors = mirrorsHere, house = async () => seatOf
 
 /**
  * EVERY PUSHED BENCH READIES BY ONE ROAD (forge.readies.every-bench): each wake, each mirror under `repos` fetches under its lock,
- * and every pushed `bench/<pet>/<bearing>` head it then holds readies for Talos where its trunk lacks it and no live body holds its
- * bench (talos-land.mjs `pushedReadies`): an arm that pushed from the host and a body whose end readied nothing reach Talos as a
+ * and every pushed `bench/<pet>/<bearing>` head it then holds readies for Talos where its trunk lacks it and no launched body holds its
+ * bench (talos-land.mjs `pushedReadies`; a run a hand started there holds nothing, since its end readies nothing): an arm that pushed from the host and a body whose end readied nothing reach Talos as a
  * hummed body does. A bench this process cut and no body has logged in yet holds as a live one. A head its seat's kapae slot
  * names readies nothing, and every slot of the seat whose branch left that seat's mirror lifts (mantle.holds.intent). One walk
  * at a time; a wake during one walks once more after it. THE BURST RIDES WHOLE: each mirror's walk stands its seat's readying
@@ -861,7 +861,7 @@ export function pushedReadying({
   mirrors = mirrorsHere,
   fetch = (mirror) => withMirrorLock(mirror, () => exec("git", ["-C", mirror, "fetch", "-q", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*"])),
   benches = async (mirror) => worktreesOf((await exec("git", ["-C", mirror, "worktree", "list", "--porcelain"])).stdout),
-  live = (bench) => claimed.has(bench) || readBench(bench).live,
+  live = (bench) => claimed.has(bench) || readBench(bench).body,
   walk = pushedReadies,
   // THE BACKLOG SHEDS AT RESUME (forge-hand.the-landing.sheds-its-branch): each seat's first walk in this forge process sheds every
   // bench branch origin holds whose head that seat's trunk already holds (talos-land.mjs `shedLanded`), before it readies.
@@ -877,6 +877,9 @@ export function pushedReadying({
 } = {}) {
   let running = null, again = false, waiting = false;
   const shedSeats = new Set();
+  // A head that stays behind (its bench held, or set aside) says why once, so a push that waits never waits in silence.
+  const stayed = new Set();
+  const stays = (at, r) => { const line = `${at.repo}: ${r.branch}@${String(r.rev).slice(0, 10)} stays: ${r.why}`; if (!stayed.has(line)) { stayed.add(line); say(line); } };
   // A mirror whose wiki read answers the house stood down rests out of this walk's words: the wait speaks for it, once.
   const once = async () => {
     const down = [];
@@ -889,7 +892,7 @@ export function pushedReadying({
         }
         const worked = (await benches(mirror)).filter((b) => live(b.bench)).map((b) => b.branch);
         await readying(at, READYING_WALKS);
-        try { for (const r of await walk(at, { git, mirror, records: () => records(at), ready, lift, folded: folded(at), held: async (branch) => worked.includes(branch) })) if (r.readied || r.lifted) say(r.why); }
+        try { for (const r of await walk(at, { git, mirror, records: () => records(at), ready, lift, folded: folded(at), held: async (branch) => worked.includes(branch) })) { if (r.readied || r.lifted) say(r.why); else stays(at, r); } }
         finally { await readying(at, READYING_RESTS); }
       } catch (error) {
         if (standsDown(error)) down.push(at.repo);

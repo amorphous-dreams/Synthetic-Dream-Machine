@@ -218,6 +218,7 @@ test('a provisioning marker holds its bench while its pid answers and frees it w
   const bench = mkdtempSync(join(tmpdir(), 'bench-'));
   writeFileSync(join(bench, '.forge-owner'), JSON.stringify({ pid: 77 }));
   assert.equal(readBench(bench, pid => pid === 77).live, true);
+  assert.equal(readBench(bench, pid => pid === 77).body, true);
   assert.equal(readBench(bench, () => false).live, false);
   writeFileSync(join(bench, '.forge-owner'), 'garbled');
   assert.equal(readBench(bench, () => false).live, true);
@@ -553,8 +554,8 @@ test('RED a mirror whose trunk will not read keeps every build-cache entry', asy
   mkdirSync(join(bench, '.lares'));
   writeFileSync(join(bench, '.lares', 'body-x.log'), '== body exit x code=0 signal=none\n');
   const fake = paths => ({ list: () => Object.keys(paths), cwd: pid => { if (paths[pid] === null) throw Error('denied'); return paths[pid]; } });
-  assert.deepEqual(readBench(bench, () => false, fake({ 1: null, 2: join(bench, 'src') })), { live: true, closed: false, starts: 0, logged: true });
-  assert.deepEqual(readBench(bench, () => false, fake({ 1: null, 2: bench + '-sibling' })), { live: false, closed: true, starts: 0, logged: true });
+  assert.deepEqual(readBench(bench, () => false, fake({ 1: null, 2: join(bench, 'src') })), { body: false, live: true, closed: false, starts: 0, logged: true });
+  assert.deepEqual(readBench(bench, () => false, fake({ 1: null, 2: bench + '-sibling' })), { body: false, live: false, closed: true, starts: 0, logged: true });
 });
 
 test('a house call carries what its answer means: missing, unanswered, or its words', async () => {

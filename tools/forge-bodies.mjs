@@ -56,7 +56,9 @@ export function readBench(bench, alive = pidLives, processes = proc) {
     try { rec = JSON.parse(raw); } catch { /* an unreadable marker holds the bench */ }
     provisioning = typeof rec?.pid === 'number' ? alive(rec.pid, rec.start ?? null) : true;
   } catch { /* no marker */ }
-  return { ...evidence, live: evidence.live || provisioning || standing, closed: standing ? false : evidence.closed, logged: names.length > 0 };
+  // `body` names a launched body alone (or one its forge still builds for), whose end tends the bench; a hand's own run stands `live`
+  // with no end anybody hears.
+  return { ...evidence, body: evidence.live || provisioning, live: evidence.live || provisioning || standing, closed: standing ? false : evidence.closed, logged: names.length > 0 };
 }
 // The benches a live body (or a provisioner) works in now, by name: the raise reads it inside the forge, where the kernel answers
 // for each pid, and holds a forge recreate while any stands (lar:///ha.ka.ba/memory/state/held-out-map/2026-12-08-forge-rebuild-orphans).
