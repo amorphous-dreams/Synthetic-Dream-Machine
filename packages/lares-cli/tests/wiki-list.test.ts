@@ -47,7 +47,7 @@ describe("lares wiki list", () => {
     const c = capture();
     expect(await cmdWikiList(parseArgs(["wiki", "json=false"]))).toBe(0);
     const text = c.out();
-    expect(text).toMatch(/lares[^\n]*composition: own[^\n]*default differs/);
+    expect(text).toMatch(/lararium[^\n]*composition: own[^\n]*default differs/);
     expect(text).toMatch(/plain[^\n]*composition: default/);
     const mine = text.split("\n").find((l) => l.includes("mine")) ?? "";
     expect(mine).not.toMatch(/composition/);

@@ -184,7 +184,7 @@ describe("meme normalize — the check follows the body", () => {
     expect(readFileSync(bare, "utf8")).not.toMatch(/ni:\/\/\//);
   });
 
-  test("★ CORPUS: the six bag-declaring carriers stand fully framed, sealed, and canonical ★", () => {
+  test("★ CORPUS: the five bag-declaring carriers stand fully framed, sealed, and canonical ★", () => {
     // A bag-declaring carrier has no `uri-path`, and its self-description remains authored content. Its STX–ETX
     // body and BCC make that content independently inspectable and preserve a single carrier law.
     const bagCarriers = ["sdm", "crossroads", "elyncia", "elyncia-referee", "lararium"]
@@ -196,9 +196,9 @@ describe("meme normalize — the check follows the body", () => {
       expect(verifyBcc(before), `${src} must carry a checked bag-declaring body`).toBe("ok");
       return { src, copy, before };
     });
-    // ONE SPAWN NORMALIZES ALL SIX: the verb takes every carrier it names, so the binary boots once.
+    // ONE SPAWN NORMALIZES ALL FIVE: the verb takes every carrier it names, so the binary boots once.
     const [first, ...rest] = copies.map((c) => c.copy);
-    expect(rest).toHaveLength(5);
+    expect(rest).toHaveLength(4);
     meme("normalize", first!, rest);
     for (const { src, copy, before } of copies) expect(readFileSync(copy, "utf8"), `${src} drifted under normalization`).toBe(before);
     // One binary spawn; the default 5s budget is the parallel suite's, not this law's.

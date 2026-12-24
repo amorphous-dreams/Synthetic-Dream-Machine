@@ -21,7 +21,7 @@ describe("containerArgs", () => {
   });
 
   test("returns exactly the named container: a bag rides beside its wiki, the default where none gets named", () => {
-    expect(containerArgs(args({ recipe: " lares " }), "meme project")).toEqual({ recipe: "lararium" });
+    expect(containerArgs(args({ recipe: " lararium " }), "meme project")).toEqual({ recipe: "lararium" });
     expect(containerArgs(args({ bag: " sd m " }), "meme project", "write")).toEqual({ recipe: "default", bag: "sd m" });
     expect(containerArgs(args({ recipe: "lararium", bag: "sdm" }), "meme project")).toEqual({ recipe: "lararium", bag: "sdm" });
   });
