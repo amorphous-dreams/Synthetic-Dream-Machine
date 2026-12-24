@@ -103,9 +103,9 @@ describe("★ the lares wiki mounts its own live canon above the floor; the daem
 
   test("the daemon wiki, as the daemon VM composes it, lays no house canon bag: it reads lares and lararium through the floor", () => {
     const slots = expandRecipe(daemonRecipe({ wikiSlug: "daemon", libraryBags: [CROSSROADS_BAG] }));
-    // The floor, then TiddlyWiki5's native docs beneath every house layer (the herm/hearth wiki alone stacks them).
-    expect(slots.slice(slots.indexOf(FLOOR_BAG))).toEqual([FLOOR_BAG, ...foreignDocsOf("daemon")]);
-    expect(foreignDocsOf("daemon").length).toBeGreaterThan(0);
+    // The floor closes the stack: TiddlyWiki5's native docs lie on it beside the house canon, and mount no layer of their own.
+    expect(slots.at(-1)).toBe(FLOOR_BAG);
+    for (const bag of foreignDocsOf("daemon")) expect(slots).not.toContain(bag);
     for (const bag of houseCanonBagsSeated()) expect(slots, `the daemon wiki mounts live ${bag}`).not.toContain(bag);
   });
 });

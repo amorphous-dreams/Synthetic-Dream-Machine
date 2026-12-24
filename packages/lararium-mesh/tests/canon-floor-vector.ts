@@ -23,16 +23,16 @@ export interface CanonFloorTiddler {
 }
 
 export const CANON_FLOOR_VECTOR: readonly CanonFloorTiddler[] = [
-  { name: "the herm wiki", recipe: { wikiSlug: "herm" }, floorTail: [LARARIUM, LARES, FLOOR, TW5_DOCS, TW5_DEV], never: [] },
+  { name: "the herm wiki", recipe: { wikiSlug: "herm" }, floorTail: [LARARIUM, LARES, TW5_DOCS, TW5_DEV, FLOOR], never: [] },
   { name: "a plain wiki", recipe: { wikiSlug: "plain" }, floorTail: [LARES, FLOOR], never: [LARARIUM, TW5_DOCS, TW5_DEV] },
   { name: "a wiki with a library", recipe: { wikiSlug: "corpus", libraryBags: [bagUri("elyncia")] }, floorTail: [LARES, FLOOR], never: [LARARIUM, TW5_DOCS, TW5_DEV] },
   { name: "the lares quine wiki", recipe: { wikiSlug: "lares" }, floorTail: [FLOOR], never: [LARARIUM, TW5_DOCS, TW5_DEV] },
   { name: "the lararium quine wiki", recipe: { wikiSlug: "lararium" }, floorTail: [LARES, FLOOR], never: [TW5_DOCS, TW5_DEV] },
-  { name: "the herm/hearth wiki, bare (the browser vessel's daemon recipe)", recipe: { wikiSlug: "daemon" }, floorTail: [LARARIUM, LARES, FLOOR, TW5_DOCS, TW5_DEV], never: [] },
+  { name: "the herm/hearth wiki, bare (the browser vessel's daemon recipe)", recipe: { wikiSlug: "daemon" }, floorTail: [LARARIUM, LARES, TW5_DOCS, TW5_DEV, FLOOR], never: [] },
   {
     name: "the herm/hearth wiki, composed (kahua stage and crossroads, as daemon-vm-core lays it on both vessels)",
     recipe: { wikiSlug: "daemon", libraryBags: [KAHUA_DOC_URI, CROSSROADS_DOC_URI] },
-    floorTail: [LARARIUM, LARES, FLOOR, TW5_DOCS, TW5_DEV],
+    floorTail: [LARARIUM, LARES, TW5_DOCS, TW5_DEV, FLOOR],
     never: [],
   },
 ];

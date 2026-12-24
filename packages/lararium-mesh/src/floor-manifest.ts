@@ -15,6 +15,7 @@ import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { SYSTEM_CANON_SLUGS } from "./kahu-canon-reach.js";
 import { bagUri } from "./lar-uris.js";
 import { floorAdmits } from "./wiki-recipe.js";
+import { TW5_DEV_SLUG, TW5_DOCS_SLUG } from "./tw5-docs-name.js";
 import type { CapTier } from "./cap-tier.js";
 import type { PluginOffering } from "./plugin-offering.js";
 
@@ -457,16 +458,19 @@ export function floorBlobCids(manifestCid: string, m: FloorManifest, offering?: 
   return cids;
 }
 
+/** The slugs the placement table seats: one of them lays only where the table admits it. */
+const PLACED: ReadonlySet<string> = new Set([...SYSTEM_CANON_SLUGS, TW5_DOCS_SLUG, TW5_DEV_SLUG]);
+
 /**
- * THE BAGS ONE WIKI'S FLOOR LAYS, in the manifest's slug order: THE CANON FLOOR BY PLACE (`floorAdmits`, `wiki-recipe.ts`)
- * decides each system-canon bag (`lares` on every wiki, `lararium` on the herm/hearth wiki alone),
+ * THE BAGS ONE WIKI'S FLOOR LAYS, in slug order: THE CANON FLOOR BY PLACE (`floorAdmits`, `wiki-recipe.ts`)
+ * decides each placed bag (`lares` on every wiki; `lararium` and TiddlyWiki's own manual on the herm/hearth wiki alone),
  * and every other house-canon bag rides as the floor carries it. THE FLOOR STANDS BENEATH EVERY LIVE DOCUMENT
  * (floor-design §1): a bag the stack also composes live keeps its floor records beneath, so the live document carries only what
  * someone changed and a read falls through it to the floor. Both vessels' islands lay their oracle read-face through this one call.
  */
 export function floorBagsFor(floor: IndexedFloor, wikiSlug: string): FloorBag[] {
-  return floorSlugs(floor.manifest)
-    .filter((slug) => !SYSTEM_CANON_SLUGS.includes(slug) || floorAdmits(wikiSlug, bagUri(slug)))
+  return Object.keys(floor.bags).sort()
+    .filter((slug) => !PLACED.has(slug) || floorAdmits(wikiSlug, bagUri(slug)))
     .map((slug) => floor.bags[slug]!);
 }
 

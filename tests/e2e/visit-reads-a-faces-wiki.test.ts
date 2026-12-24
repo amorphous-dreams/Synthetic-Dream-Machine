@@ -151,6 +151,18 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     void ctx;
   }, 600_000);
 
+  test("V2b: a visit to the engineer's herm reads its whole floor, the house canon and TiddlyWiki's manual alike, and asks no person's hand", async () => {
+    await wear(1);
+    await wear(0);
+    // The visited herm reads its whole floor: the house canon and TiddlyWiki's manual alike.
+    for (const [page, holds] of [["ha.ka.ba/lares/api/pono/lar-uri", "lar-uri"], ["#backlinks%20Operator", "backlinks"]] as const) {
+      const read = await visit(`engineer:lar://herm/${page}`);
+      say(`h0 visits the engineer's herm for ${page}`, read);
+      expect(read.code, said(read)).toBe(0);
+      expect(said(read)).toContain(holds);
+    }
+  }, 240_000);
+
   test("V3: the daemon restarts over the same root; wearing the engineer reads the page back whole, and the steward visits again", async (ctx) => {
     if (unattested) ctx.skip();
     const { root, port } = lar;

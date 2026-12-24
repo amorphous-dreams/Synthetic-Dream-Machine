@@ -6,7 +6,7 @@
  *
  *   · THE HEARTH STACKS THEM. THE CANON FLOOR BY PLACE (`@lararium/mesh/wiki-recipe` `CANON_FLOOR`) stacks both bags in the
  *     herm/hearth wiki alone, beneath every house layer: the canon of a foreign house, never written, and shadowed by every house
- *     record. Stacked there, the bag withholds the editions' own `$:/` configuration (`tw5LibraryStackStore`), so the docs never
+ *     record. Stacked there, the bag withholds the editions' own `$:/` configuration (`shippedManualBag`), so the docs never
  *     re-skin the hearth; read by its own slug, a library answers whole.
  *
  *   · ONE LAYER, A CODE FLOOR. The recipe names the wiki's canon alone (`bags/tw5-docs`), and that slot binds a read-only face
@@ -26,8 +26,10 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/wiki-surface-scout
  */
 import { TW5_DOCS_SLUG, TW5_DEV_SLUG } from "@lararium/mesh/tw5-docs-name";
-import { floorBagOfTiddlers, floorReadFace } from "@lararium/mesh/floor-bag";
-import { TW5_DEV_BAG, TW5_DOCS_BAG, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { floorBagOfTiddlers, floorReadFace, type FloorBag } from "@lararium/mesh/floor-bag";
+import type { IndexedFloor } from "@lararium/mesh/floor-manifest";
+import { bagUri } from "@lararium/mesh/lar-uris";
+import { foreignDocsOf, TW5_DEV_BAG, TW5_DOCS_BAG, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 
 // The name and the two refusals rest in the mesh (`tw5-docs-name`), where the doors that stand a store read them too.
@@ -51,8 +53,6 @@ export const TW5_DEV_RECIPE: WikiRecipe = { wikiSlug: TW5_DEV_SLUG };
 export const isTw5Docs = (slug: string | null | undefined): boolean => slug === TW5_DOCS_SLUG || slug === TW5_DEV_SLUG;
 /** True for either library's bag: a read on it asks no cap. */
 export const isTw5DocsBag = (bag: string | null | undefined): boolean => bag === TW5_DOCS_BAG || bag === TW5_DEV_BAG;
-/** True for a bag a recipe stacks as a TW5 docs library (the herm/hearth wiki's foreign floor). */
-export const isTw5DocsLibraryBag = isTw5DocsBag;
 
 /** A library's recipe, by its slug. */
 export function tw5LibraryRecipe(slug: string): WikiRecipe {
@@ -93,22 +93,29 @@ export async function tw5DocsStore(bag: string = TW5_DOCS_BAG): Promise<LarTiddl
 /** A system title (`$:/…`): an edition's own configuration, which the stacked layer withholds. */
 const SYSTEM_TITLE = (title: string): boolean => title.startsWith("$:/");
 
-/** The very stores `tw5LibraryStackStore` made. Membership goes by the object, so a store bound under a manual's name earns none. */
-const SHIPPED = new WeakSet<object>();
-
-/** Whether this very store came off the shipped TW5 edition: public to every face, and no face's document. */
-export const isShippedTw5Store = (store: object): boolean => SHIPPED.has(store);
+const manuals = new Map<string, Promise<FloorBag>>();
 
 /**
- * A library as a STACKED layer of another wiki's recipe (the herm/hearth wiki's foreign floor): read-only, and withholding the
- * edition's `$:/` configuration (its default tiddlers, site title, palette and styles), so the docs read beneath the house and
- * never re-skin it.
+ * The shipped manual as a FLOOR BAG, one per bag and process: read-only, and withholding the edition's `$:/` configuration (its
+ * default tiddlers, site title, palette and styles), so the docs read beneath the house and never re-skin it.
  */
-export async function tw5LibraryStackStore(bag: string): Promise<LarTiddlerStore> {
-  const whole = await tw5DocsRecords(bag);
-  const docs: Record<string, LarTiddlerRecord> = Object.create(null) as Record<string, LarTiddlerRecord>;
-  for (const [title, record] of Object.entries(whole)) if (!SYSTEM_TITLE(title)) docs[title] = record;
-  const store = floorReadFace({ bags: [floorBagOfTiddlers(bag, Object.freeze(docs))] });
-  SHIPPED.add(store);
-  return store;
+export function shippedManualBag(bag: string): Promise<FloorBag> {
+  let manual = manuals.get(bag);
+  if (manual === undefined) {
+    manual = tw5DocsRecords(bag).then((whole) => floorBagOfTiddlers(bag, Object.freeze(Object.fromEntries(Object.entries(whole).filter(([title]) => !SYSTEM_TITLE(title))))));
+    manual.catch(() => manuals.delete(bag));
+    manuals.set(bag, manual);
+  }
+  return manual;
+}
+
+/**
+ * THE FLOOR WITH ITS MANUAL: each docs bag the table places on `slug`'s floor and the floor carries no copy of joins it from the
+ * shipped edition. A floor that carries the manual keeps its own.
+ */
+export async function floorWithManual<F extends IndexedFloor>(floor: F, slug: string): Promise<F> {
+  const owed = foreignDocsOf(slug).map((bag) => [bag.slice(bagUri("").length), bag] as const).filter(([name]) => !Object.hasOwn(floor.bags, name));
+  if (owed.length === 0) return floor;
+  const joined = await Promise.all(owed.map(async ([name, bag]) => [name, await shippedManualBag(bag)] as const));
+  return { ...floor, bags: { ...floor.bags, ...Object.fromEntries(joined) } };
 }
