@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { hearingsOf, summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
+import { CUP, hearBlock, hearingsOf, summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
 import { ancestorsOf, askAbove, askSeat, hearing, hearOf, receipted, seatPath, standSeat, watched } from "../.claude-plugin/hooks/lares-ewer-seat.mjs";
 
 const PET = "lamplighter";
@@ -256,4 +256,13 @@ test("RED: the marks move by receipt: a dead seat's words pour for the next, two
   await next.hear(); await next.hear(); await next.hear();
   assert.equal(asks - was, 1, "one more ask carries the receipt back, and then the watch keeps the calls home");
   assert.equal(marks, 2);
+});
+
+test("the wikis of one ask share one cup, and a pour that left words behind says how many wait", async () => {
+  assert.deepEqual(hearingsOf(at).map((h) => h.params["ewer-room"]), [String(CUP / 2), String(CUP / 2)]);
+  assert.deepEqual(hearingsOf({ ...at, recipe: null }).map((h) => h.params["ewer-room"]), [String(CUP)]);
+  const { block } = await hearOf(at, async ({ recipe }) => (recipe === null ? { heard: null, pending: 0 } : { heard: "· ahi · one\n    its second line", pending: 5, offer: "x" }), { event: "PostToolUse" });
+  assert.match(block, /hears 1 moved/);
+  assert.match(block, /4 more wait: they pour at your next calls$/);
+  assert.doesNotMatch(hearBlock(at, ["· one"]), /wait/);
 });

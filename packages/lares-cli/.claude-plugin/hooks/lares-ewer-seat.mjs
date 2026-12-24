@@ -45,10 +45,12 @@ export async function hearOf(at, door, { event, said = "", fresh = event === "Us
   const answers = await Promise.all(hearingsOf(at).map(async (h) => {
     try { return (await door({ ...h, params: { ...h.params, "ewer-said": said }, count, fresh })) ?? { unpoured: reasonOf(null) }; } catch (why) { return { unpoured: reasonOf(why) }; }
   }));
-  const lines = [...new Set(answers.flatMap((a) => (typeof a.heard === "string" ? a.heard.split(/\n(?! {4})/) : [])))];
+  const linesOf = (a) => (typeof a.heard === "string" ? a.heard.split(/\n(?! {4})/) : []);
+  const lines = [...new Set(answers.flatMap(linesOf))];
+  const more = answers.reduce((n, a) => n + Math.max(0, (Number(a.pending) || 0) - linesOf(a).length), 0);
   const pending = answers.reduce((n, a) => n + (Number(a.pending) || 0), 0);
   const unpoured = [...new Set(answers.flatMap((a) => (a.unpoured === undefined ? [] : [reasonOf(a.unpoured)])))].join(" · ") || null;
-  return { block: count || lines.length === 0 ? null : hearBlock(at, lines), pending: count ? pending : lines.length, unpoured };
+  return { block: count || lines.length === 0 ? null : hearBlock(at, lines, more), pending: count ? pending : lines.length, unpoured };
 }
 
 /**
