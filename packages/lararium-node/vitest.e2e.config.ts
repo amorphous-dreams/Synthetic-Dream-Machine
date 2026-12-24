@@ -19,5 +19,7 @@ export default defineConfig({
     env: { NODE_OPTIONS: [process.env["NODE_OPTIONS"], `--import=${pathToFileURL(join(import.meta.dirname, "..", "..", "tools", "test-ward-route.mjs")).href}`].filter(Boolean).join(" ") },
     include: ["tests/e2e/**/*.test.ts"],
     testTimeout: 60_000,
+    // A cleanup closes whole vessels, so it holds the ceiling a test holds (vitest's own default reads 10 s, which a slow runner crossed).
+    hookTimeout: 60_000,
   },
 });
