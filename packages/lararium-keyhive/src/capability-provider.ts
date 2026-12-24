@@ -125,6 +125,12 @@ export interface CapabilityProvider extends CapabilityVerifier {
    *  mapping. The caller records the returned identity wherever it recorded the one it replaces. */
   remintBag(bagUrl: string): Promise<{ docId: string }>;
 
+  /** Whether this replica names an agent (a group reads known once its membership reached here). */
+  knowsAgent(agentIdentifierHex: string): Promise<boolean>;
+
+  /** Every individual a group reaches on this replica, its founder included. */
+  groupMembers(groupId: string): Promise<string[]>;
+
   delegate(args: DelegateArgs): Promise<DelegateResult>;
   revoke(delegationId: string): Promise<{ bytes: Uint8Array }>;
   verify(args: VerifyArgs): Promise<VerifyResult>;

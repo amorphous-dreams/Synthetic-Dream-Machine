@@ -27,8 +27,6 @@ import {
   CAP_EVENT_REVOCATION_TAG,
 } from "@lararium/mesh/lar-uris";
 import { type SecretHomeStore } from "@lararium/mesh/secret-home";
-import { mutableLarRecord } from "@lararium/mesh/base-doc";
-import type { BagDocLedger } from "./bag-doc-ledger.js";
 import { type ChangeOrigin, type LarTiddlerRecord, toLarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { hex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { EventStore, EventRecord } from "./event-store.js";
@@ -61,8 +59,7 @@ function subTagFor(variant: string): string | null {
 
 /** Title for a cap-event tiddler in the secret home. */
 export function capEventTitle(face: string, hash: string): string { return `${capScopeOf(face)}${hash}`; }
-const faceDigest = (face: string): string => sha256HexBytesSync(new TextEncoder().encode(face)).slice(0, 24);
-const capScopeOf = (face: string): string => `${SECRET_HOME_ID}/cap/${faceDigest(face)}/`;
+const capScopeOf = (face: string): string => `${SECRET_HOME_ID}/cap/${sha256HexBytesSync(new TextEncoder().encode(face)).slice(0, 24)}/`;
 /** A title that names its face's scope. */
 const SCOPED = new RegExp(`^${SECRET_HOME_ID}/cap/[0-9a-f]{24}/`);
 
@@ -103,23 +100,6 @@ export class DaemonEventStore implements EventStore {
     if (records.length === 0) return;
     const home = await this.home();
     for (const rec of records) await this.keep(home, rec);
-  }
-
-  /**
-   * WHICH DOCUMENT EACH BAG OF THIS FACE HOLDS, resting beside the events that made it and under the same face's scope. A face that
-   * remembers none mints a fresh Document per bag at every light, and each one's events replay at every light after it.
-   */
-  bagDocs(): BagDocLedger {
-    const titleOf = (bag: string): string => `${SECRET_HOME_ID}/bag-doc/${faceDigest(this.opts.face)}/${sha256HexBytesSync(new TextEncoder().encode(bag))}`;
-    return {
-      get: async (bag) => {
-        const record = await (await this.home()).get(titleOf(bag));
-        return record?.meta?.deleted || record?.tiddler?.bag !== bag ? null : record.tiddler.text ?? null;
-      },
-      put: async (bag, docId) => {
-        await (await this.home()).put(mutableLarRecord(titleOf(bag), { text: docId, bag }, "lares-keyhive"), { kind: "lares-verb", requestId: "bag-doc-ledger" });
-      },
-    };
   }
 
   private async keep(home: SecretHomeStore, rec: EventRecord): Promise<void> {
