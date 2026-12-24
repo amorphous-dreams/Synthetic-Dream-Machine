@@ -2,7 +2,7 @@
  * wikis-ingest-back.test.ts — thread 2: the working write-layer's disk
  * surface ingests BACK. working projects per-wiki to wikis/{slug}/…;
  * editing a projected wikis/ file and running
- * `lares ingest source=<wikis> to=working in-wiki=true` derives the carrier
+ * `lares ingest source=<wikis> to=working in-wiki=herm` derives the carrier
  * URI off the working plane (wikisFileToUri) and lands the edit back in
  * working — closing the loop the projection opened (wikis/ projected OUT
  * only until this thread).
@@ -23,7 +23,7 @@ import { projectionDrained, settleWordOver } from "../harness/settle-word.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const BOOT_MEME = join(REPO_ROOT, "bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem");
-const WORKING   = "lar:///ha.ka.ba/wikis/lararium/working";
+const WORKING   = "lar:///ha.ka.ba/wikis/herm/working";
 
 let lar: LarInstance;
 let wikisDir  = "";
@@ -50,16 +50,16 @@ async function awaitWikisCarrier(timeoutMs = 60_000): Promise<string> {
 }
 
 function ingest(extra: string[]): ReturnType<LarInstance["cli"]> {
-  return lar.cli(["ingest", `source=${wikisDir}`, `to=${WORKING}`, "in-wiki=true", ...extra, "json=true"]);
+  return lar.cli(["ingest", `source=${wikisDir}`, `to=${WORKING}`, "in-wiki=herm", ...extra, "json=true"]);
 }
 
 beforeAll(async () => {
   lar = await targetInstance();
   if (!stagedTarget) return;
   // Each wiki projects its own tree under `wikis/<slug>/` (the daemon's own rides `faces/<pet name>/wiki/`, in the face's root), so the
-  // scan back into `wikis/lararium/working` reads `wikis/lararium/` alone — a sibling wiki's tree is never its source.
-  wikisDir = wikiWorkspaceDir(lar.root, "lararium");
-  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${BOOT_MEME}`, `to=${WORKING}`, "in-wiki=true", "yes=true", "json=true"]);
+  // scan back into `wikis/herm/working` reads `wikis/herm/` alone — a sibling wiki's tree is never its source.
+  wikisDir = wikiWorkspaceDir(lar.root, "herm");
+  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${BOOT_MEME}`, `to=${WORKING}`, "in-wiki=herm", "yes=true", "json=true"]);
   if (r.json?.["ok"] !== true) throw new Error(`seed LOAD --to working failed: ${JSON.stringify(r.json)}`);
   projected = await awaitWikisCarrier();
   // The file stands; the island looks at the disk and drains its queue before any scan reads it.

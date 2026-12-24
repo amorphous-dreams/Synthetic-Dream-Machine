@@ -39,7 +39,7 @@ MOVES projector-base-pin n disk-projector* disk-projector/* disk-capture* heads-
 MOVES projector-base-pin m projection-* mirror-paths* pinned-doc* override-base*
 MOVES projector-base-pin t tw5-projection* landed-ledger* wave-landing* override-bases*
 MOVES projector-base-pin c commands/refresh*
-GUARDS projector-base-pin e2e carrier-roundtrip corpus-feed nonmeme-parity minted-canon-projection meme-orphan-walk promotion-publish-diff wikis-ingest-back ingest-quiescence catfood-memory-restand
+GUARDS projector-base-pin e2e carrier-roundtrip corpus-feed nonmeme-parity minted-canon-projection meme-orphan-walk book-put-then-promote wikis-ingest-back ingest-quiescence catfood-memory-restand
 GUARDS projector-base-pin path packages/lares-cli/tests/ingest-settles-every-entry.test.ts packages/lares-cli/tests/shore-*.test.ts
 
 SEAM ingest-gate
@@ -134,7 +134,7 @@ GUARDS cli-door-table path packages/lares-cli/tests/house-answers.test.ts
 SEAM verb-dispatch
 MOVES verb-dispatch t verb-dispatcher* verb-local-dispatch* action-handler* handler-args* tiddler-verbs* parse-tree-cut* meme-verbs* receipt* modules/call* widgets/action-call* modules/mu* modules/aperture* relink-sigil-core* relink/**
 MOVES verb-dispatch m verb-tiddler* verb-refusal* effect-record* lar-event-bus*
-GUARDS verb-dispatch e2e tiddler-door working-loop promotion-publish-diff
+GUARDS verb-dispatch e2e tiddler-door working-loop book-put-then-promote
 GUARDS verb-dispatch node-e2e composer-mounts-working-first seat-settle-before-mount
 
 SEAM tiddler-meme-doors
@@ -186,7 +186,7 @@ MOVES promote-kahua-offering m promote* promotion-approval* kahua-* canon-offer*
 MOVES promote-kahua-offering n promoted-store* kahua-* kukulu-* commands/promote* commands/kahua*
 MOVES promote-kahua-offering t kahua-* canon-offer-verbs*
 MOVES promote-kahua-offering c commands/promote* commands/meme-promote* commands/kahua* cas-stage*
-GUARDS promote-kahua-offering e2e kahua-founding-stage promote-probe promotion-publish-diff book-put-then-promote nexus-offering-replication joinee-offering-inspect working-loop minted-canon-projection
+GUARDS promote-kahua-offering e2e kahua-founding-stage promote-probe book-put-then-promote nexus-offering-replication joinee-offering-inspect working-loop minted-canon-projection
 
 SEAM floor-fleet-hearth
 MOVES floor-fleet-hearth m floor-* fleet-* hearth-floor-pins* place-floor-pin* genesis-*

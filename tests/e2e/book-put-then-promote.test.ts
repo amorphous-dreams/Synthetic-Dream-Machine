@@ -9,10 +9,10 @@
  *   B2 CONTROL  the canon read answers the put's bytes (the hash the put answered).
  */
 import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
-import { describe, test, expect, beforeAll, afterAll } from "vitest";
-import { writeFileSync, rmSync } from "node:fs";
+import { describe, test, expect, beforeAll, afterAll, vi } from "vitest";
+import { existsSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { stagedTarget, targetInstance, type LarInstance } from "../harness/instance.js";
+import { stagedTarget, targetInstance, wikiCanonBagDir, wikiWorkspaceDir, type LarInstance } from "../harness/instance.js";
 
 const BOOK    = "put-promote-book";
 const URI     = "lar:///t.witness.npc/inventory";
@@ -48,6 +48,10 @@ describe.skipIf(!stagedTarget)("a minted book takes a put and promotes it", () =
     const moved = await lar.cli(["lar:///carriage.bag.moves", `title=${URI}`, `from=${WORKING}`, `to=${CANON}`, "yes=true", "json=true"]);
     expect(moved.json?.["ok"], `MOVE refused: ${JSON.stringify(moved.json)}`).toBe(true);
     expect(Number((moved.json?.["data"] as { moved?: unknown } | undefined)?.moved ?? 0)).toBeGreaterThan(0);
+    expect(String((moved.json?.["data"] as { audit?: unknown } | undefined)?.audit)).toMatch(/^lar:\/\/\/ha\.ka\.ba\/vessel\/answers\/outcomes\/\S+$/);
+    // THE DISK FOLLOWS THE MOVE: the carrier leaves the working mirror and stands in the book's canon mirror.
+    const mirrors = (): boolean[] => [wikiCanonBagDir(lar.root, BOOK), wikiWorkspaceDir(lar.root, BOOK)].map((dir) => existsSync(join(dir, "t.witness.npc/inventory.mem")));
+    await vi.waitFor(() => expect(mirrors()).toEqual([true, false]), { timeout: 45_000, interval: 500 });
 
     // A CONTAINER NAMES A RECIPE, AND A BAG RIDES AS ONE LAYER OF IT (7e3bb452b): the canon read names the book's recipe beside its bag.
     const got = await lar.cli(["get", `title=${wikiTitle(BOOK, URI)}`, `bag=${BOOK}`, "meme=true", "mu=!0", "json=true"]);

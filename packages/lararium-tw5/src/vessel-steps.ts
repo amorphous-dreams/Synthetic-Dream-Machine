@@ -97,6 +97,8 @@ export interface PrimaryMountPool {
   mountWiki(id: string, spec: WikiMountSpec, opts?: { pinned?: boolean }): Promise<"mounted" | "stood">;
   /** Move a standing wiki onto another spec: it joins the layers it gained, or mounts again. The same spec moves nothing. */
   replaceSpec(id: string, spec: WikiMountSpec): Promise<unknown>;
+  /** The spec a standing wiki mounted from, or null. */
+  keptSpec(id: string): WikiMountSpec | null;
   /** Spawn the island body for `id` ahead of its mount, so it loads beside the daemon's boot; the mount adopts it. A pool
    *  that holds no such capability boots its body at mount. */
   prewarmWiki?(id: string): void;
@@ -251,8 +253,12 @@ export async function mountPrimaryWiki(
   console.info(`[mount] binding ${inputs.activeWikiId}`);
   const { spec, personalUrl, draftUrl, workingUrl } = await buildWikiMountSpec(binding, inputs);
   console.info(`[mount] binding ready ${inputs.activeWikiId}; awaiting ea`);
-  // The herm stands before the daemon answers, on a new house with no shared layer: it takes the layers this binding minted.
-  if (await pool.mountWiki(inputs.activeWikiId, spec, { pinned: true }) === "stood") await pool.replaceSpec(inputs.activeWikiId, spec);
+  // The herm stands before the daemon answers, on a new house with no shared layer: it takes the layers this binding minted, and
+  // holds the engine, recipe and grants it mounted from.
+  if (await pool.mountWiki(inputs.activeWikiId, spec, { pinned: true }) === "stood") {
+    const kept = pool.keptSpec(inputs.activeWikiId);
+    await pool.replaceSpec(inputs.activeWikiId, kept ? await rebindWikiSpec(binding, kept, inputs.activeWikiId) : spec);
+  }
   console.info(`[mount] ea ${inputs.activeWikiId}`);
   return { personalUrl, draftUrl, workingUrl };
 }
