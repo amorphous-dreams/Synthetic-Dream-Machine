@@ -59,7 +59,8 @@ import type {
   IslandMsg_TeardownAck,
   WikiMsg_VerbResult,
 } from "./island-protocol.js";
-import type { WikiMountSpec, WikiRecipe } from "./wiki-recipe.js";
+import type { HatMount, WikiMountSpec, WikiRecipe } from "./wiki-recipe.js";
+import { documentIdOfUrl } from "./document-id.js";
 import type { ResidencyTemperature } from "./bag-residency.js";
 import { SessionDocumentView } from "./session-document-view.js";
 import type { LarDoc } from "./base-doc.js";
@@ -195,7 +196,13 @@ interface ActivationPlan {
   pluginCids(): Promise<{ readonly ok: true; readonly pluginCids: readonly string[] } | { readonly ok: false; readonly error: string }>;
   /** The session surface this activation mounts, or null for an island outside any session. */
   readonly surface:     { readonly parts: IslandKeyParts; readonly mount: SurfaceMount } | null;
+  /** The unworn hat this activation mounts, or absent. */
+  readonly hat?:        HatMount;
 }
+
+/** The documents a mount's slot grants name. */
+const slotDocsOf = (grants: Partial<IslandGrants>): string[] =>
+  [grants.workingUrl, grants.draftUrl, grants.personalUrl].flatMap((url) => documentIdOfUrl(url) ?? []);
 
 interface ColdSlot {
   temperature: "anu";
@@ -471,6 +478,8 @@ export class VesselIslandPoolCore {
   // worker + ports, but its spec (recipe/grants/coreHash + pinned) stays here, so a
   // later REFERENCE re-mounts it byte-for-byte (Orleans activation-on-reference: the
   // grain identity outlives its physical activation). `ensureWiki` reads this.
+  /** Each unworn hat's slot documents, as its island's reach reads them (`wiki-island-reach`). */
+  private readonly _hatDocs = new Map<string, Set<string>>();
   private readonly _mountSpecs = new Map<string, { spec: WikiMountSpec; pinned: boolean }>();
   /** The spec each wiki island booted on, so a spec that moves reads against what stands and not against what is kept. */
   private readonly _bootSpecs = new Map<string, WikiMountSpec>();
@@ -656,7 +665,7 @@ export class VesselIslandPoolCore {
       wikiUri: wikiId, coreHash: spec.coreHash, recipe: spec.recipe, grants: spec.grants,
       // R3/R4 — PLUGINS LOAD BY THIS WIKI'S OWN RECIPE, on every platform.
       pluginCids: () => this._resolvePluginCids(spec.recipe),
-      surface: null,
+      surface: null, ...(spec.hat ? { hat: spec.hat } : {}),
     }, opts);
     this._activating.set(wikiId, activation);
     this._bootSpecs.set(wikiId, spec);
@@ -722,6 +731,8 @@ export class VesselIslandPoolCore {
     const slot = this._slots.get(wikiId);
     if (slot?.temperature !== "wela" || slot.surface) return false;
     this._slotGrants.set(slot.worker, { grants: spec.grants, view: null });
+    // A hat's reach widens to the layers it gains before the vessel pushes them.
+    for (const id of slotDocsOf(gained)) this._hatDocs.get(wikiId)?.add(id);
     if (this._mainRepo) openGrantedDocuments(this._mainRepo, gained as IslandGrants);
     const urls = Object.fromEntries(GAINABLE.flatMap((slot) => (gained[slot] ? [[slot, gained[slot]]] : [])));
     try { await this._parked({ key: wikiId, verb: "the layers' join", reads: false, title: null }, (requestId) => slot.worker.post({ type: "wiki:layers-join", requestId, gained: urls })); }
@@ -1114,7 +1125,9 @@ export class VesselIslandPoolCore {
       const repo = this._mainRepo;
       // Each island's mark names the mount it serves, so the vessel's verdict withholds what that mount never names
       // (`wiki-island-reach`): another wiki's layers, the daemon document, a face's planes.
-      const mount = { slug: plan.recipe.wikiSlug, bags: expandRecipe(plan.recipe) };
+      const own = plan.hat ? new Set(slotDocsOf(plan.grants)) : undefined;
+      if (own) this._hatDocs.set(wikiId, own); else this._hatDocs.delete(wikiId);
+      const mount = { slug: plan.recipe.wikiSlug, bags: expandRecipe(plan.recipe), ...(own ? { own } : {}) };
       if (view) { markWikiIslandPeer(repo, view.peerId, mount); view.attach(this._mainRepo, mainPort); }
       else {
         openGrantedDocuments(repo, plan.grants);
@@ -1137,7 +1150,7 @@ export class VesselIslandPoolCore {
     // EVERY ISLAND THIS POOL SPAWNS HOLDS AN EPHEMERAL REPLICA: no storage rides its manifest, on any platform. The
     // vessel's Repo rests every document once (single-owner law), and the island relays through it. A session island
     // carries no disk mirror either.
-    const diskMirrors = plan.surface ? [] : resolveDiskMirrors(this._diskMirrorGrant, plan.recipe.mirrorBags, plan.recipe.wikiSlug);
+    const diskMirrors = plan.surface ? [] : plan.hat ? plan.hat.diskMirrors : resolveDiskMirrors(this._diskMirrorGrant, plan.recipe.mirrorBags, plan.recipe.wikiSlug);
 
     const manifestMsg = mkManifest(
       plan.wikiUri, syncPort, plan.recipe, plan.grants, plan.coreHash,
@@ -1145,7 +1158,7 @@ export class VesselIslandPoolCore {
         ...(diskMirrors.length ? { diskMirrors } : {}),
         ...(pluginCids.length ? { pluginCids } : {}),
         ...(floorCid ? { floorCid } : {}),
-        hearth: this._hearth(),
+        hearth: plan.hat ? plan.hat.hearth : this._hearth(),
         ...(plan.surface && view ? { view: { peerId: view.peerId }, resolved: resolvedSlotsOf(plan.surface.mount.recipe) } : {}),
       },
     );
