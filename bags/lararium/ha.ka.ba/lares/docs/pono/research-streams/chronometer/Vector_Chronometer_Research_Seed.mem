@@ -121,7 +121,7 @@ Current fragment format: `#O0.O0.A1.A22.Å1`. With vector clocks, does
 each participant get their own fragment? Or does the fragment carry the
 merged view while query params carry per-participant views?
 
-''Q4:'' For Tasked Spirit (subagent) delegation, does the spirit get
+''Q4:'' For Tasked Spirit (an autonomous AI mind stream) delegation, does the spirit get
 its own vector element? If so, the vector grows with each spawned
 spirit. If not, the spirit shares the Lares clock element. What does
 the prior art (Interval Tree Clocks, Bloom Clocks) suggest for
@@ -313,6 +313,6 @@ Amor et hilaritas.
 
 lar:///research.seeded.awaits/chronometer/vector/?stances=^.^.?.-.-&confidence=P:7&p=10#/O0.O0.A1.A23.A1 → ∞
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RYk7Ar9-aAShUuvLvjcti1PL86u7067TQPbLOqGqPJo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GfxC2MuZ1E6k0J8CzJ1_e8Qi4u44YUpvQeEfnmW0mBM`>>
 
 <<^ code=`&#x0004;` to=`?`>>
