@@ -3,7 +3,8 @@
  * listens on one local socket in the house's run dir, named for the body that spawned it (`seatPath`), so a summoned body, a
  * familiar and its arms all reach it. Each ask names its stream, and the seat FORWARDS it: one `ewer-pour` door call per wiki the
  * stream's pins rest in (`hearingsOf`), each running the ewer's act in that wiki's own engine, which moves the marks the wiki
- * holds and renders what moved. The seat keeps no cursor, so a seat that restarts hears what landed while it stood down, once.
+ * holds and renders what moved. The seat keeps no cursor, so a seat that restarts hears what landed while it stood down. It names
+ * the last pour it received in its next ask (`receipted`), and only then do the marks move, so words a dead body took pour again.
  * A Stop counts and moves nothing. No seat standing: the asker hears nothing, and no clock decides.
  *
  * ONE EAR PER SPIRIT AND WIKI (`eared`): the seat holds one watch there for every stream of that spirit, and a tool call asks the
@@ -50,6 +51,26 @@ export async function hearOf(at, door, { event, said = "", fresh = event === "Us
   return { block: count || lines.length === 0 ? null : hearBlock(at, lines), pending: count ? pending : lines.length, deaf };
 }
 
+/**
+ * EACH ASK NAMES THE POUR IT LAST RECEIVED (`ewer-got`), per stream and wiki, over `door`: the marks move by a receipt, never by the
+ * giving. One stream's asks to a wiki go one at a time, so two calls side by side never take the same words twice. An answer that
+ * goes astray leaves the seat naming an offer the wiki does not hold, so its words pour again.
+ */
+export function receipted(door) {
+  const got = new Map();
+  const turns = new Map();
+  return (hearing) => {
+    const ask = async () => {
+      const answer = await door({ ...hearing, params: { ...hearing.params, "ewer-got": got.get(hearing.key) ?? "" } });
+      if (answer && answer.deaf === undefined && !hearing.count) got.set(hearing.key, answer.offer ?? "");
+      return answer;
+    };
+    const turn = (turns.get(hearing.key) ?? Promise.resolve()).then(ask, ask);
+    turns.set(hearing.key, turn);
+    return turn;
+  };
+}
+
 /** The titles one ear watches in a wiki: every pin any stream of the spirit `shrine` names may hold there (`hearingsOf`), and at most more. */
 export function earFilter(shrine) {
   const pet = shrine.slice(shrine.lastIndexOf("/") + 1);
@@ -63,7 +84,7 @@ export function earFilter(shrine) {
  * costs one call and loses nothing.
  *
  * A stream reads dry only while its ear stands and nothing moved since a pour the house answered. Every other case asks the
- * house: no ear yet, an ear lost, a house that refused, and a turn's start (`fresh`), since the worn face may have moved to
+ * house: no ear yet, an ear lost, a house that refused, words poured whose receipt still waits to go back, and a turn's start (`fresh`), since the worn face may have moved to
  * another wiki. A count lays no marks, so it never proves a stream dry. A lost ear opens again after the next pour the house
  * answers; one the house refused waits for the next fresh ask.
  */
@@ -85,7 +106,8 @@ export function eared(door, listen) {
     const round = ear.round;
     const answer = await door(hearing);
     if (!answer || answer.deaf !== undefined) { ear.dry.delete(hearing.key); return answer; }
-    if (!hearing.count && ear.stands && ear.round === round) ear.dry.add(hearing.key);
+    if (answer.offer !== undefined) ear.dry.delete(hearing.key);
+    else if (!hearing.count && ear.stands && ear.round === round) ear.dry.add(hearing.key);
     if (!ear.open && (fresh || !ear.refused)) open(ear, hearing.recipe, shrine);
     return answer;
   };

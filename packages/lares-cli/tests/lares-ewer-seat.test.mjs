@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { hearingsOf, summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
-import { ancestorsOf, askAbove, askSeat, eared, hearing, hearOf, seatPath, standSeat } from "../.claude-plugin/hooks/lares-ewer-seat.mjs";
+import { ancestorsOf, askAbove, askSeat, eared, hearing, hearOf, receipted, seatPath, standSeat } from "../.claude-plugin/hooks/lares-ewer-seat.mjs";
 
 const PET = "lamplighter";
 const ADDRESS = `lar://forge/ha.ka.ba/shrine/spirit/${PET}/ear.asks-the.seat`;
@@ -226,4 +226,34 @@ test("a house that goes deaf is asked again at every call", async () => {
   up = false;
   assert.equal((await hear("UserPromptSubmit")).deaf, "the house went");
   assert.equal((await hear("PostToolUse")).deaf, "the house went", "the deaf answer took the stream's dryness with it");
+});
+
+test("RED: the marks move by receipt: a dead seat's words pour for the next, two calls at once take them once, a lost answer pours again", async () => {
+  const words = []; let marks = 0, offered = null, lose = false, asks = 0;
+  // A wiki as the act keeps it: an offer beside the marks, cleared by the ask that names it.
+  const door = async ({ params, count }) => {
+    asks++;
+    if (offered !== null && params["ewer-got"] === offered.id) { marks = offered.upTo; offered = null; }
+    await settle();
+    const now = words.slice(marks);
+    if (now.length === 0 || count) return { heard: null, pending: now.length };
+    offered = { id: `o${words.length}-${marks}`, upTo: words.length };
+    if (lose) { lose = false; return { deaf: "the line dropped" }; }
+    return { heard: now.join("\n"), pending: now.length, offer: offered.id };
+  };
+  const seat = () => { const w = watches(); const d = eared(receipted(door), w.listen); return { w, hear: async (event = "PostToolUse") => (await hearOf({ ...at, recipe: null }, d, { event })).block?.split("\n").slice(1) ?? null }; };
+  const dead = seat();
+  words.push("· one");
+  assert.deepEqual(await dead.hear(), ["· one"]);
+  const next = seat();
+  assert.deepEqual(await Promise.all([next.hear(), next.hear()]), [["· one"], null], "poured again for the next seat, once across two calls");
+  assert.equal(marks, 1);
+  next.w.opened[0].moved();
+  words.push("· two"); lose = true;
+  assert.equal(await next.hear(), null);
+  assert.deepEqual(await next.hear(), ["· two"], "the lost answer pours again");
+  const was = asks;
+  await next.hear(); await next.hear(); await next.hear();
+  assert.equal(asks - was, 1, "one more ask carries the receipt back, and then the ear keeps the calls home");
+  assert.equal(marks, 2);
 });

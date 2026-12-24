@@ -3084,21 +3084,26 @@ const EWER_KEY = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*){0,3}$/;
  * its marks at `$:/state/lares/ewer/<key>` and its pins, words and self as the act's variables. The act compares each pin's length
  * and digest to its mark, moves the marks and renders what moved; the answer carries `heard` (null where nothing moved) and
  * `pending`. `count` (a Stop) runs it dry: the count alone, nothing moved. The marks rest in the wiki, so a seat that restarts
- * reads the same marks and hands what landed while it stood down, once.
+ * reads the same marks and hands what landed while it stood down.
+ *
+ * A WORD MAY COME TWICE AND NEVER VANISHES: a pour OFFERS its words, the marks it would move resting beside the marks at
+ * `<marks>/offered` under the offer's digest, which the answer carries (`offer`). The marks move once an ask names that digest in
+ * `ewer-got`, so only a listener the words reached can clear them; a session that died, a lost answer and a face that turned all
+ * leave them to pour again. An ask that names no `ewer-got` takes whatever offer stands.
  */
 export const makeEwerPourReactor = everyWiki("ewer-pour", true, (opts: TiddlerVerbOptions): VerbReactor => {
   const act = carrierAct(opts);
   return async (args, ctx) => {
     const key = stringArg(args, "key");
     if (!EWER_KEY.test(key)) throw new VerbRefusal("ewer-key-malformed", `ewer-key-malformed: a ewer's key reads lower-case words joined by \`/\`, four at most (got ${JSON.stringify(key.slice(0, 80))})`);
-    const marks = `${EWER_MARKS}${key}`;
+    const marks = `${EWER_MARKS}${key}`, offered = `${marks}/offered`;
     const raw = args["params"];
     const named = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
     const count = args["count"] === true || args["count"] === "true";
-    const done = await act({ ...(typeof args["recipe"] === "string" ? { recipe: args["recipe"] } : {}), act: EWER_ACT, params: { ...Object.fromEntries(Object.entries(named).filter(([k]) => k.startsWith("ewer-"))), "ewer-marks": marks }, answer: marks, ...(count ? { dry: "summary" } : {}) }, ctx);
-    const fields = count ? (done["writes"] as Array<{ title: string; fields: Record<string, string> | null }>).find((w) => w.title === marks)?.fields : done["answered"] as Record<string, string> | undefined;
+    const done = await act({ ...(typeof args["recipe"] === "string" ? { recipe: args["recipe"] } : {}), act: EWER_ACT, params: { "ewer-got": "*", ...Object.fromEntries(Object.entries(named).filter(([k]) => k.startsWith("ewer-"))), "ewer-marks": marks }, answer: offered, ...(count ? { dry: "summary" } : {}) }, ctx);
+    const fields = count ? (done["writes"] as Array<{ title: string; fields: Record<string, string> | null }>).find((w) => w.title === offered)?.fields : done["answered"] as Record<string, string> | undefined;
     const heard = count || typeof fields?.["heard"] !== "string" || fields["heard"] === "" ? null : fields["heard"];
-    return { key, marks, heard, pending: Number(fields?.["pending"] ?? 0) };
+    return { key, marks, heard, pending: Number(fields?.["pending"] ?? 0), ...(heard !== null ? { offer: fields!["offer"] } : {}) };
   };
 });
 

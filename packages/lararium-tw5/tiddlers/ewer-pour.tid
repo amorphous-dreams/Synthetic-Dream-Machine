@@ -12,8 +12,11 @@ type: text/vnd.tiddlywiki
 \function ewer.fired() [<currentTiddler>get[listenable]else[?]] =[<currentTiddler>get[subscribable]else[?]] +[join[ -> ]]
 \function ewer.text() [<currentTiddler>get[text]] ~[<currentTiddler>get[note]] ~[function[ewer.fired]]
 \function ewer.mark() [function[ewer.text]length[]] =[function[ewer.text]sha256[]] +[join[ ]]
-\function ewer.old() [<ewer-marks>get[text]else[{}]]
-\function ewer.was() [<ewer-marks>getindex<currentTiddler>]
+\function ewer.offer() [<ewer-marks>addsuffix[/offered]]
+\function ewer.took() [<ewer-got>match[*]] ~[<ewer.offer>get[offer]match<ewer-got>]
+\function ewer.base() [function[ewer.took]then<ewer.offer>is[tiddler]] ~[<ewer-marks>]
+\function ewer.old() [<ewer.base>get[text]else[{}]]
+\function ewer.was() [<ewer.base>getindex<currentTiddler>]
 \function ewer.from-self() [enlist<ewer-self>match{!!msg-from}]
 \function ewer.is-msg() [<currentTiddler>has[msg-to]] -[function[ewer.from-self]then<currentTiddler>]
 \function ewer.is-slot() [<ewer-shrine>addsuffix[#/intent]] [<ewer-shrine>addsuffix[#/kulana]] +[match<currentTiddler>]
@@ -47,8 +50,25 @@ type: text/vnd.tiddlywiki
 \function ewer.laid() [function[ewer.kept]] :reduce[<accumulator>!is[blank]else[{}]jsonset<currentTiddler>,<ewer.mark>] ~[[{}]]
 
 <$list filter="[<ewer-marks>!is[tiddler]]" variable="_">
-<$action-setfield $tiddler=<<ewer-marks>> type="application/json" text=<<ewer.laid>> heard="" pending="0"/>
+<$action-setfield $tiddler=<<ewer-marks>> type="application/json" text=<<ewer.laid>>/>
 </$list>
-<$list filter="[function[ewer.moved]first[]] :filter[<ewer-marks>is[tiddler]]" variable="_">
-<$action-setfield $tiddler=<<ewer-marks>> text=<<ewer.marks>> heard={{{ [function[ewer.lines]join<ewer.nl>] }}} pending={{{ [function[ewer.lines]count[]] }}}/>
+<$list filter="[<ewer-marks>is[tiddler]] :then[function[ewer.moved]count[]]" variable="moved">
+<$list filter="[<moved>match[0]] :filter[<ewer.base>match<ewer.offer>]" variable="_">
+<$let took={{{ [<ewer.base>get[text]] }}}>
+<$action-setfield $tiddler=<<ewer-marks>> text=<<took>>/>
+<$action-deletetiddler $tiddler=<<ewer.offer>>/>
+</$let>
+</$list>
+<$list filter="[<moved>!match[0]]" variable="_">
+<$let took=<<ewer.old>> next=<<ewer.marks>> heard={{{ [function[ewer.lines]join<ewer.nl>] }}}>
+<$list filter="[<heard>is[blank]]" variable="_">
+<$action-setfield $tiddler=<<ewer-marks>> text=<<next>>/>
+<$action-deletetiddler $tiddler=<<ewer.offer>>/>
+</$list>
+<$list filter="[<heard>!is[blank]]" variable="_">
+<$action-setfield $tiddler=<<ewer-marks>> text=<<took>>/>
+<$action-setfield $tiddler=<<ewer.offer>> type="application/json" text=<<next>> offer={{{ [<next>sha256[]] }}} heard=<<heard>> pending={{{ [function[ewer.lines]count[]] }}}/>
+</$list>
+</$let>
+</$list>
 </$list>

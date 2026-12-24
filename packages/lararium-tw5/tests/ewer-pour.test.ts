@@ -33,17 +33,22 @@ beforeAll(() => {
 const add = (fields: Record<string, string>) => tw.wiki.addTiddler(fields);
 const msg = (n: string, text: string, more: Record<string, string> = {}) => add({ title: `${SHRINE}/msg/hear/${n}`, text, "msg-to": SHRINE, "msg-from": AHI, ...more });
 
-/** One hearing, as one door call runs it: a fresh widget, the act live; what it answered (only where it wrote the marks). */
-function hear(said = ""): { heard: string | null; pending: number } {
-  const before = tw.wiki.getTiddler(MARKS)?.fields;
+/** What one listener last received, as its seat names it back. */
+type Listener = { got: string };
+const body: Listener = { got: "" };
+/** One hearing, as one door call runs it: a fresh widget, the act live; what it answered (only where it offered words). */
+function hear(said = "", who: Listener = body, reaches = true): { heard: string | null; pending: number } {
+  const OFFERED = `${MARKS}/offered`;
+  const before = tw.wiki.getTiddler(OFFERED)?.fields;
   const widget = tw.wiki.makeWidget(tw.wiki.parseText("text/vnd.tiddlywiki", ""), { document: tw.fakeDocument });
   widget.render(tw.fakeDocument.createElement("div"), null);
   widget.invokeActionString(tw.wiki.getTiddlerText(EWER_ACT), widget, undefined, {
     "ewer-pins": `[[${STREAM}]] [prefix[${SHRINE}/]] [[${SHRINE}#/intent]] [[${SHRINE}#/kulana]] [field:msg-to[${SHRINE}]]`,
-    "ewer-marks": MARKS, "ewer-shrine": SHRINE, "ewer-bearing": "ear.x", "ewer-self": `[[${STREAM}]]`, "ewer-said": said,
+    "ewer-marks": MARKS, "ewer-shrine": SHRINE, "ewer-bearing": "ear.x", "ewer-self": `[[${STREAM}]]`, "ewer-said": said, "ewer-got": who.got,
   });
-  const after = tw.wiki.getTiddler(MARKS)?.fields;
+  const after = tw.wiki.getTiddler(OFFERED)?.fields;
   if (after === undefined || after === before) return { heard: null, pending: 0 };
+  if (reaches) who.got = after["offer"]!;
   return { heard: after["heard"] === "" ? null : after["heard"]!, pending: Number(after["pending"]) };
 }
 
@@ -101,5 +106,27 @@ describe("the ewer's act", () => {
     expect(hear()).toEqual({ heard: null, pending: 0 });
     add({ ...sib });
     expect(hear()).toEqual({ heard: null, pending: 0 });
+  });
+
+  test("RED: a word whose listener died pours again for the next one, and rests once an ask names its offer", () => {
+    msg("4", "stop, the file reads wrong");
+    const words = `· ${AHI} · ${SHRINE}/msg/hear/4 · stop, the file reads wrong`;
+    expect(hear("", { got: "" }).heard).toBe(words);
+    const next: Listener = { got: "" };
+    expect(hear("", next).heard, "a new listener never got them").toBe(words);
+    expect(hear("", next)).toEqual({ heard: null, pending: 0 });
+    expect(tw.wiki.getTiddler(`${MARKS}/offered`), "a cleared offer leaves nothing behind").toBeUndefined();
+    expect(hear("", { got: "" }), "and nobody hears them a third time").toEqual({ heard: null, pending: 0 });
+  });
+
+  test("RED: an answer that never arrived pours again beside what landed since; what the ask did name stays cleared", () => {
+    const who: Listener = { got: "" };
+    msg("5", "the first word"); expect(hear("", who).heard).toContain("the first word");
+    msg("6", "the lost word"); expect(hear("", who, false).heard).toContain("the lost word");
+    msg("7", "a later word");
+    const { heard, pending } = hear("", who);
+    expect(pending).toBe(2);
+    expect(heard).toContain("the lost word"); expect(heard).toContain("a later word"); expect(heard).not.toContain("the first word");
+    expect(hear("", who)).toEqual({ heard: null, pending: 0 });
   });
 });
