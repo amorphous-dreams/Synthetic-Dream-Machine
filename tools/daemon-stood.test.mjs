@@ -1,6 +1,6 @@
 // A staged daemon is ready for a verb when its verb channel answers, and the daemon says so once on its console. The
 // line `phase → live` precedes that: the composition stands, the channel still attaches behind it, so a door driven at
-// "live" meets a deaf socket under load (null answers, an unlock racing the daemon's own boot). Every harness that
+// "live" meets a silent socket under load (null answers, an unlock racing the daemon's own boot). Every harness that
 // stands a daemon waits on the channel's own line, through this one reader.
 import { test } from "node:test";
 import assert from "node:assert/strict";

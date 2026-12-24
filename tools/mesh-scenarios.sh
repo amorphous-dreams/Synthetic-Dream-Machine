@@ -260,7 +260,7 @@ logs_have() {
 # by inspecting" — because local facts (a file, a port, a log line) all read true while the vessel
 # answers nothing.
 # THE PROBE MUST CROSS THE SOCKET. A first draft used `vessel read` — "the pure inspection that starts
-# nothing", which reads local files and answers true while the verb channel is still deaf. The probe
+# nothing", which reads local files and answers true while the verb channel is still silent. The probe
 # rides a DAEMON-ROUTED verb, so a pass means a verb actually completed.
 #
 # A HERM STANDS AS A PLACE WITH NO FACE, and a place with no face answers only its floor

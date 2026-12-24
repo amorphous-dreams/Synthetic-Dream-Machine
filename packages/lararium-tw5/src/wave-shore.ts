@@ -108,12 +108,12 @@ export const talosGates = (at: ForgeRepo, crests?: Pick<CrestDoors, "offer">, wi
 });
 
 /**
- * Talos's ear over the forge wiki: each seat's bench branch keeps one bench slot there, in the stream child its branch names (the forge readies it:
+ * Talos hears the forge wiki: each seat's bench branch keeps one bench slot there, in the stream child its branch names (the forge readies it:
  * tools/talos-land.mjs `benchReadies`, `pushedReadies`; the glass sets it aside), and each change to one, or to a seat's readying record, judges again, so the record
  * the wiki holds stands as the whole evidence. A landed crest burns its heads' ready slots in the same wiki (talos-burn.ts). Talos's gates stand here, on the host side (the wiki VM
  * holds no AbortController), and queue each ready head with its seat's gates: `gatesFor(at)` stands one per (forge, repo) the
- * first time a head names it, and the leave disposes every one. The same ear hears each CI run the CI hand laid (talos-ci.ts): one ear
- * per wiki answers on it, so no two islands write one run.
+ * first time a head names it, and the leave disposes every one. It hears each CI run the CI hand laid (talos-ci.ts) too: one
+ * hearing per wiki answers on it, so no two islands write one run.
  */
 export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, crests?: Pick<CrestDoors, "hear">): () => void {
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
@@ -123,7 +123,7 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
     return seats.get(key) ?? seats.set(key, gatesFor(at)).get(key)!;
   };
   const judge = (): void => { talosPass(view); talosFeed(view, gates); };
-  // The crest titles this ear holds, kept true by each change event and by the burn's own writes, so a landing pass never
+  // The crest titles this hearing holds, kept true by each change event and by the burn's own writes, so a landing pass never
   // scans the whole wiki for the crest prefix (TW5's `prefix` walks every title).
   const crestTitles = new Set<string>(crests ? view.titles(CREST) : []);
   const burnView: TalosWiki = {
@@ -161,25 +161,25 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
  * facts name; the pointer dropping the pass closes them. Each ready crest lands as a msg the land hand answers (the crest road).
  * Answers the leave.
  *
- * ONE EAR PER WIKI: the wiki's door engine alone calls this (wiki-engine.ts `composeWikiEngine`), since the hands' `$:/state` facts
+ * ONE HEARING PER WIKI: the wiki's door engine alone calls this (wiki-engine.ts `composeWikiEngine`), since the hands' `$:/state` facts
  * (the trunk, the readying walk, the house) land in that engine's memory and reach no pooled island. An island that heard too stood a
  * second set of gates, blind to those facts, and asked every head again under another crest id.
  */
 export function hearRunsWhileNamed(wiki: RunWiki): () => void {
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
-  let deaf: (() => void) | null = null;
+  let leave: (() => void) | null = null;
   const check = (): void => {
     const wakes = talosWakes(view);
-    if (wakes && deaf === null) {
+    if (wakes && leave === null) {
       const crests = crestDoors(view);
-      deaf = hearRuns(wiki, (at) => talosGates(at, crests, view), crests);
+      leave = hearRuns(wiki, (at) => talosGates(at, crests, view), crests);
     }
-    else if (!wakes && deaf !== null) { deaf(); deaf = null; }
+    else if (!wakes && leave !== null) { leave(); leave = null; }
   };
   const hear = (changes: Record<string, unknown>): void => { if (KILO_POINTER in changes) check(); };
   wiki.addEventListener("change", hear);
   check();
-  return () => { wiki.removeEventListener("change", hear); deaf?.(); deaf = null; };
+  return () => { wiki.removeEventListener("change", hear); leave?.(); leave = null; };
 }
 
 /**

@@ -3,7 +3,7 @@ import { readFileSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { run } from "./summon-launch.mjs";
-import { deepStrictEqual, equal, ok } from "node:assert";
+import { deepStrictEqual, equal, ok, rejects } from "node:assert";
 import { answer } from "./forge-launch.mjs";
 
 test("the forge opens no port: no HTTP server stands in its source, and the summons road names no forge address", () => {
@@ -218,7 +218,7 @@ test("a built branch bench with no body is adopted, while a bench whose body liv
   git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop"); git("clone", "--no-checkout", remote, checkout);
   const benches = join(root, "benches"); await mkdir(benches);
   const opts = { checkout, repos: join(root, "repos"), benches, trunk: () => "develop", provision: async (bench) => {
-    await mkdir(join(bench, "node_modules")); await writeFile(join(bench, "node_modules", ".modules.yaml"), "x"); await mkdir(join(bench, "dist"));
+    await mkdir(join(bench, "node_modules")); await writeFile(join(bench, "node_modules", ".modules.yaml"), "x"); await mkdir(join(bench, "packages", "lares-cli", "dist"), { recursive: true });
   } };
   const first = await provisionBench("bench/adopt", opts);
   equal(await provisionBench("bench/adopt", opts), first);
@@ -400,15 +400,32 @@ test("a retry adopts its own half-made bench and finishes the provisioning", asy
   const opts = { ...fx, provision: async (bench) => {
     calls += 1;
     if (calls === 1) { await mkdir(join(bench, "node_modules")); throw new Error("timed out"); }
-    await mkdir(join(bench, "dist"));
+    await mkdir(join(bench, "packages", "lares-cli", "dist"), { recursive: true });
   } };
   await rejects(provisionBench("bench/half", opts), /timed out/);
   // a killed forge leaves the worktree linked: simulate by cutting without cleanup
   const { execFileSync: ex } = await import("node:child_process");
   const mid = await provisionBench("bench/half2", { ...fx, provision: async () => {} });
-  const again = await provisionBench("bench/half2", { ...fx, provision: async (bench) => { await mkdir(join(bench, "node_modules")); await writeFile(join(bench, "node_modules", ".modules.yaml"), "x"); await mkdir(join(bench, "dist")); } });
+  const again = await provisionBench("bench/half2", { ...fx, provision: async (bench) => { await mkdir(join(bench, "node_modules")); await writeFile(join(bench, "node_modules", ".modules.yaml"), "x"); await mkdir(join(bench, "packages", "lares-cli", "dist"), { recursive: true }); } });
   equal(again, mid);
   equal(ex("git", ["-C", again, "status", "--short"], { encoding: "utf8" }).includes(".forge-owner"), false);
+});
+
+test("a stream whose own commits build red wakes to cure them; a bench with no work of its own refuses", async (t) => {
+  const { provisionBench } = await import("./forge-launch.mjs");
+  const fx = await mirrorFixture(t, "own-red");
+  const red = { ...fx, provision: async () => { throw new Error("bench-build-failed: @lares/cli stood red: error TS2379"); } };
+  const bench = await provisionBench("bench/own", { ...fx, provision: async () => {} });
+  await rejects(provisionBench("bench/own", red), /TS2379/);
+  execFileSync("git", ["-C", bench, "-c", "user.email=test@example.invalid", "-c", "user.name=test", "commit", "--allow-empty", "-m", "work"]);
+  equal(await provisionBench("bench/own", red), bench);
+  await rejects(provisionBench("bench/own", { ...fx, provision: async () => { throw new Error("bench-install-failed: the store lacks a package"); } }), /bench-install-failed/);
+});
+
+test("a failed setup speaks its own words, the floor's record aside", async () => {
+  const { setupWords } = await import("./forge-launch.mjs");
+  equal(setupWords({ message: "node exited 1", stderr: "noise\nbench-build-failed: @lares/cli stood red: $ tsc\nerror TS2379\nfloor: RED run=1\n" }), "bench-build-failed: @lares/cli stood red: $ tsc\nerror TS2379");
+  equal(setupWords({ message: "node exited 1", stderr: "" }), "node exited 1");
 });
 
 test("provisioning runs outside the mirror lock, so a second branch cuts while the first installs", async (t) => {
@@ -700,7 +717,7 @@ test("a bench its owner still provisions stays held; a dead owner's half-made be
   const { equal, rejects, match } = await import("node:assert/strict");
   const fx = await mirrorFixture(t, "owner");
   // built-looking but no install stamp: rebuilt, not adopted as is
-  const first = await provisionBench("bench/stamp", { ...fx, provision: async (b) => { await mkdir(join(b, "node_modules")); await mkdir(join(b, "dist")); } });
+  const first = await provisionBench("bench/stamp", { ...fx, provision: async (b) => { await mkdir(join(b, "node_modules")); await mkdir(join(b, "packages", "lares-cli", "dist"), { recursive: true }); } });
   let rebuilt = 0;
   equal(await provisionBench("bench/stamp", { ...fx, provision: async () => { rebuilt += 1; } }), first);
   equal(rebuilt, 1);

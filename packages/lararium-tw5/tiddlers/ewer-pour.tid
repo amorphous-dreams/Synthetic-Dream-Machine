@@ -38,15 +38,25 @@ type: text/vnd.tiddlywiki
 \function ewer.since() [function[ewer.text]splitregexp[\n]rest<ewer.from>trim[]!is[blank]]
 \function ewer.unsaid() [function[ewer.bare],<currentTiddler>!is[blank]] :filter[<ewer.said>split<currentTiddler>count[]compare:number:lt[2]]
 \function ewer.cap(l) [<l>length[]compare:number:gt[160]then<l>split[]first[159]join[]addsuffix[…]] ~[<l>]
+\function ewer.cup() [<ewer-room>!is[blank]] ~[[8800]]
+\function ewer.clip-at() [function[ewer.cup]subtract[400]]
+\function ewer.clip(l) [<l>length[]compare:number:gt<ewer.clip-at>then<l>split[]first<ewer.clip-at>join[]addsuffix[… (cut here; read it whole at its address)]] ~[<l>]
 \function ewer.whole() [<currentTiddler>get[caused-by]get[text]] ~[function[ewer.text]] =[<currentTiddler>get[caused-by]addprefix[(caused-by ]addsuffix[)]] +[join<ewer.nl>trim[]search-replace:g<ewer.nl>,<ewer.indent>]
 \function ewer.own-first() [function[ewer.since]] :filter[function[ewer.unsaid]] +[first[]] :map[function[ewer.cap],<currentTiddler>]
 \function ewer.other-first() [function[ewer.since]first[]] :map[function[ewer.cap],<currentTiddler>]
-\function ewer.say() [function[ewer.is-msg]then<ewer.whole>] ~[function[ewer.own]then<ewer.own-first>] ~[function[ewer.other-first]] +[!is[blank]]
+\function ewer.word() [function[ewer.whole]] :map[function[ewer.clip],<currentTiddler>]
+\function ewer.say() [function[ewer.is-msg]then<ewer.word>] ~[function[ewer.own]then<ewer.own-first>] ~[function[ewer.other-first]] +[!is[blank]]
 \function ewer.compose() [[· ]] =[function[ewer.who]] =[[ · ]] =[<currentTiddler>] =[[ · ]] =[function[ewer.say]] +[join[]]
 \function ewer.who() [function[ewer.is-msg]] :map[get[msg-from]else[inbox]] ~[function[ewer.is-slot]then[your shrine]] ~[function[ewer.own]then[your stream]] ~[function[ewer.bearing]addprefix[sibling ]]
 \function ewer.line() [function[ewer.say]] :then[function[ewer.compose]]
-\function ewer.lines() [function[ewer.moved]] :map[function[ewer.line]] +[!is[blank]]
-\function ewer.marks() [function[ewer.moved]] :reduce[<accumulator>!is[blank]else<ewer.old>jsonset<currentTiddler>,<ewer.mark>]
+\function ewer.told() [<told>jsonget<currentTiddler>!is[blank]]
+\function ewer.size() [function[ewer.told]length[]add[1]] ~[[0]]
+\function ewer.before() [enlist<order>allbefore<currentTiddler>] :map[<sizes>jsonget<currentTiddler>] =[[0]] +[sum[]]
+\function ewer.brim() [function[ewer.before]] =[<sizes>jsonget<currentTiddler>] +[sum[]]
+\function ewer.fits() [function[ewer.before]match[0]] ~[function[ewer.brim]compare:number:lteq<ewer.cup>]
+\function ewer.waiting() [enlist<order>] :map[function[ewer.told]] +[!is[blank]count[]]
+\function ewer.lines() [enlist<poured>] :map[function[ewer.told]] +[!is[blank]]
+\function ewer.marks() [enlist<poured>] :reduce[<accumulator>!is[blank]else<ewer.old>jsonset<currentTiddler>,<ewer.mark>]
 \function ewer.laid() [function[ewer.kept]] :reduce[<accumulator>!is[blank]else[{}]jsonset<currentTiddler>,<ewer.mark>] ~[[{}]]
 
 <$list filter="[<ewer-marks>!is[tiddler]]" variable="_">
@@ -60,14 +70,18 @@ type: text/vnd.tiddlywiki
 </$let>
 </$list>
 <$list filter="[<moved>!match[0]]" variable="_">
-<$let took=<<ewer.old>> next=<<ewer.marks>> heard={{{ [function[ewer.lines]join<ewer.nl>] }}}>
+<$let order={{{ [function[ewer.moved]format:titlelist[]join[ ]] }}}
+told={{{ [enlist<order>] :reduce[<accumulator>!is[blank]else[{}]jsonset<currentTiddler>,<ewer.line>] }}}
+sizes={{{ [enlist<order>] :reduce[<accumulator>!is[blank]else[{}]jsonset<currentTiddler>,<ewer.size>] }}}
+poured={{{ [enlist<order>] :filter[function[ewer.fits]] +[format:titlelist[]join[ ]] }}}
+took=<<ewer.old>> next=<<ewer.marks>> heard={{{ [function[ewer.lines]join<ewer.nl>] }}}>
 <$list filter="[<heard>is[blank]]" variable="_">
 <$action-setfield $tiddler=<<ewer-marks>> text=<<next>>/>
 <$action-deletetiddler $tiddler=<<ewer.offer>>/>
 </$list>
 <$list filter="[<heard>!is[blank]]" variable="_">
 <$action-setfield $tiddler=<<ewer-marks>> text=<<took>>/>
-<$action-setfield $tiddler=<<ewer.offer>> type="application/json" text=<<next>> offer={{{ [<next>sha256[]] }}} heard=<<heard>> pending={{{ [function[ewer.lines]count[]] }}}/>
+<$action-setfield $tiddler=<<ewer.offer>> type="application/json" text=<<next>> offer={{{ [<next>sha256[]] }}} heard=<<heard>> pending=<<ewer.waiting>>/>
 </$list>
 </$let>
 </$list>

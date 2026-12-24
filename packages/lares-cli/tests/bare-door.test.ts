@@ -115,9 +115,9 @@ describe("bare `lares` reads mu=00 aperture=beat", () => {
     expect(await cmdBare({ mu: "!", face: "h1" }, faced.readers, DOORS)).toBe(0);
     expect(faced.said.join("\n")).toContain("face h1 lit");
     expect(faced.calls.some((c) => c.params["face"] === "h1")).toBe(true);
-    const deaf = rig({ wikiAnswers: false });
-    expect(await cmdBare({ mu: "!0" }, deaf.readers, DOORS)).toBe(1);
-    expect(deaf.said.join("\n")).toContain("verdict: dark · hearth lit · daemon wiki dark");
+    const dark = rig({ wikiAnswers: false });
+    expect(await cmdBare({ mu: "!0" }, dark.readers, DOORS)).toBe(1);
+    expect(dark.said.join("\n")).toContain("verdict: dark · hearth lit · daemon wiki dark");
   });
 
   test("RED: each lens runs its view's doors in order: wand the wikis, cup the roster, pentacle the residue, and the carries combine them", async () => {

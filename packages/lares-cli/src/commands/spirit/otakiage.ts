@@ -16,7 +16,7 @@ type Record_ = SpiritRecord;
 
 /**
  * `lares spirit otakiage <pet>` — THE HAND SENDS A SPIRIT HOME (lar:///ha.ka.ba/lares/api/pono/otakiage#/hand). A person's hand
- * burns the spirit's residue (its carries, returns, stream entries, ear cursor and lane stubs) through the delete door, under the
+ * burns the spirit's residue (its carries, returns, stream entries and lane stubs) through the delete door, under the
  * base each read names; the card stays. A residue holds while the last distill mark leaves it uncovered, while its words wait for
  * a hum to lift them, while a standing carry names it as parent, and while a link or a record still reaches it. The receipt names
  * the lane-head's landed git head where one stands (Talos's road), and git holds the ashes.

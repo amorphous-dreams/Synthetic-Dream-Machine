@@ -38,10 +38,10 @@ function dial(path: string, frame: unknown): Promise<{ sock: Socket; read: () =>
 /**
  * The front's own word for each frame it reads (`onFrame`, called before a frame reaches a seat or the hold, with
  * the front's side of the caller's socket). `read` resolves when the front has read that frame, and `gone` when
- * the front's socket for it has closed: the ear's close listener stands before the front's own, so the front has
+ * the front's socket for it has closed: the reader's close listener stands before the front's own, so the front has
  * dropped a held caller by the time `gone` answers. No pause stands in for "the frame reached the front".
  */
-function frameEar(): { onFrame: (parsed: unknown, sock: Socket) => boolean; read: (frame: unknown) => Promise<void>; gone: (frame: unknown) => Promise<void> } {
+function frameReader(): { onFrame: (parsed: unknown, sock: Socket) => boolean; read: (frame: unknown) => Promise<void>; gone: (frame: unknown) => Promise<void> } {
   const words = new Map<string, { read: Arrival<void>; gone: Arrival<void> }>();
   const of = (frame: unknown) => {
     const key = JSON.stringify(frame);
@@ -92,18 +92,18 @@ describe("uds front", () => {
 
   test("R1: seats hand frames across detach; start channel remains a working control", async () => {
     const claim = await setup();
-    const ear = frameEar();
-    const front = serveUdsFront({ claim, onFrame: ear.onFrame });
+    const reader = frameReader();
+    const front = serveUdsFront({ claim, onFrame: reader.onFrame });
     const a: unknown[] = [], b: unknown[] = [];
     front.attach(seenSeat(a));
     const first = dial(claim.socketPath, { verb: "first" });
     await first.sent;
-    await ear.read({ verb: "first" });             // the front read it, and hands a frame on in that same step
+    await reader.read({ verb: "first" });             // the front read it, and hands a frame on in that same step
     expect(a).toEqual([{ verb: "first" }]);
     await front.detach();
     const parked = dial(claim.socketPath, { verb: "parked" });
     await parked.sent;
-    await ear.read({ verb: "parked" });            // the front holds it: no seat stands
+    await reader.read({ verb: "parked" });            // the front holds it: no seat stands
     await noBytes(parked);
     front.attach(seenSeat(b));                     // a seat takes every held frame as it attaches
     expect(b).toEqual([{ verb: "parked" }]);
@@ -130,17 +130,17 @@ describe("uds front", () => {
 
   test("R2: closed parked callers are discarded and connected callers replay", async () => {
     const claim = await setup();
-    const ear = frameEar();
-    const front = serveUdsFront({ claim, onFrame: ear.onFrame });
+    const reader = frameReader();
+    const front = serveUdsFront({ claim, onFrame: reader.onFrame });
     const closed = dial(claim.socketPath, { n: 1 });
     await closed.sent;
-    await ear.read({ n: 1 });                      // held
+    await reader.read({ n: 1 });                      // held
     await noBytes(closed);
     closed.sock.destroy();
-    await ear.gone({ n: 1 });                      // the front met the hang-up and dropped the held caller
+    await reader.gone({ n: 1 });                      // the front met the hang-up and dropped the held caller
     const live = dial(claim.socketPath, { n: 2 });
     await live.sent;
-    await ear.read({ n: 2 });
+    await reader.read({ n: 2 });
     await noBytes(live);
     const seen: unknown[] = [];
     front.attach(seenSeat(seen));
@@ -151,8 +151,8 @@ describe("uds front", () => {
 
   test("R3: hold limit refuses the oldest caller and keeps the remaining queue", async () => {
     const claim = await setup();
-    const ear = frameEar();
-    const front = serveUdsFront({ claim, holdLimit: 2, onFrame: ear.onFrame });
+    const reader = frameReader();
+    const front = serveUdsFront({ claim, holdLimit: 2, onFrame: reader.onFrame });
     // One caller at a time, each read by the front before the next dials: caller 1 stands oldest because the
     // front read it first, never because three dials happened to land in the order they started.
     const callers: Array<ReturnType<typeof dial>> = [];
@@ -160,7 +160,7 @@ describe("uds front", () => {
       const caller = dial(claim.socketPath, { n });
       callers.push(caller);
       await caller.sent;
-      await ear.read({ n });
+      await reader.read({ n });
     }
     // The third frame pushed the hold past its limit; the refusal travels back on the oldest caller's own socket.
     if (callers[0]!.read() === "") await new Promise((resolve) => callers[0]!.sock.once("data", resolve));
@@ -177,15 +177,15 @@ describe("uds front", () => {
   test("R4: onFrame consumes before the seat only when it returns true", async () => {
     const claim = await setup();
     const passed: unknown[] = [];
-    const ear = frameEar();
-    const front = serveUdsFront({ claim, onFrame: (frame, sock) => { ear.onFrame(frame, sock); return (frame as { consume?: boolean }).consume === true; } });
+    const reader = frameReader();
+    const front = serveUdsFront({ claim, onFrame: (frame, sock) => { reader.onFrame(frame, sock); return (frame as { consume?: boolean }).consume === true; } });
     front.attach(seenSeat(passed));
     const consumed = dial(claim.socketPath, { consume: true });
     await consumed.sent;
-    await ear.read({ consume: true });
+    await reader.read({ consume: true });
     const forwarded = dial(claim.socketPath, { consume: false });
     await forwarded.sent;
-    await ear.read({ consume: false });            // both frames passed `onFrame`; the seat holds what it let through
+    await reader.read({ consume: false });            // both frames passed `onFrame`; the seat holds what it let through
     expect(passed).toEqual([{ consume: false }]);
     front.close();
     await claim.release();

@@ -2,7 +2,7 @@
  * seed-follow-carries-the-shipped-plugin — THE FLOOR A BOOT MOUNTS CARRIES THE PLUGIN THE CHECKOUT SHIPS (floor.carries.develop).
  *
  * Found 2026-12-16: every tw5 module landed on develop since the founding stood absent from the running wikis (herm-eyes and
- * talos-ears served, kilo never), though each raise baked a newer seed. The TW5 pin moves the engine at nearly every bake, and the
+ * talos served, kilo never), though each raise baked a newer seed. The TW5 pin moves the engine at nearly every bake, and the
  * seed follow refused a moved engine whole (`adopt-engine-held`), then marked the seed followed, so no boot ever carried the house
  * plugin past the founding floor's. The cure holds the engine at the base's own and follows the skins all the same, and a refused
  * follow marks nothing.

@@ -412,7 +412,7 @@ const layersGained = (stood: WikiMountSpec | undefined, next: WikiMountSpec): Pa
   return Object.keys(gained).length > 0 && sameMount({ ...stood, grants: { ...stood.grants, ...gained } }, next) ? gained : null;
 };
 
-/** What the asker of a move brings: its own road for waking the wiki, whether anyone holds it, and an ear for a move that waits on a parked call. */
+/** What the asker of a move brings: its own road for waking the wiki, whether anyone holds it, and a call for a move that waits on a parked call. */
 export interface MoveBy {
   readonly wake?: () => Promise<unknown>;
   readonly held?: () => boolean;

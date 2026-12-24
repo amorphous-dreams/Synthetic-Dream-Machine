@@ -35,7 +35,7 @@ export function gradeMsgTitle(root: string): string {
   return `${root}${PAPALOHE_MSG_SEGMENT}${GRADE_SUBSCRIBABLE}/${hash53(`${GRADE_FROM}\0${GRADE_LISTENABLE}`)}`;
 }
 
-/** Is this title a grade msg (the hand's ear)? */
+/** Is this title a grade msg (what the hand hears by)? */
 export const isGradeMsg = (title: string): boolean => title.includes(`${PAPALOHE_MSG_SEGMENT}${GRADE_SUBSCRIBABLE}/`);
 
 /** The root a slot child composes into, or null for any other title (a root, a msg, a plain record). */

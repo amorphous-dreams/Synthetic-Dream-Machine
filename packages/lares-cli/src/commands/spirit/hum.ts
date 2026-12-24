@@ -54,7 +54,7 @@ interface HumFold { readonly data: Record<string, unknown>; readonly lines: stri
 /**
  * THE WHOLE REST OF A BARE `hum <pet>` (close-folds before it: the close only closes).
  * The pet's own talk (stream entries the island's leaf classes plain or answered-finding, once `settledOf` reads them settled)
- * folds always; the lane's other traces (ear cursors, invitation, aftermath request) fold only where hum's own lane-head
+ * folds always; the lane's other traces (seat cursors, invitation, aftermath request) fold only where hum's own lane-head
  * gate reads the lane landed. Plain talk folds to one line per stream in `slot=` (default `#/kulana`, where every distill lands), each
  * answered finding lands its own line, with its answer, in the lane's `finding/<lane>#/findings`, an entry carrying a protection mark joins
  * the day's one ask record, and rulings, returns, operator words and open findings stay. Only once the lines land does each
