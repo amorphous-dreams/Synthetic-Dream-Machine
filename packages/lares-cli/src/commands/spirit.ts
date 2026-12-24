@@ -317,7 +317,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
     const argv = seams.argv?.() ?? process.argv.slice(2);
     const rested = verb === "hum" && closesStream(args, ctx.summoned()) ? await restHum(args, argv, seams.stdin) : null;
     // THE KAIROS (outbox.ts): a spirit verb reaching the door pours what rests in the outbox first.
-    await (await import("./call.js")).pourOutbox();
+    await (await import("./call.js")).pourOutbox({ kind: "line", argv });
     /** Why the rested hum keeps, or null where this caller heard its word (landed, or refused) and the entry burns. */
     let keep: string | null = "the hum ended with no answer";
     try {

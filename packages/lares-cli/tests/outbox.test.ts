@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { burn, callPourAnswer, enqueue, intentId, listOutbox, outboxDir, outboxOwed, OutboxUnseated, pour, pourLine, POURING_ENV, unhold, withdraw, type OutboxEntry, type PourAnswer } from "../src/outbox.js";
+import { burn, callPourAnswer, enqueue, intentId, listOutbox, outboxDir, outboxOwed, OutboxUnseated, pour, pourLine, pourLock, POURING_ENV, unhold, wikiOf, withdraw, type OutboxEntry, type PourAnswer } from "../src/outbox.js";
 import { pourBeforeCall, pouredIntent } from "../src/outbox-live.js";
 import { cmdCall, queueCall, withdrawCall } from "../src/commands/call.js";
 import { flockOn } from "../src/kernel-lock.js";
@@ -112,6 +112,46 @@ describe("the pour: a landed entry burns, a refusal holds by name, a silent door
     // CONTROLS: a title that already names a place, a visit, a read and a put with no such word pour as queued.
     for (const as of [queued({ stream: "tern", recipe: "herm", note: "kept" }, "msg"), queued({ title: "lar://herm/ha.ka.ba/x", recipe: "forge", text: "kept" }), queued({ title: "Room 4", recipe: "forge", target: "h1", text: "kept" }),
       queued({ title: "Room 4", recipe: "forge" }, "get"), queued({ title: "Room 4", text: "kept" })]) expect(pouredIntent(as)).toBe(as);
+  });
+
+  const toWiki = (wiki: string, name = "note") => ({ kind: "call" as const, verb: "call", args: { verb: "put", params: { title: `lar://${wiki}/${name}`, text: wiki } } });
+
+  it("a hand pours its own wiki's line and waits on no other; a standing pourer keeps each line in order and leaves a held one", async () => {
+    const first = enqueue(toWiki("forge", "first"), { hand: "cli", why: "w" }).entry, next = enqueue(toWiki("forge", "next"), { hand: "cli", why: "w" }).entry;
+    const herm = enqueue(toWiki("herm"), { hand: "cli", why: "w" }).entry;
+    let open!: () => void, started!: () => void;
+    const gate = new Promise<void>((r) => { open = r; }), ready = new Promise<void>((r) => { started = r; });
+    const sent: string[] = [];
+    const send = async (entry: OutboxEntry): Promise<PourAnswer> => {
+      sent.push(entry.id);
+      if (entry.id === first.id) { started(); await gate; }
+      return { state: "landed" };
+    };
+    const frozen = pour(send, { wiki: "forge" });
+    await ready;
+    try {
+      expect((await pour(send, { wiki: "herm" })).landed).toEqual([herm.id]);
+      const older = enqueue(toWiki("lararium"), { hand: "cli", why: "w" }).entry;
+      expect((await pour(send)).landed).toEqual([older.id]);
+    } finally { open(); }
+    expect((await frozen).landed).toEqual([first.id, next.id]);
+  });
+
+  it("a write names its wiki by its address, an older one by its recipe, and a bare one takes the worn face's line", () => {
+    const of = (params: Record<string, unknown>) => wikiOf({ kind: "call", verb: "call", args: { verb: "put", params } });
+    expect([of({ title: "lar://forge/a.b.c" }), of({ title: "forge:lar:///a.b.c" }), of({ title: "note", recipe: "forge" })]).toEqual(["forge", "forge", "forge"]);
+    expect([of({ title: "lar:///a.b.c" }), of({ title: "Room 4" }), of({})]).toEqual(["default", "default", "default"]);
+    expect(wikiOf({ kind: "line", argv: ["spirit", "hum", "stream=lar://forge/a.b.c"] })).toBe("forge");
+  });
+
+  it("a host with no flock pours unlocked, where a caller that needs the lock still reads null", async () => {
+    const path = process.env["PATH"];
+    enqueue(toWiki("forge"), { hand: "cli", why: "w" });
+    process.env["PATH"] = "";
+    try {
+      expect(await flockOn(join(box, "floor.lock"), false, "floor")).toBeNull();
+      expect((await pour(async () => ({ state: "landed" }))).landed).toHaveLength(1);
+    } finally { process.env["PATH"] = path; }
   });
 
   it("landed burns; refused holds with its words and pours no more; silent stops the pour", async () => {
@@ -281,7 +321,7 @@ describe("the CLI hand: a write that finds no door rests in the outbox and exits
     // A house root of its own: no socket stands there, so no live house can answer.
     process.env["LAR_ROOT"] = dir;
     console.error = (...words: unknown[]) => { said.push(words.join(" ")); };
-    const release = await flockOn(join(box, ".pour.lock"), true, "another-hand");
+    const release = await flockOn(pourLock(box, "default"), true, "another-hand");
     try { await cmdCall(parsed("get", ["title=Room 4"])); }
     finally { await release?.(); console.error = error; if (root === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = root; }
     expect(release).not.toBeNull();

@@ -35,7 +35,7 @@ import { DaemonUnreachable } from "../verb-call.js";
 import { ArgsError, CALL_VERBS, parseArgs, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
 import { VesselKeyAbsent } from "../env.js";
 import { cmdWatchLine } from "./watch-line.js";
-import { callPourAnswer, POURING_ENV, rest, settle, withdraw, type OutboxEntry } from "../outbox.js";
+import { callPourAnswer, POURING_ENV, rest, settle, withdraw, type OutboxEntry, type OutboxIntent } from "../outbox.js";
 import type { WorkPorts } from "../work-door.js";
 
 /** The heads that name the msg door: its verb word and its address. */
@@ -225,7 +225,7 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
     const rested = await restFirst(given, once);
     // THE KAIROS (outbox.ts): a call reaching the door pours what rests in the outbox first, oldest first. A `get` stands in no
     // such line: a write the house holds long would hold every read behind it, so the read answers now and names what still waits.
-    if (head === null) await pourOutbox(); else await nameWhatRests();
+    if (head === null) await pourOutbox(rested?.entry.intent ?? await intentOf(given, once)); else await nameWhatRests();
     // A HOUSE THAT STANDS DOWN ANSWERS A `get` FROM ITS PROJECTION: no daemon holds the socket, so the bare file path (or the
     // await naming the command to run once the house stands) answers in the vessel's place (`house-down-get.ts`). The parser
     // lifts `json=true` off the line into a flag, so the line hands it back here: a caller that asked the envelope parses one.
@@ -305,7 +305,7 @@ async function restFirst(given: ParsedArgs, sources: CallSources): Promise<Reste
 async function sendRested(given: ParsedArgs, sources: CallSources, rested: Rested): Promise<number> {
   const { entry, path } = rested;
   const head = String(rested.plan.args["verb"]);
-  const kept = (why: string): void => console.error(`outbox: kept ${entry.id} at ${path} (${why}); it pours at the next lares call`);
+  const kept = (why: string): void => console.error(`outbox: kept ${entry.id} at ${path} (${why}); it pours at the next write to its wiki, or with a seat or a raise`);
   let keep: string | null = "the send ended with no answer";
   let told = false;
   let landed = false;
@@ -344,11 +344,17 @@ async function nameWhatRests(): Promise<void> {
   if (waiting > 0) console.error(`outbox: ${waiting} write(s) still wait for the house; this read may not show them yet`);
 }
 
-/** Pour the outbox before a call; its line rides stderr, so a call's own stdout stays its answer. */
-export async function pourOutbox(): Promise<void> {
+/** The write a line plans, or a bare act where it plans none (the call itself names its refusal). */
+async function intentOf(given: ParsedArgs, sources: CallSources): Promise<OutboxIntent> {
+  try { const { plan } = await callPlan(given, sources); return { kind: "call", verb: plan.verb, args: plan.args }; }
+  catch { return { kind: "call", verb: "call", args: {} }; }
+}
+
+/** Pour the line of the wiki `before` writes to; its report rides stderr, so a call's own stdout stays its answer. */
+export async function pourOutbox(before: OutboxIntent): Promise<void> {
   const { pourBeforeCall } = await import("../outbox-live.js");
-  const { pourLine } = await import("../outbox.js");
-  const report = await pourBeforeCall();
+  const { pourLine, wikiOf } = await import("../outbox.js");
+  const report = await pourBeforeCall(undefined, undefined, wikiOf(before));
   const line = report === null ? null : pourLine(report);
   if (line !== null) console.error(line);
 }
