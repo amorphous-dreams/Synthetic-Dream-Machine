@@ -8,6 +8,7 @@
  */
 import { glassPortOpen, makeBootHandoff, standStockPage, type GlassBootNames, type GlassTransport } from "@lararium/tw5/page";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { reopeningEar, type RoadMessage, type RoadTrouble } from "./port-reopen.js";
 
 /** How many times a boot asks afresh when the island answers an open with a reset, before it names the reason. */
 const BOOT_RESETS = 3;
@@ -20,6 +21,8 @@ export interface StandPageOptions {
   /** The word the wiki answers to (the vessel's surface name for it). */
   readonly wikiUri: string;
   readonly actor: string;
+  /** Hear the port's troubles once the engine stands: it reopens, it reopened, it gave up. */
+  readonly trouble?: (trouble: RoadTrouble) => void;
 }
 
 type Message = Parameters<Parameters<GlassTransport["onMessage"]>[0]>[0];
@@ -40,7 +43,9 @@ export async function standPage(options: StandPageOptions): ReturnType<typeof st
       // An island that cannot serve this open says so by a reset: the boot asks afresh, then names the reason.
       if (message.type === "port:reset" && !whole) { reset = String((message as { reason?: unknown }).reason ?? "unnamed"); wake(); return; }
       // A vessel that refuses the open says so as the port gone, by name: the stand ends on that name and asks no more.
-      if ((message as { type: string }).type === "port:gone" && !whole) { gone = String((message as { reason?: unknown }).reason ?? "unnamed"); wake(); return; }
+      const early = message as unknown as RoadMessage;
+      if ((early.type === "port:gone" || early.type === "transport:refused") && !whole) { gone = String(early["reason"] ?? "unnamed"); wake(); return; }
+      if (early.type.startsWith("transport:")) return;
       if (hand.take(message as never) && !whole) { whole = true; wake(); }
     });
     const quit = (why: string): Error => { off(); options.transport.send({ type: "port:close", portId }); return new Error(why); };
@@ -56,7 +61,13 @@ export async function standPage(options: StandPageOptions): ReturnType<typeof st
     // The adaptor takes the road once the engine stands: what arrived while it booted reaches it first, in order.
     const facade: GlassTransport = {
       send: message => options.transport.send(message),
-      onMessage(listener) { forward = listener; for (const message of hand.later()) listener(message as never); return () => { forward = null; off(); }; },
+      // ONCE THE ENGINE STANDS, A LOST PORT OPENS AGAIN (`port-reopen.ts`): the adaptor hears its own reset and re-sends what waited.
+      onMessage(listener) {
+        const ear = reopeningEar({ portId, forward: message => listener(message as never), ...(options.trouble ? { trouble: options.trouble } : {}) });
+        forward = message => ear(message as unknown as RoadMessage);
+        for (const message of hand.later()) listener(message as never);
+        return () => { forward = null; off(); };
+      },
     };
     try {
       return await standStockPage({ inputs: hand.inputs(), opened: { records: hand.records() },

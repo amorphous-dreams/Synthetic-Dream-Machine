@@ -15,6 +15,24 @@
  *      port); without either, this tab leads alone;
  *   5. an owner's keeper reads the bundle's closure before the first vessel worker loads a byte of it;
  *   6. `hello`, then the vessel's `status{vessel}`: it stands.
+ *
+ * A VESSEL MAY STAND MORE THAN ONCE under one page: a tab that followed takes the floor when its owner closes, and `again`
+ * boots afresh. Each stand leaves as a `stood` event; `stood` (the promise) answers the first alone, so a caller that holds a
+ * port rebinds on every `stood` event.
+ *
+ * WHAT THE OLD CONSOLE'S BOOT DID THAT THIS ONE LEAVES OUT, each by intent (the join road gets designed afresh as tiddlers):
+ *   - the skinny step-down and its crash record: the old page kept, per tab, evidence of a boot that died and stepped the next
+ *     boot down to a smaller surface. Its only reader burned with the old mirror; a boot that ends here says so by `ended`.
+ *   - the reset stand-down: the reset tab asked every other tab to release the store before it cleared it. No reset door
+ *     stands in the browser now (`lares reset` at a terminal clears a house), so no tab asks and none stands down.
+ *   - `status.wearNext` and wear-another-face: the vessel may name a face to wear next; this boot reads the field into
+ *     `state().status` and acts on none of it, since no face surface stands yet to offer the change.
+ *   - the console door and its verbs (`window.lares(...)` typed at a console): no page door speaks to the vessel by verb;
+ *     the engine's own `$tw.lares.callDoor` crosses the record port.
+ *   - finish-join, founding, the floor and invite carriage doors, the fleet doors, the phone seat, the page instruments and
+ *     the `?c4trace` worker route: all browser UI or its instruments, set aside as examples.
+ * KEPT, as an act with no paint: "boot local" under a relay probe that never answers (`bootLocal()` ends the probe by the
+ * person's word, and the boot goes on with no house dialled).
  */
 import { requestDurableStorage, storageFloorReport, vesselLeaderLockName } from "@lararium/browser/page";
 import { OPFS_HOLD_LOCK } from "../ceremony-protocol.js";
@@ -57,6 +75,8 @@ type EndStage = "seed" | "anchor" | "custody" | "open";
 /** Every reading the boot gives off. A surface paints what it chooses; the boot waits on none of them. */
 export type VesselBootEvent =
   | { readonly kind: "phase"; readonly phase: string }
+  /** The arrival probe went out; until `relay` follows, `bootLocal()` may end it. */
+  | { readonly kind: "probing" }
   | { readonly kind: "relay"; readonly relayUrl: string | null }
   | { readonly kind: "note"; readonly tone: "info" | "warn"; readonly text: string }
   | { readonly kind: "status"; readonly status: VesselStatus }
@@ -234,10 +254,14 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   };
 
   let floorTab: ReturnType<typeof standFloorTab> | null = null;
+  /** The person's word that ends a pending probe; a no-op once the probe answered. */
+  let pressLocal = (): void => {};
   const run = async (): Promise<void> => {
     endedAs = null;
     phases.length = 0;
-    const relayUrl = await arrivalRelayUrl(env.location, (input, init) => env.fetch(input, init));
+    const local = new Promise<void>((resolve) => { pressLocal = resolve; });
+    emit({ kind: "probing" });
+    const relayUrl = await arrivalRelayUrl(env.location, (input, init) => env.fetch(input, init), local);
     relay = relayUrl ?? null;
     emit({ kind: "relay", relayUrl: relay });
     const { floor, anchor: floorAnchor } = keptFloorOf({ card: keptFloorCard(env.location.origin), anchor: keptFloorAnchor(env.location.origin) }, readHearthFloorCard);
@@ -287,6 +311,8 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     /** Subscribe to every reading from here on; `state()` answers what came before. */
     on(listener: (event: VesselBootEvent) => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; },
     state: (): VesselBootState => ({ phases: [...phases], relayUrl: relay, status, waits, asks: [...asks.values()], stood: stoodAs, ended: endedAs }),
+    /** End a relay probe that has not answered: the boot goes on with no house dialled. */
+    bootLocal(): void { pressLocal(); },
     /** Boot again after an `ended` (an unlock the person declined, a store another tab held): a fresh worker, the same road. */
     again(): void { if (endedAs !== null) { stoodAs = null; void run(); } },
   };

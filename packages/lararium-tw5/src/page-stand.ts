@@ -95,8 +95,28 @@ export async function standStockPage(options: StockPageOptions) {
       }
       return reply.answer;
     };
+    // THE LEAVE HOLDS WHILE A WRITE STILL TRAVELS: a record the person changed (a tiddler, a draft, a delete) that no island has
+    // acknowledged yet stands only in this page, so the core's own unload walk (`$tw.unloadTasks`) asks before it goes.
+    const unkept = (): string[] => [...new Set(adaptors.flatMap(adaptor => [...adaptor.pendingWrites().map(write => write.title), ...adaptor.deferredTitles()]))];
+    const holdLeave = (event: { returnValue?: unknown; preventDefault?: () => void }): string | undefined => {
+      if (closed || unkept().length === 0) return undefined;
+      const words = "Some changes have not reached the house yet. Leave anyway?";
+      event.preventDefault?.();
+      event.returnValue = words;
+      return words;
+    };
+    (tw as unknown as { addUnloadTask?: (task: typeof holdLeave) => void }).addUnloadTask?.(holdLeave);
+    // THE PAGE'S WORD TO THE PERSON rides the core's alert tiddlers: one title per subject, so a repeat replaces its last.
+    const alert = (subject: string, text: string): void => {
+      tw.wiki.addTiddler(new tw.Tiddler({ title: `$:/temp/lares/alert/page/${subject}`, text, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date() }));
+    };
+    const settle = (subject: string): void => { tw.wiki.deleteTiddler(`$:/temp/lares/alert/page/${subject}`); };
     return {
       tw,
+      /** The titles whose latest change no island has acknowledged yet. */
+      unkept,
+      /** Raise, replace or clear one of the page's alerts (the core's `$:/tags/Alert` rail shows them). */
+      alert, settle,
       /** The first port's adaptor: the wiki this engine stands as. */
       adaptor: first,
       /** Seat another port over the same store; its `owns` and `titles` keep each wiki's records to its own port. */

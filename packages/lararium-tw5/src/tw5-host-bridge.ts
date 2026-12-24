@@ -504,7 +504,9 @@ export async function prepareHostBootInstance(
     const priorTw = Object.getOwnPropertyDescriptor(host, "$tw");
     const priorError = window.onerror;
     const priorUnload = window.onbeforeunload;
-    const release = () => restoreGlobal(host, "$tw", priorTw);
+    // The core's boot installs its own `onbeforeunload` (it runs `$tw.unloadTasks`); the page keeps it for the engine's life,
+    // so an unload task can hold a leave, and gets its prior handler back at release.
+    const release = () => { window.onbeforeunload = priorUnload; restoreGlobal(host, "$tw", priorTw); };
     try {
       let instance: TW5Instance;
       try { instance = loadTiddlyWikiFromBlob(coreBlob, makePageBootEnv()).TiddlyWiki() as TW5Instance; }
@@ -525,7 +527,6 @@ export async function prepareHostBootInstance(
       tw.boot.executeNextStartupTask = (callback: unknown) => { try { return nextTask(callback); } catch (error) { tw.utils.error(error); return tw.boot.executeNextStartupTask(callback); } };
       tw.__larPageAfterBoot = () => {
         tw.utils.nextTick = microtaskTick;
-        window.onbeforeunload = priorUnload;
         tw.passwordPrompt?.promptWrapper?.remove();
         tw.passwordPrompt = { createPrompt: () => tw.wiki.addTiddler(new tw.Tiddler({ title: "$:/temp/lares/alert/refused/password", tags: ["$:/tags/Alert"], text: "Password prompt refused" })) };
         delete host.sjcl;

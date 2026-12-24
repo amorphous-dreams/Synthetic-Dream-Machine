@@ -87,12 +87,11 @@
     "packages/lararium-web/src/ceremony/gate-ambient.ts: Worker",
     "packages/lararium-web/src/ceremony/gate-ambient.ts: Worker",
     "packages/lararium-web/src/ceremony/gate-ambient.ts: Worker",
-    "packages/lararium-web/src/main.ts: Worker",
-    "packages/lararium-web/src/main.ts: Worker",
-    "packages/lararium-web/src/main.ts: Worker",
-    "packages/lararium-web/src/main.ts: Worker",
-    "packages/lararium-web/src/main.ts: Worker",
-    "packages/lararium-web/src/main.ts: Worker"
+    "packages/lararium-web/src/page/vessel-boot.ts: Worker",
+    "packages/lararium-web/src/page/vessel-boot.ts: Worker",
+    "packages/lararium-web/src/page/vessel-boot.ts: Worker",
+    "packages/lararium-web/src/page/vessel-boot.ts: Worker",
+    "packages/lararium-web/src/page/vessel-boot.ts: Worker"
   ],
   "askSites": [
     "packages/lararium-browser/src/browser-dyad-refusal.ts: \"dyad:ask\"",
