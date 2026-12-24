@@ -129,6 +129,63 @@ describe.skipIf(wikiSkip)(`the ~lares button sends the sigil it stands for${skip
   });
 });
 
+// ── THE PERSON WHO PRESSED SEES THE ANSWER (kina/every-lares-button-on-a-page-refuses): one card, three bands ──────────
+describe.skipIf(wikiSkip)(`the ~lares button shows its answer under itself${skipNote}`, () => {
+  let e: TW5Engine;
+  let real: Face | undefined;
+  const lares = (): { call: Face | undefined } => ((e.$tw as unknown as { lares: { call: Face | undefined } }).lares);
+  const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+  beforeAll(async () => { e = await bootTestWiki(); real = lares().call; }, 60_000);
+  afterEach(() => { lares().call = real; });
+
+  interface Dom { innerHTML: string }
+  /** Render one sigil in one place; `press` fires its first button; the html reads what a person sees there now. */
+  const place = (sigil: string): { html(): string; press(): void } => {
+    const $tw = e.$tw as unknown as PressTw;
+    const tree = (): { root: PressWidget; dom: Dom } => {
+      const root = $tw.wiki.makeWidget($tw.wiki.parseText("text/vnd.tiddlywiki", GLOBAL_IMPORT + sigil), { document: $tw.fakeDocument, parentWidget: $tw.rootWidget });
+      const dom = $tw.fakeDocument.createElement("div") as Dom;
+      root.render(dom, null);
+      return { root, dom };
+    };
+    const find = (w: PressWidget): PressWidget | undefined => (w.parseTreeNode?.type === "button" ? w : (w.children ?? []).map(find).find((f) => f !== undefined));
+    return { html: () => tree().dom.innerHTML, press: () => { const b = find(tree().root); b!.invokeActions(b, {}); } };
+  };
+
+  test("RED: before a press no card stands; a refusal shows its code, its words and its cure as the next press", async () => {
+    lares().call = () => Promise.reject(Object.assign(new Error("not-admin: this page's grant lends no call"), { reason: "not-admin", cure: "<<~ lares get=`lar:///face.port.grants`>>" }));
+    const at = place("<<~ lares get=`Press Probe`>>");
+    expect(at.html()).not.toContain("lar-call-card");
+    at.press();
+    await settled();
+    const seen = at.html();
+    expect(seen).toContain("lar-call-band-void");
+    expect(seen).toContain("not-admin");   // the stub's Error crosses the VM's realm, so the widget lands its code as the text here
+    expect(seen).toContain("lar-lares-cure");
+  });
+
+  test("RED: a press in flight shows owed, then the answer's own words", async () => {
+    let answer!: (value: Record<string, unknown>) => void;
+    lares().call = () => new Promise((resolve) => { answer = resolve; });
+    const at = place("<<~ lares get=`Room 4`>>");
+    at.press();
+    expect(at.html()).toContain("lar-call-band-owed");
+    answer({ band: "answered", human: "Room 4 reads three lines" });
+    await settled();
+    expect(at.html()).toContain("lar-call-band-answered");
+    expect(at.html()).toContain("Room 4 reads three lines");
+  });
+
+  test("two different calls in one place keep two answers; an emote shows no card", async () => {
+    lares().call = (word) => Promise.resolve({ band: "answered", human: `heard ${word.includes("Room 4") ? "four" : "five"}` });
+    const both = place("<<~ lares get=`Room 4`>> and <<~ lares get=`Room 5`>> <<~ lares emote=`sets down the cup`>>");
+    both.press();
+    await settled();
+    expect(both.html()).toContain("heard four");
+    expect(both.html()).not.toContain("heard five");
+  });
+});
+
 describe("laresActOf folds ~lares the way its button does", () => {
   test("get, put, delete and rename name the verb and the title; title= wins", () => {
     expect(laresActOf({ get: "Room 4", mu: "?0" })).toEqual({ word: "get", params: { title: "Room 4", mu: "?0" } });
