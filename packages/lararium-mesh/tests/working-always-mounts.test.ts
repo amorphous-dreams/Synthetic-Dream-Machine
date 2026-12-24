@@ -4,7 +4,7 @@ import { CompositeStore } from "../src/composite-store.js";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "../src/base-doc.js";
 import { mountWikiSlot } from "../src/open-vessel-core.js";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
-import { wikiBagUri, wikiSlotUri } from "../src/wiki-recipe.js";
+import { recipeHostFacets, wikiBagUri } from "../src/wiki-recipe.js";
 import { floorCanonAddress } from "../src/house-canon-doc.js";
 
 describe("working layer residency", () => {
@@ -24,12 +24,12 @@ describe("working layer residency", () => {
     await mountWikiSlot(
       keel,
       composite,
-      { wikiSlug: "host", wikiKey: wikiHandle.url, wikiBagId: wikiBagUri("host"), draftBagId: wikiSlotUri("host", "draft") },
+      { ...recipeHostFacets("host"), wikiKey: wikiHandle.url },
       async () => draftHandle.url,
       async () => workingHandle.url,
       wikiHandle,
     );
-    const working = wikiSlotUri("host", "working");
+    const working = recipeHostFacets("host").workingBagId;
     await composite.put({ tiddler: { title: "lar:///host/hand", text: "landed" } }, { kind: "test" });
 
     expect(composite.defaultWritableBagId()).toBe(working);
@@ -53,7 +53,7 @@ describe("working layer residency", () => {
     const keyedOn: string[] = [];
     const mount = await mountWikiSlot(
       keel, composite,
-      { wikiSlug: slug, wikiKey: `wikis/${slug}`, wikiBagId: wikiBagUri(slug), draftBagId: wikiSlotUri(slug, "draft") },
+      recipeHostFacets(slug),
       async (address) => { keyedOn.push(address); return draftHandle.url; },
       async () => null,
     );
@@ -69,6 +69,12 @@ describe("working layer residency", () => {
     // The bindings key on the bag's floor address, the same name on a second boot (a per-boot document would fork them).
     expect(first.keyedOn).toEqual([floorCanonAddress(lares)]);
     expect((await mountOf("lares")).keyedOn).toEqual(first.keyedOn);
+  });
+
+  test("the herm and the lararium wiki key their layers apart, whichever canon the herm reads", async () => {
+    const herm = await mountOf("herm");
+    expect(herm.keyedOn).toEqual([floorCanonAddress(wikiBagUri("herm"))]);
+    expect((await mountOf("lararium")).keyedOn).not.toEqual(herm.keyedOn);
   });
 
   test("CONTROL: a user wiki's first stand mints its canon document and files its catalog entry", async () => {
