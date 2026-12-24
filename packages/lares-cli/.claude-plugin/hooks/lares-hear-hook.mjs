@@ -34,10 +34,11 @@ function seatAsk(at, ask) {
 }
 
 /** The one line a body hears where no seat stands above it. */
-export const unseatedLine = (at) => `Iris: no seat stands above this body for ${at.title} (\`lares mcp aho\` holds the ewer); nothing heard.`;
+export const unseatedLine = (_at) => "Iris hears nothing: no `lares mcp aho` above this body.";
 
-/** The line a body hears where its seat stands and the house gives it no hearing. */
-export const unpouredLine = (at, why) => `Iris: the ewer pours nothing on ${at.title}: ${why}. Words may rest there unheard; a turn that opens without this line hears.`;
+/** The line a body hears where its seat stands and the house gives it no hearing. A person reads it at every stop, so it says the
+ *  cause alone, short; the cure a reason carries after its dash stays with the door that names it. */
+export const unpouredLine = (_at, why) => `Iris hears nothing: ${why.split(" — ")[0]}.`;
 
 /** An arm's brief off its own transcript: the first user message, inside the transcript's head. */
 function armBriefOf(input) {
