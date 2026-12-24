@@ -303,7 +303,7 @@ const write = (txId: string, title: string, bag?: string) => ({ type: "port:writ
   records: [{ title, fields: { text: title }, ...(bag ? { bag } : {}) }] });
 
 describe("port listener timing", () => {
-  test.skipIf(!!wikiSkip)("on the herm a page saves and deletes in its person's own layer, and the place's record stands beneath; CONTROL: any other wiki saves into its working layer", async () => {
+  test.skipIf(!!wikiSkip)("on the herm, as on any wiki, a page saves and deletes in the working layer its faces share, and never in a personal one", async () => {
     const on = async (wikiSlug: string) => {
       const own = `lar:///ha.ka.ba/wikis/${wikiSlug}/personal`, r = await realPort({}, await bootTestWiki(), { recipe: { wikiSlug } } as never), mine = new AtomicMemoryStore(own);
       r.composite.addLayer({ bagId: own, store: mine, writable: true, defaultWritable: false });
@@ -319,8 +319,7 @@ describe("port listener timing", () => {
       await r.close();
       return read;
     };
-    expect(await on("herm")).toEqual({ status: "applied", own: "mine", working: "none", house: "the place's word", shown: ["Note"] });
-    expect(await on("garden")).toMatchObject({ status: "applied", own: "none", working: "mine", shown: ["Note"] });
+    for (const slug of ["herm", "garden"]) expect(await on(slug), slug).toEqual({ status: "applied", own: "none", working: "mine", house: "none", shown: ["Note"] });
   });
 
   test("port-late-notifying-layer: precheck refuses before any family lands; CONTROL: synchronous declaration preserves causedBy", async () => {

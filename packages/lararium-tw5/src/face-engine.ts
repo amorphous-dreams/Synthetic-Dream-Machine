@@ -128,7 +128,7 @@ export async function composeFaceEngine(source: FaceEngineSource): Promise<FaceE
 /** What a cross-face view composes from: the face engine's source, with no actor door, no write slot and no write. */
 export type CrossFaceViewSource = Pick<FaceEngineSource, "boot" | "recipe" | "ready"> & {
   /** The house canon bags' floor snapshots the view lays beneath its layers (public canon every face reads), as a named wiki's engine lays them. */
-  readonly floorBags?: readonly FloorBag[];
+  readonly floorBags?: readonly FloorBag[] | FloorHold;
 };
 
 /**
@@ -210,7 +210,7 @@ export async function composeCrossFaceView(source: CrossFaceViewSource, guard: C
     if (!viewed.has(slot)) throw new VerbRefusal("cross-face-view-holds-its-layers", `cross-face-view-holds-its-layers: ${slot} lies outside a cross-face view (working, canon, libraries and the floor), and nothing composed`);
   }
   // The floor's snapshots lay through the oracle's read face; a view holding no oracle document stands it on an empty store, added past the guard.
-  const floored = source.floorBags !== undefined && source.floorBags.length > 0;
+  const floored = source.floorBags !== undefined && ("bags" in source.floorBags ? source.floorBags.bags() : source.floorBags).length > 0;
   const ready = floored && !source.ready.some((r) => r.slot === FLOOR_BAG) ? [...source.ready, { slot: FLOOR_BAG, store: new MemoryTiddlerStore() } as RecipeReadyBinding] : source.ready;
   return composeFaceEngine({ boot: source.boot, recipe: source.recipe, ready, readOnly: true, ...(floored ? { floorBags: source.floorBags! } : {}) });
 }

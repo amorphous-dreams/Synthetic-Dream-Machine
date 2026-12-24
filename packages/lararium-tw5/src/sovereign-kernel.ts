@@ -80,7 +80,7 @@ import { IslandKernel } from "./island-kernel.js";
 import { waitForSlotDocument } from "./slot-wait.js";
 import { layIslandComposition, layerPointersOf, mountIslandShore, seedDrained, type LaidComposition, type RecipeReadyBinding } from "./island-recipe.js";
 import { readIslandSeed } from "./island-seed.js";
-import { isTw5DocsLibraryBag, tw5LibraryStackStore } from "./tw5-docs-library.js";
+import { floorWithManual } from "./tw5-docs-library.js";
 import { openIslandStory } from "./island-story.js";
 import { casBlobPreloads } from "./module-pins.js";
 import { makeCatalogAccessor, libraryDocUrl } from "./catalog-accessor.js";
@@ -423,8 +423,6 @@ export function runSovereignKernel(
     for (const slot of slots) {
       if (slot === wikiSlotUri(slug, "temp")) continue;
       if (slot === FLOOR_BAG) { ready.push({ slot, handle: laraiumHandle }); continue; }
-      // TiddlyWiki5's native docs (the herm/hearth wiki's foreign floor) ride code, read-only: no document, no grant.
-      if (isTw5DocsLibraryBag(slot)) { ready.push({ slot, store: await tw5LibraryStackStore(slot) }); continue; }
       const docUrl = await slotUrl(slot);
       if (!docUrl) continue;   // ungranted/unregistered slot — in-memory or absent
       if (msg.recipe.canonBag !== undefined && slot === msg.recipe.canonBag) { deferredCanon = { slot, url: docUrl }; continue; }
@@ -502,11 +500,12 @@ export function runSovereignKernel(
     let floorSwapped: IslandContext["floorSwapped"];
     if (typeof floorCidField === "string" && floorCidField.length > 0) {
       // THE FLOOR MOUNTS BY ITS INDEXES (G3): each record opens by CID on its first full read; the boot set opens now (G2).
-      const floor = await resolveFloorIndexed(floorCidField, resolveByCid);
-      if ("refusal" in floor) {
-        _post(mkFault(msg.wikiUri, `${PLANE_LABELS.floor} mount refused (${floor.refusal}): ${floor.reason}`));
+      const mounted = await resolveFloorIndexed(floorCidField, resolveByCid);
+      if ("refusal" in mounted) {
+        _post(mkFault(msg.wikiUri, `${PLANE_LABELS.floor} mount refused (${mounted.refusal}): ${mounted.reason}`));
         return;
       }
+      const floor = await floorWithManual(mounted, slug);
       // THE CANON FLOOR BY PLACE: this wiki's read-face lays the house-canon bags its place admits (`floorBagsFor`),
       // beneath every live document the stack resolved: a read falls through the live overlay to the floor.
       floorBags = floorBagsFor(floor, slug);
@@ -528,9 +527,10 @@ export function runSovereignKernel(
         if (resolved.manifest.engine !== code.engine || resolved.manifest.plugins !== code.plugins) {
           return { ok: false, refusal: "floor-swap-code-moved", why: `the floor ${next.slice(0, 12)}… names another engine or plugin offering than this island booted; it mounts at the next boot` };
         }
-        canonNow = floorCanonReader(resolved);
+        const whole = await floorWithManual(resolved, slug);
+        canonNow = floorCanonReader(whole);
         floorNow = next;
-        held.swap(floorBagsFor(resolved, slug));
+        held.swap(floorBagsFor(whole, slug));
         return { ok: true };
       };
       // THE ISLAND PULLS ITS FLOOR: the vessel writes the floor this recipe mounts into the floor document this island already

@@ -43,6 +43,21 @@ describe("intent CLI face", () => {
     expect(await run("show", "face=0")).toBe(0);
     expect(lines.join("\n")).toMatch(/outcomes=0/);
   });
+
+  test("show with an id prints the words that save holds; CONTROL: the list names its verb and holds back the words", async () => {
+    const lines: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((line: unknown) => { lines.push(String(line)); });
+    const entry = { id: "one", verb: "tiddler-put", status: "open", winner: null, duplicates: [], voidAfterAct: [], outcomeCount: 0 };
+    seam.output = { entries: [{ ...entry, args: { title: "T", text: "words nobody landed" } }], standing: "stands", strayAnswers: [], refused: [] };
+    expect(await run("show", "one", "face=0")).toBe(0);
+    expect(seam.calls.at(-1)).toEqual(["intent-show", expect.objectContaining({ target: "one" })]);
+    expect(lines.join("\n")).toContain("words nobody landed");
+    lines.length = 0;
+    seam.output = { ...seam.output, entries: [entry] };
+    expect(await run("show", "face=0")).toBe(0);
+    expect(lines.join("\n")).toMatch(/verb=tiddler-put/);
+    expect(lines.join("\n")).not.toContain("words nobody");
+  });
 });
 
 describe("intent CLI co-sign detail", () => {

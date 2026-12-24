@@ -64,7 +64,7 @@ Same kernel (`packages/lararium-node/src/open-daemon-vm.ts`; browser `open-brows
 | `bags/lararium` (the herm/hearth wiki's canon floor, #/canon-floor-by-place: a snapshot off the oracle read-face, the live document where the Kahu realm names it) | yes | no | fleet | none here |
 | `bags/daemon` (the daemon document: bindings; no control family rests here; beneath every library, `expandRecipe` in `packages/lararium-mesh/src/wiki-recipe.ts`) | yes | no | fleet (private plane) | none — no mirror names it |
 | `bags/floor` | no | no | fleet · federatable | none |
-| `bags/tw5-docs` · `bags/tw5-dev` (TiddlyWiki5's native docs, the herm/hearth wiki alone, #/canon-floor-by-place) | ''no'' — code-backed read-only faces (`tw5LibraryStackStore`), the editions' `$:/` configuration withheld | no | none — they ride code | none |
+| `bags/tw5-docs` · `bags/tw5-dev` (TiddlyWiki5's native docs, the herm/hearth wiki alone, #/canon-floor-by-place) | ''no'' — bags on the floor beside the house canon (`floorWithManual`), the editions' `$:/` configuration withheld | no | none — the build ships them | none |
 
 The two-vessel e2e witnesses the attach (`[daemon] working layer attached: lar:///ha.ka.ba/wikis/daemon/working`). A draft in the daemon wiki routes to `wikis/daemon/draft` — a bag with NO layer — and `composite.put` refuses loud; the daemon mounts `working` by ruling, never draft or personal. On a node the working layer projects to `<root>/faces/<pet name>/wikis/daemon/` (`open-daemon-vm.ts` `diskMirrors`, `daemonDiskMirrors` in `bag-paths.ts`); a verb's answers wait in the vessel's answer store, memory alone (`packages/lararium-mesh/src/answer-home.ts`), which no recipe composes and no mirror names, so the disk projector never meets them.
 
@@ -100,8 +100,8 @@ The host mounts the wiki's working layer as its default writable (`mountWikiSlot
 | every wiki | `lararium` | none |
 | the herm wiki, the daemon wiki | `lararium` | `tw5-docs` (the tw5.com edition), `tw5-dev` (the dev edition) |
 
-* ''The floor carries the house tiddlers.'' The oracle read-face lays exactly the system-canon snapshots the table admits for the wiki, plus the wiki's own canon (`floorAdmits`, read by `floorRecordsFor` in the island kernel); every other public house-canon snapshot rides as the floor carries it. A wiki that composes a live document for a bag keeps it at its own higher seat (`recipeFloorStack` reads the stack whole).
-* ''The docs ride code, lowest of all.'' Each docs bag reads a vendored TW5 wiki folder whole through TW5's own loader (`scripts/build-tw5-docs.ts`), never written: the canon of a foreign house. `expandRecipe` lays the two bags beneath the oracle in those two wikis alone, and stacked there each withholds its edition's `$:/` configuration so the docs never re-skin the house (`tw5LibraryStackStore`); read by its own slug (`recipe=tw5-docs`, `recipe=tw5-dev`), a library answers whole.
+* ''The floor carries the house tiddlers.'' The oracle read-face lays exactly the system-canon snapshots the table admits for the wiki, plus the wiki's own canon (`floorAdmits`, read by `floorBagsFor`); every other public house-canon snapshot rides as the floor carries it. A wiki that composes a live document for a bag keeps it at its own higher seat (`recipeFloorStack` reads the stack whole).
+* ''The docs lie on the floor, lowest of all.'' Each docs bag reads a vendored TW5 wiki folder whole through TW5's own loader (`scripts/build-tw5-docs.ts`), never written: the canon of a foreign house. The table places the two bags on the floor of those two wikis alone (`placedFloorOf`), beneath the house canon, and each withholds its edition's `$:/` configuration so the docs never re-skin the house (`shippedManualBag`). They mount no layer of their own, so every reader of the floor, a visit included, reads them with the canon; read by its own slug (`recipe=tw5-docs`, `recipe=tw5-dev`), a library answers whole.
 * ''A record names none of it.'' `structuralSlots` and `recipeRecordFields` keep the table's lines out of every `bag-stack`.
 
 Witnesses: `packages/lararium-mesh/tests/derive-wiki-recipe.test.ts` and `packages/lararium-browser/tests/browser-canon-floor.test.ts` run one vector (`packages/lararium-mesh/tests/canon-floor-vector.ts`) on two hosts; `packages/lararium-tw5/tests/wiki-compose-system-slug.test.ts` drives the compose doors.
@@ -360,6 +360,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Nf0ALz-24-AYp2jd1HCSR0FTQGO0AcIxELfAioPSWVA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gCwxFS30Spg4fItUdrUncX0C6O90fNYNEBgVSfHELeA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

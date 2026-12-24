@@ -42,11 +42,10 @@ const putIntent = (text: string) => ({ kind: "call" as const, verb: "call", args
 const files = (): string[] => (existsSync(box) ? readdirSync(box).filter((n) => n.endsWith(".json")) : []);
 
 describe("the outbox seats on the body's disk", () => {
-  it("LARES_OUTBOX, then the forge body's home, then the house root's run dir; a process naming none refuses outbox-unseated", () => {
-    expect(outboxDir({ LARES_OUTBOX: "/x/box", LARES_FORGE_HOME: "/home/forge", LAR_ROOT: "/lar" })).toBe("/x/box");
-    expect(outboxDir({ LARES_FORGE_HOME: "/home/forge", LAR_ROOT: "/lar" })).toBe("/home/forge/.lares/outbox");
-    expect(outboxDir({ LARES_FORGE_HOME: "/home/forge", LAR_ROOT: "/tmp/scratch" })).toBe("/tmp/scratch/run/outbox"); // a house inside the forge never sees the real writes
-    expect(outboxDir({ LAR_ROOT: "/lar" })).toBe("/lar/run/outbox");
+  it("LARES_OUTBOX, then the house root's run dir; a process naming none refuses outbox-unseated", () => {
+    expect(outboxDir({ LARES_OUTBOX: "/x/box", LAR_ROOT: "/lar" })).toBe("/x/box");
+    expect(outboxDir({ LAR_ROOT: "/tmp/scratch" })).toBe("/tmp/scratch/run/outbox"); // a house inside the forge never sees the real writes
+    expect(outboxDir({ LARES_FORGE_HOME: "/home/forge", LAR_ROOT: "/lar" }), "no home folder holds a letter").toBe("/lar/run/outbox");
     expect(outboxDir({ LARES_HOUSE: "/h" })).toBe("/h/run/outbox");
     expect(outboxDir({ LAR_ROOT: "relative", HOME: "/home/op" })).toBeNull();
     expect(() => enqueue(putIntent("a"), { hand: "cli", why: "w", dir: null })).toThrow(OutboxUnseated);

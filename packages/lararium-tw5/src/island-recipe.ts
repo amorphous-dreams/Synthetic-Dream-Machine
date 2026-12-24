@@ -222,16 +222,12 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
 }
 
 /**
- * THE LAYER A PLAIN SAVE LANDS IN. On the herm every face reads the working layer, so it takes the herm's own records alone
- * (`layerPointersOf`), and a face's words rest in that face's `personal` layer; where that layer does not stand, the answer names none, so a
- * write mints it first or refuses. Every other wiki saves where its composition writes.
+ * THE LAYER A PLAIN SAVE LANDS IN: where the composition writes, on the herm as on every wiki. A view laid read-only (a visit to another
+ * face) writes nowhere and still answers the layer its composition names (`named`): a read gates on that name, and a write meets the
+ * read-only layer's own refusal.
  */
-export function saveLayerOf(slug: string, composite: CompositeStore, named = ""): string {
-  const own = wikiSlotUri(slug, "personal"), write = composite.defaultWritableBagId() ?? "";
-  if (write !== "" && isHermWiki(slug)) return composite.hasBag(own) ? own : "";
-  // A view laid read-only (a visit to another face) writes nowhere and still answers the layer its composition names (`writeLayer`): a
-  // read gates on that name, and a write meets the read-only layer's own refusal.
-  return write || named;
+export function saveLayerOf(composite: CompositeStore, named = ""): string {
+  return composite.defaultWritableBagId() || named;
 }
 
 /**
@@ -244,7 +240,7 @@ export function saveLayerOf(slug: string, composite: CompositeStore, named = "")
 export function layerPointersOf(slug: string, laid: Pick<LaidComposition, "composite" | "writeLayer">): Record<string, string> {
   const { composite } = laid, working = wikiSlotUri(slug, "working");
   return {
-    "lar:///ha.ka.ba/lararium/config/current-wiki-bag":  saveLayerOf(slug, composite, laid.writeLayer),
+    "lar:///ha.ka.ba/lararium/config/current-wiki-bag":  saveLayerOf(composite, laid.writeLayer),
     "lar:///ha.ka.ba/lararium/config/current-wiki-herm": isHermWiki(slug) && composite.defaultWritableBagId() === working ? working : "",
   };
 }
@@ -283,7 +279,6 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
   // bags/{slug} canon rides below, published only by a residency MOVE
   // (wiki-layer-ontology#shore-law). A recipe without a working binding has no default
   // writable and seeds an empty write-layer pointer; the daemon attach mounts the slot.
-  // On the herm a plain title rests in the writing face's own `personal` layer (`saveLayerOf`).
   // Volatile (lives in the per-wiki temp), shadows no writable fallback. The bag-paths cascade reads
   // these to route by prefix to the wiki's OWN per-wiki live layers — the address tells
   // the truth (no global slot names).

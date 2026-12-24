@@ -13,9 +13,6 @@
  *   · the face's write layer (`writeSlot`): `working` where it holds a writer's seat in the wiki's working layer, `personal`
  *     where it holds none, none where no layer takes a write.
  *
- * The TW5 docs library (`tw5-docs`) composes apart from every recipe: its one layer, the packed tw5.com edition read-only, for
- * every face, on its first ask (`tw5-docs-library`).
- *
  * A wiki no recipe names, or one none of whose layers stands for the face, composes nothing: the door refuses
  * `wiki-unreached` by name. A WRITE mints the face's write layer where none stood (the meme door's own mint) and recomposes,
  * so a read never mints. The engine boots from the island's own core and the plugin set the vessel resolves for this wiki's recipe,
@@ -32,7 +29,7 @@ import {
   HERM_WIKI_SLUG,
   KAHUA_BAG,
   FLOOR_BAG,
-  canonFloorOf,
+  placedFloorOf,
   expandRecipe,
   recipeFloorStack,
   recipeFromRecord,
@@ -40,7 +37,6 @@ import {
   wikiSlotKindOf,
   type WikiRecipe,
   type WikiSlotKind,
-  isHermWiki,
 } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
@@ -50,7 +46,6 @@ import { floorHold, type FloorBag } from "@lararium/mesh/floor-bag";
 import { MemoryTiddlerStore } from "./memory-store.js";
 import { composeFaceEngine, enginePool, type FaceBoot, type FaceEngine, type FaceEngineSource } from "./face-engine.js";
 import type { RecipeReadyBinding } from "./island-recipe.js";
-import { isTw5Docs, isTw5DocsLibraryBag, tw5DocsStore, tw5LibraryBag, tw5LibraryRecipe, tw5LibraryStackStore } from "./tw5-docs-library.js";
 import { CATALOG_RECIPE, CATALOG_SLUG, catalogReadFace } from "./catalog-wiki.js";
 import { CATALOG_DOC_URI } from "@lararium/mesh/lar-uris";
 import { hearRunsWhileNamed, landWaves, openWaveChannel, type RunWiki } from "./wave-shore.js";
@@ -111,12 +106,6 @@ const CURRENT_WIKI_BAG = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
  */
 export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string, need: { readonly mint: boolean }): Promise<WikiEngineSource | null> {
   if (slug === DAEMON_WIKI_SLUG) return null;
-  // THE TW5 DOCS LIBRARIES: every face reaches each, on its one read-only layer, and no write layer ever stands (`tw5-docs-library`).
-  if (isTw5Docs(slug)) {
-    const bag = tw5LibraryBag(slug);
-    const recipe = tw5LibraryRecipe(slug);
-    return { boot: deps.boot(recipe), recipe, ready: [{ slot: bag, store: await tw5DocsStore(bag) }], gate: bag };
-  }
   // THE CATALOG: one read-only layer over the entries the face's catalog holds, live, and no write layer (`catalog-wiki`).
   if (slug === CATALOG_SLUG) {
     const store = (await deps.catalog?.()) ?? null;
@@ -131,16 +120,14 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
   // Every canon slot the floor answers for, in recipe order: a swap re-reads each off the island's new floor.
   const floorSlots: string[] = [];
   let reached = 0;
-  const houseLaw = new Set<string>(canonFloorOf(slug)), ownCanon = wikiCanonOf(recipe), composed = new Set<string>(expandRecipe(recipe));
+  const houseLaw = new Set<string>(placedFloorOf(slug)), ownCanon = wikiCanonOf(recipe), composed = new Set<string>(expandRecipe(recipe));
   // THE HOUSE FLOOR REACHES EVERY WIKI (the-floor, `recipeFloorStack`): the stack the wiki reads, the canon floor by place
   // unfolded above the oracle, so `lararium` lays under a wiki whose recipe composes no live `lararium` document.
   for (const slot of recipeFloorStack(recipe)) {
     const kind = wikiSlotKindOf(slug, slot);
     if (kind === "temp" || slot === KAHUA_BAG || slot === DAEMON_BAG_ID) continue;
-    // A TW5 docs bag the recipe stacks (the herm/hearth wiki's foreign floor) rides code, read-only, and counts as no reach.
-    if (isTw5DocsLibraryBag(slot)) { ready.push({ slot, store: await tw5LibraryStackStore(slot) }); continue; }
     if (kind !== null && INSTANCE.has(kind)) {
-      const store = await deps.slotStore(slug, kind, slot, { mint: need.mint && (kind === write || (kind === "personal" && isHermWiki(slug))) });
+      const store = await deps.slotStore(slug, kind, slot, { mint: need.mint && kind === write });
       if (store) { ready.push({ slot, store }); reached++; }
       continue;
     }
@@ -162,7 +149,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     if (floor) { await floor.openAll(); floorBags.push(floor); }
     if (handle) ready.push({ slot, handle });
     else if (live) ready.push({ slot, store: live });
-    // The house's law alone reaches no wiki: a slot the canon floor by place lays counts only as the wiki's own canon.
+    // The placed floor alone reaches no wiki: a slot the canon floor by place lays counts only as the wiki's own canon.
     if ((handle || live || floor) && (!houseLaw.has(slot) || slot === ownCanon)) reached++;
   }
   if (reached === 0) return null;
@@ -238,7 +225,7 @@ export function wikiEngines(
   return {
     of: async (slug, need) => {
       let engine = await pool.of(slug);
-      if (engine !== null && opts.seatOf && !isTw5Docs(slug) && slug !== CATALOG_SLUG) {
+      if (engine !== null && opts.seatOf && slug !== CATALOG_SLUG) {
         const seat = await opts.seatOf(slug);
         if (seat !== engine.seat) { await pool.drop(slug); engine = await pool.of(slug); }
       }

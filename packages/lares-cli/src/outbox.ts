@@ -36,8 +36,8 @@
  * content it holds, so a write that landed before its answer went missing pours as nothing). A door still silent stops the pour and keeps everything. A write the house refuses (a base it moved
  * past, a conflict, any refusal by name) keeps its entry, marked HELD with the refusal, for a hand to read and burn or re-send.
  *
- * WHERE IT RESTS: `LARES_OUTBOX`, else the forge body's home (`LARES_FORGE_HOME/.lares/outbox`, for the forge's own root alone), else the house root's run
- * dir (`LAR_ROOT/run/outbox`, `LARES_HOUSE/run/outbox`). No generic home fallback: a process naming none of them refuses
+ * WHERE IT RESTS: `LARES_OUTBOX`, else the house root's run dir (`LAR_ROOT/run/outbox`,
+ * `LARES_HOUSE/run/outbox`); the forge's `/lar/run/outbox` binds a tray of its own on the host's disk. No generic home fallback: a process naming none of them refuses
  * `outbox-unseated` by name rather than writing somewhere nobody pours.
  */
 import { createHash, randomUUID } from "node:crypto";
@@ -100,21 +100,15 @@ export const POURING_ENV = "LARES_OUTBOX_POURING";
 
 export class OutboxUnseated extends Error {
   constructor() {
-    super("outbox-unseated: the door answers nothing and this process names no outbox (LARES_OUTBOX, LARES_FORGE_HOME, LAR_ROOT or LARES_HOUSE), so the write could not rest; nothing landed and nothing queued");
+    super("outbox-unseated: the door answers nothing and this process names no outbox (LARES_OUTBOX, LAR_ROOT or LARES_HOUSE), so the write could not rest; nothing landed and nothing queued");
     this.name = "OutboxUnseated";
   }
 }
-
-/** The root the forge's container binds its house at (docker-compose.surface.yml). */
-const FORGE_ROOT = "/lar";
 
 /** The outbox's directory for this process, or null where it names no seat. */
 export function outboxDir(env: NodeJS.ProcessEnv = process.env): string | null {
   const word = (name: string): string => (env[name] ?? "").trim();
   if (word("LARES_OUTBOX").startsWith("/")) return word("LARES_OUTBOX");
-  // A house raised inside the forge names a root of its own, so its writes and the real ones never share an outbox.
-  const root = word("LAR_ROOT").replace(/\/+$/, "");
-  if (word("LARES_FORGE_HOME").startsWith("/") && (root === "" || root === FORGE_ROOT)) return join(word("LARES_FORGE_HOME"), ".lares", "outbox");
   for (const name of ["LAR_ROOT", "LARES_HOUSE"]) if (word(name).startsWith("/")) return join(word(name), "run", "outbox");
   return null;
 }

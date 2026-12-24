@@ -197,19 +197,18 @@ export function libraryLine(frame) {
   ].join(" · ");
 }
 
-/** The shim's argv for the TW5 docs library's read: its status, which composes it where the vessel answers it. */
-export const docsArgv = () => ["wiki", "status", "title=lar://tw5-docs/", "json=true"];
+/** The shim's argv for the TW5 docs' read: one page of them, asked of the herm, whose stack carries them on every vessel. */
+export const docsArgv = () => ["get", "title=herm:lar:///#backlinks%20Operator", "aperture=measure", "json=true"];
 
 /**
- * The TW5 docs library's line, read off the vessel's own answer: where `wiki status title=lar://tw5-docs/` answers, the library
- * (the vendored tw5.com edition every face reads read-only, `tw5-docs-library`) with the read that opens a page and the one
- * that lists the operator vocabulary; where it refuses or stays silent,
- * `Library: tw5-docs unread (<cause>)`, so the wake never names a library the vessel does not answer.
+ * The TW5 docs' line, read off the vessel's own answer: where the herm answers a page of them, the read that opens a page and the
+ * one that lists the operator vocabulary; where it refuses or stays silent, `Library: the TiddlyWiki docs unread (<cause>)`, so
+ * the wake never names a library the vessel does not answer.
  */
 export function docsLines(result) {
   const { fault } = filterAnswer(result);
-  if (fault) return `Library: tw5-docs unread (${fault})`;
-  return "Library: tw5-docs (TiddlyWiki docs, read-only) · read a page: get(title=\"lar://tw5-docs/#backlinks%20Operator\") · the operators: get(title=\"lar://tw5-docs/\", filter=\"[tag[Filter Operators]]\")";
+  if (fault) return `Library: the TiddlyWiki docs unread (${fault})`;
+  return "Library: the TiddlyWiki docs, read-only, in the herm · read a page: get(title=\"herm:lar:///#backlinks%20Operator\") · the operators: get(title=\"herm:lar:///\", filter=\"[tag[Filter Operators]]\")";
 }
 
 /** The read a wake owes when the hearth did not answer inside its budget: the arm takes it by hand, never reading the hearth dark. */

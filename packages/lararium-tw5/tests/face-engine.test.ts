@@ -29,9 +29,10 @@ import { createRequire } from "node:module";
 import { daemonFaceCanonBag, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
-import { floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
+import { floorBagOfTiddlers, floorHold, floorReadFace } from "@lararium/mesh/floor-bag";
 import { LARARIUM_BAG } from "@lararium/mesh/wiki-recipe";
 import { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, faceEngines, type FaceEngineSource } from "../src/face-engine.js";
+import { TW5_DOCS_BAG, shippedManualBag } from "../src/tw5-docs-library.js";
 import { NoWorkingLayerRefusal } from "@lararium/mesh/composite-store";
 import { makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiFilterReactor, makeWikiRenderReactor } from "../src/tiddler-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
@@ -313,6 +314,24 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     const anonymous = { listVisible: async () => [], get: async () => null, put: async () => {}, tombstone: async () => {}, remove: async () => {}, subscribe: () => () => {} };
     await expect(composeCrossFaceView({ boot, recipe, ready: [{ slot: LIB, store: anonymous as never }] }, guard)).rejects.toMatchObject({ reason: "cross-face-view-unidentified" });
     expect(booted, "nothing boots over a refused binding").toBe(0);
+  }, 60_000);
+
+  test("E7b RED: a visit to the herm reads the floor whole, canon and manual, off a hold that swaps; a store under the manual's name still refuses", async () => {
+    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
+    const { h1, personal } = visited(repo);
+    const boot: FaceEngineSource["boot"] = async (seedFor) => bootTestWiki({ seed: await seedFor([]) });
+    const recipe = { wikiSlug: "herm" }, guard = { privateDocs: new Set([personal.documentId]) };
+    const working = { slot: wikiSlotUri("herm", "working"), handle: h1.working };
+    const law = "lar:///ha.ka.ba/lares/api/pono/lar-uri", manual = await shippedManualBag(TW5_DOCS_BAG);
+    const hold = floorHold([floorBagOfTiddlers("lararium", { [law]: { tiddler: { title: law, text: "the address law" } } }), manual]);
+    const view = await composeCrossFaceView({ boot, recipe, ready: [working], floorBags: hold }, guard);
+    downs.push(() => view.close());
+    expect((await view.composite.get(law))?.tiddler["text"]).toBe("the address law");
+    expect((await view.composite.get("backlinks Operator"))?.tiddler["caption"]).toBe("backlinks");
+    expect(manual.titles().filter((title) => title.startsWith("$:/")), "the edition's own configuration stays home").toEqual([]);
+    const posing = floorReadFace({ bags: [manual] });
+    await expect(composeCrossFaceView({ boot, recipe, ready: [working, { slot: TW5_DOCS_BAG, store: posing }] }, guard)).rejects.toMatchObject({ reason: "cross-face-view-unidentified" });
+    await expect(composeCrossFaceView({ boot, recipe, ready: [{ slot: TW5_DOCS_BAG, handle: personal }] }, guard)).rejects.toMatchObject({ reason: "cross-face-private" });
   }, 60_000);
 
   test("E8 RED: no layer of the view takes a write, temp included, and a store it hands out refuses a put", async () => {

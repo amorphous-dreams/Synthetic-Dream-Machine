@@ -330,11 +330,9 @@ export function expandRecipe(r: WikiRecipe): readonly SlotUri[] {
     // oracle = the universal floor (engine + grammar + bag-oracle, and the house-canon bags its
     // read-face lays by index CID). The LIVE lararium document never stands as the floor — it rides its own
     // wiki's stack as that wiki's canon. Which bags the read-face lays follows THE CANON FLOOR BY PLACE
-    // (`canonFloorOf`, `floorBagsFor`).
+    // (`placedFloorOf`, `floorBagsFor`): `lararium` under every wiki; TiddlyWiki5's own docs beneath it under the herm and the
+    // hearth wiki alone.
     FLOOR_BAG,
-    // TiddlyWiki5's own native docs, the canon of a foreign house, lowest of all: every house layer shadows them, and the
-    // herm/hearth wiki alone stacks them (`foreignDocsOf`).
-    ...foreignDocsOf(slug),
   ])];
 }
 
@@ -364,7 +362,7 @@ export const TW5_DEV_BAG:  SlotUri = bagUri(TW5_DEV_SLUG) as SlotUri;
  *                and beneath it TiddlyWiki5's native docs (`tw5-docs`, `tw5-dev`), read-only, never written.
  *
  * No other wiki stacks the TW5 docs by default; a hand that wants them names them on its own recipe
- * (`lares wiki add-bag`). The oracle read-face lays exactly the house-canon bags this table admits (`floorAdmits`, read by
+ * (`lares wiki add-bag`). The oracle read-face lays exactly the bags this table admits (`floorAdmits`, read by
  * `floorBagsFor` in `floor-manifest.ts`); a recipe record never names these tiddlers (`structuralSlots`).
  */
 export const CANON_FLOOR: {
@@ -387,26 +385,31 @@ export function canonFloorOf(slug: string): readonly SlotUri[] {
   return floorEntryOf(slug).canon;
 }
 
-/** The foreign docs bags `slug`'s recipe stacks beneath every house layer (TiddlyWiki5's native docs), top first. */
+/** The foreign docs bags `slug`'s floor stacks beneath its canon (TiddlyWiki5's native docs), top first. */
 export function foreignDocsOf(slug: string): readonly SlotUri[] {
   return floorEntryOf(slug).foreign;
 }
 
-/** Whether `slug`'s floor lays the house-canon bag `bag`: the table's tiddler alone. */
+/** Every bag the table places on `slug`'s floor, top first: the house canon, then the foreign docs. Read-only and public, all of it. */
+export function placedFloorOf(slug: string): readonly SlotUri[] {
+  return [...canonFloorOf(slug), ...foreignDocsOf(slug)];
+}
+
+/** Whether `slug`'s floor lays the placed bag `bag`: the table's tiddler alone. */
 export function floorAdmits(slug: string, bag: string): boolean {
-  return canonFloorOf(slug).includes(bag);
+  return placedFloorOf(slug).includes(bag);
 }
 
 /**
- * THE STACK AS THE WIKI READS IT, top first: `expandRecipe` with the oracle floor unfolded into the house-canon bags its
- * read-face lays for this wiki (`canonFloorOf`; a bag the stack already composes live keeps its higher seat), so one list shows
+ * THE STACK AS THE WIKI READS IT, top first: `expandRecipe` with the oracle floor unfolded into the bags its
+ * read-face lays for this wiki (`placedFloorOf`; a bag the stack already composes live keeps its higher seat), so one list shows
  * every canon a wiki stacks. Both vessels derive it from this one table; a plain wiki reads `lararium`, and the
  * herm/hearth wiki reads `lararium`, then TiddlyWiki5's native docs beneath it.
  */
 export function recipeFloorStack(r: WikiRecipe): readonly SlotUri[] {
   const laid = expandRecipe(r);
   const live = new Set(laid);
-  return laid.flatMap((slot) => (slot === FLOOR_BAG ? [...canonFloorOf(r.wikiSlug).filter((bag) => !live.has(bag)), FLOOR_BAG] : [slot]));
+  return laid.flatMap((slot) => (slot === FLOOR_BAG ? [...placedFloorOf(r.wikiSlug).filter((bag) => !live.has(bag)), FLOOR_BAG] : [slot]));
 }
 
 /**
@@ -599,8 +602,7 @@ export function parsePluginOfferings(raw: unknown): string[] {
 export function recipeRecordFields(
   r: WikiRecipe,
 ): { label: string; "bag-stack": string; "writable-bag": string; "plugin-offerings"?: string; "floor-plugins"?: string } {
-  // The instance slots and the foreign docs the table places never ride a record: the table derives them on every read.
-  const instance = new Set<SlotUri>([...WIKI_SLOT_KINDS.map((k) => wikiSlotUri(r.wikiSlug, k)), ...foreignDocsOf(r.wikiSlug)]);
+  const instance = new Set<SlotUri>(WIKI_SLOT_KINDS.map((k) => wikiSlotUri(r.wikiSlug, k)));
   const stack = [...expandRecipe(r)].reverse().filter((uri) => !instance.has(uri));
   return {
     label: r.wikiSlug,
