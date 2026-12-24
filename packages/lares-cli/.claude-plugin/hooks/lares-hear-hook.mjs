@@ -11,7 +11,7 @@
  *   UserPromptSubmit  the same hearing, for the gap between turns.
  *   Stop              a pending count alone (`systemMessage`), the tideline unmoved; it never blocks the stop.
  *
- * A seat the house refuses answers its reason, and each of the three says so (`deafLine`).
+ * A seat the house refuses answers its reason, and each of the three says so (`unpouredLine`).
  *
  * A familiar's own session (no summons, a title that names its stream) hears the same way. Any other body no summons names hears nothing; an arm (its input names `agent_id`) hears the stream its
  * start recorded (lar:///iris.arm.wakes), and nothing where none stands. The hook spawns nothing and reads no house: no seat standing,
@@ -37,7 +37,7 @@ function seatAsk(at, ask) {
 export const unseatedLine = (at) => `Iris: no seat stands above this body for ${at.title} (\`lares mcp aho\` holds the ewer); nothing heard.`;
 
 /** The line a body hears where its seat stands and the house gives it no hearing. */
-export const deafLine = (at, why) => `Iris: deaf on ${at.title}: ${why}. Words may rest there unheard; a turn that opens without this line hears.`;
+export const unpouredLine = (at, why) => `Iris: the ewer pours nothing on ${at.title}: ${why}. Words may rest there unheard; a turn that opens without this line hears.`;
 
 /** An arm's brief off its own transcript: the first user message, inside the transcript's head. */
 function armBriefOf(input) {
@@ -57,9 +57,9 @@ export async function hear(input, env, argv, ask = seatAsk) {
   // THE CALL'S OWN WORDS: a line this very call landed in the stream reads as this body's own ah, never heard back.
   const answer = await ask(at, { event, said: event === "PostToolUse" ? saidOf(input) : "" });
   if (event !== "Stop" && answer === null) return contextAnswer(host, event, unseatedLine(at));
-  const deaf = answer?.deaf ? deafLine(at, answer.deaf) : null;
+  const unpoured = answer?.unpoured ? unpouredLine(at, answer.unpoured) : null;
   const words = event === "Stop" ? (answer !== null && answer.pending > 0 ? pendingLine(at, answer.pending) : null) : answer.block;
-  const said = [words, deaf].filter((w) => w !== null).join("\n");
+  const said = [words, unpoured].filter((w) => w !== null).join("\n");
   return said === "" ? null : (event === "Stop" ? noticeAnswer(host, said) : contextAnswer(host, event, said));
 }
 

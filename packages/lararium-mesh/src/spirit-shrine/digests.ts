@@ -27,9 +27,8 @@ export function residueOf(keys: string | readonly string[], titles: readonly str
   const res = all.flatMap((key) => [
     new RegExp(`^${escapeRe(`${MEMORY_PREFIX}${COMPACTION_WORD}/${key}-`)}[0-9a-f]{12}$`),
     new RegExp(`^${escapeRe(`${MEMORY_PREFIX}spirit/${key}-return-`)}[0-9a-f]{12}$`),
-    // THE SPIRIT'S OWN TALK AND TRAIL: its stream entries (the instance form `<key>-00001-<hash>`), its ear-seen cursor, its lane stubs.
+    // THE SPIRIT'S OWN TALK AND TRAIL: its stream entries (the instance form `<key>-00001-<hash>`), its lane stubs.
     new RegExp(`^${escapeRe(`${MEMORY_PREFIX}stream/${key}-`)}[0-9]+-.+$`),
-    new RegExp(`^${escapeRe(`${MEMORY_PREFIX}state/ear-seen-${key}`)}$`),
     new RegExp(`^${escapeRe(`${MEMORY_PREFIX}lanes/${key}/`)}.+$`),
   ]);
   return [...new Set(titles.filter((t) => res.some((re) => re.test(t))))];

@@ -248,7 +248,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     expect(floor.draftUrl && floor.personalUrl).toBeTruthy();
     const { bind, composed, stand, hear } = island({ floorKey: "stands", catalogs: true });
     // Each layer the lift mints raises a membership act of its own; this test leaves those unheard, so the lift's own word carries it.
-    const deaf = vi.spyOn(KeyhiveProvider.prototype, "onMembership").mockReturnValue(() => {});
+    const unheard = vi.spyOn(KeyhiveProvider.prototype, "onMembership").mockReturnValue(() => {});
     composed();   // custody and the seat stand; the lift still waits on the working layer's attach
     const { pool, cap, grants } = vesselOver("meadow", bind, hear);
     expect((await cap.ensureActive("meadow", "read")).ok).toBe(true);
@@ -263,7 +263,7 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     const { personalUrl, draftUrl, workingUrl } = await bind("meadow", false);
     expect(grants.at(-1)).toMatchObject({ personalUrl, draftUrl, workingUrl });
     expect(grants, "one island stood throughout").toHaveLength(1);
-    deaf.mockRestore();
+    unheard.mockRestore();
     await pool.disposeAll();
   });
 

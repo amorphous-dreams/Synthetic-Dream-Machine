@@ -304,7 +304,7 @@ export async function ahoMain(argv: readonly string[] | null): Promise<number> {
   // The resolver loads at the first spawn, after the seat already reads its client.
   const child = argv ?? (async () => (await import("./mcp-aho-child.js")).resolveAhoChild());
   // THE EWER STANDS BESIDE THE SEAT (`mcp-ewer.ts`): a summoned body's one standing connection to its house; the frames never wait
-  // on it, and its pour beside each answer reads the same tideline the hearing hook asks (lar:///ha.ka.ba/memory/rulings/the-ear-marks-a-tideline).
+  // on it, and its pour beside each answer reads the same tideline the hearing hook asks (lar:///ha.ka.ba/memory/rulings/the-ewer-marks-a-tideline).
   let standing: Awaited<ReturnType<typeof import("./mcp-ewer.js").standSeatEwer>> = null;
   const ewer = import("./mcp-ewer.js").then((m) => m.standSeatEwer()).then((e) => (standing = e), () => null);
   // A host shell names no house root; the surface env file does, so the outbox, the shelf and a dark read find the house's disk.

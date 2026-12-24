@@ -46,7 +46,7 @@ describe("lares watch holds its calls in a loop", () => {
     ]);
     const textArgs: ParsedArgs = { ...args, flags: { json: false } };
     expect(await watchLine(textArgs, plan({ filter: "[tag[memory]]", fields: "note,stream,about" }), asker)).toBe(0);
-    expect(out).toEqual(["<<~ heard title=`lar://forge/message.one.arrives` from=`forge` about=`work/forge` note=`hello`>>", "<<~ ear band=`changed` total=`2`>>", "<<~ ear band=`ended`>>"]);
+    expect(out).toEqual(["<<~ heard title=`lar://forge/message.one.arrives` from=`forge` about=`work/forge` note=`hello`>>", "<<~ watch band=`changed` total=`2`>>", "<<~ watch band=`ended`>>"]);
   });
   test("prints the wiki's multiline arrival render unchanged", async () => {
     const out: string[] = [];
@@ -54,7 +54,7 @@ describe("lares watch holds its calls in a loop", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const asker = scripted([answer({ band: "changed", id: "w1", rendered: ["first\nsecond"] }), answer({ band: "ended", id: "w1" })]);
     expect(await watchLine({ ...args, flags: { json: false } }, plan({ filter: "[tag[memory]]", render: "" }), asker)).toBe(0);
-    expect(out).toEqual(["first\nsecond", "<<~ ear band=`ended`>>"]);
+    expect(out).toEqual(["first\nsecond", "<<~ watch band=`ended`>>"]);
   });
   test("RED: watch reads as a call head beside get, put, delete and rename", () => {
     expect(isCallWord("watch")).toBe(true);
