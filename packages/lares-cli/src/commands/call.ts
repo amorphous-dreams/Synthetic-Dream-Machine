@@ -222,8 +222,9 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
     const once = stdinOnce(sources);
     // A PUT OR MSG RESTS BEFORE IT IS SENT (outbox.ts): a call its caller ends while the house restarts leaves its word behind.
     const rested = await restFirst(given, once);
-    // THE KAIROS (outbox.ts): a call reaching the door pours what rests in the outbox first, oldest first.
-    await pourOutbox();
+    // THE KAIROS (outbox.ts): a call reaching the door pours what rests in the outbox first, oldest first. A `get` stands in no
+    // such line: a write the house holds long would hold every read behind it, so the read answers now and names what still waits.
+    if (head === null) await pourOutbox(); else await nameWhatRests();
     // A HOUSE THAT STANDS DOWN ANSWERS A `get` FROM ITS PROJECTION: no daemon holds the socket, so the bare file path (or the
     // await naming the command to run once the house stands) answers in the vessel's place (`house-down-get.ts`). The parser
     // lifts `json=true` off the line into a flag, so the line hands it back here: a caller that asked the envelope parses one.
@@ -333,6 +334,13 @@ async function sendRested(given: ParsedArgs, sources: CallSources, rested: Reste
 function stdinOnce(sources: CallSources): CallSources {
   let read: Promise<Buffer> | null = null;
   return { ...sources, stdin: () => (read ??= sources.stdin()) };
+}
+
+/** Name on stderr the writes that wait to pour, so a read says what it may not show yet; nothing waiting says nothing. */
+async function nameWhatRests(): Promise<void> {
+  const { listOutbox } = await import("../outbox.js");
+  const waiting = listOutbox().filter((entry) => entry.held === undefined).length;
+  if (waiting > 0) console.error(`outbox: ${waiting} write(s) still wait for the house; this read may not show them yet`);
 }
 
 /** Pour the outbox before a call; its line rides stderr, so a call's own stdout stays its answer. */
