@@ -148,7 +148,7 @@ export interface VesselResidency {
   residency: BagStowage;
   /** Wire the activation cap + daemon binding + alert delivery once the pool + daemon stand.
    *  Returns the activation-on-reference cap the vessel's verb plane reads. */
-  wireToPool(args: WireToPoolArgs): WikiActivationCap;
+  wireToPool(args: WireToPoolArgs): WikiActivationCap & { readonly hats: HatIslands };
 }
 
 /**
