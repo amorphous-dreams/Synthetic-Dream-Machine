@@ -264,6 +264,24 @@ describe("the fold reads backwards: an address for each record, and a call as it
     expect(readQualifiedLar(`lar://@/${STREAM}`)).toEqual({ ok: false, refusal: "who-malformed" });
   });
 
+  test("a face stands as a realm and `daemon` names its own wiki there, by pet name or by key-id", () => {
+    const book = islandBookOf({ labels: {} }), keys: Record<string, string> = { "140ae733af31": "mara", "35c8c83c5ecf": "engineer" };
+    const ctx = { book, faces: { mara: "default" }, visits: { self: 0, lit: { engineer: 1 }, dark: ["steward"], keyed: (k: string) => keys[k] ?? null } };
+    const fold = (title: string) => foldAddressParams({ title }, book, ctx);
+    const visited = fold(`engineer:lar:///${STREAM}`);
+    expect(visited).toMatchObject({ params: { title: HOSTLESS, target: "h1" }, visit: "engineer" });
+    for (const asked of ["lar://engineer@daemon/", "engineer:lar://daemon/", "lar://35c8c83c5ecf@daemon/"]) expect(fold(`${asked}${STREAM}`), asked).toEqual(visited);
+    for (const asked of ["lar://daemon/", "lar://mara@daemon/", "mara:lar://daemon/", "lar://140ae733af31@daemon/"]) expect(fold(`${asked}${STREAM}`).params, asked).toEqual({ title: HOSTLESS, recipe: "default" });
+    expect(fold(`lar://steward@daemon/${STREAM}`).refusal?.reason).toBe("face-not-open");
+    expect(fold(`lar://stranger@daemon/${STREAM}`).refusal?.reason).toBe("address-who-unknown");
+    // A face no pet name reaches answers under its key-id, and that address reads back to the same record.
+    const bare = { book, faces: { mara: "default" }, visits: { self: 0, lit: { "35c8c83c5ecf": 1 }, dark: [] } };
+    expect(addressOf(HOSTLESS, "default", bare, "35c8c83c5ecf")).toBe(`lar://35c8c83c5ecf@daemon/${STREAM}`);
+    expect(foldAddressParams({ title: `lar://35c8c83c5ecf@daemon/${STREAM}` }, book, bare)).toMatchObject({ params: { title: HOSTLESS, target: "h1" }, visit: "35c8c83c5ecf" });
+    // A realm that wears no face binds no `daemon`.
+    expect(fold(`kahu:lar://daemon/${STREAM}`).refusal?.reason).toBe("address-out-of-reach");
+  });
+
   test("a who belongs in an ask: whatever seat a call names, the printed address names the realm, carries no who@, and reads the same record", () => {
     const house = { book, faces: { "mara-face": "default" }, visits: { self: 0, lit: { "ilo-face": 1 }, dark: [] } };
     for (const [asked, printed] of [[`lar://ilo-face@default/${STREAM}`, `ilo-face:${HOSTLESS}`], [`lar://mara-face@default/${STREAM}`, HOSTLESS], [`lar://mara-face@forge/${STREAM}`, `forge:${HOSTLESS}`]] as const) {
