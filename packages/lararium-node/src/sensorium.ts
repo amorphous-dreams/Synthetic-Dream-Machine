@@ -834,6 +834,22 @@ export interface ScanPage {
 }
 
 /**
+ * What a content store holds, counted where it rests (`content_io.py::census`): the wake's read.
+ *
+ * `total` counts every drawer; `inWing` counts the asked wing's, null where no wing rode in. `storedModel`
+ * names the embedder the first stamped drawer carries (null over an unstamped or empty store) and
+ * `runningModel` the one the holder's config would embed under. `recent` carries the wing's last drawers.
+ */
+export interface StoreCensus {
+  readonly total: number;
+  readonly wing: string | null;
+  readonly inWing: number | null;
+  readonly storedModel: string | null;
+  readonly runningModel: string | null;
+  readonly recent: ReadonlyArray<{ readonly cid: string; readonly document: string; readonly wing?: unknown; readonly room?: unknown }>;
+}
+
+/**
  * The status/taxonomy read: distinct wings/rooms/halls + an entity frequency map, over a census.
  *
  * `total` counts what the STORE holds; `scanned` counts what the aggregation WALKED, and `partial`
@@ -865,6 +881,8 @@ export interface ContentPalace {
   scan(opts?: { offset?: number; limit?: number }): Promise<ScanPage>;
   /** The status/taxonomy read — distinct wings/rooms/halls + entity frequencies + drawer total. */
   taxonomy(opts?: { limit?: number }): Promise<Taxonomy>;
+  /** Count the store and one wing, and name the stored embedder beside the running one. Lands nothing. */
+  census(opts?: { wing?: string; recent?: number }): Promise<StoreCensus>;
   /** Release this reference; the holder process dies when the last reference closes. */
   close(): Promise<void>;
 }
@@ -925,7 +943,49 @@ export function makeContentPalace(dir: string, opts: ContentPalaceOptions = {}):
       };
     },
 
+    async census(opts2 = {}): Promise<StoreCensus> {
+      const r = (await p.send("census", { ...(opts2.wing ? { wing: opts2.wing } : {}), recent: opts2.recent ?? 0 })) as Record<string, unknown> | null;
+      const text = (v: unknown): string | null => (typeof v === "string" && v.length > 0 ? v : null);
+      return {
+        total: typeof r?.["total"] === "number" ? r["total"] : 0,
+        wing: text(r?.["wing"]),
+        inWing: typeof r?.["in_wing"] === "number" ? r["in_wing"] : null,
+        storedModel: text(r?.["stored_model"]),
+        runningModel: text(r?.["running_model"]),
+        recent: Array.isArray(r?.["recent"]) ? (r["recent"] as StoreCensus["recent"]) : [],
+      };
+    },
+
     close: p.close,
+  };
+}
+
+/**
+ * The drawer list the `recall` verb answers with no query, read off one content store.
+ *
+ * A NAMED WING reads through the store's census: the whole store's count (`total`), that wing's count
+ * (`inWing`) and its last `limit` drawers, and the stored embedder beside the running one. The wing rides
+ * into the store's own where-read, so a wing whose drawers rest past the first page still answers. No wing
+ * named reads the first `limit` drawers of the store.
+ */
+export async function listContentDrawers(content: ContentPalace, a: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const limit = typeof a["limit"] === "number" ? a["limit"] : 50;
+  const wing = typeof a["wing"] === "string" && a["wing"].length > 0 ? a["wing"] : undefined;
+  if (wing === undefined) {
+    const page = await content.scan({ limit });
+    return {
+      imagines: page.records.map((r) => ({ imago_id: r.cid, content: r.document ?? "", wing: r.metadata?.["wing"], room: r.metadata?.["room"] })),
+      total: page.total,
+    };
+  }
+  const census = await content.census({ wing, recent: limit });
+  return {
+    imagines: census.recent.map((r) => ({ imago_id: r.cid, content: r.document, wing: r.wing, room: r.room })),
+    total: census.total,
+    wing,
+    inWing: census.inWing ?? 0,
+    storedModel: census.storedModel,
+    runningModel: census.runningModel,
   };
 }
 
