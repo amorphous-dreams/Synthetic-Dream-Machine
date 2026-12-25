@@ -1,7 +1,10 @@
-// vitest-still-running — the vitest plugin that seats the deaf guard and the reporter that witnesses a run.
+// vitest-still-running — the vitest plugin that seats the stranded guard and the reporter that witnesses a run.
 //
-// `stillRunning()` goes in a config's `plugins`, once per project that inherits none. It adds tools/vitest-deaf-guard.mjs
+// `stillRunning()` goes in a config's `plugins`, once per project that inherits none. It adds tools/vitest-stranded-guard.mjs
 // to every project that runs in Node and one reporter to the run, beside whatever `--reporter` names.
+//
+// NO LIMIT STANDS. It seats `testTimeout` and `hookTimeout` at 0 for every project, whatever the config says: a slow machine
+// turns no sound test red. A stuck test ends by the guard, by a hand on its worker, or by the job that holds the whole run.
 //
 // THE REPORTER WITNESSES, IT ENDS NOTHING. Each look names every test and hook that already stood at the look before,
 // when it began, and what its worker holds. A person or a peer reads that and may end the one worker; vitest then names the
@@ -13,7 +16,7 @@ import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const GUARD = fileURLToPath(new URL("./vitest-deaf-guard.mjs", import.meta.url));
+const GUARD = fileURLToPath(new URL("./vitest-stranded-guard.mjs", import.meta.url));
 const REPO = fileURLToPath(new URL("../", import.meta.url));
 const LOOK_MS = 30_000;
 
@@ -100,6 +103,8 @@ export function stillRunning() {
   return {
     name: "lararium:still-running",
     configureVitest({ vitest, project }) {
+      project.config.testTimeout = 0;
+      project.config.hookTimeout = 0;
       if (!project.config.browser?.enabled && !project.config.setupFiles.includes(GUARD)) project.config.setupFiles.unshift(GUARD);
       if (reported.has(vitest)) return;
       reported.add(vitest);

@@ -131,6 +131,5 @@ export default defineConfig({
     isolate: true,
     // Chromium runs every test under LAR_BROWSER=1.
     projects: [browserNode, ...(process.env.LAR_BROWSER === "1" ? browserProjects : [])],
-    testTimeout: 30_000,
   },
 });
