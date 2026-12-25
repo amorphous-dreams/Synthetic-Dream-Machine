@@ -48,6 +48,7 @@ import {
   wikiBagUri,
   wikiSlotUri,
   expandRecipe,
+  wikiSlotKindOf,
   type SlotUri,
 } from "@lararium/mesh/wiki-recipe";
 import { isWardBoundWiki } from "@lararium/mesh/promote";
@@ -67,6 +68,7 @@ import { GENESIS_FLOOR_TIDDLER, resolveFloor, floorBagsFor, floorCanonReader } f
 import { followFloorMount, type FloorMountSwap } from "@lararium/mesh/floor-pin";
 import { floorHold, type FloorBag, type FloorHold } from "@lararium/mesh/floor-bag";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
+import { tiddlerText } from "@lararium/mesh/base-doc";
 import { islandSecretHome } from "@lararium/mesh/secret-home";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
 import { type Repo, type DocHandle, type AutomergeUrl } from "@lararium/mesh/automerge";
@@ -76,7 +78,7 @@ import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
 import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { IslandKernel } from "./island-kernel.js";
 import { waitForSlotDocument } from "./slot-wait.js";
-import { layIslandComposition, layerPointersOf, mountIslandShore, seedDrained, type LaidComposition, type RecipeReadyBinding } from "./island-recipe.js";
+import { layIslandComposition, layerPointersOf, mountIslandShore, seedDrained, type RecipeReadyBinding } from "./island-recipe.js";
 import { readIslandSeed } from "./island-seed.js";
 import { floorWithManual } from "./tw5-docs-library.js";
 import { openIslandStory } from "./island-story.js";
@@ -380,17 +382,19 @@ export function runSovereignKernel(
     // The catalog names each vessel's document pointers; the oracle supplies seed entries.
     // Structural instance slots arrive as typed grants.
     const slug = msg.recipe.wikiSlug;
+    // The grants this wiki woke on, and every one that widened it since (`standAgain`).
+    let grants = msg.grants;
     const slotUrl = async (slot: SlotUri): Promise<string | null> => {
-      if (resolved) return slot === FLOOR_BAG ? msg.grants.islandUrl : resolved[slot] ?? null;
-      if (slot === wikiSlotUri(slug, "draft"))    return msg.grants.draftUrl    ?? null;
-      if (slot === wikiSlotUri(slug, "working"))  return msg.grants.workingUrl  ?? null;
-      if (slot === wikiSlotUri(slug, "personal")) return msg.grants.personalUrl ?? null;
+      if (resolved) return slot === FLOOR_BAG ? grants.islandUrl : resolved[slot] ?? null;
+      if (slot === wikiSlotUri(slug, "draft"))    return grants.draftUrl    ?? null;
+      if (slot === wikiSlotUri(slug, "working"))  return grants.workingUrl  ?? null;
+      if (slot === wikiSlotUri(slug, "personal")) return grants.personalUrl ?? null;
       // A canon that follows the face (`canonBag`) mounts from its own grant; the wiki's own bag then rides as vessel state.
-      if (msg.recipe.canonBag !== undefined && slot === msg.recipe.canonBag) return msg.grants.canonUrl ?? null;
-      if (slot === wikiBagUri(slug))              return msg.grants.wikiUrl ?? null;
-      if (slot === FLOOR_BAG)                 return msg.grants.islandUrl;
+      if (msg.recipe.canonBag !== undefined && slot === msg.recipe.canonBag) return grants.canonUrl ?? null;
+      if (slot === wikiBagUri(slug))              return grants.wikiUrl ?? null;
+      if (slot === FLOOR_BAG)                 return grants.islandUrl;
       // `bags/kahua` answers from the grant the face proof filled, never from a catalog entry (`kahua-layer`).
-      return librarySlotUrl(slot, msg.grants, catalog ? (s) => libraryDocUrl(catalog, s) : null);
+      return librarySlotUrl(slot, grants, catalog ? (s) => libraryDocUrl(catalog, s) : null);
     };
 
     // THE ANSWER STORE, the daemon island's alone (`grants.answers`): held in memory as its own store, never laid into the
@@ -414,27 +418,34 @@ export function runSovereignKernel(
     }
 
     const slots = expandRecipe(msg.recipe);
-    const ready: RecipeReadyBinding[] = [];
-    // WHERE THIS ISLAND HOLDS THE KEYS (`daemonAuth`), THE FACE'S CANON MOUNTS AFTER EA. It rests sealed under the face, and its values open only through this island's own
+    // WHERE THIS ISLAND HOLDS THE KEYS (`daemonAuth`), THE FACE'S CANON WAITS FOR EA. It rests sealed under the face, and its values open only through this island's own
     // document-store door, which stands with the island's holder at `onEa`: a restart that waited on it here, before ea,
-    // would wait on itself (the vessel's load refuses `holder-locked` until the door answers). So it mounts once ea lands,
-    // the way the daemon's working slot lifts onto the face's document after the seat stands. An unworn hat's own island holds no
-    // key: that door stands open in another, so its canon mounts with its other layers and its first answer reads whole.
-    const holdsKeys = msg.daemonAuth !== undefined;
-    let deferredCanon: { readonly slot: SlotUri; readonly url: string } | null = null;
-
-    for (const slot of slots) {
-      if (slot === wikiSlotUri(slug, "temp")) continue;
-      if (slot === FLOOR_BAG) { ready.push({ slot, handle: laraiumHandle }); continue; }
-      const docUrl = await slotUrl(slot);
-      if (!docUrl) continue;   // ungranted/unregistered slot — in-memory or absent
-      if (holdsKeys && msg.recipe.canonBag !== undefined && slot === msg.recipe.canonBag) { deferredCanon = { slot, url: docUrl }; continue; }
-      const handle = await _resolveSlot(_repo, docUrl, slot, msg.wikiUri);
-      if (!handle) return;     // fault already posted
-      _handles.set(slot, handle);
-      ready.push({ slot, handle });
-      tick();                  // one slot resolved — real progress evidence
-    }
+    // would wait on itself (the vessel's load refuses `holder-locked` until the door answers). So the procedure runs again once ea
+    // lands. An unworn hat's own island holds no key: that door stands open in another, so its canon arrives with its other
+    // layers and its first answer reads whole.
+    let keysOpen = msg.daemonAuth === undefined;
+    let booted = false;
+    /** Open each document the recipe names that no layer holds yet; null where one never came (its fault already posted). */
+    const arrive = async (): Promise<RecipeReadyBinding[] | null> => {
+      const composite = _composite!, arrived: RecipeReadyBinding[] = [];
+      for (const slot of slots) {
+        if (slot === wikiSlotUri(slug, "temp") || composite.hasBag(slot)) continue;
+        if (slot === FLOOR_BAG) { arrived.push({ slot, handle: laraiumHandle }); continue; }
+        // A standing wiki's libraries follow its live recipe record (`recipe-watch`), through this same procedure.
+        if (booted && slot !== msg.recipe.canonBag && wikiSlotKindOf(slug, slot) === null) continue;
+        const docUrl = await slotUrl(slot);
+        if (!docUrl) continue;   // ungranted/unregistered slot — in-memory or absent
+        if (!keysOpen && slot === msg.recipe.canonBag) continue;
+        const handle = await _resolveSlot(_repo!, docUrl, slot, msg.wikiUri);
+        if (!handle || _composite !== composite) return null;
+        arrived.push({ slot, handle });
+        tick();                  // one slot resolved — real progress evidence
+      }
+      return arrived;
+    };
+    const ready = await arrive();
+    if (!ready) return;          // fault already posted
+    for (const bound of ready) if ("handle" in bound) _handles.set(bound.slot, bound.handle);
     tick("slot-ready");
 
     // ── Resolve the TW5 engine + plugin tiddlers ──────────────────────────────
@@ -596,10 +607,35 @@ export function runSovereignKernel(
       // Each slot's store writes a worn face's change through the island Repo's seated actor door.
       ...(wearOf(_repo).wear ? { wear: wearOf(_repo).wear! } : {}),
     });
+    // EVERY LATER LAYER TAKES THE SAME PROCEDURE (lar:///ha.ka.ba/memory/rulings/a-wiki-starts-in-one-procedure): `laid.stand` walks
+    // the recipe again and lays what stands unlaid, so nothing a layer carries hangs on when it came. The pointers then name the
+    // layer that takes the saves now.
+    const standLayers: NonNullable<IslandContext["standLayers"]> = async (arrived, over) => {
+      const { composite, tempStore } = laid;
+      for (const bound of arrived) if ("handle" in bound && !composite.hasBag(bound.slot)) _handles.set(bound.slot, bound.handle);
+      for (const store of await laid.stand(arrived, over)) (store as LarTiddlerStore & { markSyncComplete?: () => void }).markSyncComplete?.();
+      for (const [title, text] of Object.entries(layerPointersOf(slug, laid))) {
+        const named = tiddlerText(await tempStore?.get(title) ?? null);
+        if (named !== null && named !== text) await tempStore!.put({ tiddler: { title, text } }, { kind: "canon-hydrate", receipt: "layers-stand" });
+      }
+    };
+    /** The grants widened, or the keys opened: run the start's procedure again over what now answers. */
+    const standAgain: NonNullable<IslandContext["standAgain"]> = async (widened = {}) => {
+      grants = { ...grants, ...widened };
+      const arrived = await arrive();
+      if (arrived) await standLayers(arrived);
+      for (const kind of ["draft", "personal", "working"] as const)
+        if (widened[`${kind}Url`] && !laid.composite.hasBag(wikiSlotUri(slug, kind))) throw new Error(`the ${kind} layer never arrived`);
+      // The catalog comes last, so whatever stands again over it reads every layer in place.
+      if (widened.faceCatalogUrl && _ctx) {
+        _ctx.faceCatalogUrl = widened.faceCatalogUrl;
+        for (const fn of [..._faceCatalogHears]) await fn();
+      }
+    };
     // THE COMPOSED CONTEXT stands here, before the engine boots: every document and grant the composition laid, no engine. The
     // behavior starts on it what reads no engine (the daemon's keyhive and its face's seat), and the signals it answers over this
     // context alone, held since before the manifest, reach it now; every other one keeps waiting for the whole context.
-    _composed = { wikiUri: msg.wikiUri, composite: _composite!, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), ...(floorFollow ? { floorFollow } : {}), ...(floorSwapped ? { floorSwapped } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, ...(msg.grants.placeDaemonUrl ? { placeDaemonUrl: msg.grants.placeDaemonUrl } : {}), kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, faceCatalogWatch: (fn: () => Promise<void>) => { _faceCatalogHears.add(fn); return () => { _faceCatalogHears.delete(fn); }; }, floorUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(msg.hearth ? { hearth: msg.hearth } : {}), ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
+    _composed = { wikiUri: msg.wikiUri, composite: _composite!, standLayers, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), ...(floorFollow ? { floorFollow } : {}), ...(floorSwapped ? { floorSwapped } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, ...(msg.grants.placeDaemonUrl ? { placeDaemonUrl: msg.grants.placeDaemonUrl } : {}), kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, faceCatalogWatch: (fn: () => Promise<void>) => { _faceCatalogHears.add(fn); return () => { _faceCatalogHears.delete(fn); }; }, floorUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(msg.hearth ? { hearth: msg.hearth } : {}), ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
     const composedCtx = _composed;
     behavior.onComposed?.(composedCtx);
     if (behavior.onComposedSignal) {
@@ -668,7 +704,7 @@ export function runSovereignKernel(
               // The CID plane the kernel already pulls engine/plugin bytes from, lifted to
               // behaviors: a residency handler resolves a carrier body a verb rode by reference.
               // THE WHOLE CONTEXT FILLS THE COMPOSED ONE IN (one object): a memory a behavior keyed on the composed context reads again here.
-              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string, fields?: Readonly<Record<string, unknown>>) => _adaptor?.saveBagOf(title, fields) ?? null, deleteBagOf: (title: string) => _adaptor?.deleteBagOf(title) ?? null, landingIdle: () => _adaptor?.landingIdle() ?? Promise.resolve(), joinLayers: (gained: Parameters<NonNullable<IslandContext["joinLayers"]>>[0]) => _joinLayers(msg, laid, gained), ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
+              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string, fields?: Readonly<Record<string, unknown>>) => _adaptor?.saveBagOf(title, fields) ?? null, deleteBagOf: (title: string) => _adaptor?.deleteBagOf(title) ?? null, landingIdle: () => _adaptor?.landingIdle() ?? Promise.resolve(), standAgain, ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
               // Read-side skinny-handle rehydration: answer TW5's own `lazyLoad` event (fired when
               // `getTiddlerText` meets a bodyless `_is_skinny` tiddler) by pulling the body from the corpus
               // CAS through the SAME resolveByCid shore the kernel already rides for engine/plugin blobs. The
@@ -715,52 +751,14 @@ export function runSovereignKernel(
     _ctx.eaSent = new Promise<void>((resolve) => { eaSent = resolve; });
     await behavior.onEa(_ctx);
 
+    booted = true;
     tick("ea");
     handler.sendEa(msg.wikiUri);
     eaSent();
-    if (deferredCanon) void _mountDeferredCanon(msg, laid, deferredCanon.slot, deferredCanon.url);
-  }
-
-  /**
-   * Mount the face's canon once ea stands (see `deferredCanon`): resolve its document, then splice its layer in just above the
-   * nearest layer the recipe lays beneath it. A canon that never arrives, or an island torn down meanwhile, mounts nothing and
-   * says so; the daemon wiki stands on its other layers.
-   */
-  async function _mountDeferredCanon(msg: IslandMsg_Manifest, laid: LaidComposition, slot: SlotUri, docUrl: string): Promise<void> {
-    await _layIn(msg, laid, slot, docUrl);
-  }
-
-  /** Lay one document's layer into the standing composition at its recipe's place; null where it never arrived or stands already. */
-  async function _layIn(msg: IslandMsg_Manifest, laid: LaidComposition, slot: SlotUri, docUrl: string): Promise<LarTiddlerStore | null> {
-    const composite = _composite;
-    const repo = _repo;
-    if (!composite || !repo) return null;
-    const handle = await _resolveSlot(repo, docUrl, slot, msg.wikiUri);
-    if (_composite !== composite || !handle || composite.hasBag(slot)) return null;
-    // The layer's visible delta lands as one wave: a title a higher record already covers moves nothing.
-    const joined = laid.join(slot, handle);
-    _handles.set(slot, handle);
-    const store = await joined;
-    (store as LarTiddlerStore & { markSyncComplete?: () => void }).markSyncComplete?.();
-    return store;
-  }
-
-  /** The slot layers a standing wiki gained: each joins, and the write layer's pointer names the one that takes its saves. */
-  async function _joinLayers(msg: IslandMsg_Manifest, laid: LaidComposition, gained: Parameters<NonNullable<IslandContext["joinLayers"]>>[0]): Promise<void> {
-    const slug = msg.recipe.wikiSlug;
-    for (const kind of ["draft", "personal", "working"] as const) {
-      const docUrl = gained[`${kind}Url`], slot = wikiSlotUri(slug, kind);
-      if (docUrl === undefined || laid.composite.hasBag(slot)) continue;
-      const store = await _layIn(msg, laid, slot, docUrl);
-      if (store === null) throw new Error(`the ${kind} layer never arrived`);
-      (laid.stores as Array<(typeof laid.stores)[number]>).push({ slot, store });
-    }
-    for (const [title, text] of Object.entries(layerPointersOf(slug, laid)))
-      await laid.tempStore?.put({ tiddler: { title, text } }, { kind: "canon-hydrate", receipt: "layers-join" });
-    // The catalog joins last, so whatever stands again over it reads every layer in place.
-    if (gained.faceCatalogUrl && _ctx) {
-      _ctx.faceCatalogUrl = gained.faceCatalogUrl;
-      for (const fn of [..._faceCatalogHears]) await fn();
+    // ea stands, and with it this island's own document-store door: what waited for the keys lays now.
+    if (!keysOpen && msg.recipe.canonBag !== undefined) {
+      keysOpen = true;
+      void standAgain().catch((err: unknown) => console.warn(`[sovereign-kernel] ${slug}: the face's canon stands unlaid: ${err instanceof Error ? err.message : String(err)}`));
     }
   }
 

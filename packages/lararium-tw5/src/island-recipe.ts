@@ -133,11 +133,9 @@ export interface LaidComposition {
   readonly recipe: WikiRecipe;
   readonly stores: ReadonlyArray<{ slot: SlotUri; store: LarTiddlerStore }>;
   readonly tempStore: MemoryTiddlerStore | null;
-  /**
-   * Lay one more document's layer into the standing composition at its recipe's place, through the same door every first layer took,
-   * so a layer that joins late wears the overlay, the adoption and the canon merge its slot asks for. Resolves once its wave landed.
-   */
-  readonly join: (slot: SlotUri, handle: DocHandle<LarDoc>) => Promise<LarTiddlerStore>;
+  /** Lay what `arrived` binds and no layer holds yet, each at its place in the recipe (`over`, where the live
+   *  record moved past the one this wiki woke on); answers the stores it laid. Running it again changes nothing. */
+  readonly stand: (arrived: readonly RecipeReadyBinding[], over?: WikiRecipe) => Promise<readonly LarTiddlerStore[]>;
   /** The slot the wiki's unrouted saves land in, "" where the composer handed no binding for it. */
   readonly writeLayer: string;
   /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
@@ -153,8 +151,6 @@ export interface LaidComposition {
  */
 export function layIslandComposition(input: LayIslandCompositionInput): LaidComposition {
   const { composite, recipe, ready, floorBags, writeSlot, readOnly } = input;
-  const boundBySlot    = new Map(ready.map((r) => [r.slot, r]));
-  const slots          = expandRecipe(recipe);
   const slug           = recipe.wikiSlug;
   const tempSlot       = wikiSlotUri(slug, "temp");
   const flagsOf = (slot: SlotUri): { writable: boolean; defaultWritable: boolean } =>
@@ -178,8 +174,8 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
   const overlaysFloor = (slot: SlotUri): boolean =>
     floored && slot.startsWith(bagUri("")) && slot !== FLOOR_BAG && slot !== KAHUA_BAG;
 
-  /** THE ONE DOOR A LAYER TAKES, at the first laying and at a later join (`at` its place in the stack; absent, on top). */
-  function lay(slot: SlotUri, bound: RecipeReadyBinding, at?: number): { readonly store: LarTiddlerStore; readonly landed: Promise<void> } {
+  /** Lay one slot's store with everything it carries: its overlay, its adoption, its meeting with canon, at its place `at`. */
+  function lay(slot: SlotUri, bound: RecipeReadyBinding, at: number): { readonly store: LarTiddlerStore; readonly landed: Promise<void> } {
     // THE KAHUA SLOT READS THE FOLD: any member of the face writes any tiddler into the stage doc, so the layer serves the
     // verified standing items alone, through the one seam (`kahuaLayerStore`), and never the doc's titles.
     const base: LarTiddlerStore = "store" in bound ? bound.store
@@ -228,38 +224,50 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
     return { store, landed: composite.addLayer({ bagId: slot, store: laid(store, slot), ...flagsOf(slot) }, at) };
   }
 
-  // Bottom-up addLayer order. Slot at index slots.length-1 (oracle, the floor) lands first.
+  /**
+   * THE ONE PROCEDURE THAT STANDS A WIKI'S LAYERS (lar:///ha.ka.ba/memory/rulings/a-wiki-starts-in-one-procedure): walk the recipe
+   * bottom-up and lay every slot `arrived` binds that stands unlaid. The first run lays the whole stack before the engine boots;
+   * a lit face, a widened grant and an opened key run it again. A run that binds nothing new changes nothing.
+   */
   let tempStore: MemoryTiddlerStore | null = null;
-  for (let i = slots.length - 1; i >= 0; i--) {
-    const slot = slots[i]!;
-    if (slot === tempSlot) {
-      tempStore = new MemoryTiddlerStore();
-      composite.addLayer({ bagId: slot, store: laid(tempStore, slot), ...flagsOf(slot) });
-      stores.push({ slot, store: tempStore });
-      continue;
+  const stand = (arrived: readonly RecipeReadyBinding[], over: WikiRecipe = recipe): Promise<readonly LarTiddlerStore[]> => {
+    const slots = expandRecipe(over);
+    const bound = new Map(arrived.map((r) => [r.slot, r]));
+    const landed: Promise<void>[] = [];
+    const fresh: LarTiddlerStore[] = [];
+    for (let i = slots.length - 1; i >= 0; i--) {
+      const slot = slots[i]!;
+      if (composite.hasBag(slot)) continue;
+      const at = recipeLayerIndex(composite, over, slot);
+      if (slot === tempSlot) {
+        tempStore = new MemoryTiddlerStore();
+        landed.push(composite.addLayer({ bagId: slot, store: laid(tempStore, slot), ...flagsOf(slot) }, at));
+        stores.push({ slot, store: tempStore });
+        standArriving(tempStore, hold);
+        continue;
+      }
+      const binding = bound.get(slot);
+      if (!binding) continue; // no document answers this slot yet
+      const layer = lay(slot, binding, at);
+      landed.push(layer.landed);
+      stores.push({ slot, store: layer.store });
+      fresh.push(layer.store);
     }
-    const bound = boundBySlot.get(slot);
-    if (!bound) continue; // CRDT slot not provided — skip (cold or unmapped)
-    const { store } = lay(slot, bound);
-    stores.push({ slot, store });
-  }
-
-  if (tempStore) standArriving(tempStore, hold);
-
-  // THE SLOTS THE COMPOSER SKIPPED STAND UNREAD. A slot of the recipe the composer handed no binding for (a bag this face does
-  // not reach, a library the island does not hold, the kahua stage and daemon document a sibling's engine leaves out) may hold
-  // any title, and another face's composition of the same recipe reads it: a delete above it raises a kāpae, never a plain
-  // retract (recipe-layer-model#/the-delete). An instance slot with no binding holds no record yet, and temp lives here alone.
-  composite.markUnreached(slots, slots.filter((slot) => slot !== tempSlot && !boundBySlot.has(slot) && wikiSlotKindOf(slug, slot) === null));
-
-  // A face that holds no writer's seat in the working layer routes its saves to its own `personal` slot, where that slot stands.
-  const writeLayer = boundBySlot.has(defaultWritableSlot(slug, writeSlot)) ? defaultWritableSlot(slug, writeSlot) : "";
-  const join = async (slot: SlotUri, handle: DocHandle<LarDoc>): Promise<LarTiddlerStore> => {
-    const { store, landed } = lay(slot, { slot, handle }, recipeLayerIndex(composite, recipe, slot));
-    await landed;
-    return store;
+    // THE SLOTS THE COMPOSER SKIPPED STAND UNREAD. A slot of the recipe the composer handed no binding for (a bag this face does
+    // not reach, a library the island does not hold, the kahua stage and daemon document a sibling's engine leaves out) may hold
+    // any title, and another face's composition of the same recipe reads it: a delete above it raises a kāpae, never a plain
+    // retract (recipe-layer-model#/the-delete). An instance slot with no binding holds no record yet, and temp lives here alone.
+    composite.markUnreached(slots, slots.filter((slot) => slot !== tempSlot && !composite.hasBag(slot) && wikiSlotKindOf(slug, slot) === null));
+    return Promise.all(landed).then(() => fresh);
   };
-  return { composite, recipe, stores, tempStore, join, writeLayer, ...(input.hearth ? { hearth: input.hearth } : {}) };
+  void stand(ready);
+
+  return {
+    composite, recipe, stores, tempStore, stand,
+    // A face that holds no writer's seat in the working layer routes its saves to its own `personal` slot, where that slot stands.
+    get writeLayer() { const slot = defaultWritableSlot(slug, writeSlot); return stores.some((s) => s.slot === slot) ? slot : ""; },
+    ...(input.hearth ? { hearth: input.hearth } : {}),
+  };
 }
 
 /**

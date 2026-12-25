@@ -745,7 +745,7 @@ export class VesselIslandPoolCore {
     for (const id of hatDocsOf(gained)) this._hatDocs.get(wikiId)?.add(id);
     if (this._mainRepo) openGrantedDocuments(this._mainRepo, gained as IslandGrants);
     const urls = Object.fromEntries(GAINABLE.flatMap((slot) => (gained[slot] ? [[slot, gained[slot]]] : [])));
-    try { await this._parked({ key: wikiId, verb: "the layers' join", reads: false, title: null }, (requestId) => slot.worker.post({ type: "wiki:layers-join", requestId, gained: urls })); }
+    try { await this._parked({ key: wikiId, verb: "the layers' join", reads: false, title: null }, (requestId) => slot.worker.post({ type: "wiki:stand-again", requestId, gained: urls })); }
     catch (err) {
       console.warn(`[vessel-pool] ${wikiId}: its island took no new layer (${err instanceof Error ? err.message : String(err)}), so the wiki mounts again`);
       return false;

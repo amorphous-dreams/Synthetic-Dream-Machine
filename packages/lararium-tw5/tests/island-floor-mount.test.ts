@@ -61,7 +61,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
     expect(floorRecords[title]?.tiddler.text).toBe("floor carrier");
   });
 
-  test.each(["laid with the wiki", "joined to a standing wiki"])("an edit saved in the herm's layer, %s, meets the floor that rewrites its page: both stand, and it leaves once canon carries it", async (road) => {
+  test.each(["laid as the wiki wakes", "laid once the wiki stands"])("an edit saved in the herm's layer, %s, meets the floor that rewrites its page: both stand, and it leaves once canon carries it", async (road) => {
     const repo = new Repo({ network: [] });
     try {
       const at = (text: string) => ({ [title]: { tiddler: { title, text } } });
@@ -70,12 +70,18 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       // A later cut of the bag opens an older page through the CAS, as a mounted floor does.
       const later = (records: Record<string, LarTiddlerRecord>) => ({ ...floorBagOfTiddlers("lararium", records), openCid: first.openCid });
       const composite = new CompositeStore(), slot = wikiSlotUri("herm", "working");
-      const handle = repo.create(emptyLarDoc()) as never, late = road.startsWith("joined");
+      const handle = repo.create(emptyLarDoc()) as never, late = road.endsWith("stands");
       const laid = layIslandComposition({
         composite, recipe: { wikiSlug: "herm" }, floorBags: hold,
         ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, ...(late ? [] : [{ slot, handle }])],
       });
-      if (late) await laid.join(slot, handle);
+      if (late) expect(await laid.stand([{ slot, handle }])).toHaveLength(1);
+      // The start runs again and changes nothing: no layer moves, no document takes a change, no listener hears one.
+      const heads = (): unknown => (handle as { heads(): unknown }).heads(), before = heads(), layers = [...composite.layerIds], heard: unknown[] = [];
+      const stop = composite.subscribe((change) => { heard.push(change); });
+      expect(await laid.stand([{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot, handle }])).toEqual([]);
+      stop();
+      expect([[...composite.layerIds], heads(), heard]).toEqual([layers, before, []]);
       const layer = composite.storeForBag(slot)!;
       await composite.put({ tiddler: { title, text: page, caption: "mine" } }, { kind: "tw-local", instanceId: "floor-mount-test" });
       // The save itself names the canon version it began from, by the id the floor's index gives it.

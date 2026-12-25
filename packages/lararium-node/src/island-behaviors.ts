@@ -343,10 +343,10 @@ export function mountDiskProjection(
   });
   const stop = projector.start(ctx.tw5);
   // A LAYER THAT JOINS THE STANDING WIKI reaches its mirror as one laid at the mount does.
-  const joinLayers = ctx.joinLayers;
-  if (joinLayers) ctx.joinLayers = async (gained) => {
+  const standAgain = ctx.standAgain;
+  if (standAgain) ctx.standAgain = async (widened) => {
     const absent = mirrors.map(({ bagId }) => bagId).filter((bagId) => ctx.composite.storeForBag(bagId) === null);
-    await joinLayers(gained);
+    await standAgain(widened);
     for (const bagId of absent) surfaceUnseen(bagId);
     projector.hearBags();
   };

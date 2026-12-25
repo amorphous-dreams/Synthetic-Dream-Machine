@@ -446,6 +446,6 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(await ask("wiki-filter", { recipe: "workshop", filter })).toMatchObject({ titles: [title] });
     expect(await ask("wiki-filter", { recipe: "lararium", filter })).toMatchObject({ titles: [title] });
     for (const recipe of ["herm", "blank"]) expect(await ask("wiki-filter", { recipe, filter })).toMatchObject({ titles: [] });
-    expect(await ask("wiki-act", { wiki: "workshop", verb: "layers-join", args: {} }), "no door names the vessel's own act").toMatch(/no handler for "layers-join"/);
+    expect(await ask("wiki-act", { wiki: "workshop", verb: "stand-again", args: {} }), "no door names the vessel's own act").toMatch(/no handler for "stand-again"/);
   });
 });
