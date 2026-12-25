@@ -75,7 +75,7 @@ describe("a faceless place stands", () => {
 
     for (const v of ["circle-add", "circle-remove", "circle-list"]) {
       expect(seen, `${v} must stand so its refusal can speak`).toContain(v);
-      await expect(registry.get(v)!({}, {} as never)).rejects.toThrow(/waking floor|found hearth=true/i);
+      await expect(registry.get(v)!({}, { invocation: { requestId: "r1", action: v, args: {} } } as never)).rejects.toThrow(/waking floor|found hearth=true/i);
     }
   });
 

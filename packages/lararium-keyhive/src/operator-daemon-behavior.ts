@@ -3317,12 +3317,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // answers a read while they light. Each stands in `lighting` until its light ends, and the vessel hears every face's
       // settled word by name (`composed`), lit or refused: it adopted the face lit before the island opened, and no ask of
       // its own stands behind a manifest light.
-      // WHAT EACH SIBLING RESTED CROSSES TO THE WORN HIVE AS THE ISLAND ANSWERS: the sibling's cap events rest in custody under
+      // WHAT EACH SIBLING RESTED CROSSES TO THE WORN HIVE ONCE THE ISLAND SENT ITS EA (`ctx.eaSent`): the sibling's cap events rest in custody under
       // its own face, and the worn hive keeps every event it ingests, so the store names the ones still owed and only those
       // cross. The island's ea waits on none of it; the worn face's answers do (`wornHeard`), so a revocation the sibling
       // landed stands in the worn hive before it answers its first ask. The lights queue behind the crossing.
       unmet.clear(); unheard.clear();
       crossing = (async () => {
+        await ctx.eaSent;
         for (const face of daemonAuth.joinedFaces ?? []) {
           const key = bareKey(face.atom.key), who = typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12);
           try {

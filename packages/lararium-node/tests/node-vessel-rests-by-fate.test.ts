@@ -65,8 +65,10 @@ describe("the node's standing vessel holds its Repo on the composed rest", () =>
     await withLarRoot(root, () => vessel!.daemon.workerEa);
 
     const prefix = await working;
-    const id = Object.keys((vessel.repo as unknown as { handles: Record<string, unknown> }).handles).find((d) => d.startsWith(prefix!));
-    expect(id, "the vessel's Repo holds the document the map names").toBeTruthy();
+    // The daemon island alone opens this document, so its full id reads off the replica's own directories: `<two>/<the rest>`.
+    const replica = join(storageDir, "replica", prefix.slice(0, 2));
+    const id = readdirSync(replica).map((rest) => prefix.slice(0, 2) + rest).find((d) => d.startsWith(prefix));
+    expect(id, "the replica holds the document the map names").toBeTruthy();
     const handle = await vessel.repo.find<{ probe?: string }>(`automerge:${id}` as never);
     handle.change((d) => { d.probe = PROBE; });
     await vessel.repo.flush();
