@@ -240,7 +240,9 @@ export async function resolveRecipePluginCids(
     (checked.ok ? sound : voided).push(cid);
   }
   if (voided.length > 0) inputs.onPromotedVoided?.(recipe.wikiSlug, voided);
-  const wanted = recipe.floorPlugins ?? [];
+  // EVERY ENGINE OF A WIKI MOUNTS THE SAME FLOOR SET: the selection itself adds the plugins every wiki takes (`unnamedFloorPlugins`),
+  // so a caller that hands a bare `{ wikiSlug }` (each vessel's daemon island) and a record that names its own list both carry them.
+  const wanted = [...new Set([...unnamedFloorPlugins(recipe.wikiSlug), ...(recipe.floorPlugins ?? [])])];
   const chosen = mounted.optional.filter((b) => wanted.includes(b.id));
   const missingFloorPlugins = wanted.filter((id) => !chosen.some((b) => b.id === id));
   // A floor plugin the recipe names and no floor offers leaves whatever it runs silent, so every engine of the wiki names it.

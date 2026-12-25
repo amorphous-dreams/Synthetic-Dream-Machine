@@ -13,6 +13,7 @@ import { ENGINE_CORE_ID, type LarBlobEntry } from "../src/base-doc.js";
 import { LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "../src/lar-uris.js";
 import { bootSetPluginCids } from "../src/cas.js";
 import { resolveRecipePluginCids, type FloorMountReading } from "../src/surface-recipe.js";
+import { SHELF_FLOOR_PLUGINS, unnamedFloorPlugins } from "../src/wiki-recipe.js";
 import { FLOOR_PIN_KIND, vesselMountFloorCid, writeFloorPin } from "../src/floor-pin.js";
 import { GENESIS_FLOOR_TIDDLER } from "../src/floor-manifest.js";
 import { storedLarRecord } from "../src/stored-record.js";
@@ -145,11 +146,34 @@ test("a recipe selects a marked floor plugin by title", async () => {
   expect(bare.ok && bare.pluginCids).not.toContain(EXTRA.sha256);
   expect(chosen.ok && chosen.pluginCids).toContain(EXTRA.sha256);
   const missing = await resolveRecipePluginCids({ wikiSlug: "user", floorPlugins: ["$:/missing"] }, input);
-  expect(missing.ok && missing.missingFloorPlugins).toEqual(["$:/missing"]);
+  expect(missing.ok && missing.missingFloorPlugins).toContain("$:/missing");
   const newerBlob = blob(EXTRA.id, "extra-2", "recipe-plugin");
   const newer = await signFloorOffering({ seed: new Uint8Array(32).fill(7), blobs: [GRAMMAR, HOUSE, BASE, newerBlob].map((b) => ({ id: b.id, sha256: b.sha256, provenance, ...(b.id === EXTRA.id ? { kind: "recipe-plugin" as const } : {}) })) });
   const next = manifest(newer.cid);
   const upgraded = await resolveRecipePluginCids({ wikiSlug: "user", floorPlugins: [EXTRA.id] }, { ...input, floorCid: next.cid, readBytes: store(next, newer, { cid: newerBlob.sha256, bytes: newerBlob.bytes }) });
   expect(upgraded.ok && upgraded.pluginCids).toContain(newerBlob.sha256);
   expect(upgraded.ok && upgraded.pluginCids).not.toContain(EXTRA.sha256);
+});
+
+test("every wiki's engine mounts the shelf plugins its floor offers: a bare recipe, the daemon's, the herm's and one whose record names its own list", async () => {
+  const shelf = SHELF_FLOOR_PLUGINS.map((id, i) => blob(id, `shelf-${i}`, "recipe-plugin"));
+  const offering = await signFloorOffering({ seed: new Uint8Array(32).fill(7), blobs: [
+    ...[GRAMMAR, HOUSE, BASE].map((b) => ({ id: b.id, sha256: b.sha256, provenance })),
+    ...[...shelf, EXTRA].map((b) => ({ id: b.id, sha256: b.sha256, provenance, kind: "recipe-plugin" as const })),
+  ] });
+  const m = manifest(offering.cid);
+  const input = { islandBlobs: island, lookup: () => undefined, readBytes: store(m, offering, ...shelf.map((b) => ({ cid: b.sha256, bytes: b.bytes }))), floorCid: m.cid };
+  expect(SHELF_FLOOR_PLUGINS).toHaveLength(6);
+  for (const slug of ["herm", "daemon", "user", "forge"]) expect(unnamedFloorPlugins(slug), slug).toEqual(expect.arrayContaining([...SHELF_FLOOR_PLUGINS]));
+  // The page stands on the herm, and each vessel's daemon island resolves a bare `{ wikiSlug }`: neither names a floor plugin.
+  for (const recipe of [{ wikiSlug: "herm" }, { wikiSlug: "daemon" }, { wikiSlug: "user" }, { wikiSlug: "user", floorPlugins: [EXTRA.id] }]) {
+    const got = await resolveRecipePluginCids(recipe, input);
+    if (!got.ok) throw new Error(got.error);
+    for (const b of shelf) expect(got.pluginCids, `${recipe.wikiSlug} mounts ${b.id}`).toContain(b.sha256);
+    expect(got.missingFloorPlugins).toEqual([]);
+    // The house's own plugins keep their rank ahead of the shelf.
+    expect(got.pluginCids.indexOf(HOUSE.sha256)).toBeLessThan(got.pluginCids.indexOf(shelf[0]!.sha256));
+  }
+  const named = await resolveRecipePluginCids({ wikiSlug: "user", floorPlugins: [EXTRA.id] }, input);
+  expect(named.ok && named.pluginCids).toContain(EXTRA.sha256);
 });
