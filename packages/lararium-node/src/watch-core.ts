@@ -34,10 +34,11 @@
 import { watch as fsWatch, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync, type FSWatcher, type WatchListener } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { isAbsolute, join, sep } from "node:path";
+import { isAbsolute, join, resolve, sep } from "node:path";
 import { FACE_PLANES, facePlaneOf, facePlaneSiteDir, POOL_EXCLUDE_OPEN, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, TEMP_LAYER_DIR, houseExcludeLines, houseIgnored, siteFileToTitle, withExcludeBlock } from "./bag-paths.js";
 import { ensurePoolTree, poolTreeLine } from "./pool-tree.js";
 import type { PourReading } from "./ingest-scan.js";
+import { settledHeadsAt, settledTrailers, type SettledMark } from "./settled-mark.js";
 import { yieldToHost } from "@lararium/mesh/host-task";
 
 // ── the drain seat ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -216,22 +217,47 @@ export const runGit: GitRun = (args, cwd) => {
 const poolHistoryStands = (pool: string): boolean => existsSync(join(pool, ".git"));
 const standingPlanes = (pool: string): string[] => WATCHED_PLANES.filter((p) => existsSync(join(pool, p)));
 
+/** The marks whose bag rests under `root`. */
+const settledUnder = (root: string, settled: readonly SettledMark[]): SettledMark[] => {
+  const under = resolve(root);
+  return settled.filter((m) => { const at = resolve(m.root); return at === under || at.startsWith(under + sep); });
+};
+
+/** The commit's message arguments: the subject, and one line per bag under `root` whose files the close settled. */
+function closeMessage(subject: string, root: string, settled: readonly SettledMark[]): string[] {
+  const lines = settledTrailers(settledUnder(root, settled));
+  return lines === "" ? ["-m", subject] : ["-m", subject, "-m", lines];
+}
+
+/**
+ * NOTHING MOVED ON DISK, AND NO COMMIT VOUCHES YET: a bag whose files already say its document closes under one commit that moves no
+ * file and names it, so the next start skips it. Once a commit vouches for the bag, a close that moved nothing commits nothing.
+ */
+function nameUnmoved(subject: string, dir: string, paths: readonly string[], settled: readonly SettledMark[], git: GitRun): SeamReading {
+  const unnamed = settledUnder(dir, settled).filter((m) => settledHeadsAt(dir, m, git) === null);
+  const tracked = paths.filter((p) => git(["ls-files", "--", p], dir).stdout !== "");
+  if (unnamed.length === 0 || tracked.length === 0) return { committed: false, why: "nothing-moved" };
+  const done = git(["commit", "-q", "--allow-empty", ...closeMessage(subject, dir, unnamed), "--", ...tracked], dir);
+  if (done.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(done.stderr || done.stdout) };
+  return { committed: true, sha: git(["rev-parse", "HEAD"], dir).stdout.trim() };
+}
+
 /**
  * THE COMMIT SEAM: the pool's git history takes the watched planes as they stand, under `lar:///pool.closes.the-sitting/<close>`.
  * Nothing staged commits nothing; a pool with no history (`lares surface init` founds it) commits nothing, by name. The pool's
  * own hooks run: a seam never passes `--no-verify`.
  */
-export async function poolCommitSeam(pool: string, close: SittingClose, git: GitRun = runGit): Promise<SeamReading> {
+export async function poolCommitSeam(pool: string, close: SittingClose, git: GitRun = runGit, settled: readonly SettledMark[] = []): Promise<SeamReading> {
   if (!poolHistoryStands(pool)) return { committed: false, why: "no-pool-history" };
   const planes = standingPlanes(pool);
   if (planes.length === 0) return { committed: false, why: "nothing-moved" };
   const added = git(["add", "-A", "--", ...planes], pool);
   if (added.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(added.stderr) };
-  if (git(["diff", "--cached", "--quiet", "--", ...planes], pool).code === 0) return { committed: false, why: "nothing-moved" };
   const subject = `${SITTING_CLOSE_PREFIX}${close} — the sitting closes at ${close}; the watched planes commit as they stand`;
+  if (git(["diff", "--cached", "--quiet", "--", ...planes], pool).code === 0) return nameUnmoved(subject, pool, planes, settled, git);
   // The commit's pathspec names the planes whose index moved; a plane git holds no file for (an empty directory) stands out of it.
   const held = planes.filter((p) => git(["diff", "--cached", "--name-only", "--", p], pool).stdout.trim() !== "");
-  const done = git(["commit", "-q", "-m", subject, "--", ...held], pool);
+  const done = git(["commit", "-q", ...closeMessage(subject, pool, settled), "--", ...held], pool);
   if (done.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(done.stderr || done.stdout) };
   return { committed: true, sha: git(["rev-parse", "HEAD"], pool).stdout.trim() };
 }
@@ -357,6 +383,8 @@ export interface FacePoolWatchOptions {
    *  (`ensurePoolTree`, the face pool's init); a standing tree stays as it stands. Absent, the arm founds nothing. */
   readonly owner?: string;
   readonly ports: FacePoolPorts;
+  /** The bags the closing flush settled (`settled-mark.ts`), read as the commit forms. */
+  readonly settled?: () => readonly SettledMark[];
   readonly log?: (line: string) => void;
   /** The watch backend; absent, `fs.watch`. */
   readonly watch?: (dir: string, opts: { recursive: boolean }, listener: WatchListener<string>) => FSWatcher;
@@ -411,7 +439,7 @@ export function armFacePoolWatch(o: FacePoolWatchOptions): FacePoolWatch {
       const line = tendingLine("the face pool", tendPoolExclude(o.pool, [], git)); if (line !== null) log(line);
     },
     wake: () => stageEditsSinceSitting(o.pool, git),
-    commit: o.ports.commit ?? ((c: SittingClose) => poolCommitSeam(o.pool, c, git)),
+    commit: o.ports.commit ?? ((c: SittingClose) => poolCommitSeam(o.pool, c, git, o.settled?.())),
     covers: WATCHED_PLANES.join(", "),
   });
 }
@@ -449,14 +477,14 @@ const workspacePaths = (dir: string, git: GitRun): string[] =>
  * name: no tree stands there yet, or the folder rests inside another history (a workspace bound in the checkout), which the vessel
  * never commits into. The tree's own hooks run: never `--no-verify`.
  */
-export async function workspaceCommitSeam(dir: string, close: SittingClose, git: GitRun = runGit, tree: string = dir): Promise<SeamReading> {
+export async function workspaceCommitSeam(dir: string, close: SittingClose, git: GitRun = runGit, tree: string = dir, settled: readonly SettledMark[] = []): Promise<SeamReading> {
   if (!poolHistoryStands(tree)) return { committed: false, why: "no-pool-history" };
   const paths = workspacePaths(dir, git);
   const added = git(["add", "-A", "--", ...paths], dir);
   if (added.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(added.stderr) };
-  if (git(["diff", "--cached", "--quiet", "--", ...paths], dir).code === 0) return { committed: false, why: "nothing-moved" };
   const subject = `${WORKSPACE_CLOSE_PREFIX}${close} — the sitting closes at ${close}; the workspace commits as it stands`;
-  const done = git(["commit", "-q", "-m", subject, "--", ...paths], dir);
+  if (git(["diff", "--cached", "--quiet", "--", ...paths], dir).code === 0) return nameUnmoved(subject, dir, ["."], settled, git);
+  const done = git(["commit", "-q", ...closeMessage(subject, dir, settled), "--", ...paths], dir);
   if (done.code !== 0) return { committed: false, why: "commit-refused", detail: firstLine(done.stderr || done.stdout) };
   return { committed: true, sha: git(["rev-parse", "HEAD"], dir).stdout.trim() };
 }
@@ -469,6 +497,8 @@ export interface WorkspaceWatchOptions {
   /** The entity root whose one tree holds the folder's history: a realm wiki folder's realm root. Absent: the folder's own top
    *  (a bound workspace). */
   readonly tree?: string;
+  /** As {@link FacePoolWatchOptions.settled}. */
+  readonly settled?: () => readonly SettledMark[];
   readonly ports: FacePoolPorts;
   readonly log?: (line: string) => void;
   readonly watch?: FacePoolWatchOptions["watch"];
@@ -495,7 +525,7 @@ export function armWorkspaceWatch(o: WorkspaceWatchOptions): FacePoolWatch {
       const line = tendingLine(o.name, tendPoolExclude(tree, tree === o.workspace ? WORKSPACE_EXCLUDE_LINES : REALM_EXCLUDE_LINES, git));
       if (line !== null) log(line);
     },
-    commit: o.ports.commit ?? ((c: SittingClose) => workspaceCommitSeam(o.workspace, c, git, tree)),
+    commit: o.ports.commit ?? ((c: SittingClose) => workspaceCommitSeam(o.workspace, c, git, tree, o.settled?.())),
     covers: `the workspace ${o.name}`,
   });
 }

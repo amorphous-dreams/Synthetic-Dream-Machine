@@ -114,6 +114,8 @@ import * as untracked from "./disk-projector/untracked.js";
 import * as writes from "./disk-projector/write.js";
 import * as flushing from "./disk-projector/flush.js";
 import * as dropped from "./disk-projector/dropped.js";
+import * as settledBags from "./disk-projector/settled.js";
+import type { SettledMark } from "./settled-mark.js";
 import { mirrorCarrierFiles } from "./disk-projector/siting.js";
 import { carrierBaseRelPath } from "./bag-paths.js";
 
@@ -192,6 +194,10 @@ export class LarDiskProjector {
   protected readonly syncedTree: SyncedTree;
   protected readonly baseFromGit: ProjectorCore["baseFromGit"];
   protected readonly untrackedAt: ProjectorCore["untrackedAt"];
+  protected readonly renderDigest: ProjectorCore["renderDigest"];
+  protected readonly movedSince: ProjectorCore["movedSince"];
+  /** True once a stop let looks go: some carrier stands unlooked-at, so this sitting settles no bag. */
+  protected looksShed = false;
   protected readonly documentOf: ProjectorCore["documentOf"];
   protected readonly lineageOf: ProjectorCore["lineageOf"];
   protected readonly journal: ProjectorCore["journal"];
@@ -253,6 +259,8 @@ export class LarDiskProjector {
     this.syncedTree   = opts.syncedTree ?? new SyncedTree(null);
     this.baseFromGit  = opts.baseFromGit;
     this.untrackedAt  = opts.untrackedAt;
+    this.renderDigest = opts.renderDigest;
+    this.movedSince   = opts.movedSince;
     this.journal      = opts.journal;
     this.onBagProjected = opts.onBagProjected;
     for (const entry of this.journal?.since() ?? []) {
@@ -419,7 +427,14 @@ export class LarDiskProjector {
   }
 
   /** A stop lets go of the looks the next start makes again (`start`'s scan); every change this life heard stays owed. */
-  shedLooks(): number { return this.gate?.shed() ?? 0; }
+  shedLooks(): number {
+    const left = this.gate?.shed() ?? 0;
+    if (left > 0) this.looksShed = true;
+    return left;
+  }
+
+  /** THE BAGS WHOSE FILES SAY THEIR DOCUMENT NOW, for the closing commit to name (`settled.ts`). None while anything stands owed. */
+  settledMarks(): readonly SettledMark[] { return settledBags.settledMarks(core(this), this.looksShed); }
 
   /** WHAT THE PROJECTOR HAS NOT SETTLED, read and never moved (`watches.ts`). */
   unsettled(): { readonly pending: ReadonlyArray<{ readonly uri: string; readonly bagId: string | null }>; readonly failed: ReadonlyArray<{ readonly uri: string; readonly bagId: string | null }> } {

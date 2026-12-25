@@ -143,6 +143,7 @@ describe("a shared wiki's workspace commits what its own sitting made", () => {
     expect(git(realm, "status", "--porcelain", "--", `wikis/${WS}`), "sitting one's close commits every file its puts wrote").toBe("");
     expect(git(realm, "ls-files", "--", `wikis/${WS}`).split("\n").filter((f) => f.includes("Sitting Edit"))).toHaveLength(BATCH);
     const sealed = git(realm, "rev-parse", "HEAD");
+    expect(git(realm, "log", "-1", "--format=%B", "--", `wikis/${WS}`), "the close names the history its files say, so the next start looks at what moved").toMatch(new RegExp(`^Lares-Settled: \\S*${WS}\\S* `, "m"));
 
     const second = await composeLit(at, "lararium");
     await second.vessel.poolSettled();

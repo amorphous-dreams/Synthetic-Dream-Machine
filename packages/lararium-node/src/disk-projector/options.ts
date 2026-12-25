@@ -207,6 +207,16 @@ export interface LarDiskProjectorOptions {
    */
   readonly baseFromGit?: BaseFromGit;
   /**
+   * WHAT DRAWS THIS PROJECTOR'S FILES, as one digest: the render's own code and the wiki's siting settings. Null where it stands
+   * unread. A mark drawn by another digest vouches for nothing (`settled-mark.ts`).
+   */
+  readonly renderDigest?: () => string | null;
+  /**
+   * The titles a bag's document moved since `heads`, or null where it never held them. With {@link renderDigest}, a start looks at
+   * these alone where a closing commit names the heads its files settled at. Absent, a start looks at every carrier.
+   */
+  readonly movedSince?: (bagId: string, heads: readonly string[]) => readonly string[] | null;
+  /**
    * THE FILES A CHECKOUT NEVER TRACKED (`checkoutTracking`). Where the records drop a carrier whose file rests untracked
    * in a canon-sourced tree, that file holds the only copy: it stays, and an alert names its path and the cure (commit
    * it, or remove it by hand). A checkout git cannot read keeps the file too. The census reads the same port. Absent →

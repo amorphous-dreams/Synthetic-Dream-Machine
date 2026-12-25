@@ -59,6 +59,7 @@ import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { handCodesOf } from "./hand-act-gate.js";
 import type { LarDiskProjector } from "./disk-projector.js";
+import type { SettledMark } from "./settled-mark.js";
 import { basePathsNamed } from "./ingest-scan.js";
 import { PENDING_UNREAD } from "./synced-tree.js";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
@@ -210,6 +211,8 @@ export interface ShoreFlush {
   /** Each Synced base pin still pending in memory after the flush, waiting on its seal, with why (`pending: rest unread`, ...).
    *  A pending pin costs nothing at a crash: the next boot reads disk == records and pins again. */
   readonly pendingPins?: ReadonlyArray<{ readonly uri: string; readonly bagId: string; readonly path: string; readonly why: string }>;
+  /** A stop's flush alone: the bags whose files say their document now, for the closing commit to name (`settled-mark.ts`). */
+  readonly settled?: readonly SettledMark[];
   readonly pendingPinCount?: number;
   /** How many of those pins wait on a rest that answered nothing readable, and how many of the waves' bases wait with a pin. */
   readonly pendingPinUnreadCount?: number;
@@ -272,6 +275,7 @@ export async function shoreFlush(projector: LarDiskProjector, opts: { readonly s
     unwritten: unwritten.slice(0, SHORE_LIST_PAGE), unwrittenCount: unwritten.length,
     fileWrites: projector.fileWrites() - writesBefore, drained,
     pendingPins: pins.slice(0, SHORE_LIST_PAGE), ...pinsWaiting(projector),
+    ...(opts.leaving === true && drained ? { settled: projector.settledMarks() } : {}),
   };
 }
 
@@ -363,6 +367,7 @@ export async function flushEveryShore(asks: readonly ShoreIslandAsk[], say: (lin
         ...(Array.isArray(o["pendingPins"]) ? { pendingPins: o["pendingPins"] as NonNullable<ShoreFlush["pendingPins"]>, pendingPinCount: Number(o["pendingPinCount"] ?? (o["pendingPins"] as unknown[]).length) } : {}),
         ...(typeof o["pendingPinUnreadCount"] === "number" ? { pendingPinUnreadCount: o["pendingPinUnreadCount"] as number } : {}),
         ...(typeof o["waitingBaseCount"] === "number" ? { waitingBaseCount: o["waitingBaseCount"] as number } : {}),
+        ...(Array.isArray(o["settled"]) ? { settled: o["settled"] as readonly SettledMark[] } : {}),
       };
     } catch (err) {
       const reason = (err as { reason?: unknown } | null)?.reason;
@@ -387,6 +392,8 @@ export async function flushEveryShore(asks: readonly ShoreIslandAsk[], say: (lin
 export function shoreFlushStandDown(flush: () => Promise<ShoreFlushReading>, opts: {
   readonly seal?: () => Promise<void>;
   readonly warn?: (line: string) => void;
+  /** Hears the bags the flush settled, ahead of the commit seams that name them. */
+  readonly settled?: (marks: readonly SettledMark[]) => void;
 } = {}): ShutdownEntry {
   const warn = opts.warn ?? console.warn;
   return { what: "the shore's flush", phase: "flush", down: async () => {
@@ -394,6 +401,7 @@ export function shoreFlushStandDown(flush: () => Promise<ShoreFlushReading>, opt
       try { await opts.seal(); } catch (err) { warn(`[lararium] teardown: the shore's flush: the sealed rest's stand-down faulted ahead of it: ${err instanceof Error ? err.message : String(err)}`); }
     }
     const reading = await flush();
+    opts.settled?.(reading.islands.flatMap((part) => (part.answered ? part.settled ?? [] : [])));
     for (const part of reading.islands) {
       if (!part.answered) warn(`[lararium] teardown: the shore's flush: the ${part.island} island did not answer: ${part.why}`);
       else if (part.unwrittenCount > 0) warn(`[lararium] teardown: the shore's flush: the ${part.island} island left ${part.unwrittenCount} carrier(s) unwritten`);

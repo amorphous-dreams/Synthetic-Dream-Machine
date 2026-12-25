@@ -66,6 +66,8 @@ export interface ProjectorCore {
   readonly debugJson: boolean;
   readonly syncedTree: SyncedTree;
   readonly baseFromGit: BaseFromGit | undefined;
+  readonly renderDigest: LarDiskProjectorOptions["renderDigest"];
+  readonly movedSince: LarDiskProjectorOptions["movedSince"];
   readonly untrackedAt: CarrierTracking | undefined;
   readonly documentOf: LarDiskProjectorOptions["documentOf"];
   readonly lineageOf: LarDiskProjectorOptions["lineageOf"];
