@@ -6182,7 +6182,20 @@ async function prepareNodeBootOn(
       // theirs, and a withdrawal raises its alert. A wiki that cannot swap carries the reboot alert instead.
       let floorLanded: Promise<unknown> = Promise.resolve();
       if (houseCodeStood) {
+        // A PAGE SAVED IN THE CHECKOUT NEVER WAITS UNSAID: the herm answers for canon, so its wiki shows why the checkout's canon waits
+        // (`lares floor` says the same), and the alert leaves once a pass finds that canon in the floor.
+        let waitSaid: string | null = null;
+        const canonWaits = (why: string | null): void => {
+          if (why === waitSaid) return;
+          waitSaid = why;
+          const cid = house.cid();
+          checkoutFloorStanding = why === null ? `verified checkout floor ${cid} stands` : `last verified checkout floor ${cid} stands; ${why}`;
+          void vmManager.placeWikiVerb(HERM_WIKI_SLUG, { verb: "system-alert", requestedBy: "checkout-floor",
+            args: { kind: "canon-waits", key: "ca9091a5", cause: "checkout-floor", ...(why === null ? { clear: true, message: "" } : { message: `Canon saved in the checkout waits: ${why}.` }) },
+          }).catch((e: unknown) => ckLog(`the herm wiki heard no word of it: ${e instanceof Error ? e.message : String(e)}`));
+        };
         const floorPorts = checkoutFloorPorts({
+          waits: canonWaits,
           cut: house.recut, stands: house.stands, log: ckLog, ...(house.paths() ? { known: house.paths()! } : {}),
           moved: async (cut) => {
             house.moved(cut);

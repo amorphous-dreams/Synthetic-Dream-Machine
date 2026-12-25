@@ -60,7 +60,7 @@ export class CheckoutMovedMidCut extends Error {
 
 /** The checkout holds source this house never got built from (`house-source`): its canon waits for the house that runs that code. */
 export class CheckoutAheadOfCode extends Error {
-  constructor(packages: readonly string[]) { super(`[checkout-floor] the checkout's code moved past this house (${packages.join(", ")}); its canon waits for the raise that carries both`); }
+  constructor(packages: readonly string[]) { super(`the checkout holds other code than this house runs (${packages.join(", ")}), so its canon pages wait for the next raise, which takes both together`); }
 }
 
 /** The manifest CID the pointer names, or null where no cut rests there yet (or the pointer names no CID). */
@@ -180,6 +180,8 @@ export function checkoutFloorPorts(o: {
   readonly moved: (cut: CheckoutFloorCut) => void | Promise<void>;
   /** The carrier paths the floor standing now was cut from (the boot's cut), where one stands. */
   readonly known?: readonly string[];
+  /** Hears why the checkout's canon waits, and null once a pass finds it standing in the floor again; a person reads it there. */
+  readonly waits?: (why: string | null) => void;
   /** Whether the checkout still stands as the floor standing now read it: a pass that finds it so cuts nothing. */
   readonly stands?: () => boolean;
   readonly log?: (line: string) => void;
@@ -188,18 +190,21 @@ export function checkoutFloorPorts(o: {
   let known: readonly string[] | null = o.known ?? null;
   const pass = async (): Promise<boolean> => {
     // THE BOOT'S CUT ANSWERS THE ARM'S CATCH-UP: over canon nothing moved since, a pass reads digests and cuts nothing.
-    if (o.stands?.() === true) return true;
+    if (o.stands?.() === true) { o.waits?.(null); return true; }
     let cut: CheckoutFloorCut;
     try { cut = o.cut(known); }
     catch (error) {
       if (error instanceof CheckoutMovedMidCut) return false;
-      log(`the checkout refused a floor cut; the standing floor keeps: ${error instanceof Error ? error.message : String(error)}`);
+      const why = error instanceof Error ? error.message : String(error);
+      log(`the checkout refused a floor cut; the standing floor keeps: ${why}`);
+      o.waits?.(why);
       return true;
     }
     const withdrawn = known ? known.filter((path) => !cut.paths.includes(path)) : [];
     if (withdrawn.length > 0) log(`the checkout withdrew ${withdrawn.length} carrier(s) from the floor: ${withdrawn.join(", ")}`);
     known = cut.paths;
     if (cut.moved) await o.moved(cut);
+    o.waits?.(null);
     return true;
   };
   let running: Promise<void> | null = null;

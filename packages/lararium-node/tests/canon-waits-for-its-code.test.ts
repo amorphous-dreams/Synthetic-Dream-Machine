@@ -34,11 +34,11 @@ test("a card whose verb the house lacks waits, and goes live the moment the chec
     const built = builtHouseSource(tree)!;
     expect(Object.keys(built).sort()).toEqual(["mesh", "node"]);
 
-    const casDir = join(tree, "house", "cas"), landed: string[] = [];
+    const casDir = join(tree, "house", "cas"), landed: string[] = [], said: (string | null)[] = [];
     let heard: () => void = () => undefined;
     const git = checkoutMoves(tree, () => { void ports.catchUp().then(() => heard()); });
     const cut = () => cutCheckoutFloor({ repoRoot: tree, casDir, engine: "engine", plugins: "b".repeat(64), ahead: () => sourceAheadOf(built, tree), moving: git.moving });
-    const ports = checkoutFloorPorts({ cut, moved: (c) => { landed.push(c.manifestCid); }, log: () => undefined });
+    const ports = checkoutFloorPorts({ cut, moved: (c) => { landed.push(c.manifestCid); }, waits: (why) => { said.push(why); }, log: () => undefined });
     try {
       await ports.catchUp();
       const first = readCheckoutFloorPointer(casDir);
@@ -58,7 +58,7 @@ test("a card whose verb the house lacks waits, and goes live the moment the chec
       rmSync(join(tree, ".git/index.lock"));
       await asked;
       expect(cut).toThrow(CheckoutAheadOfCode);
-      expect(cut).toThrow(/\(mesh\)/);
+      expect(said.at(-1)).toMatch(/other code than this house runs \(mesh\).*wait for the next raise/);
       expect([landed.length, readCheckoutFloorPointer(casDir)]).toEqual([1, first]);
       expect((await lastVerifiedCheckoutFloor(casDir)).cid, "a boot of the older house reads the floor it had").toBe(first);
 
@@ -67,7 +67,7 @@ test("a card whose verb the house lacks waits, and goes live the moment the chec
       expect(sourceAheadOf(builtHouseSource(tree)!, tree)).toEqual([]);
       lay("packages/mesh/src/verbs.ts", "one");
       await ports.catchUp();
-      expect(landed.length).toBe(2);
+      expect([landed.length, said.at(-1)]).toEqual([2, null]);
       expect(existsSync(join(tree, ".git/index.lock"))).toBe(false);
     } finally { git.stop(); }
   } finally { rmSync(tree, { recursive: true, force: true }); carriers = []; forgetCarrierFiles(); }
