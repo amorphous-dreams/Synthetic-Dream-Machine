@@ -111,8 +111,8 @@ describe("a wiki-act aimed at a wiki no island mounts asks the vessel to mount i
     s.dispatcher.stop();
   });
 
-  test.each([["a read opens the wiki and mints nothing", false, true, [{ slug: "orchard", need: "read" }]], ["a write opens it to write", true, true, [{ slug: "orchard" }]], ["a wiki that does not wake refuses as unreached", false, false, [{ slug: "orchard", need: "read" }]]] as const)(
-    "RED: a granted verb that meets a layer nothing registered yet asks again once its wiki opened: %s", async (_name, mints, wakes, switched) => {
+  test.each([["its wiki starts whole", true], ["a wiki that does not wake refuses as unreached", false]] as const)(
+    "RED: a granted verb that meets a layer nothing registered yet asks again once its wiki opened: %s", async (_name, wakes) => {
       const opens: unknown[] = [], rode: unknown[] = [];
       const bag = () => { const verdict = opens.length > 0 ? { ok: true } : { ok: false, kind: "bag-not-registered", bagUrl: WORKING, reason: "bag not registered" }; return { read: verdict, admin: verdict }; };
       const registry = new VerbTable();
@@ -122,8 +122,8 @@ describe("a wiki-act aimed at a wiki no island mounts asks the vessel to mount i
         grantOf: async () => ({ wiki: "orchard", gate: WORKING, place: { key: "place", bags: { [WORKING]: bag() } }, presenter: "asker" }) as never,
         routeFn: async (inv, _signal, beside) => { if (inv.action === "wiki-switch") { opens.push(inv.args); return { active: wakes, cause: "down" }; } rode.push(beside?.grant?.place.bags[WORKING]!.read.ok); return {}; },
       });
-      const said = await dispatcher.routeGranted({ verb: "wiki-filter", args: {}, slug: "orchard", mints }, { invocation: { action: "call", requestId: "r9", args: {}, requestedBy: "asker" }, local: true, presenter: "asker" } as never).then(() => null, (err: { reason?: string }) => err.reason);
-      expect([opens, rode, said]).toEqual([switched, wakes ? [true] : [], wakes ? null : "wiki-unreached"]);
+      const said = await dispatcher.routeGranted({ verb: "wiki-filter", args: {}, slug: "orchard" }, { invocation: { action: "call", requestId: "r9", args: {}, requestedBy: "asker" }, local: true, presenter: "asker" } as never).then(() => null, (err: { reason?: string }) => err.reason);
+      expect([opens, rode, said]).toEqual([[{ slug: "orchard" }], wakes ? [true] : [], wakes ? null : "wiki-unreached"]);
     });
 
   test("RED (Copilot's read): a verb spelled in a case the main handler would not match aims at no wiki here either", async () => {

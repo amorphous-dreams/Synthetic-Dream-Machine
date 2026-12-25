@@ -104,7 +104,7 @@ function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?: bool
     hear: (fn: (m: { type: string; slugs?: readonly string[]; left?: readonly string[] }) => void) => { bare.post.mockImplementation(fn as never); },
     posts: () => bare.post.mock.calls.map(([m]) => m as { type: string; slugs?: readonly string[] }),
     daemonDoc: () => daemonHandle.doc() as LarDoc,
-    bind: (slug: string, mint: boolean) => options_.resolveBinding!(ctx as never, `fingerprint-${slug}`, { wikiDocId: `automerge:${slug}-wiki`, libraryBagDocIds: [] }, slug, { mint }),
+    bind: (slug: string) => options_.resolveBinding!(ctx as never, `fingerprint-${slug}`, { wikiDocId: `automerge:${slug}-wiki`, libraryBagDocIds: [] }, slug),
     ask: () => options_.resolveBinding!(ctx as never, "fingerprint", trace, "daemon"),
     stand: () => options_.verifierFactory!(ctx as never),
     composed: () => options_.onComposed!(ctx as never),
@@ -145,14 +145,14 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
 
   test("the herm answers while its vessel stays locked and its face never stands, and takes the face's layers once the seat lands", async () => {
     const { bind, stand, posts } = island();
-    const early = await bind("herm", true);
+    const early = await bind("herm");
     expect(early.workingUrl, "the place's own layer").toBeTruthy();
     expect([early.personalUrl, early.draftUrl], "both belong to a face").toEqual([null, null]);
-    expect(await Promise.race([bind("garden", false).then(() => "answered" as const), hostTask()]), "a face's wiki still waits").toBe("waits");
+    expect(await Promise.race([bind("garden").then(() => "answered" as const), hostTask()]), "a face's wiki still waits").toBe("waits");
 
     await stand();
     await vi.waitFor(() => expect(posts().filter((m) => m.type === "daemon:wiki-seats-moved").flatMap((m) => m.slugs ?? [])).toContain("herm"));
-    const seated = await bind("herm", true);
+    const seated = await bind("herm");
     expect(seated.workingUrl, "one shared layer, before and after").toBe(early.workingUrl);
     expect(seated.personalUrl && seated.draftUrl).toBeTruthy();
   });
@@ -198,7 +198,7 @@ function vesselOver(slug: string, bind: ReturnType<typeof island>["bind"], hear:
   const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 2, wikiHoldBudget: 1 }, { onUndeliverableAlert: () => {} });
   const cap = wireToPool({ pool: pool as never, coreHash: "c0", islandUrl: url("island"), catalogHandle: { doc: () => catalog, url: url("catalog") } as never, daemon: {
     // Every vessel stands a herm unasked (proven in seat-follow-scenario); this rig counts its one wiki's islands alone.
-    resolveBinding: (_f: string, _t: unknown, named: string, opts?: { mint?: boolean }) => named === "herm" ? Promise.reject(new Error("this rig stands no herm")) : bind(named, opts?.mint !== false),
+    resolveBinding: (_f: string, _t: unknown, named: string) => named === "herm" ? Promise.reject(new Error("this rig stands no herm")) : bind(named),
     onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: () => {}, daemonHandle: {},
     onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[]) => void) => hear((m) => { if (m.type === "daemon:wiki-seats-moved") fn(m.slugs ?? [], m.left ?? []); }),
   } as never });
@@ -206,24 +206,21 @@ function vesselOver(slug: string, bind: ReturnType<typeof island>["bind"], hear:
 }
 
 describe("the vessel's kept specs follow the seat this island reads", () => {
-  test("a read's binding leaves the face's records, hive and ledger as they stood; a working layer that leaves the ledger names its wiki to the vessel", async () => {
+  test("the first ask lays every layer and a second changes nothing in the face's records, hive or ledger; a working layer that leaves the ledger names its wiki to the vessel", async () => {
     const { bind, stand, posts, daemonDoc } = island();
     await stand();
     const ledger = await materializeSharedLarDoc(repo, edgeLedgerDocUrl(verifyingKey), "ledger:working-layer");
     const stands = () => JSON.stringify([Object.keys(daemonDoc().tiddlers).sort(), ledger.doc()?.tiddlers ?? {}, Object.keys(repo.handles).sort()]);
+    const first = await bind("garden");
+    expect(first.personalUrl && first.draftUrl && first.workingUrl).toBeTruthy();
     const before = stands();
-    const read = await bind("garden", false);
-    expect(read).toMatchObject({ personalUrl: null, draftUrl: null, workingUrl: null });
-    expect(stands()).toBe(before);
-
-    const opened = await bind("garden", true);
-    expect(opened.personalUrl && opened.draftUrl && opened.workingUrl).toBeTruthy();
+    expect(await bind("garden")).toEqual(first);
+    expect(stands(), "a second ask lays nothing").toBe(before);
     const moved = () => posts().filter((m) => m.type === "daemon:wiki-seats-moved");
     expect(moved(), "the vessel already holds the answer it asked for").toEqual([]);
     await retireWorkingLayer(ledger as never, "garden", ceremony.personaGroupId);
     await vi.waitFor(() => expect(moved()).toHaveLength(1));
     expect(moved()[0]!.slugs).toEqual(["garden"]);
-    expect((await bind("garden", false)).workingUrl).toBeNull();
   });
 
   test("a writer's seat that lands in the face's hive mounts the wiki's standing island again on the shared working layer", async () => {
@@ -258,27 +255,22 @@ describe("the vessel's kept specs follow the seat this island reads", () => {
     await owner.dispose();
   });
 
-  test("the seat's lift moves a floor wiki's layers under the face, and its standing island takes them where it stands", async () => {
+  test("a wiki that wakes before the seat's lift stands on the face's own layers already, so the lift moves no island", async () => {
     // The place stood the wiki at its floor, before any face.
-    const floor = await island({ floor: true, floorKey: "stands" }).bind("meadow", true);
+    const floor = await island({ floor: true, floorKey: "stands" }).bind("meadow");
     expect(floor.draftUrl && floor.personalUrl).toBeTruthy();
     const { bind, composed, stand, hear } = island({ floorKey: "stands", catalogs: true });
     // Each layer the lift mints raises a membership act of its own; this test leaves those unheard, so the lift's own word carries it.
     const unheard = vi.spyOn(KeyhiveProvider.prototype, "onMembership").mockReturnValue(() => {});
     composed();   // custody and the seat stand; the lift still waits on the working layer's attach
     const { pool, cap, grants } = vesselOver("meadow", bind, hear);
-    expect((await cap.ensureActive("meadow", "read")).ok).toBe(true);
-    for (const layer of ["personalUrl", "draftUrl", "workingUrl"]) expect(grants[0]![layer] ?? null, `${layer} before the lift`).toBeNull();
+    expect((await cap.ensureActive("meadow")).ok).toBe(true);
+    // The face's own three layers stand from the first moment, never the floor's, so the lift pours into documents the island reads.
+    const layers = ["personalUrl", "draftUrl", "workingUrl"] as const, own = { ...grants[0]! };
+    for (const layer of layers) expect(own[layer], layer).toEqual(expect.not.stringMatching(floor[layer]!));
     await stand();
-    // The lift moves layer by layer, so the ledger's event may bring the island some of them; the lift's own word lands the rest.
-    // Waits on the island alone: a binding asked here would count as the vessel's own answer and hide the move.
-    await vi.waitFor(() => {
-      for (const layer of ["personalUrl", "draftUrl", "workingUrl"]) expect(grants.at(-1)![layer] ?? null, `${layer} after the lift`).not.toBeNull();
-      expect(pool.has("meadow")).toBe(true);
-    });
-    const { personalUrl, draftUrl, workingUrl } = await bind("meadow", false);
-    expect(grants.at(-1)).toMatchObject({ personalUrl, draftUrl, workingUrl });
-    expect(grants, "one island stood throughout").toHaveLength(1);
+    expect(await bind("meadow")).toMatchObject(Object.fromEntries(layers.map((layer) => [layer, own[layer]])));
+    expect([grants, pool.has("meadow")], "one island stood throughout, on the layers it woke with").toEqual([[own], true]);
     unheard.mockRestore();
     await pool.disposeAll();
   });
