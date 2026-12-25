@@ -580,6 +580,9 @@ async function markBody(bench, ask, pid) {
   } catch { /* an unmarked bench stays claimed, so nothing reaps it */ }
 }
 
+/** The cap whose body runs outside the forge: a helper in the caller's own session, on a bench the forge cut. */
+export const SEAT_CAP = "seat";
+
 /** One launch ask answered: the readiness, the bench (where a branch rides), the cap's receipt. `exited` hears the child's end, so the forge waits on what it spawned. */
 export async function answer(ask, launch = run, probe = readiness, provision = provisionBench, { exited = undefined, signal = undefined } = {}) {
   const optional = (value) => value === null || typeof value === "string";
@@ -602,6 +605,11 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
     try { cwd = claimBench(await provision(branch, {})); }
     catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
   }
+  // THE CALLER'S OWN SEAT WORKS THIS BENCH (lar:///ha.ka.ba/course/one-road-for-every-helper): the forge cuts and builds it and starts
+  // nothing. The stream holds it from here, its breath at `om` until the helper hums, so the claim leaves with the answer.
+  if (ask.cap === SEAT_CAP) return branch === null
+    ? { ok: false, code: "launch-bench-unasked", message: "launch-bench-unasked: cap=seat asks a bench alone, and this stream names no branch to cut it on; nothing started." }
+    : { ok: true, cap: SEAT_CAP, bench: cwd, branch, ...(benchRed(cwd) ? { red: benchRed(cwd) } : {}) };
   const log = ask.log ?? (branch === null && ask.doorsOnly !== true ? null : benchLog(cwd, ask));
   const args = [`cap=${ask.cap}`, `prompt=${ask.prompt}`, `cwd=${cwd}`, ...(ask.model === null ? [] : [`model=${ask.model}`]), ...(log === null ? [] : [`log=${log}`]), ...(ask.doorsOnly === true ? ["doors-only=true"] : []), ...(ask.breath ? [`breath=${ask.breath}`] : [])];
   await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
@@ -1041,8 +1049,12 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
     await rests(open.title, stands).catch(() => {});
   };
   const exited = (code, signal) => { void ended(code, signal).catch(() => {}).finally(release); };
-  try { result = await answer({ ...open.ask, breath: streamAddressOf(open.title, FORGE_REALM) }, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
-  finally { answered(); if (result?.ok !== true) release(); }
+  try { result = await answer({ ...open.ask, breath: streamAddressOf(open.title, FORGE_REALM) }, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.cap === SEAT_CAP) claimed.delete(result.bench); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
+  finally {
+    answered();
+    // No child ends for a seat's bench, so nothing later lets its tree go.
+    if (result?.ok !== true || result.cap === SEAT_CAP) release();
+  }
 }
 
 /**
