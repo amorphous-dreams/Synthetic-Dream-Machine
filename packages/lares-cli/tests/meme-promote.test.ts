@@ -8,8 +8,7 @@
  *
  * One shape follows: a promotion rewrites no `uri-path`, assigns no host, welds no edge, and re-stamps no
  * block check. It changes only WHICH BAG HOLDS THE RECORD, which rides the ENVELOPE
- * (`store.put(record, origin, { bag })`) and touches no persisted byte
- * (`UNPERSISTED_FIELDS = ["bag", "$origin-bag"]`).
+ * (`store.put(record, origin, { bag })`) and touches no persisted byte.
  *
  * THE SEAT IS INJECTED WHOLE, so every vector here runs with no vessel, no keyring, and no daemon: the
  * approver's nym, its key, its signer, the ADMIN READING, the RESIDENCY READING, and the MOVE itself all
