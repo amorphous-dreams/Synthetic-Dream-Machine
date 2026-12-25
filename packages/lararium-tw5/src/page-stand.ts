@@ -90,6 +90,7 @@ export async function standStockPage(options: StockPageOptions) {
     // The page's own store answers for the canon marks its first port heard (a page that stands in the herm); they rest beside its records.
     (tw.wiki as unknown as { canonOf?: (title: string, alone?: boolean) => string | undefined }).canonOf = first.canonOf;
     (tw.wiki as unknown as { bagOf?: (title: string) => string | undefined }).bagOf = first.bagOf;
+    (tw.wiki as unknown as { canonHidden?: (title: string) => string[] }).canonHidden = first.canonHidden;
     const lares = ((tw as unknown as { lares?: Record<string, unknown> }).lares ??= {});
     // THE WORD THIS ENGINE STANDS UNDER: an address that names it opens here, one that names another wiki opens nothing here.
     lares["here"] = options.port.wikiUri;

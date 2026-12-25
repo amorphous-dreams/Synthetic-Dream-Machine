@@ -175,6 +175,15 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     // The store answers for the canon marks its port heard; they rest beside its records.
     (entry.wiki as { canonOf?: (title: string, alone?: boolean) => string | undefined }).canonOf = adaptor.canonOf;
     (entry.wiki as { bagOf?: (title: string) => string | undefined }).bagOf = adaptor.bagOf;
+    (entry.wiki as { canonHidden?: (title: string) => string[] }).canonHidden = adaptor.canonHidden;
+    // THIS WIKI'S OWN DOOR: a call pressed inside its frame (`<$action-call>` under `<$lar-wiki>`) leaves on this wiki's port, and
+    // a kāpae raised here hides the title in this wiki. A refusal throws the island's own code, as the face's call door does.
+    (entry.wiki as { raiseKapae?: Adaptor["raiseKapae"] }).raiseKapae = adaptor.raiseKapae;
+    (entry.wiki as { callDoor?: (word: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>> }).callDoor = async (word, params = {}) => {
+      const reply = await adaptor.call(word, params);
+      if (reply.status === "refused") throw Object.assign(new Error(reply.detail ?? `the island's door refused the call: ${reply.reason}`), { reason: reply.reason }, reply.cure === undefined ? {} : { cure: reply.cure });
+      return reply.answer;
+    };
     // The adaptor heard each message first (it listened first): the first whole snapshot means the wiki's records stand.
     entry.stops.push(port.transport.onMessage((message) => {
       const snapshot = message as unknown as { type: string; portId?: string; i?: number; n?: number };

@@ -82,6 +82,11 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "Page#/part", fields: {}, deleted: true, canon: "edited" }] });
     await g.settle();
     expect([g.wiki.wiki.getTiddler("Page#/part"), g.adaptor.canonOf("Page")]).toEqual([undefined, "edited"]);
+    // The page knows which section this wiki hid, and lets the name go once canon's section stands here again.
+    expect([g.adaptor.canonHidden("Page"), g.adaptor.canonHidden("Mine")]).toEqual([["Page#/part"], []]);
+    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "Page#/part", fields: { text: "a part" }, bag: "lar:///ha.ka.ba/bags/floor", canon: "held" }] });
+    await g.settle();
+    expect([g.adaptor.canonHidden("Page"), g.adaptor.canonOf("Page")]).toEqual([[], "held"]);
     // A save of the page carries its fields alone.
     g.wiki.wiki.addTiddler(new g.wiki.$tw.Tiddler({ ...g.wiki.wiki.getTiddler("Page")!.fields, text: "a person's words" }));
     await g.settle();

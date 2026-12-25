@@ -285,10 +285,11 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
    * THE SNAPSHOT'S MARKS, READ ONCE FOR THE WHOLE WIKI. A meme no layer above canon touched answers `held` with no compare, as
    * `canonStanding` rules: every record of it resolves to a canon layer and none of canon's titles lacks. Only a family that some
    * other layer covers, or that lacks a title canon holds (a page or section deleted in the herm), gets weighed one by one.
+   * `hidden` names each title canon holds that this wiki reads absent; the snapshot carries each as a leave marked `edited`.
    */
-  const marksOf = async (ctx: IslandContext, entries: readonly { readonly title: string; readonly bagId: string }[]): Promise<Map<string, CanonWord>> => {
+  const marksOf = async (ctx: IslandContext, entries: readonly { readonly title: string; readonly bagId: string }[]): Promise<{ marks: Map<string, CanonWord>; hidden: string[] }> => {
     const marks = new Map<string, CanonWord>(), slug = ctx.recipe?.wikiSlug ?? "";
-    if (!isHermWiki(slug)) return marks;
+    if (!isHermWiki(slug)) return { marks, hidden: [] };
     const held = new Set<string>();
     for (const bag of HERM_CANON) for (const title of await ctx.composite.storeForBag(bag)?.listVisible() ?? []) held.add(title);
     const stands = new Set(entries.map(entry => entry.title)), touched = new Set<string>();
@@ -300,7 +301,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       const word = touched.has(root) ? (await canonStanding(ctx.composite, slug, title, root === title)).canon : "held";
       if (word) marks.set(title, word);
     }
-    return marks;
+    // A title canon holds and this wiki reads absent: a hand hid it here. The page hears of it, so it can offer canon's words again.
+    return { marks, hidden: [...held].filter(title => !stands.has(title)) };
   };
   /**
    * Any wiki but the herm sends its changes in the turn the store fired them. The herm reads each mark first, and each of its flushes
@@ -313,6 +315,9 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     if (!isHermWiki(ctx.recipe?.wikiSlug ?? "")) { for (const port of [...ports.values()]) postEntries(ctx, port, entries); return flushed; }
     flushed = flushed.then(async () => {
       const read = await Promise.all(entries.map(entry => marked(ctx, entry)));
+      // A section that moved may move its page's word too: the page's own entry follows, marked afresh, where this flush lacks it.
+      const told = new Set(entries.map(entry => entry.title));
+      for (const root of new Set(entries.map(entry => rootAddressOf(entry.title)))) if (!told.has(root)) { told.add(root); read.push(await standing(ctx, root)); }
       for (const port of [...ports.values()]) postEntries(ctx, port, read);
     }).catch(error => { console.error("[record-port] a change never left", error); });
     return flushed;
@@ -364,7 +369,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       // THE ISLAND'S OWN ARRIVING TIDDLERS CROSS WITH THE SNAPSHOT, read in this same turn, so the page boots already knowing which
       // pages the island lacks; a later move of one follows as a change (`onEa`).
       const arriving = engineArriving(ctx);
-      const marks = await marksOf(ctx, entries);
+      const { marks, hidden } = await marksOf(ctx, entries);
       if (!faceHolds(ctx, port) || ports.get(msg.portId) !== port) return;
       const records = carry(port, entries.filter(entry => visible(entry.title, port)).map(entry => {
         // A draft that stood before this island woke carries its own base.
@@ -373,6 +378,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const canon = marks.get(entry.title);
         return { title: entry.title, fields: fieldsOf(entry.record), bag: entry.bagId, ...(canon === undefined ? {} : { canon }), ...(entry.heads?.length ? { version: `heads:${entry.heads.join(",")}` } : {}) };
       }), arriving.own, arriving.bags()).filter(record => !record.deleted);
+      for (const title of hidden) if (visible(title, port)) records.push({ title, fields: {}, deleted: true, canon: "edited" });
       const batches = portBatches(records, msg.maxBatchBytes);
       if (!batches.length) batches.push([]);
       batches.forEach((batch, i) => ctx.post(mkPortSnapshot({ portId: msg.portId, i: i + 1, n: batches.length, records: batch })));

@@ -156,6 +156,15 @@ describe("record port handler", () => {
     const gone = ofType(r.messages, "port:written").flatMap(msg => msg.records).find(record => record.title === "Gone");
     expect(gone).toMatchObject({ deleted: true, canon: "edited" });
     expect((await floor.get("Gone"))?.tiddler["text"]).toBe("canon's words");
+    // A section's move tells its page afresh: the page's own entry follows the section's in the changes, marked for the whole meme.
+    expect(ofType(r.messages, "port:changes").flatMap(msg => msg.entries).some(entry => entry.title === "Meme" && entry.canon === "edited")).toBe(true);
+    // A port that opens over a hidden canon title hears of it as a leave marked edited, so its page can offer canon's words again.
+    await sendAwait(r, { type: "port:write", portId: "p", records: [{ title: "Meme#/other", fields: {}, tombstone: true, mode: "kapae" }] } as never);
+    const before = ofType(r.messages, "port:snapshot").length;
+    await r.send(openMsg());
+    await ioSettle();
+    const again = ofType(r.messages, "port:snapshot").slice(before).flatMap(msg => msg.records);
+    expect(again.filter(record => record.deleted).map(({ title, canon }) => ({ title, canon })).sort((a, b) => a.title.localeCompare(b.title))).toEqual([{ title: "Gone", canon: "edited" }, { title: "Meme#/other", canon: "edited" }]);
     await r.close();
     const other = await stand("daemon");
     expect(ofType(other.r.messages, "port:snapshot").flatMap(msg => msg.records).some(record => record.canon !== undefined)).toBe(false);

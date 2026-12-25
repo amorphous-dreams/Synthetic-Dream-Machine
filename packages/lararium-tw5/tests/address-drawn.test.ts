@@ -24,6 +24,7 @@ function road(portId: string) {
       },
       onMessage(listener: (message: any) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     },
+    asks: (): Array<{ kind: string; subject: string; args: Record<string, string> }> => sent.filter((message) => message["type"] === "port:ask").map(({ kind, subject, args }) => ({ kind, subject, args })),
     writes: (): Wire[] => sent.filter((message) => message["type"] === "port:write").flatMap((message) => message["records"] as Wire[]),
     snapshot(records: Array<{ title: string; fields: Record<string, string>; canon?: "held" | "edited" }>) {
       hear({ type: "port:snapshot", snapshotId: `s-${++next}`, i: 1, n: 1, records: records.map((record, seq) => ({ ...record, seq: seq + 1 })) });
@@ -235,6 +236,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
         { title: `${MEME}#/first`, fields: { text: "the person's first part" }, canon: "edited" },
         { title: `${MEME}#/second`, fields: { text: "canon's second part" }, canon: "held" },
         { title: "Room 5", fields: { text: "canon's fifth room" }, canon: "held" },
+        { title: `${MEME}#/third`, fields: {}, deleted: true, canon: "edited" } as never,
         { title: "Room 4", fields: { text: "no canon holds this" } },
       ]);
       await turn();
@@ -266,6 +268,15 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     expect(two.left().sort((a, b) => a.title.localeCompare(b.title))).toEqual([{ title: MEME, mode: "reveal" }, { title: `${MEME}#/first`, mode: "reveal" }]);
     expect(two.herm.wiki.tiddlerExists(`${MEME}#/second`)).toBe(true);
     expect(two.face.writes().filter((record) => record.tombstone)).toEqual([]);
+    // A section canon holds and the herm hid draws its own button: the press calls the delete door with `way=reveal`, on the herm's port.
+    const three = await stand();
+    await three.show(AT);
+    expect(three.html()).toContain("Show canon's third again");
+    const shows = three.find(three.root, (widget) => widget.parseTreeNode?.type === "button" && widget.getAttribute?.("data-lar-show") === `${MEME}#/third`);
+    shows.invokeActions(shows, {});
+    await turn();
+    expect(three.roads.get("herm")!.asks()).toEqual([{ kind: "call", subject: "delete", args: { title: `${MEME}#/third`, way: "reveal" } }]);
+    expect(three.face.asks()).toEqual([]);
   });
 
 });

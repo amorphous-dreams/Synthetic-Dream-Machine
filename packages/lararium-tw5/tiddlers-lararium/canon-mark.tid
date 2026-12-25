@@ -10,8 +10,10 @@ caption: what the herm says a page holds of canon
 
      Beside `edited here` stand the buttons that let an edit go: one for the page whole, and one for each section whose own copy
      reads edited. Each calls the engine's own delete on the copy this wiki holds; the port carries it as a plain delete, the
-     person's copy leaves and canon's words stand again. A section canon held and this wiki hid holds no copy here, so it
-     draws no button. -->
+     person's copy leaves and canon's words stand again.
+
+     A section canon holds and this wiki hid holds no copy here, so no delete reaches it. Its button lowers the kāpae: a call
+     to the delete door with `way="reveal"`, through the door of the wiki this frame draws, and canon's section shows again. -->
 \whitespace trim
 \procedure lar-canon-edits() [all[current]] [all[tiddlers]prefix<lar-canon-parts>] :filter[lar.canon:own[]match[edited]]
 <$list filter="[all[current]lar.canon[]]" variable="word">
@@ -24,6 +26,10 @@ edited here
 </$list>
 <$list filter="[all[tiddlers]prefix<lar-canon-parts>] :filter[lar.canon:own[]match[edited]]" variable="part">
 &#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-canon-undo" data-lar-undo=<<part>> tooltip="Let the edit to this section go, so canon's words stand again"><$action-deletetiddler $tiddler=<<part>>/>Let the edit to&#32;<$text text={{{ [<part>removeprefix<lar-canon-parts>] }}}/>&#32;go</$button>
+</$list>
+<$list filter="[all[current]lar.canon:hidden[]]" variable="part">
+&#32;·&#32;<$button class="tc-btn-invisible tc-tiddlylink lar-canon-show" data-lar-show=<<part>> tooltip="This wiki hides a section canon holds; show canon's words there again"><$action-call $word="delete" title=<<part>> way="reveal" $result={{{ [<part>addprefix[$:/temp/lares/canon-shown/]] }}}/>Show canon's&#32;<$text text={{{ [<part>removeprefix<lar-canon-parts>] }}}/>&#32;again</$button>
+<$list filter="[<part>addprefix[$:/temp/lares/canon-shown/]get[band]match[void]]" variable="-">&#32;(<$text text={{{ [<part>addprefix[$:/temp/lares/canon-shown/]get[text]] }}}/>)</$list>
 </$list>
 </$let>
 </$list>

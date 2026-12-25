@@ -214,6 +214,9 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       // The mark moved and the words stand as they stood: a shadow change paints the title again, and no port carries it.
       // The telling raises the title's change count, so the port marks it seen: no hand typed here.
       if (!deleted && marked !== word && wiki.enqueueTiddlerEvent) { wiki.enqueueTiddlerEvent(title, false, true); mark(title); }
+      // A section that left and whose word moved changes what its page offers: the page paints again, by the same shadow change.
+      const page = title.includes("#/") ? title.slice(0, title.indexOf("#/")) : "";
+      if (deleted && marked !== word && page !== "" && real(page) && wiki.enqueueTiddlerEvent) { wiki.enqueueTiddlerEvent(page, false, true); mark(page); }
       return;
     }
     crested(() => hand!({ title, record: deleted ? null : { tiddler: { ...fields, title } }, origin }));
@@ -358,7 +361,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   // WHAT THIS WIKI DID BEFORE THE PORT TOOK IT stands as seen, save an edit TiddlyWiki has yet to tell of: that one goes with the rest.
   for (const [title, count] of Object.entries(wiki.changeCount ?? {})) if (!Object.hasOwn(wiki.changedTiddlers ?? {}, title)) seen.set(title, count);
   // What the engine booted with stands as landed before the port's next message can arrive.
-  for (const { title, bag, deleted, canon: word } of (opts.opened?.preloaded ?? []).map(inStore)) if (!local(title) && !deleted) { landed.set(title, bag); if (word !== undefined) canon.set(title, word); }
+  for (const { title, bag, deleted, canon: word } of (opts.opened?.preloaded ?? []).map(inStore)) if (!local(title)) { if (!deleted) landed.set(title, bag); if (word !== undefined) canon.set(title, word); }
   crested(() => { for (const record of opts.opened?.held ?? []) show(inStore(record)); });
   const unsubscribe = transport.onMessage(onMessage);
   if (!opts.opened) transport.send(glassPortOpen(opts));
@@ -407,6 +410,10 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       if (alone || own !== "held") return own;
       for (const [other, word] of canon) if (word === "edited" && other.startsWith(`${title}#/`)) return "edited";
       return own;
+    },
+    /** The sections of `title` canon holds and this wiki hid: each left with its word, and no copy of it stands here. */
+    canonHidden(title: string): string[] {
+      return [...canon].filter(([other, word]) => word === "edited" && other.startsWith(`${title}#/`) && !real(other)).map(([other]) => other).sort();
     },
     /** The titles whose words the island refused: they rest in this page alone, as it shows them now. */
     unkeptDrafts(): string[] { return [...unkept].filter(real); },
