@@ -539,6 +539,24 @@ async function main(): Promise<void> {
     recomposing = run.catch(() => undefined);
     return run;
   };
+  /**
+   * A WEAR MOVES THE POINTER over the standing composition, on the same chain: nothing is torn down and the front stays open. Only a
+   * composition that cannot turn (it stands at the floor, or a hat did not come off whole) stands again whole.
+   */
+  const wear = (ward?: WardCredential): Promise<{ standing: string; refused?: string }> => {
+    const run = recomposing.then(async () => {
+      await first;
+      const standing = composition;
+      if (standing?.wearMounted && sovereignStands() && mountedFaceOrdinal() !== undefined) {
+        const turned = await standing.wearMounted(ward);
+        if (!("whole" in turned)) return { standing: standing.standing, ...(turned.turned ? {} : { refused: turned.refused }) };
+        console.log(`[lararium] the vessel composes whole for this face: ${turned.whole}`);
+      }
+      return composeAgain(true, ward);
+    });
+    recomposing = run.catch(() => undefined);
+    return run;
+  };
   /** THE MOUNT CLOSED AT ITS CUSTODY'S WORD (a pūlama's close, a forced lock): the vessel stands again, once, by the same road
    *  a lock takes; the standing composition's own teardown closes every other face through its actor first. */
   const standAgainOnMountClose = (stood: StandingComposition): void => {
@@ -580,7 +598,7 @@ async function main(): Promise<void> {
     houseWorn: () => readHouseWornFace(larConfigHome),
   });
   custodyDoor = custodyFrameHandler({
-    holder, recompose, testScratch,
+    holder, recompose, wear, testScratch,
     settled: async () => {
       await first;
       for (;;) { const current = recomposing; await current; if (current === recomposing) return; }
@@ -693,6 +711,8 @@ interface StandingComposition {
   readonly standing: "herm" | "hearth";
   readonly island: NonNullable<SealedActContext["island"]>;
   readonly lightFace: (ordinal: number) => Promise<"lit" | "refused" | void>;
+  /** Wear the face the mount selects now. Absent at the floor. */
+  readonly wearMounted?: Awaited<ReturnType<typeof openNodeVessel>>["wearMounted"];
   readonly dropFace: (ordinal: number) => Promise<void>;
   /** Lift the hold a lock's close set on a face. Absent at the floor. */
   readonly releaseFace?: (ordinal: number) => void;
@@ -1034,7 +1054,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     visitVerbs:   CROSS_FACE_READ_VERBS,
     petnames:     async () => (await makeNodePersonaPetnameStore()).entries(),
     siblingFaceOf: (presenter) => result.siblingFaceOf(presenter),
-    signers:      result.sessionSigns,
+    get signers() { return result.sessionSigns; },   // a wear lifts the next face over a fresh book
     beforeSignerDrops: (signer) => result.sealedRestLock(signer),
     restOwed:     result.restOwed,
     switchActs:   nodeSwitchActLog,
@@ -1170,6 +1190,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   };
   return {
     standing: "hearth",
+    wearMounted: result.wearMounted,
     floorStanding: result.floorStanding,
     island: { state: result.daemonIslandState, restart: async (reason) => ({ ...(await result.restartDaemonIsland(reason)), leg: (await result.daemonIslandState()).leg }) },
     lightFace: result.lightFace, dropFace: result.dropFace,
@@ -1178,7 +1199,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     onSignal: (sig) => void shutdown(sig),
     teardown: () => result.teardown(() => front.detach()),
     kelHead: async (prefix) => (await makeLocalPersonaKelHeadAndSeqResolver(result.repo))(prefix),
-    personaSelves: result.personaSelves,
+    get personaSelves() { return result.personaSelves; },
     walk: result.walkDial,
     hosting: result.hostingDoor,
     backup: result.backupDoor,

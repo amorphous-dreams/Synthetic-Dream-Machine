@@ -46,6 +46,7 @@ export interface FaceTurnPorts<S, M> {
   /** Tell the pūlama the worn face; absent with no pūlama. */
   readonly tellWorn?: (face: number) => Promise<unknown>;
   readonly mount: FaceTurnMount<M>;
+  /** Stand the vessel under the mount as it reads now: a node turns its worn hat in place (`hat-turn`), a vessel without that road composes again. */
   readonly recompose: () => Promise<FaceTurnStanding>;
   /** Flush every shore while the face the wear leaves still stands mounted; absent or undefined where no shore stands. */
   readonly shoreFlush?: () => Promise<FaceTurnShoreRead<S> | undefined>;
@@ -120,7 +121,7 @@ export function faceTurnLadder<S, M>(ports: FaceTurnPorts<S, M>): (face: number,
     const byOpeningBefore = mount.byOpening();
     mount.set(face);
     mount.setByOpening(false);
-    ports.onLog(`wear: ${faceWho(face)} worn${before !== undefined ? ` (${faceWho(before)} before)` : ""}; composing again`);
+    ports.onLog(`wear: ${faceWho(face)} worn${before !== undefined ? ` (${faceWho(before)} before)` : ""}`);
     let stood: FaceTurnStanding;
     // A RECOMPOSE THAT THROWS puts the mount back on the face it left before the fault names itself to the caller.
     try { stood = await ports.recompose(); }

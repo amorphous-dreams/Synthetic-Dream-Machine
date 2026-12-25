@@ -4,6 +4,7 @@
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
+import { standLitFaceCatalog } from "@lararium/mesh/catalog-view";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
@@ -280,4 +281,50 @@ test("a read wakes a wiki on what stands and mints nothing, though its seat move
   expect([v.asks.at(-1), v.islands.length], "a read over an opened wiki finds it standing").toEqual(["mint", 1]);
   expect(v.last().heard("wiki:layers-join").map((m) => m["gained"]), "its island takes each layer as it stands").toEqual([
     { workingUrl: url("shared") }, { draftUrl: url("draft"), personalUrl: url("personal") }]);
+});
+
+describe("the worn face's wikis turn with it", () => {
+  const FLOOR = url("turn-catalog"), ada = { face: url("ada-catalog"), draft: url("ada-draft") }, bo = { face: url("bo-catalog"), draft: url("bo-draft") };
+  async function worn() {
+    const rig = islandRig({}), pool = new VesselIslandPoolCore({ host: rig.host, resolvePluginCids: NO_PLUGINS });
+    let now = ada, off = standLitFaceCatalog(FLOOR, ada.face), restarted!: () => void;
+    const shore = (): void => {};
+    const daemon = { resolveBinding: async () => ({ personalUrl: null, draftUrl: now.draft, workingUrl: url("place") }), daemonHandle: {},
+      onWikiSeatsMoved: shore, onEvictRequest: shore, onResidencyOp: shore, onWikiAlert: shore, onGrantedVerb: shore };
+    const catalog = { tiddlers: { [wikiBagUri(WIKI)]: storedLarRecord(wikiBagUri(WIKI), { text: url("canon") }, "lararium-seed") } } as unknown as LarDoc;
+    const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 4, wikiHoldBudget: 3 }, { onUndeliverableAlert: () => {} });
+    const cap = wireToPool({ daemon: daemon as never, hermWorking: async () => url("place"), pool: pool as never, coreHash: "c0", islandUrl: url("island"),
+      catalogHandle: { doc: () => catalog, url: FLOOR } as never, onDaemonRestarted: (fn) => { restarted = fn; } });
+    await vi.waitFor(() => { expect(pool.has("herm")).toBe(true); });
+    await cap.seatsMoved(["herm"]);
+    await cap.ensureActive(WIKI);
+    const grants = (wiki: string) => rig.islands.filter((i) => i.grants && (i as { wikiUri?: string }).wikiUri === wiki).at(-1)?.grants;
+    return { rig, pool, cap, grants, unbind: () => { off(); }, bind: () => { now = bo; off = standLitFaceCatalog(FLOOR, bo.face); }, restarted: () => { restarted(); }, off: () => off() };
+  }
+
+  test("a rest takes every island of the face down; the herm wakes on the place alone, names no face's catalog, and takes the next face's layers where it stands", async () => {
+    const v = await worn();
+    await v.cap.worn.rest();
+    expect([v.pool.has("herm"), v.pool.has(WIKI)]).toEqual([false, false]);
+    v.unbind();
+    await v.cap.worn.placeAlone();
+    const herm = v.rig.islands.at(-1)!;
+    expect(herm.grants).toMatchObject({ workingUrl: url("place") });
+    expect([herm.grants["draftUrl"], herm.grants["faceCatalogUrl"]], "nothing of the face that left").toEqual([undefined, undefined]);
+    expect(await v.cap.ensureActive(WIKI), "a wiki waits for the next face, by name").toMatchObject({ ok: false, detail: expect.stringMatching(/^face-turning: /) });
+    const mounts = v.rig.islands.length;
+    v.bind(); v.cap.worn.stand(); v.restarted();
+    await vi.waitFor(() => { expect(herm.heard("wiki:layers-join").map((m) => m["gained"])).toEqual([{ draftUrl: bo.draft, faceCatalogUrl: bo.face }]); });
+    expect(v.rig.islands.length, "the herm mounts once in a wear").toBe(mounts);
+    expect(await v.cap.ensureActive(WIKI)).toEqual({ ok: true });
+    expect(v.rig.islands.at(-1)!.grants).toMatchObject({ draftUrl: bo.draft, faceCatalogUrl: bo.face });
+    v.off();
+  });
+
+  test("the herm refuses by name from the moment its face's island is down until it reads the place", async () => {
+    const v = await worn();
+    await v.cap.worn.rest();
+    expect(await v.cap.ensureActive("herm")).toMatchObject({ ok: false, detail: expect.stringMatching(/^face-turning: /) });
+    v.off();
+  });
 });

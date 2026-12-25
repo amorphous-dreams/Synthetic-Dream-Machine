@@ -248,6 +248,10 @@
       "import": "./dist/face-turn.js",
       "types": "./dist/face-turn.d.ts"
     },
+    "./hat-turn": {
+      "import": "./dist/hat-turn.js",
+      "types": "./dist/hat-turn.d.ts"
+    },
     "./lit-hat": {
       "import": "./dist/lit-hat.js",
       "types": "./dist/lit-hat.d.ts"

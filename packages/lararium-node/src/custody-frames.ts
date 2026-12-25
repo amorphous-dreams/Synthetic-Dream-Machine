@@ -221,6 +221,8 @@ export interface CustodyFrameDeps {
   readonly holder: CustodyHolder;
   /** Tear the standing composition down and compose again: `sovereign` true with the private records, false at the floor. */
   readonly recompose: (sovereign: boolean, ward?: WardCredential) => Promise<CustodyStanding>;
+  /** Wear the face the mount names now, over the composition that stands. Absent where the vessel has none to turn: it composes whole. */
+  readonly wear?: (ward?: WardCredential) => Promise<CustodyStanding>;
   /** Light a face; the answer (`lit` or `refused`) rides back where the live composition gives it. */
   readonly lightFace?: (ordinal: number) => Promise<"lit" | "refused" | void>;
   /** Close a face through its actor, holding it dark (no relight) until `releaseFace`; answers at CLOSED. */
@@ -312,6 +314,10 @@ export interface CustodyFrameDeps {
   /** Who sent a hand act's frame (`hand-act-gate`); the test seam alone replaces it. */
   readonly peerOf?: (sock: Socket) => Promise<PeerKind>;
 }
+
+/** THE WEAR'S ONE ROAD: the standing composition turns its worn face to the one the mount names. */
+export const turnFace = (deps: Pick<CustodyFrameDeps, "recompose" | "wear">, ward?: WardCredential): Promise<CustodyStanding> =>
+  deps.wear ? deps.wear(ward) : deps.recompose(true, ward);
 
 const OPS: ReadonlySet<string> = new Set(["unlock", "lock", "wear", "custody", "census", "doc-census", "shore-flush", "act", "backup", "face-route", "ward", "prove", "recard"]);
 /** The keys a `recard` frame may carry: the face's own route and the face, nothing beside them. */
@@ -541,7 +547,10 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     }
     // THE UNLOCK IS A HAND ACT: its route rides, AS AN ARGUMENT, into the composition it stands, whose boot dial alone may issue the
     // founder's own certificate at a new scope (a ward act); no module holds it, and the composition drops it once that dial settles.
-    const stood = await deps.recompose(true, wardCredential(credentials));
+    // A FACE THAT TAKES THE PLACE OF ONE STANDING OPEN is a wear, by the wear's own road; every other unlock composes.
+    const turns = !freshly && mountedWasOpen;
+    const stand = (): Promise<CustodyStanding> => turns ? turnFace(deps, wardCredential(credentials)) : deps.recompose(true, wardCredential(credentials));
+    const stood = await stand();
     if (stood.refused !== undefined) {
       // A SWITCH THAT FAILS WEARS THE FACE IT LEFT. Over a held key with a face worn and standing, an unlock that names another
       // face to wear and whose composition refused puts the mount back, composes onto it again, and keeps the node key: the
@@ -550,7 +559,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
         setMountedFace(mountedBefore);
         mountByOpening = byOpeningBefore;
         deps.onLog(`the composition wearing ${faceWho(mounted)} did not stand; ${faceWho(mountedBefore)} worn again, the node key held`);
-        const back = await deps.recompose(true, wardCredential(credentials));
+        const back = await stand();
         // The answer names the face the vessel wears: `wears` follows the mount back, and `face` names the one that refused.
         const wornBack = faceReadings !== undefined ? { wears: mountedBefore } : {};
         if (back.refused === undefined) return { op: "unlock", ...u, ...perFace, ...wornBack, ...back, held: true, switchRefused: stood.refused, face: mounted, wornAgain: mountedBefore };

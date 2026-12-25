@@ -252,6 +252,20 @@ describe("the catalog splits by face (U1)", () => {
     expect(titlesOf(floor.doc())).not.toContain(privateBag);
   });
 
+  test("V5b — a face that leaves before its catalog bound takes its waiting entries with it: the next face's catalog gets none", async () => {
+    const { floor, faceA } = stand();
+    const view = makeCatalogView(floor);
+    const theirs = bagUri("ledger-of-the-one-who-left");
+    view.expectFace();
+    view.change((doc) => { doc.tiddlers[theirs] = entry(theirs, "automerge:left"); });
+    view.bindFace(null);
+    expect(ownEntry(view.doc()?.tiddlers, theirs)).toBeUndefined();
+    const next = await faceA;
+    view.expectFace();
+    view.bindFace(next);
+    expect(titlesOf(next.doc())).not.toContain(theirs);
+  });
+
   test("V6 — two lit faces each read through their own view: neither reads the other's entries, the worn catalog and the floor hold none of the sibling's", async () => {
     const { floor, faceA } = stand();
     const worn = makeCatalogView(floor, await faceA);
