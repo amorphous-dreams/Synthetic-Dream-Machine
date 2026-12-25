@@ -134,7 +134,7 @@ describe("the vessel keeps each face's label and bases", () => {
     await island.flush();
 
     const said: string[] = [];
-    const ids = [working.documentId];
+    const ids: string[] = [working.documentId];
     const keeper = keepFaceBases({ relation: F1, projections: root, docs: () => [], islandDocs: () => ids.map((id) => islandKeptDoc(door, id)), warn: (line) => said.push(line) });
     // No reader stands in the island's thread yet: the keeper says so once, by name, and writes nothing.
     await keeper.settled();
