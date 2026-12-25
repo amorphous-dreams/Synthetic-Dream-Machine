@@ -537,8 +537,77 @@ def test_mine_busy_retry_wakes_on_the_holders_death(tmp_path, monkeypatch):
         child.wait()
 
 
+@_posix_flock
+def test_palace_side_lock_path_names_the_lock_the_backend_takes_beside_the_palace(tmp_path, monkeypatch):
+    # The backend holds two locks. The one beside the palace reaches every home that shares the dir: holding the
+    # backend's lock makes a flock on our side path busy.
+    import fcntl
+    from mempalace.palace import mine_palace_lock
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    palace = str(tmp_path / "shared" / "palace")
+    os.makedirs(os.path.dirname(palace))
+    assert sc.palace_side_lock_path(palace) == str(tmp_path / "shared" / ".palace.mempalace.lock")
+    with mine_palace_lock(palace):
+        with open(sc.palace_side_lock_path(palace), "rb") as fh:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+@_posix_flock
+@pytest.mark.parametrize("home_lock_file", [False, True])
+def test_mine_busy_retry_waits_on_the_lock_another_home_holds_beside_the_palace(tmp_path, monkeypatch, home_lock_file):
+    # A writer under another HOME (the host against the container) holds only the lock beside the palace; this
+    # home's own lock file stands free, or stands absent. RED before: with no home lock file the busy raise
+    # surfaced at once, and with a free one the write spun through thousands of attempts. Now the write blocks
+    # on the palace-side lock until that holder lets go, then lands on its second attempt.
+    import fcntl
+    from mempalace.palace import MineAlreadyRunning
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    palace = str(tmp_path / "shared" / "palace")
+    os.makedirs(os.path.dirname(palace))
+    side = str(tmp_path / "shared" / ".palace.mempalace.lock")   # the backend's own spelling, named here by hand
+    open(side, "ab").close()
+    if home_lock_file:
+        os.makedirs(os.path.dirname(sc.palace_lock_path(palace)))
+        open(sc.palace_lock_path(palace), "ab").close()
+    _no_sleep(monkeypatch)
+    holder = open(side, "rb")
+    fcntl.flock(holder, fcntl.LOCK_EX)
+    calls = []
+
+    def fn():
+        calls.append(1)
+        with open(side, "rb") as fh:            # the backend's own non-blocking take, palace-side lock first
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise MineAlreadyRunning("held") from exc
+        return "ok"
+
+    out, raised = [], []
+
+    def run():
+        try:
+            out.append(sc.mine_busy_retry(palace, fn))
+        except MineAlreadyRunning as exc:
+            raised.append(exc)
+
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    t.join(timeout=0.6)
+    try:
+        assert raised == [], "the busy raise surfaced while a lock beside the palace stood to wait on"
+        assert calls == [1], "the write spun instead of blocking in the kernel"
+        assert t.is_alive() and out == []
+    finally:
+        fcntl.flock(holder, fcntl.LOCK_UN)
+        holder.close()
+        t.join(timeout=5)
+    assert out == ["ok"] and len(calls) == 2
+
+
 def test_mine_busy_retry_surfaces_where_no_lock_stands_to_wait_on(tmp_path, monkeypatch):
-    # No lock file at the backend's path: nothing to observe, so the raise surfaces at once and never spins.
+    # No lock file at either of the backend's paths: nothing to observe, so the raise surfaces at once and never spins.
     from mempalace.palace import MineAlreadyRunning
     monkeypatch.setenv("HOME", str(tmp_path))
     _no_sleep(monkeypatch)
