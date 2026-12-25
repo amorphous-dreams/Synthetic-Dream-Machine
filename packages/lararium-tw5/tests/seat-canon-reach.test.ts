@@ -7,6 +7,7 @@
  * CONTROLS: the operator's CLI hand and a context naming no asker land the same put under the Kahu hand; a seat put to a user
  * bag lands; a seat put into a wiki's working layer, addressed as a bag, lands there (no house canon bag resolves there).
  */
+import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { describe, test, expect } from "vitest";
 import { Repo } from "./wiki-shore-rig.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -26,7 +27,9 @@ import { VerbDispatcher, VerbTable } from "../src/verb-dispatcher.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 
-const CANON = bagUri("lararium");
+/** A canon bag that still holds a live document: the write matrix reads the same on every one. */
+const CANON = bagUri("sdm");
+seatHouseCanon(["sdm"], { household: false });
 const GARDEN = bagUri("garden");
 const WORKING = "lar:///ha.ka.ba/wikis/trove/working";
 const hand = { kind: "tw-local", instanceId: "test" } as const;
@@ -74,7 +77,7 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
     const r = await rig();
     try {
       const before = r.heads();
-      const put = async () => makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lararium", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "seat"));
+      const put = async () => makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "sdm", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "seat"));
       expect(await reasonOf(put)).toBe("seat-canon-reach");
       expect(r.heads()).toEqual(before);
       expect(await r.stores.get(CANON)!.get(URI)).toBeNull();
@@ -85,7 +88,7 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
     const r = await rig();
     try {
       let message = "";
-      try { await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lararium", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "seat")); }
+      try { await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "sdm", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "seat")); }
       catch (e) { message = e instanceof Error ? e.message : String(e); }
       expect(message).toMatch(/recipe=/);
       expect(message).toMatch(/lar:\/\/\/realm\.offer\.signs/);
@@ -96,9 +99,9 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
   test("RED: a seat-asked family delete and draft into house canon refuse seat-canon-reach", async () => {
     const r = await rig();
     try {
-      await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lararium", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "cli"));
+      await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "sdm", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", "cli"));
       const before = r.heads();
-      expect(await reasonOf(async () => makeTiddlerDeleteReactor(await r.opts())({ title: URI, bag: "lararium", because: "custody", family: true }, ctxOf(r.composite, "tiddler-delete", "seat")))).toBe("seat-canon-reach");
+      expect(await reasonOf(async () => makeTiddlerDeleteReactor(await r.opts())({ title: URI, bag: "sdm", because: "custody", family: true }, ctxOf(r.composite, "tiddler-delete", "seat")))).toBe("seat-canon-reach");
       expect(await reasonOf(async () => makeDraftReactor({ composite: r.composite, tw5: undefined as never, kahuReach: await kahuHand() })({ tiddler: "T", toBag: CANON }, ctxOf(r.composite, "draft", "seat")))).toBe("seat-canon-reach");
       expect(r.heads()).toEqual(before);
     } finally { await r.repo.shutdown(); }
@@ -137,7 +140,7 @@ describe("seat-canon-reach — the AI seat never writes house canon live", () =>
     for (const asker of ["cli", undefined] as const) {
       const r = await rig();
       try {
-        expect((await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "lararium", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", asker)))["decision"]).toBe("put");
+        expect((await makeTiddlerPutReactor(await r.opts())({ title: URI, bag: "sdm", because: "canon-copy-up", text: meme("/a") }, ctxOf(r.composite, "tiddler-put", asker)))["decision"]).toBe("put");
         expect(await r.stores.get(CANON)!.get(URI)).not.toBeNull();
       } finally { await r.repo.shutdown(); }
     }

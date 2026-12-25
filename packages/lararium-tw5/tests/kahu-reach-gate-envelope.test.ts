@@ -80,7 +80,7 @@ describe("the gate refuses a routed envelope that names system canon, from a han
     await expect(gateRoutedVerb(mv(BAG_IDS.lararium), verifierOf(undefined), "p", true)).rejects.toMatchObject({ reason: "kahu-reach" });
   });
   test("CONTROLS: the Kahu hand passes; a user bag passes for a stranger", async () => {
-    await expect(gateRoutedVerb(mv(BAG_IDS.lararium), verifierOf(await kahuHand()), "p", true)).resolves.toBeUndefined();
+    await expect(gateRoutedVerb(mv(BAG_IDS.lararium), verifierOf(await kahuHand()), "p", true)).rejects.toMatchObject({ reason: "canon-rests-in-git" });
     await expect(gateRoutedVerb(mv(bagUri("garden")), verifierOf(await strangerHand("admitted-not-joined")), "p", true)).resolves.toBeUndefined();
   });
   test("a clearance claim carried inside the envelope lifts nothing: the gate and the reactor both ignore it", async () => {

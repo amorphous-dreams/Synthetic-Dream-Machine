@@ -18,6 +18,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-slices
  */
+import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { Repo } from "@automerge/automerge-repo";
 import { NEXUS_AID_PATTERN } from "@lararium/mesh/wax-stamp";
@@ -66,6 +67,11 @@ export async function releasedFloorCids(opts: {
   return cids;
 }
 
+/** Whether bytes open as the canon envelope of one page. */
+function opensAsPage(bytes: Uint8Array, cid: string, page: string): boolean {
+  try { return openFloorEnvelope(bytes, cid).tiddler.title === page; } catch { return false; }
+}
+
 /** Mount the porch's floor routes on a vessel's one request listener. */
 export function mountFloorPorch(args: {
   /** The server a bare listener rides when no dispatcher claims routes; a hearth main hands a dispatcher alone. */
@@ -77,6 +83,11 @@ export function mountFloorPorch(args: {
   readonly casDir:      string;
   /** True on a hearth, which carries no bulb face. A herm lends the same lane to its bulb face's `/cas` instead. */
   readonly serveCas:    boolean;
+  /**
+   * The canon versions the place's live edits name (`editBases`: CID to page), read at the ask: a device holding such an edit opens its
+   * base here. A name on an edit proves nothing, so only bytes that open as that page's own canon envelope serve.
+   */
+  readonly bases?:      () => Promise<ReadonlyMap<string, string>>;
   readonly onLog?:      (line: string) => void;
 }): { readonly dispose: () => void } {
   const { httpServer, dispatcher, repo, nexusPubkey, casDir, serveCas } = args;
@@ -117,7 +128,9 @@ export function mountFloorPorch(args: {
     const cid = cas[1]!;
     void boardOf().then(async (b) => {
       const named = await servableOf(b.doc());
-      const bytes = named.has(cid) ? readVerifiedCasBlobFromFs(cid, casDir) : null;
+      const page = named.has(cid) ? null : (await args.bases?.())?.get(cid);
+      const held = page === undefined ? null : readVerifiedCasBlobFromFs(cid, casDir);
+      const bytes = held !== null && (page === null || opensAsPage(held, cid, page!)) ? held : null;
       if (!bytes) { answerClosedDoor(res); return; }
       res.writeHead(200, { "access-control-allow-origin": "*", "content-type": "application/octet-stream", "cache-control": "public, immutable, max-age=31536000" });
       if (req.method === "HEAD") res.end(); else res.end(Buffer.from(bytes));

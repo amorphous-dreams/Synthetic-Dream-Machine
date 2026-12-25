@@ -48,11 +48,12 @@ test("M2: the Kahu door refuses a call that names no presenter; the mounted pres
     { dyadReading: () => "clear", kahuCabal: () => board });
   const verifier = await opts.verifierFactory!(a.ctx) as CapabilityVerifier & { dispose?: () => Promise<void> };
   teardown.push(() => { void verifier.dispose?.(); });
-  // CONTROL first: the mounted presenter holds the hand, so a refusal below reads the missing presenter and nothing else.
-  await expect(verifier.kahuReach!(BAG_IDS.lararium, "wiki-act", `0x${a.daemonAuth.atom.key}`)).resolves.toBeUndefined();
+  // CONTROL first: the mounted presenter holds the hand, so it hears where a canon edit rests, and `kahu-reach` below reads the
+  // missing presenter and nothing else.
+  await expect(verifier.kahuReach!(BAG_IDS.lararium, "wiki-act", `0x${a.daemonAuth.atom.key}`)).rejects.toMatchObject({ reason: "canon-rests-in-git" });
   // The household ruling (2026-12-03, work/edit-not-publish): a joined face this vessel lit stands in the household realm, so its
-  // edit act clears; a shape act (CREATE) from the same sibling never borrows the mounted face's chair, and goes on to the Kahu.
-  await expect(verifier.kahuReach!(BAG_IDS.lararium, "wiki-act", `0x${b.daemonAuth.atom.key}`)).resolves.toBeUndefined();
+  // edit act passes the who and hears the same; a shape act (CREATE) from the same sibling never borrows the mounted face's chair, and goes on to the Kahu.
+  await expect(verifier.kahuReach!(BAG_IDS.lararium, "wiki-act", `0x${b.daemonAuth.atom.key}`)).rejects.toMatchObject({ reason: "canon-rests-in-git" });
   await expect(verifier.kahuReach!(BAG_IDS.lararium, "CREATE", `0x${b.daemonAuth.atom.key}`)).rejects.toMatchObject({ reason: "kahu-reach" });
   await expect(verifier.kahuReach!(BAG_IDS.lararium, "wiki-act")).rejects.toMatchObject({ reason: "kahu-reach", message: expect.stringContaining("names no presenter") });
 });

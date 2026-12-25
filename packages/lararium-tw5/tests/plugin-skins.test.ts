@@ -14,10 +14,9 @@ import FORGE from "../plugins/lares-lararium-forge.json" with { type: "json" };
 import { describe, test, expect, afterEach } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { LARARIUM_DOC_URI, LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
+import { LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { rootMetaFields } from "../src/root-meta.js";
-import { HEARTH_WIKI_SLUG, recipeFloorStack } from "@lararium/mesh/wiki-recipe";
 import { GRAMMAR_MODULES, LARARIUM_MODULES, grammarRequiresHouse } from "../plugin-build/skins.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -85,11 +84,7 @@ describe("a skin packs modules, and the carriers that window them rest in canon"
     }
   });
 
-  test("a plain recipe and the herm each read both skin carriers from lararium", () => {
-    const plain = recipeFloorStack({ wikiSlug: "plain" });
-    const herm = recipeFloorStack({ wikiSlug: HEARTH_WIKI_SLUG });
-    expect(plain).toContain(LARARIUM_DOC_URI);
-    expect(herm).toContain(LARARIUM_DOC_URI);
+  test("both skin carriers stand in canon under their own addresses", () => {
     for (const name of ["heleuma/relink", "heleuma/meme-fold"]) {
       const text = readFileSync(canonAt(`${name}.mem`), "utf8");
       expect(metaOf(text, "title")).toBe(`lar:///ha.ka.ba/lararium/tw5/${name}`);

@@ -63,14 +63,15 @@ async function rig(opts: { serveCas?: boolean } = {}) {
     body: openFloorReleaseBody({ nexus: c.aid, epoch: c.head.epochCid, prior: null, manifest: manifestCid }),
     lineage: c.chain, manifestBytes, steward: steward!, approvers: [...await c.signers()],
   });
+  const named = new Map<string, string>();
   const board = await materializeSharedLarDoc(repo, publicationDocUrl(c.aid), "board:publication");
   const crossroads = await materializeSharedLarDoc(repo, crossroadsDocUrl(c.aid), "board:crossroads");
   const server = createServer(); servers.push(server);
   const dispatcher = mountHttpFaceDispatcher(server);
-  const porch = mountFloorPorch({ httpServer: server, dispatcher, repo, nexusPubkey: c.aid, casDir, serveCas: opts.serveCas ?? true });
+  const porch = mountFloorPorch({ httpServer: server, dispatcher, repo, nexusPubkey: c.aid, casDir, serveCas: opts.serveCas ?? true, bases: async () => named });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
-  return { c, board, crossroads, release, casDir, origin, porch, ids: { ledger: ledger!.index.cid, lararium: lararium!.index.cid, sdm: sdm!.index.cid, ledgerEnvelope: ledger!.envelopes[0]!.cid, floor: [...mount, ...envelopes].map((m) => m.cid), manifest: manifestCid, secret: secretCid, offering: offering.cid, plugin: pluginCid } };
+  return { c, named, board, crossroads, release, casDir, origin, porch, ids: { ledger: ledger!.index.cid, lararium: lararium!.index.cid, sdm: sdm!.index.cid, ledgerEnvelope: ledger!.envelopes[0]!.cid, floor: [...mount, ...envelopes].map((m) => m.cid), manifest: manifestCid, secret: secretCid, offering: offering.cid, plugin: pluginCid } };
 }
 const land = (r: Awaited<ReturnType<typeof rig>>, release: FloorRelease) => r.board.change((d) => writeFloorRelease(d, release));
 const bodyOf = async (res: Response) => ({ status: res.status, text: await res.text(), cache: res.headers.get("cache-control") });
@@ -103,6 +104,16 @@ describe("the porch answers for the Nexus's floor", () => {
     expect(await bodyOf(await fetch(`${r.origin}/floor/${r.c.aid}`, { method: "POST" }))).toEqual(shut);
     expect(await bodyOf(await fetch(`${r.origin}/cas/${r.ids.secret}`))).toEqual(shut);                       // in this CAS, named by no release
     expect(await bodyOf(await fetch(`${r.origin}/cas/${"0".repeat(64)}`))).toEqual(shut);
+  });
+
+  test("a canon version a live edit names serves as that page alone: a private blob or another page's version stays shut", async () => {
+    const r = await rig();
+    const ask = async (cid: string) => (await fetch(`${r.origin}/cas/${cid}`)).status;
+    expect(await ask(r.ids.ledgerEnvelope)).toBe(404);
+    r.named.set(r.ids.ledgerEnvelope, "lar:///t/ledger");
+    expect(await ask(r.ids.ledgerEnvelope)).toBe(200);
+    r.named.set(r.ids.ledgerEnvelope, "lar:///t/other"); r.named.set(r.ids.secret, "lar:///t/ledger");
+    expect([await ask(r.ids.ledgerEnvelope), await ask(r.ids.secret)]).toEqual([404, 404]);
   });
 
   test("a board entry that names a private blob but verifies as no release opens nothing", async () => {

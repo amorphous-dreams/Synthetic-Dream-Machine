@@ -48,9 +48,7 @@ import {
   wikiBagUri,
   wikiSlotUri,
   expandRecipe,
-  recipeLayerIndex,
   type SlotUri,
-  slotLayerFlags,
 } from "@lararium/mesh/wiki-recipe";
 import { isWardBoundWiki } from "@lararium/mesh/promote";
 import {
@@ -75,7 +73,7 @@ import { type Repo, type DocHandle, type AutomergeUrl } from "@lararium/mesh/aut
 import { SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
-import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
+import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { IslandKernel } from "./island-kernel.js";
 import { waitForSlotDocument } from "./slot-wait.js";
 import { layIslandComposition, layerPointersOf, mountIslandShore, seedDrained, type LaidComposition, type RecipeReadyBinding } from "./island-recipe.js";
@@ -720,7 +718,7 @@ export function runSovereignKernel(
     tick("ea");
     handler.sendEa(msg.wikiUri);
     eaSent();
-    if (deferredCanon) void _mountDeferredCanon(msg, deferredCanon.slot, deferredCanon.url);
+    if (deferredCanon) void _mountDeferredCanon(msg, laid, deferredCanon.slot, deferredCanon.url);
   }
 
   /**
@@ -728,23 +726,22 @@ export function runSovereignKernel(
    * nearest layer the recipe lays beneath it. A canon that never arrives, or an island torn down meanwhile, mounts nothing and
    * says so; the daemon wiki stands on its other layers.
    */
-  async function _mountDeferredCanon(msg: IslandMsg_Manifest, slot: SlotUri, docUrl: string): Promise<void> {
-    await _layIn(msg, slot, docUrl);
+  async function _mountDeferredCanon(msg: IslandMsg_Manifest, laid: LaidComposition, slot: SlotUri, docUrl: string): Promise<void> {
+    await _layIn(msg, laid, slot, docUrl);
   }
 
   /** Lay one document's layer into the standing composition at its recipe's place; null where it never arrived or stands already. */
-  async function _layIn(msg: IslandMsg_Manifest, slot: SlotUri, docUrl: string): Promise<AutomergeDocStore | null> {
+  async function _layIn(msg: IslandMsg_Manifest, laid: LaidComposition, slot: SlotUri, docUrl: string): Promise<LarTiddlerStore | null> {
     const composite = _composite;
     const repo = _repo;
     if (!composite || !repo) return null;
     const handle = await _resolveSlot(repo, docUrl, slot, msg.wikiUri);
     if (_composite !== composite || !handle || composite.hasBag(slot)) return null;
-    const store = new AutomergeDocStore(handle, slot, wearOf(repo));
     // The layer's visible delta lands as one wave: a title a higher record already covers moves nothing.
-    const joined = composite.addLayer({ bagId: slot, store, ...slotLayerFlags(slot, msg.recipe.wikiSlug, msg.grants.writeSlot) }, recipeLayerIndex(composite, msg.recipe, slot));
+    const joined = laid.join(slot, handle);
     _handles.set(slot, handle);
-    await joined;
-    store.markSyncComplete();
+    const store = await joined;
+    (store as LarTiddlerStore & { markSyncComplete?: () => void }).markSyncComplete?.();
     return store;
   }
 
@@ -754,7 +751,7 @@ export function runSovereignKernel(
     for (const kind of ["draft", "personal", "working"] as const) {
       const docUrl = gained[`${kind}Url`], slot = wikiSlotUri(slug, kind);
       if (docUrl === undefined || laid.composite.hasBag(slot)) continue;
-      const store = await _layIn(msg, slot, docUrl);
+      const store = await _layIn(msg, laid, slot, docUrl);
       if (store === null) throw new Error(`the ${kind} layer never arrived`);
       (laid.stores as Array<(typeof laid.stores)[number]>).push({ slot, store });
     }

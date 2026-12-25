@@ -1,10 +1,10 @@
 /**
  * tw5-docs-library — THE TW5 MANUAL: TiddlyWiki5's own native docs, two vendored wiki folders packed whole — the tw5.com edition
- * (`tw5-docs`) and the dev edition (`tw5-dev`) — each a public, read-only bag on the floor of the herm and the daemon wiki. A seat
+ * (`tw5-docs`) and the dev edition (`tw5-dev`) — each a public, read-only bag on the herm's floor. A seat
  * unsure how a filter operator, a widget or the engine's internals behave reads the upstream page there:
  * `lares get title=herm:lar:///#backlinks%20Operator`.
  *
- *   · THE FLOOR LAYS THEM. THE CANON FLOOR BY PLACE (`@lararium/mesh/wiki-recipe` `CANON_FLOOR`) places both beneath the house
+ *   · THE FLOOR LAYS THEM. THE CANON FLOOR BY PLACE (`@lararium/mesh/wiki-recipe` `HERM_FLOOR`) places both beneath the house
  *     canon: the canon of a foreign house, never written, and shadowed by every house record. Each bag withholds its edition's own
  *     `$:/` configuration (`shippedManualBag`), so the docs never re-skin the house.
  *   · NO WIKI OF THEIR OWN. No recipe and no engine names either: a reader meets them through the wiki whose floor holds them.

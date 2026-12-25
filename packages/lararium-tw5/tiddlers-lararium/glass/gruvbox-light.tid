@@ -1,0 +1,7 @@
+title: lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-light
+role: the Gruvbox Light palette: its colours ride the #/palette slot as a TW5 palette dictionary, the title $:/palette names
+type: text/memetic-wikitext+tiddlywiki
+
+The Gruvbox Light colours, as TiddlyWiki reads a palette: one `name: colour` entry per line in the `#/palette` slot, typed `application/x-tiddler-dictionary` and tagged `$:/tags/Palette`, so `$:/palette` names the slot and `<<colour …>>` resolves through it.
+
+<<~ kahea ahu slot=`#/palette`>>

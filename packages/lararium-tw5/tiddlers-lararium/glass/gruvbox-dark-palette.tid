@@ -1,25 +1,11 @@
-<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
-
-<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark`>>
-<<^ code=`&#x0002;`>>
-
-```toml meta
-role     = "the Gruvbox Dark palette: its colours ride the #/palette slot as a TW5 palette dictionary, the title $:/palette names"
-title    = "lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark"
-type     = "text/memetic-wikitext+tiddlywiki"
-uri-path = "ha.ka.ba/lararium/tw5/palette/gruvbox-dark"
-```
-
-The Gruvbox Dark colours, as TiddlyWiki reads a palette: one `name: colour` entry per line in the `#/palette` slot, typed `application/x-tiddler-dictionary` and tagged `$:/tags/Palette`, so `$:/palette` names the slot and `<<colour …>>` resolves through it.
-
-<<~ ahu slot=`#/palette`>>
-```toml meta
-color-scheme = "dark"
-description  = "Gruvbox Dark (the house palette)"
-name         = "Gruvbox Dark"
-tags         = ["$:/tags/Palette"]
-type         = "application/x-tiddler-dictionary"
-```
+title: lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark#/palette
+$fragment-parent: lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark
+$slot: #/palette
+color-scheme: dark
+description: Gruvbox Dark (the house palette)
+name: Gruvbox Dark
+tags: $:/tags/Palette
+type: application/x-tiddler-dictionary
 
 alert-background: #3c3836
 alert-border: #d79921
@@ -79,6 +65,9 @@ sidebar-controls-foreground-hover: #ebdbb2
 sidebar-foreground: #ebdbb2
 sidebar-muted-foreground: #928374
 sidebar-muted-foreground-hover: #a89984
+table-border: #504945
+table-footer-background: #504945
+table-header-background: #3c3836
 tab-background: #32302f
 tab-background-selected: #282828
 tab-border: #504945
@@ -117,9 +106,3 @@ wikilist-border: #504945
 wikilist-item: #3c3836
 wikilist-toolbar-background: #1d2021
 wikilist-toolbar-foreground: #ebdbb2
-
-<<~/ahu>>
-
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;F6X6ccFtpM2jBiwk3IkSDytvJ_3KkvcQATSqEFIOHy4`>>
-
-<<^ code=`&#x0004;` to=`?`>>

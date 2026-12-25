@@ -173,7 +173,7 @@ async function planted(t, page) {
   record.write({ looked: from, word: 'painted', read: from });
   // A keeper of the test's own starts the look as the porch keeper does; the look shares its stdout, so `close` waits on both.
   const child = spawn(process.execPath, ['--input-type=module', '-e', `import { startLook } from ${JSON.stringify(new URL('./raise-look.mjs', import.meta.url).href)}; startLook(${JSON.stringify({ house: join(root, 'house'), checkout })});`],
-    { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, PATH: `${join(root, 'bin')}:${process.env.PATH}`, LARES_BIN: join(root, 'lares.mjs'), TMPDIR: join(root, 'room') } });
+    { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, PATH: `${join(root, 'bin')}:${process.env.PATH}`, LARES_BIN: join(root, 'lares.mjs'), LAR_ROOT: join(root, 'house'), TMPDIR: join(root, 'room') } });
   t.after(() => { child.kill('SIGKILL'); });
   let said = '';
   child.stdout.setEncoding('utf8').on('data', (chunk) => { said += chunk; });

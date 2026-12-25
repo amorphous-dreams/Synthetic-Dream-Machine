@@ -26,7 +26,7 @@ const NODE_CWD  = join(REPO_ROOT, "packages/lararium-node");
 // single-meme reboot passed; the vector must carry the real load.
 // `@` marks a SURFACE (the bag); the content tree inside it reads bare.
 const CORPUS    = join(REPO_ROOT, "bags/lararium/ha.ka.ba/lares");
-const LARES_URI = "lar:///ha.ka.ba/wikis/lararium/working";
+const WORKING   = "lar:///ha.ka.ba/wikis/herm/working";
 /** How many reads run at once. */
 const READERS = 8;
 
@@ -61,7 +61,7 @@ function corpusUris(): string[] {
   });
 }
 
-/** Read each carrier through the standing vessel: its body, or `MISSING` and the refusal, keyed by title. */
+/** Read each carrier through the standing vessel, off the layer the load wrote (the canon beneath holds the same titles, and would answer for a lost one): its body, or `MISSING` and the refusal, keyed by title. */
 async function readBack(uris: readonly string[]): Promise<Map<string, string>> {
   // The census's road: load the built CLI's planner and door client once. Spawning a whole CLI for every
   // carrier makes this reboot vector wait on hundreds of module loads, rather than the fed store's reads.
@@ -77,7 +77,7 @@ async function readBack(uris: readonly string[]): Promise<Map<string, string>> {
     const reader = async (): Promise<void> => {
       while (next < uris.length) {
         const uri = uris[next++]!;
-        const given = parseArgs(["get", `title=${wikiTitle("lararium", uri)}`, "meme=true", "aperture=arc", "mu=!0", "json=true"]);
+        const given = parseArgs(["get", `title=${wikiTitle("herm", uri)}`, `bag=${WORKING}`, "meme=true", "aperture=arc", "mu=!0", "json=true"]);
         const { plan } = await callPlan(given);
         const answer = await tryDoor(given, plan);
         const text = answer.ok ? (answer.output["meme"] as { text?: unknown } | undefined)?.text : undefined;
@@ -95,7 +95,7 @@ async function readBack(uris: readonly string[]): Promise<Map<string, string>> {
 describe.skipIf(!stagedTarget)("vessel reboot — a hearth survives restarting on its own fed store", () => {
   test("boot → feed → stop at once → REBOOT reaches live → every LOADed carrier reads back", async () => {
 
-    const fed = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${CORPUS}`, `to=${LARES_URI}`, "yes=true", "json=true"]);
+    const fed = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${CORPUS}`, `to=${WORKING}`, "yes=true", "json=true"]);
     expect(fed.json?.["ok"]).toBe(true);
 
     // THE STOP IS THE FLUSH. SIGTERM flushes the main replica before any island teardown, the budget bounds only

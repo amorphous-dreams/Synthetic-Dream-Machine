@@ -15,13 +15,11 @@ import { afterEach, describe, expect, test } from "vitest";
 import { genesisCoreBlob, genesisNote, genesisSkip, type EnginePath } from "./genesis-boot.harness.js";
 import { TW5Engine } from "../src/tw5-vm.js";
 import { preloadsFromCasBlob } from "../src/cas-preloads.js";
-import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { openDefaultStory } from "../src/default-story.js";
 import { TW5_PAGE_STYLESHEET } from "../src/tw5-camera.js";
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const PLUGINS = path.resolve(HERE, "..", "plugins");
-const BAGS = path.resolve(HERE, "..", "..", "..", "bags");
 const STOCK = new Set(["tiddlywiki-vanilla.json", "tiddlywiki-snowwhite.json"]);
 
 /** The bake's packed set: every top-level `.json` of the plugins directory, sorted by name; `dropStock` withholds the stock themes. */
@@ -30,12 +28,6 @@ function treePreloads(dropStock = false): Record<string, unknown>[] {
     .filter((entry) => entry.isFile() && entry.name.endsWith(".json") && !(dropStock && STOCK.has(entry.name)))
     .map((entry) => entry.name).sort()
     .flatMap((name) => preloadsFromCasBlob(new Uint8Array(readFileSync(path.join(PLUGINS, name)))));
-}
-
-/** A canon carrier's records, read through the grammar's own deserializer, as a bag lands them. */
-function canonRecords(relative: string, uri: string): Array<Record<string, string | string[]>> {
-  return memeticWikitextDeserializer(readFileSync(path.join(BAGS, relative), "utf8"), { title: uri })
-    .map((record) => Object.fromEntries(Object.entries(record).map(([k, v]) => [k, Array.isArray(v) ? v.map(String) : String(v)])));
 }
 
 async function boot(enginePath: EnginePath, dropStock = false): Promise<TW5Engine> {
@@ -76,14 +68,21 @@ describe.skipIf(genesisSkip)(`the tree's boot set${genesisNote}`, () => {
     });
   }
 
-  test("the palette pointer names the carrier's dictionary slot, and the sheet reads #282828 once the carrier lands; CONTROL: before it lands, no gruvbox colour", async () => {
+  test("the palette pointer names the carrier's dictionary slot, and the sheet reads #282828 from boot: the house skin carries the palette; CONTROL: a wiki's own palette record answers above the carried one", async () => {
     const engine = await boot("node"); engines.push(engine);
     const wiki = wikiOf(engine);
     expect(engine.$tw.wiki.getTiddlerText("$:/palette")).toBe(`${PALETTE}#/palette`);
-    expect(wiki.renderTiddler("text/plain", TW5_PAGE_STYLESHEET)).not.toContain("#282828");
-    for (const record of canonRecords("lararium/ha.ka.ba/lararium/tw5/palette/gruvbox-dark.mem", PALETTE)) engine.setTiddler(record);
+    // No canon record landed: the dictionary stands as the plugin's shadow, and the sheet already reads it.
+    expect(wiki.isShadowTiddler(`${PALETTE}#/palette`)).toBe(true);
+    expect(engine.$tw.wiki.tiddlerExists(`${PALETTE}#/palette`)).toBe(false);
     expect(engine.$tw.wiki.getTiddler(`${PALETTE}#/palette`)?.fields["type"]).toBe("application/x-tiddler-dictionary");
     expect(wiki.renderTiddler("text/plain", TW5_PAGE_STYLESHEET)).toContain("#282828");
+    // CONTROL: the same slot landed as a record with another background answers above the shadow.
+    const shadow = engine.$tw.wiki.getTiddler(`${PALETTE}#/palette`)!.fields as Record<string, unknown>;
+    engine.setTiddler({ ...shadow, text: String(shadow["text"]).replaceAll("#282828", "#123456") } as never);
+    expect(engine.$tw.wiki.tiddlerExists(`${PALETTE}#/palette`)).toBe(true);
+    const sheet = wiki.renderTiddler("text/plain", TW5_PAGE_STYLESHEET);
+    expect(sheet).toContain("#123456"); expect(sheet).not.toContain("#282828");
   });
 
   test("the island boots with no story; the story opens on the plugin's welcome page, and on the wiki's own landing where one stands", async () => {

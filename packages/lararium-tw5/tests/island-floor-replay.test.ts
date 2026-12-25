@@ -89,9 +89,9 @@ describe("the floor reaches the island through its seed", () => {
     const hollow = lares.titles().filter((t) => typeof seen.get(t)?.record?.tiddler.text !== "string" && typeof lares.read(t)!.tiddler.text === "string");
     expect(hollow, "no canon record reaches the engine without its text").toEqual([]);
     expect(lares.titles().length).toBeGreaterThan(1000);
-    const palette = seen.get("lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark#/palette")?.record?.tiddler;
-    expect(palette?.type).toBe("application/x-tiddler-dictionary");
-    expect(String(palette?.text)).toContain("#282828");
+    // A slot's own record arrives too, with its words.
+    const slot = seen.get("lar:///ha.ka.ba/lares/api/noosphere-boot#/entry")?.record?.tiddler;
+    expect(String(slot?.text)).toContain("You wake as");
   });
 });
 

@@ -1026,7 +1026,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       open: async (url, bag) => await findOrThrow(ctx.repo, url, `${bag} (${faceWho(handleIndex)}, its own layer, visited)`) as never,
       // Only the worn face's own view reads the documents this island mounted: a sibling's never borrows the mount's.
       worn: face === worn ? (slot) => ctx.handles.get(slot) ?? null : null,
-      ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
     }), { privateDocs: guard.docs, unread: guard.unread });
   }));
   /**

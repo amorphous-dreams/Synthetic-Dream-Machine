@@ -15,6 +15,7 @@ import {
   isHouseCanonBag,
   kahuReachAccess,
   kahuRealmGroup,
+  refuseCanonEdit,
   requireKahuReach,
   KAHU_REACH_REASON,
   type KahuCabalBoardReader,
@@ -69,8 +70,10 @@ export function withKahuReach(
   // act-named ask clears an edit act for it and sends a shape act (a new bag, a removed bag) on to the Kahu predicate.
   const household = (presenter: string | undefined): boolean => presenter !== undefined && opts.householdFace?.(presenter) === true;
   return {
-    kahuReach: (bagUrl, act, presenter) =>
-      isHouseCanonBag(bagUrl) && editsCanon(act) && household(presenter) ? Promise.resolve() : requireKahuReach(bagUrl, source, act),
+    kahuReach: async (bagUrl, act, presenter) => {
+      if (isHouseCanonBag(bagUrl) && editsCanon(act) && household(presenter)) return refuseCanonEdit(bagUrl, act);
+      await requireKahuReach(bagUrl, source, act);
+    },
     async verify(args) {
       // THE ONE HUMAN'S HATS (the operator, 2026-12-12: "Local-faces belong to one human"): the household realm that edits house canon
       // reads it too, a contract-tier canon included, which carries no floor snapshot. Another human reads a contract-tier canon only

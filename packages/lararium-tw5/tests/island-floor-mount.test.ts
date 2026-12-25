@@ -3,7 +3,8 @@ import { layIslandComposition } from "../src/island-recipe.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
-import { type LarDoc } from "@lararium/mesh/base-doc";
+import { Repo } from "./wiki-shore-rig.js";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
@@ -60,6 +61,33 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
     expect(floorRecords[title]?.tiddler.text).toBe("floor carrier");
   });
 
+  test.each(["laid with the wiki", "joined to a standing wiki"])("an edit saved in the herm's layer, %s, meets the floor that rewrites its page: both stand, and it leaves once canon carries it", async (road) => {
+    const repo = new Repo({ network: [] });
+    try {
+      const at = (text: string) => ({ [title]: { tiddler: { title, text } } });
+      const page = "middle\n\nthe old closing", released = page.replace("the old closing", "a new closing");
+      const first = floorBagOfTiddlers("lararium", at(page)), hold = floorHold([first]);
+      // A later cut of the bag opens an older page through the CAS, as a mounted floor does.
+      const later = (records: Record<string, LarTiddlerRecord>) => ({ ...floorBagOfTiddlers("lararium", records), openCid: first.openCid });
+      const composite = new CompositeStore(), slot = wikiSlotUri("herm", "working");
+      const handle = repo.create(emptyLarDoc()) as never, late = road.startsWith("joined");
+      const laid = layIslandComposition({
+        composite, recipe: { wikiSlug: "herm" }, floorBags: hold,
+        ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, ...(late ? [] : [{ slot, handle }])],
+      });
+      if (late) await laid.join(slot, handle);
+      const layer = composite.storeForBag(slot)!;
+      await composite.put({ tiddler: { title, text: page, caption: "mine" } }, { kind: "tw-local", instanceId: "floor-mount-test" });
+      // The save itself names the canon version it began from, by the id the floor's index gives it.
+      expect((await layer.get(title))?.meta?.["floorBase"]).toBe(hold.bags()[0]!.cidOf(title));
+      hold.swap([later(at(released))]);
+      await vi.waitFor(async () => expect((await composite.get(title))?.tiddler).toMatchObject({ text: released, caption: "mine" }));
+      hold.swap([floorBagOfTiddlers("lararium", { [title]: { tiddler: { title, text: released, caption: "mine" } } })]);
+      await vi.waitFor(async () => expect(await layer.get(title)).toBeNull());
+      expect(await layer.listVisible()).toEqual([]);
+    } finally { await repo.shutdown(); }
+  });
+
   test("without floor tiddlers, @floor cannot read the carrier", async () => {
     const composite = new CompositeStore();
     layIslandComposition({
@@ -75,7 +103,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
     try {
       const composite = new CompositeStore();
       layIslandComposition({
-        composite, recipe: { wikiSlug: "engineer" },
+        composite, recipe: { wikiSlug: "herm" },
         ready: [
           { slot: FLOOR_BAG, handle: fakeHandle() },
           // The live canon document holds only what someone changed: the one edited carrier, nothing laid.
@@ -91,7 +119,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
     seatHouseCanon([], { household: true });
     try {
       const lay = (tiddlers: Record<string, unknown>, readOnly?: true) => layIslandComposition({
-        composite: new CompositeStore(), recipe: { wikiSlug: "engineer" },
+        composite: new CompositeStore(), recipe: { wikiSlug: "herm" },
         ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: LARARIUM_DOC_URI, handle: fakeHandle(tiddlers) }],
         floorBags: [floorBagOfTiddlers("lararium", floorRecords)],
         ...(readOnly ? { readOnly } : {}),
@@ -113,7 +141,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       const hold = floorHold([floorBagOfTiddlers("lararium", floorRecords)]);
       const live: Record<string, unknown> = { [fresh]: { tiddler: { title: fresh, text: "written live" } } };
       const laid = layIslandComposition({
-        composite: new CompositeStore(), recipe: { wikiSlug: "engineer" },
+        composite: new CompositeStore(), recipe: { wikiSlug: "herm" },
         ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: LARARIUM_DOC_URI, handle: fakeHandle(live) }],
         floorBags: hold,
       });

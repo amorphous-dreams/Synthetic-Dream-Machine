@@ -25,6 +25,7 @@ import {
   defaultWritableSlot,
   expandRecipe,
   isHermWiki,
+  recipeLayerIndex,
   slotLayerFlags,
   wikiCanonOf,
   wikiSlotKindOf,
@@ -37,11 +38,13 @@ import {
 import { floorHold, floorReadFace, type FloorBag, type FloorHold } from "@lararium/mesh/floor-bag";
 import { standArriving } from "./floor-arriving.js";
 import { armFloorAdoption, floorOverlayStore, FLOOR_DRAFT_ORIGIN } from "@lararium/mesh/floor-overlay";
-import { bagUri } from "@lararium/mesh/lar-uris";
+import { bagUri, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
+import { watchEditsUnderCanon } from "@lararium/mesh/canon-under-edit";
+import { workingLayerOfCanon } from "@lararium/mesh/override-base";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle } from "@lararium/mesh/automerge";
-import { type LarTiddlerChange, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import { type LarTiddlerChange, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { IslandAdaptor, enterWhole, type ShoreCustody, type ShoreReceipt, type TitlesRested, type FileReader, type WholeAct } from "./island-adaptor.js";
 import { kahuaLayerStore } from "./kahua-layer.js";
 import { MemoryTiddlerStore } from "./memory-store.js";
@@ -109,8 +112,13 @@ function readOnlyStore(store: LarTiddlerStore, slot: string): LarTiddlerStore {
  */
 function exposedBeneath(composite: CompositeStore, slot: string, title: string): boolean {
   if (composite.unknownBeneath(slot)) return true;
+  return heldIn(composite, 0, slot, title);
+}
+
+/** Whether a mounted layer from `from` up to `slot` holds `title`; one that reads nothing at once counts as holding it. */
+function heldIn(composite: CompositeStore, from: number, slot: string, title: string): boolean {
   const at = composite.layerIndexOf(slot);
-  return composite.layerIds.slice(0, Math.max(at, 0)).some((bagId) => {
+  return composite.layerIds.slice(from, Math.max(at, from)).some((bagId) => {
     const read = composite.storeForBag(bagId) as (LarTiddlerStore & { readNow?: (t: string) => { record: unknown } }) | null;
     return read?.readNow ? read.readNow(title).record !== null : true;
   });
@@ -125,6 +133,11 @@ export interface LaidComposition {
   readonly recipe: WikiRecipe;
   readonly stores: ReadonlyArray<{ slot: SlotUri; store: LarTiddlerStore }>;
   readonly tempStore: MemoryTiddlerStore | null;
+  /**
+   * Lay one more document's layer into the standing composition at its recipe's place, through the same door every first layer took,
+   * so a layer that joins late wears the overlay, the adoption and the canon merge its slot asks for. Resolves once its wave landed.
+   */
+  readonly join: (slot: SlotUri, handle: DocHandle<LarDoc>) => Promise<LarTiddlerStore>;
   /** The slot the wiki's unrouted saves land in, "" where the composer handed no binding for it. */
   readonly writeLayer: string;
   /** This hearth's short name (`hearthName`), for the drafts the shore stands. */
@@ -155,23 +168,18 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
   // Adoption reads the index, which names that page already; while a bag's own index travels, any title no index names may stand in it.
   const floorBagNaming = (title: string): FloorBag | null =>
     hold.bags().find((bag) => bag.cidOf(title) !== null) ?? hold.bags().find((bag) => bag.arriving?.titles.length === 0) ?? null;
+  /** A canon version by its CID, whichever floor cut it: the bags open it through this vessel's one road to content. */
+  const openCanon = async (cid: string): Promise<LarTiddlerRecord | null> => {
+    for (const bag of hold.bags()) { const record = await bag.openCid(cid); if (record) return record; }
+    return null;
+  };
   // An island laid with no floor overlays nothing; one laid over a floor keeps its overlays through every swap.
   const floored = hold.bags().length > 0;
   const overlaysFloor = (slot: SlotUri): boolean =>
     floored && slot.startsWith(bagUri("")) && slot !== FLOOR_BAG && slot !== KAHUA_BAG;
 
-  // Bottom-up addLayer order. Slot at index slots.length-1 (oracle, the floor) lands first.
-  let tempStore: MemoryTiddlerStore | null = null;
-  for (let i = slots.length - 1; i >= 0; i--) {
-    const slot = slots[i]!;
-    if (slot === tempSlot) {
-      tempStore = new MemoryTiddlerStore();
-      composite.addLayer({ bagId: slot, store: laid(tempStore, slot), ...flagsOf(slot) });
-      stores.push({ slot, store: tempStore });
-      continue;
-    }
-    const bound = boundBySlot.get(slot);
-    if (!bound) continue; // CRDT slot not provided — skip (cold or unmapped)
+  /** THE ONE DOOR A LAYER TAKES, at the first laying and at a later join (`at` its place in the stack; absent, on top). */
+  function lay(slot: SlotUri, bound: RecipeReadyBinding, at?: number): { readonly store: LarTiddlerStore; readonly landed: Promise<void> } {
     // THE KAHUA SLOT READS THE FOLD: any member of the face writes any tiddler into the stage doc, so the layer serves the
     // verified standing items alone, through the one seam (`kahuaLayerStore`), and never the doc's titles.
     const base: LarTiddlerStore = "store" in bound ? bound.store
@@ -194,10 +202,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
         bagFor: floorBagNaming,
         exposedBelow: (title) => exposedBeneath(composite, slot, title),
         floorMoved: (fn) => hold.subscribe(fn),
-        baseAt: async (cid) => {
-          for (const bag of hold.bags()) { const record = await bag.openCid(cid); if (record) return record; }
-          return null;
-        },
+        baseAt: openCanon,
         standDraft: async (draft) => {
           const working = mainWorking ? stores.find((s) => s.slot === mainWorking)?.store : undefined;
           if (!working) return false;
@@ -206,12 +211,36 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
         },
       });
     }
+    // AN EDIT OF A CANON PAGE MEETS EACH CANON MOVE (`canon-under-edit.ts`): the herm's working layer lies over the house's canon.
+    if (floored && !readOnly && "handle" in bound && slot === workingLayerOfCanon(LARARIUM_DOC_URI)) {
+      watchEditsUnderCanon(base, {
+        bagFor: floorBagNaming,
+        openBase: openCanon,
+        heldBetween: (title) => heldIn(composite, composite.layerIndexOf(FLOOR_BAG) + 1, slot, title),
+        canonMoved: (fn) => hold.subscribe(fn),
+      }, (error) => { console.error(`[canon] an edit waits unmerged in ${slot}: ${error instanceof Error ? error.message : String(error)}`); });
+    }
     // Oracle takes no writes; other CRDT slots accept writes through the in-wiki bag-paths cascade
     // (lar:///ha.ka.ba/lararium/config/bag-paths). A ceremony that names its own slot writes the
     // slot's store directly, carrying the bag on the put option — never a field on the record. The
     // default (an unbagged write or tombstone) is the working slot; without its handle no default
     // writable stands. The ONE law `slotLayerFlags` spells for the host mount and this island alike.
-    composite.addLayer({ bagId: slot, store: laid(store, slot), ...flagsOf(slot) });
+    return { store, landed: composite.addLayer({ bagId: slot, store: laid(store, slot), ...flagsOf(slot) }, at) };
+  }
+
+  // Bottom-up addLayer order. Slot at index slots.length-1 (oracle, the floor) lands first.
+  let tempStore: MemoryTiddlerStore | null = null;
+  for (let i = slots.length - 1; i >= 0; i--) {
+    const slot = slots[i]!;
+    if (slot === tempSlot) {
+      tempStore = new MemoryTiddlerStore();
+      composite.addLayer({ bagId: slot, store: laid(tempStore, slot), ...flagsOf(slot) });
+      stores.push({ slot, store: tempStore });
+      continue;
+    }
+    const bound = boundBySlot.get(slot);
+    if (!bound) continue; // CRDT slot not provided — skip (cold or unmapped)
+    const { store } = lay(slot, bound);
     stores.push({ slot, store });
   }
 
@@ -225,7 +254,12 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
 
   // A face that holds no writer's seat in the working layer routes its saves to its own `personal` slot, where that slot stands.
   const writeLayer = boundBySlot.has(defaultWritableSlot(slug, writeSlot)) ? defaultWritableSlot(slug, writeSlot) : "";
-  return { composite, recipe, stores, tempStore, writeLayer, ...(input.hearth ? { hearth: input.hearth } : {}) };
+  const join = async (slot: SlotUri, handle: DocHandle<LarDoc>): Promise<LarTiddlerStore> => {
+    const { store, landed } = lay(slot, { slot, handle }, recipeLayerIndex(composite, recipe, slot));
+    await landed;
+    return store;
+  };
+  return { composite, recipe, stores, tempStore, join, writeLayer, ...(input.hearth ? { hearth: input.hearth } : {}) };
 }
 
 /**
@@ -471,6 +505,11 @@ export function wikiLandsAt(tw5: object, title: string, bag: string, heads: read
  */
 export function wikiCollectReceipts(tw5: object, act: string): { done(): Promise<ShoreReceipt[]> } {
   return adaptors.get(tw5 as TW5Engine)?.collectReceipts(act) ?? { done: async () => [] };
+}
+
+/** Resolves once every draft the shore over this engine keeps shows in the wiki (`IslandAdaptor.draftsShown`). */
+export function wikiDraftsShown(tw5: object): Promise<void> {
+  return adaptors.get(tw5 as TW5Engine)?.draftsShown() ?? Promise.resolve();
 }
 
 /**

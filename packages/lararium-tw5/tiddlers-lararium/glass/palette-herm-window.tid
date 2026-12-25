@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/palette-herm-window
+command-palette-name: Herm window
+command-palette-type: actionString
+role: Command palette command: pull the herm out as a window
+tags: $:/tags/CommandPaletteCommand
+type: text/memetic-wikitext+tiddlywiki
+
+<$action-navigate $to="lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-window"/>

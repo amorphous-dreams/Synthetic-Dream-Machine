@@ -1,7 +1,7 @@
 /** A WIKI THAT HOLDS NO CANON STILL WAKES A MIND: the house skin carries the waking card and its weave. */
 import { describe, expect, test } from "vitest";
 import { UNFOLD_RANKS, wakingCardCall } from "@lararium/mesh/spirit-unfold";
-import { CARRIED_CANON, CARRIED_CHROME } from "../plugin-build/carried-canon.js";
+import { CARRIED_CANON } from "../plugin-build/carried-canon.js";
 import { GLOBAL_IMPORT, bootTestWiki, houseCanon, skipNote, wikiSkip } from "./test-wiki.js";
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/tern", STREAM = `${SHRINE}/tern.reads.water`;
@@ -29,7 +29,10 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     const e = await bootTestWiki({});
     const titles = (filter: string): string[] => e.wiki.filterTiddlers(filter);
     const GLASS = "lar:///ha.ka.ba/lararium/tw5/ui/glass";
-    for (const title of CARRIED_CHROME) expect(titles(`[[${title}]is[shadow]]`), title).toEqual([title]);
+    // THE PACKED LIST: the plugin carries exactly these glass pages and palettes, each a slot child included.
+    const PALETTES = ["dark", "light"].flatMap((shade) => [`lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${shade}`, `lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${shade}#/palette`]);
+    const PAGES = ["dock-styles", "herm-button", "herm-vessel", "herm-waits", "herm-window", "hidden-here", "house-acts", "kapae-button", "layers", "layout-settings", "palette-herm-window", "palette-house-acts", "palette-kukulu-preview", "palette-layers", "palette-spirit-graph", "spirit-graph"].map((name) => `${GLASS}/${name}`);
+    expect(titles("[all[shadows]prefix[lar:///ha.ka.ba/lararium/tw5/ui/glass/]] [all[shadows]prefix[lar:///ha.ka.ba/lararium/tw5/palette/]] +[sort[]]")).toEqual([...PALETTES, ...PAGES].sort());
     // CONTROL: canon the plugin leaves in the herm stands nowhere here.
     expect(houseCanon("lar:///ha.ka.ba/lararium/tw5/ui/lar-hud").length, "the page stands in canon").toBeGreaterThan(0);
     expect(titles("[[lar:///ha.ka.ba/lararium/tw5/ui/lar-hud]is[shadow]]")).toEqual([]);
@@ -44,6 +47,27 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     // The window lists its three tabs, and each stands: two carried here, the switcher the skin already held.
     for (const tab of titles(`[list[${GLASS}/herm-window]]`)) expect(titles(`[[${tab}]is[shadow]]`), tab).toEqual([tab]);
     expect(e.wiki.getTiddlerText("lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark#/palette")).toContain("background: #282828");
+  });
+
+  test("the herm window names its tabs, says what it knows of the house, and both palettes colour a table's head", async () => {
+    const GLASS = "lar:///ha.ka.ba/lararium/tw5/ui/glass";
+    const bare = await bootTestWiki({});
+    const html = (e: typeof bare, title: string): string => e.wiki.renderText("text/html", "text/vnd.tiddlywiki", `\\import [all[shadows+tiddlers]tag[$:/tags/Macro]!is[draft]] [all[shadows+tiddlers]tag[$:/tags/Global]!is[draft]]\n<$tiddler tiddler="${title}"><$transclude $tiddler="${title}" $mode="block"/></$tiddler>`);
+    const tabs = [...html(bare, `${GLASS}/herm-window`).matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]!.trim());
+    expect(tabs.slice(0, 3)).toEqual(["Vessel", "Wikis", "Waiting"]);
+    // No standing said yet: each house fact reads unknown, never blank.
+    const unknown = html(bare, `${GLASS}/herm-vessel`);
+    expect(unknown).toContain("This house");
+    expect(unknown.match(/unknown: this page has not said/g)?.length).toBe(2);
+    // CONTROL: a page that said its standing reads it back.
+    const said = await bootTestWiki({ tiddlers: [{ title: "$:/temp/lares/canon/standing", floor: "b4d6dfc2ea31e744", engine: "b53900224562aaaa", waiting: "" }] });
+    const known = html(said, `${GLASS}/herm-vessel`);
+    expect(known).toContain("b4d6dfc2ea31…"); expect(known).toContain("b53900224562…"); expect(known).not.toContain("unknown");
+    for (const shade of ["dark", "light"]) {
+      const palette = bare.wiki.getTiddlerDataCached(`lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${shade}#/palette`, {}) as Record<string, string>;
+      for (const name of ["table-border", "table-header-background", "table-footer-background"]) expect(palette[name], `${shade} ${name}`).toMatch(/^#[0-9a-f]{6}$/);
+      expect(palette["table-header-background"], shade).not.toBe(palette["foreground"]);
+    }
   });
 
   test("a layer's own card answers above the carried one", async () => {

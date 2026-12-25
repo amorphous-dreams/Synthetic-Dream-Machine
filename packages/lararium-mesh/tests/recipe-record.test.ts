@@ -12,7 +12,7 @@ import {
 } from "../src/index.js";
 import { buildGenesisSeed } from "../src/genesis-doc.js";
 import { houseCanonBagsSeated } from "../src/kahu-canon-reach.js";
-import { daemonRecipe, foreignDocsOf, recipeFloorStack, KAHUA_BAG, SHELF_FLOOR_PLUGINS } from "../src/wiki-recipe.js";
+import { daemonRecipe, recipeFloorStack, KAHUA_BAG, SHELF_FLOOR_PLUGINS } from "../src/wiki-recipe.js";
 import { recipeUri } from "../src/lar-uris.js";
 import { deriveWikiRecipe } from "../src/surface-recipe.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
@@ -71,15 +71,13 @@ describe("★ the recipe record ↔ the mount struct ★", () => {
 });
 
 /**
- * ★ THE LARARIUM WIKI MOUNTS ITS OWN LIVE CANON; THE DAEMON WIKI MOUNTS THE FLOOR (operator rulings 2026-11-23 and
- * 2026-11-26-canon-floor-by-place) ★
+ * ★ THE LARARIUM WIKI MOUNTS ITS OWN LIVE CANON; THE DAEMON WIKI MOUNTS NONE (operator rulings 2026-11-23 and
+ * the-herm-answers-for-canon) ★
  *
- * The 2026-11-23 ruling keeps the daemon off every live house canon document: it reads `lararium` through the floor's
- * CID-pinned snapshot alone. THE CANON FLOOR BY PLACE
- * places the canon each wiki stacks: the `lararium` system recipe the genesis carries lays its own canon live above the oracle
- * floor, and the herm/hearth (daemon) wiki's floor lays the snapshot, TiddlyWiki5's native docs beneath. Which vessel holds the live documents rides the cabal's admission (register-bags.test).
+ * The `lararium` system recipe the genesis carries lays its own canon live above the oracle floor. The daemon wiki stacks no
+ * house canon, live or cut: the herm answers for it. Which vessel holds the live documents rides the cabal's admission (register-bags.test).
  */
-describe("★ the lararium wiki mounts its own live canon above the floor; the daemon wiki mounts the floor alone ★", () => {
+describe("★ the lararium wiki mounts its own live canon above the floor; the daemon wiki mounts no canon ★", () => {
   const genesisLararium = () => {
     const seed = buildGenesisSeed({ actorSeed: "00".repeat(32), coreBlob: new Uint8Array([1, 2, 3]), coreVersion: "0.0.0-test", plugins: [] });
     const rec = seed.tiddlers[recipeUri("floor", "lararium")] as LarTiddlerRecord | undefined;
@@ -98,11 +96,10 @@ describe("★ the lararium wiki mounts its own live canon above the floor; the d
     expect(recipeFloorStack(genesisLararium()).filter((s) => s === LARARIUM_BAG)).toHaveLength(1);
   });
 
-  test("the daemon wiki, as the daemon VM composes it, lays no house canon bag: it reads lararium through the floor", () => {
+  test("the daemon wiki, as the daemon VM composes it, lays no house canon bag: the herm answers for canon", () => {
     const slots = expandRecipe(daemonRecipe({ wikiSlug: "daemon", libraryBags: [KAHUA_BAG] }));
-    // The floor closes the stack: TiddlyWiki5's native docs lie on it beside the house canon, and mount no layer of their own.
+    // The floor closes the stack, the engine and grammar alone.
     expect(slots.at(-1)).toBe(FLOOR_BAG);
-    for (const bag of foreignDocsOf("daemon")) expect(slots).not.toContain(bag);
     for (const bag of houseCanonBagsSeated()) expect(slots, `the daemon wiki mounts live ${bag}`).not.toContain(bag);
   });
 });

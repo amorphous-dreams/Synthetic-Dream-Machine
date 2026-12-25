@@ -1028,6 +1028,10 @@
       "import": "./dist/open-vessel-core.js",
       "types": "./dist/open-vessel-core.d.ts"
     },
+    "./canon-under-edit": {
+      "import": "./dist/canon-under-edit.js",
+      "types": "./dist/canon-under-edit.d.ts"
+    },
     "./override-base": {
       "import": "./dist/override-base.js",
       "types": "./dist/override-base.d.ts"

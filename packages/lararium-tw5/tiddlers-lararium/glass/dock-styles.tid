@@ -1,16 +1,7 @@
-<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
-
-<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/glass/dock-styles`>>
-<<^ code=`&#x0002;`>>
-
-```toml meta
-cacheable = true
-role      = "Stylesheet: per-device window adaptation by stock means. A narrow screen docks every Volantis window into the story river (a media query over the frame Volantis itself positions); the face's config tiddler or this device's state tiddler may hold float or dock instead"
-tags      = ["$:/tags/Stylesheet"]
-title     = "lar:///ha.ka.ba/lararium/tw5/ui/glass/dock-styles"
-type      = "text/memetic-wikitext+tiddlywiki"
-uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/dock-styles"
-```
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/dock-styles
+role: Stylesheet: per-device window adaptation by stock means. A narrow screen docks every Volantis window into the story river (a media query over the frame Volantis itself positions); the face's config tiddler or this device's state tiddler may hold float or dock instead
+tags: $:/tags/Stylesheet
+type: text/memetic-wikitext+tiddlywiki
 
 \rules only filteredtranscludeinline transcludeinline html macrocallinline
 <$let mode={{{ [{$:/state/lares/glass/windows}!is[blank]] ~[{$:/config/lares/glass/windows}!is[blank]] ~[[auto]] }}} below={{{ [{$:/config/lares/glass/dock-below}!is[blank]else[700px]] }}}>
@@ -35,12 +26,9 @@ uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/dock-styles"
 </$list>
 <$list filter="[<mode>match[auto]]" variable="_">}</$list>
 </$let>
-.lar-glass-facts th { padding-right: 1em; font-weight: normal; opacity: 0.7; }
+.lar-glass-facts th { padding-right: 1em; font-weight: normal; color: <<colour foreground>>; background-color: <<colour table-header-background>>; }
+.lar-glass-nested h2 { font-size: 1em; font-weight: bold; margin: 0.8em 0 0.2em; }
 .lar-glass-wiki { padding: 0.15em 0; }
 .lar-glass-band { opacity: 0.7; }
 .lar-glass-layer { padding: 0.15em 0; }
 .lar-glass-layer-answers { font-weight: bold; }
-
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;uhNlKTS-o_ih4HI5WhS760D0ZS-aAj96wF0EQXj-_wo`>>
-
-<<^ code=`&#x0004;` to=`?`>>

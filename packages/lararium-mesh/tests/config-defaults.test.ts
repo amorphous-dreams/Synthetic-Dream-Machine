@@ -99,10 +99,10 @@ describe("config-defaults", () => {
     expect(FORGE_REPOS.map((e) => e.repo).sort()).toEqual([tw5.repo, HOUSE_REPO, "joshuafontany-VSCode-TW5-Syntax", "amorphous-dreams-mempalace"].sort());
   });
 
-  test("RED the dev-trunk repos ship: hot changes land on dev, releases cut from main, and a trunk holding `/` rides whole", () => {
+  test("RED the node-forge dependency repos ship with their trunks: the syntax extension on dev, the mempalace mirror on develop", () => {
     for (const [repo, trunk, origin] of [
       ["joshuafontany-VSCode-TW5-Syntax", "dev", "git@github.com:joshuafontany/VSCode-TW5-Syntax.git"],
-      ["amorphous-dreams-mempalace", "dev/sdm-integration", "git@github.com:amorphous-dreams/mempalace.git"],
+      ["amorphous-dreams-mempalace", "develop", "git@github.com:amorphous-dreams/mempalace.git"],
     ] as const) {
       const at = { forge: NODE_FORGE, repo };
       expect(shippedForgeRecord(forgeRepoTitle(at))).toMatchObject({ ...at, trunk, origin });

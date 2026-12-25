@@ -286,7 +286,6 @@ At every ending the session's facets, signer handles, dials, scoped views, route
 * ''No shared holder.'' The browser holds no SharedWorker holder and no closed route table (lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices, Slice 4): one custodian per origin keeps custody where the keys rest, so the page's leader lock chooses one vessel worker and each follower tab attaches to it by port under its own vessel session (`packages/lararium-browser/src/vessel-sessions.ts`).
 * ''A CLI over the local socket'' with caller-generated request ids and durable outcomes (`packages/lares-cli/src/local-connector.ts`, `packages/lararium-node/src/uds-channel.ts`). The one-shot maintenance frame reads one line and ends its socket. A bound session rides the same socket in line-delimited frames: `session:open` through the explicit `UdsSessionDoor` seam (the face supplier answers the `SessionFace`, the hand's profile and the presenter; a face hint grants nothing; no door means `no-session-door`), then `session:call`, `session:receipt`, `session:cancel` and `session:close`, each checked by `checkBound` and answered in arrival order, and each session ends with its socket. A face's request ids and effect keys rest under its proof subject (#/receipts), and a terminal answer leaves after the disk fence. The node's production door answers `session:open` and `session:switch` (#/the-hands) at the vessel's anchor, its dialed Nexus or its own place; a verb that acts as a face rides a session alone, and a faceless vessel serves the maintenance frame alone.
 * ''A working document in the wiki's realm working layer'' (`realmWorkingLayerDocUrl`, `standWorkingLayer`, the slot-doc resolver's working layer port; #/the-working-layer).
-* ''A watcher that names its own destination.'' `lares ingest watch=true source=<dir> to=<bagUri>` takes the bag from its caller and submits each wave under the vessel's identity (`packages/lares-cli/src/commands/watch.ts`); no lease and no face stands between a disk edit and its signature.
 
 ''What stands specified in code.'' Each names a module and its vectors. No production path calls any of them, so none reads as built (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/working-procedures#/wiring-an-unreached-module`>>).
 
@@ -340,6 +339,6 @@ The debts and the history behind this contract: <<~ loulou uri=`lar:///ha.ka.ba/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7lmuffLNJICC4EaC2jhZvfNM0J4bo4L4eOH9Vk1M8kM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y3UNj7TqU9Jqxur9uj4qoek28PEfBnE7zuISUXbI6Lg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

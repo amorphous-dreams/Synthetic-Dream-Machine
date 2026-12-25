@@ -22,6 +22,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/kahu#/cabal-admission
  */
 import { VerbRefusal } from "./verb-refusal.js";
+import { LARARIUM_DOC_URI } from "./lar-uris.js";
 import { houseCanonIsHousehold, isHouseCanonBag } from "./house-canon.js";
 import { kahuCabalCanonAccess, type KahuCabalAccess } from "./kahu-cabal-admission.js";
 import type { KahuQuorumSeats } from "./kapae-antigen.js";
@@ -31,6 +32,9 @@ export * from "./house-canon.js";
 
 /** The refusal reason a door raises for a hand outside the Kahu cabal. */
 export const KAHU_REACH_REASON = "kahu-reach" as const;
+
+/** The refusal reason a door raises for an edit aimed into the canon bag itself. */
+export const CANON_RESTS_IN_GIT = "canon-rests-in-git" as const;
 
 /**
  * The refusal reason a door raises for the AI seat on a house canon bag (reach-mu T4-2). Every seat call acts as the daemon
@@ -128,6 +132,18 @@ export function refuseSeatPublish(bag: string, act: string, asker: Hand | undefi
 }
 
 /**
+ * CANON RESTS IN GIT, AND AN EDIT RESTS IN THE HERM (lar:///ha.ka.ba/memory/rulings/canon-edits-rest-in-the-herm). The house's canon
+ * bag serves by content address off the checkout's cut, so no act edits it in place: whoever asks, the edit rests in the herm's
+ * working layer, where every face reads it, until residency moves it into the bag and the next cut carries it.
+ */
+export function refuseCanonEdit(bag: string, act: string): void {
+  if (bag !== LARARIUM_DOC_URI || !editsCanon(act)) return;
+  throw new VerbRefusal(CANON_RESTS_IN_GIT,
+    `${CANON_RESTS_IN_GIT}: ${act} into ${bag} refused — canon serves from git and takes no edit in place; put the page in the herm ` +
+    "(`lar://herm/<address>`), where every face reads it at once, and offer it from there: `lares meme offer <uri> bag=lararium`; nothing moved.");
+}
+
+/**
  * Every write door's one call. Returns at once for a bag outside house canon; for a house canon bag it throws a
  * `VerbRefusal` (reason `seat-canon-reach`) for an AI seat asker's publish or shape act (or any act on a shared tier), before any Kahu read, and otherwise (reason `kahu-reach`)
  * unless the hand holds the cabal's reach. `act` names the door in the refusal; `asker` names the asker's hand as the
@@ -139,12 +155,12 @@ export async function requireKahuReach(bag: string, source: KahuReachSource | un
   // A seat wearing a household face edits existing canon; publishing and shaping stay the Kahu face's.
   const household = houseCanonIsHousehold() || facts?.household === true;
   refuseSeatPublish(bag, act, asker, household);
-  if (asker === "seat" && household) return;
+  if (asker === "seat" && household) return refuseCanonEdit(bag, act);
   // EDIT PARTS FROM PUBLISH (operator ruling 2026-12-03): a household face edits an existing canon bag; shape stays the Kahu's. A
   // household's checkout wave (ruling 2026-11-28, fork 1) lands through this cap from whichever face the one operator wears.
-  if (facts?.household === true && editsCanon(act)) return;
+  if (facts?.household === true && editsCanon(act)) return refuseCanonEdit(bag, act);
   const access = facts === null ? STRANGER : kahuCabalCanonAccess(facts);
-  if (access.held) return;
+  if (access.held) return refuseCanonEdit(bag, act);
   const shape = facts?.household === true
     ? `${act} shapes canon, which stays the Kahu's (a household face edits an existing bag; a new or removed bag takes the steward), so `
     : "";

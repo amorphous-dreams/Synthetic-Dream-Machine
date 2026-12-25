@@ -3,7 +3,7 @@
  * "A household's own recipes read live canon; the cut stays for DreamNet publication"). Face h1 stands outside the Kahu cabal,
  * and every one of its wikis read house canon off the frozen floor (cut 2026-11-20, 174 canon changes behind). In a household:
  *
- *   · every wiki composes the live house-canon documents its place admits (`canonFloorOf`) above the oracle, so a recipe reads
+ *   · the herm composes the live house-canon documents (`canonFloorOf`) above the oracle, so a recipe reads
  *     the live canon wherever the vessel holds it;
  *   · the oracle read face lays the floor snapshot beneath each bag the stack reads live: the live document holds only what
  *     someone changed, and a read falls through it to the floor (floor-design §1);
@@ -30,29 +30,21 @@ const floor: Pick<ResolvedFloor, "manifest" | "indexes" | "bags"> = {
   },
 };
 
-describe("a household's recipes read live canon", () => {
-  test("RED: every wiki composes the live house canon its place admits, just above the oracle", () => {
+describe("a household's herm reads live canon", () => {
+  test("RED: the herm composes the live house canon just above the oracle; every other wiki leaves it to the herm", () => {
     seatHouseCanon([], { household: true });
-    const engineer = expandRecipe(recipe("engineer"));
-    expect(engineer.slice(-2)).toEqual([LARARIUM_DOC_URI, FLOOR_BAG]);
-    const hearth = expandRecipe(recipe(DAEMON_WIKI_SLUG));
-    expect(hearth.indexOf(LARARIUM_DOC_URI)).toBeGreaterThan(-1);
-    expect(hearth.indexOf(LARARIUM_DOC_URI)).toBeLessThan(hearth.indexOf(FLOOR_BAG));
+    expect(expandRecipe(recipe("herm")).slice(-2)).toEqual([LARARIUM_DOC_URI, FLOOR_BAG]);
+    for (const slug of ["engineer", DAEMON_WIKI_SLUG]) expect(expandRecipe(recipe(slug)), slug).not.toContain(LARARIUM_DOC_URI);
     // The lararium wiki's own canon keeps its higher seat, laid once.
-    const own = expandRecipe(recipe("lararium"));
-    expect(own.filter((s) => s === LARARIUM_DOC_URI)).toHaveLength(1);
-    expect(recipeFloorStack(recipe("engineer")).filter((s) => s === LARARIUM_DOC_URI)).toHaveLength(1);
+    expect(recipeFloorStack(recipe("lararium")).filter((s) => s === LARARIUM_DOC_URI)).toHaveLength(1);
   });
 
-  test("CONTROL: a vessel off any checkout (a shared tier) composes no live house canon in a plain wiki; the floor serves it", () => {
-    seatHouseCanon([]);
-    expect(expandRecipe(recipe("engineer"))).not.toContain(LARARIUM_DOC_URI);
-  });
-
-  test("the floor stands beneath every live document: each wiki's oracle face lays the bags its place admits, live or not", () => {
-    seatHouseCanon([], { household: true });
-    expect(floorBagsFor(floor, DAEMON_WIKI_SLUG)).toEqual([floor.bags["lararium"]]);
-    expect(floorBagsFor(floor, "engineer")).toEqual([floor.bags["lararium"]]);
+  test("the floor stands beneath the live document: the herm's oracle face lays the canon snapshot, live or not", () => {
+    for (const household of [true, false]) {
+      seatHouseCanon([], { household });
+      expect(floorBagsFor(floor, "herm")).toEqual([floor.bags["lararium"]]);
+      expect(floorBagsFor(floor, "engineer")).toEqual([]);
+    }
   });
 
   // EDIT PARTS FROM PUBLISH (work/edit-not-publish): the household edit cap carries the checkout wave the seat's INGEST bridge once
@@ -62,7 +54,7 @@ describe("a household's recipes read live canon", () => {
     const household = await householdHand();
     try {
       seatHouseCanon([], { household: true });
-      await expect(requireKahuReach(LARARIUM_DOC_URI, household, "INGEST", "cli")).resolves.toBeUndefined();
+      await expect(requireKahuReach(LARARIUM_DOC_URI, household, "INGEST", "cli")).rejects.toMatchObject({ reason: "canon-rests-in-git" });
       await expect(requireKahuReach(LARARIUM_DOC_URI, household, "DROP", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
       await expect(requireKahuReach(LARARIUM_DOC_URI, stranger, "INGEST", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
       seatHouseCanon([]);
