@@ -1300,6 +1300,14 @@
       "import": "./dist/compacting-storage.js",
       "types": "./dist/compacting-storage.d.ts"
     },
+    "./rest-door": {
+      "import": "./dist/rest-door.js",
+      "types": "./dist/rest-door.d.ts"
+    },
+    "./relay-release": {
+      "import": "./dist/relay-release.js",
+      "types": "./dist/relay-release.d.ts"
+    },
     "./fate-storage": {
       "import": "./dist/fate-storage-door.js",
       "types": "./dist/fate-storage-door.d.ts"
