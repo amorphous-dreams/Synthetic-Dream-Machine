@@ -462,6 +462,41 @@ class ContentStore:
         return {"records": records, "next": (nxt if nxt < n else None), "total": n}
 
 
+    def census(self, wing: "str | None" = None, recent: int = 0) -> dict:
+        """What the store holds, counted where it rests: the wake's read.
+
+        `total` counts every drawer of the collection and `in_wing` those whose `wing` metadata equals the
+        asked wing (None where no wing rode in). `stored_model` names the embedder the first stamped drawer
+        carries and `running_model` the one this process would embed under, read from config with no model
+        load, so a swap shows as two names side by side. `recent` asks for the wing's last drawers in
+        storage order, text and room only. The read lands nothing and embeds nothing.
+        """
+        from chromadb.errors import NotFoundError
+        from mempalace.embedding import current_model_name
+        try:
+            total = int(self._col.count())
+        except NotFoundError:                  # only the absent collection reads as zero; a backend
+            total = 0                          # error propagates loud
+        in_wing, entries = None, []
+        if wing:
+            ids = list(self._col.get(where={"wing": wing}, include=["metadatas"]).get("ids") or []) if total else []
+            in_wing = len(ids)
+            if recent > 0 and ids:
+                got = self._col.get(ids=ids[-recent:], include=["documents", "metadatas"])
+                docs, metas = got.get("documents") or [], got.get("metadatas") or []
+                for i, cid in enumerate(got.get("ids") or []):
+                    meta = (metas[i] if i < len(metas) else None) or {}
+                    entries.append({"cid": cid, "document": (docs[i] if i < len(docs) else "") or "",
+                                    "wing": meta.get("wing"), "room": meta.get("room")})
+        return {
+            "total": total,
+            "wing": wing or None,
+            "in_wing": in_wing,
+            "stored_model": self._first_stamped_model() if total else None,
+            "running_model": current_model_name(),
+            "recent": entries,
+        }
+
     def taxonomy(self, limit: int = 4096) -> dict:
         """The STATUS/taxonomy read (the lift of list_wings/list_rooms/get_taxonomy): aggregate the
         structuring metadata across drawers into distinct wings/rooms/halls + an entity frequency map.
@@ -540,6 +575,7 @@ def _build_ops(store: ContentStore) -> dict:
         "unmute": lambda req: store.unmute(req["cid"], req.get("tick")),
         "scan": lambda req: store.scan(int(req.get("offset", 0)), int(req.get("limit", 256))),
         "taxonomy": lambda req: store.taxonomy(int(req.get("limit", 4096))),
+        "census": lambda req: store.census(req.get("wing") or None, int(req.get("recent", 0))),
     }
 
 
