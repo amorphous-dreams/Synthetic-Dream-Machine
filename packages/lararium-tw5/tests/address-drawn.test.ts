@@ -211,28 +211,6 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     expect(html().split("lar-missing-offer").length - 1).toBe(1);
     // The offer asked the herm's live store and left nothing behind in the face.
     expect(temp()).toEqual(before);
-    // A page some bag's arriving tiddler lists has not arrived yet: the offer says so, and nothing offers to create it.
-    expect(html()).not.toContain("This page has not arrived yet.");
-    expect(html()).toContain("to create");
-    const arriving = "$:/temp/lares/arriving/lar:///ha.ka.ba/bags/herm";
-    tw.wiki.addTiddler(new tw.Tiddler({ title: arriving, bag: "lar:///ha.ka.ba/bags/herm", list: "[[Room 5]]" }));
-    await show("Room 5");
-    expect(html()).toContain("This page has not arrived yet.");
-    expect(html()).not.toContain("to create");
-    expect(html()).not.toContain("A newer version of this page has not arrived yet.");
-    // A listed title that holds an older copy here shows the copy, with one line above it; CONTROL: an unlisted page shows no line.
-    tw.wiki.addTiddler(new tw.Tiddler({ title: "Held", text: "the older copy's words" }));
-    tw.wiki.addTiddler(new tw.Tiddler({ title: "Plain", text: "a page no bag lists" }));
-    tw.wiki.addTiddler(new tw.Tiddler({ title: arriving, bag: "lar:///ha.ka.ba/bags/herm", list: "[[Room 5]] Held" }));
-    await show("Held", "Plain");
-    expect(html().split("A newer version of this page has not arrived yet.").length - 1).toBe(1);
-    expect(html()).toContain("the older copy's words");
-    expect(html().indexOf("A newer version of this page has not arrived yet.")).toBeLessThan(html().indexOf("the older copy's words"));
-    tw.wiki.deleteTiddler("Held"); tw.wiki.deleteTiddler("Plain");
-    await show("Room 5");
-    tw.wiki.deleteTiddler(arriving);
-    await show("Room 5");
-    expect(html()).not.toContain("This page has not arrived yet.");
     await click("lar://herm/#Room%205");
     expect(story()).toContain("lar://herm/#Room%205");
     // The herm lets the title go: the next paint offers nothing.

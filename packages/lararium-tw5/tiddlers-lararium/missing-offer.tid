@@ -3,15 +3,11 @@ type: text/vnd.tiddlywiki
 caption: a title the face lacks and a wiki beside it holds
 
 <!-- The body of a tiddler the face's wiki lacks, where a wiki beside it holds one of that title: the page asks each wiki's live
-     store as it paints (`lar-beside`) and offers the address. The core's own missing-tiddler hint follows, save for a page some
-     bag's arriving tiddler lists (`$:/temp/lares/arriving/<bag address>`): that page has not arrived yet, so nothing offers to create it.
-     The list decides the words; a listed title that holds an older copy here never reaches this body (`arriving-newer` speaks above its copy). -->
+     store as it paints (`lar-beside`) and offers the address. The core's own missing-tiddler hint follows. -->
 \whitespace trim
 <div class="lar-missing-offer">
 <$list filter="[all[current]lar-beside[]]" variable="address">
 <p><$text text={{{ [<address>lar-place[wiki]] }}}/>&#32;holds a tiddler of this title:&#32;<$link to=<<address>>><$text text=<<address>>/></$link></p>
 </$list>
 </div>
-<$list filter="[prefix[$:/temp/lares/arriving/]list[]match<currentTiddler>limit[1]]" variable="lacking" emptyMessage="""<$transclude tiddler="$:/language/MissingTiddler/Hint"/>""">
-<p class="lar-missing-arriving">This page has not arrived yet.</p>
-</$list>
+<$transclude tiddler="$:/language/MissingTiddler/Hint"/>
