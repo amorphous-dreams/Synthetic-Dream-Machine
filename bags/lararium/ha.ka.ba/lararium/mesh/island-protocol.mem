@@ -25,8 +25,8 @@ Vessel entrypoints (node, browser) bind the I/O; this module names the envelopes
 
 # Every island boots a Repo-in-island via a transferred `syncPort` (MessagePort).
 # The island derives tiddler state from its own CRDT doc — never from vessel oracle deltas. CRDT sync via `syncPort` stands as the sole source of tiddler truth.
-# A store-less island seeds each document it mounts from the vessel's rest before it syncs (`seed-from-rest`, `packages/lararium-mesh/src/island-repo.ts`). Its first `find` of a document posts a `lar:seed-ask` on the `syncPort`; the vessel's leg (`attachMessageChannelSync`) checks the asker's proven arrival on that leg and the Repo's share verdict, reads the document's stored chunks (`storageSubsystem.loadDocData`, falling to a save of its live handle only where the store holds nothing yet), and answers `lar:seed` with the bytes in a transfer list, so the buffer moves, never copies, in a node `worker_thread` and a browser Worker alike. The answer names the vessel's live heads; the island imports the bytes (`repo.import`) and reports whether its heads cover them. Sync then carries only the difference. The seed feeds CRDT sync and never stands in for it: a refused, absent or failed seed answers with no bytes, and the ordinary pull carries the document. The ask ends on the answer or the port's close, never on elapsed time. The vessel stays the one writer at rest. A session island's gated leg answers no seed ask, and the kernel seeds only a vessel-attached crossing.
-# ''The restart bound.'' A store-less island keeps no durable replica of a primary-crossing document, so a restart or a manifest replay re-mounts each one from the vessel's rest: one stored-chunk read on the vessel's thread (I/O alone, no encoder), one transfer, one load on the island's own thread, then sync of what the store lacks. No island keeps a store, so the daemon document re-mounts the same way. Each seeded document logs its bytes, its source, the vessel's read span and the island's load span (`[kernel] … seeded …`); the line displays and decides nothing.
+# Every island the vessel attached stands on the vessel's one store (`rest-door`, `packages/lararium-mesh/src/rest-door.ts`). Its Repo takes a storage adapter whose every act (load, save, remove and the two range acts) posts a `lar:rest-ask` on the `syncPort`; the vessel's leg (`attachMessageChannelSync`) reads the ask as the one peer that arrived on that port, asks the Repo's share verdict for the document, serves the act from the store beneath its own compaction, and answers `lar:rest`. The island loads each document from rest on its own thread and saves there itself, so the vessel's Repo opens no handle for it. The vessel keeps a ledger of which island opened which document, tells an island of a document that island opened and of one the vessel looks for while its own store lacks it, and of no other, counts each save its store wrote, and reads through a holding island by a reader's name (`lar:rest-read`, `lar:rest-reading`). Sealing and every key stay on the vessel's thread. Each ask ends on its answer or the port's close, never on elapsed time. A session island's gated leg carries no door.
+# ''The restart bound.'' An island keeps no store of its own, so a restart or a manifest replay loads each document it mounts through the door again: stored-chunk reads on the vessel's thread (I/O alone, no encoder), and one load on the island's own thread. The daemon document loads the same way. Where a second island or a far peer needs a document, the vessel opens it to carry between them and lets it go once nobody needs the carry (`relay-release`: `lar:rest-release`, `lar:rest-released`, `lar:rest-resume`).
 # The island owns its timing. The wiki shore queues every inbound change at `$tw.lares.enqueueNalu` and lands the queue in slices, yielding to the host between them; the in-wiki nalu engine applies each change synchronously (`$tw.lares.applyNalu`). One queue serves all bags. No raw-message-receipt drains (`lar:///ha.ka.ba/lares/api/pono/nalu#/the-surface`).
 # `IslandMsg_Manifest` carries `syncPort` (transferred, not cloned), `recipe` (WikiRecipe slot structure), `grants` (IslandGrants — typed structural capabilities), and `coreHash` (content-address intent vector; null names no pinned core). TW5 core bytes do NOT ride the manifest — islands read them from `LarDoc.blobs[ENGINE_CORE_ID]` on the lararium CRDT doc after `handle.whenReady()`; two vessels federating lararium share the engine automatically via Automerge sync.
 # The vessel MUST close `mainPort` at evict/unmount time. Failure leaks the Automerge NetworkAdapter silently. Structural: every vessel holds `mainPort: MessagePort` on its hot slot and calls `mainPort.close()` in teardown. No exceptions.
@@ -75,7 +75,8 @@ A wiki or session island takes no rest grant. Gate proof: `daemon-vm-dvr-documen
 
 | Type | Purpose |
 |---|---|
-| `lar:seed` | On the `syncPort`, beside sync: one document's stored bytes (transferred), its source, the vessel's live heads, or no bytes. |
+| `lar:rest` | On the `syncPort`, beside sync: the store's answer to one storage act, or its refusal by name. |
+| `lar:rest-release` · `lar:rest-resume` · `lar:rest-flush` · `lar:rest-read` | On the `syncPort`, beside sync: the vessel asks a holding island to stop sending a document, to send again, to hand over every byte its engine holds, or to read a document for a named reader. |
 | `manifest` | Boot materials — `syncPort`, `recipe`, `grants`, `coreHash`, the island's rest grant, plugin set. |
 | `hooanu` | Cool the island (wela → anu) — thread releases; URL stays known (`residency-tiers`). |
 | `teardown` | Teardown handshake start: island completes in-flight work then sends `teardown:ack`. |
@@ -92,7 +93,8 @@ A wiki or session island takes no rest grant. Gate proof: `daemon-vm-dvr-documen
 
 | Type | Purpose |
 |---|---|
-| `lar:seed-ask` | On the `syncPort`, beside sync: the island asks the vessel's rest for one document it does not yet hold. |
+| `lar:rest-ask` | On the `syncPort`, beside sync: one storage act (load, save, remove, a range) on a document's chunks in the vessel's store. |
+| `lar:rest-released` · `lar:rest-flushed` · `lar:rest-reading` | On the `syncPort`, beside sync: the island's answer to the vessel's release, flush or read. |
 | `ea` | Sovereignty declaration — TW5 live, Repo synced, first frame ready. |
 | `breath` | Mount progress — `phase` + monotonic `progress` counter, from manifest receipt to settle. Watchdogs re-arm on breath (silence alone times out) and bound frozen evidence by a stall budget (the ea-breath law, 2026-06-12). |
 | `ready` | Worker-up signal preceding `ea`. |
@@ -137,6 +139,6 @@ A wiki or session island takes no rest grant. Gate proof: `daemon-vm-dvr-documen
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ycKPBoMKWrJ9EHPj0j38AeIdWraMJTDrOA9VjEydnnA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nAVrWY-RGcq78gudwHMsRDDtL9qzZXaYmDYfjAdk6r8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -140,6 +140,8 @@ export interface VerbSpec {
 
 /** A table's one fence: what it checks, and the verbs it leaves open, each with its reason. */
 export interface VerbFence {
+  /** Awaited before the check of a fenced verb: the fence's owner holds the ask until what its check reads has settled. */
+  readonly ready?: (verbName: string, context: VerbContext) => Promise<void>;
   /** Runs before every fenced verb; a throw refuses the verb before its handler reads anything. */
   readonly check: (verbName: string, context: VerbContext) => void;
   /** The verbs the check never runs before, each mapped to its one-line reason. */
@@ -203,6 +205,11 @@ export class VerbTable {
     if (this.fenceOf && this.fenced(verbName)) this.fenceOf.check(verbName, context);
   }
 
+  /** Wait until the fence's check can read a settled house for this verb (`VerbFence.ready`); an open verb waits on nothing. */
+  async settled(verbName: string, context: VerbContext): Promise<void> {
+    if (this.fenceOf?.ready && !Object.hasOwn(this.fenceOf.open, verbName)) await this.fenceOf.ready(verbName, context);
+  }
+
   admitRouted(verbName: string, context: VerbContext, checkFence = true): void {
     this.admitHand(verbName, context);
     if (checkFence && this.fenceOf && !Object.hasOwn(this.fenceOf.open, verbName)) this.fenceOf.check(verbName, context);
@@ -216,7 +223,7 @@ export class VerbTable {
     const span = fence?.span;
     return async (args, context) => {
       this.admitHand(verbName, context);
-      if (fenced) fence!.check(verbName, context);
+      if (fenced) { await this.settled(verbName, context); fence!.check(verbName, context); }
       return span ? span(context, () => inner(args, context)) : inner(args, context);
     };
   }
@@ -690,6 +697,7 @@ export class VerbDispatcher {
   async routeGranted({ verb, args, slug, hat, mints, asked }: WikiCrossing, context: VerbContext): Promise<Record<string, unknown>> {
     const { grantOf, routeFn, registry } = this.opts;
     if (!grantOf || !routeFn) throw new Error(`no grant stands for "${verb}" in wiki "${slug}"`);
+    await registry.settled(verb, context);
     registry.admitRouted(verb, context);
     const { action, requestId } = context.invocation;
     for (let said = args, answered: readonly string[] | undefined;;) {
@@ -727,7 +735,10 @@ export class VerbDispatcher {
     // content ask) names no presenter that can wear a face here, so the fence reads it as naming none.
     // The asker the island booked with this act rides too: a hand-only verb admits a hand the door read (`cli`) or a keeper pass proved (`tab`).
     const asker = given === undefined ? this.opts.askerOf?.(invocation) : undefined;
-    this.opts.registry.admitRouted(invocation.action, { daemon: this.opts.daemon, invocation, ...(local ? { presenter } : {}), local, surface: given !== undefined || this.opts.surfaceOf?.(invocation) === true, ...(asker ? { asker } : {}), cap: makeCapVerify(this.opts.verifier, presenter, local) }, routedAddressesWiki(invocation) || !local);
+    const routed: VerbContext = { daemon: this.opts.daemon, invocation, ...(local ? { presenter } : {}), local, surface: given !== undefined || this.opts.surfaceOf?.(invocation) === true, ...(asker ? { asker } : {}), cap: makeCapVerify(this.opts.verifier, presenter, local) };
+    const fenced = routedAddressesWiki(invocation) || !local;
+    if (fenced) await this.opts.registry.settled(invocation.action, routed);
+    this.opts.registry.admitRouted(invocation.action, routed, fenced);
     // A face entry (`given`) rides a session the door cleared; a placed ask carries the asker the island booked with it.
     if (given === undefined) refuseSeatCanonRouted(invocation, asker);
     // Verify-then-delegate: the keyholder worker gates the cap BEFORE

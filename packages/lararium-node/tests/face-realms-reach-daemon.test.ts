@@ -9,6 +9,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VerbTable } from "@lararium/tw5";
+import { hatWikiId } from "@lararium/mesh/wiki-recipe";
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { writeFaceLabel } from "../src/face-labels.js";
 import { faceRealmsOf, houseFaceRealms } from "../src/face-realms.js";
@@ -104,7 +106,7 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
     await expect(visit("notes")).rejects.toMatchObject({ reason: "face-not-open" });
   });
 
-  test("RED: a visit to a face still lighting, and a save from it, answer face-still-waking at the fence and never shut; a visit past the fence waits on that light", async () => {
+  test("RED: a visit to a face still lighting, a save from it and its own wiki's binding each wait on that light and never read it shut; once it stands each reads on", async () => {
     writeFaceLabel({ relation: WORN, petname: "mara", handleIndex: 0 }, root);
     writeFaceLabel({ relation: SIBLING, petname: "ahi-nalu", handleIndex: 1 }, root);
     const a = await standFoundedIsland(teardown);
@@ -125,25 +127,28 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
       await opts.verifierFactory!(a.ctx);
       const registry = new VerbTable();
       opts.wireWorkerVerbs!(registry, a.ctx);
-      // The fence reads the call's own arguments and cannot wait; a call that reaches the lane waits there.
+      // The fence waits on the light before it reads who stands, and so does a call that reaches the lane.
       const ctxOf = (presenter: string, args?: Record<string, unknown>) => ({ daemon: {} as never, invocation: { requestId: "r1", ...(args ? { args } : {}) } as never, cap: async () => ({ ok: true }), presenter: `0x${presenter}`, local: true }) as never;
       const said = (pending: unknown) => (pending as Promise<unknown>).then(() => null, (e: unknown) => e as { reason?: string; message?: string });
       const seen = { title: ADDRESS, recipe: "notes", target: 1 }, kept = { title: ADDRESS, text: "words", target: 1 };
       const visit = (fenced: boolean) => said(registry.get("tiddler-get")!(seen, ctxOf(a.daemonAuth.atom.key, fenced ? seen : undefined)));
       const save = () => said(registry.get("tiddler-put")!(kept, ctxOf(b.daemonAuth.atom.key, kept)));
       const within = <T,>(pending: Promise<T>, ms: number): Promise<T | "still-waiting"> => Promise.race([pending, new Promise<"still-waiting">((resolve) => setTimeout(() => resolve("still-waiting"), ms))]);
-      const read = await visit(true);
-      expect(read?.reason, String(read?.message)).toBe("face-still-waking");
-      const put = await save();
-      expect(put?.reason, String(put?.message)).toBe("face-still-waking");
-      const waitingRead = visit(false);
-      expect(await within(waitingRead, 500)).toBe("still-waiting");
+      const fencedRead = visit(true), laneRead = visit(false), fencedSave = save();
+      // The hat's own daemon wiki binds off its light: the binding waits too.
+      const binding = said(opts.resolveBinding!(a.ctx as never, "f".repeat(64), { wikiDocId: "", libraryBagDocIds: [] }, hatWikiId(hearthName(b.daemonAuth.atom.key)), { mint: false }));
+      for (const [what, pending] of [["a fenced visit", fencedRead], ["a visit past the fence", laneRead], ["a fenced save", fencedSave], ["the hat wiki's binding", binding]] as const) {
+        expect(await within(pending, 300), what).toBe("still-waiting");
+      }
       open();
       await opts.facesSettled();
-      const after = await waitingRead;
-      expect(after?.reason, String(after?.message)).toBe("cross-face-wiki-unseated");
-      const fenced = await visit(true);
-      expect(fenced?.reason, String(fenced?.message)).toBe("cross-face-wiki-unseated");
+      for (const pending of [fencedRead, laneRead]) {
+        const after = await pending;
+        expect(after?.reason, String(after?.message)).toBe("cross-face-wiki-unseated");
+      }
+      const shut = ["face-not-open", "cross-face-write-refused"];
+      expect(shut, "the save reads the face lit").not.toContain((await fencedSave)?.reason);
+      expect(shut, "the binding reads the face lit").not.toContain((await binding)?.reason);
     } finally { open(); spy.mockRestore(); await new Promise((r) => setTimeout(r, 50)); await Promise.all(providers.map((p) => p.dispose().catch(() => {}))); }
   });
 });
