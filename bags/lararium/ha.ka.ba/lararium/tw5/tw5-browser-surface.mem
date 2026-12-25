@@ -16,7 +16,7 @@ uri-path    = "ha.ka.ba/lararium/tw5/tw5-browser-surface"
 
 !! Contract
 
-The browser surface holds ''one engine of the vendored TW5 core'', booted over the page's own document with every stock startup running. With a face worn, that engine draws the face's daemon wiki; a page that wears no face stands on the herm. `packages/lararium-web/src/page/entry.ts` opens it; the other files in that folder boot the vessel, stand the page, read the vessel, and carry the canon offer.
+The browser surface holds ''one engine of the vendored TW5 core'', booted over the page's own document with every startup of that core running. With a face worn, that engine draws the face's daemon wiki; a page that wears no face stands on the herm. `packages/lararium-web/src/page/entry.ts` opens it; the other files in that folder boot the vessel, stand the page, read the vessel, and carry the canon offer.
 
 ''What the surface holds:''
 
@@ -43,10 +43,9 @@ The browser surface holds ''one engine of the vendored TW5 core'', booted over t
 !! Edges
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/browser/deletion-map`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;F8nhywfE67iIEr4UFi5x98dsfD8bY3fhxg2iggoVlzU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tDVviBsDXDoCHvqOiZEj2HdL7bipekkbFyKyOxvGCts`>>
 
 <<^ code=`&#x0004;` to=`?`>>
