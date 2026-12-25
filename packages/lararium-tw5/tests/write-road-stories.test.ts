@@ -7,7 +7,7 @@
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { skipNote, wikiSkip } from "./test-wiki.js";
-import { remote, stopShores, turns, workingBag } from "./wiki-shore-rig.js";
+import { stopShores, turns, workingBag } from "./wiki-shore-rig.js";
 import { house, twoHouses } from "./write-road-rig.js";
 
 const X = "Page";

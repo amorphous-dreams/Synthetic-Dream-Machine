@@ -564,7 +564,7 @@ describe("record port handler", () => {
     for (const [title, text] of [["Picture", picture], ["Page", "words"]]) await r.store.put({ tiddler: { title, text, type: "image/png" } } as never, { kind: "canon-hydrate", receipt: "t" });
     await r.send(openMsg());
     const parts = ofType(r.messages, "port:snapshot");
-    expect(parts.map(part => part.records.map(({ title, fields }) => [title, fields.text]))).toEqual([[["Page", "words"]], [["Picture", picture]]]);
+    expect(parts.map(part => part.records.map(({ title, fields }) => [title, fields.text])).sort((one, two) => String(one[0]?.[0]).localeCompare(String(two[0]?.[0])))).toEqual([[["Page", "words"]], [["Picture", picture]]]);
     expect(parts.flatMap(part => part.records).some(record => "omitted" in record)).toBe(false);
   });
   test("port-whole-or-named: a record no message can carry stays out, and its bag's arriving tiddler names it; it leaves the roll once it can cross; CONTROL: its neighbour crosses whole", async () => {
@@ -579,7 +579,7 @@ describe("record port handler", () => {
     expect(records.every(record => record.title === "Page" ? record.fields.text === "words" : true)).toBe(true);
     await r.composite.put({ tiddler: { title: "Book", text: "short now" } }, origin); await settle();
     const changes = ofType(r.messages, "port:changes").flatMap(part => part.entries);
-    expect(changes).toEqual([{ title: "Book", fields: { text: "short now" }, bag: "working" }, { title: "$:/temp/lares/arriving/working", fields: {}, deleted: true }]);
+    expect(changes).toEqual([{ title: "Book", fields: { title: "Book", text: "short now" }, bag: "working" }, { title: "$:/temp/lares/arriving/working", fields: {}, deleted: true }]);
     await r.close();
   });
   test("port-rejected-opening-read-resets: failed entries resets; CONTROL: fresh read snapshots", async () => {

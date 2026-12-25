@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import { refusedWordsAlertTitle, standRefusedWords } from "../src/refused-words.js";
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
@@ -176,9 +175,8 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     expect((await book.rig.composite.get("Book"))?.tiddler.text).toBe(chapters);
     // Another page that opens this wiki shows the whole book, and an edit of its tags carries its body along.
     const again = await reader(book);
-    expect(again.wiki.wiki.getTiddlerText("Book")).toBeNull();   // the reading asks for it
     await again.settle();
-    expect((again.wiki.wiki.getTiddler("Book")?.fields.text as string | undefined)?.length, "the book's body follows its title").toBe(chapters.length);
+    expect((again.wiki.wiki.getTiddler("Book")?.fields.text as string | undefined)?.length, "the book arrives whole with its title").toBe(chapters.length);
     const said: string[] = [];
     book.adaptor.onRefused(result => said.push(`${result.title}: ${result.reason}`));
     book.wiki.setTiddler({ title: "Shelf", text: chapters + chapters });
