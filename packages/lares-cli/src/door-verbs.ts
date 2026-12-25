@@ -32,7 +32,6 @@ export const INTENT_RELAY_VERBS = ["enable", "disable", "status", "rotate"] as c
 /** Every verb the kahua door answers (`list` answers only to name its move to `get`). */
 export const KAHUA_VERBS = ["propose", "lift", "withdraw", "carry", "get"] as const;
 /** Every verb the law door answers. */
-export const LAW_VERBS = ["index", "pin", "unpin"] as const;
 export const LEI_VERBS = ["show", "kui", "unstring", "restring", "land", "terms"] as const;
 /** Every verb the library door answers. */
 export const LIBRARY_VERBS = ["list", "show", "acquire", "verify", "index", "path"] as const;

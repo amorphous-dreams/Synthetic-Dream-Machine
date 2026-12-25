@@ -14,7 +14,7 @@ import { actHostDoor } from "../src/commands/act.js";
 import { seatHostDoor } from "../src/host-doors.js";
 
 const DOORS = ["rite", "bag", "wiki", "vessel", "shore"];
-const PIN_TEXT = "!! pins\n\n```memetic-wikitext\n<<~ lares get=`lar:///h` aperture=`measure`>>\n<<~ lares act=`lar:///engine.law.indexes`>>\n```\n<<~ ahu slot=`#/x`>>\n<<has entity=`x` name=`y`>>";
+const PIN_TEXT = "!! pins\n\n```memetic-wikitext\n<<~ lares get=`lar:///h` aperture=`measure`>>\n<<~ lares act=`lar:///engine.status.follows`>>\n```\n<<~ ahu slot=`#/x`>>\n<<has entity=`x` name=`y`>>";
 
 interface Rig { readonly readers: HouseReaders; readonly said: string[]; readonly ran: string[][]; readonly calls: Array<{ verb: string; params: Readonly<Record<string, string>> }> }
 
@@ -71,7 +71,7 @@ describe("bare `lares` reads mu=00 aperture=beat", () => {
     expect(r.said[0]).toBe(`<<~ has name=\`${BARE_ADDRESS}\` params=\`mu/00 aperture/6/beat ~ rest at beat\`>>`);
     expect(r.said[1]).toMatch(/^the house stands lit \(attach\) · checkout abc1234 · 3 behind develop · lit by: unread · faces: /);
     expect(r.said.slice(2)).toEqual([
-      "pins (house):", "  <<~ lares get=`lar:///h` aperture=`measure`>>", "  <<~ lares act=`lar:///engine.law.indexes`>>",
+      "pins (house):", "  <<~ lares get=`lar:///h` aperture=`measure`>>", "  <<~ lares act=`lar:///engine.status.follows`>>",
       "pins (face):", "  <<~ lares get=`lar:///face/own`>>",
       keysLine(DOORS),
     ]);
@@ -172,7 +172,7 @@ describe("bare `lares` reads mu=00 aperture=beat", () => {
   });
 
   test("the pins reader takes call sigils alone: never a has line, a slot frame or a kahea", () => {
-    expect(pinsOf(PIN_TEXT)).toEqual(["<<~ lares get=`lar:///h` aperture=`measure`>>", "<<~ lares act=`lar:///engine.law.indexes`>>"]);
+    expect(pinsOf(PIN_TEXT)).toEqual(["<<~ lares get=`lar:///h` aperture=`measure`>>", "<<~ lares act=`lar:///engine.status.follows`>>"]);
     expect(pinsOf("<<~ lares emote=`sets down the cup`>>\n<<~ lares>>\n<<~ get title=`retired`>>")).toEqual([]);   // prose, the status door and a bare verb head pin nothing
     expect(pinsOf(undefined)).toEqual([]);
   });

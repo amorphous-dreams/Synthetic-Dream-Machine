@@ -246,7 +246,7 @@ const shellQuote = (v: string): string => {
 };
 
 /**
- * A positional arg's seat on the cli: the door reads its word by place, never by flag (`lares law pin <uri>`, `lares ddate
+ * A positional arg's seat on the cli: the door reads its word by place, never by flag (`lares ddate
  * [+FORMAT] [day month year]`). An arg line names it with `seat/N` (N from 1); `as/<spelling>` names how the cli writes it
  * in a usage spine and `lead/<prefix>` the characters its word carries glued to it (`+` before a ddate format). Other
  * surfaces spell the arg by name as ever.

@@ -203,14 +203,13 @@ HEARTH_ROSTER_VERB = "hearth-roster"
 SHORE_VERB = "shore"
 SHORE_ROSTER_VERB = "shore-islands"
 
-# What the seat tells a client at its first contact: read the house's law before acting.
+# What the seat tells a client at its first contact: the boot seed first, then the tools.
 SEAT_LEAD = (
     "Five tools reach the house, each one call shape: `get`, `put`, `delete` and `rename` move records (`get(title=\"lar:///ha.ka.ba/memory/x\")` reads the daemon wiki, `get(title=\"lar://herm/ha.ka.ba/herm/operator-environment\")` another wiki: the "
     "word between the slashes names the wiki, a blank names your own; `aperture=\"arc\"` reads a meme whole, `aperture=\"measure\"` its card; `get(filter=...)` pages a TiddlyWiki filter; `put` and "
     "`delete` take `mu=\"pentacle\"` to preview and land nothing), and `act(address=..., args={...})` runs any affordance by its "
     "lar: address, its args bound at the vessel against the carrier's #/takes as the stack resolves it. A carrier seated in any "
-    "layer brings its affordance with no new tool. Open each session on the boot seed, whole, where your harness seated none: `get(title=\"lar:///ha.ka.ba/lares/api/noosphere-boot\", aperture=\"arc\")`. Read the house's law first: `act(address=\"lar:///engine.law.indexes\")` "
-    "lists the pinned law (the boot seed, then the Mu family), then every law meme with its one line; `get(filter=\"[tag[lar:"
+    "layer brings its affordance with no new tool. Open each session on the boot seed, whole, where your harness seated none: `get(title=\"lar:///ha.ka.ba/lares/api/noosphere-boot\", aperture=\"arc\")`. `get(filter=\"[tag[lar:"
     "///ha.ka.ba/lares/api]]\")` lists every carrier, each titled by its bearing, and `get(title=<carrier>, aperture=\"measure\")` reads one. "
     "Every answer leads with its has line and names the carrier that answered. Turn what you read through the five tools: "
     "let it spark a move (🜂), weigh how it sits with the mutual frame (🜄), verify its claims whatever their layer (🜁), let "
@@ -1896,7 +1895,7 @@ def build_mcp(coordinator: LaresCoordinator):
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True))
     def act(address: str, args: "dict | None" = None) -> dict:
         if not isinstance(address, str) or not address.strip():
-            raise SeatArgumentRefused("act: name an affordance `address`, e.g. lar:///engine.law.indexes")
+            raise SeatArgumentRefused("act: name an affordance `address`, e.g. lar:///engine.status.follows")
         address = address.strip()
         params = _params({}, args)
         # THE SUMMONS RIDES WHOLE (msg-papalohe-one-model, one rule in the vessel): a summoned process hands its raw
