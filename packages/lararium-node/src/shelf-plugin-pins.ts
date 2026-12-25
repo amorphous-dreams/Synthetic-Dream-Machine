@@ -2,8 +2,7 @@
  * THE SHELF PLUGINS THE BAKE CARRIES, SOURCED FROM THE LIBRARY REALM'S GIT. `scripts/shelf-plugin-pins.json` names each plugin
  * by `{id, repo, commit, path, sha256}`: the library realm's repository, a commit its main already carries at the remote, the
  * shelf body's path in that commit's tree, and the body's sha256 (with its version word and licence as the shelf index states
- * them). The bake reads each blob from the forge's mirror of that repository (`realms/forge/repos/<owner>-<repo>.git`, the road
- * the core's fork mirror rides), fetching once where the mirror lacks the commit, and checks the bytes against the sha256. A
+ * them). The bake reads each blob from its own bare cache of that repository (`realms/forge/shelves/<owner>-<repo>.git`), fetching once where the mirror lacks the commit, and checks the bytes against the sha256. A
  * miss at any step refuses the bake by the plugin's id: no seed bakes without a pinned body. The baked bytes rest in
  * `genesis/cas`, so a seat that only reads genesis (CI, a browser) needs no library, and a later bake reads a body the
  * committed `genesis/cas` already holds from there, asking the mirror only for a pin that moved. Each enters the seed as a `recipe-plugin`
@@ -37,9 +36,12 @@ export function readShelfPluginPins(path: string = SHELF_PLUGIN_PINS): ShelfPlug
   return JSON.parse(readFileSync(path, "utf8")) as ShelfPluginPin[];
 }
 
-/** The forge's mirror of `repo` under the realms home: `forge/repos/<owner>-<name>.git`. */
+/**
+ * The bake's cache of `repo` under the realms home: `forge/shelves/<owner>-<name>.git`. It rests outside `forge/repos/`, since
+ * the forge walks every `*.git` there for branches to hear.
+ */
 export function shelfMirrorOf(realms: string, repo: string): string {
-  return join(realms, "forge", "repos", `${repo.replace("/", "-")}.git`);
+  return join(realms, "forge", "shelves", `${repo.replace("/", "-")}.git`);
 }
 
 const git = (mirror: string, args: readonly string[]): Buffer =>
