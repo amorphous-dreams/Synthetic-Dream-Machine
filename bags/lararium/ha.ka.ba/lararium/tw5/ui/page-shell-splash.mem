@@ -26,8 +26,9 @@ html { color-scheme: dark; }
 <div data-lar-boot-line></div>
 <button type="button" data-lar-boot-again hidden>Try again</button>
 <button type="button" data-lar-boot-local hidden>Start without the house</button>
+<button type="button" data-lar-boot-safe hidden>Start in safe mode</button>
 </div>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CC1etHiG66iHMoXNzpmV367COsH1W_888SgV5WfZszA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8EDv07CCzknfs1hnYIpthxH-TqHB-UB2q8y1GbiXesA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

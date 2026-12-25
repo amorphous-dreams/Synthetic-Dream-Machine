@@ -43,6 +43,38 @@ const inContext = async (label: string, walk: (context: BrowserContext) => Promi
 };
 const settled = (page: Page): Promise<unknown> => page.waitForFunction(() => (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, { timeout: 60_000 });
 
+test("H3 (L5): a load after one that never painted says so and offers safe mode; a load after a whole one says nothing", { timeout: 900_000 }, () => inContext("house-died-mid-boot", async (context) => {
+  // The splash's state as the page's script leaves it, read before the wiki paints.
+  await context.addInitScript(() => {
+    const seen = (): void => {
+      const safe = document.querySelector<HTMLButtonElement>(".tc-remove-when-wiki-loaded [data-lar-boot-safe]");
+      const line = document.querySelector(".tc-remove-when-wiki-loaded [data-lar-boot-line]");
+      if (safe && (window as unknown as { lares?: unknown }).lares) (window as unknown as { __larSplash?: unknown }).__larSplash ??= { offered: !safe.hidden, line: line?.textContent ?? "" };
+      else requestAnimationFrame(seen);
+    };
+    document.addEventListener("DOMContentLoaded", seen);
+  });
+  const splashOf = (page: Page): Promise<{ offered: boolean; line: string }> => page.evaluate(() => (window as unknown as { __larSplash: { offered: boolean; line: string } }).__larSplash);
+  const first = await stoodPage(context);
+  assert.deepEqual(await splashOf(first), { offered: false, line: (await splashOf(first)).line }, "CONTROL: a first load offers no safe mode");
+  assert.doesNotMatch((await splashOf(first)).line, /ended before the wiki painted/);
+  assert.equal(await first.evaluate(() => localStorage.getItem("lares:boot-began")), null, "a load that painted cleared its key");
+  // A load that began and never painted: its key stands (set here as the dead tab left it).
+  await first.evaluate(() => localStorage.setItem("lares:boot-began", "1"));
+  await first.reload();
+  await first.waitForFunction(() => (window as unknown as { __larSplash?: unknown }).__larSplash !== undefined, undefined, { timeout: 60_000 });
+  const after = await splashOf(first);
+  assert.equal(after.offered, true, "the next load offers safe mode");
+  assert.match(after.line, /ended before the wiki painted/, "and says the last load ended unpainted");
+  // SAFE MODE, as the button asks for it: TiddlyWiki boots with every plugin but the core set aside.
+  const safe = await context.newPage();
+  await safe.goto(baseUrl + "/#:safe");
+  await safe.waitForFunction(() => (window as unknown as Tw).lares?.page !== undefined, undefined, { timeout: WAIT })
+    .catch(async () => { throw new Error(`safe mode never stood: ${await safe.evaluate(() => document.body.textContent?.trim().slice(0, 300))}`); });
+  const mode = await safe.evaluate(() => { const tw = (window as unknown as Tw).$tw; return { safe: tw.safeMode === true, plugin: tw.wiki.isShadowTiddler("$:/plugins/lares/page/links.js"), painted: document.querySelector(".tc-page-container") !== null }; });
+  assert.deepEqual(mode, { safe: true, plugin: false, painted: true }, "safe mode stands and paints, with the page's plugin set aside like every other");
+}));
+
 test("H4 (L4, C14, L6): the storage answer and the boot's notes stand as info tiddlers, and the control panel's House tab words them", { timeout: 600_000 }, () => inContext("house-info", async (context) => {
   const page = await stoodPage(context);
   await page.waitForFunction(() => { const t = (window as unknown as Tw).$tw.wiki.getTiddler("$:/info/lares/storage"); return t !== undefined && t.fields.persisted !== "unasked"; }, undefined, { timeout: 60_000 })
