@@ -46,6 +46,27 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     expect(e.wiki.getTiddlerText("lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark#/palette")).toContain("background: #282828");
   });
 
+  test("the herm window names its tabs, says what it knows of the house, and both palettes colour a table's head", async () => {
+    const GLASS = "lar:///ha.ka.ba/lararium/tw5/ui/glass";
+    const bare = await bootTestWiki({});
+    const html = (e: typeof bare, title: string): string => e.wiki.renderText("text/html", "text/vnd.tiddlywiki", `\\import [all[shadows+tiddlers]tag[$:/tags/Macro]!is[draft]] [all[shadows+tiddlers]tag[$:/tags/Global]!is[draft]]\n<$tiddler tiddler="${title}"><$transclude $tiddler="${title}" $mode="block"/></$tiddler>`);
+    const tabs = [...html(bare, `${GLASS}/herm-window`).matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]!.trim());
+    expect(tabs.slice(0, 3)).toEqual(["Vessel", "Wikis", "Waiting"]);
+    // No standing said yet: each house fact reads unknown, never blank.
+    const unknown = html(bare, `${GLASS}/herm-vessel`);
+    expect(unknown).toContain("This house");
+    expect(unknown.match(/unknown: this page has not said/g)?.length).toBe(2);
+    // CONTROL: a page that said its standing reads it back.
+    const said = await bootTestWiki({ tiddlers: [{ title: "$:/temp/lares/canon/standing", floor: "b4d6dfc2ea31e744", engine: "b53900224562aaaa", waiting: "" }] });
+    const known = html(said, `${GLASS}/herm-vessel`);
+    expect(known).toContain("b4d6dfc2ea31…"); expect(known).toContain("b53900224562…"); expect(known).not.toContain("unknown");
+    for (const shade of ["dark", "light"]) {
+      const palette = bare.wiki.getTiddlerDataCached(`lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${shade}#/palette`, {}) as Record<string, string>;
+      for (const name of ["table-border", "table-header-background", "table-footer-background"]) expect(palette[name], `${shade} ${name}`).toMatch(/^#[0-9a-f]{6}$/);
+      expect(palette["table-header-background"], shade).not.toBe(palette["foreground"]);
+    }
+  });
+
   test("a layer's own card answers above the carried one", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: CARRIED_CANON[0]!, text: "my own card", type: "text/vnd.tiddlywiki" }] });
     expect(e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", wakingCardCall("tern", "beat")!)).toBe("my own card");
