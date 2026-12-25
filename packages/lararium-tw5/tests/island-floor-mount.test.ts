@@ -16,14 +16,15 @@ const floorRecords: Readonly<Record<string, LarTiddlerRecord>> = {
 };
 
 function fakeHandle(tiddlers: Record<string, unknown> = {}): DocHandle<LarDoc> {
-  const doc = { tiddlers } as unknown as LarDoc;
+  // A change hands the handle a new document object, as Automerge's does: a store keeps what it read with the object it read.
+  let doc = { tiddlers } as unknown as LarDoc;
   return {
     url: "automerge:floor-mount-test",
     doc: () => doc,
     heads: () => [],
     view: () => ({ doc: () => doc }),
     on: () => {},
-    change: (fn: (d: LarDoc) => void) => fn(doc),
+    change: (fn: (d: LarDoc) => void) => { fn(doc); doc = { ...doc }; },
   } as unknown as DocHandle<LarDoc>;
 }
 

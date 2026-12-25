@@ -194,6 +194,19 @@ describe("the door reaches a lane: a lit sibling's get, put or delete naming its
     expect(r.ran).toEqual([`lane:${LANE}:doc-b`]);
   });
 
+  it("A LAYER ITS OWN DAEMON WIKI MOUNTS answers in that wiki's island, so the engine there hears a word another face left; no document opens beside it", async () => {
+    const ran: unknown[] = [], working = "lar:///ha.ka.ba/wikis/daemon/working";
+    const reactor = faceEngineReactor("tiddler-put", async () => ({}), () => async () => ({}), {
+      mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: (key) => (key === SIB ? { handleIndex: 1 } : null), view: async () => null,
+      mounts: (face, bag) => face === 1 && bag === working,
+      run: async (face, _verb, args) => { ran.push([face, args]); return { decision: "put" }; },
+      target: async () => { ran.push("opened a document"); return null; },
+    }, () => async () => { ran.push("lane"); return {}; });
+    const args = { title: "lar:///t/x", bag: working, text: "left", because: "sibling-lane", leftBy: "steward" };
+    expect(await reactor(args, { presenter: `0x${SIB}`, local: true } as never)).toEqual({ decision: "put", face: 1 });
+    expect(ran).toEqual([[1, { ...args, recipe: "default" }]]);
+  });
+
   it("ITS OWN LANE ALONE: a bag no document of its own answers, a bag beside another recipe or a realm, or an engine verb naming a bag refuses face-lane-holds-its-own", async () => {
     const r = laneReadRig();
     // `recipe: default` beside the lane's bag names that same lane (affordance#/takes/container: a bag rides inside its recipe).

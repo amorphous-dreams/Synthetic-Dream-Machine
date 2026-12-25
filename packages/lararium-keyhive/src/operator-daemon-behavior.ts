@@ -53,7 +53,7 @@ import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX }
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, daemonFaceCanonBag, hatOfWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, daemonFaceCanonBag, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
@@ -471,6 +471,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const litInputs = new Map<string, string>();
   /** THE LIT SET: every sibling face lit beside the mounted one, by bare atom key (each under its own hive, `providers`). */
   const litSiblings = new Map<string, JoinedFaceAuth>();
+  /** The lit sibling a hat's key-id names (`hatOfWikiId`), or null where none stands lit. */
+  const litByKeyId = (keyId: string): JoinedFaceAuth | null => [...litSiblings].find(([key]) => hearthName(key) === keyId)?.[1] ?? null;
   /** A lit face's bag ledger, on the persona plane its own signed log names; null, said aloud, where no plane opens. */
   const siblingLedger = async (face: JoinedFaceAuth, ctx: IslandContext, part: string): Promise<BagDocLedger | null> => {
     const read = readSiblingFacePlanes(face.facePlanes);
@@ -650,7 +652,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   /** The face-join effect the intent door runs for a pinned `face-join` intent; the daemon-doc summons route carries no such verb. */
   let faceJoinEffect: ((args: Record<string, unknown>, at: { readonly intentId: string; readonly pinnedAtom: string }) => Promise<Record<string, unknown>>) | null = null;
   /** The grant for one ask in one wiki, over the door's own recipe and address reads. */
-  let grantOf: ((slug: string, ask: WikiGrantAsk, hat?: number) => Promise<WikiGrant>) | null = null;
+  let grantOf: ((slug: string, ask: WikiGrantAsk, hat?: string) => Promise<WikiGrant>) | null = null;
   let shownTo: (() => Promise<PortShown>) | null = null;
   let intentRegistry: VerbTable | null = null;
   let intentVerifier: CapabilityVerifier | null = null;
@@ -1951,18 +1953,18 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // island (`hat`), and that hat alone draws the grant that opens it.
       grantOf = async (slug, vctx, hat) => {
         if (hat !== undefined) {
-          const relation = [...litSiblings.values()].find((f) => f.handleIndex === hat)?.faceRelation ?? null;
+          const relation = litByKeyId(hat)?.faceRelation ?? null;
           return grantOn(groundOfRecipe({ wikiSlug: DAEMON_WIKI_SLUG, ...(relation !== null ? { canonBag: daemonFaceCanonBag(relation) } : {}) }), vctx, hat);
         }
         const record = await memeOpts.recipeOf?.(slug) ?? null;
         if (record === null) throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${vctx.invocation.action}: no recipe names the wiki "${slug}", so no grant opens it`);
         return grantOn(groundOfRecipe(recipeFromRecord(record, slug)), vctx);
       };
-      const grantOn = async (ground: WikiGround, vctx: WikiGrantAsk, hat?: number): Promise<WikiGrant> => {
+      const grantOn = async (ground: WikiGround, vctx: WikiGrantAsk, hat?: string): Promise<WikiGrant> => {
         const slug = ground.wiki;
         const asks = bareKey(vctx.presenter ?? ""), mounted = daemonAuth.atom ? bareKey(daemonAuth.atom.key) : null;
         const sibling = litSiblings.get(asks);
-        if (hat !== undefined && sibling?.handleIndex !== hat) throw new VerbRefusal("face-not-open", `face-not-open: ${vctx.invocation.action}: the daemon wiki of face h${hat} opens to that face alone, lit on this island; nothing ran`);
+        if (hat !== undefined && (sibling === undefined || hearthName(asks) !== hat)) throw new VerbRefusal("face-not-open", `face-not-open: ${vctx.invocation.action}: ${hatWikiId(hat)} opens to that face alone, lit on this island; nothing ran`);
         // THE HERM STANDS UNDER EVERY HAT: whichever lit face asks reads there which act a word names, by its own keys alone.
         const readsWord = sibling !== undefined && hat === undefined && isPlaceWiki(slug) && vctx.invocation.action === "wiki-carriers";
         if (sibling && hat === undefined && !readsWord) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
@@ -2064,10 +2066,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const homeGet = homed("tiddler-get", makeTiddlerGetReactor(engineOpts), makeTiddlerGetReactor(storeOpts));
       const enginePorts: FaceEnginePorts = {
         ...lanePorts,
+        mounts: (face, bag) => {
+          const relation = litFaces().find((f) => f.handleIndex === face)?.relation ?? null;
+          return wikiSlotKindOf(DAEMON_WIKI_SLUG, bag) !== null || (relation !== null && bag === daemonFaceCanonBag(relation));
+        },
         // A hat mints no layer here: its own wear made them (`hatLayersOf`).
         run: async (face, verb, args, vctx) => {
           if (cross === undefined) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: this island holds no road to the wiki of face h${face}; nothing ran.`);
-          return cross({ verb, args, slug: DAEMON_WIKI_SLUG, hat: face, asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
+          const key = faceKeyOf(face);
+          if (key === null) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: face h${face} stands shut on this island; nothing ran.`);
+          return cross({ verb, args, slug: DAEMON_WIKI_SLUG, hat: hearthName(key), asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
         },
         view: (face) => crossPorts.view(face),
       };
@@ -3290,12 +3298,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // AN UNWORN HAT'S OWN DAEMON WIKI (`hatWikiId`): its layers stand off its own light, and a hat that stands shut refuses by name.
       const hat = hatOfWikiId(wikiSlug);
       if (hat !== null) {
-        const face = litSiblingFaces().find((f) => f.handleIndex === hat);
-        const lit = [...litSiblings.values()].find((f) => f.handleIndex === hat);
-        if (!face || !lit) throw new VerbRefusal("face-not-open", `face-not-open: no lit hat h${hat} stands beside the worn one`);
+        const lit = litByKeyId(hat), face = lit && asLit(lit);
+        if (!face || !lit) throw new VerbRefusal("face-not-open", `face-not-open: ${wikiSlug} answers while its face stands lit, and it stands shut here`);
         return hatLayersOf({
           face, docs: makeLitFaceDocs({ worn: () => asLit(daemonAuth), siblings: litSiblingFaces, state: () => ctx.vesselState ?? null }),
-          ...(lit.diskMirrors ? { diskMirrors: lit.diskMirrors } : {}), hearth: lit.atom ? hearthName(lit.atom.key) : null,
+          ...(lit.diskMirrors ? { diskMirrors: lit.diskMirrors } : {}), hearth: hat,
         });
       }
       const slots = slotDocsOf(ctx);

@@ -37,7 +37,7 @@ export type WikiGrantAsk = Pick<VerbContext, "presenter" | "cap" | "local" | "wo
 export interface WikiGrantInput extends Pick<VerbContext, "asker"> {
   readonly ground: WikiGround;
   /** The unworn hat whose own daemon wiki the grant opens; its island alone serves under it. */
-  readonly hat?: number;
+  readonly hat?: string;
   /** The place's key, and the daemon's own answers where no worn face speaks: a bag a face holds answers no here. */
   readonly place: { readonly key: string; readonly cap: Cap };
   /** The face the verb is asked under. Absent, the grant holds the place's reach alone. */

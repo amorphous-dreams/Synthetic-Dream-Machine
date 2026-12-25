@@ -87,12 +87,12 @@ describe("lares shore flush", () => {
     expect(() => parseArgs(["shore", "list", "face=2"])).toThrow(/face-refused/);
   });
 
-  test.each([["the worn face", ["daemon"], "daemon"], ["a lit hat", ["daemon", "wiki:garden", "wiki:daemon@h2"], "wiki:daemon@h2"]])(
+  test.each([["the worn face", ["daemon"], "daemon"], ["a lit hat", ["daemon", "wiki:garden", "wiki:140ae733af31@daemon"], "wiki:140ae733af31@daemon"]])(
     "RED D6: an act naming %s lists and restores at that face's own shore, page after page, and reaches no other", async (_who, roster, home) => {
       const asked = new Set<string>();
       const run = async (name: string, args: Record<string, unknown>): Promise<SubmitResult> => {
         const said = (output: Record<string, unknown>) => ({ status: "done", requestId: "r", results: { [VERB_RESULT_KEY]: { ok: true, output } } }) as SubmitResult;
-        if (name === "shore-islands") return said({ islands: roster });
+        if (name === "shore-islands") return said({ islands: roster, hats: { 2: "wiki:140ae733af31@daemon" } });
         const shore = (name === "wiki-act" ? args["args"] : args) as Record<string, unknown>;
         asked.add(name === "wiki-act" ? `wiki:${String(args["wiki"])}` : "daemon");
         // A hat's island serves one face, so no act carries the number there.
