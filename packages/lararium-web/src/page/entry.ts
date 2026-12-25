@@ -36,6 +36,7 @@ import { makeCanonStanding } from "./canon-standing.js";
 import { readBuilds } from "../kept-build.js";
 import pageWiki from "virtual:lares-page-wiki";
 import { waitWords } from "@lararium/mesh/nalu";
+import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 
 /** True in the walk build alone (`LAR_WALK_DOOR=1`); the default build's page carries no walk door. */
 declare const __LAR_WALK_DOOR__: boolean;
@@ -198,7 +199,10 @@ const stand = async (stood: StoodVessel): Promise<void> => {
   const ended = new Promise<never>((_, reject) => mine.ends.signal.addEventListener("abort", () => reject(new Error("stand-aborted")), { once: true }));
   ended.catch(() => { /* an abort no step awaits any more */ });
   try {
-    const surface = stood.activeWikiId;
+    // THE WALK SEAM (walk build only): a harness names the wiki this page stands in ahead of the vessel's own answer. The
+    // default build's page carries no such word and stands where its vessel says.
+    const walked = typeof __LAR_WALK_DOOR__ !== "undefined" && __LAR_WALK_DOOR__ ? (window as unknown as { __larWalkSurface?: string }).__larWalkSurface : undefined;
+    const surface = walked ?? stood.activeWikiId;
     wiki = surface;
     // The wiki this page stands in, for the page plugin's startups, which run before the engine's own `$tw.lares.here` seats.
     house["here"] = surface;
@@ -220,6 +224,10 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     showBuild();
     // The wikis the person pins beside the face, each on a port of its own (`wikis-beside-ports.ts`).
     wikisBeside = standWikisBeside(made.tw as never, { here: surface, ...ports.options });
+    // THE HERM STANDS BENEATH a page that draws another wiki: live in its own island, its records in a store of its own beside
+    // this engine, its settings falling through at the lowest rank, and each canon page drawn by its `lar://herm/…` address. A
+    // page that stands in the herm itself opens nothing here.
+    if (surface !== HERM_WIKI_SLUG) wikisBeside.open(HERM_WIKI_SLUG, "beneath");
     // The wiki painted: this load ended whole.
     readings.paint();
     bootKey("clear");

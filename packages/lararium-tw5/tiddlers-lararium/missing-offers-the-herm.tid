@@ -3,7 +3,10 @@ tags: $:/tags/ViewTemplate
 list-before: $:/core/ui/ViewTemplate/body
 type: text/vnd.tiddlywiki
 
+<!-- A wiki's own island reads which wiki it serves (`current-wiki-draft`) and points a canon miss at the herm. A page that holds
+     the herm beneath it (`$:/temp/lares/wikis/herm`) asks the herm's live store and offers the page's address itself
+     (`missing-offer`), so this line stays silent there and one offer speaks. -->
 \whitespace trim
-<$list filter="[<currentTiddler>is[missing]prefix[lar:///]] :filter[[lar:///ha.ka.ba/lararium/config/current-wiki-draft]get[text]!prefix[lar:///ha.ka.ba/wikis/herm/]] :except[all[tiddlers]prefix[$:/temp/lares/arriving/]contains:list<currentTiddler>then<currentTiddler>]" variable="-">
+<$list filter="[<currentTiddler>is[missing]prefix[lar:///]] :filter[[lar:///ha.ka.ba/lararium/config/current-wiki-draft]get[text]!prefix[lar:///ha.ka.ba/wikis/herm/]] :filter[[$:/temp/lares/wikis/herm]!is[tiddler]] :except[all[tiddlers]prefix[$:/temp/lares/arriving/]contains:list<currentTiddler>then<currentTiddler>]" variable="-">
 <p class="lar-missing-offer">This wiki holds no page here. The house keeps its own pages in the herm:&#32;<$link to={{{ [<currentTiddler>addprefix[herm:]] }}}>look for it there</$link>.</p>
 </$list>
