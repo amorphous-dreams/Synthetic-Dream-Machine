@@ -3,7 +3,7 @@
 import { type HandReading } from "@lararium/node";
 import { findTopLevelAhuBlocks } from "@lararium/tw5/meme-ast";
 
-import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine, weaveOf, weaveData, cardOfWake, holderEntries, spanRendered, owedOfWake, workOfWake, streamsTextOf, foldedWake, type FoldAsk, type Weave } from "./wake.js";
+import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine, weaveOf, weaveData, cardOfWake, holderEntries, spanRendered, owedOfWake, workOfWake, streamsTextOf, foldedWake, type Fold, type FoldAsk, type Weave } from "./wake.js";
 import type { UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { slots } from "./slots.js";
 import { door, homeArgs, faceAnswered, openOwed, closeOwed } from "./door.js";
@@ -292,7 +292,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
     if (read !== null) digests[s.slot] = slotDigest(read.body);
   }
   digests[STACK_SLOT] = slotDigest(stackBody(stack));
-  // The whole stack rides one has line in the seed's own shape, past the carrier's release (the wake still parses as one carrier).
+  // The whole stack rides one has line in the seed's own shape.
   const stackAt = testimony.length;
   testimony.push(`Slot digests (a whole-slot ah names its slot's as base=; add= needs none): ${Object.entries(digests).map(([k, v]) => `${k}=${v}`).join(" ")}`);
   const advisory = advisoryLine(rec);
@@ -300,9 +300,6 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // Every wake reads the Spirit's one stream, its pet: a summoned stream writes it as the Spirit; its bearing tells it apart.
   const stream = pet;
   const cluesRead = openCluesLine(args, pet);
-  // THE WAKE READS THE SHRINE AS A FOLDED CARRIER, whole under the cap: the testimony and the doors ride past its release, so the
-  // whole text parses as one canonical carrier. A hand naming its aperture reads past the cap.
-  // The weave folds at the rank the wake asked, and its bytes come out of the room the card's fold may take.
   // THE CARD FIRST: where the canon template stands, one render carries the weave, identity, acts, comms, landing, floor, grant
   // and close, so the line-by-line reads below stay unread.
   // The familiar's course: the grounds its #/intent names, each read whole in the card at arc.
@@ -315,7 +312,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const card = cardRead.absent === undefined ? cardRead : null;
   if (clues !== null) testimony.push(clues);
   // EVERY CARD LEADS: an arm's carries the stream's orders, its words and the breath it owes; the familiar's carries its seat, its
-  // shrine whole and its course. It rides first, inside every hook's cut, ahead of the folded carrier.
+  // shrine whole and its course. It rides first, inside every hook's cut.
   const leadText = [card?.text ?? (summoned === null ? null : streamFallback(summoned.stream, cardRead.absent ?? "")), lead].filter((l): l is string => l !== null).join("\n\n") || null;
   // The card speaks the cap and stack holders itself (its holders procedure); a wake with no card carries the stack as the has line.
   if (card === null) testimony.splice(stackAt, 0, `The stack (${STACK_SLOT}: \`lares spirit hum ${pet}${home === null ? "" : ` home=${home}`} fold='${STACK_SLOT}'\` lists it cap by cap): ${stackLine(pet, rec.fields)}`);
@@ -327,16 +324,15 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const weave = below.length === 0 ? woven : { ...woven, text: [woven.text, ...below].join("\n\n") };
   const fixed = (leadText?.length ?? 0) + testimony.join("\n").length + weave.text.length + 600 + (faceAnswered() === null ? 0 : 240);
   const room = ask.named ? null : Math.max(0, OM_CAP_CHARS - fixed);
-  // A nonempty carrier cannot fit zero room. The ordinary descent therefore reaches pulse regardless of its size;
-  // ask that final rank once, preserving the original requested rank in the result. An absent card keeps the normal path.
-  const fold = await foldSpirit(args, pet, bound, room, card !== null && room === 0 ? "pulse" : bound.rank);
+  // The card already carries the shrine; a second fold renders only where no card stands, or where a hand names its aperture.
+  const fold: Fold = card !== null && !ask.named ? { asked: bound.rank, rank: bound.rank, carrier: null, unfolded: "card" } : await foldSpirit(args, pet, bound, room);
   // The wake closes on the span it speaks at: the named span, else the aperture a hand names, else the rank the wake bound.
   // Unnamed, it echoes the grain the wake rendered: the narrowest of the shrine's fold and the weave's fold, never the rank only asked.
-  // A familiar's card carries its shrine whole at its own rank, so the carrier's narrower fold never narrows the span it speaks at.
+  // A familiar's card carries its shrine whole at its own rank, and speaks at it.
   const seatedCard = seat === "familiar" && card !== null;
   const span = spanOf(args, seatedCard ? cardRank : spanRendered(bound.rank, fold.carrier !== null ? fold.rank : null, woven.rank))!;
-  const wakeText = `${(fold.carrier !== null
-    ? foldedWake(pet, { ...fold, carrier: fold.carrier }, { lead: leadText, testimony, attention, weave: weave.text, home }, ask.named ? null : OM_CAP_CHARS)
+  const wakeText = `${(fold.carrier !== null || fold.unfolded === "card"
+    ? foldedWake(pet, { ...fold, carrier: fold.carrier ?? "" }, { lead: leadText, testimony, attention, weave: weave.text, home }, ask.named ? null : OM_CAP_CHARS)
     : omText(rec, { open: open?.text ?? null, testimony: [...testimony, unfoldedLine(fold, rec.uri), weave.text], attention, lead: leadText, home }))}`;
   // THE WEAVE SHOWS THE SIBLING AHS: the msgs pending and the newest ahs under the shrine (the waking stream's own left out) ride beside the wake.
   const hears = await weaveHears(args, pet, summoned === null ? null : summoned.stream.at);

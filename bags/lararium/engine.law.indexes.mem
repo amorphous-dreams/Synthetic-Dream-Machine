@@ -20,7 +20,7 @@ The index derives from canon by filter and no list stands in code. The pin set (
 
 Read it before you act, the way you read your working memory. A law entry comes from canon's settled ground; turn it through the five tools.
 
-The card draws its own page (#/page) in the herm, which holds the canon: 32 entries unless `limit` names another count, and the line `read further` names the `after` that turns to the next. The terminal and the seat hold no code of this door's own, so a layer above re-draws the page by seating that slot. A mind that wants records takes the filter through the read door: `lares get title=lar://herm/ filter='[lares.law[]]' fields=description,role`.
+The carrier draws its own answer (#/draws) in the herm, which holds the canon: 32 entries unless `limit` names another count, and the line `read further` names the `after` that turns to the next. The terminal and the seat hold no code of this door's own, so a layer above re-draws the page by seating that slot. A mind that wants records takes the filter through the read door: `lares get title=lar://herm/ filter='[lares.law[]]' fields=description,role`.
 
 Read one law whole through the read door: `lares get title=<title> aperture=arc` on a terminal, `get(title=<title>, aperture="arc")` on the seat. Order the pins with `engine.law.pins` and `engine.law.unpins`.
 
@@ -74,9 +74,9 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/page`>>
+<<~ ahu slot=`#/draws`>>
 
-!! page ~ the law, drawn
+!! draws ~ the law, drawn
 
 ```text/vnd.tiddlywiki template
 \whitespace trim
@@ -100,7 +100,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares law index
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`reads/lar:///engine.law.indexes#/page spells/[[lares law index]] ~ the terminal prints the page the card draws`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///engine.law.indexes#/draws spells/[[lares law index]] ~ the terminal prints the page the card draws`>>
 ```
 
 <<~/ahu>>
@@ -110,7 +110,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.law.indexes
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`reads/lar:///engine.law.indexes#/page spells/[[act lar:///engine.law.indexes]] ~ the seat reads the same page`>>
+<<has entity=`skin` name=`mcp` params=`reads/lar:///engine.law.indexes#/draws spells/[[act lar:///engine.law.indexes]] ~ the seat reads the same page`>>
 ```
 
 <<~/ahu>>
@@ -126,6 +126,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cIat_qstDpPhmcU5_QJPfr0Z1z5mjGqHS0lt24UxUB8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6mUwxIvHku12gUhMULFikD8nlYp_pQk-NbLx1xlc3xE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

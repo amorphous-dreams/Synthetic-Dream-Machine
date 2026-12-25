@@ -18,7 +18,7 @@ uri-path  = "engine.law.pins"
 
 The card carries its own act (#/act), wikitext the wiki runs under the caller's face: the pin set (`$:/config/lares/law/pins`, a TiddlyWiki filter) takes one `[[uri]]` run, or drops the `-[[uri]]` run that kept the title out. It lands in the herm's shared working layer, so one order serves every face, and keeps the set's layout; house canon takes no byte. A pin orders canon law and adds none, so a title the index does not hold moves nothing and the page says so.
 
-One already pinned moves nothing. The page (#/page) says how the title stands after the act, and the answer names each record the act wrote. The pin set lives apart from every law meme, so the AI seat may pin as the operator may.
+One already pinned moves nothing. The drawn answer (#/draws) says how the title stands after the act, and the answer names each record the act wrote. The pin set lives apart from every law meme, so the AI seat may pin as the operator may.
 
 <<~/ahu>>
 
@@ -91,9 +91,9 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/page`>>
+<<~ ahu slot=`#/draws`>>
 
-!! page ~ how the title stands now
+!! draws ~ how the title stands now
 
 ```text/vnd.tiddlywiki template
 <$text text={{{ [lares.law.pins[]match<uri>addprefix[pinned: ]] :else[lares.law[]match<uri>addprefix[not pinned: ]] :else[<uri>addprefix[no canon law stands at ]addsuffix[; a pin orders canon law and adds none, so nothing moved]] }}}/>
@@ -110,7 +110,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares law pin
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`acts/lar:///engine.law.pins#/act reads/lar:///engine.law.pins#/page spells/[[lares law pin]] ~ the terminal; the law meme rides as <uri>`>>
+<<has entity=`skin` name=`cli` params=`acts/lar:///engine.law.pins#/act reads/lar:///engine.law.pins#/draws spells/[[lares law pin]] ~ the terminal; the law meme rides as <uri>`>>
 ```
 
 <<~/ahu>>
@@ -120,7 +120,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.law.pins
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`acts/lar:///engine.law.pins#/act reads/lar:///engine.law.pins#/page spells/[[act lar:///engine.law.pins]] ~ the seat`>>
+<<has entity=`skin` name=`mcp` params=`acts/lar:///engine.law.pins#/act reads/lar:///engine.law.pins#/draws spells/[[act lar:///engine.law.pins]] ~ the seat`>>
 ```
 
 <<~/ahu>>
@@ -136,6 +136,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cTD5KO9ObvXGMmqBh5ba0uFRQKCcLbKi1VZFsKylK8w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;om7bCWcPN_YySOTBR8iQRtkwuE9QBCdFtZg1FJRTQBc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
