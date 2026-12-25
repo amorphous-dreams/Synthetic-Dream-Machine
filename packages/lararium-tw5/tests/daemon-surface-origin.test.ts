@@ -123,5 +123,5 @@ describe.skipIf(wikiSkip)(`R5: every daemon-surface button family keeps its verb
     const bare = await mint(null);
     expect(bare).toMatchObject({ verb: "persona-mint", origin: "surface" });
     expect(String((bare?.["args"] as Record<string, unknown> | undefined)?.["name"] ?? "")).toBe("");
-  }, 240_000);
+  });
 });

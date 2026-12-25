@@ -1003,13 +1003,13 @@ test("a refusal's residue burns at the next answer: om and hum unset refused and
   const open = { title: "t", asked: "m", kind: "launch", ask: { cwd: "/home/forge" } };
   const om = answerFields(open, { ok: true, pid: 42, bench: "/forge/benches/b" });
   deepStrictEqual(residueUnset(om), ["refused", "why"]);
-  deepStrictEqual(residueUnset(humFields(0, null)), ["refused", "why", "wires"], "the launcher's om laid the wires; a body's end takes them up");
+  deepStrictEqual(residueUnset(humFields(0, null)), ["refused", "why", "wires", "stood"], "the launcher's om laid the wires; a body's end takes them up");
   // A hum that names its own why (the porch's spawn error) keeps it, and burns only the refusal.
-  deepStrictEqual(residueUnset({ ...humFields(1, null), why: "spawn ENOENT" }), ["refused", "wires"]);
-  deepStrictEqual(residueUnset(answerFields(open, { ok: false, code: "x", message: "y" })), ["wires"], "a launch that started nobody leaves no wire laid");
+  deepStrictEqual(residueUnset({ ...humFields(1, null), why: "spawn ENOENT" }), ["refused", "wires", "stood"]);
+  deepStrictEqual(residueUnset(answerFields(open, { ok: false, code: "x", message: "y" })), ["wires", "stood"], "a launch that started nobody leaves no wire laid");
   deepStrictEqual(residueUnset({ breath: "ask" }), []);
   deepStrictEqual(answerPutArgs("t", "forge", om), ["put", "title=lar://forge/#t", `fields=${JSON.stringify(om)}`, "unset=refused,why"]);
-  deepStrictEqual(answerPutArgs("t", "forge", { breath: "refused", refused: "x", why: "y" }), ["put", "title=lar://forge/#t", `fields=${JSON.stringify({ breath: "refused", refused: "x", why: "y" })}`, "unset=wires"]);
+  deepStrictEqual(answerPutArgs("t", "forge", { breath: "refused", refused: "x", why: "y" }), ["put", "title=lar://forge/#t", `fields=${JSON.stringify({ breath: "refused", refused: "x", why: "y" })}`, "unset=wires,stood"]);
 });
 
 test("the keeper reads every record breathing ask off the shore, acts once per ask moment, and frees a title the shore stops showing", async (t) => {
@@ -1117,7 +1117,7 @@ test("an act answers on the record's own breath, and the child's end hums after 
   let exited;
   const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
   const open = { title: "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2", asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
-  await actOn(open, async (title, fields) => { puts.push([title, fields]); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({}) });
+  await actOn(open, async (title, fields) => { puts.push([title, fields]); }, { launch, probe: async () => ({ ok: true }), steps: async () => null, standing: async () => ({}) });
   exited(0, null);
   for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
   deepStrictEqual(puts.map(([, f]) => f.breath), ["om", "hum"]);
@@ -1132,7 +1132,7 @@ test("a body that ends clean without its own hum: the forge marks the end and hu
   let exited;
   const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
   const done = new Promise((resolve) => {
-    void actOn(open, async (_t, fields) => { order.push(fields.breath); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om" }), rests: async () => { order.push("rest"); resolve(); } });
+    void actOn(open, async (_t, fields) => { order.push(fields.breath); }, { launch, probe: async () => ({ ok: true }), steps: async () => null, standing: async () => ({ title, breath: "om" }), rests: async () => { order.push("rest"); resolve(); } });
   });
   await new Promise((r) => setImmediate(r));
   exited(0, null);
@@ -1290,34 +1290,38 @@ test("a body that ends failing and never returned lands refused with its why; a 
   const fields = diedFields(1, null, "Not logged in", "/b/.lares/body.log");
   deepStrictEqual({ breath: fields.breath, refused: fields.refused, exit: fields.exit }, { breath: "refused", refused: "forge-body-died", exit: "code=1 signal=none" });
   ok(fields.why.includes("Its log: /b/.lares/body.log") && fields.why.includes("the log's last words: Not logged in"), fields.why);
-  deepStrictEqual(residueUnset(fields), ["wires"], "a refusal takes up the wires alone; its own words burn at the next om or hum");
+  deepStrictEqual(residueUnset(fields), ["wires", "stood"], "a refusal takes up the wires alone; its own words burn at the next om or hum");
 });
 
-test("a body that ends clean with no ah and no return on its stream lands refused: no door, never a silent hum (codex.reads.its-stream)", async () => {
+test("a body that ends clean and landed no ah of its own reads refused; one new step under its stream reads as work", async () => {
   const { bodySilent, silentFields, actOn } = await import("./forge-launch.mjs");
-  const brief = "[a.b.c] the orders\nsummoned by hand · codex-cli\n";
-  equal(bodySilent(0, null, { text: brief }), true);
-  equal(bodySilent(0, null, { text: `${brief}ah · read the brief\n` }), false, "a wake that landed an ah carried something");
-  equal(bodySilent(0, null, { text: brief, returned: "2026-12-17T00:00:00Z" }), false, "a return names its own end");
-  equal(bodySilent(0, null, { text: "no summons line" }), false, "a stream that names no summons claims nothing");
-  equal(bodySilent(0, null, undefined), false);
-  equal(bodySilent(1, null, { text: brief }), false, "a failing end reads died, not silent");
+  const woke = { stood: "aa11 bb22" };
+  equal(bodySilent(0, null, woke, ["aa11", "bb22"]), true, "every step standing now stood before the body");
+  equal(bodySilent(0, null, woke, ["aa11", "bb22", "cc33"]), false, "a wake that landed an ah carried something");
+  equal(bodySilent(0, null, { stood: "none" }, []), true, "a first wake that landed nothing");
+  equal(bodySilent(0, null, { ...woke, returned: "2026-12-17T00:00:00Z" }, ["aa11", "bb22"]), false, "a return names its own end");
+  equal(bodySilent(0, null, {}, []), false, "a stream that names no steps claims nothing");
+  equal(bodySilent(0, null, woke, null), false, "steps nobody read claim nothing");
+  equal(bodySilent(1, null, woke, ["aa11", "bb22"]), false, "a failing end reads died, not silent");
   const fields = silentFields(0, null, "no door answered", "/b/.lares/body.log");
   deepStrictEqual({ breath: fields.breath, refused: fields.refused, exit: fields.exit }, { breath: "refused", refused: "forge-body-silent", exit: "code=0 signal=none" });
   ok(fields.why.includes("refused: no door") && fields.why.includes("the log's last words: no door answered"), fields.why);
-  // Through actOn: a clean exit over a silent stream lands refused.
+  // Through actOn: the om names what stood before the body started, and the end reads the difference.
   const title = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2";
-  let exited; const puts = [];
-  const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
-  const open = { title, asked: "m", kind: "launch", ask: { cap: "codex-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
-  const done = new Promise((resolve) => {
-    void actOn(open, async (_t, f) => { puts.push(f); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om", text: brief }), rests: async () => { resolve(); } });
-  });
-  await new Promise((r) => setTimeout(r, 10));
-  exited(0, null);
-  await done;
-  deepStrictEqual(puts.map((f) => f.breath), ["om", "refused"]);
-  equal(puts[1].refused, "forge-body-silent");
+  const walk = async (landed) => {
+    const under = ["aa11"], puts = []; let exited;
+    const launch = async (_args, deps) => { exited = deps.exited; under.push(...landed); deps.out(JSON.stringify({ ok: true, pid: 7 })); };
+    const open = { title, asked: "m", kind: "launch", ask: { cap: "codex-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
+    const rested = new Promise((resolve) => {
+      void actOn(open, async (_t, f) => { puts.push(f); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om", stood: puts[0].stood }), steps: async () => [...under], rests: async () => { resolve(); } }).then(() => exited(0, null));
+    });
+    await rested;
+    return puts;
+  };
+  const silent = await walk([]);
+  deepStrictEqual([silent.map((f) => f.breath), silent[0].stood, silent[1].refused], [["om", "refused"], "aa11", "forge-body-silent"]);
+  const spoke = await walk(["cc33"]);
+  deepStrictEqual([spoke.map((f) => f.breath), spoke[0].stood], [["om", "hum"], "aa11"], "an ah landed before the om's own put still counts as this wake's");
 });
 
 test("cap=seat cuts and names the bench, starts nothing, and leaves the stream holding it (one road for every helper)", async () => {
@@ -1343,13 +1347,13 @@ test("a reaped bench's body words still read afterwards: a clean end with no ret
   await mkdir(join(bench, ".lares"));
   await writeFile(log, "== body start ferry\nERROR: model gpt-6-luna refused\n== body exit code=0 signal=none\n");
   const title = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2";
-  // The incident's stream: a hand's msg that names no `summoned by` line, so `wakeWords` reads nothing and the end hums.
+  // The incident's stream: its steps stand unread, so nothing gets claimed and the end hums.
   const text = "the orders, as the hand sent them";
   let exited; const puts = [];
   const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7, log })); };
   const open = { title, asked: "m", kind: "launch", ask: { cap: "codex-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
   const done = new Promise((resolve) => {
-    void actOn(open, async (_t, f) => { puts.push(f); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om", text }), rests: async () => { resolve(); } });
+    void actOn(open, async (_t, f) => { puts.push(f); }, { launch, probe: async () => ({ ok: true }), steps: async () => null, standing: async () => ({ title, breath: "om", text }), rests: async () => { resolve(); } });
   });
   await new Promise((r) => setTimeout(r, 10));
   exited(0, null);
@@ -1362,7 +1366,7 @@ test("a reaped bench's body words still read afterwards: a clean end with no ret
   // A body that returned keeps its own words; its hum carries no tail.
   const puts2 = [];
   const done2 = new Promise((resolve) => {
-    void actOn(open, async (_t, f) => { puts2.push(f); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om", text, returned: "r" }), tail: async () => "never read", rests: async () => { resolve(); } });
+    void actOn(open, async (_t, f) => { puts2.push(f); }, { launch, probe: async () => ({ ok: true }), steps: async () => null, standing: async () => ({ title, breath: "om", text, returned: "r" }), tail: async () => "never read", rests: async () => { resolve(); } });
   });
   await new Promise((r) => setTimeout(r, 10));
   exited(0, null);
@@ -1385,7 +1389,7 @@ test("a fake cap that exits 1 at once lands refused with its why on its own stre
   const open = { title, asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", 2), cwd: root, model: null, log, branch: null } };
   const puts = [];
   const done = new Promise((resolve) => {
-    void actOn(open, async (_t, fields) => { puts.push(fields); if (fields.breath !== "om") resolve(); }, { probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om" }), launch: (args, deps) => run(args, { ...deps, card: DARK_CARD }) });
+    void actOn(open, async (_t, fields) => { puts.push(fields); if (fields.breath !== "om") resolve(); }, { probe: async () => ({ ok: true }), steps: async () => null, standing: async () => ({ title, breath: "om" }), launch: (args, deps) => run(args, { ...deps, card: DARK_CARD }) });
   });
   await done;
   deepStrictEqual(puts.map((f) => f.breath), ["om", "refused"]);
@@ -1423,7 +1427,7 @@ test("the child's end fires the rest after its answer lands, whether it hummed o
     let rested;
     const done = new Promise((resolve) => { rested = resolve; });
     await actOn(open, async (_t, fields) => { order.push(fields.breath); }, {
-      launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om", landed: "abc1234" }), tail: async () => "",
+      launch, probe: async () => ({ ok: true }), steps: async () => null, standing: async () => ({ title, breath: "om", landed: "abc1234" }), tail: async () => "",
       rests: async (t, stands) => { order.push(`rest:${t === title}:${stands.landed}`); rested(); },
     });
     exited(code, null);
