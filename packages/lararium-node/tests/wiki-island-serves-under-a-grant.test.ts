@@ -276,7 +276,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     await place("COPY", { title: "CanonTiddler", "from-bag": CANON, "to-bag": WORKING, "change-id": "grant-control" });
     expect(await place("system-alert", { message: "m", cause: "test", kind: "probe" })).toMatchObject({ seeded: true });
     // A layer joins by the vessel's own message, so no verb reaches it.
-    expect((await refusalOf(place("layers-join", {}))).message).toBe('no handler for "layers-join"');
+    expect((await refusalOf(place("stand-again", {}))).message).toBe('no handler for "stand-again"');
     // A face that lights after the island stood brings its catalog, and the same island takes it and goes on answering.
     const lit = repo.create<LarDoc>(emptyLarDoc()), kept = pool.keptSpec(KEY)!;
     expect(await pool.replaceSpec(KEY, { ...kept, grants: { ...kept.grants, faceCatalogUrl: lit.url } })).toBe("joined");

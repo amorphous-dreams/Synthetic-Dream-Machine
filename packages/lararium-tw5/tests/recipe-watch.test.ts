@@ -7,6 +7,7 @@ import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerChange, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { startRecipeWatch } from "../src/recipe-watch.js";
+import { layIslandComposition } from "../src/island-recipe.js";
 import { REBOOT_ALERT_TITLE } from "../src/wiki-behavior.js";
 import type { IslandContext } from "../src/island-context.js";
 
@@ -80,7 +81,13 @@ function harness(opts: { stack: string[]; libMounted?: boolean; libTiddlers?: Ti
   composite.addLayer({ bagId: TEMP_BAG, store: tempStore, writable: true, defaultWritable: true });
 
   const recipe: WikiRecipe = { wikiSlug: SLUG };
+  // The island's own start over this composition: what it lays, the watch lays.
+  const laid = layIslandComposition({ composite, recipe, ready: [] });
   const ctx = {
+    standLayers: async (...[arrived, over]: Parameters<NonNullable<IslandContext["standLayers"]>>) => {
+      for (const bound of arrived) if ("handle" in bound) handles.set(bound.slot, bound.handle);
+      await laid.stand(arrived, over);
+    },
     composite, handles, repo,
     post: () => {},
     catalogUrl: "automerge:catalog",

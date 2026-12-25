@@ -14,7 +14,7 @@ import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
 import { bridgeWikiToAdaptor } from "../../lararium-tw5/src/outbound-bridge.js";
-import { seedDrained } from "../../lararium-tw5/src/island-recipe.js";
+import { seedDrained, standLayersOf } from "../../lararium-tw5/src/island-recipe.js";
 import { standFoundedIsland } from "./stand-founded-island.js";
 
 const POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
@@ -27,9 +27,9 @@ describe("the real attach points a real wiki's saves at the working document", (
   test("before the attach the pointer reads empty; after it saves land in the working document", async () => {
     const composite = new CompositeStore();
     const st = await standFoundedIsland(teardown, { composite });
-    const { tw5, adaptor } = await standIslandOverSeed({ composite, recipe: { wikiSlug: "daemon" }, ready: [{ slot: wikiBagUri("daemon"), handle: st.daemonHandle }] });
+    const { tw5, adaptor, laid } = await standIslandOverSeed({ composite, recipe: { wikiSlug: "daemon" }, ready: [{ slot: wikiBagUri("daemon"), handle: st.daemonHandle }] });
     engine = tw5;
-    (st.ctx as unknown as { tw5: TW5Engine }).tw5 = engine;
+    Object.assign(st.ctx as object, { tw5: engine, standLayers: standLayersOf(laid, (st.ctx as unknown as { handles: Map<string, never> }).handles) });
     teardown.push(() => engine.dispose());
     teardown.push(bridgeWikiToAdaptor(engine, adaptor));
     await seedDrained(engine);

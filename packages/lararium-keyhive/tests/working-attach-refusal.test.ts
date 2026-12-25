@@ -1,3 +1,4 @@
+import { layIslandComposition, standLayersOf } from "@lararium/tw5";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
@@ -41,7 +42,10 @@ function context(options: { daemonHandle?: boolean; composite?: CompositeStore }
     const handle = { doc: () => state, change: (edit: (doc: typeof state) => void) => { edit(state); }, heads: () => [], on: () => () => {} };
     composite.addLayer({ bagId: daemonBag, store: new AutomergeDocStore(handle as never, daemonBag), writable: true });
   }
+  // The island's own start over this composition, as the kernel hands it to the behavior.
+  const laid = layIslandComposition({ composite, recipe: { wikiSlug: "daemon" }, ready: [] });
   return {
+    standLayers: standLayersOf(laid, handles as never),
     composite,
     answers: new CompositeStore(),
     vesselState: new CompositeStore(),
@@ -50,6 +54,8 @@ function context(options: { daemonHandle?: boolean; composite?: CompositeStore }
       find: async () => ({ doc: () => ({ tiddlers: {} }), heads: () => [], on: () => () => {} }),
     },
     recipe: { wikiSlug: "daemon" },
+    // The engine as the marker finds it: its wiki already reads the working layer as the one that takes its saves.
+    tw5: { $tw: { wiki: { getTiddlerText: () => working } } },
     handles,
     post: () => {},
   };
