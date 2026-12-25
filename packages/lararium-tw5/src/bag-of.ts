@@ -24,3 +24,21 @@ export function bagOfLayers(layers: Pick<CompositeStore, "standsNow">): BagOf {
     return stands === undefined ? undefined : stands === null || stands.record.meta?.deleted ? null : stands.bagId;
   };
 }
+
+/** What a page says of canon: `held` says canon's words, `edited` holds an edit residency has yet to carry; undefined where canon never held it. */
+export type CanonWord = "held" | "edited";
+/** `alone` weighs the title's own copy; without it a page whose section stands edited reads `edited` too. */
+export type CanonOf = (title: string, alone?: boolean) => CanonWord | undefined;
+
+/**
+ * WHAT A CONNECTOR ANSWERS FOR ITS WIKI, WHOLE. A vessel asks its layers, a page asks the table its port fills, and both seat every answer
+ * here: the type refuses a connector that brings half, so no filter speaks on one host and stays silent on another.
+ */
+export interface LayerAnswers { readonly bagOf: BagOf; readonly canonOf: CanonOf }
+
+/** Seat the answers on the wiki; the returned hand takes away these answers alone, never another connector's. */
+export function seatLayerAnswers(wiki: object, { bagOf, canonOf }: LayerAnswers): () => void {
+  const seat = wiki as { bagOf?: BagOf; canonOf?: CanonOf };
+  seat.bagOf = bagOf; seat.canonOf = canonOf;
+  return () => { if (seat.bagOf === bagOf) delete seat.bagOf; if (seat.canonOf === canonOf) delete seat.canonOf; };
+}
