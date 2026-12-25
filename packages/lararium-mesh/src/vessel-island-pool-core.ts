@@ -223,6 +223,9 @@ export type DiskMirrorGrant = readonly {
    *  wears (its pet-name segment, `faces/<pet name>`), read at each mount, under the grant's `mirrorRoot` (`<root>/faces`);
    *  none: no mirror. */
   faceFolder?: () => string | null;
+  /** The root of a wiki whose layers the PLACE holds (the herm's realm, `<root>/realms/<pet name>`), answering ahead of `faceFolder`
+   *  whichever face wears and under none; null for every wiki whose hand belongs to a face. */
+  placeRoot?: (wikiSlug: string) => string | null;
   /** A per-wiki grant's REALM BASE (a wiki's working slot, its self canon): the folder a slug's mirror lays under by the realm
    *  that holds it (`<root>/realms/<pet name>/wikis` or `/bags`), read at each mount (the node mints a realm's default label
    *  on first read, so every realm names one); null: the host named no folder (a refusal it logs), so no mirror lays. A workspace
@@ -249,7 +252,8 @@ export type DiskMirrorGrant = readonly {
  *  operator's consent tiddler, keyed by slug); the resolved entry carries `tempLayer`, so the projector bars the layer's
  *  internal volatile titles by namespace. A temp or draft entry holds one face's hand, so a FACE-ROOTED one (`faceFolder`)
  *  lands in the writing face's root (`faces/<pet name>/temp/{slug}`, `faces/<pet name>/recovery/{slug}`), never under the
- *  shared `wikis/{slug}/`; with no face worn it yields no mirror.
+ *  shared `wikis/{slug}/`; with no face worn it yields no mirror. A wiki whose layers the place holds (`placeRoot`, the herm)
+ *  lands both in its realm's own root instead, under every face and under none.
  *
  *  A wiki's WORKING slot rests in its realm working layer (cabal-realm#/the-working-layer), and its grant may name a workspace for the
  *  slug (`workspaceRoots`): a shared wiki's workspace mirror then roots there. ONE FOLDER ANSWERS A WORKING LAYER, whichever
@@ -281,7 +285,7 @@ export function resolveDiskMirrors(
       if (isFaceScopedBag(bag)) return false;
       // A consent-keyed grant (the user temp layer) yields only for a slug the operator's consent tiddler names.
       if (g.consentSlugs !== undefined && !g.consentSlugs.includes(wikiSlug)) return false;
-      if (g.faceFolder !== undefined && !g.faceFolder()) return false;
+      if (g.faceFolder !== undefined && !g.placeRoot?.(wikiSlug) && !g.faceFolder()) return false;
       // A REALM-ROOTED grant lays where its realm base names a folder, or where a workspace or the canon source answers first.
       if (g.realmBase !== undefined && !Object.hasOwn(g.sourcedRoots ?? {}, wikiSlug)
         && !(g.wikiSlot === "working" && Object.hasOwn(g.workspaceRoots ?? {}, wikiSlug)) && g.realmBase(wikiSlug) === null) return false;
@@ -296,10 +300,10 @@ export function resolveDiskMirrors(
       const base = Object.hasOwn(g.sourcedRoots ?? {}, wikiSlug) ? g.sourcedRoots![wikiSlug]!
         : g.realmBase !== undefined ? g.realmBase(wikiSlug) ?? g.mirrorRoot
         : g.mirrorRoot;
-      const { sourcedRoots: _sourced, consentSlugs: _consent, workspaceRoots: _workspaces, faceFolder: _face, realmBase: _realm, ...held } = g;
+      const { sourcedRoots: _sourced, consentSlugs: _consent, workspaceRoots: _workspaces, faceFolder: _face, placeRoot: _place, realmBase: _realm, ...held } = g;
       if (g.faceFolder !== undefined) {
         const plane = g.wikiSlot === "personal" || g.wikiSlot === "temp" ? g.wikiSlot : "recovery";
-        return { ...held, bagId: perWikiBag(g), mirrorRoot: `${g.mirrorRoot}/${g.faceFolder()}/${plane}/${wikiSlug}`, ...(g.wikiSlot === "temp" ? { tempLayer: true } : {}) };
+        return { ...held, bagId: perWikiBag(g), mirrorRoot: `${g.placeRoot?.(wikiSlug) ?? `${g.mirrorRoot}/${g.faceFolder()}`}/${plane}/${wikiSlug}`, ...(g.wikiSlot === "temp" ? { tempLayer: true } : {}) };
       }
       if (g.wikiSlot === "working" && Object.hasOwn(g.workspaceRoots ?? {}, wikiSlug)) return { ...held, bagId: perWikiBag(g), mirrorRoot: g.workspaceRoots![wikiSlug]! };
       const leaf = g.wikiSlot === "temp" ? "/temp" : g.wikiSlot === "draft" ? "/recovery" : "";
