@@ -1,8 +1,7 @@
 /**
  * daemon-reopen-weld — the node vessel stands its daemon island through the holder, once, and offers the re-open (a source weld).
  *
- * Presence first (an ordering over an absent call passes vacuously). The `daemonVm` binding gets ONE assignment, to the holder's
- * facade, so every capture reaches the live island; the auth is built by a function that reads the standing anchor live, so a
+ * `e2e/a-wear-turns-the-hat` runs the re-open itself behind one standing facade. Here: the auth is built by a function that reads the standing anchor live, so a
  * re-open snapshots the anchor the vessel holds NOW; both result shapes offer `restartDaemonIsland`.
  */
 import { readFileSync } from "node:fs";
@@ -12,14 +11,6 @@ import { describe, expect, test } from "vitest";
 const SRC = readFileSync(join(__dirname, "..", "src", "open-node-vessel.ts"), "utf8");
 
 describe("the node vessel's daemon seam", () => {
-  test("daemonVm binds once, to the holder's facade; the island opens only inside the seam's open step", () => {
-    expect((SRC.match(/^\s*daemonVm = /gm) ?? []).length).toBe(1);
-    expect(SRC).toMatch(/daemonVm = daemonHolder\.vm;/);
-    expect((SRC.match(/bootWait\("daemon-island", [^\n]*standDaemonIsland\(\{/g) ?? []).length).toBe(1);
-    expect((SRC.match(/openDaemonVm\(\{/g) ?? []).length).toBe(1);
-    expect(SRC.indexOf("openDaemonVm({")).toBeGreaterThan(SRC.indexOf("standDaemonIsland({"));
-  });
-
   test("the auth is a function that reads the standing anchor at call time, and the seam reuses it for every open", () => {
     expect(SRC).toMatch(/const daemonAuthNow = \(joinedFaces: readonly JoinedFaceAuth\[\]\) => \(\{/);
     expect(SRC).toContain("...(faceLit && standingAnchor ? { faceAnchor: standingAnchor } : {}),");

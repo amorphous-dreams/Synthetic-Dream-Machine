@@ -58,11 +58,14 @@ class Peer {
   readonly #client: LarWSClientAdapter;
   readonly #repo: Repo;
   readonly #got = new Set<string>();
+  /** How many of this peer's sessions the vessel ended. */
+  ended = 0;
   constructor(url: string, pin: GateBundlePin, face: CrossingFace) {
     const pins = hearthPinIndex();
     pins.put("hearth", pin);
     this.#client = new LarWSClientAdapter({ url, pins, hearth: "hearth", nexus: pin.nexus, audience: DAEMON_BAG_ID,
       presentation: { certificate: face.certificate, signer: face.signer, arm: face.arm, history: face.history } });
+    this.#client.on("peer-disconnected", () => { this.ended += 1; });
     this.#repo = new Repo({ network: [this.#client] });
   }
   /** Ask once for `url`; true where its bytes arrived, false where the gate answered it holds none. */
@@ -166,6 +169,7 @@ describe("a wear turns the hat over a standing vessel", () => {
     const face = await holderFace();
     const standing = new Peer(url, pin, face);
     await standing.readsAtLast(planeOf0);
+    const endedBefore = standing.ended;
     const served: string[] = [];
     let turning = true;
     const asking = (async () => {
@@ -176,6 +180,7 @@ describe("a wear turns the hat over a standing vessel", () => {
     })();
     try {
       expect(await wear(1)).toEqual({ turned: true });
+      expect(standing.ended, "the session the peer held under the first face ended with that face's reach").toBeGreaterThan(endedBefore);
       const fresh = new Peer(url, pin, face);
       // The first face's grant opens nothing under the second face's proof either.
       try { for (const doc of [planeOf0, ...documentsOf(1)]) if (await fresh.reads(doc)) served.push(doc); }
