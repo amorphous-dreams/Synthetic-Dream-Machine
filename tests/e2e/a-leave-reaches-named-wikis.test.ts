@@ -45,7 +45,7 @@ describe.skipIf(gaps.length > 0)("a leave reaches a lit, unmounted face's named 
     const p = await lar.cli(["persona", "new", "1", "name=engineer", "json=true"]);
     if (p.code !== 0) throw new Error(`persona 1 failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
     door = await import(TEST_DOOR) as typeof door;
-  }, 300_000);
+  });
 
   afterAll(async () => {
     await lar?.stop();
@@ -75,7 +75,7 @@ describe.skipIf(gaps.length > 0)("a leave reaches a lit, unmounted face's named 
     say("h1 reads the page in mine", back);
     expect(said(back)).toContain(words);
     expect(said(back), "the page names who left it").toContain("modifier: steward");
-  }, 900_000);
+  });
 
   test("a locked engineer takes the same put as owed, and a read of it refuses face-not-open", async () => {
     await wear(0);
@@ -87,5 +87,5 @@ describe.skipIf(gaps.length > 0)("a leave reaches a lit, unmounted face's named 
     const read = await lar.cli(["get", `title=engineer:lar://mine/${page}-owed`, "json=false"]);
     say("h0 reads the locked engineer", read);
     expect(said(read)).toMatch(/face-not-open/);
-  }, 600_000);
+  });
 });

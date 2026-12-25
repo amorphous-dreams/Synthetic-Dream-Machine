@@ -31,14 +31,14 @@ beforeAll(async () => {
   const stood = await standPreview();
   preview = stood.child; baseUrl = stood.baseUrl;
   browser = await chromium.launch({ headless: true });
-}, 60_000);
+});
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); });
 
 /** The lines Vite leaves alone: everything but the entry script, its preload links and the splash's style block. */
 const stable = (html: string): string[] => html.replace(/<style>[\s\S]*?<\/style>/g, "").split("\n").map((line) => line.trim())
   .filter((line) => line !== "" && !line.startsWith("<script ") && !line.startsWith('<link rel="modulepreload"'));
 
-test("P1: the served html equals the engine's render of the template tiddler; CONTROL: an edited template renders another page", { timeout: 120_000 }, async () => {
+test("P1: the served html equals the engine's render of the template tiddler; CONTROL: an edited template renders another page", async () => {
   const served = await (await fetch(`${baseUrl}/`)).text();
   const rendered: string = await renderShell();
   assert.deepEqual(stable(served), stable(rendered), "the served document holds the render's lines");
@@ -52,7 +52,7 @@ test("P1: the served html equals the engine's render of the template tiddler; CO
   assert.notDeepEqual(stable(renderShellFrom(engine)), stable(served), "an edit of the template changes the render");
 });
 
-test("P2/P3/P4: the splash shows then leaves, the herm stands first, and the stock story paints a herm page", { timeout: 420_000 }, async () => {
+test("P2/P3/P4: the splash shows then leaves, the herm stands first, and the stock story paints a herm page", async () => {
   const context = await browser.newContext();
   await armTestCustody(context, "page-stands");
   // The splash as the parser left it, read before any module runs to its end.
@@ -134,7 +134,7 @@ async function inContext(label: string, walk: (context: Awaited<ReturnType<typeo
   try { await walk(context); } finally { await context.close(); }
 }
 
-test("W1/W2: a write and a delete cross the port, and a second page reads both from the vessel", { timeout: 600_000 }, () => inContext("page-writes", async (context) => {
+test("W1/W2: a write and a delete cross the port, and a second page reads both from the vessel", () => inContext("page-writes", async (context) => {
   const first = await stoodPage(context, "first");
   await write(first, "Walk Note", "written through the port");
   await write(first, "Walk Gone", "leaves soon");
@@ -146,7 +146,7 @@ test("W1/W2: a write and a delete cross the port, and a second page reads both f
   assert.equal(await textOf(second, "Walk Gone"), null, "W2: the deleted note stays gone on a second page");
 }));
 
-test("W4 (A2): a port closed under a standing page reopens at the next write, which lands and reads back on a second page", { timeout: 600_000 }, () => inContext("page-port-gone", async (context) => {
+test("W4 (A2): a port closed under a standing page reopens at the next write, which lands and reads back on a second page", () => inContext("page-port-gone", async (context) => {
   const first = await stoodPage(context, "first");
   // The walk holds no door that cools the island a page rides (the vessel exposes none), so the port leaves by the vessel's own
   // close door: the island forgets the port, and the next placement comes back refused.
@@ -157,7 +157,7 @@ test("W4 (A2): a port closed under a standing page reopens at the next write, wh
   assert.equal(await textOf(second, "Walk After Gone"), "sent after the port went", "W4: the note written after the port went stands on a second page");
 }));
 
-test("W3 (A1): the owner tab closes, the tab that followed takes the floor, and its next write lands and reads back on a third page", { timeout: 600_000 }, () => inContext("page-owner-closes", async (context) => {
+test("W3 (A1): the owner tab closes, the tab that followed takes the floor, and its next write lands and reads back on a third page", () => inContext("page-owner-closes", async (context) => {
   const first = await stoodPage(context, "first");
   const second = await stoodPage(context, "second");
   assert.equal(await second.evaluate(() => (window as unknown as PageHouse).lares.boot.state().stood!.tab), "follower", "the second tab follows the first");
@@ -169,7 +169,7 @@ test("W3 (A1): the owner tab closes, the tab that followed takes the floor, and 
   assert.equal(await textOf(third, "Walk Survivor"), "written by the tab that stayed", "W3: the surviving tab's note stands on a third page");
 }));
 
-test("W5 (A1 gap): the owner tab closes while the follower's handoff still runs; the follower stands on its own vessel and its write lands", { timeout: 600_000 }, () => inContext("page-owner-closes-mid-handoff", async (context) => {
+test("W5 (A1 gap): the owner tab closes while the follower's handoff still runs; the follower stands on its own vessel and its write lands", () => inContext("page-owner-closes-mid-handoff", async (context) => {
   const first = await stoodPage(context, "first");
   const second = await context.newPage();
   second.on("pageerror", (e) => console.error(`[second] ${e.message}`));
@@ -201,7 +201,7 @@ test("W5 (A1 gap): the owner tab closes while the follower's handoff still runs;
   assert.equal(await textOf(third, "Walk Mid Handoff"), "written after the owner left mid-handoff", "W5: the note stands on a third page");
 }));
 
-test("A3: a change still on its way holds the leave, and a landed one frees it", { timeout: 600_000 }, () => inContext("page-leave-hold", async (context) => {
+test("A3: a change still on its way holds the leave, and a landed one frees it", () => inContext("page-leave-hold", async (context) => {
   const page = await stoodPage(context, "first");
   const leaveHeld = (): Promise<boolean> => page.evaluate(() => { const event = new Event("beforeunload", { cancelable: true }) as BeforeUnloadEvent; const answer = window.onbeforeunload?.call(window, event); return (typeof answer === "string" && answer.length > 0) || event.defaultPrevented; });
   assert.equal(await leaveHeld(), false, "CONTROL: a page with nothing in flight lets the leave go");

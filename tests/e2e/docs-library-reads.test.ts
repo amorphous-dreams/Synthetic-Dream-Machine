@@ -15,7 +15,7 @@ const printedGets = (line: string): string[][] => [...line.matchAll(/get\(([^()]
 
 describe.skipIf(process.env["LAR_TARGET"] === "live")("a library of plain pages answers through the caller's own carriers", () => {
   let lar: LarInstance;
-  beforeAll(async () => { lar = await openStaged({ tag: "docs-library" }); }, 240_000);
+  beforeAll(async () => { lar = await openStaged({ tag: "docs-library" }); });
   afterAll(async () => { await lar?.stop(); });
 
   test("the wake line's own calls, run on the built CLI: a page opens by its title, and a filter lists the operators", async () => {
@@ -40,5 +40,5 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a library of plain pages 
     expect(memes.code, memes.stderr).toBe(0);
     expect(dataOf(memes)).toMatchObject({ recipe: "herm" });
     expect((dataOf(memes)["roots"] as unknown[]).length).toBeGreaterThan(0);
-  }, 180_000);
+  });
 });

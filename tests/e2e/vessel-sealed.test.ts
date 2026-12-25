@@ -132,7 +132,7 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
     const base = { LAR_ROOT: lar.root, LAR_PORT: String(lar.port) };
     cli = (env, args) => cliFor({ ...base, ...env })(args);
     shareAtFounding = readFileSync(SHARE());
-  }, 240_000);
+  });
 
   afterAll(async () => {
     if (!lar) return;
@@ -161,7 +161,7 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
     for (let look = 0; look < 240 && !woke.test(lar!.bootLog()); look++) await new Promise((res) => setTimeout(res, 250));
     expect(lar!.bootLog()).toMatch(woke);
     expect(lar!.bootLog()).not.toContain("[engine] herm: boots in the daemon");
-  }, 120_000);
+  });
 
   test("② unlock: the key opens, the vessel stands as a hearth, and a carrier put reads back", async () => {
     const opened = unlockTestCustody(lar!.root);
@@ -181,7 +181,7 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
     // The hearth's own archive export lands through the sealed writer: still the vessel key's seal, never bare.
     for (const [file, bytes] of Object.entries(recordsAtRest())) expect(sealOf(file, bytes), file).toBe("sealed");
     expect(readFileSync(SHARE()).equals(shareAtFounding), "an unlock re-minted the device share").toBe(true);
-  }, 300_000);
+  });
 
   test("③ lock: the vessel drops the key and stands at the floor; the sealed records keep their bytes", async () => {
     // The records as the hearth holds them, read after its own verbs answered and before the lock.
@@ -195,7 +195,7 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
     }
     const r = await readCarrier();
     expect(r.json?.["ok"], said(r)).not.toBe(true);
-  }, 300_000);
+  });
 
   test("④ stop, then stand: a restart rests at the floor and writes no identity", async () => {
     await lar!.stopDaemonOnly();
@@ -214,7 +214,7 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
     }
     const r = await readCarrier();
     expect(r.json?.["ok"], said(r)).not.toBe(true);
-  }, 300_000);
+  });
 
   test("⑤ unlock again: the same hearth answers, and the carrier put before the restart reads back", async () => {
     unlockStaged(lar!.root);
@@ -225,7 +225,7 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
     expect(String((dataOf(got)["meme"] as Record<string, unknown> | undefined)?.["canonicalHash"]), said(got)).toBe(carrierHash);
     for (const [file, bytes] of Object.entries(recordsAtRest())) expect(sealOf(file, bytes), file).toBe("sealed");
     expect(readFileSync(SHARE()).equals(shareAtFounding), "a stand re-minted the device share").toBe(true);
-  }, 300_000);
+  });
 
   test("⑥ `vault status` gives one reading of each file: no record at fault, nothing outside the carrier table", async () => {
     const status = await cli(PLAIN, ["vault", "status", "json=true"]);
@@ -248,7 +248,7 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
     expect(custody.entries.some((r) => r.record === "persona-root" && r.custody === "ward-cold" && r.reading === "sealed")).toBe(true);
     expect(custody.entries.some((r) => r.record === "ward-slots" && r.reading === "bare")).toBe(true);
     expect(readFckCarrier(readFileSync(SHARE()))).toBe("sealed");
-  }, 120_000);
+  });
 
   test("⑦ a word outside the vault door's seven verbs answers as no door, and the share keeps its bytes", async () => {
     const share = readFileSync(SHARE());

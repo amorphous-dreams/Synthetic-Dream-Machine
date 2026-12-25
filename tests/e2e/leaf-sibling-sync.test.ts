@@ -270,5 +270,5 @@ describe("leaf kind 3 — siblings sync through a herm with no listening vessel"
       for (const s of sockets) s.destroy();
       await new Promise<void>((r) => hung.close(() => r()));
     }
-  }, 60_000);
+  });
 });

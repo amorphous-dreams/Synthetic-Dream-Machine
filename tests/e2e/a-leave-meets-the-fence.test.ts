@@ -47,7 +47,7 @@ describe.skipIf(gaps.length > 0)("a leave for a lit, unmounted face passes the c
       if (p.code !== 0) throw new Error(`persona ${n} failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
     }
     door = await import(TEST_DOOR) as typeof door;
-  }, 300_000);
+  });
 
   afterAll(async () => {
     await lar?.stop();
@@ -67,7 +67,7 @@ describe.skipIf(gaps.length > 0)("a leave for a lit, unmounted face passes the c
     say("h2 reads the page", back);
     expect(said(back)).toContain(words);
     expect(said(back), "the page names who left it").toContain("modifier: engineer");
-  }, 600_000);
+  });
 
   test("a face the caller has not lit stays shut: the put answers owed, a read of it refuses face-not-open, and the fence passes nothing for it", async () => {
     const page = `ha.ka.ba/probe/fence-shut-${PID}`;
@@ -80,5 +80,5 @@ describe.skipIf(gaps.length > 0)("a leave for a lit, unmounted face passes the c
     const read = await lar.cli(["get", `title=referee:lar:///${page}`, "json=false"]);
     say("h1 reads the locked h2", read);
     expect(said(read)).toMatch(/face-not-open/);
-  }, 600_000);
+  });
 });

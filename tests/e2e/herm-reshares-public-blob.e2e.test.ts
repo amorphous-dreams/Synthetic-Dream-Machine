@@ -124,7 +124,7 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
       standGate = [lines[0], fatal].filter((l): l is string => !!l).map((l) => l.trim()).join("\n  ") || text.slice(-400).trim();
       console.error(`herm-reshares-public-blob: the fleet never stood — every vector SKIPS. It said:\n  ${standGate}\n  its tail:\n${text.slice(-3000)}`);
     }
-  }, 500_000);
+  });
 
   afterAll(async () => {
     if (fleet) await fleet.stop();
@@ -170,7 +170,7 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
     expect(offeredOn(A, cid), `A's realms hold no offering for ${cid.slice(0, 12)}`).toBe(true);
     const decl = await A.cli(["bag", "declare", BOOK_SLUG, "tier=public", "json=true"]);
     expect(decl.json?.["ok"], said(decl)).toBe(true);
-  }, 120_000);
+  });
 
   test("④ C lists its face's public book and A's canon through its stood realms", async () => {
     const aBags = await fleet!.A.cli(["nexus", "realm-bags", "json=true"]);
@@ -186,7 +186,7 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
         realm: expect.any(String), bag: BOOK_BAG, readTier: "public", doc: aBook!["doc"],
       }));
     }, { timeout: 90_000, interval: 500 });
-  }, 95_000);
+  });
 
   test("⑤ MEASURE: the Herm's /cas/<cid> while A still stands", async () => {
     await new Promise((r) => setTimeout(r, 3000));
@@ -201,7 +201,7 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
       `  herm dial (last 4): ${fleet!.herm.bootLog().split("\n").filter((l) => /nexus-join|lar-leaf|realm|dial-out/.test(l)).slice(-4).join(" | ")}`,
     ].join("\n"));
     expect([200, 404]).toContain(res.status);
-  }, 30_000);
+  });
 
   // ⑤b ISOLATES THE TWO HALVES OF ⑦. The 2026-09-13 ruling closed the INDEX half: the @crossroads announce
   // carries the doc url for a PUBLIC-tier book, and the Herm folds its shore off the announces it already
@@ -223,14 +223,14 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
     ].join("\n"));
     expect(ghost.status).toBe(404);                 // CONTROL: the index grants nothing a pointer never named
     expect([200, 404]).toContain(res.status);
-  }, 30_000);
+  });
 
   test("⑥ A goes DARK — its staged daemon alone", async () => {
     await fleet!.A.stopDaemonOnly();
     // Any HTTP answer at all — the closed door included — means A still listens.
     const alive = await fetch(`http://127.0.0.1:${fleet!.A.port}/flow/pointer`).then(() => true).catch(() => false);
     expect(alive, "A still answers on its port — A never went dark").toBe(false);
-  }, 30_000);
+  });
 
   // THE SHUT. The Herm's dial to A ships shut by name (the shut-routes house ruling, stable-founding-road #/rulings), so the Herm never joins A's board: it holds
   // no public pointer while A is dark. The re-share this file measures (the Herm answers `/cas/<cid>`, C verifies the
@@ -258,13 +258,13 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
     expect((r.json?.["data"] as Record<string, unknown> | undefined)?.["held"]).toBe(false);
     expect(existsSync(held)).toBe(false);
     expect(offeredOn(C, cid), "no offering of A's body rests in C's git").toBe(false);
-  }, 90_000);
+  });
 
   test("CONTROL: a ghost cid draws the Herm's closed door with A dark", async () => {
     const res = await fetch(`${fleet!.hermShore}/cas/${GHOST}`);
     expect(res.status).toBe(404);
     expect(await res.text()).toBe("route unavailable");
-  }, 30_000);
+  });
 
   test("CONTROL: the Herm serves its bulb at /bulb/<bulb cid>.bin, and refuses the staged cid there", async () => {
     // The bulb CID is the seed CID: sha256 over the seed.json bytes the Herm booted on, as published. A silent herm
@@ -276,12 +276,12 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
     expect(sha(new Uint8Array(await boot.arrayBuffer()))).toBe(bulbCid);
     expect((await fetch(`${fleet!.hermShore}/bulb/manifest`)).status).toBe(404);
     expect((await fetch(`${fleet!.hermShore}/bulb/${cid}.bin`)).status).toBe(404);
-  }, 30_000);
+  });
 
   test("CONTROL: C's fetch of a ghost reads held:false with A dark — no fault, nothing written", async () => {
     const r = await fleet!.C.cli(["bag", "cas", `fetch=${GHOST}`, "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(true);
     expect((r.json?.["data"] as Record<string, unknown> | undefined)?.["held"]).toBe(false);
     expect(existsSync(join(casDirOf(fleet!.C), GHOST))).toBe(false);
-  }, 60_000);
+  });
 });

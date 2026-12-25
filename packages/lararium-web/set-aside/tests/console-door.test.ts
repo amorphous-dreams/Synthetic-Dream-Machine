@@ -187,7 +187,7 @@ test("RED: a teardown that waits stands on the wait board, and `vessel end teard
   expect(board.standing()).toEqual([]);
   const refused = await table.run(["vessel", "end", "teardown"]).catch((e: unknown) => e);
   expect((refused as ConsoleRefused).refusal).toBe("verb-not-held");
-}, 60_000);   // the lines' module loads the browser vessel's whole graph on its first import
+});
 
 test("RED: a daemon island that waits stands on the wait board, and `vessel end island` disposes it by the person's word (lar:///waits.end-by-a-hand/island)", async () => {
   const { daemonIslandRoad } = await import("../src/workers/vessel-waits.js");
@@ -202,7 +202,7 @@ test("RED: a daemon island that waits stands on the wait board, and `vessel end 
   // CONTROL: an island that waits on nothing stands no line.
   const refused = await table.run(["vessel", "end", "island"]).catch((e: unknown) => e);
   expect((refused as ConsoleRefused).refusal).toBe("verb-not-held");
-}, 60_000);
+});
 
 test("RED: a dial that hangs stands on the wait board, and `vessel end dial` cancels it and dials once; a crossing that stands leaves no wait (lar:///board.holds-every-wait/dial)", async () => {
   const { dialRoad } = await import("../src/workers/vessel-waits.js");
@@ -216,7 +216,7 @@ test("RED: a dial that hangs stands on the wait board, and `vessel end dial` can
   // CONTROL: a crossing that settled stands no dial.
   const refused = await table.run(["vessel", "end", "dial"]).catch((e: unknown) => e);
   expect((refused as ConsoleRefused).refusal).toBe("verb-not-held");
-}, 60_000);
+});
 
 test("RED: a wiki island that waits stands on the wait board through the pool's road, and `vessel end wiki <wiki>` ends its wait (lar:///waits.end-by-a-hand/pool-island)", async () => {
   const ended: string[] = [];
@@ -228,7 +228,7 @@ test("RED: a wiki island that waits stands on the wait board through the pool's 
   expect(ended).toEqual(["notes: a person ended wiki/notes at the console door"]);
   const refused = await table.run(["vessel", "end", "wiki", "notes"]).catch((e: unknown) => e);
   expect((refused as ConsoleRefused).refusal).toBe("verb-not-held");
-}, 60_000);
+});
 
 test("RED: a seat grant that waits on the intent door stands on the wait board, and `vessel end seat <n>` abandons it (lar:///waits.stand-on-one-board)", async () => {
   const { seatGrantRoad } = await import("../src/workers/vessel-waits.js");
@@ -240,7 +240,7 @@ test("RED: a seat grant that waits on the intent door stands on the wait board, 
   expect(signal.aborted).toBe(true);
   grants.delete("1");   // the host's call settles and leaves the board
   expect(board.standing()).toEqual([]);
-}, 60_000);
+});
 
 test("RED (glass-hands): `floor accept` stands as a hand line — no keeper seated names hand-needs-keeper; a keeper with no lit vessel names floor-vessel-unlit; a lit worn vessel runs the glass's hand act", async () => {
   const { vesselConsoleLines } = await import("../src/workers/console-lines.js");
@@ -256,4 +256,4 @@ test("RED (glass-hands): `floor accept` stands as a hand line — no keeper seat
   expect(await lit.run(["floor", "accept"])).toMatchObject({ admitted: { reading: "admitted" } });
   expect(ran).toBe(1);
   expect(((await lit.run(["floor", "accept", "r1"]).catch((e: unknown) => e)) as ConsoleRefused).refusal, "it takes no argument").toBe("usage");
-}, 60_000);
+});

@@ -39,7 +39,7 @@ beforeAll(async () => {
   const walk = await standPreview(walkOut);            // the WALK build carries the door
   preview = walk.child; baseUrl = walk.baseUrl;
   browser = await chromium.launch({ headless: true });
-}, 300_000);
+});
 afterAll(async () => { await browser?.close(); preview?.kill("SIGTERM"); preview2?.kill("SIGTERM"); if (walkOut) rmSync(walkOut, { recursive: true, force: true }); });
 
 type Page = Awaited<ReturnType<Awaited<ReturnType<typeof chromium.launch>>["newPage"]>>;
@@ -68,7 +68,7 @@ const heard = (page: Page): Promise<Record<string, number>> => page.evaluate(() 
 const restart = (page: Page, reason: string) =>
   page.evaluate((r) => (window as unknown as { __larRestartDaemonIsland: (r: string) => Promise<{ restarts: number; leg: string }> }).__larRestartDaemonIsland(r), reason);
 
-test("D0-D2 — the worker respawns and the page port reattaches; CONTROL: the door and the first worker stand", { timeout: 900_000 }, async () => {
+test("D0-D2 — the worker respawns and the page port reattaches; CONTROL: the door and the first worker stand", async () => {
   const context = await browser.newContext();
   await armTestCustody(context, "daemon-island-reopen");
   const page = await context.newPage();
@@ -107,7 +107,7 @@ test("D0-D2 — the worker respawns and the page port reattaches; CONTROL: the d
   } finally { await context.close(); }
 });
 
-test("A4: a vessel that says `ended` under a standing page raises the core's alert, with the stock reload button and what still waits", { timeout: 600_000 }, async () => {
+test("A4: a vessel that says `ended` under a standing page raises the core's alert, with the stock reload button and what still waits", async () => {
   const context = await browser.newContext();
   await armTestCustody(context, "vessel-ended");
   const page = await context.newPage();
@@ -132,7 +132,7 @@ test("A4: a vessel that says `ended` under a standing page raises the core's ale
   } finally { await context.close(); }
 });
 
-test("D3 CONTROL — the default build's served page carries no door", { timeout: 400_000 }, async () => {
+test("D3 CONTROL — the default build's served page carries no door", async () => {
   const context = await browser.newContext();
   await armTestCustody(context, "daemon-island-reopen-default");
   const page = await context.newPage();

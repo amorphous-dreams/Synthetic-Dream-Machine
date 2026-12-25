@@ -67,19 +67,19 @@ describe.skipIf(!enabled)("the host bridge against real docker (a throwaway comp
     env = { ...base, HOME: home, LARES_COMPOSE_FILE: COMPOSE, COMPOSE_PROJECT_NAME: PROJECT };
     const up = dc("up", "-d", "lares");
     if (up.status !== 0) throw new Error(`compose up failed: ${up.stderr}`);
-  }, 180_000);
+  });
 
   afterAll(() => {
     dc("down", "-v", "--remove-orphans", "-t", "1");
     if (dir) rmSync(dir, { recursive: true, force: true });
-  }, 120_000);
+  });
 
   it("argv crosses exact: spaces, quotes, an empty string, `--`", () => {
     const argv = ["persona", "list", "title=lar:///a b", "bag=", "it's", "--", "--json"];
     const r = lares(argv);
     expect(r.status, r.stderr).toBe(0);
     expect(report(r.stdout, "ARG")).toEqual(argv);
-  }, 60_000);
+  });
 
   it("NO_COLOR, TERM, COLORTERM, LARES_DEBUG cross by name WITH their host values; nothing else crosses", () => {
     const r = lares(["persona", "list"], { NO_COLOR: "1", TERM: "xterm-bridge", COLORTERM: "truecolor", LARES_DEBUG: "1", SOME_TOKEN: "s3cret" });
@@ -87,21 +87,21 @@ describe.skipIf(!enabled)("the host bridge against real docker (a throwaway comp
     expect(report(r.stdout, "ENV").sort()).toEqual(["COLORTERM=truecolor", "LARES_DEBUG=1", "NO_COLOR=1", "TERM=xterm-bridge"]);
     const bare = lares(["persona", "list"]);
     expect(report(bare.stdout, "ENV")).toEqual([]);
-  }, 60_000);
+  });
 
   it("the vessel's exit code returns unchanged", () => {
     expect(lares(["persona", "list", "exit:7"]).status).toBe(7);
     expect(lares(["persona", "list", "exit:0"]).status).toBe(0);
-  }, 60_000);
+  });
 
   it("a piped run reads no TTY inside", () => {
     expect(report(lares(["persona", "list"]).stdout, "TTY")).toEqual(["no"]);
-  }, 60_000);
+  });
 
   it.skipIf(!haveScript)("a pty run reads a TTY inside", () => {
     const r = spawnSync("script", ["-qec", `'${process.execPath}' '${BIN}' persona list`, "/dev/null"], { env, encoding: "utf8", timeout: 60_000 });
     expect(report(r.stdout, "TTY"), r.stdout).toEqual(["yes"]);
-  }, 60_000);
+  });
 
   async function signalWalk(how: "pid" | "group", sig: NodeJS.Signals): Promise<void> {
     const child = spawn(process.execPath, [BIN, "persona", "list", "sleep"], { env, stdio: "ignore", detached: how === "group" });
@@ -115,9 +115,9 @@ describe.skipIf(!enabled)("the host bridge against real docker (a throwaway comp
 
   it("a lone SIGTERM to the host node pid leaves no process running inside the vessel", async () => {
     await signalWalk("pid", "SIGTERM");
-  }, 90_000);
+  });
 
   it("Ctrl+C (SIGINT to the group) leaves no process running inside the vessel", async () => {
     await signalWalk("group", "SIGINT");
-  }, 90_000);
+  });
 });

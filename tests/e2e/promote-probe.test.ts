@@ -105,7 +105,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
       tag: "promote-probe",
       found: async (cli, root) => { await foundStagedHearth(cli, root, "hearth"); },
     });
-  }, 600_000);
+  });
   afterAll(async () => { await hearth?.stop(); });
 
   test("P1 — code in the herm stands as inert data: two restarts and neither the module nor the StartupAction runs", async () => {
@@ -124,7 +124,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
       expect(actionRan(), `restart ${n}: the herm's unpromoted StartupAction ran (the promoted observer saw its marker)`).toBe(false);
       expect(actionWrote(), `restart ${n}: the herm's unpromoted StartupAction wrote its marker after the seed`).toBe(false);
     }
-  }, 900_000);
+  });
 
   test("CONTROL (daemon-native) — the same pair written into the daemon wiki runs natively at boot, with no promotion", async () => {
     // The daemon CONTROL rests in the face's own daemon canon (`bags/daemon-<F>`, F the relation the face's founding pins); no ward
@@ -138,7 +138,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
     await restart();
     expect(await settle(daemonRan, (c) => c >= 1, 60_000), `the daemon wiki's module runs natively\n${hearth!.bootLog().slice(-1500)}`).toBeGreaterThanOrEqual(1);
     expect(await settle(daemonActionSeen, (v) => v, 30_000), "the daemon wiki's StartupAction runs natively").toBe(true);
-  }, 600_000);
+  });
 
   test("P2 — the rites wait with origin, digest and class; a seat's commit refuses and its prepare lands", async () => {
     const listing = await list();
@@ -166,7 +166,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
     } finally { await seat.close(); }
     expect(((await list())["entries"] as Array<{ title: string }>).map((r) => r.title), "only the observer stands promoted").toEqual(["rites/probe-observer"]);
     expect(ranFiles()).toEqual([]);
-  }, 300_000);
+  });
 
   test("P3 — the hand commits both; one restart and the module ran once and the action ran", async () => {
     const listing = await list();
@@ -177,7 +177,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
     await restart();
     expect(await runsAfterBoot(), bootLines()).toBe(1);
     expect(await settle(actionRan, (v) => v, 30_000), `the promoted action ran at boot and the observer saw its marker; log: ${hearth!.bootLog().split("\n").filter((l) => /probe|promote/.test(l)).slice(-10).join("\n")}`).toBe(true);
-  }, 600_000);
+  });
 
   test("P4 — the brake: a raise keeps the module off at the next boot; a lower brings it back", async () => {
     const digest = digestOf(await list(), "rites/probe-module");
@@ -191,7 +191,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
     expect(lowered.code, said(lowered)).toBe(0);
     await restart();
     expect(await runsAfterBoot(), bootLines()).toBe(1);
-  }, 900_000);
+  });
 
   test("P6 — the brake in place: a raise reloads the standing herm island at once and the shadowed rite stays off; a lower reloads nothing", async () => {
     const digest = digestOf(await list(), "rites/probe-module");
@@ -210,7 +210,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
     expect(lowered.code, said(lowered)).toBe(0);
     await new Promise((r) => setTimeout(r, 6000));
     expect(reloads(), "a lower reloads nothing").toBe(before + 1);
-  }, 600_000);
+  });
 
   test("CONTROL — a re-put with changed bytes changes nothing that boots; the tiddler reads `update-waits`", async () => {
     const digest = digestOf(await list(), "rites/probe-module");
@@ -220,7 +220,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
     expect((listing["entries"] as Array<{ digest: string; state: string }>).find((r) => r.digest === digest)?.state).toBe("update-waits");
     await restart();
     expect(await runsAfterBoot(), bootLines()).toBe(1);
-  }, 600_000);
+  });
 
   test("P5 — the herm drops the item: the boot names the orphan, the module keeps running, and a keep ends the asking", async () => {
     const digest = digestOf(await list(), "rites/probe-module");
@@ -234,5 +234,5 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
     await restart();
     expect(hearth!.bootLog()).not.toMatch(new RegExp(`\\[promote\\].*orphan.*${digest.slice(0, 12)}`));
     expect(await runsAfterBoot(), `a kept orphan runs once\n${bootLines()}`).toBe(1);
-  }, 900_000);
+  });
 });

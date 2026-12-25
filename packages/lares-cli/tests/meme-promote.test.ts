@@ -182,7 +182,7 @@ describe("lares meme promote — the crossing moves residency, and the address h
       if (priorRoot === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = priorRoot;
       rmSync(root, { recursive: true, force: true });
     }
-  }, 30_000);
+  });
   test("RED: the promoted carrier's bytes stand IDENTICAL — uri-path, address mark, block check", async () => {
     const root = tree();
     try {

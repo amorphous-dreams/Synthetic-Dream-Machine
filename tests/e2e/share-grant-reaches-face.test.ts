@@ -63,7 +63,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
       if (p.code !== 0) throw new Error(`persona ${n} failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
     }
     door = await import(TEST_DOOR) as typeof door;
-  }, 300_000);
+  });
 
   afterAll(async () => {
     await lar?.stop();
@@ -81,7 +81,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     expect(status.code).not.toBe(0);
     // An address naming a wiki this face's island book never bound refuses at the address, before any wiki opens.
     expect(said(status)).toMatch(/address-out-of-reach: .*names the island elyncia-referee/);
-  }, 240_000);
+  });
 
   test("RED: the steward shares the house canon wiki with write to the referee; the referee, worn, reaches it and its write lands in the wiki's working layer", async () => {
     await wear(0);
@@ -99,7 +99,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     say("h2 put", put);
     expect(put.code, said(put)).toBe(0);
     expect(said(put)).toMatch(new RegExp(`in lar:///ha\\.ka\\.ba/wikis/${SLUG}/working`));
-  }, 240_000);
+  });
 
   test("RED: a wear onto the face already worn replays the landing and moves nothing more; the referee still reaches the wiki", async () => {
     await wear(2);
@@ -112,7 +112,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     say("h2 get", get);
     expect(get.code, said(get)).toBe(0);
     expect(said(get)).toMatch(/the referee writes here/);
-  }, 240_000);
+  });
 
   // THE HOUSE'S STANDING DESIGN for a face with no writer's seat (the rite's `layer: personal` for the referee): its put never
   // touches the shared working layer and lands in its own personal layer instead. The walk reads that the working layer refuses it.
@@ -140,5 +140,5 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     const theirs = await lar.cli(["get", `title=${wikiTitle(SLUG, "Engineer smoke")}`, "json=false"]);
     say("h2 get of the reader's title", theirs);
     expect(said(theirs)).not.toMatch(new RegExp(`bag: lar:///ha\\.ka\\.ba/wikis/${SLUG}/working`));
-  }, 240_000);
+  });
 });

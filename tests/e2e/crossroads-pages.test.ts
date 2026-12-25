@@ -53,14 +53,14 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("the crossroads wiki", () 
     } });
     A = pair.A;
     door = await import(DOOR) as typeof door;
-  }, 600_000);
+  });
   afterAll(async () => { if (A !== pair?.A) await A?.stop(); await pair?.stop();   // C2 stands a second daemon on A's root, which the pair never held
-    if (priorHome === undefined) delete process.env["HOME"]; else process.env["HOME"] = priorHome; if (priorGenesis !== undefined) process.env["LAR_GENESIS"] = priorGenesis; }, 120_000);
+    if (priorHome === undefined) delete process.env["HOME"]; else process.env["HOME"] = priorHome; if (priorGenesis !== undefined) process.env["LAR_GENESIS"] = priorGenesis; });
 
   test("the founding wrote neither wiki into its floor", async () => {
     const held = await A.cli(["get", "filter=[prefix[lar:///ha.ka.ba/bags/floor/recipes/]]", "json=true"]);
     expect((held.json?.["data"] as { titles?: string[] } | undefined)?.titles, said(held)).toEqual(["lar:///ha.ka.ba/bags/floor/recipes/lararium"]);
-  }, 60_000);
+  });
 
   // FIRST, while the link the join dialed still stands: wearing a face re-stands the vessel and drops it.
   test("C4 a second vessel of the Nexus opens the same pages, both ways", async () => {
@@ -71,7 +71,7 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("the crossroads wiki", () 
     const from = await put(pair.B!, `lar://crossroads/${PAGE}-from-b`, "WORDS-FROM-B");
     expect(from.code, said(from)).toBe(0);
     expect(await until(A, `${HERE}-from-b`, "WORDS-FROM-B")).toContain("WORDS-FROM-B");
-  }, 300_000);
+  });
 
   test("C1 C3 two faces share the pages, the herm realm's folder holds them, and no daemon wiki does", async () => {
     await wear(0);
@@ -87,12 +87,12 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("the crossroads wiki", () 
     const files = join(A.root, "realms", "herm", "wikis", "crossroads");
     await expect.poll(() => [PAGE, `${PAGE}-second`].map((p) => [".mem", ".tid"].map((x) => join(files, p + x)).find(existsSync)).map((f) => (f ? readFileSync(f, "utf8") : "")).join("\n"), { timeout: 30_000 })
       .toMatch(/FIRST-WORDS[^]*SECOND-WORDS/);
-  }, 300_000);
+  });
 
   test("C2 the pages survive a restart", async () => {
     const { root, port } = A;
     await A.stopDaemonOnly();
     A = await openStaged({ root, port, found: async () => {} });
     expect(await until(A, HERE, "FIRST-WORDS")).toContain("FIRST-WORDS");
-  }, 300_000);
+  });
 });

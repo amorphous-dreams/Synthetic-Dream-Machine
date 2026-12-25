@@ -31,8 +31,6 @@ import { larDataDir, larIdentityDir, larSealHome } from "../src/env.js";
 import { labelledRelations, readFaceLabel } from "../src/face-labels.js";
 import { TEST_PASSPHRASE } from "./support/found-route.js";
 
-vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 });
-
 const SLOTS = [{ t: 1, pins: [{ kind: "passphrase" as const, passphrase: TEST_PASSPHRASE }] }];
 const saved: Record<string, string | undefined> = {};
 const setEnv = (k: string, v: string | undefined): void => {
