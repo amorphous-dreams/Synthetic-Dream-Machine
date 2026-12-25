@@ -8,17 +8,26 @@
  * THE ROOM BURNS AT ITS KAIROS (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): the body's hum burns its room whole
  * (`rm` the dir; the credential link burns as a link, never its target). An end with no `returned` first folds its log tail,
  * bounded, into `why`, so the stream keeps the diagnostics once the room has gone.
+ *
+ * EACH BODY KEEPS ITS OWN WITNESS: only a parent hears its child's end, and a raise replaces the keeper while bodies work. So the
+ * keeper starts this file detached, one process per body (`witnessBody`), and it stands until its body's end lands and the room burns.
+ *
+ * A ROOM NAMES WHO LIVES IN IT (`room.json`: its stream, and the owner records of its body and witness). A machine that goes down takes
+ * both, so the next keeper reads each room as it stands: where the kernel holds neither, it lands the end nobody heard and burns the
+ * room (`lostRooms`). The kernel's word decides, never a moment; a room that names nobody stays for a hand.
  */
 import { spawn as spawnProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, openSync } from 'node:fs';
-import { mkdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
+import { closeSync, openSync, writeFileSync } from 'node:fs';
+import { mkdir, readFile, readdir, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { homedir, hostname } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bodyEnvOf, cardOf, turnFd } from './body-wake.mjs';
 import { LANAI_CODEX_RULES, launchPlan } from './summon-launch.mjs';
-import { answerFields, answerPutArgs, endFields, logTail, standingOf } from './forge-launch.mjs';
+import { ownerStanding, startOf } from '../packages/lararium-mesh/src/owner-lives.ts';
+import { STREAM_DIR, answerFields, answerPutArgs, endFields, logTail, ownerRecord, shoreRecords, standingOf, stepsOf } from './forge-launch.mjs';
+import { STOOD_FIELD, stoodOf } from '../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs';
 
 /** An island petname: the authority slot of `lar://<island>/…`. */
 export const ISLAND_WORD = /^[a-z0-9][a-z0-9_-]{0,62}$/; // the wiki word (packages/lararium-mesh/src/realm-prefix.ts): digits may open it, no dot
@@ -29,8 +38,38 @@ export const ROOM_FS = { rm };
 /** The checkout this porch runs from: a reader's task names its files, so the body reads them where they stand. */
 const CHECKOUT = fileURLToPath(new URL('..', import.meta.url));
 
+/** The room's own word on who lives in it. */
+export const ROOM_FILE = 'room.json';
+
+/** The fields a room's end lands, read as the forge's does (`endFields`): an unreturned body leaves its log's last words before the room burns. */
+async function roomEnd(body, end, { standing, steps }) {
+  const stands=await standing().catch(()=>({}));
+  const tails=['stderr.log','stdout.log'].map(name=>logTail(join(body,'log',name)).catch(()=>''));
+  const words=stands?.returned ? '' : [end.error,...await Promise.all(tails)].filter(Boolean).join(' | ');
+  // `log` blanks: a wire lives one breath, and the room it names burns now.
+  return {...endFields(end.code,end.signal,stands,words,null,stands?.returned?null:await steps().catch(()=>null)),log:''};
+}
+
+/** The rooms whose body and witness the kernel holds no more. A foreign, unreadable or living owner keeps its room. */
+export async function lostRooms(house, { host = hostname(), probe } = {}) {
+  const parent=join(house,'realms','herm','lanai'), lost=[];
+  for (const name of (await readdir(parent).catch(()=>[])).sort()) {
+    const at=await readFile(join(parent,name,ROOM_FILE),'utf8').then(JSON.parse).catch(()=>null);
+    if (typeof at?.title!=='string' || !Array.isArray(at.owners) || at.owners.length===0) continue;
+    if (at.owners.every(raw=>ownerStanding(String(raw),host,probe).state==='gone')) lost.push({body:join(parent,name),title:at.title,island:at.island??'forge'});
+  }
+  return lost;
+}
+
+/** Land one lost room's end on its stream, then burn it. `hands(room)` answers its `put`, `standing` and `steps`. */
+export async function closeLostRoom(room, { put, standing, steps, fs = ROOM_FS }) {
+  const fields=await roomEnd(room.body,{code:null,signal:'lost'},{standing,steps});
+  await put(fields); await fs.rm(room.body,{recursive:true,force:true});
+  return fields;
+}
+
 /** Start exactly one body; return its receipt and an awaitable end. */
-export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, put = async () => {}, standing = async () => ({}), fs = ROOM_FS, card = cardOf } = {}) {
+export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, put = async () => {}, standing = async () => ({}), steps = async () => null, fs = ROOM_FS, card = cardOf, title = null } = {}) {
   const refuse = (code, message) => ({ok:false,code,message});
   // No place names the herm lanai, the default summon place (as the worn daemon face stands as the default recipe).
   if ((ask?.place ?? 'herm-lanai') !== 'herm-lanai' || ask.doorsOnly !== true) return refuse('porch-place-refused','Name place=herm-lanai or no place, and doors-only=true.');
@@ -65,34 +104,65 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
   // spawn takes an open descriptor for a file, never a stream still opening: the body's two logs open here, whole.
   const stdout=openSync(join(log,'stdout.log'),'a'), stderr=openSync(join(log,'stderr.log'),'a');
   const closeLogs=()=>{ closeSync(stdout); closeSync(stderr); };
+  // The ahs standing before the body starts ride its om (`stood`), so its end reads which one it landed, as the forge's does.
+  const before=await steps().catch(()=>null);
   let child, words;
   try { words=turnFd(plan.turn); child=spawn(plan.bin,plan.argv,{cwd:body,env:{...process.env,...bodyEnvOf(plan),[ask.cap === 'codex-cli' ? 'CODEX_HOME' : 'CLAUDE_CONFIG_DIR']:home},stdio:[words,stdout,stderr]}); }
   catch(e) { closeLogs(); return refuse('porch-spawn-refused',e.message); }
   finally { if (words !== undefined) closeSync(words); }
   const receipt={ok:true,pid:child.pid,log,home,body,child};
+  if (title && child.pid) writeFileSync(join(body,ROOM_FILE),JSON.stringify({title,island:ask.island??null,owners:[ownerRecord(hostname(),child.pid,startOf(child.pid)),ownerRecord(hostname())]}));
   // Attach immediately so even a fast child cannot outrun the exit observer.
   const ended=new Promise(resolveEnd=>{ child.once('error',e=>resolveEnd({code:null,signal:null,error:e.message})); child.once('exit',(code,signal)=>resolveEnd({code,signal})); });
   receipt.finished=(async()=>{
-    const startWrite=Promise.resolve().then(()=>put(answerFields({ask:{cwd:body}},receipt))).then(()=>null,e=>e);
+    const startWrite=Promise.resolve().then(()=>put({...answerFields({ask:{cwd:body}},receipt),...(before===null?{}:{[STOOD_FIELD]:stoodOf(before)})})).then(()=>null,e=>e);
     const end=await ended; closeLogs();
-    // The end reads as the forge's does (`endFields`): an unreturned body leaves its log's last words before the room burns.
-    const stands=await standing().catch(()=>({}));
-    const tails=['stderr.log','stdout.log'].map(name=>logTail(join(log,name)).catch(()=>''));
-    const words=stands?.returned ? '' : [end.error,...await Promise.all(tails)].filter(Boolean).join(' | ');
-    // `log` blanks: a wire lives one breath, and the room it names burns now.
-    const fields={...endFields(end.code,end.signal,stands,words),log:''};
+    const fields=await roomEnd(body,end,{standing,steps});
     const startError=await startWrite;
     try { await put(fields); } finally { await fs.rm(body,{recursive:true,force:true}); }
     if(startError) throw startError; return fields; })();
   return receipt;
 }
 
+/** The `lares` a porch hand calls: the released tree's bin where the stand named one (`LARES_BIN`), else the host's own on PATH. */
+export const laresCall = (env = process.env) => { const bin = (env.LARES_BIN ?? '').trim(); return bin ? [process.execPath, [bin]] : ['lares', []]; };
+
+/** The words one witness takes: the ask, its stream, and the house and shore its hands read. Pure. */
+export const witnessArgs = (ask, { title, house, authFile, shore }) => Object.entries({ title, house, authfile: authFile, shore, island: ask.island, place: ask.place, 'doors-only': String(ask.doorsOnly === true), cap: ask.cap, prompt: ask.prompt, model: ask.model, breath: ask.breath })
+  .flatMap(([key, value]) => (value == null ? [] : [`${key}=${value}`]));
+
+/** Start one body under its own witness, detached: a keeper that goes leaves the body heard. Answers once the witness stands. */
+export function witnessBody(ask, at, { spawn = spawnProcess } = {}) {
+  return new Promise(answer => {
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...witnessArgs(ask, at)], { detached: true, stdio: ['ignore', 'inherit', 'inherit'] });
+    child.once('error', error => answer({ ok: false, code: 'porch-witness-refused', message: error.message }));
+    child.once('spawn', () => { child.unref(); answer({ ok: true, pid: child.pid }); });
+  });
+}
+
+/** The hands one stream's end lands through, over the house's doors. */
+export function porchHands(title, island, { shore = null, call = laresCall() } = {}) {
+  const [cmd, lead] = call;
+  return {
+    // Exit 6 names a write the outbox holds for a dark house: it pours when the house stands, so the answer landed.
+    put: fields=>new Promise((resolvePut,reject)=>{ const p=spawnProcess(cmd,[...lead,...answerPutArgs(title,island,fields)],{stdio:'inherit'}); p.once('error',reject); p.once('exit',c=>c===0||c===6?resolvePut():reject(new Error(`lares put exited ${c}`))); }),
+    // A door that answers no read (the house dark at the body's end) leaves the shore's view to decide, as the forge does.
+    standing: ()=>standingOf(title,island,call).catch(async()=>(shore?await shoreRecords(shore,[STREAM_DIR]):[]).find(f=>f.title===title)??{}),
+    steps: ()=>stepsOf(title,island,call),
+  };
+}
+
 // The caller names the stream; writes pass through the existing Lares door.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args=Object.fromEntries(process.argv.slice(2).map(s=>{const i=s.indexOf('='); return [s.slice(0,i),s.slice(i+1)];}));
   // The answer lands in the space this vessel runs for the island (petnames ride vessel-local: the island names its space).
-  const island = args.island ?? 'forge';
-  const put=fields=>new Promise((resolvePut,reject)=>{ const p=spawnProcess('lares',answerPutArgs(args.title,island,fields),{stdio:'inherit'}); p.once('error',reject); p.once('exit',c=>c===0||c===6?resolvePut():reject(new Error(`lares put exited ${c}`))); });
-  if (!args.title) { console.error('Name title=<stream tiddler>.'); process.exitCode=2; }
-  else { const r=await launchPorch({place:args.place,doorsOnly:args['doors-only']==='true',island,cap:args.cap,prompt:args.prompt,model:args.model,breath:args.breath},{put,standing:()=>standingOf(args.title,island)}); if (!r.ok) { await put(answerFields({ask:{}},r)); console.error(JSON.stringify(r)); process.exitCode=2; } else { console.log(JSON.stringify({ok:true,pid:r.pid,log:r.log})); await r.finished; } }
+  const island = args.island ?? 'forge', title = args.title;
+  if (!title) { console.error('Name title=<stream tiddler>.'); process.exitCode=2; }
+  else {
+    const hands=porchHands(title,island,{shore:args.shore}), {put}=hands;
+    const r=await launchPorch({place:args.place,doorsOnly:args['doors-only']==='true',island,cap:args.cap,prompt:args.prompt,model:args.model,breath:args.breath},{house:args.house,authFile:args.authfile,title,...hands})
+      .catch(error=>({ok:false,code:'porch-act-refused',message:String(error?.message??error)}));
+    if (!r.ok) { await put(answerFields({ask:{}},r)); console.error(JSON.stringify(r)); process.exitCode=2; }
+    else { console.log(JSON.stringify({ok:true,pid:r.pid,log:r.log})); await r.finished.catch(async error=>{ process.exitCode=1; const why=String(error?.message??error).replace(/\s+/g,' '); console.error(`porch: ${title}: porch-end-refused: ${why}`); await put({refused:'porch-end-refused',why}).catch(()=>{}); }); }
+  }
 }

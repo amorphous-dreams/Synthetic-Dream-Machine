@@ -2,7 +2,7 @@
 /**
  * porch-keeper: THE HERM PORCH'S STANDING KEEPER (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai). kilo writes `place` onto
  * an owed stream and launches nothing; this keeper, on the host, answers each stream asking a body (`subscribable: om`, breathing
- * `ask`) at the herm lanai (or naming no place, the default summon place) by starting one doors-only body through `launchPorch`,
+ * `ask`) at the herm lanai (or naming no place, the default summon place) by starting one doors-only body under its own witness (`witnessBody`),
  * and lands the breath ON THE STREAM through the house's door (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle).
  * It stands on the forge's own `shoreKeeper`: the kernel's file events on the shore's streams pace it, an answer that did not land
  * stays owed until the shore shows it, and no clock decides. One ask is taken once per `asked` moment.
@@ -36,9 +36,10 @@ import { hostname } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile, spawn } from 'node:child_process';
-import { STREAM_DIR, answerFields, answerPutArgs, shoreKeeper, shoreRecords, standingOf, streamAskOf } from './forge-launch.mjs';
+import { STREAM_DIR, answerFields, answerPutArgs, shoreKeeper, shoreRecords, streamAskOf } from './forge-launch.mjs';
 import { ownerStanding, processLives, startOf } from '../packages/lararium-mesh/src/owner-lives.ts';
-import { launchPorch } from './porch-launch.mjs';
+import { closeLostRoom, laresCall, lostRooms, porchHands, witnessBody } from './porch-launch.mjs';
+export { laresCall };
 import { streamAddressOf } from './summon-launch.mjs';
 import { PORCH_RAISING, hostHands, raiseKeeper, raiseMoved } from './vulcan-raise.mjs';
 import { RAISE } from '../packages/lararium-tw5/src/vulcan-pass.ts';
@@ -63,9 +64,6 @@ export function porchAskOf(fields, island = 'forge') {
 
 /** The island a shore holds: the space it projects (`…/wikis/<slug>`), else `forge`. Never the realm the projection rests under. */
 export const islandOfShore = shore => /\/wikis\/([a-z0-9][a-z0-9_-]{0,62})\/?$/.exec(String(shore ?? ''))?.[1] ?? 'forge';
-
-/** The `lares` a keeper calls: the released tree's bin where the stand named one (`LARES_BIN`), else the host's own on PATH. */
-export const laresCall = (env = process.env) => { const bin = (env.LARES_BIN ?? '').trim(); return bin ? [process.execPath, [bin]] : ['lares', []]; };
 
 /** The shores one porch keeper stands over: the one a hand names, else the herm's and the forge's. Pure. */
 export const porchShores = (house, { shore, island } = {}) => (shore ? [resolve(shore)] : ['herm', 'forge'].map(realm => join(house, 'realms', realm, 'wikis', realm)))
@@ -198,23 +196,20 @@ export function restandOwed(house, { keeper = fileURLToPath(import.meta.url), en
   return true;
 }
 
-/** Answer one porch ask: start its body, or land the refusal on its wake. The body's own breaths land through `land`. */
-export async function porchAct(open, land, { launch = launchPorch, house, authFile, standing } = {}) {
+/** Answer one porch ask: start its body's witness, or land the refusal on its wake. The body's own breaths land through the witness. */
+export async function porchAct(open, land, { launch = witnessBody, house, authFile, shore } = {}) {
   const put = fields => land(open.title, fields);
-  const said = line => console.error(`porch: ${open.title}: ${line}`);
   let r;
-  try { r = await launch(open.ask, { house, authFile, put, ...(standing ? { standing: () => standing(open.title) } : {}) }); }
-  catch (error) { return refusedOn(f => put({ breath: 'refused', ...f }), 'porch-act-refused', error, said); }
-  if (!r.ok) { await put(answerFields({ask:{}}, r)); return r; }
-  void r.finished?.catch(error => refusedOn(put, 'porch-end-refused', error, said));
+  try { r = await launch(open.ask, { title: open.title, house, authFile, shore }); }
+  catch (error) { return refusedOn(f => put({ breath: 'refused', ...f }), 'porch-act-refused', error, line => console.error(`porch: ${open.title}: ${line}`)); }
+  if (!r.ok) await put(answerFields({ask:{}}, r));
   return r;
 }
 
 /** The standing keeper over one shore; `reconcile` reads it once and answers every open porch ask. */
-export function porchKeeper({ shore, house, authFile, island = islandOfShore(shore), launch = launchPorch, records = s => shoreRecords(s, PORCH_DIRS), put = putAnswerOn(island), standing = title => standingOf(title, island, laresCall()), say = line => console.log(`porch: ${line}`) } = {}) {
+export function porchKeeper({ shore, house, authFile, island = islandOfShore(shore), launch = witnessBody, records = s => shoreRecords(s, PORCH_DIRS), put = putAnswerOn(island), say = line => console.log(`porch: ${line}`) } = {}) {
   return shoreKeeper({ shore, records, select: fields => porchAskOf(fields, island), put, say, sweep: () => {},
-    // A door that answers no read (the house dark at the body's end) leaves the shore's view to decide, as the forge does.
-    act: (open, land) => porchAct(open, land, { launch, house, authFile, standing: title => standing(title).catch(async () => (await records(shore)).find(f => f.title === title) ?? {}) }) });
+    act: (open, land) => porchAct(open, land, { launch, house, authFile, shore }) });
 }
 
 /**
@@ -225,6 +220,14 @@ export function porchKeeper({ shore, house, authFile, island = islandOfShore(sho
 export const raiseWakes = filename => wakesMoved(filename) || raiseMoved(filename);
 /** The checkout the keeper's own file rests in: the host checkout the raise hand reads its trunk and forge closure from. */
 export const keeperCheckout = (keeper = fileURLToPath(import.meta.url)) => resolve(keeper, '..', '..');
+
+/** A keeper that stands reads the rooms nobody lives in any more, and lands each end nobody heard. One that refuses keeps its room for the next stand. */
+export async function closeRooms(house, shores, { rooms = lostRooms, close = closeLostRoom, hands = porchHands, say = line => console.log(`porch: ${line}`) } = {}) {
+  for (const room of await rooms(house)) {
+    try { await close(room, hands(room.title, room.island, { shore: shores.find(at => at.island === room.island)?.shore })); say(`${room.title}: its body and witness went with no end heard; the end landed and the room burned`); }
+    catch (error) { say(`${room.title}: a lost room stays (${whyOf(error)})`); }
+  }
+}
 
 /** A file event names the streams' shore (every other record never wakes the porch). */
 export const wakesMoved = filename => typeof filename === 'string' && PORCH_DIRS.some(dir => filename === dir || filename.startsWith(`${dir}/`));
@@ -263,6 +266,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const held = claim?.ok === true;
     if (held) guardKeeper(house);
     else if (claim) { for (const at of standing) at.watcher.close(); console.error(`porch: porch-keeper-stands: keeper ${claim.held.pid} holds this house's porch (${join(porchRun(house), PORCH_OWNER)}); one keeper per house, and the next raise replaces it`); process.exitCode = 2; }
-    if (held) { for (const at of standing) console.log(`porch: standing over ${at.shore} (island ${at.island})`); raiseOnce(); await Promise.all(standing.map(at => at.keeper.reconcile())); }
+    if (held) { for (const at of standing) console.log(`porch: standing over ${at.shore} (island ${at.island})`); raiseOnce(); await closeRooms(house, standing); await Promise.all(standing.map(at => at.keeper.reconcile())); }
   }
 }

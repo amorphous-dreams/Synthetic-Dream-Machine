@@ -49,12 +49,12 @@ test('the standing keeper starts one body per lanai stream, once per asked momen
     forge: {...wake, title:streamOf('forge'), place:'forge-node'},
   });
   const started = [], puts = [];
-  const launch = async (ask, {put}) => { started.push(ask); await put({breath:'om', pid:'7'}); return {ok:true, pid:7, finished:Promise.resolve()}; };
+  const launch = async (ask, at) => { started.push([ask.breath, at.title]); return {ok:true, pid:7}; };
   const keeper = porchKeeper({shore, launch, put: async (title, fields) => { puts.push([title, fields]); }, say: quiet});
   await keeper.reconcile(); await settle();
   await keeper.reconcile(); await settle();
-  assert.deepEqual(started.map(a => a.breath), ['lar://forge/ha.ka.ba/shrine/spirit/serpent/lanai']);
-  assert.deepEqual(puts, [[streamOf('lanai'), {breath:'om', pid:'7'}]], 'the breath lands on the stream itself');
+  assert.deepEqual(started, [['lar://forge/ha.ka.ba/shrine/spirit/serpent/lanai', streamOf('lanai')]]);
+  assert.deepEqual(puts, [], 'the witness lands the breath; the keeper writes a refusal alone');
 });
 
 test('a refused launch lands refused on its stream, naming why', async t => {
@@ -69,14 +69,14 @@ test('a refused launch lands refused on its stream, naming why', async t => {
 test('an answer that did not land stays owed and lands at the next shore event', async t => {
   const shore = await shoreWith(t, {lanai: {...wake, title:streamOf('lanai')}});
   let fail = true; const landed = [];
-  const launch = async (ask, {put}) => { await put({breath:'om'}).catch(() => {}); return {ok:true, finished:Promise.resolve()}; };
+  const launch = async () => ({ok:false, code:'porch-witness-refused', message:'no room'});
   const put = async (title, fields) => { if (fail) throw new Error('door down'); landed.push([title, fields]); };
   const keeper = porchKeeper({shore, launch, put, say: quiet});
   await keeper.reconcile(); await settle();
   assert.equal(landed.length, 0);
   fail = false;
   await keeper.reconcile(); await settle();
-  assert.deepEqual(landed, [[streamOf('lanai'), {breath:'om'}]]);
+  assert.deepEqual(landed, [[streamOf('lanai'), {breath:'refused', refused:'porch-witness-refused', why:'no room'}]]);
 });
 
 test('only the streams wake the porch, and a shore names the island (the space) it holds', () => {
@@ -180,21 +180,11 @@ test('CONTROL: a raise another keeper or a hand runs still replaces the standing
     assert.equal(started[0].env[PORCH_RAISING], undefined);
   } finally { await rm(house, { recursive: true, force: true }); }
 });
-test('the keeper hands each body its standing read; a door that answers none leaves the shore to decide', async t => {
-  const shore = await shoreWith(t, {lanai: {...wake, title:streamOf('lanai'), asked:'1'}});
-  let standing;
-  const launch = async (_ask, opts) => { standing = opts.standing; return {ok:true, pid:7, finished:Promise.resolve()}; };
-  await porchKeeper({shore, launch, standing: async () => { throw new Error('dark'); }, put: async () => {}, say: quiet}).reconcile();
-  await settle();
-  assert.equal((await standing()).title, streamOf('lanai'));
-});
-
 // A KEEPER NEVER FALLS ON ONE REFUSED CALL: each hand answers its refusal on its record, and the keeper stands.
 import { EventEmitter } from 'node:events';
 import { guardKeeper, raiseHand } from './porch-keeper.mjs';
 for (const [name, launch, want] of [
   ['the launch rejects', async () => { throw new Error('the door refused'); }, {breath:'refused', refused:'porch-act-refused', why:'the door refused'}],
-  ['the body\'s end rejects', async () => ({ok:true, finished:Promise.reject(new Error('the room would not burn'))}), {refused:'porch-end-refused', why:'the room would not burn'}],
 ]) test(`a hand that rejects (${name}) leaves the keeper standing, the refusal on the stream`, async t => {
   const shore = await shoreWith(t, {lanai: {...wake, title:streamOf('lanai'), asked:'1'}});
   const puts = [];
