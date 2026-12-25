@@ -268,7 +268,7 @@ function wholeWiki(params: Readonly<Record<string, unknown>>, said: string, spac
 const listsWiki = (params: Readonly<Record<string, unknown>>): boolean => !blank(params["filter"]) || params["meme"] === true || params["meme"] === "true";
 
 /** The word a face's own wiki answers to inside its realm. */
-const DAEMON_WORD = "daemon";
+export const DAEMON_WORD = "daemon";
 /** The space a vessel's door reads where a call names none: the worn face's daemon wiki. */
 const DOOR_SPACE = "default";
 
