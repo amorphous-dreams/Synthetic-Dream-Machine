@@ -172,7 +172,7 @@ describe("a wiki-act aimed at a wiki no island mounts asks the vessel to mount i
       const dispatcher = new VerbDispatcher({ daemon: makeDaemon(), answers: memoryAnswerStore(), registry,
         grantOf: async () => ({ wiki: "orchard", gate: WORKING, place: { key: "place", bags: {} }, presenter: "asker" }) as never,
         routeFn: (_inv, signal) => new Promise((_, reject) => signal!.addEventListener("abort", () => reject(new Error("delegation abandoned")))) });
-      const asked = dispatcher.routeGranted({ verb, args: {}, slug: "orchard", mints: false },
+      const asked = dispatcher.routeGranted({ verb, args: {}, slug: "orchard" },
         { invocation: { action: "call", requestId: "r10", args: {}, requestedBy: "asker" }, local: true, presenter: "asker", signal: leaves.signal } as never);
       await settle();
       leaves.abort();
