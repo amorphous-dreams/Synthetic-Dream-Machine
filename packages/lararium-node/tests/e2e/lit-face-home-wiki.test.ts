@@ -10,15 +10,19 @@
  *   H2  RED: a home preference naming a wiki no tiddler holds leaves the boot's own wiki active once the read settles: a
  *       refused activation never moves the slot.
  *   H0  CONTROL: a lit face with no home preference stays on the boot's own ask.
+ *   M1  the document a face's own put rests in opens in the daemon island alone: the vessel's Repo holds no handle of it, on
+ *       the start that writes it and on the next start, which reads it back.
  *
  * Canon: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices (slice 5b)
  */
 import { afterEach, describe, expect, test } from "vitest";
+import * as A from "@automerge/automerge";
 import { EventEmitter } from "node:events";
 import { createConnection } from "node:net";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { restDoorOf } from "@lararium/mesh/rest-door";
 import { HOME_WIKI_TITLE, homeWikiFilter, HOLD_LIST_TITLE, holdListFilter } from "@lararium/tw5";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-store.js";
@@ -172,6 +176,34 @@ describe("a lit face lands on its own home wiki", () => {
     await vessel.homeWikiSettled();
     expect(vessel.activeWikiId).toBe("lararium");
     expect(vessel.activeWikiSource).not.toBe("home-preference");
+  });
+
+  test("M1: the daemon wiki's written document opens in its island, never in the vessel's Repo", async () => {
+    const at = await stageFounded();
+    const TITLE = "lar:///ha.ka.ba/memory/which-thread-opens-it";
+    /** The documents whose bytes, answered by the island that holds them, carry the title. */
+    const holding = async (vessel: NodeVesselResult): Promise<string[]> => {
+      const door = restDoorOf(vessel.repo as never)!;
+      const ids: string[] = [];
+      for (const id of door.ledger.documents()) {
+        const answer = await door.read(id, "bytes");
+        if (answer.refusal !== undefined) continue;
+        const doc = A.load<{ tiddlers?: Record<string, unknown> }>(answer.value as Uint8Array);
+        if (Object.keys(doc.tiddlers ?? {}).includes(TITLE)) ids.push(id);
+      }
+      return ids;
+    };
+    const first = await composeLit(at, "lararium");
+    await putRecord(at, first.vessel, TITLE, "held by the island");
+    const written = await holding(first.vessel);
+    expect(written.length, "CONTROL: an island holds the document the put landed in").toBeGreaterThan(0);
+    const opened = (vessel: NodeVesselResult) => written.filter((id) => (vessel.repo.handles as Record<string, unknown>)[id] !== undefined);
+    expect(opened(first.vessel), "the vessel's Repo opened the daemon wiki's document as the put landed").toEqual([]);
+    await first.down();
+    const { vessel } = await composeLit(at, "lararium");
+    await vessel.homeWikiSettled();
+    expect(await holding(vessel), "the next start's island reads the same document back").toEqual(written);
+    expect(opened(vessel), "the vessel's Repo opened the daemon wiki's document at the next start").toEqual([]);
   });
 
   test("K1 RED: the lit face's close frees its holds at the budget, where its hold list seated them at light", async () => {
