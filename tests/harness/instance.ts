@@ -919,7 +919,7 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
   stageGenesis(rootB);
   // B's place founds its custody at birth under the harness route, so no custody gets seeded first.
   markTestScratch(rootB);
-  const cliB  = cliFor({ LAR_ROOT: rootB, LAR_PORT: String(portB) });
+  const cliB  = cliFor({ LAR_ROOT: rootB, LAR_PORT: String(portB), LAR_GENESIS: join(rootB, "genesis") });
   let admitted: CliResult | null = null;
   let fleet: FleetJoinFiles | null = null;
   const stood: LarInstance[] = [];
