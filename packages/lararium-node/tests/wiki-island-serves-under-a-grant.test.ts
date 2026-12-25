@@ -263,6 +263,9 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     for (const title of ["lar://herm/#HermPage", "herm:lar:///#HermPage"]) {
       expect(await ask(title)).toMatchObject({ address: "herm:lar:///#HermPage", tiddler: { fields: { text: "HermPage body" } } });
     }
+    // A filter at the herm's address searches the herm, with no face and no daemon.
+    const found = await pool.placeWikiVerb(HKEY, { verb: "call", args: { verb: "get", params: { title: "lar://herm/", filter: "[search:text[HermPage body]]" } }, requestedBy: "test", grant: bare });
+    expect(found).toMatchObject({ recipe: HERM, titles: ["HermPage"], total: 1 });
     // A blank wiki names the caller's own daemon wiki, which the herm never answers as.
     expect((await refusalOf(ask("HermPage"))).reason).toBe("wiki-not-anchored");
     const put = pool.placeWikiVerb(HKEY, { verb: "call", args: { verb: "put", params: { title: "lar://herm/#Unwanted", text: "no" } }, requestedBy: "test", grant: bare });
