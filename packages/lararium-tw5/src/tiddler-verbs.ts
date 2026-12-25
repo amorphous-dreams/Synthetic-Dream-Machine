@@ -2783,7 +2783,7 @@ export const RENDERING_MESSAGES: ReadonlySet<string> = new Set(["tm-download-fil
 const ACT_REFUSES = "tm-lares-refuse";
 
 /**
- * A CARRIER BRINGS ITS OWN ACT (fork 11, the operator's trust lens): `{recipe, act, address?, params?, dry?}`. The `acts/` tiddler's
+ * A CARRIER BRINGS ITS OWN ACT (fork 11, the operator's trust lens): `{recipe, act, text?, address?, params?, dry?}`. The `acts/` tiddler's
  * action string runs LIVE on the wiki's engine under the caller's face, as a person's click would, the bound params as its
  * variables: no sandbox stands around a trusted act, and THE DOOR KEEPS ITS GUARDS, as every write door does:
  *
@@ -2824,7 +2824,8 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   type Reading = EngineWiki & { getTiddlerText(title: string, fallback?: string): string | undefined; renderTiddler(outputType: string, title: string, options?: { variables?: Record<string, unknown> }): string };
   const { view, pragmas } = await viewFor(opts, anchor, ctx.cap);
   const reading = view as Reading;
-  const held = reading.getTiddlerText(act);
+  // The words travel with the call, off the wiki that holds the card; an act the caller names alone reads here.
+  const held = optionalStringArg(args, "text") ?? reading.getTiddlerText(act);
   if (held === undefined) {
     throw new CallRefusal("act-missing", `${address} names its act ${act}, and no such tiddler stands in ${anchor.recipe} for this face`, cureCall("get", { title: `${address}#/skins` }));
   }

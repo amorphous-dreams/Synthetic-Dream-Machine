@@ -312,7 +312,7 @@ async function runCarrierAct(table: VerbTable, plan: CallPlan, ctx: VerbContext)
   if (reactor === undefined) throw unhandled(plan);
   const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
   const dry = isDryPlan(plan) && plan.mu !== undefined ? dryDepthOf(plan.mu.carry) : null;
-  return reactor({ ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), act: plan.act, address: plan.address, params, ...(dry !== null ? { dry } : {}) }, ctx);
+  return reactor({ ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), act: plan.act!.title, ...(plan.act!.text === undefined ? {} : { text: plan.act!.text }), address: plan.address, params, ...(dry !== null ? { dry } : {}) }, ctx);
 }
 
 /**

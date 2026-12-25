@@ -128,8 +128,8 @@ export interface CallPlan {
   readonly aperture?: Aperture | undefined;
   /** True where the `mu` came from a carrier's `default/` line rather than the call. */
   readonly muDefaulted?: boolean | undefined;
-  /** The action tiddler a skin line names (`acts/<title>`, landing 13): the carrier brings its own act. */
-  readonly act?: string | undefined;
+  /** The action tiddler a skin line names (`acts/<title>`, landing 13), its words as the card's own wiki holds them; no `text` where none stands. */
+  readonly act?: { readonly title: string; readonly text?: string } | undefined;
   /** The page a skin line names (`reads/<title>`), its template as the card's own wiki holds it: the wiki the call names draws it. */
   readonly page?: { readonly title: string; readonly text: string } | undefined;
 }
@@ -874,12 +874,15 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
 
 /**
  * THE ACT A CARRIER BRINGS (landing 13): the action tiddler a skin line of the carrier names (`acts/<title>`), the tw5 line's
- * first, else any line's; null where none names one. The registry's `carrier-act` runs it live on the engine.
+ * first, else any line's; null where none names one. The words come from the wiki that holds the card, and the registry's
+ * `carrier-act` runs them live on the wiki the call names, so that wiki holds no copy of the card.
  */
-export function carrierActOf(reader: CallReader, carrier: string): string | null {
+export function carrierActOf(reader: CallReader, carrier: string): { readonly title: string; readonly text?: string } | null {
   const lines = skinLines(reader.textOf, carrier).filter((r) => (r.params["acts"] ?? "").trim() !== "");
   const line = lines.find((r) => r.name === "tw5") ?? lines[0];
-  return line ? (line.params["acts"] ?? "").trim() : null;
+  if (line === undefined) return null;
+  const title = (line.params["acts"] ?? "").trim(), text = reader.textOf(title);
+  return { title, ...(text === undefined ? {} : { text }) };
 }
 
 /**
