@@ -254,13 +254,13 @@ describe("a root a person named", () => {
 
 describe("routing by bearing", () => {
   it("turns a bare three-term bearing into the address call the door resolves by its carrier", () => {
-    expect(bearingArgv(["engine.law.indexes"])).toEqual(["lar:///engine.law.indexes"]);
+    expect(bearingArgv(["engine.status.follows"])).toEqual(["lar:///engine.status.follows"]);
     expect(bearingArgv(["library.oracle.speaks", "query=x"])).toEqual(["lar:///library.oracle.speaks", "query=x"]);
     expect(bearingArgv(["face.draft-tiddler.stages", "a=b"])).toEqual(["lar:///face.draft-tiddler.stages", "a=b"]);
-    expect(recordCall(bearingArgv(["engine.law.indexes"]))).toBe(true);
+    expect(recordCall(bearingArgv(["engine.status.follows"]))).toBe(true);
   });
   it("leaves every other line as written", () => {
-    for (const argv of [["get", "title=x"], ["a.b"], ["a.b.c.d"], ["lar:///engine.law.indexes"], ["vessel", "read"], ["x.y.z=1"], ["Engine.Law.Indexes"]]) {
+    for (const argv of [["get", "title=x"], ["a.b"], ["a.b.c.d"], ["lar:///engine.status.follows"], ["vessel", "read"], ["x.y.z=1"], ["Engine.Status.Follows"]]) {
       expect(bearingArgv(argv)).toEqual(argv);
     }
   });

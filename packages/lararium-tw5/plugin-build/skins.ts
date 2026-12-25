@@ -21,7 +21,7 @@
  * THE CONTESTED LINES, RULED (the operator, 2026-11-24, the contested-lines ruling in memory/rulings; the test: grammar holds what a stranger's
  * wiki needs to read and render a meme, the house what a Lararium needs to run itself). The grammar keeps the render pair
  * (`modules/meme-project`, `modules/weave`, `filters/project`) and `filters/bag-path` (a pure function of the lar: URI, addressing
- * beside lar-path). The house takes `filters/meme-pin` (this house's law index). `modules/import-floor-upgrader` takes the
+ * beside lar-path). The house takes `filters/meme-pin` (what a pin's target answers). `modules/import-floor-upgrader` takes the
  * ruling's glance and stays grammar: it reports the fence and torn-frame faults of any carrier a stranger's wiki imports,
  * reading no vessel state.
  *

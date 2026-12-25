@@ -11,14 +11,7 @@
  * (`rite-begun`, `rite-landed`); `keep` reads the keep lei at the workspace the house config names (`keepWorkspace`), and a red
  * keep tessera in conferre's reading names its cure. A runner that answers none of them leaves the wake as it stood.
  *
- * THE LAW BEFORE THE ACT. Two more reads ride the shim beside the memory: the law index (`lawArgv`) and the pins that head it
- * (`lawPinsArgv`), both the call door's `get filter=…` over the worn face's daemon wiki, so the session reads the house's
- * law the way it reads its working memory. The filters (`@lararium/tw5`'s `daemon-law-tiddlers`) read the pin set the wiki
- * holds (`$:/config/lares/law/pins`) and the law by address, and their canon guard keeps every entry to a record a canon layer
- * answers. The block reads into every session's context, so it also prints each title only as one `lar:` address within a
- * byte cap, caps the pins it shows, and says that its entries read as data.
- *
- * WHO IS HOME. Beside the law rides the hearth roster (`rosterArgv`, the shim's `vessel roster json=true`): the worn face and who
+ * WHO IS HOME. Beside the memory rides the hearth roster (`rosterArgv`, the shim's `vessel roster json=true`): the worn face and who
  * holds it, the seats here by presence and far by last signed act, the lanes and the open vota, framed by provenance and weight
  * (`ROSTER_WEIGHT_LINE`) and capped; a vessel that answers no "up" skips it with the other memory reads.
  *
@@ -93,25 +86,6 @@ export const INDEX_FILTER = `[tag[${INDEX_TAG}]] -[lares.stage[state]]`;
 export const STATE_ENTRIES = 8;
 export const STATE_BYTES = 2048;
 export const STATE_LINE_BYTES = 320;
-/**
- * The law index (lar:///ha.ka.ba/lararium/tw5/daemon-law-tiddlers): the canon pins first, then the canon law they leave
- * out, read as calls to the canon functions (lar:///ha.ka.ba/lares/api/filters). The same strings `@lararium/tw5` exports,
- * welded by a test. No floor copy of the long forms stands here: where the vessel stands down the wake runs no filter, it
- * only names the call in its stand-down line, and the vessel's canon answers the call once it stands.
- */
-/** The herm named whole: the law rests there, and no other wiki need hold it. */
-const HERM_WHOLE = "title=lar://herm/";
-export const LAW_PINS_TITLE = "$:/config/lares/law/pins";
-export const LAW_PINS_FILTER = "[lares.law.pins[]]";
-export const LAW_INDEX_FILTER = "[lares.law[]]";
-/** The law block: at most this many pins (the rest counted), then this many law entries; byte caps on the block, a line, a title. */
-export const LAW_PIN_ENTRIES = 16;
-export const LAW_ENTRIES = 8;
-export const LAW_TITLE_BYTES = 200;
-export const LAW_BYTES = 4096;
-export const LAW_LINE_BYTES = 240;
-/** The page the law read asks: the door's entry ceiling, and room for that many entries of `role` lines. */
-const LAW_PAGE_BYTES = 16384;
 
 const CURE = "stand it with tools/lares-container.sh up";
 const viewOf = (filter) => `get(filter="${filter}", params={"fields": "title,description"}`;
@@ -140,13 +114,6 @@ export const stateArgv = () => [
   "get", `filter=${STATE_FILTER}`, "fields=title,description",
   `limit=${STATE_ENTRIES}`, `max-bytes=${INDEX_BYTES}`, "json=true",
 ];
-/** The shim's argv for one page of the law index, read in the herm: title, description and role. */
-export const lawArgv = () => [
-  "get", HERM_WHOLE, `filter=${LAW_INDEX_FILTER}`, "fields=title,description,role",
-  `limit=${INDEX_ENTRIES}`, `max-bytes=${LAW_PAGE_BYTES}`, "json=true",
-];
-/** The shim's argv for the pins that stand, titles alone. */
-export const lawPinsArgv = () => ["get", HERM_WHOLE, `filter=${LAW_PINS_FILTER}`, `limit=${INDEX_ENTRIES}`, "json=true"];
 /** The host CLI's argv for the homes line. */
 export const homesArgv = () => ["home", "read", "brief=true"];
 
@@ -306,59 +273,6 @@ export function indexLines(result) {
   return fault ? `memory index unread: ${fault}` : renderIndex(answer);
 }
 
-const LAW_VIEW = `${viewOf(LAW_INDEX_FILTER).replace('get(', 'get(title="lar://herm/", ').replace('"fields": "title,description"', '"fields": "title,description,role"')})`;
-const LAW_FURTHER = `read the rest: act(address="lar:///engine.law.indexes", args={"after": <next>}) or lares law index all=true; the filter: ${LAW_VIEW}; pin or unpin: act(address="lar:///engine.law.pins", args={"uri": <title>}) · act(address="lar:///engine.law.unpins", args={"uri": <title>}) (lares law pin|unpin <uri>)`;
-
-/** The line that frames the entries by provenance and weight: canon grounds each one, the five tools turn it, and both hands hold the frame. */
-export const LAW_WEIGHT_LINE = "these entries come from canon, the house's settled ground (🜃); read one whole (get(title=<title>, aperture=\"arc\")) and turn it through the five tools beside the live work; operator and node hold the frame together";
-/** A title prints only as one `lar:` address with no whitespace, within its byte cap. */
-const printableTitle = (title) => typeof title === "string" && /^lar:\/\/\/\S+$/.test(title) && bytes(title) <= LAW_TITLE_BYTES;
-
-/**
- * The law block: the standing pins (marked, at most `LAW_PIN_ENTRIES`, the rest counted), then the first `LAW_ENTRIES` law entries
- * the pins leave out, each with its description or role, and the calls that read the rest. `pinsAnswer` names the pins;
- * where it stands unread the block marks none and shows `LAW_ENTRIES` entries. A title that reads as no single `lar:` address,
- * or outruns its byte cap, never prints, whatever the door answered.
- */
-export function renderLaw(answer, pinsAnswer = null, cap = LAW_BYTES) {
-  const data = answer?.data ?? {};
-  const entries = (Array.isArray(data.entries) ? data.entries : []).filter((entry) => printableTitle(entry?.title));
-  const total = typeof data.total === "number" ? data.total : entries.length;
-  const pinned = new Set(Array.isArray(pinsAnswer?.data?.titles) ? pinsAnswer.data.titles : []);
-  if (total === 0 && entries.length === 0) {
-    return `Lares law (pinned first): 0 entries; no canon law answers in the herm (its pin set: ${LAW_PINS_TITLE}); the view: ${LAW_VIEW}`;
-  }
-  let pins = 0;
-  while (pins < entries.length && pinned.has(entries[pins]?.title)) pins++;
-  const shownPins = Math.min(pins, LAW_PIN_ENTRIES);
-  const lineOf = (entry, mark) => {
-    const fields = entry?.fields ?? {};
-    const one = { title: entry.title, fields: { description: String(fields.description ?? "").trim() || String(fields.role ?? "") } };
-    return `${mark} ${entryLine(one, LAW_LINE_BYTES)}`;
-  };
-  const lines = [];
-  let size = 0;
-  const push = (line) => {
-    if (size + bytes(line) + 1 > cap && lines.length > 0) return false;
-    lines.push(line);
-    size += bytes(line) + 1;
-    return true;
-  };
-  let printed = 0;
-  for (const entry of entries.slice(0, shownPins)) { if (!push(lineOf(entry, "📌"))) break; printed++; }
-  if (pins > printed) push(`📌 +${pins - printed} more pinned (lares law index, act(address="lar:///engine.law.indexes"))`);
-  let shown = printed;
-  for (const entry of entries.slice(pins, pins + LAW_ENTRIES)) { if (!push(lineOf(entry, "  "))) break; shown++; }
-  return [`Lares law (pinned first): ${pins} pinned · ${total} entries${shown < total ? ` (${shown} shown)` : ""}`, LAW_WEIGHT_LINE, ...lines, LAW_FURTHER].join("\n");
-}
-
-/** The law reads' lines: the block where the door answered a page, else `Lares law unread: <cause>` with the view. */
-export function lawLines(result, pinsResult = null) {
-  const { fault, answer } = filterAnswer(result);
-  if (fault) return `Lares law unread: ${fault}; the view: ${LAW_VIEW}`;
-  const pins = pinsResult ? filterAnswer(pinsResult).answer ?? null : null;
-  return renderLaw(answer, pins);
-}
 
 /**
  * THE HEARTH ROSTER (lar:///ha.ka.ba/lararium/mesh/hearth-roster): who is home, read through the shim's `vessel roster json=true`,
@@ -573,8 +487,8 @@ export function halvesLines(result) {
 }
 
 /**
- * The SessionStart context: the vessel's frame, the homes line, the entries in play (the state entries, handoff first), the
- * law (pinned first), then the memory index, on every wake. The reads start together. A vessel that answers anything but up stops the memory
+ * The SessionStart context: the vessel's frame, the homes line, the entries in play (the state entries, handoff first),
+ * then the memory index, on every wake. The reads start together. A vessel that answers anything but up stops the memory
  * reads, and the wake says once that it skipped them.
  */
 // `source` (startup, resume, clear, compact) changes nothing the wake reads: every wake leads with the entries in play.
@@ -584,8 +498,6 @@ export async function wake({ run, source: _source = "", keepWorkspace = null, wo
   const optional = (name, argv) => run(name, argv) ?? null;
   const attractorsRead = optional("attractors", attractorsArgv());
   const stateRead = optional("state", stateArgv());
-  const lawRead = optional("law", lawArgv());
-  const lawPinsRead = optional("lawPins", lawPinsArgv());
   const rosterRead = optional("roster", rosterArgv());
   const menuRead = optional("menu", []);
   const gitRead = optional("git", gitArgv());
@@ -594,11 +506,9 @@ export async function wake({ run, source: _source = "", keepWorkspace = null, wo
   const keepRead = keepWorkspace ? optional("keep", keepArgv(keepWorkspace)) : null;
   const seen = observation(await reads.observe.done);
   // The index read started beside the observation; a vessel that answers no "up" stops it, and nothing waits on it.
-  if (!seen.up) for (const read of [reads.index, attractorsRead, stateRead, lawRead, lawPinsRead, rosterRead, menuRead, halvesRead, keepRead, docsRead]) { try { read?.kill(); } catch { /* the read already left */ } }
+  if (!seen.up) for (const read of [reads.index, attractorsRead, stateRead, rosterRead, menuRead, halvesRead, keepRead, docsRead]) { try { read?.kill(); } catch { /* the read already left */ } }
   const attractors = attractorsRead && seen.up ? await attractorsRead.done : null;
   const state = stateRead && seen.up ? await stateRead.done : null;
-  const law = lawRead && seen.up ? await lawRead.done : null;
-  const lawPins = lawPinsRead && seen.up ? await lawPinsRead.done : null;
   const roster = rosterRead && seen.up ? await rosterRead.done : null;
   const menu = menuRead && seen.up ? await menuRead.done : null;
   const index = seen.up ? await reads.index.done : null;
@@ -640,7 +550,6 @@ export async function wake({ run, source: _source = "", keepWorkspace = null, wo
     else lines.push(titles.length ? `Attractor stores: ${titles.join(" · ")}` : "Attractor stores: no attractor stores");
   }
   if (state !== null) lines.push(stateLines(state));
-  if (law !== null) lines.push(lawLines(law, lawPins));
   if (roster !== null) lines.push(rosterLines(roster));
   lines.push(seen.up ? indexLines(index) : seen.owed ? `memory index owed: the hearth gave no answer to read (the line above names the read to take)` : "memory index skipped: no vessel answers (the line above names the cause)");
   if (docs !== null) lines.push(docsLines(docs));
