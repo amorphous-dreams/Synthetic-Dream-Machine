@@ -211,6 +211,17 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     expect(html().split("lar-missing-offer").length - 1).toBe(1);
     // The offer asked the herm's live store and left nothing behind in the face.
     expect(temp()).toEqual(before);
+    // A page some bag's arriving tiddler lists has not arrived yet: the offer says so, and nothing offers to create it.
+    expect(html()).not.toContain("This page has not arrived yet.");
+    expect(html()).toContain("to create");
+    const arriving = "$:/temp/lares/arriving/lar:///ha.ka.ba/bags/herm";
+    tw.wiki.addTiddler(new tw.Tiddler({ title: arriving, bag: "lar:///ha.ka.ba/bags/herm", list: "[[Room 5]]" }));
+    await show("Room 5");
+    expect(html()).toContain("This page has not arrived yet.");
+    expect(html()).not.toContain("to create");
+    tw.wiki.deleteTiddler(arriving);
+    await show("Room 5");
+    expect(html()).not.toContain("This page has not arrived yet.");
     await click("lar://herm/#Room%205");
     expect(story()).toContain("lar://herm/#Room%205");
     // The herm lets the title go: the next paint offers nothing.

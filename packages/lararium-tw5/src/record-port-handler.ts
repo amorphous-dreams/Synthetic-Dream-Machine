@@ -2,7 +2,7 @@
 import { wikiHoldsHand, wikiLandsWhole } from "./island-recipe.js";
 import {
   readPortVesselMsg, mkPortAnswer, mkPortChanges, mkPortPresence, mkPortReset,
-  mkPortBoot, mkPortSnapshot, mkPortWritten, isPortFields, PORT_BOOT_CHUNK_BYTES,
+  mkPortBoot, mkPortSnapshot, mkPortWritten, isPortFields, PORT_BOOT_CHUNK_BYTES, PORT_ARRIVING_PREFIX,
   type PortMsg_Open, type PortMsg_Ask, type PortMsg_Write, type PortResetReason, type PortWireRecord,
 } from "@lararium/mesh/record-port";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -10,6 +10,7 @@ import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-cano
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
+import { stringifyList } from "@lararium/mesh/field-form";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import type { ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { IslandCap } from "./island-caps.js";
@@ -71,6 +72,8 @@ interface OpenPort {
   readonly faceId: string | undefined;
   /** Asks started and not yet answered; admission bounds the count. */
   asksInFlight: number;
+  /** Per bag, the pages this port could not carry whole: they stay out, and the bag's arriving tiddler names them. */
+  readonly lacking: Map<string, { readonly titles: Set<string>; version?: string }>;
 }
 
 export type RecordPortCap = IslandCap & { transportGone(portId: string): void };
@@ -99,17 +102,54 @@ function visible(title: string, port: OpenPort): boolean {
   return !localFilter(title) && !(port.open.localFilter ?? []).some(prefix => title.startsWith(prefix));
 }
 
-/** Whether one record outweighs a batch by itself. A character takes six bytes at most on the wire, so only a long record gets weighed. */
-const pastBatch = (record: { readonly title: string; readonly fields: Readonly<Record<string, unknown>> }, max: number): boolean =>
-  Object.values(record.fields).reduce((sum: number, value) => sum + String(value).length, record.title.length) * 6 > max - 4096
-  && portBytes({ title: record.title, fields: record.fields }) > max - 4096;
-
-/** A record at a port's width, or skinny where its fields as they stand would cost the message its reader (`heavy` may say so sooner). */
-function carried({ title, fields, bag, deleted }: PortEntry, shape: PortShape, heavy: (record: PortEntry) => boolean = () => false): PortWireRecord {
+/**
+ * A record at a port's width, whole, or null where no message can carry it (a field past the house's one size wall, or a record past
+ * one message). A PAGE HOLDS NO TIDDLER WITHOUT ITS WORDS (lar:///ha.ka.ba/course/canon-arrives-whole): such a record stays out.
+ */
+function carried({ title, fields, bag, deleted }: PortEntry, shape: PortShape): PortWireRecord | null {
   if (deleted) return { title, fields: {}, deleted };
-  const cut = projectRecord({ title, fields }, shape), whole = { title, fields: cut.fields as Record<string, string> };
-  const value = heavy(whole) || !isPortFields(whole.fields) ? projectRecord({ title, fields }, { ...shape, width: "skinny" }) : cut;
-  return { title, fields: value.fields as Record<string, string>, ...(value.omitted.length ? { omitted: [...value.omitted] } : {}), ...(bag === undefined ? {} : { bag }) };
+  const cut = projectRecord({ title, fields }, shape).fields;
+  if (!isPortFields(cut)) return null;
+  // A character takes six bytes at most on the wire, so only a long record gets weighed.
+  const most = Object.values(cut).reduce((sum: number, value) => sum + value.length, title.length) * 6;
+  if (most > PORT_MESSAGE_BYTES - 4096 && portBytes({ title, fields: cut }) > PORT_MESSAGE_BYTES - 4096) return null;
+  return { title, fields: cut, ...(bag === undefined ? {} : { bag }) };
+}
+/** The bag's own name for a record the port left out, where the record names no layer. */
+const NO_BAG = "?";
+/**
+ * ONE TIDDLER A BAG SAYS "NOT HERE YET": `bag` names it, `list` the pages that lack, `offers` the wiki whose island holds them,
+ * `version` the heads the bag stood at where the island read them. An empty roll retires the tiddler.
+ */
+function arrivingRecord(bag: string, roll: { readonly titles: ReadonlySet<string>; readonly version?: string }, offers: string): PortWireRecord {
+  const title = `${PORT_ARRIVING_PREFIX}${bag}`;
+  if (!roll.titles.size) return { title, fields: {}, deleted: true };
+  return { title, fields: { bag, offers, list: stringifyList([...roll.titles].sort()), ...(roll.version === undefined ? {} : { version: roll.version }),
+    text: `${roll.titles.size === 1 ? "One page" : `${roll.titles.size} pages`} of ${bag} have not arrived on this page yet.` } };
+}
+/**
+ * The entries a port may carry, each whole, and the arriving tiddler of every bag whose roll of lacking pages moved. A page that
+ * lacks takes a leave here, so no older copy of it stands on the page as though it held the island's words.
+ */
+function carry(port: OpenPort, entries: readonly (PortEntry & { readonly version?: string })[]): PortWireRecord[] {
+  const out: PortWireRecord[] = [], moved = new Set<string>();
+  for (const entry of entries) {
+    const record = carried(entry, port.shape);
+    for (const [bag, roll] of port.lacking) if (roll.titles.delete(entry.title)) moved.add(bag);
+    if (record) { out.push(record); continue; }
+    const bag = entry.bag ?? NO_BAG, roll = port.lacking.get(bag) ?? { titles: new Set<string>() };
+    port.lacking.set(bag, roll);
+    roll.titles.add(entry.title);
+    if (entry.version !== undefined) roll.version = entry.version;
+    moved.add(bag);
+    out.push({ title: entry.title, fields: {}, deleted: true });
+  }
+  for (const bag of moved) {
+    const roll = port.lacking.get(bag)!;
+    out.push(arrivingRecord(bag, roll, port.open.wikiUri));
+    if (!roll.titles.size) port.lacking.delete(bag);
+  }
+  return out;
 }
 
 /** The word a fault speaks for itself, where it carries one. */
@@ -206,7 +246,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   const postEntries = (ctx: IslandContext, port: OpenPort, entries: readonly PortEntry[]): void => {
     if (!faceHolds(ctx, port)) return;
     if (port.opening) { for (const entry of entries) port.opening.set(entry.title, entry); return; }
-    for (const batch of portBatches(entries.filter(entry => visible(entry.title, port)).map(entry => carried(entry, port.shape)), PORT_MESSAGE_BYTES))
+    for (const batch of portBatches(carry(port, entries.filter(entry => visible(entry.title, port))), PORT_MESSAGE_BYTES))
       ctx.post(mkPortChanges({ portId: port.open.portId, entries: batch }));
   };
   const flush = (ctx: IslandContext): void => {
@@ -254,14 +294,15 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       if (msg.boot && !(await postBoot(msg, ctx, port))) return;
       const entries = await ctx.composite.entries();
       if (!faceHolds(ctx, port) || ports.get(msg.portId) !== port) return;
-      const records = entries.filter(entry => visible(entry.title, port)).map(entry => {
+      port.lacking.clear();
+      // EVERY RECORD CROSSES WHOLE: one heavier than the port's batch rides a chunk of its own, and one no message can carry stays out,
+      // named in its bag's arriving tiddler, so one large picture never keeps a wiki shut and no tiddler stands without its words.
+      const records = carry(port, entries.filter(entry => visible(entry.title, port)).map(entry => {
         // A draft that stood before this island woke carries its own base.
         const of = entry.record.tiddler["draft.of"], base = of && !draftsOpen.has(entry.title) ? readDraftBase(entry.record.tiddler as Record<string, unknown>) : undefined;
         if (base) draftsOpen.set(entry.title, { of: String(of), base });
-        // A RECORD PAST THE PORT'S OWN BATCH CROSSES SKINNY, its heavy fields named as omitted: the page loads them as it opens the
-        // tiddler, and one large picture never keeps a wiki shut.
-        return carried({ title: entry.title, fields: fieldsOf(entry.record), bag: entry.bagId }, port.shape, record => pastBatch(record, msg.maxBatchBytes));
-      });
+        return { title: entry.title, fields: fieldsOf(entry.record), bag: entry.bagId, ...(entry.heads?.length ? { version: `heads:${entry.heads.join(",")}` } : {}) };
+      })).filter(record => !record.deleted);
       const batches = portBatches(records, msg.maxBatchBytes);
       if (!batches.length) batches.push([]);
       batches.forEach((batch, i) => ctx.post(mkPortSnapshot({ portId: msg.portId, i: i + 1, n: batches.length, records: batch })));
@@ -338,13 +379,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       // layer, never in the working layer its page will be saved to. A delete lands in the layer its record rests in (`deleteBagOf`).
       const working = ctx.composite.defaultWritableBagId();
       const layers = new Map<string | null, PortMsg_Write["records"]>(), origins = new Map<string | null, Pick<ChangeOrigin, "face" | "fence">>();
-      for (let record of stands()) {
+      for (const record of stands()) {
         try {
-          // A FIELD THE PAGE NEVER HELD STAYS AS IT RESTS: a page edits a long tiddler's tags before its body arrived, and the body stands.
-          if (record.unseen?.length && !record.tombstone) {
-            const resting = (await standing(ctx, record.title)).fields;
-            record = { ...record, fields: { ...Object.fromEntries(record.unseen.filter(key => Object.hasOwn(resting, key)).map(key => [key, resting[key]!])), ...record.fields } };
-          }
           const bag = record.bag ?? (record.mode === "reveal" ? record.from : undefined) ?? (!ctx.saveBagOf ? working : record.tombstone && ctx.deleteBagOf ? ctx.deleteBagOf(record.title)
             : ctx.saveBagOf(record.title, record.tombstone ? undefined : { ...record.fields, title: record.title }));
           if (record.mode === "reveal" && !(await retractable(record, bag, ctx))) continue;
@@ -394,7 +430,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     flush(ctx);
     const answer = [];
     for (const title of titles) {
-      const reason = refused.get(title), now = carried(await standing(ctx, title), { width: "full" });
+      // A title the port cannot carry whole answers as gone from this page; its bag's arriving tiddler names it with the changes.
+      const reason = refused.get(title), now = carried(await standing(ctx, title), { width: "full" }) ?? { title, fields: {}, deleted: true as const };
       answer.push(reason === undefined ? now : { ...now, refused: reason });
     }
     if (faceHolds(ctx, port)) for (const records of portBatches(answer, PORT_MESSAGE_BYTES)) ctx.post(mkPortWritten({ portId: msg.portId, records }));
@@ -627,7 +664,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
           ...(msg.localFilter ? { localFilter: msg.localFilter } : {}),
           ...(msg.fields ? { fields: msg.fields } : {}) };
         const port: OpenPort = { open: msg, boundActor: lentActor ?? msg.portId, presenceActor: lentActor ?? msg.actor, shape, closed: false, opening: new Map(),
-          rendered: undefined, faceId: openFace, asksInFlight: 0 };
+          rendered: undefined, faceId: openFace, asksInFlight: 0, lacking: new Map() };
         ports.set(msg.portId, port);
         void open(msg, ctx, port);
         return true;

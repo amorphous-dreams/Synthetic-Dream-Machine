@@ -17,7 +17,7 @@
 import { standRefusedWords } from "./refused-words.js";
 import { TW5Engine } from "./tw5-vm.js";
 import { MIRROR_TOKEN } from "./glass-token.js";
-import { makeGlassPortAdaptor, shownFields } from "./glass-port-adaptor.js";
+import { makeGlassPortAdaptor } from "./glass-port-adaptor.js";
 import type { GlassPortOptions } from "./glass-port-adaptor.js";
 import type { GlassBootInputs } from "./glass-handoff.js";
 import type { PortWireRecord } from "@lararium/mesh/record-port";
@@ -63,7 +63,7 @@ export async function standStockPage(options: StockPageOptions) {
     const census = censusPreloads(options.inputs.preloadedTiddlers);
     const wikiCensus = censusRecords(options.opened.records, bootSetTitles(census.accepted), options.port.localFilter, bootSetModuleTitles(census.accepted));
     // THE NALU FORM, as the island's wave zero hands its seed to its own boot: census -> form -> preloads.
-    const wikiPreloads: Record<string, unknown>[] = wikiCensus.preloaded.map(record => naluFieldsOf({ title: record.title, record: { tiddler: shownFields(record.fields, record.omitted, record.title) } }));
+    const wikiPreloads: Record<string, unknown>[] = wikiCensus.preloaded.map(record => naluFieldsOf({ title: record.title, record: { tiddler: record.fields } }));
     // EVERY STOCK STARTUP RUNS: the page boot env disables none (`makePageBootEnv`), and the page takes the core's own `render`.
     // The house's boot set still carries an empty stand-in over that module (`lararium-boot-shadows`, written for a camera that
     // mounted the root widget itself); a worker island never runs a browser startup, so the stand-in serves no engine, and the

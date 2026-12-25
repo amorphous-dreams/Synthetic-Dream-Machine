@@ -60,11 +60,15 @@ export type PortGoneReason = "island-remounted" | "island-cooled" | "island-relo
 /** A port ended: to the island, its holder left; to the holder, the island left, and `reason` names why. */
 export interface PortMsg_Gone { type: typeof PORT_GONE; portId: string; reason?: PortGoneReason }
 
-/** A record as the port carries it: fields at the width, the fields left unprojected named in `omitted`. */
+/**
+ * THE TITLE THAT NAMES A BAG NOT HERE YET (lar:///ha.ka.ba/course/canon-arrives-whole): one device-local tiddler a bag, titled by the
+ * bag's address, its `list` naming the pages that lack. The island speaks it over the port and a page lands it, never sends it.
+ */
+export const PORT_ARRIVING_PREFIX = "$:/temp/lares/arriving/";
+/** A record as the port carries it: every field at the port's width, whole. A record the wire cannot carry whole stays out, named. */
 export interface PortWireRecord {
   title: string;
   fields: Record<string, string>;
-  omitted?: string[];
   deleted?: true;
   /** The layer this copy rests in: a page that deletes it names the layer back (`PortWriteRecord.from`). */
   bag?: string;
@@ -104,13 +108,13 @@ export interface PortMsg_Open {
  * the same write stands back (`save-refused`), so a rename loses no words.
  */
 export type PortLeaveMode = DeleteMode;
-export type PortWriteRecord = { title: string; fields: Record<string, string>; bag?: string; unseen?: string[] }
+export type PortWriteRecord = { title: string; fields: Record<string, string>; bag?: string }
   & ({ tombstone: true; mode: PortLeaveMode; from?: string } | { tombstone?: never; mode?: never; from?: never });
 
 export interface PortMsg_Write {
   type: typeof PORT_WRITE;
   portId: string;
-  /** `unseen` names fields the port left out and the page never fetched: the write says nothing of them, so the island keeps its own. */
+  /** Each record speaks its tiddler whole: a page holds every field of every record it shows. */
   records: PortWriteRecord[];
 }
 
@@ -253,7 +257,7 @@ export function isPortKind(type: string): boolean {
 
 const wireRecord = (r: unknown): boolean =>
   isRecord(r) && isName(r["title"]) && isPortFields(r["fields"])
-  && (r["omitted"] === undefined || isNames(r["omitted"])) && (r["deleted"] === undefined || r["deleted"] === true)
+  && (r["deleted"] === undefined || r["deleted"] === true)
   && (r["bag"] === undefined || isName(r["bag"]));
 
 /** Read a vessel-to-island port message whole, or null. */
@@ -280,7 +284,7 @@ export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
       if (!Array.isArray(v["records"]) || v["records"].length < 1 || v["records"].length > 4096) return null;
       if (!v["records"].every((r) => isRecord(r) && isName(r["title"]) && isPortFields(r["fields"])
         && (r["tombstone"] === undefined ? r["mode"] === undefined : r["tombstone"] === true && (r["mode"] === "reveal" || r["mode"] === "kapae"))
-        && (r["from"] === undefined || (r["mode"] === "reveal" && isName(r["from"]))) && (r["unseen"] === undefined || isNames(r["unseen"])) && (r["bag"] === undefined || isName(r["bag"])))) return null;
+        && (r["from"] === undefined || (r["mode"] === "reveal" && isName(r["from"]))) && (r["bag"] === undefined || isName(r["bag"])))) return null;
       return v as unknown as PortMsg_Write;
     case PORT_ASK:
       if (!isName(v["askId"]) || typeof v["kind"] !== "string" || !ASKS.has(v["kind"])) return null;

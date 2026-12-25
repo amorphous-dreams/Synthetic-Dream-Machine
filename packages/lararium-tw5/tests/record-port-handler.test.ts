@@ -558,15 +558,29 @@ describe("record port handler", () => {
     await r.close();
   });
 
-  test("a record heavier than the port's batch crosses with its text named as omitted, loads whole on ask, and its neighbours cross full", async () => {
+  test("a record heavier than the port's batch crosses whole in a chunk of its own, and its neighbours cross beside it", async () => {
     const r = await rig();
     const picture = "x".repeat(9000);
     for (const [title, text] of [["Picture", picture], ["Page", "words"]]) await r.store.put({ tiddler: { title, text, type: "image/png" } } as never, { kind: "canon-hydrate", receipt: "t" });
     await r.send(openMsg());
+    const parts = ofType(r.messages, "port:snapshot");
+    expect(parts.map(part => part.records.map(({ title, fields }) => [title, fields.text]))).toEqual([[["Page", "words"]], [["Picture", picture]]]);
+    expect(parts.flatMap(part => part.records).some(record => "omitted" in record)).toBe(false);
+  });
+  test("port-whole-or-named: a record no message can carry stays out, and its bag's arriving tiddler names it; it leaves the roll once it can cross; CONTROL: its neighbour crosses whole", async () => {
+    const r = await rig();
+    const wall = "x".repeat(1024 * 1024 + 1);
+    await r.store.put({ tiddler: { title: "Book", text: wall } } as never, { kind: "canon-hydrate", receipt: "t" });
+    await r.store.put({ tiddler: { title: "Page", text: "words" } } as never, { kind: "canon-hydrate", receipt: "t" });
+    await r.send(openMsg());
     const records = ofType(r.messages, "port:snapshot").flatMap(part => part.records);
-    expect(records.map(({ title, fields, omitted }) => [title, fields.text, omitted ?? []]).sort()).toEqual([["Page", "words", []], ["Picture", undefined, ["text", "title"]]]);
-    await sendAwait(r, askMsg("load", { titles: ["Picture"], fields: ["text"] }));
-    expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ status: "answered", result: [{ title: "Picture", fields: { text: picture } }] });
+    expect(records.map(record => record.title).sort()).toEqual(["$:/temp/lares/arriving/working", "Page"]);
+    expect(records.find(record => record.title.startsWith("$:/temp/"))?.fields).toMatchObject({ bag: "working", list: "Book", offers: "wiki" });
+    expect(records.every(record => record.title === "Page" ? record.fields.text === "words" : true)).toBe(true);
+    await r.composite.put({ tiddler: { title: "Book", text: "short now" } }, origin); await settle();
+    const changes = ofType(r.messages, "port:changes").flatMap(part => part.entries);
+    expect(changes).toEqual([{ title: "Book", fields: { text: "short now" }, bag: "working" }, { title: "$:/temp/lares/arriving/working", fields: {}, deleted: true }]);
+    await r.close();
   });
   test("port-rejected-opening-read-resets: failed entries resets; CONTROL: fresh read snapshots", async () => {
     const r = await rig();
@@ -655,14 +669,14 @@ describe("record port handler", () => {
     await r.close();
   });
 
-  test("port-skinny-then-load: omitted text returns on load", async () => {
+  test("port-narrow-then-load: a narrower width carries its own fields alone, and a load answers the text", async () => {
     const r = await rig();
     await r.composite.put({ tiddler: { title: "Ordinary", text: "body", tags: "one" } }, origin);
     await r.send(openMsg("p", { width: "skinny" }));
     const record = ofType(r.messages, "port:snapshot")[0]?.records[0];
     expect(record?.fields.tags).toBe("one");
     expect(record?.fields).not.toHaveProperty("text");
-    expect(record?.omitted).toContain("text");
+    expect(record).not.toHaveProperty("omitted");
     await r.send(askMsg("load", { titles: ["Ordinary"], fields: ["text"] }));
     expect(ofType(r.messages, "port:answer").at(-1)?.result).toEqual([expect.objectContaining({
       title: "Ordinary", fields: { text: "body" },

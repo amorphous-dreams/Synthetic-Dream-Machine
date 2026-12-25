@@ -13,7 +13,7 @@ type Rig = Awaited<ReturnType<typeof realPort>>;
 const opened: Rig[] = [];
 afterEach(async () => { for (const rig of opened.splice(0)) await rig.close(); });
 
-async function glass(width: "full" | "skinny" = "full", seed?: { title: string; text: string }, options: RecordPortOptions = {}) {
+async function glass(width: "full" = "full", seed?: { title: string; text: string }, options: RecordPortOptions = {}) {
   const island = await bootTestWiki();
   const wiki = await bootTestWiki();
   const rig = await realPort(options, island);
@@ -72,31 +72,6 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     expect(read.fields.tags).toEqual(["plain", "two words"]);
   });
 
-  it("a tag edited before the body arrives never takes the body, and a draft opened early fills when it comes", async () => {
-    const g = await glass("skinny", { title: "Page", text: "base" });
-    expect(g.wiki.wiki.getTiddler("Page")?.fields.text).toBeUndefined();
-    g.wiki.setTiddler({ title: "Page", tags: "kept" });
-    await g.settle();
-    expect((await g.rig.composite.get("Page"))?.tiddler).toMatchObject({ text: "base", tags: "kept" });
-    // A draft opened before the body came fills once it does, and no mark of the page's own reaches the island.
-    const other = await glass("skinny", { title: "Page", text: "base" });
-    other.wiki.wiki.addTiddler(new other.wiki.$tw.Tiddler({ ...other.wiki.wiki.getTiddler("Page")!.fields, title: "Draft of 'Page'", "draft.of": "Page", "draft.title": "Page" }));
-    other.wiki.wiki.getTiddlerText("Draft of 'Page'");
-    // Until then TiddlyWiki's own editor choice picks a note over the box, so nobody types over words they cannot see.
-    for (const name of ["editor-waits", "editor-waits-filter"]) {
-      const [head, ...rest] = readFileSync(new URL(`../tiddlers-lararium/${name}.tid`, import.meta.url), "utf8").split("\n\n");
-      other.wiki.wiki.addTiddler(new other.wiki.$tw.Tiddler({ ...other.wiki.$tw.utils.parseFields(head!), text: rest.join("\n\n").trim() }));
-    }
-    const editor = (): string => other.wiki.wiki.renderText("text/html", "text/vnd.tiddlywiki", "<$transclude $tiddler='$:/core/ui/EditTemplate/body'/>", { variables: { currentTiddler: "Draft of 'Page'" } });
-    expect(editor()).toContain("has not arrived yet");
-    expect(editor()).not.toContain("<textarea");
-    await other.settle();
-    expect(other.wiki.wiki.getTiddler("Draft of 'Page'")?.fields.text).toBe("base");
-    expect(editor()).not.toContain("has not arrived yet");
-    expect(editor()).toContain("<textarea");
-    expect((await other.rig.composite.get("Draft of 'Page'"))?.tiddler).not.toHaveProperty("_is_skinny");
-  });
-
   it("a page saved from a draft loses no words another hand saved meanwhile: both saves surface; CONTROL: with none, the save stands as typed", async () => {
     const { Repo } = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo");
     for (const theirs of ["Kalo by the wall.\nTaro soup on Friday.\nBring rope.", undefined]) {
@@ -144,21 +119,6 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     await g.settle();
     expect(lands).toBe(1);
     expect(g.wiki.wiki.getTiddler("Page")?.fields.text).toBe("peer");
-  });
-
-  it("glass-skinny-body-loads-on-open; CONTROL full width needs no ask", async () => {
-    const skinny = await glass("skinny", { title: "Page", text: "body" });
-    expect(skinny.wiki.wiki.getTiddler("Page")?.fields.text).toBeUndefined();
-    expect(skinny.adaptor.omittedFields("Page")).toContain("text");
-    const loading = skinny.adaptor.openBody("Page");
-    await skinny.settle();
-    await expect(loading).resolves.toBe("body");
-    expect(skinny.wiki.wiki.getTiddler("Page")?.fields.text).toBe("body");
-    expect(skinny.sent.filter(msg => msg.type === "port:ask")).toHaveLength(1);
-    const full = await glass("full", { title: "Page", text: "body" });
-    expect(full.wiki.wiki.getTiddler("Page")?.fields.text).toBe("body");
-    await expect(full.adaptor.openBody("Page")).resolves.toBe("body");
-    expect(full.sent.filter(msg => msg.type === "port:ask")).toHaveLength(0);
   });
 
   it("glass-peer-edit-presence-reads-aloud; CONTROL tier-local titles stay quiet", async () => {
