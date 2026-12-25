@@ -11,7 +11,7 @@
  * an accept still decides its recipe; a seed naming the record's own floor, or none, moves nothing.
  */
 import { describe, expect, test } from "vitest";
-import { cutFloor, floorCutMembers, GENESIS_FLOOR_TIDDLER, resolveFloorIndexed } from "@lararium/mesh/floor-manifest";
+import { cutFloor, floorCutMembers, GENESIS_FLOOR_TIDDLER, resolveFloor } from "@lararium/mesh/floor-manifest";
 import { browserCidShore } from "../src/browser-cid-shore.js";
 import { browserSeedFollow, seedFloorCidOf } from "../src/browser-seed-follow.js";
 
@@ -52,8 +52,8 @@ function returnVisit() {
 describe("a return visit survives a raise", () => {
   test("CONTROL: the founding record's floor refuses on the one body the store lacks, as the fault was seen", async () => {
     const v = returnVisit();
-    const mounted = await resolveFloorIndexed(v.yesterday.cid, v.shore);
-    expect(mounted).toMatchObject({ refusal: "floor-envelope-pending", reason: expect.stringContaining(`envelope ${v.yesterday.welcome} (${WELCOME}) rests in no CAS this shore reaches`) });
+    const mounted = await resolveFloor(v.yesterday.cid, v.shore);
+    expect(mounted).toMatchObject({ refusal: "floor-envelope-pending", reason: expect.stringContaining(`1 of 2 envelopes rest in no CAS this shore reaches; the first: ${v.yesterday.welcome} (${WELCOME})`) });
     expect(v.refused).toEqual([v.yesterday.welcome]);
   });
 
@@ -64,9 +64,9 @@ describe("a return visit survives a raise", () => {
     // The vessel's mount read for a recipe no accept decides: the followed floor, else the founding record's.
     const mount = follow.over(null) ?? v.yesterday.cid;
     expect(mount).toBe(v.today.cid);
-    const mounted = await resolveFloorIndexed(mount, v.shore);
+    const mounted = await resolveFloor(mount, v.shore);
     expect(mounted).not.toHaveProperty("refusal");
-    expect((await (mounted as Exclude<typeof mounted, { refusal: unknown }>).bags["lararium"]!.open(WELCOME))?.tiddler.text).toBe("today");
+    expect((mounted as Exclude<typeof mounted, { refusal: unknown }>).bags["lararium"]!.read(WELCOME)?.tiddler["text"]).toBe("today");
     expect(v.refused).toEqual([]);
   });
 
