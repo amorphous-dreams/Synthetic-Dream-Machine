@@ -729,8 +729,10 @@ export class VerbDispatcher {
     // content ask) names no presenter that can wear a face here, so the fence reads it as naming none.
     // The asker the island booked with this act rides too: a hand-only verb admits a hand the door read (`cli`) or a keeper pass proved (`tab`).
     const asker = given === undefined ? this.opts.askerOf?.(invocation) : undefined;
-    await this.opts.registry.settled(invocation.action, { daemon: this.opts.daemon, invocation, ...(local ? { presenter } : {}), local });
-    this.opts.registry.admitRouted(invocation.action, { daemon: this.opts.daemon, invocation, ...(local ? { presenter } : {}), local, surface: given !== undefined || this.opts.surfaceOf?.(invocation) === true, ...(asker ? { asker } : {}), cap: makeCapVerify(this.opts.verifier, presenter, local) }, routedAddressesWiki(invocation) || !local);
+    const routed: VerbContext = { daemon: this.opts.daemon, invocation, ...(local ? { presenter } : {}), local, surface: given !== undefined || this.opts.surfaceOf?.(invocation) === true, ...(asker ? { asker } : {}), cap: makeCapVerify(this.opts.verifier, presenter, local) };
+    const fenced = routedAddressesWiki(invocation) || !local;
+    if (fenced) await this.opts.registry.settled(invocation.action, routed);
+    this.opts.registry.admitRouted(invocation.action, routed, fenced);
     // A face entry (`given`) rides a session the door cleared; a placed ask carries the asker the island booked with it.
     if (given === undefined) refuseSeatCanonRouted(invocation, asker);
     // Verify-then-delegate: the keyholder worker gates the cap BEFORE
