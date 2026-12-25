@@ -132,6 +132,7 @@ export { makeWikiBehavior } from "./wiki-behavior.js";
 export { hasPortLease } from "./record-port-lease.js";
 export type { WikiBehaviorOptions } from "./wiki-behavior.js";
 export { startEngineWatch, ENGINE_WAITING_ALERT_TITLE } from "./engine-watch.js";
+export { startPluginWatch, PLUGIN_WAITING_ALERT_PREFIX, PLUGIN_LEFT_ALERT_PREFIX } from "./plugin-watch.js";
 export { startRecipeWatch } from "./recipe-watch.js";
 export type { ActionHandlerOptions } from "./action-handler.js";
 
