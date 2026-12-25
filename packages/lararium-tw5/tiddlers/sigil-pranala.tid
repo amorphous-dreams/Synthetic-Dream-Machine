@@ -14,8 +14,8 @@ type: text/vnd.tiddlywiki
      Parsed directly in lar-sigil.ts findNextMatch before compound dispatch fires. -->
 
 \widget ~pranala(from:"" to:"" slot:"" family:"" role:"" body:"" template:"")
-<$set name="_pranala-from" filter="[<from>regexp[^#]]" value={{{ [<currentTiddler>lar-uri:bare[]addsuffix<from>] }}} emptyValue=<<from>>>
-<$set name="_pranala-to" filter="[<to>regexp[^#]]" value={{{ [<currentTiddler>lar-uri:bare[]addsuffix<to>] }}} emptyValue=<<to>>>
+<$set name="_pranala-from" filter="[<from>regexp[^#]]" value={{{ [<currentTiddler>lar.uri:bare[]addsuffix<from>] }}} emptyValue=<<from>>>
+<$set name="_pranala-to" filter="[<to>regexp[^#]]" value={{{ [<currentTiddler>lar.uri:bare[]addsuffix<to>] }}} emptyValue=<<to>>>
 <$let pranala-from=<<_pranala-from>> pranala-to=<<_pranala-to>> pranala-slot=<<slot>> pranala-body=<<body>> pranala-family=<<family>> pranala-role=<<role>>
       _pranala-template={{{ [<template>!match[]] ~[all[shadows+tiddlers]tag[lar:///ha.ka.ba/tags/pranala-template]!is[draft]!has[draft.of]] :map:flat[subfilter{!!text}] +[first[]else[lar:///ha.ka.ba/lararium/templates/pranala/html]] }}}>
 <$transclude $tiddler=<<_pranala-template>>/>
