@@ -8,7 +8,7 @@
  */
 import { canonText, floorEnvelopeCid, floorPlainForm } from "./floor-envelope.js";
 import { floorEntryOf } from "./floor-manifest.js";
-import { FLOOR_CID_FIELD, withoutFloorMarkers, type FloorBag } from "./floor-bag.js";
+import type { FloorBag } from "./floor-bag.js";
 import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore, LarWriteOptions } from "./tiddler-store.js";
 import { headsEqual } from "./wiki-recipe.js";
 import { STAMP_FIELDS } from "./field-form.js";
@@ -52,32 +52,19 @@ export function floorBaseOf(record: LarTiddlerRecord | null | undefined): FloorB
 
 /**
  * THE ONE DECISION every live canon write passes: `floorCid` names the envelope CID the floor's index holds under the same title
- * (null where the floor carries none), so no envelope opens to decide. The record's VM-only floor markers leave first
- * (`withoutFloorMarkers`). Equal whole to the floor now -> clear (G7). Otherwise the base: an entry already standing (`prior`)
+ * (null where the floor carries none), so no envelope opens to decide. Equal whole to the floor now -> clear (G7). Otherwise the base: an entry already standing (`prior`)
  * keeps the base it captured, so a later floor never becomes its base merely by an edit (G6; adoption's merge rebases); a fresh
  * entry captures the floor's CID, or absence where the floor carries none. Pure.
  */
 export function floorOverlayWrite(record: LarTiddlerRecord, floorCid: string | null, prior?: { readonly base: FloorBase }): FloorOverlayWrite {
   const title = record.tiddler.title;
-  const tiddler = withoutFloorMarkers(record.tiddler as Record<string, unknown>) as LarTiddlerRecord["tiddler"];
+  const tiddler = record.tiddler;
   const { [FLOOR_BASE_META]: _stale, ...rest } = (record.meta ?? {}) as Record<string, unknown>;
   void _stale;
   if (floorAdopts({ tiddler, ...(record.meta ? { meta: record.meta } : {}) }, floorCid)) return { act: "clear", title };
   const base: FloorBase = prior ? prior.base : (floorCid ?? undefined);
   if (base === undefined) return { act: "put", record: Object.keys(rest).length > 0 || record.meta ? { tiddler, meta: rest } : { tiddler } };
   return { act: "put", record: { tiddler, meta: { ...rest, [FLOOR_BASE_META]: base } } };
-}
-
-/**
- * A write the VM made over a skinny floor header (`$floor-cid`, no text): its body still rests in the envelope, so the floor
- * record's text joins it before the decision, and the write never lands a canon record stripped of its body.
- */
-async function withFloorBody(record: LarTiddlerRecord, bag: FloorBag | null): Promise<LarTiddlerRecord> {
-  const fields = record.tiddler as Record<string, unknown>;
-  if (!bag || fields[FLOOR_CID_FIELD] === undefined || fields["text"] !== undefined) return record;
-  const whole = await bag.open(record.tiddler.title);
-  const text = whole?.tiddler.text;
-  return typeof text === "string" ? { ...record, tiddler: { ...record.tiddler, text } } : record;
 }
 
 /**
@@ -92,7 +79,7 @@ export function floorOverlayStore<S extends LarTiddlerStore>(store: S, bagFor: (
     // The entry standing now keeps its captured base; a tombstone or no entry captures afresh.
     const standing = await store.get(title);
     const prior = standing && standing.meta?.deleted !== true ? { base: floorBaseOf(standing) } : undefined;
-    return floorOverlayWrite(await withFloorBody(record, bag), bag?.cidOf(title) ?? null, prior);
+    return floorOverlayWrite(record, bag?.cidOf(title) ?? null, prior);
   };
   const split = async (puts: readonly LarTiddlerRecord[]): Promise<{ kept: LarTiddlerRecord[]; cleared: string[] }> => {
     const kept: LarTiddlerRecord[] = [];
@@ -284,8 +271,8 @@ export async function adoptFloorUnder(
     const base = floorBaseOf(record) ?? null;
     if (floorCid === base) continue;
     if (floorCid === null) { rebase(record, record.tiddler as Record<string, unknown>, null); continue; }
-    const theirs = await bag!.open(title);
-    if (!theirs || (theirs.tiddler as Record<string, unknown>)[FLOOR_CID_FIELD] !== undefined) continue;
+    const theirs = bag!.read(title);
+    if (!theirs) continue;
     const baseRecord = base !== null ? (await ports.baseAt?.(base)) ?? null : null;
     const merge = floorMerge(title, baseRecord, record, theirs);
     if (merge.conflicts.length > 0 && !(await ports.standDraft?.(floorDraftOf(title, merge)))) continue;
