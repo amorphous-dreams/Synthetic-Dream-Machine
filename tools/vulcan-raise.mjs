@@ -497,8 +497,8 @@ export const raiseMoved = (filename) => typeof filename === 'string' && (filenam
 
 // ── THE HOST'S OWN HANDS ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-const run = (cmd, args, opts = {}) => new Promise((ok, no) => execFile(cmd, args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, ...opts }, (error, stdout, stderr) => (error ? no(Object.assign(error, { stdout, stderr })) : ok(String(stdout)))));
-const containerOf = async (service) => (await run('docker', ['ps', '-q', '--filter', `label=com.docker.compose.service=${service}`, '--filter', 'status=running'])).trim().split('\n')[0] || null;
+export const run = (cmd, args, opts = {}) => new Promise((ok, no) => execFile(cmd, args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, ...opts }, (error, stdout, stderr) => (error ? no(Object.assign(error, { stdout, stderr })) : ok(String(stdout)))));
+export const containerOf = async (service) => (await run('docker', ['ps', '-q', '--filter', `label=com.docker.compose.service=${service}`, '--filter', 'status=running'])).trim().split('\n')[0] || null;
 const labelOf = async (ref, label, kind = 'inspect') => (await run('docker', [kind === 'image' ? 'image' : 'inspect', ...(kind === 'image' ? ['inspect'] : []), '--format', `{{ index .Config.Labels "${label}" }}`, ref])).trim();
 
 /**

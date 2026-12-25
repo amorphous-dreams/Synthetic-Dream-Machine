@@ -42,6 +42,7 @@ import { closeLostRoom, laresCall, lostRooms, porchHands, witnessBody } from './
 export { laresCall };
 import { streamAddressOf } from './summon-launch.mjs';
 import { PORCH_RAISING, hostHands, raiseKeeper, raiseMoved } from './vulcan-raise.mjs';
+import { startLook } from './raise-look.mjs';
 import { RAISE } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 export { PORCH_RAISING };
 
@@ -140,7 +141,9 @@ export async function standPorch({ house, keeper = fileURLToPath(import.meta.url
   let release = null;
   try { release = realpathSync(cli); } catch { /* no release cut: the keeper takes the host's lares */ }
   const bin = release !== null && existsSync(join(release, BIN)) ? join(release, BIN) : null;
-  const log = openSync(join(run, PORCH_LOG), 'w');
+  // Every writer appends: a look the last keeper left ending speaks into the log this stand opens afresh.
+  writeFileSync(join(run, PORCH_LOG), '');
+  const log = openSync(join(run, PORCH_LOG), 'a');
   let child;
   try {
     child = start(process.execPath, [keeper], { detached: true, stdio: ['ignore', log, log],
@@ -266,6 +269,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const held = claim?.ok === true;
     if (held) guardKeeper(house);
     else if (claim) { for (const at of standing) at.watcher.close(); console.error(`porch: porch-keeper-stands: keeper ${claim.held.pid} holds this house's porch (${join(porchRun(house), PORCH_OWNER)}); one keeper per house, and the next raise replaces it`); process.exitCode = 2; }
-    if (held) { for (const at of standing) console.log(`porch: standing over ${at.shore} (island ${at.island})`); raiseOnce(); await closeRooms(house, standing); await Promise.all(standing.map(at => at.keeper.reconcile())); }
+    if (held) { for (const at of standing) console.log(`porch: standing over ${at.shore} (island ${at.island})`); startLook({ house, checkout: keeperCheckout() }); raiseOnce(); await closeRooms(house, standing); await Promise.all(standing.map(at => at.keeper.reconcile())); }
   }
 }
