@@ -5,7 +5,8 @@
  * spool, or vector-store configuration.
  */
 
-import { speakFacesFromShelf, standFaceBasesReader } from "./face-labels.js";
+import { speakFacesFromShelf } from "./face-labels.js";
+import { standFaceBasesReader } from "./face-bases-reader.js";
 import { parentPort } from "worker_threads";
 import { seatNodeCallScope } from "./node-call-scope.js";
 // A verb's changes tag its call across every await (`call-touches`): the seat owes that call's writes alone.

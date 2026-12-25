@@ -53,6 +53,7 @@ const browserNode = {
       "tests/browser-engine-serving.test.ts",
       "tests/return-visit-survives-a-raise.test.ts",
       "tests/house-gone-opens-on-the-founding-record.test.ts",
+      "tests/dropped-plugin-survives-a-raise.test.ts",
       "tests/browser-floor-read.test.ts",
       "tests/browser-flow-nexus.test.ts",
       "tests/browser-gate-pins.test.ts",

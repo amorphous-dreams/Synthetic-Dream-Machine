@@ -20,7 +20,8 @@ import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-
 import { processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver, BENCH_CUT_REF } from "./talos-land.mjs";
 import { ciKeeper, tell } from "./talos-ci.mjs";
-import { RUN as CI_RUN } from "../packages/lararium-tw5/src/talos-ci.ts";
+import { sideKeeper } from "./talos-side.mjs";
+import { RUN as CI_RUN, SIDE as SIDE_RUN } from "../packages/lararium-tw5/src/talos-ci.ts";
 import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, readsThroughRestand, repoNameOf, seatOf, standsDown, waitsThroughRestand } from "./forge-config.mjs";
 import { READYING_RESTS, READYING_WALKS, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -580,6 +581,9 @@ async function markBody(bench, ask, pid) {
   } catch { /* an unmarked bench stays claimed, so nothing reaps it */ }
 }
 
+/** The cap whose body runs outside the forge: a helper in the caller's own session, on a bench the forge cut. */
+export const SEAT_CAP = "seat";
+
 /** One launch ask answered: the readiness, the bench (where a branch rides), the cap's receipt. `exited` hears the child's end, so the forge waits on what it spawned. */
 export async function answer(ask, launch = run, probe = readiness, provision = provisionBench, { exited = undefined, signal = undefined } = {}) {
   const optional = (value) => value === null || typeof value === "string";
@@ -602,6 +606,11 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
     try { cwd = claimBench(await provision(branch, {})); }
     catch (error) { return { ok: false, code: "launch-bench-refused", message: `launch-bench-refused: ${error.message}; nothing started.` }; }
   }
+  // THE CALLER'S OWN SEAT WORKS THIS BENCH (lar:///ha.ka.ba/course/one-road-for-every-helper): the forge cuts and builds it and starts
+  // nothing. The stream holds it from here, its breath at `om` until the helper hums, so the claim leaves with the answer.
+  if (ask.cap === SEAT_CAP) return branch === null
+    ? { ok: false, code: "launch-bench-unasked", message: "launch-bench-unasked: cap=seat asks a bench alone, and this stream names no branch to cut it on; nothing started." }
+    : { ok: true, cap: SEAT_CAP, bench: cwd, branch, ...(benchRed(cwd) ? { red: benchRed(cwd) } : {}) };
   const log = ask.log ?? (branch === null && ask.doorsOnly !== true ? null : benchLog(cwd, ask));
   const args = [`cap=${ask.cap}`, `prompt=${ask.prompt}`, `cwd=${cwd}`, ...(ask.model === null ? [] : [`model=${ask.model}`]), ...(log === null ? [] : [`log=${log}`]), ...(ask.doorsOnly === true ? ["doors-only=true"] : []), ...(ask.breath ? [`breath=${ask.breath}`] : [])];
   await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
@@ -1041,8 +1050,12 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
     await rests(open.title, stands).catch(() => {});
   };
   const exited = (code, signal) => { void ended(code, signal).catch(() => {}).finally(release); };
-  try { result = await answer({ ...open.ask, breath: streamAddressOf(open.title, FORGE_REALM) }, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
-  finally { answered(); if (result?.ok !== true) release(); }
+  try { result = await answer({ ...open.ask, breath: streamAddressOf(open.title, FORGE_REALM) }, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.cap === SEAT_CAP) claimed.delete(result.bench); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
+  finally {
+    answered();
+    // No child ends for a seat's bench, so nothing later lets its tree go.
+    if (result?.ok !== true || result.cap === SEAT_CAP) release();
+  }
 }
 
 /**
@@ -1283,11 +1296,17 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     const hold = () => { const release = pin.hold(); return () => { release(); void pin.attend(); }; };
     // Each sweep hears the trunk for the pin too, so a trunk fact that moves with no act in flight still re-pins at the next idle.
     const hear = trunkHearing(), readyPushed = pushedReadying();
-    const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, attend: () => { void pin.attend(); void ci.wake(); } });
+    const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, attend: () => { void pin.attend(); void ci.wake(); void side.wake(); } });
     const ci = ciKeeper({
       mirrors: mirrorsHere, trunk: (at) => readForgeTrunk(at), hold, put: putAnswer,
       laid: async () => (await shoreRecords(SHORE, ["ha.ka.ba/shrine/sprite/talos"])).filter((f) => f.title?.startsWith(CI_RUN)),
       git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout,
+    });
+    // The one side run the streams asked for (tools/talos-side.mjs): pushed, read and laid a step at a time.
+    const side = sideKeeper({
+      record: async () => (await shoreRecords(SHORE, ["ha.ka.ba/shrine/sprite/talos"])).find((f) => f.title === SIDE_RUN),
+      mirrors: mirrorsHere, trunk: (at) => readForgeTrunk(at), hold, lock: withMirrorLock, put: (fields) => putAnswer(SIDE_RUN, fields),
+      git: async (args, env) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024, ...(env ? { env: { ...process.env, ...env } } : {}) })).stdout,
     });
     const keeper = shoreKeeper({ sweep: () => door.sweep(swept), admits: (ask) => heard && pin.admits(ask), act: actsOn({ hold, pinned: () => running !== null || pin.ready }) });
     // The kernel's file events on the shore pace the keeper; a shore absent now takes its watch at the door's next return.
