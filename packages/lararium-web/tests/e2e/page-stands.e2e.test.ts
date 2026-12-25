@@ -217,16 +217,17 @@ test("A3: a change still on its way holds the leave, and a landed one frees it",
   await landed(page, "A3 draft");
   assert.equal(await leaveHeld(), false, "the landed draft frees the leave");
 
-  // A3 GAP: a write the house refuses (here past the size one tiddler may hold) leaves its words in a draft that stands only in
-  // this page. That draft holds the leave until the person lets it go.
+  // A3 GAP: a write the house refuses (here past the size one tiddler may hold) stays on screen as the person typed it, with a
+  // stock alert, and stands only in this page. Those words hold the leave until the person lets them go.
   await page.evaluate(() => (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: "Walk Too Large", text: "w".repeat(1_300_000) }));
-  await page.waitForFunction(() => (window as unknown as { $tw: { wiki: { filterTiddlers(f: string): string[] } } }).$tw.wiki.filterTiddlers("[all[tiddlers]field:draft.of[Walk Too Large]]").length > 0, undefined, { timeout: 30_000 })
-    .catch(() => { throw new Error("A3 gap: the refused write left no draft with its words"); });
+  await page.waitForFunction(() => (window as unknown as PageHouse).$tw.wiki.tiddlerExists("$:/temp/lares/alert/refused-words/Walk Too Large"), undefined, { timeout: 30_000 })
+    .catch(() => { throw new Error("A3 gap: the refused write raised no alert"); });
   await landed(page, "A3 refused write settles");
-  assert.equal(await leaveHeld(), true, "A3 gap: a draft that holds refused words holds the leave, with nothing in flight");
-  await page.evaluate(() => { const wiki = (window as unknown as { $tw: { wiki: { filterTiddlers(f: string): string[]; deleteTiddler(t: string): void } } }).$tw.wiki; for (const draft of wiki.filterTiddlers("[all[tiddlers]field:draft.of[Walk Too Large]]")) wiki.deleteTiddler(draft); wiki.deleteTiddler("Walk Too Large"); });
-  await landed(page, "A3 refused draft let go");
-  assert.equal(await leaveHeld(), false, "the leave goes free once the person lets the refused draft go");
+  assert.equal((await textOf(page, "Walk Too Large"))?.length, 1_300_000, "the refused words stay on screen as typed");
+  assert.equal(await leaveHeld(), true, "A3 gap: words the house refused hold the leave, with nothing in flight");
+  await page.evaluate(() => (window as unknown as PageHouse).$tw.wiki.deleteTiddler("Walk Too Large"));
+  await landed(page, "A3 refused words let go");
+  assert.equal(await leaveHeld(), false, "the leave goes free once the person lets the refused words go");
 
   // A WRITE WAITING TO GO AGAIN: the port closes under the page, a write goes, the vessel refuses it, and the adaptor holds it to
   // send again once the port reopens. The walk samples the page between that reset and the reopened port's snapshot: there the
