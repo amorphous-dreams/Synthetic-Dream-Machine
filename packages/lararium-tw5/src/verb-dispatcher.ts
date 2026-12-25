@@ -368,7 +368,7 @@ export interface LeaveInput {
 
 /** The island's answer to a leave: landed, owed (the face stands locked; it lands when the face lights) with the votum's id, or the drain's refusal. */
 export type LeaveAnswer =
-  | { readonly status: "landed" | "owed"; readonly id: string; readonly outcome?: string | null; readonly covered?: unknown }
+  | { readonly status: "landed" | "owed"; readonly id: string; readonly outcome?: string | null; readonly covered?: unknown; /** Why an owed leave waits, where its door met more than a locked face. */ readonly waits?: string }
   | { readonly status: "refused"; readonly reason: string; readonly detail: string };
 
 /** THE CALL HOST'S CLOCK SEAM: the one wall-clock read a call takes, the time an act happened, handed to CallSource.now. */
@@ -554,7 +554,7 @@ function leftAnswer({ input, toAddress }: Extract<CallMeaning, { means: "leave" 
   const to = typeof input.args["to"] === "string" ? input.args["to"] : null;
   return { verb: input.verb, title: input.address, address: input.address, ...(to === null ? {} : { to, ...(toAddress === null ? {} : { toAddress }) }), face: input.face, status: answered.status, id: answered.id,
     ...(answered.outcome ? { outcome: answered.outcome } : {}), ...(answered.covered === undefined ? {} : { covered: answered.covered }),
-    ...(answered.status === "landed" ? { landed: true } : { owed: true }) };
+    ...(answered.status === "landed" ? { landed: true } : { owed: true, ...(answered.waits ? { waits: answered.waits } : {}) }) };
 }
 
 export interface VerbDispatcherOptions {

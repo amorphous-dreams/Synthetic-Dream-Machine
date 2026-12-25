@@ -1279,14 +1279,24 @@ async function prepareNodeBootOn(
   const hatKeyIds = new Map<number, string>();
   /** Each face the daemon island's open composed with, and the island's settled word for it (`hat-wake`). */
   const composedFaceWords = composedWords();
+  /** A LIT HAT READS LIT HERE BEFORE ITS DOOR DRAINS. The face's own door stands in the daemon island and pays what other faces left, in
+   *  this hat's island; a hat still unmarked here would answer `face-not-open` to its own words. So each road marks it before the daemon
+   *  island hears of the face, and the pool's wiring marks whichever face lit before it. */
+  const markHat = (entry: JoinedFaceAuth): void => {
+    const ordinal = entry.handleIndex;
+    if (typeof ordinal !== "number" || ordinal === mountFace || !wikiActivation) return;
+    const keyId = hearthName(entry.atom.key);
+    hatKeyIds.set(ordinal, keyId);
+    wikiActivation.hats.stand(keyId);
+  };
   /** A LIT HAT'S DAEMON WIKI STANDS IN AN ISLAND OF ITS OWN: awake while the hat stands lit where this vessel writes its folder, and
    *  otherwise woken by its first call. The hat's light never waits on it, and the wake rests on the daemon island holding
    *  that face lit (`hat-wake`). */
   const standHat = (entry: JoinedFaceAuth): void => {
     const ordinal = entry.handleIndex;
     if (typeof ordinal !== "number" || ordinal === mountFace || !wikiActivation) return;
+    markHat(entry);
     const keyId = hearthName(entry.atom.key);
-    hatKeyIds.set(ordinal, keyId);
     const hats = wikiActivation.hats;
     // A face the island's open composed with waits on its own lit word; any other lit by its own ask, which answered.
     const faceStands = faceStandsAfter(islandAnswers, composedFaceWords, entry.atom.key);
@@ -4663,6 +4673,7 @@ async function prepareNodeBootOn(
         if (first) {
           faceEntries.set(ordinal, face);
           await adoptFirstLit(faceLife, ordinal, face.atom.key, noteCustody);
+          if (faceLife.state(ordinal).kind === "lit") markHat(face);
         }
         const opening = faceLife.opening(ordinal);
         if (opening === null) return;
@@ -4702,14 +4713,16 @@ async function prepareNodeBootOn(
         classDeviceLedgers(vesselPrivate, [entry.atom.key]);
         // A RECARD RIDES THIS LIGHT ALONE (its arm taken as the light started): the entry the face keeps (`faceEntries`) never
         // carries it, so no reopen recards again.
+        markHat(entry);
         await daemonVm.lightFace(recard ? { ...entry, recard: true } : entry);
-      } catch (error) { dropSiblingPlanes(entry.personaGroupId); throw error; }
+      } catch (error) { void restHat(ordinal).catch(() => {}); dropSiblingPlanes(entry.personaGroupId); throw error; }
       faceEntries.set(ordinal, entry);
       const lit: FaceLit = { atomKey: entry.atom.key, custody };
       if (!live()) return lit;
       // The mint refused, or the island left: release the face's provider too, so nothing of it stands in the island. An island that
       // restarts holds nothing to drop.
       const release = async (error: unknown): Promise<never> => {
+        void restHat(ordinal).catch(() => {});
         await daemonVm.dropFace(entry.atom.key).catch(() => {});
         dropSiblingPlanes(entry.personaGroupId);
         throw error;
@@ -6073,6 +6086,7 @@ async function prepareNodeBootOn(
       islandUrl:     assembly.islandHandle.url,
       catalogHandle: assembly.catalogHandle,
     });
+    for (const ordinal of faceLife.lit()) { const entry = faceEntries.get(ordinal); if (entry) markHat(entry); }
     return vmManager;
   };
 
