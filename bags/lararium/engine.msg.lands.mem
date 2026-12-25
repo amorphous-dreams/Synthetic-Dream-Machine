@@ -30,6 +30,8 @@ The first msg founds the stream's root at `lar:///ha.ka.ba/memory/stream/<pet>`,
 
 `mu=?0` reads the stream's inbox as has lines: the entries addressed to the stream's Spirit that no entry of the stream names directly in `caused-by`, over the caller's view alone. `mu=00` withdraws the caller's own entry (`title`, else the stream's one head) while the view shows no record naming it in `caused-by` and no later entry of the stream naming it as `prev`; the answer counts the records behind another face's wall that name it (`withheld`). Once answered, an entry stands in the history, and a reply corrects it. A stream's heads read `lares get filter='[lares.heads[<pet>]]'`, and its inbox `lares get filter='[lares.inbox[<pet>]]'`.
 
+''The card draws its own answer'' (`#/draws`). An inbox prints as letters: the newest from each writer first, since `prev` orders one stream and no record orders two; five letters and five clues, then the count that waits and the line that lists them. A landing and a withdrawal print in plain sentences. A preview draws no page: the door answers its fields as they would land. `json=true` answers the fields beside the page.
+
 The clues stand as a view over the entries, never as a ledger of their own. An entry that carries `drift-ward` (the joint that breaks first on outside contact) beside `about` (the title at its hash) reads as a clue. It stands open while no entry names it in `caused-by` and its `about` title still stands at the pinned hash; it reads contacted once some entry names it in `caused-by`, and that entry's words carry the result; it reads moot where no entry names it and the title moved off the pinned hash or left, a condition the records decide and never a clock. The inbox read (`mu=?0`) answers the open clues beside the unseen entries: the stream's own, or, where the call names `about`, every stream's clues pointing at that title. The filter reads each state: `[lares.clues[open]]`, `[lares.clues[contacted]]`, `[lares.clues[moot]]`, with a stream as the second operand and an `about` title as the third.
 
 Every write rides the put law: the root and the entry land through `engine.record.puts` with `create`, under the face's write cap and the Kahu predicate, each with its receipt; a retract rides `engine.record.removes`. A dry carry walks the entry's put to the last step and lands nothing.
@@ -140,6 +142,69 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ an inbox as letters, a landing, a withdrawal
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\function newest(who) [enlist<sorted>] :filter[get[stream]match<who>] +[first[]]
+\function clipped() [all[]search-replace::regexp<long>,[$1 …]search-replace::regexp<unbroken>,[$1 …]]
+\function named(title) [<title>regexp<plain>] :else[<title>search-replace:g<quote>,<quoted>addprefix<quote>addsuffix<quote>]
+\function unpinned() [all[]search-replace::regexp<pin>,[]]
+\procedure words(of) <$text text={{{ [<of>splitregexp[\r?\n]first[5]function[clipped]addprefix[    ]join<nl>] }}}/><$list filter="[<of>splitregexp[\r?\n]count[]compare:number:gt[5]]" variable="-"><$text text=`$(nl)$    …`/></$list><$text text=<<nl>>/>
+\procedure letter(title)
+\whitespace trim
+<$let who={{{ [<title>get[stream]] }}} on={{{ [<title>get[from]split[/]last[]!match<who>] }}} of={{{ [<title>get[about]function[unpinned]] }}} get={{{ [function[named],<title>] }}}>
+<$text text=`$(nl)$From $(who)$`/><$list filter="[<on>!is[blank]]" variable="-"><$text text={{{ [<on>addprefix[, at work on ]] }}}/></$list><$list filter="[<of>!is[blank]]" variable="-"><$text text={{{ [<of>addprefix[, about ]] }}}/></$list><$text text=`:$(nl)$`/>
+<$transclude $variable="words" of={{{ [<title>get[text]!is[blank]] :else[<title>get[note]] }}}/>
+<$text text=`  Read it whole: lares get title=$(get)$ aperture=arc$(nl)$`/>
+</$let>
+\end
+\procedure inbox()
+\whitespace trim
+<$let me={{{ [<answer>jsonget[stream]] }}} total={{{ [<answer>jsonget[total]] }}} letters={{{ [<answer>jsonindexes[inbox]] :map[<answer>jsonget[inbox],<currentTiddler>,[title]] +[format:titlelist[]join[ ]] }}} open={{{ [<answer>jsonindexes[clues]] :map[<answer>jsonget[clues],<currentTiddler>,[title]] +[format:titlelist[]join[ ]] }}} braid={{{ [lares.heads[]lares.chain[]] +[format:titlelist[]join[ ]] }}} sorted={{{ [enlist<braid>] :intersection[enlist<letters>] +[format:titlelist[]join[ ]] }}} firsts={{{ [enlist<sorted>get[stream]unique[]] :map[function[newest],<currentTiddler>] +[format:titlelist[]join[ ]] }}} page={{{ [enlist<firsts>] =[enlist<sorted>] +[unique[]first[5]format:titlelist[]join[ ]] }}} doubts={{{ [enlist<open>count[]] }}} thing={{{ [<about>function[unpinned]] }}} by-thing=`,[],[$(thing)$]` by-me=`,[$(me)$]` narrow={{{ [<thing>!is[blank]then<by-thing>] :else[<by-me>] }}}>
+<$list filter="[<total>match[0]]" variable="-"><$text text=`No letter waits for $(me)$.$(nl)$`/></$list>
+<$list filter="[<total>!match[0]]" variable="-">
+<$text text=`$(total)$ ${ [<total>match[1]then[letter waits]] :else[[letters wait]] }$ for $(me)$${ [<total>!match[1]then[, the newest from each writer first]] }$.$(nl)$`/>
+<$list filter="[enlist<page>]" variable="title"><$transclude $variable="letter" title=<<title>>/></$list>
+<$text text=<<nl>>/>
+<$list filter="[<total>subtract[5]compare:number:gt[0]]" variable="more"><$text text=`$(more)$ more ${ [<more>match[1]then[waits]] :else[[wait]] }$. List every letter: lares get filter='[lares.inbox[$(me)$]]' fields=stream,note all=true$(nl)$`/></$list>
+<$text text=`Answer one: lares msg stream=$(me)$ to=<writer> caused-by=<title> note='<your words>'$(nl)$`/>
+</$list>
+<$list filter="[<doubts>!match[0]]" variable="-">
+<$text text=`$(nl)$$(doubts)$ open ${ [<doubts>match[1]then[clue waits]] :else[[clues wait]] }$ for somebody to test:$(nl)$`/>
+<$list filter="[enlist<braid>] :intersection[enlist<open>] +[first[5]]" variable="title"><$text text={{{ [<title>get[drift-ward]search-replace::regexp<rearm>,[]function[clipped]addprefix[  ]] }}}/><$text text={{{ [<title>get[about]function[unpinned]addprefix[ (points at ]addsuffix[)]] }}}/><$text text=<<nl>>/></$list>
+<$text text=`${ [<doubts>subtract[5]compare:number:gt[0]addsuffix[ more. ]] }$List every clue: lares get filter='[lares.clues[open]$(narrow)$]' fields=drift-ward,about all=true$(nl)$`/>
+</$list>
+</$let>
+\end
+\procedure withdrawal()
+\whitespace trim
+<$let title={{{ [<answer>jsonget[title]] }}} decision={{{ [<answer>jsonget[decision]] }}} hidden={{{ [<answer>jsonget[withheld]] }}}>
+<$text text={{{ [<decision>match[retracted]then[Withdrawn: ]] :else[<decision>addprefix[Not withdrawn (]addsuffix[): ]] }}}/><$text text=<<title>>/><$text text=<<nl>>/>
+<$list filter="[<hidden>!match[0]]" variable="-"><$text text=`  $(hidden)$ ${ [<hidden>match[1]then[record]] :else[[records]] }$ you may not read still ${ [<hidden>match[1]then[names]] :else[[name]] }$ it.$(nl)$`/></$list>
+</$let>
+\end
+\procedure landing()
+\whitespace trim
+<$let title={{{ [<answer>jsonget[title]] }}} decision={{{ [<answer>jsonget[decision]] }}} me={{{ [<answer>jsonget[stream]] }}} at={{{ [<answer>jsonget[delivers]] }}} place={{{ [<answer>jsonget[place]] }}} root={{{ [<answer>jsonget[root]] }}} prev={{{ [<answer>jsonget[prev]] }}}>
+<$text text={{{ [<decision>match[put]then[Landed]] :else[<decision>match[exists]then[Already landed, so nothing new landed]] :else[<decision>addprefix[Not landed (]addsuffix[)]] }}}/><$text text={{{ [<to>!is[blank]addprefix[, a letter to ]] :else[<me>addprefix[, a thought on the stream of ]] }}}/><$text text=`:$(nl)$`/>
+<$transclude $variable="words" of={{{ [<note>trim[]] }}}/>
+<$text text=`  It stands at $(title)$$(nl)$`/>
+<$list filter="[<at>!is[blank]]" variable="-"><$text text=`  It reaches its reader at $(at)$${ [<place>!is[blank]addprefix[ on ]] }$$(nl)$`/></$list>
+<$list filter="[<prev>!is[blank]!match[null]]" variable="-"><$text text=`  It follows $(prev)$$(nl)$`/></$list>
+<$list filter="[<answer>jsonget[founded]match[true]]" variable="-"><$text text=`  It opens a new stream, $(root)$$(nl)$`/></$list>
+<$list filter="[<answer>jsonget[rested]match[false]]" variable="-"><$text text=`  It rests on no disk yet, so a stop may drop it: ${ [<answer>jsonget[restWhy]] }$$(nl)$`/></$list>
+</$let>
+\end
+<$let nl={{{ [charcode[10]] }}} quote={{{ [charcode[39]] }}} quoted={{{ [charcode[39],[92],[39],[39]] }}} plain="^[a-zA-Z0-9:/._@%+,-]+$" long="^(.{120,298})\s.+$" unbroken="^(.{300}).+$" pin="@(?:sha256-|heads:)?[0-9a-f]{8}[0-9a-f,]*$" rearm="\s*(?:·\s*)?↻ L-Prime\s*$" shape={{{ [<answer>jsontype[inbox]match[array]then[inbox]] :else[<answer>jsontype[withheld]match[number]then[withdrawal]] :else[[landing]] }}}>
+<$transclude $variable=<<shape>>/>
+</$let>
+````
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/skins`>>
 
 !! skins ~ cli · mcp · console
@@ -149,7 +214,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares msg
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`spells/[[lares msg]] by/prev default/true grammar/call ~ the terminal; quote a mu carry (mu='?0'), since a shell reads ? and ! itself`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///engine.msg.lands#/draws spells/[[lares msg]] by/prev default/true grammar/call ~ the terminal; quote a mu carry (mu='?0'), since a shell reads ? and ! itself`>>
 ```
 
 <<~/ahu>>
@@ -159,7 +224,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.msg.lands
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.msg.lands]] omits/bag,realm ~ the seat; the vessel runs it and answers the entry's receipt, the inbox, or the retract`>>
+<<has entity=`skin` name=`mcp` params=`reads/lar:///engine.msg.lands#/draws spells/[[act lar:///engine.msg.lands]] omits/bag,realm ~ the seat; the vessel runs it and answers the entry's receipt, the inbox, or the retract`>>
 ```
 
 <<~/ahu>>
@@ -169,7 +234,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! msg
 
 ```memetic-wikitext
-<<has entity=`skin` name=`console` params=`spells/msg by/prev default/true ~ the one call; msg lands one turn as one msg`>>
+<<has entity=`skin` name=`console` params=`reads/lar:///engine.msg.lands#/draws spells/msg by/prev default/true ~ the one call; msg lands one turn as one msg`>>
 ```
 
 <<~/ahu>>
@@ -189,6 +254,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xQDsuRJrxzCQZrs0JD5Ayi9grZKRGtcWCgI3mUeP4kk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YW64b7Sz3Gyp13Ki3Ckf786L7TeqyBjUi60_o8rJ9As`>>
 
 <<^ code=`&#x0004;` to=`?`>>

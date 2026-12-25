@@ -7,12 +7,19 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { birthHashOf } from "../src/msg-verbs.js";
 import { STREAM_STAGE } from "../src/msg-log.js";
 import { shrineMsgTitle } from "../src/msg-wire.js";
+import { makeWikiRenderReactor } from "../src/tiddler-verbs.js";
 import { SEALED, callRig, refusalOf, type Answer, type By, type Cap, type CallRig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 // @ts-expect-error The observer is an ESM tool, not a TypeScript package.
 import { vesselNotices } from "../../../tools/vessel-notices.mjs";
 
 let r: CallRig;
+/** The msg card and the renderer its page draws through. */
+const msgRig = async (): Promise<CallRig> => {
+  const c = await callRig({ cards: ["lar:///engine.msg.lands"] });
+  c.table.register("wiki-render", makeWikiRenderReactor(c.opts));
+  return c;
+};
 const msg = (params: Record<string, unknown>, by?: By): Promise<Answer> => r.call("msg", params, by);
 /** Land a msg and answer its title. */
 const send = async (stream: string, note: string, more: Record<string, unknown> = {}): Promise<string> => (await msg({ stream, note, ...more }))["title"];
@@ -23,7 +30,7 @@ const shrine = (pet: string): string => `lar:///ha.ka.ba/shrine/spirit/${pet}`;
 const FERRY = "lar://forge/ha.ka.ba/shrine/spirit/ferry/the-act";
 
 describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
-  beforeEach(async () => { r = await callRig({ cards: ["lar:///engine.msg.lands"] }); });
+  beforeEach(async () => { r = await msgRig(); });
 
   test("founds its stream once and follows the last; its words land whole, its note their first line", async () => {
     const words = ["carry the ewer whole", "b".repeat(900)].join("\n");
@@ -139,7 +146,7 @@ describe.skipIf(wikiSkip)(`a msg${skipNote}`, () => {
 
 describe.skipIf(wikiSkip)(`a summoned msg${skipNote}`, () => {
   const word = `ferry@${FERRY}`;
-  beforeEach(async () => { r = await callRig({ cards: ["lar:///engine.msg.lands"] }); });
+  beforeEach(async () => { r = await msgRig(); });
 
   test("takes its stream and its sender from the summons; a word the caller says wins, and another stream takes no sender", async () => {
     for (const [params, stream, from] of [[{}, "ferry", FERRY], [{ from: "lar:///elsewhere/a.b.c" }, "ferry", "lar:///elsewhere/a.b.c"], [{ stream: "tern" }, "tern", undefined], [{ summoned: "ferry" }, "ferry", undefined]] as const) {
@@ -163,7 +170,7 @@ describe.skipIf(wikiSkip)(`a summoned msg${skipNote}`, () => {
     if (ran.status !== 0) return t.skip();
     const seat = JSON.parse(ran.stdout.trim().split("\n").pop()!) as Answer, landed: Answer[] = [];
     for (const plan of [cli, seat]) {
-      r = await callRig({ cards: ["lar:///engine.msg.lands"] });
+      r = await msgRig();
       const { created: _c, modified: _m, ...fields } = r.fields((await r.call(plan["verb"], plan["params"]))["title"])!;
       landed.push(fields);
     }
