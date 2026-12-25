@@ -637,6 +637,8 @@ async function printPage(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
   let requestId = "";
   let pages = 0;
   let ran: Ran = first;
+  // The first page alone says what another wiki finds by the same words.
+  const said = typeof ran.output["note"] === "string" ? ran.output["note"] : null;
   for (let after: string | null = null; ;) {
     requestId = ran.requestId;
     last = ran.output;
@@ -679,6 +681,7 @@ async function printPage(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
       const shown = titles.length + entries.length;
       if (typeof last["next"] === "string" && last["next"] !== "") console.error(`${shown} of ${last["total"]} · next: after=${last["next"]}`);
       else console.error(`${shown} of ${last["total"]}`);
+      if (said) console.error(said);
       if (typeof last["withheld"] === "number") console.error(`${last["withheld"]} withheld (titles that stay home, or records this face holds no read on)`);
       if (Array.isArray(last["unsearched"])) console.error(`unsearched: the ${last["unsearched"].join(", ")} layers, which a visit never opens`);
       for (const line of visitedLines(last["visited"])) console.error(line);
