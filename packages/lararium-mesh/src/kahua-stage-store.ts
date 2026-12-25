@@ -37,7 +37,7 @@ export class KahuaStageWriteRefusal extends Error {
 }
 
 /** The stage reads its fold as the doc stands, so it owes no replay and no sync flush: a joining stage lands through the composite (`CompositeStore.addLayer`). */
-export type KahuaStageStore = LarTiddlerStore;
+export type KahuaStageStore = LarTiddlerStore & { readNow(title: string): { record: LarTiddlerRecord | null } };
 
 type Items = ReadonlyMap<string, LarTiddlerRecord>;
 
@@ -114,6 +114,8 @@ export function kahuaStageStore(opts: {
   return {
     async listVisible() { return [...items().keys()]; },
     async get(title) { return items().get(title) ?? null; },
+    // The fold rests in memory, so it answers at once: one layer that cannot leaves the whole stack unable to say where a title rests.
+    readNow(title) { return { record: items().get(title) ?? null }; },
     async getHeads() { return null; },
     put: (record) => refuse(record.tiddler.title),
     tombstone: (title) => refuse(title),
