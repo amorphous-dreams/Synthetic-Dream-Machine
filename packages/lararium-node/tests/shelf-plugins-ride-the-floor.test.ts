@@ -10,7 +10,7 @@ import { describe, test, expect, afterEach } from "vitest";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { DAEMON_FLOOR_PLUGINS, DAEMON_WIKI_SLUG, unnamedFloorPlugins } from "../../lararium-mesh/src/wiki-recipe.js";
 import { resolveRecipePluginCids } from "../../lararium-mesh/src/surface-recipe.js";
@@ -47,7 +47,7 @@ function shelf(): { pins: ShelfPluginPin[]; realms: string; bodies: Map<string, 
   sh(work, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "shelf");
   const commit = sh(work, "rev-parse", "HEAD");
   const mirror = shelfMirrorOf(realms, REPO);
-  mkdirSync(join(realms, "forge", "repos"), { recursive: true });
+  mkdirSync(dirname(mirror), { recursive: true });
   sh(work, "clone", "-q", "--bare", work, mirror);
   return { pins: drafts.map((d) => ({ ...d, repo: REPO, commit })), realms, bodies };
 }
@@ -62,6 +62,8 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
       expect(pin.repo).toMatch(/^[\w.-]+\/[\w.-]+$/);
       expect(pin.path).toMatch(/^shelves\/plugins\/[a-z0-9.-]+\.json$/);
     }
+    // The bake's cache of the library realm's git rests under shelves/, never under repos/, which the forge walks for branches.
+    expect(shelfMirrorOf("/r", "house/library")).toBe("/r/forge/shelves/house-library.git");
     expect(unnamedFloorPlugins(DAEMON_WIKI_SLUG)).toEqual(DAEMON_FLOOR_PLUGINS);
     expect(unnamedFloorPlugins("herm")).toEqual([]);
   });
