@@ -8,7 +8,7 @@
 
 /** The house tiddler that paints a wiki's story river inside a scope. */
 export const WIKI_RIVER_TITLE = "lar:///ha.ka.ba/lararium/tw5/ui/wiki-river";
-/** The page's list of the wikis that stand beside the face now (its `list` field): a scope that found none paints again when it moves. */
+/** The page's list of the wikis that stand beside the face now (its `list` field; `here` holds the face's own wiki word): a scope that found none paints again when it moves. */
 export const WIKIS_OPEN_TITLE = "$:/temp/lares/wikis";
 /** The wikis the vessel offers this page, by word (a list tiddler in the face's store, page-local): what the switcher can open. */
 export const WIKIS_OFFERED_TITLE = "$:/temp/lares/wikis-offered";

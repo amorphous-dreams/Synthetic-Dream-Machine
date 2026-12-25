@@ -104,7 +104,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
   const show = (entry: Entry): void => {
     face.addTiddler(new tw.Tiddler({ title: wikiStateTitle(entry.word), wiki: entry.word, address: addressIn(entry.word, ""), rank: entry.rank, status: entry.status, text: entry.why, ...(entry.wantsReload === "" ? {} : { "wants-reload": entry.wantsReload }) }));
   };
-  const showList = (): void => { face.addTiddler(new tw.Tiddler({ title: WIKIS_OPEN_TITLE, list: tw.utils.stringifyList([...beside.keys()]), text: "" })); };
+  const showList = (): void => { face.addTiddler(new tw.Tiddler({ title: WIKIS_OPEN_TITLE, here: options.here, list: tw.utils.stringifyList([...beside.keys()]), text: "" })); };
   const alert = (word: string, subject: string, text: string): void => {
     face.addTiddler(new tw.Tiddler({ title: `$:/temp/lares/alert/wiki/${word}/${subject}`, text, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date() }));
   };

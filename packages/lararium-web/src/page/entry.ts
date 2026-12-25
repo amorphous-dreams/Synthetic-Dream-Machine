@@ -22,6 +22,9 @@ import { paintCeremonyAsk, settleCeremonyAsk } from "../ceremony-page.js";
 import { makePortTransport } from "../port-transport.js";
 import { bootVessel, type StoodVessel } from "./vessel-boot.js";
 import { standPage } from "./stand-page.js";
+import { standWikisBeside, type WikisBeside } from "@lararium/tw5/page";
+import { makeWikiPorts } from "./wikis-beside-ports.js";
+import { makeVesselReadings } from "./vessel-readings.js";
 
 /** True in the walk build alone (`LAR_WALK_DOOR=1`); the default build's page carries no walk door. */
 declare const __LAR_WALK_DOOR__: boolean;
@@ -29,6 +32,9 @@ declare const __LAR_WALK_DOOR__: boolean;
 const boot = bootVessel();
 const house = ((window as unknown as { lares?: Record<string, unknown> }).lares ??= {});
 house["boot"] = boot;
+/** What the page knows of its vessel, for the vessel console's two `$:/temp` tiddlers (`vessel-readings.ts`). */
+const readings = makeVesselReadings();
+boot.on(readings.hear);
 
 type Page = Awaited<ReturnType<typeof standPage>>;
 /** The vessel that stands under this tab now; the transport places through it. */
@@ -48,6 +54,17 @@ const transport = makePortTransport({
   surface: () => wiki,
 });
 house["portBinding"] = transport.binding;
+/** The wikis that stand beside the face: each rides a transport and a binding of its own through the same vessel doors. */
+let wikisBeside: WikisBeside | null = null;
+const ports = makeWikiPorts({
+  vessel: () => vessel ? { place: vessel.vessel.ports.place, close: vessel.vessel.ports.close, openWiki: vessel.vessel.openWiki } : null,
+  actor: () => vessel?.did ?? "",
+  trouble: (word, trouble) => {
+    if (!page) return;
+    if (trouble.kind === "gave-up") page.alert(`wiki/${word}`, `The road to ''${word}'' stays shut (${trouble.reason}).\n\n${waitingWords()}\n\n${RELOAD}`);
+    else if (trouble.kind === "reopened") page.settle(`wiki/${word}`);
+  },
+});
 /** A reading for a surface or a walk: how many port messages of each type the vessel's reply door carried to this page. */
 const heard: Record<string, number> = {};
 house["portHeard"] = heard;
@@ -70,7 +87,7 @@ const RELOAD = `<$button message="tm-browser-refresh">Reload this page</$button>
 
 /** What still stands only in this page, as words for an alert. */
 const waitingWords = (): string => {
-  const titles = page?.unkept() ?? [];
+  const titles = [...(page?.unkept() ?? []), ...(wikisBeside?.unkept() ?? [])];
   return titles.length === 0 ? "Nothing you changed waits in this page."
     : `''These changes have not reached the house, and a reload loses them:'' ${titles.slice(0, 12).map((title) => `<$text text="${title.replace(/"/g, "&quot;")}"/>`).join(", ")}${titles.length > 12 ? `, and ${titles.length - 12} more` : ""}. Copy what you need before you reload.`;
 };
@@ -105,6 +122,8 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     });
     page = made;
     house["page"] = made;
+    readings.seat(made.tw as never);
+    wikisBeside = standWikisBeside(made.tw as never, { here: surface, ...ports.options });
     if (reboundWaits !== null) { const reason = reboundWaits; reboundWaits = null; transport.deliver({ type: "transport:rebound", reason }); }
   } catch (error) {
     if (run !== standRun) return;     // a later stand took over; its own outcome speaks
@@ -144,7 +163,7 @@ boot.on((event) => {
     // ANOTHER VESSEL STANDS UNDER THE TAB: the engine's port opens again on it; one still in its handoff rebinds once it stands.
     else if (changed) {
       const reason = event.stood.tab === "owner" ? "tab-took-the-floor" : "vessel-stood-again";
-      if (page) transport.deliver({ type: "transport:rebound", reason });
+      if (page) { transport.deliver({ type: "transport:rebound", reason }); ports.rebound(reason); }
       // A handoff that still waits rides the vessel that left: it ends, and the stand begins again here.
       else if (standing && !standing.booting) void stand(event.stood);
       else if (standing) reboundWaits = reason;
@@ -159,6 +178,7 @@ boot.on((event) => {
     const chunk = event.msg as { i?: unknown; n?: unknown };
     if (type === "port:snapshot" && page === null && typeof chunk.i === "number" && typeof chunk.n === "number") say(`reading the wiki: ${chunk.i} of ${chunk.n}`);
     if (event.binding === transport.binding) transport.deliver(event.msg);
+    else ports.deliver(event.binding, event.msg);
   }
 });
 // A boot that stood before this listener seated (none does today; the boot runs async) still gets its stand.
