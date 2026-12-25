@@ -43,7 +43,7 @@ import { recipeUri } from "@lararium/mesh/lar-uris";
 import { deriveWikiRecipe } from "@lararium/mesh/surface-recipe-door";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { realmStandingDocUrl } from "@lararium/mesh/realm-bag";
-import { wikiCanonAddress } from "@lararium/mesh/house-canon-doc";
+import { floorCanonAddress, wikiCanonAddress } from "@lararium/mesh/house-canon-doc";
 import { plainRecordOrNull, plainField } from "@lararium/mesh/stored-value";
 import type { ActivationPool, WikiActivationCap, ResolveWikiSpec } from "@lararium/mesh/wiki-activation";
 import type { LarDoc } from "@lararium/mesh/base-doc";
@@ -227,11 +227,12 @@ export function makeVesselResidency(
     //    returns null (the caller parks/drops — never a phantom mint). The island self-resolves
     //    its composition from the grants (buildWikiMountSpec), and the daemon reaches any bag by
     //    ACCESS, so no vessel-composite layer mount is needed here. ──
-    const recipeOfSlug = async (slug: string) => {
+    const recipeOfSlug = async (slug: string, ofHat = false) => {
       // The wiki's canon address by the one order (`wikiCanonAddress`): a house canon wiki keys on the Kahu realm's standing
       // document, or on its floor address where the vessel holds none; a user wiki keys on its catalog entry.
       const entry = ownEntry(catalogHandle.doc()?.tiddlers, wikiBagUri(slug));
-      const wikiUrl = plainField(entry, "kind") === "private-synced" ? null : await wikiCanonAddress(wikiBagUri(slug), {
+      // An unworn hat keys no binding: the daemon names its layers and its canon (`hatLayersOf`), so its wiki takes its bag's own name.
+      const wikiUrl = ofHat ? floorCanonAddress(wikiBagUri(slug)) : plainField(entry, "kind") === "private-synced" ? null : await wikiCanonAddress(wikiBagUri(slug), {
         realm: (bag) => realmStandingDocUrl(catalogHandle.doc(), bag),
         entry: () => tiddlerText(entry) ?? null,
       });
@@ -251,7 +252,7 @@ export function makeVesselResidency(
       if (dark) return dark;
       const hat = hatOfWikiId(wikiId);
       const slug = hat !== null ? DAEMON_WIKI_SLUG : slugFromUri(wikiId);
-      const { wikiUrl, derived } = await recipeOfSlug(slug);
+      const { wikiUrl, derived } = await recipeOfSlug(slug, hat !== null);
       if (!derived.ok) return derived;
       if (!wikiUrl) return { ok: false, cause: "no-such-bag", detail: wikiBagUri(slug) };
       if (config.wikiDocRefused) {

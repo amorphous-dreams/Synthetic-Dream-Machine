@@ -1,0 +1,160 @@
+/**
+ * hat-stands-in-its-island: AN UNWORN HAT'S DAEMON WIKI RUNS IN AN ISLAND OF ITS OWN, END TO END.
+ *
+ *   H1  RED: a hat worn once wakes beside another worn face. Its put and its reads answer in its own wiki and name it, its file lands
+ *       in its own folder, its shore reads by its number, and the worn face sees none of it. A hat that closes refuses, its last put
+ *       stands on disk and at rest, and it reads that page once it lights again.
+ *
+ * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
+ */
+import { afterEach, describe, expect, test } from "vitest";
+import { EventEmitter } from "node:events";
+import { createConnection } from "node:net";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
+import { direct } from "../direct-store.js";
+import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
+import {
+  runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceRoute, seatWardGatherer,
+  FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, larSealHome, loadVesselVerifyingKey,
+} from "../../dist/src/index.js";
+import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
+import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
+import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
+import { setMountedFace } from "../../dist/src/node-vessel-identity.js";
+
+seatFaceRoute(async () => [TEST_SLOT]);
+seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : [])));
+
+/** `lares wear` by the test custody route (call inside `withLarRoot`): the vessel key and its faces open. */
+async function unlockTestCustody(): Promise<void> {
+  const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
+  const holder = makeCustodyHolder({ io: new FsCustodyIo(homes), homes });
+  seatCustody(holder);
+  const opened = await holder.unlock([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
+  if (opened.reading !== "opens") throw new Error(`the test route did not open this root's custody: ${opened.reading}`);
+  await holder.unlockFaces([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
+}
+
+const leaving: Array<() => Promise<void>> = [];
+afterEach(async () => { while (leaving.length) await leaving.pop()!(); });
+
+interface Staged { readonly root: string; readonly storageDir: string; readonly genesisDir: string }
+
+/** A scratch root, initialized and founded with two faces, `one` and `two`. */
+async function stageFounded(): Promise<Staged> {
+  const root = mkdtempSync(join(tmpdir(), "hat-stands-in-its-island-"));
+  const genesisDir = join(root, "genesis");
+  const storageDir = join(root, "hearth", "vessel");
+  cpSync(join(import.meta.dirname, "..", "..", "..", "..", "genesis"), genesisDir, { recursive: true });
+  leaving.push(async () => { rmSync(root, { recursive: true, force: true }); });
+  await withLarRoot(root, () => direct(runInit)({ storageDir, genesisDir, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } }));
+  await withLarRoot(root, () => foundSeedCharter({ name: "two hats founder", readBack: async () => {} }));
+  await withLarRoot(root, () => direct(runFoundTheFace)({ storageDir, genesisDir, handleIndex: 0, petname: "one" }));
+  await withLarRoot(root, () => direct(runFoundTheFace)({ storageDir, genesisDir, handleIndex: 1, petname: "two" }));
+  return { root, storageDir, genesisDir };
+}
+
+/**
+ * One unlocked composition on the staged root wearing `worn`: every face lights as it composes.
+ *
+ * THE ROOT HOLDS FOR THE VESSEL'S WHOLE LIFE, as a real vessel's process holds `LAR_ROOT` from its start to its stand-down:
+ * each island Worker copies the env at its spawn, and the home read (`homeWikiRead`) spawns the home wiki's island after
+ * `openNodeVessel` returns, once the daemon's working layer mounts. A window that closed at the return let that island wake
+ * with no root (`HouseRootUnnamed` at its manifest), a race any slower mount loses.
+ */
+async function composeLit(at: Staged, worn: number): Promise<{ vessel: NodeVesselResult; down: () => Promise<void> }> {
+  await withLarRoot(at.root, () => unlockTestCustody());
+  setMountedFace(worn);
+  const previous = process.env["LAR_ROOT"];
+  process.env["LAR_ROOT"] = at.root;
+  const release = (): void => { if (previous === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = previous; };
+  let vessel: NodeVesselResult;
+  try {
+    vessel = await openNodeVessel({
+      hostId: "hat-stands-in-its-island", wikiId: "lararium", storageDir: at.storageDir, genesisDir: at.genesisDir, wss: new EventEmitter() as never,
+    });
+  } catch (err) { release(); throw err; }
+  let gone = false;
+  const down = async () => { if (!gone) { gone = true; try { await vessel.teardown(); } finally { release(); } } };
+  leaving.push(down);
+  return { vessel, down };
+}
+
+/** One verb over the vessel's own channel, as the CLI's `call` sends it: a line of JSON in, the outcome's line back. */
+function askOverChannel(socketPath: string, inv: Record<string, unknown>): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const sock = createConnection(socketPath);
+    let buf = "";
+    sock.setEncoding("utf8");
+    sock.on("connect", () => sock.write(JSON.stringify(inv) + "\n"));
+    sock.on("data", (chunk: string) => {
+      buf += chunk;
+      const nl = buf.indexOf("\n");
+      if (nl !== -1) { sock.end(); resolve(JSON.parse(buf.slice(0, nl)) as Record<string, unknown>); }
+    });
+    sock.on("error", reject);
+  });
+}
+
+/** Each ask takes its own request id: the seat's ledger answers a reused id (same verb, same args) from the outcome already
+ *  on record and never runs the verb again, so two reads of one verb under one id would both read the first answer. */
+let asks = 0;
+const hats = new Map<number, string>();
+
+/** One verb over the composition's served front, as the CLI asks it: the settled outcome's line. */
+async function askVerb(at: Staged, vessel: NodeVesselResult, verb: string, args: Record<string, unknown>, hat?: number): Promise<Record<string, unknown>> {
+  // An unworn hat asks as its own session does: the presenter its door verified and its ordinal ride the act.
+  const life = hat === undefined ? null : vessel.faceLife.state(hat);
+  const atom = life?.kind === "lit" ? life.atomKey : hats.get(hat ?? -1) ?? null;
+  if (hat !== undefined && atom !== null) hats.set(hat, atom);
+  const requestedBy = await withLarRoot(at.root, async () => `0x${await loadVesselVerifyingKey()}`);
+  const front = serveUdsFront({ claim: vessel.storeClaim });
+  front.attach(makeUdsSeat({
+    standing: vessel.daemon.standing, answers: vessel.daemon.answers,
+    placeVerb: (o) => vessel.daemon.placeVerb(hat === undefined ? o : { ...o, origin: "channel", face: "proof-session", ordinal: hat, requestedBy: `0x${atom}` }), claim: vessel.storeClaim, repo: vessel.repo,
+    floorVerbs: floorVerbsFor(vessel.floorKey === "stands"),
+  }));
+  try { return await askOverChannel(vessel.storeClaim.socketPath, { verb, args, requestedBy, requestId: `${verb}-${args["slug"] ?? "ask"}-${++asks}` }); }
+  finally { await front.close(); }
+}
+
+const NOTE = "lar:///ha.ka.ba/memory/the-hat-page", EARLY = "lar:///ha.ka.ba/memory/the-worn-page";
+const say = (verb: string, params: Record<string, unknown>) => ({ verb, params, surface: "cli" });
+/** Every file's text under a folder, its git store aside. */
+const textsUnder = (dir: string): string => !existsSync(dir) ? "" : readdirSync(dir).filter((name) => name !== ".git")
+  .map((name) => { const p = join(dir, name); return statSync(p).isDirectory() ? textsUnder(p) : readFileSync(p, "utf8"); }).join("\n");
+
+describe("an unworn hat's daemon wiki runs in its own island", () => {
+  test("H1 RED: it answers, writes its own folder, closes whole and wakes again, beside a worn face that sees none of it", async () => {
+    const at = await stageFounded();
+    const folder = (name: string) => join(at.root, "faces", name, "wikis", "daemon");
+    const early = await composeLit(at, 1);
+    const worn = await askVerb(at, early.vessel, "call", say("put", { title: EARLY, text: "written while worn" }));
+    expect(worn["status"], JSON.stringify(worn)).toBe("done");
+    await early.down();
+
+    const { vessel, down } = await composeLit(at, 0);
+    const read = async (title: string, hat?: number) => JSON.stringify(await askVerb(at, vessel, "call", say("get", { title }), hat));
+    const put = await askVerb(at, vessel, "call", say("put", { title: NOTE, text: "written by the unworn hat" }), 1);
+    expect(put["status"], JSON.stringify(put)).toBe("done");
+    expect(await read(NOTE, 1)).toContain("written by the unworn hat");
+    expect(await read(EARLY, 1), "the layer its own wear made").toContain("written while worn");
+    expect(await read(NOTE), "the worn face reads its own wiki").not.toContain("written by the unworn hat");
+    const roster = JSON.stringify(await askVerb(at, vessel, "shore-islands", {}));
+    expect(roster).toContain("wiki:daemon@h1");
+
+    await vessel.dropFace(1);
+    expect(textsUnder(folder("two")), "its close leaves its folder whole").toContain("written by the unworn hat");
+    expect(textsUnder(folder("one"))).not.toContain("written by the unworn hat");
+    const shut = await askVerb(at, vessel, "call", say("get", { title: NOTE }), 1);
+    expect([shut["status"], JSON.stringify(shut).includes("written by the unworn hat")], "a closed hat answers nobody").toEqual(["error", false]);
+    expect(JSON.stringify(await askVerb(at, vessel, "shore-islands", {}))).not.toContain("daemon@h1");
+    vessel.releaseFace(1);
+    expect(await vessel.lightFace(1)).toBe("lit");
+    expect(await read(NOTE, 1)).toContain("written by the unworn hat");
+    await down();
+  }, 600_000);
+});

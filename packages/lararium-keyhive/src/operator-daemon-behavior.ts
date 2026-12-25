@@ -1963,7 +1963,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const asks = bareKey(vctx.presenter ?? ""), mounted = daemonAuth.atom ? bareKey(daemonAuth.atom.key) : null;
         const sibling = litSiblings.get(asks);
         if (hat !== undefined && sibling?.handleIndex !== hat) throw new VerbRefusal("face-not-open", `face-not-open: ${vctx.invocation.action}: the daemon wiki of face h${hat} opens to that face alone, lit on this island; nothing ran`);
-        if (sibling && hat === undefined) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
+        // THE HERM STANDS UNDER EVERY HAT: whichever lit face asks reads there which act a word names, by its own keys alone.
+        const readsWord = sibling !== undefined && hat === undefined && isPlaceWiki(slug) && vctx.invocation.action === "wiki-carriers";
+        if (sibling && hat === undefined && !readsWord) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
         const key = `0x${daemonAuth.placeVerifyingKey}`;
         const worn = hat !== undefined ? sibling!.personaGroupId : mounted !== null && asks === mounted && daemonAuth.personaGroupId;
         const own = faceRealmsNow?.faceRealms(vctx), labels = realmLabels?.();
@@ -3020,7 +3022,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // session never admits as a face other than the mount (Sol 407c H4).
           // THE LANE READS THE INNER VERB: a `call` passes as the verb its word names (`callInnerVerbOf`), never as its envelope.
           if (context.local === true && context.presenter !== undefined
-            && FACE_LANE_VERBS.has(callInnerVerbOf(verb, context.invocation.args as Record<string, unknown> | undefined))
+            // A `call` reads which act its word names (`wiki-carriers`) before that act runs, so the lookup passes as the call did.
+            && (verb === "wiki-carriers" || FACE_LANE_VERBS.has(callInnerVerbOf(verb, context.invocation.args as Record<string, unknown> | undefined)))
             && (bareKey(context.presenter) === bareKey(daemonAuth.atom.key)
               || (litSiblings.has(bareKey(context.presenter)) && (context.invocation as { face?: unknown } | undefined)?.face !== undefined))) return;
           // A LIT SIBLING WORDS AND READS ITS OWN VOTA: main's entries that issue and show a votum run as the session's face, over
