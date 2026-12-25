@@ -183,6 +183,7 @@ export function runSovereignKernel(
   let _bridgeUnsub: (() => void) | null = null;   // the outbound bridge (Road B) — one listener, cancelled at teardown
   let _adaptor: import("./island-adaptor.js").IslandAdaptor | null = null;
   let _activeWikiUri                    = "";
+  let _floorArrived: (() => void) | null = null;
   // A session island's two asked gates (catalog names, content addresses) ride this channel; null outside a session.
   let _view: ViewChannel | null         = null;
   // THE SECRET HOME rides the daemon manifest alone (`daemonAuth.secretUrl`), and only where the host can ask the vessel's
@@ -206,6 +207,8 @@ export function runSovereignKernel(
     // The vessel's close answers THIS island's asks-done, and nothing else: a bare close mid-life (a forwarded tab's, a replay)
     // ends no receipt. The sync port closing stays the local event that ends them at any time.
     if (raw.type === "receipt:close") { if (_asksDonePosted) { _receiptDoorClosed = true; _receipt?.close(); } return; }
+    // The vessel's store took a body this island asked for: a floor that still lacks pages tries them again.
+    if (raw.type === "cas:arrived") { _floorArrived?.(); return; }
     if (_view?.settleAnswer(raw)) return;
     if (_receipt?.answer(raw)) { _mountBreath?.advance(); return; }
 
@@ -551,15 +554,17 @@ export function runSovereignKernel(
       };
       // THE ISLAND PULLS ITS FLOOR: the vessel writes the floor this recipe mounts into the floor document this island already
       // syncs, and the island swaps on that document's change event (`followFloorMount`). No verb crosses and no clock decides.
-      // An ask for a travelling page raises the same step a change does, since bytes reach only an island that asks for them.
+      // Two more events raise the step a change does: an ask for a travelling page, and the vessel's word that a missed body came. One
+      // that lands before the follow stands waits for it.
       const asks = new Set<() => void>();
-      floorAsked = (title) => {
-        if (held.arriving().some(({ arriving }) => arriving!.titles.length === 0 || arriving!.titles.includes(title))) for (const fn of asks) fn();
-      };
+      let early = false;
+      const again = (): void => { early = asks.size === 0; for (const fn of asks) fn(); };
+      _floorArrived = again;
+      floorAsked = (title) => { if (held.arriving().some(({ arriving }) => arriving!.titles.length === 0 || arriving!.titles.includes(title))) again(); };
       floorFollow = (refused) => followFloorMount({
         handle: {
           doc: () => laraiumHandle.doc(),
-          on: (event, fn) => { asks.add(fn); laraiumHandle.on(event, fn); },
+          on: (event, fn) => { asks.add(fn); laraiumHandle.on(event, fn); if (early) again(); },
           off: (event, fn) => { asks.delete(fn); laraiumHandle.off(event, fn); },
         },
         slug, standing: floorCidField, swap: floorSwap, refused, arriving: () => partial,

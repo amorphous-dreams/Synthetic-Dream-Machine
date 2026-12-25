@@ -604,6 +604,7 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
           const after = (output["next"] as GotNext | null | undefined)?.after;
           if (after) console.error(`page ${meme.page.page} of ${meme.page.pages}: read the next with after=${after} (or aperture=arc for the whole carrier)`);
         }
+        if (note) console.error(note);
         if (output["floor"] === true) console.error(FLOOR_NOTE);
         if (faulted) {
           console.error(`\n⚠ the composed carrier stands below its full floor (check ${shape!.check}):`);

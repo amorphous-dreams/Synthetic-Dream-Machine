@@ -51,6 +51,9 @@ export function missWords(address: string, miss: Omit<Miss, "kind"> = {}): strin
     ...(hermSilent ? ["the herm gave no answer, and its canon may hold this"] : [])].join("; ");
 }
 
+/** A page that stands while its bag still carries a newer one here, said once for every surface. */
+export const newerArrivesWords = (bag: string): string => `a newer version of this page has not arrived yet; ${bag} carries it`;
+
 /** The miss an answer carries, as the vessel says it, or the bare words where it carries none. */
 export const missSaid = (answer: Readonly<Record<string, unknown>>, address: string): string => (answer["miss"] as Miss | undefined)?.words ?? missWords(address);
 

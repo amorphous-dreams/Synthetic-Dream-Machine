@@ -11,7 +11,7 @@ import { LAR_CONTROL_EVENT, LAR_CONTROL_RESULT, LAR_FRAME, LAR_RESEND, LAR_SERVI
 import { isPortKind, readPortIslandMsg, readPortVesselMsg, type PortIslandToVesselMsg, type PortVesselToIslandMsg } from "../record-port.js";
 import type { DocStoreMsg_Answering, DocStoreMsg_Live, DocStoreMsg_Opened, DocStoreMsg_Sealed, DocStoreMsg_Silent, DocStoreMsg_Slot } from "../sealed-rest.js";
 import { readShoreLogPlacement } from "../shore-log.js";
-import type { IslandMsg_CasBlock, IslandMsg_CasWant, IslandMsg_PluginsAsk, IslandMsg_PluginsRead, IslandMsg_ReceiptIssued, IslandMsg_ReceiptRequest, IslandMsg_RestAnswer, IslandMsg_RestAsk } from "./cas-wire.js";
+import type { IslandMsg_CasArrived, IslandMsg_CasBlock, IslandMsg_CasWant, IslandMsg_PluginsAsk, IslandMsg_PluginsRead, IslandMsg_ReceiptIssued, IslandMsg_ReceiptRequest, IslandMsg_RestAnswer, IslandMsg_RestAsk } from "./cas-wire.js";
 import type { IslandMsg_DyadAsk, IslandMsg_DyadRead, IslandMsg_SessionSign, IslandMsg_SessionSigned } from "./custody-wire.js";
 import { FACE_SETTLED_OPS, type DaemonMsg_FaceBags, type DaemonMsg_FaceDrop, type DaemonMsg_FaceLit, type DaemonMsg_FaceSettled, type DaemonMsg_ShoreLog } from "./face-wire.js";
 import type { DaemonMsg_FloorAnswer, DaemonMsg_WikiAlert } from "./floor-answer.js";
@@ -56,6 +56,7 @@ export type VesselToIslandMsg =
   | PortVesselToIslandMsg
   | WikiMsg_SensoriumSignal
   | IslandMsg_CasBlock
+  | IslandMsg_CasArrived
   | IslandMsg_DyadRead
   | IslandMsg_ReceiptIssued
   | { type: "receipt:close" }
@@ -142,7 +143,7 @@ export function isVesselToIslandMsg(v: unknown): v is VesselToIslandMsg {
   if (v.type === "daemon:shore-log") { const records = (v as { records?: unknown }).records; return Array.isArray(records) && records.length <= 4096 && records.every((r) => readShoreLogPlacement(r) !== null); }
   // A withdrawal reads whole at the door: one request id, and the mark of a wiki that moves.
   if (v.type === "daemon:withdraw-verb") { const id = (v as { requestId?: unknown }).requestId; return typeof id === "string" && id.length > 0 && id.length <= 512 && Object.keys(v).length === ("moves" in v && v.moves === true ? 3 : 2); }
-  return (["slot:answer", "manifest", "hooanu", "teardown", "daemon:place-verb", "telemetry:place-verb", "structurepalace:kapae", "daemon:worldline-compare-request", "daemon:worldline-trajectory-request", "daemon:verb-result", "daemon:face-lit", "daemon:face-drop", "daemon:face-bags", "daemon:shore-log", "daemon:verify-request", "daemon:resolve-binding-request", "daemon:gate-verb-request", "daemon:evict-result", "daemon:residency-op-result", "daemon:wear-actor-result", "wiki:place-verb", "wiki:grant-answer", "wiki:layers-join", "cas:block", "dyad:read", "receipt:issued", "rest:answer", "plugins:read", "session:signed", "view:catalog-result", "view:content-result", "view:settled"] as const)
+  return (["slot:answer", "manifest", "hooanu", "teardown", "daemon:place-verb", "telemetry:place-verb", "structurepalace:kapae", "daemon:worldline-compare-request", "daemon:worldline-trajectory-request", "daemon:verb-result", "daemon:face-lit", "daemon:face-drop", "daemon:face-bags", "daemon:shore-log", "daemon:verify-request", "daemon:resolve-binding-request", "daemon:gate-verb-request", "daemon:evict-result", "daemon:residency-op-result", "daemon:wear-actor-result", "wiki:place-verb", "wiki:grant-answer", "wiki:layers-join", "cas:block", "cas:arrived", "dyad:read", "receipt:issued", "rest:answer", "plugins:read", "session:signed", "view:catalog-result", "view:content-result", "view:settled"] as const)
     .includes(v.type as Exclude<VesselToIslandMsg["type"], "receipt:close" | "wiki:request-drain" | "daemon:withdraw-verb" | SensoriumSignalType | typeof LAR_CONTROL_EVENT | typeof LAR_RESEND | PortVesselToIslandMsg["type"]>) || isSensoriumSignalType(v.type);
 }
 
