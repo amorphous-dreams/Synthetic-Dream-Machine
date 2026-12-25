@@ -3,7 +3,7 @@
  *
  * The founding record never moves: a browser that visited once reloads the genesis document it persisted, and that record names
  * the floor of the day it first came. The house serves the canon it stands on now and answers any other CID with one closed 404,
- * so a floor the record names can no longer mend: one body this store lacks (a first fill that broke off, a file the browser
+ * so a floor the record names mends from nowhere: one body this store lacks (a first fill that broke off, a file the browser
  * dropped) asks the house, meets the 404, and the mount refuses `floor-envelope-pending`.
  *
  * So the vessel FOLLOWS the seed the house served this visit, once that seed's whole inventory rests verified in the store

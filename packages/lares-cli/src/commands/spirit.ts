@@ -312,7 +312,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
       const waited = await (seams.doorWait ?? waitForDoor)();
       if (!waited.returned) {
         const message = doorStillDark(`lares ${(seams.argv?.() ?? process.argv.slice(2)).join(" ")}`);
-        emit(args, { ok: false, error: { code: "house-down", message }, human: () => console.error(message) });
+        emit(args, { ok: false, error: { code: "house-down", message, dark: true }, human: () => console.error(message) });
         return exitFor("daemon-unreachable");
       }
     }

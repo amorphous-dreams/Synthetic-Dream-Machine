@@ -18,7 +18,8 @@
  */
 
 import { invokeLocal, udsSocketPresent, udsSocketPath, UdsUnreachable, OutcomeUnknown, queryReceipt, receiptResult } from "./local-connector.js";
-import type { SubmitResult, SubmitOptions } from "./verb-result.js";
+import { HouseStandsDown } from "./env.js";
+import { VESSEL_RISING, type SubmitResult, type SubmitOptions } from "./verb-result.js";
 import { openLocalSession, SessionRefused } from "./session-connector.js";
 import { faceWho, handleWho } from "@lararium/mesh/face-who";
 
@@ -52,7 +53,16 @@ export interface VerbFailure {
   readonly message: string;
   readonly requestId?: string;
   readonly hint?: string;
+  /** No standing house judged the line ({@link houseDark}). */
+  readonly dark?: true;
 }
+
+/**
+ * THE ONE READING OF A DARK HOUSE, by the fault's own type: no daemon holds the socket, the socket went before its answer, or the
+ * root shares a door whose house stands down. The envelope carries it as `error.dark`, so no caller keeps a list of codes or words.
+ */
+export const houseDark = (err: unknown): boolean =>
+  err instanceof DaemonUnreachable || err instanceof UdsUnreachable || err instanceof OutcomeUnknown || err instanceof HouseStandsDown;
 
 /**
  * The operator-facing CURE for a refusal CODE (post `refusalCode`), named ONCE so a caller
@@ -104,13 +114,15 @@ export function verbFailure(err: unknown): VerbFailure {
   }
   if (err instanceof OutcomeUnknown) {
     return {
-      code: "outcome-unknown", message: err.message, requestId: err.requestId,
+      code: "outcome-unknown", message: err.message, requestId: err.requestId, dark: true,
       hint: `this request was sent and no answer came back; it may have already run. ${err.face === undefined ? `Check request ${err.requestId} with \`lares vessel request ${err.requestId}\`` : `Read its receipt under request ${err.requestId} on a session of ${handleWho(err.face)}`} before running it again.`,
     };
   }
   if (err instanceof DaemonUnreachable) {
-    return { code: "daemon-unreachable", message: err.message, hint: "Start the daemon with `lares vessel stand foreground=true` and try again." };
+    return { code: "daemon-unreachable", message: err.message, dark: true, hint: "Start the daemon with `lares vessel stand foreground=true` and try again." };
   }
+  // The house comes back by itself, as its own words say: no hint sends this root to start one.
+  if (houseDark(err)) return { code: "daemon-unreachable", message: (err as Error).message, dark: true };
   return { code: "verb-error", message: err instanceof Error ? err.message : String(err) };
 }
 
@@ -133,8 +145,7 @@ async function carryKey(
   }
 }
 
-/** A vessel between two compositions, as its front and its seat each name it: no face stands shut, and the call asks again. */
-const COMPOSING: ReadonlySet<string> = new Set(["recomposing", "vessel-composing"]);
+/** A vessel between two compositions ({@link VESSEL_RISING}): no face stands shut, and the call asks again. */
 const composingAnswer = (): SubmitResult =>
   ({ status: "error", requestId: "", errorMessage: "vessel-composing: the vessel recomposes, and nothing ran; run it again", refusal: { reason: "vessel-composing" } });
 
@@ -154,7 +165,7 @@ export async function runVerbAsFace(
   catch (e) {
     if (e instanceof UdsUnreachable) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
     if (e instanceof SessionRefused) {
-      if (COMPOSING.has(e.refusal)) return composingAnswer();
+      if (VESSEL_RISING.has(e.refusal)) return composingAnswer();
       return { status: "error", requestId: "", errorMessage: `face-not-open: ${faceWho(face)} stands shut on this vessel (${e.refusal}); nothing ran`, refusal: { reason: "face-not-open" } };
     }
     throw e;
@@ -169,7 +180,7 @@ export async function runVerbAsFace(
     return rest as unknown as SubmitResult;
   } catch (e) {
     if (e instanceof UdsUnreachable) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
-    if (e instanceof SessionRefused && COMPOSING.has(e.refusal)) return composingAnswer();
+    if (e instanceof SessionRefused && VESSEL_RISING.has(e.refusal)) return composingAnswer();
     if (e instanceof SessionRefused) return { status: "error", requestId: "", errorMessage: `face-not-open: ${faceWho(face)} refused this act (${e.refusal}); nothing ran`, refusal: { reason: "face-not-open" } };
     throw e;
   } finally {
