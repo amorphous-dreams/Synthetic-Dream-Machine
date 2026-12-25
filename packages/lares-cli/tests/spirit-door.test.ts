@@ -1443,14 +1443,16 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   const renders = () => h.calls.filter((c) => c.verb === "wiki-render" && !String(c.args["text"]).includes(WEAVE_URI) && !String(c.args["text"]).includes(WAKING_CARD_URI));
   const call = (rank: string, face = "") => ({ verb: "wiki-render", args: { recipe: "default", text: `<<spirit-unfold pet:"lares-alpha" aperture:"${rank}"${face}>>`, form: "text", maxBytes: 262_144 } });
 
-  test("an oversized waking card asks only for the pulse fold and keeps the card whole", async () => {
+  test("a wake the card carries folds the shrine no second time, and a hand naming its aperture still reads the fold", async () => {
     const card = "The waking hand reads this whole: " + "z".repeat(10000) + " END";
     stage({ carrier: (rank) => `<<carrier at ${rank}>>`, wakingCard: card });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit).toBe(0);
-    expect(renders()).toEqual([call("pulse")]);
+    expect(renders()).toEqual([]);
     expect(String(data(r)["text"])).toContain(card);
-    expect(data(r)).toMatchObject({ aperture: "pulse", asked: "measure", folded: true, carrier: "<<carrier at pulse>>" });
+    expect(data(r)).toMatchObject({ folded: false, unfolded: "card" });
+    expect(data(await run(argv(["om", "lares-alpha"], { aperture: "arc" })))).toMatchObject({ folded: true, carrier: "<<carrier at arc>>" });
+    expect(renders()).toEqual([call("arc")]);
   });
 
   test("a wiki whose skin answers no fold wakes on the door's own card and names the read that shows it", async () => {
@@ -1564,8 +1566,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(text).toContain("! Waking card ~ lares-alpha at measure\n\nYou stream as lares-alpha:writer\n\nClose answers all");
     expect(text).not.toContain("<<w>>");
     expect(text.indexOf("Waking card")).toBeLessThan(text.indexOf("True a slot:"));
-    // The familiar's card leads, ahead of the folded carrier, so its seat and shrine ride inside every hook's cut.
-    expect(text.indexOf("Waking card")).toBeLessThan(text.indexOf("<<c>>"));
+    expect(text).not.toContain("<<c>>");
     expect(data(r)).toMatchObject({ card: { uri: WAKING_CARD_URI, aperture: "arc" }, weave: { folded: true }, span: "arc" });
     expect(data(r)["seat"]).toBeUndefined();
   });
@@ -1581,7 +1582,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     const text = String(data(r)["text"]);
     expect(text.split("! Waking card").length - 1).toBe(1);
     expect(text.indexOf("Your stream: here")).toBeLessThan(text.indexOf("True a slot:"));
-    expect(text.indexOf("Your stream: here")).toBeLessThan(text.indexOf("<<c>>"));
+    expect(text).not.toContain("<<c>>");
   });
 
   test("RED: om hands the card the acts in the shrine's streams, and the card lands them inline (goalpost 3, gap 1)", async () => {
@@ -1629,10 +1630,10 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     const r = await run(argv(["om", "lares-alpha"]));
     expect(data(r)).toMatchObject({ aperture: "pulse", span: "pulse" });
     expect(String(data(r)["text"]).split("\n").at(-1)).toBe("span: pulse");
-    // The familiar's card carries the shrine whole at arc, so the carrier's pulse fold never narrows the span it speaks at.
+    // The familiar's card carries the shrine whole at arc, and speaks at it.
     stage({ carrier: (rank) => (rank === "pulse" ? "<<c at pulse>>" : "x".repeat(20_000)), weave: "<<w>>", wakingCard: "! Waking card ~ lares-alpha at arc" });
     const seated = await run(argv(["om", "lares-alpha"]));
-    expect(data(seated)).toMatchObject({ aperture: "pulse", span: "arc", card: { aperture: "arc" } });
+    expect(data(seated)).toMatchObject({ span: "arc", card: { aperture: "arc" } });
   });
 
   test("RED: a title's offer reads the same card as a seated pet, above its starter", async () => {
@@ -1805,16 +1806,14 @@ describe.skipIf(wikiSkip)(`the fold renders through the real wiki-render verb${s
     expect(String(answer["text"])).toContain("lares spirit hum lares-alpha home=home-face");
   });
 
-  test("om's whole answer parses as a canonical carrier and lists one unfold command per folded slot", async () => {
+  test("om's card carries the shrine's intent and kulana whole, and names one read per other slot", async () => {
     await realRender();
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const text = String(data(r)["text"]);
-    expect(canonical(text), "lares meme check reads the wake's text as canonical").toBe(true);
-    expect(canonical(String(data(r)["carrier"]))).toBe(true);
-    expect(text).toContain("<<!DOCTYPE type=`memetic-wikitext+tiddlywiki`");
-    // The plugin carries the waking card, so its weave's folded slots lead and the shrine beneath folds whole.
-    expect(slotCommands(text).slice(-SLOT_NAMES.length)).toEqual(SLOT_NAMES);
+    const rest = SLOT_NAMES.filter((slot) => !["#/intent", "#/kulana"].includes(slot)).sort();
+    expect([...text.matchAll(/^lares get title=(\S+) slot='([^']+)' aperture=arc$/gm)].filter((m) => m[1] === ONE).map((m) => m[2])).toEqual(rest);
+    expect(text).toContain("Your shrine's #/intent, whole:");
     expect(text).toContain("Where this spirit stands now");
     expect(text).toContain("Slot digests");
   });
