@@ -345,6 +345,7 @@ import { readKeptAdmitBundles } from "./admit-bundle.js";
 import { readCasBlobFromFs, readVerifiedCasBlobFromFs, shelfOrHeld } from "./node-cas.js";
 import { checkoutFloorPorts, checkoutFloorStands, cutCheckoutFloor, restampCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor, type FloorMember } from "./checkout-floor.js";
 import { houseFloor } from "./house-floor.js";
+import { builtHouseSource, checkoutMoves, sourceAheadOf } from "./house-source.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
 import { VesselIslandPool, NODE_WIKI_ACTIVATION_CAP } from "./vessel-island-pool.js";
@@ -3461,8 +3462,14 @@ async function prepareNodeBootOn(
   // runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
   const floorBytes = shelfOrHeld(cidDir, heldBytes, (cid) => { sweepProtect.add(cid); });
   const stageFloor = (members: readonly FloorMember[]): void => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); };
+  // CANON WAITS FOR ITS CODE (`house-source`): a checkout whose packages moved past what this house got built from cuts nothing here.
+  const builtFrom = builtHouseSource(dirname(genesisDir ?? defaultGenesisDir()));
+  let recutAsked: () => void = () => undefined;
+  const checkoutGit = floorSource === "checkout" && builtFrom !== null ? checkoutMoves(dirname(resolvePath(daemonBagsDir())), () => recutAsked()) : null;
+  if (checkoutGit) stood.push({ what: "the checkout's git seat", phase: "producers", down: async () => { checkoutGit.stop(); } });
+  const heldToCode = builtFrom === null || checkoutGit === null ? {} : { ahead: () => sourceAheadOf(builtFrom, dirname(resolvePath(daemonBagsDir()))), moving: checkoutGit.moving };
   const house = houseFloor({
-    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), casDir: cidDir, ...code, ...(known ? { known } : {}), stage: stageFloor }),
+    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), casDir: cidDir, ...code, ...heldToCode, ...(known ? { known } : {}), stage: stageFloor }),
     stands: (cut) => checkoutFloorStands(dirname(resolvePath(daemonBagsDir())), cut),
     restamp: (cut, code) => restampCheckoutFloor(cut, { casDir: cidDir, ...code, stage: stageFloor }),
     codeOf: (manifest) => floorCodeFieldsOf(floorBytes(manifest)),
@@ -6175,19 +6182,31 @@ async function prepareNodeBootOn(
       // theirs, and a withdrawal raises its alert. A wiki that cannot swap carries the reboot alert instead.
       let floorLanded: Promise<unknown> = Promise.resolve();
       if (houseCodeStood) {
-        const floorWatch = armCheckoutWatch({
-          bags: canonSource, log: ckLog,
-          ports: checkoutFloorPorts({
-            cut: house.recut, stands: house.stands, log: ckLog, ...(house.paths() ? { known: house.paths()! } : {}),
-            moved: async (cut) => {
-              house.moved(cut);
-              checkoutFloorStanding = `verified checkout floor ${cut.manifestCid} stands`;
-              ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);
-              const moves = await (houseFloorEntries?.() ?? Promise.resolve([])).catch(() => []);
-              ckLog(`${moves.length} island floor entry(s) moved; each island swaps on the floor document's change`);
-            },
-          }),
+        // A PAGE SAVED IN THE CHECKOUT NEVER WAITS UNSAID: the herm answers for canon, so its wiki shows why the checkout's canon waits
+        // (`lares floor` says the same), and the alert leaves once a pass finds that canon in the floor.
+        let waitSaid: string | null = null;
+        const canonWaits = (why: string | null): void => {
+          if (why === waitSaid) return;
+          waitSaid = why;
+          const cid = house.cid();
+          checkoutFloorStanding = why === null ? `verified checkout floor ${cid} stands` : `last verified checkout floor ${cid} stands; ${why}`;
+          void vmManager.placeWikiVerb(HERM_WIKI_SLUG, { verb: "system-alert", requestedBy: "checkout-floor",
+            args: { kind: "canon-waits", key: "ca9091a5", cause: "checkout-floor", ...(why === null ? { clear: true, message: "" } : { message: `Canon saved in the checkout waits: ${why}.` }) },
+          }).catch((e: unknown) => ckLog(`the herm wiki heard no word of it: ${e instanceof Error ? e.message : String(e)}`));
+        };
+        const floorPorts = checkoutFloorPorts({
+          waits: canonWaits,
+          cut: house.recut, stands: house.stands, log: ckLog, ...(house.paths() ? { known: house.paths()! } : {}),
+          moved: async (cut) => {
+            house.moved(cut);
+            checkoutFloorStanding = `verified checkout floor ${cut.manifestCid} stands`;
+            ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);
+            const moves = await (houseFloorEntries?.() ?? Promise.resolve([])).catch(() => []);
+            ckLog(`${moves.length} island floor entry(s) moved; each island swaps on the floor document's change`);
+          },
         });
+        recutAsked = () => { void floorPorts.catchUp(); };
+        const floorWatch = armCheckoutWatch({ bags: canonSource, log: ckLog, ports: floorPorts });
         stood.push({ what: "the checkout floor's hints", phase: "producers", down: async () => { await floorWatch.down("lock"); } });
         floorLanded = floorWatch.caughtUp;
       }
