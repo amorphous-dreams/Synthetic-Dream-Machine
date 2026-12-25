@@ -1,16 +1,7 @@
-<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
-
-<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-vessel`>>
-<<^ code=`&#x0002;`>>
-
-```toml meta
-cacheable = true
-caption   = "Vessel"
-role      = "Herm window tab: this device, this wiki and this vessel, read off the page's own info and temp tiddlers; it names one face (the worn one) and lists none"
-title     = "lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-vessel"
-type      = "text/memetic-wikitext+tiddlywiki"
-uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/herm-vessel"
-```
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-vessel
+caption: Vessel
+role: Herm window tab: this device, this wiki and this vessel, read off the page's own info and temp tiddlers; it names one face (the worn one) and lists none
+type: text/memetic-wikitext+tiddlywiki
 
 \whitespace trim
 
@@ -50,7 +41,3 @@ uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/herm-vessel"
 
 </div>
 </$list>
-
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lr7rTGMHy_s6JAPEd2xh0xjS-9xb1F9QteqQw2raL70`>>
-
-<<^ code=`&#x0004;` to=`?`>>

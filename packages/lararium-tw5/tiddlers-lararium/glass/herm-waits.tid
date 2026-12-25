@@ -1,0 +1,19 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-waits
+caption: Waiting
+role: Herm window tab: what waits to send, shown by the page's own waits tiddler where the page provides one; the stock unload warning still asks before a leave
+type: text/memetic-wikitext+tiddlywiki
+
+\whitespace trim
+<$list filter="[[lar:///ha.ka.ba/lararium/tw5/ui/page-waits]is[shadow]] [[lar:///ha.ka.ba/lararium/tw5/ui/page-waits]is[tiddler]] +[first[]]" variable="waits" emptyMessage="//This page names nothing that waits.//">
+<$transclude $tiddler=<<waits>> $mode="block"/>
+</$list>
+
+<$list filter="[all[tiddlers]prefix[$:/temp/lares/alert/]limit[1]]" variable="_">
+
+!! The page says
+
+<$list filter="[all[tiddlers]prefix[$:/temp/lares/alert/]sort[title]]" variable="alert">
+<div class="lar-glass-alert"><$transclude $tiddler=<<alert>> $mode="block"/></div>
+</$list>
+
+</$list>

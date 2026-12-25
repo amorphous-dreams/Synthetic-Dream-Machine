@@ -753,6 +753,12 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     return { rested: true, filed: noFile.length === 0, ...(noFile.length > 0 ? { noFile } : {}) };
   }
 
+  /** Resolves once each parallel draft this shore began to keep stands in its layer and shows in the wiki. */
+  async draftsShown(): Promise<void> {
+    await Promise.allSettled([...this.surfacings]);
+    await this.landingIdle();
+  }
+
   /** The reader a vessel seats where a disk projector mounts: a put's answer says "on disk" from what it reads. */
   seatFileReader(read: FileReader | null): void { this._fileReader = read; }
   private _fileReader: FileReader | null = null;

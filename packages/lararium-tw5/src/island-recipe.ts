@@ -515,6 +515,11 @@ export function wikiCollectReceipts(tw5: object, act: string): { done(): Promise
   return adaptors.get(tw5 as TW5Engine)?.collectReceipts(act) ?? { done: async () => [] };
 }
 
+/** Resolves once every draft the shore over this engine keeps shows in the wiki (`IslandAdaptor.draftsShown`). */
+export function wikiDraftsShown(tw5: object): Promise<void> {
+  return adaptors.get(tw5 as TW5Engine)?.draftsShown() ?? Promise.resolve();
+}
+
 /**
  * A put asks the shore over this engine whether its titles rest on disk (`IslandAdaptor.titlesRested`): the answer comes once
  * each title's drain settles on a durable receipt, or names why not. An engine whose recipe mounted no shore holds the record
