@@ -13,7 +13,7 @@ vi.mock("@lararium/mesh/island-repo-door", async (original) => {
 });
 vi.mock("../src/slot-wait.js", () => ({ waitForSlotDocument: async () => ({ outcome: "ready", handle: fake.handle }) }));
 // Wave zero: the composition lays before boot, the seed reads off it, and the shore mounts on the booted engine.
-vi.mock("../src/island-recipe.js", () => ({ layIslandComposition: () => ({}), mountIslandShore: () => ({ adaptor: fake.adaptor, stores: [] }), seedDrained: async () => {} }));
+vi.mock("../src/island-recipe.js", () => ({ layIslandComposition: () => ({}), standLayersOf: () => async () => {}, mountIslandShore: () => ({ adaptor: fake.adaptor, stores: [] }), seedDrained: async () => {} }));
 vi.mock("../src/island-seed.js", () => ({ readIslandSeed: async () => ({ preloads: [], titles: new Set(), release: () => [] }) }));
 vi.mock("../src/outbound-bridge.js", () => ({ bridgeWikiToAdaptor: () => () => {} }));
 vi.mock("../src/lazy-resolver.js", () => ({ installLazyResolver: () => () => {} }));
