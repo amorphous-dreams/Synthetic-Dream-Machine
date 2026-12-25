@@ -24,7 +24,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree, syncedTreeKey, syncedPath } from "../src/synced-tree.js";
 import { checkoutTracking, type CarrierTracking } from "../src/checkout-carriers.js";
 import { carrierBaseRelPath } from "../src/bag-paths.js";
@@ -79,7 +79,7 @@ function stand(mirrorRoots: Record<string, string> = { [BAG]: BAG, [OTHER]: OTHE
   };
   const engine = { $tw: { wiki: {
     getTiddler: (title: string) => (s.alerts.has(title) ? { fields: s.alerts.get(title) }
-      : title === URI && s.owner.bag !== null ? { fields: { title, "$origin-bag": s.owner.bag } } : undefined),
+      : title === URI && s.owner.bag !== null ? { fields: { title, "rig-bag": s.owner.bag } } : undefined),
     addTiddler: (fields: Record<string, unknown>) => { s.alerts.set(String(fields["title"]), fields); },
     deleteTiddler: (title: string) => { s.alerts.delete(title); },
     allTitles: () => (s.owner.bag !== null ? [URI] : []),
@@ -278,7 +278,7 @@ describe("the records dropped a carrier whose file a hand edited", () => {
         syncedTree: tree,
         capture: async (moved) => { captured.push(moved.path); return { kind: "refused", why: "the vector's door refuses" }; },
       });
-      p.start({ $tw: { wiki: { getTiddler: (t: string) => (t === TITLE && live.on ? { fields: { title: t, "$origin-bag": BAG } } : undefined), allTitles: () => (live.on ? [TITLE] : []), addEventListener: () => {}, removeEventListener: () => {} } } } as unknown as TW5Engine);
+      p.start({ $tw: { wiki: { getTiddler: (t: string) => (t === TITLE && live.on ? { fields: { title: t, "rig-bag": BAG } } : undefined), allTitles: () => (live.on ? [TITLE] : []), addEventListener: () => {}, removeEventListener: () => {} } } } as unknown as TW5Engine);
       return p;
     };
     const first = make();

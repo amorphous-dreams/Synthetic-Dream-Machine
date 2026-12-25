@@ -16,7 +16,7 @@ import { describe, test, expect, afterEach } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, basename, dirname } from "node:path";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { daemonDiskMirrors, daemonWorkingMirror, kahuaStageMirror } from "../src/bag-paths.js";
 import { DAEMON_BAG_ID, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
 import { KAHUA_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";

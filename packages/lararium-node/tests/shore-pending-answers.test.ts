@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { MEME_EXT } from "@lararium/mesh/mirror-paths";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { answerShore } from "../src/shore-verb.js";
 import type { TW5Engine, CarrierFile } from "@lararium/tw5";
@@ -55,7 +55,7 @@ function stand(uris: readonly string[], bagOf: (uri: string) => string = () => B
     removeCarrier: (uri) => { removed.push(uri); live.delete(uri); },
   });
   const engine = { $tw: { wiki: {
-    getTiddler: (title: string) => (live.has(title) ? { fields: { title, "$origin-bag": live.get(title) } } : undefined),
+    getTiddler: (title: string) => (live.has(title) ? { fields: { title, "rig-bag": live.get(title) } } : undefined),
     allTitles: () => [...live.keys()],
     addEventListener: () => {}, removeEventListener: () => {},
   } } } as unknown as TW5Engine;
@@ -181,7 +181,7 @@ describe("the shore verb answers pending removals", () => {
     expect(await answerShore(s.projector, { op: "restore", uris: [A], all: true })).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });
     const bare = new LarDiskProjector({ mirrors: [{ bagId: BAG, mirrorRoot: join(root, "bare") }], carrierFileFn: async (uri) => ({ ext: MEME_EXT, body: RENDER(uri), encoding: "utf8" }) });
     const live = new Set([A]);
-    bare.start({ $tw: { wiki: { getTiddler: (t: string) => (live.has(t) ? { fields: { title: t, "$origin-bag": BAG } } : undefined), allTitles: () => [...live], addEventListener: () => {}, removeEventListener: () => {} } } } as unknown as TW5Engine);
+    bare.start({ $tw: { wiki: { getTiddler: (t: string) => (live.has(t) ? { fields: { title: t, "rig-bag": BAG } } : undefined), allTitles: () => [...live], addEventListener: () => {}, removeEventListener: () => {} } } } as unknown as TW5Engine);
     await bare.idle();
     const written = join(root, "bare", `${A.slice("lar:///".length)}${MEME_EXT}`);
     mkdirSync(dirname(written), { recursive: true });
@@ -233,7 +233,7 @@ describe("a sidecar standing alone", () => {
       resolveByCid: async () => (tierHolds ? new Uint8Array(BYTES) : null),
       syncedTree: s.tree,
     });
-    projector.start({ $tw: { wiki: { getTiddler: (t: string) => (t === URI ? { fields: { title: t, "$origin-bag": BAG } } : undefined), allTitles: () => [URI], addEventListener: () => {}, removeEventListener: () => {} } } } as unknown as TW5Engine);
+    projector.start({ $tw: { wiki: { getTiddler: (t: string) => (t === URI ? { fields: { title: t, "rig-bag": BAG } } : undefined), allTitles: () => [URI], addEventListener: () => {}, removeEventListener: () => {} } } } as unknown as TW5Engine);
     await projector.idle();
     const body = join(root, BAG, "ha.ka.ba/probe/pointer.txt");
     expect(readFileSync(body, "utf-8")).toBe("the pointer's own bytes");
@@ -307,7 +307,7 @@ describe("a deleted mirror file stays gone across seeds", () => {
       removeCarrier: () => { throw new Error("no seed removes a carrier"); },
     });
     again.start({ $tw: { wiki: {
-      getTiddler: (title: string) => (s.live.has(title) ? { fields: { title, "$origin-bag": s.live.get(title) } } : undefined),
+      getTiddler: (title: string) => (s.live.has(title) ? { fields: { title, "rig-bag": s.live.get(title) } } : undefined),
       allTitles: () => [...s.live.keys()],
       addEventListener: () => {}, removeEventListener: () => {},
     } } } as unknown as TW5Engine);

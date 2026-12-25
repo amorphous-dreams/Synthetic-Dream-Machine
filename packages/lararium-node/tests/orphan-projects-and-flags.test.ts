@@ -20,7 +20,7 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { memeOrphanAlertTitle } from "@lararium/mesh/family";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { exportCarrierFile } from "../../lararium-tw5/src/meme-write.js";
 import { Repo, arrived, shoreRig, turns, workingBag, type Rig } from "../../lararium-tw5/tests/wiki-shore-rig.js";
 import { wikiSkip, skipNote } from "../../lararium-tw5/tests/test-wiki.js";
@@ -46,6 +46,7 @@ function stand(r: Rig): { readonly projector: LarDiskProjector; readonly stop: (
   dir = mkdtempSync(join(tmpdir(), "lar-orphans-"));
   const projector = new LarDiskProjector({
     mirrors: [{ bagId: workingBag, mirrorRoot: dir }],
+    stores: new Map([[workingBag, new AutomergeDocStore(r.handles[workingBag]! as never, workingBag)]]),
     carrierFileFn: (uri) => { try { return Promise.resolve(exportCarrierFile(r.engine, uri)); } catch { return Promise.resolve(null); } },
     onRefusal: (info) => { surfaced.push(`refusal ${info.uri}: ${info.reason}`); },
   });

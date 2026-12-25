@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MEME_EXT } from "@lararium/mesh/mirror-paths";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
 import { answerShore, shoreHandCode } from "../src/shore-verb.js";
 import { deletedOnDevelop } from "../src/shore-tombstone.js";
@@ -44,7 +44,7 @@ async function stand(deleteOnDevelop: readonly string[], opts: { feature?: boole
     removeCarrier: (uri: string) => { asked.push(uri); live.delete(uri); },
   });
   projector.start({ $tw: { wiki: {
-    getTiddler: (title: string) => (live.has(title) ? { fields: { title, "$origin-bag": live.get(title) } } : undefined),
+    getTiddler: (title: string) => (live.has(title) ? { fields: { title, "rig-bag": live.get(title) } } : undefined),
     allTitles: () => [...live.keys()],
     addEventListener: () => {}, removeEventListener: () => {},
   } } } as unknown as TW5Engine);

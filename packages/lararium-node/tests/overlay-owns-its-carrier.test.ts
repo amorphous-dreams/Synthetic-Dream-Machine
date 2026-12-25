@@ -1,7 +1,7 @@
 /**
  * THE OVERLAY OWNS ITS CARRIER, AND THE STORES SAY SO. Canon rests in the floor, and an edit of one slot rests in a layer above it.
  * The projector draws the carrier off the composition's records and reads its owner from that same read, so no mark on the wiki's
- * copy (`$origin-bag`) decides where a file goes, and no words of one state get filed under another state's bag.
+ * copy (`rig-bag`) decides where a file goes, and no words of one state get filed under another state's bag.
  */
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -13,7 +13,7 @@ import { houseSkins, vendoredCore } from "../../lararium-tw5/tests/test-wiki.js"
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { composedCarrierFile } from "../../lararium-tw5/src/meme-write.js";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { coreBlobSkip } from "./shore-rig.js";
 
 const WORKING = "lar:///ha.ka.ba/wikis/herm/working", ELSEWHERE = "lar:///ha.ka.ba/bags/elsewhere";
