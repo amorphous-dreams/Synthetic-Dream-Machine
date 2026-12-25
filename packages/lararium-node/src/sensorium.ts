@@ -944,15 +944,17 @@ export function makeContentPalace(dir: string, opts: ContentPalaceOptions = {}):
     },
 
     async census(opts2 = {}): Promise<StoreCensus> {
-      const r = (await p.send("census", { ...(opts2.wing ? { wing: opts2.wing } : {}), recent: opts2.recent ?? 0 })) as Record<string, unknown> | null;
+      const r = ((await p.send("census", { ...(opts2.wing ? { wing: opts2.wing } : {}), recent: opts2.recent ?? 0 })) ?? {}) as Record<string, unknown>;
       const text = (v: unknown): string | null => (typeof v === "string" && v.length > 0 ? v : null);
+      const count = (v: unknown): number | null => (typeof v === "number" ? v : null);
+      const recent = r["recent"];
       return {
-        total: typeof r?.["total"] === "number" ? r["total"] : 0,
-        wing: text(r?.["wing"]),
-        inWing: typeof r?.["in_wing"] === "number" ? r["in_wing"] : null,
-        storedModel: text(r?.["stored_model"]),
-        runningModel: text(r?.["running_model"]),
-        recent: Array.isArray(r?.["recent"]) ? (r["recent"] as StoreCensus["recent"]) : [],
+        total: count(r["total"]) ?? 0,
+        wing: text(r["wing"]),
+        inWing: count(r["in_wing"]),
+        storedModel: text(r["stored_model"]),
+        runningModel: text(r["running_model"]),
+        recent: Array.isArray(recent) ? (recent as StoreCensus["recent"]) : [],
       };
     },
 

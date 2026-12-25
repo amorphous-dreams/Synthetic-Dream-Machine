@@ -89,7 +89,7 @@ describe("the install checks alone claim no memory", () => {
 
 describe("the wake's wing follows the session's folder", () => {
   test("the session folder the hook hands across names the wing, whatever folder the stand runs in", () => {
-    const args = (options: Record<string, string>) => ({ options, flags: {}, positionals: [] }) as never;
+    const args = (options: Record<string, string>) => ({ options, flags: {}, positional: [] }) as never;
     expect(wakeWing(args({ "session-cwd": "/home/kanaka/Proj-One" }))).toBe("wing_proj_one");
     expect(wakeWing(args({ "session-cwd": "/home/kanaka/Proj-One/" }))).toBe("wing_proj_one");
     expect(wakeWing(args({ "session-cwd": "C:\\Users\\kanaka\\Proj-One" }))).toBe("wing_proj_one");

@@ -116,7 +116,8 @@ export async function readStoreHolds(opts: {
   let out: Record<string, unknown>;
   try { out = await opts.ask(wing); }
   catch (e) { return { opens: false, store, wing, note: errText(e) }; }
-  if (typeof out["total"] !== "number") return { opens: false, store, wing, note: "the holder answered no drawer count" };
+  const drawers = out["total"], inWing = out["inWing"];
+  if (typeof drawers !== "number") return { opens: false, store, wing, note: "the holder answered no drawer count" };
   const name = (v: unknown): string | null => (typeof v === "string" && v.length > 0 ? v : null);
   const storedModel = name(out["storedModel"]), runningModel = name(out["runningModel"]);
   const entries = Array.isArray(out["imagines"]) ? (out["imagines"] as Array<Record<string, unknown>>) : [];
@@ -124,8 +125,8 @@ export async function readStoreHolds(opts: {
     opens: true,
     store,
     wing,
-    drawers: out["total"],
-    inWing: typeof out["inWing"] === "number" ? out["inWing"] : 0,
+    drawers,
+    inWing: typeof inWing === "number" ? inWing : 0,
     storedModel,
     runningModel,
     modelsAgree: storedModel === null || runningModel === null || storedModel === runningModel,
