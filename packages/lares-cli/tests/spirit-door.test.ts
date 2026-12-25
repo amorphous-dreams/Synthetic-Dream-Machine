@@ -590,7 +590,7 @@ describe("om wakes under the cap", () => {
     const r = await run(argv(["om", "lares-alpha"]));
     expect(h.calls.find((c) => c.verb === "wiki-filter")!.args["filter"]).toBe(`[prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-]] [prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/lares-alpha-]] +[!sort[landed]]`);
     expect(data(r)["latest"]).toBe(landing);
-    expect(String(data(r)["text"])).toContain(`Latest ${COMPACTION_DISPLAY} (testimony, never mandate): ${landing} (hash 0123456789ab, depth 2, instance s-1)`);
+    expect(String(data(r)["text"])).toContain(`Latest ${COMPACTION_DISPLAY} (testimony, never orders): ${landing} (hash 0123456789ab, depth 2, instance s-1)`);
   });
 
 });

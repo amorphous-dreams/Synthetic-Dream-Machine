@@ -37,12 +37,12 @@ export const distillHold = (distilled: string | null, landed: string): string | 
  * through its FIELDS: `#/<name>` reads and writes the field `<name>` (the ʻĀlana Circle names such a card "fields only",
  * lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/three-spirits, and bids each instance true its `#/kulana` before it ends), and the template renders each truing where it
  * already reads. These fields hold the card's identity and its frame (the
- * lane a bare `--offer` takes as its mandate, and the fields the template renders as wikitext), so no slot verb writes them.
+ * lane a bare `--offer` carries, and the fields the template renders as wikitext), so no slot verb writes them.
  */
 export const CARD_HELD_FIELDS: ReadonlySet<string> = new Set([
   "title", "text", "tags", "type", "pet", "description", "created", "modified", "creator", "modifier", "revision", "bag",
   "spirit-id", "slot-budget", "record-budget", "true-up-every", "distilled", "aliases",
-  // THE FRAME: the lane a bare offer takes as its mandate, and the fields the template renders as wikitext; the hand sets them.
+  // THE FRAME: the lane a bare offer carries, and the fields the template renders as wikitext; the hand sets them.
   "lane", "model", "feeds", "wave", "waits",
   // A MASK'S FRAME: its keepers hold the pen, so a wearer's slot verbs true the instances and the story, never the character.
   "canon", "keepers", "stage", "look", "voice", "handle", "goals", "sealed", "template",
