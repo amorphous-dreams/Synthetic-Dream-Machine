@@ -139,13 +139,13 @@ uri-path          = "ha.ka.ba/lares/docs/pono/otakiage"
 !!! Pending removal and sweep ~ the holds the house carries
 
 |! mechanism |! source |! what it holds back |
-| pending removal | `commands/watch.ts` `standingAfterWave`; `disk-projector.ts` `LarDiskProjector`; <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection#/projection-law`>> | a vanished carrier tombstones nothing; the shore holds it pending until a person answers `lares shore remove` or `restore`. A standing instruction a person signs may settle only its named bag, path pattern and per-wave count ceiling through that same removal door; a wave past the ceiling stays pending, and a file a hand moved never pends: the projector hands it to the capture door |
+| pending removal | `ingest-scan.ts` `standingAfterWave`; `disk-projector.ts` `LarDiskProjector`; <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection#/projection-law`>> | a vanished carrier tombstones nothing; the shore holds it pending until a person answers `lares shore remove` or `restore`. A standing instruction a person signs may settle only its named bag, path pattern and per-wave count ceiling through that same removal door; a wave past the ceiling stays pending, and a file a hand moved never pends: the projector hands it to the capture door |
 | counted answer | `commands/shore.ts` `all=true count=`; `shore-core.ts` `askShore` | a person answering more than one pending removal names the observed count; a moved count refuses the answer before anything changes |
 | ambiguity declines | `delete-gate.ts` `pairRenames` | a hash shared by more than one vanished address or more than one arrival re-links none of them; unmatched addresses remain pending |
 | grace per cap-tier | `cas-caps.ts` `GRACE_RATIO_BY_TIER`, `graceForTier` — `veil: 8 · personagroup: 4 · contract: 2 · public: 1` rolls | private tiers hold longest, because "Private tiers (one holder-set, no re-fetch road) hold longest" — a VEIL blob has no second copy to re-fetch |
 | PIN | `cas-caps.ts` `pinHolds`, `pinnedCids`; `node-cas.ts` `readCasPins` | a pinned blob never sweeps while its pin stands; explicit release, or the end of the vessel life a held pin names (another life holding the store), releases it to ordinary grace |
 | the genesis protect set | `node-cas.ts` `CasSweepOptions.protect`, `casSweep` | the seed-derived genesis blobs never sweep |
-| ''the unbuilt one'' | `commands/watch.ts` module comment | "OWED: the file-grain rolling backup (`.stversions`-style) belongs at the PROJECTOR (backup-on-write) — content is gone from disk by the time a delete is detected" |
+| ''the unbuilt one'' | the retired `commands/watch.ts` module comment | "OWED: the file-grain rolling backup (`.stversions`-style) belongs at the PROJECTOR (backup-on-write) — content is gone from disk by the time a delete is detected" |
 
 ''The clock under all of it refuses a wall.'' `cas-caps.ts` `graceForTier`: the unit reads "one ROLL of the realm's own clock (`realmPace`, ahi-ka: the sweep passes 1 and counts rolls), never a wall-clock span," and a torn reading folds to ONE "so a zero grace never sweeps a staged body before its verb lands."
 
@@ -512,6 +512,6 @@ A whole meme or an ahu slot carries its full title. A family put reads `lares pu
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;UOROVCxTBCSJB1wAYMZrTV-zSYLvwMXYsTI2HUGk6wc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qHKkKXIdALpzDDtutfZsTG-ViDC5xTlendqJ53lI8YA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

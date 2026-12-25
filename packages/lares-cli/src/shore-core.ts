@@ -1,8 +1,7 @@
 /**
  * shore-core — the two lines every shore act rides: `wiki-act` carrying the `shore` verb into the active
  * wiki's island, and the `shore` verb itself into the daemon island, each answer read whole and the two read
- * as one shore (`askShore`). `lares shore` sends a person's answers through it; `lares ingest watch=true` sends what it
- * sensed on disk; `lares ingest apply=true` asks its settle word.
+ * as one shore (`askShore`). `lares shore` sends a person's answers through it; `lares ingest apply=true` asks its settle word.
  */
 
 import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";

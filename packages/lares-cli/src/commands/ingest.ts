@@ -2,7 +2,6 @@
  * lares ingest — the disk→records gesture.
  *
  *   lares ingest source=<dir|file> to=<bagUri> [apply=true] [yes=true]
- *   lares ingest watch=true source=<dir> to=<bagUri> [apply=true]   (the same gesture, fired per disk event: ./watch.ts)
  *
  * The gesture holds the disk grant and the Synced tree (the island holds
  * neither — readiness reads local on both sides of the shore):
@@ -27,7 +26,6 @@ import { openSyncedTree, scanSource, skipLines, fileToUriForSource, candidatesOf
 import { carrierNeedsTag, tagBlobs } from "../tag-blobs.js";
 import { verbFailure } from "../verb-call.js";
 import { askShore, askSettle, type SettleReading } from "../shore-core.js";
-import { cmdWatch } from "./watch.js";
 import { helpLines } from "../command-help.js";
 
 /** The gesture's usage answers with the door's lines, drawn from the carrier (`lares help ingest` prints the same). */
@@ -95,21 +93,6 @@ export function ingestRunReading(settled: IngestSettlement, o: { readonly candid
 }
 
 export async function cmdIngest(args: ParsedArgs): Promise<number> {
-  // `watch=true` fires this gesture per settle. The watcher reads none of the one-shot flags, so each refuses by name
-  // rather than riding a long-lived loop that ignores it.
-  if (args.flags["watch"] === true) {
-    const oneShot = [
-      ...(args.flags["yes"] === true ? ["yes"] : []),
-      ...(args.flags["tag-blobs"] === true ? ["tag-blobs"] : []),
-      ...(args.options["in-wiki"] !== undefined ? ["in-wiki"] : []),
-      ...(args.options["change-id"] !== undefined ? ["change-id"] : []),
-    ];
-    if (oneShot.length > 0) {
-      console.error(`lares ingest watch=true: ${oneShot.map((f) => `${f}=`).join(", ")} ride the one-shot ingest alone`);
-      return 2;
-    }
-    return cmdWatch(args);
-  }
   const source = args.options["source"];
   const toBag  = args.options["to"];
   if (!source || !toBag) { printUsage(); return 2; }

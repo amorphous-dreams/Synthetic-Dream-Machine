@@ -7,8 +7,7 @@
  *
  *   S1  a mirror wave reads plain-title files back under their in-band titles (`Time: dusk`, not `Time_ dusk`)
  *   S2  every skip carries its file and its reason, and `skipped + entries == files` holds over a scan
- *   S4  a personal-layer file under `lares ingest watch=true` (`fileToUriForSource`) derives its title: a loci `.mem` and a plain one
- *   S5  `lares ingest watch=true` prints its skips even when no candidate rides the wave
+ *   S4  a personal-layer file under an ingest (`fileToUriForSource`) derives its title: a loci `.mem` and a plain one
  *   S6  the mirror walk honours HOUSE_IGNORED: no `.git/`, `.vscode/`, `.shore/`, atomic temp, `.orphans/` or view-state file rides
  */
 import { describe, test, expect, beforeEach, afterEach } from "vitest";
@@ -71,23 +70,13 @@ describe("no silent skips", () => {
     expect(skipLines(scan.skipped)).toEqual(scan.skipped.map((s) => expect.stringContaining(s.file)));
   });
 
-  test("S4 — a personal-layer file under `lares ingest watch=true` derives its title", () => {
+  test("S4 — a personal-layer file under an ingest derives its title", () => {
     const personalLayer = P("faces/hearth-one/personal/notes");
     const loci = put("faces/hearth-one/personal/notes/ha.ka.ba/notes/heron.mem", "```toml meta\ntitle = \"lar:///ha.ka.ba/notes/heron\"\n```\n");
     const plain = put("faces/hearth-one/personal/notes/Personal Note.tid", tid("Personal: a note"));
     const site = fileToUriForSource(root, personalLayer, { bags: join(root, "bags"), wikis: join(root, "wikis"), projections: P("") });
     expect(site(root, loci)).toBe("lar:///ha.ka.ba/notes/heron");
     expect(site(root, plain)).toBe("Personal: a note");
-  });
-
-  test("S5 — `lares ingest watch=true` prints its skips before the drain returns on a wave no candidate rides", () => {
-    const src = readFileSync(new URL("../src/commands/watch.ts", import.meta.url), "utf8");
-    const drain = src.slice(src.indexOf("const drain = async"), src.indexOf("// Serialize: a settle arriving mid-drain"));
-    const printsSkips = drain.indexOf("skipLines(skipped)");
-    const quietReturn = drain.indexOf("if (candidates.length === 0 && ride.length === 0)");
-    expect(printsSkips).toBeGreaterThan(-1);
-    expect(quietReturn).toBeGreaterThan(-1);
-    expect(printsSkips).toBeLessThan(quietReturn);
   });
 
   test("S6 — the mirror walk honours HOUSE_IGNORED", () => {
