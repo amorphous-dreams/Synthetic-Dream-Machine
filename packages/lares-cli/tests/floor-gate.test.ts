@@ -262,7 +262,7 @@ describe("the floor held by the kernel's flock", () => {
       await Promise.all([...crowd, landing]);
       expect(order[0]).toBe("landing");
       expect([...order].sort()).toEqual(["landing", "suite three", "suite two"]);
-      expect(FLOOR_FIRST).toEqual(["forge-talos-land", "image-build"]);
+      expect(FLOOR_FIRST).toEqual(["forge-talos-land", "forge-forge-pin", "image-build"]);
       const free = await hostFloorLock(file, "after", false).tryTake();
       expect(free).not.toBeNull();
       await free!();
