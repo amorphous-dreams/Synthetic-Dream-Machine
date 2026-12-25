@@ -3134,6 +3134,38 @@ export const EWER_ACT = "$:/lares/ewer/pour";
 export const EWER_MARKS = "$:/state/lares/ewer/";
 const EWER_KEY = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*){0,3}$/;
 
+/** The pages one ewer may owe a look, past which its next pour looks at every pin again. */
+const EWER_OWED = 512;
+interface OwedPages { readonly shrine: string; pages: Set<string> | null }
+const OWED_PAGES = new WeakMap<object, Map<string, OwedPages>>();
+
+/**
+ * WHAT MOVED SINCE A EWER'S MARKS LAST STOOD TRUE, off the wiki's own change road: a page under its shrine, or a letter. `take` answers
+ * them and starts afresh (null: this ewer has heard nothing yet, so its pour looks at every pin); `keep` puts them back where the
+ * pour left words unreceived. One ewer reads one face's pins, so another face, or other pins, starts its own.
+ */
+function owedPages(wiki: EngineWiki, name: string, shrine: string): { take(): string[] | null; keep(taken: string[] | null): void } {
+  let ewers = OWED_PAGES.get(wiki);
+  if (ewers === undefined) {
+    const held = ewers = new Map<string, OwedPages>();
+    OWED_PAGES.set(wiki, held);
+    heedChanges(wiki, (title) => {
+      if (title === null) { held.clear(); return; }
+      const letter = wiki.getTiddler(title)?.fields["msg-to"] !== undefined;
+      for (const [ewer, at] of held) {
+        if (at.pages === null || !(letter || title.startsWith(at.shrine))) continue;
+        // A title a list cannot quote, or a session long gone: the next pour looks at every pin.
+        if (title.includes("]]") || at.pages.size >= EWER_OWED) held.delete(ewer); else at.pages.add(title);
+      }
+    });
+  }
+  const book = ewers;
+  return {
+    take: () => { const pages = book.get(name)?.pages ?? null; book.set(name, { shrine, pages: new Set() }); return pages === null ? null : [...pages]; },
+    keep: (taken) => { const at = book.get(name); if (taken === null) book.delete(name); else for (const title of taken) at?.pages?.add(title); },
+  };
+}
+
 /**
  * THE EWER'S ONE DOOR (lar:///ha.ka.ba/course/the-ewer-pours-in-wikitext): one hearing runs the ewer's act live as a carrier's act,
  * its marks at `$:/state/lares/ewer/<key>` and its pins, words and self as the act's variables. The act compares each pin's length
@@ -3155,10 +3187,26 @@ export const makeEwerPourReactor = everyWiki("ewer-pour", true, (opts: TiddlerVe
     const raw = args["params"];
     const named = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
     const count = args["count"] === true || args["count"] === "true";
-    const done = await act({ ...(typeof args["recipe"] === "string" ? { recipe: args["recipe"] } : {}), act: EWER_ACT, params: { "ewer-got": "*", ...Object.fromEntries(Object.entries(named).filter(([k]) => k.startsWith("ewer-"))), "ewer-marks": marks }, answer: offered, ...(count ? { dry: "summary" } : {}) }, ctx);
-    const fields = count ? (done["writes"] as Array<{ title: string; fields: Record<string, string> | null }>).find((w) => w.title === offered)?.fields : done["answered"] as Record<string, string> | undefined;
-    const heard = count || typeof fields?.["heard"] !== "string" || fields["heard"] === "" ? null : fields["heard"];
-    return { key, marks, heard, pending: Number(fields?.["pending"] ?? 0), ...(heard !== null ? { offer: fields!["offer"] } : {}) };
+    const anchor = anchorOf(opts, args, "ewer-pour", true);
+    const wiki = anchor.engine.wiki;
+    const pins = String(named["ewer-pins"] ?? ""), shrine = String(named["ewer-shrine"] ?? "");
+    const owed = owedPages(wiki, `${key} ${ctx.worn?.presenter ?? ""} ${shrine} ${pins}`, shrine);
+    // No mark laid yet, or a page moved unnamed: this pour looks at every pin.
+    const taken = owed.take(), moved = wiki.tiddlerExists(marks) ? taken : null;
+    if (moved !== null && moved.length === 0 && !wiki.tiddlerExists(offered)) {
+      await requireWrite(opts, anchor, ctx.cap, "ewer pour", ctx.asker);
+      return { key, marks, heard: null, pending: 0 };
+    }
+    const looks = moved === null ? {} : { "ewer-pins": moved.map((title) => `[[${title}]]`).join(" ") };
+    let settled = false;
+    try {
+      const done = await act({ ...(typeof args["recipe"] === "string" ? { recipe: args["recipe"] } : {}), act: EWER_ACT, params: { "ewer-got": "*", ...Object.fromEntries(Object.entries(named).filter(([k]) => k.startsWith("ewer-"))), ...looks, "ewer-marks": marks }, answer: offered, ...(count ? { dry: "summary" } : {}) }, ctx);
+      const fields = count ? (done["writes"] as Array<{ title: string; fields: Record<string, string> | null }>).find((w) => w.title === offered)?.fields : done["answered"] as Record<string, string> | undefined;
+      const heard = count || typeof fields?.["heard"] !== "string" || fields["heard"] === "" ? null : fields["heard"];
+      // An offer this pour wrote keeps its pages owed, even one a turned face took back.
+      settled = !count && fields === undefined && !wiki.tiddlerExists(offered);
+      return { key, marks, heard, pending: Number(fields?.["pending"] ?? 0), ...(heard !== null ? { offer: fields!["offer"] } : {}) };
+    } finally { if (!settled) owed.keep(moved); }
   };
 });
 
