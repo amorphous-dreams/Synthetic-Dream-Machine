@@ -282,6 +282,19 @@ describe("★ the child gate writes only on a bag this hearth keeps ★", () => 
     expect(String(wiki.store.get(`${URI}#/a`)!["text"])).toBe(quoteblockFence(pasted));
   });
 
+  test("the layers decide, never the note: a child whose copy lost its note stays the peer's, and a bag nobody read yet takes no fence", async () => {
+    for (const [answer, named] of [[MOUNTED, MOUNTED], [undefined, "not read yet"]] as const) {
+      await placeMeme({ uri: URI, text: meme(["a"]) }, wikiMemeSink(wiki));
+      Object.assign(wiki, { bagOf: () => answer });
+      const pasted = meme([`z${String(answer).length}`]);
+      wiki.addTiddler({ ...wiki.store.get(`${URI}#/a`)!, text: pasted });
+      await settle();
+      expect(String(wiki.store.get(`${URI}#/a`)!["text"])).toBe(pasted);
+      expect(String(wiki.store.get(alertTitle)?.["text"] ?? "")).toContain(named);
+      Object.assign(wiki, { bagOf: () => KEPT });
+    }
+  });
+
   /**
    * A WITHHOLDING IS NOT A KEEP. The cascade's empty-operand form (`[match[x]then[]]`) routes the child
    * nowhere, so no bag of this hearth's holds it — a stamped child there reads UNKEPT exactly as a
