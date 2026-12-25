@@ -163,11 +163,13 @@ const childKey = (child) => `${child.pid}:${child.start}`;
  * rests a zombie for the process's whole life, and a drain that waited on one would hold the forge shut. This image never waits on them.
  */
 const inherited = new Set(childProcesses().map(childKey));
-/** Wait for locks and this image's own direct children to end. A child still there on a second look gets named once, and holds the drain: a person ends it, never a count. */
+/**
+ * Wait for locks, and for this image's own children that run as the drain begins. A walk's short read that starts later holds nothing:
+ * its act ends by itself, the next image reconciles afresh, and a drain that waited on each new one might never end. A child still there on a second look gets named once, and holds the drain: a person ends it, never a count. */
 export async function mirrorHoldsDrain({ paceMs = 1_000, children = childProcesses, say = (line) => console.error(line) } = {}) {
-  const seen = new Set(), named = new Set();
+  const seen = new Set(), named = new Set(), standing = new Set(children().map(childKey).filter((key) => !inherited.has(key)));
   for (;;) {
-    const current = children().filter((child) => !inherited.has(childKey(child)));
+    const current = children().filter((child) => standing.has(childKey(child)));
     for (const child of current) {
       const key = childKey(child);
       if (seen.has(key) && !named.has(key)) { named.add(key); say(`forge-drain: the re-exec waits for child pid ${child.pid} command ${JSON.stringify(child.command)}`); }

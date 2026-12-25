@@ -660,6 +660,10 @@ test("the drain names a child that stays, once, and waits for its end however ma
   let looks = 0;
   await mirrorHoldsDrain({ paceMs: 1, children: () => (++looks < 40 ? [{ pid: 43210, command: "node slow-worker.mjs", start: "1" }] : []), say: line => lines.push(line) });
   equal(looks, 40);
+  // A walk that starts a fresh read at every look never holds the drain past the children it began with.
+  let pid = 1;
+  await mirrorHoldsDrain({ paceMs: 1, children: () => [{ pid: ++pid, command: "node lares.mjs get", start: "2" }, ...(pid < 9 ? [{ pid: 1, command: "git fetch", start: "1" }] : [])], say: () => {} });
+  equal(pid, 9, "the first child's end ends the drain");
   equal(lines.length, 1);
   ok(lines[0].includes("43210") && lines[0].includes("node slow-worker.mjs"));
 });
