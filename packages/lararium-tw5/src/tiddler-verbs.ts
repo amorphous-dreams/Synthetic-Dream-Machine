@@ -108,7 +108,7 @@ import { laidMark, MARK_PREFIX } from "./forwarder-pass.js";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
-import { isPrivateBag } from "@lararium/mesh/cross-face-reach";
+import { isPrivateBag, VISIT_UNSEARCHED } from "@lararium/mesh/cross-face-reach";
 import { ISLAND_LABELS_FILTER, PIN_HASH, refSplit, islandBookOf, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { ridesAsPointer } from "@lararium/mesh/content-handle";
@@ -122,7 +122,8 @@ import { canonFloorOf, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, wikiBagUri, wikiSl
 import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
-import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
+import { STAMP_FIELDS, formOf, parseTitleList, stringifyList } from "@lararium/mesh/field-form";
+import { draftsOffLive } from "@lararium/mesh/parallel-drafts";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { consequence, familyOf, isFragmentTitle, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
 import { anchorBagOf, bagUriOf, readBagStore, readContainer, refuseUnstackedLayer, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
@@ -1002,7 +1003,7 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
     ...(page.entries ? { entries: page.entries } : { titles: page.titles }),
     total: page.total, next: page.next, asOf: page.asOf,
     ...(withheld > 0 ? { withheld } : {}),
-    visited: { asked: asks.size, found, failed, locked: [...directory.locked], unsearched: ["personal", "draft", "temp"] },
+    visited: { asked: asks.size, found, failed, locked: [...directory.locked], unsearched: VISIT_UNSEARCHED },
   };
 }
 
@@ -1975,6 +1976,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     ...(lane?.headsNow ? { headsNow: () => lane.headsNow!() } : {}),
     ...(lane?.holdsHeads ? { holdsHeads: (heads: readonly string[]) => lane.holdsHeads!(heads) } : {}),
     ...(lane?.getAt ? { readAt: (title: string, heads: readonly string[]) => { const at = lane.getAt!(title, heads); return at && !at.meta?.deleted ? at.tiddler as Record<string, unknown> : null; } } : {}),
+    ...(lane?.parallelDrafts ? { crossed: (title: string) => draftsOffLive(lane.parallelDrafts!(title)).map((draft) => draft.tiddler as Record<string, unknown>) } : {}),
     setAside: async (title) => (await lane?.get(title))?.meta?.deleted === true,
     land: async (fields, at) => {
       const landed = String((fields as { title?: unknown }).title ?? "");
@@ -2175,7 +2177,7 @@ async function putBaseOf(raw: string | null, title: string, writesText: boolean,
  * records that differ from that version, written there. A section another hand moved since stays as it stands, a section both
  * moved raises the store's own parallel draft, and nothing here compares two hands' words.
  */
-function familyAt(sink: MemeSink, heads: readonly string[]): MemeSink {
+function familyAt(sink: MemeSink, heads: readonly string[], landing?: (moves: readonly TiddlerFields[]) => void): MemeSink {
   const at = (title: string): Record<string, unknown> | null => sink.readAt?.(title, heads) ?? null;
   const same = (fields: TiddlerFields): boolean => {
     const stood = at(String(fields.title));
@@ -2194,11 +2196,57 @@ function familyAt(sink: MemeSink, heads: readonly string[]): MemeSink {
     },
     landFamily: async (records, leaving, message) => {
       const moves = records.filter((fields) => !same(fields));
+      landing?.(moves);
       if (sink.landFamily) return sink.landFamily(moves, leaving, message, heads);
       for (const fields of moves) await sink.land(fields, heads, message);
       for (const title of leaving) await sink.tombstone(title, message, heads);
     },
   };
+}
+
+/** A meme or tiddler where a write met another hand's words: whose they read, and each field both moved with the writer's own value. */
+interface Crossing { readonly title: string; readonly by: string; readonly mine: Readonly<Record<string, string>> }
+
+/**
+ * WHERE A WRITE AT OLDER HEADS CROSSES ANOTHER HAND: each field both sides moved from the version the writer read, to different
+ * values. Stamps lose no act, and a list or structure merges by its members, so neither counts.
+ */
+function crossingsOf(sink: Pick<MemeSink, "readAt" | "headsNow">, base: readonly string[], landing: readonly Record<string, unknown>[]): Crossing[] {
+  const now = sink.headsNow?.() ?? null;
+  if (now === null) return [];
+  return landing.flatMap((record) => {
+    const title = String(record["title"] ?? ""), stands = sink.readAt?.(title, now) ?? null;
+    if (stands === null) return [];
+    const was = stringsOf(sink.readAt?.(title, base) ?? {}), theirs = stringsOf(stands), mine = stringsOf(record);
+    const both = Object.keys(theirs).filter((name) => !STAMP_FIELDS.has(name) && theirs[name] !== was[name] && mine[name] !== was[name] && mine[name] !== theirs[name]
+      && !["members", "structure"].includes(formOf(stands, name)));
+    return both.length === 0 ? [] : [{ title, by: theirs["modifier"] || "another hand", mine: Object.fromEntries(both.map((name) => [name, mine[name] ?? ""])) }];
+  });
+}
+
+/**
+ * THE ANSWER OF A PUT THAT CROSSED, read once it landed: the store chose which side reads live, and the shore keeps the other whole as a
+ * draft. It names both sides, the draft, and who may open it; where the other hand's words stepped down, the read that shows them too.
+ */
+async function crossedAnswer(crossed: readonly Crossing[], heads: readonly string[] | null, seat: PutSeat): Promise<ReturnType<typeof coveredAnswer>> {
+  const first = crossed[0];
+  if (first === undefined) return null;
+  await seat.rest?.(crossed.map(({ title }) => title));
+  const { title, by, mine } = first, now = seat.sink.headsNow?.() ?? null;
+  const live = stringsOf((now === null ? null : seat.sink.readAt?.(title, now)) ?? {}), drafts = (seat.sink.crossed?.(title) ?? []).map(stringsOf);
+  const side = (names: readonly string[], reads: string, rests: string, holds: (draft: Record<string, string>, name: string) => boolean): string[] => {
+    const draft = drafts.find((one) => names.some((name) => holds(one, name)));
+    return names.length === 0 ? [] : [`${reads} ${names.join(", ")} reads live, and ${rests} ${draft === undefined ? "rests in the page's history" : `rests whole as the draft "${draft["title"]}"`}`];
+  };
+  const names = Object.keys(mine), won = names.filter((name) => (live[name] ?? "") === mine[name]), lost = names.filter((name) => !won.includes(name));
+  const said = [
+    ...side(won, "your", `${by}'s`, (draft, name) => (draft[name] ?? "") !== mine[name]),
+    ...side(lost, `${by}'s`, "yours", (draft, name) => (draft[name] ?? "") === mine[name]),
+  ].join("; ");
+  const more = crossed.length > 1 ? ` ${crossed.length - 1} more of its records crossed the same way.` : "";
+  const at = headsBase(heads);
+  const words = `the page moved since you read it: ${said}. A draft rests in the page's own wiki, in a private layer its own face alone opens.${more}${won.length > 0 && at !== null ? ` ${by}'s words as they stood: lares get ${seat.calls(title)} at=${at}` : ""}`;
+  return { covered: { named: [{ title, by }], ...(at !== null ? { at } : {}), words } };
 }
 
 /**
@@ -2382,6 +2430,9 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const changed = movedHere();
     if (standing && (changed.length === 0 || !Object.keys({ ...before, ...next }).some(moved)) && cut.length === 0 && joined === null) return answer("noop", { ...unmoved, ...(pointer ? { pointer } : {}) });
 
+    // The heads before this write: they hold whatever words it may cross.
+    const stoodAt = basisHeads !== undefined ? seat.sink.headsNow?.() ?? null : null;
+
     // THE THREE-WAY GATE, INSIDE THE PUT. A text write on a family member, or a first record that founds, lands as the
     // family: the member's record takes its place in a copy of the family, the one recompose frames the carrier
     // (`composeMemberCarrier`), and `placeMeme` lands it in the root's own turn under the hash it composed over. A root
@@ -2394,7 +2445,8 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       const whole = title === root && append === null && typeof next["text"] === "string" && moved("text") && framesCarrier(next["text"]);
       let carrier: { text: string; baseHash: string | null } | null = null;
       // THE FAMILY AS THE WRITER READ IT: the split compares against that version, and only the sections this write moved land, there.
-      const sink = basisHeads !== undefined ? familyAt(seat.sink, basisHeads) : seat.sink;
+      const crossed: Crossing[] = [];
+      const sink = basisHeads !== undefined ? familyAt(seat.sink, basisHeads, (moves) => { crossed.push(...crossingsOf(seat.sink, basisHeads!, moves)); }) : seat.sink;
       if (whole) {
         // An unset beside a whole carrier refuses as a field beside it does, even one naming a field no record carries.
         const beside = [...new Set([...changed.filter((name) => name !== "text" && name !== "title" && !(name === "type" && founds)), ...unsetNames(args["unset"]).map((name) => `unset ${name}`)])];
@@ -2425,7 +2477,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
           throw new VerbRefusal("family-gate-refused", `family-gate-refused: with this text the family of "${root}" no longer reads as one carrier: ${receipt.warnings.join("; ") || "the gate named no finding"}. Mend the text and put again; \`lares get ${seat.calls(root)} aperture=arc\` shows the carrier as it stands. Nothing moved.`);
         }
         const landed = await seat.read(title);
-        const family = { canonicalHash: receipt.canonicalHash ?? null, landed: receipt.landed, kept: receipt.kept ?? [], tombstoned: receipt.tombstoned, ...(receipt.warnings.length > 0 ? { warnings: receipt.warnings } : {}), ...(baseNote !== undefined ? { note: baseNote } : {}) };
+        const family = { canonicalHash: receipt.canonicalHash ?? null, landed: receipt.landed, kept: receipt.kept ?? [], tombstoned: receipt.tombstoned, ...(receipt.warnings.length > 0 ? { warnings: receipt.warnings } : {}), ...(baseNote !== undefined ? { note: baseNote } : {}), ...await crossedAnswer(crossed, stoodAt, seat) };
         if (receipt.decision === "conflict") {
           // A base the caller named answers; a base this put composed over moved under it, and the round reads again.
           if (carrierBase === null) continue;
@@ -2445,6 +2497,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       // A slot's append that named the postamble found no carrier to recompose: the words join the slot's own record.
       if (joined !== null && joined.title !== title) next["text"] = joinedParagraph(before?.["text"] ?? "", append!);
     }
+    const crossed = basisHeads !== undefined ? crossingsOf(seat.sink, basisHeads, [next]) : [];
     // THE SWAP: the record lands only where it still stands as this round read it.
     if (!(await seat.swap(title, liveHash, next, basisHeads, mark))) continue;
     const landed = (await seat.read(title)) ?? next;
@@ -2460,7 +2513,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const hash = hashOf(landed);
     return {
       ...(append !== null ? { has: hasLine(title, [seat.provenance, param("decision", "put"), param("hash", hash)]) } : {}),
-      ...answer("put", { created: !standing, changed: movedHere(), hash, textHash: textHashOf(landed), ...(append !== null ? { appended: bytesOf(append) } : {}), ...(replaced ? { replaced } : {}), ...(pointer ? { pointer } : {}), ...(headsBase(seat.sink.headsNow?.()) !== null ? { base: headsBase(seat.sink.headsNow?.()) } : {}), ...(notes.length > 0 ? { note: notes.join("; ") } : {}) }),
+      ...answer("put", { created: !standing, changed: movedHere(), hash, textHash: textHashOf(landed), ...(append !== null ? { appended: bytesOf(append) } : {}), ...(replaced ? { replaced } : {}), ...(pointer ? { pointer } : {}), ...(headsBase(seat.sink.headsNow?.()) !== null ? { base: headsBase(seat.sink.headsNow?.()) } : {}), ...(notes.length > 0 ? { note: notes.join("; ") } : {}), ...await crossedAnswer(crossed, stoodAt, seat) }),
     };
   }
 }

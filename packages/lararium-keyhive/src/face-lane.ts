@@ -42,7 +42,7 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import { faceWho } from "@lararium/mesh/face-who";
-import { CROSS_FACE_READ_VERBS, crossFacePrivateRefusal, CROSS_FACE_PRIVATE } from "@lararium/mesh/cross-face-reach";
+import { CROSS_FACE_READ_VERBS, crossFacePrivateRefusal, CROSS_FACE_PRIVATE, VISIT_UNSEARCHED } from "@lararium/mesh/cross-face-reach";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
@@ -176,6 +176,13 @@ function targetOrdinal(raw: unknown): number | null {
   return null;
 }
 
+/** A visit's answer: what the view answered, the face read, and the face worn. */
+const visitAnswer = (verb: string, out: Record<string, unknown>, target: number, worn: number | null): Record<string, unknown> => ({
+  ...withFace(out, target), ...(worn !== null ? { worn } : {}), visit: true,
+  // A LIST NAMES WHAT IT NEVER OPENED: a draft rests in a private layer, so `0 of 0` alone would read as "none stands".
+  ...(verb === "wiki-filter" ? { unsearched: VISIT_UNSEARCHED } : {}),
+});
+
 /**
  * Wrap a verb so a read naming another lit face as its `target` answers from that face's CROSS-FACE VIEW, keeping the worn
  * face; `routed` (the face's own route: the mount's reactor, or a sibling's lane or engine) answers every call that names no
@@ -220,13 +227,13 @@ export function crossFaceReactor(
       const wiki = await ports.wikiView!(target, named);
       const { recipe: _named, ...forWiki } = rest;
       const answered = await viewOf(wiki)(forWiki, { ...ctx, cap: ports.readAs(target) });
-      return { ...withFace(answered, target), ...(worn !== null ? { worn } : {}), visit: true, wiki: named };
+      return { ...visitAnswer(verb, answered, target, worn), wiki: named };
     }
     const view = await ports.view(target);
     if (view === null) {
       throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face ${faceWho(target)} composes no cross-face view on this island; nothing ran.`);
     }
     const out = await viewOf(view)(rest, { ...ctx, cap: ports.readAs(target) });
-    return { ...withFace(out, target), ...(worn !== null ? { worn } : {}), visit: true };
+    return visitAnswer(verb, out, target, worn);
   };
 }

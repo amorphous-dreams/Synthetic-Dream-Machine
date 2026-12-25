@@ -135,4 +135,48 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     expect(both, "the engineer's words stand").toContain(moved);
     await wear(0);
   }, 900_000);
+
+  test("M3: one visiting hand saves twice over one page, the second from an older base: the page's own wiki holds the draft, and the visitor hears of it", async () => {
+    await wear(0); await wear(1);
+    const read = headsIn(await own("m3", `the page as it stood ${PID}`, true));
+    await wear(0);
+    const words = [`the visitor's first save ${PID}`, `the visitor's second save ${PID}`];
+    say("h0 saves over the page", await leaveStale("m3", words[0]!, read));
+    const second = await leaveStale("m3", words[1]!, read);
+    say("h0 saves again from the older base", second);
+    const visited = await bound("the visitor reads the page", lar.cli(["get", `title=engineer:lar:///${pageOf("m3")}`, "json=false"]), 90_000);
+    say("h0 reads the page", visited);
+    const asked = await bound("the visitor filters drafts", lar.cli(["get", "title=engineer:lar:///", "filter=[has[draft.of]]", "fields=title,text", "all=true", "json=false"]), 90_000);
+    say("h0 filters the engineer's drafts", asked);
+    expect(said(asked), "the visit names the layers it never opened").toMatch(/unsearched: .*draft/);
+    const names = /"(Draft of [^"]+)"/.exec(said(second))?.[1];
+    expect(names, `the save names the draft: ${said(second)}`).toBeDefined();
+    expect(said(second)).toMatch(/(your text reads live, and steward's|steward's text reads live, and yours) rests whole as the draft .*engineer alone opens/);
+    const way = /lares get (title=engineer:lar:\S+)((?: \S+=\S+)*) at=(heads:[\w,]+)/.exec(said(second).replaceAll('"', ""));
+    if (way !== null) {
+      const met = await bound("the visitor follows the read the save named", lar.cli(["get", way[1]!, ...way[2]!.trim().split(" ").filter(Boolean), `at=${way[3]!}`, "json=false"]), 90_000);
+      say("h0 reads the words it met", met);
+      expect(said(met), "the visitor reads the first save's words").toContain(words[0]!);
+    }
+    await wear(1);
+    const found = await drafted(pageOf("m3"));
+    say("h1 filters the drafts", found);
+    const page = await read1("m3");
+    for (const said1 of words) expect(said(found) + said(page), "both saves stand").toContain(said1);
+    expect(said(found), "the owner finds the draft under the title the save named").toContain(names!);
+    // THE OWNER'S OWN WORDS CROSSED: the owner writes, the visitor saves from the older base, and the owner's next calls print whole.
+    const stood = headsIn(await own("m3-owner", `as the visitor read it ${PID}`, true));
+    await own("m3-owner", `the owner's newer words ${PID}`, false);
+    await wear(0);
+    const late = await leaveStale("m3-owner", `the visitor's late words ${PID}`, stood);
+    console.log(`[walk] LATE SAVE HEARS: ${said(late)}`);
+    expect(said(late)).toMatch(/rests whole as the draft .*engineer alone opens/);
+    await wear(1);
+    const elsewhere = await bound("the owner's next call, another page", lar.cli(["get", `title=lar:///${pageOf("m3")}`, "json=false"]), 90_000);
+    console.log(`[walk] OWNER HEARS, ANOTHER PAGE: ${said(elsewhere)}`);
+    console.log(`[walk] OWNER HEARS, THE PAGE: ${said(await read1("m3-owner"))}`);
+    console.log(`[walk] OWNER HEARS, A PUT: ${said(await own("m3-next", `the owner goes on ${PID}`, true))}`);
+    console.log(`[walk] OWNER'S MSGS: ${said(await bound("the owner's msgs", lar.cli(["get", "filter=[has[msg-to]]", "fields=title,msg-to,note", "all=true", "json=false"]), 90_000))}`);
+    await wear(0);
+  }, 900_000);
 });

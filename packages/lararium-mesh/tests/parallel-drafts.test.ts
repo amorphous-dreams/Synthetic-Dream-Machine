@@ -245,6 +245,29 @@ describe("a plain delete that arrives over words its writer never saw", () => {
     expect(raised.map((d) => d.tiddler.text)).toEqual(["from Alice"]);
   });
 
+  test("saves that crossed while no store stood raise their draft at the next opening, once: a crossing already met, or a later edit to another field, raises nothing", async () => {
+    for (let round = 0; round < 8; round++) {
+      const { a, b, ha, hb } = twoPeers();
+      await a.put(rec("base", "Root"), origin); hb.merge(ha);
+      await a.put(rec("from Alice", "Alice"), origin);
+      const slept = a.headsNow()!;
+      a.dispose();
+      await b.put(rec("from Bob", "Bob"), origin); ha.merge(hb);
+      const raised: LarTiddlerRecord[] = [];
+      const woken = new AutomergeDocStore(ha, "bag-a");
+      woken.onParallelDrafts((change) => { raised.push(...draftsOffLive(change.drafts)); });
+      woken.surfaceUnseenSince(slept);
+      const live = (await woken.get(TITLE))!.tiddler.text;
+      expect([live, ...raised.map((d) => d.tiddler.text)].sort(), `round ${round}`).toEqual(["from Alice", "from Bob"]);
+      raised.length = 0;
+      const met = woken.headsNow()!;
+      woken.surfaceUnseenSince(met);
+      ha.change((doc) => { (doc.tiddlers[TITLE]!.tiddler as Record<string, unknown>)["caption"] = "later"; });
+      woken.surfaceUnseenSince(met);
+      expect(raised, `round ${round}`).toEqual([]);
+    }
+  });
+
   test("ten devices that hold the same words write one title with the same record", async () => {
     const { ha } = await (async () => { const r = twoPeers(); await r.a.put(rec("base", "Root"), origin); return r; })();
     const repo = new Repo({ network: [] });
