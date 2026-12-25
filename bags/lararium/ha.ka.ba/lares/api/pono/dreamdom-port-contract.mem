@@ -50,6 +50,14 @@ uri-path  = "ha.ka.ba/lares/api/pono/dreamdom-port-contract"
 * Reds: `port-boot-hands-the-set-whole`, `port-boot-corrupt-member-never-leaves`, and the reader's `mirror-boot-member-mismatch`, `-unnamed`, `-missing`. Control: an open that asks no boot receives the snapshot alone.
 * `port:boot` rides outside the lag byte budget and carries no ack of its own.
 
+''The engine boots after the snapshot.'' The boot set and the wiki's records stand in `$tw.preloadTiddlers` before startup, so the vendored TW5 core registers a person's plugin, theme, palette and language at boot. Where a record and a boot-set tiddler share a title, the boot set's stands. A booted record stands as landed and never posts itself as a write.
+
+''The page reads no store.'' Every byte the DreamDOM Engine boots comes over the port. The kernel that boots an island names its boot set to the port on Node and in a browser worker alike, so one protocol serves both vessels. A plugin from the library shelf takes the same road by design, as one more member under its own CID; no bake carries one yet.
+
+''Why the vessel names and the island sends.'' The page could trust the island's bytes alone; it keeps the vessel's CIDs as a second speaker, so a member that arrives bent or unbidden refuses by name.
+
+''Why the kernel rides inside the engine blob.'' The first member carries TW5's kernel and `$:/core` as TW5's own bundle packs them, under one CID. A kernel split from `$:/core` would want a second pinned hash at genesis and buys the page nothing, since both come from the island either way.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/reset`>>
@@ -67,6 +75,8 @@ uri-path  = "ha.ka.ba/lares/api/pono/dreamdom-port-contract"
 !! Q3 ~ one transaction, per-family atomicity, `port:written` last
 
 ''Cross-bag atomicity cannot exist.'' The store's atomic unit holds one family inside one bag (`writeFamily`); a write that routes across bags takes separate calls, so no boundary spans them. The contract names this and builds on it.
+
+''What crosses, and what stays on the glass.'' Every record change the person makes crosses, drafts among them, since a draft reads as a tiddler like any other. The story, the history, `$:/state`, `$:/temp`, `$:/status` and `$:/info` stay on the glass. Nothing crosses per act.
 
 * The island validates the whole transaction first (routing, basis, `maxRecordBytes`, `maxBatchBytes`). A refusal found at validation refuses the whole transaction, and nothing writes.
 * It then applies per bag family. Each family fires its own change entry carrying `causedBy:[txId]`; other ports see each family as its own causal change and tell a partial transaction by its `txId`. `port:written` alone claims completeness.
@@ -186,6 +196,6 @@ The proven-face verifier of #/invoke gates the port's invoke. Kahu reach admissi
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;S46ONKiEo8jtSoD4W5UvUml2PgUBFUBOkdAsGPYaGUk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;r_nrYfHKG1LxODNan9Tmzl4RsJtkOUIq9PRx7F9jEH4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

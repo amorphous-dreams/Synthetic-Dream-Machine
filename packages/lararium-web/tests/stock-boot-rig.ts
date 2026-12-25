@@ -121,13 +121,13 @@ export async function stockBoot(options: StockBootOptions = {}) {
           const name = String(task.name ?? `(unnamed #${at})`);
           task.startup = function (this: unknown, ...args: unknown[]) {
             const before = pageState(calls, listened);
-            const run: StartupRun = { name, ran: true, touched: [] };
-            runs.push(run);
+            const noted: StartupRun = { name, ran: true, touched: [] };
+            runs.push(noted);
             const at = runs.length;
             const began = performance.now();
-            const finish = (): void => { if (runs.length > at) run.spans = runs.length - at; run.ms = Math.round((performance.now() - began) * 10) / 10; run.touched = diff(before, pageState(calls, listened), listened); marks[`after:${name}`] = performance.now(); };
+            const finish = (): void => { if (runs.length > at) noted.spans = runs.length - at; noted.ms = Math.round((performance.now() - began) * 10) / 10; noted.touched = diff(before, pageState(calls, listened), listened); marks[`after:${name}`] = performance.now(); };
             try { const result = run.apply(this, args); finish(); return result; }
-            catch (error) { run.threw = String((error as Error)?.stack ?? error).split("\n").slice(0, 4).join(" | ").slice(0, 420); finish(); throw error; }
+            catch (error) { noted.threw = String((error as Error)?.stack ?? error).split("\n").slice(0, 4).join(" | ").slice(0, 420); finish(); throw error; }
           };
         });
       }

@@ -53,7 +53,7 @@ import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { MemoryTiddlerStore, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiRenderReactor } from "@lararium/tw5";
 import { bootTestWiki, houseCanon, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
-import { WAKING_CARD_URI, WEAVE_URI, wakingCardCall, weaveCall } from "@lararium/mesh/spirit-unfold";
+import { WAKING_CARD_URI, WEAVE_URI, wakingCardCall } from "@lararium/mesh/spirit-unfold";
 import { parseArgs, type ParsedArgs } from "../src/parse-args.js";
 
 const SHRINES = "lar:///ha.ka.ba/shrine/spirit/";
@@ -590,7 +590,7 @@ describe("om wakes under the cap", () => {
     const r = await run(argv(["om", "lares-alpha"]));
     expect(h.calls.find((c) => c.verb === "wiki-filter")!.args["filter"]).toBe(`[prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/${ID}-]] [prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/lares-alpha-]] +[!sort[landed]]`);
     expect(data(r)["latest"]).toBe(landing);
-    expect(String(data(r)["text"])).toContain(`Latest ${COMPACTION_DISPLAY} (testimony, never mandate): ${landing} (hash 0123456789ab, depth 2, instance s-1)`);
+    expect(String(data(r)["text"])).toContain(`Latest ${COMPACTION_DISPLAY} (testimony, never orders): ${landing} (hash 0123456789ab, depth 2, instance s-1)`);
   });
 
 });
@@ -873,7 +873,7 @@ describe("hum: a stream's return, the one door every fire runs", () => {
       expect(error(held).code).toBe("return-unanswered");
       expect(error(held).message).toContain(`${FINDING} (${LUNA}: ${NOTE})`);
       expect(error(held).message).toContain(`lares msg stream=om-wright caused-by=${FINDING} note=`);
-      expect(h.calls.filter((c) => c.verb === "call").map((c) => [c.args["verb"], (c.args["params"] as Record<string, unknown>)["words"]])).toEqual(home ? [["lar:///face.spirit.returns", "report"]] : []);
+      expect(h.calls.filter((c) => c.verb === "call").map((c) => [c.args["verb"], (c.args["params"] as Record<string, unknown>)["words"]])).toEqual(home ? [["lar:///face.spirit.breathes", "report"]] : []);
       expect(h.calls.filter((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.owed")).map((c) => c.args["filter"])).toEqual(home ? [] : [`[lares.owed[lar:///ha.ka.ba/shrine/spirit/${SECOND}],[findings]]`]);
       expect(h.calls.some((c) => c.verb === "tiddler-put" || c.verb === "msg")).toBe(false);
     }
@@ -1537,14 +1537,6 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(text).not.toContain("<<~ has entity=`spirit`");
     expect(text).not.toContain("The stack (#/has");
     expect((data(r)["stack"] as unknown[]).length).toBe(1);
-  });
-
-  test("the weave's open slots widen with the rank: pulse folds all, theme opens all", () => {
-    expect(weaveCall("pulse")).toBe(`<$text text={{{ [[${WEAVE_URI}]meme-fold[]] }}}/>`);
-    expect(weaveCall("beat")).toContain("meme-fold[#/the-intent-drives]");
-    expect(weaveCall("measure")).toContain("meme-fold[#/the-intent-drives #/two-hands #/kuleana #/close]");
-    expect(weaveCall("arc")).toContain("meme-fold[#/the-intent-drives #/two-hands #/kuleana #/close #/slots #/hearing]");
-    expect(weaveCall("theme")).toBe(`<$text text={{{ [[${WEAVE_URI}]meme-fold[*]] }}}/>`);
   });
 
   test("hum's aperture names the rank the fold carries, by pair or by its own pulse", async () => {

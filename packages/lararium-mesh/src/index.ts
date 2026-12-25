@@ -702,7 +702,6 @@ export * from "./sealed-doc-store.js";
 export * from "./history-census.js";
 export * from "./sealed-rest.js";
 export * from "./compacting-storage.js";
-export * from "./engine-raise-ledger.js";
 export * from "./thread-share.js";
 export * from "./call-touches.js";
 export * from "./call-inner-verb.js";

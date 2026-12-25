@@ -524,10 +524,6 @@
       "import": "./dist/thread-share.js",
       "types": "./dist/thread-share.d.ts"
     },
-    "./engine-raise-ledger": {
-      "import": "./dist/engine-raise-ledger.js",
-      "types": "./dist/engine-raise-ledger.d.ts"
-    },
     "./history-census": {
       "import": "./dist/history-census.js",
       "types": "./dist/history-census.d.ts"

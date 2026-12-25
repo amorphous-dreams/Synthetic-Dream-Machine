@@ -300,8 +300,8 @@ async function humDoor(args: ParsedArgs, ctx: C): Promise<number> {
  * A STREAM'S RETURN. Every fire that wakes into the house ends by this line, whatever harness carries it: a woken body, a Codex or
  * Copilot session, a hand. THE RETURN LANDS IN THE STREAM (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle; the
  * return record leaves the vocabulary): its words, on stdin (the one road a breath's words ride), land as the last entry of the stream
- * the summons started (`LARES_SUMMONED`), the address the line names (`stream=`), or the pet's stream on `bearing=`. The return
- * card (lar:///face.spirit.returns) strikes secret shapes, rests the stream, writes the summoner and draws the answer this
+ * the summons started (`LARES_SUMMONED`), the address the line names (`stream=`), or the pet's stream on `bearing=`. The breath
+ * card (lar:///face.spirit.breathes) strikes secret shapes, rests the stream, writes the summoner and draws the answer this
  * terminal prints. A return no stream answers refuses `return-streamless`.
  */
 async function humReturn(given: ParsedArgs, ctx: C): Promise<number> {

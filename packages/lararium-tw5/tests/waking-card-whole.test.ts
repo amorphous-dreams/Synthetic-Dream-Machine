@@ -94,8 +94,8 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
   });
 
   test("RED: holder entries om read ride in as a parameter and print by name, the wiki's record unread, no value", () => {
-    const card = render(BARE, "measure", { holders: "* lane.holds (instance) set\n* mandate.offers (door) set" });
-    expect(card).toContain("The stack it holds:\n* lane.holds (instance) set\n* mandate.offers (door) set");
+    const card = render(BARE, "measure", { holders: "* lane.holds (instance) set\n* message.sends (door) set" });
+    expect(card).toContain("The stack it holds:\n* lane.holds (instance) set\n* message.sends (door) set");
     expect(card).not.toContain("nothing set yet");
   });
 });
