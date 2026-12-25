@@ -14,10 +14,10 @@
  * engine. The mount's engine answers the mounted face; a LIT sibling's verb runs in THAT face's own engine (`face-engine`), the
  * anchor composition over its own daemon canon and the working, draft and personal slots its own wear named, so its read sees
  * its own wiki and its write lands in its own working document. A sibling names its own daemon wiki (`recipe: "default"`)
- * alone; any other container refuses `face-lane-holds-its-own`, and a shut face refuses `face-not-open`. THE DOOR REACHES A
- * LANE TOO: a sibling's `tiddler-get`, `tiddler-put` or `tiddler-delete` naming `bag` (no recipe, no realm) reads, lands or
- * removes a record of its OWN LANE (`FACE_LANE_BAG_VERBS`): the lit set resolves that bag for that face, a bag it owns none
- * of refuses `face-lane-holds-its-own`, and the verb runs over that one document (`laneOf`), no engine running.
+ * alone; any other container refuses `face-lane-holds-its-own`, and a shut face refuses `face-not-open`. A `bag` beside the
+ * wiki (`FACE_LANE_BAG_VERBS`) picks one layer: a layer the sibling's daemon wiki mounts (`mounts`) answers in that wiki's own
+ * island, so its engine hears every write there, one another face left included. Any other bag reads, lands or leaves on the
+ * sibling's own lane, over the one document the lit set resolves for that face, and a bag it owns none of refuses.
  *
  * Every answer names the face it acted as (`face`, its handle index), so a write says where it landed. No delegation stands
  * between faces: the face acts as itself, or not at all.
@@ -68,6 +68,8 @@ export interface FaceLanePorts {
 
 /** The ports the engine verbs read: who the presenter names, and a lit face's own engine. */
 export interface FaceEnginePorts extends Pick<FaceLanePorts, "mountedKey" | "mountedOrdinal" | "lit">, Partial<Pick<FaceLanePorts, "target">> {
+  /** Whether the lit face's own daemon wiki mounts `bag`: a call naming it then runs in that wiki's island. */
+  mounts?(face: number, bag: string): boolean;
   /** Run the verb in the lit face's own daemon wiki, which stands in an island of its own. */
   run(face: number, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>>;
   /** The lit face's shared layers, read-only: what a visit over many wikis lists from. */
@@ -132,6 +134,7 @@ export function faceEngineReactor(
     // A BAG RIDES INSIDE ITS RECIPE (affordance#/takes/container: "one layer inside the recipe's own stack"): the one call fills
     // `recipe: default` beside the bag it names, so a bag inside the face's own daemon wiki reaches its lane as a bare bag does.
     if (bag !== null && laneOf && ports.target && FACE_LANE_BAG_VERBS.has(verb) && (args["recipe"] === undefined || args["recipe"] === "default") && args["realm"] === undefined) {
+      if (ports.mounts?.(sibling.handleIndex, bag)) return withFace(await ports.run(sibling.handleIndex, verb, { ...args, recipe: "default" }, ctx), sibling.handleIndex);
       const resolved = await ports.target(sibling.handleIndex, bag);
       if (resolved === null || resolved.owner !== sibling.handleIndex) throw holds(`${bag} names no document this face owns`);
       const { recipe: _recipe, ...laneArgs } = args;

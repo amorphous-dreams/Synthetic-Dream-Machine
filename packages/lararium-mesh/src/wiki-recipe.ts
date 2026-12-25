@@ -681,11 +681,12 @@ export async function computeRecipeFingerprint(
 // pool's `diskMirrorGrant`), never in the method's shape. The caller hands
 // typed structural grants; the island resolves library bags from the catalog registry
 // itself and reads TW5 core + plugins from the lararium CRDT doc after sync.
-/** A HAT'S OWN DAEMON WIKI AS AN ISLAND: every hat holds a wiki named `daemon`, so an unworn hat's id names its handle index beside it. */
-const HAT_WIKI = /^daemon@h(0|[1-9]\d*)$/;
-export const hatWikiId = (handleIndex: number): string => `daemon@h${handleIndex}`;
-/** The hat a wiki id names, or null: a shared wiki's id is its bare slug whichever face asks. */
-export const hatOfWikiId = (wikiId: string): number | null => { const read = HAT_WIKI.exec(wikiId); return read ? Number(read[1]) : null; };
+/** A HAT'S OWN DAEMON WIKI AS AN ISLAND: every hat holds a wiki named `daemon`, so an unworn hat's id leads with who sits there, as a `lar:`
+ *  address does (`<who>@<wiki>`). The who names the face's key-id (`hearthName` of its atom key), which stays when its pet name changes. */
+const HAT_WIKI = /^([^@/:\s]+)@daemon$/;
+export const hatWikiId = (keyId: string): string => `${keyId}@daemon`;
+/** The key-id of the hat a wiki id names, or null: a shared wiki's id is its bare slug whichever face asks. */
+export const hatOfWikiId = (wikiId: string): string | null => HAT_WIKI.exec(wikiId)?.[1] ?? null;
 
 /** What a hat's mount carries of its own, where every other mount reads the worn face's: its folder grants, and the name its drafts wear. */
 export interface HatMount {

@@ -14,6 +14,7 @@
  */
 import { faceLives, type FaceLit, type FaceLives } from "@lararium/mesh/face-lifecycle";
 import type { JoinedFaceAuth } from "@lararium/mesh/island-protocol";
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import type { HatIslands } from "@lararium/tw5";
 
 export interface BrowserFaceLivesSeat {
@@ -74,11 +75,11 @@ export function browserFaceLives(seat: BrowserFaceLivesSeat): BrowserFaceLives {
       await seat.island().lightFace(proved);
       entries.set(ordinal, proved);
       // A browser writes no folder, so the hat's island wakes at its first call.
-      await seat.hats()?.light(ordinal, { holds: false });
+      await seat.hats()?.light(hearthName(proved.atom.key), { holds: false });
       return { atomKey: proved.atom.key, custody };
     },
     // The hat's own island closes first: what it still holds becomes saves the drain seals.
-    drainSaves: async (ordinal) => { await seat.hats()?.rest(ordinal); const entry = entries.get(ordinal); if (entry) await seat.seal?.drain(entry.personaGroupId, ordinal); },
+    drainSaves: async (ordinal) => { const entry = entries.get(ordinal); if (!entry) return; await seat.hats()?.rest(hearthName(entry.atom.key)); await seat.seal?.drain(entry.personaGroupId, ordinal); },
     dropWorker: (_ordinal, atomKey) => seat.island().dropFace(atomKey),
     teardownHost: (ordinal, _opening, why) => {
       const entry = entries.get(ordinal);

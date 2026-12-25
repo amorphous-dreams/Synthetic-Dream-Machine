@@ -22,9 +22,9 @@ describe("an unworn hat's daemon wiki mounts by its own id", () => {
   test("RED: the ask names the hat and mints nothing; the mount carries its canon, folders and hearth; a hat that stands shut mounts nothing", async () => {
     const asked: unknown[] = [], canonUrl = url(), workingUrl = url(), canonBag = "lar:///ha.ka.ba/bags/daemon-one", folder = { bagId: "w", mirrorRoot: "/h1", scope: "working" };
     const daemon = (hat?: object) => ({ resolveBinding: async (_f: string, _t: unknown, slug: string, opts?: { mint?: boolean }) => { asked.push([slug, opts?.mint]); return { personalUrl: null, draftUrl: null, workingUrl, ...(hat ? { hat } : {}) }; } });
-    const ask = { ...inputs("daemon"), activeWikiId: hatWikiId(1) };
+    const ask = { ...inputs("daemon"), activeWikiId: hatWikiId("key1") };
     const { spec } = await buildWikiMountSpec(daemon({ canonBag, canonUrl, diskMirrors: [folder], hearth: "one" }) as never, ask);
-    expect(asked).toEqual([[hatWikiId(1), false]]);
+    expect(asked).toEqual([[hatWikiId("key1"), false]]);
     expect([spec.recipe.wikiSlug, spec.recipe.canonBag, spec.grants.canonUrl, spec.grants.workingUrl, spec.hat]).toEqual(["daemon", canonBag, canonUrl, workingUrl, { diskMirrors: [folder], hearth: "one" }]);
     await expect(buildWikiMountSpec(daemon() as never, ask)).rejects.toThrow("hat-not-lit");
     expect((await buildWikiMountSpec(binding, inputs("notes"))).spec.hat, "CONTROL").toBeUndefined();
@@ -53,7 +53,7 @@ function rig(layer: { url: string | null } = { url: url() }) {
 }
 
 describe("a grant that opens one hat's daemon wiki", () => {
-  const grantTo = (hat?: number) => wikiGrantOf({
+  const grantTo = (hat?: string) => wikiGrantOf({
     ground: groundOfRecipe({ wikiSlug: "daemon" }), place: { key: "place", cap: async () => ({ ok: false, reason: "a face holds it" }) },
     face: { group: `group-${hat}`, under: "reach", locked: false, presenter: "asker", cap: async () => ({ ok: true }) }, ...(hat === undefined ? {} : { hat }),
   });
@@ -64,43 +64,43 @@ describe("a grant that opens one hat's daemon wiki", () => {
   let grant: Awaited<ReturnType<typeof grantTo>>;
 
   test("RED: it serves in that hat's island alone, though every hat's daemon wiki carries one slug", async () => {
-    grant = await grantTo(1);
-    expect(islandOfGrant(grant)).toBe(hatWikiId(1));
-    await expect(at(hatWikiId(2))).rejects.toMatchObject({ reason: "wiki-grant-foreign" });
+    grant = await grantTo("key1");
+    expect(islandOfGrant(grant)).toBe(hatWikiId("key1"));
+    await expect(at(hatWikiId("key2"))).rejects.toMatchObject({ reason: "wiki-grant-foreign" });
     await expect(at("daemon")).rejects.toMatchObject({ reason: "wiki-grant-foreign" });
-    await expect(at(hatWikiId(1))).rejects.toThrow("reached the engine");
+    await expect(at(hatWikiId("key1"))).rejects.toThrow("reached the engine");
     grant = await grantTo();
     expect(islandOfGrant(grant)).toBe("daemon");
-    await expect(at(hatWikiId(1))).rejects.toMatchObject({ reason: "wiki-grant-foreign" });
+    await expect(at(hatWikiId("key1"))).rejects.toMatchObject({ reason: "wiki-grant-foreign" });
   });
 
   test("RED: its verb wakes that hat's island and runs there; a hat that closed refuses", async () => {
     const { cap, hats, ran, ask } = rig();
-    await cap.hats.light(1, { holds: false });
-    await ask({ verb: "wiki-filter", args: {}, grant: await grantTo(1) });
-    expect([hats(), ran]).toEqual([[hatWikiId(1)], [hatWikiId(1)]]);
-    await cap.hats.rest(1);
-    await expect(ask({ verb: "wiki-filter", args: {}, grant: await grantTo(1) })).rejects.toMatchObject({ reason: "wiki-unreached" });
+    await cap.hats.light("key1", { holds: false });
+    await ask({ verb: "wiki-filter", args: {}, grant: await grantTo("key1") });
+    expect([hats(), ran]).toEqual([[hatWikiId("key1")], [hatWikiId("key1")]]);
+    await cap.hats.rest("key1");
+    await expect(ask({ verb: "wiki-filter", args: {}, grant: await grantTo("key1") })).rejects.toMatchObject({ reason: "wiki-unreached" });
     expect(ran).toHaveLength(1);
   });
 });
 
 describe("a hat's light and close decide its island", () => {
-  const H1 = hatWikiId(1);
+  const H1 = hatWikiId("key1");
 
   test("a hat no light named mounts nothing; a held one stands at its light, a lazy one at its first call", async () => {
     const { cap, hats } = rig();
     expect(await cap.ensureActive(H1, "read")).toMatchObject({ ok: false, detail: expect.stringContaining("face-not-open") });
-    await cap.hats.light(2, { holds: true });
-    await cap.hats.light(1, { holds: false });
-    expect(hats()).toEqual([hatWikiId(2)]);
+    await cap.hats.light("key2", { holds: true });
+    await cap.hats.light("key1", { holds: false });
+    expect(hats()).toEqual([hatWikiId("key2")]);
     expect(await cap.ensureActive(H1, "read")).toEqual({ ok: true });
   });
 
   test("RED: a hat lit before it holds a working layer looks for one at each call, and stops once it stands", async () => {
     const layer: { url: string | null } = { url: null }, { cap, said } = rig(layer);
     const looks = () => said.filter((line) => line.startsWith(`${H1} holds`));
-    await cap.hats.light(1, { holds: true });
+    await cap.hats.light("key1", { holds: true });
     await cap.ensureActive(H1, "read");
     expect(looks()).toEqual([`${H1} holds none`]);
     layer.url = url();
@@ -111,15 +111,15 @@ describe("a hat's light and close decide its island", () => {
 
   test("RED: a call that arrives while the hat's island settles wakes nothing; its next light does", async () => {
     const { cap, hats, said, hold } = rig();
-    await cap.hats.light(1, { holds: true });
+    await cap.hats.light("key1", { holds: true });
     let settled!: () => void;
     hold(new Promise((resolve) => { settled = resolve; }));
-    const rest = cap.hats.rest(1), late = cap.ensureActive(H1, "read");
+    const rest = cap.hats.rest("key1"), late = cap.ensureActive(H1, "read");
     settled();
     await rest;
     expect(await late).toMatchObject({ ok: false });
     expect([said.filter((line) => line.startsWith(H1)), hats()]).toEqual([[`${H1} up`, `${H1} settled`], []]);
-    await cap.hats.light(1, { holds: true });
+    await cap.hats.light("key1", { holds: true });
     expect(hats()).toEqual([H1]);
   });
 });

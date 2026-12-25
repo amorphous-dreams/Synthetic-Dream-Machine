@@ -583,7 +583,7 @@ export interface VerbDispatcherOptions {
    *  `beside` crosses with the verb and never in its args. */
   readonly routeFn?:  (invocation: Verb, signal?: AbortSignal, beside?: Beside) => Promise<Record<string, unknown>>;
   /** What this ask may do in the wiki `slug`, worked out from what the island holds and booked, never from the ask's args. */
-  readonly grantOf?:  (slug: string, context: VerbContext, hat?: number) => Promise<WikiGrant>;
+  readonly grantOf?:  (slug: string, context: VerbContext, hat?: string) => Promise<WikiGrant>;
 }
 
 /** What a held watch's caller hears once its ask is withdrawn, wherever the watch stood; `id` where the watch had one. */
@@ -630,7 +630,7 @@ const unregistered = ({ wiki, place, face }: WikiGrant): boolean =>
   (["working", "draft", "personal"] as const).some((kind) => { const { admin } = (face ?? place).bags[wikiSlotUri(wiki, kind)] ?? {}; return admin?.ok === false && admin.kind === "bag-not-registered"; });
 
 /** One verb leaving the door for a wiki's own island, and what the door alone reads for it; `mints` marks one that opens its wiki to write. */
-export interface WikiCrossing { readonly verb: string; readonly args: Readonly<Record<string, unknown>>; readonly slug: string; readonly hat?: number; readonly mints?: boolean; readonly asked?: Omit<WikiGrantAsked, "act"> }
+export interface WikiCrossing { readonly verb: string; readonly args: Readonly<Record<string, unknown>>; readonly slug: string; readonly hat?: string; readonly mints?: boolean; readonly asked?: Omit<WikiGrantAsked, "act"> }
 
 export class VerbDispatcher {
   private live = false;
