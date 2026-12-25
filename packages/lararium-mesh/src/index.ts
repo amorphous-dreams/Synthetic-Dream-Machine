@@ -330,7 +330,7 @@ export { PLACE_WIKIS, RECIPE_PLANES, effectiveRecipe, placeRecipe, recipeRecordS
 export type { EffectiveRecipe, RecipePlane } from "./recipe-planes.js";
 export { resolveRecipePluginCids, deriveWikiRecipe, wikiSlugOfBag, floorMountSet } from "./surface-recipe.js";
 export type { WikiRecipeDerivation, FloorMountReading } from "./surface-recipe.js";
-export { makeIslandRepo, attachMessageChannelSync, replicaHeads, islandPeersOf, markIslandArrival, markWikiIslandPeer, wikiIslandPeersOf, publishEngineBytes, engineBytesNow, watchDocumentLoads, HEAVY_LOAD_OPS } from "./island-repo.js";
+export { makeIslandRepo, attachMessageChannelSync, replicaHeads, islandPeersOf, markIslandArrival, markWikiIslandPeer, wikiIslandPeersOf, publishEngineBytes, engineBytesNow, heavyLoadLine, watchDocumentLoads, HEAVY_LOAD_OPS } from "./island-repo.js";
 export { wikiIslandReach, wikiIslandWithholds, vesselDocBags, wikiSlotOf, type WikiIslandMount } from "./wiki-island-reach.js";
 export { peerArrivals, type PeerArrival, type PeerArrivals } from "./peer-arrivals.js";
 export { wireIdentityOf, seatDialLeg } from "./wire-identity.js";
@@ -547,6 +547,7 @@ export * from "./handle-announce.js";
 export * from "./who-face.js";
 export * from "./who-face-cap.js";
 export * from "./deterministic-doc.js";
+export { hermLayerUrl, layBlankAt, standHermLayers, type HermLayer, type HermLayers } from "./herm-layers.js";
 export { standFaceDaemonCanon, type FaceDaemonCanon } from "./face-daemon-canon.js";
 export * from "./catalog-view.js";
 export { pinnedDoc, PINNED_ACTOR } from "./pinned-doc.js";

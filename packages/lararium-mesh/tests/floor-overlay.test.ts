@@ -34,6 +34,10 @@ describe("the floor overlay decision", () => {
     expect(floorOverlayWrite(stamped, floorCid).act).toBe("put");
     // The index CID names the same envelope the record cuts to: no envelope opens to decide.
     expect(floorCid).toBe(floorEnvelopeCid(floorEntryOf(T, floorRecord)!));
+    // Canon's bag pages carry their own `bag` word: the live reading names the envelope canon cut, and a moved word shows.
+    const own = { tiddler: { title: T, text: "w", bag: "sdm" } } as unknown as LarTiddlerRecord, cut = floorBagOfTiddlers("sdm", { [T]: own }).cidOf(T);
+    expect(floorEnvelopeCid(floorEntryOf(T, own)!)).toBe(cut);
+    expect(floorEnvelopeCid(floorEntryOf(T, { tiddler: { ...own.tiddler, bag: "moved" } } as unknown as LarTiddlerRecord)!)).not.toBe(cut);
     const born = floorOverlayWrite({ tiddler: { title: "lar:///x", text: "new" }, meta: { [FLOOR_BASE_META]: "0".repeat(64) } }, null);
     expect(born.act === "put" && born.record.meta?.[FLOOR_BASE_META]).toBeUndefined();
   });

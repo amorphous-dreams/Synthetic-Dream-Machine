@@ -401,8 +401,8 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(seat["carrier"]).toMatchObject({ carrier: `${ORACLE_CARRIER}${RECORD_SLOT}`, bag: DAEMON });
     const floor = await rig({ canon: false, packed: seated({ record: PACKED_RECORD, carrier: ORACLE_CARRIER, hash: "sha256-floor" }) });
     const fell = await floor.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT }, floor.ctx);
-    expect(fell["carrier"]).toEqual({ carrier: `${ORACLE_CARRIER}${RECORD_SLOT}`, bag: "pack", base: "sha256-floor" });
-    expect(String(fell["has"])).toContain("bag/pack");
+    expect(fell["carrier"]).toEqual({ carrier: `${ORACLE_CARRIER}${RECORD_SLOT}`, base: "sha256-floor" });
+    expect(String(fell["has"])).not.toContain("bag/");
   });
 
   test.each(["lar:///ha.ka.ba/bags/floor", "lar:///ha.ka.ba/bags/lararium"])("RED: a wiki that holds no canon casts by the shape the herm holds, stamped %s", async (CANON) => {

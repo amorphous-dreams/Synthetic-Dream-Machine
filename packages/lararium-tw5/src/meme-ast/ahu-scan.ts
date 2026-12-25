@@ -52,6 +52,10 @@ export const SLOT_PATH_SRC = `#\\/${SLOT_SEGMENT_SRC}(?:\\/${SLOT_SEGMENT_SRC})*
 export const AHU_OPEN_RE  = new RegExp(`<<(?:~[^>]*\\bahu|fragment)\\s+slot=\`(${SLOT_PATH_SRC})\`(?:\\s+to=\`[^\`\\n]*\`)?\\s*>>`, "g");
 /** A kahea call naming a slot — ``<<~ kahea ahu slot=`#/a/b`>>`` — the path captured. Global: `replace` and the masked scans reset it. */
 export const KAHEA_REF_RE = new RegExp(`<<~\\s*kahea\\s+ahu\\s+slot=\`(${SLOT_PATH_SRC})\`(?:\\s+to=\`[^\`\\n]*\`)?\\s*>>`, "g");
+/** The sections a text calls, by rooted path, in the order it calls them; a call quoted in a fence calls nothing. */
+export function calledSlots(text: string): string[] {
+  return text.includes("kahea") ? maskedExecAll(text, KAHEA_REF_RE).map((match) => match[1]!) : [];
+}
 export const AHU_CLOSE_RE = /<<(?:~\/ahu|\/fragment)\s*>>/g;
 
 /**

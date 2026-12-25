@@ -75,10 +75,12 @@ export interface DocumentLoadReading {
 
 /** The operation count past which a load reads as heavy: near 31 MB of engine memory at the measured ~124 B an operation. */
 export const HEAVY_LOAD_OPS = 250_000;
+/** How far a load raises the engine's high water before it reads as heavy, whatever its operations. */
+export const HEAVY_LOAD_RAISE_BYTES = 1024 * 1024;
 
 /**
  * THE BOOT METER: hear every document `repo` loads from its store (the Repo's own `doc-metrics` `doc-loaded` event) and hand
- * `onHeavy` each load that carried at least `heavyOps` operations or raised the engine's memory past its high water. A
+ * `onHeavy` each load that carried at least `heavyOps` operations or raised the engine's memory a megabyte or more past its high water. A
  * display: it decides nothing. Answers its stop.
  */
 export function watchDocumentLoads(
@@ -96,7 +98,7 @@ export function watchDocumentLoads(
     const bytes = engine();
     const raisedBytes = bytes === null ? null : Math.max(0, bytes - highWater);
     if (bytes !== null) highWater = Math.max(highWater, bytes);
-    if (ops < heavyOps && !(raisedBytes !== null && raisedBytes > 0)) return;
+    if (ops < heavyOps && !(raisedBytes !== null && raisedBytes >= HEAVY_LOAD_RAISE_BYTES)) return;
     try {
       onHeavy({
         documentId: e.documentId, ops, changes: typeof e.numChanges === "number" ? e.numChanges : 0,
@@ -106,6 +108,13 @@ export function watchDocumentLoads(
   };
   repo.on("doc-metrics", hear as never);
   return () => { repo.off("doc-metrics", hear as never); };
+}
+
+/** One heavy load in one line, `who` naming the thread that paid for it. */
+export function heavyLoadLine(who: string, r: DocumentLoadReading): string {
+  const mb = (bytes: number): number => Math.round(bytes / 1048576);
+  return `[${who}] heavy load ${r.documentId.slice(0, 12)}…: ${r.ops.toLocaleString("en-US")} ops over ${r.changes.toLocaleString("en-US")} changes in ${r.loadMs}ms`
+    + (r.engineBytes === null ? "" : `; the engine reads ${mb(r.engineBytes)}MB, +${mb(r.raisedBytes ?? 0)}MB past its high water`);
 }
 
 /** The heads a replica holds of one document, as hex change hashes; empty while the document has not loaded. */
