@@ -20,8 +20,8 @@ const HERE = fileURLToPath(new URL(".", import.meta.url));
 const MODULES = resolve(HERE, "../src/page/wiki");
 const CANON = resolve(HERE, "../../../bags/lararium/ha.ka.ba/lararium/tw5/ui");
 export const PAGE_PLUGIN = "$:/plugins/lares/page";
-/** The canon carriers the page's plugin carries as shadows. */
-export const PAGE_CARRIERS = ["page-house-info.mem", "page-waits.mem", "page-orphans.mem", "page-face.mem"];
+/** The canon carriers the page's plugin carries as shadows. The vessel console reads the tab's own `$:/temp/lares/vessel/` tiddlers, which this page alone writes. */
+export const PAGE_CARRIERS = ["page-house-info.mem", "page-waits.mem", "page-orphans.mem", "page-face.mem", "vessel-console.mem"];
 
 /** One module source as tiddler fields: the header comment's `name: value` lines, then the whole source as its text. */
 export function moduleFields(source, file) {
