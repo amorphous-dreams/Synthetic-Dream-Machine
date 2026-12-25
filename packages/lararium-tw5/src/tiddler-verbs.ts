@@ -2230,7 +2230,7 @@ interface Crossing { readonly title: string; readonly by: string; readonly mine:
 /**
  * WHERE A WRITE AT OLDER HEADS CROSSES ANOTHER HAND: each field both sides moved from the version the writer read, to different
  * values. Stamps lose no act, and a list or structure merges by its members, so neither counts. A `modifier` that held still since the read
- * and names this writer proves nothing: a hand that writes none leaves the old name standing, so those words read as another hand's.
+ * and names this writer proves nothing: a hand that writes none leaves the earlier name standing, so those words read as another hand's.
  */
 function crossingsOf(sink: Pick<MemeSink, "readAt" | "headsNow">, base: readonly string[], landing: readonly Record<string, unknown>[], writer: string | null): Crossing[] {
   const now = sink.headsNow?.() ?? null;

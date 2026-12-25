@@ -492,7 +492,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const unheard = new Set<string>();
   /**
    * THE CROSSING: each sibling's rested cap events land in the worn hive, begun as the island answers and ended before any
-   * light begins. Every worn answer waits on it, so the worn hive never answers from before a revocation a sibling rested.
+   * light begins. Every worn answer waits on it, so the worn hive answers only once it holds every revocation a sibling rested.
    */
   let crossing: Promise<void> = Promise.resolve();
   /** The worn hive has heard every sibling: the crossing ended, and a sibling whose crossing refused has lit. */
