@@ -1,6 +1,6 @@
 /**
  * canon-offer-verbs.test — the daemon island's skins of the offering door (offering#/the-canon-offer), the reactors node and
- * browser both register. One rig: a working layer (`wikis/lararium/working`) over the canon bag (`bags/lararium`), an offer table.
+ * browser both register. One rig: a working layer (`wikis/herm/working`) over the canon bag (`bags/lararium`), an offer table.
  *
  * REDS:
  *   · `offer-make` from an unadmitted face lands a signed offer and moves no canon byte;
@@ -38,7 +38,7 @@ test("plane entries bound empty and many answers with a checked continuation", (
 });
 
 const CANON = bagUri("lararium");
-const WORKING = "lar:///ha.ka.ba/wikis/lararium/working";
+const WORKING = "lar:///ha.ka.ba/wikis/herm/working";
 const T = "lar:///ha.ka.ba/lares/docs/pono/offered";
 /** The Nexus is a charter's AID. */
 let NEXUS: string;
@@ -103,6 +103,14 @@ describe("the offer verbs", () => {
       expect(shown["diffs"]).toEqual([{ title: T, fields: [{ field: "text", canon: "canon says", offered: "the engineer says" }] }]);
 
       expect(r.canon.headsNow()).toEqual(canonHeads);
+    } finally { await r.repo.shutdown(); }
+  });
+
+  test("a page named by its herm address offers the page the herm's layer holds", async () => {
+    const r = await rig();
+    try {
+      const made = await makeOfferMakeReactor(r.opts(undefined, await atom(41)))({ bag: "lararium", titles: [T.replace("lar:///", "lar://herm/")] }, ctxOf(r.composite));
+      expect(made).toMatchObject({ ok: true, landed: true, records: [{ title: T }] });
     } finally { await r.repo.shutdown(); }
   });
 
