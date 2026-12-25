@@ -9,7 +9,7 @@ import { shoreRig, workingBag, turns, storeDeleted, storeText } from "./wiki-sho
 import { seatShore } from "../src/island-recipe.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
-import { makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
+import { makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, type CoveredWords, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import { coveredMsgOf, makeMsgReactor } from "../src/msg-verbs.js";
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { shrineMsgTitle, shrineOf } from "../src/msg-wire.js";
@@ -55,11 +55,11 @@ describe.skipIf(wikiSkip)(`the wiki door's delete at older heads${skipNote}`, ()
     const read = String((await put({ title, text: "old words", create: true }))["base"]);
     await put({ title, text: "the engineer's newer words" });
     await r.adaptor.landingIdle();
-    const covered = (await makeTiddlerDeleteReactor(opts)({ title, base: read }, ctx()))["covered"] as { at: string; words: string };
+    const covered = (await makeTiddlerDeleteReactor(opts)({ title, base: read }, ctx()))["covered"] as CoveredWords;
     await r.adaptor.landingIdle();
     // THE WIRE STANDS OVER THE REAL WIKI; the msg door writes the entry alone, kilo's pass lands the addressee's msg.
     standKilo(r.engine.wiki as unknown as KiloTw5Wiki, { triad: () => true, wires: () => undefined });
-    const sent = await makeMsgReactor(opts)(coveredMsgOf("steward", "engineer", title, covered.words), ctx());
+    const sent = await makeMsgReactor(opts)(coveredMsgOf("steward", "engineer", title, covered)!, ctx());
     await r.adaptor.landingIdle();
     await turns(4);
     const at = shrineMsgTitle("engineer", shrineOf("steward"), String(sent["title"]));

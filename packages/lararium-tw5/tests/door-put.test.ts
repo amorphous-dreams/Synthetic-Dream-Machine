@@ -8,6 +8,7 @@ import { skipNote, wikiSkip } from "./test-wiki.js";
 import { doorOver, everywhere } from "./door-rig.js";
 import { seatShore } from "../src/island-recipe.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
+import { coveredMsgOf } from "../src/msg-verbs.js";
 import { draftBag, shore, stopShores } from "./wiki-shore-rig.js";
 
 let r: Rig;
@@ -206,6 +207,23 @@ describe("a put at an older version", () => {
     expect(crossed).toMatchObject({ decision: "put", covered: { named: [{ title, by: "mara" }], words: expect.stringMatching(/(your text reads live, and mara's rests whole as the draft "Draft of 'lar:\/\/\/t\/page' by mara\b.*its own face alone opens.*lares get .* at=heads:|mara's text reads live, and yours rests whole as the draft "Draft of 'lar:\/\/\/t\/page'.*its own face alone opens)/) } });
     expect((await h.get({ title, at: crossed["covered"].at }))["tiddler"].fields.text).toBe("theirs");
     expect(await h.put({ title, text: "settled" })).not.toHaveProperty("covered");
+  });
+
+  test("left by another face tells the page's owner once their words stepped down, and stays silent where they read live or the saver wrote them", async () => {
+    const h = historyRig(), msg = (answer: Answer): Record<string, unknown> | null => coveredMsgOf("steward", "mara", title, answer["covered"]);
+    const base = (await h.put({ title, text: "read", create: true, leftBy: "steward" }))["base"];
+    await h.put({ title, text: "the owner's newer words" });
+    // Within one document the later write reads live, so the owner's words step down here.
+    const crossed = await h.put({ title, text: "late", base, leftBy: "steward" }), told = msg(crossed);
+    expect(crossed["covered"]).toMatchObject({ stepped: true, named: [{ title, by: "another hand" }] });
+    expect(told, "an owner who names no modifier still hears").toMatchObject({ stream: "steward", to: "mara", note: expect.stringMatching(/saved over by steward.*rest whole as a draft: lares get title="Draft of 'lar:\/\/\/t\/page' by .*"; the page as it stood: lares get title="lar:\/\/\/t\/page" at=heads:/) });
+    expect(String(told!["note"])).not.toMatch(/delete/);
+    expect(coveredMsgOf("steward", "mara", title, { ...crossed["covered"], stepped: false }), "words that still read live ring nobody").toBeNull();
+    const own = historyRig(), read = (await own.put({ title, text: "read", create: true }))["base"];
+    await own.put({ title, text: "the visitor's first", base: read, leftBy: "steward" });
+    const second = await own.put({ title, text: "the visitor's second", base: read, leftBy: "steward" });
+    expect(second["covered"]).toMatchObject({ stepped: true, named: [{ by: "steward" }] });
+    expect(msg(second), "nobody hears of the saver's own words").toBeNull();
   });
 
   test("a structured page merges section by section: only a section both hands moved leaves a draft", async () => {

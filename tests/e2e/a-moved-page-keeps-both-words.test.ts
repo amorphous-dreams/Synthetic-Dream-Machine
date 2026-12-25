@@ -176,7 +176,20 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     console.log(`[walk] OWNER HEARS, ANOTHER PAGE: ${said(elsewhere)}`);
     console.log(`[walk] OWNER HEARS, THE PAGE: ${said(await read1("m3-owner"))}`);
     console.log(`[walk] OWNER HEARS, A PUT: ${said(await own("m3-next", `the owner goes on ${PID}`, true))}`);
-    console.log(`[walk] OWNER'S MSGS: ${said(await bound("the owner's msgs", lar.cli(["get", "filter=[has[msg-to]]", "fields=title,msg-to,note", "all=true", "json=false"]), 90_000))}`);
+    // THE OWNER HEARS ONCE where their words stepped down, and nothing where they still read live or the saver wrote the words that left.
+    const stepped = /your text reads live/.test(said(late));
+    const inbox = () => bound("the owner reads the inbox", lar.cli(["msg", "stream=engineer", "mu=?0", "json=false"]), 90_000);
+    let heard = await inbox();
+    for (let tries = 0; stepped && tries < 40 && !said(heard).includes("saved over by steward"); tries++) { await new Promise<void>((resume) => setTimeout(resume, 500)); heard = await inbox(); }
+    console.log(`[walk] OWNER'S INBOX (stepped ${stepped}): ${said(heard)}`);
+    expect(said(heard).split("saved over by steward").length - 1, "one msg for the one save that covered the owner's words").toBe(stepped ? 1 : 0);
+    const opens = /lares get (title=Draft of .*? by [^;"\s]+)/.exec(said(heard).replaceAll('"', ""))?.[1];
+    if (stepped) {
+      expect(opens, "the msg names the call that opens the draft").toBeDefined();
+      const opened = await bound("the owner opens the draft the msg names", lar.cli(["get", opens!, "json=false"]), 90_000);
+      console.log(`[walk] OWNER OPENS THE DRAFT: ${said(opened)}`);
+      expect(said(opened)).toContain(`the owner's newer words ${PID}`);
+    }
     await wear(0);
   }, 900_000);
 });
