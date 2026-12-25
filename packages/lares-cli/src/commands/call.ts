@@ -20,7 +20,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
 
-import { writerWord } from "../summoned-stream.js";
+import { MSG_HEADS, writerWord } from "../summoned-stream.js";
 import { missSaid, wikiTitle } from "@lararium/mesh/wiki-title";
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
@@ -37,9 +37,6 @@ import { VesselKeyAbsent } from "../env.js";
 import { cmdWatchLine } from "./watch-line.js";
 import { callPourAnswer, POURING_ENV, rest, settle, withdraw, type OutboxEntry, type OutboxIntent } from "../outbox.js";
 import type { WorkPorts } from "../work-door.js";
-
-/** The heads that name the msg door: its verb word and its address. */
-const MSG_HEADS: ReadonlySet<string> = new Set(["msg", "lar:///engine.msg.lands"]);
 
 export { CALL_VERBS };
 
@@ -144,6 +141,12 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   // THE ADDRESS RESOLVES IN THE VESSEL (shores-speak-the-address): an absolute `title=lar://<wiki>/…` rides as spoken, and the call
   // verb folds it through the island book the vessel's wiki holds (`foldAddressParams`), so the CLI and the MCP seat share one fold.
   const crossed = await crossHost(named as Record<string, string>, sources);
+  // A MSG SPEAKS IN ITS NOTE: a file's words fill it, as they fill a put's text.
+  if (MSG_HEADS.has(verb) && given["file"] !== undefined) {
+    if (crossed["note"] !== undefined) throw new DoorUsage("name one source for a msg's words: note=<words> or file=<path|->, never both");
+    crossed["note"] = crossed["text"] ?? "";
+    delete crossed["text"];
+  }
   // A LONG FILE'S PATH RIDES BESIDE ITS WORDS: a refusal that hands the call back names the file again, since words past one shell
   // word's reach would print as a line no terminal can run.
   const file = given["file"], words = crossed["text"];
@@ -220,10 +223,6 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
   // where git lives; the vessel's `call` never sees the line (commands/work.ts).
   const head = given.command === "get" ? (() => { try { return callLineOf(given); } catch { return null; } })() : null;
   if (head !== null && head.words.length === 1 && head.params["work"] !== undefined) return await (await import("./work.js")).cmdWorkRead(given, head.params, sources.work);
-  // A WAKE CROSSES AS MSG (spirit-names, 2026-12-08): a msg naming the pin of a pet's shrine (`shrine=<uri>`) wakes a body for
-  // that pet against it; the spirit door's summons machinery holds the pin and asks the forge. Every other msg rides the engine.
-  const wake = msgWakeOf(given);
-  if (wake !== null) return await (await import("./spirit.js")).cmdMsgWake(wake);
   // THE CALLER WITHDRAWS ITS OWN HELD CALL (iris#/outbox): `act=<id> mu=arcana` burns that entry on the body's disk, no door dialed.
   const withdrawn = withdrawCall(given);
   if (withdrawn !== null) return withdrawn;
@@ -282,7 +281,7 @@ const WRITE_HEADS: ReadonlySet<string> = new Set(["put", "delete", "rename", "ms
 
 /** The heads whose words rest in the outbox before they are sent. A delete or a rename rests only where no door answers: a
  *  replay of a delete long after its caller left could take a page written since. */
-const REST_FIRST_HEADS: ReadonlySet<string> = new Set(["put", "msg", "lar:///engine.record.puts", "lar:///engine.msg.lands"]);
+const REST_FIRST_HEADS: ReadonlySet<string> = new Set(["put", "lar:///engine.record.puts", ...MSG_HEADS]);
 
 /** A preview, or a msg's inbox: it lands nothing, so nothing of it rests. */
 const readsOnly = async (plan: DoorPlan): Promise<boolean> =>
@@ -293,7 +292,7 @@ interface Rested { readonly entry: OutboxEntry; readonly path: string; readonly 
 /** Rest a put's or msg's plan in the outbox, marked in flight; null where the line rests nothing (another head, a line that
  *  plans no call, a replayed line, or a process that names no outbox). */
 async function restFirst(given: ParsedArgs, sources: CallSources): Promise<Rested | null> {
-  if (process.env[POURING_ENV] === "1" || msgWakeOf(given) !== null) return null;
+  if (process.env[POURING_ENV] === "1") return null;
   let line: CallLine;
   try { line = callLineOf(given); } catch { return null; }
   if (!REST_FIRST_HEADS.has(line.words.join(" ").trim())) return null;
@@ -410,20 +409,7 @@ export async function queueCall(given: ParsedArgs, sources: CallSources, error: 
 export async function restDark(argv: readonly string[], why: string): Promise<number | null> {
   let given: ParsedArgs;
   try { given = parseArgs(argv); } catch { return null; }
-  if (msgWakeOf(given) !== null) return null;
   return withdrawCall(given) ?? await queueCall(given, LIVE_SOURCES, new Error(why));
-}
-
-/**
- * The wake a msg line carries, as the spirit door reads one (its params as options), or null where the line names no `shrine=`
- * (or splits by no call shape, which the call door then refuses by name).
- */
-export function msgWakeOf(given: ParsedArgs): ParsedArgs | null {
-  if (given.command !== "msg") return null;
-  let line: CallLine;
-  try { line = callLineOf(given); } catch { return null; }
-  if (line.words.length !== 1 || line.params["shrine"] === undefined) return null;
-  return { command: "msg", positional: ["msg"], options: { ...line.params }, flags: given.flags };
 }
 
 /** The house root this process names: `LAR_ROOT` (the vessel's, or a scratch house), else the host's `LARES_HOUSE`; null where neither

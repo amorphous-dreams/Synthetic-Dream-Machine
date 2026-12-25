@@ -249,6 +249,14 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     await expect(callPlan(parseArgs(["-", "extra"]), stdin(sigil))).rejects.toThrow(DoorUsage);
   });
 
+  test("a msg's file= fills its note, whichever msg head the line names; note and file together refuse", async () => {
+    const words: CallSources = { ...NO_SOURCES, read: () => Buffer.from("Tar the hull.\nThen rest.\n"), stdin: async () => Buffer.from("From a pipe.") };
+    const wake = ["to=heron/hull.takes.tar", "work=change", "model=opus"], params = { to: "heron/hull.takes.tar", work: "change", model: "opus" };
+    expect((await callPlan(parseArgs(["msg", ...wake, "file=orders.md"]), words)).plan).toEqual(call("msg", { ...params, note: "Tar the hull.\nThen rest.\n" }));
+    expect((await callPlan(parseArgs(["lar:///engine.msg.wakes", ...wake, "file=-"]), words)).plan).toEqual(call("lar:///engine.msg.wakes", { ...params, note: "From a pipe." }));
+    await expect(callPlan(parseArgs(["msg", ...wake, "note=x", "file=orders.md"]), words)).rejects.toThrow(/never both/);
+  });
+
   test("RED: a msg hands the raw summons word (LARES_SUMMONED) to the vessel as summoned, for the vessel to fill; other verbs never take one", async () => {
     const summoned: CallSources = { ...NO_SOURCES, summoned: () => "braid" };
     expect((await callPlan(parseArgs(["msg", "note=built"]), summoned)).plan).toEqual(call("msg", { note: "built", summoned: "braid" }));

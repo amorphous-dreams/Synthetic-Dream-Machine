@@ -47,7 +47,6 @@ uri-path  = "face.spirit.wakes"
 <<has entity=`arg` name=`instance` params=`takes/session-id ~ the waking instance`>>
 <<has entity=`arg` name=`held` params=`kind/switch ~ the session's own counter holds this instance`>>
 <<has entity=`arg` name=`title` params=`takes/title ~ wake onto another record the shrine names`>>
-<<has entity=`arg` name=`shrine` params=`takes/ref ~ a summoned stream's shrine pinned by its canonical hash, <uri>@<hash>; its bearing= names the stream whose summoned entry carries the launch`>>
 <<has entity=`arg` name=`stream` params=`takes/ref ~ the stream the wake serves, as the launcher's one line names it: lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream> or the shrine's #/intent; a stream of another pet's shrine refuses usage`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ with stream=, read the card again and land nothing: no wires, no om; a bearing whose last stream hummed stays rested`>>
@@ -69,18 +68,17 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · spirit-pet-malformed · spirit-intent-unseeded · spirit-intent-stands · entry-ambiguous · moved · spirit-ambiguous · shrine-unknown · shrine-moved
+!! refuses ~ usage · spirit-pet-malformed · spirit-intent-unseeded · spirit-intent-stands · entry-ambiguous · moved · spirit-ambiguous · shrine-unknown
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.wakes pet/lares-alpha]] ~ a malformed aperture=, source=, instance=, shrine=, stream=, a bearing= with no three-term root, or a missing pet`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.wakes pet/lares-alpha]] ~ a malformed aperture=, source=, instance=, stream=, a bearing= with no three-term root, or a missing pet`>>
 <<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.spirit.wakes pet/lares-alpha]] ~ the word reads as no pet name`>>
 <<has entity=`refusal` name=`spirit-intent-unseeded` params=`cure/[[face.spirit.wakes pet/lares-alpha intent/<what this spirit wants>]] ~ the shrine holds no #/intent (or no shrine stands) and no intent= rides; nothing wakes and nothing founds`>>
 <<has entity=`refusal` name=`spirit-intent-stands` params=`cure/[[face.spirit.wakes pet/lares-alpha]] ~ intent= rides onto a shrine whose #/intent stands; the refusal names that intent`>>
 <<has entity=`refusal` name=`entry-ambiguous` params=`~ the founding words' course title answers more than one top-level course item; nothing founds and nothing leaves`>>
 <<has entity=`refusal` name=`moved` params=`~ the course changed between the preview and the cut; the shrine stands and the item stays in the course`>>
 <<has entity=`refusal` name=`spirit-ambiguous` params=`~ both familiar/<pet> and spirit/<pet> stand; the door names both and guesses neither`>>
-<<has entity=`refusal` name=`shrine-unknown` params=`~ no whole carrier answers the shrine the line pins`>>
-<<has entity=`refusal` name=`shrine-moved` params=`~ the shrine reads another canonical hash than the pin; the wake stops`>>
+<<has entity=`refusal` name=`shrine-unknown` params=`~ no whole carrier answers the shrine the stream rests under`>>
 ```
 
 <<~/ahu>>
@@ -122,6 +120,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cWSsgwqgdhk5khn86KgLT8Q7GOKXnzVg8ijxue16-kI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EeWwIgoP2dCGaZfbXczEs_kKXZQ1T6_GktPqNUg3jd0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
