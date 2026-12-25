@@ -1,0 +1,13 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/supplied-by-note
+tags: $:/tags/ViewTemplate
+list-before: $:/core/ui/ViewTemplate/body
+type: text/vnd.tiddlywiki
+
+<!-- Over a shadow that a wiki beside the face supplies (its bundle, `$:/temp/lares/bundle/<word>`): which wiki it comes from,
+     and the address where that wiki's own copy takes an edit. An edit here makes the face's own override, as with any shadow. -->
+\whitespace trim
+<$list filter="[all[current]is[shadow]!is[tiddler]shadowsource[]removeprefix[$:/temp/lares/bundle/]]" variable="word">
+<div class="lar-supplied-by" data-lar-wiki=<<word>>>
+<$text text=<<word>>/>&#32;supplies this tiddler. Edit that wiki's own at&#32;<$link to={{{ [all[current]lar-beside<word>] }}}><$text text={{{ [all[current]lar-beside<word>] }}}/></$link>; an edit here makes this face's own copy over it.
+</div>
+</$list>

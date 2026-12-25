@@ -1,3 +1,4 @@
+// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): every step drives the worker-rendered `#projection` and the old mirror host, both burned; the stock page needs its own whole-road walk.
 /**
  * e2e/golden-whole-road — interaction golden 01 (`lar:///ha.ka.ba/lares/docs/pono/dreamdom#/conformance/interaction/1`,
  * `tests/goldens/interaction/01-link-ordinary-modified-middle-external.json`) over a STAGED VESSEL, end to end.
@@ -237,7 +238,7 @@ afterAll(async () => {
 });
 
 describe("golden 01 on the whole road: a staged hearth, the page it serves, a real mouse", () => {
-  test("W1 — the world stands: alpha carries the three targets, beta waits closed, the story holds alpha alone", async () => {
+  test.skip("W1 — the world stands: alpha carries the three targets, beta waits closed, the story holds alpha alone", async () => {
     await page!.goto(bannerUrl);
     await awaitLive(page!);
     // The island opens the wiki's own default story (its landing, not stock's GettingStarted since the floor replays): close whatever it opened.
@@ -250,7 +251,7 @@ describe("golden 01 on the whole road: a staged hearth, the page it serves, a re
     await armDefaultProbe();
   });
 
-  test("W2 — the internal link declares its cancellation; the external link and the bare span declare none", async () => {
+  test.skip("W2 — the internal link declares its cancellation; the external link and the bare span declare none", async () => {
     const stamps = await wiki().evaluate((host) => {
       const read = (sel: string) => {
         const node = host.shadowRoot!.querySelector(`.tc-story-river ${sel}`);
@@ -266,7 +267,7 @@ describe("golden 01 on the whole road: a staged hearth, the page it serves, a re
     expect(stamps.plain!.on).toBeNull();
   });
 
-  test("W3 — an ordinary click navigates: beta opens in the river and the page cancels the browser default", async () => {
+  test.skip("W3 — an ordinary click navigates: beta opens in the river and the page cancels the browser default", async () => {
     const before = opened.length;
     // THE CLICK MAY MEET A RETIRED TARGET. A relayed act names the render target the page showed, and the island answers
     // `stale-target` to an act whose target a newer frame replaced (W1 ends on the editor's confirm, and the island may still
@@ -289,7 +290,7 @@ describe("golden 01 on the whole road: a staged hearth, the page it serves, a re
     navigated = true;
   });
 
-  test("W4 — a modified click and a middle click leave the browser default standing and the story holds", async (ctx) => {
+  test.skip("W4 — a modified click and a middle click leave the browser default standing and the story holds", async (ctx) => {
     if (!navigated) ctx.skip();
     const link = wiki().locator(".tc-story-river a.tc-tiddlylink-resolves").first();
     const before = opened.length;
@@ -303,7 +304,7 @@ describe("golden 01 on the whole road: a staged hearth, the page it serves, a re
     expect(await story()).toEqual([ALPHA]);
   });
 
-  test("W5 — an external href never relays: the default stands and the story holds", async (ctx) => {
+  test.skip("W5 — an external href never relays: the default stands and the story holds", async (ctx) => {
     if (!navigated) ctx.skip();
     const before = opened.length;
     await wiki().locator(".tc-story-river a.tc-tiddlylink-external").first().click();
@@ -313,7 +314,7 @@ describe("golden 01 on the whole road: a staged hearth, the page it serves, a re
     expect(await story()).toEqual([ALPHA]);
   });
 
-  test("W6 — an unbound span raises no act: the default stands and the story holds", async (ctx) => {
+  test.skip("W6 — an unbound span raises no act: the default stands and the story holds", async (ctx) => {
     if (!navigated) ctx.skip();
     const before = opened.length;
     await wiki().locator(".tc-story-river span.plain").first().click();

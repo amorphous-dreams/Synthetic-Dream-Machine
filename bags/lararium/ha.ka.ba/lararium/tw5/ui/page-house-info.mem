@@ -1,0 +1,62 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/page-house-info`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+caption   = "House"
+role      = "The control panel's House tab: what this browser said of its storage and which boot ran, read from the page's own info tiddlers"
+tags      = ["$:/tags/ControlPanel/Info"]
+title     = "lar:///ha.ka.ba/lararium/tw5/ui/page-house-info"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/tw5/ui/page-house-info"
+```
+
+!! Storage in this browser
+
+<$reveal type="match" state="$:/info/lares/storage!!persisted" text="persistent">
+
+This browser keeps the house's records for good: it sets them aside for no other site's need.
+
+</$reveal>
+<$reveal type="match" state="$:/info/lares/storage!!persisted" text="best-effort">
+
+This browser may clear the house's records when it runs short of room.
+
+<$reveal type="match" state="$:/info/lares/storage!!engine" text="webkit">
+
+Safari and every browser on an iPhone or iPad also clear a site's records after seven days without a visit.
+
+<$reveal type="nomatch" state="$:/info/lares/storage!!standalone" text="yes">
+
+Adding this page to the Home Screen lifts that seven-day limit.
+
+</$reveal>
+</$reveal>
+</$reveal>
+<$reveal type="match" state="$:/info/lares/storage!!persisted" text="unknown">
+
+This browser does not say how it keeps the house's records. Treat them as records it may clear.
+
+</$reveal>
+<$reveal type="match" state="$:/info/lares/storage!!persisted" text="unasked">
+
+This browser has not answered yet on how it keeps the house's records.
+
+</$reveal>
+
+<$text text={{$:/info/lares/storage}}/>
+
+!! This boot
+
+<$list filter="[all[tiddlers+shadows]prefix[$:/info/lares/boot/]sort[title]]" emptyMessage="The boot left no note.">
+
+; <$text text={{!!kind}}/>
+: <$text text={{!!text}}/>
+
+</$list>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jEayWTnrNsjBZCSQN75s9HzI96NML8vhcnKq-LZ44eQ`>>
+
+<<^ code=`&#x0004;` to=`?`>>

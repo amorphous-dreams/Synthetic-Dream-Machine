@@ -1,0 +1,26 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/page-orphans`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+caption   = "Lost slots"
+role      = "A More sidebar tab beside the core's own Orphans and Missing: every slot record whose parent record reads absent, by one filter over the store"
+tags      = ["$:/tags/MoreSideBar"]
+title     = "lar:///ha.ka.ba/lararium/tw5/ui/page-orphans"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/tw5/ui/page-orphans"
+```
+
+Each record below names a parent that this wiki does not hold, so no page shows it in place.
+
+<$list filter="[all[tiddlers]has[$fragment-parent]!has[draft.of]] :filter[get[$fragment-parent]!is[tiddler]] +[sort[title]]" emptyMessage="No slot stands without its parent.">
+
+<$link to=<<currentTiddler>>><$text text=<<currentTiddler>>/></$link> (under <$text text={{!!$fragment-parent}}/>)
+
+</$list>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iVcVqZhaqNs1vHZMYyp05ne1ZR2crdaX0iFYtfqasPE`>>
+
+<<^ code=`&#x0004;` to=`?`>>

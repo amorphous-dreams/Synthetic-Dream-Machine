@@ -20,18 +20,15 @@ function fakeWorker() {
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-test("a vessel placement refusal reads as the binding's own refusal, and a refused open as its port gone; CONTROL: a refused write carries no port:gone", () => {
+test("a vessel placement refusal reads as the binding's own refusal, and says once whether it asked the port open", () => {
   const { worker, say } = fakeWorker();
   const got: Array<[string, unknown]> = [];
   standVesselPort(worker, { onPortMessage: (binding, _key, msg) => got.push([binding, msg]) });
   say({ t: "port:refused", binding: "b1", reason: "no-live-island", opening: true, portId: "p1" });
-  expect(got).toEqual([
-    ["b1", { type: "transport:refused", reason: "no-live-island", binding: "b1" }],
-    ["b1", { type: "port:gone", portId: "p1", reason: "no-live-island", binding: "b1" }],
-  ]);
+  expect(got).toEqual([["b1", { type: "transport:refused", reason: "no-live-island", opening: true, binding: "b1", portId: "p1" }]]);
   got.length = 0;
   say({ t: "port:refused", binding: "b1", reason: "port-unleased", opening: false });
-  expect(got).toEqual([["b1", { type: "transport:refused", reason: "port-unleased", binding: "b1" }]]);
+  expect(got).toEqual([["b1", { type: "transport:refused", reason: "port-unleased", opening: false, binding: "b1" }]]);
 });
 
 test("RED: an ask crosses as public words and the page posts no answer; the ceremony's port crosses transferred, and a refusal crosses by name", async () => {

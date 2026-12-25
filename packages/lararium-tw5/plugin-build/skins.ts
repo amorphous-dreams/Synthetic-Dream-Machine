@@ -109,12 +109,12 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "routes/get-meme", "routes/put-meme", "routes/delete-meme", "routes/list-memes",
   "routes/native-door", "routes/native-skinny-door", "routes/native-delete-door",
   "modules/place-meme", "modules/meme-face", "modules/meme-backstop", "modules/meme-door-charm", "modules/lar-root-services",
-  "modules/host-globals", "modules/seat-wake", "modules/lar-story", "modules/lararium-writable", "modules/draft-compare",
+  "modules/host-globals", "modules/seat-wake", "modules/lararium-writable", "modules/draft-compare",
   "modules/nalu-core", "modules/nalu-engine", "modules/reaction-router", "modules/worldline-read-vm",
   "modules/wiki-sense-indexer", "lib/wiki-sense-fold", "filters/wikisense", "filters/kahua-shadow", "filters/meme-fold", "filters/floor-owes", "filters/security-class",
-  "filters/afford", "filters/all-wikis", "filters/face", "modules/afford-face", "modules/call", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/tag-index-holds", "modules/title-indexer", "modules/wiki-perf", "filters/prefix",
+  "filters/afford", "filters/all-wikis", "filters/face", "filters/lar-beside", "modules/afford-face", "modules/call", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/lar-navigate", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/tag-index-holds", "modules/title-indexer", "modules/wiki-perf", "filters/prefix",
   "macros/ddate", "macros/spirit-unfold",
-  "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call",
+  "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call", "widgets/lar-wiki",
   // The house handlers load with the Relink offering.
   "relink/relink-sigil", "relink/relink-memetic",
 ].map((rest) => `${TW5}${rest}`));

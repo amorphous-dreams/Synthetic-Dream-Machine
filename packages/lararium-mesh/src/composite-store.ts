@@ -751,6 +751,20 @@ export class CompositeStore implements LarTiddlerStore {
     return found ? { bagId: found.layer.bagId, record: found.record, ...(found.heads !== undefined ? { heads: found.heads } : {}) } : null;
   }
 
+  /**
+   * `resolveLayered` with no await, for a listener that must answer inside the store's own notify. Undefined where some layer
+   * offers no synchronous read, so the caller keeps what it holds rather than guess.
+   */
+  standsNow(title: string): { bagId: string; record: LarTiddlerRecord } | null | undefined {
+    const readers = this.layers.map((layer) => (layer.store as LarTiddlerStore & { readNow?: (title: string) => LayerReading }).readNow?.bind(layer.store));
+    if (readers.includes(undefined)) return undefined;
+    for (let i = this.layers.length - 1; i >= 0; i--) {
+      const { record } = readers[i]!(title);
+      if (record !== null) return { bagId: this.layers[i]!.bagId, record };
+    }
+    return null;
+  }
+
   /** The layer whose store holds these heads in its history: the bag a handed-back `base` names, or null where none does. */
   layerHolding(heads: readonly string[]): CompositeLayer | null {
     return this.layers.find((layer) => layer.store.holdsHeads?.(heads) === true) ?? null;

@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/address-tiddler-filter
+tags: $:/tags/StoryTiddlerTemplateFilter
+list-before: $:/config/StoryTiddlerTemplateFilters/draft
+type: text/vnd.tiddlywiki
+
+[lar-place[title]then[lar:///ha.ka.ba/lararium/tw5/ui/address-tiddler]]
