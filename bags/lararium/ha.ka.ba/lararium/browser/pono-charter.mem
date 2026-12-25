@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "Constitutional charter for lararium-browser: detached worker-authority pool vessel"
+role      = "Constitutional charter for the browser vessel: islands in workers hold truth, one page engine draws"
 title     = "lar:///ha.ka.ba/lararium/browser/pono-charter"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lararium/browser/pono-charter"
@@ -13,8 +13,7 @@ uri-path  = "ha.ka.ba/lararium/browser/pono-charter"
 
 ! lararium-browser Pono Charter
 
-Constitutional doc. Governs what code enters the package, how it survives, and what gets deleted.
-Code enters the package through the ''admission law'' below, and the adapter boundary in `deletion-map.md` names the DOM shores that stay host-side.
+Constitutional doc. It governs what the browser vessel's code holds and where each piece lives. The surface a person meets stands described at `lar:///ha.ka.ba/lararium/tw5/tw5-browser-surface`.
 
 <<~ ahu slot=`#/vessel-law`>>
 
@@ -22,60 +21,32 @@ Code enters the package through the ''admission law'' below, and the adapter bou
 
 The browser vessel lives on the same constitutional law as the node vessel.
 
-''BV-1 — island authorities own truth.''
-Causal state, Automerge docs, filter execution, and sync participation live inside
-dedicated island runtime realms. The host page cannot reach into an authority or read its
-state except through the declared projection contract.
+''BV-1 — Islands hold truth.''
+Causal state, the CRDT documents, verb execution and sync participation live inside islands, each in a worker of its own (`packages/lararium-browser/src/browser-wiki-worker.ts` for a wiki, the daemon worker for the worn face). The page reaches an island through its record port alone.
 
-''BV-2 — The host owns frames.''
-The host page owns DOM attachment, frame lifecycle, and projection mounts.
-It does not own causal state, sync truth, or wiki content.
-Frame birth and death do not affect authority continuity.
+''BV-2 — The page holds one engine and its document.''
+`packages/lararium-web/src/page/entry.ts` stands ONE stock TiddlyWiki engine over `window.document`, from the handoff a port delivers. The page holds no CRDT document and reads no store of its own. A second engine on the page finds no document to take: one document takes one engine.
 
-''BV-3 — Pool owns warm authorities.''
-The `BrowserAuthorityPool` manages worker lifecycle. It holds warm authorities
-keyed by wiki URI. It does not expose internal worker handles to callers.
-Callers acquire a `BrowserAuthorityLease` and return it. The pool decides what to keep warm.
+''BV-3 — The pool owns the islands' lifecycle.''
+`BrowserVesselIslandPool` (over the shared core in `packages/lararium-mesh/src/vessel-island-pool-core.ts`) mounts each island, keeps it and ends it. An island that fails its mount tells the pool, and the pool tells whoever asked for the engine along the ready word's own road, so the page writes the fault where a person reads it.
 
-''BV-4 — Plugin shore defines the TW5-content boundary.''
-TW5-native rendering content (tiddlers, startup modules, page-chrome fragments)
-lives inside the compiled plugin blob. Host TS carries no TW5 page chrome.
-The island reads the plugin blob bytes from the `lararium` CRDT doc after Repo sync —
-no blob bytes transfer in the manifest. `coreHash` identifies the blob; the mesh delivers it.
+''BV-4 — Plugin blobs carry the TW5 content.''
+The engine and every plugin travel as blobs named by CID. An island hands the page its boot set at `port:boot`; the page checks each blob against the CID the vessel named (`packages/lararium-web/src/page/stand-page.ts`) and boots from exactly that. What the page itself adds rides one ordinary plugin, `$:/plugins/lares/page` (`packages/lararium-web/scripts/pack-page-wiki.mjs`).
 
-''BV-5 — Projection adapters mark edges, not shores.''
-Adapters translate worker-produced render inputs into host surfaces (HTML, canvas, HUD).
-They carry no sovereign state. They translate; they do not own.
+''BV-5 — An island draws nothing.''
+A worker holds TiddlyWiki's fake document alone. A browser island boots its coherence reading and no story (`packages/lararium-tw5/src/browser-island-boot.ts`); a widget that reaches for a real document belongs on the page (`lar:///ha.ka.ba/kina/a-page-widget-sinks-a-worker-island`).
 
-''BV-6 — No ambient globals.''
-`window.$tw`, `window.TiddlyWiki`, and any page-global TW5 attach point hold
-categorically excluded from the browser vessel's authority path.
-A future debug path may expose a limited inspector surface; that surface does not
-constitute sovereignty.
+''BV-6 — The page's `$tw` mirrors; it holds no authority.''
+The stock engine seats `window.$tw` on the page, as TiddlyWiki does everywhere. Its records mirror one island through the port: the port's adaptor carries every change of the page's store to the island as a whole record. The page engine runs no syncer; a boot that finds one refuses (`syncer-stood`, `packages/lararium-tw5/src/page-stand.ts`).
 
-''BV-7 — Islands tick themselves; the host does not drive state changes.''
-Each island authority lands inbound changes through its own landing queue (`packages/lararium-tw5/src/wave-landing.ts`): a drain begins on a host task of the island's own runtime and yields to the host between slices of 200 changes. The host MAY send messages; the island lands them in its own turn, never inside a message's receipt. This preserves the island's causal sovereignty — its internal state advances on its own task queue, never at the host's command.
+''BV-7 — Islands tick themselves; the page drives no state change.''
+Each island lands inbound changes through its own landing queue (`packages/lararium-tw5/src/wave-landing.ts`): a drain begins on a task of the island's own runtime and yields between slices of 200 changes. The page MAY send messages; the island lands them in its own turn, never inside a message's receipt.
 
-''BV-8 — RootTemplate supplies source material, not constitutional authority.''
-`$:/core/ui/RootTemplate` and `$:/core/ui/PageTemplate` name prior art.
-The Lararium browser vessel owns its root/frame contract.
-Any surviving reference to these tiddlers must live inside the plugin shore
-or behind the named adapter boundary. (The file that held that boundary, `tw5-browser-surface.ts`, left the tree with commit c0ee64051f; the page boots its own engine and the plugin shore alone remains.)
+''BV-8 — A booted vessel stands as a node.''
+A browser that booted holds its own canon and its own records and boots from its own kept code. Newer canon from a seeding peer arrives as an offer, and only its person's act takes it or goes back (`packages/lararium-browser/src/browser-seed-follow.ts`, `packages/lararium-web/src/page/canon-standing.ts`).
 
-''BV-9 — Sovereign Worker boot requires `Content-Security-Policy: worker-src 'self'`.''
-The Worker URL passed via `adminWorkerUrl` / `workerScriptUrl` creates an XSS injection sink
-(MDN classification). Pono sovereign deployment MUST emit a `Content-Security-Policy`
-response header containing `worker-src 'self'` from the serving layer (Caddy, nginx, or
-equivalent). This prevents any cross-origin script from being loaded as a Worker, which
-would bypass Island Sovereignty Law §1 (each island owns its own Repo and keypair).
-
-The `@lararium/browser` package itself does not set headers — it operates inside the
-browser security model. The obligation sits at the serving edge:
-* In the `Caddyfile`: `header Content-Security-Policy "worker-src 'self'; …"`
-* In Docker / deployment manifests: verified before any operator vessel goes live.
-
-During local development, the Vite dev server's same-origin constraint provides equivalent
-protection; no explicit CSP gets required in that context.
+''BV-9 — Worker boot requires `Content-Security-Policy: worker-src 'self'`.''
+The worker URLs the vessel passes (`workerScriptUrl`, `daemonWorkerUrl`) create a script-injection sink. A deployment MUST emit a `Content-Security-Policy` response header containing `worker-src 'self'` from its serving layer, so no cross-origin script loads as a worker. `@lararium/browser` sets no header itself: it operates inside the browser's security model, and the obligation sits at the serving edge.
 
 <<~/ahu>>
 
@@ -83,15 +54,14 @@ protection; no explicit CSP gets required in that context.
 
 !! Package Law
 
-Three packages carry the browser vessel. Responsibility divides cleanly.
+Four packages carry the browser vessel.
 
-| Package | Owns | Does NOT own |
+| Package | Holds | Leaves to others |
 |---|---|---|
-| `@lararium/mesh` | Vessel law, pool law, worker lease contracts, projection receipts, authority identity and lifecycle types | Any DOM types, any browser runtime APIs |
-| `@lararium/tw5` | TW5 engine wrapper, content-addressed boot artifacts, plugin build pipeline, projection-neutral render interfaces | Browser frame logic, IndexedDB, island spawn code, pool orchestration |
-| `@lararium/browser` | Browser vessel open/close, island pool orchestration, IndexedDB and local persistence, sync transport ownership, host frame manager, hot/admin wiki swap, browser-side projection adapters, browser plugin blob generation | Node-only APIs, piscina, filesystem, any server-side auth surface |
-
-The `@lararium/browser` package carries `BrowserVesselIslandPool`, `browser-wiki-worker.ts`, and the `BrowserAuthorityPool` implementation. Island Sovereignty Law §1–§7 govern the package.
+| `@lararium/mesh` | Vessel law, the pool core, the wire's message types, the canon floor's reading | Any DOM type, any browser runtime API |
+| `@lararium/tw5` | The engine wrapper, the plugin build, the island boots, the page's stand over a port (`page-stand.ts`) | IndexedDB, worker spawning, pool orchestration |
+| `@lararium/browser` | The vessel's open and close (`open-browser-vessel.ts`), `BrowserVesselIslandPool`, the wiki worker, local persistence, sync transport, the canon offer's standing | The page's document and its engine |
+| `@lararium/web` | The served page (`src/page/`), the worker entries and the vessel host (`src/workers/`), the page's own plugin | CRDT documents and sync |
 
 <<~/ahu>>
 
@@ -101,23 +71,9 @@ The `@lararium/browser` package carries `BrowserVesselIslandPool`, `browser-wiki
 
 Code enters `@lararium/browser` only when it satisfies ''all three'' tests:
 
-# ''Law test.'' The code's responsibility belongs to one of the BV-1–BV-8 assignments above, and satisfies Island Sovereignty Law §1–§7 (`island-protocol.ts`).
+# ''Law test.'' The code's responsibility belongs to one of the BV-1–BV-9 assignments above.
 # ''Proof test.'' Moving this code makes a cheap-check falsifier pass, not merely easier to imagine passing.
-# ''Residue test.'' The code carries no unresolved web2 smell (see `deletion-map.md`). If it carries residue, the residue gets quarantined behind a named adapter boundary before it enters the package.
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/open-questions`>>
-
-!! Open Questions
-
-These questions do not block charter adoption. They require measurement before resolution.
-
-# ''Pre-attach render prep.'' How much render work can the island authority complete before a frame attaches? The answer affects projection contract design.
-# ''Projection data shape.'' Which minimal data crosses the worker boundary per render cycle? Prefer structured-clone-friendly small payloads; transferables only where size warrants.
-# ''DOM-bound TW5 hooks.'' Which TW5 refresh/action hooks still require DOM access? Each dependency earns an explicit named adapter entry.
-# ''Sharedisland timing.'' Dedicated workers first. Sharedisland deferred until dedicated path proves stable.
-# ''Pool topology.'' Hot wiki and admin wiki may share one pool with capability flags or run two pools with shared law. Defer until pool metrics land.
+# ''Shore test.'' The code reaches for no real document from inside a worker, and seats no second engine on the page.
 
 <<~/ahu>>
 
@@ -125,13 +81,12 @@ These questions do not block charter adoption. They require measurement before r
 
 !! Edges
 
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/browser/detached-worker-authority-pool`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/browser/deletion-map`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/lar-vessel`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/tw5-browser-surface`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/lar-vessel`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/browser/detached-worker-authority-pool`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;21cw8mfvILPqFEOBnxdrUmK_90pcRhTjvdpXIkRvuzo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Z748P6b-EBdQdNBLzoTHlog2ahTieb9NjjU5EL40MO8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
