@@ -10,7 +10,6 @@ import { hasOwnEntry } from "./stored-value.js";
 import { identitySlug } from "./lar-uris.js";
 import { personaBagIdFor, personaSiblingBagIds } from "./persona-scope.js";
 import { landOn, type Landing } from "./land-on.js";
-import { hasOwnEntry } from "./stored-value.js";
 
 export type IntentEntryKind = "intent" | "outcome" | "asks" | "answer" | "claim" | "release" | "takeover" | "supersede" | "cancel" | "delegate" | "delegate-revoke";
 export type IntentAudience = { readonly mode: "pinned"; readonly atom: string } | { readonly mode: "prefer"; readonly atoms: readonly string[] } | { readonly mode: "class"; readonly capability: string } | { readonly mode: "every" } | { readonly mode: "asks" };
