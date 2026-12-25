@@ -26,7 +26,6 @@ import type { VerbContext } from "@lararium/tw5";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { VerbTable } from "../../lararium-tw5/src/verb-dispatcher.js";
 import { registerActionReactors, makeTw5Deserializer } from "../../lararium-tw5/src/action-handler.js";
-import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
 import { exportCarrierFile } from "../../lararium-tw5/src/meme-write.js";
 import { canonicalizeCarrierText } from "../../lararium-tw5/src/carrier-canonical.js";
@@ -42,17 +41,14 @@ import { layersBeneathOf, removeInOwnLayer } from "../src/shore-remove-door.js";
 
 import { cliTree } from "./fixtures/cli-tree.js";
 
-/** `bags/lararium` is system canon: the suite stands as a Kahu hand (a counted admission AND a sentinel membership). */
-const KAHU = await kahuHand();
-
 const REPO = new URL("../../..", import.meta.url).pathname;
 const CORE = path.join(TW5_CORE_DIR, TW5_CORE_SCRIPT_FILENAME);
 export const coreBlobSkip: false | string = existsSync(CORE)
   ? false
   : `TW5 core blob absent at ${CORE} — run: pnpm --filter @lararium/tw5 build:tw5-vendor`;
 
-/** The one bag the rig mirrors. */
-export const RIG_BAG = bagUri("lararium");
+/** The one bag the rig mirrors: a wiki's own, since canon serves from git and takes no edit in place. */
+export const RIG_BAG = bagUri("garden");
 
 /** The tracked directory whose carriers the rig copies in as its corpus (read only). */
 const CORPUS_DIR = "bags/lararium/ha.ka.ba/lares/api/pono";
@@ -94,7 +90,7 @@ export class ShoreRig {
 
   private constructor(readonly engine: TW5Engine, count: number) {
     this.scratch = mkdtempSync(path.join(tmpdir(), "lar-shore-rig-"));
-    this.bagDir = path.join(this.scratch, "bags", "lararium");
+    this.bagDir = path.join(this.scratch, "bags", "garden");
     const src = path.join(REPO, CORPUS_DIR);
     const files = readdirSync(src).filter((f) => f.endsWith(".mem"))
       .sort((a, b) => statSync(path.join(src, a)).size - statSync(path.join(src, b)).size || a.localeCompare(b))
@@ -106,7 +102,7 @@ export class ShoreRig {
       this.uris.push(`lar:///ha.ka.ba/lares/api/pono/${f.slice(0, -".mem".length)}`);
     }
     this.composite.addLayer({ bagId: RIG_BAG, store: this.store, writable: true, defaultWritable: false });
-    registerActionReactors(this.table, { kahuReach: KAHU, composite: this.composite, tw5: makeTw5Deserializer(engine) });
+    registerActionReactors(this.table, { composite: this.composite, tw5: makeTw5Deserializer(engine) });
     this.newTree();
   }
 
