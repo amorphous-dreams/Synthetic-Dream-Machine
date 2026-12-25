@@ -31,7 +31,7 @@ Vessel entrypoints (node, browser) bind the I/O; this module names the envelopes
 # `IslandMsg_Manifest` carries `syncPort` (transferred, not cloned), `recipe` (WikiRecipe slot structure), `grants` (IslandGrants — typed structural capabilities), and `coreHash` (content-address intent vector; null names no pinned core). TW5 core bytes do NOT ride the manifest — islands read them from `LarDoc.blobs[ENGINE_CORE_ID]` on the lararium CRDT doc after `handle.whenReady()`; two vessels federating lararium share the engine automatically via Automerge sync.
 # The vessel MUST close `mainPort` at evict/unmount time. Failure leaks the Automerge NetworkAdapter silently. Structural: every vessel holds `mainPort: MessagePort` on its hot slot and calls `mainPort.close()` in teardown. No exceptions.
 # Federation shore — when a grant carries a non-empty AutomergeUrl, two obligations activate. Vessel: wire `MessageChannelNetworkAdapter(mainPort)` on the vessel Repo before delivering `manifest`. Island: call `repo.find(docUrl).whenReady()` and await readiness before seeding TW5 and declaring `ea`; failure on either side moves the slot to disposed by the fault or exit the pool reads off the island's own events; no clock decides absence (2026-12-09 ruling, <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/find-or-throw`>>). The stop path keeps no handshake budget either: the wait for `teardown:ack` ends on the ack or on a named `teardown-fault` (`packages/lararium-mesh/src/vessel-island-pool-core.ts`). Gate proof: `federation-shore.test.ts` (node) + `browser-repo-in-island.test.ts` test 2 (browser). When this law holds, two vessels sharing a bag converge without any explicit sync call.
-# No sovereign VM and no key on a surface. A page never stands as a vessel: it holds a surface with a port onto one. Every sovereign `TW5Engine` lives inside a Worker; the main thread holds `DocHandle` references and `CompositeStore` layers only. Any `bootTw5()` outside a Worker constitutes a sovereignty violation, save the DreamDOM Engine, which boots through its one private door as a camera fed by the port alone and holds no truth and no key (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>> #/open-rulings).
+# No sovereign VM and no key on a surface. A page never stands as a vessel: it holds a surface with a port onto one. Every sovereign `TW5Engine` lives inside a Worker; the main thread holds `DocHandle` references and `CompositeStore` layers only. Any `bootTw5()` outside a Worker constitutes a sovereignty violation, save the DreamDOM Engine, which runs the vendored TW5 core over the page's own document, fed by the port alone, and holds no truth and no key (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>> #/open-rulings).
 
 !!! IslandGrants — typed ocap manifest capabilities
 
@@ -137,6 +137,6 @@ A wiki or session island takes no rest grant. Gate proof: `daemon-vm-dvr-documen
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tl1emsyTCFzNDaXOL34Ent9IBzaOrOrYtGUZdaXHgFA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ycKPBoMKWrJ9EHPj0j38AeIdWraMJTDrOA9VjEydnnA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

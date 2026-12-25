@@ -69,7 +69,7 @@ sub-memes; this carries the keel + the meme map.
    page holds a SURFACE with a port onto a vessel, in every setup (a node's box, an
    anon-device browser vessel, a fleet). Every sovereign TW5 VM / reaction engine boots in a
    Worker (worker_threads · DedicatedWorker), and the main thread only COORDINATES the pool
-   over MessagePort. The DreamDOM Engine (a camera carrying a whole engine, fed by the port alone,
+   over MessagePort. The DreamDOM Engine (one engine of the vendored TW5 core over the page's own document, fed by the port alone,
    holding no truth and no key) honors the law. A browser vessel's opened key lives in its
    own worker, never in page memory. ([[project_no_vm_on_main_thread]])
 # ''Authority-first sync + verify-then-delegate.'' Capability (Keyhive) syncs before
@@ -280,6 +280,6 @@ Read order once held: noosphere-boot → THIS → (open-vessel · causal-island 
 seeded by the boot, enacted per turn, corrected by degree, decaying untended; the memory-palace that
 captures its FORM beside the verbatim CONTENT stands at [[living-grammar-palace|lar:///ha.ka.ba/lararium/api/living-grammar-palace]].
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;q_VUTMOjQGcydiLZa3aJAgo9e73r3I2OrdNVOJMmhOk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bDRZ-8SExzMrJpvDpDsq4yEJ-Ip_WOA3NojOc0beGhc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
