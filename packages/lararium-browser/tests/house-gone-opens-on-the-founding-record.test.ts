@@ -15,6 +15,7 @@ import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from 
 import { ENGINE_CORE_ID, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh";
 import { floorGenesisDocUrl, genesisCasManifestFromSeed, type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { genesisCasCidsFromFloor, materializeGenesisIsland } from "@lararium/mesh/genesis-intake";
+import { ownEntry } from "@lararium/mesh/stored-value";
 import { GENESIS_SEED_FORMAT } from "@lararium/mesh/wire-names";
 import { browserSeedFollow } from "../src/browser-seed-follow.js";
 
@@ -59,7 +60,7 @@ describe("its seeding peer away, a vessel opens on its founding record", () => {
     const reloaded = await materializeGenesisIsland(second, undefined, "browser-genesis");
     expect(reloaded.url).toBe(founded.url);
     expect(reloaded.url).toBe(floorGenesisDocUrl());
-    expect(reloaded.doc()?.blobs?.[ENGINE_CORE_ID]?.sha256).toBe("1".repeat(64));
+    expect(ownEntry(reloaded.doc()?.blobs, ENGINE_CORE_ID)?.sha256).toBe("1".repeat(64));
     // The seedless inventory: the files this boot verifies in its own store, named by the record and by nothing a peer sends.
     expect(genesisCasCidsFromFloor(reloaded.doc()!)).toEqual(genesisCasManifestFromSeed(SEED).blobs.map(({ cid }) => cid));
     const said: string[] = [];

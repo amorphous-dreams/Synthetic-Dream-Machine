@@ -4,7 +4,7 @@ import { expandRecipe, recipeUri, wikiBagUri, wikiSlotUri, type LarTiddlerRecord
 import {
   HEARTH_WIKI_SLUG, canonFloorOf, foreignDocsOf, isHearthWiki, recipeFloorStack, recipeFromRecord, recipeRecordFields,
 } from "../src/wiki-recipe.js";
-import { floorBagsFor, type IndexedFloor } from "../src/floor-manifest.js";
+import { floorBagsFor, type ResolvedFloor } from "../src/floor-manifest.js";
 import { floorBagOfTiddlers } from "../src/floor-bag.js";
 import { CANON_FLOOR_VECTOR, LARARIUM, FLOOR, TW5_DEV, TW5_DOCS } from "./canon-floor-vector.js";
 
@@ -85,7 +85,7 @@ describe("THE CANON FLOOR BY PLACE (ruling 2026-11-26-canon-floor-by-place)", ()
       manifest: { format: "lararium-floor-manifest", engine: "e", plugins: "p", records: { lararium: "a".repeat(64), sdm: "c".repeat(64) } },
       indexes: {},
       bags: { lararium: floorBagOfTiddlers("lararium", snap("ll")), sdm: floorBagOfTiddlers("sdm", snap("sd")), "tw5-docs": floorBagOfTiddlers("tw5-docs", snap("td")) },
-    } as unknown as IndexedFloor;
+    } as unknown as ResolvedFloor;
     const titles = (slug: string) => floorBagsFor(floor, slug).flatMap((bag) => [...bag.titles()]).sort();
     for (const slug of ["plain", "lararium"]) expect(titles(slug), slug).toEqual(["ll", "sd"]);
     for (const slug of [HEARTH_WIKI_SLUG, "herm"]) expect(titles(slug), slug).toEqual(["ll", "sd", "td"]);

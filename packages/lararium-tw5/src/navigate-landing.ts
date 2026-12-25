@@ -6,7 +6,7 @@
  *
  * DAM: no clock, no state; the wiki's own island labels spell the words this wiki answers to.
  */
-import { foldAddressParams } from "@lararium/mesh/address-fold";
+import { DAEMON_WORD, foldAddressParams } from "@lararium/mesh/address-fold";
 import { ISLAND_LABELS_FILTER, ISLAND_LABEL_PREFIX, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
 
 export interface NavWiki {
@@ -31,6 +31,8 @@ export function landingOf(wiki: NavWiki, title: string, here: string = DOOR_SPAC
   const folded = foldAddressParams({ title }, book);
   if (folded.refusal !== undefined) return PAST_THIS_WIKI.has(folded.refusal.reason) ? { elsewhere: title.trim() } : { refused: folded.refusal.reason, detail: folded.refusal.detail };
   const recipe = folded.params["recipe"];
-  const stays = recipe === undefined || recipe === "" || recipe === DOOR_SPACE || recipe === here;
+  // The fold spells the worn face's own wiki as the door's blank, so that word stays only for a link that sits in the face's wiki.
+  const inFace = here === DOOR_SPACE || here === DAEMON_WORD;
+  const stays = recipe === undefined || recipe === "" || recipe === here || (recipe === DOOR_SPACE && inFace);
   return stays ? { to: String(folded.params["title"]) } : { elsewhere: title.trim() };
 }

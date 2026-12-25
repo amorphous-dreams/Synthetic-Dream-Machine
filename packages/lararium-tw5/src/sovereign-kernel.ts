@@ -65,7 +65,7 @@ import {
 } from "@lararium/mesh/island-protocol";
 import { makeIslandRepo, replicaHeads, seedBeforeFind } from "@lararium/mesh/island-repo-door";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { GENESIS_FLOOR_TIDDLER, resolveFloorIndexed, floorBagsFor, floorCanonReader } from "@lararium/mesh/floor-manifest";
+import { GENESIS_FLOOR_TIDDLER, resolveFloor, floorBagsFor, floorCanonReader } from "@lararium/mesh/floor-manifest";
 import { followFloorMount, type FloorMountSwap } from "@lararium/mesh/floor-pin";
 import { floorHold, type FloorBag, type FloorHold } from "@lararium/mesh/floor-bag";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
@@ -503,8 +503,8 @@ export function runSovereignKernel(
     let floorFollow: IslandContext["floorFollow"];
     let floorSwapped: IslandContext["floorSwapped"];
     if (typeof floorCidField === "string" && floorCidField.length > 0) {
-      // THE FLOOR MOUNTS BY ITS INDEXES (G3): each record opens by CID on its first full read; the boot set opens now (G2).
-      const mounted = await resolveFloorIndexed(floorCidField, resolveByCid);
+      // THE FLOOR MOUNTS WHOLE: every record opens by CID and verifies before the engine boots; a bag that lacks an envelope refuses by name.
+      const mounted = await resolveFloor(floorCidField, resolveByCid);
       if ("refusal" in mounted) {
         _post(mkFault(msg.wikiUri, `${PLANE_LABELS.floor} mount refused (${mounted.refusal}): ${mounted.reason}`));
         return;
@@ -526,7 +526,7 @@ export function runSovereignKernel(
       // floor mounts at the next boot (the behavior raises the reboot alert).
       const floorSwap = async (next: string): Promise<FloorMountSwap> => {
         if (next === floorNow) return { ok: true };
-        const resolved = await resolveFloorIndexed(next, resolveByCid);
+        const resolved = await resolveFloor(next, resolveByCid);
         if ("refusal" in resolved) return { ok: false, refusal: resolved.refusal, why: resolved.reason };
         if (resolved.manifest.engine !== code.engine || resolved.manifest.plugins !== code.plugins) {
           return { ok: false, refusal: "floor-swap-code-moved", why: `the floor ${next.slice(0, 12)}… names another engine or plugin offering than this island booted; it mounts at the next boot` };
