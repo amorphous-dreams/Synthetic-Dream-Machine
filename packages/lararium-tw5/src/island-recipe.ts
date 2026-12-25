@@ -152,8 +152,9 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
   const hold: FloorHold = floorBags === undefined ? floorHold([]) : Array.isArray(floorBags) ? floorHold(floorBags as readonly FloorBag[]) : floorBags as FloorHold;
   const floorBagFor = (title: string): FloorBag | null => hold.bags().find((bag) => bag.has(title)) ?? null;
   // A page still travelling answers no write its base, so a save over it captures none and meets canon as a draft once it arrives.
-  // Adoption reads the index, which names that page already.
-  const floorBagNaming = (title: string): FloorBag | null => floorBagFor(title) ?? hold.bags().find((bag) => bag.cidOf(title) !== null) ?? null;
+  // Adoption reads the index, which names that page already; while a bag's own index travels, any title no index names may stand in it.
+  const floorBagNaming = (title: string): FloorBag | null =>
+    hold.bags().find((bag) => bag.cidOf(title) !== null) ?? hold.bags().find((bag) => bag.arriving?.titles.length === 0) ?? null;
   // An island laid with no floor overlays nothing; one laid over a floor keeps its overlays through every swap.
   const floored = hold.bags().length > 0;
   const overlaysFloor = (slot: SlotUri): boolean =>

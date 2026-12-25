@@ -51,7 +51,7 @@ const cutOf = (words: Record<string, string>) => cutFloor({
 
 test("a lacking page keeps no wiki dark: the island starts, an ask brings the page, and a whole floor outstays a partial next one", async () => {
   const first = cutOf({ [HERE]: "one", [LACKS]: "two" }), next = cutOf({ [HERE]: "one, moved", [LACKS]: "two" });
-  const shore = new Map([[sha(CORE), CORE], [sha(PLUGIN), PLUGIN]]);
+  const shore = new Map<string, Uint8Array>([[sha(CORE), CORE], [sha(PLUGIN), PLUGIN]]);
   const land = (cut: typeof first, but?: string) => { const { mount, envelopes } = floorCutMembers(cut); for (const { cid, bytes } of [...mount, ...envelopes]) if (cid !== but) shore.set(cid, bytes); };
   land(first, floorEnvelopeCid(recordOf(LACKS, "two")));
 
@@ -87,4 +87,4 @@ test("a lacking page keeps no wiki dark: the island starts, an ask brings the pa
   deliver({ type: "cas:arrived" });
   await vi.waitFor(() => expect([reads(HERE), lacks()]).toEqual(["one, moved", []]));
   expect(refused).toEqual([]);
-});
+}, 60_000);

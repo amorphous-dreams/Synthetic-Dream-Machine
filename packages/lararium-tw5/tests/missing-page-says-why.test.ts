@@ -12,6 +12,8 @@ describe.skipIf(wikiSkip)(`a page still on its way${skipNote}`, () => {
   test("the page and the door both name the bag it travels with, a page nobody wrote reads as before, and arrival draws the page", async () => {
     const r = await rig();
     const tw = r.wiki as any;
+    // The herm's offer reads which wiki this copy serves.
+    tw.addTiddler({ title: "lar:///ha.ka.ba/lararium/config/current-wiki-draft", text: "lar:///ha.ka.ba/wikis/daemon/working" });
     tw.addTiddler({ title: `${ARRIVING_PREFIX}${BAG}`, list: [PAGE], text: "One page has not arrived yet." });
     const body = (title: string) => {
       const doc = r.engine.$tw.fakeDocument as any, box = doc.createElement("div");

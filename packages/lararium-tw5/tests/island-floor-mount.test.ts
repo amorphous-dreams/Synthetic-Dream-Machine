@@ -126,6 +126,31 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       expect((await laid.composite.get(fresh))?.tiddler.text).toBe("written live");
     } finally { seatHouseCanon([]); }
   });
+  test.each(["records", "index"] as const)("with a bag's %s still away, a live edit keeps its base and a set-aside mark stays", async (away) => {
+    seatHouseCanon([], { household: true });
+    try {
+      const edited = "lar:///ha.ka.ba/lares/api/floor-edited", hidden = "lar:///ha.ka.ba/lares/api/floor-hidden";
+      const records = Object.fromEntries([edited, hidden].map((t) => [t, { tiddler: { title: t, text: `canon of ${t}` } }])) as Record<string, LarTiddlerRecord>;
+      const cut = cutFloor({ bags: { lararium: records }, engine: "engine", plugins: "f".repeat(64) });
+      const shore = new Map(floorCutMembers(cut).mount.map((m) => [m.cid, m.bytes] as const));
+      if (away === "index") shore.delete(cut.manifest.records["lararium"]!);
+      const floor = await resolveFloor(cut.manifestCid, async (cid) => shore.get(cid) ?? null, { partial: true });
+      if ("refusal" in floor) throw new Error(floor.reason);
+      const base = floorEnvelopeCid({ tiddler: { title: edited, text: "older canon" } } as LarTiddlerRecord);
+      const live: Record<string, unknown> = {
+        [edited]: { tiddler: { title: edited, text: "live edit" }, meta: { floorBase: base } },
+        [hidden]: { tiddler: { title: hidden }, meta: { deleted: true } },
+      };
+      const before = structuredClone(live), handle = fakeHandle(live);
+      layIslandComposition({
+        composite: new CompositeStore(), recipe: { wikiSlug: "lararium" },
+        ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: LARARIUM_DOC_URI, handle }, { slot: wikiSlotUri("lararium", "working"), handle: fakeHandle() }],
+        floorBags: floorHold([floor.bags["lararium"]!]),
+      });
+      for (let turn = 0; turn < 5; turn++) await new Promise((resolve) => setImmediate(resolve));
+      expect(live).toEqual(before);
+    } finally { seatHouseCanon([]); }
+  });
   test("a page still travelling: its bag's tiddler lists it, no live word moves, and on arrival a save made meanwhile stands as a draft beside canon", async () => {
     seatHouseCanon([], { household: true });
     try {
