@@ -87,6 +87,21 @@ describe("one island stands for a wiki", () => {
     for (const { islands } of [refused, closed]) expect([islands[0]!.terminated, islands[0]!.posted]).toEqual([1, []]);
   });
 
+  test("RED: an island that faults before its ea tells the vessel which wiki and why, on the ready word's road; a clean mount says the ready word alone", async () => {
+    const heard: string[] = [];
+    const v = stand({ failMounts: [0] }, { onEa: (wiki) => heard.push(`ea ${wiki}`), onIslandFault: (wiki, error) => heard.push(`fault ${wiki}: ${error}`) });
+    expect(await words(v.pool.mountWiki(WIKI, OLD))).toContain("planted");
+    expect(heard).toHaveLength(1);
+    expect(heard[0]).toMatch(new RegExp(`^fault ${WIKI}: .*planted`));
+    await v.pool.mountWiki(WIKI, OLD);
+    expect(heard.at(-1)).toBe(`ea ${WIKI}`);
+    expect(heard).toHaveLength(2);
+    // A listener that throws never masks the island's own fault.
+    const loud = stand({ failMounts: [0] }, { onIslandFault: () => { throw new Error("the listener broke"); } });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await words(loud.pool.mountWiki(WIKI, OLD))).toContain("planted");
+  });
+
   test("three failed mounts stop the next before it spawns, until a person's remount", async () => {
     const v = stand({ failMounts: [0, 1, 2] });
     for (let i = 0; i < 4; i++) expect(await words(v.pool.mountWiki(WIKI, OLD))).toBeTypeOf("string");

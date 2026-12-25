@@ -60,6 +60,8 @@ export interface VesselIslandPoolOptions {
   onWorkerEvent?: (wikiId: string, msg: IslandMsg_Event | LarIslandToVesselMsg) => void;
   /** Called when the island's ea declaration lands — the mailbox drain rides the breath. */
   onEa?: (wikiId: string) => void;
+  /** Called when an island faulted before its ea: the wiki and the fault's words, on the road `onEa` takes. */
+  onIslandFault?: (wikiId: string, error: string) => void;
   /** Vessel Automerge Repo — each island's mainPort wires to it for CRDT sync. */
   mainRepo?: Repo;
   portPolicy?: PortPolicy;
@@ -125,6 +127,7 @@ export class VesselIslandPool extends VesselIslandPoolCore {
       ...(options.onPortMessage ? { onPortMessage: options.onPortMessage } : {}),
       ...(options.onPortDrop ? { onPortDrop: options.onPortDrop } : {}),
       ...(options.onEa ? { onEa: options.onEa } : {}),
+      ...(options.onIslandFault ? { onIslandFault: options.onIslandFault } : {}),
       ...(options.maxMountFailures     !== undefined ? { maxMountFailures:     options.maxMountFailures }     : {}),
     });
   }

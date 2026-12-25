@@ -65,6 +65,7 @@ const webNode = {
       "tests/page-wiki-face.test.ts",
       "tests/page-wiki-waits.test.ts",
       "tests/canon-standing.test.ts",
+      "tests/vessel-readings-marks.test.ts",
       "tests/wikis-beside-ports.test.ts",
       "tests/vessel-port.test.ts",
       "tests/vessel-protocol-version.test.ts",
@@ -105,7 +106,7 @@ const launched: NamedProject[] = [
         plugins: [stillRunning()],
         test: {
           name: "shore-writes-e2e",
-          include: ["tests/e2e/shore-writes.e2e.test.ts", "tests/e2e/second-boot.e2e.test.ts", "tests/e2e/house-gone.e2e.test.ts", "tests/e2e/vessel-worker.e2e.test.ts", "tests/e2e/page-stands.e2e.test.ts", "tests/e2e/house-adds.e2e.test.ts"],
+          include: ["tests/e2e/shore-writes.e2e.test.ts", "tests/e2e/second-boot.e2e.test.ts", "tests/e2e/house-gone.e2e.test.ts", "tests/e2e/vessel-worker.e2e.test.ts", "tests/e2e/page-stands.e2e.test.ts", "tests/e2e/house-adds.e2e.test.ts", "tests/e2e/shelf-plugins-paint.e2e.test.ts"],
           environment: "node",
           browser: { enabled: false },
         },

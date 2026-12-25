@@ -31,6 +31,7 @@ import { standPage } from "./stand-page.js";
 import { standWikisBeside, type WikisBeside } from "@lararium/tw5/page";
 import { makeWikiPorts } from "./wikis-beside-ports.js";
 import { makeVesselReadings } from "./vessel-readings.js";
+import { ISLAND_FAULT_PHASE } from "@lararium/mesh/lararium-vessel";
 import { makeCanonStanding } from "./canon-standing.js";
 import { readBuilds } from "../kept-build.js";
 import pageWiki from "virtual:lares-page-wiki";
@@ -45,6 +46,8 @@ house["boot"] = boot;
 /** What the page knows of its vessel, for the vessel console's two `$:/temp` tiddlers (`vessel-readings.ts`). */
 const readings = makeVesselReadings();
 boot.on(readings.hear);
+/** What a keeper waits on (`tools/page-walk.mjs`): `{ painted: true }` once the story river paints, or `{ fault }`. */
+house["painted"] = readings.painted();
 
 type Page = Awaited<ReturnType<typeof standPage>>;
 /** The vessel that stands under this tab now; the transport places through it. */
@@ -218,19 +221,21 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     // The wikis the person pins beside the face, each on a port of its own (`wikis-beside-ports.ts`).
     wikisBeside = standWikisBeside(made.tw as never, { here: surface, ...ports.options });
     // The wiki painted: this load ended whole.
+    readings.paint();
     bootKey("clear");
     if (reboundWaits !== null) { const reason = reboundWaits; reboundWaits = null; transport.deliver({ type: "transport:rebound", reason }); }
   } catch (error) {
     if (run !== standRun) return;     // a later stand took over; its own outcome speaks
     const why = error instanceof Error ? error.message : String(error);
     console.error(`[page] the wiki did not stand: ${why}`);
+    readings.fault(wiki ?? "this page's wiki", why);
     say(`the wiki did not stand: ${why}`, "err");
     offer("again", false);
   } finally { if (run === standRun) standing = null; }
 };
 
 boot.on((event) => {
-  if (event.kind === "phase") say(event.phase);
+  if (event.kind === "phase") say(event.phase, event.phase.startsWith(ISLAND_FAULT_PHASE) ? "err" : "info");
   // NO CLOCK DECIDES WHEN THE PERSON MAY START WITHOUT THE HOUSE: the offer stands from the moment the probe goes out until
   // the house answers it, so two events show and hide the button.
   else if (event.kind === "probing") { say("asking the house"); offer("local", true); }

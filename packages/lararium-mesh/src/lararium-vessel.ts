@@ -18,7 +18,19 @@ export type LarOpenPhase =
   | "vessel-ready"   // the vessel's island record composed, CompositeStore wired
   | "tw5-booted"     // TW5Engine.boot() resolved
   | "corpus-ready"   // corpus bags attached (fires once all initial corpora loaded)
-  | "live";          // island pool attached, vessel sovereign
+  | "live"           // island pool attached, vessel sovereign
+  | IslandFaultPhase; // an island faulted before its ea (`islandFaultPhase`)
+
+/** The phase word an island's fault rides: the wiki, then the fault's first line. */
+export type IslandFaultPhase = `island-fault ${string}`;
+export const ISLAND_FAULT_PHASE = "island-fault ";
+export const islandFaultPhase = (wikiId: string, error: string): IslandFaultPhase => `${ISLAND_FAULT_PHASE}${wikiId}: ${error.split("\n")[0]!.slice(0, 300)}`;
+/** Read a phase word back: the wiki and the fault's first line, or null where the word names no fault. */
+export function readIslandFaultPhase(phase: string): { readonly wiki: string; readonly error: string } | null {
+  if (!phase.startsWith(ISLAND_FAULT_PHASE)) return null;
+  const rest = phase.slice(ISLAND_FAULT_PHASE.length), at = rest.indexOf(": ");
+  return at < 0 ? { wiki: rest, error: "" } : { wiki: rest.slice(0, at), error: rest.slice(at + 2) };
+}
 
 /**
  * LarariumVesselOptions — shared browser/node vessel open inputs.
