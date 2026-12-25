@@ -61,7 +61,7 @@ describe.skipIf(wikiSkip)(`retained reveal projection${skipNote}`, () => {
     expect(htmlOf(s.last())).toContain('hidden="true"');
     // `retain=yes` deliberately keeps its child nodes; the close callback is what applies hidden.
     expect(htmlOf(s.last())).toContain("revealed");
-  }, 120_000);
+  });
 
   test("control: fake nodes complete once while the original animator owns real nodes", () => {
     const receivers: unknown[] = [];

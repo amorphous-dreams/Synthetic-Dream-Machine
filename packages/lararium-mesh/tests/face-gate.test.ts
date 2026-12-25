@@ -810,7 +810,7 @@ describe("the exchange's own subjects", () => {
     expect(stale.log.toDialer.length).toBeGreaterThan(3);                     // message two, the answer in parts, the signature
     quiet.history = learned(quiet.history, stale.outcome.events);
     expect((await dial(w, quiet)).gate).toEqual({ outcome: "attached", class: "contracted" });
-  }, 60_000);
+  });
 });
 
 describe("two tiers of gate: the floor seats no fleet lane", () => {

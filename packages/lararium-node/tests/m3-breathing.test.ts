@@ -74,7 +74,6 @@ function waitFor<T>(
 
 const WIKI_ID    = "lar:///ha.ka.ba/bags/test/m3-breathing";
 const BUTTON_URI = "lar:///test/instances/move-button-1";
-const TIMEOUT    = 30_000;
 
 // The shared verb→event contract (same battery the browser island must satisfy).
 const CONTRACT = {
@@ -166,7 +165,6 @@ describe.skipIf(skipReason)(
           cas.cleanup();
         }
       },
-      TIMEOUT,
     );
   },
 );

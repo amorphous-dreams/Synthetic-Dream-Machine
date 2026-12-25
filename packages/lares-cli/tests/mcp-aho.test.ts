@@ -551,7 +551,7 @@ describe("Python MCP 2.4.0 child", () => {
     const again = await client.ask({ jsonrpc: "2.0", id: 103, method: "tools/call", params: { _meta: meta, name: "hello", arguments: { name: "again" } } });
     expect(again).toMatchObject({ result: { content: [{ text: "hello again" }] } });
     stdin.end();
-  }, 20000);
+  });
 });
 
 // the seat lays the ewer's pour beside a tool call's answer, as one more text block; an error crosses unread.

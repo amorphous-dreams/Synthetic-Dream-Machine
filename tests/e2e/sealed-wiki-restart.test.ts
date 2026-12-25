@@ -152,7 +152,7 @@ beforeAll(async () => {
   pair = await openStagedJoinee({ tag: "sealed-restart", riteA: async (_cli, rootA) => { await mintStagedNexusKey(rootA); } });
   if (!pair.B) throw new Error(`B never stood: ${pair.joinGate ?? ""}`);
   await crossed(pair.B);
-}, 600_000);
+});
 
 afterAll(async () => { await B2?.stopDaemonOnly(); await pair?.stop(); });
 
@@ -188,7 +188,7 @@ describe.runIf(staged)("a face's wiki write survives a stand-down at once and a 
     expect(filesHolding(store, CLEAR_MARK).length, `the scan reads ${store}`).toBeGreaterThan(0);
     console.log(`[sealed-restart] the projection holds the marker at: ${JSON.stringify(filesHolding(pair!.rootB, SEALED_MARK).filter(projected))}`);
     markerShard = restsInOneReplicaShard(pair!.rootB);
-  }, 300_000);
+  });
 
   test("R4 — B restarts, unlocks and crosses again: the restart's hydration rests the marker in no second home, and it reads back whole", async () => {
     B2 = await openStaged({ tag: "sealed-restart-B2", root: pair!.rootB, port: pair!.portB, found: async () => {} });
@@ -204,7 +204,7 @@ describe.runIf(staged)("a face's wiki write survives a stand-down at once and a 
       await new Promise((r) => setTimeout(r, 2_000));
     }
     expect(text, B2.bootLog().slice(-3000)).toContain(SEALED_MARK);
-  }, 300_000);
+  });
 
   test("R5 — after the read-back, the marker rests in its one replica shard alone: the outcome ledger waits in the answer store's memory, and the daemon document rests no outcome body", async () => {
     const daemonUrl = bootDocUrl(B2!, "daemon");
@@ -214,7 +214,7 @@ describe.runIf(staged)("a face's wiki write survives a stand-down at once and a 
     expect(restsInOneReplicaShard(pair!.rootB)).toBe(markerShard);
     const daemonId = daemonUrl!.replace(/^automerge:/, "");
     expect(markerShard, "the daemon document rests no outcome body").not.toBe(`${REPLICA}${daemonId.slice(0, 2)}/${daemonId.slice(2)}`);
-  }, 120_000);
+  });
 
   test("R6 — the face's own catalog rests clear in the replica home: the floor's catalog decodes to its entries at rest (positive), the face's to its own, at a shard apart", async () => {
     const store = vesselStorageDir(B2!);
@@ -233,5 +233,5 @@ describe.runIf(staged)("a face's wiki write survives a stand-down at once and a 
     const faceRest = await recordsAtRest(store, faceUrl!);
     expect(faceRest, `the face catalog's rest at ${faceUrl}`).toMatchObject({ outcome: "decoded" });
     expect((faceRest as { entries: number }).entries, `the face catalog's entries at rest`).toBeGreaterThan(0);
-  }, 60_000);
+  });
 });

@@ -41,7 +41,7 @@ describe.skipIf(wikiSkip)(`the control-event dispatcher${skipNote}`, () => {
     await s.flush();
     expect(text(s, T("count"))).toBe("1");
     expect(s.results.map((r) => r.status), "every answer crossed ctx.post").toEqual(["stale-target", "applied"]);
-  }, 120_000);
+  });
 
   test("RED: an unknown render id answers stale-target through ctx.post — CONTROL: the answer names the act's camera and epoch", async () => {
     s = await mountSurface(counter, [{ title: T("count"), text: "0" }]);
@@ -49,7 +49,7 @@ describe.skipIf(wikiSkip)(`the control-event dispatcher${skipNote}`, () => {
     const answer = dispatchLarControlEvent(ghost);
     expect(answer).toMatchObject({ type: "lar:control-result", eventId: ghost.eventId, status: "stale-target", cameraId: ghost.cameraId, mountEpoch: ghost.mountEpoch });
     expect(s.results).toEqual([answer]);
-  }, 120_000);
+  });
 
   test("RED: a click on a node binding no click listener answers refused: unclaimed and runs nothing — CONTROL: a button claims its click", async () => {
     s = await mountSurface(`${counter}<$edit-text tiddler="${T("field")}" tag="input" class="field"/>`, [{ title: T("count"), text: "0" }, { title: T("field"), text: "kept" }]);
@@ -60,7 +60,7 @@ describe.skipIf(wikiSkip)(`the control-event dispatcher${skipNote}`, () => {
     await s.flush();
     expect(text(s, T("count"))).toBe("1");
     expect(text(s, T("field"))).toBe("kept");
-  }, 120_000);
+  });
 
   test("RED: a click runs the popup closer, then the node's listeners with the act's geometry and modifiers — CONTROL: the popup stands open until another click closes it", async () => {
     s = await mountSurface([
@@ -77,7 +77,7 @@ describe.skipIf(wikiSkip)(`the control-event dispatcher${skipNote}`, () => {
     await s.flush();
     expect(text(s, T("mod")), "the handler read the act's modifiers").toBe("ctrl");
     expect(s.wiki.getTiddler(T("popup")), "the closer leg ran before the handler and closed the open popup").toBeUndefined();
-  }, 120_000);
+  });
 
   test("RED: geometry answers the act that carried it and no other — CONTROL: a link click carrying geometry navigates", async () => {
     s = await mountSurface(`<$navigator story="$:/StoryList" history="$:/HistoryList"><$link class="go" to="${T("target")}">go</$link></$navigator>`);
@@ -94,7 +94,7 @@ describe.skipIf(wikiSkip)(`the control-event dispatcher${skipNote}`, () => {
     await s.flush();
     expect(s.wiki.getTiddler("$:/StoryList")?.fields["list"]).toEqual([]);
     expect(String(s.wiki.getTiddler("$:/temp/lares/alert/handler-refused")?.fields["text"])).toMatch(/CapabilityRefused: DOM geometry/);
-  }, 120_000);
+  });
 
   test("RED: a key bubbles to the keyboard wrapper carrying the real key and code — CONTROL: an unmatched key claims and writes nothing; a key off any keydown path answers unclaimed", async () => {
     s = await mountSurface([
@@ -114,7 +114,7 @@ describe.skipIf(wikiSkip)(`the control-event dispatcher${skipNote}`, () => {
     await s.flush();
     expect(text(s, T("key"))).toBe("untouched");
     expect(dispatchLarControlEvent(s.event("count", { kind: "lar:act", action: "lar:key", key: enter, modifiers: NO_MODS }))).toMatchObject({ status: "refused", reason: "unclaimed" });
-  }, 120_000);
+  });
 
   test("RED: a commit writes the whole value and runs the change listeners — CONTROL: an edit field's commit lands a value no sense carried", async () => {
     s = await mountSurface([
@@ -129,7 +129,7 @@ describe.skipIf(wikiSkip)(`the control-event dispatcher${skipNote}`, () => {
     expect(dispatchLarControlEvent(s.event("field", { kind: "lar:act", action: "lar:commit", wholeValue: "abc", localRev: 2 }))).toMatchObject({ status: "applied" });
     await s.flush();
     expect(text(s, T("field"))).toBe("abc");
-  }, 120_000);
+  });
 
   test("RED: a sense writes the value, records its revision, runs the input leg and answers nothing — CONTROL: an older sense arriving late drops", async () => {
     s = await mountSurface(`<$edit-text tiddler="${T("field")}" tag="input" class="field"/>`, [{ title: T("field"), text: "" }]);
@@ -144,7 +144,7 @@ describe.skipIf(wikiSkip)(`the control-event dispatcher${skipNote}`, () => {
     expect(text(s, T("field")), "newest wins by the page's own revision").toBe("newer");
     expect(s.last().sensedRevision).toEqual({ [newer.renderId!]: 2 });
     expect(s.results, "a sense never answers").toEqual([]);
-  }, 120_000);
+  });
 
   test("RED: a repeated eventId re-answers without re-applying — CONTROL: a fresh id applies, and the ring dies with the epoch", async () => {
     s = await mountSurface(counter, [{ title: T("count"), text: "0" }]);
@@ -165,7 +165,7 @@ describe.skipIf(wikiSkip)(`the control-event dispatcher${skipNote}`, () => {
     expect(dispatchLarControlEvent(reborn)).toMatchObject({ status: "applied", mountEpoch: s.last().mountEpoch });
     await s.flush();
     expect(text(s, T("count")), "a new epoch keeps no answer from the old").toBe("3");
-  }, 120_000);
+  });
 
   test("RED: a write or an act this camera holds no road for refuses by name — CONTROL: both answers cross ctx.post", async () => {
     s = await mountSurface(counter, [{ title: T("count"), text: "0" }]);
@@ -174,5 +174,5 @@ describe.skipIf(wikiSkip)(`the control-event dispatcher${skipNote}`, () => {
     await s.flush();
     expect(text(s, T("count"))).toBe("0");
     expect(s.results.map((r) => r.reason)).toEqual(["binding-unavailable", "unsupported-control"]);
-  }, 120_000);
+  });
 });

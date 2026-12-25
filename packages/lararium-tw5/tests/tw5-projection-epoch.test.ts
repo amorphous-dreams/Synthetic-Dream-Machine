@@ -57,7 +57,7 @@ describe.skipIf(wikiSkip)(`clockless projection epochs${skipNote}`, () => {
       for (let index = 1; index < epochs.length; index++) expect(epochs[index]!).toBeGreaterThan(epochs[index - 1]!);
       expect(epochs.every(Number.isSafeInteger)).toBe(true);
     } finally { stop?.(); engine.dispose(); }
-  }, 120_000);
+  });
 
   test("two boot nonce factories differ; CONTROL: each boot counter rises", () => {
     const first = createEpochMint();

@@ -36,7 +36,6 @@ import { afterEach, describe, expect, test } from "vitest";
 import { bindFirstFaceSlot, faceCustodyHeld, lockFaceCustody, writeFaceRecord } from "../src/browser-face-custody.js";
 import { standVesselHouse, type HouseAsk, type LitVessel, type VesselHouse } from "../src/vessel-sessions.js";
 
-const SLOW = 300_000;
 const PASS_A = { kind: "passphrase", passphrase: "face A keeps its own fire" } as const;
 const PASS_B = { kind: "passphrase", passphrase: "face B keeps another fire" } as const;
 const face = (tag: string): string => `pg-${tag}-${crypto.randomUUID()}`;
@@ -89,7 +88,7 @@ describe("the stranger's port and the same face", () => {
     await house.admit(a2.sessionId, { ask: t2.ask });
     expect(t2.asked.map((q) => q.kind), "the sibling proves its own unlock").toEqual(["unlock"]);
     expect(text(await house.body(a2.sessionId, "recipe/1")), "CONTROL: another admitted session of the same face reads").toBe("A's recipe");
-  }, SLOW);
+  });
 });
 
 describe("one provider per unlocked face", () => {
@@ -122,7 +121,7 @@ describe("one provider per unlocked face", () => {
     expect(house.floor()).toBe("floor");
     expect(v.closed).toBe(1);
     expect(house.faceCensus()).toEqual({ lit: 0, faceKeys: 0 });
-  }, SLOW);
+  });
 });
 
 describe("the asker's session seals", () => {
@@ -140,7 +139,7 @@ describe("the asker's session seals", () => {
     let ran = false;
     await expect(house.seal(a1.sessionId, a, async () => { ran = true; }), "B stands, and B never seals A's record").rejects.toMatchObject({ refusal: "seal-awaits-session" });
     expect(ran).toBe(false);
-  }, SLOW);
+  });
 
   test("VF4 RED a session acts only as the face it wears, booked by request id; a booking spends once", async () => {
     const { idbName, a, b } = await twoFaces("booking");
@@ -153,7 +152,7 @@ describe("the asker's session seals", () => {
     expect(house.spend("req-2")).toEqual({ sessionId: a1.sessionId, face: a, generation: 0 });
     expect(() => house.spend("req-2"), "the booking spent").toThrow(/request-unbooked/);
     expect(() => house.spend("req-never")).toThrow(/request-unbooked/);
-  }, SLOW);
+  });
 });
 
 describe("the face on every ask, and the clear that names one", () => {
@@ -172,7 +171,7 @@ describe("the face on every ask, and the clear that names one", () => {
     await expect(house.clear(a1.sessionId, { face: b, ask: t.ask, confirm: () => true })).rejects.toMatchObject({ refusal: "face-not-worn" });
     expect(await house.clear(a1.sessionId, { face: a, ask: t.ask, confirm: () => false })).toMatchObject({ reading: "asked" });
     expect(t.asked.at(-1)).toMatchObject({ kind: "clear", face: a });
-  }, SLOW);
+  });
 
   test("VF6 RED a face with no slot tree admits nothing (no-custody-slot) until a secret's mint binds one, asked naming the face", async () => {
     const idbName = `face-sessions-noslot-${crypto.randomUUID()}`;
@@ -186,7 +185,7 @@ describe("the face on every ask, and the clear that names one", () => {
     expect(t.asked).toEqual([{ kind: "bind-first", why: "face-secret-mint-due", face: c }]);
     expect(c1.admittedBy).toBe("bind-first");
     expect(faceCustodyHeld(idbName, c)).toBe(true);
-  }, SLOW);
+  });
 });
 
 describe("the face switch (record B8)", () => {
@@ -216,7 +215,7 @@ describe("the face switch (record B8)", () => {
     expect(faceCustodyHeld(idbName, a)).toBe(false);
     expect(text(await house.body(s.sessionId, "ledger/1"))).toBe("B's ledger");
     await expect(house.body(s.sessionId, "recipe/1"), "the session reads as B alone now").rejects.toMatchObject({ refusal: "body-absent" });
-  }, SLOW);
+  });
 });
 
 describe("an admission and the lock in flight", () => {
@@ -244,7 +243,7 @@ describe("an admission and the lock in flight", () => {
     expect(house.floor(), "CONTROL: an admission after the lock settles lights anew").toBe("lit");
     expect(v.lit).toBe(2);
     expect(faceCustodyHeld(idbName, b)).toBe(true);
-  }, SLOW);
+  });
 
   test("VF9 RED an admission begun during a lock waits it out and lights after it — CONTROL: it then admits", async () => {
     const { idbName, a, b } = await twoFaces("waits");
@@ -277,7 +276,7 @@ describe("an admission and the lock in flight", () => {
     expect(lit, "CONTROL: B lights once the lock ends").toBe(2);
     expect(house.floor()).toBe("lit");
     expect(faceCustodyHeld(idbName, b)).toBe(true);
-  }, SLOW);
+  });
 });
 
 test("VF11 RED a faceless session acts as a joinee whose tree an earlier page bound only by its own unlock", async () => {
@@ -290,7 +289,7 @@ test("VF11 RED a faceless session acts as a joinee whose tree an earlier page bo
   await expect(house.faceAct(s.sessionId, b, async () => "acted")).rejects.toMatchObject({ refusal: "face-not-worn" });
   expect(await house.openJoinee(s.sessionId, b, tab(PASS_B).ask)).toBe(true);
   expect(await house.faceAct(s.sessionId, b, async () => "acted")).toBe("acted");
-}, SLOW);
+});
 
 describe("a one-shot ask over a vessel another tab lit", () => {
   test("VF10 RED the session whose face carries the ask stands the vessel again wearing it — CONTROL: a later session of that face lights nothing", async () => {
@@ -319,5 +318,5 @@ describe("a one-shot ask over a vessel another tab lit", () => {
     await house.admit(b2.sessionId, { ask: tab(PASS_B).ask });
     expect(worn).toEqual([a, b]);
     expect(closed).toBe(1);
-  }, SLOW);
+  });
 });

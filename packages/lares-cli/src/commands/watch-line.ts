@@ -31,6 +31,7 @@ import { readVerbOutcome, type SubmitResult } from "../verb-result.js";
 import { emit, exitFor } from "../render.js";
 import type { DoorPlan } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
+import { handleWho } from "@lararium/mesh/face-who";
 
 /** One held call's ask: the `call` verb's args; the call holds until the watch answers or the socket goes. */
 export type WatchAsk = (args: Record<string, unknown>) => Promise<SubmitResult>;
@@ -144,7 +145,7 @@ export async function watchLine(args: ParsedArgs, plan: DoorPlan, asker: WatchDo
       const watch = typeof params["id"] === "string" ? `watch ${params["id"]}` : "the watch";
       // No answer read and no `until`: the new ask has nothing to weigh the standing state against, so the line says what it may miss.
       const blind = params["as-of"] === undefined && params["until"] === undefined ? "; no digest read yet, so a word landed meanwhile may go unheard" : "";
-      console.error(`lares watch: the house closed under ${watch}${why === null ? "" : ` (${why})`}; taking the ask up again once the house answers${asker.face ? ` as ${asker.face}` : ""}${blind}`);
+      console.error(`lares watch: the house closed under ${watch}${why === null ? "" : ` (${why})`}; taking the ask up again once the house answers${asker.face ? ` as ${handleWho(asker.face)}` : ""}${blind}`);
     }
     said = why;
     await retake();

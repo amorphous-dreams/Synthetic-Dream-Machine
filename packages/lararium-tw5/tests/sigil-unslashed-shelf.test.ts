@@ -37,7 +37,7 @@ const MIRRORS: ReadonlyArray<readonly [string, string]> = [
 
 describe.skipIf(wikiSkip)(`the unslashed shelf${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
   const r = (t: string) => renderWikitext(e, t);
   /**
    * Did the DEFINITION run, or did the sigil echo itself?

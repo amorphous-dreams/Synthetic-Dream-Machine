@@ -111,7 +111,7 @@ describe.skipIf(wikiSkip)(`a tool-door write lands under the worn face's actor${
     expect(actors.length, "the put lands a change").toBeGreaterThan(0);
     expect(new Set(actors), `the put lands under the worn face's actor (engine ${r.engineActor()})`).toEqual(new Set([await r.wire.actor(FACE_A, r.working.documentId)]));
     expect(r.wire.ownsActor(actors[0]!)).toBe(true);
-  }, 60_000);
+  });
 
   test("T2 RED: tool-door-bag-put-lands-under-the-worn-faces-actor", async () => {
     const r = await rig();
@@ -121,7 +121,7 @@ describe.skipIf(wikiSkip)(`a tool-door write lands under the worn face's actor${
     const actors = added(r.working, before);
     expect(actors.length).toBeGreaterThan(0);
     expect(new Set(actors), `the bag put lands under the worn face's actor (engine ${r.engineActor()})`).toEqual(new Set([await r.wire.actor(FACE_A, r.working.documentId)]));
-  }, 60_000);
+  });
 
   test("T3 RED: tool-door-two-faces-write-disjoint-actors", async () => {
     const r = await rig();
@@ -130,7 +130,7 @@ describe.skipIf(wikiSkip)(`a tool-door write lands under the worn face's actor${
     expect([...a].filter((actor) => b.has(actor)), "two faces join by one actor").toEqual([]);
     expect(a.has(r.engineActor()) || b.has(r.engineActor()), "a face's write rides the engine's actor").toBe(false);
     expect(b).toEqual(new Set([await r.wire.actor(FACE_B, r.working.documentId)]));
-  }, 60_000);
+  });
 
   test("T4 CONTROL: tool-door-write-with-no-worn-face-rides-the-engine-actor", async () => {
     const r = await rig();
@@ -139,5 +139,5 @@ describe.skipIf(wikiSkip)(`a tool-door write lands under the worn face's actor${
     const before = hashes(r.working);
     await makeTiddlerPutReactor(r.opts)({ bag: WORKING, because: "sibling-lane", title: MEME, text: memeText }, ctx());
     expect(new Set(added(r.working, before))).toEqual(new Set([r.engineActor()]));
-  }, 60_000);
+  });
 });

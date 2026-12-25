@@ -135,7 +135,7 @@ const bareRemote = (scratch, name) => {
   return pathToFileURL(dir).href;
 };
 
-test("the keep pushes each owner tree to its own origin under a lei, names the tree with none, and a brand-new house founds over fresh clones to par", { timeout: 900_000 }, async () => {
+test("the keep pushes each owner tree to its own origin under a lei, names the tree with none, and a brand-new house founds over fresh clones to par", async () => {
   const scratch = mkdtempSync(join(tmpdir(), "lares-house-keep-files-"));
   const houses = [];
   // The host half's git (in the CLI the test spawns) commits under a scratch identity, never the operator's own config.

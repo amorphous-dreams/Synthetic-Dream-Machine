@@ -70,7 +70,7 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     } });
     await growStagedQuorum(A.cli, A.root, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
     if (!(await awaitRendezvous(A))) throw new Error(`the vessel reached live but bound no rendezvous:\n${A.bootLog().slice(-800)}`);
-  }, 400_000);
+  });
 
   afterAll(async () => { if (A) await A.stop(); });
 
@@ -88,7 +88,7 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     const file = join(A!.root, "realms-stage-minutes.mem");
     writeFileSync(file, meme());
     await seedUserBag(A!, file, USER_BAG);
-  }, 120_000);
+  });
 
   test("② CONTROL (before): the realm nobody entered reads empty, and the read enters nothing", async () => {
     const list = await A!.cli(["nexus", "realm-bags", `realm=${REALM_R}`, "json=true"]);
@@ -96,7 +96,7 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     expect(bagsOf(list)).toEqual([]);
     expect(dataOf(list)["realmDoc"]).toBeNull();
     expect(dataOf(list)["realms"]).toEqual([charterRealm]);
-  }, 60_000);
+  });
 
   test("★ a bag registered in realm R lists in R and in no other realm ★", async () => {
     const reg = await A!.cli(["nexus", "realm-bag", "ford", `realm=${REALM_R}`, "json=true"]);
@@ -115,13 +115,13 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     const elsewhere = await A!.cli(["nexus", "realm-bags", `realm=${REALM_NEVER}`, "json=true"]);
     expect(bagsOf(elsewhere)).toEqual([]);
     expect((dataOf(elsewhere)["realms"] as string[])).not.toContain(REALM_NEVER);      // a read never enters
-  }, 120_000);
+  });
 
   test("★ a record read names no realm: `get … realm=R` refuses as a param the read takes nowhere ★", async () => {
     const named = await A!.cli(["get", `title=${URI}`, "bag=ford", `realm=${REALM_R}`, "mu=!0", "json=true"]);
     expect(named.code, said(named)).not.toBe(0);
     expect(said(named)).toContain("param-unknown");
-  }, 60_000);
+  });
 
   test("③ CONTROL: with no realm named, a verb routes to the charter-derived realm, and each realm keeps its own record", async () => {
     const reg = await A!.cli(["nexus", "realm-bag", "ford", "json=true"]);
@@ -138,7 +138,7 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     const bad = await A!.cli(["nexus", "realm-bag", "ford", "realm=not-a-realm", "json=true"]);
     expect(bad.json?.["ok"], said(bad)).toBe(false);
     expect(said(bad)).toContain("realm-unreadable");
-  }, 120_000);
+  });
 
   test("★ K20: a face entry's answer rides the socket alone — no daemon outcome pairs the face with its key at the Nexus ★", async () => {
     // The face stands in the cabal realm R and the door prints its key at R's Nexus: a per-Nexus leaf.
@@ -184,5 +184,5 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
       [plantedEntry]: { tiddler: { title: wrap(plantedEntry), verb: wrap("cabal-face"), status: wrap("done") }, meta: {} } } as unknown as StoredTiddlers;
     expect(censusOutcomeLinkage(withPlant, { socketOnly: STORE_DOOR_FACE_VERBS, keys: [leaf] }).linked.map((l) => [l.title, l.why]))
       .toEqual(expect.arrayContaining([[planted, "requester-beside-key"], [plantedEntry, "socket-only-verb"]]));
-  }, 240_000);
+  });
 });

@@ -62,6 +62,7 @@ import { cmdSeal, runQuorumRite } from "./nexus-seal.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { tableCovers } from "../verb-table.js";
 import { NEXUS_VERBS } from "../door-verbs.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 type NexusVerb = keyof typeof NEXUS_VERBS;
 
@@ -483,7 +484,7 @@ async function cmdAcceptCarriage(args: ParsedArgs): Promise<number> {
       ok: true,
       data: { aid: r.aid, nym: r.nym, sealEpochCid: r.sealEpochCid, contractSig: r.contractSig, refold },
       human: () => {
-        console.log(`nexus accept-carriage — signed the 'accepts carriage' contract-in (persona index ${handleIndex}):`);
+        console.log(`nexus accept-carriage — signed the 'accepts carriage' contract-in (${faceWho(handleIndex)}):`);
         console.log(`  nexus:        ${r.aid}`);
         console.log(`  your nym:     ${r.nym}`);
         console.log(`  epoch:        ${r.sealEpochCid}`);

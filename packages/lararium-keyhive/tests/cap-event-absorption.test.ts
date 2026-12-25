@@ -114,7 +114,7 @@ describe("what an admitted vessel records about the events it takes", () => {
     // than vanish, so a boot replay sees the whole crossing.
     expect(crossed.length).toBe(c.capEvents.length);
     await kh.dispose();
-  }, 60_000);
+  });
 
   test("★ a bundle keyhive cannot read still lands — the read may fail, the record may not ★", async () => {
     const c = await crossing();
@@ -129,7 +129,7 @@ describe("what an admitted vessel records about the events it takes", () => {
     expect(landed.length, "an unreadable bundle cost the vessel its events").toBe(junk.length);
     expect(landed.every((r) => r.variant === CAP_EVENT_VARIANT_UNKNOWN)).toBe(true);
     await kh.dispose();
-  }, 60_000);
+  });
 
   test("CONTROL — persisting BEFORE the ingest masks the truth permanently (the order is the whole fix)", async () => {
     const c = await crossing();
@@ -145,5 +145,5 @@ describe("what an admitted vessel records about the events it takes", () => {
     expect(fromCrossing(store.entries, events).every((r) => r.variant === CAP_EVENT_VARIANT_UNKNOWN),
       "the control did not actually mask — this test proves nothing").toBe(true);
     await kh.dispose();
-  }, 60_000);
+  });
 });

@@ -194,7 +194,7 @@ describe("the vessel census", () => {
     const c = capture();
     const reading = await readCensus(lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", locked: false, facesLocked: [2] }) }));
     expect(reading.clean).toBe(false);
-    expect(reading.unanswered).toEqual([{ part: "the face h2", why: "h2 stands locked; unlock it (`lares pulama light 2`), then down" }]);
+    expect(reading.unanswered).toEqual([{ part: "h2", why: "h2 stands locked; unlock it (`lares pulama light 2`), then down" }]);
     expect(await cmdCensus(args(false), lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", locked: false, facesLocked: [2] }) }))).toBe(2);
     expect(c.err.join("\n")).toMatch(/h2 stands locked; unlock it/);
   });
@@ -203,7 +203,7 @@ describe("the vessel census", () => {
     capture();
     const reading = await readCensus(lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", locked: false, facesLit: [0, 1], facesLocked: [2] }) }));
     expect(reading.facesLit).toEqual([0, 1]);
-    expect(reading.unanswered).toEqual([{ part: "the face h2", why: "h2 stands locked; unlock it (`lares pulama light 2`), then down" }]);
+    expect(reading.unanswered).toEqual([{ part: "h2", why: "h2 stands locked; unlock it (`lares pulama light 2`), then down" }]);
   });
 
   test("V6 census-names-none-worn: faces lit and none worn, the census says so and names the wear; CONTROL: a worn face names none", async () => {

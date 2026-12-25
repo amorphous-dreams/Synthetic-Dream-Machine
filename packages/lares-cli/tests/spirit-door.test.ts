@@ -250,7 +250,7 @@ describe("a breath returns to its named home face", () => {
     h.answer = async (verb, args) => ({ ...(await base(verb, args)), face: 7 });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(error(r).code).toBe("spirit-home-unresolved");
-    expect(error(r).message).toContain("h7");
+    expect(error(r).message).toContain("face=7");
   });
   test("a home matching the worn face keeps the ordinary ah path", async () => {
     vi.stubEnv("LARES_SUMMONED", "");

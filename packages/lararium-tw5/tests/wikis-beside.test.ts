@@ -118,7 +118,7 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     // The face's own word, and a word outside the grammar, open nothing.
     expect(wikis.open("daemon")).toBeNull();
     expect(wikis.open("Not A Word")).toBeNull();
-  }, 60_000);
+  });
 
   test("a write goes by its wiki: whole tiddlers on that wiki's port, none on the face's", async () => {
     const { tw, roads, face, openCamp } = await page();
@@ -133,7 +133,7 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     await turn();
     expect(face.writes().slice(before).map((record) => record.title)).toEqual(["Home"]);
     expect(roads.get("camp")!.writes().length).toBe(1);
-  }, 60_000);
+  });
 
   test("a passage under <$lar-wiki> reads that wiki, and repaints when that wiki's record moves", async () => {
     const { tw, paint, openCamp } = await page();
@@ -147,7 +147,7 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     // An address no wiki answers to says so, and the face's own word reads the face.
     expect(paint(`<$lar-wiki address="Not A Word">x</$lar-wiki>`).html()).toContain("No wiki answers to Not A Word.");
     expect(paint(`<$lar-wiki address="lar://daemon/">{{Room 5}}</$lar-wiki>`).html()).toContain("FACE room five");
-  }, 60_000);
+  });
 
   test("the river carries the vendored TW5 core's acts: open, edit, draft, save with tags, rename, new, delete, each on that wiki's port", async () => {
     const { tw, roads, face, paint, find, story, openCamp } = await page();
@@ -200,7 +200,7 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     // Through all of it the face's port carried nothing, and the face's store took no page of camp.
     expect(face.writes().length).toBe(before);
     expect(tw.wiki.filterTiddlers("[all[tiddlers]!is[system]!has[plugin-type]]").sort()).toEqual(["Home", "Room 5"]);
-  }, 60_000);
+  });
 
   test("a link by full address crosses wikis: to another wiki beside, back to the face, and from the face into a wiki", async () => {
     const { tw, wikis, roads, paint, find, story, openCamp } = await page();
@@ -244,7 +244,7 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     well.dispatchEvent({ type: "tm-navigate", navigateTo: "Well", navigateFromNode: well });
     await turn();
     expect(story(tw.wiki)).toContain("lar://yard/#Well");
-  }, 60_000);
+  });
 
   test("the switcher lists wikis by word, and its buttons pin and let go", async () => {
     const { tw, wikis, paint, find, openCamp } = await page();
@@ -275,7 +275,7 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     // The list holds wiki words and no other field of anyone.
     expect(Object.keys(tw.wiki.getTiddler("$:/temp/lares/wikis-offered").fields).sort()).toEqual(["list", "text", "title"]);
     void wikis;
-  }, 60_000);
+  });
 
   test("an unpin closes the wiki's port and clears what the page showed of it", async () => {
     const { tw, wikis, roads, released, paint, openCamp } = await page();
@@ -289,5 +289,5 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(wikis.list()).toEqual([]);
     expect(tw.wiki.tiddlerExists(wikiStateTitle("camp"))).toBe(false);
     expect(tw.wiki.getTiddlerList(WIKIS_OPEN_TITLE)).toEqual([]);
-  }, 60_000);
+  });
 });

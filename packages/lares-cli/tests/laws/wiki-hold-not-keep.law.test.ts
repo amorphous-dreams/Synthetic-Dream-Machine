@@ -55,7 +55,7 @@ describe("the wiki-keep sense stands renamed to hold", () => {
       for (const entry of oldSpellingsIn(text)) found.push(`${relative(REPO, join(REPO, file))}:${entry}`);
     }
     expect(found, "wikis are held and the rite keeps; rename each line to its hold word").toEqual([]);
-  }, 60_000); // the sweep reads every tracked file: a loaded disk takes past the 5 s default
+  });
 
   test("CONTROL: a planted line reads red", () => {
     expect(oldSpellingsIn("see lar:///engine.wiki.keeps and `lares wiki keep x`")).toHaveLength(2);

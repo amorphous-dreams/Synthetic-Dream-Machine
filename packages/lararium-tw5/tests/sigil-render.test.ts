@@ -19,7 +19,7 @@ import { bootTestWiki, renderWikitext, wikiSkip, skipNote } from "./test-wiki.js
 
 describe.skipIf(wikiSkip)(`a sigil renders on a gradient${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
   const r = (t: string) => renderWikitext(e, t);
 
   test("CONTROL — plain wikitext renders, so the harness stands", () => {

@@ -25,7 +25,7 @@ const FOOT = `<<^ code=\`&#x0003;\` bcc=\`${BCC}\`>>`;
 
 describe.skipIf(wikiSkip)(`a sigil is a block only when its >> ends the line${skipNote}`, () => {
   let engine: TW5Engine;
-  beforeAll(async () => { engine = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { engine = await bootTestWiki(); });
 
   const tree = (type: string, src: string): Node[] =>
     (engine.wiki.parseText(type, src, {}) as { tree: Node[] }).tree;

@@ -29,7 +29,7 @@ function port(store: Store, portId: string, extra: Partial<GlassPortOptions> = {
     hear(msg: Record<string, unknown>) { for (const listener of listeners) listener({ portId, ...msg }); },
     /** The island's answer to one write: each title whole, or whole and refused. */
     answer(...records: Array<Record<string, unknown>>) { for (const listener of listeners) listener({ type: "port:written", portId, records: records.map(record => ({ fields: {}, ...record })) }); },
-    snapshot(records: Array<{ title: string; fields: Record<string, string>; omitted?: string[]; bag?: string }>) {
+    snapshot(records: Array<{ title: string; fields: Record<string, string>; bag?: string }>) {
       for (const listener of listeners) listener({ type: "port:snapshot", portId, i: 1, n: 1, records });
     } };
 }
@@ -229,12 +229,9 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     expect(page.adaptor.quiescent()).toBe(true);
   });
 
-  it("adaptor-delete-after-a-loaded-body names its layer, and so does one made between a reset and its snapshot", async () => {
+  it("adaptor-delete-names-its-layer, and so does one made between a reset and its snapshot", async () => {
     const store = await bootTestWiki(), page = port(store, "p");
-    page.snapshot([{ title: "Page", fields: {}, omitted: ["text"], bag: "working" }]);
-    await turn();
-    void page.adaptor.openBody("Page");
-    page.hear({ type: "port:answer", askId: page.sent.at(-1)!["askId"], status: "answered", result: [{ title: "Page", fields: { text: "body" }, bag: "working" }] });
+    page.snapshot([{ title: "Page", fields: { text: "body" }, bag: "working" }]);
     await turn();
     page.hear(reset);
     store.wiki.deleteTiddler("Page");
@@ -243,14 +240,6 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     page.snapshot([{ title: "Page", fields: { text: "body" }, bag: "working" }]);
     await turn();
     expect(page.writes()).toMatchObject([{ mode: "reveal", from: "working" }]);
-    const skinny = await bootTestWiki(), lazy = port(skinny, "q");
-    lazy.snapshot([{ title: "Page", fields: {}, omitted: ["text"], bag: "working" }]);
-    void lazy.adaptor.openBody("Page");
-    lazy.hear({ type: "port:answer", askId: lazy.sent.at(-1)!["askId"], status: "answered", result: [{ title: "Page", fields: { text: "body" }, bag: "working" }] });
-    await turn();
-    skinny.wiki.deleteTiddler("Page");
-    await turn();
-    expect(lazy.writes()).toMatchObject([{ mode: "reveal", from: "working" }]);
   });
 
 
@@ -258,7 +247,7 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     const { store, page, answer, alerts } = await paged();
     store.wiki.deleteTiddler("Page");
     await turn();
-    page.hear({ type: "port:changes", entries: [{ title: "Page", fields: {}, deleted: true, omitted: [] }] });
+    page.hear({ type: "port:changes", entries: [{ title: "Page", fields: {}, deleted: true }] });
     answer({ deleted: true, refused: "edits-not-granted" });
     await turn();
     expect([store.wiki.tiddlerExists("Page"), alerts()]).toEqual([false, []]);
@@ -277,22 +266,6 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
 
 
 
-
-  it("adaptor-asks-a-body-again-after-a-reset: the reader waiting for a text gets it from the port that stands", async () => {
-    const store = await bootTestWiki(), page = port(store, "p");
-    const skinny = [{ title: "Page", fields: {}, omitted: ["text"], bag: "working" }];
-    page.snapshot(skinny);
-    await turn();
-    const body = page.adaptor.openBody("Page"), call = page.adaptor.call("some-verb");
-    page.hear(reset);
-    expect(await call).toMatchObject({ status: "refused", reason: "port-reopened" });
-    page.snapshot(skinny);
-    await turn();
-    expect(page.asks()).toEqual(["Page", "some-verb", "Page"]);
-    page.hear({ type: "port:answer", askId: page.sent.filter(msg => msg["type"] === "port:ask").at(-1)!["askId"], status: "answered", result: [{ title: "Page", fields: { text: "body" }, bag: "working" }] });
-    expect(await Promise.race([body, turn().then(() => "never answered")])).toBe("body");
-    expect(store.wiki.getTiddlerText("Page")).toBe("body");
-  });
 
   it("adaptor-reads-no-landing-as-typing: a reset between a peer's landing and TiddlyWiki's word of it raises no draft of words nobody typed", async () => {
     const { page, text, alerts } = await paged();
@@ -360,7 +333,7 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     const a = port(store, "face", face);
     const b = port(store, "camp", camp);
     // The camp port hands its page by the camp's own title; the store holds it by full address.
-    b.snapshot([{ title: "Room 4", fields: { text: "a camp room" } }, { title: "Room 5", fields: { tags: "camp" }, omitted: ["text"] }]);
+    b.snapshot([{ title: "Room 4", fields: { text: "a camp room" } }, { title: "Room 5", fields: { tags: "camp" } }]);
     a.snapshot([{ title: "Face Page", fields: { text: "a face page" } }, { title: "Face Other", fields: { text: "another" } }]);
     await turn();
     expect(store.wiki.getTiddlerText(`${CAMP}Room%204`)).toBe("a camp room");
@@ -377,10 +350,6 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     await turn();
     expect(a.writes().map(record => record.title)).toEqual(["Face Page"]);
     expect(b.writes().length).toBe(1);
-    // A body ask names the camp's own title.
-    void b.adaptor.openBody(`${CAMP}Room%205`);
-    await turn();
-    expect(b.asks()).toEqual(["Room 5"]);
     // The face's next whole snapshot sweeps a face title it no longer holds and leaves the camp's standing.
     a.snapshot([{ title: "Face Page", fields: { text: "a face page" } }]);
     await turn();

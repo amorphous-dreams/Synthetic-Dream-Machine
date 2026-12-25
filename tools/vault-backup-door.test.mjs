@@ -94,7 +94,7 @@ function everyByte(root) {
   return raw.join("\n");
 }
 
-test("a standing vessel cuts one face's backup bundle through its custody door", { timeout: 900_000 }, async () => {
+test("a standing vessel cuts one face's backup bundle through its custody door", async () => {
   const mesh = await import(pathToFileURL(join(repo, "packages/lararium-mesh/dist/index.js")).href);
   const { nativeKdf } = await import(pathToFileURL(join(repo, "packages/lararium-mesh/dist/node.js")).href);
   const root = stageFounded("live");

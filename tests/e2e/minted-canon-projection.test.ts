@@ -59,7 +59,7 @@ function portFree(port: number): Promise<boolean> {
   });
 }
 
-beforeAll(async () => { lar = await targetInstance(); }, 180_000);
+beforeAll(async () => { lar = await targetInstance(); });
 afterAll(async () => {
   // The second daemon's own exit event ends the wait (`stopChild`), never a pause after the signal.
   if (second) await stopChild(second);
@@ -127,5 +127,5 @@ describe.skipIf(!stagedTarget)("minted-canon projection — a user wiki's @{slug
     await expectEntry(lar, { kind: "bag-projected", match: (e) => (e.data as Record<string, unknown>)["bagId"] === CANON_BAG }, { budgetMs: 90_000 });
     const projected = walk(wikiCanonBagDir(lar.root, SLUG)).some((f) => f.endsWith("minted-canon-probe.mem"));
     expect(projected, `minted canon never projected to bags/${SLUG}`).toBe(true);
-  }, 300_000);
+  });
 });

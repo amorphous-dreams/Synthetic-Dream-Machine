@@ -27,7 +27,7 @@ async function disposeAll(providers: KeyhiveProvider[]): Promise<void> {
 }
 
 describe("K15 step 2: each face owns its bag identity and events", () => {
-  test("law — each face carries its own bag without shared vessel or face identifiers", { timeout: 90_000 }, async () => {
+  test("law — each face carries its own bag without shared vessel or face identifiers", async () => {
     const shared = new InMemoryEventStore();
     const hostStore = new InMemoryEventStore();
     const vessel = await stand(0x71, shared);
@@ -84,7 +84,7 @@ describe("K15 step 2: each face owns its bag identity and events", () => {
     }
   });
 
-  test("control — today's vessel-to-veil road links both face streams with the vessel identifier", { timeout: 90_000 }, async () => {
+  test("control — today's vessel-to-veil road links both face streams with the vessel identifier", async () => {
     const shared = new InMemoryEventStore();
     const hostStore = new InMemoryEventStore();
     const vessel = await stand(0x75, shared);

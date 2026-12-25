@@ -67,7 +67,7 @@ beforeAll(async () => {
   await working.put({ tiddler: { title: STARTUP, tags: ["$:/tags/StartupAction"], text: `<$action-setfield $tiddler="${PROBE}" text="ran"/>` } }, origin);
   saved = { canon: automerge.save(canonHandle.doc()!), working: automerge.save(workingHandle.doc()!) };
   await repo.shutdown();
-}, 120_000);
+});
 
 interface Stood {
   readonly engine: TW5Engine;
@@ -145,7 +145,7 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
     expect(seed.titles.has(SHADOWED)).toBe(false);
     expect(wiki.getTiddler(SHADOWED)).toBeUndefined();
     expect(entryOf(zero.adaptor, SHADOWED)).toMatchObject({ bag: WORKING, fields: null });
-  }, 240_000);
+  });
 
   test("(e) THE SEED ALONE TEACHES THE SHORE: the mount replays no layer and lands no seed title as an entry, yet the ledger reads every seed title as landed, so nothing raises a hand", async () => {
     const repo = new Repo({ network: [] });
@@ -176,7 +176,7 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
       expect(adaptor.pendingTitles(), "an unchanged wiki raises no hand").toEqual([]);
       expect([...seed.titles].filter((title) => adaptor.holdsHand(title))).toEqual([]);
     } finally { unbridge(); await adaptor.stop(); engine.dispose(); await repo.shutdown(); }
-  }, 240_000);
+  });
 
   test("a seed title the boot set already carries stays out of the seed: the boot set's own bytes stand", async () => {
     const repo = new Repo({ network: [] });
@@ -189,7 +189,7 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
     try {
       expect([...seed.titles]).toEqual(["seed/kept"]);
     } finally { seed.release(); await repo.shutdown(); }
-  }, 120_000);
+  });
 
   test("A STARTUP WRITE STANDS: a startup action that rewrites a seeded title at TW5's boot pass keeps its write in the wiki, leaves the store's value standing (native TW5 stands its syncer after the boot pass and reads boot state as synced), and runs once", async () => {
     const COUNTER = "seed/counter", ACT = "lar:///t/seed/startup-rewrites", RUNS = "$:/temp/seed/startup-runs";
@@ -220,7 +220,7 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
       expect((await store.get(COUNTER))?.tiddler.text, "the store keeps its own value: a boot-pass write never saves").toBe("seeded");
       expect(wiki.getTiddler(RUNS)?.fields["text"], "the action ran once: the shore never re-runs a boot-pass action").toBe("1");
     } finally { await adaptor.stop(); engine.dispose(); await repo.shutdown(); }
-  }, 240_000);
+  });
 
   test("(f) ONE ENTRY PER SYNCED TITLE: a startup action that CREATES a persisted title no layer holds keeps it in the wiki, the store never holds it, the bridge sends nothing, and nothing warns that a write reached no bag", async () => {
     const BORN = "seed/born-at-boot", ACT = "lar:///t/seed/startup-creates";
@@ -253,7 +253,7 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
       expect(adaptor.pendingTitles(), "the bridge sent nothing and owes nothing").toEqual([]);
       expect(warns.filter((w) => w.includes("reach no bag") || w.includes(BORN)), "nothing warns").toEqual([]);
     } finally { spy.mockRestore(); unbridge(); await adaptor.stop(); engine.dispose(); await repo.shutdown(); }
-  }, 240_000);
+  });
 
   test("AN EDIT AT THE MOMENT THE SEED STANDS tells its own title alone", async () => {
     const WRITTEN = PLAIN[0]!;
@@ -283,5 +283,5 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
       expect((engine.$tw.wiki as unknown as WikiReader).getTiddler(gone), "the preload left with its record").toBeUndefined();
       expect((engine.$tw.wiki as unknown as WikiReader).getTiddler(PLAIN[3]!), "CONTROL: a record that stayed stands").toBeDefined();
     } finally { await adaptor.stop(); engine.dispose(); await repo.shutdown(); }
-  }, 240_000);
+  });
 });

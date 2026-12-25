@@ -5,7 +5,7 @@
  * lean on `boot-census.ts` for what the boot set owns; this file adds the one refusal a port-fed engine needs, a syncer.
  */
 import type { PortWireRecord } from "@lararium/mesh/record-port";
-import { glassLocalTitle } from "./glass-port-adaptor.js";
+import { glassFedTitle, glassLocalTitle } from "./glass-port-adaptor.js";
 import { bootSetOwns } from "./boot-census.js";
 
 /** A plugin or loose module that would stand a syncer in the engine: a port-fed engine takes its truth from the port alone. */
@@ -49,8 +49,7 @@ export function censusPreloads(preloads: Record<string, unknown>[]) {
  *                       `$:/boot/`: held with no alert, so the engine's own module stays defined.
  *   plugin-syncadaptor  a plugin carrying a `syncadaptor` or `saver` shadow, or a loose module of either type: the page takes
  *   module-syncadaptor  its truth from the port alone.
- *   (unreadable)        a plugin whose body the port left out (a skinny open) or whose packed text will not parse: no engine
- *                       boots bytes it never received.
+ *   (unreadable)        a plugin whose packed text will not parse: no engine boots bytes it cannot read.
  *
  * A held record still LANDS, after boot, as an ordinary record: the person sees it, edits it, deletes it.
  */
@@ -60,7 +59,8 @@ export function censusRecords(records: readonly PortWireRecord[], bootTitles: Re
   const held: PortWireRecord[] = [];
   const refused: { title: string; kind: string }[] = [];
   for (const record of records) {
-    if (record.deleted || glassLocalTitle(record.title, localFilter)) continue;
+    // A bag's arriving tiddler boots with the engine, so the first paint already says which pages have not arrived.
+    if (record.deleted || (glassLocalTitle(record.title, localFilter) && !glassFedTitle(record.title))) continue;
     const fields = record.fields;
     const hold = (kind: string): void => { held.push(record); refused.push({ title: record.title, kind }); };
     if (bootTitles.has(record.title)) { hold("boot-set-shadow"); continue; }
@@ -74,7 +74,7 @@ export function censusRecords(records: readonly PortWireRecord[], bootTitles: Re
       else preloaded.push(record);
       continue;
     }
-    const shadows = record.omitted?.includes("text") ? null : shadowsOf(fields["text"]);
+    const shadows = shadowsOf(fields["text"]);
     if (shadows === null) { held.push(record); continue; }
     if (shadows.some(value => SYNCER_TYPES.includes(String(value["module-type"])))) hold("plugin-syncadaptor");
     else preloaded.push(record);

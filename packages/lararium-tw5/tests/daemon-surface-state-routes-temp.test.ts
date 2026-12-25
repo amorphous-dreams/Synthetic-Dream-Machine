@@ -22,7 +22,7 @@ describe.skipIf(wikiSkip)(`the daemon's surface state routes to temp${skipNote}`
       { title: "lar:///ha.ka.ba/lararium/config/current-wiki-temp", text: TEMP },
     ] });
     wiki = engine.$tw.wiki as never;
-  }, 120_000);
+  });
 
   test("RED: the surface pointer and the projection state land in the temp slot; CONTROL: an ordinary title lands in working", () => {
     expect(routeBag(wiki, LARES_SURFACE_STATE)).toMatchObject({ kind: "slot", uri: TEMP });

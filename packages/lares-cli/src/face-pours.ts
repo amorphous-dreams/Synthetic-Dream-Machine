@@ -17,6 +17,7 @@ import { sendCustodyFrame } from "./custody-door.js";
 import { LIVE_SHARE_DOORS, landShares } from "./share-doors.js";
 import { labelFaceAtNaming, faceRelationOnStage } from "./face-labels.js";
 import { sealedPetnameStore } from "./sealed-records.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 /** The household landing a founding's pour replays: every face, every realm wiki no share entry narrows. */
 async function landHouseholdShares(): Promise<unknown> {
@@ -56,7 +57,7 @@ export async function pourFoundedFace(index: number, send: typeof sendCustodyFra
     const why = back === null ? "the vessel stopped answering"
       : back["status"] === "error" ? String(back["errorMessage"] ?? "the wear refused")
       : typeof back["switchRefused"] === "string" ? back["switchRefused"] : null;
-    if (why !== null) { failures.push(`restore face ${worn}: ${why}`); return false; }
+    if (why !== null) { failures.push(`restore ${faceWho(worn!)}: ${why}`); return false; }
     return true;
   };
   try {
@@ -79,7 +80,7 @@ export async function pourFoundedFace(index: number, send: typeof sendCustodyFra
   let wornAgain: number | undefined;
   if (worn !== null && worn !== index) {
     try { if (await wearBack()) wornAgain = worn; }
-    catch (error) { failures.push(`restore face ${worn}: ${error instanceof Error ? error.message : String(error)}`); }
+    catch (error) { failures.push(`restore ${faceWho(worn!)}: ${error instanceof Error ? error.message : String(error)}`); }
   }
   if (failures.length > 0) return { poured: false, why: failures.join("; "), reasons: failures, ...(wornAgain !== undefined ? { wornAgain } : {}) };
   const again = wornAgain !== undefined ? { wornAgain } : {};
@@ -149,7 +150,7 @@ export async function pourLitFaces(doors: Partial<LitFaceDoors> = {}): Promise<L
     const why = a === null ? "the vessel stopped answering"
       : a["status"] === "error" ? String(a["errorMessage"] ?? "the wear refused")
       : typeof a["switchRefused"] === "string" ? a["switchRefused"] : null;
-    if (why !== null) return { rest, faces: [], whole: false, why: `the rest face h${rest} did not wear: ${why}` };
+    if (why !== null) return { rest, faces: [], whole: false, why: `the rest face ${faceWho(rest)} did not wear: ${why}` };
   }
   const faces: LitFacePour[] = [];
   for (const n of [...lit.filter((f) => f !== rest), rest]) {

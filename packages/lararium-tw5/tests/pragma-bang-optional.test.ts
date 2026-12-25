@@ -97,7 +97,7 @@ function compoundTransclude(engine: TW5Engine, head: string, wikitext: string): 
 
 describe.skipIf(wikiSkip)(`pragma-kind sigils' both spellings RENDER, live${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
 
   test.each(["wehe", "kumu", "helu", "widget"])(
     "%s — bare and `!` both dispatch (neither goes to water, neither leaves a literal closer)", (name) => {

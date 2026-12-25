@@ -7,11 +7,10 @@
  * mint stays off both public doors, and no tree field, setting or environment variable reaches the cost. A port that
  * throws or answers short refuses by name, never as a wrong passphrase.
  */
-import { describe, test, expect, vi } from "vitest";
+import { describe, test, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { scryptSync } from "node:crypto";
 
-vi.setConfig({ testTimeout: 60_000 });
 import { bindSlot, openTreeKey, encodeSlotTree, decodeSlotTree, nobleKdf, mintKdfPort, type KdfPort } from "../src/keyslot.js";
 import { mintTreeKey } from "../src/tree-key.js";
 import { defaultCryptoProvider } from "../src/crypto.js";

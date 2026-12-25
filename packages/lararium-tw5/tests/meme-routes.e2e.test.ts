@@ -136,7 +136,7 @@ describe.skipIf(!forkPresent)("★ THE CONTACT — meme routes on a live plain-T
     // this line to prove WHICH engine the contact ran against.
     const status = JSON.parse(await (await fetch(`${base}/status`)).text()) as { tiddlywiki_version?: string };
     process.stderr.write(`meme-routes.e2e: contact with TiddlyWiki ${status.tiddlywiki_version ?? "?"} at ${TW5_JS}\n`);
-  }, 60_000);
+  });
 
   afterAll(async () => {
     await stopFork(fork);
@@ -416,7 +416,7 @@ describe.skipIf(!forkPresent)("★ THE CONTACT — meme routes on a live plain-T
     expect(out("x.html")).toMatch(/^<!doctype html>/);
     expect(out("x.html")).toContain("tc-story-river");
     expect(out("x.html")).toMatch(/<h1[^>]*>a<\/h1>/);
-  }, 60_000);
+  });
 });
 
 /**
@@ -445,7 +445,7 @@ describe.skipIf(!forkPresent)("★ READERS/WRITERS — the meme skins answer the
     fork = await bootFork(path.join(root, "wiki"), ["readers=(authenticated)", "writers=alice", "credentials=users.csv"], {
       "users.csv": "username,password\nalice,pw\nbob,pw\n",
     });
-  }, 60_000);
+  });
 
   afterAll(async () => {
     await stopFork(fork);
@@ -512,7 +512,7 @@ describe.skipIf(!forkPresent)("★ THE TWO DOORS (b): a stock client's save of a
     } catch (err) {
       console.error(`meme-routes.e2e (client door): SKIPPED — no browser: ${err instanceof Error ? err.message : String(err)}`);
     }
-  }, 90_000);
+  });
 
   afterAll(async () => {
     await browser?.close();
@@ -547,7 +547,7 @@ describe.skipIf(!forkPresent)("★ THE TWO DOORS (b): a stock client's save of a
     } finally {
       await page.close();
     }
-  }, 60_000);
+  });
 });
 
 /**
@@ -570,7 +570,7 @@ describe.skipIf(!forkPresent)("★ THE TWO DOORS (c): a root landed by `--load` 
       { title: "lar:///t/loaded-plain", text: "prose" },
     ]));
     fork = await bootFork(path.join(root, "wiki"), ["--load", framed]);
-  }, 60_000);
+  });
 
   afterAll(async () => {
     await stopFork(fork);
@@ -591,5 +591,5 @@ describe.skipIf(!forkPresent)("★ THE TWO DOORS (c): a root landed by `--load` 
     expect(shelf.text).toBe("<<~ kahea ahu slot=`#/a`>>");
     const lines = fork!.log.join("").split("\n").filter((l) => l.includes("[memetic-wikitext]"));
     expect(lines).toEqual([`[memetic-wikitext] re-stamped ${uri} (landed via a native write)`]);
-  }, 30_000);
+  });
 });

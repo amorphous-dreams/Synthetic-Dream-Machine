@@ -100,4 +100,4 @@ test("one PersonaGroup, two vessels: each reads one document for a bag, and a ve
   expect([puts.length, plane.get(bags[0]!), phone.docIdOfBag(bags[0]!)]).toEqual([2, first, first]);
   expect(read(await phone.decryptContent(bags[0]!, seal))).toBe("from the hearth");
   await Promise.all([hearth.dispose(), phone.dispose()]);
-}, 60_000);
+});

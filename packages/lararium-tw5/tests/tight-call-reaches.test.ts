@@ -30,7 +30,7 @@ const PAIRS: ReadonlyArray<readonly [string, string, string]> = [
 
 describe.skipIf(wikiSkip)(`a tight call reaches its definition${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
   const r = (t: string) => renderWikitext(e, t);
 
   test("CONTROL — the harness stands", () => {

@@ -37,7 +37,7 @@ describe.skipIf(wikiSkip)(`the editor's engine seam and the control table${skipN
     expect(Number(attr(tagOf(next, "body"), "data-lar-value-rev"))).toBeGreaterThan(rev);
     // CONTROL: the native carrier keeps the first value; the page reads the descriptor, never the child text.
     expect(next).toMatch(/class="body"[^>]*>mine<\/textarea>/);
-  }, 120_000);
+  });
 
   test("getText reads the page's last word: a sense lands on the node and the store takes it; CONTROL: a peer write after it moves only the descriptor", async () => {
     s = await mountSurface(`<$edit-text tiddler="${T("body")}" tag="input" class="body"/>`, [{ title: T("body"), text: "a" }]);
@@ -52,14 +52,14 @@ describe.skipIf(wikiSkip)(`the editor's engine seam and the control table${skipN
     expect(dispatchLarControlEvent(s.event("body", { kind: "lar:act", action: "lar:commit", wholeValue: "peer", localRev: 2 }))).toMatchObject({ status: "applied" });
     await s.flush();
     expect(text(s, T("body"))).toBe("peer");
-  }, 120_000);
+  });
 
   test("the stock edit template reaches the seam through $edit; CONTROL: a plain transclusion paints no lar-field", async () => {
     s = await mountSurface(`<$edit tiddler="${T("body")}" field="text" class="body"/><span class="plain">{{${T("body")}}}</span>`, [{ title: T("body"), text: "via edit" }]);
     const html = htmlOf(s.last());
     expect(html.match(/<lar-field /g)?.length).toBe(1);
     expect(attr(tagOf(html, "body"), "data-lar-value")).toBe("via edit");
-  }, 120_000);
+  });
 
   test("a toolbar act runs TW5's own wrap-selection over the carried pair and answers what the engine wants; CONTROL: two fields and no field named refuse selection-unavailable", async () => {
     s = await mountSurface(`${BOLD}<$edit-text tiddler="${T("body")}" tag="textarea" class="body"/><$button class="bold" actions=<<bold>>>bold</$button>`, [{ title: T("body"), text: "wrap me please" }]);
@@ -76,7 +76,7 @@ describe.skipIf(wikiSkip)(`the editor's engine seam and the control table${skipN
       .toMatchObject({ status: "applied", want: { value: "''two''" } });
     await s.flush();
     expect([text(s, T("a")), text(s, T("b"))]).toEqual(["one", "''two''"]);
-  }, 120_000);
+  });
 
   test("the control table stamps a popup reveal, a state reveal and a toolbar button; CONTROL: a plain button and a plain div carry none", async () => {
     s = await mountSurface([
@@ -91,7 +91,7 @@ describe.skipIf(wikiSkip)(`the editor's engine seam and the control table${skipN
     expect(attr(tagOf(html, "op"), "data-lar-control")).toBe("lar-field-operation");
     expect(attr(tagOf(html, "plain"), "data-lar-control")).toBeNull();
     expect(attr(tagOf(html, "div"), "data-lar-control")).toBeNull();
-  }, 120_000);
+  });
 
   test("lar:dismiss closes the popup the camera's manager holds; CONTROL: before it, the popup stands open", async () => {
     s = await mountSurface(`<$button class="opener" popup="${T("popup")}">open</$button><$reveal type="popup" state="${T("popup")}" class="pop">menu</$reveal>`);
@@ -103,5 +103,5 @@ describe.skipIf(wikiSkip)(`the editor's engine seam and the control table${skipN
     await s.flush();
     expect(s.wiki.getTiddler(T("popup"))).toBeUndefined();
     expect(attr(tagOf(htmlOf(s.last()), "pop"), "hidden")).not.toBeNull();
-  }, 120_000);
+  });
 });

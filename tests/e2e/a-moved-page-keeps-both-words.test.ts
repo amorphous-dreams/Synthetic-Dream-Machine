@@ -81,7 +81,7 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     const p = await lar.cli(["persona", "new", "1", "name=engineer", "json=true"]);
     if (p.code !== 0) throw new Error(`persona 1 failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
     door = await import(TEST_DOOR) as typeof door;
-  }, 300_000);
+  });
 
   afterAll(async () => {
     await lar?.stop();
@@ -115,7 +115,7 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     expect(both, "the engineer's newer words stand").toContain(moved);
     expect(said(page), "the page names who left it").toContain("steward");
     await wear(0);
-  }, 900_000);
+  });
 
   test("M2: the engineer locked, the leave rests owed with its stale base; the engineer lights; the draft stands and the page keeps its words", async () => {
     await wear(0); await wear(1);
@@ -139,7 +139,7 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     expect(both, "the leaver's words stand").toContain(words);
     expect(both, "the engineer's words stand").toContain(moved);
     await wear(0);
-  }, 900_000);
+  });
 
   test("M3: one visiting hand saves twice over one page, the second from an older base: the page's own wiki holds the draft, and the visitor hears of it", async () => {
     await wear(0); await wear(1);
@@ -183,17 +183,19 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     console.log(`[walk] OWNER HEARS, A PUT: ${said(await own("m3-next", `the owner goes on ${PID}`, true))}`);
     // THE OWNER HEARS ONCE where their words stepped down, and nothing where they still read live or the saver wrote the words that left.
     const stepped = /your text reads live/.test(said(late));
-    const inbox = () => bound("the owner reads the inbox", lar.cli(["msg", "stream=engineer", "mu=?0", "json=false"]), 90_000);
-    // The walks before this one left the owner letters of their own, so this one reads the letters of its page alone.
-    const letters = (r: CliResult): string[] => (JSON.parse(/^inbox: (\[.*\])$/m.exec(said(r))?.[1] ?? "[]") as { note?: string }[]).map((m) => m.note ?? "")
-      .filter((note) => note.startsWith(`lar:///${pageOf("m3-owner")}: saved over by steward`));
+    // The inbox also holds a msg for each earlier page a save covered, so this reads only the notes that name this page.
+    const inbox = async (): Promise<string[]> => {
+      const all = said(await bound("the owner reads the inbox", lar.cli(["msg", "stream=engineer", "mu=?0", "json=false"]), 90_000));
+      const entries = JSON.parse(/^inbox: (\[.*\])$/m.exec(all)?.[1] ?? "[]") as { note: string }[];
+      return entries.map((entry) => entry.note).filter((note) => note.startsWith(`lar:///${pageOf("m3-owner")}: saved over by steward`));
+    };
     let heard = await inbox();
-    for (let tries = 0; stepped && tries < 40 && letters(heard).length === 0; tries++) { await new Promise<void>((resume) => setTimeout(resume, 500)); heard = await inbox(); }
-    console.log(`[walk] OWNER'S INBOX (stepped ${stepped}): ${said(heard)}`);
-    expect(letters(heard).length, "one msg for the one save that covered the owner's words").toBe(stepped ? 1 : 0);
+    for (let tries = 0; stepped && tries < 40 && heard.length === 0; tries++) { await new Promise<void>((resume) => setTimeout(resume, 500)); heard = await inbox(); }
+    console.log(`[walk] OWNER'S INBOX (stepped ${stepped}): ${heard.join(" | ")}`);
+    expect(heard, "one msg for the one save that covered the owner's words").toHaveLength(stepped ? 1 : 0);
     // ONE STEP REACHES THE OWNER'S WORDS: the call runs as the msg prints it, its words split by a real shell, and nothing added.
     if (stepped) {
-      const line = /lares get title=(?:"[^"\n]*"|[^\s;]+)/.exec(letters(heard)[0]!)?.[0];
+      const line = /lares get title=(?:"[^"\n]*"|[^\s;]+)/.exec(heard[0]!)?.[0];
       expect(line, "the msg prints a call that opens the draft").toBeDefined();
       console.log(`[walk] OWNER RUNS, AS PRINTED: ${line}`);
       const argv = execFileSync("sh", ["-c", `lares() { printf '%s\\0' "$@"; }; ${line}`], { encoding: "utf8" }).split("\0").slice(0, -1);
@@ -202,5 +204,5 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
       expect(said(opened), "one step reaches the owner's own words").toContain(`the owner's newer words ${PID}`);
     }
     await wear(0);
-  }, 900_000);
+  });
 });

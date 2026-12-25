@@ -38,6 +38,31 @@ async function island(extra: Record<string, unknown> = {}) {
   return r;
 }
 
+describe.skipIf(!!wikiSkip)(`the island's own arriving tiddlers reach the page${skipNote}`, () => {
+  test("port-arriving-crosses: a tiddler seated by hand in the island's engine crosses with the snapshot, follows as a change, and leaves when it leaves; CONTROL: another `$:/temp` title never crosses", async () => {
+    const island = await bootTestWiki();
+    const r = await realPort({}, island);
+    const bag = "lar:///ha.ka.ba/bags/herm", title = `$:/temp/lares/arriving/${bag}`;
+    island.setTiddler({ title, bag, version: "cid-1", offers: "peer-a", list: "[[Room 4]] Hall", text: "The herm's canon has not arrived." });
+    island.setTiddler({ title: "$:/temp/other", text: "the island's own" });
+    await r.composite.put({ tiddler: { title: "Ordinary", text: "body" } }, origin);
+    await pump();
+    await r.send({ ...open }); await handed(r);
+    const records = ofType(r.messages, "port:snapshot").flatMap(part => part.records);
+    expect(records.map(record => record.title).sort()).toEqual([title, "Ordinary"]);
+    expect(records.find(record => record.title === title)?.fields).toMatchObject({ bag, version: "cid-1", offers: "peer-a", list: "Hall [[Room 4]]", text: "The herm's canon has not arrived." });
+    // One page arrives: the engine's tiddler drops it from its list, and the port says so as a change.
+    island.setTiddler({ title, bag, version: "cid-1", offers: "peer-a", list: "Hall", text: "The herm's canon has not arrived." });
+    await pump();
+    expect(ofType(r.messages, "port:changes").at(-1)?.entries).toMatchObject([{ title, fields: { list: "Hall" } }]);
+    // The bag stands whole: the tiddler leaves the engine, and the page hears it go.
+    island.wiki.deleteTiddler(title);
+    await pump();
+    expect(ofType(r.messages, "port:changes").at(-1)?.entries).toEqual([{ title, fields: {}, deleted: true }]);
+    await r.close();
+  });
+});
+
 describe("port:boot ~ the island hands a booting projection its boot set ahead of the snapshot", () => {
   test("port-boot-hands-the-set-whole: every member, in boot order, chunked, verbatim, before the first snapshot chunk", async () => {
     const r = await island();

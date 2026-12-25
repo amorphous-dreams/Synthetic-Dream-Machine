@@ -24,6 +24,8 @@
 //   clock-compare — a clock reading, followed through local bindings into a choosing comparison or subtraction.
 //   clock-gives-up — a timer ending read by a decision, or a timer callback that kills a process.
 //   clock-field-age — wall time or elapsed wall time stored in an age/touch field.
+//   test-limit — in tracked tests, a time limit on a test or a hook. The runner seats none (tools/vitest-still-running.mjs): a
+//                slow machine would turn a sound test red. A test ends by its own event, or by the end of whoever owes that event.
 //   clock-bound — a `timeout:` handed to a child or a call, or an awaited `delay(`/`sleep(`/`pause(` of a literal span. A child
 //                ends when its own work ends; a caller that must not hang abandons it by a cause it owns. A `timeout` field a
 //                harness demands, on its own line or the line before a `clockless: H — <the harness decides>` comment, counts
@@ -75,7 +77,7 @@
 // ceiling fails and names every open finding of that rule; a rule under it passes and asks for the ceiling to come
 // down; a corpus that reads no file fails, since a zero from no reading proves nothing.
 //
-// Usage: node tools/evergreen-boundary.mjs [--list] [--root <dir> --ceilings version=N,clock-decides=N,narration=N,old-shape=N,retired-test=N,upgrade-delete=N,canon-history=N,canon-dated-history=N,canon-dated-meta=N,canon-narration=N,clock-timer=N --no-exceptions]
+// Usage: node tools/evergreen-boundary.mjs [--list] [--root <dir> --ceilings version=N,clock-decides=N,narration=N,old-shape=N,retired-test=N,upgrade-delete=N,canon-history=N,canon-dated-history=N,canon-dated-meta=N,canon-narration=N,clock-timer=N,test-limit=N --no-exceptions]
 import { execFileSync } from "node:child_process";
 import { parse } from "acorn";
 import { stripTypeScriptTypes } from "node:module";
@@ -83,11 +85,11 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer", "clock-timer-marked", "clock-age", "clock-count", "clock-bound", "clock-harness", "clock-compare", "clock-gives-up", "clock-field-age", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration", "retired-name", "retired-home"];
+export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer", "clock-timer-marked", "clock-age", "clock-count", "clock-bound", "clock-harness", "clock-compare", "clock-gives-up", "clock-field-age", "test-limit", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration", "retired-name", "retired-home"];
 /** Today's measured open debt, per rule. RATCHET: each number may only ever come DOWN. */
 /** Rules the report counts and never caps: a stamp that testifies stays allowed. */
 export const COUNTED_ONLY = new Set(["clock-witness", "clock-timer-marked", "clock-harness"]);
-export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, "clock-age": 0, "clock-count": 0, "clock-bound": 0, "clock-compare": 1, "clock-gives-up": 1, "clock-field-age": 0, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0, "retired-name": 0, "retired-home": 0 };
+export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, "clock-age": 0, "clock-count": 0, "clock-bound": 0, "clock-compare": 1, "clock-gives-up": 1, "clock-field-age": 0, "test-limit": 0, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0, "retired-name": 0, "retired-home": 0 };
 export const EXCEPTIONS = [
   { rule: "clock-compare", file: "packages/lararium-mesh/src/cert-expiry-gauge.ts", match: "if (elapsed >=", count: 4, reason: "X.509 certificates carry an outside validity window enforced by TLS clients; the gauge reads that window to warn before those clients reject it." },
   { rule: "clock-gives-up", file: "tools/held-out-steps.mjs", match: "else if (r.timedOut && state", reason: "GitHub Actions defines job and step timeouts; the held-out workflow runner reproduces that outside runner's cancellation semantics." },
@@ -189,12 +191,8 @@ function countedWaits(codes) {
   });
   return hits;
 }
-// Track bindings within their lexical function, including captured aliases and injected clock parameters.
-// Parse only files carrying a possible clock or timer outcome; the other reads stay line-oriented.
-function clockFlows(rel, text, codes) {
-  if (!/\.now\s*\(|Date\.(?:now|parse)|new\s+Date\s*\(|(?<![\w$.])now\s*(?:\(|[<>=+*/,-]|\))|timedOut|aborted|AbortError|\.kill\s*\(/.test(codes.join("\n")) && !/AbortError/.test(text)) return [];
-  if (!/\bif\s*\(|\.(?:filter|sort|toSorted)\s*\(|\?(?!\.)|timedOut|aborted|AbortError|\.kill\s*\(|\b(?:idleFor|lastTouched)\b/.test(codes.join("\n")) && !/AbortError/.test(text)) return [];
-  let tree;
+/** The syntax tree of a script, its types stripped in place so every line number holds. */
+function treeOf(rel, text) {
   try {
     const source = text.replace(/\b(?:(?:public|private|protected|readonly)\s+)+(?=[A-Za-z_$][\w$]*\s*[?:=,)])/g, part => " ".repeat(part.length));
     let code = source;
@@ -205,8 +203,40 @@ function clockFlows(rel, text, codes) {
         code = stripTypeScriptTypes(`function fixture(){${source}\n}`, { mode: "strip" });
       }
     }
-    tree = parse(code, { ecmaVersion: "latest", sourceType: "module", locations: true, allowReturnOutsideFunction: true, allowAwaitOutsideFunction: true });
+    return parse(code, { ecmaVersion: "latest", sourceType: "module", locations: true, allowReturnOutsideFunction: true, allowAwaitOutsideFunction: true });
   } catch (error) { throw new Error(`clock read cannot parse ${rel}: ${error.message}`); }
+}
+
+const RUNNER_CALLS = new Set(["it", "test", "describe", "suite", "bench", "beforeAll", "afterAll", "beforeEach", "afterEach", "aroundAll", "aroundEach"]);
+const RUNNER_LIMIT = /\btimeout\b|\b(?:test|hook)Timeout\b|\}\s*,\s*[\w$][\w$.*+ ]*,?\s*\)/;
+/** A time limit on a test or a hook: a last argument after its function, a `timeout` option, or a `vi.setConfig` limit. A 0 limits nothing. */
+export function scanTestLimits(rel, text) {
+  if (!/\.[cm]?[jt]s$/.test(rel) || !RUNNER_LIMIT.test(text)) return [];
+  const lines = text.split(/\r?\n/), findings = [];
+  const zero = n => n.type === "Literal" && n.value === 0;
+  const find = n => findings.push({ rule: "test-limit", file: rel, line: n.loc.start.line, text: lines[n.loc.start.line - 1].trim() });
+  const limits = (object, names) => { for (const p of object.properties) if (names.includes(p.key?.name ?? p.key?.value) && !zero(p.value)) find(p); };
+  (function visit(n) {
+    if (n.type === "CallExpression") {
+      let head = n.callee;
+      while (head && head.type !== "Identifier") head = head.object ?? head.callee ?? head.tag;
+      const args = n.arguments, last = args.at(-1);
+      if (RUNNER_CALLS.has(head?.name)) {
+        if (/^(?:Arrow)?Function/.test(args.at(-2)?.type) && !/^(?:Arrow)?Function|^ObjectExpression$/.test(last.type) && !zero(last)) find(last);
+        for (const a of args) if (a.type === "ObjectExpression") limits(a, ["timeout"]);
+      } else if (head?.name === "vi" && n.callee.property?.name === "setConfig" && last?.type === "ObjectExpression") limits(last, ["testTimeout", "hookTimeout"]);
+    }
+    for (const value of Object.values(n).flat()) if (typeof value?.type === "string") visit(value);
+  })(treeOf(rel, text));
+  return findings;
+}
+
+// Track bindings within their lexical function, including captured aliases and injected clock parameters.
+// Parse only files carrying a possible clock or timer outcome; the other reads stay line-oriented.
+function clockFlows(rel, text, codes) {
+  if (!/\.now\s*\(|Date\.(?:now|parse)|new\s+Date\s*\(|(?<![\w$.])now\s*(?:\(|[<>=+*/,-]|\))|timedOut|aborted|AbortError|\.kill\s*\(/.test(codes.join("\n")) && !/AbortError/.test(text)) return [];
+  if (!/\bif\s*\(|\.(?:filter|sort|toSorted)\s*\(|\?(?!\.)|timedOut|aborted|AbortError|\.kill\s*\(|\b(?:idleFor|lastTouched)\b/.test(codes.join("\n")) && !/AbortError/.test(text)) return [];
+  const tree = treeOf(rel, text);
   const result = [], parent = new WeakMap(), scopes = new WeakMap(), clockBindings = new WeakMap(), decisionBindings = new WeakMap();
   const children = node => Object.values(node).flatMap(value => Array.isArray(value) ? value : [value]).filter(value => value && typeof value === "object" && typeof value.type === "string");
   function link(node, owner) { parent.set(node, owner); for (const child of children(node)) link(child, node); }
@@ -550,6 +580,7 @@ const CLASSES = {
   "retired-home": { has: isBagFile, scan: scanHome },
   "old-shape": { has: eligible, scan: () => [] },
   "retired-test": { has: isTestFile, scan: scanTestText },
+  "test-limit": { has: isTestFile, scan: scanTestLimits },
   "upgrade-delete": { has: isUpgradeFile, scan: scanUpgradeText },
   "canon-history": { has: isCanonFile, scan: scanCanonText },
   "canon-dated-history": { has: isCanonFile, scan: scanCanonDatedText },

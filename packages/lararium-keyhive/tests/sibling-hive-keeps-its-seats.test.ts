@@ -70,7 +70,7 @@ describe("a lit sibling's own hive knows its own seats", () => {
     const seated = await seatedWorkingLayers(sibling, ledger.d, "notes");
     expect(seated.map((s) => s.realmId), "the sibling's own hive holds the seat the first island gave it").toEqual([landed.realmId]);
     await sibling.dispose();
-  }, 120_000);
+  });
 
   test("CONTROL: a revoke the member's hive took closes the seat for the island that opens after it", async () => {
     const h0 = await boot(SEED_H0), h1 = await boot(SEED_H1);
@@ -89,7 +89,7 @@ describe("a lit sibling's own hive knows its own seats", () => {
     const sibling = await restore(SEED_H1, h1.kept);
     expect(await seatedWorkingLayers(sibling, ledger.d, "notes"), "a revoked seat reads closed from the sibling's own hive").toEqual([]);
     await sibling.dispose();
-  }, 120_000);
+  });
 
   test("WALK: the visit's door reads the page: the sibling's own hive seats h1, the vessel's clear map names the realm's working layer, and h1's words come back", async () => {
     const h0 = await boot(SEED_H0), h1 = await boot(SEED_H1);
@@ -129,5 +129,5 @@ describe("a lit sibling's own hive knows its own seats", () => {
     expect(tiddlerText((handle.doc() as LarDoc).tiddlers[TITLE] as never), "h1's words come back through the visit's own open").toBe(WORDS);
     await sibling.dispose();
     channel.port1.close(); channel.port2.close();
-  }, 120_000);
+  });
 });

@@ -31,7 +31,7 @@ describe("★ a crafted #meta body reads within a linear bound, or refuses ★",
     expect(warnings).toEqual([]);
     expect(Object.keys(value).length).toBe(256_000);
     expect(ms, `a 256k-line meta body took ${ms.toFixed(0)} ms`).toBeLessThan(BOUND_MS);
-  }, 60_000);
+  });
 
   test("DEEP: nesting past the depth limit refuses with a warning, never a stack overflow", () => {
     const warnings: string[] = [];
@@ -39,7 +39,7 @@ describe("★ a crafted #meta body reads within a linear bound, or refuses ★",
     expect(value).toEqual({});
     expect(warnings.join("\n")).toMatch(/nested/i);
     expect(ms).toBeLessThan(BOUND_MS);
-  }, 60_000);
+  });
 
   test("REDEFINED: 20k redefinitions of one key name a bounded count, within the bound", () => {
     const body = Array.from({ length: 20_000 }, () => "a = 1").join("\n");
@@ -54,7 +54,7 @@ describe("★ a crafted #meta body reads within a linear bound, or refuses ★",
     expect(warnings.length).toBe(TOML_REDEFINE_NAMED_MAX + 1);
     expect(warnings.at(-1)).toMatch(/any further ones stand unnamed/);
     expect(read.ms).toBeLessThan(BOUND_MS);
-  }, 120_000);
+  });
 
   test("CONTROL: an ordinary body reads every field, and one redefinition names its key with no overflow line", () => {
     expect(parseTaploFields('title = "lar:///x"\ngauge = 16\n')).toEqual({ title: "lar:///x", gauge: "16" });

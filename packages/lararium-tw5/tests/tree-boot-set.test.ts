@@ -73,7 +73,7 @@ describe.skipIf(genesisSkip)(`the tree's boot set${genesisNote}`, () => {
       const bare = await boot(enginePath, true); engines.push(bare);
       expect(wikiOf(bare).isShadowTiddler("$:/themes/tiddlywiki/vanilla/base")).toBe(false);
       expect(wikiOf(bare).renderTiddler("text/plain", TW5_PAGE_STYLESHEET)).not.toMatch(/\.tc-sidebar-scrollable\s*\{/);
-    }, 120_000);
+    });
   }
 
   test("the palette pointer names the carrier's dictionary slot, and the sheet reads #282828 once the carrier lands; CONTROL: before it lands, no gruvbox colour", async () => {
@@ -84,7 +84,7 @@ describe.skipIf(genesisSkip)(`the tree's boot set${genesisNote}`, () => {
     for (const record of canonRecords("lararium/ha.ka.ba/lararium/tw5/palette/gruvbox-dark.mem", PALETTE)) engine.setTiddler(record);
     expect(engine.$tw.wiki.getTiddler(`${PALETTE}#/palette`)?.fields["type"]).toBe("application/x-tiddler-dictionary");
     expect(wiki.renderTiddler("text/plain", TW5_PAGE_STYLESHEET)).toContain("#282828");
-  }, 120_000);
+  });
 
   test("the island boots with no story; the story opens on the plugin's welcome page, and on the wiki's own landing where one stands", async () => {
     const engine = await boot("node"); engines.push(engine);
@@ -99,5 +99,5 @@ describe.skipIf(genesisSkip)(`the tree's boot set${genesisNote}`, () => {
     expect(wiki.getTiddlerList("$:/StoryList")).toEqual(["Kept"]);
     engine.setTiddler({ title: "Porch", tags: "$:/tags/lares/Landing" });
     expect(openDefaultStory(engine.$tw as never)).toEqual(["Porch"]);
-  }, 120_000);
+  });
 });

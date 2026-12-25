@@ -38,7 +38,7 @@ describe("★ scanAhu — one stack, two readings ★", () => {
     expect(scanAhu(FIXTURES["fragment"]!).blocks.map((b) => b.slot)).toEqual(["#/f"]);
   });
 
-  test("the split's blocks and the floor's faults are the scan's two views, over every carrier body", { timeout: 60_000 }, () => {
+  test("the split's blocks and the floor's faults are the scan's two views, over every carrier body", () => {
     const bodies = Object.values(FIXTURES);
     for (const f of carrierFiles(REPO)) {
       const text = readFileSync(path.join(REPO, f), "utf8");

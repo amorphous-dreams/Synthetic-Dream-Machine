@@ -45,7 +45,7 @@ describe("a working slot resolves its named document", () => {
     // The only handle beyond the booted ones is the one the resolve asked for; no blank document stands.
     expect(created.filter((id) => id !== parseAutomergeUrl(missing).documentId && id !== catalogIds.get(lone))).toEqual([]);
     await lone.shutdown(); await origin.shutdown();
-  }, 30_000);
+  });
 
   test("the library's unavailable answer refuses the working slot by name", async () => {
     const answered = {

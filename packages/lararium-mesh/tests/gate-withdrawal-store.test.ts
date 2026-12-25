@@ -166,7 +166,7 @@ describe("a gate's memory rests in its own store", () => {
     // A record somebody wrote past the bound refuses by name.
     await records.write(faceProofSubjectRef(c.scope), canonicalJsonBytes([...full, extra]));
     await expect(Promise.resolve(storedWithdrawals(records.reopen()).read(c.scope))).rejects.toBeInstanceOf(GateMemoryRecordTorn);
-  }, 240_000);
+  });
 });
 
 describe("a write the vessel's door refuses", () => {

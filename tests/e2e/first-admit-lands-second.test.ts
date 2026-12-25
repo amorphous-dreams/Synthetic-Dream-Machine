@@ -69,7 +69,7 @@ beforeAll(async () => {
   route = [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }];
   send = (frame) => sendCustodyFrame(joinee.rootB, frame);
   unlocked = await send({ op: "unlock", credentials: route, all: true });
-}, 600_000);
+});
 afterAll(async () => { await B?.stopDaemonOnly(); await joinee?.stop(); });
 
 describe("e2e/first-admit-lands-second", () => {
@@ -78,7 +78,7 @@ describe("e2e/first-admit-lands-second", () => {
     expect(unlocked?.["refused"], `the composition refused: ${B!.bootLog().slice(-2000)}`).toBeUndefined();
     expect(B!.bootLog()).not.toContain("anchor-missing");
     expect(await awaitRendezvous(B!)).toBe(true);
-  }, 120_000);
+  });
 
   test("L2 RED: lock --face 1 never slides onto the pending h0, and a second unlock --all wears h1 again", async () => {
     // THE OPERATOR'S OWN LOCK, through the CLI: it composes the vessel again, down to the floor, and where its line closes with the
@@ -103,7 +103,7 @@ describe("e2e/first-admit-lands-second", () => {
     expect(again, JSON.stringify(again)).toMatchObject({ op: "unlock", held: true, wears: 1 });
     expect(again?.["refused"], `the composition refused: ${B!.bootLog().slice(-2000)}`).toBeUndefined();
     expect(B!.bootLog()).not.toContain("anchor-missing");
-  }, 240_000);
+  });
 
   test("L3 RED: h0's join lands second, and a fresh unlock --all stands on h0's own planes", async () => {
     // h0's answer lands through B's standing door (no client process opens a vessel key, eb185f0db); B then stands down and
@@ -117,5 +117,5 @@ describe("e2e/first-admit-lands-second", () => {
     expect(fresh?.["refused"], `the composition refused: ${B.bootLog().slice(-2000)}`).toBeUndefined();
     expect(B.bootLog()).not.toContain("anchor-missing");
     expect(await awaitRendezvous(B)).toBe(true);
-  }, 360_000);
+  });
 });

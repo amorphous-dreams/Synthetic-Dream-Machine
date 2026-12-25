@@ -204,7 +204,7 @@ export function wardCosignTable(vessel: CosignVessel): void {
           }
           expect(await s.landed()).toBe(false);
           expect(s.entries()).toHaveLength(2);   // the intent and its one ask; a retry writes nothing
-        }, 120_000);
+        });
 
         test("CONTROL: a second device's approval lands the act and the outcome spends the intent", async () => {
           const s = await stand(vessel, kind, 2);

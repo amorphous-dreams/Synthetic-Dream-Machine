@@ -90,7 +90,7 @@ describe.skipIf(wikiSkip)(`RED the waking card shows the stream's #/bench at its
       { title: `lar:///ha.ka.ba/shrine/spirit/${PET}`, text: "" },
       { title: STREAM, breath: "om", text: "words" },
     ] });
-  }, 60_000);
+  });
   const render = (aperture: (typeof UNFOLD_RANKS)[number], bench: string | null): string =>
     e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, aperture, null, { stream: { at: STREAM, words: "words" }, bench })!);
   const facts = [slot(BRANCH, "405e1f86ff624bb6f42f16a5d79e78cae5d287d1", { touches: "a.ts b.ts" })];

@@ -310,7 +310,6 @@ describe("L12 · custody writes stay behind the sealed door", () => {
 
 // A VESSEL IS FOUNDED HERE (hearth, scratch LAR_ROOT) so a locked listing has a private label to withhold.
 describe("L12 · a locked vault discloses no private label", () => {
-  vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
   const LABEL = "private-label";
   const PASS = "test-founding-passphrase";
   let root: string;

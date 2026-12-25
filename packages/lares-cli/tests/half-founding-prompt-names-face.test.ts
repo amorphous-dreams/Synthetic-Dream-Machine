@@ -46,7 +46,7 @@ describe("the half-way founding prompt names the face", () => {
     process.stdin.emit("data", "the-one-passphrase\n");
     expect(await done).toBe("route-ref");
     const prompt = written.join("");
-    expect(prompt).toContain("face h1's passphrase");
+    expect(prompt).toContain("h1's passphrase");
     expect(prompt).not.toContain("the worn face's");
   });
 });

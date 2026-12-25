@@ -107,7 +107,7 @@ describe("the share door", () => {
     const f = fake();
     await cmdShare("bag", f.doors)(args(["notes"], { read: "nobody-here h2" }));
     const lines = shareListLines(parseShareFile(f.file()!), FACES);
-    expect(lines[0]).toMatch(/^bag notes: read the referee \(h2\)/);
+    expect(lines[0]).toMatch(/^bag notes: read the referee@daemon/);
     expect(lines.join("\n")).toMatch(/"nobody-here" names no face here/);
     const g = fake({ file: f.file() });
     expect(await cmdShare("bag", g.doors)(args([], {}, { list: true }))).toBe(0);
@@ -182,7 +182,7 @@ describe("the share door", () => {
     const file = serializeShareFile([{ slug: "elyncia-referee", kind: "wiki", read: "the referee", write: "", owner: "joshua-fontany" }]);
     const f = fake({ file, applied: { granted: 0, pending: 0, unowned: ["elyncia-referee"] } });
     expect(await cmdShare("wiki", f.doors)(args(["elyncia-referee"], { read: "h1" }))).toBe(0);
-    expect(f.out.join("\n")).toMatch(/h0 owns elyncia-referee; run `lares wear 0`, then this share/);
+    expect(f.out.join("\n")).toMatch(/joshua-fontany@daemon owns elyncia-referee; run `lares wear 0`, then this share/);
   });
 
   test("SH5 — the entry keeps its owner in the control document as in the file", async () => {
@@ -228,19 +228,19 @@ describe("the share door", () => {
     const cause = "seat-needs-keyholder: the owner's holder handed the new seat no lockbox (fresh-base-unavailable); wear the realm's owner face";
     const f = fake({ applied: { granted: 1, carried: 0, pending: 0, waiting: [], workingLayers: [{ slug: "garden", realmId: "realm-0123456789ab", members: 1, owner: 0, unhanded: [{ handleIndex: 1, cause }] }] } });
     expect(await cmdShare("wiki", f.doors)(args(["garden"], { write: "h1" }))).toBe(1);
-    expect(f.err).toContain(`lares wiki share: joshua-fontany-engineer (h1) holds a seat in the working layer of garden and took no lockbox: ${cause}`);
+    expect(f.err).toContain(`lares wiki share: joshua-fontany-engineer@daemon holds a seat in the working layer of garden and took no lockbox: ${cause}`);
     const clean = fake({ applied: { granted: 1, carried: 0, pending: 0, waiting: [], workingLayers: [{ slug: "garden", realmId: "realm-0123456789ab", members: 1, owner: 0 }] } });
     expect(await cmdShare("wiki", clean.doors)(args(["garden"], { write: "h1" })), "CONTROL: every seat handed exits 0").toBe(0);
   });
 
   test("SH14 — every door that lands the shares names the faces that lost their pen, and a replay that moves none says nothing", async () => {
     const bench = { slug: "garden", realmId: "realm-0123456789ab", members: 1, owner: 0 };
-    expect(demotedLine({ workingLayers: [{ ...bench, demoted: [1] }, { slug: "forge", demoted: [] }] }, FACES)).toBe("shares: garden now reads alone for joshua-fontany-engineer (h1)");
+    expect(demotedLine({ workingLayers: [{ ...bench, demoted: [1] }, { slug: "forge", demoted: [] }] }, FACES)).toBe("shares: garden now reads alone for joshua-fontany-engineer@daemon");
     expect(demotedLine({ workingLayers: [bench] }, FACES)).toBe(null);
     expect(demotedLine(null)).toBe(null);
     const f = fake({ applied: { granted: 1, carried: 0, pending: 0, waiting: [], workingLayers: [{ ...bench, demoted: [1] }] } });
     expect(await cmdShare("wiki", f.doors)(args(["garden"], { read: "h1" })), "a lost pen names no fault").toBe(0);
-    expect(f.out.some((l) => l.includes("garden now reads alone for joshua-fontany-engineer (h1)"))).toBe(true);
+    expect(f.out.some((l) => l.includes("garden now reads alone for joshua-fontany-engineer@daemon"))).toBe(true);
   });
 
   test("SH13 — every door that lands the shares (wear, unlock, lay, restore) echoes the seats left without a lockbox in ONE line", () => {
@@ -249,7 +249,7 @@ describe("the share door", () => {
       { slug: "garden", unhanded: [{ handleIndex: null, cause: "wrap-failed" }] },
       { slug: "quiet" },
     ] };
-    expect(unhandedLine(applied, FACES)).toBe("shares: 2 seated face(s) took no working layer lockbox: joshua-fontany-engineer (h1) in lararium: seat-needs-keyholder: (fresh-base-unavailable); open the wiki; a seated face in garden: wrap-failed");
+    expect(unhandedLine(applied, FACES)).toBe("shares: 2 seated face(s) took no working layer lockbox: joshua-fontany-engineer@daemon in lararium: seat-needs-keyholder: (fresh-base-unavailable); open the wiki; a seated face in garden: wrap-failed");
     expect(unhandedLine({ workingLayers: [{ slug: "quiet" }] }), "CONTROL: every seat handed says nothing").toBe(null);
     expect(unhandedLine(null)).toBe(null);
   });
@@ -273,7 +273,7 @@ describe("the share door", () => {
     expect(parseShareFile(f.file()!)[0]).toMatchObject({ read: "joshua-fontany [[the referee]]", write: "joshua-fontany" });
     expect(await cmdShare("bag", f.doors)(args(["notes"], { "read-remove": "joshua-fontany", "write-remove": "h0" }))).toBe(0);
     expect(parseShareFile(f.file()!)[0]).toMatchObject({ read: "[[the referee]]", write: "" });
-    expect(f.out.join("\n")).toMatch(/reads for the referee \(h2\), writes for \(none named\)/);
+    expect(f.out.join("\n")).toMatch(/reads for the referee@daemon, writes for \(none named\)/);
     // A removal over no standing entry refuses: there is nothing to take a name out of.
     const g = fake();
     expect(await cmdShare("bag", g.doors)(args(["notes"], { "read-remove": "h2" }))).toBe(2);
@@ -304,16 +304,16 @@ describe("the share door", () => {
     expect(f.file(), "the entry stands as it stood").toBe(standing);
     expect(f.verbs.map((v) => v.name)).toEqual(["share-set", "share-apply", "share-set", "share-apply"]);
     expect(f.verbs[2]!.args).toMatchObject({ slug: "notes", read: "joshua-fontany-engineer [[the referee]]" });
-    expect(f.err.join("\n")).toMatch(/joshua-fontany-engineer \(h1\) still reads notes/);
+    expect(f.err.join("\n")).toMatch(/joshua-fontany-engineer@daemon still reads notes/);
     expect(f.err.join("\n")).toMatch(/lares pulama light N/);
-    expect(f.out.join("\n")).not.toMatch(/reads for the referee \(h2\), writes/);
+    expect(f.out.join("\n")).not.toMatch(/reads for the referee@daemon, writes/);
   });
 
   test("SH13 (red) — the echo prints the resolved entry: a name given twice (by pet-name and by hN) reads once", async () => {
     const f = fake();
     expect(await cmdShare("wiki", f.doors)(args(["elyncia-referee"], { read: "joshua-fontany h0" }))).toBe(0);
     expect(parseShareFile(f.file()!)[0]).toMatchObject({ read: "joshua-fontany" });
-    expect(f.out[0]).toMatch(/reads for joshua-fontany \(h0\), writes for \(none named\)/);
+    expect(f.out[0]).toMatch(/reads for joshua-fontany@daemon, writes for \(none named\)/);
     expect(f.out[0]).not.toMatch(/joshua-fontany.*joshua-fontany/);
   });
 });

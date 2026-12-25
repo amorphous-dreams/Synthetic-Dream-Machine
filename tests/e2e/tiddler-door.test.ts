@@ -163,7 +163,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
       if (prior === undefined) delete process.env["LAR_ROOT"];
       else process.env["LAR_ROOT"] = prior;
     }
-  }, 240_000);
+  });
 
   afterAll(async () => {
     await lar?.stop();
@@ -179,7 +179,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
       expect(put.code, `${put.stdout}\n${put.stderr}`).toBe(0);
       if (n === 1) say("seed CLI put (note 01)", dataOf(put));
     }
-  }, 240_000);
+  });
 
   test("wiki status: the session's face reads its layers, and the working layer takes the write", async () => {
     // Commands come from the herm, whose founded floor trails the checkout; the cards that answer a wiki named whole (`whole/alone`) seat there.
@@ -207,7 +207,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     // THE HOUSE'S FUNCTIONS ON A BOOTED VESSEL: the canon layer answers the carrier's text.
     const stage = await lar.cli(["get", "filter=[lares.stage[state]limit[1]]", "json=true"]);
     expect(stage.code, `${stage.stdout}\n${stage.stderr}`).toBe(0);
-  }, 120_000);
+  });
 
   test("filter by tag under a small cap: the cursor pages through all twelve, and both skins answer the same pages", async () => {
     const filter = `[tag[memory]prefix[${STAGE}]sort[title]]`;
@@ -249,7 +249,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     say("CLI get filter= malformed", cliBad.json);
     expect(cliBad.code).toBe(4);
     expect(JSON.stringify(cliBad.json)).toContain("filter-malformed");
-  }, 240_000);
+  });
 
   test("get fields only and get one slot: the same body from both skins", async () => {
     // The card: `meme=true aperture=measure` on a meme root reads the meme lens at the card (its has-stack, every slot's line, no
@@ -284,7 +284,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     say("MCP get slot", seatSlot);
     expect(seatUnstamped(seatMeme)).toEqual({ ok: true, data: unstamped(dataOf(cliMeme)) });
     expect(seatUnstamped(seatSlot)).toEqual({ ok: true, data: unstamped(dataOf(cliSlot)) });
-  }, 180_000);
+  });
 
   test("backlinks of a seeded link: the link graph answers through a filter, on both skins", async () => {
     const filter = `[[${uriOf(1)}]backlinks[]sort[title]]`;
@@ -300,7 +300,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const seat = payload((await speak(entry, [{ name: "get", arguments: { filter } }])).results[0]);
     say("MCP get filter= backlinks", seat);
     expect(seatUnstamped(seat)).toEqual({ ok: true, data: unstamped(dataOf(cli)) });
-  }, 180_000);
+  });
 
   test("a page of cards: a filter answers each tiddler's card at aperture=measure; one slot unfolds by its own get", async () => {
     const filter = `[[${uriOf(3)}]] [[${uriOf(3)}#/why]]`;
@@ -340,7 +340,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(folded!.ok, folded!.ok ? "" : folded!.said).toBe(true);
     const foldedRoot = (folded as { data: Record<string, unknown> }).data["entries"] as Array<{ title: string; slots?: Array<{ slot: string }> }>;
     expect(foldedRoot.find((x) => x.title === uriOf(3))?.slots?.map((x) => x.slot)).toContain("#/why");
-  }, 180_000);
+  });
 
   test("render: the island's own engine wikifies a transcluding span and a slot's title, on both skins", async () => {
     const span = `Why: {{${uriOf(4)}#/why}} (<$count filter="[tag[memory]prefix[${STAGE}]]"/> memories)`;
@@ -356,7 +356,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const seat = payload((await speak(entry, [{ name: "act", arguments: { address: "lar:///engine.wiki.renders", args: { text: span } } }])).results[0]);
     say("MCP act lar:///engine.wiki.renders text", seat);
     expect(seat).toEqual({ ok: true, data: dataOf(cli) });
-  }, 180_000);
+  });
 
   test("patch a field: the field lands, the text's hash stays where it stood, and an older base lands by merge", async () => {
     const before = dataOf(await lar.cli(["get", `title=${uriOf(5)}`, "json=true"]))["tiddler"] as { hash: string; base: string; textHash: string; fields: Record<string, string> };
@@ -404,7 +404,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(seatGone!.ok && seatGone!.data).toMatchObject({ decision: "removed", mode: "plain", tombstoned: [], retracted: ["Walk scratch note"], consequence: { position: "plain" } });
     expect((await lar.cli(["get", "title=Walk scratch note", "json=true"])).code).toBe(3);
     expect((await lar.cli(["get", `title=${uriOf(6)}`, "json=true"])).code).toBe(0);
-  }, 300_000);
+  });
 
   test("every tool states its annotations over the real seat", async () => {
     const listed = (await speak(entry, [{ name: "tools/list", arguments: {} }])).results[0] as { tools: Array<{ name: string; annotations?: Record<string, unknown> }> };
@@ -415,7 +415,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(mine["delete"]).toMatchObject({ destructiveHint: true, readOnlyHint: false, openWorldHint: false });
     expect(mine["get"]).toMatchObject({ destructiveHint: false, readOnlyHint: true, idempotentHint: true, openWorldHint: false });
     expect(mine["act"]).toMatchObject({ readOnlyHint: false, openWorldHint: true });
-  }, 60_000);
+  });
 
   test("a family delete through the one delete: the consequence and a refusal without the family flag, ONE act with it, on both skins", async () => {
     const extra = NOTES + 1;
@@ -463,7 +463,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(left).toEqual([]);
     expect((await lar.cli(["get", `title=${uriOf(extra)}`, "json=true"])).code).toBe(3);
     expect((await lar.cli(["get", `title=${uriOf(extra)}`, "mu=!0", "json=true"])).code).not.toBe(0);
-  }, 300_000);
+  });
 
   test("EVERY WIKI ITS ENGINE: a wiki the face founds answers the tiddler door in its own engine, on both skins; the daemon wiki reads none of it", async () => {
     const init = await lar.cli(["wiki", "init", WALK_WIKI, "json=true"]);
@@ -537,7 +537,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const removed = await lar.cli(["delete", `title=${wikiTitle(WALK_WIKI, "Walk wiki note")}`, "json=true"]);
     say(`CLI delete in ${WALK_WIKI}`, dataOf(removed));
     expect(dataOf(removed)).toMatchObject({ recipe: WALK_WIKI, decision: "removed" });
-  }, 300_000);
+  });
 
   test("THE FIRST LOOK AFTER A COLD BOOT: a named wiki's working document rests in the vessel's own store, and the very first filter after a fresh boot answers", async () => {
     const put = await lar.cli(["put", `title=${wikiTitle(WALK_WIKI, "Cold boot note")}`, "json=true", "create=true", "text=rests in the store", "fields={\"tags\":\"coldboot\"}"]);
@@ -554,7 +554,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(dataOf(first)).toMatchObject({ recipe: WALK_WIKI, titles: ["Cold boot note"] });
     const removed = await lar.cli(["delete", `title=${wikiTitle(WALK_WIKI, "Cold boot note")}`, "json=true"]);
     expect(dataOf(removed)).toMatchObject({ recipe: WALK_WIKI, decision: "removed" });
-  }, 600_000);
+  });
 
   test("THE CALLER'S FACE DECIDES REACH: a second face, worn, reaches none of the first face's daemon wiki", async () => {
     const filter = `[prefix[${STAGE}]]`;
@@ -596,5 +596,5 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const seat = await speak(entry, [{ name: "get", arguments: { filter: "[tag[memory]]" } }]);
     say("face h1: MCP get filter=[tag[memory]]", payload(seat.results[0]));
     expect(payload(seat.results[0])).toMatchObject({ ok: true, data: { titles: [], total: 0 } });
-  }, 420_000);
+  });
 });

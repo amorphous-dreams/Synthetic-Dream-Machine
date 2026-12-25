@@ -81,7 +81,7 @@ describe.skipIf(!forkPresent)("★ THE SINGLE-FILE WIKI — committed standalone
       console.error(`standalone-single-file.e2e: SKIPPED — no browser: ${err instanceof Error ? err.message : String(err)}`);
       browser = undefined;
     }
-  }, 60_000);
+  });
 
   afterAll(async () => {
     await browser?.close();
@@ -123,7 +123,7 @@ describe.skipIf(!forkPresent)("★ THE SINGLE-FILE WIKI — committed standalone
     } finally {
       await page.close();
     }
-  }, 60_000);
+  });
 
   test("THE PLUGIN REGISTERS — the committed artifact drops into a stock single-file build", async () => {
     if (!browser) return;
@@ -139,7 +139,7 @@ describe.skipIf(!forkPresent)("★ THE SINGLE-FILE WIKI — committed standalone
     } finally {
       await page.close();
     }
-  }, 60_000);
+  });
 
   test("SAVE → RELOAD KEEPS THE PLUGIN — a re-rendered single-file HTML still carries it", async () => {
     if (!browser) return;
@@ -177,5 +177,5 @@ describe.skipIf(!forkPresent)("★ THE SINGLE-FILE WIKI — committed standalone
     } finally {
       await reloaded.close();
     }
-  }, 60_000);
+  });
 });

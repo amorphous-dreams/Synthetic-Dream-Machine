@@ -70,7 +70,7 @@ describe("lares herm — a refused herm reads as a fault", () => {
     expect(r.note).not.toMatch(/stalled/);
     expect(elapsed).toBeLessThan(20_000);
     expect(readFileSync(join(larDataDir(), "herm-serve.log"), "utf8")).toMatch(WAYSTONE);
-  }, 60_000);
+  });
 
   it("CONTROL — a root with no bootstrap spawns nothing and names the preflight, not a fault", async () => {
     process.env["LAR_WEB_ORIGIN"] = "http://web.local";
@@ -78,5 +78,5 @@ describe("lares herm — a refused herm reads as a fault", () => {
     expect(r.ok).toBe(false);
     expect(r.note).toMatch(/no bootstrap/);
     expect(r.note).not.toMatch(/boot fault/);
-  }, 30_000);
+  });
 });

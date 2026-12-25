@@ -70,7 +70,7 @@ describe.skipIf(wikiSkip)(
       _source_ext: ".png",
       tags:        "gallery",
     });
-  }, 60_000);
+  });
 
   test("★ a base64-family POINTER projects as `<stem>.png` + `.meta` with the bytes to come from cid/ ★", () => {
     const file = exportCarrierFile(engine, "lar:///ha.ka.ba/lares/api/native/photo");

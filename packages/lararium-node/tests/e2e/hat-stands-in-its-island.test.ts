@@ -181,5 +181,5 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     expect(await vessel.lightFace(1)).toBe("lit");
     expect(await read(NOTE, 1)).toContain("written by the unworn hat");
     await down();
-  }, 600_000);
+  });
 });

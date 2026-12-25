@@ -3,7 +3,7 @@ import { bootSetModuleTitles, bootSetTitles } from "../src/boot-census.js";
 import { censusRecords } from "../src/port-census.js";
 
 const packed = (shadows: Record<string, Record<string, string>>) => JSON.stringify({ tiddlers: shadows });
-const record = (title: string, fields: Record<string, string>, omitted?: string[]) => ({ title, fields, ...(omitted ? { omitted } : {}) });
+const record = (title: string, fields: Record<string, string>) => ({ title, fields });
 const boot = bootSetTitles([{ title: "$:/themes/tiddlywiki/vanilla", "plugin-type": "theme", text: packed({}) }]);
 const palette = record("$:/plugins/person/palette", { "plugin-type": "plugin", text: packed({ "$:/p": { text: "x" } }) });
 const code = record("$:/plugins/person/code", { "plugin-type": "plugin", text: packed({ "$:/m.js": { type: "application/javascript", "module-type": "widget", text: "" } }) });
@@ -30,10 +30,15 @@ describe("the record census ~ which of the wiki's own records the mirror's engin
     expect(census.preloaded).toEqual([]);
     expect(new Set(Object.values(kinds(census)))).toEqual(new Set(["boot-set-shadow"]));
   });
-  test("a plugin whose body the port left out, or whose packed text will not parse, waits: no engine boots bytes it never received", () => {
-    const census = censusRecords([record("$:/plugins/skinny", { "plugin-type": "plugin" }, ["text"]), record("$:/plugins/bent", { "plugin-type": "plugin", text: "{" })], boot);
+  test("a plugin whose packed text will not parse waits: no engine boots bytes it cannot read", () => {
+    const census = censusRecords([record("$:/plugins/bent", { "plugin-type": "plugin", text: "{" })], boot);
     expect(census.preloaded).toEqual([]);
-    expect(titles(census.held)).toEqual(["$:/plugins/skinny", "$:/plugins/bent"]);
+    expect(titles(census.held)).toEqual(["$:/plugins/bent"]);
+  });
+  test("a bag's arriving tiddler boots with the engine; CONTROL: every other `$:/temp` title stays out", () => {
+    const census = censusRecords([record("$:/temp/lares/arriving/lar:///ha.ka.ba/bags/herm", { bag: "lar:///ha.ka.ba/bags/herm", list: "Page" }), record("$:/temp/other", { text: "1" })], boot);
+    expect(titles(census.preloaded)).toEqual(["$:/temp/lares/arriving/lar:///ha.ka.ba/bags/herm"]);
+    expect(census.held).toEqual([]);
   });
   test("the glass's own titles and a tombstone enter neither list", () => {
     const census = censusRecords([record("$:/StoryList", { list: "A" }), record("$:/state/x", { text: "1" }), { title: "Gone", fields: {}, deleted: true as const }], boot);

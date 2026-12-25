@@ -74,7 +74,7 @@ describe.skipIf(wikiSkip)(`the mesh carrier form agrees with the engine's bytes$
   beforeAll(async () => {
     engine = await bootTestWiki({ tiddlers: [] });
     $tw = engine.$tw as unknown as TW5Instance;
-  }, 120_000);
+  });
 
   test("★ every corpus record: the projector's body and meta equal the mesh form's, and so do the hashes ★", () => {
     for (const fields of CORPUS) {

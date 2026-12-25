@@ -37,7 +37,7 @@ describe("catfood memory survives a content-keyed re-stand", () => {
     process.env["HOME"] = join(originalRoot, "home");
     mkdirSync(process.env["HOME"], { recursive: true });
     original = await openStaged({ root: originalRoot, tag: "catfood-memory-old" });
-  }, 600_000); // LIVENESS: bound a stalled founding/boot; harness phase and process events decide success.
+  });
 
   afterAll(async () => {
     await restored?.stop();
@@ -98,7 +98,7 @@ describe("catfood memory survives a content-keyed re-stand", () => {
       },
     }, { budgetMs: 60_000 }); // LIVENESS: projection is event-gated; timeout reports a stalled projector.
     expect(readFileSync(newProjection, "utf8")).toBe(priorWiki);
-  }, 900_000); // LIVENESS: bound stalled stop/re-found/project events; assertions use event barriers and exact bytes.
+  });
 
   test("CONTROL: a changed stage path writes under a different title", async () => {
     const changedPath = `${TIDDLER.stagePath}-changed`;
@@ -122,5 +122,5 @@ describe("catfood memory survives a content-keyed re-stand", () => {
     expect(JSON.stringify(refused.json?.["error"])).toContain("stage-path-shape");
     const kept = await restored!.cli(["get", `title=${titleFor(TIDDLER.stagePath)}`, "meme=true", "mu=!0", "json=true"]);
     expect(field(String(((kept.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"]), "uri-path")).toBe(pathFor(titleFor(TIDDLER.stagePath)));
-  }, 120_000);
+  });
 });

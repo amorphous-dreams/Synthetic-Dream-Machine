@@ -60,11 +60,11 @@ describe("the CLI sets its exit code and lets stdout drain", () => {
     const r = await runThroughPipe(["help"], bulkPreload());
     expect(r.bytes).toBeGreaterThan(BULK);
     expect(r.code).toBe(0);
-  }, 30_000);
+  });
 
   it("a verb that fails delivers the queued bulk and its refusal's code through a pipe, never a bare exit", async () => {
     const r = await runThroughPipe(["nosuchverb"], bulkPreload());
     expect(r.bytes).toBeGreaterThanOrEqual(BULK);
     expect(r.code).toBe(2);
-  }, 30_000);
+  });
 });

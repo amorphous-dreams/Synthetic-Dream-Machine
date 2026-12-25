@@ -207,7 +207,7 @@ describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event m
     await settle();
     expect(runs() - base).toBe(5);
     expect(r.book.ids().map((id) => r.wiki.getTiddler(`${WATCH_PREFIX}${id}`)?.fields["digest"])).toEqual(digests);
-  }, 15_000);
+  });
 });
 
 /** A spec over a stub view, for the book's own housekeeping: no engine run reads it. */

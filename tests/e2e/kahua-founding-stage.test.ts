@@ -47,7 +47,7 @@ describe.skipIf(!stagedTarget || !built)("the founding pins the face's kahua sta
         if (!group) throw new Error(`the founding named no PersonaGroup:\n${said(found)}`);
       },
     });
-  }, 600_000);
+  });
   afterAll(async () => {
     await hearth?.stop();
     if (priorHome === undefined) delete process.env["HOME"];
@@ -62,14 +62,14 @@ describe.skipIf(!stagedTarget || !built)("the founding pins the face's kahua sta
     expect(Object.hasOwn(answer(listed), "relation")).toBe(true);
     expect(adoptedLine(hearth!.bootLog()), hearth!.bootLog().slice(-3000)).toBe(kahuaStageDocUrl(group));
     expect((await hearth!.cli(["kahua", "mint"])).code).toBe(2);
-  }, 120_000);
+  });
 
   test("CONTROL: after a restart the boot adopts the same derived stage and pins nothing", async () => {
     await hearth!.stopDaemonOnly();
     hearth = await openStaged({ root: hearth!.root, port: hearth!.port, found: async () => {} });
     expect(hearth.bootLog()).not.toMatch(/\[kahua\] .*pins the face's stage/);
     expect(adoptedLine(hearth.bootLog()), hearth.bootLog().slice(-3000)).toBe(kahuaStageDocUrl(group));
-  }, 600_000);
+  });
 
   test("a daemon-wiki write and a kahua lift each project under the face's kahua name, and the daemon bag projects no control or house title", async () => {
     // `vessel lay` reads the canon source, which a scratch LAR_ROOT holds empty, and the

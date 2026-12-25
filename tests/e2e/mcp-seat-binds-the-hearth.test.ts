@@ -127,7 +127,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
       if (prior === undefined) delete process.env["LAR_ROOT"];
       else process.env["LAR_ROOT"] = prior;
     }
-  }, 180_000);
+  });
 
   afterAll(async () => {
     await lar?.stop();
@@ -211,7 +211,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     // receipt it raised rest in the control document, which names no mirror: no projected file names a private home.
     expect(existsSync(join(lar.root, "bags", "daemon")), "control: the daemon document gained a mirror").toBe(false);
     expect(privateTitlesProjected(lar.root), "control: a control, secret or daemon-document title projected").toEqual([]);
-  }, 120_000);
+  });
 
   test("a put and a get that speak `recipe` through the seat refuse with the whole call as an address, and the put as printed lands its words", async () => {
     // Commands come from the herm, whose founded floor trails the checkout; the checkout's own two cards seat there.
@@ -241,7 +241,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     expect(payload(said.results[2])["decision"]).toBe("put");
     expect(refusal(3)).toContain(`get(title="lararium:lar:///#Seat%20page")`);
     expect(JSON.stringify(payload(said.results[4]))).toContain(JSON.stringify(words).slice(1, -1));
-  }, 120_000);
+  });
 
   // THE DIALS RIDE THE SEAT FIRST-CLASS (f5cd1a9766): engine.record.reads#/takes — "A call that names a range opens the meme
   // lens, and the `mu` lens rides beside it (`?0` cup)"; `arc` answers the whole carrier, and the cup reads "the same bytes at
@@ -262,7 +262,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     expect(meme["text"]).toBe(cli.text);
     expect(meme["canonicalHash"]).toBe(cli.canonicalHash);
     expect(typeof out["has"], "the cup's has line names what the read reaches").toBe("string");
-  }, 60_000);
+  });
 
   test("control: the same seat without the entry's LAR_ROOT names no house and reaches no daemon", async () => {
     const said = await speak(entry, harnessEnv({ ...entry.env, LAR_ROOT: "" }), [
@@ -274,5 +274,5 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     expect(said.stderr).toMatch(/aho: child-unresolved/);
     expect(said.stderr).not.toMatch(/aho: child-up/);
     expect(JSON.stringify(said.results[0])).toMatch(/band\/owed ~ the house sleeps/);
-  }, 60_000);
+  });
 });
