@@ -95,7 +95,7 @@ describe("the grant for one asker in one wiki", () => {
     const past = async (kahuReach: NonNullable<WikiGrantFaceInput["kahuReach"]>): Promise<WikiGrantFace["kahu"]> => structuredClone((await wikiGrantOf(input({ kahuReach }, { ground: groundOfRecipe({ wikiSlug: "herm" }) }))).face!.kahu);
     const kahu = await past(await kahuHand()), stranger = await past(await strangerHand("admitted-not-joined")), none = await past(await strangerHand("no-cabal"));
     const reach = (facts: WikiGrantFace["kahu"]) => requireKahuReach(LARARIUM_DOC_URI, () => facts as never, "tiddler-put");
-    await expect(reach(kahu)).resolves.toBeUndefined();
+    await expect(reach(kahu), "the hand passes, and canon still serves from git").rejects.toMatchObject({ reason: "canon-rests-in-git" });
     await expect(reach(stranger)).rejects.toMatchObject({ reason: "kahu-reach" });
     await expect(reach(none)).rejects.toMatchObject({ reason: "kahu-reach" });
   });

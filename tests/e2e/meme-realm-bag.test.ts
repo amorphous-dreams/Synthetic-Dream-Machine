@@ -613,7 +613,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   // call with no recipe reads the daemon wiki, which stacks neither bag (affordance.mem ~120: a bag rides as one layer inside
   // the recipe's own stack).
   const kahuDocs: { lararium: string } = { lararium: "" };
-  test.skipIf(seatLaunched)("⑭ A's live lararium canon stands for A, and B — a contracted member — reads none of it and writes none", async () => {
+  test.skipIf(seatLaunched)("⑭ the canon bag takes no edit from A or from B, a contracted member, and B reads none of A's document", async () => {
     expect(contracted, "the relation's doors stood (③): ⑭ walks only on a contracted member").toBe(true);
     const docOf = (r: { json: Record<string, unknown> | null }, bag: string): string =>
       String((((r.json?.["data"] as Record<string, unknown> | undefined)?.["bags"] ?? []) as Array<Record<string, unknown>>).find((b) => b["bag"] === bag)?.["doc"] ?? "");
@@ -627,9 +627,8 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "ledger.mem"), kahuMeme());
     const ing = await A!.cli(["ingest", `source=${dir}`, "to=lar:///ha.ka.ba/bags/lararium", "apply=true", "yes=true", "json=true"]);
-    expect(ing.json?.["ok"], said(ing)).toBe(true);
-    const own = await A!.cli(["get", `title=${wikiTitle("lararium", KAHU_URI)}`, "bag=lararium", "meme=true", "mu=!0", "json=true"]);
-    expect(own.json?.["ok"], `A's own canon reads its record: ${said(own)}`).toBe(true);
+    expect(ing.json?.["ok"], said(ing)).not.toBe(true);
+    expect(said(ing), "the canon bag serves from git, so an edit into it points at the herm").toContain("canon-rests-in-git");
 
     const ford = await pollB(60_000);
     expect(ford.json?.["ok"], `CONTROL — B still reads A's ford through the realm: ${said(ford)}`).toBe(true);

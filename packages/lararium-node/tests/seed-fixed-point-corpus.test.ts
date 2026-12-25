@@ -60,6 +60,9 @@ const coreBlobSkip = existsSync(CORE)
 
 /** The house bags the seed carries: the two large ones and the leaf bags whose non-`.mem` carriers (a csv table, a stylesheet) stand beside them. */
 const HOUSE_BAGS = ["lararium", "elyncia", "sdm"] as const;
+/** The bag each corpus lands in. The house canon serves from git and takes no INGEST, so its files land in a bag of the test's own:
+ *  this suite reads the bytes' round trip, which no bag name moves. */
+const landsIn = (bag: (typeof HOUSE_BAGS)[number]): string => bagUri(bag === "lararium" ? "corpus" : bag);
 
 /** Every tracked file under one bag, repo-relative. */
 function trackedFiles(bag: string): string[] {
@@ -181,14 +184,14 @@ describe.skipIf(coreBlobSkip)(
     // THE SEED'S GESTURE, one bag at a time: scan, INGEST, record what landed.
     const composite = new CompositeStore();
     for (const bag of HOUSE_BAGS) {
-      const store = new MemoryTiddlerStore(bagUri(bag));
+      const store = new MemoryTiddlerStore(landsIn(bag));
       stores.set(bag, store);
-      composite.addLayer({ bagId: bagUri(bag), store, writable: true, defaultWritable: false });
+      composite.addLayer({ bagId: landsIn(bag), store, writable: true, defaultWritable: false });
     }
     const table = new VerbTable();
     registerActionReactors(table, { kahuReach: KAHU, composite, tw5: makeTw5Deserializer(engine) });
     for (const bag of HOUSE_BAGS) {
-      const scan = scanSource(scratch, path.join(scratch, "bags", bag), bagUri(bag), cliTree(tree))!;
+      const scan = scanSource(scratch, path.join(scratch, "bags", bag), landsIn(bag), cliTree(tree))!;
       const candidates = candidatesOf(scan.entries);
       // The island answers through the daemon's own outcome bound, so a whole-bag wave crosses the entry cap
       // and the gesture settles it as it does against a standing vessel: asking again under the cap.
@@ -205,7 +208,7 @@ describe.skipIf(coreBlobSkip)(
         firstWaveEntries.set(bag, [...seen.values()]);
         return { status: "done", requestId, results: { [VERB_RESULT_KEY]: { ok: true, output: boundOutcomeOutput(result) } } } as SubmitResult;
       };
-      const settled = await settleIngest({ source: path.join(scratch, "bags", bag), toBag: bagUri(bag), candidates, did: "did:test" }, cliTree(tree), submit);
+      const settled = await settleIngest({ source: path.join(scratch, "bags", bag), toBag: landsIn(bag), candidates, did: "did:test" }, cliTree(tree), submit);
       settlements.set(bag, { waves: wave, refused: settled.refused.length, conflicts: settled.conflicts.length, recorded: settled.recorded, submitted: candidates.length });
     }
     pinnedByGesture = restingEntries(path.join(scratch, "state", "synced-tree"));
@@ -216,14 +219,14 @@ describe.skipIf(coreBlobSkip)(
       const store = stores.get(bag)!;
       for (const title of await store.listVisible()) {
         const rec = await store.get(title);
-        if (rec && !rec.meta?.deleted) $tw.wiki.addTiddler(new $tw.Tiddler(rec.tiddler as Record<string, unknown>, { "$origin-bag": bagUri(bag) }));
+        if (rec && !rec.meta?.deleted) $tw.wiki.addTiddler(new $tw.Tiddler(rec.tiddler as Record<string, unknown>, { "$origin-bag": landsIn(bag) }));
       }
     }
 
     // THE PROJECTING LEG, wired as the island wires it (`mountDiskProjection`).
     const deserializer = makeTw5Deserializer(engine);
     projector = new LarDiskProjector({
-      mirrors: HOUSE_BAGS.map((bag) => ({ bagId: bagUri(bag), mirrorRoot: path.join(scratch, "bags", bag) })),
+      mirrors: HOUSE_BAGS.map((bag) => ({ bagId: landsIn(bag), mirrorRoot: path.join(scratch, "bags", bag) })),
       carrierFileFn: (uri) => { try { return Promise.resolve(exportCarrierFile(engine, uri)); } catch { return Promise.resolve(null); } },
       canonicalizeFn: canonicalizeCarrierText,
       canonicalizeNativeFn: (uri, ext, body, meta) => canonicalizeNativeCarrierText(deserializer, uri, ext, body, meta),
@@ -287,7 +290,7 @@ describe.skipIf(coreBlobSkip)(
   test("a second scan reads every carrier unchanged, and a second projection pass writes nothing", async () => {
     const reopened = new SyncedTree(path.join(scratch, "state", "synced-tree"));
     for (const bag of HOUSE_BAGS) {
-      const scan = scanSource(scratch, path.join(scratch, "bags", bag), bagUri(bag), cliTree(reopened))!;
+      const scan = scanSource(scratch, path.join(scratch, "bags", bag), landsIn(bag), cliTree(reopened))!;
       const unsettled = scan.entries.filter((r) => r.status !== "unchanged").map((r) => `${r.uri}: ${r.status}`);
       expect(unsettled, `bags/${bag}: the second seed submits nothing`).toEqual([]);
       expect(scan.entries.length).toBeGreaterThan(10);
@@ -310,7 +313,7 @@ describe.skipIf(coreBlobSkip)(
     const raised: string[] = [];
     const pending: string[] = [];
     const fresh = new LarDiskProjector({
-      mirrors: HOUSE_BAGS.map((bag) => ({ bagId: bagUri(bag), mirrorRoot: path.join(scratch, "bags", bag) })),
+      mirrors: HOUSE_BAGS.map((bag) => ({ bagId: landsIn(bag), mirrorRoot: path.join(scratch, "bags", bag) })),
       carrierFileFn: (uri) => { try { return Promise.resolve(exportCarrierFile(engine, uri)); } catch { return Promise.resolve(null); } },
       canonicalizeFn: canonicalizeCarrierText,
       canonicalizeNativeFn: (uri, ext, body, meta) => canonicalizeNativeCarrierText(deserializer, uri, ext, body, meta),

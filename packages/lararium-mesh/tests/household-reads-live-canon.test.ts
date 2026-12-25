@@ -54,7 +54,7 @@ describe("a household's herm reads live canon", () => {
     const household = await householdHand();
     try {
       seatHouseCanon([], { household: true });
-      await expect(requireKahuReach(LARARIUM_DOC_URI, household, "INGEST", "cli")).resolves.toBeUndefined();
+      await expect(requireKahuReach(LARARIUM_DOC_URI, household, "INGEST", "cli")).rejects.toMatchObject({ reason: "canon-rests-in-git" });
       await expect(requireKahuReach(LARARIUM_DOC_URI, household, "DROP", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
       await expect(requireKahuReach(LARARIUM_DOC_URI, stranger, "INGEST", "cli")).rejects.toMatchObject({ reason: "kahu-reach" });
       seatHouseCanon([]);

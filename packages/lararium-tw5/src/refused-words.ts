@@ -40,6 +40,7 @@ const WHY: Readonly<Record<string, string>> = {
   "edits-not-granted": "the face you wear may read this wiki and not write in it",
   "bag-not-granted": "the face you wear may not write where this one rests",
   "kahu-reach": "the face you wear may not write where this one rests",
+  "canon-rests-in-git": "the house's shared pages take no edit in place; save it in the herm, where every face reads it",
   "record-too-large": "it holds more than one tiddler may, about a million letters; split it into parts",
   "title-too-long": "its title runs past 1024 letters, and no house reads one so long; shorten the title",
   "too-many-fields": "it carries more than 256 fields, and no house reads so many; split it into parts",
