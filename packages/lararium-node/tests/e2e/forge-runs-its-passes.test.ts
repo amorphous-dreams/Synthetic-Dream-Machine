@@ -384,8 +384,8 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
       const title = `lar:///ha.ka.ba/probe/by-${seat ? "seat" : "hand"}`, own = { recipe: "workshop", bag: "workshop", title }, house = { recipe: "workshop", bag: "lararium", title };
       expect(await ask("tiddler-put", { ...own, text: "x", create: true }, seat)).toMatchObject({ decision: "put", bag: wikiBagUri("workshop") });
       expect(await ask("tiddler-get", { recipe: "workshop", title }, seat)).toMatchObject({ tiddler: { fields: { text: "x" } } });
-      expect(await ask("tiddler-put", { ...house, text: "x", create: true }, seat)).toMatch(/bags\/lararium" holds no writable layer/);
-      expect(await ask("tiddler-delete", house, seat)).toMatch(/bags\/lararium" holds no writable layer/);
+      expect(await ask("tiddler-put", { ...house, text: "x", create: true }, seat)).toMatch(/canon-rests-in-git/);
+      expect(await ask("tiddler-delete", house, seat)).toMatch(/canon-rests-in-git/);
       expect(await ask("tiddler-get", house, seat)).toMatchObject({ bag: wikiBagUri("lararium"), floor: true, tiddler: null });
     }
     // A cast landing in another wiki reads its shelf where the library runs: this one stands in the library alone, so the baked pack answers nothing for it.
@@ -446,6 +446,6 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(await ask("wiki-filter", { recipe: "workshop", filter })).toMatchObject({ titles: [title] });
     expect(await ask("wiki-filter", { recipe: "lararium", filter })).toMatchObject({ titles: [title] });
     for (const recipe of ["herm", "blank"]) expect(await ask("wiki-filter", { recipe, filter })).toMatchObject({ titles: [] });
-    expect(await ask("wiki-act", { wiki: "workshop", verb: "layers-join", args: {} }), "no door names the vessel's own act").toMatch(/no handler for "layers-join"/);
+    expect(await ask("wiki-act", { wiki: "workshop", verb: "stand-again", args: {} }), "no door names the vessel's own act").toMatch(/no handler for "stand-again"/);
   });
 });

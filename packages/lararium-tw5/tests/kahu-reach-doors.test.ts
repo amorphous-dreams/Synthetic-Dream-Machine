@@ -16,7 +16,7 @@ import { describe, test, expect } from "vitest";
 import { Repo } from "./wiki-shore-rig.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { bagUri, recipeUri } from "@lararium/mesh/lar-uris";
+import { BAG_IDS, bagUri, recipeUri } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { plainField } from "@lararium/mesh/stored-value";
@@ -99,6 +99,19 @@ describe("the residency reactor — every verb into canon", () => {
     try {
       await run(r.composite, verb, await kahuHand(), into(CANON));
       expect(await r.stores.get(CANON)!.get("T")).toMatchObject({ tiddler: { text: "T" } });
+    } finally { await r.repo.shutdown(); }
+  });
+
+  test("a MOVE into the bag that serves from git refuses a Kahu hand too, and the source layer keeps the tiddler", async () => {
+    const r = await rig();
+    const served = new AutomergeDocStore(r.repo.create(emptyLarDoc()), BAG_IDS.lararium);
+    r.composite.addLayer({ bagId: BAG_IDS.lararium, store: served, writable: true, defaultWritable: false });
+    try {
+      const before = [...r.heads(), served.headsNow()];
+      expect(await reasonOf(async () => run(r.composite, "MOVE", await kahuHand(), into(BAG_IDS.lararium)))).toBe("canon-rests-in-git");
+      expect(await reasonOf(async () => run(r.composite, "MOVE", await strangerHand("no-cabal"), into(BAG_IDS.lararium)))).toBe("kahu-reach");
+      expect(await r.stores.get(WORKING)!.get("T")).toMatchObject({ tiddler: { text: "T" } });
+      expect([...r.heads(), served.headsNow()]).toEqual(before);
     } finally { await r.repo.shutdown(); }
   });
 

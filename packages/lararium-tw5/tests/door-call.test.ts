@@ -68,6 +68,20 @@ describe.skipIf(wikiSkip)(`one shape${skipNote}`, () => {
     expect(r.text("Note 04")).toBe("mended");
   });
 
+  test("a page's field typed as a param gets gathered into fields, and a long text never buries the refusal", async () => {
+    const asked = await refusalOf(r.on("cli", "put", { title: "Fresh", create: "true", tags: "a", column: "seen", fields: '{"role":"x"}' }));
+    expect(asked.message).toContain('takes no param "tags" and no param "column"');
+    expect(asked.cure).not.toContain("bag=");
+    await r.sigil(asked.cure!);
+    expect(r.fields("Fresh")).toMatchObject({ tags: "a", column: "seen", role: "x" });
+    const long = await refusalOf(r.call("put", { title: "Fresh", text: "one\ntwo", tags: "a" }));
+    expect(long.cure).toContain("text=`<the same text>`");
+    expect(long.message).not.toContain("two");
+    // CONTROL: a slip keeps its own cure, a short word finds the longer name.
+    expect((await refusalOf(r.call("put", { title: "Fresh", feilds: "{}" }))).cure).toContain("fields=");
+    expect((await refusalOf(r.call("put", { title: "Fresh", tag: "a" }))).cure).toContain("tag-add=`a`");
+  });
+
   test("the range and the lens a call asks reach the read, and a lens that fights hands on its second half", async () => {
     await r.family("a", "b");
     expect(await r.call("get", { title: MEME })).toMatchObject({ lens: "record" });
@@ -282,9 +296,10 @@ describe.skipIf(wikiSkip)(`a call that spells recipe=${skipNote}`, () => {
   });
 });
 
-describe.skipIf(wikiSkip)(`the herm answers for canon${skipNote}`, () => {
+// A STANDING HOUSE STAMPS CANON WITH THE FLOOR'S BAG, a rig's live layer with canon's own: both read as canon.
+describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's own bag", CANON]])(`the herm answers for canon under %s${skipNote}`, (_name, STAMP) => {
   const LAW = "lar:///ha.ka.ba/lares/api/law", HERMS = "herm:lar:///ha.ka.ba/lares/api/law";
-  const lay = (at: Rig, title: string, text: string, bag: string): void => { at.wiki.addTiddler({ title, text }); at.wiki.addTiddler(new at.engine.$tw.Tiddler({ title, text, "$origin-bag": bag })); };
+  const lay = (at: Rig, title: string, text: string, bag: string): void => { at.wiki.addTiddler({ title, text }); at.wiki.addTiddler(new at.engine.$tw.Tiddler({ title, text, "$origin-bag": bag === CANON ? STAMP : bag })); };
   let herm: Rig;
   beforeEach(async () => {
     shelf = await rig({ as: "shelf" }); herm = await rig({ as: "herm" });
@@ -317,6 +332,24 @@ describe.skipIf(wikiSkip)(`the herm answers for canon${skipNote}`, () => {
       expect(answer["miss"].words.split("; the herm holds one: ")[1], params.title).toBe(params.title.endsWith("shared") ? "herm:lar:///ha.ka.ba/notes/shared" : undefined);
     }
     expect((await r.call("get", { title: LAW, bag: DAEMON }))["tiddler"]).toBeNull();
+  });
+
+  test("a canon page edited in the herm answers a face with its edit, as a record, a meme or a render; one deleted there stays gone", async () => {
+    const page = "lar:///ha.ka.ba/lares/api/edited", gone = "lar:///ha.ka.ba/lares/api/gone", note = "lar:///ha.ka.ba/notes/ours";
+    await herm.seat(CANON, { title: page, text: "canon's words" }, { title: `${page}#/part`, text: "canon's part" }, { title: gone, text: "canon's older words" });
+    await herm.seat(DAEMON, { title: page, text: "the edit" }, { title: `${page}#/new`, text: "a slot canon lacks" }, { title: note, text: "ours" });
+    await herm.composite.storeForBag(DAEMON)!.tombstone(gone, herm.ORIGIN);
+    await herm.landed();
+    const words = "edited in the herm; canon does not carry this edit yet";
+    expect(await r.call("get", { title: page })).toMatchObject({ recipe: "herm", tiddler: { fields: { text: "the edit" } }, note: words });
+    expect(await r.call("get", { title: `${page}#/new` })).toMatchObject({ recipe: "herm", tiddler: { fields: { text: "a slot canon lacks" } }, note: words });
+    expect(await r.call("get", { title: page, meme: true })).toMatchObject({ recipe: "herm", note: expect.stringContaining(words) });
+    const get = canonFromTheHerm(makeTiddlerGetReactor(r.opts));
+    expect(await drawnInTheHerm(makeWikiRenderReactor(r.opts), get)({ title: page }, ctx())).toMatchObject({ recipe: "herm", text: expect.stringContaining("the edit") });
+    const missing = await r.call("get", { title: gone });
+    expect(missing["tiddler"], "a page deleted in the herm").toBeNull();
+    expect(JSON.stringify(missing)).not.toContain("older words");
+    expect(await r.call("get", { title: note }), "a plain shared note keeps its address").toMatchObject({ tiddler: null, miss: { hermHolds: `herm:${note}` } });
   });
 
   test("a silent herm leaves the miss and says so", async () => {

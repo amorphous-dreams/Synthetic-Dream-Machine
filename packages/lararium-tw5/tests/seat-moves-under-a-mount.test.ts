@@ -101,7 +101,7 @@ describe("the boot's own mount meets a standing wiki", () => {
     await v.pool.mountWiki(WIKI, (await buildWikiMountSpec(place as never, { ...(inputs as object), coreHash: "served", floorJudge: true } as never)).spec);
     await mountPrimaryWiki(v.pool as never, v.daemon as never, inputs);
     expect(v.islands).toHaveLength(1);
-    expect(v.last().heard("wiki:layers-join").map((m) => m["gained"])).toEqual([expect.objectContaining({ workingUrl: url("shared") })]);
+    expect(v.last().heard("wiki:stand-again").map((m) => m["gained"])).toEqual([expect.objectContaining({ workingUrl: url("shared") })]);
     expect(v.pool.keptSpec(WIKI)).toMatchObject({ coreHash: "served", grants: { floorJudge: true } });
     expect(v.pool.isPinned(WIKI)).toBe(true);
   });
@@ -279,7 +279,7 @@ test("a read wakes a wiki on what stands and mints nothing, though its seat move
   await v.wake();
   await v.wake("read");
   expect([v.asks.at(-1), v.islands.length], "a read over an opened wiki finds it standing").toEqual(["mint", 1]);
-  expect(v.last().heard("wiki:layers-join").map((m) => m["gained"]), "its island takes each layer as it stands").toEqual([
+  expect(v.last().heard("wiki:stand-again").map((m) => m["gained"]), "its island takes each layer as it stands").toEqual([
     { workingUrl: url("shared") }, { draftUrl: url("draft"), personalUrl: url("personal") }]);
 });
 

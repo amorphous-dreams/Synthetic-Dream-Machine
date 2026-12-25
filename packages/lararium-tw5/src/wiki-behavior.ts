@@ -14,7 +14,7 @@
 
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
 import { WIKI_MOVES } from "./tiddler-verbs.js";
-import { mkWikiVerbResult, type DaemonMsg_WearActorResult, type DaemonMsg_WithdrawVerb, type WikiMsg_GrantAnswer, type WikiMsg_LayersJoin, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
+import { mkWikiVerbResult, type DaemonMsg_WearActorResult, type DaemonMsg_WithdrawVerb, type WikiMsg_GrantAnswer, type WikiMsg_StandAgain, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -175,9 +175,9 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       if (type === "daemon:wear-actor-result") { _wear?.answer(raw as DaemonMsg_WearActorResult); return true; }
       if (type === "wiki:grant-answer") { _grants?.answer(raw as WikiMsg_GrantAnswer); return true; }
       if (type === "daemon:withdraw-verb") { const { requestId, moves } = raw as DaemonMsg_WithdrawVerb; _running.get(requestId)?.abort(moves ? WIKI_MOVES : undefined); return true; }
-      if (type === "wiki:layers-join") {
-        const { requestId, gained } = raw as WikiMsg_LayersJoin;
-        void ctx.joinLayers!(gained).then(() => ctx.post(mkWikiVerbResult({ requestId, result: {} })), (err: unknown) => ctx.post(mkWikiVerbResult({ requestId, error: err instanceof Error ? err.message : String(err) })));
+      if (type === "wiki:stand-again") {
+        const { requestId, gained } = raw as WikiMsg_StandAgain;
+        void ctx.standAgain!(gained).then(() => ctx.post(mkWikiVerbResult({ requestId, result: {} })), (err: unknown) => ctx.post(mkWikiVerbResult({ requestId, error: err instanceof Error ? err.message : String(err) })));
         return true;
       }
       if (type !== "wiki:place-verb") return false;
