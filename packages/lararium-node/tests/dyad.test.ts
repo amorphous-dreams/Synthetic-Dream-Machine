@@ -147,7 +147,7 @@ describe("the dyad capability", () => {
     expect(src).toMatch(/islandFloorStack\(\{[\s\S]*?dyad: dyadDoor/);
     const door = src.indexOf("const dyadDoor: DyadReader = ringDyadDoor(shadowRing);");
     const floor = src.indexOf("islandFloorStack({");
-    const fold = src.indexOf("if (activeAtom) await shadowRing.refold();");
+    const fold = src.indexOf("if (hatAtom) await shadowRing.refold();");
     const boot = src.indexOf("standDaemonIsland({");
     expect(door).toBeGreaterThan(-1);
     expect(floor).toBeGreaterThan(-1);

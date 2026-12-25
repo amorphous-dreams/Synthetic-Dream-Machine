@@ -73,11 +73,13 @@ test('a persona-root decode and its generic helper definition do not count as pl
 });
 
 test('a place-key fallback in a face relation reads red', () => {
-  const red = fixture({ 'packages/demo/src/face-relation.ts': 'const key = activeAtom?.key ?? vesselIdentity.verifyingKey;\n' });
-  assert.deepEqual(red.open.map(f => `${f.file}:${f.line}:${f.kind}`).sort(), [
-    'packages/demo/src/face-relation.ts:1:PUBLIC_PLACE_KEY',
-    'packages/demo/src/face-relation.ts:1:face',
-  ]);
+  for (const atomKey of ['activeAtom?.key ??', 'hats.worn()?.atom?.key ??', 'wornAtomKey() ||']) {
+    const red = fixture({ 'packages/demo/src/face-relation.ts': `const key = ${atomKey} vesselIdentity.verifyingKey;\n` });
+    assert.deepEqual(red.open.map(f => `${f.file}:${f.line}:${f.kind}`).sort(), [
+      'packages/demo/src/face-relation.ts:1:PUBLIC_PLACE_KEY',
+      'packages/demo/src/face-relation.ts:1:face',
+    ], atomKey);
+  }
 });
 
 test('counts stale, comments stay silent, and an empty source corpus fails', () => {

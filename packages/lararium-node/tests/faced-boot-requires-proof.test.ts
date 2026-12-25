@@ -63,12 +63,12 @@ describe("a faced boot proves its face", () => {
 
   test("RED: the mounted face's gates, same-operator views and Kahu mount read sealed custody's group, never the bootstrap's group text, and the views and gates wait for the proof", () => {
     const src = read("lararium-node/src/open-node-vessel.ts");
-    expect(src).toContain("const custodyGroup: string | null = wornMount?.personaGroupId");
-    expect(src).toContain("faceFleetViews(() => (wornFaceProven ? faceBootTiddlers : null), () => custodyGroup,");
-    expect(src).toContain("return wornFaceProven && custodyGroup ? { face: wornMount?.handleIndex ?? 0, personaGroup: custodyGroup } : null;");
-    expect(src).toContain("personaGroupId: custodyGroup,");
+    expect(src).toContain("if (openedMount) { hats.stand(hatOfMount(openedMount)); hats.wear(openedMount.personaGroupId); }");
+    expect(src).toContain("faceFleetViews(() => (hats.worn()?.proof ? faceBootTiddlers : null), wornGroup,");
+    expect(src).toContain("return hat?.proof ? { face: hat.ordinal, personaGroup: hat.group } : null;");
+    expect(src).toContain("personaGroupId: wornGroup(),");
     expect(src).not.toMatch(/faceBootTiddlers\??\.\[PERSONA_GROUP_ID_TIDDLER\]/);
-    expect(src).toContain("wornFaceProven = true;");
+    expect(src).toContain("dress({ proof: { projection: proof.projection, relation: faceRelationOf(proof.projection) } });");
   });
 
   test("RED: the browser mounts the plane its proof checked and authorizes only proven planes; the node registers its mounted group's four and no face's by list", () => {
