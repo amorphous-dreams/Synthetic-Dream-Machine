@@ -69,6 +69,16 @@ test("an owed stream kilo places at the forge reads a launch: the forge speaks t
   assert.ok(turn.includes(card) && turn.split("\n").at(-1) === open.ask.prompt, "the card rides whole, the one line closes");
 });
 
+test("the page one msg wakes finds its room by its work: read on the lanai, change on a bench of its own, no place spoken", () => {
+  // The fields `lares msg to=<pet>/<bearing> work=… model=…` leaves (lar:///engine.msg.wakes#/act), and nothing else.
+  const page = (work) => ({ title: STREAM, text: "Read the far bank.", breath: "owed", work, cap: "claude-cli", model: "claude-sonnet-5-6", "msg-from": "hand" });
+  const [read] = kiloWakes(page("read")), [change] = kiloWakes(page("change"));
+  assert.deepEqual([read.place, change.place], ["herm-lanai", "forge-node"]);
+  const porch = porchAskOf(read).ask, forge = askOf(change).ask;
+  assert.deepEqual([porch.prompt, porch.model, porch.doorsOnly], [`lares spirit om ferry stream=${ADDRESS}`, "claude-sonnet-5-6", true]);
+  assert.deepEqual([forge.prompt, forge.model, forge.branch], [`lares spirit om ferry stream=${ADDRESS}`, "claude-sonnet-5-6", "bench/ferry/bridge.reads.far-bank"]);
+});
+
 test("two owed streams take two benches, each named by its own title; a `# owed ·` line in #/intent owes nothing", () => {
   const owed = (bearing) => ({ title: `${SHRINE}/${bearing}`, text: "the work", breath: "owed", place: "forge-node" });
   const wakes = kiloWakes(owed("crates.ship.out"), owed("nets.mend.whole"), { title: `${SHRINE}#/intent`, text: "# owed · ''Swim.'' place=forge-node" });

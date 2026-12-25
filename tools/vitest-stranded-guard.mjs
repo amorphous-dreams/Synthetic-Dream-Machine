@@ -1,9 +1,9 @@
-// vitest-deaf-guard — a vitest setup file: a test that nothing left could ever wake ends by that event, named.
+// vitest-stranded-guard — a vitest setup file: a test that nothing left could ever wake ends by that event, named.
 //
 // Node says `beforeExit` when a process holds nothing more to do: no timer, no socket, no child, no worker. A test still
 // waiting then waits on something that can never come. The runner's own channel holds every worker open and hides that
 // moment, so while a test or a hook runs this guard lets go of the channel, and the emptied loop ends the wait by name.
-// No clock takes part: a slow test keeps a timer, a socket, a child or a running call, and so never reads as deaf.
+// No clock takes part: a slow test keeps a timer, a socket, a child or a running call, and so never reads as stranded.
 //
 // THREE THINGS CAN STILL WAKE A TEST WHILE THE LOOP READS EMPTY, and each holds the verdict back:
 //   · a runner call on its way (a module import, a snapshot): counted out by its id and home by the same id
@@ -17,15 +17,15 @@
 //
 // VITEST INTERNALS. The count reads the forks channel (`process._send`, frames `{ t: "q" | "s", i }`), which vitest
 // promises nobody. When a bump moves them, `assertRunnerCalls` fails each file by name, and
-// tools/vitest-deaf-guard.test.mjs reads red beside it.
+// tools/vitest-stranded-guard.test.mjs reads red beside it.
 import { ChildProcess } from "node:child_process";
 import dgram from "node:dgram";
 import net from "node:net";
 import { BroadcastChannel, MessagePort, Worker } from "node:worker_threads";
 import { aroundAll, aroundEach, TestRunner } from "vitest";
 
-const NAME = "[vitest-deaf-guard]";
-const STANDS = Symbol.for("lararium.vitest-deaf-guard");
+const NAME = "[vitest-stranded-guard]";
+const STANDS = Symbol.for("lararium.vitest-stranded-guard");
 const LOOK_MS = Number(process.env.LAR_TEST_LOOK_MS) || 30_000;
 const PLUMBING = new Set(["ProcessWrap", "Immediate", "CloseReq", "FSReqCallback", "FSReqPromise"]);
 
@@ -33,12 +33,12 @@ const PLUMBING = new Set(["ProcessWrap", "Immediate", "CloseReq", "FSReqCallback
 function stand() {
   const channel = process.channel;
   if (!channel || typeof process._send !== "function") {
-    throw new Error(`${NAME} this worker carries no forks channel to count: vitest moved it, or the project left pool "forks"\n  cure: read the runner's worker (vitest/dist/chunks/init-forks) and true the count in tools/vitest-deaf-guard.mjs`);
+    throw new Error(`${NAME} this worker carries no forks channel to count: vitest moved it, or the project left pool "forks"\n  cure: read the runner's worker (vitest/dist/chunks/init-forks) and true the count in tools/vitest-stranded-guard.mjs`);
   }
   /** The waits standing now, innermost last: each carries a name and the hand that ends it. */
   const waits = new Set();
   const calls = { open: new Set(), asked: 0, answered: 0 };
-  /** Live things that no longer hold the loop. */
+  /** Live things that hold no loop. */
   const unheld = new Set();
   const borrowed = new Set();
 
@@ -54,6 +54,7 @@ function stand() {
     look();
   });
 
+  // clockless: D — a zero timer lends its prototype; it decides nothing.
   const Timeout = Object.getPrototypeOf(setTimeout(() => {}, 0).unref()).constructor;
   const interval = globalThis.setInterval;
   const done = globalThis.clearInterval;
@@ -106,7 +107,7 @@ function stand() {
       for (const u of living) if (u.ends && !u.heard) { u.heard = true; u.thing.once(u.ends, () => setImmediate(look)); }
       return;
     }
-    // Every innermost wait stands deaf at once: one loop carries them all.
+    // Every innermost wait stands stranded at once: one loop carries them all.
     const inner = [...waits].filter((w) => ![...waits].some((other) => other.within === w));
     for (const w of inner) { waits.delete(w); w.end(new Error(`${NAME} nothing left can wake ${w.name}: the process holds no timer, socket, child, worker or open runner call\n  cure: wait on the event that settles it, and on the end of whoever owes that event (a child's exit, a socket's close)`)); }
   });
@@ -114,11 +115,11 @@ function stand() {
   /** Run `act` as a wait named `name`; the emptied loop ends it. */
   const waiting = async (name, within, act) => {
     let end;
-    const deaf = new Promise((_, reject) => { end = reject; });
+    const stranded = new Promise((_, reject) => { end = reject; });
     const wait = { name, within, end };
     waits.add(wait);
     look();
-    try { return await Promise.race([act(wait), deaf]); }
+    try { return await Promise.race([act(wait), stranded]); }
     finally {
       waits.delete(wait);
       if (waits.size === 0) {
@@ -155,17 +156,18 @@ function stand() {
   return { calls, waiting, speaking, outer: new WeakMap() };
 }
 
-const SEEN = Symbol("lararium.vitest-deaf-guard.unheld");
+const SEEN = Symbol("lararium.vitest-stranded-guard.unheld");
+// clockless: D — a zero timer lends its prototype; it decides nothing.
 const TimeoutUnref = Object.getPrototypeOf(setTimeout(() => {}, 0).unref()).unref;
 const OWN_FRAME = /[\\/]vitest[\\/]dist[\\/]|\(?node:/;
 /** The stack line of whoever called `fn`. */
 function callerOf(fn) { const at = {}; Error.captureStackTrace(at, fn); return String(at.stack).split("\n")[1] ?? ""; }
 function tally(words) { const t = new Map(); for (const w of words) t.set(w, (t.get(w) ?? 0) + 1); return t; }
 
-/** The runner has told of its collected tests by now, so a count of zero means the count no longer reads its frames. */
+/** The runner has told of its collected tests by now, so a count of zero means the count misses its frames. */
 export function assertRunnerCalls({ asked, answered }) {
   if (asked > 0 && answered > 0) return;
-  throw new Error(`${NAME} vitest moved its runner calls: ${asked} counted out, ${answered} counted home, and a run always makes some\n  cure: read the frames in vitest/dist/chunks/rpc and true the count in tools/vitest-deaf-guard.mjs; uncounted, a slow import would read as a deaf test`);
+  throw new Error(`${NAME} vitest moved its runner calls: ${asked} counted out, ${answered} counted home, and a run always makes some\n  cure: read the frames in vitest/dist/chunks/rpc and true the count in tools/vitest-stranded-guard.mjs; uncounted, a slow import would read as a stranded test`);
 }
 
 const guard = globalThis[STANDS] ??= stand();

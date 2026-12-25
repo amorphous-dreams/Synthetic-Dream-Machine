@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, test, vi } from "vitest";
-import { parseHnswDivergence, repairHnswIfDiverged, type HnswRepairIo } from "../src/hnsw-repair.js";
+import { fromSqliteRepairBarred, parseHnswDivergence, repairHnswIfDiverged, type HnswRepairIo } from "../src/hnsw-repair.js";
 
 const OK_STATUS = `
   [drawers]
@@ -53,7 +53,7 @@ function io(over: Partial<HnswRepairIo>): { io: HnswRepairIo; quiesce: ReturnTyp
 describe("repairHnswIfDiverged", () => {
   test("aligned → SKIP (idempotent: quiesce + repair never run)", async () => {
     const { io: i, quiesce, repair } = io({ checkStatus: async () => OK_STATUS });
-    const r = await repairHnswIfDiverged(i);
+    const r = await repairHnswIfDiverged(i, "content");
     expect(r.action).toBe("skip");
     expect(quiesce).not.toHaveBeenCalled();
     expect(repair).not.toHaveBeenCalled();
@@ -67,7 +67,7 @@ describe("repairHnswIfDiverged", () => {
     const r = await repairHnswIfDiverged({
       checkStatus: async () => (calls++ === 0 ? DIVERGED_STATUS : OK_STATUS), // diverged, then aligned after rebuild
       quiesce, repair,
-    });
+    }, "content");
     expect(r.action).toBe("repaired");
     expect(r.divergence).toBe(10100);
     expect(r.afterDivergence).toBe(0);
@@ -79,7 +79,7 @@ describe("repairHnswIfDiverged", () => {
       checkStatus: async () => DIVERGED_STATUS,
       quiesce: async () => {},
       repair: async () => { throw new Error("exclusive lock held"); },
-    });
+    }, "content");
     expect(r.action).toBe("repair-failed");
     expect(r.divergence).toBe(10100);
     expect(r.note).toContain("exclusive lock");
@@ -90,8 +90,42 @@ describe("repairHnswIfDiverged", () => {
       checkStatus: async () => { throw new Error("repair-status unavailable"); },
       quiesce: async () => { throw new Error("should not run"); },
       repair: async () => { throw new Error("should not run"); },
-    });
+    }, "content");
     expect(r.action).toBe("check-failed");
     expect(r.divergence).toBeNull();
+  });
+});
+
+describe("the from-sqlite bar on caller-vector planes", () => {
+  // The rebuild embeds each stored document as text: a form or persistence plane's 16- and 8-wide
+  // vectors came back 384-wide (lar:///ha.ka.ba/kina/from-sqlite-repair-re-embeds-planes-as-text).
+  const BARRED = [
+    "form", "structure", "persistence",
+    "formpalace", "structurepalace", "persistencepalace",
+    "mesh:who:persistence", "memetic-wikitext:formal:persistence", " Form ", "",
+  ];
+  const OPEN = ["content", "contentpalace", "mempalace", "mesh:who"];
+
+  test("the predicate reads the plane off a cap name, an organ name or a nested organ's last segment", () => {
+    for (const plane of BARRED) expect([plane, fromSqliteRepairBarred(plane)]).toEqual([plane, true]);
+    for (const plane of OPEN) expect([plane, fromSqliteRepairBarred(plane)]).toEqual([plane, false]);
+  });
+
+  test.each(BARRED)("a DIVERGED %j plane → refused: no status read, no quiesce, no rebuild", async (plane) => {
+    const checkStatus = vi.fn(async () => DIVERGED_STATUS);
+    const { io: i, quiesce, repair } = io({ checkStatus });
+    const r = await repairHnswIfDiverged(i, plane);
+    expect(r.action).toBe("refused");
+    expect(r.divergence).toBeNull();
+    expect(r.note).toContain("caller-supplied vectors");
+    expect(checkStatus).not.toHaveBeenCalled();
+    expect(quiesce).not.toHaveBeenCalled();
+    expect(repair).not.toHaveBeenCalled();
+  });
+
+  test("a DIVERGED content plane still rebuilds", async () => {
+    const { io: i, repair } = io({ checkStatus: async () => DIVERGED_STATUS });
+    expect((await repairHnswIfDiverged(i, "contentpalace")).action).toBe("repaired");
+    expect(repair).toHaveBeenCalledTimes(1);
   });
 });
