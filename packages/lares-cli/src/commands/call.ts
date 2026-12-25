@@ -680,6 +680,7 @@ async function printPage(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
       if (typeof last["next"] === "string" && last["next"] !== "") console.error(`${shown} of ${last["total"]} · next: after=${last["next"]}`);
       else console.error(`${shown} of ${last["total"]}`);
       if (typeof last["withheld"] === "number") console.error(`${last["withheld"]} withheld (titles that stay home, or records this face holds no read on)`);
+      if (Array.isArray(last["unsearched"])) console.error(`unsearched: the ${last["unsearched"].join(", ")} layers, which a visit never opens`);
       for (const line of visitedLines(last["visited"])) console.error(line);
     },
   });
@@ -751,6 +752,8 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
       if (decision === "put" && receipt["rested"] === false) console.log(`  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);
       if (decision === "noop" && typeof receipt["reason"] === "string") console.log(`  ${receipt["reason"]}`);
       if (typeof receipt["note"] === "string") console.log(`  ! ${receipt["note"]}`);
+      const crossed = wordsOf(receipt["covered"]);
+      if (crossed !== null) console.log(`  ! ${crossed}`);
       for (const w of Array.isArray(receipt["warnings"]) ? (receipt["warnings"] as string[]) : []) console.log(`  ! ${w}`);
       // TWO BASES, EACH FOR ITS OWN WRITE: the record's heads (its hash where the layer named none) land the next write at this
       // moment; the carrier hash guards a put of the family's whole carrier on its root.

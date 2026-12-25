@@ -418,14 +418,16 @@ export class AutomergeDocStore implements LarTiddlerStore {
   }
 
   /**
-   * THE SAME READ FOR A DOCUMENT THAT MOVED WHILE NO STORE STOOD OVER IT: from `heads`, where a reader last stood, to now. A span that
-   * drops no title answers off its ops alone; heads this document never held name no span.
+   * THE SAME READS FOR A DOCUMENT THAT MOVED WHILE NO STORE STOOD OVER IT: from `heads`, where a reader last stood, to now. Saves that
+   * crossed in the span raise their drafts as a live change does; a span that drops no title answers off its ops alone; heads this
+   * document never held name no span.
    */
   surfaceUnseenSince(heads: readonly string[]): void {
     const after = this.handle.doc();
     if (this._draftListeners.size === 0 || !after) return;
     const since = heads.filter((head) => hasHeads(after, [head]));
     if (since.length === 0) return;
+    this._surfaceConflicts(diff(after, since, this._headsOf(after) as string[]).filter(({ path }) => path[0] === "tiddlers").map((patch) => ({ ...patch, path: patch.path.slice(1) })));
     const tiddlersId = getObjectId(after.tiddlers), dropped = new Set<string>();
     for (const bytes of getChangesSince(after, since)) for (const op of decodeChange(bytes).ops) if (op.obj === tiddlersId && op.pred?.length) dropped.add(String(op.key));
     if (dropped.size > 0) this._surfaceUnseen(dropped, this._docAt(since), since);
