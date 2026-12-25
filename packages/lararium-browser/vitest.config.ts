@@ -1,6 +1,7 @@
 import { defineConfig, type TestProjectConfiguration } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
 import wasm from "vite-plugin-wasm";
+import { stillRunning } from "../../tools/vitest-still-running.mjs";
 import { srcAliases } from "../../tools/vitest-src-aliases.mjs";
 import path from "path";
 
@@ -102,7 +103,7 @@ export const browserProjects: TestProjectConfiguration[] = [
 ];
 
 export default defineConfig({
-  plugins: [cryptoStubForCodeUnderTest, wasm()],
+  plugins: [stillRunning(), cryptoStubForCodeUnderTest, wasm()],
   resolve: {
     alias: [
       // NO `fs`/`path` stub rides here, and none may. The isomorphic `@lararium/mesh` barrel carries no

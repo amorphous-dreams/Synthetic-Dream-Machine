@@ -1,10 +1,12 @@
 import { defineConfig } from "vitest/config";
+import { stillRunning } from "../../tools/vitest-still-running.mjs";
 import { srcAliases } from "../../tools/vitest-src-aliases.mjs";
 import path from "path";
 
 const root = new URL(".", import.meta.url).pathname;
 
 export default defineConfig({
+  plugins: [stillRunning()],
   resolve: {
     alias: [
       // Mesh subpaths derive from the package exports map (tools/vitest-src-aliases.mjs); the bare
