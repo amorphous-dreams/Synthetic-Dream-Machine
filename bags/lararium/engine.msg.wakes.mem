@@ -53,6 +53,7 @@ The act turns the page to breathe `owed` and lands `work`, `model`, the `cap` it
 <<has entity=`arg` name=`model` params=`takes/model ~ the mind: a short name, a full claude- or gpt- name, or mine for a helper of the caller's own`>>
 <<has entity=`arg` name=`note` params=`takes/words ~ orders, whole and multi-line, joining the page beneath the words it holds`>>
 <<has entity=`arg` name=`repo` params=`takes/word ~ rare: another repository the bench grows from`>>
+<<has entity=`arg` name=`stream` params=`takes/word ~ the caller's own pet, signing the wake where no summons names a stream`>>
 <<has entity=`arg` name=`summoned` params=`takes/word ~ the caller's own stream, <pet>@<stream address>; the door fills it`>>
 <<has entity=`arg` name=`recipe` params=`takes/slug default/forge rides/home ~ the forge's own wiki, where every stream's orders rest; no caller speaks it`>>
 ```
@@ -110,7 +111,7 @@ Each lands nothing, and each names the harm it stops.
 <$list filter="[<harm>!is[blank]]" variable="refused"><$let known=`$(minds)$, mine, or a full claude- or gpt- name` why={{{ [<harm>match[to-malformed]then<bearings>!is[blank]addprefix[ names a pet alone; its bearings: ]addprefix<to>] ~[<harm>match[to-malformed]then<to>addsuffix[ names no stream; a wake names <pet>/<ha.ka.ba>]] ~[<harm>match[work-needed]then[model= names a mind and nothing wakes it: say work=read or work=change]] ~[<harm>match[work-unknown]then<work>addsuffix[ names no work; work names read or change]] ~[<harm>match[model-needed]then[a wake names its mind: ]addsuffix<known>] ~[<harm>match[model-unknown]then<model>addsuffix[ names no mind this house drives; model names ]addsuffix<known>] ~[<harm>match[mine-reads-already]then[nothing to lay: your own session reads without a bench]] ~[<harm>match[stream-breathes]then<to>addsuffix[ already breathes ]addsuffix<was>] ~[<to>addsuffix[ holds no orders yet; note= brings them]] }}}><$action-sendmessage $message="tm-lares-refuse" $param=<<harm>> why=<<why>>/></$let></$list>
 <$list filter="[<harm>is[blank]]" variable="clear">
 <$action-deletefield $tiddler=<<page>> $timestamp="no" returned exit refused why wires pid log bench place subscribable listenable caused-by msg-to doors-only model repo/>
-<$action-setfield $tiddler=<<page>> $timestamp="no" text=<<orders>> breath="owed" work=<<work>> cap=<<cap>> msg-from={{{ [<summoned>split[@]butfirst[]join[@]!is[blank]] ~[<summoned>!is[blank]addprefix<spirits>] ~[[hand]] }}}/>
+<$action-setfield $tiddler=<<page>> $timestamp="no" text=<<orders>> breath="owed" work=<<work>> cap=<<cap>> msg-from={{{ [<summoned>split[@]butfirst[]join[@]!is[blank]] ~[<summoned>!is[blank]addprefix<spirits>] ~[<stream>!is[blank]addprefix<spirits>] ~[[hand]] }}}/>
 <$list filter="[<full>!is[blank]]" variable="mind"><$action-setfield $tiddler=<<page>> $timestamp="no" model=<<mind>>/></$list>
 <$list filter="[<repo>!is[blank]]" variable="other"><$action-setfield $tiddler=<<page>> $timestamp="no" repo=<<other>>/></$list>
 </$list>
@@ -178,6 +179,6 @@ Each lands nothing, and each names the harm it stops.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fjAYQueglAc7RxBmASfzSpkyITq4k2hyOqCLGdOK-vU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Z75Bu7rRlirSwDfLJbbT2oh5Ck6D3lB4VwUEdwpUbsI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

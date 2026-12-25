@@ -149,6 +149,9 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
 
   test("one `act` wakes a mind through the seat: the orders rest on the stream's page in the forge wiki, and a head sets aside there", async () => {
     const page = "lar://forge/ha.ka.ba/shrine/spirit/heron/hull.takes.tar", slot = `${page}#/bench/node/amorphous-dreams-Synthetic-Dream-Machine`;
+    // The orders rest in the forge wiki, which a fresh house holds only once someone makes it.
+    const made = await lar.cli(["wiki", "init", "forge"]);
+    expect(made.code, `${made.stdout}${made.stderr}`).toBe(0);
     const wake = { to: "heron/hull.takes.tar", work: "change", model: "opus", note: "Tar the hull.\nThen rest." };
     const said = await speak(entry, harnessEnv(entry.env), [
       { name: "act", arguments: { address: "msg", args: { ...wake, mu: "_0" } } },

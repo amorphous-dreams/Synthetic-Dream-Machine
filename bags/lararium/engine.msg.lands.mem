@@ -149,7 +149,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares msg
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`spells/[[lares msg]] by/stream default/true grammar/call ~ the terminal; quote a mu carry (mu='?0'), since a shell reads ? and ! itself`>>
+<<has entity=`skin` name=`cli` params=`spells/[[lares msg]] by/prev default/true grammar/call ~ the terminal; quote a mu carry (mu='?0'), since a shell reads ? and ! itself`>>
 ```
 
 <<~/ahu>>
@@ -169,7 +169,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! msg
 
 ```memetic-wikitext
-<<has entity=`skin` name=`console` params=`spells/msg by/stream default/true ~ the one call; msg lands one turn as one msg`>>
+<<has entity=`skin` name=`console` params=`spells/msg by/prev default/true ~ the one call; msg lands one turn as one msg`>>
 ```
 
 <<~/ahu>>
@@ -189,6 +189,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fmHrzDoz3XAkD3qTw-l2fq40kWUUYqHPU_2kJFDFzvA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xQDsuRJrxzCQZrs0JD5Ayi9grZKRGtcWCgI3mUeP4kk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

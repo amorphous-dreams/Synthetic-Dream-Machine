@@ -34,6 +34,15 @@ describe.skipIf(wikiSkip)(`the wake card${skipNote}`, () => {
     expect(c.stands(PAGE)).toBe(false);
   });
 
+  test("work picks the wake even beside the caller's own stream, which signs where no summons does", async () => {
+    const { summoned: _summoned, ...line } = WAKES;
+    await msg({ ...line, note: "Read the tide.", stream: "tern" });
+    expect(page()).toMatchObject({ breath: "owed", "msg-from": "lar:///ha.ka.ba/shrine/spirit/tern" });
+    await forge.seat(DAEMON, { title: PAGE, text: "Read the tide.", breath: "hum" });
+    await msg({ ...WAKES, stream: "tern" });
+    expect(page()).toMatchObject({ "msg-from": FROM });
+  });
+
   test("note brings the orders, beneath whatever the page holds", async () => {
     await msg({ ...WAKES, note: "First.\n\nThen $(title)$ [[more]]." });
     expect(page()).toMatchObject({ text: "First.\n\nThen $(title)$ [[more]].", breath: "owed" });
