@@ -53,7 +53,7 @@ Module paths read under `packages/lararium-node/src/open-node-vessel/`. "Lines" 
 | `dial-sessions.ts` | 2667-2863 | ~195 | chooses the dial; stands the place session cell and each sibling's own session; answers each hat's chain; lifts the session sign door | `light-siblings`, `daemon-after`, `result-types` | `liftSessionSign` (2813-2863) names a signer refusal once per cause through a held `Set`; `bareFaceKey` (2725) restates `trim().toLowerCase().replace(0x)` that other files hold too. |
 | `daemon-restarts.ts` | 2864-2903 | ~40 | gates promote acts; restarts the daemon now or deferred; restarts a wiki island; reloads a wiki after a verb | `result-types` (`restartWiki`), `wire-verbs` | `restartDaemonDeferred` fires `void ...catch(console.warn)`: the fault names itself and the caller never hears. |
 | `face-teardown.ts` | 2904-2988 | ~85 | removes a sibling; lists a face's documents; drains its saves; ends its lit life; tears down the face host; drops and releases a face | `face-state` doors in `result-types` | `drainFaceSaves` holds a close while saves wait with no session (2947 comment). `endLitLife` calls two keepers; both read `faceLife`, so the order carries meaning that no type shows. |
-| `host-mounts.ts` | 2989-3111 | ~120 | mounts the host working layer once the daemon island answers; holds the recall holders and source captures; makes the realm pace cell; wires the residency | `daemon-open`, `makePool` | `hostWorkingMounted ??=` latches one promise; `bootWait` names the wait. `onBagCooled` prints "compact-then-drop reserved for repo#358" (a held promise in a log line). |
+| `host-mounts.ts` | 2989-3111 | ~120 | latches the wait on the daemon island answering verbs; holds the recall holders and source captures; makes the realm pace cell; wires the residency | `daemon-open`, `makePool` | `islandAnswering ??=` latches one promise; `bootWait` names the wait. `onBagCooled` prints "compact-then-drop reserved for repo#358" (a held promise in a log line). |
 | `stood-down.ts` | 3112-3145 | ~35 | pushes each stood closure's down onto the shutdown list; drops composition sessions | the teardown | Stands as 8 `stood.push` lines; each tolerates a ref no closure reached, so a boot that refuses midway stands down what stood. |
 | `state-reads.ts` | 3146-3248 | ~100 | composes the island floor; seats the lift's custody write; reads the daemon and state docs; reconciles the share config; watches the floor registry; keeps a sibling's bases | `daemon-open`, `keel` | `readDaemonDoc` and `readStateDoc` each read a fixed-title document through a custody-gated door; `blankMemeStore` (908) wraps the same cell. |
 | `keel.ts` | 3249-3472 | ~225 | follows the seed image; stands the keel's steps (probe doors, sealed-plane keyed load, Kahu realm canon, protected-id flips); stands the wiki slot | `orchestration`, `composeLararium` | Longest `keel` member runs 3249-3443 (190 lines) in one object literal. Comment names the engine-fall probe at 3367 (`fallAwareProbeDoors`). |
@@ -175,6 +175,6 @@ Each landing stays small, keeps `open-node-vessel.ts` exporting the whole public
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YbAR-RBFMCisCTmkSEGcBIS31EcSO2G3KAj4dbqU0qc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pmI-Rcgc2kC_su-4LkxTfJ6sovjRN1Qx4NIqeB81xC0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

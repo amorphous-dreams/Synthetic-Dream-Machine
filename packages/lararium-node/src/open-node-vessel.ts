@@ -351,7 +351,8 @@ import { VesselIslandPool, NODE_WIKI_ACTIVATION_CAP } from "./vessel-island-pool
 import { makeHoldBudgetCell } from "./hold-budget-cell.js";
 import { wikiSwitchVerb } from "./wiki-switch-verb.js";
 import { runFlow } from "./flow-run.js";
-import { hostWorkingFollower } from "./host-working-follow.js";
+import { faceRecordDoor } from "./face-record-door.js";
+import { wakeHat } from "./hat-wake.js";
 
 // Node advertises held wikis BESIDES the daemon bag (resource-rich vessel). Every face's hold list rides one budget the
 // herm wiki's `$:/config/lares/wiki/hold-budget` record sets (default `HOLD_BUDGET_DEFAULT`, ten); the cap refuses by name past
@@ -1044,8 +1045,8 @@ interface NodeBootPrep {
   onMountClosed: (listener: () => void) => () => void;
   siblingFaceOf: (presenter: string) => string | undefined;
   daemonVm:         () => DaemonVmCore;
-  /** The host working layer's mount (slice 5b, red 3): the composition awaits it before it returns, so no caller mounts. */
-  hostWorkingMounted: () => Promise<void>;
+  /** The daemon island answers verbs: the composition awaits it before it returns, so no caller reports live ahead of it. */
+  islandAnswers: () => Promise<void>;
   restartDaemonIsland: (reason: string) => Promise<{ restarts: number }>;
   daemonIslandState: () => Promise<{ restarts: number; leg: string }>;
   eventBus:         () => LarEventBusImpl;
@@ -1276,13 +1277,15 @@ async function prepareNodeBootOn(
   /** Each lit hat's key-id, by the handle index this vessel derives it at. */
   const hatKeyIds = new Map<number, string>();
   /** A LIT HAT'S DAEMON WIKI STANDS IN AN ISLAND OF ITS OWN: awake while the hat stands lit where this vessel writes its folder, and
-   *  otherwise woken by its first call. The hat's light never waits on it. */
+   *  otherwise woken by its first call. The hat's light never waits on it, and the wake rests on the daemon island answering
+   *  verbs (`hat-wake`). */
   const standHat = (entry: JoinedFaceAuth): void => {
     const ordinal = entry.handleIndex;
     if (typeof ordinal !== "number" || ordinal === mountFace || !wikiActivation) return;
     const keyId = hearthName(entry.atom.key);
     hatKeyIds.set(ordinal, keyId);
-    void wikiActivation.hats.light(keyId, { holds: (entry.diskMirrors?.length ?? 0) > 0 })
+    const hats = wikiActivation.hats;
+    void wakeHat({ islandAnswers, stillLit: () => hatKeyIds.get(ordinal) === keyId, light: () => hats.light(keyId, { holds: (entry.diskMirrors?.length ?? 0) > 0 }) })
       .catch((e: unknown) => console.warn(`[faces] face ${faceWho(ordinal)}'s own island did not wake: ${e instanceof Error ? e.message : String(e)}; its next call asks again`));
   };
   const restHat = async (ordinal: number): Promise<void> => { const keyId = hatKeyIds.get(ordinal); if (keyId !== undefined) { hatKeyIds.delete(ordinal); await wikiActivation?.hats.rest(keyId); } };
@@ -1396,9 +1399,6 @@ async function prepareNodeBootOn(
     // vessel's class (the device table and the held homes release it) and files under the face's bag below, where
     // `sealNowMapped` re-files its seal from the vessel's key to the face's. A document the vessel never held releases nothing.
     if (lifted && deviceDocs.release(documentId) !== null) { mapMoved(); reverdictLater(); }
-    // THE HOST'S WORKING LAYER FOLLOWS THE ISLAND'S (`host-working-follow`): a main-side write to the daemon wiki lands on
-    // the document the island reads (the seat's lift moves it to the face's).
-    followHostWorking(bagId, documentId, sibling);
     // A DAEMON DEVICE SLOT files by the group the vessel state names for it, never by the face lit as it announces: it
     // maps held (never clear, never under another face's key) until the vessel state names its owner.
     // A VEIL FLOOR'S WIKI SLOT (`floor`) files the same way: the vessel owns it, so it waits held until the vessel state
@@ -1422,7 +1422,6 @@ async function prepareNodeBootOn(
     mapMoved();
     sealNowMapped(documentId);
   };
-  const followHostWorking = hostWorkingFollower({ follow: (url) => daemonHolder.vm.followHostWorkingLayer(url) });
   // THE SECRET HOME (placement over patterns): the vessel's own secret document rests sealed under the held key its custody
   // keeps. Enrollment or an open (`secret-home-store`) names it here before the Repo moves a byte of it; it maps with no
   // face and no session, and no page recipe, disk mirror or peer ever reaches it.
@@ -2111,7 +2110,7 @@ async function prepareNodeBootOn(
     if (opts.askedHerm) return "floor-unkeyed";
     // ONE READING WITH THE VESSEL'S STANDING: the floor's key stands wherever this home's custody stands open, as the
     // standing reads there, whatever entries this composition was handed. A founded node composed at its floor over an open
-    // custody keeps its daemon wiki's floor slot, and its host working layer mounts on it.
+    // custody keeps its daemon wiki's floor slot.
     if (floorKeyStandsOn(repo)) return "stands";
     let key: HeldRestKey;
     try { key = floorRestKey(custodyFloorKeyDoor()); }
@@ -2406,7 +2405,7 @@ async function prepareNodeBootOn(
     onRefold:        () => {
       reverdict();
       void gateSweepOwner.refold().catch((err: unknown) => console.warn(`[lar-gate] the gate sweep did not run: ${err instanceof Error ? err.message : String(err)}`));
-      if (seatSettler) void (hostWorkingMounted ?? Promise.reject(new Error("no daemon island stands yet"))).then(() => seatSettler.onFold(), () => undefined);
+      if (seatSettler) void (islandAnswering ?? Promise.reject(new Error("no daemon island stands yet"))).then(() => seatSettler.onFold(), () => undefined);
     },
   });
   // THE SETTLE ON EVERY FOLD (kapae#/keys). A counted raise owes one key roll, and the fold itself sets the answer
@@ -3107,13 +3106,12 @@ async function prepareNodeBootOn(
   let daemonVm!:   DaemonVmCore;           // set in openDaemon
   let standDaemonVm: () => void = () => {};
   const daemonVmStood = new Promise<void>((resolve) => { standDaemonVm = resolve; });   // the receipt capability waits on the island's leg through it
-  // THE COMPOSER MOUNTS THE HOST WORKING LAYER ITSELF (slice 5b, red 3): once the daemon island answers verbs, the composition
-  // mounts the daemon working layer as the composite's default writable, and the vessel's own asks (the seat settle) wait on
-  // that mount, so no ask answers into a document the composite does not read yet. The composition returns only once it
-  // stands; a boot caller mounts nothing. A restart's mount replays through the holder before its facade turns ready.
-  let hostWorkingMounted: Promise<void> | null = null;
-  const mountHostWorking = (): Promise<void> => (hostWorkingMounted ??= bootWait("host-working", "the daemon island's ea (its keyhive, its archive floor and its working layer stand first), then the host working layer's mount",
-    () => daemonVm.workerEa.then(() => daemonVm.mountHostWorkingLayer())));
+  // THE VESSEL'S OWN ASKS WAIT ON THE ISLAND ANSWERING VERBS: the daemon island says `ea` once its keyhive, its archive floor,
+  // its working layer and its verb table stand, and every ask the composition places of its own (the seat settle, the live
+  // settings, a lit face's records) waits on that word. The composition returns only once it stands; no clock ends the wait.
+  let islandAnswering: Promise<void> | null = null;
+  const islandAnswers = (): Promise<void> => (islandAnswering ??= bootWait("island-answers", "the daemon island's ea (its keyhive, its archive floor, its working layer and its verb table stand first)",
+    () => daemonVm.workerEa));
   let eventBus!:  LarEventBusImpl;         // set in makePool
   // R3 — the publication board this vessel materializes ONCE (openDaemon), read by every later
   // per-island plugin-offering resolution (makePool's pool, and the daemon VM's own recipe).
@@ -3221,6 +3219,10 @@ async function prepareNodeBootOn(
   // THE HERM'S LANDING DOORS (herm-landings.ts): the restand proposal, the lei board and the load bill each put through the
   // daemon island's `tiddler-put` with `recipe: "herm"`.
   const hermDoors = hermLandings(hermAsk);
+  // A LIT FACE'S OWN RECORDS (`face-record-door`): its hold list and its home-wiki preference rest in its daemon wiki's
+  // working layer, which the daemon island holds, so each read and put crosses the island's record doors under the face's
+  // own key and waits there on the island answering.
+  const faceRecords = faceRecordDoor(hermAsk, () => islandAnswers());
   // THE LIVE SETTINGS (`live-config`): the carriage radius and the sibling herms each read the config home before any wiki
   // stands (the boot reading), then follow their `$:/config/lares/…` record in the herm wiki: a change of that title wakes
   // one read through the same tiddler-get door, and the wiki's live record rules.
@@ -5524,8 +5526,8 @@ async function prepareNodeBootOn(
       } catch (e) { console.warn(`[library] the tend faulted: ${e instanceof Error ? e.message : String(e)}`); }
     };
     // THE HOUSE ANSWERS, THEN CLEANS: nothing in the start reads what the floors older lives cut leave behind, so they leave once
-    // the daemon's working layer stands. A composition that never gets there cleans nothing; the next one does.
-    void mountHostWorking().then(async () => { await collectFloors(); tendShelves(); }, () => {});
+    // the daemon island answers verbs. A composition that never gets there cleans nothing; the next one does.
+    void islandAnswers().then(async () => { await collectFloors(); tendShelves(); }, () => {});
     // THE LOAD BILL LANDS IN THE HERM through the herm's write door (`hermDoors.loadBill`: the daemon's `tiddler-put`, `recipe: "herm"`;
     // the herm wiki island holds no such verb), once the pools stand armed (progress, never a clock): every fact the boot meter
     // holds, then each new one.
@@ -5662,7 +5664,7 @@ async function prepareNodeBootOn(
         // before this life leaves the replica cache only where git re-derives it (the census's own homes ~ held refs, the shipped
         // genesis, the checkout's genesis history ~ then offerings and the library's heads) and no live record, genesis cid or pin
         // names it; a blob git cannot re-derive stays. The floors' own collect runs first, so every member a held floor reaches stays too.
-        stand: { rested: restedBeforeLife, after: mountHostWorking().then(() => floorCollect), keeps: () => floorReach, rederives: (() => {
+        stand: { rested: restedBeforeLife, after: islandAnswers().then(() => floorCollect), keeps: () => floorReach, rederives: (() => {
           const census = heldRederives(heldHomes), offered = offeredBlobReader(larRealmsHome()), library = libraryBlobReader(larRealmsHome());
           return (cid: string): boolean => census(cid) || offered(cid) !== null || library(cid) !== null;
         })() } });
@@ -5730,8 +5732,8 @@ async function prepareNodeBootOn(
     let holdWrites: Promise<void> = Promise.resolve();
     const writeHoldList = (change: (slugs: readonly string[]) => readonly string[]): Promise<void> => {
       const run = holdWrites.then(async () => {
-        const slugs = change(readHoldList(await daemonVm.composite.get(HOLD_LIST_TITLE)));
-        await daemonVm.composite.put({ tiddler: { title: HOLD_LIST_TITLE, text: holdListFilter(slugs) } }, { kind: "lares-verb", requestId: `hold-${crypto.randomUUID()}` });
+        const slugs = change(readHoldList(await faceRecords.read(HOLD_LIST_TITLE)));
+        await faceRecords.write(HOLD_LIST_TITLE, holdListFilter(slugs));
       });
       holdWrites = run.catch(() => {});
       return run;
@@ -5838,13 +5840,13 @@ async function prepareNodeBootOn(
 
     // A raise this vessel counted before it last stopped still owes its roll: once the island answers verbs, the
     // settler reads the fold that landed at boot.
-    const mounted = mountHostWorking();
-    if (seatSettler) void mounted.then(() => seatSettler.onFold(), () => undefined);
+    const answering = islandAnswers();
+    if (seatSettler) void answering.then(() => seatSettler.onFold(), () => undefined);
     // THE LIVE SETTINGS FOLLOW THE WIKI FROM HERE: once the island answers verbs each reads its record once, and every later
     // change of its title in the composition wakes one more read. The change only wakes; the door's bagstack answers.
     const offLiveSettings = assembly.composite.subscribe((change) => { if (change.title === CARRIAGE_RADIUS_TITLE || change.title === SIBLING_HERMS_TITLE) wakeLiveSettings(change.title); });
     stood.push({ what: "the live settings' wiki subscription", down: () => { offLiveSettings(); } });
-    void mounted.then(() => wakeLiveSettings(), () => undefined);
+    void answering.then(() => wakeLiveSettings(), () => undefined);
   };
 
   const subscribeWorkerEventsToDaemon = (): void => {
@@ -6378,21 +6380,21 @@ async function prepareNodeBootOn(
     // A FACE'S HOME WIKI IS ITS OWN PREFERENCE, READ AT LIGHT (research/pin-mu#S2): the record sits in the lit face's own daemon
     // wiki's working layer, so only a face that stands lit reads it, and no boot pin names a wiki for the vessel.
     // A preference whose wiki refuses activation leaves the boot's wiki standing and says why. The record rests in the
-    // daemon wiki's working layer, which the host mounts once the island answers (`mountHostWorking`): the read waits on
-    // that mount, or it reads the composite before the layer stands and finds no preference. The same light read seats the
-    // face's hold list: each wiki it names takes a hold where the cap grants one, and a refusal names its cause.
+    // daemon wiki's working layer, which the daemon island holds: the read crosses the island's record door
+    // (`faceRecords`), waits there on the island answering, and refuses by name where the island cannot read it, so a
+    // failed read never stands for a face with no preference. The same light read seats the face's hold list: each wiki
+    // it names takes a hold where the cap grants one, and a refusal names its cause.
     if (wornDeviceGroup !== null) homeWikiRead = (async () => {
-      await mountHostWorking();
       const holder = `face-${wornDeviceGroup}`;
       // A fault in the hold list costs the face its holds, never its home: the home read runs either way.
       try {
         await holdBudgetCell.refresh();   // the herm's budget stands before the hold list seats against it
-        for (const slug of readHoldList(await daemonVm.composite.get(HOLD_LIST_TITLE))) {
+        for (const slug of readHoldList(await faceRecords.read(HOLD_LIST_TITLE))) {
           const held = await wikiActivation.hold(slug, holder);
           if (!held.ok) console.warn(`[hold-list] the face's hold of ${slug} refused: ${held.cause}: ${held.detail}`);
         }
       } catch (e: unknown) { console.warn(`[hold-list] the face's hold list did not seat: ${e instanceof Error ? e.message : String(e)}`); }
-      const home = readHomeWikiSlug(await daemonVm.composite.get(HOME_WIKI_TITLE));
+      const home = readHomeWikiSlug(await faceRecords.read(HOME_WIKI_TITLE));
       if (home === null || home === slotActiveWikiId) return;
       const activation = await wikiActivation.ensureActive(home);
       if (!activation.ok) { console.warn(`[home-wiki] the lit face's home preference names ${home}, which did not open (${activation.cause}: ${activation.detail}); ${slotActiveWikiId} stays active`); return; }
@@ -6590,7 +6592,7 @@ async function prepareNodeBootOn(
     onMountClosed: (listener) => { mountClosedListeners.add(listener); return () => { mountClosedListeners.delete(listener); }; },
     siblingFaceOf: (presenter) => { const key = bareFaceKey(presenter); return siblingOfFace(key) !== null ? key : undefined; },
     daemonVm:         () => daemonVm,
-    hostWorkingMounted: () => mountHostWorking(),
+    islandAnswers: () => islandAnswers(),
     restartDaemonIsland: (reason) => daemonHolder.restart(reason),
     daemonIslandState: async () => ({ restarts: daemonHolder.restarts, leg: await daemonVm.syncLegReady() }),
     eventBus:         () => eventBus,
@@ -6703,8 +6705,8 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     roleCaps.push(() => porch.dispose());
   }
 
-  // NO EARLY READY: the composition returns standing on its working layer (red 3).
-  await p.hostWorkingMounted();
+  // NO EARLY READY: the composition returns once its daemon island answers verbs.
+  await p.islandAnswers();
   sayCapMints(p.repo, (line) => console.log(`[lararium] ${line}`));
   let down: Promise<FacesClosed> | null = null;
   return {
@@ -6842,8 +6844,8 @@ async function composeNodeHermOn(
     nexusPubkey: p.nexusPubkey, casDir: p.cidDir, serveCas: false,
     onLog: (line) => console.log(`[herm] ${line}`),
   });
-  // NO EARLY READY: the herm reports live only once its working layer stands (red 3); the porch stands down if it refuses.
-  try { await p.hostWorkingMounted(); } catch (e) { porch.dispose(); await herm.vessel.dispose(); throw e; }
+  // NO EARLY READY: the herm reports live only once its daemon island answers verbs; the porch stands down if it refuses.
+  try { await p.islandAnswers(); } catch (e) { porch.dispose(); await herm.vessel.dispose(); throw e; }
   sayCapMints(p.repo, (line) => console.log(`[herm] ${line}`));
   p.emit("vessel-ready");
   p.emit("live");

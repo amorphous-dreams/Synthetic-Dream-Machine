@@ -4,12 +4,12 @@
  * Measured on the held-out mesh (every scenario's node): a staged hearth booted with its custody shut, and its seat carried an
  * opener (the test route a staged root opens under). The composition read the floor's rest key before any record asked for the
  * key (`vessel-locked`), then the control document's stand opened the custody through the opener and read whole. The daemon
- * island took the stale `vessel-locked` grant and held its working layer in memory, while the host, reading an open control
- * document, asked the island for the daemon's working binding, met `floor-unavailable: vessel-locked`, and died
- * (`HostWorkingBindingRefusal`). A locked hearth stands (operator ruling 2026-11-09), and one composition reads one key.
+ * island took the stale `vessel-locked` grant and held its working layer in memory, so an ask for the daemon's working
+ * binding met `floor-unavailable: vessel-locked`. A locked hearth stands (operator ruling 2026-11-09), and one composition
+ * reads one key.
  *
  *   K1 — RED: a founded, face-lit vessel whose seat opens its custody at the first record composes, its daemon island holds the
- *        floor's key as standing, and the host's daemon working layer mounts as the default writable
+ *        floor's key as standing: it names the daemon wiki's working document to a binding ask
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { EventEmitter } from "node:events";
@@ -17,7 +17,7 @@ import { createServer } from "node:http";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { computeRecipeFingerprint } from "@lararium/mesh/wiki-recipe";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { direct } from "./direct-store.js";
 import { TEST_CUSTODY, TEST_SLOT } from "./found-route.js";
@@ -31,7 +31,7 @@ const leaving: Array<() => Promise<void>> = [];
 afterEach(async () => { while (leaving.length) await leaving.pop()!(); });
 
 describe("one composition reads one floor key", () => {
-  test("K1 — RED: a vessel whose custody opens at its first record stands, its island holds the floor key, and the host's daemon working layer mounts", async () => {
+  test("K1 — RED: a vessel whose custody opens at its first record stands, its island holds the floor key, and the island names the daemon wiki's working document", async () => {
     const root = mkdtempSync(join(tmpdir(), "floor-one-reading-"));
     const genesisDir = join(root, "genesis");
     const storageDir = join(root, "hearth", "vessel");
@@ -52,6 +52,8 @@ describe("one composition reads one floor key", () => {
       wss: new EventEmitter() as never, httpServer, dispatcher: undefined as never }));
     await withLarRoot(root, () => herm!.daemon.workerEa);
     expect(herm.floorKey, "the composition reads the key its control document read under").toBe("stands");
-    expect(herm.daemon.composite.defaultWritableBagId(), "the host's daemon working layer mounts as the default writable").toBe(wikiSlotUri("daemon", "working"));
+    const recipeTrace = { wikiDocId: herm.daemon.daemonHandle.url, libraryBagDocIds: [] as readonly string[] };
+    const binding = await withLarRoot(root, async () => herm!.daemon.resolveBinding(await computeRecipeFingerprint(recipeTrace), recipeTrace, "daemon"));
+    expect(binding.workingUrl, "the island's floor key stands: it names the daemon wiki's working document").toMatch(/^automerge:/);
   }, 240_000);
 });
