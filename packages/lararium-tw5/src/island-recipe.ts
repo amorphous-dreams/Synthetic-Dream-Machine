@@ -42,7 +42,7 @@ import { bagUri, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { watchEditsUnderCanon } from "@lararium/mesh/canon-under-edit";
 import { workingLayerOfCanon } from "@lararium/mesh/override-base";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
-import { type LarDoc } from "@lararium/mesh/base-doc";
+import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarTiddlerChange, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { IslandAdaptor, enterWhole, type ShoreCustody, type ShoreReceipt, type TitlesRested, type FileReader, type WholeAct } from "./island-adaptor.js";
@@ -291,6 +291,22 @@ export function layerPointersOf(slug: string, laid: Pick<LaidComposition, "compo
   return {
     "lar:///ha.ka.ba/lararium/config/current-wiki-bag":  saveLayerOf(composite, laid.writeLayer),
     "lar:///ha.ka.ba/lararium/config/current-wiki-herm": isHermWiki(slug) && composite.defaultWritableBagId() === working ? working : "",
+  };
+}
+
+/**
+ * EVERY LATER LAYER TAKES THE START'S OWN PROCEDURE (lar:///ha.ka.ba/memory/rulings/a-wiki-starts-in-one-procedure): `laid.stand`
+ * walks the recipe again and lays what stands unlaid, so nothing a layer carries hangs on when it came. The pointers then name
+ * the layer that takes the saves now. `handles` names each laid document for the island's readers.
+ */
+export function standLayersOf(laid: LaidComposition, handles: Map<string, DocHandle<LarDoc>>) {
+  return async (arrived: readonly RecipeReadyBinding[], over?: WikiRecipe): Promise<void> => {
+    const { composite, tempStore } = laid;
+    for (const bound of arrived) if ("handle" in bound && !composite.hasBag(bound.slot)) handles.set(bound.slot, bound.handle);
+    for (const store of await laid.stand(arrived, over)) (store as LarTiddlerStore & { markSyncComplete?: () => void }).markSyncComplete?.();
+    for (const [title, text] of Object.entries(layerPointersOf(laid.recipe.wikiSlug, laid))) {
+      if ((tiddlerText(await tempStore?.get(title) ?? null) ?? "") !== text) await tempStore?.put({ tiddler: { title, text } }, { kind: "canon-hydrate", receipt: "layers-stand" });
+    }
   };
 }
 

@@ -68,17 +68,15 @@ import { GENESIS_FLOOR_TIDDLER, resolveFloor, floorBagsFor, floorCanonReader } f
 import { followFloorMount, type FloorMountSwap } from "@lararium/mesh/floor-pin";
 import { floorHold, type FloorBag, type FloorHold } from "@lararium/mesh/floor-bag";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
-import { tiddlerText } from "@lararium/mesh/base-doc";
 import { islandSecretHome } from "@lararium/mesh/secret-home";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
 import { type Repo, type DocHandle, type AutomergeUrl } from "@lararium/mesh/automerge";
 import { SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
-import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { IslandKernel } from "./island-kernel.js";
 import { waitForSlotDocument } from "./slot-wait.js";
-import { layIslandComposition, layerPointersOf, mountIslandShore, seedDrained, type RecipeReadyBinding } from "./island-recipe.js";
+import { layIslandComposition, standLayersOf, mountIslandShore, seedDrained, type RecipeReadyBinding } from "./island-recipe.js";
 import { readIslandSeed } from "./island-seed.js";
 import { floorWithManual } from "./tw5-docs-library.js";
 import { openIslandStory } from "./island-story.js";
@@ -607,18 +605,7 @@ export function runSovereignKernel(
       // Each slot's store writes a worn face's change through the island Repo's seated actor door.
       ...(wearOf(_repo).wear ? { wear: wearOf(_repo).wear! } : {}),
     });
-    // EVERY LATER LAYER TAKES THE SAME PROCEDURE (lar:///ha.ka.ba/memory/rulings/a-wiki-starts-in-one-procedure): `laid.stand` walks
-    // the recipe again and lays what stands unlaid, so nothing a layer carries hangs on when it came. The pointers then name the
-    // layer that takes the saves now.
-    const standLayers: NonNullable<IslandContext["standLayers"]> = async (arrived, over) => {
-      const { composite, tempStore } = laid;
-      for (const bound of arrived) if ("handle" in bound && !composite.hasBag(bound.slot)) _handles.set(bound.slot, bound.handle);
-      for (const store of await laid.stand(arrived, over)) (store as LarTiddlerStore & { markSyncComplete?: () => void }).markSyncComplete?.();
-      for (const [title, text] of Object.entries(layerPointersOf(slug, laid))) {
-        const named = tiddlerText(await tempStore?.get(title) ?? null);
-        if (named !== null && named !== text) await tempStore!.put({ tiddler: { title, text } }, { kind: "canon-hydrate", receipt: "layers-stand" });
-      }
-    };
+    const standLayers = standLayersOf(laid, _handles);
     /** The grants widened, or the keys opened: run the start's procedure again over what now answers. */
     const standAgain: NonNullable<IslandContext["standAgain"]> = async (widened = {}) => {
       grants = { ...grants, ...widened };
