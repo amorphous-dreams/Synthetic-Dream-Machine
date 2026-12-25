@@ -10,7 +10,7 @@
  *
  * Canon: lar:///ha.ka.ba/lares/docs/pono/residency-follows-the-contract#/faces-sit-flat
  */
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { createServer, type Server } from "node:http";
@@ -60,19 +60,31 @@ class Peer {
   readonly #got = new Set<string>();
   /** How many of this peer's sessions the vessel ended. */
   ended = 0;
+  #met = false;
   constructor(url: string, pin: GateBundlePin, face: CrossingFace) {
     const pins = hearthPinIndex();
     pins.put("hearth", pin);
     this.#client = new LarWSClientAdapter({ url, pins, hearth: "hearth", nexus: pin.nexus, audience: DAEMON_BAG_ID,
       presentation: { certificate: face.certificate, signer: face.signer, arm: face.arm, history: face.history } });
+    this.#client.on("peer-candidate", () => { this.#met = true; });
     this.#client.on("peer-disconnected", () => { this.ended += 1; });
     this.#repo = new Repo({ network: [this.#client] });
   }
   /** Ask once for `url`; true where its bytes arrived, false where the gate answered it holds none. */
-  async reads(url: string): Promise<boolean> {
-    try { const h = await this.#repo.find<LarDoc>(url as AutomergeUrl); if (h.isReady() && h.doc()) this.#got.add(url); } catch { /* unavailable */ }
+  async reads(url: string, signal?: AbortSignal): Promise<boolean> {
+    try { const h = await this.#repo.find<LarDoc>(url as AutomergeUrl, signal ? { signal } : {}); if (h.isReady() && h.doc()) this.#got.add(url); } catch { /* unavailable */ }
     return this.#got.has(url);
   }
+  /** Ask for all of `urls` at once: the first whose bytes arrive, or null once each was answered none. No silent ask hides another's bytes. */
+  async firstOf(urls: readonly string[], until?: AbortSignal): Promise<string | null> {
+    const done = new AbortController();
+    until?.addEventListener("abort", () => done.abort());
+    try { return await Promise.any(urls.map(async (url) => { if (await this.reads(url, done.signal)) return url; throw new Error("answered none"); })); }
+    catch { return null; }
+    finally { done.abort(); }
+  }
+  /** Whether the gate opened a session to this peer: a line that never opened refuses nothing. */
+  get met(): boolean { return this.#met; }
   /** Ask over and over until its bytes arrive. */
   async readsAtLast(url: string): Promise<void> { while (!await this.reads(url)) await new Promise((r) => setTimeout(r, 100)); }
   async leave(): Promise<void> { this.#client.disconnect(); await this.#repo.shutdown(); }
@@ -94,12 +106,20 @@ describe("a wear turns the hat over a standing vessel", () => {
     await (await catalog.homeStoreOf!(bag))!.put({ tiddler: { title: faceGrantTitle(group, joineeAgentIdHex), text: JSON.stringify(rec), kind: "face-join-grant" }, meta: { authority: "test-mint" } }, { kind: "lares-verb", requestId: `grant-${from}` });
     return (await catalog.urlOf(bag))!;
   };
-  /** Ask `peer` for each of `docs` over and over until `rest` runs; `rest` answers what arrived. */
-  const asking = (peer: Peer, docs: readonly string[]): { rest(): Promise<string[]> } => {
-    const served = new Set<string>();
-    let on = true;
-    const loop = (async () => { while (on) { for (const doc of docs) if (await peer.reads(doc)) served.add(doc); await new Promise((r) => setTimeout(r, 50)); } })();
-    return { rest: async () => { on = false; await loop; return [...served]; } };
+  /** Open a fresh session as `face` on every beat until `rest`, and ask each for all of `docs`. No session waits on another, so one
+   *  ask left hanging hides no other's bytes. `met` counts the sessions the gate opened; `beside` runs `work` and fails at the first
+   *  document that arrives, whatever `work` still waits on. */
+  const asking = (face: CrossingFace, docs: readonly string[]): { met(): number; beside(work: () => Promise<void>): Promise<void>; rest(): Promise<string[]> } => {
+    const served = new Set<string>(), rounds: Promise<void>[] = [], done = new AbortController();
+    let met = 0, leaks!: (why: Error) => void;
+    const leaked = new Promise<never>((_, reject) => { leaks = reject; });
+    leaked.catch(() => {});
+    const round = async (): Promise<void> => {
+      const peer = new Peer(url, pin, face);
+      try { const doc = await peer.firstOf(docs, done.signal); if (doc !== null) { served.add(doc); leaks(new Error(`the gate served ${doc} to a peer its face never granted`)); } } finally { if (peer.met) met += 1; await peer.leave(); }
+    };
+    const beats = (async () => { while (!done.signal.aborted && served.size === 0) { rounds.push(round()); await new Promise((r) => setTimeout(r, 250)); } })();
+    return { met: () => met, beside: (work) => Promise.race([work(), leaked]), rest: async () => { done.abort(); await beats; await Promise.all(rounds); return [...served]; } };
   };
   const wear = (face: number) => { setMountedFace(face); return vessel.wearMounted(); };
   /** One call over the vessel's own socket, as the command line sends it. */
@@ -113,6 +133,11 @@ describe("a wear turns the hat over a standing vessel", () => {
     sock.on("error", reject);
   });
   const reads = async (): Promise<string> => JSON.stringify(await call({ title: PAGE }));
+  /** The worn face's page says `words`: written where it says otherwise. */
+  const stands = async (words: string): Promise<void> => {
+    if (!(await reads()).includes(words)) await call({ title: PAGE, text: words }, "put");
+    expect(await reads()).toContain(words);
+  };
 
   beforeAll(async () => {
     mkdirSync(STORAGE, { recursive: true });
@@ -164,6 +189,9 @@ describe("a wear turns the hat over a standing vessel", () => {
     }
   });
 
+  // Each test opens on the first face, whatever the one before it left worn.
+  beforeEach(async () => { if (vessel.mountOrdinal() !== 0) expect(await wear(0)).toEqual({ turned: true }); });
+
   test("W1: the vessel turns in place, and each face reads its own page under one title", async () => {
     const { repo, pool, daemon } = vessel;
     expect(JSON.stringify(await call({ title: PAGE, text: "written by one" }, "put"))).toContain('"decision":"put"');
@@ -182,25 +210,28 @@ describe("a wear turns the hat over a standing vessel", () => {
     const face = await holderFace();
     const standing = new Peer(url, pin, face);
     await standing.readsAtLast(planeOf0);
-    for (const doc of second) expect(await standing.reads(doc), "before the wear").toBe(false);
-    const endedBefore = standing.ended, during = asking(standing, second);
-    let granted: Peer | null = null;
+    expect(await standing.firstOf(second), "before the wear").toBeNull();
+    const endedBefore = standing.ended, during = asking(face, second);
+    const granted: Peer[] = [];
     try {
+      await during.beside(async () => {
       expect(await wear(1)).toEqual({ turned: true });
       expect(standing.ended, "the session the peer held under the first face ended with that face's reach").toBeGreaterThan(endedBefore);
       // CONTROL: the second face's plane crosses this same gate, to the peer it granted.
       const other = await strangerFace(nexus, "holds a grant of the second face"), planeOf1 = await grants(1, other);
       expect(second).toContain(planeOf1);
-      granted = new Peer(url, pin, other);
-      await granted.readsAtLast(planeOf1);
+      granted.push(new Peer(url, pin, other));
+      await granted[0]!.readsAtLast(planeOf1);
       const fresh = new Peer(url, pin, face);
       // The first face's grant opens nothing under the second face's proof either.
-      try { for (const doc of [planeOf0, ...second]) expect(await fresh.reads(doc), "a new session after the wear").toBe(false); }
+      try { expect(await fresh.firstOf([...second, planeOf0]), "a new session after the wear").toBeNull(); expect(fresh.met, "the gate opened that session").toBe(true); }
       finally { await fresh.leave(); }
+      });
     } finally {
       const served = await during.rest();
       await standing.leave();
-      await granted?.leave();
+      for (const peer of granted) await peer.leave();
+      expect(during.met(), "sessions opened while it asked").toBeGreaterThan(1);
       expect(served, "during the wear and after it").toEqual([]);
     }
     expect(await wear(0)).toEqual({ turned: true });
@@ -222,6 +253,7 @@ describe("a wear turns the hat over a standing vessel", () => {
   });
 
   test("W4 RED: a dress that fails midway leaves the herm alone, and the next wears stand", async () => {
+    await stands("written by one");
     const path = await withLarRoot(ROOT, async () => larBootstrapPath()), whole = readFileSync(path, "utf8");
     const bagsOf = (face: number) => personaScopedBagIds(groups[face]!);
     type Book = { entries: Record<string, { text: string }> };
@@ -232,9 +264,9 @@ describe("a wear turns the hat over a standing vessel", () => {
     const face = await holderFace();
     const standing = new Peer(url, pin, face);
     await standing.readsAtLast(planeOf0);
-    const during = asking(standing, documentsOf(1));
+    const during = asking(face, documentsOf(1));
     try {
-      for (const [what, harm, why] of breaks) {
+      await during.beside(async () => { for (const [what, harm, why] of breaks) {
         const book = JSON.parse(whole) as Book;
         harm(book);
         writeFileSync(path, JSON.stringify(book));
@@ -242,8 +274,10 @@ describe("a wear turns the hat over a standing vessel", () => {
         expect(vessel.mountOrdinal(), `${what}: no face stands worn`).toBeNull();
         expect(await reads(), what).not.toMatch(/written by (one|two)/);
         const peer = new Peer(url, pin, face);
-        try { for (const doc of [planeOf0, ...documentsOf(1)]) expect(await peer.reads(doc), what).toBe(false); } finally { await peer.leave(); }
-      }
+        try { expect(await peer.firstOf([...documentsOf(1), planeOf0]), what).toBeNull(); expect(peer.met, `${what}: with no face worn, the gate opens no session`).toBe(false); }
+        finally { await peer.leave(); }
+        expect(standing.ended, `${what}: the session held under the first face ended`).toBeGreaterThan(0);
+      } });
     } finally {
       writeFileSync(path, whole);
       const served = await during.rest();
@@ -253,7 +287,7 @@ describe("a wear turns the hat over a standing vessel", () => {
     expect(await wear(0)).toEqual({ turned: true });
     expect(await reads()).toContain("written by one");
     expect(await wear(1)).toEqual({ turned: true });
-    expect(await reads()).toContain("written by two");
+    await stands("written by two");
     expect(await wear(0)).toEqual({ turned: true });
   });
 });
