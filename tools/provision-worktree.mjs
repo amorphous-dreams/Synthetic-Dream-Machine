@@ -34,8 +34,11 @@ export function assertDestination(source, destination) {
   return resolve(destination);
 }
 
-/** The last lines of a failure's text: the red error sits at the tail, and a whole build log would drown the refusal. */
-function tailOf(text, lines = 12) { return String(text).trim().split('\n').slice(-lines).join('\n'); }
+/** The lines where a compiler or a bundler names what broke (`src/a.ts(25,41): error TS2352: …`), once each, the first few. */
+export const causeLines = (text, most = 4) => [...new Set(String(text).split('\n').map((line) => line.trim()).filter((line) => /\berror TS\d+|^(?:✘ )?\[ERROR\]|^(?:Syntax|Type|Reference)Error: /.test(line)))].slice(0, most);
+
+/** A failure's own words, short enough to ride a refusal: the lines that name its cause, else its tail. */
+function tailOf(text, lines = 12) { const named = causeLines(text); return named.length > 0 ? named.join('\n') : String(text).trim().split('\n').slice(-lines).join('\n'); }
 
 /** Both streams speak in a failure, stdout last: tsc and pnpm name their red there. */
 export function defaultRun(command, args, cwd) {

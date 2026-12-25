@@ -23,6 +23,8 @@ import { documentIdOfUrl } from "./document-id.js";
 export interface WikiIslandMount {
   readonly slug: string;
   readonly bags: readonly string[];
+  /** A HAT'S ISLAND names the documents that hat owns: every hat holds a wiki of this name, so a layer's name alone tells no two apart. */
+  readonly own?: ReadonlySet<string>;
 }
 
 /** The wiki and slot kind a bag id names (`wikis/<slug>/<kind>`), or null for any other bag. */
@@ -37,11 +39,36 @@ export function wikiSlotOf(bagId: string): { readonly slug: string; readonly kin
 }
 
 /** Does the vessel withhold a document it files under `bagId` (null: under no bag) from the wiki island serving `mount`? */
-export function wikiIslandWithholds(mount: WikiIslandMount, bagId: string | null): boolean {
-  if (bagId === null || mount.bags.includes(bagId)) return false;
+export function wikiIslandWithholds(mount: WikiIslandMount, bagId: string | null, documentId: string): boolean {
+  if (bagId === null) return false;
   const slot = wikiSlotOf(bagId);
+  if (slot !== null && slot.slug === mount.slug && mount.own !== undefined) return !mount.own.has(documentId);
+  if (mount.bags.includes(bagId)) return false;
   if (slot !== null) return slot.slug !== mount.slug;
   return bagId === DAEMON_BAG_ID || isFaceScopedBag(bagId);
+}
+
+/**
+ * ONE REACH FOR EVERY VESSEL: what a wiki island may receive, read ahead of the vessel's other lanes. Each vessel's share verdict
+ * asks it, over the mounts its own Repo marked and the names its own books hold.
+ *
+ * `true`: the document belongs to the hat this island serves. A hat's daemon layers stay on their device, so the vessel's
+ * device-only lane refuses them to every wiki island; this answer lets each reach the one island that mounts it, and only where
+ * the house proved that peer its own. `false`: the mount does not name it. `undefined`: the vessel's other lanes decide.
+ */
+export function wikiIslandReach(input: {
+  readonly mountOf: (peerId: string) => WikiIslandMount | null;
+  readonly bagOf: (documentId: string) => string | null;
+  /** The house proved this peer one of its own in-process islands. */
+  readonly proven: (peerId: string) => boolean;
+}): (peerId: string, documentId: string | undefined) => boolean | undefined {
+  return (peerId, documentId) => {
+    if (documentId === undefined) return undefined;
+    const mount = input.mountOf(peerId);
+    if (mount === null) return undefined;
+    if (mount.own?.has(documentId)) return input.proven(peerId);
+    return wikiIslandWithholds(mount, input.bagOf(documentId), documentId) ? false : undefined;
+  };
 }
 
 /**

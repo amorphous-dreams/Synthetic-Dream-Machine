@@ -17,6 +17,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
+import { DAEMON_WIKI_SLUG, daemonFaceCanonBag, wikiSlotUri, type HatLayers } from "@lararium/mesh/wiki-recipe";
 import { daemonCanonTitle, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { tiddlerText } from "@lararium/mesh/base-doc";
@@ -99,6 +100,30 @@ export function makeLitFaceDocs(deps: Pick<LitFaceTargetDeps, "worn" | "siblings
     return id ? { url: `automerge:${id}`, owner: await ownerOf(bag, id) } : null;
   };
   return Object.assign(docs, { ownerOf });
+}
+
+/**
+ * WHAT AN UNWORN HAT'S ISLAND MOUNTS: the hat's own daemon layers, its canon, the folders its light named and its hearth's name.
+ * Each document answers only where the vessel state names this hat its owner. A layer its wear never made answers null, and nothing mints.
+ */
+export async function hatLayersOf(deps: {
+  readonly face: LitFace;
+  readonly docs: LitFaceDocs;
+  readonly diskMirrors?: HatLayers["diskMirrors"];
+  readonly hearth: string | null;
+}): Promise<{ personalUrl: string | null; draftUrl: string | null; workingUrl: string | null; hat: HatLayers }> {
+  const { face } = deps;
+  const own = async (bag: string): Promise<string | null> => {
+    const doc = await deps.docs(face.handleIndex, bag);
+    return doc !== null && doc.owner === face.handleIndex ? doc.url : null;
+  };
+  const slot = (kind: "personal" | "draft" | "working") => own(wikiSlotUri(DAEMON_WIKI_SLUG, kind));
+  const canonBag = face.relation !== null ? daemonFaceCanonBag(face.relation) : null;
+  const canonUrl = canonBag !== null ? await own(canonBag) : null;
+  return {
+    personalUrl: await slot("personal"), draftUrl: await slot("draft"), workingUrl: await slot("working"),
+    hat: { hearth: deps.hearth, ...(deps.diskMirrors ? { diskMirrors: deps.diskMirrors } : {}), ...(canonBag !== null ? { canonBag } : {}), ...(canonUrl !== null ? { canonUrl } : {}) },
+  };
 }
 
 export function makeLitFaceTarget(deps: LitFaceTargetDeps): FaceTargetResolver {

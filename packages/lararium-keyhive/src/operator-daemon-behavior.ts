@@ -36,7 +36,7 @@ import {
   makeIntentViewReactor, runLocalVerb, INTENT_VIEW_CAP, vesselStateOf, MemoryTiddlerStore,
   makeShareSetReactor, makeShareListReactor, readShareEntries,
   registerCanonOfferVerbs, CANON_OFFER_VERBS, makeCanonLayerReactor,
-  faceEngines, type FaceEngines, composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
+  composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, recipeSlugsOf, wikiGrantOf, type PortShown, type WikiGround, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   bindShoreCustody, wikiWearsFace, startKairosBridge,
@@ -53,7 +53,7 @@ import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX }
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, daemonFaceCanonBag, hatOfWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
@@ -83,7 +83,6 @@ import type { LeaveAnswer, LeaveInput, CompactSlotPort, SlotBindings, ComposedIs
 import type { IslandMsg_Manifest, JoinedFaceAuth, WikiGrant } from "@lararium/mesh/island-protocol";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { intentDoorStandings } from "./board-dyad-reader.js";
-import { litFaceProjections, type LitFaceProjectionMount, type LitFaceProjections } from "./lit-face-projections.js";
 import type { DocHandle, AutomergeUrl } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { CapabilityVerifier } from "@lararium/mesh/capability";
@@ -167,10 +166,6 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  admission acts its carriage board carries. This island adds the sentinel read and the group, and hands every
    *  write door the composed source. Absent → every door reads a stranger and refuses a house canon bag (fail closed). */
   kahuCabal?: (ctx: IslandContext) => import("@lararium/mesh/kahu-canon-reach").KahuCabalBoardReader;
-  /** `projectLitFace` — EVERY LIT FACE PROJECTS ITS OWN WRITES: the shore's mount of one projector over a lit sibling's own engine,
-   *  under the grants the vessel named for that face (`JoinedFaceAuth.diskMirrors`). keyhive stays fs-blind: the node entry
-   *  mounts it (`mountLitFaceProjection`). Absent (a browser vessel) → a sibling projects nothing. */
-  projectLitFace?: (ctx: IslandContext) => LitFaceProjectionMount;
   /** `faceRealms` — THE FACES' REALMS (a-realm-always-holds-its-own-wiki; lit-faces): the call verb's address fold asks it at each call,
    *  handed the face whose session placed the call (`caller`, null where this island cannot tell which face calls) and the other
    *  lit faces. It answers the caller's own pet name bound to its daemon wiki (`own`), the caller's ordinal (`self`), each other lit
@@ -254,8 +249,8 @@ import { floorRegistryOf, FloorUnavailable, type FloorRegistry } from "@lararium
 import { makeSlotDocResolver, type SlotDocResolver } from "./slot-doc-resolver.js";
 import { lateWords, type LiftRepo } from "./anon-lift.js";
 import { slotAnnouncer } from "./slot-announcer.js";
-import { makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "./lit-face-target.js";
-import { bootForRecipe, composeCrossFaceViewSource, composeSiblingEngineSource, crossFacePrivateDocs } from "./face-engine-source.js";
+import { hatLayersOf, makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "./lit-face-target.js";
+import { bootForRecipe, composeCrossFaceViewSource, crossFacePrivateDocs } from "./face-engine-source.js";
 import { type FaceJoinSummons } from "./face-join.js";
 import { answerFleetSeatDuties, type FleetSeatFacts } from "./fleet-seat-duties.js";
 import { announceSeatRoll } from "./seat-duty-executor.js";
@@ -356,15 +351,12 @@ const lightAFace = (verb: string): VerbReactor => async () => {
   );
 };
 
-export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: DaemonExtra = {}): DaemonBehaviorOptions & { readonly stoodAwake?: () => void } {
-  /** The daemon stands awake: its behaviour step ended, so its doors answer. A lit face's disk projection boots its engine after this. */
-  let stoodAwake!: () => void;
-  const awake = new Promise<void>((resolve) => { stoodAwake = resolve; });
+export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: DaemonExtra = {}): DaemonBehaviorOptions {
   const secretEvents = (ctx: IslandContext, face: string): DaemonEventStore => {
     return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), ...(ctx.secretRest ? { secretRest: ctx.secretRest } : {}), face });
   };
   const {
-    routesVeilArchive, shore, events, journalAppend, projectLitFace, faceRealms, realmLabels,
+    routesVeilArchive, shore, events, journalAppend, faceRealms, realmLabels,
     bagTier, askReceipt, recipePlugins, restsAtVessel, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
@@ -658,7 +650,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   /** The face-join effect the intent door runs for a pinned `face-join` intent; the daemon-doc summons route carries no such verb. */
   let faceJoinEffect: ((args: Record<string, unknown>, at: { readonly intentId: string; readonly pinnedAtom: string }) => Promise<Record<string, unknown>>) | null = null;
   /** The grant for one ask in one wiki, over the door's own recipe and address reads. */
-  let grantOf: ((slug: string, ask: WikiGrantAsk) => Promise<WikiGrant>) | null = null;
+  let grantOf: ((slug: string, ask: WikiGrantAsk, hat?: number) => Promise<WikiGrant>) | null = null;
   let shownTo: (() => Promise<PortShown>) | null = null;
   let intentRegistry: VerbTable | null = null;
   let intentVerifier: CapabilityVerifier | null = null;
@@ -948,37 +940,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const asLit = (f: { readonly handleIndex?: number; readonly personaGroupId?: string; readonly faceRelation?: string }): LitFace | null =>
     typeof f.handleIndex === "number" && f.personaGroupId ? { handleIndex: f.handleIndex, group: f.personaGroupId, relation: f.faceRelation ?? null } : null;
   const litSiblingFaces = (): LitFace[] => [...litSiblings.values()].map(asLit).filter((f): f is LitFace => f !== null);
-  /**
-   * EACH HAT REACHED BY NAME: each lit sibling's OWN engine (`face-engine`), composed on its first tiddler-door ask over its own
-   * daemon documents (`face-engine-source`), and closed when the face drops.
-   */
-  let siblingEngines: FaceEngines | null = null;
-  const siblingEnginesOf = (ctx: IslandContext): FaceEngines => (siblingEngines ??= faceEngines(async (handleIndex) => {
-    const face = litSiblingFaces().find((f) => f.handleIndex === handleIndex) ?? null;
-    if (face === null) return null;
-    const wear = wearOf(ctx.repo).wear;
-    const atom = [...litSiblings.values()].find((f) => f.handleIndex === handleIndex)?.atom;
-    return composeSiblingEngineSource({
-      face, recipe: ctx.recipe, bootSet: ctx.bootSet, resolveByCid: ctx.resolveByCid,
-      docs: makeLitFaceDocs({ worn: () => asLit(daemonAuth), siblings: litSiblingFaces, state: () => ctx.vesselState ?? null }),
-      shared: (slot) => ctx.handles.get(slot) ?? null,
-      open: async (url, bag) => await findOrThrow(ctx.repo, url, `${bag} (h${handleIndex}'s own layer)`) as never,
-      ...(wear ? { wear } : {}),
-      ...(atom ? { hearth: hearthName(atom.key) } : {}),
-    });
-  }, {
-    // THE REBUILD REACHES THE PROJECTION: a face's projector lets go of the engine it stood on before that engine closes, and mounts on the rebuilt one.
-    rebuilding: (handleIndex) => litProjections?.rebuilding(handleIndex) ?? Promise.resolve(),
-    rebuilt: (handleIndex) => { void litProjections?.rebuilt(handleIndex); },
-  }));
-  /**
-   * EVERY LIT FACE PROJECTS ITS OWN WRITES: one projection per lit sibling, over its own engine, under the grants the vessel named
-   * for it; mounted at its light (off the light's own path) and stopped at its drop, before its engine closes.
-   */
-  let litProjections: LitFaceProjections | null = null;
-  const litProjectionsOf = (ctx: IslandContext): LitFaceProjections | null => projectLitFace
-    ? (litProjections ??= litFaceProjections({ awake, mount: projectLitFace(ctx), engine: (handleIndex) => siblingEnginesOf(ctx).of(handleIndex), log: (line) => console.log(`[faces] ${line}`) }))
-    : null;
   /**
    * A LIT FACE RECEIVES VISITS: each lit face's CROSS-FACE VIEW (`composeCrossFaceView`), composed on the first visit over that
    * face's daemon canon and working layer and the shared slots (never its personal layer, never a draft), laid read-only, and
@@ -1965,10 +1926,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // answered by this island's own `$tw` on the anchor (`recipe: "default"`, the worn face's daemon wiki). The same
       // options the meme verbs read: the caller's cap decides reach, the Kahu predicate and the write cap gate each write,
       // and a write lands through the live wiki so the cascade routes it to the working layer. No action string rides here.
-      // EACH HAT REACHED BY NAME: each engine verb answers in the engine of the face whose session placed it, the mount's for the
-      // mounted face and a lit sibling's OWN engine (its own daemon documents) for that sibling; every answer names the face.
+      // EACH HAT REACHED BY NAME: each engine verb answers in the daemon wiki of the face whose session placed it, this island's own for the
+      // mounted face and the hat's own island for a lit sibling; every answer names the face.
       // EVERY WIKI ITS ENGINE: the mounted face's `recipe: <slug>` answers in that wiki's own island (`homed`), or in an engine here.
-      const enginePorts: FaceEnginePorts = { ...lanePorts, engine: (face) => siblingEnginesOf(ctx).of(face) };
       // A WHOLE READ takes a pointer's bytes from the corpus CAS by CID alone (tiddler-get), so the engine verbs carry the shore.
       const casOpts = ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {};
       const callerOf = (vctx: { readonly presenter?: string }): number | null => callingFace(vctx)?.handleIndex ?? null;
@@ -1987,25 +1947,34 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         return { faceRealms: (vctx: { readonly presenter?: string }) => read(vctx).own, visits: (vctx: { readonly presenter?: string }) => { const { own: _own, ...visits } = read(vctx); return visits; } };
       })();
       // WHAT ONE ASK MAY DO IN ONE WIKI (`wiki-grant`): what this island's own verifier answers the same asker, bag by bag, and nothing wider.
-      // The wiki's island lays the worn face's layers, so a sibling draws no grant there.
-      grantOf = async (slug, vctx) => {
+      // A named wiki's island lays the worn face's layers, so a sibling draws no grant there. Its OWN daemon wiki stands in its own
+      // island (`hat`), and that hat alone draws the grant that opens it.
+      grantOf = async (slug, vctx, hat) => {
+        if (hat !== undefined) {
+          const relation = [...litSiblings.values()].find((f) => f.handleIndex === hat)?.faceRelation ?? null;
+          return grantOn(groundOfRecipe({ wikiSlug: DAEMON_WIKI_SLUG, ...(relation !== null ? { canonBag: daemonFaceCanonBag(relation) } : {}) }), vctx, hat);
+        }
         const record = await memeOpts.recipeOf?.(slug) ?? null;
         if (record === null) throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${vctx.invocation.action}: no recipe names the wiki "${slug}", so no grant opens it`);
         return grantOn(groundOfRecipe(recipeFromRecord(record, slug)), vctx);
       };
-      const grantOn = async (ground: WikiGround, vctx: WikiGrantAsk): Promise<WikiGrant> => {
+      const grantOn = async (ground: WikiGround, vctx: WikiGrantAsk, hat?: number): Promise<WikiGrant> => {
         const slug = ground.wiki;
         const asks = bareKey(vctx.presenter ?? ""), mounted = daemonAuth.atom ? bareKey(daemonAuth.atom.key) : null;
-        if (litSiblings.has(asks)) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
+        const sibling = litSiblings.get(asks);
+        if (hat !== undefined && sibling?.handleIndex !== hat) throw new VerbRefusal("face-not-open", `face-not-open: ${vctx.invocation.action}: the daemon wiki of face h${hat} opens to that face alone, lit on this island; nothing ran`);
+        // THE HERM STANDS UNDER EVERY HAT: whichever lit face asks reads there which act a word names, by its own keys alone.
+        const readsWord = sibling !== undefined && hat === undefined && isPlaceWiki(slug) && vctx.invocation.action === "wiki-carriers";
+        if (sibling && hat === undefined && !readsWord) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
         const key = `0x${daemonAuth.placeVerifyingKey}`;
-        const worn = mounted !== null && asks === mounted && daemonAuth.personaGroupId;
+        const worn = hat !== undefined ? sibling!.personaGroupId : mounted !== null && asks === mounted && daemonAuth.personaGroupId;
         const own = faceRealmsNow?.faceRealms(vctx), labels = realmLabels?.();
         return wikiGrantOf({
-          ground,
+          ground, ...(hat === undefined ? {} : { hat }),
           // Beneath a worn face the place answers by its own key; with none the asker's own answers stand alone.
           place: { key, cap: worn ? makeCapVerify(intentVerifier ?? undefined, key, vctx.local === true) : vctx.cap },
           ...(worn ? { face: {
-            group: worn, under: ctx.repo ? repoReach(ctx.repo, mounted) : null, locked: !providers.has(mounted), presenter: vctx.presenter!, cap: vctx.cap,
+            group: worn, under: ctx.repo ? repoReach(ctx.repo, asks) : null, locked: !providers.has(asks), presenter: vctx.presenter!, cap: vctx.cap,
             ...(kahuReach ? { kahuReach } : {}), ...(vctx.worn ? { worn: vctx.worn } : {}),
           } } : {}),
           ...(vctx.asker ? { asker: vctx.asker } : {}), ...(own ? { faceRealms: own } : {}), ...(labels ? { realmLabels: labels } : {}),
@@ -2055,13 +2024,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               const engine = await engineOpts.wikis.of(slug, { write: false });
               return engine && { opts: { ...ownOpts, tw5: engine.tw5, composite: engine.composite, wiki: { slug, gate: engine.gate } }, cap, ...at };
             }
-            if (visited === undefined && slug === null) {
-              if (face === worn) return { opts: ownOpts, cap, ...at };
-              const engine = await siblingEnginesOf(ctx).of(face!);
-              return engine && { opts: { ...memeOpts, ...casOpts, tw5: engine.tw5, composite: engine.composite }, cap, ...at };
-            }
+            if (visited === undefined && slug === null && face === worn) return { opts: ownOpts, cap, ...at };
+            // A visit reads shared layers alone, so a hat's own daemon wiki answers one through the same view every other face reads.
             const view = slug === null ? await crossPorts.view(face!) : await crossPorts.wikiView!(face!, slug);
-            return view && { opts: visitOpts(view), cap: crossPorts.readAs(face!), ...at };
+            return view && { opts: visitOpts(view), cap: visited === undefined ? cap : crossPorts.readAs(face!), ...at };
           },
         });
       };
@@ -2096,8 +2062,17 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const engineOpts = { ...doorOpts, wikis: { ...namedWikiEnginesOf(ctx, memeOpts), carriers, get: (args: Record<string, unknown>, vctx: VerbContext) => homeGet(args, vctx) } };
       const { libraryWritable: _shut, ...storeOpts } = { ...doorOpts, bagsAlone: true as const };
       const homeGet = homed("tiddler-get", makeTiddlerGetReactor(engineOpts), makeTiddlerGetReactor(storeOpts));
+      const enginePorts: FaceEnginePorts = {
+        ...lanePorts,
+        // A hat mints no layer here: its own wear made them (`hatLayersOf`).
+        run: async (face, verb, args, vctx) => {
+          if (cross === undefined) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: this island holds no road to the wiki of face h${face}; nothing ran.`);
+          return cross({ verb, args, slug: DAEMON_WIKI_SLUG, hat: face, asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
+        },
+        view: (face) => crossPorts.view(face),
+      };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
-        visited(verb, faceEngineReactor(verb, homed(verb, make(engineOpts), make(storeOpts)), (engine) => make({ ...memeOpts, ...casOpts, directory, tw5: engine.tw5, composite: engine.composite }), enginePorts,
+        visited(verb, faceEngineReactor(verb, homed(verb, make(engineOpts), make(storeOpts)), (view) => make({ ...visitOpts(view), directory }), enginePorts,
           (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make, (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx));
       // A projection's meme names its wiki in its own address, folded as every record door folds a title; a bag beside it picks one layer there.
       const projects = visited("meme-project", makeMemeProjectReactor(memeOpts), makeMemeProjectReactor);
@@ -3047,7 +3022,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // session never admits as a face other than the mount (Sol 407c H4).
           // THE LANE READS THE INNER VERB: a `call` passes as the verb its word names (`callInnerVerbOf`), never as its envelope.
           if (context.local === true && context.presenter !== undefined
-            && FACE_LANE_VERBS.has(callInnerVerbOf(verb, context.invocation.args as Record<string, unknown> | undefined))
+            // A `call` reads which act its word names (`wiki-carriers`) before that act runs, so the lookup passes as the call did.
+            && (verb === "wiki-carriers" || FACE_LANE_VERBS.has(callInnerVerbOf(verb, context.invocation.args as Record<string, unknown> | undefined)))
             && (bareKey(context.presenter) === bareKey(daemonAuth.atom.key)
               || (litSiblings.has(bareKey(context.presenter)) && (context.invocation as { face?: unknown } | undefined)?.face !== undefined))) return;
           // A LIT SIBLING WORDS AND READS ITS OWN VOTA: main's entries that issue and show a votum run as the session's face, over
@@ -3070,7 +3046,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if (msg.type === "daemon:face-lit") {
           try { await lightJoinedFace(msg.entry, ctx); }
           catch (error) { throw new Error(`face ${msg.entry.atom.key} refused: ${String(error)}`); }
-          void litProjectionsOf(ctx)?.light(face, msg.entry);
           try { await standSiblingDoor(msg.entry, ctx); }
           catch (error) { console.log(`[daemon] face ${face.slice(0, 12)}… stands no intent door: ${String(error)}`); }
           intentDoors.turn(face);
@@ -3090,10 +3065,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const dropped = litSiblings.get(key);
             litSiblings.delete(key);
             if (dropped?.personaGroupId) { vowSeats.delete(dropped.personaGroupId); leaveDoors.delete(dropped.personaGroupId); }
-            // Its projection stops first: nothing reads its engine past the drop.
-            await litProjections?.drop(key).catch((error: unknown) => console.warn(`[daemon] face ${key.slice(0, 12)}…'s projection stopped with a fault: ${error instanceof Error ? error.message : String(error)}`));
-            // Its own engine closes with it: owed saves drain, the bridge detaches, the VM releases.
-            if (typeof dropped?.handleIndex === "number") await siblingEngines?.drop(dropped.handleIndex).catch((error: unknown) => console.warn(`[daemon] face ${key.slice(0, 12)}…'s own engine closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
             // Its cross-face view closes with it: a shut face receives no visit, cached or fresh.
             if (typeof dropped?.handleIndex === "number") await dropVisitedWikis((held) => held.face === dropped.handleIndex).catch(() => {});
             if (typeof dropped?.handleIndex === "number") await crossFaceViews?.drop(dropped.handleIndex).catch((error: unknown) => console.warn(`[daemon] face ${key.slice(0, 12)}…'s cross-face view closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
@@ -3113,7 +3084,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // one that still stands (owed saves drain first), beside the drops a face's leaving and a share's change already make.
     onHooAnu: async () => {
       await dropVisitedWikis(() => true).catch(() => {});
-      for (const [what, pool] of [["a named wiki's engine", namedWikiEngines], ["a cross-face view", crossFaceViews], ["a sibling's engine", siblingEngines]] as const) {
+      for (const [what, pool] of [["a named wiki's engine", namedWikiEngines], ["a cross-face view", crossFaceViews]] as const) {
         await pool?.dropAll().catch((error: unknown) => console.warn(`[daemon] ${what} closed with a fault at teardown: ${error instanceof Error ? error.message : String(error)}`));
       }
     },
@@ -3129,7 +3100,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       return { state: "standing" };
     },
     shownTo: () => shownTo ? shownTo() : Promise.reject(new Error("no verb stands wired, so no page opens")),
-    grantOf: (_ctx, slug, context) => grantOf ? grantOf(slug, context) : Promise.reject(new Error("no verb stands wired, so no grant gets built")),
+    grantOf: (_ctx, slug, context, hat) => grantOf ? grantOf(slug, context, hat) : Promise.reject(new Error("no verb stands wired, so no grant gets built")),
     verifierFactory: async (ctx: IslandContext) => {
       if (!daemonAuth.atom && !daemonAuth.personaGroupId && !daemonAuth.deviceEdge) {
         await attachDaemonWorking(ctx);
@@ -3267,7 +3238,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         }
         // A SIBLING LIT WITH THE COMPOSITION takes its lit pass here: its door stands on its own queue, never holding the boot.
         const key = bareKey(face.atom.key);
-        void litProjectionsOf(ctx)?.light(key, face);
         void onFaceQueue(key, async () => {
           if (!litSiblings.has(key)) return;
           try { await standSiblingDoor(face, ctx); }
@@ -3317,6 +3287,17 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // A binding reads no engine: it may arrive over the composed context (the kernel fills that same object in at the marker).
     resolveBinding: async (composed: ComposedIslandContext, fingerprint: string, recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] }, wikiSlug: string, opts: { readonly mint: boolean } = { mint: true }) => {
       const ctx = composed as IslandContext;
+      // AN UNWORN HAT'S OWN DAEMON WIKI (`hatWikiId`): its layers stand off its own light, and a hat that stands shut refuses by name.
+      const hat = hatOfWikiId(wikiSlug);
+      if (hat !== null) {
+        const face = litSiblingFaces().find((f) => f.handleIndex === hat);
+        const lit = [...litSiblings.values()].find((f) => f.handleIndex === hat);
+        if (!face || !lit) throw new VerbRefusal("face-not-open", `face-not-open: no lit hat h${hat} stands beside the worn one`);
+        return hatLayersOf({
+          face, docs: makeLitFaceDocs({ worn: () => asLit(daemonAuth), siblings: litSiblingFaces, state: () => ctx.vesselState ?? null }),
+          ...(lit.diskMirrors ? { diskMirrors: lit.diskMirrors } : {}), hearth: lit.atom ? hearthName(lit.atom.key) : null,
+        });
+      }
       const slots = slotDocsOf(ctx);
       const bind = (): Promise<SlotBindings> => opts.mint ? slots.bindings(fingerprint, recipeTrace, wikiSlug) : slots.bindings(fingerprint, recipeTrace, wikiSlug, { mint: false });
       // The daemon wiki mounts in no pool island, so no kept spec of it follows a seat.
@@ -3372,7 +3353,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const answerBinding = options.resolveBinding!;
   return {
     ...options,
-    stoodAwake,
     onComposed: (composed) => {
       if (!faceComposed) return;
       // The kernel never awaits this start: the writable marker and ea read the same memories, and meet any refusal there.
@@ -3406,9 +3386,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
  * surface deserves to be readable on its own.
  */
 export function makeOperatorDaemonBehavior(manifest: IslandMsg_Manifest, extra: DaemonExtra = {}): IslandBehavior {
-  const options = operatorDaemonOptions(manifest, extra);
-  const behavior = makeDaemonBehavior(options);
-  return { ...behavior, onEa: async (ctx) => { await behavior.onEa(ctx); options.stoodAwake?.(); } };
+  return makeDaemonBehavior(operatorDaemonOptions(manifest, extra));
 }
 
 /**

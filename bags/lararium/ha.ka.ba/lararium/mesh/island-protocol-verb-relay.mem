@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-verb-relay"
 role          = "code-meme: names the verb delegation round trip and the wiki-scope verb place and result"
 source-file   = "packages/lararium-mesh/src/island-protocol/verb-relay.ts"
-source-sha256 = "sha256:5cfb59fc6a188c73697c713f35ba708b6363ad114da43147145fa50dcd2e8c7f"
+source-sha256 = "sha256:5c847ffce4d016f8ea4c98a5395c80d74131f6ea10b7fd9c38c973023a73dfd5"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-verb-relay"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-verb-relay"
@@ -29,6 +29,6 @@ The delegation round trip (`DaemonMsg_DelegateVerb`, `DaemonMsg_VerbResult`) and
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WmQmq-R7HxBZFdgvuavHd1XH9MeMSaMlz_w7K2rRVx0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;and-GtpX4aSIfdEG3_EbARB9Vw1N0abHaF9XWJ9nxFE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

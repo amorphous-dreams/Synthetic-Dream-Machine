@@ -41,11 +41,8 @@
  *                  OWN BASES (operator ruling 2026-12-03, seats edit canon all the way): the act stands open to a seat, and the
  *                  island still hashes and pins every agreement itself, so no caller's word lands
  *
- * A LIT SIBLING'S SHORE ANSWERS BY ITS FACE. The daemon island mounts one projector for the worn face and one for each lit
- * sibling (`mountLitFaceProjection`), each over its own root. An act that names `face` (a handle index) answers at that
- * face's projector (`answerShoreSeats`): the worn face's own, or a lit sibling's, so a sibling's pending removals read and
- * answer without wearing it. A face that stands no projection here refuses `face-unprojected` by name. A flush that names no
- * face reaches the worn projector and every lit sibling's, each unwritten entry naming its face.
+ * EACH HAT'S SHORE STANDS IN THAT HAT'S OWN ISLAND. The worn face's daemon wiki answers in the daemon island (`answerWornShore`), and
+ * a lit hat's in the island `daemon@h<N>`, reached as any wiki's, so a sibling's pending removals read and answer without wearing it.
  *
  * A REMOVAL'S ANSWER STAYS A HAND ACT. The socket refuses `restore`, `remove` and `settle-removal` from a seat and from an unread peer
  * (`shoreHandCode`, read per op), each refusal naming the command the operator runs at their own terminal.
@@ -482,71 +479,24 @@ export function stampUnattendedIngest(verb: string, args: unknown): unknown {
   return args;
 }
 
-/** The projectors one daemon island holds: the worn face's own, and each lit sibling's by its handle index. */
-export interface ShoreSeats {
-  /** The worn face's projector, or null where the island mounts none. */
-  readonly own: LarDiskProjector | null;
-  /** The worn face's handle index, or null where the island names none. */
-  readonly worn: number | null;
-  /** A lit sibling's projector, or null where that face stands no projection here. */
-  readonly lit: (face: number) => LarDiskProjector | null;
-  /** The handle index of each lit sibling whose projector stands now. */
-  readonly litFaces: () => readonly number[];
-}
-
 /**
- * THE DAEMON ISLAND'S SHORE, FACE BY FACE. An act naming `face` answers at that face's projector, the worn one's or a lit
- * sibling's, and its answer names the face; one naming no face answers at the worn projector, except a flush, which reaches
- * the worn projector and every lit sibling's alike and answers as one, each unwritten entry naming its face.
+ * THE DAEMON ISLAND'S SHORE answers for the worn face alone. An act naming that face (`face`) answers here and names it back; a lit
+ * hat's daemon wiki stands in an island of its own (`daemon@h<N>`), so an act naming another face refuses and names where to look.
  */
-export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<string, unknown>>, asker?: Hand): Promise<Record<string, unknown>> {
-  const op = text(args["op"]) ?? "list";
-  const noShore = { ok: false, refusal: "no-disk-shore", why: "the daemon island mounts no disk projection" };
-  if (args["face"] !== undefined) {
-    const face = args["face"];
-    if (typeof face !== "number" || !Number.isSafeInteger(face) || face < 0) return { ok: false, op, refusal: "face-malformed", why: "`face` names a handle index (a whole number from 0): `lares shore list target=2`" };
-    const { face: _face, ...rest } = args;
-    const projector = face === seats.worn ? seats.own : seats.lit(face);
-    if (projector === null) {
-      return { ok: false, op, face, refusal: "face-unprojected", why: `face h${face} stands no projection on this vessel: it stands shut or unlit, or carries no folder (a lit face projects under its own root once it lights with one). \`lares vessel census\` names the faces lit and shut; \`lares pulama light ${face}\` lights a shut one` };
-    }
-    return { ...(await answerShore(projector, rest, asker)), face };
+export async function answerWornShore(
+  seat: { readonly own: LarDiskProjector | null; readonly worn: number | null }, args: Readonly<Record<string, unknown>>, asker?: Hand,
+): Promise<Record<string, unknown>> {
+  const { face, ...rest } = args;
+  const op = text(rest["op"]) ?? "list";
+  if (face !== undefined && (typeof face !== "number" || !Number.isSafeInteger(face) || face < 0)) {
+    return { ok: false, op, refusal: "face-malformed", why: "`face` names a handle index (a whole number from 0): `lares shore list target=2`" };
   }
-  if (op === "base") {
-    // A BASE REACHES THE PROJECTOR THAT PROJECTS ITS BAG: the worn face's own, else the lit sibling's whose mirrors hold it.
-    const named = text(args["bag"]);
-    const holds = (p: LarDiskProjector | null): p is LarDiskProjector => p !== null && named !== null && p.projects(named);
-    const projector = holds(seats.own) ? seats.own : seats.litFaces().map((face) => (face === seats.worn ? null : seats.lit(face))).find(holds) ?? seats.own;
-    return projector === null ? noShore : answerShore(projector, args, asker);
+  if (face !== undefined && (face !== seat.worn || seat.own === null)) {
+    return { ok: false, op, face, refusal: "face-unprojected", why: `face h${face} stands no projection on this vessel: it stands shut or unlit, or carries no folder. \`lares vessel census\` reads which faces stand lit; \`lares pulama light ${face}\` lights it` };
   }
-  if (op !== "flush") return seats.own === null ? noShore : answerShore(seats.own, args, asker);
-  // Each projector drains side by side, so the island's answer waits one bounded drain, never one per face.
-  const asked: Array<{ readonly face: number | null; readonly projector: LarDiskProjector }> = [];
-  if (seats.own !== null) asked.push({ face: seats.worn, projector: seats.own });
-  for (const face of seats.litFaces()) {
-    const projector = face === seats.worn ? null : seats.lit(face);
-    if (projector !== null) asked.push({ face, projector });
-  }
-  const holds = shoreHoldsOf(args["holds"]);
-  if (holds === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "flush names the heads it waits for by document (`holds`: `{ <document id>: [[head, ...], ...] }`), or none" };
-  const parts = await Promise.all(asked.map(async ({ face, projector }) => ({ face, flushed: await shoreFlush(projector, { holds, leaving: args["leaving"] === true }) })));
-  if (parts.length === 0) return noShore;
-  const tagged = <T extends object>(face: number | null, entries: readonly T[]): T[] => face === null || face === seats.worn ? [...entries] : entries.map((r) => ({ ...r, face }));
-  const written = parts.flatMap((p) => tagged(p.face, p.flushed.written));
-  const unwritten = parts.flatMap((p) => tagged(p.face, p.flushed.unwritten));
-  return {
-    ok: true, op,
-    written: written.slice(0, SHORE_LIST_PAGE), writtenCount: parts.reduce((n, p) => n + p.flushed.writtenCount, 0),
-    unwritten: unwritten.slice(0, SHORE_LIST_PAGE), unwrittenCount: parts.reduce((n, p) => n + p.flushed.unwrittenCount, 0),
-    fileWrites: parts.reduce((n, p) => n + p.flushed.fileWrites, 0), drained: parts.every((p) => p.flushed.drained),
-    // NO BASE WAITS SILENT: each face's pins that still wait ride the one answer, each sibling's entry naming its face.
-    pendingPins: parts.flatMap((p) => tagged(p.face, p.flushed.pendingPins ?? [])).slice(0, SHORE_LIST_PAGE),
-    pendingPinCount: parts.reduce((n, p) => n + (p.flushed.pendingPinCount ?? 0), 0),
-    pendingPinUnreadCount: parts.reduce((n, p) => n + (p.flushed.pendingPinUnreadCount ?? 0), 0),
-    waitingBaseCount: parts.reduce((n, p) => n + (p.flushed.waitingBaseCount ?? 0), 0),
-    ...(args["leaving"] === true ? { settled: parts.flatMap((p) => p.flushed.settled ?? []) } : {}),
-    ...(parts.some((p) => p.face !== seats.worn) ? { faces: parts.map((p) => p.face).filter((f): f is number => f !== null) } : {}),
-  };
+  if (seat.own === null) return { ok: false, refusal: "no-disk-shore", why: "the daemon island mounts no disk projection" };
+  const answer = await answerShore(seat.own, rest, asker);
+  return face === undefined ? answer : { ...answer, face };
 }
 
 /**

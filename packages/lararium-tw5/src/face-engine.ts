@@ -24,7 +24,7 @@
  */
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { FLOOR_BAG, KAHUA_BAG, recipeFloorStack, wikiSlotKindOf, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { FLOOR_BAG, KAHUA_BAG, recipeFloorStack, wikiSlotKindOf, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { MemoryTiddlerStore } from "./memory-store.js";
 import { isWardBoundWiki } from "@lararium/mesh/promote";
@@ -253,49 +253,5 @@ export function enginePool<K, E extends { close(): Promise<void> }>(
     },
     drop,
     dropAll: async () => { await Promise.all([...engines.keys()].map(drop)); },
-  };
-}
-
-/** One engine per face, composed on its first ask. */
-export type FaceEngines = EnginePool<number, FaceEngine>;
-
-/** Whether a source binds the face's working slot: the layer a write lands in. */
-const bindsWorking = (source: FaceEngineSource): boolean =>
-  source.ready.some((binding) => binding.slot === wikiSlotUri(source.recipe.wikiSlug, "working"));
-
-/**
- * One engine per face, composed on its first ask. An engine composed before its face recorded a working slot holds no write
- * layer, so each ask re-reads the source while that stands and rebuilds on the slot's arrival, never at the face's drop.
- */
-export function faceEngines(
-  sourceOf: (face: number) => Promise<FaceEngineSource | null>,
-  /** THE REBUILD SAID ALOUD: whoever reads a face's engine (its projection) lets go of the engine it stood on before that engine closes
-   *  (`rebuilding`, awaited), and takes the new one once it composed (`rebuilt`). */
-  hooks: { readonly rebuilding?: (face: number) => Promise<void>; readonly rebuilt?: (face: number) => void } = {},
-): FaceEngines {
-  const unslotted = new Set<number>();
-  const pool = enginePool<number, FaceEngine>(async (face) => {
-    const source = await sourceOf(face);
-    if (source === null) { unslotted.delete(face); return null; }
-    if (bindsWorking(source)) unslotted.delete(face); else unslotted.add(face);
-    return composeFaceEngine(source);
-  });
-  return {
-    of: async (face) => {
-      if (unslotted.has(face)) {
-        const fresh = await sourceOf(face);
-        if (fresh !== null && bindsWorking(fresh) && unslotted.has(face)) {
-          unslotted.delete(face);
-          await hooks.rebuilding?.(face).catch(() => {});
-          await pool.drop(face);
-          const rebuilt = pool.of(face);
-          void rebuilt.then((engine) => { if (engine !== null) hooks.rebuilt?.(face); }, () => {});
-          return rebuilt;
-        }
-      }
-      return pool.of(face);
-    },
-    drop: (face) => { unslotted.delete(face); return pool.drop(face); },
-    dropAll: () => { unslotted.clear(); return pool.dropAll(); },
   };
 }

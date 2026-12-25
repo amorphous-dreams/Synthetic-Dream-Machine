@@ -65,11 +65,11 @@ The scout reports behind this table rest outside the memegraph, in the controlle
 
 `prepareNodeBootOn` fuses two jobs. Its first half (R1 to R19) stands the cap-stack stages: the Repo, the face-gates, the share verdict, the membership, antigen and edge-shadow holders, the dials and the relays. Its second half (R22 to R35) builds the `VesselOrchestration` record (keel, wiki slot, daemon open, verb wiring, the pool, after-live). `composeCoreVessel` (`lararium-tw5/src/core-caps.ts`) already sequences that record for both vessel kinds, so the seam already stands.
 
-The substrate: a vessel's host binding hands `composeCoreVessel` its ports; `openDaemonVmCore` starts the daemon island on a worker (`runSovereignKernel` → `TW5Engine.boot`), which holds the face-atom seed, Keyhive and the sealed store and asks its host for rest, cas, dyad and custody writes over its port. `VesselIslandPool` starts one worker per wiki. The browser vessel's worker runs the same kernel over IDB and OPFS. The page mirror boots one guarded engine with no syncer, fed by the port alone, and holds no truth.
+The substrate: a vessel's host binding hands `composeCoreVessel` its ports; `openDaemonVmCore` starts the daemon island on a worker (`runSovereignKernel` → `TW5Engine.boot`), which holds the face-atom seed, Keyhive and the sealed store and asks its host for rest, cas, dyad and custody writes over its port. `VesselIslandPool` starts one worker per wiki. The browser vessel's worker runs the same kernel over IDB and OPFS. The page boots one guarded DreamDOM Engine with no syncer, fed by the port alone and holding no truth.
 
 Six lift targets, each item in #/the-items naming its own:
 
-# ''Inside the VM'': native TW5 cjs modules with a `module-type` header and tiddler metadata, compiled by the `plugin-build/` pipeline (46 modules ship so today), on the `*-vm` startup pattern where the host ships data in and the engine computes. Fits the verb-provider math and the wiki-act routing. Never transport, custody or keys. A shared-plugin module also loads in the glass mirror, so anything near custody rides a daemon-only plugin chosen by recipe.
+# ''Inside the VM'': native TW5 cjs modules with a `module-type` header and tiddler metadata, compiled by the `plugin-build/` pipeline (46 modules ship so today), on the `*-vm` startup pattern where the host ships data in and the engine computes. Fits the verb-provider math and the wiki-act routing. Never transport, custody or keys. A shared-plugin module also loads in the DreamDOM Engine, so anything near custody rides a daemon-only plugin chosen by recipe.
 # ''A pure module'', testable with no boot.
 # ''A shared cap-stack stage'' in mesh or tw5, consumed by every vessel holding the capability; the browser twin burns in the same PR.
 # ''A substrate adapter'' behind a narrow capability port: thread kind, store kind, socket server.
@@ -142,7 +142,7 @@ The 2026-11-04 fold-in adds three standing inputs. First, red-first, homed now g
 !! The laws each item keeps
 
 * ''Red-first, homed, with a control'' (`working-procedures#/red-first`): mutation kill data never deletes a control, which by design kills no unique mutant, and each fix lands in the narrowest existing home unless a distinct boundary demands a new file.
-* ''No key on a surface'': no custody, transport or key path lifts into a shared-plugin module the mirror loads.
+* ''No key on a surface'': no custody, transport or key path lifts into a shared-plugin module the DreamDOM Engine loads.
 * ''Custody and identity read by capability, never by host'': every stage and port carries a capability name.
 * ''One owner per registry'': the process-global doors break it per process, and `T9` cures it.
 * ''No global now'': fake timers patch the global clock (23 test files use them today), so a new seam waits on an event or an injected clock, never a patched global.
@@ -179,6 +179,6 @@ Train T's complete items move to the road's own #/o-takiage at each land. This k
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4NXMPEkFuTYkMEfouV2o1LJlWNcW2-1Qg03R18Mfkr0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tiRF1QMt0o8tLC3bI3WWBEHO0KS53mWuFyNExkJwFCA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

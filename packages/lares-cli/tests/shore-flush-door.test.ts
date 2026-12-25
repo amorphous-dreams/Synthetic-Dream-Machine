@@ -85,29 +85,25 @@ describe("lares shore flush", () => {
     expect(shoreArgs("flush", parsed(["flush"], { target: "2" }))).toMatchObject({ usage: expect.stringMatching(/flush takes no target=/) });
     expect(shoreArgs("settle", parsed(["settle"], { bag: "b" }))).toEqual({ args: { op: "settle", bag: "b" } });
     expect(() => parseArgs(["shore", "list", "face=2"])).toThrow(/face-refused/);
-    // The face's list reaches the daemon island alone, and each entry names its island.
-    const asked: string[] = [];
-    const run = async (name: string, args: Record<string, unknown>): Promise<SubmitResult> => {
-      asked.push(`${name} ${JSON.stringify(args)}`);
-      return { status: "done", requestId: "r", results: { [VERB_RESULT_KEY]: { ok: true, output: { ok: true, op: "list", face: 2, pending: [{ uri: "lar:///a/s", bagId: "b", path: "/m/s.mem" }], pendingCount: 1, mark: "m1", next: null } } } } as SubmitResult;
-    };
-    const listed = await askShore({ op: "list", face: 2 }, "did:test", run);
-    expect(asked).toEqual([`shore ${JSON.stringify({ op: "list", face: 2 })}`]);
-    expect(listed.output["pending"]).toEqual([{ uri: "lar:///a/s", bagId: "b", path: "/m/s.mem", island: "daemon" }]);
   });
 
-  test("RED D6 — a face's restore reads its pending removals at THAT face's shore, and reaches the daemon island alone", async () => {
-    const asked: Array<Record<string, unknown>> = [];
-    const list = (face?: number) => ({ ok: true, op: "list", ...(face !== undefined ? { face } : {}), pending: face === 2 ? [{ uri: "lar:///a/s", bagId: "b", path: "/m/s.mem" }] : [], pendingCount: face === 2 ? 1 : 0, mark: `m-${face ?? "worn"}`, next: null });
-    const run = async (name: string, args: Record<string, unknown>): Promise<SubmitResult> => {
-      const shore = name === "wiki-act" ? (args["args"] as Record<string, unknown>) : args;
-      asked.push({ island: name === "wiki-act" ? "wiki" : "daemon", ...shore });
-      const face = shore["face"] as number | undefined;
-      const output = shore["op"] === "list" ? list(face) : { ok: true, op: shore["op"], uris: shore["uris"], face, done: shore["uris"], doneCount: 1, left: [], leftCount: 0 };
-      return { status: "done", requestId: "r", results: { [VERB_RESULT_KEY]: { ok: true, output } } } as SubmitResult;
-    };
-    const answer = await askShore({ op: "restore", uris: ["lar:///a/s"], face: 2 }, "did:test", run);
-    expect(answer).toMatchObject({ ok: true, output: { op: "restore", face: 2, doneCount: 1 } });
-    expect(asked.every((a) => a["island"] === "daemon" && a["face"] === 2)).toBe(true);
-  });
+  test.each([["the worn face", ["daemon"], "daemon"], ["a lit hat", ["daemon", "wiki:garden", "wiki:daemon@h2"], "wiki:daemon@h2"]])(
+    "RED D6: an act naming %s lists and restores at that face's own shore, page after page, and reaches no other", async (_who, roster, home) => {
+      const asked = new Set<string>();
+      const run = async (name: string, args: Record<string, unknown>): Promise<SubmitResult> => {
+        const said = (output: Record<string, unknown>) => ({ status: "done", requestId: "r", results: { [VERB_RESULT_KEY]: { ok: true, output } } }) as SubmitResult;
+        if (name === "shore-islands") return said({ islands: roster });
+        const shore = (name === "wiki-act" ? args["args"] : args) as Record<string, unknown>;
+        asked.add(name === "wiki-act" ? `wiki:${String(args["wiki"])}` : "daemon");
+        // A hat's island serves one face, so no act carries the number there.
+        expect(shore["face"]).toBe(name === "wiki-act" ? undefined : 2);
+        const at = (n: number) => ({ uri: `lar:///a/${n}`, bagId: "b", path: `/m/${n}.mem` });
+        return said(shore["op"] === "list" ? { ok: true, op: "list", pending: [at(shore["after"] === undefined ? 1 : 2)], pendingCount: 2, mark: "m", next: shore["after"] === undefined ? "one" : null }
+          : { ok: true, op: shore["op"], done: shore["uris"], doneCount: 1, left: [], leftCount: 0 });
+      };
+      const listed = await askShore({ op: "list", face: 2 }, "did:test", run);
+      expect((listed.output["pending"] as Array<{ uri: string; island: string }>).map((p) => [p.uri, p.island])).toEqual([["lar:///a/1", home], ["lar:///a/2", home]]);
+      expect(await askShore({ op: "restore", uris: ["lar:///a/1"], face: 2 }, "did:test", run)).toMatchObject({ ok: true, output: { op: "restore", doneCount: 1 } });
+      expect([...asked]).toEqual([home]);
+    });
 });
