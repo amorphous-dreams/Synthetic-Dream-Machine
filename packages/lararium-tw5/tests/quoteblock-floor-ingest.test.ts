@@ -8,6 +8,7 @@
  * before; the stock-syncer path (a framed root landed natively, re-placed by the backstop) lands and
  * never refuses; the child gate's in-place grain still fences ONE ahu body and leaves the family whole.
  */
+import { fakeWiki } from "./change-bus-wiki.js";
 import { describe, test, expect, beforeEach, afterEach } from "vitest";
 import { decideIngest, memeticIngestOps, quoteblockFence, QUOTEBLOCKED_CODE } from "../src/ingest-gate.js";
 import { placeMeme, readMeme, wikiMemeSink, memeAlertTitle } from "../src/place-meme.js";
@@ -127,27 +128,6 @@ describe("★ the quoteblock floor fences a whole un-decomposable chunk at the i
 // The stock-syncer path and the in-place grain, over the backstop's change bus
 // ---------------------------------------------------------------------------
 
-type Changes = Record<string, { modified?: boolean; deleted?: boolean }>;
-
-function fakeWiki() {
-  const store = new Map<string, TiddlerFields>();
-  const listeners: Array<(c: Changes) => void> = [];
-  let pending: Changes = {};
-  let scheduled = false;
-  const flush = () => { scheduled = false; const c = pending; pending = {}; for (const l of listeners) l(c); };
-  const enqueue = (title: string, deleted: boolean) => {
-    pending[title] = deleted ? { deleted: true } : { modified: true };
-    if (!scheduled) { scheduled = true; queueMicrotask(flush); }
-  };
-  return {
-    store,
-    allTitles: () => [...store.keys()],
-    getTiddler: (t: string) => (store.has(t) ? { fields: store.get(t)! } : undefined),
-    addTiddler: (f: TiddlerFields) => { store.set(String(f.title), f); enqueue(String(f.title), false); },
-    deleteTiddler: (t: string) => { store.delete(t); enqueue(t, true); },
-    addEventListener: (type: string, l: (c: Changes) => void) => { if (type === "change") listeners.push(l); },
-  };
-}
 
 const settle = () => new Promise((res) => setTimeout(res, 20));
 

@@ -167,12 +167,13 @@ describe("INGEST carries the base's two sides", () => {
       args: { "source-uri": "file:///s", "to-bag": BAG, "change-id": "c", carriers: [carrier] },
     } as unknown as Verb);
     const whole = wave({ uri: URI, text: D, diskHash: "sha256:aa", syncedHash: "sha256:bb", syncedRecordsHash: "sha256:cc" });
-    expect((whole as { carriers: Array<Record<string, unknown>> }).carriers[0]!["syncedRecordsHash"]).toBe("sha256:cc");
+    expect(whole).toMatchObject({ carriers: [{ syncedRecordsHash: "sha256:cc" }] });
     expect(wave({ uri: URI, text: D, diskHash: "sha256:aa", syncedHash: null, syncedRecordsHash: "sha256:cc" })).toBeNull();
     expect(wave({ uri: URI, text: D, diskHash: "sha256:aa", syncedHash: "sha256:bb", syncedRecordsHash: "" })).toBeNull();
     expect(wave({ uri: URI, text: D, diskHash: "sha256:aa", syncedHash: "sha256:bb", syncedRecordsHash: 7 })).toBeNull();
     // CONTROL: a wave with no records side parses, and carries none.
     const plain = wave({ uri: URI, text: D, diskHash: "sha256:aa", syncedHash: "sha256:bb" });
-    expect("syncedRecordsHash" in (plain as { carriers: Array<Record<string, unknown>> }).carriers[0]!).toBe(false);
+    expect(plain).toHaveProperty("carriers.0.uri", URI);
+    expect(plain).not.toHaveProperty("carriers.0.syncedRecordsHash");
   });
 });

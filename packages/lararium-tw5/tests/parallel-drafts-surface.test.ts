@@ -60,7 +60,7 @@ function fakeTw5(rules: readonly string[]) {
       return [m[1] ? texts.get(m[1]) ?? "" : ""];
     },
     addTiddler: (value: Record<string, unknown> | { fields: Record<string, unknown> }) => {
-      const fields = "fields" in value ? value.fields : value;
+      const fields = ("fields" in value ? value.fields : value) as Record<string, unknown>;
       added.set(String(fields["title"]), fields);
     },
   };

@@ -137,7 +137,7 @@ describe("★ the placement sinks ★", () => {
     const first = await placeMeme({ uri: URI, text: meme }, sink);
     expect(first.decision).toBe("ingest");
     expect((await store.get(URI))!.tiddler["bag"]).toBe(INVENTORY);
-    const again = await placeMeme({ uri: URI, text: meme, baseHash: first.canonicalHash }, sink);
+    const again = await placeMeme({ uri: URI, text: meme, baseHash: first.canonicalHash! }, sink);
     expect(again.decision).toBe("noop");
   });
 });

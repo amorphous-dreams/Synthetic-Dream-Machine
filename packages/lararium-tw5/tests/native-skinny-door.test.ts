@@ -121,8 +121,8 @@ describe("★ the skinny answer carries a meme's SLOT CHILDREN fat ★", () => {
   });
 
   test("CONTROL · a body stock did not answer as JSON passes through untouched", async () => {
-    (globalThis as { $tw?: { modules: { execute(): { handler(r: unknown, s: unknown, st: { sendResponse(a: number, b: Record<string, string>, c: string, d: string): void }): void } } } }).$tw = {
-      modules: { execute: () => ({ handler: (_r, _s, st) => { st.sendResponse(500, {}, "not json", "utf8"); } }) },
+    (globalThis as Record<string, unknown>)["$tw"] = {
+      modules: { execute: () => ({ handler: (_r: unknown, _s: unknown, st: { sendResponse(a: number, b: Record<string, string>, c: string, d: string): void }) => { st.sendResponse(500, {}, "not json", "utf8"); } }) },
     };
     const body = await new Promise<string>((resolve) => {
       door.handler({} as never, {} as never, {
