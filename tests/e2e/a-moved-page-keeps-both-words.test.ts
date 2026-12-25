@@ -14,6 +14,7 @@
  * Every answer the walk reads prints as a `[walk]` line. SKIPS LOUDLY when the built CLI or vessel stands absent. Staged only.
  */
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { openStaged, awaitRendezvous, foundStagedHearth, stageDir, type CliResult, type LarInstance } from "../harness/instance.js";
@@ -183,12 +184,15 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     for (let tries = 0; stepped && tries < 40 && !said(heard).includes("saved over by steward"); tries++) { await new Promise<void>((resume) => setTimeout(resume, 500)); heard = await inbox(); }
     console.log(`[walk] OWNER'S INBOX (stepped ${stepped}): ${said(heard)}`);
     expect(said(heard).split("saved over by steward").length - 1, "one msg for the one save that covered the owner's words").toBe(stepped ? 1 : 0);
-    const opens = /lares get (title=Draft of .*? by [^;"\s]+)/.exec(said(heard).replaceAll('"', ""))?.[1];
+    // ONE STEP REACHES THE OWNER'S WORDS: the call runs as the msg prints it, its words split by a real shell, and nothing added.
     if (stepped) {
-      expect(opens, "the msg names the call that opens the draft").toBeDefined();
-      const opened = await bound("the owner opens the draft the msg names", lar.cli(["get", opens!, "json=false"]), 90_000);
-      console.log(`[walk] OWNER OPENS THE DRAFT: ${said(opened)}`);
-      expect(said(opened)).toContain(`the owner's newer words ${PID}`);
+      const line = /lares get title=(?:"[^"\n]*"|[^\s;]+)/.exec(said(heard))?.[0];
+      expect(line, "the msg prints a call that opens the draft").toBeDefined();
+      console.log(`[walk] OWNER RUNS, AS PRINTED: ${line}`);
+      const argv = execFileSync("sh", ["-c", `lares() { printf '%s\\0' "$@"; }; ${line}`], { encoding: "utf8" }).split("\0").slice(0, -1);
+      const opened = await bound("the owner runs the printed call", lar.cli(argv), 90_000);
+      console.log(`[walk] OWNER READS (rc ${opened.code}): ${said(opened)}`);
+      expect(said(opened), "one step reaches the owner's own words").toContain(`the owner's newer words ${PID}`);
     }
     await wear(0);
   }, 900_000);
