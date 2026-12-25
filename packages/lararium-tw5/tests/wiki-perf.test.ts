@@ -29,7 +29,8 @@ test("switched on, an island boots, its filters keep the tag index, and the thre
   $tw.perf = new $tw.Performance(true);
   $tw.wiki.filterTiddlers("[tag[warm]count[]]");
   await Promise.resolve();
-  expect($tw.wiki.getTiddler(WIKI_PERF)?.fields).toMatchObject({ longest: "filter: [tag[warm]count[]]", text: expect.stringContaining("|1 |``filter: [tag[warm]count[]]`` |") });
+  // Which job ran longest falls to the clock: the filter, or the moment the ledger names "before" it.
+  expect($tw.wiki.getTiddler(WIKI_PERF)?.fields).toMatchObject({ longest: expect.stringContaining("filter: [tag[warm]count[]]"), text: expect.stringContaining("|1 |``filter: [tag[warm]count[]]`` |") });
 });
 
 test("switched off, no ledger stands and the engine's own compiled filter runs bare", async () => {
