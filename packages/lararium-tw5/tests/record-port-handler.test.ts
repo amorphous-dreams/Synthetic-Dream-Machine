@@ -1,5 +1,4 @@
 import { describe, expect, test, vi } from "vitest";
-import { CompositeStore } from "@lararium/mesh/composite-store";
 import type { PortGrant } from "@lararium/mesh/record-port";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";

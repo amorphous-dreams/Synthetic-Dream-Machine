@@ -79,7 +79,7 @@ export function readShelfBody(pin: ShelfPluginPin, realms: string): Uint8Array {
 export function collectShelfPlugins(pins: readonly ShelfPluginPin[], realms: () => string, cas?: string): GenesisPluginEntry[] {
   return pins.map((pin) => {
     const held = cas ? join(cas, pin.sha256) : null;
-    let blob = held && existsSync(held) ? new Uint8Array(readFileSync(held)) : null;
+    let blob: Uint8Array | null = held && existsSync(held) ? new Uint8Array(readFileSync(held)) : null;
     if (blob && sha256HexBytesSync(blob) !== pin.sha256) blob = null;
     if (!blob) {
       let home: string;

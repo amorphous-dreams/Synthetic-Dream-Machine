@@ -20,7 +20,7 @@ function road(portId: string) {
     transport: {
       send(message: Record<string, any>) {
         sent.push(message);
-        if (message["type"] === "port:write") queueMicrotask(() => hear({ type: "port:written", txId: message["txId"], status: "applied", applied: (message["records"] as Wire[]).map((record) => record.title), failed: [] }));
+        if (message["type"] === "port:write") queueMicrotask(() => hear({ type: "port:written", records: message["records"].map((record: any) => record.tombstone ? { title: record.title, fields: {}, deleted: true } : { title: record.title, fields: record.fields }) }));
       },
       onMessage(listener: (message: any) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     },
@@ -46,13 +46,12 @@ async function page() {
   tw.utils.confirm = () => true;
   const roads = new Map<string, ReturnType<typeof road>>();
   const face = road("port-daemon");
-  let tx = 0;
-  makeGlassPortAdaptor({ wiki: tw.wiki, Tiddler: tw.Tiddler, transport: face.transport as never, portId: "port-daemon", wikiUri: "daemon", actor: "me", width: "full", mintTx: () => `face-${++tx}` });
+  makeGlassPortAdaptor({ wiki: tw.wiki, Tiddler: tw.Tiddler, transport: face.transport as never, portId: "port-daemon", wikiUri: "daemon", actor: "me", width: "full" });
   face.snapshot([]);
   await turn();
   const wikis = standWikisBeside(tw, { here: "daemon", port(word) {
     const made = road(`port-${word}`); roads.set(word, made);
-    return { transport: made.transport as never, portId: `port-${word}`, wikiUri: word, actor: "me", width: "full", mintTx: () => `${word}-${++tx}` };
+    return { transport: made.transport as never, portId: `port-${word}`, wikiUri: word, actor: "me", width: "full" };
   } });
   const herm = wikis.open("herm", "beneath")!;
   await turn();

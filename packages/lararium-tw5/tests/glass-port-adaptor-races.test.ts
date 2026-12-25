@@ -12,7 +12,7 @@ async function glass(width: "full" | "skinny" = "full") {
       listeners.add(listener); return () => { listeners.delete(listener); };
     } }, portId: "p", wikiUri: "wiki", actor: "me", width });
   const deliver = (msg: any) => { for (const listener of listeners) listener({ portId: "p", ...msg }); };
-  const snapshot = (id: string, i: number, n: number, records: any[]) =>
+  const snapshot = (_id: string, i: number, n: number, records: any[]) =>
     deliver({ type: "port:snapshot", i, n, records });
   const change = (record: any) =>
     deliver({ type: "port:changes", entries: [record] });
