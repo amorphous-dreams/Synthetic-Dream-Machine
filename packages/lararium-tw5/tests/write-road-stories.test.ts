@@ -76,8 +76,8 @@ describe.skipIf(!!wikiSkip)(`two people, two devices${skipNote}`, () => {
     d.a.road.shut = true;
     d.a.type(X, { tags: "a b c" }); d.b.type(X, { tags: "a b d" });
     await d.idle();
-    expect([d.one.held(X, "tags"), d.a.unsent()], "the write waits, and shows so").toEqual(["a b", [X]]);
-    d.a.road.shut = false; await d.idle();
+    expect([d.one.held(X, "tags"), d.a.unsent(), d.a.alerts()], "the write waits, and shows so").toEqual(["a b", [X], ["$:/temp/lares/alert/page/port"]]);
+    d.a.reopen(); await d.idle();
     await d.sync();
     expect(both(d, (h, p) => ({ tags: sorted(h.held(X, "tags")), shown: sorted(p.field(X, "tags")), drafts: p.drafts(), alerts: p.alerts() })))
       .toEqual({ tags: ["a", "b", "c", "d"], shown: ["a", "b", "c", "d"], drafts: {}, alerts: [] });
@@ -90,7 +90,7 @@ describe.skipIf(!!wikiSkip)(`two people, two devices${skipNote}`, () => {
     d.a.type(X, { tags: "a b c" }); d.b.type(X, { tags: "a b d" });
     await d.sync();
     expect(d.one.held(X, "tags")).toBe("a b d");
-    d.a.road.shut = false; await d.idle();
+    d.a.reopen(); await d.idle();
     await d.sync();
     // The page and its island share one now, so the later whole write stands over what the island had merged.
     expect(both(d, (h, p) => ({ tags: sorted(h.held(X, "tags")), shown: sorted(p.field(X, "tags")), drafts: p.drafts(), alerts: p.alerts() })))
@@ -106,7 +106,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     p.type(X, { tags: "a b c", text: "mine" });
     await h.idle();
     const changes = h.s.changes(workingBag);
-    p.road.lose = false; p.reopen();
+    p.reopen();
     await h.idle();
     expect({ text: h.held(X, "text"), tags: sorted(h.held(X, "tags")), more: h.s.changes(workingBag) - changes, page: p.text(X), unsent: p.unsent(), drafts: p.drafts(), alerts: p.alerts() })
       .toEqual({ text: "mine", tags: ["a", "b", "c"], more: 0, page: "mine", unsent: [], drafts: {}, alerts: [] });
@@ -120,7 +120,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     p.road.shutAfter = 8;
     p.wiki.renameTiddler("Old", "New");
     await h.idle();
-    await h.restart(async () => { p.road.shut = false; p.road.shutAfter = Infinity; });
+    await h.restart(async () => { p.road.shut = false; });
     await h.idle();
     expect({ tags: titles.filter((title) => sorted(h.held(title, "tags")).join() !== "New,keep"), bodies: titles.filter((title) => h.held(title, "text") !== `body of ${title}`),
       old: h.held("Old", "text"), now: h.held("New", "text"), unsent: p.unsent(), drafts: Object.keys(p.drafts()), alerts: p.alerts() })
@@ -163,24 +163,86 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     a.road.shut = true; a.type(X, { tags: "a b c" }); b.type(X, { tags: "a b d" });
     await h.idle();
     expect(a.unsent()).toEqual([X]);
-    a.road.shut = false; await h.idle();
+    a.reopen(); await h.idle();
     for (const p of [a, b]) expect([p.field(X, "tags"), p.drafts(), p.alerts(), p.unsent()]).toEqual(["a b c", {}, [], []]);
     expect(h.held(X, "tags")).toBe("a b c");
     await h.close();
   });
 
-  test("an older copy never lands after a newer one: a save whose answer got lost, a second tab's save, then more typing behind the first", async () => {
+  /**
+   * S1, THE OPERATOR'S TO DECIDE. The island took "one" and its worker died before it answered; a second tab wrote since. The page owes "one"
+   * still, sends it once more, and it stands over the later words. This says what happens today; nothing here cures it.
+   */
+  test("S1, the operator's to decide: a worker that dies before it answers lets a page's older words land over a second tab's later ones", async () => {
     const h = await house({ working: [standing] }), a = await h.page("a"), b = await h.page("b");
     a.road.lose = true; a.type(X, { text: "one" }); await h.idle();
-    b.type(X, { text: "the second tab's" }); await h.idle();
-    a.road.lose = false; a.reopen(); await h.idle();
-    // The island took "one" already, so the write that goes again moves nothing, and the page shows what the island holds.
-    for (const p of [a, b]) expect([p.text(X), p.unsent(), p.alerts()]).toEqual(["the second tab's", [], []]);
-    expect(h.held(X, "text")).toBe("the second tab's");
-    a.road.lose = true; a.type(X, { text: "two" }); await h.idle(); a.type(X, { text: "three" });
-    a.road.lose = false; a.reopen(); await h.idle();
-    for (const p of [a, b]) expect([p.text(X), p.unsent()]).toEqual(["three", []]);
-    expect([h.held(X, "text"), a.writes.map((w: any) => w.fields.text)]).toEqual(["three", ["one", "one", "two", "two", "three"]]);
+    b.type(X, { text: "the second tab's, later" }); await h.idle();
+    expect(h.held(X, "text")).toBe("the second tab's, later");
+    await h.restart(async () => { a.road.lose = false; });
+    for (const p of [a, b]) expect([p.text(X), p.unsent(), p.alerts()]).toEqual(["one", [], []]);
+    expect([h.held(X, "text"), a.writes.length]).toEqual(["one", 2]);
+    await h.close();
+  });
+
+  test("words typed on before the island answers never step back: each tick leaves at once, and the answer to the first shows over none", async () => {
+    const h = await house({ working: [standing] }), p = await h.page("p"), b = await h.page("b"), seen: string[] = [];
+    p.wiki.addEventListener("change", () => seen.push(p.text(X)!));
+    p.road.deaf = true;
+    for (const text of ["a", "ab", "abc"]) { p.type(X, { text }); await turns(6); }
+    expect(p.writes.map((w: any) => w.fields.text), "no write waits for the one before").toEqual(["a", "ab", "abc"]);
+    await h.idle();
+    b.type(X, { caption: "a second tab's" }); await h.idle();
+    p.hear(); await h.idle();
+    expect([[...new Set(seen)], p.text(X), p.field(X, "caption"), h.held(X, "text"), p.unsent()]).toEqual([["a", "ab", "abc"], "abc", "a second tab's", "abc", []]);
+    await h.close();
+  });
+
+  test("words typed in the very tick another tab's land stay, and go out", async () => {
+    const h = await house({ working: [standing] }), a = await h.page("a"), b = await h.page("b");
+    a.road.deaf = true; b.type(X, { text: "the second tab's" }); await turns(40);
+    a.type(X, { text: "typed now" }); a.hear();   // TiddlyWiki has told nobody of the typing yet
+    expect(a.text(X)).toBe("typed now");
+    await h.idle();
+    for (const p of [a, b]) expect([p.text(X), p.unsent()]).toEqual(["typed now", []]);
+    await h.close();
+  });
+
+  test("story 18: two tabs delete the one copy both show; the second takes no copy from the layer beneath; CONTROL: a delete made after reading that copy takes it", async () => {
+    const h = await house({ personal: [{ title: X, text: "on top" }], working: [{ title: X, text: "beneath" }] }), a = await h.page("a"), b = await h.page("b");
+    expect([a.text(X), b.text(X)]).toEqual(["on top", "on top"]);
+    a.wiki.deleteTiddler(X); b.wiki.deleteTiddler(X);
+    await h.idle();
+    for (const p of [a, b]) expect([p.text(X), p.unsent(), p.alerts()]).toEqual(["beneath", [], []]);
+    expect(h.held(X, "text")).toBe("beneath");
+    b.wiki.deleteTiddler(X); await h.idle();
+    expect([h.held(X, "text"), a.text(X), b.text(X)]).toEqual([undefined, undefined, undefined]);
+    await h.close();
+  });
+
+  test("a road that stays shut says so once and asks once; `try again` asks, the next edit asks, and the alert goes when the wiki opens", async () => {
+    const h = await house({ working: [standing] }), p = await h.page("p"), alert = "$:/temp/lares/alert/page/port";
+    p.road.shut = true; p.type(X, { text: "one" }); await h.idle();
+    expect([p.alerts(), p.opens(), p.unsent()]).toEqual([[alert], 1, [X]]);
+    expect(p.wiki.renderText("text/html", "text/vnd.tiddlywiki", `{{${alert}}}`)).toContain("Try again");
+    const press = () => p.wiki.addTiddler(new p.Tiddler(p.wiki.getTiddler(alert), { again: "yes" }));
+    press(); await h.idle();
+    expect([p.alerts(), p.opens()], "a second no says so again").toEqual([[alert], 2]);
+    p.type(X, { text: "two" }); await h.idle();
+    expect([p.alerts(), p.opens(), h.held(X, "text")]).toEqual([[alert], 3, "base"]);
+    p.road.shut = false; press(); await h.idle();
+    expect([p.alerts(), p.opens(), h.held(X, "text"), p.unsent(), p.writes.map((w: any) => w.fields.text)]).toEqual([[], 4, "two", [], ["two"]]);
+    await h.close();
+  });
+
+  test("an island that dies under forty waiting edits gets one open and one write of them all, as they read now", async () => {
+    const h = await house(), p = await h.page("p"), titles = Array.from({ length: 40 }, (_, i) => `Note ${i}`);
+    p.road.mute = true;
+    for (const title of titles) p.type(title, { text: "first" });
+    await h.idle(); const before = p.opens();
+    for (const title of titles) p.type(title, { text: "then" });
+    await turns(6);
+    await h.restart(async () => { p.road.mute = false; });
+    expect([p.opens() - before, p.posts(), p.unsent(), titles.filter((title) => h.held(title, "text") !== "then")]).toEqual([1, 1, [], []]);
     await h.close();
   });
 
@@ -188,7 +250,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     const h = await house({ working: [{ title: "Old", text: "a long body" }] }), p = await h.page("p", { width: "skinny" });
     p.road.shut = true; p.wiki.renameTiddler("Old", "New"); await h.idle();
     expect([h.held("Old", "text"), h.held("New", "text"), p.unsent()]).toEqual(["a long body", undefined, ["New", "Old"]]);
-    p.road.shut = false; p.reopen(); await h.idle();
+    p.reopen(); await h.idle();
     expect([h.held("Old", "text"), h.held("New", "text"), p.unsent()]).toEqual([undefined, "a long body", []]);
     await h.close();
   });

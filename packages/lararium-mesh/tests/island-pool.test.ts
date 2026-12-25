@@ -251,7 +251,7 @@ describe("a spec that moves reaches the wiki", () => {
 
 describe("a page's port", () => {
   test("only its holder hears it, the last receipt included, and then hears by name why its island left", async () => {
-    const v = stand({ held: ["teardown"] }), written = { type: "port:written", portId: "p", txId: "t1", status: "applied", applied: ["(default)"], failed: [] };
+    const v = stand({ held: ["teardown"] }), written = { type: "port:written", portId: "p", records: [{ title: "T", fields: {} }] };
     await v.pool.mountWiki(WIKI, OLD);
     v.islands[0]!.say(written);
     expect([v.told, v.dropped]).toEqual([[], ["port:written no-port-lease"]]);

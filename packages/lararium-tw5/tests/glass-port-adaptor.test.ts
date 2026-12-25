@@ -26,9 +26,8 @@ async function glass(width: "full" | "skinny" = "full", seed?: { title: string; 
     send(msg: { type: string; [key: string]: unknown }) { sent.push(msg); void rig.send(msg); },
     onMessage(listener: (msg: any) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
   };
-  let next = 0;
   const adaptor = makeGlassPortAdaptor({ wiki: wiki.wiki, Tiddler: wiki.$tw.Tiddler,
-    transport, portId: "p", wikiUri: "wiki", actor: "p", width, mintTx: () => `tx-${++next}` });
+    transport, portId: "p", wikiUri: "wiki", actor: "p", width });
   async function settle() {
     for (let i = 0; i < 5; i++) {
       await pump();
@@ -46,8 +45,8 @@ async function glass(width: "full" | "skinny" = "full", seed?: { title: string; 
 async function reader(first: Awaited<ReturnType<typeof glass>>) {
   const wiki = await bootTestWiki();
   const listeners = new Set<(msg: any) => void>();
-  let next = 0, delivered = first.rig.messages.length;
-  const adaptor = makeGlassPortAdaptor({ wiki: wiki.wiki, Tiddler: wiki.$tw.Tiddler, portId: "q", wikiUri: "wiki", actor: "q", width: "full", mintTx: () => `q-${++next}`,
+  let delivered = first.rig.messages.length;
+  const adaptor = makeGlassPortAdaptor({ wiki: wiki.wiki, Tiddler: wiki.$tw.Tiddler, portId: "q", wikiUri: "wiki", actor: "q", width: "full",
     transport: { send(msg) { void first.rig.send(msg as never); }, onMessage(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; } } });
   const settle = async () => { for (let i = 0; i < 6; i++) { await pump(); const batch = first.rig.messages.slice(delivered); delivered = first.rig.messages.length; for (const msg of batch) for (const listener of listeners) listener(msg); } };
   await settle();
@@ -135,7 +134,7 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
   it("glass-echo-lands-once; CONTROL foreign peer write lands once", async () => {
     const g = await glass();
     let lands = 0;
-    g.adaptor.onLanded(({ title }) => { if (title === "Page") lands++; });
+    g.adaptor.onPeerEdit(({ title }) => { if (title === "Page") lands++; });
     g.wiki.setTiddler({ title: "Page", text: "local" });
     await g.settle();
     expect(g.sent.filter(msg => msg.type === "port:write")).toHaveLength(1);
@@ -226,7 +225,7 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     await book.settle();
     expect(said).toEqual(["Shelf: record-too-large"]);
     expect((book.wiki.wiki.getTiddler("Shelf")?.fields.text as string).length).toBe(chapters.length * 2);
-    expect(book.adaptor.pendingWrites()).toEqual([]);
+    expect(book.adaptor.waitingTitles()).toEqual([]);
     expect(book.sent.filter(msg => msg.type === "port:write"), "the book goes out once").toHaveLength(1);
     const applied = await glass("full", { title: "Page", text: "base" });
     applied.wiki.setTiddler({ title: "Page", text: "accepted" });

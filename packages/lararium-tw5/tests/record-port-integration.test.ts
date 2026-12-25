@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { PORT_BOOT_CHUNK_BYTES, readPortIslandMsg, type PortMsg_Boot, type PortMsg_Snapshot, type PortMsg_Changes } from "@lararium/mesh/record-port";
-import { realPort, ofType, open, pump } from "./record-port-real-rig.js";
+import { realPort, ofType, open, pump, verdict } from "./record-port-real-rig.js";
 import { makeBootHandoff } from "../src/glass-handoff.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import { WIKI_FILTER_ENTRIES } from "../src/filter-page.js";
@@ -80,7 +80,7 @@ describe("port:boot ~ the island hands a booting projection its boot set ahead o
 describe("the boot handoff's reader ~ two speakers, one check", () => {
   const chunk = (cid: string, bytes: Uint8Array, member = 1) => ({ type: "port:boot", portId: "p", cid, role: "plugin", member, members: 2, i: 1, n: 1,
     bytesBase64: Buffer.from(bytes).toString("base64") }) satisfies PortMsg_Boot;
-  const snapshot = { type: "port:snapshot", portId: "p", snapshotId: "s", baseCursor: "b", i: 1, n: 1, records: [] } satisfies PortMsg_Snapshot;
+  const snapshot = { type: "port:snapshot", portId: "p", i: 1, n: 1, records: [] } satisfies PortMsg_Snapshot;
   const names = { coreCid: cidOf(plugin), pluginCids: [cidOf(shadows)] };
   test("a member whose bytes hash to another value refuses by name", () => {
     const hand = makeBootHandoff(names, "p", cidOf);
@@ -95,8 +95,8 @@ describe("the boot handoff's reader ~ two speakers, one check", () => {
   test("what arrives after the snapshot waits, in order, for the adaptor; another port's message never enters", () => {
     const hand = makeBootHandoff(names, "p", cidOf);
     expect(hand.take(snapshot)).toBe(true);
-    const change = { type: "port:changes", portId: "p", cursor: "c", entries: [] } satisfies PortMsg_Changes;
-    hand.take(change); hand.take({ type: "port:changes", portId: "other", cursor: "c", entries: [] });
+    const change = { type: "port:changes", portId: "p", entries: [] } satisfies PortMsg_Changes;
+    hand.take(change); hand.take({ type: "port:changes", portId: "other", entries: [] });
     expect(hand.later()).toEqual([change]);
     expect(hand.later()).toEqual([]);
   });
@@ -264,8 +264,8 @@ describe("browser info record tier", () => {
     expect(snapshot.map(record => record.title)).toContain("$:/info/other/x");
     expect(snapshot.map(record => record.title)).toContain("Ordinary");
     for (const title of ["$:/info/browser/x", "$:/info/browser", "$:/state", "$:/temp", "$:/status"]) {
-      await send({ type: "port:write", portId: "p", txId: `refuse-${title}`, records: [{ title, fields: { text: "blocked" } }] });
-      expect(messages.filter(message => message.type === "port:written").at(-1)).toMatchObject({ status: "refused", reason: "local-title" });
+      await send({ type: "port:write", portId: "p", records: [{ title, fields: { text: "blocked" } }] });
+      expect(verdict(r)).toBe("local-title");
     }
     await composite.put({ tiddler: { title: "$:/info/browser/live", text: "hidden" } }, origin);
     await composite.put({ tiddler: { title: "$:/info/other/live", text: "visible" } }, origin);
@@ -273,8 +273,8 @@ describe("browser info record tier", () => {
     const changed = messages.filter(message => message.type === "port:changes").flatMap(message => message.entries.map(entry => entry.title));
     expect(changed).not.toContain("$:/info/browser/live");
     expect(changed).toContain("$:/info/other/live");
-    await send({ type: "port:write", portId: "p", txId: "ordinary", records: [{ title: "WrittenOrdinary", fields: { text: "yes" } }] });
-    expect(messages.filter(message => message.type === "port:written").at(-1)).toMatchObject({ txId: "ordinary", status: "applied" });
+    await send({ type: "port:write", portId: "p", records: [{ title: "WrittenOrdinary", fields: { text: "yes" } }] });
+    expect(verdict(r)).toBe("applied");
     await r.close();
   });
 });
@@ -299,7 +299,7 @@ function timingLayer(synchronous: boolean): LarTiddlerStore {
   } });
 }
 
-const write = (txId: string, title: string, bag?: string) => ({ type: "port:write", portId: "p", txId,
+const write = (title: string, bag?: string) => ({ type: "port:write", portId: "p",
   records: [{ title, fields: { text: title }, ...(bag ? { bag } : {}) }] });
 
 describe("port listener timing", () => {
@@ -309,10 +309,10 @@ describe("port listener timing", () => {
       r.composite.addLayer({ bagId: own, store: mine, writable: true, defaultWritable: false });
       await r.defaultStore.put({ tiddler: { title: "House", text: "the place's word" } }, { kind: "tw-local", instanceId: "foreign" });
       await r.send(open);
-      await r.send({ type: "port:write", portId: "p", txId: "t", records: [{ title: "Note", fields: { text: "mine" } }, { title: "House", fields: {}, tombstone: true, mode: "reveal" }] });
+      await r.send({ type: "port:write", portId: "p", records: [{ title: "Note", fields: { text: "mine" } }, { title: "House", fields: {}, tombstone: true, mode: "reveal" }] });
       const at = async (store: AtomicMemoryStore, title: string) => { const held = await store.get(title); return !held ? "none" : held.meta?.deleted ? "gone" : (held.tiddler as { text?: string }).text; };
       await pump();
-      const saved = ofType(r.messages, "port:written").at(-1)?.status;
+      const saved = verdict(r);
       await r.send({ ...open, portId: "again", actor: "again" });
       const shown = ofType(r.messages, "port:snapshot").filter((m) => m.portId === "again").flatMap((m) => m.records.map((record) => record.title)).filter((title) => title === "Note" || title === "House");
       const read = { status: saved, own: await at(mine, "Note"), working: await at(r.defaultStore, "Note"), house: await at(r.defaultStore, "House"), shown };
@@ -322,48 +322,24 @@ describe("port listener timing", () => {
     for (const slug of ["herm", "garden"]) expect(await on(slug), slug).toEqual({ status: "applied", own: "none", working: "mine", house: "none", shown: ["Note"] });
   });
 
-  test("port-late-notifying-layer: precheck refuses before any family lands; CONTROL: synchronous declaration preserves causedBy", async () => {
+  test("port-late-notifying-layer: a layer that notifies late takes no family, and the family beside it lands; CONTROL: a layer that notifies in the write takes one", async () => {
     const r = await realPort();
     const late = timingLayer(false);
     r.composite.addLayer({ bagId: "late", store: late, writable: true, defaultWritable: false });
     await r.send(open);
-    await r.send({ type: "port:write", portId: "p", txId: "late", records: [
+    await r.send({ type: "port:write", portId: "p", records: [
       { title: "WouldLand", fields: { text: "no" } }, { title: "Late", fields: { text: "no" }, bag: "late" },
     ] });
-    expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ status: "refused", reason: "late-notifying-layer" });
-    expect(await r.defaultStore.get("WouldLand")).toBeNull();
+    expect(verdict(r)).toBe("late-notifying-layer");
+    expect(await r.defaultStore.get("WouldLand")).not.toBeNull();
     expect(await late.get("Late")).toBeNull();
     const sync = timingLayer(true);
     r.composite.addLayer({ bagId: "sync", store: sync, writable: true, defaultWritable: false });
-    await r.send(write("sync-tx", "Sync", "sync"));
-    expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ status: "applied" });
-    expect(ofType(r.messages, "port:changes").flatMap((message) => message.entries).find((entry) => entry.title === "Sync")?.causedBy).toEqual(["sync-tx"]);
+    await r.send(write("Sync", "sync"));
+    expect(verdict(r)).toBe("applied");
     await r.close();
   });
 
-  test("port-token-outlives-notify: the store notifies inside writeFamily, before it resolves, so the token still names the tx; CONTROL: a foreign write carries no cause", async () => {
-    const repo = new Repo({ network: [] });
-    const real = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "real");
-    const order: string[] = [];
-    // The store's own redelivery of the write rides one host yield (no window since host.folds.bursts/no-window-timer), so it may
-    // land before the port's send resolves; the order this law guards counts the synchronous notify alone.
-    real.subscribe((change) => { if (!change.redelivery) order.push(`notify:${change.title}`); });
-    const inner = real.writeFamily.bind(real);
-    real.writeFamily = async (...args: Parameters<typeof inner>) => {
-      order.push("write:start"); const result = await inner(...args); order.push("write:resolved"); return result;
-    };
-    const r = await realPort();
-    r.composite.addLayer({ bagId: "real", store: real, writable: true, defaultWritable: false });
-    try {
-      await r.send(open);
-      await r.send(write("order-tx", "Ordered", "real"));
-      expect(order).toEqual(["write:start", "notify:Ordered", "write:resolved"]);   // measured: the change fires before the write promise resolves
-      const entries = ofType(r.messages, "port:changes").flatMap((message) => message.entries);
-      expect(entries.filter((entry) => entry.title === "Ordered").map((entry) => entry.causedBy)).toEqual([["order-tx"]]);
-      await real.writeFamily([{ tiddler: { title: "Foreign", text: "outside" } }], [], { kind: "tw-local", instanceId: "foreign" });
-      expect(ofType(r.messages, "port:changes").flatMap((message) => message.entries).find((entry) => entry.title === "Foreign")?.causedBy).toEqual([]);
-    } finally { await r.close(); }
-  });
   test("port-local-write-echoes-once: a write the store makes never re-enters as a remote change after the debounce; CONTROL: a change made on the handle outside the store arrives as crdt-remote", async () => {
     const repo = new Repo({ network: [] });
     const real = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "real");
@@ -374,9 +350,9 @@ describe("port listener timing", () => {
     const entriesOf = (title: string) => ofType(r.messages, "port:changes").flatMap((message) => message.entries).filter((entry) => entry.title === title);
     try {
       await r.send(open);
-      await r.send(write("once-tx", "Once", "real"));
+      await r.send(write("Once", "real"));
       await new Promise((resolve) => setTimeout(resolve, 200));                       // past the provider's 40 ms debounce
-      expect(entriesOf("Once").map((entry) => entry.causedBy)).toEqual([["once-tx"]]);
+      expect(entriesOf("Once")).toHaveLength(1);
       // The store's debounced wave re-reads the title under the port's own origin, marked a redelivery, and the page never sees it.
       expect(origins).toEqual(["Once:tw-local", "Once:tw-local:redelivery"]);
       (real as unknown as { handle: { change(fn: (doc: LarDoc) => void): void } }).handle.change((doc) => {
@@ -384,10 +360,10 @@ describe("port listener timing", () => {
       });
       await new Promise((resolve) => setTimeout(resolve, 200));
       expect(origins.filter((entry) => entry.startsWith("Remote"))).toEqual(["Remote:crdt-remote"]);
-      expect(entriesOf("Remote").map((entry) => entry.causedBy)).toEqual([[]]);
+      expect(entriesOf("Remote")).toHaveLength(1);
     } finally { await r.close(); }
   });
-  test("port-other-writer-echoes-once: a write by another writer on the store (a CLI put, no port) reaches the page exactly once, with no cause, after the debounce; CONTROL: its debounced redelivery still reaches a composite subscriber under the writer's origin", async () => {
+  test("port-other-writer-echoes-once: a write by another writer on the store (a CLI put, no port) reaches the page exactly once after the debounce; CONTROL: its debounced redelivery still reaches a composite subscriber under the writer's origin", async () => {
     const repo = new Repo({ network: [] });
     const real = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "real");
     const r = await realPort();
@@ -399,7 +375,7 @@ describe("port listener timing", () => {
       await real.writeFamily([{ tiddler: { title: "Cli", text: "from the CLI" } }], [], { kind: "lares-verb", requestId: "x" });
       await new Promise((resolve) => setTimeout(resolve, 200));                       // past the provider's 40 ms debounce
       const entries = ofType(r.messages, "port:changes").flatMap((message) => message.entries).filter((entry) => entry.title === "Cli");
-      expect(entries.map((entry) => entry.causedBy)).toEqual([[]]);
+      expect(entries).toHaveLength(1);
       expect(entries[0]?.fields).toMatchObject({ text: "from the CLI" });
       expect(origins).toEqual(["lares-verb", "lares-verb:redelivery"]);
     } finally { await r.close(); }
@@ -409,7 +385,7 @@ describe("port listener timing", () => {
 
 {
 describe("real store commit boundary", () => {
-  test("port-real-write-boundary-drift: a real Automerge handle fault after first commit resumes only pending family; CONTROL: healthy transaction applies", async () => {
+  test("port-real-write-boundary-drift: a real Automerge handle fault after the first layer landed refuses the second by title; CONTROL: the healthy handle takes it", async () => {
     const repo = new Repo({ network: [] });
     const handle = repo.create<LarDoc>(emptyLarDoc());
     let fault = false;
@@ -425,20 +401,13 @@ describe("real store commit boundary", () => {
       await r.send(open);
       let firstFires = 0;
       r.composite.subscribe((change) => { if (change.title === "First") { firstFires++; fault = true; } });
-      const tx = { type: "port:write", portId: "p", txId: "real-drift", records: [
-        { title: "First", fields: { text: "one" } }, { title: "Second", fields: { text: "two" }, bag: "second" },
-      ] };
-      await r.send(tx);
-      expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ status: "partial", applied: ["(default)"], failed: ["second"] });
-      expect(firstFires).toBe(1);
-      expect(await second.get("Second")).toBeNull();
+      const late = { title: "Second", fields: { text: "two" }, bag: "second" };
+      await r.send({ type: "port:write", portId: "p", records: [{ title: "First", fields: { text: "one" } }, late] });
+      const answer = ofType(r.messages, "port:written").at(-1)!.records;
+      expect([answer.map((record) => [record.title, record.refused !== undefined]), firstFires, await second.get("Second")]).toEqual([[["First", false], ["Second", true]], 1, null]);
       fault = false;
-      await r.send(tx);
-      expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ status: "applied", applied: ["(default)", "second"] });
-      expect(firstFires).toBe(1);
-      expect((await second.get("Second"))?.tiddler.text).toBe("two");
-      await r.send({ ...tx, txId: "healthy", records: [{ title: "Healthy", fields: { text: "fine" }, bag: "second" }] });
-      expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ status: "applied", applied: ["second"] });
+      await r.send({ type: "port:write", portId: "p", records: [late] });
+      expect([verdict(r), firstFires, (await second.get("Second"))?.tiddler.text]).toEqual(["applied", 1, "two"]);
     } finally { await r.close(); }
   });
 });
@@ -479,7 +448,6 @@ describe.skipIf(wikiSkip)(`real TW5 retained render${skipNote}`, () => {
       expect(engine.wiki.getTiddlerText("Fire")).toBe("once");
       engine.wiki.addTiddler(new engine.$tw.Tiddler({ title: "Inner", type: "text/vnd.tiddlywiki",
         text: '<$button><$action-setfield $tiddler="Fire" text="twice"/>Go again</$button>' }));
-      await r.send({ type: "port:ack", portId: "p", cursor: first.cursor });
       const stale = await invoke("stale", first.cursor, first.id);
       expect(stale).toMatchObject({ status: "refused", reason: "stale-cursor" });
       expect(engine.wiki.getTiddlerText("Fire")).toBe("once");
@@ -492,7 +460,7 @@ describe.skipIf(wikiSkip)(`real TW5 retained render${skipNote}`, () => {
 }
 
 {
-const write = (txId: string) => ({ type: "port:write", portId: "p", txId, records: [{ title: "Edited", fields: { text: "body" } }] });
+const write = () => ({ type: "port:write", portId: "p", records: [{ title: "Edited", fields: { text: "body" } }] });
 /** A receipt capability whose wait the test releases: the vessel's `receipt:issued` answer, played by hand. */
 function receiptRig(verdict = true) {
   let release!: () => void;
@@ -514,7 +482,7 @@ describe("a port write answers once its documents rest", () => {
     const d = receiptRig();
     const held = await realPort({}, undefined, { receipt: d.receipt });
     await held.send({ ...open, edits: true });
-    const sending = held.send(write("tx-1"));
+    const sending = held.send(write());
     await sending;
     expect(d.begun).toHaveLength(1);                           // the write began a receipt hold in the turn of its dispatch
     expect(ofType(held.messages, "port:written")).toEqual([]);   // and its answer waits on the vessel's word
@@ -524,70 +492,24 @@ describe("a port write answers once its documents rest", () => {
     await held.close();
     const plain = await realPort();
     await plain.send({ ...open, edits: true });
-    await plain.send(write("tx-2"));
+    await plain.send(write());
     expect(ofType(plain.messages, "port:written")).toHaveLength(1);
     await plain.close();
   });
 
-  test("F2: a port write whose receipt the vessel refuses answers refused by name and leaves the ledger, so its retry writes afresh — CONTROL: the issued write above answers applied", async () => {
+  test("F2: a port write whose receipt the vessel refuses answers refused by name, and the next one writes afresh — CONTROL: the issued write above answers applied", async () => {
     const d = receiptRig(false);
     const held = await realPort({}, undefined, { receipt: d.receipt });
     await held.send({ ...open, edits: true });
-    await held.send(write("tx-r"));
+    await held.send(write());
     expect(d.named, "the write's titles ride its hold").toEqual(["Edited"]);
     d.release();
     await (await import("./record-port-real-rig.js")).pump();
-    const [answer] = ofType(held.messages, "port:written") as Array<{ status: string; reason?: string }>;
-    expect(answer).toMatchObject({ status: "refused", reason: "receipt-refused" });
-    await held.send(write("tx-r"));
+    expect(verdict(held)).toBe("receipt-refused");
+    await held.send(write());
     await (await import("./record-port-real-rig.js")).pump();
-    expect(d.begun.filter((slots) => slots !== null), "the retry wrote again and asked a second receipt").toHaveLength(2);
+    expect(d.begun.filter((slots) => slots !== null), "the next write went again and asked a second receipt").toHaveLength(2);
     await held.close();
-  });
-});
-}
-
-{
-const origin = { kind: "tw-local", instanceId: "foreign" } as const;
-const widen = (width: string, portId = "p") => ({ type: "port:widen", portId, width });
-async function standing(width: "skinny" | "full") {
-  const r = await realPort();
-  await r.composite.put({ tiddler: { title: "Ordinary", text: "body", tags: "one" } }, origin);
-  await r.send({ ...open, width });
-  return r;
-}
-
-describe("a port:widen entry widens an open port in place", () => {
-  test("skinny to full posts a fresh snapshot on the same portId with the omitted body; no reset, no gone", async () => {
-    const r = await standing("skinny");
-    expect(ofType(r.messages, "port:snapshot")[0]?.records[0]?.omitted).toContain("text");
-    await r.send(widen("full"));
-    const snapshots = ofType(r.messages, "port:snapshot");
-    expect(snapshots).toHaveLength(2);
-    expect(snapshots[1]).toMatchObject({ portId: "p" });
-    expect(snapshots[1]!.snapshotId).not.toBe(snapshots[0]!.snapshotId);
-    expect(snapshots[1]!.records[0]?.fields.text).toBe("body");
-    expect(snapshots[1]!.records[0]?.omitted ?? []).not.toContain("text");
-    expect(ofType(r.messages, "port:reset")).toEqual([]);
-    expect(r.messages.some(m => (m.type as string) === "port:gone")).toBe(false);
-    await r.close();
-  });
-  test("a later change reaches the widened port once, at full width", async () => {
-    const r = await standing("skinny");
-    await r.send(widen("full"));
-    await r.composite.put({ tiddler: { title: "Later", text: "late body" } }, origin);
-    await (await import("./record-port-real-rig.js")).pump();
-    const entries = ofType(r.messages, "port:changes").flatMap(m => m.entries).filter(e => e.title === "Later");
-    expect(entries).toHaveLength(1);
-    expect(entries[0]!.fields.text).toBe("late body");
-    await r.close();
-  });
-  test("CONTROL: a width that is not wider, and a port never opened, post nothing", async () => {
-    const r = await standing("full");
-    const count = r.messages.length;
-    await r.send(widen("full")); await r.send(widen("skinny")); await r.send(widen("full", "never-opened"));
-    expect(r.messages).toHaveLength(count);
-    await r.close();
   });
 });
 }

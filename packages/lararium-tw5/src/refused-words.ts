@@ -11,16 +11,17 @@
 import type { PortLeaveMode } from "@lararium/mesh/record-port";
 
 /** One word from the port on a write the island turned down. */
-export interface RefusedWrite { readonly title: string; readonly txId: string; readonly reason: string;
+export interface RefusedWrite { readonly title: string; readonly reason: string;
   /** How the write left, where it left: the page's own delete reveals, the hide-here act raises a kāpae. */
   readonly left?: PortLeaveMode;
-  /** The house took a later save of a title it had refused. */
+  /** The house took a later save of a title it had refused, or the shut road to a wiki stands open again. */
   readonly kept?: true;
-  /** The island answers every open with a reset, so nothing crosses: `title` names the wiki. */
-  readonly shut?: true }
+  /** The house refused to open the wiki `title` names, so nothing crosses; this asks once more. */
+  readonly shut?: () => void }
 
 interface WordsWiki {
   tiddlerExists(title: string): boolean;
+  getTiddler(title: string): { readonly fields: Record<string, unknown> } | undefined;
   addTiddler(tiddler: unknown): void;
   deleteTiddler(title: string): void;
   addEventListener(type: "change", listener: (changes: Record<string, unknown>) => void): void;
@@ -39,6 +40,7 @@ const WHY: Readonly<Record<string, string>> = {
   "title-too-long": "its title runs past 1024 letters, and no house reads one so long; shorten the title",
   "too-many-fields": "it carries more than 256 fields, and no house reads so many; split it into parts",
   "port-malformed": "no house could read it as it stands",
+  "save-refused": "the words saved beside it did not reach the house",
   "receipt-refused": "the house could not store it",
   "face-changed": "the face you wear changed while it was on its way",
 };
@@ -50,7 +52,10 @@ export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler
   /** Each title an alert speaks for, and that alert. */
   const standing = new Map<string, string>();
   const settle = (title: string): void => { const alert = standing.get(title); if (standing.delete(title)) wiki.deleteTiddler(alert!); };
+  let again: (() => void) | undefined;
   const onChange = (changes: Record<string, unknown>): void => {
+    // "Try again" marks the road's own alert, and the alert stands until the road opens.
+    if (Object.hasOwn(changes, ROAD_ALERT) && wiki.getTiddler(ROAD_ALERT)?.fields["again"] === "yes") { const ask = again; again = undefined; ask?.(); }
     for (const title of [...standing.keys()]) if (Object.hasOwn(changes, title) && !wiki.tiddlerExists(title)) settle(title);
   };
   wiki.addEventListener("change", onChange);
@@ -58,8 +63,10 @@ export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler
     keep({ title, reason, left, kept, shut }) {
       if (shut) {
         // The page's own alert for a shut road, by the same title (`page-stand.ts`), so the road that opens again takes either one away.
+        again = shut;
+        standing.set(title, ROAD_ALERT);
         wiki.addTiddler(new Tiddler({ title: ROAD_ALERT, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date(), reason, wiki: title,
-          text: `The road to ''<$text text={{!!wiki}}/>'' stays shut (<$text text={{!!reason}}/>). What you changed since still stands in this page and has not reached the house.\n\n<$button message="tm-browser-refresh">Reload this page</$button>` }));
+          text: `The road to ''<$text text={{!!wiki}}/>'' stays shut (<$text text={{!!reason}}/>). What you changed since still stands in this page and has not reached the house. Your next edit asks again too.\n\n<$button><$action-setfield $tiddler="${ROAD_ALERT}" again="yes"/>Try again</$button>` }));
         return;
       }
       if (kept) { settle(title); return; }

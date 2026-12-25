@@ -1,12 +1,10 @@
 /**
- * THE PAGE'S REOPENING DRIVES THE ADAPTOR'S RE-SEND ROAD, over a real island: the ear the page wears (`port-reopen.ts`) turns a lost port
- * into a reset, and what waited meets the copies the island holds by then. Neither half alone shows an edit lost between them.
+ * WHAT WAITED THROUGH A LOST PORT, over a real island: the page opens again, and its words meet the copies the island holds by then.
  */
 import { expect, test } from "vitest";
 import { readPortVesselMsg } from "@lararium/mesh/record-port";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import { standRefusedWords } from "../src/refused-words.js";
-import { reopeningEar } from "../../lararium-web/src/page/port-reopen.js";
 import type { RecordPortOptions } from "../src/record-port-handler.js";
 import { ofType, pump, realPort } from "./record-port-real-rig.js";
 import { bootTestWiki, wikiSkip } from "./test-wiki.js";
@@ -18,19 +16,19 @@ async function page(titles: Record<string, string>, options: RecordPortOptions =
   const island = await realPort(options, await bootTestWiki()), store = await bootTestWiki();
   for (const [title, text] of Object.entries(titles)) await island.defaultStore.put(rec(title, text), foreign);
   await pump();
-  let ear: (msg: any) => void = () => {}, read = 0, serial = 0, queue = Promise.resolve(), shut = false, deaf = false;
+  let ear: (msg: any) => void = () => {}, read = 0, queue = Promise.resolve(), shut = false, deaf = false;
   const writes: any[] = [];
   const drain = () => { for (; read < island.messages.length; read++) if (!deaf) ear(island.messages[read]); };
-  const adaptor = makeGlassPortAdaptor({ wiki: store.wiki as never, Tiddler: store.$tw.Tiddler as never, portId: "p", wikiUri: "wiki", actor: "me", width: "full", mintTx: () => `tx-${++serial}`,
+  const adaptor = makeGlassPortAdaptor({ wiki: store.wiki as never, Tiddler: store.$tw.Tiddler as never, portId: "p", wikiUri: "wiki", actor: "me", width: "full",
     transport: {
       // The vessel's own gate: a message no reader takes, and any message on a shut road, comes back as a refused placement.
       send(msg: any) {
         if (msg.type === "port:write") writes.push(msg.records[0]);
         const reason = !readPortVesselMsg(msg) ? "port-malformed" : shut ? "port-unleased" : null;
-        if (reason !== null) { ear({ type: "transport:refused", reason }); return; }
+        if (reason !== null) { ear({ type: "transport:refused", reason, portId: "p", opening: msg.type === "port:open" }); return; }
         queue = queue.then(() => island.send(msg)).then(drain);
       },
-      onMessage(listener) { ear = reopeningEar({ portId: "p", forward: listener as never, delays: [0, 5, 20, 50, 100, 200, 400] }) as never; return () => { ear = () => {}; }; } } });
+      onMessage(listener) { ear = listener; return () => { ear = () => {}; }; } } });
   const words = standRefusedWords(store.$tw as never);
   adaptor.onRefused(words.keep);
   const idle = async () => { for (let i = 0; i < 12 || (shut === false && !adaptor.quiescent() && i < 200); i++) { await pump(); await new Promise((resolve) => setTimeout(resolve, 4)); await queue; drain(); } };
@@ -52,7 +50,7 @@ test.skipIf(!!wikiSkip)("reopen-keeps-every-edit: a save, a delete and a new tid
   await p.island.defaultStore.put(rec("Edited", "a peer's"), foreign);
   await p.island.defaultStore.put(rec("Deleted", "a peer's"), foreign);
   await p.island.defaultStore.remove("Gone", foreign);
-  p.shut(false);
+  p.shut(false); p.hear({ type: "transport:rebound" });
   await p.idle();
   expect([await p.held("Edited"), p.wiki.getTiddlerText("Edited"), p.wiki.getTiddlerText("Draft of 'Edited'", null)]).toEqual(["mine", "mine", null]);
   expect([await p.held("Deleted"), p.wiki.getTiddlerText("Deleted")]).toEqual([undefined, undefined]);
@@ -63,56 +61,15 @@ test.skipIf(!!wikiSkip)("reopen-keeps-every-edit: a save, a delete and a new tid
   await p.close();
 });
 
-test.skipIf(!!wikiSkip)("reopen-meets-no-unreadable-write: a title no port reads never shuts the road, and a good edit beside it lands", async () => {
-  const p = await page({ Page: "base" });
-  p.wiki.addTiddler(new p.Tiddler({ title: "T".repeat(1100), text: "words" }));
-  p.wiki.addTiddler(new p.Tiddler({ title: "Page", text: "mine" }));
-  await p.idle();
-  expect(p.writes.filter((record) => record.title.length > 1024)).toEqual([]);
-  expect(await p.held("Page")).toBe("mine");
-  expect(p.adaptor.unkeptDrafts().map((title) => p.wiki.getTiddlerText(title))).toEqual(["words"]);
-  expect(p.adaptor.quiescent()).toBe(true);
-  await p.close();
-});
 
-test.skipIf(!!wikiSkip)("burst-lands-whole: an import of sixty tiddlers meets an island whose queue holds sixteen, and none rolls back", async () => {
-  const p = await page({});
-  const titles = Array.from({ length: 60 }, (_, i) => `Import ${i}`);
-  for (const title of titles) p.wiki.addTiddler(new p.Tiddler({ title, text: title, tags: "import" }));
-  await p.idle();
-  for (let i = 0; i < 40 && !p.adaptor.quiescent(); i++) await p.idle();
-  expect(await Promise.all(titles.map(p.held))).toEqual(titles);
-  expect(titles.filter((title) => !p.wiki.tiddlerExists(title))).toEqual([]);
-  expect(p.wiki.filterTiddlers("[tag[$:/tags/Alert]]")).toEqual([]);
-  await p.close();
-});
 
-test.skipIf(!!wikiSkip)("snapshot-names-what-moved: a title a peer writes while the port opens stands named in the snapshot and never leaves the page", async () => {
-  const p = await page({ Still: "base" });
-  p.shut(true);
-  p.hear({ type: "transport:rebound" });
-  const composite = p.island.composite as any, read = composite.entries.bind(composite);
-  composite.entries = async () => {
-    const entries = await read();
-    composite.entries = read;
-    await p.island.defaultStore.put(rec("Still", "a peer's"), foreign);
-    return entries;
-  };
-  const swept: string[] = [];
-  p.adaptor.onLanded((change) => { if (change.deleted) swept.push(change.title); });
-  p.shut(false);
-  await p.idle(); await new Promise((resolve) => setTimeout(resolve, 60)); await p.idle();
-  expect(ofType(p.island.messages, "port:snapshot").flatMap((msg) => msg.held ?? [])).toEqual(["Still"]);
-  expect([swept, p.wiki.getTiddlerText("Still")]).toEqual([[], "a peer's"]);
-  await p.close();
-});
 
 test.skipIf(!!wikiSkip)("a-changed-face-says-so: the port that left with its face ends by a reset, and a face that stands again takes the waiting words", async () => {
   let face = { id: "alice" };
   const p = await page({ Page: "base" }, { faceOf: () => face });
   face = { id: "bob" };
   await p.island.defaultStore.put(rec("Page", "a peer's"), foreign);   // the entry finds the face gone, and nothing else would say so
-  await pump();
+  await p.idle();
   expect(ofType(p.island.messages, "port:reset").map((msg) => msg.reason)).toContain("face-changed");
   face = { id: "alice" };
   p.wiki.addTiddler(new p.Tiddler({ title: "New", text: "mine" }));
@@ -125,7 +82,7 @@ test.skipIf(!!wikiSkip)("a-write-on-no-port-gets-an-answer: an island that holds
   const island = await realPort({}, await bootTestWiki());
   await island.send({ type: "port:close", portId: "p" });
   expect(island.messages).toEqual([]);
-  await island.send({ type: "port:write", portId: "p", txId: "t", records: [{ title: "Page", fields: { text: "mine" } }] } as never);
+  await island.send({ type: "port:write", portId: "p", records: [{ title: "Page", fields: { text: "mine" } }] } as never);
   expect(ofType(island.messages, "port:reset").map((msg) => msg.portId)).toEqual(["p"]);
   await island.close();
 });

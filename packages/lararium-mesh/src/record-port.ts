@@ -2,13 +2,13 @@
  * record-port — the record port's kinds on the wire, in the `port:` namespace.
  *
  * The port carries RECORDS across the engine↔projection waist: a projection opens a port at a width, receives a
- * chunked snapshot at a stable base cursor, then changes after it, writes under a `txId`, asks the engine for
+ * chunked snapshot, then changes after it, writes whole tiddlers and hears each title back whole, asks the engine for
  * filters (each answer one bounded page under a cursor), renders, loads and invokes, and shares presence. The contract stands at
  * lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract; every reader below keeps its bounds, so a malformed
  * port message vanishes at the door before any handler sees it.
  *
- * Cursors read `<bootNonce>.<shapeId>.<seq>` and stay opaque to a projection; they never reuse the camera's
- * frame `rev` or `mountEpoch`.
+ * PAGE AND ISLAND STAND IN ONE BROWSER, a thread apart: a message arrives, in its order, or its thread died. So the port numbers
+ * nothing, acknowledges nothing and resumes nothing; a page whose island left opens again and reads the wiki whole.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract
  */
@@ -24,8 +24,6 @@ export const PORT_WRITE    = "port:write";
 export const PORT_ASK      = "port:ask";
 export const PORT_PRESENCE = "port:presence";
 export const PORT_CLOSE    = "port:close";
-export const PORT_ACK      = "port:ack";
-export const PORT_WIDEN    = "port:widen";
 export const PORT_LEASE    = "port:lease";
 export const PORT_GONE     = "port:gone";
 export const PORT_BOOT     = "port:boot";
@@ -35,7 +33,7 @@ export const PORT_RESET    = "port:reset";
 export const PORT_WRITTEN  = "port:written";
 export const PORT_ANSWER   = "port:answer";
 
-export type PortVesselKind = typeof PORT_OPEN | typeof PORT_WRITE | typeof PORT_ASK | typeof PORT_PRESENCE | typeof PORT_CLOSE | typeof PORT_ACK | typeof PORT_WIDEN | typeof PORT_LEASE | typeof PORT_GONE;
+export type PortVesselKind = typeof PORT_OPEN | typeof PORT_WRITE | typeof PORT_ASK | typeof PORT_PRESENCE | typeof PORT_CLOSE | typeof PORT_LEASE | typeof PORT_GONE;
 export type PortIslandKind = typeof PORT_BOOT | typeof PORT_SNAPSHOT | typeof PORT_CHANGES | typeof PORT_RESET | typeof PORT_WRITTEN | typeof PORT_ANSWER | typeof PORT_PRESENCE;
 
 export type PortWidthName = "full" | "skinny" | "story" | "none";
@@ -65,7 +63,6 @@ export interface PortMsg_Gone { type: typeof PORT_GONE; portId: string; reason?:
 /** A record as the port carries it: fields at the width, the fields left unprojected named in `omitted`. */
 export interface PortWireRecord {
   title: string;
-  seq?: number;
   fields: Record<string, string>;
   omitted?: string[];
   deleted?: true;
@@ -78,8 +75,6 @@ export interface PortMsg_Open {
   portId: string;
   wikiUri: string;
   width: PortWidthName;
-  /** The cursor a reconnecting projection holds; absent asks for a snapshot. */
-  since?: string;
   actor: string;
   /** Extra title prefixes the projection keeps local, beside the tier list. */
   localFilter?: string[];
@@ -104,6 +99,9 @@ export interface PortMsg_Open {
  *
  * A reveal names in `from` the layer of the copy it takes, and no other layer loses one: where that copy already left (another page's
  * delete, or this one's own before an island restart), the leave moves nothing.
+ *
+ * A WRITE CARRIES WHAT ONE TICK CHANGED. Each title stands or falls for itself, save one: where the island turns down any save, every leave of
+ * the same write stands back (`save-refused`), so a rename loses no words.
  */
 export type PortLeaveMode = DeleteMode;
 export type PortWriteRecord = { title: string; fields: Record<string, string>; bag?: string; unseen?: string[] }
@@ -112,8 +110,6 @@ export type PortWriteRecord = { title: string; fields: Record<string, string>; b
 export interface PortMsg_Write {
   type: typeof PORT_WRITE;
   portId: string;
-  txId: string;
-  basis?: string;
   /** `unseen` names fields the port left out and the page never fetched: the write says nothing of them, so the island keeps its own. */
   records: PortWriteRecord[];
 }
@@ -140,8 +136,6 @@ export interface PortMsg_Ask {
   maxBytes?: number;
 }
 
-export interface PortMsg_Ack { type: typeof PORT_ACK; portId: string; cursor: string }
-
 export interface PortMsg_Presence {
   type: typeof PORT_PRESENCE;
   portId: string;
@@ -150,9 +144,6 @@ export interface PortMsg_Presence {
   state?: unknown;
   gone?: true;
 }
-
-/** A holder widens its open port in place: the island answers with a fresh snapshot at the wider width on the same port and lease. A width that is not wider changes nothing. */
-export interface PortMsg_Widen { type: typeof PORT_WIDEN; portId: string; width: PortWidthName }
 
 export interface PortMsg_Close {
   type: typeof PORT_CLOSE;
@@ -178,40 +169,29 @@ export interface PortMsg_Boot {
 export interface PortMsg_Snapshot {
   type: typeof PORT_SNAPSHOT;
   portId: string;
-  snapshotId: string;
-  baseCursor: string;
   i: number;
   n: number;
   records: PortWireRecord[];
-  /** Titles that moved while the island read this snapshot: their copies follow as changes, so their absence here says nothing. */
-  held?: string[];
 }
 
 export interface PortMsg_Changes {
   type: typeof PORT_CHANGES;
   portId: string;
-  cursor: string;
-  entries: Array<PortWireRecord & { seq: number; causedBy: string[] }>;
+  entries: PortWireRecord[];
 }
 
-export interface PortMsg_Reset {
-  type: typeof PORT_RESET;
-  portId: string;
-  reason: "island-restarted" | "compacted" | "shape-changed" | "lagged" | "face-changed";
-  floorSeq: number;
-  headSeq: number;
-}
+/**
+ * `island-restarted`: this port stands on no island now, so its holder opens again. Every other reason answers an open the island turned
+ * down (`PORT_OPEN_REFUSALS`).
+ */
+export type PortResetReason = "island-restarted" | "open-failed" | "too-many-ports" | "face-changed";
+export const PORT_OPEN_REFUSALS: ReadonlySet<string> = new Set<PortResetReason>(["open-failed", "too-many-ports", "face-changed"]);
+export interface PortMsg_Reset { type: typeof PORT_RESET; portId: string; reason: PortResetReason }
 
-export interface PortMsg_Written {
-  type: typeof PORT_WRITTEN;
-  portId: string;
-  txId: string;
-  status: "applied" | "partial" | "refused";
-  applied: string[];
-  failed: string[];
-  reason?: string;
-  cursor?: string;
-}
+/** One written title as the wiki holds it once the write settled, merged with whatever else landed; `refused` names why the write moved nothing. */
+export type PortWrittenRecord = PortWireRecord & { refused?: string };
+/** The answer to a write names each of its titles once, over as many messages as their weight asks. */
+export interface PortMsg_Written { type: typeof PORT_WRITTEN; portId: string; records: PortWrittenRecord[] }
 
 export interface PortMsg_Answer {
   type: typeof PORT_ANSWER;
@@ -225,7 +205,7 @@ export interface PortMsg_Answer {
   result?: unknown;
 }
 
-export type PortVesselToIslandMsg = PortMsg_Open | PortMsg_Write | PortMsg_Ask | PortMsg_Presence | PortMsg_Close | PortMsg_Ack | PortMsg_Widen | PortMsg_Lease | PortMsg_Gone;
+export type PortVesselToIslandMsg = PortMsg_Open | PortMsg_Write | PortMsg_Ask | PortMsg_Presence | PortMsg_Close | PortMsg_Lease | PortMsg_Gone;
 /** What a port's holder hears: its island's own answers, and the vessel's word that the island left. */
 export type PortHolderMsg = PortIslandToVesselMsg | PortMsg_Gone;
 export type PortIslandToVesselMsg = PortMsg_Boot | PortMsg_Snapshot | PortMsg_Changes | PortMsg_Reset | PortMsg_Written | PortMsg_Answer | PortMsg_Presence;
@@ -240,7 +220,8 @@ const boundedBytes = (v: unknown, max: number): boolean => {
   try { return new TextEncoder().encode(JSON.stringify(v)).length <= max; }
   catch { return false; }
 };
-const isFields = (v: unknown): v is Record<string, string> => isRecord(v) && Object.keys(v).length <= 256
+/** Whether a record's fields cross the wire as they stand: a reader refuses the whole message around fields past this. */
+export const isPortFields = (v: unknown): v is Record<string, string> => isRecord(v) && Object.keys(v).length <= 256
   && Object.values(v).every((x) => typeof x === "string" && new TextEncoder().encode(x).length <= SKINNY_CARRIER_THRESHOLD);
 const isArgs = (v: unknown): v is Record<string, string> => isRecord(v) && Object.keys(v).length <= 64
   && Object.values(v).every((x) => typeof x === "string" && new TextEncoder().encode(x).length <= 65_536);
@@ -251,7 +232,6 @@ const PORT_BOOT_CHUNK_BASE64_MAX = Math.ceil(PORT_BOOT_CHUNK_BYTES / 3) * 4;
 const WIDTHS: ReadonlySet<string> = new Set<PortWidthName>(["full", "skinny", "story", "none"]);
 const ASKS: ReadonlySet<string> = new Set<PortAskKind>(["filter", "render", "load", "verb", "call", "cas", "invoke"]);
 const FORMS: ReadonlySet<string> = new Set<PortRenderForm>(["html", "text", "blocks", "label-html"]);
-const RESETS: ReadonlySet<string> = new Set(["island-restarted", "compacted", "shape-changed", "lagged", "face-changed"]);
 const TIERS: ReadonlySet<string> = new Set(["veil", "personagroup", "contract", "public"]);
 const isKahu = (v: unknown): v is KahuReachFacts => {
   if (!isRecord(v) || !isName(v["group"]) || !isName(v["nexus"]) || typeof v["sentinelMember"] !== "boolean"
@@ -272,7 +252,7 @@ export function isPortKind(type: string): boolean {
 }
 
 const wireRecord = (r: unknown): boolean =>
-  isRecord(r) && isName(r["title"]) && isFields(r["fields"]) && (r["seq"] === undefined || isCount(r["seq"]))
+  isRecord(r) && isName(r["title"]) && isPortFields(r["fields"])
   && (r["omitted"] === undefined || isNames(r["omitted"])) && (r["deleted"] === undefined || r["deleted"] === true)
   && (r["bag"] === undefined || isName(r["bag"]));
 
@@ -287,7 +267,6 @@ export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
       return v as unknown as PortMsg_Gone;
     case PORT_OPEN:
       if (!isName(v["wikiUri"]) || !isName(v["actor"]) || typeof v["width"] !== "string" || !WIDTHS.has(v["width"])) return null;
-      if (v["since"] !== undefined && !isName(v["since"])) return null;
       if (v["localFilter"] !== undefined && !isNames(v["localFilter"], 256)) return null;
       if (v["fields"] !== undefined && !isNames(v["fields"], 256)) return null;
       if (v["renders"] !== undefined && !(Array.isArray(v["renders"]) && v["renders"].length <= 4 && v["renders"].every((f) => typeof f === "string" && FORMS.has(f)))) return null;
@@ -298,9 +277,8 @@ export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
       if (!isCount(v["maxBatchBytes"]) || v["maxBatchBytes"] < 1 || v["maxBatchBytes"] > PORT_BYTES_MAX) return null;
       return v as unknown as PortMsg_Open;
     case PORT_WRITE:
-      if (!isName(v["txId"]) || (v["basis"] !== undefined && !isName(v["basis"]))) return null;
       if (!Array.isArray(v["records"]) || v["records"].length < 1 || v["records"].length > 4096) return null;
-      if (!v["records"].every((r) => isRecord(r) && isName(r["title"]) && isFields(r["fields"])
+      if (!v["records"].every((r) => isRecord(r) && isName(r["title"]) && isPortFields(r["fields"])
         && (r["tombstone"] === undefined ? r["mode"] === undefined : r["tombstone"] === true && (r["mode"] === "reveal" || r["mode"] === "kapae"))
         && (r["from"] === undefined || (r["mode"] === "reveal" && isName(r["from"]))) && (r["unseen"] === undefined || isNames(r["unseen"])) && (r["bag"] === undefined || isName(r["bag"])))) return null;
       return v as unknown as PortMsg_Write;
@@ -334,10 +312,6 @@ export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
       if (v["gone"] === undefined && v["beat"] === undefined) return null;   // a presence round carries its beat
       if (v["state"] !== undefined && !boundedBytes(v["state"], 4096)) return null;
       return v as unknown as PortMsg_Presence;
-    case PORT_ACK:
-      return isName(v["cursor"]) ? v as unknown as PortMsg_Ack : null;
-    case PORT_WIDEN:
-      return typeof v["width"] === "string" && WIDTHS.has(v["width"]) ? v as unknown as PortMsg_Widen : null;
     case PORT_CLOSE:
       return v as unknown as PortMsg_Close;
     default:
@@ -357,22 +331,18 @@ export function readPortIslandMsg(v: unknown): PortIslandToVesselMsg | null {
       if (typeof v["bytesBase64"] !== "string" || v["bytesBase64"].length > PORT_BOOT_CHUNK_BASE64_MAX) return null;
       return v as unknown as PortMsg_Boot;
     case PORT_SNAPSHOT:
-      if (!isName(v["snapshotId"]) || !isName(v["baseCursor"]) || !isCount(v["i"]) || !isCount(v["n"]) || v["i"] < 1 || v["i"] > v["n"]) return null;
+      if (!isCount(v["i"]) || !isCount(v["n"]) || v["i"] < 1 || v["i"] > v["n"]) return null;
       if (!Array.isArray(v["records"]) || v["records"].length > 4096 || !v["records"].every(wireRecord)) return null;
-      if (v["held"] !== undefined && !isNames(v["held"])) return null;
       return v as unknown as PortMsg_Snapshot;
     case PORT_CHANGES:
-      if (!isName(v["cursor"]) || !Array.isArray(v["entries"]) || v["entries"].length > 4096) return null;
-      // causedBy may stand empty: a foreign origin names no txId
-      if (!v["entries"].every((e) => wireRecord(e) && isCount((e as Record<string, unknown>)["seq"]) && Array.isArray((e as Record<string, unknown>)["causedBy"]) && ((e as Record<string, unknown>)["causedBy"] as unknown[]).every(isName))) return null;
+      if (!Array.isArray(v["entries"]) || v["entries"].length > 4096 || !v["entries"].every(wireRecord)) return null;
       return v as unknown as PortMsg_Changes;
     case PORT_RESET:
-      if (typeof v["reason"] !== "string" || !RESETS.has(v["reason"]) || !isCount(v["floorSeq"]) || !isCount(v["headSeq"])) return null;
+      if (v["reason"] !== "island-restarted" && !PORT_OPEN_REFUSALS.has(String(v["reason"]))) return null;
       return v as unknown as PortMsg_Reset;
     case PORT_WRITTEN:
-      if (!isName(v["txId"]) || (v["status"] !== "applied" && v["status"] !== "partial" && v["status"] !== "refused")) return null;
-      if (!isNames(v["applied"]) || !isNames(v["failed"])) return null;
-      if (v["status"] === "refused" && !isName(v["reason"])) return null;
+      if (!Array.isArray(v["records"]) || v["records"].length > 4096
+        || !v["records"].every((r) => wireRecord(r) && ((r as PortWrittenRecord).refused === undefined || isName((r as PortWrittenRecord).refused)))) return null;
       return v as unknown as PortMsg_Written;
     case PORT_ANSWER:
       if (!isName(v["askId"]) || (v["status"] !== "answered" && v["status"] !== "refused")) return null;
