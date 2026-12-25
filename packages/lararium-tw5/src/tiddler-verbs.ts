@@ -115,7 +115,7 @@ import { refuseEffectLedgerWrite } from "@lararium/mesh/effect-record";
 import { GLOBAL_IMPORT } from "./rendered-tiddler.js";
 import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from "@lararium/mesh/rendered-derives";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
-import { asksTheDirectory, canonFloorOf, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { asksTheDirectory, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
@@ -130,6 +130,7 @@ import { skinnyCid } from "./lazy-resolver.js";
 import { readCarrierShape } from "./carrier-shape.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { arrivingBagOf, arrivingBags } from "./floor-arriving.js";
+import { canonStanding, HERM_CANON } from "./canon-standing.js";
 import { isHouseAlert, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
 import { filtersText, functionPragmasOf } from "./house-filters.js";
 import { FLEETING, overView, viewOfReach, weighReach } from "./reader-view.js";
@@ -584,19 +585,6 @@ function anchorOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknow
 
 function refuseWithheld(title: string, verb: string, read = false): void {
   if (read ? withheldFromReads(title) : withheldFromDoor(title)) throw new VerbRefusal("tiddler-withheld", doorWithheldReason(title, verb));
-}
-
-/** THE BAGS CANON READS FROM IN THE HERM: the floor's own, which stamps every page the canon cut lays, and the live canon bag. */
-const HERM_CANON: readonly string[] = [FLOOR_BAG, ...canonFloorOf(HERM_WIKI_SLUG)];
-
-/**
- * THE HERM SAYS WHAT ITS ANSWER HOLDS OF CANON, so no reader guesses from a layer's name (a meme's answer names none): `held` for canon's
- * own page, `edited` for one whose edit rests in the herm until residency carries it back, nothing for a page canon never held.
- */
-async function canonStanding(opts: TiddlerVerbOptions, slug: string, bag: string | null, title: string): Promise<{ readonly canon?: "held" | "edited" }> {
-  if (!isHermWiki(slug) || bag === null) return {};
-  if (HERM_CANON.includes(bag)) return { canon: "held" };
-  return (await opts.composite.resolveAll(rootAddressOf(title))).some(({ bagId }) => HERM_CANON.includes(bagId)) ? { canon: "edited" } : {};
 }
 
 /** A bag that rests public: the floor, which carries public bags alone, or one bag the floor carries. No face needs a cap on it. */
@@ -1642,7 +1630,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
       const withheld = wiki.allTitles().filter((t) => t.startsWith(prefix) && !staysHome(t) && !view.tiddlerExists(t)).length;
       // One edited slot makes an edited meme: the slot's own layer speaks where the root still reads as canon's.
       const bags = !isHermWiki(anchor.slug) ? [] : view.allTitles().filter((t) => t.startsWith(prefix)).map((t) => { const at = view.getTiddler(t); return at ? readRecord(at).bag : null; });
-      const over = await canonStanding(opts, anchor.slug, bags.find((at) => at !== null && !HERM_CANON.includes(at)) ?? bag, title);
+      const over = await canonStanding(opts.composite, anchor.slug, bags.find((at) => at !== null && !HERM_CANON.includes(at)) ?? bag, title);
       return memeAnswer(engine, sink, { recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, takesWrites: bag === anchor.bag, answered: { ...answered, ...over } }, title, args, asked, opts.resolveByCid, placeIn, withheld);
     }
     // A READ AT HEADS reads the wiki's own layer as it stood there, through the wiki seat's sink (`readAtHeads`).
@@ -1667,7 +1655,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
     // A READ THAT ANSWERS "MOVED TO" LAYS ITS MARK (forwarder-pass.ts), only where the mark lacks: the quiet forwarders are the ones with none.
     const mark = laidMark(title, fields, wiki.getTiddler(`${MARK_PREFIX}${title}`)?.fields as Record<string, string> | undefined);
     if (mark !== null) wiki.addTiddler(new engine.Tiddler(mark));
-    const over = await canonStanding(opts, anchor.slug, bag, title);
+    const over = await canonStanding(opts.composite, anchor.slug, bag, title);
     return recordAnswer({ recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, answered: { ...answered, ...over } }, title, read, bag, placeIn(title));
   };
 });
@@ -1761,6 +1749,23 @@ const putNamesTheHerm: Around = (run, doors) => async (args, ctx) => {
   return held.lacks === null ? answer : noted(answer, `${held.lacks}, so nobody knows whether it holds a page by this name`);
 };
 const hermHoldsWords = (title: string): string => `the herm holds a page by this name; to edit that one, put to ${hermTitle(title)}`;
+
+/** A filter that searches by words, as TiddlyWiki spells it: the `search` operator, plain or by a field. */
+const SEARCHES = /[[\]]!?search[:[{<]/;
+/**
+ * A SEARCH KEEPS TO ITS OWN WIKI, AND SAYS WHAT THE HERM FINDS BY THE SAME WORDS: canon rests there alone, so a search that stayed silent
+ * would read as "nothing of the kind". Two wikis' pages never mix in one list; the note carries the ask that opens the herm's.
+ */
+const searchNamesTheHerm: Around = (run, doors) => async (args, ctx) => {
+  const answer = await run(args, ctx), filter = args["filter"];
+  if (typeof filter !== "string" || !SEARCHES.test(filter) || answer["recipe"] === HERM_WIKI_SLUG || answer["found"] !== undefined || args["after"] !== undefined || namesOnePlace(args)) return answer;
+  try {
+    const held = await doors("wiki-filter")?.({ recipe: HERM_WIKI_SLUG, filter }, ctx);
+    if (held === undefined) return noted(answer, HERM_SILENT.lacks!);
+    const total = Number(held["total"]);
+    return total > 0 ? noted(answer, `the herm finds ${total} by the same words: lares get title=lar://herm/ filter='${filter.replaceAll("'", "'\\''")}'`) : answer;
+  } catch { return noted(answer, "the herm gave no answer, so canon went unsearched"); }
+};
 
 /** The pages that name the title a filter starts from. */
 const NAMED_BY = ":map:flat[lares.mentions<currentTiddler>] :and[!is[blank]sort[title]]";
@@ -3970,6 +3975,7 @@ export const TIDDLER_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.fre
   "lar:///engine.filter.pages": {
     verb: "wiki-filter",
     fold: ({ mu: _mu, aperture, all: _all, ...args }) => { const rank = rankArg(aperture); return rank !== null ? { ...args, ...filterRangeArgs(rank) } : args; },
+    around: searchNamesTheHerm,
   },
   // THE WATCH (landing 16): `as-of` reads as the reactor's `asOf`; a Rest carry (`00`, the seed's unask) drops the watch `id` names.
   "lar:///engine.filter.watches": { verb: "filter-watch", fold: ({ mu, ...args }) => (mu === "00" ? { ...args, unask: true } : args) },
