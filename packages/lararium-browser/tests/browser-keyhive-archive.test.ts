@@ -4,15 +4,16 @@ import { BootHalted } from "./wire-vessel-rig.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog, foundedGroupOf } from "./browser-custody-fixture.js";
 import { withCustodyRecords } from "../src/browser-custody.js";
 import { placeSeed } from "./browser-place-seed.fixture.js";
-import { openBrowserVessel, type BrowserVesselOptions } from "../src/open-browser-vessel.js";
+import { openBrowserVessel } from "../src/open-browser-vessel.js";
 import { openVesselIdb, idbKeys } from "../src/browser-vessel-identity.js";
 import { browserFaceAtom, requireBrowserFaceAtomSeed } from "../src/browser-face-atom.js";
 import { landBrowserCeremonyVeil, openBrowserCeremonyVeil } from "../src/browser-keyhive-archive.js";
+import { vesselOptions } from "./vessel-options.js";
 
 async function foundHalted(): Promise<{ idbName: string; group: string }> {
   const idbName = `browser-archive-${crypto.randomUUID()}`;
   await bindSyntheticBrowserCustodySlot(idbName);
-  await expect(openBrowserVessel({ idbName, foundFace: true, askWardRoute: fixtureWardDialog, onPhase: (phase: string) => { if (phase === "catalog-ready") throw new BootHalted(); } } as BrowserVesselOptions))
+  await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, askWardRoute: fixtureWardDialog, onPhase: (phase: string) => { if (phase === "catalog-ready") throw new BootHalted(); } })))
     .rejects.toBeInstanceOf(BootHalted);
   return { idbName, group: await foundedGroupOf(idbName) };
 }
@@ -74,7 +75,7 @@ describe("the browser vessel keeps no Archive; the face's island keeps its veil"
     const record = `veil-archive-g${group}`;
     await withCustodyRecords(idbName, (records) => records.write(record, new Uint8Array([1, 2, 3])));
     // A BOOT of the worn face walks every vessel-side path a raise does.
-    await expect(openBrowserVessel({ idbName, askWardRoute: fixtureWardDialog, onPhase: (phase: string) => { if (phase === "catalog-ready") throw new BootHalted(); } } as BrowserVesselOptions))
+    await expect(openBrowserVessel(vesselOptions({ idbName, askWardRoute: fixtureWardDialog, onPhase: (phase: string) => { if (phase === "catalog-ready") throw new BootHalted(); } })))
       .rejects.toBeInstanceOf(BootHalted);
     expect(await withCustodyRecords(idbName, (records) => records.read(record)), "the record stays; removing it stays the operator's hand act").toEqual(new Uint8Array([1, 2, 3]));
     expect(await islandVeil(idbName, group)).toEqual(standing);

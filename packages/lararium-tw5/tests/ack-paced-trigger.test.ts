@@ -143,9 +143,9 @@ describe("the ack-paced drain", () => {
   });
 
   test("CONTROL: no clock is consulted while marking, writing, failing, requesting or closing", async () => {
-    const clockFault = () => { throw new Error("clock consulted"); };
-    vi.spyOn(globalThis, "setTimeout").mockImplementation(clockFault as typeof setTimeout);
-    vi.spyOn(globalThis, "clearTimeout").mockImplementation(clockFault as typeof clearTimeout);
+    const clockFault = (): never => { throw new Error("clock consulted"); };
+    vi.spyOn(globalThis, "setTimeout").mockImplementation(clockFault as unknown as typeof setTimeout);
+    vi.spyOn(globalThis, "clearTimeout").mockImplementation(clockFault);
     vi.spyOn(Date, "now").mockImplementation(clockFault);
     vi.spyOn(performance, "now").mockImplementation(clockFault);
     // Known positive: the instrument catches a timer arm.

@@ -63,7 +63,7 @@ describe("a browser ward act", () => {
   });
 
   test("RED: a wrong passphrase or none refuses by name and crosses no key; CONTROL: the right one signs", async () => {
-    const { idbName, face } = await wardedBrowser();
+    const { idbName } = await wardedBrowser();
     const seen = { answers: [] as unknown[], unlockedDuring: [] as boolean[] };
     await expect(browserWardSign(idbName, 0, "not the route", new Uint8Array([1]), spawnCore(idbName, seen))).rejects.toThrow(BrowserWardRefused);
     expect(seen.answers).toEqual([{ refused: "ward-no-slot-opens" }]);
@@ -74,7 +74,7 @@ describe("a browser ward act", () => {
 
 describe("the browser ward spends attempts (S2 cold read, P3)", () => {
   test("RED: five wrong passphrases spend the page's ward attempts, each refusal carrying the tries left and the climbing words, and the right one then refuses `ward-attempts-spent`; CONTROL: a fresh keystore's right passphrase signs", async () => {
-    const { idbName, face } = await wardedBrowser();
+    const { idbName } = await wardedBrowser();
     const seen = { answers: [] as unknown[], unlockedDuring: [] as boolean[] };
     const refusals: BrowserWardRefused[] = [];
     for (let i = 0; i < 5; i++) refusals.push(await browserWardSign(idbName, 0, `wrong ${i}`, new Uint8Array([1]), spawnCore(idbName, seen)).then(() => { throw new Error("signed"); }, (e: BrowserWardRefused) => e));

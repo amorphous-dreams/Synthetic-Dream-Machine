@@ -39,9 +39,7 @@ describe.skipIf(wikiSkip)(`the packed plugin tracks src/${skipNote}`, () => {
     const uri = `lar:///${/^uri-path\s*=\s*"([^"]+)"/m.exec(src)![1]!}`;
 
     const packed = (engine.$tw.wiki.deserializeTiddlers(CARRIER_TYPE, src, { title: uri }) ?? []) as Array<Record<string, unknown>>;
-    const source = memeticWikitextDeserializer.call(
-      { wiki: engine.$tw.wiki } as never, src, { title: uri }, CARRIER_TYPE,
-    ) as Array<Record<string, unknown>>;
+    const source = memeticWikitextDeserializer(src, { title: uri }) as Array<Record<string, unknown>>;
 
     // Compare as DATA, keyed by title — record order carries no meaning and a positional diff would
     // report a reordering as a staleness it is not.

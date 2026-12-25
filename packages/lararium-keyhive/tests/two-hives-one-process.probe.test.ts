@@ -12,7 +12,6 @@ const BAG_A = "lar:///probe.face-a/book";
 const BAG_B = "lar:///probe.face-b/book";
 const strip = (id: string): string => id.replace(/^0x/, "").toLowerCase();
 const hex = (bytes: Uint8Array): string => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-const storeOf = (p: KeyhiveProvider): InMemoryEventStore => (p as unknown as { eventStore: InMemoryEventStore }).eventStore;
 
 async function stand(fill: number, eventStore: InMemoryEventStore, archiveBytes?: Uint8Array): Promise<KeyhiveProvider> {
   const p = new KeyhiveProvider();
@@ -47,7 +46,7 @@ describe("K15: two Keyhive hives hold apart in one process", () => {
     const docA = await a.registerBag(BAG_A);
     const docB = await b.registerBag(BAG_B);
     const delegationA = await a.delegate({ audience: readerAId, bagUrl: BAG_A, access: "read" });
-    const delegationB = await b.delegate({ audience: readerBId, bagUrl: BAG_B, access: "read" });
+    await b.delegate({ audience: readerBId, bagUrl: BAG_B, access: "read" });
     await a.revoke(delegationA.delegationId);
 
     const assertApart = async (left: KeyhiveProvider, right: KeyhiveProvider, leftStore: InMemoryEventStore,

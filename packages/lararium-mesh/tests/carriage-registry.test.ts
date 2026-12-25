@@ -66,7 +66,7 @@ describe("the members fold — admit needs BOTH the kahu quorum AND the operator
     const nym = await pubOf(SEEDS.joiner);
     // A perfectly-quorum'd admit, but the operator never signed 'accepts carriage'.
     const entry = await admitEntry({}, [SEEDS.guru, SEEDS.telarus], undefined, SEEDS.joiner);
-    const noContract: CarriageEntry = { ...entry, contractSig: undefined };
+    const { contractSig: _accepted, ...noContract } = entry;
     const set = await foldCarriageSet([noContract], r);
     expect(holdsCarriage(nym, set)).toBe(false);
   });

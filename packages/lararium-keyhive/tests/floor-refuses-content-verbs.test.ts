@@ -56,7 +56,7 @@ const verbCtx = () => ({
   daemon: {} as never,
   invocation: { requestId: "r1" } as never,
   cap: async (...a: unknown[]) => { capCalls.push(a); return { ok: true }; },
-}) as never;
+});
 
 describe("the faceless floor refuses content verbs by name", () => {
   test("RED: a faceless daemon composes no Keyhive verifier; CONTROL: its public read stays registered", async () => {
@@ -79,7 +79,7 @@ describe("the faceless floor refuses content verbs by name", () => {
     capCalls.length = 0;
     expect(ACTION_VERBS.length).toBeGreaterThan(0);
     for (const v of ACTION_VERBS) {
-      await expect(registry.get(v)!({}, verbCtx()), v).rejects.toThrow(FLOOR);
+      await expect(registry.get(v)!({}, verbCtx() as never), v).rejects.toThrow(FLOOR);
     }
     expect(capCalls).toEqual([]);
   });
@@ -87,7 +87,7 @@ describe("the faceless floor refuses content verbs by name", () => {
   test("V2 — REPACK and the wiki mint and compose verbs refuse the same way", async () => {
     const registry = wire(false);
     for (const v of ["REPACK", "init-wiki", "add-bag", "remove-bag", "prune-stale"]) {
-      await expect(registry.get(v)!({}, verbCtx()), v).rejects.toThrow(FLOOR);
+      await expect(registry.get(v)!({}, verbCtx() as never), v).rejects.toThrow(FLOOR);
     }
     expect(capCalls).toEqual([]);
   });

@@ -22,7 +22,7 @@ const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 const RITE = { title: "rites/field-notes", text: "exports.startup = function(){}", fields: { "module-type": "startup" } };
 const NOTE = { title: "notes/plain", text: "just words", fields: { type: "text/vnd.tiddlywiki" } };
 const D = promoteDigest(RITE);
-const itemOf = (i: typeof RITE, revision = "r1"): PromoteItem => ({ ...i, revision, origin: { seat: "s", device: "d", session: "s-1" } });
+const itemOf = (i: { title: string; text: string; fields: Record<string, string> }, revision = "r1"): PromoteItem => ({ ...i, revision, origin: { seat: "s", device: "d", session: "s-1" } });
 
 async function world() {
   const root = { key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(1)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(1)) };

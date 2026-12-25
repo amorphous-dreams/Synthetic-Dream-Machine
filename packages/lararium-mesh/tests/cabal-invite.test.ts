@@ -21,8 +21,6 @@ import { hex, hexToBytes } from "../src/crypto.js";
 const VOUCHER_SEED = new Uint8Array(32).fill(3);
 const REALM = "aa".repeat(16);
 const JOINER = "bb".repeat(16);
-const NOW = new Date("2026-07-13T00:00:00.000Z");
-const LATER = new Date("2027-01-01T00:00:00.000Z");
 
 const sign = (bytes: Uint8Array) => ed25519.signAsync(bytes, VOUCHER_SEED).then(hex);
 const verify = async (bytes: Uint8Array, sigHex: string, voucherDid: string) =>
@@ -59,12 +57,12 @@ describe("the DreamNet opens invite-only", () => {
   });
 
   test("a REFUSAL names itself — a joiner must know what would change the answer", async () => {
-    // Anergy, not a ban: the joiner stays at the floor and may re-present LATER, with a vouch. A refusal
+    // Anergy, not a ban: the joiner stays at the floor and may re-present later, with a vouch. A refusal
     // that says nothing teaches nothing, and the applicant re-presents blind forever.
     expect((await decide(null)).refusal).toBe("no-invite");
     expect((await decide(await mint({ realmDocIdHex: "cc".repeat(16) }))).refusal).toBe("wrong-realm");
     expect((await decide(await mint({ joinerIdentityHex: "dd".repeat(16) }))).refusal).toBe("wrong-joiner");
-    expect((await decide(await mint(), LATER)).refusal).toBe("expired");
+    expect((await decide(await mint(), EPOCH + 1)).refusal).toBe("expired");
     expect((await decide(await mint({ sig: "00".repeat(64) }))).refusal).toBe("bad-signature");
   });
 

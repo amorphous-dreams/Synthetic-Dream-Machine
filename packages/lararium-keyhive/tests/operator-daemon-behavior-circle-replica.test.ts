@@ -14,7 +14,7 @@
  */
 import { describe, test, expect, vi } from "vitest";
 
-const captured: Array<{ replica?: string }> = [];
+const captured: Array<{ replica: string | undefined }> = [];
 vi.mock("@lararium/tw5", async (importOriginal) => {
   const real = await importOriginal<typeof import("@lararium/tw5")>();
   return {

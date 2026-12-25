@@ -36,7 +36,7 @@ function afterOpen(source: string, opener: string): number {
 }
 
 /** The body a capture would take, spelled the way `lar-sigil` spells it. */
-function bodyOf(source: string, sigil: string, from: number, closers = CLOSERS): string | null {
+function bodyOf(source: string, sigil: string, from: number, closers: Parameters<typeof findCloseEnd>[3] = CLOSERS): string | null {
   const end = findCloseEnd(source, sigil, from, closers);
   if (end === null) return null;
   const tagStart = source.lastIndexOf(`<<~/${sigil}`, end);

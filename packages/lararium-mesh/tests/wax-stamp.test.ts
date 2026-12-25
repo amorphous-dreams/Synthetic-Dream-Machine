@@ -50,7 +50,8 @@ describe("charter seat roll", () => {
     const [g0, a, b, c] = await Promise.all([batch(1, 2), batch(10, 2), batch(20, 2), batch(30, 2)]);
     const g = await genesis(g0!, a!), valid = await roll(g, a!, b!); if (!valid.ok) throw Error(valid.reason);
     const good = valid.epoch;
-    expect(verifySealRoll(g, { ...good, roll: undefined })).toBe("roll-unsigned");
+    const { roll: _signed, ...unrolled } = good;
+    expect(verifySealRoll(g, unrolled)).toBe("roll-unsigned");
     expect(verifySealRoll(g, { ...good, roll: { ...good.roll!, threshold: 3 } })).toBe("roll-malformed");
     const weak = mintCharterEpoch({ ...good, keySetHash: sealKeySetHash(["00".repeat(32)], 1) }, { keys: ["00".repeat(32)], threshold: 1, signatures: [] });
     expect(verifySealRoll(g, weak)).toBe("roll-holds-a-weak-key");

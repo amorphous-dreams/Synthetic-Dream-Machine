@@ -21,15 +21,15 @@
  */
 import { describe, test, expect, beforeAll } from "vitest";
 import { TW5Engine } from "../src/tw5-vm.js";
-import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
+import { bootTestWiki, parseTree, wikiSkip, skipNote } from "./test-wiki.js";
 
 function transcludeAttrs(engine: TW5Engine, wikitext: string): Record<string, unknown> {
   const title = "lar:///test/hana-render-probe";
   engine.setTiddler({ title, type: "text/vnd.tiddlywiki", text: wikitext });
-  const tree = engine.wiki.parseTiddler(title)!.tree as unknown as Array<{
+  const tree = parseTree<{
     type: string;
     attributes?: Record<string, { value?: string }>;
-  }>;
+  }>(engine, title);
   // hana's own scan reports `$variable="~hana"`; the \task alias's own compound match reports its
   // own literal name, so the render rule dispatches it as `$variable="~task"` (which itself forwards
   // to `~hana` — sigil-task.tid).
@@ -60,10 +60,10 @@ describe.skipIf(wikiSkip)(`the hana render rule forwards grammar and body to ~ha
   test("CONTROL — ahu's compound-sigil path is untouched: it carries no body slot", () => {
     const title = "lar:///test/ahu-render-probe";
     e.setTiddler({ title, type: "text/vnd.tiddlywiki", text: "<<~ ahu slot=`#/entry`>>\nbody text\n<<~/ahu>>" });
-    const tree = e.wiki.parseTiddler(title)!.tree as unknown as Array<{
+    const tree = parseTree<{
       type: string;
       attributes?: Record<string, { value?: string }>;
-    }>;
+    }>(e, title);
     const node = tree.find((n) => n.type === "transclude" && n.attributes?.["$variable"]?.value === "~ahu");
     expect(node, "no ~ahu transclude node found").toBeTruthy();
     // ahu's block body is split into a CHILD TIDDLER upstream (deserializer), never carried as

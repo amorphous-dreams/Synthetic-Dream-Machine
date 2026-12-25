@@ -2,10 +2,15 @@
  * kahua-stage-store — the store a recipe layer mounts for a face's kahua stage: it reads the FOLD, never the doc's titles.
  *
  * Every member of the face syncs the stage doc and any of them can write any tiddler into it. So this store reads no
- * tiddler by title: on every read it folds the doc's act records through `readKahuaStage` under the face's grant and
- * serves the standing items (`kahuaItemTiddlers`) and nothing else. A plain tiddler, a hand edit over a lifted title, a
- * projected item another device wrote, an act another face signed or an act no grant holds reads as absent. Siblings
- * read as siblings on every device, since the fold, never a CRDT pick over one title, decides them.
+ * tiddler by title: it folds the doc's act records through `foldKahuaActs` under the face's grant and serves the standing
+ * items (`kahuaItemTiddlers`) and nothing else. A plain tiddler, a hand edit over a lifted title, a projected item another
+ * device wrote, an act another face signed or an act no grant holds reads as absent. Siblings read as siblings on every
+ * device, since the fold, never a CRDT pick over one title, decides them.
+ *
+ * THE READING RESTS UNTIL THE DOCUMENT OR THE FACE MOVES. A read answers from the items folded for the document object and the
+ * face object in hand; every change hands the handle a new document object, and every KEL board snapshot a new face. A move
+ * reads only the act records that moved: a record's own reading (shape, signature, cid) stays with the record object the
+ * document holds, so a new act runs one signature and a moved face runs none.
  *
  * Two fences sit before the fold. The doc must stand at the face's derived stage url (`kahuaStageDocUrl`): a catalog entry
  * names where to mount, never what to trust, so an entry pointing at a copy that drops a withdraw reads nothing. And the
@@ -20,7 +25,7 @@
  */
 import type { DocHandle } from "@automerge/automerge-repo";
 import type { LarDoc } from "./base-doc.js";
-import { kahuaActRecords, kahuaItemTiddlers, kahuaStageDocUrl, readKahuaStage, type KahuaFoldFace } from "./kahua-stage.js";
+import { foldKahuaActs, kahuaActEntries, kahuaActOf, kahuaItemTiddlers, kahuaStageDocUrl, readKahuaActRecord, type KahuaActReading, type KahuaFoldFace } from "./kahua-stage.js";
 import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord, LarTiddlerStore } from "./tiddler-store.js";
 
 /** The face a stage reads under: its group, the current roster every standing act's signer holds, the epoch rosters history reads. */
@@ -36,8 +41,7 @@ export type KahuaStageStore = LarTiddlerStore;
 
 type Items = ReadonlyMap<string, LarTiddlerRecord>;
 
-const sameRecord = (a: LarTiddlerRecord | undefined, b: LarTiddlerRecord | undefined): boolean =>
-  JSON.stringify(a?.tiddler ?? null) === JSON.stringify(b?.tiddler ?? null);
+const NOTHING: Items = new Map();
 
 export function kahuaStageStore(opts: {
   readonly handle: DocHandle<LarDoc>;
@@ -48,25 +52,40 @@ export function kahuaStageStore(opts: {
   readonly faceChanges?: (fn: () => void) => () => void;
 }): KahuaStageStore {
   const { handle } = opts;
-  // THE PROJECTION FOLDS ONCE PER SNAPSHOT. The fold judges every act (a signature each), and every `get`, miss included, and every
-  // enumeration asks for it: a floor replay that lands N titles would re-fold the whole stage N times and starve the island before `ea`.
-  // The memory holds while BOTH the document's heads and the authority (the face object the live reading hands out, one per KEL
-  // board snapshot) are the ones it folded under; a new act or a moved face folds again, so no revoked reading outlives its authority.
-  let memo: { readonly heads: string; readonly face: KahuaStageFace; readonly out: Items } | null = null;
+  // THE ITEMS OF ONE DOCUMENT UNDER ONE FACE. Every `get`, miss included, and every enumeration asks for them, and a floor replay
+  // asks once per title it lands. They hold while BOTH the document object and the authority (the face object the live reading
+  // hands out, one per KEL board snapshot) stand as the ones they folded under, so no revoked reading outlives its authority.
+  let folded: { readonly doc: LarDoc | undefined; readonly face: KahuaStageFace; readonly out: Items } | null = null;
+  // EACH ACT RECORD'S OWN READING, beside the record object the document held it in. A document hands back the same object for
+  // a record no change touched, so its reading stands; a new or rewritten record reads afresh.
+  let read: { readonly group: string; readonly acts: ReadonlyMap<string, { readonly record: unknown; readonly reading: KahuaActReading }> } | null = null;
   const items = (): Items => {
     const face = opts.face();
-    if (!face || handle.url !== kahuaStageDocUrl(face.group)) return new Map();
-    const heads = handle.heads().join(",");
-    if (memo && memo.face === face && memo.heads === heads) return memo.out;
-    const out = fold(face);
-    memo = { heads, face, out };
+    if (!face) return NOTHING;
+    const doc = handle.doc();
+    if (folded && folded.face === face && folded.doc === doc) return folded.out;
+    const out = handle.url === kahuaStageDocUrl(face.group) ? fold(doc, face) : NOTHING;
+    folded = { doc, face, out };
     return out;
   };
-  const fold = (face: KahuaStageFace): Items => {
-    const reading = readKahuaStage(kahuaActRecords(handle.doc(), face.group), face);
+  const fold = (doc: LarDoc | undefined, face: KahuaStageFace): Items => {
+    const stood = read?.group === face.group ? read.acts : null;
+    const acts = new Map<string, { readonly record: unknown; readonly reading: KahuaActReading }>();
+    for (const [key, record] of kahuaActEntries(doc, face.group)) {
+      const was = stood?.get(key);
+      if (was && was.record === record) { acts.set(key, was); continue; }
+      const raw = kahuaActOf(record);
+      if (raw !== undefined) acts.set(key, { record, reading: readKahuaActRecord(raw, face.group) });
+    }
+    read = { group: face.group, acts };
+    const reading = foldKahuaActs([...acts.values()].map((act) => act.reading), face);
     const out = new Map<string, LarTiddlerRecord>();
     for (const [title, fields] of Object.entries(kahuaItemTiddlers(reading))) {
-      out.set(title, Object.freeze({ tiddler: Object.freeze({ ...fields, title }) }) as LarTiddlerRecord);
+      // An item's head cid and its sibling cids name every field it carries, so an item whose cids stand keeps its record object.
+      const was = folded?.out.get(title)?.tiddler as Record<string, unknown> | undefined;
+      out.set(title, was && was["kahua-cid"] === fields["kahua-cid"] && was["kahua-siblings"] === fields["kahua-siblings"]
+        ? folded!.out.get(title)!
+        : Object.freeze({ tiddler: Object.freeze({ ...fields, title }) }) as LarTiddlerRecord);
     }
     return out;
   };
@@ -76,13 +95,16 @@ export function kahuaStageStore(opts: {
     const change: LarTiddlerChange = { title, record, origin, ...(opts.bagId !== undefined ? { bag: opts.bagId } : {}) };
     for (const fn of listeners) fn(change);
   };
-  // Each doc change re-folds; subscribers hear the items whose verified reading moved, and nothing a raw write alone touched.
+  // Each move of the document or the face folds again; subscribers hear the items whose verified reading moved, and nothing a
+  // raw write alone touched. An item that stands keeps its record object, so the object itself tells a move.
   let told: Items = items();
   const onChange = (): void => {
-    if (listeners.size === 0) { told = items(); return; }
     const next = items();
-    for (const [title, record] of next) if (!sameRecord(told.get(title), record)) tell(title, record);
-    for (const title of told.keys()) if (!next.has(title)) tell(title, null);
+    if (next === told) return;
+    if (listeners.size > 0) {
+      for (const [title, record] of next) if (told.get(title) !== record) tell(title, record);
+      for (const title of told.keys()) if (!next.has(title)) tell(title, null);
+    }
     told = next;
   };
   handle.on("change", onChange);

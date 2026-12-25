@@ -13,11 +13,12 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { SessionFace } from "@lararium/mesh/session-contract";
 import { claimStore } from "@lararium/node";
 import { makeUdsSeat, serveUdsFront } from "../../lararium-node/src/uds-channel.js";
+import { fixtureSigner } from "./support/session-signer.js";
 import { openLocalSession, SessionRefused } from "../src/session-connector.js";
 import { answersFor, landAnswer } from "../../lararium-node/tests/answer-fixture.js";
 
 /** The fixture door's mint: a signer the seat can drop, holding no key. */
-const fixtureMint = async () => ({ ok: true as const, signer: { dropped: false, drop() { (this as { dropped: boolean }).dropped = true; } } });
+const fixtureMint = async () => ({ ok: true as const, signer: fixtureSigner() });
 
 describe("local session connector", () => {
   test("refusal names the vessel; a bound call and later same-face receipt survive a client close", async () => {

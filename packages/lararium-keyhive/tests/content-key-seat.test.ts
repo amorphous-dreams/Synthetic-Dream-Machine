@@ -229,7 +229,7 @@ describe("a removed device opens nothing sealed after its removal", () => {
       f!.raises.add("raise-race");
       f!.standing.set(bare(c!.id), "aside");
       f!.signs = false;
-      rolling = f!.seat.sink({ kind: "seat-roll", scope: SCOPE, edgeId: "edge-c", raiseCids: ["raise-race"], how: "revoked", seat: { group, member: c!.id } } as never).then(() => "settled", () => "owed");
+      rolling = Promise.resolve(f!.seat.sink({ kind: "seat-roll", scope: SCOPE, edgeId: "edge-c", raiseCids: ["raise-race"], how: "revoked", seat: { group, member: c!.id } } as never)).then(() => "settled", () => "owed");
     }
     resume();
     const sealed = await sealing;
@@ -263,7 +263,7 @@ describe("a removed device opens nothing sealed after its removal", () => {
     const { group, devices: [f, , c] } = await fleet(0x3a, ["f", "b", "c"]);
     await seal(f!, "v1");
     f!.signs = false;
-    const delivered = f!.seat.sink({ kind: "seat-roll", scope: SCOPE, edgeId: "edge-c", raiseCids: ["raise-9"], how: "revoked", seat: { group, member: c!.id } } as never).catch(() => "owed");
+    const delivered = Promise.resolve(f!.seat.sink({ kind: "seat-roll", scope: SCOPE, edgeId: "edge-c", raiseCids: ["raise-9"], how: "revoked", seat: { group, member: c!.id } } as never)).catch(() => "owed");
     expect(f!.seat.owedFor(BAG)).toEqual(["raise-9"]);              // owed before the roll's own turn even ran
     expect(await delivered).toBe("owed");
     const ahead = await f!.seat.holder.sealBlob({ bagId: BAG, plaintext: utf8Bytes("x"), signer: f!.signer, owedActs: () => f!.seat.owedFor(BAG) });

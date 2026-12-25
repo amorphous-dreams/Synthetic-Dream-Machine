@@ -1,7 +1,7 @@
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 import { defineConfig } from "vitest/config";
-import { alias } from "./vitest.alias";
+import { alias } from "./vitest.alias.js";
 
 /** The e2e project — residency / ingest witnesses that stand real vessels.
  *

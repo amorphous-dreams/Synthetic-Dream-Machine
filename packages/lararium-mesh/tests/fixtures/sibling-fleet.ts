@@ -26,6 +26,8 @@ import {
   makePersonaKelDropStore, localPersonaKelDropHerm, type PersonaKelDropHerm, type PersonaKelDropStore,
 } from "../../src/persona-kel-drop.js";
 
+import type { DeviceDelegationTiddler } from "../../src/device-delegation.js";
+
 export const SEEDS = {
   opA: new Uint8Array(32).fill(11), opB: new Uint8Array(32).fill(22), opC: new Uint8Array(32).fill(77), stranger: new Uint8Array(32).fill(9),
   deviceX: new Uint8Array(32).fill(33), deviceY: new Uint8Array(32).fill(44), deviceZ: new Uint8Array(32).fill(55),
@@ -46,7 +48,7 @@ export async function founded(): Promise<{ inception: PersonaKelEvent; recoveryC
 }
 
 /** A root enrols a device: the edge and the sealed secret, under the KEL prefix. */
-export async function enrol(root: Uint8Array, device: Uint8Array, prefix: string, boundEpoch = 0): Promise<PersonaGroupEnrolment> {
+export async function enrol(root: Uint8Array, device: Uint8Array, prefix: string, boundEpoch = 0): Promise<PersonaGroupEnrolment & { readonly edge: DeviceDelegationTiddler }> {
   const issued = await enrolDevice({ opSeed: root, prefix, deviceVerifyingKey: await pubOf(device), hearthTrueName: "", boundEpoch });
   return { ...issued, edge: await countersignDeviceDelegation(issued.edge, signerOf(device)) };
 }

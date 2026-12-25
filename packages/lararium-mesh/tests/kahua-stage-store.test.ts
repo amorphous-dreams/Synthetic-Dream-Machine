@@ -10,10 +10,10 @@ import { Repo, type DocHandle } from "@automerge/automerge-repo";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { materializeSharedLarDoc } from "../src/deterministic-doc.js";
-import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
+import { ed25519DoorAsks, ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
 import { storedLarRecord } from "../src/stored-record.js";
 import type { LarTiddlerChange } from "../src/tiddler-store.js";
-import { KAHUA_PLANE, adoptKahuaStage, kahuaActCid, kahuaPlaneUrl, kahuaStageDocUrl, signKahuaLift, writeKahuaAct } from "../src/kahua-stage.js";
+import { KAHUA_PLANE, adoptKahuaStage, kahuaActCid, kahuaActKey, kahuaPlaneUrl, kahuaStageDocUrl, signKahuaLift, writeKahuaAct } from "../src/kahua-stage.js";
 import { KAHUA_BAG } from "../src/wiki-recipe.js";
 import { kahuaStageStore } from "../src/kahua-stage-store.js";
 
@@ -122,27 +122,46 @@ describe("adoption at boot", () => {
     expect(repo.handles[(await repo.find<LarDoc>(url!)).documentId]).toBeDefined();
   });
 
-describe("the stage projection is folded once per snapshot (P5: every landed title re-folded the whole stage)", () => {
-  test("RED: N reads of a standing stage fold the document once; CONTROL: a new act, and a face that moved, each fold again", async () => {
-    const { face, lift, device } = await fixture();
+describe("the stage reading rests until the document or the face moves", () => {
+  test("RED: reads of a standing stage ask the document for no heads and read no act again; a new act reads that act alone and a moved face reads none; CONTROL: the new act shows, a standing item keeps its record, a revoked signer's act leaves", async () => {
+    const { root, face, lift, device } = await fixture();
     const d = await device();
     for (let i = 0; i < 4; i++) land(d.stage, await lift(`t${i}`, `x${i}`, null));
-    let folds = 0;
+    let heads = 0;
     const counting = new Proxy(d.stage, { get(target, key) {
-      if (key === "doc") return () => { folds += 1; return target.doc(); };
+      if (key === "heads") return () => { heads += 1; return target.heads(); };
       const value = Reflect.get(target, key);
       return typeof value === "function" ? value.bind(target) : value;
     } }) as DocHandle<LarDoc>;
     let standing = face;
     const store = kahuaStageStore({ handle: counting, bagId: KAHUA_BAG, face: () => standing });
-    for (let i = 0; i < 25; i++) { await store.get(`unrelated-${i}`); await store.listVisible(); }
-    expect(folds, "one fold for the standing snapshot").toBe(1);
-    land(d.stage, await lift("t-new", "y", null));
-    await store.get("unrelated-after");
-    expect(folds, "a new act moved the heads: it folds again").toBe(2);
-    standing = { ...face };                         // the authority moved (a new face object): the memory does not carry a revoked reading
-    await store.get("unrelated-face");
-    expect(folds, "a moved face folds again").toBe(3);
+    const kept = await store.get("t0");
+    const asked = ed25519DoorAsks();
+    for (let i = 0; i < 25; i++) { await store.get(`unrelated-${i}`); await store.get("t1"); await store.listVisible(); }
+    expect([heads, ed25519DoorAsks() - asked], "a standing stage: no heads asked, no signature read").toEqual([0, 0]);
+    const added = await lift("t-new", "y", null);
+    const before = ed25519DoorAsks();
+    land(d.stage, added);
+    expect((await store.get("t-new"))?.tiddler.text).toBe("y");
+    expect(ed25519DoorAsks() - before, "one new act: one signature read").toBe(1);
+    expect(await store.get("t0"), "an item no act moved keeps its record").toBe(kept);
+    standing = { ...face };                         // the authority moved (a new face object): the roster seats again, no signature runs
+    expect(await store.get("t0")).toBe(kept);
+    standing = { group: GROUP, grant: (key: string) => key !== root.key };
+    expect(await store.get("t0"), "the revoked signer's act reads as nothing").toBeNull();
+    expect([heads, ed25519DoorAsks() - before], "neither face move read a signature or the heads").toEqual([0, 1]);
+  });
+
+  test("RED: a hand that rewrites a standing act's record reads afresh and the item leaves; CONTROL: the act as signed stood", async () => {
+    const { face, lift, device } = await fixture();
+    const { stage } = await device();
+    const act = await lift("t", "signed", null);
+    land(stage, act);
+    const store = kahuaStageStore({ handle: stage, face: () => face });
+    expect((await store.get("t"))?.tiddler.text).toBe("signed");
+    const key = kahuaActKey(GROUP, kahuaActCid(act));
+    stage.change((d) => { d.tiddlers[key] = storedLarRecord(key, { text: JSON.stringify({ ...act, body: { ...act.body, text: "forged" } }) }, "hand"); });
+    expect(await store.get("t")).toBeNull();
   });
 });
 

@@ -81,7 +81,7 @@ function doaIndex(body: Uint8Array): Record<string, string> {
 }
 
 describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler${skipNote}`, () => {
-  async function rig(opts: { canon?: boolean; packed?: () => Promise<PackedConsult | null>; extra?: Array<Record<string, unknown>>; library?: Array<Record<string, string>>; bodies?: Uint8Array[] } = {}) {
+  async function rig(opts: { canon?: boolean; packed?: () => Promise<PackedConsult | null>; extra?: Array<Record<string, string>>; library?: Array<Record<string, string>>; bodies?: Uint8Array[] } = {}) {
     const doa15 = readingTitle("doa", 15);
     const record = opts.canon === false ? [] : [
       { title: ORACLE_CARRIER, text: "", "$origin-bag": DAEMON },

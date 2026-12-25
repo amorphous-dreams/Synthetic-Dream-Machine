@@ -63,8 +63,8 @@ describe("persona-act-board", () => {
     const oldK = await who(1), newK = await who(2);
     const log = await signFoundingLog({ group: G, personaKelPrefix: "kel1", rootCommitment: "rc", epoch: 0, planes: {}, deviceKey: "d", edgeDigest: "e", vesselTag: await testVesselTag(1, G, "d") }, oldK);
     const head = { seq: log[log.length - 1]!.body.seq, cid: actCid(log[log.length - 1]!.body) };
-    const byNew = await signPersonaAct(head, { group: G, act: "admission", epoch: 1, fields: await taggedAdmission(2, G, "d2") }, newK);
-    const byOldLate = await signPersonaAct({ seq: byNew.body.seq, cid: actCid(byNew.body) }, { group: G, act: "admission", epoch: 0, fields: await taggedAdmission(3, G, "d3") }, oldK);
+    const byNew = await signPersonaAct(head, { group: G, act: "admission", epoch: 1, fields: { ...(await taggedAdmission(2, G, "d2")) } }, newK);
+    const byOldLate = await signPersonaAct({ seq: byNew.body.seq, cid: actCid(byNew.body) }, { group: G, act: "admission", epoch: 0, fields: { ...(await taggedAdmission(3, G, "d3")) } }, oldK);
     const lineage = personaLineageFromKel(await kel(oldK.key, newK.key))!;
     const pr = projectPersonaLog([...log, byNew, byOldLate], { group: G, lineage, authorize: () => true });
     expect(pr.devices).toEqual(["d", "d2"]);
@@ -76,7 +76,7 @@ describe("persona-act-board", () => {
     const log = await signFoundingLog({ group: G, personaKelPrefix: "kel1", rootCommitment: "rc", epoch: 0, planes: {}, deviceKey: "d", edgeDigest: "e", vesselTag: await testVesselTag(1, G, "d") }, oldK);
     const headAct = log[log.length - 1]!;
     const head = { seq: headAct.body.seq, cid: actCid(headAct.body) };
-    const stale = await signPersonaAct(head, { group: G, act: "admission", epoch: 0, fields: await taggedAdmission(4, G, "dEvil") }, oldK);
+    const stale = await signPersonaAct(head, { group: G, act: "admission", epoch: 0, fields: { ...(await taggedAdmission(4, G, "dEvil")) } }, oldK);
     const lineage = personaLineageFromKel(await kel(oldK.key, newK.key))!;
     const unpinned = projectPersonaLog([...log, stale], { group: G, lineage, authorize: () => true });
     expect(unpinned.devices, "without a pinned frontier every epoch keeps its own roster").toEqual(["d", "dEvil"]);
@@ -92,7 +92,7 @@ describe("persona-act-board", () => {
     expect(personaLineageFromKel(real)!.length).toBe(1);
     const log = await signFoundingLog({ group: G, personaKelPrefix: "kel1", rootCommitment: "rc", epoch: 0, planes: {}, deviceKey: "d", edgeDigest: "e", vesselTag: await testVesselTag(1, G, "d") }, root);
     const head = { seq: log[log.length - 1]!.body.seq, cid: actCid(log[log.length - 1]!.body) };
-    const evil = await signPersonaAct(head, { group: G, act: "admission", epoch: 1, fields: await taggedAdmission(4, G, "dEvil") }, attacker);
+    const evil = await signPersonaAct(head, { group: G, act: "admission", epoch: 1, fields: { ...(await taggedAdmission(4, G, "dEvil")) } }, attacker);
     expect(projectPersonaLog([...log, evil], { group: G, lineage, authorize: () => true }).devices).toEqual(["d"]);
   });
 });

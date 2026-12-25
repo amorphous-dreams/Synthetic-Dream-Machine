@@ -52,19 +52,19 @@ describe("task/receipt URI ontology (seed)", () => {
   });
 
   test("aud round-trips through invocation build → parse", () => {
-    const fields = buildVerb({ verb: "mint-invite", args: {}, face: "did:key:zOp", aud: "did:key:zVesselA" });
+    const fields = buildVerb({ verb: "mint-invite", args: {}, requestedBy: "did:key:zOp", face: "did:key:zOp", aud: "did:key:zVesselA" });
     expect(parseVerb(fields)?.aud).toBe("did:key:zVesselA");
   });
 
   test("an absent aud stays undefined", () => {
-    const noAud = buildVerb({ verb: "where", args: {}, face: "did:key:zOp" });
+    const noAud = buildVerb({ verb: "where", args: {}, requestedBy: "did:key:zOp", face: "did:key:zOp" });
     expect(parseVerb(noAud)?.aud).toBeUndefined();
   });
 
   test("effectKey round-trips through invocation build → parse", () => {
-    const fields = buildVerb({ verb: "load", args: { a: 1 }, face: "did:key:zOp", effectKey: "sha256:abc" });
+    const fields = buildVerb({ verb: "load", args: { a: 1 }, requestedBy: "did:key:zOp", face: "did:key:zOp", effectKey: "sha256:abc" });
     expect(parseVerb(fields)?.effectKey).toBe("sha256:abc");
-    const noEffect = buildVerb({ verb: "load", args: {}, face: "did:key:zOp" });
+    const noEffect = buildVerb({ verb: "load", args: {}, requestedBy: "did:key:zOp", face: "did:key:zOp" });
     expect(parseVerb(noEffect)?.effectKey).toBeUndefined();
   });
 });
@@ -118,11 +118,11 @@ describe("concludeVerb — digest-on-outcome + effect index fields (D1)", () => 
 
 describe("DaemonMsg_PlaceVerb — effectKey rides the wire, whitelist unchanged (D1)", () => {
   test("mkDaemonPlaceVerb carries effectKey when given, omits it otherwise", () => {
-    const withEffect = mkDaemonPlaceVerb({ verb: "load", args: {}, face: "did:key:zOp", effectKey: "sha256:ee" });
+    const withEffect = mkDaemonPlaceVerb({ origin: "channel", verb: "load", args: {}, requestedBy: "did:key:zOp", face: "did:key:zOp", effectKey: "sha256:ee" });
     expect(withEffect.effectKey).toBe("sha256:ee");
     expect(isVesselToIslandMsg(withEffect)).toBe(true);
 
-    const noEffect = mkDaemonPlaceVerb({ verb: "load", args: {}, face: "did:key:zOp" });
+    const noEffect = mkDaemonPlaceVerb({ origin: "channel", verb: "load", args: {}, requestedBy: "did:key:zOp", face: "did:key:zOp" });
     expect(noEffect.effectKey).toBeUndefined();
     expect(isVesselToIslandMsg(noEffect)).toBe(true);
   });

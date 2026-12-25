@@ -26,7 +26,7 @@ import type { SessionOwnChain } from "../src/island-protocol.js";
 const bytes = (s: string) => new TextEncoder().encode(s);
 const cas: CasFetcher = async () => null;
 const receipt: ReceiptIssuer = async () => {};
-const CHAIN: SessionOwnChain = { scope: { faceKey: "aa".repeat(32), nexus: "nexus-one" }, vesselFaceKey: "bb".repeat(32) };
+const CHAIN = { scope: { faceKey: "aa".repeat(32), nexus: "nexus-one" }, vesselFaceKey: "bb".repeat(32) } satisfies SessionOwnChain;
 
 /** A deferred the test holds: the product's own await, released by the test's hand, never by a clock. */
 function held<T = void>(): { promise: Promise<T>; release: (v: T) => void } {

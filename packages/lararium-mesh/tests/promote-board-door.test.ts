@@ -9,6 +9,8 @@ import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed, promoteBoardDocUrl,
 import { promoteBoardDoor } from "../src/promote-board-door.js";
 import { soloCosign } from "./ward-cosign-table.js";
 
+import { WARD_WITNESS_CLOSED } from "../src/ward-cosign-gate.js";
+
 const GROUP = "face-group", W1 = "lar:///ha.ka.ba/wikis/field-notes", W2 = "lar:///ha.ka.ba/wikis/garden", D = "d".repeat(64);
 const HAND: PromoteWho = { kind: "hand", id: "hand-1" }, SEAT: PromoteWho = { kind: "seat", id: "seat-1" };
 
@@ -66,7 +68,7 @@ describe("the hand's raise and lower", () => {
     const atom = { key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(2)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(2)) };
     const { signPromoteKapae, readPromoteAct } = await import("../src/promote-board.js");
     const lower = await signPromoteKapae({ group: GROUP, epoch: 0, wiki: W1, digest: D, raised: false, parents: lost.read().kapaeHeads(W1, D) }, atom);
-    const face = { group: GROUP, grant: (k: string) => k !== atom.key && false, device: (k: string) => k === atom.key };
+    const face = { group: GROUP, grant: (k: string) => k !== atom.key && false, device: (k: string) => k === atom.key, ward: { ...WARD_WITNESS_CLOSED, accepts: () => true } };
     expect(readPromoteAct(lower, face)).toEqual({ ok: false, refusal: "grant" });
   });
 });

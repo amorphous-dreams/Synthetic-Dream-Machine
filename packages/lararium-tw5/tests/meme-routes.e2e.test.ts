@@ -25,7 +25,6 @@ import { fileURLToPath } from "node:url";
 import { memePathOf } from "../src/place-meme.js";
 import { projectSubmission } from "../src/weave/index.js";
 import { memeticWikitextDeserializer } from "../src/deserializer.js";
-import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { digestsEqual, reprDigestOf } from "@lararium/mesh/agile-digest";
 
 const PKG = fileURLToPath(new URL("..", import.meta.url));
@@ -109,7 +108,7 @@ describe.skipIf(!forkPresent)("★ THE CONTACT — meme routes on a live plain-T
   const http = async (method: string, p: string, init: { body?: string; headers?: Record<string, string> } = {}): Promise<Reply> => {
     const headers: Record<string, string> = { ...init.headers };
     if (method !== "GET") headers["x-requested-with"] = "TiddlyWiki";
-    const r = await fetch(base + p, { method, headers, body: init.body });
+    const r = await fetch(base + p, { method, headers, ...(init.body === undefined ? {} : { body: init.body }) });
     return { status: r.status, headers: r.headers, body: await r.text() };
   };
   const titles = async (): Promise<string[]> => {
@@ -404,7 +403,7 @@ describe.skipIf(!forkPresent)("★ THE CONTACT — meme routes on a live plain-T
     // mem: the recomposed carrier the GET route serves, byte for byte; it deserializes back to the records.
     const served = (await http("GET", memePath())).body;
     expect(out("x.mem")).toBe(served);
-    const back = memeticWikitextDeserializer.call({ wiki: {} } as never, out("x.mem"), { title: URI }, CARRIER_TYPE) as Array<{ title: string }>;
+    const back = memeticWikitextDeserializer(out("x.mem"), { title: URI }) as Array<{ title: string }>;
     expect(back.map((t) => t.title).filter((t) => !t.includes("#/$")).sort()).toEqual([URI, `${URI}#/a`, `${URI}#/z`]);
     // The Export dropdown's template, rendered the way the plugin build packs itself: the same bytes.
     expect(out("export.mem")).toBe(served);
@@ -432,7 +431,7 @@ describe.skipIf(!forkPresent)("★ READERS/WRITERS — the meme skins answer the
   const http = async (method: string, p: string, init: { body?: string; headers?: Record<string, string> } = {}): Promise<Reply> => {
     const headers: Record<string, string> = { ...init.headers };
     if (method !== "GET") headers["x-requested-with"] = "TiddlyWiki";
-    const r = await fetch(fork!.base + p, { method, headers, body: init.body });
+    const r = await fetch(fork!.base + p, { method, headers, ...(init.body === undefined ? {} : { body: init.body }) });
     return { status: r.status, headers: r.headers, body: await r.text() };
   };
   const NATIVE = `/recipes/default/tiddlers/${encodeURIComponent("lar:///t/x")}`;

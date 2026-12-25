@@ -27,7 +27,7 @@ const coupling: MeshCoupling = {
     [0.1, 0.1, 0.5, 0],
   ],
   strongestEdge: { from: "a", to: "b", coupling: 0.6 },
-  sovereign: false,
+  sovereign: false, phantomGuarded: false,
 };
 
 describe("boundary-residual — projection + control limit + component events", () => {

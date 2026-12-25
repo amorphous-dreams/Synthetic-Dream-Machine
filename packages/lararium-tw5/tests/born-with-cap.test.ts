@@ -16,7 +16,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { effectRecordUri } from "@lararium/mesh/effect-record";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
-import type { Repo, DocHandle } from "@lararium/mesh/automerge";
+import type { AutomergeUrl, Repo, DocHandle } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
@@ -31,6 +31,9 @@ const CATALOG_URL = "automerge:catalog-doc";
 /** Minimal Automerge Repo — a url→handle map. `create` mints a CONTENT doc under a
  *  recognizable `automerge:MINTED-*` url; `find` resolves the map. Enough for the
  *  real makeCatalogAccessor + AutomergeDocStore (doc/on/change) the reactor drives. */
+/** The document a repo holds at a url the rig spells as a plain string. */
+const docOf = async (repo: Repo, url: string): Promise<LarDoc> => (await repo.find<LarDoc>(url as AutomergeUrl)).doc()!;
+
 function makeFakeRepo(): { repo: Repo; mintedUrls: string[] } {
   const docs = new Map<string, DocHandle<LarDoc>>();
   const mintedUrls: string[] = [];
@@ -111,7 +114,7 @@ describe("CREATE — born with its cap", () => {
 describe("CREATE — designates only after the cap stands", () => {
   const bag = "lar:///ha.ka.ba/bags/cap-first";
   const registryEntry = async (repo: Repo): Promise<unknown> =>
-    (await repo.find(CATALOG_URL)).doc()!.tiddlers[bag];
+    (await docOf(repo, CATALOG_URL)).tiddlers[bag];
 
   test("a registerBag that throws leaves no registry entry, and the caller reads the cap's own error", async () => {
     const { repo } = makeFakeRepo();
@@ -264,7 +267,7 @@ describe("M13 — a retired bag refuses writes by name and CREATE strands nothin
     const dst = "lar:///ha.ka.ba/bags/m13-dst";
     await r("CREATE")({ bag: src }, ctxFor("CREATE", "c1"));
     const first = await r("CREATE")({ bag: dst }, ctxFor("CREATE", "c2"));
-    const srcHandle = await repo.find(String(tiddlerText((await repo.find(CATALOG_URL)).doc()!.tiddlers[src])) as any);
+    const srcHandle = await repo.find(String(tiddlerText((await docOf(repo, CATALOG_URL)).tiddlers[src])) as any);
     await new AutomergeDocStore(srcHandle as any, src).put(
       { tiddler: { title: "carrier", text: "body" }, meta: {} } as any, { kind: "lares-verb", requestId: "seed" } as any);
     return { repo, opts, r, src, dst, first, mintedUrls };
@@ -281,7 +284,7 @@ describe("M13 — a retired bag refuses writes by name and CREATE strands nothin
     await expect(r("COPY")(args, ctxFor("COPY", "k2"))).rejects.toThrow(/bag-retired: COPY into .*m13-dst.*CREATE/);
 
     // The refusal landed nothing in the retired doc: its only live content is the tombstoned one.
-    const retiredDoc = (await repo.find(first.docUrl as string)).doc()!;
+    const retiredDoc = (await docOf(repo, first.docUrl as string));
     const accessions = plainEntries(retiredDoc.tiddlers).filter(([, t]) => t.tiddler["archival-verb"] === "accession");
     expect(accessions.length).toBe(1); // the CONTROL copy only
 
@@ -299,13 +302,13 @@ describe("M13 — a retired bag refuses writes by name and CREATE strands nothin
   test("the marker is ONE keyed read at a fixed title; a standing bag carries none", async () => {
     const { repo, r, dst, first } = await stage();
     const marker = effectRecordUri(dst, "retired");
-    expect((await repo.find(first.docUrl as string)).doc()!.tiddlers[marker]).toBeUndefined();
+    expect((await docOf(repo, first.docUrl as string)).tiddlers[marker]).toBeUndefined();
     await r("DROP")({ bag: dst }, ctxFor("DROP", "d1"));
-    const rec: any = plainRecord((await repo.find(first.docUrl as string)).doc()!.tiddlers[marker]!);
+    const rec: any = plainRecord((await docOf(repo, first.docUrl as string)).tiddlers[marker]!);
     expect(rec.tiddler.disposition).toBe("bag-retired");
     // A second DROP keeps the FIRST retirement record.
     await r("DROP")({ bag: dst }, ctxFor("DROP", "d2"));
-    const again: any = plainRecord((await repo.find(first.docUrl as string)).doc()!.tiddlers[marker]!);
+    const again: any = plainRecord((await docOf(repo, first.docUrl as string)).tiddlers[marker]!);
     expect(again.tiddler["request-id"]).toBe(rec.tiddler["request-id"]);
   });
 

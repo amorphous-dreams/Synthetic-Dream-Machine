@@ -48,7 +48,7 @@ describe("the CAS dirs are fixed at construction", () => {
     const wh = await import("../src/worker-handle.js");
     const src = readFileSync(join(import.meta.dirname, "..", "src", "vessel-island-pool.ts"), "utf8");
     expect(/nodeSpawnSessionWorker\(workerUrl, options\.caps\)/.test(src)).toBe(true);
-    expect(/nodeSpawnWikiWorker\(workerUrl, options\.caps, casData\)/.test(src)).toBe(true);
+    expect(/nodeSpawnWikiWorker\(workerUrl, options\.caps, casData\b/.test(src)).toBe(true);
     expect(typeof VesselIslandPool).toBe("function"); expect(typeof wh.nodeSpawnSessionWorker).toBe("function");
   });
 

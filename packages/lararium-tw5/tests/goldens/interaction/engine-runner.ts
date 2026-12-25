@@ -492,10 +492,10 @@ export async function runEngineGolden(script: GoldenScript, hooks: EngineRunHook
             for (const record of records) {
               const holder = [...surfaces.values()].find((s) => s.world.tiddlers.some((t) => t["title"] === record.title)) ?? current;
               const fields = (holder.engine.$tw as unknown as { wiki: { getTiddler(t: string): { fields: Record<string, unknown> } | undefined } })
-                .wiki.getTiddler(record.title)?.fields;
+                .wiki.getTiddler(record.title!)?.fields;
               if ((record as Record<string, unknown>)["tombstone"] === true) {
                 if (fields !== undefined) failures.push(`${at}: ${record.title} still stands, the script expects it deleted`);
-                if (!written.includes(record.title)) failures.push(`${at}: ${record.title} took no write, the script expects its deletion`);
+                if (!written.includes(record.title!)) failures.push(`${at}: ${record.title} took no write, the script expects its deletion`);
                 continue;
               }
               for (const [field, value] of Object.entries(record)) {

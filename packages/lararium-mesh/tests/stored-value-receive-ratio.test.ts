@@ -76,8 +76,8 @@ describe("a reader receives immutable field values at a fraction of the plain-st
 
     // Each arm twice, interleaved, the lower figure kept: one arm never rides a warmer engine.
     const plainMs = Math.min(receiveCost(plain).ms, receiveCost(plain).ms);
-    const stored = receiveCost(handle.doc());
-    const storeMs = Math.min(stored.ms, receiveCost(handle.doc()).ms);
+    const stored = receiveCost(handle.doc()!);
+    const storeMs = Math.min(stored.ms, receiveCost(handle.doc()!).ms);
 
     // The reader holds every record, whole.
     const received = stored.reader as { tiddlers: Record<string, { tiddler: Record<string, unknown> }> };

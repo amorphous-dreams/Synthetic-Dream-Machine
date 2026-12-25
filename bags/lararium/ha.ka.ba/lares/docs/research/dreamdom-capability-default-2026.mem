@@ -17,6 +17,8 @@ uri-path  = "ha.ka.ba/lares/docs/research/dreamdom-capability-default-2026"
 
 ! DreamDOM's capability default, 2026 ~ measure the vessel, carry the authority
 
+''Dated testimony.'' This research and its rulings of 2026-10-28 and 2026-10-29 stand as they read then. The operator's rulings of 2026-12-24 and 2026-12-25 replaced the design (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom#/open-rulings`>>).
+
 A browser that carries the full DreamDOM runs it by default, and the boot learns the capability by lighting it, never by reading a string. Two readers gathered the field and read the house's code and canon. Marks: ''SOURCED (URL)'' cites a page, ''SOURCED (repo: path)'' cites the house's own code or canon, ''REASONED'' marks an inference or a design choice. The operator supplied the current `glass` behavior, the tier names and the ~106 MiB observation; this record reproduces none of them independently.
 
 <<~/ahu>>
@@ -139,6 +141,6 @@ The greeting decides; no step reads a clock, and `shared-holder.ts` states the l
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/device-capabilities-2026`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/research/browser-trust-line-2026`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6Pa277xk7yUJAgrW9Z5_Njp_FPgZRNV-r6vKzhTJXZw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Do6rohfL0-BQiye0_q2v_SsjRiYhrSgnhCuitRltcg0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -15,6 +15,7 @@ import {
   generateOrLoadBrowserPersonaRoot, makeBrowserIdbPersonaVault,
   makeBrowserPersonaPetnameStore, makeBrowserPublicHandleStore,
 } from "../src/browser-vessel-identity.js";
+import type { DocHandle } from "@lararium/mesh/automerge";
 
 let created = 0;
 const opened = new Set<string>();
@@ -27,9 +28,9 @@ function deleteIdb(name: string): Promise<void> {
 }
 afterEach(async () => { for (const n of opened) await deleteIdb(n); opened.clear(); });
 
-function makeFakeBoard(): { doc(): LarDoc; change(fn: (d: LarDoc) => void): void } {
+function makeFakeBoard(): DocHandle<LarDoc> {
   const d: LarDoc = { tiddlers: {} } as LarDoc;
-  return { doc: () => d, change: (fn) => fn(d) };
+  return { doc: () => d, change: (fn: (d: LarDoc) => void) => fn(d) } as unknown as DocHandle<LarDoc>;
 }
 const SEED = Uint8Array.from(Array.from({ length: 32 }, (_, i) => (i * 9 + 2) & 0xff));
 // The owning persona's KEL prefix — a personal face is owned by its persona, so the mint takes it.

@@ -112,7 +112,7 @@ export const skipNote = wikiSkip ? ` [SKIPPED: ${wikiSkip}]` : "";
  */
 export async function bootTestWiki(opts: {
   extraPlugins?: Array<Record<string, unknown>>;
-  tiddlers?: Array<Record<string, string | string[]>>;
+  tiddlers?: ReadonlyArray<Readonly<Record<string, string | string[]>>>;
   /** The skins to load: both (a face-daemon or domain wiki, the default) or the grammar alone (a published wiki). */
   skins?: "house" | "grammar";
   /** Wave zero: a wiki's own records in the nalu form, laid into the boot store after the boot set (`readIslandSeed`). */
@@ -149,4 +149,10 @@ export const GLOBAL_IMPORT = "\\import [all[shadows+tiddlers]tag[$:/tags/Global]
 export function renderWikitext(engine: TW5Engine, text: string, title = "lar:///test/render"): string {
   engine.setTiddler({ title, type: "text/vnd.tiddlywiki", text: GLOBAL_IMPORT + text });
   return engine.wiki.renderTiddler("text/html", title).replace(/\s+/g, " ").trim();
+}
+
+/** The parse tree a standing tiddler yields. `TW5Wiki`'s declared face carries no `parseTiddler`, so the reach sits here once. */
+export function parseTree<Node>(engine: TW5Engine, title: string): Node[] {
+  const wiki = engine.wiki as unknown as { parseTiddler(title: string): { tree: Node[] } };
+  return wiki.parseTiddler(title).tree;
 }

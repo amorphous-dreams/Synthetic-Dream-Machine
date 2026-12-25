@@ -17,7 +17,7 @@ const FORMER_SEATS = path.join(LARES, "ha.ka.ba/lares", ["af", "ford"].join(""))
 const API = "lar:///ha.ka.ba/lares/api";
 const OLD_TAG = "lar:///ha.ka.ba/lares/api/pono/affordance";
 
-const metaOf = (text: string): { title?: string; tags: string[]; uriPath?: string } => {
+const metaOf = (text: string): { title: string | undefined; tags: string[]; uriPath: string | undefined } => {
   const title = /^title\s*=\s*"([^"]*)"/m.exec(text)?.[1];
   const uriPath = /^uri-path\s*=\s*"([^"]*)"/m.exec(text)?.[1];
   const tagLine = /^tags\s*=\s*\[(.*)\]/m.exec(text)?.[1] ?? "";

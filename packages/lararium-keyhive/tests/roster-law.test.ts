@@ -26,14 +26,6 @@ async function isGroupMember(provider: KeyhiveProvider, groupId: string, identif
   return (await provider.groupMembers(groupId)).includes(identifierHex);
 }
 
-async function readMembership(provider: KeyhiveProvider, groupId: string, identifierHex: string): Promise<{ reaches: true; stands: boolean } | { reaches: false; reason: string }> {
-  try {
-    return { reaches: true, stands: await isGroupMember(provider, groupId, identifierHex) };
-  } catch (error) {
-    return { reaches: false, reason: error instanceof Error ? error.message : String(error) };
-  }
-}
-
 describe("THE_ROSTER_LAW", () => {
   it("witnesses the place absent and the atoms present on the face roster after a founding, an admit and a fleet join seat", async () => {
     const founderRepo = repo();

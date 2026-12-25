@@ -53,6 +53,8 @@ function holderStore(inner: StorageAdapterInterface, opts: { readonly lies?: boo
     enroll: (documentId, key) => { if (!opts.lies) held.set(documentId, key); },
     restsSealed: async (documentId) => opts.lies ? true : store.holdsSealed(documentId),
     enrollBeside: () => false,
+    holdsKey: () => held.size > 0,
+    whenKeyed: (cb) => { cb(); return () => {}; },
   };
   return { store, rest };
 }

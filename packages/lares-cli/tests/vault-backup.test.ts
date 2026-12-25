@@ -43,7 +43,7 @@ function vessel() {
   const frames: CustodyFrame[] = [];
   const send = async (frame: CustodyFrame) => {
     frames.push(frame);
-    if (frame.op !== "backup") throw new Error("another frame");
+    if (frame.op !== "backup" || !("key" in frame)) throw new Error("another frame");
     return { op: "backup", sealedBody: Buffer.from(sealFaceBundleBody(BODY, hexToBytes(frame.key))).toString("base64"), holds: [HOLD], face: FACE, carries: CARRIES };
   };
   return { frames, send };
@@ -71,7 +71,7 @@ describe("a cut writes a bundle only where the vessel answered a sealed body", (
     const v = vessel();
     await cutBundleToFile({ face: 2, out: join(dir, "face.bundle"), vesselCredentials, bundleRoutes: routes, send: v.send });
     expect(v.frames).toHaveLength(1);
-    const frame = v.frames[0]! as Extract<CustodyFrame, { op: "backup" }>;
+    const frame = v.frames[0]! as Extract<CustodyFrame, { op: "backup"; key: string }>;
     expect(Object.keys(frame).sort()).toEqual(["credentials", "face", "key", "op"]);
     expect(frame.face).toBe(2);
     expect(frame.key).toMatch(/^[0-9a-f]{64}$/);
@@ -85,7 +85,7 @@ describe("a cut writes a bundle only where the vessel answered a sealed body", (
     const v = vessel();
     await cutBundleToFile({ face: 2, out: join(dir, "a.bundle"), vesselCredentials, bundleRoutes: routes, send: v.send });
     await cutBundleToFile({ face: 2, out: join(dir, "b.bundle"), vesselCredentials, bundleRoutes: routes, send: v.send });
-    const [a, b] = v.frames as Array<Extract<CustodyFrame, { op: "backup" }>>;
+    const [a, b] = v.frames as Array<Extract<CustodyFrame, { op: "backup"; key: string }>>;
     expect(a!.key).not.toBe(b!.key);
   });
 

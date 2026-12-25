@@ -41,7 +41,8 @@ describe("incremental document frequency", () => {
     const fold = index.update(surviving);
     const broken = new Map(fold.shingleDocFreq);
     for (const shingle of fold.docs[0]!.stalk.shingleSet) broken.set(shingle, 2);
-    const mutant = { ...fold, shingleDocFreq: broken, formByTitle: undefined };
+    const { formByTitle: _warm, ...cold } = fold;
+    const mutant = { ...cold, shingleDocFreq: broken };
     expect(signature(surviving, mutant)).not.toEqual(signature(surviving, foldCorpus(surviving)));
   });
 });

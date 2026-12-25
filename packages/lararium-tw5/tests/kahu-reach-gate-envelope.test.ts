@@ -42,7 +42,7 @@ describe("a routed envelope's system bags reach the Kahu gate", () => {
 
 describe("a recipe's library bag mounts from the Kahu realm's standing document for a house canon bag, else from its registry entry", () => {
   const accessor = (entries: Record<string, string>, doc: unknown): CatalogAccessor => ({
-    urlOf: async (bag) => entries[bag] ?? null,
+    urlOf: async (bag: string) => entries[bag] ?? null,
     recordOf: async () => null,
     handle: async () => ({ doc: () => doc }) as never,
   }) as unknown as CatalogAccessor;
