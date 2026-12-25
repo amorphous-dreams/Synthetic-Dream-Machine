@@ -90,6 +90,12 @@ export interface LarDiskProjectorOptions {
    */
   readonly viewHolds?: (bagId: string, uri: string, heads: readonly string[]) => boolean;
   /**
+   * The heads of a bag's document the wiki has landed: what the files were drawn from, and so what a close names
+   * (`settled-mark.ts`). The document may stand ahead by changes no wiki shows; the next start reads those as moved.
+   * Absent → a close names nothing.
+   */
+  readonly viewHeads?: (bagId: string) => readonly string[] | null;
+  /**
    * THE FAR SIDE CLOSES. A watch that resolves once the bag's document can receive nothing more from where
    * the named heads would come from (the island's last sync peer disconnected). A settle word that names
    * heads and waits for them ends on this event, naming the carriers that never arrived. `cancel` drops the

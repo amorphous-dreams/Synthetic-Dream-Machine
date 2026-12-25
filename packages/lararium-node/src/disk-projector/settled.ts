@@ -4,35 +4,52 @@
  * document what moved since, and those carriers alone get a look.
  */
 
+import { resolve } from "node:path";
 import type { ProjectorCore } from "./core.js";
 import type { BagMirrorConfig } from "../bag-paths.js";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import { rootAddressOf } from "@lararium/mesh/family";
-import { settledDocName, settledHeadsAt, type SettledMark } from "../settled-mark.js";
+import { filesMovedSince, settledAt, settledDocName, type SettledMark } from "../settled-mark.js";
 import { docOf } from "./bases.js";
 
 /**
  * The bags this projector holds settled now. A carrier that failed, a root still in the queue, or a look a stop let go leaves the
- * whole sitting unnamed. A bag whose document moved past what the view landed names nothing: its files lag those heads.
+ * whole sitting unnamed, and so does a change the wiki has yet to tell its hearers. THE RENDER HELD ALL SITTING: a setting moved midway
+ * leaves files drawn two ways side by side, so the next start looks at them all. A bag names the heads its wiki
+ * landed, for its files were drawn from the wiki: a document that stands ahead leaves the difference to the next start.
  */
 export function settledMarks(core: ProjectorCore, looksShed: boolean): readonly SettledMark[] {
   const render = core.renderDigest?.() ?? null;
-  if (render === null || looksShed || core.failedRoots.size > 0 || (core.gate?.pending().length ?? 0) > 0) return [];
+  if (render === null || render !== core.drawnBy) {
+    console.log("[projector] close: the render's code or settings moved this sitting, or stand unread; the next start looks at every carrier");
+    return [];
+  }
+  if ((core._tw5?.$tw.wiki as unknown as { getSizeOfTiddlerEventQueue?: () => number } | undefined)?.getSizeOfTiddlerEventQueue?.()) return [];
+  if (looksShed || core.failedRoots.size > 0 || (core.gate?.pending().length ?? 0) > 0) return [];
   return core.mirrors.flatMap((mirror) => {
     const doc = docOf(core, mirror.bagId);
-    const heads = core.lineageOf?.(mirror.bagId)?.heads ?? null;
-    if (doc === undefined || heads === null || heads.length === 0 || core.viewHolds?.(mirror.bagId, "", heads) !== true) return [];
+    const heads = core.viewHeads?.(mirror.bagId) ?? null;
+    if (doc === undefined || heads === null || heads.length === 0) return [];
     return [{ bagId: mirror.bagId, root: mirror.mirrorRoot, doc: settledDocName(doc), heads, render }];
   });
 }
 
-/** The titles of `mirror`'s bag that moved since its files settled, or null: no commit vouches, so every carrier gets a look. */
+/** The titles of `mirror`'s bag whose document or file moved since its files settled, or null: no commit vouches, so every carrier gets a look. */
 export function movedSinceSettled(core: ProjectorCore, mirror: BagMirrorConfig): readonly string[] | null {
   const doc = docOf(core, mirror.bagId);
   const render = doc === undefined || !core.movedSince ? null : core.renderDigest?.() ?? null;
   if (doc === undefined || render === null) return null;
-  const heads = settledHeadsAt(mirror.mirrorRoot, { bagId: mirror.bagId, doc: settledDocName(doc), render });
-  return heads === null ? null : core.movedSince!(mirror.bagId, heads);
+  const at = settledAt(mirror.mirrorRoot, { bagId: mirror.bagId, doc: settledDocName(doc), render });
+  const moved = at === null ? null : core.movedSince!(mirror.bagId, at.heads);
+  const files = at === null || moved === null ? null : filesMovedSince(mirror.mirrorRoot, at.commit);
+  if (moved === null || files === null) return null;
+  if (files.length === 0) return moved;
+  core.syncedTree.reread();
+  const carrierAt = new Map<string, string>();
+  for (const { bagId, uri, base } of core.syncedTree.entries()) if (bagId === mirror.bagId) carrierAt.set(resolve(base.path), uri);
+  const named = files.map((path) => carrierAt.get(path) ?? carrierAt.get(path.replace(/\.meta$/, "")));
+  // A tracked file moved, and no base says whose: every carrier gets a look.
+  return named.includes(undefined) ? null : [...new Set([...moved, ...named as string[]])];
 }
 
 /**

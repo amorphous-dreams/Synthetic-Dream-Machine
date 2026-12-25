@@ -573,8 +573,9 @@ export class AutomergeDocStore implements LarTiddlerStore {
       if (!hasHeads(standing, heads as string[])) return null;
       const moved = new Set<string>();
       for (const { path } of diff(standing, heads as string[], now as string[])) {
+        // A blob moved, or the whole map moved at once: no title names itself.
+        if (path[0] === "blobs") return null;
         if (path[0] !== "tiddlers") continue;
-        // The whole map moved at once: no title names itself.
         if (path.length < 2) return null;
         moved.add(String(path[1]));
       }

@@ -38,7 +38,7 @@ import { isAbsolute, join, resolve, sep } from "node:path";
 import { FACE_PLANES, facePlaneOf, facePlaneSiteDir, POOL_EXCLUDE_OPEN, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, TEMP_LAYER_DIR, houseExcludeLines, houseIgnored, siteFileToTitle, withExcludeBlock } from "./bag-paths.js";
 import { ensurePoolTree, poolTreeLine } from "./pool-tree.js";
 import type { PourReading } from "./ingest-scan.js";
-import { settledHeadsAt, settledTrailers, type SettledMark } from "./settled-mark.js";
+import { settledAt, settledTrailers, type SettledMark } from "./settled-mark.js";
 import { yieldToHost } from "@lararium/mesh/host-task";
 
 // ── the drain seat ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -234,7 +234,7 @@ function closeMessage(subject: string, root: string, settled: readonly SettledMa
  * file and names it, so the next start skips it. Once a commit vouches for the bag, a close that moved nothing commits nothing.
  */
 function nameUnmoved(subject: string, dir: string, paths: readonly string[], settled: readonly SettledMark[], git: GitRun): SeamReading {
-  const unnamed = settledUnder(dir, settled).filter((m) => settledHeadsAt(dir, m, git) === null);
+  const unnamed = settledUnder(dir, settled).filter((m) => settledAt(dir, m, git) === null);
   const tracked = paths.filter((p) => git(["ls-files", "--", p], dir).stdout !== "");
   if (unnamed.length === 0 || tracked.length === 0) return { committed: false, why: "nothing-moved" };
   const done = git(["commit", "-q", "--allow-empty", ...closeMessage(subject, dir, unnamed), "--", ...tracked], dir);
