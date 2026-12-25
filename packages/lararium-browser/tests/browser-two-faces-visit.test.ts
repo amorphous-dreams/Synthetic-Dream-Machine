@@ -75,10 +75,10 @@ let heads: { held: number; moved: string[]; arrived: string[]; arrivedOfB: strin
 beforeAll(async () => {
   const idbName = `two-faces-visit-${crypto.randomUUID()}`;
   await bindSyntheticBrowserCustodySlot(idbName);
-  await expect(openBrowserVessel(halted({ idbName, foundFace: true, askWardRoute: fixtureWardDialog }))).rejects.toBeInstanceOf(BootHalted);
+  await expect(openBrowserVessel(halted({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog }))).rejects.toBeInstanceOf(BootHalted);
   const a = await foundedGroupOf(idbName);
   await bindSyntheticBrowserCustodySlot(idbName);
-  await expect(openBrowserVessel(halted({ idbName, foundFace: { beside: [a] }, askWardRoute: fixtureWardDialog }))).rejects.toBeInstanceOf(BootHalted);
+  await expect(openBrowserVessel(halted({ idbName, foundFace: { beside: [a] }, faceName: "moth", askWardRoute: fixtureWardDialog }))).rejects.toBeInstanceOf(BootHalted);
   const b = await foundedGroupOf(idbName);
   for (const group of [a, b]) await bindSyntheticFace(idbName, group);
   const A: Face = { key: (await browserFaceAtom(idbName, a)).key, ordinal: 0 };

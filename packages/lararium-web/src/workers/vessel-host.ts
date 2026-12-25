@@ -373,7 +373,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       ...(b.floorCard ? { floorCard: b.floorCard } : {}),
       ...(b.floorAnchor ? { floorAnchor: b.floorAnchor } : {}),
       ...(admit ? { admit } : {}),
-      ...(b.foundFace ? { foundFace: b.foundFace } : {}),
+      ...(b.foundFace ? { foundFace: b.foundFace, ...(b.faceName ? { faceName: b.faceName } : {}) } : {}),
     });
     litVessel = result;
     offPoolWaits?.();
@@ -395,7 +395,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     else end();
     // THE BOOT'S ONE-SHOT ASKS RIDE ONE LIGHT: a finished join and a founding ask each act once, so a later light (a wear's
     // recompose) composes on the faces the store now holds and joins or founds nothing again.
-    if (firstBoot) { const { finishJoin, foundFace: _found, ...rest } = firstBoot; firstBoot = { ...rest, ...(finishJoin !== undefined && finishJoin !== first.face ? { finishJoin } : {}) }; }
+    if (firstBoot) { const { finishJoin, foundFace: _found, faceName: _name, ...rest } = firstBoot; firstBoot = { ...rest, ...(finishJoin !== undefined && finishJoin !== first.face ? { finishJoin } : {}) }; }
     return result;
   };
 

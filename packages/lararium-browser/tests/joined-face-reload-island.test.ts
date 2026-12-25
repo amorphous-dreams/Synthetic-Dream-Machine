@@ -123,7 +123,7 @@ describe("a joined face's island rests with its overlay", () => {
     watched = null;
     await boot({ idbName });
     await bindSyntheticBrowserCustodySlot(idbName);
-    const founding = await boot({ idbName, foundFace: true, askWardRoute: fixtureWardDialog });
+    const founding = await boot({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog });
     expect(founding.island).toBe(await ownKeyOf(idbName));
     watched = (await recordOf(idbName))!.personaKelPrefix!;
     const reload = await boot({ idbName });
@@ -137,7 +137,7 @@ describe("a joined face's island rests with its overlay", () => {
     const { island, group } = await joined(idbName);
     const own = await ownKeyOf(idbName);
     await bindSyntheticBrowserCustodySlot(idbName);
-    const founding = await boot({ idbName, foundFace: { beside: [group] }, askWardRoute: fixtureWardDialog });
+    const founding = await boot({ idbName, foundFace: { beside: [group] }, faceName: "moth", askWardRoute: fixtureWardDialog });
     expect(founding.island, "the founding seats its chain on this vessel's own island, never on the joined face's").toBe(own);
     const founded = (await recordOf(idbName))!;
     expect(founded.personaGroupId).not.toBe(group);
