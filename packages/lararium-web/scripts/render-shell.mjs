@@ -6,7 +6,7 @@
  * read the tags stock reads (`$:/tags/RawMarkupWikified/TopHead`, `$:/tags/RawMarkup`, `$:/tags/RawMarkupWikified`,
  * `…/TopBody`, `…/BottomBody`); the splash rides the TopBody seam from its own carrier.
  *
- * This module boots the house's node-side engine (the vendored core and the two house skins), lays the shell's canon carriers
+ * This module boots the house's node-side engine (the core the genesis carries and the two house skins), lays the shell's canon carriers
  * over it as the floor cut lays them, renders the template as plain text and writes `index.html`: the document Vite takes as
  * its build input, whose built copy the Pronaos serves at `/` under the build's receipt. No hand keeps `index.html`, and git
  * tracks none.
@@ -17,13 +17,15 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { TW5Engine, TW5_CORE_DIR, TW5_CORE_SCRIPT_FILENAME, TW5_CORE_SHA256, deserializeCarrier } from "@lararium/tw5";
+import { TW5Engine, TW5_CORE_SHA256, deserializeCarrier } from "@lararium/tw5";
 
 /** The template tiddler the shell renders from. */
 export const PAGE_SHELL = "lar:///ha.ka.ba/lararium/tw5/ui/page-shell";
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 /** The canon folder the shell's carriers rest in. */
 export const SHELL_CANON = resolve(HERE, "../../../bags/lararium/ha.ka.ba/lararium/tw5/ui");
+/** The engine's bytes, under their own digest in the committed genesis: a checkout, a runner and the image build all carry them. */
+const GENESIS_CAS = resolve(HERE, "../../../genesis/cas");
 /** The document Vite builds from. */
 export const INDEX_HTML = resolve(HERE, "../index.html");
 
@@ -38,7 +40,7 @@ export function shellCanon() {
 /** Boot a house wiki on the node-side engine and lay `records` over its shadows. */
 export async function bootShellWiki(records = shellCanon()) {
   const engine = new TW5Engine();
-  await engine.boot({ bytes: new Uint8Array(readFileSync(resolve(TW5_CORE_DIR, TW5_CORE_SCRIPT_FILENAME))), sha256: TW5_CORE_SHA256 },
+  await engine.boot({ bytes: new Uint8Array(readFileSync(resolve(GENESIS_CAS, TW5_CORE_SHA256))), sha256: TW5_CORE_SHA256 },
     [skin("lares-memetic-wikitext"), skin("lares-lararium")]);
   for (const record of records) engine.setTiddler(record);
   return engine;
