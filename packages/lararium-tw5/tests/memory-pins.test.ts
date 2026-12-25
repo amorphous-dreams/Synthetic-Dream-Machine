@@ -75,7 +75,7 @@ describe("the scan record stores what a reader acts on", () => {
 describe.skipIf(wikiSkip)(`the inventory and the verdict in a booted house wiki${skipNote}`, () => {
   let e: TW5Engine;
   const PROFILE = `${M}state/test-profile`;
-  beforeAll(async () => { e = await bootTestWiki({ tiddlers: STAGE }); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki({ tiddlers: STAGE }); });
   const pins = (view = "all", profile = FACE_PROFILE): string[] => e.wiki.filterTiddlers(`[lares.pins[${view}],[${profile}]]`);
   /** A profile the face adopted: the face's values, the frontier declared, extra lines appended. */
   const adopt = (extra = "", fields: Record<string, string> = {}): void => {

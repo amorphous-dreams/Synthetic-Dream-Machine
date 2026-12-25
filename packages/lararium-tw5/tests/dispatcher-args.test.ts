@@ -20,7 +20,7 @@ import { bootTestWiki, renderWikitext, wikiSkip, skipNote } from "./test-wiki.js
 
 describe.skipIf(wikiSkip)(`the whole argument run${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
   const r = (t: string) => renderWikitext(e, t);
 
   test("CONTROL — the harness stands", () => {

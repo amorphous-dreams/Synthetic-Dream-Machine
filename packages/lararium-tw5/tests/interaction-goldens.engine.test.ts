@@ -61,7 +61,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, engine half${skipNote}`, () => {
       const pageExpects = script.steps.filter((s) => s["expect"] && "page" in (s["expect"] as object)).length;
       expect(run.skipped, "the page half's expectations stand skipped by name, and nothing else").toHaveLength(pageExpects);
       expect(run.skipped.every((s) => s.endsWith("expect.page (the page half)"))).toBe(true);
-    }, 120_000);
+    });
   }
 
   test("UNBUILT: every script beyond the carried ones still reads red in the engine half — a green names a road that landed", async () => {
@@ -75,7 +75,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, engine half${skipNote}`, () => {
       if (!red) greened.push(file);
     }
     expect(greened).toEqual([]);
-  }, 600_000);
+  });
 
   test("CONTROL 03: a script claiming the frame after the sense names a revision the page never sent reads red", async () => {
     const script = byNumber("03");
@@ -83,7 +83,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, engine half${skipNote}`, () => {
     expect(at, "the mutation found its step").toBeGreaterThan(0);
     const run = await runEngineGolden(mutate(script, at, { frame: { sensedRevision: { ".body": 2 } } }), hooks());
     expect(run.failures.join("\n")).toMatch(/sensedRevision \{"\.body":1\}, the script expects \{"\.body":2\}/);
-  }, 120_000);
+  });
 
   test("CONTROL 13: a script claiming the stale act applied and wrote reads red on both counts", async () => {
     const script = byNumber("13");
@@ -93,7 +93,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, engine half${skipNote}`, () => {
     const text = run.failures.join("\n");
     expect(text).toMatch(/answers \["stale-target"\], the script expects \["applied"\]/);
     expect(text).toMatch(/lar:\/\/\/t\/switch\/beta holds text="0", the script expects "beta-pressed"/);
-  }, 120_000);
+  });
 
   test("CONTROL 07: a script claiming the shortcuts key names a chord no shortcut declares reads red", async () => {
     const script = byNumber("07");
@@ -101,7 +101,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, engine half${skipNote}`, () => {
     expect(at, "the mutation found its step").toBeGreaterThan(0);
     const run = await runEngineGolden(mutate(script, at, { frame: { keys: { "lar:shortcuts": { contains: "ctrl-alt-Z" } } } }), hooks());
     expect(run.failures.join("\n")).toMatch(/the lar:shortcuts key reads .*, the script expects it to contain "ctrl-alt-Z"/);
-  }, 120_000);
+  });
 
   test("CONTROL 09: a script naming another reason for the oversize drop reads red; the bytes never crossed", async () => {
     const script = byNumber("09");
@@ -109,7 +109,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, engine half${skipNote}`, () => {
     expect(at, "the mutation found its step").toBeGreaterThan(0);
     const run = await runEngineGolden(mutate(script, at, { refused: "stale-target" }), hooks());
     expect(run.failures.join("\n")).toMatch(/the refusals read \["input-too-long"\], the script expects stale-target/);
-  }, 120_000);
+  });
 
   test("CONTROL 10: a script claiming the short order deleted a member reads red", async () => {
     const script = byNumber("10");
@@ -117,14 +117,14 @@ describe.skipIf(wikiSkip)(`interaction goldens, engine half${skipNote}`, () => {
     expect(at, "the mutation found its step").toBeGreaterThan(0);
     const run = await runEngineGolden(mutate(script, at, { writes: [{ title: "lar:///t/drop/order", list: ["c", "a"] }] }), hooks());
     expect(run.failures.join("\n")).toMatch(/lar:\/\/\/t\/drop\/order holds list=\["c","a","b"\], the script expects \["c","a"\]/);
-  }, 120_000);
+  });
 
   test("CONTROL 11: a script claiming the changed subject's yes deleted it reads red", async () => {
     const script = byNumber("11");
     const at = script.steps.length - 1;
     const run = await runEngineGolden(mutate(script, at, { writes: [{ title: "lar:///t/confirm/x", tombstone: true }] }), hooks());
     expect(run.failures.join("\n")).toMatch(/lar:\/\/\/t\/confirm\/x still stands, the script expects it deleted/);
-  }, 120_000);
+  });
 
   test("CONTROL 04: a script claiming the frame repainted the page's text as the store's value reads red", async () => {
     const script = byNumber("04");
@@ -132,7 +132,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, engine half${skipNote}`, () => {
     expect(at, "the mutation found its step").toBeGreaterThan(0);
     const run = await runEngineGolden(mutate(script, at, { frame: { attributes: { ".body": { "data-lar-value": "mine, edited" } } } }), hooks());
     expect(run.failures.join("\n")).toMatch(/\.body data-lar-value="theirs", the script expects "mine, edited"/);
-  }, 120_000);
+  });
 
   test("CONTROL 05: a script claiming the stale toolbar act applied, and a want TW5 never computed, reads red", async () => {
     const script = byNumber("05");
@@ -143,7 +143,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, engine half${skipNote}`, () => {
     const text = run.failures.join("\n");
     expect(text).toMatch(/answers \["stale-target"\], the script expects \["applied"\]/);
     expect(text).toMatch(/the answer wants \{"value":"wrap ''me'' please","selStart":5,"selEnd":11\}/);
-  }, 120_000);
+  });
 
   test("CONTROL 08: a script claiming the committing Enter submitted reads red", async () => {
     const script = byNumber("08");
@@ -151,7 +151,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, engine half${skipNote}`, () => {
     expect(at, "the mutation found its step").toBeGreaterThan(0);
     const run = await runEngineGolden(mutate(script, at, { writes: [{ title: "lar:///t/ime/typed", text: "日本" }, { title: "lar:///t/ime/hit", text: "submitted" }] }), hooks());
     expect(run.failures.join("\n")).toMatch(/lar:\/\/\/t\/ime\/hit holds text="", the script expects "submitted"/);
-  }, 120_000);
+  });
 
   test("CONTROL 01: a script claiming the link cancels every click, or that the bare span stands bound, reads red", async () => {
     const script = byNumber("01");
@@ -164,7 +164,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, engine half${skipNote}`, () => {
       `step ${at + 1}: a.tc-tiddlylink-resolves carries data-lar-cancel="click:ordinary", the script expects "click"`,
       `step ${at + 1}: span.plain carries data-lar-on=none, the script expects "click"`,
     ]);
-  }, 120_000);
+  });
 
   test("CONTROL 02: a script claiming the ctrl-click ran its actions unmodified reads red", async () => {
     const script = byNumber("02");
@@ -172,7 +172,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, engine half${skipNote}`, () => {
     expect(at, "the mutation found its step").toBeGreaterThan(0);
     const run = await runEngineGolden(mutate(script, at, { writes: [{ title: "lar:///t/button/target", text: "normal" }] }), hooks());
     expect(run.failures).toEqual([`step ${at + 1}: lar:///t/button/target holds text="ctrl", the script expects "normal"`]);
-  }, 120_000);
+  });
 
   test("CONTROL 12: a script claiming print applied and asked its door reads red on both counts", async () => {
     const script = byNumber("12");
@@ -182,7 +182,7 @@ describe.skipIf(wikiSkip)(`interaction goldens, engine half${skipNote}`, () => {
     const text = run.failures.join("\n");
     expect(text).toMatch(/answers \["refused:page-action-unavailable"\], the script expects \["applied"\]/);
     expect(text).toMatch(/services \[\], the script expects \[\{"kind":"print","args":\{\}\}\]/);
-  }, 120_000);
+  });
 
   test("CONTROL 12: a script claiming the copy asked for other text, or a frame painting what the island never said, reads red", async () => {
     const script = byNumber("12");
@@ -194,10 +194,10 @@ describe.skipIf(wikiSkip)(`interaction goldens, engine half${skipNote}`, () => {
     const text = run.failures.join("\n");
     expect(text).toMatch(/services \[\{"kind":"clipboard","args":\{"text":"copy me"\}\}\], the script expects/);
     expect(text).toMatch(/paints no "Not copied"/);
-  }, 120_000);
+  });
 
   test("CONTROL: a verb the engine half never learned fails closed", async () => {
     const run = await runEngineGolden({ ...byNumber("03"), steps: [{ frame: "first" }, { expect: { presence: ["alpha"] } }, { wake: { surface: "lar:single" } }] }, hooks());
     expect(run.failures).toEqual(["step 2: the engine half reads no expect.presence", "step 3: the engine half knows no verb wake"]);
-  }, 120_000);
+  });
 });

@@ -29,7 +29,7 @@ const CALL = "<<~ has entity=`rank` name=`pulse` params=`levels/0-4 reads/a-mark
 
 describe.skipIf(wikiSkip)(`has — a registered sigil${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
   const r = (t: string) => renderWikitext(e, t);
   const rendered = (src: string) => { const h = r(src); return h !== "" && !h.includes("&lt;&lt;~") && !h.includes("<<~"); };
 

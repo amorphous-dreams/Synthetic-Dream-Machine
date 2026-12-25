@@ -70,7 +70,7 @@ describe.skipIf(wikiSkip)(`files, drops, order, keys and navigate on the island$
     expect(importOf(s)).toMatchObject({ status: "complete" });
     expect(dispatchLarControlEvent(named(s, "$:/Import", { action: "lar:perform-import" })), "CONTROL: a landed import performs no second time").toMatchObject({ status: "refused", reason: "binding-unavailable" });
     expect(alerts(s)).toEqual([]);
-  }, 120_000);
+  });
 
   test("RED: tiddlers the page parsed from text/vnd.tiddler JSON park as they read — CONTROL: JSON naming no tiddler refuses unsupported-control", async () => {
     s = await mountSurface(NAV(`<span class="pick"><$browse/></span>`));
@@ -81,7 +81,7 @@ describe.skipIf(wikiSkip)(`files, drops, order, keys and navigate on the island$
     expect(dispatchLarControlEvent(s.event("", { kind: "lar:act", renderId: rid, action: "lar:import-offer", controlType: "lar-file-picker", wholeValue: JSON.stringify([{ title: T("json-one"), text: "one" }, { title: T("json-two"), text: "two" }]) }))).toMatchObject({ status: "applied" });
     await s.flush();
     expect(pendingTitles(s)).toEqual([T("json-one"), T("json-two")]);
-  }, 120_000);
+  });
 
   test("RED: a drop on a dropzone imports JSON, and a drop on a droppable runs its actions with the whole list and the modifier — CONTROL: a node that binds no drop answers unclaimed", async () => {
     const log = `<$action-setfield $tiddler="${T("log")}" text={{{ [<actionTiddler>] [<modifier>] +[join[|]] }}}/>`;
@@ -104,7 +104,7 @@ describe.skipIf(wikiSkip)(`files, drops, order, keys and navigate on the island$
     expect(dispatchLarControlEvent(s.event("plain", { kind: "lar:act", action: "lar:drop", wholeValue: ["x"] }))).toMatchObject({ status: "refused", reason: "unclaimed" });
     await s.flush();
     expect(s.wiki.getTiddler(T("pressed")), "CONTROL: the button never ran").toBeUndefined();
-  }, 120_000);
+  });
 
   test("RED: a lar-order-list writes its whole order; an id it lacks never deletes a member, an id outside never adds one — CONTROL: a value that is no list refuses", async () => {
     s = await mountSurface(`<lar-order-list data-control-id="order" data-tiddler="${T("order")}" data-field="list"><ol><$list filter="[list[${T("order")}]]"><li data-item-id=<<currentTiddler>>><$text text=<<currentTiddler>>/></li></$list></ol></lar-order-list>`,
@@ -119,7 +119,7 @@ describe.skipIf(wikiSkip)(`files, drops, order, keys and navigate on the island$
     expect(s.wiki.getTiddler(T("order"))?.fields["list"], "b leads; c and a keep their order; zz never joins").toEqual(["b", "c", "a"]);
     expect(order("c a b")).toMatchObject({ status: "refused", reason: "unsupported-control" });
     expect(dispatchLarControlEvent(named(s, "elsewhere", { action: "lar:order", wholeValue: ["a"] })), "CONTROL: a control the frame never painted").toMatchObject({ status: "stale-target" });
-  }, 120_000);
+  });
 
   test("RED: lar:shortcuts carries the chords $:/tags/KeyboardShortcut declares, and the document leg runs them — CONTROL: a chord no shortcut names answers unclaimed and writes nothing", async () => {
     s = await mountSurface(`<p>keys</p>`, [
@@ -148,7 +148,7 @@ describe.skipIf(wikiSkip)(`files, drops, order, keys and navigate on the island$
     expect(moved?.rev).toBeGreaterThan(before);
     expect(moved?.chords?.map((c) => c.descriptor)).toContain("alt-shift-H");
     expect(moved?.chords?.map((c) => c.descriptor)).not.toContain("alt-shift-G");
-  }, 120_000);
+  });
 
   test("RED: a chord no crossing set on its path declares refuses unclaimed and runs nothing — CONTROL: the declared chord applies, and an outer binding that declares the chord takes it", async () => {
     const field = (outer: string) => `${outer ? `<$keyboard key="${outer}" actions="""<$action-setfield $tiddler="${T("outer")}" text=<<event-key>>/>""">` : ""}<$keyboard key="enter" actions="""<$action-setfield $tiddler="${T("kb")}" text=<<event-key>>/>"""><$edit-text class="field" tiddler="${T("typed")}" tag="input"/></$keyboard>${outer ? "</$keyboard>" : ""}`;
@@ -166,7 +166,7 @@ describe.skipIf(wikiSkip)(`files, drops, order, keys and navigate on the island$
     expect(dispatchLarControlEvent(s.event("field", { kind: "lar:act", action: "lar:key", key: A, modifiers: NO_MODS })), "CONTROL: the outer binding declares a").toMatchObject({ status: "applied" });
     await s.flush();
     expect(s.wiki.getTiddler(T("outer"))?.fields["text"]).toBe("a");
-  }, 120_000);
+  });
 
   test("a $eventcatcher runs a declared click only through its selector, and a continuous stream refuses by name — CONTROL: a button beside it applies", async () => {
     s = await mountSurface([
@@ -183,7 +183,7 @@ describe.skipIf(wikiSkip)(`files, drops, order, keys and navigate on the island$
     expect(dispatchLarControlEvent(s.event("beside", { kind: "lar:act", action: "lar:click", modifiers: NO_MODS }))).toMatchObject({ status: "applied" });
     await s.flush();
     expect(s.wiki.getTiddler(T("beside"))?.fields["text"]).toBe("yes");
-  }, 120_000);
+  });
 
   test("RED: lar:story-order carries the story and the history tail; a navigation deepens it and lar:route navigates — CONTROL: an unknown title refuses route-unresolved, and an unmoved story rides no later frame", async () => {
     s = await mountSurface(NAV(`<$link class="go" to="${T("B")}">go</$link><$list filter="[list[$:/StoryList]]"><div class="tc-tiddler-frame" data-tiddler-title=<<currentTiddler>>><$text text=<<currentTiddler>>/></div></$list>`),
@@ -207,5 +207,5 @@ describe.skipIf(wikiSkip)(`files, drops, order, keys and navigate on the island$
     expect(keyOf(s.last(), LAR_KEY_STORY_ORDER)?.story).toMatchObject({ tail: T("A"), depth: depth + 2 });
     expect(dispatchLarControlEvent(named(s, LAR_CONTROL_DOCUMENT, { action: "lar:route", wholeValue: T("nowhere") }))).toMatchObject({ status: "refused", reason: "route-unresolved" });
     expect(ridOfClass(htmlOf(s.last()), "go")).toBeTruthy();
-  }, 120_000);
+  });
 });

@@ -44,7 +44,7 @@ describe.skipIf(wikiSkip)(`a write that moves no tag costs no whole-wiki pass${s
 
     expect(rebuilds).toBeLessThanOrEqual(1);
     expect(walks).toBeLessThan(WRITES);
-  }, 120_000);
+  });
 
   test("a write that moves a tag still answers in the tag filter", async () => {
     const engine = await bootTestWiki();

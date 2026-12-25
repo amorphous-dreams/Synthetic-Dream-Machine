@@ -112,7 +112,7 @@ describe.skipIf(wikiSkip)(`a hand in the daemon surface lands on the island boun
     expect((await r.composite.resolveLayered(HAND))?.bagId).toBe(wikiSlotUri("daemon", "working"));
     await r.adaptor.stop();
     r.stop();
-  }, 60_000);
+  });
 
   test("CONTROL: a pool wiki island lands the same hand on the same signal", async () => {
     const r = await rig("lararium", () => makeWikiBehavior({}));
@@ -124,7 +124,7 @@ describe.skipIf(wikiSkip)(`a hand in the daemon surface lands on the island boun
     expect(held(r.working)).toContain(HAND);
     await r.adaptor.stop();
     r.stop();
-  }, 60_000);
+  });
   // THE SAVE RIDES THE ACT ITSELF (stage walk S6): the person's click on the edit frame's save arrives as ONE control
   // event, and the event's owner applies it to the wiki after the boundary cap has already fired. The hand that act
   // made lands on that same act, never on the next one, which may never come.
@@ -149,6 +149,6 @@ describe.skipIf(wikiSkip)(`a hand in the daemon surface lands on the island boun
       expect(gated(r.adaptor)).toEqual([]);
       await r.adaptor.stop();
       r.stop();
-    }, 60_000);
+    });
   }
 });

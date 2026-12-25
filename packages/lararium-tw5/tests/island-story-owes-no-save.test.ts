@@ -48,7 +48,7 @@ async function standIsland(pointers: Record<string, string> = {}) {
 
 describe.skipIf(wikiSkip)(`the island's default story at a composition with no layer for it${skipNote}`, () => {
   let island: Awaited<ReturnType<typeof standIsland>>;
-  beforeAll(async () => { island = await standIsland(); }, 120_000);
+  beforeAll(async () => { island = await standIsland(); });
 
   test("the probe raises nothing: no alert, and the story reads as no layer's", () => {
     expect(island.adaptor.routesSave(STORY_LIST_TITLE)).toBe(false);
@@ -76,7 +76,7 @@ describe.skipIf(wikiSkip)(`CONTROL: the island's default story at a composition 
     await island.settle();
     expect(island.store.puts.find((p) => p.title === STORY_LIST_TITLE)?.bag).toBe(TEMP);
     expect(await island.adaptor.stop()).toEqual([]);
-  }, 120_000);
+  });
 
   test("CONTROL: the bare opener at a composition with no layer leaves the story owed — the fault the island's door cures", async () => {
     const island = await standIsland();
@@ -84,5 +84,5 @@ describe.skipIf(wikiSkip)(`CONTROL: the island's default story at a composition 
     openDefaultStory(island.engine.$tw as never, { keepLanded: true });
     await island.settle();
     expect(await island.adaptor.stop()).toContain(STORY_LIST_TITLE);
-  }, 120_000);
+  });
 });

@@ -27,7 +27,7 @@ const record = buildRetiredShellRecord(unionRetiredShell(SLUG, null, [REC], { fa
 
 describe.skipIf(wikiSkip)(`the record of leaving round-trips its carrier${skipNote}`, () => {
   let engine: TW5Engine;
-  beforeAll(async () => { engine = await bootTestWiki({ tiddlers: [{ ...record.tiddler } as Record<string, string>] }); }, 60_000);
+  beforeAll(async () => { engine = await bootTestWiki({ tiddlers: [{ ...record.tiddler } as Record<string, string>] }); });
 
   test("★ the exported carrier reads back to the same fields and body; with the house's stamp it parses whole ★", () => {
     const file = exportCarrierFile(engine, record.tiddler.title as string);

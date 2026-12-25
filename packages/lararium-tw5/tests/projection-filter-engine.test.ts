@@ -16,7 +16,7 @@ const titleOf = (c: "base" | ProjectionClass) => c === "base" ? PROJECTION_FILTE
 
 describe.skipIf(wikiSkip)(`the projection preference in TiddlyWiki's engine${skipNote}`, () => {
   let engine: TW5Engine;
-  beforeAll(async () => { engine = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { engine = await bootTestWiki(); });
   const wiki = () => engine.$tw.wiki as unknown as { getTiddlerText(t: string): string | undefined; filterTiddlers(f: string, w?: unknown, s?: unknown): string[]; getTiddler(t: string): unknown };
 
   test("the plugin ships base and temp preferences as shadows", () => {

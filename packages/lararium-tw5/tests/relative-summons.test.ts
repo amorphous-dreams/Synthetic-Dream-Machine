@@ -18,7 +18,7 @@ const SLOT = `${MEME}#/a`;
 
 describe.skipIf(wikiSkip)(`a relative summons reads one address from the root and from a slot${skipNote}`, () => {
   let engine: TW5Engine;
-  beforeAll(async () => { engine = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { engine = await bootTestWiki(); });
   const from = (title: string, src: string): string => renderWikitext(engine, `<$tiddler tiddler="${title}">\n\n${src}\n\n</$tiddler>`);
 
   const SUMMONS = [

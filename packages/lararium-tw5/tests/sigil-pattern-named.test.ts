@@ -389,7 +389,7 @@ describe.skipIf(wikiSkip)(`the builder reads wai, the if mirror and kapu's gover
   beforeAll(async () => {
     const e = await bootTestWiki();
     ({ parseMemeNodes } = e.$tw.modules.execute("lar:///ha.ka.ba/lararium/tw5/modules/meme-ast") as { parseMemeNodes: typeof parseMemeNodes });
-  }, 60_000);
+  });
   const nodes = (t: string) => parseMemeNodes("lar:///a.b.c/m", t) as Node[];
 
   test("★ a wai block builds a Sigil carrying its filter, and an if block folds to wai ★", () => {

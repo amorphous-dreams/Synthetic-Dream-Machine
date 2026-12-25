@@ -48,7 +48,7 @@ function ctx(composite: CompositeStore, action: "INGEST" | "LOAD", args: Record<
 
 describe.skipIf(wikiSkip)(`a carrier's declaration decides its family${skipNote}`, () => {
   let engine: TW5Engine;
-  beforeAll(async () => { engine = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { engine = await bootTestWiki(); });
 
   function rig(): { composite: CompositeStore; store: MemoryTiddlerStore; table: VerbTable } {
     const composite = new CompositeStore();

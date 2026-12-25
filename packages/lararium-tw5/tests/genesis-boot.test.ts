@@ -37,7 +37,7 @@ describe.skipIf(genesisSkip)(`the genesis boot${genesisNote}`, () => {
     expect(tw.wiki.getTiddler("$:/config/FileTypeMappings/text/x-memetic-wikitext")?.fields["text"]).toBe("text/x-memetic-wikitext");
     // CONTROL: a title the seed never carried reads absent, so presence above comes from the seed alone.
     expect(tw.wiki.getTiddler("$:/config/FileTypeMappings/text/x-never-seeded")).toBeUndefined();
-  }, 120_000);
+  });
 
   test("on the node path the engine names itself by its own bytes and carries the CSS escape; the error reporter logs and returns", async () => {
     const engine = await bootGenesisWiki({ path: "node" });
@@ -53,7 +53,7 @@ describe.skipIf(genesisSkip)(`the genesis boot${genesisNote}`, () => {
     expect(logged.mock.calls.flat().join(" ")).toContain("a boot warning");
     // CONTROL: the spy itself trips on a reporter that does exit.
     expect(() => process.exit(1)).toThrow(/process\.exit\(1\)/);
-  }, 120_000);
+  });
 
   test("on the browser-worker path a syntax error throws a fault named SyntaxError; CONTROL: sound code answers its value", async () => {
     const engine = await bootGenesisWiki({ path: "browser-worker" });
@@ -67,7 +67,7 @@ describe.skipIf(genesisSkip)(`the genesis boot${genesisNote}`, () => {
     // The fault belongs to no built-in class, so TW5's executor reports it rather than re-throwing it.
     expect(fault).not.toBeInstanceOf(SyntaxError);
     expect(tw.utils.evalSandboxed("exports.answer = 41 + 1;", { exports: {} }, "sound.js")).toMatchObject({ answer: 42 });
-  }, 120_000);
+  });
 
   test("a preloaded module with a syntax error ends that module, named, and the island boots on either path; CONTROL: a sound module runs", async () => {
     // A startup module runs at boot; a library runs on its first `require`. The broken one must run at boot
@@ -85,7 +85,7 @@ describe.skipIf(genesisSkip)(`the genesis boot${genesisNote}`, () => {
       expect(reported.join("\n"), `${path}: the broken module reads by name`).toMatch(/broken\.js[\s\S]*SyntaxError/);
       expect(tw.modules.execute("$:/plugins/lar/probe/sound.js")).toMatchObject({ answer: 42 });
     }
-  }, 180_000);
+  });
 
   test("on the node path a boot error raises an alert the frame can paint; CONTROL: the alert names the error", async () => {
     const engine = await bootGenesisWiki({ path: "node" });
@@ -97,7 +97,7 @@ describe.skipIf(genesisSkip)(`the genesis boot${genesisNote}`, () => {
     expect(alerts.length).toBeGreaterThan(0);
     const texts = alerts.map((t) => String(tw.wiki.getTiddler(t)?.fields["text"] ?? ""));
     expect(texts.some((text) => text.includes("a boot fault the vessel must hear"))).toBe(true);
-  }, 120_000);
+  });
 
   test("on the browser-worker path the host's lends never read as global assignments; CONTROL: a plain assignment does", async () => {
     // The bridge lends a name only where the host lacks it. Node already holds `global`, `Buffer`, `process`,
@@ -122,5 +122,5 @@ describe.skipIf(genesisSkip)(`the genesis boot${genesisNote}`, () => {
       delete g["larProbeLeak"];
       log.mockRestore();
     }
-  }, 120_000);
+  });
 });

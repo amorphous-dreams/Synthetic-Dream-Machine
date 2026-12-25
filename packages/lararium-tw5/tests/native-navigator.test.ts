@@ -12,7 +12,7 @@ describe.skipIf(wikiSkip)(`native headless navigator${skipNote}`, () => {
     expect(engine.wiki.getTiddler("$:/HistoryList")).toBeDefined();
     nav.dispatchEvent({ type: "tm-close-tiddler", param: "River A" });
     expect(engine.wiki.filterTiddlers("[list[$:/StoryList]]")).toEqual(["River B"]);
-  }, 60_000);
+  });
 
   test("door-shaped messages reach the native navigator", async () => {
     const engine = await bootTestWiki();
@@ -22,7 +22,7 @@ describe.skipIf(wikiSkip)(`native headless navigator${skipNote}`, () => {
     expect(engine.wiki.filterTiddlers("[list[$:/StoryList]]")).toEqual(["Door B", "Door A"]);
     sendNativeMessage(nav, "tm-close-tiddler", "Door A");
     expect(engine.wiki.filterTiddlers("[list[$:/StoryList]]")).toEqual(["Door B"]);
-  }, 60_000);
+  });
 
   test("message fields pass through without replacing the message type", () => {
     let received: Record<string, unknown> | undefined;

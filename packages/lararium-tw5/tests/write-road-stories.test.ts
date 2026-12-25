@@ -126,7 +126,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
       old: h.held("Old", "text"), now: h.held("New", "text"), unsent: p.unsent(), drafts: Object.keys(p.drafts()), alerts: p.alerts() })
       .toEqual({ tags: [], bodies: [], old: undefined, now: "the tag's own page", unsent: [], drafts: [], alerts: [] });
     await h.close();
-  }, 30_000);
+  });
 
   test("story 9: forty tiddlers imported in one tick all land", async () => {
     const h = await house(), p = await h.page("p"), titles = Array.from({ length: 40 }, (_, i) => `Import ${i}`);
@@ -342,7 +342,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
       expect([title, h.s.held("working", title) !== null, held]).toEqual([title, p.wiki.tiddlerExists(title), shown]);
     }
     await h.close();
-  }, 60_000);
+  });
 
   test("story 17: a cancelled edit, words typed back, and a rename behave as stock", async () => {
     const h = await house({ working: [standing, { title: "Points", text: "see", tags: X, list: X }] }), p = await h.page("p"), draft = `Draft of '${X}'`;

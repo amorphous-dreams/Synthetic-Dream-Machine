@@ -50,7 +50,7 @@ describe("security-class — the pure matcher", () => {
 
 describe.skipIf(wikiSkip)(`security-class — through the wiki's filter parser${skipNote}`, () => {
   let engine: TW5Engine;
-  beforeAll(async () => { engine = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { engine = await bootTestWiki(); });
   const via = (paths: string[], list = LIST): string[] =>
     engine.$tw.wiki.filterTiddlers(`${paths.map((p) => `[[${p}]]`).join(" ")} +[security-class[${encodeURIComponent(JSON.stringify(list))}]]`) as string[];
 

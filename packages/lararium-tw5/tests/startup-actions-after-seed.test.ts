@@ -49,7 +49,7 @@ describe.skipIf(wikiSkip)(`startup actions after the seed drains${skipNote}`, ()
     await seedDrained(engine);
     expect(wiki.getTiddler(PRELOAD_COUNT)?.fields["text"], "the preload-borne action ran no second time").toBe("1");
     expect(wiki.getTiddler(PROBE)?.fields["text"], "the seeded action ran once").toBe("1");
-  }, 120_000);
+  });
 
   for (const slug of ["daemon", "kahua-q7k2m9x4", "user-wiki"]) {
     test(`the ${slug} island runs a landed StartupAction (one carrying \`kahua-cid\` too) and a floor shadow laid after boot, each once; an untagged record runs nothing`, async () => {
@@ -67,6 +67,6 @@ describe.skipIf(wikiSkip)(`startup actions after the seed drains${skipNote}`, ()
       expect(wiki.getTiddler(FIELDED)?.fields["text"], "the lifted action ran once").toBe("1");
       expect(wiki.getTiddler(LATE)?.fields["text"], "the late floor shadow ran once").toBe("1");
       expect(wiki.getTiddler(CONTROL), "an untagged record runs nothing").toBeUndefined();
-    }, 120_000);
+    });
   }
 });

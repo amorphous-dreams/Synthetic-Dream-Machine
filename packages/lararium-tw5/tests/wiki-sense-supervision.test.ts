@@ -340,5 +340,5 @@ describe("the proof ring keeps its newest by sequence, never by clock", () => {
       supervisor.dispose();
       await harness.teardown();
     }
-  }, 60_000);
+  });
 });

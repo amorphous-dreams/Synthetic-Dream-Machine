@@ -98,6 +98,6 @@ describe.skipIf(wikiSkip)(`R5: every daemon-surface button family keeps its verb
         await surface.flush();
         expect(events.filter((e) => e["verb"] === click.verb).at(-1), `${click.verb} written by the store`).toMatchObject({ verb: click.verb, origin: "content" });
       } finally { wiki.removeEventListener("tm-verse-event", record); }
-    }, 120_000);
+    });
   }
 });

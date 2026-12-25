@@ -34,7 +34,7 @@ describe("the shelf, read as source", () => {
 
 describe.skipIf(wikiSkip)(`the shelf, read as render${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
 
   test("CONTROL — the harness stands", () => {
     expect(renderWikitext(e, "plain prose")).toContain("plain prose");

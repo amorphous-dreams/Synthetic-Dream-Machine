@@ -110,7 +110,7 @@ describe.skipIf(wikiSkip)(`a wiki boots with the skins it loads${skipNote}`, () 
     expect(mods.titles[CAST_WIDGET], "the oracle widget module loads").toBeDefined();
     expect(Object.keys(mods.types["widget"] ?? {}).some((t) => t === CAST_WIDGET), "the oracle widget registers").toBe(true);
     expect(engine.wiki.isShadowTiddler(LARES_LARARIUM_PLUGIN_URI) || Boolean(engine.wiki.getTiddler(LARES_LARARIUM_PLUGIN_URI))).toBe(true);
-  }, 120_000);
+  });
 
   test("S5: the grammar alone parses a meme and holds no route", async () => {
     engine = await bootTestWiki({ skins: "grammar" });
@@ -118,7 +118,7 @@ describe.skipIf(wikiSkip)(`a wiki boots with the skins it loads${skipNote}`, () 
     expect(mods.titles["lar:///ha.ka.ba/lararium/tw5/parsers/memetic-parser"], "the parser loads").toBeDefined();
     expect(mods.titles[ROUTE], "no route loads without the house").toBeUndefined();
     expect(mods.titles[CAST_WIDGET], "no oracle widget loads without the house").toBeUndefined();
-  }, 120_000);
+  });
 
   test("a plain wiki runs the module the lares floor's meme-fold carrier windows, through its house skin", async () => {
     const record = "lar:///test/plugin-skins/folded";
@@ -139,5 +139,5 @@ describe.skipIf(wikiSkip)(`forge pass isolation${skipNote}`, () => {
       expect(passes.some(p => p.name === "talos")).toBe(expected);
       expect(passes.some(p => p.name === "vulcan")).toBe(expected);
     }
-  }, 60000);
+  });
 });

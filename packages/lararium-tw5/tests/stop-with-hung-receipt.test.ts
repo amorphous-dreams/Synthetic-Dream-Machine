@@ -33,5 +33,5 @@ describe("stop() over a hung receipt", () => {
     expect(stopped).toBe(true);
     expect(await refused, "a closed capability gives no ack").not.toBe("acked");
     
-  }, 60_000);
+  });
 });

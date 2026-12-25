@@ -21,7 +21,7 @@ test.skipIf(wikiSkip)(`summons carry their actual leg, never a tiddler's origin 
     // RED today: the router and verse event do not carry a leg-derived origin.
     expect(events.at(-1)).toMatchObject({ verb: "pin", origin: "surface" });
   } finally { wiki.removeEventListener("tm-verse-event", record); }
-}, 120_000);
+});
 
 test.skipIf(wikiSkip)(`a store-written summon cannot claim the surface leg${skipNote}`, async () => {
   surface = await mountSurface("<p>origin</p>");
@@ -36,7 +36,7 @@ test.skipIf(wikiSkip)(`a store-written summon cannot claim the surface leg${skip
     // RED today: content events carry no origin at all.
     expect(events.at(-1)).toMatchObject({ verb: "pin", origin: "content" });
   } finally { wiki.removeEventListener("tm-verse-event", record); }
-}, 120_000);
+});
 
 test.skipIf(wikiSkip)(`a store write landing beside a click, in the same change batch, does not inherit the click's surface stamp${skipNote}`, async () => {
   const title = "lar:///test/origin/clicked";
@@ -54,7 +54,7 @@ test.skipIf(wikiSkip)(`a store write landing beside a click, in the same change 
     expect(events.find((e) => e.verb === "pin")).toMatchObject({ origin: "surface" });
     expect(events.find((e) => e.verb === "unpin")).toMatchObject({ origin: "content" });
   } finally { wiki.removeEventListener("tm-verse-event", record); }
-}, 120_000);
+});
 
 
 test.skipIf(wikiSkip)(`a click's write the router never reads leaves no stamp behind (Luna and Sol, slice 4)${skipNote}`, async () => {
@@ -64,4 +64,4 @@ test.skipIf(wikiSkip)(`a click's write the router never reads leaves no stamp be
   const stamps = (surface.wiki as unknown as { __larSurfaceWrites?: Map<string, unknown> }).__larSurfaceWrites;
   // RED today: every title a dispatch writes is stamped, and a title outside `lar:` never reaches the router to consume it.
   expect(stamps?.has("$:/temp/plain-write") ?? false).toBe(false);
-}, 120_000);
+});

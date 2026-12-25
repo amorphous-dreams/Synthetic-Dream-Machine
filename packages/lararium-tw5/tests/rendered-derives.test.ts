@@ -68,14 +68,14 @@ describe.skipIf(wikiSkip)(`rendered-derives — only the renderer writes a rende
     expect(forged.reason).toBe("rendered-derives");
     expect(r.engine.wiki.getTiddler("Forged")).toBeUndefined();
     expect((await r.put({ recipe: "default", title: "Road", text: "{{Note}} and more" }, r.ctx))["decision"]).toBe("put");
-  }, 60_000);
+  });
 
   test("RED: a delete of a rendered tiddler refuses rendered-derives; CONTROL: the render still stands", async () => {
     const r = await doorRig();
     const out = await r.del({ recipe: "default", title: "Road.rendered" }, r.ctx);
     expect(out).toMatchObject({ decision: "refused", refusal: "rendered-derives" });
     expect(r.engine.wiki.getTiddler("Road.rendered")).toBeDefined();
-  }, 60_000);
+  });
 
   function memeRig() {
     const composite = new CompositeStore();
@@ -131,7 +131,7 @@ describe.skipIf(wikiSkip)(`rendered-derives — only the renderer writes a rende
     expect(raised[0]!.message).toMatch(/road\.html/);
     // The other rung's alert for the same render clears under the same key.
     expect(r.alerts.filter((a) => a.clear === true)).toEqual([expect.objectContaining({ kind: "rendered-hand-edit", key: raised[0]!.key })]);
-  }, 60_000);
+  });
 
   test("RED: a render whose source arrives in the same wave reads derived (source-stands) and quiet, in either order; the source lands", async () => {
     for (const order of ["render-first", "source-first"] as const) {
@@ -145,7 +145,7 @@ describe.skipIf(wikiSkip)(`rendered-derives — only the renderer writes a rende
       expect(entries.find((x) => x["uri"] === "Road")).toMatchObject({ decision: "ingest" });
       expect(r.alerts.filter((a) => a.clear !== true)).toEqual([]);
     }
-  }, 60_000);
+  });
 
   test("RED: a render whose source already stands in the house reads derived (source-stands) and quiet", async () => {
     const r = await ingestRig();
@@ -154,7 +154,7 @@ describe.skipIf(wikiSkip)(`rendered-derives — only the renderer writes a rende
     expect(entries[0]).toMatchObject({ decision: "derived", rung: "source-stands", source: "Road" });
     expect(entries[0]!["warnings"]).toBeUndefined();
     expect(await r.working.get("road.html")).toBeNull();
-  }, 60_000);
+  });
 
   test("RED: a hand edit to a standing render reads derived (hand-edit), lands nothing, names the cure, and its alert coalesces across re-runs; CONTROL: the projector's echo reads noop", async () => {
     const r = await ingestRig();
@@ -171,7 +171,7 @@ describe.skipIf(wikiSkip)(`rendered-derives — only the renderer writes a rende
     expect(raised.every((a) => a.kind === "rendered-hand-edit" && a.key === raised[0]!.key)).toBe(true);
     const echo = (await r.ingest([carrier("road.html", "<p>noted</p>", RENDER_META, ".html", `sha256:${"a".repeat(64)}`)]))[0]!;
     expect(echo["decision"]).toBe("noop");
-  }, 60_000);
+  });
 
   test("CONTROL: a native file with no rendered-from lands", async () => {
     const r = await ingestRig();
@@ -179,5 +179,5 @@ describe.skipIf(wikiSkip)(`rendered-derives — only the renderer writes a rende
     expect(plain["decision"]).toBe("ingest");
     expect((await r.working.get("page.html"))!.tiddler["text"]).toBe("<p>mine</p>");
     expect(r.alerts).toEqual([]);
-  }, 60_000);
+  });
 });
