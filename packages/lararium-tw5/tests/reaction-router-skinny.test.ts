@@ -1,10 +1,9 @@
 /**
  * reaction-router — the boot scan reads only text that stands.
  *
- * A skinny record (a floor header, a CAS handle) holds no `text`; asking `getTiddlerText` for it fires TW5's `lazyLoad`. The scan
- * over every `lar:` title once hydrated the whole floor corpus that way (~7800 envelope reads in flight per browser island). A
- * skinny title now raises no lazy ask; its wires register on the `change` its landed body raises. A floor carrier whose body
- * declares a wire stands whole before the scan (the cut marks its entry `boot`, the mount opens it), so its wire fires with no render.
+ * A pointer (a CAS handle naming its body by `textCid`) holds no `text`; asking `getTiddlerText` for it fires TW5's `lazyLoad`. A
+ * pointer raises no lazy ask at the scan; its wires register on the `change` its landed body raises. Canon stands whole at the
+ * mount, so a floor carrier's wire binds at the scan and fires with no render.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { getReactionGraph, startup } from "../src/modules/reaction-router.js";
@@ -36,7 +35,7 @@ describe("reaction-router boot scan", () => {
   test("a skinny lar: title raises no lazy ask; its wire registers when its body lands", () => {
     const tiddlers = new Map<string, Record<string, unknown>>([
       ["lar:///t/standing", { title: "lar:///t/standing", text: WIRE }],
-      ["lar:///t/skinny", { title: "lar:///t/skinny", _is_skinny: "", "$floor-cid": "c".repeat(64) }],
+      ["lar:///t/skinny", { title: "lar:///t/skinny", _is_skinny: "", textCid: "c".repeat(64) }],
     ]);
     const { wiki, lazyAsked, change } = fakeWiki(tiddlers);
     (globalThis as { $tw?: unknown }).$tw = { wiki };
@@ -50,11 +49,11 @@ describe("reaction-router boot scan", () => {
     expect(froms()).toEqual(["lar:///t/from", "lar:///t/landed"]);
   });
 
-  test("a floor carrier the mount opened whole binds at the boot scan, and its wire fires with no render; CONTROL: a skinny title stays unasked", () => {
+  test("a floor carrier binds at the boot scan, and its wire fires with no render; CONTROL: a pointer stays unasked", () => {
     const CARRIER = "lar:///t/floor-carrier";
     const tiddlers = new Map<string, Record<string, unknown>>([
       [CARRIER, { title: CARRIER, text: WIRE.replace("lar:///t/from", CARRIER) }],
-      ["lar:///t/plain", { title: "lar:///t/plain", _is_skinny: "", "$floor-cid": "d".repeat(64) }],
+      ["lar:///t/plain", { title: "lar:///t/plain", _is_skinny: "", textCid: "d".repeat(64) }],
     ]);
     const { wiki, lazyAsked, fired, change } = fakeWiki(tiddlers);
     (globalThis as { $tw?: unknown }).$tw = { wiki };

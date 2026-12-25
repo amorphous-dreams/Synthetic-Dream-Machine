@@ -2,10 +2,8 @@
  * capture-floor-twin — kīnā capture-unlinks-floor-twins, at the capture door: a file whose words equal, field for field, what
  * the house already holds for its titles reads as a no-op (floor-equal) and stands no draft.
  *
- * The floor hands an island its canon records as SKINNY HEADERS (`$floor-cid` names the envelope, `_is_skinny` raises TW5's
- * lazy load, and no `text` rides). The door compared the file against that header: the text read absent and the CID read as a
- * field the file lacks, so 132 byte-equal oracle carriers stood 267 `Draft of '…' by disk` records. The door now opens each
- * header whole through the island's floor hydrator before it compares, and the floor's VM-only markers never count as words.
+ * The floor hands an island its canon records whole, so the door compares the file against the very words the house holds.
+ * (An island once held canon as bodiless headers, and 132 byte-equal oracle carriers stood 267 `Draft of '…' by disk` records.)
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -29,16 +27,16 @@ const FILE = "the file's bytes, as the checkout floor holds them\n";
 let dir = "";
 afterEach(() => { if (dir) rmSync(dir, { recursive: true, force: true }); dir = ""; });
 
-/** The records the floor holds whole, and the skinny headers an island's wiki carries for them. */
+/** The records the floor holds, as an island's wiki carries them: whole, stamped with the floor bag. */
 const WHOLE: Record<string, Fields> = {
   [URI]: { title: URI, type: "text/memetic-wikitext+tiddlywiki", tags: "oracle/reading oracle/doa", text: BODY },
   [READING]: { title: READING, type: "text/vnd.tiddlywiki", text: "the reading's words", "$fragment-parent": URI },
 };
-const skinny = (f: Fields): Fields => { const { text: _t, ...rest } = f; return { ...rest, "$floor-cid": `cid-of-${String(f["title"])}`, "_is_skinny": "", "$origin-bag": FLOOR_BAG }; };
+const floored = (f: Fields): Fields => ({ ...f, "$origin-bag": FLOOR_BAG });
 
-/** A booted TW5's surface as the door reads it, its floor hydrator seated where the lazy resolver seats it. */
+/** A booted TW5's surface as the door reads it. */
 function islandWiki(): { tw: Tw5WikiLike; writes: Fields[] } {
-  const tiddlers = new Map<string, Fields>(Object.entries(WHOLE).map(([t, f]) => [t, skinny(f)]));
+  const tiddlers = new Map<string, Fields>(Object.entries(WHOLE).map(([t, f]) => [t, floored(f)]));
   const writes: Fields[] = [];
   const listeners = new Set<(c: Record<string, unknown>) => void>();
   const wiki = {
@@ -49,19 +47,12 @@ function islandWiki(): { tw: Tw5WikiLike; writes: Fields[] } {
     addEventListener: (_: string, l: (c: Record<string, unknown>) => void) => { listeners.add(l); },
     removeEventListener: (_: string, l: (c: Record<string, unknown>) => void) => { listeners.delete(l); },
   };
-  Object.defineProperty(wiki, "larariumHydrateFloor", {
-    enumerable: false,
-    value: async (fields: Fields) => {
-      const whole = WHOLE[String(fields["title"])];
-      return whole === undefined ? null : { ...whole };
-    },
-  });
   class Tiddler { readonly fields: Fields; constructor(...f: Fields[]) { this.fields = Object.assign({}, ...f); } }
   return { tw: { Tiddler, wiki } as unknown as Tw5WikiLike, writes };
 }
 
 describe("a file whose words the floor already holds reads as a no-op at the capture door", () => {
-  it("RED: the floor's skinny headers open whole before the compare, so no draft stands and no record writes", async () => {
+  it("RED: the file compares against the floor's whole records, so no draft stands and no record writes", async () => {
     dir = mkdtempSync(join(tmpdir(), "lar-floor-twin-"));
     const path = join(dir, "hexagram-01.mem");
     writeFileSync(path, FILE, "utf8");

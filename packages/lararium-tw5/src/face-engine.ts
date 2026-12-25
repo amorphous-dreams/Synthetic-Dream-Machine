@@ -157,7 +157,7 @@ export async function crossFaceViewSource(deps: {
     for (const slot of recipeFloorStack(deps.recipe)) {
       if (wikiSlotKindOf(slug, slot) !== null || slot === KAHUA_BAG || slot === DAEMON_BAG_ID || slot === FLOOR_BAG) continue;
       const floor = deps.floor(slot);
-      if (floor !== null) { await floor.openAll(); floorBags.push(floor); }
+      if (floor !== null) floorBags.push(floor);
     }
   }
   return { boot: deps.boot, recipe: deps.recipe, ready, ...(floorBags.length > 0 ? { floorBags } : {}) };

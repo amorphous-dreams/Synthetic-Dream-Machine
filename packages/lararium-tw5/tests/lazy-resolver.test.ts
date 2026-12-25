@@ -14,9 +14,6 @@ import { createHash } from "node:crypto";
 import { LAZY_RESOLVES_IN_FLIGHT, installLazyResolver, skinnyCid, type CarrierResolver } from "../src/lazy-resolver.js";
 import { cidUri } from "@lararium/mesh/lar-uris";
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
-import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
-import { floorEnvelopeBytes } from "@lararium/mesh/floor-envelope";
-import { FLOOR_HYDRATOR, wikiMemeSink } from "../src/place-meme.js";
 
 const cidOf = (s: string) => createHash("sha256").update(Buffer.from(s, "utf8")).digest("hex");
 const bytesOf = (s: string) => new TextEncoder().encode(s);
@@ -214,80 +211,6 @@ describe("installLazyResolver — rehydrate on lazyLoad", () => {
 
     expect(resolveByCid).not.toHaveBeenCalled();
     expect(enqueued).toHaveLength(0);
-  });
-});
-
-describe("a floor header opens its envelope (floor-design §18 G2/G3)", () => {
-  const T = "lar:///ha.ka.ba/lares/api/floor-lazy";
-  const entry = { tiddler: { title: T, text: "the floor body", tags: ["a"] } };
-
-  test("a skinny floor header splices the envelope's text and drops the VM markers; the raw decoder never reads the envelope", async () => {
-    const bag = floorBagOfTiddlers("lararium", { [T]: entry });
-    const envelope = floorEnvelopeBytes(entry);
-    const cid = bag.cidOf(T)!;
-    const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
-    setTiddler({ title: T, tags: ["a"], [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" });
-    installLazyResolver(engine, async (c) => (c === cid ? envelope : null));
-    fireLazyLoad(T);
-    await flush(); await flush();
-    expect(enqueued).toHaveLength(1);
-    const landed = enqueued[0]!.record!.tiddler as Record<string, unknown>;
-    expect(landed["text"]).toBe("the floor body");
-    expect(landed).not.toHaveProperty(FLOOR_CID_FIELD);
-    expect(landed).not.toHaveProperty(SKINNY_FIELD);
-  });
-
-  test("a reply that opens after a floor swap lands nothing (the header names a new envelope), and the new header hydrates afresh", async () => {
-    const moved = { tiddler: { title: T, text: "the pulled body", tags: ["a"] } };
-    const oldCid = floorBagOfTiddlers("lararium", { [T]: entry }).cidOf(T)!;
-    const newCid = floorBagOfTiddlers("lararium", { [T]: moved }).cidOf(T)!;
-    const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
-    setTiddler({ title: T, tags: ["a"], [FLOOR_CID_FIELD]: oldCid, [SKINNY_FIELD]: "" });
-    let release!: () => void;
-    const held = new Promise<void>((r) => { release = r; });
-    installLazyResolver(engine, async (c) => {
-      if (c === oldCid) { await held; return floorEnvelopeBytes(entry); }
-      return c === newCid ? floorEnvelopeBytes(moved) : null;
-    });
-    fireLazyLoad(T);
-    await flush();
-    // The swap lays the new header while the old envelope still opens.
-    setTiddler({ title: T, tags: ["a"], [FLOOR_CID_FIELD]: newCid, [SKINNY_FIELD]: "" });
-    release();
-    await flush(); await flush();
-    expect(enqueued).toHaveLength(0);
-    fireLazyLoad(T);
-    await flush(); await flush();
-    expect(enqueued).toHaveLength(1);
-    expect((enqueued[0]!.record!.tiddler as Record<string, unknown>)["text"]).toBe("the pulled body");
-  });
-
-  test("PENDING keeps the header; bytes that fail the envelope CID never splice; the wiki's hydrator reads the same road", async () => {
-    const cid = floorBagOfTiddlers("lararium", { [T]: entry }).cidOf(T)!;
-    const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
-    setTiddler({ title: T, [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" });
-    let answer: Uint8Array | null = null;
-    installLazyResolver(engine, async () => answer);
-    fireLazyLoad(T); await flush();
-    answer = bytesOf("forged");
-    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
-    fireLazyLoad(T); await flush();
-    quiet.mockRestore();
-    expect(enqueued).toHaveLength(0);
-    answer = floorEnvelopeBytes(entry);
-    const hydrate = ((engine as { $tw: { wiki: Record<string, unknown> } }).$tw.wiki[FLOOR_HYDRATOR]) as (f: Record<string, unknown>) => Promise<Record<string, unknown> | null>;
-    expect((await hydrate({ title: T, [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" }))?.["text"]).toBe("the floor body");
-  });
-
-  test("a meme placement read over the island's wiki (`wikiMemeSink`) reads a floor header whole", async () => {
-    const cid = floorBagOfTiddlers("lararium", { [T]: entry }).cidOf(T)!;
-    const { engine, setTiddler } = makeFakeEngine();
-    setTiddler({ title: T, tags: ["a"], [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" });
-    installLazyResolver(engine, async (c) => (c === cid ? floorEnvelopeBytes(entry) : null));
-    const sink = wikiMemeSink((engine as { $tw: { wiki: never } }).$tw.wiki);
-    const read = await sink.read(T);
-    expect(read?.["text"]).toBe("the floor body");
-    expect(read).not.toHaveProperty(FLOOR_CID_FIELD);
   });
 });
 
