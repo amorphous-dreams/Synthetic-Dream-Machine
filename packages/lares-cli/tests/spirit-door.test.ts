@@ -883,20 +883,23 @@ describe("hum: a stream's return, the one door every fire runs", () => {
     expect(data(r)["words"]).toEqual({ head: "head line landed", chars: 28, lines: 2 });
   });
 
-  test("RED: a return refuses while a partner's finding stands unanswered on its stream, naming it, and lands nothing (weave#/close)", async () => {
-    const FINDING = "lar:///ha.ka.ba/shrine/spirit/om-wright/msg/hear/crest-drops-writer";
-    const LUNA = "lar://forge/ha.ka.ba/shrine/spirit/om-wright/luna.reads.crest";
-    stage({ unanswered: [{ title: FINDING, fields: { title: FINDING, "msg-from": LUNA, note: "finding: the crest line drops the writer" } }] });
-    const seam = edgeSeam();
-    const held = await run(argv(["hum", "om-wright"], { bearing: "om.wright.second" }), { stdin: async () => "report", edge: seam.edge });
-    expect(held.exit).not.toBe(0);
-    expect(error(held).code).toBe("return-unanswered");
-    expect(error(held).message).toContain(FINDING);
-    expect(error(held).message).toContain(`${LUNA}: finding: the crest line drops the writer`);
-    expect(error(held).message).toContain(`lares msg stream=om-wright caused-by=${FINDING} note=`);
-    expect(h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.owed"))!.args["filter"]).toBe("[lares.owed[lar:///ha.ka.ba/shrine/spirit/om-wright/om.wright.second],[findings]]");
-    expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
-    expect(seam.asks).toEqual([]);
+  test("a return refuses while a partner's finding stands unanswered, naming it, and lands nothing: the card holds a stream at home, the terminal asks first for one away (weave#/close)", async () => {
+    const FINDING = "lar:///ha.ka.ba/shrine/spirit/om-wright/msg/hear/crest-drops-writer", SECOND = "om-wright/om.wright.second";
+    const LUNA = "lar://forge/ha.ka.ba/shrine/spirit/om-wright/luna.reads.crest", NOTE = "finding: the crest line drops the writer";
+    for (const at of [`lar:///ha.ka.ba/shrine/spirit/${SECOND}`, `lar://forge/ha.ka.ba/shrine/spirit/${SECOND}`]) {
+      const home = at.startsWith("lar:///");
+      stage({ unanswered: [{ title: FINDING, fields: { title: FINDING, "msg-from": LUNA, note: NOTE } }] });
+      const base = h.answer;
+      h.answer = (verb, args) => (verb === "call" ? { wrote: [], human: `${FINDING} (${LUNA}: ${NOTE})` } : base(verb, args));
+      h.calls.length = 0;
+      const held = await run(argv(["hum", "om-wright"], { stream: at }), { stdin: async () => "report" });
+      expect(error(held).code).toBe("return-unanswered");
+      expect(error(held).message).toContain(`${FINDING} (${LUNA}: ${NOTE})`);
+      expect(error(held).message).toContain(`lares msg stream=om-wright caused-by=${FINDING} note=`);
+      expect(h.calls.filter((c) => c.verb === "call").map((c) => [c.args["verb"], (c.args["params"] as Record<string, unknown>)["words"]])).toEqual(home ? [["lar:///face.spirit.returns", "report"]] : []);
+      expect(h.calls.filter((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.owed")).map((c) => c.args["filter"])).toEqual(home ? [] : [`[lares.owed[lar:///ha.ka.ba/shrine/spirit/${SECOND}],[findings]]`]);
+      expect(h.calls.some((c) => c.verb === "tiddler-put" || c.verb === "msg")).toBe(false);
+    }
   });
 
   test("CONTROL: a return with every finding answered lands as before", async () => {
