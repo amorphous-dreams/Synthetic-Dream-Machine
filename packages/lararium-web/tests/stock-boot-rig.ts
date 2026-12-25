@@ -11,7 +11,7 @@
  * count, the projection sink, the route door, the page's own CSS. A pass here says the core stood on a bare document; it says
  * nothing of a fight with those absent parts.
  *
- * The rig counts and never gates: each startup's run, its page touches and its throw land in `rows`.
+ * The rig counts and never gates: each startup's run, its page touches and its throw land in `runs`.
  */
 import { standMirror } from "../src/glass/stand.js";
 import { forgetEvidence, rig } from "./glass-rig.js";
@@ -19,7 +19,7 @@ import housePlugin from "../../lararium-tw5/plugins/lares-memetic-wikitext.json"
 import larariumPlugin from "../../lararium-tw5/plugins/lares-lararium.json";
 
 /** `spans` counts the later startups that ran INSIDE this one's call (an async startup calls the queue on from its own callback), so its time and touches hold theirs too, and the boot's own close when it ran last. */
-export type StartupRow = { name: string; ran: boolean; ms?: number; threw?: string; touched: string[]; why?: string; spans?: number };
+export type StartupRun = { name: string; ran: boolean; ms?: number; threw?: string; touched: string[]; why?: string; spans?: number };
 type Page = Record<string, string | number | boolean>;
 
 /** What a startup can change on the page, read cheaply before and after each one. */
@@ -104,10 +104,10 @@ export async function stockBoot(options: StockBootOptions = {}) {
     queueMicrotask(() => r.port.deliver({ type: "port:answer", portId: msg.portId, askId: msg.askId, status: "answered", result: options.answerCall!(msg) } as never));
   });
 
-  const rows: StartupRow[] = [];
+  const runs: StartupRun[] = [];
   const marks: Record<string, number> = {};
   let engine: any;
-  let leftover: StartupRow[] = [];
+  let leftover: StartupRun[] = [];
   /** Wrap every startup the boot gathered, at the first step of the queue: the wrap times it, reads the page around it and passes its throw on. */
   const onInstance = (tw: any): void => {
     engine = tw; marks["instance"] = performance.now();
@@ -121,13 +121,13 @@ export async function stockBoot(options: StockBootOptions = {}) {
           const name = String(task.name ?? `(unnamed #${at})`);
           task.startup = function (this: unknown, ...args: unknown[]) {
             const before = pageState(calls, listened);
-            const row: StartupRow = { name, ran: true, touched: [] };
-            rows.push(row);
-            const at = rows.length;
+            const run: StartupRun = { name, ran: true, touched: [] };
+            runs.push(run);
+            const at = runs.length;
             const began = performance.now();
-            const finish = (): void => { if (rows.length > at) row.spans = rows.length - at; row.ms = Math.round((performance.now() - began) * 10) / 10; row.touched = diff(before, pageState(calls, listened), listened); marks[`after:${name}`] = performance.now(); };
+            const finish = (): void => { if (runs.length > at) run.spans = runs.length - at; run.ms = Math.round((performance.now() - began) * 10) / 10; run.touched = diff(before, pageState(calls, listened), listened); marks[`after:${name}`] = performance.now(); };
             try { const result = run.apply(this, args); finish(); return result; }
-            catch (error) { row.threw = String((error as Error)?.stack ?? error).split("\n").slice(0, 4).join(" | ").slice(0, 420); finish(); throw error; }
+            catch (error) { run.threw = String((error as Error)?.stack ?? error).split("\n").slice(0, 4).join(" | ").slice(0, 420); finish(); throw error; }
           };
         });
       }
@@ -158,7 +158,7 @@ export async function stockBoot(options: StockBootOptions = {}) {
   /** Where a widget of the engine painted: the page's own body under a stock boot, the shadow root under the mirror. */
   const ground: ParentNode = mode === "stock" ? document.body : r.host.shadowRoot!;
   return {
-    r, mirror, tw, engineAtBoot: engine, rows, calls, listened, said, marks, since, ground, frame,
+    r, mirror, tw, engineAtBoot: engine, runs, calls, listened, said, marks, since, ground, frame,
     leftover: () => leftover,
     alerts: (): Array<{ title: string; text: string }> => (tw.wiki.filterTiddlers("[prefix[$:/temp/lares/alert/]]") as string[])
       .map(title => ({ title, text: String(tw.wiki.getTiddlerText(title) ?? "").split("\n").slice(0, 3).join(" | ").slice(0, 400) })),
@@ -174,12 +174,12 @@ export async function stockBoot(options: StockBootOptions = {}) {
   };
 }
 
-/** One row per line, readable in a terminal and greppable by its prefix. */
+/** One run per line, readable in a terminal and greppable by its prefix. */
 export const report = (label: string, lines: Array<string | [string, unknown]>): void => {
   const text = lines.map(line => (typeof line === "string" ? line : `${line[0]}: ${typeof line[1] === "string" ? line[1] : JSON.stringify(line[1])}`));
   console.log(`\n[stock-witness] ===== ${label} =====\n${text.map(line => `[stock-witness] ${line}`).join("\n")}`);
 };
-export const startupLines = (rows: StartupRow[], leftover: StartupRow[]): string[] => [
-  ...rows.map(row => `startup ${row.name} | ran ${row.ms}ms${row.spans ? ` (spans the ${row.spans} startups after it and the boot's close)` : ""} | ${row.threw ? `THREW ${row.threw}` : "clean"} | touched: ${row.touched.join("; ") || "nothing on the page"}`),
-  ...leftover.map(row => `startup ${row.name} | DID NOT RUN (${row.why})`),
+export const startupLines = (runs: StartupRun[], leftover: StartupRun[]): string[] => [
+  ...runs.map(run => `startup ${run.name} | ran ${run.ms}ms${run.spans ? ` (spans the ${run.spans} startups after it and the boot's close)` : ""} | ${run.threw ? `THREW ${run.threw}` : "clean"} | touched: ${run.touched.join("; ") || "nothing on the page"}`),
+  ...leftover.map(run => `startup ${run.name} | DID NOT RUN (${run.why})`),
 ];
