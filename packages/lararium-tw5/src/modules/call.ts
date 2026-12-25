@@ -968,14 +968,23 @@ function takesCells(reader: CallReader, carrier: string): HasLine[] {
   return takesLines(reader.textOf, carrier, "cell");
 }
 
-/** RESOLVE AND BIND: the whole plan, read over the live stack; a `mu` param meets the carrier's cells. */
-export function planCall(reader: CallReader, word: string, params: Readonly<Record<string, unknown>> = {}, surface: AffordSurface = "console", now?: () => string, speak: CallSpeech = asGiven): CallPlan {
+/**
+ * RESOLVE AND BIND: the whole plan, read over the live stack; a `mu` param meets the carrier's cells.
+ *
+ * THE WIKI AN ADDRESS NAMED NEEDS NO LINE ON A CARD THAT RUNS ITS OWN ACT: `folded` marks a `recipe` the address fold set, never
+ * the caller's hand. The registry runs the act in that wiki and hands the act no `recipe`, so the plan carries it past the bind. A
+ * `recipe` the caller typed binds as any param and refuses where no line takes it.
+ */
+export function planCall(reader: CallReader, word: string, params: Readonly<Record<string, unknown>> = {}, surface: AffordSurface = "console", now?: () => string, speak: CallSpeech = asGiven, folded = false): CallPlan {
   const { address, carrier } = resolveCall(reader, word, params, undefined, speak);
-  const bound = bindCall(reader, address, carrier, word, params, surface, now, speak);
+  const act = carrierActOf(reader, carrier), page = carrierPageOf(reader, carrier);
+  const { recipe: at, ...said } = params;
+  const past = folded && at !== undefined && act !== null && !takesLines(reader.textOf, carrier).some((r) => r.name === "recipe");
+  const bound = bindCall(reader, address, carrier, word, past ? said : params, surface, now, speak);
+  if (past) bound["recipe"] = at;
   const mu = bound["mu"] === undefined ? undefined : muOfCall(reader, carrier, word, bound, params, speak);
   const aperture = bound["aperture"] === undefined ? undefined : apertureOfCall(word, bound, params, speak);
   const handler = handlerOf(reader, carrier, surface);
-  const act = carrierActOf(reader, carrier), page = carrierPageOf(reader, carrier);
   const shaped: Record<string, unknown> = { ...bound };
   // REST IS THE GROUND: a `00` carry leaves the bound params, so no seat or host door ever reads a lens it never asked. A door
   // that tables its own `00` cell (the msg door's retract, the watch's unask: the seed's Arcana, unask-the-question) answers an
