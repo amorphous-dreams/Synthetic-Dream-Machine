@@ -5,7 +5,7 @@
  *
  * Story 12 (a file edited on disk) stands where the disk capture lives: lararium-node/tests/write-road-disk.test.ts.
  */
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 import { remote, stopShores, turns, workingBag } from "./wiki-shore-rig.js";
 import { house, twoHouses } from "./write-road-rig.js";
@@ -243,6 +243,34 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await turns(6);
     await h.restart(async () => { p.road.mute = false; });
     expect([p.opens() - before, p.posts(), p.unsent(), titles.filter((title) => h.held(title, "text") !== "then")]).toEqual([1, 1, [], []]);
+    await h.close();
+  });
+
+  test("one save refused after a reopen holds back what left beside it: the alert names each title, and `try again` sends them all together", async () => {
+    const h = await house({ working: [standing, { title: "Old Name", text: "words" }] }), p = await h.page("p");
+    p.road.shut = true;
+    p.wiki.deleteTiddler(X); await turns(6);
+    p.type("New Name", { text: "words" }); p.wiki.deleteTiddler("Old Name"); await h.idle();
+    const routes = vi.spyOn(h.s.adaptor, "saveBagOf").mockReturnValue(null as never);
+    p.reopen(); await h.idle();
+    expect([p.text(X), p.text("Old Name"), p.text("New Name"), p.unsent(), p.posts()]).toEqual(["base", "words", "words", ["New Name"], 1]);
+    const [alert, ...more] = p.alerts();
+    expect([p.wiki.getTiddler(alert).fields["refused-title"], more]).toEqual(["New Name", []]);
+    const shown = p.wiki.renderText("text/plain", "text/vnd.tiddlywiki", `<$tiddler tiddler="${alert}">{{!!text}}</$tiddler>`);
+    for (const words of ["New Name", X, "Old Name", "Try again"]) expect(shown).toContain(words);
+    const press = () => p.wiki.addTiddler(new p.Tiddler(p.wiki.getTiddler(alert), { again: "yes" }));
+    press(); await h.idle();
+    expect([p.alerts(), p.text(X), p.text("Old Name"), p.posts()], "a second no holds them all back again").toEqual([[alert], "base", "words", 2]);
+    routes.mockRestore(); press(); await h.idle();
+    expect([p.alerts(), p.unsent(), p.posts(), ...[X, "Old Name", "New Name"].map((title) => h.held(title, "text"))]).toEqual([[], [], 3, undefined, undefined, "words"]);
+    await h.close();
+  });
+
+  test("a save too large for any house names the delete that waits behind it", async () => {
+    const h = await house({ working: [standing] }), p = await h.page("p");
+    p.type("Tome", { text: "x".repeat(1_300_000) }); p.wiki.deleteTiddler(X); await h.idle();
+    expect(p.alerts().map((alert: string) => [p.wiki.getTiddler(alert).fields["refused-title"], p.wiki.getTiddlerList(alert, "behind")])).toEqual([["Tome", [X]]]);
+    expect([p.text(X), h.held(X, "text")]).toEqual(["base", "base"]);
     await h.close();
   });
 

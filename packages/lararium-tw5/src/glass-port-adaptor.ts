@@ -97,7 +97,7 @@ const tw5Date = (date: Date): string => {
     `${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}${pad(date.getUTCMilliseconds(), 3)}`;
 };
 /** TW5's own list string, as `$tw.utils.stringifyList` writes it: a member holding a space rides in brackets. */
-const tw5List = (list: readonly unknown[]): string =>
+export const tw5List = (list: readonly unknown[]): string =>
   list.map(item => { const s = String(item); return /\s/.test(s) ? `[[${s}]]` : s; }).join(" ");
 /**
  * A record's fields as TW5's own strings, the form every engine and store reads back. `String(date)` once wrote the host's locale
@@ -263,7 +263,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     const wire = [...[...records.keys()].filter(real), ...leaves].map((title) => ({ title, record: records.get(title)! }));
     for (const { title } of wire) sent.set(title, (sent.get(title) ?? 0) + 1);
     for (const batch of portBatches(wire, PORT_MESSAGE_BYTES)) if ((road as string) === "open") transport.send({ type: "port:write", portId, records: batch.map(({ record }) => record) });
-    for (const word of turned) say(word);
+    const behind = titles.filter((title) => !real(title) && !hiding.has(title));
+    for (const word of turned) say({ ...word, behind });
   };
 
   /** The title whose body a copy still waits for: TiddlyWiki renames, clones and drafts by copying fields, and the body rests under another title. */
@@ -347,7 +348,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     go(owed);
     for (const load of unasked.splice(0)) if (load.whole || omitted.get(load.title)?.includes("text")) ask(load); else load.resolve(ownFields(wiki, load.title)?.text);
   };
-  const answered = ({ refused, ...record }: PortWrittenRecord): void => {
+  /** One title's answer; `behind` names the deletes the island held back in the same write. */
+  const answered = ({ refused, ...record }: PortWrittenRecord, behind: readonly string[]): void => {
     const { title } = record, left = (sent.get(title) ?? 0) - 1;
     if (left > 0) { sent.set(title, left); return; }
     sent.delete(title);
@@ -356,11 +358,11 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     for (const settle of hides ?? []) settle(refused === undefined ? { status: "answered", answer: { title, mode: "kapae" } } : { status: "refused", reason: refused });
     if (waiting.has(title) || typed(title)) return;   // a later word of this title goes out next
     // A REFUSED SAVE STAYS AS TYPED, and the next edit of the title sends it anew. A refused leave stands back.
-    if (refused !== undefined && real(title)) { unkept.add(title); if (!record.deleted) landed.set(title, record.bag); say({ title, reason: refused }); return; }
+    if (refused !== undefined && real(title)) { unkept.add(title); if (!record.deleted) landed.set(title, record.bag); say({ title, reason: refused, behind }); return; }
     if (refused === undefined && unkept.delete(title)) say({ title, reason: "", kept: true });
     // Another hand's words merged into this save: the page shows what came to rest, as it shows a peer's.
     show(record, refused === undefined && real(title));
-    // One refusal speaks once, and a title gone anyway needs none: beside a save turned down for its own words, the title that stands back needs no alert.
+    // One refusal speaks once, and a title gone anyway needs none: the alert of a save turned down for its own words names each title it held back.
     if (refused !== undefined && refused !== "save-refused" && !record.deleted) say({ title, reason: refused, left: hides ? "kapae" : "reveal" });
   };
   // ONE PORT MESSAGE, ONE CREST: a snapshot's records, a changes batch or a write's answers land together through the engine's door, in
@@ -382,7 +384,9 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     } else if (msg.type === "port:changes") {
       for (const entry of msg.entries.map(inStore)) if (!holds(entry.title)) show(entry, true);
     } else if (msg.type === "port:written") {
-      for (const record of msg.records.map(inStore)) answered(record);
+      const records = msg.records.map(inStore);
+      const behind = records.filter(({ title, refused, deleted }) => refused === "save-refused" && !deleted && !hiding.has(title)).map(({ title }) => title);
+      for (const record of records) answered(record, behind);
     } else if (msg.type === "port:answer" && calling.has(msg.askId)) {
       const settle = calling.get(msg.askId)!;
       calling.delete(msg.askId);
