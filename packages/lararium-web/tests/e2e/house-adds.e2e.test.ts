@@ -96,3 +96,14 @@ test("H4 (L4, C14, L6): the storage answer and the boot's notes stand as info ti
   assert.match(read.words, read.persisted === "persistent" ? /keeps the house's records for good/ : /may clear|does not say/);
 }));
 
+test("H5 (L7): tm-lares-end-wait reaches the vessel's end door, and its answer lands as an alert", { timeout: 600_000 }, () => inContext("house-waits", async (context) => {
+  const page = await stoodPage(context);
+  assert.equal(await page.evaluate(() => (window as unknown as Tw).$tw.wiki.tiddlerExists("$:/temp/lares/alert/waits")), false, "CONTROL: no wait stands, so no waits alert does");
+  await page.evaluate(() => { const tw = (window as unknown as Tw).$tw; tw.rootWidget.dispatchEvent({ type: "tm-lares-end-wait", widget: tw.rootWidget, param: "wiki/no-such-wiki" }); });
+  await page.waitForFunction(() => (window as unknown as Tw).$tw.wiki.tiddlerExists("$:/temp/lares/alert/wait-ended/wiki/no-such-wiki"), undefined, { timeout: 30_000 })
+    .catch(() => { throw new Error("the end-wait message raised no answer"); });
+  const answer = await page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddler("$:/temp/lares/alert/wait-ended/wiki/no-such-wiki").fields);
+  assert.ok(["ended", "refused"].includes(answer.outcome), `the vessel answered the end (${answer.outcome}: ${answer.text})`);
+  assert.notEqual(answer.outcome, "no-vessel");
+}));
+
