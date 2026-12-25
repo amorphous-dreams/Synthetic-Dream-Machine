@@ -43,22 +43,22 @@ const inContext = async (label: string, walk: (context: BrowserContext) => Promi
 };
 const settled = (page: Page): Promise<unknown> => page.waitForFunction(() => (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, { timeout: 60_000 });
 
-const CONSOLE = "lar:///ha.ka.ba/lararium/tw5/ui/vessel-console";
+const LAW_PAGE = "lar:///ha.ka.ba/lararium/tw5/tw5-browser-surface";
 
 test("H2 (L8): a pasted house address opens its record, and a permalink carries the wiki it names", () => inContext("house-links", async (context) => {
-  const page = await stoodPage(context, "/#lar://herm/ha.ka.ba/lararium/tw5/ui/vessel-console");
+  const page = await stoodPage(context, "/#lar://herm/ha.ka.ba/lararium/tw5/tw5-browser-surface");
   const story = (): Promise<string[]> => page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerList("$:/StoryList"));
-  assert.ok((await story()).includes(CONSOLE), `a pasted address opens its record (story: ${(await story()).join(", ")})`);
+  assert.ok((await story()).includes(LAW_PAGE), `a pasted address opens its record (story: ${(await story()).join(", ")})`);
   // OUT: the core's permalink message, as a tiddler's toolbar sends it, writes the address bar with the wiki named.
-  await page.evaluate((title) => { const tw = (window as unknown as Tw).$tw; tw.rootWidget.dispatchEvent({ type: "tm-permalink", widget: tw.rootWidget, param: title, tiddlerTitle: title }); }, CONSOLE);
-  await page.waitForFunction(() => decodeURIComponent(location.hash) === "#lar://herm/ha.ka.ba/lararium/tw5/ui/vessel-console", undefined, { timeout: 10_000 })
+  await page.evaluate((title) => { const tw = (window as unknown as Tw).$tw; tw.rootWidget.dispatchEvent({ type: "tm-permalink", widget: tw.rootWidget, param: title, tiddlerTitle: title }); }, LAW_PAGE);
+  await page.waitForFunction(() => decodeURIComponent(location.hash) === "#lar://herm/ha.ka.ba/lararium/tw5/tw5-browser-surface", undefined, { timeout: 10_000 })
     .catch(async () => { throw new Error(`a permalink carries no wiki: the address bar reads ${await page.evaluate(() => location.hash)}`); });
   // ROUND TRIP: the link the core wrote (encoded) opens the same record on a fresh page.
   const link = await page.evaluate(() => location.href);
   const second = await context.newPage();
   await second.goto(link);
   await second.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null, undefined, { timeout: WAIT });
-  assert.ok((await second.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerList("$:/StoryList"))).includes(CONSOLE), "the copied link opens its record");
+  assert.ok((await second.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerList("$:/StoryList"))).includes(LAW_PAGE), "the copied link opens its record");
   // CONTROL: a plain title's permalink stays a plain core permalink where the title carries no path.
   assert.equal(await second.evaluate(() => (window as unknown as Tw).$tw.locationHash.includes(":")), false, "the folded hash carries no raw colon for the core to split at");
 }));

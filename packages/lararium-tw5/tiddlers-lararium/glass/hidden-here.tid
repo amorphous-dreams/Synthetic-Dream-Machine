@@ -1,0 +1,16 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/hidden-here
+caption: Layers of a title
+role: A page for a title that reads gone here: type it, read its layers, and lower a kāpae that answers. The same Layers view the tiddler info tab shows
+type: text/memetic-wikitext+tiddlywiki
+
+\whitespace trim
+
+A title hidden here shows no tiddler to open. Type it, and read its layers.
+
+<$edit-text tiddler="$:/temp/lares/glass/hidden-here" tag="input" size="50" placeholder="a title"/>
+
+<$list filter="[{$:/temp/lares/glass/hidden-here}trim[]!is[blank]]" variable="typed">
+<$tiddler tiddler=<<typed>>>
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/ui/glass/layers" $mode="block"/>
+</$tiddler>
+</$list>
