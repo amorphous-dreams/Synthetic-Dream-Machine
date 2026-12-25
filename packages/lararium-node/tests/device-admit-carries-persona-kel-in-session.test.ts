@@ -119,7 +119,7 @@ describe("device-admit carries persona-KEL in-session, with no daemon boot betwe
     // ("a carry copies … the board below keeps its chain").
     const ownBoard = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(ownKey), "board:persona-kel");
     expect(personaKelChainForPrefix(ownBoard.doc(), cer.personaKelPrefix), "the founding board still holds it").not.toBeNull();
-  }, 60_000);
+  });
 
   // ── THE CURE, exercised directly at the seam device-admit composes ───────────────────────────────
   test("GREEN — carrying on read (nodeNexusIslandsBelow + carryPersonaKelUpTheGradient) reaches the chain, no boot required", async () => {
@@ -140,7 +140,7 @@ describe("device-admit carries persona-KEL in-session, with no daemon boot betwe
     const chain = personaKelChainForPrefix(board.doc(), cer.personaKelPrefix);
     expect(chain, "device-admit can now read the chain with no daemon ever having booted").not.toBeNull();
     expect(chain![0]!.prefix).toBe(cer.personaKelPrefix);
-  }, 60_000);
+  });
 
   // ── CONTROL — an un-climbed vessel's admit stays byte-for-byte unchanged ─────────────────────────
   test("CONTROL — an un-climbed vessel needs no carry: priorIslands holds nothing and the board already carries it", async () => {
@@ -158,7 +158,7 @@ describe("device-admit carries persona-KEL in-session, with no daemon boot betwe
 
     const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(boardIsland), "board:persona-kel");
     expect(personaKelChainForPrefix(board.doc(), cer.personaKelPrefix)).not.toBeNull();
-  }, 60_000);
+  });
 
   // ── CONTROL — a genuinely-absent chain still refuses, carry or no carry ──────────────────────────
   test("CONTROL — a chain nobody ever seated stays absent after the carry runs — the refusal survives", async () => {
@@ -174,7 +174,7 @@ describe("device-admit carries persona-KEL in-session, with no daemon boot betwe
 
     const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(boardIsland), "board:persona-kel");
     expect(personaKelChainForPrefix(board.doc(), absentPrefix), "a genuinely torn/absent chain must still refuse").toBeNull();
-  }, 60_000);
+  });
 
   // ── THE WELD · device-admit.ts must COMPOSE the carry at its own board read, not merely resolve the key ──
   test("WELD — device-admit.ts carries on read (nodeNexusIslandsBelow + carryPersonaKelUpTheGradient) before reading the chain", async () => {

@@ -96,7 +96,7 @@ beforeAll(async () => {
     });
     writeFileSync(join(storage, "catalog-url"), catalogUrl, "utf8");
   });
-}, 240_000);
+});
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 
 // Only the immediate caller decides whether Date.now belongs to the relay or its dependencies.
@@ -155,7 +155,7 @@ test("RED: a killed relay reopens its flushed receipt and retries once; CONTROL:
       } finally { await reopened.repo.shutdown(); await reopened.adapter.close(); }
     } finally { vi.restoreAllMocks(); }
   });
-}, 240_000);
+});
 
 test("RED: a locked face resolves no relay face; CONTROL: the same face resolves while unlocked", async () => {
   await withLarRoot(ROOT, async () => {
@@ -168,7 +168,7 @@ test("RED: a locked face resolves no relay face; CONTROL: the same face resolves
       try { expect(await resolveIntentRelayFace(group, { repo, catalogUrl })).toBeNull(); } finally { spy.mockRestore(); }
     } finally { await repo.shutdown(); }
   });
-}, 240_000);
+});
 
 
 test("RED: a broken sibling anchor does not hide a healthy relay face; CONTROL: healthy records resolve and an unknown group does not", async () => {
@@ -191,7 +191,7 @@ test("RED: a broken sibling anchor does not hide a healthy relay face; CONTROL: 
       expect(await face?.admit({})).not.toEqual({ status: "refused", refusal: "fault" });
     } finally { vi.restoreAllMocks(); await repo.shutdown(); await adapter.close(); }
   });
-}, 240_000);
+});
 
 test("RED: enabling a relay registers a lit sibling's planes at the gate sweep; CONTROL: the census finds a planted call", () => {
   const registers = /registerRelayPlanes\s*\??\.?\(/;
@@ -260,4 +260,4 @@ test("RED: a valid rotation merged after the face loads reaches the admission's 
     expect(await run(true)).toEqual({ status: "refused", refusal: "entry-refused" });
     expect((await run(false)).status).toBe("admitted");
   });
-}, 240_000);
+});

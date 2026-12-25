@@ -11,8 +11,6 @@ import { afterEach, expect, test } from "vitest";
 import { makeKgCap, _liveKgHolderCount, type KgCap } from "../src/kg-cap.js";
 import { palaceSuite } from "./helpers/palace-holder.js";
 
-const TEST_TIMEOUT = 60_000;
-
 const opened: KgCap[] = [];
 function open(dir: string): KgCap {
   const cap = makeKgCap(dir);
@@ -31,14 +29,14 @@ palaceSuite("makeKgCap (consumed bitemporal KG, live)", () => {
     JSON.parse(JSON.stringify(await kg.timeline("Alice"))); // serializes
     const stats = await kg.stats();
     expect(typeof stats).toBe("object");
-  }, TEST_TIMEOUT);
+  });
 
   test("invalidate closes the edge (bitemporal, history kept)", async () => {
     const kg = open(await palaceDir());
     await kg.addTriple("Alice", "knows", "Bob");
     await kg.invalidate("Alice", "knows", "Bob", "2026-07-02");
     JSON.stringify(await kg.queryEntity("Alice")); // op runs clean post-close
-  }, TEST_TIMEOUT);
+  });
 
   test("one KG holder per palace, never a pile", async () => {
     const dir = await palaceDir();
@@ -50,5 +48,5 @@ palaceSuite("makeKgCap (consumed bitemporal KG, live)", () => {
     const before = _liveKgHolderCount();
     open(dir); open(dir);
     expect(_liveKgHolderCount()).toBe(before + 1);
-  }, TEST_TIMEOUT);
+  });
 });

@@ -79,7 +79,7 @@ describe("Gaia Thursday: the herm's carriage log, live", () => {
     expect(lines(path)).toHaveLength(1);
     expect(log.receipts()).toHaveLength(1);
     expect(await askCarried(again, "pkel9-neverheard")).toBe("silence");
-  }, 20_000);
+  });
 
   test("a served sealed block lands one receipt keyed by its cid; a second fetch appends nothing; a Mu lands none", async () => {
     const path = join(scratch(), "carriage-log.jsonl");

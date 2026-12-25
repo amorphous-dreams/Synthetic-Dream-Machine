@@ -103,7 +103,7 @@ describe("a sovereign node with no Nexus seals under its place session", () => {
     try {
       expect(await readBack(again), "the restart reads the sealed save back").toBe(SECRET);
     } finally { await down(again); }
-  }, 300_000);
+  });
 
   test("P2 RED: the lock drops the place session's signer; before it, the same signer signs", async () => {
     const at = await found();
@@ -123,5 +123,5 @@ describe("a sovereign node with no Nexus seals under its place session", () => {
       expect(await signer.sign("act", new Uint8Array([1, 2, 3])), "a dropped signer signs nothing").toHaveProperty("refusal");
       expect(vessel.sessionSigns.seated(), "no session stays seated").toEqual([]);
     } finally { if (!gone) await down(vessel); }
-  }, 300_000);
+  });
 });

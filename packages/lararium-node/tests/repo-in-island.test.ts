@@ -206,7 +206,7 @@ describe("Repo-in-island — CRDT sync gate (GP-3 deprecation proof)", () => {
     const lastEvent = changes.events.at(-1)!;
     expect(lastEvent.payload.tiddlerCount).toBeGreaterThanOrEqual(3);
     expect(lastEvent.payload.frameCount).toBeGreaterThanOrEqual(1);
-  }, 10_000);
+  });
 
   test("CRDT changes arrive; quiescent period produces no additional events", async () => {
     const all     = eventCollector();

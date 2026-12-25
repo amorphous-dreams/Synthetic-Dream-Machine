@@ -64,8 +64,6 @@ import { answersFor, landAnswer } from "./answer-fixture.js";
 /** Where receipt facts rested before they burned: no title stands under it. */
 const RECEIPT_TITLES = `${ANSWER_HOME_ID}/receipts/`;
 
-vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
-
 interface Placed { verb: string; args: Record<string, unknown>; requestedBy: string; requestId: string }
 
 function sendLine(socketPath: string, line: unknown): Promise<Record<string, unknown>> {

@@ -46,7 +46,7 @@ test("a remote-only public head reaches a connected leaf without any local write
     await vessel.dispose(); face.dispose(); await repo.shutdown();
     await new Promise<void>(r => server.close(() => r())); rmSync(dir, { recursive: true, force: true });
   }
-}, 15_000);
+});
 
 test("a pin filed after boot wakes the carriage on the membership event, with no pull timer", async () => {
   const repo = new Repo({ sharePolicy: async () => true });
@@ -90,4 +90,4 @@ test("a pin filed after boot wakes the carriage on the membership event, with no
     await new Promise<void>(r => server.close(() => r())); rmSync(dir, { recursive: true, force: true });
   }
   expect(followers.size).toBe(0);
-}, 15_000);
+});

@@ -24,7 +24,7 @@ import { ddateVerb } from "../../lararium-tw5/src/ddate-verb.js";
 import { taggedAdmission } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 
 let engine: TW5Engine;
-beforeAll(async () => { engine = new TW5Engine(); await engine.boot(vendoredCore()); }, 60_000);
+beforeAll(async () => { engine = new TW5Engine(); await engine.boot(vendoredCore()); });
 
 const signer = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
 const plane = () => {

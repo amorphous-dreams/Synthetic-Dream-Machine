@@ -83,7 +83,7 @@ describe("the first arrival — kindle from the lararium's own Pronaos", () => {
     expect(b.did).toBe(didKeyFromVerifyingKey(b.deviceVerifyingKey));
     expect(a.deviceVerifyingKey).not.toBe(b.deviceVerifyingKey);
     expect(a.did).not.toBe(b.did);
-  }, 30_000);
+  });
 
   test("CONTROL: a member whose bytes miss their CID refuses before any kindle", async () => {
     const prepared = housePronaos();

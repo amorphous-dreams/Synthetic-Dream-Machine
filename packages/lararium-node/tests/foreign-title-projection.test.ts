@@ -119,7 +119,7 @@ test("a held durable receipt plus a production boundary never opens a parallel w
     r.adaptor.caps.receipt = null;
     await r.stop();
   }
-}, 60_000);
+});
 
 
 describe("foreign-title projection — the form cut", () => {
@@ -449,7 +449,7 @@ test("the mount projects the draft bag's own fields despite a shadow, and keeps 
     expect(updated[0]).toContain("lar-draft-base-heads: def");
     expect(updated[0]).not.toContain("secret");
   } finally { await stop(); }
-}, 60_000);
+});
 
 test("a wiki that slept through a delete its hand never saw wakes to the words as a draft, once", async () => {
   const { CompositeStore } = await import("@lararium/mesh/composite-store");
@@ -484,7 +484,7 @@ test("a wiki that slept through a delete its hand never saw wakes to the words a
   laptop.merge(phone);
   await awake();
   expect(raised).toEqual(["Note: written on the laptop"]);
-}, 60_000);
+});
 
 test("a restart removes a tombstoned draft's file even when a different bag shadows its title", async () => {
   const { MemoryTiddlerStore } = await import("../../lararium-tw5/src/memory-store.js");

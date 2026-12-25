@@ -107,5 +107,5 @@ describe("D-VR-C: the island owns no document", () => {
     cores.splice(cores.indexOf(core), 1);
     // The island's rest grant holds no document: nothing it read or wrote rests beneath it.
     expect(filesUnder(storageRoot)).toEqual([]);
-  }, 45_000);
+  });
 });

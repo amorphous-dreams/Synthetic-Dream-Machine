@@ -62,8 +62,6 @@ import { writeNexusDoc } from "../src/nexus-doc.js";
 import { vesselGate } from "../src/vessel-gates.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 
-vi.setConfig({ testTimeout: 120_000 });
-
 const keyOf = (secret: Uint8Array) => createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(secret)]), format: "der", type: "pkcs8" });
 const publicOf = (secret: Uint8Array): string =>
   Buffer.from((createPublicKey(keyOf(secret)).export({ format: "jwk" }) as { x: string }).x, "base64url").toString("hex");

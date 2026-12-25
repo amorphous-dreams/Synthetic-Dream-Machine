@@ -17,7 +17,7 @@
  *   K9  THE KEY STAYS, AND THE ANSWER SAYS SO: every rekey's answer carries the rotation offer, and a copy of the tree taken before
  *       the rekey still opens under the old route, to the same key the rekeyed tree opens under the new one.
  */
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -36,8 +36,6 @@ import { handVerbExit } from "../src/pulama-verbs.js";
 import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
 import { fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 let fx: PulamaFixture | null = null;
 const dirs: string[] = [];

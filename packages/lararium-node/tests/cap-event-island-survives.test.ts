@@ -55,7 +55,7 @@ describe("a ceremony-written cap event keeps its causal island", () => {
     expect(replayed.filter((r) => r.island === undefined).length,
       "the island-less events are not given one").toBe(caps.length - written.length);
     await repo.shutdown();
-  }, 120_000);
+  });
 
   test("CONTROL — every replayed record still round-trips its bytes and variant", async () => {
     const { repo, place, face } = await foundedFace();
@@ -66,5 +66,5 @@ describe("a ceremony-written cap event keeps its causal island", () => {
       expect(typeof r.variant).toBe("string");
     }
     await repo.shutdown();
-  }, 120_000);
+  });
 });

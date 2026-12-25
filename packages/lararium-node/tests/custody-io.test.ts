@@ -286,7 +286,7 @@ async function found(io: CustodyIo): Promise<{ treeKey: TreeKey; treePath: strin
   return { treeKey, treePath, sealed };
 }
 
-describe("PROOF 1 — rotate, reopen, compare, rename on actual carrier files", { timeout: 60_000 }, () => {
+describe("PROOF 1 — rotate, reopen, compare, rename on actual carrier files", () => {
   test("CONTROL: a rotation re-seals every S key carrier and leaves public seal records readable with no key", async () => {
     const io = new FsCustodyIo(homes);
     const f = await found(io);

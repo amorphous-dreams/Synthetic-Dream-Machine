@@ -126,11 +126,11 @@ describe("G56 — the dialed server adapter's listener stands before the dialer'
     const { lost, gained } = await cross(true);
     expect(lost).toEqual([]);
     await gained;
-  }, 12_000);
+  });
 
   test("CONTROL (normal order): the listener stands before the gate opens → no frame lost and the dialed Repo gains the dialer", async () => {
     const { lost, gained } = await cross(false);
     expect(lost).toEqual([]);
     await gained;
-  }, 12_000);
+  });
 });

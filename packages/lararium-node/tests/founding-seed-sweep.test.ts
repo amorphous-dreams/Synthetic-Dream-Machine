@@ -48,7 +48,7 @@ describe("the founding seed sweep", () => {
       expect(await loadPendingFoundingSeed(unrelated), "a matching seed cannot retire an ask with another digest").toEqual(groupSeed);
       expect(await readCustodyRecord("identity", faceAtomGroupFile(face.personaGroupId)), "control: the anchored group keeps its seed").toEqual(groupSeed);
     });
-  }, 180_000);
+  });
   test("a crash at the move seam keeps the ask until anchors name it, then sweep retires it", async () => {
     const { root, genesisDir, ask } = await rig();
     await withLarRoot(root, async () => {
@@ -82,5 +82,5 @@ describe("the founding seed sweep", () => {
       expect(boot, "node boot reaches the founding sweep through the sovereign gate's door").toMatch(/sweepUnderTheGate\(\s*sovereignOpen\s*,\s*sweepFoundingSeeds\s*\)/);
       expect(boot, "the gate's door runs the sweep it is handed, when the gate stands open").toMatch(/if \(sovereignOpen\) await sweep\(\)/);
     });
-  }, 180_000);
+  });
 });

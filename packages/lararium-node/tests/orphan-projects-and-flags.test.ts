@@ -135,7 +135,7 @@ describe.skipIf(wikiSkip)(`orphan-projects-and-flags${skipNote}`, () => {
     expect(r.wiki.getTiddler(flag), "the flag clears").toBeUndefined();
     await p.stop();
     await r.stop();
-  }, 120_000);
+  });
 
   test("★ a lone child that lands with no root projects and flags the same way ★", async () => {
     const r = await shoreRig();
@@ -150,7 +150,7 @@ describe.skipIf(wikiSkip)(`orphan-projects-and-flags${skipNote}`, () => {
     expect(r.wiki.getTiddler(memeOrphanAlertTitle(root))?.fields["orphans"]).toBe(`${root}#/lone`);
     await p.stop();
     await r.stop();
-  }, 120_000);
+  });
 
   test("★ the flag re-derives at boot: a projector that starts over standing orphans raises it and writes them ★", async () => {
     const r = await shoreRig();
@@ -166,5 +166,5 @@ describe.skipIf(wikiSkip)(`orphan-projects-and-flags${skipNote}`, () => {
     expect(r.wiki.getTiddler(memeOrphanAlertTitle(root))).toBeDefined();
     await p.stop();
     await r.stop();
-  }, 120_000);
+  });
 });

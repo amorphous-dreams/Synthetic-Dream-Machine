@@ -75,7 +75,7 @@ describe("leaf↔node crossing — real gate · real Noise IK · real admit · r
     // as that key. A peer this transport never met reads null.
     expect(leaf.client!.provenKeyOf(node.repo.peerId)).toBe(node.world.pin.signingKey.toLowerCase());
     expect(leaf.client!.provenKeyOf("a-stranger" as PeerId)).toBeNull();
-  }, 12_000);
+  });
 
   test("a FOUNDED anon leaf (no admit) is silence under PRIVATE — never a peer, never a doc", async () => {
     const node = await stand({ storageDir: mkDir() });
@@ -84,7 +84,7 @@ describe("leaf↔node crossing — real gate · real Noise IK · real admit · r
     const leaf = await stand({ storageDir: mkDir(), nexus: "nexus-a.synthetic", dialOut: { node, arm: null, label: "anon" } });
     expect(await leafReads(leaf, doc.url, GREETING)).toBe(false);
     expect(node.seated()).toBe(0);
-  }, 12_000);
+  });
 
   test("a leaf whose session signer is NOT the one its chain certified is silence (real Ed25519)", async () => {
     const node = await stand({ storageDir: mkDir() });
@@ -94,7 +94,7 @@ describe("leaf↔node crossing — real gate · real Noise IK · real admit · r
     await new Promise((r) => setTimeout(r, 1_500));
     expect(node.seated()).toBe(0);
     expect(leaf.repo.peers).toEqual([]);
-  }, 12_000);
+  });
 
   test("RED: a leaf that pinned ANOTHER gate's key never reaches this gate; CONTROL: the right pin crosses", async () => {
     const node = await stand({ storageDir: mkDir() });
@@ -106,7 +106,7 @@ describe("leaf↔node crossing — real gate · real Noise IK · real admit · r
     const right = await stand({ storageDir: mkDir(), nexus: "nexus-a.synthetic", dialOut: { node } });
     await waitFor(() => node.seated() >= 1, "the right pin to cross");
     expect(right.client?.anergized).toBeNull();
-  }, 12_000);
+  });
 
   test("the breath runs both ways — a leaf change propagates back to the node", async () => {
     const node = await stand({ storageDir: mkDir() });
@@ -118,5 +118,5 @@ describe("leaf↔node crossing — real gate · real Noise IK · real admit · r
     found.change((d) => { d.tiddlers[REPLY] = { text: "a citizen answers" }; });
     await waitFor(() => Boolean(nodeDoc.doc()?.tiddlers?.[REPLY]), "the node to see the leaf's change");
     expect(nodeDoc.doc()?.tiddlers?.[REPLY]?.text).toBe("a citizen answers");
-  }, 12_000);
+  });
 });

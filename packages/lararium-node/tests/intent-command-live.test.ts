@@ -55,7 +55,7 @@ beforeAll(async () => {
     });
     writeFileSync(join(storage, "catalog-url"), catalogUrl, "utf8");
   });
-}, 240_000);
+});
 
 describe("lares intent over a founded face", () => {
   test("RED: a spread single-effect request refuses by name and writes nothing; CONTROL: a face-join issues pinned to the hearth with this vessel's card and edge, and a replay keeps one id", async () => {
@@ -76,7 +76,7 @@ describe("lares intent over a founded face", () => {
     const summons = records.find((r) => r.body.verb === "face-join")!.body.args!.summons!;
     expect(summons.contactCard.length).toBeGreaterThan(10);
     expect(summons.deviceEdge).toBeTruthy();
-  }, 240_000);
+  });
 
   test("RED (Sol): a face-join pinned to another hearth is its own intent, never a replay of the standing one", async () => {
     const standing = ((await entry("intent-show", {})) as { entries: Array<{ id: string; verb: string }> }).entries.find((r) => r.verb === "face-join")!;
@@ -85,14 +85,14 @@ describe("lares intent over a founded face", () => {
     expect(elsewhere.id).not.toBe(standing.id);
     const again = await entry("intent-issue", { intentVerb: "face-join", to: "99".repeat(32) }) as { id: string; replayed?: boolean };
     expect(again.id, "the same pin replays its own").toBe(elsewhere.id);
-  }, 240_000);
+  });
 
   test("the persona root's cancel voids the intent the face atom issued; show names the void", async () => {
     const id = ((await entry("intent-show", {})) as { entries: Array<{ id: string }> }).entries[0]!.id;
     await entry("intent-root", { action: "cancel", target: id });
     const after = (await entry("intent-show", {})) as { entries: Array<{ id: string; status: string }> };
     expect(after.entries.find((r) => r.id === id)!.status).toBe("void");
-  }, 240_000);
+  });
 
   test("RED: a malformed grant refuses before any write; CONTROL: the persona root grants a far agent and revokes it by cid, and show lists each status", async () => {
     const agent = "ab".repeat(32), cite = `roster:${"c".repeat(64)}`;
@@ -111,7 +111,7 @@ describe("lares intent over a founded face", () => {
     const after = (await entry("intent-show", {})) as { delegations: Array<{ cid: string; status: string; revokedBy: string | null }> };
     expect(after.delegations).toEqual([expect.objectContaining({ cid: granted.cid, status: "revoked", revokedBy: revoked.cid })]);
     expect(JSON.stringify([granted, listed, revoked, after])).not.toMatch(/seed|secret/i);
-  }, 240_000);
+  });
 
   test("RED: relay status begins off and disable closes it; CONTROL: enable exposes only public pin and key, rotate changes the public key", async () => {
     expect(await entry("intent-relay-status", { face: "bad" })).toMatchObject({ refusal: "intent-relay-status-refused" });
@@ -131,5 +131,5 @@ describe("lares intent over a founded face", () => {
     expect(rotated["key"]).not.toBe(enabled["key"]);
     const closed = await entry("intent-relay-disable", {});
     expect(closed).toMatchObject({ enabled: false, path: null, pin: null });
-  }, 240_000);
+  });
 });

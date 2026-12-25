@@ -123,7 +123,7 @@ describe("a herm's explicit join: carry-for → carry --floor-pin → carry-take
     const own = await readOwn();
     expect(own.carried).toEqual([aid]);
     expect(own.filed).toEqual([seal.nym]);
-  }, 60_000);
+  });
 
   it("RED: a floor pin for another Nexus, a forged one, or one another place signed refuses the carry and lands nothing", async () => {
     await standBoth();
@@ -147,7 +147,7 @@ describe("a herm's explicit join: carry-for → carry --floor-pin → carry-take
       return { acts: carriageEntriesFromBoard(doc).length, pins: placeFloorPinsFromBoard(doc).length };
     });
     expect(listed).toEqual({ acts: 0, pins: 0 });
-  }, 60_000);
+  });
 
   it("RED: a bundle carrying another place's carry, or a tampered contract, writes nothing on the herm's replica", async () => {
     await standBoth();
@@ -169,7 +169,7 @@ describe("a herm's explicit join: carry-for → carry --floor-pin → carry-take
     // RED, and the own-key check alone answers it: with this herm already carried here, another place's bundle still takes nothing.
     await expect(direct(takeCarryBundle)({ raw: JSON.stringify(carryOther.carryBundle), ownVesselKey: seal.nym })).rejects.toBeInstanceOf(CarryBundleError);
     expect((await readOwn()).filed).not.toContain(other.nym);
-  }, 60_000);
+  });
 
   it("RED: a stale bundle the quorum since closed (an uncarry on the herm's replica descends from it) writes nothing", async () => {
     await standBoth();
@@ -189,5 +189,5 @@ describe("a herm's explicit join: carry-for → carry --floor-pin → carry-take
     });
     await expect(direct(takeCarryBundle)({ raw: JSON.stringify(carry.carryBundle), ownVesselKey: seal.nym })).rejects.toBeInstanceOf(CarryBundleError);
     expect((await readOwn()).carried).toEqual([]);
-  }, 60_000);
+  });
 });

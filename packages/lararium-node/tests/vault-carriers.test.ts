@@ -300,7 +300,7 @@ describe("the carrier table", () => {
 
 });
 
-describe("the S key rotation reads its carriers from the table", { timeout: 30_000 }, () => {
+describe("the S key rotation reads its carriers from the table", () => {
   const right = { kind: "passphrase", passphrase: "the hearth remembers" } as const;
   const text = (v: string): Uint8Array => new TextEncoder().encode(v);
   const str = (b: Uint8Array): string => new TextDecoder().decode(b);

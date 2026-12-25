@@ -34,8 +34,6 @@ import { pulamaAdmissions, pulamaAdmittedTitle, type PulamaAdmissions, type Sign
 import { faceAtomGroupFile } from "../src/face-atom-store.js";
 import { fixtureRoute, fixtureSlots, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
-vi.setConfig({ testTimeout: 180_000 });
-
 const GROUP = "group-kukulu";
 const BRANCH = "feature/kukulu";
 const HEAD = "a".repeat(40);
