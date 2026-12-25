@@ -52,6 +52,7 @@ function hear(said = "", who: Listener = body, reaches = true, room = ""): { hea
   return { heard: after["heard"] === "" ? null : after["heard"]!, pending: Number(after["pending"]) };
 }
 
+const LONG = `sibling breath ${"that runs long ".repeat(30)}to its end`;
 describe("the ewer's act", () => {
   test("the first hearing lays the marks silently; a quiet ask writes nothing", () => {
     add({ title: STREAM, text: "orders" });
@@ -64,16 +65,16 @@ describe("the ewer's act", () => {
     expect(hear()).toEqual({ heard: null, pending: 0 });
   });
 
-  test("each move hands once: an append its new line, a msg its whole words with its cause, a sibling's entry its first line", () => {
-    add({ title: STREAM, text: "orders\na hand's new word" });
+  test("each move hands once: an append its new line, a msg its whole words with its cause, a sibling's ah whole", () => {
+    add({ title: STREAM, text: "orders\na hand's new word\nand its second" });
     add({ title: "lar:///ha.ka.ba/memory/stream/cause-1", text: "the whole words\nacross two lines" });
     msg("1", "the note's one line", { "caused-by": "lar:///ha.ka.ba/memory/stream/cause-1" });
-    add({ title: `${SHRINE}/sib.ling/ah/aa`, text: "sibling breath\nsecond line", bearing: "sib.ling" });
+    add({ title: `${SHRINE}/sib.ling/ah/aa`, text: `${LONG}\nsecond line`, bearing: "sib.ling" });
     const { heard, pending } = hear("ls");
     expect(pending).toBe(3);
     expect(heard).toBe([
-      `· your stream · ${STREAM} · a hand's new word`,
-      `· sibling sib.ling · ${SHRINE}/sib.ling/ah/aa · sibling breath`,
+      `· your stream · ${STREAM} · a hand's new word\n    and its second`,
+      `· sibling sib.ling · ${SHRINE}/sib.ling/ah/aa · ${LONG}\n    second line`,
       `· ${AHI} · ${SHRINE}/msg/hear/1 · the whole words\n    across two lines\n    (caused-by lar:///ha.ka.ba/memory/stream/cause-1)`,
     ].join("\n"));
     expect(hear()).toEqual({ heard: null, pending: 0 });
@@ -83,7 +84,7 @@ describe("the ewer's act", () => {
     add({ title: `${STREAM}/ah/bb`, text: "my own ah words", bearing: "ewer.x" });
     add({ title: `${SHRINE}/msg/hear/2`, text: "my own msg", "msg-to": SHRINE, "msg-from": STREAM });
     expect(hear("lares spirit ah lamp <<'EOF'\nmy own ah words\nEOF")).toEqual({ heard: null, pending: 0 });
-    add({ title: STREAM, text: "orders\na hand's new word\nanother order" });
+    add({ title: STREAM, text: "orders\na hand's new word\nand its second\nanother order" });
     expect(hear("lares spirit ah lamp <<'EOF'\nsomething else\nEOF")?.heard).toBe(`· your stream · ${STREAM} · another order`);
   });
 
