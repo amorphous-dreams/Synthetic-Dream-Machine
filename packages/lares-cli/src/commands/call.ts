@@ -801,6 +801,7 @@ function printDelete(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
       if (covered !== null) console.log(`  ${covered}`);
       const mentions = wordsOf(receipt["mentions"]);
       if (mentions !== null) console.log(`  ${mentions}`);
+      if (typeof receipt["note"] === "string") console.log(`  ! ${receipt["note"]}`);
       if (typeof receipt["bag"] === "string") console.log(`  in ${receipt["bag"]}${landedFace(receipt)}`);
       if (receipt["hash"]) console.log(`  base: ${receipt["hash"]}`);
       if (receipt["canonicalHash"]) console.log(`  base: ${receipt["canonicalHash"]} (carrier)`);
@@ -831,6 +832,7 @@ function printRename(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
       for (const name of relinked) console.log(`  relinked ${name}`);
       const mentions = wordsOf(receipt["mentions"]);
       if (mentions !== null) console.log(`  ${mentions}`);
+      if (typeof receipt["note"] === "string") console.log(`  ! ${receipt["note"]}`);
       if (typeof receipt["skipped"] === "number") console.log(`  skipped ${receipt["skipped"]} stay-home referrer(s): each keeps its fields`);
       if (typeof receipt["withheld"] === "number") console.log(`  withheld ${receipt["withheld"]} record(s) this face may not read: counted, never named`);
       if (receipt["hash"]) console.log(`  base: ${receipt["hash"]}`);

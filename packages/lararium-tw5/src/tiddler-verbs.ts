@@ -142,7 +142,7 @@ import { CALL_MESSAGE, wornOrigin, callHostNow, watchWithdrawn } from "./verb-di
 import { KILO_POINTER, owes, passesOf, sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { heedChanges } from "./wiki-changes.js";
-import { hermTitle, mentionsOf, movedWords, newerArrivesWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
+import { HERM_UNANSWERED, hermTitle, hermUnansweredWords, mentionsOf, movedWords, newerArrivesWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
 import { CallRefusal, templateOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddressOf, type AddressReach } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
@@ -1648,26 +1648,30 @@ const namesOnePlace = (args: Readonly<Record<string, unknown>>): boolean => ["ba
 
 type Around = NonNullable<CallSeat["around"]>;
 
-/** The pages the herm answers this face about `title`, asked by the end of a filter that starts from it. A herm that gives no answer says none. */
-async function hermPages(doors: Parameters<Around>[1], title: string, question: string, ctx: VerbContext): Promise<string[]> {
+/** The pages the herm answers this face about `title`, asked by the end of a filter that starts from it; null where the herm gave no answer. */
+async function hermPages(doors: Parameters<Around>[1], title: string, question: string, ctx: VerbContext): Promise<string[] | null> {
   const ask = doors("wiki-filter"), named = !title.includes("]") ? `[[${title}]]` : !title.includes('"') ? `"${title}"` : `'${title}'`;
   const pages: string[] = [];
+  if (ask === undefined) return null;
   try {
-    for (let after: unknown = null; ask !== undefined;) {
+    for (let after: unknown = null; ;) {
       const page = await ask({ recipe: HERM_WIKI_SLUG, filter: `${named} ${question}`, ...(after === null ? {} : { after }) }, ctx);
       pages.push(...page["titles"] as string[]);
-      if ((after = page["next"] ?? null) === null) break;
+      if ((after = page["next"] ?? null) === null) return pages;
     }
-    return pages;
-  } catch { return []; }
+  } catch { return null; }
 }
+
+/** An answer with one more note beside what it already says. */
+const noted = (answer: Record<string, unknown>, note: string): Record<string, unknown> => ({ ...answer, note: [answer["note"], note].filter(Boolean).join("; ") });
 
 /** THE ADDRESS PICKS THE WIKI: a put that makes a page lands here whatever the herm holds, and its answer names the herm's page of that name. */
 const putNamesTheHerm: Around = (run, doors) => async (args, ctx) => {
   const answer = await run(args, ctx), title = answer["title"];
   if (answer["decision"] !== "put" || answer["created"] !== true || typeof title !== "string" || args["recipe"] === HERM_WIKI_SLUG || namesOnePlace(args)) return answer;
-  if ((await hermPages(doors, title, "+[is[tiddler]]", ctx)).length === 0) return answer;
-  return { ...answer, note: [answer["note"], hermHoldsWords(title)].filter(Boolean).join("; ") };
+  const held = await hermPages(doors, title, "+[is[tiddler]]", ctx);
+  if (held === null) return noted(answer, "the herm gave no answer, so nobody knows whether it holds a page by this name");
+  return held.length === 0 ? answer : noted(answer, hermHoldsWords(title));
 };
 const hermHoldsWords = (title: string): string => `the herm holds a page by this name; to edit that one, put to ${hermTitle(title)}`;
 
@@ -1675,16 +1679,22 @@ const hermHoldsWords = (title: string): string => `the herm holds a page by this
 const NAMED_BY = ":map:flat[lares.mentions<currentTiddler>] :and[!is[blank]sort[title]]";
 /** The canon pages a rename of that title would have to rewrite, by the relinker's own reading. */
 const CANON_LINKS = `+[relink:backreferences[]sort[title]] :filter[enlist[${canonFloorOf(HERM_WIKI_SLUG).join(" ")}]match{!!$origin-bag}]`;
+/** Whether the herm's engine carries the relinker: without it TiddlyWiki reads `relink` as a field's name, and finds nothing. */
+const RELINKS = "+[modules[]match[$:/plugins/flibbles/relink/js/filteroperators/relink.js]]";
 
 /** WHAT THE HERM SAYS OF A TITLE THAT LEAVES crosses with the verb: the pages there that name it, and for a rename the canon that links it
- *  and the new title, where the herm holds a page by it. */
+ *  (null where the herm gave no answer, which refuses the rename) and the new title, where the herm holds a page by it. */
 const leavesPastTheHerm = (rename: boolean): Around => (run, doors) => async (args, ctx) => {
   const title = args["title"];
   if (typeof title !== "string" || args["recipe"] === HERM_WIKI_SLUG || namesOnePlace(args)) return run(args, ctx);
   const hermNames = await hermPages(doors, title, NAMED_BY, ctx);
-  if (!rename) return run({ ...args, hermNames }, ctx);
-  const [hermHolds] = await hermPages(doors, String(args["to"]), "+[is[tiddler]]", ctx);
-  return run({ ...args, hermNames, hermLinks: await hermPages(doors, title, CANON_LINKS, ctx), hermHolds }, ctx);
+  const past: Record<string, unknown> = { ...args, hermNames };
+  if (rename) {
+    past["hermHolds"] = (await hermPages(doors, String(args["to"]), "+[is[tiddler]]", ctx))?.[0];
+    past["hermLinks"] = (await hermPages(doors, "filteroperator", RELINKS, ctx))?.length ? await hermPages(doors, title, CANON_LINKS, ctx) : null;
+  }
+  const answer = await run(past, ctx);
+  return hermNames === null && ["removed", "renamed"].includes(String(answer["decision"])) ? noted(answer, "the herm gave no answer, so its pages that name this title go uncounted") : answer;
 };
 
 /** Those pages, less each one this wiki still stacks from another place: its own reading already counts that copy. */
@@ -2937,7 +2947,7 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
     }
     const walked = await rename({ ...renameOf(message), dry: "summary" }, actCtx);
     if (walked["decision"] !== "renamed") {
-      throw new CallRefusal("act-message-refused", `the act ${act} sends ${message.type} "${message.from}" → "${message.to}", which the rename door answers ${String(walked["decision"])}${walked["refusal"] ? ` (${String(walked["refusal"])})` : ""}; nothing landed`, cureCall("rename", { title: message.from, to: message.to, mu: "_" }));
+      throw new CallRefusal("act-message-refused", `the act ${act} sends ${message.type} "${message.from}" → "${message.to}", which the rename door answers ${String(walked["decision"])}${walked["refusal"] ? ` (${String(walked["why"])})` : ""}; nothing landed`, cureCall("rename", { title: message.from, to: message.to, mu: "_" }));
     }
   }
   const asks = herm === null ? [] : sent.filter((message) => WRITING_MESSAGES.has(message.type) && !herm.some((said) => said["title"] === message.from));
@@ -3331,6 +3341,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
           const who = open.length > 0 ? `: ${open.map((name) => `"${name}"`).join(", ")}${closed > 0 ? ` and ${closed} more held by records this face may not read` : ""}` : ` (${closed} held by records this face may not read)`;
           return refused("rename-relink-impossible", `${impossible.length} reference${one ? "" : "s"} to "${title}" cannot follow it to "${to}" (the new title fits no link ${one ? "that record holds" : "those records hold"} it in), so the rename would leave ${one ? "it" : "them"} stale${who}. Rename to a title that fits the link, or edit ${open.length > 0 ? "the referrer" : "those referrers"} by hand first${open.length > 0 ? ` (\`lares get ${calledIn(anchor.recipe, open[0]!)}\` reads ${open.length === 1 ? "it" : "the first"})` : ""}. Nothing moved.`, { impossible: impossible.length });
         }
+        if (args["hermLinks"] === null) return refused(HERM_UNANSWERED, `${hermUnansweredWords(title)}. Nothing moved.`);
         const family = new Set(members);
         // A DRAFT'S BASE RESTS IN ITS STORE RECORD ALONE (`withoutDraftBase`), so a draft the move touches carries it across.
         const layer = opts.composite.storeForBag(anchor.bag) as { readNow?: (name: string) => { readonly record: LarTiddlerRecord | null } } | null;

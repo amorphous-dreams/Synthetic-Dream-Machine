@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { lineDiff } from "../src/tiddler-verbs.js";
 import { AFFORDANCE_TAG } from "../src/affordance-lines.js";
-import { CANON, DAEMON, MEME, callRig, historyRig, refusalOf, type Answer, type CallRig } from "./door-rig.js";
+import { CANON, DAEMON, MEME, callRig, historyRig, refusalOf, rig, type Answer, type CallRig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 let r: CallRig;
@@ -21,7 +21,7 @@ const dryly = async (verb: string, params: Record<string, unknown>): Promise<Ans
 
 describe.skipIf(wikiSkip)(`a dry write${skipNote}`, () => {
   beforeEach(async () => {
-    r = await callRig({ relink: true });
+    r = await callRig({ relink: true, wikis: { herm: await rig({ as: "herm linked", relink: true }) } });
     await r.family("a", "b");
     await r.hold(DAEMON, "Note 03", "Note 04", MEME, A, B);
   });
@@ -64,6 +64,7 @@ describe.skipIf(wikiSkip)(`a dry write${skipNote}`, () => {
   });
 
   test("never runs live by mistake: a door with no dry road refuses, and so does a lens its write never answers", async () => {
+    r = await callRig(); // a house with no herm reads its cards at home
     const wick = "lar:///lantern.wick.trims";
     r.wiki.addTiddler({ title: wick, text: "! lantern.wick.trims ~ trims", tags: `[[${AFFORDANCE_TAG}]]` });
     r.wiki.addTiddler({ title: `${wick}#/takes`, text: "<<has entity=`arg` name=`wick` params=`takes/words ~ the wick`>>\n<<has entity=`arg` name=`mu` params=`takes/depth ~ the depth`>>\n<<has entity=`cell` name=`_?` params=`mu/dry-relate ~ a dry trim`>>" });
