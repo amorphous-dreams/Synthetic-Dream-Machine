@@ -22,7 +22,7 @@ import {
   makeCatalogAccessor, findOrThrow,
   makeInitWikiReactor, makeRetireWikiReactor, makeDraftReactor, makePruneStaleReactor,
   makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, VERB_SURFACE,
-  makeWikiFilterReactor, canonFromTheHerm, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeCourseLeaveReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor,
+  makeWikiFilterReactor, canonFromTheHerm, drawnInTheHerm, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeCourseLeaveReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor,
   makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress, makeMsgReactor, MSG_CALL_SEATS, coveredMsgOf,
   ddateVerb, makeForgeAshListReactor, FORGE_CALL_SEATS,
   makeWardAlertReactor, fileWardRefusal, makeIngestAlertRail,
@@ -70,7 +70,7 @@ import { deviceEdgeDigest } from "@lararium/mesh/device-delegation";
 import { edgeLedgerDocUrl, fleetEdgeBoardDocUrl, materializeSharedLarDoc, canonOfferDocUrl } from "@lararium/mesh/deterministic-doc";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { reachedWikis } from "./reached-wikis.js";
-import { openVisitedWorkingLayer, ownCabalMapped as ownCabalMappedAt, unreached as unreachedRefusal, placeHeldWorkingUrl } from "./visited-wiki.js";
+import { openVisitedWorkingLayer, ownCabalMapped as ownCabalMappedAt, unreached as unreachedRefusal } from "./visited-wiki.js";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
@@ -1126,9 +1126,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   const visitedWikiOf = (ctx: IslandContext) => async (handleIndex: number, slug: string): Promise<Pick<FaceEngine, "tw5" | "composite">> => {
     const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
-    // A PLACE WIKI STANDS UNDER EVERY FACE: a visit reads the place's own document (`placeHeldWorkingUrl`), and asks no realm for a seat.
     await wakingByHandle(handleIndex);
-    const { lit, realmId } = isPlaceWiki(slug) ? { lit: litFaceOf(ctx, handleIndex).lit, realmId: null } : await visitedSeatOf(ctx)(handleIndex, slug);
+    const { lit, realmId } = await visitedSeatOf(ctx)(handleIndex, slug);
     const key = `${handleIndex}\u0000${slug}`;
     const standing = visitedWikis.get(key);
     if (standing) {
@@ -1145,12 +1144,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // Only the shared working layer lays, from the realm this face's seat names; the personal and draft layers answer none.
         slotStore: async (_slug, kind, bag) => {
           if (kind !== "working") return null;
-          const handle = realmId === null
-            ? await findOrThrow(ctx.repo, await placeHeldWorkingUrl(async (w) => (await slotDocsOf(ctx).slotDoc(w, "working", { mint: false }))?.url ?? null, handleIndex, slug), `${bag} (the place's own, visited through ${faceWho(handleIndex)})`)
-            : await openVisitedWorkingLayer({
-              handleIndex, slug, realmId, announce: (w, url) => announced(w, "working", url), restsAtVessel,
-              open: (url) => findOrThrow(ctx.repo, url, `${bag} (the working layer ${faceWho(handleIndex)} holds of ${slug}, visited)`),
-            });
+          const handle = await openVisitedWorkingLayer({
+            handleIndex, slug, realmId, announce: (w, url) => announced(w, "working", url), restsAtVessel,
+            open: (url) => findOrThrow(ctx.repo, url, `${bag} (the working layer ${faceWho(handleIndex)} holds of ${slug}, visited)`),
+          });
           return new AutomergeDocStore(handle as never, bag, wearOf(ctx.repo));
         },
         ...(reaches.reach ? { reach: (k: string, bag: string) => reaches.reach!(k, bag) } : {}),
@@ -2084,7 +2081,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           open: async (face, slug, visited) => {
             const at = { space: slug ?? "default", ...(visited !== undefined ? { visited } : {}) };
             const cap = visited === undefined || face === null ? vctx.cap : crossPorts.readAs(face);
-            if (face === worn && slug !== null) {
+            if (slug !== null && (face === worn || isPlaceWiki(slug))) {
               const engine = await engineOpts.wikis.of(slug, { write: false });
               return engine && { opts: { ...ownOpts, tw5: engine.tw5, composite: engine.composite, wiki: { slug, gate: engine.gate } }, cap, ...at };
             }
@@ -2146,7 +2143,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         visited(verb, faceEngineReactor(verb, homed(verb, make(engineOpts), make(storeOpts)), (view) => make({ ...visitOpts(view), directory }), enginePorts,
           (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make, (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx));
       // A projection's meme names its wiki in its own address, folded as every record door folds a title; a bag beside it picks one layer there.
-      const projects = visited("meme-project", makeMemeProjectReactor(memeOpts), makeMemeProjectReactor);
+      const canonGet = canonFromTheHerm(engineVerb("tiddler-get", makeTiddlerGetReactor));
+      const projects = drawnInTheHerm(visited("meme-project", makeMemeProjectReactor(memeOpts), makeMemeProjectReactor), canonGet, "uri");
       registry.register("meme-project", async (args, vctx) => {
         const { uri, bag, ...rest } = args;
         if (typeof uri !== "string") return projects(args, vctx);
@@ -2155,9 +2153,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       }, { summary: "Project a meme root to a target — md · html · tid · json — as { uri, to, text, contentType, meta? }; the anchor renders every target in-VM, a recipe or bag target projects md. The carrier itself reads through tiddler-get (meme: true, aperture: arc).", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("wiki-filter", engineVerb("wiki-filter", makeWikiFilterReactor), { summary: "Run a TiddlyWiki filter in the wiki's own engine (`recipe: default` the daemon wiki, `recipe: <slug>` any wiki this face reaches); answers a bounded page of titles (or entries with named fields), `total`, and a `next` cursor to hand back as `after`. `[all[wikis]] :visit[search[boat]]` asks every wiki the lit faces reach and answers each record under its own address, with `visited` naming how many answered, which failed and which faces stand locked. A malformed filter refuses `filter-malformed`.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("filter-watch", engineVerb("filter-watch", makeFilterWatchReactor), { summary: "Watch a TiddlyWiki filter over the caller's reader view (`lar:///engine.filter.watches`): the watch stands as a tiddler (`$:/state/lares/watch/<id>`, listed by `[prefix[$:/state/lares/watch/]]`) the wiki's own change event moves, its digest the answering titles plus each record's hash. One call holds: it answers `changed` when the digest moves (at once where `asOf` reads stale), `ended` where `until` answers, `removed` where the watch left, `unchanged` when `hold` (ms) runs out; hand the answer's `id` and `asOf` back to continue. `unask` drops the watch `id` names; a dropped line or a cancel drops it too (`watch-withdrawn`).", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
-      registry.register("tiddler-get", canonFromTheHerm(engineVerb("tiddler-get", makeTiddlerGetReactor)), { summary: "Read one tiddler or one meme on a gradient: every answer leads with a `<<~ has …>>` line and echoes its `aperture` and `next`. The record lens (default) answers the fields, `hash` (a writer's base) and `textHash`, whole within one page and its card past it; `meme: true` recomposes the root and its slots into one sealed carrier, whole within a page, its has-stack past it, `aperture: arc` paged on slot boundaries (`after` the cursor). `aperture` names pulse · beat · measure (the card) · arc · theme (the whole), or 0..20 (any other word refuses); `fields` names a subset; `slot` reads one slot.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
-      registry.register("wiki-render", renderByAddress(engineOpts, engineVerb("wiki-render", makeWikiRenderReactor)), { summary: "Wikify a title or a wikitext span through the wiki's own engine (the daemon wiki or any wiki this face reaches) to `text` or `html`, under a byte cap with a `next` cursor.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
-      registry.register("wiki-parse", engineVerb("wiki-parse", makeWikiParseReactor), { summary: "Parse a title or a wikitext span in the wiki's own engine (`wiki.parseText(type, text).tree`) and answer the trees a render walks, cut by `aperture` (lar:///engine.wiki.parses): pulse the node types · beat the nodes with attributes · measure the widget tree · arc the transclusion edges · theme the whole. Read reach rides as wiki-render's; a parse fires no action.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
+      registry.register("tiddler-get", canonGet, { summary: "Read one tiddler or one meme on a gradient: every answer leads with a `<<~ has …>>` line and echoes its `aperture` and `next`. The record lens (default) answers the fields, `hash` (a writer's base) and `textHash`, whole within one page and its card past it; `meme: true` recomposes the root and its slots into one sealed carrier, whole within a page, its has-stack past it, `aperture: arc` paged on slot boundaries (`after` the cursor). `aperture` names pulse · beat · measure (the card) · arc · theme (the whole), or 0..20 (any other word refuses); `fields` names a subset; `slot` reads one slot.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
+      registry.register("wiki-render", renderByAddress(engineOpts, drawnInTheHerm(engineVerb("wiki-render", makeWikiRenderReactor), canonGet)), { summary: "Wikify a title or a wikitext span through the wiki's own engine (the daemon wiki or any wiki this face reaches) to `text` or `html`, under a byte cap with a `next` cursor.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
+      registry.register("wiki-parse", drawnInTheHerm(engineVerb("wiki-parse", makeWikiParseReactor), canonGet), { summary: "Parse a title or a wikitext span in the wiki's own engine (`wiki.parseText(type, text).tree`) and answer the trees a render walks, cut by `aperture` (lar:///engine.wiki.parses): pulse the node types · beat the nodes with attributes · measure the widget tree · arc the transclusion edges · theme the whole. Read reach rides as wiki-render's; a parse fires no action.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("wiki-render-out-prepare", engineVerb("wiki-render-out-prepare", makeWikiRenderOutReactor), { summary: "Prepare native render bytes under the reader and output grant; node custody publishes them.", surfaces: [] });
       registry.register("wiki-action", engineVerb("wiki-action", makeWikiActionReactor), { summary: "Run one named action from the admitted table in the wiki's own engine (`recipe` names the wiki, `name` the entry, `expected` and `resulting` the checked values; no caller action text). It reads the floor shadow unoverridden, runs it on an isolated view against the one target the entry may change, and lands that change through the ordinary gated put; the answer leads with its `<<~ has …>>` line and carries the receipt and `change`. A stale `expected` answers `conflict` and writes nothing; an unknown name or parameter, an overridden shadow, a withheld target or a denied write refuses by name.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       // A CARRIER BRINGS ITS OWN ACT (comms-ux-enacts landing 13): `call` on an address whose skin line names `acts/<title>` runs that

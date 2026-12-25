@@ -81,7 +81,7 @@ function doaIndex(body: Uint8Array): Record<string, string> {
 }
 
 describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler${skipNote}`, () => {
-  async function rig(opts: { canon?: boolean; packed?: () => Promise<PackedConsult | null>; extra?: Array<Record<string, string>>; library?: Array<Record<string, string>>; bodies?: Uint8Array[] } = {}) {
+  async function rig(opts: { canon?: boolean; herm?: Array<Record<string, string>>; packed?: () => Promise<PackedConsult | null>; extra?: Array<Record<string, string>>; library?: Array<Record<string, string>>; bodies?: Uint8Array[] } = {}) {
     const doa15 = readingTitle("doa", 15);
     const record = opts.canon === false ? [] : [
       { title: ORACLE_CARRIER, text: "", "$origin-bag": DAEMON },
@@ -121,7 +121,8 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
     const consult = { packed: opts.packed ?? seated({}) };
     // THE LIBRARY ANSWERS AT HOME: its own island's get serves every shelf, and this island stands no engine of it.
-    const atHome = makeTiddlerGetReactor({ composite, tw5: engine, wikis: { of: async (slug: string) => (slug === "library" ? { tw5: library, composite: libraryComposite } : null) } });
+    const herm = opts.herm === undefined ? null : await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }, ...opts.herm] });
+    const atHome = makeTiddlerGetReactor({ composite, tw5: engine, wikis: { of: async (slug: string) => (slug === "library" ? { tw5: library, composite: libraryComposite } : slug === "herm" && herm !== null ? { tw5: herm, composite } : null) } });
     const wikis = { of: async (slug: string) => { if (slug === "library") throw new Error("a second library engine composed here"); return null; }, get: atHome };
     return { engine, library, bodies, reseat, draw: makeDieDraw({ composite, tw5: engine, wikis, resolveByCid }, consult), cast: makeOracleCastReactor({ composite, tw5: engine, wikis, resolveByCid }, consult), ctx: ctxOf(composite) };
   }
@@ -397,6 +398,18 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const fell = await floor.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT }, floor.ctx);
     expect(fell["carrier"]).toEqual({ carrier: `${ORACLE_CARRIER}${RECORD_SLOT}`, bag: "pack", base: "sha256-floor" });
     expect(String(fell["has"])).toContain("bag/pack");
+  });
+
+  test("RED: a wiki that holds no canon casts by the shape the herm holds", async () => {
+    const CANON = "lar:///ha.ka.ba/bags/lararium";
+    const r = await rig({ canon: false, herm: [
+      { title: ORACLE_CARRIER, text: "", "$origin-bag": CANON },
+      { title: `${ORACLE_CARRIER}${RECORD_SLOT}`, text: CARRIER_RECORD, "$origin-bag": CANON },
+      { title: LOOP_CALL.uri, text: "", "$origin-bag": CANON },
+      { title: `${LOOP_CALL.uri}${LOOP_CALL.slot ?? RECORD_SLOT}`, text: RECORD_ENTRIES, "$origin-bag": CANON },
+    ] });
+    const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "whose shape?", at: AT }, r.ctx);
+    expect(out).toMatchObject({ decision: "put", created: true, carrier: { carrier: `${ORACLE_CARRIER}${RECORD_SLOT}`, bag: CANON } });
   });
 
   test("RED: where the stack and the pack both answer no record entries, the cast refuses before any coin draws, and nothing moves", async () => {

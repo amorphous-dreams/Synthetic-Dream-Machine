@@ -41,6 +41,7 @@
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
+import { isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { faceWho } from "@lararium/mesh/face-who";
 import { CROSS_FACE_READ_VERBS, crossFacePrivateRefusal, CROSS_FACE_PRIVATE, VISIT_UNSEARCHED } from "@lararium/mesh/cross-face-reach";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -209,6 +210,8 @@ export function crossFaceReactor(
     const args = ports.fold === undefined ? spoken : await ports.fold(spoken, ctx, verb);
     if (args["target"] === undefined) return routed(args, ctx);
     const { target: raw, ...rest } = args;
+    // NO FACE HOLDS A HERM OF ITS OWN: a wiki the place holds stands once under them all, so no visit goes there.
+    if (typeof rest["recipe"] === "string" && isPlaceWiki(rest["recipe"])) return routed(rest, ctx);
     // PRIVATE FIRST: a bag naming a private layer refuses before anything else reads the call.
     if (typeof rest["bag"] === "string") {
       const named = rest["bag"].startsWith("lar:") ? rest["bag"] : bagUri(rest["bag"]);

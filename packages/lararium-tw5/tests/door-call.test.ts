@@ -15,7 +15,7 @@ import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
 import { IRIS_SHRINE, callFaceOf, callReaderOf, carrierPageOf, hostHandled, type MacroCallParse } from "../src/modules/call.js";
 import { MSG_CALL_SEATS } from "../src/msg-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
-import { TIDDLER_CALL_SEATS, makeCarrierActReactor, makeTiddlerGetReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
+import { TIDDLER_CALL_SEATS, canonFromTheHerm, drawnInTheHerm, makeCarrierActReactor, makeTiddlerGetReactor, makeWikiParseReactor, makeWikiRenderReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
 import { VerbTable, callDoorOf, makeCallReactor, runPlan, type LeaveAnswer } from "../src/verb-dispatcher.js";
 import { CALL_CANON, CANON, DAEMON, MEME, SEALED, callRig, ctx, everywhere, refusalOf, rig, type Answer, type Cap, type CallRig, type Rig } from "./door-rig.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -298,6 +298,16 @@ describe.skipIf(wikiSkip)(`the herm answers for canon${skipNote}`, () => {
     expect(await r.call("get", { title: LAW }), "a page of one's own answers first").toMatchObject({ recipe: "default", tiddler: { fields: { text: "my own copy" } } });
     await r.call("delete", { title: LAW });
     expect(await r.call("get", { title: LAW }), "and canon shows again under the herm's name").toMatchObject({ address: HERMS });
+  });
+
+  test("a render and a parse of a canon page a wiki lacks draw in the herm; a page saved in the shared herm, and one bag's, stay absent", async () => {
+    const get = canonFromTheHerm(makeTiddlerGetReactor(r.opts));
+    const render = drawnInTheHerm(makeWikiRenderReactor(r.opts), get), parse = drawnInTheHerm(makeWikiParseReactor(r.opts), get);
+    expect(await render({ title: LAW }, ctx())).toMatchObject({ recipe: "herm", text: expect.stringContaining("the law") });
+    expect(await parse({ title: LAW }, ctx())).toMatchObject({ recipe: "herm" });
+    for (const args of [{ title: "lar:///ha.ka.ba/notes/shared" }, { title: LAW, bag: DAEMON }]) await expect(render(args, ctx()), JSON.stringify(args)).rejects.toThrow();
+    lay(r, LAW, "my own copy", DAEMON);
+    expect(await render({ title: LAW }, ctx()), "a page of one's own draws first").toMatchObject({ recipe: "default", text: expect.stringContaining("my own copy") });
   });
 
   test("a mistyped address, a page saved in the shared herm and one bag's read keep their own miss, and the miss names the herm's page", async () => {

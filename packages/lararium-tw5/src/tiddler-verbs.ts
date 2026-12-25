@@ -1646,6 +1646,22 @@ export function canonFromTheHerm(get: VerbReactor): VerbReactor {
   };
 }
 
+/**
+ * A RENDER, A PARSE AND A PROJECTION OF A CANON PAGE A WIKI LACKS draw in the herm, in the engine that holds the page. The wrapped read
+ * decides (`canonFromTheHerm`): only where it answers the title from the herm does the verb run there; any other absence stands refused.
+ */
+export function drawnInTheHerm(run: VerbReactor, get: VerbReactor, titleArg = "title"): VerbReactor {
+  return async (args, ctx) => {
+    try { return await run(args, ctx); } catch (absent) {
+      const title = args[titleArg];
+      if (!(absent instanceof VerbRefusal) || absent.reason !== "tiddler-absent" || typeof title !== "string" || namesOnePlace(args)) throw absent;
+      const held = await get({ title, ...(args["recipe"] === undefined ? {} : { recipe: args["recipe"] }) }, ctx) as Record<string, unknown>;
+      if (held["recipe"] !== HERM_WIKI_SLUG || !held["tiddler"]) throw absent;
+      return run({ ...args, recipe: HERM_WIKI_SLUG }, ctx);
+    }
+  };
+}
+
 /** Whether a call names one bag, a past state or another face: it asks that place alone, and never the herm. */
 const namesOnePlace = (args: Readonly<Record<string, unknown>>): boolean => ["bag", "at", "target"].some((word) => args[word] !== undefined);
 

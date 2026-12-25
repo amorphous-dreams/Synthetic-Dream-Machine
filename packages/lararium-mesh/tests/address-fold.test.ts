@@ -180,6 +180,22 @@ describe("a realm with a blank wiki folds by name", () => {
   });
 });
 
+describe("one herm stands under every face", () => {
+  test("a face's name in front of the herm falls away, worn, lit or shut; a stranger's still refuses, and a face's own wiki still visits", () => {
+    const book = islandBookOfRecords([{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("herm", "herm") }]);
+    const ctx = { faces: { mara: "default" }, visits: { self: 0, lit: { engineer: 1 }, dark: ["quiet"] } };
+    const one = { params: { title: HOSTLESS, recipe: "herm" } };
+    for (const title of [`lar://herm/${STREAM}`, `engineer:lar://herm/${STREAM}`, `lar://engineer@herm/${STREAM}`, `mara:lar://herm/${STREAM}`, `quiet:lar://herm/${STREAM}`]) expect(foldAddressParams({ title }, book, ctx), title).toEqual(one);
+    expect(foldAddressParams({ title: "engineer:lar://herm/#Room%204", target: "h1" }, book, ctx)).toEqual({ params: { title: "Room 4", recipe: "herm" } });
+    expect(foldAddressParams({ title: `nobody:lar://herm/${STREAM}` }, book, ctx).refusal).toBeDefined();
+    // The crossroads stands at the place too, and an answer names the one herm by its own realm, no face in it.
+    const place = islandBookOfRecords([{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("crossroads", "crossroads") }]);
+    expect(foldAddressParams({ title: `lar://engineer@crossroads/${STREAM}` }, place, ctx)).toEqual({ params: { title: HOSTLESS, recipe: "crossroads" } });
+    expect(addressOf(HOSTLESS, "herm", { book, ...ctx })).toBe(`herm:${HOSTLESS}`);
+    expect(foldAddressParams({ title: `engineer:lar://notes/${STREAM}` }, book, ctx)).toMatchObject({ params: { target: "h1", recipe: "notes" }, visit: "engineer" });
+  });
+});
+
 describe("a local name rides the fragment", () => {
   const book = islandBookOfRecords([{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("herm", "herm") }]);
   test("the encoded and the raw fragment read one title in that wiki; here reads the default", () => {

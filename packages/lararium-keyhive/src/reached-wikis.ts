@@ -9,7 +9,7 @@
  */
 import type { ReachedWiki, WikiDirectory } from "@lararium/tw5";
 import type { AddressFoldContext } from "@lararium/mesh/address-fold";
-import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 
 /** A face by its ordinal; null where this vessel wears none. */
 type Face = number | null;
@@ -63,8 +63,9 @@ export async function reachedWikis<E>(ports: ReachedWikisPorts<E>): Promise<Wiki
   const unread: { wiki: string; reason: string }[] = [];
   for (const slug of [...new Set([...recipes.keys(), ...bound])].sort()) {
     if (slug === DAEMON_WIKI_SLUG) continue;
-    const seated: Face[] = [];
-    if (bound.has(slug)) {
+    // A wiki the place holds stands once, shared with every face, so whoever asks reads it as their own.
+    const seated: Face[] = isPlaceWiki(slug) ? [caller] : [];
+    if (seated.length === 0 && bound.has(slug)) {
       for (const face of [caller, ...others]) {
         try { if (await ports.seated(face, slug)) seated.push(face); }
         catch (fault) { unread.push({ wiki: `lar://${slug}/`, reason: `no read of the seat of ${nameOf(face)} landed: ${fault instanceof Error ? fault.message : String(fault)}` }); }
