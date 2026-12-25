@@ -370,11 +370,11 @@ export const CANON_FLOOR: {
   readonly every:  { readonly canon: readonly SlotUri[]; readonly foreign: readonly SlotUri[] };
   readonly hearth: { readonly canon: readonly SlotUri[]; readonly foreign: readonly SlotUri[] };
 } = {
-  every:  { canon: [LARARIUM_BAG], foreign: [] },
+  every:  { canon: [], foreign: [] },
   hearth: { canon: [LARARIUM_BAG], foreign: [TW5_DOCS_BAG, TW5_DEV_BAG] },
 };
 
-const floorEntryOf = (slug: string) => (isHearthWiki(slug) || isHermWiki(slug) ? CANON_FLOOR.hearth : CANON_FLOOR.every);
+const floorEntryOf = (slug: string) => (isHermWiki(slug) ? CANON_FLOOR.hearth : CANON_FLOOR.every);
 
 /** The live house-canon bags a household's `slug` composes above its oracle (its place's tiddler, `canonFloorOf`); none off a checkout. */
 export function householdCanonOf(slug: string): readonly SlotUri[] {
@@ -440,7 +440,7 @@ export function wikiCanonOf(r: Pick<WikiRecipe, "wikiSlug" | "canonBag">): SlotU
  * it names the top of the floor its place stacks (`canonFloorOf`).
  */
 function canonBagOf(slug: string): SlotUri {
-  return isPlaceWiki(slug) ? canonFloorOf(slug)[0]! : wikiBagUri(slug);
+  return isPlaceWiki(slug) ? LARARIUM_BAG : wikiBagUri(slug);
 }
 
 const FACE_RELATION = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
