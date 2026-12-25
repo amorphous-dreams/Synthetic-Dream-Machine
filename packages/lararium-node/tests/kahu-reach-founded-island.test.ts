@@ -24,6 +24,9 @@ import { join } from "node:path";
 import { kahuCabalCanonAccess } from "@lararium/mesh/kahu-cabal-admission";
 import { standFoundedIsland } from "./stand-founded-island.js";
 import { foundHearthDirect } from "./found-route.js";
+import { interpretAsDocumentId } from "@automerge/automerge-repo";
+import { carriageDocUrl } from "@lararium/mesh/deterministic-doc";
+import { nodeNexusIsland } from "../src/nexus-standing.js";
 import { kahuCabalBoardReader, runCabalAct } from "../src/commands/nexus-cabal.js";
 import { nexusCharterDocPath } from "../src/nexus-doc.js";
 import { loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
@@ -122,6 +125,13 @@ describe("the shore's reader of a REAL one-seat founding", () => {
           // THE BOARD MOVES: the seat removes the group, and the very next read refuses it.
           expect((await runCabalAct({ repo, sealHome, group, action: "remove" })).landed).toBe(true);
           expect(access(await read())).toMatchObject({ held: false, reason: "removed" });
+
+          // THE REPO LETS THE BOARD GO, and a later act lands on the handle it opens next: the read follows it there.
+          await repo.flush();
+          await repo.removeFromCache(interpretAsDocumentId(carriageDocUrl(nodeNexusIsland({ ownVesselKey: vesselKey, sealHome }))));
+          expect((await runCabalAct({ repo, sealHome, group, action: "admit" })).landed).toBe(true);
+          expect(access(await read()), "a handle the repo let go keeps no standing").toMatchObject({ held: true, standing: "admitted" });
+          expect((await runCabalAct({ repo, sealHome, group, action: "remove" })).landed).toBe(true);
 
           // THE CHARTER MOVES: torn text and a missing file each read null at the next read, and neither null rests.
           const path = nexusCharterDocPath(sealHome), whole = readFileSync(path, "utf8");

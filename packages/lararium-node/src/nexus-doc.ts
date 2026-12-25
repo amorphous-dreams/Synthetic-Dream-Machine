@@ -110,7 +110,6 @@ function swapFence(body: string, name: string, payload: unknown): string {
 
 // ── read ──────────────────────────────────────────────────────────────────────────────────────────
 
-/** The raw carrier body, or null when nothing stands on disk. */
 /** The charter file's exact text, or null where none stands or none reads. A reader compares it to tell whether the charter moved. */
 export function readNexusDocText(bagsDir: string): string | null {
   const path = nexusCharterDocPath(bagsDir);
