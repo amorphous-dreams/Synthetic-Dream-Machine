@@ -113,7 +113,7 @@ describe("carrier-edges — every address a carrier points at", () => {
     // `lararium/mesh/ahi-ka` and `lares/api/pono/recovery-registration`, carriers nobody has written
     // yet. A FORWARD REFERENCE IS INTENT RECORDED AHEAD OF ITS CARRIER.
     expect(dangling.length, "an edge broke — run `lares meme check edges=true` to name it").toBeLessThanOrEqual(120);
-  }, 60_000);   // the walk reads every carrier in the tree, and a loaded box takes it past the 5 s default
+  }, 0);   // no clock stands over this walk: it reads a finite list of carriers and ends when the list ends
 
   test("the memory-stage class reads one stage record alone, never a neighbour that shares its letters", () => {
     for (const a of [

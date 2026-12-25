@@ -5,8 +5,7 @@
  * spool, or vector-store configuration.
  */
 
-import { FACE_BASES_READER, basesOfDoc, speakFacesFromShelf } from "./face-labels.js";
-import { standRestReader } from "@lararium/mesh/rest-door";
+import { speakFacesFromShelf, standFaceBasesReader } from "./face-labels.js";
 import { parentPort } from "worker_threads";
 import { seatNodeCallScope } from "./node-call-scope.js";
 // A verb's changes tag its call across every await (`call-touches`): the seat owes that call's writes alone.
@@ -66,7 +65,7 @@ const liveOnVessel = vesselPort ? islandLiveDocDoor(vesselPort, { idPrefix: `doc
 
 speakFacesFromShelf();
 // THE VESSEL'S BASES KEEPER ASKS THIS ISLAND: a face's working document rests here, so its bases read here and cross by name.
-standRestReader(FACE_BASES_READER, (doc) => basesOfDoc(doc as never));
+standFaceBasesReader();
 
 function byKind(kind: JournalKind | undefined): (entry: JournalEntry) => boolean {
   if (!kind) return () => true;

@@ -38,7 +38,7 @@ import { refuseTw5DocsReserved, refuseTw5DocsWrite } from "@lararium/mesh/tw5-do
 import { wearOf } from "@lararium/mesh/repo-wear";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerRecord, LarTiddlerStore, ChangeOrigin } from "@lararium/mesh/tiddler-store";
-import { withoutFloorMarkers, type FloorBag } from "@lararium/mesh/floor-bag";
+import type { FloorBag } from "@lararium/mesh/floor-bag";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import type { Repo } from "@lararium/mesh/automerge";
 import type {
@@ -2209,11 +2209,8 @@ function bagMemeSink(access: BagAccess, bag: string, changeId: string, o: Change
   // carrier's family members it holds none of answer from the floor beneath, whole. A member the overlay tombstoned stays gone.
   const floor = over?.floor ?? null;
   const ofFamily = (title: string): boolean => over !== undefined && (title === over.uri || title.startsWith(`${over.uri}#`));
-  const fromFloor = async (title: string): Promise<TiddlerFields | undefined> => {
-    if (!floor || !ofFamily(title) || !floor.has(title)) return undefined;
-    const whole = await floor.open(title);
-    return whole ? withoutFloorMarkers(whole.tiddler as Record<string, unknown>) as unknown as TiddlerFields : undefined;
-  };
+  const fromFloor = (title: string): TiddlerFields | undefined =>
+    floor && ofFamily(title) ? floor.read(title)?.tiddler as unknown as TiddlerFields | undefined : undefined;
   return {
     titles: async () => {
       const live = await listLiveTitlesInBag(access, bag);

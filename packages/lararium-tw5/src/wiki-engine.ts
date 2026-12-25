@@ -144,9 +144,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     const live = handle || !composed.has(slot) ? null : (await deps.reach?.(slot, slot).catch(() => null)) ?? null;
     const floor = deps.floorCanon?.(slot) ?? null;
     if (deps.floorCanon) floorSlots.push(slot);
-    // A FACE ENGINE READS ITS FLOOR WHOLE: its readers (a cross-face meme read, a filter) read text synchronously and install no
-    // lazy resolver, so each bag opens every envelope before the engine lays it.
-    if (floor) { await floor.openAll(); floorBags.push(floor); }
+    if (floor) floorBags.push(floor);
     if (handle) ready.push({ slot, handle });
     else if (live) ready.push({ slot, store: live });
     // The placed floor alone reaches no wiki: a slot the canon floor by place lays counts only as the wiki's own canon.
@@ -156,17 +154,14 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
   // The floor tiddlers lay through the oracle's read face: an oracle the island holds no document of stands on an empty store.
   if (floorBags.length > 0 && !ready.some((r) => r.slot === FLOOR_BAG)) ready.push({ slot: FLOOR_BAG, store: new MemoryTiddlerStore() });
   // THE ENGINE'S FLOOR FOLLOWS THE ISLAND'S (floor-design §4, §14 Q2): the island's floor swap (a moved checkout re-cut, an
-  // accept) reaches this engine on the same event, no clock. The new bags open whole before the hold swaps, so a reader
-  // never meets a skinny record; the read face then speaks each moved title to the engine.
+  // accept) reaches this engine on the same event, no clock. The read face then speaks each moved title to the engine.
   const hold = floorHold(floorBags);
   const floorCanon = deps.floorCanon, swapped = deps.floorSwapped;
   const floorFollow = floorCanon && swapped && floorBags.length > 0 ? () => {
     let turn = Promise.resolve();
     return swapped(() => {
       turn = turn.then(async () => {
-        const next = floorSlots.map((slot) => floorCanon(slot)).filter((bag): bag is FloorBag => bag !== null);
-        for (const bag of next) await bag.openAll();
-        hold.swap(next);
+        hold.swap(floorSlots.map((slot) => floorCanon(slot)).filter((bag): bag is FloorBag => bag !== null));
       }).catch((error: unknown) => { console.warn(`[floor] the ${slug} engine keeps its floor: ${error instanceof Error ? error.message : String(error)}`); });
     });
   } : undefined;
