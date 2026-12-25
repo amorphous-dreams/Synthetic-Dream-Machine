@@ -131,6 +131,7 @@ import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, h
 import { skinnyCid } from "./lazy-resolver.js";
 import { readCarrierShape } from "./carrier-shape.js";
 import type { TiddlerFields } from "./deserializer.js";
+import { arrivingBagOf } from "./floor-arriving.js";
 import { isHouseAlert, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
 import { filtersText, functionPragmasOf } from "./house-filters.js";
 import { FLEETING, overView, viewOfReach, weighReach } from "./reader-view.js";
@@ -526,6 +527,15 @@ function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions
       if (write) refuseCardWrite(args, verb);
       else if (asksForCards(args)) args = await withCards(active, args, ctx);
       const answer = await (named ? make(named)(args, ctx) : anchor(args, ctx));
+      // A PAGE STILL TRAVELLING SAYS SO: the miss names the bag that carries it, and the ask itself (TiddlyWiki's own event for a body
+      // that lacks) has the island try its bytes again.
+      if (answer["miss"] !== undefined && typeof answer["title"] === "string") {
+        const { wiki } = engineOf(active), arriving = arrivingBagOf(wiki, answer["title"]);
+        if (arriving !== null) {
+          (wiki as unknown as { dispatchEvent?: (type: string, title: string) => void }).dispatchEvent?.("lazyLoad", answer["title"]);
+          return { ...answer, miss: { ...(answer["miss"] as Miss), arriving } };
+        }
+      }
       // A delete or a rename that finds nothing says so as a read does.
       if (answer["decision"] !== "absent" || typeof args["title"] !== "string" || readContainer(args, verb).bag !== null) return answer;
       const { view } = await viewFor(active, anchorOf(active, args, verb), ctx.cap);
@@ -1625,7 +1635,10 @@ export function canonFromTheHerm(get: VerbReactor): VerbReactor {
     const title = pin === null || pinOf(missed) !== null ? missed : `${missed}@${pin.hash}`;
     try {
       const held = await get({ ...rest, ...(flagOn(args["meme"]) && slot !== undefined ? { slot } : {}), title, recipe: HERM_WIKI_SLUG }, ctx) as Record<string, unknown>;
-      if (held["miss"] !== undefined) return answer;
+      if (held["miss"] !== undefined) {
+        const { arriving } = held["miss"] as Miss;
+        return arriving === undefined ? answer : { ...answer, miss: { ...(answer["miss"] as Miss), arriving } };
+      }
       if (canon.has((held["tiddler"] as { bag?: unknown } | null)?.bag ?? held["bag"])) return held;
       return { ...answer, miss: { ...(answer["miss"] as Miss), hermHolds: `herm:${missed}` } };
     } catch (e) {

@@ -35,6 +35,7 @@ import {
   type SlotUri,
 } from "@lararium/mesh/wiki-recipe";
 import { floorHold, floorReadFace, type FloorBag, type FloorHold } from "@lararium/mesh/floor-bag";
+import { standArriving } from "./floor-arriving.js";
 import { armFloorAdoption, floorOverlayStore, FLOOR_DRAFT_ORIGIN } from "@lararium/mesh/floor-overlay";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
@@ -150,6 +151,9 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
   const stores: Array<{ slot: SlotUri; store: LarTiddlerStore }> = [];
   const hold: FloorHold = floorBags === undefined ? floorHold([]) : Array.isArray(floorBags) ? floorHold(floorBags as readonly FloorBag[]) : floorBags as FloorHold;
   const floorBagFor = (title: string): FloorBag | null => hold.bags().find((bag) => bag.has(title)) ?? null;
+  // A page still travelling answers no write its base, so a save over it captures none and meets canon as a draft once it arrives.
+  // Adoption reads the index, which names that page already.
+  const floorBagNaming = (title: string): FloorBag | null => floorBagFor(title) ?? hold.bags().find((bag) => bag.cidOf(title) !== null) ?? null;
   // An island laid with no floor overlays nothing; one laid over a floor keeps its overlays through every swap.
   const floored = hold.bags().length > 0;
   const overlaysFloor = (slot: SlotUri): boolean =>
@@ -186,7 +190,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
     if (overlaysFloor(slot) && !readOnly && "handle" in bound) {
       const mainWorking = slot === wikiCanonOf(recipe) ? wikiSlotUri(slug, "working") : null;
       armFloorAdoption(base, {
-        bagFor: floorBagFor,
+        bagFor: floorBagNaming,
         exposedBelow: (title) => exposedBeneath(composite, slot, title),
         floorMoved: (fn) => hold.subscribe(fn),
         baseAt: async (cid) => {
@@ -209,6 +213,8 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
     composite.addLayer({ bagId: slot, store: laid(store, slot), ...flagsOf(slot) });
     stores.push({ slot, store });
   }
+
+  if (tempStore) standArriving(tempStore, hold);
 
   // THE SLOTS THE COMPOSER SKIPPED STAND UNREAD. A slot of the recipe the composer handed no binding for (a bag this face does
   // not reach, a library the island does not hold, the kahua stage and daemon document a sibling's engine leaves out) may hold

@@ -189,7 +189,7 @@ export const FLOOR_ADOPTION_MOVED = "moved" as const;
 
 /** What an adoption pass reads beside the overlay store. */
 export interface FloorAdoptionPorts {
-  /** The floor bag holding a title now (null: the floor carries none), by index alone. */
+  /** The floor bag whose index names a title now (null: the floor carries none), whether or not its bytes have arrived. */
   readonly bagFor: (title: string) => FloorBag | null;
   /**
    * True where a layer beneath this overlay would answer the title once a tombstone leaves (or stands unread). Absent: every
@@ -262,6 +262,9 @@ export async function adoptFloorUnder(
     const record = await store.get(title);
     if (!record) continue;
     const bag = ports.bagFor(title);
+    // A PAGE STILL TRAVELLING DECIDES NOTHING: the floor names it and holds no bytes yet, so the entry waits as it stands. Its
+    // arrival names the title again, and that pass merges.
+    if (bag !== null && !bag.has(title)) continue;
     if (record.meta?.deleted === true) {
       if (bag === null && ports.exposedBelow && !ports.exposedBelow(title)) retracts.push(title);
       continue;

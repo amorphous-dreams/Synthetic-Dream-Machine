@@ -502,9 +502,12 @@ export function runSovereignKernel(
     let floorHeld: FloorHold | undefined;
     let floorFollow: IslandContext["floorFollow"];
     let floorSwapped: IslandContext["floorSwapped"];
+    // Whoever asks for a page still travelling (TiddlyWiki's own `lazyLoad` event) has the island ask for its bytes again.
+    let floorAsked: ((title: string) => void) | undefined;
     if (typeof floorCidField === "string" && floorCidField.length > 0) {
-      // THE FLOOR MOUNTS WHOLE: every record opens by CID and verifies before the engine boots; a bag that lacks an envelope refuses by name.
-      const mounted = await resolveFloor(floorCidField, resolveByCid);
+      // THE WIKI STARTS ON WHAT ARRIVED: every record opens by CID and verifies before the engine boots, a page whose bytes lack
+      // stays out, and its bag's arriving tiddler names it (`floor-arriving`). Bytes that lie refuse the mount by name.
+      const mounted = await resolveFloor(floorCidField, resolveByCid, { partial: true });
       if ("refusal" in mounted) {
         _post(mkFault(msg.wikiUri, `${PLANE_LABELS.floor} mount refused (${mounted.refusal}): ${mounted.reason}`));
         return;
@@ -519,27 +522,48 @@ export function runSovereignKernel(
       floorCanon = (bag) => canonNow(bag);
       let floorNow = floorCidField;
       const held = floorHeld;
+      const lacks = (bags: Readonly<Record<string, FloorBag>>): boolean => Object.values(bags).some((bag) => bag.arriving !== undefined);
+      let partial = lacks(floor.bags);
       const code = { engine: floor.manifest.engine, plugins: floor.manifest.plugins };
       floorSwapped = (fn) => held.subscribe(() => fn());
-      // A SWAP RESOLVES THE NEW FLOOR WHOLE BEFORE IT PUBLISHES: a refused mount keeps the standing floor and says why. A floor
+      // A SWAP RESOLVES THE NEW FLOOR BEFORE IT PUBLISHES: a refused mount keeps the standing floor and says why. A whole floor never
+      // gives way to a partial one: it keeps answering, and the arriving tiddlers name what the next one lacks. A floor
       // that names another engine or plugin offering refuses `floor-swap-code-moved`: this island booted its code once, so that
       // floor mounts at the next boot (the behavior raises the reboot alert).
       const floorSwap = async (next: string): Promise<FloorMountSwap> => {
-        if (next === floorNow) return { ok: true };
-        const resolved = await resolveFloor(next, resolveByCid);
+        if (next === floorNow && !partial) { held.awaits([]); return { ok: true }; }
+        const resolved = await resolveFloor(next, resolveByCid, { partial: true });
         if ("refusal" in resolved) return { ok: false, refusal: resolved.refusal, why: resolved.reason };
         if (resolved.manifest.engine !== code.engine || resolved.manifest.plugins !== code.plugins) {
           return { ok: false, refusal: "floor-swap-code-moved", why: `the floor ${next.slice(0, 12)}… names another engine or plugin offering than this island booted; it mounts at the next boot` };
         }
-        const whole = await floorWithManual(resolved, slug);
-        canonNow = floorCanonReader(whole);
+        const read = await floorWithManual(resolved, slug);
+        const bags = floorBagsFor(read, slug);
+        if (!partial && lacks(read.bags)) {
+          held.awaits(bags);
+          return { ok: false, refusal: "floor-envelope-pending", why: `the floor ${next.slice(0, 12)}… still travels to this island` };
+        }
+        canonNow = floorCanonReader(read);
         floorNow = next;
-        held.swap(floorBagsFor(whole, slug));
+        partial = lacks(read.bags);
+        held.swap(bags);
         return { ok: true };
       };
       // THE ISLAND PULLS ITS FLOOR: the vessel writes the floor this recipe mounts into the floor document this island already
       // syncs, and the island swaps on that document's change event (`followFloorMount`). No verb crosses and no clock decides.
-      floorFollow = (refused) => followFloorMount({ handle: laraiumHandle, slug, standing: floorCidField, swap: floorSwap, refused });
+      // An ask for a travelling page raises the same step a change does, since bytes reach only an island that asks for them.
+      const asks = new Set<() => void>();
+      floorAsked = (title) => {
+        if (held.arriving().some(({ arriving }) => arriving!.titles.length === 0 || arriving!.titles.includes(title))) for (const fn of asks) fn();
+      };
+      floorFollow = (refused) => followFloorMount({
+        handle: {
+          doc: () => laraiumHandle.doc(),
+          on: (event, fn) => { asks.add(fn); laraiumHandle.on(event, fn); },
+          off: (event, fn) => { asks.delete(fn); laraiumHandle.off(event, fn); },
+        },
+        slug, standing: floorCidField, swap: floorSwap, refused, arriving: () => partial,
+      });
     } else {
       console.info(`[floor] the genesis seed names no floor; the ${PLANE_LABELS.floor} reads the seed entries alone`);
     }
@@ -650,6 +674,7 @@ export function runSovereignKernel(
               // splice runs through the guarded nalu rail, so a rehydrated body never echoes back to the CRDT
               // (content-resolution.mem #tw5-shore). The boot above already refused an island with no CAS resolver.
               _lazyUnsub = installLazyResolver(tw5, resolveByCid);
+              if (floorAsked) (tw5.$tw.wiki as unknown as { addEventListener(type: string, fn: (title: string) => void): void }).addEventListener("lazyLoad", floorAsked);
               // THE SIGNALS THAT MET THE MOUNT reach the behavior now, in arrival order, before its writable stand.
               for (const early of _earlySignals.splice(0)) behavior.onSignal(early.type, early, _ctx!);
               return await behavior.onWritable?.(_ctx!) ?? { state: "standing" };

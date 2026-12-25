@@ -31,6 +31,8 @@ export interface Miss {
   readonly hermSilent?: true;
   /** The herm's address for this title, where a page saved in the shared herm holds it. */
   readonly hermHolds?: string;
+  /** The bag whose copy of this title still travels to the wiki that answered. */
+  readonly arriving?: string;
   /** The miss said to a person, spelled once for every surface. */
   readonly words?: string;
 }
@@ -40,9 +42,9 @@ const SAID = 8;
 
 /** A miss in words, at the address its reader spoke. */
 export function missWords(address: string, miss: Omit<Miss, "kind"> = {}): string {
-  const { beneath, near, hermSilent, hermHolds } = miss;
+  const { beneath, near, hermSilent, hermHolds, arriving } = miss;
   const names = beneath === undefined ? [] : [...beneath.names.slice(0, SAID), ...(beneath.count > SAID ? ["…"] : [])];
-  return [`no meme/tiddler at ${address} in this copy`,
+  return [arriving === undefined ? `no meme/tiddler at ${address} in this copy` : `${address} has not arrived yet; ${arriving} carries it, and this copy still waits for it`,
     ...(beneath === undefined ? [] : [`${beneath.count} ${beneath.count === 1 ? "meme/tiddler" : "memes/tiddlers"} beneath: ${names.join(" · ")}`]),
     ...(near === undefined ? [] : [`near it: ${near.join(" · ")}`]),
     ...(hermHolds === undefined ? [] : [`the herm holds one: ${hermHolds}`]),
