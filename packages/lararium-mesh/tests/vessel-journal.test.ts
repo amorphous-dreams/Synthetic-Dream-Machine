@@ -10,7 +10,7 @@
  */
 
 import { describe, test, expect } from "vitest";
-import { memoryJournal, type JournalEntry } from "@lararium/mesh/vessel-journal";
+import { journalAsk, memoryJournal, type JournalEntry } from "@lararium/mesh/vessel-journal";
 
 describe("memoryJournal", () => {
   test("RED: append bag-projected and read it back", () => {
@@ -174,5 +174,17 @@ describe("memoryJournal", () => {
     // Verify the entry exists in the journal
     const entries = j.since();
     expect(entries.some((e) => e.data.bagId === "never")).toBe(true);
+  });
+});
+
+describe("journalAsk", () => {
+  test("a cursor reads from the right, so an epoch keeps its colons; a wait reads from either spelling", () => {
+    expect(journalAsk({ kind: "bag-projected", since: "genesis:node:node-daemon:12", wait: "true" })).toEqual({ kind: "bag-projected", cursor: { epoch: "genesis:node", writer: "node-daemon", seq: 12 }, wait: true });
+    expect(journalAsk({})).toEqual({ wait: false });
+  });
+
+  test("a word that names no kind or no cursor refuses by name, so no reader mistakes it for the whole journal", () => {
+    for (const since of ["", "12", "a:12", "a:b:0", "a:b:1.5", ":b:1", { epoch: "a" }]) expect(() => journalAsk({ since })).toThrow(expect.objectContaining({ reason: "invalid-since" }));
+    for (const kind of ["nope", "verb-receipt", ""]) expect(() => journalAsk({ kind })).toThrow(expect.objectContaining({ reason: "unknown-kind" }));
   });
 });

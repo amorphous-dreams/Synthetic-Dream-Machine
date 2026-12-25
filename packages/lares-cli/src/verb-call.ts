@@ -54,46 +54,7 @@ export interface VerbFailure {
 }
 
 /**
- * Map a channel's own ADDITIVE refusal `reason` (`uds-channel`'s `fail(msg, reason)`)
- * to this CLI's error-code vocabulary, told apart by the reason's own NAME, never by sniffing
- * `errorMessage` prose (the pattern M3/M3′ already closed for every other refusal class here).
- *
- *   abandoned                              → request-abandoned (6) — this vessel already refused
- *                                             the request before dispatch; it never ran.
- *   request-id-reused-with-changed-input   → request-id-reused (2) — a caller reused a requestId
- *                                             with DIFFERENT content; minting a fresh id is the cure.
- *   bag-retired                            → bag-retired (2) — the bag was DROPped and takes no writes;
- *                                             CREATE stands a fresh one.
- *   waking-floor                           → waking-floor (2) — the vessel holds no face; the refusal's
- *                                             own message names the lift (`lares persona new 0`).
- *   no-container                           → no-container (2) — the verb named no container, or both; the
- *                                             door's own message says which to pass.
- *   cap-denied                             → cap-denied (5) — the caller's cap does not reach the bag.
- *   crossing-outward                       → crossing-outward (5) — the crossing relaxes confinement
- *                                             and wants the kahu quorum.
- *   wiki-unreached                         → wiki-unreached (3) — the destination bag stands unreachable at the
- *                                             act's door (engine.record.puts#/refuses); nothing landed.
- *
- * An unrecognized reason (one this table names no code for) falls to `verb-error`
- * rather than crashing or silently inventing a code — the additive contract means an older CLI
- * still reads `errorMessage` either way.
- */
-export function refusalCode(reason: string): string {
-  switch (reason) {
-    case "abandoned":                            return "request-abandoned";
-    case "request-id-reused-with-changed-input":  return "request-id-reused";
-    case "bag-retired":                          return "bag-retired";
-    case "waking-floor":                         return "waking-floor";
-    case "no-container":                         return "no-container";
-    case "cap-denied":                           return "cap-denied";
-    case "crossing-outward":                     return "crossing-outward";
-    case "wiki-unreached":                       return "wiki-unreached";
-    default:                                     return "verb-error";
-  }
-}
-
-/**
- * The operator-facing CURE for a refusal CODE (post {@link refusalCode}), named ONCE so a caller
+ * The operator-facing CURE for a refusal CODE (post `refusalCode`), named ONCE so a caller
  * reads the identical hint whichever door answers the refusal — the LIVE refusal riding straight
  * back on the socket (`result.refusal`, the connection never dropped) and the SAME refusal found
  * only AFTER a lost connection (`OutcomeUnknown` → a read-back's `ReceiptAnswer.state`) take their

@@ -16,8 +16,8 @@
 import { describe, expect, test } from "vitest";
 import { fc } from "@fast-check/vitest";
 import "./fixed-seed.js";
-import { EXIT_FOR, exitFor } from "../../src/render.js";
-import { DaemonUnreachable, refusalCode, refusalHint, verbFailure } from "../../src/verb-call.js";
+import { EXIT_FOR, exitFor, refusalCode } from "../../src/render.js";
+import { DaemonUnreachable, refusalHint, verbFailure } from "../../src/verb-call.js";
 import { OutcomeUnknown } from "../../src/local-connector.js";
 import { RoutedVerbRefused, storeFailure } from "../../src/store-door.js";
 import { NexusKapaeError, StoreHeld } from "@lararium/node";

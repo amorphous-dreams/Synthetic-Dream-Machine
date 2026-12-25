@@ -56,9 +56,11 @@ export async function breathWords(args: ParsedArgs, cure: string): Promise<strin
   if (raw.trim() === "") throw new DoorUsage(`the words on stdin hold nothing, so nothing landed: ${cure}`);
   return raw;
 }
-/** A hum's words, read whole off stdin (`line` names the hum that lands them, for the cure): the strict guard reads the UNCUT text, and only then the text cuts at the cap. */
+/** The line that lands a hum's words, as a cure names it. */
+export const humCure = (line: string): string => `\`lares spirit ${line} <<'EOF'\` then your words, then \`EOF\` (or pipe them: \`… | lares spirit ${line}\`)`;
+/** A carry's words, read whole off stdin: no card lands a carry, so the strict guard reads the UNCUT text here, and only then the text cuts at the cap. */
 export async function residueWords(args: ParsedArgs, line: string): Promise<{ text: string; cut: boolean }> {
-  const raw = await breathWords(args, `\`lares spirit ${line} <<'EOF'\` then your words, then \`EOF\` (or pipe them: \`… | lares spirit ${line}\`)`);
+  const raw = await breathWords(args, humCure(line));
   const shapes = secretCount(raw);
   if (shapes > 0) {
     throw new SpiritRefusal("spirit-secret-shaped", `spirit-secret-shaped: the words hold ${shapes} secret-shaped string(s), so nothing landed; clear them at the source, then hum again: \`lares spirit ${line} <<'EOF' … EOF\``, 4);

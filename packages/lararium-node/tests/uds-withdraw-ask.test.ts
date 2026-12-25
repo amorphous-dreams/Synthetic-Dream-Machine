@@ -116,6 +116,9 @@ describe("a caller that leaves a held ask withdraws it", () => {
     expect(heldAsk("call", { sigil: "<<~ lares act=`lar:///engine.filter.watches`>>" })).toBe(true);
     expect(heldAsk("events", { wait: true })).toBe(true);
     expect(heldAsk("events", {})).toBe(false);
+    expect(heldAsk("call", { verb: "events", params: { wait: "true" } })).toBe(true);
+    expect(heldAsk("call", { verb: "lar:///engine.status.follows", params: { wait: true } })).toBe(true);
+    expect(heldAsk("call", { verb: "events", params: {} })).toBe(false);
     expect(heldAsk("call", { verb: "put", params: {} })).toBe(false);
     expect(heldAsk("call", { sigil: "<<~ lares put=`watch`>>" })).toBe(false);
     expect(heldAsk("tiddler-put", { title: "x" })).toBe(false);

@@ -1,25 +1,26 @@
 /** THE LAW CARDS RUN THEMSELVES: each canon carrier brings its own act and page, and the call door runs them with no reactor of theirs. */
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { LAW_BOOT_SEED, LAW_MU_ROOT, LAW_PINS_TITLE, seedDaemonLawTiddlers } from "../src/daemon-law-tiddlers.js";
+import { LAW_BOOT_SEED, LAW_MU_ROOT, LAW_PINS_TITLE } from "../src/daemon-law-tiddlers.js";
 import { makeCarrierActReactor, makeWikiRenderReactor } from "../src/tiddler-verbs.js";
-import { CANON, callRig, reader, refusalOf, type Answer, type By, type CallRig } from "./door-rig.js";
+import { CANON, callRig, reader, refusalOf, rig, type Answer, type By, type CallRig, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 const API = "lar:///ha.ka.ba/lares/api", CHAO = `${API}/mu/chao`, WARD = `${API}/pono/drift-ward`, ADDRESS = `${API}/pono/lar-uri`;
 const LAW: ReadonlyArray<readonly [string, Record<string, string>]> = [[LAW_BOOT_SEED, { role: "the constitution" }], [LAW_MU_ROOT, { role: "null-oracle core" }], [CHAO, {}], [WARD, { role: "the\n  ward" }], [ADDRESS, { description: "the address law", role: "unread" }]];
-let c: CallRig;
+let c: CallRig, herm: Rig;
 /** A terminal's line: its words by place, its params by name. */
 const line = (words: string, params: Record<string, unknown> = {}, by?: By): Promise<Answer> => c.ask({ verb: words, words: words.split(" "), params, surface: "cli" }, by);
 const said = async (words: string, params: Record<string, unknown> = {}, by?: By): Promise<string> => String((await line(words, params, by))["human"]);
-const pins = (): string => c.text(LAW_PINS_TITLE) ?? "";
+const pins = (): string => herm.text(LAW_PINS_TITLE) ?? "";
 
 describe.skipIf(wikiSkip)(`the law cards${skipNote}`, () => {
   beforeAll(async () => {
-    c = await callRig({ cards: ["lar:///engine.law.indexes", "lar:///engine.law.pins", "lar:///engine.law.unpins", `${API}/filters`] });
+    herm = await rig({ as: "herm" });
+    c = await callRig({ wikis: { herm }, cards: ["lar:///engine.law.indexes", "lar:///engine.law.pins", "lar:///engine.law.unpins", `${API}/filters`] });
     c.table.register("carrier-act", makeCarrierActReactor(c.opts));
     c.table.register("wiki-render", makeWikiRenderReactor(c.opts));
-    seedDaemonLawTiddlers(c.engine);
-    for (const [title, fields] of LAW) c.wiki.addTiddler({ title, text: "x", type: "text/vnd.tiddlywiki", ...fields, "$origin-bag": CANON });
+    c.seatCanon(herm, CANON, "lar:///engine.law.indexes", "lar:///engine.law.pins", "lar:///engine.law.unpins", `${API}/filters`);
+    for (const [title, fields] of LAW) herm.wiki.addTiddler({ title, text: "x", type: "text/vnd.tiddlywiki", ...fields, "$origin-bag": CANON });
   });
   let seeded: string;
   beforeEach(() => { seeded = pins(); });

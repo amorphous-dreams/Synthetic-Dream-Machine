@@ -1,3 +1,5 @@
+import { VerbRefusal } from "./verb-refusal.js";
+
 /**
  * vessel-journal — epoch-scoped journal contracts and in-memory implementation.
  *
@@ -156,4 +158,22 @@ export function memoryJournal(epoch: string, writer: string, ringSize?: number):
       return waitForJournalEntry(waiters, since, match, cursorOrOptions);
     },
   };
+}
+
+/** The kinds a reader may ask for by name; a receipt stays the vessel's own reading. */
+const ASKED_KINDS: ReadonlySet<string> = new Set<JournalKind>(["bag-projected"]);
+
+/** The cursor `epoch:writer:seq` names, read from the right since an epoch may hold a colon; null where the words name none. */
+function cursorOf(raw: string): JournalCursor | null {
+  const [, epoch, writer, seq] = /^(.+):([^:]+):([1-9]\d*)$/.exec(raw.trim()) ?? [];
+  return epoch === undefined || writer === undefined || !Number.isSafeInteger(Number(seq)) ? null : { epoch, writer, seq: Number(seq) };
+}
+
+/** WHAT A JOURNAL READ ASKS (`lar:///engine.status.follows`): its kind, its cursor and its wait. A word that names no kind or no cursor refuses, never reads as absent. */
+export function journalAsk(args: Readonly<Record<string, unknown>>): { readonly kind?: JournalKind; readonly cursor?: JournalCursor; readonly wait: boolean } {
+  const { kind, since, wait } = args;
+  if (kind !== undefined && !ASKED_KINDS.has(String(kind))) throw new VerbRefusal("unknown-kind", `no journal entry carries the kind "${String(kind)}"; ask for ${[...ASKED_KINDS].join(" or ")}`);
+  const cursor = since === undefined ? undefined : cursorOf(String(since));
+  if (cursor === null) throw new VerbRefusal("invalid-since", `"${String(since)}" names no cursor; one reads epoch:writer:seq, its seq a whole number from 1`);
+  return { ...(kind !== undefined ? { kind: kind as JournalKind } : {}), ...(cursor !== undefined ? { cursor } : {}), wait: wait === true || wait === "true" };
 }

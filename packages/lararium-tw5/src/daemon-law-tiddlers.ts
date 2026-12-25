@@ -1,5 +1,6 @@
 /**
- * daemon-law-tiddlers — the law index's filters, and its pin set born from source into the daemon wiki's shadow layer.
+ * daemon-law-tiddlers — the law index's filters and the names of its pin set, which ships as a shadow in the house skin
+ * (`tiddlers-lararium/config-law-pins.tid`), so the herm holds it as every wiki does.
  *
  * THE LAW INDEX DERIVES FROM CANON. {@link LAW_FILTER} names the law: every root meme under a bag's `api/` tree (the trees
  * that state law and travel as specifications, lar:///ha.ka.ba/lares/README #/infrastructure-map), sorted by title. It stands
@@ -19,15 +20,11 @@
  *
  * WHY A CONFIG TIDDLER AND NOT A `pin` FIELD. A field on a law meme patches house canon: the canon layer takes no put
  * (promotion-only), and a copy-up into the working layer would shadow the law's text with a copy the index then withholds.
- * The pin set stands apart from every law meme, holds the pins in order, and a pin lands where every face write lands, in
- * the worn face's working layer of its daemon wiki, over the shadow seeded here. The seed re-lays each boot and never
- * touches the override a hand wrote (`seedShadows`).
+ * The pin set stands apart from every law meme, holds the pins in order, and a pin lands in the herm's shared
+ * working layer over that shadow: the law rests in the herm, and one order serves every face.
  *
  * Meme: lar:///ha.ka.ba/lararium/tw5/daemon-law-tiddlers
  */
-
-import { seedShadows } from "./daemon-ui-tiddlers.js";
-import type { TW5Engine } from "./tw5-vm.js";
 
 /** The pin set: a filter whose titles head the law index, in its own order. */
 export const LAW_PINS_TITLE = "$:/config/lares/law/pins";
@@ -37,8 +34,6 @@ export const LAW_BOOT_SEED = "lar:///ha.ka.ba/lares/api/noosphere-boot";
 /** The Mu family's root; its members rest beneath it. */
 export const LAW_MU_ROOT = "lar:///ha.ka.ba/lares/api/mu";
 
-/** The seeded pin set: the boot seed, the Mu root, then every Mu member root, derived by address and sorted by title. */
-export const LAW_PINS_DEFAULT = `[[${LAW_BOOT_SEED}]] [[${LAW_MU_ROOT}]] [prefix[${LAW_MU_ROOT}/]!regexp[#]sort[title]]`;
 /** The layers a law entry's record may rest in: the oracle floor and the system canon bags (`SYSTEM_CANON_SLUGS`). */
 export const LAW_CANON_BAG_PATTERN = "^lar:///ha\\.ka\\.ba/bags/(floor|lares|lararium)$";
 
@@ -50,13 +45,3 @@ export const LAW_PINS_FILTER = "[lares.law.pins[]]";
 export const LAW_INDEX_FILTER = "[lares.law[]]";
 /** Whether one title stands as canon law: the title kept where the index holds it. */
 export const lawStandsFilter = (uri: string): string => `[lares.law[]match[${uri}]]`;
-
-/** The born-from-source pin set: a shadow a hand's save overrides. */
-export const DAEMON_LAW_TIDDLERS: readonly Readonly<Record<string, string>>[] = [
-  { title: LAW_PINS_TITLE, text: LAW_PINS_DEFAULT, description: "The law index's pin set: a filter whose titles head `lares law index` and the wake, in order; only canon law prints. `lares law pin <uri>` and `lares law unpin <uri>` edit it." },
-];
-
-/** Lay the pin set into the live wiki's shadow layer. Idempotent (each call re-lays the shadow plugin). */
-export function seedDaemonLawTiddlers(tw5: TW5Engine): void {
-  seedShadows(tw5, "law", DAEMON_LAW_TIDDLERS);
-}

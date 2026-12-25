@@ -50,3 +50,11 @@ test("work no seam wrapped takes the name of the call that came next, and of who
   expect(lines[0]).toMatch(/^unnamed work held this thread 9\.0s, before read < sweepsUnseen /);
   expect(lines[1]).toMatch(/^this thread worked 9s\. Jobs: 9\.0s in 1 by before read < sweepsUnseen /);
 });
+
+test("a named walk still offers the engine's index lookups, so a filter never walks every page for a tag", () => {
+  seated(1e9);
+  const byTag = (tag: string): string[] => [`tagged ${tag}`];
+  const wiki = { dispatchEvent: () => {}, filterTiddlers: () => [], each: Object.assign(() => {}, { byTag }) };
+  nameWikiWork(wiki);
+  expect(wiki.each.byTag("x")).toEqual(["tagged x"]);
+});

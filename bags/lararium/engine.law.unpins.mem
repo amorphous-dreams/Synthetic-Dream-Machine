@@ -16,9 +16,9 @@ uri-path  = "engine.law.unpins"
 
 ! engine.law.unpins ~ a law meme taken out of the pin set
 
-The card carries its own act (#/act), wikitext the wiki runs under the caller's face: the title's `[[uri]]` run leaves the pin set (`$:/config/lares/law/pins`), and a title a broader run still names (a Mu member) takes a `-[[uri]]` run instead. The set lands in this face's working layer of its daemon wiki and keeps its layout; house canon takes no byte.
+The card carries its own act (#/act), wikitext the wiki runs under the caller's face: the title's `[[uri]]` run leaves the pin set (`$:/config/lares/law/pins`), and a title a broader run still names (a Mu member) takes a `-[[uri]]` run instead. The set lands in the herm's shared working layer, so one order serves every face, and keeps its layout; house canon takes no byte.
 
-A title not pinned moves nothing. The page (#/page) says how the title stands after the act, and the answer names each record the act wrote.
+A title not pinned moves nothing. The drawn answer (#/draws) says how the title stands after the act, and the answer names each record the act wrote.
 
 <<~/ahu>>
 
@@ -39,6 +39,7 @@ A title not pinned moves nothing. The page (#/page) says how the title stands af
 
 ```memetic-wikitext
 <<has entity=`arg` name=`uri` params=`takes/lar-address needs/required seat/1 ~ the law meme by its lar: address, one title with no whitespace, brackets, braces or bar`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/herm rides/home ~ the herm, where the law rests and every face reads it; no caller speaks it`>>
 ```
 
 <<~/ahu>>
@@ -50,7 +51,7 @@ A title not pinned moves nothing. The page (#/page) says how the title stands af
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`write` params=`who/seat-or-hand ~ the pin set lands in the face's own working layer through the tiddler door, against the base it read; house canon takes no byte; reversible and trusted, so the seat runs it on the operator's loop`>>
+<<has entity=`gate` name=`write` params=`who/seat-or-hand ~ the pin set lands in the herm's shared working layer through the tiddler door, against the base it read; house canon takes no byte; reversible and trusted, so the seat runs it on the operator's loop`>>
 ```
 
 <<~/ahu>>
@@ -90,9 +91,9 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/page`>>
+<<~ ahu slot=`#/draws`>>
 
-!! page ~ how the title stands now
+!! draws ~ how the title stands now
 
 ```text/vnd.tiddlywiki template
 <$text text={{{ [lares.law.pins[]match<uri>addprefix[still pinned: ]] :else[<uri>addprefix[stands unpinned: ]] }}}/>
@@ -109,7 +110,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! lares law unpin
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`acts/lar:///engine.law.unpins#/act reads/lar:///engine.law.unpins#/page spells/[[lares law unpin]] ~ the terminal; the law meme rides as <uri>`>>
+<<has entity=`skin` name=`cli` params=`acts/lar:///engine.law.unpins#/act reads/lar:///engine.law.unpins#/draws spells/[[lares law unpin]] ~ the terminal; the law meme rides as <uri>`>>
 ```
 
 <<~/ahu>>
@@ -119,7 +120,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.law.unpins
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`acts/lar:///engine.law.unpins#/act reads/lar:///engine.law.unpins#/page spells/[[act lar:///engine.law.unpins]] ~ the seat`>>
+<<has entity=`skin` name=`mcp` params=`acts/lar:///engine.law.unpins#/act reads/lar:///engine.law.unpins#/draws spells/[[act lar:///engine.law.unpins]] ~ the seat`>>
 ```
 
 <<~/ahu>>
@@ -135,6 +136,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;C7caCJ83oi5vctIEQ9uEBBXhT9fJsBoIAcpqKpc-RXQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HDnhJw-6iLyewgk9fD9hovowdmTsBI-DZDcXlKVK-Ys`>>
 
 <<^ code=`&#x0004;` to=`?`>>

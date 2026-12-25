@@ -16,7 +16,7 @@ const SHRINE = "lar:///ha.ka.ba/shrine/spirit/agathodaemon-sprite-awakens";
 const STREAM = `${SHRINE}/breath.burns.its-own-residue`;
 const ADDRESS = `lar://forge/ha.ka.ba/shrine/spirit/agathodaemon-sprite-awakens/breath.burns.its-own-residue`;
 
-function islands(home: Record<string, string> | null) {
+function islands(home: Record<string, string> | null, lands = true) {
   const store = new Map<string, Record<string, string>>();
   const key = (recipe: unknown, title: unknown) => `${String(recipe)}|${String(title)}`;
   store.set(key("forge", STREAM), { title: STREAM, text: "orders\n", breath: "hum", "msg-to": ADDRESS, "msg-from": "hand" });
@@ -37,6 +37,8 @@ function islands(home: Record<string, string> | null) {
     door, face: () => null, hand: () => true, now: () => new Date("2026-12-16T00:00:00Z"), summoned: () => null,
     launch: (async () => { throw new Error("no launch"); }) as unknown as SummonCtx["launch"],
     soft: async (verb, a) => {
+      // The return card's answer, stubbed (its proof stands in `@lararium/tw5` `tests/spirit-return-card.test.ts`).
+      if (verb === "call") return { ok: true, output: lands ? { wrote: [STREAM], human: `returned: ${ADDRESS}` } : { wrote: [], human: "" } } as never;
       const k = key(a["recipe"], a["title"]);
       if (verb === "tiddler-delete") {
         const r = store.get(k);
@@ -67,18 +69,13 @@ describe("the crossing's twin burns at the far hum", () => {
     expect(twinOnly({ title: STREAM, "msg-to": ADDRESS, breath: "om" }, ADDRESS)).toBe(false);
     expect(twinOnly({ title: STREAM, "msg-to": "lar://elsewhere/x" }, ADDRESS)).toBe(false);
   });
-  it("the hum burns the home twin and keeps the far stream's words", async () => {
+  it("a landed hum burns the home twin and answers what the card drew; a card that landed nothing burns none", async () => {
     const w = islands({ "msg-to": ADDRESS });
-    await hum(w.ctx);
-    expect(w.home()).toBeUndefined();
-    expect(w.deletes).toEqual([`default|${STREAM}`]);
-    // The hum lands as the far stream's last entry (ah.lands.as-its-own-entry): the head keeps its brief, the entry holds the words.
-    expect(w.far()!["text"]).toBe("orders\n");
-    const entries = [...w.store.entries()].filter(([k]) => k.startsWith(`forge|${STREAM}/ah/`));
-    expect(entries).toHaveLength(1);
-    expect(entries[0]![1]).toMatchObject({ text: "landed", breath: "hum", bearing: "breath.burns.its-own-residue" });
-    expect(entries[0]![1]).not.toHaveProperty("writer");
-    expect(w.far()!["returned"]).toBe("2026-12-16T00:00:00.000Z");
+    expect(await hum(w.ctx)).toEqual({ edge: ADDRESS, said: `returned: ${ADDRESS}` });
+    expect([w.home(), w.deletes]).toEqual([undefined, [`default|${STREAM}`]]);
+    const v = islands({ "msg-to": ADDRESS }, false);
+    await expect(hum(v.ctx)).rejects.toThrow(/spirit-stream-unopened/);
+    expect(v.deletes).toEqual([]);
   });
   it("a home record holding its own words or fields stays", async () => {
     const w = islands({ "msg-to": ADDRESS, text: "a hand wrote here" });

@@ -1,10 +1,10 @@
 /**
- * spirit-shrine/om-card — OM: the card text a wake reads, the carry read as testimony, the attention titles.
+ * spirit-shrine/om-card — OM: the carry read as testimony, and the titles an intent names.
  *
  * A module of the spirit door's pure core (`../spirit-shrine.ts` re-exports every name). Platform-blind and pure.
  */
 
-import { ATTENTION_TITLES, COMPACTION_DISPLAY, COMPACTION_WORD, DEEP_CARRY, MEMORY_PREFIX, OM_CAP_CHARS, carryInstanceOf } from "./words.js";
+import { ATTENTION_TITLES, COMPACTION_DISPLAY, COMPACTION_WORD, DEEP_CARRY, MEMORY_PREFIX, carryInstanceOf } from "./words.js";
 import { digestOf, isCarry, residueOf, shq } from "./digests.js";
 import { carryParent } from "./carry-residue.js";
 import type { SpiritRecord } from "./record.js";
@@ -33,7 +33,7 @@ export function testimonyLines(rec: Pick<SpiritRecord, "base">, carry: SpiritCar
   // Another stream's carry never stands in for this one's: it rides named, with where it came from, for a mind that wants it.
   if (carry === null && elsewhere !== null) return [`Latest ${COMPACTION_DISPLAY}: none stands on this bearing. The pet's newest came from ${elsewhere.fields["bearing"] || "a stream it never named"}: lares get title=${elsewhere.title}`];
   if (carry === null) return [`Latest ${COMPACTION_DISPLAY}: none stands yet; this wake reads the card alone.`];
-  const out = [`Latest ${COMPACTION_DISPLAY} (testimony, never mandate): ${carry.title} (hash ${carry.title.slice(-12)}, depth ${carry.fields["depth"] ?? "?"}, instance ${carryInstanceOf(carry.fields) || "?"}); read it: lares get title=${shq(carry.title)}`];
+  const out = [`Latest ${COMPACTION_DISPLAY} (testimony, never orders): ${carry.title} (hash ${carry.title.slice(-12)}, depth ${carry.fields["depth"] ?? "?"}, instance ${carryInstanceOf(carry.fields) || "?"}); read it: lares get title=${shq(carry.title)}`];
   const read = carry.fields["record-base"];
   if (read && digestOf(read) !== digestOf(rec.base)) out.push(`⚠ the record moved since this ${COMPACTION_DISPLAY} read it (${digestOf(read).slice(7, 19)} -> ${digestOf(rec.base).slice(7, 19)}): the card outranks the carry.`);
   const depth = Number(carry.fields["depth"] ?? 0);
@@ -41,31 +41,6 @@ export function testimonyLines(rec: Pick<SpiritRecord, "base">, carry: SpiritCar
   if (siblings > 1) out.push(`⚠ ${siblings} carries name the parent ${carry.fields["parent"]}: a fork; two instances carried from one wake.`);
   return out;
 }
-/** Fit the wake's sections under the cap: the fixed lines whole, then #/kulana, then the intent's grounds, each cut where it runs over. */
-export function omText(rec: Pick<SpiritRecord, "pet" | "uri" | "has">, parts: { open: string | null; testimony?: readonly string[]; attention?: string | null; lead?: string | null; home?: string | null }, cap = OM_CAP_CHARS): string {
-  const head = `Lares spirit om · ${rec.pet} (${rec.uri}): the card a waking instance reads first, before any summary.`;
-  const homeArg = parts.home ? ` home=${parts.home}` : "";
-  const doors = `Read a slot whole: lares get title=${rec.uri} slot='#/<name>' aperture=arc · true one: lares spirit ah ${rec.pet}${homeArg} slot='#/<name>' file=<path> (or add=<line>) · fold: lares spirit hum ${rec.pet}${homeArg}`;
-  const fixed = [parts.lead ?? null, head, rec.has, ...(parts.testimony ?? [])].flatMap((l) => (l === null ? [] : [l])).join("\n");
-  let room = cap - fixed.length - doors.length - 4;
-  const fit = (text: string | null | undefined, what: string): string | null => {
-    if (!text) return null;
-    if (room <= 0) return null;
-    const cut = `\n… ${what} cut at the ${cap}-char wake cap`;
-    const kept = text.length <= room ? text : `${text.slice(0, Math.max(0, room - cut.length))}${cut}`;
-    room -= kept.length + 1;
-    return kept;
-  };
-  const open = fit(parts.open, "#/kulana");
-  const attention = fit(parts.attention, "the attention unfold");
-  return [fixed, "", open, attention, doors].flatMap((l) => (l === null ? [] : [l])).join("\n").slice(0, cap);
-}
 /** The titles a record's #/intent body names (the grounds to read first), at most `ATTENTION_TITLES`, each once. */
 export const attentionTitles = (body: string): string[] =>
   [...new Set([...body.matchAll(/lar:\/\/\/[^\s`'")\]<>·,]+/g)].map((m) => m[0].replace(/[.;:]+$/, "")))].slice(0, ATTENTION_TITLES);
-/** The attention unfold: each title beside the description a filter read answered. */
-export function attentionLines(titles: readonly string[], listed: Record<string, unknown>): string {
-  const tiddlers = Array.isArray(listed["entries"]) ? (listed["entries"] as Array<{ title?: string; fields?: Record<string, string> }>) : [];
-  const described = new Map(tiddlers.map((r) => [String(r.title ?? r.fields?.["title"] ?? ""), String(r.fields?.["description"] ?? "")]));
-  return [`The titles #/intent names:`, ...titles.map((t) => `${t}${described.get(t) ? ` — ${described.get(t)!.slice(0, 160)}` : described.has(t) ? "" : " (unread here)"}`)].join("\n");
-}
