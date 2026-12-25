@@ -17,6 +17,7 @@ async function run(files, { env = {}, execArgv = [], heard = () => {} } = {}) {
   const root = mkdtempSync(join(tmpdir(), "deaf-guard-"));
   try {
     for (const [name, text] of Object.entries(files)) writeFileSync(join(root, name), text);
+    // The one-millisecond limits: the plugin's 0 takes their place, or every case that waits reads red.
     // The slow import: the transform answers once the worker's emptied loop has written its word.
     writeFileSync(join(root, "vitest.config.mjs"), `
       import { existsSync, watch } from "node:fs";
@@ -29,7 +30,7 @@ async function run(files, { env = {}, execArgv = [], heard = () => {} } = {}) {
       export default {
         root: ${JSON.stringify(root)}, cacheDir: ${JSON.stringify(join(root, ".cache"))}, server: { fs: { strict: false } },
         plugins: [stillRunning(), { name: "slow-import", async transform(_code, id) { if (id.includes("held-back")) await emptied(); return null; } }],
-        test: { include: ["*.test.mjs"], testTimeout: 0, hookTimeout: 0, maxWorkers: 2, execArgv: ${JSON.stringify(execArgv)} },
+        test: { include: ["*.test.mjs"], testTimeout: 1, hookTimeout: 1, maxWorkers: 2, execArgv: ${JSON.stringify(execArgv)} },
       };`);
     const results = join(root, "results.jsonl");
     const child = spawn("pnpm", ["exec", "vitest", "run", "--config", join(root, "vitest.config.mjs"), "--reporter=verbose"], { cwd: HOST, env: { ...process.env, NO_COLOR: "1", LAR_TEST_RESULTS: results, ...env }, stdio: ["ignore", "pipe", "pipe"] });

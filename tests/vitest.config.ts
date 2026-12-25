@@ -43,9 +43,6 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, "**/zz-*", "**/__probe-*"],
     reporters: ["default", "json"],
     outputFile: { json: join(RUN_DIR, "e2e-report.json") },
-    // A staged vessel boots a real daemon (~30s incl. genesis); e2e pacing.
-    testTimeout: 180_000,
-    hookTimeout: 180_000,
     // One instance per run — no parallel daemons fighting over ports.
     fileParallelism: false,
     // EVERY STAGED VESSEL DECLARES ITS ORIGINS. A scratch LAR_ROOT reads its own (absent) config.json and
