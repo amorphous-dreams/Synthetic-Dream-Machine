@@ -63,6 +63,7 @@
  * The throw stands and the reading stays open.
  */
 
+import { placeParams } from "./modules/call.js";
 import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { canonicalJsonBytes, hex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { DoorBand } from "@lararium/mesh/door-band";
@@ -213,8 +214,7 @@ async function readRecord(get: VerbReactor, container: Record<string, unknown>, 
     const out = await get({ ...container, title, slot }, ctx);
     const held = out["tiddler"] as { fields: Record<string, string>; bag?: string | null; hash?: string } | null;
     if (!held) return null;
-    const bag = held.bag ?? (typeof container["bag"] === "string" ? container["bag"] : String(container["recipe"] ?? ""));
-    return { text: String(held.fields["text"] ?? ""), receipt: { carrier: String(out["title"] ?? `${title}${slot}`), bag, base: String(held.hash ?? "") } };
+    return { text: String(held.fields["text"] ?? ""), receipt: { carrier: String(out["title"] ?? `${title}${slot}`), ...(held.bag ? { bag: held.bag } : {}), base: String(held.hash ?? "") } };
   }, null);
   const rungs: RecordRung[] = [];
   const carried = await slotRead(ORACLE_AFFORDANCE, RECORD_SLOT);
@@ -224,7 +224,7 @@ async function readRecord(get: VerbReactor, container: Record<string, unknown>, 
     rungs.push({ text: called ? law?.text ?? "" : carried.text, receipt: carried.receipt });
   }
   const floor = await packed();
-  if (floor) rungs.push({ text: floor.record.join("\n"), receipt: { carrier: `${floor.carrier ?? ORACLE_CARRIER}${RECORD_SLOT}`, bag: "pack", base: floor.hash ?? "" } });
+  if (floor) rungs.push({ text: floor.record.join("\n"), receipt: { carrier: `${floor.carrier ?? ORACLE_CARRIER}${RECORD_SLOT}`, base: floor.hash ?? "" } });
   const read = recordOfRungs(rungs);
   if (read) return read;
   throw new VerbRefusal("oracle-record-unread", `oracle-record-unread: neither ${containerWords(container)} nor the baked affordance pack answers loop entries for ${ORACLE_AFFORDANCE}${RECORD_SLOT}${called ? ` (its carrier calls ${called.uri}${called.slot ?? RECORD_SLOT})` : ""}, so no act record lands; read it with \`lares get ${titleIn(container, ORACLE_AFFORDANCE)} slot='${RECORD_SLOT}' aperture=arc\`, then seat a carrier whose #/record names act slots (or ingest the canon), or re-bake the pack (\`pnpm --filter @lararium/tw5 build\`)`);
@@ -416,7 +416,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
 
     const band: DoorBand = "answered";
     // EVERY ANSWER NAMES THE CARRIER THAT ANSWERED (fork 4): the has line carries `carrier/<title> bag/<bag> base/<hash>`.
-    const carrierParams = shaped ? [param("carrier", shaped.carrier), param("bag", shaped.bag), param("base", shaped.base)] : [];
+    const carrierParams = shaped ? [param("carrier", shaped.carrier), ...placeParams(shaped), param("base", shaped.base)] : [];
     return {
       has: hasLine(title, [param("decision", String(receipt["decision"] ?? "")), param("replayed", replayed), ...carrierParams]),
       band, intent, replayed,

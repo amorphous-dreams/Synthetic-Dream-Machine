@@ -78,10 +78,10 @@ export function recordSlots(lines: readonly HasLine[]): RecordSlot[] {
   }));
 }
 
-/** The record that answered a carrier slot: its title, the bag that held it (`pack` for the baked floor), and its base. */
+/** The record that answered a carrier slot: its title, the address of the bag that held it (none for the baked floor), and its base. */
 export interface CarrierReceipt {
   readonly carrier: string;
-  readonly bag: string;
+  readonly bag?: string;
   readonly base: string;
 }
 
