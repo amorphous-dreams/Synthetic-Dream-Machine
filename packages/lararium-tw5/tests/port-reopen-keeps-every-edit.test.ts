@@ -5,7 +5,7 @@
 import { expect, test } from "vitest";
 import { readPortVesselMsg } from "@lararium/mesh/record-port";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
-import { refusedDeleteAlertTitle, standRefusedWords } from "../src/refused-words.js";
+import { standRefusedWords } from "../src/refused-words.js";
 import { reopeningEar } from "../../lararium-web/src/page/port-reopen.js";
 import type { RecordPortOptions } from "../src/record-port-handler.js";
 import { ofType, pump, realPort } from "./record-port-real-rig.js";
@@ -41,22 +41,22 @@ async function page(titles: Record<string, string>, options: RecordPortOptions =
     close: async () => { words.stop(); adaptor.close(); await idle(); await island.close(); } };
 }
 
-test.skipIf(!!wikiSkip)("reopen-keeps-every-edit: a save, a delete and a new tiddler lost with the port each meet what a peer did meanwhile, and no side falls in silence", async () => {
+test.skipIf(!!wikiSkip)("reopen-keeps-every-edit: a save, a delete and a new tiddler lost with the port each go again once the road stands, over whatever another tab wrote meanwhile", async () => {
   const p = await page({ Edited: "base", Deleted: "base", Gone: "base", Quiet: "base" });
   p.shut(true);
   for (const title of ["Edited", "Gone", "Quiet"]) p.wiki.addTiddler(new p.Tiddler({ title, text: "mine" }));
   p.wiki.deleteTiddler("Deleted");
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(p.adaptor.quiescent(), "words the island never took keep the page").toBe(false);
-  // A peer moves three of them on the island while the page's road stands shut.
+  // Another tab moves three of them on the island while the page's road stands shut.
   await p.island.defaultStore.put(rec("Edited", "a peer's"), foreign);
   await p.island.defaultStore.put(rec("Deleted", "a peer's"), foreign);
   await p.island.defaultStore.remove("Gone", foreign);
   p.shut(false);
   await p.idle();
-  expect([await p.held("Edited"), p.wiki.getTiddlerText("Edited"), p.wiki.getTiddlerText("Draft of 'Edited'")]).toEqual(["a peer's", "a peer's", "mine"]);
-  expect([await p.held("Deleted"), p.wiki.getTiddlerText("Deleted")]).toEqual(["a peer's", "a peer's"]);
-  expect(p.wiki.getTiddler(refusedDeleteAlertTitle("Deleted"))?.fields["reason"]).toBe("stale-basis");
+  expect([await p.held("Edited"), p.wiki.getTiddlerText("Edited"), p.wiki.getTiddlerText("Draft of 'Edited'", null)]).toEqual(["mine", "mine", null]);
+  expect([await p.held("Deleted"), p.wiki.getTiddlerText("Deleted")]).toEqual([undefined, undefined]);
+  expect(p.wiki.filterTiddlers("[tag[$:/tags/Alert]]")).toEqual([]);
   expect([await p.held("Gone"), p.wiki.getTiddlerText("Gone")]).toEqual(["mine", "mine"]);
   expect([await p.held("Quiet"), p.wiki.getTiddlerText("Quiet")]).toEqual(["mine", "mine"]);
   expect(p.adaptor.quiescent()).toBe(true);
@@ -70,7 +70,7 @@ test.skipIf(!!wikiSkip)("reopen-meets-no-unreadable-write: a title no port reads
   await p.idle();
   expect(p.writes.filter((record) => record.title.length > 1024)).toEqual([]);
   expect(await p.held("Page")).toBe("mine");
-  expect(p.wiki.filterTiddlers("[has[draft.of]get[text]]")).toEqual(["words"]);
+  expect(p.adaptor.unkeptDrafts().map((title) => p.wiki.getTiddlerText(title))).toEqual(["words"]);
   expect(p.adaptor.quiescent()).toBe(true);
   await p.close();
 });

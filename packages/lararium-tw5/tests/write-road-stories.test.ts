@@ -74,6 +74,20 @@ describe.skipIf(!!wikiSkip)(`two people, two devices${skipNote}`, () => {
       .toEqual({ tags: ["a", "b", "c", "d"], shown: ["a", "b", "c", "d"], drafts: {}, alerts: [] });
     await d.close();
   });
+
+  test("story 7, the other order: the other device's tag reached this island while the page's write still waited", async () => {
+    const d = await twoHouses({ working: [standing] });
+    d.a.road.shut = true;
+    d.a.type(X, { tags: "a b c" }); d.b.type(X, { tags: "a b d" });
+    await d.sync();
+    expect(d.one.held(X, "tags")).toBe("a b d");
+    d.a.road.shut = false; await d.idle();
+    await d.sync();
+    // The page and its island share one now, so the later whole write stands over what the island had merged.
+    expect(both(d, (h, p) => ({ tags: sorted(h.held(X, "tags")), shown: sorted(p.field(X, "tags")), drafts: p.drafts(), alerts: p.alerts() })))
+      .toEqual({ tags: ["a", "b", "c"], shown: ["a", "b", "c"], drafts: {}, alerts: [] });
+    await d.close();
+  });
 });
 
 describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
@@ -90,6 +104,30 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.close();
   });
 
+  test("story 8: a tag renamed across forty tiddlers, the port dropping mid-way onto a restarted island: the new name once, the old never, every body whole", async () => {
+    const titles = Array.from({ length: 40 }, (_, i) => `Note ${i}`);
+    const h = await house({ working: [{ title: "Old", text: "the tag's own page" }, ...titles.map((title) => ({ title, tags: "Old keep", caption: "c", text: `body of ${title}` }))] });
+    const p = await h.page("p", { width: "skinny" });
+    p.road.shutAfter = 8;
+    p.wiki.renameTiddler("Old", "New");
+    await h.idle();
+    await h.restart(async () => { p.road.shut = false; p.road.shutAfter = Infinity; });
+    await h.idle();
+    expect({ tags: titles.filter((title) => sorted(h.held(title, "tags")).join() !== "New,keep"), bodies: titles.filter((title) => h.held(title, "text") !== `body of ${title}`),
+      old: h.held("Old", "text"), now: h.held("New", "text"), unsent: p.unsent(), drafts: Object.keys(p.drafts()), alerts: p.alerts() })
+      .toEqual({ tags: [], bodies: [], old: undefined, now: "the tag's own page", unsent: [], drafts: [], alerts: [] });
+    await h.close();
+  }, 30_000);
+
+  test("story 9: forty tiddlers imported in one tick all land", async () => {
+    const h = await house(), p = await h.page("p"), titles = Array.from({ length: 40 }, (_, i) => `Import ${i}`);
+    for (const title of titles) p.type(title, { text: title, tags: "import" });
+    await h.idle();
+    expect(titles.filter((title) => h.held(title, "text") !== title || p.text(title) !== title)).toEqual([]);
+    expect([p.unsent(), p.alerts()]).toEqual([[], []]);
+    await h.close();
+  });
+
   test.each(["alone", "while a peer rewrites that body"])("story 10: the caption of a tiddler whose body never loaded changes, %s, and the body stands whole", async (how) => {
     const h = await house({ working: [{ ...standing, text: "a long body" }] }), p = await h.page("p", { width: "skinny" });
     expect(p.field(X, "_is_skinny"), "the body never came").not.toBe("");
@@ -98,6 +136,51 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     p.type(X, { caption: "mine" });
     await turns(20); p.hear(); await h.idle();
     expect({ text: h.held(X, "text"), caption: h.held(X, "caption"), drafts: p.drafts(), alerts: p.alerts() }).toEqual({ text: crossed ? "a peer's body" : "a long body", caption: "mine", drafts: {}, alerts: [] });
+    await h.close();
+  });
+
+  test.each(["a grant", "a size"])("story 13: %s refuses a save, and what the person typed stays on screen, marked unsent", async (why) => {
+    const h = await house({ working: [standing] }), p = await h.page("p");
+    const typed = why === "a size" ? "x".repeat(9_000_000) : "typed";
+    if (why === "a grant") h.grant.edits = false;
+    p.type(X, { text: typed, tags: "a b typed" });
+    await h.idle();
+    expect({ stays: p.text(X) === typed, tags: p.field(X, "tags"), unsent: p.unsent().includes(X), alerts: p.alerts().length, held: h.held(X, "text") }).toEqual({ stays: true, tags: "a b typed", unsent: true, alerts: 1, held: "base" });
+    await h.close();
+  });
+
+  test("story 7: a save goes again over an island another tab wrote meanwhile; the later whole write stands, tags and all", async () => {
+    const h = await house({ working: [standing] }), a = await h.page("a"), b = await h.page("b");
+    a.road.shut = true; a.type(X, { tags: "a b c" }); b.type(X, { tags: "a b d" });
+    await h.idle();
+    expect(a.unsent()).toEqual([X]);
+    a.road.shut = false; await h.idle();
+    for (const p of [a, b]) expect([p.field(X, "tags"), p.drafts(), p.alerts(), p.unsent()]).toEqual(["a b c", {}, [], []]);
+    expect(h.held(X, "tags")).toBe("a b c");
+    await h.close();
+  });
+
+  test("an older copy never lands after a newer one: a save whose answer got lost, a second tab's save, then more typing behind the first", async () => {
+    const h = await house({ working: [standing] }), a = await h.page("a"), b = await h.page("b");
+    a.road.lose = true; a.type(X, { text: "one" }); await h.idle();
+    b.type(X, { text: "the second tab's" }); await h.idle();
+    a.road.lose = false; a.reopen(); await h.idle();
+    // The island took "one" already, so the write that goes again moves nothing, and the page shows what the island holds.
+    for (const p of [a, b]) expect([p.text(X), p.unsent(), p.alerts()]).toEqual(["the second tab's", [], []]);
+    expect(h.held(X, "text")).toBe("the second tab's");
+    a.road.lose = true; a.type(X, { text: "two" }); await h.idle(); a.type(X, { text: "three" });
+    a.road.lose = false; a.reopen(); await h.idle();
+    for (const p of [a, b]) expect([p.text(X), p.unsent()]).toEqual(["three", []]);
+    expect([h.held(X, "text"), a.writes.map((w: any) => w.fields.text)]).toEqual(["three", ["one", "one", "two", "two", "three"]]);
+    await h.close();
+  });
+
+  test("a body the island will not hand over holds the rename back, and nothing gets erased", async () => {
+    const h = await house({ working: [{ title: "Old", text: "a long body" }] }), p = await h.page("p", { width: "skinny" });
+    p.road.shut = true; p.wiki.renameTiddler("Old", "New"); await h.idle();
+    expect([h.held("Old", "text"), h.held("New", "text"), p.unsent()]).toEqual(["a long body", undefined, ["New", "Old"]]);
+    p.road.shut = false; p.reopen(); await h.idle();
+    expect([h.held("Old", "text"), h.held("New", "text"), p.unsent()]).toEqual([undefined, "a long body", []]);
     await h.close();
   });
 
@@ -168,6 +251,24 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.idle();
     expect([h.held(X, "text"), p.text(X), h.held("Renamed", "text"), p.text("Renamed"), h.held("Points", "tags"), h.held("Points", "list")], "rename").toEqual([undefined, undefined, "base", "base", "Renamed", "Renamed"]);
     expect([p.unsent(), p.drafts(), p.alerts()]).toEqual([[], {}, []]);
+    await h.close();
+  });
+
+  test.each(["renamed", "cloned"])("a tiddler whose body never loaded gets %s, and the body goes along whole", async (how) => {
+    const h = await house({ working: [{ title: "Old", text: "a long body", caption: "c" }, { title: "Points", text: "see", tags: "Old" }] }), p = await h.page("p", { width: "skinny" });
+    if (how === "renamed") p.wiki.renameTiddler("Old", "New"); else p.wiki.addTiddler(new p.Tiddler(p.wiki.getTiddler("Old"), { title: "New" }));
+    await h.idle();
+    expect({ now: h.held("New", "text"), caption: h.held("New", "caption"), shown: p.text("New"), old: h.held("Old", "text"), tags: h.held("Points", "tags") })
+      .toEqual({ now: "a long body", caption: "c", shown: "a long body", old: how === "renamed" ? undefined : "a long body", tags: how === "renamed" ? "New" : "Old" });
+    expect([p.unsent(), p.drafts(), p.alerts()]).toEqual([[], {}, []]);
+    await h.close();
+  });
+
+  test("a draft of a tiddler whose body never loaded saves a tag, and the body stands whole", async () => {
+    const h = await house({ working: [{ ...standing, text: "a long body" }] }), p = await h.page("p", { width: "skinny" }), draft = p.open(X);
+    p.draftType(draft, { tags: ["a", "b", "c"] }); p.save(draft);
+    await h.idle();
+    expect([h.held(X, "text"), h.held(X, "tags"), p.drafts(), p.unsent(), p.alerts()]).toEqual(["a long body", "a b c", {}, [], []]);
     await h.close();
   });
 });

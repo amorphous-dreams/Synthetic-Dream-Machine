@@ -171,10 +171,6 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   const queued: Array<{ change: LarTiddlerChange; causedBy: string[]; by: string | undefined }> = [];
   let flushQueued = false;
   const lastSeq = new Map<string, number>();
-  /** The newest entry of each title and the port whose write moved it, beside the newest one some other hand moved: enough to answer
-   *  "what did another hand last move here" for every port. */
-  const lastMoved = new Map<string, { seq: number; by: string | undefined; other: number }>();
-  const foreignSeq = (title: string, portId: string): number => { const moved = lastMoved.get(title); return !moved ? 0 : moved.by === portId ? moved.other : moved.seq; };
   let writes: Promise<void> = Promise.resolve();
   let presenceSource: string | undefined;
   /** WHERE EACH OPEN DRAFT BEGAN, by the draft's title: its page, and the bag and heads that page rested at. The save merges from there. */
@@ -277,8 +273,6 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     const logged: PortEntry[] = records.map((record, index) => {
       const entrySeq = seq - records.length + index + 1;
       lastSeq.set(record.title, entrySeq);
-      const { by } = batch[index]!, last = lastMoved.get(record.title);
-      lastMoved.set(record.title, { seq: entrySeq, by, other: !last ? 0 : last.by === by ? last.other : last.seq });
       const { bag } = batch[index]!.change;
       return { ...record, seq: entrySeq, causedBy: batch[index]!.causedBy, ...(bag === undefined ? {} : { bag }) };
     });
@@ -382,32 +376,25 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
    * record rests outside the layer this leave lands in, or the engine alone holds the title, there stands nothing here to retract. A
    * title nobody holds leaves quietly. The read opens each copy beneath, so the one that surfaces reaches the ports whole.
    *
-   * A KĀPAE NEVER FALLS TO A STOCK DELETE (`reveal-over-kapae`): lowering one stands as its own act (`kapae`#/law), and the page that
-   * sent this read a copy, never the hide another hand raised over it meanwhile. ONE COPY FALLS TO ONE DELETE (`stale-basis`): `from`
-   * names the layer of the copy the page read, so a second delete of that copy never takes the next one down.
+   * A KĀPAE NEVER FALLS TO A STOCK DELETE (`reveal-over-kapae`): lowering one stands as its own act (`kapae`#/law).
    *
-   * NO DELETE TAKES WORDS ITS PAGE NEVER READ (`stale-basis`): `read` holds the port's own acknowledgement as the write arrived, so an
-   * entry of this title another hand moved past it still travelled to the page when the person deleted. And where two writable layers
-   * hold the title, a leave that names no `from` could take either copy, so it refuses (`reveal-layer-unnamed`).
+   * `from` ADDRESSES A LAYER: the leave takes the copy resting there and no other, so a delete that goes twice takes one copy.
    *
    * AN UNREAD LAYER BENEATH HOLDS UP NO REVEAL (`unknownBeneath`). That guard serves a delete that named no mode, where the house must
    * choose between hiding and revealing; a record here always names one, and `reveal` means whatever stands beneath surfaces, a copy
    * the island reads later too. The tiddler door answers a named reveal the same way.
    */
-  const requireRevealable = async ({ title, from }: PortMsg_Write["records"][number], bag: string, read: number, portId: string, ctx: IslandContext): Promise<void> => {
+  const requireRevealable = async ({ title, from }: PortMsg_Write["records"][number], bag: string, ctx: IslandContext): Promise<void> => {
     const top = await ctx.composite.resolveLayered(title);
     if (top?.record.meta?.deleted) throw new VerbRefusal("reveal-over-kapae", `a kapae in ${top.bagId} hides "${title}", and a reveal lowers none`);
-    if (top && from !== undefined && top.bagId !== from) throw new VerbRefusal("stale-basis", `the copy of "${title}" this page read in ${from} left; the one that stands now rests in ${top.bagId}`);
-    if (top && foreignSeq(title, portId) > read) throw new VerbRefusal("stale-basis", `another hand moved "${title}" and this page had not read it yet`);
     const engineAlone = !top && (ctx.tw5.$tw?.wiki as { tiddlerExists?(title: string): boolean } | undefined)?.tiddlerExists?.(title) === true && !wikiHoldsHand(ctx.tw5, title);
-    if (top ? top.bagId !== bag : engineAlone)
-      throw new VerbRefusal("reveal-top-unwritable", `the topmost record of "${title}" rests in ${top?.bagId ?? "no mounted layer"}, and this leave lands in ${bag}; a kapae hides it instead`);
-    const copies = await ctx.composite.resolveAll(title);
-    if (from === undefined && copies.filter((copy) => ctx.composite.hasWritableBag(copy.bagId)).length > 1)
-      throw new VerbRefusal("reveal-layer-unnamed", `${copies.map((copy) => copy.bagId).join(" and ")} each hold "${title}", and this leave names none of them in from`);
+    const working = ctx.composite.defaultWritableBagId();
+    const within = from === undefined ? !top || top.bagId === bag
+      : ctx.composite.hasWritableBag(from) && (ctx.deleteBagOf?.(title) === from || working !== null && ctx.composite.layerIndexOf(from) >= ctx.composite.layerIndexOf(working));
+    if (!within || engineAlone)
+      throw new VerbRefusal("reveal-top-unwritable", `the record of "${title}" rests in ${from ?? top?.bagId ?? "no mounted layer"}, beneath the layers this wiki writes; a kapae hides it instead`);
   };
-  /** `read` holds what the port had acknowledged as this write arrived: later acknowledgements say nothing of what the person saw. */
-  const write = async (msg: PortMsg_Write, ctx: IslandContext, port: OpenPort, read: number): Promise<void> => {
+  const write = async (msg: PortMsg_Write, ctx: IslandContext, port: OpenPort): Promise<void> => {
     const answer = (status: "applied" | "partial" | "refused", applied: string[], failed: string[], reason?: string) => {
       const wire = mkPortWritten({ portId: msg.portId, txId: msg.txId, status, applied, failed,
         ...(reason ? { reason } : {}), cursor: log.cursorOf(port.shape, log.headSeq) });
@@ -468,7 +455,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     const landsIn = new Map<PortMsg_Write["records"][number], string>(), origins = new Map<string, Pick<ChangeOrigin, "face" | "fence">>();
     try {
       for (const record of msg.records) {
-        const bag = record.bag ?? (!ctx.saveBagOf ? working : record.tombstone && ctx.deleteBagOf ? ctx.deleteBagOf(record.title)
+        const bag = record.bag ?? (record.mode === "reveal" ? record.from : undefined) ?? (!ctx.saveBagOf ? working : record.tombstone && ctx.deleteBagOf ? ctx.deleteBagOf(record.title)
           : ctx.saveBagOf(record.title, record.tombstone ? undefined : { ...record.fields, title: record.title }));
         if (bag === null && ctx.saveBagOf) { answer("refused", [], [], "unrouted-save"); return; }
         landsIn.set(record, bag === null || (bag === working && !record.bag) ? "(default)" : bag);
@@ -502,7 +489,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const puts = members.filter(record => !record.tombstone).map(record => ({ tiddler: { ...record.fields, title: record.title } }));
         const tombstones = members.filter(record => record.tombstone).map(record => record.title);
         await ctx.composite.precheckFamily(puts, tombstones, family === "(default)" ? undefined : { bag: family });
-        for (const record of members) if (record.mode === "reveal") await requireRevealable(record, family === "(default)" ? working! : family, read, msg.portId, ctx);
+        for (const record of members) if (record.mode === "reveal") await requireRevealable(record, family === "(default)" ? working! : family, ctx);
         if (!faceHolds(port)) { if (port.ledger.discard(msg.txId)) port.actorState.unanswered.delete(msg.txId); return; }
       }
       const failed: string[] = [];
@@ -884,8 +871,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         }
         port.queuedWrites++;
         flush(ctx);
-        const read = port.ackSeq;
-        writes = writes.then(() => write(msg, ctx, port, read)).finally(() => { port.queuedWrites--; });
+        writes = writes.then(() => write(msg, ctx, port)).finally(() => { port.queuedWrites--; });
       } else if ((msg as { type: string }).type === "port:ack") {
         const cursor = log.parseCursor((msg as unknown as { cursor: string }).cursor);
         if (cursor && cursor.bootNonce === nonce && cursor.shapeId === log.shapeId(port.shape) && cursor.seq >= port.ackSeq && cursor.seq <= port.postedSeq) {

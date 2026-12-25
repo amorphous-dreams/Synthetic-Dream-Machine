@@ -102,8 +102,8 @@ export interface PortMsg_Open {
  * `reveal` retracts the topmost record to absent and whatever lies beneath surfaces, as TiddlyWiki's own delete does; `kapae` raises
  * a shadow-tombstone that hides every lower copy. No island picks a mode for a sender that named none.
  *
- * A reveal names in `from` the layer of the copy its sender read. Where another layer now holds the topmost copy, that first copy
- * already left (another page's delete, or this one's own before an island restart), so the island refuses `stale-basis`.
+ * A reveal names in `from` the layer of the copy it takes, and no other layer loses one: where that copy already left (another page's
+ * delete, or this one's own before an island restart), the leave moves nothing.
  */
 export type PortLeaveMode = DeleteMode;
 export type PortWriteRecord = { title: string; fields: Record<string, string>; bag?: string; unseen?: string[] }

@@ -45,17 +45,17 @@ async function moved(o: { taken: boolean; then?: string; erase?: boolean }) {
 }
 
 describe.skipIf(!!wikiSkip)(`a glass re-opens over a moved seat${skipNote}`, () => {
-  it("RED an edit the old island took, its receipt lost, lands once and settles", async () => {
-    expect(await moved({ taken: true })).toEqual({ landings: ["mine"], writes: [], quiet: true, text: "mine" });
+  it("an edit the old island took, its receipt lost, goes again whole under its own txId and settles", async () => {
+    expect(await moved({ taken: true })).toEqual({ landings: ["mine", "mine"], writes: ["tx-1"], quiet: true, text: "mine" });
   });
   it("CONTROL an edit the old island never took lands once on the new one, under its own txId", async () => {
     expect(await moved({ taken: false })).toEqual({ landings: ["mine"], writes: ["tx-1"], quiet: true, text: "mine" });
   });
-  it("words typed behind an edit that landed go out alone, and the screen keeps them", async () => {
-    expect(await moved({ taken: true, then: "mine, more" })).toEqual({ landings: ["mine", "mine, more"], writes: ["tx-2"], quiet: true, text: "mine, more" });
+  it("words typed behind an edit that landed go out after it, and the screen keeps them", async () => {
+    expect(await moved({ taken: true, then: "mine, more" })).toEqual({ landings: ["mine", "mine", "mine, more"], writes: ["tx-1", "tx-2"], quiet: true, text: "mine, more" });
   });
   it("an erasure lands once either way", async () => {
-    expect(await moved({ taken: true, erase: true })).toEqual({ landings: [null], writes: [], quiet: true, text: undefined });
+    expect(await moved({ taken: true, erase: true })).toEqual({ landings: [null], writes: ["tx-1"], quiet: true, text: undefined });
     expect(await moved({ taken: false, erase: true })).toEqual({ landings: [null], writes: ["tx-1"], quiet: true, text: undefined });
   });
 });

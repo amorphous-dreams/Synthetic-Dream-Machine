@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import type { GlassPortOptions } from "../src/glass-port-adaptor.js";
 import { readPortVesselMsg } from "@lararium/mesh/record-port";
-import { refusedDeleteAlertTitle, standRefusedWords } from "../src/refused-words.js";
+import { standRefusedWords } from "../src/refused-words.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 type Wire = { title: string; fields: Record<string, string>; tombstone?: boolean; mode?: string; from?: string };
@@ -108,7 +108,7 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     expect(page.writes().map(record => record.mode)).toEqual(["kapae", "kapae"]);
   });
 
-  it("adaptor-reveal-goes-once: a reveal whose lower copy the next snapshot shows landed already, so no second reveal takes the layer beneath", async () => {
+  it("adaptor-reveal-names-its-layer-again: a reveal whose answer got lost goes again naming the same layer, and the copy beneath shows once the island answers", async () => {
     const store = await bootTestWiki();
     const page = port(store, "p");
     page.snapshot([{ title: "Page", fields: { text: "mine" }, bag: "working" }]);
@@ -116,16 +116,18 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     store.wiki.deleteTiddler("Page");
     await turn();
     page.hear({ type: "port:reset", reason: "island-restarted", floorSeq: 0, headSeq: 0 });
-    // The same words in both layers: the layer tells the two copies apart, the words never could.
-    page.snapshot([{ title: "Page", fields: { text: "mine" }, bag: "beneath" }]);
+    page.snapshot([{ title: "Page", fields: { text: "beneath" }, bag: "beneath" }]);
     await turn();
-    expect(page.writes().map(record => record.mode)).toEqual(["reveal"]);
-    expect(store.wiki.getTiddlerText("Page")).toBe("mine");
+    expect(page.writes().map(record => [record.mode, record.from])).toEqual([["reveal", "working"], ["reveal", "working"]]);
+    expect(store.wiki.tiddlerExists("Page")).toBe(false);
+    page.hear({ type: "port:written", txId: page.adaptor.pendingWrites()[0]!.txId, status: "applied", applied: ["(default)"], failed: [] });
+    await turn();
+    expect([store.wiki.getTiddlerText("Page"), page.writes().length, page.adaptor.quiescent()]).toEqual(["beneath", 2, true]);
   });
 
   const reset = { type: "port:reset", reason: "island-restarted", floorSeq: 0, headSeq: 0 };
 
-  it("adaptor-delete-behind-a-save-survives-a-reset: the save landed before the island restarted, and the delete that waited behind it goes once", async () => {
+  it("adaptor-delete-behind-a-save-survives-a-reset: the save goes again, then the delete that waited behind it, once each", async () => {
     const store = await bootTestWiki();
     const page = port(store, "p");
     page.snapshot([{ title: "Page", fields: { text: "base" }, bag: "working" }]);
@@ -138,12 +140,18 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     page.hear(reset);
     page.snapshot([{ title: "Page", fields: { text: "edited" }, bag: "working" }]);
     await turn();
-    expect(store.wiki.tiddlerExists("Page")).toBe(false);
-    expect(page.writes().map(record => record.mode ?? "put")).toEqual(["put", "reveal"]);
-    page.hear({ type: "port:written", txId: page.adaptor.pendingWrites()[0]!.txId, status: "applied", applied: ["(default)"], failed: [] });
+    /** The island's echo of the write in flight, then its answer. */
+    const land = (entry: Record<string, unknown>, seq: number): void => {
+      const { txId } = page.adaptor.pendingWrites()[0]!;
+      page.hear({ type: "port:changes", cursor: `c${seq}`, entries: [{ title: "Page", fields: {}, omitted: [], seq, causedBy: [txId], ...entry }] });
+      page.hear({ type: "port:written", txId, status: "applied", applied: ["(default)"], failed: [] });
+    };
+    land({ fields: { text: "edited" }, bag: "working" }, 2);
     await turn();
-    expect(page.writes()).toHaveLength(2);
-    expect(page.adaptor.quiescent()).toBe(true);
+    expect(page.writes().map(record => record.mode ?? "put")).toEqual(["put", "put", "reveal"]);
+    land({ deleted: true }, 3);
+    await turn();
+    expect([page.writes().length, store.wiki.tiddlerExists("Page"), page.adaptor.quiescent()]).toEqual([3, false, true]);
   });
 
   it.each([
@@ -173,18 +181,6 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
       answer: (over: Record<string, unknown> = {}) => page.hear({ type: "port:written", txId: page.adaptor.pendingWrites()[0]!.txId, status: "applied", applied: ["(default)"], failed: [], ...over }) };
   };
 
-  it("adaptor-unseen-edit-outlives-a-delete-through-a-reset: the peer's copy stands, and an alert says the delete did not go", async () => {
-    const { store, page, text } = await paged();
-    store.wiki.deleteTiddler("Page");
-    await turn();
-    page.hear(reset);
-    page.snapshot([{ title: "Page", fields: { text: "a peer's words" }, bag: "working" }]);
-    await turn();
-    expect(page.writes()).toHaveLength(1);
-    expect(text("Page")).toBe("a peer's words");
-    expect(store.wiki.getTiddler(refusedDeleteAlertTitle("Page"))?.fields["reason"]).toBe("stale-basis");
-  });
-
   it("adaptor-waiting-titles: a write stays counted from the reset until an answer, and no edit made meanwhile leaves before the snapshot", async () => {
     const { store, page, answer } = await paged();
     add(store, { title: "Page", text: "edited" });
@@ -213,50 +209,16 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     expect(page.writes().map(record => record.mode ?? record.fields["text"])).toEqual(["edited", "edited"]);
   });
 
-  it("adaptor-resent-save-overwrites-no-peer: a copy that moved past the page's own stands, the page's words wait in a draft; CONTROL a save that landed goes once", async () => {
+  it("adaptor-resent-save-goes-whole: the page's words stay on screen and go again under their own txId, with no draft and no alert", async () => {
     const { store, page, text, alerts } = await paged();
     add(store, { title: "Page", text: "edited" });
     await turn();
     page.hear(reset);
-    page.snapshot([{ title: "Page", fields: { text: "a peer's words" }, bag: "working" }]);
+    page.snapshot([{ title: "Page", fields: { text: "a second tab's words" }, bag: "working" }]);
     await turn();
-    expect(page.writes().filter(record => record.title === "Page")).toHaveLength(1);
-    expect([text("Page"), text("Draft of 'Page'"), alerts()]).toEqual(["a peer's words", "edited", ["stale-basis"]]);
-    const landedOnce = await paged();
-    add(landedOnce.store, { title: "Page", text: "edited" });
-    await turn();
-    landedOnce.page.hear(reset);
-    landedOnce.page.snapshot([{ title: "Page", fields: { text: "edited" }, bag: "working" }]);
-    await turn();
-    expect([landedOnce.page.writes().length, landedOnce.page.adaptor.quiescent()]).toEqual([1, true]);
-  });
-
-  it("adaptor-resent-draft-keeps-both: a draft another page moved shows that page's words, and this page's stand beside it as a second draft", async () => {
-    const { store, page, text } = await paged();
-    const draft = { title: "Draft of 'Page'", "draft.of": "Page", "draft.title": "Page" };
-    page.snapshot([{ title: "Page", fields: { text: "base" }, bag: "working" }, { title: draft.title, fields: { text: "one", "draft.of": "Page", "draft.title": "Page" }, bag: "draft" }]);
-    await turn();
-    add(store, { ...draft, text: "one, and mine" });
-    await turn();
-    page.hear(reset);
-    page.snapshot([{ title: "Page", fields: { text: "base" }, bag: "working" }, { title: draft.title, fields: { text: "one, and theirs", "draft.of": "Page", "draft.title": "Page" }, bag: "draft" }]);
-    await turn();
-    expect(text(draft.title)).toBe("one, and theirs");
-    const mine = store.wiki.filterTiddlers("[all[tiddlers]has[draft.of]]").filter((title: string) => title !== draft.title);
-    expect(mine.map((title: string) => [text(title), store.wiki.getTiddler(title)?.fields["draft.of"]])).toEqual([["one, and mine", "Page"]]);
-  });
-
-  it("adaptor-long-text-reads-by-its-stamp: a snapshot that leaves a long text out still tells a landed save from a peer's", async () => {
-    for (const [stamp, writes] of [["20261224000000001", 1], ["20261224000000009", 1], ["20261224000000000", 2]] as const) {
-      const { store, page, alerts } = await paged({ text: "a book", modified: "20261224000000000" });
-      add(store, { title: "Page", text: "a longer book", modified: "20261224000000001" });
-      await turn();
-      page.hear(reset);
-      page.snapshot([{ title: "Page", fields: { modified: stamp }, omitted: ["text"], bag: "working" }]);
-      await turn();
-      expect(page.writes().filter(record => record.title === "Page").length, stamp).toBe(writes);
-      expect(alerts(), stamp).toEqual(stamp.endsWith("9") ? ["stale-basis"] : []);
-    }
+    const sent = page.sent.filter(msg => msg["type"] === "port:write");
+    expect(sent[1]).toEqual(sent[0]);
+    expect([sent.length, text("Page"), store.wiki.tiddlerExists("Draft of 'Page'"), alerts()]).toEqual([2, "edited", false, []]);
   });
 
   it.each([
@@ -268,10 +230,11 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     await turn(); await turn();
     for (const msg of page.sent) expect(readPortVesselMsg(msg), JSON.stringify(msg).slice(0, 80)).not.toBeNull();
     expect(alerts()).toEqual([reason]);
-    expect(store.wiki.filterTiddlers("[has[draft.of]get[text]]")).toEqual(["words"]);
     page.hear(reset);
     page.snapshot([{ title: "Page", fields: { text: "base" }, bag: "working" }]);
     await turn();
+    expect([store.wiki.getTiddlerText(fields.title), page.adaptor.unkeptDrafts()]).toEqual(["words", [fields.title]]);
+    expect(store.wiki.filterTiddlers("[has[draft.of]]")).toEqual([]);
     expect(page.writes()).toEqual([]);
     expect(page.adaptor.quiescent()).toBe(true);
   });
@@ -300,7 +263,7 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     expect(lazy.writes()).toMatchObject([{ mode: "reveal", from: "working" }]);
   });
 
-  it("adaptor-held-entry-outlives-a-waiting-delete: the page acknowledged a peer's words while its own save travelled, so the delete behind that save refuses and those words show", async () => {
+  it("adaptor-waiting-delete-goes: another tab's words arrive while this page's save travels, and the delete behind that save still leaves, naming its layer", async () => {
     const { store, page, text, answer, alerts } = await paged();
     add(store, { title: "Page", text: "edited" });
     await turn();
@@ -311,8 +274,9 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     page.hear({ type: "port:changes", cursor: "c3", entries: [{ title: "Page", seq: 3, fields: { text: "a peer's words" }, omitted: [], bag: "working", causedBy: [] }] });
     answer({ txId });
     await turn();
-    expect(page.writes()).toHaveLength(1);
-    expect([text("Page"), alerts()]).toEqual(["a peer's words", ["stale-basis"]]);
+    expect(page.writes().map(record => record.mode ?? "put")).toEqual(["put", "reveal"]);
+    expect(page.writes()[1]!.from).toBe("working");
+    expect([text("Page"), alerts()]).toEqual([undefined, []]);
   });
 
   it("adaptor-refused-delete-raises-no-title-another-hand-took: the port heard the title go before the refusal came", async () => {
