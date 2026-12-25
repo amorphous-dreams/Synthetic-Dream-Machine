@@ -1,8 +1,8 @@
 import { vendoredCore } from "../../lararium-tw5/tests/test-wiki.js";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { LarDiskProjector } from "../src/disk-projector.js";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
 
@@ -69,6 +69,50 @@ describe("disk shore gate projector", () => {
     expect(existsSync(diskPath(`${rootPrefix}/before-control`))).toBe(false);
     expect(existsSync(diskPath(`${rootPrefix}/after-control`))).toBe(false);
     await stopBefore();
+  });
+
+  /** A page whose caption decides its shape: a caption a `.tid` cannot carry sends it to `.json`. `head` names what git last kept. */
+  async function shapeShifter(name: string) {
+    const uri = `${rootPrefix}/${name}`;
+    const set = (caption: string): void => { const tw = engine.$tw; tw.wiki.addTiddler(new tw.Tiddler({ title: uri, caption, text: "words", "$origin-bag": BAG })); };
+    const render = (caption: string) => caption.endsWith(" ")
+      ? { ext: ".json", body: JSON.stringify([{ title: uri, caption, text: "words" }]), defaultRelPath: `${name}.json` }
+      : { ext: ".tid", body: `caption: ${caption}\ntitle: ${uri}\n\nwords`, defaultRelPath: `${name}.tid` };
+    const tid = () => diskPath(uri), json = () => diskPath(uri).replace(/\.tid$/, ".json");
+    diskRoot = mkdtempSync(join(tmpdir(), "lar-disk-gate-"));
+    const p = new LarDiskProjector({ mirrors: [{ bagId: BAG, mirrorRoot: diskRoot }], carrierFileFn: async () => render(String(engine.$tw.wiki.getTiddler(uri)?.fields.caption)),
+      baseFromGit: (at: string) => at === tid() ? { body: render("plain").body } : null });
+    set("plain");
+    mkdirSync(dirname(tid()), { recursive: true });
+    writeFileSync(tid(), render("plain").body);
+    const stop = p.start(engine);
+    await p.idle();
+    const save = async (caption: string): Promise<void> => { set(caption); await new Promise<void>((resolve) => setImmediate(resolve)); await p.idle(); };
+    return { p, stop, save, standing: () => [tid(), json()].filter((at) => existsSync(at)).map((at) => at.slice(at.lastIndexOf("."))) };
+  }
+
+  test("S1: a page that changes shape and back keeps one file after each save, though git still holds the first shape", async () => {
+    const page = await shapeShifter("shape-returns");
+    expect(page.standing()).toEqual([".tid"]);
+    await page.save("trailing ");
+    expect(page.standing()).toEqual([".json"]);
+    await page.save("plain");
+    expect(page.standing()).toEqual([".tid"]);
+    expect(page.p.pendingRemovals()).toEqual([]);
+    await page.stop();
+  });
+
+  test("S2: the old shape's file leaves only once the new one stands", async () => {
+    const page = await shapeShifter("shape-waits");
+    type Seat = { atomicWrite: (path: string, body: string | Buffer, still?: () => boolean) => Promise<boolean> };
+    const seat = page.p as unknown as Seat, write = seat.atomicWrite.bind(page.p);
+    seat.atomicWrite = async () => { throw new Error("the disk holds no room"); };
+    await page.save("trailing ").catch(() => undefined);
+    expect(page.standing()).toEqual([".tid"]);
+    seat.atomicWrite = write;
+    await page.save("again ");
+    expect(page.standing()).toEqual([".json"]);
+    await page.stop();
   });
 
   test("D: 400 roots reconcile at most twice without timers; a repeated feed byte-skips", async () => {
