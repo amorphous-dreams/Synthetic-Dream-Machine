@@ -25,7 +25,7 @@ function road(portId: string) {
       onMessage(listener: (message: any) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     },
     writes: (): Wire[] => sent.filter((message) => message["type"] === "port:write").flatMap((message) => message["records"] as Wire[]),
-    snapshot(records: Array<{ title: string; fields: Record<string, string> }>) {
+    snapshot(records: Array<{ title: string; fields: Record<string, string>; canon?: "held" | "edited" }>) {
       hear({ type: "port:snapshot", snapshotId: `s-${++next}`, i: 1, n: 1, records: records.map((record, seq) => ({ ...record, seq: seq + 1 })) });
     },
   };
@@ -225,4 +225,47 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
     expect(html()).toContain("lar://herm/#$%3A/config/Witness/Value");
     expect(placeOfAddress("lar://herm/#$%3A/config/Witness/Value")).toEqual({ word: "herm", title: "$:/config/Witness/Value" });
   });
+
+  test("an edited herm page offers to let each edit go, by the engine's own delete on the herm's copy", async () => {
+    const MEME = "lar:///ha.ka.ba/herm/notes", AT = "lar://herm/ha.ka.ba/herm/notes";
+    const stand = async () => {
+      const made = await page();
+      made.roads.get("herm")!.snapshot([
+        { title: MEME, fields: { text: "the person's notes" }, canon: "edited" },
+        { title: `${MEME}#/first`, fields: { text: "the person's first part" }, canon: "edited" },
+        { title: `${MEME}#/second`, fields: { text: "canon's second part" }, canon: "held" },
+        { title: "Room 5", fields: { text: "canon's fifth room" }, canon: "held" },
+        { title: "Room 4", fields: { text: "no canon holds this" } },
+      ]);
+      await turn();
+      const undo = (name: string): any => made.find(made.root, (widget) => widget.parseTreeNode?.type === "button" && widget.getAttribute?.("data-lar-undo") === name);
+      const press = async (name: string): Promise<void> => { const button = undo(name); button.invokeActions(button, {}); await turn(); };
+      const left = (): Array<{ title: string; mode?: string }> => made.roads.get("herm")!.writes().filter((record) => record.tombstone).map(({ title, mode }) => ({ title, mode }));
+      return { ...made, undo, press, left };
+    };
+    const one = await stand();
+    // A page canon holds as written, and a page canon never held, offer nothing.
+    await one.show("lar://herm/#Room%205", ROOM4);
+    expect(one.html()).toContain(`data-lar-canon="held"`);
+    expect(one.html()).not.toContain("lar-canon-undo");
+    // The edited page offers one button for the page whole and one for the section whose own copy reads edited.
+    await one.show(AT);
+    expect(one.html()).toContain(`data-lar-canon="edited"`);
+    expect(one.undo("page")).not.toBeNull();
+    expect(one.html()).toContain("Let this edit go");
+    expect(one.undo(`${MEME}#/first`)).not.toBeNull();
+    expect(one.undo(`${MEME}#/second`)).toBeNull();
+    // The section's button lets that copy alone go, as a plain delete on the herm's port.
+    await one.press(`${MEME}#/first`);
+    expect(one.left()).toEqual([{ title: `${MEME}#/first`, mode: "reveal" }]);
+    expect(one.herm.wiki.tiddlerExists(MEME)).toBe(true);
+    // The page's button lets every edited copy go and leaves the section canon holds; the face's port carries none of it.
+    const two = await stand();
+    await two.show(AT);
+    await two.press("page");
+    expect(two.left().sort((a, b) => a.title.localeCompare(b.title))).toEqual([{ title: MEME, mode: "reveal" }, { title: `${MEME}#/first`, mode: "reveal" }]);
+    expect(two.herm.wiki.tiddlerExists(`${MEME}#/second`)).toBe(true);
+    expect(two.face.writes().filter((record) => record.tombstone)).toEqual([]);
+  });
+
 });

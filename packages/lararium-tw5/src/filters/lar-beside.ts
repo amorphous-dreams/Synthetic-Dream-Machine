@@ -48,10 +48,14 @@ function beside(source: Source, operator: { operand: string }): string[] {
   return out;
 }
 
-/** `[all[current]lar-canon[]]` -> `held` or `edited`: what the herm says the title holds of canon, asked of the store the filter runs in. */
-function canon(source: Source, _operator: { operand: string }, options: { wiki?: { canonOf?(title: string): string | undefined } }): string[] {
+/**
+ * `[all[current]lar-canon[]]` -> `held` or `edited`: what the herm says the title holds of canon, asked of the store the filter runs
+ * in. A page answers `edited` where any section of it does; `lar-canon:own[]` answers for the title's own copy alone.
+ */
+function canon(source: Source, operator: { operand: string; suffix?: string }, options: { wiki?: { canonOf?(title: string, alone?: boolean): string | undefined } }): string[] {
   const out: string[] = [];
-  source((_tiddler, title) => { const word = options.wiki?.canonOf?.(title); if (word) out.push(word); });
+  const alone = operator.suffix === "own";
+  source((_tiddler, title) => { const word = options.wiki?.canonOf?.(title, alone); if (word) out.push(word); });
   return out;
 }
 
