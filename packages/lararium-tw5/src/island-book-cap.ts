@@ -9,7 +9,7 @@
  */
 import type { IslandCap } from "./island-caps.js";
 import { recipeUri } from "@lararium/mesh/lar-uris";
-import { recipeRecordStands, type RecipePlane } from "@lararium/mesh/recipe-planes";
+import { PLACE_WIKIS, recipeRecordStands, type RecipePlane } from "@lararium/mesh/recipe-planes";
 import { ownEntry, plainRecordOrNull, type StoredTiddlers } from "@lararium/mesh/stored-value";
 import { ISLAND_LABELS_FILTER, derivedIslandLabels, islandRingRecord } from "@lararium/mesh/spirit-summons";
 import type { IslandGroup } from "@lararium/mesh/island";
@@ -26,14 +26,14 @@ import { CATALOG_SLUG } from "./catalog-wiki.js";
  */
 export const ISLAND_BOOK_PLUGIN = "$:/temp/lares/island-book";
 
-/** The wiki slugs one recipe plane's document stands a recipe for. */
+/** The wiki slugs one recipe plane's document stands a recipe for; the floor's always hold the wikis the place holds (`PLACE_WIKIS`). */
 export function recipeSlugsOf(tiddlers: Readonly<StoredTiddlers> | null | undefined, plane: RecipePlane): string[] {
   const prefix = recipeUri(plane, "");
-  const out: string[] = [];
+  const out: string[] = plane === "floor" ? [...PLACE_WIKIS] : [];
   for (const title of Object.keys(tiddlers ?? {})) {
     if (!title.startsWith(prefix)) continue;
     const slug = title.slice(prefix.length);
-    if (slug === "" || slug.includes("/")) continue;
+    if (slug === "" || slug.includes("/") || out.includes(slug)) continue;
     if (recipeRecordStands(plainRecordOrNull(ownEntry(tiddlers, title)))) out.push(slug);
   }
   return out;

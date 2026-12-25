@@ -8,12 +8,21 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { surfaceText } from "./lares-house-root.mjs";
+import { askPast, lay } from "./lares-iris-holds.mjs";
+import { hookInput, landingStarts } from "./lares-spirit-core.mjs";
 import { keepWorkspaceOf, shimRunner, wake, workspaceBindsOf } from "./lares-wake-core.mjs";
 
 // The harness names why the session starts (`startup`, `resume`, `clear`, `compact`, `fork`); every wake leads with the
 // entries in play, whatever the source.
-let source = "";
-try { source = String(JSON.parse(readFileSync(0, "utf8"))?.source ?? ""); } catch { /* An empty input carries no source. */ }
+let raw = "";
+try { raw = readFileSync(0, "utf8"); } catch { /* An empty input carries no source. */ }
+const input = hookInput(raw), source = String(input.source ?? "");
+const say = (additionalContext) => JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } });
+if (!landingStarts(process.argv)) {
+  // The hook leaves inside the item's 15 s; what the house answers later comes on by itself.
+  await askPast(import.meta.url, "wake", { input, raw, leaveMs: 13_000, say, late: (said) => said ?? "Lares live wake (SessionStart): the house still reads; its answer reaches you with a later tool call or prompt" });
+  process.exit(0);
+}
 
 // The keep workspace the house config names: the environment, else the operator's surface env file (as the shim reads both).
 const surface = surfaceText(process.env);
@@ -23,9 +32,5 @@ const keepWorkspace = keepWorkspaceOf(process.env, surface);
 const workspaces = workspaceBindsOf(process.env, surface);
 const treeStands = (dir) => spawnSync("git", ["-C", dir, "rev-parse", "--is-inside-work-tree"], { stdio: "ignore" }).status === 0;
 
-const additionalContext = await wake({ run: shimRunner(import.meta.url), source, keepWorkspace, workspaces, treeStands });
-
-process.stdout.write(
-  JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } }) + "\n",
-);
+lay(await wake({ run: shimRunner(import.meta.url), source, keepWorkspace, workspaces, treeStands }));
 process.exit(0);

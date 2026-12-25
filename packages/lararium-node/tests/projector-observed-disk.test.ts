@@ -17,9 +17,9 @@ vi.mock("fs", async (original) => {
 });
 vi.mock("../src/fs-atomic.js", async (original) => {
   const fs = await original<typeof import("../src/fs-atomic.js")>();
-  return { ...fs, atomicWriteFileSync: (...args: Parameters<typeof fs.atomicWriteFileSync>) => {
+  return { ...fs, stageAtomicWrite: async (...args: Parameters<typeof fs.stageAtomicWrite>) => {
     if (args[0] === fault.write) throw new Error("write refused");
-    return fs.atomicWriteFileSync(...args);
+    return fs.stageAtomicWrite(...args);
   } };
 });
 

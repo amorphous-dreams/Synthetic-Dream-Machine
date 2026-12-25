@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "invariant law: CompositeStore — a recipe-ordered overlay of store layers under standard TW5 recipe law. Reads fan out and the highest priority wins; every write routes to ONE designated writable store. Names the async-layer hazard a caller must order around, and why a subscriber must read origin."
 source-file   = "packages/lararium-mesh/src/composite-store.ts"
-source-sha256 = "sha256:52266ca0280259267c792f7b8ca95ee0f16b5125ea4c6ebcc9af4a7dda525860"
+source-sha256 = "sha256:9acf35ebd2257b086cec1c72bccec6dbc258c8018a9c4c7a7e88f590001d07d7"
 title         = "lar:///ha.ka.ba/lararium/mesh/composite-store"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/composite-store"
@@ -63,6 +63,6 @@ empty bag rather than as a missed window'' — the failure this note exists to n
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/tiddler-store`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/docs/lararium-doc-stack`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ojZFbgu904nzFRvSItgFS9y8EtF64Gf3w9chiSz2azM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5sNlOERrccj6cbUD7ty8dciWGqXnnSpRCSPcEPFTXwQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

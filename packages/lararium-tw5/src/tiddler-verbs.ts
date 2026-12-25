@@ -141,9 +141,9 @@ import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow, watchWithdrawn } from "./verb-dispatcher.js";
 import { KILO_POINTER, owes, passesOf, sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
-import { changeCountOf } from "./wiki-change-count.js";
+import { heedChanges } from "./wiki-changes.js";
 import { mentionsOf, movedWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
-import { CallRefusal, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { CallRefusal, templateOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddressOf, type AddressReach } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
@@ -634,21 +634,28 @@ function redactedAlert(tiddler: EngineTiddler): EngineTiddler {
 }
 
 /**
- * THE WIKI'S BAG SURVEY, held while its change count stands still (lar:///door.stops.rewalking): each bag any record names, and
- * each open alert. A reach weighs these on every read call, and the survey walks every record: a wiki no write has touched
- * answers the walk it already made.
+ * THE WIKI'S BAG SURVEY (lar:///door.stops.rewalking): each bag a record has named, and each open alert. A reach weighs these on
+ * every read call. One walk makes it, then each page that moves corrects its own part; a plugin change drops it whole. A bag whose
+ * last record left stays named, and weighing it once more changes no reading.
  */
-const SURVEYS = new WeakMap<object, { count: number; seen: Set<string>; alerts: string[] }>();
-function surveyOf(wiki: EngineWiki): { seen: Set<string>; alerts: string[] } {
-  const count = changeCountOf(wiki);
-  const held = SURVEYS.get(wiki);
-  if (held !== undefined && held.count === count) return held;
-  const seen = new Set<string>();
-  wiki.each((tiddler) => { const bag = tiddler.fields[ORIGIN_BAG]; if (typeof bag === "string" && bag !== "") seen.add(bag); });
-  const alerts = wiki.allTitles().filter((title) => isOpenAlert(title));
-  const fresh = { count, seen, alerts };
-  SURVEYS.set(wiki, fresh);
-  return fresh;
+interface Survey { readonly seen: Set<string>; readonly alerts: Set<string> }
+const SURVEYS = new WeakMap<object, { held: Survey | null }>();
+function surveyOf(wiki: EngineWiki): Survey {
+  let seat = SURVEYS.get(wiki);
+  if (seat === undefined) {
+    const at = seat = { held: null as Survey | null };
+    SURVEYS.set(wiki, at);
+    heedChanges(wiki, (title) => { if (title === null) at.held = null; else if (at.held !== null) surveyPage(at.held, wiki, title); });
+  }
+  if (seat.held !== null) return seat.held;
+  const fresh: Survey = { seen: new Set(), alerts: new Set() };
+  for (const title of wiki.allTitles()) surveyPage(fresh, wiki, title);
+  return seat.held = fresh;
+}
+function surveyPage({ seen, alerts }: Survey, wiki: EngineWiki, title: string): void {
+  const bag = wiki.getTiddler(title)?.fields[ORIGIN_BAG];
+  if (typeof bag === "string" && bag !== "") seen.add(bag);
+  if (isOpenAlert(title) && wiki.tiddlerExists(title)) alerts.add(title); else alerts.delete(title);
 }
 
 function readerView(wiki: EngineWiki, visible: Visible, house?: { text: string; document: { createElement(tag: string): unknown } } | null): EngineWiki {
@@ -750,7 +757,7 @@ async function viewFor(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContex
   // THE REACH ASKED AGAIN: the door's own gate first (a face that lost the anchor's read refuses here), then every bag.
   const reweigh = async (): Promise<void> => { await weigh(await reachOf(opts, anchor, cap)); };
   const view = readerView(wiki, visible, document ? { text, document } : null);
-  // THE VIEW'S REACH NAMES ITSELF: a reader that holds a derivation across calls keys it on the wiki's change count and this.
+  // THE VIEW'S REACH NAMES ITSELF: a reader that holds a derivation across calls keys it on this.
   (view as unknown as Record<string, unknown>)["laresViewKey"] = `${[...hidden].sort().join(",")}|${[...shutAlerts].sort().join(",")}|${lasting}`;
   return { view, visible, mayRead, pragmas: functionPragmasOf(text), reweigh };
 }
@@ -1757,6 +1764,35 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
   };
 });
 
+/**
+ * A CANON PAGE A WIKI LACKS ANSWERS FROM THE HERM (lar:///ha.ka.ba/memory/rulings/the-herm-answers-for-canon), named as the herm's own
+ * (`herm:lar:///…`). It rides around the one door every wiki's read passes, so a wiki in its own island hears it as the daemon wiki does.
+ *   · The wiki answers first: a page of its own at a canon address stands.
+ *   · Canon alone answers for a miss. A page saved in the shared herm keeps its miss here, since its reader would take it for this wiki's.
+ *   · A read of one bag, of a past state or of another face asks for that place and hears that place alone.
+ *   · A silent herm leaves the miss standing and says so.
+ */
+export function canonFromTheHerm(get: VerbReactor): VerbReactor {
+  const canon = new Set<unknown>(canonFloorOf(HERM_WIKI_SLUG));
+  return async (args, ctx) => {
+    const answer = await get(args, ctx) as Record<string, unknown>;
+    const missed = answer["title"], asked = args["title"];
+    if (answer["miss"] === undefined || typeof missed !== "string" || !missed.startsWith("lar:///") || typeof asked !== "string") return answer;
+    if (answer["recipe"] === HERM_WIKI_SLUG || answer["visit"] === true || ["bag", "at", "target"].some((word) => args[word] !== undefined)) return answer;
+    const { slot, ...rest } = args;
+    const pin = pinOf(asked);
+    const title = pin === null || pinOf(missed) !== null ? missed : `${missed}@${pin.hash}`;
+    try {
+      const held = await get({ ...rest, ...(flagOn(args["meme"]) && slot !== undefined ? { slot } : {}), title, recipe: HERM_WIKI_SLUG }, ctx) as Record<string, unknown>;
+      return held["miss"] === undefined && canon.has((held["tiddler"] as { bag?: unknown } | null)?.bag ?? held["bag"]) ? held : answer;
+    } catch (e) {
+      // A pin the herm's page breaks names a real difference, so its reader hears it.
+      if (e instanceof VerbRefusal && e.reason === "pin-mismatch") throw e;
+      return { ...answer, miss: { ...(answer["miss"] as Miss), hermSilent: true } };
+    }
+  };
+}
+
 // ── wiki-render ───────────────────────────────────────────────────────────────────────────────────────
 
 const WIKITEXT = "text/vnd.tiddlywiki";
@@ -1843,8 +1879,10 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
         { variables: { ...links, "lares-render-title": title } });
     } else {
       const type = optionalStringArg(args, "type") ?? WIKITEXT;
+      // A CARRIER'S PAGE HANDS ITS CALL'S PARAMS as variables: words alone, never wikitext the span did not write.
+      const given = typeof args["variables"] === "object" && args["variables"] !== null && !Array.isArray(args["variables"]) ? Object.fromEntries(Object.entries(args["variables"]).filter(([, v]) => typeof v === "string")) as Record<string, string> : {};
       // The carrier type reads as a superset of wikitext, so the import pragma leads both; any other type renders as it stands.
-      rendered = view.renderText(outputType, type, type === WIKITEXT || type === CARRIER_TYPE ? `${globals}${span}` : span!, { variables: links });
+      rendered = view.renderText(outputType, type, type === WIKITEXT || type === CARRIER_TYPE ? `${globals}${span}` : span!, { variables: { ...given, ...links } });
     }
     // A BLANK RENDER NAMES ITS CAUSE: an answer of nothing, whose source transcludes a title the reader may not read or the
     // wiki does not hold, refuses by name. A template that truly renders nothing (every target stands and reads) stays blank.
@@ -2949,12 +2987,14 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   const engine = anchor.engine;
   const wiki = engine.wiki;
   type Reading = EngineWiki & { getTiddlerText(title: string, fallback?: string): string | undefined; renderTiddler(outputType: string, title: string, options?: { variables?: Record<string, unknown> }): string };
-  const { view } = await viewFor(opts, anchor, ctx.cap);
+  const { view, pragmas } = await viewFor(opts, anchor, ctx.cap);
   const reading = view as Reading;
-  const actions = reading.getTiddlerText(act);
-  if (actions === undefined) {
+  const held = reading.getTiddlerText(act);
+  if (held === undefined) {
     throw new CallRefusal("act-missing", `${address} names its act ${act}, and no such tiddler stands in ${anchor.recipe} for this face`, cureCall("get", { title: `${address}#/skins` }));
   }
+  // AN ACT READS THE HOUSE'S FUNCTIONS as a page does; one that rests in a carrier's slot stands in its fenced block.
+  const actions = `${pragmas}\n\n${templateOf(held) ?? held}`;
   const raw = args["params"];
   const named = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
   const variables = Object.fromEntries(Object.entries(named).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)]));

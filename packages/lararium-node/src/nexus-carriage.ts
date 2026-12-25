@@ -47,6 +47,7 @@
  */
 
 import type { DocHandle, Repo } from "@automerge/automerge-repo";
+import { serialLane } from "@lararium/mesh/nalu";
 import type { NexusMembership, FederationPosture } from "@lararium/mesh/federation-gate";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { RealmCharterConsult } from "@lararium/mesh/realm-bag";
@@ -448,12 +449,7 @@ export function makeNexusMembership(opts: {
   };
 
   // ONE CHAIN — every present() and refold() runs here, in call order, and a fault never breaks the chain.
-  let chain: Promise<void> = Promise.resolve();
-  const serial = (step: () => Promise<void>): Promise<void> => {
-    const run = chain.then(step);
-    chain = run.catch(() => { /* the caller sees its own fault; the chain runs on */ });
-    return run;
-  };
+  const serial = serialLane();
 
   const refoldNow = async (): Promise<void> => {
     const readings = await readCurrent();

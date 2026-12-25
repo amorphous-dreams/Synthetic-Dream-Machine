@@ -31,6 +31,8 @@ export interface MemeProjection {
   onUriChanged(change: LarTiddlerChange): void;
   onChangeset?(changes: readonly LarTiddlerChange[]): void;
   onSyncComplete?(islandId: string): void;
+  /** A layer joined the composition with its document at `heads`; its visible records reached this projection ahead of the word. */
+  onLayerJoined?(bag: string, heads: readonly string[]): void;
 }
 
 // Minimal Automerge patch shape — only path[0] (the top-level doc key) is needed.
@@ -248,8 +250,11 @@ export interface LarTiddlerStore {
    * Applies wiki recipe + Orichalcum ability checks.
    * Never returns $:/temp/* (session-local scratch).
    * "Draft of ..." titles get returned — drafts are identity-scoped, not session-scoped.
+   *
+   * `under` names a prefix: a store that can skips every other title before it weighs one, and any store may answer more, so a
+   * caller still reads each title it takes.
    */
-  listVisible(): Promise<string[]>;
+  listVisible(under?: string): Promise<string[]>;
 
   /**
    * Materialize one authorized tiddler record.

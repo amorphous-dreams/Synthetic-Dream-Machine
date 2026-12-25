@@ -19,21 +19,24 @@
  * reads the title beside it (`om title=`): a fresh session's title wakes its own familiar where a record stands, or offers its
  * starter (recording no pet here until a record stands). Many instances may wear one pet. `om` reads by source
  * (no record orders instances: the presence record burned whole); the counter keeps the pet, the cadence and the title, merged
- * under its lock (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum). Any fault exits 0.
+ * under its lock (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum). THE WAKE OUTLIVES THE HOOK (`lares-iris-holds.mjs`): a card the
+ * house answers late reaches the session with its next hearing. Any fault exits 0.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { contextAnswer, hostOf } from "./lares-host-core.mjs";
 import { familiarStream } from "./lares-hear-core.mjs";
+import { askPast, lay } from "./lares-iris-holds.mjs";
 import {
-  OM_BUDGET_MS, omSeatOf, digestsOf, holdsPet, hookInput, houseSession, omContext, omDownLine, omOwedLine, omSourceOf, parseAnswer, petOf,
-  outboxLine, readState, sessionCounter, settle, shimRun, spiritArgv, summonedFold, summonedWake, updateState, vesselReading, titleCarriesSlot, wakePet,
+  landingStarts, omLateLine, omSeatOf, digestsOf, holdsPet, hookInput, houseSession, omContext, omDownLine, omOwedLine, omSourceOf, parseAnswer, petOf,
+  outboxLine, readState, sessionCounter, shimRun, spiritArgv, summonedFold, summonedWake, updateState, vesselReading, titleCarriesSlot, wakePet,
 } from "./lares-spirit-core.mjs";
 import { spawnRead } from "./lares-wake-core.mjs";
 
-/** A summoned wake's om budget; with its TERM grace (2 s) it ends inside the item's 14 s. */
-const SUMMONED_OM_BUDGET_MS = 9_500;
+/** The hook leaves here, inside the item's 14 s; the card it asked for comes on by itself (`askPast`). */
+const LEAVE_MS = 12_000;
 
+const landing = landingStarts(process.argv);
 let raw = "";
 try { raw = readFileSync(0, "utf8"); } catch { /* An empty input reads as a startup. */ }
 const input = hookInput(raw);
@@ -42,7 +45,7 @@ const host = hostOf(input);
 // the familiar wake inside the house names it, whatever the vessel answers; the next lares call pours it.
 let owes = [];
 let said = false;
-const say = (context) => { said = true; process.stdout.write(`${contextAnswer(host, "SessionStart", [...owes, context].join("\n"))}\n`); };
+const say = (context) => { said = true; lay([...owes, context].join("\n")); };
 const projectSettings = (() => {
   const dir = process.env.CLAUDE_PROJECT_DIR;
   if (typeof dir !== "string" || dir === "") return null;
@@ -50,7 +53,14 @@ const projectSettings = (() => {
 })();
 const seat = omSeatOf({ argv: process.argv, env: process.env, host, projectSettings });
 const wake = summonedWake(process.env);
-if (seat === "summoned" && wake !== null) say(await summonedFold(wake, input, (argv) => spawnRead("lares", argv), SUMMONED_OM_BUDGET_MS));
+if (seat !== "summoned" && seat !== "familiar") process.exit(0);
+if (!landing) {
+  // The two seats of one event ask apart, so neither takes the other's place.
+  const pet = wake?.pet ?? petOf(process.argv) ?? "<pet>";
+  await askPast(import.meta.url, `om-${seat}`, { input, raw, leaveMs: LEAVE_MS, late: (said) => said ?? omLateLine(pet), say: (card) => contextAnswer(host, "SessionStart", card) });
+  process.exit(0);
+}
+if (seat === "summoned" && wake !== null) say(await summonedFold(wake, input, (argv) => spawnRead("lares", argv)));
 else if (seat === "familiar") try {
   const title = typeof input.session_title === "string" && input.session_title.trim() !== "" ? input.session_title : null;
   const path = sessionCounter(input);
@@ -67,9 +77,9 @@ else if (seat === "familiar") try {
     else if (reading === "owed") say(omOwedLine(pet));
     else {
       const instance = typeof input.session_id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(input.session_id) ? [`instance=${input.session_id}`] : [];
-      const result = await settle(run(spiritArgv("om", pet, ...(familiarStream(title) === null ? [] : [`bearing=${familiarStream(title).bearing}`]), `source=${source}`, ...instance, ...(holdsPet({ source, held }, pet) ? ["held=true"] : []), ...(title !== null && !titleCarriesSlot(title) ? [`title=${title}`] : []))), OM_BUDGET_MS);
-      const answer = parseAnswer(result?.stdout);
-      // Only an answer the door gave whole names the pet this session wears; a timeout or a refusal (a pet whose shrine holds no
+      const result = await run(spiritArgv("om", pet, ...(familiarStream(title) === null ? [] : [`bearing=${familiarStream(title).bearing}`]), `source=${source}`, ...instance, ...(holdsPet({ source, held }, pet) ? ["held=true"] : []), ...(title !== null && !titleCarriesSlot(title) ? [`title=${title}`] : []))).done;
+      const answer = parseAnswer(result.stdout);
+      // Only an answer the door gave whole names the pet this session wears; a refusal (a pet whose shrine holds no
       // #/intent refuses, naming the om that seeds it) records nothing, and a starter (a title's offer) records no pet until a record stands.
       if (answer?.ok === true) {
         const worn = answer.data?.starter === true ? null : typeof answer.data?.pet === "string" ? answer.data.pet : pet;

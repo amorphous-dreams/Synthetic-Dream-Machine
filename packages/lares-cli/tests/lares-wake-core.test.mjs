@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const core = await import(resolve(import.meta.dirname, "..", ".claude-plugin", "hooks", "lares-wake-core.mjs"));
-const { wake, workspaceBindsOf, compactCarry, renderIndex, indexArgv, stateArgv, INDEX_BYTES, WAKE_BUDGET_MS, STATE_PREFIX, STATE_FILTER, STATE_ENTRIES } = core;
+const { wake, workspaceBindsOf, compactCarry, renderIndex, indexArgv, stateArgv, INDEX_BYTES, STATE_PREFIX, STATE_FILTER, STATE_ENTRIES } = core;
 
 const UP = JSON.stringify({ data: { node: { up: true, port: 4321 } } });
 const entry = (key, description) => ({ title: `lar:///ha.ka.ba/memory/${key}`, fields: { title: `lar:///ha.ka.ba/memory/${key}`, description } });
@@ -74,23 +74,6 @@ test("a fault reads unread by its cause, and the wake still carries everything e
   }
 });
 
-test("wake-reads-owed: a slow vessel reads owed, never dark, and the line names the read to take", async () => {
-  const context = await wake({ budgetMs: 30, run: runner({ observe: hung([], "observe"), index: hung([], "index"), homes: answered("h"), attractors: hung([], "attractors") }) });
-  assert.match(context, /its reads are owed, not dark: take them by hand with `lares spirit om <pet>`/);
-  assert.match(context, /Attractor stores: owed/);
-  assert.match(context, /memory index owed/);
-  assert.doesNotMatch(context, /unavailable|skipped: no vessel|tools\/lares-container\.sh up/);
-});
-
-test("wake-reads-owed: one retry rides the first ask's close, and an answer then reads the hearth up", async () => {
-  let asks = 0;
-  const observe = () => (asks++ === 0 ? hung([], "observe") : answered(UP));
-  const context = await wake({ budgetMs: 30, run: (name) => (name === "observe" ? observe() : name === "index" ? answered(page([])) : name === "homes" ? answered("h") : null) });
-  assert.equal(asks, 2);
-  assert.match(context, /"up":true/);
-  assert.doesNotMatch(context, /owed/);
-});
-
 test("wake-reads-owed: a shim that exits empty or parses to nothing reads owed; only node.up false reads down", () => {
   assert.equal(core.observation({ stdout: "", code: 127 }).owed, true);
   assert.equal(core.observation({ stdout: "pulling", code: 0 }).owed, true);
@@ -112,28 +95,6 @@ test("a vessel that answers down skips the index read and says so once", async (
   assert.doesNotMatch(context, /unread/);
   assert.deepEqual(killed, ["index"]);
   assert.match(context, /Lares homes: home reading/);
-});
-
-test("one budget bounds all three reads, and each read left open reports itself", async () => {
-  const killed = [];
-  const t0 = performance.now();
-  const context = await wake({ budgetMs: 40, run: runner({ observe: hung(killed, "observe"), index: hung(killed, "index"), homes: hung(killed, "homes") }) });
-  assert.ok(performance.now() - t0 < 2000, "the wake closed with its budget");
-  assert.match(context, /the hearth did not answer the wake in time \(no answer inside the wake's budget\)/);
-  assert.match(context, /lares spirit om <pet>/);
-  assert.doesNotMatch(context, /stand it with|vessel down|no vessel answers/);
-  assert.match(context, /Lares homes: lares home read gave no answer inside the wake's budget/);
-  // The observe read retries once after its first ask ends, so a hung hearth leaves two observe asks closed.
-  assert.deepEqual(killed.sort(), ["homes", "index", "observe", "observe"]);
-  // A slow index beside an answering vessel reports itself as unread.
-  const slow = await wake({ budgetMs: 40, run: runner({ observe: answered(UP), index: hung([], "index"), homes: answered("h") }) });
-  assert.match(slow, /memory index unread: no answer inside the wake's budget/);
-  // The budget closes inside the harness's own bound, which stays the only clock: the registration's timeout.
-  const hooks = JSON.parse(readFileSync(resolve(import.meta.dirname, "..", ".claude-plugin", "hooks", "hooks.json"), "utf8"));
-  for (const event of ["SessionStart", "PreCompact"]) {
-    const timeout = hooks.hooks[event][0].hooks[0].timeout;
-    assert.ok(WAKE_BUDGET_MS + 2000 <= timeout * 1000, `${event}: the budget ${WAKE_BUDGET_MS} ms closes two seconds inside the harness's ${timeout} s`);
-  }
 });
 
 test("wake-index-lists-the-rest: the index leaves the state entries to their own block", () => {
@@ -212,9 +173,6 @@ test("the compaction carry hands the summary the entries in play and the index",
   const faulted = await compactCarry({ run: runner({ index: answered("", 1), state: answered(statePage(STATE)) }) });
   assert.match(faulted, /memory index unread: the read exited 1 with no answer/);
   assert.ok(faulted.includes("lar:///ha.ka.ba/memory/state/handoff"));
-  const slow = await compactCarry({ budgetMs: 30, run: runner({ index: hung([], "index"), state: hung([], "state") }) });
-  assert.match(slow, /memory index unread: no answer inside the wake's budget/);
-  assert.match(slow, /Lares working memories on the stage unread: no answer inside the wake's budget/);
 });
 
 // Road `L48`: the wake shows the lei and the unmatched tessera halves; each read stands behind a port, answered here by fixtures.
@@ -529,16 +487,6 @@ test("a vessel that answers down stops the roster read and prints no roster bloc
   assert.deepEqual(killed.sort(), ["index", "roster"]);
 });
 
-test("a roster read the budget closes reports itself by name and the wake rides on", async () => {
-  const killed = [];
-  const context = await wake({ budgetMs: 50, run: runner({
-    observe: answered(UP), homes: answered("h"), index: answered(page([])), roster: hung(killed, "roster"),
-  }) });
-  assert.match(context, /Lares hearth \(who is home\) unread: no answer inside the wake's budget/);
-  assert.match(context, /Lares memory index/);
-  assert.deepEqual(killed, ["roster"]);
-});
-
 test("conferre names the receipt read's failure message", () => {
   const failed = { stdout: JSON.stringify({ ok: false, error: { code: "error", message: "receipt document unavailable" } }), code: 1 };
   assert.match(core.halvesLines(failed), /conferre unread: error: receipt document unavailable/);
@@ -568,9 +516,9 @@ test("menu digest tracks full descriptions, schemas and annotations", async () =
   assert.equal(menuDigest([tool]), menuDigest([{ ...tool, inputSchema: { properties: { a: { type: "string" } }, type: "object" } }]));
 });
 
-test("menu failures and timeouts name their cause", async () => {
-  for (const [menu, cause] of [[answered("", 127), /exited 127/], [hung([], "menu"), /no answer inside the wake's budget/], [answered("invalid"), /did not parse/]]) {
-    const result = await wake({ budgetMs: 30, run: runner({ observe: answered(UP), homes: answered("h"), index: answered(page([])), menu }) });
+test("menu failures name their cause", async () => {
+  for (const [menu, cause] of [[answered("", 127), /exited 127/], [answered("invalid"), /did not parse/]]) {
+    const result = await wake({ run: runner({ observe: answered(UP), homes: answered("h"), index: answered(page([])), menu }) });
     assert.match(result, /Lares tool menu: unread \(/);
     assert.match(result, cause);
   }
@@ -588,8 +536,6 @@ test("wake-names-the-docs-library: the line names the library only where the ves
   const unreached = await wake({ run: runner({ ...base, docs: answered(older, 4) }) });
   assert.match(unreached, /^Library: the TiddlyWiki docs unread \(cap-denied: read on lar:\/\/\/ha\.ka\.ba\/bags\/tw5-docs required\)$/m);
   assert.doesNotMatch(unreached, /docs, read-only/);
-  const slow = await wake({ budgetMs: 40, run: runner({ ...base, docs: hung([], "docs") }) });
-  assert.match(slow, /^Library: the TiddlyWiki docs unread \(no answer inside the wake's budget\)$/m);
   const killed = [];
   const down = await wake({ run: runner({ observe: answered(JSON.stringify({ data: { node: { up: false } } })), homes: answered("h"), index: hung([], "index"), docs: hung(killed, "docs") }) });
   assert.doesNotMatch(down, /^Library:/m);

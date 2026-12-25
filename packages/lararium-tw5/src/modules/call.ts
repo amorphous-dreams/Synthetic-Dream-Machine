@@ -73,10 +73,10 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, kaheaTitles, renderCall, shellValue, sigilQuote, spellArg, unquoted, wordRuns, skinOmits, skinLine } from "../affordance-lines.js";
-import { baseWikiOf, changeCountOf } from "../wiki-change-count.js";
+import { baseWikiOf, heedChanges } from "../wiki-changes.js";
 import { argOnSurface, answersWhole, boundInside, carrierOf, carrierRootsIn, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { hasLine, param } from "../has-line.js";
-import { HOUSE_FILTERS_FLOOR, filtersTextOfWiki, houseBlocksOf } from "../house-filters.js";
+import { HOUSE_FILTERS_FLOOR, HOUSE_FILTERS_TITLE, filtersTextOfWiki, houseBlocksOf } from "../house-filters.js";
 import { isDryCarry, isMuFault, lookupMu, muCellsOf, muWordsOf, readMu, type MuFault, type MuReading } from "./mu.js";
 import { apertureWords, isApertureFault, readAperture, type Aperture } from "./aperture.js";
 
@@ -130,6 +130,8 @@ export interface CallPlan {
   readonly muDefaulted?: boolean | undefined;
   /** The action tiddler a skin line names (`acts/<title>`, landing 13): the carrier brings its own act. */
   readonly act?: string | undefined;
+  /** The page a skin line names (`reads/<title>`), its template as the card's own wiki holds it: the wiki the call names draws it. */
+  readonly page?: { readonly title: string; readonly text: string } | undefined;
 }
 
 /** One seat hint a carrier tables: a `gate` line (who may ask, the ocap the door checks) or a `signs` line. */
@@ -880,6 +882,42 @@ export function carrierActOf(reader: CallReader, carrier: string): string | null
   return line ? (line.params["acts"] ?? "").trim() : null;
 }
 
+/**
+ * THE PAGE A CARRIER BRINGS (`reads/<title>`, the twin of `acts/`): the tw5 line's first, else any line's; the template its first
+ * fenced block holds, else its whole text. The words come from the wiki that holds the card and the wiki the call names draws them,
+ * so a card answers with a filter and a template and no reactor of its own. Null where no line names a page that stands.
+ */
+export function carrierPageOf(reader: CallReader, carrier: string): { readonly title: string; readonly text: string } | null {
+  const lines = skinLines(reader.textOf, carrier).filter((r) => (r.params["reads"] ?? "").trim() !== "");
+  const title = ((lines.find((r) => r.name === "tw5") ?? lines[0])?.params["reads"] ?? "").trim();
+  const held = title === "" ? undefined : reader.textOf(title);
+  return held === undefined ? null : { title, text: templateOf(held) ?? held };
+}
+
+/**
+ * A LINE OF WORDS SEATS ITSELF: the longest run of leading words a carrier spells names the call, and each word past it takes the
+ * arg whose line names its place (`seat/1`, `seat/2` …). Words no spelling reaches, or no seat holds, ride back joined, so the
+ * plan refuses them by name.
+ */
+export function seatWords(reader: CallReader, words: readonly string[], params: Readonly<Record<string, unknown>>): { readonly word: string; readonly params: Record<string, unknown> } {
+  for (let n = words.length; n > 0; n--) {
+    const word = words.slice(0, n).join(" ");
+    let carrier: string;
+    try { carrier = resolveCall(reader, word, params).carrier; }
+    catch (fault) { if (fault instanceof CallRefusal && fault.reason === "call-unrouted") continue; throw fault; }
+    const args = takesLines(reader.textOf, carrier, "arg"), seated: Record<string, unknown> = { ...params };
+    const placed = words.slice(n).every((value, i) => {
+      const name = args.find((r) => r.params["seat"] === String(i + 1))?.name;
+      if (name === undefined || seated[name] !== undefined) return false;
+      seated[name] = value;
+      return true;
+    });
+    if (placed) return { word, params: seated };
+    break;
+  }
+  return { word: words.join(" "), params: { ...params } };
+}
+
 /** True where a skin line of the carrier names `handler/host`: the host runs the door, outside the registry. */
 export function hostHandled(reader: CallReader, carrier: string): boolean {
   return skinLines(reader.textOf, carrier).some((r) => r.params["handler"] === "host");
@@ -937,7 +975,7 @@ export function planCall(reader: CallReader, word: string, params: Readonly<Reco
   const mu = bound["mu"] === undefined ? undefined : muOfCall(reader, carrier, word, bound, params, speak);
   const aperture = bound["aperture"] === undefined ? undefined : apertureOfCall(word, bound, params, speak);
   const handler = handlerOf(reader, carrier, surface);
-  const act = carrierActOf(reader, carrier);
+  const act = carrierActOf(reader, carrier), page = carrierPageOf(reader, carrier);
   const shaped: Record<string, unknown> = { ...bound };
   // REST IS THE GROUND: a `00` carry leaves the bound params, so no seat or host door ever reads a lens it never asked. A door
   // that tables its own `00` cell (the msg door's retract, the watch's unask: the seed's Arcana, unask-the-question) answers an
@@ -954,6 +992,7 @@ export function planCall(reader: CallReader, word: string, params: Readonly<Reco
     ...(mu !== undefined ? { mu, muDefaulted: params["mu"] === undefined } : {}),
     ...(aperture !== undefined ? { aperture } : {}),
     ...(act !== null ? { act } : {}),
+    ...(page !== null ? { page } : {}),
   };
 }
 
@@ -1129,6 +1168,8 @@ export async function voiceLine(reader: CallReader, voice: CallVoice | undefined
 
 /** The answer with its human line in her voice (`human`), where her template renders one. */
 export async function voicedAnswer(answer: Record<string, unknown>, reader: CallReader, voice: CallVoice | undefined): Promise<Record<string, unknown>> {
+  // A PAGE SPEAKS FOR ITSELF: an answer that already carries its drawn words keeps them.
+  if (typeof answer["human"] === "string") return answer;
   const has = typeof answer["has"] === "string" ? answer["has"] : "";
   const line = await voiceLine(reader, voice, "answer", { has });
   return line === null || line === "" ? answer : { ...answer, human: line };
@@ -1164,7 +1205,7 @@ function carryOwn(fault: object): Record<string, unknown> {
 
 /** The refusal an address with no reactor and no host door answers. */
 export function unhandled(plan: CallPlan): CallRefusal {
-  return new CallRefusal("affordance-unhandled", `no reactor answers ${plan.address} and no skin line of ${plan.carrier} names handler/host or an acts/ tiddler`,
+  return new CallRefusal("affordance-unhandled", `no reactor answers ${plan.address} and no skin line of ${plan.carrier} names handler/host, an acts/ tiddler or a reads/ page`,
     cureCall("get", { title: `${plan.carrier}#/skins` }));
 }
 
@@ -1202,21 +1243,38 @@ function compassWidgetOf(wiki: ReaderWiki): unknown {
 }
 
 /**
- * What one wiki's reads derive across calls, held while its change count and its view's reach stand still (lar:///door.stops.rewalking):
- * the title list, the routes, the compass widget and each bearing's listing. A call over an unchanged wiki reads them; a change
- * the wiki takes, or a reach that moved, drops them all and the next call derives them once.
+ * What one wiki's reads derive across calls (lar:///door.stops.rewalking): the title list, the routes, the compass widget, each
+ * bearing's listing and the pack, held for each view's reach apart. They stand until a change moves a record that shapes a call
+ * (`shapesCalls`), so a page saved, a draft or a state mark drops none of them.
  */
-interface CallDerived { key: string; pack?: CallPack; titles?: string[]; routes?: AffordRoutes; compass?: { widget: unknown }; listed: Map<string, readonly string[]> }
-const DERIVED = new WeakMap<object, CallDerived>();
+interface CallDerived { pack?: CallPack; titles?: string[]; routes?: AffordRoutes; compass?: { widget: unknown }; listed: Map<string, readonly string[]>; readonly read: Set<string> }
+const DERIVED = new WeakMap<object, Map<string, CallDerived>>();
+/** The most reaches one wiki holds derivations for; the oldest leaves first. */
+const REACHES = 8;
+
+/** Whether a record shapes a call: a carrier or a slot of one, a record wearing the API tag, the house's filters, or one a derivation read. */
+function shapesCalls(wiki: ReaderWiki, held: Map<string, CallDerived>, title: string): boolean {
+  const cut = title.indexOf("#/");
+  if (addressOfTitle(cut < 0 ? title : title.slice(0, cut)) !== null || title === HOUSE_FILTERS_TITLE) return true;
+  if ([...held.values()].some((d) => d.read.has(title))) return true;
+  const tags = wiki.getTiddler(title)?.fields?.["tags"];
+  return Array.isArray(tags) && tags.includes(AFFORDANCE_TAG);
+}
 
 function derivedOf(wiki: ReaderWiki): CallDerived {
-  const base = baseWikiOf(wiki);
+  const base = baseWikiOf(wiki) as ReaderWiki;
+  let held = DERIVED.get(base);
+  if (held === undefined) {
+    const reaches = held = new Map<string, CallDerived>();
+    DERIVED.set(base, reaches);
+    heedChanges(base, (title) => { if (reaches.size > 0 && (title === null || shapesCalls(base, reaches, title))) reaches.clear(); });
+  }
   const reach = (wiki as { laresViewKey?: string }).laresViewKey ?? "";
-  const key = `${changeCountOf(wiki)}|${reach}`;
-  const held = DERIVED.get(base);
-  if (held !== undefined && held.key === key) return held;
-  const fresh: CallDerived = { key, listed: new Map() };
-  DERIVED.set(base, fresh);
+  const standing = held.get(reach);
+  if (standing !== undefined) return standing;
+  if (held.size >= REACHES) held.delete(held.keys().next().value!);
+  const fresh: CallDerived = { listed: new Map(), read: new Set() };
+  held.set(reach, fresh);
   return fresh;
 }
 
@@ -1238,7 +1296,7 @@ export function callReaderOf(wiki: ReaderWiki): CallReader {
     titles,
     routes: () => {
       const d = derivedOf(wiki);
-      return d.routes ??= routesOf(textOf, titles(), carriers);
+      return d.routes ??= routesOf((title) => { d.read.add(title); return textOf(title); }, titles(), carriers);
     },
     carriers,
     receiptOf: (title) => {
@@ -1257,6 +1315,7 @@ export function callReaderOf(wiki: ReaderWiki): CallReader {
         ? [...wiki.filterTiddlers(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]!is[draft]]`)].filter((t) => t === `lar:///${bearing}`)
         : (wiki.filterTiddlers as (f: string, w?: unknown) => string[])(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]!is[draft]] :filter[lar.bearing[]match[${bearing}]] +[sort[]]`, compass);
       d.listed.set(bearing, found);
+      for (const title of found) d.read.add(title);
       return found;
     },
   };
@@ -1275,10 +1334,11 @@ export function callPackOf(wiki: ReaderWiki): CallPack {
   const d = derivedOf(wiki);
   if (d.pack !== undefined) return d.pack;
   const reader = callReaderOf(wiki), records: Record<string, string> = {}, receipts: Record<string, CallReceipt> = {}, listed: Record<string, string[]> = {};
-  const take = (title: string): string => { const text = reader.textOf(title); if (text !== undefined) records[title] = text; return text ?? ""; };
+  const take = (title: string): string => { d.read.add(title); const text = reader.textOf(title); if (text !== undefined) records[title] = text; return text ?? ""; };
   const tagged = wiki.filterTiddlers(`[all[shadows+tiddlers]tag[${AFFORDANCE_TAG}]!is[draft]]`);
   const titles = [...reader.titles()];
   // A record that skins no surface and wears no tag shapes no call, so a page's words stay home.
+  for (const title of tagged) d.read.add(title);
   const roots = new Set([...carrierRootsIn(titles.filter((title) => title.includes("#/skins"))), ...carrierRootsIn(tagged)]);
   for (const title of titles) {
     const cut = title.indexOf("#/");

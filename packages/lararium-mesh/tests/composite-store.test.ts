@@ -780,3 +780,19 @@ describe("a bare tombstone sheds the record's fields; a kāpae keeps them", () =
     expect(fieldsOf("lar:///never")).toEqual(["title"]);
   });
 });
+
+describe("a layer that joins says how far its document had come", () => {
+  const joining = (heads: readonly string[] | null, read: () => Promise<string[]>) => ({
+    listVisible: read, get: async () => null, subscribe: () => () => {}, addProjection: () => () => {}, headsNow: () => heads,
+  }) as never;
+
+  test("a layer that shows nothing names its heads; one unread, or whose read fails, names none", async () => {
+    const composite = new CompositeStore();
+    const heard: Array<[string, readonly string[]]> = [];
+    composite.addProjection({ onUriChanged: () => {}, onLayerJoined: (bag, heads) => { heard.push([bag, heads]); } });
+    await composite.addLayer({ bagId: "quiet", store: joining(["aa"], async () => []), writable: false });
+    await composite.addLayer({ bagId: "unread", store: joining(null, async () => []), writable: false });
+    await expect(composite.addLayer({ bagId: "failed", store: joining(["bb"], async () => { throw new Error("no read"); }), writable: false })).rejects.toThrow("no read");
+    expect(heard).toEqual([["quiet", ["aa"]]]);
+  });
+});

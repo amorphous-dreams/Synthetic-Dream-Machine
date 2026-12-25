@@ -255,7 +255,9 @@ services:
     # A fallen Automerge engine exits 70 after its shore flush, and this policy raises a fresh engine once; a second fall
     # before a clean stop keeps the vessel down at 503 without exiting, so the policy has nothing to restart (`engine-fall`).
     restart: unless-stopped
-    stop_grace_period: 20s
+    # NO CLOCK ENDS A GOODBYE: -1 has Docker wait for the house's own exit, on a stop, a restart and a recreate alike. A stop that hangs
+    # stays in sight, its last step named in the log, and a person ends it.
+    stop_grace_period: -1s
     # The vessel reached 5.5GiB RSS with no ceiling (finding lar:///ha.ka.ba/memory/finding/churn-read-2026-12-06), and its boot now loads two Automerge engines near 3GiB each (main and the daemon island); 12g holds that boot with headroom and keeps a runaway off the host's swap.
     # A PERSON WAITS ON THE VESSEL, and nobody waits on a build: while the processors run short, the vessel takes eight shares to the
     # forge's one. Idle processors stay open to both, so the weight costs the forge nothing on a quiet host.
@@ -462,7 +464,7 @@ services:
     init: true
     stdin_open: true
     restart: unless-stopped
-    stop_grace_period: 10s
+    stop_grace_period: -1s
   pulama-b: *pulama-keeper
 
   # The VPS-herm surface: the same image carrying a clear place-owned Herm working layer (the carriage crossroads). A herm handed any
@@ -485,7 +487,7 @@ services:
     # A fallen Automerge engine exits 70 after its shore flush, and this policy raises a fresh engine once; a second fall
     # before a clean stop keeps the vessel down at 503 without exiting, so the policy has nothing to restart (`engine-fall`).
     restart: unless-stopped
-    stop_grace_period: 20s
+    stop_grace_period: -1s
     ports:
       - "${LARES_BIND:-127.0.0.1}:${LARES_PORT:-4321}:4321"
       - "${LARES_BIND:-127.0.0.1}:${LARES_RELAY_PORT:-8090}:8090"

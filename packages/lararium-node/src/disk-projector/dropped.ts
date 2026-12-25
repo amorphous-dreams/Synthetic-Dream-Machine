@@ -15,6 +15,7 @@ import type { ProjectorCore } from "./core.js";
 import { sitedKey, contentOf } from "./entries.js";
 import { forgetAt, basedHomes, mountsBag } from "./bases.js";
 import { settleHomes } from "./homes.js";
+import { bytesAt, stillHolds } from "./write.js";
 import { neverOnDisk } from "./reconcile.js";
 import { mirrorCarrierFiles } from "./siting.js";
 import { keepUntracked } from "./untracked.js";
@@ -84,13 +85,14 @@ export async function settleShadow(core: ProjectorCore, mirror: BagMirrorConfig,
   const record = store ? await store.get(title) : null;
   if (record?.meta?.deleted === true) {
     const body = kapaeShadowBody(title);
+    const was = bytesAt(gate.path);
     let standing: string | null = null;
     try { standing = existsSync(gate.path) ? readFileSync(gate.path, "utf-8") : null; } catch { standing = null; }
     if (standing !== body) {
       core.writing.add(title);
       try {
         mkdirSync(dirname(gate.path), { recursive: true });
-        core.atomicWrite(gate.path, body);
+        if (!await core.atomicWrite(gate.path, body, () => stillHolds(gate.path, was))) return;
       } finally { core.writing.delete(title); }
     }
     // THE HOUSE REMEMBERS ITS SHADOW (`SyncedTree.shadows`): the bytes it wrote, or found standing as it would write them.

@@ -147,6 +147,8 @@ export function projectCommands(surface: string, executableOnly = false): readon
 
 /** The one call door every call verb, and a bare address, runs through. */
 const callDoor: Handler = async (a) => (await import("../commands/call.js")).cmdCall(a);
+/** A door whose card runs in the house: the whole line crosses as one call, bound there, so no bind asks ahead of it. */
+const cardDoor: Handler = async (a) => (await import("../commands/call.js")).cmdCard(a);
 
 export const COMMANDS: readonly Command[] = [
   { name: "intent", summary: "", handler: async (a) => (await import("../commands/intent.js")).cmdIntent(a), verbs: INTENT_VERBS, signs: true },
@@ -171,7 +173,7 @@ export const COMMANDS: readonly Command[] = [
   { name: "events",        summary: "", handler: async (a) => (await import("../commands/events.js")).cmdEvents(a), verbs: null },
   { name: "realm",         summary: "", handler: async (a) => (await import("../commands/realm.js")).cmdRealm(a), verbs: REALM_VERBS },
   { name: "wiki",          summary: "", handler: async (a) => (await import("../commands/wiki.js")).cmdWiki(a), verbs: WIKI_VERBS },
-  { name: "law",           summary: "", handler: async (a) => (await import("../commands/law.js")).cmdLaw(a), verbs: LAW_VERBS },
+  { name: "law",           summary: "", handler: cardDoor, verbs: LAW_VERBS, passesThrough: () => true },
   { name: "oracle",        summary: "", handler: async (a) => (await import("../commands/oracle-cmd.js")).cmdOracle(a), verbs: CAST_DOOR_VERBS },
   // THE CALL SHAPE (comms-ux-enacts landing 8): each verb word takes `name=value` params alone, read by one token rule and bound in
   // the VM against the carrier's live `#/takes`; no flag table and no sub-verb (an address and `lares -` answer beside them). A verb
