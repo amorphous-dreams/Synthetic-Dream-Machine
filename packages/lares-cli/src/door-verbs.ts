@@ -8,7 +8,7 @@ export const FLOOR_VERBS = ["ledger", "run", "stop"] as const;
 export const MEMPALACE_OWN_VERBS = ["install", "setup", "harvest", "repave", "status", "quiesce", "resume", "help"] as const;
 /** Every verb the spirit door answers. */
 export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage"] as const;
-export const BAG_VERBS = ["help", "register-cold", "compact", "census", "cas", "show", "declare", "home", "repo", "share"] as const;
+export const BAG_VERBS = ["help", "compact", "census", "cas", "show", "declare", "home", "repo", "share"] as const;
 /** Every verb the cabal door answers. */
 export const CABAL_VERBS = ["face", "vouch", "join", "feed", "clock"] as const;
 /** Every verb the circle door answers. */
@@ -18,7 +18,7 @@ export const EDGE_VERBS = ["settle", "cosign", "kapae", "un-kapae"] as const;
 /** The fleet door answers one group, `join`, and the group its acts. */
 export const FLEET_VERBS = { join: ["offer", "request", "answer", "land", "abandon"] } as const;
 /** Every verb the handle door answers. */
-export const HANDLE_VERBS = ["publish", "rotate", "graft", "burn", "verify-attestation", "attest"] as const;
+export const HANDLE_VERBS = ["publish", "rotate", "burn", "verify-attestation", "attest"] as const;
 /** The one verb the herm door answers (bare, it stands the herm). */
 export const HERM_VERBS = ["relay-rotate"] as const;
 /** Every verb the hooks door answers. */

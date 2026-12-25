@@ -201,7 +201,6 @@ export { loadCatalogCorpora } from "./load-corpora.js";
 export type { CorpusLoaderDeps } from "./load-corpora.js";
 export {
   makeWhereReactor, makeResolveReactor, makeListWikisReactor,
-  makeRegisterColdReactor,
   makeWardAlertReactor, fileWardRefusal, makeIngestAlertRail,
 } from "./worker-data-verbs.js";
 export type { ResidencyOpPost } from "./worker-data-verbs.js";

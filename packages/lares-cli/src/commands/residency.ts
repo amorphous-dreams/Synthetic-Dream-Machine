@@ -16,22 +16,6 @@ import { exitFor } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 /**
- * `lares bag register-cold <bag-url>` — mark a URL as known-but-not-loaded.
- * Oracle traversal calls this for URLs it discovers but doesn't need to
- * fetch yet. Hydrate-on-read is wired: composite-store.ts's `attachResidency`
- * hook bumps `residency.touch()` on every read that resolves through a
- * layer, so the first read through this URL via composite hydrates it.
- */
-export async function cmdRegisterCold(args: ParsedArgs): Promise<number> {
-  const url = args.positional[0];
-  if (!url) {
-    console.error("usage: lares bag register-cold <bag-url>");
-    return 2;
-  }
-  return await runResidencyCommand("register-cold", { url });
-}
-
-/**
  * The stowage measures its own idleness and answers a duration with its clock's kind; this process shares
  * no instant with it, so it reads no timestamp and calls no clock. Rolls print as rolls, the stowage's own touch
  * count as touches, and anything else as unknown.
@@ -77,25 +61,5 @@ export async function cmdResidency(_args: ParsedArgs): Promise<number> {
   console.log("");
   console.log(`anu count: ${anuCount}`);
   console.log("");
-  return 0;
-}
-
-async function runResidencyCommand(name: string, args: Record<string, unknown>): Promise<number> {
-  // UDS fast path, WS fallback (the lares↔lararium binding).
-  let r;
-  try {
-    r = await runVerb(name, args, await vesselDid());
-  } catch (err) {
-    // M3′: a LOCAL WAIT ENDING is not an absent daemon — told apart by the error's own TYPE.
-    const f = verbFailure(err);
-    console.error(`lares: ${f.message}`);
-    if (f.hint !== undefined) console.error(`  ${f.hint}`);
-    return exitFor(f.code);
-  }
-  if (r.status === "error") {
-    console.error(`${name} failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  console.log(`${name}: ${JSON.stringify(summaryOutput(r) ?? {}, null, 2)}`);
   return 0;
 }
