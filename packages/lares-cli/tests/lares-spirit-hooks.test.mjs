@@ -78,7 +78,7 @@ test("the pure parts", async (t) => {
   await t.test("spirit-name-title: a `<pet>:<grant>/<bearing>` title reads its pet before the first colon, a turn frame's @host form alike", async () => {
     const { titleCarriesSlot, petPart } = await import(resolve(import.meta.dirname, "..", ".claude-plugin", "hooks", "lares-spirit-core.mjs"));
     assert.equal(petPart("ahi-nalu:familiar/house.learns.forgetting"), "ahi-nalu");
-    assert.equal(petPart("lar://charter-fold:writer@hearth/the-shrine.is-the-mandate"), "charter-fold");
+    assert.equal(petPart("lar://charter-fold:writer@hearth/the-shrine.holds-the.intent"), "charter-fold");
     assert.equal(petPart("release notes: v2"), "release notes: v2");
     assert.equal(titleCarriesSlot("ahi-nalu#x:familiar/house.learns.forgetting"), true);
     assert.equal(titleCarriesSlot("ahi-nalu:familiar/house.learns.forgetting"), false);
