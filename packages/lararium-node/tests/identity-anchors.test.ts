@@ -14,7 +14,7 @@
 import { ensureFaceCustodyOfGroup } from "../src/face-route.js";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mintFck } from "@lararium/mesh/fck";
 import { readFckCarrier } from "@lararium/mesh/fck-envelope";
 import { writeFaceCarrier, TreeKeyRefusal } from "@lararium/mesh/sealed-writer";
@@ -31,8 +31,6 @@ import { faceTreePath } from "../src/face-index.js";
 import { carrierTable } from "../src/vault-carriers.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 import { handleRecordPathIn } from "./face-paths.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const anchors: IdentityAnchors = { personaGroupId: "aa11", meshCabalDocIdHex: "bb22" };
 const edge: DeviceDelegationTiddler = {

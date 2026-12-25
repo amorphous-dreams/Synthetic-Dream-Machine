@@ -3,14 +3,12 @@
  * cross a `MessagePort` (`keeperPortChannel`, the channel a browser's keeper worker and vessel worker share) exactly as they cross
  * the in-memory pair and the unix socket. A hot record round-trips, a cold record refuses `needs-the-human` with its class intact, and the keeper's lock ends the vessel's session over the port.
  */
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { keeperPortChannel, type KeeperPort } from "@lararium/mesh/keeper-wire";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { makePulamaHolder } from "../src/pulama-holder.js";
 import { PulamaRefused } from "../src/pulama-wire.js";
 import { fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const HOT = ".persona-admissions.json";
 let fx: PulamaFixture | null = null;

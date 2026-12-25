@@ -109,7 +109,7 @@ describe("a memory section leaves and enters a real founded vessel's island seal
     await run("sealed-memory-door", {}, { act: "door", facts: {} });
     const astray = { section: String(cut["section"]), secret: b64(sealMemorySecret(pair.secret, mintMemoryKeypair().public)) };
     expect(await refusal(run("sealed-memory-import", astray, { act: "import", facts: astray }))).toBe("memory-malformed");
-  }, 120_000);
+  });
 
   test("A VESSEL THAT DIALS NO HEARTH cuts its memory section: no chain stands and no lockbox opens, so the section carries nothing; its seal still refuses", async () => {
     const { run } = await stand({ chainless: true });
@@ -120,7 +120,7 @@ describe("a memory section leaves and enters a real founded vessel's island seal
     expect(openMemorySection(unb64(cut["section"]), pair.secret)).toEqual([]);
     // CONTROL: the same island seals nothing without a session's chain.
     expect(await refusal(run("sealed-seal", { bag: BAG, text: "a private note" }))).toBe("signer-unavailable");
-  }, 120_000);
+  });
 
   test("AN ACT READS ITS SHADOW ONCE: a cut whose signed ask says the vessel read its shadow draws a section under a shadow that landed since; an ask that says nothing refuses", async () => {
     let shadow: "clear" | "aside" = "clear";
@@ -138,7 +138,7 @@ describe("a memory section leaves and enters a real founded vessel's island seal
     // Any other spelling of the word reads as no word.
     const bent = { to, shadow: "clear" };
     expect(await refusal(run("sealed-memory-cut", bent, { act: "cut", facts: { to } }))).toBe("own-edge-shadowed");
-  }, 120_000);
+  });
 
   test("THE ISLAND ANSWERS ITS OWN VESSEL ALONE: no ask, another key's ask, another request's ask and another act's ask each refuse", async () => {
     const { run, registry, vesselSign, placeSeed, presenter } = await stand();
@@ -161,5 +161,5 @@ describe("a memory section leaves and enters a real founded vessel's island seal
     const place = () => registry.get("sealed-memory-cut")!(signed, { daemon: {} as never, invocation: { requestId: "replayed" } as never, cap: async () => ({ ok: true }), presenter, local: true } as never);
     expect(typeof ((await place()) as Record<string, unknown>)["section"]).toBe("string");
     expect(await refusal(Promise.resolve().then(place))).toBe("memory-ask-spent");
-  }, 120_000);
+  });
 });

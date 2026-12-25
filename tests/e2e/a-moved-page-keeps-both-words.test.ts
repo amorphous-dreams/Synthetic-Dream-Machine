@@ -14,7 +14,8 @@
  * Every answer the walk reads prints as a `[walk]` line. SKIPS LOUDLY when the built CLI or vessel stands absent. Staged only.
  */
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { openStaged, awaitRendezvous, foundStagedHearth, stageDir, type CliResult, type LarInstance } from "../harness/instance.js";
 
@@ -73,6 +74,10 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     mkdirSync(process.env["HOME"], { recursive: true });
     lar = await openStaged({ root, tag: "moved-page", found: async (cli, staged) => { await foundStagedHearth(cli, staged, "steward", ["engineer"]); } });
     if (!(await awaitRendezvous(lar))) throw new Error(`the staged daemon reached live but bound no rendezvous:\n${lar.bootLog().slice(-800)}`);
+    // THE HOUSE GREW FROM THIS CHECKOUT'S SEED: an exported LAR_GENESIS wins over the staged one, and the walk would read another build.
+    const seed = JSON.parse(readFileSync(join(root, "hearth", "vessel", "genesis-pin.json"), "utf8")) as { dir: string; seedCid: string };
+    console.log(`[walk] SEED: ${seed.seedCid} at ${seed.dir} (scratch root ${root})`);
+    expect(seed.dir, "the seed lies under the scratch root").toBe(join(root, "genesis"));
     const p = await lar.cli(["persona", "new", "1", "name=engineer", "json=true"]);
     if (p.code !== 0) throw new Error(`persona 1 failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
     door = await import(TEST_DOOR) as typeof door;
@@ -133,6 +138,66 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     const both = said(found) + said(page);
     expect(both, "the leaver's words stand").toContain(words);
     expect(both, "the engineer's words stand").toContain(moved);
+    await wear(0);
+  });
+
+  test("M3: one visiting hand saves twice over one page, the second from an older base: the page's own wiki holds the draft, and the visitor hears of it", async () => {
+    await wear(0); await wear(1);
+    const read = headsIn(await own("m3", `the page as it stood ${PID}`, true));
+    await wear(0);
+    const words = [`the visitor's first save ${PID}`, `the visitor's second save ${PID}`];
+    say("h0 saves over the page", await leaveStale("m3", words[0]!, read));
+    const second = await leaveStale("m3", words[1]!, read);
+    say("h0 saves again from the older base", second);
+    const visited = await bound("the visitor reads the page", lar.cli(["get", `title=engineer:lar:///${pageOf("m3")}`, "json=false"]), 90_000);
+    say("h0 reads the page", visited);
+    const asked = await bound("the visitor filters drafts", lar.cli(["get", "title=engineer:lar:///", "filter=[has[draft.of]]", "fields=title,text", "all=true", "json=false"]), 90_000);
+    say("h0 filters the engineer's drafts", asked);
+    expect(said(asked), "the visit names the layers it never opened").toMatch(/unsearched: .*draft/);
+    const names = /"(Draft of [^"]+)"/.exec(said(second))?.[1];
+    expect(names, `the save names the draft: ${said(second)}`).toBeDefined();
+    expect(said(second)).toMatch(/(your text reads live, and steward's|steward's text reads live, and yours) rests whole as the draft .*engineer alone opens/);
+    const way = /lares get (title=engineer:lar:\S+)((?: \S+=\S+)*) at=(heads:[\w,]+)/.exec(said(second).replaceAll('"', ""));
+    if (way !== null) {
+      const met = await bound("the visitor follows the read the save named", lar.cli(["get", way[1]!, ...way[2]!.trim().split(" ").filter(Boolean), `at=${way[3]!}`, "json=false"]), 90_000);
+      say("h0 reads the words it met", met);
+      expect(said(met), "the visitor reads the first save's words").toContain(words[0]!);
+    }
+    await wear(1);
+    const found = await drafted(pageOf("m3"));
+    say("h1 filters the drafts", found);
+    const page = await read1("m3");
+    for (const said1 of words) expect(said(found) + said(page), "both saves stand").toContain(said1);
+    expect(said(found), "the owner finds the draft under the title the save named").toContain(names!);
+    // THE OWNER'S OWN WORDS CROSSED: the owner writes, the visitor saves from the older base, and the owner's next calls print whole.
+    const stood = headsIn(await own("m3-owner", `as the visitor read it ${PID}`, true));
+    await own("m3-owner", `the owner's newer words ${PID}`, false);
+    await wear(0);
+    const late = await leaveStale("m3-owner", `the visitor's late words ${PID}`, stood);
+    console.log(`[walk] LATE SAVE HEARS: ${said(late)}`);
+    expect(said(late)).toMatch(/rests whole as the draft .*engineer alone opens/);
+    await wear(1);
+    const elsewhere = await bound("the owner's next call, another page", lar.cli(["get", `title=lar:///${pageOf("m3")}`, "json=false"]), 90_000);
+    console.log(`[walk] OWNER HEARS, ANOTHER PAGE: ${said(elsewhere)}`);
+    console.log(`[walk] OWNER HEARS, THE PAGE: ${said(await read1("m3-owner"))}`);
+    console.log(`[walk] OWNER HEARS, A PUT: ${said(await own("m3-next", `the owner goes on ${PID}`, true))}`);
+    // THE OWNER HEARS ONCE where their words stepped down, and nothing where they still read live or the saver wrote the words that left.
+    const stepped = /your text reads live/.test(said(late));
+    const inbox = () => bound("the owner reads the inbox", lar.cli(["msg", "stream=engineer", "mu=?0", "json=false"]), 90_000);
+    let heard = await inbox();
+    for (let tries = 0; stepped && tries < 40 && !said(heard).includes("saved over by steward"); tries++) { await new Promise<void>((resume) => setTimeout(resume, 500)); heard = await inbox(); }
+    console.log(`[walk] OWNER'S INBOX (stepped ${stepped}): ${said(heard)}`);
+    expect(said(heard).split("saved over by steward").length - 1, "one msg for the one save that covered the owner's words").toBe(stepped ? 1 : 0);
+    // ONE STEP REACHES THE OWNER'S WORDS: the call runs as the msg prints it, its words split by a real shell, and nothing added.
+    if (stepped) {
+      const line = /lares get title=(?:"[^"\n]*"|[^\s;]+)/.exec(said(heard))?.[0];
+      expect(line, "the msg prints a call that opens the draft").toBeDefined();
+      console.log(`[walk] OWNER RUNS, AS PRINTED: ${line}`);
+      const argv = execFileSync("sh", ["-c", `lares() { printf '%s\\0' "$@"; }; ${line}`], { encoding: "utf8" }).split("\0").slice(0, -1);
+      const opened = await bound("the owner runs the printed call", lar.cli(argv), 90_000);
+      console.log(`[walk] OWNER READS (rc ${opened.code}): ${said(opened)}`);
+      expect(said(opened), "one step reaches the owner's own words").toContain(`the owner's newer words ${PID}`);
+    }
     await wear(0);
   });
 });

@@ -63,5 +63,5 @@ describe("the founding sweep and a live handoff", () => {
         expect(await loadIdentityAnchors(0), "the face stands after the race").toMatchObject({ personaGroupId: face.personaGroupId });
       } finally { releaseRemoval.resolve(); spy.mockRestore(); }
     });
-  }, 180_000);
+  });
 });

@@ -77,7 +77,7 @@ async function unlockTestCustody(): Promise<void> {
 
 const leaving: Array<() => Promise<void>> = [];
 // Each test leaves a whole vessel standing; its teardown outran the 10s hook default on loaded CI runners (three develop runs, one after another).
-afterEach(async () => { while (leaving.length) await leaving.pop()!(); }, 60_000);
+afterEach(async () => { while (leaving.length) await leaving.pop()!(); });
 
 interface Staged { readonly root: string; readonly storageDir: string; readonly genesisDir: string }
 
@@ -151,7 +151,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     const w = waiting(vessel);
     expect(w).toMatchObject({ name: "FloorWikiRefusal", reason: "wiki-awaits-face", wikiId: "floor-user", source: "boot-arg" });
     expect((w as Waiting).message, "the line names the wiki and the unlock").toMatch(/floor-user.*awaits your face.*lares wear/);
-  }, 300_000);
+  });
 
   test("W2 RED: a stale boot-pointer tiddler names nothing: the floor stands on its own wiki and no wiki waits", async () => {
     const at = await markedRoot();
@@ -161,7 +161,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     expect(vessel.activeWikiId, "the floor mounts its floor wiki").toBe(FLOOR_WIKI);
     expect(phases, "the floor wiki mounted").toContain("wiki-ready");
     expect([null, "absent"], "the burned boot pointer names no waiting wiki").toContain(waiting(vessel));
-  }, 600_000);
+  });
 
   test("W3 CONTROL: after the unlock, the boot's own ask mounts and nothing waits", async () => {
     const at = await markedRoot();
@@ -171,7 +171,7 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     expect(vessel.activeWikiId, "the unlock reads no boot pointer").toBe(FLOOR_WIKI);
     expect(phases).toContain("wiki-ready");
     expect([null, "absent"], "nothing waits once the face stands").toContain(waiting(vessel));
-  }, 600_000);
+  });
 
   test("W4: an unlocked veil acts in its herm, mints a wiki, restarts, and boots on it with none waiting", async () => {
     const at = await stage(false);
@@ -209,12 +209,12 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
     expect(vessel.activeWikiId, "the restart mounts the wiki the veil minted").toBe("veil-own");
     expect(phases).toContain("wiki-ready");
     expect([null, "absent"], "a wiki the vessel minted waits for no face").toContain(waiting(vessel));
-  }, 600_000);
+  });
 
   test("W0 CONTROL: a floor tiddler's wiki boots at the floor and names none waiting", async () => {
     const { phases, vessel } = await compose(await stage(false), FLOOR_WIKI, true);
     expect(vessel.activeWikiId).toBe(FLOOR_WIKI);
     expect(phases).toContain("wiki-ready");
     expect([null, "absent"]).toContain(waiting(vessel));
-  }, 300_000);
+  });
 });

@@ -274,7 +274,7 @@ describe("the trap-named document holds on every load path", () => {
     const after = storeFiles(storageDir);
     for (const [path, bytes] of before) if (path.includes(catalogId.slice(2))) expect(after.get(path)).toBe(bytes);
     expect([...after.keys()].filter((p) => p.includes(catalogId.slice(2)))).toEqual([...before.keys()].filter((p) => p.includes(catalogId.slice(2))));
-  }, 30_000);
+  });
 
   test("H2 — an inbound sync message naming a held document never reaches the Repo", () => {
     const watch = createEngineWatch(clock);
@@ -303,7 +303,7 @@ describe("the trap-named document holds on every load path", () => {
       port1.close(); port2.close();
       await island.shutdown(); await vessel.shutdown();
     }
-  }, 30_000);
+  });
 });
 
 describe("a boot-time fall clears on the hand's stop, and the keeper reads what it cannot print", () => {

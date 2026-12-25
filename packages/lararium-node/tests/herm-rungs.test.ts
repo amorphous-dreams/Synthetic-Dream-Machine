@@ -131,7 +131,7 @@ describe("SILENT — the herm hands over its bulb by CID and describes nothing",
     const repo = new Repo({ sharePolicy: async () => true }); repos.push(repo);
     const k = await kindleFromBulb({ placeFoundingCard: { readBack: async () => {} }, bulb: pulled, repo, storageDir });
     expect(k.did).toBe(didKeyFromVerifyingKey(k.deviceVerifyingKey));
-  }, 30_000);
+  });
 
   test("CONTROL: a traveler without the CID learns nothing — a pull by a wrong CID refuses", async () => {
     const { origin } = await standHerm();

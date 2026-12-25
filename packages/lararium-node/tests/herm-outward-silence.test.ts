@@ -93,12 +93,12 @@ describe("the herm's public face stays silent while its inward work runs", () =>
     expect(differs(unlit.lines, lit.lines)).toEqual([]);
     expect(lit.census).toEqual(unlit.census);
     expect(lit.lines.join("\n")).not.toContain(Buffer.from(RESTAND_PROPOSAL_LINE).toString("base64").slice(0, 16));
-  }, 60_000);
+  });
 
   test("CONTROL: one injected leak (a face serving the herm wiki's proposal) breaks the transcript and the census, by name", async () => {
     const unlit = await transcript({ lit: false });
     const leaked = await transcript({ lit: true, leak: true });
     expect(differs(unlit.lines, leaked.lines)).toEqual(["GET /herm/restand-waits"]);
     expect(leaked.census).toEqual([...unlit.census, "GET /herm/restand-waits"].sort());
-  }, 60_000);
+  });
 });

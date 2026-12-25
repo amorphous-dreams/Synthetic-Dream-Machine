@@ -139,8 +139,8 @@ export function receiptFields(result: unknown): Record<string, unknown> {
   for (const [key, value] of Object.entries(result as Record<string, unknown>)) {
     if (typeof value === "boolean" || typeof value === "number") out[key] = value;
     else if (typeof value === "string" && value.length <= 512) out[key] = value;
-    // A delete over a newer edit names whose words it set aside and the heads that hold them: a few short strings, carried back whole.
-    else if (key === "covered" && typeof value === "object" && value !== null && JSON.stringify(value).length <= 1024) out[key] = value;
+    // A write that met a newer edit names whose words it met and the heads that hold them: a few short strings, carried back whole.
+    else if (key === "covered" && typeof value === "object" && value !== null && JSON.stringify(value).length <= 2048) out[key] = value;
     else if (Array.isArray(value)) {
       if (value.length <= 16 && value.every((v) => typeof v === "string" && v.length <= 128)) out[key] = value;
       else out[`${key}Count`] = value.length;

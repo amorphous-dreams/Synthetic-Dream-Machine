@@ -21,7 +21,6 @@ import { type KahuQuorumSeats } from "@lararium/mesh/kapae-antigen";
 import { VerbTable } from "@lararium/tw5";
 import { standFoundedIsland } from "./stand-founded-island.js";
 
-vi.setConfig({ testTimeout: 900_000, hookTimeout: 900_000 });
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /* best-effort */ } } });
 const entry = (auth: any) => {

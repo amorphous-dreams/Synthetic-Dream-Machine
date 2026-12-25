@@ -294,6 +294,8 @@ export interface LarTiddlerStore {
   holdsHeads?(named: readonly string[]): boolean;
   /** Whose edit a meme or tiddler took since `named` (null where it held still): a delete at older heads raises the kāpae over that edit. */
   editedSince?(title: string, named: readonly string[]): string | null;
+  /** Optional: every value standing at once on a meme or tiddler, one draft per hand (`parallel-drafts`). */
+  parallelDrafts?(title: string): LarTiddlerRecord[];
 
   /** Optional: hear each change the document takes, a sync merge included (a wait over `holdsHeads` looks again on each). Returns the unsubscribe. */
   onDocumentMoved?(listener: () => void): () => void;

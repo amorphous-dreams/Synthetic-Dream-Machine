@@ -65,9 +65,9 @@ describe("the herm's daemon door settles the receipt round", () => {
     const rested: string[][] = [];
     expect(await island({ receipt: async (ids) => { rested.push([...ids]); } })).toEqual(["issued:true", "receipt:close"]);
     expect(rested).toEqual([["doc-owed"]]);
-  }, 30_000);
+  });
 
   test("CONTROL: a write the vessel cannot keep answers issued:false, and the close still comes", async () => {
     expect(await island({ receipt: async () => { throw new Error("the vessel's store refused"); } })).toEqual(["issued:false", "receipt:close"]);
-  }, 30_000);
+  });
 });

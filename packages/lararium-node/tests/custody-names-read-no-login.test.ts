@@ -7,7 +7,7 @@
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
-import { afterAll, describe, expect, test, vi } from "vitest";
+import { afterAll, describe, expect, test } from "vitest";
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,7 +18,6 @@ import { generateOrLoadPersonaGroupRoot, generateOrLoadVesselIdentity, loadVesse
 import { larIdentityDir } from "../src/vessel-paths.js";
 import { faceRecordNames } from "./face-paths.js";
 
-vi.setConfig({ testTimeout: 240_000, hookTimeout: 120_000 });
 const roots: string[] = [];
 afterAll(() => roots.forEach((r) => rmSync(r, { recursive: true, force: true })));
 function root(): string {

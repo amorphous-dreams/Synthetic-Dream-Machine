@@ -254,7 +254,7 @@ while (Date.now() < end) { try { fs.rmSync(n, { recursive: true, force: true });
     } finally { racer.kill(); await exited; }
     expect(tries).toBeGreaterThan(100);
     expect(readdirSync(outside)).toEqual([]);
-  }, 20_000);
+  });
   test("selection budgets and an empty result keep the workspace bounded", () => {
     const h = house(); const workspace = join(h.workspaces, "notes"); mkdirSync(workspace);
     expect(() => publishWikiRender({ workspace, hearth: h.hearth, tracked: [], files: Array.from({ length: 129 }, (_, i) => ({ name: `${i}.html`, text: "x", source: `${i}` })), skipped: [] })).toThrow(/render-count-budget/);

@@ -175,7 +175,6 @@ describe.skipIf(skipReason)(
         cas.cleanup();
       }
     },
-    TIMEOUT,
   );
 
   test(
@@ -256,7 +255,6 @@ describe.skipIf(skipReason)(
         cas.cleanup();
       }
     },
-    TIMEOUT,
   );
 },
 );

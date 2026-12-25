@@ -76,6 +76,27 @@ describe("the floor each recipe mounts rides the floor document", () => {
     expect(swaps).toEqual([B, C, A]);
   });
 
+  test("P3b a floor whose bytes still travel names no refusal, and the next event tries it again until it stands whole", async () => {
+    const handle = floorDoc();
+    const swaps: string[] = [];
+    const refusals: string[] = [];
+    let here = false;
+    followFloorMount({
+      handle, slug: "w1", standing: A, arriving: () => false,
+      swap: async (next) => { swaps.push(next); return here ? { ok: true } : { ok: false, refusal: "floor-envelope-pending" }; },
+      refused: (floor) => { refusals.push(floor); },
+    });
+    await publishFloorMounts(handle, ["w1"], () => B);
+    await settle();
+    here = true;
+    await publishFloorMounts(handle, ["w2"], () => C);
+    await settle();
+    await publishFloorMounts(handle, ["w3"], () => C);
+    await settle();
+    expect(swaps).toEqual([B, B]);
+    expect(refusals).toEqual([]);
+  });
+
   test("P4 moved code reads off the two manifests", async () => {
     const m = (engine: string, plugins: string, lares = A): FloorManifest => ({ format: "lararium-floor-manifest", engine, plugins, records: { lares, lararium: B } });
     const base = m(A, B), sameCode = m(A, B, C), moved = m(C, B);

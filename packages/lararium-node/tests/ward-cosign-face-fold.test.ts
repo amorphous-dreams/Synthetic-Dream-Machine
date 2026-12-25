@@ -67,7 +67,7 @@ beforeAll(async () => {
       unsignedUrl = await make({});
     });
   });
-}, 240_000);
+});
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 
 const lower = { verb: "ward-kapae-lower" as const, wiki: "daemon", head: "a".repeat(64) };
@@ -109,23 +109,23 @@ test("CONTROL: the whole catalog lowers the one-device face on the unlock alone,
       expect(intentEntryRecordsOfGroup(loaded.plane.doc(), group)).toHaveLength(0);
     } finally { await repo.shutdown(); await adapter.close(); }
   });
-}, 240_000);
+});
 
 test("RED: a face whose intents plane cannot load still lowers on the unlock alone where its signed admission fold reads one device", async () => {
   expect(await gated("no-intents")).toMatchObject({ ran: 1, code: null });
-}, 240_000);
+});
 
 test("CONTROL: a catalog with no persona entry reads the fold through the bootstrap's entry and lowers on the unlock alone", async () => {
   expect(await gated("no-persona")).toMatchObject({ ran: 1, code: null });
-}, 240_000);
+});
 
 test("RED: a fold that cannot be read (neither the catalog nor the bootstrap names a persona plane) refuses `ward-cosign-fold-unread` and runs nothing", async () => {
   expect(await gated("no-persona", "dropped")).toMatchObject({ ran: 0, code: "ward-cosign-fold-unread" });
-}, 240_000);
+});
 
 test("RED: a bootstrap persona entry naming a doc with no signed log reads no fold, refuses `ward-cosign-fold-unread` and runs nothing", async () => {
   expect(await gated("no-persona", "unsigned")).toMatchObject({ ran: 0, code: "ward-cosign-fold-unread" });
-}, 240_000);
+});
 
 test("RED: ONE OWNER NAMES THE FACE'S GROUP: the kūkulu offer's face (the group its vouch signs) and the keeper vest's co-sign (the group its proof carries) both read the PersonaGroup id through the real builders, so the keeper's ordinal-to-group check never drifts apart from them", async () => {
   await withLarRoot(ROOT, async () => {
@@ -143,4 +143,4 @@ test("RED: ONE OWNER NAMES THE FACE'S GROUP: the kūkulu offer's face (the group
       expect(cosign.devices).toHaveLength(offered.devices!);
     } finally { await repo.shutdown(); await adapter.close(); }
   });
-}, 240_000);
+});

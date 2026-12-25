@@ -37,8 +37,6 @@ import { FIXTURE_PASSPHRASE, fixtureWard } from "./custody-seat-fixture.js";
 import { fixtureRoute, fixtureSlots, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 import { UNLOCK_ATTEMPTS_PER_BOOT as BOUND } from "../src/custody-holder.js";
 
-vi.setConfig({ testTimeout: 180_000 });
-
 const GROUP = "group-admit";
 const BRANCH = "main";
 const HEAD = "a".repeat(40);

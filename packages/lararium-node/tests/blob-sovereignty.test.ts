@@ -29,7 +29,6 @@ import { GENESIS_SEED, loadGenesisBytes } from "./genesis-test-source.js";
 const ISLAND_JS   = new URL("../dist/src/node-wiki-island.js", import.meta.url);
 
 const WIKI_ID = "lar:///ha.ka.ba/bags/test/blob-sovereignty-wiki";
-const TIMEOUT = 30_000;
 
 // Skip the entire suite when build artifacts are absent rather than silently
 // passing mid-test. A skip in CI is visible; a silent return is not.
@@ -87,5 +86,5 @@ describe.skipIf(skipReason)(`§6 blob sovereignty — island reads coreBlob from
       await vesselRepo.shutdown();
       cas.cleanup();
     }
-  }, TIMEOUT);
+  });
 });

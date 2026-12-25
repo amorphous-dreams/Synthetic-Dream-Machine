@@ -67,7 +67,7 @@ beforeAll(async () => {
     });
     writeFileSync(join(storage, "catalog-url"), catalogUrl, "utf8");
   });
-}, 240_000);
+});
 
 describe("relay admission over a founded face", () => {
   test("RED: argument substitution refuses on the face service path; CONTROL: unchanged entry lands durably and show lists its receipt", async () => {
@@ -103,7 +103,7 @@ describe("relay admission over a founded face", () => {
     const shown = await record("intent-show", {}) as { delegations: unknown[]; entries: Array<{ admissions: Array<{ cid: string; relay: string }> }> };
     expect(shown.delegations).toHaveLength(1);
     expect(shown.entries[0]!.admissions).toEqual([expect.objectContaining({ cid: expect.any(String), relay: expect.any(String) })]);
-  }, 240_000);
+  });
 });
 
 
@@ -129,7 +129,7 @@ test("RED: flush failure after append reports fault and retry recovers its recei
       expect((await face.admit(control)).status).toBe("admitted");
     } finally { flush.mockRestore(); }
   }); });
-}, 240_000);
+});
 
 test("RED: key rotation between public-key read and signing cannot produce an unverifiable receipt; CONTROL: stable key verifies", async () => {
   const seed = new Uint8Array(32).fill(72), agent = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
@@ -151,7 +151,7 @@ test("RED: key rotation between public-key read and signing cannot produce an un
       if (control.status === "admitted") expect(readIntentAdmission(control.receipt, { group }).ok).toBe(true);
     } finally { sign.mockRestore(); }
   }); });
-}, 240_000);
+});
 
 
 test("RED: a held face reads a KEL that changed after signing, live, in the commit turn; CONTROL: unchanged face admits", async () => {
@@ -182,4 +182,4 @@ test("RED: a held face reads a KEL that changed after signing, live, in the comm
       expect((await face.admit(await make(2))).status).toBe("admitted");
     } finally { sign.mockRestore(); loader.mockRestore(); }
   }); });
-}, 240_000);
+});

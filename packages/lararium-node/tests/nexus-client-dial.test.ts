@@ -179,7 +179,7 @@ describe("B1 — the production client dial-out mounts onto a live Repo and cros
 
     // stop() disconnects cleanly — no leaked socket past teardown.
     dial.stop();
-  }, 12_000);
+  });
 
   test("INERT: no sync URL → maybeStart returns null and adds NO adapter (the unconfigured boot is untouched)", async () => {
     const nodeB = await standGatedNode({ storageDir: mkStorageDir() });

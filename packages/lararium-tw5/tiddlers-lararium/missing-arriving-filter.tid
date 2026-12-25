@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/missing-arriving-filter
+tags: $:/tags/ViewTemplateBodyFilter
+list-before: lar:///ha.ka.ba/lararium/tw5/ui/missing-offer-filter
+type: text/vnd.tiddlywiki
+
+[is[missing]] :filter[all[tiddlers]prefix[$:/temp/lares/arriving/]contains:list<currentTiddler>] :map[[lar:///ha.ka.ba/lararium/tw5/ui/missing-arriving]]

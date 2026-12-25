@@ -29,6 +29,7 @@ import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import type { TiddlerFields } from "./deserializer.js";
 import type { LeaveChange, MemeSink } from "./place-meme.js";
+import { draftsOffLive } from "@lararium/mesh/parallel-drafts";
 
 /**
  * The `LarTiddlerStore` skin — one bag's own store; the put option names the residency. `baseOf`, handed for a put into a
@@ -62,6 +63,7 @@ export function storeMemeSink(
     ...(typeof store.headsNow === "function" ? { headsNow: () => store.headsNow!() } : {}),
     ...(typeof store.holdsHeads === "function" ? { holdsHeads: (heads: readonly string[]) => store.holdsHeads!(heads) } : {}),
     ...(typeof store.editedSince === "function" ? { editedSince: (title: string, base: readonly string[]) => store.editedSince!(title, base) } : {}),
+    ...(typeof store.parallelDrafts === "function" ? { crossed: (title: string) => draftsOffLive(store.parallelDrafts!(title)).map((draft) => draft.tiddler as Record<string, unknown>) } : {}),
     ...(typeof store.getAt === "function" ? { readAt: (title: string, heads: readonly string[]) => { const at = store.getAt!(title, heads); return at && !at.meta?.deleted ? at.tiddler as Record<string, unknown> : null; } } : {}),
     setAside: async (title) => (await store.get(title))?.meta?.deleted === true,
     ...(typeof store.carriesMessage === "function" ? { carriesMessage: (message: string) => store.carriesMessage!(message) } : {}),

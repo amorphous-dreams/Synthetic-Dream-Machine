@@ -61,5 +61,5 @@ describe("shared @floor document is a seed, not a registry", () => {
       port1.close(); port2.close();
       await aRepo.shutdown(); await bRepo.shutdown();
     }
-  }, 15_000);
+  });
 });

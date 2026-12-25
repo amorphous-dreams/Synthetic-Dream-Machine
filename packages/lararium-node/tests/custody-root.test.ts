@@ -51,7 +51,7 @@ async function rootHolding(bytes: Uint8Array): Promise<CustodyRoot> {
   } finally { v.drop(); }
 }
 
-describe("the custody root — a branded 32-byte carrier", { timeout: 30_000 }, () => {
+describe("the custody root — a branded 32-byte carrier", () => {
   test("a mint yields 32 fresh bytes, branded; two mints differ", () => {
     const a = mintCustodyRoot();
     const b = mintCustodyRoot();
@@ -127,7 +127,7 @@ describe("the custody root — a branded 32-byte carrier", { timeout: 30_000 }, 
   });
 });
 
-describe("custodyDerive — a child derives only from a custody root, only under a registered domain", { timeout: 30_000 }, () => {
+describe("custodyDerive — a child derives only from a custody root, only under a registered domain", () => {
   test("RED — the floor key, raw or dressed as a root, refuses by name", () => {
     expect(() => custodyDerive(FIXED_FLOOR as never, DEVICE_DELEGATION_DOMAIN)).toThrow(CustodyRootRefused);
     expect(() => custodyDerive({ bytes: FIXED_FLOOR } as never, DEVICE_DELEGATION_DOMAIN)).toThrow(CustodyRootRefused);
@@ -159,7 +159,7 @@ describe("custodyDerive — a child derives only from a custody root, only under
   });
 });
 
-describe("the custody root and atom stay separate", { timeout: 30_000 }, () => {
+describe("the custody root and atom stay separate", () => {
   test("a random atom names neither the custody root nor the place key", async () => {
     const atom = faceAtomKeyFromSeed(mintFaceAtomSeed(), "fixture-group");
     expect(atom.key).not.toBe(groupSecretOpenerFromSeed(FIXED_ROOT).deviceKey);

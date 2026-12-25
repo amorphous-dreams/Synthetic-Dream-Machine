@@ -99,7 +99,7 @@ describe("a vessel that climbs the nexus gradient still boots", () => {
     expect(chain, "the Binding Gate cannot reach a head — the boot HALTS here").not.toBeNull();
     expect(chain!.length).toBeGreaterThan(0);
     expect(chain![0]!.prefix).toBe(cer.personaKelPrefix);
-  }, 60_000);
+  });
 
   test("RED — the gate reaches a VERIFIED head over the carried chain, so the carry lowers nothing", async () => {
     const { repo, ownKey, cer } = await foundAtOwnIsland(seed(12));
@@ -115,7 +115,7 @@ describe("a vessel that climbs the nexus gradient still boots", () => {
     const head = await holder.headOpKeyForPrefix(cer.personaKelPrefix);
     expect(head, "a carried chain must verify identically — the events arrive verbatim").toBe(cer.signerDid);
     holder.dispose();
-  }, 60_000);
+  });
 
   // ── CONTROLS ────────────────────────────────────────────────────────────────────────────────────
 
@@ -132,7 +132,7 @@ describe("a vessel that climbs the nexus gradient still boots", () => {
     expect(carried).toEqual({ carried: 0, from: null });
     expect(await eventCountOn(repo, ownKey)).toBe(before);
     expect(await chainOn(repo, island, cer.personaKelPrefix)).not.toBeNull();
-  }, 60_000);
+  });
 
   test("CONTROL — an UNREADABLE charter never re-keys: the island reads TORN and the boot REFUSES", async () => {
     const { repo, ownKey, cer } = await foundAtOwnIsland(seed(14));
@@ -146,7 +146,7 @@ describe("a vessel that climbs the nexus gradient still boots", () => {
     expect(nexusIslandsBelow(at), "a torn standing offers no carry source").toEqual([]);
     // And the founding board stands untouched — nothing moved on a failure.
     expect(await chainOn(repo, ownKey, cer.personaKelPrefix)).not.toBeNull();
-  }, 60_000);
+  });
 
   test("CONTROL — the Binding Gate still HALTS when a chain is genuinely absent, climb or no climb", async () => {
     const { repo, ownKey } = await foundAtOwnIsland(seed(15));
@@ -164,7 +164,7 @@ describe("a vessel that climbs the nexus gradient still boots", () => {
     expect(holder.chainForPrefix(absent)).toBeNull();
     expect(await holder.headOpKeyForPrefix(absent)).toBeNull();
     holder.dispose();
-  }, 60_000);
+  });
 
   test("CONTROL — the carry runs twice with no second effect (every boot runs it)", async () => {
     const { repo, ownKey, cer } = await foundAtOwnIsland(seed(16));
@@ -184,7 +184,7 @@ describe("a vessel that climbs the nexus gradient still boots", () => {
     const third = await carryPersonaKelUpTheGradient({ repo, nexusPubkey: island, priorIslands: sources, prefix: cer.personaKelPrefix });
     expect(third).toEqual({ carried: 0, from: null });
     expect(await eventCountOn(repo, island)).toBe(afterFirst);
-  }, 60_000);
+  });
 
   test("CONTROL — the SOURCE board keeps its chain: a carry copies, it never empties the island below", async () => {
     const { repo, ownKey, cer } = await foundAtOwnIsland(seed(17));
@@ -197,5 +197,5 @@ describe("a vessel that climbs the nexus gradient still boots", () => {
 
     expect(await eventCountOn(repo, ownKey)).toBe(before);
     expect(await chainOn(repo, ownKey, cer.personaKelPrefix)).not.toBeNull();
-  }, 60_000);
+  });
 });

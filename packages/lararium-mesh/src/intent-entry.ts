@@ -6,6 +6,7 @@ import { INTENT_DELEGATION_DOMAIN, INTENT_ENTRY_DOMAIN } from "./domains.js";
 import { validDelegateBody, validDelegationRevokeBody } from "./intent-delegation.js";
 import { verifyEd25519 } from "./ed25519-door.js";
 import { storedLarRecord } from "./stored-record.js";
+import { hasOwnEntry } from "./stored-value.js";
 import { identitySlug } from "./lar-uris.js";
 import { personaBagIdFor, personaSiblingBagIds } from "./persona-scope.js";
 import { landOn, type Landing } from "./land-on.js";
@@ -116,7 +117,7 @@ export async function landIntent(plane: Landing<LarDoc>, ...entries: readonly Si
 }
 /** Whether the plane's own copy holds this entry. */
 export function intentStands(plane: { doc(): LarDoc | undefined }, entry: SignedIntentEntry): boolean {
-  return plane.doc()?.tiddlers?.[intentEntryKey(entry.body.group, intentEntryCid(entry))] !== undefined;
+  return hasOwnEntry(plane.doc()?.tiddlers, intentEntryKey(entry.body.group, intentEntryCid(entry)));
 }
 /** Take back an entry this call landed and no store took: it leaves the plane's own copy, so nothing carries it on. */
 export async function withdrawUnrested(plane: Landing<LarDoc>, entry: SignedIntentEntry): Promise<void> {

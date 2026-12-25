@@ -32,5 +32,8 @@ const keepWorkspace = keepWorkspaceOf(process.env, surface);
 const workspaces = workspaceBindsOf(process.env, surface);
 const treeStands = (dir) => spawnSync("git", ["-C", dir, "rev-parse", "--is-inside-work-tree"], { stdio: "ignore" }).status === 0;
 
-lay(await wake({ run: shimRunner(import.meta.url), source, keepWorkspace, workspaces, treeStands }));
+// The folder this session runs in: the harness names it in the hook input; this process's own folder answers where it names none.
+const sessionCwd = typeof input.cwd === "string" && input.cwd ? input.cwd : process.cwd();
+
+lay(await wake({ run: shimRunner(import.meta.url), source, keepWorkspace, workspaces, treeStands, sessionCwd }));
 process.exit(0);

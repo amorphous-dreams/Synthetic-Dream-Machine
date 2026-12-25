@@ -29,7 +29,6 @@ import { GENESIS_SEED, loadGenesisBytes } from "./genesis-test-source.js";
 
 const ISLAND_JS = new URL("../dist/src/node-wiki-island.js", import.meta.url);
 const SLUG = "surface-test";
-const TIMEOUT = 60_000;
 
 const skipReason =
   !existsSync(GENESIS_SEED) ? "genesis/seed.json absent — run: pnpm --filter @lararium/node build:genesis" :
@@ -128,5 +127,5 @@ describe.skipIf(skipReason)(`a session surface on the real island kernel${skipRe
       await repo.shutdown();
       cas.cleanup();
     }
-  }, TIMEOUT);
+  });
 });

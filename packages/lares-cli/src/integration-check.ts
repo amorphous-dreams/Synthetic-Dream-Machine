@@ -33,32 +33,128 @@ export interface IntegrationCheck {
 }
 
 /**
- * How the memory library stands on this machine. The library keeps its own door (`lares mempalace install`)
- * and never rides a founding, so three readings stay apart:
+ * How the memory library stands on this machine, and what its store holds. The library keeps its own door
+ * (`lares mempalace install`) and never rides a founding, so the readings stay apart:
  *
- *   · `integrated`: every check holds.
  *   · `absent`: no part of the library stands here: no submodule and no python that holds its deps. An
  *     optional organ nobody installed. The vessel stands whole without it.
  *   · `incomplete`: some part stands and another lacks: an install a hand began and something broke or
  *     stopped. That reads as a fault to cure.
+ *   · `installed`: every install check holds and nobody read the store (the node stands down, or the read
+ *     failed and `store.note` says why). The word claims files and imports, never memory.
+ *   · `installed, empty`: every install check holds and the store holds zero drawers, or no store rests on disk.
+ *   · `remembers`: every install check holds and the store opened holding one drawer or more.
  */
-export type MempalaceStanding = "integrated" | "absent" | "incomplete";
+export type MempalaceStanding = "absent" | "incomplete" | "installed" | "installed, empty" | "remembers";
+
+/**
+ * What the wake read of the content store ({@link readStoreHolds}).
+ *
+ * `opens` reads true only where a holder opened a store that already rested on disk. `drawers` counts the
+ * whole store and `inWing` this project's wing. `storedModel` names the embedder the store's first stamped
+ * drawer carries, `runningModel` the one the holder would embed under now; `modelsAgree` reads false only
+ * where both stand named and differ. `recent` carries the wing's last drawers for the wake.
+ */
+export interface StoreHolds {
+  readonly opens: boolean;
+  readonly store: string;
+  readonly wing: string;
+  readonly drawers?: number;
+  readonly inWing?: number;
+  readonly storedModel?: string | null;
+  readonly runningModel?: string | null;
+  readonly modelsAgree?: boolean;
+  readonly recent?: ReadonlyArray<{ readonly room: string; readonly preview: string }>;
+  readonly note?: string;
+}
 
 export interface IntegrationReport {
   readonly ok: boolean;
   readonly standing: MempalaceStanding;
   readonly checks: readonly IntegrationCheck[];
+  /** What the store holds, where the wake read it. */
+  readonly store?: StoreHolds;
 }
 
 /** The two checks that name the library itself: its source and the python that holds its deps. The
  *  integration package rides the repository, so it says nothing of an install. */
 const LIBRARY_CHECKS: ReadonlySet<string> = new Set(["submodule", "holder-deps"]);
 
-/** Read the standing off the checks alone: pure, so a stand and a vector read one law. */
-export function mempalaceStanding(checks: readonly IntegrationCheck[]): MempalaceStanding {
-  if (checks.every((c) => c.ok)) return "integrated";
+/**
+ * Read the standing off the checks and the store reading alone: pure, so a stand and a vector read one law.
+ * A store reading with no drawer count (no read, or a read that failed) leaves the word at `installed`.
+ */
+export function mempalaceStanding(checks: readonly IntegrationCheck[], store?: StoreHolds): MempalaceStanding {
+  if (checks.every((c) => c.ok)) {
+    if (store?.drawers === undefined) return "installed";
+    return store.drawers > 0 ? "remembers" : "installed, empty";
+  }
   const library = checks.filter((c) => LIBRARY_CHECKS.has(c.name));
   return library.length > 0 && library.every((c) => !c.ok && c.partial !== true) ? "absent" : "incomplete";
+}
+
+/** The file a content store rests in: where it lacks, no store has ever landed in that folder. */
+const STORE_FILE = "chroma.sqlite3";
+
+/**
+ * Open the content store through the daemon's holder and count what it holds.
+ *
+ * A HOLDER THAT OPENS A FOLDER CREATES A STORE THERE, so the read looks for the store's file first and asks
+ * nothing where it lacks: the wake never grows the empty store it would then count. `ask` carries the
+ * daemon's `recall` list for one wing (the content holder's census); a refusal or a throw lands in `note`
+ * and leaves the counts unsaid.
+ */
+export async function readStoreHolds(opts: {
+  readonly storeDir: string;
+  readonly wing: string;
+  readonly ask: (wing: string) => Promise<Record<string, unknown>>;
+}): Promise<StoreHolds> {
+  const { storeDir: store, wing } = opts;
+  if (!existsSync(join(store, STORE_FILE))) {
+    return { opens: false, store, wing, drawers: 0, inWing: 0, note: `no store rests at ${store}; the wake opened none` };
+  }
+  let out: Record<string, unknown>;
+  try { out = await opts.ask(wing); }
+  catch (e) { return { opens: false, store, wing, note: errText(e) }; }
+  const drawers = out["total"], inWing = out["inWing"];
+  if (typeof drawers !== "number") return { opens: false, store, wing, note: "the holder answered no drawer count" };
+  const name = (v: unknown): string | null => (typeof v === "string" && v.length > 0 ? v : null);
+  const storedModel = name(out["storedModel"]), runningModel = name(out["runningModel"]);
+  const entries = Array.isArray(out["imagines"]) ? (out["imagines"] as Array<Record<string, unknown>>) : [];
+  return {
+    opens: true,
+    store,
+    wing,
+    drawers,
+    inWing: typeof inWing === "number" ? inWing : 0,
+    storedModel,
+    runningModel,
+    modelsAgree: storedModel === null || runningModel === null || storedModel === runningModel,
+    recent: entries.map((d) => ({
+      room: typeof d["room"] === "string" ? d["room"] : "",
+      preview: String(d["content"] ?? "").replace(/\s+/g, " ").trim().slice(0, 140),
+    })),
+  };
+}
+
+/** The standing with its store reading folded in: the report a stand emits once the read answers. */
+export function withStore(report: IntegrationReport, store: StoreHolds): IntegrationReport {
+  return { ...report, standing: mempalaceStanding(report.checks, store), store };
+}
+
+/** The wake's one line for the library, in the words each standing carries. */
+export function standingLine(report: IntegrationReport): string {
+  const { standing, store } = report;
+  if (standing === "absent") return "absent (an optional organ; the vessel stands without it)";
+  if (standing === "incomplete") return "incomplete";
+  if (store === undefined) return "installed, store unread (the node stands down, so nothing opened it)";
+  if (store.drawers === undefined) return `installed, store unread (${store.note ?? "the read gave no count"})`;
+  const stored = store.storedModel ?? "none stamped", running = store.runningModel ?? "unread";
+  const models = `embedder stored ${stored}, running ${running}${store.modelsAgree === false ? " (THEY DIFFER)" : ""}`;
+  if (!store.opens) return `installed, empty: ${store.note}`;
+  return standing === "remembers"
+    ? `remembers: ${store.drawers} drawers in the store, ${store.inWing ?? 0} in ${store.wing}; ${models}`
+    : `installed, empty: the store at ${store.store} opens and holds 0 drawers (0 in ${store.wing}); ${models}`;
 }
 
 /**
@@ -71,7 +167,8 @@ export function standOk(nodeUp: boolean, standing: MempalaceStanding, refused = 
   return nodeUp && standing !== "incomplete" && !refused;
 }
 
-/** Cheap, every-stand-safe: file presence + a light `find_spec` (never a full import). */
+/** The install half, cheap and every-stand-safe: file presence + a light `find_spec` (never a full import).
+ *  It opens no store, so its best word reads `installed`; {@link readStoreHolds} carries the store half. */
 export function checkMempalaceIntegration(): IntegrationReport {
   const checks: IntegrationCheck[] = [];
 

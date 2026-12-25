@@ -154,7 +154,7 @@ describe("registerBags at node open names only the mounted face", () => {
       const bags = await captureRegisterBags(root);
       assertOneFaceShape(bags, faceA.personaGroupId);
     });
-  }, 180_000);
+  });
 
   test("RED: two-face vessel still registers B's bags even when A is mounted", async () => {
     const { root, genesisDir } = scratchRoot();
@@ -184,5 +184,5 @@ describe("registerBags at node open names only the mounted face", () => {
         expect(set.has(bag), `RED witness: current source still includes non-mounted face bag ${bag}`).toBe(false);
       }
     });
-  }, 180_000);
+  });
 });
