@@ -80,7 +80,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`rename-same-title` params=`~ the record already stands at that title; name a different new title`>>
 <<has entity=`refusal` name=`rename-source-layer` params=`~ the record rests in a layer other than the working one; the move lands in the working layer alone`>>
 <<has entity=`refusal` name=`rename-referrers-unreachable` params=`~ referrers outside the working layer cannot follow; the answer counts them and names none`>>
-<<has entity=`refusal` name=`herm-unanswered` params=`cure/[[engine.record.renames title/<old> to/<new>]] ~ the herm gave no answer, so nobody knows whether canon links the old title; nothing moved, ask again`>>
+<<has entity=`refusal` name=`herm-unanswered` params=`cure/[[engine.record.renames title/<old> to/<new>]] ~ the herm gave no answer, or its canon still arrives, so nobody knows whether canon links the old title; nothing moved, ask again`>>
 <<has entity=`refusal` name=`rename-target-stands` params=`cure/[[engine.record.removes title/<new>]] ~ a record already stands at the new title; clear it first`>>
 <<has entity=`refusal` name=`rename-relink-impossible` params=`~ a reference cannot quote the new title, so it could not follow; the answer names the titles this face reads`>>
 <<has entity=`refusal` name=`tiddler-rename-in-a-family` params=`~ a slot moves with its root, never alone`>>
@@ -150,6 +150,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;w2luVKlCjpkX7qQNO-vOvq3Ol6fpKM3nck-W30NJcaM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZzqWymBID8dyaODMZl5cQB36UoaLdDiv_APHl-W8hfI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

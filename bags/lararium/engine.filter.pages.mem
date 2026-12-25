@@ -118,7 +118,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ page · refused
 
 ```memetic-wikitext
-<<has entity=`band` name=`page` params=`exit/0 fields/[[recipe filter titles tiddlers total next asOf withheld visited]] ~ one bounded page; next names the cursor of the page behind, null at the end`>>
+<<has entity=`band` name=`page` params=`exit/0 fields/[[recipe filter titles tiddlers total next asOf arriving withheld visited]] ~ one bounded page; next names the cursor of the page behind, null at the end; arriving names each floor bag whose pages still travel to that wiki`>>
 <<has entity=`band` name=`refused` params=`exit/4 ~ the engine or the door refused by name; nothing ran past it`>>
 ```
 
@@ -170,6 +170,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KbvnIpPDYchYWZoG0kkWvYJqIuT05N5_bW0Zsju4noY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Msjzajdf2VCq3SqFZumdNrlMEwF4YwzkhF_SlRbsDhc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
