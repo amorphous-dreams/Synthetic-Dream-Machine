@@ -35,10 +35,9 @@ describe("clockless presence", () => {
 
 describe("record projection", () => {
   const record = { title: "Ordinary", fields: { text: "body", tags: ["x"], modified: "m", type: "text/plain", caption: "c", custom: "yes" } };
-  it("port-skinny-then-load", () => {
-    const skinny = projectRecord(record, { width: "skinny" });
-    expect(skinny.fields).not.toHaveProperty("text");
-    expect(skinny.omitted).toContain("text");
+  it("port-narrow-then-load: a narrower width carries the fields it names and says nothing of the rest; a load answers any field", () => {
+    expect(projectRecord(record, { width: "story", fields: ["caption"] })).toEqual({ title: "Ordinary", fields: { caption: "c" } });
+    expect(projectRecord(record, { width: "none" }).fields).toEqual({});
     expect([load(record, ["text"]).fields, load(record).fields]).toEqual([{ text: "body" }, record.fields]);
   });
   it("port-storylist-stays-local with ordinary and full-width controls", () => {
@@ -53,12 +52,6 @@ describe("record projection", () => {
     expect(portBatches(["a".repeat(40), "b".repeat(40), "c".repeat(400), "d"], 100).map((batch) => batch.map((text) => text[0]))).toEqual([["a", "b"], ["c"], ["d"]]);
     expect(portBatches(Array.from({ length: 5000 }, (_, i) => i), 1e6).map((batch) => batch.length)).toEqual([4096, 904]);
     expect(portBatches([], 100)).toEqual([]);
-  });
-  it("port-skinny-omitted-vs-deleted", () => {
-    const skinny = projectRecord(record, { width: "skinny" });
-    expect(skinny.omitted).toContain("custom");
-    expect(skinny.omitted).not.toContain("deletedField");
-    expect(skinny.fields).not.toHaveProperty("deletedField");
   });
 });
 

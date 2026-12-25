@@ -34,8 +34,8 @@ describe("the replay offers keyhive the whole store at once", () => {
     expect(jumping).toEqual([100]);
   });
 
-  test("one event keyhive refuses costs itself alone: the rest replay one by one", async () => {
+  test("RED: one event keyhive refuses costs a walk by halves down to it, then one more ask of it alone", async () => {
     const sizes = await callsUnder(() => 0, 7);
-    expect(sizes).toEqual([100, ...Array.from({ length: 100 }, () => 1)]);
+    expect(sizes).toEqual([100, 50, 25, 12, 6, 6, 3, 1, 2, 1, 1, 3, 13, 25, 50, 1]);
   });
 });
