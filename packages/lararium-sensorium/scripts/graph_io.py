@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 
 from mempalace.palace import get_collection
+from mempalace.config import MempalaceConfig
 from mempalace.palace_graph import build_graph, find_tunnels, graph_stats, traverse
 from mempalace.hallways import compute_hallways_for_wing, list_hallways
 
@@ -28,26 +29,28 @@ class Graph:
 
     def __init__(self, palace_path: str) -> None:
         self._col = get_collection(palace_path, create=True, _skip_identity_check=True)
+        # hallways + tunnels rest beside the palace this config names, never in the operator's own config dir
+        self._cfg = MempalaceConfig(palace_path=palace_path)
 
     def stats(self) -> dict:
-        return graph_stats(col=self._col)
+        return graph_stats(col=self._col, config=self._cfg)
 
     def build(self) -> dict:
-        nodes, edges = build_graph(col=self._col)
+        nodes, edges = build_graph(col=self._col, config=self._cfg)
         return {"nodes": nodes, "edges": edges}
 
     def hallways(self, wing: str, min_count: int = 2) -> list:
         # entity-pair co-occurrence for a wing (reads `entities` + `wing`; persists hallways.json).
-        return compute_hallways_for_wing(wing, col=self._col, min_count=min_count)
+        return compute_hallways_for_wing(wing, col=self._col, min_count=min_count, config=self._cfg)
 
     def list_hallways(self, wing=None) -> list:
-        return list_hallways(wing)
+        return list_hallways(wing, config=self._cfg)
 
     def traverse(self, start_room: str, max_hops: int = 2) -> dict:
-        return traverse(start_room, col=self._col, max_hops=max_hops)
+        return traverse(start_room, col=self._col, config=self._cfg, max_hops=max_hops)
 
     def find_tunnels(self, wing_a=None, wing_b=None) -> list:
-        return find_tunnels(wing_a, wing_b, col=self._col)
+        return find_tunnels(wing_a, wing_b, col=self._col, config=self._cfg)
 
 
 def _build_ops(g: Graph) -> dict:

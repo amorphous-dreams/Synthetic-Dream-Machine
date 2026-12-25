@@ -39,7 +39,6 @@ function island(): { ctx: SummonCtx; records: Map<string, Record<string, string>
   };
   const ctx: SummonCtx = {
     door, face: () => null, hand: () => true, now: () => new Date("2026-12-16T00:00:00Z"), summoned: () => null,
-    launch: (async () => { throw new Error("no launch"); }) as unknown as SummonCtx["launch"],
     soft: async (_verb, a) => {
       const title = String(a["title"]);
       const was = records.get(title) ?? { title, text: "" };

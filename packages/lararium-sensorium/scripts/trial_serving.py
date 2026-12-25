@@ -237,6 +237,9 @@ def _run_locked(root: Path, state: Path, sensorium: Path, freeze_receipt: Path |
         # then restore the script shore for Sensorium's local sibling imports.
         import holder_caps  # noqa: F401
         import content_io  # noqa: F401
+        # content_io reaches mempalace lazily, so the narrowing waits for the first
+        # real import; name the package here so the restore below lands after it.
+        import mempalace  # noqa: F401
         if script_dir not in sys.path:
             sys.path.insert(0, script_dir)
         import sensorium as _sensorium_module  # noqa: F401

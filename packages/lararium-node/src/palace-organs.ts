@@ -107,7 +107,10 @@ export function initGuestMempalace(): PalaceSetupStep[] {
 
   if (!existsSync(cfgPath)) {
     try {
-      const r = childEnds(mp, ["init", repoRoot, "--yes", "--no-llm"]);
+      const r = childEnds(mp, ["init", repoRoot, "--yes", "--no-llm"], {
+        // A fresh home seats config.json under ~/.config/mempalace unless this names the guest dir.
+        env: { ...process.env, MEMPALACE_CONFIG_DIR: larMempalaceDir() },
+      });
       const ok = r.status === 0 && existsSync(cfgPath);
       steps.push({
         step: "mempalace",
