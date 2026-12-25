@@ -24,7 +24,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
-import { FACES_PROJECTION_DIR } from "./bag-paths.js";
+import { FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR } from "./bag-paths.js";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { readGitHead } from "./git-tree-reader.js";
 import { contentHash } from "./synced-tree.js";
@@ -177,17 +177,16 @@ export function poolHeads(pool: string, git: GitRun = walledGit): BaseFromGit {
 }
 
 /**
- * HEAD's words for files inside ANY face pool under the projections root (`<root>/faces/<pet name>/`). The root reads at
- * each call (a house with no root names no pool); a file outside the faces folder reads null and spawns no git.
+ * HEAD's words for files inside ANY owner root of the house: a face's pool (`<root>/faces/<pet name>/`) or a realm's tree
+ * (`<root>/realms/<pet name>/`), whose shared wikis rest there. The house root reads at each call (a house with none names no
+ * tree); a file outside both reads null and spawns no git.
  */
-export function facePoolHeads(projectionsRoot: () => string | null, git: GitRun = walledGit): BaseFromGit {
+export function ownerRootHeads(houseRoot: () => string | null, git: GitRun = walledGit): BaseFromGit {
   return headsOver((at) => {
-    const root = projectionsRoot();
+    const root = houseRoot();
     if (root === null) return null;
-    const faces = join(resolve(root), FACES_PROJECTION_DIR);
-    const rel = relative(faces, at);
-    if (rel === "" || rel.startsWith("..") || rel.split(sep).length < 2) return null;
-    return join(faces, rel.split(sep)[0]!);
+    const [shelf, owner, ...inside] = relative(resolve(root), at).split(sep);
+    return inside.length > 0 && (shelf === FACES_PROJECTION_DIR || shelf === REALMS_PROJECTION_DIR) ? join(resolve(root), shelf, owner!) : null;
   }, git);
 }
 

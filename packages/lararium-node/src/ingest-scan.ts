@@ -16,6 +16,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/working-procedures
  */
 
+import { canonDrawnOver } from "./settled-mark.js";
 import { readFileSync, readdirSync, statSync, existsSync, lstatSync } from "node:fs";
 import { dirname, join, resolve, sep, extname, relative } from "node:path";
 import { serialLane } from "@lararium/mesh/nalu";
@@ -1333,6 +1334,8 @@ export interface SubmitIngestOpts {
   /** WHO WROTE THE WORDS (operator ruling 2026-11-28, the disk as one more replica): `disk` where a watch read them off a file; the
    *  island carries it into the wave's summary, so a canon record a disk edit landed names its writer. Absent: a gesture a hand named. */
   readonly writer?: "disk";
+  /** The canon floor the folder was drawn over, by CID (`canonDrawnOver`): the island begins each new slot of the layer there. */
+  readonly canonFloor?: string;
 }
 
 // ── the submit port ────────────────────────────────────────────────────────────────────────────────────────────
@@ -1428,6 +1431,7 @@ export function ingestWaveArgs(opts: SubmitIngestOpts, stage: CarrierStage = inl
     ...(opts.unattended === true ? { unattended: true } : {}),
     ...(opts.face !== undefined ? { face: opts.face } : {}),
     ...(opts.writer === "disk" ? { writer: "disk" } : {}),
+    ...(opts.canonFloor !== undefined ? { "canon-floor": opts.canonFloor } : {}),
   };
 }
 
@@ -1733,9 +1737,11 @@ async function folderWave(
   for (const c of all) if (!ridesInline(c)) { log(`${c.file} rides a pointer to its bytes, which the vessel's wave stages none of: the shore weighs it`); sense.push(c.uri); }
   const ride = pairedDeletions(gone, candidates);
   if (candidates.length === 0 && ride.length === 0) return { sense, vanishedNow, pour: QUIET_POUR };
+  // A FILE NO AGREEMENT COVERS (a house founded again over its folders) begins where the folder's last close says canon stood.
+  const canonFloor = candidates.some((c) => c.syncedHash === null || c.headBase === true) ? canonDrawnOver(folder.dir, folder.bag) : null;
   // EVERY WATCHED WAVE READ ITS WORDS OFF DISK: the wave names its writer `disk`, so the records it lands carry that provenance.
   const settled = await settleIngest({
-    source: folder.dir, toBag: folder.bag, candidates, did: o.did, deletions: ride, unattended: true, writer: "disk",
+    source: folder.dir, toBag: folder.bag, candidates, did: o.did, deletions: ride, unattended: true, writer: "disk", ...(canonFloor !== null ? { canonFloor } : {}),
     ...(folder.wiki !== undefined ? { wiki: folder.wiki } : {}),
   }, tree, o.submit, {}, o.base?.(tree));
   if (settled.first.status === "error") {

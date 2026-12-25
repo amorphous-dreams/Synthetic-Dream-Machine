@@ -215,8 +215,8 @@ export interface LarDiskProjectorOptions {
    */
   readonly syncedTree?: SyncedTree;
   /**
-   * HEAD'S WORDS WHERE NO SYNCED BASE STANDS (`facePoolHeads`, face-pools A5). A re-found clears the Synced tree; a face
-   * pool keeps its git history. For a carrier these records render and no base covers, HEAD's blob names the base: its
+   * HEAD'S WORDS WHERE NO SYNCED BASE STANDS (`ownerRootHeads`, face-pools A5). A re-found clears the Synced tree; a face's
+   * pool and a realm's tree keep their git history. For a carrier these records render and no base covers, HEAD's blob names the base: its
    * bytes the disk side, its canonical render the records side. Read only for records this projector renders, so a
    * record the house does not hold never gains a base. Absent → no history stands in for a base.
    */
@@ -226,6 +226,8 @@ export interface LarDiskProjectorOptions {
    * unread. A mark drawn by another digest vouches for nothing (`settled-mark.ts`).
    */
   readonly renderDigest?: () => string | null;
+  /** The canon floor this island stands on, by CID: a close names it beside the layer that lies over canon (`settled-mark.ts`). */
+  readonly canonFloor?: () => string | null;
   /**
    * The titles a bag's document moved since `heads`, or null where it never held them. With {@link renderDigest}, a start looks at
    * these alone where a closing commit names the heads its files settled at. Absent, a start looks at every carrier.
