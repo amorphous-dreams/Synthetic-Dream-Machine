@@ -7,8 +7,8 @@
  * the last pour it received in its next ask (`receipted`), and only then do the marks move, so words a dead body took pour again.
  * A Stop counts and moves nothing. No seat standing: the asker hears nothing, and no clock decides.
  *
- * ONE WATCH PER SPIRIT AND WIKI (`watched`): the seat holds it for every stream of that spirit, and a tool call asks the
- * house only where the watch saw something move since that stream's last pour.
+ * ONE WATCH PER HEARING (`watched`): the seat holds it over the very pins that hearing reads, and a tool call asks the house only
+ * where the watch saw something move since the last pour.
  *
  * A SEAT THAT CANNOT POUR SAYS SO: where a wiki's door refuses or no house answers, the answer carries `unpoured`, the reason, and never a bare
  * zero, since a zero reads as a quiet house.
@@ -77,44 +77,36 @@ export function receipted(door) {
   };
 }
 
-/** The titles one watch covers in a wiki: every pin any stream of the spirit `shrine` names may hold there (`hearingsOf`), and at most more. */
-export function pinFilter(shrine) {
-  const pet = shrine.slice(shrine.lastIndexOf("/") + 1);
-  return `[prefix[${shrine}/]] [prefix[${shrine}#/]] [has[msg-to]search:msg-to:literal[${shrine.slice("lar:///".length)}]] [field:msg-to[${pet}]]`;
-}
-
 /**
- * THE SEAT'S WATCHES over `door`: one per spirit and wiki, shared by all its streams, so a dry tool call makes no house call.
- * `hold({ recipe, filter, moved })` holds one and calls `moved()` once it stands and at each change; it settles when the
- * watch goes. A watch says only that something moved: the pour alone reads words and moves marks, so a watch that wakes too often
- * costs one call and loses nothing.
+ * THE SEAT'S WATCHES over `door`: one per hearing (a stream in a wiki), over that hearing's own pins, so a dry tool call makes no
+ * house call. Each pin names a title, a title's beginning or a field's value, which the engine reads off an index, so a watch's
+ * re-run walks no wiki. `hold({ recipe, filter, moved })` holds one and calls `moved()` once it stands and at each change; it
+ * settles when the watch goes. A watch says only that something moved: the pour alone reads words and moves marks.
  *
- * A stream reads dry only while its watch stands and nothing moved since a pour the house answered. Every other case asks the
- * house: no watch yet, a watch lost, a house that refused, words poured whose receipt still waits to go back, and a turn's start (`fresh`), since the worn face may have moved to
- * another wiki. A count lays no marks, so it never proves a stream dry. A lost watch opens again after the next pour the house
- * answers; one the house refused waits for the next fresh ask.
+ * A hearing reads dry only while its watch stands and nothing moved since a pour the house answered. Every other case asks the
+ * house: no watch yet, a watch lost, a house that refused, words poured whose receipt still waits to go back, and a turn's start
+ * (`fresh`), since the worn face may have moved to another wiki. A count lays no marks, so it never proves a hearing dry. A lost
+ * watch opens again after the next pour the house answers; one the house refused waits for the next fresh ask.
  */
 export function watched(door, hold) {
   const watches = new Map();
-  const open = (watch, recipe, shrine) => {
+  const open = (watch, { recipe, params }) => {
     watch.open = true;
-    const moved = () => { watch.stands = true; watch.round += 1; watch.dry.clear(); };
-    const gone = (refused) => { watch.open = watch.stands = false; watch.refused = refused; watch.dry.clear(); };
-    hold({ recipe, filter: pinFilter(shrine), moved }).then((why) => gone(why === "refused"), () => gone(true));
+    const moved = () => { watch.stands = true; watch.round += 1; watch.dry = false; };
+    const gone = (refused) => { watch.open = watch.stands = watch.dry = false; watch.refused = refused; };
+    hold({ recipe, filter: params["ewer-pins"], moved }).then((why) => gone(why === "refused"), () => gone(true));
   };
   return async ({ fresh = false, ...hearing }) => {
-    const shrine = hearing.params["ewer-shrine"];
-    const at = `${hearing.recipe ?? ""} ${shrine}`;
-    const watch = watches.get(at) ?? { open: false, stands: false, refused: false, round: 0, dry: new Set() };
-    watches.set(at, watch);
-    if (!fresh && watch.stands && watch.dry.has(hearing.key)) return { heard: null, pending: 0 };
-    // The round is read before the ask: a word that lands while the house answers leaves the stream wet.
+    const watch = watches.get(hearing.key) ?? { open: false, stands: false, refused: false, round: 0, dry: false };
+    watches.set(hearing.key, watch);
+    if (!fresh && watch.stands && watch.dry) return { heard: null, pending: 0 };
+    // The round is read before the ask: a word that lands while the house answers leaves the hearing wet.
     const round = watch.round;
     const answer = await door(hearing);
-    if (!answer || answer.unpoured !== undefined) { watch.dry.delete(hearing.key); return answer; }
-    if (answer.offer !== undefined) watch.dry.delete(hearing.key);
-    else if (!hearing.count && watch.stands && watch.round === round) watch.dry.add(hearing.key);
-    if (!watch.open && (fresh || !watch.refused)) open(watch, hearing.recipe, shrine);
+    if (!answer || answer.unpoured !== undefined) { watch.dry = false; return answer; }
+    if (answer.offer !== undefined) watch.dry = false;
+    else if (!hearing.count && watch.stands && watch.round === round) watch.dry = true;
+    if (!watch.open && (fresh || !watch.refused)) open(watch, hearing);
     return answer;
   };
 }
