@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { stillRunning } from "../../tools/vitest-still-running.mjs";
 import { alias } from "./vitest.alias.js";
 
 /**
@@ -173,6 +174,7 @@ export default defineConfig({
     maxWorkers: 4,
     projects: [
       {
+        plugins: [stillRunning()],
         resolve: { alias },
         test: {
           name: "heavy",
@@ -185,6 +187,7 @@ export default defineConfig({
         },
       },
       {
+        plugins: [stillRunning()],
         resolve: { alias },
         test: {
           name: "main",

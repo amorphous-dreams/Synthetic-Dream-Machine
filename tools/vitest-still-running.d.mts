@@ -1,0 +1,3 @@
+import type { Plugin } from "vitest/config";
+/** The plugin a vitest config names: it seats the deaf guard in each Node project and one witnessing reporter in the run. */
+export function stillRunning(): Plugin;
