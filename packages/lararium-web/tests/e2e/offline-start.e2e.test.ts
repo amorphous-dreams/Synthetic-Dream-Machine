@@ -76,7 +76,7 @@ test.skip("O1/O2/O3 — a browser that visited once opens, reads and writes with
     await Promise.all([page.waitForEvent("load"), page.locator("#found-face").click()]);
     leg = "first visit";
     await write(page, "Before Dark");
-    await heard(said, "keeps the whole visit");
+    await heard(said, "keeps its own code");
     await page.waitForTimeout(2_000);   // the save rests
 
     leg = "CONTROL"; said.length = 0;

@@ -8,7 +8,7 @@ What this browser and this boot said, as `$:/info/` tiddlers (TiddlyWiki's own h
   $:/info/lares/storage          the browser's answer on this origin's storage: `persisted` (persistent, best-effort, unknown),
                                  `engine` (webkit, gecko, blink), `standalone` (yes where the page runs installed), and the
                                  floor in words as its text.
-  $:/info/lares/boot/<kind>      the boot's latest note of each kind (crossing, kept-visit, anchor, bundle, bundle-floor,
+  $:/info/lares/boot/<kind>      the boot's latest note of each kind (crossing, kept-build, anchor, bundle, bundle-floor,
                                  floor-card), its `tone` and its words.
 
 The page's script keeps both on `window.lares.boot` (`state()` and `on()`); a reading that arrives after the engine boots lands

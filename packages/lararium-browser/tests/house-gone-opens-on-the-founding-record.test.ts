@@ -1,13 +1,13 @@
 /**
- * THE HOUSE GONE, A VESSEL OPENS ON ITS FOUNDING RECORD (lar:///ha.ka.ba/kina/a-page-cannot-start-without-the-house-that-served-it;
- * law: lar:///ha.ka.ba/lares/api/pono/local-first). The page hands the vessel no seed where its house served none and a vessel
- * stood in this browser before (`lararium-web/src/page/house-silent.ts`). This file walks the vessel's side of that boot, the
+ * ITS SEEDING PEER AWAY, A VESSEL OPENS ON ITS FOUNDING RECORD (lar:///ha.ka.ba/kina/a-page-cannot-start-without-the-house-that-served-it;
+ * law: lar:///ha.ka.ba/lares/api/pono/local-first). The page hands the vessel no seed where its seeding peer served none and a vessel
+ * stood in this browser before (`lararium-web/src/page/seeding-peer.ts`). This file walks the vessel's side of that boot, the
  * steps `openBrowserVessel`'s `loadGenesis` takes, without a browser: a store that outlives its Repo stands in for IndexedDB.
  *
- * REDS, on a second Repo over the store a first visit left, with no seed in hand:
+ * REDS, on a second Repo over the store a first boot left, with no seed in hand:
  *   · the founding record reloads under its one address, and names the engine core;
- *   · the files the boot must hold read off that record alone, the same list the first visit's seed named;
- *   · the visit follows no served floor: every mount reads the floor the record names.
+ *   · the files the boot must hold read off that record alone, the same list the first boot's seed named;
+ *   · the boot follows no served floor: every mount reads the floor the record names.
  * CONTROL: a browser no vessel ever stood in refuses a seedless boot by name, before any worker starts.
  */
 import { afterEach, describe, expect, test } from "vitest";
@@ -42,25 +42,25 @@ function browserStore(): StorageAdapterInterface {
   };
 }
 
-describe("the house gone, a vessel opens on its founding record", () => {
+describe("its seeding peer away, a vessel opens on its founding record", () => {
   const repos: Repo[] = [];
   afterEach(async () => { for (const repo of repos.splice(0)) await repo.shutdown(); });
-  const visit = (storage: StorageAdapterInterface): Repo => { const repo = new Repo({ storage, sharePolicy: async () => false }); repos.push(repo); return repo; };
+  const openOver = (storage: StorageAdapterInterface): Repo => { const repo = new Repo({ storage, sharePolicy: async () => false }); repos.push(repo); return repo; };
 
-  test("RED: a second visit with no seed reloads the founding record, reads its files off that record, and follows no served floor", async () => {
+  test("RED: a second boot with no seed reloads the founding record, reads its files off that record, and follows no served floor", async () => {
     const store = browserStore();
-    const first = visit(store);
+    const first = openOver(store);
     const founded = await materializeGenesisIsland(first, SEED, "browser-genesis");
     await first.flush();
     await first.shutdown();
     repos.length = 0;
 
-    const second = visit(store);
+    const second = openOver(store);
     const reloaded = await materializeGenesisIsland(second, undefined, "browser-genesis");
     expect(reloaded.url).toBe(founded.url);
     expect(reloaded.url).toBe(floorGenesisDocUrl());
     expect(reloaded.doc()?.blobs?.[ENGINE_CORE_ID]?.sha256).toBe("1".repeat(64));
-    // The seedless inventory: the files this boot verifies in its own store, named by the record and by nothing the house sends.
+    // The seedless inventory: the files this boot verifies in its own store, named by the record and by nothing a peer sends.
     expect(genesisCasCidsFromFloor(reloaded.doc()!)).toEqual(genesisCasManifestFromSeed(SEED).blobs.map(({ cid }) => cid));
     const said: string[] = [];
     const follow = browserSeedFollow(undefined, (line) => said.push(line));
@@ -69,6 +69,6 @@ describe("the house gone, a vessel opens on its founding record", () => {
   });
 
   test("CONTROL: a browser no vessel stood in refuses a seedless boot by name", async () => {
-    await expect(materializeGenesisIsland(visit(browserStore()), undefined, "browser-genesis")).rejects.toThrow(/floor seed required for first materialization/);
+    await expect(materializeGenesisIsland(openOver(browserStore()), undefined, "browser-genesis")).rejects.toThrow(/floor seed required for first materialization/);
   });
 });
