@@ -4,11 +4,12 @@ type: application/javascript
 module-type: filteroperator
 \*/
 /**
- * Two filter operators over the wikis that stand beside the face on a page (`wikis-beside.ts`).
+ * Three filter operators over the wikis that stand beside the face on a page (`wikis-beside.ts`).
  *
  *   [[lar://herm/#Room%204]lar-place[title]]   -> Room 4       the title inside the wiki an address names
  *   [[lar://herm/#Room%204]lar-place[wiki]]    -> herm         the wiki's word
  *   [[Room 4]lar-beside[]]                     -> lar://herm/#Room%204   each wiki beside that holds the title, by its address
+ *   [[Room 4]lar-canon[]]                      -> held | edited          what the herm says the title holds of canon
  *
  * `lar-place` reads an address through the page's one door (`placeOf`, over the house's one parser), so every form that door
  * takes reads here (`lar://herm/…`, `herm:lar://herm/…`, `herm:lar:///…`). It answers nothing for a title outside the address
@@ -46,4 +47,11 @@ function beside(source: Source, operator: { operand: string }): string[] {
   return out;
 }
 
-export { place as "lar-place", beside as "lar-beside" };
+/** `[all[current]lar-canon[]]` -> `held` or `edited`: what the herm says the title holds of canon, asked of the store the filter runs in. */
+function canon(source: Source, _operator: { operand: string }, options: { wiki?: { canonOf?(title: string): string | undefined } }): string[] {
+  const out: string[] = [];
+  source((_tiddler, title) => { const word = options.wiki?.canonOf?.(title); if (word) out.push(word); });
+  return out;
+}
+
+export { place as "lar-place", beside as "lar-beside", canon as "lar-canon" };
