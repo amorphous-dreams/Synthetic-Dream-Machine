@@ -351,6 +351,7 @@ import { makeHoldBudgetCell } from "./hold-budget-cell.js";
 import { wikiSwitchVerb } from "./wiki-switch-verb.js";
 import { runFlow } from "./flow-run.js";
 import { faceRecordDoor } from "./face-record-door.js";
+import { wakeHat } from "./hat-wake.js";
 
 // Node advertises held wikis BESIDES the daemon bag (resource-rich vessel). Every face's hold list rides one budget the
 // herm wiki's `$:/config/lares/wiki/hold-budget` record sets (default `HOLD_BUDGET_DEFAULT`, ten); the cap refuses by name past
@@ -1275,13 +1276,15 @@ async function prepareNodeBootOn(
   /** Each lit hat's key-id, by the handle index this vessel derives it at. */
   const hatKeyIds = new Map<number, string>();
   /** A LIT HAT'S DAEMON WIKI STANDS IN AN ISLAND OF ITS OWN: awake while the hat stands lit where this vessel writes its folder, and
-   *  otherwise woken by its first call. The hat's light never waits on it. */
+   *  otherwise woken by its first call. The hat's light never waits on it, and the wake rests on the daemon island answering
+   *  verbs (`hat-wake`). */
   const standHat = (entry: JoinedFaceAuth): void => {
     const ordinal = entry.handleIndex;
     if (typeof ordinal !== "number" || ordinal === mountFace || !wikiActivation) return;
     const keyId = hearthName(entry.atom.key);
     hatKeyIds.set(ordinal, keyId);
-    void wikiActivation.hats.light(keyId, { holds: (entry.diskMirrors?.length ?? 0) > 0 })
+    const hats = wikiActivation.hats;
+    void wakeHat({ islandAnswers, stillLit: () => hatKeyIds.get(ordinal) === keyId, light: () => hats.light(keyId, { holds: (entry.diskMirrors?.length ?? 0) > 0 }) })
       .catch((e: unknown) => console.warn(`[faces] face h${ordinal}'s own island did not wake: ${e instanceof Error ? e.message : String(e)}; its next call asks again`));
   };
   const restHat = async (ordinal: number): Promise<void> => { const keyId = hatKeyIds.get(ordinal); if (keyId !== undefined) { hatKeyIds.delete(ordinal); await wikiActivation?.hats.rest(keyId); } };
