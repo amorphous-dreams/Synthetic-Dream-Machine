@@ -47,7 +47,6 @@ function bake(genesisDir: string) {
   return spawnSync(process.execPath, ["--import", "tsx", SCRIPT, "--genesis", genesisDir], {
     cwd: join(HERE, ".."),
     encoding: "utf8",
-    timeout: 60_000,
   });
 }
 

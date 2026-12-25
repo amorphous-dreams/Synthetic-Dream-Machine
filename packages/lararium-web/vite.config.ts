@@ -151,8 +151,7 @@ function servePageWiki(): Plugin {
     resolveId(source) { return source === id ? `\0${id}` : null; },
     async load(loaded) {
       if (loaded !== `\0${id}`) return null;
-      // @ts-expect-error a plain node module, read by the build alone
-      const { packPageWiki } = await import("./scripts/pack-page-wiki.mjs") as { packPageWiki(): unknown };
+      const { packPageWiki } = await import("./scripts/pack-page-wiki.mjs");
       return `export default ${JSON.stringify(packPageWiki())};`;
     },
   };

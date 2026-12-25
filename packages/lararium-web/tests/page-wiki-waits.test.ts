@@ -1,11 +1,12 @@
 /**
- * page-wiki-waits — the page plugin's `waits.js` startup, run over a small stand-in for `$tw`: the vessel's wait board lands
+ * page-wiki-waits — the waits module as the page's packed plugin carries it (`packPageWiki`), started over a small stand-in for `$tw`: the vessel's wait board lands
  * as `$:/temp/lares/waits/<wait>` tiddlers, one alert stands only while a wait does, and `tm-lares-end-wait` asks the page's
  * end door. (No walk holds a real standing wait; `e2e/house-adds` H5 walks the message to the vessel's own door.)
  */
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
+import { packPageWiki } from "../scripts/pack-page-wiki.mjs";
+
+const packed = JSON.parse(packPageWiki().plugin.text) as { tiddlers: Record<string, { text: string }> };
 
 type Fields = Record<string, unknown>;
 function rig() {
@@ -29,8 +30,7 @@ function rig() {
     endWait: (wait: string) => { ended.push(wait); return Promise.resolve('"released"'); },
   } };
   const exports: { startup?: () => void; name?: string } = {};
-  const source = readFileSync(fileURLToPath(new URL("../src/page/wiki/waits.js", import.meta.url)), "utf8");
-  new Function("exports", "$tw", "window", source)(exports, tw, window);
+  new Function("exports", "$tw", "window", packed.tiddlers["$:/plugins/lares/page/waits.js"]!.text)(exports, tw, window);
   exports.startup!();
   return { store, listeners, ended, move: (waits: Fields[]) => board({ kind: "waits", waits }) };
 }
