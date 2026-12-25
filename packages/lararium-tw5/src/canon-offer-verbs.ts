@@ -8,8 +8,8 @@
  *                     may read (`wikis/<slug>/personal`, `wikis/<slug>/working`), each reached by access, never mounted, and
  *                     each gated by the face's read cap on it. A face that holds no seat in the working layer offers from its
  *                     `personal` layer alone (cabal-realm#/the-working-layer);
- *   · `canon`       — the house-canon bag's live document: the Kahu realm's standing document where the vessel names one
- *                     (`canonStoreOf`), read by access otherwise (a read asks nothing);
+ *   · `canon`       — the house-canon bag as git serves it, off the floor this island mounted (`canonStoreOf`); a bag the
+ *                     floor carries none of gets read by access (a read asks nothing);
  *                     the vessel reads the mounted layer through `canon-layer`;
  *   · `board`       — the Nexus's offer table (`canonOfferDocUrl`), beside the Kahu realm and never in it; the Nexus reads off
  *                     the shore's charter (node), else the call's own `nexus` (a browser page, whose island reads no charter);
@@ -18,8 +18,6 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/offering#/the-canon-offer
  */
-import { wearOf } from "@lararium/mesh/repo-wear";
-import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import {
   CanonOfferRefused,
   offerCanonRecords,
@@ -32,9 +30,8 @@ import {
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
-import { findOrThrow } from "@lararium/mesh/find-or-throw";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
-import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
+import { floorReadFace } from "@lararium/mesh/floor-bag";
 import { workingLayerOfCanon } from "@lararium/mesh/override-base";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
@@ -82,17 +79,12 @@ async function portsOf(opts: CanonOfferVerbOptions, args: Readonly<Record<string
 }
 
 /**
- * HOUSE CANON'S ONE DOCUMENT. Where the vessel names the Kahu realm's standing document for a bag (`reach.systemCanonUrl`), the
- * offer doors read and write THAT document. The floor cut reads the layer the island mounts (`canon-layer`), and never this
- * reach. A registry entry that names another document for the bag never answers here, so an offer's freshness never reads a
- * document the steward's checkout does not carry. A vessel whose realm names none (a rig, a page with no realm reach) reaches the bag by access, as every action verb does.
+ * CANON AS GIT SERVES IT: the floor bag this island mounted, which the steward's checkout cuts and every landing swaps, so an
+ * offer's freshness reads against the pages everybody reads. A bag the floor carries none of gets read by access.
  */
-async function canonStoreOf(opts: CanonOfferVerbOptions, bag: string): Promise<LarTiddlerStore | null> {
-  const reach = opts.reach;
-  const answer = await resolveHouseCanon<LarTiddlerStore>(bag, { realm: reach?.systemCanonUrl, entry: () => makeBagAccess(opts).read(bag) });
-  if (answer === null) return null;
-  if ("entry" in answer) return answer.entry;
-  return new AutomergeDocStore(await findOrThrow(reach!.repo, answer.realm, `${bag} (the Kahu realm's live canon)`), bag, wearOf(reach!.repo));
+async function canonStoreOf(opts: CanonOfferVerbOptions, bag: string): Promise<Pick<LarTiddlerStore, "get"> | null> {
+  const floor = opts.floorCanon?.(bag) ?? null;
+  return floor ? floorReadFace({ bags: [floor] }) : makeBagAccess(opts).read(bag);
 }
 
 /** Run a door, answering a named refusal as data (`refusal`, `why`), the way the action verbs answer theirs. */

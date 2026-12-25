@@ -15,6 +15,7 @@ import { makeVesselResidency, type PlaceInHerm } from "../src/vessel-residency-w
 
 const WIKI = "garden", MORE = ["w1", "w2", "w3", "w4", "w5"], VERB = { verb: "put", args: {}, requestedBy: "t" };
 const url = (name: string): string => deterministicDocUrl(`seat-moves-${name}`);
+const HERM = { workingUrl: url("herm-working"), draftUrl: url("herm-draft"), personalUrl: url("herm-personal"), recorded: true };
 type Seat = { workingUrl: string | null; writeSlot?: "personal" };
 const PRIVATE: Seat = { workingUrl: url("shared"), writeSlot: "personal" }, SHARED: Seat = { workingUrl: url("shared") };
 
@@ -51,24 +52,23 @@ afterEach(() => { vi.restoreAllMocks(); });
 
 describe("the herm waits on no daemon", () => {
   // `joined`: a daemon that arrived and still boots, so it answers no binding yet.
-  test.each([["a daemon that never arrives", false], ["a daemon that arrived and still boots", true]])("%s: the herm stands on the layer the place names", async (_name, joined) => {
+  test.each([["a daemon that never arrives", false], ["a daemon that arrived and still boots", true]])("%s: the herm stands on the three layers the place holds", async (_name, joined) => {
     const rig = islandRig({}), pool = new VesselIslandPoolCore({ host: rig.host, resolvePluginCids: NO_PLUGINS });
     const shore = (): void => {};
     const booting = { resolveBinding: () => new Promise(() => {}), onWikiSeatsMoved: shore, onEvictRequest: shore, onResidencyOp: shore, onWikiAlert: shore, onGrantedVerb: shore };
     const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 4, wikiHoldBudget: 3 }, { onUndeliverableAlert: () => {} });
-    wireToPool({ daemon: (joined ? Promise.resolve(booting) : new Promise(() => {})) as never, hermWorking: async () => { await turns(); return url("herm-shared"); }, pool: pool as never,
+    wireToPool({ daemon: (joined ? Promise.resolve(booting) : new Promise(() => {})) as never, hermLayers: async () => { await turns(); return HERM; }, pool: pool as never,
       coreHash: "c0", islandUrl: url("island"), catalogHandle: { doc: () => ({ tiddlers: {} }), url: url("catalog") } as never });
     await vi.waitFor(() => { expect(pool.has("herm")).toBe(true); });
-    expect(rig.islands.at(-1)!.grants).toMatchObject({ workingUrl: url("herm-shared") });
-    expect(rig.islands.at(-1)!.grants["personalUrl"]).toBeUndefined();
+    expect(rig.islands.at(-1)!.grants).toMatchObject({ workingUrl: HERM.workingUrl, draftUrl: HERM.draftUrl, personalUrl: HERM.personalUrl });
   });
 
   /** Stand the herm on what the place names, the daemon never arriving; answers the early door the vessel heard of. */
-  const stoodOn = async (working: string | null) => {
+  const stoodOn = async (recorded: boolean) => {
     const rig = islandRig({}), pool = new VesselIslandPoolCore({ host: rig.host, resolvePluginCids: NO_PLUGINS });
     const doors: PlaceInHerm[] = [], edits: boolean[] = [], said = vi.spyOn(console, "info");
     const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 4, wikiHoldBudget: 3 }, { onUndeliverableAlert: () => {} });
-    wireToPool({ daemon: new Promise(() => {}) as never, hermWorking: async () => working, onHermStands: (place, held) => { doors.push(place); edits.push(held); }, pool: pool as never,
+    wireToPool({ daemon: new Promise(() => {}) as never, hermLayers: async () => ({ ...HERM, recorded }), onHermStands: (place, held) => { doors.push(place); edits.push(held); }, pool: pool as never,
       coreHash: "c0", islandUrl: url("island"), catalogHandle: { doc: () => ({ tiddlers: {} }), url: url("catalog") } as never });
     await vi.waitFor(() => { expect(said).toHaveBeenCalledWith("[herm] the herm stands"); });
     await turns();
@@ -76,12 +76,12 @@ describe("the herm waits on no daemon", () => {
   };
 
   // Canon alone would answer an edited page with canon's older words, so no early door stands on it.
-  test("a herm that woke on canon alone (a new or locked house) says so", async () => {
-    expect((await stoodOn(null)).edits).toEqual([false]);
+  test("a herm that woke on fresh layers (a new house, whose disk may still hold its pages) says so", async () => {
+    expect((await stoodOn(false)).edits).toEqual([false]);
   });
 
-  test("a herm that woke on the place's working layer says so, and its grant reads and never administers", async () => {
-    const { doors, edits, rig } = await stoodOn(url("herm-shared"));
+  test("a herm that woke on a layer the place already named says so, and its grant reads and never administers", async () => {
+    const { doors, edits, rig } = await stoodOn(true);
     expect(edits).toEqual([true]);
     await doors[0]!({ verb: "call", args: {}, requestedBy: "t" });
     const [ran] = rig.islands.at(-1)!.heard("wiki:place-verb");

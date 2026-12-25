@@ -43,7 +43,7 @@ import { floorDaemonSlotTitle, floorSlotTitle } from "@lararium/mesh/device-daem
 import {
   computeRecipeFingerprint,
   CROSSROADS_BAG,
-  CROSSROADS_WIKI_SLUG,
+  isHermWiki,
   isPlaceWiki,
   resolveSlotDoc,
   wikiBagUri,
@@ -54,6 +54,7 @@ import {
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
+import { hermLayerUrl, layBlankAt } from "@lararium/mesh/herm-layers";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { requireLarDid, didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { pointMint } from "@lararium/mesh/mint-census";
@@ -407,7 +408,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
    * one Nexus opens the same pages, and a vessel that names no Nexus stands none.
    */
   const placeWorking = async (slug: string, mint: boolean): Promise<SlotDoc | null> => {
-    if (slug !== CROSSROADS_WIKI_SLUG) return floorWorking(slug, mint);
+    if (isHermWiki(slug)) return floorSlot(slug, "working", mint);
     const url = await args.catalog?.urlOf(CROSSROADS_BAG) ?? null;
     return url ? { url, reach: "vessel-only" } : null;
   };
@@ -440,10 +441,13 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
         await minter.flush([doc.documentId]);
         return { url: doc.url, reach: "vessel-only" };
       }
-      const documentId = mintVesselDocumentId();
+      // THE HERM'S LAYERS DERIVE THEIR ADDRESS (`herm-layers`): the vessel stands them too, and whoever comes first, both reach one document.
+      const derived = isHermWiki(slug) ? hermLayerUrl(kind, (args.floorMinter?.() ?? { mintedByHex: args.mintedByHex() }).mintedByHex) : null;
+      const documentId = derived ? documentIdOfUrl(derived)! : mintVesselDocumentId();
       args.announceFloor?.(slug, kind, documentId);
       await name(`automerge:${documentId}`);
-      const handle = minter.import(automergeSave(automergeFrom(emptyLarDoc() as unknown as Record<string, unknown>)), { docId: documentId as never });
+      const handle = derived ? layBlankAt(minter as never, derived)
+        : minter.import(automergeSave(automergeFrom(emptyLarDoc() as unknown as Record<string, unknown>)), { docId: documentId as never });
       await handle.whenReady?.();
       await args.repo.flush([handle.documentId]);
       return { url: handle.url, reach: "vessel-only" };
@@ -453,8 +457,9 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
   };
 
   const slotDoc = async (slug: string, kind: WikiSlotKind, opts?: { mint?: boolean }): Promise<SlotDoc | null> => {
-    await args.seatSettled?.();
     if (kind === "temp") return null;
+    if (isHermWiki(slug)) return floorSlot(slug, kind, opts?.mint ?? true);   // the place's own three layers: no seat moves one
+    await args.seatSettled?.();
     const mint = opts?.mint ?? true;
     if (args.deviceScoped?.(slug)) return deviceSlot(kind, mint);
     // The working kind derives from the face and the wiki's slug, never from the recipe's trace.
@@ -485,6 +490,11 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
 
   return {
     bindings: async (fingerprint: string, recipeTrace: RecipeTrace, slug: string, opts?: { readonly mint: boolean }): Promise<never> => (async () => {
+      // THE HERM STANDS ON ITS PLACE ALONE, all three layers, whoever wears: the answer waits on no seat and moves with none.
+      if (isHermWiki(slug)) {
+        const urlOf = async (kind: FloorSlotKind): Promise<string | null> => (await floorSlot(slug, kind, opts?.mint ?? true))?.url ?? null;
+        return { personalUrl: await urlOf("personal"), draftUrl: await urlOf("draft"), workingUrl: await urlOf("working") };
+      }
       await args.seatSettled?.();
       mounted.set(slug, { fingerprint, recipeTrace });
       if (opts?.mint === false) return standingBindings(slug);
@@ -510,10 +520,10 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       return { personalUrl: personal.url, draftUrl: draft.url, workingUrl: working?.url ?? null, ...(personalWrites ? { writeSlot: "personal" as const } : {}) };
     })() as Promise<never>,
     writeSlot: async (slug) => {
+      if (isHermWiki(slug)) return floorRegistry.refusalFor(floorSlotTitle(slug, "working")) === null ? "working" : null;
       await args.seatSettled?.();
       if (args.deviceScoped?.(slug)) return "working";
-      if (slug === CROSSROADS_WIKI_SLUG) return (await placeWorking(slug, false)) ? "working" : null;
-      if (isPlaceWiki(slug)) return floorRegistry.refusalFor(floorSlotTitle(slug, "working")) === null ? "working" : null;
+      if (isPlaceWiki(slug)) return (await placeWorking(slug, false)) ? "working" : null;
       if (!args.personaGroupId || !args.workingLayerRealm || !(await seated())) return floorStands() ? "working" : null;
       return seatedWriteSlot(slug, await workingDoc(slug, false));
     },
@@ -535,7 +545,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
           return stood.url;
         }, keeps: isPlaceWiki } } : {}),
         // THE FLOOR'S DRAFT AND PERSONAL LAYER lift into the face's own binding of that kind, stood on ask.
-        ...(args.floor ? { faceLayers: { floor: args.floor, faceSlot: async (slug: string, kind: "draft" | "personal") => {
+        ...(args.floor ? { faceLayers: { floor: args.floor, keeps: isHermWiki, faceSlot: async (slug: string, kind: "draft" | "personal") => {
           const trace = await traceOf(slug).catch(() => null);   // the mount's trace where this session mounted the wiki
           return trace ? (await binding(kind, trace.fingerprint, trace.recipeTrace)).url : null;
         } } } : {}),

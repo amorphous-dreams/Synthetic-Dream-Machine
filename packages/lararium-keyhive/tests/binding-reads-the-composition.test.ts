@@ -143,18 +143,15 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
     expect(answered.draftUrl).toBe(String(tiddlerText(entries[daemonSlotTitle("draft", ceremony.personaGroupId)])));
   });
 
-  test("the herm answers while its vessel stays locked and its face never stands, and takes the face's layers once the seat lands", async () => {
+  test("the herm answers all three layers while its vessel stays locked and its face never stands, and a seat that lands moves none", async () => {
     const { bind, stand, posts } = island();
     const early = await bind("herm");
-    expect(early.workingUrl, "the place's own layer").toBeTruthy();
-    expect([early.personalUrl, early.draftUrl], "both belong to a face").toEqual([null, null]);
+    expect([early.workingUrl, early.draftUrl, early.personalUrl].every(Boolean), "the place holds all three").toBe(true);
     expect(await Promise.race([bind("garden").then(() => "answered" as const), hostTask()]), "a face's wiki still waits").toBe("waits");
 
     await stand();
-    await vi.waitFor(() => expect(posts().filter((m) => m.type === "daemon:wiki-seats-moved").flatMap((m) => m.slugs ?? [])).toContain("herm"));
-    const seated = await bind("herm");
-    expect(seated.workingUrl, "one shared layer, before and after").toBe(early.workingUrl);
-    expect(seated.personalUrl && seated.draftUrl).toBeTruthy();
+    expect(await bind("herm"), "the same three, before and after").toEqual(early);
+    expect(posts().filter((m) => m.type === "daemon:wiki-seats-moved").flatMap((m) => m.slugs ?? [])).not.toContain("herm");
   });
 
   test("under the floor composition, an ask answers by the floor's own word with no keyhive to wait on", async () => {

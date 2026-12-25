@@ -123,6 +123,8 @@ export interface LiftArgs {
    */
   readonly faceLayers?: {
     readonly floor: FloorRegistry;
+    /** The wikis whose draft and personal layers the place keeps (the herm): no seat's lift carries them off. */
+    readonly keeps?: (slug: string) => boolean;
     readonly faceSlot: (slug: string, kind: "draft" | "personal") => Promise<string | null>;
   };
   /** THE DAEMON WIKI'S FLOOR SLOTS: the floor registry that names them, and the face's own device slot of a kind (stood on ask). */
@@ -460,7 +462,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       const named = title.startsWith(FLOOR_SLOT_ROOT) ? floorSlotOf(title) : null;
       const fields = fieldsOf(record);
       const floorUrl = tiddlerText(record);
-      if (!named || (named.kind !== "draft" && named.kind !== "personal") || !fields || !floorUrl || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
+      if (!named || faceLayers.keeps?.(named.slug) || (named.kind !== "draft" && named.kind !== "personal") || !fields || !floorUrl || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
       try {
         const into = await faceLayers.faceSlot(named.slug, named.kind);
         if (into === null || into === floorUrl) continue;

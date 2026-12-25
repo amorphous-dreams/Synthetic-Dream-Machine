@@ -367,6 +367,21 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     expect(await r.call("get", { title: note }), "a plain shared note keeps its address").toMatchObject({ tiddler: null, miss: { hermHolds: `herm:${note}` } });
   });
 
+  test("a search answers its own wiki's pages and says what the herm finds by the same words; a listing, the herm's own search and a later page say nothing", async () => {
+    lay(r, "lar:///ha.ka.ba/notes/law", "my note on the law", DAEMON);
+    const filter = "[!is[system]search:title[law]sort[title]]";
+    const answer = await r.call("get", { filter });
+    expect(answer["titles"]).toEqual(["lar:///ha.ka.ba/notes/law"]);
+    const held = (await r.call("get", { title: "herm:lar:///", filter }))["total"];
+    expect(held).toBeGreaterThan(0);
+    expect(answer["note"]).toBe(`the herm finds ${held} by the same words: lares get title=lar://herm/ filter='${filter}'`);
+    for (const params of [{ filter: "[title[lar:///ha.ka.ba/notes/law]]" }, { title: "herm:lar:///", filter }, { filter: "[search:title[no-page-anywhere-by-this]]" }]) {
+      expect(await r.call("get", params), JSON.stringify(params)).not.toHaveProperty("note");
+    }
+    r = await callRig({ wikis: { shelf } });
+    expect((await r.call("get", { filter }))["note"]).toBe("the herm gave no answer, so canon went unsearched");
+  });
+
   test("a silent herm leaves the miss and says so", async () => {
     r = await callRig({ wikis: { shelf } });
     expect((await r.call("get", { title: LAW }))["miss"].words).toContain("the herm gave no answer, and its canon may hold this");

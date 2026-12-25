@@ -5,10 +5,10 @@
  * bytes a CID names are FETCHED on request by a peer holding the pointer and the read cap, never
  * synced with the record. This witness stands the pair `meme-two-vessel-bag` proves — a founder A
  * and a same-operator joiner B — and carries a `.png` POINTER (bytes offered in A's git and cached in its `replica/cas`, the handle in
- * the CRDT) into A’s own `bags/lararium`, then measures what B holds:
+ * the CRDT) into the working layer of A’s own wiki, then measures what B holds:
  *
  *   ⑤ A LOADs `photo.png` (+ `.meta`) once B stands → A's git rests the bytes (`refs/offered/<cid>`) and its cache holds them; the CRDT the handle
- *   ⑦ B, after sync, measures the absence of A’s live system pointer (W24/W27 owns its BOOK crossing)
+ *   ⑦ B, after sync, measures the absence of A’s pointer (W24/W27 owns its BOOK crossing)
  *   ★ B's cache and git — do the BYTES stand there? By which door?
  *
  * The rite (①–⑥) copies `meme-two-vessel-bag` step for step; that file stays untouched.
@@ -25,8 +25,7 @@ import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { openStagedJoinee, vesselCasDir, offeredOn, type StagedJoinee, type LarInstance, type CliResult } from "../harness/instance.js";
-import { promoteLoadedTitles } from "../harness/promote.js";
+import { openStagedJoinee, vesselCasDir, wikiWorkspaceDir, offeredOn, type StagedJoinee, type LarInstance, type CliResult } from "../harness/instance.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const CLI_BIN   = join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js");
@@ -42,7 +41,6 @@ const CID_BASE64 = createHash("sha256").update(Buffer.from(PNG_BYTES.toString("b
 const LOCI  = "t.witness.blob";
 const LOCI_EARLY = "t.witness.early";
 const TITLE = `lar:///${LOCI}/photo`;
-const CANON_BAG = "lar:///ha.ka.ba/bags/lararium";
 const WORKING_LARES = "lar:///ha.ka.ba/wikis/lararium/working";
 
 const said = (r: { stdout: string; stderr: string }): string => `${r.stdout}\n${r.stderr}`;
@@ -75,7 +73,7 @@ function walk(root: string): string[] {
 /** The pointer as the projector sites it — a field file named `photo…` under the loci dir (`photo.tid`,
  *  `photo.png.meta`), whichever shape the projector writes. */
 function projectedPointer(root: string): { file: string; fields: Record<string, string> } | null {
-  const dir = join(root, "bags/lararium", LOCI);
+  const dir = join(wikiWorkspaceDir(root, "lararium"), LOCI);
   const hit = walk(dir).find((f) => /^photo.*\.(tid|meta)$/.test(f));
   if (!hit) return null;
   const f = join(dir, hit);
@@ -89,7 +87,7 @@ async function awaitWhich(v: LarInstance, timeoutMs: number): Promise<string> {
   for (;;) {
     const r = await v.cli(["wiki", "which", TITLE, "json=false"]);
     last = r.stdout;
-    if (last.includes(`  ${CANON_BAG}`)) return last;
+    if (last.includes(`  ${WORKING_LARES}`)) return last;
     if (Date.now() > deadline) return last;
     await new Promise((res) => setTimeout(res, 1000));
   }
@@ -149,7 +147,6 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     writeFileSync(join(srcDir, "photo.png.meta"), "type: image/png\n");
     const ld = await A!.cli(["lar:///carriage.bag.loads", `source-uri=${srcDir}`, `to=${WORKING_LARES}`, "yes=true", "json=true"]);
     expect(ld.json?.["ok"], said(ld)).toBe(true);
-    await promoteLoadedTitles(A!, ((ld.json?.["data"] as { titles?: string[] } | undefined)?.titles ?? []), "lararium");
     const casA = listCas(A!);
     cid = casA.includes(CID_RAW) ? CID_RAW : casA.includes(CID_BASE64) ? CID_BASE64 : "";
     console.error(`blob-follows-pointer MEASURE A: LOAD → ${said(ld).trim().slice(0, 600)}\n  A cache (${casDirOf(A!)}): ${casA.length} blobs; raw-cid ${casA.includes(CID_RAW)} · base64-cid ${casA.includes(CID_BASE64)}`);
@@ -161,14 +158,12 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     // The CRDT read first: the bag holds the title.
     const which = await awaitWhich(A!, 30_000);
     console.error(`blob-follows-pointer MEASURE A: wiki which ${TITLE}\n${which.trim()}`);
-    expect(which).toContain(`  ${CANON_BAG}`);
-    // The projector writes the record as it stands in the CRDT — the handle, never a body. Laid flat
-    // (the tree under bags/lararium), then read: the shape the projector writes is the sibling's to
+    expect(which).toContain(`  ${WORKING_LARES}`);
+    // The projector writes the record as it stands in the CRDT — the handle, never a body: the shape the projector writes is the sibling's to
     // choose; the FIELDS are the law's.
     const deadline = Date.now() + 30_000;
     let p = projectedPointer(A!.root);
     while (!p && Date.now() < deadline) { await new Promise((r) => setTimeout(r, 1000)); p = projectedPointer(A!.root); }
-    console.error(`blob-follows-pointer MEASURE A: bags/lararium tree: ${walk(join(A!.root, "bags/lararium")).join(" · ") || "(empty)"}\n  pointer file: ${p?.file ?? "(none projected)"}\n  ${p ? JSON.stringify(p.fields) : ""}`);
     if (p) {
       expect(p.fields["textCid"]).toBe(cid);
       expect(p.fields["_is_skinny"]).toBeDefined();
@@ -182,33 +177,13 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     expect(B!.bootLog()).toContain("[lar-leaf] verdict OK — crossing open, syncing");
   });
 
-  test("★ ⑦ MEASURE on B: A's live system pointer stays outside B's own lares book ★", async () => {
-    // W24/W27 owns the same-face BOOK crossing. B holds its own system doc and no record from A's live lares doc.
+  test("★ ⑦ A's pointer stays outside B's own working layer ★", async () => {
+    // W24/W27 owns the same-face BOOK crossing. B holds its own working layer and no record from A's.
     const which = await B!.cli(["wiki", "which", TITLE, "json=false"]);
     const pointer = projectedPointer(B!.root);
     console.error(`blob-follows-pointer MEASURE B: wiki which ${TITLE}\n${which.stdout.trim()}\n  pointer file: ${pointer?.file ?? "(none projected)"}`);
-    expect(which.stdout).not.toContain(`  ${CANON_BAG}`);
+    expect(which.stdout).not.toContain(`  ${WORKING_LARES}`);
     expect(pointer).toBeNull();
-  });
-
-  test("⑦ MEASURE on B: what the CAS cache, the git offerings, the projection, the boot log and `bag cas` say about the BYTES", async () => {
-    // Laid flat, never ruled here. Every line names a dir or a socket the operator can open.
-    await new Promise((r) => setTimeout(r, 5000));   // a fetch, if any door carried one, has had the record for a while
-    const casB = listCas(B!);
-    const bytesOnB = existsSync(join(casDirOf(B!), cid));
-    const pngOnB = existsSync(join(B!.root, "bags/lararium", LOCI, "photo.png"));
-    const casLines = B!.bootLog().split("\n").filter((l) => /cas|cid|lazy|blob/i.test(l) && !/genesis|mirror/i.test(l)).slice(-8);
-    const cas = await B!.cli(["bag", "cas", "all=true", "json=true"]);
-    console.error([
-      `blob-follows-pointer MEASURE B: cache = ${casDirOf(B!)}`,
-      `  blobs on B: ${casB.length} (genesis + staged); holds ${cid.slice(0, 16)}…: ${bytesOnB} · offered in B's git: ${offeredOn(B!, cid)}`,
-      `  photo.png beside the .meta on B's disk: ${pngOnB}`,
-      `  B boot-log lines naming cas/cid/lazy/blob (last 8):\n    ${casLines.join("\n    ") || "(none)"}`,
-      `  B \`bag cas all=true json=true\`: ${said(cas).trim().slice(0, 600)}`,
-    ].join("\n"));
-    // A CONTROL for the vector below: A still holds the blob the pointer names.
-    expect(existsSync(join(casDirOf(A!), cid))).toBe(true);
-    expect(offeredOn(A!, cid)).toBe(true);
   });
 
   // THE VECTOR THE LAW OWES — a fleet peer holding the pointer fetches the bytes on a READ. MEASURED
@@ -217,6 +192,8 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
   // resolver, not a prefetch (the prefetch cap stays off). The explicit `bag cas --fetch` then reads
   // `held:true`; whichever door fired first is reported, never assumed.
   test("★ the BYTES stay behind the SHUT carriage: a READ on B answers held:false at the local-only door ★", async () => {
+    // CONTROL: A holds the body the pointer names, in its cache and in its git.
+    expect([existsSync(join(casDirOf(A!), cid)), offeredOn(A!, cid)]).toEqual([true, true]);
     const beforeRead = existsSync(join(casDirOf(B!), cid));
     console.error(`blob-follows-pointer MEASURE B: bytes on B before the CLI read (the island's own read fired?): ${beforeRead}`);
     const r = await B!.cli(["bag", "cas", `fetch=${cid}`, "json=true"]);

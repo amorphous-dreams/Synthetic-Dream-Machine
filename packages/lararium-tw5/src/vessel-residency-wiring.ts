@@ -37,6 +37,7 @@ import type { Hand } from "@lararium/mesh/session-contract";
 import { grantedReads, leavesState } from "./wiki-granted-verbs.js";
 import { makeWikiActivationCap } from "@lararium/mesh/wiki-activation";
 import { groundOfRecipe, islandOfGrant, wikiGrantOf } from "./wiki-grant.js";
+import type { HermLayers } from "@lararium/mesh/herm-layers";
 import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, hatWikiId, isHermWiki, slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { recipeUri } from "@lararium/mesh/lar-uris";
@@ -123,11 +124,11 @@ export type PlaceInHerm = (verb: VesselAlertVerbOpts) => Promise<Record<string, 
 export interface WireToPoolArgs {
   /** The sovereign daemon core — carries resolveBinding (for the resolver) + the residency/alert shores; a promise where the pool stands ahead of it. */
   daemon: DaemonVmCore | Promise<DaemonVmCore>;
-  /** The herm's shared working layer, read from the place's own daemon document: the herm wakes on it while the daemon still
-   *  opens. Null where no slot stands yet: the herm wakes on canon alone, and the daemon names its seat moved. */
-  hermWorking?: () => Promise<string | null>;
-  /** Hear once the herm stands, with the way to run one verb in its island on the place's reads alone, and whether it woke on the
-   *  place's working layer (`edits`) or on canon alone. */
+  /** The herm's three layers, stood from the place's own daemon document (`standHermLayers`): the herm binds on them at every ask,
+   *  whether or not a daemon has joined. */
+  hermLayers?: () => Promise<HermLayers>;
+  /** Hear once the herm stands, with the way to run one verb in its island on the place's reads alone, and whether it woke on a
+   *  working layer the place already named (`edits`) or on a fresh one, which the disk may still fill. */
   onHermStands?: (place: PlaceInHerm, edits: boolean) => void;
   /** Hear each time the vessel opened its daemon island afresh (`DaemonVmHolder.onRestarted`). */
   onDaemonRestarted?: (fn: () => void) => unknown;
@@ -202,21 +203,19 @@ export function makeVesselResidency(
     },
   });
 
-  const wireToPool = ({ daemon: core, hermWorking, pool, coreHash, islandUrl, catalogHandle, onDaemonRestarted, onHermStands }: WireToPoolArgs): WikiActivationCap & { readonly hats: HatIslands } => {
-    // THE HERM WAITS ON NO DAEMON: its first binding reads the place's own document, whether or not a daemon has joined by then (a
-    // joined daemon may still boot). Every later ask, and every other wiki's binding, goes to the daemon.
+  const wireToPool = ({ daemon: core, hermLayers, pool, coreHash, islandUrl, catalogHandle, onDaemonRestarted, onHermStands }: WireToPoolArgs): WikiActivationCap & { readonly hats: HatIslands } => {
+    // THE HERM WAITS ON NO DAEMON AND ON NO FACE: every binding of it reads the place's own three layers. Every other wiki's binding goes
+    // to the daemon.
     let joined: DaemonVmCore | null = "then" in core ? null : core;
-    let hermReadsThePlace = hermWorking !== undefined;
-    // True once the herm woke on the place's working layer. Woke on canon alone (a new or locked house), it may hold older words than
-    // a page someone edited: `onHermStands` says which.
-    let hermHoldsEdits = false;
+    // Whether the place named the herm's working layer before this start. A fresh layer may hold older words than a page the disk
+    // still lays in it: `onHermStands` says which.
+    let hermHoldsEdits: boolean | null = null;
     const binding: BindingResolver = {
       resolveBinding: async (fingerprint, trace, slug) => {
-        if (hermReadsThePlace && hermWorking && isHermWiki(slug)) {
-          hermReadsThePlace = false;
-          const workingUrl = await hermWorking();
-          hermHoldsEdits = workingUrl !== null;
-          return { personalUrl: null, draftUrl: null, workingUrl };
+        if (hermLayers && isHermWiki(slug)) {
+          const { recorded, ...layers } = await hermLayers();
+          hermHoldsEdits ??= recorded;
+          return layers;
         }
         return (joined ?? await core).resolveBinding(fingerprint, trace, slug);
       },
@@ -336,12 +335,12 @@ export function makeVesselResidency(
     };
     let hermStands: Promise<void> | null = null;
     const standHerm = (): Promise<void> => hermStands ??= (async () => {
-      if (hermReadsThePlace) pool.prewarmWiki?.(HERM_WIKI_SLUG);   // its body loads while the vessel's own thread still works
+      if (hermLayers && hermHoldsEdits === null) pool.prewarmWiki?.(HERM_WIKI_SLUG);   // its body loads while the vessel's own thread still works
       const woke = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
       if (!woke.ok) throw new Error(`${woke.cause}: ${woke.detail}`);
       console.info("[herm] the herm stands");
       await residency.holdLit("vessel", [HERM_WIKI_SLUG], "wiki");
-      onHermStands?.(placeInHerm, hermHoldsEdits);
+      onHermStands?.(placeInHerm, hermHoldsEdits === true);
     })().catch((err: unknown) => {
       hermStands = null;
       console.warn(`[herm] the herm does not stand yet: ${err instanceof Error ? err.message : String(err)}`);
@@ -417,12 +416,12 @@ export function makeVesselResidency(
       }
     });
 
-    // THE DAEMON JOINS A POOL THAT ALREADY STANDS: its shores attach, and once both stand the herm asks it for the face's layers.
+    // THE DAEMON JOINS A POOL THAT ALREADY STANDS: its shores attach, and a herm that could not stand yet tries again.
     if ("then" in core) {
       void core.then((c) => {
         joined = c;
         for (const attach of joins.splice(0)) attach(c);
-        void standHerm().then(() => wikiActivation.seatsMoved([HERM_WIKI_SLUG]));
+        void standHerm();
       }, () => { /* the boot itself names a daemon that never opened */ });
     }
     /** Each hat's turn: a light and a rest of one hat never cross. */

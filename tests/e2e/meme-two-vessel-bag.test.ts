@@ -13,8 +13,7 @@
  *   ④ A answers, naming A's dial; B lands the answer      `fleet join answer --sync-url …` · `fleet join land`
  *   ⑤ A stands; the meme lands on A's wiki                `put title=lar://lararium/…`
  *   ⑥ B stands dialing A                                  the pin `fleet join land` wrote (sync url · gate pin)
- *   ⑦ A promotes in its own lares book; B measures no live record from A (W24/W27 BOOK crossing)
- *   ⑧ B promotes in its own lares book (OWED: a sibling device's reach follows the face's counted admission, `test.fails` until then); A keeps A’s record
+ *   ⑦ B measures no record from A's working layer (W24/W27 BOOK crossing)
  *   ⑨ the later grant lands as a RECORD on the PersonaGroup plane; B's kit takes the seat by its own act
  *
  * TWO SEATS THE PAIR RIDES, each measured 2026-09-11:
@@ -29,18 +28,17 @@
  *   its default writable, so the placement SURFACES in that wiki (its working layer projects to
  *   `wikis/lararium/` on disk); `recipe=lararium` READS the whole stack top-down (working shadows canon, canon
  *   answers when working holds nothing), and `recipe=lararium bag=lararium` reads the canon layer alone. A bare `bag=lararium` names
- *   a layer of the daemon wiki, whose stack holds no live `lares` document, so its put refuses. The residency ACTION verbs reach `lares` by access, so a promotion into
- *   `lar:///ha.ka.ba/bags/lararium` is the door — on each side, each direction.
+ *   a layer of the daemon wiki, whose stack holds no live `lares` document, so its put refuses.
+ *   The house's own canon takes no write from any vessel: it serves from git.
  *
  * The crossing admits B to the fleet. W24/W27 owns the same-face BOOK crossing; until that step lands,
- * B reads no record from A’s live lares document. B’s local promotion keeps its author’s `bag` line byte-whole.
+ * B reads no record from A’s live lares document. Each side reads its author’s `bag` line back byte-whole.
  */
 
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openStagedJoinee, wikiWorkspaceDir, type StagedJoinee, type LarInstance, type CliResult } from "../harness/instance.js";
-import { promoteLoadedTitles } from "../harness/promote.js";
 import { faceJoinOutcome, requestFaceJoin } from "../harness/face-join-intent.js";
 import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 
@@ -176,30 +174,11 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
       const which = await v.cli(["wiki", "which", URI, "json=false"]);
       console.error(`meme-two-vessel-bag MEASURE ${tag}: bag stats\n${stats.stdout.trim()}\nwiki which ${URI}\n${which.stdout.trim()}`);
     }
-    // CONTROL for the projection witness below: nothing sits on B's disk before the promotion.
+    // CONTROL for the projection witness below: nothing sits on B's disk.
     expect(existsSync(join(B!.root, "bags/lararium", `${PATH}.mem`))).toBe(false);
     const refused = await A!.cli(["put", `title=${URI}`, ...BAG, `file=${join(A!.root, "npc.mem")}`, "json=true"]);
     console.error(`meme-two-vessel-bag MEASURE A: put bag=lararium →${said(refused).trim().slice(0, 300)}`);
     expect(refused.json?.["ok"]).toBe(false);
-  });
-
-  test("⑦ MEASURE: `act MOVE` out of the working layer — the promotion door, laid flat", async () => {
-    // Dry-run: the MOVE's verdict is measured, never taken here — ⑦ below promotes through `act LOAD`
-    // so the working copy still shadows the recipe read on A.
-    const mv = await A!.cli(["lar:///carriage.bag.moves", `title=${URI}`, `from=${draftA}`, `to=${CANON_BAG}`, "mu=_0", "json=true"]);
-    console.error(`meme-two-vessel-bag MEASURE A: lar:///carriage.bag.moves mu=_0 ${draftA} → lares → ${said(mv).trim().slice(0, 400)}`);
-  });
-
-  test("⑦ A promotes through the one door: `act LOAD` the carrier into lar:///ha.ka.ba/bags/lararium", async () => {
-    const ld = await A!.cli(["lar:///carriage.bag.loads", `source-uri=${join(A!.root, "npc.mem")}`, `to=${WORKING_LARES}`, "yes=true", "json=true"]);
-    expect(ld.json?.["ok"], said(ld)).toBe(true);
-    await promoteLoadedTitles(A!, ((ld.json?.["data"] as { titles?: string[] } | undefined)?.titles ?? []), "lararium");
-    const which = await A!.cli(["wiki", "which", URI, "json=false"]);
-    expect(which.stdout).toContain(`  ${CANON_BAG}`);
-    // A's own working layer still shadows the recipe read; the bag read names the promoted copy.
-    const r = await A!.cli(["get", `title=${wikiTitle("lararium", URI)}`, "bag=lararium", "meme=true", "mu=!0", "json=true"]);
-    expect(r.json?.["ok"], said(r)).toBe(true);
-    expect(String(((r.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"])).toMatch(BAG_LINE);
   });
 
   test("★ ⑦ MEASURE on B: A's live lares record stays in A's own book ★", async () => {
@@ -212,49 +191,6 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     expect(String((((wiki.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "")).not.toContain("<<~ ahu slot=`#/a`>>");
     expect(which.stdout).not.toContain(`  ${CANON_BAG}`);
     expect(existsSync(join(B!.root, "bags/lararium", `${PATH}.mem`))).toBe(false);
-  });
-
-  // B's face is the one human's face, lit on B's own vessel: a household face edits an existing canon bag (engine.record.puts
-  // `seat-canon-reach`; face.mount.wears: "every face of the one human seats in every household realm by default"), so the
-  // Kahu reach gate clears the MOVE. B's board names no Kahu realm registration yet, so no live `lares` document stands on B:
-  // the promotion refuses closed at the destination, by name, and moves nothing.
-  test("⑧ A's lares record stays whole while B, holding no live lares document yet, refuses the promotion at its destination", async () => {
-    const f = join(B!.root, "npc-b-gate.mem");
-    writeFileSync(f, meme(["a", "b"]));
-    const ld = await B!.cli(["lar:///carriage.bag.loads", `source-uri=${f}`, `to=${WORKING_LARES}`, "yes=true", "json=true"]);
-    expect(ld.json?.["ok"], said(ld)).toBe(true);
-    const titles = ((ld.json?.["data"] as { titles?: string[] } | undefined)?.titles ?? []);
-    const root = titles.find((t) => !titles.some((c) => c !== t && (t.startsWith(`${c}#`) || t.startsWith(`${c}/`)))) ?? titles[0]!;
-    const mv = await B!.cli(["lar:///carriage.bag.moves", `title=${root}`, `from=${WORKING_LARES}`, `to=${CANON_BAG}`, "yes=true", "json=true"]);
-    // The door refuses by the canon word (engine.record.puts#/refuses `wiki-unreached`), never the engine's raw throw.
-    expect((mv.json?.["error"] as Record<string, unknown> | undefined)?.["code"], said(mv)).toBe("wiki-unreached");
-    expect(JSON.stringify(mv.json), "a missing live document refuses closed, by name").toContain(`destination bag \\"${CANON_BAG}\\" unreachable`);
-    const a = await A!.cli(["get", `title=${wikiTitle("lararium", URI)}`, "bag=lararium", "meme=true", "mu=!0", "json=true"]);
-    const aText = String((((a.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
-    expect(aText).toContain("<<~ ahu slot=`#/a`>>");
-    expect(aText).not.toContain("<<~ ahu slot=`#/b`>>");
-  });
-
-  // OWED ENTRY (`w26-floor-lane` #/owed, "a sibling device of a seat-holding face"): B is a joined sibling device of the
-  // Kahu's own face, so by law its reach follows the face's counted admission once the charter's board reads on B. Today B
-  // composes no board source, so no live lares document stands on B and the promotion refuses `wiki-unreached` at its destination. It turns
-  // RED the day the entry lands: whoever lands it flips `test.fails` to `test`.
-  test.fails("⑧ OWED sibling-device entry: B promotes its own local edit into lares; A's lares book keeps A's record", async () => {
-    // W24/W27 owns the same-face BOOK crossing. A and B each promote within their own live system document.
-    const f = join(B!.root, "npc-b.mem");
-    writeFileSync(f, meme(["a", "b"]));
-    const ld = await B!.cli(["lar:///carriage.bag.loads", `source-uri=${f}`, `to=${WORKING_LARES}`, "yes=true", "json=true"]);
-    expect(ld.json?.["ok"], said(ld)).toBe(true);
-    await promoteLoadedTitles(B!, ((ld.json?.["data"] as { titles?: string[] } | undefined)?.titles ?? []), "lararium");
-    const local = await B!.cli(["get", `title=${wikiTitle("lararium", URI)}`, "bag=lararium", "meme=true", "mu=!0", "json=true"]);
-    const localText = String((((local.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
-    expect(localText).toContain("<<~ ahu slot=`#/b`>>");
-    expect(localText).toMatch(BAG_LINE);
-    expect(localText).not.toContain("$origin-bag");
-    const a = await A!.cli(["get", `title=${wikiTitle("lararium", URI)}`, "bag=lararium", "meme=true", "mu=!0", "json=true"]);
-    const aText = String((((a.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
-    expect(aText).toContain("<<~ ahu slot=`#/a`>>");
-    expect(aText).not.toContain("<<~ ahu slot=`#/b`>>");
   });
 
   // THE LATER GRANT (basket-one #/the-later-grant, ruled 2026-09-11). A's door answers B's `face-join` intent and seats B in the group
