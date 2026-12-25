@@ -36,18 +36,18 @@ def _kumulipo_lines(n):
 
 def _transcript(path, lines):
     """A claude-shaped transcript: each pair of chant lines rides one user turn and one assistant turn."""
-    rows, parent = [], None
+    turns, parent = [], None
     for i in range(0, len(lines), 2):
         u, a = f"u-{i}", f"a-{i}"
-        rows.append({"type": "user", "uuid": u, "parentUuid": parent, "sessionId": "sess-kumulipo",
+        turns.append({"type": "user", "uuid": u, "parentUuid": parent, "sessionId": "sess-kumulipo",
                      "timestamp": f"2026-07-04T10:{i:02d}:00Z", "cwd": _SESSION_CWD,
                      "message": {"role": "user", "content": lines[i]}})
-        rows.append({"type": "assistant", "uuid": a, "parentUuid": u, "sessionId": "sess-kumulipo",
+        turns.append({"type": "assistant", "uuid": a, "parentUuid": u, "sessionId": "sess-kumulipo",
                      "timestamp": f"2026-07-04T10:{i:02d}:05Z", "cwd": _SESSION_CWD,
                      "message": {"role": "assistant", "content": [{"type": "text", "text": lines[i + 1]}]}})
         parent = a
     with open(path, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(json.dumps(r) for r in rows) + "\n")
+        fh.write("\n".join(json.dumps(t) for t in turns) + "\n")
 
 
 def test_an_empty_store_counts_zero_and_names_no_stored_embedder(tmp_path):
