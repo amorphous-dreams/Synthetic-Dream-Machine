@@ -11,7 +11,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
-import { makeWikiFilterReactor, makeWikiRenderReactor, makeTiddlerGetReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
+import { makeWikiFilterReactor, makeWikiRenderReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import { HOUSE_FILTERS_TITLE, HOUSE_FILTERS_FLOOR, HOUSE_FUNCTION_NAMES, functionPragmasOf, houseBlocksOf, houseNamesOf, refuseUnknownHouseOperators, registeredHouseOperatorsOf } from "../src/house-filters.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
