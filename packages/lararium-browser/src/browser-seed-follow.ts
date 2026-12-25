@@ -16,17 +16,10 @@
  * Meme: lar:///ha.ka.ba/kina/a-returning-page-stops-on-yesterdays-canon
  */
 import { GENESIS_FLOOR_TIDDLER } from "@lararium/mesh/floor-manifest";
-import type { ServingSeed } from "@lararium/mesh/engine-serving";
+import { seedFloorCidOf, type ServingSeed } from "@lararium/mesh/engine-serving";
 
-const HEX64 = /^[0-9a-f]{64}$/;
-
-/** The floor manifest a served seed's own witness names; null where the seed names none. The seed stands as plain data. */
-export function seedFloorCidOf(seed: ServingSeed | null | undefined): string | null {
-  const tiddlers = seed?.tiddlers as Record<string, { readonly tiddler?: { readonly cid?: unknown } } | undefined> | undefined;
-  const entry = tiddlers && Object.hasOwn(tiddlers, GENESIS_FLOOR_TIDDLER) ? tiddlers[GENESIS_FLOOR_TIDDLER] : undefined;
-  const cid = entry?.tiddler?.cid;
-  return typeof cid === "string" && HEX64.test(cid) ? cid : null;
-}
+/** The floor manifest a served seed's own witness names: the one reader the node's follow asks too (mesh `engine-serving`). */
+export { seedFloorCidOf };
 
 /** One boot's follow of the seed its house served. */
 export interface BrowserSeedFollow {
@@ -41,15 +34,23 @@ export interface BrowserSeedFollow {
   over(picked: string | null): string | null;
 }
 
-/** A boot's follow over the seed the page booted from. `say` hears the one line a follow prints. */
-export function browserSeedFollow(seed: ServingSeed | null | undefined, say: (line: string) => void = (line) => console.info(line)): BrowserSeedFollow {
+/**
+ * A boot's follow over the seed the page booted from. `say` hears the one line each outcome prints: the follow fired, the seed names
+ * no floor, or the seed names the founding record's own. A boot never leaves the follow's verdict unsaid.
+ */
+export function browserSeedFollow(seed: ServingSeed | null | undefined, say: (line: string) => void = (line) => console.log(line)): BrowserSeedFollow {
   let followed: string | null = null;
+  let said: string | null = null;
+  const once = (line: string): void => { if (said !== line) { said = line; say(line); } };
+  const short = (cid: string | null): string => cid ? `${cid.slice(0, 12)}…` : "(none named)";
   return {
     stands(recordFloor) {
       const floor = seedFloorCidOf(seed);
-      if (floor === null || floor === recordFloor || followed === floor) return;
+      if (floor === null) { once(`[seed follow] the served seed names no floor (${GENESIS_FLOOR_TIDDLER}): this visit mounts the founding record's ${short(recordFloor)}`); return; }
+      if (floor === recordFloor) { once(`[seed follow] the house serves floor ${short(floor)}, the founding record's own: nothing moves`); return; }
+      if (followed === floor) return;
       followed = floor;
-      say(`[seed follow] the house serves floor ${floor.slice(0, 12)}… and its files rest whole here: this visit mounts it, past the founding record's ${recordFloor ? `${recordFloor.slice(0, 12)}…` : "(none named)"} (the founding record never moves)`);
+      once(`[seed follow] the house serves floor ${short(floor)} and its files rest whole here: this visit mounts it, past the founding record's ${short(recordFloor)} (the founding record never moves)`);
     },
     followed: () => followed,
     over: (picked) => picked ?? followed,

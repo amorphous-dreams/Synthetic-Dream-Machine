@@ -80,11 +80,18 @@ describe("a return visit survives a raise", () => {
     expect(said).toHaveLength(1);
     const accept = "a".repeat(64);
     expect([follow.over(accept), follow.over(null)]).toEqual([accept, v.today.cid]);
-    const same = browserSeedFollow(v.yesterday.seed, () => {});
+    // EVERY OUTCOME SAYS ONE LINE OF ITS OWN: a seed naming the record's floor, and a seed naming none, each print once.
+    const sameSaid: string[] = [], noneSaid: string[] = [];
+    const same = browserSeedFollow(v.yesterday.seed, (line) => sameSaid.push(line));
+    same.stands(v.yesterday.cid);
     same.stands(v.yesterday.cid);
     expect(same.followed()).toBeNull();
-    const none = browserSeedFollow({ tiddlers: {} }, () => {});
+    expect(sameSaid).toHaveLength(1);
+    expect(sameSaid[0]).toContain("nothing moves");
+    const none = browserSeedFollow({ tiddlers: {} }, (line) => noneSaid.push(line));
     none.stands(v.yesterday.cid);
+    expect(noneSaid).toHaveLength(1);
+    expect(noneSaid[0]).toContain("names no floor");
     expect([none.followed(), seedFloorCidOf(null), seedFloorCidOf({ tiddlers: { [GENESIS_FLOOR_TIDDLER]: { tiddler: { cid: "not-a-cid" } } } } as never)]).toEqual([null, null, null]);
   });
 });
