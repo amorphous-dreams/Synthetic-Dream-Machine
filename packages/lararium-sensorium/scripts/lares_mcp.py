@@ -613,17 +613,17 @@ class LaresCoordinator:
         worldline fork-DAG into the shared `worldline/`, so `worldline()`/`kapae` read a REAL braid on
         the shipping path; the sweep/writeback/preview SHAPING rides the CLI skin + the deferred
         @daemon-cap-wire, so the params stand in the signature and thread through as the wire lands them."""
-        if all:
-            # `pour --all` = the bulk backfill across EVERY surface, on the ONE spine: it rides `sweep`,
-            # which is the drawers leg of the re-pave the CLI's `pour --all` walks. Both surfaces reach the
-            # same discovery, gate and tally, so a daemon-DOWN standalone captures identically.
-            return self.sweep("all", wing=wing, room=room)
         if writeback or dry_run:
             # STILL refuse honestly: dry_run especially would otherwise LAND on the append-only ground (the
             # tool advertises a preview it can't yet give). Writeback/preview shaping rides the deferred wire.
             raise SeatVerbOwed(
                 "pour writeback/dry_run: the writeback/preview shaping rides the deferred @daemon-cap-wire "
                 "(not yet wired) — refusing rather than capturing for real")
+        if all:
+            # `pour --all` = the bulk backfill across EVERY surface, on the ONE spine: it rides `sweep`,
+            # the drawers leg of the re-pave the CLI's `pour --all` walks. Both surfaces reach the
+            # same discovery, gate and tally, so a daemon-DOWN standalone captures identically.
+            return self.sweep("all", wing=wing, room=room)
         return capture_and_observe(self._palace, surface, pointer, wing=wing or self._wing, room=room,
                                    embed_factory=lambda: (self._embed_one, self._model))
 
@@ -2003,15 +2003,15 @@ class DaemonCoordinator:
         # same footgun the standalone `LaresCoordinator.pour` guards. The sweep/writeback/preview shaping
         # rides in when the @daemon (or capture_and_observe) grows it; until then, refusing keeps the wire
         # honest.
-        if all:
-            # `pour --all` = the bulk backfill, now ROUTED onto the @daemon `sweep` op (the SAME spine `sweep`
-            # rides) — no refusal where the holder answers it.
-            return self.sweep(surface="all", wing=wing, room=room, sensorium_root=sensorium_root)
         if writeback or dry_run:
             raise SeatVerbOwed(
                 "pour writeback/dry_run: the @daemon `capture` verb carries no writeback/preview shaping, so "
                 "this routed surface refuses rather than silently drop them (dry_run would LAND on the "
                 "append-only ground) — owed: the shaping verb on the daemon or in capture_and_observe")
+        if all:
+            # `pour --all` = the bulk backfill, now ROUTED onto the @daemon `sweep` op (the SAME spine `sweep`
+            # rides) — no refusal where the holder answers it.
+            return self.sweep(surface="all", wing=wing, room=room, sensorium_root=sensorium_root)
         args: dict = {"surface": surface, "pointer": pointer, "wing": wing or self._wing, "room": room}
         # The addressed sensorium (an AI names it; the tool resolved it to a root) — the @daemon capture
         # verb picks the holder by root up the cap-ladder. Absent → the memory default the daemon holds.
