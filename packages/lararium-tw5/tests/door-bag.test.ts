@@ -25,7 +25,8 @@ describe.skipIf(wikiSkip)(`a bag the vessel registers${skipNote}`, () => {
   test("a bag nothing registers, the catalog and house canon take no write; a bag this wiki lacks names the wikis that stack it", async () => {
     const h = await houseRig({ stacks: { daemon: [SHELF, CATALOG_DOC_URI, bagUri("lararium")], garden: [BOOK] }, registers: [bagUri("lararium"), BOOK] });
     const put = (bag: string) => h.put({ ...CUSTODY, bag, title: "x", text: "y" }, everywhere);
-    for (const bag of [SHELF, bagUri("lararium")]) await expect(put(bag), bag).rejects.toThrow(/holds no writable layer/);
+    await expect(put(SHELF)).rejects.toThrow(/holds no writable layer/);
+    await expect(put(bagUri("lararium")), "canon names the road an edit takes").rejects.toThrow(/canon-rests-in-git.*lares meme offer <uri> bag=lararium/);
     for (const write of [() => put(CATALOG_DOC_URI), () => h.del({ ...CUSTODY, bag: CATALOG_DOC_URI, title: wikiSlotUri("garden", "working") }, everywhere)]) await expect(write()).rejects.toMatchObject({ reason: "catalog-read-only" });
     await expect(h.get({ bag: "shelf", title: "x" })).rejects.toThrow(/neither mounts nor reaches/);
     for (const ask of [() => put(BOOK), () => h.get({ bag: BOOK, title: "x" }), () => h.list({ bag: BOOK })]) await expect(ask()).rejects.toMatchObject({ reason: "wiki-layer-unstacked", message: expect.stringContaining("lar://garden/") });
