@@ -16,9 +16,8 @@ import { fc, test } from "@fast-check/vitest";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SyncedTree, syncedTreeKey } from "@lararium/node";
+import { pairedDeletions, SyncedTree, syncedTreeKey } from "@lararium/node";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { pairedDeletions } from "../../src/commands/watch.js";
 import { resolveRenames, scanSource, type ScanEntry } from "../../src/ingest-core.js";
 
 type Cand = { diskHash: string; status: string };
