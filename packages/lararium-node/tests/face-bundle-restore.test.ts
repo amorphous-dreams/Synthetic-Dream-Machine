@@ -99,8 +99,6 @@ import { FIXTURE_PASSPHRASE, seatScratchCustody } from "./custody-seat-fixture.j
 import { nodeSessionDoor } from "../src/uds-session-door.js";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 
-vi.setConfig({ testTimeout: 600_000, hookTimeout: 600_000 });
-
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(init.runFoundTheFace);
 const withRepo = <T>(act: Parameters<typeof ownedStore<T>>[1]): Promise<T> => ownedStore(larDataDir(), act);

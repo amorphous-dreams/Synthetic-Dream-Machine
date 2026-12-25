@@ -20,7 +20,7 @@
  */
 import { createPrivateKey, createPublicKey, verify } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { mintFck } from "@lararium/mesh/fck";
 import { readFckCarrier } from "@lararium/mesh/fck-envelope";
 import { writeFaceCarrier, TreeKeyRefusal } from "@lararium/mesh/sealed-writer";
@@ -36,8 +36,6 @@ import { faceTreePath, findFace, readFaceIndexSync } from "../src/face-index.js"
 import { faceCarrierFor } from "../src/face-custody.js";
 import { handleRecordPathIn } from "./face-paths.js";
 import { seatScratchCustody, FIXTURE_PASSPHRASE, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const publicOf = (secret: Uint8Array): string => {
   const pkcs8 = Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(secret)]);

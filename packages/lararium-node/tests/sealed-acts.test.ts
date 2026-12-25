@@ -24,7 +24,7 @@ import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
 import { readFileSync, writeFileSync } from "node:fs";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { RESERVE_TRANSITION_DOMAIN } from "@lararium/mesh/domains";
 import { canonicalJsonBytes, hex } from "@lararium/mesh/crypto";
 import { readFckCarrier } from "@lararium/mesh/fck-envelope";
@@ -36,8 +36,6 @@ import { LABEL_ARG_LIMIT, SEALED_ACTS, SEALED_ACT_NAMES, SIGN_IMAGE_LIMIT, SNAPS
 import { handleRecordPath } from "./face-paths.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 import { seatChairs } from "./seat-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
 
 const ctx: SealedActContext = { kelHead: null, personaSelves: null, walk: null, hosting: null, backup: null, island: null };
 const drops: SeatedScratchCustody[] = [];

@@ -231,7 +231,7 @@ describe("a held sealed handle refuses every write, and bytes wait for their map
     expect(store.held()).toEqual([]);
     expect(restsAsPointers(filesOf(storageDir, s.id))).toBe(true);
     expect(hitsOf(storageDir, MARKER)).toEqual([]);
-  }, 120_000);
+  });
 
   test("H1b — a held handle's document deletes whole: the repo's delete runs to its end, nothing refuses midway, and the held bytes leave rest", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-sealed-handles-")));
@@ -246,7 +246,7 @@ describe("a held sealed handle refuses every write, and bytes wait for their map
     expect(held.isDeleted()).toBe(true);
     expect((repo.handles as Record<string, unknown>)[s.id]).toBeUndefined();
     await until(() => filesOf(storageDir, s.id).length === 0, "the deleted document's bytes leave rest");
-  }, 120_000);
+  });
 
   test("H2 — a sealed draft the map names no document for yet: held over its real id; its bytes arriving by sync rest nowhere until the face lights, then seal and land", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-sealed-handles-")));
@@ -302,7 +302,7 @@ describe("a held sealed handle refuses every write, and bytes wait for their map
     const readStore = new AutomergeDocStore(read, SLOT.draftBagId);
     expect((await readStore.get(TITLE))?.tiddler.text).toBe(MARKER);
     expect((await readStore.get(`${TITLE}/${AFTER}`))?.tiddler.text).toBe(AFTER);
-  }, 120_000);
+  });
 
   test("H3 — completed private absence permits a clear mint (control)", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-sealed-handles-")));
@@ -318,7 +318,7 @@ describe("a held sealed handle refuses every write, and bytes wait for their map
     expect(hitsOf(storageDir, BEFORE).length).toBeGreaterThan(0);
     expect(settled).toEqual([]);
     expect(store.held()).toEqual([]);
-  }, 120_000);
+  });
 });
 
 /** A sibling Repo holding one document with `text` in it, and a channel that connects it to `repo`: the sibling pushes the
@@ -374,7 +374,7 @@ describe("an unsolicited peer push waits for a name: unknown means hold", () => 
     expect(hitsOf(storageDir, PUSHED)).toEqual([]);
     expect(filesOf(storageDir, push.id).filter((f) => !f.includes("sync-state"))).toEqual([]);
     expect(store.held().filter((h) => h.documentId === push.id).map((h) => [h.refusal, h.bagId])).toEqual([["save-unnamed", null]]);
-  }, 120_000);
+  });
 
   test("H4b — rostered-clear-saves: a document the roster names clear saves clear, as the engine wrote it", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-clear-roster-")));
@@ -387,7 +387,7 @@ describe("an unsolicited peer push waits for a name: unknown means hold", () => 
     await repo.flush();
     expect(hitsOf(storageDir, PUSHED).length).toBeGreaterThan(0);
     expect(store.held()).toEqual([]);
-  }, 120_000);
+  });
 
   test("H4c — sealed-mapped-seals: a document the map names sealed seals; no clear byte rests", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-clear-roster-")));
@@ -402,7 +402,7 @@ describe("an unsolicited peer push waits for a name: unknown means hold", () => 
     expect(hitsOf(storageDir, PUSHED)).toEqual([]);
     expect(restsAsPointers(filesOf(storageDir, push.id))).toBe(true);
     expect(store.held()).toEqual([]);
-  }, 120_000);
+  });
 
   test("H4d — roster-later-releases-clear: a held document the roster names later lands clear, and leaves memory", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-clear-roster-")));
@@ -419,7 +419,7 @@ describe("an unsolicited peer push waits for a name: unknown means hold", () => 
     store.mapMoved();
     await until(() => hitsOf(storageDir, PUSHED).length > 0, "the roster releases the held bytes clear");
     await until(() => store.held().length === 0, "the held saves leave memory");
-  }, 120_000);
+  });
 
   test("H4e — map-later-seals-held: a held document the map names later seals and lands; no clear byte ever rests", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-clear-roster-")));
@@ -438,7 +438,7 @@ describe("an unsolicited peer push waits for a name: unknown means hold", () => 
     expect(store.held()).toEqual([]);
     expect(restsAsPointers(filesOf(storageDir, push.id))).toBe(true);
     expect(hitsOf(storageDir, PUSHED)).toEqual([]);
-  }, 120_000);
+  });
 
   test("H4f — named-find-saves-clear: a local caller that names the document's clear bag before it finds counts as named, so its pushed bytes save clear", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-clear-roster-")));
@@ -452,7 +452,7 @@ describe("an unsolicited peer push waits for a name: unknown means hold", () => 
     await repo.flush();
     await until(() => hitsOf(storageDir, PUSHED).length > 0, "the named document rests clear");
     expect(store.held()).toEqual([]);
-  }, 120_000);
+  });
 
   test("H4g — bagless-find-holds: a find that names no bag names nothing, so a pushed document it opened still waits in memory", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-clear-roster-")));
@@ -464,7 +464,7 @@ describe("an unsolicited peer push waits for a name: unknown means hold", () => 
     await repo.flush();
     expect(hitsOf(storageDir, PUSHED)).toEqual([]);
     expect(store.held().some((h) => h.documentId === push.id && h.refusal === "save-unnamed")).toBe(true);
-  }, 120_000);
+  });
 
   test("H4h — shelf-board-survives-restart: a public board on the federatable shelf, pushed unasked, rests clear and reads back after the store restarts", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-clear-roster-")));
@@ -484,7 +484,7 @@ describe("an unsolicited peer push waits for a name: unknown means hold", () => 
     closers.push(() => again.shutdown());
     const read = await again.find<LarDoc>(`automerge:${board.id}` as never);
     expect(textOf(read, TITLE)).toBe(PUSHED);
-  }, 120_000);
+  });
 
   test("H4i — off-shelf-push-holds (control): a document the shelf does not admit, pushed by the same peer, waits in memory and reads nothing after a restart", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-clear-roster-")));
@@ -499,7 +499,7 @@ describe("an unsolicited peer push waits for a name: unknown means hold", () => 
     expect(store.held().some((h) => h.documentId === push.id && h.refusal === "save-unnamed")).toBe(true);
     await repo.shutdown();
     expect(filesOf(storageDir, push.id).filter((f) => !f.includes("sync-state"))).toEqual([]);
-  }, 120_000);
+  });
 });
 
 describe("a named open keeps what a peer pushed first: announced slots and derived boards survive a restart", () => {
@@ -528,7 +528,7 @@ describe("a named open keeps what a peer pushed first: announced slots and deriv
     const out = await survivesRestart(slot, (_repo, store, id) => { expect(store.nameDocument(id, SLOT.wikiBagId)).toBe(false); });
     expect(out.before).toEqual(["save-unnamed"]);
     expect(out.after).toBe(PUSHED);
-  }, 120_000);
+  });
 
   test("H5b — receipt-refuses-unnamed: a receipt that names nothing refuses a save held unnamed; the house island's own ask names its mint, and the receipt issues", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-clear-roster-")));
@@ -543,23 +543,23 @@ describe("a named open keeps what a peer pushed first: announced slots and deriv
     expect(await refusalOf(receiptInStore(repo, [push.id], undefined, undefined, { name: (id) => store.solicited(id), heldOf }))).toBeNull();
     expect(store.heldRefusalOf(push.id)).toBeNull();
     expect(hitsOf(storageDir, PUSHED).length).toBeGreaterThan(0);
-  }, 120_000);
+  });
 
   test("H5c — fleet-edge-board-survives-restart: a non-root device's fleet edge board, pushed first, rests once its open derives it and reads back offline", async () => {
     const out = await survivesRestart(fleetEdgeBoardDocUrl("did:key:z6MkFleetRootForTheRosterTest"), async (repo) => { await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl("did:key:z6MkFleetRootForTheRosterTest"), "board:edge-kapae"); });
     expect(out.before).toEqual(["save-unnamed"]);
     expect(out.after).toBe(PUSHED);
-  }, 120_000);
+  });
 
   test("H5d — realm-vouch-board-survives-restart: a realm's vouch board, pushed first, rests once its open derives it and reads back offline", async () => {
     const out = await survivesRestart(realmVouchBoardDocUrl("realm-of-the-roster"), async (repo) => { await materializeSharedLarDoc(repo, realmVouchBoardDocUrl("realm-of-the-roster"), "board:vouch-registry"); });
     expect(out.before).toEqual(["save-unnamed"]);
     expect(out.after).toBe(PUSHED);
-  }, 120_000);
+  });
 
   test("H5e — realm-edge-board-survives-restart: a realm's edge board, pushed first, rests once its open derives it and reads back offline", async () => {
     const out = await survivesRestart(realmEdgeBoardDocUrl("realm-of-the-roster"), async (repo) => { await materializeSharedLarDoc(repo, realmEdgeBoardDocUrl("realm-of-the-roster"), "board:edge-kapae"); });
     expect(out.before).toEqual(["save-unnamed"]);
     expect(out.after).toBe(PUSHED);
-  }, 120_000);
+  });
 });

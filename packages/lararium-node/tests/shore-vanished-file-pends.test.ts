@@ -25,7 +25,7 @@ describe.skipIf(coreBlobSkip)("a vanished file stands as a pending removal", () 
     await rig.boot();
     await rig.rest();
     rendered = new Map(rig.uris.map((uri) => [uri, rig.read(uri)]));
-  }, 300_000);
+  });
   afterAll(async () => { await rig?.close(); });
 
   const pendingNow = (): Array<{ bagId: string; uri: string }> => rig.projector.pendingRemovals().map(({ bagId, uri }) => ({ bagId, uri }));

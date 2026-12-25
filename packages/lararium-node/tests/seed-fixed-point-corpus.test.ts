@@ -234,7 +234,7 @@ describe.skipIf(coreBlobSkip)(
     const stop = projector.start(engine);
     await projector.idle();
     await stop();
-  }, 600_000);
+  });
 
   afterAll(() => { if (scratch) rmSync(scratch, { recursive: true, force: true }); });
 
@@ -299,7 +299,7 @@ describe.skipIf(coreBlobSkip)(
     await stop();
     const touched = [...before].filter(([f, at]) => statSync(path.join(scratch, f)).mtimeMs !== at).map(([f]) => f);
     expect(touched).toEqual([]);
-  }, 600_000);
+  });
 
   test("a vessel that lost its tree meets the whole corpus with no base: no file moves, none goes to capture, and every base pins anew", async () => {
     // The projector first meets every file on disk with the records standing and NO base at all. With no
@@ -330,7 +330,7 @@ describe.skipIf(coreBlobSkip)(
     // Every base the gesture pinned stands again, at the same path, under the same two hashes.
     const repinned = restingEntries(path.join(scratch, "state", "synced-tree-lost"));
     expect(repinned).toEqual(pinnedByGesture);
-  }, 600_000);
+  });
 
   test("every carrier whose render differs from its bytes falls in a named framing class", () => {
     const unnamed: string[] = [];
@@ -423,5 +423,5 @@ describe.skipIf(coreBlobSkip)(
     expect(after).not.toBe(before);
     expect(after).toContain("a role a hand changed in the wiki");
     expect(readFileSync(neighbour).equals(neighbourBefore)).toBe(true);
-  }, 600_000);
+  });
 });

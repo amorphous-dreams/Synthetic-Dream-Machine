@@ -84,11 +84,11 @@ describe("the node's face cell reads the proved face", () => {
     const last = lit.at(-1)!;
     expect(last.startsWith(`${subject.slice(0, 16)}…`), `the map names another face than the worn face's place subject: ${last}`).toBe(true);
     expect(last, "the lit map names the face's own wiki bags").toMatch(/=[0-9A-Za-z]{8}/);
-  }, 180_000);
+  });
 
   test("C0 CONTROL: a floor node lights no face", async () => {
     const lines = mapLines();
     await compose(false, "lararium");
     expect(lines.filter((named) => named !== "none")).toEqual([]);
-  }, 180_000);
+  });
 });

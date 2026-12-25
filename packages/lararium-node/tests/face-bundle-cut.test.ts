@@ -57,8 +57,6 @@ import { openedCustody, removeCustodyRecord, standingCustody, unseatCustody, wri
 import { faceAddressSecretFile, landFaceAddressSecret } from "../src/fleet-join-custody.js";
 import { recoveryContactSetFile } from "../src/recovery-contact-enrolment.js";
 
-vi.setConfig({ testTimeout: 180_000 });
-
 const CONTENT_KEY = Uint8Array.from({ length: 32 }, (_, i) => 0x60 ^ i);
 const BAG = "lar:///ha.ka.ba/@test/bags/garden-notes";
 const HOLD = { bagId: BAG, founding: "11".repeat(32), keyVersion: "22".repeat(32) };

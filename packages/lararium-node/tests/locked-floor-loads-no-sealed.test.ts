@@ -77,5 +77,5 @@ describe("a locked floor reaches for no sealed document", () => {
     await withLarRoot(root, () => vessel.daemon.workerEa);
     expect(await vessel.daemon.answers.get(`${OUTCOME_URI_PREFIX}floor`)).toBeNull();
     expect(vessel.daemon.standing, "the unlocked composition stands open").toBeNull();
-  }, 240_000);
+  });
 });

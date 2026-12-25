@@ -12,7 +12,7 @@ test("RED (clock-sweep): a worker that exits fires the handle's onExit with its 
   const handle = nodeWorkerHandle(new Worker("process.exit(3)", { eval: true }), { island: "session" });
   const why = await new Promise<string>((resolve) => { handle.onExit!(resolve); });
   expect(why).toMatch(/exited \(code 3\)/);
-}, 10_000);
+});
 
 test("CONTROL: an unsubscribed listener hears no exit; the handle's terminate still ends the worker", async () => {
   const handle = nodeWorkerHandle(new Worker("setInterval(() => {}, 1 << 30)", { eval: true }), { island: "session" });
@@ -23,4 +23,4 @@ test("CONTROL: an unsubscribed listener hears no exit; the handle's terminate st
   handle.terminate();
   expect(await exited).toMatch(/exited/);
   expect(heard).toEqual([]);
-}, 10_000);
+});

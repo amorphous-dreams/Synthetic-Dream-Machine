@@ -41,8 +41,6 @@ import { RESTORE_PENDING_FILE } from "../src/vault-carriers.js";
 import { larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { foundHearthDirect } from "./found-route.js";
 
-vi.setConfig({ testTimeout: 600_000, hookTimeout: 600_000 });
-
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const withRepo = <T>(act: Parameters<typeof ownedStore<T>>[1]): Promise<T> => ownedStore(larDataDir(), act);
 const roots: string[] = [];

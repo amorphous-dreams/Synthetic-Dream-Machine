@@ -15,7 +15,7 @@ let diskRoot = "";
 beforeAll(async () => {
   engine = new TW5Engine();
   await engine.boot(vendoredCore());
-}, 60_000);
+});
 
 afterEach(() => {
   if (engine?.$tw?.wiki) {

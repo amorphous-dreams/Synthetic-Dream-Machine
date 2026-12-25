@@ -13,8 +13,6 @@ import { makeContentPalace, type ContentPalace } from "../src/sensorium.js";
 import { makeGraphCap, _liveGraphHolderCount, type GraphCap } from "../src/graph-cap.js";
 import { palaceSuite } from "./helpers/palace-holder.js";
 
-const TEST_TIMEOUT = 60_000;
-
 beforeAll(() => { process.env["MEMPALACE_EMBEDDING_MODEL"] = "minilm"; });
 
 const closers: Array<() => Promise<void>> = [];
@@ -35,7 +33,7 @@ palaceSuite("makeGraphCap (consumed structure/graph, live)", () => {
     expect(Array.isArray(halls)).toBe(true);
     expect(halls.length).toBeGreaterThanOrEqual(1);   // the alice-bob co-occurrence
     expect(typeof (await graph.stats())).toBe("object");
-  }, TEST_TIMEOUT);
+  });
 
   test("one graph holder per palace, never a pile", async () => {
     const dir = await mkdtemp(join(tmpdir(), "graph-"));
@@ -48,5 +46,5 @@ palaceSuite("makeGraphCap (consumed structure/graph, live)", () => {
     const a = makeGraphCap(dir); const b = makeGraphCap(dir);
     closers.push(a.close, b.close);
     expect(_liveGraphHolderCount()).toBe(before + 1);
-  }, TEST_TIMEOUT);
+  });
 });

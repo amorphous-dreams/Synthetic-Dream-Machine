@@ -132,7 +132,7 @@ describe("the daemon island's boot subscribes the content-key roll to its own se
     // CONTROL: a roll for another scope reaches no bag here.
     await announceSeatRoll({ ...roll, scope: "cd".repeat(32), raiseCids: ["raise-test-2"] });
     expect(((await vessel.run("sealed-reading", { bag }))["foundings"] as { held: string[] }[])[0]!.held.length).toBe(2);
-  }, 120_000);
+  });
 });
 
 describe("a private body seals on a real founded vessel, end to end", () => {
@@ -195,7 +195,7 @@ describe("a private body seals on a real founded vessel, end to end", () => {
     expect(again["founded"]).toBeUndefined();
     const reading = await second.run("sealed-reading", { bag: BAG });
     expect((reading["foundings"] as { heads: string[] }[]).map((f) => f.heads)).toEqual([[sealed["keyVersion"]]]);
-  }, 120_000);
+  });
 
   test("A LOCKED VESSEL REFUSES BY NAME AND READS NOTHING: an island with no face provider answers waking-floor, and no body lands", async () => {
     const root = scratch();
@@ -212,7 +212,7 @@ describe("a private body seals on a real founded vessel, end to end", () => {
       expect((err as { reason: string }).reason, verb).toBe("waking-floor");
     }
     expect(tree(casDirForStorage(root)).length).toBe(before);       // it read nothing
-  }, 120_000);
+  });
 
   test("a vessel whose archive holds shut wraps nothing: the seal refuses `wrap-failed` and no key version rests", async () => {
     const root = scratch();
@@ -224,7 +224,7 @@ describe("a private body seals on a real founded vessel, end to end", () => {
     expect(String((err as Error).message)).toMatch(/archive holds shut/);
     expect(tree(sealedStoreDir(root)).filter((f) => f.path.includes("/key-version/") || f.path.includes("/lockbox/"))).toEqual([]);
     expect(tree(cadSealDir(root))).toEqual([]);
-  }, 120_000);
+  });
 
   test("THE ISLAND READS THE SESSION THAT PLACED THE ASK: it names the ask's request id and verb, and the session's own face seals", async () => {
     const root = scratch();
@@ -234,7 +234,7 @@ describe("a private body seals on a real founded vessel, end to end", () => {
     const sealed = await vessel.run("sealed-seal", { bag: BAG, text: BODY });
     expect(sealed["founded"]).toBe(true);
     expect(session.asks).toEqual([{ requestId: "r1", verb: "sealed-seal" }]);
-  }, 120_000);
+  });
 
   test("A PLACE SESSION WITH NO PLACE STANDING REACHES NO SEALED STORE: the vessel's book answers `signer-unavailable`, and nothing seals or opens", async () => {
     const root = scratch();
@@ -250,7 +250,7 @@ describe("a private body seals on a real founded vessel, end to end", () => {
       expect((err as { reason: string }).reason, verb).toBe("signer-unavailable");
     }
     expect(tree(sealedStoreDir(root)).length).toBe(before);
-  }, 120_000);
+  });
 
   test("ANOTHER FACE'S SESSION OPENS NOTHING THIS FACE SEALED: `session-face-foreign` at the seal, the open and the reading", async () => {
     const root = scratch();
@@ -269,7 +269,7 @@ describe("a private body seals on a real founded vessel, end to end", () => {
       expect((err as { reason: string }).reason, verb).toBe("session-face-foreign");
     }
     expect(tree(casDirForStorage(root)).length).toBe(landed);      // no cleartext landed
-  }, 120_000);
+  });
 
   test("A WRITER STANDS ONLY UNDER THE VESSEL'S OWN CHAIN: a session certificate under another face-scoped key mints nothing", async () => {
     const root = scratch();
@@ -280,7 +280,7 @@ describe("a private body seals on a real founded vessel, end to end", () => {
     expect(isVerbRefusal(err)).toBe(true);
     expect((err as { reason: string }).reason).not.toBe("signer-unavailable");
     expect(tree(cadSealDir(root))).toEqual([]);
-  }, 120_000);
+  });
 
   test("AN ASK NO SESSION PLACED BORROWS NO SIGNER: a summons (not the vessel's own channel) refuses, and the island asks the vessel nothing", async () => {
     const root = scratch();
@@ -292,7 +292,7 @@ describe("a private body seals on a real founded vessel, end to end", () => {
     expect(isVerbRefusal(err)).toBe(true);
     expect(session.asks).toEqual([]);                              // the island never asked the vessel
     expect(tree(cadSealDir(root))).toEqual([]);
-  }, 120_000);
+  });
 
   test("WITH NO SESSION DOOR COMPOSED the seal refuses `signer-unavailable`, and nothing rests", async () => {
     const root = scratch();
@@ -310,7 +310,7 @@ describe("a private body seals on a real founded vessel, end to end", () => {
     // CONTROL: a session's ask reads the staged tier, and a body nobody staged refuses by name.
     const withSession = await stand(st, root, { session: await proof() });
     await expect(withSession.run("sealed-seal", { bag: BAG, cid: "ab".repeat(32) })).rejects.toThrow(/no staged body/);
-  }, 120_000);
+  });
 });
 
 describe("the outbox at rest names no reader, on a real founded vessel (custody#/the-table, the outbox)", () => {
@@ -337,7 +337,7 @@ describe("the outbox at rest names no reader, on a real founded vessel (custody#
       expect(readKeyParcel(opened!.parcel)).not.toBeNull();
       expect(openOutboxParcel(mintOutboxKey(), f.bytes)).toBeNull();
     }
-  }, 120_000);
+  });
 
   test("A SHUT OUTBOX REFUSES BY NAME: an island no unlock handed an outbox key answers `outbox-shut` before any parcel, and nothing rests in the outbox", async () => {
     const root = scratch();
@@ -351,7 +351,7 @@ describe("the outbox at rest names no reader, on a real founded vessel (custody#
     }
     expect(tree(join(sealedStoreDir(root), "outbox"))).toEqual([]);
     expect(tree(sealedStoreDir(root)).some((f) => f.path.includes("/hand-over/"))).toBe(false);   // the hand-over wrote no record ahead of a parcel it could not rest
-  }, 120_000);
+  });
 });
 
 describe("the vessel registers only what rests sealed in the cad tier", () => {
@@ -388,5 +388,5 @@ describe("the vessel registers only what rests sealed in the cad tier", () => {
     expect(await refusal(cid)).toBe("REGISTERED");
     expect(registry.size).toBe(1);
     await vessel.dispose();
-  }, 120_000);
+  });
 });

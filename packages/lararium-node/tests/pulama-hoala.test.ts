@@ -7,7 +7,7 @@
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { FsCustodyIo } from "../src/custody-io.js";
 import { UNLOCK_ATTEMPTS_PER_BOOT, makeCustodyHolder, type CustodyHolder } from "../src/custody-holder.js";
 import { pulamaSignerOf } from "../src/kukulu-gate.js";
@@ -20,8 +20,6 @@ import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
 import { handVerbExit, runHandVerb } from "../src/pulama-verbs.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
 import { SESSION_DERIVES, fixtureRoute, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const D = "sha256:" + "d0".repeat(32), D2 = "sha256:" + "94".repeat(32), IMAGE = "sha256:" + "1a".repeat(32);
 const CURE = /lares rite hoala.*lares lei kui rite=kukulu returns=<n> all=true/;

@@ -11,9 +11,6 @@ import { afterAll, beforeAll } from "vitest";
 import { cpSync, lstatSync } from "node:fs";
 import { closeScratch, openScratch, removeScratchDirs, scratchDirs } from "./scratch-fixture.js";
 
-/** The founding budget the config gives a test (`testTimeout`), which the one standing takes. */
-const FOUNDING_BUDGET = 30_000;
-
 /** A socket a holder left behind carries a name, never state: nothing listens at a copy of it. */
 const notSocket = (src: string): boolean => !lstatSync(src).isSocket();
 
@@ -33,7 +30,7 @@ export function keepHouse(prefix: string, stand: () => Promise<void>): KeptHouse
       cpSync(at.root, kept.root, { recursive: true, filter: notSocket });
       cpSync(at.home, kept.home, { recursive: true, filter: notSocket });
     } finally { closeScratch(at); }
-  }, FOUNDING_BUDGET);
+  });
   afterAll(() => removeScratchDirs(kept));
   return {
     into(root, home) {

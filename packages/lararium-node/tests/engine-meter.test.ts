@@ -120,7 +120,7 @@ describe("a face's write leaves no whole copy in the engine", () => {
     // A record a face wrote still answers the engine: its conflicts read off the standing document.
     expect(() => A.getConflicts(doc.tiddlers, "n20")).not.toThrow();
     expect(bytes() - before).toBeLessThan(128 * MiB);
-  }, 300_000);
+  });
 });
 
 describe("createEngineMeter — the high-water mark and the ceiling lines", () => {

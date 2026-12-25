@@ -132,7 +132,7 @@ describe("a herm-standing boot refuses origin custody before listen", () => {
     expect(run.stderr).toMatch(WAYSTONE);
     expect(run.stderr).toMatch(/LAR_WEB_ORIGIN \/ origins\.web/);
     expect(run.stdout).not.toContain("WS relay on");
-  }, 90_000);
+  });
 
   test("a herm handed a Pronaos input refuses with the waystone message and never listens", () => {
     const run = boot("herm", { LAR_SAME_ORIGIN: "true", LAR_PRONAOS_WEB_ROOT: "/srv/web", LAR_PRONAOS_ARTIFACT_RECORD: "/srv/r.json" });
@@ -141,7 +141,7 @@ describe("a herm-standing boot refuses origin custody before listen", () => {
     expect(run.stderr).toMatch(WAYSTONE);
     expect(run.stderr).toMatch(/LAR_PRONAOS_ARTIFACT_RECORD, LAR_PRONAOS_WEB_ROOT/);
     expect(run.stdout).not.toContain("WS relay on");
-  }, 90_000);
+  });
 
   test("CONTROL: a lararium handed the same Web origin passes custody and refuses only its undeclared read origin", () => {
     const run = boot("lararium", { LAR_WEB_ORIGIN: "http://web.local" });
@@ -150,7 +150,7 @@ describe("a herm-standing boot refuses origin custody before listen", () => {
     expect(run.stderr).not.toMatch(WAYSTONE);
     expect(run.stderr).toMatch(/flow origin must be declared/);
     expect(run.stdout).not.toContain("WS relay on");
-  }, 90_000);
+  });
 
   test("a herm with no origin declaration reaches listen with no Web origin", async () => {
     const run = await bootUntilListen({});
@@ -160,7 +160,7 @@ describe("a herm-standing boot refuses origin custody before listen", () => {
     // The boot links the workspace from source alone: a sibling build rewriting a dist cannot reach it.
     expect(run.resolved.some((url) => url.includes("/packages/lararium-keyhive/src/")), "the trace saw the keyhive source link").toBe(true);
     expect(run.resolved.filter((url) => url.startsWith(`file://${REPO}/packages/`) && /\/packages\/[^/]+\/dist\//.test(url))).toEqual([]);
-  }, 90_000);
+  });
 
   test("CONTROL: a graph with an absent named export refuses at native link, and the guard names it", () => {
     const root = mkdtempSync(join(tmpdir(), "herm-boot-custody-link-")); roots.push(root);
@@ -171,5 +171,5 @@ describe("a herm-standing boot refuses origin custody before listen", () => {
     expect(run.status).not.toBe(0);
     expect(run.stdout).not.toContain("main ran");
     expect(linkFault(run.stderr)).toMatch(/does not provide an export named 'absent'/);
-  }, 90_000);
+  });
 });

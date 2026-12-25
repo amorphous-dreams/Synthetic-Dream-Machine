@@ -125,7 +125,7 @@ describe("the sealed rest under a vessel's Repo, across the door to a real found
     const repo2 = new Repo({ storage: again.store, network: [] });
     expect((await repo2.find<{ note?: string }>(doc.documentId as unknown as AutomergeUrl)).doc()!.note).toBe(SECRET);
     await repo2.shutdown();
-  }, 120_000);
+  });
 
   test("a save no session booked waits `save-unbooked`, never written; the next session seals it through the island", async () => {
     const { rest, repo, inner, session } = await stand();
@@ -138,5 +138,5 @@ describe("the sealed rest under a vessel's Repo, across the door to a real found
     expect([...inner.bytes.keys()].some((k) => k.startsWith(doc.documentId))).toBe(true);
     expect(restsClear(inner, doc.documentId)).toBe(false);
     await repo.shutdown();
-  }, 120_000);
+  });
 });
