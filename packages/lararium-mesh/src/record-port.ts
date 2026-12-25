@@ -183,6 +183,8 @@ export interface PortMsg_Snapshot {
   i: number;
   n: number;
   records: PortWireRecord[];
+  /** Titles that moved while the island read this snapshot: their copies follow as changes, so their absence here says nothing. */
+  held?: string[];
 }
 
 export interface PortMsg_Changes {
@@ -195,7 +197,7 @@ export interface PortMsg_Changes {
 export interface PortMsg_Reset {
   type: typeof PORT_RESET;
   portId: string;
-  reason: "island-restarted" | "compacted" | "shape-changed" | "lagged";
+  reason: "island-restarted" | "compacted" | "shape-changed" | "lagged" | "face-changed";
   floorSeq: number;
   headSeq: number;
 }
@@ -249,7 +251,7 @@ const PORT_BOOT_CHUNK_BASE64_MAX = Math.ceil(PORT_BOOT_CHUNK_BYTES / 3) * 4;
 const WIDTHS: ReadonlySet<string> = new Set<PortWidthName>(["full", "skinny", "story", "none"]);
 const ASKS: ReadonlySet<string> = new Set<PortAskKind>(["filter", "render", "load", "verb", "call", "cas", "invoke"]);
 const FORMS: ReadonlySet<string> = new Set<PortRenderForm>(["html", "text", "blocks", "label-html"]);
-const RESETS: ReadonlySet<string> = new Set(["island-restarted", "compacted", "shape-changed", "lagged"]);
+const RESETS: ReadonlySet<string> = new Set(["island-restarted", "compacted", "shape-changed", "lagged", "face-changed"]);
 const TIERS: ReadonlySet<string> = new Set(["veil", "personagroup", "contract", "public"]);
 const isKahu = (v: unknown): v is KahuReachFacts => {
   if (!isRecord(v) || !isName(v["group"]) || !isName(v["nexus"]) || typeof v["sentinelMember"] !== "boolean"
@@ -357,6 +359,7 @@ export function readPortIslandMsg(v: unknown): PortIslandToVesselMsg | null {
     case PORT_SNAPSHOT:
       if (!isName(v["snapshotId"]) || !isName(v["baseCursor"]) || !isCount(v["i"]) || !isCount(v["n"]) || v["i"] < 1 || v["i"] > v["n"]) return null;
       if (!Array.isArray(v["records"]) || v["records"].length > 4096 || !v["records"].every(wireRecord)) return null;
+      if (v["held"] !== undefined && !isNames(v["held"])) return null;
       return v as unknown as PortMsg_Snapshot;
     case PORT_CHANGES:
       if (!isName(v["cursor"]) || !Array.isArray(v["entries"]) || v["entries"].length > 4096) return null;

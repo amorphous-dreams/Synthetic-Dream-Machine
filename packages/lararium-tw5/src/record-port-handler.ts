@@ -93,6 +93,8 @@ interface OpenPort {
   readonly faceId: string | undefined;
   /** Writes admitted and not yet settled; the queue holds each message whole, so the count is bounded at admission. */
   queuedWrites: number;
+  /** Tells the holder this port ended here, where no message of its own would hear an answer. */
+  readonly ended: (reason: "face-changed") => void;
   /** Asks started and not yet answered; the count is bounded at admission like the write queue. */
   asksInFlight: number;
 }
@@ -151,6 +153,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     ...(opts.retainEntries === undefined ? {} : { retainEntries: opts.retainEntries }) });
   const presence = new PresenceTracker(opts.lapseRounds);
   const ports = new Map<string, OpenPort>();
+  /** Ports a newer open of the same actor replaced. */
+  const superseded = new Set<string>();
   let islandFace: string | undefined;
   /** The face's scope key: the verifier's stable `id`. A lent lookup that throws or names no string id yields null. */
   const readFace = (portId: string): string | null | undefined => {
@@ -229,10 +233,12 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   /** A port serves only while the face its open proved still stands; a changed face retires the port. */
   const faceChanged = (port: OpenPort): boolean =>
     port.faceId !== undefined && opts.faceOf !== undefined && readFace(port.open.portId) !== port.faceId;
+  /** THE FACE LEFT, AND THE PORT WITH IT: its holder hears so by a reset, and a fresh open proves the face that stands now, or refuses. */
+  const retire = (port: OpenPort): void => { drop(port.open.portId); port.ended("face-changed"); };
   const faceHolds = (port: OpenPort): boolean => {
     if (port.closed) return false;
     if (!faceChanged(port)) return true;
-    drop(port.open.portId);
+    retire(port);
     return false;
   };
   const postEntries = (ctx: IslandContext, port: OpenPort, entries: readonly PortEntry[]): void => {
@@ -319,6 +325,10 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         if (msg.boot && !(await postBoot(msg, ctx, port))) return;
         const entries = await ctx.composite.entries();
         if (!faceHolds(port) || ports.get(msg.portId) !== port) return;
+        // WHAT MOVED WHILE THE ISLAND READ crosses after the snapshot as a change, and the snapshot names it: a page that read the gap as
+        // an absence once swept the tiddler, or sent its own words over a peer's. Past the wire's count the page opens afresh.
+        const held = [...port.dirty].filter(title => visible(title, port));
+        if (held.length > 4096) throw new RangeError("snapshot-held-too-many");
         const records = entries.filter(entry => visible(entry.title, port) && !port.dirty.has(entry.title)).map(entry => {
           // A draft that stood before this island woke carries its own base.
           const of = entry.record.tiddler["draft.of"], base = of && !draftsOpen.has(entry.title) ? readDraftBase(entry.record.tiddler as Record<string, unknown>) : undefined;
@@ -341,7 +351,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
             records: chunk.records.map(record => ({ title: record.title, seq: record.seq ?? 0,
               fields: { ...record.fields },
               omitted: omitted.get(record.title) ?? [],
-              ...(record.deleted ? { deleted: true as const } : { bag: rests.get(record.title)! }) })) }));
+              ...(record.deleted ? { deleted: true as const } : { bag: rests.get(record.title)! }) })),
+            ...(chunk.i === 1 && held.length ? { held } : {}) }));
         }
         finish(port);
         port.opening = false;
@@ -409,7 +420,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     if (port.closed) return;
     if (port.faceId !== undefined && readFace(msg.portId) !== port.faceId) {
       if (!port.closed) ctx.post(mkPortWritten({ portId: msg.portId, txId: msg.txId, status: "refused", applied: [], failed: [], reason: "face-changed" }));
-      drop(msg.portId); return;
+      if (!port.closed) retire(port);
+      return;
     }
     if (port.actorTableFull) { answer("refused", [], [], "actor-table-full"); return; }
     const digest = transactionDigest(msg.records);
@@ -555,7 +567,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     const refused = (reason: string) => { if (faceHolds(port)) ctx.post(mkPortAnswer({ portId: msg.portId, askId: msg.askId, status: "refused", reason })); };
     if (port.faceId !== undefined && readFace(msg.portId) !== port.faceId) {
       if (!port.closed) ctx.post(mkPortAnswer({ portId: msg.portId, askId: msg.askId, status: "refused", reason: "face-changed" }));
-      drop(msg.portId); return;
+      if (!port.closed) retire(port);
+      return;
     }
     if (msg.kind === "filter") {
       // ONE BOUNDED PAGE, never the whole array: the page law the daemon's `wiki-filter` verb answers (`filter-page.ts`) caps entries
@@ -796,7 +809,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         }
         const openFace = readFace(msg.portId);
         if (openFace === null || (openFace !== undefined && islandFace !== undefined && openFace !== islandFace)) {
-          ctx.post(mkPortReset({ portId: msg.portId, reason: "lagged", floorSeq: log.floorSeq, headSeq: log.headSeq }));
+          ctx.post(mkPortReset({ portId: msg.portId, reason: "face-changed", floorSeq: log.floorSeq, headSeq: log.headSeq }));
           return true;
         }
         if (openFace !== undefined) islandFace ??= openFace;
@@ -805,10 +818,11 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const presenceActor = lentActor ?? msg.actor;
         for (const [id, prior] of ports) if (prior.boundActor === boundActor || id === msg.portId) {
           if (id === msg.portId) presence.close(id);
-          else presence.supersede(prior.presenceActor, msg.portId);
+          else { presence.supersede(prior.presenceActor, msg.portId); superseded.add(id); }
           drop(id);
         }
         presence.open(msg.portId);
+        superseded.delete(msg.portId);
         const shape: PortShape = { width: msg.width,
           ...(msg.localFilter ? { localFilter: msg.localFilter } : {}),
           ...(msg.fields ? { fields: msg.fields } : {}) };
@@ -834,18 +848,25 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const port: OpenPort = { open: msg, boundActor, presenceActor, shape, closed: false, held: false, opening: !msg.since,
           baseSeq: log.headSeq, dirty: new Set(), buffered: [], pending: [], pendingBytes: 0,
           ackSeq, postedSeq: ackSeq, rendered: undefined, written: actor.written, ledger: actor.ledger,
-          actorState: actor, actorTableFull, faceId: openFace ?? undefined, queuedWrites: 0, asksInFlight: 0 };
+          actorState: actor, actorTableFull, faceId: openFace ?? undefined, queuedWrites: 0,
+          ended: reason => { ctx.post(mkPortReset({ portId: msg.portId, reason, floorSeq: log.floorSeq, headSeq: log.headSeq })); }, asksInFlight: 0 };
         ports.set(msg.portId, port);
         void open(msg, ctx, port);
         return true;
       }
       const port = ports.get(msg.portId);
-      if (!port) return true;
+      if (!port) {
+        // A write or an ask on a port this island never opened, or let go, gets no answer of its own: its holder hears to open again. A
+        // port another open of the same actor replaced stays silent, or two pages would take the seat from each other for ever.
+        if ((msg.type === "port:write" || msg.type === "port:ask") && !superseded.has(msg.portId))
+          ctx.post(mkPortReset({ portId: msg.portId, reason: "island-restarted", floorSeq: log.floorSeq, headSeq: log.headSeq }));
+        return true;
+      }
       if (msg.type !== "port:close" && faceChanged(port)) {
         // The face moved under the open: say so where the message expects an answer, then retire the port.
         if (msg.type === "port:ask") ctx.post(mkPortAnswer({ portId: msg.portId, askId: msg.askId, status: "refused", reason: "face-changed" }));
         else if (msg.type === "port:write") ctx.post(mkPortWritten({ portId: msg.portId, txId: msg.txId, status: "refused", applied: [], failed: [], reason: "face-changed" }));
-        drop(msg.portId);
+        retire(port);
         return true;
       }
       if (msg.type === "port:close") drop(msg.portId);

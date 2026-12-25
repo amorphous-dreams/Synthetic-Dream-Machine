@@ -18,7 +18,7 @@ export interface PortEntry extends PortRecord {
 }
 
 
-export type ResetReason = "island-restarted" | "compacted" | "shape-changed" | "lagged";
+export type ResetReason = "island-restarted" | "compacted" | "shape-changed" | "lagged" | "face-changed";
 export interface PortReset {
   readonly reason: ResetReason;
   readonly floorSeq: number;

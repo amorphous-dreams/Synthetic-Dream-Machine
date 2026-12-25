@@ -23,6 +23,8 @@ import type { PortLeaveMode } from "@lararium/mesh/record-port";
 export interface RefusedWrite { readonly title: string; readonly txId: string; readonly reason: string; readonly words?: Readonly<Record<string, string>>;
   /** How the write left, where it left: the page's own delete reveals, the hide-here act raises a kāpae. */
   readonly left?: PortLeaveMode;
+  /** The island answers every open with a reset, so nothing crosses: `title` names the wiki. */
+  readonly shut?: true;
   /** Take back a delete this page sent beside the refused save (`glass-port-adaptor.ts`): it never raises a title another hand took. */
   readonly giveBack?: (title: string, tiddler: unknown) => void }
 
@@ -43,6 +45,7 @@ interface Hooks { addHook(name: string, hand: unknown): void; removeHook(name: s
 /** One rename the page made: the title it took, what stood at each title before, and whether TiddlyWiki turned the references. */
 interface Rename { readonly to: string; readonly was: Tiddler; readonly prior: Tiddler | undefined; readonly relinked: boolean; heard: number }
 const STORY = "$:/StoryList";
+export const ROAD_ALERT = "$:/temp/lares/alert/page/port";
 export const refusedWordsAlertTitle = (draft: string): string => `$:/temp/lares/alert/refused-words/${draft}`;
 export const refusedDeleteAlertTitle = (title: string): string => `$:/temp/lares/alert/refused-delete/${title}`;
 
@@ -110,6 +113,12 @@ export function standRefusedWords(tw: { readonly wiki: unknown; readonly Tiddler
   return {
     keep(refused) {
       const { title, reason, words, left } = refused;
+      if (refused.shut) {
+        // The page's own alert for a shut road, by the same title (`page-stand.ts`), so the road that opens again takes either one away.
+        wiki.addTiddler(new Tiddler({ title: ROAD_ALERT, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date(), reason, wiki: title,
+          text: `The road to ''<$text text={{!!wiki}}/>'' stays shut (<$text text={{!!reason}}/>). What you changed since still stands in this page and has not reached the house.\n\n<$button message="tm-browser-refresh">Reload this page</$button>` }));
+        return;
+      }
       if (left && !wiki.tiddlerExists(title)) return;   // gone all the same: another hand took it or hid it
       const from = brokenBy(refused);
       if (from !== undefined) {

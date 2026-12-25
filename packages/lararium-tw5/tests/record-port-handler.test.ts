@@ -1331,7 +1331,7 @@ describe("composed record port lease", () => {
   test("no-lease-open-resets-and-holds-nothing; CONTROL: leased write echoes its txId", async () => {
     const r = await rig({}, makeWikiBehavior());
     await r.send(openMsg());
-    expect(ofType(r.messages, "port:reset").at(-1)).toMatchObject({ portId: "p", reason: "lagged" });
+    expect(ofType(r.messages, "port:reset").at(-1)).toMatchObject({ portId: "p", reason: "face-changed" });
     await r.send(writeMsg("unheld", "NoLease"));
     expect(await r.composite.get("NoLease")).toBeNull();
     expect(ofType(r.messages, "port:written")).toHaveLength(0);

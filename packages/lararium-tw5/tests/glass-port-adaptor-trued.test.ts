@@ -28,8 +28,8 @@ function port(store: Store, portId: string, extra: Partial<GlassPortOptions> = {
     writes: (): Wire[] => sent.filter(msg => msg["type"] === "port:write").flatMap(msg => msg["records"] as Wire[]),
     asks: (): string[] => sent.filter(msg => msg["type"] === "port:ask").map(msg => String(msg["subject"])),
     hear(msg: Record<string, unknown>) { for (const listener of listeners) listener({ portId, ...msg }); },
-    snapshot(records: Array<{ title: string; fields: Record<string, string>; omitted?: string[]; bag?: string }>) {
-      for (const listener of listeners) listener({ type: "port:snapshot", portId, snapshotId: `s-${++next}`, i: 1, n: 1, records: records.map((record, seq) => ({ ...record, seq: seq + 1 })) });
+    snapshot(records: Array<{ title: string; fields: Record<string, string>; omitted?: string[]; bag?: string }>, held?: string[]) {
+      for (const listener of listeners) listener({ type: "port:snapshot", portId, snapshotId: `s-${++next}`, i: 1, n: 1, ...(held ? { held } : {}), records: records.map((record, seq) => ({ ...record, seq: seq + 1 })) });
     } };
 }
 const add = (store: Store, fields: Record<string, unknown>): void => { store.wiki.addTiddler(new store.$tw.Tiddler(fields)); };
@@ -325,6 +325,107 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     answer({ status: "refused", applied: [], reason: "reveal-over-kapae" });
     await turn();
     expect([raised, store.wiki.tiddlerExists("Page"), alerts()]).toEqual([0, false, []]);
+  });
+
+  it("adaptor-paces-a-burst: forty edits in one tick travel a few at a time in order, and every one lands", async () => {
+    const { store, page } = await paged();
+    const titles = Array.from({ length: 40 }, (_, i) => `Import ${i}`);
+    for (const title of titles) add(store, { title, text: title });
+    await turn();
+    expect(page.writes().length).toBeLessThan(16);
+    expect(page.adaptor.waitingTitles().length).toBe(40);
+    const answered = new Set<string>();
+    for (let round = 0; round < 60 && !page.adaptor.quiescent(); round++)
+      for (const msg of page.sent.filter((sent) => sent["type"] === "port:write" && !answered.has(sent["txId"]))) {
+        answered.add(msg["txId"]);
+        page.hear({ type: "port:written", txId: msg["txId"], status: "applied", applied: ["(default)"], failed: [] });
+      }
+    expect(page.writes().map(record => record.title)).toEqual(titles);
+    expect(page.adaptor.quiescent()).toBe(true);
+  });
+
+  it("adaptor-waits-out-a-full-queue: `write-queue-full` sends the same write again and never takes the words", async () => {
+    const { store, page, text, alerts } = await paged();
+    add(store, { title: "Page", text: "mine" });
+    await turn();
+    const { txId } = page.adaptor.pendingWrites()[0]!;
+    page.hear({ type: "port:written", txId, status: "refused", applied: [], failed: [], reason: "write-queue-full" });
+    await turn();
+    expect([text("Page"), alerts(), page.adaptor.quiescent()]).toEqual(["mine", [], false]);
+    await new Promise(resolve => setTimeout(resolve, 400));
+    expect(page.sent.filter(msg => msg["type"] === "port:write").map(msg => msg["txId"])).toEqual([txId, txId]);
+    page.hear({ type: "port:written", txId, status: "applied", applied: ["(default)"], failed: [] });
+    expect([text("Page"), page.adaptor.quiescent()]).toEqual(["mine", true]);
+  });
+
+  it("adaptor-a-held-title-is-no-absence: a title the snapshot names as moving stands until its own entry follows; CONTROL a title it leaves out unnamed goes", async () => {
+    const { page, text } = await paged();
+    page.snapshot(["Page", "Still", "Swept"].map((title) => ({ title, fields: { text: "base" }, bag: "working" })));
+    await turn();
+    page.hear(reset);
+    const left: string[] = [];
+    page.adaptor.onLanded((change) => { if (change.deleted) left.push(change.title); });
+    page.snapshot([{ title: "Page", fields: { text: "base" }, bag: "working" }], ["Still"]);
+    await turn();
+    expect([left, text("Still")]).toEqual([["Swept"], "base"]);
+    page.hear({ type: "port:changes", cursor: "c9", entries: [{ title: "Still", seq: 8, fields: { text: "a peer's words" }, omitted: [], bag: "working", causedBy: [] }] });
+    await turn();
+    expect([text("Still"), page.writes()]).toEqual(["a peer's words", []]);
+  });
+
+  it("adaptor-paces-an-islands-resets: an island that answers every open with a reset gets asked at each pause, then an alert says the road stays shut; CONTROL a road that opens again goes on", async () => {
+    const store = await bootTestWiki(), page = port(store, "p", { reopenDelays: [0, 5, 5] }), words = standRefusedWords(store.$tw as never);
+    page.adaptor.onRefused(words.keep);
+    page.snapshot([{ title: "Page", fields: { text: "base" }, bag: "working" }]);
+    await turn();
+    const opens = () => page.sent.filter(msg => msg["type"] === "port:open").length, first = opens();
+    const shut = { type: "port:reset", reason: "lagged", floorSeq: 0, headSeq: 0 };
+    for (let i = 0; i < 10; i++) { page.hear(shut); await new Promise(resolve => setTimeout(resolve, 15)); }
+    expect(opens() - first).toBe(3);
+    expect(store.wiki.getTiddler("$:/temp/lares/alert/page/port")?.fields).toMatchObject({ tags: ["$:/tags/Alert"], reason: "lagged" });
+    add(store, { title: "Page", text: "typed on a shut road" });
+    await turn();
+    expect(page.adaptor.waitingTitles()).toEqual(["Page"]);
+    // The transport's own road opens it: that reset carries no seq.
+    page.hear({ type: "port:reset", reason: "tab-took-the-floor" });
+    expect(opens() - first).toBe(4);
+    page.snapshot([{ title: "Page", fields: { text: "base" }, bag: "working" }]);
+    await turn();
+    expect(page.writes().at(-1)?.fields["text"]).toBe("typed on a shut road");
+  });
+
+  it("adaptor-asks-a-body-again-after-a-reset: the reader waiting for a text gets it from the port that stands", async () => {
+    const store = await bootTestWiki(), page = port(store, "p");
+    const skinny = [{ title: "Page", fields: {}, omitted: ["text"], bag: "working" }];
+    page.snapshot(skinny);
+    await turn();
+    const body = page.adaptor.openBody("Page"), call = page.adaptor.call("some-verb");
+    page.hear(reset);
+    expect(await call).toMatchObject({ status: "refused", reason: "port-reopened" });
+    page.snapshot(skinny);
+    await turn();
+    expect(page.asks()).toEqual(["Page", "some-verb", "Page"]);
+    page.hear({ type: "port:answer", askId: page.sent.filter(msg => msg["type"] === "port:ask").at(-1)!["askId"], status: "answered", result: [{ title: "Page", fields: { text: "body" }, seq: 1 }] });
+    expect(await Promise.race([body, turn().then(() => "never answered")])).toBe("body");
+    expect(store.wiki.getTiddlerText("Page")).toBe("body");
+  });
+
+  it("adaptor-reads-no-landing-as-typing: a reset between a peer's landing and TiddlyWiki's word of it raises no draft of words nobody typed", async () => {
+    const { page, text, alerts } = await paged();
+    page.hear({ type: "port:changes", cursor: "c2", entries: [{ title: "Page", seq: 2, fields: { text: "a peer's words" }, omitted: [], bag: "working", causedBy: [] }] });
+    page.hear(reset);
+    await turn();
+    expect(page.adaptor.waitingTitles()).toEqual([]);
+    page.snapshot([{ title: "Page", fields: { text: "the peer's next words" }, bag: "working" }]);
+    await turn();
+    expect([text("Page"), alerts(), page.writes()]).toEqual(["the peer's next words", [], []]);
+  });
+
+  it("adaptor-a-field-a-peer-took-off-leaves: an entry speaks for its whole tiddler", async () => {
+    const { store, page } = await paged({ text: "base", tags: "old", caption: "old" });
+    page.hear({ type: "port:changes", cursor: "c2", entries: [{ title: "Page", seq: 2, fields: { text: "base" }, omitted: [], bag: "working", causedBy: [] }] });
+    await turn();
+    expect(Object.keys(store.wiki.getTiddler("Page")!.fields).sort()).toEqual(["bag", "text", "title"].filter(key => key !== "bag"));
   });
 
   it("adaptor-reveal-names-the-layer-its-own-save-landed-in, read off the save's echo", async () => {
