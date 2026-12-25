@@ -16,7 +16,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/working-procedures
  */
 
-import { canonDrawnOver } from "./settled-mark.js";
+import { CANON_EDITS, canonDrawnOver } from "./settled-mark.js";
 import { readFileSync, readdirSync, statSync, existsSync, lstatSync } from "node:fs";
 import { dirname, join, resolve, sep, extname, relative } from "node:path";
 import { serialLane } from "@lararium/mesh/nalu";
@@ -1770,7 +1770,10 @@ async function folderWave(
   if (bases !== undefined && bases.outsideMirror > 0) log(`${bases.outsideMirror} base(s) from ${folder.label} pinned nothing: each file lies outside every mirror root of ${folder.bag}, so a rescan changes nothing; move the file under a mirror root or leave it unpinned`);
   if (bases !== undefined && bases.owed > 0) log(`${bases.owed} base(s) from ${folder.label} reached no owner (${bases.why ?? "the island gave no answer"}); the next wave over those files asks again`);
   // A CARRIER THAT STOOD OFF GOES TO THE SHORE: the gate landed nothing for it, and the projector raises its keyed alert.
-  for (const c of settled.conflicts) { sense.push(c.uri); log(`stands off: ${c.uri} (${c.why}); \`lares shore\` names it with its key`); }
+  // A CANON MEME'S FILE SHOWS TWO LAYERS, the edits over canon, and the wave reads one: the file writer, which draws the whole
+  // meme, reads the hand's words in, and speaks up itself where both sides moved. Nothing here counts as a stand-off.
+  const whole = folder.bag === CANON_EDITS;
+  for (const c of settled.conflicts) { sense.push(c.uri); log(whole ? `${c.uri}: the file writer reads this file in, over the canon beneath it` : `stands off: ${c.uri} (${c.why}); \`lares shore\` names it with its key`); }
   for (const r of settled.refused) log(`refuses: ${r.uri} (${r.why})`);
   for (const r of settled.derived) log(`derived: ${r.uri} (${r.why})`);
   for (const uri of settled.unanswered) { sense.push(uri); log(`unanswered: ${uri}; the shore weighs it`); }
@@ -1785,7 +1788,7 @@ async function folderWave(
     sense, vanishedNow,
     pour: {
       landed: landed.length, refused: settled.refused.map((r) => ({ uri: r.uri, why: r.why })),
-      standsOff: settled.conflicts.map((c) => ({ uri: c.uri, why: c.why })), unanswered: settled.unanswered.length,
+      standsOff: whole ? [] : settled.conflicts.map((c) => ({ uri: c.uri, why: c.why })), unanswered: settled.unanswered.length,
     },
   };
 }
