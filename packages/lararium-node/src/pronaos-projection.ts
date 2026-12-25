@@ -87,7 +87,7 @@ export interface PronaosProjectionInputs {
 }
 
 /** The format word a prepared arrival's receipt carries. */
-export const PREPARED_ARRIVAL_FORMAT = "lararium-pronaos-prepared-arrival/1";
+export const PREPARED_ARRIVAL_FORMAT = "lararium-pronaos-prepared-arrival";
 
 /** What a prepared arrival vows: its own bytes' hash, the build it stands over, the entry it loads, and its source. */
 export interface PreparedArrivalReceipt {
@@ -152,10 +152,10 @@ const PREPARED_POINTER = "current";
 /**
  * Rest a prepared arrival in its own folder, outside the build. The pair lands whole in a folder named by the bytes' own hash,
  * gets read back and checked there, and only then does ONE rename move the `current` pointer onto it. A crash at any point
- * leaves the pointer on the last good pair: before the rename the old pair serves, after it the new one does.
+ * leaves the pointer on a whole pair: the pointer's pair serves until the rename lands, and the arriving pair from then on.
  */
 export function writePreparedArrival(root: string, prepared: PreparedArrival): void {
-  if (!isAbsolute(root)) fail("preparedArrivalRoot must be an absolute path");
+  if (!isAbsolute(root)) fail("preparedArrivalRoot requires an absolute path");
   mkdirSync(root, { recursive: true });
   const dir = rootOf("preparedArrivalRoot", root);
   if (!CID.test(prepared.receipt.sha256) || sha256Hex(prepared.indexBytes) !== prepared.receipt.sha256) fail("prepared arrival does not match its receipt");
@@ -186,12 +186,12 @@ export function writePreparedArrival(root: string, prepared: PreparedArrival): v
 function readPreparedPair(pair: string): PreparedArrival {
   let receipt: PreparedArrivalReceipt;
   try { receipt = JSON.parse(readFileSync(join(pair, PREPARED_RECEIPT), "utf8")) as PreparedArrivalReceipt; }
-  catch (error) { fail(`prepared arrival receipt cannot be read: ${error instanceof Error ? error.message : String(error)}`); }
+  catch (error) { fail(`prepared arrival receipt read failed: ${error instanceof Error ? error.message : String(error)}`); }
   if (!receipt || receipt.format !== PREPARED_ARRIVAL_FORMAT || typeof receipt.sha256 !== "string" || typeof receipt.base !== "string" ||
       typeof receipt.entry !== "string" || typeof receipt.renderedFrom !== "string") fail("prepared arrival receipt lacks its shape");
   let indexBytes: Uint8Array;
   try { indexBytes = new Uint8Array(readFileSync(join(pair, PREPARED_INDEX))); }
-  catch (error) { fail(`prepared arrival cannot be read: ${error instanceof Error ? error.message : String(error)}`); }
+  catch (error) { fail(`prepared arrival read failed: ${error instanceof Error ? error.message : String(error)}`); }
   if (sha256Hex(indexBytes) !== receipt.sha256) fail("prepared arrival does not match its receipt");
   return { indexBytes, receipt };
 }

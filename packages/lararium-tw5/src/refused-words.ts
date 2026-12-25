@@ -3,8 +3,8 @@
  * (`glass-port-adaptor.ts`), and a stock TiddlyWiki alert beside it says which tiddler has not reached the house and why. The alert goes
  * once a later save of the title lands, or once the title leaves.
  *
- * A refused delete stands the tiddler back beside an alert that names the reason. TiddlyWiki renames with a save of the new title and a
- * delete of the old, in one write: refused, the old title stands back and the new one waits on screen.
+ * A refused delete stands the tiddler back beside an alert that names the reason. TiddlyWiki renames with a save of the target title and a
+ * delete of the source title, in one write: refused, the source title stands back and the target title waits on screen.
  *
  * Meme: lar:///ha.ka.ba/kina/a-refused-page-write-takes-the-words
  */
