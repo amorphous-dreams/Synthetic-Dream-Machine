@@ -2,7 +2,7 @@
  * fleet-fixture — a fleet founded the way a founding founds it: the root's persona KEL, its lineage, and the signed
  * genesis frontier on the fleet board; raises register into the root's next frontier the way the edge command does.
  */
-import type { DocHandle } from "@automerge/automerge-repo";
+import type { DocHandle } from "@lararium/mesh/automerge";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { recoveryContactRegistrationCard } from "@lararium/mesh/recovery-registration";
 import { landFleetFrontier, landFleetGenesis, nextFleetFrontier } from "@lararium/mesh/fleet-frontier";

@@ -21,7 +21,9 @@
 import { describe, test, expect } from "vitest";
 import { identityShareDecision } from "@lararium/mesh/federation-gate";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
-import { type DocumentId } from "@automerge/automerge-repo";
+import { type DocHandle } from "@lararium/mesh/automerge";
+
+type DocumentId = DocHandle<unknown>["documentId"];
 import { type Repo } from "@lararium/mesh/automerge";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID, DRAFT_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";

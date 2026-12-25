@@ -1,6 +1,5 @@
 import { describe, test, expect } from "vitest";
 import * as KH from "@keyhive/keyhive/slim";
-import { KeyhiveProvider, InMemoryEventStore } from "../src/index.js";
 import { ensureKeyhiveWasm } from "../src/keyhive-provider.js";
 
 const enc = (s: string) => new TextEncoder().encode(s);

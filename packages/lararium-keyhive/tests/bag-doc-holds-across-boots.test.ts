@@ -126,8 +126,8 @@ describe("bag document bindings across boots", () => {
     expect(ids[1]).not.toEqual(ids[0]);
     expect(ids[2]).not.toEqual(ids[1]);
     for (const bootDelta of deltas.slice(1)) {
-      expect(bootDelta[0].DELEGATED ?? 0).toBeGreaterThan(0);
-      expect(bootDelta[0].CGKA_OPERATION ?? 0).toBeGreaterThan(0);
+      expect(bootDelta[0]!.DELEGATED ?? 0).toBeGreaterThan(0);
+      expect(bootDelta[0]!.CGKA_OPERATION ?? 0).toBeGreaterThan(0);
     }
   });
 

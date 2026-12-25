@@ -25,7 +25,7 @@ function mapLedger(): BagDocLedger & { readonly entries: Map<string, string> } {
 /** The face with its next delegate dying, as a crash between two awaits would. */
 function crashingOnDelegate(face: KeyhiveProvider, state: { armed: boolean }): KeyhiveProvider {
   return new Proxy(face, {
-    get(target, key, receiver) {
+    get(target, key) {
       if (key === "delegate") {
         return async (...args: Parameters<KeyhiveProvider["delegate"]>) => {
           if (state.armed) { state.armed = false; throw new Error("crash between the mint's steps"); }

@@ -14,7 +14,7 @@ function harness(options: { failFlush?: boolean; initial?: Array<[string, string
   const calls: string[] = [];
   const records = new Map<string, LarTiddlerRecord>();
   for (const [title, url, kind] of options.initial ?? []) {
-    records.set(title, mutableLarRecord(title, { text: url, kind, fingerprint: title.split("/").at(-1) }, "binding-test"));
+    records.set(title, mutableLarRecord(title, { text: url, kind, fingerprint: title.split("/").at(-1)! }, "binding-test"));
   }
   const store = {
     get: async (title: string) => records.get(title) ?? null,

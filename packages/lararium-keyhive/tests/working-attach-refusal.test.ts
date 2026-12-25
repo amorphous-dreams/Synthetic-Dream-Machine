@@ -52,7 +52,7 @@ function context(options: { daemonHandle?: boolean; composite?: CompositeStore }
     recipe: { wikiSlug: "daemon" },
     handles,
     post: () => {},
-  } as never;
+  };
 }
 
 beforeEach(() => {
@@ -85,7 +85,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
       expect(harness.slotDoc).toHaveBeenCalledWith("daemon", "working");
       expect(harness.boot).not.toHaveBeenCalled();
       expect(ctx.composite.defaultWritableBagId()).toBe(working);
-      await ctx.composite.put({ tiddler: { title: "lar:///ha.ka.ba/floor-outcome", text: "landed" } }, { kind: "test" });
+      await ctx.composite.put({ tiddler: { title: "lar:///ha.ka.ba/floor-outcome", text: "landed" } }, { kind: "lares-verb", requestId: "test" });
       expect(workingDoc.tiddlers["lar:///ha.ka.ba/floor-outcome"]).toBeDefined();
       // The floor verifier reaches the slot it attached, on the local channel alone.
       if (hook === "verifierFactory") {
@@ -118,7 +118,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
 
   test("a daemon test rig without Keyhive fails closed by the same refusal name", async () => {
     const behavior = makeOperatorDaemonBehavior({} as never);
-    const error = await behavior.onEa(context() as never).catch((err: unknown) => err);
+    const error = await Promise.resolve(behavior.onEa(context() as never)).catch((err: unknown) => err);
     expect((error as Error | undefined)?.name).toBe("WorkingLayerAttachRefusal");
     expect((error as Error | undefined)?.message).toContain(working);
   });
@@ -135,7 +135,7 @@ describe("daemon working-layer attachment is a boot condition", () => {
     expect(harness.bindings).not.toHaveBeenCalled();
     expect(log.mock.calls.flat().join(" ")).toContain(`[daemon] working layer attached: ${working}`);
     expect(ctx.composite.defaultWritableBagId()).toBe(working);
-    await ctx.composite.put({ tiddler: { title: "lar:///ha.ka.ba/working-attach-save", text: "landed" } }, { kind: "test" });
+    await ctx.composite.put({ tiddler: { title: "lar:///ha.ka.ba/working-attach-save", text: "landed" } }, { kind: "lares-verb", requestId: "test" });
     expect(workingDoc.tiddlers["lar:///ha.ka.ba/working-attach-save"]).toBeDefined();
     await expect((ctx.composite.storeForBag(daemonBag) as unknown as { get: (title: string) => Promise<unknown> }).get("lar:///ha.ka.ba/working-attach-save")).resolves.toBeNull();
     log.mockRestore();

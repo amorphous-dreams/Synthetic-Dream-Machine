@@ -114,11 +114,12 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
       personaGroupId: "face", faceSeated: async () => true, faceDoor: { mint: async () => {} } as never, deviceScoped: (slug) => slug === "daemon",
       announceDevice: (kind, documentId) => { events.push(`announce:${kind}:${documentId}`); } });
     const put = control.put.bind(control);
-    control.put = (async (record: { tiddler: { text?: string } }, ...rest: never[]) => {
-      const id = record.tiddler.text?.replace(/^automerge:/, "");
+    control.put = (async (...args: Parameters<typeof put>) => {
+      const [record] = args;
+      const id = (record.tiddler.text as string | undefined)?.replace(/^automerge:/, "");
       if (id) { controlNamed[id] = true; events.push(`pointer:${id}`); }
-      return put(record as never, ...rest);
-    }) as never;
+      return put(...args);
+    }) as typeof put;
     const slot = await resolver.slotDoc("daemon", "working");
     const id = slot!.url.replace(/^automerge:/, "");
     expect(events).toEqual([`announce:working:${id}`, `pointer:${id}`, `import:${id}:pointer=true`, "flush"]);

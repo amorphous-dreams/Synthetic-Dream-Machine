@@ -11,7 +11,7 @@ const b = (n: number): Uint8Array => Uint8Array.from([n]);
 
 describe("ingestTolerant", () => {
   test("clean store → ONE batch call, nothing skipped (fast path unchanged)", async () => {
-    const ingest = vi.fn(async () => {});
+    const ingest = vi.fn(async (_batch: readonly Uint8Array[]) => {});
     const r = await ingestTolerant([b(1), b(2), b(3)], ingest);
     expect(r).toEqual({ ingested: 3, skipped: 0 });
     expect(ingest).toHaveBeenCalledTimes(1);            // batched, not per-record
