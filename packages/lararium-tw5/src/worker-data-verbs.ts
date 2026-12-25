@@ -5,18 +5,14 @@
  * the data-plane lives in the worker, registered via makeDaemonBehavior's `wireWorkerVerbs`
  * hook over the IslandContext, riding the dispatcher's verify-then-delegate gate for free.
  *
- * Two shapes here, per the grounded read/command rule:
+ * One shape here, per the grounded read/command rule:
  *  - READS (where · resolve · list-wikis) — read the worker's OWN synced replica
  *    (ctx.composite over syncPort); zero round-trip to main.
- *  - MUTATOR (register-cold) — gate in-worker, then COMMAND the
- *    main-resident BagStowage fire-and-forget via daemon:residency-op (policy
- *    decides in the worker; the main mechanism executes).
  * Runtime-only reads (residency `stats`) stay at the resource (main) — no askMain.
  */
 
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import {
-  mkDaemonResidencyOp,
   mkDaemonWikiAlert,
   type DaemonMsg_ResidencyOp,
   type DaemonMsg_WikiAlert,
@@ -76,22 +72,6 @@ function listRegisteredDocUris(doc: LarDoc | undefined): string[] {
 
 /** A fire-and-forget poster for worker→main commands: residency-op (register-cold) and wiki-alert (reboot-pending notice to affected live islands). */
 export type ResidencyOpPost = (msg: DaemonMsg_ResidencyOp | DaemonMsg_WikiAlert) => void;
-let _opSeq = 0;
-
-/** Build a residency mutator reactor: gate the verb in-worker, command main's manager. */
-function residencyVerb(op: "register-cold", post: ResidencyOpPost): VerbReactor {
-  return async (args) => {
-    const bagId  = typeof args["url"] === "string" ? args["url"] : "";
-    if (!bagId) throw new Error("args.url is required");
-    post(mkDaemonResidencyOp({ requestId: `resop-${++_opSeq}`, op, bagId }));
-    // Policy granted in-worker (keyhive-gated); main's BagStowage executes.
-    return { url: bagId, op, commanded: true };
-  };
-}
-
-/** `register-cold` — mark a bag known-but-not-loaded. */
-export const makeRegisterColdReactor = (post: ResidencyOpPost): VerbReactor => residencyVerb("register-cold", post);
-
 /** `where` — global membership query: which registered bags hold a tiddler.
  *  Access≠load: the daemon reaches
  *  EVERY registered bag across both oracle planes (catalog user + oracle

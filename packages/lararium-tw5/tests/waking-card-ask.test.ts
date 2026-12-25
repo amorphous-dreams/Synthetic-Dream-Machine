@@ -38,6 +38,19 @@ describe.skipIf(wikiSkip)(`an open choice asks its setter${skipNote}`, () => {
     }
   });
 
+  test("a bearing whose newest breath reads ah shows those words to whoever opens it; an unbreathed or a rested one says nothing", () => {
+    const stream = `lar:///${SPIRITS}/${PET}/held.bearing.speaks`, says = "this bearing already breathes";
+    const wake = (): string => render({ stream: { at: stream } });
+    const breathe = (h: string, breath: string, created: string, text: string) => e.wiki.addTiddler({ title: `${stream}/ah/${h}`, bearing: "held.bearing.speaks", breath, created, text });
+    expect(wake()).not.toContain(says);
+    breathe("a1", "ah", "20261224010000000", "the older step");
+    breathe("a2", "ah", "20261224020000000", "the newest step\nand its detail");
+    expect(wake()).toContain(`${says}; its last ah: the newest step\n`);
+    expect(wake()).not.toContain("the older step\nIf you wrote");
+    breathe("a3", "hum", "20261224030000000", "the stream rests");
+    expect(wake()).not.toContain(says);
+  });
+
   test("the familiar's card leaves the road out: it asks its operator in the chat", () => {
     expect(render({ seat: "familiar" })).not.toContain("A choice your orders leave open");
   });

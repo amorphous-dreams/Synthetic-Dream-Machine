@@ -39,7 +39,6 @@ export { HOLD_BUDGET_TITLE, HOLD_BUDGET_DEFAULT, readHoldBudget, type HoldBudget
 export { HOLD_LIST_TITLE, holdListFilter, readHoldList, holdListWith, holdListWithout } from "./hold-list.js";
 export type { CameraMount } from "./tw5-camera.js";
 export { mountCamera } from "./tw5-camera.js";
-export { mountGlassCamera } from "./glass-camera.js";
 export { makeGlassPortAdaptor } from "./glass-port-adaptor.js";
 export { preloadsFromCasBlob } from "./cas-preloads.js";
 export { BLOB_PIN_MISMATCH, casBlobPreloads } from "./module-pins.js";
@@ -201,7 +200,6 @@ export { loadCatalogCorpora } from "./load-corpora.js";
 export type { CorpusLoaderDeps } from "./load-corpora.js";
 export {
   makeWhereReactor, makeResolveReactor, makeListWikisReactor,
-  makeRegisterColdReactor,
   makeWardAlertReactor, fileWardRefusal, makeIngestAlertRail,
 } from "./worker-data-verbs.js";
 export type { ResidencyOpPost } from "./worker-data-verbs.js";

@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
 import { ARRIVAL_FORMAT, GENESIS_SEED_FORMAT } from "@lararium/mesh/wire-names";
 import { arrivalSeedAnchor, genesisCrossingVerdict, genesisSeedBase, readServedSeed } from "../src/genesis-anchor.js";
 // @ts-expect-error the raw import reads the page source as text (vite `?raw`)
-import MAIN_SOURCE from "../src/main.ts?raw";
+import MAIN_SOURCE from "../src/page/vessel-boot.ts?raw";
 // @ts-expect-error the raw import reads the committed genesis seed as the tree carries it (vite `?raw`)
 import COMMITTED_SEED from "../../../genesis/seed.json?raw";
 

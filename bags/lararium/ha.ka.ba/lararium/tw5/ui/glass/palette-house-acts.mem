@@ -1,0 +1,21 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/glass/palette-house-acts`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable            = true
+command-palette-name = "House: every act"
+command-palette-type = "actionString"
+role                 = "Command palette command: open the list of the house's acts; the palette's own search also finds each carrier by its bearing"
+tags                 = ["$:/tags/CommandPaletteCommand"]
+title                = "lar:///ha.ka.ba/lararium/tw5/ui/glass/palette-house-acts"
+type                 = "text/memetic-wikitext+tiddlywiki"
+uri-path             = "ha.ka.ba/lararium/tw5/ui/glass/palette-house-acts"
+```
+
+<$action-navigate $to="lar:///ha.ka.ba/lararium/tw5/ui/glass/house-acts"/>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;grLbO08IUo3ITTp6uXnWrEFgj7M2x0sYo6TFfE0ZxnU`>>
+
+<<^ code=`&#x0004;` to=`?`>>

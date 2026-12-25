@@ -7,7 +7,6 @@ export interface PortShape {
 }
 export interface PortRecord {
   readonly title: string;
-  readonly seq?: number;
   readonly fields: Readonly<Record<string, unknown>>;
 }
 export interface ProjectedRecord extends PortRecord {
@@ -31,32 +30,29 @@ export function projectRecord(record: PortRecord, shape: PortShape): ProjectedRe
     if (selected === null || selected.has(key)) fields[key] = record.fields[key];
     else omitted.push(key);
   }
-  return { title: record.title, ...(record.seq === undefined ? {} : { seq: record.seq }), fields, omitted };
+  return { title: record.title, fields, omitted };
 }
 
-/** A load carries the record's revision, even if the caller asks for no existing fields. */
-export function load(record: PortRecord, fields: readonly string[]): ProjectedRecord {
-  const chosen: Record<string, unknown> = {};
-  for (const key of fields) if (Object.hasOwn(record.fields, key)) chosen[key] = record.fields[key];
-  return { title: record.title, ...(record.seq === undefined ? {} : { seq: record.seq }), fields: chosen, omitted: [] };
+/** The fields a load names, or the whole record where it names none. */
+export function load(record: PortRecord, fields?: readonly string[]): ProjectedRecord {
+  const chosen = fields === undefined ? { ...record.fields } : Object.fromEntries(fields.filter(key => Object.hasOwn(record.fields, key)).map(key => [key, record.fields[key]]));
+  return { title: record.title, fields: chosen, omitted: [] };
 }
 
-export function applyLoad(held: ProjectedRecord, loaded: ProjectedRecord): ProjectedRecord {
-  if (held.title !== loaded.title || (held.seq ?? -1) > (loaded.seq ?? -1)) return held;
-  const fields = { ...held.fields, ...loaded.fields };
-  const seq = loaded.seq ?? held.seq;
-  return { title: held.title, ...(seq === undefined ? {} : { seq }), fields,
-    omitted: held.omitted.filter(key => !Object.hasOwn(loaded.fields, key)) };
-}
+/** What a value weighs on the wire. */
+export const portBytes = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length;
 
-/** Canonical JSON gives the same short identifier regardless of caller property order. */
-export function shapeId(shape: PortShape): string {
-  const canonical = JSON.stringify({ width: shape.width,
-    localFilter: [...(shape.localFilter ?? [])].sort(), fields: [...(shape.fields ?? [])].sort() });
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < canonical.length; i++) {
-    hash ^= canonical.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
+/** `records` in their order, cut so that no message carries more than one reader takes; a record heavier than `max` goes alone. */
+export function portBatches<R>(records: readonly R[], max: number): R[][] {
+  const batches: R[][] = [];
+  let weight = Infinity;
+  for (const record of records) {
+    const size = portBytes(record);
+    if (weight + size > max || batches.at(-1)!.length >= 4096) { batches.push([]); weight = 0; }
+    batches.at(-1)!.push(record);
+    weight += size;
   }
-  return hash.toString(16).padStart(8, "0");
+  return batches;
 }
+/** What one message of changes, answers or writes carries at most, well inside the wire's own bound. */
+export const PORT_MESSAGE_BYTES = 8 * 1024 * 1024;

@@ -8,6 +8,7 @@
  * Reaction routing: reaction-router.ts TW5 startup module. No globals.
  */
 
+import { layShadowBundle, type BundleTw } from "./shadow-bundle.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import type {
@@ -38,8 +39,6 @@ export interface TW5BootOptions {
    * their startup actions as it does any store's. They join no grant: the trusted-module walk reads the boot set alone.
    */
   seedTiddlers?: readonly Record<string, unknown>[];
-  /** The page boot's disabled startup modules (`makePageBootEnv`); absent, today's six stay off. Only a page boot reads it. */
-  pageDisabledStartups?: readonly string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -68,7 +67,7 @@ export class TW5Engine {
     if (this._bootPromise) return this._bootPromise;
     this._bootPromise = (async () => {
       // The bridge's one evaluation door (`loadTiddlyWikiFromBlob`) verifies the core's pin before a byte runs.
-      const { instance, isBrowser, release } = await prepareHostBootInstance(normalizeCoreBootBlob(coreBlob), mirrorToken, options?.pageDisabledStartups);
+      const { instance, isBrowser, release } = await prepareHostBootInstance(normalizeCoreBootBlob(coreBlob), mirrorToken);
       this._tw = instance;
       options?.onInstance?.(instance);
 
@@ -243,14 +242,7 @@ export class TW5Engine {
    */
   setShadowTiddlers(pluginTitle: string, records: ReadonlyArray<Record<string, string | string[]>>): void {
     if (!this._tw) throw new Error("TW5Engine: call boot() before setShadowTiddlers()");
-    const wiki = this._tw.wiki;
-    const packed = new Map<string, Record<string, string | string[]>>(records.map((record) => [String(record["title"]), { ...record }]));
-    const before = Object.keys(wiki.getPluginInfo(pluginTitle)?.tiddlers ?? {});
-    wiki.addTiddler(new this._tw.Tiddler({ title: pluginTitle, type: "application/json", "plugin-type": "plugin", text: JSON.stringify({ tiddlers: Object.fromEntries(packed) }) }));
-    wiki.readPluginInfo([pluginTitle]);
-    wiki.registerPluginTiddlers(null, [pluginTitle]);
-    wiki.unpackPluginTiddlers();
-    for (const title of new Set([...before, ...packed.keys()])) wiki.enqueueTiddlerEvent(title, !packed.has(title), true);
+    layShadowBundle(this._tw as unknown as BundleTw, pluginTitle, records);
   }
 
   /** Dispose this VM — clear internal refs so GC can collect. */

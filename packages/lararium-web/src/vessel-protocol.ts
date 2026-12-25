@@ -175,7 +175,9 @@ export type PageToVessel =
    *  table before any unlock; `readFace` names the origin the page reads its hearth's porch at, for a record that reads the floor. */
   | { readonly t: "verb"; readonly callId: string; readonly argv: readonly string[]; readonly readFace: string }
   | { readonly t: "walk:restart"; readonly callId: string; readonly reason: string }
-  | { readonly t: "walk:ward"; readonly callId: string; readonly bytes: Uint8Array };
+  | { readonly t: "walk:ward"; readonly callId: string; readonly bytes: Uint8Array }
+  /** A harness-only door (the walk build): the vessel says `ended` to this page, as it does when it truly ends. */
+  | { readonly t: "walk:end"; readonly why: string };
 
 export type VesselToPage =
   | { readonly t: "greeting"; readonly protocol: string; readonly ownerEpoch: string; readonly sessionId: string; readonly lifetimeLock: string; readonly refused?: string }
@@ -251,6 +253,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "verb": { callId: 1, argv: 1, readFace: 1 },
     "walk:restart": { callId: 1, reason: 1 },
     "walk:ward": { callId: 1, bytes: 1 },
+    "walk:end": { why: 1 },
   } satisfies MessageTable<PageToVessel>,
   vesselToPage: {
     "greeting": { protocol: 1, ownerEpoch: 1, sessionId: 1, lifetimeLock: 1, refused: 0 },

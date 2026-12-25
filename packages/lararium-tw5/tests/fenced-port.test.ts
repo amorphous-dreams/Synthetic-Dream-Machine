@@ -9,7 +9,7 @@ import { FLOOR_BAG, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { hasFencedPort, pageBagsOf, pageWritesOf } from "../src/fenced-port.js";
 import { groundOfRecipe, wikiGrantOf } from "../src/wiki-grant.js";
 import { AtomicMemoryStore } from "./atomic-memory-store.js";
-import { askMsg, ioSettle, ofType, openMsg, rig } from "./record-port-real-rig.js";
+import { askMsg, ioSettle, ofType, openMsg, rig, verdict } from "./record-port-real-rig.js";
 
 const PERSONAL = wikiSlotUri("daemon", "personal"), WORKING = wikiSlotUri("daemon", "working"), DRAFT = wikiSlotUri("daemon", "draft"), DAEMON = wikiBagUri("daemon"), FACE = "face-atom";
 const origin = { kind: "canon-hydrate", receipt: "test" } as const;
@@ -51,8 +51,8 @@ describe("a page's port on an island that holds more than the page may read", ()
     }
     await stores[SECRET_HOME_ID]!.put(rec("Moved in secret"), origin); await stores[PERSONAL]!.put(rec("Moved in sight"), origin); await ioSettle();
     expect(ofType(r.messages, "port:changes").flatMap((batch) => batch.entries.map((entry) => entry.title))).toEqual(["Moved in sight"]);
-    await send({ type: "port:write", portId: "p", txId: "t", records: [{ title: "Planted", fields: { text: "x" }, bag: SECRET_HOME_ID }] } as never);
-    expect(ofType(r.messages, "port:written").at(-1)?.status).toBe("refused");
+    await send({ type: "port:write", portId: "p", records: [{ title: "Planted", fields: { text: "x" }, bag: SECRET_HOME_ID }] } as never);
+    expect(verdict(r)).toBe("bag-unavailable");
     expect(await stores[SECRET_HOME_ID]!.get("Planted")).toBeNull();
     await r.close();
   });
@@ -83,13 +83,12 @@ describe("a page's port on an island that holds more than the page may read", ()
 
   test("a page saves as its face into the layer the cascade names, never past the face's own layers, and a turn stops the save as it enters", async () => {
     const { r, repo, stores, send } = await stand({ layers: [WORKING, DRAFT], saveBagOf: (title) => (title.startsWith("Draft of") ? DRAFT : title === "$:/palette" ? PERSONAL : title === "Ledger" ? DAEMON : WORKING) });
-    let tx = 0;
-    const save = async (title: string) => { await send({ type: "port:write", portId: "p", txId: `t${++tx}`, records: [{ title, fields: { text: "x" } }] } as never); return ofType(r.messages, "port:written").at(-1)!; };
+    const save = async (title: string) => { await send({ type: "port:write", portId: "p", records: [{ title, fields: { text: "x" } }] } as never); return verdict(r); };
     const as: unknown[] = [];
     r.composite.subscribe((change) => { as.push([change.title, change.bag, change.origin.face]); });
-    expect([(await save("Page")).status, (await save("Draft of 'Page'")).status, (await save("$:/palette")).status]).toEqual(["applied", "applied", "applied"]);
+    expect([await save("Page"), await save("Draft of 'Page'"), await save("$:/palette")]).toEqual(["applied", "applied", "applied"]);
     expect(as).toEqual([["Page", WORKING, "g"], ["Draft of 'Page'", DRAFT, "g"], ["$:/palette", PERSONAL, "g"]]);
-    expect(await save("Ledger")).toMatchObject({ status: "refused", reason: "bag-not-granted" });
+    expect(await save("Ledger")).toBe("bag-not-granted");
     // The face turns between the port's own checks and the layer's change.
     const store = stores[WORKING]!, enter = store.writeFamily.bind(store);
     store.writeFamily = async (puts, tombstones, by, options) => { turnRepoReach(repo, FACE); by.fence!.look(); return enter(puts, tombstones, by, options); };
@@ -97,8 +96,8 @@ describe("a page's port on an island that holds more than the page may read", ()
     expect(await store.get("Late")).toBeNull();
     await r.close();
     const reader = await stand({ layers: [WORKING, DRAFT], faceReads: (_bag, access) => access === "read" });
-    await reader.send({ type: "port:write", portId: "p", txId: "t", records: [{ title: "Page", fields: { text: "x" } }] } as never);
-    expect(ofType(reader.r.messages, "port:written").at(-1)).toMatchObject({ status: "refused", reason: "bag-not-granted" });
+    await reader.send({ type: "port:write", portId: "p", records: [{ title: "Page", fields: { text: "x" } }] } as never);
+    expect(verdict(reader.r)).toBe("bag-not-granted");
     await reader.r.close();
   });
 });

@@ -43,9 +43,10 @@ export function hasFencedPort(shownTo: (ctx: IslandContext) => Promise<PortShown
   const leases = new Map<string, PortMsg_Lease>(), pages = new Set<string>();
   let seat: Seat | null = null, turns: Promise<void> = Promise.resolve(), closed = false;
 
-  const stand = async (ctx: IslandContext): Promise<Seat> => {
+  /** Null where the reach turned during the read of the shown bags. */
+  const stand = async (ctx: IslandContext): Promise<Seat | null> => {
     const shown = await shownTo(ctx);
-    if (!shown.stands()) throw new Error("the reach turned during the read of the shown bags");
+    if (!shown.stands()) return null;
     const { view, end } = ctx.composite.viewOver(shown.bags);
     const fenced = Object.create(ctx, { composite: { value: view, enumerable: true } }) as IslandContext;
     const look = (): void => { if (!shown.stands()) throw new VerbRefusal("face-changed", "face-changed: the face this page saved under turned before its save landed"); };
@@ -56,7 +57,7 @@ export function hasFencedPort(shownTo: (ctx: IslandContext) => Promise<PortShown
     for (const lease of leases.values()) port.onSignal!(lease.type, lease, fenced);
     return { port, ctx: fenced, stands: shown.stands, end: () => { void leave?.(); end(); } };
   };
-  const reset = (ctx: IslandContext, portId: string): void => { ctx.post(mkPortReset({ portId, reason: "island-restarted", floorSeq: 0, headSeq: 0 })); };
+  const reset = (ctx: IslandContext, portId: string, reason: "island-restarted" | "open-failed" = "island-restarted"): void => { ctx.post(mkPortReset({ portId, reason })); };
   const turned = (ctx: IslandContext): void => {
     if (!seat || seat.stands()) return;
     seat.end(); seat = null;
@@ -67,8 +68,8 @@ export function hasFencedPort(shownTo: (ctx: IslandContext) => Promise<PortShown
     turned(ctx);
     if (msg.type === "port:open") {
       try { seat ??= await stand(ctx); }
-      catch (fault) { console.warn(`[fenced-port] no page opens here: ${fault instanceof Error ? fault.message : String(fault)}`); reset(ctx, msg.portId); return; }
-      if (closed || !seat.stands()) { reset(ctx, msg.portId); turned(ctx); return; }
+      catch (fault) { console.warn(`[fenced-port] no page opens here: ${fault instanceof Error ? fault.message : String(fault)}`); reset(ctx, msg.portId, "open-failed"); return; }
+      if (closed || !seat?.stands()) { reset(ctx, msg.portId); turned(ctx); return; }
       pages.add(msg.portId);
     }
     if (msg.type === "port:close" || msg.type === "port:gone") pages.delete(msg.portId);

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { scanImports, spawnsOnly } from "./page-entry-witness.mjs";
 
 const cli = fileURLToPath(new URL("./page-entry-witness.mjs", import.meta.url));
-const ENTRY = "packages/lararium-web/src/main.ts";
+const ENTRY = "packages/lararium-web/src/page/entry.ts";
 
 // A scratch workspace: a page package, a browser package exporting `dist/index.js`, and a keyhive package.
 function tree(files) {

@@ -346,7 +346,7 @@ export function makeVesselResidency(
     // ── D. Sovereign-worker residency binding: a daemon evict routes THROUGH the ONE collector
     //    (cool → onEvict → unmountWiki) so the collector stays authoritative — never a direct
     //    unmount that would desync its wela/anu view (and it refuses a held grain, correctly).
-    //    The daemon's register-cold op drives the same collector. ──
+    //    Compaction's register-cold op drives the same collector. ──
     // "reclaimed": an evict request is this vessel freeing memory, never the grain going unfed. A
     // reader converting temperature into a claim about a polity must not read a resource act as one.
     hear("onEvictRequest", async (bagId) => { await residency.cool(bagId, "reclaimed"); });

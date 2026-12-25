@@ -1,0 +1,25 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-button`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = true
+caption     = "{{$:/core/images/home-button}} Herm window"
+description = "Pull the herm out as a floating window"
+role        = "Page control: opens the herm window tiddler in the story; Volantis floats it by its tag, and a narrow screen docks it in the river"
+tags        = ["$:/tags/PageControls"]
+title       = "lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-button"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/lararium/tw5/ui/glass/herm-button"
+```
+
+\whitespace trim
+<$button to="lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-window" tooltip="Pull the herm out as a window" aria-label="Herm window" class=<<tv-config-toolbar-class>>>
+<$list filter="[<tv-config-toolbar-icons>match[yes]]">{{$:/core/images/home-button}}</$list>
+<$list filter="[<tv-config-toolbar-text>match[yes]]"><span class="tc-btn-text">Herm window</span></$list>
+</$button>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Cctx18j8KtYqfEJp9aOjpsxMD7Pi4Byk_rgIsN8l6m8`>>
+
+<<^ code=`&#x0004;` to=`?`>>

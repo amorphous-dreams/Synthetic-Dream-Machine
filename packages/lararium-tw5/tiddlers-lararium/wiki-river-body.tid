@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/wiki-river-body
+type: text/vnd.tiddlywiki
+caption: the body of a tiddler titled by a wiki's whole address
+
+<!-- A tiddler of the face's story titled by a wiki's whole address (`lar://camp/`) shows that wiki's story river. -->
+<$lar-wiki address=<<currentTiddler>>/>

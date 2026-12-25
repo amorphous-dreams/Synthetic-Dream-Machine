@@ -1,3 +1,4 @@
+// SKIPPED by lar:///page.renders-from.a-tiddler (the old glass burned): O1 founds a face through the old console's `#found-face` door before it goes offline; that door stands set aside, so this walk waits on the join road's redesign.
 /**
  * e2e/offline-start — A BROWSER THAT VISITED ONCE STANDS WITH ITS HOUSE GONE.
  *
@@ -55,7 +56,7 @@ async function write(page: Page, title: string): Promise<void> {
   await shown(page, `${title} words`);
 }
 
-test("O1/O2/O3 — a browser that visited once opens, reads and writes with its house gone", { timeout: 400_000 }, async () => {
+test.skip("O1/O2/O3 — a browser that visited once opens, reads and writes with its house gone", { timeout: 400_000 }, async () => {
   const context = await browser.newContext();
   await armTestCustody(context, "offline-start");
   const page = await context.newPage();
