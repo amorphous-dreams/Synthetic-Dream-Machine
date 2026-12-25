@@ -72,7 +72,7 @@ async function main(): Promise<void> {
 
   // Probe the carriage the deserializer stands: the prologue above the declaration and the
   // postamble past the frame ride as RECORDS at `uri#/$prologue` and `uri#/$postamble`, each
-  // pinned to the carrier by `$fragment-parent` — never as fields on the parent (a field cannot
+  // named under the title it hangs on — never as fields on the parent (a field cannot
   // carry a newline across a `.tid` projection). The declaration itself belongs to the FRAME: the
   // emitter mints it, so the prologue record keeps only what the author wrote beyond it.
   // A section child titles as a rooted path, `uri#/head`.
@@ -94,12 +94,12 @@ async function main(): Promise<void> {
   if (!parent) failures.push("deserializer returned no parent tiddler");
   else {
     const head = byTitle(deserialized, `${carrierUri}#/head`);
-    if (!head || head["text"] !== "body" || head["$fragment-parent"] !== carrierUri) {
+    if (!head || head["text"] !== "body") {
       failures.push(`section child missing or wrong at ${carrierUri}#/head: ${JSON.stringify(head)}`);
     }
     const prologue = byTitle(deserialized, `${carrierUri}#/$prologue`);
     const prologueText = typeof prologue?.["text"] === "string" ? (prologue["text"] as string) : "";
-    if (!prologueText.includes("prose above the declaration") || prologue?.["$fragment-parent"] !== carrierUri) {
+    if (!prologueText.includes("prose above the declaration")) {
       failures.push(`prologue record missing or wrong: ${JSON.stringify(prologue)}`);
     }
     if (prologueText.includes("DOCTYPE")) {
@@ -107,7 +107,7 @@ async function main(): Promise<void> {
     }
     const postamble = byTitle(deserialized, `${carrierUri}#/$postamble`);
     const postambleText = typeof postamble?.["text"] === "string" ? (postamble["text"] as string) : "";
-    if (!postambleText.includes("trailing prose past the frame") || postamble?.["$fragment-parent"] !== carrierUri) {
+    if (!postambleText.includes("trailing prose past the frame")) {
       failures.push(`postamble record missing or wrong: ${JSON.stringify(postamble)}`);
     }
   }
@@ -152,7 +152,7 @@ async function main(): Promise<void> {
     }
     const slotPostamble = byTitle(slotResults, `${parentSlotUri}/$postamble`);
     const slotPostambleText = typeof slotPostamble?.["text"] === "string" ? (slotPostamble["text"] as string) : "";
-    if (!slotPostambleText.includes("trailing slot prose") || slotPostamble?.["$fragment-parent"] !== parentSlotUri) {
+    if (!slotPostambleText.includes("trailing slot prose")) {
       failures.push(`slot postamble record missing or wrong: ${JSON.stringify(slotPostamble)}`);
     }
   }

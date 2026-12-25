@@ -9,7 +9,7 @@ import { mkdirSync, unlinkSync, existsSync, readFileSync, readdirSync, rmdirSync
 import { dirname, relative as relativePath, resolve as resolvePath } from "path";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { memeOrphanAlertTitle, orphansUnder, ORPHAN_FOLDER_SUFFIX } from "@lararium/mesh/family";
+import { isFragmentTitle, looseUnder, ORPHAN_FOLDER_SUFFIX } from "@lararium/mesh/family";
 import { surfaceOrphanAlert, wikiFamilyView } from "@lararium/tw5";
 import { confineMirrorWrite, carrierBaseRelPath } from "../bag-paths.js";
 import type { BagMirrorConfig } from "../bag-paths.js";
@@ -67,14 +67,11 @@ export function pruneEmptyDirs(dir: string, top: string): void {
 }
 
 /**
- * THE ORPHAN GRADIENT'S LAST RUNG: KEEP THE PIECES AND FLAG. Where a root's slot records stand with no
- * root above them (a merge that killed the root under a live child, a lone child landing, a bare delete),
- * each stays live and projects as a plain record file under `<root-stem>.orphans/`, in the mirror of the
- * bag it rests in, and the wiki raises the root's orphan flag. A root that returns re-roots them: the
- * carrier renders them again, their files here leave, and the flag clears.
+ * A LOOSE TITLE KEEPS ITS OWN FILE. A `<root>#/…` title no text calls (a bench fact, a section whose root left) stands as a plain tiddler,
+ * and rests as a plain record file under `<root-stem>.orphans/`, in the mirror of the bag that holds it. Once a text calls it the
+ * carrier renders it, and its file here leaves.
  *
- * The pass runs where a reason stands: the root reads absent, a slot beneath it left or broke its chain
- * (`orphanSuspects`), its flag stands, or a mirror still holds its folder. A whole family costs one read.
+ * The pass runs where a title under the root moved (`orphanSuspects`), where the root reads absent, or where a mirror holds the folder.
  *
  * A FILE HERE LEAVES ONLY WHERE ITS BYTES STAND AS THE PROJECTOR LEFT THEM: the base pinned at its path
  * vouches for it. A file a hand edited or added stays, as every unlink in this projector reads first.
@@ -82,7 +79,7 @@ export function pruneEmptyDirs(dir: string, top: string): void {
 export async function reconcileOrphans(core: ProjectorCore, rootUri: string, signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) return;
   const wiki = core._tw5?.$tw.wiki as unknown as OrphanWiki | undefined;
-  if (!wiki || typeof wiki.allTitles !== "function" || typeof wiki.addTiddler !== "function" || rootUri.includes("#")) return;
+  if (!wiki || typeof wiki.allTitles !== "function" || typeof wiki.addTiddler !== "function" || isFragmentTitle(rootUri)) return;
   const stem = carrierBaseRelPath(rootUri);
   const folders = new Map<BagMirrorConfig, string>();
   if (stem !== null) {
@@ -92,12 +89,12 @@ export async function reconcileOrphans(core: ProjectorCore, rootUri: string, sig
     }
   }
   const suspect = core.orphanSuspects.delete(rootUri);
-  const flagged = wiki.getTiddler(memeOrphanAlertTitle(rootUri)) !== undefined;
   const held = [...folders.values()].some((path) => existsSync(path));
-  if (wiki.getTiddler(rootUri) !== undefined && !suspect && !flagged && !held) return;
+  if (wiki.getTiddler(rootUri) !== undefined && !suspect && !held) return;
 
-  const orphans = orphansUnder(wikiFamilyView(wiki as never), rootUri);
-  surfaceOrphanAlert(wiki as never, rootUri, orphans);
+  const orphans = looseUnder(wikiFamilyView(wiki as never), rootUri, core.fragments.get(rootUri) ?? []);
+  // Under a standing root a loose title stands by choice; with no root above, its page left, and a person gets told.
+  surfaceOrphanAlert(wiki as never, rootUri, wiki.getTiddler(rootUri) === undefined ? orphans : []);
 
   for (const [mirror, folder] of folders) {
     if (signal?.aborted) return;

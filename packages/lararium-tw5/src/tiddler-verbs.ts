@@ -9,7 +9,7 @@
  *                                                                         (`match` adds each entry's `lines: [{n, text, cut?}]` and `matches`; `depth: "card"` each entry's
  *                                                                          `has` line, `depth: "whole"` the has line and the text, or its matching lines beside `match`)
  *   tiddler-get    { recipe, title, meme?, aperture?, slot?, after?, fields?, maxBytes? }
- *                                                                         → { has, recipe, address?, title, lens, tiddler?: { fields, hash, textHash, bag, position, family?, orphan?, omitted? } | null,
+ *                                                                         → { has, recipe, address?, title, lens, tiddler?: { fields, hash, textHash, bag, position, family?, omitted? } | null,
  *                                                                             meme?: { uri, text?, canonicalHash, bytes, slots, slot?, page? }, aperture, next, note? }
  *                                                                         (a bare affordance root no record titles reads the carrier the stack seats: `title` names it, `address` the root)
  *   wiki-render    { recipe, title | text, type?, form?, after?, maxBytes? } → { recipe, title, form, text, bytes, truncated, next }
@@ -122,9 +122,9 @@ import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { STAMP_FIELDS, formOf, parseTitleList, stringifyList } from "@lararium/mesh/field-form";
 import { draftsOffLive } from "@lararium/mesh/parallel-drafts";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
-import { consequence, familyOf, isFragmentTitle, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
+import { consequence, familyOf, isFragmentTitle, partOwnerOf, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
 import { anchorBagOf, bagUriOf, readBagStore, readContainer, refuseUnstackedLayer, writeBagOf, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
-import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, placeMeme, readMeme, leaveBy, leavingOf, removeMeme, retitledMember, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
+import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, placeMeme, readMeme, leaveBy, leavingOf, removeMeme, retitled, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
 import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type ApertureEcho } from "./read-gradient.js";
 import { skinnyCid } from "./lazy-resolver.js";
 import { readCarrierShape } from "./carrier-shape.js";
@@ -748,13 +748,13 @@ async function layerFactsFor(
   return { of, writable };
 }
 
-/** Where a title stands, as an answer names it: its position, its family's root, and whether it stands orphaned. */
-function placeOf(anchor: Anchor, wiki: EngineWiki, title: string): { position: TiddlerPosition; family: string | null; orphan: boolean } {
+/** Where a title stands, as an answer names it: its position, and its family's root. */
+function placeOf(anchor: Anchor, wiki: EngineWiki, title: string): { position: TiddlerPosition; family: string | null } {
   const reading = familyOf(familyViewAt(anchor, wiki), title);
-  return { position: reading.position, family: reading.root, orphan: reading.orphan };
+  return { position: reading.position, family: reading.root };
 }
-const placeFields = (place: { position: TiddlerPosition; family: string | null; orphan: boolean }): Record<string, unknown> =>
-  ({ position: place.position, ...(place.family ? { family: place.family } : {}), ...(place.orphan ? { orphan: true } : {}) });
+const placeFields = (place: { position: TiddlerPosition; family: string | null }): Record<string, unknown> =>
+  ({ position: place.position, ...(place.family ? { family: place.family } : {}) });
 
 /** The write gate, in the one order every write door keeps: the Kahu predicate, then the face's write cap on the landing bag. */
 async function requireWrite(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"], verb: string, asker?: VerbContext["asker"]): Promise<void> {
@@ -1401,7 +1401,7 @@ async function recordRead(engine: Engine, held: Record<string, string>, title: s
 }
 
 /** A record lens answer: the has line first, then the record with its range and next. */
-function recordAnswer(from: Provenance & { readonly answered: Record<string, unknown> }, title: string, read: RecordRead, bag: string | null, place: { position: TiddlerPosition; family?: string | null; orphan?: boolean }, note?: string): Record<string, unknown> {
+function recordAnswer(from: Provenance & { readonly answered: Record<string, unknown> }, title: string, read: RecordRead, bag: string | null, place: { position: TiddlerPosition; family?: string | null }, note?: string): Record<string, unknown> {
   // A CARD'S BASE NAMES THE CARD: an answer that left the text home hands a marked base, which no text write takes.
   const base = headsBase(from.heads, typeof read.fields["text"] === "string" && typeof read.shown["text"] !== "string");
   const hash = hashOf(read.fields);
@@ -1414,7 +1414,7 @@ function recordAnswer(from: Provenance & { readonly answered: Record<string, unk
     ...from.answered, title, lens: "record",
     tiddler: {
       fields: read.shown, hash, ...(base !== null ? { base } : {}), textHash: textHashOf(read.fields), bag, position: place.position,
-      ...(place.family ? { family: place.family } : {}), ...(place.orphan ? { orphan: true } : {}),
+      ...(place.family ? { family: place.family } : {}),
       ...(read.omitted.length > 0 ? { omitted: read.omitted } : {}),
     },
     aperture: read.aperture, next: read.next,
@@ -1464,7 +1464,7 @@ async function seatPointer(title: string, before: Record<string, string> | null,
  */
 async function memeAnswer(
   engine: Engine, sink: Pick<MemeSink, "titles" | "read"> & { readonly inReach?: () => string[] }, from: Provenance & { readonly answered: Record<string, unknown> }, named: string,
-  args: Readonly<Record<string, unknown>>, asked: ApertureRank | null, cas: CasPort, placeOfTitle: (title: string, fields: Record<string, string>) => { position: TiddlerPosition; family?: string | null; orphan?: boolean },
+  args: Readonly<Record<string, unknown>>, asked: ApertureRank | null, cas: CasPort, placeOfTitle: (title: string, fields: Record<string, string>) => { position: TiddlerPosition; family?: string | null },
   withheld = 0,
 ): Promise<Record<string, unknown>> {
   const slotArg = optionalStringArg(args, "slot");
@@ -1619,7 +1619,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
     const engine = anchor.engine;
     const wiki = engine.wiki;
     const answered = { recipe: anchor.recipe };
-    const placeIn = (t: string): { position: TiddlerPosition; family?: string | null; orphan?: boolean } => placeOf(anchor, view, t);
+    const placeIn = (t: string): { position: TiddlerPosition; family?: string | null } => placeOf(anchor, view, t);
     if (lens) {
       // The meme lens reads through the reader's view, so a record this face may not read enters no carrier.
       const top = wiki.getTiddler(rootAddressOf(title)) ?? wiki.getTiddler(title);
@@ -2014,8 +2014,8 @@ function patchArg(raw: unknown): Record<string, string> {
 const PUT_SETTLE_ROUNDS = 16;
 
 /** Where a title stands, as a put's answer names it. */
-type Place = { position: TiddlerPosition; family: string | null; orphan: boolean };
-const PLAIN_PLACE: Place = { position: "plain", family: null, orphan: false };
+type Place = { position: TiddlerPosition; family: string | null };
+const PLAIN_PLACE: Place = { position: "plain", family: null };
 
 /**
  * WHERE A PUT LANDS, as the one put law reads it. A wiki's seat stands over that wiki's live engine: the record reads off
@@ -2240,7 +2240,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
     sink,
     read,
     exists: async (title) => (await sink.read(title)) !== undefined,
-    place: async (title) => { const reading = await familyReadingIn(title, sink); return { position: reading.position, family: reading.root, orphan: reading.orphan }; },
+    place: async (title) => { const reading = await familyReadingIn(title, sink); return { position: reading.position, family: reading.root }; },
     member: (next) => next as unknown as TiddlerFields,
     settle: (next) => ({ fields: next as unknown as TiddlerFields, strings: stringsOf(next) }),
     swap: async (title, liveHash, next, base, message) => {
@@ -2517,15 +2517,15 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // carrier and it names no type at all (the carrier's own head mark says what it holds). A plain record founds as a first
     // record does: the carrier it now holds lands through the placement, never whole.
     const framed = typeof next["text"] === "string" && framesCarrier(next["text"]);
-    const founds = !member && next["$fragment-parent"] === undefined && !isFragmentTitle(title) && (next["type"] === CARRIER_TYPE || (next["type"] === undefined && framed));
+    const founds = !member && !isFragmentTitle(title) && (next["type"] === CARRIER_TYPE || (next["type"] === undefined && framed));
     const carriage = structural.filter((name) => name !== "text");
     if (member && carriage.length > 0) {
       throw new VerbRefusal("family-carriage-derives", `family-carriage-derives: "${title}" stands as a meme ${place.position} and this put moves ${carriage.map((n) => `\`${n}\``).join(", ")}; a family's \`type\` and \`$\` carriage fields derive from its text at each split, and no put sets them. Put the text alone (\`lares put ${seat.calls(title)} text=…\`) and the split re-mints them; a field or tag patch lands in the same put. Nothing moved.`);
     }
     // A FRAGMENT ADDRESS UNDER A STANDING ROOT NAMES A SLOT: one the family does not hold joins through its parent's text alone.
     const strays = !standing && !founds && isFragmentTitle(title) && isMemeRoot(rootAddressOf(title), await seat.sink.read(rootAddressOf(title)));
-    if (!standing && !founds && (next["type"] === CARRIER_TYPE || next["$fragment-parent"] !== undefined || strays)) {
-      const parent = typeof next["$fragment-parent"] === "string" ? next["$fragment-parent"] : rootAddressOf(title);
+    if (!standing && !founds && (next["type"] === CARRIER_TYPE || strays)) {
+      const parent = rootAddressOf(title);
       throw new VerbRefusal("family-joins-by-text", `family-joins-by-text: "${title}" would land as a slot no parent text calls; a slot joins its family through its parent's text, and a fragment address founds no meme. Write the slot's \`<<~ ahu slot=…>>\` block into the parent's text (\`lares put ${seat.calls(parent)} text=…\`) and the split lands the slot. Nothing moved.`);
     }
     const familyWrite = founds || (member && (structural.includes("text") || cut.length > 0));
@@ -2679,7 +2679,7 @@ function drySeatOf(seat: PutSeat): DrySeat {
     place: async (title) => {
       if (overlay.size === 0) return seat.place(title);
       const reading = await familyReadingIn(title, sink);
-      return { position: reading.position, family: reading.root, orphan: reading.orphan };
+      return { position: reading.position, family: reading.root };
     },
     swap: async (title, liveHash, next, heads) => {
       const now = overlay.has(title) ? shown(title) : await seat.read(title);
@@ -3466,7 +3466,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         const leftBy = args["leftBy"];
         return {
           puts: [
-            ...members.map((member) => ({ title: target(member), fields: landing(member, retitledMember(standsAs(member), title, to, target(member))) })),
+            ...members.map((member) => ({ title: target(member), fields: landing(member, retitled(standsAs(member), target(member))) })),
             ...relinks.map((name) => ({ title: name, fields: landing(name, standsAs(name)) })),
             // WHO LEFT IT: a rename another face left names its sender on the forwarder, in the house's writer field.
             { title, fields: landing(title, { title, type: WIKITEXT, text: forwarderText(to), "forward-to": to, ...(typeof leftBy === "string" && leftBy !== "" ? { modifier: leftBy } : {}) }) },
@@ -3532,11 +3532,8 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
 
 // ── tiddler-delete ────────────────────────────────────────────────────────────────────────────────────
 
-/** True where a title stands as a slot the three-way gate named (`$slot`, a rooted path) under a parent that stands: the delete that cuts. */
-function cutsAsSlot(reading: { readonly position: string; readonly orphan: boolean; readonly parent: string | null }, fields: Record<string, string>): boolean {
-  const slot = fields["$slot"];
-  return reading.position === "slot" && !reading.orphan && reading.parent !== null && typeof slot === "string" && slot.startsWith("#/");
-}
+/** True where a title stands as a section a text calls: the delete that cuts. A part leaves with the title it hangs on. */
+const cutsAsSlot = (reading: { readonly position: string; readonly title: string }): boolean => reading.position === "slot" && partOwnerOf(reading.title) === null;
 
 /**
  * A SLOT LEAVES BY THE EXPLICIT CUT. A delete that names `<root>#/<slot>` lands as the put on the slot's parent with `cut`
@@ -3650,7 +3647,7 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   if (rendered !== null) return refused(RENDERED_DERIVES_REASON, rendered.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
   const base = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
   const dry = dryOf(args);
-  if (cutsAsSlot(reading, before)) return cutOrDry(opts, seat, from, title, reading.parent!, hash, base, mode, ctx, dry, undefined, { leftId: args["leftId"] });
+  if (cutsAsSlot(reading)) return cutOrDry(opts, seat, from, title, reading.parent!, hash, base, mode, ctx, dry, undefined, { leftId: args["leftId"] });
   if (mode !== null) {
     throw new VerbRefusal("delete-mode-unread", `delete-mode-unread: a mode chooses between the layers of a wiki's stack (\`kapae\`, \`reveal\`), and a bag holds one layer; drop the mode (\`lares delete ${seat.calls(title)} because=<reason>\`), or name the wiki in the address (\`lar://<wiki>/<path>\`). Nothing moved.`);
   }
@@ -3742,7 +3739,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     const stays = named !== "kapae" && live.length > 0 && read.refusals.some((entry) => entry.code === "reveal-top-unwritable" && entry.title === title);
     // Hiding a slot a layer beneath holds sheds its call too, so the cut serves `way=kapae` there; over nothing beneath, a mode names nothing.
     const hides = named === "kapae" && live.some((layer) => layer.bag !== anchor.bag);
-    if (!letsGo && !stays && cutsAsSlot(standsAs, fields)) {
+    if (!letsGo && !stays && cutsAsSlot(standsAs)) {
       const fault = renderedWriteFault(title, fields, null, "tiddler delete");
       if (fault !== null) return refused(RENDERED_DERIVES_REASON, fault.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
       const slotBase = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);

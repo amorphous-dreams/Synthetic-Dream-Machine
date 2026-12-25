@@ -14,7 +14,6 @@ import { describe, test, expect } from "vitest";
 import { placeMeme, type MemeSink } from "../src/place-meme.js";
 import { childUri, composeChildPath } from "../src/meme-ast/ahu-scan.js";
 import type { TiddlerFields } from "../src/deserializer.js";
-import { bootTestWiki, wikiSkip } from "./test-wiki.js";
 
 const URI = "lar:///t/x";
 
@@ -78,19 +77,5 @@ describe("★ childUri — one address helper beside composeChildPath (MINT rela
     // takes the open's own path AS its full address verbatim instead (never calling this function).
     expect(composeChildPath("#/a", "#/z")).toBe("#/a/z");
     expect(composeChildPath("#/a/b", "#/c")).toBe("#/a/b/c");
-  });
-});
-
-describe.skipIf(wikiSkip)("★ the field a slot child carries is the field the orphan scan filters by ★", () => {
-  test("`[field:$fragment-parent[…]]` finds the records the split mints", async () => {
-    const engine = await bootTestWiki({
-      tiddlers: [
-        { title: `${URI}#/old`, "$fragment-parent": URI, text: "old" },
-        { title: "lar:///t/y#/a", "$fragment-parent": "lar:///t/y", text: "other" },
-      ],
-    });
-    const found = engine.wiki.filterTiddlers(`[field:$fragment-parent[${URI}]]`) as string[];
-    expect(found).toEqual([`${URI}#/old`]);
-    engine.dispose();
   });
 });

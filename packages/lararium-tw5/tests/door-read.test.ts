@@ -102,12 +102,13 @@ describe.skipIf(wikiSkip)(`a get${skipNote}`, () => {
     add("lar:///t/fam", { text: "<<~ kahea ahu slot=`#/called`>>" });
     add("lar:///t/fam#/called", {});
     add("lar:///t/fam#/stray", {});
-    add("lar:///t/gone#/a/b", { "$fragment-parent": "lar:///t/gone#/a" });
-    add("Plain Parent#/part", { "$fragment-parent": "Plain Parent" });
+    add("lar:///t/gone#/a/b", {});
+    r.wiki.addTiddler({ title: "C# notes", text: "a title keeps its own marks" });
+    add("Plain Parent#/part", {});
     r.wiki.addTiddler({ title: "Plain Parent", text: "a note that holds a part" });
-    for (const [title, position, family, orphan] of [["lar:///t/fam", "root", "lar:///t/fam"], ["lar:///t/fam#/called", "slot", "lar:///t/fam"], ["lar:///t/fam#/stray", "plain"], ["lar:///t/gone#/a/b", "slot", "lar:///t/gone", true], ["Plain Parent", "root", "Plain Parent"]] as const) {
+    for (const [title, position, family] of [["lar:///t/fam", "root", "lar:///t/fam"], ["lar:///t/fam#/called", "slot", "lar:///t/fam"], ["lar:///t/fam#/stray", "plain"], ["lar:///t/gone#/a/b", "plain"], ["C# notes", "plain"], ["Plain Parent", "plain"]] as const) {
       const { tiddler } = await r.get({ title });
-      expect([tiddler.position, tiddler.family, tiddler.orphan], title).toEqual([position, family, orphan]);
+      expect([tiddler.position, tiddler.family], title).toEqual([position, family]);
     }
   });
 

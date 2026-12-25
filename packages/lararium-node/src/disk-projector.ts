@@ -96,8 +96,8 @@
  */
 
 import { isFaceScopedBag } from "@lararium/mesh/persona-scope";
-import { familyRootOf } from "@lararium/mesh/family";
-import { wikiFamilyView, type TW5Engine } from "@lararium/tw5";
+import { rootAddressOf } from "@lararium/mesh/family";
+import { type TW5Engine } from "@lararium/tw5";
 import { SyncedTree } from "./synced-tree.js";
 import type { LarDiskProjectorOptions } from "./disk-projector/options.js";
 import type { ProjectorCore } from "./disk-projector/core.js";
@@ -211,7 +211,10 @@ export class LarDiskProjector {
   /** The disk hash each refused capture last named (`capture.ts`): a refusal speaks once per state of the file. */
   protected readonly refusedAt = new Map<string, string>();
 
-  /** Roots whose slot records left, or stand with a broken chain, since their last orphan pass. */
+  /** The fragment titles the wiki holds, by root address. */
+  protected readonly fragments = new Map<string, Set<string>>();
+
+  /** Roots with a title under them that moved since their last look for loose titles. */
   protected readonly orphanSuspects = new Set<string>();
 
   /**
@@ -298,7 +301,7 @@ export class LarDiskProjector {
   async fileOf(uri: string): Promise<{ readonly files: readonly string[] } | { readonly why: string }> {
     await this.ownScan;
     const wiki = this._tw5?.$tw.wiki;
-    await this.gate?.reached(wiki === undefined ? uri : familyRootOf(wikiFamilyView(wiki as never), uri).root);
+    await this.gate?.reached(wiki === undefined ? uri : rootAddressOf(uri));
     await this.syncedTree.settle();
     const found: string[] = [];
     for (const mirror of this.mirrors) found.push(...(mirrorCarrierFiles(core(this), mirror, uri) ?? []));

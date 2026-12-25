@@ -376,7 +376,7 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     expect(await r.call("get", { title: page, meme: true })).toMatchObject({ canon: "held" });
     // The whole page lets go the same way: every edit of it leaves, a slot canon lacks among them, and canon's own page stands.
     for (const slot of ["one", "two", "three"]) {
-      const { "$origin-bag": _bag, ...fields } = herm.fields(`${page}#/${slot}`) ?? { ...herm.fields(`${page}#/two`), title: `${page}#/three`, "$slot": "#/three" };
+      const { "$origin-bag": _bag, ...fields } = herm.fields(`${page}#/${slot}`) ?? { ...herm.fields(`${page}#/two`), title: `${page}#/three` };
       await herm.seat(DAEMON, { ...fields, text: `my ${slot}` });
     }
     expect(await r.call("get", { title: page, meme: true })).toMatchObject({ canon: "edited" });
