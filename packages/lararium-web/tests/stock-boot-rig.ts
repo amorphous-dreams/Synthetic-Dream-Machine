@@ -121,13 +121,13 @@ export async function stockBoot(options: StockBootOptions = {}) {
           const name = String(task.name ?? `(unnamed #${at})`);
           task.startup = function (this: unknown, ...args: unknown[]) {
             const before = pageState(calls, listened);
-            const run: StartupRun = { name, ran: true, touched: [] };
-            runs.push(run);
+            const noted: StartupRun = { name, ran: true, touched: [] };
+            runs.push(noted);
             const at = runs.length;
             const began = performance.now();
-            const finish = (): void => { if (runs.length > at) run.spans = runs.length - at; run.ms = Math.round((performance.now() - began) * 10) / 10; run.touched = diff(before, pageState(calls, listened), listened); marks[`after:${name}`] = performance.now(); };
+            const finish = (): void => { if (runs.length > at) noted.spans = runs.length - at; noted.ms = Math.round((performance.now() - began) * 10) / 10; noted.touched = diff(before, pageState(calls, listened), listened); marks[`after:${name}`] = performance.now(); };
             try { const result = run.apply(this, args); finish(); return result; }
-            catch (error) { run.threw = String((error as Error)?.stack ?? error).split("\n").slice(0, 4).join(" | ").slice(0, 420); finish(); throw error; }
+            catch (error) { noted.threw = String((error as Error)?.stack ?? error).split("\n").slice(0, 4).join(" | ").slice(0, 420); finish(); throw error; }
           };
         });
       }
@@ -180,6 +180,6 @@ export const report = (label: string, lines: Array<string | [string, unknown]>):
   console.log(`\n[stock-witness] ===== ${label} =====\n${text.map(line => `[stock-witness] ${line}`).join("\n")}`);
 };
 export const startupLines = (runs: StartupRun[], leftover: StartupRun[]): string[] => [
-  ...runs.map(run => `startup ${run.name} | ran ${run.ms}ms${run.spans ? ` (spans the ${run.spans} startups after it and the boot's close)` : ""} | ${run.threw ? `THREW ${run.threw}` : "clean"} | touched: ${run.touched.join("; ") || "nothing on the page"}`),
+  ...runs.map(run => `startup ${run.name} | ran ${noted.ms}ms${noted.spans ? ` (spans the ${noted.spans} startups after it and the boot's close)` : ""} | ${noted.threw ? `THREW ${noted.threw}` : "clean"} | touched: ${noted.touched.join("; ") || "nothing on the page"}`),
   ...leftover.map(run => `startup ${run.name} | DID NOT RUN (${run.why})`),
 ];
