@@ -2024,8 +2024,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         await lighting.get(asks);
         const sibling = litSiblings.get(asks);
         if (hat !== undefined && (sibling === undefined || hearthName(asks) !== hat)) throw new VerbRefusal("face-not-open", `face-not-open: ${vctx.invocation.action}: ${hatWikiId(hat)} opens to that face alone, lit on this island; nothing ran`);
-        // THE HERM STANDS UNDER EVERY HAT: whichever lit face asks reads there which act a word names, by its own keys alone.
-        const readsWord = sibling !== undefined && hat === undefined && isPlaceWiki(slug) && vctx.invocation.action === "wiki-carriers";
+        // THE HERM STANDS UNDER EVERY HAT: whichever lit face asks reads there which act a word names, and what a search across every
+        // wiki finds there, by its own keys alone.
+        const readsWord = sibling !== undefined && hat === undefined && isPlaceWiki(slug) && (vctx.invocation.action === "wiki-carriers" || vctx.invocation.action === "wiki-visited");
         if (sibling && hat === undefined && !readsWord) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${vctx.invocation.action}: the wiki "${slug}" stands under the worn face, and another face asks; wear that face first`);
         const key = `0x${daemonAuth.placeVerifyingKey}`;
         const worn = hat !== undefined ? sibling!.personaGroupId : mounted !== null && asks === mounted && daemonAuth.personaGroupId;
@@ -2082,6 +2083,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const at = { space: slug ?? "default", ...(visited !== undefined ? { visited } : {}) };
             const cap = visited === undefined || face === null ? vctx.cap : crossPorts.readAs(face);
             if (slug !== null && (face === worn || isPlaceWiki(slug))) {
+              // THE WIKI'S OWN ISLAND ANSWERS, off the one engine that stands for it; where no such island runs, this one opens it.
+              const home = await atHome(slug);
+              if (home !== null) return { ask: async (asked) => await cross!({ verb: "wiki-visited", args: { ...asked, recipe: home }, slug: home }, vctx) as Record<string, unknown>, ...at };
               const engine = await engineOpts.wikis.of(slug, { write: false });
               return engine && { opts: { ...ownOpts, tw5: engine.tw5, composite: engine.composite, wiki: { slug, gate: engine.gate } }, cap, ...at };
             }

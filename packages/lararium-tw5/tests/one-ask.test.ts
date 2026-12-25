@@ -14,7 +14,7 @@ import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { foldAddressParams } from "@lararium/mesh/address-fold";
 import { islandBookOf } from "@lararium/mesh/island";
 import { composeWikiEngine, composeWikiEngineSource, type WikiEngine } from "../src/wiki-engine.js";
-import { makeFilterWatchReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiFilterReactor, type TiddlerVerbOptions, type VisitedEngine } from "../src/tiddler-verbs.js";
+import { makeFilterWatchReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiFilterReactor, makeWikiVisitedReactor, type TiddlerVerbOptions, type VisitedEngine } from "../src/tiddler-verbs.js";
 import { wikiCard, type ReachedWiki, type WikiDirectory } from "../src/wiki-directory.js";
 import { addressedAnswer } from "../src/answer-address.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
@@ -33,7 +33,7 @@ interface WikiSpec { slug: string; realm: string; faces: string[]; layers: Layer
 
 const recipeOf = (slug: string) => recipeRecordFields({ wikiSlug: slug, libraryBags: [SHELF] });
 
-async function house(specs: readonly WikiSpec[], more: { locked?: string[]; stands?: (face: string) => boolean; shelf?: Record<string, string>[] } = {}) {
+async function house(specs: readonly WikiSpec[], more: { locked?: string[]; stands?: (face: string) => boolean; apart?: boolean; shelf?: Record<string, string>[] } = {}) {
   const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
   const lay = (records: ReadonlyArray<Record<string, string>>): DocHandle<LarDoc> => {
     const handle = repo.create<LarDoc>(emptyLarDoc());
@@ -58,7 +58,7 @@ async function house(specs: readonly WikiSpec[], more: { locked?: string[]; stan
   const abroad = await engineOf("home", { working: [boat("Engineer's boat")], personal: [boat("Engineer's own boat")] });
   const engines = new Map<string, Promise<WikiEngine>>();
   const reach = { faces: { mara: "default" }, visits: { self: 0, lit: { engineer: 1 }, dark: more.locked ?? [] } };
-  const base: VisitedEngine["opts"] = { tw5: home.tw5, composite: home.composite };
+  const base: Extract<VisitedEngine, { readonly ask?: undefined }>["opts"] = { tw5: home.tw5, composite: home.composite };
   const wikis: ReachedWiki<VisitedEngine>[] = [
     { realm: "mara", slug: "daemon", place: "mara:lar:///", faces: ["mara"], open: async () => ({ opts: base, cap: ctx().cap, space: "default" }) },
     { realm: "engineer", slug: "daemon", place: "engineer:lar:///", faces: ["engineer"], open: async () => ({ opts: { tw5: abroad.tw5, composite: abroad.composite }, cap: ctx().cap, space: "default", visited: "engineer" }) },
@@ -71,7 +71,10 @@ async function house(specs: readonly WikiSpec[], more: { locked?: string[]; stan
         const key = `${spec.realm}/${spec.slug}`;
         if (!engines.has(key)) engines.set(key, engineOf(spec.slug, spec.layers));
         const engine = await engines.get(key)!;
-        return { opts: { tw5: engine.tw5, composite: engine.composite, wiki: { slug: spec.slug, gate: engine.gate } }, cap: ctx().cap, space: spec.slug, ...(face === "mara" ? {} : { visited: face }) };
+        const at = { space: spec.slug, ...(face === "mara" ? {} : { visited: face }) }, own = { tw5: engine.tw5, composite: engine.composite, wiki: { slug: spec.slug, gate: engine.gate } };
+        // Apart: the wiki's own island answers, and only what a message carries crosses.
+        if (more.apart) return { ask: async (args) => structuredClone(await makeWikiVisitedReactor(own)(structuredClone({ ...args, recipe: spec.slug }), ctx())), ...at };
+        return { opts: own, cap: ctx().cap, ...at };
       },
     })),
   ];
@@ -204,6 +207,18 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     expect(found.reduce((sum, one) => sum + one.total, 0)).toBe(page["total"]);
     const none = await h.ask("[all[wikis]!wiki[daemon]] :visit[prefix[Notes]]");
     expect((none["visited"] as { found: unknown }).found, "a wiki that answers nothing stays out").toEqual([{ wiki: "lar://notes/", total: 2 }]);
+  });
+
+  test("a wiki answers a search the same from its own island as from this one, under every lens and page", async () => {
+    const specs: WikiSpec[] = [{ ...NOTES, layers: { working: [boat("Notes boat"), boat("Notes skiff")], personal: [boat("Notes boat", "my own boat")] } }, YARD];
+    const seat = { apart: false }, h = await house(specs, seat);
+    const ask = (apart: boolean, args: Record<string, unknown>) => { seat.apart = apart; return h.ask("[all[wikis]] :visit[search[boat]]", args); };
+    for (const args of [{}, { fields: ["text"] }, { depth: "card" }, { depth: "whole", match: "boat" }, { collapse: true }, { fields: ["text"], limit: 2 }, { depth: "whole", maxBytes: 200 }]) {
+      const said = await ask(true, args);
+      expect(said, JSON.stringify(args)).toEqual(await ask(false, args));
+      expect((said["titles"] ?? said["entries"]) as unknown[], JSON.stringify(args)).not.toHaveLength(0);
+      expect(JSON.stringify(said)).not.toContain("my own boat");
+    }
   });
 
   test("one wiki that fails names itself and the rest answer; a face that locks mid-ask answers nothing", async () => {

@@ -23,7 +23,7 @@ import { makeOracleCastReactor } from "./oracle-cast-verb.js";
 import {
   foldedDoorArgs, makeCarrierActReactor, makeEwerPourReactor, makeFilterWatchReactor, makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor,
   makeTiddlerRenameReactor, makeWikiActionReactor, makeWikiFilterReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeWikiRenderReactor,
-  makeWikiCarriersReactor, makeWikiStatusReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, type TiddlerVerbOptions,
+  makeWikiCarriersReactor, makeWikiStatusReactor, makeWikiVisitedReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, type TiddlerVerbOptions,
 } from "./tiddler-verbs.js";
 
 /** The verbs a wiki's own island serves only under a grant, each by the name the daemon's table gives it. */
@@ -43,6 +43,7 @@ const GRANTED: ReadonlyMap<string, (opts: TiddlerVerbOptions) => VerbReactor> = 
   "tiddler-rename": makeTiddlerRenameReactor,
   "forge-ash-list": makeForgeAshListReactor,
   "wiki-carriers": makeWikiCarriersReactor,
+  "wiki-visited": makeWikiVisitedReactor,
   "oracle-cast": makeOracleCastReactor,
   "msg": makeMsgReactor,
   "call": (opts) => makeGrantedCallReactor(opts),
