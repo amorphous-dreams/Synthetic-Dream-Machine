@@ -298,7 +298,6 @@ export interface DaemonVmCore {
     fingerprint: string,
     recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] },
     wikiSlug: string,
-    opts?: { readonly mint?: boolean },
   ) => Promise<SlotBindings>;
   /**
    * GRACEFUL shutdown — post a teardown to the daemon island and AWAIT its
@@ -878,8 +877,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     mountMainVerbs: (registry: VerbTable) => {
       _registry = registry;
     },
-    resolveBinding: (fingerprint, recipeTrace, wikiSlug, bindOpts) =>
-      askIsland("binding", (requestId) => mkDaemonResolveBindingRequest({ requestId, fingerprint, recipeTrace, wikiSlug, ...(bindOpts?.mint === false ? { mint: false as const } : {}) })),
+    resolveBinding: (fingerprint, recipeTrace, wikiSlug) =>
+      askIsland("binding", (requestId) => mkDaemonResolveBindingRequest({ requestId, fingerprint, recipeTrace, wikiSlug })),
     lightFace: (entry) => askFace(entry.atom.key, "lit", mkDaemonFaceLit(entry)),
     dropFace: (atomKey) => askFace(atomKey, "dropped", mkDaemonFaceDrop(atomKey)),
     registerFaceBags: (atomKey, bags) => askFace(atomKey, "bags", mkDaemonFaceBags(atomKey, bags)),

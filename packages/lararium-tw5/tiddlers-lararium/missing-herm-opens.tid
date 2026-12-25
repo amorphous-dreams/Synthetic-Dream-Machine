@@ -1,0 +1,11 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/missing-herm-opens
+type: text/vnd.tiddlywiki
+caption: a title the face lacks while the herm beneath still opens
+
+<!-- The body of a tiddler the face's wiki lacks while the herm beneath it still opens (`$:/temp/lares/wikis/herm` reads
+     `opening`): the herm may hold the page, and nobody can say yet. Once the herm's records stand, the offer of its address
+     (`missing-offer`) or the core's own missing-tiddler hint draws in this one's place. -->
+\whitespace trim
+<div class="lar-missing-offer">
+<p>The herm still opens. If it holds this page, its address shows here as soon as the herm stands.</p>
+</div>

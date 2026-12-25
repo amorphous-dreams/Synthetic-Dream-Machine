@@ -17,7 +17,7 @@ import { MSG_CALL_SEATS } from "../src/msg-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { TIDDLER_CALL_SEATS, canonFromTheHerm, drawnInTheHerm, makeCarrierActReactor, makeTiddlerGetReactor, makeWikiParseReactor, makeWikiRenderReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
 import { VerbTable, callDoorOf, makeCallReactor, runPlan, type LeaveAnswer } from "../src/verb-dispatcher.js";
-import { CALL_CANON, CANON, DAEMON, MEME, SEALED, callRig, ctx, everywhere, refusalOf, rig, type Answer, type Cap, type CallRig, type Rig } from "./door-rig.js";
+import { memeText, CALL_CANON, CANON, DAEMON, MEME, SEALED, callRig, ctx, everywhere, refusalOf, rig, type Answer, type Cap, type CallRig, type Rig } from "./door-rig.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const READS = "lar:///engine.record.reads", PUTS = "lar:///engine.record.puts";
@@ -334,6 +334,21 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     expect((await r.call("get", { title: LAW, bag: DAEMON }))["tiddler"]).toBeNull();
   });
 
+  test("a canon meme answers a face whole, by the slot or by its card, at every aperture; edited in the herm it says so", async () => {
+    const page = "lar:///ha.ka.ba/lares/api/whole";
+    herm.engine.ingestCarrier(page, memeText(["one", "two"], undefined, page), { "$origin-bag": STAMP });
+    for (const aperture of ["pulse", "beat", "measure", "arc"]) {
+      const answer = await r.call("get", { title: page, meme: true, aperture });
+      expect(answer, aperture).toMatchObject({ recipe: "herm", lens: "meme", address: `herm:${page}`, canon: "held" });
+      expect(answer, aperture).not.toHaveProperty("miss");
+    }
+    expect((await r.call("get", { title: page, meme: true, aperture: "arc" }))["meme"].text).toContain("body of two");
+    expect(await r.call("get", { title: page, meme: true, slot: "#/two" })).toMatchObject({ recipe: "herm", meme: { slotText: expect.stringContaining("body of two") } });
+    await herm.hold(CANON, page, `${page}#/one`, `${page}#/two`);
+    await herm.seat(DAEMON, { ...herm.fields(`${page}#/two`), title: `${page}#/two`, text: "the edit" });
+    expect(await r.call("get", { title: page, meme: true, aperture: "arc" })).toMatchObject({ lens: "meme", canon: "edited", note: "edited in the herm; canon does not carry this edit yet", meme: { text: expect.stringContaining("the edit") } });
+  });
+
   test("a canon page edited in the herm answers a face with its edit, as a record, a meme or a render; one deleted there stays gone", async () => {
     const page = "lar:///ha.ka.ba/lares/api/edited", gone = "lar:///ha.ka.ba/lares/api/gone", note = "lar:///ha.ka.ba/notes/ours";
     await herm.seat(CANON, { title: page, text: "canon's words" }, { title: `${page}#/part`, text: "canon's part" }, { title: gone, text: "canon's older words" });
@@ -350,6 +365,21 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     expect(missing["tiddler"], "a page deleted in the herm").toBeNull();
     expect(JSON.stringify(missing)).not.toContain("older words");
     expect(await r.call("get", { title: note }), "a plain shared note keeps its address").toMatchObject({ tiddler: null, miss: { hermHolds: `herm:${note}` } });
+  });
+
+  test("a search answers its own wiki's pages and says what the herm finds by the same words; a listing, the herm's own search and a later page say nothing", async () => {
+    lay(r, "lar:///ha.ka.ba/notes/law", "my note on the law", DAEMON);
+    const filter = "[!is[system]search:title[law]sort[title]]";
+    const answer = await r.call("get", { filter });
+    expect(answer["titles"]).toEqual(["lar:///ha.ka.ba/notes/law"]);
+    const held = (await r.call("get", { title: "herm:lar:///", filter }))["total"];
+    expect(held).toBeGreaterThan(0);
+    expect(answer["note"]).toBe(`the herm finds ${held} by the same words: lares get title=lar://herm/ filter='${filter}'`);
+    for (const params of [{ filter: "[title[lar:///ha.ka.ba/notes/law]]" }, { title: "herm:lar:///", filter }, { filter: "[search:title[no-page-anywhere-by-this]]" }]) {
+      expect(await r.call("get", params), JSON.stringify(params)).not.toHaveProperty("note");
+    }
+    r = await callRig({ wikis: { shelf } });
+    expect((await r.call("get", { filter }))["note"]).toBe("the herm gave no answer, so canon went unsearched");
   });
 
   test("a silent herm leaves the miss and says so", async () => {

@@ -1,0 +1,6 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/missing-herm-opens-filter
+tags: $:/tags/ViewTemplateBodyFilter
+list-before: lar:///ha.ka.ba/lararium/tw5/ui/missing-offer-filter
+type: text/vnd.tiddlywiki
+
+[is[missing]] :filter[[$:/temp/lares/wikis/herm]get[status]match[opening]] :map[[lar:///ha.ka.ba/lararium/tw5/ui/missing-herm-opens]]

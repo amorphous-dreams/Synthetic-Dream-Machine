@@ -20,6 +20,7 @@ import { OVERRIDE_BASE_META } from "@lararium/mesh/override-base";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import type { KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import type { OfferSigner } from "@lararium/mesh/canon-offer";
+import { floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
 import { seatedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { makeOfferMakeReactor, makeOfferListReactor, makeOfferShowReactor, type CanonOfferVerbOptions } from "../src/canon-offer-verbs.js";
 import { tw5 } from "./test-tw5.js";
@@ -63,13 +64,15 @@ async function rig() {
   const working = new AutomergeDocStore(repo.create(emptyLarDoc()), WORKING);
   composite.addLayer({ bagId: CANON, store: canon, writable: true, defaultWritable: false });
   composite.addLayer({ bagId: WORKING, store: working, writable: true, defaultWritable: true });
-  await canon.put({ tiddler: { title: T, text: "canon says" } }, hand);
-  const base = carrierHashOf((await canon.get(T))!.tiddler as Record<string, unknown>);
+  // A live document that still names the bag says older words: every offer reads against git's canon, never against it.
+  await canon.put({ tiddler: { title: T, text: "an older copy says" } }, hand);
+  const floor = floorBagOfTiddlers("lararium", { [T]: { tiddler: { title: T, text: "canon says" } } });
+  const base = carrierHashOf(floor.read(T)!.tiddler as Record<string, unknown>);
   await working.put({ tiddler: { title: T, text: "the engineer says" }, meta: { [OVERRIDE_BASE_META]: base } }, hand);
   await working.put({ tiddler: { title: "lar:///ha.ka.ba/bags/daemon/cap/x", text: "k" } }, hand);
   const boardHandle = repo.create<LarDoc>(emptyLarDoc());
   const opts = (reach: KahuReachSource | undefined, face: OfferSigner | null, shore: string | null = NEXUS): CanonOfferVerbOptions => ({
-    composite, tw5, ...(reach ? { kahuReach: reach } : {}),
+    composite, tw5, floorCanon: (bag) => (bag === CANON ? floor : null), ...(reach ? { kahuReach: reach } : {}),
     nexus: async () => shore,
     board: async () => ({ doc: () => boardHandle.doc(), change: (fn) => { boardHandle.change(fn); } }),
     signer: () => (face ? () => face : null),

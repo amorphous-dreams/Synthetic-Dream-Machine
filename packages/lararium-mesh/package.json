@@ -512,6 +512,10 @@
       "import": "./dist/deterministic-doc.js",
       "types": "./dist/deterministic-doc.d.ts"
     },
+    "./herm-layers": {
+      "import": "./dist/herm-layers.js",
+      "types": "./dist/herm-layers.d.ts"
+    },
     "./device-daemon-docs": {
       "import": "./dist/device-daemon-docs.js",
       "types": "./dist/device-daemon-docs.d.ts"

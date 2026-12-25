@@ -363,7 +363,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(behindDoor, "the door reads the engine the mount stands").toEqual(mounted);
   });
 
-  test("F5 RED: a seat writes a wiki's own canon in the wiki's island, and house canon beside a wiki answers from its floor and takes no write; an oracle reads its shelf in the library's island; no wiki stands a second engine", async () => {
+  test("F5 RED: a seat writes a wiki's own canon in the wiki's island, and house canon beside a wiki refuses toward the herm; an oracle reads its shelf in the library's island; no wiki stands a second engine", async () => {
     const at = await stageFounded({ checkout: true });
     const first = await composeLit(at, "lararium");
     for (const slug of ["workshop", "library"]) expect((await askVerb(at, first.vessel, "init-wiki", { slug }))["status"], `the face mints ${slug}`).toBe("done");
@@ -384,9 +384,9 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
       const title = `lar:///ha.ka.ba/probe/by-${seat ? "seat" : "hand"}`, own = { recipe: "workshop", bag: "workshop", title }, house = { recipe: "workshop", bag: "lararium", title };
       expect(await ask("tiddler-put", { ...own, text: "x", create: true }, seat)).toMatchObject({ decision: "put", bag: wikiBagUri("workshop") });
       expect(await ask("tiddler-get", { recipe: "workshop", title }, seat)).toMatchObject({ tiddler: { fields: { text: "x" } } });
-      expect(await ask("tiddler-put", { ...house, text: "x", create: true }, seat)).toMatch(/canon-rests-in-git/);
-      expect(await ask("tiddler-delete", house, seat)).toMatch(/canon-rests-in-git/);
-      expect(await ask("tiddler-get", house, seat)).toMatchObject({ bag: wikiBagUri("lararium"), floor: true, tiddler: null });
+      // House canon stands in the herm alone, so this wiki holds no such layer: each refusal names the wiki that does.
+      for (const [verb, args] of [["tiddler-put", { ...house, text: "x", create: true }], ["tiddler-delete", house], ["tiddler-get", house]] as const)
+        expect(await ask(verb, args, seat), verb).toMatch(/^wiki-layer-unstacked: .*lar:\/\/herm\//);
     }
     // A cast landing in another wiki reads its shelf where the library runs: this one stands in the library alone, so the baked pack answers nothing for it.
     await ask("tiddler-put", { recipe: "library", title: oracleShelfTitle("probe"), text: "", fields: { method: "die", sides: "6" }, create: true }, false);

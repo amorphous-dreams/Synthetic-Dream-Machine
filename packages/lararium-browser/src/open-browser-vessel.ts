@@ -35,7 +35,7 @@ import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { facelessWikiWaits, FLOOR_WIKI, type FloorWikiRefusal } from "@lararium/mesh/catalog-view";
 import { bindSecretHomeRest, SecretHomeUnavailable, type SecretHome } from "@lararium/mesh/secret-home";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
-import { DAEMON_SLOT_PREFIX, floorSlotTitle, type LitDeviceFaces } from "@lararium/mesh/device-daemon-docs";
+import { DAEMON_SLOT_PREFIX, type LitDeviceFaces } from "@lararium/mesh/device-daemon-docs";
 import { selvesRecordBagOf } from "@lararium/mesh/persona-selves";
 import { fateStorage, memoryStorage } from "@lararium/mesh/fate-storage";
 import { openBrowserSecretHome, standBrowserSecretHome } from "./browser-secret-home.js";
@@ -168,6 +168,7 @@ import { joinedFaceAuth } from "@lararium/mesh/joined-face-auth";
 import type { VesselWikiSlot, DaemonVmCore } from "@lararium/tw5";
 import { foundTheFace, runApplyAdmitPayload, foundThePlace, assemblePersonaGroupRing, archiveIsOf } from "@lararium/keyhive";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { standHermLayers } from "@lararium/mesh/herm-layers";
 import { proposeRestand, vesselFloorCid, raiseFloorAlert, publishFloorMounts, recordFloorMount, floorCodeMoved, floorRemountDecision, type FloorRemount, genesisFloorCidOf, recipeFloorNexusOf, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { promotePanelApi, isQuietSnapshot } from "@lararium/mesh/promote-panel-api";
@@ -3051,10 +3052,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // lose every alert. Browser resolves within its minimal grant exactly like node.
       wikiActivation = residencyWiring.wireToPool({
         daemon:        daemonStood.then(() => daemon),
-        hermWorking:   async () => {
-          const place = await repo.find<LarDoc>((bootstrap?.floor?.daemonUrl ?? social.daemonUrl) as AutomergeUrl);
-          return tiddlerText(ownEntry(place.doc()?.tiddlers, floorSlotTitle(HERM_WIKI_SLUG, "working"))) ?? null;
-        },
+        hermLayers:    async () => standHermLayers(repo, await repo.find<LarDoc>((bootstrap?.floor?.daemonUrl ?? social.daemonUrl) as AutomergeUrl), vesselIdentity.verifyingKey),
         pool:          vmManager,
         onDaemonRestarted: (fn) => { void daemonStood.then(() => { daemonHolder.onRestarted(fn); }); },
         coreHash:      serving.coreHash(assembly.coreHash),
@@ -3284,7 +3282,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       },
       close: (binding) => { vmManager.closePortBinding(binding); daemonPort(() => { daemon.closePortBinding(binding); return { ok: true }; }); },
       wake: async (surface, binding) => surface !== DAEMON_SURFACE_ID && !vmManager.knowsSpec(surface) ? "surface-unknown"
-        : portPolicy(binding, surface) === null ? "port-not-granted" : surface === DAEMON_SURFACE_ID ? null : activationRefusal(await wikiActivation.ensureActive(surface, "open")),
+        : portPolicy(binding, surface) === null ? "port-not-granted" : surface === DAEMON_SURFACE_ID ? null : activationRefusal(await wikiActivation.ensureActive(surface)),
     },
     // The mirror boots natively from these names: the core and plugin CIDs its island booted from.
     mirrorInputs: (surface) => surface === DAEMON_SURFACE_ID ? Promise.resolve(daemon.mountInputs()) : !vmManager.has(surface) ? Promise.resolve(null)

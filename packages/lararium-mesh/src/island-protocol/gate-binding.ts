@@ -40,8 +40,6 @@ export interface DaemonMsg_ResolveBindingRequest {
   recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] };
   /** The wiki's slug — the draft floor doc keys under `wikis/{slug}/drafts/{did}` when no seat stands. */
   wikiSlug: string;
-  /** `false`: a read asks. The island names the layers that stand, and mints, founds and registers nothing. */
-  mint?: false;
 }
 
 /**
@@ -115,7 +113,6 @@ export function mkDaemonResolveBindingRequest(opts: {
   fingerprint: string;
   recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] };
   wikiSlug:    string;
-  mint?:       false;
 }): DaemonMsg_ResolveBindingRequest {
   return {
     type: "daemon:resolve-binding-request",
@@ -123,7 +120,6 @@ export function mkDaemonResolveBindingRequest(opts: {
     fingerprint: opts.fingerprint,
     recipeTrace: opts.recipeTrace,
     wikiSlug:    opts.wikiSlug,
-    ...(opts.mint === false ? { mint: false as const } : {}),
   };
 }
 

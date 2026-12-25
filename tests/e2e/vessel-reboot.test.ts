@@ -5,7 +5,7 @@
  * The admin island once never signalled readiness when it re-mounted existing state, so a REBOOT on a fed store
  * died at `openAdminVm ea timeout` while a fresh store booted every time ("readiness reads local").
  *
- * The vector: a staged vessel boots → LOADs the whole lares corpus → the daemon stops AT ONCE, while the load's
+ * The vector: a staged vessel boots → LOADs the whole lares corpus, each carrier under an address canon lacks → the daemon stops AT ONCE, while the load's
  * after-waves still run (root PRESERVED via `stopDaemonOnly`) → its stop completes its main-replica flush, whatever
  * its budget cut → a second daemon boots the SAME root on the SAME port → it reaches `phase → live` → every carrier
  * of the corpus reads back whole, with no quarantine. A stop that loses or tears a LOADed record reads red here.
@@ -14,8 +14,10 @@
 import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { ownCarrier } from "../harness/own-carriers.js";
 import { stagedTarget, stopChild, targetInstance, unlockStaged, vesselStorageDir, type LarInstance } from "../harness/instance.js";
 import { withLarRoot } from "../harness/with-lar-root.js";
 
@@ -33,12 +35,14 @@ const READERS = 8;
 let lar: LarInstance;
 let second: ChildProcess | null = null;
 let secondLog = "";
+let fedFrom = "";
 
 beforeAll(async () => {
   lar = await targetInstance();
 });
 
 afterAll(async () => {
+  if (fedFrom) rmSync(fedFrom, { recursive: true, force: true });
   if (second) await stopChild(second);
   if (lar.mode === "staged") rmSync(lar.root, { recursive: true, force: true });
   await lar.stop();
@@ -53,15 +57,13 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** Every carrier title the corpus declares. */
-function corpusUris(): string[] {
-  return walk(CORPUS).filter((f) => f.endsWith(".mem")).sort().flatMap((f) => {
-    const m = /^title\s*=\s*"([^"]+)"/m.exec(readFileSync(f, "utf8"));
-    return m ? [m[1]!] : [];
-  });
+/** The corpus under addresses canon lacks, in `dir`: every title it now declares. */
+function ownCorpus(dir: string): string[] {
+  return walk(CORPUS).filter((f) => f.endsWith(".mem")).sort()
+    .flatMap((f) => ownCarrier(f, dir, `ha.ka.ba/reboot/${relative(CORPUS, f).slice(0, -".mem".length)}`)?.title ?? []);
 }
 
-/** Read each carrier through the standing vessel, off the layer the load wrote (the canon beneath holds the same titles, and would answer for a lost one): its body, or `MISSING` and the refusal, keyed by title. */
+/** Read each carrier through the standing vessel, off the layer the load wrote: its body, or `MISSING` and the refusal, keyed by title. */
 async function readBack(uris: readonly string[]): Promise<Map<string, string>> {
   // The census's road: load the built CLI's planner and door client once. Spawning a whole CLI for every
   // carrier makes this reboot vector wait on hundreds of module loads, rather than the fed store's reads.
@@ -94,9 +96,12 @@ async function readBack(uris: readonly string[]): Promise<Map<string, string>> {
 
 describe.skipIf(!stagedTarget)("vessel reboot — a hearth survives restarting on its own fed store", () => {
   test("boot → feed → stop at once → REBOOT reaches live → every LOADed carrier reads back", async () => {
+    fedFrom = mkdtempSync(join(tmpdir(), "reboot-corpus-"));
+    const uris = ownCorpus(fedFrom);
+    expect(uris.length).toBeGreaterThan(300);
 
-    const fed = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${CORPUS}`, `to=${WORKING}`, "yes=true", "json=true"]);
-    expect(fed.json?.["ok"]).toBe(true);
+    const fed = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${fedFrom}`, `to=${WORKING}`, "yes=true", "json=true"]);
+    expect(fed.json?.["ok"], JSON.stringify(fed).slice(0, 2_000)).toBe(true);
 
     // THE STOP IS THE FLUSH. SIGTERM flushes the main replica before any island teardown, the budget bounds only
     // that teardown, and the main replica flushes again before the exit, cut or not. `stopDaemonOnly` returns on
@@ -141,8 +146,6 @@ describe.skipIf(!stagedTarget)("vessel reboot — a hearth survives restarting o
     process.stderr.write("vessel-reboot unlocked\n");
     expect(readdirSync(store).filter((n) => n.startsWith("quarantine"))).toEqual([]);
 
-    const uris = corpusUris();
-    expect(uris.length).toBeGreaterThan(300);
     const after = await readBack(uris);
     expect([...after.entries()].filter(([, v]) => v.startsWith("MISSING")).slice(0, 10)).toEqual([]);
     // Each carrier reads back as itself: its body names its own title.

@@ -99,7 +99,7 @@ test("RED: the daemon's fence answers before any grant gets built; the mounted f
   expect([built, opened]).toEqual([[], []]);
   const claims = { recipe: "notes", title: "x", grant: { wiki: "notes" }, presenter: sibling, asker: "seat", channel: "local" };
   await ask("tiddler-get", mounted, claims);
-  expect(opened, "a layer nothing registered yet: the wiki opens first, and a read mints nothing").toEqual([{ slug: "notes", need: "read" }]);
+  expect(opened, "a layer nothing registered yet: the wiki opens first").toEqual([{ slug: "notes" }]);
   const [{ grant, ...beside }] = crossed;
   expect(beside).toEqual({ verb: "tiddler-get", id: "r1", args: claims, asker: "cli" });
   expect(grant).toMatchObject({ wiki: "notes", presenter: mounted, asker: "cli", ask: { act: { action: "tiddler-get", requestId: "r1" } }, face: { group: expect.any(String), under: expect.stringContaining("life-1") } });

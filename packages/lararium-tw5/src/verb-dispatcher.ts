@@ -685,7 +685,7 @@ const unregistered = ({ wiki, place, face }: WikiGrant): boolean =>
   (["working", "draft", "personal"] as const).some((kind) => { const { admin } = (face ?? place).bags[wikiSlotUri(wiki, kind)] ?? {}; return admin?.ok === false && admin.kind === "bag-not-registered"; });
 
 /** One verb leaving the door for a wiki's own island, and what the door alone reads for it; `mints` marks one that opens its wiki to write. */
-export interface WikiCrossing { readonly verb: string; readonly args: Readonly<Record<string, unknown>>; readonly slug: string; readonly hat?: string; readonly mints?: boolean; readonly asked?: Omit<WikiGrantAsked, "act"> }
+export interface WikiCrossing { readonly verb: string; readonly args: Readonly<Record<string, unknown>>; readonly slug: string; readonly hat?: string; readonly asked?: Omit<WikiGrantAsked, "act"> }
 
 export class VerbDispatcher {
   private live = false;
@@ -735,7 +735,7 @@ export class VerbDispatcher {
    * AN ACT IN A WIKI'S OWN ISLAND: this table's fence answers first, then the grant gets built, and it crosses to main beside the verb.
    * `context` belongs to the ask the door already runs, so its presenter, its hand and its request id ride on.
    */
-  async routeGranted({ verb, args, slug, hat, mints, asked }: WikiCrossing, context: VerbContext): Promise<Record<string, unknown>> {
+  async routeGranted({ verb, args, slug, hat, asked }: WikiCrossing, context: VerbContext): Promise<Record<string, unknown>> {
     const { grantOf, routeFn, registry } = this.opts;
     if (!grantOf || !routeFn) throw new Error(`no grant stands for "${verb}" in wiki "${slug}"`);
     await registry.settled(verb, context);
@@ -744,10 +744,10 @@ export class VerbDispatcher {
     for (let said = args, answered: readonly string[] | undefined;;) {
       const invocation = { ...context.invocation, action: verb, args: said }, read = (): Promise<WikiGrant> => grantOf(slug, { ...context, invocation }, hat);
       let grant = await read();
-      // A layer registers as its wiki opens. So where one stands unregistered the wiki opens first, as this verb needs it (a read mints
-      // nothing), and the grant reads again: a layer still unregistered then stands nowhere.
+      // A layer registers as its wiki opens. So where one stands unregistered the wiki opens first, whole, and
+      // the grant reads again: a layer still unregistered then stands nowhere.
       if (unregistered(grant)) {
-        await this.mountAimedWiki(islandOfGrant(grant), invocation, mints ? "open" : "read").catch((cause: Error) => { throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb}: the wiki "${slug}" does not wake here (${cause.message})`); });
+        await this.mountAimedWiki(islandOfGrant(grant), invocation).catch((cause: Error) => { throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb}: the wiki "${slug}" does not wake here (${cause.message})`); });
         grant = await read();
       }
       const answer = await routeFn(invocation, context.signal, { ...(context.asker ? { asker: context.asker } : {}), grant: { ...grant, ask: { act: { action, requestId }, ...asked, ...(answered ? { answered } : {}) } } })
@@ -809,14 +809,14 @@ export class VerbDispatcher {
    * and that mount ends on the island's answer, its fault or the pool's named liveness bound, so the gate waits on main's
    * answer and no clock gives up on it.
    */
-  private async mountAimedWiki(slug: string, invocation: Verb, need: "open" | "read" = "open"): Promise<void> {
+  private async mountAimedWiki(slug: string, invocation: Verb): Promise<void> {
     const refuse = (cause: string): Error => Object.assign(new Error(`wiki-mount-refused: ${cause}`), { reason: "wiki-mount-refused" });
     if (!this.opts.routeFn) throw refuse(`no-route: ${slug} has no island to ask`);
     const abandon = new AbortController();
     try {
       // The ask rides its own correlation id: a caller's request id never names a mount.
       const asked = this.opts.routeFn({
-        requestId: `wiki-mount:${globalThis.crypto.randomUUID()}`, title: `wiki-mount:${slug}`, action: "wiki-switch", args: { slug, ...(need === "read" ? { need } : {}) }, requestedBy: invocation.requestedBy,
+        requestId: `wiki-mount:${globalThis.crypto.randomUUID()}`, title: `wiki-mount:${slug}`, action: "wiki-switch", args: { slug }, requestedBy: invocation.requestedBy,
         targets: [], batchMode: "best-effort", status: "pending", requestedAt: invocation.requestedAt,
       } as Verb, abandon.signal);
       const answer = await asked;
