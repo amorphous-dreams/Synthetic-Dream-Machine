@@ -25,7 +25,7 @@ describe.skipIf(wikiSkip)(`the wake card${skipNote}`, () => {
   });
 
   test("a page holding orders wakes: its fields land, and the last breath's marks lift", async () => {
-    await forge.seat(DAEMON, { title: PAGE, text: "Read the tide.", breath: "hum", returned: "2026", exit: "0", place: "forge-node", bench: "/old", branch: "bench/kept" });
+    await forge.seat(DAEMON, { title: PAGE, text: "Read the tide.", breath: "hum", returned: "2026", exit: "0", place: "forge-node", bench: "/old", repo: "near-bank", branch: "bench/kept" });
     const woke = await msg(WAKES);
     expect(woke["wrote"]).toContain(PAGE);
     expect(woke["human"]).toBe(`${TO} wakes to read, on the lanai, as claude-opus-5-6: 'Read the tide.'\n  owed: lar://forge/${PAGE.slice(7)}`);
