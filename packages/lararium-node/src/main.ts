@@ -1,3 +1,4 @@
+import { speakFacesFromShelf } from "./face-labels.js";
 import { CompositionShutdownError, shutdownExitCode } from "./composition-shutdown.js";
 /**
  * Lararium Node Vessel — local-first relay + TW5 engine entrypoint.
@@ -234,6 +235,7 @@ let fallKeeper: FallKeeper | null = null;
 let shoreLog: VesselLogSink | null = null;
 
 async function main(): Promise<void> {
+  speakFacesFromShelf();
   // THE LOG FOLDS AT THE SOURCE from the first line on; a run dir that refuses keeps the records for the island alone.
   try {
     let runDir: string | null = null;

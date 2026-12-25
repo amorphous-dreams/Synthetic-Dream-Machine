@@ -4,6 +4,7 @@
  * One decision for every vessel. A seat supplies the ports (its custody holder, its pūlama's lit set, its mount doors, its
  * composition, its shore) and never the logic, so the node and the browser refuse in one order with one set of words.
  */
+import { faceWho } from "./face-who.js";
 
 /** The composition's standing after a recompose: `refused` names why the sovereign composition fell to the floor instead. */
 export interface FaceTurnStanding {
@@ -79,10 +80,10 @@ export function faceTurnLadder<S, M>(ports: FaceTurnPorts<S, M>): (face: number,
   return async (face: number, yes = false): Promise<FaceTurnAnswer<S>> => {
     const tellWorn = (): void => {
       if (!ports.tellWorn) return;
-      ports.tellWorn(face).catch((e: unknown) => ports.onLog(`wear h${face}: the pūlama did not keep the worn face (${(e as { reading?: unknown }).reading ?? (e instanceof Error ? e.name : "refused")}); a restart wears the lowest face served`));
+      ports.tellWorn(face).catch((e: unknown) => ports.onLog(`wear ${faceWho(face)}: the pūlama did not keep the worn face (${(e as { reading?: unknown }).reading ?? (e instanceof Error ? e.name : "refused")}); a restart wears the lowest face served`));
     };
     const refuse = (reason: string, errorMessage: string, extra: { readonly lit?: readonly number[]; readonly shore?: S } = {}): FaceTurnAnswer<S> => {
-      ports.onLog(`wear h${face}: refused (${reason})`);
+      ports.onLog(`wear ${faceWho(face)}: refused (${reason})`);
       return { op: "wear", status: "error", errorMessage, refusal: { reason, ...extra } };
     };
     if (!ports.isUnlocked()) return refuse("custody-locked", "this vessel holds no key: the CLI's `lares wear` dials its pūlama first; this wear frame opens nothing");
@@ -91,27 +92,27 @@ export function faceTurnLadder<S, M>(ports: FaceTurnPorts<S, M>): (face: number,
     if (ports.litSet && (!ports.litSet().includes(face) || at === null || !at.unlocked)) {
       const lit: number[] = [];
       for (const o of [...ports.litSet()].sort((x, y) => x - y)) if ((await ports.faceStanding(o))?.unlocked === true) lit.push(o);
-      return refuse("face-dark", `the pūlama holds h${face} dark${lit.length > 0 ? ` (lit: ${lit.map((o) => `h${o}`).join(", ")})` : ", and no face lit"}: \`lares pulama light ${face}\` lights it from your route`, { lit });
+      return refuse("face-dark", `the pūlama holds ${faceWho(face)} dark${lit.length > 0 ? ` (lit: ${lit.map((o) => faceWho(o)).join(", ")})` : ", and no face lit"}: \`lares pulama light ${face}\` lights it from your route`, { lit });
     }
     if (at === null || !at.unlocked) {
       return refuse("face-not-open", at === null
-        ? `no face h${face} stands on this vessel`
-        : `face h${face} stands shut: \`lares pulama light ${face}\` lights it from your route, then wear it`);
+        ? `no face ${faceWho(face)} stands on this vessel`
+        : `face ${faceWho(face)} stands shut: \`lares pulama light ${face}\` lights it from your route, then wear it`);
     }
     const before = mount.worn();
     // A wear that names the face already worn names it by choice: the mount reads as named, and a lock of that face never slides it on as an opening's mount slides.
     if (before === face) { mount.setByOpening(false); tellWorn(); return { op: "wear", face, held: true, already: true, standing: ports.standing() }; }
     // THE WEAR COMPOSES AGAIN, and the composition it leaves takes a refused face's saves held in memory alone with it: it
     // refuses first, by name, and no word turns it; `yes` speaks for the shore's flush and nothing else.
-    const overSaves = ports.heldSaves(`wearing h${face} composes the vessel again, which`);
+    const overSaves = ports.heldSaves(`wearing ${faceWho(face)} composes the vessel again, which`);
     if (overSaves !== null) return refuse("saves-held", overSaves);
     // THE ROLLBACK RESTORES THE MOUNT EXACTLY: a named face, the default rule, or NO MOUNT (never the default rule in NO MOUNT's place).
     const flushed = (await ports.shoreFlush?.()) ?? undefined;
     if (flushed !== undefined) {
-      for (const line of flushed.lines) ports.onLog(`wear h${face}: ${line}`);
+      for (const line of flushed.lines) ports.onLog(`wear ${faceWho(face)}: ${line}`);
       if (!flushed.whole && !yes) {
         const stuck = flushed.stuck(before ?? null);
-        const where = stuck.length > 0 ? `on ${stuck.map((f) => `h${f}`).join(", ")}` : "on an island that did not answer";
+        const where = stuck.length > 0 ? `on ${stuck.map((f) => faceWho(f)).join(", ")}` : "on an island that did not answer";
         return refuse("shore-unwritten", `the shore's flush left records unwritten ${where} (${flushed.strands.join(" · ")}); they rest in the store, and their mirrors stay behind until a flush writes them (\`lares shore flush\`): wear again with yes=true to turn anyway`, { shore: flushed.reading });
       }
     }
@@ -119,7 +120,7 @@ export function faceTurnLadder<S, M>(ports: FaceTurnPorts<S, M>): (face: number,
     const byOpeningBefore = mount.byOpening();
     mount.set(face);
     mount.setByOpening(false);
-    ports.onLog(`wear: h${face} worn${before !== undefined ? ` (h${before} before)` : ""}; composing again`);
+    ports.onLog(`wear: ${faceWho(face)} worn${before !== undefined ? ` (${faceWho(before)} before)` : ""}; composing again`);
     let stood: FaceTurnStanding;
     // A RECOMPOSE THAT THROWS puts the mount back on the face it left before the fault names itself to the caller.
     try { stood = await ports.recompose(); }
@@ -134,10 +135,10 @@ export function faceTurnLadder<S, M>(ports: FaceTurnPorts<S, M>): (face: number,
       // and the answer says so.
       mount.clear();
       const floor = await ports.recompose();
-      ports.onLog(`the composition wearing h${face} did not stand, nor ${before !== undefined ? `h${before} again` : "the mount before it"}; the vessel stands at the floor, every key held`);
+      ports.onLog(`the composition wearing ${faceWho(face)} did not stand, nor ${before !== undefined ? `${faceWho(before)} again` : "the mount before it"}; the vessel stands at the floor, every key held`);
       return { op: "wear", face, held: true, ...floor, switchRefused: stood.refused, ...read };
     }
-    ports.onLog(`the composition wearing h${face} did not stand; ${before !== undefined ? `h${before} worn again` : "no face named"}, the node key held`);
+    ports.onLog(`the composition wearing ${faceWho(face)} did not stand; ${before !== undefined ? `${faceWho(before)} worn again` : "no face named"}, the node key held`);
     return { op: "wear", face, held: true, ...back, switchRefused: stood.refused, ...(before !== undefined ? { wornAgain: before } : {}), ...read };
   };
 }

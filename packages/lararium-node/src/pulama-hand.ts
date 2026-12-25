@@ -136,6 +136,7 @@
  * only sealed to one successor's key.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
+import { faceWho } from "@lararium/mesh/face-who";
 import { serialLane } from "@lararium/mesh/nalu";
 import { LEI_RETURNS_ASK_ABOVE } from "@lararium/mesh/hand-store-door";
 import { isHandStoreLeiRite } from "@lararium/mesh/hand-store-lei-rite";
@@ -352,7 +353,7 @@ export function pulamaHandDoor(a: {
     const wornNow = a.worn?.();
     return readFaceIndexSync(holder.homes.identity).faces.flatMap((f, ordinal) => {
       if (!("custodyId" in f)) return [];
-      return [`h${ordinal} ${["sealed", ...(open.has(f.custodyId) ? ["lit"] : []), ...(wornNow === ordinal ? ["worn"] : [])].join(" · ")}`];
+      return [`${faceWho(ordinal)} ${["sealed", ...(open.has(f.custodyId) ? ["lit"] : []), ...(wornNow === ordinal ? ["worn"] : [])].join(" · ")}`];
     });
   };
   /**
@@ -370,7 +371,7 @@ export function pulamaHandDoor(a: {
     const kind = pulamaSignKind(kindName);
     if (kind === null) return { op, reading: "sign-kind-unknown", face, detail: `the hand signs ${Object.keys(PULAMA_SIGN_KINDS).join(", ")} alone, never ${JSON.stringify(kindName)}` };
     const key = await port.key(face);
-    if (typeof key !== "string" || key === "") return { op, reading: "face-root-unread", face, detail: `face h${face} names no root key on its roster record, so nothing signs for it` };
+    if (typeof key !== "string" || key === "") return { op, reading: "face-root-unread", face, detail: `face ${faceWho(face)} names no root key on its roster record, so nothing signs for it` };
     const ctx: PulamaSignContext = { key: key.toLowerCase(), group: await port.group(face).catch(() => null) };
     // THE CLOSED RECORD READS BEFORE THE ROUTE: the root signs a registered kind's preimage, never bytes a frame names.
     const read = await kind.termsOf(raw, ctx);
@@ -381,7 +382,7 @@ export function pulamaHandDoor(a: {
     let signed: { readonly record: unknown; readonly cid: string };
     try {
       const signer = await port.signer(face, credentials);
-      if (signer.key.toLowerCase() !== ctx.key) return { op, reading: "sign-key-mismatch", face, detail: `h${face}'s root signer names another key than its roster record` };
+      if (signer.key.toLowerCase() !== ctx.key) return { op, reading: "sign-key-mismatch", face, detail: `${faceWho(face)}'s root signer names another key than its roster record` };
       signed = await kind.sign(read.terms, signer);
     } catch (err) {
       const e = err as { reading?: unknown; code?: unknown; message?: unknown };
@@ -391,7 +392,7 @@ export function pulamaHandDoor(a: {
     }
     const fault = await kind.verify(signed.record, ctx);
     if (fault !== null) return { op, reading: "sign-unverified", face, detail: fault };
-    log(`signed by hand: ${kind.describe(read.terms)} for h${face}; the vessel lands it`);
+    log(`signed by hand: ${kind.describe(read.terms)} for ${faceWho(face)}; the vessel lands it`);
     return { op, reading: "signed", face, kind: kindName, record: signed.record, cid: signed.cid };
   };
   const act = async (frame: unknown): Promise<PulamaHandAnswer> => {
@@ -414,7 +415,7 @@ export function pulamaHandDoor(a: {
         if (opened.reading === "opens") litBy = "hand";
         lived = true;
         server.refresh();
-        log(`lit: ${faces.filter((r) => r === "opens" || r === "already-unlocked").length} face(s) open${named.length > 0 ? ` (named: ${named.map((n) => `h${n}`).join(", ")})` : ""}`);
+        log(`lit: ${faces.filter((r) => r === "opens" || r === "already-unlocked").length} face(s) open${named.length > 0 ? ` (named: ${named.map((n) => faceWho(n)).join(", ")})` : ""}`);
         // THE STRUCK FIRE IS ONE PROOF: `admit: true` admits the reported IMAGE under the route that just lit, so a moved closure
         // asks the passphrase once. An image already admitted stays as it stands. Admission trusts the image and reaches no face:
         // the faces a vessel wears are the faces lit here.
@@ -486,7 +487,7 @@ export function pulamaHandDoor(a: {
         for (const custodyId of holder.unlockedFaces()) { if ((await holder.faceStanding({ custodyId }))?.ordinal === face) { open = true; break; } }
         if (!open) return { op: "lei", act, reading: "face-locked", face, ...status() };
         const group = await a.lei.group(face);
-        if (group === null) return { op: "lei", act, reading: "face-group-unread", face, detail: `face h${face} names no PersonaGroup in its anchors, so no lei signs for it` };
+        if (group === null) return { op: "lei", act, reading: "face-group-unread", face, detail: `face ${faceWho(face)} names no PersonaGroup in its anchors, so no lei signs for it` };
         const terms = leiPartsOf(act, group, f);
         if ("reading" in terms) return { op: "lei", act, ...terms };
         // THE SHAPE READS BEFORE THE ROUTE: a body no hand-store control forms signs nothing, so a probe that signs nothing judges it.
@@ -508,7 +509,7 @@ export function pulamaHandDoor(a: {
         }
         // AN UNSTRING RESTS HERE TOO: the pūlama's own reuse of a begun half reads its records, never an offer that may omit it.
         if (terms.parts.act === "lei-unstrung") await a.records.writeNew(handStoreLeiUnstrungTitle(terms.parts.lei), JSON.stringify(record));
-        log(`signed by hand: a ${terms.parts.act === "lei-unstrung" ? "lei's unstring" : "lei"} for h${face}; the vessel lands it`);
+        log(`signed by hand: a ${terms.parts.act === "lei-unstrung" ? "lei's unstring" : "lei"} for ${faceWho(face)}; the vessel lands it`);
         return { op: "lei", act, reading: "signed", face, record, cid: handStoreActCid(record), ...(act === "restring" ? { restrung: terms.after } : {}) };
       }
       case "publish": {
@@ -562,11 +563,11 @@ export function pulamaHandDoor(a: {
           } finally { opened.treeKey.fill(0); }
         }
         const at = await holder.faceStanding({ ordinal: which as number });
-        if (at === null) return { op: "rekey", reading: "face-not-standing", slot: which, detail: `no face h${String(which)} stands in this house; nothing moved` };
+        if (at === null) return { op: "rekey", reading: "face-not-standing", slot: which, detail: `no face ${faceWho(which)} stands in this house; nothing moved` };
         if (holder.openFaceForAct) {
           // THE FACE'S OWN ROUTE PROVES through its own attempt budget, as a recard's does; the copy zeroes at once.
           const proof = await holder.openFaceForAct({ ordinal: which as number }, credentials, { whileOpen: true });
-          if (proof.reading !== "opens") { log(`rekey h${String(which)}: ${proof.reading}`); return { op: "rekey", slot: which, reading: proof.reading, ...("attemptsLeft" in proof ? { attemptsLeft: proof.attemptsLeft } : {}) }; }
+          if (proof.reading !== "opens") { log(`rekey ${faceWho(which)}: ${proof.reading}`); return { op: "rekey", slot: which, reading: proof.reading, ...("attemptsLeft" in proof ? { attemptsLeft: proof.attemptsLeft } : {}) }; }
           proof.fck.fill(0);
         }
         const opened = await openFaceTree({ io, homes, custodyId: at.custodyId, credentials });
@@ -576,8 +577,8 @@ export function pulamaHandDoor(a: {
           const bound = await bindFaceSlot({ io, homes, custodyId: at.custodyId, fck: opened.fck, spec });
           const gone = slotsTheRouteLeaves(bound.tree, [opened.slot]);
           for (const slotId of gone) await unbindFaceSlot({ io, homes, custodyId: at.custodyId, fck: opened.fck, slotId });
-          log(`rekey: face h${String(which)}'s tree took a new route (slot ${bound.slotId}); ${gone.length} slot(s) of the old route left; its ward tree reads ${ward.reading}`);
-          return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, companion: ward, lines: rekeyLines(`face h${String(which)}'s tree`, ward), rotationOffer: REKEY_ROTATION_OFFER };
+          log(`rekey: face ${faceWho(which)}'s tree took a new route (slot ${bound.slotId}); ${gone.length} slot(s) of the old route left; its ward tree reads ${ward.reading}`);
+          return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, companion: ward, lines: rekeyLines(`face ${faceWho(which)}'s tree`, ward), rotationOffer: REKEY_ROTATION_OFFER };
         } finally { opened.fck.fill(0); }
       }
       case "recard": {
@@ -589,23 +590,23 @@ export function pulamaHandDoor(a: {
         // UNLIT REFUSES BEFORE THE ROUTE READS, and a face shut here holds no key the vessel lights.
         if (!holder.isUnlocked()) return { op: "recard", reading: "pulama-locked", face, detail: `the pūlama stands unlit: light it (lares rite hoala, on a terminal), then tools/lares-container.sh pulama recard ${face}; nothing moved`, ...status() };
         const at = await holder.faceStanding({ ordinal: face });
-        if (at === null) return { op: "recard", reading: "face-not-standing", face, detail: `no face h${face} stands in this house (\`lares vessel roster\` names each face); nothing moved` };
-        if (!at.unlocked) return { op: "recard", reading: "face-shut", face, detail: `face h${face} stands shut at the pūlama: light it (lares rite hoala, on a terminal), let the vessel's light refuse it by name, then tools/lares-container.sh pulama recard ${face}; nothing moved`, ...status() };
+        if (at === null) return { op: "recard", reading: "face-not-standing", face, detail: `no face ${faceWho(face)} stands in this house (\`lares vessel roster\` names each face); nothing moved` };
+        if (!at.unlocked) return { op: "recard", reading: "face-shut", face, detail: `face ${faceWho(face)} stands shut at the pūlama: light it (lares rite hoala, on a terminal), let the vessel's light refuse it by name, then tools/lares-container.sh pulama recard ${face}; nothing moved`, ...status() };
         // THE FACE'S OWN ROUTE PROVES A PERSON STANDS HERE: its key opens for the proof alone, and the copy zeroes at once.
         const proof = await holder.openFaceForAct({ ordinal: face }, credentials, { whileOpen: true });
         if (proof.reading !== "opens") {
-          log(`recard h${face}: ${proof.reading}`);
+          log(`recard ${faceWho(face)}: ${proof.reading}`);
           const left = "attemptsLeft" in proof ? proof.attemptsLeft : undefined;
           return { op: "recard", reading: proof.reading, face, ...(left !== undefined ? { attemptsLeft: left } : {}),
             detail: proof.reading === "no-slot-opens"
-              ? `no slot of face h${face} opens under what the hand presented: a recard asks the FACE's own route, never the vessel's; nothing moved (${String(left)} attempt(s) left this boot for this face)`
-              : `face h${face} did not open for the recard (${proof.reading}); nothing moved. Read it with tools/lares-container.sh pulama status` };
+              ? `no slot of face ${faceWho(face)} opens under what the hand presented: a recard asks the FACE's own route, never the vessel's; nothing moved (${String(left)} attempt(s) left this boot for this face)`
+              : `face ${faceWho(face)} did not open for the recard (${proof.reading}); nothing moved. Read it with tools/lares-container.sh pulama status` };
         }
         proof.fck.fill(0);
         if (server.grantRecard(face) === null) return { op: "recard", reading: "face-not-standing", face, detail: `no face h${face} stands in this house's face index; nothing moved` };
-        log(`recard granted by hand: h${face}`);
+        log(`recard granted by hand: ${faceWho(face)}`);
         return { op: "recard", reading: "granted", face, lines: [
-          `face h${face}: its own route proved at the pūlama, and one recard grant stands for the vessel that holds it lit.`,
+          `face ${faceWho(face)}: its own route proved at the pūlama, and one recard grant stands for the vessel that holds it lit.`,
           `Next, at the vessel: lares vault recard face=${face} (it arms the face's next light and spends the grant; a face that needs no recard leaves the grant unspent).`,
           "A lock of the pūlama forgets the grant.",
         ] };
@@ -618,26 +619,26 @@ export function pulamaHandDoor(a: {
         if (typeof face !== "number" || !Number.isSafeInteger(face) || face < 0 || credentials === null) return { op: "backup", reading: "malformed", detail: "a backup names the face by its whole ordinal and carries the face's own route" };
         if (!holder.isUnlocked()) return { op: "backup", reading: "pulama-locked", face, detail: `the pūlama stands unlit: light it (lares rite hoala, on a terminal), then tools/lares-container.sh pulama backup ${face}; nothing moved`, ...status() };
         const at = await holder.faceStanding({ ordinal: face });
-        if (at === null) return { op: "backup", reading: "face-not-standing", face, detail: `no face h${face} stands in this house (\`lares vessel roster\` names each face); nothing moved` };
-        if (!at.unlocked) return { op: "backup", reading: "face-shut", face, detail: `face h${face} stands shut at the pūlama: light it first, then tools/lares-container.sh pulama backup ${face}; nothing moved`, ...status() };
+        if (at === null) return { op: "backup", reading: "face-not-standing", face, detail: `no face ${faceWho(face)} stands in this house (\`lares vessel roster\` names each face); nothing moved` };
+        if (!at.unlocked) return { op: "backup", reading: "face-shut", face, detail: `face ${faceWho(face)} stands shut at the pūlama: light it first, then tools/lares-container.sh pulama backup ${face}; nothing moved`, ...status() };
         // THE FACE'S OWN ROUTE PROVES through its own attempt budget, as a recard's does; the copy zeroes at once.
         const proof = await holder.openFaceForAct({ ordinal: face }, credentials, { whileOpen: true });
         if (proof.reading !== "opens") {
-          log(`backup h${face}: ${proof.reading}`);
+          log(`backup ${faceWho(face)}: ${proof.reading}`);
           const left = "attemptsLeft" in proof ? proof.attemptsLeft : undefined;
           return { op: "backup", reading: proof.reading, face, ...(left !== undefined ? { attemptsLeft: left } : {}),
             detail: proof.reading === "no-slot-opens"
-              ? `no slot of face h${face} opens under what the hand presented: a backup asks the FACE's own route; nothing moved (${String(left)} attempt(s) left this boot for this face)`
-              : `face h${face} did not open for the backup (${proof.reading}); nothing moved` };
+              ? `no slot of face ${faceWho(face)} opens under what the hand presented: a backup asks the FACE's own route; nothing moved (${String(left)} attempt(s) left this boot for this face)`
+              : `face ${faceWho(face)} did not open for the backup (${proof.reading}); nothing moved` };
         }
         proof.fck.fill(0);
         let grant: PulamaBackupGrant;
         try { grant = await a.backup.grant(face, credentials); }
-        catch (err) { return { op: "backup", reading: "root-unopened", face, detail: `face h${face}'s root did not open under its route (${err instanceof Error ? err.message : String(err)}); nothing moved` }; }
+        catch (err) { return { op: "backup", reading: "root-unopened", face, detail: `face ${faceWho(face)}'s root did not open under its route (${err instanceof Error ? err.message : String(err)}); nothing moved` }; }
         if (server.grantBackup(face, grant) === null) { grant.bundleKey.fill(0); grant.seed.fill(0); return { op: "backup", reading: "face-not-standing", face, detail: `no face h${face} stands in this house's face index; nothing moved` }; }
-        log(`backup granted by hand: h${face}`);
+        log(`backup granted by hand: ${faceWho(face)}`);
         return { op: "backup", reading: "granted", face, lines: [
-          `face h${face}: its own route proved at the pūlama, its root opened here, and one backup grant stands for the vessel that holds it lit.`,
+          `face ${faceWho(face)}: its own route proved at the pūlama, its root opened here, and one backup grant stands for the vessel that holds it lit.`,
           `Next, at the vessel: lares vault backup face=${face} out=<file> (it cuts the body; the pūlama writes the root in and seals the bundle under this same route).`,
           "A lock of the pūlama forgets the grant.",
         ] };
@@ -652,7 +653,7 @@ export function pulamaHandDoor(a: {
           return { op: "close", reading: "malformed", detail: "a close names the face by its whole ordinal, and `force` true or false" };
         }
         const closed = await server.closeFace(face, { force: f["force"] === true });
-        log(`close: face h${face} ${closed.reading}`);
+        log(`close: face ${faceWho(face)} ${closed.reading}`);
         return { op: "close", ...closed, ...status() };
       }
       case "status": {
@@ -681,7 +682,7 @@ export function pulamaHandDoor(a: {
         try {
           const strung = await hoalaString(a.records, await pulamaSignerOf(holder), a.hoala, { returns, closure, image: a.image.raised(), keys, worn: a.worn?.() ?? null });
           if ("refusal" in strung) { log(`hoala-string: ${strung.refusal}`); return { op: "hoala-string", reading: strung.refusal, detail: strung.detail }; }
-          log(`hoʻāla lei strung by hand: ${strung.returns} return(s) for ${strung.faces.map((n) => `h${n}`).join(", ")}; the slot rests in this keeper's state and its key on this device`);
+          log(`hoʻāla lei strung by hand: ${strung.returns} return(s) for ${strung.faces.map((n) => faceWho(n)).join(", ")}; the slot rests in this keeper's state and its key on this device`);
           return { op: "hoala-string", reading: "strung", lei: strung.lei, returns: strung.returns, faces: strung.faces, ...(strung.supersedes !== null ? { supersedes: strung.supersedes } : {}) };
         } finally { keys.treeKey.fill(0); for (const face of keys.faces) face.fck.fill(0); }
       }
@@ -800,7 +801,7 @@ export function pulamaHandDoor(a: {
         const out = await keeperVest(a.records, await pulamaSignerOf(holder), { to, closure: theirs, rite, keys: () => holder.handOver!(), spent: UNLOCK_ATTEMPTS_PER_BOOT - holder.attemptsLeft(), worn: a.worn?.() ?? null, leiFloor });
         if ("refusal" in out) { log(`keeper-vest: ${out.refusal}`); return { op: "keeper-vest", reading: out.refusal, detail: out.detail }; }
         passing = true;
-        log(`keeper-vest: the fire vests to one successor key (${out.faces.map((n) => `h${n}`).join(", ") || "no face"}); this keeper passes it`);
+        log(`keeper-vest: the fire vests to one successor key (${out.faces.map((n) => faceWho(n)).join(", ") || "no face"}); this keeper passes it`);
         return { op: "keeper-vest", reading: "vested", tessera: out.tessera, faces: out.faces, rite: out.rite, slot: out.slot };
       }
       case "keeper-receive": {

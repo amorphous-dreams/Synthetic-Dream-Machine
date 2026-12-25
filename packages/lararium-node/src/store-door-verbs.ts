@@ -65,6 +65,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-invite
  */
 
+import { faceWho } from "@lararium/mesh/face-who";
 import { leiBoardVerb, type LeiGiver, type LeiShowLine } from "@lararium/mesh/pulama-board";
 import { routingString } from "./routing-arg.js";
 import { takeWardTicket, type WardCredential } from "./ward-credential.js";
@@ -349,7 +350,7 @@ export function storeVerbFace(args: Readonly<Record<string, unknown>>): number |
   const named = (["face", "handleIndex"] as const).map((key) => args[key])
     .filter((v): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0);
   if (named.some((v) => v !== named[0])) {
-    throw new FaceNotNamed(`face-record-other-face: the entry names face h${named[0]} and h${named[1]}; name one face`);
+    throw new FaceNotNamed(`face-record-other-face: the entry names face ${faceWho(named[0]!)} and ${faceWho(named[1]!)}; name one face`);
   }
   return named[0];
 }
@@ -955,7 +956,7 @@ export function storeDoorReactors(deps: StoreDoorDeps): Record<StoreDoorVerb, Ve
       const worn = context.worn;
       if (worn?.presenter === undefined) throw new FaceVerbRefused(`face-record-rides-a-session: "${verb}" acts as a face, and rides a session of that face`);
       const named = faceVerbArgs(args, worn.ordinal);
-      if (named === null) throw new FaceVerbRefused(`face-record-other-face: this session wears face h${worn.ordinal}; "${verb}" names another`);
+      if (named === null) throw new FaceVerbRefused(`face-record-other-face: this session wears face ${faceWho(worn.ordinal)}; "${verb}" names another`);
       const { verb: _echo, ...output } = await entry(named);
       return output;
     });

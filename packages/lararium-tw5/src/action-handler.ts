@@ -33,6 +33,7 @@
  * Meme:    lar:///ha.ka.ba/lararium/api/residency-model
  */
 
+import { faceWho } from "@lararium/mesh/face-who";
 import { refuseTw5DocsReserved, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { wearOf } from "@lararium/mesh/repo-wear";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
@@ -820,24 +821,24 @@ async function faceWaveTarget(action: IngestAction, resolve: FaceTargetResolver 
   // wears that session's face, so an AI seat (or any session) naming a face other than the one it wears refuses by name. The
   // operator's own gestures (the CLI import, a ward credential) ride no session and may name any open face.
   if (face !== undefined && hand !== undefined && hand.ordinal !== face) {
-    throw new VerbRefusal("face-hand-refused", `face-hand-refused: this call wears face h${hand.ordinal}, and only the operator's own hand names another face (h${face}); no seat lands one face's memory in another`);
+    throw new VerbRefusal("face-hand-refused", `face-hand-refused: this call wears face ${faceWho(hand.ordinal!)}, and only the operator's own hand names another face (${faceWho(face)}); no seat lands one face's memory in another`);
   }
   if (face === undefined) {
     if (!resolve || !isFaceOwnedLayer(action.toBag)) return null;
     const worn = await resolve(null, action.toBag);
     if (worn !== null && worn.owner !== null && worn.owner !== worn.worn) {
-      throw new VerbRefusal("ingest-face-foreign", `ingest-face-foreign: ${action.toBag} resolves to a document face h${worn.owner} owns, and this wave names no face; name it (\`face: ${worn.owner}\`) with that face open, or wear it`);
+      throw new VerbRefusal("ingest-face-foreign", `ingest-face-foreign: ${action.toBag} resolves to a document face ${faceWho(worn.owner)} owns, and this wave names no face; name it (\`face: ${worn.owner}\`) with that face open, or wear it`);
     }
     return null;
   }
   if (!isFaceOwnedLayer(action.toBag)) {
-    throw new VerbRefusal("face-layer-unowned", `face-layer-unowned: ${action.toBag} belongs to no face, so a wave naming face h${face} lands nothing there`);
+    throw new VerbRefusal("face-layer-unowned", `face-layer-unowned: ${action.toBag} belongs to no face, so a wave naming face ${faceWho(face)} lands nothing there`);
   }
-  if (!resolve) throw new VerbRefusal("face-unresolved", `face-unresolved: this island resolves no face's own layer, so the wave naming face h${face} lands nothing (it never lands on the worn face)`);
+  if (!resolve) throw new VerbRefusal("face-unresolved", `face-unresolved: this island resolves no face's own layer, so the wave naming face ${faceWho(face)} lands nothing (it never lands on the worn face)`);
   const target = await resolve(face, action.toBag);
-  if (target === null) throw new VerbRefusal("face-unresolved", `face-unresolved: face h${face} stands shut or holds no document for ${action.toBag}: \`lares pulama light ${face}\`, then seed again`);
+  if (target === null) throw new VerbRefusal("face-unresolved", `face-unresolved: face ${faceWho(face)} stands shut or holds no document for ${action.toBag}: \`lares pulama light ${face}\`, then seed again`);
   if (target.owner !== face) {
-    throw new VerbRefusal("ingest-face-foreign", `ingest-face-foreign: the document for ${action.toBag} files under ${target.owner === null ? "no open face" : `face h${target.owner}`}, never h${face}; no wave lands one face's memory in another`);
+    throw new VerbRefusal("ingest-face-foreign", `ingest-face-foreign: the document for ${action.toBag} files under ${target.owner === null ? "no open face" : `face ${faceWho(target.owner)}`}, never ${faceWho(face)}; no wave lands one face's memory in another`);
   }
   return target.store;
 }

@@ -51,6 +51,7 @@
  * that names a state which moved since takes nothing and says so: no answer ever lands on a state its giver never saw.
  */
 
+import { faceWho } from "@lararium/mesh/face-who";
 import type { ShutdownEntry } from "./composition-shutdown.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { Hand } from "@lararium/mesh/session-contract";
@@ -429,7 +430,7 @@ export function shoreFlushLines(reading: ShoreFlushReading): string[] {
   if (reading.islands.length === 0) return ["shore flush: no island mounts a disk shore"];
   return reading.islands.map((i) => i.answered
     ? `shore flush: the ${i.island} island wrote ${i.writtenCount} owed carrier(s) (${i.fileWrites} file write(s))`
-      + (i.unwrittenCount > 0 ? `; ${i.unwrittenCount} unwritten: ${i.unwritten.map((u) => `${u.uri}${typeof (u as { face?: unknown }).face === "number" ? ` on h${(u as { face?: number }).face}` : ""} (${u.state}: ${u.why})`).join("; ")}` : "")
+      + (i.unwrittenCount > 0 ? `; ${i.unwrittenCount} unwritten: ${i.unwritten.map((u) => `${u.uri}${typeof (u as { face?: unknown }).face === "number" ? ` on ${faceWho(Number((u as { face?: unknown }).face))}` : ""} (${u.state}: ${u.why})`).join("; ")}` : "")
       + ((i.pendingPinCount ?? 0) > 0 ? `; ${i.pendingPinCount} base pin(s) wait on their seal${(i.pendingPinUnreadCount ?? 0) > 0 ? `, ${i.pendingPinUnreadCount} on a rest that answered nothing readable` : ""}${(i.waitingBaseCount ?? 0) > 0 ? `, and ${i.waitingBaseCount} wave base(s) wait with them` : ""}` : "")
     : `shore flush: the ${i.island} island did not answer: ${i.refusal !== undefined ? `${i.refusal}: ` : ""}${i.why}`);
 }
@@ -492,7 +493,7 @@ export async function answerWornShore(
     return { ok: false, op, refusal: "face-malformed", why: "`face` names a handle index (a whole number from 0): `lares shore list target=2`" };
   }
   if (face !== undefined && (face !== seat.worn || seat.own === null)) {
-    return { ok: false, op, face, refusal: "face-unprojected", why: `face h${face} stands no projection on this vessel: it stands shut or unlit, or carries no folder. \`lares vessel census\` reads which faces stand lit; \`lares pulama light ${face}\` lights it` };
+    return { ok: false, op, face, refusal: "face-unprojected", why: `face ${faceWho(face)} stands no projection on this vessel: it stands shut or unlit, or carries no folder. \`lares vessel census\` reads which faces stand lit; \`lares pulama light ${face}\` lights it` };
   }
   if (seat.own === null) return { ok: false, refusal: "no-disk-shore", why: "the daemon island mounts no disk projection" };
   const answer = await answerShore(seat.own, rest, asker);

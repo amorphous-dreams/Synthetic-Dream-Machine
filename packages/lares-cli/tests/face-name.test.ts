@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { labelledFaceName } from "../src/face-name.js";
+import { labelledFaceName } from "@lararium/node/door";
 
 let root = "";
 beforeEach(() => { root = mkdtempSync(join(tmpdir(), "face-name-")); });

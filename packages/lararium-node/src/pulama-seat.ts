@@ -1,3 +1,4 @@
+import { faceWho } from "@lararium/mesh/face-who";
 import { watch, lstatSync } from "node:fs";
 import { basename, dirname } from "node:path";
 /**
@@ -141,11 +142,11 @@ export function pulamaStandBy(a: {
     const who = kept !== undefined ? "the pūlama" : "the house";
     const litSet = a.holder.litSet(), waiting = a.holder.waiting();
     if (!litSet.includes(remembered) || waiting.includes(remembered)) {
-      a.onLog(`${who} remembers h${remembered} worn, but ${litSet.includes(remembered) ? "the pūlama holds it dark" : `the pūlama serves this vessel no such face (it serves ${litSet.map((o) => `h${o}`).join(", ")})`}; the daemon mount falls to the lowest face served`);
+      a.onLog(`${who} remembers ${faceWho(remembered)} worn, but ${litSet.includes(remembered) ? "the pūlama holds it dark" : `the pūlama serves this vessel no such face (it serves ${litSet.map((o) => faceWho(o)).join(", ")})`}; the daemon mount falls to the lowest face served`);
       return false;
     }
     setMountedFace(remembered);
-    a.onLog(kept !== undefined ? `the pūlama remembers h${remembered} worn; wearing it again` : `the house remembers h${remembered} worn and the pūlama none; wearing it from the first composition`);
+    a.onLog(kept !== undefined ? `the pūlama remembers ${faceWho(remembered)} worn; wearing it again` : `the house remembers ${faceWho(remembered)} worn and the pūlama none; wearing it from the first composition`);
     return true;
   };
   // ONE DIAL AT A TIME: a second caller waits on the dial in flight, so nobody reads a session the composition has yet to stand on.
@@ -202,7 +203,7 @@ export function pulamaStandBy(a: {
   // THE LIT SET, NEVER A WORN FACE: the composition names its own daemon mount among the faces served, and sessions wear inside them.
   const waiting = a.holder.waiting();
   const lit = a.holder.litSet().filter((o) => !waiting.includes(o));
-  a.onLog(`standing by the pūlama; lit ${lit.length > 0 ? lit.map((o) => `h${o}`).join(", ") : "none"}${waiting.length > 0 ? ` (${waiting.map((o) => `h${o}`).join(", ")} dark)` : ""} (${stood.standing})${landed}`);
+  a.onLog(`standing by the pūlama; lit ${lit.length > 0 ? lit.map((o) => faceWho(o)).join(", ") : "none"}${waiting.length > 0 ? ` (${waiting.map((o) => faceWho(o)).join(", ")} dark)` : ""} (${stood.standing})${landed}`);
   return { session: true, waits: null };
   };
   return {
