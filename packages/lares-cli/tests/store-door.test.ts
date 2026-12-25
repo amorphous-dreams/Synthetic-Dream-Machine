@@ -71,7 +71,7 @@ describe("pokeSealHomeRefold — poke only when a vessel stands (H2)", () => {
 
   it("reaches the standing vessel's `seal-home-refold` entry when one answers", async () => {
     vi.mocked(udsAlive).mockResolvedValue(true);
-    vi.mocked(whoHolds).mockResolvedValue({ holder: "vessel", message: "" });
+    vi.mocked(whoHolds).mockResolvedValue({ phase: "serving", holder: "vessel", message: "" });
     vi.mocked(invokeLocal).mockClear();
     vi.mocked(invokeLocal).mockResolvedValue({ status: "done", requestId: "r2", results: {} });
     await pokeSealHomeRefold();
