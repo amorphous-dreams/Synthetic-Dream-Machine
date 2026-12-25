@@ -29,7 +29,7 @@ import {
 } from "./lar-uris.js";
 import { assertStorableTitle } from "./title-law.js";
 import { OVERRIDE_BASE_META, isWorkingLayerBag, overrideBaseOf } from "./override-base.js";
-import { carrierHashOf } from "./carrier-form.js";
+import { forkMarks } from "./canon-under-edit.js";
 import { buildEffectRecordTiddler, effectLedgerPrefix, effectRecordUri, isEffectRecordUri, isRetirementMarker, parseEffectRecord, refuseEffectLedgerWrite, RETIRED_EVENT_ID, storeIsRetired } from "./effect-record.js";
 
 /** Two flat field bags hold the same keys and the same values (each value read as its string). */
@@ -358,7 +358,7 @@ export class CompositeStore implements LarTiddlerStore {
 
   /**
    * THE FORK REMEMBERS ITS BASE (`override-base.ts`). A write into a wiki's WORKING layer of a title a lower layer holds
-   * live forks an override; the record lands naming the hash of the lower record's text (`meta.overrideBase`). A later
+   * live forks an override; the record lands carrying the lower record's words and their identity (`forkMarks`). A later
    * write of a title the working layer already holds carries the base it named forward (a store that replaces records
    * whole keeps it so); a record that names its own base keeps it. A working-only title,
    * a tombstone, and a write into any other layer pass untouched.
@@ -392,18 +392,19 @@ export class CompositeStore implements LarTiddlerStore {
       const title = record.tiddler.title;
       const held = read(at, title);
       if (held === undefined) return record;
-      let base: string | null = null;
+      let base: string | null = null, marks: Record<string, string> | null = null;
       if (held && !held.meta?.deleted) base = overrideBaseOf(held);
       else {
         for (let i = at - 1; i >= 0; i--) {
           const lower = read(i, title);
-          if (lower === undefined) { base = null; break; }
+          if (lower === undefined) break;
           if (lower === null) continue;
-          if (!lower.meta?.deleted) base = carrierHashOf(lower.tiddler);
+          if (!lower.meta?.deleted) marks = forkMarks(title, lower);
           break;
         }
       }
-      return base === null ? record : { ...record, meta: { ...(record.meta ?? {}), [OVERRIDE_BASE_META]: base } };
+      marks ??= base === null ? null : { [OVERRIDE_BASE_META]: base };
+      return marks === null ? record : { ...record, meta: { ...(record.meta ?? {}), ...marks } };
     });
   }
 

@@ -26,6 +26,8 @@
  *                                           whose pin never landed releases
  *   promoted  `refs/held/promoted/<group>/<cid>` the code a face's promotion ledger pins by digest, under that face's
  *                                           PersonaGroup digest
+ *   base      `refs/held/base/<cid>`       a canon page version a live edit names (`canon-under-edit.ts` `editBases`): the edit
+ *                                           meets a moved canon against it, so it stays past the floor that cut it
  *   offering  `refs/held/offering/<cid>`   a plugin offering this vessel published, keyed by its plugins cid
  *
  * RELEASE FOLLOWS THE PIN (`releaseHeld`): the act that moves a class's pinning record drops every ref of that class its live
@@ -71,7 +73,7 @@ import { larRealmsHome } from "./vessel-paths.js";
 export const HELD_REFS = "refs/held";
 
 /** The class a held body rests under: the record kind that pins it. */
-export type HeldClass = "founding" | "floor" | "staging" | "promoted" | "offering";
+export type HeldClass = "founding" | "floor" | "staging" | "promoted" | "offering" | "base";
 
 /** The ref a class's pinning record keys: `refs/held/<class>/<key>`. */
 export const heldRef = (cls: HeldClass, key: string): string => `${HELD_REFS}/${cls}/${key}`;
