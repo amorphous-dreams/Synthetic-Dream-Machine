@@ -156,7 +156,7 @@ describe("a caller that leaves a held ask withdraws it", () => {
       await closed;
       expect(drained).toBe(1);
     } finally { await r.close(); }
-  }, 10_000);
+  });
 
   test("RED: a session naming a face still lighting waits for that light alone; a session on a lit face opens beside it", async () => {
     let lit!: () => void;
@@ -173,7 +173,7 @@ describe("a caller that leaves a held ask withdraws it", () => {
       lit();
       expect((await waits).env.sessionId).toBeTruthy();
     } finally { await r.close(); }
-  }, 10_000);
+  });
 
   test("CONTROL: a raw cancel rides its own socket, which placed no ask, and withdraws nothing", async () => {
     const r = await rig();

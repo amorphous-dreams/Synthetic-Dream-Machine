@@ -55,5 +55,5 @@ describe("one composition reads one floor key", () => {
     const recipeTrace = { wikiDocId: herm.daemon.daemonHandle.url, libraryBagDocIds: [] as readonly string[] };
     const binding = await withLarRoot(root, async () => herm!.daemon.resolveBinding(await computeRecipeFingerprint(recipeTrace), recipeTrace, "daemon"));
     expect(binding.workingUrl, "the island's floor key stands: it names the daemon wiki's working document").toMatch(/^automerge:/);
-  }, 240_000);
+  });
 });

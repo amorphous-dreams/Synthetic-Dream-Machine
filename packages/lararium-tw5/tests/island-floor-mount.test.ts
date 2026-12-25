@@ -8,7 +8,9 @@ import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
-import { floorBagOfTiddlers, floorHold } from "@lararium/mesh/floor-bag";
+import { ARRIVING_PREFIX, floorBagOfTiddlers, floorHold } from "@lararium/mesh/floor-bag";
+import { cutFloor, floorCutMembers, resolveFloor } from "@lararium/mesh/floor-manifest";
+import { floorEnvelopeCid } from "@lararium/mesh/floor-envelope";
 
 const title = "lar:///ha.ka.ba/lares/api/floor-carrier";
 const floorRecords: Readonly<Record<string, LarTiddlerRecord>> = {
@@ -122,6 +124,71 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       expect((await laid.composite.get(title))?.tiddler.text).toBe("floor carrier, pulled");
       await vi.waitFor(() => expect(Object.hasOwn(live, fresh)).toBe(false));
       expect((await laid.composite.get(fresh))?.tiddler.text).toBe("written live");
+    } finally { seatHouseCanon([]); }
+  });
+  test.each(["records", "index"] as const)("with a bag's %s still away, a live edit keeps its base and a set-aside mark stays", async (away) => {
+    seatHouseCanon([], { household: true });
+    try {
+      const edited = "lar:///ha.ka.ba/lares/api/floor-edited", hidden = "lar:///ha.ka.ba/lares/api/floor-hidden";
+      const records = Object.fromEntries([edited, hidden].map((t) => [t, { tiddler: { title: t, text: `canon of ${t}` } }])) as Record<string, LarTiddlerRecord>;
+      const cut = cutFloor({ bags: { lararium: records }, engine: "engine", plugins: "f".repeat(64) });
+      const shore = new Map(floorCutMembers(cut).mount.map((m) => [m.cid, m.bytes] as const));
+      if (away === "index") shore.delete(cut.manifest.records["lararium"]!);
+      const floor = await resolveFloor(cut.manifestCid, async (cid) => shore.get(cid) ?? null, { partial: true });
+      if ("refusal" in floor) throw new Error(floor.reason);
+      const base = floorEnvelopeCid({ tiddler: { title: edited, text: "older canon" } } as LarTiddlerRecord);
+      const live: Record<string, unknown> = {
+        [edited]: { tiddler: { title: edited, text: "live edit" }, meta: { floorBase: base } },
+        [hidden]: { tiddler: { title: hidden }, meta: { deleted: true } },
+      };
+      const before = structuredClone(live), handle = fakeHandle(live);
+      layIslandComposition({
+        composite: new CompositeStore(), recipe: { wikiSlug: "lararium" },
+        ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: LARARIUM_DOC_URI, handle }, { slot: wikiSlotUri("lararium", "working"), handle: fakeHandle() }],
+        floorBags: floorHold([floor.bags["lararium"]!]),
+      });
+      for (let turn = 0; turn < 5; turn++) await new Promise((resolve) => setImmediate(resolve));
+      expect(live).toEqual(before);
+    } finally { seatHouseCanon([]); }
+  });
+  test("a page still travelling: its bag's tiddler lists it, no live word moves, and on arrival a save made meanwhile stands as a draft beside canon", async () => {
+    seatHouseCanon([], { household: true });
+    try {
+      const edited = "lar:///ha.ka.ba/lares/api/floor-edited", hidden = "lar:///ha.ka.ba/lares/api/floor-hidden";
+      const records = Object.fromEntries([title, edited, hidden].map((t) => [t, { tiddler: { title: t, text: `canon of ${t}` } }])) as Record<string, LarTiddlerRecord>;
+      const cut = cutFloor({ bags: { lararium: records }, engine: "engine", plugins: "f".repeat(64) });
+      const { mount, envelopes } = floorCutMembers(cut);
+      const shore = new Map(mount.map((m) => [m.cid, m.bytes] as const));
+      const bagsNow = async () => {
+        const floor = await resolveFloor(cut.manifestCid, async (cid) => shore.get(cid) ?? null, { partial: true });
+        if ("refusal" in floor) throw new Error(floor.reason);
+        return [floor.bags["lararium"]!];
+      };
+      const hold = floorHold(await bagsNow());
+      const live: Record<string, unknown> = {
+        [edited]: { tiddler: { title: edited, text: "live edit" }, meta: { floorBase: floorEnvelopeCid(records[edited]!) } },
+        [hidden]: { tiddler: { title: hidden }, meta: { deleted: true } },
+      };
+      const working: Record<string, unknown> = {};
+      const { composite, stores } = layIslandComposition({
+        composite: new CompositeStore(), recipe: { wikiSlug: "lararium" },
+        ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: LARARIUM_DOC_URI, handle: fakeHandle(live) }, { slot: wikiSlotUri("lararium", "working"), handle: fakeHandle(working) }],
+        floorBags: hold,
+      });
+      const arriving = `${ARRIVING_PREFIX}${LARARIUM_DOC_URI}`, before = structuredClone(live);
+      expect((await composite.get(arriving))?.tiddler["list"]).toEqual([title, edited, hidden].sort());
+      expect(await composite.get(title)).toBeNull();
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(live, "an edit keeps its base and a set-aside mark stays while canon travels").toEqual(before);
+      // A save over the travelling page captures no base: its writer never read canon.
+      await stores.find(({ slot }) => slot === LARARIUM_DOC_URI)!.store.put({ tiddler: { title, text: "written meanwhile" } }, { kind: "tw-local", instanceId: "floor-mount-test" });
+      for (const { cid, bytes } of envelopes) shore.set(cid, bytes);
+      hold.swap(await bagsNow());
+      const draft = `Draft of '${title}' by live`;
+      await vi.waitFor(() => expect(Object.hasOwn(working, draft)).toBe(true));
+      await vi.waitFor(async () => expect((await composite.get(title))?.tiddler.text).toBe(`canon of ${title}`));
+      expect((await composite.get(edited))?.tiddler.text).toBe("live edit");
+      expect(await composite.get(arriving)).toBeNull();
     } finally { seatHouseCanon([]); }
   });
   test("a floor conflict stands the live words as a draft in the bag's main wiki working layer; canon answers on the title (road step-5b §A)", async () => {

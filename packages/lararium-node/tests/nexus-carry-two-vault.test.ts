@@ -50,8 +50,6 @@ import { larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 import { restEvery, restingRepo, type RestingRepo } from "./resting-repo.js";
 
-vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
-
 const ctx: SealedActContext = { kelHead: null, island: null, personaSelves: null, walk: null, hosting: null, backup: null };
 const drops: SeatedScratchCustody[] = [];
 afterEach(async () => {

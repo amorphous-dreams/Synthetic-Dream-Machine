@@ -41,7 +41,6 @@ const SLUG = "grant-test";
 const KEY = wikiUri(SLUG);
 const CANON = wikiBagUri(SLUG), WORKING = wikiSlotUri(SLUG, "working"), PERSONAL = wikiSlotUri(SLUG, "personal");
 const FACE = "persona-group-a", FACE_ACTOR = "ab".repeat(16), PLACE_ACTOR = "cd".repeat(16);
-const TIMEOUT = 60_000;
 
 const skipReason =
   !existsSync(GENESIS_SEED) ? "genesis/seed.json absent — run: pnpm --filter @lararium/node build:genesis" :
@@ -98,7 +97,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
       coreHash: genesisDoc.blobs?.[ENGINE_CORE_ID]?.sha256 as string, recipe: { wikiSlug: SLUG },
       grants: { islandUrl: floor.url, wikiUrl: canon.url, workingUrl: working.url, personalUrl: personal.url },
     });
-  }, TIMEOUT);
+  });
   afterAll(async () => {
     unseat?.();
     await pool?.disposeAll();
@@ -121,7 +120,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     // A grant that withholds the anchor's own layer opens nothing.
     expect(await refusalOf(place("tiddler-get", { recipe: SLUG, title: "CanonTiddler" }, await grantFor({ [CANON]: "read" }))))
       .toEqual({ message: `cap-denied: read on ${WORKING} required (no read seat)`, reason: undefined });
-  }, TIMEOUT);
+  });
 
   test("G2 RED: a write the grant withholds refuses in the door's own words, and nothing lands", async () => {
     const reader = await grantFor({ [CANON]: "read", [WORKING]: "read" });
@@ -130,7 +129,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     await expect(place("tiddler-delete", { recipe: SLUG, title: "WorkingTiddler" }, reader)).rejects.toThrow(/cap-denied/);
     expect(working.doc()?.tiddlers?.["Unwanted"]).toBeUndefined();
     expect(working.doc()?.tiddlers?.["WorkingTiddler"]).toBeDefined();
-  }, TIMEOUT);
+  });
 
   test("G3 RED: a grant in args reads as no grant, and another wiki's grant refuses", async () => {
     const whole = await grantFor({ [CANON]: "write", [WORKING]: "write", [PERSONAL]: "write" });
@@ -143,12 +142,12 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     const foreign = await grantFor({ [WORKING]: "write" }, { wiki: "elsewhere" });
     expect((await refusalOf(place("tiddler-get", { recipe: SLUG, title: "WorkingTiddler" }, foreign))).reason).toBe("wiki-grant-foreign");
     expect(working.doc()?.tiddlers?.["Moved"]).toBeUndefined();
-  }, TIMEOUT);
+  });
 
   test("G4 RED: a refusal by name keeps its reason across the port", async () => {
     const whole = await grantFor({ [CANON]: "read", [WORKING]: "write" });
     expect((await refusalOf(place("tiddler-get", { recipe: "elsewhere", title: "WorkingTiddler" }, whole))).reason).toBe("wiki-not-anchored");
-  }, TIMEOUT);
+  });
 
   test("G8 RED: a cap that broke before it answered refuses in its own words, never as an empty answer", async () => {
     const broken = await tw5.wikiGrantOf({
@@ -156,7 +155,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
       face: { group: FACE, under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: async (_access, bag) => { if (bag === PERSONAL) throw new Error("hive-unread: the seat book stands shut"); return { ok: true }; } },
     });
     expect((await refusalOf(place("tiddler-get", { recipe: SLUG, title: "HiddenTiddler" }, broken))).message).toBe("hive-unread: the seat book stands shut");
-  }, TIMEOUT);
+  });
 
   test("G5 RED: a write carries the worn face's actor; a face with no actor rests nothing and says why", async () => {
     const actors = () => A.getAllChanges(working.doc()!).map((c) => A.decodeChange(c).actor);
@@ -172,7 +171,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     // The put answers as the door does: the record stands unrested in the engine, and `restWhy` names the refusal.
     expect(await place("tiddler-put", { recipe: SLUG, title: "FromNoFace", text: "hello" }, stranger)).toMatchObject({ rested: false, restWhy: expect.stringContaining("worn-face-unwritable") });
     expect(working.doc()?.tiddlers?.["FromNoFace"]).toBeUndefined();
-  }, TIMEOUT);
+  });
 
   test("G7 RED: a rotation makes every earlier grant stale, and the same island serves the next one", async () => {
     const before = await grantFor({ [CANON]: "read", [WORKING]: "write" });
@@ -193,7 +192,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     // The refusal names the act a person can take, and never the face's raw id.
     expect(turned.message).toContain("ask again under the face worn now");
     expect(turned.message).not.toContain(FACE.slice(0, 12));
-  }, TIMEOUT);
+  });
 
   test("G9 RED: every grant starts from the place, and a worn face lays its layer above", async () => {
     const placeGrant = (reach: Reach) => tw5.wikiGrantOf({ ground: tw5.groundOfRecipe({ wikiSlug: SLUG }), place: placeOf(reach) });
@@ -216,7 +215,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     seatRepoReach(repo, "reach-6");
     expect((await refusalOf(place("tiddler-get", { recipe: SLUG, title: "WorkingTiddler" }, layered))).reason).toBe("wiki-grant-stale");
     expect(await place("tiddler-get", { recipe: SLUG, title: "WorkingTiddler" }, grant)).toMatchObject({ tiddler: { bag: WORKING } });
-  }, TIMEOUT);
+  });
 
   test("G10 RED: a watch ends when its face turns; a write that reached the document before the turn answers as landed, and one after it lands nothing", async () => {
     const whole = await grantFor({ [CANON]: "write", [WORKING]: "write", [PERSONAL]: "read" }, { worn: { ordinal: 1, presenter: "asker", group: FACE } });
@@ -232,7 +231,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     expect(answer).toMatchObject({ title: "LandedFirst", decision: "put" });
     expect((await refusalOf(place("tiddler-put", { recipe: SLUG, title: "AfterTheTurn", text: "hello" }, whole))).reason).toBe("wiki-grant-stale");
     expect(working.doc()?.tiddlers?.["AfterTheTurn"]).toBeUndefined();
-  }, TIMEOUT);
+  });
 
   test("G11 RED: what the door read for one ask crosses beside it: a receipt names the caller's own request, a card lists, and a title that spells an address stays that title", async () => {
     const whole = await grantFor({ [CANON]: "write", [WORKING]: "write", [PERSONAL]: "read" });
@@ -248,7 +247,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     expect(await place("wiki-action", { recipe: SLUG, name: "sidebar-layout", expected: "fixed-fluid", resulting: "fluid-fixed" }, { ...writer, ask: asked.ask })).toMatchObject({ decision: "put", receipt: "cli-1" });
     const { pack } = await place("wiki-carriers", { recipe: SLUG }, asked) as { pack: { as: string } };
     expect(await place("wiki-carriers", { recipe: SLUG, as: pack.as }, asked)).toEqual({ as: pack.as });
-  }, TIMEOUT);
+  });
 
   test("G16 RED: the herm's own island answers a no-face call that names it by address; a blank address refuses, and a write refuses and lands nothing", async () => {
     const HERM = "herm", HKEY = wikiUri(HERM);
@@ -268,7 +267,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     const put = pool.placeWikiVerb(HKEY, { verb: "call", args: { verb: "put", params: { title: "lar://herm/#Unwanted", text: "no" } }, requestedBy: "test", grant: bare });
     expect((await refusalOf(put)).reason).toBe("call-needs-daemon");
     expect(page.doc()?.tiddlers?.["Unwanted"]).toBeUndefined();
-  }, TIMEOUT);
+  });
 
   test("G6 CONTROL: act verbs and alerts run with no grant, and an unknown verb answers so", async () => {
     await place("COPY", { title: "CanonTiddler", "from-bag": CANON, "to-bag": WORKING, "change-id": "grant-control" });
@@ -279,7 +278,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     const lit = repo.create<LarDoc>(emptyLarDoc()), kept = pool.keptSpec(KEY)!;
     expect(await pool.replaceSpec(KEY, { ...kept, grants: { ...kept.grants, faceCatalogUrl: lit.url } })).toBe("joined");
     expect(await place("system-alert", { message: "m", cause: "test", kind: "probe" })).toMatchObject({ seeded: true });
-  }, TIMEOUT);
+  });
 
   test("G13 RED: a watch whose wiki mounts again on another seat answers where it stood, and goes on from there over the new island", async () => {
     const whole = await grantFor({ [CANON]: "write", [WORKING]: "write", [PERSONAL]: "write" }, { worn: { ordinal: 1, presenter: "asker", group: FACE } });
@@ -293,7 +292,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     await place("tiddler-put", { recipe: SLUG, title: "MovedLine", text: "hello" }, whole);
     expect(await place("filter-watch", { ...ask, id: stood["id"], asOf: stood["asOf"] }, { ...whole, ask: { act: { action: "watch", requestId: "moved-1" }, answered: stood["had"] as string[] } }))
       .toMatchObject({ band: "changed", entries: [{ title: "MovedLine", fields: { text: "hello" } }] });
-  }, TIMEOUT);
+  });
 
   test("G14 RED: an island that dies between a write and its answer says the write may have landed, and the next ask wakes the wiki with it", async () => {
     const whole = await grantFor({ [CANON]: "write", [WORKING]: "write", [PERSONAL]: "write" });
@@ -305,5 +304,5 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     expect(lost).toMatchObject({ reason: "write-unanswered", message: expect.stringMatching(/may already stand.* title='LastWords'/) });
     expect(await pool.ensureWiki(KEY)).toBe(true);
     expect(await place("tiddler-get", { recipe: SLUG, title: "LastWords" }, whole)).toMatchObject({ tiddler: { fields: { text: "hello" } } });
-  }, TIMEOUT);
+  });
 });

@@ -79,7 +79,7 @@ describe("§8 federation shore — docUrl non-null, two Repos, one MessageChanne
     port2.close();
     await vesselRepo.shutdown();
     await islandRepo.shutdown();
-  }, 8_000);
+  });
 
   test("island change propagates back to vessel — channel is bidirectional", async () => {
     const { port1, port2 } = new MessageChannel();
@@ -130,5 +130,5 @@ describe("§8 federation shore — docUrl non-null, two Repos, one MessageChanne
     port2.close();
     await vesselRepo.shutdown();
     await islandRepo.shutdown();
-  }, 8_000);
+  });
 });

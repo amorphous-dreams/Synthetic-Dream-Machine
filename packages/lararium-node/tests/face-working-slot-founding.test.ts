@@ -15,7 +15,7 @@ seatSuiteWard();
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import * as init from "../src/commands/init.js";
 import { seatedCustody, unseatCustody } from "../src/custody-seat.js";
@@ -24,8 +24,6 @@ import { loadIdentityAnchors } from "../src/identity-anchors.js";
 import { larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
-
-vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 });
 
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(init.runFoundTheFace);

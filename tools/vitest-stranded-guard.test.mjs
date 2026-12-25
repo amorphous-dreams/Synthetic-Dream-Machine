@@ -1,4 +1,4 @@
-// vitest-deaf-guard.test — the guard against the real runner: a deaf test ends by name and every sound one passes, a
+// vitest-stranded-guard.test — the guard against the real runner: a stranded test ends by name and every sound one passes, a
 // live one gets witnessed until a hand ends its worker, and a vitest that moved the counted frames reads red by name.
 // Each case waits on a word, a file or an exit, and none on a span of time.
 import { test } from "node:test";
@@ -14,9 +14,10 @@ const HOST = at("../packages/lararium-memetic-frame");
 
 /** Run the package's own vitest over `files`; `heard` hands each output chunk to the case as it lands. */
 async function run(files, { env = {}, execArgv = [], heard = () => {} } = {}) {
-  const root = mkdtempSync(join(tmpdir(), "deaf-guard-"));
+  const root = mkdtempSync(join(tmpdir(), "stranded-guard-"));
   try {
     for (const [name, text] of Object.entries(files)) writeFileSync(join(root, name), text);
+    // The one-millisecond limits: the plugin's 0 takes their place, or every case that waits reads red.
     // The slow import: the transform answers once the worker's emptied loop has written its word.
     writeFileSync(join(root, "vitest.config.mjs"), `
       import { existsSync, watch } from "node:fs";
@@ -29,7 +30,7 @@ async function run(files, { env = {}, execArgv = [], heard = () => {} } = {}) {
       export default {
         root: ${JSON.stringify(root)}, cacheDir: ${JSON.stringify(join(root, ".cache"))}, server: { fs: { strict: false } },
         plugins: [stillRunning(), { name: "slow-import", async transform(_code, id) { if (id.includes("held-back")) await emptied(); return null; } }],
-        test: { include: ["*.test.mjs"], testTimeout: 0, hookTimeout: 0, maxWorkers: 2, execArgv: ${JSON.stringify(execArgv)} },
+        test: { include: ["*.test.mjs"], testTimeout: 1, hookTimeout: 1, maxWorkers: 2, execArgv: ${JSON.stringify(execArgv)} },
       };`);
     const results = join(root, "results.jsonl");
     const child = spawn("pnpm", ["exec", "vitest", "run", "--config", join(root, "vitest.config.mjs"), "--reporter=verbose"], { cwd: HOST, env: { ...process.env, NO_COLOR: "1", LAR_TEST_RESULTS: results, ...env }, stdio: ["ignore", "pipe", "pipe"] });
@@ -57,22 +58,22 @@ test("an import the runner answers after the loop emptied", async () => {
 test("an unref'd timer", async () => { expect(await new Promise((r) => { setTimeout(() => r(1), 300).unref(); })).toBe(1); });
 test("an unref'd child", async () => { const c = spawn(process.execPath, ["-e", "setTimeout(() => process.exit(7), 200)"], { stdio: "ignore" }); c.unref(); expect(await new Promise((r) => c.on("exit", r))).toBe(7); });
 test("an unref'd worker", async () => { const w = new Worker("setTimeout(() => require('node:worker_threads').parentPort.postMessage(1), 200)", { eval: true }); const got = new Promise((r) => w.on("message", r)); w.unref(); expect(await got).toBe(1); await w.terminate(); });
-test("unref'd broadcast channels", async () => { const a = new BroadcastChannel("deaf-guard"), b = new BroadcastChannel("deaf-guard"); const got = new Promise((r) => { b.onmessage = (e) => r(e.data); }); a.unref(); b.unref(); a.postMessage(7); expect(await got).toBe(7); a.close(); b.close(); });
+test("unref'd broadcast channels", async () => { const a = new BroadcastChannel("stranded-guard"), b = new BroadcastChannel("stranded-guard"); const got = new Promise((r) => { b.onmessage = (e) => r(e.data); }); a.unref(); b.unref(); a.postMessage(7); expect(await got).toBe(7); a.close(); b.close(); });
 test.extend({ lamp: async ({}, use) => { await use("lit"); } })("a file that extends test with fixtures", ({ lamp }) => { expect(lamp).toBe("lit"); });
 test("a key off the thread", async () => { expect((await new Promise((r, j) => scrypt("a", "b", 32, (e, k) => (e ? j(e) : r(k))))).length).toBe(32); });
 `;
 
-const DEAF = `
+const STRANDED = `
 import { afterEach, describe, beforeEach, test, expect } from "vitest";
 import { spawn } from "node:child_process";
 let tidied = 0; afterEach(() => { tidied++; });
 const never = () => new Promise(() => {});
-test("deaf", async () => { await never(); });
+test("stranded", async () => { await never(); });
 test("its afterEach ran", () => { expect(tidied).toBe(1); });
-test("deaf to a child already gone", async () => { const c = spawn(process.execPath, ["-e", ""]); await new Promise((r) => c.on("message", r)); });
-test.concurrent("deaf beside a sound one", async () => { await never(); });
-test.concurrent("sound beside a deaf one", async ({ expect }) => { expect(await new Promise((r) => setTimeout(() => r(1), 200))).toBe(1); });
-describe("a deaf hook", () => { beforeEach(never); test("behind it", () => { expect(1).toBe(1); }); });
+test("stranded to a child already gone", async () => { const c = spawn(process.execPath, ["-e", ""]); await new Promise((r) => c.on("message", r)); });
+test.concurrent("stranded beside a sound one", async () => { await never(); });
+test.concurrent("sound beside a stranded one", async ({ expect }) => { expect(await new Promise((r) => setTimeout(() => r(1), 200))).toBe(1); });
+describe("a stranded hook", () => { beforeEach(never); test("behind it", () => { expect(1).toBe(1); }); });
 test("last", () => { expect(1).toBe(1); });
 `;
 
@@ -83,14 +84,14 @@ test("a sound test passes whatever wakes it, a runner call past an emptied loop 
   assert.deepEqual(new Set(Object.values(states)), new Set(["passed"]));
 });
 
-test("a deaf test ends by name with no limit standing, and every test after it runs", async () => {
-  const { states, errors, out } = await run({ "deaf.test.mjs": DEAF });
+test("a stranded test ends by name with no limit standing, and every test after it runs", async () => {
+  const { states, errors, out } = await run({ "stranded.test.mjs": STRANDED });
   assert.deepEqual(states, {
-    "deaf": "failed", "its afterEach ran": "passed", "deaf to a child already gone": "failed",
-    "deaf beside a sound one": "failed", "sound beside a deaf one": "passed", "a deaf hook > behind it": "failed", "last": "passed",
+    "stranded": "failed", "its afterEach ran": "passed", "stranded to a child already gone": "failed",
+    "stranded beside a sound one": "failed", "sound beside a stranded one": "passed", "a stranded hook > behind it": "failed", "last": "passed",
   }, out);
-  assert.match(errors["deaf"], /nothing left can wake the test "deaf"/);
-  assert.match(errors["a deaf hook > behind it"], /nothing left can wake a hook around the test "behind it"/);
+  assert.match(errors["stranded"], /nothing left can wake the test "stranded"/);
+  assert.match(errors["a stranded hook > behind it"], /nothing left can wake a hook around the test "behind it"/);
 });
 
 test("a stuck test that holds a live server and a child gets named with what it holds; a hand ends its worker and the rest keep their results", async () => {
@@ -124,11 +125,11 @@ const ONE = { "one.test.mjs": `import { test, expect } from "vitest"; test("one"
 test("PIN: frames the count no longer reads fail the file by name", async () => {
   const { code, out } = await run(ONE, { execArgv: preload("const own = process._send; Object.defineProperty(process, '_send', { get: () => own, set() {} });") });
   assert.notEqual(code, 0);
-  assert.match(out, /\[vitest-deaf-guard\] vitest moved its runner calls: 0 counted out/);
+  assert.match(out, /\[vitest-stranded-guard\] vitest moved its runner calls: 0 counted out/);
 });
 
 test("PIN: a worker with no forks channel fails the file by name", async () => {
   const { code, out } = await run(ONE, { execArgv: preload("const own = process._send; const send = process.send.bind(process); process.send = (...a) => { process._send = own; try { return send(...a); } finally { delete process._send; } }; delete process._send;") });
   assert.notEqual(code, 0);
-  assert.match(out, /\[vitest-deaf-guard\] this worker carries no forks channel to count/);
+  assert.match(out, /\[vitest-stranded-guard\] this worker carries no forks channel to count/);
 });

@@ -10,7 +10,7 @@
  * Seams: the holder takes its io (a wrapper here throws on one path) and an optional face-key minter (a wrapper here
  * holds each key it mints). The vessel passes neither wrapper.
  */
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,8 +19,6 @@ import { FsCustodyIo } from "../src/custody-io.js";
 import { foundCustody } from "../src/custody-session.js";
 import { makeCustodyHolder, UNLOCK_ATTEMPTS_PER_BOOT as BOUND } from "../src/custody-holder.js";
 import { sSlotsPath, skSlotsPath, type CustodyHomes } from "../src/vault-carriers.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const pass = (passphrase: string) => ({ kind: "passphrase" as const, passphrase });
 const RIGHT = "charge-first-passphrase";

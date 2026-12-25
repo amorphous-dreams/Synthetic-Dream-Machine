@@ -13,7 +13,7 @@
  *       `certificate-absent`; no join reads `join-absent`; a missing custody record reads `vessel-face-key-absent`
  */
 import { createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 // One module instance for the table, the chain's mark and the opener: the mesh's own sources, as its dial holds them.
 import { foldWithdrawals, type WithdrawalMemory } from "../../lararium-mesh/src/face-authority.js";
 import { personaScopedBagIds } from "../../lararium-mesh/src/persona-scope.js";
@@ -26,8 +26,6 @@ import { ensureFaceCustodyOfGroup } from "../src/face-route.js";
 import { keepFaceJoinRecord } from "../src/fleet-join-custody.js";
 import { readJoinedFaceProof } from "../src/joined-face-proof.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const keyOf = (secret: Uint8Array) => createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(secret)]), format: "der", type: "pkcs8" });
 const publicOf = (secret: Uint8Array): string =>

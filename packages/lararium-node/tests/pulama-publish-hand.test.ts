@@ -12,7 +12,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { computePluginsCid } from "@lararium/mesh/genesis-doc";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { pluginOfferingBytes, pluginOfferingCid, verifyPluginOffering, type OfferedBlob } from "@lararium/mesh/plugin-offering";
@@ -27,8 +27,6 @@ import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
 import { SESSION_DERIVES, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const route = [{ kind: "passphrase" as const, passphrase: FIXTURE_PASSPHRASE }];
 const SEED = new Uint8Array(32).fill(7);

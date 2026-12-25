@@ -90,7 +90,7 @@ d("the document in flight at a fall stands held, or takes the torn path, at the 
     expect(existsSync(docStorePath(storageDir, daemonId))).toBe(true);
     expect(quarantined(storageDir)).toBe(false);
     await repo.shutdown();
-  }, 60_000);
+  });
 
   test("H2 — a torn held document still takes L3 or the quarantine", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-fall-holds-back-")));
@@ -111,7 +111,7 @@ d("the document in flight at a fall stands held, or takes the torn path, at the 
       expect(readdirSync(storageDir).some((name) => name.startsWith("quarantine-torn-tail-"))).toBe(true);
     }
     await repo.shutdown();
-  }, 60_000);
+  });
 
   test("H1 CONTROL — with no fall resting, the same store mounts the daemon plane writable", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-fall-holds-back-")));
@@ -121,5 +121,5 @@ d("the document in flight at a fall stands held, or takes the torn path, at the 
     expect(assembly.mountManifest.entries.find((e) => e.documentId === daemonId)?.status).toBe("mounted");
     expect(assembly.composite.hasWritableBag(DAEMON_BAG_ID)).toBe(true);
     await repo.shutdown();
-  }, 60_000);
+  });
 });

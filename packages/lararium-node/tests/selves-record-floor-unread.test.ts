@@ -49,5 +49,5 @@ describe("W2 — the locked floor folds the plane with the selves record unread"
     expect(await selvesOver(again.repo, plane.url, bagMapOf(face)).read()).toEqual([{ handleIndex: 0, petname: NAME }]);
     expect(again.opens.length).toBeGreaterThan(0);
     expect(again.opens.every((o) => o.ok), JSON.stringify(again.opens)).toBe(true);
-  }, 120_000);
+  });
 });

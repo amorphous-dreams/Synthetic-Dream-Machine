@@ -8,11 +8,9 @@
  *   I4  RED: a record under another root key refuses the note, and the record stands as it was
  *   I5  RED: a malformed entry never lands
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { keepFaceJoinRecord, noteIssuedFaceKeys, readFaceJoinRecord } from "../src/fleet-join-custody.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const GROUP = "0x" + "b7f1c2a9d4e60381";
 const ROOT = "ee".repeat(32);

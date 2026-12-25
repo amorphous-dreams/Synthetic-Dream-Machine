@@ -17,17 +17,20 @@
  *   D8  a daemon island handed NO receipt capability refuses a receipt ask by name (`ReceiptCapabilityUnavailable`).
  */
 import { EventEmitter } from "node:events";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test, vi, afterEach } from "vitest";
 import { next as A } from "@automerge/automerge";
 import { Repo, type DocHandle } from "@automerge/automerge-repo";
 import { VesselIslandPoolCore } from "@lararium/mesh/vessel-island-pool-core-door";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { mkEa, mkTeardownAck } from "@lararium/mesh/island-protocol";
 import { type CapabilityRecord } from "@lararium/mesh/capability-record";
 import { type VesselIslandHost } from "@lararium/mesh/vessel-host";
 import { nodeWorkerHandle } from "../src/worker-handle.js";
+import { layReplicaEntriesFs } from "../src/node-cas.js";
 
 /** The worker type the handle wraps, read off the handle itself: this suite stands no thread, only an emitter. */
 type Worker = Parameters<typeof nodeWorkerHandle>[0];
@@ -167,6 +170,23 @@ describe("the vessel's doors answer by island class", () => {
     await wiki.ask(casAsk("hit"));
     expect(wanted).toHaveLength(1);
     expect(wiki.said[1]).toMatchObject({ type: "cas:block", requestId: "hit", bytes: new Uint8Array([1]) });
+  });
+
+  test("D3b — bodies an island asked for and missed reach the store: the island hears one word, and a body nobody missed says nothing", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "lar-arrived-"));
+    try {
+      const body = (word: string) => { const bytes = new TextEncoder().encode(word); return { cid: sha256HexBytesSync(bytes), bytes }; };
+      const one = body("one"), two = body("two"), wiki = island();
+      nodeWorkerHandle(wiki.worker, { island: "wiki", caps: { cas: async () => null } });
+      for (const { cid } of [one, two]) await wiki.ask({ type: "cas:want", requestId: cid, cid });
+      const said = () => wiki.said.filter((m) => m["type"] === "cas:arrived").length;
+      layReplicaEntriesFs([body("three")], dir);
+      expect(said()).toBe(0);
+      layReplicaEntriesFs([one, two], dir);
+      expect(said()).toBe(1);
+      layReplicaEntriesFs([one, two], dir);
+      expect(said()).toBe(1);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
   test("D4 — a session island reaches none of the capabilities, and every ask it posts answers refused by name (F3: none waits on silence)", async () => {

@@ -122,7 +122,7 @@ describe("the flow face keeps silence", () => {
     face.dispose();
     dispatcher.dispose();
     await repo.shutdown();
-  }, 30_000);
+  });
 
   test("RED: under PRIVATE a presenter with no arm reads nothing from the flow socket; CONTROL: its admit reads the map", async () => {
     const server = createServer();
@@ -147,7 +147,7 @@ describe("the flow face keeps silence", () => {
     face.dispose();
     dispatcher.dispose();
     await repo.shutdown();
-  }, 30_000);
+  });
 
   test("/api/health on a herm is the closed door; on a lararium it answers", async () => {
     const hermServer = createServer();

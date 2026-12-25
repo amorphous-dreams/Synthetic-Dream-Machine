@@ -270,7 +270,7 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
     const resolvedUrl = await catalog.urlOf(personaBagUri);
     if (!resolvedUrl) throw new Error("[persona-ring-cross-operator-admit] the persona-plane bag never registered on the catalog");
     personaBagUrl = resolvedUrl;
-  }, 120_000);
+  });
 
   afterAll(async () => {
     try {
@@ -283,7 +283,7 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
     await new Promise<void>((res) => wss?.close(() => http?.close(() => res())));
     await new Promise((r) => setTimeout(r, 200));
     try { rmSync(TEST_ROOT, { recursive: true, force: true }); } catch { /* best-effort */ }
-  }, 30_000);
+  });
 
   test("★ a cross-operator peer holding a VALID face-join grant record reaches the face's persona-plane doc ★", async () => {
     const holder = await makePeerFace(nexusAid, grantHolderLabel);
@@ -307,7 +307,7 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
       client.disconnect();
       await joineeRepo.shutdown();
     }
-  }, 20_000);
+  });
 
   test("CONTROL: a stranger (real proof, no grant record) is REFUSED the same persona-plane doc", async () => {
     const stranger = await makePeerFace(nexusAid, strangerLabel);
@@ -320,7 +320,7 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
       client.disconnect();
       await strangerRepo.shutdown();
     }
-  }, 15_000);
+  });
 
   test("★ STRANGER under PRIVATE: a fresh foreign key proven at the real gate meets silence — no verdict, no session, no mint ★", async () => {
     // The operator closes the Nexus; the gate's sorter reads the posture fresh for the very next socket.
@@ -349,5 +349,5 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
       const nexusOpen: NexusDoc = charterDocAt("open");
       await withLarRoot(FOUNDER.root, async () => { writeNexusDoc(larSealHome(), nexusOpen); });
     }
-  }, 30_000);
+  });
 });

@@ -7,7 +7,7 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { seatCustody, servesFaceOfGroup, unseatCustody, unlockedFaceOrdinals } from "../src/custody-seat.js";
 import { faceAtomGroupFile, recoverFoundingSeedFromGroup, sweepFoundingSeeds } from "../src/face-atom-store.js";
 import { cadenceKeyFile, heldCadenceKey, retireCadenceKey, signAsCadence } from "../src/cadence-key-store.js";
@@ -22,8 +22,6 @@ import { personaGroupDigest } from "../src/persona-group-file.js";
 import type { PulamaHolder } from "../src/pulama-holder.js";
 import { pulamaStandBy } from "../src/pulama-seat.js";
 import { fixtureSlots, litSet, standPulama, type PulamaFixture } from "./pulama-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const GROUPS = ["group-mount-steward", "group-mount-engineer", "group-mount-referee"] as const;
 

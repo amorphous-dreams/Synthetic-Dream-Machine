@@ -1136,8 +1136,9 @@ export type FloorMountSwap = { readonly ok: true } | { readonly ok: false; reado
  * AN ISLAND FOLLOWS ITS OWN ENTRY. On each change event of the floor document the island reads the entry its recipe slug names and,
  * where it names another floor than the one standing, swaps (`swap` resolves the floor by its CID and verifies every envelope
  * the floor opens by its hash before it publishes). Swaps run one at a time, each against the entry as it reads then. A refused
- * swap keeps the standing floor and names its refusal once for that floor (`refused`); the next moved entry swaps again. No
- * clock: the change event and the CID decide. Answers the unsubscribe.
+ * swap keeps the standing floor and names its refusal once for that floor (`refused`); the next moved entry swaps again. A floor
+ * whose bytes still travel (`floor-envelope-pending`, or `arriving` while the standing one lacks some) refuses nothing: the next
+ * event the handle raises tries it again. No clock: the change event and the CID decide. Answers the unsubscribe.
  */
 export function followFloorMount(args: {
   readonly handle: FloorMountFeed;
@@ -1145,19 +1146,24 @@ export function followFloorMount(args: {
   readonly standing: string;
   readonly swap: (floor: string) => Promise<FloorMountSwap>;
   readonly refused: (floor: string, why: string) => void;
+  /** Whether the standing floor still waits for some of its bytes. */
+  readonly arriving?: () => boolean;
 }): () => void {
   let standing = args.standing;
   let named: string | null = null;
   let turn: Promise<void> = Promise.resolve();
+  let owed = false;
   const step = async (): Promise<void> => {
-    const next = floorMountOf(args.handle.doc(), args.slug);
-    if (next === null || next === standing || next === named) return;
+    owed = false;
+    const next = floorMountOf(args.handle.doc(), args.slug) ?? standing;
+    if (next === named || (next === standing && args.arriving?.() !== true)) return;
     const answer = await args.swap(next).catch((e: unknown): FloorMountSwap => ({ ok: false, why: e instanceof Error ? e.message : String(e) }));
     if (answer.ok) { standing = next; named = null; return; }
+    if (answer.refusal === "floor-envelope-pending") return;
     named = next;
     args.refused(next, answer.why ?? answer.refusal ?? "the island refused the floor");
   };
-  const onChange = (): void => { turn = turn.then(step, step); };
+  const onChange = (): void => { if (owed) return; owed = true; turn = turn.then(step, step); };
   args.handle.on("change", onChange);
   return () => { args.handle.off("change", onChange); };
 }

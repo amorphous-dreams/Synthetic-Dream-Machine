@@ -36,7 +36,7 @@ beforeAll(async () => {
   await seatSeedCharter();
   group = (await foundFace({ genesisDir: join(root, "genesis") })).personaGroupId;
   // Founding rests the face's first card beside its Archive in the island's own rest, so the leaf finds it at once.
-}, 180_000);
+});
 
 afterAll(async () => {
   const holder = seatedCustody();
@@ -58,7 +58,7 @@ describe("the atom boots the face", () => {
     expect(PLACE_SIGNER_DOMAINS).toContain(CARRIAGE_CARRIER_DOMAIN);
     expect(PLACE_SIGNER_DOMAINS).not.toContain(FACE_CHECKPOINT_INFO);
     await expect(floor.signFloor(FACE_CHECKPOINT_INFO, new TextEncoder().encode(FACE_CHECKPOINT_INFO))).rejects.toThrow(/no floor duty/);
-  }, 180_000);
+  });
 
   test("RED: a place-key meme signature cannot verify for the face; CONTROL: the selected atom can", async () => {
     const selected = await faceSigningSeat(0);
@@ -83,5 +83,5 @@ describe("the atom boots the face", () => {
     expect(await loadLeafIdentity({ handleIndex: 0, personaGroupId: group })).toMatchObject({ arm: "face" });
     unlinkSync(record);
     await expect(loadLeafIdentity({ handleIndex: 0, personaGroupId: group })).rejects.toThrow("this face holds no atom; re-found or re-admit it");
-  }, 180_000);
+  });
 });

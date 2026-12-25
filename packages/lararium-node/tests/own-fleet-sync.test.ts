@@ -22,7 +22,7 @@
  *   · RED: a joinee the issued book never noted reads fleet-aside, sorts contracted and never reads the plane.
  */
 import { createServer, type Server } from "node:http";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { Repo, generateAutomergeUrl, interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
 import { NodeWSServerAdapter } from "@automerge/automerge-repo-network-websocket";
 import { WebSocket as WsSocket } from "ws";
@@ -45,8 +45,6 @@ import { noteIssuedFaceKeys, readFaceJoinRecord } from "../src/fleet-join-custod
 import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE, NOTHING_CLASSED } from "../src/self-slot-share.js";
 import type { CarriedNexusReading } from "../src/nexus-carriage.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const FOUNDER_DEVICE = "f0".repeat(32);
 const JOINEE_DEVICE = "10".repeat(32);

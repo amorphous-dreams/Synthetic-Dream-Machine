@@ -40,10 +40,10 @@ describe("the daemon island's shore verb", () => {
     expect(registry.get("shore")).toBeDefined();
     expect(await invoke(registry, { act: "list" })).toEqual({ ok: true, standing: [{ uri: "lar:///ha.ka.ba/@test/a-carrier" }] });
     expect(heard).toEqual([{ act: "list" }]);
-  }, 120_000);
+  });
 
   test("CONTROL: with no shore door, no `shore` verb registers", async () => {
     const registry = await stand();
     expect(registry.get("shore")).toBeUndefined();
-  }, 120_000);
+  });
 });
