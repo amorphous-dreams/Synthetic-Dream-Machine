@@ -31,7 +31,8 @@ import { Worker } from "node:worker_threads";
 import { Repo } from "@automerge/automerge-repo";
 import { attachMessageChannelSync, makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { seatRestDoor, standRestReader } from "@lararium/mesh/rest-door";
-import { FACE_BASES_READER, basesOfDoc, islandKeptDoc, type IslandKeptDoc } from "../src/face-labels.js";
+import { basesOfDoc, type IslandKeptDoc } from "../src/face-labels.js";
+import { FACE_BASES_READER, islandKeptDoc } from "../src/face-bases-reader.js";
 
 const F1 = "11111111-1111-4111-8111-111111111111";
 const F3 = "33333333-3333-4333-8333-333333333333";

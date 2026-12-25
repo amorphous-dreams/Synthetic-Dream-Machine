@@ -53,8 +53,10 @@ test('a body that exits other than code=0 keeps its bench, naming the code (reap
   const start = '== body start p:writer/p.crosses.east cap=claude-cli pid=41\n';
   const failed = start + '== body exit p:writer/p.crosses.east code=1 signal=none\n';
   assert.deepEqual(bodyEvidence([failed], () => false), { live: false, closed: true, starts: 1, failed: 'code=1 signal=none' });
-  assert.deepEqual(decide({ dirty: false, live: false, closed: true, landed: true, failed: 'code=1 signal=none' }),
+  for (const nothingLanded of [{ landed: true, carried: false }, { landed: false }]) assert.deepEqual(decide({ dirty: false, live: false, closed: true, ...nothingLanded, failed: 'code=1 signal=none' }),
     ['kept', 'body failed (code=1 signal=none): its log keeps the testimony']);
+  // Commits of its own that landed free the bench, whatever the exit (four benches stood 1 to 2 days, 2026-12-25).
+  assert.deepEqual(decide({ dirty: false, live: false, closed: true, landed: true, failed: 'code=1 signal=none' }), ['reap', 'body closed and head landed']);
   // CONTROL: a clean exit and an exit line from an older launcher (no code) still reap once landed.
   assert.equal(bodyEvidence([start + '== body exit p:writer/p.crosses.east code=0 signal=none\n'], () => false).failed, undefined);
   assert.equal(bodyEvidence([start + '== body exit p:writer/p.crosses.east\n'], () => false).failed, undefined);
