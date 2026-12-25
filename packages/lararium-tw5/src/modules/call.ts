@@ -789,6 +789,27 @@ export function recipeUnspoken(reader: CallReader, word: string, params: Readonl
   return new CallRefusal("recipe-unspoken", `${spells} takes no recipe; the address in title= names the wiki${also}${kept}`, line);
 }
 
+/** A param longer than a line reads in a cure as `<the same text>`: the words the caller holds never bury what the refusal says. */
+const shortWords = (params: Readonly<Record<string, unknown>>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(params).map(([k, v]) => [k, typeof v === "string" && v.includes("\n") ? `<the same ${k}>` : v]));
+
+/** The param a caller likely slipped on, at a door that also takes `fields`: a typo keeps its first letter (`feilds`), a short word
+ *  opens a longer name (`tag` for `tag-add`). Null reads the word as a field's own name: `tags` never becomes `bag`. */
+function slipOf(key: string, open: readonly string[]): string | null {
+  return nearestName(key, open.filter((n) => n[0] === key[0] && distance(key, n) <= 2)) ?? open.find((n) => n.startsWith(`${key}-`)) ?? null;
+}
+
+/** A page's field named as a param of its own: the refusal gathers every such word into the one `fields` param and says so. */
+function fieldsRefusal(address: string, word: string, params: Readonly<Record<string, unknown>>, strange: readonly string[], speak: CallSpeech): CallRefusal {
+  let held: unknown = params["fields"] ?? {};
+  if (typeof held === "string") try { held = JSON.parse(held); } catch { held = null; }
+  const gathered = Object.fromEntries(strange.map((k) => [k, String(params[k])]));
+  const rest = Object.fromEntries(Object.entries(params).filter(([k]) => !strange.includes(k) && k !== "fields"));
+  const said = strange.map((k) => `param "${k}"`).join(" and no ");
+  return new CallRefusal("param-unknown", `${bare(address)} takes no ${said}; a page's own fields ride inside fields=`,
+    typeof held === "object" && held !== null ? cureCall(word, speak(shortWords({ ...rest, fields: { ...held, ...gathered } }))) : undefined);
+}
+
 /**
  * BIND: the params against the live `#/takes` lines of the carrier, on one surface (an arg whose `skins/` leaves the surface out,
  * or that its skin line `omits/`, takes no value there). Defaults fill first (a `one-of` member's default only where no member
@@ -809,11 +830,16 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
     // THE CURE NAMES A PARAM THE CALLER NEVER WROTE: a name already riding the call stays out of the candidates, so the cure
     // never moves the unknown param's value over a param the caller set (`mu=pentacle` never rewrites `to=`).
     // A name further than a typo's reach (two edits) offers no cure: a far guess reads as a value swap.
-    const guess = nearestName(key, spoken.filter((n) => params[n] === undefined));
-    const near = guess !== null && distance(key, guess) <= 2 ? guess : null;
+    const open = spoken.filter((n) => params[n] === undefined);
+    if (spoken.includes("fields")) {
+      const strange = Object.keys(params).filter((k) => !names.has(k) && slipOf(k, open) === null);
+      if (strange.includes(key)) throw fieldsRefusal(address, word, params, strange, speak);
+    }
+    const guess = nearestName(key, open);
+    const near = spoken.includes("fields") ? slipOf(key, open) : guess !== null && distance(key, guess) <= 2 ? guess : null;
     const { [key]: _drop, ...rest } = params;
     throw new CallRefusal("param-unknown", `${bare(address)} takes no param "${key}"${near ? `; the nearest: ${near}` : ""} (its takes: ${spoken.join(" · ")})`,
-      near ? cureCall(word, speak({ ...rest, [near]: params[key] })) : undefined);
+      near ? cureCall(word, speak(shortWords({ ...rest, [near]: params[key] }))) : undefined);
   }
   const bound: Record<string, unknown> = surface === "cli" ? cliValuesOf(address, word, params, lines, speak) : { ...params };
   const present = (n: string): boolean => bound[n] !== undefined;

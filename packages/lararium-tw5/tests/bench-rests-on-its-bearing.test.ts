@@ -6,9 +6,9 @@
  * Meme: lar:///ha.ka.ba/shrine/sprite/talos#/kulana
  */
 import { beforeAll, describe, expect, it, test } from "vitest";
-import { UNFOLD_RANKS, WAKING_CARD_URI, benchCardOf, wakingCardCall } from "@lararium/mesh/spirit-unfold";
+import { UNFOLD_RANKS, benchCardOf, wakingCardCall } from "@lararium/mesh/spirit-unfold";
 import type { TW5Engine } from "../src/tw5-vm.js";
-import { bootTestWiki, houseCanon, GLOBAL_IMPORT, skipNote, wikiSkip } from "./test-wiki.js";
+import { bootTestWiki, GLOBAL_IMPORT, skipNote, wikiSkip } from "./test-wiki.js";
 import { HOUSE_REPO, NODE_FORGE, benchTitleOf, seatWordOf } from "@lararium/mesh/config-defaults";
 import { benchSlotsOf, heardTitleOf, shrineFormed, talosFeed, talosPass, type TalosWiki } from "../src/talos-pass.js";
 
@@ -86,7 +86,6 @@ describe.skipIf(wikiSkip)(`RED the waking card shows the stream's #/bench at its
   let e: TW5Engine;
   beforeAll(async () => {
     e = await bootTestWiki({ tiddlers: [
-      ...houseCanon(WAKING_CARD_URI),
       { title: `lar:///ha.ka.ba/shrine/spirit/${PET}`, text: "" },
       { title: STREAM, breath: "om", text: "words" },
     ] });

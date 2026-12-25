@@ -1,16 +1,7 @@
-<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
-
-<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/templates/waking-card`>>
-<<^ code=`&#x0002;`>>
-
-```toml meta
-cacheable = true
-role      = "the one waking card every wake seat reads: om renders it for a Spirit's stream (a summoned body's address, orders and words, or a seated familiar), its integrities composed of transclusions and procedure calls, each folding by the wake's aperture"
-title     = "lar:///ha.ka.ba/lares/templates/waking-card"
-type      = "text/memetic-wikitext+tiddlywiki"
-uri-path  = "ha.ka.ba/lares/templates/waking-card"
-wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
-```
+role: the one waking card every wake seat reads: om renders it for a Spirit's stream (a summoned body's address, orders and words, or a seated familiar), its integrities composed of transclusions and procedure calls, each folding by the wake's aperture
+title: lar:///ha.ka.ba/lares/templates/waking-card
+type: text/memetic-wikitext+tiddlywiki
+wave: github.com/amorphous-dreams/Synthetic-Dream-Machine@develop
 
 \parameters(pet, aperture:"measure", stream:"", acts:"", scan:"", holders:"", weave:"", at:"", model:"", words:"", setter:"", seat:"arm", course:"", bench:"", light:"", home:"", work:"")
 \function waking-card.rank() [<aperture>match[pulse]] [<aperture>match[beat]] [<aperture>match[measure]] [<aperture>match[arc]] [<aperture>match[theme]] ~[[measure]]
@@ -360,7 +351,3 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 <<waking-card.your-stream>>
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
-
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;U3fPj2uNsTwJpGFJUAwujIKIQ1MBiIkvjzcugHayjx8`>>
-
-<<^ code=`&#x0004;` to=`?`>>

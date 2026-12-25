@@ -30,6 +30,7 @@ import { type CompositeStore } from "@lararium/mesh/composite-store";
 import type { TiddlerFields } from "./deserializer.js";
 import type { LeaveChange, MemeSink } from "./place-meme.js";
 import { draftsOffLive } from "@lararium/mesh/parallel-drafts";
+import { refuseCanonEdit } from "@lararium/mesh/kahu-canon-reach";
 
 /**
  * The `LarTiddlerStore` skin — one bag's own store; the put option names the residency. `baseOf`, handed for a put into a
@@ -86,6 +87,8 @@ export function storeMemeSink(
 export function compositeMemeSink(composite: CompositeStore, bag: string, origin: ChangeOrigin): MemeSink {
   const store = composite.writableStoreForBag(bag);
   if (!store) {
+    // Canon answers in its own words: the refusal names the herm and the offer, the road an edit takes.
+    refuseCanonEdit(bag, "a write");
     throw new Error(`meme: bag "${bag}" holds no writable layer in this island — a placement never shadows up to the default writable`);
   }
   const at = composite.layerIndexOf(bag);

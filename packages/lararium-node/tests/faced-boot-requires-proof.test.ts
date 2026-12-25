@@ -45,9 +45,11 @@ describe("a faced boot proves its face", () => {
 
   test("RED: the node boot's two anchor writes chain through the standing anchor, so a lease raise never erases the act pin", () => {
     const src = read("lararium-node/src/open-node-vessel.ts");
-    expect(src).toContain("raiseAnchorFromSlots(standingAnchor!, slots, personaKelChain)");
+    expect(src).toContain("const standing = anchorNow() ?? faceAnchor;");
+    expect(src).toContain("const raised = raiseAnchorFromSlots(standing, slots, personaKelChain);");
+    expect(src).toContain("{ await keepFaceAnchorOfGroup(raised); dress({ anchor: raised }); }");
     expect(src).not.toMatch(/raiseAnchorFromSlots\(faceAnchor,/);
-    expect(src).toContain("{ await keepFaceAnchorOfGroup(pinned); standingAnchor = pinned; }");
+    expect(src).toContain("{ await keepFaceAnchorOfGroup(pinned); dress({ anchor: pinned }); }");
   });
   test("RED: both composers prove the intents url before registering it; CONTROL: they still register the circles plane", () => {
     for (const rel of ["lararium-node/src/open-node-vessel.ts", "lararium-browser/src/open-browser-vessel.ts"]) {
@@ -68,7 +70,7 @@ describe("a faced boot proves its face", () => {
     expect(src).toContain("return hat?.proof ? { face: hat.ordinal, personaGroup: hat.group } : null;");
     expect(src).toContain("personaGroupId: wornGroup(),");
     expect(src).not.toMatch(/faceBootTiddlers\??\.\[PERSONA_GROUP_ID_TIDDLER\]/);
-    expect(src).toContain("dress({ proof: { projection: proof.projection, relation: faceRelationOf(proof.projection) } });");
+    expect(src).toContain("dress({ proof: { projection: proof.projection, relation: faceRelationOf(proof.projection), kel: { prefix: personaKelPrefix, chain: personaKelChain } } });");
   });
 
   test("RED: the browser mounts the plane its proof checked and authorizes only proven planes; the node registers its mounted group's four and no face's by list", () => {
@@ -90,14 +92,13 @@ describe("a faced boot proves its face", () => {
     expect(node).toContain("provenPlanes.set(personaGroupId, bootstrap.personaUrl)");
   });
 
-  test("RED: the verified lease raises the anchor BEFORE the daemon snapshots it, so its live join and grant reads floor under the raised epoch (read 6, entry 2); CONTROL: the snapshot still carries the standing anchor", () => {
+  test("RED: the verified lease raises the anchor BEFORE the daemon snapshots it, so its live join and grant reads floor under the raised epoch (read 6, entry 2) (`e2e/hat-stands-in-its-island` reads that the snapshot carries it: a daemon with no anchor refuses to open)", () => {
     const node = read("lararium-node/src/open-node-vessel.ts");
-    const raise = node.indexOf("raiseAnchorFromSlots(standingAnchor!, slots, personaKelChain)");
+    const raise = node.indexOf("raiseAnchorFromSlots(standing, slots, personaKelChain)");
     const snapshot = node.indexOf("const daemonAuthNow = (joinedFaces: readonly JoinedFaceAuth[]) => ({");
     const daemon = node.indexOf("standDaemonIsland({");
     expect(raise).toBeGreaterThan(0);
     expect(raise, "the raise precedes the snapshot").toBeLessThan(snapshot);
     expect(snapshot).toBeLessThan(daemon);
-    expect(node).toContain("...(faceLit && standingAnchor ? { faceAnchor: standingAnchor } : {}),");
   });
 });

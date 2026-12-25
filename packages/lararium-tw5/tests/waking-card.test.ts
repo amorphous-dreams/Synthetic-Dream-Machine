@@ -46,7 +46,6 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
   let e: TW5Engine;
   beforeAll(async () => {
     e = await bootTestWiki({ tiddlers: [
-      ...houseCanon(WAKING_CARD_URI),
       ...houseCanon("lar:///ha.ka.ba/lares/api/pono/weave"),
       ...houseCanon("lar:///ha.ka.ba/lares/api/pono/working-procedures"),
       ...carrier(SHRINE, [["#/intent", `! ${PET} ~ a seated spirit's intent`], ["#/kulana", "A structure stands in for every count · wobble: a byte budget that slips back in."], ["#/streams", "<$list/>"]])
