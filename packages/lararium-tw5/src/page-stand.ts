@@ -59,7 +59,7 @@ export async function standStockPage(options: StockPageOptions) {
     const census = censusPreloads(options.inputs.preloadedTiddlers);
     const wikiCensus = censusRecords(options.opened.records, bootSetTitles(census.accepted), options.port.localFilter, bootSetModuleTitles(census.accepted));
     // THE NALU FORM, as the island's wave zero hands its seed to its own boot: census -> form -> preloads.
-    const wikiPreloads: Record<string, unknown>[] = wikiCensus.preloaded.map(record => naluFieldsOf({ title: record.title, record: { tiddler: shownFields(record.fields, record.omitted) } }));
+    const wikiPreloads: Record<string, unknown>[] = wikiCensus.preloaded.map(record => naluFieldsOf({ title: record.title, record: { tiddler: shownFields(record.fields, record.omitted, record.title) } }));
     // EVERY STOCK STARTUP RUNS: the page boot env disables none (`makePageBootEnv`), and the page takes the core's own `render`.
     // The house's boot set still carries an empty stand-in over that module (`lararium-boot-shadows`, written for a camera that
     // mounted the root widget itself); a worker island never runs a browser startup, so the stand-in serves no engine, and the
