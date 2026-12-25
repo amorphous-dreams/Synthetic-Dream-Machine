@@ -520,15 +520,31 @@ def test_daemon_pour_routes_to_the_capture_verb(monkeypatch):
 
 
 def test_daemon_pour_refuses_shaping_args_over_the_wire(monkeypatch):
-    # all/writeback/dry_run carry no `capture`-verb support — the routed pour REFUSES them (never routes
-    # a silently-dropped shaping arg; dry_run=True would otherwise LAND for real). Same footgun the
-    # standalone LaresCoordinator.pour guards, held at the wire.
+    # writeback/dry_run carry no `capture`-verb support: the routed pour refuses them and sends
+    # nothing (a dropped dry_run would land for real). Same guard the standalone
+    # LaresCoordinator.pour holds, kept at the wire.
     monkeypatch.setattr("lares_mcp.uds.output",
                         lambda *a, **k: pytest.fail("shaping args must not reach the wire"))
     dc = DaemonCoordinator(wing="w")
-    for kwargs in ({"all": True}, {"writeback": True}, {"dry_run": True}):
+    for kwargs in ({"writeback": True}, {"dry_run": True}):
         with pytest.raises(NotImplementedError):
             dc.pour("claude", "/x", wing="w", **kwargs)
+
+
+def test_daemon_pour_all_rides_the_sweep(monkeypatch):
+    # `all` routes onto the daemon's `sweep` op across every surface; no capture of the one pointer.
+    calls = []
+    monkeypatch.setattr("lares_mcp.uds.output", lambda op, args: calls.append((op, args)) or {"swept": 1})
+    dc = DaemonCoordinator(wing="w")
+    assert dc.pour("claude", "/x", wing="w", all=True) == {"swept": 1}
+    assert [op for op, _ in calls] == ["sweep"]
+    assert calls[0][1]["surface"] == "all"
+    # a preview word beside `all` refuses before any sweep leaves: the sweep spine previews nothing
+    calls.clear()
+    for kwargs in ({"dry_run": True}, {"writeback": True}):
+        with pytest.raises(NotImplementedError):
+            dc.pour("claude", "/x", wing="w", all=True, **kwargs)
+    assert calls == []
 
 
 def test_daemon_routes_the_lifecycle_and_plane_verbs(monkeypatch):
