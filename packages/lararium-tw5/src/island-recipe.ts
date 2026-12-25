@@ -395,6 +395,11 @@ export function wikiLandedCovers(tw5: TW5Engine, bag: string, named: readonly st
   return adaptors.get(tw5)?.landedCovers(bag, named) ?? false;
 }
 
+/** The heads of `bag`'s document the engine's shore has landed in the wiki, or null where a wave stays owed or no shore stands. */
+export function wikiLandedHeads(tw5: TW5Engine, bag: string): readonly string[] | null {
+  return adaptors.get(tw5)?.landedHeadsOf(bag) ?? null;
+}
+
 /** Each request's fence over an engine: it hears a title right before that request's hand moves it, and a throw leaves the wiki as it stood. */
 const fences = new WeakMap<object, Map<string, (title: string) => void>>();
 

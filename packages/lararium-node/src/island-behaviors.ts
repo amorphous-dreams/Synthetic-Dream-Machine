@@ -22,14 +22,16 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandTap } from "@lararium/mesh/nalu";
 import type { IslandMsg_Manifest, WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import type { VesselJournal } from "@lararium/mesh/vessel-journal";
-import { exportCarrierFile, exportCarrierFileWhole, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers, wikiSeatsFileReader } from "@lararium/tw5";
+import { exportCarrierFile, exportCarrierFileWhole, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader } from "@lararium/tw5";
 import type { CarrierFile } from "@lararium/tw5";
 import type { IslandBehavior, IslandContext } from "@lararium/tw5";
 // PURE subpath (no Automerge/wasm) — the same law `ingest-gate` reads `@lararium/mesh/agile-digest` under.
 import { canonicalizeCarrierText, carrierLanding } from "@lararium/tw5/carrier-canonical";
 import { LarDiskProjector } from "./disk-projector.js";
 import { confineMirrorWrite, namedBagMirror, underCanonSource, FACES_PROJECTION_DIR } from "./bag-paths.js";
-import { SyncedTree, syncedTreeDir, syncedTreeKey } from "./synced-tree.js";
+import { SyncedTree, contentHash, syncedTreeDir, syncedTreeKey } from "./synced-tree.js";
+import { codeDigest } from "./code-digest.js";
+import { PROJECTION_FILTER } from "@lararium/mesh/projection-filter";
 import { larProjectionCheckpointDir, larHouseRoot, larFacesHome, larRealmsHome } from "./vessel-paths.js";
 import { facePoolHeads } from "./pool-head.js";
 import { nativeCarrierLanding } from "./native-landing.js";
@@ -111,6 +113,22 @@ export function farSideClosedOf(repo: Pick<IslandContext["repo"], "peers" | "net
     net.on("peer-disconnected", onGone);
   });
   return { promise, cancel: () => cancel() };
+}
+
+/** The render's code never moves under a running house, so one read serves the thread. */
+let renderCode: string | null | undefined;
+/** What draws a mirror's files: the render and siting code, TiddlyWiki's version, and the wiki's siting and projection settings. */
+function renderDigestOf(tw5: Parameters<typeof exportCarrierFile>[0]): string | null {
+  if (renderCode === undefined) {
+    try {
+      renderCode = codeDigest([new URL("./meme-write.js", import.meta.resolve("@lararium/tw5")), new URL("./disk-projector/siting.js", import.meta.url)], (name) => import.meta.resolve(name));
+    } catch { renderCode = null; }
+    if (renderCode === null) console.warn("[projector] the render's own code stands unread: no close names what it settled, and each start looks at every carrier");
+  }
+  if (renderCode === null) return null;
+  const wiki = tw5.$tw.wiki as unknown as { allTitles(): string[]; getTiddler(t: string): { fields: { text?: string } } | undefined };
+  const settings = wiki.allTitles().filter((t) => t.startsWith("$:/config/FileSystem") || t.startsWith(PROJECTION_FILTER)).sort();
+  return contentHash(JSON.stringify([renderCode, (tw5.$tw as unknown as { version?: string }).version ?? "", settings.map((t) => [t, wiki.getTiddler(t)?.fields.text ?? ""])]));
 }
 
 /** The carrier door a projector mounts over an island's own VM. */
@@ -241,6 +259,7 @@ export function mountDiskProjection(
   // (`wikiLandedCovers`), and the far side has closed when the island's Repo holds no sync peer: no record
   // comes through a link that closed (`farSideClosedOf`), unless the island's own replica holds the heads (`docHolds`).
   viewHolds: (bagId, _uri, heads) => wikiLandedCovers(ctx.tw5, bagId, heads),
+  viewHeads: (bagId) => wikiLandedHeads(ctx.tw5, bagId),
   farSideClosed: () => farSideClosedOf(ctx.repo),
   docHolds: (bagId, heads) => ctx.composite.storeForBag(bagId)?.holdsHeads?.(heads) === true,
   // A FLUSH WAITS FOR THE HEADS EVERY WRITING ISLAND HELD (`headsArrived`): this island names what its replica holds, every
@@ -314,6 +333,9 @@ export function mountDiskProjection(
   // HEAD'S WORDS WHERE NO BASE STANDS (face-pools A5): a re-found clears the tree, and a face pool's last sitting names the
   // agreement in its stead. A file outside every face pool, or a pool with no `.git`, reads none and spawns no git.
   baseFromGit: facePoolHeads(() => { try { return larHouseRoot(); } catch { return null; } }),
+  // A START LOOKS AT WHAT MOVED since the folder's last closing commit (`settled-mark.ts`), where the same render drew its files.
+  renderDigest: () => renderDigestOf(ctx.tw5),
+  movedSince: (bagId, heads) => (ctx.composite.storeForBag(bagId) as { titlesMovedSince?: (heads: readonly string[]) => readonly string[] | null } | null)?.titlesMovedSince?.(heads) ?? null,
   // THE OWED COMMITS: a file a mirror root inside a checkout holds and git never tracked holds the only copy, so the records
   // dropping its carrier never unlinks it, and the census names it by path. The house's own face pools stand apart.
   untrackedAt: checkoutTracking(() => { try { return [larFacesHome(), larRealmsHome()]; } catch { return null; } }),

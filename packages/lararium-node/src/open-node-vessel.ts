@@ -388,6 +388,7 @@ import { islandAskRefusal, tapInboundDocs, ISOLATE_ENGINE } from "./engine-watch
 import { fallAwareProbeDoors, heldBackReason, heldInFlight, holdBackStorage, readEngineFalls, type ProbeDoors } from "./engine-fall.js";
 import { ROUTING_ARG_MALFORMED, routingObject, routingString } from "./routing-arg.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import type { SettledMark } from "./settled-mark.js";
 import { flushEveryShore, shoreFlushStandDown, type ShoreFlushReading, type ShoreIslandAsk } from "./shore-verb.js";
 import { faceCanonThroughState } from "./commands/kahua.js";
 import type { BackupDoor }                from "./face-bundle-cut.js";
@@ -6085,6 +6086,8 @@ async function prepareNodeBootOn(
     return flushEveryShore(asks);
   };
 
+  /** What the closing flush settled: each commit seam names its own bags from here. */
+  let settledAtClose: readonly SettledMark[] = [];
   const afterLive: VesselOrchestration<VesselIslandPool>["afterLive"] = ({ wikiHandle: _wikiHandle }) => {
     // The daemon island stays always-live on its own (never pooled, never collected: the "daemon bag always
     // there"). Every other wiki activates on reference through the cap, and a lit face's hold list holds up to
@@ -6117,7 +6120,7 @@ async function prepareNodeBootOn(
     // THE TEARDOWN'S FLUSH PHASE ASKS EVERY SHORE FIRST: pushed after the Repo's own flush entries, it runs ahead of them (the
     // registry stands down in reverse), so what the islands hold reaches the mirrors while the islands still stand. It seals
     // first: the shore's last pins reach each Synced tree's directory only once their heads rest sealed.
-    stood.push(shoreFlushStandDown(() => flushShores(true), { seal: sealedRestDown }));
+    stood.push(shoreFlushStandDown(() => flushShores(true), { seal: sealedRestDown, settled: (marks) => { settledAtClose = marks; } }));
     // THE WATCH OVER THE WORN FACE'S POOL (face-pools W1, W2): armed here, off the boot path (the arm hands back at once), over
     // `faces/<pet name>/`. It names the wake's stage edits, catches up once, and lands each settled wave by itself
     // (`poolIngestPorts`): an UNATTENDED INGEST wave per plane on the daemon island (`islandIngestSubmit`), the working layer
@@ -6193,7 +6196,7 @@ async function prepareNodeBootOn(
         sense: (uris?: readonly string[]): Promise<unknown> => inWiki(slug, "shore", { op: "sense", ...(uris !== undefined ? { uris: [...uris] } : {}) }),
         base: (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced),
       });
-      const watch = armFacePoolWatch({ pool, owner: wornFaceSegment, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), personal, log }), floorLanded), log });
+      const watch = armFacePoolWatch({ settled: () => settledAtClose, pool, owner: wornFaceSegment, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), personal, log }), floorLanded), log });
       facePoolWatch = watch;
       // The producers phase hushes the watch; its commit seam waits for the shore's flush (`the face pool's sitting seam`).
       stood.push({ what: "the face pool's watch", phase: "producers", down: () => watch.hush() });
@@ -6217,7 +6220,7 @@ async function prepareNodeBootOn(
         // The workspace's bases land in that wiki island's own tree, through its shore, as the pool's do in the daemon island's.
         const wsBase = (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced);
         const behind = layer.behind === undefined ? floorLanded : Promise.all([floorLanded, layer.behind.catch(() => undefined)]);
-        const wsWatch = armWorkspaceWatch({ workspace: dir, tree, name, ports: pourBehindFloor(workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(tree), ...(layer.bag !== undefined ? { bag: layer.bag } : {}), log: wsLog }), behind), log: wsLog });
+        const wsWatch = armWorkspaceWatch({ settled: () => settledAtClose, workspace: dir, tree, name, ports: pourBehindFloor(workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(tree), ...(layer.bag !== undefined ? { bag: layer.bag } : {}), log: wsLog }), behind), log: wsLog });
         workspaceWatches.add(wsWatch);
         // The producers phase hushes the watch; its commit seam waits for the shore's flush (`the workspaces' sitting seams`).
         stood.push({ what: `the workspace ${name}'s watch`, phase: "producers", down: () => wsWatch.hush() });

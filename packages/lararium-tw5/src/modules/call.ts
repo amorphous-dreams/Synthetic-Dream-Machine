@@ -73,7 +73,7 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, kaheaTitles, renderCall, shellValue, sigilQuote, spellArg, unquoted, wordRuns, skinOmits, skinLine } from "../affordance-lines.js";
-import { baseWikiOf, heedChanges } from "../wiki-change-count.js";
+import { baseWikiOf, heedChanges } from "../wiki-changes.js";
 import { argOnSurface, answersWhole, boundInside, carrierOf, carrierRootsIn, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { hasLine, param } from "../has-line.js";
 import { HOUSE_FILTERS_FLOOR, HOUSE_FILTERS_TITLE, filtersTextOfWiki, houseBlocksOf } from "../house-filters.js";

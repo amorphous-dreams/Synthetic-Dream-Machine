@@ -232,7 +232,7 @@ export function removeBench(root: string, bench: string): void {
 /** What one metered run answers. */
 export interface RunResult {
   readonly code: number;
-  readonly stopped: "floor" | "memory" | "asked" | "stillness" | null;
+  readonly stopped: "floor" | "memory" | "asked" | null;
   readonly wroteBytes: number;
   readonly cDropBytes: number;
   readonly free0: number | null;
@@ -269,14 +269,14 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
   const child = spawn(bin!, argv, { stdio: "inherit", detached: true, ...(opts.cwd ? { cwd: opts.cwd } : {}), ...(opts.env ? { env: opts.env as NodeJS.ProcessEnv } : {}) });
   let stopped: RunResult["stopped"] = null;
   const kill = (sig: NodeJS.Signals): void => { try { if (child.pid) process.kill(-child.pid, sig); } catch { /* the group has gone */ } };
-  const halt = (why: "floor" | "memory" | "asked" | "stillness", detail = ""): void => {
+  const halt = (why: "floor" | "memory" | "asked"): void => {
     if (stopped) return;
     stopped = why;
     say(why === "floor"
       ? `floor: STOPPING the run: C: fell under the ${gb(floorBytes)}G floor; free space on C: before running again`
       : why === "memory"
         ? "floor: STOPPING the run: memory fell under its floor or pressure crossed its ceiling; let the box breathe before running again"
-        : why === "stillness" ? `floor: STOPPING stillness: ${detail}` : "floor: STOPPING the run: a hand asked it to stop");
+        : "floor: STOPPING the run: a hand asked it to stop");
     kill("SIGTERM");
   };
   const onInt = (): void => kill("SIGINT"), onTerm = (): void => kill("SIGTERM");
@@ -298,12 +298,12 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
       if (!progress) { previous = null; still = 0; continue; }
       still = previous && sameProgress(previous, progress) ? still + 1 : 0;
       previous = progress;
-      // STILLNESS NAMES, A REFUSED SLOT STOPS: work behind a socket reads as still, so the run ends only where the limit refused a slot since it began.
+      // STILLNESS NAMES AND STOPS NOTHING: a count of looks tells a frozen run from a waiting one no better than a clock would. A hand
+      // reads the line, its refused slots beside it, and stops the run (`lares floor stop`).
       const looks = opts.stillLooks ?? FLOOR_DEFAULTS.stillLooks;
-      if (still < looks) continue;
-      const where = `pid ${child.pid} command ${command.join(" ")} threads ${progress.threads} ${still} looks`, refused = readRefusals();
-      if (refused0 !== null && refused !== null && refused > refused0) halt("stillness", `${where}; the slot limit refused ${refused - refused0} since it began`);
-      else if (speaks(still / looks)) say(`floor: the run stands still: ${where}; no refused slot explains it, so it keeps the floor`);
+      if (still < looks || !speaks(still / looks)) continue;
+      const refused = readRefusals(), slots = refused0 === null || refused === null ? null : refused - refused0;
+      say(`floor: the run stands still: pid ${child.pid} command ${command.join(" ")} threads ${progress.threads} ${still} looks; ${slots === null ? "slot refusals unread" : `the slot limit refused ${slots} since it began`}; it keeps the floor`);
     }
   })();
   const code = await new Promise<number>((res) => {
@@ -322,7 +322,7 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
 /** The verdict line, keeping bench-run's words. */
 export function verdictLine(key: string, r: RunResult, line: FloorLine, band: string): string {
   const verdict = verdictOf(r);
-  const why = r.stopped === "floor" ? "floor: stopped below the C: floor" : r.stopped === "memory" ? "floor: stopped on memory (under its floor or past its pressure ceiling)" : r.stopped === "stillness" ? "stopped on stillness" : r.stopped === "asked" ? "stopped at a hand's ask" : `exit ${r.code}`;
+  const why = r.stopped === "floor" ? "floor: stopped below the C: floor" : r.stopped === "memory" ? "floor: stopped on memory (under its floor or past its pressure ceiling)" : r.stopped === "asked" ? "stopped at a hand's ask" : `exit ${r.code}`;
   const at = line.ref ? ` · bench at ${line.ref}` : "";
   const mark = band === "admitted" ? "" : ` [${band}]`;
   return `floor: ${verdict} run=${key}${mark} wrote=${gb(r.wroteBytes)}G c-drop=${gb(r.cDropBytes)}G · ${why} · ${line.command.join(" ")}${at}${r.free0 === null ? " (no C: here: unmetered)" : ""}`;
@@ -504,7 +504,7 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
     }
   }
   say(verdictLine(key, r, line, band));
-  return r.stopped === "floor" || r.stopped === "memory" || r.stopped === "stillness" ? STOPPED_EXIT : r.code;
+  return r.stopped === "floor" || r.stopped === "memory" ? STOPPED_EXIT : r.code;
 }
 
 /** `lares floor stop key=`: signal the held run's gate (its key names its pid and start tick); its gate kills its group. */

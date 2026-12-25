@@ -17,6 +17,8 @@
  * totals keep counting. A display: it decides nothing, and a fault inside it never breaks the act it wraps.
  */
 
+import { callersOf, holding } from "./thread-share.js";
+
 // The engine meter's published reader (`publishEngineBytes`, island-repo), read here by its symbol so the deepest seam
 // (`withLoaded`) imports nothing heavier than this module.
 const ENGINE_BYTES = Symbol.for("lararium.engine-meter.wasm-bytes");
@@ -247,13 +249,6 @@ export function markRepoStorageActs(repo: { storageSubsystem?: unknown }): () =>
 /** The engine handle inside a document (`@automerge/automerge` keeps it under this registered symbol). */
 const ENGINE_STATE = Symbol.for("_am_meta");
 
-/** The caller's lines of a stack, the engine's own and this module's left out. */
-function callersOf(stack: string | undefined): string[] {
-  return (stack ?? "").split("\n").slice(1).map((l) => l.trim().replace(/^at /, ""))
-    .filter((l) => !/engine-raise-ledger\.[jt]s|@automerge\/automerge\/dist/.test(l)).slice(0, 8)
-    .map((l) => l.replace(/\(?(?:file:\/\/)?\/\S*\/((?:packages|node_modules)\/\S+?)\)?$/, "$1"));
-}
-
 /**
  * WHICH CALL GREW THE ENGINE. The acts above name only what a seam wraps, and a raise between them reads as a gap with no name.
  * This wraps every method of the engine's document handle (`doc`: any document of this isolate's engine names the class), reads
@@ -291,7 +286,7 @@ export function watchEngineSteps(doc: unknown, opts: { engineBytes?: () => numbe
       const began = engine();
       note(`before ${name}`, last, began);
       last = began ?? last;
-      try { return original.apply(this, args); }
+      try { return holding(`document ${name}`, () => original.apply(this, args)); }
       finally {
         const ended = engine();
         note(name, last, ended);

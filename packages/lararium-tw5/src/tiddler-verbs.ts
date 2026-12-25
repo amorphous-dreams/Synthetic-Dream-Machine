@@ -141,7 +141,7 @@ import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow, watchWithdrawn } from "./verb-dispatcher.js";
 import { KILO_POINTER, owes, passesOf, sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
-import { changeCountOf } from "./wiki-change-count.js";
+import { heedChanges } from "./wiki-changes.js";
 import { mentionsOf, movedWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
 import { CallRefusal, templateOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddressOf, type AddressReach } from "@lararium/mesh/address-fold";
@@ -634,21 +634,28 @@ function redactedAlert(tiddler: EngineTiddler): EngineTiddler {
 }
 
 /**
- * THE WIKI'S BAG SURVEY, held while its change count stands still (lar:///door.stops.rewalking): each bag any record names, and
- * each open alert. A reach weighs these on every read call, and the survey walks every record: a wiki no write has touched
- * answers the walk it already made.
+ * THE WIKI'S BAG SURVEY (lar:///door.stops.rewalking): each bag a record has named, and each open alert. A reach weighs these on
+ * every read call. One walk makes it, then each page that moves corrects its own part; a plugin change drops it whole. A bag whose
+ * last record left stays named, and weighing it once more changes no reading.
  */
-const SURVEYS = new WeakMap<object, { count: number; seen: Set<string>; alerts: string[] }>();
-function surveyOf(wiki: EngineWiki): { seen: Set<string>; alerts: string[] } {
-  const count = changeCountOf(wiki);
-  const held = SURVEYS.get(wiki);
-  if (held !== undefined && held.count === count) return held;
-  const seen = new Set<string>();
-  wiki.each((tiddler) => { const bag = tiddler.fields[ORIGIN_BAG]; if (typeof bag === "string" && bag !== "") seen.add(bag); });
-  const alerts = wiki.allTitles().filter((title) => isOpenAlert(title));
-  const fresh = { count, seen, alerts };
-  SURVEYS.set(wiki, fresh);
-  return fresh;
+interface Survey { readonly seen: Set<string>; readonly alerts: Set<string> }
+const SURVEYS = new WeakMap<object, { held: Survey | null }>();
+function surveyOf(wiki: EngineWiki): Survey {
+  let seat = SURVEYS.get(wiki);
+  if (seat === undefined) {
+    const at = seat = { held: null as Survey | null };
+    SURVEYS.set(wiki, at);
+    heedChanges(wiki, (title) => { if (title === null) at.held = null; else if (at.held !== null) surveyPage(at.held, wiki, title); });
+  }
+  if (seat.held !== null) return seat.held;
+  const fresh: Survey = { seen: new Set(), alerts: new Set() };
+  for (const title of wiki.allTitles()) surveyPage(fresh, wiki, title);
+  return seat.held = fresh;
+}
+function surveyPage({ seen, alerts }: Survey, wiki: EngineWiki, title: string): void {
+  const bag = wiki.getTiddler(title)?.fields[ORIGIN_BAG];
+  if (typeof bag === "string" && bag !== "") seen.add(bag);
+  if (isOpenAlert(title) && wiki.tiddlerExists(title)) alerts.add(title); else alerts.delete(title);
 }
 
 function readerView(wiki: EngineWiki, visible: Visible, house?: { text: string; document: { createElement(tag: string): unknown } } | null): EngineWiki {
@@ -750,7 +757,7 @@ async function viewFor(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContex
   // THE REACH ASKED AGAIN: the door's own gate first (a face that lost the anchor's read refuses here), then every bag.
   const reweigh = async (): Promise<void> => { await weigh(await reachOf(opts, anchor, cap)); };
   const view = readerView(wiki, visible, document ? { text, document } : null);
-  // THE VIEW'S REACH NAMES ITSELF: a reader that holds a derivation across calls keys it on the wiki's change count and this.
+  // THE VIEW'S REACH NAMES ITSELF: a reader that holds a derivation across calls keys it on this.
   (view as unknown as Record<string, unknown>)["laresViewKey"] = `${[...hidden].sort().join(",")}|${[...shutAlerts].sort().join(",")}|${lasting}`;
   return { view, visible, mayRead, pragmas: functionPragmasOf(text), reweigh };
 }
@@ -3098,6 +3105,38 @@ export const EWER_ACT = "$:/lares/ewer/pour";
 export const EWER_MARKS = "$:/state/lares/ewer/";
 const EWER_KEY = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*){0,3}$/;
 
+/** The pages one ewer may owe a look, past which its next pour looks at every pin again. */
+const EWER_OWED = 512;
+interface OwedPages { readonly shrine: string; pages: Set<string> | null }
+const OWED_PAGES = new WeakMap<object, Map<string, OwedPages>>();
+
+/**
+ * WHAT MOVED SINCE A EWER'S MARKS LAST STOOD TRUE, off the wiki's own change road: a page under its shrine, or a letter. `take` answers
+ * them and starts afresh (null: this ewer has heard nothing yet, so its pour looks at every pin); `keep` puts them back where the
+ * pour left words unreceived. One ewer reads one face's pins, so another face, or other pins, starts its own.
+ */
+function owedPages(wiki: EngineWiki, name: string, shrine: string): { take(): string[] | null; keep(taken: string[] | null): void } {
+  let ewers = OWED_PAGES.get(wiki);
+  if (ewers === undefined) {
+    const held = ewers = new Map<string, OwedPages>();
+    OWED_PAGES.set(wiki, held);
+    heedChanges(wiki, (title) => {
+      if (title === null) { held.clear(); return; }
+      const letter = wiki.getTiddler(title)?.fields["msg-to"] !== undefined;
+      for (const [ewer, at] of held) {
+        if (at.pages === null || !(letter || title.startsWith(at.shrine))) continue;
+        // A title a list cannot quote, or a session long gone: the next pour looks at every pin.
+        if (title.includes("]]") || at.pages.size >= EWER_OWED) held.delete(ewer); else at.pages.add(title);
+      }
+    });
+  }
+  const book = ewers;
+  return {
+    take: () => { const pages = book.get(name)?.pages ?? null; book.set(name, { shrine, pages: new Set() }); return pages === null ? null : [...pages]; },
+    keep: (taken) => { const at = book.get(name); if (taken === null) book.delete(name); else for (const title of taken) at?.pages?.add(title); },
+  };
+}
+
 /**
  * THE EWER'S ONE DOOR (lar:///ha.ka.ba/course/the-ewer-pours-in-wikitext): one hearing runs the ewer's act live as a carrier's act,
  * its marks at `$:/state/lares/ewer/<key>` and its pins, words and self as the act's variables. The act compares each pin's length
@@ -3119,10 +3158,26 @@ export const makeEwerPourReactor = everyWiki("ewer-pour", true, (opts: TiddlerVe
     const raw = args["params"];
     const named = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
     const count = args["count"] === true || args["count"] === "true";
-    const done = await act({ ...(typeof args["recipe"] === "string" ? { recipe: args["recipe"] } : {}), act: EWER_ACT, params: { "ewer-got": "*", ...Object.fromEntries(Object.entries(named).filter(([k]) => k.startsWith("ewer-"))), "ewer-marks": marks }, answer: offered, ...(count ? { dry: "summary" } : {}) }, ctx);
-    const fields = count ? (done["writes"] as Array<{ title: string; fields: Record<string, string> | null }>).find((w) => w.title === offered)?.fields : done["answered"] as Record<string, string> | undefined;
-    const heard = count || typeof fields?.["heard"] !== "string" || fields["heard"] === "" ? null : fields["heard"];
-    return { key, marks, heard, pending: Number(fields?.["pending"] ?? 0), ...(heard !== null ? { offer: fields!["offer"] } : {}) };
+    const anchor = anchorOf(opts, args, "ewer-pour", true);
+    const wiki = anchor.engine.wiki;
+    const pins = String(named["ewer-pins"] ?? ""), shrine = String(named["ewer-shrine"] ?? "");
+    const owed = owedPages(wiki, `${key} ${ctx.worn?.presenter ?? ""} ${shrine} ${pins}`, shrine);
+    // No mark laid yet, or a page moved unnamed: this pour looks at every pin.
+    const taken = owed.take(), moved = wiki.tiddlerExists(marks) ? taken : null;
+    if (moved !== null && moved.length === 0 && !wiki.tiddlerExists(offered)) {
+      await requireWrite(opts, anchor, ctx.cap, "ewer pour", ctx.asker);
+      return { key, marks, heard: null, pending: 0 };
+    }
+    const looks = moved === null ? {} : { "ewer-pins": moved.map((title) => `[[${title}]]`).join(" ") };
+    let settled = false;
+    try {
+      const done = await act({ ...(typeof args["recipe"] === "string" ? { recipe: args["recipe"] } : {}), act: EWER_ACT, params: { "ewer-got": "*", ...Object.fromEntries(Object.entries(named).filter(([k]) => k.startsWith("ewer-"))), ...looks, "ewer-marks": marks }, answer: offered, ...(count ? { dry: "summary" } : {}) }, ctx);
+      const fields = count ? (done["writes"] as Array<{ title: string; fields: Record<string, string> | null }>).find((w) => w.title === offered)?.fields : done["answered"] as Record<string, string> | undefined;
+      const heard = count || typeof fields?.["heard"] !== "string" || fields["heard"] === "" ? null : fields["heard"];
+      // An offer this pour wrote keeps its pages owed, even one a turned face took back.
+      settled = !count && fields === undefined && !wiki.tiddlerExists(offered);
+      return { key, marks, heard, pending: Number(fields?.["pending"] ?? 0), ...(heard !== null ? { offer: fields!["offer"] } : {}) };
+    } finally { if (!settled) owed.keep(moved); }
   };
 });
 

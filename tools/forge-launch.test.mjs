@@ -654,29 +654,14 @@ test("the launcher re-execs only once its mirror holds drain and its git childre
   equal(liveGitChildren().includes(git.pid), false);
 });
 
-test("drain counts a hung child and names its pid and command before passing it", async () => {
+test("the drain names a child that stays, once, and waits for its end however many looks it takes", async () => {
   const { mirrorHoldsDrain } = await import("./forge-launch.mjs");
   const lines = [];
   let looks = 0;
-  await mirrorHoldsDrain({ paceMs: 1, maxChildLooks: 3, children: () => { looks++; return [{ pid: 43210, command: "node hung-worker.mjs", start: "1" }]; }, say: line => lines.push(line) });
-  equal(looks, 3);
+  await mirrorHoldsDrain({ paceMs: 1, children: () => (++looks < 40 ? [{ pid: 43210, command: "node slow-worker.mjs", start: "1" }] : []), say: line => lines.push(line) });
+  equal(looks, 40);
   equal(lines.length, 1);
-  ok(lines[0].includes("43210") && lines[0].includes("node hung-worker.mjs"));
-});
-
-test("a real hung child gets named and passed", async (t) => {
-  const { spawn } = await import("node:child_process");
-  const { mirrorHoldsDrain } = await import("./forge-launch.mjs");
-  // clockless: E — the fixture stays alive until the test sends a signal.
-  const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 60000)", "hung-forge-fixture"], { stdio: "ignore" });
-  const exited = new Promise(resolve => child.once("exit", resolve));
-  t.after(async () => { child.kill(); await exited; });
-  await new Promise((resolve, reject) => { child.once("spawn", resolve); child.once("error", reject); });
-  const lines = [];
-  await mirrorHoldsDrain({ paceMs: 10, maxChildLooks: 3, say: line => lines.push(line) });
-  equal(lines.length, 1);
-  ok(lines[0].includes(String(child.pid)) && lines[0].includes("hung-forge-fixture"), lines.join("\n"));
-  equal(child.exitCode, null);
+  ok(lines[0].includes("43210") && lines[0].includes("node slow-worker.mjs"));
 });
 
 test("a re-exec waits for a short node child and leaves no zombie", async (t) => {
@@ -692,7 +677,7 @@ if (!process.env.REEXEC_CHILD) {
   // clockless: E — the child exits on its own; the delay only makes it overlap the drain.
   const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 300)'], { stdio: 'ignore' });
   await new Promise(r => child.once('spawn', r));
-  await mirrorHoldsDrain({ paceMs: 10, maxChildLooks: 100 });
+  await mirrorHoldsDrain({ paceMs: 10 });
   process.execve(process.execPath, [process.execPath, process.argv[1]], { ...process.env, REEXEC_CHILD: String(child.pid) });
 } else {
   // clockless: E — give an undrained child time to exit before inspecting the kernel's state.
@@ -741,7 +726,7 @@ process.once('message', ({ open }) => {
   const status = await readFile(`/proc/${pid}/status`, "utf8");
   ok(!status.includes(`PPid:\t${process.pid}\n`), status);
   let named = [];
-  await mirrorHoldsDrain({ paceMs: 1, maxChildLooks: 3, say: line => named.push(line) });
+  await mirrorHoldsDrain({ paceMs: 1, say: line => named.push(line) });
   equal(named.some(line => line.includes(String(pid))), false);
   let result;
   for (let n = 0; n < 200; n++) {

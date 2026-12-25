@@ -7,7 +7,7 @@
 import { describe, expect, test } from "vitest";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import {
   ancestryOf, FLOOR_KEY_ENV, floorLineOf, floorLockFile, floorLockPlace, insideKeyOf, floorRun, floorStop, hostFloorLock, keyOf, procStat, memAvailable, memPressure, lastTitleOf,
   STOP_SIGNAL, STOPPED_EXIT, meteredRun, groupProgress, holderProgress, slotRefusals, type Fields, type FloorHouse, type FloorLock, type HostFacts,
@@ -71,19 +71,14 @@ describe("stillness on the floor", () => {
     } finally { rmSync(proc, { recursive: true, force: true }); }
   });
 
-  test("a still child gets named and stopped", async () => {
-    const said: string[] = [];
-    const result = await meteredRun(["sleep", "30"], { floorBytes: 0, pace: 10, stillLooks: 3, readProgress: () => ({ cpu: 0, io: 0, threads: 1 }), readRefusals: rising(), say: (s) => said.push(s) });
-    expect(result.stopped).toBe("stillness");
-    expect(said.join("\n")).toMatch(/pid \d+.*sleep 30.*threads 1.*3 looks; the slot limit refused \d+ since it began/);
-  });
-
-  test("RED a still run no refused slot explains keeps the floor and gets named at each doubling: a docker client stands as still as a frozen one", async () => {
-    for (const readRefusals of [() => 229, () => null]) {
+  test("a still run keeps the floor whatever its slots read, and gets named at each doubling with what the limit refused", async () => {
+    for (const [readRefusals, slots] of [[rising(), /the slot limit refused \d+ since it began/], [() => 229, /the slot limit refused 0 since/], [() => null, /slot refusals unread/]] as const) {
       const said: string[] = [];
       const result = await meteredRun(["sleep", "0.3"], { floorBytes: 0, pace: 10, stillLooks: 2, readProgress: () => ({ cpu: 0, io: 0, threads: 1 }), readRefusals, say: (s) => said.push(s) });
       expect(result.stopped).toBeNull();
-      expect(said[0]).toMatch(/the run stands still: pid \d+ command sleep 0.3 threads 1 2 looks; no refused slot explains it/);
+      expect(result.code).toBe(0);
+      expect(said[0]).toMatch(/the run stands still: pid \d+ command sleep 0.3 threads 1 2 looks/);
+      expect(said[0]).toMatch(slots);
       expect(said.length).toBeLessThan(6);
     }
   });
@@ -95,40 +90,6 @@ describe("stillness on the floor", () => {
       expect(slotRefusals(join(dir, "pids.events"))).toBe(229);
       expect(slotRefusals(join(dir, "absent"))).toBeNull();
     } finally { rmSync(dir, { recursive: true, force: true }); }
-  });
-
-  test("a real sleeping group gets stopped and returns a retryable floor verdict", async () => {
-    const { house, map } = fakeHouse();
-    map.set("lar:///ha.ka.ba/herm/floor/config", { "still-looks": "5" });
-    const said: string[] = [];
-    const code = await floorRun(floorLineOf(["run", "sleep", "10"], { holder: "sleeper" }, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), lock: fakeLock().lock, ...quiet, meter: { pace: 10, readRefusals: rising() }, say: (s) => said.push(s) });
-    expect(code).toBe(STOPPED_EXIT);
-    expect(map.get(lastTitleOf("sleeper"))?.["verdict"]).toBe("STOPPED");
-    expect(said.join("\n")).toMatch(/STOPPING stillness: pid \d+ command sleep 10 threads \d+ 5 looks/);
-  });
-
-  test("slow movement resets the count and prevents a stop", async () => {
-    let look = 0;
-    const result = await meteredRun(["sleep", "0.25"], { floorBytes: 0, pace: 10, stillLooks: 4, readProgress: () => ({ cpu: Math.floor(++look / 3), io: 0, threads: 1 }), say: () => undefined });
-    expect(look).toBeGreaterThan(6);
-    expect(result.stopped).toBeNull();
-  });
-
-  test("movement after many still looks clears the count", async () => {
-    let look = 0;
-    const result = await meteredRun(["sleep", "0.25"], { floorBytes: 0, pace: 10, stillLooks: 8, readProgress: () => ({ cpu: Math.floor(++look / 7), io: 0, threads: 1 }), say: () => undefined });
-    expect(look).toBeGreaterThan(8);
-    expect(result.stopped).toBeNull();
-  });
-
-  test("a real slowly writing child keeps moving", async () => {
-    const path = join(mkdtempSync(join(tmpdir(), "floor-writing-")), "out");
-    try {
-      // clockless: the child's sleeps space writes; its byte counters, never elapsed time, decide the stop.
-      const result = await meteredRun(["bash", "-c", 'for i in 1 2 3 4 5 6; do printf x >> "$1"; sleep 0.04; done', "writer", path], { floorBytes: 0, pace: 10, stillLooks: 12, say: () => undefined });
-      expect(result.stopped).toBeNull();
-      expect(readFileSync(path, "utf8")).toBe("xxxxxx");
-    } finally { rmSync(dirname(path), { recursive: true, force: true }); }
   });
 
   test("a waiter names itself and hears the holder's growing stillness", async () => {
