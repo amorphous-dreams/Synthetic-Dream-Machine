@@ -137,9 +137,9 @@ Evidence: `docs/pono/two-way-interaction-scout` §7; `docs/pono/host-attractors-
 
 ''The field proves the split.'' TW5 itself holds skinny tiddlers under `lazy-all` and loads text on touch. Zero replicates subsets of records per query; LiveStore materialises a log into per-tab SQLite; Datomic peers embed the index and subscribe to the transactor's log; Observable computes a variable only while something observes it. TidGi-Desktop and TidGi-Mobile run the two-engine hosting on Electron and on a phone, where TW5's startup indexers, not the port, set the phone's boot number.
 
-''The glass wears what the wiki wears.'' Full means fed every record and every field, and a plugin tiddler counts as a record: the island hands the DreamDOM Engine its boot set (the engine blob, the house plugin, the stock vanilla and snowwhite themes, the boot shadows) and then the wiki's records over the port, the engine boots from that store alone, and it opens the wiki's own default story once the handoff has landed, never inside a boot that lacks the wiki (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/d3-glass-lane`>> #/the-handoff). A theme a person installed reaches the glass as the wiki's own record.
+''The glass wears what the wiki wears.'' Full means fed every record and every field, and a plugin tiddler counts as a record: the island hands the DreamDOM Engine its boot set (the engine blob, the house plugin, the stock vanilla and snowwhite themes, the boot shadows) and then the wiki's records over the port, the engine boots from that store alone, and it opens the wiki's own default story once the handoff has landed, never inside a boot that lacks the wiki (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract`>> #/boot). A theme a person installed reaches the glass as the wiki's own record.
 
-''Two TW5 instances on one box read as a setting, never a smell.'' The daemon's actor and a pinned wiki's actor already stand as two engines in the Node vessel; the browser adds a camera to each, and a replica engine beside the camera only where the dial says it pays. The first surface opens full: the three-boot spike measured full inside its memory gate on the shipped setup (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/d3-glass-lane`>> #/moolelo).
+''Two TW5 instances on one box read as a setting, never a smell.'' The daemon's actor and a pinned wiki's actor already stand as two engines in the Node vessel; the browser adds a camera to each, and a replica engine beside the camera only where the dial says it pays. The first surface opens full: the three-boot spike measured full inside its memory gate on the shipped setup (#/conformance).
 
 ''Pattern integrity'': a standing filter reads as a subscription; the engine owns the index, the projection owns the view; the replica's width reads as a setting, never an architecture.
 
@@ -177,6 +177,10 @@ The browser opens against the Node vessel on the same machine. It shows the daem
 ''The Node question, answered inside this frame.'' On Node the main thread holds no document, so its projection roles read: a CLI that tails, writes and asks; an SSR face that renders through the fakedom camera; a relay behind the causal-island boundary. None needs a second engine for interaction. One engine per wiki in a `worker_thread` with `resourceLimits` as the eviction tripwire; main holds a port client and, for SSR, a render-only camera. Node gives one thing browsers refuse: the main thread may block on `Atomics.wait`, so an `ask{filter}` can run synchronously inside a TW5 filter run (about 0.14 ms a round trip in synckit's measurement). Sensoria live most naturally here, since a Node vessel carries file watchers, sockets and native modules a tab or a Lua client cannot.
 
 ''Two surfaces on one actor.'' Two tabs at width none each open their own surface under their own session; the actor mounts one camera per surface. `$:/state`, popups and the confirm question live in the engine today, so two surfaces see one popup state (the confirm road rules this acceptable for one question; the open ruling on `$:/state` per surface stands at #/open-rulings). Two tabs at full hold two replicas, each tab on its own session of the one vessel worker (a late tab gets a snapshot and never a `ready` it missed; the lift of <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift`>> replaces the leader election). Two devices merge in the CRDT; a peer write into an open editor reaches the page as a descriptor and the page keeps the person's text with a //take theirs// affordance beside it.
+
+''Sketch, unwired: the newer-base prompt.'' A peer write into an open draft shows a prompt that names the newer base, beside the //take theirs// affordance. `glass-draft-prompt.ts` holds the sketch.
+
+''The wiki owns its default story.'' `$:/DefaultTiddlers` names the wiki's own records tagged `$:/tags/lares/Landing` and falls back to GettingStarted; a story list the person already holds stays.
 
 ''Presence'' rides an ephemeral lane, never a tiddler: `{surfaceId, actor, editing: [titles], focused: controlId}` with a 30 s expiry.
 
@@ -472,6 +476,8 @@ Each script runs at width full (stock TW5 as the oracle, in Playwright), at widt
 
 ''Every suite run pins a TW5 commit'' (today `ea94ca8`, a 5.5.0-prerelease fork); lag fails a port, not wrong code. Who re-pours the goldens when the commit moves stands as an open ruling.
 
+''The memory gate, measured on the earlier shadow-root page'' (the island as a worker in the same tab; 2,000 tiddlers, Chromium on one WSL2 host, median of three runs): full costs 48.6 MiB (+8.4 %) over a tab of the vendored TW5 core alone, inside the +25 % and 150 MiB gate. First paint 1,308 against 879 ms; keystroke to paint p95 26.8 against 15.1 ms. No phone has read it.
+
 Evidence: `docs/pono/evaluators-one-or-many` §5; `docs/pono/two-way-interaction-scout` §5.
 
 <<~/ahu>>
@@ -562,7 +568,7 @@ The DreamDOM's founding story: every later DreamDOM ruling answers to these seve
 
 !!! Ruled, 2026-11-11 and 2026-11-12 (the full DreamDOM Engine, the third runtime and the address)
 * ''The worker VM stands as the third runtime'' (operator, 2026-11-11: //"hold the VMs are 'a third thing, never seen before'"//). Neither a browser page nor a Node process: a TW5 that holds every tiddler of its wiki, TW5's kernel and `$:/core` among them, beside the CRDT store that holds the truth. Every camera reads that engine; none replaces it.
-* ''The DreamDOM Engine belongs to the worn face and renders its daemon wiki through the live projection, whole'' (operator, 2026-11-11: //"The mirror 'should' render the active/pinned VM worker's 'wiki' through the live TW5 projection…"//; //"We then focus on the 'full mirror' browser experience. That's where this design drifted, it built the minimal first (unpono in early alpha, we design and land full features)."//). The page's DreamDOM Engine boots from what that wiki's island hands it over the port (the engine blob, every plugin blob, then the records) and paints stock TW5 at full width with its whole surface: modals, notifications, the pane's scroller, clipboard, download, full screen, print and refresh. Built (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/d3-glass-lane#/the-handoff`>>, #/the-doors). The engine rebuilds only when the face changes; a pinned wiki renders in a store of its own beside it.
+* ''The DreamDOM Engine belongs to the worn face and renders its daemon wiki through the live projection, whole'' (operator, 2026-11-11: //"The mirror 'should' render the active/pinned VM worker's 'wiki' through the live TW5 projection…"//; //"We then focus on the 'full mirror' browser experience. That's where this design drifted, it built the minimal first (unpono in early alpha, we design and land full features)."//). The page's DreamDOM Engine boots from what that wiki's island hands it over the port (the engine blob, every plugin blob, then the records) and paints stock TW5 at full width with its whole surface: modals, notifications, the pane's scroller, clipboard, download, full screen, print and refresh. Built (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract#/boot`>>). The engine rebuilds only when the face changes; a pinned wiki renders in a store of its own beside it.
 * ''No query string overrides the page'' (operator, 2026-11-12: //"I don't like query strings as overrides, that interrupts the tw5 native uri handling (or if we can pipe it through the mirror & tw5 vm it may read pono)."//). TW5's own address handling reads the address; a page act rides the page's own doors, never a query key. Where a request must reach the page from a link, it reaches TW5 through the DreamDOM Engine and the VM as TW5 reads its own address. The route door carries any URL intent: the founding ask left its query key for the identity panel's button, and the arrival address names the page alone (the relay comes from the page's own origin through its arrival descriptor, and the floor card and its anchor come in at the carriage door by paste, file or QR, so the fragment stays the wiki's permalink). The page's last keys left too: no source of the page reads its query, the floor reads at the page's own origin (`?flow=` burned), a harness raises the boot trace in the tab's sessionStorage (`lares:c4trace`, where `?c4trace` stood), and the mesh leaf's peers wait on a door of their own (`?mesh=` burned; owed, <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/the-leaps`>>). The fragment keeps two named readers: the DreamDOM Engine's permalink, and the ceremony document, a separate page with no wiki in it, whose navigation names its ask.
 
 !!! Ruled, 2026-12-24 and 2026-12-25 (the DreamDOM Engine, locked: //"Pono, approve, lock in the design."//)
@@ -582,6 +588,8 @@ The DreamDOM's founding story: every later DreamDOM ruling answers to these seve
 
 !!! Standing open
 # ''The key grain for the browser camera at width none.'' One whole-surface key until measured, or river frames plus order plus membership. Blocks nothing; D1 measures.
+# ''A wiki's `$:/tags/StartupAction` records run twice'' where two engines stand over one wiki, the island's and the page's. Which engine runs them waits on a ruling.
+# ''Sketch, unwired: a lighter experience.'' Reduced chrome or a calmer story travels as a face intent, worded for the person, and never touches the width.
 
 <<~/ahu>>
 
@@ -643,6 +651,6 @@ The lateral web: writes travel as writes, and a branch-to-branch act travels as 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XBRw2rIJGQqsNVDUZeMCi4ffUaQGxeXPpLBOsWBHTWQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QSWNrOtAbsEMIPHdmGpRId7_YxOzApaHvusdixrt7CE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

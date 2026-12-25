@@ -36,6 +36,8 @@ Node emits `boot`, `repo-open`, and `catalog-ready` while opening its repository
 
 The shared wiki cap emits `wiki-ready` and `vessel-ready` after `mountWikiSlot`; the shared mount cap emits `tw5-booted` and `live` after `mountPrimaryWiki` (`packages/lararium-tw5/src/core-caps.ts`). `mountWikiSlot` resolves the draft handle, but these caps emit no `draft-ready` (`core-caps.ts`). The resulting full-vessel callback order places `corpus-ready` before `wiki-ready`, despite its later place in the type declaration (`open-vessel-core.ts`; `core-caps.ts`).
 
+''Owed: a trace with each phase's span.'' A browser vessel took 40 to 50 s from `boot` to `live` on a warm local dev profile, and a CI runner near a minute. The suspect, unmeasured: the floor tiddlers each island lands at seed, about 5.6k. One boot read phase by phase names the phase that pays.
+
 A canon crossing into `@crossroads` passes `lares meme promote approval=<file>`; the charter's seats approve the exact carrier bytes before the move (`packages/lares-cli/src/commands/meme-promote.ts`; <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu`>> #/chartered-classes).
 
 <<~/ahu>>
@@ -50,6 +52,6 @@ A canon crossing into `@crossroads` passes `lares meme promote approval=<file>`;
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QZeXwAtIOEYVzzBU9WcBZYTQdtyCEko1hKglPkXT7Vs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q_L9yHzlRf3QDI9kbz2_MU03yeITuyouEW7jk6pP3CA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
