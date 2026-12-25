@@ -111,9 +111,9 @@ import type { ParsedArgs } from "../parse-args.js";
 // the caps, the guard, the conflict stanza. This door keeps the door calls, the file and
 // stdin reads, the clock and the hand gate, and carries the core's names on for its suites.
 export {
-  ATTENTION_TITLES, DEEP_CARRY, MEMORY_PREFIX, OM_CAP_CHARS, PRECOMPACT_CARD_CHARS,
+  ATTENTION_TITLES, DEEP_CARRY, MEMORY_PREFIX, PRECOMPACT_CARD_CHARS,
   RECORD_BUDGET_BYTES, RESIDUE_CAP_CHARS, SHRINE_SLOTS, TRUE_UP_EVERY,
-  advisoryLine, compactionTitle, conflictStanza, measure, omText,
+  advisoryLine, compactionTitle, conflictStanza, measure,
   residueOf, residueTitle, secretCount, shq, slotBody, slotDigest, stanzaVersions, starterText,
   testimonyLines,
 } from "@lararium/mesh/spirit-shrine";
