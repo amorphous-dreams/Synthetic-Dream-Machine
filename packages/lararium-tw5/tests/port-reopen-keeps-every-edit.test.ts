@@ -16,25 +16,25 @@ async function page(titles: Record<string, string>, options: RecordPortOptions =
   const island = await realPort(options, await bootTestWiki()), store = await bootTestWiki();
   for (const [title, text] of Object.entries(titles)) await island.defaultStore.put(rec(title, text), foreign);
   await pump();
-  let ear: (msg: any) => void = () => {}, read = 0, queue = Promise.resolve(), shut = false, deaf = false;
+  let listener: (msg: any) => void = () => {}, read = 0, queue = Promise.resolve(), shut = false, holdsPosts = false;
   const writes: any[] = [];
-  const drain = () => { for (; read < island.messages.length; read++) if (!deaf) ear(island.messages[read]); };
+  const drain = () => { for (; read < island.messages.length; read++) if (!holdsPosts) listener(island.messages[read]); };
   const adaptor = makeGlassPortAdaptor({ wiki: store.wiki as never, Tiddler: store.$tw.Tiddler as never, portId: "p", wikiUri: "wiki", actor: "me", width: "full",
     transport: {
       // The vessel's own gate: a message no reader takes, and any message on a shut road, comes back as a refused placement.
       send(msg: any) {
         if (msg.type === "port:write") writes.push(msg.records[0]);
         const reason = !readPortVesselMsg(msg) ? "port-malformed" : shut ? "port-unleased" : null;
-        if (reason !== null) { ear({ type: "transport:refused", reason, portId: "p", opening: msg.type === "port:open" }); return; }
+        if (reason !== null) { listener({ type: "transport:refused", reason, portId: "p", opening: msg.type === "port:open" }); return; }
         queue = queue.then(() => island.send(msg)).then(drain);
       },
-      onMessage(listener) { ear = listener; return () => { ear = () => {}; }; } } });
+      onMessage(next) { listener = next; return () => { listener = () => {}; }; } } });
   const words = standRefusedWords(store.$tw as never);
   adaptor.onRefused(words.keep);
   const idle = async () => { for (let i = 0; i < 12 || (shut === false && !adaptor.quiescent() && i < 200); i++) { await pump(); await new Promise((resolve) => setTimeout(resolve, 4)); await queue; drain(); } };
   await idle();
   return { island, store, adaptor, writes, idle, wiki: store.wiki as any, Tiddler: store.$tw.Tiddler as any,
-    deaf: (value: boolean) => { deaf = value; }, hear: (msg: any) => ear(msg),
+    holdsPosts: (value: boolean) => { holdsPosts = value; }, hear: (msg: any) => listener(msg),
     shut: (value: boolean) => { shut = value; }, held: async (title: string) => (await island.composite.get(title))?.tiddler.text,
     close: async () => { words.stop(); adaptor.close(); await idle(); await island.close(); } };
 }

@@ -36,9 +36,9 @@ test("RED: an ask crosses as public words and the page posts no answer; the cere
   const asked: unknown[] = [];
   const settled: string[] = [];
   const port = standVesselPort(worker, { onAsk: (ask) => { asked.push(ask); }, onAskSettled: (id) => { settled.push(id); } });
-  say({ t: "ask", askId: "a1", kind: "unlock", act: "boot", words: "attempt 1 of 3" });
+  say({ t: "ask", askId: "a1", kind: "unlock", act: "boot", words: "attempt 1 of 3", face: null });
   await tick();
-  expect(asked).toEqual([{ askId: "a1", kind: "unlock", act: "boot", words: "attempt 1 of 3" }]);
+  expect(asked).toEqual([{ askId: "a1", kind: "unlock", act: "boot", words: "attempt 1 of 3", face: null }]);
   expect(sent, "the page answers nothing on the vessel's port").toEqual([]);
   const channel = new MessageChannel();
   port.ceremonyPort("a1", channel.port1);

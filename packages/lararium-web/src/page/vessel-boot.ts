@@ -20,9 +20,9 @@
  * boots afresh. Each stand leaves as a `stood` event; `stood` (the promise) answers the first alone, so a caller that holds a
  * port rebinds on every `stood` event.
  *
- * WHAT THE OLD CONSOLE'S BOOT DID THAT THIS ONE LEAVES OUT, each by intent (the join road gets designed afresh as tiddlers):
- *   - the skinny step-down and its crash record: the old page kept, per tab, evidence of a boot that died and stepped the next
- *     boot down to a smaller surface. Its only reader burned with the old mirror; a boot that ends here says so by `ended`.
+ * WHAT THIS BOOT LEAVES OUT, each by intent (the join road gets designed afresh as tiddlers):
+ *   - a skinny step-down and its crash record: no tab keeps evidence of a dead boot or steps the next boot down to a smaller
+ *     surface; a boot that ends here says so by `ended`.
  *   - the reset stand-down: the reset tab asked every other tab to release the store before it cleared it. No reset door
  *     stands in the browser now (`lares reset` at a terminal clears a house), so no tab asks and none stands down.
  *   - `status.wearNext` and wear-another-face: the vessel may name a face to wear next; this boot reads the field into
