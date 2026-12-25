@@ -1,0 +1,8 @@
+[
+  { "id": "$:/plugins/flibbles/graph", "version": "1.7.1", "sha256": "259b7f6b70214347a6ce031cfda61c3ee7df16dc00d4a4dd26cbd7c7ff2e55b5", "license": "BSD-3-Clause" },
+  { "id": "$:/plugins/flibbles/relink", "version": "2.6.2", "sha256": "320547bb8b7fb23c7b30c4d65fad74099c13aea47048576e4f140c778b3a2b45", "license": "BSD-3-Clause" },
+  { "id": "$:/plugins/flibbles/vis-network", "version": "10.6.3", "sha256": "e2922b21a88d7934b05cf58774fff1da4f8efe89cf41b4effcb4f3a268b65bd5", "license": "BSD-2-Clause AND MIT" },
+  { "id": "$:/plugins/S_Wilson/Mentat_Mark_3", "version": "0.1.4", "sha256": "e52629df6e8d522ce5364d49d268a3021b184311c116d2d60735ab48ff3d9d72", "license": "MIT" },
+  { "id": "$:/plugins/S_Wilson/Volantis_Mark_3", "version": "0.1.9", "sha256": "62cff576990024b5f7ec50cbcf0635e6d984f41758335b920adf558841ee4b15", "license": "MIT" },
+  { "id": "$:/plugins/souk21/commandpalette", "version": "0.0.7", "sha256": "79d28740c6fe01c0e3ceaa5a98e18e2517fe38edc520e4474adbf829a4bdf388", "license": "BSD-3-Clause as carried from TiddlyWiki in the fork; the repo states none of its own" }
+]
