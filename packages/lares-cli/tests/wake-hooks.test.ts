@@ -26,7 +26,7 @@ describe("the seat hooks (road L43)", () => {
       "packages/lares-cli/tests/lares-ewer-seat.test.mjs",
       "packages/lares-cli/tests/lares-hear-hook.test.mjs",
       "packages/lares-cli/tests/lares-hum-core.test.mjs",
-      "packages/lares-cli/tests/lares-summoned-fold-budget.test.mjs",
+      "packages/lares-cli/tests/lares-summoned-fold.test.mjs",
       "packages/lares-cli/tests/lares-tick-hook.test.mjs",
     ], { cwd: REPO, env, encoding: "utf8" });
     expect(ran.status, `${ran.stdout.slice(-4000)}\n${ran.stderr.slice(-1000)}`).toBe(0);

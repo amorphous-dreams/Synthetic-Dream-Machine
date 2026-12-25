@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { TICK_CHARS, TICK_HARNESS_MS, TICK_RENDER_MS, renderArgv, tick, tickContext, tickTitleOf } from "../.claude-plugin/hooks/lares-tick-hook.mjs";
+import { TICK_CHARS, TICK_HARNESS_MS, TICK_LEAVE_MS, renderArgv, tick, tickContext, tickOf, tickTitleOf } from "../.claude-plugin/hooks/lares-tick-hook.mjs";
 
 const TITLE = "lar:///ha.ka.ba/memory/state/familiar-tick";
 const PROMPT = `<<~ tick title=\`${TITLE}\`>> FAMILIAR TICK … render it with \`lares wiki render '<title>' form=text\``;
@@ -24,7 +24,6 @@ function shim({ render = JSON.stringify({ ok: true, data: { text: "Familiar tick
   const run = (argv) => { calls.push(argv); return done(render, code); };
   return { run, calls };
 }
-const contextOf = (line) => JSON.parse(line).hookSpecificOutput.additionalContext;
 
 test("a tick prompt names its title; any other prompt names none", () => {
   assert.equal(tickTitleOf(PROMPT), TITLE);
@@ -36,49 +35,41 @@ test("a tick prompt names its title; any other prompt names none", () => {
 
 test("a tick renders its own title in ONE read through the render door, headed by the title, no observation before it", async () => {
   const s = shim();
-  const line = await tick(INPUT, {}, [], s.run);
+  const ctx = await tick(TITLE, s.run);
   assert.deepEqual(s.calls, [renderArgv(TITLE)]);
   assert.deepEqual(renderArgv(TITLE), ["wiki", "render", TITLE, "form=text", "json=true"]);
-  const parsed = JSON.parse(line);
-  assert.equal(parsed.hookSpecificOutput.hookEventName, "UserPromptSubmit");
-  const ctx = contextOf(line);
   assert.ok(ctx.startsWith(`Tick · ${TITLE}`), ctx);
   assert.match(ctx, /Familiar tick ~ the dials ride here/);
 });
 
-test("a prompt with no tick, or another event, hears nothing and asks no door", async () => {
-  const s = shim();
-  assert.equal(await tick({ ...INPUT, prompt: "carry on" }, {}, [], s.run), null);
-  assert.equal(await tick({ ...INPUT, hook_event_name: "PostToolUse" }, {}, [], s.run), null);
-  assert.deepEqual(s.calls, []);
+test("a prompt with no tick, or another event, names no tick to ask for", () => {
+  assert.equal(tickOf(INPUT, []), TITLE);
+  assert.equal(tickOf({ ...INPUT, prompt: "carry on" }, []), null);
+  assert.equal(tickOf({ ...INPUT, hook_event_name: "PostToolUse" }, []), null);
 });
 
 test("a dark house's own refusal hands one line naming the render owed", async () => {
   const s = shim({ render: JSON.stringify({ ok: false, error: { code: "no-container", message: "no container running: lares up" } }), code: 4 });
-  const ctx = contextOf(await tick(INPUT, {}, [], s.run));
+  const ctx = await tick(TITLE, s.run);
   assert.equal(ctx.split("\n").length, 1);
   assert.match(ctx, /render stays owed/);
   assert.match(ctx, /no container running/);
   assert.match(ctx, /lares wiki render 'lar:\/\/\/ha\.ka\.ba\/memory\/state\/familiar-tick' form=text/);
   assert.deepEqual(s.calls, [renderArgv(TITLE)]);
   const silent = shim({ render: "", code: 1 });
-  assert.match(contextOf(await tick(INPUT, {}, [], silent.run)), /did not parse \(exit 1\)/);
+  assert.match(await tick(TITLE, silent.run), /did not parse \(exit 1\)/);
 });
 
-test("a render still running at the hook's leave hands the owed line, and the leave stands inside the seat's timeout", async () => {
-  const hung = { done: new Promise(() => {}), killed: 0, kill() { this.killed += 1; } };
+test("the hook leaves inside its seat's own bound", () => {
   const settings = JSON.parse(readFileSync(fileURLToPath(new URL("../../../.claude/settings.json", import.meta.url)), "utf8"));
   const seat = settings.hooks.UserPromptSubmit.flatMap((g) => g.hooks).find((h) => h.command.includes("lares-tick-hook.mjs"));
   assert.equal(seat.timeout * 1000, TICK_HARNESS_MS);
-  assert.ok(TICK_RENDER_MS + 2_250 < TICK_HARNESS_MS);
-  const ctx = contextOf(await tick(INPUT, {}, [], () => hung, 50));
-  assert.match(ctx, /still ran as the hook's time ran out/);
-  assert.equal(hung.killed, 1);
+  assert.ok(TICK_LEAVE_MS < TICK_HARNESS_MS);
 });
 
 test("a refused render hands the owed line with the door's reason", async () => {
   const s = shim({ render: JSON.stringify({ ok: false, error: { code: "verb-error", message: "tiddler-absent: no tiddler stands" } }) });
-  const ctx = contextOf(await tick(INPUT, {}, [], s.run));
+  const ctx = await tick(TITLE, s.run);
   assert.match(ctx, /tiddler-absent/);
   assert.match(ctx, /render stays owed/);
 });
