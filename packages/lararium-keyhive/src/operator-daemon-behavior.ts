@@ -53,7 +53,7 @@ import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX }
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
-import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, daemonFaceCanonBag, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, daemonFaceCanonBag, hatOfWikiId, hatWikiId, isHermWiki, isPlaceWiki, recipeFromRecord, wikiBagUri, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
@@ -78,7 +78,6 @@ import { faceRecordsOf } from "@lararium/mesh/face-reading";
 import { faceWho } from "@lararium/mesh/face-who";
 import { isVesselGround } from "@lararium/mesh/register-bags";
 import { VesselUnavailable } from "@lararium/mesh/answer-home";
-import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
 import type { LeaveAnswer, LeaveInput, CompactSlotPort, SlotBindings, ComposedIslandContext, IslandBehavior, IslandContext, DaemonBehaviorOptions, VerbReactor, VerbTable } from "@lararium/tw5";
 import type { IslandMsg_Manifest, JoinedFaceAuth, WikiGrant } from "@lararium/mesh/island-protocol";
@@ -1318,18 +1317,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       try { resolved = await slotDocsOf(ctx).slotDoc(slug, kind); }
       catch (cause) {
         if (!(cause instanceof VesselUnavailable || cause instanceof FloorUnavailable)) { console.warn(`[daemon] the ${kind} slot stands not: ${cause instanceof Error ? cause.message : String(cause)}`); continue; }
-        ctx.composite.addLayer({ bagId: bag, store: new MemoryTiddlerStore(bag), writable: true, defaultWritable: false }, recipeLayerIndex(ctx.composite, ctx.recipe, bag));
+        await ctx.standLayers!([{ slot: bag, store: new MemoryTiddlerStore(bag) }]);
         floorBags.add(bag);
         continue;
       }
       if (!resolved) continue;
       const handle = await findOrThrow(ctx.repo, resolved.url, `${bag} (the daemon's ${kind} layer)`);
-      const store = new AutomergeDocStore(handle, bag, wearOf(ctx.repo));
-      // The slot's visible delta lands as one wave: a title a higher layer covers moves nothing.
-      const joined = ctx.composite.addLayer({ bagId: bag, store, writable: true, defaultWritable: false }, recipeLayerIndex(ctx.composite, ctx.recipe, bag));
-      ctx.handles.set(bag, handle);
-      await joined;
-      store.markSyncComplete();
+      await ctx.standLayers!([{ slot: bag, handle }]);
       if (faceDoor() && await kh!.knowsAgent(daemonAuth.personaGroupId!)) await faceDoor()!.mint(bag, "admin");
       else if (kh) await registerBagsDurably({ provider: kh, bags: [bag], ledger: daemonBagDocLedger(ctx.composite, daemonAuth.personaGroupId) });
       else floorBags.add(bag);
@@ -1357,13 +1351,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // state into a layer held in this island's memory alone: no document, no rest, no sync, gone at the next
         // composition. Every keyed act still refuses by name; nothing here waits for a key.
         if (!(cause instanceof VesselUnavailable || cause instanceof FloorUnavailable)) throw cause;
-        const scratch = new MemoryTiddlerStore(working);
-        ctx.composite.addLayer({ bagId: working, store: scratch, writable: true, defaultWritable: true }, recipeLayerIndex(ctx.composite, ctx.recipe, working));
+        await ctx.standLayers!([{ slot: working, store: new MemoryTiddlerStore(working) }]);
         floorBags.add(working);
-        const temp = wikiSlotUri(slug, "temp");
-        if (ctx.composite.hasWritableBag(temp)) {
-          await ctx.composite.put(mutableLarRecord("lar:///ha.ka.ba/lararium/config/current-wiki-bag", { text: working }, "daemon-working-attach"), { kind: "canon-hydrate", receipt: "daemon-working-attach" }, { bag: temp });
-        }
         console.log(`[daemon] working layer held in memory at the floor (${cause.refusal}): nothing it holds rests`);
         return;
       }
@@ -1371,22 +1360,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const workingUrl = resolved.url;
       const handle = await bootWait("island-working-doc", "the daemon working layer's document, hydrating from the store", findOrThrow(ctx.repo, workingUrl, `${working} (the daemon's working layer)`),
         (opened) => `${Object.keys((opened.doc() as LarDoc | undefined)?.tiddlers ?? {}).length} record(s)`);
-      const store = new AutomergeDocStore(handle, working, wearOf(ctx.repo));
-      // The face canon mounts after ea, so the working layer reads its seat off the recipe, never off the canon alone: an
-      // absent canon read as index -1 seated working beneath the kahua stage, which then shadowed every working edit.
-      const joined = ctx.composite.addLayer({ bagId: working, store, writable: true, defaultWritable: true }, recipeLayerIndex(ctx.composite, ctx.recipe, working));
-      ctx.handles.set(working, handle);
-      await joined;
-      store.markSyncComplete();
+      await ctx.standLayers!([{ slot: working, handle }]);
       // Keyhive gates this slot by its lar: URI; register the working doc and grant the seated face its reach.
       if (faceDoor() && await kh!.knowsAgent(daemonAuth.personaGroupId!)) await faceDoor()!.mint(working, "admin");
       else if (kh) await registerBagsDurably({ provider: kh, bags: [working], ledger: daemonBagDocLedger(ctx.composite, daemonAuth.personaGroupId) });
       else floorBags.add(working);
-      const temp = wikiSlotUri(slug, "temp");
-      if (ctx.composite.hasWritableBag(temp)) {
-        const origin: ChangeOrigin = { kind: "canon-hydrate", receipt: "daemon-working-attach" };
-        await ctx.composite.put(mutableLarRecord("lar:///ha.ka.ba/lararium/config/current-wiki-bag", { text: working }, "daemon-working-attach"), origin, { bag: temp });
-      }
       console.log(`[daemon] working layer attached: ${working}`);
     } catch (cause) {
       if (cause instanceof WorkingLayerAttachRefusal) throw cause;

@@ -36,7 +36,7 @@ describe("one island stands for a wiki", () => {
     const v = stand(), lit = mountSpec({ workingUrl: "automerge:old", draftUrl: "automerge:draft", faceCatalogUrl: "automerge:face" });
     await v.pool.mountWiki(WIKI, OLD);
     expect([await v.pool.replaceSpec(WIKI, lit), v.islands.length]).toEqual(["joined", 1]);
-    expect(v.islands[0]!.heard("wiki:layers-join").map((m) => m["gained"])).toEqual([{ draftUrl: "automerge:draft", faceCatalogUrl: "automerge:face" }]);
+    expect(v.islands[0]!.heard("wiki:stand-again").map((m) => m["gained"])).toEqual([{ draftUrl: "automerge:draft", faceCatalogUrl: "automerge:face" }]);
   });
 
   test.each<[string, (v: ReturnType<typeof stand>) => Promise<unknown>, number]>([
@@ -205,13 +205,13 @@ describe("a spec that moves reaches the wiki", () => {
     const v = stand();
     await v.pool.mountWiki(WIKI, OLD);
     v.open("tab", "p");
-    v.held.add("wiki:place-verb"); v.held.add("wiki:layers-join");
+    v.held.add("wiki:place-verb"); v.held.add("wiki:stand-again");
     const listening = words(v.pool.placeWikiVerb(WIKI, { ...VERB, verb: "watch", held: true })), moving = v.pool.replaceSpec(WIKI, GAINED);
     await turns();
-    expect(v.islands[0]!.heard("wiki:layers-join").map((m) => m["gained"]), "a message of the vessel's own, and no verb").toEqual([{ draftUrl: "automerge:draft" }]);
+    expect(v.islands[0]!.heard("wiki:stand-again").map((m) => m["gained"]), "a message of the vessel's own, and no verb").toEqual([{ draftUrl: "automerge:draft" }]);
     expect(v.islands[0]!.heard("wiki:place-verb").map((m) => m["verb"])).toEqual(["watch"]);
     expect([v.told, v.islands[0]!.heard("daemon:withdraw-verb")], "nobody hears before the layer stands").toEqual([[], []]);
-    v.islands[0]!.answer("wiki:layers-join");
+    v.islands[0]!.answer("wiki:stand-again");
     await turns();
     v.islands[0]!.answer("wiki:place-verb");
     expect([await moving, await listening]).toEqual(["joined", { landed: true }]);
@@ -220,11 +220,11 @@ describe("a spec that moves reaches the wiki", () => {
     expect([v.open("tab", "p2"), await v.pool.replaceSpec(WIKI, GAINED), v.islands.length]).toEqual([true, "same", 1]);
 
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const w = stand({ held: ["wiki:layers-join"] });
+    const w = stand({ held: ["wiki:stand-again"] });
     await w.pool.mountWiki(WIKI, OLD);
     const again = w.pool.replaceSpec(WIKI, GAINED);
     await turns();
-    w.islands[0]!.say({ type: "wiki:verb-result", requestId: w.islands[0]!.heard("wiki:layers-join")[0]!["requestId"], error: "never arrived" });
+    w.islands[0]!.say({ type: "wiki:verb-result", requestId: w.islands[0]!.heard("wiki:stand-again")[0]!["requestId"], error: "never arrived" });
     expect([await again, w.islands[1]!.grants["draftUrl"]]).toEqual(["remounted", "automerge:draft"]);
   });
 

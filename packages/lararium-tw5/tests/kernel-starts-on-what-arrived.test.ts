@@ -18,7 +18,7 @@ vi.mock("@lararium/mesh/island-repo-door", async (original) => ({ ...await origi
 vi.mock("../src/slot-wait.js", () => ({ waitForSlotDocument: async () => ({ outcome: "ready", handle: fake.handle }) }));
 vi.mock("../src/island-recipe.js", () => ({
   layIslandComposition: (input: { floorBags: unknown }) => { fake.hold = input.floorBags; fake.ready = (input as { ready?: { slot: string }[] }).ready ?? []; return {}; },
-  mountIslandShore: () => ({ adaptor: { routesSave: () => true, keepInEngine: () => {}, stop: async () => [] }, stores: [] }), seedDrained: async () => {},
+  standLayersOf: () => async () => {}, mountIslandShore: () => ({ adaptor: { routesSave: () => true, keepInEngine: () => {}, stop: async () => [] }, stores: [] }), seedDrained: async () => {},
 }));
 vi.mock("../src/island-seed.js", () => ({ readIslandSeed: async () => ({ preloads: [], titles: new Set(), release: () => [] }) }));
 vi.mock("../src/outbound-bridge.js", () => ({ bridgeWikiToAdaptor: () => () => {} }));
