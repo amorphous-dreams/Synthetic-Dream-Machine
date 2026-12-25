@@ -394,6 +394,14 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
      * What the herm says `title` holds of canon, or nothing for a page canon never held and for every other wiki. A page with one
      * edited section reads `edited`, as the read doors say of a meme.
      */
+    /**
+     * The bag the island's copy of `title` rests in, by its `lar:` address (`lar.bag[]`). A title this page made and has heard no
+     * answer for says nothing, and so does a layer named by anything short of an address.
+     */
+    bagOf(title: string): string | undefined {
+      const bag = landed.get(title);
+      return bag !== undefined && bag.startsWith("lar:") ? bag : undefined;
+    },
     canonOf(title: string): "held" | "edited" | undefined {
       const own = canon.get(title);
       if (own !== "held") return own;

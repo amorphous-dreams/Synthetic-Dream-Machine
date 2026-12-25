@@ -20,6 +20,7 @@
  *   T5  a setting the herm holds reads in the daemon wiki as a shadow of the herm's bundle; the daemon wiki's own answers above.
  *   T6  a second tab opens on the daemon wiki too, and a change it makes in the herm reaches this page's herm store with no reload.
  *   T8  the herm's port says `held` or `edited` beside each record: the drawn page shows the word, and no saved record carries it.
+ *   T9  `lar.bag[]` names each title's bag by its lar: address, on the page's own wiki and on the herm beneath.
  *   T7  the Edit button on a `lar://herm/…` frame, typed words and the confirm button write the herm's record alone.
  */
 import assert from "node:assert/strict";
@@ -104,7 +105,7 @@ test("F1 · F2 a founding's ask answers a press above the splash; the faced page
   await context.close();
 });
 
-test("T1–T8 a page on the daemon wiki opens the herm beneath, offers its page on a miss, searches it, and edits it in place", async () => {
+test("T1–T9 a page on the daemon wiki opens the herm beneath, offers its page on a miss, searches it, and edits it in place", async () => {
   const { context, page, stood } = await founded("faced-daemon");
   const cdp = await context.newCDPSession(page);
   const heap = async (): Promise<number> => { await cdp.send("HeapProfiler.collectGarbage"); return (await cdp.send("Runtime.getHeapUsage")).usedSize; };
@@ -186,6 +187,20 @@ test("T1–T8 a page on the daemon wiki opens the herm beneath, offers its page 
   assert.ok(fits, "every hit stays inside the dropdown's right edge");
   assert.match(await page.locator(".lar-herm-finds").innerText(), new RegExp(`The herm finds ${hits.length} by the same words`));
   await shot(page, "t3-search");
+  // T9: `lar.bag[]` answers a title with the lar: address of the bag its copy rests in, on the page's own wiki and on the herm
+  // beneath; a title the page just made, with no answer from its island yet, says nothing.
+  const bags = await page.evaluate((canon) => { const { $tw } = window as unknown as Tw;
+    $tw.wiki.addTiddler(new $tw.Tiddler({ title: "A page for the bag walk", text: "typed" }, $tw.wiki.getCreationFields()));
+    return { fresh: $tw.wiki.filterTiddlers("[[A page for the bag walk]lar.bag[]]"), herm: $tw.lares.wikis.get("herm").wiki.filterTiddlers(`[[${canon}]lar.bag[]]`), short: $tw.lares.wikis.get("herm").wiki.filterTiddlers("[all[tiddlers]!is[system]] :filter[lar.bag[]!prefix[lar:]]").length }; }, CANON);
+  assert.deepEqual(bags.fresh, [], "a title the page made and has heard no answer for names no bag");
+  assert.equal(bags.herm.length, 1); assert.match(bags.herm[0]!, /^lar:\/\/\//, `the herm's page names its bag by address (${bags.herm[0]})`);
+  assert.equal(bags.short, 0, "no herm title names a bag by a short word");
+  await page.waitForFunction(() => (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, FOREVER);
+  const own = await page.evaluate(() => { const { $tw } = window as unknown as Tw; return { made: $tw.wiki.filterTiddlers("[[A page for the bag walk]lar.bag[]]"), all: $tw.wiki.filterTiddlers("[all[tiddlers]lar.bag[]]"), short: $tw.wiki.filterTiddlers("[all[tiddlers]] :filter[lar.bag[]!prefix[lar:]]").length }; });
+  assert.equal(own.made.length, 1); assert.match(own.made[0]!, /^lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\//, `the page's own tiddler names its bag by address (${own.made[0]})`);
+  assert.equal(own.short, 0, "no title of the daemon wiki names a bag by a short word");
+  console.log(`[faced-page] bags own=${own.made[0]} herm=${bags.herm[0]} distinct=${[...new Set(own.all)].join(" ")}`);
+  if (SHOTS) writeFileSync(`${SHOTS}/faced-bags.json`, JSON.stringify({ own: own.made[0], herm: bags.herm[0], daemonDistinct: [...new Set(own.all)] }, null, 1));
   // T5: a setting the herm holds falls through as a shadow of the herm's bundle; the daemon wiki's own record answers above it.
   const SETTING = "$:/config/WalkProbe/Setting";
   await page.evaluate((t) => { const { $tw } = window as unknown as Tw; $tw.lares.wikis.get("herm").wiki.addTiddler(new $tw.Tiddler({ title: t, text: "the herm's choice" })); }, SETTING);

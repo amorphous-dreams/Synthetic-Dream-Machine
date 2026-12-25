@@ -174,6 +174,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     entry.adaptor = adaptor;
     // The store answers for the canon marks its port heard; they rest beside its records.
     (entry.wiki as { canonOf?: (title: string) => string | undefined }).canonOf = adaptor.canonOf;
+    (entry.wiki as { bagOf?: (title: string) => string | undefined }).bagOf = adaptor.bagOf;
     // The adaptor heard each message first (it listened first): the first whole snapshot means the wiki's records stand.
     entry.stops.push(port.transport.onMessage((message) => {
       const snapshot = message as unknown as { type: string; portId?: string; i?: number; n?: number };
