@@ -1,6 +1,6 @@
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import type { LarInstance } from "./instance.js";
 import { readCarrierFiles } from "../../packages/lararium-tw5/src/carrier-files.js";
 import { rootMetaFields } from "../../packages/lararium-tw5/src/root-meta.js";
@@ -85,23 +85,6 @@ export async function seedUserBag(lar: { cli: (a: readonly string[]) => Promise<
     const mv = await lar.cli(["lar:///carriage.bag.copies", `title=${title}`, "from=lar:///ha.ka.ba/wikis/lararium/working", `to=${bag}`, "yes=true", "json=true"]);
     if (mv.json?.["ok"] !== true) throw new Error(`seed COPY refused ${title}: ${JSON.stringify(mv.json)}`);
   }
-}
-
-/**
- * A LIVE EDIT OF A FLOOR CARRIER (the-floor: a write equal to its floor record clears the overlay entry, so the floor answers
- * beneath and nothing reaches a mirror). The checkout's canon rides the floor, so a suite that wants the overlay to take, read
- * back and mirror a write feeds a copy of the carrier canon holds under `title`, its first heading carrying `mark`: that slot
- * stands in the overlay, the rest of the carrier falls through to the floor, and the mirror renders the carrier whole. Returns
- * the copy's path (a scratch dir).
- */
-export function liveEditOf(title: string, mark = "(live edit)"): string {
-  const file = canonCarrierPath(title);
-  const before = readFileSync(file, "utf8");
-  const after = before.replace(/^(!\s+\S.*)$/m, `$1 ${mark}`);
-  if (after === before) throw new Error(`liveEditOf: ${file} carries no heading to edit`);
-  const out = join(mkdtempSync(join(tmpdir(), "lares-live-edit-")), basename(file));
-  writeFileSync(out, after);
-  return out;
 }
 
 /**

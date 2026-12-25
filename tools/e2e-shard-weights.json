@@ -45,7 +45,6 @@
     "mcp-seat-binds-the-hearth.test.ts": 47,
     "wikis-ingest-back.test.ts": 47,
     "meme-orphan-walk.test.ts": 46,
-    "carrier-roundtrip.test.ts": 45,
     "book-put-then-promote.test.ts": 44,
     "nonmeme-parity.test.ts": 44,
     "docs-library-reads.test.ts": 43,

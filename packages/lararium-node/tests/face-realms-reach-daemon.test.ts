@@ -138,7 +138,7 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
       const within = <T,>(pending: Promise<T>, ms: number): Promise<T | "still-waiting"> => Promise.race([pending, new Promise<"still-waiting">((resolve) => setTimeout(() => resolve("still-waiting"), ms))]);
       const fencedRead = visit(true), laneRead = visit(false), fencedSave = save();
       // The hat's own daemon wiki binds off its light: the binding waits too.
-      const binding = said(opts.resolveBinding!(a.ctx as never, "f".repeat(64), { wikiDocId: "", libraryBagDocIds: [] }, hatWikiId(hearthName(b.daemonAuth.atom.key)), { mint: false }));
+      const binding = said(opts.resolveBinding!(a.ctx as never, "f".repeat(64), { wikiDocId: "", libraryBagDocIds: [] }, hatWikiId(hearthName(b.daemonAuth.atom.key))));
       for (const [what, pending] of [["a fenced visit", fencedRead], ["a visit past the fence", laneRead], ["a fenced save", fencedSave], ["the hat wiki's binding", binding]] as const) {
         expect(await within(pending, 300), what).toBe("still-waiting");
       }

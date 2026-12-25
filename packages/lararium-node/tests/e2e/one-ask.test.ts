@@ -139,7 +139,7 @@ describe("one ask visits every wiki, on a real vessel", () => {
     const LARES = "lar:///ha.ka.ba/lares/api/pono/lar-uri", LARARIUM = "lar:///ha.ka.ba/lararium/mesh/founding-runbook";
     const holds = async (wiki: string, title: string) =>
       JSON.stringify((await ask(`[[lar:///ha.ka.ba/wikis/${wiki}]] :visit[search:title:literal[${title.split("/").pop()}]]`)).out["titles"] ?? []).includes(title.slice("lar:///".length));
-    for (const wiki of ["herm", ...slugs]) expect(await holds(wiki, LARES), `${wiki} finds lares canon`).toBe(true);
+    for (const wiki of ["herm", ...slugs]) expect(await holds(wiki, LARES), `${wiki}: canon stands in the herm alone`).toBe(wiki === "herm");
     expect(await holds("herm", LARARIUM), "the herm finds lararium canon").toBe(true);
     // Asked of every wiki at once, canon answers one time, under the realm of the herm that holds it, and that address reads back.
     for (const title of [LARES, LARARIUM]) {

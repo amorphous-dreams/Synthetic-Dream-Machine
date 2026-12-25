@@ -21,6 +21,8 @@ html { color-scheme: dark; }
 .lar-page-splash [data-lar-boot-line][data-tone="err"] { color: #f85149; }
 .lar-page-splash button { font: inherit; color: inherit; background: #1c2128; border: 1px solid #444c56; border-radius: 4px; padding: 0.3rem 0.9rem; cursor: pointer; }
 .lar-page-splash button[hidden] { display: none; }
+.ceremony-ask { position: fixed; inset: 0 0 auto 0; z-index: 1; padding: 0.8rem 1rem; font: 15px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #c9d1d9; background: #1c2128; border-bottom: 1px solid #444c56; }
+.ceremony-ask button { font: inherit; color: inherit; background: #0d0f14; border: 1px solid #444c56; border-radius: 4px; margin-top: 0.4rem; padding: 0.3rem 0.9rem; cursor: pointer; }
 </style>
 <div>⬡ lararium — warming causal islands…</div>
 <div data-lar-boot-line></div>
@@ -29,6 +31,6 @@ html { color-scheme: dark; }
 <button type="button" data-lar-boot-safe hidden>Start in safe mode</button>
 </div>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8EDv07CCzknfs1hnYIpthxH-TqHB-UB2q8y1GbiXesA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n7DNy19DYen-gcWfG5judFofIpbrZhn_Xm7nhg5dRpU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

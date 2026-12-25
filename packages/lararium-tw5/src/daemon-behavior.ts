@@ -137,8 +137,6 @@ export interface DaemonBehaviorOptions {
     fingerprint: string,
     recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] },
     wikiSlug: string,
-    /** `mint: false`: a read asks; the answer names what stands and mints nothing. */
-    opts?: { readonly mint: boolean },
   ) => Promise<SlotBindings & { workingDoc?: Uint8Array }>;
   /**
    * Sovereign-worker data-plane: register the residency / wiki / where / resolve
@@ -222,9 +220,9 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       post(mkDaemonResolveBindingResult({ requestId: msg.requestId, error: "no resolveBinding configured" }));
       return;
     }
-    opts.resolveBinding(ctx, msg.fingerprint, msg.recipeTrace, msg.wikiSlug, { mint: msg.mint !== false })
+    opts.resolveBinding(ctx, msg.fingerprint, msg.recipeTrace, msg.wikiSlug)
       .then((r) => post(mkDaemonResolveBindingResult({
-        requestId: msg.requestId, ...(r.personalUrl ? { personalUrl: r.personalUrl } : {}), ...(r.draftUrl ? { draftUrl: r.draftUrl } : {}), ...(msg.mint === false || !r.personalUrl || !r.draftUrl ? { standing: true as const } : {}), ...(r.workingUrl ? { workingUrl: r.workingUrl } : {}),
+        requestId: msg.requestId, ...(r.personalUrl ? { personalUrl: r.personalUrl } : {}), ...(r.draftUrl ? { draftUrl: r.draftUrl } : {}), ...(!r.personalUrl || !r.draftUrl ? { standing: true as const } : {}), ...(r.workingUrl ? { workingUrl: r.workingUrl } : {}),
         // The stood working document crosses WITH its name, so the vessel holds it before the mount reads it.
         ...(r.workingUrl && r.workingDoc ? { workingDoc: r.workingDoc } : {}),
         ...(r.writeSlot ? { writeSlot: r.writeSlot } : {}),
