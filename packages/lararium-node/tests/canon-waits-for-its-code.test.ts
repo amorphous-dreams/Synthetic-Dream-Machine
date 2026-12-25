@@ -44,8 +44,8 @@ test("a card whose verb the house lacks waits, and goes live the moment the chec
       const first = readCheckoutFloorPointer(casDir);
       expect(landed).toEqual([first]);
 
-      // Neither a test, a generated file, nor a package this house never runs moves its code.
-      lay("packages/mesh/tests/verbs.test.ts", "two"); lay("packages/mesh/src/docs.generated.ts", "two"); lay("packages/web/src/page.ts", "two");
+      // Neither a test, a generated file, a module a build compiled, nor a package this house never runs moves its code.
+      lay("packages/mesh/tiddlers/src/verbs.js", "two"); lay("packages/mesh/tests/verbs.test.ts", "two"); lay("packages/mesh/src/docs.generated.ts", "two"); lay("packages/web/src/page.ts", "two");
       expect(sourceAheadOf(built, tree)).toEqual([]);
 
       // Git writes the card first, and its code after: nothing cuts between the two, and the held cut comes when git lets go.
