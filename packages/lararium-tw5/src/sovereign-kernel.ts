@@ -417,10 +417,12 @@ export function runSovereignKernel(
 
     const slots = expandRecipe(msg.recipe);
     const ready: RecipeReadyBinding[] = [];
-    // THE FACE'S CANON MOUNTS AFTER EA. It rests sealed under the face, and its values open only through this island's own
+    // WHERE THIS ISLAND HOLDS THE KEYS (`daemonAuth`), THE FACE'S CANON MOUNTS AFTER EA. It rests sealed under the face, and its values open only through this island's own
     // document-store door, which stands with the island's holder at `onEa`: a restart that waited on it here, before ea,
     // would wait on itself (the vessel's load refuses `holder-locked` until the door answers). So it mounts once ea lands,
-    // the way the daemon's working slot lifts onto the face's document after the seat stands.
+    // the way the daemon's working slot lifts onto the face's document after the seat stands. An unworn hat's own island holds no
+    // key: that door stands open in another, so its canon mounts with its other layers and its first answer reads whole.
+    const holdsKeys = msg.daemonAuth !== undefined;
     let deferredCanon: { readonly slot: SlotUri; readonly url: string } | null = null;
 
     for (const slot of slots) {
@@ -428,7 +430,7 @@ export function runSovereignKernel(
       if (slot === FLOOR_BAG) { ready.push({ slot, handle: laraiumHandle }); continue; }
       const docUrl = await slotUrl(slot);
       if (!docUrl) continue;   // ungranted/unregistered slot — in-memory or absent
-      if (msg.recipe.canonBag !== undefined && slot === msg.recipe.canonBag) { deferredCanon = { slot, url: docUrl }; continue; }
+      if (holdsKeys && msg.recipe.canonBag !== undefined && slot === msg.recipe.canonBag) { deferredCanon = { slot, url: docUrl }; continue; }
       const handle = await _resolveSlot(_repo, docUrl, slot, msg.wikiUri);
       if (!handle) return;     // fault already posted
       _handles.set(slot, handle);
