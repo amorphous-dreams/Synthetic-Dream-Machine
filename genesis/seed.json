@@ -1,6 +1,6 @@
 {
   "format": "lararium-genesis-seed",
-  "actorSeed": "ec3104555738b3bd271ce6552473b0336367cba9a617443f64b8b08cd4d44564",
+  "actorSeed": "b769e27febf21175341a20e5214a422630b81384c658f199a618288e647f0428",
   "blobs": {
     "tiddlywikicore": {
       "id": "tiddlywikicore",
@@ -30,7 +30,7 @@
     "lar:///ha.ka.ba/lararium/plugins/lares/lararium": {
       "id": "lar:///ha.ka.ba/lararium/plugins/lares/lararium",
       "version": "5.5.0-prerelease",
-      "sha256": "ae974aaa77c623c6f6f06e9981474cc5a32209d6db262cd06eb5ecd593b289d6",
+      "sha256": "506ace8c0468c12f372c8f7b16295628d9fe0a7e07c87be9b927f8a4af51e381",
       "mimeType": "application/json",
       "kind": "lararium",
       "license": "MIT",
@@ -113,13 +113,13 @@
     },
     "floor-manifest": {
       "id": "floor-manifest",
-      "sha256": "df795c41db10fb6c735d4919b07bdae369d427a291c63c0746a04c1a45f7362d",
+      "sha256": "2321c6787503cd81412f9c0261863aa256153d3ca202b85e82694272a85d3b59",
       "mimeType": "application/vnd.lararium.floor-manifest+json",
       "kind": "floor"
     },
     "floor-plugin-offering": {
       "id": "floor-plugin-offering",
-      "sha256": "f36a541a561eb624b5701e18b874d8915619aa249b4747d3a99cf83e746659ee",
+      "sha256": "4686840b824f9971fbfd83b33ccd00747a2509187381503119a561fbe8a6a816",
       "mimeType": "application/vnd.lararium.plugin-offering+json",
       "kind": "floor"
     },
@@ -382,7 +382,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/blobs/floor-manifest",
         "text": "floor-manifest",
-        "sha256": "df795c41db10fb6c735d4919b07bdae369d427a291c63c0746a04c1a45f7362d",
+        "sha256": "2321c6787503cd81412f9c0261863aa256153d3ca202b85e82694272a85d3b59",
         "mimeType": "application/vnd.lararium.floor-manifest+json",
         "tags": "blob-descriptor",
         "$origin-bag": "lar:///ha.ka.ba/bags/floor"
@@ -395,7 +395,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/blobs/floor-plugin-offering",
         "text": "floor-plugin-offering",
-        "sha256": "f36a541a561eb624b5701e18b874d8915619aa249b4747d3a99cf83e746659ee",
+        "sha256": "4686840b824f9971fbfd83b33ccd00747a2509187381503119a561fbe8a6a816",
         "mimeType": "application/vnd.lararium.plugin-offering+json",
         "tags": "blob-descriptor",
         "$origin-bag": "lar:///ha.ka.ba/bags/floor"
@@ -434,7 +434,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/blobs/lar_///ha.ka.ba/lararium/plugins/lares/lararium",
         "text": "lar:///ha.ka.ba/lararium/plugins/lares/lararium",
-        "sha256": "ae974aaa77c623c6f6f06e9981474cc5a32209d6db262cd06eb5ecd593b289d6",
+        "sha256": "506ace8c0468c12f372c8f7b16295628d9fe0a7e07c87be9b927f8a4af51e381",
         "version": "5.5.0-prerelease",
         "mimeType": "application/json",
         "author": "lares",
@@ -449,10 +449,10 @@
         "sourceManifestPath": "dist-plugin/lararium/plugin-source-manifest.json",
         "sourceManifestSha256": "05c343eaf206d7f0572cdfbd739ea31eb49bed91c87590fbde3b24c345509df3",
         "packTranscriptPath": "dist-plugin/lararium/pack-transcript.json",
-        "packTranscriptSha256": "ab4edf7791a2e82d8ee9217ddf453b5e67093268b9927b6d45243440164dfc51",
+        "packTranscriptSha256": "9f7b50bab83c4127c5ae55c58de23a66b9d9b537cea0887ef637c0d6f5ae5686",
         "moduleCount": "56",
         "packedTiddlerCount": "168",
-        "pluginJsonSha256": "ae974aaa77c623c6f6f06e9981474cc5a32209d6db262cd06eb5ecd593b289d6",
+        "pluginJsonSha256": "506ace8c0468c12f372c8f7b16295628d9fe0a7e07c87be9b927f8a4af51e381",
         "tags": "blob-descriptor plugin-descriptor",
         "$origin-bag": "lar:///ha.ka.ba/bags/floor"
       },
@@ -567,7 +567,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/genesis-cid-floor",
         "text": "",
-        "cid": "df795c41db10fb6c735d4919b07bdae369d427a291c63c0746a04c1a45f7362d",
+        "cid": "2321c6787503cd81412f9c0261863aa256153d3ca202b85e82694272a85d3b59",
         "note": "genesis floor manifest content-CID",
         "$origin-bag": "lar:///ha.ka.ba/bags/floor"
       },
