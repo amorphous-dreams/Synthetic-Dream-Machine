@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import type { CarrierFile } from "@lararium/tw5";
 
 const WORK = "lar:///ha.ka.ba/wikis/notes/working";
@@ -58,7 +58,7 @@ test("RED: a working record shadowed by a higher draft, written before its notic
   const work = new MemoryTiddlerStore(WORK);
   // The working store's write lands; the change notice never reaches the view (the crash), and a draft tiddler shadows it.
   work._seed({ tiddler: { title: TITLE, text: "working words" } } as never);
-  const view = { title: TITLE, text: "draft words", "$origin-bag": DRAFT };
+  const view = { title: TITLE, text: "draft words", "rig-bag": DRAFT };
   const projector = projectorOver(view, work);
   const stop = projector.start(engine(view) as never);
   await projector.idle();
@@ -71,7 +71,7 @@ test("RED: a working record shadowed by a higher draft, written before its notic
 test("a live working change under a standing shadow reaches disk through the bag's own notice", async () => {
   root = mkdtempSync(join(tmpdir(), "hidden-tiddler-live-"));
   const work = new MemoryTiddlerStore(WORK);
-  const view = { title: TITLE, text: "draft words", "$origin-bag": DRAFT };
+  const view = { title: TITLE, text: "draft words", "rig-bag": DRAFT };
   const projector = projectorOver(view, work);
   const stop = projector.start(engine(view) as never);
   await projector.idle();
@@ -85,7 +85,7 @@ test("CONTROL: with no shadow, the resolved working tiddler projects as it alway
   root = mkdtempSync(join(tmpdir(), "hidden-tiddler-control-"));
   const work = new MemoryTiddlerStore(WORK);
   await work.put({ tiddler: { title: TITLE, text: "working words" } }, origin);
-  const view = { title: TITLE, text: "working words", "$origin-bag": WORK };
+  const view = { title: TITLE, text: "working words", "rig-bag": WORK };
   for (const withRecords of [true, false]) {
     const projector = projectorOver(view, work, withRecords);
     const stop = projector.start(engine(view) as never);
@@ -99,7 +99,7 @@ test("CONTROL: without a record renderer the projector follows the resolved view
   root = mkdtempSync(join(tmpdir(), "hidden-tiddler-off-"));
   const work = new MemoryTiddlerStore(WORK);
   await work.put({ tiddler: { title: TITLE, text: "working words" } }, origin);
-  const view = { title: TITLE, text: "draft words", "$origin-bag": DRAFT };
+  const view = { title: TITLE, text: "draft words", "rig-bag": DRAFT };
   const projector = projectorOver(view, work, false);
   const stop = projector.start(engine(view) as never);
   await projector.idle();

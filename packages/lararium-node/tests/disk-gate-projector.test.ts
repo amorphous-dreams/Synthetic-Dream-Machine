@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { TW5Engine } from "../../lararium-tw5/src/tw5-vm.js";
 
 const BAG = "mirror-bag";
@@ -31,7 +31,7 @@ function projector(carrierFileFn: (uri: string) => Promise<{ ext: string; body: 
 
 function addCarrier(title: string, bagId = BAG): void {
   const tw = engine.$tw;
-  tw.wiki.addTiddler(new tw.Tiddler({ title, text: `body:${title}`, type: "text/vnd.tiddlywiki", "$origin-bag": bagId }));
+  tw.wiki.addTiddler(new tw.Tiddler({ title, text: `body:${title}`, type: "text/vnd.tiddlywiki", "rig-bag": bagId }));
 }
 
 function fileName(title: string): string { return `${title.slice(title.indexOf("disk-gate/") + "disk-gate/".length)}.tid`; }
@@ -74,7 +74,7 @@ describe("disk shore gate projector", () => {
   /** A page whose caption decides its shape: a caption a `.tid` cannot carry sends it to `.json`. `head` names what git last kept. */
   async function shapeShifter(name: string) {
     const uri = `${rootPrefix}/${name}`;
-    const set = (caption: string): void => { const tw = engine.$tw; tw.wiki.addTiddler(new tw.Tiddler({ title: uri, caption, text: "words", "$origin-bag": BAG })); };
+    const set = (caption: string): void => { const tw = engine.$tw; tw.wiki.addTiddler(new tw.Tiddler({ title: uri, caption, text: "words", "rig-bag": BAG })); };
     const render = (caption: string) => caption.endsWith(" ")
       ? { ext: ".json", body: JSON.stringify([{ title: uri, caption, text: "words" }]), defaultRelPath: `${name}.json` }
       : { ext: ".tid", body: `caption: ${caption}\ntitle: ${uri}\n\nwords`, defaultRelPath: `${name}.tid` };
@@ -146,7 +146,7 @@ describe("disk shore gate projector", () => {
     const firstWrites = writes;
     for (let i = 0; i < titles.length; i++) {
       const tw = engine.$tw;
-      tw.wiki.addTiddler(new tw.Tiddler({ title: titles[i], text: `body:${titles[i]}`, type: "text/vnd.tiddlywiki", "$origin-bag": BAG, modified: `202601010000000${i % 10}00` }));
+      tw.wiki.addTiddler(new tw.Tiddler({ title: titles[i], text: `body:${titles[i]}`, type: "text/vnd.tiddlywiki", "rig-bag": BAG, modified: `202601010000000${i % 10}00` }));
     }
     await new Promise<void>((resolve) => setImmediate(resolve));
     await p.idle();

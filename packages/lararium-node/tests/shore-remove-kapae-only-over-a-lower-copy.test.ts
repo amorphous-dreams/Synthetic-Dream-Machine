@@ -25,7 +25,7 @@ import { MEME_EXT } from "@lararium/mesh/mirror-paths";
 import type { ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { TW5Engine } from "@lararium/tw5";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
 import { answerShore } from "../src/shore-verb.js";
 import { layersBeneathOf, removeInOwnLayer } from "../src/shore-remove-door.js";
@@ -71,7 +71,7 @@ async function stand(lower: boolean) {
     removeCarrier: async (uri, bagId) => { asked.push({ uri, bagId }); await door(uri, bagId); await syncView(uri); },
   });
   projector.start({ $tw: { wiki: {
-    getTiddler: (title: string) => (view.has(title) ? { fields: { title, "$origin-bag": view.get(title) } } : undefined),
+    getTiddler: (title: string) => (view.has(title) ? { fields: { title, "rig-bag": view.get(title) } } : undefined),
     allTitles: () => [...view.keys()],
     addEventListener: () => {}, removeEventListener: () => {},
   } } } as unknown as TW5Engine);

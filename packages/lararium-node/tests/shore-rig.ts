@@ -34,7 +34,8 @@ import { TW5_CORE_DIR, TW5_CORE_SCRIPT_FILENAME } from "../../lararium-tw5/src/g
 import { candidatesOf, scanSource, settleIngest, type IngestSettlement, type ScanEntry, type SubmitIngestOpts } from "../../lares-cli/src/ingest-core.js";
 import type { SubmitResult } from "../../lares-cli/src/verb-result.js";
 import { boundOutcomeOutput } from "../../lararium-tw5/src/verb-vm.js";
-import { LarDiskProjector, type LarDiskProjectorOptions } from "../src/disk-projector.js";
+import { type LarDiskProjectorOptions } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import type { CaptureOutcome, MovedFile } from "../src/disk-projector/entries.js";
 import { SyncedTree } from "../src/synced-tree.js";
 import { layersBeneathOf, removeInOwnLayer } from "../src/shore-remove-door.js";
@@ -73,6 +74,8 @@ export class ShoreRig {
   readonly store = new MemoryTiddlerStore(RIG_BAG);
   readonly composite = new CompositeStore();
   readonly table = new VerbTable();
+  /** The titles a wave landed in the wiki: what the bag answers, since a wave lands behind its store. */
+  readonly landed = new Set<string>();
   /** Every moved file the projector handed the capture door, in order. */
   readonly captures: MovedFile[] = [];
   /** What the capture door answers; null refuses, so the file stays and its refusal rides `refusals`. */
@@ -197,19 +200,20 @@ export class ShoreRig {
     await this.idle();
   }
 
-  /** A WAVE LANDS: the wiki comes to hold what the bag's store holds, each record stamped with its bag. */
+  /** A WAVE LANDS: the wiki comes to hold what the bag's store holds, and the bag answers each. */
   async land(): Promise<void> {
     const $tw = this.$tw;
     await this.written(async () => {
       let writes = 0;
       const live = new Set(await this.store.listVisible());
       for (const title of $tw.wiki.allTitles()) {
-        if ($tw.wiki.getTiddler(title)?.fields["$origin-bag"] === RIG_BAG && !live.has(title)) { $tw.wiki.deleteTiddler(title); writes++; }
+        if (this.landed.has(title) && !live.has(title)) { $tw.wiki.deleteTiddler(title); writes++; }
       }
       for (const title of live) {
         const rec = await this.store.get(title);
         if (!rec || rec.meta?.deleted) continue;
-        $tw.wiki.addTiddler(new $tw.Tiddler(rec.tiddler as Record<string, unknown>, { "$origin-bag": RIG_BAG }));
+        $tw.wiki.addTiddler(new $tw.Tiddler(rec.tiddler as Record<string, unknown>));
+        this.landed.add(title);
         writes++;
       }
       return writes;
@@ -224,10 +228,11 @@ export class ShoreRig {
     await this.written(() => { $tw.wiki.addTiddler(new $tw.Tiddler(held.fields, { text })); });
   }
 
-  /** A HAND IN THE WIKI: a record stands whole (a native carrier the rig's corpus never held), stamped with the rig's bag. */
+  /** A HAND IN THE WIKI: a record stands whole (a native carrier the rig's corpus never held), answered by the rig's bag. */
   async put(fields: Record<string, unknown>): Promise<void> {
     const $tw = this.$tw;
-    await this.written(() => { $tw.wiki.addTiddler(new $tw.Tiddler(fields, { "$origin-bag": RIG_BAG })); });
+    this.landed.add(String(fields["title"]));
+    await this.written(() => { $tw.wiki.addTiddler(new $tw.Tiddler(fields)); });
   }
 
   titlesOf(uri: string): string[] {
@@ -241,6 +246,10 @@ export class ShoreRig {
     const deserializer = makeTw5Deserializer(this.engine);
     this.projector = new LarDiskProjector({
       mirrors: [{ bagId: RIG_BAG, mirrorRoot: this.bagDir }],
+      stores: new Map([[RIG_BAG, {
+        get: async (title: string) => this.landed.has(title) && this.$tw.wiki.getTiddler(title) ? {} : null,
+        listVisible: async () => [...this.landed].filter((title) => this.$tw.wiki.getTiddler(title)),
+      }]]),
       carrierFileFn: (uri) => { try { return Promise.resolve(exportCarrierFile(this.engine, uri)); } catch { return Promise.resolve(null); } },
       canonicalizeFn: canonicalizeCarrierText,
       canonicalizeNativeFn: (uri, ext, body, meta) => canonicalizeNativeCarrierText(deserializer, uri, ext, body, meta),

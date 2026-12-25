@@ -6,7 +6,7 @@ import type { TW5Engine } from "@lararium/tw5";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { answerShore, shoreHandCode } from "../src/shore-verb.js";
 import { guardedRemoveInOwnLayer, UNREAD_LAYER } from "../src/shore-remove-door.js";
@@ -27,7 +27,7 @@ async function stand(count = 1, removeCarrierGuarded?: LarDiskProjectorOptions["
   let lower: readonly string[] | null = [];
   let onLower = () => {};
   const engine = { $tw: { wiki: {
-    getTiddler: (title: string) => uris.includes(title) ? { fields: { title, "$origin-bag": BAG } } : undefined,
+    getTiddler: (title: string) => uris.includes(title) ? { fields: { title, "rig-bag": BAG } } : undefined,
     allTitles: () => uris, addEventListener: () => {}, removeEventListener: () => {},
   } } } as unknown as TW5Engine;
   const boot = (state: SyncedTree) => {

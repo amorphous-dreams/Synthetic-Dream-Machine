@@ -13,7 +13,7 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import type { TW5Engine } from "@lararium/tw5";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
 import { shoreFlush } from "../src/shore-verb.js";
 import { workspaceCommitSeam, runGit } from "../src/watch-core.js";
@@ -45,11 +45,11 @@ function house() {
     const looked = new Set<string>();
     const { store } = state;
     const records = new Map<string, Record<string, unknown>>(Object.entries(state.floor));
-    for (const title of await store.listVisible()) records.set(title, { ...(await store.get(title))!.tiddler, "$origin-bag": BAG });
+    for (const title of await store.listVisible()) records.set(title, { ...(await store.get(title))!.tiddler, "rig-bag": BAG });
     let told: Record<string, unknown> = {}, hear: (changes: Record<string, unknown>) => void = () => {};
     const queue = (title: string): void => { told[title] = { modified: true }; };
     const dispatch = (): void => { const changes = told; told = {}; hear(changes); };
-    const write: Write = async (title, text) => { await put(title, text); records.set(title, { title, text, "$origin-bag": BAG }); queue(title); };
+    const write: Write = async (title, text) => { await put(title, text); records.set(title, { title, text, "rig-bag": BAG }); queue(title); };
     const fileOf = async (uri: string) => {
     looked.add(uri);
     if (uri === opts.fails) throw new Error("the render fell over");
@@ -60,10 +60,10 @@ function house() {
       mirrors: [{ bagId: BAG, mirrorRoot: dir }],
       carrierFileFn: (uri) => fileOf(uri),
       composition: {
-        resolve: async (title) => { const bag = records.get(title)?.["$origin-bag"]; return typeof bag === "string" ? { bagId: bag } : null; },
+        resolve: async (title) => { const bag = records.get(title)?.["rig-bag"]; return typeof bag === "string" ? { bagId: bag } : null; },
         draw: async (uri) => {
           const family = [...records.keys()].filter((title) => title === uri || title.startsWith(`${uri}#`));
-          return records.has(uri) ? { file: await fileOf(uri), bags: new Map(family.map((title) => [title, String(records.get(title)!["$origin-bag"])])) } : null;
+          return records.has(uri) ? { file: await fileOf(uri), bags: new Map(family.map((title) => [title, String(records.get(title)!["rig-bag"])])) } : null;
         },
       },
       bagStore: (bag) => bag === BAG ? store : bag === FLOOR_BAG ? { get: async (title: string) => state.floor[title] ?? null } as never : null,
@@ -149,7 +149,7 @@ describe("a start reads its folder's last closing commit", () => {
     unlinkSync(h.fileOf(page(4)));
     expect(await h.sit()).toEqual([page(4)]);
     writeFileSync(h.fileOf(page(4)), `title: ${page(4)}\n\nfirst words`);
-    h.state.floor = { [partly]: { title: partly, text: "the release's words", "$origin-bag": FLOOR_BAG } };
+    h.state.floor = { [partly]: { title: partly, text: "the release's words", "rig-bag": FLOOR_BAG } };
     await h.put(`${partly}#/mine`, "my slot");
     await h.sit();
     expect(await h.sit()).toContain(partly);
@@ -208,7 +208,7 @@ describe("a start reads its folder's last closing commit", () => {
     for (const title of PAGES) await h.put(title, "first words");
     await h.sit();
     await h.state.store.tombstone(page(1), { kind: "crdt-remote", edgeIsland: "last-commit" });
-    h.state.floor = { [page(1)]: { title: page(1), text: "the release's words", "$origin-bag": FLOOR_BAG } };
+    h.state.floor = { [page(1)]: { title: page(1), text: "the release's words", "rig-bag": FLOOR_BAG } };
     h.state.render = "drawn-another-way";
     await h.sit();
     expect(existsSync(h.fileOf(page(1)))).toBe(false);

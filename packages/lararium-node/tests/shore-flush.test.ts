@@ -23,7 +23,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MEME_EXT } from "@lararium/mesh/mirror-paths";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
 import { answerShore, answerWornShore, flushEveryShore, shoreFlush, shoreFlushLines, shoreHandCode, shoreStuckFaces, SHORE_HAND_CODE, SHORE_OPS, SHORE_VERB } from "../src/shore-verb.js";
 import type { TW5Engine } from "@lararium/tw5";
@@ -48,7 +48,7 @@ function stand(uris: string[], fileOf: (uri: string) => Promise<{ ext: string; b
     syncedTree: new SyncedTree(join(root, ".projection", "synced-tree")),
   });
   const engine = { $tw: { wiki: {
-    getTiddler: (title: string) => (uris.includes(title) ? { fields: { title, "$origin-bag": BAG } } : undefined),
+    getTiddler: (title: string) => (uris.includes(title) ? { fields: { title, "rig-bag": BAG } } : undefined),
     allTitles: () => uris,
     addEventListener: (_type: string, listener: (changes: Record<string, unknown>) => void) => hear(listener), removeEventListener: () => {},
   } } } as unknown as TW5Engine;
@@ -66,7 +66,7 @@ describe("the shore's flush", () => {
       return renders(uri);
     });
     await projector.idle();
-    expect(projector.unsettled().failed.map((f) => f.uri).sort()).toEqual([FAILS, RETRIES].sort());
+    expect((await projector.unsettled()).failed.map((f) => f.uri).sort()).toEqual([FAILS, RETRIES].sort());
     retryThrows = false;
     const flushed = await shoreFlush(projector);
     expect(flushed.written).toEqual([{ uri: RETRIES, bagId: BAG }]);
@@ -205,7 +205,7 @@ describe("the shore's flush", () => {
       syncedTree: new SyncedTree(dir, { rests: async () => rest.reading }),
     });
     projector.start({ $tw: { wiki: {
-      getTiddler: (title: string) => (title === LANDS ? { fields: { title, "$origin-bag": BAG } } : undefined),
+      getTiddler: (title: string) => (title === LANDS ? { fields: { title, "rig-bag": BAG } } : undefined),
       allTitles: () => [LANDS], addEventListener: () => {}, removeEventListener: () => {},
     } } } as unknown as TW5Engine);
     await projector.idle();

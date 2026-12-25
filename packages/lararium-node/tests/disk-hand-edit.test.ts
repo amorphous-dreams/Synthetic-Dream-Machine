@@ -10,7 +10,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import type { CarrierFile } from "@lararium/tw5";
-import { LarDiskProjector, type LarDiskProjectorOptions } from "../src/disk-projector.js";
+import { type LarDiskProjectorOptions } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { diskCapture } from "../src/disk-capture.js";
 import { SyncedTree } from "../src/synced-tree.js";
 
@@ -41,7 +42,7 @@ function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: 
   const wiki = new Map<string, Fields>();
   const listeners = new Set<(c: Fields) => void>();
   const bagOf = (title: string): string => title.startsWith("Draft of ") ? DRAFT : CANON;
-  const put = (f: Fields): void => { wiki.set(String(f["title"]), { ...f, "$origin-bag": bagOf(String(f["title"])) }); };
+  const put = (f: Fields): void => { wiki.set(String(f["title"]), { ...f, "rig-bag": bagOf(String(f["title"])) }); };
   /** The wiki's own dispatch, a turn after the write. */
   const dispatched = (titles: string[]): Promise<void> => new Promise((done) => setTimeout(() => { for (const l of listeners) l(Object.fromEntries(titles.map((t) => [t, {}]))); done(); }, 0));
   const render = (uri: string): CarrierFile | null => {
@@ -293,7 +294,7 @@ describe("the door between the file and the records", () => {
 
   test("two records in one file each keep their own drafts", async () => {
     const h = await agreed(".mem");
-    h.wiki.set(SLOT, { title: SLOT, text: "The slot stands.", "$origin-bag": CANON });
+    h.wiki.set(SLOT, { title: SLOT, text: "The slot stands.", "rig-bag": CANON });
     await h.write("The page stands.");
     await h.apart("The page stands. One.|The slot stands. Two.", () => h.records("The page stood."));
     await h.apart("The page stands. One. And more.|The slot stands. Another.", () => h.records("The page stood up."));
@@ -314,7 +315,7 @@ describe("the door between the file and the records", () => {
 
   test("a slot the file no longer says stays, with a removal draft beside it", async () => {
     const h = await agreed(".mem");
-    h.wiki.set(SLOT, { title: SLOT, text: "a slot", "$origin-bag": CANON });
+    h.wiki.set(SLOT, { title: SLOT, text: "a slot", "rig-bag": CANON });
     await h.write("v0");
     h.hand("the page alone");
     await h.look();

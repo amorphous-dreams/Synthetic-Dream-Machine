@@ -32,7 +32,7 @@ import { reAnnounceRealmBooksAtIsland } from "@lararium/mesh/nexus-board-climb";
 import { writeOfferingAnnounce } from "@lararium/mesh/offering-announce";
 import { PLUGIN_OFFERING_DOMAIN } from "@lararium/mesh/domains";
 import { daemonDiskMirrors } from "../src/bag-paths.js";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { hermRealmShoreBooks } from "../src/bulb-read-face.js";
 
 const ISLAND = "ee".repeat(32);

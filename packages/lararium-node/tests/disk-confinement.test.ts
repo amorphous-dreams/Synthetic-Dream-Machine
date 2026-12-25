@@ -79,7 +79,7 @@ describe("disk ward — the widened grant (allowBagsRootFiles)", () => {
 
 describe("disk ward — refusal signal (the alert chain's first link)", () => {
   test("a flush whose URI derives a traversal path fires onRefusal", async () => {
-    const { LarDiskProjector } = await import("../src/disk-projector.js");
+    const { LarDiskProjector } = await import("./view-projector.js");
     const refusals: Array<{ bagId: string; uri: string; reason: string }> = [];
     const projector = new LarDiskProjector({
       mirrors: [{ bagId: "lararium", mirrorRoot: "/srv/lar/bags/lararium" }],
@@ -99,7 +99,7 @@ describe("disk ward — refusal signal (the alert chain's first link)", () => {
 
 describe("disk ward — cross-mirror stale-unlink guards on PATH, not bag", () => {
   test("a co-rooted sibling mirror never unlinks the file this flush just wrote", async () => {
-    const { LarDiskProjector } = await import("../src/disk-projector.js");
+    const { LarDiskProjector } = await import("./view-projector.js");
     const root = mkdtempSync(join(tmpdir(), "lar-comirror-"));
     try {
       // Two mirrors, DIFFERENT bagId, SAME mirrorRoot — so both resolve this URI
@@ -126,7 +126,7 @@ describe("disk ward — cross-mirror stale-unlink guards on PATH, not bag", () =
 
 describe("disk ward — a working edit SHADOWS its canon copy, never deletes it", () => {
   test("a carrier held in BOTH working and canon keeps both files (the boot-seed-deletion cure)", async () => {
-    const { LarDiskProjector } = await import("../src/disk-projector.js");
+    const { LarDiskProjector } = await import("./view-projector.js");
     const root = mkdtempSync(join(tmpdir(), "lar-shadow-"));
     try {
       const uri     = "lar:///ha.ka.ba/lares/api/noosphere-boot";
