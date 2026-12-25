@@ -26,7 +26,9 @@ test("house canon admin takes every lit face's household edit; shape keeps the m
     return init.apply(this, args);
   });
   try {
-    const verifier = await operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear" }).verifierFactory!(a.ctx);
+    const stand = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: () => "clear" });
+    const verifier = await stand.verifierFactory!(a.ctx);
+    await stand.facesSettled();
     const siblingVerify = vi.spyOn(providers[1]!, "verify");
     expect(await verifier.verify({ presenter: `0x${atom.key}`, bagUrl: BAG_IDS.lararium, access: "admin", channel: "local" }))
       .toEqual({ ok: true, reason: "household-edit" });

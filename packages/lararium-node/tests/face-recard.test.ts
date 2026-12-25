@@ -68,8 +68,10 @@ async function standOnce(a: Awaited<ReturnType<typeof standFoundedIsland>>, stan
   // What the island posted to its vessel during this stand (a manifest face it refused says so, by name).
   const posted: Array<Record<string, unknown>> = [];
   try {
-    await operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [joined] } } as never,
-      { dyadReading: () => "clear", ...(shore ? { sealedStore: shore } : {}) }).verifierFactory!({ ...(a.ctx as object), post: (msg: Record<string, unknown>) => { posted.push(msg); } } as never);
+    const standing = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [joined] } } as never,
+      { dyadReading: () => "clear", ...(shore ? { sealedStore: shore } : {}) });
+    await standing.verifierFactory!({ ...(a.ctx as object), post: (msg: Record<string, unknown>) => { posted.push(msg); } } as never);
+    await standing.facesSettled();
     let sibling: KeyhiveProvider | null = null;
     for (const p of providers) {
       try { if ((await p.whoami()).toLowerCase().endsWith(siblingKey.toLowerCase().replace(/^0x/, ""))) sibling = p; } catch { /* disposed: did not light */ }

@@ -197,6 +197,11 @@ export interface DaemonVmCoreOptions {
    * the island's reason. The vessel adopted that face lit before the island opened, so it reads the face dark from here.
    */
   onFaceRefused?:  (atomKey: string, reason: string) => void;
+  /**
+   * A face the manifest carried stands lit in the island (`daemon:face-settled`, op `composed`, ok): the island lights each such
+   * face after its own ea, so the vessel hears each one by its atom key.
+   */
+  onFaceLit?:      (atomKey: string) => void;
 }
 
 /** Unified placeVerb request — union of node + browser fields. */
@@ -611,9 +616,10 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       return;
     }
     if (raw.type === "daemon:face-settled") {
-      // A MANIFEST FACE'S REFUSAL ANSWERS NO ASK: the vessel hears it by the face's atom key and the island's reason.
+      // A MANIFEST FACE'S SETTLED WORD ANSWERS NO ASK: the vessel hears it by the face's atom key, lit or refused with the island's reason.
       if (raw.op === "composed") {
-        if (!raw.ok) opts.onFaceRefused?.(raw.atomKey, raw.reason ?? "the island's open refused the face");
+        if (raw.ok) opts.onFaceLit?.(raw.atomKey);
+        else opts.onFaceRefused?.(raw.atomKey, raw.reason ?? "the island's open refused the face");
         return;
       }
       const key = faceKey(raw.atomKey, raw.op);

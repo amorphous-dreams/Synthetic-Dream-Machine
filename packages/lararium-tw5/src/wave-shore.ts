@@ -16,7 +16,8 @@ import { HOUSE_FACT, TRUNK_FACTS, trunkOf } from "./vulcan-pass.js";
 import { CREST, READYING, crestDoors, gateDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki, type TalosWiki } from "./talos-pass.js";
 import { GitNalu } from "./talos-gates.js";
 import { crestLands } from "./talos-burn.js";
-import { RUN, ciPass } from "./talos-ci.js";
+import { RUN, SIDE, ciPass } from "./talos-ci.js";
+import { SIDE_WORD, isCloudSlot, sidePass } from "./talos-side.js";
 
 export const WAVE_CHANNEL = "lares:nalu-wave";
 
@@ -113,7 +114,7 @@ export const talosGates = (at: ForgeRepo, crests?: Pick<CrestDoors, "offer">, wi
  * the wiki holds stands as the whole evidence. A landed crest burns its heads' ready slots in the same wiki (talos-burn.ts). Talos's gates stand here, on the host side (the wiki VM
  * holds no AbortController), and queue each ready head with its seat's gates: `gatesFor(at)` stands one per (forge, repo) the
  * first time a head names it, and the leave disposes every one. It hears each CI run the CI hand laid (talos-ci.ts) too: one
- * hearing per wiki answers on it, so no two islands write one run.
+ * hearing per wiki answers on it, so no two islands write one run. Beside it the streams' asks for a side run gather and get their answers (talos-side.ts).
  */
 export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, crests?: Pick<CrestDoors, "hear">): () => void {
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
@@ -123,6 +124,7 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
     return seats.get(key) ?? seats.set(key, gatesFor(at)).get(key)!;
   };
   const judge = (): void => { talosPass(view); talosFeed(view, gates); };
+  const side = (): void => sidePass(view, seatOfFields(view.get(HOUSE_FACT)));
   // The crest titles this hearing holds, kept true by each change event and by the burn's own writes, so a landing pass never
   // scans the whole wiki for the crest prefix (TW5's `prefix` walks every title).
   const crestTitles = new Set<string>(crests ? view.titles(CREST) : []);
@@ -146,12 +148,15 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
       if (titles.includes(`${TRUNK_FACTS}${key}`)) gate.trunkMoved();
     }
     if (titles.some((t) => t.startsWith(RUN))) ciPass(view);
+    // a stream's ask, the side run's own record, a told word, or the seat the house builds from
+    if (titles.some((t) => t === SIDE || t === HOUSE_FACT || t.startsWith(SIDE_WORD) || isCloudSlot(t))) side();
     // a bench slot moving judges again (a head set aside withdraws from its gates), as a seat's readying record resting does
     if (titles.some((t) => isBenchSlot(t) || t.startsWith(READYING))) judge();
   };
   wiki.addEventListener("change", hear);
   judge();
   ciPass(view);
+  side();
   return () => { wiki.removeEventListener("change", hear); for (const g of seats.values()) g.dispose(); };
 }
 

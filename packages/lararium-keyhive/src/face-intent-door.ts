@@ -281,6 +281,8 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
   const answered = new Map<string, AnsweredVotum>();
   /** The refusal a drain met for a votum, by id (house-local, like the chore mark): a drain that refuses pays nothing and lands no outcome, so the vower's wait reads it here. */
   const refused = new Map<string, string>();
+  /** Why an open votum waits, by id, as its last pass read it (house-local). */
+  const waiting = new Map<string, string>();
   /** Doors of other faces that wait on one votum's settling: each wakes when this door lands an outcome for it or meets its refusal. */
   const settling = new Map<string, Set<() => void>>();
   const notifySettled = (id: string): void => { const waiting = settling.get(id); if (waiting === undefined) return; settling.delete(id); for (const wake of waiting) queueMicrotask(wake); };
@@ -291,6 +293,7 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
     if (detached) throw new Error("the door detached; the receipt stays owed");
     await landIntent(ports.plane, receipt);
     const face = ports.acting?.() ?? null;
+    waiting.delete(id); refused.delete(id);
     const chore = face === null ? null : choreReceiptMarkOf(choreReceiptMark({ chore: verb, face, asker: { hand: "seat", session: null, generation: null } }, face));
     if (chore) answered.set(id, { outcome: intentEntryCid(receipt), chore });
     notifySettled(id);
@@ -336,7 +339,7 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
       const may = mayAct(view, state.id, ports.atom.key.toLowerCase());
       if (!may.act) { if (may.reason === "unknown-frontier" && ports.acquisition && !ports.acquisition.holds()) again = true; continue; }
       if (state.class === "single-effect" && settled.has(state.id)) continue;
-      if (state.class === "single-effect" && flying.has(state.id)) { const waiting = flying.get(state.id)!; waiting.add(wake); waits.add(waiting); continue; }
+      if (state.class === "single-effect" && flying.has(state.id)) { const joined = flying.get(state.id)!; joined.add(wake); waits.add(joined); continue; }
       const effect = ports.effects?.get(state.verb) ?? (ports.runDeclaredEffect && state.class === "idempotent" ? (args: unknown, ctx: { intentId: string; intent: IntentEntryBody; pinnedAtom: string; agent: { key: string; delegation: string } | null }) => ports.runDeclaredEffect!(state.verb, args, ctx) : undefined);
       if (!effect || !ports.verbs.classOfVerb(state.verb)) continue;
       const invocation = (intentEntryRecordsOfGroup(ports.plane.doc(), ports.group) as SignedIntentEntry[]).find((r) => r?.body?.entry === "intent" && r.body.issuer === state.issuer &&
@@ -358,13 +361,19 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
         try { await publish(state.id, state.verb, fields); }
         catch (error) { owed.set(state.id, { verb: state.verb, fields }); ports.log(`face intent ${state.id} ran; its receipt is owed: ${String(error)}`); }
       } catch (error) {
-        // A votum that waits on another face (a face not yet lit) stays open and silent: it answers at the next pass that finds the face.
-        if ((error as { owed?: unknown } | null)?.owed !== true) {
-          refused.set(state.id, error instanceof Error ? error.message : String(error)); ports.log(`face intent ${state.id} faulted: ${String(error)}`);
+        // A votum that waits (on a face not yet lit, or a leave met by any refusal `LEAVE_ENDS` does not name) stays open: it answers at a
+        // later pass, and its reason rests in memory for the call that asks. A wait the door names itself stays silent; a refusal gets logged.
+        const leave = isLeave(state.verb, invocation.body.args), said = error instanceof Error ? error.message : String(error);
+        const waits = (error as { owed?: unknown } | null)?.owed === true;
+        if (waits || (leave && !(isVerbRefusal(error) && endsLeave(error, invocation.body.args)))) {
+          waiting.set(state.id, said);
+          if (!waits) ports.log(`face intent ${state.id} waits: ${String(error)}`);
+        } else {
+          refused.set(state.id, said); ports.log(`face intent ${state.id} faulted: ${String(error)}`);
           // A REFUSED LEAVE ENDS WHERE IT REFUSED: its writer reads the refusal at the call, and one call names one leave, so an open one
           // would only try again at every start and could land old words over the writer's next. Any other votum stays open: its id
           // comes back on a retry, and a grant that arrives later may still pay it.
-          if (isVerbRefusal(error) && isLeave(state.verb, invocation.body.args)) {
+          if (leave && isVerbRefusal(error)) {
             const fields = receiptFields({ decision: "refused", refusal: error.reason, why: error.message.slice(0, 480) });
             try { await publish(state.id, state.verb, fields); }
             catch (fault) { owed.set(state.id, { verb: state.verb, fields }); ports.log(`face intent ${state.id} refused; its receipt is owed: ${String(fault)}`); }
@@ -375,8 +384,8 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
       finally {
         answering.done();
         if (fenced) {
-          const waiting = flying.get(state.id); flying.delete(state.id);
-          for (const fencedDoor of waiting ?? []) fencedDoor();
+          const joined = flying.get(state.id); flying.delete(state.id);
+          for (const fencedDoor of joined ?? []) fencedDoor();
         }
       }
     }
@@ -434,16 +443,40 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
       return { status: "landed", outcome: answered.get(id)?.outcome ?? null, ...(result?.["covered"] === undefined ? {} : { covered: result["covered"] }) };
     }
     const why = refused.get(id);
-    return why !== undefined ? { status: "refused", detail: why } : { status: "owed" };
+    return why !== undefined ? { status: "refused", detail: why, open: true } : { status: "owed", ...(waiting.has(id) ? { waits: waiting.get(id)! } : {}) };
   };
   /** `outcomeNow` after one pass of this door: a caller outside every door's pass may wait on it. A door's own effect never does (it reads `outcomeNow` and `onSettled`). */
   const outcomeOf = async (id: string): Promise<VotumOutcome> => { await heed(); return outcomeNow(id); };
-  /** Wake `wake` once this door settles the votum `id` (an outcome landed, or a refusal met), at once where it stands settled already. */
+  /** Wake `wake` once this door settles the votum `id` (an outcome landed, or a refusal met), at once where it stands settled already. A fault that left the votum open settles nothing. */
   const onSettled = (id: string, wake: () => void): void => {
     const waiting = settling.get(id) ?? new Set<() => void>(); waiting.add(wake); settling.set(id, waiting);
-    void outcomeNow(id).then((now) => { if (now.status !== "owed") { settling.get(id)?.delete(wake); queueMicrotask(wake); } });
+    void outcomeNow(id).then((now) => { if (now.status !== "owed" && !(now.status === "refused" && now.open)) { settling.get(id)?.delete(wake); queueMicrotask(wake); } });
   };
   return { heed, attach, describe, outcomeOf, outcomeNow, onSettled };
+}
+
+/**
+ * THE REFUSALS THAT END A LEAVE, BY NAME. Each one judges what no light, restart or later pass changes: the vow itself, the seat that
+ * was asked, or the words as they were written. EVERY OTHER REFUSAL WAITS: a house on its way up answers many ways (a face that reads
+ * shut, a wiki that has not woken, a sender not lit yet), and a word this list never met must cost a wait and never a page.
+ */
+export const LEAVE_ENDS: ReadonlySet<string> = new Set([
+  // The vow: forged, relayed, naming no layer, or naming one no other face writes.
+  "votum-vower-missing", "votum-vower-forged", "votum-agent-relayed", "votum-bag-unnamed", "votum-layer-private", "votum-bag-unheld",
+  // The seat: the receiving face holds none in that wiki, or one that only reads.
+  "leave-seat-reads-only", "cross-face-wiki-unseated",
+  // The words: what a put, a delete or a rename says of them, whenever they arrive.
+  "append-alone", "append-empty", "append-target-missing", "replace-absent", "replace-alone", "replace-ambiguous", "replace-span-missing",
+  "replace-target-missing", "replace-with-missing", "base-outside-span", "fields-malformed", "carrier-speaks-whole", "cut-malformed", "cut-not-omitted",
+  "pointer-digest-mismatch", "stage-path-shape", "family-carriage-derives", "family-gate-refused", "family-joins-by-text", "bench-marks-required",
+  "wiki-card-derived", "tiddler-withheld", "ewer-key-malformed", "delete-mode-unknown", "delete-mode-unread", "rename-system-title",
+  "bag-put-unreasoned", "bag-delete-unreasoned",
+]);
+/** A face always owns its daemon wiki, so that layer reading unheld means it does not stand yet, never that the face holds no seat. */
+const OWN_LAYER = "lar:///ha.ka.ba/wikis/daemon/working";
+function endsLeave(refusal: VerbRefusal, args: unknown): boolean {
+  if (refusal.reason === "votum-bag-unheld" && (args as { readonly bag?: unknown } | null)?.bag === OWN_LAYER) return false;
+  return LEAVE_ENDS.has(refusal.reason);
 }
 
 /** Whether a votum on a face's plane carries a leave: a door write another face's call left, its act named by `leaveAct` (`leave#<face>#<request>`). */
@@ -455,8 +488,9 @@ function isLeave(verb: string, args: unknown): boolean {
 /** What a drain left of one votum (`outcomeOf`). */
 export type VotumOutcome =
   | { readonly status: "landed"; readonly outcome: string | null; readonly covered?: unknown }
-  | { readonly status: "refused"; readonly detail: string }
-  | { readonly status: "owed" };
+  /** `open`: the drain met a fault that rests nowhere, so the votum still stands open and a later pass may pay it. */
+  | { readonly status: "refused"; readonly detail: string; readonly open?: true }
+  | { readonly status: "owed"; readonly waits?: string };
 
 /**
  * THE FACE-JOIN NONCE names the joinee's atom AND the hearth it pins: the intent id excludes the audience, so one nonce
