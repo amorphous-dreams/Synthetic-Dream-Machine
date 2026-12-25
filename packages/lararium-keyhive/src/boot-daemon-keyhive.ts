@@ -199,6 +199,7 @@ export async function bootDaemonKeyhive(input: BootDaemonKeyhiveInput): Promise<
     throw new Error("[daemon-keyhive] the face this vessel pins reads TORN — re-found the face");
   }
   const keyhive = new KeyhiveProvider();
+  const initBegan = performance.now();
   await keyhive.init({
     seed: input.atomSeed, eventStore: input.eventStore,
     ...(input.veilArchiveBytes ? { archiveBytes: input.veilArchiveBytes } : {}),
@@ -208,7 +209,10 @@ export async function bootDaemonKeyhive(input: BootDaemonKeyhiveInput): Promise<
   try {
   // Re-ingest cap events the founding ceremony (or a prior boot) persisted to
   // the daemon doc — reconstructs the PersonaGroup / MeshCabal sentinels + edges.
-  await keyhive.hydrateFromEventStore();
+  const replayBegan = performance.now();
+  const replayed = await keyhive.hydrateFromEventStore();
+  // WHAT THIS BOOT REPLAYED, by face: the Archive it restored and the cap events it took again from the face's store.
+  console.log(`[daemon-keyhive] face ${typeof input.handle === "number" ? `h${input.handle}` : input.faceVerifyingKey.slice(0, 12)}: Archive ${input.veilArchiveBytes?.byteLength ?? 0} bytes restored in ${Math.round(replayBegan - initBegan)}ms; ${replayed.ingested} cap event(s) replayed, ${replayed.skipped} skipped, in ${Math.round(performance.now() - replayBegan)}ms`);
 
   const did = await keyhive.whoami();
 
