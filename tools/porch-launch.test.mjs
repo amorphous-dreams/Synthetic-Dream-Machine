@@ -39,11 +39,51 @@ test("RED the porch says om as the forge does: the card rides the turn, the body
 
 test('RED a lanai body that ends clean and silent reads refused with the log\'s last words; a returned one hums bare',async t=>{
   const {root,auth}=await fixture(t); const ask={place:'herm-lanai',doorsOnly:true,island:'forge',cap:'claude-cli',prompt};
-  for (const [stands,breath,why] of [[{text:'summoned by ahi'},'refused',/forge-body-silent.*the house went dark/],[{text:'summoned by ahi\nah landed'},'hum',/last words: the house went dark/],[{returned:'x'},'hum',null]]) {
-    const fields=[];
-    const r=await launchPorch(ask,{house:root,authFile:auth,spawn:fakeSpawn,card:bare,put:async f=>fields.push(f),standing:async()=>stands});
-    writeSync(fakeSpawn.call.options.stdio[1],'the house went dark\n'); r.child.emit('exit',0,null); await r.finished;
-    const end=fields.at(-1); assert.equal(end.breath,breath); assert.equal(end.log,'');
+  for (const [added,returned,breath,why] of [[[],null,'refused',/forge-body-silent.*the house went dark/],[['cc33'],null,'hum',/last words: the house went dark/],[[],'x','hum',null]]) {
+    const fields=[], under=['aa11'];
+    const r=await launchPorch(ask,{house:root,authFile:auth,spawn:fakeSpawn,card:bare,put:async f=>fields.push(f),standing:async()=>({stood:fields[0]?.stood,...(returned?{returned}:{})}),steps:async()=>[...under]});
+    under.push(...added); writeSync(fakeSpawn.call.options.stdio[1],'the house went dark\n'); r.child.emit('exit',0,null); await r.finished;
+    const end=fields.at(-1); assert.equal(fields[0].stood,'aa11'); assert.equal(end.breath,breath); assert.equal(end.log,'');
     if (why) assert.match(end.why,why); else assert.equal(end.why,undefined);
   }
+});
+
+test('RED a body outlives the keeper that asked for it: its own witness hears its end, lands it and burns the room',async t=>{
+  const {root,auth}=await fixture(t); const { spawn } = await import('node:child_process'); const { chmod, readFile, writeFile, access } = await import('node:fs/promises');
+  const { witnessArgs } = await import('./porch-launch.mjs');
+  // A stand-in `lares` keeps every put; a stand-in `claude` works until a file stands, so the test ends it by an act.
+  const bin=join(root,'bin'), puts=join(root,'puts'), go=join(root,'go'); await (await import('node:fs/promises')).mkdir(bin,{recursive:true});
+  await writeFile(join(bin,'lares.mjs'),`import { appendFileSync } from 'node:fs'; const a=process.argv.slice(2); if (a[0]==='put') appendFileSync(${JSON.stringify(puts)}, a.find(x=>x.startsWith('fields='))+'\\n'); else if (a.includes('spirit') || a[0]==='act') console.log(JSON.stringify({ok:true,data:{card:'one',text:'the card'}})); else process.exit(1);\n`);
+  await writeFile(join(bin,'lares'),`#!/bin/sh\nexec '${process.execPath}' '${join(bin,'lares.mjs')}' "$@"\n`); await chmod(join(bin,'lares'),0o755);
+  await writeFile(join(bin,'claude'),`#!/bin/sh\ncat ${go}\n`); await chmod(join(bin,'claude'),0o755);
+  await new Promise((done,fail)=>{ const p=spawn('mkfifo',[go]); p.once('error',fail); p.once('exit',c=>c===0?done():fail(new Error(`mkfifo ${c}`))); });
+  const ask={place:'herm-lanai',doorsOnly:true,island:'forge',cap:'claude-cli',prompt,model:null,breath:null};
+  const words=witnessArgs(ask,{title:'lar:///ha.ka.ba/shrine/spirit/serpent/one',house:root,authFile:auth,shore:null});
+  // The keeper: it starts the witness and goes at once.
+  const keeper=`import { witnessBody } from ${JSON.stringify(new URL('./porch-launch.mjs',import.meta.url).href)}; const r=await witnessBody(${JSON.stringify(ask)},${JSON.stringify({title:'lar:///ha.ka.ba/shrine/spirit/serpent/one',house:root,authFile:auth})}); console.log(r.pid);`;
+  assert.ok(words.includes(`house=${root}`));
+  const out=join(root,'out'); const { openSync, closeSync, watch } = await import('node:fs'); const fd=openSync(out,'a');
+  const code=await new Promise(done=>spawn(process.execPath,['--input-type=module','-e',keeper],{stdio:['ignore',fd,fd],env:{...process.env,PATH:`${bin}:${process.env.PATH}`,LARES_BIN:join(bin,'lares.mjs')}}).once('exit',done)); closeSync(fd);
+  assert.equal(code,0,await readFile(out,'utf8'));
+  const landed=async()=>(await readFile(puts,'utf8').catch(()=>'')).trim().split('\n').filter(Boolean).map(l=>JSON.parse(l.slice(7)));
+  const until=want=>new Promise(done=>{ const look=async()=>{ const got=await landed(); if(want(got)){ w.close(); done(got); } }; const w=watch(root,look); void look(); });
+  const [om]=await until(got=>got.length>0); assert.equal(om.breath,'om');
+  await writeFile(go,'its last words\n');
+  const end=(await until(got=>got.length>1)).at(-1);
+  assert.deepEqual([end.breath,end.exit,end.log],['hum','code=0 signal=none','']); assert.match(end.why,/its last words/);
+});
+
+test('RED a room whose body and witness went with the machine lands its end and burns; a living, foreign or unnamed room stays',async t=>{
+  const {root}=await fixture(t); const { mkdir } = await import('node:fs/promises'); const { closeLostRoom, lostRooms } = await import('./porch-launch.mjs');
+  const parent=join(root,'realms','herm','lanai'), title='lar:///ha.ka.ba/shrine/spirit/serpent/one';
+  const room=async(name,owners)=>{ await mkdir(join(parent,name,'log'),{recursive:true}); await writeFile(join(parent,name,'log','stderr.log'),'the lights went out\n'); if (owners) await writeFile(join(parent,name,'room.json'),JSON.stringify({title,island:'herm',owners:owners.map(o=>JSON.stringify(o))})); };
+  const at=(pid,host='here')=>({pid,start:'7',host});
+  await room('gone',[at(1),at(2)]); await room('witnessed',[at(1),at(3)]); await room('working',[at(3),at(2)]); await room('elsewhere',[at(1,'there'),at(2,'there')]); await room('unnamed',null);
+  const lost=await lostRooms(root,{host:'here',probe:pid=>pid===3});
+  assert.deepEqual(lost.map(r=>r.body),[join(parent,'gone')]);
+  const fields=[]; const hands={put:async f=>{fields.push(f);},standing:async()=>({stood:'none'}),steps:async()=>['aa11']};
+  await assert.rejects(closeLostRoom(lost[0],{...hands,put:async()=>{throw new Error('door down');}}),/door down/); assert.equal(await gone(lost[0].body),false,'an end that did not land keeps the room');
+  await closeLostRoom(lost[0],hands); assert.equal(await gone(lost[0].body),true);
+  assert.deepEqual([fields[0].breath,fields[0].refused,fields[0].exit,fields[0].log],['refused','forge-body-died','code=none signal=lost','']); assert.match(fields[0].why,/the lights went out/);
+  assert.equal((await lostRooms(root,{host:'here',probe:pid=>pid===3})).length,0);
 });
