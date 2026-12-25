@@ -66,6 +66,8 @@ export interface BesidePageTw extends BesideTw<PageStore> {
 export interface WikisBesideOptions {
   /** The word the face's own wiki answers to. */
   readonly here: string;
+  /** One plain sentence the page says of where it stands (a page that fell to the herm says why); it rests in `$:/temp/lares/wikis`. */
+  readonly said?: string;
   /** The record port for one wiki: its own transport and a port id of its own. */
   port(word: string): BesidePort;
   /** Wake the wiki in the vessel before its port opens: null once it stands, else why it stays shut. Absent, every wiki counts as awake. */
@@ -124,7 +126,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
   const show = (entry: Entry): void => {
     face.addTiddler(new tw.Tiddler({ title: wikiStateTitle(entry.word), wiki: entry.word, address: addressIn(entry.word, ""), rank: entry.rank, status: entry.status, text: entry.why, ...(entry.wantsReload === "" ? {} : { "wants-reload": entry.wantsReload }) }));
   };
-  const showList = (): void => { face.addTiddler(new tw.Tiddler({ title: WIKIS_OPEN_TITLE, here: options.here, list: tw.utils.stringifyList([...beside.keys()]), text: "" })); };
+  const showList = (): void => { face.addTiddler(new tw.Tiddler({ title: WIKIS_OPEN_TITLE, here: options.here, list: tw.utils.stringifyList([...beside.keys()]), text: options.said ?? "" })); };
   const alert = (word: string, subject: string, text: string): void => {
     face.addTiddler(new tw.Tiddler({ title: `$:/temp/lares/alert/wiki/${word}/${subject}`, text, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date() }));
   };
