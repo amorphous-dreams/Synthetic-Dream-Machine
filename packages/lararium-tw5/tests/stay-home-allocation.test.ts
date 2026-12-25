@@ -1,4 +1,4 @@
-/** `withheldFromReads` runs once per record on every read: its verdicts hold, and a pass over a store allocates near nothing. */
+/** `withheldFromReads` runs once per record on every read, so a pass over a store allocates near nothing. */
 import { Session } from "node:inspector/promises";
 
 /** The sampled allocations a stopped heap profile carries; the protocol sends `samples`, the shipped types name only `head`. */
