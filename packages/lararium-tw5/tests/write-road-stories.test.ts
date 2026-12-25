@@ -170,10 +170,10 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
   });
 
   /**
-   * S1, THE OPERATOR'S TO DECIDE. The island took "one" and its worker died before it answered; a second tab wrote since. The page owes "one"
-   * still, sends it once more, and it stands over the later words. This says what happens today; nothing here cures it.
+   * A PINNED READING. The island took "one" and its worker died before it answered; a second tab wrote since. The first page still owes "one"
+   * and sends it once more. No clock ranks the two tabs' words: "one" arrives later, and TiddlyWiki gives the later save.
    */
-  test("S1, the operator's to decide: a worker that dies before it answers lets a page's older words land over a second tab's later ones", async () => {
+  test("story 7: a save whose worker died before it answered goes again after a second tab wrote; the save that arrives later stands on both", async () => {
     const h = await house({ working: [standing] }), a = await h.page("a"), b = await h.page("b");
     a.road.lose = true; a.type(X, { text: "one" }); await h.idle();
     b.type(X, { text: "the second tab's, later" }); await h.idle();
