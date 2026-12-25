@@ -24,7 +24,7 @@ uri-path  = "ha.ka.ba/lararium/api/mempalace-integration"
 
 ''Alpha destination — the two-reader strangler fig.'' The Memory Sensorium gradually takes the Lararium memory read route as each source slice earns custody, coverage, retrieval and recovery witnesses. The upstream guest remains a required independent comparator in this operator's alpha development, while its installation and store remain optional for later end users. Both readers shall consume every discoverable existing AI–operator conversation and new conversations on each supported host and harness. A bounded fixture tests a slice; it never narrows the destination. Missing or inaccessible history receives a named gap or unknown at a declared horizon, not a silent completeness claim. The guest mines vanilla from the same inventoried source evidence and keeps its own projection, config and lifecycle; the owned Sensorium keeps typed occurrences, source-backed relations and derived readings. Neither reader repairs the other's missed source by borrowing its answer.
 
-''The upstream base.'' The pinned submodule names upstream `develop` at `8246b2ea`, mirrored unchanged on the house fork's `develop`. The house carries no patch in that tree: the earlier `dev/sdm-integration` merges and their extra daemon, NDJSON adapter, lazy embedder and search-hit metadata stand retired, and the upstream pull requests that offered them stand closed (2026-12-25). A capability the house needs on top lives in the house's own packages, behind a witness against the pinned upstream API; `search_io` reads a hit's stored metadata back by drawer id. The upstream hook scripts carry no pause check; the Lararium's own hook pause path stays a separate concern.
+''The upstream base.'' The pinned submodule names a commit on upstream `develop`, mirrored unchanged on the house fork's `develop`. The house carries no patch in that tree. A capability the house needs on top lives in the house's own packages, behind a witness against the pinned upstream API; `search_io` reads a hit's stored metadata back by drawer id. The upstream hook scripts carry no pause check; the Lararium's own hook pause path stays a separate concern.
 
 Three memory registers continue to pull against one another: the verbatim journey in the owned Sensorium, curated `CLAUDE.md` / `MEMORY.md` / `AGENTS.md` conclusions, and the lararium quine's domain canon. Recall may compare them and surface conflict; no register silently overwrites another. The fuller relation stands at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lararium-memory`>>.
 
@@ -211,6 +211,6 @@ CloudEvents [source plus id](https://github.com/cloudevents/spec/blob/v1.0.2/clo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;uprpD-Ln03WIpWZevenru3I8XLNh5cw0u7VmApXZUH8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8A-G0Ee7mV9WECSkGOXi2NO6NdeZ20zQo9_uFn0VNiI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

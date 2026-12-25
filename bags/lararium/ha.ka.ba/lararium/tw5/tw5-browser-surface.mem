@@ -5,8 +5,8 @@
 
 ```toml meta
 cacheable   = true
-role        = "Named TW5 projection adapter: the file holding TW5 DOM/RootTemplate references at the browser shore"
-source-file = "packages/lararium-tw5/src/tw5-browser-surface.ts"
+role        = "The browser surface: one engine of the vendored TW5 core drawing the page's own document over the worn face's daemon wiki"
+source-file = "packages/lararium-web/src/page/entry.ts"
 title       = "lar:///ha.ka.ba/lararium/tw5/tw5-browser-surface"
 type        = "text/memetic-wikitext+tiddlywiki"
 uri-path    = "ha.ka.ba/lararium/tw5/tw5-browser-surface"
@@ -16,30 +16,25 @@ uri-path    = "ha.ka.ba/lararium/tw5/tw5-browser-surface"
 
 !! Contract
 
-`tw5-browser-surface.ts` defines the ''named TW5 projection adapter'' for the browser vessel.
+The browser surface holds ''one engine of the vendored TW5 core'', booted over the page's own document with every stock startup running. With a face worn, that engine draws the face's daemon wiki; a page that wears no face stands on the herm. `packages/lararium-web/src/page/entry.ts` opens it; the other files in that folder boot the vessel, stand the page, read the vessel, and carry the canon offer.
 
-It carries the `HTMLElement`, `shadowRoot`, and `window.document` references required to attach
-TW5's worker-produced projection to a host-owned surface. The `@lararium/web` page shell may use
-its own DOM for composition and interaction relays; that shell does not own TW5 state or run a second
-engine. No worker-side TW5 authority may import these types without an explicit entry in
-`deletion-map.md`.
+''What the surface holds:''
 
-''What it owns:''
+* The page engine ~ the vendored core's own boot, root template, story river, editors and plugins, drawing into `window.document`. A person meets TiddlyWiki whole. The engine boots from the handoff its wiki's island sends (the engine blob, each plugin blob, then the records), each blob checked against the CID the vessel named; the page reads no store of its own.
+* The record port ~ the one road records travel between the page engine and the vessel's islands. Whole tiddlers cross it. The page runs no syncer, and a boot that finds one refuses (`syncer-stood`); the core's saver handler stays only to hold the page's unsent state, with no saver behind it.
+* The standing tiddlers ~ `$:/temp/lares/canon/standing`, `$:/temp/lares/vessel/phases`, `$:/temp/lares/vessel/readings`, `$:/temp/lares/build/waiting`, and one tiddler per wiki beside the face under `$:/temp/lares/wikis/`: what the vessel tells the page about itself. None of them leaves the page.
+* `window.lares` ~ the page's handles: `boot`, `painted`, `build`, `takeCanon`, `canonBack`, `foundFace`, `endWait`, `here`, `page`, and the port's own `portBinding` and `portHeard`.
 
-* `mountPanel(engine, container: HTMLElement)` — mounts a TW5 wiki into a host-owned DOM container. Currently uses `$:/core/ui/RootTemplate`; this body holds ''Quarantine'' class pending S4/S8 rewrite to the Lararium root contract.
-* `setPalette(engine, paletteName)` — writes the active palette tiddler. No DOM dependency. ''Constitutional'' class; may migrate to `@lararium/browser` projection helpers.
-* `setBootSplash(engine, active)` — writes/deletes the boot-splash state tiddler. No DOM dependency. ''Constitutional'' class.
+''What the surface leaves to others:''
 
-''What it does NOT own:''
+* The herm ~ its island lives in a worker on every vessel.
+* Pinned wikis ~ each island lives in a worker beside the herm, and the page opens a port on each it shows.
+* The CRDT documents and their sync ~ the vessel's islands hold them; the page reads and writes records through the port alone.
+* Worker rendering ~ an island draws nothing. A worker holds TiddlyWiki's fake document alone, so a widget that reaches for a real one belongs on the page (`lar:///ha.ka.ba/kina/a-page-widget-sinks-a-worker-island`).
 
-* Island authority boot or lifecycle.
-* Automerge or sync state.
-* Any TW5Engine state beyond reading `engine.$tw`.
-* Any shore that crosses the worker boundary.
+''A booted vessel stands as a node.'' Once a browser, phone or tablet boots, it holds its own canon and its own records, boots from its own kept code, and takes newer canon from a seeding peer only by its person's act (the canon offer).
 
-''RootTemplate status:''
-
-`mountPanel` currently transcluded `$:/core/ui/RootTemplate` because that followed the established TW5 browser story river path. This marks the strongest remaining RootTemplate dependency in the stack. The S4/S8 sprints replace it with a Lararium-owned root/frame contract. Until then, the dependency lives here and nowhere else.
+''What left.'' An earlier shape drew TiddlyWiki inside a worker and attached that projection to a host element through `mountPanel`, `setPalette` and `setBootSplash` in `packages/lararium-tw5/src/tw5-browser-surface.ts`. Commit c0ee64051f removed that file; the page engine draws its own document, the palette rides `$:/palette`, and the core's own `render` startup clears the splash when the page paints.
 
 <<~/ahu>>
 
@@ -47,10 +42,11 @@ engine. No worker-side TW5 authority may import these types without an explicit 
 
 !! Edges
 
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/browser/deletion-map`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5o6UmcLNNv4chHR7JKxN4Cx50FWo2gKm5mKbEZJLC2Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;F8nhywfE67iIEr4UFi5x98dsfD8bY3fhxg2iggoVlzU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
