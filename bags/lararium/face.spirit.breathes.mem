@@ -90,12 +90,12 @@ Testimony: the door checks; this slot grants nothing.
 
 !! draws ~ the weave, drawn
 
-```text/vnd.tiddlywiki template
+````text/vnd.tiddlywiki template
 \whitespace trim
 <$let said={{{ [<words>lares.breath.clear[]] }}} landed={{{ [<said>lares.breath.title<title>,[ah]] }}}>
 <$list filter="[<hear>match[home]] ~[<landed>is[tiddler]]" variable="stands">
 <$let nl={{{ [charcode[10]] }}} stream=<<title>> spirits="lar:///ha.ka.ba/shrine/spirit/" pet={{{ [<stream>removeprefix<spirits>split[/]first[]] }}} shrine=`$(spirits)$$(pet)$` under=`$(shrine)$/` own={{{ [<stream>!match<shrine>addsuffix[/ah/]] :else[<landed>] }}} heard={{{ [prefix<under>search:title:literal[/ah/]has[breath]has[text]!prefix<own>sort[created]format:titlelist[]join[ ]] }}} count={{{ [enlist<heard>count[]] }}} inbox={{{ [all[tiddlers]lares.inbox<pet>format:titlelist[]join[ ]] }}} msgs={{{ [enlist<inbox>count[]] }}}>
-<$list filter="[<hear>!match[home]]" variable="own-breath"><$let line={{{ [<said>splitregexp[\n]trim[]!is[blank]first[]search-replace:g:regexp[\s+],[ ]] }}} rows={{{ [<said>splitregexp[\n]count[]] }}}><$text text=`stands: $(landed)$$(nl)$  words landed: ${ [<said>length[]] }$ chars, $(rows)$ line${ [<rows>!match[1]then[s]] }$ · "`/><$text text={{{ [<line>split[]first[200]join[]] }}}/><$text text=`${ [<line>length[]compare:number:gt[200]then[ …]] }$"$(nl)$`/></$let></$list>
+<$list filter="[<hear>!match[home]]" variable="own-breath"><$let line={{{ [<said>splitregexp[\n]trim[]!is[blank]first[]search-replace:g:regexp[\s+],[ ]] }}} lines={{{ [<said>splitregexp[\n]count[]] }}}><$text text=`stands: $(landed)$$(nl)$  words landed: ${ [<said>length[]] }$ chars, $(lines)$ line${ [<lines>!match[1]then[s]] }$ · "`/><$text text={{{ [<line>split[]first[200]join[]] }}}/><$text text=`${ [<line>length[]compare:number:gt[200]then[ …]] }$"$(nl)$`/></$let></$list>
 <$text text=`Weave $(pet)$: ${ [<count>match[0]then[no sibling ah stands.]] :else[<count>match[1]then[1 sibling ah]] :else[<count>addsuffix[ sibling ahs]] }$${ [<count>compare:number:gt[5]subtract[5]addprefix[ (the newest 5 below; ]addsuffix[ older stand under the shrine)]] }$${ [<count>!match[0]then[:]] }$$(nl)$`/>
 <$list filter="[enlist<heard>last[5]]" variable="ah"><$let line={{{ [<ah>get[text]splitregexp[\n]trim[]!is[blank]first[]search-replace:g:regexp[\s+],[ ]] }}}><$text text=`  ${ [<ah>removeprefix<shrine>removeprefix[/ah/]addprefix[the shrine/ah/]] :else[<ah>removeprefix<under>] }$ · `/><$text text={{{ [<line>split[]first[200]join[]] }}}/><$text text=`${ [<line>length[]compare:number:gt[200]then[ …]] }$$(nl)$`/></$let></$list>
 <$text text=```${ [<msgs>match[0]then[No msg pending.]] :else[<msgs>] }$${ [<msgs>!match[0]then<pet>addprefix[ msg pending (answer one with `lares msg stream=]addsuffix[ caused-by=<title> note=<words>`):]] }$$(nl)$```/>
@@ -103,7 +103,7 @@ Testimony: the door checks; this slot grants nothing.
 </$let>
 </$list>
 </$let>
-```
+````
 
 <<~/ahu>>
 
@@ -132,6 +132,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;renqfd4BjaoyiKvjexsh5G48V7gzilOGG99qk6CIiO4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hqHwk8FLyFPi9z1qMTtAexrNMb7x9eiVYP8qr3Ab0T0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
