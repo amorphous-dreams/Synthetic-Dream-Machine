@@ -829,6 +829,8 @@ function printRename(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
       console.log(`renamed: ${title} -> ${addressIn(receipt, addressIn(receipt, String(receipt["to"] ?? params["to"] ?? ""), "toAddress"), "toStands")}`);
       console.log(`  forwarder stands at ${title}`);
       for (const name of relinked) console.log(`  relinked ${name}`);
+      const mentions = wordsOf(receipt["mentions"]);
+      if (mentions !== null) console.log(`  ${mentions}`);
       if (typeof receipt["skipped"] === "number") console.log(`  skipped ${receipt["skipped"]} stay-home referrer(s): each keeps its fields`);
       if (typeof receipt["withheld"] === "number") console.log(`  withheld ${receipt["withheld"]} record(s) this face may not read: counted, never named`);
       if (receipt["hash"]) console.log(`  base: ${receipt["hash"]}`);

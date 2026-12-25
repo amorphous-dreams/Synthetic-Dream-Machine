@@ -296,7 +296,7 @@ export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext
   const args = reactorArgs(plan.params, seat);
   const reactor = table.get(seatVerbOf(seat, args));
   if (reactor === undefined) throw unhandled(plan);
-  const answer = await reactor(args, ctx);
+  const answer = await (seat.around?.(reactor, (verb) => table.get(verb)) ?? reactor)(args, ctx);
   // A SEATED VERB'S CARD MAY DRAW ITS ANSWER: the page reads it whole as `answer`, JSON a filter opens (`jsonget`, `jsonindexes`).
   return plan.page === undefined || isDryPlan(plan) ? answer : { ...answer, ...(await drawCarrierPage(table, plan, ctx, { answer: JSON.stringify(answer) })) };
 }
