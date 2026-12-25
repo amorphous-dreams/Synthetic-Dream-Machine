@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-agreement"
 role          = "code-meme: pins agreements the island reads itself"
 source-file   = "packages/lararium-node/src/disk-projector/agreement.ts"
-source-sha256 = "sha256:d4d1e0542fea399edda64c8a8dbea1715474a54e36aea6a832118d3220170829"
+source-sha256 = "sha256:c5e28a796d5d08a883aab61dea0a21e0e5be3771d4b1cf1eb2d87ff554bb1b9f"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-agreement"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-agreement"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-agreement"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;p03Q-LIgnvm041OQ-Pzxf0lf8efihb9WaLMwysOkh64`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QvBEJSYbL-c8_4X975oNSZwFRXi7o7VtbKQ0u65r-iM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

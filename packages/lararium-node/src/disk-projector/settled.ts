@@ -54,17 +54,12 @@ export function movedSinceSettled(core: ProjectorCore, mirror: BagMirrorConfig):
 
 /**
  * The carriers a bag holds only in part, the floor answering the rest: a release moves the floor's words with no edit in this bag,
- * so no mark covers them and each start looks.
+ * so no mark covers them and each start looks. The bag's own store names its titles and the floor's store says which roots it holds.
  */
-export function overFloorRoots(core: ProjectorCore, bagId: string): string[] {
-  const wiki = core._tw5?.$tw.wiki as unknown as { allTitles?: () => string[]; getTiddler?: (t: string) => { fields: Record<string, unknown> } | undefined } | undefined;
-  const originOf = (title: string): unknown => wiki?.getTiddler?.(title)?.fields["$origin-bag"];
-  const roots = new Set<string>();
-  for (const title of wiki?.allTitles?.() ?? []) {
-    if (!title.includes("#")) continue;
-    const root = rootAddressOf(title);
-    const [own, above] = [originOf(title), originOf(root)];
-    if ((own === bagId && above === FLOOR_BAG) || (own === FLOOR_BAG && above === bagId)) roots.add(root);
-  }
-  return [...roots];
+export async function overFloorRoots(core: ProjectorCore, bagId: string): Promise<string[]> {
+  const [own, floor] = [core.bagStore?.(bagId), core.bagStore?.(FLOOR_BAG)];
+  if (!own || !floor) return [];
+  const roots = [...new Set((await own.listVisible()).map(rootAddressOf))];
+  const held = await Promise.all(roots.map(async (root) => await floor.get(root) !== null));
+  return roots.filter((_, i) => held[i]);
 }

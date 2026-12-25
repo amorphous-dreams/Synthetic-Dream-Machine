@@ -28,6 +28,15 @@ export interface LarDiskProjectorOptions {
    * only sites at `<uri-path><ext>` and writes the sidecar. Null skips the write.
    */
   readonly carrierFileFn: (tiddlerUri: string) => Promise<CarrierFile | null>;
+  /**
+   * THE COMPOSITION THE CARRIERS REST IN: `resolve` answers a title's topmost record and its bag, `draw` one carrier's file with the
+   * bag of each member it draws, off that same read. Present, the stores say whose a carrier is and what it says; the wiki's change
+   * only wakes the look. Absent (a projector with no composition behind it), the wiki's view answers both.
+   */
+  readonly composition?: {
+    resolve(title: string): Promise<{ readonly bagId: string } | null>;
+    draw(tiddlerUri: string): Promise<{ readonly file: CarrierFile | null; readonly bags: ReadonlyMap<string, string> } | null>;
+  };
   /** One bag's own store: with `recordFileFn`, every mirror reads its own bag's records here (its shadowed records, its kāpae). */
   readonly bagStore?: (bagId: string) => LarTiddlerStore | null;
   /**
