@@ -10,7 +10,6 @@ import { faceNameOf } from "../../face-name.js";
 import { INSTANCE_ID, INTENT_PARAM, LINEAGE_FIELDS, intentAsk, intentHeadingOf, streamSeedOf, slotBody, slotMissing, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, advisoryLine, attentionTitles, carryFilter, carryTiddlers, digestOf, namesTitleIn, spiritIdOf, rawSlug, shq, slotDigest, starterText, testimonyLines, titleSlug, cardField, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
 
 import { summonedStreamRef } from "../../summoned-stream.js";
-import { placelessTitle } from "@lararium/mesh/realm-prefix";
 import { INTENT_SLOT, KULANA_SLOT, STACK_SLOT, profilesOf, spiritOf, streamTitleOf, stackBody, stackOf } from "@lararium/mesh/spirit-stack";
 import { SPIRIT_BEARING, streamInstanceOf } from "@lararium/mesh/spirit-summons";
 import { WAKING_CARD_URI, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
@@ -42,10 +41,8 @@ export function omOf<C extends { hand: () => HandReading; now: () => Date }>(dep
   resolveRecord: (args: ParsedArgs, label: string, pet: string, soft?: boolean, shrineRead?: Record<string, unknown>) => Promise<Record_ | null>;
   foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string, intent?: string | null) => Promise<Record_>;
   summonCtx: (args: ParsedArgs, ctx: C) => SummonCtx;
-  /** What the pet's wiki hears for a stream: the breath card's own page (the weave, the msgs pending, the open clues), or null. */
-  hears: (args: ParsedArgs, stream: string) => Promise<string | null>;
 } & Pick<ReturnType<typeof slots>, "readSlot" | "keyOf" | "mergeSlot">) {
-const { fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, hears, readSlot, keyOf, mergeSlot } = deps;
+const { fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, readSlot, keyOf, mergeSlot } = deps;
 
 /**
  * THE INTENT GATE (mantle.holds.intent): every om reads a shrine holding its `#/intent`, or seeds one. A pet no shrine answers
@@ -279,18 +276,12 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // ONE ASK, ONE VOICE: the waking card draws the wake at the aperture asked; where the wiki draws none, the wake says why in one line.
   // The familiar's course: the grounds its #/intent names, each read whole in the card at arc.
   const course = seat === "familiar" ? attentionTitles(intent?.body ?? "") : null;
-  // The wake asks its hearing beside the card: the pet's home hears for the waking stream, its own ahs left out.
-  const [drawn, heard] = await Promise.all([
-    cardOfWake(args, pet, cardRank, { holders: holderEntries(stack), wake: summoned?.stream ?? null, seat, course, home }),
-    hears(args, summoned === null ? spiritOf(pet) : placelessTitle(summoned.stream.at)),
-  ]);
+  const drawn = await cardOfWake(args, pet, cardRank, { holders: holderEntries(stack), wake: summoned?.stream ?? null, seat, course, home });
   const span = spanOf(args, cardRank)!;
   const wakeText = [drawn.text ?? unread(pet, summoned?.stream ?? null, drawn.absent!), lead, testimony.join("\n")].filter((l): l is string => l !== null && l !== "").join("\n\n");
-  // THE BREATH CARD DRAWS THE HEARING (lar:///face.spirit.breathes#/draws): the newest sibling ahs, the msgs pending and the open
-  // clues ride beside the wake; the span line closes it.
-  const text = `${heard === null ? wakeText : `${wakeText}\n\n${heard}`}\nspan: ${span}`;
+  const text = `${wakeText}\nspan: ${span}`;
   emit(args, {
-    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: summoned.shrine.uri, bearing: summoned.tag.bearing, stream: summoned.stream.at, instance: summoned.tag.instance } }), aperture: cardRank, span, card: { uri: WAKING_CARD_URI, aperture: cardRank, ...(drawn.text === undefined ? { absent: drawn.absent } : {}) }, ...(heard === null ? {} : { hears: heard }), latest: carry?.title ?? null, digests, chars: text.length, text },
+    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: summoned.shrine.uri, bearing: summoned.tag.bearing, stream: summoned.stream.at, instance: summoned.tag.instance } }), aperture: cardRank, span, card: { uri: WAKING_CARD_URI, aperture: cardRank, ...(drawn.text === undefined ? { absent: drawn.absent } : {}) }, latest: carry?.title ?? null, digests, chars: text.length, text },
     human: () => console.log(text),
   });
   return 0;

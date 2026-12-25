@@ -3,7 +3,7 @@
 
 import { type HandReading } from "@lararium/node";
 
-import { spanOf } from "./wake.js";
+import { hearingOf, spanOf } from "./wake.js";
 import { ahHomeOf, landAh, slots } from "./slots.js";
 
 import { door } from "./door.js";
@@ -24,7 +24,7 @@ import { type FoldWrite } from "@lararium/tw5/memory-close-fold";
 import { emit } from "../../render.js";
 
 
-import { DoorUsage, tryDoor, wordOf } from "../door-call.js";
+import { DoorUsage, wordOf } from "../door-call.js";
 
 
 import { GLOBAL_PARAMS, type ParsedArgs } from "../../parse-args.js";
@@ -74,22 +74,15 @@ async function breathes(args: ParsedArgs, stream: string, words: string): Promis
   return text === "" ? null : { wrote: said["wrote"] ?? [], text };
 }
 
-/**
- * WHAT A WIKI HEARS FOR A STREAM: the breath card draws it there (`hear=home`: the sibling ahs, the msgs pending, the pet's open
- * clues) and lands nothing. `home=` names another face's wiki. Soft: a door that answers nothing answers null and stops no act.
- */
-const hears = (args: ParsedArgs, stream: string): Promise<string | null> => {
-  const home = wordOf(args.options["home"]);
-  return tryDoor(args, { verb: "call", args: { verb: BREATHES, surface: "cli", params: { title: home === null ? stream : `${home}:${stream}`, words: "-", hear: "home" } } })
-    .then((said) => (said.ok ? String(said.output["human"] ?? "").trimEnd() || null : null), () => null);
-};
-const UNHEARD = "sibling breaths unread, no answer came.";
+/** What the pet's home hears, shown there by one render; a home that shows nothing says why in one line. */
+const hears = (args: ParsedArgs, pet: string, stream: string, landed?: string): Promise<string> =>
+  hearingOf(args, pet, stream, landed).then((heard) => heard.text ?? `The pet's home shows no hearing: ${heard.absent}.`);
 
-/** A breath into another face's home (`home=`) runs no card for a visitor: the bare put, owed while that face stays locked, and the weave's own reads. */
+/** A breath into another face's home (`home=`) runs no card for a visitor: the bare put, owed while that face stays locked, and the hearing, which a render shows there. */
 async function breathesAtFace(args: ParsedArgs, ctx: C, pet: string, raw: string, root: ReturnType<typeof ahHomeOf>): Promise<{ at: { readonly title: string; readonly address: string }; wrote: unknown; text: string }> {
   const words = redactedText(raw).replace(/\s+$/, ""), at = await streamOf(args, ctx, pet) ?? root;
   const put = await landAh(door, args, at, words, { breath: "ah", now: ctx.now() });
-  return { at, wrote: [put["title"]], text: [`${String(put["decision"])}: ${String(put["title"])}`, `  ${landedEcho(words)}`, await hears(args, at.title) ?? "Sibling ahs and inbox unread at home."].join("\n") };
+  return { at, wrote: [put["title"]], text: [`${String(put["decision"])}: ${String(put["title"])}`, `  ${landedEcho(words)}`, await hears(args, pet, at.title, String(put["title"]))].join("\n") };
 }
 
 /**
@@ -106,10 +99,10 @@ async function ahLands(args: ParsedArgs, ctx: C, pet: string): Promise<number> {
   if (args.options["home"]) ({ at, ...landed } = await breathesAtFace(args, ctx, pet, words, root));
   else {
     at = streamSaid(args, pet) ?? root;
-    if (at.address !== at.title) away = hears(args, at.title).then((heard) => heard ?? UNHEARD);
+    if (at.address !== at.title) away = hears(args, pet, at.title);
     landed = await breathes(args, at.address, words);
     const far = landed === null && at !== root ? await streamOf(args, ctx, pet) : null;
-    if (far !== null && far.address !== at.address) { at = far; away = hears(args, at.title).then((heard) => heard ?? UNHEARD); landed = await breathes(args, at.address, words); }
+    if (far !== null && far.address !== at.address) { at = far; away = hears(args, pet, at.title); landed = await breathes(args, at.address, words); }
   }
   if (landed === null) {
     if (at === root) await foundedRecord(args, ctx, "ah", pet);
@@ -210,5 +203,5 @@ async function streamFamilyStands(args: ParsedArgs, pet: string): Promise<boolea
   return tiddlersOf(listed).length > 0;
 }
 
-return { ah, hears, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT };
+return { ah, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT };
 }

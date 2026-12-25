@@ -227,14 +227,14 @@ export type EdgeClose = (ask: EdgeAsk) => Promise<EdgeClosed | null>;
 
 // ── om ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { latestCarry, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, hears: (args: ParsedArgs, stream: string): Promise<string | null> => hears(args, stream), readSlot, keyOf, mergeSlot });
+const { latestCarry, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, readSlot, keyOf, mergeSlot });
 
 // ── ah ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The stream a line names, or its summons, read with no ask. */
 const saidBy = (args: ParsedArgs, pet: string) => streamSaid({ pet, bearing: wordOf(args.options["bearing"]), stream: wordOf(args.options["stream"]) });
 
-const { ah, hears, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine,
+const { ah, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine,
   streamSaid: saidBy,
   streamOf: (args, ctx, pet) => returnStreamOf(summonCtx(args, ctx), { pet, bearing: wordOf(args.options["bearing"]), stream: wordOf(args.options["stream"]), words: "" }),
 });

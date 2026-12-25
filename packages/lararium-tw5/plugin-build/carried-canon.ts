@@ -10,9 +10,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { deserializeCarrier } from "../src/deserializer.js";
 
-/** The waking card, and the weave it folds into itself: a wake draws both over a spirit's own records. */
+/** The waking card, the hearing it shows and the weave it folds into itself: a wake draws all three over a spirit's own records. */
 export const CARRIED_CANON: readonly string[] = Object.freeze([
   "lar:///ha.ka.ba/lares/templates/waking-card",
+  "lar:///ha.ka.ba/lares/templates/hearing",
   "lar:///ha.ka.ba/lares/api/pono/weave",
 ]);
 

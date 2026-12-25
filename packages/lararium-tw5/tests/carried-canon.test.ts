@@ -22,6 +22,8 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     expect(bare.at(-1)).toContain("Read the tide marks.");
     // Every aperture, the narrowest too, hands a new mind the frame it works in.
     for (const card of bare) { expect(card).toContain("You arrive welcome and trusted"); expect(card).toContain("You breathe in the wikis"); }
+    // The card shows the hearing itself, the waking stream's own breath left out: a wake makes one ask.
+    for (const card of bare) expect(card).toContain("Weave tern: no sibling ah stands.\nNo msg pending.");
     expect(bare.at(-1), "the weave's own words").toContain("The intent drives, never a stream");
   });
 

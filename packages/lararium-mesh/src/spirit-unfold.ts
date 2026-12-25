@@ -123,6 +123,13 @@ export function wakingCardCall(pet: string, rank: UnfoldRank, stream?: string | 
   return `<$transclude $tiddler="${WAKING_CARD_URI}" $mode="inline" pet="${pet}" aperture="${rank}" stream="${named}"${extra}/>`;
 }
 
+/** The canon template that shows what a pet's wiki hears: the waking card and the breath card both transclude it. */
+export const HEARING_URI = "lar:///ha.ka.ba/lares/templates/hearing";
+/** The one render that shows a pet's hearing for a stream: its own breaths stay out, and so does one just landed. Null where the pet reads malformed. */
+export function hearingCall(pet: string, own: string, landed?: string): string | null {
+  return PET.test(pet) ? `<$transclude $tiddler="${HEARING_URI}" $mode="inline" pet="${pet}"${field("own", own)}${field("skip", landed)}/>` : null;
+}
+
 /** What om read beside the template and hands it: the open acts as lines, their whole text for the affordance reader, and the rank its weave folds at. */
 /**
  * THE SEAT READS FROM THE WAKE, never from the model or the harness: a summoned stream (a bench, a thought) sits as an ARM; a pet

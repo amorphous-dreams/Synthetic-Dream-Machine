@@ -355,6 +355,8 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nVLHBybU4FVOCR-ACLd_x-7JPdl6l4uYTzUSdGNPwcY`>>
+<$transclude $tiddler="lar:///ha.ka.ba/lares/templates/hearing" $mode="inline" pet=<<pet>> own=<<waking-card.own>> clues="yes"/>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zWElNgwqnGl-R7uabpzJEvOCHg1J0SXR37dCgpyNWHY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

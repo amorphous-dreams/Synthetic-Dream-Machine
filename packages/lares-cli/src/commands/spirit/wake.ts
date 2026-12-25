@@ -1,7 +1,7 @@
 /** DAM: imports wiki door reads, wake laws and spirit render helpers; holds no state. */
 import { SPIRIT_RECIPE, redactedText, shq, tiddlersOf } from "@lararium/mesh/spirit-shrine";
 import { SHRINE_KIND_FIELDS, streamWordsOf, streamsFilterOf, streamsViewText, type SpiritHold } from "@lararium/mesh/spirit-stack";
-import { FOLD_OPERATOR, UNFOLD_RANKS, benchCardOf, lightCardOf, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, type UnfoldRank, type WakingRead, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
+import { FOLD_OPERATOR, UNFOLD_RANKS, benchCardOf, lightCardOf, hearingCall, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, type UnfoldRank, type WakingRead, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
 import { placelessTitle } from "@lararium/mesh/realm-prefix";
 import { BENCH_RECIPE, BENCH_SLOT, OWES_OPERATOR_LIGHT, RAISE_OWED_BREATH, SPIRIT_ROOT, VULCAN_RAISE } from "@lararium/mesh/config-defaults";
 import { DoorUsage, tryDoor, wordOf } from "../door-call.js";
@@ -103,12 +103,23 @@ export async function cardOfWake(args: ParsedArgs, pet: string, rank: UnfoldRank
   const [words, bench, light] = await Promise.all([streamsTextOf(args, pet), wake === null ? Promise.resolve(null) : benchOfWake(args, wake.at, rank), lightOfWake(args)]);
   const acts = openActLines(words === null ? null : actsOf(words), rank);
   const read: WakingRead = { home, acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders, stream: wake, seat, course, bench, light };
-  const call = wakingCardCall(pet, rank, null, read);
+  return shown(args, wakingCardCall(pet, rank, null, read));
+}
+
+/** WHAT A PET'S WIKI HEARS for a stream (lar:///ha.ka.ba/lares/templates/hearing): the sibling ahs and the msgs pending, shown by one render. */
+export const hearingOf = (args: ParsedArgs, pet: string, own: string, landed?: string): Promise<WakeCard> => shown(args, hearingCall(pet, own, landed));
+
+/**
+ * SHOW ONE PAGE: a render lands nothing, so it visits any lit face. `home=` names the face whose wiki shows it; unnamed, the worn
+ * face's own. A page that draws nothing answers why.
+ */
+async function shown(args: ParsedArgs, call: string | null): Promise<WakeCard> {
   if (call === null) return { absent: "the pet or stream name reads malformed" };
+  const home = wordOf(args.options["home"]);
   try {
-    const answer = await tryDoor(args, { verb: "wiki-render", args: { recipe: RECIPE, text: call, form: "text", maxBytes: FOLD_RENDER_BYTES } });
+    const answer = await tryDoor(args, { verb: "wiki-render", args: { ...(home === null ? { recipe: RECIPE } : { title: `${home}:lar:///` }), text: call, form: "text", maxBytes: FOLD_RENDER_BYTES } });
     if (!answer.ok) return { absent: `the render door refused: ${oneLine(answer.message)}` };
-    if (answer.output["truncated"] === true) return { absent: `the card ran past the render's ${FOLD_RENDER_BYTES}-byte ceiling` };
+    if (answer.output["truncated"] === true) return { absent: `the page ran past the render's ${FOLD_RENDER_BYTES}-byte ceiling` };
     if (typeof answer.output["text"] !== "string") return { absent: "the render door answered no text" };
     const text = answer.output["text"].replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
     return text === "" ? { absent: "the template rendered nothing in this wiki" } : { text };

@@ -1,7 +1,8 @@
-/** ONE BREATH, ONE ASK: the card lands a breath once where its stream rests, and its page draws the weave. */
+/** ONE BREATH, ONE ASK: the card lands a breath once where its stream rests, and its page shows the hearing a render shows alone. */
 import { beforeAll, describe, expect, test } from "vitest";
-import { makeCarrierActReactor, makeWikiRenderReactor } from "../src/tiddler-verbs.js";
-import { CANON, callRig, type Answer, type CallRig } from "./door-rig.js";
+import { hearingCall, HEARING_URI } from "@lararium/mesh/spirit-unfold";
+import { makeCarrierActReactor, makeWikiRenderReactor, renderByAddress } from "../src/tiddler-verbs.js";
+import { CANON, callRig, ctx, type Answer, type CallRig } from "./door-rig.js";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { ahBirthLine, ahTitleOf } from "@lararium/mesh/spirit-stack";
 import { skipNote, wikiSkip } from "./test-wiki.js";
@@ -9,11 +10,13 @@ import { skipNote, wikiSkip } from "./test-wiki.js";
 const CARD = "lar:///face.spirit.breathes", SHRINE = "lar:///ha.ka.ba/shrine/spirit/pueo", OWN = `${SHRINE}/owl.reads.night`, FAR = `${SHRINE}/owl.crosses.water`;
 let c: CallRig;
 const breathe = (title: string, words = "landed"): Promise<Answer> => c.on("cli", CARD, { title, words });
+/** The hearing alone, as a wake or an away stream asks it: one render, which lands nothing. */
+const hear = async (own: string, clues = false): Promise<string> => String((await c.table.get("wiki-render")!({ recipe: "default", text: hearingCall("pueo", own)!.replace("/>", clues ? ' clues="yes"/>' : "/>"), form: "text" }, ctx()) as Answer)["text"]);
 const pageOf = (stream: string, words: string): string => ahTitleOf(stream, sha256HexSync(ahBirthLine({ stream, breath: "ah", words })).slice(0, 8));
 
 describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
   beforeAll(async () => {
-    c = await callRig({ cards: [CARD] });
+    c = await callRig({ cards: [CARD, HEARING_URI] });
     c.table.register("carrier-act", makeCarrierActReactor(c.opts));
     c.table.register("wiki-render", makeWikiRenderReactor(c.opts));
     const seat = (title: string, fields: Record<string, string>): void => { c.wiki.addTiddler({ title, "$origin-bag": CANON, ...fields }); };
@@ -50,25 +53,25 @@ describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
     for (const stream of [FAR, `${SHRINE}/owl.never.woke`, "lar:///ha.ka.ba/shrine/spirit/nobody"]) expect(await breathe(stream)).toMatchObject({ wrote: [], human: "" });
   });
 
-  test("a stream that rests elsewhere hears its siblings at home, and lands nothing there", async () => {
-    for (const stream of [FAR, OWN]) {
-      const heard = await c.on("cli", CARD, { title: stream, words: "-", hear: "home" });
-      expect(heard["wrote"]).toEqual([]);
-      expect(heard["human"]).toContain("owl.hunts.mice/ah/00000006 · word");
-      expect(c.stands(pageOf(stream, "-"))).toBe(false);
-    }
+  test("a render shows the hearing alone and lands nothing: a stream that rests elsewhere hears its siblings, and its own breaths stay out", async () => {
+    const before = c.wiki.filterTiddlers("[all[tiddlers]count[]]");
+    expect(await hear(FAR)).toContain("owl.hunts.mice/ah/00000006 · word");
+    expect((await hear(`${SHRINE}/owl.hunts.mice`)).split("\n")[0]).toMatch(/^Weave pueo: \d+ sibling ahs?/);
+    expect(await hear(`${SHRINE}/owl.hunts.mice`)).not.toContain("owl.hunts.mice/ah/");
+    expect(c.wiki.filterTiddlers("[all[tiddlers]count[]]")).toEqual(before);
   });
 
   test("a wake's hearing names the pet's open clues, three by title and the rest counted; a breath's own answer leaves them out", async () => {
     for (let n = 1; n <= 4; n++) c.wiki.addTiddler({ title: `lar:///ha.ka.ba/stream/pueo-clue-${n}`, stream: "pueo", note: `step ${n}`, about: SHRINE, "drift-ward": `the joint ${n} ${"w".repeat(130)}`, tags: "", "$origin-bag": CANON });
     c.wiki.addTiddler({ title: "lar:///ha.ka.ba/stream/kolea-clue", stream: "kolea", note: "another pet's", about: SHRINE, "drift-ward": "never pueo's", tags: "", "$origin-bag": CANON });
-    const heard = String((await c.on("cli", CARD, { title: SHRINE, words: "-", hear: "home" }))["human"]).split("\n");
+    const heard = (await hear(SHRINE, true)).split("\n");
     const at = heard.findIndex((line) => line.startsWith("Open clues on pueo (4; "));
     expect(at).toBeGreaterThan(0);
-    expect(heard.slice(at + 1)).toEqual([
+    expect(heard.slice(at + 1).filter((line) => line !== "")).toEqual([
       ...[1, 2, 3].map((n) => `  [[lar:///ha.ka.ba/stream/pueo-clue-${n}]] · ${`the joint ${n} ${"w".repeat(130)}`.slice(0, 120)}`),
       "  1 more: lares msg stream=pueo mu='?0'",
     ]);
+    expect(await hear(SHRINE)).not.toContain("Open clues");
     expect(String((await breathe(SHRINE, "after the clues"))["human"])).not.toContain("Open clues");
   });
 
@@ -79,15 +82,15 @@ describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
     expect(`${c.text(page)}${String(said["human"])}`).not.toContain(key);
   });
 
-  // A second rig: it stands last, since the newest rig holds the engine the earlier one acted through.
-  test("a title naming the caller's own face hears at home; another face's refuses, since a card that carries an act reads as a write there", async () => {
-    const faced = await callRig({ cards: [CARD], source: { faceRealms: () => ({ mara: "default" }), visits: () => ({ self: 0, lit: { "ahi-nalu": 1 }, dark: [] }) } });
-    faced.table.register("carrier-act", makeCarrierActReactor(faced.opts));
-    faced.table.register("wiki-render", makeWikiRenderReactor(faced.opts));
-    faced.wiki.addTiddler({ title: SHRINE, "$origin-bag": CANON, text: "the shrine" });
-    faced.wiki.addTiddler({ title: `${SHRINE}/owl.hunts.mice/ah/00000001`, "$origin-bag": CANON, breath: "ah", created: "20261224010000001", text: "a sibling" });
-    const hear = (title: string): Promise<Answer> => faced.on("cli", CARD, { title, words: "-", hear: "home" });
-    expect(String((await hear(`mara:${SHRINE}`))["human"])).toContain("Weave pueo: 1 sibling ah:\n  owl.hunts.mice/ah/00000001 · a sibling");
-    await expect(hear(`ahi-nalu:${SHRINE}`)).rejects.toMatchObject({ reason: "cross-face-write-refused" });
+  test("the hearing visits another lit face as a read, and a dark face refuses by name: showing never writes", async () => {
+    const seen: Record<string, unknown>[] = [];
+    const source = { ...c.opts, faceRealms: () => ({ mara: "default" }), visits: () => ({ self: 0, lit: { "ahi-nalu": 1 }, dark: ["quiet"] }) };
+    const show = (face: string): Promise<unknown> => renderByAddress(source, async (args) => (seen.push({ ...args }), { text: "heard" }))({ title: `${face}:lar:///`, text: hearingCall("pueo", OWN)!, form: "text" }, ctx());
+    expect(await show("ahi-nalu")).toEqual({ text: "heard" });
+    expect(seen.at(-1)).toMatchObject({ target: "h1", recipe: "default" });
+    expect(await show("mara")).toEqual({ text: "heard" });
+    expect(seen.at(-1)!["target"]).toBeUndefined();
+    await expect(show("quiet")).rejects.toMatchObject({ reason: "face-not-open" });
+    expect(seen).toHaveLength(2);
   });
 });
