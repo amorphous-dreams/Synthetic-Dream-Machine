@@ -84,6 +84,23 @@ describe("a wear turns the hat over a standing vessel", () => {
   let front: ReturnType<typeof serveUdsFront>;
   const groups: string[] = [], planes: string[] = [];
   const holderFace = (): Promise<CrossingFace> => strangerFace(nexus, "holds a grant of the first face");
+  /** The face `from` grants `to` its persona plane; answers that plane's address. */
+  const grants = async (from: number, to: CrossingFace): Promise<string> => {
+    const group = groups[from]!, bag = personaScopedBagIds(group).persona;
+    const anchors = (await loadIdentityAnchors(from))!, seed = (await loadFaceAtomOfGroup(group))!;
+    const joineeAgentIdHex = `0x${to.certificate.scope.faceKey}`;
+    const rec = await signFaceGrantRecord({ kind: "face-join-grant", groupId: group, joineeAgentIdHex, founderCard: "test-founder-card", capEvents: [], reKeyed: false, serial: 1, reSealed: [], founderEdge: anchors.deviceEdge! }, ed25519SignerFromSeed(seed));
+    const catalog = makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl);
+    await (await catalog.homeStoreOf!(bag))!.put({ tiddler: { title: faceGrantTitle(group, joineeAgentIdHex), text: JSON.stringify(rec), kind: "face-join-grant" }, meta: { authority: "test-mint" } }, { kind: "lares-verb", requestId: `grant-${from}` });
+    return (await catalog.urlOf(bag))!;
+  };
+  /** Ask `peer` for each of `docs` over and over until `rest` runs; `rest` answers what arrived. */
+  const asking = (peer: Peer, docs: readonly string[]): { rest(): Promise<string[]> } => {
+    const served = new Set<string>();
+    let on = true;
+    const loop = (async () => { while (on) { for (const doc of docs) if (await peer.reads(doc)) served.add(doc); await new Promise((r) => setTimeout(r, 50)); } })();
+    return { rest: async () => { on = false; await loop; return [...served]; } };
+  };
   const wear = (face: number) => { setMountedFace(face); return vessel.wearMounted(); };
   /** One call over the vessel's own socket, as the command line sends it. */
   let asks = 0;
@@ -131,12 +148,7 @@ describe("a wear turns the hat over a standing vessel", () => {
         planes.push(...Object.values(personaScopedBagIds(anchors.personaGroupId)).flatMap((bag) => (typeof bag === "string" && entries[bag]?.text ? [`${face}|${entries[bag]!.text}`] : [])));
       }
       // THE FIRST FACE GRANTS THE PEER ITS PLANE, as its own join publishes a grant.
-      const anchors = (await loadIdentityAnchors(0))!, seed = (await loadFaceAtomOfGroup(groups[0]!))!;
-      const joineeAgentIdHex = `0x${(await holderFace()).certificate.scope.faceKey}`;
-      const rec = await signFaceGrantRecord({ kind: "face-join-grant", groupId: groups[0]!, joineeAgentIdHex, founderCard: "test-founder-card", capEvents: [], reKeyed: false, serial: 1, reSealed: [], founderEdge: anchors.deviceEdge! }, ed25519SignerFromSeed(seed));
-      const store = await makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl).homeStoreOf!(personaScopedBagIds(groups[0]!).persona);
-      await store!.put({ tiddler: { title: faceGrantTitle(groups[0]!, joineeAgentIdHex), text: JSON.stringify(rec), kind: "face-join-grant" }, meta: { authority: "test-mint" } }, { kind: "lares-verb", requestId: "grant" });
-      planeOf0 = (await makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl).urlOf(personaScopedBagIds(groups[0]!).persona))!;
+      planeOf0 = await grants(0, await holderFace());
     })).release;
   });
   let planeOf0 = "";
@@ -164,29 +176,33 @@ describe("a wear turns the hat over a standing vessel", () => {
     expect([vessel.repo === repo, vessel.pool === pool, vessel.daemon === daemon]).toEqual([true, true, true]);
   });
 
-  test("W2 RED: a peer contracted with the first face gets no document of the second, before, during or after", async () => {
-    expect(documentsOf(1).length, "the second face's documents stand named").toBeGreaterThan(0);
+  test("W2 RED: a peer contracted with the first face gets no document of the second, before, during or after; CONTROL: a peer the second face grants does", async () => {
+    const second = documentsOf(1);
+    expect(second.length, "the second face's documents stand named").toBeGreaterThan(0);
     const face = await holderFace();
     const standing = new Peer(url, pin, face);
     await standing.readsAtLast(planeOf0);
-    const endedBefore = standing.ended;
-    const served: string[] = [];
-    let turning = true;
-    const asking = (async () => {
-      while (turning) {
-        for (const doc of documentsOf(1)) if (await standing.reads(doc)) served.push(doc);
-        await new Promise((r) => setTimeout(r, 50));
-      }
-    })();
+    for (const doc of second) expect(await standing.reads(doc), "before the wear").toBe(false);
+    const endedBefore = standing.ended, during = asking(standing, second);
+    let granted: Peer | null = null;
     try {
       expect(await wear(1)).toEqual({ turned: true });
       expect(standing.ended, "the session the peer held under the first face ended with that face's reach").toBeGreaterThan(endedBefore);
+      // CONTROL: the second face's plane crosses this same gate, to the peer it granted.
+      const other = await strangerFace(nexus, "holds a grant of the second face"), planeOf1 = await grants(1, other);
+      expect(second).toContain(planeOf1);
+      granted = new Peer(url, pin, other);
+      await granted.readsAtLast(planeOf1);
       const fresh = new Peer(url, pin, face);
       // The first face's grant opens nothing under the second face's proof either.
-      try { for (const doc of [planeOf0, ...documentsOf(1)]) if (await fresh.reads(doc)) served.push(doc); }
+      try { for (const doc of [planeOf0, ...second]) expect(await fresh.reads(doc), "a new session after the wear").toBe(false); }
       finally { await fresh.leave(); }
-    } finally { turning = false; await asking; await standing.leave(); }
-    expect(served).toEqual([]);
+    } finally {
+      const served = await during.rest();
+      await standing.leave();
+      await granted?.leave();
+      expect(served, "during the wear and after it").toEqual([]);
+    }
     expect(await wear(0)).toEqual({ turned: true });
     const again = new Peer(url, pin, face);
     try { await again.readsAtLast(planeOf0); } finally { await again.leave(); }
@@ -214,6 +230,9 @@ describe("a wear turns the hat over a standing vessel", () => {
       ["the first face's plane named as its own", (book) => { book.entries[bagsOf(1).persona]!.text = book.entries[bagsOf(0).persona]!.text; }, /./],
     ];
     const face = await holderFace();
+    const standing = new Peer(url, pin, face);
+    await standing.readsAtLast(planeOf0);
+    const during = asking(standing, documentsOf(1));
     try {
       for (const [what, harm, why] of breaks) {
         const book = JSON.parse(whole) as Book;
@@ -225,7 +244,12 @@ describe("a wear turns the hat over a standing vessel", () => {
         const peer = new Peer(url, pin, face);
         try { for (const doc of [planeOf0, ...documentsOf(1)]) expect(await peer.reads(doc), what).toBe(false); } finally { await peer.leave(); }
       }
-    } finally { writeFileSync(path, whole); }
+    } finally {
+      writeFileSync(path, whole);
+      const served = await during.rest();
+      await standing.leave();
+      expect(served, "during a wear that fails, and after it").toEqual([]);
+    }
     expect(await wear(0)).toEqual({ turned: true });
     expect(await reads()).toContain("written by one");
     expect(await wear(1)).toEqual({ turned: true });

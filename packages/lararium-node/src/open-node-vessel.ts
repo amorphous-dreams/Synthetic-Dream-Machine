@@ -6246,19 +6246,20 @@ async function prepareNodeBootOn(
    * islands still flush, and the daemon island's part names `engine-terminated` (its answer rides the document the fallen
    * engine holds). A flush places no record: it writes what an island already holds to its mirrors.
    */
-  /** `leaving`: the composition stands down, so each island drops the looks its next start makes again (`shedLooks`). */
-  const flushShores = (leaving = false): Promise<ShoreFlushReading> => {
+  /** `leaving`: which islands go down behind this flush, so each drops the looks its next start makes again (`shedLooks`). `hat`: the
+   *  worn hat's alone; an unworn hat's own island stands on and keeps its looks. */
+  const flushShores = (leaving: "none" | "hat" | "all" = "none"): Promise<ShoreFlushReading> => {
     const requestedBy = `0x${wornAtomKey()}`;
     const asks: ShoreIslandAsk[] = [];
     // EACH ISLAND NAMES THE HEADS IT HOLDS FIRST (`heads`), and each flush waits until its view landed every writer's: a put
     // lands through the daemon island's engine and reaches a wiki island's projector only by sync.
     if (daemonHolder) {
       const daemonShore = (args: Record<string, unknown>) => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "shore", args, requestedBy, requestId: newRequestId() })).answer;
-      asks.push({ island: "daemon", heads: () => daemonShore({ op: "heads" }), ask: (holds) => daemonShore({ op: "flush", holds, leaving }) });
+      asks.push({ island: "daemon", heads: () => daemonShore({ op: "heads" }), ask: (holds) => daemonShore({ op: "flush", holds, leaving: leaving !== "none" }) });
     }
     for (const wikiId of mirroredWikis()) {
       const wikiShore = (args: Record<string, unknown>) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy });
-      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds, leaving }) });
+      asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds, leaving: leaving === "all" || (leaving === "hat" && hatOfWikiId(wikiId) === null) }) });
     }
     return flushEveryShore(asks);
   };
@@ -6298,7 +6299,7 @@ async function prepareNodeBootOn(
     // THE TEARDOWN'S FLUSH PHASE ASKS EVERY SHORE FIRST: pushed after the Repo's own flush entries, it runs ahead of them (the
     // registry stands down in reverse), so what the islands hold reaches the mirrors while the islands still stand. It seals
     // first: the shore's last pins reach each Synced tree's directory only once their heads rest sealed.
-    stood.push(shoreFlushStandDown(() => flushShores(true), { seal: sealedRestDown, settled: (marks) => { settledAtClose = marks; } }));
+    stood.push(shoreFlushStandDown(() => flushShores("all"), { seal: sealedRestDown, settled: (marks) => { settledAtClose = marks; } }));
     liveHat();
   };
   /** What the worn hat stands once its islands live: the lit hats' own islands, its promote watch, its pours, its holds and its home. */
@@ -6654,7 +6655,8 @@ async function prepareNodeBootOn(
     await hermAlone.catch(() => {});   // a dress that failed may leave the herm still waking
     await undressPhases("producers");
     if (composed !== null && hats.worn() !== null && vmManager !== undefined) {
-      const reading = await flushShores();
+      // The seams below commit what THIS flush settled: a put that landed after the wear's own flush rides it, and an unlock turns with no other.
+      const reading = await flushShores("hat");
       settledAtClose = reading.islands.flatMap((part) => (part.answered ? part.settled ?? [] : []));
       await sealWorkspaces();
       await sealFacePool();
