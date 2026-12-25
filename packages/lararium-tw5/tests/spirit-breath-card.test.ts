@@ -1,19 +1,22 @@
 /** ONE BREATH, ONE ASK: the card lands a breath once where its stream rests, and its page draws the weave. */
 import { beforeAll, describe, expect, test } from "vitest";
 import { makeCarrierActReactor, makeWikiRenderReactor } from "../src/tiddler-verbs.js";
-import { CANON, callRig, type Answer, type CallRig } from "./door-rig.js";
+import { CANON, callRig, refusalOf, rig, type Answer, type CallRig, type Rig } from "./door-rig.js";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { ahBirthLine, ahTitleOf } from "@lararium/mesh/spirit-stack";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
 const CARD = "lar:///face.spirit.breathes", SHRINE = "lar:///ha.ka.ba/shrine/spirit/pueo", OWN = `${SHRINE}/owl.reads.night`, FAR = `${SHRINE}/owl.crosses.water`;
-let c: CallRig;
+let c: CallRig, forge: Rig;
 const breathe = (title: string, words = "landed"): Promise<Answer> => c.on("cli", CARD, { title, words });
 const pageOf = (stream: string, words: string): string => ahTitleOf(stream, sha256HexSync(ahBirthLine({ stream, breath: "ah", words })).slice(0, 8));
 
 describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
   beforeAll(async () => {
-    c = await callRig({ cards: [CARD] });
+    forge = await rig({ as: "forge" });
+    c = await callRig({ cards: [CARD], wikis: { forge } });
+    c.seatCanon(forge, CANON, CARD);
+    for (const [title, fields] of [[SHRINE, { text: "the shrine" }], [FAR, { breath: "om", text: "the brief" }]] as const) forge.wiki.addTiddler({ title, "$origin-bag": CANON, ...fields });
     c.table.register("carrier-act", makeCarrierActReactor(c.opts));
     c.table.register("wiki-render", makeWikiRenderReactor(c.opts));
     const seat = (title: string, fields: Record<string, string>): void => { c.wiki.addTiddler({ title, "$origin-bag": CANON, ...fields }); };
@@ -48,6 +51,16 @@ describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
 
   test("a stream that rests elsewhere, or nowhere, takes no breath and draws nothing", async () => {
     for (const stream of [FAR, `${SHRINE}/owl.never.woke`, "lar:///ha.ka.ba/shrine/spirit/nobody"]) expect(await breathe(stream)).toMatchObject({ wrote: [], human: "" });
+  });
+
+  test("a stream another wiki holds takes its ah and its hum there, by its address alone; a typed recipe refuses", async () => {
+    const at = `lar://forge/${FAR.slice(7)}`, page = pageOf(FAR, "halfway over");
+    expect((await breathe(at, "halfway over"))["wrote"]).toHaveLength(1);
+    expect([forge.text(page), c.stands(page)]).toEqual(["halfway over", false]);
+    await c.on("cli", CARD, { title: at, words: "across", breath: "hum" });
+    expect(forge.fields(FAR)).toMatchObject({ breath: "hum" });
+    expect(c.fields(FAR)?.["breath"]).toBeUndefined();
+    expect(await refusalOf(c.on("cli", CARD, { title: FAR, words: "typed", recipe: "forge" }))).toMatchObject({ reason: "param-unknown" });
   });
 
   test("a stream that rests elsewhere hears its siblings at home, and lands nothing there", async () => {

@@ -51,6 +51,7 @@ const browserNode = {
       "tests/browser-invite-seed.test.ts",
       "tests/browser-floor-pin.test.ts",
       "tests/browser-engine-serving.test.ts",
+      "tests/return-visit-survives-a-raise.test.ts",
       "tests/browser-floor-read.test.ts",
       "tests/browser-flow-nexus.test.ts",
       "tests/browser-gate-pins.test.ts",

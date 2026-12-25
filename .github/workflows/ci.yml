@@ -88,7 +88,8 @@ on:
     # A forge bench push (`bench/<pet>/<bearing>`) raises no run (catfood era, lar:///ha.ka.ba/memory/claude/feedback/catfood-push-ci-tests-raise-qa-live):
     # the arm runs what it touched on its bench, and CI judges the landing on develop. Every bench push queued a full run ahead of
     # develop's (live, 2026-12-16: eight runs waited behind the runner while the landings they judged had already raised).
-    branches-ignore: ["ci/**", "gh-readonly-queue/**", "bench/**"]
+    # Talos's side lane (`side/talos`) raises side.yml alone: the few files a head names, never this whole matrix beside them.
+    branches-ignore: ["ci/**", "gh-readonly-queue/**", "bench/**", "side/**"]
     # NO `paths-ignore`: a canon-only push raises a run and its scope job answers it with the doorstep (THE CANON DOORSTEP,
     # above). tools/ci-ignored-paths.test.mjs holds the trigger free of it.
   pull_request:
