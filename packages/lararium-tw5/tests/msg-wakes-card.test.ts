@@ -18,7 +18,6 @@ describe.skipIf(wikiSkip)(`the wake card${skipNote}`, () => {
   beforeEach(async () => {
     forge = await rig({ as: "forge" });
     c = await callRig({ cards: [CARD, "lar:///engine.msg.lands"], wikis: { forge } });
-    c.seatCanon(forge, CANON, CARD);
     for (const mind of MINDS) await forge.seat(CANON, { text: "", ...mind });
     c.table.register("carrier-act", makeCarrierActReactor(c.opts));
     c.table.register("wiki-render", makeWikiRenderReactor(c.opts));

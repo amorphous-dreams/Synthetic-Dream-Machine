@@ -1,6 +1,8 @@
 /** AN ACT a carrier or a wiki names lands whole or not at all, under the door's own checks; a layer never grants itself a hand. */
 import { beforeEach, describe, expect, test } from "vitest";
 import { makeCarrierActReactor, makeWikiActionReactor } from "../src/tiddler-verbs.js";
+import { VerbTable, runPlan } from "../src/verb-dispatcher.js";
+import type { CallPlan } from "../src/modules/call.js";
 import { AFFORDANCE_TAG } from "../src/affordance-lines.js";
 import { DAEMON, SECRET, callRig, ctx, everywhere, reader, rig, type Answer, type By, type Cap, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
@@ -54,7 +56,11 @@ describe.skipIf(wikiSkip)(`a carrier's act${skipNote}`, () => {
 describe.skipIf(wikiSkip)(`a call a carrier's act sends${skipNote}`, () => {
   const call = '<$action-setfield $tiddler="First" text="x"/><$action-call $word="msg" stream="kolea" note="the tide turns" blank=""/>';
   beforeEach(async () => { r = await rig(); r.wiki.addTiddler({ title: "acts/probe", text: call }); });
-  const act = (more: Record<string, unknown> = {}, seat: Record<string, unknown> = {}): Promise<Answer> => makeCarrierActReactor(r.opts)({ recipe: "default", act: "acts/probe", ...more }, { ...ctx(), ...seat } as ReturnType<typeof ctx>);
+  const act = (more: Record<string, unknown> = {}, seat: Record<string, unknown> = {}): Promise<Answer> => {
+    const table = new VerbTable();
+    table.register("carrier-act", makeCarrierActReactor(r.opts));
+    return runPlan(table, { address: "acts/probe", carrier: "acts/probe", surface: "console", params: { recipe: "default" }, host: false, act: { title: "acts/probe" }, ...more } as CallPlan, { ...ctx(), ...seat } as ReturnType<typeof ctx>);
+  };
 
   test("runs once, after the act's writes stand, through the door the context seats, and its outcome rides the answer", async () => {
     const asked: unknown[] = [];
@@ -65,7 +71,7 @@ describe.skipIf(wikiSkip)(`a call a carrier's act sends${skipNote}`, () => {
 
   test("a preview lists it and runs nothing; a door that seats no call, or a call refused, names why and keeps the act's writes", async () => {
     const asked: unknown[] = [], seated = { call: async (word: string) => { asked.push(word); throw new Error("note-needed"); } };
-    expect(await act({ dry: "summary" }, seated)).toMatchObject({ decision: "dry", messages: [{ type: "tm-lares-call", word: "msg" }] });
+    expect(await act({ mu: { carry: "_0" } }, seated)).toMatchObject({ decision: "dry", messages: [{ type: "tm-lares-call", word: "msg" }] });
     expect([asked, r.stands("First")]).toEqual([[], false]);
     expect((await act())["messages"]).toEqual([{ type: "tm-lares-call", word: "msg", refused: "call-unseated" }]);
     expect((await act({}, seated))["messages"]).toEqual([{ type: "tm-lares-call", word: "msg", refused: "note-needed" }]);
