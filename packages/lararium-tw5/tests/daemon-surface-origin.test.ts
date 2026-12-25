@@ -16,6 +16,7 @@ import {
   DAEMON_UI_TIDDLERS, DAEMON_PERSONA_TIDDLERS, DAEMON_CIRCLE_TIDDLERS, DAEMON_INTENT_TIDDLERS, DAEMON_ROSTER_TIDDLERS,
   SWITCHER_STATE_TITLE, PERSONA_STATE_TITLE, CIRCLE_STATE_TITLE, ROSTER_STATE_TITLE, INTENT_VIEW_CAP,
 } from "../src/index.js";
+import { PERSONA_MINT_NAME_TITLE } from "../src/daemon-persona-tiddlers.js";
 import { mountSurface, htmlOf, type Surface } from "./projection-surface.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -100,4 +101,27 @@ describe.skipIf(wikiSkip)(`R5: every daemon-surface button family keeps its verb
       } finally { wiki.removeEventListener("tm-verse-event", record); }
     });
   }
+
+  test("RED: persona · persona-mint carries the pet name the person typed as `name`, and an empty field carries none", async () => {
+    const mint = async (typed: string | null): Promise<Record<string, unknown> | undefined> => {
+      surface = await mountSurface(paneOf(DAEMON_PERSONA_TIDDLERS as readonly Spec[], "lares-persona-mint-btn"), [
+        ...(DAEMON_PERSONA_TIDDLERS as readonly Spec[]).map((s) => ({ ...s })), { title: PERSONA_STATE_TITLE, list: "", custody: "open" },
+        ...(typed === null ? [] : [{ title: PERSONA_MINT_NAME_TITLE, text: typed }]),
+      ]);
+      const events: Array<Record<string, unknown>> = [];
+      const wiki = surface.wiki as unknown as { addEventListener(t: string, f: (e: Record<string, unknown>) => void): void; removeEventListener(t: string, f: (e: Record<string, unknown>) => void): void };
+      const record = (e: Record<string, unknown>) => events.push(e);
+      wiki.addEventListener("tm-verse-event", record);
+      try {
+        expect(dispatchLarControlEvent(surface.event("lares-persona-mint-btn", { kind: "lar:act", action: "lar:click" }))).toMatchObject({ status: "applied" });
+        await surface.flush();
+        return events.filter((e) => e["verb"] === "persona-mint").at(-1);
+      } finally { wiki.removeEventListener("tm-verse-event", record); surface.stop(); surface = undefined; }
+    };
+    expect(await mint("gecko")).toMatchObject({ verb: "persona-mint", origin: "surface", args: { name: "gecko" } });
+    // CONTROL: with nothing typed the click still fires, and its `name` reads empty, which the vessel refuses by code.
+    const bare = await mint(null);
+    expect(bare).toMatchObject({ verb: "persona-mint", origin: "surface" });
+    expect(String((bare?.["args"] as Record<string, unknown> | undefined)?.["name"] ?? "")).toBe("");
+  }, 240_000);
 });

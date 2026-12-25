@@ -31,8 +31,10 @@
  *     `state().status` and acts on none of it, since no face surface stands yet to offer the change.
  *   - the console door and its verbs (`window.lares(...)` typed at a console): no page door speaks to the vessel by verb;
  *     the engine's own `$tw.lares.callDoor` crosses the record port.
- *   - finish-join, founding, the floor and invite carriage doors, the fleet doors, the phone seat, the page instruments and
+ *   - finish-join, the floor and invite carriage doors, the fleet doors, the phone seat, the page instruments and
  *     the `?c4trace` worker route: all browser UI or its instruments, set aside as examples.
+ * FOUNDING, as an act with no paint: `found(name)` carries a person's ask for a face, and the pet name they gave it, across
+ * one reload, and that boot's hello asks the vessel for it (`found-face.ts`); the page's `tm-lares-found-face` calls it.
  * KEPT, as an act with no paint: "boot local" under a relay probe that never answers (`bootLocal()` ends the probe by the
  * person's word, and the boot goes on with no house dialled).
  */
@@ -43,10 +45,11 @@ import { readHearthFloorCard } from "@lararium/mesh/hearth-floor-pins";
 import type { StandingWait } from "@lararium/mesh/nalu";
 import { standCeremonyBroker } from "../ceremony-page.js";
 import { standFloorTab } from "../floor-tab.js";
+import { foundingHello, makeFoundingDoor, takeStashedFounding, type FoundingAct } from "./found-face.js";
 import { arrivalSeedAnchor, genesisCrossingVerdict, genesisSeedBase } from "../genesis-anchor.js";
 import { peerAwayWords, readPeerSeed, VESSEL_DIALED_KEY, VESSEL_STOOD_KEY, vesselMark, type PeerSeed } from "./seeding-peer.js";
 import { keepPeerBuild, keepSeed, readBuilds, takeWaitingBuild, type BuildReading } from "../kept-build.js";
-import { arrivalRelayUrl, keptFloorOf } from "../live-status.js";
+import { arrivalRelayUrl, defaultReadFace, keptFloorOf } from "../live-status.js";
 import { pageLifeOf } from "../page-life.js";
 import { standVesselPort, vesselWorkerOfPort, type VesselAsk, type VesselPort } from "../vessel-port.js";
 import type { VesselStatus } from "../vessel-protocol.js";
@@ -163,6 +166,9 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   let build: BuildReading | null = null;
   const marks = (): Storage => env.window.localStorage;
   let stoodAs: StoodVessel | null = null;
+  /** The founding act this tab carried across its reload, until a vessel stands on it (a boot retry carries it again). */
+  let founding: FoundingAct | null = null;
+  const tabStorage = (): Storage | null => { try { return sessionStorage; } catch { return null; } };
   let endedAs: { stage: EndStage; why: string } | null = null;
   let settle!: (stood: StoodVessel) => void;
   const stood = new Promise<StoodVessel>((resolve) => { settle = resolve; });
@@ -270,12 +276,15 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       ...(boot.relayUrl ? { relayUrl: boot.relayUrl } : {}),
       ...(boot.floor ? { floorCard: boot.floor.text } : {}),
       ...(boot.floorAnchor ? { floorAnchor: boot.floorAnchor } : {}),
+      // THE FOUNDING ACT RIDES THIS HELLO: the ask, and the pet name the person gave the face.
+      ...(founding ? foundingHello(founding) : {}),
     });
     const outcome = await Promise.race([reported.then((v) => ({ kind: "stood" as const, v })), stopped.then((e) => ({ kind: "ended" as const, e }))]);
     // A leader whose vessel refused to open keeps the lead (no other tab could open the store either); `again` retries.
     if (outcome.kind === "ended") { end(outcome.e.stage, outcome.e.why); return; }
     openedYet = true;
     endedAs = null;
+    founding = null;
     stoodAs = { vessel, did: outcome.v.did, verifyingKey: outcome.v.verifyingKey, activeWikiId: outcome.v.activeWikiId, wikiAwaits: outcome.v.wikiAwaits ?? null,
       relayUrl: boot.relayUrl ?? null, tab: port ? "follower" : "owner" };
     vesselMark(marks, VESSEL_STOOD_KEY, true);
@@ -304,6 +313,8 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   const run = async (): Promise<void> => {
     endedAs = null;
     phases.length = 0;
+    // The founding door stashed its act; this boot takes it, and the vessel founds a face wearing the name over its floor.
+    founding = founding ?? takeStashedFounding(tabStorage());
     const local = new Promise<void>((resolve) => { pressLocal = resolve; });
     emit({ kind: "probing" });
     const probed = await arrivalRelayUrl(env.location, (input, init) => env.fetch(input, init), local);
@@ -376,6 +387,21 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     },
     /** End a relay probe that has not answered: the boot goes on with no house dialled. */
     bootLocal(): void { pressLocal(); },
+    /**
+     * THE FOUNDING DOOR (`found-face.ts`): the person names a face, the act rides this tab's storage for one boot, and the page
+     * loads again. The act names the faces this browser holds now, read off the vessel that stands; with none standing, a first.
+     */
+    found: makeFoundingDoor({
+      storage: tabStorage,
+      standing: async () => {
+        if (!stoodAs) return [];
+        const read = await stoodAs.vessel.verb(["vessel", "read"], defaultReadFace(env.location)) as { faces?: { named?: unknown } } | null;
+        const named = read?.faces?.named;
+        if (!Array.isArray(named) || !named.every((face) => typeof face === "string")) throw new Error("the vessel did not say which faces stand here");
+        return named as string[];
+      },
+      reload: () => env.location.reload(),
+    }),
     /** Boot again after an `ended` (an unlock the person declined, a store another tab held): a fresh worker, the same road. */
     again(): void { if (endedAs !== null) { stoodAs = null; void run(); } },
   };

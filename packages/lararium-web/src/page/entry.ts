@@ -128,6 +128,12 @@ house["endWait"] = async (wait: string): Promise<string> => {
   return JSON.stringify(answer?.outcome ?? answer ?? null);
 };
 
+/**
+ * Make a face that wears the pet name a person gave (the page plugin's `tm-lares-found-face` listener calls this): the boot's
+ * own founding door, which carries the ask across one reload.
+ */
+house["foundFace"] = (name: unknown) => boot.found(name);
+
 /** What still stands only in this page, as words for an alert. */
 const waitingWords = (): string => {
   const titles = [...(page?.unkept() ?? []), ...(wikisBeside?.unkept() ?? [])];

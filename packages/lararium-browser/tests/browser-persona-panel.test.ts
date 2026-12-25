@@ -28,13 +28,13 @@ function deleteIdb(name: string): Promise<void> {
 }
 afterEach(async () => { for (const n of opened) await deleteIdb(n); opened.clear(); });
 
-/** The vessel-side mint the persona-mint verb runs: next index = max(held)+1 (or 0), default label. */
+/** The vessel-side mint the persona-mint verb runs: next index = max(held)+1 (or 0), under the pet name a person gave. */
 async function mintNext(name: string): Promise<number> {
   const roster = await listBrowserPersonaRoots(name);
   const nextIndex = roster.length ? Math.max(...roster) + 1 : 0;
   await bindSyntheticBrowserCustodySlot(name);
   await generateOrLoadBrowserPersonaRoot(name, nextIndex, FIXTURE_WARD);
-  await renameOwnPersona(await makeBrowserPersonaPetnameStore(name), nextIndex, `persona-h${nextIndex}`);
+  await renameOwnPersona(await makeBrowserPersonaPetnameStore(name), nextIndex, "gecko");
   return nextIndex;
 }
 
@@ -48,7 +48,7 @@ async function readState(name: string): Promise<{ view: PersonaMultitudeEntry[];
 }
 
 describe("the daemon persona surface — mint → list → wear over IndexedDB", () => {
-  test("mint founds the face's root with a default private label; a second mint names no face and refuses", async () => {
+  test("mint founds the face's root with the private label a person gave; a second mint names no face and refuses", async () => {
     const name = idb();
     expect(await mintNext(name)).toBe(0);
     await expect(mintNext(name), "one root per face").rejects.toMatchObject({ reading: "face-names-a-handle" });
@@ -57,7 +57,7 @@ describe("the daemon persona surface — mint → list → wear over IndexedDB",
     const { view } = await readState(name);
     expect(view.map((e) => e.handleIndex)).toEqual([0]);
     // PRIVATE-all: minting set the private label; nothing federated (no public glamour).
-    expect(view.map((e) => e.petname)).toEqual(["persona-h0"]);
+    expect(view.map((e) => e.petname)).toEqual(["gecko"]);
     expect(view.every((e) => e.heldHere && !e.hasPublicHandle && e.glamour === null)).toBe(true);
   });
 
@@ -72,7 +72,7 @@ describe("the daemon persona surface — mint → list → wear over IndexedDB",
     const args = personaPanelStateArgs(view, active);
     expect(args["list"]).toBe("0");
     expect(args["active"]).toBe("0");
-    expect(args["petname-0"]).toBe("persona-h0");
+    expect(args["petname-0"]).toBe("gecko");
   });
 
   test("FAIL CLOSED — wearing a persona whose root this vessel does NOT hold refuses; selector unmoved", async () => {

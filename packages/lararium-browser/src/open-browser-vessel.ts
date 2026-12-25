@@ -52,7 +52,7 @@ import { handActOf } from "@lararium/mesh/hand-refusal";
 import { resolveRecipePluginCids } from "@lararium/mesh/surface-recipe-door";
 import { offeringAnnouncesFromDoc } from "@lararium/mesh/offering-announce";
 import { type OfferingLookup } from "@lararium/mesh/plugin-offering-selector";
-import { personaMultitudeView, renameOwnPersona } from "@lararium/mesh/persona-petname";
+import { personaMultitudeView } from "@lararium/mesh/persona-petname";
 import {
   DeterministicFederationGate,
   federationShareDecision,
@@ -249,6 +249,7 @@ import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
 import { BrowserCustodyRefused, CLEAR_CUSTODY_CLEARS, readBrowserCustody, onBrowserCustodyLock, refuseSharedTreeFaceRecords } from "./browser-custody.js";
 import { fleetJoinRecords } from "./browser-fleet-join.js";
 import { nameFace, faceTreeIdOf, faceTreeStands } from "./browser-face-custody.js";
+import { clearNamesNoFaceTook, FacePetNameRefused, foundFaceNamed, petNameOrRefuse } from "./face-pet-name.js";
 import { keeperSeatOf } from "./keeper-seat.js";
 import { clearCustodyVerb, standFounderFace, type CustodyAsk, type CustodyAnswer } from "./browser-boot-custody.js";
 import { sweepOrphanBrowserWards } from "./browser-ward-tree.js";
@@ -549,6 +550,9 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
    * exactly those faces stand. The ask run again over the record it wrote names a set that differs from the faces standing, and founds nothing.
    */
   foundFace?: boolean | { readonly beside: readonly string[] };
+  /** THE PET NAME THE FOUNDED FACE WEARS, as the person gave it: every face wears one, so a founding ask that carries none
+   *  refuses `face-needs-a-pet-name` before anything of the face gets made (`face-pet-name.ts`). */
+  faceName?: string;
   /** URL of the compiled browser wiki Worker script. */
   workerScriptUrl?: URL;
   /**
@@ -1264,6 +1268,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // THE RECORD AT REST, read before the island resolves: a joined face's overlay names the island its landing seeded.
   const bootKeys = await readBootKeys(idbName);
   const foundingAsk = admit ? null : foundingAskOf(bootKeys.bootstrap, opts.foundFace);
+  // A JOIN TAKES THE NEXT ORDINAL ON THE FACE INDEX, and carries no pet name of its own: a name a founding left there before it
+  // died (`face-pet-name.ts`) clears first, so the joined face never reads as a face that never stood.
+  if (admit) await clearNamesNoFaceTook(await makeBrowserPersonaPetnameStore(idbName), (await readFaceIndexEntries(idbName)).length);
   const joinedOverlay = await joinedOverlayOfBoot(idbName, bootKeys.bootstrap, opts.face, admit !== undefined || foundingAsk !== null);
   let nexusPubkey: string;
   if (admit) {
@@ -1454,51 +1461,63 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // until the ceremony below names its PersonaGroup.
     // THE FACE IS BORN UNDER ITS WARD (seat-harness#/the-ward): the route the person typed for the founder face's first bind binds
     // the face's ward too; a face whose tree this vessel already holds asks the ward's ask once. No route, no root.
-    let bornUnder: CustodyAnswer = null;
-    const ask = opts.askCustody;
-    const founder = await standFounderFace({ idbName, ...(ask ? { ask: async (q: CustodyAsk) => { const answer = await ask(q); if (answer) bornUnder = answer; return answer; } } : {}) });
-    wearFaceOfVessel(idbName, founder);
-    // A FOUNDING TORN BEFORE ITS CEREMONY NAMED ITS FACE left a ward no face answers again: it sweeps before the root mints.
-    await sweepOrphanBrowserWards(idbName);
-    const founding = foundsFirst ? "found this browser's first face" : "found another face in this browser";
-    const wardRoute: WardRoute = bornUnder ?? (await browserPersonaRootHeld(idbName, FOUNDING_PERSONA_INDEX) ? await wardRouteFor(founding) : await wardBindRouteFor(founding));
-    await generateOrLoadBrowserPersonaRoot(idbName, FOUNDING_PERSONA_INDEX, wardRoute, founder);
-    const signerSeed = await loadBrowserPersonaRootSeed(idbName, FOUNDING_PERSONA_INDEX, wardRoute);
-    // THE ROOT SEED LEAVES THE ACT ZEROED: the ceremony signs once with it, and the bytes clear in the finally.
-    let f: Awaited<ReturnType<typeof foundTheFace>> & { daemonUrl: string; secretUrl: string };
-    try {
-      await wearBrowserPersona(idbName, FOUNDING_PERSONA_INDEX);   // the selector points at the founded root
-      // THE SECRET HOME STANDS BEFORE THE FACE'S FIRST SEAL, DYAD OR CAP EVENT: the root's slot stood above, so the place
-      // tree holds its address record; its document maps on this vessel's sealed rest before its first byte.
-      const secret = await standBrowserSecretHome(idbName, repo);
-      // THE FIRST FACE LANDS IN THE FLOOR'S OWN DAEMON DOCUMENT. A FACE FOUNDED BESIDE ANOTHER keeps its pins in a daemon document
-      // of its own (as a later admit does), so no document carries two faces' pins and neither face's records name the other.
-      const floorDaemon = foundsFirst
-        ? await repo.find<LarDoc>(floor.daemonUrl as AutomergeUrl)
-        : (await foundThePlace({ repo })).daemonHandle as unknown as DocHandle<LarDoc>;
-      await floorDaemon.whenReady();
-      f = { daemonUrl: floorDaemon.url as string, secretUrl: secret.handle.url as string, ...await foundTheFace({
-        repo,
-        daemonHandle: floorDaemon as unknown as Parameters<typeof foundTheFace>[0]["daemonHandle"],
-        secretHandle: secret.handle,
-        secretRest:   secret.rest,
-        placeVerifyingKey: vesselIdentity.verifyingKey,
-        vesselDisplayName:  displayName ?? "Browser Operator",
-        // The persona-root SIGNS (signerDid == the root DID, DISTINCT from deviceDid). The self-signed anon
-        // The root signer stays distinct from the place KEL seed.
-        binding: { mode: "self-stood", signerSeed },
-        hearthTrueName: "",          // hearth-agnostic: an anon is not yet bound to a place; it binds on upgrade
-        // The island this leaf stands in keys the KEL board. A FOUNDING leaf dials no anchor, so this resolves to
-        // its own key — a private nexus of one, the same value by a different derivation.
-        nexusPubkey,
-        // The founding mints the face's ward key under a ward of its own, over the route this founding's root rides, and signs its
-        // pop inside that ward act; a founding that runs again signs the pop inside a fresh ward act under the same route.
-        vesselTag: browserVesselFaceTagDoor(idbName, { route: async () => wardRoute }, founder),
-      }) };
-    } finally { signerSeed.fill(0); }
-    // THE CEREMONY NAMED THE GROUP: the founder's tree takes its anchor and its index entry, and every later record names the group.
-    await nameFace(idbName, founder, f.personaGroupId);
-    wearFaceOfVessel(idbName, f.personaGroupId);
+    // THE FACE WEARS ITS PET NAME FROM ITS FIRST MOMENT (`face-pet-name.ts`): the name the person gave rests at the ordinal the
+    // face index gives its next face before the founder's tree, its root or its ceremony stand, so the label below and every line
+    // that speaks the face read `<pet-name>@daemon`. A founding that carries no name refuses `face-needs-a-pet-name` here, and a
+    // name that does not rest founds nothing.
+    const f = await foundFaceNamed({
+      names: await makeBrowserPersonaPetnameStore(idbName), typed: opts.faceName, act: foundsFirst ? "found this browser's first face" : "found another face in this browser",
+      slot: async () => (await readFaceIndexEntries(idbName)).length, slotEndsTheIndex: true,
+      ordinalOf: (face) => browserFaceOrdinal(idbName, face.personaGroupId),
+      make: async () => {
+        let bornUnder: CustodyAnswer = null;
+        const ask = opts.askCustody;
+        const founder = await standFounderFace({ idbName, ...(ask ? { ask: async (q: CustodyAsk) => { const answer = await ask(q); if (answer) bornUnder = answer; return answer; } } : {}) });
+        wearFaceOfVessel(idbName, founder);
+        // A FOUNDING TORN BEFORE ITS CEREMONY NAMED ITS FACE left a ward no face answers again: it sweeps before the root mints.
+        await sweepOrphanBrowserWards(idbName);
+        const founding = foundsFirst ? "found this browser's first face" : "found another face in this browser";
+        const wardRoute: WardRoute = bornUnder ?? (await browserPersonaRootHeld(idbName, FOUNDING_PERSONA_INDEX) ? await wardRouteFor(founding) : await wardBindRouteFor(founding));
+        await generateOrLoadBrowserPersonaRoot(idbName, FOUNDING_PERSONA_INDEX, wardRoute, founder);
+        const signerSeed = await loadBrowserPersonaRootSeed(idbName, FOUNDING_PERSONA_INDEX, wardRoute);
+        // THE ROOT SEED LEAVES THE ACT ZEROED: the ceremony signs once with it, and the bytes clear in the finally.
+        let made: Awaited<ReturnType<typeof foundTheFace>> & { daemonUrl: string; secretUrl: string };
+        try {
+          await wearBrowserPersona(idbName, FOUNDING_PERSONA_INDEX);   // the selector points at the founded root
+          // THE SECRET HOME STANDS BEFORE THE FACE'S FIRST SEAL, DYAD OR CAP EVENT: the root's slot stood above, so the place
+          // tree holds its address record; its document maps on this vessel's sealed rest before its first byte.
+          const secret = await standBrowserSecretHome(idbName, repo);
+          // THE FIRST FACE LANDS IN THE FLOOR'S OWN DAEMON DOCUMENT. A FACE FOUNDED BESIDE ANOTHER keeps its pins in a daemon document
+          // of its own (as a later admit does), so no document carries two faces' pins and neither face's records name the other.
+          const floorDaemon = foundsFirst
+            ? await repo.find<LarDoc>(floor.daemonUrl as AutomergeUrl)
+            : (await foundThePlace({ repo })).daemonHandle as unknown as DocHandle<LarDoc>;
+          await floorDaemon.whenReady();
+          made = { daemonUrl: floorDaemon.url as string, secretUrl: secret.handle.url as string, ...await foundTheFace({
+            repo,
+            daemonHandle: floorDaemon as unknown as Parameters<typeof foundTheFace>[0]["daemonHandle"],
+            secretHandle: secret.handle,
+            secretRest:   secret.rest,
+            placeVerifyingKey: vesselIdentity.verifyingKey,
+            vesselDisplayName:  displayName ?? "Browser Operator",
+            // The persona-root SIGNS (signerDid == the root DID, DISTINCT from deviceDid). The self-signed anon
+            // The root signer stays distinct from the place KEL seed.
+            binding: { mode: "self-stood", signerSeed },
+            hearthTrueName: "",          // hearth-agnostic: an anon is not yet bound to a place; it binds on upgrade
+            // The island this leaf stands in keys the KEL board. A FOUNDING leaf dials no anchor, so this resolves to
+            // its own key — a private nexus of one, the same value by a different derivation.
+            nexusPubkey,
+            // The founding mints the face's ward key under a ward of its own, over the route this founding's root rides, and signs its
+            // pop inside that ward act; a founding that runs again signs the pop inside a fresh ward act under the same route.
+            vesselTag: browserVesselFaceTagDoor(idbName, { route: async () => wardRoute }, founder),
+          }) };
+        } finally { signerSeed.fill(0); }
+        // THE CEREMONY NAMED THE GROUP: the founder's tree takes its anchor and its index entry, and every later record names the group.
+        await nameFace(idbName, founder, made.personaGroupId);
+        wearFaceOfVessel(idbName, made.personaGroupId);
+        return made;
+      },
+    });
     // THE FACE'S ATOM RESTS BEFORE ITS BOOTSTRAP: the founding minted a random seed, and the face's own custody record keeps it.
     try {
       await keepBrowserFaceAtomSeed(idbName, f.personaGroupId, f.atomSeed);
@@ -2755,22 +2774,33 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         return { verb: "persona-refresh", roster, ...(active !== undefined ? { active } : {}) };
       });
 
-      // persona-mint — mint the root of the face this vessel wears where it holds none, and set its DEFAULT private
-      // pet-name (PRIVATE-all — the label never PUBLICLY federates; only a publicly announced Handle
+      // persona-mint — mint the root of the face this vessel wears where it holds none, and set the private
+      // pet-name the person gave it (PRIVATE-all — the label never PUBLICLY federates; only a publicly announced Handle
       // binds a persona to a glamour, and that stays a SEPARATE explicit act, never auto-fired here).
       // ONE ROOT PER FACE: a root rests under its own face's tree, so a second root names a second face, which founds through
       // its own founding; a mint over a face that holds its root refuses `root-names-its-face` by name.
-      registry.register("persona-mint", async () => {
+      registry.register("persona-mint", async (args) => {
         const roster = await listBrowserPersonaRoots(idbName);
         if (roster.length > 0) {
           void pushPersonaState("This face already holds its root, so nothing was minted. Another face founds by its own ceremony: \"Found a face of its own here\", under identity & admit.");
           return { verb: "persona-mint", refused: "root-names-its-face" };
         }
         const nextIndex = 0;
+        // THE MINT TAKES THE PET NAME THE PERSON GAVE (`name`), and refuses by code where it carries none or an unfit one: no word
+        // of the vessel's own ever stands in for it, and no root mints for a face that would stand unnamed.
+        let petname: string;
+        try { petname = petNameOrRefuse(args["name"], "mint this face's root"); } catch (err) {
+          if (!(err instanceof FacePetNameRefused)) throw err;
+          void pushPersonaState(err.message);
+          return { verb: "persona-mint", refused: err.refusal };
+        }
+        // The name rests before the root mints, and a mint that fails takes it back (`foundFaceNamed`).
         // The new face is born under its own ward, bound over the route the person types for this mint.
-        const root = await generateOrLoadBrowserPersonaRoot(idbName, nextIndex, await wardBindRouteFor(`mint face h${String(nextIndex)}`));
-        const petnames = await makeBrowserPersonaPetnameStore(idbName);
-        await renameOwnPersona(petnames, nextIndex, `persona-h${nextIndex}`);
+        const root = await foundFaceNamed({
+          names: await makeBrowserPersonaPetnameStore(idbName), typed: petname, act: "mint this face's root",
+          slot: async () => nextIndex, ordinalOf: async () => nextIndex,
+          make: async () => generateOrLoadBrowserPersonaRoot(idbName, nextIndex, await wardBindRouteFor(`mint ${petname}'s root`)),
+        });
         void pushPersonaState();
         return { verb: "persona-mint", index: nextIndex, created: root.created };
       });

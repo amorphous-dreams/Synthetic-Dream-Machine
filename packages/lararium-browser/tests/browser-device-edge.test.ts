@@ -14,7 +14,7 @@ describe("a browser face countersigns its own edge", () => {
   test("the real founding edge accepts its atom; place, B, and absent face refuse by name", async () => {
     const idbName = `browser-edge-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName);
-    await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, askWardRoute: fixtureWardDialog, onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); } })))
+    await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, faceName: "gecko", askWardRoute: fixtureWardDialog, onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); } })))
       .rejects.toBeInstanceOf(BootHalted);
     const db = await openVesselIdb(idbName);
     const social = await idbGet<{ personaGroupId: string; deviceEdge: DeviceDelegationTiddler }>(db, "bootstrap", "social-bootstrap");
