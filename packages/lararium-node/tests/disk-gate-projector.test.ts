@@ -102,7 +102,7 @@ describe("disk shore gate projector", () => {
     await page.stop();
   });
 
-  test("S2: the old shape's file leaves only once the new one stands", async () => {
+  test("S2: the file a page moves from leaves only once its next file stands", async () => {
     const page = await shapeShifter("shape-waits");
     type Seat = { atomicWrite: (path: string, body: string | Buffer, still?: () => boolean) => Promise<boolean> };
     const seat = page.p as unknown as Seat, write = seat.atomicWrite.bind(page.p);
