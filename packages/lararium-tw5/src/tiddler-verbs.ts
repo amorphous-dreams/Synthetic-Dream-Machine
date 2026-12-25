@@ -1639,7 +1639,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
  * A CANON PAGE A WIKI LACKS ANSWERS FROM THE HERM (lar:///ha.ka.ba/memory/rulings/the-herm-answers-for-canon), named as the herm's own
  * (`herm:lar:///…`). It rides around the one door every wiki's read passes, so a wiki in its own island hears it as the daemon wiki does.
  *   · The wiki answers first: a page of its own at a canon address stands.
- *   · Canon alone answers for a miss. A page saved in the shared herm keeps its miss here, since its reader would take it for this wiki's.
+ *   · Canon alone answers for a miss. A page saved in the shared herm keeps its miss here, since its reader would take it for this wiki's, and the miss names the herm's address for it.
  *   · A read of one bag, of a past state or of another face asks for that place and hears that place alone.
  *   · A silent herm leaves the miss standing and says so.
  */
@@ -1655,7 +1655,9 @@ export function canonFromTheHerm(get: VerbReactor): VerbReactor {
     const title = pin === null || pinOf(missed) !== null ? missed : `${missed}@${pin.hash}`;
     try {
       const held = await get({ ...rest, ...(flagOn(args["meme"]) && slot !== undefined ? { slot } : {}), title, recipe: HERM_WIKI_SLUG }, ctx) as Record<string, unknown>;
-      return held["miss"] === undefined && canon.has((held["tiddler"] as { bag?: unknown } | null)?.bag ?? held["bag"]) ? held : answer;
+      if (held["miss"] !== undefined) return answer;
+      if (canon.has((held["tiddler"] as { bag?: unknown } | null)?.bag ?? held["bag"])) return held;
+      return { ...answer, miss: { ...(answer["miss"] as Miss), hermHolds: `herm:${missed}` } };
     } catch (e) {
       // A pin the herm's page breaks names a real difference, so its reader hears it.
       if (e instanceof VerbRefusal && e.reason === "pin-mismatch") throw e;
