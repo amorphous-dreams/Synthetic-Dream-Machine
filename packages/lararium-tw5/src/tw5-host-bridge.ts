@@ -1,6 +1,6 @@
 import { MIRROR_TOKEN } from "./glass-token.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { makeThreadShare, seatThreadShare, type ThreadReading, type ThreadShare } from "@lararium/mesh/thread-share";
+import { makeThreadShare, seatThreadShare, threadShare, type ThreadReading, type ThreadShare } from "@lararium/mesh/thread-share";
 
 import type { TW5Instance } from "./types/tiddlywiki.js";
 
@@ -628,6 +628,8 @@ export async function bootWithHostBridge(
 
     // A module's own globals stand in the engine's sandbox, so the ledger the Repo's hooks reach gets seated here, at the wiki's asking.
     (instance as unknown as { larariumThread: (hear: (r: ThreadReading) => void) => ThreadShare }).larariumThread = (hear) => {
+      const seated = threadShare();
+      if (seated !== null) return seated;
       const share = makeThreadShare({ hear });
       seatThreadShare(share);
       return share;
