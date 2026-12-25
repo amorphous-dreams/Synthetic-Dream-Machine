@@ -1,5 +1,5 @@
 """Witness — the MCP skin of the affordance carriers: the seat's tools and its instruction text take their words from the
-menu the worn face's wiki renders (`wiki-render` over the house skin's mcp template), here a seated menu file in the wiki's
+menu the herm renders (`wiki-render` over the house skin's mcp template), here a seated menu file in its
 place. Whether the live carriers render whole, and every arg a carrier binds for the seat reaches its seat act, rides the
 contact walk against the live house (lar:///engine.house.answers; lar:///ha.ka.ba/lares/api/pono/affordance).
 

@@ -114,6 +114,6 @@ describe("the help door: the terminal's door table agrees with the spellings its
     expect(dark).toEqual({ door: "help", ok: false, code: "afford-view-unknown" });
     const asked = house();
     await walk(asked.run, { id: "fixed", doors: ["help"], revision: () => "unread" });
-    expect(asked.lines.some((l) => l[0] === "wiki" && l[1] === "render" && l[2]!.includes("afford:cli[spells]") && l[2]!.includes("afford:cli[also]"))).toBe(true);
+    expect(asked.lines.some((l) => l[0] === "wiki" && l[1] === "render" && l[2] === "title=herm:lar:///" && l[3]!.includes("afford:cli[spells]") && l[3]!.includes("afford:cli[also]"))).toBe(true);
   });
 });

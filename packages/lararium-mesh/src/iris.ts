@@ -61,9 +61,12 @@ export type IrisState = "sleeps" | "standing" | "locked";
 /** What a child last said of itself: the greeting on each road it spoke, and its whole tool list. */
 export interface IrisShelf { readonly greeting: IrisFrame | null; readonly discovery: IrisFrame | null; readonly tools: readonly unknown[] }
 
-/** A shelf read back from a store, or null where the bytes hold none. */
+/** Whether every tool in a list speaks for itself. A child standing over a sleeping house lists tools with no words. */
+const worded = (tools: readonly unknown[]): boolean => tools.every((t) => object(t) && typeof t["description"] === "string" && t["description"] !== "");
+
+/** A shelf read back from a store, or null where the bytes hold none, or hold tools with no words. */
 export function readShelf(value: unknown): IrisShelf | null {
-  if (!object(value) || !Array.isArray(value["tools"]) || value["tools"].length === 0 || !value["tools"].every((t) => object(t) && typeof t["name"] === "string")) return null;
+  if (!object(value) || !Array.isArray(value["tools"]) || value["tools"].length === 0 || !value["tools"].every((t) => object(t) && typeof t["name"] === "string") || !worded(value["tools"])) return null;
   const greeting = object(value["greeting"]) ? value["greeting"] : null, discovery = object(value["discovery"]) ? value["discovery"] : null;
   return greeting === null && discovery === null ? null : { greeting, discovery, tools: value["tools"] };
 }
@@ -193,8 +196,9 @@ export function iris(shelf: IrisShelf | null = null): Iris {
     if (modern) ask({ kind: "discover" }, "server/discover", discoveryParams);
     else ask({ kind: "init" }, "initialize", clientInit);
   };
-  const listed = (list: readonly unknown[]): void => {
-    const prior = tools, hash = toolListHash(list);
+  const listed = (given: readonly unknown[]): void => {
+    // A wordless list never takes the place of one that speaks: the seat keeps what it holds until the child finds its words.
+    const prior = tools, list = prior !== null && !worded(given) && worded(prior.list) ? prior.list : given, hash = toolListHash(list);
     tools = { list, hash };
     if (child === "up") { child = "standing"; handshaking = false; log("child-standing"); out.push({ type: "standing" }); move("standing"); }
     for (const id of listWaiters.splice(0)) answerList(id);

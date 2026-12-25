@@ -252,7 +252,7 @@ async function printHelp(surface: string = VERB_SURFACE.cli, executableOnly = fa
   // THE ACTS COME FROM THE API SURFACE: every carrier wearing lar:///ha.ka.ba/lares/api, faceted by the compass the API root
   // renders. The terminal's own surface reads them here; another face's projection lists the doors it exposes alone.
   if (surface === VERB_SURFACE.cli && !executableOnly) {
-    console.log("Acts (your wiki renders each carrier: lares help <bearing> reads one card; lares <bearing> name=value… runs it):");
+    console.log("Acts (the herm renders each carrier: lares help <bearing> reads one card; lares <bearing> name=value… runs it):");
     await renderActsIndex();
     console.log("");
   }
@@ -323,7 +323,7 @@ function echoSet(line: KeywordLine): void {
 }
 
 /**
- * `lares help <door> [<verb>…]`: your wiki renders every carrier whose cli spelling starts with those words (`lares help vessel
+ * `lares help <door> [<verb>…]`: the herm renders every carrier whose cli spelling starts with those words (`lares help vessel
  * stand` narrows to one); a bearing renders its own card (`lares help lar:///carriage.bag.moves`); a shim verb
  * (`up|down|reset|found|logs|build|rebuild`) reads its entry on this machine. The carrier's `Law:` lines name the memes behind it,
  * which `lares get title=<uri> aperture=arc` reads.
@@ -339,7 +339,7 @@ async function helpFor(words: readonly string[]): Promise<number> {
     return 2;
   }
   if (await renderCommandHelp(words)) return 0;
-  console.error(`lares: no carrier in your wiki spells "lares ${words.join(" ")}".  Run \`lares help\` for the list.`);
+  console.error(`lares: no carrier in the herm spells "lares ${words.join(" ")}".  Run \`lares help\` for the list.`);
   return 2;
 }
 
@@ -394,7 +394,7 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
     console.error(`lares: unknown command "${args.command}".  Run \`lares help\` for the list.`);
     return 2;
   }
-  // A bare noun, or the door's own `help` verb, opens the same account your wiki renders for `lares help <door>`;
+  // A bare noun, or the door's own `help` verb, opens the same account the herm renders for `lares help <door>`;
   // argument-taking doors keep their own behavior.
   if (cmd.verbs !== null && (argv.length === 1 || (argv.length === 2 && args.positional[0] === "help"))) return helpFor([cmd.name]);
   // A PARAM BINDS WHERE THE CARRIER LIVES (`line-bind.ts`): a line carrying params asks the vessel's `call` to bind it alone, and
