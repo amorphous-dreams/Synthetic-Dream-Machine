@@ -188,7 +188,11 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     // With no daemon-face wiki standing the island names that apart from a turn, and answers nothing empty.
     expect((await refusalOf(place("tiddler-get", { recipe: SLUG, title: "WorkingTiddler" }, after))).reason).toBe("wiki-grant-unread");
     seatRepoReach(repo, "reach-4");
-    expect((await refusalOf(place("tiddler-get", { recipe: SLUG, title: "WorkingTiddler" }, after)))).toMatchObject({ reason: "wiki-grant-stale", message: expect.stringContaining(FACE.slice(0, 12)) });
+    const turned = await refusalOf(place("tiddler-get", { recipe: SLUG, title: "WorkingTiddler" }, after));
+    expect(turned.reason).toBe("wiki-grant-stale");
+    // The refusal names the act a person can take, and never the face's raw id.
+    expect(turned.message).toContain("ask again under the face worn now");
+    expect(turned.message).not.toContain(FACE.slice(0, 12));
   }, TIMEOUT);
 
   test("G9 RED: every grant starts from the place, and a worn face lays its layer above", async () => {
