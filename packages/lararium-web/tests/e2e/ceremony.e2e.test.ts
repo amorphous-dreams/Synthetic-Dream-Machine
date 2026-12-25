@@ -155,12 +155,12 @@ test.skip("K2 RED — the page's thread holds no route byte while a vessel found
     const NativeWorker = window.Worker;
     window.Worker = class extends NativeWorker {
       constructor(url: string | URL, opts?: WorkerOptions) { super(url, opts); this.addEventListener("message", (e) => scan("worker-in", e.data)); }
-      override postMessage(m: unknown, t?: unknown): void { scan("worker-out", m); super.postMessage(m, t as Transferable[]); }
+      override postMessage(m: unknown, t?: unknown): void { scan("worker-out", m); super.postMessage(m, t as StructuredSerializeOptions); }
     };
     const portPost = MessagePort.prototype.postMessage;
-    MessagePort.prototype.postMessage = function (this: MessagePort, m: unknown, t?: unknown) { scan("port-out", m); return portPost.call(this, m, t as Transferable[]); };
+    MessagePort.prototype.postMessage = function (this: MessagePort, m: unknown, t?: unknown) { scan("port-out", m); return portPost.call(this, m, t as StructuredSerializeOptions); };
     const swPost = ServiceWorker.prototype.postMessage;
-    ServiceWorker.prototype.postMessage = function (this: ServiceWorker, m: unknown, t?: unknown) { scan("broker-out", m); return swPost.call(this, m, t as Transferable[]); };
+    ServiceWorker.prototype.postMessage = function (this: ServiceWorker, m: unknown, t?: unknown) { scan("broker-out", m); return swPost.call(this, m, t as StructuredSerializeOptions); };
     navigator.serviceWorker?.addEventListener("message", (e) => scan("broker-in", e.data));
     window.addEventListener("message", (e) => scan("window-in", e.data), true);
     document.addEventListener("input", (e) => scan("dom-input", (e.target as HTMLInputElement | null)?.value), true);

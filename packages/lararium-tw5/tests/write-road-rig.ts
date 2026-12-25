@@ -15,7 +15,7 @@ type Layers = Parameters<typeof shore>[0];
 type Docs = Record<"canon" | "working" | "draft" | "personal", Uint8Array>;
 interface Listening { readonly id: string; readonly adaptor: { quiescent(): boolean }; readonly road: Road; post(msg: unknown): void; close(): void }
 interface Road {
-  /** What the island posts waits unread. */ deaf: boolean;
+  /** What the island posts waits unread. */ holdsPosts: boolean;
   /** What the island posts goes nowhere. */ lose: boolean;
   /** No vessel takes a message. */ shut: boolean;
   /** What the page sends goes nowhere. */ mute: boolean;
@@ -48,26 +48,26 @@ export async function house(layers: Layers = {}, like?: { readonly docs: Docs; r
   async function idle(): Promise<void> {
     for (let round = 0, still = 0; round < 150 && still < 3; round++) {
       await turns(6); await new Promise((resolve) => setTimeout(resolve, 3)); await island.s.rest();
-      still = [...pages].every((p) => p.adaptor.quiescent() || p.road.shut || p.road.lose || p.road.mute || p.road.deaf) ? still + 1 : 0;
+      still = [...pages].every((p) => p.adaptor.quiescent() || p.road.shut || p.road.lose || p.road.mute || p.road.holdsPosts) ? still + 1 : 0;
     }
   }
   /** One stock page. `person` signs its edits; `width` as the port knows it. */
   async function page(id: string, more: { person?: string; width?: "full" | "skinny" } = {}) {
     const engine = await bootTestWiki(), wiki = engine.$tw.wiki as any, Tiddler = engine.$tw.Tiddler as any;
-    let ear: (msg: any) => void = () => {}, clock = 0;
-    const road: Road = { deaf: false, lose: false, shut: false, mute: false, shutAfter: Infinity };
+    let listener: (msg: any) => void = () => {}, clock = 0;
+    const road: Road = { holdsPosts: false, lose: false, shut: false, mute: false, shutAfter: Infinity };
     const waiting: any[] = [], writes: any[] = [], count = { opens: -1, posts: 0 };   // the page's own first open stands uncounted
     const adaptor = makeGlassPortAdaptor({ wiki, Tiddler, portId: id, wikiUri: "wiki", actor: id, width: more.width ?? "full",
       transport: {
         send(msg: any) {
           if (msg.type === "port:open") count.opens++;
           const reason = !readPortVesselMsg(msg) ? "port-malformed" : road.shut ? "port-unleased" : null;
-          if (reason !== null) { ear({ type: "transport:refused", reason, portId: id, opening: msg.type === "port:open" }); return; }
+          if (reason !== null) { listener({ type: "transport:refused", reason, portId: id, opening: msg.type === "port:open" }); return; }
           if (road.mute) return;
           if (msg.type === "port:write") { writes.push(...msg.records); count.posts++; if (--road.shutAfter <= 0) road.shut = true; }
           setImmediate(() => island.signal(msg));
         },
-        onMessage(listener) { ear = listener; return () => { ear = () => {}; }; } } });
+        onMessage(next) { listener = next; return () => { listener = () => {}; }; } } });
     const words = standRefusedWords(engine.$tw as never);
     adaptor.onRefused(words.keep);
     // TiddlyWiki's own navigator, the widget the page template stands around the story: its messages open and save a draft.
@@ -80,10 +80,10 @@ export async function house(layers: Layers = {}, like?: { readonly docs: Docs; r
     const stamp = () => ({ modified: `202612240000${String(++clock).padStart(5, "0")}`, modifier: more.person ?? id });
     const self = {
       id, wiki, Tiddler, adaptor, road, writes, stamp, opens: () => count.opens, posts: () => count.posts,
-      post: (msg: any) => { if (road.lose) return; if (road.deaf) waiting.push(msg); else ear(msg); },
-      hear: () => { road.deaf = false; for (const msg of waiting.splice(0)) ear(msg); },
+      post: (msg: any) => { if (road.lose) return; if (road.holdsPosts) waiting.push(msg); else listener(msg); },
+      hear: () => { road.holdsPosts = false; for (const msg of waiting.splice(0)) listener(msg); },
       /** Another vessel stands under the page, and the road serves again. */
-      reopen: () => { Object.assign(road, { shut: false, lose: false, mute: false, shutAfter: Infinity }); ear({ type: "transport:rebound" }); },
+      reopen: () => { Object.assign(road, { shut: false, lose: false, mute: false, shutAfter: Infinity }); listener({ type: "transport:rebound" }); },
       /** A person's edit: the standing tiddler with some fields moved, stamped as the page stamps it. */
       type: (title: string, fields: Record<string, unknown>) => wiki.addTiddler(new Tiddler(wiki.getTiddler(title), fields, stamp(), { title })),
       /** The edit button: TiddlyWiki opens a draft, or shows the draft this page already holds of the title. Answers the draft's title. */

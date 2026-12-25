@@ -191,8 +191,8 @@ async function testC4TraceAnchorsStillStand() {
     ["worker WASM init", worker, /await initKeyhiveWasm\(\);/g],
     ["worker kernel import", worker, /await import\("@lararium\/browser\/browser-daemon-island"\);/g],
     ["worker trace gate", worker, /searchParams\.get\("c4trace"\) !== "1"/g],
-    // The page's `?c4trace=1` route burned with the old console (`packages/lararium-web/src/page/vessel-boot.ts` names it among
-    // the boot behaviours left out); the worker's own gate above still stands for a caller that sets the key.
+    // The page carries no `?c4trace=1` route (`packages/lararium-web/src/page/vessel-boot.ts` names it among the boot
+    // behaviours left out); the worker's own gate above stands for a caller that sets the key.
   ]) {
     assert.equal(source.match(pattern)?.length ?? 0, 1, `${label} trace anchor drifted`);
   }

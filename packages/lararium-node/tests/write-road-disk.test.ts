@@ -27,7 +27,7 @@ describe("the write road, from the disk", () => {
       land: () => ({ why: "no carrier" }), landNative: (_uri, _ext, text) => ({ records: wiki.deserializeTiddlers("application/x-tiddler", text, {}) }),
       saveBag: (title) => h.s.adaptor.saveBagOf(title), grants: () => true });
     const disk = async (moved: boolean) => { writeFileSync(path, body); await capture({ bagId: workingBag, uri: X, path, disk: carrierHash(body), base: { disk: before, records: before }, records: moved ? carrierHash("moved") : before }); };
-    if (order === "the disk first") { p.road.deaf = true; await disk(false); expect(h.held(X, "text"), "the disk landed first").toBe("from the disk"); p.type(X, { caption: "from the page" }); await turns(20); p.hear(); }
+    if (order === "the disk first") { p.road.holdsPosts = true; await disk(false); expect(h.held(X, "text"), "the disk landed first").toBe("from the disk"); p.type(X, { caption: "from the page" }); await turns(20); p.hear(); }
     else { p.type(X, { caption: "from the page" }); await h.idle(); await disk(true); }
     await h.idle();
     expect({ text: h.held(X, "text"), caption: h.held(X, "caption"), drafts: Object.values(p.drafts()) }).toEqual({ text: "base", caption: "from the page", drafts: order === "the disk first" ? [] : ["from the disk"] });
