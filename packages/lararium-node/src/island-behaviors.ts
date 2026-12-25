@@ -22,7 +22,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandTap } from "@lararium/mesh/nalu";
 import type { IslandMsg_Manifest, WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import type { VesselJournal } from "@lararium/mesh/vessel-journal";
-import { exportCarrierFile, exportCarrierFileWhole, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers, wikiSeatsFileReader } from "@lararium/tw5";
+import { exportCarrierFile, exportCarrierFileWhole, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader } from "@lararium/tw5";
 import type { CarrierFile } from "@lararium/tw5";
 import type { IslandBehavior, IslandContext } from "@lararium/tw5";
 // PURE subpath (no Automerge/wasm) — the same law `ingest-gate` reads `@lararium/mesh/agile-digest` under.
@@ -259,6 +259,7 @@ export function mountDiskProjection(
   // (`wikiLandedCovers`), and the far side has closed when the island's Repo holds no sync peer: no record
   // comes through a link that closed (`farSideClosedOf`), unless the island's own replica holds the heads (`docHolds`).
   viewHolds: (bagId, _uri, heads) => wikiLandedCovers(ctx.tw5, bagId, heads),
+  viewHeads: (bagId) => wikiLandedHeads(ctx.tw5, bagId),
   farSideClosed: () => farSideClosedOf(ctx.repo),
   docHolds: (bagId, heads) => ctx.composite.storeForBag(bagId)?.holdsHeads?.(heads) === true,
   // A FLUSH WAITS FOR THE HEADS EVERY WRITING ISLAND HELD (`headsArrived`): this island names what its replica holds, every

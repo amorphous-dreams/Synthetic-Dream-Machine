@@ -167,6 +167,7 @@ export class LarDiskProjector {
   protected readonly bagsHolding: ProjectorCore["bagsHolding"];
   protected readonly layerIndexOf: ProjectorCore["layerIndexOf"];
   protected readonly viewHolds: ProjectorCore["viewHolds"];
+  protected readonly viewHeads: ProjectorCore["viewHeads"];
   protected readonly farSideClosed: ProjectorCore["farSideClosed"];
   protected readonly docHolds: ProjectorCore["docHolds"];
   protected readonly replicaHeads: ProjectorCore["replicaHeads"];
@@ -198,6 +199,7 @@ export class LarDiskProjector {
   protected readonly movedSince: ProjectorCore["movedSince"];
   /** True once a stop let looks go: some carrier stands unlooked-at, so this sitting settles no bag. */
   protected looksShed = false;
+  protected drawnBy: string | null = null;
   protected readonly documentOf: ProjectorCore["documentOf"];
   protected readonly lineageOf: ProjectorCore["lineageOf"];
   protected readonly journal: ProjectorCore["journal"];
@@ -240,6 +242,7 @@ export class LarDiskProjector {
     this.bagsHolding  = opts.bagsHolding;
     this.layerIndexOf = opts.layerIndexOf;
     this.viewHolds = opts.viewHolds;
+    this.viewHeads = opts.viewHeads;
     this.farSideClosed = opts.farSideClosed;
     this.docHolds = opts.docHolds;
     this.replicaHeads = opts.replicaHeads;

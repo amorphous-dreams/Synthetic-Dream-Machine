@@ -116,6 +116,9 @@ export class WaveLanding {
 
   pending(): number { return this.queue.reduce((count, family) => count + family.length, 0); }
 
+  /** True where nothing queued, nothing drains and nothing waits outside: the wiki holds every wave this queue heard. */
+  quiet(): boolean { return !this.draining && this.queue.length === 0 && this.external.size === 0; }
+
   /** True while a wave of `bag` stays owed (its landing failed twice): the wiki has not taken that bag's change. */
   owesBag(bag: string): boolean {
     for (const change of this.owed.values()) if (change.bag === bag) return true;

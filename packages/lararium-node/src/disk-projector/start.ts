@@ -89,6 +89,7 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
     wakeWaiters(core, roots);
   };
   wiki.addEventListener?.("change", handler);
+  core.drawnBy = core.renderDigest?.() ?? null;
   const ownUnsubs: Array<() => void> = [];
   // A START LOOKS AT WHAT MOVED (`settled.ts`): where the folder's own git names the heads a bag's files settled at, this start
   // looks at the titles its document moved since, the carriers the floor half answers, and the files that left disk. A bag no commit

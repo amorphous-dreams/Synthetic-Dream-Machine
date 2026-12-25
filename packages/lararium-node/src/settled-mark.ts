@@ -7,10 +7,12 @@
  * drew them. The next start reads the nearest such line from git and looks only at the titles the document moved since.
  *
  * NOTHING ELSE VOUCHES. Another document, heads this document never held, or a render that changed answers no mark, and the start
- * looks at every carrier. A file a hand edited while the house slept belongs to the folder watch's catch-up, which reads the
- * whole folder at each arm; a file a hand removed answers through its base (`vanished`).
+ * looks at every carrier. THE COMMIT HOLDS THE FILES TOO: a file that differs from the naming commit (a hand's edit while the house
+ * slept, a checkout, an amend, a revert) names itself (`filesMovedSince`), and its carrier gets a look; so whichever commit answers
+ * across a merge, its heads and its files speak of one moment.
  */
 
+import { resolve } from "node:path";
 import { contentHash } from "./synced-tree.js";
 import { walledGit } from "./pool-head.js";
 import type { GitRun } from "./watch-core.js";
@@ -35,14 +37,25 @@ export function settledTrailers(marks: readonly SettledMark[]): string {
   return marks.map((m) => `${TRAILER}: ${m.bagId} ${m.doc} ${m.render} ${[...m.heads].sort().join(",")}`).sort().join("\n");
 }
 
-/** The heads the nearest commit names for this bag's document as `render` draws it, or null: no commit vouches. */
-export function settledHeadsAt(root: string, want: { readonly bagId: string; readonly doc: string; readonly render: string }, git: GitRun = walledGit): readonly string[] | null {
+/** A commit that names a bag's document, and the heads its files said there. */
+export interface SettledAt { readonly commit: string; readonly heads: readonly string[] }
+
+/** The nearest commit that names this bag's document as `render` draws it, or null: no commit vouches. */
+export function settledAt(root: string, want: { readonly bagId: string; readonly doc: string; readonly render: string }, git: GitRun = walledGit): SettledAt | null {
   const opening = `${TRAILER}: ${want.bagId} ${want.doc} `;
   let message;
-  try { message = git(["log", "-1", "--format=%B", "--fixed-strings", `--grep=${opening}`], root); } catch { return null; }
+  try { message = git(["log", "-1", "--format=%H%n%B", "--fixed-strings", `--grep=${opening}`], root); } catch { return null; }
   if (message.code !== 0) return null;
+  const commit = message.stdout.split("\n", 1)[0]!;
   const line = message.stdout.split("\n").find((l) => l.startsWith(opening));
   const [render, heads] = line?.slice(opening.length).split(" ") ?? [];
   const named = heads?.split(",") ?? [];
-  return render === want.render && named.length > 0 && named.every((h) => HEAD.test(h)) ? named : null;
+  return render === want.render && named.length > 0 && named.every((h) => HEAD.test(h)) ? { commit, heads: named } : null;
+}
+
+/** The files under `root`, by absolute path, that differ from what `commit` holds, or null where git cannot say. */
+export function filesMovedSince(root: string, commit: string, git: GitRun = walledGit): readonly string[] | null {
+  let read;
+  try { read = git(["diff", "--name-only", "--relative", "--no-renames", "-z", commit, "--", "."], root); } catch { return null; }
+  return read.code !== 0 ? null : read.stdout.split("\0").filter((path) => path !== "").map((path) => resolve(root, path));
 }

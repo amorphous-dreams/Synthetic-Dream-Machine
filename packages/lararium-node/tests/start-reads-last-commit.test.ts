@@ -31,11 +31,11 @@ function house() {
   for (const args of [["init", "-q"], ["config", "user.name", "probe"], ["config", "user.email", "probe@probe.invalid"]]) runGit(args, dir);
   const repo = new Repo({ network: [] });
   const newStore = () => new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), BAG);
-  const state = { store: newStore(), render: "drawn-one-way", floor: {} as Record<string, Record<string, unknown>> };
+  const state = { store: newStore(), render: "drawn-one-way", lag: null as readonly string[] | null, queued: 0, floor: {} as Record<string, Record<string, unknown>> };
   const put = (title: string, text: string, more: Record<string, string> = {}) => state.store.put({ tiddler: { title, text, ...more } }, { kind: "crdt-remote", edgeIsland: "last-commit" });
 
   /** One sitting: the start, its looks, then a close that flushes and commits. `leave` closes before the looks end. */
-  async function sit(opts: { readonly leave?: boolean; readonly fails?: string } = {}): Promise<string[]> {
+  async function sit(opts: { readonly leave?: boolean; readonly fails?: string; readonly midway?: () => void } = {}): Promise<string[]> {
     const looked = new Set<string>();
     const { store } = state;
     const records = new Map<string, Record<string, unknown>>(Object.entries(state.floor));
@@ -51,15 +51,16 @@ function house() {
       syncedTree: new SyncedTree(synced),
       documentOf: () => (store as unknown as { documentId: string }).documentId,
       lineageOf: () => ({ heads: store.headsNow(), holds: (named) => store.holdsHeads(named) }),
-      viewHolds: () => true,
+      viewHeads: () => state.lag ?? store.headsNow(),
       renderDigest: () => state.render,
       movedSince: (_bag, heads) => store.titlesMovedSince(heads),
     });
     projector.start({ $tw: { wiki: {
-      allTitles: () => [...records.keys()], addEventListener: () => {}, removeEventListener: () => {},
+      allTitles: () => [...records.keys()], getSizeOfTiddlerEventQueue: () => state.queued, addEventListener: () => {}, removeEventListener: () => {},
       getTiddler: (title: string) => { const fields = records.get(title); return fields && { fields }; },
     } } } as unknown as TW5Engine);
     if (opts.leave !== true) await projector.idle();
+    opts.midway?.();
     const { settled } = await shoreFlush(projector, { leaving: true });
     await workspaceCommitSeam(dir, "lock", runGit, dir, settled ?? []);
     await projector.stop();
@@ -110,11 +111,12 @@ describe("a start reads its folder's last closing commit", () => {
     expect(await h.sit()).toEqual(PAGES);
     expect(await h.sit()).toEqual([]);
     expect(Number(commits())).toBe(before + 1);
-    rmSync(join(h.dir, ".git"), { recursive: true });
-    expect(await h.sit()).toEqual(PAGES);
     h.state.store = h.newStore();
     for (const title of PAGES) await h.put(title, "a refounded house");
     expect((await h.sit()).length).toBe(PAGES.length);
+    expect(await h.sit()).toEqual([]);
+    rmSync(join(h.dir, ".git"), { recursive: true });
+    expect(await h.sit()).toEqual(PAGES);
   });
 
   test("a file removed while the house slept, and a page the floor half answers, still get their look", async () => {
@@ -130,6 +132,43 @@ describe("a start reads its folder's last closing commit", () => {
     await h.put(`${partly}#/mine`, "my slot", { "$fragment-parent": partly });
     await h.sit();
     expect(await h.sit()).toContain(partly);
+  });
+
+  test("a wiki behind its document names what it landed, and the next start looks at the rest", async () => {
+    const h = house();
+    for (const title of PAGES) await h.put(title, "first words");
+    await h.sit();
+    h.state.lag = h.state.store.headsNow();
+    await h.put(page(6), "landed in the document alone");
+    await h.sit();
+    h.state.lag = null;
+    expect(await h.sit()).toEqual([page(6)]);
+  });
+
+  test("a setting that moves midway, or a change not yet told: the close names nothing", async () => {
+    const h = house();
+    for (const title of PAGES) await h.put(title, "first words");
+    await h.sit({ midway: () => { h.state.render = "a-rule-moved-midway"; } });
+    expect(await h.sit({ midway: () => { h.state.queued = 1; } })).toEqual(PAGES);
+    h.state.queued = 0;
+    expect(await h.sit()).toEqual(PAGES);
+    expect(await h.sit()).toEqual([]);
+  });
+
+  test("a hand's edit, a checkout or a revert while the house slept: each file that left the marked commit gets its look", async () => {
+    const h = house();
+    const git = (...args: string[]) => { const r = runGit(["-c", "user.name=probe", "-c", "user.email=probe@probe.invalid", ...args], h.dir); expect(r.code, r.stderr).toBe(0); return r.stdout.trim(); };
+    for (const title of PAGES) await h.put(title, "first words");
+    await h.sit();
+    const first = git("rev-parse", "HEAD");
+    writeFileSync(h.fileOf(page(2)), `title: ${page(2)}\n\na hand's words`);
+    expect(await h.sit()).toEqual([page(2)]);
+    await h.put(page(5), "second words");
+    await h.sit();
+    // The hand puts both old files back and commits them: the marked commit still holds what the last sitting left.
+    git("checkout", "-q", first, "--", ".");
+    git("commit", "-q", "-m", "a hand steps back");
+    expect(await h.sit()).toEqual([page(2), page(5)]);
   });
 
   test("the code digest moves with any module the render loads, and answers null for a module it cannot read", () => {

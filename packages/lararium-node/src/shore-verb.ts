@@ -529,7 +529,7 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
   }
   const holds = shoreHoldsOf(args["holds"]);
   if (holds === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "flush names the heads it waits for by document (`holds`: `{ <document id>: [[head, ...], ...] }`), or none" };
-  const parts = await Promise.all(asked.map(async ({ face, projector }) => ({ face, flushed: await shoreFlush(projector, { holds }) })));
+  const parts = await Promise.all(asked.map(async ({ face, projector }) => ({ face, flushed: await shoreFlush(projector, { holds, leaving: args["leaving"] === true }) })));
   if (parts.length === 0) return noShore;
   const tagged = <T extends object>(face: number | null, entries: readonly T[]): T[] => face === null || face === seats.worn ? [...entries] : entries.map((r) => ({ ...r, face }));
   const written = parts.flatMap((p) => tagged(p.face, p.flushed.written));
@@ -544,6 +544,7 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
     pendingPinCount: parts.reduce((n, p) => n + (p.flushed.pendingPinCount ?? 0), 0),
     pendingPinUnreadCount: parts.reduce((n, p) => n + (p.flushed.pendingPinUnreadCount ?? 0), 0),
     waitingBaseCount: parts.reduce((n, p) => n + (p.flushed.waitingBaseCount ?? 0), 0),
+    ...(args["leaving"] === true ? { settled: parts.flatMap((p) => p.flushed.settled ?? []) } : {}),
     ...(parts.some((p) => p.face !== seats.worn) ? { faces: parts.map((p) => p.face).filter((f): f is number => f !== null) } : {}),
   };
 }
