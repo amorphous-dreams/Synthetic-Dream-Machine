@@ -92,7 +92,7 @@ vi.mock("../src/verb-call.js", async () => {
       h.store.set(title, { fields: { ...held.fields, ...((args["fields"] ?? {}) as Record<string, string>), ...(typeof args["text"] === "string" ? { text: args["text"] } : {}) }, rev: held.rev + 1 });
       return { ...faced, decision: "put" };
     }
-    if (verb === "call" && args["verb"] === "lar:///face.spirit.returns") {
+    if (verb === "call" && args["verb"] === "lar:///face.spirit.breathes" && (args["params"] as Record<string, unknown>)["breath"] === "hum") {
       // THE RETURN CARD'S ANSWER, STUBBED (the card's own proof stands in `@lararium/tw5` `tests/spirit-return-card.test.ts`): it
       // answers where the stream rests in the wiki the address names, and stays empty anywhere else. It moves nothing here.
       const address = String((args["params"] as Record<string, unknown>)["title"]), [, island = "", rest] = /^lar:\/\/([^/]*)\/(.*)$/.exec(address)!;
@@ -246,7 +246,7 @@ const data = (r: { printed: Record<string, unknown> }) => r.printed["data"] as R
 const error = (r: { printed: Record<string, unknown> }) => r.printed["error"] as { code: string; message: string };
 /** What the one return door answers of the summons edge it closed (`data.edge`; null where no edge names the instance). */
 /** Each ask the terminal made of the return card: the address, the words and the head it named. */
-const returns = () => h.calls.filter((c) => c.verb === "call" && c.args["verb"] === "lar:///face.spirit.returns").map((c) => c.args["params"]);
+const returns = () => h.calls.filter((c) => c.verb === "call" && c.args["verb"] === "lar:///face.spirit.breathes").map((c) => c.args["params"]);
 const fieldsOf = (title: string) => h.store.get(title)?.fields ?? null;
 
 
@@ -760,7 +760,7 @@ describe("the return appends to the stream and joins the summoner's stream", () 
     h.calls.length = 0;
     const back = await run(returning("reader.cold.n2", {}), { hand: SEAT, stdin: async () => "three findings" });
     expect(back.exit).toBe(0);
-    expect(returns()).toEqual([{ title: streamOf("reader.cold.n2"), words: "three findings" }, { title: addressOf("reader.cold.n2"), words: "three findings" }]);
+    expect(returns()).toEqual([{ title: streamOf("reader.cold.n2"), words: "three findings", breath: "hum" }, { title: addressOf("reader.cold.n2"), words: "three findings", breath: "hum" }]);
     expect(data(back)).toMatchObject({ stream: addressOf("reader.cold.n2"), said: `returned: ${addressOf("reader.cold.n2")}` });
     expect([msgs(), h.calls.filter((c) => c.verb === "tiddler-put"), [...h.store.keys()].filter((t) => !before.has(t))]).toEqual([[], [], []]);
   });
@@ -771,7 +771,7 @@ describe("the return appends to the stream and joins the summoner's stream", () 
     h.calls.length = 0;
     const back = await run(returning(null, {}), { summoned: () => PET, stdin: async () => "done" });
     expect(data(back)).toMatchObject({ stream: addressOf("reader.cold.n5") });
-    expect(returns()).toEqual([{ title: addressOf("reader.cold.n5"), words: "done" }]);
+    expect(returns()).toEqual([{ title: addressOf("reader.cold.n5"), words: "done", breath: "hum" }]);
   });
   test("a return no stream answers refuses return-streamless", async () => {
     expect(error(await run(returning(null, {}), { summoned: () => PET, stdin: async () => "done" })).code).toBe("return-streamless");
@@ -801,7 +801,7 @@ describe("an owed act is a stream tiddler (an-owed-act-is-a-stream-tiddler)", ()
     h.calls.length = 0;
     expect((await run(returning("reader.cold.n2", { landed: "2061ada51" }), { stdin: async () => "done" })).exit).toBe(0);
     expect((await run(returning("reader.cold.n2", {}), { stdin: async () => "done" })).exit).toBe(0);
-    expect(returns().filter((p) => String((p as Record<string, unknown>)["title"]).startsWith("lar://forge/"))).toEqual([{ title: addressOf("reader.cold.n2"), words: "done", landed: "2061ada51" }, { title: addressOf("reader.cold.n2"), words: "done" }]);
+    expect(returns().filter((p) => String((p as Record<string, unknown>)["title"]).startsWith("lar://forge/"))).toEqual([{ title: addressOf("reader.cold.n2"), words: "done", breath: "hum", landed: "2061ada51" }, { title: addressOf("reader.cold.n2"), words: "done", breath: "hum" }]);
     h.calls.length = 0;
     expect(error(await run(returning("reader.cold.n2", { landed: "not-a-sha" }), { stdin: async () => "done" })).code).toBe("usage");
     expect([returns(), h.store.get(COURSE_STREAM)!.fields["text"]]).toEqual([[], DRIVES]);

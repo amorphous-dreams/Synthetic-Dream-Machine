@@ -8,6 +8,7 @@ import { ahHomeOf, landAh, slots } from "./slots.js";
 
 import { door, homeArgs } from "./door.js";
 import { summons } from "./summon.js";
+import { BREATHES } from "../spirit-summon.js";
 
 import { ECHO_HEAD, breathWords, headOf, landedEcho, namesAFile, sourceText } from "./words.js";
 
@@ -68,8 +69,7 @@ async function distillMark(args: ParsedArgs, ctx: C, pet: string): Promise<numbe
   return 0;
 }
 
-/** The card that lands a breath and draws its weave, and the words of the line this terminal reads itself. */
-const BREATHES = "lar:///face.spirit.breathes";
+/** The words of the line this terminal reads itself. */
 const READ_HERE: readonly string[] = [...GLOBAL_PARAMS, "face", "bearing", "stream", "instance", "span"];
 
 /**

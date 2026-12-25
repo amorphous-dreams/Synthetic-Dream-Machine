@@ -873,7 +873,7 @@ describe("hum: a stream's return, the one door every fire runs", () => {
       expect(error(held).code).toBe("return-unanswered");
       expect(error(held).message).toContain(`${FINDING} (${LUNA}: ${NOTE})`);
       expect(error(held).message).toContain(`lares msg stream=om-wright caused-by=${FINDING} note=`);
-      expect(h.calls.filter((c) => c.verb === "call").map((c) => [c.args["verb"], (c.args["params"] as Record<string, unknown>)["words"]])).toEqual(home ? [["lar:///face.spirit.returns", "report"]] : []);
+      expect(h.calls.filter((c) => c.verb === "call").map((c) => [c.args["verb"], (c.args["params"] as Record<string, unknown>)["words"]])).toEqual(home ? [["lar:///face.spirit.breathes", "report"]] : []);
       expect(h.calls.filter((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.owed")).map((c) => c.args["filter"])).toEqual(home ? [] : [`[lares.owed[lar:///ha.ka.ba/shrine/spirit/${SECOND}],[findings]]`]);
       expect(h.calls.some((c) => c.verb === "tiddler-put" || c.verb === "msg")).toBe(false);
     }

@@ -11,7 +11,7 @@
  *             the body ends. A stream whose body breathes answers `standing` and starts nothing; a launch that started nothing
  *             closes the stream's breath as `refused` (naming why), so the same line re-arms it with no second words. No
  *             `memory/wake/<hex>` record, no sidecar.
- *   the hum   a stream's return lands by one ask of the return card (lar:///face.spirit.returns; never a return record), in the
+ *   the hum   a stream's return lands by one ask of the breath card (lar:///face.spirit.breathes; never a return record), in the
  *             wiki of the stream the summons started this process under (`LARES_SUMMONED`), the one a line names
  *             (`stream=<address>`), or the pet's stream on `bearing=`. The card rests the stream and writes its summoner; this
  *             door finds the wiki and burns a crossing's home twin.
@@ -576,20 +576,20 @@ export const returnUnanswered = (pet: string, reader: string, waits: readonly st
   return new SpiritRefusal("return-unanswered", `return-unanswered: ${waits.length} partner finding${one ? "" : "s"} for ${reader} stand${one ? "s" : ""} unanswered, so nothing landed: ${waits.join("; ")}. Answer each with a msg from this stream, then return again: \`lares msg stream=${pet} caused-by=${waits[0]!.split(" ")[0]} note='<answer>'\``, 4);
 };
 
-/** The card that lands a stream's last words, lays its end marks and holds a return while a partner's finding waits. */
-const RETURNS = "lar:///face.spirit.returns";
+/** The one card that lands a breath: an ah, or the hum that rests its stream and holds while a partner's finding waits. */
+export const BREATHES = "lar:///face.spirit.breathes";
 
 /** ONE RETURN, ONE ASK, in the wiki the stream's address names: the answer the card drew where it landed, else the findings that hold it. */
 async function returnsAt(ctx: SummonCtx, stream: string, ask: EdgeAsk): Promise<{ readonly said: string | null; readonly waits: readonly string[] }> {
-  const answer = await ctx.soft("call", { verb: RETURNS, surface: "cli", params: { title: stream, words: ask.words, ...(ask.landed ? { landed: ask.landed } : {}) } });
-  if (!answer.ok) throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the return card answered ${answer.message} for ${stream}; nothing returned. Run the hum again once the stream settles.`, 4);
+  const answer = await ctx.soft("call", { verb: BREATHES, surface: "cli", params: { title: stream, words: ask.words, breath: "hum", ...(ask.landed ? { landed: ask.landed } : {}) } });
+  if (!answer.ok) throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the breath card answered ${answer.message} for ${stream}; nothing returned. Run the hum again once the stream settles.`, 4);
   const human = String(answer.output["human"] ?? "").trimEnd();
   if (Array.isArray(answer.output["wrote"]) && answer.output["wrote"].length > 0) return { said: human, waits: [] };
   return { said: null, waits: human.split("\n").filter((line) => line.trim() !== "") };
 }
 
 /**
- * THE RETURN LANDS IN THE STREAM (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): the return card lands the words
+ * THE RETURN LANDS IN THE STREAM (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): the breath card lands the words
  * as the stream's last entry, rests the stream in the same run, writes the summoner its msg fields name, and draws the answer. A
  * bearing's stream may rest in another wiki: where home holds none, the terminal looks for it and asks there, and a crossing's
  * home twin burns once the far stream hums. Null where the line names no stream.

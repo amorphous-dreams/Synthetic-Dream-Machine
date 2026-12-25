@@ -1,4 +1,4 @@
-/** ONE RETURN, ONE ASK: the card lands a stream's last words, rests the stream and writes its summoner, unless a partner's finding waits. */
+/** A HUM, ONE ASK: the card lands a stream's last words, rests the stream and writes its summoner, unless a partner's finding waits. */
 import { beforeEach, describe, expect, test } from "vitest";
 import { makeCarrierActReactor, makeWikiRenderReactor } from "../src/tiddler-verbs.js";
 import { MSG_ADDRESS } from "../src/msg-verbs.js";
@@ -7,13 +7,13 @@ import { sha256HexSync } from "@lararium/mesh/crypto";
 import { ahBirthLine, ahTitleOf } from "@lararium/mesh/spirit-stack";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
-const CARD = "lar:///face.spirit.returns", SHRINE = "lar:///ha.ka.ba/shrine/spirit/pueo", OWN = `${SHRINE}/owl.reads.night`, FAR = `${SHRINE}/owl.crosses.water`;
+const CARD = "lar:///face.spirit.breathes", SHRINE = "lar:///ha.ka.ba/shrine/spirit/pueo", OWN = `${SHRINE}/owl.reads.night`, FAR = `${SHRINE}/owl.crosses.water`;
 const WORDS = "last $(title)$ <<x>>\n\nline", PAGE = ahTitleOf(OWN, sha256HexSync(ahBirthLine({ stream: OWN, breath: "hum", words: WORDS })).slice(0, 8));
 let c: CallRig;
-const back = (title: string, more: Record<string, string> = {}): Promise<Answer> => c.on("cli", CARD, { title, words: WORDS, ...more });
+const back = (title: string, more: Record<string, string> = {}): Promise<Answer> => c.on("cli", CARD, { title, words: WORDS, breath: "hum", ...more });
 const seat = (title: string, fields: Record<string, string>): void => { c.wiki.addTiddler({ title, "$origin-bag": CANON, ...fields }); };
 
-describe.skipIf(wikiSkip)(`the return card${skipNote}`, () => {
+describe.skipIf(wikiSkip)(`the breath card, on a hum${skipNote}`, () => {
   beforeEach(async () => {
     c = await callRig({ cards: [CARD, MSG_ADDRESS] });
     c.table.register("carrier-act", makeCarrierActReactor(c.opts));
@@ -48,7 +48,7 @@ describe.skipIf(wikiSkip)(`the return card${skipNote}`, () => {
   });
 
   test("a secret shape never reaches the stream, and the answer says how many the card struck", async () => {
-    const key = "ab".repeat(32), said = await c.on("cli", CARD, { title: OWN, words: `key ${key}\nand ghp_${"A".repeat(36)}` });
+    const key = "ab".repeat(32), said = await c.on("cli", CARD, { title: OWN, breath: "hum", words: `key ${key}\nand ghp_${"A".repeat(36)}` });
     const page = (said["wrote"] as string[]).find((title) => title !== OWN)!;
     expect(`${c.text(page)}${String(said["human"])}`).not.toMatch(new RegExp(`${key}|ghp_A`));
     expect(String(said["human"])).toContain("  2 secret-shaped strings struck before the words landed");
