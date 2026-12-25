@@ -1,6 +1,5 @@
 /** `lar.bag[]`: a title answers with its bag's address, asked of the layers and carried by no tiddler. */
 import { beforeEach, describe, expect, test } from "vitest";
-import { bagOfLayers } from "../src/bag-of.js";
 import { CANON, DAEMON, only, rig, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -10,7 +9,6 @@ const ask = (filter: string): string[] => (r.wiki as unknown as { filterTiddlers
 describe.skipIf(wikiSkip)(`lar.bag[]${skipNote}`, () => {
   beforeEach(async () => {
     r = await rig({ shore: true });
-    Object.assign(r.wiki, { bagOf: bagOfLayers(r.composite) });
     await r.seat(CANON, { title: "Law", text: "canon" }, { title: "Room 4", text: "canon" });
     await r.seat(DAEMON, { title: "Room 4", text: "mine" });
   });
