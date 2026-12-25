@@ -6,6 +6,8 @@
  *     `$:/temp/lares/alert/plugin-waiting/<id>` alert each, tagged `$:/tags/Alert`, in the engine alert's own voice;
  *   · at boot, a plugin the recipe or the founding record names that the mount carries no more raises
  *     `plugin-left/<floor>/<id>`, once per plugin per floor: a reload on that floor says nothing more, a new floor speaks again.
+ *   · a waiting floor that moves canon too raises no plugin alert: the canon offer's one alert speaks, and the watch rests the
+ *     plugins that change as one untagged record for it to list.
  * CONTROLS: a mount equal to its floor stays quiet; a floor whose blobs rest short here raises nothing until they land;
  * a plugin only a recipe mounts stays quiet where no recipe names it; a repeat change puts once; a failed put retries.
  */
@@ -23,7 +25,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { startEngineWatch } from "../src/engine-watch.js";
-import { PLUGIN_LEFT_ALERT_PREFIX, PLUGIN_WAITING_ALERT_PREFIX, mountedPluginsOf, pluginLeftAlertTitle, pluginLeftMarkTitle, pluginsLeft, pluginsWaiting } from "../src/plugin-watch.js";
+import { PLUGIN_LEFT_ALERT_PREFIX, PLUGIN_WAITING_ALERT_PREFIX, PLUGINS_RIDING_CANON_PREFIX, mountedPluginsOf, pluginLeftAlertTitle, pluginLeftMarkTitle, pluginsLeft, pluginsWaiting } from "../src/plugin-watch.js";
 import type { IslandContext } from "../src/island-context.js";
 
 type Blob = LarBlobEntry & { bytes: Uint8Array };
@@ -46,9 +48,9 @@ const SLUG = "test-wiki";
 const TEMP_BAG = wikiSlotUri(SLUG, "temp"), WORKING_BAG = wikiSlotUri(SLUG, "working");
 
 /** One floor: a signed offering over `entries` and the manifest that names it. */
-async function floorOf(entries: readonly Blob[]) {
+async function floorOf(entries: readonly Blob[], canon = "b") {
   const offering = await signFloorOffering({ seed: new Uint8Array(32).fill(7), blobs: entries.map((b) => ({ id: b.id, sha256: b.sha256, provenance, ...(b.kind === "recipe-plugin" ? { kind: "recipe-plugin" as const } : {}) })) });
-  const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, engine: computeEngineCid(CORE.sha256), plugins: offering.cid, records: { lararium: "b".repeat(64) } });
+  const bytes = floorManifestBytes({ format: FLOOR_MANIFEST_FORMAT, engine: computeEngineCid(CORE.sha256), plugins: offering.cid, records: { lararium: canon.repeat(64) } });
   return { cid: sha256HexBytesSync(bytes), members: [{ cid: sha256HexBytesSync(bytes), bytes }, { cid: offering.cid, bytes: offering.bytes }, ...entries.map((b) => ({ cid: b.sha256, bytes: b.bytes }))] };
 }
 
@@ -131,6 +133,23 @@ describe("plugin-watch: a plugin update loads, then arrives as an alert", () => 
     expect(String(theme["text"])).toMatch(/Everything written here stays/);
     // RELINK rides the waiting floor as a recipe plugin this wiki's recipe never names: no alert.
     expect(await i.composite.get(`${PLUGIN_WAITING_ALERT_PREFIX}${RELINK.id}`)).toBeNull();
+    stop?.();
+  });
+
+  test("RED: a waiting floor that moves canon too raises no plugin alert; one untagged record lists the plugins that change", async () => {
+    const set = [GRAMMAR, HOUSE, BASE, THEME];
+    const i = island({ record: set, floor: await floorOf(set), mounted: set });
+    const stop = startEngineWatch(i.ctx);
+    const next = await floorOf([GRAMMAR, HOUSE2, BASE], "c");
+    i.move(next);
+    const riding = `${PLUGINS_RIDING_CANON_PREFIX}${next.cid}`;
+    await vi.waitFor(async () => expect(await i.composite.get(riding)).not.toBeNull());
+    const record = (await i.composite.get(riding))!.tiddler;
+    expect(record["tags"]).toBeUndefined();
+    expect(record["list"]).toBe(`${HOUSE.id} ${THEME.id}`);
+    expect(String(record["text"])).toContain(`* A different ${HOUSE.id} waits`);
+    expect(String(record["text"])).toContain(`* ${THEME.id} leaves at the next reload`);
+    expect(await i.alerts(PLUGIN_WAITING_ALERT_PREFIX)).toEqual([]);
     stop?.();
   });
 

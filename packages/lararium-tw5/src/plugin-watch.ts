@@ -16,6 +16,12 @@
  *     bytes, or newly, or no more, raises one alert. Alert-only: the island keeps the set it booted, and a reload takes the
  *     waiting floor. A floor whose bytes rest short here raises nothing; the next change reads it again.
  *
+ * ONE ALERT SPEAKS FOR ONE MOVE. A waiting floor that also moves canon (its record indexes differ from the standing floor's)
+ * belongs to the canon offer (`$:/temp/lares/alert/canon-waiting/<floor>`): there this watch raises no alert of its own and
+ * rests the plugins that change as one plain record, `$:/temp/lares/canon/plugins-waiting/<floor>` (no alert tag; `list` the
+ * ids, `text` one line each), for that alert to list. A plugin alert stands alone only where the canon stays: a floor that
+ * moves its plugins alone, and every plugin-left reading, which speaks of the floor already mounted.
+ *
  * An offered plugin a recipe must name (`recipe-plugin`) counts only where this wiki's recipe names it. A mounted CID no
  * offering and no founding record names (a Crossroads offering, a promoted blob) rides outside this watch.
  *
@@ -50,6 +56,8 @@ export function pluginLeftAlertTitle(floor: string | null, id: string): string {
 export function pluginLeftMarkTitle(floor: string | null, id: string): string {
   return `${PLUGIN_LEFT_MARK_PREFIX}${floor ?? NO_FLOOR}/${id}`;
 }
+/** The plugins that change with a waiting canon floor, for the canon offer's one alert to list: `<prefix><floor>`. */
+export const PLUGINS_RIDING_CANON_PREFIX = "$:/temp/lares/canon/plugins-waiting/";
 /** TW5's built-in alert tag: tiddlers carrying it surface in the alerts area. */
 const TW5_ALERT_TAG = "$:/tags/Alert";
 
@@ -137,8 +145,9 @@ export function startPluginWatch(ctx: IslandContext): (() => void) | undefined {
   const floorNow = (): string | null => floorMountOf(handle.doc(), slug) ?? genesisFloorCidOf(handle.doc());
   const standing = floorNow();
 
-  /** A floor's offering as pairs, verified (signature, fold, every blob re-hashed), or null where this shore reaches it short. */
-  const offeredBy = async (floor: string): Promise<PluginPair[] | null> => {
+  /** A floor's offering as pairs, verified (signature, fold, every blob re-hashed), beside its canon (the record indexes it
+   *  names, as one comparable word), or null where this shore reaches it short. */
+  const offeredBy = async (floor: string): Promise<{ readonly pairs: PluginPair[]; readonly canon: string } | null> => {
     try {
       const bytes = await resolve(floor);
       if (!bytes || sha256HexBytesSync(bytes) !== floor) return null;
@@ -146,38 +155,45 @@ export function startPluginWatch(ctx: IslandContext): (() => void) | undefined {
       if ("refusal" in opened) return null;
       const offered = await resolveFloorOffering(opened.manifest, resolve, { required: [] });
       if ("refusal" in offered) return null;
-      return offered.offering.blobs.map((b) => ({ id: b.id, sha256: b.sha256, ...(b.version ? { version: b.version } : {}), ...(b.kind === "recipe-plugin" ? { optional: true } : {}) }));
+      const records = opened.manifest.records;
+      return {
+        pairs: offered.offering.blobs.map((b) => ({ id: b.id, sha256: b.sha256, ...(b.version ? { version: b.version } : {}), ...(b.kind === "recipe-plugin" ? { optional: true } : {}) })),
+        canon: Object.keys(records).sort().map((slug) => `${slug}=${records[slug]}`).join(" "),
+      };
     } catch { return null; }
   };
 
   // One guard per alert title: the mark it last raised. It advances SYNCHRONOUSLY (repeat change events coalesce to one put)
   // and rolls back on a failed write while it still names that mark, so the next change retries; the failure surfaces LOUD.
   const raised = new Map<string, string>();
-  // Answers whether the alert landed.
-  const raise = (title: string, mark: string, kind: string, text: string, fields: Record<string, string>): Promise<boolean> => {
+  // Answers whether the record landed. `alert` false rests a plain record, untagged, that some other alert lists.
+  const raise = (title: string, mark: string, kind: string, text: string, fields: Record<string, string>, alert = true): Promise<boolean> => {
     if (raised.get(title) === mark) return Promise.resolve(false);
     const prev = raised.get(title);
     raised.set(title, mark);
-    const origin: ChangeOrigin = { kind: "lares-verb", requestId: `plugin-watch-${kind}-${fields["plugin-id"]}-${mark}` };
+    const origin: ChangeOrigin = { kind: "lares-verb", requestId: `plugin-watch-${kind}-${fields["plugin-id"] ?? "floor"}-${mark}` };
     return ctx.composite.put(
-      { tiddler: { title, text, tags: TW5_ALERT_TAG, "alert-kind": kind, ...fields } },
+      { tiddler: { title, text, ...(alert ? { tags: TW5_ALERT_TAG, "alert-kind": kind } : {}), ...fields } },
       origin,
       { bag: wikiSlotUri(slug, "temp") },
     ).then(() => true, (err: unknown) => {
       if (raised.get(title) === mark) { if (prev === undefined) raised.delete(title); else raised.set(title, prev); }
-      console.warn(`[plugin-watch] FAILED to write the ${kind} alert for ${fields["plugin-id"]}; rolled back — will retry on the next floor-doc change: ${String(err)}`);
+      console.warn(`[plugin-watch] FAILED to write the ${kind} ${alert ? "alert" : "record"} for ${fields["plugin-id"] ?? title}; rolled back — will retry on the next floor-doc change: ${String(err)}`);
       return false;
     });
   };
 
   let stopped = false;
   let mounted: PluginPair[] | null = null;
+  /** The standing floor's canon word; null where no floor stands or this shore reaches it short (a move then reads as canon's). */
+  let standingCanon: string | null = null;
 
   const boot = async (): Promise<void> => {
     const record = recordPluginPairs(handle.doc());
     const offered = standing ? await offeredBy(standing) : null;
     if (stopped) return;
-    mounted = mountedPluginsOf(cids, offered ?? [], record);
+    standingCanon = offered?.canon ?? null;
+    mounted = mountedPluginsOf(cids, offered?.pairs ?? [], record);
     for (const left of pluginsLeft({ mounted, wanted, record })) {
       // SPOKEN ONCE PER PLUGIN PER FLOOR: a mark that stands means this floor already said it; the alert stays wherever a
       // person left it, deleted or read.
@@ -200,7 +216,16 @@ export function startPluginWatch(ctx: IslandContext): (() => void) | undefined {
     if (next === null || next === standing) { for (const title of [...raised.keys()]) if (title.startsWith(PLUGIN_WAITING_ALERT_PREFIX)) raised.delete(title); return; }
     const offered = await offeredBy(next);
     if (stopped || offered === null) return;
-    for (const w of pluginsWaiting({ mounted, offered, wanted })) {
+    const waiting = pluginsWaiting({ mounted, offered: offered.pairs, wanted });
+    // THE CANON MOVES TOO: the canon offer's one alert speaks, and this watch hands it the plugins that change.
+    if (offered.canon !== standingCanon) {
+      if (waiting.length === 0) return;
+      void raise(`${PLUGINS_RIDING_CANON_PREFIX}${next}`, waiting.map((w) => `${w.id}=${w.sha256 ?? "leaves"}`).join(" "), "plugins-riding-canon",
+        waiting.map((w) => `* ${pluginWaitingWords(w)}`).join("\n"),
+        { "waiting-floor": next, list: waiting.map((w) => (/\s/.test(w.id) ? `[[${w.id}]]` : w.id)).join(" ") }, false);
+      return;
+    }
+    for (const w of waiting) {
       void raise(`${PLUGIN_WAITING_ALERT_PREFIX}${w.id}`, w.sha256 ?? "leaves", "plugin-waiting", pluginWaitingWords(w), {
         "plugin-id": w.id, "waiting-floor": next,
         ...(w.sha256 ? { "waiting-sha256": w.sha256 } : {}), ...(w.was ? { "mounted-sha256": w.was } : {}),
