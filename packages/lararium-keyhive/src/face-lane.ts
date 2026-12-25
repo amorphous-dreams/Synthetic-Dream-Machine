@@ -90,7 +90,7 @@ function presenterFace(verb: string, ctx: VerbContext, ports: Pick<FaceLanePorts
   if (presenter === null || (mount !== null && presenter === bare(mount))) return "mounted";
   const sibling = ports.lit(presenter);
   if (sibling === null) {
-    throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face ${presenter.slice(0, 12)}… stands shut on this island; nothing ran.`);
+    throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — the asking face stands shut on this island; nothing ran.`);
   }
   return sibling;
 }
