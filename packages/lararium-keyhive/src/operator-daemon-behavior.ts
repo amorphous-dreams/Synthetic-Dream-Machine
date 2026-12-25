@@ -3310,7 +3310,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             return;
           }
           ctx.post(mkDaemonFaceSettled(face.atom.key, "composed", true));
-        }).catch(() => {}).finally(() => { if (lighting.get(key) === lit) { lighting.delete(key); unmet.delete(key); unheard.delete(key); } });
+        }).catch(() => {}).finally(() => {
+          if (lighting.get(key) === lit) { lighting.delete(key); unmet.delete(key); unheard.delete(key); }
+          // THE WAKING ENDS BY HEEDING THE DOORS: a leave that met this face still waking waits on a door's next pass, and this
+          // call gives it one, whether the face lit or refused.
+          void flushOwedLeaves();
+        });
         lighting.set(key, lit);
         prior = lit;
         // A SIBLING LIT WITH THE COMPOSITION takes its lit pass behind its light, on its own queue.
