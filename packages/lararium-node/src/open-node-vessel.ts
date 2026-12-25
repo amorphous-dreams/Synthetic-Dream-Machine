@@ -5528,7 +5528,7 @@ async function prepareNodeBootOn(
         // THE CANON A FOLDER WAS DRAWN OVER STAYS while the folder's closing line names it: a house founded again reads the herm's edits
         // back in against it. A floor no home holds whole keeps nothing here and never stalls the collect.
         const drawnOver = wikiLeavesOf(larHouseRoot(), null).filter((l) => l.slug === HERM_WIKI_SLUG).flatMap((l) => canonDrawnOver(l.dir, CANON_EDITS) ?? [])
-          .filter((m) => { const short = holdNamed("floor", m, [m], heldHomes, undefined, census).missing.length; if (short > 0) console.warn(`[floor] the herm's folder was drawn over canon ${m.slice(0, 12)}…, whose ${short} member(s) rest in no home here`); return short === 0; });
+          .filter((m) => { const short = holdNamed("floor", m, [m], heldHomes, undefined, census).missing.length; if (short > 0) console.warn(`[floor] the herm's folder lay over canon ${m.slice(0, 12)}…, whose ${short} member(s) rest in no home here`); return short === 0; });
         const hold = (m: string): void => { if (!holds.has(m)) holds.set(m, holdNamed("floor", m, [m], heldHomes, undefined, census)); };
         for (const m of floorsOf((await readDaemonDoc()).doc())) { hold(m); await new Promise<void>((next) => { setImmediate(next); }); }
         // Every await comes first, so the held floors, the protect set and the walk read one moment the JS turn holds whole; a

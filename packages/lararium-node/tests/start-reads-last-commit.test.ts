@@ -240,7 +240,7 @@ describe("a start reads its folder's last closing commit", () => {
   });
 });
 
-test("a closing line names the canon its files were drawn over, and a house whose documents all stand anew still reads that name", async () => {
+test("a closing line names the canon its files lay over, and a house whose documents all stand anew still reads that name", async () => {
   const { dir } = house(), canon = "c".repeat(64), mark = { root: dir, doc: "sha256:one", heads: ["ab".repeat(32)], render: "drawn-one-way" };
   writeFileSync(join(dir, "page.tid"), "title: page\n\nwords");
   await workspaceCommitSeam(dir, "lock", runGit, dir, [{ ...mark, bagId: BAG, canon }, { ...mark, bagId: `${BAG}-beside` }]);

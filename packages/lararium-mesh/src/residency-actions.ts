@@ -455,7 +455,7 @@ export function parseResidencyAction(inv: Verb): ResidencyAction | null {
     // The writer reads `disk` or absent: any other spelling refuses rather than name a writer nobody read.
     const writer = args["writer"];
     if (writer !== undefined && writer !== "disk") return null;
-    // The canon a folder was drawn over reads as one floor's CID; any other spelling refuses rather than read as today's canon.
+    // The canon a folder lay over reads as one floor's CID; any other spelling refuses rather than read as today's canon.
     const canonFloor = args["canon-floor"];
     if (canonFloor !== undefined && (typeof canonFloor !== "string" || !/^[0-9a-f]{64}$/.test(canonFloor))) return null;
     return {

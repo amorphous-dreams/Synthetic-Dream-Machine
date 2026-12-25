@@ -1,6 +1,6 @@
 /**
  * edits-outlive-a-founding — MONDAY, TUESDAY, WEDNESDAY. On Monday a person mends one slot of a canon meme, and the house closes its
- * folder naming the canon it was drawn over. On Tuesday canon rewrites another slot. On Wednesday the house gets founded again and
+ * folder naming the canon it lay over. On Tuesday canon rewrites another slot. On Wednesday the house gets founded again and
  * reads the folder in. Monday's mending and Tuesday's canon both stand.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -56,7 +56,7 @@ async function canonOf(text: string | null): Promise<string> {
   return cut.manifestCid;
 }
 
-/** Wednesday: a new house over `now`, its folder read in, naming the canon it was drawn over where `drawnOver` says. */
+/** Wednesday: a new house over `now`, its folder read in, naming the canon it lay over where `drawnOver` says. */
 async function wednesday(folder: string, now: string, drawnOver?: string) {
   const floor = await resolveFloor(now, resolveByCid);
   if ("refusal" in floor) throw new Error(floor.reason);

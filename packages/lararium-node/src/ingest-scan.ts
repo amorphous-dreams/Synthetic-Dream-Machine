@@ -1334,7 +1334,7 @@ export interface SubmitIngestOpts {
   /** WHO WROTE THE WORDS (operator ruling 2026-11-28, the disk as one more replica): `disk` where a watch read them off a file; the
    *  island carries it into the wave's summary, so a canon record a disk edit landed names its writer. Absent: a gesture a hand named. */
   readonly writer?: "disk";
-  /** The canon floor the folder was drawn over, by CID (`canonDrawnOver`): the island begins each new slot of the layer there. */
+  /** The canon floor the folder lay over, by CID (`canonDrawnOver`): the island begins each new slot of the layer there. */
   readonly canonFloor?: string;
 }
 

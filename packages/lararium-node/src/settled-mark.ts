@@ -29,7 +29,7 @@ export interface SettledMark {
   readonly doc: string;
   readonly heads: readonly string[];
   readonly render: string;
-  /** The floor these files were drawn over, by CID, where the layer lies over the house's canon. */
+  /** The floor these files lay over, by CID, where the layer lies over the house's canon. */
   readonly canon?: string;
 }
 

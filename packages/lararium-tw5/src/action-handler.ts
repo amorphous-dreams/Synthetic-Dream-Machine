@@ -1358,7 +1358,7 @@ async function landedHeads(access: BagAccess, bag: string): Promise<{ heads?: st
 async function executeIngest(action: IngestAction, access: BagAccess, opts: ActionHandlerOptions): Promise<Record<string, unknown>> {
   const { tw5, resolveByCid } = opts;
   const o = origin(action);
-  // A folder read into a new house names the canon it was drawn over: each record this wave stands anew names its beginning there.
+  // A folder read into a new house names the canon it lay over: each record this wave stands anew names its beginning there.
   access = await beginningAt(access, action, resolveByCid);
   const deletions = action.deletions ?? [];
 
@@ -2034,7 +2034,7 @@ async function forkingOverrideBase(access: BagAccess, workingBag: string): Promi
 }
 
 /**
- * EACH SLOT BEGINS WHERE ITS FOLDER SAYS. A wave into a working layer that names the canon its folder was drawn over (`canonFloor`)
+ * EACH SLOT BEGINS WHERE ITS FOLDER SAYS. A wave into a working layer that names the canon its folder lay over (`canonFloor`)
  * stands each new record naming the version that floor held under its title (`meta.floorBase`; null where it held none). Base, file and
  * the canon standing now then meet as in a standing house (`canon-under-edit.ts`): a slot nobody touched says canon's old words and
  * leaves. A title the layer already holds keeps the beginning it named. A floor nobody here can open stamps nothing, and says so.
@@ -2043,7 +2043,7 @@ async function beginningAt(access: BagAccess, action: IngestAction, resolveByCid
   if (action.canonFloor === undefined || !isWorkingLayerBag(action.toBag)) return access;
   const cidOf = resolveByCid ? await floorCidsAt(action.canonFloor, resolveByCid) : null;
   if (cidOf === null) {
-    console.warn(`[ingest] ${action.sourceUri} was drawn over canon ${action.canonFloor.slice(0, 12)}…, which rests in no store here: its files take today's canon as their beginning`);
+    console.warn(`[ingest] ${action.sourceUri} lay over canon ${action.canonFloor.slice(0, 12)}…, which rests in no store here: its files take today's canon as their beginning`);
     return access;
   }
   const working = await access.read(action.toBag).catch(() => null);
