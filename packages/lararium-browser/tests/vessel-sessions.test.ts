@@ -27,7 +27,6 @@ import { generateOrLoadBrowserVesselIdentity } from "../src/browser-vessel-ident
 import { lockBrowserCustody, readBrowserCustody, readKeystoreRecord, sealBrowserKeystore } from "../src/browser-custody.js";
 import { sessionLifetimeLock, standVesselHouse, type HouseAsk, type LitVessel, type VesselHouse } from "../src/vessel-sessions.js";
 
-const SLOW = 180_000;
 const PASS = { kind: "passphrase", passphrase: "the hearth keeps its fire" } as const;
 
 const houses: VesselHouse[] = [];
@@ -114,7 +113,7 @@ describe("each tab admits its own session", () => {
     expect(ran, "B's act never runs, so it reads no sealed record and signs nothing").toBe(false);
     expect(b.admission).toBe("unadmitted");
     expect(house.census()).toMatchObject({ floor: "lit", sessions: 2, admitted: 1 });
-  }, SLOW);
+  });
 
   test("VS2 B admits by its own unlock; B closes and A works; A closes, the lock runs, no key stands, the floor reads floor, and a reopened tab asks again", async () => {
     const idbName = await sealedVessel("last-tab");
@@ -153,7 +152,7 @@ describe("each tab admits its own session", () => {
     await house.admit(c.sessionId, { ask: tc.ask });
     expect(tc.asked).toEqual(["unlock"]);
     expect(v.lit, "the vessel lights afresh").toBe(2);
-  }, SLOW);
+  });
 });
 
 describe("an abrupt loss and the house's own clock", () => {
@@ -177,7 +176,7 @@ describe("an abrupt loss and the house's own clock", () => {
     await until("the lock to run", () => house.floor() === "floor" && v.closed === 1);
     expect(house.census()).toMatchObject({ floor: "floor", sessions: 1, admitted: 0, contentKeys: 0 });
     expect(house.session(b.sessionId).admission, "CONTROL: B's tab stays, and so does its session").toBe("unadmitted");
-  }, SLOW);
+  });
 
 });
 
@@ -218,7 +217,7 @@ describe("the wear recomposes the lit vessel under another face (B4)", () => {
     await house.close(a.sessionId, "tab-closed");
     await until("the lock to run", () => house.floor() === "floor");
     expect(v.keys).toBe(0);
-  }, SLOW);
+  });
 });
 
 describe("one owner per store, and a respawn mints afresh", () => {
@@ -229,7 +228,7 @@ describe("one owner per store, and a respawn mints afresh", () => {
     expect(await ask(second, { op: "stand", idbName })).toMatchObject({ refused: "store-owned" });
     await house.release();
     expect(await ask(second, { op: "stand", idbName })).toMatchObject({ refused: null });
-  }, SLOW);
+  });
 
   test("VS5 a respawned house reissues ownerEpoch and fresh session ids, and refuses an earlier greeting by name", async () => {
     const idbName = await clearVessel("respawn");

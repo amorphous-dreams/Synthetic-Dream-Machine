@@ -102,7 +102,7 @@ describe.skipIf(wikiSkip)(`the rendered tiddler${skipNote}`, () => {
     expect(r.engine.wiki.getTiddler("Other.rendered")).toBeUndefined();
     expect(r.engine.wiki.getTiddler("Note.rendered")).toBeUndefined();
     r.stop();
-  }, 60_000);
+  });
 
   test("RED: no render-type renders text/plain; `render-title` names the rendered tiddler", async () => {
     const r = await rig([
@@ -116,7 +116,7 @@ describe.skipIf(wikiSkip)(`the rendered tiddler${skipNote}`, () => {
     expect(renderedTitleOf({ title: "Road" })).toBe("Road.rendered");
     expect(renderedTitleOf({ title: "Road", "render-title": "road.html" })).toBe("road.html");
     r.stop();
-  }, 60_000);
+  });
 
   test("RED: the file-info cascade sites a text/html render as `<name>.html` plus `<name>.html.meta`, the sidecar naming rendered-from", async () => {
     const r = await rig([{ title: "Named", type: "text/vnd.tiddlywiki", projection: "rendered", "render-type": "text/html", "render-title": "road.html", text: "{{Note}}" }]);
@@ -130,7 +130,7 @@ describe.skipIf(wikiSkip)(`the rendered tiddler${skipNote}`, () => {
       expect(file!.body).not.toMatch(/rendered-from/);
     }
     r.stop();
-  }, 60_000);
+  });
 
   test("RED: a change the render reached re-renders it, a new member of its list joins; CONTROL: a change it never reached writes nothing", async () => {
     const r = await rig();
@@ -147,7 +147,7 @@ describe.skipIf(wikiSkip)(`the rendered tiddler${skipNote}`, () => {
     await settle();
     expect(String(r.engine.wiki.getTiddler("Road.rendered")!.fields["text"])).toContain("third rank");
     r.stop();
-  }, 60_000);
+  });
 
   test("RED: the rendered tiddler never feeds its own loop — a source that transcludes its own render settles after one write", async () => {
     const r = await rig([{ title: "Echo", type: "text/vnd.tiddlywiki", projection: "rendered", text: "x{{Echo.rendered}}" }]);
@@ -155,7 +155,7 @@ describe.skipIf(wikiSkip)(`the rendered tiddler${skipNote}`, () => {
     await settle();
     expect(r.writesOf("Echo.rendered").map((w) => w["text"])).toEqual(["x"]);
     r.stop();
-  }, 60_000);
+  });
 
   test("RED: the render fires no action widget, inline or behind a button; CONTROL: the button's label renders", async () => {
     const r = await rig([{
@@ -165,7 +165,7 @@ describe.skipIf(wikiSkip)(`the rendered tiddler${skipNote}`, () => {
     expect(r.engine.wiki.getTiddler("Fired")).toBeUndefined();
     expect(String(r.engine.wiki.getTiddler("Acts.rendered")!.fields["text"])).toContain("press");
     r.stop();
-  }, 60_000);
+  });
 
   test("RED: a marked source the oracle floor carries renders nowhere, and a render standing from it leaves at arm; CONTROL: copied up into the writable layer, it renders", async () => {
     const floorRoad = { title: "Floor Road", type: "text/vnd.tiddlywiki", projection: "rendered", "render-type": "text/html", "render-title": "floor-road.html", text: "{{Note}}" };
@@ -182,7 +182,7 @@ describe.skipIf(wikiSkip)(`the rendered tiddler${skipNote}`, () => {
     expect(r.writesOf("floor-road.html").length).toBe(1);
     expect(String(r.engine.wiki.getTiddler("floor-road.html")!.fields["text"])).toContain("noted");
     r.stop();
-  }, 60_000);
+  });
 
   test("RED: a source that drops its mark removes its render; CONTROL: the other render stands", async () => {
     const r = await rig([{ title: "Plain", type: "text/vnd.tiddlywiki", projection: "rendered", text: "plain" }]);
@@ -193,7 +193,7 @@ describe.skipIf(wikiSkip)(`the rendered tiddler${skipNote}`, () => {
     expect(r.engine.wiki.getTiddler("Plain.rendered")).toBeUndefined();
     expect(r.engine.wiki.getTiddler("Road.rendered")).toBeDefined();
     r.stop();
-  }, 60_000);
+  });
 
   test("RED: the agent surface — one tiddler-get answers the whole render, and wiki-filter over the sources answers a slice", async () => {
     const r = await rig();
@@ -207,5 +207,5 @@ describe.skipIf(wikiSkip)(`the rendered tiddler${skipNote}`, () => {
     expect(slice["entries"]).toEqual([{ title: "Rank A", fields: { text: "first rank" } }]);
     expect(slice["total"]).toBe(2);
     r.stop();
-  }, 60_000);
+  });
 });

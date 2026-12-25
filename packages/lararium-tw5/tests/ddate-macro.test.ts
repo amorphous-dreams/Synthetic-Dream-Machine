@@ -12,7 +12,7 @@ import { DEFAULT_FORMAT, EXCLAMATIONS, dayEntropy, discordianDay, formatDiscordi
 
 describe.skipIf(wikiSkip)(`<<ddate>> renders the day${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
   const r = (t: string) => renderWikitext(e, t);
 
   /** The core's own answer for the local day, the same seam the macro reads. */

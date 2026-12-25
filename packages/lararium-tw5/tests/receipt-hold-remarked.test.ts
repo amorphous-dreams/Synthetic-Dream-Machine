@@ -50,5 +50,5 @@ describe.skipIf(wikiSkip)(`an act's verdict over a draft title the next act re-m
     expect(verdicts.length, "the first act released its hold").toBeGreaterThan(0);
     expect(verdicts[0]!.refused, `the first act reads kept (${JSON.stringify(verdicts)})`).toBe(false);
     await r.stop().catch(() => undefined);
-  }, 60_000);
+  });
 });

@@ -148,7 +148,7 @@ describe.skipIf(wikiSkip)(`a summoned msg${skipNote}`, () => {
     }
   });
 
-  test("lands the same record from the terminal and from the python seat", { timeout: 60_000 }, async (t) => {
+  test("lands the same record from the terminal and from the python seat", async (t) => {
     const { callPlan } = await import("../../lares-cli/src/commands/call.js");
     const words = { to: "kite", note: "built\nthe floor ran it", "drift-ward": "nobody ran it", "ooda-ha": "closed 1↺" };
     const none = (): never => { throw new Error("no read"); };

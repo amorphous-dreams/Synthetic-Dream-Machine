@@ -55,7 +55,7 @@ describe.skipIf(wikiSkip)(`a spirit folds as a carrier by aperture${skipNote}`, 
       { title: TEMPLATE, text: "!! <$text text={{!!pet}}/> ~ a tasked spirit\n\n''Lane:'' {{!!lane}}" },
       { title: LONE_CARD("card-only"), pet: "card-only", lane: "a lane with no shrine", description: "card-only card: fields only", tags: "stage/spirit-card", text: `{{||${TEMPLATE}}}` },
     ] });
-  }, 60_000);
+  });
   /** The render `wiki-render` gives a span: the global import, then the span, as plain text. */
   const r = (span: string): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + span);
   const unfold = (pet: string, aperture: string): string => r(unfoldCall(pet, aperture)!);

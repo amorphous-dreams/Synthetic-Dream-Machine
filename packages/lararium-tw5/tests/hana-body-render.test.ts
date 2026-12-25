@@ -43,7 +43,7 @@ function transcludeAttrs(engine: TW5Engine, wikitext: string): Record<string, un
 
 describe.skipIf(wikiSkip)(`the hana render rule forwards grammar and body to ~hana${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
 
   test("RED — a hana block's body reaches the transclude as body (beside grammar)", () => {
     const attrs = transcludeAttrs(e, "<<~ hana grammar=`markdown`>>\nnot TW5 wikitext\n<<~/hana>>");

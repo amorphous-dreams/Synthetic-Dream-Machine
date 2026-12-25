@@ -56,7 +56,7 @@ describe.skipIf(wikiSkip)(`receipts where an act or a votum moves a record${skip
       expect(shoreRecordHashRuns() - digests, "no receipt digest on an ordinary save").toBe(0);
       expect(workingFields(r, "Burst 49")?.["text"]).toBe("hand 499");
     } finally { await r.stop(); }
-  }, 120_000);
+  });
 
   test("RED: a write an act moved answers its receipt to that act, the face, the bag and both hashes; CONTROL: an act that asked nothing keeps nothing", async () => {
     const r = await shoreRig();
@@ -75,7 +75,7 @@ describe.skipIf(wikiSkip)(`receipts where an act or a votum moves a record${skip
       expect(shoreRecordHashRuns() - digests, "no act asked, so no digest").toBe(0);
       expect(r.adaptor.collects("acts/other#r2")).toBe(false);
     } finally { await r.stop(); }
-  }, 120_000);
+  });
 
   test("a family an act lands and removes in one bag answers a receipt for each of its records", async () => {
     const r = await shoreRig();
@@ -90,7 +90,7 @@ describe.skipIf(wikiSkip)(`receipts where an act or a votum moves a record${skip
       expect(await during("r1", (by) => makeTiddlerPutReactor(opts)({ ...bag, text: memeText(["a"]) }, by))).toEqual([["save", MEME], ["save", `${MEME}#/a`]]);
       expect(await during("r2", (by) => makeTiddlerDeleteReactor(opts)({ ...bag, family: true }, by))).toEqual([["delete", MEME], ["delete", `${MEME}#/a`]]);
     } finally { await r.stop(); }
-  }, 120_000);
+  });
 
   test("RED: the act binds to the value it wrote: a person's hand of the same title before the flush leaves as the hand's, no receipt; CONTROL: with no later hand the act's value answers its receipt", async () => {
     for (const later of [true, false]) {
@@ -112,7 +112,7 @@ describe.skipIf(wikiSkip)(`receipts where an act or a votum moves a record${skip
         expect(receipts.filter((receipt) => receipt.title === title), later ? "the person's state answers no act" : "the act's state").toHaveLength(later ? 0 : 1);
       } finally { await r.stop(); }
     }
-  }, 120_000);
+  });
 
   test("RED: a write into a layer another face holds saves nothing as the worn face and records its handoff as a votum to the holder; CONTROL: with no holder named, the same write saves", async () => {
     const r = await shoreRig();
@@ -132,7 +132,7 @@ describe.skipIf(wikiSkip)(`receipts where an act or a votum moves a record${skip
       await settle(r);
       expect(workingFields(r, "Own note")?.["text"]).toBe("the face's own layer");
     } finally { await r.stop(); }
-  }, 120_000);
+  });
 
   test("RED: a surfaced parallel draft bound for a draft bag another face holds rides as a votum there, nothing persisted as the worn face; CONTROL: with no holder it persists", async () => {
     for (const held of [true, false]) {
@@ -153,7 +153,7 @@ describe.skipIf(wikiSkip)(`receipts where an act or a votum moves a record${skip
         }
       } finally { await r.stop(); }
     }
-  }, 120_000);
+  });
 });
 
 describe.skipIf(wikiSkip)(`a carrier's own act runs live${skipNote}`, () => {
@@ -171,7 +171,7 @@ describe.skipIf(wikiSkip)(`a carrier's own act runs live${skipNote}`, () => {
       expect(out["receipts"]).toEqual([expect.objectContaining({ kind: "save", title: "Acted note", act: `${ACT}#r7`, bag: workingBag })]);
       expect(workingFields(r, "Acted note")?.["status"]).toBe("done");
     } finally { await r.stop(); }
-  }, 120_000);
+  });
 
   test("RED: a tm-rename-tiddler an act sends runs through the rename door and its answer carries the receipt naming the act", async () => {
     const r = await shoreRig();
@@ -187,7 +187,7 @@ describe.skipIf(wikiSkip)(`a carrier's own act runs live${skipNote}`, () => {
       expect(out["receipts"]).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "save", title: "New name", act: "acts/rename#r8" })]));
       expect(workingFields(r, "New name")?.["text"]).toBe("moves");
     } finally { await r.stop(); }
-  }, 120_000);
+  });
 
   test("RED: a dry act lands nothing: it lists the write it would make and runs no message; CONTROL: the wiki and the store stay as they stood", async () => {
     const r = await shoreRig();
@@ -205,7 +205,7 @@ describe.skipIf(wikiSkip)(`a carrier's own act runs live${skipNote}`, () => {
       expect(r.wiki.getTiddler("Dry note")).toBeUndefined();
       expect(r.calls.length).toBe(calls);
     } finally { await r.stop(); }
-  }, 120_000);
+  });
 
   test("RED: an act no tiddler holds refuses act-missing with a cure naming the carrier's skins", async () => {
     const r = await shoreRig();
@@ -215,5 +215,5 @@ describe.skipIf(wikiSkip)(`a carrier's own act runs live${skipNote}`, () => {
       await expect(makeCarrierActReactor(opts)({ act: "acts/none", address: "lar:///lantern.wick.trims" }, ctx()))
         .rejects.toThrow(/act-missing: .*cure: <<~ lares get=`lar:\/\/\/lantern\.wick\.trims#\/skins`>>/);
     } finally { await r.stop(); }
-  }, 120_000);
+  });
 });

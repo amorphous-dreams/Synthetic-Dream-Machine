@@ -29,7 +29,7 @@ describe.skipIf(wikiSkip)(`foreign-title siting — the flattened default${skipN
     engine.setTiddler({ title: "shot", type: "image/png", text: "AAAA" });
     engine.setTiddler({ title: "loose meme", type: CARRIER_TYPE, text: "a memetic carrier with a foreign title.\n" });
     engine.setTiddler({ title: "lar:///ha.ka.ba/lares/api/native/leaf", type: "text/vnd.tiddlywiki", text: "loci.\n" });
-  }, 60_000);
+  });
 
   test("★ a plain title carries TW5's flattened default path ★", () => {
     const file = exportCarrierFile(engine, "My Notes");

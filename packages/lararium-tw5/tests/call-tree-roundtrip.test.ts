@@ -26,7 +26,7 @@ describe("call tree surfaces", () => {
     tw.boot.boot();
     const utils = tw.utils as { parseMacroInvocationAsTransclusion: MacroCallParse };
     parse = utils.parseMacroInvocationAsTransclusion.bind(utils);
-  }, 60_000);
+  });
   test.each(fixtures)("%s round-trips", (_name, tree) => {
     expect(callTreeFromSigil(callTreeToSigil(tree), parse)).toEqual(tree);
     const json = callTreeToJson(tree);

@@ -38,7 +38,7 @@ describe.skipIf(wikiSkip)(`a door call over an unchanged wiki re-walks nothing${
     expect(widgets).toBe(firstWidgets);
     expect(walks).toBe(firstWalks);
     expect(firstWidgets).toBeLessThanOrEqual(1);
-  }, 120_000);
+  });
 
   test("a call plans by a wiki's pack as it plans by the wiki, and the pack names new words by a new hash", async () => {
     const engine = await bootTestWiki({ tiddlers: [...carrier("test.echo.answers", "echo"), { title: "lar:///test.plain.page", text: "words" }] });
@@ -51,7 +51,7 @@ describe.skipIf(wikiSkip)(`a door call over an unchanged wiki re-walks nothing${
     expect(callPackOf(wiki).as).toBe(pack.as);
     for (const t of carrier("test.later.answers", "later")) engine.setTiddler(t);
     expect(callPackOf(wiki).as).not.toBe(pack.as);
-  }, 120_000);
+  });
 
   test("a page no call reads leaves the pack standing, for each reach apart; a page a carrier calls in moves it", async () => {
     const shared = "lar:///ha.ka.ba/test/shared-lines";
@@ -64,7 +64,7 @@ describe.skipIf(wikiSkip)(`a door call over an unchanged wiki re-walks nothing${
     expect([callPackOf(reach("one")) === one, callPackOf(reach("two")) === two]).toEqual([true, true]);
     engine.setTiddler({ title: shared, text: "now it stands" });
     expect(callPackOf(reach("one")).records[shared]).toBe("now it stands");
-  }, 120_000);
+  });
 
   test("a write that moves a carrier drops the held routes, and the next call answers the new carrier", async () => {
     const engine = await bootTestWiki({ tiddlers: carrier("test.echo.answers", "echo") });
@@ -76,7 +76,7 @@ describe.skipIf(wikiSkip)(`a door call over an unchanged wiki re-walks nothing${
     expect(call("later").address).toBe("lar:///test.later.answers");
     engine.setTiddler({ title: "lar:///test.later.answers#/skins", text: "<<has entity=`skin` name=`cli` params=`spells/[[lares sooner]] grammar/call ~ the terminal`>>" });
     expect(call("sooner").address).toBe("lar:///test.later.answers");
-  }, 120_000);
+  });
 
   test("a carrier seated as a plugin shadow, and a deleted carrier, move the held routes too", async () => {
     const engine = await bootTestWiki({ tiddlers: carrier("test.echo.answers", "echo") });
@@ -95,7 +95,7 @@ describe.skipIf(wikiSkip)(`a door call over an unchanged wiki re-walks nothing${
     // A delete of a carrier's record leaves the route no more.
     for (const t of carrier("test.echo.answers", "echo")) wiki.deleteTiddler(t.title);
     expect(() => call("echo")).toThrow();
-  }, 120_000);
+  });
 
   test("each plugin path alone drops a held route, so the next call rebuilds it", async () => {
     const engine = await bootTestWiki({ tiddlers: carrier("test.echo.answers", "echo") });
@@ -117,5 +117,5 @@ describe.skipIf(wikiSkip)(`a door call over an unchanged wiki re-walks nothing${
       expect(walks, name).toBeGreaterThan(0);
       wiki["eachShadowPlusTiddlers"] = original as never;
     }
-  }, 120_000);
+  });
 });

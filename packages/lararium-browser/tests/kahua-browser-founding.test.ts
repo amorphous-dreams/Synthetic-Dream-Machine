@@ -69,5 +69,5 @@ describe("a browser founding ends with the kahua stage's plane act", () => {
     expect(r.founded).toBe(true);
     expect(r.fork).toBeNull();
     expect(r.first).toBe((seen.foundings[0]!.result["founderEdge"] as { deviceVerifyingKey: string }).deviceVerifyingKey);
-  }, 120_000);
+  });
 });

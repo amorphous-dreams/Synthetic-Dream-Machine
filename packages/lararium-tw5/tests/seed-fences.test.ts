@@ -76,5 +76,5 @@ describe("★ the corpus's fences outrun their ticks ★", () => {
       }
     }
     expect(narrow).toEqual([]);
-  }, 60_000);
+  });
 });

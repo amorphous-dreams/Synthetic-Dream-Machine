@@ -34,7 +34,7 @@ const countOf = (e: TW5Engine, filter: string): number => {
 
 describe.skipIf(wikiSkip)(`the grammar's own tiddlers${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
 
   test("swarm knob defaults arrive as shadows and a face can override them", () => {
     const defaults = { "pool-line": "50%", "arms-ceiling": "5", "debt-ratio": "2/3", doors: "2", hold: "no" };

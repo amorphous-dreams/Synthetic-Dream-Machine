@@ -152,7 +152,7 @@ describe("CONTROL: the type refuses a raw read", () => {
     expect(planted[1]).toMatch(/Property 'meta' does not exist on type 'StoredLarRecord'/);
     expect(errors.filter((l) => l.includes("through-the-door.ts"))).toEqual([]);
     expect(errors).toHaveLength(2);
-  }, 120_000);
+  });
 });
 
 describe("CONTROL: a planted fault of each kind reads red in the scan", () => {

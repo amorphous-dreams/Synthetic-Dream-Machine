@@ -39,7 +39,7 @@ function crashingOnDelegate(face: KeyhiveProvider, state: { armed: boolean }): K
 }
 
 describe("K15 step 2b: the face door grants before it records", () => {
-  test("law — a mint that dies before its grant leaves no ledger entry, and the next boot's mint reaches the group's member", { timeout: 90_000 }, async () => {
+  test("law — a mint that dies before its grant leaves no ledger entry, and the next boot's mint reaches the group's member", async () => {
     const faceStore = new InMemoryEventStore();
     const host = await stand(0x62, new InMemoryEventStore());
     let face = await stand(0x61, faceStore);
@@ -69,7 +69,7 @@ describe("K15 step 2b: the face door grants before it records", () => {
     }
   });
 
-  test("control — a completed mint records its Document and the group's member reads", { timeout: 90_000 }, async () => {
+  test("control — a completed mint records its Document and the group's member reads", async () => {
     const face = await stand(0x63, new InMemoryEventStore());
     const host = await stand(0x64, new InMemoryEventStore());
     try {

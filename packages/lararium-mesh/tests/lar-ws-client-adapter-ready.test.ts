@@ -115,7 +115,7 @@ describe("LarWSClientAdapter readiness", () => {
       process.off("unhandledRejection", onError);
       process.off("uncaughtException", onError);
     }
-  }, 60_000);
+  });
 
   it("R6 RED: a throw after the dial verified closes the dial socket and readies", async () => {
     const rig = await faceGateRig();

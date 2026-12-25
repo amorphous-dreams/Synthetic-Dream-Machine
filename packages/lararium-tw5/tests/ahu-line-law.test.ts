@@ -26,7 +26,7 @@ beforeAll(async () => {
   if (wikiSkip) return;
   engine = await bootTestWiki();
   ({ scanAhu } = engine.$tw.modules.execute("lar:///ha.ka.ba/lararium/tw5/modules/meme-ast") as { scanAhu: AhuScan });
-}, 60_000);
+});
 
 const PROBES = {
   closerTail: "root\n\n<<~ ahu slot=`#/a`>>\nCHILD\n<<~/ahu>> tail\n\nafter\n",

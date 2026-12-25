@@ -257,7 +257,7 @@ async function yieldMany(n = 40): Promise<void> {
   for (let i = 0; i < n; i++) await new Promise<void>((r) => setImmediate(r));
 }
 
-describe("the tree key in hand proves against the STANDING tree before any byte moves", { timeout: 30_000 }, () => {
+describe("the tree key in hand proves against the STANDING tree before any byte moves", () => {
   test("RED (P5-1): a rotation under a stranger tree key refuses by name before any write, even over an empty carrier list", async () => {
     const { io } = await found();
     const before = io.snapshot();

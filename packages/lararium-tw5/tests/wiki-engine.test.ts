@@ -127,7 +127,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     expect(titles).not.toContain("Another hand's note");
     await expect(makeTiddlerGetReactor(opts)({ recipe: "herm", title: "Another hand's note" }, reader)).rejects.toThrow(/cap-denied/);
     await expect(makeTiddlerPutReactor(opts)({ bag: TW5_DOCS_BAG, title: "backlinks Operator", text: "no" }, ctx())).rejects.toMatchObject({ reason: TW5_DOCS_READ_ONLY });
-  }, 60_000);
+  });
 
   test("C1 RED: the catalog answers at its own address: it lists what stands, hears a wiki made after, withholds every document id, and refuses a save by name", async () => {
     const w = sharedWiki({ recipe: false, standing: [], canon: false, writeSlot: null });
@@ -150,7 +150,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     for (const named of [{ recipe: CATALOG_SLUG }, { bag: CATALOG_DOC_URI }]) {
       await expect(makeTiddlerPutReactor(opts)({ ...named, title: garden, text: "no" }, ctx())).rejects.toMatchObject({ reason: CATALOG_READ_ONLY });
     }
-  }, 60_000);
+  });
 
   test("W1 RED: a named wiki's engine reads its canon by reference and the shared working layer, and a put lands in the working document", async () => {
     const w = sharedWiki();
@@ -168,7 +168,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const status = await makeWikiStatusReactor(opts)({ recipe: SLUG }, ctx());
     expect(status).toMatchObject({ recipe: SLUG, working: WORKING });
     expect((status["layers"] as Array<{ bag: string }>).map((l) => l.bag)).toEqual(expect.arrayContaining([WORKING, CANON]));
-  }, 60_000);
+  });
 
   test("W6 RED: the floor snapshot stands beneath the live canon document: an untouched record reads the floor, an edited or born-live one the live document", async () => {
     const w = sharedWiki();
@@ -191,7 +191,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     expect((lane["tiddler"] as { fields: Record<string, string> }).fields["text"], "the live edit reads over its floor record").toBe("the lane, edited live");
     const road = await makeTiddlerGetReactor(opts)({ recipe: SLUG, title: "Road", aperture: "arc" }, ctx());
     expect((road["tiddler"] as { fields: Record<string, string> }).fields["text"], "an untouched record falls through to the floor").toBe("the road, as the floor carries it");
-  }, 60_000);
+  });
 
   test("W6 RED: the engine's floor follows the island's live swap: an untouched record reads the new floor on the swap's event, no clock", async () => {
     const w = sharedWiki();
@@ -213,7 +213,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     await expect.poll(read, { timeout: 5_000 }).toBe("the path, pulled");
     await engines.dropAll();
     expect(listeners.size, "a closed engine hears no more").toBe(0);
-  }, 60_000);
+  });
 
   test("W2 RED: a face with no writer's seat in the working layer lands its put in its own personal layer", async () => {
     const w = sharedWiki({ writeSlot: "personal", standing: ["working", "personal"] });
@@ -224,7 +224,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     await landIn(w.slots.get("personal")!, "Reader note");
     expect(holds(w.slots.get("personal")!, "Reader note")).toBe(true);
     expect(holds(w.slots.get("working")!, "Reader note"), "the shared working layer takes none of it").toBe(false);
-  }, 60_000);
+  });
 
   test("W3 RED: a wiki no recipe names, and one none of whose layers stands for the face, refuses wiki-unreached by name; CONTROL: the daemon anchor keeps its door", async () => {
     const none = sharedWiki({ recipe: false });
@@ -238,7 +238,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     // No door to named wikis at all: the named wiki refuses by the same name, never a phase note.
     await expect(makeWikiFilterReactor({ composite: null as never, tw5: null as never })({ recipe: SLUG, filter: "[all[]]" }, ctx()))
       .rejects.toMatchObject({ reason: "wiki-unreached" });
-  }, 60_000);
+  });
 
   test("W6 RED: a seat change closes the engine composed over the old seat, and the next write lands in the new slot", async () => {
     const w = sharedWiki({ standing: ["working", "personal"] });
@@ -258,7 +258,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     expect(holds(w.slots.get("working")!, "Under the new seat"), "the old slot takes none of it").toBe(false);
     const stand = await engines.of(SLUG, { write: false });
     expect(await engines.of(SLUG, { write: false }), "a seat that holds keeps its engine").toBe(stand);
-  }, 60_000);
+  });
 
   test("W4 RED: a write mints the face's write layer where none stood and recomposes; quiet closes no engine and a drop does", async () => {
     const w = sharedWiki({ writeSlot: "personal", standing: ["working"] });
@@ -280,7 +280,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     await engines.dropAll();
     expect(await engines.of(SLUG, { write: false }), "a dropped engine composes afresh on the next ask").not.toBe(first);
     expect(composed).toBeGreaterThan(before);
-  }, 60_000);
+  });
 
   test("the herm's engine answers the wave board at the door, and a landing moves no road of its own thread", async () => {
     const wave = { road: "disk/home", family: "coalesce" as const, depth: 0, reserve: 0, drops: 0, drained: 3 };
@@ -305,7 +305,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     road.port.moved(wave.road, () => ({ ...wave, drained: 4 }));
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(moved, "no road moved by the landing").toEqual([]);
-  }, 60_000);
+  });
 
   test("a put on the herm lands in the working layer every face reads, a plain page and a herm record alike, as on another wiki", async () => {
     const lands = async (slug: string, title: string) => {
@@ -317,7 +317,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     expect(await lands(HERM_WIKI_SLUG, "lar:///notes/kalo")).toEqual(["working"]);
     expect(await lands(HERM_WIKI_SLUG, "lar:///ha.ka.ba/herm/floor/gauge/one")).toEqual(["working"]);
     expect(await lands(SLUG, "lar:///notes/kalo")).toEqual(["working"]);
-  }, 60_000);
+  });
 
   test("W5 RED: a rendered record keeps rendered-derives on a write through a named wiki's engine", async () => {
     const w = sharedWiki();
@@ -325,7 +325,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
     await expect(makeTiddlerPutReactor(opts)({ recipe: SLUG, title: "Road.rendered", text: "hand" }, ctx())).rejects.toMatchObject({ reason: "rendered-derives" });
-  }, 60_000);
+  });
   /** The house's law as the floor carries it: one `lares` record the live documents never touched. */
   const laresFloor = () => floorBagOfTiddlers("lararium", { "lar:///engine.record.reads": { tiddler: { title: "lar:///engine.record.reads", text: "the get door, off the floor" } } });
   const readsLaw = async (deps: WikiEngineDeps) => {
@@ -342,7 +342,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const live = w.repo.create<LarDoc>(emptyLarDoc());
     const deps: WikiEngineDeps = { ...w.deps, held: (slot) => (slot === LARARIUM_DOC_URI ? live : null), floorCanon: (bag) => (bag === LARARIUM_DOC_URI ? laresFloor() : null) };
     expect(await readsLaw(deps), "the held live document carries only edits; the floor answers beneath it").toBe("the get door, off the floor");
-  }, 60_000);
+  });
 
   test("W7 RED: a wiki whose stack composes no live lares still reads the lares floor (the canon floor by place)", async () => {
     const seated = houseCanonSlugsSeated(), household = houseCanonIsHousehold();
@@ -350,7 +350,7 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const w = sharedWiki();
     const deps: WikiEngineDeps = { ...w.deps, floorCanon: (bag) => (bag === LARARIUM_DOC_URI ? laresFloor() : null) };
     expect(await readsLaw(deps)).toBe("the get door, off the floor");
-  }, 60_000);
+  });
 
   test("W8 RED: a batch of puts through a named wiki's engine answers only once each record stands in the working document", async () => {
     const w = sharedWiki();
@@ -368,5 +368,5 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     expect(standing.filter((s) => !s.holds).length, "every put answers once its record stands in the working document").toBe(0);
     // No receipt capability stands over a named wiki's engine here, so the answer claims no durable rest; it names why.
     expect(standing.every((s) => s.rested === false)).toBe(true);
-  }, 60_000);
+  });
 });

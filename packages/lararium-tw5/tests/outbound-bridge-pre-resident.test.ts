@@ -99,7 +99,7 @@ describe.skipIf(wikiSkip)(`outbound bridge — no hold while the mount drains${s
     expect(store.puts.filter((p) => p.title === "probe/ran/1" && p.bag === SLOTS.working), "the write before the checkpoint reached the working bag").toHaveLength(1);
     expect(warns.filter((w) => w.includes("probe/ran/1")), "nothing warned of it").toEqual([]);
     expect(store.puts.filter((p) => p.title === "lar:///t/pre/seeded"), "a title the mount wave landed echoed back out").toEqual([]);
-  }, 120_000);
+  });
 });
 
 describe.skipIf(wikiSkip)(`outbound bridge — a lone async write on a standing island${skipNote}`, () => {
@@ -124,7 +124,7 @@ describe.skipIf(wikiSkip)(`outbound bridge — a lone async write on a standing 
     for (let i = 0; i < 40; i++) await new Promise((r) => setTimeout(r, 25));
     expect(adaptor.holdsHand("probe/lone"), "the lone write still sits as a gate mark (no timer flushes it)").toBe(false);
     expect(store.puts.filter((p) => p.title === "probe/lone"), "one write reaches the store").toHaveLength(1);
-  }, 120_000);
+  });
 
   test("eight writes to one title in one change batch coalesce into one store write", async () => {
     const engine = await bootTestWiki();
@@ -158,7 +158,7 @@ describe.skipIf(wikiSkip)(`outbound bridge — a lone async write on a standing 
     } finally {
       wiki.removeEventListener("change", count);
     }
-  }, 120_000);
+  });
 });
 
 describe.skipIf(wikiSkip)(`outbound bridge — draft recovery follows the idle drain${skipNote}`, () => {
@@ -200,7 +200,7 @@ describe.skipIf(wikiSkip)(`outbound bridge — draft recovery follows the idle d
     expect(store.puts.filter((p) => p.title === "Draft of 'Note'").at(-1)?.fields.text).toBe("keystroke 11");
     expect(store.puts.filter((p) => p.title === "Note")).toHaveLength(0);
     await adaptor.stop();
-  }, 120_000);
+  });
 
   test("draft marks during a write coalesce to the latest recovery copy", async () => {
     let release!: () => void;
@@ -227,7 +227,7 @@ describe.skipIf(wikiSkip)(`outbound bridge — draft recovery follows the idle d
     expect(writes.map((p) => p.fields.text)).toEqual(["keystroke 0", "keystroke 2"]);
     expect(store.puts.filter((p) => p.title === "Note")).toHaveLength(0);
     await adaptor.stop();
-  }, 120_000);
+  });
 
   test("the default drain holds newer draft state until the durable acknowledgement", async () => {
     const { adaptor, store, type } = await standingWith("draft-ack-paced");
@@ -251,7 +251,7 @@ describe.skipIf(wikiSkip)(`outbound bridge — draft recovery follows the idle d
     await new Promise((r) => setTimeout(r, 30));
     expect(store.puts.filter((p) => p.title === "Draft of 'Note'").map((p) => p.fields.text)).toEqual(["keystroke 0", "keystroke 2"]);
     await adaptor.stop();
-  }, 120_000);
+  });
 
   test("an inbound landing neither flushes nor loses an unrelated draft", async () => {
     const { adaptor, store, type, land } = await standingWith("draft-inbound");
@@ -261,7 +261,7 @@ describe.skipIf(wikiSkip)(`outbound bridge — draft recovery follows the idle d
     expect(draftPuts(store)).toBe(1);
     expect(store.puts.filter((p) => p.title === "Draft of 'Note'").at(-1)?.fields.text).toBe("keystroke 1");
     await adaptor.stop();
-  }, 120_000);
+  });
 
   test("a synchronous burst of draft dispatches produces one latest recovery copy", async () => {
     const { adaptor, store, wiki, Tiddler } = await standingWith("draft-burst");
@@ -273,5 +273,5 @@ describe.skipIf(wikiSkip)(`outbound bridge — draft recovery follows the idle d
     expect(store.puts.filter((p) => p.title === "Draft of 'Note'")[0]?.fields.text).toBe("keystroke 11");
     expect(store.puts.filter((p) => p.title === "Note")).toHaveLength(0);
     await adaptor.stop();
-  }, 120_000);
+  });
 });

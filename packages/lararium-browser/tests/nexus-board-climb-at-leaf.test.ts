@@ -182,7 +182,7 @@ describe("★ RED — the LEAF BRICKS: the Binding Gate's own read goes blank wh
     expect(carried).toHaveLength(1);
     expect(carried![0]!.eventCid, "the bytes moved VERBATIM; nothing re-signed").toBe(inception.eventCid);
     expect(carried![0]!.prefix).toBe(prefix);
-  }, 30_000);
+  });
 
   test("RED — the leaf's antigen reaches the island it dials, verbatim and unjudged", async () => {
     const r      = repo();
@@ -205,7 +205,7 @@ describe("★ RED — the LEAF BRICKS: the Binding Gate's own read goes blank wh
     const carried = antigenEntriesFromBoard((await board(r, kapaeAntigenDocUrl(island))).doc());
     expect(carried).toHaveLength(1);
     expect(carried[0]!.nym).toBe(victim);
-  }, 30_000);
+  });
 
   test("the realm RE-ANNOUNCE stands INERT at a leaf — it holds no charter, so no realm", async () => {
     const r        = repo();
@@ -220,7 +220,7 @@ describe("★ RED — the LEAF BRICKS: the Binding Gate's own read goes blank wh
     expect(act.landed, "no realm → nothing to re-derive; a leaf registers nothing either").toBe(0);
     expect(act.from, "and it read no realm doc at all").toEqual([]);
     expect(publicRealmBooksFromDoc((await board(r, realmAnnounceDocUrl(island))).doc())).toEqual([]);
-  }, 30_000);
+  });
 });
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -249,7 +249,7 @@ describe("the gradient law holds AT THE LEAF", () => {
 
     // Nothing moved, and the leaf's own boards stand exactly as they stood.
     expect(await keysOn(r, personaKelBoardDocUrl(own))).toEqual(beforeKel);
-  }, 30_000);
+  });
 
   test("CONTROL — a leaf that never climbs writes nothing, on either carry", async () => {
     const r   = repo();
@@ -266,7 +266,7 @@ describe("the gradient law holds AT THE LEAF", () => {
     for (const url of [kapaeAntigenDocUrl(own), realmAnnounceDocUrl(own), personaKelBoardDocUrl(own)]) {
       expect(await keysOn(r, url)).toEqual([]);
     }
-  }, 30_000);
+  });
 
   test("CONTROL — three boots, ONE effect (the board and KEL carries run every boot)", async () => {
     const r      = repo();
@@ -295,7 +295,7 @@ describe("the gradient law holds AT THE LEAF", () => {
     }
     expect(await keysOn(r, kapaeAntigenDocUrl(island))).toEqual(after.antigen);
     expect(await keysOn(r, personaKelBoardDocUrl(island))).toEqual(after.kel);
-  }, 45_000);
+  });
 
 });
 

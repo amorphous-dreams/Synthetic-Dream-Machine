@@ -37,7 +37,7 @@ const PROBE = {
 
 describe.skipIf(wikiSkip)(`a named parameter reaches its definition${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki({ tiddlers: [PROBE] }); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki({ tiddlers: [PROBE] }); });
   const r = (t: string) => renderWikitext(e, t);
 
   test("CONTROL — the harness stands and the probe is registered", () => {
@@ -80,7 +80,7 @@ describe.skipIf(wikiSkip)(`a named parameter reaches its definition${skipNote}`,
  */
 describe.skipIf(wikiSkip)(`a macro value reaches its parameter as a call${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki({ tiddlers: [PROBE] }); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki({ tiddlers: [PROBE] }); });
   const r = (t: string) => renderWikitext(e, t);
 
   test("ORACLE — TiddlyWiki's own call runs the macro and binds its result", () => {

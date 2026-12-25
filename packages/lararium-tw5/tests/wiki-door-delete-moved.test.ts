@@ -44,7 +44,7 @@ describe.skipIf(wikiSkip)(`the wiki door's delete at older heads${skipNote}`, ()
     expect((back["tiddler"] as { fields: Record<string, string> }).fields["text"], "a get at the covered heads reads the newer words").toBe("newer words");
     await expect(get({ title, at: "heads:00" }), "heads the layer never held refuse").rejects.toThrow(/read-at-unheld/);
     await r.stop();
-  }, 60_000);
+  });
   test("a covering tells its face: the vower's msg lands over kilo's own wire pass at the covered face's shrine, naming the title and the heads, and the heads read the words back", async () => {
     const r = await shoreRig();
     seatShore(r.engine, r.adaptor);
@@ -70,5 +70,5 @@ describe.skipIf(wikiSkip)(`the wiki door's delete at older heads${skipNote}`, ()
     const back = await makeTiddlerGetReactor(opts)({ title, at: covered.at, aperture: "arc" }, ctx());
     expect((back["tiddler"] as { fields: Record<string, string> }).fields["text"], "the heads the msg names read the words back").toBe("the engineer's newer words");
     await r.stop();
-  }, 60_000);
+  });
 });

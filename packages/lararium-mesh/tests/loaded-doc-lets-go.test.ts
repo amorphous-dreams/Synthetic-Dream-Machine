@@ -41,5 +41,5 @@ describe("a loaded document lets its buffers go", () => {
     expect(read.instances).toBeGreaterThan(0);
     expect(read.text).toBe(true);
     expect(read.grewMB).toBeLessThan(4);
-  }, 150_000);
+  });
 });

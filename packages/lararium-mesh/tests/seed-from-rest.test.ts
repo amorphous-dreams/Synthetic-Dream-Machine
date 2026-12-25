@@ -82,7 +82,7 @@ async function settled(a: () => readonly string[], b: () => readonly string[]): 
   throw new Error("heads never met");
 }
 
-describe("a store-less island seeds from the vessel's rest", { timeout: 60_000 }, () => {
+describe("a store-less island seeds from the vessel's rest", () => {
   test("C1 control: an island that keeps a store pulls the document whole over sync", async () => {
     const { vessel, url, restBytes } = await vesselWithDoc();
     const x = crossing(vessel);

@@ -269,7 +269,7 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect(again.moved).toEqual([]);
     expect(h.lifted).toEqual([`tabs:${canon.documentId}`]);
     await h.done();
-  }, 30_000);
+  });
   test("RED F1 — a keyed floor names a wiki's DRAFT and PERSONAL documents in its own registry, each announced before its entry; the catalog and the daemon's binding entries name neither", async () => {
     const h = await house({ state: null });
     const out = await h.floor.bindings(h.fingerprint, h.trace, "garden");

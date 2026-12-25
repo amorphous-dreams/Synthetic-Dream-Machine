@@ -242,7 +242,7 @@ describe.skipIf(wikiSkip)(`Aftermath through the packed wiki operator${skipNote}
     e.setTiddler({ title, ...fields, hold: "open obligation" });
     expect(preview().entries[0].decision).toBe("retain");
     expect(() => e.wiki.filterTiddlers(`[[${request}]lares.aftermath[execute],[${profile}]]`)).toThrow(/preview/);
-  }, 60_000);
+  });
 
 describe("a burn takes its paperwork", () => {
   const invite = root + "aftermath-invitation/ferry";

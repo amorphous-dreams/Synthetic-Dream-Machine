@@ -55,7 +55,7 @@ async function put(idbName: string, record: string, value: Uint8Array): Promise<
   } finally { db.close(); }
 }
 
-test("CP1 RED the four states: bare, sealed and unlocked, sealed and locked, a joined face alone; CONTROL: the lock stood while the proof answered", { timeout: 120_000 }, async () => {
+test("CP1 RED the four states: bare, sealed and unlocked, sealed and locked, a joined face alone; CONTROL: the lock stood while the proof answered", async () => {
   // A BARE FLOOR: the store stands, nothing sealed.
   const bare = fresh();
   (await openVesselIdb(bare)).close();
@@ -92,7 +92,7 @@ test("CP1 RED the four states: bare, sealed and unlocked, sealed and locked, a j
   expect(await proveCustodyRoute(joined, [WRONG])).toEqual({ reading: "no-slot-opens", trees: 1 });
 });
 
-test("CP2 RED the proof writes nothing and unlocks nothing: the keystore reads byte-identical across a wrong try and a right one", { timeout: 120_000 }, async () => {
+test("CP2 RED the proof writes nothing and unlocks nothing: the keystore reads byte-identical across a wrong try and a right one", async () => {
   const idbName = fresh();
   await sealBrowserKeystore(idbName, RIGHT);
   await bindFirstFaceSlot(idbName, "persona-group-a", { kind: "passphrase", passphrase: "the face's own route" });
@@ -109,7 +109,7 @@ test("CP2 RED the proof writes nothing and unlocks nothing: the keystore reads b
   expect(await readBrowserCustody(idbName), "and unlocked nothing").toMatchObject({ reading: "sealed", unlocked: false });
 });
 
-test("CP3 torn custody: a sealed record with no tree reads torn; an undecodable tree stands unreadable and proves unverifiable; CONTROL: it read held and readable first", { timeout: 120_000 }, async () => {
+test("CP3 torn custody: a sealed record with no tree reads torn; an undecodable tree stands unreadable and proves unverifiable; CONTROL: it read held and readable first", async () => {
   const torn = fresh();
   await put(torn, `${SEALED_RECORD_PREFIX}floor-rest`, new Uint8Array([1, 2, 3]));
   expect(await readCustodyStanding(torn)).toEqual({ reading: "torn", records: 1 });

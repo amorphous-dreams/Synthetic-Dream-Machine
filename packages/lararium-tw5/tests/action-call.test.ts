@@ -19,7 +19,7 @@ describe.skipIf(wikiSkip)(`<$action-call> lands the door's answer as a tiddler${
     (e.$tw as unknown as { rootWidget: { invokeActionString(s: string): void } }).rootWidget.invokeActionString(action);
   const field = (title: string, key: string): string => String(e.wiki.getTiddler(title)?.fields[key] ?? "");
   const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
-  beforeAll(async () => { e = await bootTestWiki(); real = lares().call; }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); real = lares().call; });
   afterEach(() => { lares().call = real; });
 
   test("the engine publishes the call face the widget fires through", () => {
@@ -88,7 +88,7 @@ describe.skipIf(wikiSkip)(`the ~lares button sends the sigil it stands for${skip
   let e: TW5Engine;
   let real: Face | undefined;
   const lares = (): { call: Face | undefined } => ((e.$tw as unknown as { lares: { call: Face | undefined } }).lares);
-  beforeAll(async () => { e = await bootTestWiki(); real = lares().call; }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); real = lares().call; });
   afterEach(() => { lares().call = real; });
 
   /** Render one sigil as a wiki would, press its one button, and hand back each call the button sent. */
@@ -135,7 +135,7 @@ describe.skipIf(wikiSkip)(`the ~lares button shows its answer under itself${skip
   let real: Face | undefined;
   const lares = (): { call: Face | undefined } => ((e.$tw as unknown as { lares: { call: Face | undefined } }).lares);
   const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
-  beforeAll(async () => { e = await bootTestWiki(); real = lares().call; }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); real = lares().call; });
   afterEach(() => { lares().call = real; });
 
   interface Dom { innerHTML: string }
@@ -212,7 +212,7 @@ describe("laresActOf folds ~lares the way its button does", () => {
 // ── ANY TW5 CALL NESTS (course/sigil-calls-nest): the VM's own call face evaluates in $tw.wiki ─────────────────────────
 describe.skipIf(wikiSkip)(`$tw.lares.call evaluates the sigil's TiddlyWiki values in its own wiki${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki(); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki(); });
   test("RED: a filter value and a nested TiddlyWiki procedure evaluate before the plan reads; the plan names the evaluated title and door", async () => {
     e.wiki.addTiddler({ title: "Room 4", text: "the fourth room" });
     e.wiki.addTiddler({ title: "$:/test/calls-nest/face", tags: "$:/tags/Macro", text: "\\procedure watchdoor() engine.filter.watches\n" });

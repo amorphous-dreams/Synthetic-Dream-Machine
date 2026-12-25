@@ -24,7 +24,7 @@ describe.skipIf(wikiSkip)(
   beforeAll(async () => {
     engine = await bootTestWiki();
     engine.setTiddler({ title: URI, type: "image/png", text: B64 });
-  }, 60_000);
+  });
 
   test("exportCarrierFile marks base64 + the decoded body is byte-identical", () => {
     const file = exportCarrierFile(engine, URI);

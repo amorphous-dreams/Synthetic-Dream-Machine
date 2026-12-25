@@ -83,7 +83,7 @@ describe.skipIf(wikiSkip)(`lar-kind — one word for the kind of a raw tiddler${
   beforeAll(async () => {
     engine = await bootTestWiki({ tiddlers: CENSUS });
     wiki = engine.$tw.wiki as never as Wiki;
-  }, 120_000);
+  });
 
   test("★ the operator is REGISTERED under its hyphenated name ★", () => {
     // An unregistered operator yields an EMPTY list, which reads like a kind that matched nothing.
@@ -166,7 +166,7 @@ describe.skipIf(wikiSkip)(`lar-kind — the cascade reads the kind${skipNote}`, 
       }
       return null;
     };
-  }, 120_000);
+  });
 
   test("★ a user-attributed draft routes to the draft slot; the field-less control routes to working ★", () => {
     expect(route("Draft of 'X' by Alice")).toBe(SLOT_DRAFT);
@@ -223,7 +223,7 @@ class SlotRecordingStore extends MemoryTiddlerStore {
 describe.skipIf(wikiSkip)(`lar-kind — the adaptor lands a draft where the field says${skipNote}`, () => {
   let engine: TW5Engine;
 
-  beforeAll(async () => { engine = await bootTestWiki(); }, 120_000);
+  beforeAll(async () => { engine = await bootTestWiki(); });
 
   const rig = (): { adaptor: IslandAdaptor; store: SlotRecordingStore; wiki: Wiki } => {
     const wiki = engine.$tw.wiki as never as Wiki;

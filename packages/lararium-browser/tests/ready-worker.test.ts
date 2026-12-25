@@ -14,4 +14,4 @@ test("RED: a ready handshake delivers an immediate ask to a late listener; CONTR
     worker.postMessage({ op: "status" });
     expect(await reply).toEqual({ op: "status", ok: true });
   } finally { worker.terminate(); }
-}, 10_000);
+});

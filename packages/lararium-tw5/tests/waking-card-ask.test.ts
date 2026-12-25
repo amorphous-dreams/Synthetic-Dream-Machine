@@ -14,7 +14,7 @@ const SPIRITS = "ha.ka.ba/shrine/spirit";
 
 describe.skipIf(wikiSkip)(`an open choice asks its setter${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki({ tiddlers: [...houseCanon(WAKING_CARD_URI)] }); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki({ tiddlers: [...houseCanon(WAKING_CARD_URI)] }); });
   const render = (read: WakingRead): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, "measure", null, read)!);
   const arm = (setter?: string): string => render({ stream: { at: `lar://forge/${SPIRITS}/${PET}/a.b.c`, ...(setter === undefined ? {} : { setter }) } });
 
