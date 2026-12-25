@@ -81,8 +81,8 @@ describe("the title law", () => {
 
   it("still refuses an unreadable filter whatever the earlier steps answered", () => {
     expect(projectionWithheld("b", [], () => "[prefix[a]nope[x]]")).toBe(true);
-    expect(projectionWithheld("b", [], () => "[prefix[a]!lar-path[]]")).toBe(true);
-    expect(projectionWithheld("lar:///x/./y", [], () => "[lar-path[]match[lar:///x/y]]")).toBe(true);
+    expect(projectionWithheld("b", [], () => "[prefix[a]!lar.path[]]")).toBe(true);
+    expect(projectionWithheld("lar:///x/./y", [], () => "[lar.path[]match[lar:///x/y]]")).toBe(true);
   });
 
   it("allocates near nothing over a pass of 8,000 titles", async () => {

@@ -13,7 +13,7 @@ module-type: filteroperator
  * `isTemporaryTiddler`, `Tiddler.isDraft`, `isSystemTiddler` — and the one set the core does not name
  * (the per-person view state) stands here ONCE, so the cascade and the operator read a single spelling.
  *
- * `[lar-kind[]]` emits, per input title, exactly one of:
+ * `[lar.kind[]]` emits, per input title, exactly one of:
  *
  *   volatile   `$:/temp/volatile/…`            never leaves the process
  *   temporary  `$:/temp/…`                     lives for the session
@@ -82,4 +82,4 @@ export function larKind(
 }
 
 // The operator's name is its EXPORTED name (lar-uri states the law); a hyphen needs the string form.
-export { larKind as "lar-kind" };
+export { larKind as "lar.kind" };

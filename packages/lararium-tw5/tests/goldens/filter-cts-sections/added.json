@@ -1,7 +1,7 @@
 [
   {
     "id": "added-003-lar-uri-2",
-    "filter": "[[lar:///ha.ka.ba/lares/api/pono/meme]lar-uri:bare[]]",
+    "filter": "[[lar:///ha.ka.ba/lares/api/pono/meme]lar.uri:bare[]]",
     "tags": [
       "core",
       "reviewed"
@@ -12,7 +12,7 @@
   },
   {
     "id": "added-011-lar-uri-10",
-    "filter": "[[lar:///ha.ka.ba/lares/api/pono/meme#/head]lar-uri:bare[]]",
+    "filter": "[[lar:///ha.ka.ba/lares/api/pono/meme#/head]lar.uri:bare[]]",
     "tags": [
       "core",
       "reviewed"
@@ -23,7 +23,7 @@
   },
   {
     "id": "added-019-lar-uri-18",
-    "filter": "[[lar:///ha.ka.ba/lares/api/pono/meme#/head/child]lar-uri:bare[]]",
+    "filter": "[[lar:///ha.ka.ba/lares/api/pono/meme#/head/child]lar.uri:bare[]]",
     "tags": [
       "core",
       "reviewed"
@@ -34,7 +34,7 @@
   },
   {
     "id": "added-027-lar-uri-26",
-    "filter": "[[Alpha]lar-uri:bare[]]",
+    "filter": "[[Alpha]lar.uri:bare[]]",
     "tags": [
       "core",
       "reviewed"
@@ -45,7 +45,7 @@
   },
   {
     "id": "added-033-house-32",
-    "filter": "[[Alpha]lar-kind[]]",
+    "filter": "[[Alpha]lar.kind[]]",
     "tags": [
       "core",
       "reviewed"
@@ -95,7 +95,7 @@
   },
   {
     "id": "added-037-house-36",
-    "filter": "[[$:/config/pono-small]lar-kind[]]",
+    "filter": "[[$:/config/pono-small]lar.kind[]]",
     "tags": [
       "core",
       "reviewed"
@@ -145,7 +145,7 @@
   },
   {
     "id": "added-041-house-40",
-    "filter": "[[lar:///ha.ka.ba/lares/api/pono/meme]lar-kind[]]",
+    "filter": "[[lar:///ha.ka.ba/lares/api/pono/meme]lar.kind[]]",
     "tags": [
       "core",
       "reviewed"

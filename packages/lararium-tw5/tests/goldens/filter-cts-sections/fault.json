@@ -1,7 +1,7 @@
 [
   {
     "id": "fault-001-fault-0",
-    "filter": "[lar-uri:bad[]]",
+    "filter": "[lar.uri:bad[]]",
     "tags": [
       "core",
       "reviewed"
