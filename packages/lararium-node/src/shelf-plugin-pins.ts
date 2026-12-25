@@ -26,7 +26,10 @@ export interface ShelfPluginPin {
   readonly path:     string;
   readonly sha256:   string;
   readonly version?: string;
+  /** An SPDX expression, never prose. */
   readonly license?: string;
+  /** Where the license word comes from, when the plugin's own repository states none. */
+  readonly licenseNote?: string;
 }
 
 /** The tracked pin file, beside the bake script that reads it. */

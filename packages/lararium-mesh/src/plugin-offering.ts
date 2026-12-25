@@ -185,9 +185,9 @@ export type OfferingVerdict =
 /** OfferedBlob follows the genesis/CAS convention: bare canonical lowercase SHA-256 hex. */
 const OFFERED_BLOB_SHA256 = /^[0-9a-f]{64}$/;
 
-/** An SPDX-style identifier: a plain token, never free prose (so a licence field can't carry a claim
- *  of its own that nothing here checks). */
-const LICENCE_ID = /^[A-Za-z0-9][A-Za-z0-9.+-]*$/;
+/** An SPDX expression: one identifier, or several joined by `AND`, `OR` or `WITH` where a plugin bundles another's code
+ *  (`BSD-2-Clause AND MIT`). Never free prose, so a licence field can't carry a claim of its own that nothing here checks. */
+const LICENCE_ID = /^[A-Za-z0-9][A-Za-z0-9.+-]*(?: (?:AND|OR|WITH) [A-Za-z0-9][A-Za-z0-9.+-]*)*$/;
 
 /** The closed field set a provenance block may carry — the SAME set `canonicalProvenance` picks by
  *  name when it builds the signed preimage. An extra key beyond this set would still verify (the
