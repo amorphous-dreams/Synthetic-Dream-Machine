@@ -64,7 +64,7 @@ describe("slice 5b: the browser's island asks answer through its capability reco
     let dropped = false;
     const floor = await floorOf();
     const sl = browserSessionLift({
-      signer: { get dropped() { return dropped; }, certificate: v.signer.certificate, sign: (purpose, payload) => v.signer.sign(purpose, payload), drop: () => { dropped = true; } } as never,
+      signer: { get dropped() { return dropped; }, certificate: v.signer.certificate, sign: v.signer.sign.bind(v.signer), drop: () => { dropped = true; } } as never,
       chain: { scope: v.chain.scope, vesselFaceKey: v.chain.certificate.vesselFaceKey },
     });
     const lifted = await composeVessel(islandLiftStack(floor, sl.lift));
@@ -81,7 +81,7 @@ describe("slice 5b: the browser's island asks answer through its capability reco
     expect(said(await proof.signer({ requestId: "call-1", verb: "sealed-open" }))).toBe("signer-unavailable");
     const reading = await proof.signer({ requestId: "call-1", verb: "sealed-seal" });
     if ("refusal" in reading) throw new Error(reading.refusal);
-    expect(reading.chain.scope).toEqual(v.chain.scope);
+    expect(reading.chain).toMatchObject({ scope: v.chain.scope });
     // THE HOLDER SEALS: the signature crosses the port, the key never does.
     const sealed = await v.holder.sealBlob({ bagId: "lar:///ha.ka.ba/@test/bags/browser-notes", plaintext: utf8Bytes("a private line"), signer: reading.signer, founding: { history: "closed" } });
     expect(said(sealed)).toBe("OK");

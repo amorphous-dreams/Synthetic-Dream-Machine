@@ -18,7 +18,7 @@ async function provider(seed: number, eventStore = new InMemoryEventStore(), arc
 async function peers(ps: readonly KeyhiveProvider[]) { for (const a of ps) for (const b of ps) if (a !== b) await a.receiveContactCard(await b.contactCard()); }
 async function payload(bagId = "lar:///lockbox/wrap", key = mintContentKey()) { return { bagId, locator: bagLocatorOf(key, bagId), keyVersion: keyVersionIdOf(key, bagId), key }; }
 const shoreFor = (ps: readonly import("../src/keyhive-lockbox.js").LockboxProvider[], restArchive: (provider: import("../src/keyhive-lockbox.js").LockboxProvider) => Promise<void> = async () => {}) => keyhiveLockboxShore(ps, { restArchive });
-function opened<T>(r: T | { refusal: string }): r is T { return !("refusal" in (r as object)); }
+function opened<R extends object>(r: R): r is Exclude<R, { refusal: string }> { return !("refusal" in r); }
 async function setup(seed: number) {
   const f = await provider(seed), c = await provider(seed + 1), d = await provider(seed + 2);
   await peers([f, c, d]);
@@ -151,7 +151,7 @@ describe("archive rest and persistence order", () => {
     expect(w).toMatchObject({ refusal: "wrap-failed" }); expect("lockbox" in w).toBe(false);
   });
   test("a rejecting event store fails the wrap while an accepting store answers", async () => {
-    const reject = { put: async () => { throw new Error("write refused"); }, list: async () => [] };
+    const reject = new (class extends InMemoryEventStore { override async put(): Promise<never> { throw new Error("write refused"); } })();
     const f = await provider(0xb5, reject), c = await provider(0xb6); await peers([f, c]);
     const failed = await wrapLockbox({ payload: await payload(), readers: [await c.vesselIdentifierHex()], shore: shoreFor([f]) });
     expect(failed).toMatchObject({ refusal: "wrap-failed" });
@@ -175,7 +175,7 @@ describe("a lockbox binds its clear locator and version", () => {
     const f = await provider(0xc3), r = await provider(0xc4); await peers([f, r]); const id = await r.vesselIdentifierHex(), shore = shoreFor([f]);
     const w = await wrapLockbox({ payload: await payload(), readers: [id], shore }); await r.ingestPeerEvents(await shore.opsFor(id));
     if (opened(w)) {
-      const fields = readLockboxBox(w.lockbox.box)!; const ciphertext = fields.ciphertext.slice(); ciphertext[ciphertext.length - 1] ^= 1;
+      const fields = readLockboxBox(w.lockbox.box)!; const ciphertext = fields.ciphertext.slice(); ciphertext[ciphertext.length - 1]! ^= 1;
       const changed = encodeLockboxBox(fields.docIdHex, ciphertext); expect(changed).not.toEqual(w.lockbox.box);
       expect(await openLockbox({ lockbox: { ...w.lockbox, box: changed }, shore: shoreFor([r]) })).toEqual({ refusal: "lockbox-not-ours" });
     }

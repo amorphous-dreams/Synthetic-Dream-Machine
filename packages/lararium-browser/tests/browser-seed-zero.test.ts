@@ -5,14 +5,15 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { verifyAttestation, type HandleKelEvent } from "@lararium/mesh/handle-kel";
-import { generateOrLoadBrowserPersonaRoot, loadBrowserPersonaRootSeed } from "../src/browser-vessel-identity.js";
+import { loadBrowserPersonaRootSeed } from "../src/browser-vessel-identity.js";
 import { sealBrowserKeystore } from "../src/browser-custody.js";
 import { publishHandleBrowser } from "../src/browser-handle-publish.js";
 import { burnFaceBrowser, attestFaceBrowser } from "../src/browser-handle-verbs.js";
-import { openBrowserVessel, type BrowserVesselOptions } from "../src/open-browser-vessel.js";
+import { openBrowserVessel } from "../src/open-browser-vessel.js";
 import { BootHalted } from "./wire-vessel-rig.js";
 import { sealOwnerFace } from "./handle-owner-fixture.js";
 import { bindSyntheticBrowserCustodySlot, FIXTURE_WARD, FIXTURE_WARD_PASSPHRASE, watchByteBuffers } from "./browser-custody-fixture.js";
+import { vesselOptions } from "./vessel-options.js";
 
 const SLOW = 120_000;
 let created = 0;
@@ -67,8 +68,8 @@ describe("c1 · a seed-deriving act leaves its root seed zeroed", () => {
     const watch = watchByteBuffers();
     try {
       // The founder face's first bind asks once; its route binds the face's tree and its ward alike.
-      await expect(openBrowserVessel({ idbName, foundFace: true, askCustody: async () => ({ kind: "passphrase", passphrase: FIXTURE_WARD_PASSPHRASE }), askWardRoute: async () => FIXTURE_WARD_PASSPHRASE,
-        onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); } } as BrowserVesselOptions)).rejects.toBeInstanceOf(BootHalted);
+      await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, askCustody: async () => ({ kind: "passphrase", passphrase: FIXTURE_WARD_PASSPHRASE }), askWardRoute: async () => FIXTURE_WARD_PASSPHRASE,
+        onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); } }))).rejects.toBeInstanceOf(BootHalted);
     } finally { watch.stop(); }
     const seed = await loadBrowserPersonaRootSeed(idbName, 0, FIXTURE_WARD);
     expect(seed.some((b) => b !== 0), "control: the warded root opens to a live seed").toBe(true);

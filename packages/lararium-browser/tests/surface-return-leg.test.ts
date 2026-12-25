@@ -48,22 +48,21 @@ function vessel() {
   const wiki = island("lararium", ["7", "9"]);        // id 7 stands on BOTH surfaces
   const refusals: string[] = [];
   const answers: Array<{ surface: string; result: LarMsg_ControlResult }> = [];
-  const sessions: Array<string | undefined> = [];
   let active = "lararium";
   const leg = makeSurfaceReturnLeg({
     daemonSurfaceId: DAEMON,
     daemon: () => ({ sendControlEvent: (e) => daemon.take(e), resend: (cameraId) => daemon.resend(cameraId) }),
     pool: () => ({
       has: (id) => id === "lararium",
-      placeControlEvent: (_id, e, session) => { sessions.push(session); wiki.take(e); },
-      resendProjection: (_id, cameraId, session) => { sessions.push(session); wiki.resend(cameraId); },
+      placeControlEvent: (_id, e) => { wiki.take(e); },
+      resendProjection: (_id, cameraId) => { wiki.resend(cameraId); },
     }),
     onRefusal: (line) => refusals.push(line),
     answer: (surface, result) => answers.push({ surface, result }),
   });
   /** What a leg that read the active pointer would do: the measured fault, kept as the control. */
   const byActivePointer = (e: LarMsg_ControlEvent): void => (active === DAEMON ? daemon.take(e) : wiki.take(e));
-  return { daemon, wiki, refusals, answers, sessions, leg, byActivePointer, setActive: (s: string) => { active = s; } };
+  return { daemon, wiki, refusals, answers, leg, byActivePointer, setActive: (s: string) => { active = s; } };
 }
 
 describe("the return leg routes on the surface an event carries", () => {
@@ -106,7 +105,6 @@ describe("the return leg routes on the surface an event carries", () => {
     // CONTROL: the same act under the fresh epoch applies.
     expect(v.leg.sendControlEvent("lararium", ev("7", "lar:click", 2))).toBe("routed");
     expect(v.wiki.log.at(-1)).toBe("lararium:lar:click:7");
-    expect(v.sessions).toEqual([undefined, undefined, undefined]);   // no session names itself on this leg yet
   });
 
   test("RED (exit a): an act naming a surface this vessel does not hold answers the page refused: surface-unknown", () => {

@@ -198,7 +198,7 @@ describe("a fork leaves rather than evicts", () => {
 
     expect(fork.forkedFromDocIdHex).toBe(old.realmDocIdHex);
     expect(fork.newRealm.realmDocIdHex).not.toBe(old.realmDocIdHex);
-    expect(fork.survivors.sort()).toEqual([keepA, keepB].sort());
+    expect([...fork.survivors].sort()).toEqual([keepA, keepB].sort());
     expect(fork.excluded).toEqual([captor]);
     // The captor holds no key to the fork — never added, so no hand ever took one away.
     expect(await dwellersHolding(founder, fork.newRealm, [keepA, keepB, captor])).not.toContain(captor);

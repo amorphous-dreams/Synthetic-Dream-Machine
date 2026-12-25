@@ -21,10 +21,11 @@ import { makeHandLineage } from "@lararium/mesh/hand-lineage";
 import { projectPersonaLog } from "@lararium/mesh/persona-act";
 import { verifyingKeyFromDid } from "@lararium/mesh/lar-did";
 import { type LarDoc } from "@lararium/mesh/base-doc";
-import { openBrowserVessel, type BrowserVesselOptions } from "../src/open-browser-vessel.js";
+import { openBrowserVessel } from "../src/open-browser-vessel.js";
 import { bindSyntheticBrowserCustodySlot, fixtureWardDialog } from "./browser-custody-fixture.js";
 import { BootHalted } from "./wire-vessel-rig.js";
 import { soloCosign } from "../../lararium-mesh/tests/ward-cosign-table.js";
+import { vesselOptions } from "./vessel-options.js";
 
 const seen = vi.hoisted(() => ({ foundings: [] as Array<{ repo: unknown; result: Record<string, unknown> }> }));
 vi.mock("@lararium/keyhive", async (importOriginal) => {
@@ -44,7 +45,7 @@ describe("a browser founding ends with the promote board's plane act", () => {
     const idbName = `browser-promote-found-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName);
     let read: { pin: string | null; pins: number; founded: boolean; fork: unknown; first: string | null; group: string } | null = null;
-    await expect(openBrowserVessel({ idbName, foundFace: true, askWardRoute: fixtureWardDialog, onPhase: (phase: string) => {
+    await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, askWardRoute: fixtureWardDialog, onPhase: (phase: string) => {
       if (phase !== "bootstrap-kept") return;
       const founding = seen.foundings[0];
       if (!founding) throw new Error("the browser boot ran no founding");
@@ -60,7 +61,7 @@ describe("a browser founding ends with the promote board's plane act", () => {
         founded: projection.founded, fork: projection.fork, first: projection.admissions[0]?.deviceKey ?? null, group,
       };
       throw new BootHalted();
-    } } as BrowserVesselOptions)).rejects.toBeInstanceOf(BootHalted);
+    } }))).rejects.toBeInstanceOf(BootHalted);
     expect(seen.foundings).toHaveLength(1);
     expect(read).not.toBeNull();
     const r = read!;

@@ -5,7 +5,7 @@
  * recording sink whose membership flips on ingest) and the grant's signature check (it reads the founder's standing alone).
  * Each test file mocks those two modules itself, so the fixture takes the composition it drives as an argument.
  */
-import type { DocHandle } from "@automerge/automerge-repo";
+import type { DocHandle } from "@lararium/mesh/automerge";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";

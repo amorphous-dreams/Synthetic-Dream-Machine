@@ -27,12 +27,12 @@ const plane = () => {
 };
 const GROUP = "0x" + "ab".repeat(32);
 const HEARTH_KEY = "11".repeat(32);
-const edge = { deviceVerifyingKey: "", personaRootDid: "0x" + "cd".repeat(32) } as never;
+const edge = { deviceVerifyingKey: "", personaRootDid: "0x" + "cd".repeat(32) };
 
 async function fixture(over: Partial<{ seated: boolean; card: boolean; edge: boolean; standing: "stands" | "aside" | "unknown"; hearth: boolean; rawFirst: string | null }> = {}) {
   const o = { seated: false, card: true, edge: true, standing: "stands" as const, hearth: true, rawFirst: null as string | null, ...over };
   const signer = ed25519SignerFromSeed(seedOf(106));
-  const atom = { key: await ed25519VerifyingKeyFromSeed(seedOf(106)), sign: async (bytes: Uint8Array) => { const sig = await signer(bytes); return typeof sig === "string" ? sig : Array.from(sig, (b) => b.toString(16).padStart(2, "0")).join(""); } };
+  const atom = { key: await ed25519VerifyingKeyFromSeed(seedOf(106)), sign: signer };
   const shared = plane(), verbs = faceIntentVerbs();
   let seated = o.seated;
   const calls = { cards: 0 };
@@ -46,7 +46,7 @@ async function fixture(over: Partial<{ seated: boolean; card: boolean; edge: boo
     group: GROUP, atom, plane: shared.handle, verbs,
     seated: async () => seated,
     contactCard: async () => { calls.cards++; return o.card ? new TextEncoder().encode('{"card":"j"}') : null; },
-    deviceEdge: o.edge ? { ...edge, deviceVerifyingKey: atom.key } : null,
+    deviceEdge: o.edge ? { ...edge, deviceVerifyingKey: atom.key } as never : null,
     standing: async () => o.standing,
     projection: () => projection,
     // The view as the plane's own entries fold it (the door's reader needs a verified lineage this fixture holds none of).

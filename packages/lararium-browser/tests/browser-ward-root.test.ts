@@ -30,6 +30,7 @@ import { openBrowserVessel, type BrowserVesselOptions } from "../src/open-browse
 import { BootHalted } from "./wire-vessel-rig.js";
 import { bindSyntheticBrowserCustodySlot } from "./browser-custody-fixture.js";
 import { browserKeystoreCustodyIo } from "../src/browser-custody.js";
+import { mintWardKey } from "@lararium/mesh/ward-slots";
 
 /** The one root ward's record of that name in this keystore (a root files under its face's custody tree), or a name no record holds. */
 async function wardRecord(idbName: string, record: string): Promise<string> {
@@ -141,7 +142,7 @@ describe("r3 · a passkey never opens or binds the ward", () => {
     const tree = await recordOf(idbName, await wardRecord(idbName, "slots"));
     expect(decodeSlotTree(tree instanceof Uint8Array ? tree : null).reading).toBe("readable");
     const passkeyPin = { kind: "passkey", credentialId: new Uint8Array([9]), prfSalt: new Uint8Array(32).fill(1), prfOutput: new Uint8Array(32).fill(2) } as const;
-    const widened = await bindSlot(null, new Uint8Array(32).fill(3), { t: 1, pins: [{ kind: "passphrase", passphrase: (WARD as { passphrase: string }).passphrase }, passkeyPin] }, nobleKdf);
+    const widened = await bindSlot(null, mintWardKey(), { t: 1, pins: [{ kind: "passphrase", passphrase: (WARD as { passphrase: string }).passphrase }, passkeyPin] }, nobleKdf);
     const db = await openVesselIdb(idbName);
     try { await idbPut(db, "keystore", await wardRecord(idbName, "slots"), encodeSlotTree(widened)); } finally { db.close(); }
     expect(readingOf(await settle(browserWardSign(idbName, 0, WARD, new Uint8Array([1]), spawnCore(watched))))).toBe("ward-passkey-refused");

@@ -11,6 +11,7 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type IslandMsg_Event } from "@lararium/mesh/island-protocol";
 import { BROWSER_ISLAND_REST_PREFIX, openBrowserDaemonVm } from "../src/open-browser-daemon-vm.js";
 import { sealedStoreDbName } from "../src/browser-sealed-store.js";
+import { mutableLarRecord } from "@lararium/mesh/base-doc";
 
 const FIXTURE = new URL("./fixtures/browser-dvr-document-boundary.mjs", import.meta.url);
 const O_MARK = "lar:///ha.ka.ba/dvr-browser/ordinary";
@@ -37,7 +38,7 @@ describe("browser D-VR-C: the island owns no document", () => {
     const before = await databaseNames();
     repo = new Repo({ sharePolicy: async () => true });
     const ordinary = repo.create<LarDoc>(emptyLarDoc());
-    ordinary.change((doc) => { doc.tiddlers[O_MARK] = { title: O_MARK, text: "parent-attached" }; });
+    ordinary.change((doc) => { doc.tiddlers[O_MARK] = mutableLarRecord(O_MARK, { text: "parent-attached" }, "dvr-parent"); });
     const daemon = repo.create<LarDoc>(emptyLarDoc());
     core = await openBrowserDaemonVm({
       repo,
