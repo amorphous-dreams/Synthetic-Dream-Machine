@@ -539,19 +539,28 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
 
 // ── the return: the hum appends to the stream ─────────────────────────────────────────────────────────────────────────
 
+/** THE STREAM A LINE NAMES, READ WITH NO ASK: its address (`stream=`), else the summoned one, else the pet's on `bearing=` as home spells it. A `recipe` rides where the summons names the wiki. */
+export function streamSaid(ask: Pick<EdgeAsk, "pet" | "bearing" | "stream">, env: Readonly<Record<string, string | undefined>> = process.env): (StreamRef & { readonly recipe?: string }) | null {
+  if (ask.stream !== null) {
+    const named = streamRefOf(ask.stream);
+    if (named === null || named.pet !== ask.pet) throw new DoorUsage(`stream= names a stream of ${ask.pet}'s own shrine, absolute where it crosses: lar://[<island>]/ha.ka.ba/shrine/spirit/${ask.pet}/<stream> (got "${ask.stream}")`);
+    return named;
+  }
+  const own = summonedStreamRef(env);
+  if (own !== null && own.pet === ask.pet && (ask.bearing === null || own.name === ask.bearing)) return own;
+  return ask.bearing === null ? null : streamRefOf(`${SPIRIT_PREFIX}${ask.pet}/${ask.bearing}`);
+}
+
 /**
  * WHICH STREAM A RETURN LANDS IN: the address the line names (`stream=`), else the stream the summons started this process under
  * (`LARES_SUMMONED`, where it names this pet), else the pet's stream on `bearing=` (in the wiki where a summons landed
  * it, else beside its shrine). Null where none reads.
  */
 export async function returnStreamOf(ctx: Pick<SummonCtx, "door">, ask: EdgeAsk, env: Readonly<Record<string, string | undefined>> = process.env): Promise<(StreamRef & { readonly recipe: string }) | null> {
-  const named = ask.stream === null ? null : streamRefOf(ask.stream);
-  if (ask.stream !== null && (named === null || named.pet !== ask.pet)) throw new DoorUsage(`stream= names a stream of ${ask.pet}'s own shrine, absolute where it crosses: lar://[<island>]/ha.ka.ba/shrine/spirit/${ask.pet}/<stream> (got "${ask.stream}")`);
-  if (named !== null) return { ...named, recipe: spaceOrRefuse(named.island, named.address, await islandBookAtDoor()) };
-  const own = summonedStreamRef(env);
-  if (own !== null && own.pet === ask.pet && (ask.bearing === null || own.name === ask.bearing)) return own;
-  if (ask.bearing === null) return null;
-  const title = `${SPIRIT_PREFIX}${ask.pet}/${ask.bearing}`;
+  const said = streamSaid(ask, env);
+  if (said === null || said.recipe !== undefined) return said === null ? null : { ...said, recipe: said.recipe! };
+  if (ask.stream !== null) return { ...said, recipe: spaceOrRefuse(said.island, said.address, await islandBookAtDoor()) };
+  const { title } = said;
   // A bearing outlasts its streams, so it may rest in more than one summons wiki: the one that breathes answers, else the first that stands.
   const rests: Array<{ readonly wiki: string; readonly breathes: boolean }> = [];
   for (const wiki of new Set([...(await placesAt(ctx, "hum")).values()].map((place) => place["realm"] ?? "").filter((realm) => realm !== ""))) {

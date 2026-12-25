@@ -257,12 +257,12 @@ describe("a breath returns to its named home face", () => {
     vi.stubEnv("LARES_SUMMONED", "");
     h.faces = [{ handleIndex: 1, petname: "home-face", relation: "relation", mounted: true }];
     stage();
+    const base = h.answer;
+    h.answer = (verb, args) => (verb === "call" ? { wrote: ["x"], human: "" } : base(verb, args));
     try {
       const r = await run(argv(["ah", "lares-alpha"], { home: "home-face" }), { stdin: async () => "same home" });
       expect(r.exit).toBe(0);
-      expect(h.calls.some((c) => c.verb === "tiddler-get" && c.args["title"] === URI)).toBe(true);
-      expect(h.calls.some((c) => c.verb === "msg" && c.args["read"] === "inbox")).toBe(true);
-      expect(h.calls.some((c) => String(c.args["title"]).startsWith("home-face:"))).toBe(false);
+      expect(h.calls.map((c) => c.verb)).toEqual(["call"]);
     } finally { h.faces = []; vi.unstubAllEnvs(); }
   });
   test("a locked home reports the house's owed id instead of a lost write", async () => {
@@ -2456,55 +2456,51 @@ describe("ah lands everywhere: every bare ah lands as its own tiddler under the 
     expect(String(data(r)["text"])).not.toContain("No msg pending.");
   });
 
-  test("RED: a bare ah with no summons lands once at the shrine root's own ah group (create-only, its words whole), rides no msg log, and answers the echo, the sibling ahs and the pending msgs", async () => {
-    vi.stubEnv("LARES_SUMMONED", "");
-    weaveStage({ inbox: [{ title: `${MEMORY_PREFIX}stream/lares-alpha-0000000a-ask`, from: "other", note: "who holds the tail?" }] });
-    const r = await run(argv(["ah", "lares-alpha"], {}), { stdin: async () => "landed abc\nsecond line\n" });
-    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    const put = h.calls.find((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(`${URI}/ah/`))!;
-    expect(String(put.args["title"])).toMatch(new RegExp(`^${URI}/ah/[0-9a-f]{8}$`));
-    expect(put.args).toMatchObject({ recipe: "default", create: true, text: "landed abc\nsecond line", fields: { breath: "ah" } });
-    // THE STREAM NAMES WHO BREATHED: no writer field lands, and the h8 hashes (stream, breath, words) alone.
-    expect((put.args["fields"] as Record<string, unknown>)["writer"]).toBeUndefined();
-    expect(String(put.args["title"])).toBe(`${URI}/ah/${createHash("sha256").update(JSON.stringify([URI, "ah", "landed abc\nsecond line"])).digest("hex").slice(0, 8)}`);
-    expect(h.calls.filter((c) => c.verb === "msg" && c.args["read"] === undefined)).toEqual([]);
-    const text = String(data(r)["text"]);
-    expect(text).toContain('words landed: 22 chars, 2 lines · "landed abc"');
-    expect(text).toContain("Weave lares-alpha: 3 sibling ahs:");
-    expect(text).toContain("alpha.writes.warm/ah/00000001 · warm: the filter lives in stream.ts");
-    expect(text).toContain("the shrine/ah/00000003 · the familiar: the tail carries the news");
-    expect(text).toContain("who holds the tail?");
-    expect(text).not.toMatch(/\bbeats?\b/);
+  /** The breath card as a wiki answers it: `rests` names the page addresses whose stream stands there. */
+  const card = (rests: (title: string) => boolean): void => {
+    stage();
+    const base = h.answer;
+    h.answer = (verb, args) => {
+      if (verb !== "call") return verb === "tiddler-get" && args["recipe"] === "forge" ? { tiddler: { fields: { title: args["title"], breath: "om" }, hash: "sha256-far" } } : verb === "wiki-filter" && args["recipe"] === "herm" ? { entries: [{ title: "lar:///ha.ka.ba/shrine/place/forge", fields: { realm: "forge" } }] } : base(verb, args);
+      const at = (args["params"] as { title: string }).title;
+      return rests(at) ? { wrote: [at], human: "Weave lares-alpha: no sibling ah stands." } : { wrote: [], human: "" };
+    };
+  };
+  const breaths = (): string[] => h.calls.filter((c) => c.verb === "call").map((c) => String((c.args["params"] as Record<string, unknown>)["title"]));
+  const digest = (stream: string, words: string): string => createHash("sha256").update(JSON.stringify([stream, "ah", words])).digest("hex").slice(0, 8);
+  const FORGE_OWN = `lar://forge/${OWN.slice("lar:///".length)}`;
+
+  test("a breath makes one ask, whole and clear of secrets, at the stream its line or its summons names", async () => {
+    const words = "landed abc\nsecond line";
+    for (const [summoned, opts, stream, at] of [["", {}, URI, URI], ["", { bearing: "alpha.reads.cold" }, OWN, OWN], [`lares-alpha@${FORGE_OWN}`, {}, OWN, FORGE_OWN], ["", { stream: FORGE_OWN }, OWN, FORGE_OWN]] as const) {
+      vi.stubEnv("LARES_SUMMONED", summoned);
+      card(() => true);
+      h.calls.length = 0;
+      const r = await run(argv(["ah", "lares-alpha"], { ...opts, petnam: "x" }), { stdin: async () => `${words}\n` });
+      expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+      // A word this terminal never reads rides to the card, which refuses it by name.
+      expect(h.calls).toEqual([expect.objectContaining({ verb: "call", args: { verb: "lar:///face.spirit.breathes", surface: "cli", params: { petnam: "x", title: `${at}/ah/${digest(stream, words)}`, words, created: expect.stringMatching(/^\d{17}$/) } } })]);
+      expect(data(r)["text"]).toBe(`put: ${stream}/ah/${digest(stream, words)} (in ${at})\n  words landed: 22 chars, 2 lines · "landed abc"\nWeave lares-alpha: no sibling ah stands.`);
+    }
+    await run(argv(["ah", "lares-alpha"], {}), { stdin: async () => `key ${"ab".repeat(32)}` });
+    expect(JSON.stringify(h.calls)).not.toContain("ab".repeat(32));
   });
 
-  test("RED: an arm carries no mark of its own, so the stream its line names (`bearing=`) takes its ah, never the shrine root", async () => {
+  test("a bearing whose stream rests in another wiki asks there next, and a stream nobody opened refuses", async () => {
     vi.stubEnv("LARES_SUMMONED", "");
-    weaveStage();
-    const r = await run(argv(["ah", "lares-alpha"], { bearing: "alpha.reads.cold" }), { stdin: async () => "an arm's step" });
-    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    const puts = h.calls.filter((c) => c.verb === "tiddler-put").map((c) => String(c.args["title"]));
-    expect(puts.filter((title) => title.startsWith(`${OWN}/ah/`))).toHaveLength(1);
-    expect(puts.filter((title) => title.startsWith(`${URI}/ah/`))).toEqual([]);
+    card((at) => at.startsWith("lar://forge/"));
+    expect((await run(argv(["ah", "lares-alpha"], { bearing: "alpha.reads.cold" }), { stdin: async () => "step" })).exit).toBe(0);
+    expect(breaths()).toEqual([OWN, FORGE_OWN].map((at) => `${at}/ah/${digest(OWN, "step")}`));
+    card(() => false);
+    expect(error(await run(argv(["ah", "lares-alpha"], { bearing: "alpha.reads.cold" }), { stdin: async () => "step" })).code).toBe("spirit-stream-unopened");
+    expect(error(await run(argv(["ah", "nobody"], {}), { stdin: async () => "step" })).code).toBe("spirit-intent-unseeded");
   });
 
-  test("RED: a summoned body's bare ah lands in its own stream, and the weave leaves its own stream's ahs out", async () => {
-    vi.stubEnv("LARES_SUMMONED", "lares-alpha@lar://forge/ha.ka.ba/shrine/spirit/lares-alpha/alpha.reads.cold");
+  test("a wake lays no cursor", async () => {
     weaveStage();
-    const r = await run(argv(["ah", "lares-alpha"], {}), { stdin: async () => "cold: green" });
-    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    const put = h.calls.find((c) => c.verb === "tiddler-put" && String(c.args["title"]).includes("/ah/"))!;
-    expect(String(put.args["title"])).toMatch(new RegExp(`^${OWN}/ah/[0-9a-f]{8}$`));
-    expect(put.args).toMatchObject({ recipe: "forge", fields: { bearing: "alpha.reads.cold", breath: "ah" } });
-    expect((data(r)["fresh"] as Array<{ title: string }>).map((e) => e.title)).toEqual([A(OTHER, 1), A(URI, 3)]);
-  });
-
-  test("no cursor lands: an ah and a wake write nothing beyond the ah itself", async () => {
-    vi.stubEnv("LARES_SUMMONED", "");
-    weaveStage();
-    await run(argv(["ah", "lares-alpha"], {}), { stdin: async () => "cold: green" });
     await run(argv(["om", "lares-alpha"], { instance: "s-writer" }));
     expect(presencePuts()).toEqual([]);
-    expect(h.calls.filter((c) => c.verb === "tiddler-put").map((c) => String(c.args["title"]))).toEqual([expect.stringMatching(new RegExp(`^${URI}/ah/[0-9a-f]{8}$`))]);
+    expect(h.calls.filter((c) => c.verb === "tiddler-put")).toEqual([]);
   });
 
   test("om renders, beside the wake, the pending msgs and every sibling ah", async () => {

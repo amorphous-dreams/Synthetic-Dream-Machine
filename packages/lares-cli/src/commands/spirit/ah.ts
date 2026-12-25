@@ -4,7 +4,7 @@
 import { type HandReading } from "@lararium/node";
 
 import { spanOf } from "./wake.js";
-import { ahHomeOf, landAh, slots } from "./slots.js";
+import { ahHomeOf, ahPutOf, landAh, slots } from "./slots.js";
 
 import { door, homeArgs } from "./door.js";
 import { summons } from "./summon.js";
@@ -27,7 +27,7 @@ import { emit } from "../../render.js";
 import { DoorUsage, tryDoor, wordOf } from "../door-call.js";
 
 
-import type { ParsedArgs } from "../../parse-args.js";
+import { GLOBAL_PARAMS, type ParsedArgs } from "../../parse-args.js";
 
 const RECIPE = SPIRIT_RECIPE;
 const INSTANCE = INSTANCE_ID;
@@ -45,11 +45,13 @@ export interface Hearing {
 export function ahOf<C extends { hand: () => HandReading; now: () => Date }>(deps: {
  /** The stream this line names (`stream=`, `bearing=`) or a summons started this body under, by the hum's own resolver; null for a familiar's bare breath. */
  streamOf: (args: ParsedArgs, ctx: C, pet: string) => Promise<{ readonly title: string; readonly recipe: string; readonly address: string } | null>;
+ /** The stream the line or the summons names, read with no ask; null for a familiar's bare breath. */
+ streamSaid: (args: ParsedArgs, pet: string) => { readonly title: string; readonly address: string } | null;
  petOf: (args: ParsedArgs, verb: string) => string;
  switchOf: (args: ParsedArgs, name: string) => boolean;
  foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
  } & Pick<ReturnType<typeof slots>, "mergeSlot" | "writeFields"> & Pick<ReturnType<typeof summons<C>>, "newShrine">) {
-const { petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine, streamOf } = deps;
+const { petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine, streamOf, streamSaid } = deps;
 /**
  * `lares spirit ah <pet> distill=true` ~ THE DISTILL MARK BY ITSELF: the hand names that the residue's lesson already stands in the
  * record (any slot the card holds), and the mark lands on the shrine's own `distilled` field whatever shape it takes, so otakiage burns what
@@ -66,29 +68,54 @@ async function distillMark(args: ParsedArgs, ctx: C, pet: string): Promise<numbe
   return 0;
 }
 
+/** The card that lands a breath and draws its weave, and the words of the line this terminal reads itself. */
+const BREATHES = "lar:///face.spirit.breathes";
+const READ_HERE: readonly string[] = [...GLOBAL_PARAMS, "face", "bearing", "stream", "instance", "span"];
+
 /**
- * `lares spirit ah <pet> <<'EOF' … EOF` ~ ONE AH, ITS OWN TIDDLER (ah.lands.everywhere): its words ride stdin, the one road every
- * breath's words take (`breathWords`), and land once at `<stream>/ah/<h8>` in the stream the line names (`stream=`, `bearing=`: an arm carries no mark of its own) or a summons started this process under, else at the shrine root's own ah group
- * (`<shrine>/ah/<h8>`, the familiar's breath beside its streams). No ah rides the msg log. The answer echoes what landed (its head
- * and its length), then the sibling ahs and the msgs pending, so the breath reads what its siblings said.
+ * ONE BREATH, ONE ASK: the card lands the page where the stream itself rests and draws the weave in the same answer. A word of the
+ * line this terminal never reads rides along, so the card refuses it by name. Null where that wiki holds no such stream.
+ */
+async function breathes(args: ParsedArgs, at: { readonly title: string; readonly address: string }, words: string, now: Date): Promise<{ title: string; decision: string; weave: string } | null> {
+  const page = ahPutOf({ title: at.title, recipe: RECIPE }, words, { breath: "ah", now });
+  const rest = Object.fromEntries(Object.entries({ ...args.flags, ...args.options }).filter(([name]) => !READ_HERE.includes(name)));
+  const said = await door(args, "ah", "call", { verb: BREATHES, surface: "cli", params: { ...rest, title: `${at.address}${page.title.slice(at.title.length)}`, words: page.text, created: page.fields["created"] } });
+  const wrote = Array.isArray(said["wrote"]) && said["wrote"].length > 0, weave = String(said["human"] ?? "");
+  return !wrote && weave === "" ? null : { title: page.title, decision: wrote ? "put" : "exists", weave };
+}
+
+/**
+ * `lares spirit ah <pet> <<'EOF' … EOF` ~ ONE AH, ITS OWN TIDDLER (ah.lands.everywhere): its words ride stdin (`breathWords`) and
+ * land once at `<stream>/ah/<h8>`, in the stream the line or the summons names, else at the shrine root's own ah group. A bearing's
+ * stream may rest in another wiki: where the first ask finds none, the terminal looks for it and asks there. Another face's home
+ * (`home=`) runs no card for a visitor, so it takes the bare put, owed while that face stays locked, and the weave's own reads.
  */
 async function ahLands(args: ParsedArgs, ctx: C, pet: string): Promise<number> {
   const raw = await breathWords(args, `\`lares spirit ah ${pet} <<'EOF'\` then what landed (its commit, what tested green), then \`EOF\` (or pipe them: \`… | lares spirit ah ${pet}\`)`);
   const instance = wordOf(args.options["instance"]);
   if (instance !== null && !INSTANCE.test(instance)) throw new DoorUsage("instance= names a session id (letters, digits, '-' and '_')");
-  const named = await streamOf(args, ctx, pet);
-  const at = named === null ? ahHomeOf(pet, {}) : { title: named.title, recipe: named.recipe, address: named.address, root: false };
-  // A named home may be locked: its put can wait owed even though a read cannot reach it.
-  if (at.root && !args.options["home"]) await foundedRecord(args, ctx, "ah", pet);
   // The words as they land: an entry keeps no trailing whitespace (ahPutOf), so the echo reads what stands.
-  const words = redactedText(raw).replace(/\s+$/, "");
-  const receipt = await landAh(door, args, at, words, { breath: "ah", now: ctx.now() });
-  const heard = await weaveHears(args, pet, at.root ? null : at.title);
-  const lines = [`${String(receipt["decision"])}: ${String(receipt["title"])} (in ${at.address})`, `  ${landedEcho(words)}`, ...(heard === null ? (args.options["home"] ? ["Sibling ahs and inbox unread at home."] : []) : heard.lines)];
-  emit(args, {
-    ok: true, data: { pet, stream: at.title, at: at.address, recipe: at.recipe, ...receipt, ...wordsEcho(words), fresh: heard?.fresh ?? [], inbox: heard?.inbox ?? [], text: lines.join("\n") },
-    human: () => console.log(lines.join("\n")),
-  });
+  const words = redactedText(raw).replace(/\s+$/, ""), now = ctx.now(), root = ahHomeOf(pet, {});
+  let at: { readonly title: string; readonly address: string }, landed: { title: string; decision: string; weave: string } | null;
+  if (args.options["home"]) {
+    const home = await streamOf(args, ctx, pet) ?? root;
+    const put = await landAh(door, args, home, words, { breath: "ah", now });
+    const heard = await weaveHears(args, pet, home === root ? null : home.title);
+    at = home;
+    landed = { title: String(put["title"]), decision: String(put["decision"]), weave: heard?.lines.join("\n") ?? "Sibling ahs and inbox unread at home." };
+  } else {
+    at = streamSaid(args, pet) ?? root;
+    landed = await breathes(args, at, words, now);
+    const far = landed === null && at !== root ? await streamOf(args, ctx, pet) : null;
+    if (far !== null && far.address !== at.address) landed = await breathes(args, at = far, words, now);
+  }
+  if (landed === null) {
+    if (at === root) await foundedRecord(args, ctx, "ah", pet);
+    throw new SpiritRefusal("spirit-stream-unopened", `spirit-stream-unopened: no stream stands at ${at.address}, so nothing landed; open it, then breathe again: \`lares spirit om ${pet} bearing=<heading.angle.dynamic>\``, 4);
+  }
+  const { title, decision, weave } = landed;
+  const text = [`${decision}: ${title} (in ${at.address})`, `  ${landedEcho(words)}`, weave].join("\n");
+  emit(args, { ok: true, data: { pet, stream: at.title, at: at.address, title, decision, ...wordsEcho(words), text }, human: () => console.log(text) });
   return 0;
 }
 

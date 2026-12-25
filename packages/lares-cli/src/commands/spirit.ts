@@ -91,7 +91,7 @@ import { courseTitleOf } from "@lararium/tw5/course-item";
 
 
 
-import { askLaunch, closeEdge, returnStreamOf, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
+import { askLaunch, closeEdge, returnStreamOf, streamSaid, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { readFileSync } from "node:fs";
 import { composeProject, runningVessel } from "../house-door.js";
@@ -232,6 +232,7 @@ const { latestCarry, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedR
 // ── ah ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const { ah, weaveHears, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine,
+  streamSaid: (args, pet) => streamSaid({ pet, bearing: wordOf(args.options["bearing"]), stream: wordOf(args.options["stream"]) }),
   streamOf: (args, ctx, pet) => returnStreamOf(summonCtx(args, ctx), { pet, bearing: wordOf(args.options["bearing"]), stream: wordOf(args.options["stream"]), words: "" }),
 });
 
