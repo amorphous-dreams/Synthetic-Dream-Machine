@@ -133,7 +133,7 @@ import { readCarrierShape } from "./carrier-shape.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { isHouseAlert, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
 import { filtersText, functionPragmasOf } from "./house-filters.js";
-import { FLEETING, overView, viewOfReach, weighReach } from "./reader-view.js";
+import { drawWhole, FLEETING, overView, viewOfReach, weighReach } from "./reader-view.js";
 import { pageFilterAnswer, filterCursor, checkFilter, visitFilterOf, lineLensOf, matchingLines, WIKI_FILTER_ENTRIES, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterEntry, type FilterPage, type FilterWiki, type VisitFilter } from "./filter-page.js";
 import { noWikis, notAWiki, seatFor, wikiCard, wikiNamed, WIKI_CARDS_PLUGIN, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
@@ -618,8 +618,8 @@ type Visible = (title: string, tiddler: EngineTiddler | undefined) => boolean;
  * each bag any record names answers the face's reach once, so the predicate itself reads no cap and stays synchronous
  * inside the engine.
  */
-/** How a view reads: whether it outlives its call (a watch's). */
-interface ViewReader { readonly lasting?: boolean }
+/** How a view reads: whether it outlives its call (a watch's), and whether it draws through `drawWhole`. */
+interface ViewReader { readonly lasting?: boolean; readonly drawing?: boolean }
 
 /** The face a watch names as the one that bound it: the presenter the session door verified for the face worn, never a
  *  free-text claim or a bare ordinal; null where the call rode no session (and so names no face to attribute). */
@@ -631,7 +631,7 @@ async function viewFor(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContex
   const reach = await weighReach(wiki, anchor.bag, mayRead, reader.lasting === true);
   const text = await filtersText(opts.composite, wiki, mayRead);
   const document = (engineOf(opts) as unknown as { fakeDocument?: { createElement(tag: string): unknown } }).fakeDocument;
-  return { view: viewOfReach(wiki, reach, document ? { text, document } : null), visible: reach.visible, mayRead, pragmas: functionPragmasOf(text) };
+  return { view: viewOfReach(wiki, reach, document ? { text, document } : null, reader.drawing === true), visible: reach.visible, mayRead, pragmas: functionPragmasOf(text) };
 }
 
 /** What a sibling door reads of a reader's view: each record, one record, a filter run under the house widget. */
@@ -1731,7 +1731,9 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
     const outputType = RENDER_FORMS[form];
     if (!outputType) throw new Error(`wiki-render: args.form reads "text" or "html"; got "${form}"`);
     if (title !== null) refuseWithheld(title, "wiki-render", true);
-    const { view, mayRead, pragmas } = await viewFor(opts, anchor, ctx.cap);
+    const { view, mayRead, pragmas } = await viewFor(opts, anchor, ctx.cap, { drawing: true });
+    const cas = opts.resolveByCid;
+    const whole = (draw: () => string): Promise<string> => drawWhole(view, async (fields) => (cas ? hydrateFloorFields(fields, cas) : null), draw);
     // THE HOUSE'S FUNCTIONS RIDE AFTER THE GLOBAL IMPORT, from canon alone: a working-layer `$:/tags/Global` tiddler never shadows one.
     const globals = pragmas === "" ? GLOBAL_IMPORT : `${GLOBAL_IMPORT}${pragmas}\n\n`;
     const wiki = anchor.engine.wiki;
@@ -1744,16 +1746,16 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
       if (!tiddler) throw new VerbRefusal("tiddler-absent", `tiddler-absent: no tiddler stands at "${title}" in wiki "${anchor.recipe}"; wiki-render renders a title that stands, or a span passed as args.text.`);
       const { bag } = readRecord(tiddler);
       if (!(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
-      rendered = view.renderText(outputType, WIKITEXT,
+      rendered = await whole(() => view.renderText(outputType, WIKITEXT,
         // The blank lines keep the wrapper in block mode, so no stray paragraph wraps the tiddler's own blocks.
         `${globals}<$tiddler tiddler=<<lares-render-title>>>\n\n<$transclude $tiddler=<<lares-render-title>> $mode="block"/>\n\n</$tiddler>`,
-        { variables: { ...links, "lares-render-title": title } });
+        { variables: { ...links, "lares-render-title": title } }));
     } else {
       const type = optionalStringArg(args, "type") ?? WIKITEXT;
       // A CARRIER'S PAGE HANDS ITS CALL'S PARAMS as variables: words alone, never wikitext the span did not write.
       const given = typeof args["variables"] === "object" && args["variables"] !== null && !Array.isArray(args["variables"]) ? Object.fromEntries(Object.entries(args["variables"]).filter(([, v]) => typeof v === "string")) as Record<string, string> : {};
       // The carrier type reads as a superset of wikitext, so the import pragma leads both; any other type renders as it stands.
-      rendered = view.renderText(outputType, type, type === WIKITEXT || type === CARRIER_TYPE ? `${globals}${span}` : span!, { variables: { ...given, ...links } });
+      rendered = await whole(() => view.renderText(outputType, type, type === WIKITEXT || type === CARRIER_TYPE ? `${globals}${span}` : span!, { variables: { ...given, ...links } }));
     }
     // A BLANK RENDER NAMES ITS CAUSE: an answer of nothing, whose source transcludes a title the reader may not read or the
     // wiki does not hold, refuses by name. A template that truly renders nothing (every target stands and reads) stays blank.
