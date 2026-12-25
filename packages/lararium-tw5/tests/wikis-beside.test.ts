@@ -277,6 +277,33 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     void wikis;
   });
 
+  test("the list of the house's acts names this wiki's own, then the ones the herm alone holds, and a link opens the herm's", async () => {
+    const { tw, wikis, roads, paint, find, story } = await page();
+    const ACTS = "{{lar:///ha.ka.ba/lararium/tw5/ui/glass/house-acts}}", tags = "lar:///ha.ka.ba/lares/api";
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "lar:///camp.fire.lights", role: "lights the fire here", tags }));
+    const shown = paint(ACTS);
+    // CONTROL: before the herm's records land, the list names this wiki's own act alone.
+    expect(shown.html()).toContain("lights the fire here");
+    expect(shown.html()).not.toContain("stands the vessel");
+    await turn();
+    expect(wikis.get("herm")).not.toBeNull();
+    roads.get("herm")!.snapshot([
+      { title: "lar:///camp.fire.lights", fields: { role: "the herm's own word for it", tags } },
+      { title: "lar:///vessel.house.stands", fields: { role: "stands the vessel", tags } },
+      { title: "lar:///ha.ka.ba/notes", fields: { role: "no act at all" } },
+    ]);
+    await turn();
+    const html = shown.html();
+    expect(html).toContain("stands the vessel");
+    expect(html).toContain("lights the fire here");
+    expect(html).not.toContain("the herm's own word for it");
+    expect(html).not.toContain("no act at all");
+    const link = find(shown.root, (widget) => widget.parseTreeNode?.type === "link" && widget.to === "lar:///vessel.house.stands");
+    link.dispatchEvent({ type: "tm-navigate", navigateTo: link.to, navigateFromNode: link });
+    await turn();
+    expect(story(tw.wiki)).toEqual(["lar://herm/vessel.house.stands"]);
+  });
+
   test("an unpin closes the wiki's port and clears what the page showed of it", async () => {
     const { tw, wikis, roads, released, paint, openCamp } = await page();
     await openCamp();

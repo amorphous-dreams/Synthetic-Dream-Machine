@@ -6,17 +6,26 @@
 ```toml meta
 cacheable = true
 caption   = "House acts"
-role      = "Every affordance carrier this wiki holds, by bearing, each with its one line; a link opens the carrier"
+role      = "Every affordance carrier this wiki holds, and every one the herm holds beside it, by bearing, each with its one line; a link opens the carrier in the wiki that holds it"
 title     = "lar:///ha.ka.ba/lararium/tw5/ui/glass/house-acts"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/house-acts"
 ```
 
 \whitespace trim
-<$list filter="[all[shadows+tiddlers]tag[lar:///ha.ka.ba/lares/api]sort[title]]">
-<div class="lar-glass-layer"><$link><$text text={{{ [<currentTiddler>removeprefix[lar:///]] }}}/></$link> · <$text text={{!!role}}/></div>
-</$list>
+\procedure act-line() <div class="lar-glass-layer"><$link><$text text={{{ [<currentTiddler>removeprefix[lar:///]] }}}/></$link>&#32;· <$text text={{!!role}}/></div>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5YcGqj1hklg_4Z6A7hCenwP5iDJKU5x7rLypuEjPYGQ`>>
+<!-- The acts this wiki holds, then the acts the herm holds and this wiki lacks: the herm keeps the house's canon, and a page
+     reads it beside the wiki it wears. Where no wiki stands beside (an island, a herm's own page), the first list says all. -->
+<$let here={{{ [all[shadows+tiddlers]tag[lar:///ha.ka.ba/lares/api]format:titlelist[]join[ ]] }}}>
+<$list filter="[enlist<here>sort[title]]"><<act-line>></$list>
+<$list filter="[[$:/temp/lares/wikis]is[tiddler]]" variable="-">
+<$lar-wiki address="lar://herm/">
+<$list filter="[all[shadows+tiddlers]tag[lar:///ha.ka.ba/lares/api]] -[enlist<here>] +[sort[title]]"><<act-line>></$list>
+</$lar-wiki>
+</$list>
+</$let>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VcpHnQnIQU-_tudEwisICBm8IP2QpHMqG-1K1XAa5b0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
