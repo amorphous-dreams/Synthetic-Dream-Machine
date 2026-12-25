@@ -18,8 +18,10 @@
  */
 
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { ownCarrier } from "../harness/own-carriers.js";
 import { stagedTarget, targetInstance, wikiWorkspaceDir, type LarInstance } from "../harness/instance.js";
 import { projectionDrained, settleWordOver } from "../harness/settle-word.js";
 
@@ -29,7 +31,8 @@ const WORKING   = "lar:///ha.ka.ba/wikis/herm/working";
 
 let lar: LarInstance;
 let wikisDir  = "";
-let projected = "";   // the boot carrier as projected under wikis/{slug}/
+let projected = "";   // the boot carrier, under an address canon lacks, as projected under wikis/{slug}/
+let fedFrom = "";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -61,13 +64,15 @@ beforeAll(async () => {
   // Each wiki projects its own tree under `wikis/<slug>/` (the daemon's own rides `faces/<pet name>/wiki/`, in the face's root), so the
   // scan back into `wikis/herm/working` reads `wikis/herm/` alone — a sibling wiki's tree is never its source.
   wikisDir = wikiWorkspaceDir(lar.root, "herm");
-  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${BOOT_MEME}`, `to=${WORKING}`, "in-wiki=herm", "yes=true", "json=true"]);
+  fedFrom = mkdtempSync(join(tmpdir(), "ingest-back-"));
+  const { file } = ownCarrier(BOOT_MEME, fedFrom, "ha.ka.ba/notes/noosphere-boot")!;
+  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${file}`, `to=${WORKING}`, "in-wiki=herm", "yes=true", "json=true"]);
   if (r.json?.["ok"] !== true) throw new Error(`seed LOAD --to working failed: ${JSON.stringify(r.json)}`);
   projected = await awaitWikisCarrier();
   // The file stands; the island looks at the disk and drains its queue before any scan reads it.
   await projectionDrained(lar);
 });
-afterAll(async () => { await lar.stop(); });
+afterAll(async () => { if (fedFrom) rmSync(fedFrom, { recursive: true, force: true }); await lar.stop(); });
 
 describe.skipIf(!stagedTarget)("wikis ingest-back — the working write-layer round-trips", () => {
   test("WB1 — a settled wikis/ mirror scans all-unchanged through working", async () => {
@@ -119,7 +124,7 @@ describe.skipIf(!stagedTarget)("wikis ingest-back — the working write-layer ro
     writeFileSync(join(dirname(projected), "nfd-probe.mem"), body);
 
     const d = (await ingest([])).json?.["data"] as Record<string, unknown>;
-    expect(d["nonNfc"]).toContain("lar:///ha.ka.ba/lares/api/nfd-probe");
+    expect(d["nonNfc"]).toContain("lar:///ha.ka.ba/notes/nfd-probe");
     expect(d["changed"]).toBe(0);
     expect(d["new"]).toBe(0);
   });

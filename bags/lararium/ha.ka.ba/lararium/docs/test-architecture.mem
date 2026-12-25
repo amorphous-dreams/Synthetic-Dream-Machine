@@ -584,7 +584,7 @@ Journeys and witnesses reach code through a spawned binary. Their proof takes an
 A register (`tools/do-not-cut.json`, read by the cut protocol and by the flake ledger) names suites that keep real engines at real cost, whatever they weigh:
 
 1. **Custody and security laws.** Every suite proving a refusal at a key, seal, veil, ward, cap or admission gate; the keyslot suites at the real `SCRYPT` cost; `custody-stays-behind-the-door`, `identity-rides-verified-bytes`, the sealed-archive and locked-floor suites; tamper probes over decoded bytes. A fake may never stand in for the thing a security law tests.
-2. **Corpus and carrier round-trips.** The meme round-trip laws, `carrier-roundtrip`, `recipe-parity`, `nonmeme-parity`, the plugin-artifact parity gates, the pristine-upstream contact against published TiddlyWiki. These read real bytes through real doors; a property generator complements them and never replaces the corpus itself.
+2. **Corpus and carrier round-trips.** The meme round-trip laws, `minted-canon-projection`, `recipe-parity`, `nonmeme-parity`, the plugin-artifact parity gates, the pristine-upstream contact against published TiddlyWiki. These read real bytes through real doors; a property generator complements them and never replaces the corpus itself.
 3. **Canon witnesses.** The `tools/*witness*.sh` fleet, the contract witness, `tree-clean-witness`, the evergreen boundary, seed presence, generated-artifact freshness, grammar parity. They may get faster (run independent witnesses side by side inside the cell); none leaves the battery.
 4. **True-genesis journeys.** `smoke`, `vessel-reboot`, `boot-holds-the-store`, the founding walk, `nexus-two-root`: the snapshot shortcut must never apply to the suites that prove founding and re-standing.
 5. **Standing red vectors.** A plain failing test whose header names a defect stays until its cure lands.
@@ -688,6 +688,6 @@ Repo files read: `.github/workflows/ci.yml`, `e2e-shards.yml`, `held-out.yml` (h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wR2j4HZgRZv-Y1OdJv1iLUI5dPWfaSr0hZVHGfYbHOc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hA4fE0rsTFo8u_QP24CmrMqYLd150bI4fsY3oSgMpKk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
