@@ -48,12 +48,3 @@ export async function ownCabalMapped(restsAtVessel: VisitedWorkingLayerPorts<unk
   try { return id !== null && (await restsAtVessel(id)) ? realmId : null; }
   catch (cause) { throw unreached(handleIndex, slug, `the vessel's map could not be read (${cause instanceof Error ? cause.message : String(cause)})`); }
 }
-
-/** The document of a working layer the PLACE holds (`isPlaceWiki`), as the vessel's slot resolver names it: one for every face that visits. */
-export async function placeHeldWorkingUrl(standing: (slug: string) => Promise<string | null>, handleIndex: number, slug: string): Promise<string> {
-  let url: string | null;
-  try { url = await standing(slug); }
-  catch (cause) { throw unreached(handleIndex, slug, `the place does not answer (${cause instanceof Error ? cause.message : String(cause)})`); }
-  if (!url) throw unreached(handleIndex, slug, "the place names no working layer for it yet");
-  return url;
-}

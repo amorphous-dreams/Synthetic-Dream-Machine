@@ -33,6 +33,7 @@ import { wikiCardOf } from "./lar-uris.js";
 import { carriedRef, qualifiedLarText, readQualifiedLar, titleOfLar } from "./realm-prefix.js";
 import type { IslandBook } from "./island.js";
 import { titleFragment, wikiTitle } from "./wiki-title.js";
+import { isPlaceWiki } from "./wiki-recipe.js";
 
 /** The faces a house holds, as the caller sees them: its own ordinal, each other lit face by pet name and ordinal, each dark one by pet name. */
 export interface FaceVisits {
@@ -157,6 +158,12 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   // A face named by the prefix (its realm) or by who@ (its seat); the worn face folds away, so its own name beside the other reads as none.
   const face = seat ?? owner;
   const own = face !== null && ctx.faces?.[face] !== undefined;
+  // ONE HERM STANDS UNDER EVERY FACE, shared with them all (lar:///ha.ka.ba/memory/rulings/one-herm-per-vessel): no face holds one of its own, so
+  // a face's name in front of a wiki the place holds falls away, lit or dark, and the ask reads that one wiki.
+  if (slug !== null && isPlaceWiki(slug) && face !== null && (own || ctx.visits?.lit[face] !== undefined || ctx.visits?.dark.includes(face) === true)) {
+    const { target: _target, ...rest } = params;
+    return foldAddressParams({ ...rest, title: said.slice(said.indexOf("lar://")).replace(/^lar:\/\/[^/@]*@/, "lar://") }, book, ctx);
+  }
   // `daemon` PETNAMES A FACE'S OWN WIKI INSIDE ITS REALM, as the disk holds it (`faces/<pet-name>/wikis/daemon`); with no face named, the
   // worn face's. A blank wiki, and `default` in a seat, name that same wiki.
   const daemonWord = slug === DAEMON_WORD && (own || (owner === null && who === null));

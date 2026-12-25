@@ -78,7 +78,7 @@ import { frameCarrier } from "@lararium/memetic-frame";
 import { libraryIndexTitle, parseShelfTable, type ShelfIndexLine } from "@lararium/mesh/library-tier";
 import { deserializeCarrier } from "./deserializer.js";
 import { wikiTitle } from "@lararium/mesh/wiki-title";
-import { calledIn, makeTiddlerGetReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "./tiddler-verbs.js";
+import { calledIn, canonFromTheHerm, makeTiddlerGetReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "./tiddler-verbs.js";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { hasLine, param } from "./has-line.js";
 import type { CallSeat } from "./modules/call.js";
@@ -289,6 +289,8 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
   const put = makeTiddlerPutReactor(opts);
   const get = makeTiddlerGetReactor(opts);
   const library = shelfReader(opts, get);
+  // The record's shape rests in canon: the caster's own wiki answers first, then the herm.
+  const canon = canonFromTheHerm(library);
   const packed = consult.packed ?? ((): Promise<PackedConsult | null> => Promise.resolve(null));
   return async (args, ctx) => {
     const at = wordArg(args["at"]);
@@ -382,7 +384,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
     let shaped: CarrierReceipt | null = null;
     if (cast === null) {
       // The record's shape reads from the stack (the pack the floor) BEFORE any coin draws: where neither answers entries, it refuses, and nothing moves.
-      const { slots, receipt: loopReceipt } = await readRecord(get, container, ctx, packed);
+      const { slots, receipt: loopReceipt } = await readRecord(canon, container, ctx, packed);
       shaped = loopReceipt;
       const door = seed !== "" ? seededEntropy(seed) : PLATFORM_ENTROPY;
       const drawn = shelf.method === DIE_METHOD ? castDie(door, shelf.sides, { caster, at }, shelf.kind)

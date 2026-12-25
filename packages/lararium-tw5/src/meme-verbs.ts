@@ -714,7 +714,7 @@ export function makeMemeProjectReactor(opts: MemeVerbOptions): VerbReactor {
       throw new Error(`meme-project: "${projectTarget}" renders through a wiki and projects from the anchor only; a recipe or bag target projects md`);
     }
     const meme = await readMeme(target.uri, sink);
-    if (!meme) throw new Error(`meme-project: no meme stands under ${target.uri} in ${bag}`);
+    if (!meme) throw new VerbRefusal("tiddler-absent", `tiddler-absent: no meme stands under ${target.uri} in ${bag}, so meme-project projects nothing`);
 
     // THE STORE PATH, `md`: the recorded-target record (`submissionTitleOf(uri)`) is a RENDERED
     // pair's sidecar, never a carrier a store's `readMeme` can answer — a store seat holds carrier

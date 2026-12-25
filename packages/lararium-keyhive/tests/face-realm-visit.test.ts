@@ -135,6 +135,12 @@ describe("a face's realm folds to the visit the cross-face reactor already answe
     seated = true; lit = false;
     await expect(reactor("tiddler-get")(visit, ctx)).rejects.toMatchObject({ reason: "face-not-open" });
     expect(opened).toBe(1);
+    // ONE HERM STANDS UNDER EVERY FACE: another face named beside it visits nobody, and composes no engine.
+    lit = true;
+    const hermAnswer = await reactor("tiddler-get")({ title: TITLE, recipe: "herm", target: "h1" }, ctx);
+    expect(hermAnswer).toMatchObject({ face: 0, recipe: "herm" });
+    expect(hermAnswer).not.toHaveProperty("visit");
+    expect(opened, "no second herm stands").toBe(1);
     // With no wikiView port the house names the gap.
     const bare = crossFaceReactor("tiddler-get", reach("A", 0), (view) => reach((view as unknown as { wiki: "A" | "B" }).wiki, 1), { mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: () => null, stands: () => true, view: async () => null, readAs: () => async () => ({ ok: true, reason: "read" }) });
     await expect(bare(visit, ctx)).rejects.toMatchObject({ reason: "cross-face-wiki-unreached" });

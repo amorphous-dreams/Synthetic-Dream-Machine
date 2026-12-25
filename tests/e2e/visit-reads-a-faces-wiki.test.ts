@@ -151,15 +151,15 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     void ctx;
   });
 
-  test("V2b: a visit to the engineer's herm reads its whole floor, the house canon and TiddlyWiki's manual alike, and asks no person's hand", async () => {
+  test("V2b: one herm stands under every face: the engineer's name in front of it reads the same page, the house canon and TiddlyWiki's manual alike, and visits nobody", async () => {
     await wear(1);
     await wear(0);
-    // The visited herm reads its whole floor: the house canon and TiddlyWiki's manual alike.
     for (const [page, holds] of [["ha.ka.ba/lares/api/pono/lar-uri", "lar-uri"], ["#backlinks%20Operator", "backlinks"]] as const) {
       const read = await visit(`engineer:lar://herm/${page}`);
       say(`h0 visits the engineer's herm for ${page}`, read);
       expect(read.code, said(read)).toBe(0);
       expect(said(read)).toContain(holds);
+      expect(said(read), "no face holds a herm of its own").not.toContain("engineer:lar://herm");
     }
   });
 
