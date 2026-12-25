@@ -374,17 +374,36 @@ export function floorLockPlace(env: Readonly<Record<string, string | undefined>>
   }
 }
 
-/** The host's floor lock: the real flock on `file`, the kernel's table naming its holder. */
-export function hostFloorLock(file: string, as: string): FloorLock {
+/** The holders whose run the whole house waits on: a landing on the trunk, and the image a raise stands. */
+export const FLOOR_FIRST: readonly string[] = ["forge-talos-land", "image-build"];
+
+/**
+ * The host's floor lock: the real flock on `file`, the kernel's table naming its holder.
+ *
+ * A LANDING AND A RAISE WAIT BEHIND ONE RUN AT MOST. Every other run takes a turn first (`<file>.turn`) and keeps it to its end, so
+ * one of them alone holds or waits for the floor, however many sessions queue; a holder `FLOOR_FIRST` names asks the floor itself.
+ */
+export function hostFloorLock(file: string, as: string, first = true): FloorLock {
+  const turn = `${file}.turn`;
+  const flock = async (at: string, wait: boolean): Promise<(() => Promise<void>) | null> => {
+    mkdirSync(dirname(file), { recursive: true });
+    const release = await flockOn(at, wait, as);
+    if (release === null && wait) throw new Error(`floor: flock on ${at} answered nothing (cure: install util-linux flock, or free ${at})`);
+    return release;
+  };
+  const hold = async (wait: boolean): Promise<(() => Promise<void>) | null> => {
+    if (first) return flock(file, wait);
+    const mine = await flock(turn, wait);
+    if (mine === null) return null;
+    let floor: (() => Promise<void>) | null = null;
+    try { floor = await flock(file, wait); } finally { if (floor === null) await mine(); }
+    const free = floor;
+    return free === null ? null : async () => { try { await free(); } finally { await mine(); } };
+  };
   return {
-    tryTake: () => { mkdirSync(dirname(file), { recursive: true }); return flockOn(file, false, as); },
-    take: async () => {
-      mkdirSync(dirname(file), { recursive: true });
-      const release = await flockOn(file, true, as);
-      if (release === null) throw new Error(`floor: flock on ${file} answered nothing (cure: install util-linux flock, or free ${file})`);
-      return release;
-    },
-    holder: () => kernelLockHolder(file),
+    tryTake: () => hold(false),
+    take: async () => (await hold(true))!,
+    holder: () => kernelLockHolder(file) ?? kernelLockHolder(turn),
   };
 }
 
@@ -428,7 +447,7 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
   // THE HOLD.
   let release: (() => Promise<void>) | null = null;
   if (!inside) {
-    const lock = deps.lock ?? hostFloorLock(floorLockPlace(env), `floor run ${key} (${line.holder})`);
+    const lock = deps.lock ?? hostFloorLock(floorLockPlace(env), `floor run ${key} (${line.holder})`, FLOOR_FIRST.includes(line.holder));
     release = await lock.tryTake();
     if (release === null) {
       const h = lock.holder();
