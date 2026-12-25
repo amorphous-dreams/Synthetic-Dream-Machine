@@ -594,7 +594,7 @@ export interface ShareVerdictRecord {
 
 /** An INJECTABLE, side-effect-only sink over the share verdict — the seam a witness arms and production leaves
  *  unarmed. Absent a sink `shareConfigOf` hands the policy through untouched, so an unarmed vessel wraps nothing. */
-export type AsksFirstFn = (peerId: string, documentId: string | undefined) => boolean;
+export type AsksFirstFn = (peerId: string, documentId: string | undefined) => boolean | Promise<boolean>;
 export type ShareVerdictSink = (record: ShareVerdictRecord) => void;
 
 /**
@@ -603,12 +603,14 @@ export type ShareVerdictSink = (record: ShareVerdictRecord) => void;
  * composes its share decision through this one function; the node's `nodeShareConfig` and the browser's
  * `browserShareConfig` both read it.
  *
- * `asksFirst` names what the vessel never tells a peer of (`islandHearsWhatItOpened`: a house island, a document that island
- * never opened). Nothing advertises that document there; the verdict still decides what an ask takes. An island loads a
- * document it hears of from the store, whole, so a document pushed ahead of its own open would cost that load for nothing.
+ * `asksFirst` names what the vessel never tells a peer of (`islandHearsWhatItOpened`: a house island, a document the vessel
+ * holds and that island never opened). Nothing advertises that document there; the verdict still decides what an ask takes.
+ * An island loads a document it hears of from the store, whole, so a document pushed ahead of its own open would cost that
+ * load for nothing. A hushed peer never gets asked, yet a search waits on it, so the rule never hushes a document the
+ * vessel lacks.
  */
 export function shareConfigOf(policy: SharePolicyFn, onVerdict?: ShareVerdictSink, asksFirst?: AsksFirstFn): ShareConfigOf {
-  const announce: SharePolicyFn = asksFirst ? async (peerId, documentId) => !asksFirst(peerId, documentId) && policy(peerId, documentId) : policy;
+  const announce: SharePolicyFn = asksFirst ? async (peerId, documentId) => !(await asksFirst(peerId, documentId)) && policy(peerId, documentId) : policy;
   if (!onVerdict) return { announce, access: policy };
   const watched = (hook: "announce" | "access", decide: SharePolicyFn): SharePolicyFn => async (peerId, documentId) => {
     const verdict = await decide(peerId, documentId);

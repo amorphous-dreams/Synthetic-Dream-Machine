@@ -531,11 +531,30 @@ export function seatRestDoor(repo: Repo, storage: DocStorage): RestDoor {
 export function restDoorOf(repo: Repo): RestDoor | null { return DOORS.get(repo) ?? null; }
 
 /**
- * WHAT THE VESSEL TELLS AN ISLAND OF (`shareConfigOf`'s `asksFirst`): only a document the ledger says that island opened.
- * An island loads a document it hears of from the store, whole, so the vessel never tells an island of one it never opened.
+ * WHAT THE VESSEL TELLS AN ISLAND OF (`shareConfigOf`'s `asksFirst`). An island hears of a document it opened, and of one the
+ * vessel looks for and its store lacks: that word carries the vessel's ask, and the search settles only once every island
+ * answered it. A document the store held never crosses unasked, since the island loads what it hears of, whole. So the
+ * verdict waits on the vessel's own store for a document it still loads, never on elapsed time; the engine keeps the search
+ * open meanwhile. The island's own rule reads the same (`announces`): each side speaks where the store held none.
  */
-export function islandHearsWhatItOpened(islands: { has(peerId: string): boolean }, ledger: RestLedger): AsksFirstFn {
-  return (peerId, documentId) => documentId !== undefined && islands.has(peerId) && !ledger.holds(peerId, documentId);
+export function islandHearsWhatItOpened(islands: { has(peerId: string): boolean }, ledger: RestLedger, repo: Repo): AsksFirstFn {
+  return async (peerId, documentId) => {
+    if (documentId === undefined || !islands.has(peerId) || ledger.holds(peerId, documentId)) return false;
+    // The ledger reads again after the wait: the island may have opened the document while the store answered.
+    return await vesselHolds(repo, documentId) && !ledger.holds(peerId, documentId);
+  };
+}
+
+/** Whether the vessel's copy of a document holds anything, once its store has answered for it. */
+function vesselHolds(repo: Repo, documentId: string): Promise<boolean> {
+  type Query = { peek(): { state: string }; shouldDeferAvailability(source: string): boolean; subscribe(hear: () => void): () => void };
+  const query = (repo.synchronizer.docSynchronizers as unknown as Record<string, { readonly query: Query } | undefined>)[documentId]?.query;
+  // A document the vessel looks for nowhere asks nothing of an island.
+  if (!query) return Promise.resolve(true);
+  const holds = (): boolean => query.peek().state === "ready";
+  const answered = (): boolean => holds() || !query.shouldDeferAvailability("automerge-sync");
+  if (answered()) return Promise.resolve(holds());
+  return new Promise((resolve) => { const stop = query.subscribe(() => { if (answered()) { stop(); resolve(holds()); } }); });
 }
 
 /**

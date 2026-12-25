@@ -24,8 +24,10 @@ export const shareWithEveryPeer: ShareConfigOf = { announce: async () => true, a
 
 /** The one door a Repo opens through. A vessel may open several, each under its own share rule and signer. */
 export function openRepo({ share, signer: _signer, ...engine }: RepoOpening): Repo {
+  // NO VERDICT WAITS BEHIND ANOTHER DOCUMENT'S: a share verdict may wait on its own document's store (`islandHearsWhatItOpened`),
+  // and the engine's one cap over every verdict would let ten held loads stop them all. Each verdict reads memory alone.
   // A copy: the engine's `sharePolicy` setter writes into the config it holds, and two Repos may open under one rule.
-  return new Repo({ ...engine, shareConfig: { ...share } });
+  return new Repo({ ...engine, sharePolicyConcurrency: Number.MAX_SAFE_INTEGER, shareConfig: { ...share } });
 }
 
 /** The document a url or a bare id names, its checksum read, or null where it names none. */

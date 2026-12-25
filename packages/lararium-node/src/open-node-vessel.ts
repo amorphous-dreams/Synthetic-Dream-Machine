@@ -2113,7 +2113,7 @@ async function prepareNodeBootOn(
   // documents there, the vessel tells an island only of a document that island opened, and a document the vessel opened
   // only to carry between peers leaves once nobody needs the carry (`relay-release`).
   const restDoor = seatRestDoor(repo as never, wire.storage as never);
-  asksFirst = islandHearsWhatItOpened(houseIslands, restDoor.ledger);
+  asksFirst = islandHearsWhatItOpened(houseIslands, restDoor.ledger, repo as never);
   const relay = standRelay(repo as never, restDoor, { islands: houseIslands });
   stood.push({ what: "the relay", down: () => relay.stop() });
   wikiIslands = wikiIslandPeersOf(repo);

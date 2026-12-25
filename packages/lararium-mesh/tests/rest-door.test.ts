@@ -34,17 +34,23 @@
  *   C2   each landed save tells the vessel's listeners, and the ledger lists the documents islands hold.
  *   C3   one flush covers both rests: the vessel's own copies flush in its Repo, an island's documents settle through the
  *        door, and a write the disk refused throws naming the document.
+ *   R15  RED: a document neither the store nor any island holds settles as unavailable, for the vessel's own search and for a
+ *        far peer's ask, while islands stand on the door.
+ *   R16  the vessel's search for a document an island made stays open until its first save lands, then finds it.
+ *   R17  CONTROL: a document the store held never opens in an island that did not open it, though the island stood first.
+ *   R18  RED: twelve loads the store holds back stop no thirteenth document's search.
  *   R14  a real worker thread, killed while it writes: the store loads every chunk that landed, the ledger drops the dead
  *        island's entries, and the vessel never opened its document. The worker runs the BUILT module (`dist/island-repo.js`).
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { Worker } from "node:worker_threads";
-import { Repo } from "@automerge/automerge-repo";
+import { Repo, generateAutomergeUrl, type AutomergeUrl } from "@automerge/automerge-repo";
 import type { Chunk, DocHandle, StorageAdapterInterface, StorageKey } from "@automerge/automerge-repo";
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import * as A from "@automerge/automerge";
 import { attachMessageChannelSync, islandPeersOf, makeIslandRepo } from "../src/island-repo.js";
 import { compactingStorage } from "../src/compacting-storage.js";
+import { openRepo } from "../src/automerge-repo.js";
 import { shareConfigOf, type AsksFirstFn } from "../src/federation-gate.js";
 import { REST_READS_BYTES, flushRepoAndDoor, islandHearsWhatItOpened, islandRestDoor, seatRestDoor, standRestReader, type RestDoor } from "../src/rest-door.js";
 import { REPO_METHODS_READ, standRelay, type Relay } from "../src/relay-release.js";
@@ -57,6 +63,8 @@ class MemoryStorage implements StorageAdapterInterface {
   /** A save waits here while a gate stands; `failing` refuses each save by name. */
   gate: Promise<void> | null = null;
   failing: string | null = null;
+  /** A load waits here while a gate stands. */
+  loading: Promise<void> | null = null;
   saves = 0;
   async load(key: StorageKey) { return this.data.get(key.join("\u0000")); }
   async save(key: StorageKey, bytes: Uint8Array) {
@@ -67,6 +75,7 @@ class MemoryStorage implements StorageAdapterInterface {
   }
   async remove(key: StorageKey) { this.data.delete(key.join("\u0000")); }
   async loadRange(prefix: StorageKey): Promise<Chunk[]> {
+    if (this.loading) await this.loading;
     const p = prefix.join("\u0000");
     return [...this.data].filter(([k]) => k.startsWith(p)).map(([k, data]) => ({ key: k.split("\u0000"), data }));
   }
@@ -105,10 +114,10 @@ function standVessel(store = new MemoryStorage(), opts: { maxIncrementals?: numb
     ...(opts.maxIncrementals !== undefined ? { maxIncrementals: opts.maxIncrementals } : {}),
     onCompacted: (e) => compacted.push(e.documentId),
   });
-  const repo: Repo = new Repo({ storage: compacting, network: [], shareConfig: shareConfigOf(async () => true, undefined, (peerId, documentId) => hears(peerId, documentId)) });
+  const repo: Repo = openRepo({ storage: compacting, network: [], signer: null, share: shareConfigOf(async () => true, undefined, (peerId, documentId) => hears(peerId, documentId)) });
   const door = seatRestDoor(repo, opts.doorAboveCompaction ? compacting : store);
   const islands = islandPeersOf(repo);
-  hears = islandHearsWhatItOpened(islands, door.ledger);
+  hears = islandHearsWhatItOpened(islands, door.ledger, repo);
   const releases: Vessel["releases"] = [];
   const relay = standRelay(repo, door, { islands, onRelease: (e) => releases.push(e) });
   const loads: string[] = [];
@@ -468,6 +477,56 @@ describe("the ledger and the relay", () => {
     await until("the vessel's edit reached the island", () => notesOf(handle)["vessel"] === "written by the vessel's own code");
     await vessel.repo.flush();
     expect(vessel.store.cold(handle.documentId)?.notes).toMatchObject({ vessel: "written by the vessel's own code" });
+  });
+
+  test("R15 RED: a document nobody holds settles as unavailable while islands stand on the door", async () => {
+    const vessel = standVessel();
+    await standIsland(vessel);
+    await standIsland(vessel);
+    const absent = (): AutomergeUrl => generateAutomergeUrl();
+    await expect(vessel.repo.find(absent()), "the vessel's own search").rejects.toThrow(/unavailable/);
+    const far = await standFar(vessel);
+    await expect(far.repo.find(absent()), "a far peer's ask, answered through the vessel").rejects.toThrow(/unavailable/);
+  });
+
+  test("R16: the vessel's search for a document an island made stays open until its first save lands, then finds it", async () => {
+    const vessel = standVessel();
+    const island = await standIsland(vessel);
+    let open!: () => void;
+    vessel.store.gate = new Promise<void>((resolve) => { open = resolve; });
+    const handle = island.repo.create<Doc>({ notes: { fresh: "not yet at rest" } });
+    let ended = "open";
+    const finding = vessel.repo.find<Doc>(handle.url).then((found) => { ended = "found"; return found; }, (e: unknown) => { ended = "absent"; throw e; });
+    await turns();
+    expect(ended, "a document an island holds read as absent").toBe("open");
+    vessel.store.gate = null;
+    open();
+    expect(notesOf(await finding)).toEqual({ fresh: "not yet at rest" });
+  });
+
+  test("R17 CONTROL: a document the store held never opens in an island that did not open it", async () => {
+    const store = new MemoryStorage();
+    const first = standVessel(store);
+    const made = first.repo.create<Doc>({ notes: { rested: "before the island stood" } });
+    await first.repo.flush();
+    const vessel = standVessel(store);
+    const island = await standIsland(vessel);
+    expect(notesOf(await vessel.repo.find<Doc>(made.url))).toEqual({ rested: "before the island stood" });
+    await turns();
+    expect(island.repo.handles[made.documentId], "the vessel pushed a document the island never opened").toBeUndefined();
+  });
+
+  test("R18 RED: loads the store holds back stop no other document's search", async () => {
+    const vessel = standVessel();
+    await standIsland(vessel);
+    let open!: () => void;
+    vessel.store.loading = new Promise<void>((resolve) => { open = resolve; });
+    const held = Array.from({ length: 12 }, () => vessel.repo.find(generateAutomergeUrl()).then(() => "found", () => "absent"));
+    await turns(4);
+    vessel.store.loading = null;
+    await expect(vessel.repo.find(generateAutomergeUrl())).rejects.toThrow(/unavailable/);
+    open();
+    expect(new Set(await Promise.all(held))).toEqual(new Set(["absent"]));
   });
 
   test("R13: the engine's Repo grew no opener past the list the relay reads", () => {
