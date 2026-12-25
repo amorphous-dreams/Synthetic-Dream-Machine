@@ -184,13 +184,16 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     // THE OWNER HEARS ONCE where their words stepped down, and nothing where they still read live or the saver wrote the words that left.
     const stepped = /your text reads live/.test(said(late));
     const inbox = () => bound("the owner reads the inbox", lar.cli(["msg", "stream=engineer", "mu=?0", "json=false"]), 90_000);
+    // The walks before this one left the owner letters of their own, so this one reads the letters of its page alone.
+    const letters = (r: CliResult): string[] => (JSON.parse(/^inbox: (\[.*\])$/m.exec(said(r))?.[1] ?? "[]") as { note?: string }[]).map((m) => m.note ?? "")
+      .filter((note) => note.startsWith(`lar:///${pageOf("m3-owner")}: saved over by steward`));
     let heard = await inbox();
-    for (let tries = 0; stepped && tries < 40 && !said(heard).includes("saved over by steward"); tries++) { await new Promise<void>((resume) => setTimeout(resume, 500)); heard = await inbox(); }
+    for (let tries = 0; stepped && tries < 40 && letters(heard).length === 0; tries++) { await new Promise<void>((resume) => setTimeout(resume, 500)); heard = await inbox(); }
     console.log(`[walk] OWNER'S INBOX (stepped ${stepped}): ${said(heard)}`);
-    expect(said(heard).split("saved over by steward").length - 1, "one msg for the one save that covered the owner's words").toBe(stepped ? 1 : 0);
+    expect(letters(heard).length, "one msg for the one save that covered the owner's words").toBe(stepped ? 1 : 0);
     // ONE STEP REACHES THE OWNER'S WORDS: the call runs as the msg prints it, its words split by a real shell, and nothing added.
     if (stepped) {
-      const line = /lares get title=(?:"[^"\n]*"|[^\s;]+)/.exec(said(heard))?.[0];
+      const line = /lares get title=(?:"[^"\n]*"|[^\s;]+)/.exec(letters(heard)[0]!)?.[0];
       expect(line, "the msg prints a call that opens the draft").toBeDefined();
       console.log(`[walk] OWNER RUNS, AS PRINTED: ${line}`);
       const argv = execFileSync("sh", ["-c", `lares() { printf '%s\\0' "$@"; }; ${line}`], { encoding: "utf8" }).split("\0").slice(0, -1);
