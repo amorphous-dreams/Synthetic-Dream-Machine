@@ -36,6 +36,7 @@
  *
  */
 
+import { restsIn, type BagOf } from "./bag-of.js";
 import { PROJECTION_FIELD, PROJECTION_RENDERED, RENDERED_FROM_FIELD, renderedFromOf } from "@lararium/mesh/rendered-derives";
 import { wikiLandsWhole } from "./island-recipe.js";
 import { filtersTextOfWiki, functionPragmasOf } from "./house-filters.js";
@@ -65,6 +66,8 @@ type Changes = Record<string, { modified?: boolean; deleted?: boolean }>;
 interface FakeNode { innerHTML: string; textContent: string }
 interface LiveWidget { render(parent: FakeNode, next: null): void; refresh(changes: Changes): boolean }
 interface RenderWiki {
+  /** The connector's answer: the bag a title rests in (`bag-of`). */
+  bagOf?: BagOf;
   getTiddler(title: string): { fields: Fields } | undefined;
   tiddlerExists(title: string): boolean;
   filterTiddlers(filter: string): string[];
@@ -139,11 +142,11 @@ export function armRenderedTiddlers(tw5: TW5Engine, ports: RenderedTiddlerPorts)
   };
 
   // THE RENDER STANDS WHERE ITS SOURCE TAKES WRITES: a marked source surfaced from a bag this island only reads derives
-  // nothing here. A tiddler that never crossed a layer (no `$origin-bag`) renders as the engine holds it.
-  const derives = (fields: Fields | null | undefined): boolean => {
+  // nothing here, and one whose bag nobody could read yet waits. A tiddler no layer holds renders as the engine holds it.
+  const derives = (fields: Fields | null | undefined, title: string): boolean => {
     if (!marksRendered(fields)) return false;
-    const bag = fields!["$origin-bag"];
-    return typeof bag !== "string" || bag === "" || ports.ownsBag(bag);
+    const bag = restsIn(wiki, title, fields);
+    return bag !== undefined && (bag === null || ports.ownsBag(bag));
   };
 
   const output = (render: Render): string => render.type === "text/html" ? render.container.innerHTML : render.container.textContent;
@@ -186,7 +189,7 @@ export function armRenderedTiddlers(tw5: TW5Engine, ports: RenderedTiddlerPorts)
   // THE FIRST PASS: every standing source renders, and a render no source claims any longer leaves.
   for (const source of wiki.filterTiddlers(`[field:${PROJECTION_FIELD}[${PROJECTION_RENDERED}]]`)) {
     const fields = wiki.getTiddler(source)?.fields;
-    if (derives(fields)) build(source, fields!);
+    if (derives(fields, source)) build(source, fields!);
   }
   const claimed = new Set([...renders.values()].map((render) => render.title));
   for (const title of wiki.filterTiddlers(`[has[${RENDERED_FROM_FIELD}]]`)) {
@@ -198,10 +201,10 @@ export function armRenderedTiddlers(tw5: TW5Engine, ports: RenderedTiddlerPorts)
     for (const title of Object.keys(changes)) {
       const fields = changes[title]?.deleted ? undefined : wiki.getTiddler(title)?.fields;
       const armed = renders.get(title);
-      if (!armed && !derives(fields)) continue;
+      if (!armed && !derives(fields, title)) continue;
       // A SOURCE MOVED: it builds afresh (its text, type or title may have moved), or leaves where it dropped its mark or
       // fell back to a layer this island only reads.
-      if (!derives(fields)) { disarm(title); continue; }
+      if (!derives(fields, title)) { disarm(title); continue; }
       const next = renderedTitleOf(fields!);
       if (armed) disarm(title, next);
       if (build(title, fields!)) rebuilt.add(title);

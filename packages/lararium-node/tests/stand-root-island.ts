@@ -24,10 +24,10 @@ import { attachMessageChannelSync, makeIslandRepo } from "@lararium/mesh/island-
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
 import { hex } from "@lararium/mesh/crypto";
 import { signMemoryAsk, type MemoryAct } from "@lararium/mesh/memory-section";
-import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type RecordSigner } from "@lararium/mesh/sealed-records";
-import { VerbTable } from "@lararium/tw5";
+import { layIslandComposition, standLayersOf, VerbTable } from "@lararium/tw5";
 import { faceProofSubjectRef, sessionSignatureImage } from "../../lararium-mesh/src/face-proof-subjects.js";
 import { chain, signHex } from "../../lararium-mesh/tests/face-proof-fixture.js";
 import { loadFaceAtomOfGroup } from "../src/face-atom-store.js";
@@ -90,9 +90,14 @@ export async function standRootIsland(args: { repo: Repo; handleIndex: number; b
   store.markSyncComplete();
   // THE VESSEL'S SECRET HOME, opened on this root's own store holder from its custody record, as the vessel opens it.
   const secret = await openVesselSecretHome(repo);
+  const handles = new Map([[wikiBagUri("daemon"), daemonHandle]]);
+  // The island's own start over this composition, as the kernel hands it to the behavior.
+  const standLayers = standLayersOf(layIslandComposition({ composite, recipe: { wikiSlug: "daemon" }, ready: [] }), handles as never);
+  // No engine boots here: its wiki reads the working layer as the one that takes the saves, as the marker finds it.
+  const readsWorking = { $tw: { wiki: { getTiddlerText: () => wikiSlotUri("daemon", "working") } } };
   const ctx = {
-    wikiUri: "lar:///ha.ka.ba/wikis/daemon", composite, tw5: {} as never,
-    handles: new Map([[wikiBagUri("daemon"), daemonHandle]]), post: () => {},
+    wikiUri: "lar:///ha.ka.ba/wikis/daemon", composite, tw5: readsWorking as never,
+    handles, standLayers, post: () => {},
     repo: islandRepo, catalogUrl: catalog.url, floorUrl: oracle.url, engine: { sha256: "", version: "" },
     recipe: { wikiSlug: "daemon" },
     secretStore: new AutomergeDocStore(secret.handle, SECRET_HOME_ID), secretRest: secret.rest,

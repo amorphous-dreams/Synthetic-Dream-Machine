@@ -266,16 +266,6 @@ export interface IngestCarrier {
    *  integrity, no body) rather than materialize the body as a CRDT text field
    *  (content-resolution.mem Scenario B). */
   readonly skinny?:    boolean;
-  /** THE OVERRIDE BASE A CARRY RESTORES (`override-base.ts`): the carrier identity (`carrierHash`, `sha256:…`) of the
-   *  canon record a working copy forked from, as an export read it off the record's meta envelope. A wave into a wiki's working layer stamps it on the
-   *  record it lands under this title, so a bundle's override keeps its base across a re-founding. Absent for every
-   *  disk scan (a base never projects): the composite forks a fresh base where a copy lands over canon. */
-  readonly overrideBase?: string;
-  /** THE FAMILY'S OTHER BASES: a carrier lands a family of records (its root and each fragment, `<uri>#/<slot>`), and each
-   *  fragment of a working copy forked its own base, so canon may move a fragment while its root holds still. By fragment
-   *  title, each the carrier identity of the canon record that fragment forked from; a working-layer wave stamps each on the
-   *  record it lands under that title. Every key names a fragment of THIS carrier (`<uri>#…`). */
-  readonly familyBases?: Readonly<Record<string, string>>;
 }
 
 /** One vanished carrier riding an INGEST wave — a path gone from disk where a base stands. A gesture
@@ -303,6 +293,9 @@ export interface IngestAction extends ResidencyActionBase {
   readonly toBag:     string;
   readonly changeId:  string;
   readonly carriers:  readonly IngestCarrier[];
+  /** THE CANON THE FOLDER WAS DRAWN OVER: the floor's CID its closing commit names (`settled-mark.ts`). A record this wave stands
+   *  anew in a working layer names its own beginning there, so a slot nobody touched meets a moved canon as canon's old words. */
+  readonly canonFloor?: string;
   readonly deletions?: readonly IngestDeletion[];
   /** THE EXPLICIT SHADOW GESTURE: the carrier-root titles an export's kāpae shadow files name
    *  (`<stem>.kapae`, lar:///ha.ka.ba/lares/api/pono/kapae). Unlike a vanished file, a shadow file
@@ -353,12 +346,6 @@ export function newChangeId(): string {
 // ── Parser ─────────────────────────────────────────────────────────────────
 
 
-/** Whether a carrier's `familyBases` spells fragment bases of that carrier alone: a plain object, each key a fragment title
- *  of the carrier (`<uri>#…`), each value a `sha256:` carrier identity. */
-function familyBasesOf(uri: string, v: unknown): boolean {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
-  return Object.entries(v as Record<string, unknown>).every(([title, base]) => title.startsWith(`${uri}#`) && typeof base === "string" && /^sha256:[0-9a-f]{64}$/.test(base));
-}
 /**
  * Parse a Verb into a ResidencyAction when the verb belongs to
  * ACTION_VERBS and all required args validate. Returns null otherwise.
@@ -414,7 +401,7 @@ export function parseResidencyAction(inv: Verb): ResidencyAction | null {
       for (const c of rawCarriers) {
         if (!c || typeof c !== "object") return null;
         const o = c as Record<string, unknown>;
-        const uri = o["uri"]; const file = o["file"]; const text = o["text"]; const textCid = o["textCid"]; const diskHash = o["diskHash"]; const syncedHash = o["syncedHash"]; const syncedRecordsHash = o["syncedRecordsHash"]; const headBase = o["headBase"]; const ext = o["ext"]; const meta = o["meta"]; const size = o["size"]; const skinny = o["skinny"]; const overrideBase = o["overrideBase"]; const familyBases = o["familyBases"];
+        const uri = o["uri"]; const file = o["file"]; const text = o["text"]; const textCid = o["textCid"]; const diskHash = o["diskHash"]; const syncedHash = o["syncedHash"]; const syncedRecordsHash = o["syncedRecordsHash"]; const headBase = o["headBase"]; const ext = o["ext"]; const meta = o["meta"]; const size = o["size"]; const skinny = o["skinny"];
         if (typeof uri !== "string" || !uri) return null;
         if (file !== undefined && typeof file !== "string") return null;
         // A verb NEVER inlines a body: a carrier rides EITHER an inline `text` OR a
@@ -431,9 +418,7 @@ export function parseResidencyAction(inv: Verb): ResidencyAction | null {
         if (meta !== undefined && typeof meta !== "string") return null;
         if (size !== undefined && typeof size !== "number") return null;
         if (skinny !== undefined && typeof skinny !== "boolean") return null;
-        if (overrideBase !== undefined && (typeof overrideBase !== "string" || !/^sha256:[0-9a-f]{64}$/.test(overrideBase))) return null;
-        if (familyBases !== undefined && !familyBasesOf(uri, familyBases)) return null;
-        carriers.push({ uri, ...(typeof file === "string" && file ? { file } : {}), ...(hasText ? { text: text as string } : {}), ...(hasCid ? { textCid: textCid as string } : {}), diskHash, syncedHash: syncedHash as string | null, ...(typeof syncedRecordsHash === "string" ? { syncedRecordsHash } : {}), ...(headBase === true ? { headBase: true } : {}), ...(typeof ext === "string" ? { ext } : {}), ...(typeof meta === "string" ? { meta } : {}), ...(typeof size === "number" ? { size } : {}), ...(skinny === true ? { skinny: true } : {}), ...(typeof overrideBase === "string" ? { overrideBase } : {}), ...(familyBases !== undefined ? { familyBases: { ...(familyBases as Record<string, string>) } } : {}) });
+        carriers.push({ uri, ...(typeof file === "string" && file ? { file } : {}), ...(hasText ? { text: text as string } : {}), ...(hasCid ? { textCid: textCid as string } : {}), diskHash, syncedHash: syncedHash as string | null, ...(typeof syncedRecordsHash === "string" ? { syncedRecordsHash } : {}), ...(headBase === true ? { headBase: true } : {}), ...(typeof ext === "string" ? { ext } : {}), ...(typeof meta === "string" ? { meta } : {}), ...(typeof size === "number" ? { size } : {}), ...(skinny === true ? { skinny: true } : {}) });
       }
     }
     const deletions: IngestDeletion[] = [];
@@ -470,8 +455,12 @@ export function parseResidencyAction(inv: Verb): ResidencyAction | null {
     // The writer reads `disk` or absent: any other spelling refuses rather than name a writer nobody read.
     const writer = args["writer"];
     if (writer !== undefined && writer !== "disk") return null;
+    // The canon a folder lay over reads as one floor's CID; any other spelling refuses rather than read as today's canon.
+    const canonFloor = args["canon-floor"];
+    if (canonFloor !== undefined && (typeof canonFloor !== "string" || !/^[0-9a-f]{64}$/.test(canonFloor))) return null;
     return {
       ...base, verb: "INGEST", sourceUri, toBag, changeId, carriers,
+      ...(typeof canonFloor === "string" ? { canonFloor } : {}),
       ...(deletions.length > 0 ? { deletions } : {}),
       ...(kapae.length > 0 ? { kapae } : {}),
       ...(unattended === true ? { unattended: true } : {}),

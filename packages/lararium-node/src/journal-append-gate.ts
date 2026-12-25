@@ -36,6 +36,14 @@ export function bagProjectedEvent(wikiUri: string, info: BagProjected): {
   };
 }
 
+/** The folder a projector's event names, read off the wire; null where the event names none. */
+export function projectedFolderOf(payload: Readonly<Record<string, unknown>>): string | null {
+  try {
+    const args = JSON.parse(String(payload[LARES_VERB_ARGS_WIRE_FIELD])) as { data?: { path?: unknown } } | null;
+    return typeof args?.data?.path === "string" ? args.data.path : null;
+  } catch { return null; }
+}
+
 export interface JournalAppendInvocation {
   readonly requestedBy?: string | undefined;
   readonly listenable?: string | undefined;

@@ -158,6 +158,8 @@ export interface IslandContext {
    * by CID, so a read door answers from here with no cap asked where the hand holds no read on the live document.
    */
   floorCanon?: (bag: string) => FloorBag | null;
+  /** The floor this island stands on now, by its manifest's CID; it follows each live swap. Absent where the island mounts no floor. */
+  floorNow?: () => string;
   /**
    * THE ISLAND FOLLOWS ITS FLOOR TIDDLER (floor-design §4, §14 Q2, §18 G7): on each change event of the floor document this island
    * syncs, it reads the entry its recipe slug names (`floorMountOf`) and mounts that floor beneath its composition live, every

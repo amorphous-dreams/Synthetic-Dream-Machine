@@ -105,7 +105,7 @@ export async function reconcileOrphans(core: ProjectorCore, rootUri: string, sig
     for (const title of orphans) {
       if (signal?.aborted) return;
       const tiddler = wiki.getTiddler(title);
-      if (!tiddler || tiddler.fields["$origin-bag"] !== mirror.bagId) continue;
+      if (!tiddler || (core.composition ? (await core.composition.resolve(title))?.bagId : tiddler.fields["$origin-bag"]) !== mirror.bagId) continue;
       if (await neverOnDisk(core, mirror, title, tiddler.fields)) continue;
       if (signal?.aborted) return;
       const strings = tiddler.getFieldStrings?.() ?? Object.fromEntries(Object.entries(tiddler.fields).map(([k, v]) => [k, String(v)]));

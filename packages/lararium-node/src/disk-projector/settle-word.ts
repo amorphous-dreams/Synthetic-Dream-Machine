@@ -6,11 +6,10 @@
 
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import type { ProjectorCore } from "./core.js";
 import type { SettleInbox, ReconcileWatch } from "./entries.js";
 import { nextWake, wakeWaiters, watchReconcile, releaseWatch, reconcileWatched } from "./watches.js";
-import { overlayOwnerOf } from "./reconcile.js";
+import { carrierNow } from "./reconcile.js";
 import { renderedOutput } from "./write.js";
 
 /**
@@ -113,13 +112,12 @@ export async function settled(core: ProjectorCore, bagId: string, carriers: Read
         if (unmountedNow()) { for (const uri of waiting.keys()) unmounted.push(uri); waiting.clear(); break; }
         for (const [uri, records] of [...waiting]) {
           if (look !== null && !look.has(uri)) continue;
-          // A ROOT THE FLOOR ANSWERS reads as its overlay's own where a mirrored bag's overlay holds a member of its family
-          // (`overlayOwnerOf`): the bag's records arrived as the live edit over the floor, and that bag's mirror projects them.
-          const originOf = (): unknown => {
-            const origin = (core._tw5?.$tw.wiki.getTiddler?.(uri)?.fields as Record<string, unknown> | undefined)?.["$origin-bag"];
-            return origin === FLOOR_BAG ? overlayOwnerOf(core, uri) ?? origin : origin;
-          };
-          const origin = originOf();
+          // A ROOT THE FLOOR ANSWERS reads as its overlay's own where a mirrored bag answers a member its file draws (`carrierNow`).
+          const stands = await carrierNow(core, uri);
+          const origin = stands?.owner ?? stands?.origin;
+          /** Whether the carrier still belongs to this bag: a render counts for the state it read alone. */
+          const stillHere = async (): Promise<boolean> => { const now = await carrierNow(core, uri); return (now?.owner ?? now?.origin) === bagId; };
+          if (!waiting.has(uri)) continue;   // a later word took it while this look read
           if (typeof origin !== "string") continue;
           if (origin !== bagId && ranksAbove(core, origin, bagId)) { waiting.delete(uri); elsewhere.push(uri); continue; }
           // Only this bag's own records can settle the word: a view another bag answers renders nothing here.
@@ -137,7 +135,7 @@ export async function settled(core: ProjectorCore, bagId: string, carriers: Read
           }
           let hash: string;
           try {
-            const file = await core.carrierFileFn(uri);
+            const file = await stands!.draw();
             if (file === null) continue;
             const { output } = await renderedOutput(core, uri, file);
             hash = carrierHash(output, file.metaBody);
@@ -145,14 +143,14 @@ export async function settled(core: ProjectorCore, bagId: string, carriers: Read
             // A look that cannot render the carrier claims nothing for it: the word names it failed, unless a
             // later word took the carrier while the look rendered, or the view moved off this bag meanwhile
             // (the change event that moved it brings the next look).
-            if (originOf() !== bagId) continue;
+            if (!await stillHere()) continue;
             if (waiting.delete(uri)) failed.push(uri);
             continue;
           }
           if (!waiting.has(uri)) continue;   // a later word took it while this look rendered
           // The view may have moved while the look rendered: a render counts for the origin it read alone, and
           // the change event that moved it brings the next look.
-          if (originOf() !== bagId) continue;
+          if (!await stillHere()) continue;
           if (digestsEqual(hash, records)) {
             // The view holds the named records: a reconcile marked now reads them, and the drain below waits for it.
             waiting.delete(uri);

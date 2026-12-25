@@ -15,7 +15,7 @@ import { syncedTreeKey } from "../synced-tree.js";
 import type { ProjectorCore } from "./core.js";
 import { realPathOf } from "./entries.js";
 import { otherDocument, ownBases, pin, forgetAt } from "./bases.js";
-import { isPackMember, shadowedOwnRecords, neverOnDisk } from "./reconcile.js";
+import { carrierNow, isPackMember, shadowedOwnRecords, neverOnDisk } from "./reconcile.js";
 import { diskCarrierText, renderedOutput } from "./write.js";
 
 /**
@@ -30,11 +30,10 @@ export async function recordsRenderOf(core: ProjectorCore, bagId: string, uri: s
   if (!mirror || await neverOnDisk(core, mirror, uri)) return null;
   // A pack member lives inside its pack file and projects no file of its own.
   if (isPackMember(core, uri)) return null;
-  const fields = core._tw5?.$tw.wiki.getTiddler?.(uri)?.fields as Record<string, unknown> | undefined;
-  const origin = typeof fields?.["$origin-bag"] === "string" ? fields["$origin-bag"] : undefined;
-  const winner = origin !== undefined && core.mirrors.some((m) => m.bagId === origin) ? origin : undefined;
+  const stands = await carrierNow(core, uri);
+  const winner = stands?.owner;
   if (winner !== bagId && !(await shadowedOwnRecords(core, uri, winner)).includes(bagId)) return null;
-  const file = winner === bagId ? await core.carrierFileFn(uri) : await core.recordFileFn?.(bagId, uri) ?? null;
+  const file = winner === bagId ? await stands!.draw() : await core.recordFileFn?.(bagId, uri) ?? null;
   if (file === null) return null;
   const { bodyPending, output } = await renderedOutput(core, uri, file);
   return bodyPending ? null : { file, hash: carrierHash(output, file.metaBody) };

@@ -22,13 +22,16 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     expect(await r.del({ title: "Solo" })).toMatchObject({ decision: "absent" });
   });
 
-  test("a title in three layers asks which delete: `reveal` lifts the top one, `kapae` shades them all, neither named refuses", async () => {
+  test("a title in three layers: a plain delete takes the top copy and the next one shows, `reveal` says the same, `kapae` shades them all", async () => {
     const seat = async (): Promise<void> => { for (const [bag, text] of [[CANON, "canon"], [DAEMON, "working"], [PERSONAL, "personal"]] as const) await r.seat(bag, { title: "Tri", text }); };
     const layers = (): Promise<(string | null)[]> => Promise.all([PERSONAL, DAEMON, CANON].map((bag) => r.layer(bag, "Tri")));
     await seat();
-    const asked = await r.del({ title: "Tri" }, everywhere);
-    expect(asked).toMatchObject(NEEDS_MODE);
-    expect(asked["why"]).toMatch(/way=kapae[\s\S]*way=reveal|way=reveal[\s\S]*way=kapae/);
+    expect(await r.del({ title: "Tri" }, everywhere)).toMatchObject({ ...PLAIN, retracted: ["Tri"], tombstoned: [], shows: DAEMON });
+    expect([r.text("Tri"), await layers()]).toEqual(["working", [null, "working", "canon"]]);
+    expect(await r.del({ title: "Tri" }, everywhere)).toMatchObject({ ...PLAIN, shows: CANON });
+    expect([r.text("Tri"), await layers()], "no mark stands over canon's copy").toEqual(["canon", [null, null, "canon"]]);
+    expect(await r.del({ title: "Tri" }, everywhere), "canon's own copy leaves by no hand").toMatchObject(NEEDS_MODE);
+    await seat();
     expect(await r.del({ title: "Tri", mode: "reveal" }), "a layer this face cannot write").toMatchObject({ decision: "refused", refusal: "reveal-top-unwritable" });
     await expect(r.del({ title: "Tri", mode: "burn" }, everywhere)).rejects.toMatchObject({ reason: "delete-mode-unknown" });
     expect(await layers()).toEqual(["personal", "working", "canon"]);

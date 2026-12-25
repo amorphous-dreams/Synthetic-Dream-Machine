@@ -12,12 +12,13 @@ import { describe, expect, test } from "vitest";
 const kernel = readFileSync(new URL("../src/sovereign-kernel.ts", import.meta.url), "utf8");
 
 describe("the face's canon mounts after ea", () => {
-  test("RED (static): the pre-ea slot loop defers the canon slot, and its mount runs after ea is sent", () => {
-    const loop = kernel.slice(kernel.indexOf("for (const slot of slots) {"), kernel.indexOf('tick("slot-ready")'));
-    expect(loop).toMatch(/slot === msg\.recipe\.canonBag\) \{ deferredCanon = \{ slot, url: docUrl \}; continue; \}/);
+  test("RED (static): the walk over the recipe skips the canon slot until the island's keys open, and they open after ea is sent", () => {
+    const walk = kernel.slice(kernel.indexOf("for (const slot of slots) {"), kernel.indexOf('tick("slot-ready")'));
+    expect(walk).toContain("if (!keysOpen && slot === msg.recipe.canonBag) continue;");
     const ea = kernel.indexOf("handler.sendEa(msg.wikiUri);");
-    const mount = kernel.indexOf("void _mountDeferredCanon(");
+    const opens = kernel.indexOf("keysOpen = true;");
     expect(ea).toBeGreaterThan(0);
-    expect(mount).toBeGreaterThan(ea);
+    expect(opens).toBeGreaterThan(ea);
+    expect(kernel.indexOf("void standAgain()", opens)).toBeGreaterThan(opens);
   });
 });

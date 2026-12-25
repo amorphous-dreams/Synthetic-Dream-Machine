@@ -10,9 +10,14 @@
  * looks at every carrier. THE COMMIT HOLDS THE FILES TOO: a file that differs from the naming commit (a hand's edit while the house
  * slept, a checkout, an amend, a revert) names itself (`filesMovedSince`), and its carrier gets a look; so whichever commit answers
  * across a merge, its heads and its files speak of one moment.
+ *
+ * AN EDIT OF CANON OUTLIVES ITS HOUSE. A layer that lies over the house's canon names one thing more: the floor its files were drawn
+ * over (`canon`, the floor's CID). A house founded again reads the folder in and asks that name where each slot began (`canonDrawnOver`).
  */
 
 import { resolve } from "node:path";
+import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
+import { workingLayerOfCanon } from "@lararium/mesh/override-base";
 import { contentHash } from "./synced-tree.js";
 import { walledGit } from "./pool-head.js";
 import type { GitRun } from "./watch-core.js";
@@ -24,9 +29,13 @@ export interface SettledMark {
   readonly doc: string;
   readonly heads: readonly string[];
   readonly render: string;
+  /** The floor these files lay over, by CID, where the layer lies over the house's canon. */
+  readonly canon?: string;
 }
 
 const TRAILER = "Lares-Settled";
+/** The layer that holds the edits of the house's canon: the one whose closing line names the canon it lies over. */
+export const CANON_EDITS: string = workingLayerOfCanon(LARARIUM_DOC_URI)!;
 const HEAD = /^[0-9a-f]{64}$/;
 
 /** The name a commit gives a document: its digest, since the id itself opens the document to whoever holds it. */
@@ -34,7 +43,7 @@ export const settledDocName = (documentId: string): string => contentHash(`settl
 
 /** The lines a closing commit carries for the bags it settled, or none. */
 export function settledTrailers(marks: readonly SettledMark[]): string {
-  return marks.map((m) => `${TRAILER}: ${m.bagId} ${m.doc} ${m.render} ${[...m.heads].sort().join(",")}`).sort().join("\n");
+  return marks.map((m) => `${TRAILER}: ${m.bagId} ${m.doc} ${m.render} ${[...m.heads].sort().join(",")}${m.canon ? ` ${m.canon}` : ""}`).sort().join("\n");
 }
 
 /** A commit that names a bag's document, and the heads its files said there. */
@@ -51,6 +60,15 @@ export function settledAt(root: string, want: { readonly bagId: string; readonly
   const [render, heads] = line?.slice(opening.length).split(" ") ?? [];
   const named = heads?.split(",") ?? [];
   return render === want.render && named.length > 0 && named.every((h) => HEAD.test(h)) ? { commit, heads: named } : null;
+}
+
+/** The floor the nearest closing line of `bagId` names, whichever document or render drew it; null where no line names one. */
+export function canonDrawnOver(root: string, bagId: string, git: GitRun = walledGit): string | null {
+  const opening = `${TRAILER}: ${bagId} `;
+  let message;
+  try { message = git(["log", "-1", "--format=%B", "--fixed-strings", `--grep=${opening}`], root); } catch { return null; }
+  const canon = message.code !== 0 ? undefined : message.stdout.split("\n").find((l) => l.startsWith(opening))?.slice(opening.length).split(" ")[3];
+  return canon !== undefined && HEAD.test(canon) ? canon : null;
 }
 
 /** The files under `root`, by absolute path, that differ from what `commit` holds, or null where git cannot say. */

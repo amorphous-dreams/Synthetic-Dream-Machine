@@ -4,12 +4,13 @@ type: application/javascript
 module-type: filteroperator
 \*/
 /**
- * Three filter operators over the wikis that stand beside the face on a page (`wikis-beside.ts`).
+ * Filter operators over where a title stands: the wikis beside the face on a page (`wikis-beside.ts`), and the bag beneath a wiki.
  *
  *   [[lar://herm/#Room%204]lar-place[title]]   -> Room 4       the title inside the wiki an address names
  *   [[lar://herm/#Room%204]lar-place[wiki]]    -> herm         the wiki's word
  *   [[Room 4]lar-beside[]]                     -> lar://herm/#Room%204   each wiki beside that holds the title, by its address
  *   [[Room 4]lar-canon[]]                      -> held | edited          what the herm says the title holds of canon
+ *   [[Room 4]lar.bag[]]                        -> lar:///ha.ka.ba/wikis/daemon/working   the bag the title rests in, by its address
  *
  * `lar-place` reads an address through the page's one door (`placeOf`, over the house's one parser), so every form that door
  * takes reads here (`lar://herm/…`, `herm:lar://herm/…`, `herm:lar:///…`). It answers nothing for a title outside the address
@@ -54,4 +55,18 @@ function canon(source: Source, _operator: { operand: string }, options: { wiki?:
   return out;
 }
 
-export { place as "lar-place", beside as "lar-beside", canon as "lar-canon" };
+/**
+ * `[all[current]lar.bag[]]` -> the bag whose copy shows, as its `lar:` address (lar:///ha.ka.ba/course/a-page-carries-no-place). The wiki asks its
+ * connector (`bagOf`), and no tiddler carries the answer. It says nothing of a title this view does not show, of one no bag holds (the
+ * engine's own, a shadow: `shadowsource[]` answers there), and of one whose layers cannot answer yet.
+ */
+function bag(source: Source, _operator: { operand: string }, options: { wiki?: { bagOf?(title: string): string | null | undefined; tiddlerExists(title: string): boolean } }): string[] {
+  const out: string[] = [];
+  source((_tiddler, title) => {
+    const at = options.wiki?.tiddlerExists(title) ? options.wiki.bagOf?.(title) : null;
+    if (at?.startsWith("lar:")) out.push(at);
+  });
+  return out;
+}
+
+export { place as "lar-place", beside as "lar-beside", canon as "lar-canon", bag as "lar.bag" };
