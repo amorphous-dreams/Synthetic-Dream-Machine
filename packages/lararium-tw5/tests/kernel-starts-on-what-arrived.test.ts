@@ -87,4 +87,4 @@ test("a lacking page keeps no wiki dark: the island starts, an ask brings the pa
   deliver({ type: "cas:arrived" });
   await vi.waitFor(() => expect([reads(HERE), lacks()]).toEqual(["one, moved", []]));
   expect(refused).toEqual([]);
-}, 60_000);
+});

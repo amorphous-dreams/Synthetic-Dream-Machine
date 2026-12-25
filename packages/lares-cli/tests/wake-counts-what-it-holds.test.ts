@@ -23,7 +23,6 @@ import { mempalaceStanding, readStoreHolds, standingLine, withStore, type Integr
 import { wakeWing } from "../src/commands/stand.js";
 import { wingFromDir } from "../src/wing-law.js";
 
-const TEST_TIMEOUT = 120_000;
 const here = dirname(fileURLToPath(import.meta.url));
 const SCRIPTS = resolve(here, "..", "..", "lararium-sensorium", "scripts");
 const KUMULIPO = join(SCRIPTS, "fixtures", "shuffled-kumulipo", "kumulipo-liliuokalani.mem");
@@ -110,7 +109,7 @@ suite("a real scratch store, read down the wake's road", () => {
     const read = withStore(report(), holds);
     expect(read.standing).toBe("installed, empty");
     expect(standingLine(read)).toBe(`installed, empty: the store at ${dir} opens and holds 0 drawers (0 in wing_proj_one); embedder stored none stamped, running ${holds.runningModel}`);
-  }, TEST_TIMEOUT);
+  });
 
   test("a store filled from public text reads REMEMBERS with the right counts, and the container's own folder names an empty wing", async () => {
     const dir = mkdtempSync(join(tmpdir(), "wake-full-"));
@@ -135,5 +134,5 @@ suite("a real scratch store, read down the wake's road", () => {
     const app = await readStoreHolds({ storeDir: dir, wing: wingFromDir("/app"), ask: askOf(store) });
     expect(app).toMatchObject({ opens: true, drawers: 12, inWing: 0 });
     expect(app.recent).toEqual([]);
-  }, TEST_TIMEOUT);
+  });
 });
