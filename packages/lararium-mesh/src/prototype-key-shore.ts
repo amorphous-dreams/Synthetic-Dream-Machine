@@ -7,9 +7,9 @@
  * would answer a phantom record. The read door (`stored-value.ts`, `ownEntry`) already answers own keys
  * only; this shore refuses the bytes themselves, so the house never holds such a doc at all:
  *
- *   · `syncMessagePrototypeKey` reads a sync message's changes ahead of the Repo: a raw change by its ops,
- *     a document chunk (the form a first sync sends) by its KEY COLUMN alone (`chunkKeysClean`). Only a chunk whose
- *     key column spells a prototype key loads into a SCRATCH doc (freed after) so the view and the ops name the fault.
+ *   · `syncMessagePrototypeKey` reads a sync message's changes ahead of the Repo: a raw change and a document chunk
+ *     (the form a first sync sends) each by its KEY COLUMN alone (`chunkKeysClean`). Only a chunk whose key column spells
+ *     a prototype key decodes, or loads into a SCRATCH doc (freed after), so the ops and the view name the fault.
  *   · `shoreInbound` seats that reading on one network adapter, keeping the adapter's identity (the peer
  *     arrival table keys on it), and drops a poisoned message with a named refusal.
  *   · `assertNoPrototypeKeys` guards a byte-load door (`load` of a snapshot) over the loaded view.
@@ -29,15 +29,16 @@ export { PROTOTYPE_KEY_CODE } from "./stored-record.js";
 
 /** Where one change or document chunk carries a `__proto__` key, or null where it carries none (or reads as neither). */
 export function chunkPrototypeKey(bytes: Uint8Array): string | null {
+  // THE KEY COLUMN DECIDES FIRST: a chunk whose keys spell no prototype key answers null with no decode and no load. A decoded
+  // change stands every op up as an object, and a store hands back each change it holds at every start; a whole-document load
+  // raises the engine's wasm memory to its working high water (~3 GiB for the daemon working bag), and wasm memory never shrinks.
+  if (chunkKeysClean(bytes)) return null;
   try {
     const change = decodeChange(bytes);
     // ONE KEY SET ON EVERY PATH: the change path refuses the one key the load path and the write doors do.
     const op = change.ops.find((o) => typeof o.key === "string" && isPrototypeKey(o.key));
     return op ? `change ${change.hash} writes a \`${String(op.key)}\` key` : null;
-  } catch { /* not a raw change: a document chunk, read below */ }
-  // THE KEY COLUMN DECIDES FIRST: a chunk whose keys spell no prototype key answers null with no load. A whole-document load
-  // raises the engine's wasm memory to its working high water (~3 GiB for the daemon working bag), and wasm memory never shrinks.
-  if (chunkKeysClean(bytes)) return null;
+  } catch { /* not one raw change: a document chunk or a run of chunks, read below */ }
   let doc: unknown;
   try {
     // A document chunk reads through its OPERATIONS as well as its view: a string-valued `__proto__` leaves no trace in the view.
@@ -53,9 +54,11 @@ export function chunkPrototypeKey(bytes: Uint8Array): string | null {
 // ── THE KEY COLUMN READ ───────────────────────────────────────────────────────────────────────────────
 // The automerge binary format: a chunk opens on four magic bytes, a four-byte checksum, a type byte (0 document, 1 change,
 // 2 deflated change) and a uleb128 body length. A document body carries its actors, its heads, the change columns' and the
-// op columns' (spec, length) tables, then the columns' data in table order. A column spec packs its id above bit 4, a
-// deflate flag at bit 3 and its value type in bits 0-2; every map key an op writes rests in the op key column (id 1) of
-// string type (5), as uleb-length-prefixed UTF-8, so a key spelled `__proto__` leaves those nine bytes in that column.
+// op columns' (spec, length) tables, then the columns' data in table order. A change body carries its dependencies, its actor,
+// seq, start op, time, message and other actors, then one (spec, length) table and the columns' data; a deflated change
+// deflates that whole body. A column spec packs its id above bit 4, a deflate flag at bit 3 and its value type in bits 0-2;
+// every map key an op writes rests in the op key column (id 1) of string type (5), as uleb-length-prefixed UTF-8, so a key
+// spelled `__proto__` leaves those nine bytes in that column.
 
 const CHUNK_MAGIC = [0x85, 0x6f, 0x4a, 0x83] as const;
 const DEFLATE_FLAG = 0b1000;
@@ -73,6 +76,11 @@ class ChunkReader {
       if ((b & 0x80) === 0) return value;
     }
     throw new RangeError("uleb128 overruns 53 bits");
+  }
+  /** Step over one leb128 of either sign: the bytes alone bound it. */
+  leb(): void {
+    for (let n = 0; n < 10; n++) if ((this.byte() & 0x80) === 0) return;
+    throw new RangeError("leb128 overruns ten bytes");
   }
   byte(): number {
     if (this.at >= this.bytes.length) throw new RangeError("chunk overrun");
@@ -112,9 +120,29 @@ function documentKeysClean(body: Uint8Array): boolean {
   return true;
 }
 
+/** Whether a change chunk's body writes no prototype key: its op key column spells none. */
+function changeKeysClean(body: Uint8Array): boolean {
+  const r = new ChunkReader(body, 0);
+  r.take(32 * r.uleb());                                  // dependencies
+  r.take(r.uleb());                                       // actor
+  r.uleb(); r.uleb();                                     // seq, start op
+  r.leb();                                                // time
+  r.take(r.uleb());                                       // message
+  for (let n = r.uleb(); n > 0; n--) r.take(r.uleb());   // other actors
+  const columns: Array<[number, number]> = [];
+  for (let n = r.uleb(); n > 0; n--) columns.push([r.uleb(), r.uleb()]);
+  for (const [spec, length] of columns) {
+    const data = r.take(length);
+    if ((spec & ~DEFLATE_FLAG) !== OP_KEY_STRING_COLUMN) continue;
+    const keys = spec & DEFLATE_FLAG ? inflateSync(data) : data;
+    if (PROTOTYPE_KEY_BYTES.some((k) => holds(keys, k))) return false;
+  }
+  return true;
+}
+
 /**
  * Whether a run of chunks (a document chunk, change chunks, or both concatenated, as a store or a sync message hands them)
- * provably writes no prototype key, read WITHOUT a load: a document chunk by its key column, a change chunk by `decodeChange`.
+ * provably writes no prototype key, read WITHOUT a decode or a load: each chunk by its key column alone.
  * False where a key may spell one, or where the bytes read as no chunk run this reader knows; the full read then answers.
  */
 export function chunkKeysClean(bytes: Uint8Array): boolean {
@@ -129,8 +157,7 @@ export function chunkKeysClean(bytes: Uint8Array): boolean {
       if (type === 0) {
         if (!documentKeysClean(body)) return false;
       } else if (type === 1 || type === 2) {
-        const change = decodeChange(bytes.subarray(at, r.at));
-        if (change.ops.some((o) => typeof o.key === "string" && isPrototypeKey(o.key))) return false;
+        if (!changeKeysClean(type === 2 ? inflateSync(body) : body)) return false;
       } else {
         return false;
       }
