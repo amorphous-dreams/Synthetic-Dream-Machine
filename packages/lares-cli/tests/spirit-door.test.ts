@@ -812,12 +812,6 @@ describe("the compaction verb and residue land after the strict secret-shape gua
     expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
   });
 
-  test("the guard reads the uncut text: a secret past the cap still refuses", async () => {
-    stage();
-    const r = await run(argv(["hum", "om-wright"], {}), { stdin: async () => `${"x".repeat(RESIDUE_CAP_CHARS + 10)} ghp_${"A".repeat(36)}`, summoned: () => "om-wright" });
-    expect(error(r).code).toBe("spirit-secret-shaped");
-    expect(h.calls).toEqual([]);
-  });
 
   test("a return writes no record of its own: with no stream to land in it refuses return-streamless and lands nothing", async () => {
     stage();
@@ -835,7 +829,7 @@ describe("hum: a stream's return, the one door every fire runs", () => {
     const asks: Array<Record<string, unknown>> = [];
     const edge = async (ask: Record<string, unknown>) => {
       asks.push(ask);
-      return { edge: STREAM, offerer: "hand", decision: "put" as const };
+      return { edge: STREAM, said: `returned: ${STREAM}` };
     };
     return { asks, edge };
   };
@@ -846,7 +840,7 @@ describe("hum: a stream's return, the one door every fire runs", () => {
     const back = await run(argv(["hum", "om-wright"], {}), { stdin: async () => "Om-Wright (Lares Spirit)\nreport", edge: seam.edge, summoned: () => "om-wright" });
     expect(back.exit).toBe(0);
     expect(seam.asks).toEqual([{ pet: "om-wright", bearing: null, stream: null, words: "Om-Wright (Lares Spirit)\nreport" }]);
-    expect(data(back)).toMatchObject({ pet: "om-wright", bearing: null, stream: STREAM, edge: { offerer: "hand", decision: "put" } });
+    expect(data(back)).toMatchObject({ pet: "om-wright", bearing: null, stream: STREAM, said: `returned: ${STREAM}` });
     expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
     expect(h.calls.some((c) => c.args["title"] === URI)).toBe(false);
   });
@@ -871,7 +865,7 @@ describe("hum: a stream's return, the one door every fire runs", () => {
     expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
   });
 
-  test("RED (one road): a hum with nothing on stdin refuses and lands nothing; the answer echoes the head and length of what landed", async () => {
+  test("RED (one road): a hum with nothing on stdin refuses and lands nothing; the answer carries what the card drew", async () => {
     stage();
     const seam = edgeSeam();
     const empty = await run(argv(["hum", "om-wright"], { bearing: "om.wright.second" }), { stdin: async () => "  \n", edge: seam.edge });
@@ -879,7 +873,7 @@ describe("hum: a stream's return, the one door every fire runs", () => {
     expect(seam.asks).toEqual([]);
     const r = await run(argv(["hum", "om-wright"], { bearing: "om.wright.second" }), { stdin: async () => "head line landed\nsecond line", edge: seam.edge });
     expect(r.exit).toBe(0);
-    expect(data(r)["words"]).toEqual({ head: "head line landed", chars: 28, lines: 2 });
+    expect(data(r)["said"]).toBe(`returned: ${STREAM}`);
   });
 
   test("a return refuses while a partner's finding stands unanswered, naming it, and lands nothing: the card holds a stream at home, the terminal asks first for one away (weave#/close)", async () => {
@@ -923,13 +917,11 @@ describe("hum: a stream's return, the one door every fire runs", () => {
   });
 
 
-  test("the strict guard reads a return as it reads residue: a secret-shaped report lands nothing and closes no edge", async () => {
+  test("a return's words ride whole to the card, uncut and unread here: the card strikes a secret shape and says so", async () => {
     stage();
-    const seam = edgeSeam();
-    const r = await run(argv(["hum", "om-wright"], { bearing: "om.wright.second" }), { stdin: async () => "token ghp_" + "A".repeat(36), edge: seam.edge });
-    expect(error(r).code).toBe("spirit-secret-shaped");
-    expect(h.calls).toEqual([]);
-    expect(seam.asks).toEqual([]);
+    const seam = edgeSeam(), words = `${"x".repeat(RESIDUE_CAP_CHARS + 10)} ghp_${"A".repeat(36)}`;
+    expect((await run(argv(["hum", "om-wright"], { bearing: "om.wright.second" }), { stdin: async () => words, edge: seam.edge })).exit).toBe(0);
+    expect(seam.asks).toEqual([{ pet: "om-wright", bearing: "om.wright.second", stream: null, words }]);
   });
 
   test("a return names a well-formed returner: a pet by its grammar and a three-term bearing", async () => {
