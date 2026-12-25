@@ -10,14 +10,16 @@
  *   WB1 — round-trip identity: a settled wikis/ mirror scans all-unchanged
  *         through the working plane (proves wikisFileToUri ⇄ the projector)
  *   WB2 — a disk edit on a wikis/ file ingests back to working in one cycle
+ *   WB3 — quiescence: the settled file's bytes hold once the island looked at the disk and drained its queue
+ *   WB4 — non-NFC bytes refuse loudly at the gesture and never enter the merge seat
  *
- * Staged-only (mutating). Rides the live CLI + the wiki island (--in-wiki),
- * mirroring ingest-quiescence Q1/Q2 on the write-layer plane.
+ * A canon edit rests in the herm's working layer until residency carries it to the canon bag, so this layer guards the disk loop.
+ * Staged-only (mutating). Rides the live CLI + the wiki island (--in-wiki).
  */
 
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { stagedTarget, targetInstance, wikiWorkspaceDir, type LarInstance } from "../harness/instance.js";
 import { projectionDrained, settleWordOver } from "../harness/settle-word.js";
 
@@ -103,5 +105,22 @@ describe.skipIf(!stagedTarget)("wikis ingest-back — the working write-layer ro
     const d2 = r2.json?.["data"] as Record<string, unknown>;
     expect(d2["changed"]).toBe(0);
     expect(Number(d2["unchanged"])).toBeGreaterThanOrEqual(1);
+  });
+
+  test("WB3 — quiescence: zero writes after the round settles", async () => {
+    const settled = readFileSync(projected, "utf8");
+    expect(await projectionDrained(lar)).toEqual({ pending: 0 });
+    expect(readFileSync(projected, "utf8")).toBe(settled);
+  });
+
+  test("WB4 — the NFC membrane refuses foreign normal forms loudly", async () => {
+    const body = readFileSync(projected, "utf8").replace(/noosphere-boot/g, "nfd-probe").replace("! Entry", "! Entrée".normalize("NFD"));
+    expect(body).not.toBe(body.normalize("NFC"));
+    writeFileSync(join(dirname(projected), "nfd-probe.mem"), body);
+
+    const d = (await ingest([])).json?.["data"] as Record<string, unknown>;
+    expect(d["nonNfc"]).toContain("lar:///ha.ka.ba/lares/api/nfd-probe");
+    expect(d["changed"]).toBe(0);
+    expect(d["new"]).toBe(0);
   });
 });

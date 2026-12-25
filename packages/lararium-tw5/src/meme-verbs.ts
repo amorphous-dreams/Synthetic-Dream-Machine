@@ -56,7 +56,7 @@ import { isHouseCanonBag, requireKahuReach, type KahuReachSource } from "@larari
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { designatedBagOf } from "@lararium/mesh/recipe";
-import { DAEMON_WIKI_SLUG, expandRecipe, recipeFromRecord, wikiSlotKindOf, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, expandRecipe, recipeFromRecord, wikiSlotKindOf, type WikiSlotKind, recipeFloorStack } from "@lararium/mesh/wiki-recipe";
 import {
   CABAL_REALM_RE,
   REALM_ID_TIDDLER,
@@ -185,7 +185,7 @@ export function memeVerbOptions(
       const stacking: string[] = [];
       for (const slug of [...slugs].sort()) {
         const rec = (await effectiveRecipeOf(slug, { catalog, floor }))?.record;
-        if (rec && expandRecipe(recipeFromRecord(rec, slug)).includes(bag)) stacking.push(slug);
+        if (rec && recipeFloorStack(recipeFromRecord(rec, slug)).includes(bag)) stacking.push(slug);
       }
       return stacking;
     },
