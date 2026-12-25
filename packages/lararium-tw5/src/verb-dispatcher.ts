@@ -58,6 +58,7 @@ import type { Beside } from "./delegation-book.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
 import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, seatWords, recipeUnspoken, wholeAnswered, speaksBlankWiki, wikiRidesInside, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { islandOfGrant } from "./wiki-grant.js";
 import { dryDepthOf } from "./modules/mu.js";
 import { surfaceOf } from "./affordance-read.js";
 import { projectOntoSurface } from "./verb-surface.js";
@@ -83,6 +84,11 @@ export interface VerbContext {
    * (`seat-canon-reach`); never read off args, a payload or a tiddler.
    */
   readonly asker?: Hand;
+  /**
+   * The call a carrier's act may send (`<$action-call>` under an act): the same door that took the outer call, under the same
+   * asker and face. The call reactor seats it one deep, so a call an act sends carries none and no act loops through itself.
+   */
+  readonly call?: (word: string, params: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>>;
   readonly cap:   (access: import("@lararium/mesh/capability").CapabilityAccess, bagUrl: string) => Promise<import("@lararium/mesh/capability").CapabilityVerifyResult>;
 }
 
@@ -270,8 +276,10 @@ export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext
   if (seat === undefined && (plan.act !== undefined || plan.page !== undefined)) {
     if (plan.act === undefined && isDryPlan(plan)) throw dryUnwalked(plan);
     const acted = plan.act === undefined ? {} : await runCarrierAct(table, plan, ctx);
-    // THE PAGE DRAWS AFTER THE ACT, so it says how the wiki stands now; a dry act moved nothing and draws none.
-    return plan.page === undefined || isDryPlan(plan) ? acted : { ...acted, ...(await drawCarrierPage(table, plan, ctx)) };
+    // THE PAGE DRAWS AFTER THE ACT, so it says how the wiki stands now; a dry act moved nothing and draws none. It reads what the
+    // act moved and sent as `answer` (JSON: `wrote`, `removed`, `messages`), as a seated verb's page reads its answer.
+    const moved = plan.act === undefined ? {} : { answer: JSON.stringify({ wrote: acted["wrote"] ?? [], removed: acted["removed"] ?? [], messages: acted["messages"] ?? [] }) };
+    return plan.page === undefined || isDryPlan(plan) ? acted : { ...acted, ...(await drawCarrierPage(table, plan, ctx, moved)) };
   }
   if (seat === undefined) throw unhandled(plan);
   // A DRY CARRY REACHES ONLY A SEAT THAT WALKS A DRY PATH (landing 7): any other refuses and names the plain call, so a layer
@@ -390,10 +398,13 @@ export const callDoorOf = (table: VerbTable, ctx: VerbContext) => (plan: CallPla
  * through Iris-Sprite's templates over the same reader view (`source.voice`).
  */
 export function makeCallReactor(table: VerbTable, source: CallSource): VerbReactor {
-  return async (args, callerCtx) => {
+  const reactor: VerbReactor = async (args, callerCtx) => {
     // THE FOLD STANDS ONCE: a call folds its address here, and the door verb it reaches reads the ctx's mark, so no title folds twice
     // (a record whose own bytes spell `lar://<wiki>/…` stays that literal title once the call has folded it).
-    const ctx = { ...callerCtx, addressFolded: true } as VerbContext;
+    // AN ACT'S CALL RIDES THIS DOOR, ONE DEEP: the call an act sends folds its own address and seats no further call.
+    const { call: outer, ...plain } = callerCtx;
+    const call = outer !== undefined ? undefined : (word: string, params: Readonly<Record<string, unknown>>) => reactor({ verb: word, params, ...(typeof args["surface"] === "string" ? { surface: args["surface"] } : {}) }, { ...plain, call: NESTED } as VerbContext);
+    const ctx = { ...plain, addressFolded: true, ...(call === undefined ? {} : { call }) } as VerbContext;
     const meant = await meaningOfCall(table, source, args, ctx);
     if (meant.means === "answer") return meant.answer;
     if (meant.means === "leave") return leftAnswer(meant, await source.leave!({ ...meant.input, ctx }));
@@ -408,7 +419,11 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       throw await voicedRefusal(fault, reader, source.voice, plan.address, plan.carrier);
     }
   };
+  return reactor;
 }
+
+/** The mark a call an act sent wears in place of a call of its own; nothing runs it. */
+const NESTED: NonNullable<VerbContext["call"]> = () => Promise.reject(new Error("call-nested"));
 
 /** What a call means, before anything runs: an answer already whole (a bind), a record to leave for another face, or a plan to run. */
 type CallMeaning =
@@ -568,7 +583,7 @@ export interface VerbDispatcherOptions {
    *  `beside` crosses with the verb and never in its args. */
   readonly routeFn?:  (invocation: Verb, signal?: AbortSignal, beside?: Beside) => Promise<Record<string, unknown>>;
   /** What this ask may do in the wiki `slug`, worked out from what the island holds and booked, never from the ask's args. */
-  readonly grantOf?:  (slug: string, context: VerbContext) => Promise<WikiGrant>;
+  readonly grantOf?:  (slug: string, context: VerbContext, hat?: number) => Promise<WikiGrant>;
 }
 
 /** What a held watch's caller hears once its ask is withdrawn, wherever the watch stood; `id` where the watch had one. */
@@ -615,7 +630,7 @@ const unregistered = ({ wiki, place, face }: WikiGrant): boolean =>
   (["working", "draft", "personal"] as const).some((kind) => { const { admin } = (face ?? place).bags[wikiSlotUri(wiki, kind)] ?? {}; return admin?.ok === false && admin.kind === "bag-not-registered"; });
 
 /** One verb leaving the door for a wiki's own island, and what the door alone reads for it; `mints` marks one that opens its wiki to write. */
-export interface WikiCrossing { readonly verb: string; readonly args: Readonly<Record<string, unknown>>; readonly slug: string; readonly mints?: boolean; readonly asked?: Omit<WikiGrantAsked, "act"> }
+export interface WikiCrossing { readonly verb: string; readonly args: Readonly<Record<string, unknown>>; readonly slug: string; readonly hat?: number; readonly mints?: boolean; readonly asked?: Omit<WikiGrantAsked, "act"> }
 
 export class VerbDispatcher {
   private live = false;
@@ -665,18 +680,18 @@ export class VerbDispatcher {
    * AN ACT IN A WIKI'S OWN ISLAND: this table's fence answers first, then the grant gets built, and it crosses to main beside the verb.
    * `context` belongs to the ask the door already runs, so its presenter, its hand and its request id ride on.
    */
-  async routeGranted({ verb, args, slug, mints, asked }: WikiCrossing, context: VerbContext): Promise<Record<string, unknown>> {
+  async routeGranted({ verb, args, slug, hat, mints, asked }: WikiCrossing, context: VerbContext): Promise<Record<string, unknown>> {
     const { grantOf, routeFn, registry } = this.opts;
     if (!grantOf || !routeFn) throw new Error(`no grant stands for "${verb}" in wiki "${slug}"`);
     registry.admitRouted(verb, context);
     const { action, requestId } = context.invocation;
     for (let said = args, answered: readonly string[] | undefined;;) {
-      const invocation = { ...context.invocation, action: verb, args: said }, read = (): Promise<WikiGrant> => grantOf(slug, { ...context, invocation });
+      const invocation = { ...context.invocation, action: verb, args: said }, read = (): Promise<WikiGrant> => grantOf(slug, { ...context, invocation }, hat);
       let grant = await read();
       // A layer registers as its wiki opens. So where one stands unregistered the wiki opens first, as this verb needs it (a read mints
       // nothing), and the grant reads again: a layer still unregistered then stands nowhere.
       if (unregistered(grant)) {
-        await this.mountAimedWiki(slug, invocation, mints ? "open" : "read").catch((cause: Error) => { throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb}: the wiki "${slug}" does not wake here (${cause.message})`); });
+        await this.mountAimedWiki(islandOfGrant(grant), invocation, mints ? "open" : "read").catch((cause: Error) => { throw new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb}: the wiki "${slug}" does not wake here (${cause.message})`); });
         grant = await read();
       }
       const answer = await routeFn(invocation, context.signal, { ...(context.asker ? { asker: context.asker } : {}), grant: { ...grant, ask: { act: { action, requestId }, ...asked, ...(answered ? { answered } : {}) } } })

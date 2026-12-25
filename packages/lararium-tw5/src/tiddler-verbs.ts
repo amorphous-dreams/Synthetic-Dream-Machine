@@ -131,8 +131,9 @@ import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, h
 import { floorCidOf, hydrateFloorFields, skinnyCid } from "./lazy-resolver.js";
 import { readCarrierShape } from "./carrier-shape.js";
 import type { TiddlerFields } from "./deserializer.js";
-import { alertNamedTitles, isHouseAlert, isOpenAlert, redactedAlertFields, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
-import { filtersText, functionPragmasOf, houseNamesOf, houseWidgetOf, refuseUnknownHouseOperators, registeredHouseOperatorsOf } from "./house-filters.js";
+import { isHouseAlert, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
+import { filtersText, functionPragmasOf } from "./house-filters.js";
+import { FLEETING, overView, viewOfReach, weighReach } from "./reader-view.js";
 import { pageFilterAnswer, filterCursor, checkFilter, visitFilterOf, lineLensOf, matchingLines, WIKI_FILTER_ENTRIES, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterEntry, type FilterPage, type FilterWiki, type VisitFilter } from "./filter-page.js";
 import { noWikis, notAWiki, seatFor, wikiCard, wikiNamed, WIKI_CARDS_PLUGIN, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
@@ -613,105 +614,6 @@ async function reachOf(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContex
 type Visible = (title: string, tiddler: EngineTiddler | undefined) => boolean;
 
 /**
- * THE READER'S VIEW: the island's own wiki, minus every record the session's face may not read. A filter operator and
- * a widget reach records through the wiki they run on (`getTiddler`, the `each` iterators, the title lists), so a
- * gate on the ANSWER alone would let `[[withheld]get[text]]` or `{{withheld}}` carry a hidden record's words out as a
- * value. The view inherits the engine's wiki (one engine, never a second parser) and answers those reads itself; a
- * record outside the face's reach reads as absent to every operator, text reference and transclusion that runs on it.
- * It keeps caches of its own, so a filter compiled or a parse cached on the whole wiki never answers here, and it
- * lives for one verb call. The wiki's indexes (tags, fields, backlinks) still name hidden TITLES; the verb's answer
- * gate drops those and counts them `withheld`. Writes never ride the view.
- */
-/**
- * A house alert as the view answers it: its open fields alone, each secret shape redacted (`redactedAlertFields`). The view's
- * `visible` already shut every alert whose kind stays home, or that names a record this reader may not read.
- */
-function redactedAlert(tiddler: EngineTiddler): EngineTiddler {
-  const title = String(tiddler.fields["title"] ?? "");
-  const fields = redactedAlertFields(title, tiddler.fields as Record<string, unknown>) ?? { title };
-  const Make = (tiddler as unknown as { constructor: new (...fields: unknown[]) => EngineTiddler }).constructor;
-  return new Make(fields);
-}
-
-/**
- * THE WIKI'S BAG SURVEY (lar:///door.stops.rewalking): each bag a record has named, and each open alert. A reach weighs these on
- * every read call. One walk makes it, then each page that moves corrects its own part; a plugin change drops it whole. A bag whose
- * last record left stays named, and weighing it once more changes no reading.
- */
-interface Survey { readonly seen: Set<string>; readonly alerts: Set<string> }
-const SURVEYS = new WeakMap<object, { held: Survey | null }>();
-function surveyOf(wiki: EngineWiki): Survey {
-  let seat = SURVEYS.get(wiki);
-  if (seat === undefined) {
-    const at = seat = { held: null as Survey | null };
-    SURVEYS.set(wiki, at);
-    heedChanges(wiki, (title) => { if (title === null) at.held = null; else if (at.held !== null) surveyPage(at.held, wiki, title); });
-  }
-  if (seat.held !== null) return seat.held;
-  const fresh: Survey = { seen: new Set(), alerts: new Set() };
-  for (const title of wiki.allTitles()) surveyPage(fresh, wiki, title);
-  return seat.held = fresh;
-}
-function surveyPage({ seen, alerts }: Survey, wiki: EngineWiki, title: string): void {
-  const bag = wiki.getTiddler(title)?.fields[ORIGIN_BAG];
-  if (typeof bag === "string" && bag !== "") seen.add(bag);
-  if (isOpenAlert(title) && wiki.tiddlerExists(title)) alerts.add(title); else alerts.delete(title);
-}
-
-function readerView(wiki: EngineWiki, visible: Visible, house?: { text: string; document: { createElement(tag: string): unknown } } | null): EngineWiki {
-  const view = Object.create(wiki) as EngineWiki & Record<string, unknown>;
-  view["laresViewBase"] = wiki;
-  view["filterCache"] = Object.create(null);
-  view["filterCacheCount"] = 0;
-  view["caches"] = Object.create(null);
-  view["globalCache"] = Object.create(null);
-  const shown = (title: string): boolean => visible(title, wiki.getTiddler(title));
-  view.getTiddler = (title) => {
-    const tiddler = wiki.getTiddler(title);
-    if (!tiddler || !visible(title, tiddler)) return undefined;
-    const clean = isHouseAlert(title) ? redactedAlert(tiddler) : tiddler;
-    const strength = ((view as unknown as Record<string, unknown>)["laresScentStrength"] as Map<string, string> | undefined)?.get(title);
-    if (strength === undefined) return clean;
-    const Make = (clean as unknown as { constructor: new (...fields: unknown[]) => EngineTiddler }).constructor;
-    return new Make(clean.fields, { strength });
-  };
-  view.tiddlerExists = (title) => wiki.tiddlerExists(title) && shown(title);
-  // THE VIEW READS THE WIKI'S OWN INDEXES: each iterator carries the lookups its base holds, cut to what this reader sees. A redacted
-  // alert answers by its shown fields, so a lookup names it only where those still hold what was asked.
-  for (const iterator of ["each", "eachShadow", "eachTiddlerPlusShadows", "eachShadowPlusTiddlers"] as const) {
-    const walk = (callback: (tiddler: EngineTiddler, title: string) => void): void =>
-      wiki[iterator]((tiddler, title) => { if (visible(title, tiddler)) callback(isHouseAlert(title) ? redactedAlert(tiddler) : tiddler, title); });
-    const base = wiki[iterator] as unknown as Partial<Record<"byPrefix" | "byTag" | "byField", (...asked: string[]) => string[] | null>>;
-    const cut = (by: "byPrefix" | "byTag" | "byField", still: (tiddler: EngineTiddler, asked: string[]) => boolean) =>
-      base[by] === undefined ? {} : { [by]: (...asked: string[]) => base[by]!(...asked)?.filter((title) => shown(title) && (!isHouseAlert(title) || still(view.getTiddler(title)!, asked))) ?? null };
-    view[iterator] = Object.assign(walk, cut("byPrefix", () => true),
-      cut("byTag", (tiddler, [tag]) => (tiddler.fields["tags"] as readonly string[] | undefined)?.includes(tag!) === true),
-      cut("byField", (tiddler, [name, value]) => tiddler.getFieldString(name!) === value));
-  }
-  view.allTitles = () => wiki.allTitles().filter(shown);
-  view.allShadowTitles = () => wiki.allShadowTitles().filter(shown);
-  if (house) {
-    // THE HOUSE'S FUNCTIONS COME FROM THE CARRIER AS THE READER'S STACK SEATS IT: a filter run with no widget of its own runs
-    // under the widget that carrier's text builds (house-filters), never under the wiki's `$:/tags/Global` imports.
-    let widget: unknown;
-    // The operator modules count as the wiki's own registry holds them, never as a list declares them (a house skin cut
-    // before `filters/stream` registers no `lares.heads`, and the filter then refuses by name rather than read as a field).
-    const known = houseNamesOf(house.text, registeredHouseOperatorsOf(wiki as never));
-    const run = wiki.filterTiddlers as unknown as (this: unknown, filter: string, widget?: unknown, source?: unknown) => string[];
-    view["filterTiddlers"] = (filter: string, given?: unknown, source?: unknown): string[] => {
-      refuseUnknownHouseOperators(filter, known);
-      if (given === undefined) {
-        // EVERY FILTER THE CALLER GIVES NO WIDGET RUNS UNDER THE HOUSE WIDGET, an indirect one (`[subfilter{$:/x}]`) included.
-        widget ??= houseWidgetOf(view as never, house.document, house.text);
-        given = widget;
-      }
-      return run.call(view, filter, given, source);
-    };
-  }
-  return view;
-}
-
-/**
  * The view a read verb computes over, and the predicate that built it. The door's own gate runs first (`reachOf`); then
  * each bag any record names answers the face's reach once, so the predicate itself reads no cap and stays synchronous
  * inside the engine.
@@ -723,51 +625,13 @@ interface ViewReader { readonly lasting?: boolean }
  *  free-text claim or a bare ordinal; null where the call rode no session (and so names no face to attribute). */
 export const watchFaceOf = (ctx: Pick<VerbContext, "worn">): string | null => ctx.worn?.presenter ?? null;
 
-async function viewFor(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"], reader: ViewReader = {}): Promise<{ view: EngineWiki; visible: Visible; mayRead: (bag: string | null) => Promise<boolean>; pragmas: string; reweigh: () => Promise<void> }> {
+async function viewFor(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContext["cap"], reader: ViewReader = {}): Promise<{ view: EngineWiki; visible: Visible; mayRead: (bag: string | null) => Promise<boolean>; pragmas: string }> {
   const mayRead = await reachOf(opts, anchor, cap);
   const wiki = anchor.engine.wiki;
-  const lasting = reader.lasting === true;
-  const bags = new Set<string>();
-  const hidden = new Set<string>();
-  const shutAlerts = new Set<string>();
-  /**
-   * WEIGH THE READER'S REACH: each bag any record names answers once, and each open alert that names a record reads absent
-   * where that record stands in a bag this reader may not read, or stands nowhere this reader can weigh (a title the wiki does
-   * not hold names no bag the door can check, so it shuts). The alert holds no bag of its own, so `hidden` alone never reaches it.
-   */
-  const weigh = async (may: (bag: string | null) => Promise<boolean>): Promise<void> => {
-    const { seen, alerts } = surveyOf(wiki);
-    const hiding = new Set<string>();
-    for (const bag of seen) if (!(await may(bag))) hiding.add(bag);
-    const shut = new Set<string>();
-    for (const title of alerts) {
-      for (const named of alertNamedTitles(title, wiki.getTiddler(title)?.fields ?? {})) {
-        const record = wiki.getTiddler(named);
-        const bag = record ? record.fields[ORIGIN_BAG] : undefined;
-        if (!record || (typeof bag === "string" && bag !== "" && hiding.has(bag))) { shut.add(title); break; }
-      }
-    }
-    // The sets the predicate reads move together, after every await, so no run reads a half-weighed reach.
-    bags.clear(); for (const b of seen) bags.add(b);
-    hidden.clear(); for (const b of hiding) hidden.add(b);
-    shutAlerts.clear(); for (const t of shut) shutAlerts.add(t);
-  };
-  await weigh(mayRead);
-  // A LASTING VIEW (a watch, which outlives this call's turn) reads a bag it never weighed as hidden: a record that lands in a
-  // bag the reach has not answered stays out until the view weighs again (`reweigh`, before each re-run of a watch).
-  const weighed = (bag: string): boolean => !lasting || bag === "" || bag === anchor.bag || bags.has(bag);
-  const visible: Visible = (title, tiddler) => {
-    const bag = String(tiddler?.fields[ORIGIN_BAG] ?? "");
-    return !withheldFromReads(title) && !shutAlerts.has(title) && !hidden.has(bag) && weighed(bag);
-  };
+  const reach = await weighReach(wiki, anchor.bag, mayRead, reader.lasting === true);
   const text = await filtersText(opts.composite, wiki, mayRead);
   const document = (engineOf(opts) as unknown as { fakeDocument?: { createElement(tag: string): unknown } }).fakeDocument;
-  // THE REACH ASKED AGAIN: the door's own gate first (a face that lost the anchor's read refuses here), then every bag.
-  const reweigh = async (): Promise<void> => { await weigh(await reachOf(opts, anchor, cap)); };
-  const view = readerView(wiki, visible, document ? { text, document } : null);
-  // THE VIEW'S REACH NAMES ITSELF: a reader that holds a derivation across calls keys it on this.
-  (view as unknown as Record<string, unknown>)["laresViewKey"] = `${[...hidden].sort().join(",")}|${[...shutAlerts].sort().join(",")}|${lasting}`;
-  return { view, visible, mayRead, pragmas: functionPragmasOf(text), reweigh };
+  return { view: viewOfReach(wiki, reach, document ? { text, document } : null), visible: reach.visible, mayRead, pragmas: functionPragmasOf(text) };
 }
 
 /** What a sibling door reads of a reader's view: each record, one record, a filter run under the house widget. */
@@ -967,8 +831,7 @@ async function pageOver(opts: TiddlerVerbOptions, all: readonly string[], at: (n
   // A record that holds no text (a pointer) carries no lines; a withheld title never reaches an entry.
   // THE DEPTH (`mu`, landing 6): `card` hands each entry its has line (`*?`, a page of has lines); `whole` adds the record's text,
   // or beside `match` its matching lines (`*!`, a page whose entries carry their lines). Both read the same view the filter ran on.
-  const scentOf = (view: EngineWiki) => (view as unknown as Record<string, unknown>)["laresScentStrength"] as Map<string, string> | undefined;
-  const plain = names === null && !collapse && lens === null && depth === null && !(all.length > 0 && scentOf(at(all[0]!).view));
+  const plain = names === null && !collapse && lens === null && depth === null;
   const entryOf = plain ? undefined : (name: string): FilterEntry => {
     const { anchor, view, title } = at(name);
     const tiddler = view.getTiddler(title);
@@ -976,8 +839,6 @@ async function pageOver(opts: TiddlerVerbOptions, all: readonly string[], at: (n
     const held = record?.fields ?? {};
     const fields: Record<string, string> = {};
     for (const field of names ?? []) if (typeof held[field] === "string") fields[field] = held[field]!;
-    const strength = scentOf(view)?.get(title);
-    if (strength !== undefined) fields["strength"] = strength;
     if (depth === "whole" && lens === null && typeof held["text"] === "string") fields["text"] = held["text"];
     const lines = lens !== null && typeof held["text"] === "string" ? matchingLines(held["text"], lens) : {};
     const has = depth !== null && record !== null
@@ -1044,6 +905,7 @@ async function sharedWikiOf(opts: TiddlerVerbOptions, anchor: Anchor): Promise<A
   view["getIndexer"] = () => null;
   view["caches"] = Object.create(null);
   view["globalCache"] = Object.create(null);
+  view[FLEETING] = true;
   return { ...anchor, engine: Object.create(engine, { wiki: { value: view } }) as Engine };
 }
 
@@ -1224,17 +1086,18 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
     const filter = stringArg(args, "filter");
     if (!filter.trim()) throw new VerbRefusal("param-needed", "param-needed: a watch names its `filter` (a TiddlyWiki filter, e.g. `lares watch filter='[tag[memory]]'`).");
     const until = optionalStringArg(args, "until") ?? undefined;
-    const lasting = await viewFor(opts, anchor, ctx.cap, { lasting: true });
+    // A WATCH READS THE VIEW ITS REACH NAMES NOW: `reweigh` asks the door's own gate first (a face that lost the anchor's read refuses
+    // there), then every bag, before each re-run.
+    const stand = () => viewFor(opts, anchor, ctx.cap, { lasting: true });
+    let lasting = await stand();
     checkFilter(lasting.view, filter);
     if (until !== undefined) checkFilter(lasting.view, until);
-    // A VIEW THAT OUTLIVES ITS TURN READS FRESH CACHES ON EVERY RUN: the engine clears its own caches on each change, never a view's.
-    const fresh = lasting.view as unknown as Record<string, unknown>;
     const view = {
-      filterTiddlers: (f: string): string[] => { fresh["caches"] = Object.create(null); fresh["globalCache"] = Object.create(null); return lasting.view.filterTiddlers(f); },
+      filterTiddlers: (f: string): string[] => lasting.view.filterTiddlers(f),
       getTiddler: (t: string) => lasting.view.getTiddler(t),
     };
     const id = named ?? newWatchId();
-    const bound = book.bind({ id, filter, recipe: anchor.recipe, face, until, view, visible: (t, tiddler) => lasting.visible(t, tiddler as EngineTiddler | undefined), reweigh: lasting.reweigh });
+    const bound = book.bind({ id, filter, recipe: anchor.recipe, face, until, view, visible: (t, tiddler) => lasting.visible(t, tiddler as EngineTiddler | undefined), reweigh: async () => { lasting = await stand(); } });
     // A watch that stood before its wiki moved goes on from the titles it had answered.
     if (opts.answered) bound.answeredTitles = [...opts.answered];
     // The entry the book holds now: a later call under the same id re-binds it, and this hold answers what that one reads.
@@ -2910,7 +2773,7 @@ export const makeWikiActionReactor = everyWiki("wiki-action", true, (opts: Tiddl
     // record only this entry's target, so no mutation reaches the authoritative wiki yet.
     let candidate: EngineTiddler | null = null;
     let changed = 0;
-    const sandbox = Object.create(view) as EngineWiki;
+    const sandbox = overView(view);
     sandbox.addTiddler = (record) => {
       const next = record as EngineTiddler;
       if (next.fields["title"] !== action.target || ++changed > 1)
@@ -2941,6 +2804,8 @@ export const CARRIER_ACT_VERB = "carrier-act";
 
 /** The `tm-*` messages that write: each runs through the door's own reactor, so it leaves a receipt as any door write does. */
 export const WRITING_MESSAGES: ReadonlySet<string> = new Set(["tm-rename-tiddler", "tm-relink-tiddler"]);
+/** The message `<$action-call>` rises as (`widgets/action-call.ts` speaks the same word; `tests/door-act.test.ts` holds the two together). */
+export const CALL_MESSAGE = "tm-lares-call";
 
 interface ActEvent { readonly type: string; readonly param?: unknown; readonly paramObject?: Record<string, unknown>; readonly tiddlerTitle?: string }
 interface ActWidget {
@@ -2950,7 +2815,7 @@ interface ActWidget {
 }
 
 /** One message an act sent, as its answer names it: a writing message with the door's decision, any other passed on. */
-interface ActMessage { readonly type: string; readonly from?: string; readonly to?: string; readonly decision?: string; readonly refused?: string }
+interface ActMessage { readonly type: string; readonly from?: string; readonly to?: string; readonly decision?: string; readonly refused?: string; /** A call's word, and the title its answer names. */ readonly word?: string; readonly title?: string }
 
 /**
  * The messages that reach a door of their own past the wiki: a hand's prompt (`tm-clear-password` seeds a custody clear a person
@@ -2982,6 +2847,11 @@ export const RENDERING_MESSAGES: ReadonlySet<string> = new Set(["tm-download-fil
  * of the asker (a seat refuses `hand-act-only`, an unread line `hand-unattested`). A host's render (`RENDERING_MESSAGES`) passes
  * only where the template renders the same through the face's reader view as through the whole wiki (else `act-message-withheld`).
  * A verb tiddler an act would mint stays home at the title guard. Every other message passes untouched.
+ *
+ * A CALL AN ACT SENDS RIDES THE CALL DOOR (`<$action-call>`, `CALL_MESSAGE`): once the action string returns and its writes stand,
+ * each call runs in the order sent through the door that took the outer call (`ctx.call`), under the same asker and face, and its
+ * outcome rides `messages` (the decision and the title it answered, or the refusal's code). A call refused stops nothing already
+ * landed; a door that seats no call (a call an act sent, a rig) answers each `call-unseated`.
  *
  * A PREVIEW LANDS NOTHING (`dry`, the call's `_` carry): the capture run's answer, what the act would write and every message
  * it would send (listed, never run), read through the reader view.
@@ -3029,7 +2899,7 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   // THE CAPTURE RUN: the act over a capture view of the reader view, every message stopped and listed.
   const captured = new Map<string, EngineTiddler | null>();
   const sent: ActMessage[] = [];
-  const capture = Object.create(view) as EngineWiki;
+  const capture = overView(view);
   capture.addTiddler = (t) => { const tiddler = tiddlerOf(t); captured.set(titleOf(tiddler), tiddler); };
   capture.deleteTiddler = (title) => { captured.set(title, null); };
   capture.getTiddler = (title) => (captured.has(title) ? captured.get(title) ?? undefined : view.getTiddler(title));
@@ -3065,9 +2935,8 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   const wrote: string[] = [];
   const removed: string[] = [];
   const messages: ActMessage[] = [];
-  const live = Object.create(view) as EngineWiki & Record<string, unknown>;
-  // A write moves the live wiki; the view's caches follow it, so the act's next read sees what it just wrote.
-  const fresh = (): void => { live["filterCache"] = Object.create(null); live["filterCacheCount"] = 0; live["caches"] = Object.create(null); live["globalCache"] = Object.create(null); };
+  // A write moves the live wiki, and the standing view lets go of what moved, so the act's next read sees what it just wrote.
+  const live = Object.create(view) as EngineWiki;
   live.addTiddler = (t) => {
     const tiddler = tiddlerOf(t);
     const title = titleOf(tiddler);
@@ -3075,14 +2944,12 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
     wikiWearsNext(opts.tw5, title, face, crossing);
     wrote.push(title);
     wiki.addTiddler(tiddler);
-    fresh();
   };
   live.deleteTiddler = (title) => {
     guard(title, null);
     wikiWearsNext(opts.tw5, title, face, crossing);
     removed.push(title);
     wiki.deleteTiddler(title);
-    fresh();
   };
   const widget = Object.create(root) as ActWidget;
   widget.wiki = live;
@@ -3092,7 +2959,7 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
     return false;
   };
   const own: Record<string, Array<(event: ActEvent) => unknown>> = { ...(root.eventListeners ?? {}) };
-  for (const type of WRITING_MESSAGES) own[type] = [(event: ActEvent) => { owed.push(event); return false; }];
+  for (const type of [...WRITING_MESSAGES, CALL_MESSAGE]) own[type] = [(event: ActEvent) => { owed.push(event); return false; }];
   for (const type of HAND_MESSAGES) {
     own[type] = [(event: ActEvent) => {
       // THE HAND GATE'S READING OF THE ASKER: a seat or an unread line asks no person's confirmation through an act.
@@ -3120,6 +2987,16 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   catch (fault: unknown) { void collector.done().catch(() => {}); throw fault; }
   for (const event of owed) {
     const message = messageOf(event);
+    if (event.type === CALL_MESSAGE) {
+      if (ctx.call === undefined) { messages.push({ ...message, refused: "call-unseated" }); continue; }
+      try {
+        const said = await ctx.call(message.word ?? "", event.paramObject ?? {});
+        messages.push({ ...message, decision: String(said["decision"] ?? said["band"] ?? "answered"), ...(typeof said["title"] === "string" ? { title: said["title"] } : {}) });
+      } catch (fault: unknown) {
+        messages.push({ ...message, refused: fault instanceof VerbRefusal ? fault.reason : fault instanceof Error ? fault.message : String(fault) });
+      }
+      continue;
+    }
     if (message.from === undefined || message.to === undefined) { messages.push({ ...message, refused: "message-malformed" }); continue; }
     try {
       const answer = await rename({ recipe: anchor.recipe, title: message.from, to: message.to }, actCtx);
@@ -3221,6 +3098,7 @@ export const makeEwerPourReactor = everyWiki("ewer-pour", true, (opts: TiddlerVe
 /** A message as an act's answer names it: its type, and a rename's `from` and `to` (the navigator's own reading of the event). */
 function messageOf(event: ActEvent): ActMessage {
   const params = event.paramObject ?? {};
+  if (event.type === CALL_MESSAGE) return { type: event.type, word: typeof event.param === "string" ? event.param : "" };
   const from = typeof params["from"] === "string" ? params["from"] : event.tiddlerTitle;
   const to = typeof params["to"] === "string" ? params["to"] : undefined;
   return { type: event.type, ...(typeof from === "string" ? { from } : {}), ...(to !== undefined ? { to } : {}) };

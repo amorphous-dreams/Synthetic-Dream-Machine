@@ -36,14 +36,14 @@ import type { WikiGrant } from "@lararium/mesh/island-protocol";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { grantedWake, leavesState } from "./wiki-granted-verbs.js";
 import { makeWikiActivationCap } from "@lararium/mesh/wiki-activation";
-import { groundOfRecipe, wikiGrantOf } from "./wiki-grant.js";
-import { HERM_WIKI_SLUG, isHermWiki, slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { groundOfRecipe, islandOfGrant, wikiGrantOf } from "./wiki-grant.js";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, hatWikiId, isHermWiki, slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { deriveWikiRecipe } from "@lararium/mesh/surface-recipe-door";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { realmStandingDocUrl } from "@lararium/mesh/realm-bag";
-import { wikiCanonAddress } from "@lararium/mesh/house-canon-doc";
+import { floorCanonAddress, wikiCanonAddress } from "@lararium/mesh/house-canon-doc";
 import { plainRecordOrNull, plainField } from "@lararium/mesh/stored-value";
 import type { ActivationPool, WikiActivationCap, ResolveWikiSpec } from "@lararium/mesh/wiki-activation";
 import type { LarDoc } from "@lararium/mesh/base-doc";
@@ -148,7 +148,19 @@ export interface VesselResidency {
   residency: BagStowage;
   /** Wire the activation cap + daemon binding + alert delivery once the pool + daemon stand.
    *  Returns the activation-on-reference cap the vessel's verb plane reads. */
-  wireToPool(args: WireToPoolArgs): WikiActivationCap;
+  wireToPool(args: WireToPoolArgs): WikiActivationCap & { readonly hats: HatIslands };
+}
+
+/**
+ * EACH UNWORN HAT'S OWN DAEMON ISLAND, by the hat's handle index, on every vessel alike. A vessel calls `light` once the daemon island
+ * took the hat, and `rest` as the first step of its close (`faceLives` `drainSaves`): the island settles its last saves while the
+ * hat's seal still stands, then the vessel drains its own, and only then do the keys close.
+ */
+export interface HatIslands {
+  /** The hat stands lit. `holds`: this vessel writes the hat's folder, so its island wakes now and stays; else its first call wakes it. */
+  light(ordinal: number, opts: { readonly holds: boolean }): Promise<void>;
+  /** The hat closes, or goes on: its island settles and leaves, and no call wakes it again until its next light. */
+  rest(ordinal: number): Promise<void>;
 }
 
 /**
@@ -184,7 +196,7 @@ export function makeVesselResidency(
     },
   });
 
-  const wireToPool = ({ daemon: core, hermWorking, pool, coreHash, islandUrl, catalogHandle, onDaemonRestarted, onHermStands }: WireToPoolArgs): WikiActivationCap => {
+  const wireToPool = ({ daemon: core, hermWorking, pool, coreHash, islandUrl, catalogHandle, onDaemonRestarted, onHermStands }: WireToPoolArgs): WikiActivationCap & { readonly hats: HatIslands } => {
     // THE HERM WAITS ON NO DAEMON: its first binding reads the place's own document, whether or not a daemon has joined by then (a
     // joined daemon may still boot). Every later ask, and every other wiki's binding, goes to the daemon.
     let joined: DaemonVmCore | null = "then" in core ? null : core;
@@ -215,11 +227,12 @@ export function makeVesselResidency(
     //    returns null (the caller parks/drops — never a phantom mint). The island self-resolves
     //    its composition from the grants (buildWikiMountSpec), and the daemon reaches any bag by
     //    ACCESS, so no vessel-composite layer mount is needed here. ──
-    const recipeOfSlug = async (slug: string) => {
+    const recipeOfSlug = async (slug: string, ofHat = false) => {
       // The wiki's canon address by the one order (`wikiCanonAddress`): a house canon wiki keys on the Kahu realm's standing
       // document, or on its floor address where the vessel holds none; a user wiki keys on its catalog entry.
       const entry = ownEntry(catalogHandle.doc()?.tiddlers, wikiBagUri(slug));
-      const wikiUrl = plainField(entry, "kind") === "private-synced" ? null : await wikiCanonAddress(wikiBagUri(slug), {
+      // An unworn hat keys no binding: the daemon names its layers and its canon (`hatLayersOf`), so its wiki takes its bag's own name.
+      const wikiUrl = ofHat ? floorCanonAddress(wikiBagUri(slug)) : plainField(entry, "kind") === "private-synced" ? null : await wikiCanonAddress(wikiBagUri(slug), {
         realm: (bag) => realmStandingDocUrl(catalogHandle.doc(), bag),
         entry: () => tiddlerText(entry) ?? null,
       });
@@ -228,9 +241,18 @@ export function makeVesselResidency(
       const rec = plainRecordOrNull(ownEntry(catalogHandle.doc()?.tiddlers, recipeUri("catalog", slug)));
       return { wikiUrl, derived: deriveWikiRecipe({ slug, record: rec, canonUrl: wikiUrl }) };
     };
+    /** The unworn hats lit beside the worn one: an id outside this set mounts nothing, whatever still asks for it. */
+    const litHats = new Set<string>();
+    const darkHat = (wikiId: string): { ok: false; cause: "no-read-grant"; detail: string } | null => {
+      const hat = hatOfWikiId(wikiId);
+      return hat === null || litHats.has(wikiId) ? null : { ok: false, cause: "no-read-grant", detail: `face-not-open: no lit hat h${hat} stands beside the worn one` };
+    };
     const resolveWikiSpec: ResolveWikiSpec = async (wikiId, need) => {
-      const slug = slugFromUri(wikiId);
-      const { wikiUrl, derived } = await recipeOfSlug(slug);
+      const dark = darkHat(wikiId);
+      if (dark) return dark;
+      const hat = hatOfWikiId(wikiId);
+      const slug = hat !== null ? DAEMON_WIKI_SLUG : slugFromUri(wikiId);
+      const { wikiUrl, derived } = await recipeOfSlug(slug, hat !== null);
       if (!derived.ok) return derived;
       if (!wikiUrl) return { ok: false, cause: "no-such-bag", detail: wikiBagUri(slug) };
       if (config.wikiDocRefused) {
@@ -252,7 +274,7 @@ export function makeVesselResidency(
 
     // ── C. The activation-on-reference CAP the vessel HOLDS + the resolver READS. Its grant is
     //    this vessel's point on the spectrum (node the full grant, browser the minimal one). ──
-    const wikiActivation = makeWikiActivationCap(
+    const activation = makeWikiActivationCap(
       residency,
       pool,
       {
@@ -262,6 +284,15 @@ export function makeVesselResidency(
       resolveWikiSpec,
       (wikiId, kept, need) => rebindWikiSpec(binding, kept, wikiId, need === "read" ? { mint: false } : {}),
     );
+    // A CLOSING HAT ANSWERS DARK AT ONCE: its island may still stand while it settles, and a call then finds the door shut.
+    // A hat may light before its own wear made it a working layer. Its island then lands no write, so each call looks again until one stands.
+    const lacksLayer = (wikiId: string): boolean => { const kept = hatOfWikiId(wikiId) === null ? null : pool.keptSpec(wikiId); return kept !== null && !kept.grants.workingUrl; };
+    const wikiActivation: WikiActivationCap = { ...activation, ensureActive: async (wikiId, need) => {
+      const dark = darkHat(wikiId);
+      if (dark) return dark;
+      if (lacksLayer(wikiId)) await activation.seatsMoved([wikiId]);
+      return darkHat(wikiId) ?? activation.ensureActive(wikiId, need);
+    } };
 
     /** The wikis verbs run in now, by how many. */
     const inside = new Map<string, number>();
@@ -349,7 +380,7 @@ export function makeVesselResidency(
     //    verb runs (a watch that listens among them) its wiki stays awake. One whose memory a verb left something in outlasts its quiet,
     //    until the cap wants a place and it stands idle longest.
     hear("onGrantedVerb", async (verb, signal) => {
-      const slug = verb.grant.wiki;
+      const slug = islandOfGrant(verb.grant);
       // AN ASKER THAT HOLDS THE CARRIERS NEVER WAITS ON A WAKE: the wiki wakes for the next ask, and this one refuses by the pool's own
       // state, so the pack held answers (`kept-packs`).
       if (verb.verb === "wiki-carriers" && verb.args["as"] !== undefined && !pool.has(slug)) {
@@ -389,7 +420,35 @@ export function makeVesselResidency(
         void standHerm().then(() => wikiActivation.seatsMoved([HERM_WIKI_SLUG]));
       }, () => { /* the boot itself names a daemon that never opened */ });
     }
-    return wikiActivation;
+    /** Each hat's turn: a light and a rest of one hat never cross. */
+    const hatTurns = new Map<string, Promise<unknown>>();
+    const inHatTurn = (wikiId: string, act: () => Promise<void>): Promise<void> => {
+      const run = (hatTurns.get(wikiId) ?? Promise.resolve()).then(act);
+      hatTurns.set(wikiId, run.catch(() => {}));
+      return run;
+    };
+    const hats: HatIslands = {
+      light: (ordinal, { holds }) => {
+        const id = hatWikiId(ordinal);
+        return inHatTurn(id, async () => {
+          litHats.add(id);
+          if (!holds) return;
+          const woke = await wikiActivation.ensureActive(id, "read");
+          if (!woke.ok) throw new Error(`${id} did not wake: ${woke.cause}: ${woke.detail}`);
+          await residency.holdLit(`hat:${ordinal}`, [id], "wiki");
+        });
+      },
+      rest: (ordinal) => {
+        const id = hatWikiId(ordinal);
+        litHats.delete(id);   // from here on, no call wakes it again
+        return inHatTurn(id, async () => {
+          residency.dropLit(`hat:${ordinal}`);
+          await wikiActivation.wikiLeft(id);
+          await residency.cool(id, "reclaimed");
+        });
+      },
+    };
+    return Object.assign(wikiActivation, { hats });
   };
 
   return { residency, wireToPool };

@@ -20,8 +20,6 @@ export const COMPACTION_DISPLAY = "hoʻoili" as const;
 export const MEMORY_PREFIX = STAGE_ROOT;
 /** The recipe every spirit act reads and writes: the worn face's memory stage. */
 export const SPIRIT_RECIPE = "default";
-/** The wake's hard cap: SessionStart shows the model a preview past 10,000 chars, so `om` stays under this. */
-export const OM_CAP_CHARS = 9000;
 /** The record's advisory weight, in bytes, where the record names none (`record-budget`): `hum` and `om` name a record past it; nothing refuses. */
 export const RECORD_BUDGET_BYTES = 6144;
 /** Stops between two true-up nudges, where the record names none (`true-up-every`). */

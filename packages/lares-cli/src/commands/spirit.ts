@@ -91,7 +91,7 @@ import { courseTitleOf } from "@lararium/tw5/course-item";
 
 
 
-import { askLaunch, closeEdge, returnStreamOf, streamSaid, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
+import { askLaunch, closeEdge, returnStreamOf, streamSaid, summonInstance, summonedStream, type Launch, type SummonCtx } from "./spirit-summon.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { readFileSync } from "node:fs";
 import { composeProject, runningVessel } from "../house-door.js";
@@ -111,9 +111,9 @@ import type { ParsedArgs } from "../parse-args.js";
 // the caps, the guard, the conflict stanza. This door keeps the door calls, the file and
 // stdin reads, the clock and the hand gate, and carries the core's names on for its suites.
 export {
-  ATTENTION_TITLES, DEEP_CARRY, MEMORY_PREFIX, OM_CAP_CHARS, PRECOMPACT_CARD_CHARS,
+  ATTENTION_TITLES, DEEP_CARRY, MEMORY_PREFIX, PRECOMPACT_CARD_CHARS,
   RECORD_BUDGET_BYTES, RESIDUE_CAP_CHARS, SHRINE_SLOTS, TRUE_UP_EVERY,
-  advisoryLine, compactionTitle, conflictStanza, measure, omText,
+  advisoryLine, compactionTitle, conflictStanza, measure,
   residueOf, residueTitle, secretCount, shq, slotBody, slotDigest, stanzaVersions, starterText,
   testimonyLines,
 } from "@lararium/mesh/spirit-shrine";
@@ -216,8 +216,8 @@ const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
 
 /** Which stream a hum's return lands in (who returns, and its words): the address the line names, the summoned one, or the pet's on the bearing. */
 export interface EdgeAsk { readonly pet: string; readonly bearing: string | null; readonly stream: string | null; readonly words: string; /** The head that reached develop, where the return names one: the stream reads `landed <head>` on its own tiddler. */ readonly landed?: string | null }
-/** What a return answers: the stream's address, who sent its summons, and whether this call landed the words. */
-export interface EdgeClosed { readonly edge: string; readonly offerer: string; readonly decision: "put" | "standing"; /** The return's msg on the summoner's stream (landing 17); absent where the edge door names none. */ readonly join?: StreamLanding; /** The head the stream now reads landed at, where the return named one. */ readonly landed?: string | null; /** The shrine the edge's summons named (`<uri>`; an older wake's `<uri>@<hash>`), whose streams hold the act. */ readonly shrine?: string }
+/** What a return answers: the stream's address, and the answer its card drew (what landed, what it struck, the msg to its summoner). */
+export interface EdgeClosed { readonly edge: string; readonly said: string }
 /**
  * THE RETURN LANDS IN THE STREAM (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): the door answers the stream the
  * words landed in, or null where no stream answers the pet. It refuses by its own codes. The summons door's `closeEdge`

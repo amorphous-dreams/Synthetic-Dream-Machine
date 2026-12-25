@@ -103,8 +103,10 @@ Where nothing stays free and no reply has come, hum, and let your last words hol
 \end
 
 \procedure waking-card.shrine-rest()
-<$let slots=`$(shrine)$#/`>
+<$let slots=`$(shrine)$#/` home-arg=<<waking-card.home-arg>>>
 <!-- every other slot the shrine holds names its own read -->
+True a slot: <$text text=`lares spirit ah $(pet)$$(home-arg)$ slot='#/<name>' file=<path>`/> (or add=<line>). Every other slot, by its read:
+
 <$list filter="[all[tiddlers]prefix<slots>removeprefix<slots>] -intent -kulana +[sort[]]" variable="slot"><$text text=`lares get title=$(shrine)$ slot='#/$(slot)$' aperture=arc`/>
 <br/></$list>
 </$let>
@@ -353,6 +355,6 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GmEtlpV06CfWhA4zf95JI_3dPQze6UAXzeEV6rD0khM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;t8wDImQ3OURswEYn8RGupLNYnuye7Ey6OrYbow18Zws`>>
 
 <<^ code=`&#x0004;` to=`?`>>

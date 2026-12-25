@@ -23,6 +23,12 @@ module-type: widget
  * Before the reply the record stands at band `owed`, so a view of it shows the press in flight. A refusal lands band
  * `void` with its code in `refused` and, where the door named one, its runnable cure in `cure` (a view offers it as the next
  * press). `$request` pins the request id (a duplicate press rides the same record).
+ *
+ * ── UNDER A CARRIER'S ACT ───────────────────────────────────────────────────────────────────────
+ * The call first rises as a message (`tm-lares-call`: the word in `param`, the params in `paramObject`). A carrier's act door
+ * hears it (`carrierAct` in `tiddler-verbs.ts`): a preview lists it, and a live act runs it through the registry under the
+ * caller's own face once the act's writes land, its outcome in the answer's `messages`. Where no door hears it (a page's
+ * button), the call fires here as above.
  */
 
 import type { TW5Wiki } from "../types/tiddlywiki.js";
@@ -43,6 +49,7 @@ interface WidgetBase {
   getAttribute(name: string, fallback?: string): string;
   execute(): void;
   refreshSelf(): void;
+  dispatchEvent(event: { type: string; param?: unknown; paramObject?: Record<string, unknown> }): boolean;
   refreshChildren(changedTiddlers: unknown): boolean;
 }
 
@@ -68,6 +75,9 @@ let requests = 0;
 let pageNonce: string | undefined;
 /** A request id unique within this page's life; `$request` pins one instead. */
 const nextRequest = (): string => `${(pageNonce ??= mintRandomId())}-${(++requests).toString(36)}`;
+
+/** The message a call rises as, for a door that runs it (a carrier's act; `tiddler-verbs.ts` hears the same word). */
+const CALL_MESSAGE = "tm-lares-call";
 
 /** The named params of a call: every attribute not starting with `$`, a blank value left out. */
 export function callParamsOf(attributes: Readonly<Record<string, string>>): Record<string, string> {
@@ -110,6 +120,7 @@ ActionCallWidget.prototype.invokeAction = function (this: ActionCall): boolean {
   const request = this.getAttribute("$request", "") || nextRequest();
   const title = this.getAttribute("$result", "") || `$:/state/lares/call/${request}`;
   const params = callParamsOf(this.attributes);
+  if (this.dispatchEvent({ type: CALL_MESSAGE, param: word, paramObject: params }) === false) return true;
   const base = { title, word, params: JSON.stringify(params), "request-id": request };
   const wiki = this.wiki;
   const call = callFaceOf();

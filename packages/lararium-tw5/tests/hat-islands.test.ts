@@ -1,0 +1,125 @@
+/**
+ * hat-islands — AN UNWORN HAT'S DAEMON WIKI STANDS AS AN ISLAND OF ITS OWN, on every vessel alike: the mount asks the daemon under
+ * the hat's own id and mints nothing, and the hat's light and close alone decide whether that island may stand.
+ *
+ * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
+ */
+import { describe, expect, test } from "vitest";
+import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";
+import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { hatOfWikiId, hatWikiId, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { buildWikiMountSpec } from "../src/vessel-steps.js";
+import { groundOfRecipe, islandOfGrant, wikiGrantOf } from "../src/wiki-grant.js";
+import { serveGranted } from "../src/wiki-granted-verbs.js";
+import { makeVesselResidency } from "../src/vessel-residency-wiring.js";
+
+let n = 0;
+const url = (): string => deterministicDocUrl(`hat-islands-${n++}`);
+const binding = { resolveBinding: async () => ({ personalUrl: url(), draftUrl: url(), workingUrl: url() }) };
+const inputs = (slug: string) => ({ activeWikiId: slug, recipe: { wikiSlug: slug }, coreHash: null, islandUrl: url(), wikiUrl: url(), catalogUrl: url() });
+
+describe("an unworn hat's daemon wiki mounts by its own id", () => {
+  test("RED: the ask names the hat and mints nothing; the mount carries its canon, folders and hearth; a hat that stands shut mounts nothing", async () => {
+    const asked: unknown[] = [], canonUrl = url(), workingUrl = url(), canonBag = "lar:///ha.ka.ba/bags/daemon-one", folder = { bagId: "w", mirrorRoot: "/h1", scope: "working" };
+    const daemon = (hat?: object) => ({ resolveBinding: async (_f: string, _t: unknown, slug: string, opts?: { mint?: boolean }) => { asked.push([slug, opts?.mint]); return { personalUrl: null, draftUrl: null, workingUrl, ...(hat ? { hat } : {}) }; } });
+    const ask = { ...inputs("daemon"), activeWikiId: hatWikiId(1) };
+    const { spec } = await buildWikiMountSpec(daemon({ canonBag, canonUrl, diskMirrors: [folder], hearth: "one" }) as never, ask);
+    expect(asked).toEqual([[hatWikiId(1), false]]);
+    expect([spec.recipe.wikiSlug, spec.recipe.canonBag, spec.grants.canonUrl, spec.grants.workingUrl, spec.hat]).toEqual(["daemon", canonBag, canonUrl, workingUrl, { diskMirrors: [folder], hearth: "one" }]);
+    await expect(buildWikiMountSpec(daemon() as never, ask)).rejects.toThrow("hat-not-lit");
+    expect((await buildWikiMountSpec(binding, inputs("notes"))).spec.hat, "CONTROL").toBeUndefined();
+  });
+});
+
+function rig(layer: { url: string | null } = { url: url() }) {
+  const catalog = { tiddlers: { [wikiBagUri("daemon")]: storedLarRecord(wikiBagUri("daemon"), { text: url() }, "lararium-seed") } };
+  const specs = new Map<string, unknown>(), up = new Set<string>(), said: string[] = [], ran: string[] = [];
+  let granted: (verb: unknown, signal?: AbortSignal) => Promise<unknown> = async () => ({});
+  let settling: Promise<void> = Promise.resolve();
+  const pool = {
+    has: (id: string) => up.has(id), knowsSpec: (id: string) => specs.has(id), keptSpec: (id: string) => specs.get(id) ?? null, keptWikis: () => [...specs.keys()],
+    onSpecKept: () => () => {}, onPortsHeld: () => () => {}, registerSpec: (id: string, spec: unknown) => { specs.set(id, spec); },
+    replaceSpec: async (id: string, spec: { grants: { workingUrl?: string } }) => { specs.set(id, spec); said.push(`${id} ${spec.grants.workingUrl ? "holds its layer" : "holds none"}`); },
+    ensureWiki: async (id: string) => { if (!up.has(id)) { up.add(id); said.push(`${id} up`); } }, unmountWiki: async (id: string) => { up.delete(id); },
+    forgetSpec: async (id: string) => { specs.delete(id); await settling; if (up.delete(id)) said.push(`${id} settled`); }, placeWikiVerb: async (id: string) => { ran.push(id); return {}; },
+  };
+  const daemon = {
+    resolveBinding: async () => ({ personalUrl: null, draftUrl: null, workingUrl: layer.url, hat: { hearth: null } }),
+    onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: (fn: typeof granted) => { granted = fn; }, onWikiSeatsMoved: () => {}, daemonHandle: {},
+  };
+  const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 4, wikiHoldBudget: 3 }, { onUndeliverableAlert: () => {} });
+  const cap = wireToPool({ daemon: daemon as never, pool: pool as never, coreHash: "c0", islandUrl: url(), catalogHandle: { doc: () => catalog, url: url() } as never });
+  return { cap, said, ran, ask: (verb: unknown) => granted(verb), hats: () => [...up].filter((id) => hatOfWikiId(id) !== null), hold: (p: Promise<void>) => { settling = p; } };
+}
+
+describe("a grant that opens one hat's daemon wiki", () => {
+  const grantTo = (hat?: number) => wikiGrantOf({
+    ground: groundOfRecipe({ wikiSlug: "daemon" }), place: { key: "place", cap: async () => ({ ok: false, reason: "a face holds it" }) },
+    face: { group: `group-${hat}`, under: "reach", locked: false, presenter: "asker", cap: async () => ({ ok: true }) }, ...(hat === undefined ? {} : { hat }),
+  });
+  /** An island whose engine throws at a touch: a grant refused at the door reaches none of it. */
+  const at = (wikiUri: string) => serveGranted(
+    { recipe: { wikiSlug: "daemon" }, wikiUri, get tw5(): never { throw new Error("reached the engine"); } } as never,
+    { standing: async () => "stands", turned: () => null, onTurn: () => () => {}, answer: () => {}, close: () => {} }, "wiki-filter", {}, grant, {} as never);
+  let grant: Awaited<ReturnType<typeof grantTo>>;
+
+  test("RED: it serves in that hat's island alone, though every hat's daemon wiki carries one slug", async () => {
+    grant = await grantTo(1);
+    expect(islandOfGrant(grant)).toBe(hatWikiId(1));
+    await expect(at(hatWikiId(2))).rejects.toMatchObject({ reason: "wiki-grant-foreign" });
+    await expect(at("daemon")).rejects.toMatchObject({ reason: "wiki-grant-foreign" });
+    await expect(at(hatWikiId(1))).rejects.toThrow("reached the engine");
+    grant = await grantTo();
+    expect(islandOfGrant(grant)).toBe("daemon");
+    await expect(at(hatWikiId(1))).rejects.toMatchObject({ reason: "wiki-grant-foreign" });
+  });
+
+  test("RED: its verb wakes that hat's island and runs there; a hat that closed refuses", async () => {
+    const { cap, hats, ran, ask } = rig();
+    await cap.hats.light(1, { holds: false });
+    await ask({ verb: "wiki-filter", args: {}, grant: await grantTo(1) });
+    expect([hats(), ran]).toEqual([[hatWikiId(1)], [hatWikiId(1)]]);
+    await cap.hats.rest(1);
+    await expect(ask({ verb: "wiki-filter", args: {}, grant: await grantTo(1) })).rejects.toMatchObject({ reason: "wiki-unreached" });
+    expect(ran).toHaveLength(1);
+  });
+});
+
+describe("a hat's light and close decide its island", () => {
+  const H1 = hatWikiId(1);
+
+  test("a hat no light named mounts nothing; a held one stands at its light, a lazy one at its first call", async () => {
+    const { cap, hats } = rig();
+    expect(await cap.ensureActive(H1, "read")).toMatchObject({ ok: false, detail: expect.stringContaining("face-not-open") });
+    await cap.hats.light(2, { holds: true });
+    await cap.hats.light(1, { holds: false });
+    expect(hats()).toEqual([hatWikiId(2)]);
+    expect(await cap.ensureActive(H1, "read")).toEqual({ ok: true });
+  });
+
+  test("RED: a hat lit before it holds a working layer looks for one at each call, and stops once it stands", async () => {
+    const layer: { url: string | null } = { url: null }, { cap, said } = rig(layer);
+    const looks = () => said.filter((line) => line.startsWith(`${H1} holds`));
+    await cap.hats.light(1, { holds: true });
+    await cap.ensureActive(H1, "read");
+    expect(looks()).toEqual([`${H1} holds none`]);
+    layer.url = url();
+    await cap.ensureActive(H1, "read");
+    await cap.ensureActive(H1, "read");
+    expect(looks()).toEqual([`${H1} holds none`, `${H1} holds its layer`]);
+  });
+
+  test("RED: a call that arrives while the hat's island settles wakes nothing; its next light does", async () => {
+    const { cap, hats, said, hold } = rig();
+    await cap.hats.light(1, { holds: true });
+    let settled!: () => void;
+    hold(new Promise((resolve) => { settled = resolve; }));
+    const rest = cap.hats.rest(1), late = cap.ensureActive(H1, "read");
+    settled();
+    await rest;
+    expect(await late).toMatchObject({ ok: false });
+    expect([said.filter((line) => line.startsWith(H1)), hats()]).toEqual([[`${H1} up`, `${H1} settled`], []]);
+    await cap.hats.light(1, { holds: true });
+    expect(hats()).toEqual([H1]);
+  });
+});

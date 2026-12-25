@@ -14,6 +14,7 @@
  *        daemon slot posts none either. CONTROL: the worn face's own resolver names its slot unmarked
  *   L6 — EACH HAT REACHED BY NAME: a sibling's daemon slot its OWN wear already named in the control document opens as that
  *        face's own (owner the sibling); a kind its wear never named still resolves nothing and mints no entry
+ *   L8 — RED: a hat's mount names that hat's own layers alone, and a layer its wear never made stays null; nothing mints
  */
 import { describe, expect, test } from "vitest";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
@@ -26,7 +27,7 @@ import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-
 import { realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { MemoryTiddlerStore } from "@lararium/tw5";
 import { litFaceSlotDocs } from "../src/slot-doc-resolver.js";
-import { makeLitFaceTarget, namedWorkingOver, type LitFace } from "../src/lit-face-target.js";
+import { hatLayersOf, makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "../src/lit-face-target.js";
 import { slotAnnouncer } from "../src/slot-announcer.js";
 
 const WORKING = wikiSlotUri("daemon", "working");
@@ -223,5 +224,23 @@ describe("every lit face resolves its own slots", () => {
     expect(await r.target(1, wikiSlotUri("daemon", "draft")), "a kind its wear never named resolves nothing").toBeNull();
     expect(await r.control.get(`${VESSEL_STATE_HOME}/daemon-slot/draft/group-h1`), "and no entry mints for it").toBeNull();
     expect((await r.target(0, WORKING))?.store ?? null, "CONTROL: the worn face's slot still reads the composite alone").toBe(r.wornStore);
+  });
+});
+
+describe("L8 what an unworn hat's island mounts", () => {
+  test("each hat's own layers answer, a layer its wear never made stays null, and nothing mints", async () => {
+    const { repo, control } = stand();
+    const url = (n: string) => repo.create({ tiddlers: { n } } as never).url;
+    const h1 = url("h1 working"), h2 = url("h2 working"), canon1 = url("h1 canon");
+    const lay = (title: string, text: string) => control.put(mutableLarRecord(`${VESSEL_STATE_HOME}/${title}`, { text }, "test"), { kind: "lares-verb", requestId: "t" });
+    await lay("daemon-slot/working/group-h1", h1);
+    await lay("daemon-slot/working/group-h2", h2);
+    await lay(`daemon-canon/${R1}`, canon1);
+    const face1: LitFace = { handleIndex: 1, group: "group-h1", relation: R1 }, face2: LitFace = { handleIndex: 2, group: "group-h2", relation: null };
+    const docs = makeLitFaceDocs({ worn: () => ({ handleIndex: 0, group: "group-h0", relation: R0 }), siblings: () => [face1, face2], state: () => control as never });
+    const folder = { bagId: WORKING, mirrorRoot: "/h1", scope: "working" }, before = Object.keys(repo.handles).length;
+    expect(await hatLayersOf({ face: face1, docs, diskMirrors: [folder], hearth: "one" })).toEqual({ personalUrl: null, draftUrl: null, workingUrl: h1, hat: { hearth: "one", diskMirrors: [folder], canonBag: daemonFaceCanonBag(R1), canonUrl: canon1 } });
+    expect(await hatLayersOf({ face: face2, docs, hearth: null })).toEqual({ personalUrl: null, draftUrl: null, workingUrl: h2, hat: { hearth: null } });
+    expect(Object.keys(repo.handles).length).toBe(before);
   });
 });

@@ -17,6 +17,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { causeLines } from "./provision-worktree.mjs";
 import { HOME_RECIPE, streamAddressOf, twinBurns, twinOnly } from "./summon-launch.mjs";
 import { BENCH_KAPAE, BENCH_RECIPE, BENCH_SLOT, READYING_RESTS, READYING_WALKS, readyingTitleOf, BENCH_READY, SPIRIT_ROOT, benchTitleOf, sameSeat, seatOfFields, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { houseExec as exec } from "./house-ask.mjs";
@@ -411,7 +412,8 @@ const lastLine = (error) => {
     const at = room.search(NO_ROOM);
     return room.slice(Math.max(0, at - 100), at + 300).replace(/\s+/g, " ");
   }
-  return (lines.slice(-3).join(" ") || String(error)).replace(/\s+/g, " ").slice(0, 400);
+  const named = causeLines(lines.join("\n"));
+  return ((named.length > 0 ? named : lines.slice(-3)).join(" ") || String(error)).replace(/\s+/g, " ").slice(0, 400);
 };
 
 /**

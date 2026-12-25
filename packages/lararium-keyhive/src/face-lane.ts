@@ -45,7 +45,7 @@ import { CROSS_FACE_READ_VERBS, crossFacePrivateRefusal, CROSS_FACE_PRIVATE } fr
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import type { FaceEngine, VerbContext, VerbReactor } from "@lararium/tw5";
+import { asksAVisit, type FaceEngine, type VerbContext, type VerbReactor } from "@lararium/tw5";
 
 /** The tiddler door's verbs a lit sibling reaches in its own engine (`faceEngineReactor`). */
 export const FACE_ENGINE_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete", "tiddler-rename", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "oracle-cast", "msg"]);
@@ -68,8 +68,10 @@ export interface FaceLanePorts {
 
 /** The ports the engine verbs read: who the presenter names, and a lit face's own engine. */
 export interface FaceEnginePorts extends Pick<FaceLanePorts, "mountedKey" | "mountedOrdinal" | "lit">, Partial<Pick<FaceLanePorts, "target">> {
-  /** The lit face's own engine over its own daemon documents, or null where none composes. */
-  engine(face: number): Promise<Pick<FaceEngine, "tw5" | "composite"> | null>;
+  /** Run the verb in the lit face's own daemon wiki, which stands in an island of its own. */
+  run(face: number, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>>;
+  /** The lit face's shared layers, read-only: what a visit over many wikis lists from. */
+  view(face: number): Promise<Pick<FaceEngine, "tw5" | "composite"> | null>;
 }
 
 const bare = (did: string): string => did.trim().toLowerCase().replace(/^0x/, "");
@@ -112,11 +114,11 @@ export function faceLaneReactor(
   };
 }
 
-/** Wrap an engine verb so it runs in the engine of the face whose session placed it: the mount's, or the sibling's own. */
+/** Wrap an engine verb so it runs in the daemon wiki of the face whose session placed it: the mount's here, or the sibling's in its own island. */
 export function faceEngineReactor(
   verb: string,
   mounted: VerbReactor,
-  engineOf: (engine: Pick<FaceEngine, "tw5" | "composite">) => VerbReactor,
+  viewOf: (view: Pick<FaceEngine, "tw5" | "composite">) => VerbReactor,
   ports: FaceEnginePorts,
   /** The verb over a sibling's own lane (`FACE_LANE_BAG_VERBS` naming `bag`); absent, a bag refuses as any other container. */
   laneOf?: (lane: { readonly bag: string; readonly store: LarTiddlerStore }) => VerbReactor,
@@ -136,11 +138,11 @@ export function faceEngineReactor(
       return withFace(await laneOf({ bag, store: resolved.store })(laneArgs, ctx), sibling.handleIndex);
     }
     if (args["recipe"] !== "default" || args["bag"] !== undefined || args["realm"] !== undefined) throw holds("this container names another");
-    const engine = await ports.engine(sibling.handleIndex);
-    if (engine === null) {
-      throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${sibling.handleIndex} composes no engine of its own on this island; nothing ran.`);
-    }
-    return withFace(await engineOf(engine)(args, ctx), sibling.handleIndex);
+    // A VISIT WALKS THE ROADS THAT STAND AT THIS DOOR, so its list of wikis reads here.
+    if (!asksAVisit(args)) return withFace(await ports.run(sibling.handleIndex, verb, args, ctx), sibling.handleIndex);
+    const view = await ports.view(sibling.handleIndex);
+    if (view === null) throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${sibling.handleIndex} lays no layer a visit reads here; nothing ran.`);
+    return withFace(await viewOf(view)(args, ctx), sibling.handleIndex);
   };
 }
 

@@ -14,8 +14,7 @@ import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
 import { decodeHeads } from "@lararium/mesh/automerge-repo";
 import { islandHeadsAsker } from "./heads-rest.js";
 import { storeIsRetired } from "@lararium/mesh/effect-record";
-import { existsSync, realpathSync } from "node:fs";
-import { basename, dirname, join as joinPath, relative as relativePath, resolve as resolvePath, sep } from "node:path";
+import { relative as relativePath, resolve as resolvePath, sep } from "node:path";
 import { mkWikiVerbResult } from "@lararium/mesh/island-protocol";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -28,7 +27,7 @@ import type { IslandBehavior, IslandContext } from "@lararium/tw5";
 // PURE subpath (no Automerge/wasm) — the same law `ingest-gate` reads `@lararium/mesh/agile-digest` under.
 import { canonicalizeCarrierText, carrierLanding } from "@lararium/tw5/carrier-canonical";
 import { LarDiskProjector } from "./disk-projector.js";
-import { confineMirrorWrite, namedBagMirror, underCanonSource, FACES_PROJECTION_DIR } from "./bag-paths.js";
+import { confineMirrorWrite, namedBagMirror, underCanonSource } from "./bag-paths.js";
 import { SyncedTree, contentHash, syncedTreeDir, syncedTreeKey } from "./synced-tree.js";
 import { codeDigest } from "./code-digest.js";
 import { PROJECTION_FILTER } from "@lararium/mesh/projection-filter";
@@ -41,7 +40,6 @@ import { readBackTempCarriers, TempLayerHousekeeper } from "./temp-layer.js";
 import { daemonBagsDir, loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
 import { SHORE_VERB, answerShore } from "./shore-verb.js";
 import { layersBeneathOf, removeInOwnLayer, guardedRemoveInOwnLayer, viewLeaves } from "./shore-remove-door.js";
-import { hearthName } from "@lararium/mesh/hearth-roster";
 import { bagProjectedEvent } from "./journal-append-gate.js";
 
 export function hostEvent(wikiUri: string, listenable: string, payload: Record<string, string | number | boolean>) {
@@ -384,114 +382,6 @@ export function mountDiskProjection(
     wikiSeatsFileReader(ctx.tw5, null);
     await stop();
     syncedTree.dispose();
-  };
-}
-
-/**
- * A root as the disk resolves it: the nearest folder that stands, through its links, joined with the rest of the path. A hand-made
- * link (`faces/h-alias -> faces/h-zero`) reads as the root it reaches, so it never passes for a root of its own.
- */
-function realRoot(path: string): string {
-  let head = resolvePath(path);
-  const rest: string[] = [];
-  while (!existsSync(head)) {
-    const up = dirname(head);
-    if (up === head) return resolvePath(path);
-    rest.unshift(basename(head));
-    head = up;
-  }
-  try { return joinPath(realpathSync(head), ...rest); } catch { return resolvePath(path); }
-}
-
-/** The face root (`…/faces/<segment>`) a resolved root rests under, or null where it rests under none. */
-function faceRootUnder(resolved: string, facesRoot: string | null): string | null {
-  if (facesRoot === null || !resolved.startsWith(facesRoot + sep)) return null;
-  const segment = resolved.slice(facesRoot.length + 1).split(sep)[0];
-  return segment ? joinPath(facesRoot, segment) : null;
-}
-
-/**
- * Whether two roots would share files, as the disk resolves both: one stands at or under the other, or both rest under one face
- * root (`faces/<segment>`), since a face's folder belongs to that face whole, whichever of its planes a list happens to name.
- */
-function rootsMeet(a: string, b: string, facesRoot: string | null): boolean {
-  const x = realRoot(a), y = realRoot(b);
-  if (x === y || x.startsWith(y + sep) || y.startsWith(x + sep)) return true;
-  const fx = faceRootUnder(x, facesRoot);
-  return fx !== null && fx === faceRootUnder(y, facesRoot);
-}
-
-/** THE ROOTS EACH LIT FACE'S PROJECTION HOLDS NOW, by handle index: one island runs per worker, so one table serves it. */
-const litFaceRoots = new Map<number, readonly string[]>();
-
-/** EACH LIT FACE'S PROJECTOR, by handle index, while its projection stands: the island's shore answers a sibling's acts there. */
-const litFaceProjectors = new Map<number, LarDiskProjector>();
-
-/** The projector a lit sibling's projection holds now, or null where that face stands none. */
-export function litFaceProjector(handleIndex: number): LarDiskProjector | null {
-  return litFaceProjectors.get(handleIndex) ?? null;
-}
-
-/** The handle index of each lit sibling whose projector stands now, in order. */
-export function litFaceProjectorFaces(): number[] {
-  return [...litFaceProjectors.keys()].sort((a, b) => a - b);
-}
-
-/**
- * EVERY LIT FACE PROJECTS ITS OWN WRITES. A face that stands lit beside the worn one composes its own engine over its own daemon
- * documents (`face-engine`), and its writes land there; this mounts one projector over THAT engine, through the same mount the
- * island's own projection takes (`mountDiskProjection`), under the mirror grants the vessel named for that face alone
- * (`JoinedFaceAuth.diskMirrors`, each under the face's own root). The face boundary holds twice: a grant that is a temp layer,
- * or whose root meets any root the island's own composition projects into (the worn face's, the crossroads), drops before the
- * projector learns of it, so a face's records never reach another face's root; and the projector reads the face's own engine,
- * never the worn composition. The island's shore keeps its own projector. Returns the stop, or undefined where no grant stands.
- */
-export function mountLitFaceProjection(
-  manifest: Pick<IslandMsg_Manifest, "diskMirrors">,
-  face: { readonly handleIndex: number; readonly diskMirrors?: IslandMsg_Manifest["diskMirrors"]; readonly atom?: { readonly key: string } },
-  engine: Pick<IslandContext, "tw5" | "composite">,
-  ctx: IslandContext,
-  opts: { readonly journal?: VesselJournal; readonly log?: (line: string) => void; readonly projected?: (projector: LarDiskProjector) => void; readonly projectionsRoot?: string } = {},
-): (() => Promise<void>) | undefined {
-  const facesRoot = (() => { try { return realRoot(joinPath(opts.projectionsRoot ?? larHouseRoot(), FACES_PROJECTION_DIR)); } catch { return null; } })();
-  const island = manifest.diskMirrors ?? [];
-  const granted = (face.diskMirrors ?? []).filter((def) => {
-    if (def.tempLayer) { opts.log?.(`face h${face.handleIndex}: the temp grant ${def.bagId} drops; a lit face projects no temp layer`); return false; }
-    const meets = island.find((own) => rootsMeet(own.mirrorRoot, def.mirrorRoot, facesRoot));
-    if (meets) { opts.log?.(`face h${face.handleIndex}: the grant ${def.bagId} at ${def.mirrorRoot} meets ${meets.mirrorRoot}, another projector's root; it drops`); return false; }
-    return true;
-  });
-  if (granted.length === 0) return undefined;
-  // SIBLING AGAINST SIBLING: a root another lit face's projection holds now refuses this face's whole mount, never a share. Two
-  // faces may wear one pet name, and so one folder; the face that mounted first keeps it, and this one stands unprojected under
-  // a named alert until the clash clears.
-  for (const def of granted) {
-    for (const [other, roots] of litFaceRoots) {
-      if (other === face.handleIndex) continue;
-      const held = roots.find((root) => rootsMeet(root, def.mirrorRoot, facesRoot));
-      if (held === undefined) continue;
-      const reason = `face h${face.handleIndex}'s grant ${def.bagId} at ${def.mirrorRoot} meets ${held}, which face h${other}'s projection holds; h${face.handleIndex} projects nothing until one face names another folder`;
-      opts.log?.(reason);
-      ctx.post(hostEvent(ctx.wikiUri, "lit-face:root-shared", { verb: "ward-alert", requestedBy: "lit-face-projection", wardKind: "lit-face-root-shared", bagId: def.bagId, uri: def.mirrorRoot, reason }));
-      return undefined;
-    }
-  }
-  // The sibling's engine stands no adaptor of the island's: the island's save probe names none of the sibling's layers, so
-  // its captures land no words in the records; a moved file's words stand as parallel drafts there.
-  const { saveBagOf: _islandSaveBag, ...sibling } = ctx;
-  let projector: LarDiskProjector | null = null;
-  const stop = mountDiskProjection({ diskMirrors: granted, ...(face.atom ? { hearth: hearthName(face.atom.key) } : {}) }, { ...sibling, tw5: engine.tw5, composite: engine.composite },
-    { ...(opts.journal ? { journal: opts.journal } : {}), projected: (p) => { projector = p; opts.projected?.(p); } });
-  if (stop === undefined) return undefined;
-  const roots = granted.map((def) => def.mirrorRoot);
-  litFaceRoots.set(face.handleIndex, roots);
-  // The island's shore reaches this face's projector by its handle index (`lares shore list target=N`), until it stops.
-  const seated = projector as LarDiskProjector | null;
-  if (seated !== null) litFaceProjectors.set(face.handleIndex, seated);
-  return async () => {
-    if (litFaceRoots.get(face.handleIndex) === roots) litFaceRoots.delete(face.handleIndex);
-    if (seated !== null && litFaceProjectors.get(face.handleIndex) === seated) litFaceProjectors.delete(face.handleIndex);
-    await stop();
   };
 }
 

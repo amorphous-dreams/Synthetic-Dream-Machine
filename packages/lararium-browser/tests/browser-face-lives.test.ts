@@ -27,6 +27,7 @@ function seat(over: Partial<BrowserFaceLivesSeat> = {}) {
       lightFace: async (entry) => { calls.lit.push(entry.atom.key); },
       dropFace: async (atomKey) => { calls.dropped.push(atomKey); },
     }),
+    hats: () => undefined,
     dropMounted: async () => { calls.mountedDrops += 1; },
     restart: async () => { calls.restarts += 1; },
     custodyIdOf: async (group) => `tree-${group}`,
