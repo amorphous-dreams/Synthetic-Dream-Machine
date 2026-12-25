@@ -21,7 +21,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandTap } from "@lararium/mesh/nalu";
 import type { IslandMsg_Manifest, WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import type { VesselJournal } from "@lararium/mesh/vessel-journal";
-import { exportCarrierFile, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader } from "@lararium/tw5";
+import { exportCarrierFile, exportRecordCarrierFile, composedCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader } from "@lararium/tw5";
 import type { CarrierFile } from "@lararium/tw5";
 import type { IslandBehavior, IslandContext } from "@lararium/tw5";
 // PURE subpath (no Automerge/wasm) — the same law `ingest-gate` reads `@lararium/mesh/agile-digest` under.
@@ -212,6 +212,10 @@ export function mountDiskProjection(
   // + a `.meta` sidecar). The VM registry decides type + bytes; the
   // projector only sites them.
   carrierFileFn: vmCarrierFile(ctx.tw5),
+  composition: {
+    resolve: (title) => ctx.composite.resolveLayered(title),
+    draw: (uri) => composedCarrierFile(ctx.tw5, uri, (title) => ctx.composite.resolveLayered(title)),
+  },
   bagStore: (bagId) => ctx.composite.storeForBag(bagId),
   // THE DOCUMENT EACH MIRRORED BAG RESTS IN: every base names it, so a file another face's working layer document mirrored
   // under the same bag id answers to that document alone.

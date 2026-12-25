@@ -132,7 +132,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     expect(said(get)).toMatch(/the referee writes here/);
     const put = await lar.cli(["put", `title=${wikiTitle(SLUG, "Engineer smoke")}`, "create=true", "text=a reader tries to write", "json=false"]);
     say("h1 put (a reader)", put);
-    expect(said(status), "no shared layer takes the reader's write").toMatch(/working layer: \(none attached; no layer takes a write\)/);
+    expect(said(status), "the reader's writes land in the reader's own layer").toMatch(new RegExp(`read \\+ write\\s+lar:///ha\\.ka\\.ba/wikis/${SLUG}/personal\\s+<- a write lands here`));
     expect(said(put)).not.toMatch(new RegExp(`in lar:///ha\\.ka\\.ba/wikis/${SLUG}/working`));
     expect(said(put)).toMatch(new RegExp(`in lar:///ha\\.ka\\.ba/wikis/${SLUG}/personal`));
     // The writer reads the shared working layer and finds no record of the reader's there.

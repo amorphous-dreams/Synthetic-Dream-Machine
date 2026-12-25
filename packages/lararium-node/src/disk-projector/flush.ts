@@ -19,7 +19,7 @@ import { projectingLeg } from "./capture.js";
 import { lowerShadowAt } from "./dropped.js";
 import { settleHomes, weighHomes } from "./homes.js";
 import { _leavePending } from "./pending.js";
-import { neverOnDisk } from "./reconcile.js";
+import { neverOnDisk, type StandingCarrier } from "./reconcile.js";
 import { mirrorCarrierFiles, mirrorCarrierFilesAt, siteBase } from "./siting.js";
 import { bytesAt, renderedOutput, stageWrite, stillHolds } from "./write.js";
 
@@ -28,7 +28,7 @@ import { bytesAt, renderedOutput, stageWrite, stillHolds } from "./write.js";
  * the stop told it to end, so the flush reads the signal after each one and before every settle, write and unlink; the
  * record rests in the store, and the next start projects it.
  */
-export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: string, ownRecord = false, signal?: AbortSignal): Promise<void> {
+export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: string, ownRecord = false, signal?: AbortSignal, stands?: StandingCarrier): Promise<void> {
   const mirror = core.mirrors.find((m) => m.bagId === bagId);
   if (!mirror || signal?.aborted) return;
 
@@ -40,7 +40,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
   // back as its OWN file. The VM decides the type; the projector only sites.
   // A shadowed own record renders off its bag's own fields (`recordFileFn`), never the resolved view that hides it.
   const file = ownRecord ? await core.recordFileFn?.(bagId, tiddlerUri) ?? null
-    : await core.carrierFileFn(tiddlerUri);
+    : await (stands ? stands.draw() : core.carrierFileFn(tiddlerUri));
   if (file === null || signal?.aborted) return;
   const base = siteBase(core, mirror, file, tiddlerUri);
   if (!base) return;

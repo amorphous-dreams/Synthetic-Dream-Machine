@@ -28,7 +28,7 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { leaseEpochSlotUri } from "@lararium/mesh/epoch-lease";
-import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { makeIslandRepo, attachMessageChannelSync } from "@lararium/mesh/island-repo-door";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
@@ -38,7 +38,7 @@ import { signLeaseAdvance } from "@lararium/mesh/lease-advance";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { faceAtomPublicKey, signAsFaceAtom } from "@lararium/mesh/face-atom";
 import { signFaceLeafBond, realmFeedAskImage } from "@lararium/mesh/face-leaf-bond";
-import { VerbTable } from "@lararium/tw5";
+import { layIslandComposition, standLayersOf, VerbTable } from "@lararium/tw5";
 import * as ed25519 from "@noble/ed25519";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome, memorySecretStore } from "../../lararium-mesh/tests/secret-home-fixture.js";
@@ -87,9 +87,14 @@ async function standIsland(opts: { daemonLayer?: boolean } = {}) {
     composite.addLayer({ bagId: DAEMON_BAG_ID, store, writable: true });
     store.markSyncComplete();
   }
+  const handles = new Map([[wikiBagUri("daemon"), daemonHandle]]);
+  // The island's own start over this composition, as the kernel hands it to the behavior.
+  const standLayers = standLayersOf(layIslandComposition({ composite, recipe: { wikiSlug: "daemon" }, ready: [] }), handles as never);
+  // No engine boots here: its wiki reads the working layer as the one that takes the saves, as the marker finds it.
+  const readsWorking = { $tw: { wiki: { getTiddlerText: () => wikiSlotUri("daemon", "working") } } };
   const ctx = {
-    wikiUri: "lar:///ha.ka.ba/wikis/daemon", composite, tw5: {} as never,
-    handles: new Map([[wikiBagUri("daemon"), daemonHandle]]), post: () => {},
+    wikiUri: "lar:///ha.ka.ba/wikis/daemon", composite, tw5: readsWorking as never,
+    handles, standLayers, post: () => {},
     repo: islandRepo, catalogUrl: catalog.url, floorUrl: oracle.url, engine: { sha256: "", version: "" },
     recipe: { wikiSlug: "daemon" },
     ...memorySecretStore(await vesselRepo.find(cer.secretUrl as AutomergeUrl)),
