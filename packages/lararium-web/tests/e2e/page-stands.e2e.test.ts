@@ -100,10 +100,14 @@ test("P2/P3/P4: the splash shows then leaves, the herm stands first, and the sto
     assert.deepEqual(reading.story, reading.frames, "the painted river reads the stock story list");
     assert.equal(typeof reading.here, "string", "$tw.lares.here stands");
     assert.equal(reading.callDoor, "function", "$tw.lares.callDoor stands");
-    // The herm stands FIRST: its line reaches the console before any island binds to the page's port.
+    // The herm stands FIRST: no other wiki's island binds ahead of its line. The page's own wiki names the herm, so the herm's own
+    // binding leads that line, as one start of one wiki reads.
     const hermAt = said.findIndex((line) => line.includes("[herm] the herm stands"));
-    const bindAt = said.findIndex((line) => line.includes("[mount] binding"));
-    assert.ok(hermAt >= 0 && bindAt > hermAt, `the herm stands before the wiki's island binds (herm at ${hermAt}, binding at ${bindAt})`);
+    const binds = said.flatMap((line, at) => line.includes("[mount] binding") ? [{ line, at }] : []);
+    const ahead = binds.filter(({ line, at }) => at < hermAt && !/\[mount\] binding (?:ready )?\S*\bherm\b/.test(line));
+    assert.ok(hermAt >= 0, "the vessel says the herm stands");
+    assert.ok(binds.length > 0, "the page's wiki binds");
+    assert.deepEqual(ahead.map(({ line }) => line), [], `no wiki but the herm binds before the herm stands (herm at ${hermAt})`);
     assert.deepEqual(faults, [], "no page error while the vessel boots and the wiki paints");
   } finally { await context.close(); }
 });
