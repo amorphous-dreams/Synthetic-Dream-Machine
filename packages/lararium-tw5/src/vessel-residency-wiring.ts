@@ -284,7 +284,14 @@ export function makeVesselResidency(
       (wikiId, kept, need) => rebindWikiSpec(binding, kept, wikiId, need === "read" ? { mint: false } : {}),
     );
     // A CLOSING HAT ANSWERS DARK AT ONCE: its island may still stand while it settles, and a call then finds the door shut.
-    const wikiActivation: WikiActivationCap = { ...activation, ensureActive: async (wikiId, need) => darkHat(wikiId) ?? activation.ensureActive(wikiId, need) };
+    // A hat may light before its own wear made it a working layer. Its island then lands no write, so each call looks again until one stands.
+    const lacksLayer = (wikiId: string): boolean => { const kept = hatOfWikiId(wikiId) === null ? null : pool.keptSpec(wikiId); return kept !== null && !kept.grants.workingUrl; };
+    const wikiActivation: WikiActivationCap = { ...activation, ensureActive: async (wikiId, need) => {
+      const dark = darkHat(wikiId);
+      if (dark) return dark;
+      if (lacksLayer(wikiId)) await activation.seatsMoved([wikiId]);
+      return darkHat(wikiId) ?? activation.ensureActive(wikiId, need);
+    } };
 
     /** The wikis verbs run in now, by how many. */
     const inside = new Map<string, number>();

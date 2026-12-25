@@ -78,6 +78,7 @@ import { vesselDocBags, wikiIslandReach } from "@lararium/mesh/wiki-island-reach
 import { slugFromUri, recipeHostFacets } from "@lararium/mesh/wiki-recipe";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { type WikiActivationCap, activationRefusal } from "@lararium/mesh/wiki-activation";
+import type { HatIslands } from "@lararium/tw5";
 import { materializeGenesisIsland, genesisCasCidsFromFloor } from "@lararium/mesh/genesis-intake";
 import { genesisCasManifestFromSeed, type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { sha256HexBytesSync, hex } from "@lararium/mesh/crypto";
@@ -1746,7 +1747,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       if (refused !== null) throw new Error(`reload ${wiki}: the wiki did not come back: ${refused}`);
     }
   };
-  let wikiActivation!: WikiActivationCap;     // set in makePool — activation-on-reference cap (minimal grant)
+  let wikiActivation!: WikiActivationCap & { readonly hats: HatIslands };     // set in makePool — activation-on-reference cap (minimal grant)
   let daemonHolder!: DaemonVmHolder;
   let daemon!:     DaemonVmCore;      // set in openDaemon
   let standDaemon: () => void = () => {};
@@ -2588,6 +2589,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               console.log(`[sealed-rest] face ${group.slice(0, 12)}…'s session leaves the book (${why})`);
             },
           },
+          hats: () => wikiActivation?.hats,
           dropMounted: async () => { if (bootedAtomKey) await daemon.dropFace(bootedAtomKey); },
           restart: (reason) => daemonHolder.restart(reason),
           custodyIdOf: (group) => faceTreeIdOf(idbName, group),

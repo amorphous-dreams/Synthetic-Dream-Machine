@@ -1570,7 +1570,9 @@ export class VesselIslandPoolCore {
   /** The mirror bags a known grain's own recipe designates (`WikiRecipe.mirrorBags`), or null for a grain this pool never learned. */
   mirrorBagsOf(wikiId: string): readonly string[] | null {
     const held = this._mountSpecs.get(wikiId);
-    return held ? [...(held.spec.recipe.mirrorBags ?? [])] : null;
+    if (!held) return null;
+    // A hat's folders come with its light, and no recipe designates them.
+    return held.spec.hat ? (held.spec.hat.diskMirrors ?? []).map((grant) => grant.bagId) : [...(held.spec.recipe.mirrorBags ?? [])];
   }
 
   /** TEACH the pool a grain's mount spec WITHOUT mounting it — the resolver's shore

@@ -13,8 +13,8 @@ import { vesselRestAsker } from "@lararium/mesh/sealed-rest";
 import { islandPluginsAsker } from "@lararium/mesh/capability-record";
 import { runSovereignWorker, vesselReceiptAsker, vesselDyadAsker, vesselSessionDoor } from "./sovereign-island-model.js";
 import { makeOperatorDaemonBehavior } from "@lararium/keyhive/operator-daemon-behavior";
-import { litFaceProjector, litFaceProjectorFaces, mountDiskProjection, mountLitFaceProjection, mountedDiskProjector } from "./island-behaviors.js";
-import { answerShoreSeats } from "./shore-verb.js";
+import { mountDiskProjection, mountedDiskProjector } from "./island-behaviors.js";
+import { answerWornShore } from "./shore-verb.js";
 import type { IslandContext } from "@lararium/tw5";
 import { makeBagTierReader } from "./vessel-bag-tier.js";
 import { HULLS_FULL } from "@lararium/mesh/flow";
@@ -93,9 +93,6 @@ runSovereignWorker((manifest) => {
     // layer's records reach disk, and the control document, which no recipe composes and no mirror names, never does; the
     // option also lights the daemon's projection cap.
     onBoot:         (ctx: IslandContext) => mountDiskProjection(manifest, ctx, { journal }),
-    // EVERY LIT FACE PROJECTS ITS OWN WRITES: a sibling lit beside the worn face projects through its own engine into its own
-    // root (`faces/<its pet name>/`), under the grants the vessel named for it, from its light to its drop.
-    projectLitFace: (ctx: IslandContext) => (face, engine) => mountLitFaceProjection(manifest, face, engine, ctx, { journal, log: (line) => console.log(`[faces] ${line}`) }),
     // EACH LIT FACE'S REALM names its daemon wiki: the call verb's address fold reads the pet names off the label shelf at each call.
     faceRealms:     houseFaceRealms,
     realmLabels:    houseRealmLabels,
@@ -116,12 +113,8 @@ runSovereignWorker((manifest) => {
     // A person's answers at this island's disk shore: the same door a wiki island stands (`claimShoreVerb`),
     // answered from the projector this island mounts. `lares shore` reaches it by this verb, beside the
     // `wiki-act` line into the active wiki's island (`shore-core.ts`).
-    // A LIT SIBLING'S SHORE ANSWERS BY ITS FACE (`answerShoreSeats`): an act naming `face` reaches that face's projector, so its
-    // shore reads and answers without wearing it; a flush naming no face reaches the worn projector and every lit sibling's.
-    shore:          async (args, asker) => answerShoreSeats({
-      own: mountedDiskProjector(), worn: manifest.daemonAuth?.handleIndex ?? null,
-      lit: litFaceProjector, litFaces: litFaceProjectorFaces,
-    }, args, asker),
+    // An act naming the worn face answers here, and one naming a lit hat answers in that hat's own island.
+    shore:          async (args, asker) => answerWornShore({ own: mountedDiskProjector(), worn: manifest.daemonAuth?.handleIndex ?? null }, args, asker),
     events:         async (args, signal) => {
       const { kind, cursor, wait } = journalAsk(args);
       const match = byKind(kind);

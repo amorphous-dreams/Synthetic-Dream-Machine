@@ -161,6 +161,7 @@ import { makeEdgeShadowRing, ringDyadDoor, type EdgeShadowRing } from "./edge-sh
 import { floorShadowRing } from "./floor-fleet-lanes.js";
 import type { JoinedFaceAuth } from "@lararium/mesh/island-protocol";
 import { type WikiActivationCap, activationRefusal } from "@lararium/mesh/wiki-activation";
+import type { HatIslands } from "@lararium/tw5";
 import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
 import type { DocCensusReading, DocRef } from "@lararium/mesh/doc-census";
@@ -241,6 +242,7 @@ import { armedLight, recardArms } from "./recard-arms.js";
 import { fenceReceiptAtStop } from "./stop-receipt-fence.js";
 import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } from "./lares-config.js";
 import type { VesselLogSink } from "./vessel-log-sink.js";
+import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
 import { ensureRealmLabel, healOwnWikis, nameRealm, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { bagLeavesOf, faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
@@ -1235,7 +1237,11 @@ async function prepareNodeBootOn(
     const segment = await faceSegmentOf(relation, entry.handleIndex).catch(() => null);
     try {
       const diskMirrors = litFaceDiskMirrors(larHouseRoot(), segment === null ? null : { relation, segment });
-      return diskMirrors.length > 0 ? { ...entry, diskMirrors } : entry;
+      if (diskMirrors.length === 0) return entry;
+      const met = folders.take(entry.handleIndex, diskMirrors.map((grant) => grant.mirrorRoot));
+      if (met === null) return { ...entry, diskMirrors };
+      console.warn(`[faces] face h${entry.handleIndex} writes no folder: ${met.root} belongs to face h${met.holder}; name one of them another folder`);
+      return entry;
     } catch (e) {
       console.warn(`[faces] face h${entry.handleIndex} carries no mirror of its own (${e instanceof Error ? e.message : String(e)}); its writes rest unprojected until it is worn`);
       return entry;
@@ -1266,6 +1272,17 @@ async function prepareNodeBootOn(
   const refusedHeldDocs = new Map<number, string[]>();
   /** Why each such face's light refused, kept from that teardown: its entry keeps its cause once a relight clears the actor's. */
   const refusedHeldCause = new Map<number, string>();
+  /** Which face writes which folder: the worn face's roots and each lit hat's (`face-folders`). */
+  const folders = faceFolders(join(larHouseRoot(), FACES_PROJECTION_DIR));
+  /** A LIT HAT'S DAEMON WIKI STANDS IN AN ISLAND OF ITS OWN: awake while the hat stands lit where this vessel writes its folder, and
+   *  otherwise woken by its first call. The hat's light never waits on it. */
+  const standHat = (entry: JoinedFaceAuth): void => {
+    const ordinal = entry.handleIndex;
+    if (typeof ordinal !== "number" || ordinal === mountFace || !wikiActivation) return;
+    void wikiActivation.hats.light(ordinal, { holds: (entry.diskMirrors?.length ?? 0) > 0 })
+      .catch((e: unknown) => console.warn(`[faces] face h${ordinal}'s own island did not wake: ${e instanceof Error ? e.message : String(e)}; its next call asks again`));
+  };
+  const restHat = async (ordinal: number): Promise<void> => { if (ordinal !== mountFace) await wikiActivation?.hats.rest(ordinal); };
   /** The saves a refused face holds in this composition's memory alone: a save at rest under the vessel's key survives any
    *  composition, so it gates nothing. */
   const heldSavesOf = (ordinal: number): number => (refusedHeldDocs.get(ordinal) ?? []).reduce((n, id) => n + sealedRest.store.loose(id), 0);
@@ -1287,7 +1304,8 @@ async function prepareNodeBootOn(
   const custodyIdOf = new Map<number, string>();
   const faceLife = faceLives({
     light: (ordinal, opening, live) => lightSlow(ordinal, opening, live),
-    drainSaves: (ordinal) => drainFaceSaves(ordinal),
+    // The hat's own island closes first: what it still holds becomes saves this drain seals.
+    drainSaves: async (ordinal) => { await restHat(ordinal); await drainFaceSaves(ordinal); },
     dropWorker: (_ordinal, atomKey) => daemonVm.dropFace(atomKey),
     teardownHost: (ordinal, _opening, why) => teardownFaceHost(ordinal, why),
     recompose: (reason) => restartForFaces(reason),
@@ -2954,7 +2972,7 @@ async function prepareNodeBootOn(
   // ── Main-resident residency MECHANISM (sovereign-worker: policy in the worker,
   //    mechanism here). onEvict commands the pool via the forward `vmManager` ref. ──
   let vmManager!: VesselIslandPool;        // set in makePool
-  let wikiActivation!: WikiActivationCap;  // set in makePool — the activation-on-reference cap
+  let wikiActivation!: WikiActivationCap & { readonly hats: HatIslands };  // set in makePool — the activation-on-reference cap
   const promoteActs = promoteActGate();
   // The kapae emergency alone carries the brake (a refused prepare closes the standing island). A hand's verb reloads under a routine
   // reason: a refused prepare there leaves the island running and names the failure.
@@ -3061,6 +3079,7 @@ async function prepareNodeBootOn(
   };
   const teardownFaceHost = (ordinal: number, why?: "refused"): void => {
     endLitLife(ordinal);
+    folders.leave(ordinal);
     for (const [group, held] of [...siblingFaces]) if (held.ordinal === ordinal) removeSibling(group, held, false, why);
     // THE LIT LIFE BOUNDS A SIBLING'S PLANE MOUNT: the close takes it whole, whether or not its host side ever stood.
     const closing = faceEntries.get(ordinal);
@@ -4472,6 +4491,7 @@ async function prepareNodeBootOn(
       try { writeFaceLabel({ relation, petname: await (await makeNodePersonaPetnameStore()).get(handleIndex), handleIndex, group }, projections); }
       catch (e) { console.warn(`[face-label] the label for ${relation} did not write: ${e instanceof Error ? e.message : String(e)}`); }
       wornFaceSegment = await faceSegmentOf(relation, handleIndex);
+      if (wornFaceSegment !== null) folders.take(handleIndex, [faceRoot(larHouseRoot(), wornFaceSegment)]);
       faceBasesKeeper = keepFaceBases({ relation, projections, docs: () => deviceDocs.docsOf(DAEMON_WORKING_SLOT, [{ group, relation, face: null }])
         .map((id) => repo.handles[id as keyof typeof repo.handles]).filter((h): h is NonNullable<typeof h> => h !== undefined && h.isReady()) as never });
     }
@@ -4697,6 +4717,7 @@ async function prepareNodeBootOn(
       // AN ISLAND THAT OPENED MEANWHILE NEVER MET THIS FACE (its open composed lit faces alone, and this one still lit): it lights there
       // too, last, so no step stands between the check and the actor's word.
       while (live() && litInOpen !== islandOpens) { litInOpen = islandOpens; await daemonVm.lightFace(entry).catch(release); }
+      if (live()) standHat(entry);
       return lit;
     });
     // The answer rides back to a caller that must know it (the custody door's recard reads a held or refused light as no light).
@@ -6094,6 +6115,8 @@ async function prepareNodeBootOn(
     // holdBudget of them, exempt from cooling.
     // mountPrimaryWiki already mounted + spec-retained the home wiki, so onHydrate → ensureWiki
     // sees it live and no-ops (idempotent).
+    // THE HATS THAT LIT WITH THE COMPOSITION take their own islands here, behind the open door.
+    for (const ordinal of faceLife.lit()) { const entry = faceEntries.get(ordinal); if (entry) standHat(entry); }
     void pushPromoteSnapshot?.().catch(console.warn);
     const stopPromoteWatch = promoteWiringRef?.watch(bootedEarly);
     if (stopPromoteWatch) stood.push({ what: "the promote watcher", phase: "producers", down: stopPromoteWatch });

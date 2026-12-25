@@ -31,7 +31,7 @@ describe("an unworn hat's daemon wiki mounts by its own id", () => {
   });
 });
 
-function rig() {
+function rig(layer: { url: string | null } = { url: url() }) {
   const catalog = { tiddlers: { [wikiBagUri("daemon")]: storedLarRecord(wikiBagUri("daemon"), { text: url() }, "lararium-seed") } };
   const specs = new Map<string, unknown>(), up = new Set<string>(), said: string[] = [], ran: string[] = [];
   let granted: (verb: unknown, signal?: AbortSignal) => Promise<unknown> = async () => ({});
@@ -39,11 +39,12 @@ function rig() {
   const pool = {
     has: (id: string) => up.has(id), knowsSpec: (id: string) => specs.has(id), keptSpec: (id: string) => specs.get(id) ?? null, keptWikis: () => [...specs.keys()],
     onSpecKept: () => () => {}, onPortsHeld: () => () => {}, registerSpec: (id: string, spec: unknown) => { specs.set(id, spec); },
+    replaceSpec: async (id: string, spec: { grants: { workingUrl?: string } }) => { specs.set(id, spec); said.push(`${id} ${spec.grants.workingUrl ? "holds its layer" : "holds none"}`); },
     ensureWiki: async (id: string) => { if (!up.has(id)) { up.add(id); said.push(`${id} up`); } }, unmountWiki: async (id: string) => { up.delete(id); },
     forgetSpec: async (id: string) => { specs.delete(id); await settling; if (up.delete(id)) said.push(`${id} settled`); }, placeWikiVerb: async (id: string) => { ran.push(id); return {}; },
   };
   const daemon = {
-    resolveBinding: async () => ({ personalUrl: null, draftUrl: null, workingUrl: url(), hat: { hearth: null } }),
+    resolveBinding: async () => ({ personalUrl: null, draftUrl: null, workingUrl: layer.url, hat: { hearth: null } }),
     onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onGrantedVerb: (fn: typeof granted) => { granted = fn; }, onWikiSeatsMoved: () => {}, daemonHandle: {},
   };
   const { wireToPool } = makeVesselResidency(() => pool as never, { wikiActivationCap: 4, wikiHoldBudget: 3 }, { onUndeliverableAlert: () => {} });
@@ -94,6 +95,18 @@ describe("a hat's light and close decide its island", () => {
     await cap.hats.light(1, { holds: false });
     expect(hats()).toEqual([hatWikiId(2)]);
     expect(await cap.ensureActive(H1, "read")).toEqual({ ok: true });
+  });
+
+  test("RED: a hat lit before it holds a working layer looks for one at each call, and stops once it stands", async () => {
+    const layer: { url: string | null } = { url: null }, { cap, said } = rig(layer);
+    const looks = () => said.filter((line) => line.startsWith(`${H1} holds`));
+    await cap.hats.light(1, { holds: true });
+    await cap.ensureActive(H1, "read");
+    expect(looks()).toEqual([`${H1} holds none`]);
+    layer.url = url();
+    await cap.ensureActive(H1, "read");
+    await cap.ensureActive(H1, "read");
+    expect(looks()).toEqual([`${H1} holds none`, `${H1} holds its layer`]);
   });
 
   test("RED: a call that arrives while the hat's island settles wakes nothing; its next light does", async () => {
