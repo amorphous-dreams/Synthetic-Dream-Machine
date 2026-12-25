@@ -1628,9 +1628,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
       const sink = { titles: () => view.allTitles(), inReach: () => titlesSeen(view), read: (t: string) => (view.getTiddler(t) as { fields?: TiddlerFields } | undefined)?.fields };
       const prefix = `${rootAddressOf(title)}#`;
       const withheld = wiki.allTitles().filter((t) => t.startsWith(prefix) && !staysHome(t) && !view.tiddlerExists(t)).length;
-      // One edited slot makes an edited meme: the slot's own layer speaks where the root still reads as canon's.
-      const bags = !isHermWiki(anchor.slug) ? [] : view.allTitles().filter((t) => t.startsWith(prefix)).map((t) => { const at = view.getTiddler(t); return at ? readRecord(at).bag : null; });
-      const over = await canonStanding(opts.composite, anchor.slug, bags.find((at) => at !== null && !HERM_CANON.includes(at)) ?? bag, title);
+      const over = await canonStanding(opts.composite, anchor.slug, title, true);
       return memeAnswer(engine, sink, { recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, takesWrites: bag === anchor.bag, answered: { ...answered, ...over } }, title, args, asked, opts.resolveByCid, placeIn, withheld);
     }
     // A READ AT HEADS reads the wiki's own layer as it stood there, through the wiki seat's sink (`readAtHeads`).
@@ -1655,7 +1653,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
     // A READ THAT ANSWERS "MOVED TO" LAYS ITS MARK (forwarder-pass.ts), only where the mark lacks: the quiet forwarders are the ones with none.
     const mark = laidMark(title, fields, wiki.getTiddler(`${MARK_PREFIX}${title}`)?.fields as Record<string, string> | undefined);
     if (mark !== null) wiki.addTiddler(new engine.Tiddler(mark));
-    const over = await canonStanding(opts.composite, anchor.slug, bag, title);
+    const over = await canonStanding(opts.composite, anchor.slug, title);
     return recordAnswer({ recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, answered: { ...answered, ...over } }, title, read, bag, placeIn(title));
   };
 });
