@@ -3,8 +3,8 @@
  *
  * WHEN, NOT ONLY WHAT. TW5's own `story` startup opens `$:/DefaultTiddlers` inside engine boot, before any record of the wiki
  * lands, so a boot read the core's GettingStarted while the wiki's own landing still stood in the port or the seed
- * (tw5-vm-gaps-scout entry 17). Each engine therefore boots with no story startup (the page boot env and the island runtime
- * both disable TW5's `story`; `lar-story` binds `tm-home` alone) and opens its story here, at its own first whole snapshot:
+ * (tw5-vm-gaps-scout entry 17). Each engine therefore boots with no story startup (the island runtime disables TW5's
+ * `story`; the page runs the vendored TW5 core's own `story` startup, which binds `tm-home` and the other root messages) and opens its story here, at its own first whole snapshot:
  * the glass mirror after the port's greeting (`standMirror`), the worker island after its seed drains (`sovereign-kernel`).
  *
  * WHAT THE STORY READS. The wiki's `$:/DefaultTiddlers` as it stands at that moment, through TW5's own
