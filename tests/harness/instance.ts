@@ -420,7 +420,8 @@ export async function openStaged(opts: StageOptions = {}): Promise<LarInstance> 
   stageGenesis(root);
   // OS-assigned free port — each staged island its own port, collision-free (causal-island isolation).
   let port = opts.port ?? await freePort();
-  const env  = { LAR_ROOT: root, LAR_PORT: String(port) };
+  // The staged root's own seed, by name: a forge container exports the house's `LAR_GENESIS`, which would win over the root's.
+  const env  = { LAR_ROOT: root, LAR_PORT: String(port), LAR_GENESIS: join(root, "genesis") };
   const cli  = (args: readonly string[]) => runCli(env, args);
   // ONE MONOTONIC ORIGIN for every stamp this vessel carries. The timeline is a measurement read by a human
   // deciding where boot time goes; it decides nothing, and it never reads a wall clock.
