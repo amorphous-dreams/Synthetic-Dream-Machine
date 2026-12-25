@@ -34,7 +34,7 @@ import { enqueue, outboxDir, type OutboxEntry, type PourAnswer } from "./outbox.
 import { landsNothing, pour } from "./outbox-pour.js";
 import { isMuFault, readMu } from "@lararium/tw5/dials";
 import { streamRefOf } from "@lararium/mesh/spirit-summons";
-import { MSG_HEADS } from "./summoned-stream.js";
+import { MSG_HEADS, writerWord } from "./summoned-stream.js";
 
 /** The live sender loads at the first entry that rests: its door's imports never stand between a client and the greeting. */
 const liveSend = async (entry: OutboxEntry): Promise<PourAnswer> => (await import("./outbox-live.js")).liveSend(entry);
@@ -64,6 +64,20 @@ export interface AhoHostOptions {
   readonly outboxSend?: (entry: OutboxEntry) => Promise<PourAnswer>;
 }
 
+/**
+ * THE SEAT SIGNS ITS MSG as the terminal does (`writerWord`): the word a summons laid, else the stream a familiar's session title
+ * names. The surface runs in the house and sees no session, so the seat writes the word here. A call that signs itself passes
+ * untouched, and so does every call that reaches no msg card.
+ */
+export function signedCall(params: unknown, env: NodeJS.ProcessEnv): unknown {
+  const call = params as { name?: unknown; arguments?: { address?: unknown; args?: unknown } } | null | undefined;
+  const asked = call?.arguments, args = asked?.args;
+  if (call?.name !== "act" || typeof asked?.address !== "string" || !MSG_HEADS.has(asked.address)) return params;
+  if (typeof args !== "object" || args === null || Array.isArray(args) || (args as Record<string, unknown>)["summoned"] !== undefined) return params;
+  const word = writerWord(env);
+  return word === null ? params : { ...call, arguments: { ...asked, args: { ...args, summoned: word } } };
+}
+
 /** Record and message writes have known carrier addresses even while the catalog sleeps. */
 function darkWrite(params: unknown, env: NodeJS.ProcessEnv): OutboxEntry["intent"] | null {
   if (typeof params !== "object" || params === null) return null;
@@ -79,7 +93,6 @@ function darkWrite(params: unknown, env: NodeJS.ProcessEnv): OutboxEntry["intent
   const merged = name === "act" ? named as Record<string, unknown> : { ...(typeof extra === "object" && extra !== null && !Array.isArray(extra) ? extra : {}), ...fields };
   const normalized = Object.fromEntries(Object.entries(merged).filter(([, value]) => value !== null && value !== undefined).map(([key, value]) => [key.replaceAll("_", "-"), value]));
   if (normalized["mu"] !== undefined && (isMuFault(readMu(normalized["mu"])) || landsNothing(verb, normalized))) return null;
-  if (MSG_HEADS.has(verb) && normalized["summoned"] === undefined && env["LARES_SUMMONED"]) normalized["summoned"] = env["LARES_SUMMONED"];
   const summons = env["LARES_SUMMONED"]?.trim() ?? "";
   const at = summons.indexOf("@");
   const address = at < 0 ? "" : summons.slice(at + 1);
@@ -265,7 +278,8 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
   lines(opts.stdin, (frame, parsed) => {
     if (ended) return;
     if (!parsed) { note("frame-unparsed"); return; }
-    const asked = frame as { id?: unknown; method?: unknown; params?: unknown };
+    let asked = frame as { id?: unknown; method?: unknown; params?: unknown };
+    if (asked.method === "tools/call") asked = { ...asked, params: signedCall(asked.params, env) };
     if (asked.method === "initialize") modern = false;
     if (asked.method === "server/discover") modern = true;
     const meta = (asked.params as { _meta?: Record<string, unknown> } | null)?._meta;
@@ -275,7 +289,7 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
       if (rested !== null) { write(opts.stdout, rested); return; }
     }
     if (asked.method === "tools/call" && asked.id !== undefined) calls.set(asked.id, asked.params ?? null);
-    feed({ type: "client-frame", frame });
+    feed({ type: "client-frame", frame: asked as typeof frame });
   });
   opts.stdin.once("end", close);
   opts.stdin.once("close", close);

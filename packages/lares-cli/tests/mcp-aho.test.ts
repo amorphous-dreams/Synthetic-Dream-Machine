@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
-import { ahoHost, poured, type AhoHost } from "../src/mcp-aho.js";
+import { ahoHost, poured, signedCall, type AhoHost } from "../src/mcp-aho.js";
 import { ewerBeside } from "../src/mcp-ewer.js";
 import { listOutbox, type OutboxEntry } from "../src/outbox.js";
 import { seatHouseAsk } from "../src/house-door.js";
@@ -176,6 +176,17 @@ describe("the aho's Node binding, over a fake child", () => {
       await client.ask({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "act", arguments: { address, args } } });
     }
     expect(listOutbox(outbox).map((e) => e.intent)).toMatchObject([{ args: { verb: "msg", params: { ...args, summoned: `owl@${stream}` } } }, { args: { verb: "lar:///engine.msg.wakes", params: args } }]);
+  });
+  it("signs a msg by the stream the session's title names, as the terminal does, and touches no other call", () => {
+    mkdirSync(join(dir, "run", "familiar"), { recursive: true });
+    writeFileSync(join(dir, "run", "familiar", "stop-s1.json"), JSON.stringify({ title: "owl:familiar/watch.house.waits" }));
+    const env = { LAR_ROOT: dir, CLAUDE_CODE_SESSION_ID: "s1" }, own = "owl@lar:///ha.ka.ba/shrine/spirit/owl/watch.house.waits";
+    const act = (address: string, args: Record<string, unknown>) => ({ name: "act", arguments: { address, args } });
+    expect(signedCall(act("lar:///engine.msg.wakes", { to: "heron/hull.takes.tar" }), env)).toEqual(act("lar:///engine.msg.wakes", { to: "heron/hull.takes.tar", summoned: own }));
+    expect(signedCall(act("msg", {}), { ...env, LARES_SUMMONED: "tern@lar:///x" })).toEqual(act("msg", { summoned: "tern@lar:///x" }));
+    for (const [call, at] of [[act("msg", { summoned: "kite" }), env], [act("lar:///engine.filter.watches", {}), env], [{ name: "get", arguments: { title: "msg" } }, env], [act("msg", {}), {}]] as const) {
+      expect(signedCall(call, at)).toBe(call);
+    }
   });
   it("sends the outcome through the live house door after the dark write lands", async () => {
     const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
