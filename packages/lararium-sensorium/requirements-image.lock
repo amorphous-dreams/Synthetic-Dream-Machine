@@ -1,5 +1,5 @@
 # Python 3.12 CPU image closure, resolved from requirements.txt plus the pinned MemPalace source.
-# MemPalace source pin: 00b61aa4c50592e9fdac8eaab8f5cc09ce1d80a4 (installed separately, no deps).
+# MemPalace source pin: 8246b2eaad376a312a203ff258a6e0c8bbf8b94d (installed separately, no deps).
 # Python base: python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258
 # Regenerate only after reviewing the direct manifest, the source pin, and an image probe.
 aiohappyeyeballs==2.7.1
