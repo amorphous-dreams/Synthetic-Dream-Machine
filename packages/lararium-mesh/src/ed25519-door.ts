@@ -118,9 +118,14 @@ function readKey(bytes: Uint8Array | null): KeyReading {
  * waits for a signature to expose it.
  */
 export function acceptEd25519Key(publicKey: unknown): Ed25519KeyReading {
+  doorAsks += 1;
   const read = readKey(bytesOf(publicKey, 32));
   return "point" in read ? OK : { ok: false, refusal: read.refusal };
 }
+
+let doorAsks = 0;
+/** How many keys and signatures this process has asked the door to read, answered from memory or not (a test reads it; nothing else). */
+export function ed25519DoorAsks(): number { return doorAsks; }
 
 let equationRuns = 0;
 /** How many verify equations this process has run: the cost the verdict memory spares (a test reads it; nothing else). */
@@ -144,6 +149,7 @@ const verdictKey = (keyBytes: Uint8Array, sig: Uint8Array, msg: Uint8Array): str
 };
 
 export function readEd25519(signature: unknown, message: unknown, publicKey: unknown): Ed25519Reading {
+  doorAsks += 1;
   const keyBytes = bytesOf(publicKey, 32);
   const memoSig = bytesOf(signature, 64), memoMsg = messageOf(message);
   const memoKey = keyBytes !== null && memoSig !== null && memoMsg !== null ? verdictKey(keyBytes, memoSig, memoMsg) : null;
