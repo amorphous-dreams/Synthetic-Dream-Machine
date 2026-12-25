@@ -5,12 +5,12 @@
  * CID (`meta.floorBase`, the id the floor's index gives that page), and every vessel opens it by the one road it opens any canon
  * page: its own store first, then the house's. A vessel holds each version a live edit names (`editBases`), so a superseded floor
  * lets every other page go and never that one. When canon moves, base, edit and new canon meet (`floorMerge`): edits of different fields
- * and different lines both stand, and one line worded twice shows canon with the edit's words in a draft beside it. An edit
+ * both stand, and one field moved twice shows canon with the edit's words whole in a draft beside it. An edit
  * canon now carries whole leaves.
  *
  * A BASE THAT DOES NOT OPEN HERE YET leaves the edit as it stands, and the next pass asks again. An edit naming no version (saved
- * before versions got named, or off a disk that kept the hash alone) takes the canon standing now where its hash agrees or it holds none;
- * where the hash names another canon, every differing field stands in the draft, never guessed.
+ * before versions got named, or off a disk that kept the hash alone) takes the canon standing now where its hash agrees;
+ * with another hash, or none, nobody knows what it began from: every differing field stands in the draft, never guessed.
  */
 import { carrierHashOf } from "./carrier-form.js";
 import { FLOOR_ADOPT_ORIGIN, FLOOR_BASE_META, floorBaseOf, floorDraftOf, floorMerge } from "./floor-overlay.js";
@@ -50,7 +50,7 @@ export function editUnderCanon(title: string, edit: LarTiddlerRecord, canon: Lar
   const now = forkMarks(title, canon);
   if (basesEqual(carrierHashOf(edit.tiddler), now[OVERRIDE_BASE_META])) return { act: "leave" };
   if (cid === now[FLOOR_BASE_META]) return { act: "rest" };
-  if (cid === null && (hash === null || basesEqual(hash, now[OVERRIDE_BASE_META]))) return { act: "stand", record: marked(edit.tiddler, now) };
+  if (cid === null && basesEqual(hash, now[OVERRIDE_BASE_META])) return { act: "stand", record: marked(edit.tiddler, now) };
   if (cid !== null && base === null) return { act: "rest" };
   const merge = floorMerge(title, base, edit, canon);
   const draft = merge.conflicts.length > 0 ? { draft: floorDraftOf(title, merge) } : {};

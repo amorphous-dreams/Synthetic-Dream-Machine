@@ -6,7 +6,7 @@
  * Meme: lar:///ha.ka.ba/lares/templates/waking-card
  */
 import { describe, test, expect, beforeAll } from "vitest";
-import { WAKING_CARD_URI, wakingCardCall, type WakingRead } from "@lararium/mesh/spirit-unfold";
+import { wakingCardCall, type WakingRead } from "@lararium/mesh/spirit-unfold";
 import { STREAM_STAGE } from "../src/msg-log.js";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 const SEAT_STAGE = stageTitleOf("seat/");
@@ -26,7 +26,6 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
   let e: TW5Engine;
   beforeAll(async () => {
     e = await bootTestWiki({ tiddlers: [
-      ...houseCanon(WAKING_CARD_URI),
       ...houseCanon("lar:///ha.ka.ba/lares/api/pono/weave"),
       ...houseCanon("lar:///ha.ka.ba/lares/api/pono/working-procedures"),
       { title: SHRINE, text: "! a shrine holding no cap" },

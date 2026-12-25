@@ -148,7 +148,7 @@ import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddres
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
-import { wikiCollectReceipts, wikiCollectsAct, wikiHandsLeave, wikiHasShore, wikiHoldsHand, wikiLandsAt, wikiLandsWaves, wikiLandsWhole, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
+import { wikiCollectReceipts, wikiCollectsAct, wikiDraftsShown, wikiHandsLeave, wikiHasShore, wikiHoldsHand, wikiLandsAt, wikiLandsWaves, wikiLandsWhole, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
 import { DRAFT_BASE_BAG, DRAFT_BASE_HEADS } from "./draft-book.js";
 import { kindIndex, kindOf } from "./memory-kinds.js";
 import { FACE_PROFILE, stageRead } from "./memory-profile.js";
@@ -2033,6 +2033,8 @@ interface PutSeat {
    * swap runs its re-read and its `addTiddler` in one synchronous step, so no other hand slips between them.
    */
   swap(title: string, liveHash: string | null, next: Record<string, string>, base?: readonly string[], message?: string): boolean | Promise<boolean>;
+  /** The draft of `title` that holds the words `textHash` names, once the shore has shown every draft it keeps. */
+  draftOf?(title: string, textHash: string): Promise<string | undefined>;
   /**
    * A WIKI SEAT'S REST: resolves once each title the put landed sits on disk (its drain settled on a durable receipt), or
    * names why not. A bag's seat carries none: its store call itself answers.
@@ -2058,6 +2060,9 @@ function stringsOf(held: Record<string, unknown>): Record<string, string> {
  * THE BASE NAMES THE HEADS AFTER THIS WRITE: the wiki seat's write reaches its layer through the shore, so the heads read at the swap
  * stand before it, and a delete at them would read this put's own words as another hand's. Once the rest settles, the base reads
  * the layer's heads again, and only where the meme/tiddler stands there as this put landed it; otherwise the answer hands no base.
+ *
+ * A PAGE THAT LEFT SINCE ITS READ keeps leaving: the store holds this put's words as a draft, so the answer says the page stands empty
+ * and names that draft.
  */
 async function restedPut(seat: PutSeat, title: string, put: Record<string, unknown>): Promise<Record<string, unknown>> {
   if (put["decision"] !== "put" || !seat.rest) return put;
@@ -2067,6 +2072,12 @@ async function restedPut(seat: PutSeat, title: string, put: Record<string, unkno
   const heads = seat.sink.headsNow?.();
   const stands = heads ? seat.sink.readAt?.(title, heads) : null;
   const base = stands && hashOf(stringsOf(stands)) === put["hash"] ? headsBase(heads) : null;
+  const draft = heads && stands === null ? await seat.draftOf?.(title, String(put["textHash"] ?? "")) : undefined;
+  if (draft !== undefined) {
+    said["created"] = false;
+    said["draft"] = draft;
+    said["note"] = [said["note"], `${title} left since you read it, so the page stands empty and your words rest in the draft "${draft}"; to stand the page again, put the words once more with no base`].filter(Boolean).join("; ");
+  }
   return { ...said, ...(handed !== undefined && base !== null ? { base } : {}), rested: rest.rested, ...(rest.rested ? {} : { restWhy: rest.why ?? "the vessel named no reason" }), ...(rest.filed !== undefined ? { filed: rest.filed } : {}), ...(rest.noFile ? { noFile: rest.noFile } : {}) };
 }
 
@@ -2098,6 +2109,13 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
   const layer = opts.wiki ? wikiSlotKindOf(anchor.slug, laneBag) : null;
   return {
     rest: (titles) => wikiTitlesRested(opts.tw5, titles),
+    draftOf: async (title, textHash) => {
+      await wikiDraftsShown(opts.tw5);
+      return (wiki.filterTiddlers("[all[tiddlers]has[draft.of]]") as string[]).find((name) => {
+        const draft = wiki.getTiddler(name), fields = draft === undefined ? null : readRecord(draft).fields;
+        return fields !== null && fields["draft.of"] === title && textHashOf(fields) === textHash;
+      });
+    },
     answered: { recipe: anchor.recipe },
     places: () => { const pointer = wiki.getTiddler(KILO_POINTER); return passesOf(pointer ? stringsOf(pointer.fields) : undefined).has("placement"); },
     landing: { bag: laneBag, ...(layer ? { layer } : {}) },

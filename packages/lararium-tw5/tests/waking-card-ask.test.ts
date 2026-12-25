@@ -5,16 +5,16 @@
  * Meme: lar:///ha.ka.ba/lares/templates/waking-card
  */
 import { describe, test, expect, beforeAll } from "vitest";
-import { WAKING_CARD_URI, wakingCardCall, type WakingRead } from "@lararium/mesh/spirit-unfold";
+import { wakingCardCall, type WakingRead } from "@lararium/mesh/spirit-unfold";
 import { TW5Engine } from "../src/tw5-vm.js";
-import { bootTestWiki, houseCanon, GLOBAL_IMPORT, wikiSkip, skipNote } from "./test-wiki.js";
+import { bootTestWiki, GLOBAL_IMPORT, wikiSkip, skipNote } from "./test-wiki.js";
 
 const PET = "ask-fixture";
 const SPIRITS = "ha.ka.ba/shrine/spirit";
 
 describe.skipIf(wikiSkip)(`an open choice asks its setter${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki({ tiddlers: [...houseCanon(WAKING_CARD_URI)] }); });
+  beforeAll(async () => { e = await bootTestWiki({ tiddlers: [] }); });
   const render = (read: WakingRead): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, "measure", null, read)!);
   const arm = (setter?: string): string => render({ stream: { at: `lar://forge/${SPIRITS}/${PET}/a.b.c`, ...(setter === undefined ? {} : { setter }) } });
 
