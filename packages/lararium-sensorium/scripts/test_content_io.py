@@ -239,6 +239,17 @@ def test_require_keys_flag_parsing_empty_yields_none():
     assert parse("wing,,room") == {"wing", "room"}  # a stray comma drops, never mints an empty key
 
 
+def test_store_and_serve_take_no_collection_name(tmp_path, monkeypatch):
+    # The backend refuses every ad-hoc collection name, so the store opens the base drawers and offers no
+    # argument that names another: the constructor and the serve flag both refuse one.
+    with pytest.raises(TypeError):
+        cio.ContentStore(str(tmp_path / ".content_test"), collection_name="form")
+    monkeypatch.setattr("sys.argv", ["content_io", "serve", "--palace", str(tmp_path / "p"), "--collection", "form"])
+    with pytest.raises(SystemExit) as refused:
+        cio.main()
+    assert refused.value.code == 2
+
+
 def test_put_then_get_roundtrips(tmp_path):
     s = _store(tmp_path)
     s.put("c-1", "the whale breached at dawn", [0.1, 0.2, 0.3], {"source": "twain", "chap": 1})

@@ -13,7 +13,7 @@
  * and any other prompt refuses (`launch-prompt-malformed`), so no brief rides the harness: the seed rides the system prompt (Codex
  * `developer_instructions=`), the line rides the opening turn on stdin, and its om renders the one waking card (lar:///ha.ka.ba/lares/templates/waking-card)
  * every seat reads: the stream's orders, its words and the breath it owes, read LIVE from the house; no pin, no grant rides the line. `WAKE_LINE` carries the same
- * pattern as the mesh core's (`shrine-pin.ts`); this tool's suite holds the two equal and runs the core's `wakeLine` and a kilo
+ * pattern as the mesh core's (`shrine-pin.ts`); this tool's suite holds the two equal and runs the core's `wakeLineOfStream` and a kilo
  * wake through `launchPlan`, so neither drifts alone.
  *
  * HOSPITALITY, NEVER FETTERS (operator, 2026-12-08: "burn the fetters, clear the way for pono-architecture"). A body runs in
@@ -21,7 +21,7 @@
  * each act (the hand-act gate), so no tool list narrows a body. A headless Claude holds no hand to answer a permission ask, so
  * it launches under `--permission-mode bypassPermissions`, as a Codex body runs `danger-full-access` with no approval ask.
  * The doors-only (lanai) launch keeps its own shape: no bench, no file tool, a shell that reaches `lares` alone where the harness
- * can narrow it. It rides as one name=value word, `doors-only=true`, as the summons names it (`lares msg to=<pet> … doors-only=true`)
+ * can narrow it. It rides as one name=value word, `doors-only=true`, as the keeper that hears the stream names it
  * and the forge hands it on.
  *
  * BOTH HANDS, EVERY BODY (lar:///ha.ka.ba/memory/rulings/every-agent-holds-both-hands): every launch shape below holds the `lares`
@@ -109,7 +109,7 @@ export const LAUNCH_CAPS = {
   // A Codex body wakes from the same one line: it runs unwalled (operator ruling 2026-11-29, no sandbox) and answers no
   // approval ask, so a headless run never stalls; its reach rides the house's doors, the lares server named beside its shell.
   // Copilot starts only doors-only (the lanai launch); its plan refuses a bare launch by name.
-  "copilot-cli": { bin: "copilot", argv: () => { throw new LaunchRefused("launch-copilot-doors-only", "launch-copilot-doors-only: a Copilot launch runs doors-only; nothing started. Name it: doors-only=true (the summons carries it: `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba> cap=copilot-cli doors-only=true`)"); } },
+  "copilot-cli": { bin: "copilot", argv: () => { throw new LaunchRefused("launch-copilot-doors-only", "launch-copilot-doors-only: a Copilot launch runs doors-only; nothing started. Name it: doors-only=true"); } },
   "codex-cli": { bin: "codex", argv: (model) => ["exec", ...(model ? ["-m", model] : []), "-c", 'approval_policy="never"', "--skip-git-repo-check", "-s", "danger-full-access", "-c", `project_doc_max_bytes=${CODEX_DOC_BYTES}`, ...CODEX_LARES_DOOR, "-"] },
 };
 
@@ -285,8 +285,8 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
   if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: cap=${Object.keys(LAUNCH_CAPS)[0]}`);
   const line = wakeOfLine(prompt);
-  if (line === null) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`lares spirit om <pet> stream=<stream address>`, spoken from the stream tiddler the summons landed); nothing started. Wake the stream through its record: `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>`, or an owed act kilo places");
-  if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: model= names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the summons does: model=<slug>");
+  if (line === null) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`lares spirit om <pet> stream=<stream address>`, spoken from the stream tiddler the summons landed); nothing started. Wake the stream through its own page: `lares get title=lar:///engine.msg.wakes` reads the line");
+  if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: model= names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name it whole: model=<slug>");
   // The card rides every body's turn, bench or porch; a blank card is no card.
   const carded = typeof card === "string" && card.trim() !== "";
   const seed = readFileSync(new URL("../bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
@@ -518,11 +518,11 @@ function start(plan, { cwd = process.cwd(), log = null } = {}, deps = {}) {
   const spawn = deps.spawn ?? nodeSpawn;
   const holdsDir = deps.holdsDir ?? ((dir) => { try { return statSync(dir).isDirectory(); } catch { return false; } });
   const openLog = deps.openLog ?? ((file) => { mkdirSync(dirname(file), { recursive: true }); return openSync(file, "a"); });
-  if (!holdsDir(cwd)) return Promise.reject(new LaunchRefused("launch-workdir-absent", `launch-workdir-absent: this host holds no directory at ${cwd}, so nothing started. Make it, or wake it again so the forge cuts a bench: \`lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>\``));
+  if (!holdsDir(cwd)) return Promise.reject(new LaunchRefused("launch-workdir-absent", `launch-workdir-absent: this host holds no directory at ${cwd}, so nothing started. Make it, or wake it again so the forge cuts a bench: \`lares get title=lar:///engine.msg.wakes\` reads the line`));
   let out = "ignore";
   if (log !== null) {
     try { out = openLog(log); }
-    catch (error) { return Promise.reject(new LaunchRefused("launch-log-unwritable", `launch-log-unwritable: the log ${log} took no append (${String(error?.message ?? error)}), so nothing started. Wake it again naming a file this host writes: \`lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba> log=/absolute/file\``)); }
+    catch (error) { return Promise.reject(new LaunchRefused("launch-log-unwritable", `launch-log-unwritable: the log ${log} took no append (${String(error?.message ?? error)}), so nothing started. Name a file this host writes: log=/absolute/file`)); }
   }
   // An injected spawn answers a pid that may name a stranger on this host, so only a real spawn reaches the kernel by default.
   const yieldTo = deps.setPriority ?? (deps.spawn ? () => {} : setPriority);

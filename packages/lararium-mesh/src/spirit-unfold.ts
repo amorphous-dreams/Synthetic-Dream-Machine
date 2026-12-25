@@ -118,7 +118,7 @@ export function wakingCardCall(pet: string, rank: UnfoldRank, stream?: string | 
   const named = stream == null || stream === "" ? "" : stream;
   if (named !== "" && !PET.test(named)) return null;
   const wake = read?.stream ?? null;
-  const own = wake === null ? "" : `${field("at", wake.at)}${field("model", wake.model)}${field("setter", wake.setter)}${attr("words", wake.words)}`;
+  const own = wake === null ? "" : `${field("at", wake.at)}${field("model", wake.model)}${field("setter", wake.setter)}${field("work", wake.work)}${attr("words", wake.words)}`;
   const extra = `${field("home", read?.home)}${attr("acts", read?.acts)}${attr("scan", read?.scan)}${attr("holders", read?.holders)}${read?.weave != null && read.weave !== rank ? ` weave="${read.weave}"` : ""}${read?.seat === "familiar" ? ` seat="familiar"` : ""}${attr("course", read?.course?.join("\n"))}${attr("bench", read?.bench)}${field("light", read?.light)}${own}`;
   return `<$transclude $tiddler="${WAKING_CARD_URI}" $mode="inline" pet="${pet}" aperture="${rank}" stream="${named}"${extra}/>`;
 }
@@ -134,7 +134,7 @@ export interface WakingRead { readonly home?: string | null; readonly acts?: str
  * A summoned stream as its card reads it (the template's `your-stream` integrity): its address as it rests, the model, and its
  * own words (its title names the work; rulings/an-owed-act-is-a-stream-tiddler). Each blank field renders no line.
  */
-export interface WakingStream { readonly at: string; readonly model?: string; readonly words?: string; /** Who set the stream's intent (its `msg-from`), the one an open choice asks. */ readonly setter?: string }
+export interface WakingStream { readonly at: string; readonly model?: string; readonly words?: string; /** Who set the stream's intent (its `msg-from`), the one an open choice asks. */ readonly setter?: string; /** What the stream does, `read` or `change`, as its summons named it. */ readonly work?: string }
 /** A triple-quoted attribute: runs of three quotes inside the value shorten to two, and a closing newline keeps a trailing quote off the delimiter. */
 const attr = (name: string, value: string | null | undefined): string => (value == null || value === "" ? "" : ` ${name}="""${value.replace(/"{3,}/g, '""')}\n"""`);
 /** A one-line field as a triple-quoted attribute: whitespace runs fold to one space, and only a value closing on a quote takes the newline. */

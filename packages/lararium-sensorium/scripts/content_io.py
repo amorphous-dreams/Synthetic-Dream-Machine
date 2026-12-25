@@ -88,7 +88,7 @@ class ContentStore:
 
     def __init__(self, palace_path: str, required_keys: "set[str] | None" = None,
                  expected_dim: "int | None" = None, expected_model: "str | None" = None,
-                 append_only: bool = False, collection_name: "str | None" = None) -> None:
+                 append_only: bool = False) -> None:
         self._palace_path = palace_path
         # GENERIC by default (arbitrary corpora — no schema, no identity guard). The SESSION-MEMORY
         # palace opts IN: `required_keys` names the mempalace-schema metadata a drawer MUST carry
@@ -106,18 +106,11 @@ class ContentStore:
         # rides kapae/worldline (a muted fork-branch), never a silent re-put. An idempotent same-text
         # re-put still passes (the re-derivation crash-cure). The Dream sensorium leaves this off (mutable).
         self._append_only = append_only
-        # WHICH COLLECTION a plane's records live in belongs to the plane, not to this class. A palace may
-        # hold several (the form registry writes a caller-vector `form` collection beside the base drawers),
-        # so a reader that always opens the base collection reads an empty sibling and reports the plane
-        # empty — a store speaks only through the collection you open. Unset falls to the base default.
-        self._collection_name = collection_name
+        # This store opens the palace's base drawers collection and no other: the backend refuses every
+        # ad-hoc collection name, so a plane that keeps its own collection opens it through its own holder.
         # The vector store loads where a palace opens: a session that never searches pays nothing for it.
         from mempalace.palace import get_collection
-        self._col = (
-            get_collection(palace_path, collection_name=collection_name, create=True, _skip_identity_check=True)
-            if collection_name
-            else get_collection(palace_path, create=True, _skip_identity_check=True)
-        )
+        self._col = get_collection(palace_path, create=True, _skip_identity_check=True)
         if self._expected_model is not None:
             self._assert_palace_model_history()
 
@@ -551,15 +544,14 @@ def _build_ops(store: ContentStore) -> dict:
 
 
 def _serve(palace_path: str, required_keys: "set[str] | None" = None, expected_dim: "int | None" = None,
-           expected_model: "str | None" = None, append_only: bool = False,
-           collection_name: "str | None" = None) -> None:
+           expected_model: "str | None" = None, append_only: bool = False) -> None:
     # The guards ride optional kwargs into the store built inside the dispatch closure — so
     # run_holder is untouched, and the session-memory contract reaches the RPC face (the QA #1
     # fix: the coordinator's resolveMemoryContentSpawn passes the flags; a generic corpus omits them).
     run_holder(
         palace=palace_path,
         lock_prefix=_LOCK_PREFIX,
-        build_dispatch=lambda: make_dispatch(_build_ops(ContentStore(palace_path, required_keys=required_keys, expected_dim=expected_dim, expected_model=expected_model, append_only=append_only, collection_name=collection_name))),
+        build_dispatch=lambda: make_dispatch(_build_ops(ContentStore(palace_path, required_keys=required_keys, expected_dim=expected_dim, expected_model=expected_model, append_only=append_only))),
         singleton_msg="content_io: another holder already serves this palace; exiting (singleton)\n",
     )
 
@@ -577,8 +569,6 @@ def main() -> None:
                    help="pin the embedder MODEL name (checked vs each drawer's lar_embedder_model); a same-dim different-model swap fails loud (session-memory opt-in; unset = off)")
     s.add_argument("--append-only", action="store_true",
                    help="immutable-ground policy (the Memory sensorium): a committed block's text cannot be overwritten (an edit rides kapae); idempotent same-text re-put still passes")
-    s.add_argument("--collection", default=None,
-                   help="which collection in the palace holds this plane's records (the form registry writes 'form' beside the base drawers); unset = the base default")
     s.set_defaults(fn=lambda a: _serve(
         a.palace,
         # `if k` is load-bearing: an empty/absent --require-keys yields None (generic), never {""}
@@ -586,8 +576,7 @@ def main() -> None:
         required_keys=({k for k in a.require_keys.split(",") if k} or None),
         expected_dim=a.expected_dim,
         expected_model=a.expected_model,
-        append_only=a.append_only,
-        collection_name=a.collection))
+        append_only=a.append_only))
     args = ap.parse_args()
     args.fn(args)
 

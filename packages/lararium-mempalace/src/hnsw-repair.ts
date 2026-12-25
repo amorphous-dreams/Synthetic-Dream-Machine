@@ -13,6 +13,11 @@
  *     (a no-op, so re-running `lares harvest` never re-rebuilds).
  *   - FAIL-SOFT: a repair (or a status read) that throws NEVER fails the harvest — it records the
  *     failure and returns. The tail is an optimization; the mine already landed.
+ *   - PLANE-BARRED: the rebuild embeds each stored document as TEXT, so it serves only a plane whose
+ *     vectors come from the text embedder. A form, structure or persistence plane carries
+ *     caller-supplied vectors of its own width; the rebuild would replace them with text vectors.
+ *     The tail refuses those planes by name before it touches the palace
+ *     (lar:///ha.ka.ba/kina/from-sqlite-repair-re-embeds-planes-as-text).
  *
  * The IO is fully injected (checkStatus / quiesce / repair), so the orchestration is unit-testable
  * without touching a palace; `harvest.ts` wires the real commands (repair-status, the `fuser` FD
@@ -48,12 +53,26 @@ export function parseHnswDivergence(repairStatusText: string): HnswDivergence {
   return { diverged, divergence };
 }
 
+/** The planes whose vectors a caller supplies at their own width: the from-sqlite rebuild re-embeds them as text. */
+export const FROM_SQLITE_BARRED_PLANES = ["form", "structure", "persistence"] as const;
+
+/**
+ * Does the from-sqlite rebuild stand barred on this plane? Reads the plane off its cap name (`form`),
+ * its organ name (`formpalace`) or a nested organ's last segment (`mesh:who:persistence`). A blank
+ * name reads barred: a palace nobody names cannot show that its vectors come from text.
+ */
+export function fromSqliteRepairBarred(plane: string): boolean {
+  const leaf = (plane.split(":").pop() ?? "").trim().toLowerCase().replace(/palace$/, "");
+  return leaf === "" || (FROM_SQLITE_BARRED_PLANES as readonly string[]).includes(leaf);
+}
+
 /** What the repair tail did (mirrors the dual TTY/JSON emit the CLI wraps). */
 export interface HnswRepairResult {
   /** skip = aligned (idempotent) · repaired = diverged then rebuilt · repair-failed = rebuild threw
-   *  · check-failed = the status read threw (fail-soft, harvest still ok) */
-  readonly action: "skip" | "repaired" | "repair-failed" | "check-failed";
-  /** the divergence read before acting (null when the status read failed) */
+   *  · check-failed = the status read threw (fail-soft, harvest still ok) · refused = the plane
+   *  carries caller-supplied vectors, so no status read, quiesce or rebuild ran */
+  readonly action: "skip" | "repaired" | "repair-failed" | "check-failed" | "refused";
+  /** the divergence read before acting (null when the status read failed or the plane stands barred) */
   readonly divergence: number | null;
   /** the post-rebuild divergence (only on the repaired path, when a re-verify ran) */
   readonly afterDivergence?: number | null;
@@ -72,11 +91,20 @@ export interface HnswRepairIo {
 }
 
 /**
- * The idempotent, divergence-gated, fail-soft rebuild tail. Reads status; if the drawers index is
- * aligned, SKIPS (no-op). If diverged: quiesce the holders → repair → re-verify. A throw anywhere
- * after the gate records the failure and returns — the rebuild NEVER fails the harvest that called it.
+ * The idempotent, divergence-gated, fail-soft rebuild tail. `plane` names what the palace holds, and
+ * a barred plane ({@link fromSqliteRepairBarred}) returns `refused` with the io untouched. Otherwise
+ * it reads status; if the drawers index is aligned, SKIPS (no-op). If diverged: quiesce the holders →
+ * repair → re-verify. A throw anywhere after the gate records the failure and returns — the rebuild
+ * NEVER fails the harvest that called it.
  */
-export async function repairHnswIfDiverged(io: HnswRepairIo): Promise<HnswRepairResult> {
+export async function repairHnswIfDiverged(io: HnswRepairIo, plane: string): Promise<HnswRepairResult> {
+  if (fromSqliteRepairBarred(plane)) {
+    return {
+      action: "refused",
+      divergence: null,
+      note: `the from-sqlite rebuild re-embeds documents as text; the ${plane.trim() || "unnamed"} plane carries caller-supplied vectors and takes its own recovery from the landed ground`,
+    };
+  }
   let before: HnswDivergence;
   try {
     before = parseHnswDivergence(await io.checkStatus());
