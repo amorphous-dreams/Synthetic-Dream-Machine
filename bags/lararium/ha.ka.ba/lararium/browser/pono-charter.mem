@@ -60,7 +60,7 @@ Each island authority lands inbound changes through its own landing queue (`pack
 `$:/core/ui/RootTemplate` and `$:/core/ui/PageTemplate` name prior art.
 The Lararium browser vessel owns its root/frame contract.
 Any surviving reference to these tiddlers must live inside the plugin shore
-or behind the named adapter boundary in `tw5-browser-surface.ts`.
+or behind the named adapter boundary. (The file that held that boundary, `tw5-browser-surface.ts`, left the tree with commit c0ee64051f; the page boots its own engine and the plugin shore alone remains.)
 
 ''BV-9 — Sovereign Worker boot requires `Content-Security-Policy: worker-src 'self'`.''
 The Worker URL passed via `adminWorkerUrl` / `workerScriptUrl` creates an XSS injection sink
@@ -132,6 +132,6 @@ These questions do not block charter adoption. They require measurement before r
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VlvUxiHZ6lBJ56tKqsEEd0zPoB74saPOvGE_46B5Qa0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;21cw8mfvILPqFEOBnxdrUmK_90pcRhTjvdpXIkRvuzo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
