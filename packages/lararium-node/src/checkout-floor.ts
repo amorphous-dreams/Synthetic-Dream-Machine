@@ -58,6 +58,11 @@ export class CheckoutMovedMidCut extends Error {
   constructor() { super("[checkout-floor] the checkout moved while the cut read it; the pointer stays for another pass"); }
 }
 
+/** The checkout holds source this house never got built from (`house-source`): its canon waits for the house that runs that code. */
+export class CheckoutAheadOfCode extends Error {
+  constructor(packages: readonly string[]) { super(`the checkout holds other code than this house runs (${packages.join(", ")}), so its canon pages wait for the next raise, which takes both together`); }
+}
+
 /** The manifest CID the pointer names, or null where no cut rests there yet (or the pointer names no CID). */
 export function readCheckoutFloorPointer(casDir: string): string | null {
   try {
@@ -80,11 +85,18 @@ export function readCheckoutFloorMember(casDir: string, cid: string): Uint8Array
  */
 export function cutCheckoutFloor(opts: {
   readonly repoRoot: string; readonly casDir: string; readonly engine: string; readonly plugins: string;
+  /** Which of the house's packages the checkout holds in another shape than it runs (`sourceAheadOf`): any one refuses the cut. */
+  readonly ahead?: () => readonly string[];
+  /** Whether git still writes this checkout (`checkoutMoves`): the cut then asks another pass. */
+  readonly moving?: () => boolean;
   /** Stage every member (envelopes, indexes, manifest) where islands read them, BEFORE the pointer moves (§18 G8); a throw keeps the pointer. */
   readonly stage?: (members: readonly FloorMember[]) => void;
   /** The carrier paths the last published cut read: a known path still on disk that declares nothing refuses the cut (§18 G8). */
   readonly known?: readonly string[];
 }): CheckoutFloorCut {
+  if (opts.moving?.()) throw new CheckoutMovedMidCut();
+  const ahead = opts.ahead?.() ?? [];
+  if (ahead.length > 0) throw new CheckoutAheadOfCode(ahead);
   // ONE READ, CAPTURED: a fresh walk, every carrier's bytes read once; the cut, the staging and the verify all answer to it.
   const canon = readCheckoutCanon(opts.repoRoot, { fresh: true, ...(opts.known ? { known: opts.known } : {}) });
   const { bags } = canon;
@@ -98,7 +110,7 @@ export function cutCheckoutFloor(opts: {
   const written = layReplicaEntriesFs([...envelopes, ...mountMembers], opts.casDir);
   opts.stage?.([...envelopes, ...mountMembers]);
   // THE SECOND LOOK before publication (§18 G8): the walk and every read file's bytes must stand as the read captured them.
-  if (!checkoutCanonStands(opts.repoRoot, canon)) throw new CheckoutMovedMidCut();
+  if (opts.moving?.() || !checkoutCanonStands(opts.repoRoot, canon)) throw new CheckoutMovedMidCut();
   const moved = readCheckoutFloorPointer(opts.casDir) !== manifestCid;
   if (moved) atomicWriteFileSync(pointerOf(opts.casDir), `${manifestCid}\n`);
   return { manifest, manifestCid, mountMembers, bodies, written, moved, paths: canon.paths, canon: { slugs: canon.slugs, paths: canon.paths, digests: canon.digests } };
@@ -168,6 +180,8 @@ export function checkoutFloorPorts(o: {
   readonly moved: (cut: CheckoutFloorCut) => void | Promise<void>;
   /** The carrier paths the floor standing now was cut from (the boot's cut), where one stands. */
   readonly known?: readonly string[];
+  /** Hears why the checkout's canon waits, and null once a pass finds it standing in the floor again; a person reads it there. */
+  readonly waits?: (why: string | null) => void;
   /** Whether the checkout still stands as the floor standing now read it: a pass that finds it so cuts nothing. */
   readonly stands?: () => boolean;
   readonly log?: (line: string) => void;
@@ -176,18 +190,21 @@ export function checkoutFloorPorts(o: {
   let known: readonly string[] | null = o.known ?? null;
   const pass = async (): Promise<boolean> => {
     // THE BOOT'S CUT ANSWERS THE ARM'S CATCH-UP: over canon nothing moved since, a pass reads digests and cuts nothing.
-    if (o.stands?.() === true) return true;
+    if (o.stands?.() === true) { o.waits?.(null); return true; }
     let cut: CheckoutFloorCut;
     try { cut = o.cut(known); }
     catch (error) {
       if (error instanceof CheckoutMovedMidCut) return false;
-      log(`the checkout refused a floor cut; the standing floor keeps: ${error instanceof Error ? error.message : String(error)}`);
+      const why = error instanceof Error ? error.message : String(error);
+      log(`the checkout refused a floor cut; the standing floor keeps: ${why}`);
+      o.waits?.(why);
       return true;
     }
     const withdrawn = known ? known.filter((path) => !cut.paths.includes(path)) : [];
     if (withdrawn.length > 0) log(`the checkout withdrew ${withdrawn.length} carrier(s) from the floor: ${withdrawn.join(", ")}`);
     known = cut.paths;
     if (cut.moved) await o.moved(cut);
+    o.waits?.(null);
     return true;
   };
   let running: Promise<void> | null = null;

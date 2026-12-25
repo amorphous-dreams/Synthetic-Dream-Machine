@@ -90,7 +90,7 @@ const laterHere = (work, ms) => {
 export function ciKeeper({ mirrors, trunk, laid, git, put, get = curlGet, hold = () => () => {}, later = laterHere, say = (line) => console.log(`forge: ${line}`) }) {
   // `rested`: the trunk head a seat's CI rests at; `asks`: whether the head's push run asked for a full one; `heard`: each owed run's answers.
   const trunks = new Map(), rested = new Map(), asks = new Map(), heard = new Map();
-  let running = false, waiting = false, again = false, said = null;
+  let said = null;
   const read = async ({ at, mirror }, target, tip) => {
     const repo = repoOf(await git(["-C", mirror, "remote", "get-url", "origin"]));
     if (!repo) { rested.set(mirror, tip); return; }
@@ -143,12 +143,21 @@ export function ciKeeper({ mirrors, trunk, laid, git, put, get = curlGet, hold =
     }
     return pause;
   };
+  return pacedKeeper(look, { later, say, what: "the CI read" });
+}
+
+/**
+ * One look at a time, paced: `look()` answers how long to wait before the next, or null where nothing asks for one. A wake inside
+ * the pause waits for it.
+ */
+export function pacedKeeper(look, { later = laterHere, say = (line) => console.log(`forge: ${line}`), what }) {
+  let running = false, waiting = false, again = false;
   return {
     async wake() {
       if (running || waiting) { again = true; return; }
       running = true; again = false;
       let pause = LOOK_PAUSE_MS;
-      try { pause = await look(); } catch (error) { say(`the CI read refused: ${String(error?.message ?? error)}`); }
+      try { pause = await look(); } catch (error) { say(`${what} refused: ${String(error?.message ?? error)}`); }
       finally { running = false; }
       if (pause === null && !again) return;
       waiting = true;

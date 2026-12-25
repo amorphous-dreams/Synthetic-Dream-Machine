@@ -62,6 +62,12 @@ Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true
 
 ''CI heard back.'' The whole-tier sweep reads CI on the landed trunk sha over `tools/ci-verdict.mjs`, which answers its three `gh` reads over GitHub's REST door where no `gh` stands (`tools/gh-rest.mjs`; the repository reads public, a `GITHUB_TOKEN` rides where set). A run still running reads again four minutes apart, eight reads at most (GitHub's anonymous allowance), and never waits in the landing queue; a run that outlasts them holds for the host seat by name (`lar:///ha.ka.ba/memory/forge/hand-acts/host-seat`, cure `node tools/talos-land.mjs --seat`).
 
+''A head names its tests, and a side run reads them alone (lar:///ha.ka.ba/course/side-ci-runs-what-a-head-names).'' A maker asks from its own stream, naming a pushed commit whole and its test files by their tracked names, space between:
+
+`lares put title='lar://forge/ha.ka.ba/shrine/spirit/<pet>/<bearing>#/cloud' create=true fields='{"head":"<40 hex>","files":"packages/<name>/tests/<file>.test.ts tools/<file>.test.mjs","read":""}'`
+
+The pass (`packages/lararium-tw5/src/talos-side.ts`) gathers every waiting ask into the ONE side run this shrine holds (`lar:///ha.ka.ba/shrine/sprite/talos/side`, a turn at a time); an ask that arrives meanwhile takes the next turn, and a newer head replaces its own stream's waiting ask. The hand (`tools/talos-side.mjs`) pushes the turn as one commit to `side/talos` and lays what GitHub said; the ref only moves forward, so no force and no delete ever rides it. Each head runs at its own commit, never merged with trunk. The answer lands in the slot's `text` and as one word to the maker's pet: what ran green, what newly fails against trunk's newest whole run, what trunk already fails, and what nothing could compare. A name the head does not track refuses beside its nearest tracked name, and the rest still run. No landing waits on any of it; a red reopens the maker's own work. An unmeasured answer asks again with the same line. A run GitHub never lists holds the lane until a hand writes why: `lares put title=lar://forge/ha.ka.ba/shrine/sprite/talos/side fields='{"aside":"<why>"}'`.
+
 ''Doors.'' Over the forge wiki the gates stand their own doors (`talos-pass.ts` `gateDoors`): `contained` reads a head a landed crest carried, so it answers landed before any crest forms; `touches` reads the paths the ready record names (the forge reads them off the mirror), so heads sharing a file crest in sequence; the verdict door lands a line in the arm's own stream for the two verdicts no hand speaks (a contained head, a bounce past retries); the whole-tier sweep lands one `subscribable=sweep` msg per landed trunk sha, which the land hand answers by reading CI on that sha (`sweepLand`); the raise lands the familiar's hand act at `lar:///ha.ka.ba/memory/forge/hand-acts/raise` and reads `raise-awaits-hand`.
 
 ''Answers.'' The land hand answers on the crest record (`breath` `landed` · `refused` with `red` · `held` with `gate` and `seat`, the seat `lar:///ha.ka.ba/lararium/hand/host-seat`), and lands one verdict line in each asking arm's own stream for a lone head, a landed crest and a held crest; a red crest of many bisects and speaks to no arm yet.
@@ -114,6 +120,6 @@ burn: dry
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8xfzmToXJXLGlev_GipCE1MrYuLVqsqOGSmWgIMOEzo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iCzTB3Y5gvk0jnSFVVgnhc9lD7UcZug1VknWJpIXxpo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
