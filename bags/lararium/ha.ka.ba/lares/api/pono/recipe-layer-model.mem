@@ -61,7 +61,7 @@ Same kernel (`packages/lararium-node/src/open-daemon-vm.ts`; browser `open-brows
 | `bags/daemon-<F>` (the worn face's daemon canon, mounted while the face stands lit and proved) | yes | no | fleet (private plane) | `<root>/faces/<pet name>/bags/daemon/` — `daemonCanonMirror` |
 | `bags/kahua` (the face's lift-only stage) | ''no'' — `slotLayerFlags` registers it read-only; only a signed lift or withdraw moves it | no | fleet (private plane) | `<root>/faces/<pet name>/bags/kahua/` — `kahuaStageMirror` |
 | `wikis/crossroads/working` | yes | yes | fleet · federatable | the crossroads wiki's own working layer (`herm:lar://crossroads/`, `isPlaceWiki`), which the place holds under every face and under none. It reads the document the Nexus key derives (`crossroadsDocUrl`), which the catalog names at `bags/crossroads`; it projects to `<root>/realms/<the herm's pet name>/wikis/crossroads/` (node) |
-| `bags/lararium` (the herm/hearth wiki's canon floor, #/canon-floor-by-place: a snapshot off the oracle read-face, the live document where the Kahu realm names it) | yes | no | fleet | none here |
+| `bags/lararium` (the herm wiki's canon floor, #/canon-floor-by-place: a snapshot off the oracle read-face, the live document where the Kahu realm names it) | yes | no | fleet | none here |
 | `bags/daemon` (the daemon document: bindings; no control family rests here; beneath every library, `expandRecipe` in `packages/lararium-mesh/src/wiki-recipe.ts`) | yes | no | fleet (private plane) | none — no mirror names it |
 | `bags/floor` | no | no | fleet · federatable | none |
 | `bags/tw5-docs` · `bags/tw5-dev` (TiddlyWiki5's native docs, the herm/hearth wiki alone, #/canon-floor-by-place) | ''no'' — bags on the floor beside the house canon (`floorWithManual`), the editions' `$:/` configuration withheld | no | none — the build ships them | none |
@@ -91,7 +91,7 @@ The host mounts the wiki's working layer as its default writable (`mountWikiSlot
 
 !! The canon floor by place
 
-''Every wiki's recipe stacks `lararium`, the one house-canon bag; the herm/hearth wiki's lays TiddlyWiki5's native docs beneath it'' (ruling 2026-11-26-canon-floor-by-place, operator, quote license: //"We also scouting using tiddlywiki5's 'wiki folders' as bags to import the 'dev' and 'tw5.com' wikis whole as tiddlywiki's native docs. THAT goes in the herm/hearth wiki recipe ALSO."//). Two wikis carry that line: the herm wiki, which stands under every other wiki in every vessel (`isHermWiki`), and the daemon wiki of the worn face (`isHearthWiki`). The herm reads canon and edits none of it.
+''Every wiki's recipe stacks `lararium`, the one house-canon bag; the herm wiki's lays TiddlyWiki5's native docs beneath it'' (ruling 2026-11-26-canon-floor-by-place, operator, quote license: //"We also scouting using tiddlywiki5's 'wiki folders' as bags to import the 'dev' and 'tw5.com' wikis whole as tiddlywiki's native docs. THAT goes in the herm/hearth wiki recipe ALSO."//). Two wikis carry that line: the herm wiki, which stands under every other wiki in every vessel (`isHermWiki`), and the daemon wiki of the worn face (`isHearthWiki`). The herm reads canon and edits none of it.
 
 ''Why one table.'' The house's law reaches every wiki, and a floor derived twice drifts, so both vessels read ONE table, `CANON_FLOOR` (`packages/lararium-mesh/src/wiki-recipe.ts`), and nothing else decides (normalize + check):
 
@@ -325,7 +325,7 @@ A meme's root and its component slots leave together (the family law, `packages/
 # Operator ruling 2026-09-11 (Basket-One slot 8): "one bundle, the caps decide what rings" (#/one-bundle); the stories that set it rest at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/scale-stories-basket-one`>> #/one-plugin-or-two.
 # Operator ruling 2026-11-14: daemon wikis seed per face; domain wikis share one CRDT and seed once (#/daemon-and-domain); the ask stands verbatim at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/recipe-layer-model#/owed`>>.
 # Operator ruling 2026-11-20, verbatim (quote license): "that doesn't read pono to kapae -> only needs a shadow-tombstone-kapae if there's a tiddler underneath you don't want to surface when deleting one out of a bag with more priority, i.e. multiple bags with the same title and you need that title 'not to appear' in the rendered wiki after the kapae action. Regular deletes serve most other cases." (#/delete-reveals-or-shadows)
-# Operator ruling 2026-11-26, the canon floor by place: `lararium` in every wiki, and TiddlyWiki5's native docs (`tw5-docs`, `tw5-dev`) beneath it in the herm/hearth wiki (#/canon-floor-by-place).
+# Operator ruling 2026-11-26, the canon floor by place: `lararium` in every wiki, and TiddlyWiki5's native docs (`tw5-docs`, `tw5-dev`) beneath it in the herm wiki (#/canon-floor-by-place).
 # Operator ruling 2026-11-21 (the ever-speaking present): the model lifts from the docs record to this api meme (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/ever-speaking-present`>>).
 
 <<~/ahu>>
@@ -361,6 +361,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1eRj82OldtS-XAvh_erxd1Jho-BU-S_UHXnHazOEYKE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;paQlXBFhD_TiKc27-XX17OAkTVs8R7nd-d_OpBa2CHc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
