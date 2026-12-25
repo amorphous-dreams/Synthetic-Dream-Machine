@@ -1,215 +1,27 @@
 /**
- * spirit-summons — the pure core of a summons: the house starts its own arms under a Spirit's shrine, read live.
+ * spirit-summons — a stream named, its breath read, and what a wake on it hands the waking card.
  *
  * THE SHRINE CARRIES THE WORK (operator 2026-12-06; lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers). A Spirit holds an
- * intent (`#/intent`), stands somewhere (`#/kulana`) and breathes through streams (`#/streams`, a view over `<shrine>/<stream>`). A summons names
- * the shrine it reads as `shrine=<uri>` (wake.speaks.the-nouns: no pin, no `shrine-moved`; a hash a line still carries rides
- * ignored), and the launch choices ride as params. No per-instance record stands, and no lane ledger: open work rests in the
- * shrine's stream tiddlers.
+ * intent (`#/intent`), stands somewhere (`#/kulana`) and breathes through streams (`#/streams`, a view over `<shrine>/<stream>`).
+ * A msg naming what it wakes (lar:///engine.msg.wakes) turns the stream's own tiddler to breathe `owed`; the forge places it, and
+ * the body answers `om`, then `hum`. Open work rests in the shrine's stream tiddlers.
  *
- * A SPIRIT NAMES ITS PET ALONE, AND A PET NAME HOLDS NO `#` (`#` carries the slot; operator, 2026-12-06: "each stream sits inside the spirit, acts as the spirit, takes a
- * different ha.ka.ba bearing, if needed"). A summons names the pet and the bearing the stream takes; the stream's kind carries its
- * grant (worker → writer, thought → reader), so its address reads `<pet>:<grant>/<bearing>`. The session key a wake's presence
- * and crossings need derives from the pet and the stream.
+ * A SPIRIT NAMES ITS PET ALONE, AND A PET NAME HOLDS NO `#` (`#` carries the slot; operator, 2026-12-06: "each stream sits inside
+ * the spirit, acts as the spirit, takes a different ha.ka.ba bearing, if needed"). The session key a wake's presence and crossings
+ * need derives from the pet and the stream.
  *
- *   the msg   THE SUMMONS IS THE STREAM (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): the words land in the
- *             stream tiddler the body serves, `<pet's shrine>/<bearing>`, and that same tiddler carries the msg fields (one-msg-shape:
- *             `msg-to`, `msg-from`, `caused-by`, `listenable`, `subscribable` `om`, `place`) and its breath: `ask` → `om` (a body
- *             breathes) → `hum` (it ended), or `refused` naming why. No `memory/wake/<hex>` record, no sidecar, no return record:
- *             the keeper at `place` hears the stream asking and answers on it, and the body appends its words there.
-
- * The shrine's naming and the one wake line stand in `shrine-pin.ts`, re-exported here.
+ * A stream's address and the one wake line stand in `shrine-pin.ts`, re-exported here.
  */
 import { sha256HexSync } from "./crypto.js";
-import { SPIRIT_BEARING, shrineRefOf, streamAddress, streamAddressOf, streamAt, summonCall, wakeLineOf, type ShrinePin, type StreamParts } from "./shrine-pin.js";
-import { PET_NAME, SpiritRefusal } from "./spirit-shrine.js";
-import { SPIRIT_PREFIX } from "./spirit-stack.js";
+import { streamAddressOf, type StreamParts } from "./shrine-pin.js";
 export * from "./shrine-pin.js";
 export { ISLAND_GROUP_KINDS, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
 import type { WakingStream } from "./spirit-unfold.js";
-
-/** The launch caps the house names; the host tool holds the same table. */
-export const LAUNCH_CAPS = ["claude-cli", "codex-cli", "copilot-cli"] as const;
-export type LaunchCap = (typeof LAUNCH_CAPS)[number];
-export const DEFAULT_LAUNCH_CAP: LaunchCap = "claude-cli";
-/** A model's slug as a launch cap takes it: it leads with a letter or digit, so it never reads as a flag. */
-export const MODEL_SLUG = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/;
-/** A face a summons names: a handle index. */
-export const FACE_INDEX = /^(0|[1-9][0-9]{0,5})$/;
-/** A host path a summons names (`workdir`, `log`): absolute, one word, so it rides an argv and a field whole. */
-export const HOST_PATH = /^\/[^\s\0]{0,1023}$/;
-/**
- * HOSPITALITY, NEVER FETTERS (operator, 2026-12-08: "burn the fetters, clear the way for pono-architecture"). A summons names no
- * tool list: a body launches in the forge with every tool admitted, and custody lives at the doors alone, which read it on each
- * act (a route, a lei's stringing, a promote, a kāpae's y, the vault sit outside every seat).
- */
-/** The launch params a summons takes, each one word, in the order its hash reads them. */
-export const LAUNCH_KEYS = ["cap", "model", "workdir", "branch", "log", "repo", "for", "body", "current", "depth", "bench", "kind", "doors-only", "place"] as const;
-export type LaunchKey = (typeof LAUNCH_KEYS)[number];
-/** Every field the stream carries for its launch beside its own: the shrine, the offerer, the face, then the params. */
-export const LAUNCH_FIELDS = ["shrine", "offerer", "face", ...LAUNCH_KEYS] as const;
-/**
- * THE ONE CRAFT A FORGE OFFERS A SUMMONS: `craft=` folded into `kind=` (one intent, one key; held-out-map
- * 2026-12-08-craft-kind-fork), so the summons names its stream's kind and every forge it reaches offers `node`.
- */
-export const FORGE_CRAFT = "node" as const;
 
 /** A stream by its Spirit's pet and the bearing it takes; `instance` the session key derived from both (8 hex, never shown as `#`). */
 export interface StreamTag { readonly pet: string; readonly bearing: string; readonly instance: string }
 /** The session key a summoned stream wakes under: the pet and the bearing, hashed (the presence and crossings key on it). */
 export const streamInstanceOf = (pet: string, bearing: string): string => sha256HexSync(`${pet}\n${bearing}`).slice(0, 8);
-/** A stream named by its pet and bearing; null where the pet reads no pet name (a `#` never does) or the bearing no three-term root. */
-export function streamTagOf(pet: string | null | undefined, bearing: string | null | undefined): StreamTag | null {
-  const p = String(pet ?? ""), b = String(bearing ?? "");
-  if (!PET_NAME.test(p) || !SPIRIT_BEARING.test(b)) return null;
-  return { pet: p, bearing: b, instance: streamInstanceOf(p, b) };
-}
-
-/** One summons's launch: the stream, its grant and address, the shrine it reads, who offered it, the face, and each launch param. */
-export interface SummonLaunch extends StreamTag {
-  /** The grant the stream's kind carries: `writer` (worker) or `reader` (thought). */
-  readonly grant: string;
-  /** `<pet>:<grant>/<bearing>`. */
-  readonly address: string;
-  readonly shrine: ShrinePin;
-  /** `hand`, or the summoner's stream (its pet). */
-  readonly offerer: string;
-  readonly face: number | null;
-  readonly launchCap: string;
-  readonly params: Readonly<Partial<Record<LaunchKey, string>>>;
-}
-
-/** One launch param, null where the summons named none. */
-export const paramOf = (launch: Pick<SummonLaunch, "params">, key: LaunchKey): string | null => launch.params[key] ?? null;
-export const launchModel = (launch: Pick<SummonLaunch, "params">): string | null => paramOf(launch, "model");
-/**
- * THE STREAM'S KIND (operator, 2026-12-08: "paralelism of streams-of-thought inside all Spirits"): a `worker` body edits, builds
- * and commits, so it takes the pet's bench; a `thought` (research, review, reading, door work) edits no tree and takes none.
- * The kind alone carries the grant in the stream's address (operator, 2026-12-08: "one source, one intent"; no `grant=`).
- */
-export const STREAM_KINDS = ["worker", "thought"] as const;
-export type StreamKind = (typeof STREAM_KINDS)[number];
-export const launchKind = (launch: Pick<SummonLaunch, "params">): string => paramOf(launch, "kind") ?? "worker";
-/**
- * THE LANAI LAUNCH (weave#/two-hands): `doors-only=true` starts the body with both of Iris's hands (the lares seat, a shell reaching `lares`) and no file tool; the
- * summons carries it as one launch key, the wake record holds it, and the forge hands it to the launch cap.
- */
-/** The grant a kind carries: a thought reads; a worker (and any kind `launchHolds` refuses) writes. */
-export const grantOfKind = (kind: string): "writer" | "reader" => (kind === "thought" ? "reader" : "writer");
-
-/**
- * NORMALIZE ONCE: the params a call names (trimmed, blanks dropped, `cap` defaulted) beside the pin, the offerer and the
- * face; the grant and the address follow the kind. Every later read (the entry, the wake, the launch) reads this one value.
- */
-export function launchOf(tag: StreamTag, shrine: ShrinePin, words: Readonly<Record<string, string | null | undefined>>, offerer: string, face: number | null): SummonLaunch {
-  const params: Partial<Record<LaunchKey, string>> = {};
-  for (const key of LAUNCH_KEYS) {
-    const value = String(words[key] ?? "").trim();
-    if (value !== "") params[key] = value;
-  }
-  const launchCap = params["cap"] ?? DEFAULT_LAUNCH_CAP;
-  params["cap"] = launchCap;
-  const grant = grantOfKind(params["kind"] ?? "worker");
-  const stream = { pet: tag.pet, bearing: tag.bearing, instance: tag.instance };
-  return { ...stream, grant, address: streamAddress({ ...stream, grant }), shrine, offerer: offerer.trim() || "hand", face, launchCap, params };
-}
-
-/** The fields the first `summoned` entry carries, in `LAUNCH_FIELDS` order; the msg door lands them beside the entry's own. */
-export function launchFields(launch: SummonLaunch): Record<string, string> {
-  // THE SHRINE RIDES NAMED, NEVER PINNED (wake.speaks.the-nouns): the body reads it live, so its hash names no wake.
-  const out: Record<string, string> = { shrine: launch.shrine.uri, offerer: launch.offerer };
-  if (launch.face !== null) out["face"] = String(launch.face);
-  for (const key of LAUNCH_KEYS) { const value = launch.params[key]; if (value !== undefined) out[key] = value; }
-  return out;
-}
-
-/** A launch read back off its wake's fields; null where the wake names no shrine. */
-export function launchRead(tag: StreamTag, fields: Readonly<Record<string, string | undefined>>): SummonLaunch | null {
-  const shrine = shrineRefOf(fields["shrine"]);
-  if (shrine === null) return null;
-  return launchOf(tag, shrine, fields, fields["offerer"] ?? "", FACE_INDEX.test(fields["face"] ?? "") ? Number(fields["face"]) : null);
-}
-
-/** The launch hash: the sha256 over the stream (pet, bearing) and its fields, so the same shrine, bearing and params name the same cause. */
-export const launchHashOf = (launch: SummonLaunch): string =>
-  sha256HexSync([`pet=${JSON.stringify(launch.pet)}`, `bearing=${JSON.stringify(launch.bearing)}`, ...Object.entries(launchFields(launch)).map(([k, v]) => `${k}=${JSON.stringify(v)}`)].join("\n"));
-
-/** The launch cap, the model and the host paths a summons names, checked before anything lands. */
-export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
-  const again = summonCall(launch, launch.shrine.uri);
-  if (!(LAUNCH_CAPS as readonly string[]).includes(launch.launchCap)) {
-    return new SpiritRefusal("launch-cap-unknown", `launch-cap-unknown: the summons names the launch cap "${launch.launchCap}", and this house holds ${LAUNCH_CAPS.join(", ")}; nothing started. Name one: \`${again} cap=${DEFAULT_LAUNCH_CAP}\``, 4);
-  }
-  if (!(STREAM_KINDS as readonly string[]).includes(launchKind(launch))) {
-    return new SpiritRefusal("launch-kind-unknown", `launch-kind-unknown: the summons names the stream kind "${launchKind(launch)}", and a stream runs as ${STREAM_KINDS.join(" or ")}; nothing started. Name one: \`${again} kind=thought\``, 4);
-  }
-  const model = launchModel(launch);
-  if (model !== null && !MODEL_SLUG.test(model)) {
-    return new SpiritRefusal("launch-model-malformed", `launch-model-malformed: the summons names a model no launch cap takes as a slug; nothing started. Name one: \`${again} model=<slug>\``, 4);
-  }
-  const doors = paramOf(launch, "doors-only");
-  if (doors !== null && doors !== "true" && doors !== "false") {
-    return new SpiritRefusal("launch-doors-only-malformed", `launch-doors-only-malformed: the summons names doors-only="${doors}", and a launch reads it as true or false; nothing started. Name one: \`${again} doors-only=true\``, 4);
-  }
-  // A Copilot body starts with the doors alone, wherever it sits (tools/summon-launch.mjs holds no other Copilot shape).
-  if (launch.launchCap === "copilot-cli" && doors !== "true") {
-    return new SpiritRefusal("launch-copilot-doors-only", `launch-copilot-doors-only: a Copilot body starts only doors-only, the lares door alone; nothing started. Name it: \`${again} cap=copilot-cli doors-only=true\``, 4);
-  }
-  for (const key of ["workdir", "log"] as const) {
-    const path = paramOf(launch, key);
-    if (path !== null && !HOST_PATH.test(path)) {
-      return new SpiritRefusal("launch-path-malformed", `launch-path-malformed: the summons names a ${key} no host takes as one absolute path with no blank; nothing started. Name one: \`${again} ${key}=/absolute/path\``, 4);
-    }
-  }
-  return null;
-}
-
-/** The stream a summons serves: the stream tiddler on the bearing it takes, in its own pet's shrine (`<shrine>/<bearing>`), where its words land. */
-export const launchStream = (launch: Pick<SummonLaunch, "pet" | "bearing">): string => streamAt(`${SPIRIT_PREFIX}${launch.pet}`, launch.bearing);
-
-/** The words that ask a bench: each names a tree, a branch or a forge's own hands. */
-export const CRAFT_WORDS = ["branch", "bench", "repo", "workdir"] as const satisfies readonly LaunchKey[];
-/**
- * WHAT A SUMMONS NEEDS OF A PLACE, in the words kilo's chooser reads (`@lararium/tw5` `placeOwed`): its cap, the place it names,
- * hands that edit a tree where a word asks a bench (`CRAFT_WORDS`, `doors-only=false`, or `kind=worker` with no place named), the house's own door where it
- * says `doors-only=true` (any place with that door may hold a body to it). A summons that says none of them meets every place, and the chooser takes the default one.
- */
-export function summonsNeeds(launch: Pick<SummonLaunch, "params" | "launchCap">): Record<string, string> {
-  const named = paramOf(launch, "place"), doors = paramOf(launch, "doors-only");
-  const craft = CRAFT_WORDS.some((key) => paramOf(launch, key) !== null) || doors === "false" || (doors === null && named === null && paramOf(launch, "kind") === "worker");
-  return { cap: launch.launchCap, ...(named === null ? {} : { place: named }), ...(craft ? { "need-edit": "yes" } : {}), ...(doors === "true" ? { "need-lares-door": "yes" } : {}) };
-}
-/**
- * WHERE A SUMMONED STREAM BREATHES (lar:///ha.ka.ba/memory/rulings/who-at-island): the record of the place that starts its body
- * names the wiki its keeper hears (`realm`) and whether its bodies edit a tree (`edit`); a body holds the doors alone where
- * the summons asks so or the place offers nothing more. The shrine's root (`#/intent`,
- * `#/kulana`) stays on its own island; the stream's address crosses absolute (`lar://herm/…`, `lar://forge/…`, the carriage act),
- * and every later reader follows that address through the one island book.
- */
-export interface SummonsSeat { readonly place: string; readonly wiki: string; readonly doorsOnly: boolean; readonly edits: boolean }
-/** The seat a place's own record gives; null where the record names no realm. */
-export function summonsSeatOf(launch: Pick<SummonLaunch, "params">, place: string, record: Readonly<Record<string, string>>): SummonsSeat | null {
-  const wiki = (record["realm"] ?? "").trim();
-  return wiki === "" ? null : { place, wiki, doorsOnly: record["doors-only"] === "yes" || paramOf(launch, "doors-only") === "true", edits: record["edit"] === "yes" };
-}
-/** The stream's address as the launch carries it from its seat. */
-export const launchStreamAddress = (launch: Pick<SummonLaunch, "pet" | "bearing">, seat: SummonsSeat): string => streamAddressOf(launchStream(launch), seat.wiki);
-/** The one line a launch cap carries for this launch, spoken from the stream's address (the act rides the stream, never the line). */
-export const wakeLine = (launch: SummonLaunch, seat: SummonsSeat): string => wakeLineOf({ to: launch.pet, stream: launchStreamAddress(launch, seat) });
-
-/**
- * THE MSG FIELDS A SUMMONS LANDS ON ITS STREAM (lar:///ha.ka.ba/memory/rulings/one-msg-shape): `msg-to` the stream's own address
- * (absolute, it crosses to the island its place hears), `msg-from` the summoner (its stream, or `hand`), `caused-by` the summoner and the launch
- * hash (one msg per from, cause and to), `listenable` `summons`, `subscribable` `om`, `place` the hands it asks; then the launch
- * the keeper reads (the face, each param). The breath lands apart, as the launch seam asks it.
- */
-export function summonsFields(launch: SummonLaunch, seat: SummonsSeat): Record<string, string> {
-  const hash = launchHashOf(launch);
-  return {
-    "msg-to": launchStreamAddress(launch, seat), "msg-from": launch.offerer, "caused-by": `${launch.offerer}@${hash.slice(0, 16)}`,
-    listenable: "summons", subscribable: "om", ...launchFields(launch), place: seat.place, ...(seat.doorsOnly ? { "doors-only": "true" } : {}),
-  };
-}
 
 /**
  * HOW A STREAM BREATHES (its `breath` field): `ask` (the msg landed, the keeper has not answered), `om` (a body breathes), `hum`
@@ -230,5 +42,5 @@ export const breathOf = (fields: Readonly<Record<string, string | undefined>>): 
  */
 export function streamWaking(stream: StreamParts, fields: Readonly<Record<string, string>> | null, island: string | null = null): WakingStream {
   const field = (key: string): string => String(fields?.[key] ?? "").trim();
-  return { at: streamAddressOf(stream.title, island), model: field("model"), words: field("text"), setter: field("msg-from") };
+  return { at: streamAddressOf(stream.title, island), model: field("model"), words: field("text"), setter: field("msg-from"), work: field("work") };
 }

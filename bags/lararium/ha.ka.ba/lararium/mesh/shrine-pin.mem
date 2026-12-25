@@ -7,9 +7,9 @@
 cacheable     = true
 heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/shrine-pin"
-role          = "code-meme: reads a record named with its hash, pins a Spirit's shrine so, and writes the one summon, om and wake line"
+role          = "code-meme: reads a stream's address apart, writes and reads the one line a wake speaks, and splits a record named with its hash"
 source-file   = "packages/lararium-mesh/src/shrine-pin.ts"
-source-sha256 = "sha256:80954dc36f618ebbb13d1b9ccc035f3a63b58118f3923e544390d6ed344d7225"
+source-sha256 = "sha256:b0d296a8ee97717f0744c236e3eb2046c44aa50f50e4650fece42aed1498c135"
 title         = "lar:///ha.ka.ba/lararium/mesh/shrine-pin"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/shrine-pin"
@@ -17,9 +17,9 @@ uri-path      = "ha.ka.ba/lararium/mesh/shrine-pin"
 
 <<~ ahu slot=`#/purpose`>>
 
-`shrine-pin.ts` reads `<uri>[@<hash>]` on one split rule (the last `@` whose tail holds no `/`), pins a Spirit's shrine by the canonical hash the whole-meme door answers, refuses a pin whose shrine moved, and writes the summon, om and wake lines every surface speaks. The summons core (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge`>>), the CLI's summon, seat and hum, the stream pointer and the tiddler door's pinned title read a pin through it alone; the host launch tool carries `WAKE_LINE` as a welded copy.
+`shrine-pin.ts` reads `<uri>[@<hash>]` on one split rule (the last `@` whose tail holds no `/`), reads a stream's address apart (its pet, its shrine, its name, its island), and writes and reads the one wake line every keeper speaks (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge`>>). The CLI's om and hum, the msg door and the tiddler door's pinned title read through it alone; the host launch tool carries `WAKE_LINE` as a welded copy.
 
-It stays compiled-in for this season: the CLI's summon, seat and hand-back and the tw5 msg door import it as a node module through `@lararium/mesh/spirit-summons`; it moves into the wiki VM beside those doors when they move.
+It stays compiled-in for this season: the CLI's om and hum and the tw5 msg door import it as a node module through `@lararium/mesh/spirit-summons`; it moves into the wiki VM beside those doors when they move.
 
 <<~/ahu>>
 
@@ -31,6 +31,6 @@ It stays compiled-in for this season: the CLI's summon, seat and hand-back and t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KZqZZGnQCXStHf6Lux5Ig3eX_AYHWIkzoFCjyotVlUo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MJNJvHIFGLc3cfBUNOFY0kFRfiCugAeMqEfrHDOfEmY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

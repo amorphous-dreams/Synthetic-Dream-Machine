@@ -44,10 +44,10 @@ A kilo hears an owed stream, matches its fields to a place that can run it, and 
 
 !! The sprite's duty
 
-# An owed act rests as its own stream tiddler, `<shrine>/<bearing>` (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/an-owed-act-is-a-stream-tiddler`>>): its title names the work, its text carries the work in words, and its fields carry what the kilo reads ~ `breath: owed` until a keeper answers, then `om` -> `ah` -> `hum`; `place`, `cap`, `model`; and each `need-<key>` (grant, act, cap, toolchain as space-joined word lists; shell, web, edit, lares-door, doors-only as yes/no; custody-class, realm as one word). A hand lays one through the put door: `lares put title=lar://forge/ha.ka.ba/shrine/spirit/<pet>/<heading.angle.dynamic> fields='{"breath":"owed","need-shell":"yes"}' text=<the work>`. `#/intent` stays words for people; no line of prose carries a machine field.
+# An owed act rests as its own stream tiddler, `<shrine>/<bearing>` (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/an-owed-act-is-a-stream-tiddler`>>): its title names the work, its text carries the work in words, and its fields carry what the kilo reads ~ `breath: owed` until a keeper answers, then `om` -> `ah` -> `hum`; `work`, `place`, `cap`, `model`; and each `need-<key>` (grant, act, cap, toolchain as space-joined word lists; shell, web, edit, lares-door, doors-only as yes/no; custody-class, realm as one word). One line lays and wakes it: `lares msg to=<pet>/<ha.ka.ba> work=<read|change> model=<name|mine> note=<orders>` (<<~ loulou uri=`lar:///engine.msg.wakes`>>). `#/intent` stays words for people; no line of prose carries a machine field.
 # The kilo hears a stream change and reads the owed streams by filter (`[prefix[<shrine>/]breath[owed]]`) beside the place records the wiki holds (the plugin records `lar:///ha.ka.ba/lararium/place/herm-lanai` and `lar:///ha.ka.ba/lararium/place/forge-node`).
 # Placement runs in two steps: a hard filter on declared needs, then a soft preference for the nearest place.
-# A match writes `place` and the one msg shape onto the owed stream itself, only what lacks; a stream that names no place stands on the herm lanai, the default summon place, as the worn daemon face stands as the default recipe. `place=forge-<target>` names the craft forge that takes it, `forge-node` alone today.
+# A match writes `place` and the one msg shape onto the owed stream itself, only what lacks. The stream's `work` picks the place: `read` wakes on the herm lanai, `change` in the forge on a bench of its own, and a stream that names no work wakes on the lanai (unsaid means read), as the worn daemon face stands as the default recipe. `place=forge-<target>` names the craft forge that takes it, `forge-node` alone today.
 # No match leaves the owed stream visibly unmatched as an act stream of the Agathodaemon sprite's shrine (`lar:///ha.ka.ba/shrine/sprite/agathodaemon/unmatched-<key>`, `breath: refused`, `refused: place-unmatched`), naming the need no place meets; the record leaves once a place answers, or the stream stops owing or leaves. The key hashes the stream's title, so a re-read names the same record.
 # The keepers answer on the same tiddler (`om`, or `refused` naming why): the porch keeper starts a doors-only body on the herm lanai (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai`>>); the forge keeper cuts a bench on `forge-node` (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>).
 
@@ -168,6 +168,6 @@ No kilo pass carries a stream's yin, since each burn crosses wikis (the stream r
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2C2yPEdEgAsS0dOkJ_pCPHycWvxO5brlz-QQbdJNJmw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zFB5ZEYTsjH-02mNSiDPQtJNDzZ6c31OHfDKIWTLmOg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

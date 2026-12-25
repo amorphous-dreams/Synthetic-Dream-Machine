@@ -13,8 +13,8 @@
       "scope": "partial session",
       "bytes": 9848331,
       "sha256": "c84088c89fdd5e07af0c49e2c630e095a64e9cc1adf8ccf1670e0c7d3a94662a",
-      "rows": 3813,
-      "rows_by_type": {
+      "records": 3813,
+      "entries_by_type": {
         "queue-operation": 444,
         "user": 749,
         "attachment": 964,
@@ -31,8 +31,8 @@
       "scope": "whole source",
       "bytes": 512903,
       "sha256": "c6ca32ba7770a92011ddf2533b8715d2ba21e60c41aae8ac749355d1d3f686a8",
-      "rows": 46,
-      "rows_by_type": {
+      "records": 46,
+      "entries_by_type": {
         "user": 9,
         "attachment": 23,
         "assistant": 14

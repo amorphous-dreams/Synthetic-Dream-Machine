@@ -147,6 +147,33 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     expect(`${r.stdout}${r.stderr}`).toMatch(/not-found/);
   });
 
+  test("one `act` wakes a mind through the seat: the orders rest on the stream's page in the forge wiki, and a head sets aside there", async () => {
+    const page = "lar://forge/ha.ka.ba/shrine/spirit/heron/hull.takes.tar", slot = `${page}#/bench/node/amorphous-dreams-Synthetic-Dream-Machine`;
+    // The orders rest in the forge wiki, which a fresh house holds only once someone makes it.
+    const made = await lar.cli(["wiki", "init", "forge"]);
+    expect(made.code, `${made.stdout}${made.stderr}`).toBe(0);
+    const wake = { to: "heron/hull.takes.tar", work: "change", model: "opus", note: "Tar the hull.\nThen rest." };
+    const said = await speak(entry, harnessEnv(entry.env), [
+      { name: "act", arguments: { address: "msg", args: { ...wake, mu: "_0" } } },
+      { name: "get", arguments: { title: page } },
+      { name: "act", arguments: { address: "msg", args: wake } },
+      { name: "act", arguments: { address: "msg", args: wake } },
+    ]);
+    const words = said.results.map((r) => JSON.stringify(r));
+    expect(words[0], said.stderr.slice(-1500)).toContain("heron/hull.takes.tar wakes to change files, in the forge, on bench/heron/hull.takes.tar, as claude-opus-5-6; its commits land when it ends: 'Tar the hull.'");
+    expect(words[0]).toContain("nothing landed");
+    expect(words[1]).not.toContain("Then rest.");
+    expect(words[2]).toContain(`owed: ${page}`);
+    expect(words[3]).toContain("already breathes owed");
+    const read = async (title: string) => (JSON.parse((await lar.cli(["get", `title=${title}`, "mu=!0", "json=true"])).stdout) as { data: { tiddler: { fields: Record<string, string> } } }).data.tiddler.fields;
+    expect(await read(page)).toMatchObject({ text: wake.note, breath: "owed", work: "change", cap: "claude-cli", model: "claude-opus-5-6", "msg-from": "hand" });
+    // The hold the waking card teaches (`templates/waking-card` land), typed as it prints: Talos reads these fields and readies no head they name.
+    const aside = { state: "kapae", head: "a".repeat(40), by: "heron", why: "the keel lacks its tar" };
+    const put = await lar.cli(["put", `title=${slot}`, `fields=${JSON.stringify(aside)}`]);
+    expect(put.code, put.stderr).toBe(0);
+    expect(await read(slot)).toMatchObject(aside);
+  });
+
   test("`put` through the seat, and `lares get title=lar:///… meme=true mu=!0` read the same bytes", async () => {
     const projection = join(daemonWikiDir(lar.root), `${PATH}.mem`);
     expect(existsSync(projection), "control: the fresh daemon wiki has no seat tiddler yet").toBe(false);

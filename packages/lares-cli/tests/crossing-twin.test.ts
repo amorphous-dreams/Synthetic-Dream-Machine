@@ -35,7 +35,6 @@ function islands(home: Record<string, string> | null, lands = true) {
   };
   const ctx: SummonCtx = {
     door, face: () => null, hand: () => true, now: () => new Date("2026-12-16T00:00:00Z"), summoned: () => null,
-    launch: (async () => { throw new Error("no launch"); }) as unknown as SummonCtx["launch"],
     soft: async (verb, a) => {
       // The return card's answer, stubbed (its proof stands in `@lararium/tw5` `tests/spirit-return-card.test.ts`).
       if (verb === "call") return { ok: true, output: lands ? { wrote: [STREAM], human: `returned: ${ADDRESS}` } : { wrote: [], human: "" } } as never;

@@ -4,10 +4,10 @@
  */
 
 import { describe, test, expect, beforeEach, afterEach } from "vitest";
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { palaceOrgans, setupPalaceOrgans, organHealthy, guestMempalaceOrgan, materializeMemorySensorium } from "../src/palace-organs.js";
+import { palaceOrgans, setupPalaceOrgans, organHealthy, guestMempalaceOrgan, materializeMemorySensorium, initGuestMempalace } from "../src/palace-organs.js";
 import { readManifest, resolveCapDir } from "../src/sensorium.js";
 import {
   larMempalaceDir, larContentDir, larStructurePalaceDir, larFormPalaceDir,
@@ -34,6 +34,43 @@ afterEach(() => {
   if (savedRoot === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = savedRoot;
   if (savedMp === undefined) delete process.env["MEMPALACE_PALACE_PATH"]; else process.env["MEMPALACE_PALACE_PATH"] = savedMp;
   for (const d of [home, mempalace]) { try { rmSync(d, { recursive: true, force: true }); } catch { /* ignore */ } }
+});
+
+describe("initGuestMempalace — the guest init names its own config dir", () => {
+  let fakeHome: string;
+  let saved: Record<string, string | undefined>;
+
+  beforeEach(() => {
+    saved = { HOME: process.env["HOME"], PATH: process.env["PATH"], MEMPALACE_CONFIG_DIR: process.env["MEMPALACE_CONFIG_DIR"] };
+    fakeHome = mkdtempSync(join(tmpdir(), "lar-organs-fresh-home-"));
+    // A stand-in `mempalace` that seats config.json the way the real `init` does on a fresh home:
+    // under $MEMPALACE_CONFIG_DIR where the caller names one, else under ~/.config/mempalace.
+    const bin = join(fakeHome, "bin");
+    mkdirSync(bin);
+    writeFileSync(join(bin, "mempalace"), [
+      "#!/bin/sh",
+      'dir="${MEMPALACE_CONFIG_DIR:-$HOME/.config/mempalace}"',
+      'mkdir -p "$dir" && printf \'{"hooks":{"auto_save":true}}\' > "$dir/config.json"',
+      "",
+    ].join("\n"));
+    chmodSync(join(bin, "mempalace"), 0o755);
+    process.env["HOME"] = fakeHome; // no ~/.local/bin/mempalace here, so the resolver falls to PATH
+    process.env["PATH"] = `${bin}:${saved["PATH"] ?? ""}`;
+    delete process.env["MEMPALACE_CONFIG_DIR"];
+  });
+
+  afterEach(() => {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    try { rmSync(fakeHome, { recursive: true, force: true }); } catch { /* ignore */ }
+  });
+
+  test.skipIf(process.platform === "win32")("a fresh home: init seats config.json in the guest dir, and the auto-save gate lands on it", () => {
+    const steps = initGuestMempalace();
+    expect(steps.find((s) => s.step === "mempalace")).toMatchObject({ ran: true, ok: true });
+    expect(existsSync(join(fakeHome, ".config", "mempalace", "config.json"))).toBe(false);
+    const cfg = JSON.parse(readFileSync(join(mempalace, "config.json"), "utf8")) as { hooks: { auto_save: boolean } };
+    expect(cfg.hooks.auto_save).toBe(false);
+  });
 });
 
 describe("palaceOrgans — the ONE registry both consumers read", () => {
