@@ -146,6 +146,10 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     const roster = JSON.stringify(await askVerb(at, vessel, "shore-islands", {}));
     expect(roster).toContain("wiki:daemon@h1");
 
+    const act = async (verb: string) => JSON.stringify(await askVerb(at, vessel, "wiki-act", { wiki: "daemon@h1", verb, args: {} }));
+    expect(await act("CLEAR"), "an act that names no face moves nothing in a hat's wiki").toContain("face-lane-holds-its-own");
+    expect(await act("shore")).toContain('"status":"done"');
+
     await vessel.dropFace(1);
     expect(textsUnder(folder("two")), "its close leaves its folder whole").toContain("written by the unworn hat");
     expect(textsUnder(folder("one"))).not.toContain("written by the unworn hat");
