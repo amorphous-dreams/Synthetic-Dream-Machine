@@ -163,7 +163,7 @@ test("every wiki's engine mounts the shelf plugins its floor offers: a bare reci
   ] });
   const m = manifest(offering.cid);
   const input = { islandBlobs: island, lookup: () => undefined, readBytes: store(m, offering, ...shelf.map((b) => ({ cid: b.sha256, bytes: b.bytes }))), floorCid: m.cid };
-  expect(SHELF_FLOOR_PLUGINS).toHaveLength(6);
+  expect(SHELF_FLOOR_PLUGINS).toHaveLength(5);   // six once the command palette returns with the browser worker cure
   for (const slug of ["herm", "daemon", "user", "forge"]) expect(unnamedFloorPlugins(slug), slug).toEqual(expect.arrayContaining([...SHELF_FLOOR_PLUGINS]));
   // The page stands on the herm, and each vessel's daemon island resolves a bare `{ wikiSlug }`: neither names a floor plugin.
   for (const recipe of [{ wikiSlug: "herm" }, { wikiSlug: "daemon" }, { wikiSlug: "user" }, { wikiSlug: "user", floorPlugins: [EXTRA.id] }]) {
