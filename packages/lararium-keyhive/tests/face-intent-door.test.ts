@@ -688,6 +688,7 @@ describe("each lit face stands its own door: the lit life bounds it, and every w
     const door = makeFaceIntentDoor({ group: f.group, plane: shared.handle, personaRecords: () => f.log, kelChain: () => [f.inception], verbs: faceIntentVerbs(), log: () => {},
       atom: f.h1, standing: () => "stands", admitTurn: () => (lot.open("h1") ? { done: () => {} } : null),
       runDeclaredEffect: async () => { calls++; if (calls === 1) await held; return { text: "Sweetmorn" }; } });
+    lot.serve();
     await calendarOn(f, shared, 21); await calendarOn(f, shared, 22);
     const released: string[] = [];
     await lot.stand("h1", () => door, { opened: ["plane-h1", "persona-h1"], evict: (ids) => { released.push(`released ${ids.join(",")} after ${outcomes(shared, f.group)} outcome(s)`); } });
@@ -710,6 +711,31 @@ describe("each lit face stands its own door: the lit life bounds it, and every w
     await door.heed();
     expect(calls).toBe(1);
     expect(outcomes(shared, f.group)).toBe(1);
+  });
+
+  test("L5 RED: doors that stand before the island's verbs answer nothing, and once the verbs stand every one of them heeds, whichever face it serves; CONTROL: a door stood after answers at once", async () => {
+    const lot = faceDoors(() => {}), ran: string[] = [];
+    let serving = false;
+    const doorOf = async (key: string, day: number) => {
+      const f = await faceOf(), shared = plane();
+      await calendarOn(f, shared, day);
+      const door = makeFaceIntentDoor({ group: f.group, plane: shared.handle, personaRecords: () => f.log, kelChain: () => [f.inception], verbs: faceIntentVerbs(), log: () => {},
+        atom: f.h1, standing: () => "stands", admitTurn: () => (lot.open(key) ? { done: () => {} } : null),
+        runDeclaredEffect: async () => { ran.push(`${key} ${serving ? "after" : "before"} the verbs`); return { text: "Sweetmorn" }; } });
+      await lot.stand(key, () => door);
+      await door.heed();
+      return { door, landed: () => outcomes(shared, f.group) };
+    };
+    const worn = await doorOf("worn", 31), sibling = await doorOf("sibling", 32);
+    expect(ran, "no door runs a verb the island does not hold").toEqual([]);
+    serving = true;
+    lot.serve();
+    // `heed` answers the pass already running, so each await below ends with the pass `serve` woke.
+    await worn.door.heed(); await sibling.door.heed();
+    expect([...ran].sort()).toEqual(["sibling after the verbs", "worn after the verbs"]);
+    expect([worn.landed(), sibling.landed()]).toEqual([1, 1]);
+    const late = await doorOf("late", 33);
+    expect(late.landed(), "a door stood after the verbs answers at once").toBe(1);
   });
 
   test("EDGE A RED: a repeat light re-stands the face's door and evicts only what the new door no longer holds; CONTROL: a plain drop evicts all it opened", async () => {

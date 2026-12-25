@@ -114,6 +114,15 @@ export function writeIntentEntry(draft: LarDoc, entry: SignedIntentEntry): void 
 export async function landIntent(plane: Landing<LarDoc>, ...entries: readonly SignedIntentEntry[]): Promise<void> {
   await landOn(plane, (draft) => { for (const entry of entries) writeIntentEntry(draft, entry); });
 }
+/** Whether the plane's own copy holds this entry. */
+export function intentStands(plane: { doc(): LarDoc | undefined }, entry: SignedIntentEntry): boolean {
+  return plane.doc()?.tiddlers?.[intentEntryKey(entry.body.group, intentEntryCid(entry))] !== undefined;
+}
+/** Take back an entry this call landed and no store took: it leaves the plane's own copy, so nothing carries it on. */
+export async function withdrawUnrested(plane: Landing<LarDoc>, entry: SignedIntentEntry): Promise<void> {
+  const key = intentEntryKey(entry.body.group, intentEntryCid(entry));
+  await landOn(plane, (draft) => { delete draft.tiddlers[key]; });
+}
 export function intentEntryRecordsOfGroup(doc: LarDoc | undefined | null, group: string): unknown[] {
   const prefix = `${INTENT_ENTRY_PREFIX}${encodeURIComponent(group)}/`, out: unknown[] = [];
   for (const [title, record] of Object.entries(doc?.tiddlers ?? {})) {
