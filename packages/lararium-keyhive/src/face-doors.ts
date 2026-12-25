@@ -6,6 +6,10 @@
  * turn); its close waits out the votum in flight and then detaches the door (`drop`), so nothing answers past its lit life.
  * No door spans two faces, and no queue does.
  *
+ * NO DOOR ANSWERS BEFORE THE ISLAND'S VERBS STAND. Faces light while the island still opens, so a door may stand before any verb
+ * it would run. The lot holds every turn shut until `serve`, and `serve` heeds every standing door: a votum that waited meets its
+ * pass whichever came first, the face's light or the verbs.
+ *
  * WHAT A DOOR OPENED LEAVES WITH IT, and only that: each door names the documents it opened for its face (`opened`) and how they
  * leave the cache (`evict`). Its drop evicts them once the votum in flight landed and the door detached; a re-stand (a repeat
  * light of a lit face) evicts only what the new door does not hold; a stand that refuses after opening evicts what it opened,
@@ -32,7 +36,9 @@ export interface FaceDoors {
    * standing for the face drops first, evicting only what the new door does not hold.
    */
   stand(key: string, make: () => FaceDoorHandle, owns?: FaceDoorOwns): Promise<void>;
-  /** Whether the face's door stands and its face has not begun to close: the door's turn reads it. */
+  /** The island's verbs stand: every door may answer from here, and each standing door heeds what waited. */
+  serve(): void;
+  /** Whether the island's verbs stand, the face's door stands and its face has not begun to close: the door's turn reads it. */
   open(key: string): boolean;
   /** The face's lit pass: its door heeds, or the log names once that it stands no door. */
   turn(key: string): void;
@@ -48,6 +54,7 @@ export function faceDoors(log: (line: string) => void): FaceDoors {
   type Held = { door: FaceDoorHandle | null; detach: (() => void) | null; closing: boolean; owns: FaceDoorOwns | null };
   const doors = new Map<string, Held>();
   const said = new Set<string>();
+  let serving = false;
   const drop = async (key: string, keep: readonly string[] = []): Promise<void> => {
     const held = doors.get(key);
     said.delete(key);
@@ -73,7 +80,11 @@ export function faceDoors(log: (line: string) => void): FaceDoors {
       held.door = make();
       held.detach = held.door.attach();
     },
-    open: (key) => { const held = doors.get(key); return held !== undefined && !held.closing; },
+    serve() {
+      serving = true;
+      for (const held of doors.values()) if (!held.closing) void held.door?.heed();
+    },
+    open: (key) => { const held = doors.get(key); return serving && held !== undefined && !held.closing; },
     turn(key) {
       const held = doors.get(key);
       if (held && !held.closing) { void held.door?.heed(); return; }

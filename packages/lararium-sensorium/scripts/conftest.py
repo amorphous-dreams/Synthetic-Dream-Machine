@@ -119,7 +119,25 @@ _ENV_EXEMPT = {
     # imports it, so whichever test imports it first would carry that import's blame. It is a constant
     # opt-out of chroma's telemetry, identical for every later test, and nothing in this tree reads it.
     "ANONYMIZED_TELEMETRY": "mempalace's one-shot telemetry opt-out, set on first import",
+    # The same import defaults this to "1" with `os.environ.setdefault`, one line below the chroma opt-out:
+    # ONNX Runtime 1.29+ ships telemetry in its wheels and reads this variable to stay silent. The value
+    # holds constant for every later test, an exported value wins over the default, and nothing in this
+    # tree reads it.
+    "ORT_DISABLE_TELEMETRY": "mempalace's one-shot ONNX Runtime telemetry opt-out, set on first import",
 }
+
+
+def _env_drift(before: dict, after: dict) -> "list[tuple]":
+    """Name every key whose value differs between two environment snapshots, as `(key, was, now)` in
+    key order. An exempt key never appears, whatever its values; an absent key reads as `None`."""
+    drift = []
+    for key in sorted(set(before) | set(after)):
+        if key in _ENV_EXEMPT:
+            continue
+        was, now = before.get(key), after.get(key)
+        if was != now:
+            drift.append((key, was, now))
+    return drift
 
 
 def _close_open_palaces() -> None:
@@ -181,19 +199,14 @@ def pytest_runtest_teardown(item, nextitem):
     before = getattr(item, "stash_env_before", None)
     if before is None:
         return
-    after = dict(os.environ)
     drift = []
-    for key in sorted(set(before) | set(after)):
-        if key in _ENV_EXEMPT:
-            continue
-        was, now = before.get(key), after.get(key)
-        if was != now:
-            drift.append(f"  {key}: {was!r} -> {now!r}")
-            # RESTORE FIRST, REPORT SECOND — one leaky test must not cascade into every later one.
-            if was is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = was
+    for key, was, now in _env_drift(before, dict(os.environ)):
+        drift.append(f"  {key}: {was!r} -> {now!r}")
+        # RESTORE FIRST, REPORT SECOND — one leaky test must not cascade into every later one.
+        if was is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = was
 
     if drift:
         raise AssertionError(
