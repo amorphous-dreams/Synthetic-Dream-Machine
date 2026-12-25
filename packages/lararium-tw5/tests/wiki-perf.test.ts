@@ -6,9 +6,15 @@ import { bootTestWiki } from "./test-wiki.js";
 const WIKI_PERF = "$:/state/lares/perf";
 const forget = (): void => { delete (globalThis as unknown as Record<symbol, unknown>)[Symbol.for("lararium.thread-share")]; };
 afterEach(forget);
+type Fn = () => unknown;
+interface PerfTw {
+  larariumThread: (hear: Parameters<typeof makeThreadShare>[0]["hear"]) => ReturnType<typeof makeThreadShare>;
+  perf: { measure(name: string, fn: Fn): Fn };
+  readonly Performance: new (enabled: boolean) => PerfTw["perf"];
+}
 const boot = async (text: string) => (await bootTestWiki({ seed: [
   { title: "$:/config/Performance/Instrumentation", text }, { title: "Tagged", tags: "warm" }, { title: "Bare" },
-] })).$tw;
+] })).$tw as unknown as Awaited<ReturnType<typeof bootTestWiki>>["$tw"] & PerfTw;
 
 test("switched on, an island boots, its filters keep the tag index, and the thread's reading lands in the wiki", async () => {
   const $tw = await boot("yes");
@@ -19,7 +25,7 @@ test("switched on, an island boots, its filters keep the tag index, and the thre
   expect(walked, "a tag filter asks the index and walks no page").toBe(0);
   expect(threadShare(), "the boot seats the ledger where the Repo's own hooks find it").not.toBeNull();
   // The same class over a ledger that speaks at every job.
-  $tw.larariumThread = (hear: Parameters<typeof makeThreadShare>[0]["hear"]) => makeThreadShare({ hear, strideMs: 0 });
+  $tw.larariumThread = (hear) => makeThreadShare({ hear, strideMs: 0 });
   $tw.perf = new $tw.Performance(true);
   $tw.wiki.filterTiddlers("[tag[warm]count[]]");
   await Promise.resolve();
