@@ -21,14 +21,14 @@ describe("composeIsland — the nameless causal island over a #has cap stack", (
         name: "a",
         onEa: () => {
           order.push("ea:a");
-          return () => order.push("down:a");
+          return () => { order.push("down:a"); };
         },
       },
       {
         name: "b",
         onEa: () => {
           order.push("ea:b");
-          return () => order.push("down:b");
+          return () => { order.push("down:b"); };
         },
       },
     ];

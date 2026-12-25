@@ -48,6 +48,7 @@ import { KAHUA_DOC_URI } from "./lar-uris.js";
 import { intentEntryRecordsOfGroup, intentId, readIntentEntry, type SignedIntentEntry } from "./intent-entry.js";
 import type { IntentVerbRegistry } from "./intent-verbs.js";
 import { storedLarRecord } from "./stored-record.js";
+import type { StoredLarRecord } from "./stored-value.js";
 
 /** The name a face's `plane` act carries for its stage. */
 export const KAHUA_PLANE = "kahua";
@@ -180,22 +181,46 @@ export function signKahuaCarry(parts: Omit<KahuaCarryBody, "kind" | "act">, sign
 
 type Judged = { readonly ok: true; readonly act: SignedKahuaAct; readonly cid: string; readonly current: boolean } | { readonly ok: false; readonly refusal: KahuaActRefusal };
 
+/**
+ * One carried record as it reads under NO roster: its shape, domain, group and signature, and the cid its bytes name. The bytes
+ * alone decide this reading, so it stands for as long as the record does; which roster seats the signer reads apart (`seatKahuaAct`).
+ */
+export type KahuaActReading =
+  | { readonly ok: true; readonly act: SignedKahuaAct; readonly cid: string }
+  | { readonly ok: false; readonly refusal: KahuaActRefusal; readonly cid: string | null };
+
+/** Read one record's own bytes: shape, domain, group, then signature. */
+export function readKahuaActRecord(raw: unknown, group: string): KahuaActReading {
+  const refuse = (refusal: KahuaActRefusal): KahuaActReading => {
+    let cid: string | null = null;
+    try { cid = object(raw) && object(raw.body) && string(raw.signer) ? kahuaActCid(raw as unknown as SignedKahuaAct) : null; } catch { cid = null; }
+    return { ok: false, refusal, cid };
+  };
+  if (!object(raw) || !closed(raw, RECORD_KEYS) || !object(raw.body) || !hex64(raw.signer) || !string(raw.sig)) return refuse("shape");
+  const body = raw.body;
+  if (body.kind !== KAHUA_ACT_DOMAIN) return refuse("domain");
+  if (body.group !== group) return refuse("group");
+  const fault = bodyFault(body);
+  if (fault) return refuse(fault);
+  try { if (!verifyEd25519(raw.sig, canonicalJsonBytes(body), raw.signer)) return refuse("signature"); }
+  catch { return refuse("signature"); }
+  const act: SignedKahuaAct = { body: body as unknown as KahuaActBody, signer: raw.signer, sig: raw.sig };
+  return { ok: true, act, cid: kahuaActCid(act) };
+}
+
+/** Seat a read act under the face: which roster holds its signer. No signature runs here. */
+function seatKahuaAct(read: KahuaActReading, face: KahuaFoldFace): Judged {
+  if (!read.ok) return { ok: false, refusal: read.refusal };
+  // Where the lineage reads, the signer must sit in the roster of the epoch the act names; the current roster decides standing.
+  const seatedAtEpoch = face.signedAt ? face.signedAt(read.act.body.epoch, read.act.signer) : null;
+  const current = face.grant(read.act.signer) && seatedAtEpoch !== false;
+  if (!current && seatedAtEpoch !== true) return { ok: false, refusal: "grant" };
+  return { ok: true, act: read.act, cid: read.cid, current };
+}
+
 /** Judge one record against the face: shape, domain, group, signature, then which roster seats its signer. */
 function judgeKahuaAct(raw: unknown, face: KahuaFoldFace): Judged {
-  if (!object(raw) || !closed(raw, RECORD_KEYS) || !object(raw.body) || !hex64(raw.signer) || !string(raw.sig)) return { ok: false, refusal: "shape" };
-  const body = raw.body;
-  if (body.kind !== KAHUA_ACT_DOMAIN) return { ok: false, refusal: "domain" };
-  if (body.group !== face.group) return { ok: false, refusal: "group" };
-  const fault = bodyFault(body);
-  if (fault) return { ok: false, refusal: fault };
-  try { if (!verifyEd25519(raw.sig, canonicalJsonBytes(body), raw.signer)) return { ok: false, refusal: "signature" }; }
-  catch { return { ok: false, refusal: "signature" }; }
-  // Where the lineage reads, the signer must sit in the roster of the epoch the act names; the current roster decides standing.
-  const seatedAtEpoch = face.signedAt ? face.signedAt(body.epoch as number, raw.signer) : null;
-  const current = face.grant(raw.signer) && seatedAtEpoch !== false;
-  if (!current && seatedAtEpoch !== true) return { ok: false, refusal: "grant" };
-  const act: SignedKahuaAct = { body: body as unknown as KahuaActBody, signer: raw.signer, sig: raw.sig };
-  return { ok: true, act, cid: kahuaActCid(act), current };
+  return seatKahuaAct(readKahuaActRecord(raw, face.group), face);
 }
 
 /** Judge one carried record for landing: shape, domain, face, signature, then the operator's CURRENT grant over its signer. */
@@ -232,14 +257,18 @@ export interface KahuaStageReading {
 
 /** Fold a stage's carried records. Pure: the same records read the same on every device, in any order. */
 export function readKahuaStage(records: readonly unknown[], opts: KahuaFoldFace): KahuaStageReading {
+  return foldKahuaActs(records.map((raw) => readKahuaActRecord(raw, opts.group)), opts);
+}
+
+/** Fold records already read (`readKahuaActRecord`) under a face: the roster seats each signer, and no signature runs. */
+export function foldKahuaActs(readings: Iterable<KahuaActReading>, opts: KahuaFoldFace): KahuaStageReading {
   const acts = new Map<string, { act: SignedKahuaAct; current: boolean }>();
   const refused: { cid: string | null; refusal: KahuaActRefusal }[] = [];
-  for (const raw of records) {
-    const read = judgeKahuaAct(raw, opts);
+  for (const reading of readings) {
+    const read = seatKahuaAct(reading, opts);
     if (!read.ok) {
-      let cid: string | null = null;
-      try { cid = object(raw) && object(raw.body) && string(raw.signer) ? kahuaActCid(raw as unknown as SignedKahuaAct) : null; } catch { cid = null; }
-      refused.push({ cid, refusal: read.refusal });
+      // A record its own bytes refuse names the cid they spell; one the roster refuses names its own.
+      refused.push({ cid: reading.cid, refusal: read.refusal });
       continue;
     }
     acts.set(read.cid, { act: read.act, current: read.current });
@@ -306,15 +335,21 @@ export function writeKahuaAct(draft: LarDoc, act: SignedKahuaAct): void {
   const cid = kahuaActCid(act), key = kahuaActKey(act.body.group, cid);
   draft.tiddlers[key] = storedLarRecord(key, { text: JSON.stringify(act) }, cid);
 }
+/** Every carried act record of the face as the document holds it, by its key, unparsed. */
+export function kahuaActEntries(doc: LarDoc | undefined | null, group: string): Array<readonly [string, StoredLarRecord]> {
+  const prefix = kahuaActKey(group, ""), out: Array<readonly [string, StoredLarRecord]> = [];
+  for (const [title, record] of Object.entries(doc?.tiddlers ?? {})) if (title.startsWith(prefix)) out.push([title, record]);
+  return out;
+}
+/** One carried record's act, parsed and unjudged; undefined for a torn carriage. */
+export function kahuaActOf(record: StoredLarRecord): unknown {
+  const text = tiddlerText(record);
+  if (text !== null) try { return JSON.parse(text) as unknown; } catch { /* torn carriage */ }
+  return undefined;
+}
 /** Every carried act record of the face, parsed and unjudged. */
 export function kahuaActRecords(doc: LarDoc | undefined | null, group: string): unknown[] {
-  const prefix = `${KAHUA_ACT_PREFIX}${encodeURIComponent(group)}/`, out: unknown[] = [];
-  for (const [title, record] of Object.entries(doc?.tiddlers ?? {})) {
-    if (!title.startsWith(prefix)) continue;
-    const text = tiddlerText(record);
-    if (text !== null) try { out.push(JSON.parse(text)); } catch { /* torn carriage */ }
-  }
-  return out;
+  return kahuaActEntries(doc, group).map(([, record]) => kahuaActOf(record)).filter((raw) => raw !== undefined);
 }
 
 /**

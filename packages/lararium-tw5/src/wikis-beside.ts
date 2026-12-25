@@ -10,8 +10,9 @@
  * WHAT IT SEATS on `$tw.lares`:
  *   `wikis`        the door the `<$lar-wiki>` widget and the switcher read: `wordOf`, `open`, `pin`, `unpin`, `list`;
  *   `serviceDoor`  the `route` door `lar-navigate` already asks: `open` an address in another wiki. The wiki opens beside the
- *                  face, the title joins that wiki's story, and the face's story shows that wiki's river (the tiddler titled
- *                  by the wiki's whole address, `lar://camp/`). Every other ask passes to the door that stood before.
+ *                  face and the face's story shows the tiddler under its full address (`lar://camp/#Room%204`), drawn in that
+ *                  wiki; an address naming the wiki whole (`lar://camp/`) shows its river. Every other ask passes to the door
+ *                  that stood before.
  *
  * WHAT THE PAGE SHOWS OF IT rests in the face's store under `$:/temp/lares/wikis` (page-local, never sent): one tiddler per
  * wiki beside (`…/wikis/<word>`: `wiki`, `address`, `rank`, `status`, and why where it stays shut), and the list of them all.
@@ -23,6 +24,7 @@
  * DAM: no clock, no timer; state lives in the stores and in the face's `$:/temp` tiddlers.
  */
 import { readQualifiedLar, titleOfLar, WIKI_WORD } from "@lararium/mesh/realm-prefix";
+import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
 import { makeBesideStore, type BesideTw, type StockWiki } from "./beside-store.js";
 import { addressIn, WIKIS_OFFERED_TITLE, WIKIS_OPEN_TITLE } from "./beside-scope.js";
 import { makeGlassPortAdaptor, type GlassPortOptions, type GlassWiki } from "./glass-port-adaptor.js";
@@ -86,19 +88,28 @@ export interface WikiBeside {
   readonly status: "opening" | "open" | "shut";
 }
 
-/** Where an address lands: the wiki's word and the title inside it (blank for the wiki whole); null where it names no wiki by a bare word. */
+/**
+ * Where an address lands: the wiki's word and the title inside it (blank for the wiki whole); null where it names no wiki this
+ * page opens. The house's one parser reads it (`readQualifiedLar`). Three forms name one herm tiddler, since every face holds
+ * the herm realm natively: `lar://herm/…` (the form the page draws), `herm:lar://herm/…`, and `herm:lar:///…`, where the blank
+ * wiki falls to the realm's own, which bears the realm's name.
+ */
 export function placeOfAddress(address: string): { readonly word: string; readonly title: string } | null {
   const said = address.trim();
   if (WIKI_WORD.test(said)) return { word: said, title: "" };
   const read = readQualifiedLar(said);
-  // A realm prefix or a speaker's session form names a place this door does not open: it stays with the vessel's own road.
-  if (!read.ok || read.lar.owner !== null || read.lar.who !== null || read.lar.grant !== null || read.lar.slug === null) return null;
+  // A speaker's session form names a place this door does not open: it stays with the vessel's own road.
+  if (!read.ok || read.lar.who !== null || read.lar.grant !== null) return null;
+  // Of the realms, the page opens the herm's alone; any other realm's address stays with the vessel's road.
+  if (read.lar.owner !== null && read.lar.owner !== HERM_WIKI_SLUG) return null;
+  const word = read.lar.slug ?? read.lar.owner;
+  if (word === null) return null;
   const { root, fragment } = read.lar;
-  if (root === "" && fragment === null) return { word: read.lar.slug, title: "" };
+  if (root === "" && fragment === null) return { word, title: "" };
   if (root === "" && fragment !== null && !fragment.startsWith("/")) {
-    try { return { word: read.lar.slug, title: decodeURIComponent(fragment) }; } catch { return null; }
+    try { return { word, title: decodeURIComponent(fragment) }; } catch { return null; }
   }
-  return { word: read.lar.slug, title: titleOfLar(read.lar) };
+  return { word, title: titleOfLar(read.lar) };
 }
 
 /** Stand the wikis-beside door on a page's engine. Returns the door, also seated at `$tw.lares.wikis`. */
@@ -227,6 +238,8 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     here: options.here,
     /** The wiki word an address names (`lar://camp/`, `lar://camp/#Room%204`, or the bare word), or null. */
     wordOf: (address: string): string | null => placeOfAddress(address)?.word ?? null,
+    /** The wiki's word and the title inside it that an address names, or null. */
+    placeOf: placeOfAddress,
     open,
     /** Keep a wiki beside the face: it opens if it has not, and ranks as pinned. */
     pin: (word: string): WikiBeside | null => open(word, "pinned"),
@@ -256,9 +269,10 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
       if (place.word === options.here) { if (place.title !== "") new tw.Story({ wiki: face }).navigateTiddler(place.title); settle("ok"); return; }
       const entry = open(place.word);
       if (!entry) { settle(`the wiki ${place.word} did not open`); return; }
-      if (place.title !== "") new tw.Story({ wiki: entry.wiki }).navigateTiddler(place.title);
-      // The face's story shows that wiki's river, under the wiki's whole address.
-      new tw.Story({ wiki: face }).navigateTiddler(addressIn(place.word, ""));
+      // The face's story shows the tiddler under its full address, drawn in that wiki (`address-tiddler`); an address that
+      // names the wiki whole shows the wiki's own river. Whatever form the link spelled, the story holds the default one.
+      const beside = args["fromTitle"] ? (args["from"] && args["from"] !== options.here ? addressIn(args["from"], args["fromTitle"]) : args["fromTitle"]) : undefined;
+      new tw.Story({ wiki: face }).navigateTiddler(addressIn(place.word, place.title), beside);
       settle("ok");
     },
   };

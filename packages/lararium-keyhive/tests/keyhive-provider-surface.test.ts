@@ -96,7 +96,7 @@ describe("KeyhiveProvider at the keyhive boundary", () => {
     await owner.init({ seed: new Uint8Array(32).fill(0x76), eventStore: new InMemoryEventStore() });
     const bagUrl = "lar:///probe.verify.grades";
     const { docId } = await owner.registerBag(bagUrl);
-    const kh = (owner as unknown as { requireKh: () => InstanceType<typeof KH.Keyhive> }).requireKh();
+    const kh = (owner as unknown as { requireKh: () => import("@keyhive/keyhive/slim").Keyhive }).requireKh();
     const stranger = new KeyhiveProvider();
     await stranger.init({ seed: new Uint8Array(32).fill(0x7f), eventStore: new InMemoryEventStore() });
     const { id: strangerId } = await owner.receiveContactCard(await stranger.contactCard());

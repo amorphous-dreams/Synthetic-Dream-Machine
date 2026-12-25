@@ -34,7 +34,7 @@ const URI = "lar:///a.b.c/doc";
 
 function pranalaOf(sigil: string) {
   const src = sigil + "\n";
-  return buildMemeAst(collectEvents(src), src, URI)[0] as any;
+  return buildMemeAst(collectEvents(src), URI, undefined, src)[0] as any;
 }
 
 import { matchPranalaOpenAt } from "../src/wikirules/lar-sigil-shared.js";
@@ -106,7 +106,7 @@ describe("a pranala reads its family in every spelling the CALL form admits", ()
     // `tok` recognizes a target by its `lar:///` prefix. A `to=` in front of it reaches neither branch,
     // so the edge points at a token no bag answers for.
     const src = '<<~ pranala slot=`#x` from=`?` to=`lar:///d.e.f/target` family=`reference`>>\n';
-    const ast = buildMemeAst(collectEvents(src), src, URI);
+    const ast = buildMemeAst(collectEvents(src), URI, undefined, src);
     const edges = edgesFromMemeAst(ast, URI);
     expect(edges.length).toBeGreaterThan(0);
     expect(edges.some((e: any) => String(e.to ?? e.toUri) === "lar:///d.e.f/target")).toBe(true);

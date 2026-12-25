@@ -102,7 +102,7 @@ async function rig(slug: string, make: (attach: () => Promise<void>) => IslandBe
 
 describe.skipIf(wikiSkip)(`a hand in the daemon surface lands on the island boundary${skipNote}`, () => {
   test("RED: one saved tiddler stays marked until a control event; the daemon island's boundary then lands it in working", async () => {
-    const r = await rig("daemon", () => makeDaemonBehavior({ runnableHulls: HULLS_TS_ONLY, verifierFactory: async () => undefined }));
+    const r = await rig("daemon", () => makeDaemonBehavior({ runnableHulls: HULLS_TS_ONLY, verifierFactory: async () => undefined as never }));
     await r.hand();
     expect(gated(r.adaptor), "the batch closes the hand gate").toEqual([]);
     expect(held(r.working)).toContain(HAND);

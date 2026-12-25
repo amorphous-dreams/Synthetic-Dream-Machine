@@ -70,7 +70,7 @@ async function rig(releaseAttach: Promise<void>, attach: boolean) {
         composite.addLayer({ bagId: workingSlot, store: new AutomergeDocStore(working, workingSlot), writable: true, defaultWritable: true }, composite.layerIndexOf(wikiBagUri(slug)) + 1);
         await composite.put({ tiddler: { title: POINTER, text: workingSlot } }, { kind: "canon-hydrate", receipt: "test-attach" }, { bag: wikiSlotUri(slug, "temp") });
       }
-      return undefined;
+      return undefined as never;
     },
   });
   const ctx = {

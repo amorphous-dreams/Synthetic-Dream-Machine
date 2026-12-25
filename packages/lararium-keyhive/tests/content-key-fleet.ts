@@ -37,7 +37,7 @@ export interface Device {
   readonly standing: Map<string, EdgeStanding>;
   readonly raises: Set<string>;
   readonly reports: RollOutcome[];
-  standingOf?: (member: string) => Promise<EdgeStanding>;
+  standingOf?: (member: string) => EdgeStanding | Promise<EdgeStanding>;
   signs: boolean;
   seat: ContentKeySeat;
   /** Stand the seat afresh over the same rest. */

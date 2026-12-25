@@ -5,6 +5,7 @@
  * far as the wiki can see it. A root that entered through `/memes/` stands split already and the
  * listener leaves it (CONTROL). Driven over a fake `$tw` whose wiki fires `change` on every write.
  */
+import { fakeWiki } from "./change-bus-wiki.js";
 import { describe, test, expect, beforeEach, afterEach } from "vitest";
 import { startup, name, after } from "../src/modules/meme-backstop.js";
 import { quoteblockFence } from "../src/ingest-gate.js";
@@ -17,34 +18,6 @@ const meme = (slots: readonly string[]): string =>
   `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "t/x"\n\`\`\`\n\n` +
   slots.map((s) => `<<~ ahu slot=\`#/${s}\`>>\n\n! ${s}\n\n<<~/ahu>>\n`).join("\n") +
   `\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
-
-type Changes = Record<string, { modified?: boolean; deleted?: boolean }>;
-
-/** The smallest wiki with a change bus: every write and delete dispatches `change` on a microtask. */
-function fakeWiki() {
-  const store = new Map<string, TiddlerFields>();
-  const listeners: Array<(c: Changes) => void> = [];
-  let pending: Changes = {};
-  let scheduled = false;
-  const flush = () => {
-    scheduled = false;
-    const changes = pending;
-    pending = {};
-    for (const l of listeners) l(changes);
-  };
-  const enqueue = (title: string, deleted: boolean) => {
-    pending[title] = deleted ? { deleted: true } : { modified: true };
-    if (!scheduled) { scheduled = true; queueMicrotask(flush); }
-  };
-  return {
-    store,
-    allTitles: () => [...store.keys()],
-    getTiddler: (t: string) => (store.has(t) ? { fields: store.get(t)! } : undefined),
-    addTiddler: (f: TiddlerFields) => { store.set(String(f.title), f); enqueue(String(f.title), false); },
-    deleteTiddler: (t: string) => { store.delete(t); enqueue(t, true); },
-    addEventListener: (type: string, l: (c: Changes) => void) => { if (type === "change") listeners.push(l); },
-  };
-}
 
 const settle = () => new Promise((res) => setTimeout(res, 20));
 

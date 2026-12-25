@@ -11,7 +11,9 @@ import { describe, test, expect, beforeAll } from "vitest";
 import { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
-import { exportCarrierFile } from "../src/meme-write.js";
+import { exportCarrierFile, exportCarrierFileWhole } from "../src/meme-write.js";
+import { FLOOR_HYDRATOR } from "../src/place-meme.js";
+import { FLOOR_CID_FIELD } from "@lararium/mesh/floor-bag";
 
 
 describe.skipIf(wikiSkip)(
@@ -141,5 +143,20 @@ describe.skipIf(wikiSkip)(
 
   test("an absent tiddler projects nothing", () => {
     expect(exportCarrierFile(engine, "lar:///ha.ka.ba/lares/api/native/ghost")).toBeNull();
+  });
+  test("RED: a carrier rendered whole over the floor opens its own skinny slots and walks no title list; CONTROL: a sibling family's header stays shut", async () => {
+    const root = "lar:///ha.ka.ba/lares/api/native/over-floor";
+    engine.setTiddler({ title: root, type: CARRIER_TYPE, text: "the root's own words.\n" });
+    engine.setTiddler({ title: `${root}#/slot`, [FLOOR_CID_FIELD]: "f00d" });
+    engine.setTiddler({ title: `${root}-sibling#/slot`, [FLOOR_CID_FIELD]: "beef" });
+    const wiki = engine.$tw.wiki as unknown as Record<string | symbol, unknown> & { allTitles(): string[] };
+    const opened: string[] = [], walk = wiki.allTitles;
+    let walks = 0;
+    wiki[FLOOR_HYDRATOR] = async (fields: Record<string, unknown>) => { opened.push(String(fields["title"])); return { ...fields, text: "the floor's words" }; };
+    wiki.allTitles = function (this: unknown) { walks++; return walk.call(this); };
+    try {
+      expect((await exportCarrierFileWhole(engine, root))?.ext).toBe(".mem");
+      expect([opened, walks]).toEqual([[`${root}#/slot`], 0]);
+    } finally { wiki.allTitles = walk; delete wiki[FLOOR_HYDRATOR]; }
   });
 });

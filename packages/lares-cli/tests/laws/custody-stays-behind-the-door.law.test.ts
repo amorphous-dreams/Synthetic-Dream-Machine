@@ -12,7 +12,6 @@
  * Law: lar:///ha.ka.ba/lares/docs/pono/cli-test-laws#/the-laws
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -40,9 +39,9 @@ function sourceFiles(dir: string): string[] {
 interface AstNode { readonly type: string; readonly [field: string]: unknown }
 const isNode = (v: unknown): v is AstNode => typeof v === "object" && v !== null && typeof (v as { type?: unknown }).type === "string";
 
-/** Parse one TypeScript source as a tree: its types strip away (they call nothing), and what stays parses as a module. */
+/** Parse one TypeScript source as a tree; its type nodes ride along and call nothing. */
 function parse(text: string): AstNode {
-  return parseAst(stripTypeScriptTypes(text, { mode: "transform" })) as unknown as AstNode;
+  return parseAst(text, { lang: "ts" }) as unknown as AstNode;
 }
 const parseFile = (path: string): AstNode => parse(readFileSync(path, "utf8"));
 
@@ -54,13 +53,16 @@ function walk(node: AstNode, visit: (n: AstNode) => void): void {
   }
 }
 
+/** The nodes a callee may wear around the name it calls. */
+const CALLEE_WRAPPERS = new Set(["ChainExpression", "ParenthesizedExpression", "TSAsExpression", "TSSatisfiesExpression", "TSNonNullExpression", "TSInstantiationExpression"]);
+
 /** Every name a node calls: `f(…)` reads as `f`, `a.b.f(…)` reads as `f`. */
 function calledNames(node: AstNode): Set<string> {
   const out = new Set<string>();
   walk(node, (n) => {
     if (n.type !== "CallExpression" && n.type !== "NewExpression") return;
     let callee = n["callee"];
-    while (isNode(callee) && (callee.type === "ChainExpression" || callee.type === "ParenthesizedExpression")) callee = callee["expression"];
+    while (isNode(callee) && CALLEE_WRAPPERS.has(callee.type)) callee = callee["expression"];
     if (!isNode(callee)) return;
     if (callee.type === "Identifier") out.add(String(callee["name"]));
     else if (callee.type === "MemberExpression" && isNode(callee["property"])) {

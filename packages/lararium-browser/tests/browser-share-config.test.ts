@@ -71,7 +71,7 @@ describe("browserShareConfig", () => {
     // CONTROL: the bare cross-operator gate keeps a private plane off the relay.
     expect(await cfg.access("relay" as never, PRIVATE_DOC)).toBe(false);
     // A ring composed onto the gate widens it by the face's own planes, for the peer it proved …
-    fedGate = { mayFederate: async (doc, peer) => (doc === PRIVATE_DOC && peer === "relay") || base.mayFederate(doc, peer) };
+    fedGate = { mayFederate: async (doc, peer) => (doc === PRIVATE_DOC && peer === "relay") || base.mayFederate(doc) };
     expect(await cfg.access("relay" as never, PRIVATE_DOC)).toBe(true);
     expect(await cfg.announce("relay" as never, PRIVATE_DOC)).toBe(true);
     // … and the public shelf still crosses through the base it composed over.
@@ -88,7 +88,7 @@ describe("browserShareConfig", () => {
     // Before the ring stands, a sibling reaches nothing — though it rides no relay socket.
     expect(await cfg.access("sibling" as never, FACE_A)).toBe(false);
     const base = new DeterministicFederationGate(NEXUS);
-    siblingGate = { mayFederate: async (doc, peer) => (doc === FACE_A && peer === "sibling") || base.mayFederate(doc, peer) };
+    siblingGate = { mayFederate: async (doc, peer) => (doc === FACE_A && peer === "sibling") || base.mayFederate(doc) };
     expect(await cfg.access("sibling" as never, FACE_A)).toBe(true);
     expect(await cfg.access("sibling" as never, CROSSROADS)).toBe(true);
     // Another face's plane, the @daemon, any private plane: withheld on both hooks.

@@ -96,7 +96,7 @@ describe("a bare body through placeMeme and readMeme", () => {
   test("a writer that read the bare hold edits it under that base", async () => {
     const sink = memorySink();
     const first = await placeMeme({ uri: URI, text: "a body\n" }, sink);
-    const edit = await placeMeme({ uri: URI, text: "a second body\n", baseHash: first.canonicalHash }, sink);
+    const edit = await placeMeme({ uri: URI, text: "a second body\n", baseHash: first.canonicalHash! }, sink);
     expect(edit.decision).toBe("ingest");
     expect((await readMeme(URI, sink))!.text).toBe("a second body\n");
   });
@@ -121,7 +121,7 @@ describe("a bare body through placeMeme and readMeme", () => {
   test("a framed carrier placed over a bare hold replaces it under the hold's base", async () => {
     const sink = memorySink();
     const first = await placeMeme({ uri: URI, text: "a body\n" }, sink);
-    const r = await placeMeme({ uri: URI, text: framed(URI, ["a"]), baseHash: first.canonicalHash }, sink);
+    const r = await placeMeme({ uri: URI, text: framed(URI, ["a"]), baseHash: first.canonicalHash! }, sink);
     expect(r.decision).toBe("ingest");
     expect((await readMeme(URI, sink))!.text).toContain("<<~ ahu slot=`#/a`>>");
   });
@@ -130,7 +130,7 @@ describe("a bare body through placeMeme and readMeme", () => {
     const sink = memorySink();
     const r = await placeMeme({ uri: URI, text: framed(URI, ["a", "b"]) }, sink);
     expect(r.decision).toBe("ingest");
-    expect(r.landed.sort()).toEqual([URI, `${URI}#/a`, `${URI}#/b`]);
+    expect([...r.landed].sort()).toEqual([URI, `${URI}#/a`, `${URI}#/b`]);
     const read = (await readMeme(URI, sink))!;
     expect(read.canonicalHash).toBe(r.canonicalHash);
     expect(read.text).toContain("<<~ ahu slot=`#/a`>>");

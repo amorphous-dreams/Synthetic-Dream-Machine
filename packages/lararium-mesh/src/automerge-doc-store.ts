@@ -78,6 +78,12 @@ function _freezeRecord(raw: StoredLarRecord): LarTiddlerRecord {
   return record.meta?.deleted !== true && _gone(raw) ? Object.freeze({ tiddler: record.tiddler, meta: Object.freeze({ ...(record.meta ?? {}), deleted: true as const }) }) : record;
 }
 
+/** A record many readers share: each list a field holds freezes with it, so no reader's write reaches the next reader. */
+function _heldWhole(record: LarTiddlerRecord): LarTiddlerRecord {
+  for (const value of Object.values(record.tiddler)) if (Array.isArray(value)) Object.freeze(value);
+  return record;
+}
+
 /**
  * THE STANDING RECORD OF A TITLE. Two hands that each made the page where none stood leave two records at the one key; the mark wins over
  * the other side's words, which rest beneath it, so a raised kāpae reads raised whichever side Automerge ranks first.
@@ -461,8 +467,29 @@ export class AutomergeDocStore implements LarTiddlerStore {
   }
 
   async get(title: string): Promise<LarTiddlerRecord | null> {
-    return _standing(this.handle.doc()?.tiddlers, title);
+    return this._standingNow(title);
   }
+
+  /**
+   * THE STANDING RECORD OF A TITLE, READ ONCE PER DOCUMENT STATE. A reading asks the engine for the conflicts at the title, at its
+   * `meta` and at its mark, and unwraps every field; a wiki shore, a projector and a door each read the same title while the
+   * document stands. So a record stays with the document object it read: every change hands the handle a new document object
+   * (a merge that moves only a conflict's hidden side included), and the next ask reads afresh. An absent title costs one map
+   * lookup and holds nothing.
+   */
+  private _standingNow(title: string): LarTiddlerRecord | null {
+    const standing = this.handle.doc();
+    if (!standing) return null;
+    if (this._read?.doc !== standing) this._read = { doc: standing, records: new Map() };
+    const held = this._read.records.get(title);
+    if (held !== undefined) return held;
+    const record = _standing(standing.tiddlers, title);
+    if (record !== null) this._read.records.set(title, _heldWhole(record));
+    return record;
+  }
+
+  /** The records `_standingNow` read, beside the document object they stand in. */
+  private _read: { readonly doc: LarDoc; readonly records: Map<string, LarTiddlerRecord> } | null = null;
 
   /**
    * The standing document's record for `title` (a tombstone included) with the document's heads, read in
@@ -470,7 +497,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
    * `{ record: null }` and reads no heads: absence costs one map lookup.
    */
   readNow(title: string): { record: LarTiddlerRecord | null; heads?: readonly string[] } {
-    const record = _standing(this.handle.doc()?.tiddlers, title);
+    const record = this._standingNow(title);
     if (!record) return { record: null };
     return { record, heads: this._headsOf(this.handle.doc()!) };
   }

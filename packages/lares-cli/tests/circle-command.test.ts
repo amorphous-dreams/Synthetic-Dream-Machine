@@ -87,7 +87,7 @@ async function cardFile(dir: string, seedByte: number, glamour: string): Promise
   const chain = [mintHandleInception(did, did, "ab".repeat(32), `hkeynext-${"cd".repeat(32)}`)];
   const nym = chain[0]!.prefix;
   const card = await signHandleCard(
-    { nym, chain, glamour, version: 1, prev: null, expiry: Date.now() + 86_400_000, standing: null },
+    { nym, chain, glamour, parents: [], standing: null, fleetProof: null },
     ed25519SignerFromSeed(signingSeedFromHex(signingKey)),
   );
   const path = join(dir, `${glamour}.card.json`);

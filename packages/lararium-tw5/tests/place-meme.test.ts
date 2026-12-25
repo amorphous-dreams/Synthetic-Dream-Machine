@@ -38,7 +38,7 @@ describe("★ placeMeme lands a meme from text alone ★", () => {
     const sink = memorySink();
     const r = await placeMeme({ uri: URI, text: meme(["a", "b"]) }, sink);
     expect(r.decision).toBe("ingest");
-    expect(r.landed.sort()).toEqual([URI, `${URI}#/a`, `${URI}#/b`]);
+    expect([...r.landed].sort()).toEqual([URI, `${URI}#/a`, `${URI}#/b`]);
     expect(r.tombstoned).toEqual([]);
     expect(sink.store.has(`${URI}#/b`)).toBe(true);
   });
@@ -141,7 +141,7 @@ describe("★ placeMeme lands a meme from text alone ★", () => {
     const first = await placeMeme({ uri: URI, text: meme(["a"]) }, sink);
     // A second writer moves the records past the base the first writer read.
     await placeMeme({ uri: URI, text: meme(["a", "b"]) }, sink);
-    const r = await placeMeme({ uri: URI, text: meme(["a", "z"]), baseHash: first.canonicalHash }, sink);
+    const r = await placeMeme({ uri: URI, text: meme(["a", "z"]), baseHash: first.canonicalHash! }, sink);
     expect(r.decision).toBe("conflict");
     expect(sink.store.has(`${URI}#/z`)).toBe(false);
     expect(sink.store.has(`${URI}#/b`)).toBe(true);
@@ -150,7 +150,7 @@ describe("★ placeMeme lands a meme from text alone ★", () => {
   test("a current base hash lets the write through", async () => {
     const sink = memorySink();
     const first = await placeMeme({ uri: URI, text: meme(["a"]) }, sink);
-    const r = await placeMeme({ uri: URI, text: meme(["a", "z"]), baseHash: first.canonicalHash }, sink);
+    const r = await placeMeme({ uri: URI, text: meme(["a", "z"]), baseHash: first.canonicalHash! }, sink);
     expect(r.decision).toBe("ingest");
     expect(sink.store.has(`${URI}#/z`)).toBe(true);
   });
@@ -229,7 +229,7 @@ describe("the read half", () => {
     const placed = await placeMeme({ uri: URI, text: meme(["a"]) }, sink);
     const read = await readMeme(URI, sink);
     expect(read?.canonicalHash).toBe(placed.canonicalHash);
-    const r = await placeMeme({ uri: URI, text: meme(["a", "b"]), baseHash: read?.canonicalHash }, sink);
+    const r = await placeMeme({ uri: URI, text: meme(["a", "b"]), baseHash: read!.canonicalHash }, sink);
     expect(r.decision).toBe("ingest");
   });
 });

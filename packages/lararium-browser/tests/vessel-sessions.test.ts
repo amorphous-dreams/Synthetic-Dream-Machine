@@ -25,8 +25,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { readyWorker } from "./fixtures/ready-worker.js";
 import { generateOrLoadBrowserVesselIdentity } from "../src/browser-vessel-identity.js";
 import { lockBrowserCustody, readBrowserCustody, readKeystoreRecord, sealBrowserKeystore } from "../src/browser-custody.js";
-import { sessionLifetimeLock, standVesselHouse, type LitVessel, type VesselHouse } from "../src/vessel-sessions.js";
-import type { CustodyAsk } from "../src/browser-boot-custody.js";
+import { sessionLifetimeLock, standVesselHouse, type HouseAsk, type LitVessel, type VesselHouse } from "../src/vessel-sessions.js";
 
 const SLOW = 180_000;
 const PASS = { kind: "passphrase", passphrase: "the hearth keeps its fire" } as const;
@@ -53,8 +52,8 @@ function fakeVessel() {
 
 /** A tab's ceremony: it answers each ask with the route and counts what it was asked. */
 function tab(route: typeof PASS | null = PASS) {
-  const asked: CustodyAsk["kind"][] = [];
-  return { asked, ask: (q: CustodyAsk) => { asked.push(q.kind); return Promise.resolve(route); } };
+  const asked: HouseAsk["kind"][] = [];
+  return { asked, ask: (q: HouseAsk) => { asked.push(q.kind); return Promise.resolve(route); } };
 }
 
 async function clearVessel(tag: string): Promise<string> {

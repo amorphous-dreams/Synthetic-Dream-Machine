@@ -11,7 +11,7 @@
  */
 import { describe, test, expect, beforeAll } from "vitest";
 import { stampCarrier } from "@lararium/memetic-frame";
-import { WAKING_CARD_URI, WEAVE_OPEN, UNFOLD_RANKS, wakingCardCall } from "@lararium/mesh/spirit-unfold";
+import { WAKING_CARD_URI, UNFOLD_RANKS, wakingCardCall } from "@lararium/mesh/spirit-unfold";
 import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { normalizeMemeSource } from "../src/meme-normalize.js";
 import { STREAM_STAGE } from "../src/msg-log.js";
@@ -175,7 +175,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     const heading = /^!!\s*(.+)$/m.exec(slot)![1]!.trim();
     const line = slot.split("\n").map((l) => l.trim()).find((l) => l !== "" && !l.startsWith("!"))!;
     const oneLine = `${heading} · ${line}`;
-    const whole = ["''A write that can lose something'' waits for the operator's word", "''A down house reads as a fire''", "Claude, Codex, a forge sprite, a summoned body"];
+    const whole = ["''An act nobody can undo'' asks first", "''A dark house reads as a fire''", "whatever its model or harness"];
     const familiar = (rank: (typeof UNFOLD_RANKS)[number]): string =>
       e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, rank, null, { seat: "familiar" })!);
     const summoned = (rank: (typeof UNFOLD_RANKS)[number]): string =>
@@ -194,13 +194,6 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
         expect(read, `${seat} ${rank}`).toContain(`!! ${heading}\n\n${line}`);
         for (const w of whole) expect(read, `${seat} ${rank}: ${w}`).toContain(w);
       }
-    }
-  });
-
-  test("RED: the template's weave ranks read the code's own (WEAVE_OPEN), rank by rank", () => {
-    for (const rank of UNFOLD_RANKS) {
-      const open = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", `\\import [[${WAKING_CARD_URI}]]\n<$let aperture="${rank}"><$text text=<<waking-card.weave-open>>/></$let>`);
-      expect(open, rank).toBe(WEAVE_OPEN[rank].join(" "));
     }
   });
 

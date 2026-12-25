@@ -28,7 +28,7 @@ function fakeTw(initial: Record<string, Fields>) {
     filterTiddlers: (expr: string): string[] => {
       const m = /^\[all\[tiddlers\]stack:has\[(.+)\]\]$/.exec(expr);
       if (!m) throw new Error(`fake wiki cannot run: ${expr}`);
-      const op: TW5FilterOperator = { operator: "stack", suffix: "has", operand: m[1]! };
+      const op: TW5FilterOperator = { operator: "stack", suffix: "has", operand: m[1]!, operands: [{ text: m[1]! }] };
       return stack(source, op);
     },
     getTiddler: (title: string) => {
@@ -51,7 +51,7 @@ function fakeTw(initial: Record<string, Fields>) {
     modules: { define: (name: string, type: string, definition: string) => { defined.push(`${type}:${name}:${definition}`); } },
   };
 
-  return { tw: tw as never, tiddlers, defined, titles: Object.keys(initial) };
+  return { tw: tw as typeof tw & Parameters<typeof bootTrustedModules>[0], tiddlers, defined, titles: Object.keys(initial) };
 }
 
 const title = "lar:///ha.ka.ba/bags/test/modules/probe";

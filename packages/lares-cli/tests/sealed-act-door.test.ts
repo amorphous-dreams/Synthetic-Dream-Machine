@@ -70,6 +70,7 @@ import type { SessionFace } from "@lararium/mesh/session-contract";
 import { Repo } from "../../lararium-node/node_modules/@automerge/automerge-repo/dist/index.js";
 import { dispatch } from "../src/bin/lares.js";
 import { sealedActVia } from "../src/sealed-act-door.js";
+import { fixtureSigner } from "./support/session-signer.js";
 import { TEST_PASSPHRASE } from "./support/found-route.js";
 import { sendCustodyFrame } from "../src/custody-door.js";
 import { carryOwnName, clearOwnName, makeFleetDeclarationStore, makeFleetPetnameStore, readFleetSelves } from "../src/daemon-persona-store.js";
@@ -135,7 +136,7 @@ async function standVessel(opts: { unlocked: boolean; table?: (act: string, args
       if (!Number.isSafeInteger(ordinal)) return { ok: false, refusal: "face-hint-malformed" };
       sessions.push(faceRef);
       return { ok: true, supply: { face: sessionFace(faceRef), ordinal, profile: "seat", presenter: `verified-${faceRef}`, anchor: PLACE,
-        mint: async () => ({ ok: true as const, signer: { dropped: false, drop() { /* holds no key */ } } }) } };
+        mint: async () => ({ ok: true as const, signer: fixtureSigner() }) } };
     } } });
   front.attach({ ...seat, handleSessionFrame: (parsed: unknown, sock: Socket) => { frames.push(parsed); seat.handleSessionFrame!(parsed, sock); } });
   for (let i = 0; i < 200 && !existsSync(claim.socketPath); i++) await new Promise((r) => setTimeout(r, 10));

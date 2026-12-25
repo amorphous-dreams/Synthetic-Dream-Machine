@@ -31,6 +31,8 @@ import { deterministicDocUrl, realmWorkingLayerDocUrl } from "@lararium/mesh/det
 import { VerbTable } from "@lararium/tw5";
 import { makeVesselResidency } from "../../lararium-tw5/src/vessel-residency-wiring.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
+import type { DocHandle } from "@lararium/mesh/automerge";
+import { tiddlerText } from "@lararium/mesh/base-doc";
 
 const seed = new Uint8Array(32).fill(37);
 
@@ -40,7 +42,7 @@ let ceremony: Ceremony;
 let verifyingKey: string;
 let kel: { prefix: string; chain: NonNullable<ReturnType<typeof personaKelChainForPrefix>> };
 let daemonHandle: Awaited<ReturnType<ReturnType<typeof makeIslandRepo>["find"]>>;
-let secretHandle: Awaited<ReturnType<ReturnType<typeof makeIslandRepo>["find"]>>;
+let secretHandle: DocHandle<LarDoc>;
 const secretRest = { assertSealed: async () => true }; // This fixture's Repo holds no disk storage.
 
 beforeAll(async () => {
@@ -51,7 +53,7 @@ beforeAll(async () => {
   await probe.dispose();
   secretHandle = repo.create<LarDoc>(emptyLarDoc());
   ceremony = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1),
-    repo, secretHandle, secretRest, vesselSeed: seed, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
+    repo, secretHandle, secretRest, placeVerifyingKey: verifyingKey, vesselDisplayName: "Gate witness",
     binding: { mode: "self-stood", signerSeed: seed }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });
   const board = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(verifyingKey), "board:persona-kel");
@@ -95,7 +97,7 @@ function island(options: { floor?: boolean; floorKey?: "stands"; catalogs?: bool
       veilArchiveBytes: ceremony.veilArchive,
     }),
   };
-  const options_ = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: async () => "clear" });
+  const options_ = operatorDaemonOptions({ daemonAuth } as never, { dyadReading: async () => "clear" as const });
   const trace = { wikiDocId: "automerge:daemon-wiki", libraryBagDocIds: [] as readonly string[] };
   return {
     stateHandle,
@@ -125,8 +127,8 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
     expect(answered).toEqual(late);                      // one answer, early or late: never the floor's by default
     // The answer names the FACE's device slots, the entries the vessel state holds under the face's group.
     const entries = (stateHandle.doc() as LarDoc).tiddlers;
-    expect(answered.workingUrl).toBe(String(entries[daemonSlotTitle("working", ceremony.personaGroupId)]?.tiddler?.text));
-    expect(answered.draftUrl).toBe(String(entries[daemonSlotTitle("draft", ceremony.personaGroupId)]?.tiddler?.text));
+    expect(answered.workingUrl).toBe(String(tiddlerText(entries[daemonSlotTitle("working", ceremony.personaGroupId)])));
+    expect(answered.draftUrl).toBe(String(tiddlerText(entries[daemonSlotTitle("draft", ceremony.personaGroupId)])));
   });
 
   test("custody stands over the composition: the keyhive, its holder and the seat answer the binding before any engine boots", async () => {
@@ -137,8 +139,8 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
     composed();
     const answered = await early;
     const entries = (stateHandle.doc() as LarDoc).tiddlers;
-    expect(answered.workingUrl).toBe(String(entries[daemonSlotTitle("working", ceremony.personaGroupId)]?.tiddler?.text));
-    expect(answered.draftUrl).toBe(String(entries[daemonSlotTitle("draft", ceremony.personaGroupId)]?.tiddler?.text));
+    expect(answered.workingUrl).toBe(String(tiddlerText(entries[daemonSlotTitle("working", ceremony.personaGroupId)])));
+    expect(answered.draftUrl).toBe(String(tiddlerText(entries[daemonSlotTitle("draft", ceremony.personaGroupId)])));
   });
 
   test("the herm answers while its vessel stays locked and its face never stands, and takes the face's layers once the seat lands", async () => {

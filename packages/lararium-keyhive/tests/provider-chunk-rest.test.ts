@@ -52,6 +52,6 @@ describe("lockbox wraps do not rest bag chunks", () => {
     const calls: unknown[] = [], rest = { put: async (...a: unknown[]) => { calls.push(a); }, list: async (...a: unknown[]) => { calls.push(a); return []; }, drop: async (...a: unknown[]) => { calls.push(a); } };
     const f = await stand(0x85, rest), r = await stand(0x86); await f.receiveContactCard(await r.contactCard()); await r.receiveContactCard(await f.contactCard());
     const key = mintContentKey(), bagId = "lar:///lockbox/rest", payload = { bagId, locator: bagLocatorOf(key, bagId), keyVersion: keyVersionIdOf(key, bagId), key };
-    await wrapLockbox({ payload, readers: [await r.vesselIdentifierHex()], shore: keyhiveLockboxShore([f]) }); expect(calls).toEqual([]);
+    await wrapLockbox({ payload, readers: [await r.vesselIdentifierHex()], shore: keyhiveLockboxShore([f], { restArchive: async () => {} }) }); expect(calls).toEqual([]);
   });
 });
