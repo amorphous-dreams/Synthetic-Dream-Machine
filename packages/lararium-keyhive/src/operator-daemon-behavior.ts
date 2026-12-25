@@ -483,12 +483,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const lighting = new Map<string, Promise<void>>();
   /** Why a composed face's light refused, by face key, until its next light. */
   const lightRefused = new Map<string, string>();
-  /**
-   * THE LIGHTING SIBLINGS THE WORN HIVE NEVER MET: it holds no agent for them, so a seat such a sibling granted reads only once
-   * its light hands over its card and its events. The worn face's "no" waits on these lights alone.
-   */
-  const unmet = new Set<string>();
-  /** The lighting siblings whose rested events never crossed (the store refused the read): every worn answer waits on their lights. */
+  /** The lighting siblings whose events the worn hive has not heard: every worn answer waits on their lights. */
   const unheard = new Set<string>();
   const lightsOf = (keys: ReadonlySet<string>): Promise<void>[] => [...keys].flatMap((key) => { const lit = lighting.get(key); return lit ? [lit] : []; });
   /** Every composed face's light has ended, lit or refused. */
@@ -3300,27 +3295,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // answers a read while they light. Each stands in `lighting` until its light ends, and the vessel hears every face's
       // settled word by name (`composed`), lit or refused: it adopted the face lit before the island opened, and no ask of
       // its own stands behind a manifest light.
-      // WHAT EACH SIBLING RESTED CROSSES TO THE WORN HIVE BEFORE EA: the sibling's cap events rest in custody under its own
-      // face, and the worn hive keeps every event it ingests, so the store names the ones still owed and only those cross. A
-      // revocation the sibling landed therefore stands in the worn hive before it answers its first ask.
-      unmet.clear(); unheard.clear();
-      for (const face of daemonAuth.joinedFaces ?? []) {
-        const key = bareKey(face.atom.key), who = typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12);
-        try {
-          await bootWait(`island-rested-${who}`, "a joined face's rested cap events crossing to the worn hive", (async () => {
-            const wornStore = secretEvents(ctx, daemonAuth.personaGroupId!);
-            const { owed, rested } = await secretEvents(ctx, face.personaGroupId).beyond(daemonAuth.personaGroupId!);
-            const before = await wornStore.weight();
-            if (owed.length > 0) await keyhive.ingestPeerEvents(owed);
-            const after = owed.length > 0 ? await wornStore.weight() : before;
-            console.log(`[daemon] face ${who}: ${owed.length} of ${rested} rested cap event(s) crossed to the worn hive; the worn store rests ${before.records} record(s), ${before.bytes} bytes -> ${after.records} record(s), ${after.bytes} bytes`);
-          })());
-        } catch (error) {
-          unheard.add(key);
-          console.warn(`[daemon] face ${who}: its rested cap events stayed unread (${error instanceof Error ? error.message : String(error)}); the worn face's answers wait on its light`);
-        }
-        if (!(await keyhive.knowsAgent(key).catch(() => false))) unmet.add(key);
-      }
+      // NOTHING OF A SIBLING'S CROSSES BEFORE EA: ingesting a long-lived face's rested cap events holds this island's one thread
+      // whole, so no wiki answers while it runs. Each sibling stands unheard until its own light hands over its card and its
+      // events; the worn hive's answers wait on that light, so a revocation the sibling landed still reads before any answer.
+      unheard.clear();
+      for (const face of daemonAuth.joinedFaces ?? []) unheard.add(bareKey(face.atom.key));
       let prior: Promise<void> = Promise.resolve();
       for (const face of daemonAuth.joinedFaces ?? []) {
         const key = bareKey(face.atom.key), after = prior;
@@ -3336,7 +3315,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           }
           ctx.post(mkDaemonFaceSettled(face.atom.key, "composed", true));
         }).catch(() => {}).finally(() => {
-          if (lighting.get(key) === lit) { lighting.delete(key); unmet.delete(key); unheard.delete(key); }
+          if (lighting.get(key) === lit) { lighting.delete(key); unheard.delete(key); }
           // THE WAKING ENDS BY HEEDING THE DOORS: a leave that met this face still waking waits on a door's next pass, and this
           // call gives it one, whether the face lit or refused.
           void flushOwedLeaves();
@@ -3388,14 +3367,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             return { ok: false, reason: "kahu-reach: house canon takes a face this vessel lit; a presenter it never lit holds none here" };
           }
           const worn = mounted(args.presenter);
-          // A sibling whose rested events stayed unread holds every worn answer until its light hands them over.
+          // The worn hive answers once every lighting sibling's light has handed over what that sibling rested.
           if (worn) await Promise.all(lightsOf(unheard));
-          const answer = await mountedKahuVerifier.verify(args);
-          // THE WORN FACE'S "NO" WAITS ON A SIBLING IT NEVER MET: that sibling's grant reads only after its light hands over its
-          // card, so the ask runs once more then. A "yes" stands: every rested revocation crossed before ea.
-          const owing = worn && !answer.ok ? lightsOf(unmet) : [];
-          if (owing.length === 0) return answer;
-          await Promise.all(owing);
           return mountedKahuVerifier.verify(args);
         },
       };
