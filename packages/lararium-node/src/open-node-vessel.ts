@@ -89,7 +89,9 @@ import type { DiskMirrorGrant } from "@lararium/mesh/vessel-island-pool-core-doo
 import { emptyLarDoc, tiddlerText, ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
-import { plainRecord, plainRecordOrNull } from "@lararium/mesh/stored-value";
+import { plainRecord, plainRecordOrNull, plainValue } from "@lararium/mesh/stored-value";
+import { editBases } from "@lararium/mesh/canon-under-edit";
+import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import {
   LARARIUM_DOC_URI,
   CATALOG_DOC_URI,
@@ -5514,6 +5516,7 @@ async function prepareNodeBootOn(
     // THE DOORS OPEN FIRST: the collect reads git and the whole cache on the thread every door answers on, so it begins once the
     // vessel serves its callers, and it breathes between one floor's hold and the next.
     let floorReach: ReadonlySet<string> = new Set();
+    const canonBases = async (): Promise<Map<string, string> | null> => hermEditBases(repo, (await readDaemonDoc()).doc());
     let floorCollect: Promise<void> = opts.doorsOpen ?? Promise.resolve();
     const collectFloors = (): Promise<void> => {
       floorCollect = floorCollect.then(async () => {
@@ -5526,11 +5529,17 @@ async function prepareNodeBootOn(
         // Every await comes first, so the held floors, the protect set and the walk read one moment the JS turn holds whole; a
         // floor that came to be held while the holds above breathed takes its hold here.
         const references = casReferences([...(await assembly.composite.entries())]);
+        const bases = await canonBases();
+        if (bases === null) { console.warn("[floor] the herm's edits will not read: superseded floor members stay"); return; }
         const stateDoc = (await readDaemonDoc()).doc();
         const genesisHeld = genesisProtectSet(genesisDir, assembly.islandHandle.doc());
         if (genesisHeld === "unreadable") { console.warn("[floor] the genesis protect set will not derive: superseded floor members stay"); return; }
         const floors = floorsOf(stateDoc);
         for (const m of floors) hold(m);
+        // A CANON VERSION A LIVE EDIT NAMES STAYS (`refs/held/base/<cid>`): the edit meets the moved canon against it, here or on a device
+        // that asks for it later. It leaves once no edit names it. Edits this vessel cannot read keep every member.
+        for (const cid of bases.keys()) holds.set(cid, holdNamed("base", cid, [cid], heldHomes, undefined, census));
+        releaseHeld(heldHomes.realmRoot, "base", bases.keys());
         const held = floors.map((m) => holds.get(m)!);
         const refusal = heldCensusRefusal(held, heldHomes);
         if (refusal !== null) console.warn(`[floor] ${refusal}`);
@@ -5548,7 +5557,7 @@ async function prepareNodeBootOn(
           if (released.length > 0) console.log(`[floor] ${released.length} superseded floor ref(s) left the holding realm's git`);
           if (abandoned.length > 0) console.log(`[floor] ${abandoned.length} staged floor ref(s) whose stager left unpinned left the holding realm's git`);
         }
-        const r = collectSupersededFloors({ casDir: cidDir, floors, protect: new Set([...genesisHeld, ...sweepProtect]), references, pins: readCasPins(cidDir), currentLife: storeClaim.life });
+        const r = collectSupersededFloors({ casDir: cidDir, floors, protect: new Set([...genesisHeld, ...sweepProtect, ...bases.keys()]), references, pins: readCasPins(cidDir), currentLife: storeClaim.life });
         floorReach = r.reach;
         if (r.withheld) console.warn(`[floor] superseded floor members stay: ${r.withheld}`);
         else if (r.collected.length > 0) console.log(`[floor] ${r.collected.length} superseded floor member(s) left the CAS · ${r.kept.length} held`);
@@ -6706,6 +6715,14 @@ export interface SessionSignLift {
   readonly seated: () => void;
 }
 
+/** The canon versions the herm's live edits name, read off the place's working layer; empty where none stands, null where it will not read. */
+async function hermEditBases(repo: Repo, place: LarDoc | undefined): Promise<Map<string, string> | null> {
+  const url = tiddlerText(ownEntry(place?.tiddlers, floorSlotTitle(HERM_WIKI_SLUG, "working")));
+  if (!url) return new Map();
+  const edits = await repo.find<LarDoc>(url as AutomergeUrl).then((h) => h.doc(), () => undefined);
+  return edits ? editBases(Object.values(edits.tiddlers ?? {}).map((entry) => plainValue(entry) as LarTiddlerRecord)) : null;
+}
+
 /**
  * The composition's own unbound line, beside the daemon island's (which reads binding mints over its own Repo): each
  * document a cap created on this vessel's Repo while it built and named under no pointer (`capMintsUnpointed`).
@@ -6779,6 +6796,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     const porch = mountFloorPorch({
       ...(opts.httpServer ? { httpServer: opts.httpServer } : {}), ...(opts.dispatcher ? { dispatcher: opts.dispatcher } : {}), repo: p.repo,
       nexusPubkey: p.nexusPubkey, casDir: p.cidDir, serveCas: true,
+      bases: async () => (await hermEditBases(p.repo, (await p.repo.find<LarDoc>(p.daemonDocUrl() as AutomergeUrl)).doc())) ?? new Map<string, string>(),
       onLog: (line) => console.log(`[lararium] ${line}`),
     });
     roleCaps.push(() => porch.dispose());

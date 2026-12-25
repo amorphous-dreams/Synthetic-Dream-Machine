@@ -1,16 +1,7 @@
-<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
-
-<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/glass/house-acts`>>
-<<^ code=`&#x0002;`>>
-
-```toml meta
-cacheable = true
-caption   = "House acts"
-role      = "Every affordance carrier this wiki holds, and every one the herm holds beside it, by bearing, each with its one line; a link opens the carrier in the wiki that holds it"
-title     = "lar:///ha.ka.ba/lararium/tw5/ui/glass/house-acts"
-type      = "text/memetic-wikitext+tiddlywiki"
-uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/house-acts"
-```
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/house-acts
+caption: House acts
+role: Every affordance carrier this wiki holds, and every one the herm holds beside it, by bearing, each with its one line; a link opens the carrier in the wiki that holds it
+type: text/memetic-wikitext+tiddlywiki
 
 \whitespace trim
 \procedure act-line() <div class="lar-glass-layer"><$link><$text text={{{ [<currentTiddler>removeprefix[lar:///]] }}}/></$link>&#32;· <$text text={{!!role}}/></div>
@@ -25,7 +16,3 @@ uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/house-acts"
 </$lar-wiki>
 </$list>
 </$let>
-
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VcpHnQnIQU-_tudEwisICBm8IP2QpHMqG-1K1XAa5b0`>>
-
-<<^ code=`&#x0004;` to=`?`>>

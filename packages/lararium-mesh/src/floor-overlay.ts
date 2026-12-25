@@ -208,7 +208,7 @@ export interface FloorAdoptionPorts {
 }
 
 /** The draft record a collision stands: the merged record with the live edit's words at each conflict, in TW5's draft shape. */
-function floorDraftOf(title: string, merge: FloorMerge): LarTiddlerRecord {
+export function floorDraftOf(title: string, merge: FloorMerge): LarTiddlerRecord {
   const removed = merge.conflicts.filter((key) => merge.ours[key] === undefined);
   return {
     tiddler: {
@@ -216,7 +216,7 @@ function floorDraftOf(title: string, merge: FloorMerge): LarTiddlerRecord {
       title: floorDraftTitle(title),
       "draft.of": title,
       "draft.title": title,
-      "lar-conflict-actor": "live",
+      "lar-conflict-actor": "an edit made before canon changed",
       "lar-conflict-fields": merge.conflicts.join(" "),
       "lar-conflict-live": "",
       ...(removed.length > 0 ? { "lar-conflict-removed": removed.join(" ") } : {}),

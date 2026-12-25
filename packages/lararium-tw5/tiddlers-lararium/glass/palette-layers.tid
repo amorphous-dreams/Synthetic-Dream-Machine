@@ -1,0 +1,8 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/glass/palette-layers
+command-palette-name: Layers of a title (lower a kāpae)
+command-palette-type: actionString
+role: Command palette command: open the layers page for a title that reads gone here
+tags: $:/tags/CommandPaletteCommand
+type: text/memetic-wikitext+tiddlywiki
+
+<$action-navigate $to="lar:///ha.ka.ba/lararium/tw5/ui/glass/hidden-here"/>
