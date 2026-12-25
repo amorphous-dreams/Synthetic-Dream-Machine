@@ -176,9 +176,9 @@ async function collectPlugins(attestations: Map<string, PluginBuildAttestation>)
       ...(att         && { attestation: att }),
     });
   }
-  // The shelf plugins: pinned by path and cid, their bodies read from the library realm's git through the forge's mirror, each a `recipe-plugin` a wiki's `floor-plugins`
+  // The shelf plugins: pinned by path and cid, their bodies read from the committed genesis/cas where it holds them, else from the library realm's git through the forge's mirror, each a `recipe-plugin` a wiki's `floor-plugins`
   // picks. They fold into no actor seed (`deriveGenesisActorSeed` reads the plugin root alone).
-  for (const entry of collectShelfPlugins(readShelfPluginPins(), larRealmsHome())) {
+  for (const entry of collectShelfPlugins(readShelfPluginPins(), () => larRealmsHome(), join(DEFAULT_GENESIS_DIR, "cas"))) {
     console.log(`[genesis] shelf    recipe-plugin ${entry.id}${entry.version ? `  v${entry.version}` : ""}  sha=${entry.sha256.slice(0, 12)}…`);
     entries.push(entry);
   }

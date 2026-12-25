@@ -5,7 +5,8 @@
  * them). The bake reads each blob from the forge's mirror of that repository (`realms/forge/repos/<owner>-<repo>.git`, the road
  * the core's fork mirror rides), fetching once where the mirror lacks the commit, and checks the bytes against the sha256. A
  * miss at any step refuses the bake by the plugin's id: no seed bakes without a pinned body. The baked bytes rest in
- * `genesis/cas`, so a seat that only reads genesis (CI, a browser) needs no library. Each enters the seed as a `recipe-plugin`
+ * `genesis/cas`, so a seat that only reads genesis (CI, a browser) needs no library, and a later bake reads a body the
+ * committed `genesis/cas` already holds from there, asking the mirror only for a pin that moved. Each enters the seed as a `recipe-plugin`
  * blob, the class the forge plugin rides: outside the fixed boot set, mounted only where a wiki's `floor-plugins` names its id.
  * The pins sit outside the plugin root `deriveGenesisActorSeed` folds, so a pinned plugin moves no genesis identity.
  */
@@ -67,10 +68,26 @@ export function readShelfBody(pin: ShelfPluginPin, realms: string): Uint8Array {
   return blob;
 }
 
-/** One `recipe-plugin` entry per pin, its body read from the library realm's git under `realms`. Any miss throws by the plugin's id. */
-export function collectShelfPlugins(pins: readonly ShelfPluginPin[], realms: string): GenesisPluginEntry[] {
-  return pins.map((pin) => ({
-    id: pin.id, ...(pin.version && { version: pin.version }), sha256: pin.sha256, mimeType: "application/json", blob: readShelfBody(pin, realms),
-    kind: "recipe-plugin" as const, ...(pin.license && { license: pin.license }),
-  }));
+/**
+ * One `recipe-plugin` entry per pin. A body the committed `genesis/cas` (`cas`) already holds under the pinned sha256, hashing
+ * to it, serves with no mirror and no house root: a hand bake on a plain bench reads the tree alone. Only a pin whose body the
+ * tree lacks (a pin that moved) asks the library realm's git under `realms()`. Where neither gives the body the bake refuses
+ * by the plugin's id.
+ */
+export function collectShelfPlugins(pins: readonly ShelfPluginPin[], realms: () => string, cas?: string): GenesisPluginEntry[] {
+  return pins.map((pin) => {
+    const held = cas ? join(cas, pin.sha256) : null;
+    let blob = held && existsSync(held) ? new Uint8Array(readFileSync(held)) : null;
+    if (blob && sha256HexBytesSync(blob) !== pin.sha256) blob = null;
+    if (!blob) {
+      let home: string;
+      try { home = realms(); }
+      catch (error) { throw new Error(`[genesis] shelf-plugin-unreachable: ${pin.id} pins ${pin.sha256}, genesis/cas holds no such body, and no house root names a mirror: ${String(error)}`); }
+      blob = readShelfBody(pin, home);
+    }
+    return {
+      id: pin.id, ...(pin.version && { version: pin.version }), sha256: pin.sha256, mimeType: "application/json", blob,
+      kind: "recipe-plugin" as const, ...(pin.license && { license: pin.license }),
+    };
+  });
 }

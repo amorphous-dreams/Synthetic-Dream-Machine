@@ -68,21 +68,38 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
 
   test("the bake's collection reads each pinned body from the mirror's git and names it a recipe-plugin blob by its cid", () => {
     const { pins, realms, bodies } = shelf();
-    const entries = collectShelfPlugins(pins, realms);
+    const entries = collectShelfPlugins(pins, () => realms);
     expect(entries.map((e) => e.sha256)).toEqual(pins.map((p) => p.sha256));
     expect(entries.every((e) => e.kind === "recipe-plugin" && e.mimeType === "application/json")).toBe(true);
     for (const e of entries) expect(e.blob).toEqual(bodies.get(e.sha256));
   });
 
+  test("a body the committed genesis/cas holds under the pinned sha256 serves the bake with no mirror and no house root", () => {
+    const { pins, bodies } = shelf();
+    const cas = mkdtempSync(join(tmpdir(), "shelf-cas-"));
+    made.push(cas);
+    for (const [cid, bytes] of bodies) writeFileSync(join(cas, cid), bytes);
+    const unnamed = (): string => { throw new Error("HouseRootUnnamed"); };
+    expect(collectShelfPlugins(pins, unnamed, cas).map((e) => e.sha256)).toEqual(pins.map((p) => p.sha256));
+    // A CAS member that hashes to another name serves nothing: the read falls to the mirror, and with none it refuses by id.
+    writeFileSync(join(cas, pins[1]!.sha256), "altered");
+    expect(() => collectShelfPlugins(pins, unnamed, cas)).toThrow(/shelf-plugin-unreachable: \$:\/plugins\/flibbles\/relink.*HouseRootUnnamed/);
+    // A pin that moved past the tree reads from the mirror.
+    const { pins: moved, realms } = shelf();
+    const bare = mkdtempSync(join(tmpdir(), "shelf-cas-empty-"));
+    made.push(bare);
+    expect(collectShelfPlugins(moved, () => realms, bare).length).toBe(6);
+  });
+
   test("a miss refuses by the plugin's id: another hash, no body at the path, a commit the mirror lacks", () => {
     const { pins, realms } = shelf();
     const relink = pins[1]!;
-    expect(() => collectShelfPlugins([{ ...relink, sha256: "0".repeat(64) }], realms)).toThrow(/shelf-plugin-differs: \$:\/plugins\/flibbles\/relink/);
-    expect(() => collectShelfPlugins([{ ...relink, path: "shelves/plugins/none.json" }], realms)).toThrow(/shelf-plugin-absent: \$:\/plugins\/flibbles\/relink/);
+    expect(() => collectShelfPlugins([{ ...relink, sha256: "0".repeat(64) }], () => realms)).toThrow(/shelf-plugin-differs: \$:\/plugins\/flibbles\/relink/);
+    expect(() => collectShelfPlugins([{ ...relink, path: "shelves/plugins/none.json" }], () => realms)).toThrow(/shelf-plugin-absent: \$:\/plugins\/flibbles\/relink/);
     // The mirror lacks the commit and the fetch reaches no remote (ssh refuses outright): the read refuses, it bakes nothing.
     const cut = process.env["GIT_SSH_COMMAND"];
     process.env["GIT_SSH_COMMAND"] = "false";
-    try { expect(() => collectShelfPlugins([{ ...relink, commit: "1".repeat(40) }], realms)).toThrow(/shelf-plugin-commit-absent: \$:\/plugins\/flibbles\/relink/); }
+    try { expect(() => collectShelfPlugins([{ ...relink, commit: "1".repeat(40) }], () => realms)).toThrow(/shelf-plugin-commit-absent: \$:\/plugins\/flibbles\/relink/); }
     finally { if (cut === undefined) delete process.env["GIT_SSH_COMMAND"]; else process.env["GIT_SSH_COMMAND"] = cut; }
   });
 
@@ -92,7 +109,7 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
     const fixed = new TextEncoder().encode("[]");
     const islandBlobs = Object.fromEntries([
       ["fixed", { id: "fixed", sha256: sha256HexBytesSync(fixed), mimeType: "application/json" }],
-      ...collectShelfPlugins(pins, realms).map((e) => [e.id, { id: e.id, sha256: e.sha256, mimeType: e.mimeType, kind: e.kind }] as const),
+      ...collectShelfPlugins(pins, () => realms).map((e) => [e.id, { id: e.id, sha256: e.sha256, mimeType: e.mimeType, kind: e.kind }] as const),
     ]);
     const inputs = { islandBlobs, lookup: () => undefined, readBytes: (cid: string) => read(cid), floorCid: null } as never;
     const daemon = await resolveRecipePluginCids({ wikiSlug: DAEMON_WIKI_SLUG, floorPlugins: unnamedFloorPlugins(DAEMON_WIKI_SLUG) }, inputs);
