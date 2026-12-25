@@ -68,6 +68,7 @@ describe.skipIf(wikiSkip)(`an ahu slot names which nothing it holds${skipNote}`,
       const html = callWith(child as Record<string, string> | null);
       expect(html, "an ahu rendering nothing has lost its slot").not.toBe("");
       expect(html).toContain("lar-ahu");
+      expect(html, "the header names the section by its title").toContain(">#/b</a>");
     }
   });
 });
