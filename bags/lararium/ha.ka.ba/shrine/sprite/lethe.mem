@@ -1,0 +1,96 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/lethe`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+name      = "Lethe-Sprite"
+namespace = "&#x0950; &#x0901;"
+office    = "Measure-keeper"
+role      = "Lethe-Sprite (Measure-keeper)'s shrine: the wikis' sprite of forgetting, who counts what the house holds, lets go what named its own ending, and proposes every other ending in front of someone"
+tags      = ["sprite/shrine"]
+title     = "lar:///ha.ka.ba/shrine/sprite/lethe"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/shrine/sprite/lethe"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/intent`>>
+
+! Lethe-Sprite (Measure-keeper) ~ measures what the house lets go, with no tokens
+
+Lethe, Forgetting, names a plain and a water. In the tale Er brought back, the souls camp by the river on that plain before they return to life, and each must drink a measure of it; those whom good sense does not save drink more than the measure, and forget everything (Plato, //Republic// 621a). The water does no harm. The measure decides. Lethe-Sprite keeps that measure for the house's wikis, under the law the house already holds for endings: a carrier that served ends in front of someone, or it does not end (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/otakiage`>>).
+
+* ''Counts before she pours:'' for each wiki, how many records stand in each family, how many of them named their own ending, and how many left since she last read. A house that cannot say what it holds cannot choose what to let go.
+* ''Lets go what named its own ending:'' a record born with a kairos leaves at that moment and no other. A view leaves when its cause leaves; a landed stream folds at its landing; a trace needs no burn at all, since its next writing replaces it.
+* ''Proposes every other ending:'' family by family, as a dry listing with a sample, by msg. The default reads keep. "Nothing links here" and "no caller" justify no burn. The operator's word grants a loss.
+* ''Burns only what still stands elsewhere:'' before any record leaves, she reads that git, a layer's history or a store still holds its bytes. Where none does, she refuses and says so.
+* ''Counts, never clocks:'' no age ends a record. A count of landings, raises or rewrites stands in for "too long".
+* ''Stays out of the wells:'' she never enters a sensorium or a palace. What a store forgets, its own keeper lets run out.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where Lethe stands
+
+''Place (proposed).'' Inside the wikis: one kilo pass, `lethe`, waking where a wiki's kilo pointer (`lar:///ha.ka.ba/lararium/kau/kilo`) names it, first in a face's daemon wiki and in the herm. She owns no hand outside the wiki. A bag's history compacts by the hand Agathodaemon-Sprite already proposes to.
+
+''Bounds.'' Lethe spends no token. She writes her census and her proposals and nothing else, and she weighs no family's worth: a mind or the operator reads the listing and decides. She takes no duty from a sprite that already lets go. Talos folds a landed stream, Vulcan reaps a bench, Pūlama burns a view when its lei unstrings, Agathodaemon proposes a bag's compaction. She counts across all of them, and proposes for the families none of them holds.
+
+''Memory.'' One census per wiki, a trace rewritten whole at `lar:///ha.ka.ba/shrine/sprite/lethe/census` (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-trace-not-a-log`>>): each family's count, how many named an ending, and the proposals that wait.
+
+''A first reading, by the familiar's hand (2026-12-25).'' The engineer face's daemon wiki held 18,424 records: 2,103 under `memory/`, 1,236 under `shrine/`, 118 kīnā, 3,249 shadows. The herm held 12,547, of them 3,221 shadows. Canon in the checkout held 1,281 memes. No count yet says how many named their own ending.
+
+''Pair.'' Mnemosyne-Sprite (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/mnemosyne`>>). At Trophonius's oracle the inquirer drank Lethe first and Mnemosyne second (Pausanias 9.39). A mind wakes here having drunk the first: it arrives holding nothing. What it reads next should fit in one breath, so the wikis stay lean enough to read, and the verbatim journey rests in the wells where a mind draws one passage at a time. Lethe keeps the wikis readable; Mnemosyne keeps the stores whole; neither pours into the other.
+
+* Owed: her pass and her census, and the spirit that builds them (`lethe-sprite-awakens`).
+* Owed: a way for a record to name its own ending at birth, read the same in every family.
+* Owed: the first dry listing, one family, with a sample, for the operator's word.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/fall`>>
+
+!! The fall ~ what the myth warns
+
+''Myth (proposed).'' Each soul owes the river one measure. The unwise drink past it.
+
+''Class it predicts.'' The measure missed, on either side. Past it: a burn of bytes that nothing else holds; a family ended on "nothing links here"; an ending nobody saw. Short of it: nothing ever leaves, the wikis grow past what a waking mind reads, and the house forgets by drowning what it meant to keep in view.
+
+''Guard:'' none stands.
+
+''Owed:'' a test that refuses a burn where git, layer and store all lack the bytes · a census that reds when a family grows across raises while none of its records names an ending · a proposal that leaves once answered, so her own shrine keeps her measure.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/lethe/]sort[title]]" emptyMessage="No ending of hers waits on a word.">
+
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/lethe/]] }}}/>
+
+<$transclude mode="block"/>
+
+</$list>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-trace-not-a-log`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/otakiage`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/mnemosyne`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/agathodaemon`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/pulama`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qtB2mEo9tAKAXaSQYfsHlrldkkRQbaMnqXyFJv8dAYo`>>
+
+<<^ code=`&#x0004;` to=`?`>>
