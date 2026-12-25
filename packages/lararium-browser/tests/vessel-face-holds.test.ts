@@ -35,7 +35,6 @@ import { browserWalkStore } from "../src/browser-walk.js";
 import { bindSyntheticBrowserCustodySlot } from "./browser-custody-fixture.js";
 import { standVesselHouse, type HouseAsk, type LitVessel, type VesselHouse } from "../src/vessel-sessions.js";
 
-const SLOW = 300_000;
 const PASS = { kind: "passphrase", passphrase: "the founded face keeps its fire" } as const;
 const OTHER = { kind: "passphrase", passphrase: "another fire" } as const;
 const WRONG = { kind: "passphrase", passphrase: "not this face's route" } as const;
@@ -81,7 +80,7 @@ describe("a session wears a face only by its own unlock", () => {
     expect(house.session(b.sessionId).admission).toBe("admitted");
     expect(house.session(b.sessionId).face).toBeNull();
     expect(house.session(a.sessionId).face).toBeNull();
-  }, SLOW);
+  });
 
   test("FH1 RED a faceless second tab into a founding wears no face — CONTROL: the founder wears it, a later right route admits", async () => {
     const idbName = `holds-founding-${crypto.randomUUID()}`;
@@ -112,7 +111,7 @@ describe("a session wears a face only by its own unlock", () => {
     const d = house.open({ tabId: "tab-d" });
     await house.admit(d.sessionId, { ask: async () => PASS });
     expect(house.session(d.sessionId).face, "CONTROL: its own right route admits it wearing the face").toBe(founded);
-  }, SLOW);
+  });
 });
 
 describe("a failed light holds nothing", () => {
@@ -144,7 +143,7 @@ describe("a failed light holds nothing", () => {
     await founding.close(f.sessionId, "pagehide");
     expect((await readBrowserCustody(fresh)) , "the place key drops at the floor with no session").toMatchObject({ reading: "sealed", unlocked: false });
     expect(heldUnnamedFace(fresh), "the unnamed founder key drops at the floor").toBeNull();
-  }, SLOW);
+  });
 });
 
 describe("a switch's key leaves with the switch", () => {
@@ -172,7 +171,7 @@ describe("a switch's key leaves with the switch", () => {
     await house.admit(s2.sessionId, { ask: async () => PASS });
     await house.switchFace(s2.sessionId, b, { ask: async () => OTHER });
     expect(faceCustodyHeld(idbName, b), "CONTROL: a landed switch holds the target").toBe(true);
-  }, SLOW);
+  });
 
   test("FH4 RED a failed switch spares an asking session's key of the target — CONTROL: the switch's own target key drops", async () => {
     const idbName = `holds-switch-asking-${crypto.randomUUID()}`;
@@ -215,7 +214,7 @@ describe("a switch's key leaves with the switch", () => {
     await h2.admit(s2.sessionId, { ask: async () => PASS });
     await expect(h2.switchFace(s2.sessionId, b, { ask: async () => OTHER, intent: async () => { throw new Error("no rest"); } })).rejects.toThrow(/no rest/);
     expect(faceCustodyHeld(c, b), "CONTROL: the switch's own target key drops").toBe(false);
-  }, SLOW);
+  });
 });
 
 describe("each face's unlock opens its own tree", () => {
@@ -245,7 +244,7 @@ describe("each face's unlock opens its own tree", () => {
     await h2.admit(s2.sessionId, { ask: async (q) => { asks2.push(q); return PASS; } });
     expect(asks2.map((q) => q.face), "CONTROL: one route for face and place asks once").toEqual([c]);
     expect((await readBrowserCustody(one)), "CONTROL: and opens the place").toMatchObject({ unlocked: true });
-  }, SLOW);
+  });
 
   test("FH6 RED `unnamed:` names no face — CONTROL: a PersonaGroup opens a session", async () => {
     expect(() => checkFaceName("unnamed:00ff"), "the reserved founding spelling names no face").toThrow(/face-name-reserved/);
@@ -264,7 +263,7 @@ describe("the place tree holds no face secret", () => {
     const wrap = { keyClass: "relation", info: "x", nonce: "00", wrapped: "00" } as never;
     await expect(writeBrowserSeedWrap(idbName, b, wrap), "a face whose tree stands takes no wrap").rejects.toThrow(/ward-passkey-refused/);
     await expect(writeBrowserSeedWrap(idbName, face("treeless"), wrap), "CONTROL").resolves.toBeUndefined();
-  }, SLOW);
+  });
 
   test("FH8 RED a walk record refuses a carry receipt — CONTROL: invite, wallet and grant rest", async () => {
     const idbName = `holds-walk-${crypto.randomUUID()}`;
@@ -277,5 +276,5 @@ describe("the place tree holds no face secret", () => {
     const receipt = { cid: `blake3:${"c".repeat(64)}`, ref: "d".repeat(64), key: "e".repeat(64) };
     await expect(store.update(gate, () => ({ nexusAid: aid, invite, carried: [receipt] })), "a carry receipt names a face secret").rejects.toThrow(/walk-receipt-unhomed/);
     expect((await store.read(gate))?.carried, "nothing of the receipt rests").toBeUndefined();
-  }, SLOW);
+  });
 });

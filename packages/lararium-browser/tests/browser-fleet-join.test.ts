@@ -93,7 +93,7 @@ describe("the browser's fleet join", () => {
     // A FACE THIS BROWSER ALREADY STANDS keeps its tree: only the renewed join leaves.
     expect(await browserFleetJoinAbandon(s.idbName, GROUP, { stands: true })).toBe(true);
     expect(await rests()).toEqual(before.filter((r) => !r.endsWith("/fleet-join-pending")));
-  }, 90_000);
+  });
 
   test("B1 — the browser mints its own face-scoped key and requests; the same offer again answers the kept request", async () => {
     const s = await stage();
@@ -116,7 +116,7 @@ describe("the browser's fleet join", () => {
     expect((await door("0xc3c3c3c3c3c3c3c3", request.atomKey)).vesselTag).not.toBe(request.vesselTag);
     const other = await stage();
     expect((await browserVesselFaceTagDoor(other.idbName, FIXTURE_WARD)(GROUP, request.atomKey)).vesselTag).not.toBe(request.vesselTag);
-  }, 90_000);   // two browsers, three face trees and two ward-key mints: five scrypt binds, slow under a full run's load
+  });
 
   test("RED: the browser's tag secret rests random in its face's own record, so a thief holding the place seed computes no face's tag", async () => {
     const s = await stage();

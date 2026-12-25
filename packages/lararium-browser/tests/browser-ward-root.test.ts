@@ -44,7 +44,6 @@ const PASSKEY = { kind: "passkey", credentialId: new Uint8Array([1, 2, 3]), prfO
 const WARD_MAGIC = new TextEncoder().encode("lares-ward-seal");
 const FACE = "g-ward-root";
 const fresh = (tag: string) => `lares:ward-root-${tag}-${globalThis.crypto.randomUUID()}`;
-const SLOW = 120_000;
 
 async function recordOf(idbName: string, record: string): Promise<unknown> {
   const db = await openVesselIdb(idbName);
@@ -100,7 +99,7 @@ describe("r1 · unlocked custody never reaches the face root", () => {
     await withCustodyRecords(idbName, (records) => records.delete(`nexus-key/${FACE}/nexus-a`));
     expect(await readKeystoreRecord(idbName, `nexus-key/${FACE}/nexus-a`)).toBeUndefined();
     expect(await listBrowserPersonaRoots(idbName)).toEqual([0]);
-  }, SLOW);
+  });
 });
 
 describe("r2 · one fresh route, one ward act", () => {
@@ -122,7 +121,7 @@ describe("r2 · one fresh route, one ward act", () => {
     // The ward key and the seed each passed the watch, and each reads all zero once the act answered.
     expect(watched.length).toBeGreaterThanOrEqual(2);
     for (const secret of watched) expect(secret.every((b) => b === 0), "a secret the act opened stands unzeroed").toBe(true);
-  }, SLOW);
+  });
 });
 
 describe("r3 · a passkey never opens or binds the ward", () => {
@@ -151,7 +150,7 @@ describe("r3 · a passkey never opens or binds the ward", () => {
     // CONTROL: the human route signs.
     const signed = await browserWardSign(idbName, 0, WARD, new Uint8Array([1]), spawnCore(watched));
     expect(signed.key).toBe(rootKey);
-  }, SLOW);
+  });
 });
 
 describe("r4 · the root rests under the ward from its first write", () => {
@@ -162,7 +161,7 @@ describe("r4 · the root rests under the ward from its first write", () => {
     expect(await recordOf(idbName, "sealed/persona-root-h0")).toBeUndefined();
     expect(await recordOf(idbName, "persona-root-h0")).toBeUndefined();
     expect((await browserWardSign(idbName, 0, WARD, new Uint8Array([2]), spawnCore([]))).key).toBe(rootKey);
-  }, SLOW);
+  });
 
   test("RED: the browser's own founding lands its root under the ward, bound over the route the founding asked for twice alike; CONTROL: the founding edge names that warded root", async () => {
     const idbName = fresh("r4-found");
@@ -179,7 +178,7 @@ describe("r4 · the root rests under the ward from its first write", () => {
     db.close();
     const signed = await browserWardSign(idbName, 0, WARD, new Uint8Array([3]), spawnCore([]));
     expect(social?.deviceEdge.personaRootDid.toLowerCase()).toContain(signed.key.toLowerCase());
-  }, SLOW);
+  });
 });
 
 describe("r4b · a founding's ward binds only over a route retyped alike", () => {
@@ -194,7 +193,7 @@ describe("r4b · a founding's ward binds only over a route retyped alike", () =>
     expect(reading).toBe("ward-route-mismatch");
     expect(await recordOf(idbName, await wardRecord(idbName, "persona-root"))).toBeUndefined();
     expect(await recordOf(idbName, await wardRecord(idbName, "slots"))).toBeUndefined();
-  }, SLOW);
+  });
 });
 
 describe("r5 · the walk's possession check reads no seed", () => {
@@ -210,5 +209,5 @@ describe("r5 · the walk's possession check reads no seed", () => {
     expect(leaf.seed).toHaveLength(32);
     expect((await keystoreKeys(idbName)).filter((k) => /persona-root(?!-roster)/.test(k))).toEqual([await wardRecord(idbName, "persona-root")]);
     await expect(browserWalkLeaf(idbName, AID, "g-held-nowhere")).rejects.toThrow();
-  }, SLOW);
+  });
 });

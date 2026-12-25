@@ -84,7 +84,7 @@ describe("the stood working document crosses with its name", () => {
   test("M0 MEASURE: the name alone, its push still in flight, refuses document-unavailable", async () => {
     const { host, island } = await vesselPair();
     await expect(hostMount(host, await islandAnswer(island, false))).rejects.toMatchObject({ name: "WorkingDocumentUnavailableRefusal" });
-  }, 30_000);
+  });
 
   test("R1 RED: the answer carries the stood bytes; the host lands them and mounts the working layer as its working layer", async () => {
     const { host, island } = await vesselPair();
@@ -92,7 +92,7 @@ describe("the stood working document crosses with its name", () => {
     const working = wikiSlotUri("lararium", "working");
     expect(composite.defaultWritableBagId()).toBe(working);
     expect((await composite.storeForBag(working)!.get("lar:///weld/stood"))?.tiddler.text).toBe("the island stood it");
-  }, 30_000);
+  });
 
   test("C1 CONTROL: the faceless floor names and carries no working document, and mounts with no default writable", async () => {
     const { host, island } = await vesselPair();
@@ -102,7 +102,7 @@ describe("the stood working document crosses with its name", () => {
     const composite = await hostMount(host, answer);
     expect(composite.hasBag(wikiSlotUri("lararium", "working"))).toBe(false);
     expect(composite.defaultWritableBagId()).toBeNull();
-  }, 30_000);
+  });
 
   test("C2 CONTROL: a landing over a copy that already synced merges, never forks", async () => {
     const { host, island } = await vesselPair();
@@ -113,5 +113,5 @@ describe("the stood working document crosses with its name", () => {
     const held = await host.find<LarDoc>(answer.workingUrl as never);
     const islandHeads = A.getHeads((await island.find<LarDoc>(answer.workingUrl as never)).doc()!);
     expect(A.getHeads(held.doc()!)).toEqual(islandHeads);
-  }, 30_000);
+  });
 });

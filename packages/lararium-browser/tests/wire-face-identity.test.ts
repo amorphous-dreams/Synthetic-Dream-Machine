@@ -30,7 +30,6 @@ vi.mock("../../lararium-mesh/src/lar-ws-client-adapter.ts", async (orig) => {
   return { ...(await orig<object>()), LarWSClientAdapter: rig.FakeRelayAdapter };
 });
 
-const SLOW = 300_000;
 const hearth = "cd".repeat(32);
 const named = { [LARARIUM_DOC_URI]: generateAutomergeUrl() };
 const FACE_A = "a1".repeat(32);
@@ -63,5 +62,5 @@ describe("the veil at the wire: one browser store presents no identifier under t
     const again = await presentAs(idbName, FACE_A);
     expect(again.storageId, "the same face keeps its store id across a restart").toBe(a.storageId);
     expect(again.peerId, "each boot mints its own peer id").not.toBe(a.peerId);
-  }, SLOW);
+  });
 });

@@ -55,7 +55,6 @@ import { proveCustodyRoute } from "../src/browser-custody-proof.js";
 import { readBrowserWornRecord, writeBrowserWornRecord } from "../src/browser-worn-home.js";
 import { faceGroupDigest } from "../src/browser-face-custody.js";
 
-const SLOW = 120_000;
 const ROUTE = { kind: "passphrase", passphrase: "browser fixture custody slot" } as const;
 const KEY = new Uint8Array([4, 5, 6]);   // the secret home's address bytes stand in for a place record
 const workers: Worker[] = [];
@@ -144,7 +143,7 @@ describe("the browser keeper worker", () => {
     dial(fresh, idbName);
     expect(await refusal(readKeystoreRecord(idbName, "secret-home"))).toBe("sealed-locked");
     expect(await refusal(readKeystoreRecord(idbName, "face-atom/group-a"))).toBe("face-locked");
-  }, SLOW);
+  });
 
   it("KW3: the vessel's sync lock darkens its mirror at once and locks the keeper", async () => {
     const { idbName } = await foundedStore();
@@ -158,7 +157,7 @@ describe("the browser keeper worker", () => {
     const second = dial(keeper, idbName);
     expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "the keeper locked").toBe("sealed-locked");
     expect(second.mirror().place).toBe(false);
-  }, SLOW);
+  });
 
   it("KW4: a ceremony's route rests at the keeper, and the vessel holds its ticket alone", async () => {
     const { idbName } = await foundedStore();
@@ -178,7 +177,7 @@ describe("the browser keeper worker", () => {
     first.dispose();
     dial(keeper, idbName);
     expect(await refusal(unlockBrowserCustody(idbName, [ticket!])), "the older vessel's ticket went with its life").toBe("needs-the-human");
-  }, SLOW);
+  });
 
   it("KW5: a face record by its face and record rides the session, and the act door serves none", async () => {
     const { idbName } = await foundedStore();
@@ -198,7 +197,7 @@ describe("the browser keeper worker", () => {
     expect(await refusal(first.act("face.read", ["group-a", "empty/1"])), "the act door holds no face record act").toBe("needs-the-human");
     first.dispose();
     expect(await refusal(readFaceRecord(idbName, "group-a", "empty/1")), "CONTROL: unseated, no face key rests here").toBe("face-locked");
-  }, SLOW);
+  });
 
   it("KW6: the floor's rest key derives at the keeper, no session reads its seed, and the vessel key rests apart", async () => {
     const idbName = `keeper-worker-${crypto.randomUUID()}`;
@@ -220,7 +219,7 @@ describe("the browser keeper worker", () => {
     const session = await first.session();
     expect(await refusal(session!.ask("record.read", { home: KEYSTORE_HOME, file: "floor-rest" })), "no session reads the seed").toBe("needs-the-human");
     expect(await refusal(readKeystoreRecord(idbName, "floor-rest")), "nor any record door seated on the keeper").toBe("needs-the-human");
-  }, SLOW);
+  });
 
   it("KW7: the page's hand closes a lit face LIVE in two phases — the vessel stops serving it, answers, and only then the key locks", async () => {
     const { idbName, custodyId } = await foundedStore();
@@ -264,7 +263,7 @@ describe("the browser keeper worker", () => {
     await shut;
     expect(browserCustodyUnlocked(idbName)).toBe(false);
     expect(await refusal(hand(keeper, "light")), "the hand names no verb it holds none of").toBe("needs-the-human");
-  }, SLOW);
+  });
 
   it("KW8: the vessel's sync mirror carries every custody change the keeper answered, in the same tick", async () => {
     const { idbName, custodyId } = await foundedStore();
@@ -282,7 +281,7 @@ describe("the browser keeper worker", () => {
     expect(browserCustodyUnlocked(idbName), "same tick as the hand's whole lock").toBe(false);
     await Promise.resolve();
     expect(browserCustodyUnlocked(idbName), "and the next").toBe(false);
-  }, SLOW);
+  });
 
   it("KW9: the keeper serves keys only to an admitted image — the founding admits the first, the hand admits and ends the rest", async () => {
     const { idbName } = await foundedStore();
@@ -322,7 +321,7 @@ describe("the browser keeper worker", () => {
     dial(keeper, idbName);
     expect(await hand(keeper, "lock")).toEqual({ reading: "locked", place: true });
     expect(await refusal(hand(keeper, "admit", { image: OTHER })), "a locked place").toBe("pulama-locked");
-  }, SLOW);
+  });
 
   it("KW10: the floor stands admission's second root — the founding pins the served floor innermost, Nexus pins stack outward, the mirror carries them", async () => {
     const { idbName } = await foundedStore();
@@ -365,7 +364,7 @@ describe("the browser keeper worker", () => {
     const bare = dial(keeper, idbName, IMAGE, FLOOR);
     expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "an ended anon pin").toBe("sealed-locked");
     bare.dispose();
-  }, SLOW);
+  });
 
   it("KW11: an invite carried in at the glass admits its Nexus floor pin and bundle; the anon pin stands first and stays; a link refuses", async () => {
     const { idbName } = await foundedStore();
@@ -393,7 +392,7 @@ describe("the browser keeper worker", () => {
     dial(keeper, idbName);
     await hand(keeper, "lock");
     expect(await refusal(hand(keeper, "invite", { seed })), "a locked place").toBe("pulama-locked");
-  }, SLOW);
+  });
 
   it("KW12: a hand ask's password proves at the keeper and mints one pass for its painted act; the pass spends once; a floor accept's pass admits its pin", async () => {
     const { idbName } = await foundedStore();
@@ -446,7 +445,7 @@ describe("the browser keeper worker", () => {
     const second = dial(keeper, idbName);
     expect(await refusal(second.act("hand.spend", [held.pass, "shore remove"])), "another door's pass").toBe("hand-pass-unknown");
     expect(await refusal(first.act("hand.spend", [held.pass, "shore remove"])), "the older vessel's pass went with its life").toBe("hand-pass-unknown");
-  }, SLOW);
+  });
 
   it("KW12b: at a bare floor (no slot tree yet) a hand pass needs the act's own words typed, and nothing else", async () => {
     const idbName = `keeper-worker-bare-${crypto.randomUUID()}`;
@@ -461,7 +460,7 @@ describe("the browser keeper worker", () => {
     };
     expect(await refusal(client.act("hand.prove", [await route("shore remove", "yes")])), "other words").toBe("hand-words-differ");
     expect(await client.act<HandPass>("hand.prove", [await route("shore remove", "shore remove")])).toMatchObject({ act: "shore remove" });
-  }, SLOW);
+  });
 
   it("KW13: the glass's rekey moves every tree the current passphrase opens; the old one opens nothing after", async () => {
     const { idbName } = await foundedStore();
@@ -487,7 +486,7 @@ describe("the browser keeper worker", () => {
     expect(await refusal(client.act("hand.rekey", [current, await route(NEW), await route(NEW)])), "the tickets spent").toBe("needs-the-human");
     expect((await proveCustodyRoute(idbName, [{ kind: "passphrase", passphrase: ROUTE.passphrase }])).reading, "the old passphrase opens nothing").toBe("no-slot-opens");
     expect((await proveCustodyRoute(idbName, [{ kind: "passphrase", passphrase: NEW }])).reading, "the new one opens").toBe("opens");
-  }, SLOW);
+  });
 
   it("KW14: a wear rests the face at the keeper's own worn record; a reloaded keeper answers it at the open, ahead of any unlock", async () => {
     const { idbName } = await foundedStore();
@@ -516,5 +515,5 @@ describe("the browser keeper worker", () => {
     const third = dial(await keeperWorker(), other.idbName);
     await third.opened;
     expect(third.mirror().worn, "a stale record names no face").toBeUndefined();
-  }, SLOW);
+  });
 });

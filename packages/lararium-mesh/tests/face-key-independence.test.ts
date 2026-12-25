@@ -45,7 +45,7 @@ describe("one passphrase, unrelated face keys", () => {
     expect(pin0.wrapped).not.toBe(pin1.wrapped);
     // A tree commits to its own key: face 1's tree refuses face 0's FCK as its tree key.
     await expect(bindSlot(tree1, fck0, { t: 1, pins: [{ kind: "passphrase", passphrase: "another" }] }, nobleKdf)).rejects.toThrow(/not the tree key this tree commits to/);
-  }, 30_000);
+  });
 
   test("K3 — face keys mint fresh: no two atom seeds or FCKs repeat, and none equals another face's", () => {
     const seeds = new Set(Array.from({ length: 8 }, () => hex(mintFaceAtomSeed())));

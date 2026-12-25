@@ -79,5 +79,5 @@ describe("a peer's sync state never waits on a face's session", () => {
     vesselStore.endHydration();
     await Promise.allSettled([island.shutdown(), vessel.shutdown()]);
     channel.port1.close(); channel.port2.close();
-  }, 15000);
+  });
 });

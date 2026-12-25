@@ -237,7 +237,7 @@ describe("every producer the house uses signs through the door", () => {
     expect(acceptEd25519Key(pub)).toEqual({ ok: true });
     expect(verifyEd25519(sig, MSG, pub)).toBe(true);
   });
-  test("100 fresh keys and signatures all pass (no honest signature leans on a lenient rule)", { timeout: 60_000 }, () => {
+  test("100 fresh keys and signatures all pass (no honest signature leans on a lenient rule)", () => {
     for (let i = 0; i < 100; i++) {
       const secret = curveEd.utils.randomSecretKey();
       const pub = curveEd.getPublicKey(secret);

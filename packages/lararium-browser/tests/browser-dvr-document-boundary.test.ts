@@ -80,5 +80,5 @@ describe("browser D-VR-C: the island owns no document", () => {
     await core.shutdown();
     core = null;
     expect(await databaseNames(), "the island opened no database for a document").toEqual(before);
-  }, 45_000);
+  });
 });

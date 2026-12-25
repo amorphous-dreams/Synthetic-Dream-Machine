@@ -118,7 +118,7 @@ describe("RED (#428 F2) — a name a share line takes out loses its landed grant
 });
 
 describe("a real hive takes a bag's reader back", () => {
-  test("SR2 RED — after `revokeAudience` the grantee's read answers no access; CONTROL: before it, the read stood", { timeout: 90_000 }, async () => {
+  test("SR2 RED — after `revokeAudience` the grantee's read answers no access; CONTROL: before it, the read stood", async () => {
     const strip = (id: string): string => id.replace(/^0x/, "").toLowerCase();
     const stand = async (fill: number): Promise<KeyhiveProvider> => {
       const p = new KeyhiveProvider();

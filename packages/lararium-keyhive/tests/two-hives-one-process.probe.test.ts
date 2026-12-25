@@ -29,7 +29,7 @@ async function byteStream(store: InMemoryEventStore): Promise<string> {
 // store or archive; the shared-store control reads both identifiers, so the scan bites. K15's house reading (one process
 // only after this probe proves separation) stands measured; a Keyhive bump re-reads it.
 describe("K15: two Keyhive hives hold apart in one process", () => {
-  test("interleaving, reboot and lawful cross-read preserve isolation; shared-store controls bite", { timeout: 90_000 }, async () => {
+  test("interleaving, reboot and lawful cross-read preserve isolation; shared-store controls bite", async () => {
     const storeA = new InMemoryEventStore(), storeB = new InMemoryEventStore();
     const a = await stand(0xa1, storeA), b = await stand(0xb2, storeB);
     const readerA = await stand(0xa3, new InMemoryEventStore());

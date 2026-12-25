@@ -18,7 +18,6 @@ import { browserKeystoreCustodyIo } from "../src/browser-custody.js";
 import { bindFirstFaceSlot, clearFaceCustody, faceCustodyHeld, lockFaceCustody, unlockFaceCustody, writeFaceRecord } from "../src/browser-face-custody.js";
 import { standVesselHouse, type LitVessel, type VesselHouse } from "../src/vessel-sessions.js";
 
-const SLOW = 300_000;
 const PASS = { kind: "passphrase", passphrase: "one fire for both faces" } as const;
 const OTHER = { kind: "passphrase", passphrase: "another fire" } as const;
 const face = (tag: string): string => `pg-${tag}-${crypto.randomUUID()}`;
@@ -55,7 +54,7 @@ describe("a face's key stands only while its session stands", () => {
     const s2 = house.open({ tabId: "t2", face: a });
     await house.admit(s2.sessionId, { ask: async () => PASS });
     expect(faceCustodyHeld(idbName, a), "CONTROL: a whole admission holds the key").toBe(true);
-  }, SLOW);
+  });
 });
 
 describe("a clear authenticates the face it names", () => {
@@ -77,7 +76,7 @@ describe("a clear authenticates the face it names", () => {
     await io.write("face-index", new TextEncoder().encode(JSON.stringify({ entries: [ea, eb] })));
     expect((await clearFaceCustody(idbName, a, [PASS], () => true)).reading, "CONTROL: A's own clear lands").toBe("cleared");
     expect((await io.list()).filter((k) => k.includes(eb.custodyId)).sort(), "and leaves B whole").toEqual(before);
-  }, SLOW);
+  });
 });
 
 describe("a failed switch drops what its preflight seated", () => {
@@ -100,5 +99,5 @@ describe("a failed switch drops what its preflight seated", () => {
     await house.admit(s2.sessionId, { ask: async () => PASS });
     await house.switchFace(s2.sessionId, b, { ask: async () => OTHER });
     expect(faceCustodyHeld(idbName, b), "CONTROL: a landed switch holds the target").toBe(true);
-  }, SLOW);
+  });
 });

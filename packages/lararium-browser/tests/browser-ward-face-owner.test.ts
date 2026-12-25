@@ -26,7 +26,6 @@ import { browserPersonaRootHeld, generateOrLoadBrowserPersonaRoot, listBrowserPe
 import { browserWardSigner, type WardWorkerSpawn } from "../src/browser-ward.js";
 import { runWardAct } from "../src/ward-core.js";
 
-const SLOW = 120_000;
 const PLACE = { kind: "passphrase", passphrase: "ward owner place route" } as const;
 const FIXTURE_ROUTE = { kind: "passphrase", passphrase: "browser fixture custody slot" } as const;
 const fresh = (tag: string) => `lares:ward-owner-${tag}-${globalThis.crypto.randomUUID()}`;
@@ -91,7 +90,7 @@ describe("a root rests under its own face's tree", () => {
     expect((await browserWardSigner(idbName, 0, FIXTURE_WARD, spawnCore)).key).toBe(root.verifyingKey);
     expect(readingOf(await settle(generateOrLoadBrowserPersonaRoot(idbName, 0, FIXTURE_WARD, "group-second"))), "a mint naming the face not worn refuses").toBe("face-not-worn");
     expect((await wardRecords(idbName)).length).toBe(6);
-  }, SLOW);
+  });
 
   test("WO2 RED a face clear removes its root, its roster line and its ward-key records; a fresh founding mints fresh — CONTROL: before the clear it signs", async () => {
     const { idbName, root } = await foundedFace("wo2", "group-cleared");
@@ -109,7 +108,7 @@ describe("a root rests under its own face's tree", () => {
     const reborn = await generateOrLoadBrowserPersonaRoot(idbName, 0, FIXTURE_WARD, next);
     expect(reborn.created, "a fresh founding mints a fresh root").toBe(true);
     expect(reborn.verifyingKey).not.toBe(root.verifyingKey);
-  }, SLOW);
+  });
 
   test("WO3 RED no face-key root door survives — CONTROL: an ordinary face record writes", async () => {
     const mod = faceCustody as Record<string, unknown>;
@@ -118,7 +117,7 @@ describe("a root rests under its own face's tree", () => {
     await bindSyntheticBrowserCustodySlot(idbName, "group-records");
     expect(readingOf(await settle(writeFaceRecord(idbName, "group-records", "persona-root", new Uint8Array([1]))))).toBe("record-name-refused");
     expect(await settle(writeFaceRecord(idbName, "group-records", "atom", new Uint8Array([1]))), "CONTROL").toBeNull();
-  }, SLOW);
+  });
 
   test("WO4 RED a clear torn partway through its ward records leaves the rest under the face's tree, and the rerun clears them — CONTROL: the tear landed", async () => {
     const { idbName } = await foundedFace("wo4", "group-torn-clear");
@@ -143,5 +142,5 @@ describe("a root rests under its own face's tree", () => {
     expect(again.reading).toBe("cleared");
     expect((await wardRecords(idbName)).filter((r) => r.startsWith(prefix)), "the rerun finds and removes every record").toEqual([]);
     expect(await listBrowserPersonaRoots(idbName)).toEqual([]);
-  }, SLOW);
+  });
 });

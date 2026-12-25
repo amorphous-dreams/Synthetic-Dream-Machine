@@ -70,7 +70,7 @@ async function stand() {
 const grantTitles = (records: Map<string, LarTiddlerRecord>): string[] => [...records.keys()].filter((t) => t.startsWith("$:/lares/face-grant/"));
 
 describe("a face-join re-enters to one seat, one seal and one grant", () => {
-  test("RED: another hearth refuses before force and provider calls; CONTROL: pinned hearth seats; POSITIVE: replay returns its grant", { timeout: 90_000 }, async () => {
+  test("RED: another hearth refuses before force and provider calls; CONTROL: pinned hearth seats; POSITIVE: replay returns its grant", async () => {
     const t = await stand();
     const other = { ...t.input, summons: { ...t.summons, force: true }, fence: { ...t.input.fence, ownAtom: t.summons.deviceEdge.deviceVerifyingKey } };
     await expect(runFaceJoinOperation(other)).rejects.toThrow("face-join-fence: not-the-pinned-hearth");
@@ -82,7 +82,7 @@ describe("a face-join re-enters to one seat, one seal and one grant", () => {
     expect(await runFaceJoinOperation(t.input)).toEqual(first);
     expect(t.operations.state.puts + t.plane.state.puts).toBe(writes);
   });
-  test("RED: a founder whose own standing this hearth cannot prove, or reads set aside, seats nobody and writes nothing; CONTROL: a standing founder seats", { timeout: 90_000 }, async () => {
+  test("RED: a founder whose own standing this hearth cannot prove, or reads set aside, seats nobody and writes nothing; CONTROL: a standing founder seats", async () => {
     const t = await stand();
     // Every provider call counts: a refusal must land before the seat, the re-seal and the card all.
     let providerCalls = 0;
@@ -114,7 +114,7 @@ describe("a face-join re-enters to one seat, one seal and one grant", () => {
     expect(seated["admitted"]).toBe(true);
     expect(providerCalls).toBeGreaterThan(0);
   });
-  test("a crash after the issue and before the publish re-enters to the grant it issued", { timeout: 90_000 }, async () => {
+  test("a crash after the issue and before the publish re-enters to the grant it issued", async () => {
     const t = await stand();
     // put 1 is the issued record (lands); put 2 is the grant publication (cut).
     t.plane.state.failOn.add(1);
@@ -134,7 +134,7 @@ describe("a face-join re-enters to one seat, one seal and one grant", () => {
     expect((await t.founder.eventsForPeer(t.summons.deviceEdge.deviceDid)).length).toBe(eventsAtCrash);
   });
 
-  test("a crash after the publish and before the completion record returns the published outcome", { timeout: 90_000 }, async () => {
+  test("a crash after the publish and before the completion record returns the published outcome", async () => {
     const t = await stand();
     t.operations.state.failOn.add(2);                                  // the completion record is the second operation write
     await expect(runFaceJoinOperation(t.input)).rejects.toThrow(/cut at put 2/);
@@ -147,7 +147,7 @@ describe("a face-join re-enters to one seat, one seal and one grant", () => {
     expect(t.plane.records.get(first)!.tiddler.text).toBe(text);
   });
 
-  test("a finished join answers the same outcome again and writes nothing", { timeout: 90_000 }, async () => {
+  test("a finished join answers the same outcome again and writes nothing", async () => {
     const t = await stand();
     const one = await runFaceJoinOperation(t.input);
     const writes = t.operations.state.puts + t.plane.state.puts;
@@ -158,7 +158,7 @@ describe("a face-join re-enters to one seat, one seal and one grant", () => {
     expect([...t.operations.records.keys()]).toEqual([await faceOperationTitle(new TextEncoder().encode(t.input.fence.intentId))]);
   });
 
-  test("CONTROL: without the operation record a second join issues a different grant", { timeout: 90_000 }, async () => {
+  test("CONTROL: without the operation record a second join issues a different grant", async () => {
     const t = await stand();
     const first = await runFaceJoin(t.founder, t.summons, t.ctx);
     const second = await runFaceJoin(t.founder, t.summons, t.ctx);
