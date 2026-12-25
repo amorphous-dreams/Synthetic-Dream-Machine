@@ -309,7 +309,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-7ebb2fa09c47ad6b46abaf17f35e8b81b3f953922bd3a7a2e5b0bc10b85453f1";
+export const VESSEL_PROTOCOL = "sha256-f3f43650157c279035ad161eca76df1ae210b4d2d77ad371de0001cb2e79a69b";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";
