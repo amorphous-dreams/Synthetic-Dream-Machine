@@ -13,11 +13,11 @@ import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import type { IslandContext } from "../src/island-context.js";
 import { runSovereignKernel } from "../src/sovereign-kernel.js";
 
-const fake = vi.hoisted(() => ({ handle: null as any, hold: null as any, asks: new Map<string, (title: string) => void>() }));
+const fake = vi.hoisted(() => ({ handle: null as any, hold: null as any, ready: [] as { slot: string }[], asks: new Map<string, (title: string) => void>() }));
 vi.mock("@lararium/mesh/island-repo-door", async (original) => ({ ...await original<object>(), makeIslandRepo: () => ({ flush: async () => {}, shutdown: async () => {} }), replicaHeads: () => ["head-1"] }));
 vi.mock("../src/slot-wait.js", () => ({ waitForSlotDocument: async () => ({ outcome: "ready", handle: fake.handle }) }));
 vi.mock("../src/island-recipe.js", () => ({
-  layIslandComposition: (input: { floorBags: unknown }) => { fake.hold = input.floorBags; return {}; },
+  layIslandComposition: (input: { floorBags: unknown }) => { fake.hold = input.floorBags; fake.ready = (input as { ready?: { slot: string }[] }).ready ?? []; return {}; },
   mountIslandShore: () => ({ adaptor: { routesSave: () => true, keepInEngine: () => {}, stop: async () => [] }, stores: [] }), seedDrained: async () => {},
 }));
 vi.mock("../src/island-seed.js", () => ({ readIslandSeed: async () => ({ preloads: [], titles: new Set(), release: () => [] }) }));
@@ -87,4 +87,28 @@ test("a lacking page keeps no wiki dark: the island starts, an ask brings the pa
   deliver({ type: "cas:arrived" });
   await vi.waitFor(() => expect([reads(HERE), lacks()]).toEqual(["one, moved", []]));
   expect(refused).toEqual([]);
+});
+
+test("a face's canon stands at its unworn wiki's first answer, and waits past it only on the island that holds the keys", async () => {
+  const cut = cutOf({ [HERE]: "one" }), canonBag = "lar:///ha.ka.ba/bags/daemon-sibling";
+  const shore = new Map<string, Uint8Array>([[sha(CORE), CORE], [sha(PLUGIN), PLUGIN]]);
+  const { mount, envelopes } = floorCutMembers(cut);
+  for (const { cid, bytes } of [...mount, ...envelopes]) shore.set(cid, bytes);
+  const doc = { blobs: {}, tiddlers: { [GENESIS_FLOOR_TIDDLER]: { tiddler: { title: GENESIS_FLOOR_TIDDLER, cid: cut.manifestCid } } } as Record<string, unknown> };
+  fake.handle = { documentId: "oracle", doc: () => doc, on: () => {}, off: () => {}, change: () => {} };
+  const laidWith = async (daemonAuth?: IslandMsg_Manifest["daemonAuth"]): Promise<string[]> => {
+    let deliver!: (message: unknown) => void, laid: string[] = [];
+    await new Promise<void>((ready, fault) => {
+      runSovereignKernel({
+        listen: (listener) => { deliver = listener; }, resolveByCid: async (cid) => shore.get(cid) ?? null,
+        post: (message: IslandToVesselMsg) => { if (message.type === "fault") fault(new Error(message.error)); },
+      // The first answer itself, before whatever joins behind it.
+      }, { onEa: () => { laid = fake.ready.map(({ slot }) => slot); ready(); }, onSignal: () => false, onHooAnu: () => {} });
+      const manifest = mkManifest("lar:///test.kernel.hat/wiki", { addEventListener() {} } as unknown as IslandMsg_Manifest["syncPort"], { wikiSlug: "daemon", canonBag } as IslandMsg_Manifest["recipe"], { islandUrl: "automerge:oracle", workingUrl: "automerge:working", canonUrl: "automerge:canon" }, sha(CORE), { pluginCids: [sha(PLUGIN)] });
+      deliver(daemonAuth === undefined ? manifest : { ...manifest, daemonAuth });
+    });
+    return laid;
+  };
+  expect(await laidWith()).toContain(canonBag);
+  expect(await laidWith({ placeVerifyingKey: "0".repeat(64) } as NonNullable<IslandMsg_Manifest["daemonAuth"]>)).not.toContain(canonBag);
 });
