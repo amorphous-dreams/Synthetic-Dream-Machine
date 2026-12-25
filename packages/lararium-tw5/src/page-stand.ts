@@ -87,6 +87,8 @@ export async function standStockPage(options: StockPageOptions) {
       return adaptor;
     };
     const first = seat(options.port, { preloaded: wikiCensus.preloaded, held: wikiCensus.held });
+    // The page's own store answers for the canon marks its first port heard (a page that stands in the herm); they rest beside its records.
+    (tw.wiki as unknown as { canonOf?: (title: string) => string | undefined }).canonOf = first.canonOf;
     const lares = ((tw as unknown as { lares?: Record<string, unknown> }).lares ??= {});
     // THE WORD THIS ENGINE STANDS UNDER: an address that names it opens here, one that names another wiki opens nothing here.
     lares["here"] = options.port.wikiUri;
