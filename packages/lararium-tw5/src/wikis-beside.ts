@@ -173,7 +173,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     const adaptor = makeGlassPortAdaptor({ ...port, wiki: entry.wiki as unknown as GlassWiki, Tiddler: tw.Tiddler as GlassPortOptions["Tiddler"] });
     entry.adaptor = adaptor;
     // The store answers for the canon marks its port heard; they rest beside its records.
-    (entry.wiki as { canonOf?: (title: string) => string | undefined }).canonOf = adaptor.canonOf;
+    (entry.wiki as { canonOf?: (title: string, alone?: boolean) => string | undefined }).canonOf = adaptor.canonOf;
     (entry.wiki as { bagOf?: (title: string) => string | undefined }).bagOf = adaptor.bagOf;
     // The adaptor heard each message first (it listened first): the first whole snapshot means the wiki's records stand.
     entry.stops.push(port.transport.onMessage((message) => {

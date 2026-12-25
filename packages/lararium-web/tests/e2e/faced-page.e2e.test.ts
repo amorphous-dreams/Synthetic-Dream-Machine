@@ -22,6 +22,7 @@
  *   T8  the herm's port says `held` or `edited` beside each record: the drawn page shows the word, and no saved record carries it.
  *   T9  `lar.bag[]` names each title's bag by its lar: address, on the page's own wiki and on the herm beneath.
  *   T7  the Edit button on a `lar://herm/…` frame, typed words and the confirm button write the herm's record alone.
+ *   T10 the "Let this edit go" buttons beside the mark call the engine's own delete: canon's words stand again, one edit at a time.
  */
 import assert from "node:assert/strict";
 import { execFileSync, type ChildProcess } from "node:child_process";
@@ -105,7 +106,7 @@ test("F1 · F2 a founding's ask answers a press above the splash; the faced page
   await context.close();
 });
 
-test("T1–T9 a page on the daemon wiki opens the herm beneath, offers its page on a miss, searches it, and edits it in place", async () => {
+test("T1–T10 a page on the daemon wiki opens the herm beneath, offers its page on a miss, searches it, edits it in place, and lets an edit go", async () => {
   const { context, page, stood } = await founded("faced-daemon");
   const cdp = await context.newCDPSession(page);
   const heap = async (): Promise<number> => { await cdp.send("HeapProfiler.collectGarbage"); return (await cdp.send("Runtime.getHeapUsage")).usedSize; };
@@ -161,7 +162,7 @@ test("T1–T9 a page on the daemon wiki opens the herm beneath, offers its page 
   // T8, second half: the saved page reads edited and its frame says so; the section nobody touched still reads held, so the save
   // rewrote the one title it carried; no field named canon rests in the saved record.
   await page.waitForFunction((address) => document.querySelector(`.lar-address-tiddler[data-lar-address="${address}"] .lar-canon-mark`)?.getAttribute("data-lar-canon") === "edited", AT_HERM, FOREVER);
-  assert.equal((await drawnMark.first().innerText()).trim(), "edited here");
+  assert.match((await drawnMark.first().innerText()).trim(), /^edited here · Let this edit go$/, "the edited page says so and offers to let the edit go");
   assert.deepEqual([await canonOf(CANON), await canonOf(SECTION)], [{ word: "edited", field: false }, { word: "held", field: false }], "the saved page reads edited; its untouched section reads held");
   await shot(page, "t7-saved");
   // CONTROL: a title neither wiki holds keeps the core's missing text and offers nothing.
@@ -228,5 +229,46 @@ test("T1–T9 a page on the daemon wiki opens the herm beneath, offers its page 
     own: $tw.wiki.tiddlerExists(t), drafts: $tw.wiki.filterTiddlers("[has[draft.of]]").length + $tw.lares.wikis.get("herm").wiki.filterTiddlers("[has[draft.of]]").length }; }, CANON);
   assert.deepEqual([await canonOf(CANON), await canonOf(SECTION)], [{ word: "edited", field: false }, { word: "held", field: false }], "the marks read the same after a reload");
   assert.deepEqual(after, { herm: true, typed: true, own: false, drafts: 0 }, "the edit rests in the herm, and the daemon wiki holds no record of the page");
+  // T10: beside "edited here" stand the buttons that let an edit go. A section's button lets that copy alone go: canon's words
+  // stand in it again and the page's own edit stays. The page's button lets the rest go, and the mark reads held.
+  const hermRead = (title: string) => page.evaluate((t) => { const herm = (window as unknown as Tw).$tw.lares.wikis.get("herm").wiki; return { text: String(herm.getTiddlerText(t) ?? ""), own: herm.canonOf(t, true) as string | undefined, whole: herm.canonOf(t) as string | undefined }; }, title);
+  const sectionCanon = (await hermRead(SECTION)).text;
+  await page.evaluate((t) => { const { $tw } = window as unknown as Tw; const herm = $tw.lares.wikis.get("herm").wiki; const held = herm.getTiddler(t); herm.addTiddler(new $tw.Tiddler(held, { text: `${held.fields.text}\n\nA line typed into the section.` })); }, SECTION);
+  await page.waitForFunction((t) => (window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.canonOf(t, true) === "edited", SECTION, FOREVER);
+  await show(page, AT_HERM);
+  const undo = (name: string) => page.locator(`.lar-address-tiddler[data-lar-address="${AT_HERM}"] .lar-canon-undo[data-lar-undo="${name}"]`);
+  await undo(SECTION).waitFor({ state: "visible", ...FOREVER });
+  assert.equal(await undo("page").count(), 1, "the edited page offers one button for the page whole");
+  assert.match(await undo("page").innerText(), /Let this edit go/);
+  await shot(page, "t10-undo-offered");
+  await undo(SECTION).click();
+  await page.waitForFunction((t) => (window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.canonOf(t, true) === "held", SECTION, FOREVER);
+  const sectionBack = await hermRead(SECTION), pageKept = await hermRead(CANON);
+  assert.equal(sectionBack.text, sectionCanon, "canon's words stand again in the section");
+  assert.equal(await undo(SECTION).count(), 0, "the section's button leaves with its edit");
+  assert.ok(pageKept.text.includes("A line the walk added.") && pageKept.own === "edited", "the other edit on the same page stays");
+  await undo("page").click();
+  await page.waitForFunction((address) => document.querySelector(`.lar-address-tiddler[data-lar-address="${address}"] .lar-canon-mark`)?.getAttribute("data-lar-canon") === "held", AT_HERM, FOREVER);
+  const pageBack = await hermRead(CANON);
+  assert.ok(!pageBack.text.includes("A line the walk added.") && !pageBack.text.includes("A line a person typed.") && /Local-First Software/.test(await page.locator(`.lar-address-tiddler[data-lar-address="${AT_HERM}"]`).innerText()), "canon's words stand again in the page");
+  assert.deepEqual([pageBack.own, pageBack.whole, await page.locator(".lar-canon-undo").count()], ["held", "held", 0], "the mark reads held and offers nothing more");
+  await shot(page, "t10-undo-done");
+  // A page with nothing beneath it leaves by the same delete; a kāpae on a title the floor holds hides it. Both read so after a reload.
+  const floorHeld = await page.evaluate(() => { const { $tw } = window as unknown as Tw; return $tw.wiki.filterTiddlers("[all[tiddlers]!is[system]] :filter[lar.bag[]match[lar:///ha.ka.ba/bags/floor]] +[limit[2]]"); });
+  assert.equal(floorHeld.length, 2, "the daemon wiki holds two pages on the floor for the two deletes");
+  const [HIDDEN, PLAIN] = floorHeld as [string, string];
+  await page.evaluate(([plain]) => { const { $tw } = window as unknown as Tw; $tw.lares.wikis.get("herm").wiki.deleteTiddler("A page the second tab wrote"); $tw.wiki.deleteTiddler(plain); }, [PLAIN]);
+  const hid = await page.evaluate((t) => (window as unknown as Tw).lares.page.adaptor.raiseKapae(t), HIDDEN);
+  await page.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis.unkept().length === 0 && (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, FOREVER);
+  await page.reload();
+  await stood();
+  await hermOpen(page);
+  const ends = await page.evaluate(([hidden, plain, canon]) => { const { $tw } = window as unknown as Tw; const herm = $tw.lares.wikis.get("herm").wiki;
+    return { second: herm.tiddlerExists("A page the second tab wrote"), hidden: $tw.wiki.tiddlerExists(hidden), plain: $tw.wiki.tiddlerExists(plain), word: herm.canonOf(canon), walked: String(herm.getTiddlerText(canon)).includes("A line the walk added.") }; }, [HIDDEN, PLAIN, CANON]);
+  console.log(`[faced-page] undo ${JSON.stringify({ hid, HIDDEN, PLAIN, ...ends })}`);
+  if (SHOTS) writeFileSync(`${SHOTS}/faced-undo.json`, JSON.stringify({ hid, HIDDEN, PLAIN, ...ends }, null, 1));
+  assert.equal(ends.second, false, "a deleted page with nothing beneath it leaves");
+  assert.equal(ends.hidden, false, "a kāpae hides a page the floor holds");
+  assert.deepEqual([ends.word, ends.walked], ["held", false], "the page let go reads held after a reload");
   await context.close();
 });

@@ -76,6 +76,8 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     expect(g.sent.slice(before).filter(msg => msg.type === "port:write")).toEqual([]);
     // One edited section makes an edited page.
     expect([g.adaptor.canonOf("Page#/part"), g.adaptor.canonOf("Page")]).toEqual(["edited", "edited"]);
+    // Asked for its own copy alone, the page still reads held: the undo button of a section stands on that reading.
+    expect([g.adaptor.canonOf("Page#/part", true), g.adaptor.canonOf("Page", true)]).toEqual(["edited", "held"]);
     // A section that leaves over canon keeps its word, so its page still reads edited.
     g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "Page#/part", fields: {}, deleted: true, canon: "edited" }] });
     await g.settle();
