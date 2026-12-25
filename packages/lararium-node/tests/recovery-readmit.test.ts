@@ -13,7 +13,7 @@ import { splitToShares, assembleQuorum, reconstructFromQuorum } from "@lararium/
 import { personaPrefixOf } from "@lararium/mesh/persona-kel";
 import { runReadmitEdge } from "@lararium/keyhive";
 
-import { enrolmentDigestOf } from "@lararium/mesh";
+import { enrolmentDigestOf } from "@lararium/mesh/persona-kel";
 
 /** The lost citizen's PersonaGroup root (the "become you" atom). */
 const ROOT = Uint8Array.from(Array.from({ length: 32 }, (_, i) => (i * 61 + 13) & 0xff));

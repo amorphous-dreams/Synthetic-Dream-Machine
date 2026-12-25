@@ -46,6 +46,7 @@
  * prompt: a route typed then would prove nothing and admit nothing.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
+import { faceWho } from "@lararium/mesh/face-who";
 import { offeringTermsOf, type PulamaHandAnswer } from "./pulama-hand.js";
 
 /** The slice of a terminal a route reads through. */
@@ -153,7 +154,7 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     const faceWords = words.filter((w) => w !== "admit=true");
     if (admit > 1 || faceWords.some((w) => !/^(0|[1-9]\d*)$/.test(w) || !Number.isSafeInteger(Number(w))) || new Set(faceWords).size !== faceWords.length) throw new PulamaVerbUsage();
     const faces = faceWords.map(Number);
-    const named = faces.length > 0 ? ` ${faces.map((n) => `h${n}`).join(", ")}` : "";
+    const named = faces.length > 0 ? ` ${faces.map((n) => faceWho(n)).join(", ")}` : "";
     const passphrase = await ports.route(admit ? `pūlama route, to light${named} and admit the reported image: ` : `pūlama route${named ? `, to light${named}` : ""}: `, "the pūlama's light");
     return ports.ask({ op: "light", credentials: [{ kind: "passphrase", passphrase }], ...(faces.length > 0 ? { faces } : {}), ...(admit ? { admit: true } : {}) });
   }
@@ -186,7 +187,7 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     const standing = await ports.ask({ op: "status" });
     if (standing["lit"] !== true) return { op: "recard", reading: "pulama-locked", face, detail: `the pūlama stands unlit: light it first (lares rite hoala, on a terminal), then tools/lares-container.sh pulama recard ${face}` };
     // THE FACE'S OWN ROUTE, read on this terminal: it opens that face's key for the proof alone, never the vessel's.
-    const passphrase = await ports.route(`face h${face} route, to recard it: `, "a recard");
+    const passphrase = await ports.route(`face ${faceWho(face)} route, to recard it: `, "a recard");
     return ports.ask({ op: "recard", face, credentials: [{ kind: "passphrase", passphrase }] });
   }
   if (verb === "backup") {
@@ -195,7 +196,7 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     const standing = await ports.ask({ op: "status" });
     if (standing["lit"] !== true) return { op: "backup", reading: "pulama-locked", face, detail: `the pūlama stands unlit: light it first (lares rite hoala, on a terminal), then tools/lares-container.sh pulama backup ${face}` };
     // THE FACE'S OWN ROUTE, read on this terminal: it opens the face's root here and binds the bundle under the same route.
-    const passphrase = await ports.route(`face h${face} route, to back it up (the bundle opens under this same route): `, "a backup");
+    const passphrase = await ports.route(`face ${faceWho(face)} route, to back it up (the bundle opens under this same route): `, "a backup");
     return ports.ask({ op: "backup", face, credentials: [{ kind: "passphrase", passphrase }] });
   }
   if (verb === "rekey") {
@@ -203,7 +204,7 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     // then the new passphrase twice, each on this terminal; a mismatch sends no frame.
     if (typeof arg !== "string" || (arg !== "vessel" && (!/^(0|[1-9]\d*)$/.test(arg) || !Number.isSafeInteger(Number(arg))))) throw new PulamaVerbUsage();
     const slot = arg === "vessel" ? "vessel" as const : Number(arg);
-    const named = slot === "vessel" ? "the vessel's" : `face h${slot}'s`;
+    const named = slot === "vessel" ? "the vessel's" : `face ${faceWho(slot)}'s`;
     const standing = await ports.ask({ op: "status" });
     if (standing["lit"] !== true) return { op: "rekey", reading: "pulama-locked", slot, detail: `the pūlama stands unlit: light it first (lares rite hoala, on a terminal), then tools/lares-container.sh pulama rekey ${arg}` };
     const current = await ports.route(`${named} current route: `, "a rekey");
@@ -259,7 +260,7 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     const keeperStrings = keeperReady !== null && keeperReady["reading"] === "ready";
     const what = act === "unstring" ? `unstring the ${String(t["rite"])} lei ${String(t["lei"])}` : `${act} a ${String(t["rite"])} lei`;
     const half = keeperStrings ? ` and its keeper half of ${keeper!.returns} return(s) (one route, both halves strung)` : "";
-    const passphrase = await ports.route(`pūlama route, to ${what} at "${String(t["branch"])}" for ${each.map((f) => `h${String(f["face"])}`).join(", ")}${half}: `, "a lei");
+    const passphrase = await ports.route(`pūlama route, to ${what} at "${String(t["branch"])}" for ${each.map((f) => faceWho(Number(f["face"]))).join(", ")}${half}: `, "a lei");
     const credentials = [{ kind: "passphrase", passphrase }];
     let vessel: PulamaHandAnswer;
     if (every === undefined) vessel = await ports.ask({ op: "lei", act, ...t, credentials });
@@ -295,7 +296,7 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     if (ready["reading"] !== "ready") return ready;
     // THE PROMPT NAMES WHAT THE ROOT SIGNS: the region and each blob by id and version, never a bare count.
     const blobs = read.terms.blobs.map((b) => `${b.id}@${b.version}`).join(", ");
-    const passphrase = await ports.route(`pūlama route, to sign the plugin offering ${read.terms.pluginsCid} (${read.terms.blobs.length} blob(s): ${blobs}) for h${face}: `, "a plugin offering");
+    const passphrase = await ports.route(`pūlama route, to sign the plugin offering ${read.terms.pluginsCid} (${read.terms.blobs.length} blob(s): ${blobs}) for ${faceWho(face)}: `, "a plugin offering");
     return ports.ask({ op: "publish", face, offering: read.terms, credentials: [{ kind: "passphrase", passphrase }] });
   }
   if (verb === "sign") {
@@ -310,7 +311,7 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     const ready = await ports.ask({ op: "sign", face: t["face"], kind: t["kind"], record: t["record"], check: true });
     if (ready["reading"] !== "ready") return ready;
     const what = typeof ready["describe"] === "string" ? ready["describe"] : t["kind"];
-    const passphrase = await ports.route(`pūlama route, to sign ${what} for h${t["face"]}: `, String(what));
+    const passphrase = await ports.route(`pūlama route, to sign ${what} for ${faceWho(t["face"])}: `, String(what));
     return ports.ask({ op: "sign", face: t["face"], kind: t["kind"], record: t["record"], credentials: [{ kind: "passphrase", passphrase }] });
   }
   if (verb === "name-successor") {

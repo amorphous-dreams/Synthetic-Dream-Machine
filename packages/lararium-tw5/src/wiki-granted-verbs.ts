@@ -154,10 +154,10 @@ function reachThrough(layers: readonly (WikiGrantBags | undefined)[], access: "r
 }
 
 /** The refusal a verb draws once its face's reach stands no more. */
-function turnedRefusal(standing: WikiGrantStanding, face: string, verb: string, slug: string): VerbRefusal {
+function turnedRefusal(standing: WikiGrantStanding, verb: string, slug: string): VerbRefusal {
   return standing === "stale"
-    ? new VerbRefusal("wiki-grant-stale", `wiki-grant-stale: face ${face} gave this grant, and that reach has turned since; ${verb} landed nothing in wiki "${slug}", so ask again under the face worn now`)
-    : new VerbRefusal("wiki-grant-unread", `wiki-grant-unread: no daemon wiki stands to vouch for the grant face ${face} gave; ${verb} landed nothing in wiki "${slug}", so ask again once it stands`);
+    ? new VerbRefusal("wiki-grant-stale", `wiki-grant-stale: the reach of the face that gave this grant has turned since; ${verb} landed nothing in wiki "${slug}", so ask again under the face worn now`)
+    : new VerbRefusal("wiki-grant-unread", `wiki-grant-unread: no daemon wiki stands to vouch for the face that gave this grant; ${verb} landed nothing in wiki "${slug}", so ask again once it stands`);
 }
 
 /** The names of a write's answer that tell what it did. They cross even where the face turned after the write; what the verb read stays home. */
@@ -197,16 +197,16 @@ export async function serveGranted(
   if (grant === undefined) throw new VerbRefusal("wiki-grant-missing", `wiki-grant-missing: ${verb} runs in wiki "${slug}" under the grant the daemon island reads for its asker, and none rode beside it; ask through the wiki's door (\`lares get\`, \`lares put\`)`);
   if (grant.wiki !== slug) throw new VerbRefusal("wiki-grant-foreign", `wiki-grant-foreign: this grant opens wiki "${grant.wiki}", and "${slug}" runs here`);
   // Every hat's daemon wiki carries one slug, so the slug alone lets one hat's grant into another's island.
-  const hat = hatOfWikiId(ctx.wikiUri), at = (who: string | null): string => (who === null ? "the worn face" : `the face ${who}`);
-  if (hat !== (grant.hat ?? null)) throw new VerbRefusal("wiki-grant-foreign", `wiki-grant-foreign: this grant opens wiki "${slug}" of ${at(grant.hat ?? null)}, and ${at(hat)}'s runs here`);
+  const hat = hatOfWikiId(ctx.wikiUri);
+  if (hat !== (grant.hat ?? null)) throw new VerbRefusal("wiki-grant-foreign", `wiki-grant-foreign: this grant opens one face's "${slug}" wiki, and another face's runs here`);
   const { place, face, faceRealms, realmLabels, asker: hand, ask: asked } = grant;
   // A receipt names the act the caller placed, never the hop that carried it here.
   const invocation = asked ? { ...placed, ...asked.act } : placed;
-  const kahu = face?.kahu ?? null, worn = face?.worn, named = face ? `${face.group.slice(0, 12)}…` : "";
+  const kahu = face?.kahu ?? null, worn = face?.worn;
   /** Titles the live wiki took from this verb's hands (the shore carries them on), and titles a layer took from it straight. */
   const hands = new Set<string>(), stored = new Set<string>();
   const nothing = (): boolean => hands.size === 0 && stored.size === 0;
-  const refused = (standing: WikiGrantStanding): VerbRefusal => turnedRefusal(standing, named, verb, slug);
+  const refused = (standing: WikiGrantStanding): VerbRefusal => turnedRefusal(standing, verb, slug);
   const heard = (): void => { const gone = face ? asker.turned(face.under) : null; if (gone) throw refused(gone); };
   const ask = async (): Promise<WikiGrantStanding> => (face ? asker.standing(face.under) : "stands");
   const vouched = async (): Promise<void> => { const standing = await ask(); if (standing !== "stands") throw refused(standing); };
@@ -279,12 +279,12 @@ export async function serveGranted(
     }
     const standing = await ask();
     if (standing === "stands") return answer;
-    return await turnedAnswer(standing, answer, `this write landed in wiki "${slug}" before face ${named} turned; read it under the face worn now`);
+    return await turnedAnswer(standing, answer, `this write landed in wiki "${slug}" before the asking face turned; read it under the face worn now`);
   } catch (fault) {
     const gone = face ? asker.turned(face.under) : null;
     if (gone === null || nothing()) throw gone === null ? fault : refused(gone);
     return await turnedAnswer(gone, { recipe: slug, decision: "partial" },
-      `face ${named} turned after these records landed in wiki "${slug}", and the rest of ${verb} did not: ${fault instanceof Error ? fault.message : String(fault)}`);
+      `the asking face turned after these records landed in wiki "${slug}", and the rest of ${verb} did not: ${fault instanceof Error ? fault.message : String(fault)}`);
   } finally {
     for (const leave of leaves) leave();
     signal?.removeEventListener("abort", end);

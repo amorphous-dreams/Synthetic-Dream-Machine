@@ -170,7 +170,6 @@ export default defineConfig({
     // out — a DIFFERENT set each run. Capping the pool holds total concurrency (workers + their children) near
     // the core budget; paired with the serial `heavy` project below, no resource storm ever stands.
     maxWorkers: 4,
-    minWorkers: 1,
     projects: [
       {
         resolve: { alias },

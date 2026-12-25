@@ -39,3 +39,22 @@ test("switched off, no ledger stands and the engine's own compiled filter runs b
   expect($tw.perf.measure("x", fn)).toBe(fn);
   expect($tw.wiki.filterTiddlers("[tag[warm]]")).toEqual(["Tagged"]);
 });
+
+test("a switch that arrives after the boot acts at once, and one that leaves lets the filters run bare", async () => {
+  const $tw = await boot("no");
+  $tw.wiki.filterTiddlers("[tag[warm]]");
+  const turn = async (text: string): Promise<void> => {
+    $tw.wiki.addTiddler({ title: "$:/config/Performance/Instrumentation", text });
+    await new Promise((resolve) => { setTimeout(resolve, 20); });
+  };
+  // One reading and no more: each one moves the wiki, and at no stride at all every move would bring the next.
+  let spoken = 0;
+  $tw.larariumThread = (hear) => makeThreadShare({ hear: (reading) => { if (spoken++ === 0) hear(reading); }, strideMs: 0 });
+  await turn("yes");
+  $tw.wiki.filterTiddlers("[tag[warm]]");
+  await Promise.resolve();
+  expect($tw.wiki.getTiddler(WIKI_PERF)?.fields["text"]).toContain("filter: ");
+  await turn("no");
+  const fn = () => "ran";
+  expect($tw.perf.measure("x", fn)).toBe(fn);
+});

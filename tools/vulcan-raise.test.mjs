@@ -33,6 +33,9 @@ test('RED THE RAISE ANSWERS ITS HEAD: a rite that ran yet left the house on anot
   assert.match(a.answer, /^refused /);
   assert.match(a.answer, new RegExp(HEAD.slice(0, 10)));
   assert.match(a.answer, new RegExp(OLD.slice(0, 10)));
+  const newer = raiseAnswer({ head: HEAD, ran: { ok: true }, house: OLD, carries: true });
+  assert.equal(newer.answer, `raised ${HEAD.slice(0, 10)}`, 'a trunk that moved mid-rite leaves a newer house that carries the head');
+  assert.match(newer.why, new RegExp(OLD.slice(0, 10)));
   assert.match(raiseAnswer({ head: HEAD, ran: { ok: true }, house: null }).answer, /^refused .*unread/);
   assert.equal(raiseAnswer({ head: HEAD.slice(0, 10), ran: { ok: true }, house: HEAD }).answer, `raised ${HEAD.slice(0, 10)}`, 'a prefix names the same head');
 });

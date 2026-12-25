@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { fsSealedStoreRest, sealedStoreDir } from "../src/sealed-store-fs.js";
 import { mintOutboxKey, readsAsOutboxSeal, restDigest, SealedStore, type RestKind } from "@lararium/mesh/sealed-store-rest";
 
-import type { LockboxRecord } from "@lararium/mesh";
+import type { LockboxRecord } from "@lararium/mesh/sealed-records";
 
 const root = () => mkdtempSync(join(tmpdir(), "sealed-fs-"));
 const tree = (path: string): string[] => {

@@ -245,7 +245,7 @@ export function makeVesselResidency(
     const litHats = new Set<string>();
     const darkHat = (wikiId: string): { ok: false; cause: "no-read-grant"; detail: string } | null => {
       const hat = hatOfWikiId(wikiId);
-      return hat === null || litHats.has(wikiId) ? null : { ok: false, cause: "no-read-grant", detail: `face-not-open: ${wikiId} answers while its face stands lit, and it stands shut here` };
+      return hat === null || litHats.has(wikiId) ? null : { ok: false, cause: "no-read-grant", detail: "face-not-open: a face's own daemon wiki answers while that face stands lit, and this one stands shut here" };
     };
     const resolveWikiSpec: ResolveWikiSpec = async (wikiId, need) => {
       const dark = darkHat(wikiId);

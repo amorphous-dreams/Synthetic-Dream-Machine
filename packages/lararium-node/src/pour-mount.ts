@@ -8,6 +8,7 @@
  * The mark reads only while the face it was laid for still wears the mount, so a wear that refused, a lock or a slide leaves
  * none behind. It rests in session memory beside the mount. DAM: no clock, no IO.
  */
+import { faceWho } from "@lararium/mesh/face-who";
 import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { qualifiedLarOf } from "@lararium/mesh/realm-prefix";
 import { FACE_LANE_CHORES } from "./chore-face.js";
@@ -45,5 +46,5 @@ export function pourRefusal(verb: string, args: Readonly<Record<string, unknown>
   if (inner !== "call" && !FACE_LANE_CHORES.has(inner)) return null;
   const params = verb === "call" ? args?.["params"] : args;
   if (params !== null && typeof params === "object" && !Array.isArray(params) && namesPlace(params as Record<string, unknown>)) return null;
-  return `mount-pours: the stand pours another face and returns to h${returns}, so a call that names no place would run in the face the pour borrowed; nothing ran. Ask again once h${returns} wears, or name the place in the address (lar://<face>@/<path>)`;
+  return `mount-pours: the stand pours another face and returns to ${faceWho(returns)}, so a call that names no place would run in the face the pour borrowed; nothing ran. Ask again once ${faceWho(returns)} wears, or name the place in the address (lar://<face>@/<path>)`;
 }

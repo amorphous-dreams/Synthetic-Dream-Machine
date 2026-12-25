@@ -69,8 +69,8 @@ async function foldOrRefuse(verb: string, entry: FaceSeat, foldRead: boolean): P
   throw new VerbRefusal("fold-unread", `[daemon] ${verb}: fold-unread — this vessel read no fold of the face's fleet board, and this seat once rolled; nothing sealed, nothing opened.`);
 }
 
-const faceNotOpen = (verb: string, face: string): VerbRefusal =>
-  new VerbRefusal("face-not-open", `[daemon] ${verb}: face-not-open — face ${face.slice(0, 12)}… stands shut on this island; nothing sealed, nothing opened.`);
+const faceNotOpen = (verb: string): VerbRefusal =>
+  new VerbRefusal("face-not-open", `[daemon] ${verb}: face-not-open — the asking face stands shut on this island; nothing sealed, nothing opened.`);
 
 export function faceSeatTable(opts: { readonly proof: () => IslandSessionProof | undefined }): FaceSeatTable {
   const mounted: FaceSeat = { face: null, seat: null, chain: null, counted: new Set(), unanswered: [] };
@@ -102,14 +102,14 @@ export function faceSeatTable(opts: { readonly proof: () => IslandSessionProof |
           throw new VerbRefusal("content-mounted-only", `[daemon] ${verb}: this verb runs on the mounted face's content keys; a sibling's session holds none here.`);
         }
         const lit = siblings.get(bare(reading.face));
-        if (lit === undefined) throw faceNotOpen(verb, bare(reading.face));
+        if (lit === undefined) throw faceNotOpen(verb);
         entry = lit;
       }
       if (reading.subject !== chainSubjectAt(reading.signer.certificate, reading.chain)) {
         throw new VerbRefusal("session-face-foreign", `[daemon] ${verb}: session-face-foreign — the session wears another face than this island holds; nothing sealed, nothing opened.`);
       }
       // The entry closed while the vessel answered: nothing seals through it.
-      if (!stands(entry)) throw faceNotOpen(verb, entry.face ?? "");
+      if (!stands(entry)) throw faceNotOpen(verb);
       take(entry, reading);
       await foldOrRefuse(verb, entry, reading.foldRead);
       return { signer: reading.signer, face: entry };
@@ -136,7 +136,7 @@ export function faceSeatTable(opts: { readonly proof: () => IslandSessionProof |
     },
     async openSeat(face) {
       const entry = face === undefined ? mounted : siblings.get(bare(face));
-      if (entry === undefined) throw faceNotOpen("docstore-open", bare(face ?? ""));
+      if (entry === undefined) throw faceNotOpen("docstore-open");
       if (entry.chain === null) await own("docstore-open", entry);
       return entry;
     },

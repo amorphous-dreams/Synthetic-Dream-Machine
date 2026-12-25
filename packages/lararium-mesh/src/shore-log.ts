@@ -72,7 +72,7 @@ const CODE = /\b([a-z][a-z0-9]*(?:-[a-z0-9]+)+)\b/;
 /** A subject the line names, most specific first: a `lar:` URI, an elided document id (`3xYq…`), a face handle (`h2`). */
 const SUBJECT_URI = /\blar:\/\/[^\s)(,;'"`]+/;
 const SUBJECT_DOC = /\b([1-9A-HJ-NP-Za-km-z]{6,}|[0-9a-f]{8,})…/;
-const SUBJECT_FACE = /\bface h([0-9]+)\b/;
+const SUBJECT_FACE = /\bface (h[0-9]+\b|[^\s@]+@daemon\b)/;
 const ERROR_WORDS = /\b(fatal|error|failed|fails|refused|refuses|threw|crash(?:ed)?|lost)\b/i;
 const WARN_WORDS = /\b(warn(?:ing)?|waits?|held|unsealed|skips?|stall(?:ed|s)?|dropped|unwritten|past its)\b/i;
 
@@ -107,7 +107,7 @@ export function classifyLogLine(raw: string, stream: ShoreLogStream = "stdout"):
   const message = tagged ? tagged[2]! : line;
   const code = CODE.exec(message.replace(SUBJECT_URI, " "))?.[1];
   const kind = `${tag}/${code ?? shapeOf(message)}`;
-  const subject = SUBJECT_URI.exec(message)?.[0] ?? SUBJECT_DOC.exec(message)?.[1] ?? (SUBJECT_FACE.exec(message) ? `h${SUBJECT_FACE.exec(message)![1]}` : "");
+  const subject = SUBJECT_URI.exec(message)?.[0] ?? SUBJECT_DOC.exec(message)?.[1] ?? SUBJECT_FACE.exec(message)?.[1] ?? "";
   const severity: ShoreLogSeverity = ERROR_WORDS.test(message) ? "error" : WARN_WORDS.test(message) || stream === "stderr" ? "warn" : "info";
   return { kind, subject, severity };
 }
