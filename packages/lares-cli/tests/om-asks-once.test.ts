@@ -1,8 +1,6 @@
 /**
- * spirit-summon.test.ts — a wake crossing as msg (`lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`), the edge a stream's hum closes,
- * and `om shrine=`: the house reads the offering Spirit's shrine whole, holds its canonical hash to the pin, lands the edge and
- * the instance's first stream entry carrying the launch, and starts the instance through the launch cap with the one wake line.
- * The launch cap rides a stub in every case: no test starts a model. No lane ledger stands anywhere.
+ * om-asks-once.test.ts — a stream read off its own address: the om that wakes on it and the hum that lands its return. The daemon's verbs
+ * ride one stub, and no test starts a model.
  */
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -159,8 +157,7 @@ vi.mock("../src/env.js", async (orig) => ({
   vesselDid: async () => "0x" + "ab".repeat(32),
 }));
 
-import { cmdMsgWake, cmdSpirit } from "../src/commands/spirit.js";
-import type { LaunchAnswer, LaunchAsk } from "../src/commands/spirit-summon.js";
+import { cmdSpirit } from "../src/commands/spirit.js";
 import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
 import { seatLabelRead } from "../src/island-book-door.js";
 // The worn face's daemon wiki holds the plugin's shipped labels; the door reads them so (island-book-door.ts).
@@ -193,15 +190,10 @@ const streamOf = (bearing: string): string => `${OWN_SHRINE}/${bearing}`;
 const ownShrine = (): void => { h.carriers.set(OWN_SHRINE, `${ORDERS}\n<<~ ahu slot=\`#/kulana\`>>\n<<~/ahu>>`); };
 /** The stream a summons on this bearing lands, as its address crosses into the forge island (wake.burns.into-the-stream). */
 const addressOf = (bearing: string): string => `lar://forge/ha.ka.ba/shrine/spirit/${PET}/${bearing}`;
-/** A wake crosses as msg: `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> …`, as the call door hands it on. */
-const wakeMsg = (options: Record<string, string>): ParsedArgs => ({ command: "msg", positional: ["msg"], options, flags: { json: true } } as unknown as ParsedArgs);
-const summon = (bearing: string, pin: string, options: Record<string, string> = {}) => wakeMsg({ to: PET, shrine: pin, bearing, ...options });
-
-/** The launch cap, stubbed: it records what it got asked and starts nothing. */
-function stub(answer: LaunchAnswer = { ok: true, pid: 4242 }) {
-  const asks: LaunchAsk[] = [];
-  return { asks, launch: async (ask: LaunchAsk) => { asks.push(ask); return answer; } };
-}
+/** A stream standing as a wake leaves it (lar:///engine.msg.wakes): its orders on the page, breathing owed. */
+const lay = (bearing: string, fields: Record<string, string> = {}): void => {
+  h.store.set(streamOf(bearing), { fields: { text: "Read PR 412 cold.", breath: "owed", cap: "claude-cli", "msg-from": "hand", ...fields }, rev: 1 });
+};
 
 const argv = (positional: string[], options: Record<string, string> = {}): ParsedArgs =>
   ({ command: "spirit", positional, options, flags: { json: true } } as unknown as ParsedArgs);
@@ -212,7 +204,7 @@ async function run(args: ParsedArgs, seams: Record<string, unknown> = {}): Promi
   const log = vi.spyOn(console, "log").mockImplementation((...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); });
   const err = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    const exit = await (args.command === "msg" ? cmdMsgWake : cmdSpirit)(args, { now: NOW, hand: HAND, launch: stub().launch, summoned: () => null, ...seams });
+    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, summoned: () => null, ...seams });
     return { exit, printed: JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as Record<string, unknown> };
   } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
 }
@@ -234,9 +226,9 @@ beforeEach(() => {
 afterEach(() => { h.calls.length = 0; });
 
 test("a summoned om uses at most seventeen calls and rereads only the shrine for its write base", async () => {
-  const pin = shrine();
+  shrine();
   ownShrine();
-  await run(summon("reader.cold.n2", pin));
+  lay("reader.cold.n2");
   h.calls.length = 0;
   const result = await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
   expect(result.exit).toBe(0);
@@ -261,9 +253,9 @@ test("a summoned om uses at most seventeen calls and rereads only the shrine for
 });
 
 test("a summoned wake carries the rendered card text unchanged", async () => {
-  const pin = shrine();
+  shrine();
   ownShrine();
-  await run(summon("reader.cold.n2", pin));
+  lay("reader.cold.n2");
   h.card = "Wake card: the stream holds its words.\n\nThe next breath follows.";
   const result = await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
   expect(result.exit).toBe(0);
@@ -271,9 +263,9 @@ test("a summoned wake carries the rendered card text unchanged", async () => {
 });
 
 test("the shared stream listing preserves the order of ah words", async () => {
-  const pin = shrine();
+  shrine();
   ownShrine();
-  await run(summon("reader.cold.n2", pin));
+  lay("reader.cold.n2");
   const stream = streamOf("reader.cold.n2");
   h.store.set(`${stream}/ah/aaaa`, { fields: { bearing: "reader.cold.n2", breath: "ah", created: "20261126000002000", text: "second breath" }, rev: 1 });
   h.store.set(`${stream}/ah/zzzz`, { fields: { bearing: "reader.cold.n2", breath: "ah", created: "20261126000001000", text: "first breath" }, rev: 1 });

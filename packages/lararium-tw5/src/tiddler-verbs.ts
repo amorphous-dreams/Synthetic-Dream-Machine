@@ -2790,6 +2790,8 @@ interface ActMessage { readonly type: string; readonly from?: string; readonly t
  */
 export const HAND_MESSAGES: ReadonlySet<string> = new Set(["tm-clear-password"]);
 export const RENDERING_MESSAGES: ReadonlySet<string> = new Set(["tm-download-file"]);
+/** The message an act refuses by, its code in `param` and its words in `why`: the capture run hears it, so nothing has landed. */
+const ACT_REFUSES = "tm-lares-refuse";
 
 /**
  * A CARRIER BRINGS ITS OWN ACT (fork 11, the operator's trust lens): `{recipe, act, address?, params?, dry?}`. The `acts/` tiddler's
@@ -2872,7 +2874,11 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   capture.tiddlerExists = (title) => (captured.has(title) ? captured.get(title) !== null : view.tiddlerExists(title));
   const preview = Object.create(root) as ActWidget;
   preview.wiki = capture;
-  preview.eventListeners = new Proxy({}, { get: (_t, type) => (typeof type === "string" ? [(event: ActEvent) => { sent.push(messageOf(event)); return false; }] : undefined) }) as ActWidget["eventListeners"];
+  preview.eventListeners = new Proxy({}, { get: (_t, type) => (typeof type === "string" ? [(event: ActEvent) => {
+    if (type === ACT_REFUSES) throw new CallRefusal(String(event.param ?? "act-refused"), String(event.paramObject?.["why"] ?? `the act ${act} refuses`));
+    sent.push(messageOf(event));
+    return false;
+  }] : undefined) }) as ActWidget["eventListeners"];
   preview.invokeActionString(actions, preview, undefined, variables);
   const writes = [...captured].map(([title, t]) => ({ title, fields: t === null ? null : readRecord(t).fields }));
   for (const { title, fields } of writes) guard(title, fields);

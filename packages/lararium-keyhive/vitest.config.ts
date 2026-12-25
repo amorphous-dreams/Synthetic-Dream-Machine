@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { stillRunning } from "../../tools/vitest-still-running.mjs";
 import path from "path";
 import { readFileSync } from "fs";
 
@@ -10,6 +11,7 @@ const meshReseated = Object.entries(meshExports).flatMap(([key, target]) => {
 });
 
 export default defineConfig({
+  plugins: [stillRunning()],
   resolve: {
     alias: [
       // Every mesh subpath reads SOURCE, as the bare barrel does (the sibling lanes hold the same rule): a subpath that

@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { stillRunning } from "../tools/vitest-still-running.mjs";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -10,6 +11,7 @@ import { fileURLToPath } from "node:url";
  * because that package names no plain `test` script — never ran it at all; this config IS that script.
  */
 export default defineConfig({
+  plugins: [stillRunning()],
   root: fileURLToPath(new URL(".", import.meta.url)),
   test: {
     // The box's ceiling (finding churn-read-2026-12-06): vitest's worker-per-core default plus each file's own children starved the host; four workers hold it.

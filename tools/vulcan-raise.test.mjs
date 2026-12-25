@@ -45,6 +45,9 @@ test('a running rite reads off the cmdlines, never the hand itself', () => {
   assert.match(riteOf([[12, 'bash\0tools/lares-container.sh\0up\0']], 99), /pid 12/);
   assert.equal(riteOf([[13, 'node\0tools/vulcan-raise.mjs\0']], 99), null);
   assert.equal(riteOf([[99, 'node\0lares.mjs\0rite\0kukulu\0']], 99), null);
+  // A shell that waits for a rite's log line, or a commit message that names one, carries the words inside one argument and runs none.
+  assert.equal(riteOf([[14, 'zsh\0-c\0until grep -q "x: lares rite kukulu runs" keeper.log; do sleep 20; done\0']], 99), null);
+  assert.equal(riteOf([[15, 'zsh\0-c\0grep "tools/lares-container.sh up now" log\0']], 99), null);
 });
 
 test('RED a forge test running the shim holds no raise: a process in another pid namespace stands inside a container, where no rite of this house runs', () => {
