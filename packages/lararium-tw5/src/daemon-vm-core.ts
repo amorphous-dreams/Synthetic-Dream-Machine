@@ -173,6 +173,8 @@ export interface DaemonVmCoreOptions {
   /** CIDs of the engine's plugin-tiddler blobs — the worker pulls them by CID from its
    *  local CAS (the breath path). Absent → the worker reads blobs off the oracle doc. */
   pluginCids?:     readonly string[];
+  /** The page's own plugin CIDs: the island boots none and hands their bytes to a page that opens on it. */
+  pagePluginCids?: readonly string[];
   /** Operator authn/z material for in-worker keyhive boot (Stage 1). */
   daemonAuth?:      IslandMsg_Manifest["daemonAuth"];
   /** THE ISLAND'S REST GRANT (custody follows the keys): where its holder material rests, apart from every document. The
@@ -341,7 +343,7 @@ export interface DaemonVmCore {
   placePort:      (binding: string, msg: unknown) => PortPlacement;
   closePortBinding: (binding: string) => void;
   /** The engine and plugins this island booted from, which a page's mirror boots from too. */
-  mountInputs:    () => { readonly coreCid: string; readonly pluginCids: readonly string[] } | null;
+  mountInputs:    () => { readonly coreCid: string; readonly pluginCids: readonly string[]; readonly pagePluginCids?: readonly string[] } | null;
   /** Exposed so platform wrappers compose any further capability on top. */
   worker:         VesselWorkerHandle;
   /**
@@ -408,7 +410,7 @@ class DisposedMidHandshake extends Error {
 }
 
 export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions): DaemonVmCore {
-  const { repo, daemonHandle, standing, personaHandle, personaBagId, recipe, coreHash, pluginCids, daemonAuth, rest, diskMirrors, workerScriptUrl } = opts;
+  const { repo, daemonHandle, standing, personaHandle, personaBagId, recipe, coreHash, pluginCids, pagePluginCids, daemonAuth, rest, diskMirrors, workerScriptUrl } = opts;
 
   // Mutable delegation config — set via mountMainVerbs(). The worker gates routed
   // verbs (verify-then-delegate); main trusts the channel, so no main-side verifier.
@@ -859,6 +861,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       ...(rest ? { rest } : {}),
       ...(daemonAuth ? { daemonAuth } : {}),
       ...(pluginCids?.length ? { pluginCids } : {}),
+      ...(pagePluginCids?.length ? { pagePluginCids } : {}),
       ...(diskMirrors?.length ? { diskMirrors } : {}),
       ...(daemonAuth?.atom ? { hearth: hearthName(daemonAuth.atom.key) } : {}),
       // THE FLOOR THE VESSEL PINNED, read at the post: the daemon island
@@ -1047,7 +1050,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     placePort: (binding, msg) => !ports || _down ? { ok: false, reason: "surface-unknown" }
       : portDoor.place(ports.key, binding, (msg as { type?: unknown } | null)?.type === "port:open" ? { ...(msg as object), wikiUri: DAEMON_BAG_ID } : msg),
     closePortBinding: (binding) => portDoor.closeBinding(binding),
-    mountInputs: () => coreHash ? { coreCid: coreHash, pluginCids: pluginCids ?? [] } : null,
+    mountInputs: () => coreHash ? { coreCid: coreHash, pluginCids: pluginCids ?? [], ...(pagePluginCids?.length ? { pagePluginCids } : {}) } : null,
     // A SHUTDOWN RUNS ONCE, and every later call reads its answer. A composition's teardown reaches this
     // VM by more than one road (its own dispose, then the list of what it stood). The first call runs the
     // handshake and terminates the worker; a call that sent `teardown` again would ask a terminated worker

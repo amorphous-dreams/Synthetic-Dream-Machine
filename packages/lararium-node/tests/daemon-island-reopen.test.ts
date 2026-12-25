@@ -82,6 +82,14 @@ describe("the node's daemon island re-opens through the shared plugin resolver",
     expect(opened.at(-1)).toEqual([]);
   });
 
+  test("the page's own plugins reach the daemon island's open apart from the plugins it boots; CONTROL: a resolver naming none hands none", async () => {
+    const seen: Array<[readonly string[], readonly string[]]> = [];
+    const open = async (inputs: { pluginCids: readonly string[]; pagePluginCids: readonly string[] }) => { seen.push([inputs.pluginCids, inputs.pagePluginCids]); return fakeVm(inputs.pluginCids, {}); };
+    await standDaemonIsland({ readJoinedFaces: async () => [], resolvePlugins: async () => ({ ok: true as const, pluginCids: ["boots"], pagePluginCids: ["page-only"] }), open });
+    await standDaemonIsland({ readJoinedFaces: async () => [], resolvePlugins: async () => ({ ok: true as const, pluginCids: ["boots"] }), open });
+    expect(seen).toEqual([[["boots"], ["page-only"]], [["boots"], []]]);
+  });
+
   test("#5 the seam arms the emergency by the ONE exported reason, never by prose: that restart, with its plugin resolution refusing, closes the old island; every other reason keeps it", async () => {
     let refuse = false;
     const opened: Fake[] = [];

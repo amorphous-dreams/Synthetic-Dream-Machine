@@ -59,6 +59,14 @@ describe("port:boot ~ the island hands a booting projection its boot set ahead o
     expect(hand.records().map(record => record.title)).toEqual(["Ordinary"]);
     await r.close();
   });
+  test("port-boot-hands-page-plugins: a page plugin the island never booted rides the handoff after the island's own set", async () => {
+    const page = blob({ title: "$:/plugins/test/page-only", "plugin-type": "plugin", text: "{\"tiddlers\":{}}" });
+    const r = await island({ bootSet: { ...bootSet, pagePluginCids: [cidOf(page)] }, resolveByCid: async (cid: string) => (cid === cidOf(page) ? page : cas.get(cid) ?? null) });
+    await r.send({ ...open, boot: true }); await handed(r);
+    const cids = [...new Set(ofType(r.messages, "port:boot").map(m => (m as unknown as { cid: string }).cid))];
+    expect(cids).toEqual([bootSet.engineCid, ...bootSet.pluginCids, cidOf(page)]);
+  });
+
   test("CONTROL: an open that asks no boot receives the snapshot alone", async () => {
     const r = await island();
     await r.send({ ...open });

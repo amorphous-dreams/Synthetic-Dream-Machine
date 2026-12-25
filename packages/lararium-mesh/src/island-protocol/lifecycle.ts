@@ -158,6 +158,7 @@ export function mkManifest(
     diskMirrors?:    readonly { bagId: string; mirrorRoot: string; scope: string; titlePaths?: boolean; tempLayer?: boolean }[];
     daemonAuth?:      IslandMsg_Manifest["daemonAuth"];
     pluginCids?:     readonly string[];
+    pagePluginCids?: readonly string[];
     floorCid?:       string | null;
     hearth?:         string | null;
     view?:           IslandViewStanding;
@@ -176,6 +177,7 @@ export function mkManifest(
   if (opts?.diskMirrors?.length) msg.diskMirrors = opts.diskMirrors;
   if (opts?.daemonAuth)           msg.daemonAuth   = opts.daemonAuth;
   if (opts?.pluginCids?.length)  msg.pluginCids  = opts.pluginCids;
+  if (opts?.pagePluginCids?.length) msg.pagePluginCids = opts.pagePluginCids;
   if (opts?.floorCid)            msg.floorCid    = opts.floorCid;
   if (opts?.hearth)              msg.hearth      = opts.hearth;
   if (opts?.view)                msg.view        = opts.view;

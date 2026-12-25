@@ -266,7 +266,7 @@ import {
 } from "@lararium/mesh/sibling-channel";
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
-import { CROSSROADS_WIKI_SLUG, DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
+import { CROSSROADS_WIKI_SLUG, DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isPlaceWiki, unnamedPagePlugins } from "@lararium/mesh/wiki-recipe";
 import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, floorsHeldOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
@@ -4788,8 +4788,8 @@ async function prepareNodeBootOn(
     const daemonAnswers = answerStore();
     daemonHolder = await bootWait("daemon-island", "the daemon island's open: each joined face's custody read, the plugin resolve and the worker's start", standDaemonIsland({
       readJoinedFaces,
-      resolvePlugins: () => recipePlugins({ wikiSlug: DAEMON_WIKI_SLUG }),
-      open: async ({ pluginCids, joinedFaces }) => openDaemonVm({
+      resolvePlugins: () => recipePlugins({ wikiSlug: DAEMON_WIKI_SLUG, pagePlugins: unnamedPagePlugins(DAEMON_WIKI_SLUG) }),
+      open: async ({ pluginCids, pagePluginCids, joinedFaces }) => openDaemonVm({
         repo,
         answers: daemonAnswers,
         // The daemon recipe's floor at the home charter: its accept, the herm's carried head, or genesis (`vesselFloorCid`).
@@ -4815,6 +4815,7 @@ async function prepareNodeBootOn(
         ...((sovereign === null && joinSyncUrl) || (bootstrap.personaUrl && !heldDocOf(repo, bootstrap.personaUrl)) ? { personaLate: true } : {}),
         coreHash: serving.coreHash(assembly.coreHash),
         ...(pluginCids.length ? { pluginCids } : {}),
+        ...(pagePluginCids.length ? { pagePluginCids } : {}),
         grants: {
           islandUrl: assembly.islandHandle.url,
           // The daemon island's OWN bag (daemon = wikiBagUri("daemon"), one-recipe model).

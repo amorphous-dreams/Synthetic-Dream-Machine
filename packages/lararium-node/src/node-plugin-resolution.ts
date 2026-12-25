@@ -32,7 +32,7 @@ import { resolveRecipePluginCids } from "@lararium/mesh/surface-recipe-door";
 import type { FloorMountReading } from "@lararium/mesh/surface-recipe-door";
 
 export type NodePluginResolutionVerdict =
-  | { readonly ok: true; readonly pluginCids: readonly string[]; readonly floor?: FloorMountReading }
+  | { readonly ok: true; readonly pluginCids: readonly string[]; readonly pagePluginCids?: readonly string[]; readonly floor?: FloorMountReading }
   | { readonly ok: false; readonly error: string };
 
 export interface ResolveNodeIslandPluginCidsOpts {

@@ -114,7 +114,7 @@ export interface IslandContext {
    * The boot set this island's engine stood up from: the engine blob's CID and each plugin blob's CID, in boot order. A port that
    * opens with `boot` receives these same bytes (`port:boot`), so a projection's engine boots from what this one booted from.
    */
-  bootSet?: { readonly engineCid: string; readonly pluginCids: readonly string[] };
+  bootSet?: { readonly engineCid: string; readonly pluginCids: readonly string[]; /** The page's own plugins: handed to a port that opens with `boot`, never booted here. */ readonly pagePluginCids?: readonly string[] };
   /** The island's half of the vessel's receipt capability: a save act's result and the coherence fold wait on it. Absent where no vessel issues one. */
   receipt?: ReceiptCapability;
   /**
