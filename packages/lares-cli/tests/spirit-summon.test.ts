@@ -5,6 +5,7 @@
  * The launch cap rides a stub in every case: no test starts a model. No mandate record and no lane ledger stand anywhere.
  */
 import { readFileSync } from "node:fs";
+import { returnCard } from "./return-card.js";
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -91,6 +92,13 @@ vi.mock("../src/verb-call.js", async () => {
       }
       h.store.set(title, { fields: { ...held.fields, ...((args["fields"] ?? {}) as Record<string, string>), ...(typeof args["text"] === "string" ? { text: args["text"] } : {}) }, rev: held.rev + 1 });
       return { ...faced, decision: "put" };
+    }
+    if (verb === "call" && args["verb"] === "lar:///face.spirit.returns") {
+      const rests = (at: string, island: string | null): Record<string, string> | undefined => {
+        const held = h.store.get(at)?.fields;
+        return held !== undefined && (/^lar:\/\/(herm|forge)\//.exec(held["msg-to"] ?? "")?.[1] ?? null) === (["herm", "forge"].includes(island ?? "") ? island : null) ? held : at.includes("/ah/") ? held : undefined;
+      };
+      return { ...faced, ...returnCard(args, { read: rests, write: (at, fields) => { h.store.set(at, { fields, rev: (h.store.get(at)?.rev ?? 0) + 1 }); } }) };
     }
     if (verb === "msg") {
       // THE MSG DOOR, IN SMALL (its proof stands in `@lararium/tw5` `tests/door-msg.test.ts`): the entry lands under its

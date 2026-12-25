@@ -91,7 +91,7 @@ import { courseTitleOf } from "@lararium/tw5/course-item";
 
 
 
-import { askLaunch, closeEdge, returnStreamOf, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
+import { askLaunch, closeEdge, returnStreamOf, streamSaid, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { readFileSync } from "node:fs";
 import { composeProject, runningVessel } from "../house-door.js";
@@ -231,11 +231,15 @@ const { latestCarry, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedR
 
 // ── ah ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** The stream a line names, or its summons, read with no ask. */
+const saidBy = (args: ParsedArgs, pet: string) => streamSaid({ pet, bearing: wordOf(args.options["bearing"]), stream: wordOf(args.options["stream"]) });
+
 const { ah, weaveHears, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine,
+  streamSaid: saidBy,
   streamOf: (args, ctx, pet) => returnStreamOf(summonCtx(args, ctx), { pet, bearing: wordOf(args.options["bearing"]), stream: wordOf(args.options["stream"]), words: "" }),
 });
 
-const { humDoor } = humOf<Ctx>({ petOf, switchOf, fieldsOf, resolveRecord, foundedRecord, readSlot, mergeSlot, latestCarry, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT });
+const { humDoor } = humOf<Ctx>({ petOf, streamSaid: saidBy, switchOf, fieldsOf, resolveRecord, foundedRecord, readSlot, mergeSlot, latestCarry, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT });
 
 // ── otakiage ───────────────────────────────────────────────────────────────────────────────────────────────────────
 

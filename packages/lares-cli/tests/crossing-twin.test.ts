@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
+import { returnCard } from "./return-card.js";
 import { closeEdge, residueUnset, twinOnly, type SummonCtx } from "../src/commands/spirit-summon.js";
 import { seatLabelRead } from "../src/island-book-door.js";
 
@@ -37,6 +38,7 @@ function islands(home: Record<string, string> | null) {
     door, face: () => null, hand: () => true, now: () => new Date("2026-12-16T00:00:00Z"), summoned: () => null,
     launch: (async () => { throw new Error("no launch"); }) as unknown as SummonCtx["launch"],
     soft: async (verb, a) => {
+      if (verb === "call") return { ok: true, output: returnCard(a, { read: (t, at) => store.get(key(at ?? "default", t)), write: (t, f, at) => { store.set(key(at ?? "default", t), { title: t, ...f }); } }) } as never;
       const k = key(a["recipe"], a["title"]);
       if (verb === "tiddler-delete") {
         const r = store.get(k);

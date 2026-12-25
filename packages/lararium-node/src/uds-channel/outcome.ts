@@ -116,6 +116,9 @@ export function reusedWithChangedInput(requestId: string): string {
 /** The spellings a `call` names the watch by: its verb word, its address in either spelling. */
 const HELD_CALL_WORDS: ReadonlySet<string> = new Set(["watch", "lar:///engine.filter.watches", "engine.filter.watches", "lar:///engine.filter.watches"]);
 
+/** The spellings a `call` names the journal read by; it holds only where its params ask `wait`. */
+const JOURNAL_CALL_WORDS: ReadonlySet<string> = new Set(["events", "lar:///engine.status.follows", "engine.status.follows"]);
+
 /**
  * TRUE FOR AN ASK THAT HOLDS (a watch, a waiting events read, the floor settle door), whose caller leaving withdraws it. A `call` holds where it names
  * the watch (its word, its address, or a `~lares` sigil whose `act=` names either); `events` holds where it asks `wait`. Every other ask
@@ -129,6 +132,7 @@ export function heldAsk(verb: string, args: Readonly<Record<string, unknown>> | 
   if (verb !== "call") return false;
   const word = typeof a["verb"] === "string" ? a["verb"].trim() : "";
   if (HELD_CALL_WORDS.has(word)) return true;
+  if (JOURNAL_CALL_WORDS.has(word)) return String(fieldsOf(a["params"])?.["wait"]) === "true";
   const sigil = typeof a["sigil"] === "string" ? a["sigil"] : word.startsWith("<<") ? word : "";
   const act = /^<<~\s*lares\s(?:[^>]*\s)?act=(?:`+|"+|'|\[\[)([^`"'\]]+)/.exec(sigil.trim());
   return act !== null && HELD_CALL_WORDS.has(act[1]!.trim());

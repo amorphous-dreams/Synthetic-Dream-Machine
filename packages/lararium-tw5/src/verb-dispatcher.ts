@@ -281,7 +281,9 @@ export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext
   const args = reactorArgs(plan.params, seat);
   const reactor = table.get(seatVerbOf(seat, args));
   if (reactor === undefined) throw unhandled(plan);
-  return reactor(args, ctx);
+  const answer = await reactor(args, ctx);
+  // A SEATED VERB'S CARD MAY DRAW ITS ANSWER: the page reads it whole as `answer`, JSON a filter opens (`jsonget`, `jsonindexes`).
+  return plan.page === undefined || isDryPlan(plan) ? answer : { ...answer, ...(await drawCarrierPage(table, plan, ctx, { answer: JSON.stringify(answer) })) };
 }
 
 /**
@@ -302,12 +304,12 @@ async function runCarrierAct(table: VerbTable, plan: CallPlan, ctx: VerbContext)
  * A CARRIER'S OWN PAGE (`reads/<title>`): its template renders to plain text through the registry's `wiki-render`, over the caller's
  * own view of the wiki the call names, the bound params as its variables. A render past the page cap names the cursor it cut at.
  */
-async function drawCarrierPage(table: VerbTable, plan: CallPlan, ctx: VerbContext): Promise<Record<string, unknown>> {
+async function drawCarrierPage(table: VerbTable, plan: CallPlan, ctx: VerbContext, more: Readonly<Record<string, string>> = {}): Promise<Record<string, unknown>> {
   const reactor = table.get("wiki-render");
   if (reactor === undefined) throw unhandled(plan);
   const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
   const variables = Object.fromEntries(Object.entries(params).map(([name, value]) => [name, typeof value === "string" ? value : JSON.stringify(value)]));
-  const drawn = await reactor({ ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), text: plan.page!.text, variables }, ctx);
+  const drawn = await reactor({ ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), text: plan.page!.text, variables: { ...variables, ...more } }, ctx);
   return { page: plan.page!.title, human: String(drawn["text"] ?? "").trim(), ...(drawn["truncated"] === true ? { truncated: true } : {}) };
 }
 
