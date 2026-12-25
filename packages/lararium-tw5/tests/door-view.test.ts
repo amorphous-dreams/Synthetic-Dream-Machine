@@ -25,6 +25,8 @@ describe.skipIf(wikiSkip)(`the reader's view${skipNote}`, () => {
   test("a filter computes as if the hidden record never stood: by name, by iteration, by link, by its text", async () => {
     for (const [filter, seen, blind] of [
       ["[[Sealed]get[text]]", ["theirs, see [[Other]]"], []], ["[tag[memory]search[theirs]]", ["Sealed"], []], ["[[Other]backlinks[]]", ["Sealed"], []],
+      // Each index of the wiki answers as the walk does, cut to what this face sees.
+      ["[prefix[Seal]]", ["Sealed"], []], ["[all[shadows+tiddlers]prefix[Seal]]", ["Sealed"], []], ["[tag[memory]prefix[Seal]]", ["Sealed"], []], ["[field:description[sealed tagline]]", ["Sealed"], []],
       [`[[${SECRET}]get[text]]`, [], []], ["[all[tiddlers]prefix[$:/temp/lares/]]", [], []], [`[[${SECRET}]is[tiddler]]`, [], []],
     ] as const) expect([await titles(filter), await titles(filter, only)], filter).toEqual([seen, blind]);
     expect(await titles(`[{${SECRET}}]`)).toEqual(await titles("[{Nowhere}]"));
@@ -99,6 +101,8 @@ describe.skipIf(wikiSkip)(`the house's alerts${skipNote}`, () => {
       for (const secret of [TOKEN, ` ${MINT}`, "AKIAIOSFODNN7EXAMPLE", "kept home"]) expect(said).not.toContain(secret);
       expect(said, "a digest named by its scheme stands").toContain(`sha256:${MINT}`);
     }
+    // A guess at a struck word confirms nothing, by tag or by field.
+    expect([await titles(`[tag[tag ${TOKEN}]]`), await titles("[field:detail[kept home]]"), await titles("[tag[$:/tags/Alert]]")]).toEqual([[], [], [FAULT, WAITING]]);
     const fault: Answer = (await r.get({ title: FAULT }))["tiddler"].fields;
     expect([fault["component"], JSON.stringify(fault).includes("private")]).toEqual(["island-boot", false]);
   });

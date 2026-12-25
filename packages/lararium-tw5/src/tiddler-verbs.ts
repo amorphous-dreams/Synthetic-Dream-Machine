@@ -263,7 +263,7 @@ const flagOn = (raw: unknown): boolean => raw === true || raw === "true" || raw 
 
 // ── THE ENGINE, AS THIS DOOR READS IT ─────────────────────────────────────────────────────────────────
 
-interface EngineTiddler { fields: Record<string, unknown>; getFieldStrings(): Record<string, string> }
+interface EngineTiddler { fields: Record<string, unknown>; getFieldString(name: string): string; getFieldStrings(): Record<string, string> }
 interface EngineWiki extends FilterWiki {
   isShadowTiddler(title: string): boolean;
   filterTiddlers(filter: string, widget?: unknown, iterator?: unknown): string[];
@@ -676,10 +676,18 @@ function readerView(wiki: EngineWiki, visible: Visible, house?: { text: string; 
     return new Make(clean.fields, { strength });
   };
   view.tiddlerExists = (title) => wiki.tiddlerExists(title) && shown(title);
-  view.each = (callback) => wiki.each((tiddler, title) => { if (visible(title, tiddler)) callback(isHouseAlert(title) ? redactedAlert(tiddler) : tiddler, title); });
-  view.eachShadow = (callback) => wiki.eachShadow((tiddler, title) => { if (visible(title, tiddler)) callback(isHouseAlert(title) ? redactedAlert(tiddler) : tiddler, title); });
-  view.eachTiddlerPlusShadows = (callback) => wiki.eachTiddlerPlusShadows((tiddler, title) => { if (visible(title, tiddler)) callback(isHouseAlert(title) ? redactedAlert(tiddler) : tiddler, title); });
-  view.eachShadowPlusTiddlers = (callback) => wiki.eachShadowPlusTiddlers((tiddler, title) => { if (visible(title, tiddler)) callback(isHouseAlert(title) ? redactedAlert(tiddler) : tiddler, title); });
+  // THE VIEW READS THE WIKI'S OWN INDEXES: each iterator carries the lookups its base holds, cut to what this reader sees. A redacted
+  // alert answers by its shown fields, so a lookup names it only where those still hold what was asked.
+  for (const iterator of ["each", "eachShadow", "eachTiddlerPlusShadows", "eachShadowPlusTiddlers"] as const) {
+    const walk = (callback: (tiddler: EngineTiddler, title: string) => void): void =>
+      wiki[iterator]((tiddler, title) => { if (visible(title, tiddler)) callback(isHouseAlert(title) ? redactedAlert(tiddler) : tiddler, title); });
+    const base = wiki[iterator] as unknown as Partial<Record<"byPrefix" | "byTag" | "byField", (...asked: string[]) => string[] | null>>;
+    const cut = (by: "byPrefix" | "byTag" | "byField", still: (tiddler: EngineTiddler, asked: string[]) => boolean) =>
+      base[by] === undefined ? {} : { [by]: (...asked: string[]) => base[by]!(...asked)?.filter((title) => shown(title) && (!isHouseAlert(title) || still(view.getTiddler(title)!, asked))) ?? null };
+    view[iterator] = Object.assign(walk, cut("byPrefix", () => true),
+      cut("byTag", (tiddler, [tag]) => (tiddler.fields["tags"] as readonly string[] | undefined)?.includes(tag!) === true),
+      cut("byField", (tiddler, [name, value]) => tiddler.getFieldString(name!) === value));
+  }
   view.allTitles = () => wiki.allTitles().filter(shown);
   view.allShadowTitles = () => wiki.allShadowTitles().filter(shown);
   if (house) {
