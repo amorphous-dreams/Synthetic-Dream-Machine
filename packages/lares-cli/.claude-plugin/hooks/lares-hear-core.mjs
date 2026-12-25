@@ -51,25 +51,29 @@ const selfNames = (at) => [at.title, at.address, ...(at.recipe === null ? [] : [
 /** What one pour holds, in characters: Claude keeps a hook's words whole only under 10,000, and the head line and the seat's own line ride beside the pour. */
 export const CUP = 8800;
 
+/** The wikis a spirit's streams breathe in: home (null, the worn face's daemon wiki), then the wiki of each place that wakes a mind. */
+export const PLACES = Object.freeze([null, "herm", "forge"]);
+
 /**
- * The hearings one ask forwards, one per wiki the pins rest in (an act runs in one wiki's engine): the stream's realm (the stream,
- * its siblings and their entries, the inbox there) and the shrine's home (its slots and the inbox there), one where they coincide.
- * Each names its wiki, its marks' key and the act's variables.
+ * The hearings one ask forwards, one per wiki the spirit breathes in (an act runs in one wiki's engine): a sibling's mark reaches a
+ * stream wherever either of them rests (lar:///ha.ka.ba/memory/rulings/ahs-flow-to-every-stream-msg-goes-direct). Every hearing
+ * reads the same pins: the shrine's slots, its streams and their entries, and the inbox. The stream's own wiki comes first.
  */
 export function hearingsOf(at) {
-  const inbox = inboxFilter(at);
-  const realm = `[[${at.title}]] [prefix[${at.shrine}/]] ${inbox}`;
-  const home = `[[${at.shrine}#/intent]] [[${at.shrine}#/kulana]] ${inbox}`;
-  const params = { "ewer-shrine": at.shrine, "ewer-bearing": at.bearing, "ewer-to": toNames(at).map((n) => `[[${n}]]`).join(" "), "ewer-self": selfNames(at).map((n) => `[[${n}]]`).join(" ") };
-  const one = (recipe, pins) => ({ recipe, key: `${at.pet}/${at.bearing}/${recipe ?? "home"}`, params: { ...params, "ewer-pins": pins } });
-  const hearings = at.recipe === null ? [one(null, `${realm} ${home}`)] : [one(at.recipe, realm), one(null, home)];
-  for (const h of hearings) h.params["ewer-room"] = String(Math.floor(CUP / hearings.length));
-  return hearings;
+  const params = {
+    "ewer-shrine": at.shrine, "ewer-bearing": at.bearing, "ewer-room": String(CUP),
+    "ewer-to": toNames(at).map((n) => `[[${n}]]`).join(" "), "ewer-self": selfNames(at).map((n) => `[[${n}]]`).join(" "),
+    "ewer-pins": `[[${at.title}]] [prefix[${at.shrine}/]] [[${at.shrine}#/intent]] [[${at.shrine}#/kulana]] ${inboxFilter(at)}`,
+  };
+  return [...new Set([at.recipe, ...PLACES])].map((recipe) => ({ recipe, key: `${at.pet}/${at.bearing}/${recipe ?? "home"}`, params: { ...params } }));
 }
+
+/** A line as the asker can follow it: a record another wiki holds names that wiki in its address. */
+export const lineAt = (recipe, line) => (recipe === null ? line : line.replace(/^(· .*? · )lar:\/\/\//, `$1lar://${recipe}/`));
 
 /** The one block a hearing hands: its head, then each moved line the wikis rendered. */
 export const hearBlock = (at, lines, more = 0) =>
-  `Iris hears ${lines.length} moved on ${at.title} since your last call (read any whole: lares get title=${at.recipe ? `lar://${at.recipe}/<root>/<path>` : "<address>"} aperture=arc):\n${lines.join("\n")}${more > 0 ? `\n· ${more} more wait: they pour at your next calls` : ""}`;
+  `Iris hears ${lines.length} moved on ${at.title} since your last call (read any whole: lares get title=<address> aperture=arc):\n${lines.join("\n")}${more > 0 ? `\n· ${more} more wait: they pour at your next calls` : ""}`;
 
 /** Every string a tool call's input carries (Claude and Codex `tool_input`, Copilot `toolArgs`), joined: what the call said. */
 export function saidOf(input) {
