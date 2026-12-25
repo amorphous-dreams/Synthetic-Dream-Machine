@@ -304,7 +304,7 @@ describe("an island mounts what its spec grants", () => {
     await mainRepo.shutdown();
   });
 
-  test("RED: two hats' daemon wikis stand as two islands: each writes its own folder, and neither receives the other's personal layer or canon", async () => {
+  test("two hats' daemon wikis stand as two islands: each writes its own folder, and neither receives the other's personal layer or canon", async () => {
     const slotDocs = new Map<string, Set<string>>(), bagOf = vesselDocBags({ slotDocs }), personal = wikiSlotUri("daemon", "personal");
     let mainRepo!: Repo;
     mainRepo = new Repo({ network: [], peerId: "vessel" as PeerId, shareConfig: shareConfigOf(async (peerId, documentId) => {

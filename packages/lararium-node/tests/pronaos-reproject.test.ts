@@ -6,7 +6,7 @@
  *        descriptor's `/` line carries the new bytes' integrity.
  *   R2 — a second composition over the same folders (a house that slept and woke) serves the last prepared bytes.
  *   R3 — CONTROLS: a render naming an unlisted asset, a second script or another entry refuses and leaves the last page
- *        serving and resting; torn bytes in the rest refuse the wake; a prepared page rendered over another build steps
+ *        serving and resting; a prepared page rendered over another build steps
  *        aside for the new build's own index; a composition with no prepared folder declared refuses by name.
  */
 import { createHash } from "node:crypto";
@@ -105,7 +105,7 @@ test("R1/R2: one act re-projects the arrival live, with a receipt, and a woken h
   expect(await second.get("/")).toBe(shell("again")(ENTRY));
 });
 
-test("R3: a refused render leaves the last page; torn rest refuses the wake; another build's page steps aside; no folder refuses", async () => {
+test("R3: a refused render leaves the last page; another build's page steps aside; no folder refuses", async () => {
   const h = house();
   const live = await wake(h);
   live.composition.reproject(shell("kept"), FROM);

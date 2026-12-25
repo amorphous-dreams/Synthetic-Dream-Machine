@@ -38,7 +38,7 @@ test("RED: a page that reaches custody through a workspace package names the mod
   });
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stdout, /reaches 2 vessel module\(s\)/);
-  assert.match(r.stdout, /@automerge\/automerge-repo\n\s+packages\/lararium-web\/src\/main\.ts -> packages\/lararium-browser\/src\/index\.ts -> packages\/lararium-browser\/src\/open\.ts -> @automerge\/automerge-repo/);
+  assert.match(r.stdout, /@automerge\/automerge-repo\n\s+packages\/lararium-web\/src\/page\/entry\.ts -> packages\/lararium-browser\/src\/index\.ts -> packages\/lararium-browser\/src\/open\.ts -> @automerge\/automerge-repo/);
   assert.match(r.stdout, /browser-custody\n\s+.*open\.ts -> packages\/lararium-browser\/src\/browser-custody\.ts/);
 });
 
@@ -47,7 +47,7 @@ test("RED: a dynamic import still loads onto the page's main thread, and a keyhi
     [ENTRY]: 'const k = await import("@lararium/keyhive");\nexport const x = k;\n',
   });
   assert.equal(r.status, 1, r.stdout + r.stderr);
-  assert.match(r.stdout, /@lararium\/keyhive\n\s+packages\/lararium-web\/src\/main\.ts -> @lararium\/keyhive/);
+  assert.match(r.stdout, /@lararium\/keyhive\n\s+packages\/lararium-web\/src\/page\/entry\.ts -> @lararium\/keyhive/);
 });
 
 test("CONTROL: worker URLs, type-only imports and comments reach nothing, and a clean page holds", () => {
@@ -62,8 +62,8 @@ test("CONTROL: worker URLs, type-only imports and comments reach nothing, and a 
       'import { paint } from "./paint.js";',
       'paint(new Worker(vesselUrl), holderUrl);',
     ].join("\n"),
-    "packages/lararium-web/src/paint.ts": "export const paint = (..._a: unknown[]) => {};\n",
-    "packages/lararium-web/src/workers/vessel.worker.ts": 'import "@automerge/automerge-repo";\n',
+    "packages/lararium-web/src/page/paint.ts": "export const paint = (..._a: unknown[]) => {};\n",
+    "packages/lararium-web/src/page/workers/vessel.worker.ts": 'import "@automerge/automerge-repo";\n',
   });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /holds — .* reaches no vessel module \(2 module\(s\) reached · 2 worker spawn\(s\) not reached\)/);
@@ -72,7 +72,7 @@ test("CONTROL: worker URLs, type-only imports and comments reach nothing, and a 
 test("RED: an edge that resolves to no file refuses the walk by name (an unread edge could hide a reach)", () => {
   const r = run({ [ENTRY]: 'import { gone } from "./gone.js";\ngone();\n' });
   assert.equal(r.status, 2, r.stdout + r.stderr);
-  assert.match(r.stdout, /1 edge\(s\) resolve to no file[\s\S]*main\.ts: \.\/gone\.js/);
+  assert.match(r.stdout, /1 edge\(s\) resolve to no file[\s\S]*page\/entry\.ts: \.\/gone\.js/);
 });
 
 test("RED: an entry with no edge, or no entry at all, proves nothing", () => {

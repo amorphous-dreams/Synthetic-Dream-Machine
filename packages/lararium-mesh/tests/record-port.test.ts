@@ -20,14 +20,10 @@ describe("the record port reads whole at the island door", () => {
     expect(readPortVesselMsg(write)).toBeNull();
     expect(readPortVesselMsg({ ...write, records: records.slice(0, 1) })).not.toBeNull();
   });
-  test("CONTROL: a well-formed port:open passes the door", () => {
+  test("a port:open with an unknown width, or with no byte bounds, vanishes at the door; CONTROL: a well-formed one passes", () => {
     expect(isVesselToIslandMsg(open)).toBe(true);
     expect(readPortVesselMsg(open)).not.toBeNull();
-  });
-  test("a port:open with an unknown width vanishes at the door", () => {
     expect(isVesselToIslandMsg({ ...open, width: "wide" })).toBe(false);
-  });
-  test("a port:open with no byte bounds vanishes at the door", () => {
     const { maxRecordBytes: _m, ...rest } = open;
     expect(isVesselToIslandMsg(rest)).toBe(false);
   });
