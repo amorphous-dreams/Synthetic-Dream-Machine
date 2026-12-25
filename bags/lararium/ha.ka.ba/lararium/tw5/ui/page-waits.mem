@@ -7,7 +7,6 @@
 cacheable = true
 caption   = "Waits"
 role      = "The list the waits alert shows: each wait a person may end, what it waits on, and the button that ends it"
-tags      = []
 title     = "lar:///ha.ka.ba/lararium/tw5/ui/page-waits"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lararium/tw5/ui/page-waits"
@@ -19,6 +18,6 @@ uri-path  = "ha.ka.ba/lararium/tw5/ui/page-waits"
 
 </$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;j_edZHjXP7jddvyYQAtbNVpjxjcrxT5vFCW8LCstP6U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6mFWriPlq-QmTNl2vkN7JKRAGd-H3Vc-DGCVU7OBpXU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
