@@ -20,6 +20,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
 
+import { faceWho } from "@lararium/mesh/face-who";
 import { MSG_HEADS, writerWord } from "../summoned-stream.js";
 import { missSaid, wikiTitle } from "@lararium/mesh/wiki-title";
 import { readFileSync } from "node:fs";
@@ -153,7 +154,7 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
 }
 
 /** The face a receipt names, as the answer prints it where no address in it says whose wiki it wrote. */
-const landedFace = (receipt: Record<string, unknown>): string => (typeof receipt["face"] === "number" && typeof receipt["stands"] !== "string" ? ` (face h${receipt["face"]})` : "");
+const landedFace = (receipt: Record<string, unknown>): string => (typeof receipt["face"] === "number" && typeof receipt["stands"] !== "string" ? ` (${faceWho(receipt["face"])})` : "");
 
 /** The params a plan sent, by name. */
 const paramsOf = (plan: DoorPlan): Record<string, unknown> => (plan.args["params"] as Record<string, unknown> | undefined) ?? {};
