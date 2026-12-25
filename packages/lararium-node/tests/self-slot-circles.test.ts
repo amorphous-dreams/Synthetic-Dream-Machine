@@ -60,7 +60,7 @@ describe("circles fleet-sync-but-never-federate (structural)", () => {
     const denied = await selfSlotShareDecision({
       hasWsSocket: true, peerClass: "stranger",
       selfSlotFedGate: gate, antigenRing: NO_BANS, membership: null, planeSeal: null,
-      federationPosture: "private", peerId: "stranger", documentId: circlesStandIn,
+      peerId: "stranger", documentId: circlesStandIn,
       shadow: NOBODY_ASIDE, protectedDocs: NOTHING_CLASSED,
     });
     expect(denied).toBe(false);

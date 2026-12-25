@@ -65,8 +65,6 @@ async function everything(): Promise<string> {
 }
 
 /** A synthetic walker's key at the Nexus: its 32 bytes ARE the key, as a per-Nexus key mints at random. */
-const randomKeyOf = async (seed: Uint8Array): Promise<{ signingKey: string; verifyingKey: string }> =>
-  ({ signingKey: Buffer.from(seed).toString("hex"), verifyingKey: Buffer.from(await import("@noble/ed25519").then((m) => m.getPublicKeyAsync(seed))).toString("hex") });
 
 describe("carry ⊥ read", () => {
   test("RED: the hearth holds no plaintext and nothing it holds opens the bytes; CONTROL: the receipt does", async () => {
@@ -77,7 +75,7 @@ describe("carry ⊥ read", () => {
     if (!("body" in r)) throw new Error(r.refusal);
     const sealed = r.body;
     expect(await depositCarried({ nexusAid: AID, key: keyOf(L("1")), depth: 1, cid: sealed.cid, ciphertext: sealed.ciphertext })).toBe("held");
-    const stored = await fetchCarried(AID, keyOf(L("1")), sealed.cid)!;
+    const stored = (await fetchCarried(AID, keyOf(L("1")), sealed.cid))!;
     expect(await everything()).not.toContain("private notes");
     const openWith = (key: Uint8Array): string => {
       const opened = openPrivateBody({ ciphertext: stored, under: { bagId, key: readContentKey(key)! }, ref: sealed.ref, authorized: authorizeAddress(sealed.cid, "own-receipt")! });

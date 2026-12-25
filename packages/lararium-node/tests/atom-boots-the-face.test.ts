@@ -62,7 +62,6 @@ describe("the atom boots the face", () => {
 
   test("RED: a place-key meme signature cannot verify for the face; CONTROL: the selected atom can", async () => {
     const selected = await faceSigningSeat(0);
-    const placeKey = await loadVesselVerifyingKey();
     const image = new TextEncoder().encode("meme-promotion-face-relation");
     const floor = await vesselPlaceSignerDoor();
     await expect(floor.signFloor("meme-promotion-face-relation", image)).rejects.toThrow(/no floor duty/);

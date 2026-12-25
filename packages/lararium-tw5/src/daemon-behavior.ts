@@ -151,7 +151,7 @@ export interface DaemonBehaviorOptions {
   /** What a page on this island's own wiki may see (`fenced-port`). Absent, no page opens here. */
   shownTo?: (ctx: IslandContext) => Promise<PortShown>;
   /** What an ask may do in the wiki `slug` (`wiki-grant`). The platform entry holds the place, the worn face and their verifiers. */
-  grantOf?: (ctx: IslandContext, slug: string, ask: WikiGrantAsk, hat?: number) => Promise<WikiGrant>;
+  grantOf?: (ctx: IslandContext, slug: string, ask: WikiGrantAsk, hat?: string) => Promise<WikiGrant>;
   /**
    * The telemetry capture SINK (node: makeNodeCaptureEngine wired to the palace). Every daemon
    * ALWAYS carries the capture cap (idempotent — tending the bound operator's session-capture is a
@@ -282,7 +282,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         answers:   answersOf(ctx),
         registry,
         routeFn:  (invocation, signal, beside) => delegations.route(invocation, signal, beside),
-        ...(opts.grantOf ? { grantOf: (slug: string, context: VerbContext, hat?: number) => opts.grantOf!(ctx, slug, context, hat) } : {}),
+        ...(opts.grantOf ? { grantOf: (slug: string, context: VerbContext, hat?: string) => opts.grantOf!(ctx, slug, context, hat) } : {}),
         ...(verifier ? { verifier } : {}),
         ...(opts.presenterOf ? { presenterOf: (inv: Verb) => opts.presenterOf!(inv, localAsks.has(inv)) } : {}),
         localOf: (inv: Verb) => localAsks.has(inv),

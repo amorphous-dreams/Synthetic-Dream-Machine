@@ -29,7 +29,7 @@ function fixture(canon: string[], others: Record<string, string[]> = {}) {
   root = mkdtempSync(join(tmpdir(), "genesis-floor-"));
   const files: string[] = [];
   for (const [bag, sources] of [["lararium", canon], ...Object.entries(others)] as const) {
-    sources.forEach((source, i) => {
+    sources.forEach((source) => {
       const titleMatch = /^```toml meta\n[\s\S]*?^title\s*=\s*"([^"]+)"/m.exec(source);
       if (!titleMatch) throw new Error("fixture carrier lacks a root title");
       const rel = `bags/${bag}/${titleMatch[1]!.slice("lar:///".length)}.mem`;

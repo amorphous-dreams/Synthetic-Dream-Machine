@@ -23,7 +23,7 @@ function setup() {
   dirs.push(dir);
   return claimStore(dir, { holder: "vessel" });
 }
-function dial(path: string, frame: unknown): Promise<{ sock: Socket; read: () => string; sent: Promise<void> }> {
+function dial(path: string, frame: unknown): { sock: Socket; read: () => string; sent: Promise<void> } {
   const sock = createConnection(path);
   sockets.push(sock);
   sock.setEncoding("utf8");

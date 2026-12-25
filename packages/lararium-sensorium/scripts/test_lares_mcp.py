@@ -546,9 +546,9 @@ def test_daemon_routes_the_lifecycle_and_plane_verbs(monkeypatch):
     assert dc.kapae("branch", 1) == {"ok": True}
     assert calls[-1] == ("kapae", {"branch": "branch", "tick": 1})   # the branch-mute cascade, routed
     assert dc.un_kapae("branch", 2) == {"ok": True}
-    assert calls[-1] == ("un_kapae", {"branch": "branch", "tick": 2})  # the restore cascade, routed
+    assert calls[-1] == ("un-kapae", {"branch": "branch", "tick": 2})  # the restore cascade, by the name the vessel registers
     assert dc.plane_record("f" * 64) == {"ok": True}
-    assert calls[-1] == ("plane_record", {"cid": "f" * 64})          # the cross-plane witness, routed
+    assert calls[-1] == ("plane-record", {"cid": "f" * 64})          # the cross-plane witness, by the name the vessel registers
 
     # the addressed sensorium threads as the daemon's `sensoriumRoot` on every routed verb (holder-by-root)
     calls.clear()

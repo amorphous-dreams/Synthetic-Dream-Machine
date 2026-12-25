@@ -60,7 +60,7 @@ describe("CIV-2 boot-flatness — eager cost ⊥ held-principal count", () => {
       // The eager slice: real events, the first cross-cutting (island undefined), the rest self-island.
       for (let i = 0; i < realBytes.length; i++) {
         await store.put({
-          hash: `real-${i}`, variant: "CGKA_OPERATION", bytes: realBytes[i],
+          hash: `real-${i}`, variant: "CGKA_OPERATION", bytes: realBytes[i]!,
           ...(i === 0 ? {} : { island: SELF_ISLAND }),
         });
       }
@@ -100,7 +100,7 @@ describe("CIV-2 boot-flatness — eager cost ⊥ held-principal count", () => {
     // Event 0 rides cross-cutting (eager, so its causal root is resident before the lazy slice loads);
     // the rest tag to FOREIGN and DEFER past the self-only boot.
     for (let i = 0; i < realBytes.length; i++) {
-      await store.put({ hash: `r-${i}`, variant: "CGKA_OPERATION", bytes: realBytes[i], ...(i === 0 ? {} : { island: FOREIGN }) });
+      await store.put({ hash: `r-${i}`, variant: "CGKA_OPERATION", bytes: realBytes[i]!, ...(i === 0 ? {} : { island: FOREIGN }) });
     }
 
     const boot = new KeyhiveProvider();
@@ -125,7 +125,7 @@ describe("CIV-2 boot-flatness — eager cost ⊥ held-principal count", () => {
     const HELD = "beadbeadbeadbeadbeadbeadbeadbead";
     const store = new InMemoryEventStore();
     for (let i = 0; i < realBytes.length; i++) {
-      await store.put({ hash: `d-${i}`, variant: "CGKA_OPERATION", bytes: realBytes[i], ...(i === 0 ? {} : { island: HELD }) });
+      await store.put({ hash: `d-${i}`, variant: "CGKA_OPERATION", bytes: realBytes[i]!, ...(i === 0 ? {} : { island: HELD }) });
     }
     const boot = new KeyhiveProvider();
     await boot.init({ seed: new Uint8Array(32).fill(4), eventStore: store });
@@ -140,7 +140,7 @@ describe("CIV-2 boot-flatness — eager cost ⊥ held-principal count", () => {
     const realBytes = await gatherRealSelfEvents();
     const store = new InMemoryEventStore();
     for (let i = 0; i < realBytes.length; i++) {
-      await store.put({ hash: `r-${i}`, variant: "CGKA_OPERATION", bytes: realBytes[i] });
+      await store.put({ hash: `r-${i}`, variant: "CGKA_OPERATION", bytes: realBytes[i]! });
     }
     const boot = new KeyhiveProvider();
     await boot.init({ seed: new Uint8Array(32).fill(7), eventStore: store });

@@ -108,7 +108,7 @@ describe.skipIf(coreBlobSkip)(
     const rendered = makeTw5Deserializer(engine).renderCarrier(URI, standing.tiddler as unknown as Record<string, unknown>);
     const base = carrierHash(rendered.body, rendered.metaBody);
     // The record leaves (a hand's delete in the wiki); the disk then carries an edit under that base.
-    await composite.tombstone(URI, { kind: "crdt-remote", edgeIsland: BAG }, { bag: BAG });
+    await composite.tombstone(URI, { kind: "crdt-remote", edgeIsland: BAG });
     const carrier = await runIngest(composite, engine, args("the disk-side body\n", base));
     expect(carrier["decision"], "the gate read the base as the records' present word and brought a deleted record back").toBe("conflict");
     expect(carrier["reason"]).toBe("both-moved");

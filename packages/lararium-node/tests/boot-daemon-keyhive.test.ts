@@ -83,7 +83,6 @@ beforeAll(async () => {
     verifyingKey: cer.founderEdge.deviceVerifyingKey, eventStore,
     bootArgs: {
       atomSeed: ATOM_SEED, eventStore,
-      placeVerifyingKey: verifyingKey,
       veilArchiveBytes: cer.veilArchive,
       personaGroupId:   cer.personaGroupId,
       meshCabalDocIdHex:     cer.meshCabalDocIdHex,
@@ -107,7 +106,8 @@ describe("bootDaemonKeyhive", () => {
   });
 
   test("RED: the place seed cannot pass Gate A for the face; CONTROL: its atom can", async () => {
-    await expect(bootDaemonKeyhive({ ...founded.bootArgs, atomSeed: SEED, veilArchiveBytes: undefined, expectedEpoch: 0 })).rejects.toThrow(/Gate A.*atom/);
+    const { veilArchiveBytes: _atomArchive, ...placeArgs } = founded.bootArgs;
+    await expect(bootDaemonKeyhive({ ...placeArgs, atomSeed: SEED, expectedEpoch: 0 })).rejects.toThrow(/Gate A.*atom/);
     const lit = await bootDaemonKeyhive({ ...founded.bootArgs, expectedEpoch: 0 });
     expect(lit.did.endsWith(founded.verifyingKey)).toBe(true);
     await lit.keyhive.dispose();
@@ -183,7 +183,7 @@ describe("bootDaemonKeyhive", () => {
   test("HALTs on a forged binding edge (Binding Gate, fail-closed)", async () => {
     await expect(bootDaemonKeyhive({
       ...founded.bootArgs,
-      deviceEdge: { ...founded.bootArgs.deviceEdge, signature: "00".repeat(64) },
+      deviceEdge: { ...founded.bootArgs.deviceEdge!, signature: "00".repeat(64) },
     })).rejects.toThrow(/Binding Gate/);
   });
 

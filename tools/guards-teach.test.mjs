@@ -46,7 +46,7 @@ test('heavy roster refusal teaches a procedure', () => {
   const dir = mkdtempSync(join(root, 'packages/guard-roster-'));
   try {
     cpSync(join(pkg, 'tests'), join(dir, 'tests'), { recursive: true });
-    for (const file of ['vitest.config.ts', 'vitest.alias.ts']) cpSync(join(pkg, file), join(dir, file));
+    for (const file of ['vitest.config.ts', 'vitest.e2e.config.ts', 'vitest.alias.ts']) cpSync(join(pkg, file), join(dir, file));
     symlinkSync(join(pkg, 'node_modules'), join(dir, 'node_modules'), 'dir');
     writeFileSync(join(dir, 'tests/pono-fixture.test.ts'), 'createServer();\n');
     writeFileSync(join(dir, 'guard.config.mts'), 'import { defineConfig } from "vitest/config"; export default defineConfig({ test: { include: ["tests/heavy-roster-is-complete.test.ts"] } });\n');

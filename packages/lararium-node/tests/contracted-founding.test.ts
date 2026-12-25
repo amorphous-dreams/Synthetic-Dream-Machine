@@ -28,6 +28,8 @@ import { runFoundingCeremony } from "@lararium/keyhive";
 import { testVesselTag, testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 
+import { groupSecretSealOf } from "./fixtures/group-secret-seal.js";
+
 const OPERATOR_SEED = new Uint8Array(32).fill(11);   // the CONTRACTING operator's persona root
 const HERM_SEED     = new Uint8Array(32).fill(22);   // the face atom the operator delegates to
 const PLACE_SEED    = new Uint8Array(32).fill(44);   // the faceless vessel's own place key
@@ -59,7 +61,6 @@ async function bundleFor(deviceVerifyingKey: string, hearthTrueName = HEARTH) {
 async function found(binding: Parameters<typeof runFoundingCeremony>[0]["binding"], _atomKey: string, repo = new Repo({ sharePolicy: async () => true })) {
   const placeKey = await pubOf(PLACE_SEED);
   return runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
-    vesselSeed: PLACE_SEED,
     placeVerifyingKey: placeKey,
     vesselDisplayName: "herm",
     binding,
@@ -126,7 +127,7 @@ describe("a contracted founding carries its binding instead of signing it", () =
     const b = await bundleFor(deviceKey);
     const repo = new Repo({ sharePolicy: async () => true });
     const f = await found({ mode: "contracted", ...b }, deviceKey, repo);
-    expect(f.groupSecretSeal).toEqual(b.groupSecretSeal);
+    expect(groupSecretSealOf(f)).toEqual(b.groupSecretSeal);
     const secret = await repo.find<LarDoc>(f.secretUrl as never);
     const rested = JSON.parse(tiddlerText(secret.doc()?.tiddlers?.[groupSecretSealTitle(f.personaGroupId)]) ?? "null");
     expect(rested).toEqual(b.groupSecretSeal);

@@ -67,7 +67,8 @@ describe("the custody root — a branded 32-byte carrier", { timeout: 30_000 }, 
       await sealCustodyRoot({ io: v.io, treeKey: v.treeKey, treePath: v.treePath, root: minted, identityDir: v.identity });
       const o = await openCustodyRootCarrier({ io: v.io, treeKey: v.treeKey, identityDir: v.identity });
       expect(o.reading).toBe("opens");
-      const back = custodyRootFromBytes((o as { opened: never }).opened);
+      if (o.reading !== "opens") throw new Error("setup");
+      const back = custodyRootFromBytes(o.opened);
       expect(isCustodyRoot(back)).toBe(true);
       expect(hex(back.bytes)).toBe(hex(minted.bytes));
     } finally { v.drop(); }

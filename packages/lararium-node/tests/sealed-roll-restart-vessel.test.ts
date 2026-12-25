@@ -57,7 +57,7 @@ async function stand(st: Awaited<ReturnType<typeof standFoundedIsland>>, root: s
   });
   let kh: { dispose?: () => Promise<void> } | null = null;
   if (over.boot !== false) {
-    kh = await opts.verifierFactory!(st.ctx) as never;
+    kh = await opts.verifierFactory!(st.ctx) as { dispose?: () => Promise<void> };
     teardown.push(() => kh?.dispose?.());
   }
   const registry = new VerbTable();

@@ -193,7 +193,7 @@ describe("a walk record at rest", () => {
     const invite = (gate = GATE): string => encodeInvite({ nexusAid: AID, gatePubKey: gate, token: mintHostToken(epoch), relay: RELAY });
     let represented = 0;
     const ctx = (dialGate: string | null, dialStands: boolean): SealedActContext => ({
-      kelHead: null, personaSelves: null,
+      kelHead: null, hosting: null, backup: null, island: null, personaSelves: null,
       walk: { dialGate: () => dialGate, represent: dialStands ? async () => { represented += 1; } : null },
     });
     const reason = async (act: Promise<unknown>): Promise<string> => act.then(() => "ran", (e: { reason?: string; message?: string }) => `${e.reason}: ${e.message}`);
@@ -207,7 +207,7 @@ describe("a walk record at rest", () => {
     expect(represented).toBe(1);
     // No walk dial stands, or no dial at all: the invite waits for the next stand, and nothing re-presents.
     expect(await runSealedAct("walk.take", { carried: invite(), face: 0 }, ctx(GATE, false))).toMatchObject({ dialing: "next-stand" });
-    expect(await runSealedAct("walk.take", { carried: invite(), face: 0 }, { kelHead: null, personaSelves: null, walk: null })).toMatchObject({ dialing: "next-stand" });
+    expect(await runSealedAct("walk.take", { carried: invite(), face: 0 }, { kelHead: null, hosting: null, backup: null, island: null, personaSelves: null, walk: null })).toMatchObject({ dialing: "next-stand" });
     expect(await runSealedAct("walk.take", { carried: invite(), face: 0 }, ctx(null, true))).toMatchObject({ dialing: "next-stand" });   // a dial that pins no hearth re-presents nothing
     expect(represented).toBe(1);
     // A dial pinned elsewhere refuses the take, as the door's own rule says.

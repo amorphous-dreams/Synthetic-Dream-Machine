@@ -47,7 +47,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { WebSocketServer } from "ws";
+import { WebSocketServer } from "isomorphic-ws";
 import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";

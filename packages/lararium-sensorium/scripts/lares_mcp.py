@@ -2050,19 +2050,19 @@ class DaemonCoordinator:
         return uds.output("kapae", args)
 
     def un_kapae(self, branch: str, tick, *, sensorium_root: "str | None" = None, **_) -> dict:
-        # Route the branch RESTORE cascade through the @daemon `un_kapae` verb — the reverse of `kapae`.
+        # Route the branch RESTORE cascade through the @daemon `un-kapae` verb — the reverse of `kapae`.
         args: dict = {"branch": branch, "tick": tick}
         if sensorium_root:
             args["sensoriumRoot"] = sensorium_root
-        return uds.output("un_kapae", args)
+        return uds.output("un-kapae", args)
 
     def plane_record(self, cid: str, *, sensorium_root: "str | None" = None, **_) -> dict:
-        # Route the cross-plane witness through the @daemon `plane_record` verb — the holder reads its own
+        # Route the cross-plane witness through the @daemon `plane-record` verb — the holder reads its own
         # content handle + fresh structure/form readers (one shared `plane_query` implementation).
         args: dict = {"cid": cid}
         if sensorium_root:
             args["sensoriumRoot"] = sensorium_root
-        return uds.output("plane_record", args)
+        return uds.output("plane-record", args)
 
     def rejim(self, *, repour: bool = False, channel: str = "content",
               sensorium_root: "str | None" = None, **_) -> dict:

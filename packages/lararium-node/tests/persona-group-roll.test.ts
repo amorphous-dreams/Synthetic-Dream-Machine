@@ -36,10 +36,10 @@ async function foundAndSeat() {
   const repo = new Repo({ sharePolicy: async () => true });
   const verifyingKey = hex(await ed25519.getPublicKeyAsync(FOUNDER_SEED));
   const f = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo),
-    repo, vesselSeed: FOUNDER_SEED, placeVerifyingKey: verifyingKey, vesselDisplayName: "The Roll Test Hearth",
+    repo, placeVerifyingKey: verifyingKey, vesselDisplayName: "The Roll Test Hearth",
     binding: { mode: "self-stood", signerSeed: FOUNDER_SEED }, hearthTrueName: "", nexusPubkey: verifyingKey,
   });
-  const handle = await repo.find(f.daemonUrl as AutomergeUrl);
+  await repo.find(f.daemonUrl as AutomergeUrl);
   const veil = new KeyhiveProvider();
   await veil.init({ seed: f.atomSeed, eventStore: await replayCapEvents(await repo.find(f.secretUrl as AutomergeUrl) as never, f.personaGroupId, MEMORY_SEALED), archiveBytes: f.veilArchive });
   await veil.hydrateFromEventStore();

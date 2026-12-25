@@ -94,7 +94,7 @@ async function actor(offset: number): Promise<Actor> {
   return self;
 }
 
-function standingPlanes(repo: Repo, labels: readonly string[], guardOf?: (label: string) => StewardVault) {
+function standingPlanes<const L extends readonly string[]>(repo: Repo, labels: L, guardOf?: (label: string) => StewardVault) {
   const entries = labels.map((label) => {
     const crossroads = repo.create<LarDoc>(emptyLarDoc());
     return { crossroads, plane: makeRealmPlane({
@@ -106,7 +106,7 @@ function standingPlanes(repo: Repo, labels: readonly string[], guardOf?: (label:
   return Promise.all(entries.map(async (entry) => {
     await entry.plane.refresh(charter);
     return entry;
-  }));
+  })) as Promise<{ -readonly [K in keyof L]: (typeof entries)[number] }>;
 }
 
 function registryDoc(): LarDoc {
@@ -182,7 +182,7 @@ describe("the realm steward door", () => {
     const forbidden = [a.root, b.root, c.root, a.vessel, b.vessel, c.vessel];
     expect([...completed.keptBy, ...completed.signedBy].some((key) => forbidden.includes(key))).toBe(false);
     const realmText = JSON.stringify((await repo.find<LarDoc>(planeA.realmUrl()!)).doc()!.tiddlers);
-    const announceText = JSON.stringify([crossroadsA.doc().tiddlers, crossroadsB.doc().tiddlers]);
+    const announceText = JSON.stringify([crossroadsA.doc()!.tiddlers, crossroadsB.doc()!.tiddlers]);
     expect(forbidden.some((key) => announceText.includes(key) || realmText.includes(key))).toBe(false);
     expect(announceText).toContain(b.acting);                                       // the counted record got announced
     planeA.dispose(); planeB.dispose(); planeC.dispose();
@@ -254,7 +254,7 @@ describe("the realm steward door", () => {
     await expect(planeA.register({ bagUri: BAG, docUrl: DOC, signers: [{ signer: a.root, sign: signOf(a.rootSeed) }] }))
       .rejects.toMatchObject({ refusal: "steward-key-class", message: expect.stringContaining("persona-group-root") });
     expect(await realmDoc()).toBe(before);
-    expect(JSON.stringify(crossroads.doc().tiddlers)).not.toContain(a.root);
+    expect(JSON.stringify(crossroads.doc()!.tiddlers)).not.toContain(a.root);
     // CONTROL: the acting key lands through the same plane.
     await planeA.register({ bagUri: BAG, docUrl: DOC, signers: [{ signer: a.acting, sign: signOf(a.actingSeed) }] });
     const registered = await realmDoc();
@@ -315,7 +315,7 @@ describe("the realm steward door", () => {
     await run(planeC, c, { join: true });
     const half = await run(planeA, a, { cosign: true });
     expect([half.counts, half.awaiting]).toEqual([false, [b.acting]]);
-    expect(JSON.stringify(crossroads.doc().tiddlers)).not.toContain(c.acting);      // a short record announces nothing
+    expect(JSON.stringify(crossroads.doc()!.tiddlers)).not.toContain(c.acting);      // a short record announces nothing
     expect([...(await planeB.standing()).get(BAG)!.keptBy].sort()).toEqual(two);
     // B consents to the record that carries the MOST seals (C's and A's), and the widest set stands.
     const whole = await run(planeB, b, { cosign: true });

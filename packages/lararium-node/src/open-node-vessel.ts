@@ -266,7 +266,7 @@ import {
 } from "@lararium/mesh/sibling-channel";
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
-import { CROSSROADS_WIKI_SLUG, DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
+import { CROSSROADS_WIKI_SLUG, DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, hatWikiId, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, floorsHeldOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
@@ -1272,15 +1272,19 @@ async function prepareNodeBootOn(
   const refusedHeldCause = new Map<number, string>();
   /** Which face writes which folder: the worn face's roots and each lit hat's (`face-folders`). */
   const folders = faceFolders(join(larHouseRoot(), FACES_PROJECTION_DIR));
+  /** Each lit hat's key-id, by the handle index this vessel derives it at. */
+  const hatKeyIds = new Map<number, string>();
   /** A LIT HAT'S DAEMON WIKI STANDS IN AN ISLAND OF ITS OWN: awake while the hat stands lit where this vessel writes its folder, and
    *  otherwise woken by its first call. The hat's light never waits on it. */
   const standHat = (entry: JoinedFaceAuth): void => {
     const ordinal = entry.handleIndex;
     if (typeof ordinal !== "number" || ordinal === mountFace || !wikiActivation) return;
-    void wikiActivation.hats.light(ordinal, { holds: (entry.diskMirrors?.length ?? 0) > 0 })
+    const keyId = hearthName(entry.atom.key);
+    hatKeyIds.set(ordinal, keyId);
+    void wikiActivation.hats.light(keyId, { holds: (entry.diskMirrors?.length ?? 0) > 0 })
       .catch((e: unknown) => console.warn(`[faces] face h${ordinal}'s own island did not wake: ${e instanceof Error ? e.message : String(e)}; its next call asks again`));
   };
-  const restHat = async (ordinal: number): Promise<void> => { if (ordinal !== mountFace) await wikiActivation?.hats.rest(ordinal); };
+  const restHat = async (ordinal: number): Promise<void> => { const keyId = hatKeyIds.get(ordinal); if (keyId !== undefined) { hatKeyIds.delete(ordinal); await wikiActivation?.hats.rest(keyId); } };
   /** The saves a refused face holds in this composition's memory alone: a save at rest under the vessel's key survives any
    *  composition, so it gates nothing. */
   const heldSavesOf = (ordinal: number): number => (refusedHeldDocs.get(ordinal) ?? []).reduce((n, id) => n + sealedRest.store.loose(id), 0);
@@ -5364,8 +5368,9 @@ async function prepareNodeBootOn(
     seedVesselDefaults(registry);
     if (promoteHandlers) for (const [name, handler] of Object.entries(promoteHandlers)) registry.register(name, args => handler(args), { summary: name, surfaces: [] });
     // THE SHORE'S ROSTER: every island that mounts a disk shore, so a count over the shore asks them all. The daemon island
-    // leads; each standing wiki whose recipe grants a mirror follows, under the name its flush part wears.
-    registry.register("shore-islands", async () => ({ islands: ["daemon", ...mirroredWikis().map((wikiId) => `wiki:${wikiId}`)] }));
+    // leads; each standing wiki whose recipe grants a mirror follows, under the name its flush part wears. `hats` names each lit hat's
+    // island by its handle index, for a caller that holds only the number.
+    registry.register("shore-islands", async () => ({ islands: ["daemon", ...mirroredWikis().map((wikiId) => `wiki:${wikiId}`)], hats: Object.fromEntries([...hatKeyIds].map(([n, keyId]) => [n, `wiki:${hatWikiId(keyId)}`])) }));
     // wiki-act places slot-targeted residency verbs in the slot's wiki.
     // Promotion from a working slot stays in that slot's wiki island.
     registry.register("wiki-act", async (args, ctx) => {

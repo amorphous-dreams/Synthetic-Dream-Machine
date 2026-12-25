@@ -29,6 +29,8 @@ import { type SealedMessage } from "@lararium/mesh/sealed-carriage";
 import { ListeningWSServerAdapter } from "../src/open-node-vessel.js";
 import { gateSyncServer, type GateSyncSocket } from "../src/gate-sync-server.js";
 
+import type { HearthFloorProof } from "@lararium/mesh";
+
 function fakeChannel() {
   const inbox: Array<SealedMessage | null> = [];
   const waiters: Array<(m: SealedMessage | null) => void> = [];
@@ -59,7 +61,7 @@ describe("the gate sync server", () => {
     server.onOpen(c.channel, session);
     expect(server.wss.clients.size).toBe(1);
     const join = cbor.encode({ type: "join", senderId: "client-peer", peerMetadata: {}, supportedProtocolVersions: ["1"] });
-    c.deliver({ kind: "sync", bytes: join } as SealedMessage);
+    c.deliver({ kind: "sync", bytes: new Uint8Array(join) } as SealedMessage);
     await turn();
     expect(candidates).toEqual(["client-peer"]);
     expect(c.sent).toHaveLength(1);
@@ -163,7 +165,7 @@ describe("the gate sync server", () => {
 
   test("THE CLAIMS BESIDE THE SET: a proof rides beside the pins; a proof that throws or yields nothing sends the bare set", async () => {
     const PIN = { tier: "floor", route: "/flow", nexus: "6e", signingKey: "aa".repeat(32), noiseKey: "bb".repeat(32) } as unknown as GateBundlePin;
-    const PROOF = { claims: [{ kind: "place-floor-pin", aid: "cc".repeat(32), seq: 1, head: "dd".repeat(32), pin: PIN, sig: "ee".repeat(64) }], kel: [] } as never;
+    const PROOF = { claims: [{ kind: "place-floor-pin", aid: "cc".repeat(32), seq: 1, head: "dd".repeat(32), pin: PIN, sig: "ee".repeat(64) }], kel: [] } as unknown as HearthFloorProof;
     const read = (c: ReturnType<typeof fakeChannel>) => c.sent.filter((m) => m.kind === "session").map((m) => JSON.parse(new TextDecoder().decode(m.bytes)));
     const withProof = gateSyncServer({ floorPins: () => [PIN], floorProof: async () => PROOF });
     withProof.wss.on("connection", () => { /* the adapter's seat */ });

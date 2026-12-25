@@ -49,6 +49,8 @@ import type { Repo as StoreRepo } from "@automerge/automerge-repo";
 import { direct } from "./direct-store.js";
 import { seedFaceAtom } from "./atom-fixture.js";
 
+import type { AutomergeUrl } from "@automerge/automerge-repo";
+
 let root: string;
 let priorRoot: string | undefined;
 let priorGenesisEnv: string | undefined;
@@ -163,7 +165,7 @@ describe("runNexusPublishPlugins — immutable offering boundary (H3, F2-3)", ()
     expect(second.offering).toEqual(first.offering);
 
     const repo = restingRepo(larDataDir());
-    const board = await materializeSharedLarDoc(repo, first.boardUrl, "board:publication");
+    const board = await materializeSharedLarDoc(repo, first.boardUrl as AutomergeUrl, "board:publication");
     const records = offeringAnnouncesFromDoc(board.doc());
     expect(records).toHaveLength(1);
     // The crossroads document mirrors to its canon source; an announce written there would land in the tracked tree.

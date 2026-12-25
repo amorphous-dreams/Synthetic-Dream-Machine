@@ -26,7 +26,7 @@ import { larIdentityDir } from "../src/vessel-paths.js";
 const freshDataDir = (): string => join(mkdtempSync(join(tmpdir(), "lares-pgroot-")), ".lararium");
 /** The identity dir answers to `larIdentityDir()` — `<state>/identity`, beside the wiped `<lares>/vessel`. */
 const idDirOf = (_dataDir: string): string => larIdentityDir();
-const find = (idDir: string, prefix: string): string | undefined =>
+const find = (_idDir: string, prefix: string): string | undefined =>
   faceRecordNames().find((f) => f.startsWith(prefix));
 
 describe("PersonaGroup-root custody (operator-root capability)", () => {

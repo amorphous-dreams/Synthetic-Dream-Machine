@@ -164,7 +164,7 @@ describe("casSweep — PIN at cid grain, grace per tier, NO GLOBAL NOW", () => {
     writeCasEntriesFs([pub, veil], casDir);
     // Both read as "two rolls old"; baseline 1 roll: public (×1) = 1 roll → sweeps, veil (×8) = 8 rolls → kept.
     const rollsOld = 2;
-    const tierOf = (cid: string) => (cid === veil.cid ? "veil" : "public") as const;
+    const tierOf = (cid: string): "veil" | "public" => (cid === veil.cid ? "veil" : "public");
     const r = casSweep({ casDir, references: new Map(), protect: new Set(), grace: 0,
                          ageOf: () => rollsOld, currentLife: LIFE,
                          graceFor: (cid) => graceForTier(tierOf(cid), 1) });

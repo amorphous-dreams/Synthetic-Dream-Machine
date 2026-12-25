@@ -5,7 +5,7 @@
  * one sync surface). Wiki-level operations (whole-recipe pins, composition,
  * Epoch-on-the-stack) live under `lares wiki <verb>`; bag-level lives here.
  *
- * TWO HALVES, and they answer different questions. The RUNTIME half (pin · unpin · stats · register-cold ·
+ * TWO HALVES, and they answer different questions. The RUNTIME half (pin · unpin · stats ·
  * epoch) answers //is this doc in RAM//. The LIFECYCLE half (list · show · declare · home · repo) answers
  * what a bag IS, who may read it, where it belongs, and how to move it — none of which a bag could answer
  * about itself until it carried a declaration of its own.
@@ -14,7 +14,6 @@
  *   pin <url> [reason=<text>]   — never evict this bag from RAM
  *   unpin <url>                   — remove the cooling exemption (bag rejoins the LRU sweep)
  *   stats                         — pinned / wela / anu residency snapshot
- *   register-cold <url>           — mark URL as known-but-not-loaded (the oracle entry alone)
  *   compact <url>                 — DXOS-style snapshot-restart; bounds history
  *   census <url> [top=<n>|all] [json=true]
  *                                 — which records hold the bag's history, ranked by the load bytes a boot pays for them
@@ -29,9 +28,6 @@
 
 import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { vesselDid } from "../env.js";
-import {
-  cmdRegisterCold,
-} from "./residency.js";
 import {
   cmdBagList, cmdBagShow, cmdBagDeclare, cmdBagHome, cmdBagRepo, bagLifecycle,
 } from "./bag-declare-cmd.js";
@@ -210,7 +206,6 @@ export async function cmdBagCensus(args: ParsedArgs, run: typeof runVerb = runVe
 type BagSubcommand = (args: ParsedArgs) => Promise<number>;
 
 const SUBCOMMANDS: Readonly<Record<Exclude<(typeof BAG_VERBS)[number], "help">, { handler: BagSubcommand }>> = {
-  "register-cold": { handler: cmdRegisterCold },
   "compact":       { handler: (a) => cmdBagCompact(a) },
   "census":        { handler: (a) => cmdBagCensus(a) },
   "cas":           { handler: async (a) => cmdCas(a) },

@@ -32,7 +32,7 @@ describe("Node readiness face", () => {
     const server = createServer(); servers.push(server);
     const state = createReadinessState();
     const face = mountReadinessFace({ httpServer: server, state, standing: "lararium" });
-    server.on("request", (req, res) => { if (!res.writableEnded) { res.writeHead(404); res.end("other face"); } });
+    server.on("request", (_req, res) => { if (!res.writableEnded) { res.writeHead(404); res.end("other face"); } });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("readiness test did not bind");

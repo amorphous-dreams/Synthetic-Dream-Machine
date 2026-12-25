@@ -96,7 +96,7 @@ describe("relay admission over a founded face", () => {
           expect(result.status).toBe("admitted");
           expect(flush).toHaveBeenCalled();
           if (result.status !== "admitted") throw Error("not admitted");
-          expect(intentAdmissionRecordsOfGroup(loaded.plane.doc(), group).map(intentAdmissionCid)).toContain(intentAdmissionCid(result.receipt as Parameters<typeof intentAdmissionCid>[0]));
+          expect(intentAdmissionRecordsOfGroup(loaded.plane.doc(), group).map((a) => intentAdmissionCid(a as Parameters<typeof intentAdmissionCid>[0]))).toContain(intentAdmissionCid(result.receipt as Parameters<typeof intentAdmissionCid>[0]));
         } finally { service.close(); gate.close(); await new Promise<void>((resolve) => http.close(() => resolve())); flush.mockRestore(); }
       });
     });

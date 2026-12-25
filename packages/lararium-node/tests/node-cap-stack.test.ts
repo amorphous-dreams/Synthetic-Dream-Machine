@@ -21,7 +21,7 @@ import { daemonCap, CORE_CAP } from "@lararium/tw5";
 import { CAP, meshPalaceCap, flowMapReadFaceCap } from "../src/node-caps.js";
 
 const fakeDaemon = (): VesselDaemonVm =>
-  ({ workerEa: Promise.resolve(), mountMainVerbs: () => {}, resolveBinding: {} as never });
+  ({ workerEa: Promise.resolve(), answers: {} as never, mountMainVerbs: () => {}, resolveBinding: {} as never });
 
 describe("daemon cap — the immune core boots WITH or WITHOUT a wiki slot (the herm decouple)", () => {
   test("no wikislot cap in the stack → openDaemon receives NO slot (herm: registerBags omits wiki bags)", async () => {
@@ -83,7 +83,7 @@ describe("read-face cap — structurally bound to the FLOW-map it serves", () =>
   test("REFUSES to boot without the meshpalace cap (mandatory dep, loud)", async () => {
     const stack: CapModule[] = [
       { id: CAP.substrate, build: () => ({}) },
-      flowMapReadFaceCap({ httpServer: {} as never, signer: placeSignerFromSeed(new Uint8Array(32)), storageDir: "/tmp/herm-noop", authShore: () => { throw new Error("unreached"); } }),
+      flowMapReadFaceCap({ httpServer: {} as never, signer: placeSignerFromSeed(new Uint8Array(32)), storageDir: "/tmp/herm-noop", gates: () => { throw new Error("unreached"); } }),
     ];
     await expect(composeVessel(stack)).rejects.toThrow(/refuses to boot.*requires "meshpalace"/);
   });
@@ -92,7 +92,7 @@ describe("read-face cap — structurally bound to the FLOW-map it serves", () =>
     const stack: CapModule[] = [
       { id: CAP.substrate, build: () => ({}) },
       { id: CAP.meshpalace, build: () => ({ handle: {} }) },
-      flowMapReadFaceCap({ httpServer: {} as never, signer: placeSignerFromSeed(new Uint8Array(32)), storageDir: "/tmp/herm-noop", authShore: () => { throw new Error("unreached"); } }),
+      flowMapReadFaceCap({ httpServer: {} as never, signer: placeSignerFromSeed(new Uint8Array(32)), storageDir: "/tmp/herm-noop", gates: () => { throw new Error("unreached"); } }),
     ];
     await expect(composeVessel(stack)).rejects.toThrow(/refuses to boot.*requires "daemon"/);
   });

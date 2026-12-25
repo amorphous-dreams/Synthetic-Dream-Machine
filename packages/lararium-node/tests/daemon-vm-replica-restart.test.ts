@@ -113,7 +113,7 @@ describe("daemon VM Repo persistence fork", () => {
     // Seed and observe a marker through the live sync peer.
     const first = await openProbe(repo, daemon.url, storageRoot);
     cores.push(first.core);
-    daemon.change((doc) => { doc.tiddlers[MARKER] = { title: MARKER, text: "relayed" }; });
+    daemon.change((doc) => { doc.tiddlers[MARKER] = { tiddler: { title: MARKER, text: "relayed" } }; });
     await waitFor(first.events, true);
     await first.core.shutdown();
     cores.splice(cores.indexOf(first.core), 1);

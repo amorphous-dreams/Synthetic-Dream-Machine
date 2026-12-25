@@ -52,7 +52,6 @@ async function foundFace(
   const verifyingKey = await pubOf(VESSEL_SEED);
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1), repo,
     daemonHandle, ...secretOf(repo),
-    vesselSeed:         VESSEL_SEED,
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "Multitude Shrine",
     binding:            { mode: "self-stood", signerSeed },
@@ -68,7 +67,7 @@ async function foundFace(
 describe("every face founds its own entry, and none unseats another", () => {
   test("RED before the burn: no founding, the founding face's or an added face's, writes a singular pin into the daemon doc", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
-    const place = withMemorySecretHome(await foundThePlace({ repo, vesselSeed: VESSEL_SEED }), repo);
+    const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
     const h0 = await foundFace(repo, place.daemonHandle, ROOT_H0);
     expect(pinsStanding(place.daemonHandle), "h0 pins nothing singular").toEqual([]);
     // The mount entry rides the result, whole, for the shore to rest in h0's own anchors.
@@ -80,7 +79,7 @@ describe("every face founds its own entry, and none unseats another", () => {
 
   test("a second face founds a DISTINCT individual and moves no byte of the daemon doc's standing records", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
-    const place = withMemorySecretHome(await foundThePlace({ repo, vesselSeed: VESSEL_SEED }), repo);
+    const place = withMemorySecretHome(await foundThePlace({ repo }), repo);
     const h0 = await foundFace(repo, place.daemonHandle, ROOT_H0);
     const before = JSON.parse(daemonImage(place.daemonHandle)) as Record<string, unknown>;
 

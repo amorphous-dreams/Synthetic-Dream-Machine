@@ -47,7 +47,7 @@ async function fixture() {
   const log = [] as Awaited<ReturnType<typeof signPersonaAct>>[];
   for (const [act, fields] of [['founding', { personaKelPrefix: inception.prefix, rootCommitment: 'root' }], ['admission', await taggedAdmission(1, group, device.key)]] as const) {
     const head = log.at(-1);
-    log.push(await signPersonaAct(head ? { seq: head.body.seq, cid: actCid(head.body) } : null, { group, act, epoch: 0, fields }, root));
+    log.push(await signPersonaAct(head ? { seq: head.body.seq, cid: actCid(head.body) } : null, { group, act, epoch: 0, fields: { ...fields } }, root));
   }
   const repo = new Repo({ network: [] });
   const plane = repo.create<LarDoc>({ tiddlers: {} } as LarDoc);
@@ -234,7 +234,7 @@ test('RED: unknown roster frontier waits; CONTROL: its arriving roster act permi
   clockless();
   try {
     const head = f.log.at(-1)!;
-    const next = await signPersonaAct({ seq: head.body.seq, cid: actCid(head.body) }, { group: f.group, act: 'admission', epoch: 0, fields: await taggedAdmission(2, f.group, (await who(2)).key) }, f.root);
+    const next = await signPersonaAct({ seq: head.body.seq, cid: actCid(head.body) }, { group: f.group, act: 'admission', epoch: 0, fields: { ...await taggedAdmission(2, f.group, (await who(2)).key) } }, f.root);
     const grant = await buildDelegation({ group: f.group, signer: f.root, epoch: 0, agent: f.agent.key, prefix: 'MOVE', policy: { kind: 'closed-args', args: { x: { type: 'integer' } } }, bound: { asOf: { roster: actCid(next.body) } }, nonce: 'future' });
     const entry = await buildAgentIntent({ group: f.group, signer: f.agent, delegation: intentEntryCid(grant), verb: 'MOVE', args: { x: 1 }, nonce: '', audience: { mode: 'every' }, verbs: f.verbs });
     f.plane.change(d => { writeIntentEntry(d, grant); writeIntentEntry(d, entry); });
@@ -250,7 +250,7 @@ test('RED: an entry for another face refuses group; CONTROL: each face admits it
   clockless();
   try {
     const group = 'face-b', log: typeof f.log = [];
-    for (const act of f.log) log.push(await signPersonaAct(log.length ? { seq: log.at(-1)!.body.seq, cid: actCid(log.at(-1)!.body) } : null, { group, act: act.body.act, epoch: act.body.epoch, fields: act.body.fields }, f.root));
+    for (const act of f.log) log.push(await signPersonaAct(log.length ? { seq: log.at(-1)!.body.seq, cid: actCid(log.at(-1)!.body) } : null, { group, act: act.body.act, epoch: act.body.epoch, fields: act.body.fields as Record<string, unknown> }, f.root));
     const plane = f.repo.create<LarDoc>({ tiddlers: {} } as LarDoc), ports = { ...f.ports, group, plane, personaRecords: () => log };
     const grant = await buildDelegation({ group, signer: f.root, epoch: 0, agent: f.agent.key, prefix: 'MOVE', policy: { kind: 'closed-args', args: { x: { type: 'integer' } } }, bound: { until: { roster: 'a'.repeat(64) } }, nonce: 'other' });
     const entry = await buildAgentIntent({ group, signer: f.agent, delegation: intentEntryCid(grant), verb: 'MOVE', args: { x: 1 }, nonce: '', audience: { mode: 'every' }, verbs: f.verbs });

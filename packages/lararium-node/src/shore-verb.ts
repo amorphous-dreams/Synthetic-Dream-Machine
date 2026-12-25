@@ -42,7 +42,7 @@
  *                  island still hashes and pins every agreement itself, so no caller's word lands
  *
  * EACH HAT'S SHORE STANDS IN THAT HAT'S OWN ISLAND. The worn face's daemon wiki answers in the daemon island (`answerWornShore`), and
- * a lit hat's in the island `daemon@h<N>`, reached as any wiki's, so a sibling's pending removals read and answer without wearing it.
+ * a lit hat's in the island `<key-id>@daemon`, reached as any wiki's, so a sibling's pending removals read and answer without wearing it.
  *
  * A REMOVAL'S ANSWER STAYS A HAND ACT. The socket refuses `restore`, `remove` and `settle-removal` from a seat and from an unread peer
  * (`shoreHandCode`, read per op), each refusal naming the command the operator runs at their own terminal.
@@ -481,7 +481,7 @@ export function stampUnattendedIngest(verb: string, args: unknown): unknown {
 
 /**
  * THE DAEMON ISLAND'S SHORE answers for the worn face alone. An act naming that face (`face`) answers here and names it back; a lit
- * hat's daemon wiki stands in an island of its own (`daemon@h<N>`), so an act naming another face refuses and names where to look.
+ * hat's daemon wiki stands in an island of its own (`<key-id>@daemon`), so an act naming another face refuses and names where to look.
  */
 export async function answerWornShore(
   seat: { readonly own: LarDiskProjector | null; readonly worn: number | null }, args: Readonly<Record<string, unknown>>, asker?: Hand,

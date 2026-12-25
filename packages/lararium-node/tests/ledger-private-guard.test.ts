@@ -51,7 +51,7 @@ const FACE = { persona: generateAutomergeUrl(), identities: generateAutomergeUrl
 const DAEMON = generateAutomergeUrl();
 function bootstrap(): Record<string, { text?: string }> {
   const out: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: DAEMON } };
-  for (const e of personaMembershipEntries({ personaGroupId: G1, url: FACE.persona })) out[e.title] = { text: e.text ?? undefined };
+  for (const e of personaMembershipEntries({ personaGroupId: G1, url: FACE.persona })) out[e.title] = e.text == null ? {} : { text: e.text };
   const sib = personaSiblingBagIds(personaBagIdFor(G1));
   out[sib!.identities] = { text: FACE.identities };
   out[sib!.circles] = { text: FACE.circles };

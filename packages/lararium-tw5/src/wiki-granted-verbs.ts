@@ -197,7 +197,7 @@ export async function serveGranted(
   if (grant === undefined) throw new VerbRefusal("wiki-grant-missing", `wiki-grant-missing: ${verb} runs in wiki "${slug}" under the grant the daemon island reads for its asker, and none rode beside it; ask through the wiki's door (\`lares get\`, \`lares put\`)`);
   if (grant.wiki !== slug) throw new VerbRefusal("wiki-grant-foreign", `wiki-grant-foreign: this grant opens wiki "${grant.wiki}", and "${slug}" runs here`);
   // Every hat's daemon wiki carries one slug, so the slug alone lets one hat's grant into another's island.
-  const hat = hatOfWikiId(ctx.wikiUri), at = (n: number | null): string => (n === null ? "the worn face" : `hat h${n}`);
+  const hat = hatOfWikiId(ctx.wikiUri), at = (who: string | null): string => (who === null ? "the worn face" : `the face ${who}`);
   if (hat !== (grant.hat ?? null)) throw new VerbRefusal("wiki-grant-foreign", `wiki-grant-foreign: this grant opens wiki "${slug}" of ${at(grant.hat ?? null)}, and ${at(hat)}'s runs here`);
   const { place, face, faceRealms, realmLabels, asker: hand, ask: asked } = grant;
   // A receipt names the act the caller placed, never the hop that carried it here.

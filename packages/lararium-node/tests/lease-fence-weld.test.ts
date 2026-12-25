@@ -51,7 +51,7 @@ describe("signed roll and realm fence meet on the daemon board", () => {
     const { handle, lineage, signers } = await setup();
     await rollQuorumLeaseOnBoard(handle, REALM, { lineage, signers });
     expect(cabalAdmissionEpoch(handle.doc(), REALM, lineage)).toBe(1);
-    expect(realmMaintenanceFromBoard(handle.doc(), REALM).maintainers).toEqual([]);
+    expect(realmMaintenanceFromBoard(handle.doc()!, REALM).maintainers).toEqual([]);
   });
 
   it("a feed occupies its own address space and leaves the lease fence cold", async () => {

@@ -26,6 +26,8 @@ import { shoreHandCode, stampUnattendedIngest } from "../src/shore-verb.js";
 import { claimStore } from "../src/owned-store.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
 
+import { fakeSigner } from "./fake-session-signer.js";
+
 const KAHUA_ENTRIES = ["kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
   "lei-show", "lei-kui", "lei-unstring", "lei-restring",
@@ -72,7 +74,7 @@ async function stand() {
   const claim = await claimStore(dir, { holder: "vessel" });
   const door: UdsSessionDoor = { anchorNow: async () => ({ kind: "nexus", aid: "nexus-one.synthetic" }), open: async ({ faceRef, hand }) => ({ ok: true, supply: {
     face: face(faceRef.replace(/^hint-/, "")), ordinal: Math.max(0, "abc".indexOf(faceRef.slice(-1))), profile: HAND_PROFILES[hand], presenter: `verified-${faceRef}`,
-    anchor: { kind: "nexus", aid: "nexus-one.synthetic" }, mint: async () => ({ ok: true, signer: { drop() {} } }) } }) };
+    anchor: { kind: "nexus", aid: "nexus-one.synthetic" }, mint: async () => ({ ok: true, signer: fakeSigner() }) } }) };
   const placed: Array<{ verb: string; requestId: string; args?: unknown }> = [];
   const ran: Array<{ act: string; args: Record<string, unknown>; worn: unknown }> = [];
   const settled: Array<{ act: string; args: Record<string, unknown> }> = [];

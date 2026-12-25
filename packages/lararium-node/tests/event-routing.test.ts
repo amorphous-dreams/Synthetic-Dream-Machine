@@ -75,7 +75,7 @@ describe("M.2 event-routing — island→vessel verb payload transport", () => {
     manager = new VesselIslandPool({ caps: {},
       workerScriptUrl: FIXTURE_URL,
       mainRepo:        repo,
-      onWorkerEvent:   (_id, msg) => events.push(msg),
+      onWorkerEvent:   (_id, msg) => { if (msg.type === "event") events.push(msg); },
       resolvePluginCids: NO_OFFERINGS,
     });
 
@@ -119,7 +119,7 @@ describe("M.2 event-routing — M.1 subscription handler unit", () => {
       requestedBy: string;
       listenable: string;
       fromUri?: string;
-    }) => placed.push({ verb: opts.verb, fromUri: opts.fromUri, listenable: opts.listenable, requestedBy: opts.requestedBy });
+    }) => placed.push({ verb: opts.verb, ...(opts.fromUri === undefined ? {} : { fromUri: opts.fromUri }), listenable: opts.listenable, requestedBy: opts.requestedBy });
 
     function handleWorkerEvent(msg: IslandMsg_Event): void {
       const { listenable, payload } = msg;

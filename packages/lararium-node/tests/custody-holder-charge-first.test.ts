@@ -15,7 +15,6 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mintFck, type FaceCustodyKey } from "@lararium/mesh/fck";
-import { type Credential } from "@lararium/mesh/keyslot-door";
 import { FsCustodyIo } from "../src/custody-io.js";
 import { foundCustody } from "../src/custody-session.js";
 import { makeCustodyHolder, UNLOCK_ATTEMPTS_PER_BOOT as BOUND } from "../src/custody-holder.js";
@@ -23,7 +22,7 @@ import { sSlotsPath, skSlotsPath, type CustodyHomes } from "../src/vault-carrier
 
 vi.setConfig({ testTimeout: 180_000 });
 
-const pass = (passphrase: string): Credential => ({ kind: "passphrase", passphrase });
+const pass = (passphrase: string) => ({ kind: "passphrase" as const, passphrase });
 const RIGHT = "charge-first-passphrase";
 const roots: string[] = [];
 

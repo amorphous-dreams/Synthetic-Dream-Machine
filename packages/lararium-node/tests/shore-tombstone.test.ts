@@ -120,7 +120,7 @@ describe("tombstone: a pending removal follows a delete canon's history holds", 
   });
 
   test("a stale remote: origin/develop deleted the file, local develop holds it again, so nothing tombstones", async () => {
-    const s = await stand([GONE]);
+    await stand([GONE]);
     git("update-ref", "refs/remotes/origin/develop", "HEAD");
     git("checkout", "-q", "HEAD~1", "--", `bags/${GONE.slice("lar:///".length)}${MEME_EXT}`);
     git("commit", "-q", "-m", "local develop restores it");
