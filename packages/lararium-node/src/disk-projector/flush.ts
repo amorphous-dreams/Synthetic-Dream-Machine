@@ -17,7 +17,7 @@ import { carrierDiskFiles } from "./disk-files.js";
 import { otherDocument, pin, basedHomes, mountsBag } from "./bases.js";
 import { projectingLeg } from "./capture.js";
 import { lowerShadowAt } from "./dropped.js";
-import { settleHomes } from "./homes.js";
+import { settleHomes, weighHomes } from "./homes.js";
 import { _leavePending } from "./pending.js";
 import { neverOnDisk } from "./reconcile.js";
 import { mirrorCarrierFiles, mirrorCarrierFilesAt, siteBase } from "./siting.js";
@@ -78,7 +78,9 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
   // ── THE HOMES THIS CARRIER LEFT ─────────────────────────────────────────
   // A siting rule that moved the carrier leaves its files at the earlier path. Two memories name that
   // path: this session's own siting, and the base, which stands at the content file its agreement held
-  // and so remembers across a restart. Each earlier home gets READ before anything unlinks or writes.
+  // and so remembers across a restart. A filetype change leaves one too, beside the fresh write (`.md` → `.tid`).
+  // ONE FILE STANDS THROUGH THE WHOLE MOVE: each earlier home gets READ before anything writes, and leaves only once the
+  // new file stands. A write the gate or the disk stops leaves the carrier at the home it had.
   const earlier: string[] = [];
   const previous = core.sited.get(sitedKey(bagId, tiddlerUri));
   if (previous !== undefined && previous !== base) {
@@ -86,8 +88,10 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
     if (was.ok) for (const f of carrierDiskFiles(was.path)) earlier.push(contentOf(f));
   }
   earlier.push(...basedHomes(core, mirror, tiddlerUri));
+  earlier.push(...(mirrorCarrierFilesAt(mirror, base) ?? []).map((f) => contentOf(f)));
   const left = earlier.filter((home) => home !== candidate);
-  if (left.length > 0 && !await settleHomes(core, bagId, tiddlerUri, left, bodyPending ? null : obsHash, candidate, `a siting moves ${tiddlerUri}`)) return;
+  const leaving = [left, bodyPending ? null : obsHash, candidate, `a move to ${candidate} takes ${tiddlerUri}`] as const;
+  if (left.length > 0 && (await weighHomes(core, bagId, tiddlerUri, ...leaving)).held) return;
   if (signal?.aborted) return;
   core.sited.set(sitedKey(bagId, tiddlerUri), base);
   try {
@@ -101,6 +105,7 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
       // Another document's file already says what these records render: its own base stays, and nothing writes.
       if (!otherDocument(core, bagId, core.syncedTree.baseAt(syncedTreeKey(bagId, tiddlerUri), candidate))) pin(core, bagId, tiddlerUri, candidate, obsHash, obsHash, metaHash);
       _leavePending(core, bagId, tiddlerUri);
+      if (!signal?.aborted && left.length > 0) await settleHomes(core, bagId, tiddlerUri, ...leaving);
       if (!signal?.aborted) await sweepLeftMirrors(core, bagId, tiddlerUri, candidate, bodyPending ? null : obsHash);
       return;
     }
@@ -119,13 +124,6 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
   const still = (): boolean => !signal?.aborted && stillHolds(candidate, judgedBody) && (metaPath === null || stillHolds(metaPath, judgedMeta));
   if (!await projectingLeg(core, { mirror, bagId, tiddlerUri, file, candidate, metaPath, isBinary, bodyPending, gateRecords, obsHash }) || signal?.aborted) return;
 
-  // ── A SIBLING AT AN EARLIER EXTENSION ───────────────────────────────────
-  // A filetype change re-sites the carrier at a new extension (`.md` → `.tid`), and the file at the
-  // earlier one would orphan beside the fresh write. It gets READ before this write lands: agreed, it
-  // leaves; holding a hand's bytes, it goes to capture first, and nothing writes this reading.
-  const siblings = (mirrorCarrierFilesAt(mirror, base) ?? []).map((f) => contentOf(f)).filter((home) => home !== candidate);
-  if (siblings.length > 0 && !await settleHomes(core, bagId, tiddlerUri, siblings, bodyPending ? null : obsHash, candidate, `a filetype change moves ${tiddlerUri}`)) return;
-  if (signal?.aborted) return;
   core.writing.add(tiddlerUri);
   try {
     mkdirSync(dirname(candidate), { recursive: true });
@@ -159,6 +157,8 @@ export async function flush(core: ProjectorCore, bagId: string, tiddlerUri: stri
     lowerShadowAt(core, bagId, tiddlerUri, candidate.slice(0, candidate.length - extname(candidate).length) + KAPAE_EXT);
     // The observation names the WHOLE carrier; under a pending body it names the sidecar alone.
     pin(core, bagId, tiddlerUri, candidate, gateRecords, gateRecords, metaHash);
+    // The new file stands, so the homes it left leave now, each read once more.
+    if (left.length > 0 && !signal?.aborted) await settleHomes(core, bagId, tiddlerUri, ...leaving);
     // A bag counts as projected once a file of it stands: a pending body with no sidecar wrote nothing yet.
     if ((!bodyPending || metaPath !== null) && !core.projectedBags.has(bagId)) {
       core.projectedBags.add(bagId);

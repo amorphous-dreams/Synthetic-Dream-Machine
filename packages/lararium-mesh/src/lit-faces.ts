@@ -10,11 +10,12 @@
  *   inLitSet(set, ordinal)    membership by ordinal
  *   servedOf(set, lit)        partial lighting: the faces in the set that stand lit serve, the dark ones wait by name
  *   wearInside(set, named, w) the face a session wears: the named face if in the set, else the worn face if in it, else the sole one
- *   renderLitFaces(set)       `h0, h2`, for refusal messages
+ *   renderLitFaces(set)       `engineer@daemon, referee@daemon`, for refusal messages
  *
  * NO SET NEVER MEANS EVERY FACE. An empty or missing set refuses `lit-faces-empty`; a lit set always names its faces.
  *
  */
+import { faceWho } from "./face-who.js";
 
 /** One lit face: its ordinal, and its custody id where the admission records carry one (`AdmittedFace {custodyId, ordinal}`). */
 export interface LitFaceId { readonly ordinal: number; readonly custodyId?: string }
@@ -55,7 +56,7 @@ export function litFacesOf(raw: unknown): LitFacesParse {
   }
   const ordinals = new Set<number>(), custodyIds = new Set<string>();
   for (const f of faces) {
-    if (ordinals.has(f.ordinal)) return refuse("lit-faces-duplicate", `h${f.ordinal} stands twice in the set`);
+    if (ordinals.has(f.ordinal)) return refuse("lit-faces-duplicate", `${faceWho(f.ordinal)} stands twice in the set`);
     ordinals.add(f.ordinal);
     if (f.custodyId === undefined) continue;
     if (custodyIds.has(f.custodyId)) return refuse("lit-faces-duplicate", `one custodyId stands under two ordinals`);
@@ -77,7 +78,7 @@ export function inLitSet(set: LitFaces, ordinal: number): boolean {
 
 /** The set as refusal messages name it: `h0, h2`. */
 export function renderLitFaces(set: readonly LitFaceId[]): string {
-  return set.map(f => `h${f.ordinal}`).join(", ");
+  return set.map(f => faceWho(f.ordinal)).join(", ");
 }
 
 /** Partial lighting: the faces that stand lit serve, the faces still dark wait by name. Lit faces outside the set drop. */
@@ -96,7 +97,7 @@ export function wearInside(set: LitFaces, named: number | null, worn: number | n
   if (named !== null) {
     const face = set.find(f => f.ordinal === named);
     return face !== undefined ? { ok: true, face }
-      : { ok: false, refusal: "face-dark", message: `face-dark: this call names h${named}, and this vessel serves ${litNames} lit alone` };
+      : { ok: false, refusal: "face-dark", message: `face-dark: this call names ${faceWho(named)}, and this vessel serves ${litNames} lit alone` };
   }
   const wornFace = worn === null ? undefined : set.find(f => f.ordinal === worn);
   if (wornFace !== undefined) return { ok: true, face: wornFace };

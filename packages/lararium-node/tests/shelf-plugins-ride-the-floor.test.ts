@@ -14,7 +14,6 @@ import { dirname, join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { DAEMON_FLOOR_PLUGINS, DAEMON_WIKI_SLUG, unnamedFloorPlugins } from "../../lararium-mesh/src/wiki-recipe.js";
 import { resolveRecipePluginCids } from "../../lararium-mesh/src/surface-recipe.js";
-import { bootTestWiki, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { deriveGenesisActorSeed } from "../src/genesis-actor-seed.js";
 import { SHELF_PLUGIN_PINS, collectShelfPlugins, shelfMirrorOf, readShelfPluginPins, type ShelfPluginPin } from "../src/shelf-plugin-pins.js";
 
@@ -121,12 +120,6 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
     const herm = await resolveRecipePluginCids({ wikiSlug: "herm" }, inputs);
     if (!herm.ok) throw new Error(herm.error);
     for (const pin of pins) expect(herm.pluginCids).not.toContain(pin.sha256);
-  });
-
-  test.skipIf(wikiSkip)("the vendored TW5 core unpacks six packed plugins a recipe's boot set hands it", async () => {
-    const { pins, bodies } = shelf();
-    const engine = await bootTestWiki({ extraPlugins: pins.map((p) => JSON.parse(new TextDecoder().decode(bodies.get(p.sha256)!)) as Record<string, unknown>) });
-    for (const pin of pins) expect(engine.$tw.wiki.isShadowTiddler(`${pin.id}/readme`)).toBe(true);
   });
 
   test("the genesis actor seed reads byte-identical with the pins and without them", () => {

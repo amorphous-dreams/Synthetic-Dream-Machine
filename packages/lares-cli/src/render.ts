@@ -51,6 +51,9 @@ export interface LaresError {
   readonly message: string;
   /** One actionable sentence, when the cure is obvious; omitted otherwise (never fabricated). */
   readonly hint?:   string;
+  /** THE HOUSE STANDS DARK: no standing house judged this line (its door answers nothing, went silent, or its vessel still wakes).
+   *  The one fact a waiting caller reads; a refusal without it speaks for the line itself. `verb-call.ts` `houseDark` decides it. */
+  readonly dark?:   true;
 }
 
 /**

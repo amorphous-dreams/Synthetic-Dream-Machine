@@ -21,7 +21,7 @@ import type { SyncedBase } from "../synced-tree.js";
 import type { ProjectorCore } from "./core.js";
 import { sitedKey } from "./entries.js";
 import type { MovedFile, CaptureOutcome } from "./entries.js";
-import { otherDocument, pastRecords, ownBaseAt, headBaseAt, pin, observe } from "./bases.js";
+import { otherDocument, pastRecords, ownBaseAt, ownBases, headBaseAt, pin, observe } from "./bases.js";
 import { sweepLeftMirrors } from "./flush.js";
 import { _enterPending, _leavePending } from "./pending.js";
 import { strandedSidecar } from "./temp-name.js";
@@ -108,10 +108,12 @@ export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promi
   // A base that names ANOTHER DOCUMENT names no agreement of this one, and its file mirrors that document's records.
   let another = otherDocument(core, bagId, core.syncedTree.baseAt(syncedTreeKey(bagId, tiddlerUri), candidate));
   // NO SYNCED BASE AND NO OTHER DOCUMENT'S: the pool's HEAD stands in where it holds the file (a re-found cleared the tree).
+  // A base of this carrier standing ANYWHERE says the tree remembers it: the house moved the file itself, and HEAD's older
+  // path vouches for nothing.
   let headed = false;
   const baseOf = (): SyncedBase | null => {
     const own = ownBaseAt(core, bagId, tiddlerUri, candidate);
-    const head = own === null && !another ? headBaseAt(core, tiddlerUri, candidate, file.ext, isBinary) : null;
+    const head = own === null && !another && ownBases(core, bagId, tiddlerUri).length === 0 ? headBaseAt(core, tiddlerUri, candidate, file.ext, isBinary) : null;
     headed = head !== null;
     return own ?? head;
   };

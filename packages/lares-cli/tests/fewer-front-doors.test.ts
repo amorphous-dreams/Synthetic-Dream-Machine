@@ -38,25 +38,17 @@ describe("fewer front doors", () => {
     }
   });
 
-  // THE COUNT PINS THE FRONT DOOR, so a new top-level verb lands as a named choice, never a drift. 44 after the fold; 45 with
-  // `spirit` (a spirit's record by its pet name: om · ah · hum · hoʻoili · residue · otakiage). Its acts ride the `tiddler`
-  // door's daemon verbs beneath, yet it carries a lifecycle that door never reads (the card's lease and epoch, slot budgets,
-  // the ash ledger), and `sense`/`sensorium` read captured conversation, not a spirit's card; so it stands its own entry. 48 with the
-  // call shape (comms-ux-enacts landing 8): `tiddler` burned and the four call verbs `get` · `put` · `delete` · `rename` stand. 47 when
-  // landing 9 folds the `act` door into the one call; 48 with `msg` (landing 14): one entry lands in its stream; 49 with `watch`
-  // (landing 16): a call verb whose line holds its calls in a loop, one has line per change. 50 with `floor`, which seats
-  // resource-governed commands through the house's floor door. 51 with `memory` (the Aftermath cast); 50 again once o-takiage
-  // burns by scope and `memory` burns. 51 with `found` at the root (REFOUND step 5): it arrives as `vessel found` and
-  // `vessel rite founding` leave, one spelling at the shim and inside the keeper; 49 with `export` and `import` burned (the keep pushes each owner tree, and a restore clones it); 48 once the floor burns `ingest`.
-  test("the front door holds 49 top-level verbs: `spirit`, `floor` and `found` named past the fold, the call verbs in `tiddler`'s place", () => {
-    const names = COMMANDS.map((c) => c.name);
-    expect(names).toContain("spirit");
-    expect(names).toEqual(expect.arrayContaining(["get", "put", "delete", "rename", "msg", "watch", "floor", "found"]));
-    expect(names).not.toContain("tiddler");
-    expect(names).not.toContain("memory");
-    expect(names).not.toEqual(expect.arrayContaining(["export"]));
-    expect(names).not.toEqual(expect.arrayContaining(["import"]));
-    expect(COMMANDS.length).toBe(49);
+  // THE NAMES PIN THE FRONT DOOR, so a new top-level verb lands as a named choice, never a drift, and a red names the verb.
+  // `spirit` holds its own entry: it carries a lifecycle the call verbs never read (the card's lease and epoch, slot
+  // budgets, the ash ledger), and `sense`/`sensorium` read captured conversation, never a spirit's card. The call verbs
+  // `get` · `put` · `delete` · `rename` · `msg` · `watch` share one call shape.
+  test("the front door holds exactly these top-level verbs", () => {
+    expect(COMMANDS.map((c) => c.name).sort()).toEqual([
+      "bag", "cabal", "circle", "ddate", "delete", "edge", "events", "fleet", "floor", "flow", "found", "get",
+      "handle", "herm", "home", "hooks", "host", "ingest", "intent", "intent-relay", "kahua", "kapae", "lei", "library",
+      "mcp", "meme", "mempalace", "msg", "nexus", "oracle", "persona", "put", "realm", "rename", "repo", "rite",
+      "sense", "sensorium", "shore", "spirit", "surface", "trust", "vault", "vessel", "walk", "watch", "wear", "wiki",
+    ]);
   });
 
   test("★ the signing seats stay: vessel and persona sign, and ingest keeps its own seat ★", () => {

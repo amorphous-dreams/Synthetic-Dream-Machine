@@ -1,14 +1,14 @@
 /**
  * hat-stands-in-its-island: AN UNWORN HAT'S DAEMON WIKI RUNS IN AN ISLAND OF ITS OWN, END TO END.
  *
- *   H1  RED: a hat worn once wakes beside another worn face. Its put and its reads answer in its own wiki and name it, its file lands
+ *   H1  RED: a hat worn once wakes beside another worn face, its island awake after the start with nobody having asked. Its put and its reads answer in its own wiki and name it, its file lands
  *       in its own folder, its shore reads by its number, and the worn face sees none of it. A hat that closes refuses, its last put
  *       stands on disk and at rest, and it reads that page once it lights again.
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import { hearthName } from "@lararium/mesh/hearth-roster";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { createConnection } from "node:net";
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
@@ -140,6 +140,11 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
 
     const { vessel, down } = await composeLit(at, 0);
     const read = async (title: string, hat?: number) => JSON.stringify(await askVerb(at, vessel, "call", say("get", { title }), hat));
+    // A HAT LIT WITH THE COMPOSITION WAKES ITS OWN ISLAND, with nobody having asked for it: the system's thread list names it.
+    const lit = vessel.faceLife.state(1);
+    expect(lit.kind, "face two lights with the composition").toBe("lit");
+    const hatThread = `${hearthName((lit as { atomKey: string }).atomKey)}@daemon`.slice(0, 15);
+    if (process.platform === "linux") await vi.waitFor(() => { expect(threadNames(), "the hat's island stayed asleep after the start").toContain(hatThread); }, { timeout: 90_000, interval: 250 });
     const put = await askVerb(at, vessel, "call", say("put", { title: NOTE, text: "written by the unworn hat" }), 1);
     expect(put["status"], JSON.stringify(put)).toBe("done");
     expect(await read(NOTE, 1)).toContain("written by the unworn hat");

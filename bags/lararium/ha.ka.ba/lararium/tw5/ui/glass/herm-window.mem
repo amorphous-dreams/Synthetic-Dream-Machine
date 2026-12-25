@@ -7,7 +7,7 @@
 cacheable   = true
 caption     = "Herm"
 current-tab = "lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-vessel"
-list        = "lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-vessel lar:///ha.ka.ba/lararium/tw5/ui/wiki-switcher lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-waits"
+list        = ["lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-vessel", "lar:///ha.ka.ba/lararium/tw5/ui/wiki-switcher", "lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-waits"]
 role        = "The herm pulled out as a floating window: a Mentat window tiddler (Volantis floats it, Mentat tabs it) holding this device's vessel standing, the wiki switcher and what waits to send; where Mentat stands absent the stock tabs macro shows the same three"
 tags        = ["$:/MentatWindow", "$:/Volantis"]
 title       = "lar:///ha.ka.ba/lararium/tw5/ui/glass/herm-window"
@@ -24,6 +24,6 @@ uri-path    = "ha.ka.ba/lararium/tw5/ui/glass/herm-window"
 <$macrocall $name="tabs" tabsList="[list<currentTiddler>]" default={{{ [<currentTiddler>get[current-tab]] ~[list<currentTiddler>first[]] }}} explicitState={{{ [<currentTiddler>addprefix[$:/state/tab/lares/glass/]] }}}/>
 <% endif %>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jLrzyeQ_SeX5JrdVX46bJpIhlP53451exXhJqXKwFw4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;y24jjtQlA1gGbg8PoBzhTonLWVa76Ig9VJEH20NgUVY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

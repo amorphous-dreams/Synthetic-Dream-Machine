@@ -166,7 +166,7 @@ import { joinedFaceAuth } from "@lararium/mesh/joined-face-auth";
 import type { VesselWikiSlot, DaemonVmCore } from "@lararium/tw5";
 import { foundTheFace, runApplyAdmitPayload, foundThePlace, assemblePersonaGroupRing, archiveIsOf } from "@lararium/keyhive";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
-import { proposeRestand, vesselFloorCid, vesselMountFloorCid, raiseFloorAlert, publishFloorMounts, recordFloorMount, floorCodeMoved, floorRemountDecision, type FloorRemount, genesisFloorCidOf, recipeFloorNexusOf, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { proposeRestand, vesselFloorCid, raiseFloorAlert, publishFloorMounts, recordFloorMount, floorCodeMoved, floorRemountDecision, type FloorRemount, genesisFloorCidOf, recipeFloorNexusOf, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { promotePanelApi, isQuietSnapshot } from "@lararium/mesh/promote-panel-api";
 import { promoteMainVerbs } from "@lararium/mesh/promote-main-verbs";
@@ -237,6 +237,7 @@ import {
   readCasBlobFromOpfs,
 }                                            from "./browser-genesis.js";
 import { browserEngineServing }             from "./browser-engine-serving.js";
+import { browserSeedFollow }               from "./browser-seed-follow.js";
 import {
   openBrowserDaemonVm,
 }                                            from "./open-browser-daemon-vm.js";
@@ -800,6 +801,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // the daemon's floor; every island after it boots the same core.
   const serving = browserEngineServing(genesisSeed, { onFollowed: (served, recordCore) =>
     console.log(`[lararium-browser] the daemon's floor names the image seed's engine: this boot serves its core ${served.core.slice(0, 12)}…, past the founding record's ${recordCore.slice(0, 12)}…`) });
+  // THE SEED THIS VISIT FOLLOWS (`browser-seed-follow`): once the served seed's files rest whole, every recipe no accept decides
+  // mounts the floor that seed names, so a returning page stands only on a floor its house serves now.
+  const seedFollow = browserSeedFollow(genesisSeed);
   const emit = (p: LarOpenPhase) => onPhase?.(p);
   /** One ward act's route, asked of the page's ward dialog for this act alone; no dialog refuses by name. */
   const wardRouteFor = async (act: string): Promise<WardRoute> => {
@@ -1944,6 +1948,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             "provide the immutable genesis seed/CAS source before starting a worker",
           );
         }
+        // The served seed's inventory verified whole above, its floor's envelopes inside the fill: the visit follows it from here.
+        if (genesisCasBaseUrl && casManifest) seedFollow.stands(genesisFloorCidOf(islandHandle.doc()));
         return { islandHandle, coreHash, bootstrap: social };
       },
 
@@ -2467,7 +2473,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           if ((await faceTreeIdOf(idbName, liftGroup)) === custodyId) await lockThenDrop();
         }) });
       }
-      const daemonFloorCid = await recordFloorMount(assembly.islandHandle, "daemon", await vesselFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc())));
+      const daemonFloorCid = await recordFloorMount(assembly.islandHandle, "daemon", seedFollow.over(await vesselFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc()))));
       const openOnce = (pluginCids: readonly string[]) => openBrowserDaemonVm({
         caps: islandCaps,
         floorCid: daemonFloorCid,
@@ -2910,7 +2916,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     servedCore: serving.coreHash,
     makePool: async (assembly) => {
       const board = publicationHandle ??= await materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication");
-      const floorOf = (slug: string) => vesselMountFloorCid(floorArgsFor(slug, () => assembly.islandHandle.doc()));
+      const floorOf = async (slug: string) => seedFollow.over(await vesselFloorCid(floorArgsFor(slug, () => assembly.islandHandle.doc()))) ?? genesisFloorCidOf(assembly.islandHandle.doc());
       // The engine this boot serves settles under the daemon's floor before any island boots (`engine-serving`).
       await serving.settle(assembly.coreHash, await floorOf("daemon"));
       recipePlugins = async (recipe) => {
@@ -2936,7 +2942,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(opts.onRest ? { onRest: opts.onRest } : {}),
         // THE FLOOR THE PLACE ACCEPTED (`floor-pin`): the same per-recipe pick the node binds; no accept mounts genesis.
         // The vessel writes the record before the island reads it, so the island follows that record from its first change on.
-        floorCid: async (recipe) => recordFloorMount(assembly.islandHandle, recipe.wikiSlug, await vesselFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc()))),
+        floorCid: async (recipe) => recordFloorMount(assembly.islandHandle, recipe.wikiSlug, seedFollow.over(await vesselFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc())))),
         foundingRecord: () => assembly.islandHandle.doc(), // the floor shadow read: each mount reads its floor beside the founding record, serving unchanged
         resolvePluginCids: (recipe) => recipePlugins(recipe),
         onWorkerEvent: (_id, msg) => {
@@ -3114,7 +3120,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     // proposal (F8). No vessel restarts itself.
     publishMounts: async () => {
       const handle = result.assembly.islandHandle;
-      const moves = await publishFloorMounts(handle, ["daemon", ...vmManager.inspect().map((w) => w.wikiId)], (slug) => vesselFloorCid(floorArgsFor(slug, () => handle.doc())));
+      const moves = await publishFloorMounts(handle, ["daemon", ...vmManager.inspect().map((w) => w.wikiId)], async (slug) => seedFollow.over(await vesselFloorCid(floorArgsFor(slug, () => handle.doc()))));
       const codeMoved = await Promise.all(moves.map((m) => floorCodeMoved(m.from, m.to, readCasBlobFromOpfs)));
       const moved = moves.find((_m, i) => codeMoved[i] === true);
       if (moved) {
@@ -3134,7 +3140,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   if (keeperFloors && result.assembly.islandHandle) {
     const handle = result.assembly.islandHandle;
     held.stood.push({ what: "the admitted floors' follow", down: keeperFloors.onFloors(() => {
-      void publishFloorMounts(handle, ["daemon", ...vmManager.inspect().map((w) => w.wikiId)], (slug) => vesselFloorCid(floorArgsFor(slug, () => handle.doc())))
+      void publishFloorMounts(handle, ["daemon", ...vmManager.inspect().map((w) => w.wikiId)], async (slug) => seedFollow.over(await vesselFloorCid(floorArgsFor(slug, () => handle.doc()))))
         .catch((e: unknown) => console.warn(`[floor] the admitted floors moved, and the records did not re-read: ${e instanceof Error ? e.message : String(e)}`));
     }) });
   }

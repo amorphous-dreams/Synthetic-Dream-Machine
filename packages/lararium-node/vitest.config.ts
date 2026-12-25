@@ -112,6 +112,7 @@ export const heavy = [
   "tests/pronaos-composition.test.ts",
   "tests/reach-face-watch.test.ts",
   "tests/pronaos-kindle.test.ts",
+  "tests/pronaos-reproject.test.ts",
   "tests/pronaos-public-artifact.test.ts",
   "tests/readiness-face.test.ts",
   "tests/held-planes-named.test.ts",
@@ -170,7 +171,6 @@ export default defineConfig({
     // out — a DIFFERENT set each run. Capping the pool holds total concurrency (workers + their children) near
     // the core budget; paired with the serial `heavy` project below, no resource storm ever stands.
     maxWorkers: 4,
-    minWorkers: 1,
     projects: [
       {
         resolve: { alias },

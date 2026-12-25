@@ -52,13 +52,16 @@ The gate carries no fallback of its own: when no module meme passes, it injects 
 boot path the packed `lares-memetic-wikitext` plugin supplies the grammar, and TW5 collects its module
 tiddlers natively. No `_registerMemeticParser()` and no `_registerWidgets()` stand in source.
 
+The sigil declarations and render templates travel a different road: `scripts/build-plugin-tiddler.ts` folds
+`packages/lararium-tw5/tiddlers/*.tid` into `plugins/lares-memetic-wikitext.json`, and the plugin ships them as
+shadow tiddlers, past no gate.
+
 <<~ ahu slot=`#/edges`>>
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/modules/tw5-modules`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QGvGqN2HVnTbyBf-6rGtuYuhZL2NMuHtQYMFJUkB7Nc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;86Nt7mmZLI4ats1Hq5JkheOZGVFgqgOZTFJVrrCeuc8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

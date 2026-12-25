@@ -5,6 +5,7 @@
  * spool, or vector-store configuration.
  */
 
+import { speakFacesFromShelf, standFaceBasesReader } from "./face-labels.js";
 import { parentPort } from "worker_threads";
 import { seatNodeCallScope } from "./node-call-scope.js";
 // A verb's changes tag its call across every await (`call-touches`): the seat owes that call's writes alone.
@@ -61,6 +62,10 @@ const vesselPort = parentPort
   : null;
 const pluginsOnVessel = vesselPort ? islandPluginsAsker(vesselPort, { idPrefix: `plugins-${process.pid}` }) : null;
 const liveOnVessel = vesselPort ? islandLiveDocDoor(vesselPort, { idPrefix: `docstore-live-${process.pid}` }) : null;
+
+speakFacesFromShelf();
+// THE VESSEL'S BASES KEEPER ASKS THIS ISLAND: a face's working document rests here, so its bases read here and cross by name.
+standFaceBasesReader();
 
 function byKind(kind: JournalKind | undefined): (entry: JournalEntry) => boolean {
   if (!kind) return () => true;

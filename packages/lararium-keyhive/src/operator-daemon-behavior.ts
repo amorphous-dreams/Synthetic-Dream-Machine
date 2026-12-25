@@ -75,6 +75,7 @@ import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
 import { faceRecordsOf } from "@lararium/mesh/face-reading";
+import { faceWho } from "@lararium/mesh/face-who";
 import { isVesselGround } from "@lararium/mesh/register-bags";
 import { VesselUnavailable } from "@lararium/mesh/answer-home";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
@@ -305,6 +306,9 @@ import { hearthName } from "@lararium/mesh/hearth-roster";
 import { kahuReachSourceOf, withKahuReach } from "./kahu-reach-source.js";
 
 /** A daemon boot cannot stand without the daemon wiki's working layer. */
+/** The word a line speaks for a joined face; one that carries no handle reads as such. */
+const litWho = (face: { readonly handleIndex?: number }): string => (typeof face.handleIndex === "number" ? faceWho(face.handleIndex) : "a face with no handle");
+
 /** The heads this island's Repo holds of each named document: the rest ask names them, so the vessel's copy must come to hold every one before it answers. */
 function islandHeadsOf(repo: { readonly handles: Readonly<Record<string, { doc(): unknown } | undefined>> }, ids: readonly string[]): Record<string, string[]> {
   const heads: Record<string, string[]> = {};
@@ -481,7 +485,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const handle = await bootWait(`${part}-plane`, "the joined face's own plane, which holds its bag ledger", findOrThrow(ctx.repo, read.planes.persona, "the joined face's persona plane"));
       return planeBagDocLedger(new AutomergeDocStore(handle as never, personaBagIdFor(face.personaGroupId), wearOf(ctx.repo)));
     } catch (cause) {
-      console.warn(`[daemon] face h${face.handleIndex ?? "?"}: its bag document plane reads unavailable (${cause instanceof Error ? cause.message : String(cause)}); its own bags take fresh Documents this stand`);
+      console.warn(`[daemon] ${litWho(face)}: its bag document plane reads unavailable (${cause instanceof Error ? cause.message : String(cause)}); its own bags take fresh Documents this stand`);
       return null;
     }
   };
@@ -886,7 +890,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (!read.ok) return refuse(`${read.refusal}: ${read.detail}`);
     const board = daemonAuth.personaKel?.board;
     if (!board) return refuse("the manifest names no persona-KEL board to read its lineage from");
-    const find = (url: string, what: string) => findOrThrow(ctx.repo, url, `${what} (h${face.handleIndex ?? "?"})`) as unknown as Promise<DocHandle<LarDoc>>;
+    const find = (url: string, what: string) => findOrThrow(ctx.repo, url, `${what} (${litWho(face)})`) as unknown as Promise<DocHandle<LarDoc>>;
     const own = async (url: string, what: string): Promise<DocHandle<LarDoc>> => { const handle = await find(url, what); openedIds.push(handle.documentId); return handle; };
     try {
       const [personaPlane, kelBoard] = await Promise.all([own(read.planes.persona, "the sibling's persona plane"), find(board, "the persona-KEL board")]);
@@ -965,7 +969,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       face, recipe: ctx.recipe, bootSet: ctx.bootSet, resolveByCid: ctx.resolveByCid,
       docs: makeLitFaceDocs({ worn: () => asLit(daemonAuth), siblings: litSiblingFaces, state: () => ctx.vesselState ?? null }),
       shared: (slot) => ctx.handles.get(slot) ?? null,
-      open: async (url, bag) => await findOrThrow(ctx.repo, url, `${bag} (h${handleIndex}'s own layer, visited)`) as never,
+      open: async (url, bag) => await findOrThrow(ctx.repo, url, `${bag} (${faceWho(handleIndex)}, its own layer, visited)`) as never,
       // Only the worn face's own view reads the documents this island mounted: a sibling's never borrows the mount's.
       worn: face === worn ? (slot) => ctx.handles.get(slot) ?? null : null,
       ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
@@ -1034,7 +1038,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       }
       lit = { group: entry.personaGroupId, key, hive: providers.get(key)?.provider ?? null, catalogUrl };
     }
-    if (lit === null) throw new VerbRefusal("face-not-open", `face-not-open: face h${handleIndex} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
+    if (lit === null) throw new VerbRefusal("face-not-open", `face-not-open: ${faceWho(handleIndex)} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
     return { lit, wornFace };
   };
   /**
@@ -1046,7 +1050,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
     const { lit, wornFace } = litFaceOf(ctx, handleIndex);
     // A working layer the place holds belongs to no face, so no face holds a seat to leave words in.
-    if (isPlaceWiki(slug)) throw new VerbRefusal("cross-face-wiki-unseated", `cross-face-wiki-unseated: the working layer of ${slug} belongs to the place, never to face h${handleIndex}; leave the words in that face's daemon wiki. Nothing ran.`);
+    if (isPlaceWiki(slug)) throw new VerbRefusal("cross-face-wiki-unseated", `cross-face-wiki-unseated: the working layer of ${slug} belongs to the place, never to ${faceWho(handleIndex)}; leave the words in that face's daemon wiki. Nothing ran.`);
     const hive = lit.hive;
     if (hive === null) throw unreached("its keyhive stands not on this island");
     // THE SEAT, READ FROM THE FACE'S OWN STANDING at each ask (a seat may move): the realm whose own key Document seats this face's hive.
@@ -1060,7 +1064,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     }
     catch (cause) { throw unreached(`the realm roster could not be read (${cause instanceof Error ? cause.message : String(cause)})`); }
     if (realmId === null) {
-      throw new VerbRefusal("cross-face-wiki-unseated", `cross-face-wiki-unseated: face h${handleIndex} holds no seat in the wiki ${slug}: no realm's key Document seats its hive in that wiki's working layer, so its words there reach no other face, and nothing ran.`);
+      throw new VerbRefusal("cross-face-wiki-unseated", `cross-face-wiki-unseated: ${faceWho(handleIndex)} holds no seat in the wiki ${slug}: no realm's key Document seats its hive in that wiki's working layer, so its words there reach no other face, and nothing ran.`);
     }
     return { lit, hive, realmId: realmId!, unreached };
   };
@@ -1085,10 +1089,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         slotStore: async (_slug, kind, bag) => {
           if (kind !== "working") return null;
           const handle = realmId === null
-            ? await findOrThrow(ctx.repo, await placeHeldWorkingUrl(async (w) => (await slotDocsOf(ctx).slotDoc(w, "working", { mint: false }))?.url ?? null, handleIndex, slug), `${bag} (the place's own, visited through h${handleIndex})`)
+            ? await findOrThrow(ctx.repo, await placeHeldWorkingUrl(async (w) => (await slotDocsOf(ctx).slotDoc(w, "working", { mint: false }))?.url ?? null, handleIndex, slug), `${bag} (the place's own, visited through ${faceWho(handleIndex)})`)
             : await openVisitedWorkingLayer({
               handleIndex, slug, realmId, announce: (w, url) => announced(w, "working", url), restsAtVessel,
-              open: (url) => findOrThrow(ctx.repo, url, `${bag} (h${handleIndex}'s working layer of ${slug}, visited)`),
+              open: (url) => findOrThrow(ctx.repo, url, `${bag} (the working layer ${faceWho(handleIndex)} holds of ${slug}, visited)`),
             });
           return new AutomergeDocStore(handle as never, bag, wearOf(ctx.repo));
         },
@@ -1134,7 +1138,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         writes: (_face, slug, seated) => faceWrites(ctx, () => seated.hive)(slug),
         open: async (face, slug, bag, realmId) => new AutomergeDocStore(await openVisitedWorkingLayer({
           handleIndex: face, slug, realmId, announce: (w, url) => announced(w, "working", url), restsAtVessel,
-          open: (url) => findOrThrow(ctx.repo, url, `${bag} (h${face}'s working layer of ${slug}, left in)`),
+          open: (url) => findOrThrow(ctx.repo, url, `${bag} (the working layer ${faceWho(face)} holds of ${slug}, left in)`),
         }) as never, bag, wearOf(ctx.repo)),
       }),
     });
@@ -1900,8 +1904,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         wikiView: visitedWikiOf(ctx),
         readAs: (face) => async (access, bagUrl) => {
           const key = faceKeyOf(face);
-          if (access !== "read") return { ok: false, reason: `cross-face-read: a visit to face h${face} reads alone, and takes no ${access}` };
-          if (key === null || !intentVerifier) return { ok: false, reason: `face-not-open: face h${face} stands shut on this island` };
+          if (access !== "read") return { ok: false, reason: `cross-face-read: a visit to ${faceWho(face)} reads alone, and takes no ${access}` };
+          if (key === null || !intentVerifier) return { ok: false, reason: `face-not-open: ${faceWho(face)} stands shut on this island` };
           const proof = await intentVerifier.verify({ presenter: key, bagUrl, access, channel: "local" });
           // A LIT SIBLING'S WORKING LAYER OF ITS OWN CABAL (`ownCabalMapped`): the sibling's hive here stands from its seed and holds no mapping of the
           // bag its own mount founded, so its cap reads `bag not registered`, a fact about this island's reading. The lock is the gate
@@ -2067,9 +2071,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         },
         // A hat mints no layer here: its own wear made them (`hatLayersOf`).
         run: async (face, verb, args, vctx) => {
-          if (cross === undefined) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: this island holds no road to the wiki of face h${face}; nothing ran.`);
+          if (cross === undefined) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: this island holds no road to the wiki of ${faceWho(face)}; nothing ran.`);
           const key = faceKeyOf(face);
-          if (key === null) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: face h${face} stands shut on this island; nothing ran.`);
+          if (key === null) throw new VerbRefusal("face-not-open", `face-not-open: ${verb}: ${faceWho(face)} stands shut on this island; nothing ran.`);
           return cross({ verb, args, slug: DAEMON_WIKI_SLUG, hat: hearthName(key), asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
         },
         view: (face) => crossPorts.view(face),
@@ -2870,7 +2874,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           const lit = litByIndex.get(handleIndex) ?? null;
           return {
             handleIndex, petname: typeof f["petname"] === "string" ? f["petname"] : null, group: lit?.group ?? null,
-            catalog: async () => lit?.catalogUrl ? await findOrThrow(ctx.repo, lit.catalogUrl, `the catalog half of h${handleIndex}`) as never : null,
+            catalog: async () => lit?.catalogUrl ? await findOrThrow(ctx.repo, lit.catalogUrl, `the catalog half of ${faceWho(handleIndex)}`) as never : null,
           };
         });
         const state = vesselStateOf(ctx);
@@ -3008,9 +3012,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const key = context.presenter === undefined ? bareKey(daemonAuth.atom.key) : bareKey(context.presenter);
             const wears = key === bareKey(daemonAuth.atom.key) ? daemonAuth.handleIndex : litSiblings.get(key)?.handleIndex;
             if (face !== wears) {
-              if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${face}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, a rename there moves it inside that layer, and any other write there needs that face worn (\`lares wear <n>\`).`);
+              if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names ${faceWho(face)}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, a rename there moves it inside that layer, and any other write there needs that face worn (\`lares wear <n>\`).`);
               const lit = (typeof daemonAuth.handleIndex === "number" && face === daemonAuth.handleIndex) || [...litSiblings.values()].some((f) => f.handleIndex === face);
-              if (!lit) throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${face} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
+              if (!lit) throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — ${faceWho(face)} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
             }
           }
           // The vessel's own channel pushes its surfaces under labels (`persona`, `disk-projector`…) that name no face: such a
@@ -3294,7 +3298,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const hat = hatOfWikiId(wikiSlug);
       if (hat !== null) {
         const lit = litByKeyId(hat), face = lit && asLit(lit);
-        if (!face || !lit) throw new VerbRefusal("face-not-open", `face-not-open: ${wikiSlug} answers while its face stands lit, and it stands shut here`);
+        if (!face || !lit) throw new VerbRefusal("face-not-open", "face-not-open: a face's own daemon wiki answers while that face stands lit, and this one stands shut here");
         return hatLayersOf({
           face, docs: makeLitFaceDocs({ worn: () => asLit(daemonAuth), siblings: litSiblingFaces, state: () => ctx.vesselState ?? null }),
           ...(lit.diskMirrors ? { diskMirrors: lit.diskMirrors } : {}), hearth: hat,

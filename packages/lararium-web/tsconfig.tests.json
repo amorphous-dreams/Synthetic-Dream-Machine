@@ -6,6 +6,7 @@
   "compilerOptions": {
     "types": ["vite/client", "node"]
   },
-  "include": ["tests/**/*"],
+  // The ambient declarations under src/ ride along: a test that reaches a src module needs the shapes that module reads.
+  "include": ["tests/**/*", "src/**/*.d.ts"],
   "exclude": ["node_modules", "dist"]
 }

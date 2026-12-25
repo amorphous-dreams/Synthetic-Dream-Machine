@@ -130,13 +130,15 @@ export const stoppedCrowded = (ran) => ran?.ok === false && ran.crowded === true
 const keptOf = (ran) => `${ran?.stops?.length ? `; its stopping lines: ${ran.stops.join(' | ')}` : ''}${ran?.log ? `; the whole output rests at ${ran.log}` : ''}`;
 
 /** The answer one kūkulu run lands (`landed`: the hand's landing of the halves the rite named owed, where it ran one). Pure. */
-export function raiseAnswer({ head, ran, house, landed = null, cleared = null }) {
+export function raiseAnswer({ head, ran, house, landed = null, cleared = null, carries = false }) {
   const log = ran?.log ? { log: ran.log } : {};
   const first = cleared === null ? '' : ` after the hand cleared ${cleared.join(', ')} under the lei`;
   if (landed !== null && !landed.ok) return { breath: 'answered', answer: `refused ${landed.why}`, why: `lares rite kukulu for ${short(head)} stopped at its landing${first}, and the hand's landing refused${keptOf(ran)}`, ...log };
   if (!ran.ok && landed === null) return { breath: 'answered', answer: `refused ${ran.why}`, why: `lares rite kukulu for ${short(head)} stopped${first}${keptOf(ran)}`, ...log };
   const hand = `${cleared === null ? '' : `; the hand cleared ${cleared.join(', ')} under the lei and raised once more`}${landed === null ? '' : `; the hand landed ${landed.landed.join(', ')} by the rite's words`}`;
-  // THE RAISE ANSWERS ITS HEAD: `raised` names the head asked, never another revision the rite left standing.
+  // THE RAISE ANSWERS ITS HEAD: `raised` names the head asked. The rite fast-forwards its checkout first, so a trunk that moved leaves
+  // the house on a newer revision that carries the head; one that carries it not refuses, naming both.
+  if (carries && !sameRevision(head, house)) return { breath: 'answered', answer: `raised ${short(head)}`, why: `the house stands on ${short(house)}, which carries ${short(head)}${hand}`, ...log };
   if (!sameRevision(head, house)) return { breath: 'answered', answer: `refused the rite for ${short(head)} ended with the house on ${short(house) || 'unread'}`, why: `lares rite kukulu for ${short(head)} ran, yet the house reads ${short(house) || 'unread'}${hand}${keptOf(ran)}`, ...log };
   return { breath: 'answered', answer: `raised ${short(house)}`, why: `the house stands on ${short(head)}${hand}`, ...log };
 }
@@ -287,12 +289,13 @@ export async function clearDebt(clearing, { land, wear, abandon }) {
  * `ranImage()` (the digest the vessel runs) seat the clearing, which runs only where `abandon` stands. `halves()` ->
  * {standing, pending}|null reads the lei's debt, `mark(m)` writes the permanent mark, and `riteEnds()` resolves once no rite runs.
  * `put(title, fields, unset)` patches a record: `unset` names the fields that leave (an owed light's, once it lands or a proposal replaces it).
+ * `contains(rev, head)` -> whether `head` carries `rev`, read off the house checkout.
  * `foldLanded(at, head)` -> {folded, waits, broke} folds the streams whose heads the trunk holds (talos-land.mjs `trunkFolds`).
  * `yields()` -> whether a raise this hand ran left its process a successor owed: the hand then ends after that one raise, and the
  * successor, on the new release, reads the trunk as it starts. So no hand raises a second head on the code it loaded before the first.
  */
 export function raiseKeeper(ports) {
-  const { put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, forgeUp = null, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, boot = machineBoot(), foldLanded = null, yields = () => false, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
+  const { put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, forgeUp = null, kukulu, land = null, wear = async () => false, contains = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, boot = machineBoot(), foldLanded = null, yields = () => false, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
   const ran = new Set();
   const bootWord = boot ? ` · boot ${boot}` : '';
   // A REFUSED READ SAYS SO: the hand goes on as over an unread record, and the log names the door's own words, once while they stay the same.
@@ -445,7 +448,8 @@ export function raiseKeeper(ports) {
     }
     // A RITE THAT STOPPED WITH THE VESSEL STANDING ON THE HEAD may name no half it left: the hand reads them itself.
     if (!r.ok && landed === null && sameRevision(open.head, after)) landed = await settle(open.head);
-    const answer = raiseAnswer({ head: open.head, ran: r, house: after, landed, cleared: clearedBy });
+    const carries = after !== null && !sameRevision(open.head, after) && await contains(open.head, after).catch(() => false);
+    const answer = raiseAnswer({ head: open.head, ran: r, house: after, landed, cleared: clearedBy, carries });
     if (after) await put(HOUSE_FACT, { revision: after, place: 'host-seat' }).catch(() => {});
     await put(RAISE, answerFor(answer));
     say(`${short(open.head)}: ${answer.answer}`);
@@ -523,6 +527,8 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
   const seat = () => seatOf(checkout);
   const standingRevision = async () => { const id = await containerOf('lares'); return id ? (await labelOf(id, 'org.opencontainers.image.revision')) || null : null; };
   const trunkName = async () => readForgeTrunk(await seatOf(checkout), (title) => forgeRecord(title, laresCmd));
+  // One reader per use, so each reads a fresh fetch of the trunk.
+  const carriedIn = () => containsOver(checkout, async () => run('git', ['-C', checkout, 'fetch', '-q', 'origin', await trunkName()]));
   return {
     trunkName,
     seat,
@@ -595,7 +601,8 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
       return a?.ok === true ? { ok: true } : { ok: false, code: a?.error?.code, message: a?.error?.message };
     },
     // THE FOLD'S HEARING over the checkout's own git: the trunk fetched once, then each run fact's head read against it.
-    foldLanded: async (at, head) => trunkFolds(at, head, { runs: forgeRuns, contains: containsOver(checkout, async () => run('git', ['-C', checkout, 'fetch', '-q', 'origin', await trunkName()])), folds: foldHands() }),
+    foldLanded: async (at, head) => trunkFolds(at, head, { runs: forgeRuns, contains: carriedIn(), folds: foldHands() }),
+    contains: (rev, head) => carriedIn()(rev, head),
     // THE DIGEST THE VESSEL RUNS: the running lares container's own image, never the tag's.
     ranImage: async () => { const id = await containerOf('lares'); return id ? (await run('docker', ['inspect', '--format', '{{.Image}}', id])).trim() || null : null; },
   };

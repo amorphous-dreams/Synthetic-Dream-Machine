@@ -47,7 +47,6 @@
   "packages/lararium-node/tests/device-admit-names-the-hearth-canon.test.ts",
   "packages/lararium-node/tests/device-admit-reads-the-resolved-island.test.ts",
   "packages/lararium-node/tests/dyad.test.ts",
-  "packages/lararium-node/tests/e2e/composer-mounts-working-first.test.ts",
   "packages/lararium-node/tests/ed25519-door-node.test.ts",
   "packages/lararium-node/tests/edge-seats.test.ts",
   "packages/lararium-node/tests/face-plane-registration.test.ts",

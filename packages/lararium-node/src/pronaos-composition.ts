@@ -66,17 +66,17 @@ export function parsePronaosCompositionConfig(
     throw new Error(`[pronaos-composition] ${WEB_ROOT} and ${ARTIFACT_RECORD} must be supplied together`);
   }
   if (typeof webRoot !== "string" || webRoot.length === 0 || webRoot.trim() !== webRoot) {
-    throw new Error(`[pronaos-composition] ${WEB_ROOT} must be a non-empty exact path`);
+    throw new Error(`[pronaos-composition] ${WEB_ROOT} needs a non-empty exact path`);
   }
   if (typeof recordPath !== "string" || recordPath.length === 0 || recordPath.trim() !== recordPath) {
-    throw new Error(`[pronaos-composition] ${ARTIFACT_RECORD} must be a non-empty exact path`);
+    throw new Error(`[pronaos-composition] ${ARTIFACT_RECORD} needs a non-empty exact path`);
   }
   if (mirrorsPath !== undefined && (typeof mirrorsPath !== "string" || mirrorsPath.length === 0 || mirrorsPath.trim() !== mirrorsPath)) {
-    throw new Error(`[pronaos-composition] ${MIRRORS} must be a non-empty exact path`);
+    throw new Error(`[pronaos-composition] ${MIRRORS} needs a non-empty exact path`);
   }
   const preparedRoot = env[PREPARED_ROOT];
   if (preparedRoot !== undefined && (typeof preparedRoot !== "string" || preparedRoot.length === 0 || preparedRoot.trim() !== preparedRoot)) {
-    throw new Error(`[pronaos-composition] ${PREPARED_ROOT} must be a non-empty exact path`);
+    throw new Error(`[pronaos-composition] ${PREPARED_ROOT} needs a non-empty exact path`);
   }
   return {
     webArtifactRoot: webRoot, artifactRecordPath: recordPath,

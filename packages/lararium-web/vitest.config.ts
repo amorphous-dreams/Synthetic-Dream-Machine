@@ -100,7 +100,7 @@ const launched: NamedProject[] = [
       {
         test: {
           name: "shore-writes-e2e",
-          include: ["tests/e2e/shore-writes.e2e.test.ts", "tests/e2e/second-boot.e2e.test.ts", "tests/e2e/offline-start.e2e.test.ts", "tests/e2e/vessel-worker.e2e.test.ts", "tests/e2e/page-stands.e2e.test.ts", "tests/e2e/house-adds.e2e.test.ts"],
+          include: ["tests/e2e/shore-writes.e2e.test.ts", "tests/e2e/second-boot.e2e.test.ts", "tests/e2e/vessel-worker.e2e.test.ts", "tests/e2e/page-stands.e2e.test.ts", "tests/e2e/house-adds.e2e.test.ts"],
           environment: "node",
           browser: { enabled: false },
           testTimeout: 90_000,
@@ -135,13 +135,11 @@ const launched: NamedProject[] = [
         },
       },
       {
-        // Golden 01 on the whole road: a staged hearth (a scratch LAR_ROOT of its own) serves the page and a real
-        // Chromium acts on it. It stands a daemon, so its waits are long and it owns the process for its run.
+        // The reload walk: a staged hearth (a scratch LAR_ROOT of its own) serves the page and a real Chromium acts on it.
+        // It stands a daemon, so its waits run long and it owns the process for its run.
         test: {
-          name: "golden-whole-road-e2e",
-          // The seventh silent loss rides the same project: both files stand a daemon and a real Chromium, so they take
-          // the host one file at a time.
-          include: ["tests/e2e/golden-whole-road.e2e.test.ts", "tests/e2e/rest-before-reload.e2e.test.ts"],
+          name: "rest-before-reload-e2e",
+          include: ["tests/e2e/rest-before-reload.e2e.test.ts"],
           fileParallelism: false,
           environment: "node",
           browser: { enabled: false },

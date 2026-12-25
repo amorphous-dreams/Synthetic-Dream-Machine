@@ -75,6 +75,7 @@
  * successor code only, and the host testifies them; the real gate stands at host access plus a standing kukulu lei, since a host can
  * send the commit itself. A signed CI attestation the keeper reads stays a beta course record.
  */
+import { faceWho } from "@lararium/mesh/face-who";
 import { randomUUID } from "node:crypto";
 import { KEEPER_NONCE, keeperCosignRefusal, type KeeperCosign } from "@lararium/mesh/keeper-cosign";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -93,9 +94,9 @@ function cosignsRefusal(at: { readonly next: string; readonly prev: string | nul
   if (!Array.isArray(cosigns)) return refuse("vest-cosign-refused", `the carried co-sign reads malformed; ${cure}`);
   for (const face of at.faces) {
     const mine = cosigns.filter((c) => c !== null && typeof c === "object" && c.ordinal === face.ordinal);
-    if (mine.length !== 1) return refuse("vest-cosign-refused", `committed face h${face.ordinal} carries ${mine.length} co-signs, and it takes one; ${cure}`);
+    if (mine.length !== 1) return refuse("vest-cosign-refused", `committed face ${faceWho(face.ordinal)} carries ${mine.length} co-signs, and it takes one; ${cure}`);
     const why = keeperCosignRefusal(mine[0], { next: at.next, prev: at.prev, nonce: at.nonce });
-    if (why !== null) return refuse("vest-cosign-refused", `the co-sign of face h${face.ordinal} refuses (${why}); ${cure}`);
+    if (why !== null) return refuse("vest-cosign-refused", `the co-sign of face ${faceWho(face.ordinal)} refuses (${why}); ${cure}`);
   }
   const most = Math.max(0, ...cosigns.map((c) => (Array.isArray(c?.devices) ? c.devices.length : 0)));
   if (at.devices !== null && most !== at.devices) return refuse("vest-cosign-refused", `the co-signs name at most ${most} device(s), and the commit counts ${at.devices}; ${cure}`);
@@ -326,15 +327,15 @@ function vouchedCosignRefusal(faces: readonly KeeperVouchedFace[], body: KeeperB
   const cure = "commit again with each face's own co-sign: lares pulama name-successor, or light the successor by hand: lares rite kukulu on a terminal";
   if (!Array.isArray(body.cosigns)) {
     const owed = faces.find((f) => f.devices > 1);
-    return owed ? refuse("vest-cosign-owed", `the rite's vouch names h${owed.ordinal} with ${owed.devices} devices, and the commit carries no co-sign; ${cure}`) : null;
+    return owed ? refuse("vest-cosign-owed", `the rite's vouch names ${faceWho(owed.ordinal)} with ${owed.devices} devices, and the commit carries no co-sign; ${cure}`) : null;
   }
   for (const c of body.cosigns) {
     const vouched = faces.filter((f) => f.ordinal === c.ordinal);
     if (vouched.length !== 1) return refuse("vest-cosign-refused", `the rite's vouch names ${vouched.length === 0 ? "no face" : "two faces"} at h${c.ordinal}, which a co-sign answers; ${cure}`);
-    if (vouched[0]!.group !== c.group) return refuse("vest-cosign-refused", `the co-sign of h${c.ordinal} answers another group than the face the rite's vouch names there; ${cure}`);
+    if (vouched[0]!.group !== c.group) return refuse("vest-cosign-refused", `the co-sign of ${faceWho(c.ordinal)} answers another group than the face the rite's vouch names there; ${cure}`);
     if (vouched[0]!.devices !== c.devices.length) return refuse("vest-cosign-refused", `the rite's vouch counts ${vouched[0]!.devices} device(s) at h${c.ordinal}, and its co-sign's roster binds ${c.devices.length}; ${cure}`);
   }
-  for (const f of faces) if (f.devices > 1 && !body.cosigns.some((c) => c.ordinal === f.ordinal)) return refuse("vest-cosign-owed", `the rite's vouch names h${f.ordinal} with ${f.devices} devices, and the commit carries no co-sign for it; ${cure}`);
+  for (const f of faces) if (f.devices > 1 && !body.cosigns.some((c) => c.ordinal === f.ordinal)) return refuse("vest-cosign-owed", `the rite's vouch names ${faceWho(f.ordinal)} with ${f.devices} devices, and the commit carries no co-sign for it; ${cure}`);
   return null;
 }
 
@@ -347,7 +348,7 @@ function sealedFacesRefusal(faces: readonly KeeperVouchedFace[], sealed: readonl
   const vouched = new Map(faces.map((f) => [f.ordinal, f.devices] as const));
   const short = [...new Set([...sealed, ...committed.map((f) => f.ordinal)])].sort((x, y) => x - y).filter((o) => !((vouched.get(o) ?? 0) >= 1));
   if (short.length === 0) return null;
-  return refuse("vest-devices-unread", `this keeper holds ${short.map((o) => `h${o}`).join(", ")} open (or the commit names it), and the rite's vouches count no devices there, so the vest cannot tell whether it owes a co-sign; raise the rite with every face lit: lares rite kukulu, or commit again with the vessel standing: lares pulama name-successor`);
+  return refuse("vest-devices-unread", `this keeper holds ${short.map((o) => faceWho(o)).join(", ")} open (or the commit names it), and the rite's vouches count no devices there, so the vest cannot tell whether it owes a co-sign; raise the rite with every face lit: lares rite kukulu, or commit again with the vessel standing: lares pulama name-successor`);
 }
 
 /** Past one device the commit owes its carried co-sign, read offline against the commit it rides and the count `where` names. */
@@ -400,7 +401,7 @@ export async function keeperVest(records: HandStoreWikiPort, by: KukuluSigner, a
   if (late !== null) return lapse(late);
   if (license !== undefined) {
     const off = rite.faces.find((f) => f.branch !== license.branch || f.head !== license.rev || f.tree !== license.tree);
-    if (off !== undefined) return lapse(refuse("keeper-lei-vouch-differs", `the rite's vouch for h${off.ordinal} names ${off.branch ?? "no branch"} at ${off.head ?? "no head"}, and the kukulu lei licensed ${license.branch} at ${license.rev}; nothing vests: run lares rite kukulu again over that revision, or name the successor by hand: lares pulama name-successor on a terminal`));
+    if (off !== undefined) return lapse(refuse("keeper-lei-vouch-differs", `the rite's vouch for ${faceWho(off.ordinal)} names ${off.branch ?? "no branch"} at ${off.head ?? "no head"}, and the kukulu lei licensed ${license.branch} at ${license.rev}; nothing vests: run lares rite kukulu again over that revision, or name the successor by hand: lares pulama name-successor on a terminal`));
   }
   const mapped = vouchedCosignRefusal(rite.faces, fold.successor.body);
   if (mapped !== null) return lapse(mapped);

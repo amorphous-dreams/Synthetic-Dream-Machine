@@ -1,5 +1,5 @@
 # Python 3.12 CPU image closure, resolved from requirements.txt plus the pinned MemPalace source.
-# MemPalace source pin: 4fa837b88e9da72e06f96a60565f21ae2b881bfd (installed separately, no deps).
+# MemPalace source pin: 00b61aa4c50592e9fdac8eaab8f5cc09ce1d80a4 (installed separately, no deps).
 # Python base: python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258
 # Regenerate only after reviewing the direct manifest, the source pin, and an image probe.
 aiohappyeyeballs==2.7.1
@@ -33,10 +33,10 @@ grpcio==1.86.1
 h11==0.16.0
 hf-xet==1.8.2
 httpcore==1.0.9
-httpcore2==2.18.1
+httpcore2==2.18.2
 httptools==0.9.0
 httpx==0.29.0
-httpx2==2.18.1
+httpx2==2.18.2
 huggingface_hub==2.8.0
 idna==3.22
 importlib_resources==7.1.0
@@ -78,7 +78,7 @@ pycparser==3.12
 pydantic==2.14.4
 pydantic-settings==2.16.4
 pydantic_core==2.50.5
-Pygments==2.21.0
+Pygments==2.21.1
 PyJWT==2.15.1
 pyparsing==3.3.4
 PyPika==0.51.1
@@ -93,7 +93,7 @@ referencing==0.37.0
 requests==2.34.2
 requests-oauthlib==2.0.0
 rich==15.0.0
-rpds-py==2026.9.1
+rpds-py==2026.12.2
 ruptures==1.1.10
 scipy==1.18.1
 shellingham==1.5.4
@@ -101,7 +101,7 @@ sse-starlette==4.0.1
 ssqueezepy==0.6.6
 starlette==1.11.2
 tenacity==9.2.1
-tokenizers==1.0.0
+tokenizers==1.0.1
 tqdm==4.70.2
 tree-sitter==0.27.0
 tree-sitter-javascript==0.25.0

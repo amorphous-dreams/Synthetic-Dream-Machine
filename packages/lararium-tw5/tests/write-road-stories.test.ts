@@ -176,7 +176,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
   test("words typed on before the island answers never step back: each tick leaves at once, and the answer to the first shows over none", async () => {
     const h = await house({ working: [standing] }), p = await h.page("p"), b = await h.page("b"), seen: string[] = [];
     p.wiki.addEventListener("change", () => seen.push(p.text(X)!));
-    p.road.deaf = true;
+    p.road.holdsPosts = true;
     for (const text of ["a", "ab", "abc"]) { p.type(X, { text }); await turns(6); }
     expect(p.writes.map((w: any) => w.fields.text), "no write waits for the one before").toEqual(["a", "ab", "abc"]);
     await h.idle();
@@ -188,7 +188,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
 
   test("words typed in the very tick another tab's land stay, and go out", async () => {
     const h = await house({ working: [standing] }), a = await h.page("a"), b = await h.page("b");
-    a.road.deaf = true; b.type(X, { text: "the second tab's" }); await turns(40);
+    a.road.holdsPosts = true; b.type(X, { text: "the second tab's" }); await turns(40);
     a.type(X, { text: "typed now" }); a.hear();   // TiddlyWiki has told nobody of the typing yet
     expect(a.text(X)).toBe("typed now");
     await h.idle();
@@ -282,7 +282,7 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
 
   test("story 14: two tabs cross on one tiddler; the later whole write stands on both, with no draft and no alert", async () => {
     const h = await house({ working: [standing] }), a = await h.page("a", { person: "ana" }), b = await h.page("b", { person: "ana" });
-    b.road.deaf = true;
+    b.road.holdsPosts = true;
     a.type(X, { tags: "a b c" }); await h.idle();
     b.type(X, { text: "second tab" }); await turns(20); b.hear(); await h.idle();
     for (const p of [a, b]) expect([p.text(X), p.field(X, "tags"), p.drafts(), p.alerts(), p.unsent()]).toEqual(["second tab", "a b", {}, [], []]);

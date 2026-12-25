@@ -29,7 +29,7 @@ import { type SealedMessage } from "@lararium/mesh/sealed-carriage";
 import { ListeningWSServerAdapter } from "../src/open-node-vessel.js";
 import { gateSyncServer, type GateSyncSocket } from "../src/gate-sync-server.js";
 
-import type { HearthFloorProof } from "@lararium/mesh";
+import type { HearthFloorProof } from "@lararium/mesh/hearth-floor-pins";
 
 function fakeChannel() {
   const inbox: Array<SealedMessage | null> = [];

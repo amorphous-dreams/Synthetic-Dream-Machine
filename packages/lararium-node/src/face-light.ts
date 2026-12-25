@@ -15,6 +15,7 @@
  * reads lit again (no lit set relights a mount).
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
+import { faceWho } from "@lararium/mesh/face-who";
 import type { FaceLives } from "@lararium/mesh/face-lifecycle";
 import { unlitServedFaces } from "@lararium/mesh/joined-face-auth";
 
@@ -152,7 +153,7 @@ export function faceLight(ports: FaceLightPorts): FaceLight {
         const custodyId = ports.custodyIdOf(ordinal);
         if (custodyId !== undefined && closingAtSource.has(custodyId)) continue;
         if (faceLife.state(ordinal).kind !== "dark") continue;
-        void ports.lightFace(ordinal).catch((e: unknown) => ports.log(`[lit-set] the served face h${ordinal} did not light: ${why(e)}`));
+        void ports.lightFace(ordinal).catch((e: unknown) => ports.log(`[lit-set] the served face ${faceWho(ordinal)} did not light: ${why(e)}`));
       }
     },
     async closing(custodyId, opening) {
@@ -164,7 +165,7 @@ export function faceLight(ports: FaceLightPorts): FaceLight {
         // lock the key under the life it does. A life under the named opening, an earlier one or one unread closes whole.
         const lives = faceLife.custodyOf(ordinal);
         if (lives !== null && opening !== null && openingNewer(lives, opening)) {
-          ports.log(`[lit-set] the pūlama's close of h${ordinal} names an opening before the one it lives under; no face.closed answers`);
+          ports.log(`[lit-set] the pūlama's close of ${faceWho(ordinal)} names an opening before the one it lives under; no face.closed answers`);
           return;
         }
         // A drain that faults rejects here: the vessel answers no `face.closed`, so the key never locks over unsealed saves.
@@ -184,7 +185,7 @@ export function faceLight(ports: FaceLightPorts): FaceLight {
       // The read awaited: a close, a hold or another adoption may have landed meanwhile, so the mount must still read dark, unheld.
       const now = faceLife.state(mount);
       if (now.kind !== "dark" || now.held) return;
-      ports.log(`[lit-set] the lock of the mount h${mount} did not lock its key; the mount reads lit again`);
+      ports.log(`[lit-set] the lock of the mount ${faceWho(mount)} did not lock its key; the mount reads lit again`);
       adoptMount();
     },
   };

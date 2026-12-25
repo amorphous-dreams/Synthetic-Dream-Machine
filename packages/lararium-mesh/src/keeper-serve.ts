@@ -77,6 +77,7 @@
  * runs the same lock.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
+import { faceWho } from "./face-who.js";
 import { bundleMemoryKeypair, encodeFaceBundle, faceBundleBodyBytes, readFaceBundleBody, sealFaceBundleBody } from "./face-bundle.js";
 import { hex } from "./crypto.js";
 import type { SlotTree } from "./keyslot-door.js";
@@ -361,9 +362,9 @@ export function serveKeeper(a: {
     }
     if (c.kind === "face") {
       const found = await holder.faceStanding(c.selector);
-      if (found !== null && closedTo(s, found.custodyId)) throw new PulamaRefused("face-closing", `face h${found.ordinal} closes now, and this session stands outside its close`);
+      if (found !== null && closedTo(s, found.custodyId)) throw new PulamaRefused("face-closing", `face ${faceWho(found.ordinal)} closes now, and this session stands outside its close`);
       if (found !== null && !lights(s, found)) {
-        throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; this ${c.record} record selects ${JSON.stringify(c.selector)}, face h${found.ordinal}`);
+        throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; this ${c.record} record selects ${JSON.stringify(c.selector)}, face ${faceWho(found.ordinal)}`);
       }
     }
   };
@@ -502,7 +503,7 @@ export function serveKeeper(a: {
       case "face.ward-key": {
         const face = faceOf(args["face"]);
         const found = await holder.faceStanding(face);
-        if (!inScope(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; this ward key belongs to face h${found!.ordinal}`);
+        if (!inScope(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; this ward key belongs to face ${faceWho(found!.ordinal)}`);
         return holder.wardPublicKey(face);
       }
       case "faces": {
@@ -520,11 +521,11 @@ export function serveKeeper(a: {
         }
         const found = await holder.faceStanding({ ordinal: ordinal as number });
         if (found === null) return false;
-        if (!lights(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; h${String(ordinal)} stands outside it`);
+        if (!lights(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; ${faceWho(Number(ordinal))} stands outside it`);
         // THE GRANT SPENDS ONCE, and only while the face stands lit here and open to this session: a closing face reads shut.
         if (!recardGrants.has(found.custodyId) || !found.unlocked || closedTo(s, found.custodyId)) return false;
         recardGrants.delete(found.custodyId);
-        log(`recard: h${found.ordinal}'s grant spent by a vessel; it arms that face's next light`);
+        log(`recard: ${faceWho(found.ordinal)}'s grant spent by a vessel; it arms that face's next light`);
         return true;
       }
       case "face.backup-key":
@@ -536,19 +537,19 @@ export function serveKeeper(a: {
         }
         const found = await holder.faceStanding({ ordinal: ordinal as number });
         if (found === null) return null;
-        if (!lights(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; h${String(ordinal)} stands outside it`);
+        if (!lights(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; ${faceWho(Number(ordinal))} stands outside it`);
         const grant = backupGrants.get(found.custodyId);
         if (grant === undefined || !found.unlocked || closedTo(s, found.custodyId)) return null;
         if (op === "face.backup-key") { const pair = bundleMemoryKeypair(grant.bundleKey); pair.secret.fill(0); return hex(pair.public); }
         // THE BODY NAMES THIS FACE'S OWN ROOT, with the placeholder where the seed stands: anything else seals nothing.
         const body = readFaceBundleBody(base64ToBytes(args["body"] as string));
         if (body === null || body.root.verifyingKey !== grant.verifyingKey || body.rosterLine.handleIndex !== found.ordinal || !/^0{64}$/.test(body.root.signingKey)) {
-          throw new PulamaRefused("backup-body-foreign", `the body this vessel cut does not name face h${found.ordinal}'s own root; this act sealed nothing, and the grant stands`);
+          throw new PulamaRefused("backup-body-foreign", `the body this vessel cut does not name face ${faceWho(found.ordinal)}'s own root; this act sealed nothing, and the grant stands`);
         }
         const whole = faceBundleBodyBytes({ ...body, root: { signingKey: hex(grant.seed), verifyingKey: body.root.verifyingKey } });
         try {
           const bundle = encodeFaceBundle(grant.tree, sealFaceBundleBody(whole, grant.bundleKey));
-          log(`backup: h${found.ordinal}'s bundle sealed for a vessel; the grant spent`);
+          log(`backup: ${faceWho(found.ordinal)}'s bundle sealed for a vessel; the grant spent`);
           return bytesToBase64(bundle);
         } finally { whole.fill(0); forgetBackup(found.custodyId); }
       }
@@ -557,10 +558,10 @@ export function serveKeeper(a: {
         if (Object.keys(args).some((k) => k !== "ordinal") || !Number.isSafeInteger(ordinal) || (ordinal as number) < 0) {
           throw new PulamaRefused("pulama-frame-malformed", "a worn face rides by its ordinal, a whole number from 0, and nothing beside it");
         }
-        if (!inLitSet(s.scope.faces, ordinal as number)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; h${String(ordinal)} stands outside it`);
+        if (!inLitSet(s.scope.faces, ordinal as number)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; ${faceWho(Number(ordinal))} stands outside it`);
         worn = ordinal as number;
         a.wornHome?.write(worn);
-        log(`worn: h${worn}`);
+        log(`worn: ${faceWho(worn)}`);
         return null;
       }
       case "vessel.goodbye": {
@@ -655,7 +656,7 @@ export function serveKeeper(a: {
       for (const s of live) recordLit(s);
       // The close ends with the lock: every session's standing drops it from the closing set.
       for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived }));
-      log(`face h${held.ordinal} closed and locked`);
+      log(`face ${faceWho(held.ordinal)} closed and locked`);
     })();
     return held.locking;
   };
@@ -669,11 +670,11 @@ export function serveKeeper(a: {
   const dropNote = (ordinal: number, dropped: readonly Drop[]): string => {
     const named = dropped.flatMap((d) => (d.life === null ? [] : [d.life]));
     if (named.length < dropped.length) {
-      return `face h${ordinal}: ${dropped.length} session(s) it told ended unanswered, and their vessel may still hold an unsealed save; close it again to tell every live vessel, and only a forced lock by hand locks it`;
+      return `face ${faceWho(ordinal)}: ${dropped.length} session(s) it told ended unanswered, and their vessel may still hold an unsealed save; close it again to tell every live vessel, and only a forced lock by hand locks it`;
     }
     const lives = [...new Set(named)].map(lifeShown).join(", ");
     const how = dropped.every((d) => d.told) ? "ended unanswered" : dropped.some((d) => d.told) ? "ended unanswered or before the close" : "ended its session before the close";
-    return `face h${ordinal}: vessel ${lives} ${how} and may still hold an unsealed save; it clears when that vessel comes back and answers a close asked again, when the hearth names another life holding the store, or by a forced lock by hand`;
+    return `face ${faceWho(ordinal)}: vessel ${lives} ${how} and may still hold an unsealed save; it clears when that vessel comes back and answers a close asked again, when the hearth names another life holding the store, or by a forced lock by hand`;
   };
 
   return {
@@ -716,7 +717,7 @@ export function serveKeeper(a: {
           live.add(s);
           recordLit(s);
           withDerived((derived) => channel.send({ t: "session", scope: { faces: litFacesWire(s.scope.faces), ...(s.scope.unlit?.length ? { unlit: s.scope.unlit } : {}) }, standing: standing(s), derived }));
-          log(`session opened: lights ${renderLitFaces(s.scope.faces)}${s.scope.unlit?.length ? `; ${s.scope.unlit.map((u) => `h${u.ordinal} waits (${u.reading})`).join(", ")}` : ""}`);
+          log(`session opened: lights ${renderLitFaces(s.scope.faces)}${s.scope.unlit?.length ? `; ${s.scope.unlit.map((u) => `${faceWho(u.ordinal)} waits (${u.reading})`).join(", ")}` : ""}`);
         }, () => refuse("pulama-gate-faulted")); };
         if (holder.isUnlocked()) { admit(); return; }
         // AN UNLIT PŪLAMA ANSWERS AT ONCE AND HOLDS THE HELLO: the vessel composes its floor on `pending`, and the hand's light
@@ -746,7 +747,7 @@ export function serveKeeper(a: {
         // THE OPERATOR'S HAND: the lock lands now, whoever has not answered.
         if (!closings.has(custodyId)) closings.set(custodyId, { ordinal, opening: null, awaiting: new Set(), dropped: [], locking: null });
         await lockClosed(custodyId);
-        log(`face h${ordinal}: a forced lock by the operator's hand`);
+        log(`face ${faceWho(ordinal)}: a forced lock by the operator's hand`);
         return { reading: "locked", face: ordinal, forced: true };
       }
       const already = closings.get(custodyId);
@@ -763,13 +764,13 @@ export function serveKeeper(a: {
         const owed = [...live].filter((s) => lights(s, { ordinal, custodyId }));
         if (owed.length === 0 && already.dropped.length === 0) {
           await lockClosed(custodyId);
-          log(`face h${ordinal} locked: no session holds it lit, and no drop stands`);
+          log(`face ${faceWho(ordinal)} locked: no session holds it lit, and no drop stands`);
           return { reading: "locked", face: ordinal };
         }
         already.awaiting = new Set(owed);
         for (const s of owed) s.channel.send({ t: "closing", custodyId, opening: already.opening });
         for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived }));
-        log(`face h${ordinal} closing again: ${owed.length} session(s) told${already.dropped.length > 0 ? `; ${already.dropped.length} vessel life(s) dropped, so the close waits on them` : ""}`);
+        log(`face ${faceWho(ordinal)} closing again: ${owed.length} session(s) told${already.dropped.length > 0 ? `; ${already.dropped.length} vessel life(s) dropped, so the close waits on them` : ""}`);
         return { reading: "closing", face: ordinal, unanswered: owed.length };
       }
       const told = [...live].filter((s) => lights(s, { ordinal, custodyId }));
@@ -782,13 +783,13 @@ export function serveKeeper(a: {
         if (before.length > 0) {
           closings.set(custodyId, { ordinal, opening, awaiting: new Set(), dropped: before.map((life) => ({ life, told: false })), locking: null });
           for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived }));
-          log(`face h${ordinal} closing: no session holds it lit, and ${before.map(lifeShown).join(", ")} held it lit and ended before the close`);
+          log(`face ${faceWho(ordinal)} closing: no session holds it lit, and ${before.map(lifeShown).join(", ")} held it lit and ended before the close`);
           return { reading: "closing", face: ordinal, unanswered: 0 };
         }
         // No session holds it lit: the close stands through the lock's wait, so a session admitted meanwhile reads it shut.
         closings.set(custodyId, { ordinal, opening, awaiting: new Set(), dropped: [], locking: null });
         await lockClosed(custodyId);
-        log(`face h${ordinal} locked: no session holds it lit`);
+        log(`face ${faceWho(ordinal)} locked: no session holds it lit`);
         return { reading: "locked", face: ordinal };
       }
       // The close tells the live lit sessions. A life that held the face lit and ended before it, with no session of it live, stands
@@ -796,7 +797,7 @@ export function serveKeeper(a: {
       closings.set(custodyId, { ordinal, opening, awaiting: new Set(told), dropped: [], locking: null });
       for (const s of told) s.channel.send({ t: "closing", custodyId, opening });
       for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived }));
-      log(`face h${ordinal} closing: ${told.length} session(s) to answer`);
+      log(`face ${faceWho(ordinal)} closing: ${told.length} session(s) to answer`);
       return { reading: "closing", face: ordinal, unanswered: told.length };
     },
     // THE CLEARING LINE, NAMED: close the face again (the hand's `close`) to tell every live lit session again, or to lock it once no
@@ -805,15 +806,15 @@ export function serveKeeper(a: {
     closing: () => [...closings.values()].map((c) => { if (c.locking === null) settleDrops(c); return c; }).map((c) => ({ face: c.ordinal, unanswered: c.awaiting.size, ...(c.dropped.length > 0 ? { dropped: c.dropped.length } : {}),
       note: c.dropped.length > 0 ? dropNote(c.ordinal, c.dropped)
         : c.awaiting.size > 0
-          ? `face h${c.ordinal}: the vessel has not answered its close; close it again to tell the vessel again, or force it by hand`
-          : `face h${c.ordinal}: no session still owes its close; close it again to lock it, or force it by hand` })),
+          ? `face ${faceWho(c.ordinal)}: the vessel has not answered its close; close it again to tell the vessel again, or force it by hand`
+          : `face ${faceWho(c.ordinal)}: no session still owes its close; close it again to lock it, or force it by hand` })),
     sessions: () => live.size,
     worn: () => wornNow(),
     grantRecard(ordinal) {
       const custodyId = holder.faceIds()[ordinal] ?? null;
       if (custodyId === null) return null;
       recardGrants.add(custodyId);
-      log(`recard: h${ordinal}'s own route proved at the hand; one grant stands for a vessel that holds it lit`);
+      log(`recard: ${faceWho(ordinal)}'s own route proved at the hand; one grant stands for a vessel that holds it lit`);
       return custodyId;
     },
     grantBackup(ordinal, grant) {
@@ -821,7 +822,7 @@ export function serveKeeper(a: {
       if (custodyId === null) return null;
       forgetBackup(custodyId);
       backupGrants.set(custodyId, grant);
-      log(`backup: h${ordinal}'s own route proved at the hand; one backup grant stands for a vessel that holds it lit`);
+      log(`backup: ${faceWho(ordinal)}'s own route proved at the hand; one backup grant stands for a vessel that holds it lit`);
       return custodyId;
     },
   };
