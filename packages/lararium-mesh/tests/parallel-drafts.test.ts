@@ -262,7 +262,7 @@ describe("a plain delete that arrives over words its writer never saw", () => {
       raised.length = 0;
       const met = woken.headsNow()!;
       woken.surfaceUnseenSince(met);
-      ha.change((doc) => { (doc.tiddlers[TITLE]!.tiddler as Record<string, unknown>)["caption"] = "later"; });
+      await woken.put({ tiddler: { ...(await woken.get(TITLE))!.tiddler, caption: "later" } }, origin);
       woken.surfaceUnseenSince(met);
       expect(raised, `round ${round}`).toEqual([]);
     }

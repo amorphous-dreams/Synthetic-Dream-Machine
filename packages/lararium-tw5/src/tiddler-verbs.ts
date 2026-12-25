@@ -2245,7 +2245,7 @@ async function crossedAnswer(crossed: readonly Crossing[], heads: readonly strin
   ].join("; ");
   const more = crossed.length > 1 ? ` ${crossed.length - 1} more of its records crossed the same way.` : "";
   const at = headsBase(heads);
-  const words = `the page moved since you read it: ${said}. A draft rests in the page's own wiki, in a private layer its own face alone opens.${more}${won.length > 0 && at !== null ? ` ${by}'s words as they stood: lares get ${seat.calls(title)} at=${at}` : ""}`;
+  const words = `the page moved since you read it: ${said}. A draft rests in the page's own wiki, in a private layer its own face alone opens.${more}${won.length > 0 && at !== null ? ` To read ${by}'s words as they stood: lares get ${seat.calls(title)} at=${at}` : ""}`;
   return { covered: { named: [{ title, by }], ...(at !== null ? { at } : {}), words } };
 }
 
