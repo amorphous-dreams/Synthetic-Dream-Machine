@@ -24,7 +24,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
 import { wikiCanonOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
-import { layIslandComposition, mountIslandShore, seedDrained } from "../src/island-recipe.js";
+import { layIslandComposition, mountIslandShore, seedDrained, wikiSeededAlone } from "../src/island-recipe.js";
 import { readIslandSeed, type IslandSeed } from "../src/island-seed.js";
 import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
 import { DRAFT_BASE_BAG, DRAFT_BASE_HEADS } from "../src/draft-book.js";
@@ -81,7 +81,8 @@ interface Stood {
   readonly repo: RepoType;
 }
 
-async function stand(): Promise<Stood> {
+/** `batched` runs as the checkpoint settles, before TiddlyWiki dispatches wave zero. */
+async function stand(batched?: (engine: TW5Engine) => void): Promise<Stood> {
   const repo = new Repo({ network: [] });
   const ready = [
     { slot: CANON, handle: repo.import<LarDoc>(saved.canon) as DocHandle<LarDoc> },
@@ -97,6 +98,7 @@ async function stand(): Promise<Stood> {
     .addEventListener("change", (changes) => { dispatches.push(Object.keys(changes)); for (const title of Object.keys(changes)) dispatched.add(title); });
   const { adaptor } = mountIslandShore(engine, laid, seed);
   await seedDrained(engine);
+  batched?.(engine);
   // The wiki's own dispatch of the last slice runs on its next tick: let it land before reading.
   for (let i = 0; i < 2; i++) await new Promise<void>((resolve) => process.nextTick(resolve));
   return { engine, adaptor, seed, dispatched, dispatches, repo };
@@ -256,6 +258,24 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
       expect(adaptor.pendingTitles(), "the bridge sent nothing and owes nothing").toEqual([]);
       expect(warns.filter((w) => w.includes("reach no bag") || w.includes(BORN)), "nothing warns").toEqual([]);
     } finally { spy.mockRestore(); unbridge(); await adaptor.stop(); engine.dispose(); await repo.shutdown(); }
+  }, 240_000);
+
+  test("A LOAD IS NO CHANGE: TiddlyWiki counts a title wave zero alone told once, and a write batched into that same dispatch twice", async () => {
+    const WRITTEN = PLAIN[0]!, NEIGHBOUR = PLAIN[1]!;
+    const add = (engine: TW5Engine, title: string): void => {
+      const { wiki, Tiddler } = engine.$tw as unknown as { wiki: { addTiddler(t: unknown): void; getTiddler(t: string): unknown }; Tiddler: new (...fields: unknown[]) => unknown };
+      wiki.addTiddler(new Tiddler(wiki.getTiddler(title), { text: "a hand's words" }));
+    };
+    const zero = await stand((engine) => add(engine, WRITTEN));
+    stood.push(zero);
+    const naming = zero.dispatches.filter((titles) => titles.includes(NEIGHBOUR));
+    expect(naming.length, "one dispatch tells the load").toBe(1);
+    expect(naming[0], "the write rides that same dispatch").toContain(WRITTEN);
+    expect(wikiSeededAlone(zero.engine, WRITTEN)).toBe(false);
+    expect(wikiSeededAlone(zero.engine, NEIGHBOUR)).toBe(true);
+    expect(wikiSeededAlone(zero.engine, "seed/never-seeded")).toBe(false);
+    add(zero.engine, NEIGHBOUR);
+    expect(wikiSeededAlone(zero.engine, NEIGHBOUR), "a later write counts past the load").toBe(false);
   }, 240_000);
 
   test("THE BOOT'S GAP: a preloaded record that leaves every layer while the engine boots leaves the wiki too", async () => {

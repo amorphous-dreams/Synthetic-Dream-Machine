@@ -21,7 +21,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandTap } from "@lararium/mesh/nalu";
 import type { IslandMsg_Manifest, WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import type { VesselJournal } from "@lararium/mesh/vessel-journal";
-import { exportCarrierFile, exportCarrierFileWhole, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader } from "@lararium/tw5";
+import { exportCarrierFile, exportCarrierFileWhole, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers, wikiLandedHeads, wikiSeededAlone, wikiSeatsFileReader } from "@lararium/tw5";
 import type { CarrierFile } from "@lararium/tw5";
 import type { IslandBehavior, IslandContext } from "@lararium/tw5";
 // PURE subpath (no Automerge/wasm) — the same law `ingest-gate` reads `@lararium/mesh/agile-digest` under.
@@ -333,6 +333,8 @@ export function mountDiskProjection(
   baseFromGit: facePoolHeads(() => { try { return larHouseRoot(); } catch { return null; } }),
   // A START LOOKS AT WHAT MOVED since the folder's last closing commit (`settled-mark.ts`), where the same render drew its files.
   renderDigest: () => renderDigestOf(ctx.tw5),
+  // THE LOAD'S OWN EVENT ASKS NO LOOK: the start above already chose them.
+  seededAlone: (title) => wikiSeededAlone(ctx.tw5, title),
   movedSince: (bagId, heads) => (ctx.composite.storeForBag(bagId) as { titlesMovedSince?: (heads: readonly string[]) => readonly string[] | null } | null)?.titlesMovedSince?.(heads) ?? null,
   // THE OWED COMMITS: a file a mirror root inside a checkout holds and git never tracked holds the only copy, so the records
   // dropping its carrier never unlinks it, and the census names it by path. The house's own face pools stand apart.

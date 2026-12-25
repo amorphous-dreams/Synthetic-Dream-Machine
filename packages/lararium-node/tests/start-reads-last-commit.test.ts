@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { createRequire } from "node:module";
-import { existsSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -35,12 +35,22 @@ function house() {
   const state = { store: newStore(), render: "drawn-one-way", lag: null as readonly string[] | null, queued: 0, floor: {} as Record<string, Record<string, unknown>> };
   const put = (title: string, text: string, more: Record<string, string> = {}) => state.store.put({ tiddler: { title, text, ...more } }, { kind: "crdt-remote", edgeIsland: "last-commit" });
 
-  /** One sitting: the start, its looks, then a close that flushes and commits. `leave` closes before the looks end. */
-  async function sit(opts: { readonly leave?: boolean; readonly fails?: string; readonly midway?: () => void } = {}): Promise<string[]> {
+  type Write = (title: string, text: string) => Promise<void>;
+  /**
+   * One sitting: the start, the load told as one change event, its looks, then a close that flushes and commits. `leave` closes
+   * before the looks end. `batched` writes into the load's own event, and `later` writes once the start's looks rest.
+   */
+  async function sit(opts: { readonly leave?: boolean; readonly fails?: string; readonly midway?: () => void; readonly batched?: (write: Write) => Promise<void>; readonly later?: (write: Write) => Promise<void> } = {}): Promise<string[]> {
     const looked = new Set<string>();
     const { store } = state;
     const records = new Map<string, Record<string, unknown>>(Object.entries(state.floor));
     for (const title of await store.listVisible()) records.set(title, { ...(await store.get(title))!.tiddler, "$origin-bag": BAG });
+    // TiddlyWiki's own count: every queued change of a title adds one, and the load queues each title once.
+    const loaded = new Set(records.keys()), counts = new Map<string, number>();
+    let told: Record<string, unknown> = {}, hear: (changes: Record<string, unknown>) => void = () => {};
+    const queue = (title: string): void => { counts.set(title, (counts.get(title) ?? 0) + 1); told[title] = { modified: true }; };
+    const dispatch = (): void => { const changes = told; told = {}; hear(changes); };
+    const write: Write = async (title, text) => { await put(title, text); records.set(title, { title, text, "$origin-bag": BAG }); queue(title); };
     const projector = new LarDiskProjector({
       mirrors: [{ bagId: BAG, mirrorRoot: dir }],
       carrierFileFn: async (uri) => {
@@ -55,12 +65,17 @@ function house() {
       viewHeads: () => state.lag ?? store.headsNow(),
       renderDigest: () => state.render,
       movedSince: (_bag, heads) => store.titlesMovedSince(heads),
+      seededAlone: (title) => loaded.has(title) && counts.get(title) === 1,
     });
     projector.start({ $tw: { wiki: {
-      allTitles: () => [...records.keys()], getSizeOfTiddlerEventQueue: () => state.queued, addEventListener: () => {}, removeEventListener: () => {},
+      allTitles: () => [...records.keys()], getSizeOfTiddlerEventQueue: () => state.queued, addEventListener: (_type: string, fn: typeof hear) => { hear = fn; }, removeEventListener: () => {},
       getTiddler: (title: string) => { const fields = records.get(title); return fields && { fields }; },
     } } } as unknown as TW5Engine);
+    for (const title of loaded) queue(title);
+    await opts.batched?.(write);
+    dispatch();
     if (opts.leave !== true) await projector.idle();
+    if (opts.later) { await opts.later(write); dispatch(); await projector.idle(); }
     opts.midway?.();
     const { settled } = await shoreFlush(projector, { leaving: true });
     await workspaceCommitSeam(dir, "lock", runGit, dir, settled ?? []);
@@ -170,6 +185,29 @@ describe("a start reads its folder's last closing commit", () => {
     git("checkout", "-q", first, "--", ".");
     git("commit", "-q", "-m", "a hand steps back");
     expect(await h.sit()).toEqual([page(2), page(5)]);
+  });
+
+  test("a load is no change: a write batched into the load's own event projects, and its neighbours get no look", async () => {
+    const h = house();
+    for (const title of PAGES) await h.put(title, "first words");
+    await h.sit();
+    expect(await h.sit({ batched: (write) => write(page(3), "written while the house loads") })).toEqual([page(3)]);
+    expect(readFileSync(h.fileOf(page(3)), "utf8")).toContain("written while the house loads");
+    expect(await h.sit({ later: (write) => write(page(4), "written once the house stands") })).toEqual([page(4)]);
+    expect(readFileSync(h.fileOf(page(4)), "utf8")).toContain("written once the house stands");
+    expect(await h.sit()).toEqual([]);
+  });
+
+  test("a bag no commit vouches for looks at its own bases too: a page another bag answers now gives its file back", async () => {
+    const h = house();
+    for (const title of PAGES) await h.put(title, "first words");
+    await h.sit();
+    await h.state.store.tombstone(page(1), { kind: "crdt-remote", edgeIsland: "last-commit" });
+    h.state.floor = { [page(1)]: { title: page(1), text: "the release's words", "$origin-bag": FLOOR_BAG } };
+    h.state.render = "drawn-another-way";
+    await h.sit();
+    expect(existsSync(h.fileOf(page(1)))).toBe(false);
+    expect(existsSync(h.fileOf(page(2)))).toBe(true);
   });
 
   test("the code digest moves with any module the render loads, and answers null for a module it cannot read", () => {

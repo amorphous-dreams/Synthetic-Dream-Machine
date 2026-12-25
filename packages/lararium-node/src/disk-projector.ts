@@ -197,6 +197,7 @@ export class LarDiskProjector {
   protected readonly untrackedAt: ProjectorCore["untrackedAt"];
   protected readonly renderDigest: ProjectorCore["renderDigest"];
   protected readonly movedSince: ProjectorCore["movedSince"];
+  protected readonly seededAlone: ProjectorCore["seededAlone"];
   /** True once a stop let looks go: some carrier stands unlooked-at, so this sitting settles no bag. */
   protected looksShed = false;
   protected drawnBy: string | null = null;
@@ -264,6 +265,7 @@ export class LarDiskProjector {
     this.untrackedAt  = opts.untrackedAt;
     this.renderDigest = opts.renderDigest;
     this.movedSince   = opts.movedSince;
+    this.seededAlone  = opts.seededAlone;
     this.journal      = opts.journal;
     this.onBagProjected = opts.onBagProjected;
     for (const entry of this.journal?.since() ?? []) {
