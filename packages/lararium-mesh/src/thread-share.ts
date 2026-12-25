@@ -133,9 +133,10 @@ export function nameWikiWork(wiki: unknown): void {
     const hearers = this.eventListeners?.[type] ?? [];
     for (let i = 0; i < hearers.length; i++) { const hearer = hearers[i]!; holding(`${own} hears ${type}: ${nameOf(hearer)}`, () => hearer.apply(hearer, args)); }
   };
+  // A walk carries the engine's index lookups on itself (`each.byTag`); a filter that finds none there walks every page instead.
   for (const walk of WALKS) {
     const method = at[walk];
-    if (typeof method === "function") at[walk] = function (this: WorkingWiki, ...args: unknown[]) { return holding(`${own} ${walk}`, () => method.apply(this, args)); };
+    if (typeof method === "function") at[walk] = Object.assign(function (this: WorkingWiki, ...args: unknown[]) { return holding(`${own} ${walk}`, () => method.apply(this, args)); }, method);
   }
   const filter = at.filterTiddlers;
   at.filterTiddlers = function (this: WorkingWiki, text, ...rest) { return holding(`${own} filter ${oneLine(String(text))}`, () => filter.call(this, text, ...rest)); };
