@@ -383,6 +383,11 @@ export interface VesselIslandPoolCoreOptions {
    */
   onEa?: (wikiId: string) => void;
   /**
+   * THE READY WORD'S SIBLING: an island outside any session that faulted before its ea. The vessel hears the wiki and the
+   * fault's words on the road `onEa` takes, so whoever waits on that engine (a page, a node vessel's seat) reads why none stands.
+   */
+  onIslandFault?: (wikiId: string, error: string) => void;
+  /**
    * Read content by address from the vessel's own content store. A session island holds no store: its
    * scoped view decides each content read, and this reader then answers it. Absent, a surface's island
    * draws `content-store-absent` for every address.
@@ -511,6 +516,7 @@ export class VesselIslandPoolCore {
   private readonly _resolvePluginCids: VesselIslandPoolCoreOptions["resolvePluginCids"];
   private readonly _floorCid: VesselIslandPoolCoreOptions["floorCid"];
   private readonly _onEa:           ((wikiId: string) => void) | null;
+  private readonly _onIslandFault:  ((wikiId: string, error: string) => void) | null;
   private readonly _readContent:    VesselIslandPoolCoreOptions["readContent"] | null;
   private readonly _foundingRecord: VesselIslandPoolCoreOptions["foundingRecord"] | null;
   private readonly _imageSeedBlobs: VesselIslandPoolCoreOptions["imageSeedBlobs"] | null;
@@ -565,6 +571,7 @@ export class VesselIslandPoolCore {
     this._resolvePluginCids = opts.resolvePluginCids;
     this._floorCid = opts.floorCid;
     this._onEa            = opts.onEa ?? null;
+    this._onIslandFault   = opts.onIslandFault ?? null;
     this._readContent     = opts.readContent ?? null;
     this._foundingRecord  = opts.foundingRecord ?? null;
     this._imageSeedBlobs  = opts.imageSeedBlobs ?? null;
@@ -1214,6 +1221,8 @@ export class VesselIslandPoolCore {
       view?.close();
       mainPort.close();
       this._countMountFailure(wikiId);
+      // The island never breathed: the vessel hears why on the ready word's road. A listener's own throw never masks the fault.
+      if (!plan.surface) { try { this._onIslandFault?.(wikiId, err instanceof Error ? err.message : String(err)); } catch (heard) { console.error(`[vessel-pool] ${wikiId}: the fault's listener threw`, heard); } }
       throw err;
     }
 

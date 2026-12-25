@@ -204,7 +204,7 @@ import {
 import { vesselDyads, verifiedFleetOfGroup } from "@lararium/mesh/dyad";
 import { type LarDid } from "@lararium/mesh/lar-did";
 import type { CarriedAdmitPayload } from "@lararium/keyhive";
-import type { LarOpenPhase } from "@lararium/mesh/lararium-vessel";
+import { islandFaultPhase, type LarOpenPhase } from "@lararium/mesh/lararium-vessel";
 import type { PlaceFoundingCard } from "@lararium/mesh/place-founding-card";
 import { readFaceMount } from "@lararium/mesh/persona-vault";
 import type { FloorMountReading } from "@lararium/mesh/surface-recipe-door";
@@ -2994,6 +2994,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         floorCid: async (recipe) => recordFloorMount(assembly.islandHandle, recipe.wikiSlug, (await readTaken(), seedFollow.over(await vesselFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc()))))),
         foundingRecord: () => assembly.islandHandle.doc(), // the floor shadow read: each mount reads its floor beside the founding record, serving unchanged
         resolvePluginCids: (recipe) => recipePlugins(recipe),
+        // AN ISLAND THAT FAULTED BEFORE ITS EA says so to the page on the boot's own phase road: the wiki and the fault's first line.
+        onIslandFault: (id, error) => emit(islandFaultPhase(id, error)),
         onWorkerEvent: (_id, msg) => {
           // The camera's traffic reaches here the way an `event` does. A frame paints ONLY from the ACTIVE surface:
           // the gate keys on the transport id (never a payload claim), so a summon that flips activeSurfaceId
