@@ -9,6 +9,10 @@ import { type PortMsg_Open, type PortMsg_Write, type PortMsg_Ask } from "@larari
 import type { IslandCap } from "../src/island-caps.js";
 import { IslandAdaptor, type WholeAct } from "../src/island-adaptor.js";
 import { seatShore } from "../src/island-recipe.js";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+
+/** The rig wiki's working layer, by its full address, as every house names a layer. */
+export const WORKING = wikiSlotUri("wiki", "working");
 import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
 
 /**
@@ -38,8 +42,8 @@ export const open = { type: "port:open", portId: "p", wikiUri: "wiki", actor: "p
 
 async function stand(cap: IslandCap, given: unknown, extra: Partial<IslandContext>, tick: () => Promise<void>, beforeEa?: (composite: CompositeStore) => void) {
   const composite = new CompositeStore();
-  const store = new AtomicMemoryStore("working");
-  composite.addLayer({ bagId: "working", store, writable: true });
+  const store = new AtomicMemoryStore(WORKING);
+  composite.addLayer({ bagId: WORKING, store, writable: true });
   const messages: IslandToVesselMsg[] = [], engine = (given ?? {}) as TW5Engine;
   const ctx = { wikiUri: "wiki", composite, tw5: engine, handles: new Map(), recipe: { wikiSlug: "wiki" },
     post: (message: IslandToVesselMsg) => { messages.push(message); }, ...extra } as unknown as IslandContext;

@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
-import { pump, realPort } from "./record-port-real-rig.js";
+import { pump, realPort, WORKING } from "./record-port-real-rig.js";
 import type { RecordPortOptions } from "../src/record-port-handler.js";
 
 type Rig = Awaited<ReturnType<typeof realPort>>;
@@ -57,14 +57,20 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     const g = await glass();
     const changes: Array<Record<string, { shadow?: boolean; normal?: boolean }>> = [];
     g.wiki.wiki.addEventListener("change", (moved: Record<string, { shadow?: boolean; normal?: boolean }>) => { changes.push(moved); });
-    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "Page", fields: { text: "canon's words" }, bag: "floor", canon: "held" }, { title: "Page#/part", fields: { text: "a part" }, bag: "floor", canon: "held" }, { title: "Mine", fields: { text: "x" }, bag: "working" }] });
+    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "Page", fields: { text: "canon's words" }, bag: "lar:///ha.ka.ba/bags/floor", canon: "held" }, { title: "Page#/part", fields: { text: "a part" }, bag: "lar:///ha.ka.ba/bags/floor", canon: "held" }, { title: "Mine", fields: { text: "x" }, bag: WORKING }] });
     await g.settle();
     expect([g.adaptor.canonOf("Page"), g.adaptor.canonOf("Page#/part"), g.adaptor.canonOf("Mine")]).toEqual(["held", "held", undefined]);
     expect(Object.keys(g.wiki.wiki.getTiddler("Page")!.fields)).not.toContain("canon");
+    // `bagOf` answers the layer each copy rests in by its lar: address, and nothing for a title the island never answered for.
+    expect([g.adaptor.bagOf("Page"), g.adaptor.bagOf("Mine"), g.adaptor.bagOf("Nowhere")]).toEqual(["lar:///ha.ka.ba/bags/floor", WORKING, undefined]);
+    g.wiki.wiki.addTiddler(new g.wiki.$tw.Tiddler({ title: "Fresh", text: "typed and unanswered" }));
+    expect(g.adaptor.bagOf("Fresh")).toBeUndefined();
+    await g.settle();
+    expect(g.adaptor.bagOf("Fresh")).toBe(WORKING);
     // The word alone moves: the title paints again by a shadow change, and nothing leaves on the port.
     const before = g.sent.length;
     changes.length = 0;
-    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "Page#/part", fields: { text: "a part" }, bag: "working", canon: "edited" }] });
+    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "Page#/part", fields: { text: "a part" }, bag: WORKING, canon: "edited" }] });
     await g.settle();
     expect(changes.some(moved => moved["Page#/part"]?.shadow === true && !moved["Page#/part"]?.normal)).toBe(true);
     expect(g.sent.slice(before).filter(msg => msg.type === "port:write")).toEqual([]);
