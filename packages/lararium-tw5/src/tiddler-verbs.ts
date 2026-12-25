@@ -3734,14 +3734,17 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     // face reads none of stands orphaned, and a record that carries no slot name of its own (a carriage part, a fragment a
     // hand laid) takes no cut: each leaves as the consequence below reads it.
     const standsAs = familyOf(familyViewAt(anchor, view, layers), title);
-    if (cutsAsSlot(standsAs, fields)) {
+    // AN EDIT OF ONE SLOT LETS GO (lar:///ha.ka.ba/memory/rulings/canon-edits-rest-in-the-herm): `way=reveal` retracts this layer's record and
+    // the slot beneath stands again. The parent keeps every word it holds, so nothing gets cut and no call dangles.
+    const letsGo = named === "reveal" && read.acts.some((entry) => entry.act === "retract" && entry.title === title && typeof entry.reveals === "string");
+    if (!letsGo && cutsAsSlot(standsAs, fields)) {
       const fault = renderedWriteFault(title, fields, null, "tiddler delete");
       if (fault !== null) return refused(RENDERED_DERIVES_REASON, fault.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
       const slotBase = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
       const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, named, ctx, dryOf(args), read);
       return cut["decision"] === "removed" ? { ...cut, ...stillNamed(view, title, hermOnly(anchor, args["hermNames"])) } : cut;
     }
-    if (read.position !== "plain" && !flagOn(args["family"])) {
+    if (!letsGo && read.position !== "plain" && !flagOn(args["family"])) {
       return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${read.position} of ${read.family}; this delete would move ${moves} record${moves === 1 ? "" : "s"} (the consequence names each). Name the family act (\`family: true\`; \`lares delete ${calledIn(anchor.recipe, read.family ?? title)} family=true\`) to land it as one change. Nothing moved.`);
     }
     const rendered = renderedWriteFault(title, fields, null, "tiddler delete");
@@ -3774,7 +3777,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       return refused(first.code, why);
     }
     // A slot its parent calls leaves with the call: the parent's text would move, and that rides a put of the parent's text.
-    const dangling = read.acts.find((entry) => entry.act === "put") ?? read.leaves.find((entry) => entry.why === "reference-dangles:kahea");
+    const dangling = letsGo ? undefined : read.acts.find((entry) => entry.act === "put") ?? read.leaves.find((entry) => entry.why === "reference-dangles:kahea");
     if (dangling) {
       return refused("tiddler-delete-in-a-family", `"${title}" stands as a slot "${dangling.title}" calls by \`kahea\`; the call leaves with the slot, and the parent's text moves by its own put: \`lares put ${calledIn(anchor.recipe, dangling.title)} cut-slot='${String(title).slice(rootAddressOf(title).length)}'\` cuts the slot and its call in one put.`);
     }
