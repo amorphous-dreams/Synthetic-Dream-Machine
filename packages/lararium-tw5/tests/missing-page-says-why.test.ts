@@ -47,5 +47,5 @@ describe.skipIf(wikiSkip)(`a page still on its way${skipNote}`, () => {
     expect(page()).toContain("the words themselves");
     expect(page()).not.toContain("has not arrived yet");
     expect(await r.get({ title: PAGE })).not.toHaveProperty("note");
-  }, 60_000);
+  });
 });
