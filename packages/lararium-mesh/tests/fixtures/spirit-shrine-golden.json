@@ -27,7 +27,7 @@
  ],
  "testimonyLines": [
   [
-   "Latest hoʻoili (testimony, never mandate): lar:///ha.ka.ba/memory/hooili/abcdef012345-0123456789ab (hash 0123456789ab, depth 5, instance sess-1); read it: lares get title='lar:///ha.ka.ba/memory/hooili/abcdef012345-0123456789ab'",
+   "Latest hoʻoili (testimony, never orders): lar:///ha.ka.ba/memory/hooili/abcdef012345-0123456789ab (hash 0123456789ab, depth 5, instance sess-1); read it: lares get title='lar:///ha.ka.ba/memory/hooili/abcdef012345-0123456789ab'",
    "⚠ the record moved since this hoʻoili read it (111111111111 -> 222222222222): the card outranks the carry.",
    "⚠ this hoʻoili stands 5 deep: a chain past 3 remembers only itself, so it outranks nothing; re-true its handles against gh.",
    "⚠ 2 carries name the parent aaaaaaaaaaaa: a fork; two instances carried from one wake."

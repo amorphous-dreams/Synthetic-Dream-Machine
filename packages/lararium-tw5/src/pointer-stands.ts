@@ -5,7 +5,7 @@
  * stands and still hashes as the pointer names it; it moves once the record moved or left. Two hashes speak for a title, as the
  * record door hands them: the RECORD hash (`sha256-<hex>`, a digest over every field the record carries, the residency stamp
  * left out: `tiddler-get`'s `hash`, a plain put's `base`) and the CARRIER's canonical hash (`sha256:<hex>`, the family's
- * recompose: a meme read's `canonicalHash`, a mandate ref's hash). A read's marks (`card:`, `partial:#/a:`, `partial:p2:`) strip
+ * recompose: a meme read's `canonicalHash`, a pointer's hash). A read's marks (`card:`, `partial:#/a:`, `partial:p2:`) strip
  * to the bare hash first. No clock decides: the same records answer the same way.
  *
  * A LEAF over any wiki that answers `getTiddler` (the wiki VM's filter operators, the msg door's reader view), so a filter and a

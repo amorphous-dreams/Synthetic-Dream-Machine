@@ -180,6 +180,6 @@ export const report = (label: string, lines: Array<string | [string, unknown]>):
   console.log(`\n[stock-witness] ===== ${label} =====\n${text.map(line => `[stock-witness] ${line}`).join("\n")}`);
 };
 export const startupLines = (runs: StartupRun[], leftover: StartupRun[]): string[] => [
-  ...runs.map(run => `startup ${run.name} | ran ${noted.ms}ms${noted.spans ? ` (spans the ${noted.spans} startups after it and the boot's close)` : ""} | ${noted.threw ? `THREW ${noted.threw}` : "clean"} | touched: ${noted.touched.join("; ") || "nothing on the page"}`),
+  ...runs.map(run => `startup ${run.name} | ran ${run.ms}ms${run.spans ? ` (spans the ${run.spans} startups after it and the boot's close)` : ""} | ${run.threw ? `THREW ${run.threw}` : "clean"} | touched: ${run.touched.join("; ") || "nothing on the page"}`),
   ...leftover.map(run => `startup ${run.name} | DID NOT RUN (${run.why})`),
 ];
