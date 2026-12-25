@@ -6,14 +6,14 @@
  *
  * REDS, on a second Repo over the store a first boot left, with no seed in hand:
  *   · the founding record reloads under its one address, and names the engine core;
- *   · the files the boot must hold read off that record alone, the same list the first boot's seed named;
+ *   · the files the boot must hold read off that record alone: the two the first boot's seed named;
  *   · the boot follows no served floor: every mount reads the floor the record names.
  * CONTROL: a browser no vessel ever stood in refuses a seedless boot by name, before any worker starts.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
 import { ENGINE_CORE_ID, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh";
-import { floorGenesisDocUrl, genesisCasManifestFromSeed, type GenesisSeed } from "@lararium/mesh/genesis-doc";
+import { floorGenesisDocUrl, type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { genesisCasCidsFromFloor, materializeGenesisIsland } from "@lararium/mesh/genesis-intake";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { GENESIS_SEED_FORMAT } from "@lararium/mesh/wire-names";
@@ -62,7 +62,7 @@ describe("its seeding peer away, a vessel opens on its founding record", () => {
     expect(reloaded.url).toBe(floorGenesisDocUrl());
     expect(ownEntry(reloaded.doc()?.blobs, ENGINE_CORE_ID)?.sha256).toBe("1".repeat(64));
     // The seedless inventory: the files this boot verifies in its own store, named by the record and by nothing a peer sends.
-    expect(genesisCasCidsFromFloor(reloaded.doc()!)).toEqual(genesisCasManifestFromSeed(SEED).blobs.map(({ cid }) => cid));
+    expect(genesisCasCidsFromFloor(reloaded.doc()!)).toEqual(["1".repeat(64), "2".repeat(64)]);
     const said: string[] = [];
     const follow = browserSeedFollow(undefined, (line) => said.push(line));
     follow.stands("a".repeat(64));

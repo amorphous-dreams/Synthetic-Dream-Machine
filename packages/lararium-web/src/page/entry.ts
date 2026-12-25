@@ -19,7 +19,6 @@
  * `build`, `verified` yes or no, `files`, `standing`; absent where none waits), and offers one door, `window.lares.build`:
  * `reading()` the latest read, `read()` a fresh one, `take()` the person's accept (the pointer moves; the caller reloads).
  * The page itself calls `take()` nowhere: the surface that raises the canon offer does.
- */
  *
  * THE PORT FOLLOWS THE VESSEL. One transport serves the page for its whole life and places through whichever vessel stands
  * now. When another vessel stands under the tab (this tab took the floor from one that closed, or the boot ran again), the
