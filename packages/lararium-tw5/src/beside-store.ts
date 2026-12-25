@@ -43,14 +43,14 @@ export interface StockWiki {
   addEventListener(type: "change", listener: (changes: Record<string, ChangeMark>) => void): void;
   removeEventListener(type: "change", listener: (changes: Record<string, ChangeMark>) => void): void;
 }
-export interface BesideTw {
-  wiki: StockWiki;
-  Wiki: new () => StockWiki;
+export interface BesideTw<W extends StockWiki = StockWiki> {
+  wiki: W;
+  Wiki: new () => W;
   modules: { applyMethods(type: string): Record<string, unknown> };
 }
 
 /** Make a store for one wiki beside the face: its own records under local titles, the face's shadows beneath. */
-export function makeBesideStore<W extends StockWiki = StockWiki>(tw: BesideTw & { wiki: W; Wiki: new () => W }): { readonly wiki: W; close(): void } {
+export function makeBesideStore<W extends StockWiki = StockWiki>(tw: BesideTw<W>): { readonly wiki: W; close(): void } {
   const face = tw.wiki;
   const store = new tw.Wiki();
   const own = store.getTiddler.bind(store);

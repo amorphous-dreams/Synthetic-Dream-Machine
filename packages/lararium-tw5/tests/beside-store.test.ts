@@ -19,7 +19,7 @@ async function twoWikis() {
   ] });
   const tw = engine.$tw as any;
   const beside = makeBesideStore(tw);
-  const camp = beside.wiki;
+  const camp = beside.wiki as any;
   for (const fields of [
     { title: "Room 4", text: BODY }, { title: "Room 5", text: "CAMP room five" },
     { title: "Goblin", text: "a camp npc", tags: "npc" }, { title: "$:/SiteSubtitle", text: "CAMP subtitle" },
