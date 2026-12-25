@@ -189,7 +189,7 @@ export async function leaveTakenCanon(home: CanonHome | null, vessel: string, re
   const standing = readCanonTaken(home.doc(), vessel);
   if (standing === null) return { ok: false, refusal: "canon-none-taken", detail: "this vessel took no floor, so nothing stands to go back from" };
   if (standing.left !== null && !(await rests(standing.left))) {
-    return { ok: false, refusal: "canon-left-floor-absent", detail: `the floor this vessel left (${standing.left}) no longer rests whole in its store, so the take stands` };
+    return { ok: false, refusal: "canon-left-floor-absent", detail: `the floor this vessel left (${standing.left}) left its store, so the take stands` };
   }
   const back: CanonTaken | null = standing.prior !== null && standing.prior.floor === standing.left ? { ...standing.prior, left: null, prior: null } : null;
   home.change((draft) => { writeCanonTaken(draft, vessel, back); });

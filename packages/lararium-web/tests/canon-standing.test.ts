@@ -170,7 +170,7 @@ test("RED: go-back from a take pressed this boot undoes it, and the offer waits 
 });
 
 test("CONTROLS: a refused go-back says its refusal and keeps the take; no take, no go-back call", async () => {
-  const refused = rig({ back: async () => ({ ok: false, refusal: "canon-left-floor-absent", detail: "the floor this vessel left no longer rests" }) });
+  const refused = rig({ back: async () => ({ ok: false, refusal: "canon-left-floor-absent", detail: "the floor this vessel left rests nowhere here" }) });
   refused.canon.seat(refused.engine);
   refused.status({ ...waits, floor: NEW, waiting: null, left: OLD });
   await refused.canon.back();

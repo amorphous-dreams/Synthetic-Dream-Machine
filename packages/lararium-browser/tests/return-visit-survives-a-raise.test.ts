@@ -107,7 +107,7 @@ describe("a return visit survives a raise", () => {
     const next = browserSeedFollow(seed as never, () => {});
     next.took(readCanonTaken(place.doc, ME));
     next.stands(v.yesterday.cid);
-    expect(next.offered(), "the taken floor no longer waits").toBeNull();
+    expect(next.offered(), "the taken floor waits nowhere").toBeNull();
     expect(canonStandingOf({ mounted: next.over(null), engine: seed.core, offered: next.offered(), heard: next.heard(), take: readCanonTaken(place.doc, ME) }))
       .toEqual({ floor: v.today.cid, engine: seed.core, waiting: null, peer: v.today.cid, left: v.yesterday.cid, taken: null });
     const mount = next.over(null) ?? v.yesterday.cid;
