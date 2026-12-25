@@ -246,6 +246,31 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(story(tw.wiki)).toContain("lar://yard/");
   }, 60_000);
 
+  test("the switcher lists wikis by word, and its buttons pin and let go", async () => {
+    const { tw, wikis, paint, find, openCamp } = await page();
+    const sent = new Map<string, (event: { param?: string }) => unknown>();
+    // The page's root widget hears the switcher's messages; this rig stands one in.
+    tw.rootWidget = { addEventListener: (type: string, handler: (event: { param?: string }) => unknown) => { sent.set(type, handler); } };
+    const again = standWikisBeside(tw, { here: "daemon", port: () => { throw new Error("no port in this test"); }, wake: async () => "the vessel sleeps" });
+    expect([...sent.keys()].sort()).toEqual(["tm-lar-wiki-open", "tm-lar-wiki-pin", "tm-lar-wiki-unpin"]);
+    again.offer(["yard", "camp", "daemon", "Not A Word", "yard"]);
+    expect(tw.wiki.getTiddlerList("$:/temp/lares/wikis-offered")).toEqual(["camp", "yard"]);
+    const shown = paint(`{{lar:///ha.ka.ba/lararium/tw5/ui/wiki-switcher}}`);
+    expect(shown.html()).toContain(`data-lar-wiki="camp"`);
+    expect(shown.html()).toContain(`data-lar-wiki="yard"`);
+    const pin = find(shown.root, (widget: any) => widget.parseTreeNode?.type === "button" && widget.getAttribute?.("param") === "yard");
+    expect(pin.getAttribute("message")).toBe("tm-lar-wiki-pin");
+    sent.get("tm-lar-wiki-pin")!({ param: "yard" });
+    await turn();
+    expect(again.get("yard")).toMatchObject({ rank: "pinned", status: "shut" });
+    expect(tw.wiki.getTiddler(wikiStateTitle("yard")).fields.text).toBe("the vessel sleeps");
+    sent.get("tm-lar-wiki-unpin")!({ param: "lar://yard/" });
+    expect(again.get("yard")).toBeNull();
+    // The list holds wiki words and no other field of anyone.
+    expect(Object.keys(tw.wiki.getTiddler("$:/temp/lares/wikis-offered").fields).sort()).toEqual(["list", "text", "title"]);
+    void wikis; void openCamp;
+  }, 60_000);
+
   test("an unpin closes the wiki's port and clears what the page showed of it", async () => {
     const { tw, wikis, roads, released, paint, openCamp } = await page();
     await openCamp();

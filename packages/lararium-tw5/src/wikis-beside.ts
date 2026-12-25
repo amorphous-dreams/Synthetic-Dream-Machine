@@ -24,7 +24,7 @@
  */
 import { readQualifiedLar, titleOfLar, WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { makeBesideStore, type BesideTw, type StockWiki } from "./beside-store.js";
-import { addressIn, WIKIS_OPEN_TITLE } from "./beside-scope.js";
+import { addressIn, WIKIS_OFFERED_TITLE, WIKIS_OPEN_TITLE } from "./beside-scope.js";
 import { makeGlassPortAdaptor, type GlassPortOptions, type GlassWiki } from "./glass-port-adaptor.js";
 import { BUNDLE_PRIORITY, RELOAD_FLAG, bundleOf, bundleTitle, layShadowBundle, type BundleTw } from "./shadow-bundle.js";
 
@@ -48,6 +48,8 @@ export interface BesidePageTw extends BesideTw<PageStore> {
   Story: new (options: { wiki: unknown; storyTitle?: string; historyTitle?: string }) => { navigateTiddler(to: string, from?: string): void };
   utils: { stringifyList(list: readonly string[]): string };
   lares?: Record<string, unknown>;
+  /** The page's root widget, where one stands: the switcher's buttons send their messages there. */
+  rootWidget?: { addEventListener(type: string, handler: (event: { param?: string }) => boolean | void): void };
 }
 
 export interface WikisBesideOptions {
@@ -156,7 +158,7 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
       alert(entry.word, refused.title, `The wiki ''${entry.word}'' turned down the change to <$text text="${refused.title.replace(/"/g, "&quot;")}"/> (${refused.reason}). Your words still stand in this page.`);
     }));
     // Only a record of the wiki's own moves its bundle: a shadow change from the face beneath (`beside-store.ts`) does not.
-    const onChange = (changes: Record<string, { normal?: boolean } | undefined>): void => {
+    const onChange = (changes: Record<string, { normal?: boolean } | null | undefined>): void => {
       if (entry.status === "open" && Object.values(changes).some((mark) => mark?.normal)) lay(entry);
       options.moved?.(entry, "changed");
     };
@@ -215,6 +217,10 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
     unpin: (word: string): boolean => beside.get(word)?.rank === "beneath" ? false : close(word),
     get: (word: string): WikiBeside | null => beside.get(word) ?? null,
     list: (): WikiBeside[] => [...beside.values()],
+    /** The wikis the vessel says this page can open, by word: the switcher lists them beside the open ones. Wikis only. */
+    offer(words: readonly string[]): void {
+      face.addTiddler(new tw.Tiddler({ title: WIKIS_OFFERED_TITLE, text: "", list: tw.utils.stringifyList([...new Set(words)].filter((word) => WIKI_WORD.test(word) && word !== options.here).sort()) }));
+    },
     /** Every title that stands only in this page, per wiki beside: a write no island has answered yet, or words one refused. */
     unkept: (): string[] => [...beside.values()].flatMap((entry) => [...new Set([...(entry.adaptor?.waitingTitles() ?? []), ...(entry.adaptor?.unkeptDrafts() ?? [])])].map((title) => addressIn(entry.word, title))),
     /** Close every wiki beside the face (the page's own close). */
@@ -239,6 +245,11 @@ export function standWikisBeside(tw: BesidePageTw, options: WikisBesideOptions) 
       settle("ok");
     },
   };
+  // THE SWITCHER'S MESSAGES: a button under the page's root sends the wiki's word (or its whole address) as the param.
+  const wordIn = (event: { param?: string }): string | null => placeOfAddress(String(event.param ?? ""))?.word ?? null;
+  tw.rootWidget?.addEventListener("tm-lar-wiki-pin", (event) => { const word = wordIn(event); if (word !== null) wikis.pin(word); return false; });
+  tw.rootWidget?.addEventListener("tm-lar-wiki-open", (event) => { const word = wordIn(event); if (word !== null) open(word); return false; });
+  tw.rootWidget?.addEventListener("tm-lar-wiki-unpin", (event) => { const word = wordIn(event); if (word !== null) wikis.unpin(word); return false; });
   lares["serviceDoor"] = door;
   lares["wikis"] = wikis;
   showList();
