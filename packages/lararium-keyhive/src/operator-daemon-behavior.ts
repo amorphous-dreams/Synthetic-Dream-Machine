@@ -40,7 +40,7 @@ import {
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, recipeSlugsOf, wikiGrantOf, type PortShown, type WikiGround, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   bindShoreCustody, wikiWearsFace, startKairosBridge,
-  askedAtDoor, grantedWake, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, type CallPack, type CallReader,
+  askedAtDoor, asksAVisit, bagUriOf, readContainer, CATALOG_SLUG, keepPacks, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
 import { applyShares, liftCarriedShares } from "./share-apply.js";
@@ -2093,7 +2093,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if (slug === null) return here(args, vctx);
         const { bag } = readContainer(args, verb);
         // Any other bag's record reads, lands and leaves by its own store, and no engine of the wiki stands for it.
-        return bag !== null && !await mounts(slug, bagUriOf(bag)) ? byStore(args, vctx) : cross!({ verb, args, slug, mints: grantedWake(verb, args) === "open", asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
+        return bag !== null && !await mounts(slug, bagUriOf(bag)) ? byStore(args, vctx) : cross!({ verb, args, slug, asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
       };
       const packOf = keepPacks();
       const carriers = async (name: string, vctx: VerbContext): Promise<CallReader | null> => {
@@ -3405,7 +3405,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
 
     // The faceless floor binds a slot document with no Keyhive registration; a seated face registers its own.
     // A binding reads no engine: it may arrive over the composed context (the kernel fills that same object in at the marker).
-    resolveBinding: async (composed: ComposedIslandContext, fingerprint: string, recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] }, wikiSlug: string, opts: { readonly mint: boolean } = { mint: true }) => {
+    resolveBinding: async (composed: ComposedIslandContext, fingerprint: string, recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] }, wikiSlug: string) => {
       const ctx = composed as IslandContext;
       // AN UNWORN HAT'S OWN DAEMON WIKI (`hatWikiId`): its layers stand off its own light, and a hat that stands shut refuses by name.
       const hat = hatOfWikiId(wikiSlug);
@@ -3419,7 +3419,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         });
       }
       const slots = slotDocsOf(ctx);
-      const bind = (): Promise<SlotBindings> => opts.mint ? slots.bindings(fingerprint, recipeTrace, wikiSlug) : slots.bindings(fingerprint, recipeTrace, wikiSlug, { mint: false });
+      const bind = (): Promise<SlotBindings> => slots.bindings(fingerprint, recipeTrace, wikiSlug);
       // The daemon wiki mounts in no pool island, so no kept spec of it follows a seat.
       if (wikiSlug !== DAEMON_WIKI_SLUG) boundTraces.set(wikiSlug, { fingerprint, recipeTrace });
       const bindings = wikiSlug === DAEMON_WIKI_SLUG ? await bind() : await seatWatchOf(composed).answer(wikiSlug, bind);
@@ -3428,8 +3428,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // A wiki's PERSONAL bag takes the face's cap too: a face that holds no writer's seat in the working layer writes there.
       for (const kind of (wikiSlug === DAEMON_WIKI_SLUG ? ["working", "draft"] : ["draft", "personal"]) as readonly ("working" | "draft" | "personal")[]) {
         const bag = wikiSlotUri(wikiSlug, kind);
-        // A read's binding registers the layers that stand, and no cap for one that does not.
-        if (!opts.mint && bindings[`${kind}Url`] === null) continue;
+        if (bindings[`${kind}Url`] === null) continue;
         if (faceDoor() && await kh!.knowsAgent(daemonAuth.personaGroupId!)) await faceDoor()!.mint(bag, "admin");
         else if (kh) await kh.registerBag(bag);
         else floorBags.add(bag);
@@ -3484,16 +3483,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       if (faceComposed) void seatOver(ctx).catch(() => {});
       return standVerifier(ctx);
     },
-    resolveBinding: async (ctx, fingerprint, recipeTrace, wikiSlug, opts) => {
+    resolveBinding: async (ctx, fingerprint, recipeTrace, wikiSlug) => {
       // THE HERM WAKES WITHOUT A KEY (lar:///ha.ka.ba/memory/rulings/the-herm-wakes-without-a-key): it belongs to the place, so until a
       // seat reads it answers the one layer the place holds. The draft and the personal layer belong to a face and join with it.
       if (faceComposed && !seatRead && isHermWiki(wikiSlug)) {
         hermWokeAlone = true;
-        const working = await slotDocsOf(ctx as IslandContext).slotDoc(wikiSlug, "working", { mint: opts?.mint !== false });
+        const working = await slotDocsOf(ctx as IslandContext).slotDoc(wikiSlug, "working");
         return { personalUrl: null, draftUrl: null, workingUrl: working?.url ?? null };
       }
       if (faceComposed) await seatReading;
-      return answerBinding(ctx, fingerprint, recipeTrace, wikiSlug, opts);
+      return answerBinding(ctx, fingerprint, recipeTrace, wikiSlug);
     },
   };
 }
