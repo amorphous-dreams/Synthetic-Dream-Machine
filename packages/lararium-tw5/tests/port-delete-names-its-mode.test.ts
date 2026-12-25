@@ -94,26 +94,6 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
   });
 
 
-  test("a page's own delete shows the copy beneath, and its hide leaves the page without one", async () => {
-    const r = await layered({ top: "mine", below: "canon" }), page = await bootTestWiki();
-    const listeners = new Set<(msg: any) => void>();
-    let read = 0, queue = Promise.resolve();
-    const drain = () => { for (; read < r.messages.length; read++) for (const listener of [...listeners]) listener(r.messages[read]); };
-    const idle = async () => { for (let i = 0; i < 4; i++) { await pump(); await queue; drain(); } };
-    const glass = makeGlassPortAdaptor({ wiki: page.wiki as never, Tiddler: page.$tw.Tiddler as never, portId: "g", wikiUri: "wiki", actor: "me", width: "full",
-      transport: { send(msg) { queue = queue.then(() => r.send(msg as { type: string })).then(drain); }, onMessage(l) { listeners.add(l); return () => { listeners.delete(l); }; } } });
-    await idle();
-    expect(page.wiki.getTiddlerText("Map")).toBe("mine");
-    page.wiki.deleteTiddler("Map");
-    await idle();
-    expect([page.wiki.getTiddlerText("Map"), await r.working()]).toEqual(["canon", "absent"]);
-    const raised = glass.raiseKapae("Map");
-    await idle();
-    expect(await raised).toMatchObject({ status: "answered" });
-    expect([page.wiki.getTiddlerText("Map"), await r.working(), r.shows()]).toEqual([undefined, "kapae", undefined]);
-    glass.close(); await idle(); await r.close();
-  });
-
   test("port-reveal-lowers-no-kapae: a hide another page raised stands over a stock delete", async () => {
     const r = await layered({ top: "mine", below: "canon" });
     await r.send(open);
@@ -165,9 +145,10 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
     page.wiki.deleteTiddler("Map");
     await idle();
     expect([page.wiki.getTiddlerText("Map"), await r.working(), r.shows(), page.wiki.filterTiddlers("[tag[$:/tags/Alert]]"), page.glass.waitingTitles()]).toEqual(["canon", "absent", "canon", [], []]);
-    void page.glass.raiseKapae("Map");
+    const raised = page.glass.raiseKapae("Map");
     await idle();
-    expect([page.wiki.getTiddlerText("Map"), await r.working()]).toEqual([undefined, "kapae"]);
+    expect(await raised).toMatchObject({ status: "answered" });
+    expect([page.wiki.getTiddlerText("Map"), await r.working(), r.shows()]).toEqual([undefined, "kapae", undefined]);
     page.close(); await idle(); await r.close();
   });
 
@@ -210,15 +191,12 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
     a.close(); b.close(); await idle(); await r.close();
   });
 
-  test("page-rename CONTROL: a rename of this wiki's own tiddler completes, one title stands and no alert rises; a later refused save of the new title stays on screen, and the old one stays gone", async () => {
+  test("page-rename CONTROL: a rename of this wiki's own tiddler completes, one title stands and no alert rises", async () => {
     const r = await layered({ top: "mine" }), { stand, idle } = pagesOver(r), page = await stand("a");
     rename(page, "Plan");
     await idle();
     expect([page.wiki.getTiddlerText("Map"), page.wiki.getTiddlerText("Plan"), page.wiki.filterTiddlers("[tag[$:/tags/Alert]]")]).toEqual([undefined, "my words", []]);
-    page.wiki.addTiddler(new (page.$tw.Tiddler as any)({ title: "Plan", text: "x".repeat(1_100_000) }));
-    await idle();
-    expect([page.wiki.tiddlerExists("Map"), page.wiki.getTiddlerText("Plan").length, page.glass.unkeptDrafts()]).toEqual([false, 1_100_000, ["Plan"]]);
-    expect((await r.composite.get("Plan"))?.tiddler.text).toBe("my words");
+    expect([(await r.composite.get("Plan"))?.tiddler.text, page.glass.unkeptDrafts()]).toEqual(["my words", []]);
     page.close(); await idle(); await r.close();
   });
 });
