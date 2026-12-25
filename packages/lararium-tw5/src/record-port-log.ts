@@ -166,7 +166,7 @@ export function validateTx(
     total += size;
   }
   // One record answers to its own limit alone; the batch limit bounds many carried together.
-  if (records.length > 1 && total > limits.maxBatchBytes) return { refused: "batch-too-large" };
+  if (records.filter((record) => !record.deleted).length > 1 && total > limits.maxBatchBytes) return { refused: "batch-too-large" };
   return { accepted: true };
 }
 

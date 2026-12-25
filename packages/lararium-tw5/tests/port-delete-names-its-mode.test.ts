@@ -201,27 +201,29 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
   test.each([
     ["a new title", undefined],
     ["a title that stood already", "an older plan"],
-  ])("page-rename-of-a-copy-beneath: %s takes the words, and the old tiddler stands back beside an alert, since this wiki changes no layer beneath", async (_why, stood) => {
+  ])("page-rename-of-a-copy-beneath: %s keeps the words on screen, unsent, and the old tiddler stands back beside an alert; the next save of the new title lands alone", async (_why, stood) => {
     const r = await layered({ below: "canon" });
     if (stood) await r.defaultStore.put(rec("Plan", stood), foreign);
     const { stand, idle } = pagesOver(r), page = await stand("a");
     rename(page, "Plan");
     await idle();
     expect([page.wiki.getTiddlerText("Map"), page.wiki.getTiddlerText("Plan")]).toEqual(["canon", "my words"]);
-    expect((await r.composite.get("Plan"))?.tiddler.text).toBe("my words");
-    expect(page.wiki.filterTiddlers("[has[draft.of]]")).toEqual([]);
+    expect([(await r.composite.get("Plan"))?.tiddler.text, page.glass.unkeptDrafts()]).toEqual([stood, ["Plan"]]);
     expect(page.wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((title: string) => shown(page, title)).join()).toContain("Map was not deleted");
+    page.wiki.addTiddler(new (page.$tw.Tiddler as any)(page.wiki.getTiddler("Plan"), { caption: "again" }));
+    await idle();
+    expect([(await r.composite.get("Plan"))?.tiddler.text, page.glass.unkeptDrafts(), (await r.composite.get("Map"))?.tiddler.text]).toEqual(["my words", [], "canon"]);
     page.close(); await idle(); await r.close();
   });
 
-  test.each(["hid", "deleted"])("page-rename-beside-a-peer: another page %s the old title first, so the new title stands with the words and the old one stays gone", async (how) => {
+  test.each(["hid", "deleted"])("page-rename-beside-a-peer: another page %s the old title first, so the old one stays gone and the new one stands with the words, in the house where the old was deleted and on screen alone, unsent, where it was hidden", async (how) => {
     const r = await layered({ top: "mine" }), { stand, idle } = pagesOver(r), a = await stand("a"), b = await stand("b");
     if (how === "hid") void b.glass.raiseKapae("Map"); else b.wiki.deleteTiddler("Map");
     await new Promise((resolve) => setTimeout(resolve, 0));
     rename(a, "Plan");
     await idle();
     expect([a.wiki.tiddlerExists("Map"), a.wiki.getTiddlerText("Plan")]).toEqual([false, "my words"]);
-    expect((await r.composite.get("Plan"))?.tiddler.text).toBe("my words");
+    expect([(await r.composite.get("Plan"))?.tiddler.text, a.glass.unkeptDrafts()]).toEqual(how === "hid" ? [undefined, ["Plan"]] : ["my words", []]);
     expect(await r.working()).toBe(how === "hid" ? "kapae" : "absent");
     a.close(); b.close(); await idle(); await r.close();
   });

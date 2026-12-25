@@ -62,6 +62,15 @@ describe.skipIf(!!wikiSkip)(`two people, two devices${skipNote}`, () => {
     await d.close();
   });
 
+  test("one renames what the other just edited; the new title stands everywhere, and the edit rises as a draft of the old", async () => {
+    const d = await twoHouses({ working: [standing] });
+    d.a.type(X, { text: "just edited" }); d.b.wiki.renameTiddler(X, "Renamed");
+    await d.sync();
+    expect(both(d, (h, p) => ({ now: h.held("Renamed", "text"), shown: p.text("Renamed"), old: p.text(X), drafts: Object.values(p.drafts(X)) })))
+      .toEqual({ now: "base", shown: "base", old: undefined, drafts: ["just edited"] });
+    await d.close();
+  });
+
   test("story 7: a tag typed while the road stood shut goes again and meets the other device's tag; all tags stand", async () => {
     const d = await twoHouses({ working: [standing] });
     d.a.road.shut = true;
@@ -261,6 +270,34 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     expect({ now: h.held("New", "text"), caption: h.held("New", "caption"), shown: p.text("New"), old: h.held("Old", "text"), tags: h.held("Points", "tags") })
       .toEqual({ now: "a long body", caption: "c", shown: "a long body", old: how === "renamed" ? undefined : "a long body", tags: how === "renamed" ? "New" : "Old" });
     expect([p.unsent(), p.drafts(), p.alerts()]).toEqual([[], {}, []]);
+    await h.close();
+  });
+
+  test.each(["renamed", "renamed right behind an edit", "saved from a draft"])("a tiddler %s to a title no house reads keeps its old title everywhere, and the new one waits on screen", async (how) => {
+    const h = await house({ working: [standing] }), p = await h.page("p"), long = "T".repeat(1100);
+    let words = "base";
+    if (how === "saved from a draft") {
+      const draft = p.open(X); words = "typed in the draft";
+      p.draftType(draft, { text: words, "draft.title": long }); await h.idle(); p.save(draft);
+    } else {
+      if (how !== "renamed") { p.type(X, { text: words = "just typed" }); await turns(2); }
+      p.wiki.renameTiddler(X, long);
+    }
+    await h.idle();
+    expect([p.text(long), p.unsent()]).toEqual([words, [long]]);
+    expect(p.wiki.getTiddler(p.alerts()[0])?.fields).toMatchObject({ reason: "title-too-long", "refused-title": long });
+    expect(p.alerts()).toHaveLength(1);
+    const old = how === "renamed right behind an edit" ? "just typed" : "base";
+    expect([h.held(X, "text"), p.text(X)], "the old title stands on both sides").toEqual([old, old]);
+    if (how === "saved from a draft") expect(Object.values(p.drafts(X)), "and the draft beside it").toEqual([words]);
+    await h.close();
+  });
+
+  test("a rename of a tiddler larger than several saves may weigh together lands in one write", async () => {
+    const book = "kalo ".repeat(80_000), h = await house({ working: [{ title: X, text: book }] }), p = await h.page("p");
+    p.wiki.renameTiddler(X, "Shelf"); await h.idle();
+    expect([h.held("Shelf", "text")?.length, h.held(X, "text"), p.alerts(), p.unsent()]).toEqual([book.length, undefined, [], []]);
+    expect(p.writes.map((w: any) => w.title)).toEqual(["Shelf", X]);
     await h.close();
   });
 

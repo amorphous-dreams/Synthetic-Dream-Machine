@@ -508,15 +508,19 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
           const opened = of ? await noteDraft(ctx, put.tiddler.title, of) : undefined;
           if (opened) Object.assign(put.tiddler, draftBaseFields(opened));
         }
-        const base = puts.length === 1 && !leaves.length ? baseOf(ctx, puts[0]!.tiddler.title, family === "(default)" ? working! : family) : undefined;
+        const base = puts.length === 1 ? baseOf(ctx, puts[0]!.tiddler.title, family === "(default)" ? working! : family) : undefined;
         const token = `port:${++tokenCounter}:${crypto.randomUUID()}`;
         tokens.set(token, { portId: msg.portId, txId: msg.txId });
         try {
           familyStarted = true;
           // THE WRITE ENTERS THE WIKI, AS A HAND'S EDIT DOES, and the shore lands it as one change of its layer under this act's name
           // (lar:///ha.ka.ba/course/every-edit-enters-at-the-shore). A refusal leaves the wiki as it stood.
-          await wikiLandsWhole(ctx.tw5, { act: token, ...origins.get(family), bag: family === "(default)" ? working! : family,
-            puts: puts.map((put) => put.tiddler as Readonly<Record<string, string>>), leaves, retracts, ...(base ? { base } : {}), ...(members.length === 1 ? { own: true as const } : {}) });
+          const act = { act: token, ...origins.get(family), bag: family === "(default)" ? working! : family }, whole = puts.map((put) => put.tiddler as Readonly<Record<string, string>>);
+          // The save merges from where its draft began, and the draft that closes beside it leaves from now: two states, two changes.
+          if (base && leaves.length) {
+            await wikiLandsWhole(ctx.tw5, { ...act, puts: whole, leaves: [], retracts: [], base });
+            await wikiLandsWhole(ctx.tw5, { ...act, puts: [], leaves, retracts });
+          } else await wikiLandsWhole(ctx.tw5, { ...act, puts: whole, leaves, retracts, ...(base ? { base } : {}), ...(members.length === 1 ? { own: true as const } : {}) });
           for (const title of leaves) draftsOpen.delete(title);
           port.ledger.recordApplied(msg.txId, family);
         } catch (error) {
