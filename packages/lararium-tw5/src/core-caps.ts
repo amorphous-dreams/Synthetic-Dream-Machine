@@ -27,7 +27,7 @@ import type { VesselKeel, VesselCoreAssembly } from "@lararium/mesh/open-vessel-
 import { assembleVessel, mountWikiSlot } from "@lararium/mesh/open-vessel-core";
 import { LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { composeVessel, type CapModule } from "@lararium/mesh/cap-compose";
-import { recipeFromRecord, unnamedFloorPlugins, unnamedPagePlugins } from "@lararium/mesh/wiki-recipe";
+import { recipeFromRecord, unnamedFloorPlugins } from "@lararium/mesh/wiki-recipe";
 import { mountPrimaryWiki, recipeRecordOf, resolveSlotDocs, type PrimaryMountPool, type BindingResolver } from "./vessel-steps.js";
 import { VerbTable } from "./verb-dispatcher.js";
 
@@ -231,7 +231,7 @@ export function mountCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<
       const rec = recipeRecordOf(assembly, slot.wikiSlug);
       await mountPrimaryWiki(pool, daemon.resolveBinding, {
         activeWikiId: slot.activeWikiId,
-        recipe:       rec ? recipeFromRecord(rec, slot.wikiSlug) : { wikiSlug: slot.wikiSlug, floorPlugins: unnamedFloorPlugins(slot.wikiSlug), pagePlugins: unnamedPagePlugins(slot.wikiSlug) },
+        recipe:       rec ? recipeFromRecord(rec, slot.wikiSlug) : { wikiSlug: slot.wikiSlug, floorPlugins: unnamedFloorPlugins(slot.wikiSlug) },
         coreHash:     o.servedCore?.(assembly.coreHash) ?? assembly.coreHash,
         islandUrl:    assembly.islandHandle.url,
         wikiUrl:      canonAddress,

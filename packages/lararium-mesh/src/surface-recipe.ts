@@ -44,7 +44,7 @@ import type { DocumentFacet, FacetLayer, SessionDocumentFacets } from "./session
 import {
   FLOOR_BAG, expandRecipe, recipeFromRecord, wikiBagUri, wikiCanonOf, wikiSlotKindOf,
   type SlotUri, type WikiRecipe, type WikiSlotKind,
-  unnamedFloorPlugins, unnamedPagePlugins,
+  unnamedFloorPlugins,
 } from "./wiki-recipe.js";
 
 /** The live slots that hold a document. `temp` holds none: it stays in the island's memory. */
@@ -189,8 +189,8 @@ export type WikiRecipeDerivation =
 export function deriveWikiRecipe(input: { slug: string; record: LarTiddlerRecord | null | undefined; canonUrl: string | null }): WikiRecipeDerivation {
   if (!input.canonUrl) return { ok: false, cause: "no-such-bag", detail: wikiBagUri(input.slug) };
   if (!input.record || input.record.meta?.deleted === true) {
-    const floorPlugins = unnamedFloorPlugins(input.slug), pagePlugins = unnamedPagePlugins(input.slug);
-    return { ok: true, recipe: { wikiSlug: input.slug, ...(floorPlugins.length ? { floorPlugins } : {}), ...(pagePlugins.length ? { pagePlugins } : {}) }, source: "floor" };
+    const floorPlugins = unnamedFloorPlugins(input.slug);
+    return { ok: true, recipe: { wikiSlug: input.slug, ...(floorPlugins.length ? { floorPlugins } : {}) }, source: "floor" };
   }
   if (typeof input.record.tiddler["bag-stack"] !== "string") {
     return { ok: false, cause: "record-unparsable", detail: `torn bag-stack: ${input.slug}` };
@@ -215,10 +215,9 @@ export function wikiSlugOfBag(bagUri: string): string | null {
  * A promoted hook adds the wiki’s promoted digests that pass the local byte check; one that fails drops out and is named.
  */
 export async function resolveRecipePluginCids(
-  recipe: Pick<WikiRecipe, "wikiSlug" | "pluginOfferings" | "pluginOfferingsFault" | "floorPlugins" | "floorPluginsFault" | "pagePlugins" | "pagePluginsFault">,
+  recipe: Pick<WikiRecipe, "wikiSlug" | "pluginOfferings" | "pluginOfferingsFault" | "floorPlugins" | "floorPluginsFault">,
   inputs: Pick<SurfacePluginInputs, "islandBlobs" | "lookup" | "readBytes" | "promoted" | "onPromotedVoided" | "floorCid" | "onFloorFallback">,
-): Promise<{ readonly ok: true; readonly pluginCids: readonly string[]; readonly pagePluginCids: readonly string[]; readonly floor: FloorMountReading; readonly missingFloorPlugins: readonly string[] } | { readonly ok: false; readonly error: string }> {
-  if (recipe.pagePluginsFault) return { ok: false, error: `${recipe.wikiSlug}: malformed-page-plugins-field: ${recipe.pagePluginsFault}` };
+): Promise<{ readonly ok: true; readonly pluginCids: readonly string[]; readonly floor: FloorMountReading; readonly missingFloorPlugins: readonly string[] } | { readonly ok: false; readonly error: string }> {
   if (recipe.floorPluginsFault) return { ok: false, error: `${recipe.wikiSlug}: malformed-floor-plugins-field: ${recipe.floorPluginsFault}` };
   if (recipe.pluginOfferingsFault) {
     return { ok: false, error: `${recipe.wikiSlug}: malformed-offerings-field: ${recipe.pluginOfferingsFault}` };
@@ -243,15 +242,10 @@ export async function resolveRecipePluginCids(
   if (voided.length > 0) inputs.onPromotedVoided?.(recipe.wikiSlug, voided);
   const wanted = recipe.floorPlugins ?? [];
   const chosen = mounted.optional.filter((b) => wanted.includes(b.id));
-  // THE PAGE'S OWN: plugins the recipe names in `page-plugins` answer apart, so no island engine boots one. One named in both
-  // fields boots in the island and needs no second handoff.
-  const wantedPage = (recipe.pagePlugins ?? []).filter((id) => !wanted.includes(id));
-  const chosenPage = mounted.optional.filter((b) => wantedPage.includes(b.id));
-  const missingFloorPlugins = [...wanted.filter((id) => !chosen.some((b) => b.id === id)), ...wantedPage.filter((id) => !chosenPage.some((b) => b.id === id))];
+  const missingFloorPlugins = wanted.filter((id) => !chosen.some((b) => b.id === id));
   // A floor plugin the recipe names and no floor offers leaves whatever it runs silent, so every engine of the wiki names it.
   if (missingFloorPlugins.length > 0) console.warn(`[plugins] ${recipe.wikiSlug}: loads without ${missingFloorPlugins.join(", ")}: the floor offers no such plugin`);
-  const pluginCids = [...new Set([...floorCids, ...chosen.map((b) => b.sha256), ...selectedCids, ...sound])];
-  return { ok: true, pluginCids, pagePluginCids: [...new Set(chosenPage.map((b) => b.sha256))].filter((cid) => !pluginCids.includes(cid)), floor: mounted.reading, missingFloorPlugins };
+  return { ok: true, pluginCids: [...new Set([...floorCids, ...chosen.map((b) => b.sha256), ...selectedCids, ...sound])], floor: mounted.reading, missingFloorPlugins };
 }
 
 /** Resolve a session's effective recipe for one surface mount. */

@@ -12,7 +12,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { DAEMON_PAGE_PLUGINS, DAEMON_WIKI_SLUG, recipeFromRecord, unnamedFloorPlugins, unnamedPagePlugins } from "../../lararium-mesh/src/wiki-recipe.js";
+import { DAEMON_FLOOR_PLUGINS, DAEMON_WIKI_SLUG, unnamedFloorPlugins } from "../../lararium-mesh/src/wiki-recipe.js";
 import { resolveRecipePluginCids } from "../../lararium-mesh/src/surface-recipe.js";
 import { bootTestWiki, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { deriveGenesisActorSeed } from "../src/genesis-actor-seed.js";
@@ -34,7 +34,7 @@ function shelf(): { pins: ShelfPluginPin[]; realms: string; bodies: Map<string, 
   made.push(realms, work);
   mkdirSync(join(work, "shelves", "plugins"), { recursive: true });
   const bodies = new Map<string, Uint8Array>();
-  const drafts = DAEMON_PAGE_PLUGINS.map((id, i) => {
+  const drafts = DAEMON_FLOOR_PLUGINS.map((id, i) => {
     const packed = { title: id, version: `0.0.${i}`, "plugin-type": "plugin", type: "application/json", text: JSON.stringify({ tiddlers: { [`${id}/readme`]: { title: `${id}/readme`, text: `shelf body ${i}` } } }) };
     const bytes = new TextEncoder().encode(JSON.stringify(packed));
     const sha256 = sha256HexBytesSync(bytes);
@@ -55,7 +55,7 @@ function shelf(): { pins: ShelfPluginPin[]; realms: string; bodies: Map<string, 
 describe("the shelf plugins ride the floor as recipe plugins", () => {
   test("the tracked pins name the six ids the daemon wiki's floor-plugins names, each by repo, commit, path and sha256", () => {
     const pins = readShelfPluginPins(SHELF_PLUGIN_PINS);
-    expect(pins.map((p) => p.id).sort()).toEqual([...DAEMON_PAGE_PLUGINS].sort());
+    expect(pins.map((p) => p.id).sort()).toEqual([...DAEMON_FLOOR_PLUGINS].sort());
     for (const pin of pins) {
       expect(pin.sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(pin.commit).toMatch(/^[0-9a-f]{40}$/);
@@ -64,12 +64,8 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
     }
     // The bake's cache of the library realm's git rests under shelves/, never under repos/, which the forge walks for branches.
     expect(shelfMirrorOf("/r", "house/library")).toBe("/r/forge/shelves/house-library.git");
-    // The six serve the page alone: the recipe names them in its own field, beside the plugins every engine of the wiki boots.
-    expect(unnamedPagePlugins(DAEMON_WIKI_SLUG)).toEqual(DAEMON_PAGE_PLUGINS);
-    expect(unnamedFloorPlugins(DAEMON_WIKI_SLUG)).toEqual([]);
-    expect(unnamedPagePlugins("herm")).toEqual([]);
-    const named = recipeFromRecord({ tiddler: { title: "r", "bag-stack": "", "page-plugins": "$:/plugins/a [[$:/plugins/b c]]" } } as never, "garden");
-    expect(named.pagePlugins).toEqual(["$:/plugins/a", "$:/plugins/b c"]);
+    expect(unnamedFloorPlugins(DAEMON_WIKI_SLUG)).toEqual(DAEMON_FLOOR_PLUGINS);
+    expect(unnamedFloorPlugins("herm")).toEqual([]);
   });
 
   test("the bake's collection reads each pinned body from the mirror's git and names it a recipe-plugin blob by its cid", () => {
@@ -109,7 +105,7 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
     finally { if (cut === undefined) delete process.env["GIT_SSH_COMMAND"]; else process.env["GIT_SSH_COMMAND"] = cut; }
   });
 
-  test("a recipe naming them as page plugins resolves all six apart from the island's boot list; a wiki naming none carries none", async () => {
+  test("a boot set built from a recipe naming them carries all six by CID; a wiki naming none carries none", async () => {
     const { pins, realms, bodies } = shelf();
     const read = (cid: string) => bodies.get(cid) ?? null;
     const fixed = new TextEncoder().encode("[]");
@@ -118,20 +114,13 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
       ...collectShelfPlugins(pins, () => realms).map((e) => [e.id, { id: e.id, sha256: e.sha256, mimeType: e.mimeType, kind: e.kind }] as const),
     ]);
     const inputs = { islandBlobs, lookup: () => undefined, readBytes: (cid: string) => read(cid), floorCid: null } as never;
-    const daemon = await resolveRecipePluginCids({ wikiSlug: DAEMON_WIKI_SLUG, pagePlugins: unnamedPagePlugins(DAEMON_WIKI_SLUG) }, inputs);
+    const daemon = await resolveRecipePluginCids({ wikiSlug: DAEMON_WIKI_SLUG, floorPlugins: unnamedFloorPlugins(DAEMON_WIKI_SLUG) }, inputs);
     if (!daemon.ok) throw new Error(daemon.error);
-    // The page's list carries all six by CID; the island's own list carries none of them, so no island engine boots one.
-    expect([...daemon.pagePluginCids].sort()).toEqual(pins.map((p) => p.sha256).sort());
-    for (const pin of pins) expect(daemon.pluginCids).not.toContain(pin.sha256);
+    for (const pin of pins) expect(daemon.pluginCids).toContain(pin.sha256);
     expect(daemon.missingFloorPlugins).toEqual([]);
     const herm = await resolveRecipePluginCids({ wikiSlug: "herm" }, inputs);
     if (!herm.ok) throw new Error(herm.error);
-    expect(herm.pagePluginCids).toEqual([]);
     for (const pin of pins) expect(herm.pluginCids).not.toContain(pin.sha256);
-    // CONTROL: the same id named in floor-plugins rides the island's own list.
-    const both = await resolveRecipePluginCids({ wikiSlug: "garden", floorPlugins: [pins[0]!.id] }, inputs);
-    if (!both.ok) throw new Error(both.error);
-    expect(both.pluginCids).toContain(pins[0]!.sha256);
   });
 
   test.skipIf(wikiSkip)("the vendored TW5 core unpacks six packed plugins a recipe's boot set hands it", async () => {
