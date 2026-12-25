@@ -11,6 +11,7 @@
  * seat's (`test_tiddler_tools.py`). A call-shape entry names the `{verb, params}` the CLI sends (`call`); every other entry the
  * daemon wire itself. Either way the entry's `output` comes back verbatim as `json=true` `data`.
  */
+import { speakFacesBy } from "@lararium/mesh/face-who";
 import { afterEach, describe, test, expect, vi } from "vitest";
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -526,7 +527,9 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
     expect(landed.out).toContain("put: mara:lar:///a.b.c/x\n");
     expect(landed.out).not.toContain("(face h");
     h.reply = { ...h.reply, stands: undefined };
-    expect((await prose(said("put", "title=lar:///a.b.c/x", "text=x"))).out).toContain("(face h1)");
+    speakFacesBy((face) => (face === 1 ? "engineer" : null));
+    expect((await prose(said("put", "title=lar:///a.b.c/x", "text=x"))).out).toContain("(engineer@daemon)");
+    speakFacesBy(() => null);
   });
 
   test("a delete's receipt: removed 0, absent 3, a family refusal 4 with its name and the consequence it read", async () => {
