@@ -54,7 +54,6 @@ import { genesisFloorOffering } from "@lararium/mesh/floor-offering";
 import { TW5_VERSION, TW5_CORE_SCRIPT_FILENAME, TW5_CORE_DIR } from "@lararium/tw5";
 import { tw5PluginsRoot } from "@lararium/tw5/tw5-memes-root";
 import { collectShelfPlugins, readShelfPluginPins } from "../src/shelf-plugin-pins.js";
-import { libraryBlobReader } from "../src/library-store.js";
 import { larRealmsHome } from "../src/vessel-paths.js";
 import { writeCasEntriesFs } from "../src/node-cas.js";
 import { genesisSeedFileBytes } from "../src/genesis-artifact.js";
@@ -177,11 +176,10 @@ async function collectPlugins(attestations: Map<string, PluginBuildAttestation>)
       ...(att         && { attestation: att }),
     });
   }
-  // The shelf plugins: pinned by cid in the tree, their bodies read from the library realm, each a `recipe-plugin` a wiki's
-  // `floor-plugins` picks. They fold into no actor seed (`deriveGenesisActorSeed` reads the plugin root alone).
-  for (const entry of collectShelfPlugins(readShelfPluginPins(), libraryBlobReader(larRealmsHome()), (pin) =>
-    console.warn(`[genesis] shelf plugin absent  ${pin.id}  sha=${pin.sha256.slice(0, 12)}…: the library realm serves no body under that cid, so this seed carries none`))) {
-    console.log(`[genesis] shelf    ${"recipe-plugin".padEnd(7)} ${entry.id}${entry.version ? `  v${entry.version}` : ""}  sha=${entry.sha256.slice(0, 12)}…`);
+  // The shelf plugins: pinned by path and cid, their bodies read from the library realm's git through the forge's mirror, each a `recipe-plugin` a wiki's `floor-plugins`
+  // picks. They fold into no actor seed (`deriveGenesisActorSeed` reads the plugin root alone).
+  for (const entry of collectShelfPlugins(readShelfPluginPins(), larRealmsHome())) {
+    console.log(`[genesis] shelf    recipe-plugin ${entry.id}${entry.version ? `  v${entry.version}` : ""}  sha=${entry.sha256.slice(0, 12)}…`);
     entries.push(entry);
   }
   return entries;

@@ -1,11 +1,13 @@
 /**
- * THE SHELF PLUGINS RIDE THE CORE'S ROAD, OUTSIDE THE GENESIS IDENTITY. The tree pins each shelf plugin by `{id, sha256}`
- * (`scripts/shelf-plugin-pins.json`); the bake reads each body by that cid from the library realm and names it a
- * `recipe-plugin` blob beside the forge plugin's; a wiki whose recipe names the ids in `floor-plugins` (the daemon wiki names
- * all six where no record names any) mounts them by CID; the vendored TW5 core unpacks them; and the genesis actor seed folds
- * none of it, so a plugin update never moves a house's identity.
+ * THE SHELF PLUGINS RIDE THE CORE'S ROAD, OUTSIDE THE GENESIS IDENTITY. The tree pins each shelf plugin by `{id, repo, commit,
+ * path, sha256}` (`scripts/shelf-plugin-pins.json`); the bake reads each body from the library realm's git, through the forge's
+ * mirror of it, and names it a `recipe-plugin` blob beside the forge plugin's; a wiki whose recipe names the ids in
+ * `floor-plugins` (the daemon wiki names all six where no record names any) mounts them by CID; the vendored TW5 core unpacks
+ * them; and the genesis actor seed folds none of it, so a plugin update never moves a house's identity. A pinned body the
+ * mirror cannot serve refuses the bake by the plugin's id.
  */
 import { describe, test, expect, afterEach } from "vitest";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,49 +16,83 @@ import { DAEMON_FLOOR_PLUGINS, DAEMON_WIKI_SLUG, unnamedFloorPlugins } from "../
 import { resolveRecipePluginCids } from "../../lararium-mesh/src/surface-recipe.js";
 import { bootTestWiki, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { deriveGenesisActorSeed } from "../src/genesis-actor-seed.js";
-import { SHELF_PLUGIN_PINS, collectShelfPlugins, readShelfPluginPins, type ShelfPluginPin } from "../src/shelf-plugin-pins.js";
+import { SHELF_PLUGIN_PINS, collectShelfPlugins, shelfMirrorOf, readShelfPluginPins, type ShelfPluginPin } from "../src/shelf-plugin-pins.js";
 
 const made: string[] = [];
 afterEach(() => { for (const d of made.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
-/** Six packed plugin tiddlers under the pinned ids, each packing one shadow: stand-ins for the shelf bodies no test tree holds. */
-function shelf(): { pins: ShelfPluginPin[]; read: (cid: string) => Uint8Array | null; bodies: Map<string, Uint8Array> } {
+const REPO = "house/library";
+const sh = (cwd: string, ...args: string[]): string => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+
+/**
+ * A scratch realms home whose forge mirror of `house/library` carries one commit: six packed plugin tiddlers under the daemon's
+ * six ids, each packing one shadow, at `shelves/plugins/plugin-<i>.json`.
+ */
+function shelf(): { pins: ShelfPluginPin[]; realms: string; bodies: Map<string, Uint8Array> } {
+  const realms = mkdtempSync(join(tmpdir(), "shelf-realms-"));
+  const work = mkdtempSync(join(tmpdir(), "shelf-work-"));
+  made.push(realms, work);
+  mkdirSync(join(work, "shelves", "plugins"), { recursive: true });
   const bodies = new Map<string, Uint8Array>();
-  const pins = DAEMON_FLOOR_PLUGINS.map((id, i) => {
+  const drafts = DAEMON_FLOOR_PLUGINS.map((id, i) => {
     const packed = { title: id, version: `0.0.${i}`, "plugin-type": "plugin", type: "application/json", text: JSON.stringify({ tiddlers: { [`${id}/readme`]: { title: `${id}/readme`, text: `shelf body ${i}` } } }) };
     const bytes = new TextEncoder().encode(JSON.stringify(packed));
     const sha256 = sha256HexBytesSync(bytes);
     bodies.set(sha256, bytes);
-    return { id, version: packed.version, sha256 };
+    writeFileSync(join(work, "shelves", "plugins", `plugin-${i}.json`), bytes);
+    return { id, path: `shelves/plugins/plugin-${i}.json`, version: packed.version, sha256 };
   });
-  return { pins, read: (cid) => bodies.get(cid) ?? null, bodies };
+  sh(work, "init", "-q", "-b", "main");
+  sh(work, "add", "-A");
+  sh(work, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "shelf");
+  const commit = sh(work, "rev-parse", "HEAD");
+  const mirror = shelfMirrorOf(realms, REPO);
+  mkdirSync(join(realms, "forge", "repos"), { recursive: true });
+  sh(work, "clone", "-q", "--bare", work, mirror);
+  return { pins: drafts.map((d) => ({ ...d, repo: REPO, commit })), realms, bodies };
 }
 
 describe("the shelf plugins ride the floor as recipe plugins", () => {
-  test("the tracked pins name the six ids the daemon wiki's floor-plugins names", () => {
+  test("the tracked pins name the six ids the daemon wiki's floor-plugins names, each by repo, commit, path and sha256", () => {
     const pins = readShelfPluginPins(SHELF_PLUGIN_PINS);
     expect(pins.map((p) => p.id).sort()).toEqual([...DAEMON_FLOOR_PLUGINS].sort());
-    for (const pin of pins) expect(pin.sha256).toMatch(/^[0-9a-f]{64}$/);
+    for (const pin of pins) {
+      expect(pin.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(pin.commit).toMatch(/^[0-9a-f]{40}$/);
+      expect(pin.repo).toMatch(/^[\w.-]+\/[\w.-]+$/);
+      expect(pin.path).toMatch(/^shelves\/plugins\/[a-z0-9.-]+\.json$/);
+    }
     expect(unnamedFloorPlugins(DAEMON_WIKI_SLUG)).toEqual(DAEMON_FLOOR_PLUGINS);
     expect(unnamedFloorPlugins("herm")).toEqual([]);
   });
 
-  test("the bake's collection names each pinned body a recipe-plugin blob by its cid, and names a body the shelf lacks", () => {
-    const { pins, read } = shelf();
-    const entries = collectShelfPlugins(pins, read);
+  test("the bake's collection reads each pinned body from the mirror's git and names it a recipe-plugin blob by its cid", () => {
+    const { pins, realms, bodies } = shelf();
+    const entries = collectShelfPlugins(pins, realms);
     expect(entries.map((e) => e.sha256)).toEqual(pins.map((p) => p.sha256));
     expect(entries.every((e) => e.kind === "recipe-plugin" && e.mimeType === "application/json")).toBe(true);
-    const absent: string[] = [];
-    expect(collectShelfPlugins(pins, () => null, (pin) => absent.push(pin.id))).toEqual([]);
-    expect(absent).toEqual(pins.map((p) => p.id));
+    for (const e of entries) expect(e.blob).toEqual(bodies.get(e.sha256));
+  });
+
+  test("a miss refuses by the plugin's id: another hash, no body at the path, a commit the mirror lacks", () => {
+    const { pins, realms } = shelf();
+    const relink = pins[1]!;
+    expect(() => collectShelfPlugins([{ ...relink, sha256: "0".repeat(64) }], realms)).toThrow(/shelf-plugin-differs: \$:\/plugins\/flibbles\/relink/);
+    expect(() => collectShelfPlugins([{ ...relink, path: "shelves/plugins/none.json" }], realms)).toThrow(/shelf-plugin-absent: \$:\/plugins\/flibbles\/relink/);
+    // The mirror lacks the commit and the fetch reaches no remote (ssh refuses outright): the read refuses, it bakes nothing.
+    const cut = process.env["GIT_SSH_COMMAND"];
+    process.env["GIT_SSH_COMMAND"] = "false";
+    try { expect(() => collectShelfPlugins([{ ...relink, commit: "1".repeat(40) }], realms)).toThrow(/shelf-plugin-commit-absent: \$:\/plugins\/flibbles\/relink/); }
+    finally { if (cut === undefined) delete process.env["GIT_SSH_COMMAND"]; else process.env["GIT_SSH_COMMAND"] = cut; }
   });
 
   test("a boot set built from a recipe naming them carries all six by CID; a wiki naming none carries none", async () => {
-    const { pins, read } = shelf();
+    const { pins, realms, bodies } = shelf();
+    const read = (cid: string) => bodies.get(cid) ?? null;
     const fixed = new TextEncoder().encode("[]");
     const islandBlobs = Object.fromEntries([
       ["fixed", { id: "fixed", sha256: sha256HexBytesSync(fixed), mimeType: "application/json" }],
-      ...collectShelfPlugins(pins, read).map((e) => [e.id, { id: e.id, sha256: e.sha256, mimeType: e.mimeType, kind: e.kind }] as const),
+      ...collectShelfPlugins(pins, realms).map((e) => [e.id, { id: e.id, sha256: e.sha256, mimeType: e.mimeType, kind: e.kind }] as const),
     ]);
     const inputs = { islandBlobs, lookup: () => undefined, readBytes: (cid: string) => read(cid), floorCid: null } as never;
     const daemon = await resolveRecipePluginCids({ wikiSlug: DAEMON_WIKI_SLUG, floorPlugins: unnamedFloorPlugins(DAEMON_WIKI_SLUG) }, inputs);
@@ -68,7 +104,7 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
     for (const pin of pins) expect(herm.pluginCids).not.toContain(pin.sha256);
   });
 
-  test.skipIf(wikiSkip)("the vendored TW5 core unpacks all six", async () => {
+  test.skipIf(wikiSkip)("the vendored TW5 core unpacks six packed plugins a recipe's boot set hands it", async () => {
     const { pins, bodies } = shelf();
     const engine = await bootTestWiki({ extraPlugins: pins.map((p) => JSON.parse(new TextDecoder().decode(bodies.get(p.sha256)!)) as Record<string, unknown>) });
     for (const pin of pins) expect(engine.$tw.wiki.isShadowTiddler(`${pin.id}/readme`)).toBe(true);
