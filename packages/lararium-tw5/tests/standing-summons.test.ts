@@ -80,9 +80,9 @@ describe("a stored summons", () => {
 
   test("an engine nobody hears spends no summons, and a volatile summons keeps no answer", () => {
     const store = new Map([[SUMMONS, summons()]]);
-    const silent = load(store, false);
-    silent.standing(); silent.tell();
-    expect([silent.fired, store.has(ANSWER)]).toEqual([[], false]);
+    const unheard = load(store, false);
+    unheard.standing(); unheard.tell();
+    expect([unheard.fired, store.has(ANSWER)]).toEqual([[], false]);
     const store2 = new Map<string, Fields>(), glass = load(store2);
     glass.wiki.addTiddler(summons({ title: "lar:///lararium.local.vm/verb/MOVE" })); glass.tell();
     expect(glass.fired).toHaveLength(1);
