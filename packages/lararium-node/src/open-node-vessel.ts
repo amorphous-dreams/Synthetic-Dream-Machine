@@ -397,6 +397,7 @@ import { islandAskRefusal, tapInboundDocs, ISOLATE_ENGINE } from "./engine-watch
 import { fallAwareProbeDoors, heldBackReason, heldInFlight, holdBackStorage, readEngineFalls, type ProbeDoors } from "./engine-fall.js";
 import { ROUTING_ARG_MALFORMED, routingObject, routingString } from "./routing-arg.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { BAG_PROJECTED_LISTENABLE, projectedFolderOf } from "./journal-append-gate.js";
 import { CANON_EDITS, canonDrawnOver, type SettledMark } from "./settled-mark.js";
 import { SHORE_VERB, flushEveryShore, shoreFlushStandDown, type ShoreFlushReading, type ShoreIslandAsk } from "./shore-verb.js";
 import { faceCanonThroughState } from "./commands/kahua.js";
@@ -5933,12 +5934,17 @@ async function prepareNodeBootOn(
     void answering.then(() => wakeLiveSettings(), () => undefined);
   };
 
+  // A FOLDER THE HOUSE LAYS TAKES ITS WATCH AS IT LANDS: a projecting island names each folder its first file made, and the worn
+  // face's pour arms the watch no start could, since the folder stood nowhere then. Folders named ahead of the pour's arm wait here.
+  const laidFolders = new Set<string>();
+  let folderLaid: () => void = () => {};
   const subscribeWorkerEventsToDaemon = (): void => {
     eventBus.subscribe<{ wikiId: string; listenable: string; payload: Record<string, string | number | boolean> }>(
       "worker.event",
       ({ listenable, payload }) => {
         // THE FOLD ASK kilo's `offering` pass fires from the herm island reaches the vessel's fold hand, never a daemon verb.
         if (listenable === OFFERING_FOLD_EVENT) { answerFold(foldRealmOf(String(payload["uri"] ?? ""))); return; }
+        if (listenable === BAG_PROJECTED_LISTENABLE) { const path = projectedFolderOf(payload); if (path !== null) { laidFolders.add(resolvePath(path)); folderLaid(); } }
         // NOI PRESENTS AS THE WORN FACE: a crossing's one `tiddler-put` from a pool island's kilo pass carries the house that
         // hosts it (`noiAsk`); every other event rides as the island named it.
         const ask = islandEventPlaced(listenable, payload, hats.worn()?.atom?.key ?? null);
@@ -6359,7 +6365,7 @@ async function prepareNodeBootOn(
       // THE DOWN AWAITS THE MINTS IT CUTS: the producer runs beside the boot, and the teardown flags it and waits its answer, so no
       // mint outlives the composition that asked it.
       let minting: Promise<void> = Promise.resolve();
-      stood.push({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; await minting; } });
+      stood.push({ what: "the disk's declared mints", phase: "producers", down: async () => { downed = true; folderLaid = () => {}; await minting; } });
       minting = (async () => {
         try {
           // THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki this
@@ -6450,6 +6456,17 @@ async function prepareNodeBootOn(
             const canon = canonPoured.get(leaf.slug);
             pouring.push({ leaf: at, slug: leaf.slug, watch: armWorkspace(leaf.slug, leaf.dir, at, pool, canon !== undefined ? { behind: canon } : {}) });
           }
+          const watched = new Set([...folders.map((f) => resolvePath(f.dir)), ...leaves.map((l) => l.dir)]);
+          folderLaid = (): void => {
+            if (downed) return;
+            for (const { slug, dir, name, tree } of readWorkspaces()) {
+              const at = resolvePath(dir);
+              if (!laidFolders.has(at) || watched.has(at)) continue;
+              watched.add(at);
+              pouring.push({ leaf: leafOf(dir), slug, watch: armWorkspace(slug, dir, name, tree) });
+            }
+          };
+          folderLaid();
         } catch (e) {
           named.push({ leaf: `${leafOf(pool)}/`, failed: `the leaves took no arm (${e instanceof Error ? e.message : String(e)})` });
           console.warn(`[faces] the wiki leaves took no arm: ${e instanceof Error ? e.message : String(e)}`);
