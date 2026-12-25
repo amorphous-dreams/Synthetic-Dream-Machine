@@ -18,7 +18,7 @@ uri-path  = "engine.house.answers"
 
 The contact walk touches the vessel the way an operator's hands touch it. It wakes a scratch spirit (`spirit om`), lands a msg into the spirit's stream, puts and gets a scratch tiddler under `lar:///ha.ka.ba/memory/state/contact-walk/`, previews a rename of that tiddler (`mu=_0`, the pentacle, over `lar:///engine.record.renames`, landing nothing, the moved title read absent afterward), throws the oracle (`lar:///library.oracle.speaks`), puts a second scratch tiddler under a fresh base (it lands) and under a stale base (it answers conflict and moves nothing: the `meme` door), deletes the scratch tiddler and hums the spirit. Each door runs once as a child of the terminal's own CLI, so the walk reads what a hand's terminal reads (the bridge, the forward into the vessel, the door itself), and answers one line per door: `ok`, or `red` with the door's refusal code (the code the door named, else `exit<N>` for the exit it ended on).
 
-Last, the help door reads the terminal against its wiki: it renders every cli spelling the API carriers wear (`afford:cli[spells]` and `afford:cli[also]`, through `lar:///engine.wiki.renders`) and holds them to the door table the terminal dispatches. A door a carrier spells that no command answers reads `orphan:<door>`, a command no carrier spells `unspelled:<door>`, and a verb a door's table answers that no carrier spells `unrouted:<door verb>`. The tests prove the terminal's half alone; this door proves the house's composition, live.
+Last, the help door reads the terminal against the herm: it renders there every cli spelling the API carriers wear (`afford:cli[spells]` and `afford:cli[also]`, through `lar:///engine.wiki.renders`) and holds them to the door table the terminal dispatches. A door a carrier spells that no command answers reads `orphan:<door>`, a command no carrier spells `unspelled:<door>`, and a verb a door's table answers that no carrier spells `unrouted:<door verb>`. The tests prove the terminal's half alone; this door proves the house's composition, live.
 
 After the doors the walk answers the vessel's image revision (the label `org.opencontainers.image.revision` the running container carries; `unread` where no container answers) and a verdict: `all ok`, or `red` naming each red door. A walk that leaves scratch behind sweeps it: the scratch spirit's shrine and stream entries burn after the hum, whichever door went red.
 
@@ -107,6 +107,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ms2CP0A2Sx7usgUvtym9qvj48RHVdPC6jupJURhELGw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;B8GgUIYk5uA802WGYsXLIsr_rfH1_M9fPaS3gKUBFxg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

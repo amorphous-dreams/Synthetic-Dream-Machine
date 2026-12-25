@@ -4,7 +4,7 @@
  *
  * The walk runs each door as a child of this CLI, so each door answers as an operator's hands meet it: `spirit om`, `msg`,
  * `put`, `get`, `rename` under the pentacle (a preview that lands nothing), `oracle cast`, `delete`, `spirit hum`, and `help`:
- * the terminal's door table read against the carriers the worn face's wiki spells (`helpCoherence`). A door reads
+ * the terminal's door table read against the carriers the herm spells (`helpCoherence`). A door reads
  * red with the code it named (the refusal's own code), else `exit<N>` for the exit it ended on. The walk writes only under its
  * scratch titles and sweeps them once it ends, whichever door went red.
  *
@@ -42,9 +42,9 @@ export const SPELLINGS_SPAN = "\\whitespace trim\n"
 export interface DoorTable { readonly names: readonly string[]; readonly calls: readonly string[]; readonly shim: readonly string[]; readonly verbs: readonly { readonly door: string; readonly verbs: readonly string[] }[] }
 
 /**
- * THE TERMINAL AGREES WITH ITS WIKI: every door a carrier spells names a command that answers (`orphan:<door>`), every
+ * THE TERMINAL AGREES WITH THE HERM: every door a carrier spells names a command that answers (`orphan:<door>`), every
  * command some carrier spells (`unspelled:<door>`), and every verb a door's table answers stands spelled on a carrier
- * (`unrouted:<door verb>`). The spellings come off the live wiki; the tables come off this CLI. Empty: the two agree.
+ * (`unrouted:<door verb>`). The spellings come off the live herm; the tables come off this CLI. Empty: the two agree.
  */
 export function helpCoherence(spellings: readonly string[], table: DoorTable): string[] {
   const spelled = new Set(spellings.map((s) => s.trim().replace(/^lares\s+/, "")).filter((s) => s !== "" && s !== "lares"));
@@ -188,10 +188,10 @@ export async function walkHouse(
   await baseDoor();
   await touch("delete", ["delete", `title=${scratch}`]);
   await touch("hum", ["spirit", "hum", pet]);
-  // THE HELP DOOR: the spellings the worn face's wiki renders, read against the door table this terminal dispatches.
+  // THE HELP DOOR: the spellings the herm renders, read against the door table this terminal dispatches.
   if (wanted.has("help")) {
     try {
-      const ran = await run(["wiki", "render", `text=${SPELLINGS_SPAN}`, "json=true"]);
+      const ran = await run(["wiki", "render", "title=herm:lar:///", `text=${SPELLINGS_SPAN}`, "json=true"]);
       const envelope = envelopeOf(ran.out);
       const text = envelope?.ok === true ? String((envelope.data as { text?: unknown } | undefined)?.text ?? "") : "";
       const spellings = text.split("\n").filter((l) => l.trim() !== "");

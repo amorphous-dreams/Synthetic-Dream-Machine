@@ -1,6 +1,6 @@
 /**
  * L3 · A REFUSAL POINTS AT THE HELP YOUR WIKI RENDERS: a door that refuses an unknown verb exits 2 and ends on its usage line and
- * the `lares help <door>` line (`helpLines`); `lares help <door>` renders, through the worn face's wiki, every carrier whose cli
+ * the `lares help <door>` line (`helpLines`); `lares help <door>` renders, through the herm, every carrier whose cli
  * spelling starts with the door's words.
  *
  * The refusals run through the real dispatcher, under a scratch LAR_ROOT and HOME, so a door that reads an unknown word as an
@@ -51,7 +51,7 @@ afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
 });
 
-describe("L3 · a refusal points at the help your wiki renders", () => {
+describe("L3 · a refusal points at the help the herm renders", () => {
   // A sub-door that takes a positional where a sub-verb would stand (`persona raise-sign <challenge-json>`) holds no verb for an
   // unknown name to miss: its refusal rides a missing argument, which `tests/fewer-front-doors.test.ts` walks.
   const TAKES_A_POSITIONAL = new Set(["persona raise-sign"]);
@@ -61,7 +61,7 @@ describe("L3 · a refusal points at the help your wiki renders", () => {
   });
 
   test("each refusal's lines name its usage and the help that renders the rest", () => {
-    expect(helpLines("library")).toEqual(["usage: lares library …", "  lares help library  renders its carriers through your wiki"]);
+    expect(helpLines("library")).toEqual(["usage: lares library …", "  lares help library  renders its carriers through the herm"]);
   });
 
   test("a door's help asks the wiki for every carrier its words spell, through the cli skin, and prints what renders", async () => {
@@ -90,7 +90,7 @@ describe("L3 · a refusal points at the help your wiki renders", () => {
       expect(asked).toBe(0);
       const unspelled = await door(["help", "vessel", UNKNOWN]);
       expect(unspelled.code).toBe(2);
-      expect(unspelled.err).toContain(`no carrier in your wiki spells "lares vessel ${UNKNOWN}"`);
+      expect(unspelled.err).toContain(`no carrier in the herm spells "lares vessel ${UNKNOWN}"`);
       expect(asked).toBe(1);
     } finally { seatHelpRenderer(was); }
   });

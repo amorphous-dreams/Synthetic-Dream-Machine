@@ -262,7 +262,7 @@ def pytest_collection_modifyitems(config, items):
 
 @pytest.fixture(autouse=True)
 def _seat_asks_no_house(monkeypatch):
-    """A TEST ASKS NO HOUSE: the seat's menu and tool words render through the worn face's wiki (`wiki-render`), and under the
+    """A TEST ASKS NO HOUSE: the seat's menu and tool words render through the herm (`wiki-render`), and under the
     suites no house stands, so the render answers dark and no fake daemon meets a `wiki-render` it never tabled. A test that
     reads a menu seats one (`AFFORDANCE_PACK_PATH`, a file the seat reads in the wiki's place). Whether the live carriers
     render whole rides the contact walk against the live house (lar:///engine.house.answers)."""

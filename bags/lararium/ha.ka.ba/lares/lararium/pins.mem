@@ -26,11 +26,11 @@ The bare `lares` (lar:///lares.lararium.status) shows these calls beneath its st
 ```memetic-wikitext
 <<~ lares get=`lar:///ha.ka.ba/memory/state/handoff` aperture=`measure`>>
 <<~ lares get=`lar:///ha.ka.ba/lares/api/noosphere-boot` aperture=`arc`>>
-<<~ lares filter=`[tag[lar:///ha.ka.ba/lares/api]]` aperture=`measure`>>
+<<~ lares filter=`[tag[lar:///ha.ka.ba/lares/api]]` title=`herm:lar:///` aperture=`measure`>>
 ```
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dfYow2peHgky-D276Arz-y8zrQSQU1YXpIG68D0upWw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HR6kKFlk1HX7MnaE2qumle2sw3J97TiXkMS8HDVjyzQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
