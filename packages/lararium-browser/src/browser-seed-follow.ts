@@ -17,14 +17,13 @@
  */
 import { GENESIS_FLOOR_TIDDLER } from "@lararium/mesh/floor-manifest";
 import type { ServingSeed } from "@lararium/mesh/engine-serving";
+import { ownEntry } from "@lararium/mesh/stored-value";
 
 const HEX64 = /^[0-9a-f]{64}$/;
 
 /** The floor manifest a served seed's own witness names; null where the seed names none. The seed stands as plain data. */
 export function seedFloorCidOf(seed: ServingSeed | null | undefined): string | null {
-  const tiddlers = seed?.tiddlers as Record<string, { readonly tiddler?: { readonly cid?: unknown } } | undefined> | undefined;
-  const entry = tiddlers && Object.hasOwn(tiddlers, GENESIS_FLOOR_TIDDLER) ? tiddlers[GENESIS_FLOOR_TIDDLER] : undefined;
-  const cid = entry?.tiddler?.cid;
+  const cid = (ownEntry(seed?.tiddlers ?? undefined, GENESIS_FLOOR_TIDDLER) as { readonly tiddler?: { readonly cid?: unknown } } | undefined)?.tiddler?.cid;
   return typeof cid === "string" && HEX64.test(cid) ? cid : null;
 }
 

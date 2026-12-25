@@ -3,7 +3,8 @@
  * daemon wiki through the island's own wire (`operatorDaemonOptions` -> `wireWorkerVerbs` -> the `call` verb), the pet names
  * read off the label shelf at each call. A missing wire reads red here: the fold refuses `address-owner-unknown`.
  */
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { KeyhiveProvider } from "@lararium/keyhive";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -85,6 +86,7 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
     const manifest = { daemonAuth: { ...a.daemonAuth, handleIndex: 0, faceRelation: WORN, joinedFaces: [{ ...entryOf(b.daemonAuth), handleIndex: 1, faceRelation: SIBLING }] } } as never;
     const opts = operatorDaemonOptions(manifest, { faceRealms: houseFaceRealms, dyadReading: () => "clear" } as never);
     await opts.verifierFactory!(a.ctx);
+    await opts.facesSettled();
     const registry = new VerbTable();
     opts.wireWorkerVerbs!(registry, a.ctx);
     // The visit door as the fold hands it: the registered tiddler-get with B's ordinal and the wiki word (the fold's own output, proved apart).
@@ -100,5 +102,48 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
     // B darkened mid-life: the next visit refuses face-not-open, naming nothing of a seat.
     await opts.onHostMessage!({ type: "daemon:face-drop", atomKey: b.daemonAuth.atom.key } as never, a.ctx);
     await expect(visit("notes")).rejects.toMatchObject({ reason: "face-not-open" });
+  });
+
+  test("RED: a visit to a face still lighting, and a save from it, answer face-still-waking at the fence and never shut; a visit past the fence waits on that light", async () => {
+    writeFaceLabel({ relation: WORN, petname: "mara", handleIndex: 0 }, root);
+    writeFaceLabel({ relation: SIBLING, petname: "ahi-nalu", handleIndex: 1 }, root);
+    const a = await standFoundedIsland(teardown);
+    const b = await standFoundedIsland(teardown, { seedOffset: 10 });
+    const manifest = { daemonAuth: { ...a.daemonAuth, handleIndex: 0, faceRelation: WORN, joinedFaces: [{ ...entryOf(b.daemonAuth), handleIndex: 1, faceRelation: SIBLING }] } } as never;
+    // B's own hive waits at its boot while the gate stands.
+    let open!: () => void;
+    const gate = new Promise<void>((resolve) => { open = resolve; });
+    const providers: KeyhiveProvider[] = [];
+    const init = KeyhiveProvider.prototype.init;
+    const spy = vi.spyOn(KeyhiveProvider.prototype, "init").mockImplementation(async function (this: KeyhiveProvider, ...args) {
+      providers.push(this);
+      if (Buffer.from((args[0] as { seed: Uint8Array }).seed).toString("hex") === b.daemonAuth.atom.seed) await gate;
+      return init.apply(this, args);
+    });
+    try {
+      const opts = operatorDaemonOptions(manifest, { faceRealms: houseFaceRealms, dyadReading: () => "clear" } as never);
+      await opts.verifierFactory!(a.ctx);
+      const registry = new VerbTable();
+      opts.wireWorkerVerbs!(registry, a.ctx);
+      // The fence reads the call's own arguments and cannot wait; a call that reaches the lane waits there.
+      const ctxOf = (presenter: string, args?: Record<string, unknown>) => ({ daemon: {} as never, invocation: { requestId: "r1", ...(args ? { args } : {}) } as never, cap: async () => ({ ok: true }), presenter: `0x${presenter}`, local: true }) as never;
+      const said = (pending: unknown) => (pending as Promise<unknown>).then(() => null, (e: unknown) => e as { reason?: string; message?: string });
+      const seen = { title: ADDRESS, recipe: "notes", target: 1 }, kept = { title: ADDRESS, text: "words", target: 1 };
+      const visit = (fenced: boolean) => said(registry.get("tiddler-get")!(seen, ctxOf(a.daemonAuth.atom.key, fenced ? seen : undefined)));
+      const save = () => said(registry.get("tiddler-put")!(kept, ctxOf(b.daemonAuth.atom.key, kept)));
+      const within = <T,>(pending: Promise<T>, ms: number): Promise<T | "still-waiting"> => Promise.race([pending, new Promise<"still-waiting">((resolve) => setTimeout(() => resolve("still-waiting"), ms))]);
+      const read = await visit(true);
+      expect(read?.reason, String(read?.message)).toBe("face-still-waking");
+      const put = await save();
+      expect(put?.reason, String(put?.message)).toBe("face-still-waking");
+      const waitingRead = visit(false);
+      expect(await within(waitingRead, 500)).toBe("still-waiting");
+      open();
+      await opts.facesSettled();
+      const after = await waitingRead;
+      expect(after?.reason, String(after?.message)).toBe("cross-face-wiki-unseated");
+      const fenced = await visit(true);
+      expect(fenced?.reason, String(fenced?.message)).toBe("cross-face-wiki-unseated");
+    } finally { open(); spy.mockRestore(); await new Promise((r) => setTimeout(r, 50)); await Promise.all(providers.map((p) => p.dispose().catch(() => {}))); }
   });
 });
