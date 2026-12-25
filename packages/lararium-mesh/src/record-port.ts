@@ -73,6 +73,8 @@ export interface PortWireRecord {
   deleted?: true;
   /** The layer this copy rests in: a page that deletes it names the layer back (`PortWriteRecord.from`). */
   bag?: string;
+  /** What the herm's answer holds of canon: `held` for canon's own page, `edited` for an edit resting over one. It rides beside the fields, so no save carries it back. */
+  canon?: "held" | "edited";
 }
 
 export interface PortMsg_Open {
@@ -259,7 +261,8 @@ export function isPortKind(type: string): boolean {
 const wireRecord = (r: unknown): boolean =>
   isRecord(r) && isName(r["title"]) && isPortFields(r["fields"])
   && (r["deleted"] === undefined || r["deleted"] === true)
-  && (r["bag"] === undefined || isName(r["bag"]));
+  && (r["bag"] === undefined || isName(r["bag"]))
+  && (r["canon"] === undefined || r["canon"] === "held" || r["canon"] === "edited");
 
 /** Read a vessel-to-island port message whole, or null. */
 export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {

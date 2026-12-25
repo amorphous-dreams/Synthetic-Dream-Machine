@@ -1,0 +1,15 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/canon-mark
+tags: $:/tags/ViewTemplate
+list-after: $:/core/ui/ViewTemplate/subtitle
+type: text/vnd.tiddlywiki
+caption: what the herm says a page holds of canon
+
+<!-- A light line under a page's title, where the herm's port said a word beside the record: `canon` for a page canon holds as
+     the checkout wrote it, `edited here` for a page whose edit rests in the herm over canon's own. The word rests beside the
+     store (`lar-canon`), never in a field, so a save carries none of it. A page canon never held draws nothing. -->
+\whitespace trim
+<$list filter="[all[current]lar-canon[]]" variable="word">
+<div class="lar-canon-mark" data-lar-canon=<<word>> style="font-size: 0.8em; opacity: 0.65;">
+<$list filter="[<word>match[edited]]" variable="-" emptyMessage="canon">edited here</$list>
+</div>
+</$list>

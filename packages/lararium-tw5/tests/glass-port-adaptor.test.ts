@@ -53,6 +53,30 @@ async function reader(first: Awaited<ReturnType<typeof glass>>) {
 }
 
 describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`, () => {
+  it("canon-word-rests-beside: the page keeps the herm's word apart from the fields, paints again when the word alone moves, and sends none of it in a save", async () => {
+    const g = await glass();
+    const changes: Array<Record<string, { shadow?: boolean; normal?: boolean }>> = [];
+    g.wiki.wiki.addEventListener("change", (moved: Record<string, { shadow?: boolean; normal?: boolean }>) => { changes.push(moved); });
+    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "Page", fields: { text: "canon's words" }, bag: "floor", canon: "held" }, { title: "Page#/part", fields: { text: "a part" }, bag: "floor", canon: "held" }, { title: "Mine", fields: { text: "x" }, bag: "working" }] });
+    await g.settle();
+    expect([g.adaptor.canonOf("Page"), g.adaptor.canonOf("Page#/part"), g.adaptor.canonOf("Mine")]).toEqual(["held", "held", undefined]);
+    expect(Object.keys(g.wiki.wiki.getTiddler("Page")!.fields)).not.toContain("canon");
+    // The word alone moves: the title paints again by a shadow change, and nothing leaves on the port.
+    const before = g.sent.length;
+    changes.length = 0;
+    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "Page#/part", fields: { text: "a part" }, bag: "working", canon: "edited" }] });
+    await g.settle();
+    expect(changes.some(moved => moved["Page#/part"]?.shadow === true && !moved["Page#/part"]?.normal)).toBe(true);
+    expect(g.sent.slice(before).filter(msg => msg.type === "port:write")).toEqual([]);
+    // One edited section makes an edited page.
+    expect([g.adaptor.canonOf("Page#/part"), g.adaptor.canonOf("Page")]).toEqual(["edited", "edited"]);
+    // A save of the page carries its fields alone.
+    g.wiki.wiki.addTiddler(new g.wiki.$tw.Tiddler({ ...g.wiki.wiki.getTiddler("Page")!.fields, text: "a person's words" }));
+    await g.settle();
+    const write = g.sent.filter(msg => msg.type === "port:write").at(-1) as unknown as { records: Array<Record<string, unknown> & { fields: Record<string, string> }> };
+    const record = write.records.find(one => one["title"] === "Page")!;
+    expect("canon" in record || "canon" in record.fields).toBe(false);
+  });
   it("glass-writes-tw5-field-strings: a mirror tiddler's date and tags reach the island as TW5's own strings; CONTROL the island engine reads the date back", async () => {
     // The person's edit carries `modified` as a Date and `tags` as an array. `String(date)` once wrote the host's locale form, which no
     // engine parses: the worker read the mirror's new tiddler as dated Invalid Date, and its Recent timeline painted an empty day (weld M5).

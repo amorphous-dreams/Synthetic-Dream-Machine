@@ -27,6 +27,8 @@ import { VerbTable, makeCallReactor, callHostNow, type VerbContext } from "./ver
 import { callReaderOf, evaluatorOf, type EvaluatorWiki, type MacroCallParse } from "./modules/call.js";
 import { checkFilter, pageFilterAnswer, type FilterEntry } from "./filter-page.js";
 import { filtersText, houseFilterWikiOf } from "./house-filters.js";
+import { canonStanding, type CanonWord } from "./canon-standing.js";
+import { isHermWiki } from "@lararium/mesh/wiki-recipe";
 
 export interface RecordPortOptions {
   authority?: (req: InvokeRequest) => AuthorityResult;
@@ -57,7 +59,7 @@ export interface RecordPortOptions {
 }
 
 /** One title as this wiki reads it now: its fields and the layer it rests in, or gone. */
-interface PortEntry { readonly title: string; readonly fields: Record<string, string>; readonly bag?: string; readonly deleted?: true }
+interface PortEntry { readonly title: string; readonly fields: Record<string, string>; readonly bag?: string; readonly deleted?: true; readonly canon?: CanonWord }
 
 interface OpenPort {
   readonly open: PortMsg_Open;
@@ -106,14 +108,14 @@ function visible(title: string, port: OpenPort): boolean {
  * A record at a port's width, whole, or null where no message can carry it (a field past the house's one size wall, or a record past
  * one message). A PAGE HOLDS NO TIDDLER WITHOUT ITS WORDS (lar:///ha.ka.ba/course/canon-arrives-whole): such a record stays out.
  */
-function carried({ title, fields, bag, deleted }: PortEntry, shape: PortShape): PortWireRecord | null {
+function carried({ title, fields, bag, deleted, canon }: PortEntry, shape: PortShape): PortWireRecord | null {
   if (deleted) return { title, fields: {}, deleted };
   const cut = projectRecord({ title, fields }, shape).fields;
   if (!isPortFields(cut)) return null;
   // A character takes six bytes at most on the wire, so only a long record gets weighed.
   const most = Object.values(cut).reduce((sum: number, value) => sum + value.length, title.length) * 6;
   if (most > PORT_MESSAGE_BYTES - 4096 && portBytes({ title, fields: cut }) > PORT_MESSAGE_BYTES - 4096) return null;
-  return { title, fields: cut, ...(bag === undefined ? {} : { bag }) };
+  return { title, fields: cut, ...(bag === undefined ? {} : { bag }), ...(canon === undefined ? {} : { canon }) };
 }
 /** The bag's own name for a record the port left out, where the record names no layer. */
 const NO_BAG = "?";
@@ -269,16 +271,33 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     for (const batch of portBatches(carry(port, entries.filter(entry => visible(entry.title, port)), engineArriving(ctx).own), PORT_MESSAGE_BYTES))
       ctx.post(mkPortChanges({ portId: port.open.portId, entries: batch }));
   };
-  const flush = (ctx: IslandContext): void => {
+  /**
+   * THE HERM SAYS WHAT EACH ANSWER HOLDS OF CANON (`canonStanding`), beside the record and never in its fields. Any other wiki's entry
+   * leaves as it came.
+   */
+  const marked = async <E extends PortEntry>(ctx: IslandContext, entry: E): Promise<E> =>
+    entry.deleted || entry.bag === undefined ? entry : { ...entry, ...(await canonStanding(ctx.composite, ctx.recipe?.wikiSlug ?? "", entry.bag, entry.title)) };
+  /**
+   * Any wiki but the herm sends its changes in the turn the store fired them. The herm reads each mark first, and each of its flushes
+   * follows the one before it, so its changes leave in the order the store fired them.
+   */
+  let flushed: Promise<void> = Promise.resolve();
+  const flush = (ctx: IslandContext): Promise<void> => {
     const entries = queued.splice(0);
-    if (entries.length) for (const port of [...ports.values()]) postEntries(ctx, port, entries);
+    if (!entries.length) return flushed;
+    if (!isHermWiki(ctx.recipe?.wikiSlug ?? "")) { for (const port of [...ports.values()]) postEntries(ctx, port, entries); return flushed; }
+    flushed = flushed.then(async () => {
+      const read = await Promise.all(entries.map(entry => marked(ctx, entry)));
+      for (const port of [...ports.values()]) postEntries(ctx, port, read);
+    }).catch(error => { console.error("[record-port] a change never left", error); });
+    return flushed;
   };
   const entryOf = (title: string, record: LarTiddlerRecord | null | undefined, bag: string | undefined): PortEntry =>
     !record || record.meta?.deleted ? { title, fields: {}, deleted: true } : { title, fields: fieldsOf(record), ...(bag === undefined ? {} : { bag }) };
   /** What the wiki holds at a title now. */
   const standing = async (ctx: IslandContext, title: string): Promise<PortEntry> => {
     const now = ctx.composite.standsNow(title), top = now === undefined ? await ctx.composite.resolveLayered(title) : now;
-    return entryOf(title, top?.record, top?.bagId);
+    return marked(ctx, entryOf(title, top?.record, top?.bagId));
   };
   /**
    * Hand the port this island's boot set: the engine blob, then each plugin blob, verbatim from the island's own CAS, each re-hashed
@@ -320,12 +339,12 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       // THE ISLAND'S OWN ARRIVING TIDDLERS CROSS WITH THE SNAPSHOT, read in this same turn, so the page boots already knowing which
       // pages the island lacks; a later move of one follows as a change (`onEa`).
       const arriving = engineArriving(ctx);
-      const records = carry(port, entries.filter(entry => visible(entry.title, port)).map(entry => {
+      const records = carry(port, await Promise.all(entries.filter(entry => visible(entry.title, port)).map(entry => {
         // A draft that stood before this island woke carries its own base.
         const of = entry.record.tiddler["draft.of"], base = of && !draftsOpen.has(entry.title) ? readDraftBase(entry.record.tiddler as Record<string, unknown>) : undefined;
         if (base) draftsOpen.set(entry.title, { of: String(of), base });
-        return { title: entry.title, fields: fieldsOf(entry.record), bag: entry.bagId, ...(entry.heads?.length ? { version: `heads:${entry.heads.join(",")}` } : {}) };
-      }), arriving.own, arriving.bags()).filter(record => !record.deleted);
+        return marked(ctx, { title: entry.title, fields: fieldsOf(entry.record), bag: entry.bagId, ...(entry.heads?.length ? { version: `heads:${entry.heads.join(",")}` } : {}) });
+      })), arriving.own, arriving.bags()).filter(record => !record.deleted);
       const batches = portBatches(records, msg.maxBatchBytes);
       if (!batches.length) batches.push([]);
       batches.forEach((batch, i) => ctx.post(mkPortSnapshot({ portId: msg.portId, i: i + 1, n: batches.length, records: batch })));
@@ -451,7 +470,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       console.error("[record-port] a page's write failed", error);
       refuse(msg.records, reasonOf(error));
     } finally { void hold?.done(null, { titles }); }
-    flush(ctx);
+    await flush(ctx);
     const answer = [];
     for (const title of titles) {
       // A title the port cannot carry whole answers as gone from this page; its bag's arriving tiddler names it with the changes.
@@ -497,7 +516,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       for (const title of titles) {
         if (!visible(title, port)) continue;
         const now = await standing(ctx, title);
-        if (!now.deleted) results.push({ ...load(now, msg.fields), ...(now.bag === undefined ? {} : { bag: now.bag }) });
+        if (!now.deleted) results.push({ ...load(now, msg.fields), ...(now.bag === undefined ? {} : { bag: now.bag }), ...(now.canon === undefined ? {} : { canon: now.canon }) });
       }
       answered(results);
     } else if (msg.kind === "render") {
@@ -663,7 +682,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         }
         moved++;
         // Every change joins one queue in the order the store fired it.
-        if (queued.push(entryOf(change.title, record, bag)) === 1) queueMicrotask(() => flush(ctx));
+        if (queued.push(entryOf(change.title, record, bag)) === 1) queueMicrotask(() => { void flush(ctx); });
       });
       const unsubscribePresence = presence.subscribe(value => {
         for (const port of [...ports.values()]) if (port.open.presence && port.open.portId !== presenceSource && faceHolds(ctx, port))

@@ -17,6 +17,7 @@
  *   T4  an edit of the herm's page leaves on the herm's port: it reads back after a reload, and the daemon wiki holds no record.
  *   T5  a setting the herm holds reads in the daemon wiki as a shadow of the herm's bundle; the daemon wiki's own answers above.
  *   T6  a change made in a second tab that stands in the herm reaches this page's herm store with no reload.
+ *   T8  the herm's port says `held` or `edited` beside each record: the drawn page shows the word, and no saved record carries it.
  *   T7  the Edit button on a `lar://herm/…` frame, typed words and the confirm button write the herm's record alone.
  */
 import assert from "node:assert/strict";
@@ -93,7 +94,7 @@ test("F1 · F2 a founding's ask answers a press above the splash; the faced page
   await context.close();
 });
 
-test("T1–T7 a page on the daemon wiki opens the herm beneath, offers its page on a miss, searches it, and edits it in place", async () => {
+test("T1–T8 a page on the daemon wiki opens the herm beneath, offers its page on a miss, searches it, and edits it in place", async () => {
   const { context, page, stood } = await founded("faced-daemon");
   const cdp = await context.newCDPSession(page);
   const heap = async (): Promise<number> => { await cdp.send("HeapProfiler.collectGarbage"); return (await cdp.send("Runtime.getHeapUsage")).usedSize; };
@@ -124,6 +125,12 @@ test("T1–T7 a page on the daemon wiki opens the herm beneath, offers its page 
   await page.locator(`.tc-tiddler-frame[data-tiddler-title="${CANON}"] .lar-missing-offer a`).first().click();
   await page.waitForFunction((address) => [...document.querySelectorAll(".lar-address-tiddler")].some((drawn) => drawn.getAttribute("data-lar-address") === address && /Local-First Software/.test(drawn.textContent ?? "")), AT_HERM, FOREVER);
   assert.ok((await page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerList("$:/StoryList"))).includes(AT_HERM), "the story holds the herm's address");
+  // T8, first half: canon's own page reads held, and the frame says so lightly.
+  const canonOf = (title: string) => page.evaluate((t) => { const herm = (window as unknown as Tw).$tw.lares.wikis.get("herm").wiki; return { word: herm.canonOf(t), field: Object.keys(herm.getTiddler(t)?.fields ?? {}).includes("canon") }; }, title);
+  const SECTION = `${CANON}#/head`;
+  assert.deepEqual([await canonOf(CANON), await canonOf(SECTION)], [{ word: "held", field: false }, { word: "held", field: false }], "canon's page and its section read held, beside their fields");
+  const drawnMark = page.locator(`.lar-address-tiddler[data-lar-address="${AT_HERM}"] .lar-canon-mark`);
+  assert.equal((await drawnMark.first().innerText()).trim(), "canon");
   await shot(page, "t2-herm-page");
   // T7: the frame's own Edit button, typed words and the confirm button, as a person presses them.
   const drawn = page.locator(`.lar-address-tiddler[data-lar-address="${AT_HERM}"]`);
@@ -141,6 +148,11 @@ test("T1–T7 a page on the daemon wiki opens the herm beneath, offers its page 
   await page.waitForFunction((t) => String((window as unknown as Tw).$tw.lares.wikis.get("herm").wiki.getTiddlerText(t)).includes("A line a person typed."), CANON, FOREVER);
   await page.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis.unkept().length === 0 && (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, FOREVER);
   assert.match(await drawn.innerText(), /A line a person typed\./, "the frame draws the saved words");
+  // T8, second half: the saved page reads edited and its frame says so; the section nobody touched still reads held, so the save
+  // rewrote the one title it carried; no field named canon rests in the saved record.
+  await page.waitForFunction((address) => document.querySelector(`.lar-address-tiddler[data-lar-address="${address}"] .lar-canon-mark`)?.getAttribute("data-lar-canon") === "edited", AT_HERM, FOREVER);
+  assert.equal((await drawnMark.first().innerText()).trim(), "edited here");
+  assert.deepEqual([await canonOf(CANON), await canonOf(SECTION)], [{ word: "edited", field: false }, { word: "held", field: false }], "the saved page reads edited; its untouched section reads held");
   await shot(page, "t7-saved");
   // CONTROL: a title neither wiki holds keeps the core's missing text and offers nothing.
   await show(page, NOWHERE);
@@ -188,6 +200,7 @@ test("T1–T7 a page on the daemon wiki opens the herm beneath, offers its page 
   await hermOpen(page);
   const after = await page.evaluate((t) => { const { $tw } = window as unknown as Tw; return { herm: String($tw.lares.wikis.get("herm").wiki.getTiddlerText(t)).includes("A line the walk added."), typed: String($tw.lares.wikis.get("herm").wiki.getTiddlerText(t)).includes("A line a person typed."),
     own: $tw.wiki.tiddlerExists(t), drafts: $tw.wiki.filterTiddlers("[has[draft.of]]").length + $tw.lares.wikis.get("herm").wiki.filterTiddlers("[has[draft.of]]").length }; }, CANON);
+  assert.deepEqual([await canonOf(CANON), await canonOf(SECTION)], [{ word: "edited", field: false }, { word: "held", field: false }], "the marks read the same after a reload");
   assert.deepEqual(after, { herm: true, typed: true, own: false, drafts: 0 }, "the edit rests in the herm, and the daemon wiki holds no record of the page");
   await context.close();
 });
