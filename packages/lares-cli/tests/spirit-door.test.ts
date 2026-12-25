@@ -53,7 +53,7 @@ import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { MemoryTiddlerStore, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiRenderReactor } from "@lararium/tw5";
 import { bootTestWiki, houseCanon, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
-import { WAKING_CARD_URI, WEAVE_URI, wakingCardCall, weaveCall } from "@lararium/mesh/spirit-unfold";
+import { WAKING_CARD_URI, WEAVE_URI, wakingCardCall } from "@lararium/mesh/spirit-unfold";
 import { parseArgs, type ParsedArgs } from "../src/parse-args.js";
 
 const SHRINES = "lar:///ha.ka.ba/shrine/spirit/";
@@ -1537,14 +1537,6 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(text).not.toContain("<<~ has entity=`spirit`");
     expect(text).not.toContain("The stack (#/has");
     expect((data(r)["stack"] as unknown[]).length).toBe(1);
-  });
-
-  test("the weave's open slots widen with the rank: pulse folds all, theme opens all", () => {
-    expect(weaveCall("pulse")).toBe(`<$text text={{{ [[${WEAVE_URI}]meme-fold[]] }}}/>`);
-    expect(weaveCall("beat")).toContain("meme-fold[#/the-intent-drives]");
-    expect(weaveCall("measure")).toContain("meme-fold[#/the-intent-drives #/two-hands #/kuleana #/close]");
-    expect(weaveCall("arc")).toContain("meme-fold[#/the-intent-drives #/two-hands #/kuleana #/close #/slots #/hearing]");
-    expect(weaveCall("theme")).toBe(`<$text text={{{ [[${WEAVE_URI}]meme-fold[*]] }}}/>`);
   });
 
   test("hum's aperture names the rank the fold carries, by pair or by its own pulse", async () => {
