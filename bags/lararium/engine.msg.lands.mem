@@ -18,7 +18,7 @@ uri-path  = "engine.msg.lands"
 
 A msg carries one turn crossing between streams or spirits (lar:///ha.ka.ba/memory/rulings/msg-papalohe-one-model): its whole words, `to` and `from`, and the turn's chiasmus keys, the drift-ward and the open gauges (`mode`, `mood`, `mu`, `stance`, `aperture`, `ooda-ha`, lar:///ha.ka.ba/memory/rulings/msg-keeps-the-chiasmus). Its words ride whole (lar:///ha.ka.ba/memory/rulings/msg-carries-whole-words): `note` takes them multi-line and uncapped, they land in the entry's text wherever they run past one log line, and the entry's `note` field keeps the one line a log reads. `caused-by` names what the msg answers, one cause or a braid's several, as a TW5 list in canonical order.
 
-A msg that names `cap` wakes a mind instead, on the bearing `to` names: lar:///engine.msg.wakes holds that line.
+A msg that names `work` wakes a mind instead, on the bearing `to` names: lar:///engine.msg.wakes holds that line.
 
 A msg lands one entry in the stream `stream` names: its Spirit's pet (`lares-alpha`), the one stream every stream of that Spirit writes as the Spirit. With no `to` it lands on the caller's own stream; with `to` it addresses a Spirit by its pet, one stream by its pet and bearing (`<pet>/<ha.ka.ba>`, or the name a session's title wears, `<pet>:familiar/<ha.ka.ba>`; kept as that stream's address), a place by its `lar:` address, or a repository's branch. The entry carries `from` (the stream the msg leaves) wherever a sender names it, `to` or none, so a shrine reads a reply as that stream's answer (weave#/hearing). The door writes the entry alone, never the addressee's record: kilo's `wire` pass hears the entry land and reads it as a one-shot wire, so the msg reaches its addressee by the one road every papalohe firing lands by, one record in the one msg shape at that Spirit's shrine (lar:///ha.ka.ba/memory/rulings/one-msg-shape): `<shrine>/msg/hear/<slug>` carrying `msg-to` (the shrine), `msg-from` (the entry's `from`, else the writer's shrine), `caused-by` (the entry), `listenable` `msg`, `subscribable` `hear`, and the note, `about` and the chiasmus keys as fields. The answer's `delivers` names where it lands. A `to` naming a place on another island (`lar://herm/ha.ka.ba/shrine/spirit/<pet>`, `<realm>:lar://<space>/…`) lands the msg here carrying `place`, and the pass fires the one noi verb to the space the island book binds that word to, laying `fired`, then `crossed` once the far space answers; the answer names `place` beside `delivers`.
 
@@ -189,6 +189,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tfHWgWYYDC9A9OU2WT6rzIZGlk2ziMcyCwx5v8c13oM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fmHrzDoz3XAkD3qTw-l2fq40kWUUYqHPU_2kJFDFzvA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

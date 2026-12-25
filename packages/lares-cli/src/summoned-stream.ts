@@ -11,6 +11,9 @@ import { isAbsolute, join } from "node:path";
 import { readSessionName, readStream } from "@lararium/tw5/breath-grammar";
 import { spaceOfIsland, streamRefOf, type IslandBook, type StreamRef } from "@lararium/mesh/spirit-summons";
 
+/** The heads that reach the two msg cards: the verb word, which picks its card in the vessel, and each card's address. */
+export const MSG_HEADS: ReadonlySet<string> = new Set(["msg", "lar:///engine.msg.lands", "lar:///engine.msg.wakes"]);
+
 const split = (env: Readonly<Record<string, string | undefined>>): [string, string | undefined, number] => {
   const word = (env["LARES_SUMMONED"] ?? "").trim();
   const at = word.indexOf("@");

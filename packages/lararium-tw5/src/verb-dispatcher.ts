@@ -276,10 +276,10 @@ export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext
   if (seat === undefined && (plan.act !== undefined || plan.page !== undefined)) {
     if (plan.act === undefined && isDryPlan(plan)) throw dryUnwalked(plan);
     const acted = plan.act === undefined ? {} : await runCarrierAct(table, plan, ctx);
-    // THE PAGE DRAWS AFTER THE ACT, so it says how the wiki stands now; a dry act moved nothing and draws none. It reads what the
-    // act moved and sent as `answer` (JSON: `wrote`, `removed`, `messages`), as a seated verb's page reads its answer.
-    const moved = plan.act === undefined ? {} : { answer: JSON.stringify({ wrote: acted["wrote"] ?? [], removed: acted["removed"] ?? [], messages: acted["messages"] ?? [] }) };
-    return plan.page === undefined || isDryPlan(plan) ? acted : { ...acted, ...(await drawCarrierPage(table, plan, ctx, moved)) };
+    // THE PAGE DRAWS AFTER THE ACT, so it says how the wiki stands now. It reads what the act moved and sent as `answer` (JSON:
+    // `wrote`, `removed`, `messages`, and `dry` where the act ran dry and moved nothing), as a seated verb's page reads its answer.
+    const moved = plan.act === undefined ? {} : { answer: JSON.stringify({ wrote: acted["wrote"] ?? [], removed: acted["removed"] ?? [], messages: acted["messages"] ?? [], ...(isDryPlan(plan) ? { dry: true } : {}) }) };
+    return plan.page === undefined ? acted : { ...acted, ...(await drawCarrierPage(table, plan, ctx, moved)) };
   }
   if (seat === undefined) throw unhandled(plan);
   // A DRY CARRY REACHES ONLY A SEAT THAT WALKS A DRY PATH (landing 7): any other refuses and names the plain call, so a layer

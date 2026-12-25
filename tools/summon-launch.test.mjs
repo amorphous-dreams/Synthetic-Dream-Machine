@@ -223,7 +223,6 @@ test("the wake line welds to the mesh core: one pattern, imported from the built
   assert.equal(core.WAKE_LINE.flags, "");
 });
 
-const FORGE_SEAT = { place: "forge-node", wiki: "forge", doorsOnly: false, edits: true };
 test("the line from the stream welds to the mesh core: the tool and the core speak one line from the same stream tiddler", () => {
   const cases = [
     [STREAM, null], [STREAM, "forge"], [`${OWN}#/intent`, null],
@@ -233,13 +232,11 @@ test("the line from the stream welds to the mesh core: the tool and the core spe
   assert.equal(wakeLineOfStream(STREAM, "forge"), `lares spirit om cold-reader stream=lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads`, "a stream resting in another realm crosses absolute");
   assert.equal(wakeLineOfStream("lar:///ha.ka.ba/memory/wake/0123456789abcdef"), null, "a wake record speaks no line");
   // The core's own summons speaks the same line through launchPlan: the stream rests in the forge, so its address leads with it.
-  const pin = core.shrinePinOf(`${OWN}@${HASH}`);
-  const launch = core.launchOf(core.streamTagOf("cold-reader", "reader.cold.reads"), pin, { place: "forge-node" }, "hand", 1);
-  assert.equal(core.wakeLine(launch, FORGE_SEAT), `lares spirit om cold-reader stream=lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads`);
-  assert.equal(wakeLineOfStream(core.launchStream(launch), "forge"), core.wakeLine(launch, FORGE_SEAT));
-  const plan = launchPlan({ cap: "claude-cli", prompt: core.wakeLine(launch, FORGE_SEAT) });
+  const line = core.wakeLineOfStream(STREAM, "forge");
+  assert.equal(line, `lares spirit om cold-reader stream=lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads`);
+  const plan = launchPlan({ cap: "claude-cli", prompt: line });
   assert.deepEqual([plan.stream, plan.pet, plan.bearing], ["lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", "cold-reader", "reader.cold.reads"]);
-  assert.deepEqual(wakeOfLine(core.wakeLine(launch, FORGE_SEAT)), { pet: "cold-reader", stream: "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", title: STREAM, realm: "forge", shrine: OWN, name: "reader.cold.reads", word: "reader.cold.reads" });
+  assert.deepEqual(wakeOfLine(line), { pet: "cold-reader", stream: "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", title: STREAM, realm: "forge", shrine: OWN, name: "reader.cold.reads", word: "reader.cold.reads" });
 });
 
 /** One slot of a checkout carrier, read off its bag the way the vessel binds a CLI line against it. */
@@ -265,9 +262,7 @@ const paramsOfLine = (line) => {
 
 test("the launcher's own line runs as written through the om verb on either hand: the carrier takes stream=, and the stream it names reads", () => {
   const reader = omReader();
-  const pin = core.shrinePinOf(`${OWN}@${HASH}`);
-  const launch = core.launchOf(core.streamTagOf("cold-reader", "reader.cold.reads"), pin, { place: "forge-node" }, "hand", 1);
-  for (const line of [wakeLineOfStream(STREAM, "forge"), wakeLineOfStream(`${OWN}#/intent`), core.wakeLine(launch, FORGE_SEAT)]) {
+  for (const line of [wakeLineOfStream(STREAM, "forge"), wakeLineOfStream(`${OWN}#/intent`)]) {
     assert.ok(line !== null && launchPlan({ cap: "codex-cli", prompt: line }), line);
     const params = paramsOfLine(line);
     const bound = bindCall(reader, OM_CARRIER, OM_CARRIER, "om", params, "cli");
@@ -282,7 +277,7 @@ test("a workdir the host holds none of refuses launch-workdir-absent, and nothin
   const { exit, out } = await answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/srv/none"], { spawn, holdsDir: () => false });
   assert.equal(exit, 2);
   assert.equal(out.code, "launch-workdir-absent");
-  assert.match(out.message, /lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>`/);
+  assert.match(out.message, /engine\.msg\.wakes/);
   assert.equal(calls.length, 0);
 });
 
@@ -316,7 +311,7 @@ test("any prompt past the one line refuses, and nothing starts", async () => {
     const { exit, out } = await answer(["cap=claude-cli", `prompt=${prompt}`], { spawn });
     assert.equal(exit, 2, prompt);
     assert.equal(out.code, "launch-prompt-malformed");
-    assert.match(out.message, /lares msg to=<pet> shrine=<uri> bearing=/, "the refusal names its cure");
+    assert.match(out.message, /engine\.msg\.wakes|log=\/absolute\/file/, "the refusal names its cure");
     assert.equal(calls.length, 0);
   }
 });

@@ -182,7 +182,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // NO PET WAKES WITHOUT ITS INTENT: a wake naming a pet outright (never a title's offer, never a precompact's read) reads the
   // shrine's #/intent, or seeds it from `intent=`, or refuses naming the act that seeds it; a bearing then makes or reads its stream.
   const meme = summoned?.shrineRead["meme"] as { text?: unknown; canonicalHash?: unknown; page?: unknown } | undefined;
-  const whole = typeof meme?.text === "string" && !meme.page && summoned?.shrineRead["next"] == null && summoned?.shrineRead["withheld"] === undefined && summoned?.shrineRead["shape"] === undefined && turn.starter === null && (turn.to === null || turn.to.uri === summoned?.shrine.uri) ? meme.text : null;
+  const whole = typeof meme?.text === "string" && !meme.page && summoned?.shrineRead["next"] == null && summoned?.shrineRead["withheld"] === undefined && summoned?.shrineRead["shape"] === undefined && turn.starter === null && (turn.to === null || turn.to.uri === summoned?.shrine) ? meme.text : null;
   const snapshotSlot = (name: string) => {
     if (whole === null) return undefined;
     const block = findTopLevelAhuBlocks(whole).find((part) => part.slot === name);
@@ -291,7 +291,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // The span line closes the wake, after the weave's hearing.
   const text = `${hears === null ? wakeText : `${wakeText}\n\n${hears.lines.join("\n")}`}\nspan: ${span}`;
   emit(args, {
-    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: summoned.shrine.uri, bearing: summoned.tag.bearing, stream: summoned.stream.at, instance: summoned.tag.instance } }), aperture: cardRank, span, card: { uri: WAKING_CARD_URI, aperture: cardRank, ...(drawn.text === undefined ? { absent: drawn.absent } : {}) }, ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, text },
+    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: summoned.shrine, bearing: summoned.tag.bearing, stream: summoned.stream.at, instance: summoned.tag.instance } }), aperture: cardRank, span, card: { uri: WAKING_CARD_URI, aperture: cardRank, ...(drawn.text === undefined ? { absent: drawn.absent } : {}) }, ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, text },
     human: () => console.log(text),
   });
   return 0;

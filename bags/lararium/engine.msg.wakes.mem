@@ -16,42 +16,45 @@ uri-path  = "engine.msg.wakes"
 
 ! engine.msg.wakes ~ one line wakes a mind on a bearing
 
-`lares msg to=<pet>/<ha.ka.ba> cap=<claude-cli|codex-cli|seat> model=<name>` says who, what drives, and which mind. A msg that names `cap` wakes; a msg without one speaks (lar:///engine.msg.lands).
+`lares msg to=<pet>/<ha.ka.ba> work=<read|change> model=<name|mine> note=<orders>` says who wakes, what it will do, which mind, and its orders. `act(address="msg", args={to, work, model, note})` says the same. `work` wakes; a msg without it speaks (lar:///engine.msg.lands).
 
-The orders rest on the stream's own page in the forge wiki, `lar://forge/ha.ka.ba/shrine/spirit/<pet>/<ha.ka.ba>`. Words in `note` join that page beneath whatever it holds, so one line writes the orders and wakes the mind; with no `note`, the page wakes as it stands.
+* `work=read` reads the wikis, the code and the web, and writes to the wiki alone. It sits on the lanai.
+* `work=change` edits, builds, tests and pushes. It sits in the forge, on a bench of its own, and its commits land when it ends.
 
-The act turns the page to breathe `owed`, and kilo and the forge read the rest from there. The page takes `cap`, `model` where one rides, and `msg-from`, the caller's own stream. Every mark a last breath left on it lifts in the same run.
+`model` takes a short name, each one a tiddler under `lar:///ha.ka.ba/lararium/mind/` naming the full model and what drives it. A full `claude-` or `gpt-` name passes by its family. `model=mine` lays the bench and starts nobody: the page's `bench` field names it once it stands, and the caller's own session seats a helper there.
 
-`cap=claude-cli` or `cap=codex-cli`: the forge cuts a bench and starts that mind. `cap=seat`: the forge cuts and builds the same bench and starts nothing; its path lands in the page's `bench`, and the caller's own session seats a helper there. The page then keeps the caller's seat in `held-by`, the `s-…` id the roster shows (lar:///face.roster.reads), so a bench whose seat left frees itself. The vessel reads that seat off the connection; where it reads none, the answer says so.
+The orders rest on the stream's own page in the forge wiki, `lar://forge/ha.ka.ba/shrine/spirit/<pet>/<ha.ka.ba>`. Words in `note` join that page beneath whatever it holds, so one line writes the orders and wakes the mind; with no `note`, the page wakes as it stands. At the terminal `file=<path|->` brings the same words.
+
+The act turns the page to breathe `owed` and lands `work`, `model`, the `cap` its name drives, and `msg-from`, the caller's own stream. Every mark a last breath left on it lifts in the same run. Kilo reads `work` and writes the `place`. One sentence says the wake back, and `mu=_0` says the same sentence and lands nothing.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ a-wake · orders-inside · a-helper
+!! shows ~ a-reader · a-maker · a-bench
 
 ```memetic-wikitext
-<<has entity=`example` name=`a-wake` params=`to/ferry/crossing.reads.tide cap/claude-cli model/<name> ~ the page holds the orders already`>>
-<<has entity=`example` name=`orders-inside` params=`to/ferry/crossing.reads.tide cap/codex-cli model/<name> note/[[whole orders]] ~ one line writes the orders and wakes`>>
-<<has entity=`example` name=`a-helper` params=`to/ferry/crossing.reads.tide cap/seat ~ a bench for the caller's own helper`>>
+<<has entity=`example` name=`a-reader` params=`to/ferry/bank.reads.far work/read model/sonnet ~ reads and thinks; the page holds the orders already`>>
+<<has entity=`example` name=`a-maker` params=`to/ferry/hull.takes.tar work/change model/terra note/[[whole orders]] ~ one line writes the orders and wakes, on a bench of its own`>>
+<<has entity=`example` name=`a-bench` params=`to/ferry/hull.takes.tar work/change model/mine ~ a bench for a helper of the caller's own session`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ to · cap · model · note · mu
+!! takes ~ to · work · model · note · repo · mu
 
 ```memetic-wikitext
 <<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: _ shows what would land; none wakes`>>
-<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry wake: the page as it would read, landing nothing`>>
-<<has entity=`arg` name=`to` params=`takes/address needs/required ~ the pet and the bearing its stream takes, <pet>/<ha.ka.ba>`>>
-<<has entity=`arg` name=`cap` params=`takes/cap needs/required ~ what drives: claude-cli, codex-cli, or seat for a helper of the caller's own`>>
-<<has entity=`arg` name=`model` params=`takes/model ~ the mind, by its full model name; a seat may leave it out`>>
+<<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry wake: says who would wake and where, landing nothing`>>
+<<has entity=`arg` name=`to` params=`takes/address needs/required ~ the pet and the bearing its stream takes, <pet>/<ha.ka.ba>; a pet alone lists its bearings`>>
+<<has entity=`arg` name=`work` params=`takes/word ~ read (the lanai, the wiki alone) or change (the forge, on its own bench)`>>
+<<has entity=`arg` name=`model` params=`takes/model ~ the mind: a short name, a full claude- or gpt- name, or mine for a helper of the caller's own`>>
 <<has entity=`arg` name=`note` params=`takes/words ~ orders, whole and multi-line, joining the page beneath the words it holds`>>
+<<has entity=`arg` name=`repo` params=`takes/word ~ rare: another repository the bench grows from`>>
 <<has entity=`arg` name=`summoned` params=`takes/word ~ the caller's own stream, <pet>@<stream address>; the door fills it`>>
-<<has entity=`arg` name=`held-by` params=`takes/word ~ the caller's seat; the vessel fills it`>>
-<<has entity=`arg` name=`recipe` params=`takes/slug default/forge rides/home ~ the forge's own wiki, where every bench's orders rest; no caller speaks it`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/forge rides/home ~ the forge's own wiki, where every stream's orders rest; no caller speaks it`>>
 ```
 
 <<~/ahu>>
@@ -70,16 +73,19 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ to-malformed · cap-unknown · model-needed · orders-needed · stream-breathes
+!! refuses ~ to-malformed · work-needed · work-unknown · model-needed · model-unknown · mine-reads-already · stream-breathes · orders-needed
 
 Each lands nothing, and each names the harm it stops.
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`to-malformed` params=`~ to names no <pet>/<ha.ka.ba>, and the words would rest where no stream reads them`>>
-<<has entity=`refusal` name=`cap-unknown` params=`~ no place answers that cap, and the page would wait unheard`>>
-<<has entity=`refusal` name=`model-needed` params=`~ claude-cli and codex-cli start a mind, and an unnamed one would spend whichever model the harness defaults to`>>
-<<has entity=`refusal` name=`orders-needed` params=`~ the page holds no words and the line brings none, so the mind would wake to no task`>>
+<<has entity=`refusal` name=`work-needed` params=`~ the line names a mind and no work, and the words would speak while the caller waits on a wake`>>
+<<has entity=`refusal` name=`work-unknown` params=`~ no place does that work, and the page would wait unheard`>>
+<<has entity=`refusal` name=`model-needed` params=`~ an unnamed mind would spend whichever model the harness defaults to`>>
+<<has entity=`refusal` name=`model-unknown` params=`~ nothing here drives that name, and the page would wait unheard`>>
+<<has entity=`refusal` name=`mine-reads-already` params=`~ the caller's own session reads without a bench, and one laid for it would stand unused`>>
 <<has entity=`refusal` name=`stream-breathes` params=`~ a body breathes there or a wake already waits, and a second would work the same bench`>>
+<<has entity=`refusal` name=`orders-needed` params=`~ the page holds no words and the line brings none, so the mind would wake to no task`>>
 ```
 
 <<~/ahu>>
@@ -89,8 +95,8 @@ Each lands nothing, and each names the harm it stops.
 !! answers ~ owed · dry
 
 ```memetic-wikitext
-<<has entity=`band` name=`owed` params=`exit/0 fields/[[page human wrote]] ~ the page breathes owed; human names its address`>>
-<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry writes]] ~ the page as it would read; nothing landed`>>
+<<has entity=`band` name=`owed` params=`exit/0 fields/[[page human wrote]] ~ the page breathes owed; human says the wake back and names the page`>>
+<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry writes human]] ~ the same words, and the page as it would read; nothing landed`>>
 ```
 
 <<~/ahu>>
@@ -100,13 +106,13 @@ Each lands nothing, and each names the harm it stops.
 !! act ~ the first harm that holds refuses; else the page breathes owed
 
 ```text/vnd.tiddlywiki template
-<$let nl={{{ [charcode[10]] }}} gap=`$(nl)$$(nl)$` page={{{ [<to>addprefix[lar:///ha.ka.ba/shrine/spirit/]] }}} shape="^[a-z0-9][a-z0-9-]{0,62}/[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*){2}$" was={{{ [<page>get[breath]] }}} breathes="^(ask|owed|om)$" orders={{{ [<page>get[text]] =[<note>] +[!is[blank]join<gap>] }}} harm={{{ [<to>!regexp<shape>then[to-malformed]] ~[<cap>!match[claude-cli]!match[codex-cli]!match[seat]then[cap-unknown]] ~[<cap>!match[seat]then<model>is[blank]then[model-needed]] ~[<was>regexp<breathes>then[stream-breathes]] ~[<orders>is[blank]then[orders-needed]] }}}>
-<$list filter="[<harm>!is[blank]]" variable="refused"><$let why={{{ [<harm>match[to-malformed]then<to>addsuffix[ names no stream; a wake names <pet>/<ha.ka.ba>]] ~[<harm>match[cap-unknown]then<cap>addsuffix[ drives nothing here; cap names claude-cli, codex-cli or seat]] ~[<harm>match[model-needed]then<cap>addsuffix[ starts a mind, and the line names none; model= names it whole]] ~[<harm>match[stream-breathes]then<to>addsuffix[ already breathes ]addsuffix<was>] ~[<to>addsuffix[ holds no orders yet; note= brings them]] }}}><$action-sendmessage $message="tm-lares-refuse" $param=<<harm>> why=<<why>>/></$let></$list>
+<$let nl={{{ [charcode[10]] }}} gap=`$(nl)$$(nl)$` spirits="lar:///ha.ka.ba/shrine/spirit/" page={{{ [<spirits>addsuffix<to>] }}} shape="^[a-z0-9][a-z0-9-]{0,62}/[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*){2}$" root="^[a-z0-9-]+(\.[a-z0-9-]+){2}$" pet={{{ [<page>addsuffix[/]] }}} bearings={{{ [all[tiddlers]prefix<pet>removeprefix<pet>regexp<root>sort[]join[ · ]] }}} was={{{ [<page>get[breath]] }}} breathes="^(ask|owed|om)$" family="^(claude|gpt)-[a-z0-9.-]+$" entry={{{ [<model>addprefix[lar:///ha.ka.ba/lararium/mind/]] }}} full={{{ [<entry>get[model]] ~[<model>regexp<family>] }}} cap={{{ [<model>match[mine]then[seat]] ~[<entry>get[cap]] ~[<model>prefix[claude-]then[claude-cli]] ~[<model>prefix[gpt-]then[codex-cli]] }}} minds={{{ [all[shadows+tiddlers]prefix[lar:///ha.ka.ba/lararium/mind/]removeprefix[lar:///ha.ka.ba/lararium/mind/]sort[]join[, ]] }}} orders={{{ [<page>get[text]] =[<note>] +[!is[blank]join<gap>] }}} harm={{{ [<to>!regexp<shape>then[to-malformed]] ~[<work>is[blank]then[work-needed]] ~[<work>!match[read]!match[change]then[work-unknown]] ~[<model>is[blank]then[model-needed]] ~[<model>match[mine]then<work>match[read]then[mine-reads-already]] ~[<model>!match[mine]then<full>is[blank]then[model-unknown]] ~[<was>regexp<breathes>then[stream-breathes]] ~[<orders>is[blank]then[orders-needed]] }}}>
+<$list filter="[<harm>!is[blank]]" variable="refused"><$let known=`$(minds)$, mine, or a full claude- or gpt- name` why={{{ [<harm>match[to-malformed]then<bearings>!is[blank]addprefix[ names a pet alone; its bearings: ]addprefix<to>] ~[<harm>match[to-malformed]then<to>addsuffix[ names no stream; a wake names <pet>/<ha.ka.ba>]] ~[<harm>match[work-needed]then[model= names a mind and nothing wakes it: say work=read or work=change]] ~[<harm>match[work-unknown]then<work>addsuffix[ names no work; work names read or change]] ~[<harm>match[model-needed]then[a wake names its mind: ]addsuffix<known>] ~[<harm>match[model-unknown]then<model>addsuffix[ names no mind this house drives; model names ]addsuffix<known>] ~[<harm>match[mine-reads-already]then[nothing to lay: your own session reads without a bench]] ~[<harm>match[stream-breathes]then<to>addsuffix[ already breathes ]addsuffix<was>] ~[<to>addsuffix[ holds no orders yet; note= brings them]] }}}><$action-sendmessage $message="tm-lares-refuse" $param=<<harm>> why=<<why>>/></$let></$list>
 <$list filter="[<harm>is[blank]]" variable="clear">
-<$action-deletefield $tiddler=<<page>> $timestamp="no" returned exit refused why wires pid log bench place subscribable listenable caused-by msg-to doors-only model held-by/>
-<$action-setfield $tiddler=<<page>> $timestamp="no" text=<<orders>> breath="owed" cap=<<cap>> msg-from={{{ [<summoned>split[@]butfirst[]join[@]!is[blank]] ~[<summoned>!is[blank]addprefix[lar:///ha.ka.ba/shrine/spirit/]] ~[[hand]] }}}/>
-<$list filter="[<model>!is[blank]]" variable="mind"><$action-setfield $tiddler=<<page>> $timestamp="no" model=<<mind>>/></$list>
-<$list filter="[<cap>match[seat]then<held-by>!is[blank]]" variable="seat"><$action-setfield $tiddler=<<page>> $timestamp="no" held-by=<<seat>>/></$list>
+<$action-deletefield $tiddler=<<page>> $timestamp="no" returned exit refused why wires pid log bench place subscribable listenable caused-by msg-to doors-only model/>
+<$action-setfield $tiddler=<<page>> $timestamp="no" text=<<orders>> breath="owed" work=<<work>> cap=<<cap>> msg-from={{{ [<summoned>split[@]butfirst[]join[@]!is[blank]] ~[<summoned>!is[blank]addprefix<spirits>] ~[[hand]] }}}/>
+<$list filter="[<full>!is[blank]]" variable="mind"><$action-setfield $tiddler=<<page>> $timestamp="no" model=<<mind>>/></$list>
+<$list filter="[<repo>!is[blank]]" variable="other"><$action-setfield $tiddler=<<page>> $timestamp="no" repo=<<other>>/></$list>
 </$list>
 </$let>
 ```
@@ -115,13 +121,12 @@ Each lands nothing, and each names the harm it stops.
 
 <<~ ahu slot=`#/draws`>>
 
-!! draws ~ the page, what drives it, and a seat unread
+!! draws ~ one sentence: who, which work, where, which mind, and the first line of the orders
 
 ```text/vnd.tiddlywiki template
 \whitespace trim
-<$let nl={{{ [charcode[10]] }}} at={{{ [<to>addprefix[lar://forge/ha.ka.ba/shrine/spirit/]] }}}>
-<$text text=`owed: $(at)$ · $(cap)$${ [<model>!is[blank]addprefix[ · ]] }$`/>
-<$list filter="[<cap>match[seat]]" variable="helper"><$text text=`$(nl)$  its bench lands in the page's bench field${ [<held-by>!is[blank]addprefix[, held by ]] :else[[; this door read no seat of yours, so nothing frees that bench when your session ends]] }$`/></$list>
+<$let nl={{{ [charcode[10]] }}} line="\n" page={{{ [<to>addprefix[lar:///ha.ka.ba/shrine/spirit/]] }}} branch={{{ [<page>get[branch]!is[blank]] ~[<to>addprefix[bench/]] }}} family="^(claude|gpt)-[a-z0-9.-]+$" entry={{{ [<model>addprefix[lar:///ha.ka.ba/lararium/mind/]] }}} full={{{ [<entry>get[model]] ~[<model>regexp<family>] }}} does={{{ [<work>match[read]then[ wakes to read, on the lanai]] ~[<model>match[mine]then[ gets a bench for your own session, in the forge, on ]addsuffix<branch>] ~[[ wakes to change files, in the forge, on ]addsuffix<branch>] }}} ends={{{ [<work>match[change]then[; its commits land when it ends]] ~[[]] }}} mind={{{ [<full>!is[blank]addprefix[, as ]addsuffix<ends>] ~[[]] }}} words={{{ [<note>!is[blank]] ~[<page>get[text]] }}} first={{{ [<words>splitregexp<line>trim[]!is[blank]first[]] }}} stands={{{ [<answer>jsonget[dry]then[a preview; nothing landed]] ~[<page>removeprefix[lar:///]addprefix[owed: lar://forge/]] }}}>
+<$text text=`$(to)$$(does)$$(mind)$: '$(first)$'$(nl)$  $(stands)$`/>
 </$let>
 ```
 
@@ -136,7 +141,7 @@ Each lands nothing, and each names the harm it stops.
 !!! lares msg
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`acts/lar:///engine.msg.wakes#/act reads/lar:///engine.msg.wakes#/draws spells/[[lares msg]] by/cap grammar/call ~ the terminal; a msg naming cap wakes`>>
+<<has entity=`skin` name=`cli` params=`acts/lar:///engine.msg.wakes#/act reads/lar:///engine.msg.wakes#/draws spells/[[lares msg]] by/work,model grammar/call ~ the terminal; a msg naming work wakes`>>
 ```
 
 <<~/ahu>>
@@ -156,7 +161,7 @@ Each lands nothing, and each names the harm it stops.
 !!! msg
 
 ```memetic-wikitext
-<<has entity=`skin` name=`console` params=`acts/lar:///engine.msg.wakes#/act reads/lar:///engine.msg.wakes#/draws spells/msg by/cap ~ the one call; a msg naming cap wakes`>>
+<<has entity=`skin` name=`console` params=`acts/lar:///engine.msg.wakes#/act reads/lar:///engine.msg.wakes#/draws spells/msg by/work,model ~ the one call, over MCP and in the wiki; a msg naming work wakes`>>
 ```
 
 <<~/ahu>>
@@ -173,6 +178,6 @@ Each lands nothing, and each names the harm it stops.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;znm_p7w7cVFWcXh38Xj7SdLywiPhLo7mdXdD0KVKwZY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gzAoeIX3pVfJ7Twa8FwVK-TrqujxZ-MvIJLY3LWpvGk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
