@@ -8,8 +8,9 @@
  * The boot's events feed it (`vessel-boot.ts`); it writes into the engine once one stands, and again on each change. A
  * `$:/temp/` title never crosses the record port, so a reading stays in this tab.
  *
- * WHAT IT SAYS: the wiki, the tab's role, the relay, the storage floor, custody, how the seed rests, the worn face's public
- * name, the waits, an end. It says no key: neither the did nor the verifying key lands here, so no tiddler binds a face's name
+ * WHAT IT SAYS: the wiki, the tab's role, the relay, custody, how the seed rests, the worn face's public name, the waits, an
+ * end. The storage floor and the boot's notes rest as `$:/info/lares/…` tiddlers (the page wiki's `info.js`), so they stay
+ * out of here. It says no key: neither the did nor the verifying key lands here, so no tiddler binds a face's name
  * to a key.
  *
  * DAM: the milliseconds annotate a phase and decide nothing.
@@ -47,8 +48,6 @@ export function makeVesselReadings(clock: () => number = () => performance.now()
     hear(event: VesselBootEvent): void {
       if (event.kind === "phase") phases.push({ p: event.phase, ms: Math.round(clock()) });
       else if (event.kind === "relay") say("relay", event.relayUrl ?? "none: this page started without the house");
-      else if (event.kind === "storage") say("storage", event.floor);
-      else if (event.kind === "note" && event.tone === "warn") say("note", event.text, "warn");
       else if (event.kind === "waits") say("waits", String(event.waits.length));
       else if (event.kind === "status") {
         const { custody, seedRest, face, rest } = event.status;

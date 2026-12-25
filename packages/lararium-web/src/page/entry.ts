@@ -25,6 +25,8 @@ import { standPage } from "./stand-page.js";
 import { standWikisBeside, type WikisBeside } from "@lararium/tw5/page";
 import { makeWikiPorts } from "./wikis-beside-ports.js";
 import { makeVesselReadings } from "./vessel-readings.js";
+import pageWiki from "virtual:lares-page-wiki";
+import { waitWords } from "@lararium/mesh/nalu";
 
 /** True in the walk build alone (`LAR_WALK_DOOR=1`); the default build's page carries no walk door. */
 declare const __LAR_WALK_DOOR__: boolean;
@@ -79,11 +81,40 @@ const say = (text: string, tone: "info" | "err" = "info"): void => {
 const offer = (name: "again" | "local", shown: boolean): void => { const button = splash<HTMLButtonElement>(`[data-lar-boot-${name}]`); if (button) button.hidden = !shown; };
 splash<HTMLButtonElement>("[data-lar-boot-again]")?.addEventListener("click", () => { offer("again", false); say("trying again"); boot.again(); });
 splash<HTMLButtonElement>("[data-lar-boot-local]")?.addEventListener("click", () => { offer("local", false); boot.bootLocal(); });
-let probeTimer: ReturnType<typeof setTimeout> | null = null;
-/** How long a relay probe may pend before the splash offers the person a start without the house. */
-const PROBE_PATIENCE_MS = 4000;
+splash<HTMLButtonElement>("[data-lar-boot-safe]")?.addEventListener("click", () => { location.hash = "#:safe"; location.reload(); });
+
+/**
+ * A TAB THAT DIED MID-BOOT SAYS SO ON ITS NEXT LOAD. The page sets one key as its boot begins and clears it once the wiki
+ * paints. A load that finds the key set knows the last one ended unpainted (a phone that ran out of memory on a heavy wiki, a
+ * tab closed mid-boot): the splash says so and offers TiddlyWiki's own safe mode, which boots with every plugin but the core
+ * set aside. A browser that withholds storage (a private window) keeps no key, and the splash says nothing.
+ */
+const BOOT_BEGAN = "lares:boot-began";
+const bootKey = (act: "read" | "set" | "clear"): boolean => {
+  try {
+    if (act === "read") return localStorage.getItem(BOOT_BEGAN) !== null;
+    if (act === "set") localStorage.setItem(BOOT_BEGAN, "1"); else localStorage.removeItem(BOOT_BEGAN);
+  } catch { /* storage withheld: no key, no word */ }
+  return false;
+};
+if (bootKey("read")) {
+  say("the last load of this page ended before the wiki painted");
+  const safe = splash<HTMLButtonElement>("[data-lar-boot-safe]");
+  if (safe) safe.hidden = location.hash === "#:safe";
+}
+bootKey("set");
 
 const RELOAD = `<$button message="tm-browser-refresh">Reload this page</$button>`;
+
+/**
+ * End one of the vessel's standing waits by its name (the page plugin's `tm-lares-end-wait` listener calls this): the same
+ * `vessel end <wait>` a person types at a console, through the vessel's own verb door.
+ */
+house["endWait"] = async (wait: string): Promise<string> => {
+  if (!vessel) throw new Error("no vessel stands under this page");
+  const answer = await vessel.vessel.verb(["vessel", "end", ...waitWords(wait)], location.origin) as { outcome?: unknown } | null;
+  return JSON.stringify(answer?.outcome ?? answer ?? null);
+};
 
 /** What still stands only in this page, as words for an alert. */
 const waitingWords = (): string => {
@@ -107,12 +138,14 @@ const stand = async (stood: StoodVessel): Promise<void> => {
   try {
     const surface = stood.activeWikiId;
     wiki = surface;
+    // The wiki this page stands in, for the page plugin's startups, which run before the engine's own `$tw.lares.here` seats.
+    house["here"] = surface;
     say(`asking the vessel for ${surface}'s boot set`);
     const names = await Promise.race([stood.vessel.mirrorInputs(surface), ended]);
     if (!names) throw new Error(`the vessel names no boot set for ${surface}`);
     say(`waiting on ${surface}'s handoff`);
     const made = await standPage({
-      names, wikiUri: surface, actor: stood.did, signal: mine.ends.signal, booting: () => { mine.booting = true; },
+      names, wikiUri: surface, actor: stood.did, signal: mine.ends.signal, pageWiki: [pageWiki.plugin], localTitles: [pageWiki.plugin["title"]!], booting: () => { mine.booting = true; },
       transport: { send: message => transport.send(message), onMessage: listener => transport.onMessage(message => listener(message as never)) },
       trouble: (trouble) => {
         if (!page) return;
@@ -124,6 +157,8 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     house["page"] = made;
     readings.seat(made.tw as never);
     wikisBeside = standWikisBeside(made.tw as never, { here: surface, ...ports.options });
+    // The wiki painted: this load ended whole.
+    bootKey("clear");
     if (reboundWaits !== null) { const reason = reboundWaits; reboundWaits = null; transport.deliver({ type: "transport:rebound", reason }); }
   } catch (error) {
     if (run !== standRun) return;     // a later stand took over; its own outcome speaks
@@ -136,8 +171,10 @@ const stand = async (stood: StoodVessel): Promise<void> => {
 
 boot.on((event) => {
   if (event.kind === "phase") say(event.phase);
-  else if (event.kind === "probing") { probeTimer = setTimeout(() => { say("the house has not answered yet"); offer("local", true); }, PROBE_PATIENCE_MS); }
-  else if (event.kind === "relay") { if (probeTimer !== null) clearTimeout(probeTimer); probeTimer = null; offer("local", false); }
+  // NO CLOCK DECIDES WHEN THE PERSON MAY START WITHOUT THE HOUSE: the offer stands from the moment the probe goes out until
+  // the house answers it, so two events show and hide the button.
+  else if (event.kind === "probing") { say("asking the house"); offer("local", true); }
+  else if (event.kind === "relay") offer("local", false);
   else if (event.kind === "ended") {
     // Before the wiki stands the splash says why and offers the boot again; after it, the core's alert rail does.
     say(event.why, "err");

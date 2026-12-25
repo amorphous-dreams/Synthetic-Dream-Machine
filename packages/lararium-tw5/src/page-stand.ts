@@ -37,6 +37,11 @@ export interface StockPageOptions {
   port: PortOptions;
   /** The first whole snapshot that port's handoff already read: the engine boots with these records. */
   opened: { records: readonly PortWireRecord[] };
+  /**
+   * What the PAGE adds to its wiki, as preload tiddlers beside the boot set: its own plugin. The caller keeps their titles off
+   * the port (`port.localFilter`), since no island holds them.
+   */
+  pageWiki?: readonly Record<string, unknown>[];
 }
 
 /** The core's page paint: the startup that renders the page template into the document's body and removes the splash. */
@@ -59,13 +64,13 @@ export async function standStockPage(options: StockPageOptions) {
     const census = censusPreloads(options.inputs.preloadedTiddlers);
     const wikiCensus = censusRecords(options.opened.records, bootSetTitles(census.accepted), options.port.localFilter, bootSetModuleTitles(census.accepted));
     // THE NALU FORM, as the island's wave zero hands its seed to its own boot: census -> form -> preloads.
-    const wikiPreloads: Record<string, unknown>[] = wikiCensus.preloaded.map(record => naluFieldsOf({ title: record.title, record: { tiddler: shownFields(record.fields, record.omitted) } }));
+    const wikiPreloads: Record<string, unknown>[] = wikiCensus.preloaded.map(record => naluFieldsOf({ title: record.title, record: { tiddler: shownFields(record.fields, record.omitted, record.title) } }));
     // EVERY STOCK STARTUP RUNS: the page boot env disables none (`makePageBootEnv`), and the page takes the core's own `render`.
     // The house's boot set still carries an empty stand-in over that module (`lararium-boot-shadows`, written for a camera that
     // mounted the root widget itself); a worker island never runs a browser startup, so the stand-in serves no engine, and the
     // page leaves it out of its boot store.
     const bootSet = census.accepted.filter(record => record["title"] !== STOCK_RENDER);
-    await engine.boot({ bytes: options.inputs.coreBytes, sha256: options.inputs.coreCid }, [...bootSet, ...wikiPreloads], MIRROR_TOKEN);
+    await engine.boot({ bytes: options.inputs.coreBytes, sha256: options.inputs.coreCid }, [...bootSet, ...(options.pageWiki ?? []), ...wikiPreloads], MIRROR_TOKEN);
     const tw = engine.$tw;
     for (const refusal of [...census.refused, ...wikiCensus.refused]) tw.wiki.addTiddler(new tw.Tiddler({ title: `$:/temp/lares/alert/refused/${refusal.kind}/${refusal.title}`, text: `Plugin refused: ${refusal.title}`, tags: ["$:/tags/Alert"] }));
     const runtime = tw as unknown as { syncer?: unknown; syncadaptor?: unknown };
