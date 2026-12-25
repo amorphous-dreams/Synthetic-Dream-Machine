@@ -10,8 +10,11 @@
 //            `unsafe-inline` and no `unsafe-eval`; it holds no inline script, no inline handler, and loads one script, the
 //            ceremony's own. The hearth's header (`CEREMONY_POLICY` in `packages/lararium-node/src/pronaos-adapter.ts`) reads
 //            that same policy and `frame-ancestors 'none'`, which a meta policy cannot carry.
-//   broker   `packages/lararium-web/public/ceremony-broker.js` imports nothing, and answers a fetch only from
-//            bytes it weighed against the build's lines in its own script (`BUILT`), since any page may write the cache.
+//   broker   `packages/lararium-web/public/ceremony-broker.js` imports nothing, and answers a kept fetch only from
+//            bytes it weighed against the line of the kept build they belong to (`/lares-build-lines`, kept beside the
+//            bytes). Its own script's lines (`BUILT`) lend their headers where a kept file matches them. The weighing
+//            catches a torn or mixed build; a script of the origin that rewrites a build's bytes together with its
+//            lines passes it (lar:///ha.ka.ba/kina/a-kept-build-vouches-for-itself).
 //
 // SILENT-ZERO GUARD: a missing entry, document or broker, an unresolved edge or an empty graph reads red (exit 2).
 //

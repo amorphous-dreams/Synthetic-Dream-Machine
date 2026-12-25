@@ -11,7 +11,14 @@
  * rests on `window.lares.boot` (`state()`, `on()`), for a tiddler surface to read later.
  *
  * WHAT THE PAGE SAYS ONCE THE WIKI STANDS rides the core's alert tiddlers (`page.alert`): a vessel that ended, a port that
- * stays shut. Before that, the splash's own line says it, with the splash's two buttons (try again, start without the house).
+ * stays shut, a seeding peer that stays away from a vessel that dialed it before (`seeding-peer.ts`). Before that, the
+ * splash's own line says it, with the splash's two buttons (try again, start without the house).
+ *
+ * THE WAITING BUILD, FOR THE OFFER THAT MOVES CANON (`kept-build.ts`). The vessel boots from its own kept code, always; a newer
+ * build from the seeding peer rests beside it and waits. The page shows it as one tiddler, `$:/temp/lares/build/waiting` (fields
+ * `build`, `verified` yes or no, `files`, `standing`; absent where none waits), and offers one door, `window.lares.build`:
+ * `reading()` the latest read, `read()` a fresh one, `take()` the person's accept (the pointer moves; the caller reloads).
+ * The page itself calls `take()` nowhere: the surface that raises the canon offer does.
  *
  * THE PORT FOLLOWS THE VESSEL. One transport serves the page for its whole life and places through whichever vessel stands
  * now. When another vessel stands under the tab (this tab took the floor from one that closed, or the boot ran again), the
@@ -24,6 +31,7 @@ import { standPage } from "./stand-page.js";
 import { standWikisBeside, type WikisBeside } from "@lararium/tw5/page";
 import { makeWikiPorts } from "./wikis-beside-ports.js";
 import { makeVesselReadings } from "./vessel-readings.js";
+import { readBuilds } from "../kept-build.js";
 import pageWiki from "virtual:lares-page-wiki";
 import { waitWords } from "@lararium/mesh/nalu";
 
@@ -96,6 +104,20 @@ bootKey("set");
 
 const RELOAD = `<$button message="tm-browser-refresh">Reload this page</$button>`;
 
+/** The build that waits beside this vessel's own, as one tiddler a surface reads; absent where none waits. */
+const BUILD_WAITING = "$:/temp/lares/build/waiting";
+const showBuild = (): void => {
+  const tw = page?.tw as unknown as { wiki: { addTiddler(tiddler: unknown): void; deleteTiddler(title: string): void }; Tiddler: new (fields: Record<string, unknown>) => unknown } | undefined;
+  if (!tw) return;
+  const reading = boot.state().build;
+  const waiting = reading?.waiting ?? null;
+  if (waiting === null) { tw.wiki.deleteTiddler(BUILD_WAITING); return; }
+  tw.wiki.addTiddler(new tw.Tiddler({ title: BUILD_WAITING, build: waiting.build, verified: waiting.verified ? "yes" : "no", files: String(waiting.files), standing: reading?.standing ?? "",
+    text: `A newer build (${waiting.build.slice(0, 12)}) waits beside this vessel's own, ${waiting.verified ? "verified whole" : "unverified"}.` }));
+};
+/** The door the canon offer's surface calls: the build that waits, and the person's accept that takes it. */
+house["build"] = { reading: () => boot.state().build, read: () => readBuilds(), take: () => boot.takeBuild() };
+
 /**
  * End one of the vessel's standing waits by its name (the page plugin's `tm-lares-end-wait` listener calls this): the same
  * `vessel end <wait>` a person types at a console, through the vessel's own verb door.
@@ -150,6 +172,10 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     page = made;
     house["page"] = made;
     readings.seat(made.tw as never);
+    // A vessel that dialed its seeding peer before, and finds it away: one plain line. One that never dialed says nothing.
+    const away = boot.state().peerAway;
+    if (away !== null) made.alert("peer", away);
+    showBuild();
     // The wikis the person pins beside the face, each on a port of its own (`wikis-beside-ports.ts`).
     wikisBeside = standWikisBeside(made.tw as never, { here: surface, ...ports.options });
     // The wiki painted: this load ended whole.
@@ -170,6 +196,9 @@ boot.on((event) => {
   // the house answers it, so two events show and hide the button.
   else if (event.kind === "probing") { say("asking the house"); offer("local", true); }
   else if (event.kind === "relay") offer("local", false);
+  // A later run the seeding peer answers clears the line; one it stays away from raises it.
+  else if (event.kind === "peer") { if (event.away === null) page?.settle("peer"); else page?.alert("peer", event.away); }
+  else if (event.kind === "build") showBuild();
   else if (event.kind === "ended") {
     // Before the wiki stands the splash says why and offers the boot again; after it, the core's alert rail does.
     say(event.why, "err");

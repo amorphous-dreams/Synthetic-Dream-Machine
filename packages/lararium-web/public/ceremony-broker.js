@@ -10,22 +10,34 @@
 // An unanswered vessel claim ends on its claimant’s withdraw or a later event that finds its client gone.
 // It imports nothing and carries no content key.
 //
-// THE KEPT VISIT. A house that serves a page invites a peer; its silence never stops that peer's next waking. The page keeps one
-// whole visit (`src/kept-visit.ts`: public bytes alone, each hashed, a mark landing last), and this worker answers from it where
-// the house does not. The house speaks first: a page document waits HOUSE_PATIENCE_MS for it. A document answered from the kept
-// visit turns the worker `alone`, and every file after it comes from that same visit, so no page mixes two; the next page
-// document asks the house again.
+// THE VESSEL STANDS ON ITS OWN CODE. Once a vessel boots in this browser it stands as a node of its own, and no origin replaces its
+// code by itself. The page keeps the build it runs (`src/kept-build.ts`: public bytes alone, each hashed, a mark landing last),
+// and ONE kept build STANDS, named by a pointer. This worker answers every page document and code file from the standing build
+// first, always; the seeding peer answers only what no build here holds (a first arrival).
 //
-// THE BUILD'S LINES WEIGH EVERY KEPT PAGE. Any script on this origin may write the cache, the passphrase document's own lines
-// among them, so the cache vouches for nothing. The build writes each page and code file's sha256 and headers into `BUILT`, here in
-// this worker's own script, which no page can rewrite; a kept file whose bytes hash apart answers as if nothing were kept. The
-// seed, the closure and this file's own text cross as data, which the keeper and the vessel weigh for themselves.
+// A NEWER BUILD WAITS. The page asks the seeding peer for its build past this worker (`X-Lares-Ask-Peer`), verifies it whole and
+// keeps it BESIDE the standing one. It takes over by the person's act alone, the same accept that moves canon
+// (`takeWaitingBuild`): that act moves the pointer, and this worker answers from the new build at the next load.
+//
+// EACH KEPT BUILD CARRIES ITS OWN LINES (`/lares-build-lines`: the sha256 and headers of each file), since the browser re-reads
+// this script from the origin by its own update check, and a newer script must still answer for the build that stands. A kept
+// file whose bytes hash apart from its line answers as if nothing were kept. Any script of this origin may write a cache, and so
+// may rewrite a build's bytes together with its lines: the lines weigh a torn or mixed build, never a page that turned thief.
+// `BUILT` still carries this script's own build lines; where a kept file matches its `BUILT` line, the build's own headers answer.
+//
+// THE SEED CROSSES AS CANON, never as code: the seeding peer answers for it first, and the seed this vessel last stood on answers
+// where the peer stays away (`X-Lares-Kept` marks every kept answer, so the page reads who answered).
 const BUILT = /*built-lines*/{}/*built-lines*/;
-const DATA = { "/bundle-closure.json": "application/json", "/genesis/seed.json": "application/json", "/ceremony-broker.js": "application/javascript" };
-const VISIT_PREFIX = "lares-visit-";
-const VISIT_MARK = "/lares-visit-whole";
-const HOUSE_PATIENCE_MS = 4000;
-let alone = false;
+const BUILD_PREFIX = "lares-build-";
+const BUILD_MARK = "/lares-build-whole";
+const BUILD_LINES = "/lares-build-lines";
+const STANDING_CACHE = "lares-standing";
+const STANDING_AT = "/lares-standing";
+const SEED_CACHE = "lares-seed";
+const SEED_PATH = "/genesis/seed.json";
+const KEPT_HEADER = "X-Lares-Kept";
+const ASK_PEER_HEADER = "X-Lares-Ask-Peer";
+const PEER_PATIENCE_MS = 4000;
 const CEREMONY_PATH = "/ceremony.html";
 const held = new Map();
 const vesselClaims = new Map();
@@ -111,47 +123,56 @@ const route = (event) => {
   }
 };
 
-const visitOf = async () => {
-  for (const name of await self.caches.keys()) {
-    if (!name.startsWith(VISIT_PREFIX)) continue;
+/** The build that stands: the cache the pointer names, whole, with its own lines. Null where none stands yet. */
+const standingBuild = async () => {
+  try {
+    const pointer = await (await self.caches.open(STANDING_CACHE)).match(STANDING_AT);
+    if (!pointer) return null;
+    const name = (await pointer.text()).trim();
+    if (!name.startsWith(BUILD_PREFIX) || !(await self.caches.has(name))) return null;
     const cache = await self.caches.open(name);
-    if (await cache.match(VISIT_MARK)) return cache;
-  }
-  return null;
+    const lines = await cache.match(BUILD_LINES);
+    if (!lines || !(await cache.match(BUILD_MARK))) return null;
+    const read = JSON.parse(await lines.text());
+    return read && typeof read === "object" ? { cache, lines: read } : null;
+  } catch { return null; }
 };
-const visitPath = (pathname) => pathname === "/index.html" ? "/" : pathname;
-const belongsToVisit = (pathname) => pathname === "/" || pathname === "/ceremony.html" || pathname === "/ceremony-broker.js"
-  || pathname === "/bundle-closure.json" || pathname === "/genesis/seed.json" || pathname.startsWith("/assets/");
+const ownPath = (pathname) => pathname === "/index.html" ? "/" : pathname;
+const belongsToBuild = (pathname) => pathname === "/" || pathname === "/ceremony.html" || pathname === "/ceremony-broker.js"
+  || pathname === "/bundle-closure.json" || pathname.startsWith("/assets/");
 
 const keptFile = async (path) => {
-  const line = Object.hasOwn(BUILT, path) ? BUILT[path] : null;
-  if (!line && !Object.hasOwn(DATA, path)) return null;
-  const held = await (await visitOf())?.match(path);
+  const build = await standingBuild();
+  const line = build && Object.hasOwn(build.lines, path) ? build.lines[path] : null;
+  if (!line || typeof line.sha256 !== "string") return null;
+  const held = await build.cache.match(path);
   if (!held) return null;
   const bytes = await held.arrayBuffer();
-  if (!line) return new Response(bytes, { headers: { "Content-Type": DATA[path] } });
   const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return digest === line.sha256 ? new Response(bytes, { headers: line.headers }) : null;
+  const built = Object.hasOwn(BUILT, path) && BUILT[path].sha256 === digest ? BUILT[path].headers : line.headers;
+  return digest === line.sha256 ? new Response(bytes, { headers: { ...built, [KEPT_HEADER]: "1" } }) : null;
 };
 
-const answerPage = async (request, path) => {
-  const document = request.mode === "navigate";
-  const kept = () => keptFile(path);
-  if (alone && !document) { const held = await kept(); if (held) return held; }
-  const house = fetch(request).then((response) => response.status >= 500 ? null : response, () => null);
-  const patience = document ? new Promise((resolve) => { setTimeout(() => resolve(null), HOUSE_PATIENCE_MS); }) : null;
-  const first = await (patience ? Promise.race([house, patience]) : house);
-  if (first) { if (document) alone = false; return first; }
-  const held = await kept();
-  if (held) { if (document) alone = true; return held; }
-  return (await house) ?? Response.error();
+/** The vessel's own code first; the seeding peer answers only what no standing build holds. */
+const answerOwn = async (request, path) => (await keptFile(path)) ?? fetch(request);
+
+/** The seed: the seeding peer first, and the seed this vessel last stood on where the peer stays away. */
+const answerSeed = async (request) => {
+  const peer = fetch(request).then((response) => response.status >= 500 ? null : response, () => null);
+  const patience = new Promise((resolve) => { setTimeout(() => resolve(null), PEER_PATIENCE_MS); });
+  const first = await Promise.race([peer, patience]);
+  if (first) return first;
+  const held = await (await self.caches.open(SEED_CACHE)).match(SEED_PATH).catch(() => undefined);
+  if (held) return new Response(await held.arrayBuffer(), { headers: { "Content-Type": "application/json", [KEPT_HEADER]: "1" } });
+  return (await peer) ?? Response.error();
 };
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
-  // While the page stands alone nobody waits on the house's arrival word: the probe hears at once that none answers.
-  if (alone && url.pathname === "/.well-known/lar") { event.respondWith(Response.error()); return; }
-  const path = visitPath(url.pathname);
-  if (belongsToVisit(path)) event.respondWith(answerPage(event.request, path));
+  // The page asks the seeding peer itself (a newer build, the seed it keeps): this worker stands aside.
+  if (event.request.headers && event.request.headers.get(ASK_PEER_HEADER)) return;
+  const path = ownPath(url.pathname);
+  if (path === SEED_PATH) event.respondWith(answerSeed(event.request));
+  else if (belongsToBuild(path)) event.respondWith(answerOwn(event.request, path));
 });
