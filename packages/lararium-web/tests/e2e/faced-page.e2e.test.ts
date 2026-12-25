@@ -307,3 +307,58 @@ test("T1–T11 a page on the daemon wiki opens the herm beneath, offers its page
   assert.deepEqual([ends.word, ends.walked], ["held", false], "the page let go reads held after a reload");
   await context.close();
 });
+
+/**
+ * C1 — FOUR STARTS BESIDE A PEER THAT DELIVERS DURING LOAD. One tab stays open on the faced profile; a second tab starts four
+ * times beside it, so a sibling delivers the profile's documents while each start still loads them from the store. After each
+ * start the walk reads the browser's own store: per document, how many whole copies (`snapshot` chunks) and how many chunks rest.
+ */
+test("C1 four starts beside an open tab leave each document one whole copy at rest", async () => {
+  const { context, page, stood } = await founded("faced-copies");
+  await page.reload();
+  await stood();
+  await hermOpen(page);
+  const rested = (on: Page) => on.waitForFunction(() => (window as unknown as Tw).$tw.lares.wikis.unkept().length === 0 && (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, FOREVER);
+  await rested(page);
+  const census = () => page.evaluate(async () => {
+    const ask = <T,>(request: IDBRequest<T>) => new Promise<T>((done, fail) => { request.onsuccess = () => done(request.result); request.onerror = () => fail(request.error); });
+    const out: Array<{ db: string; store: string; docs: number; chunks: number; bytes: number; wholeCopies: number; mostCopies: number; sample: string }> = [];
+    for (const { name } of await indexedDB.databases()) {
+      if (!name) continue;
+      const db = await ask(indexedDB.open(name));
+      for (const store of [...db.objectStoreNames]) {
+        const at = db.transaction(store, "readonly").objectStore(store);
+        const keys = await ask(at.getAllKeys()), values = await ask(at.getAll());
+        const copies = new Map<string, number>(), docs = new Set<string>();
+        let bytes = 0;
+        keys.forEach((key, i) => {
+          const parts = Array.isArray(key) ? key.map(String) : [String(key)];
+          const kind = parts.findIndex((part) => part === "snapshot" || part === "incremental");
+          const doc = kind > 0 ? parts.slice(0, kind).join("/") : parts[0]!;
+          docs.add(doc);
+          if (kind > 0 && parts[kind] === "snapshot") copies.set(doc, (copies.get(doc) ?? 0) + 1);
+          const value = values[i] as { binary?: { byteLength: number } } | { byteLength?: number } | undefined;
+          bytes += (value as { binary?: { byteLength: number } })?.binary?.byteLength ?? (value as { byteLength?: number })?.byteLength ?? 0;
+        });
+        out.push({ db: name, store, docs: docs.size, chunks: keys.length, bytes, wholeCopies: [...copies.values()].reduce((sum, n) => sum + n, 0), mostCopies: Math.max(0, ...copies.values()), sample: JSON.stringify(keys[0] ?? null).slice(0, 120) });
+      }
+      db.close();
+    }
+    return out;
+  });
+  const readings: Array<{ start: number; stores: Awaited<ReturnType<typeof census>> }> = [{ start: 0, stores: await census() }];
+  for (let start = 1; start <= 4; start++) {
+    const tab = await context.newPage();
+    await tab.goto(baseUrl);
+    await stood(tab);
+    await hermOpen(tab);
+    await rested(tab);
+    await tab.close();
+    await rested(page);
+    readings.push({ start, stores: await census() });
+  }
+  for (const { start, stores } of readings) console.log(`[faced-page] copies start=${start} ${JSON.stringify(stores)}`);
+  for (const { start, stores } of readings) for (const store of stores) assert.ok(store.mostCopies <= 1, `after start ${start}, no document of ${store.db}/${store.store} rests more than one whole copy (${store.mostCopies})`);
+  if (SHOTS) writeFileSync(`${SHOTS}/faced-copies-${process.env["LAR_COPIES_LABEL"] ?? "run"}.json`, JSON.stringify(readings, null, 1));
+  await context.close();
+});
