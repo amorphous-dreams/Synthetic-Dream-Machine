@@ -28,6 +28,14 @@ describe.skipIf(!!wikiSkip)(`two people, two devices${skipNote}`, () => {
     await d.close();
   });
 
+  test("story 2: both add a tag, and all tags stand once each", async () => {
+    const d = await twoHouses({ working: [standing] });
+    d.a.type(X, { tags: "a b c" }); d.b.type(X, { tags: "a b d" });
+    await d.sync();
+    expect(both(d, (_h, p) => ({ tags: sorted(p.field(X, "tags")), drafts: p.drafts() }))).toEqual({ tags: ["a", "b", "c", "d"], drafts: {} });
+    await d.close();
+  });
+
   test("story 3: both rewrite the text; one shows everywhere, and the other rests as its own draft", async () => {
     const d = await twoHouses({ working: [standing] });
     d.a.type(X, { text: "by a" }); d.b.type(X, { text: "by b" });
@@ -51,6 +59,19 @@ describe.skipIf(!!wikiSkip)(`two people, two devices${skipNote}`, () => {
     d.a.type(X, { text: "edited" }); void d.b.adaptor.raiseKapae(X);
     await d.sync();
     expect(both(d, (h, p) => ({ held: h.s.held("working", X), beneath: h.s.beneath("working", X), text: p.text(X) }))).toEqual({ held: "(kapae)", beneath: "edited", text: undefined });
+    await d.close();
+  });
+
+  test("story 7: a tag typed while the road stood shut goes again and meets the other device's tag; all tags stand", async () => {
+    const d = await twoHouses({ working: [standing] });
+    d.a.road.shut = true;
+    d.a.type(X, { tags: "a b c" }); d.b.type(X, { tags: "a b d" });
+    await d.idle();
+    expect([d.one.held(X, "tags"), d.a.unsent()], "the write waits, and shows so").toEqual(["a b", [X]]);
+    d.a.road.shut = false; await d.idle();
+    await d.sync();
+    expect(both(d, (h, p) => ({ tags: sorted(h.held(X, "tags")), shown: sorted(p.field(X, "tags")), drafts: p.drafts(), alerts: p.alerts() })))
+      .toEqual({ tags: ["a", "b", "c", "d"], shown: ["a", "b", "c", "d"], drafts: {}, alerts: [] });
     await d.close();
   });
 });

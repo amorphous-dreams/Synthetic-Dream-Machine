@@ -529,7 +529,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
           // THE WRITE ENTERS THE WIKI, AS A HAND'S EDIT DOES, and the shore lands it as one change of its layer under this act's name
           // (lar:///ha.ka.ba/course/every-edit-enters-at-the-shore). A refusal leaves the wiki as it stood.
           await wikiLandsWhole(ctx.tw5, { act: token, ...origins.get(family), bag: family === "(default)" ? working! : family,
-            puts: puts.map((put) => put.tiddler as Readonly<Record<string, string>>), leaves, retracts, ...(base ? { base } : {}) });
+            puts: puts.map((put) => put.tiddler as Readonly<Record<string, string>>), leaves, retracts, ...(base ? { base } : {}), ...(members.length === 1 ? { own: true as const } : {}) });
           for (const title of leaves) draftsOpen.delete(title);
           port.ledger.recordApplied(msg.txId, family);
         } catch (error) {
