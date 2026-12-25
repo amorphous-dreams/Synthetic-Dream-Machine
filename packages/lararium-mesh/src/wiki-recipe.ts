@@ -700,9 +700,6 @@ export interface WikiMountSpec {
   grants: import("./island-protocol.js").IslandGrants;
   /** The canon address the slot bindings key on: a document url, or a house canon bag's floor address (which no grant names). */
   canonUrl?: string;
-  /** `standing`: a read woke this wiki, so its slot grants name only the layers that already stood. Absent: a person's opening
-   *  or a write asked for it, and every layer the face may hold was minted. */
-  slots?: "standing";
   /** An unworn hat's own daemon wiki: the mount reads this hat's grants, and its island receives this hat's slot documents alone. */
   hat?: HatMount;
 }

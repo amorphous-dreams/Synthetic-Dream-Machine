@@ -33,7 +33,6 @@ import { crossingDirection } from "../src/crossing-direction.js";
 import { resolveDiskMirrors } from "../src/vessel-island-pool-core.js";
 // `../tests/` so the witness's stripped copy under `.unbuilt-laws/` resolves the fixture too.
 import { seatedCharter } from "../tests/charter-fixture.js";
-import { kahuHand, strangerHand } from "../tests/kahu-reach-fixture.js";
 import * as ed25519 from "@noble/ed25519";
 import { mintDelegatedHostingAct, signHostingDelegation, verifyDelegatedHostingAct } from "../src/hosting-delegation.js";
 import { grantPublicHalf, issueWalkerGrant, verifyWalkerGrant } from "../src/walker-grant.js";
@@ -93,16 +92,6 @@ describe("④ promotion into canon", () => {
 
   test.skip("A PROMOTION WITHOUT A RECEIPT IS NOT DURABLE — DEFERRED: the other half of the graph above. A write that lands in canon carrying no receipt must be refusable after the fact, or the receipt is decoration rather than the record", () => {
     expect(Object.keys(mesh)).toContain("promotionReceipt");
-  });
-
-  test("A NON-KAHU MOVE INTO A CANON BAG REFUSES — BUILT (W26 slice 6): every door into `bags/lararium` calls the ONE predicate, `requireKahuReach` over `kahuCabalCanonAccess`, before it writes. This floor pins the predicate against each stranger the cabal names; `packages/lararium-tw5/tests/kahu-reach-doors.test.ts` walks every door by name", async () => {
-    for (const bag of mesh.houseCanonBags()) {
-      for (const kind of ["joined-without-admission", "admitted-not-joined", "removed", "no-cabal"] as const) {
-        await expect(mesh.requireKahuReach(bag, await strangerHand(kind), "MOVE")).rejects.toMatchObject({ reason: "kahu-reach" });
-      }
-      await expect(mesh.requireKahuReach(bag, undefined, "MOVE")).rejects.toMatchObject({ reason: "kahu-reach" });   // fail closed
-      await expect(mesh.requireKahuReach(bag, await kahuHand(), "MOVE")).resolves.toBeUndefined();                  // CONTROL: the Kahu hand
-    }
   });
 
   test.skip("A NON-KAHU COPY OUT OF CANON SUCCEEDS — DEFERRED: the shadow copy must stay cheap (operator ruling), and canon's read-only mount carries it by copy-up on the overlay path. The RESIDENCY path reaches a bag's own doc and mounts nothing, so no test proves the cheap direction stays cheap there", () => {

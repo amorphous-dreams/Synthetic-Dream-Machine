@@ -400,8 +400,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(String(fell["has"])).toContain("bag/pack");
   });
 
-  test("RED: a wiki that holds no canon casts by the shape the herm holds", async () => {
-    const CANON = "lar:///ha.ka.ba/bags/lararium";
+  test.each(["lar:///ha.ka.ba/bags/floor", "lar:///ha.ka.ba/bags/lararium"])("RED: a wiki that holds no canon casts by the shape the herm holds, stamped %s", async (CANON) => {
     const r = await rig({ canon: false, herm: [
       { title: ORACLE_CARRIER, text: "", "$origin-bag": CANON },
       { title: `${ORACLE_CARRIER}${RECORD_SLOT}`, text: CARRIER_RECORD, "$origin-bag": CANON },

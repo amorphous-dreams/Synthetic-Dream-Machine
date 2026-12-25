@@ -25,6 +25,7 @@ import type { Repo } from "@lararium/mesh/automerge";
 import type { SecretHomeStore, SecretRestAnswer } from "@lararium/mesh/secret-home";
 import type { WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import type { TW5Engine }                        from "./tw5-vm.js";
+import type { RecipeReadyBinding }              from "./island-recipe.js";
 import type { ReceiptCapability }                        from "./receipt.js";
 
 export interface IslandContext {
@@ -43,8 +44,13 @@ export interface IslandContext {
    * it. Absent where the island stands no adaptor.
    */
   saveBagOf?: (title: string, fields?: Readonly<Record<string, unknown>>) => string | null;
-  /** Lay in the slot layers this wiki gained since its mount, and the catalog of a face that lit since, each by its granted address. Absent where no kernel stands the island. */
-  joinLayers?: (gained: { readonly workingUrl?: string; readonly draftUrl?: string; readonly personalUrl?: string; readonly faceCatalogUrl?: string }) => Promise<void>;
+  /**
+   * Lay each bound document this wiki's recipe names and no layer holds yet: the start's own procedure, run again. `over` names the
+   * recipe as its live record reads now. Running it over what already stands changes nothing.
+   */
+  standLayers?: (arrived: readonly RecipeReadyBinding[], over?: WikiRecipe) => Promise<void>;
+  /** Run the start's procedure again over widened grants: the layers they name, and the catalog of a face that lit since. Absent where no kernel stands the island. */
+  standAgain?: (widened?: { readonly workingUrl?: string; readonly draftUrl?: string; readonly personalUrl?: string; readonly faceCatalogUrl?: string }) => Promise<void>;
   /** Where a hand's delete of `title` would land: the layer its record rests in. Stands beside `saveBagOf`. */
   deleteBagOf?: (title: string) => string | null;
   /** Settles once this island's shore landing queue stands drained (no wave queued, none draining). Absent where the island stands no adaptor. */
@@ -202,7 +208,7 @@ export type WritableOutcome = { readonly state: "standing" } | { readonly state:
  * vessel state) and no engine: `tw5`, the shore's drain and save probe, and the receipt stand only at the writable marker. The kernel
  * fills that same object in at the marker, so a behavior that keys a memory on the composed context reads it again from the whole one.
  */
-export type ComposedIslandContext = Omit<IslandContext, "tw5" | "requestDrain" | "saveBagOf" | "deleteBagOf" | "joinLayers" | "landingIdle" | "receipt">;
+export type ComposedIslandContext = Omit<IslandContext, "tw5" | "requestDrain" | "saveBagOf" | "deleteBagOf" | "standAgain" | "landingIdle" | "receipt">;
 
 export interface IslandBehavior {
   /**

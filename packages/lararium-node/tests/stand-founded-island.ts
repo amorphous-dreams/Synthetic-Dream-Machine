@@ -25,7 +25,8 @@ import { makeIslandRepo, attachMessageChannelSync } from "@lararium/mesh/island-
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
 import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
-import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { layIslandComposition, standLayersOf } from "@lararium/tw5";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import * as ed25519 from "@noble/ed25519";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
@@ -73,9 +74,16 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
     composite.addLayer({ bagId: DAEMON_BAG_ID, store, writable: true });
     store.markSyncComplete();
   }
+  const handles = new Map([[wikiBagUri("daemon"), daemonHandle]]);
+  // The island's own start over this composition, as the kernel hands it to the behavior. A caller that brings its composite lays
+  // its own wiki over it and hands its own procedure.
+  const standLayers = opts.composite ? undefined
+    : standLayersOf(layIslandComposition({ composite, recipe: { wikiSlug: "daemon" }, ready: [] }), handles as never);
+  // No engine boots here: its wiki reads the working layer as the one that takes the saves, as the marker finds it.
+  const readsWorking = { $tw: { wiki: { getTiddlerText: () => wikiSlotUri("daemon", "working") } } };
   const ctx = {
-    wikiUri: "lar:///ha.ka.ba/wikis/daemon", composite, tw5: (opts.tw5 ?? {}) as never,
-    handles: new Map([[wikiBagUri("daemon"), daemonHandle]]), post: () => {},
+    wikiUri: "lar:///ha.ka.ba/wikis/daemon", composite, tw5: (opts.tw5 ?? readsWorking) as never,
+    handles, ...(standLayers ? { standLayers } : {}), post: () => {},
     repo: islandRepo, catalogUrl: catalog.url, floorUrl: oracle.url, engine: { sha256: "", version: "" },
     recipe: { wikiSlug: "daemon" },
     secretStore: new AutomergeDocStore(secret.secretHandle, SECRET_HOME_ID), secretRest: secret.secretRest,

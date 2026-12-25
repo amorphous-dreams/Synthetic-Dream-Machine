@@ -113,8 +113,6 @@ export interface BindingResolver {
     fingerprint: string,
     recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] },
     wikiSlug: string,
-    /** `mint: false`: a read asks, and the answer names the layers that stand and mints none. */
-    opts?: { readonly mint?: boolean },
   ): Promise<SlotBindings>;
 }
 
@@ -175,23 +173,20 @@ const PRIMARY_MIRROR_BAGS: readonly string[] = [LARARIUM_DOC_URI];
 export async function resolveSlotDocs(
   binding: BindingResolver,
   wiki: { wikiSlug: string; wikiUrl: string },
-  opts: { readonly mint?: boolean } = {},
 ): Promise<SlotBindings> {
   const recipeTrace = { wikiDocId: wiki.wikiUrl, libraryBagDocIds: [] as readonly string[] };
   const fingerprint = await computeRecipeFingerprint(recipeTrace);
-  return opts.mint === false ? binding.resolveBinding(fingerprint, recipeTrace, wiki.wikiSlug, { mint: false }) : binding.resolveBinding(fingerprint, recipeTrace, wiki.wikiSlug);
+  return binding.resolveBinding(fingerprint, recipeTrace, wiki.wikiSlug);
 }
 
 export async function buildWikiMountSpec(
   binding: BindingResolver,
   inputs:  PrimaryMountInputs,
-  opts:    { readonly mint?: boolean } = {},
 ): Promise<{ spec: WikiMountSpec; personalUrl: string | null; draftUrl: string | null; workingUrl: string | null }> {
   const { wikiSlug } = inputs.recipe;
   // AN UNWORN HAT'S DAEMON WIKI asks under its own id and mints nothing: the daemon names the layers that hat's own wear made.
   const ofHat = hatOfWikiId(inputs.activeWikiId) !== null;
-  if (ofHat) opts = { mint: false };
-  const { personalUrl, draftUrl, workingUrl, writeSlot, hat } = await resolveSlotDocs(binding, { wikiSlug: ofHat ? inputs.activeWikiId : wikiSlug, wikiUrl: inputs.wikiUrl }, opts);
+  const { personalUrl, draftUrl, workingUrl, writeSlot, hat } = await resolveSlotDocs(binding, { wikiSlug: ofHat ? inputs.activeWikiId : wikiSlug, wikiUrl: inputs.wikiUrl });
   if (ofHat && !hat) throw new Error(`hat-not-lit: ${inputs.activeWikiId}: the daemon names no layers for this hat`);
 
   // Typed structural grants — no slot dictionary. Library bags never ride the
@@ -228,20 +223,20 @@ export async function buildWikiMountSpec(
     mirrorBags: [...PRIMARY_MIRROR_BAGS, wikiSlotUri(wikiSlug, "temp"), wikiSlotUri(wikiSlug, "draft"), ...(writeSlot === "personal" ? [] : [wikiSlotUri(wikiSlug, "working")]), wikiSlotUri(wikiSlug, "personal"), wikiBagUri(wikiSlug)],
   };
 
-  return { spec: { coreHash: inputs.coreHash, recipe, grants, canonUrl: inputs.wikiUrl, ...(opts.mint === false ? { slots: "standing" as const } : {}), ...(hat ? { hat: { hearth: hat.hearth, ...(hat.diskMirrors ? { diskMirrors: hat.diskMirrors } : {}) } } : {}) }, personalUrl, draftUrl, workingUrl };
+  return { spec: { coreHash: inputs.coreHash, recipe, grants, canonUrl: inputs.wikiUrl, ...(hat ? { hat: { hearth: hat.hearth, ...(hat.diskMirrors ? { diskMirrors: hat.diskMirrors } : {}) } } : {}) }, personalUrl, draftUrl, workingUrl };
 }
 
 /**
  * A KEPT SPEC READS ITS SEAT AGAIN: the same wiki, engine, recipe and canon, over the slot grants the daemon answers now. A
  * spec that names no canon address holds no slot to read again and returns as it stands.
  */
-export async function rebindWikiSpec(binding: BindingResolver, kept: WikiMountSpec, activeWikiId: string, opts: { readonly mint?: boolean } = {}): Promise<WikiMountSpec> {
+export async function rebindWikiSpec(binding: BindingResolver, kept: WikiMountSpec, activeWikiId: string): Promise<WikiMountSpec> {
   const wikiUrl = kept.canonUrl;
   if (!wikiUrl || !kept.grants.catalogUrl) return kept;
   return (await buildWikiMountSpec(binding, {
     activeWikiId, recipe: kept.recipe, coreHash: kept.coreHash, islandUrl: kept.grants.islandUrl, wikiUrl, catalogUrl: kept.grants.catalogUrl,
     ...(kept.grants.floorJudge ? { floorJudge: true as const } : {}),
-  }, opts)).spec;
+  })).spec;
 }
 
 /**

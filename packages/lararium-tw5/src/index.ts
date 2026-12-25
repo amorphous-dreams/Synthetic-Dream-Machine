@@ -110,7 +110,7 @@ export type {
 
 export { IslandAdaptor, HAND_ACT, PARALLEL_DRAFT_ACT, shoreRecordHash, shoreRecordHashRuns } from "./island-adaptor.js";
 export type { ShoreReceipt, ShoreVotum, ShoreCustody } from "./island-adaptor.js";
-export { layIslandComposition, mountIslandShore, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader, wikiCollectReceipts, wikiCollectsAct, wikiWearsFace, bindShoreCustody, wikiStampsReceipt, seatShore } from "./island-recipe.js";
+export { layIslandComposition, standLayersOf, mountIslandShore, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader, wikiCollectReceipts, wikiCollectsAct, wikiWearsFace, bindShoreCustody, wikiStampsReceipt, seatShore } from "./island-recipe.js";
 export type { LayIslandCompositionInput, RecipeReadyBinding } from "./island-recipe.js";
 export { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, enginePool } from "./face-engine.js";
 export { composeWikiEngine, composeWikiEngineSource, wikiEngines } from "./wiki-engine.js";
@@ -234,7 +234,6 @@ export { makeCourseLeaveReactor } from "./course-leave-verb.js";
 // The grant that crosses to a wiki's own island: the daemon wiki computes it, the island serves under it.
 export { pageBagsOf, pageWritesOf, type PortShown } from "./fenced-port.js";
 export { groundOfRecipe, wikiGrantOf } from "./wiki-grant.js";
-export { grantedWake } from "./wiki-granted-verbs.js";
 export { callReaderOfPack, type CallPack } from "./modules/call.js";
 export { keepPacks } from "./kept-packs.js";
 export type { WikiCrossing } from "./verb-dispatcher.js";

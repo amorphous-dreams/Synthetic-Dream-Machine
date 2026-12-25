@@ -3284,7 +3284,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       },
       close: (binding) => { vmManager.closePortBinding(binding); daemonPort(() => { daemon.closePortBinding(binding); return { ok: true }; }); },
       wake: async (surface, binding) => surface !== DAEMON_SURFACE_ID && !vmManager.knowsSpec(surface) ? "surface-unknown"
-        : portPolicy(binding, surface) === null ? "port-not-granted" : surface === DAEMON_SURFACE_ID ? null : activationRefusal(await wikiActivation.ensureActive(surface, "open")),
+        : portPolicy(binding, surface) === null ? "port-not-granted" : surface === DAEMON_SURFACE_ID ? null : activationRefusal(await wikiActivation.ensureActive(surface)),
     },
     // The mirror boots natively from these names: the core and plugin CIDs its island booted from.
     mirrorInputs: (surface) => surface === DAEMON_SURFACE_ID ? Promise.resolve(daemon.mountInputs()) : !vmManager.has(surface) ? Promise.resolve(null)

@@ -586,6 +586,19 @@ function refuseWithheld(title: string, verb: string, read = false): void {
   if (read ? withheldFromReads(title) : withheldFromDoor(title)) throw new VerbRefusal("tiddler-withheld", doorWithheldReason(title, verb));
 }
 
+/** THE BAGS CANON READS FROM IN THE HERM: the floor's own, which stamps every page the canon cut lays, and the live canon bag. */
+const HERM_CANON: readonly string[] = [FLOOR_BAG, ...canonFloorOf(HERM_WIKI_SLUG)];
+
+/**
+ * THE HERM SAYS WHAT ITS ANSWER HOLDS OF CANON, so no reader guesses from a layer's name (a meme's answer names none): `held` for canon's
+ * own page, `edited` for one whose edit rests in the herm until residency carries it back, nothing for a page canon never held.
+ */
+async function canonStanding(opts: TiddlerVerbOptions, slug: string, bag: string | null, title: string): Promise<{ readonly canon?: "held" | "edited" }> {
+  if (!isHermWiki(slug) || bag === null) return {};
+  if (HERM_CANON.includes(bag)) return { canon: "held" };
+  return (await opts.composite.resolveAll(rootAddressOf(title))).some(({ bagId }) => HERM_CANON.includes(bagId)) ? { canon: "edited" } : {};
+}
+
 /** A bag that rests public: the floor, which carries public bags alone, or one bag the floor carries. No face needs a cap on it. */
 const openToAll = (opts: TiddlerVerbOptions, bag: string): boolean => bag === FLOOR_BAG || (opts.floorCanon?.(bag) ?? null) !== null;
 
@@ -1004,7 +1017,7 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
   // ONE RECORD, ONE ANSWER: the same bag and title carrying the same words. A face's own layer of its daemon wiki shares a bag's name
   // with every other face's, so there the wiki counts too.
   // The house's canon reads as one place, live or off the floor beneath, and the herm answers for it wherever the herm was asked.
-  const canon = new Set<string>([FLOOR_BAG, ...canonFloorOf(HERM_WIKI_SLUG)]);
+  const canon = new Set<string>(HERM_CANON);
   const holders = new Map<string, Array<{ wiki: ReachedWiki<VisitedEngine>; address: string; hit: VisitFound }>>();
   for (const { wiki, hits } of speaking) {
     for (const [address, hit] of hits) {
@@ -1627,7 +1640,10 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
       const sink = { titles: () => view.allTitles(), inReach: () => titlesSeen(view), read: (t: string) => (view.getTiddler(t) as { fields?: TiddlerFields } | undefined)?.fields };
       const prefix = `${rootAddressOf(title)}#`;
       const withheld = wiki.allTitles().filter((t) => t.startsWith(prefix) && !staysHome(t) && !view.tiddlerExists(t)).length;
-      return memeAnswer(engine, sink, { recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, takesWrites: bag === anchor.bag, answered }, title, args, asked, opts.resolveByCid, placeIn, withheld);
+      // One edited slot makes an edited meme: the slot's own layer speaks where the root still reads as canon's.
+      const bags = !isHermWiki(anchor.slug) ? [] : view.allTitles().filter((t) => t.startsWith(prefix)).map((t) => { const at = view.getTiddler(t); return at ? readRecord(at).bag : null; });
+      const over = await canonStanding(opts, anchor.slug, bags.find((at) => at !== null && !HERM_CANON.includes(at)) ?? bag, title);
+      return memeAnswer(engine, sink, { recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, takesWrites: bag === anchor.bag, answered: { ...answered, ...over } }, title, args, asked, opts.resolveByCid, placeIn, withheld);
     }
     // A READ AT HEADS reads the wiki's own layer as it stood there, through the wiki seat's sink (`readAtHeads`).
     const at = optionalStringArg(args, "at");
@@ -1651,7 +1667,8 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
     // A READ THAT ANSWERS "MOVED TO" LAYS ITS MARK (forwarder-pass.ts), only where the mark lacks: the quiet forwarders are the ones with none.
     const mark = laidMark(title, fields, wiki.getTiddler(`${MARK_PREFIX}${title}`)?.fields as Record<string, string> | undefined);
     if (mark !== null) wiki.addTiddler(new engine.Tiddler(mark));
-    return recordAnswer({ recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, answered }, title, read, bag, placeIn(title));
+    const over = await canonStanding(opts, anchor.slug, bag, title);
+    return recordAnswer({ recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, answered: { ...answered, ...over } }, title, read, bag, placeIn(title));
   };
 });
 
@@ -1660,11 +1677,11 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
  * (`herm:lar:///…`). It rides around the one door every wiki's read passes, so a wiki in its own island hears it as the daemon wiki does.
  *   · The wiki answers first: a page of its own at a canon address stands.
  *   · Canon alone answers for a miss, at a `lar:///` title alone. A plain title (`Filters`) hears the herm's address for it, never the page. A page saved in the shared herm keeps its miss here, since its reader would take it for this wiki's, and the miss names the herm's address for it.
+ *   · A canon page edited in the herm answers whole, edit and all, and says canon lacks it yet; one deleted there stays a miss.
  *   · A read of one bag, of a past state or of another face asks for that place and hears that place alone.
  *   · A silent herm leaves the miss standing, and at a `lar:///` title says so.
  */
 export function canonFromTheHerm(get: VerbReactor): VerbReactor {
-  const canon = new Set<unknown>(canonFloorOf(HERM_WIKI_SLUG));
   return async (args, ctx) => {
     const answer = await get(args, ctx) as Record<string, unknown>;
     const missed = answer["title"], asked = args["title"];
@@ -1680,7 +1697,8 @@ export function canonFromTheHerm(get: VerbReactor): VerbReactor {
         const { arriving } = held["miss"] as Miss;
         return arriving === undefined || !rooted ? answer : { ...answer, miss: { ...(answer["miss"] as Miss), arriving } };
       }
-      if (rooted && canon.has((held["tiddler"] as { bag?: unknown } | null)?.bag ?? held["bag"])) return held;
+      if (rooted && held["canon"] === "edited") return noted(held, "edited in the herm; canon does not carry this edit yet");
+      if (rooted && held["canon"] === "held") return held;
       return { ...answer, miss: { ...(answer["miss"] as Miss), hermHolds: hermTitle(missed) } };
     } catch (e) {
       // A pin the herm's page breaks names a real difference, so its reader hears it.
@@ -1718,7 +1736,7 @@ const HERM_SILENT: HermSaid = { pages: [], lacks: "the herm gave no answer" };
 /** The pages the herm answers this face about `title`, asked by the end of a filter that starts from it. Canon alone counts as lacking: TiddlyWiki's manual may still travel. */
 async function hermPages(doors: Parameters<Around>[1], title: string, question: string, ctx: VerbContext): Promise<HermSaid> {
   const ask = doors("wiki-filter"), named = !title.includes("]") ? `[[${title}]]` : !title.includes('"') ? `"${title}"` : `'${title}'`;
-  const pages: string[] = [], canon = canonFloorOf(HERM_WIKI_SLUG) as readonly string[];
+  const pages: string[] = [], canon = HERM_CANON;
   let lacks: string | null = null;
   if (ask === undefined) return HERM_SILENT;
   try {
@@ -1747,7 +1765,7 @@ const hermHoldsWords = (title: string): string => `the herm holds a page by this
 /** The pages that name the title a filter starts from. */
 const NAMED_BY = ":map:flat[lares.mentions<currentTiddler>] :and[!is[blank]sort[title]]";
 /** The canon pages a rename of that title would have to rewrite, by the relinker's own reading. */
-const CANON_LINKS = `+[relink:backreferences[]sort[title]] :filter[enlist[${canonFloorOf(HERM_WIKI_SLUG).join(" ")}]match{!!$origin-bag}]`;
+const CANON_LINKS = `+[relink:backreferences[]sort[title]] :filter[enlist[${HERM_CANON.join(" ")}]match{!!$origin-bag}]`;
 /** Whether the herm's engine carries the relinker: without it TiddlyWiki reads `relink` as a field's name, and finds nothing. */
 const RELINKS = "+[modules[]match[$:/plugins/flibbles/relink/js/filteroperators/relink.js]]";
 

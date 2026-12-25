@@ -88,9 +88,9 @@ export function needsGrant(verb: string): boolean { return GRANTED.has(verb); }
 /** The verbs that write, as the daemon's table marks them: neither the catalog nor the TW5 docs takes one. */
 const WRITES: ReadonlySet<string> = new Set(["wiki-render-out-prepare", "wiki-action", "carrier-act", "ewer-pour", "tiddler-put", "tiddler-delete", "tiddler-rename"]);
 
-/** What a granted verb asks of a sleeping wiki: a write mints the layer it lands in, and every other verb wakes what stands. */
-export const grantedWake = (verb: string, args: Readonly<Record<string, unknown>>): "open" | "read" =>
-  WRITES.has(verb) || verb === "oracle-cast" || (verb === "msg" && args["read"] !== "inbox") ? "open" : "read";
+/** Whether a granted verb reads alone, landing nothing. */
+export const grantedReads = (verb: string, args: Readonly<Record<string, unknown>>): boolean =>
+  !(WRITES.has(verb) || verb === "oracle-cast" || (verb === "msg" && args["read"] !== "inbox"));
 
 /** The verbs that leave something in the island's own memory (a watch, a stream's marks, what an action sets, a `$:/state` or `$:/temp`
  *  title no document rests): their wiki outlasts its quiet after them, until the cap wants its place. */
