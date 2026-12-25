@@ -31,9 +31,16 @@ describe("the API root gathers its acts by tag", () => {
     expect(AFFORDANCE_TAG).toBe(API);
   });
 
-  // The floor lowers only by a deliberate burn: 285 once the bundle burn took export, import and the keep-seat reseat (2026-12-13).
+  // ONE ACT PER REACH OF THE WALK, BY NAME: a walk that reads nothing, or loses a family of carriers, reads red by name,
+  // so the loop below never passes over an empty set.
+  const STANDING_ACTS = [
+    "engine.record.puts", "engine.record.reads", "engine.record.removes", "engine.record.renames", "engine.msg.lands",
+    "engine.filter.watches", "face.spirit.wakes", "realm.member.admits", "sense.content.searches", "carriage.bag.reads",
+    "library.shelf.lists",
+  ];
   test("every act rests at its bearing, at its bag's top, titled and sited by the bearing alone", () => {
-    expect(acts.length).toBeGreaterThanOrEqual(285);
+    const bearings = acts.map((file) => bareAddressOf(metaOf(readFileSync(file, "utf8")).title ?? ""));
+    expect(bearings).toEqual(expect.arrayContaining(STANDING_ACTS));
     for (const file of acts) {
       const meta = metaOf(readFileSync(file, "utf8"));
       const bearing = bareAddressOf(meta.title ?? "");
