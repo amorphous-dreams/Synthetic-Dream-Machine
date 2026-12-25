@@ -107,14 +107,14 @@ describe("persona new pours its face, then wears the prior face again", () => {
   test.each([null, { status: "error", errorMessage: "face-dark" }, { switchRefused: "shore-unwritten" }])("restoration failure fails a whole pour: %j", async (back) => {
     const door = fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 2 }
       : f["face"] === 2 ? back : { op: "wear", pour: { leaves: [WHOLE.leaves[0]!] } });
-    expect(await pourFoundedFace(1, door.send, noLanding)).toMatchObject({ poured: false, why: expect.stringMatching(/restore face 2:/) });
+    expect(await pourFoundedFace(1, door.send, noLanding)).toMatchObject({ poured: false, why: expect.stringMatching(/restore h2:/) });
   });
 
   test("a failed wear to the realm owner never lands household shares under the wrong face", async () => {
     let lands = 0;
     const door = fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 0 }
       : f["face"] === 0 ? { status: "error", errorMessage: "face-dark" } : { pour: WHOLE });
-    expect(await pourFoundedFace(1, door.send, async () => { lands++; })).toMatchObject({ poured: false, why: "restore face 0: face-dark" });
+    expect(await pourFoundedFace(1, door.send, async () => { lands++; })).toMatchObject({ poured: false, why: "restore h0: face-dark" });
     expect(lands).toBe(0);
   });
 

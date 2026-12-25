@@ -100,7 +100,7 @@ describe("the face, as the host reads it", () => {
   });
 
   test("a face no label names, with the vessel down: refuses by name", async () => {
-    await expect(hostDoors().face(2)).rejects.toThrow(/the face h2/);
+    await expect(hostDoors().face(2)).rejects.toThrow(/the face at face=2/);
     expect(asked).toEqual([["surface", "face", "json=true"]]);
   });
 });

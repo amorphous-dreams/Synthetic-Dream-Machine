@@ -25,9 +25,15 @@ export function petNameOn(labels: Iterable<FaceLabel>, handleIndex: number): str
   return names.size === 1 ? [...names][0]! : null;
 }
 
-/** The word a line speaks for a face. */
-export function faceWho(handleIndex: number): string {
-  let pet: string | null = null;
-  try { pet = petNameAt(handleIndex); } catch { /* a shelf that reads nothing gives no name */ }
+/** The word a line speaks for a face. A caller that already read the face's pet name hands it in; the shelf answers for the rest. */
+export function faceWho(handleIndex: number, petname?: string | null): string {
+  let pet: string | null = petname?.trim() ? petname : null;
+  if (pet === null) try { pet = petNameAt(handleIndex); } catch { /* a shelf that reads nothing gives no name */ }
   return pet === null ? `h${handleIndex}` : `${pet}@${DAEMON_WIKI_SLUG}`;
+}
+
+/** The word a line speaks for a face a record names by its handle (`h3`, or a typed `3`); any other word stands as it came. */
+export function handleWho(handle: string): string {
+  const at = /^h?(\d+)$/.exec(handle)?.[1];
+  return at === undefined ? handle : faceWho(Number(at));
 }

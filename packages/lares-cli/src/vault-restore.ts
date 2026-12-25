@@ -24,6 +24,7 @@ import { type Credential } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
 import { CardRestoreRefused, buildCardBody, type FaceNamed, type PresentedCard } from "@lararium/node";
 import { SEALED_BYTES_LINE } from "./vault-backup.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 /** A restore or an import that refused, under the name the command or the vessel gave it. */
 export interface RestoreRefusal { readonly ok: false; readonly reason: string; readonly message: string }
@@ -124,7 +125,7 @@ export async function restoreFromCards(args: {
 /** The lines a landed restore prints: the face, its NEW seat, the head the check read, and what the import still owes. */
 export function restoreLines(landed: RestoreLanded): string[] {
   const lines = [
-    `${landed.resumed ? "restored (a restore that stood pending completed)" : "restored"}: the face ${landed.face.verifyingKey.slice(0, 16)}… stands at h${landed.face.handleIndex} under its own fixed prefix ${landed.prefix.slice(0, 16)}….`,
+    `${landed.resumed ? "restored (a restore that stood pending completed)" : "restored"}: the face ${landed.face.verifyingKey.slice(0, 16)}… stands at face=${landed.face.handleIndex} under its own fixed prefix ${landed.prefix.slice(0, 16)}….`,
     "  a recovery act, never a record copy: this vessel derived its OWN veil and took a NEW seat. No seat of the lost vessel stands again.",
     `  landed: the root and its roster line, ${landed.landed.faceProofKeys} face proof key(s), ${landed.landed.handleBook.landed} handle-book record(s) (${landed.landed.handleBook.kept} already held)` +
       `${landed.landed.petname ? ", its pet-name" : ""}${landed.landed.handle ? ", its declared Handle" : ""}. A name this vessel already held stays.`,
@@ -159,7 +160,7 @@ function recoveryContactLines(set: RestoreLanded["recoveryContactSet"]): string[
 
 /** The lines an import prints: each version's outcome, and the half the bundle never held. */
 export function importLines(landed: ImportLanded): string[] {
-  const lines = [`imported onto the seat of the face at h${landed.face.handleIndex} (${landed.face.verifyingKey.slice(0, 16)}…):`];
+  const lines = [`imported onto the seat of ${faceWho(landed.face.handleIndex)} (${landed.face.verifyingKey.slice(0, 16)}…):`];
   if (landed.results.length === 0) lines.push("  the bundle's memory section holds no content key.");
   for (const r of landed.results) lines.push(`  ${r.outcome.padEnd(22)} ${r.bagId}  version ${r.keyVersion.slice(0, 16)}…${r.cause ? `  (${r.cause})` : ""}`);
   lines.push("  each key opens only where the sealed BYTES stand in this vessel's rests.");

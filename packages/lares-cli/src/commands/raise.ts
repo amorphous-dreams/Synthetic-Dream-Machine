@@ -24,6 +24,7 @@ import type { ParsedArgs } from "../parse-args.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { storeVerb, storeFailure } from "../store-door.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 function usage(args: ParsedArgs, detail?: string): number {
   return refuseUsage(args, "persona raise-sign", helpLines("persona raise-sign"), detail);
@@ -52,7 +53,7 @@ export async function cmdRaiseSign(args: ParsedArgs): Promise<number> {
       human: () => {
         // What the presenter noticed reaches the signer, and never stops the grant.
         for (const f of findings) console.error(`lares persona raise-sign: the presenter noticed: ${presentationFindingLine(f)}`);
-        console.log(`raise-sign — signed the challenge as persona ${handleIndex}'s leaf for that Nexus:`);
+        console.log(`raise-sign — signed the challenge as ${faceWho(handleIndex)}'s leaf for that Nexus:`);
         console.log(`  your leaf:  ${grant.byNym}`);
         console.log(`  admit:      carried, with ${grant.presentedAdmit.lineage.length} lineage act(s)`);
         console.log(`  for vessel: ${grant.challenge.vesselId.slice(0, 16)}…`);

@@ -66,6 +66,7 @@ import { restoreLines, type RestoreLanded } from "../vault-restore.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emit } from "../render.js";
 import { noteFoundingRoute, seatNewFaceRoute } from "../face-route-prompt.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 /**
  * The founding route: the human route (a passphrase or paper pin) the custody binds at birth.
@@ -325,15 +326,15 @@ export type RootSplitReading = "armed" | "standing";
  * read, so nothing asks again. THE PERSON HOLDS BOTH OFF-DEVICE SHARES BEFORE THE DEVICE SHARE RESTS: they print here first, and a
  * run that stops between the two leaves no device share, so the same founding splits afresh.
  */
-async function splitRootAtFounding(storageDir: string, handleIndex: number, slots: readonly SlotSpec[], json: boolean): Promise<RootSplitReading> {
+async function splitRootAtFounding(storageDir: string, handleIndex: number, petname: string, slots: readonly SlotSpec[], json: boolean): Promise<RootSplitReading> {
   // The shares reach the person on the terminal either way; under json=true they ride stderr, so stdout carries the answer alone.
   const show = (line: string): void => { if (json) console.error(line); else console.log(line); };
   // The route this founding read; where it carries no passphrase (a paper route alone), the split asks the face's ward here, at the
   // founding's own terminal, the one seat where a route prompt stands.
   const credentials = routeCredentials(slots);
-  const ward = credentials.length > 0 ? wardCredential(credentials) : await gatherWard(`lares found (face h${handleIndex}'s root split reads its root)`, handleIndex);
+  const ward = credentials.length > 0 ? wardCredential(credentials) : await gatherWard(`lares found (the root split of ${faceWho(handleIndex, petname)} reads its root)`, handleIndex);
   const armed = await armRecoveryAtFounding(storageDir, handleIndex, ({ recordedCode, escrowCarrier }) => {
-    show(`[lares found] 2-of-3 memory split for h${handleIndex} — write both carriers down NOW; the device share seals next.`);
+    show(`[lares found] 2-of-3 memory split for ${faceWho(handleIndex, petname)} — write both carriers down NOW; the device share seals next.`);
     show("  SHARES ARE KEYS: any two of the three rebuild this persona's root.");
     show("  Keep both carriers yourself, apart from this device and apart from each other. Handing one to another person makes that person plus this device able to rebuild the root.");
     show(`  recorded-code   ${recordedCode}   (yours to keep)`);
@@ -346,7 +347,7 @@ async function foundLateFace(args: ParsedArgs, at: { storageDir: string; genesis
   let rootSplit: RootSplitReading = "standing";
   const face = await ownedStore(at.storageDir, async (repo) => {
     const founded = await runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: at.handleIndex });
-    rootSplit = await splitRootAtFounding(at.storageDir, at.handleIndex, [], args.flags["json"] === true);
+    rootSplit = await splitRootAtFounding(at.storageDir, at.handleIndex, at.petname, [], args.flags["json"] === true);
     return founded;
   });
   const labelled = face.faceRelation !== null && writeFaceLabel({ relation: face.faceRelation, petname: at.petname, handleIndex: at.handleIndex }, larHouseRoot());
@@ -354,7 +355,7 @@ async function foundLateFace(args: ParsedArgs, at: { storageDir: string; genesis
     ok: true,
     data: { face: { handleIndex: at.handleIndex, petname: at.petname, created: !face.alreadyStood, labelled, rootSplit }, road: [`lares persona new ${at.handleIndex} name=${at.petname}`] },
     human: () => {
-      console.log(`[lares found face=${at.handleIndex}] face h${at.handleIndex} "${at.petname}" ${face.alreadyStood ? "stood from an earlier run" : "stands founded"}: sealed under the route this act read once, in a tree and a ward of its own`);
+      console.log(`[lares found face=${at.handleIndex}] ${faceWho(at.handleIndex, at.petname)} ${face.alreadyStood ? "stood from an earlier run" : "stands founded"}: sealed under the route this act read once, in a tree and a ward of its own`);
       console.log(`  next:         \`lares persona new ${at.handleIndex} name=${at.petname}\` names and pours it on the standing vessel; no route gets asked there`);
     },
   });
@@ -422,14 +423,14 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       readBack: async (cards, fingerprint) => { printed = await readBack(args, cards, 1, fingerprint); },
     });
     // PERSONA ZERO'S ROOT SPLITS inside this same store act, under the route it already read.
-    rootSplit = await splitRootAtFounding(at.storageDir, 0, at.slots, args.flags["json"] === true);
-    // THE FACES BESIDE PERSONA ZERO found in this same act, h1 onward, each under the route this founding read (its own tree, its
+    rootSplit = await splitRootAtFounding(at.storageDir, 0, name, at.slots, args.flags["json"] === true);
+    // THE FACES BESIDE PERSONA ZERO found in this same act, `face=1` onward, each under the route this founding read (its own tree, its
     // own key). A face that stood from an earlier run stands as it stood; its label (relation -> pet-name) lands as an aid.
     // EACH FACE ANSWERS BY ITS NAME: its pet-name seals in its own record, as persona zero's does, so a door's `target=` finds it.
     for (const [i, petname] of at.faces.entries()) {
       const face = await runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: i + 1, petname });
       if (face.faceRelation !== null) { try { writeFaceLabel({ relation: face.faceRelation, petname, handleIndex: i + 1 }, larHouseRoot()); } catch { /* an aid, never a gate */ } }
-      beside.push({ handleIndex: i + 1, petname, created: !face.alreadyStood, rootSplit: await splitRootAtFounding(at.storageDir, i + 1, at.slots, args.flags["json"] === true) });
+      beside.push({ handleIndex: i + 1, petname, created: !face.alreadyStood, rootSplit: await splitRootAtFounding(at.storageDir, i + 1, petname, at.slots, args.flags["json"] === true) });
     }
     return zero; });
   } finally { restore?.bundleKey.fill(0); }
@@ -460,7 +461,7 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       }
       console.log(`  persona zero  "${name}"${founded.face.alreadyStood ? " (it stood from an earlier run)" : ""}; its edge binds this hearth`);
       console.log(`  root split    ${rootSplit === "armed" ? "2-of-3 armed: the device share sealed into the identity home" : "its device share stood already; no second split ran"}`);
-      for (const f of beside) console.log(`  face h${f.handleIndex}       "${f.petname}"${f.created ? "" : " (it stood from an earlier run)"}; sealed under this same route, in a tree of its own`);
+      for (const f of beside) console.log(`  face=${f.handleIndex}        "${f.petname}"${f.created ? "" : " (it stood from an earlier run)"}; sealed under this same route, in a tree of its own`);
       console.log("  stand it:     `lares up` stands the vessel: under a pūlama it composes over the keeper this founding lit and asks no route, else it unlocks on this terminal; face 0 mounts, then every lit face pours once and names itself, and the vessel rests on face 0");
       console.log("  its canon:    the vessel cuts the checkout's canon into its floor at each boot, so every carrier binds at the first `up` by itself; live edits rest above it");
       console.log("  its realms:   each `realms/<pet>/wikis/<slug>/` leaf names its realm by its folder and mints its wiki at face 0's pour as it mounts; every face of the one human seats in each by default, and `config/share.tid` carries only the entries that narrow it");

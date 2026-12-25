@@ -173,7 +173,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // each call lands in the wiki of whichever face the house wears when it runs; `lares wear` alone turns the reach.
   const faced = faceAnswered() === null ? {} : { face: faceAnswered() };
   const home = faced.face == null ? null : await faceNameOf(faced.face);
-  if (faced.face != null && home === null) throw new SpiritRefusal("spirit-home-unresolved", `spirit-home-unresolved: face h${faced.face} answered the shrine, but its pet name did not read; the wake cannot name where its breath returns. Restore the face name and wake again.`, 4);
+  if (faced.face != null && home === null) throw new SpiritRefusal("spirit-home-unresolved", `spirit-home-unresolved: the face at face=${faced.face} answered the shrine, but its pet name did not read; the wake cannot name where its breath returns. Restore the face name and wake again.`, 4);
   // The session's own counter decides held (`held=true`); no record orders instances.
   const held = args.flags["held"] === true ? "held" : instance === null ? null : "fresh";
   const turn = source === "precompact" ? { to: null, starter: null, line: null } : await readTitle(args, seated, given, title, held, source, home);

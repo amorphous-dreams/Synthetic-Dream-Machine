@@ -20,6 +20,7 @@ import { hex } from "@lararium/mesh/crypto";
 import { type Credential, type SlotSpec } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
 import type { CustodyDoorAnswer, CustodyFrame } from "./custody-door.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 /** What a cut that landed answers: the file, its length, the face and what the bundle holds. Nothing secret. */
 export interface BackupLanded {
@@ -104,7 +105,7 @@ export async function cutBundleAtPulama(args: {
 /** The lines a landed cut prints: the file, the face, each bag and version the bundle holds, and the half it lacks. */
 export function backupLines(landed: BackupLanded): string[] {
   const lines = [
-    `cut: face h${landed.face.handleIndex} (root ${landed.face.verifyingKey.slice(0, 16)}…) rests sealed in ${landed.out} (${landed.bytes} bytes, ${landed.slots} route(s)).`,
+    `cut: ${faceWho(landed.face.handleIndex)} (root ${landed.face.verifyingKey.slice(0, 16)}…) rests sealed in ${landed.out} (${landed.bytes} bytes, ${landed.slots} route(s)).`,
     `  standing: the root, its roster line, ${landed.carries.keyEvents} key event(s), ${landed.carries.faceProofKeys} face proof key(s), ${landed.carries.handleBookRecords} handle-book record(s)` +
       `${landed.carries.petname ? ", its pet-name" : ""}${landed.carries.handle ? ", its declared Handle" : ""}` +
       `${landed.carries.recoveryContacts > 0 ? `, the recovery-contact set its key history commits (${landed.carries.recoveryContacts} recovery contact key(s))` : ""}.`,
