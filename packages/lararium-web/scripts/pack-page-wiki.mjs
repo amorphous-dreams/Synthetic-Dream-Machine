@@ -1,8 +1,8 @@
 /**
  * pack-page-wiki — the page's own TiddlyWiki plugin, packed from its sources at build time.
  *
- * The served page boots one stock engine over records its vessel hands it. What the PAGE itself adds to that wiki (as against
- * what the house's plugins add to every wiki) rides one stock plugin tiddler, `$:/plugins/lares/page`, preloaded with the boot
+ * The served page boots one DreamDOM Engine (the vendored TW5 core) over records its vessel hands it. What the PAGE itself adds to that wiki (as against
+ * what the house's plugins add to every wiki) rides one ordinary plugin tiddler, `$:/plugins/lares/page`, preloaded with the boot
  * set: its JavaScript modules rest beside the page's script in `src/page/wiki/*.js`, each in TiddlyWiki's own module-file
  * form, and its wikitext rests in the house canon (`bags/lararium/ha.ka.ba/lararium/tw5/ui/page-*.mem`), where a person
  * reads and edits it. As plugin shadows they cross no port, show under the control panel's Plugins tab, and stand aside in

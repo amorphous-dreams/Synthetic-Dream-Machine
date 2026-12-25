@@ -117,9 +117,9 @@ test("A4: a vessel that says `ended` under a standing page raises the core's ale
     assert.equal(await page.locator(".tc-alert").count(), 0, "CONTROL: a standing page shows no alert");
     // THE SEAM: the walk build's vessel posts its own `ended` message (`walk:end` in the vessel host), the road a true end
     // takes from the vessel's edge to the page; no walk holds a faithful way to break a vessel.
-    // Words that stand only in this page: a write past the size one tiddler may hold gets refused, and its words rest in a draft.
+    // Words that stand only in this page: a write past the size one tiddler may hold gets refused, and its words stay as typed.
     await page.evaluate(() => (window as unknown as Stood).$tw.wiki.addTiddler({ title: "Walk Too Large", text: "w".repeat(1_300_000) }));
-    await page.waitForFunction(() => (window as unknown as { $tw: { wiki: { filterTiddlers(f: string): string[] } } }).$tw.wiki.filterTiddlers("[all[tiddlers]field:draft.of[Walk Too Large]]").length > 0, undefined, { timeout: 30_000 });
+    await page.waitForFunction(() => (window as unknown as { $tw: { wiki: { tiddlerExists(t: string): boolean } } }).$tw.wiki.tiddlerExists("$:/temp/lares/alert/refused-words/Walk Too Large"), undefined, { timeout: 30_000 });
     const alertsBefore = await page.locator(".tc-alert").count();
     await page.evaluate(() => (window as unknown as { __larEndVessel(why: string): void }).__larEndVessel("the walk ended this vessel"));
     await page.waitForFunction(() => [...document.querySelectorAll(".tc-alert .tc-alert-body")].some((body) => /vessel ended/.test(body.textContent ?? "")), undefined, { timeout: 20_000 })
@@ -128,7 +128,7 @@ test("A4: a vessel that says `ended` under a standing page raises the core's ale
     assert.ok(alertsBefore >= 1, "the refused write raised its own alert first");
     assert.match(words, /vessel ended \(open\): the walk ended this vessel/, "the alert carries the vessel's own word");
     assert.match(words, /Reload this page/, "the stock reload button stands in it");
-    assert.match(words, /a reload loses them:.*Draft of 'Walk Too Large'/s, "the alert names the words a reload would drop");
+    assert.match(words, /a reload loses them:.*Walk Too Large/s, "the alert names the words a reload would drop");
   } finally { await context.close(); }
 });
 

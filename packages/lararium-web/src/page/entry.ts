@@ -58,15 +58,6 @@ const transport = makePortTransport({
 house["portBinding"] = transport.binding;
 /** The wikis that stand beside the face: each rides a transport and a binding of its own through the same vessel doors. */
 let wikisBeside: WikisBeside | null = null;
-const ports = makeWikiPorts({
-  vessel: () => vessel ? { place: vessel.vessel.ports.place, close: vessel.vessel.ports.close, openWiki: vessel.vessel.openWiki } : null,
-  actor: () => vessel?.did ?? "",
-  trouble: (word, trouble) => {
-    if (!page) return;
-    if (trouble.kind === "gave-up") page.alert(`wiki/${word}`, `The road to ''${word}'' stays shut (${trouble.reason}).\n\n${waitingWords()}\n\n${RELOAD}`);
-    else if (trouble.kind === "reopened") page.settle(`wiki/${word}`);
-  },
-});
 /** A reading for a surface or a walk: how many port messages of each type the vessel's reply door carried to this page. */
 const heard: Record<string, number> = {};
 house["portHeard"] = heard;
@@ -128,6 +119,20 @@ const waitingWords = (): string => {
  * ends that handoff, and the stand begins again on the next vessel; once the engine boots it runs to its end, and the port
  * rebinds after.
  */
+/** The ports of the wikis beside the face: each asks the vessel that stands now. */
+const ports = makeWikiPorts({
+  vessel: () => {
+    const now = vessel?.vessel;
+    return now ? { place: (surface, binding, msg) => now.ports.place(surface, binding, msg), close: (binding) => now.ports.close(binding), openWiki: (surface) => now.openWiki(surface) } : null;
+  },
+  actor: () => vessel?.did ?? "",
+  trouble: (word, trouble) => {
+    if (!page) return;
+    if (trouble.kind === "gave-up") page.alert(`wiki/${word}`, `The road to ''${word}'' stays shut (${trouble.reason}).\n\n${waitingWords()}\n\n${RELOAD}`);
+    else if (trouble.kind === "reopened") page.settle(`wiki/${word}`);
+  },
+});
+
 const stand = async (stood: StoodVessel): Promise<void> => {
   const run = ++standRun;
   standing?.ends.abort();
@@ -156,6 +161,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     page = made;
     house["page"] = made;
     readings.seat(made.tw as never);
+    // The wikis the person pins beside the face, each on a port of its own (`wikis-beside-ports.ts`).
     wikisBeside = standWikisBeside(made.tw as never, { here: surface, ...ports.options });
     // The wiki painted: this load ended whole.
     bootKey("clear");
@@ -200,7 +206,8 @@ boot.on((event) => {
     // ANOTHER VESSEL STANDS UNDER THE TAB: the engine's port opens again on it; one still in its handoff rebinds once it stands.
     else if (changed) {
       const reason = event.stood.tab === "owner" ? "tab-took-the-floor" : "vessel-stood-again";
-      if (page) { transport.deliver({ type: "transport:rebound", reason }); ports.rebound(reason); }
+      ports.rebound(reason);
+      if (page) transport.deliver({ type: "transport:rebound", reason });
       // A handoff that still waits rides the vessel that left: it ends, and the stand begins again here.
       else if (standing && !standing.booting) void stand(event.stood);
       else if (standing) reboundWaits = reason;

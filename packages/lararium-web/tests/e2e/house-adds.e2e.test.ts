@@ -1,5 +1,5 @@
 /**
- * e2e/house-adds — WHAT THE HOUSE ADDS TO THE STOCK PAGE, each as a TiddlyWiki-shaped thing, walked in a real Chromium.
+ * e2e/house-adds — WHAT THE HOUSE ADDS TO THE PAGE'S DREAMDOM ENGINE, each as a TiddlyWiki-shaped thing, walked in a real Chromium.
  *
  *   H2 (L8)      a pasted house address opens its record, and a permalink carries the wiki.
  *   H3 (L5)      a load that follows one that never painted says so and offers safe mode; a load after a whole one says nothing.
@@ -42,6 +42,26 @@ const inContext = async (label: string, walk: (context: BrowserContext) => Promi
   try { await walk(context); } finally { await context.close(); }
 };
 const settled = (page: Page): Promise<unknown> => page.waitForFunction(() => (window as unknown as Tw).lares.page.adaptor.quiescent(), undefined, { timeout: 60_000 });
+
+const CONSOLE = "lar:///ha.ka.ba/lararium/tw5/ui/vessel-console";
+
+test("H2 (L8): a pasted house address opens its record, and a permalink carries the wiki it names", { timeout: 600_000 }, () => inContext("house-links", async (context) => {
+  const page = await stoodPage(context, "/#lar://herm/ha.ka.ba/lararium/tw5/ui/vessel-console");
+  const story = (): Promise<string[]> => page.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerList("$:/StoryList"));
+  assert.ok((await story()).includes(CONSOLE), `a pasted address opens its record (story: ${(await story()).join(", ")})`);
+  // OUT: the core's permalink message, as a tiddler's toolbar sends it, writes the address bar with the wiki named.
+  await page.evaluate((title) => { const tw = (window as unknown as Tw).$tw; tw.rootWidget.dispatchEvent({ type: "tm-permalink", widget: tw.rootWidget, param: title, tiddlerTitle: title }); }, CONSOLE);
+  await page.waitForFunction(() => decodeURIComponent(location.hash) === "#lar://herm/ha.ka.ba/lararium/tw5/ui/vessel-console", undefined, { timeout: 10_000 })
+    .catch(async () => { throw new Error(`a permalink carries no wiki: the address bar reads ${await page.evaluate(() => location.hash)}`); });
+  // ROUND TRIP: the link the core wrote (encoded) opens the same record on a fresh page.
+  const link = await page.evaluate(() => location.href);
+  const second = await context.newPage();
+  await second.goto(link);
+  await second.waitForFunction(() => document.querySelector(".tc-story-river .tc-tiddler-frame") !== null, undefined, { timeout: WAIT });
+  assert.ok((await second.evaluate(() => (window as unknown as Tw).$tw.wiki.getTiddlerList("$:/StoryList"))).includes(CONSOLE), "the copied link opens its record");
+  // CONTROL: a plain title's permalink stays a plain core permalink where the title carries no path.
+  assert.equal(await second.evaluate(() => (window as unknown as Tw).$tw.locationHash.includes(":")), false, "the folded hash carries no raw colon for the core to split at");
+}));
 
 test("H3 (L5): a load after one that never painted says so and offers safe mode; a load after a whole one says nothing", { timeout: 900_000 }, () => inContext("house-died-mid-boot", async (context) => {
   // The splash's state as the page's script leaves it, read before the wiki paints.
@@ -119,3 +139,26 @@ test("H6 (L9): a slot whose parent reads absent shows under the More sidebar's l
   assert.doesNotMatch(await words(), /walk\.lost\.slot#\/a/, "CONTROL: with its parent standing, the slot leaves the tab");
 }));
 
+test("H7: TiddlyWiki's own dirty state lights while a change waits, and the core's own unload task asks", { timeout: 600_000 }, () => inContext("house-dirty", async (context) => {
+  const page = await stoodPage(context);
+  const state = (): Promise<{ body: boolean; dirty: boolean; leave: unknown }> => page.evaluate(() => {
+    const tw = (window as unknown as Tw).$tw;
+    const event = new Event("beforeunload", { cancelable: true }) as BeforeUnloadEvent;
+    return { body: document.body.classList.contains("tc-dirty"), dirty: tw.saverHandler.isDirty(), leave: window.onbeforeunload?.call(window, event) ?? null };
+  });
+  assert.deepEqual(await state(), { body: false, dirty: false, leave: null }, "CONTROL: a page that owes the house nothing reads clean");
+  const during = await page.evaluate(async () => {
+    const tw = (window as unknown as Tw).$tw;
+    tw.wiki.addTiddler({ title: "Walk Dirty", text: "on its way" });
+    await Promise.resolve(); await Promise.resolve();
+    const event = new Event("beforeunload", { cancelable: true }) as BeforeUnloadEvent;
+    return { body: document.body.classList.contains("tc-dirty"), dirty: tw.saverHandler.isDirty(), leave: window.onbeforeunload?.call(window, event) ?? null, stock: tw.language.getString("UnsavedChangesWarning"), tasks: tw.unloadTasks.length };
+  });
+  assert.equal(during.body, true, "the body wears the core's tc-dirty while a change waits");
+  assert.equal(during.dirty, true);
+  assert.equal(during.leave, during.stock, "the core's own unload task warns in TiddlyWiki's own words");
+  assert.equal(during.tasks, 2, "no unload task of the page's own stands beside the core's");
+  await settled(page);
+  await page.waitForFunction(() => !document.body.classList.contains("tc-dirty"), undefined, { timeout: 10_000 }).catch(() => { throw new Error("the landed change left the body dirty"); });
+  assert.deepEqual(await state(), { body: false, dirty: false, leave: null }, "the landed change reads clean again");
+}));

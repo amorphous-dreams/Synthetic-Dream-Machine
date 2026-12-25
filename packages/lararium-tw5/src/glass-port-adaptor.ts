@@ -45,17 +45,6 @@ export interface GlassPortOptions {
    */
   titles?: { toStore(wireTitle: string): string; toWire(storeTitle: string): string };
   /**
-   * Writes a closed predecessor left unsettled. They wait for this port's first whole snapshot, and each goes again under its own txId.
-   */
-  adopt?: ReadonlyArray<PendingWrite>;
-  /** Landed images a closed predecessor tagged whose wiki change has not fired yet; the successor must not read them as local edits. */
-  inheritTags?: ReadonlyMap<string, readonly string[]>;
-  /** Titles whose later edits waited behind a write the predecessor sent; the successor sends them once that write answers. */
-  inheritDeferred?: readonly string[];
-  /** Titles a closed predecessor held landed: the first whole snapshot clears each one it lacks. */
-  inheritLanded?: readonly string[];
-  inheritUnkept?: readonly string[];   // the drafts an earlier port left with no home but this page
-  /**
    * The port already stands open and its first whole snapshot already landed: the mirror's boot read it (`glass-handoff.ts`).
    * `preloaded` names the records the engine booted with, which this adaptor holds as landed and never lands again; `held` names
    * the records the boot census kept out of the engine's boot, which land now as ordinary records (after boot TW5 evaluates no
@@ -97,7 +86,7 @@ export function glassLocalTitle(title: string, localFilter: readonly string[] = 
 }
 /** What this page writes: a record's fields, or its leave under the mode the act named. */
 export type PageWrite = Omit<PortWireRecord, "deleted"> & ({ deleted: true; mode: PortLeaveMode; from?: string } | { deleted?: never; mode?: never });
-export interface PendingWrite { txId: string; title: string; record: PageWrite; unseen?: readonly string[] }
+export interface PendingWrite { txId: string; title: string; record: PageWrite }
 
 /** Whether the copy that came to rest reads otherwise than the words sent: another device's fields merged in. */
 const movedPast = ({ fields, omitted = [] }: PortWireRecord, sent: Readonly<Record<string, string>>): boolean =>
@@ -170,7 +159,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const inStore = <R extends { title: string }>(record: R): R => (opts.titles ? { ...record, title: opts.titles.toStore(record.title) } : record);
   const landed = new Map<string, PortWireRecord | null>();
   const omitted = new Map<string, string[]>();
-  const tagged = new Map<string, string[]>([...(opts.inheritTags ?? [])].map(([title, images]) => [title, [...images]]));
+  const tagged = new Map<string, string[]>();
   const pending = new Map<string, Pending>();
   // A PAGE NEVER OUTRUNS ITS ISLAND: an import or a relink moves many titles in one tick, and the island's queue holds only so many. Each
   // write waits in `outbox` until one of the travelling few gets its answer; `pending` counts it from the start.
@@ -208,8 +197,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const generations = new Map<string, number>();
   const tombstones = new Map<string, number>();
   const snapshots = new Map<string, { n: number; held: string[]; chunks: Map<number, PortWireRecord[]> }>();
-  const resetTitles = new Set<string>(opts.inheritLanded ?? []);
-  /** From a reset (or from birth over adopted writes) until the next whole snapshot no write leaves: an edit waits in `deferred`. */
+  /** From a reset until the next whole snapshot no write leaves: an edit waits in `deferred`. */
   let resetting = false;
   /** Opens this page made since a whole snapshot last landed, each answered by an island's reset. */
   let reopens = 0;
@@ -222,12 +210,12 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     hiding.delete(title);
     for (const settle of waiting) settle(answer);
   };
-  const deferred = new Set<string>(opts.inheritDeferred ?? []);
+  const deferred = new Set<string>();
   const landedListeners = new Set<(change: Change) => void>();
   const peerListeners = new Set<(change: Change) => void>();
   const presenceListeners = new Set<(presence: Extract<PortIslandToVesselMsg, { type: "port:presence" }>) => void>();
   /** Titles whose words the island refused and this page still shows: they rest nowhere else. */
-  const unkept = new Set<string>(opts.inheritUnkept ?? []);
+  const unkept = new Set<string>();
   const refusedListeners = new Set<(result: RefusedWrite) => void>();
   const opened = new Set<string>();
   // The last few txIds this port sent per title: an entry naming one is the port's own echo however many times the island repeats it.
@@ -473,10 +461,9 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
         const heldBack = new Set(snapshot.held);
         const records = Array.from({ length: snapshot.n }, (_, i) => snapshot.chunks.get(i + 1) ?? []).flat();
         const titles = new Set(records.map(record => record.title));
-        for (const title of new Set([...landed.keys(), ...resetTitles])) if (!local(title) && !titles.has(title) && !heldBack.has(title)) {
+        for (const title of [...landed.keys()]) if (!local(title) && !titles.has(title) && !heldBack.has(title)) {
           if (holds(title)) { landed.set(title, null); heldPeer.set(title, { title, fields: {}, deleted: true, seq: 0 }); } else land({ title, fields: {}, deleted: true });
         }
-        resetTitles.clear();
         for (const record of records) {
           if (!holds(record.title)) { land(record); continue; }
           // The island may have taken the write before its answer got lost, and another page moved the title since: its copy shows once the
@@ -646,12 +633,6 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const unsubscribe = transport.onMessage(onMessage);
   if (!opts.opened) transport.send(glassPortOpen(opts));
   transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat: 0 });
-  // The road hands messages over from its first listener on, so an adopted write stands before the snapshot that answers it.
-  for (const write of opts.adopt ?? []) {
-    pending.set(write.txId, { parts: [...(pending.get(write.txId)?.parts ?? []), { title: write.title, record: write.record, unseen: write.unseen ?? [] }] });
-    rememberOwn(write.title, write.txId);
-    resetting = true;
-  }
   const loadBody = (title: string): Promise<string | undefined> => {
     if (resetting) return new Promise(resolve => { unasked.push({ title, generation: 0, resolve }); });
     if (!omitted.get(title)?.includes("text")) return Promise.resolve(ownFields(wiki, title)?.text ?? landed.get(title)?.fields["text"]);
@@ -692,22 +673,16 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   return {
     call,
     raiseKapae,
-    /** The records the island landed here and still holds, by title. */
-    landedTitles(): string[] { return [...landed].filter(([, record]) => record !== null).map(([title]) => title); },
     deferredTitles(): string[] { return [...deferred]; },
-    /** No write stands in flight and no edit waits behind one: the port holds nothing the island has yet to answer. */
     /** How many local writes this port has sent: it only grows, so a test can wait for an edit's write to go out before it waits for quiet. */
     writesSent(): number { return writesSent; },
     /** The titles whose words the island refused: they rest in this page alone, as it shows them now. */
     unkeptDrafts(): string[] { return [...unkept].filter((title) => standsReal(wiki, title)); },
+    /** No write stands in flight and no edit waits behind one: the port holds nothing the island has yet to answer. */
     quiescent(): boolean { return this.waitingTitles().length === 0; },
     /** Every title with a change no island has answered: in flight, waiting behind a write, or waiting to go again after a reset. */
     waitingTitles(): string[] { return [...new Set([...[...pending.values()].flatMap(tx => tx.parts.map(part => part.title)), ...deferred, ...hideNext])]; },
-    tagImages(): ReadonlyMap<string, readonly string[]> { return new Map(tagged); },
-    pendingWrites(): PendingWrite[] { return [...pending].flatMap(([txId, { parts }]) => parts.map(({ title, record, unseen }) => ({ txId, title, record, ...(unseen.length ? { unseen } : {}) }))); },
-    resendPending() {
-      for (const [txId, tx] of pending) if (flying.has(txId)) dispatch(txId, tx);
-    },
+    pendingWrites(): PendingWrite[] { return [...pending].flatMap(([txId, { parts }]) => parts.map(({ title, record }) => ({ txId, title, record }))); },
     onLanded(listener: (change: Change) => void) { landedListeners.add(listener); return () => landedListeners.delete(listener); },
     onPeerEdit(listener: (change: Change) => void) { peerListeners.add(listener); return () => peerListeners.delete(listener); },
     onPresence(listener: (presence: Extract<PortIslandToVesselMsg, { type: "port:presence" }>) => void) {

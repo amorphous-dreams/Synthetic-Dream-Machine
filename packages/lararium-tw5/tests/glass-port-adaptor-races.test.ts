@@ -176,31 +176,6 @@ describe.skipIf(!!wikiSkip)(`glass port ordered races${skipNote}`, () => {
     expect(g.text("Shut")).toBeUndefined();
   });
 
-  it("a successor adaptor resends an unsettled write under its txId once; CONTROL an adopted write settles", async () => {
-    const g = await glass();
-    g.snapshot("first", 1, 1, [{ title: "Page", fields: { text: "base" }, seq: 1 }]);
-    await g.flush();
-    g.wiki.setTiddler({ title: "Page", text: "local" });
-    await g.flush();
-    const [first] = g.adaptor.pendingWrites();
-    expect(first?.title).toBe("Page");
-    g.adaptor.close();
-    const sent: any[] = [];
-    const listeners = new Set<(msg: any) => void>();
-    const next = makeGlassPortAdaptor({ wiki: g.wiki.wiki, Tiddler: g.wiki.$tw.Tiddler,
-      transport: { send(msg) { sent.push(msg); }, onMessage(listener) { listeners.add(listener); return () => listeners.delete(listener); } },
-      portId: "q", wikiUri: "wiki", actor: "me", width: "skinny", mintTx: () => "unused", adopt: g.adaptor.pendingWrites() });
-    expect(sent.filter(msg => msg.type === "port:write"), "it waits for the snapshot").toEqual([]);
-    for (const listener of listeners) listener({ type: "port:snapshot", portId: "q", snapshotId: "s", i: 1, n: 1, records: [{ title: "Page", fields: { text: "base" }, seq: 1 }] });
-    const resent = sent.filter(msg => msg.type === "port:write");
-    expect(resent).toHaveLength(1);
-    expect(resent[0]).toMatchObject({ portId: "q", txId: first!.txId });
-    for (const listener of listeners) listener({ type: "port:changes", portId: "q", cursor: "c", entries: [{ title: "Page", fields: { text: "local" }, omitted: [], seq: 2, causedBy: [first!.txId] }] });
-    for (const listener of listeners) listener({ type: "port:written", portId: "q", txId: first!.txId, status: "applied", applied: ["Page"] });
-    expect(next.pendingWrites()).toEqual([]);
-    expect(g.text("Page")).toBe("local");
-  });
-
   it("a landed record whose fields TW5 normalizes never echoes back as a local edit; CONTROL a real local edit still posts", async () => {
     const g = await glass();
     g.snapshot("first", 1, 1, [{ title: "Lesson", seq: 1, fields: { text: "body", tags: "Lesson [[Unit 3]]", modified: "20250101000000000", list: "[[Other Page]] Next" } }]);
@@ -265,24 +240,6 @@ describe.skipIf(!!wikiSkip)(`glass port ordered races${skipNote}`, () => {
     await g.flush();
     const sent = g.writes().filter(w => w.records[0].title === "Page");
     expect(sent.at(-1).records[0].fields.text).toBe("mine, more");
-  });
-  it("a step-down successor sends the edit that waited behind an adopted write", async () => {
-    const g = await glass();
-    g.snapshot("first", 1, 1, [{ title: "Page", fields: { text: "base" }, seq: 1 }]);
-    await g.flush();
-    g.wiki.setTiddler({ title: "Page", text: "one" }); await g.flush();
-    g.wiki.setTiddler({ title: "Page", text: "one two" }); await g.flush();             // deferred
-    const sent: any[] = []; const listeners = new Set<(msg: any) => void>();
-    g.adaptor.close();
-    const next = makeGlassPortAdaptor({ wiki: g.wiki.wiki, Tiddler: g.wiki.$tw.Tiddler,
-      transport: { send(msg) { sent.push(msg); }, onMessage(l) { listeners.add(l); return () => listeners.delete(l); } },
-      portId: "q", wikiUri: "wiki", actor: "me", width: "skinny", mintTx: () => `next-${sent.length}`,
-      adopt: g.adaptor.pendingWrites(), inheritDeferred: g.adaptor.deferredTitles() });
-    for (const l of listeners) l({ type: "port:snapshot", portId: "q", snapshotId: "s", i: 1, n: 1, records: [{ title: "Page", fields: { text: "base" }, seq: 1 }] });
-    const adopted = sent.find(m => m.type === "port:write");
-    for (const l of listeners) l({ type: "port:written", portId: "q", txId: adopted.txId, status: "applied", applied: ["Page"], failed: [] });
-    expect(sent.filter(m => m.type === "port:write").at(-1).records[0].fields.text).toBe("one two");
-    expect(next.pendingWrites().length).toBe(1);
   });
   it("an older entry naming no tx never blanks typing while a write stands in flight, deferred or not; CONTROL an idle title takes a peer", async () => {
     const g = await glass();
