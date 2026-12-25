@@ -78,10 +78,10 @@ export type VesselBootEvent =
   /** The arrival probe went out; until `relay` follows, `bootLocal()` may end it. */
   | { readonly kind: "probing" }
   | { readonly kind: "relay"; readonly relayUrl: string | null }
-  | { readonly kind: "note"; readonly tone: "info" | "warn"; readonly text: string }
+  | { readonly kind: "note"; readonly note: BootNoteKind; readonly tone: "info" | "warn"; readonly text: string }
   | { readonly kind: "status"; readonly status: VesselStatus }
   | { readonly kind: "waits"; readonly waits: readonly StandingWait[] }
-  | { readonly kind: "storage"; readonly floor: string }
+  | { readonly kind: "storage"; readonly storage: StorageSaid }
   /** The vessel asks the person. `port` and `refused` carry the ceremony's two doors back to the vessel; `broker` names the ceremony's broker. */
   | { readonly kind: "ask"; readonly ask: VesselAsk; readonly broker: ReturnType<typeof standCeremonyBroker>; readonly port: (port: MessagePort) => void; readonly refused: (refusal: string) => void }
   | { readonly kind: "ask-settled"; readonly askId: string }
@@ -90,12 +90,25 @@ export type VesselBootEvent =
   /** The boot ended short of a standing vessel, or a standing vessel ended: `stage` names where. `again` boots afresh. */
   | { readonly kind: "ended"; readonly stage: EndStage; readonly why: string };
 
+/** What one boot note speaks of: the latest note of each kind stands in `state().notes`. */
+export type BootNoteKind = "bundle" | "bundle-floor" | "kept-visit" | "anchor" | "crossing" | "floor-card";
+
+/** The browser's answer on this origin's storage: the eviction class the page asked for, and the floor line where one stands. */
+export interface StorageSaid {
+  readonly persistence: "persistent" | "best-effort" | "unknown";
+  /** The floor in words (the seven-day line on a best-effort origin); null where storage persists. */
+  readonly floor: string | null;
+  readonly reason: string;
+}
+
 /** The latest of each reading, for a caller that arrives late. */
 export interface VesselBootState {
   readonly phases: readonly string[];
   readonly relayUrl: string | null | undefined;
   readonly status: VesselStatus | null;
   readonly waits: readonly StandingWait[];
+  readonly notes: Readonly<Partial<Record<BootNoteKind, { readonly tone: "info" | "warn"; readonly text: string }>>>;
+  readonly storage: StorageSaid | null;
   readonly asks: readonly VesselAsk[];
   readonly stood: StoodVessel | null;
   readonly ended: { readonly stage: EndStage; readonly why: string } | null;
@@ -129,12 +142,14 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
   let relay: string | null | undefined;
   let status: VesselStatus | null = null;
   let waits: readonly StandingWait[] = [];
+  const notes: Partial<Record<BootNoteKind, { tone: "info" | "warn"; text: string }>> = {};
+  let storage: StorageSaid | null = null;
   let stoodAs: StoodVessel | null = null;
   let endedAs: { stage: EndStage; why: string } | null = null;
   let settle!: (stood: StoodVessel) => void;
   const stood = new Promise<StoodVessel>((resolve) => { settle = resolve; });
   const emit = (event: VesselBootEvent): void => { for (const listener of listeners) listener(event); };
-  const note = (tone: "info" | "warn", text: string): void => { (tone === "warn" ? console.warn : console.log)(`[vessel] ${text}`); emit({ kind: "note", tone, text }); };
+  const note = (kind: BootNoteKind, tone: "info" | "warn", text: string): void => { (tone === "warn" ? console.warn : console.log)(`[vessel] ${text}`); notes[kind] = { tone, text }; emit({ kind: "note", note: kind, tone, text }); };
   const end = (stage: EndStage, why: string): void => { endedAs = { stage, why }; console.error(`[vessel] ${why}`); emit({ kind: "ended", stage, why }); };
 
   const daemonWorkerUrl = new URL(daemonWorkerUrlStr, import.meta.url);
@@ -158,8 +173,8 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
         const said = e.data as { t?: unknown; image?: unknown; reading?: unknown; why?: unknown; floor?: unknown; floorReading?: unknown; floorWhy?: unknown } | null;
         if (said?.t !== "bundle") return;
         servedImage = typeof said.image === "string" ? said.image : null;
-        if (servedImage === null) note("warn", `bundle ${String(said.reading)}: ${String(said.why)}`);
-        if (typeof said.floor !== "string") note("warn", `bundle floor ${String(said.floorReading)}: ${String(said.floorWhy)}`);
+        if (servedImage === null) note("bundle", "warn", `bundle ${String(said.reading)}: ${String(said.why)}`);
+        if (typeof said.floor !== "string") note("bundle-floor", "warn", `bundle floor ${String(said.floorReading)}: ${String(said.floorWhy)}`);
         read();
       });
       keeper.addEventListener("error", () => read());
@@ -243,11 +258,11 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
       relayUrl: boot.relayUrl ?? null, tab: port ? "follower" : "owner" };
     // THE VISIT RESTS: this boot's own files stay with the browser, so its next waking asks no house for them.
     if (!port && servedImage) void keepVisit({ image: servedImage, seedCid: boot.seedCid }).then((visit) => {
-      if ("why" in visit) note("warn", `this browser kept no visit, so a reload still needs the house: ${visit.why}`);
-      else note("info", `this browser keeps the whole visit (${visit.kept} files): it stands again with the house away`);
+      if ("why" in visit) note("kept-visit", "warn", `this browser kept no visit, so a reload still needs the house: ${visit.why}`);
+      else note("kept-visit", "info", `this browser keeps the whole visit (${visit.kept} files): it stands again with the house away`);
     });
     // The page alone may ask `navigator.storage.persist()`, so the boot asks it and reports the floor's reading.
-    void requestDurableStorage().then((reading) => { const floor = storageFloorReport(reading); if (floor) emit({ kind: "storage", floor }); }).catch(() => { /* an unreadable storage surface reports nothing */ });
+    void requestDurableStorage().then((reading) => { storage = { persistence: reading.persistence, floor: storageFloorReport(reading), reason: reading.reason }; emit({ kind: "storage", storage }); }).catch(() => { /* an unreadable storage surface reports nothing */ });
     env.window.addEventListener("online", () => vessel.reconnect());
     emit({ kind: "stood", stood: stoodAs });
     settle(stoodAs);
@@ -274,11 +289,11 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     if (relayUrl) {
       const verdict = genesisCrossingVerdict(served.cid, await arrivalSeedAnchor(relayUrl, (input) => env.fetch(input, { cache: "no-store" })), { pageOrigin: env.location.origin });
       if (verdict.kind === "refuse") { end("anchor", verdict.text); return; }
-      if (verdict.kind === "uncompared") note("warn", verdict.text);
-      note("info", `CROSSING → ${relayUrl}`);
-      if (floor && floor.card === null) note("warn", "the floor card this browser kept does not read");
-      else if (floor && !floorAnchor) note("warn", "the floor card carries no weight alone: it files only against the place AID");
-    } else note("info", "PURE LOCAL BOOT: no node vessel dialled");
+      if (verdict.kind === "uncompared") note("anchor", "warn", verdict.text);
+      note("crossing", "info", `CROSSING → ${relayUrl}`);
+      if (floor && floor.card === null) note("floor-card", "warn", "the floor card this browser kept does not read");
+      else if (floor && !floorAnchor) note("floor-card", "warn", "the floor card carries no weight alone: it files only against the place AID");
+    } else note("crossing", "info", "PURE LOCAL BOOT: no node vessel dialled");
     const boot: Boot = { relayUrl, floor, floorAnchor, genesisCasBaseUrl, genesisSeed: served.seed as GenesisSeed, seedCid: served.cid };
     const broker = await ceremonyBroker;
     if ("refusal" in broker || !navigator.locks) { await lead(boot); return; }
@@ -310,7 +325,7 @@ export function bootVessel(env: VesselBootEnv = { location, window, document, fe
     stood,
     /** Subscribe to every reading from here on; `state()` answers what came before. */
     on(listener: (event: VesselBootEvent) => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    state: (): VesselBootState => ({ phases: [...phases], relayUrl: relay, status, waits, asks: [...asks.values()], stood: stoodAs, ended: endedAs }),
+    state: (): VesselBootState => ({ phases: [...phases], relayUrl: relay, status, waits, notes: { ...notes }, storage, asks: [...asks.values()], stood: stoodAs, ended: endedAs }),
     /** End a relay probe that has not answered: the boot goes on with no house dialled. */
     bootLocal(): void { pressLocal(); },
     /** Boot again after an `ended` (an unlock the person declined, a store another tab held): a fresh worker, the same road. */

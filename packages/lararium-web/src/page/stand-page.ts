@@ -26,6 +26,9 @@ export interface StandPageOptions {
    * boot; from `booting` on the stand runs to its end, since one document takes one engine.
    */
   readonly signal?: AbortSignal;
+  /** The page's own plugin, preloaded beside the boot set; `localTitles` keeps them off the port. */
+  readonly pageWiki?: readonly Record<string, unknown>[];
+  readonly localTitles?: readonly string[];
   /** The handoff arrived whole and the engine starts to boot over the document. */
   readonly booting?: () => void;
   /** Hear the port's troubles once the engine stands: it reopens, it reopened, it gave up. */
@@ -38,6 +41,7 @@ type Message = Parameters<Parameters<GlassTransport["onMessage"]>[0]>[0];
 export async function standPage(options: StandPageOptions): ReturnType<typeof standStockPage> {
   for (let attempt = 1; ; attempt++) {
     const portId = crypto.randomUUID();
+    const local = options.localTitles?.length ? { localFilter: [...options.localTitles] } : {};
     const hand = makeBootHandoff(options.names, portId, sha256HexBytesSync);
     let forward: ((message: Message) => void) | null = null;
     let whole = false;
@@ -58,7 +62,7 @@ export async function standPage(options: StandPageOptions): ReturnType<typeof st
       if (hand.take(message as never) && !whole) { whole = true; wake(); }
     });
     const quit = (why: string): Error => { off(); options.transport.send({ type: "port:close", portId }); return new Error(why); };
-    const sent = options.transport.send(glassPortOpen({ portId, wikiUri: options.wikiUri, actor: options.actor, width: "full" }, true)) as { ok?: boolean; reason?: string } | void;
+    const sent = options.transport.send(glassPortOpen({ portId, wikiUri: options.wikiUri, actor: options.actor, width: "full", ...local }, true)) as { ok?: boolean; reason?: string } | void;
     if (sent && sent.ok === false) throw quit(sent.reason ?? "port-refused");
     const aborted = new Promise<void>(resolve => { if (options.signal?.aborted) resolve(); else options.signal?.addEventListener("abort", () => resolve(), { once: true }); });
     await Promise.race([arrived, aborted]);
@@ -71,20 +75,26 @@ export async function standPage(options: StandPageOptions): ReturnType<typeof st
       throw failure;
     }
     // The adaptor takes the road once the engine stands: what arrived while it booted reaches it first, in order.
+    const heard = new Set<Parameters<GlassTransport["onMessage"]>[0]>();
     const facade: GlassTransport = {
       send: message => options.transport.send(message),
       // ONCE THE ENGINE STANDS, A LOST PORT OPENS AGAIN (`port-reopen.ts`): the adaptor hears its own reset and re-sends what waited.
+      // Every listener hears each message in the order it seated (the adaptor first, then the page stand's dirty mark).
       onMessage(listener) {
-        const ear = reopeningEar({ portId, forward: message => listener(message as never), ...(options.trouble ? { trouble: options.trouble } : {}) });
-        forward = message => ear(message as unknown as RoadMessage);
-        for (const message of hand.later()) listener(message as never);
-        return () => { forward = null; off(); };
+        const first = heard.size === 0;
+        heard.add(listener);
+        if (first) {
+          const ear = reopeningEar({ portId, forward: message => { for (const each of [...heard]) each(message as never); }, ...(options.trouble ? { trouble: options.trouble } : {}) });
+          forward = message => ear(message as unknown as RoadMessage);
+          for (const message of hand.later()) listener(message as never);
+        }
+        return () => { heard.delete(listener); if (heard.size === 0) { forward = null; off(); } };
       },
     };
     options.booting?.();
     try {
-      return await standStockPage({ inputs: hand.inputs(), opened: { records: hand.records() },
-        port: { transport: facade, portId, wikiUri: options.wikiUri, actor: options.actor, width: "full", mintTx: () => crypto.randomUUID() } });
+      return await standStockPage({ inputs: hand.inputs(), opened: { records: hand.records() }, ...(options.pageWiki ? { pageWiki: options.pageWiki } : {}),
+        port: { transport: facade, portId, wikiUri: options.wikiUri, actor: options.actor, width: "full", ...local, mintTx: () => crypto.randomUUID() } });
     } catch (error) { throw quit(error instanceof Error ? error.message : String(error)); }
   }
 }

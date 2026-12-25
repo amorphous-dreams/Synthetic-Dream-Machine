@@ -37,6 +37,11 @@ export interface StockPageOptions {
   port: PortOptions;
   /** The first whole snapshot that port's handoff already read: the engine boots with these records. */
   opened: { records: readonly PortWireRecord[] };
+  /**
+   * What the PAGE adds to its wiki, as preload tiddlers beside the boot set: its own plugin. The caller keeps their titles off
+   * the port (`port.localFilter`), since no island holds them.
+   */
+  pageWiki?: readonly Record<string, unknown>[];
 }
 
 /** The core's page paint: the startup that renders the page template into the document's body and removes the splash. */
@@ -65,7 +70,7 @@ export async function standStockPage(options: StockPageOptions) {
     // mounted the root widget itself); a worker island never runs a browser startup, so the stand-in serves no engine, and the
     // page leaves it out of its boot store.
     const bootSet = census.accepted.filter(record => record["title"] !== STOCK_RENDER);
-    await engine.boot({ bytes: options.inputs.coreBytes, sha256: options.inputs.coreCid }, [...bootSet, ...wikiPreloads], MIRROR_TOKEN);
+    await engine.boot({ bytes: options.inputs.coreBytes, sha256: options.inputs.coreCid }, [...bootSet, ...(options.pageWiki ?? []), ...wikiPreloads], MIRROR_TOKEN);
     const tw = engine.$tw;
     for (const refusal of [...census.refused, ...wikiCensus.refused]) tw.wiki.addTiddler(new tw.Tiddler({ title: `$:/temp/lares/alert/refused/${refusal.kind}/${refusal.title}`, text: `Plugin refused: ${refusal.title}`, tags: ["$:/tags/Alert"] }));
     const runtime = tw as unknown as { syncer?: unknown; syncadaptor?: unknown };
