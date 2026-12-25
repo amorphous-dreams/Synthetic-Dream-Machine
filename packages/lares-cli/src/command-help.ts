@@ -1,10 +1,8 @@
 /**
- * command-help — the words behind `lares help <command>` and every door's usage refusal: THE TERMINAL ASKS ITS WIKI.
+ * command-help — the words behind `lares help <command>` and every door's usage refusal: THE TERMINAL ASKS THE HERM.
  *
- * A door's words live in its affordance carriers, and the wiki renders them natively: the house skin's templates
- * (`afford/skin/cli` over `afford/skin/text`, `afford/index`) and its `afford` filter operator read each carrier through the
- * worn face's LIVE recipe stack, so a carrier a spirit or the operator seats above canon answers in canon's place, and help
- * shows exactly what the vessel's `call` binds against. `lares help <door> [<verb>…]` renders, through `lares wiki render`
+ * A door's words live in its affordance carriers, canon the herm wiki holds, and the herm renders them natively: the house skin's
+ * templates (`afford/skin/cli` over `afford/skin/text`, `afford/index`) and its `afford` filter operator read each carrier there. `lares help <door> [<verb>…]` renders, through `lares wiki render`
  * (lar:///engine.wiki.renders), every API carrier whose cli spelling starts with those words; a bearing renders its own carrier.
  *
  * The render asks this process's one door to its house (`house-door.ts`): the vessel's socket inside the vessel, the record
@@ -24,7 +22,7 @@ const INDEX = "lar:///ha.ka.ba/lararium/tw5/afford/index";
 
 /** A door's refusal lines: its usage, then the help line that renders its carriers through the wiki. */
 export function helpLines(door: string): string[] {
-  return [`usage: lares ${door} …`, `  lares help ${door}  renders its carriers through your wiki`];
+  return [`usage: lares ${door} …`, `  lares help ${door}  renders its carriers through the herm`];
 }
 
 /** A wikitext attribute value, quoted for a span: TiddlyWiki's triple-quote form carries any `"` the value holds. */
@@ -57,12 +55,12 @@ export const INDEX_SPAN = `<$let surface="cli"><$transclude $tiddler="${INDEX}"/
 /** What one render answered: the text, or the reason none rendered. */
 export type Rendered = { readonly ok: true; readonly text: string } | { readonly ok: false; readonly reason: string };
 
-/** Render one span through the worn face's wiki (`wiki-render`, lar:///engine.wiki.renders) on this process's door. */
+/** Render one span in the herm, where canon rests (`wiki-render`, lar:///engine.wiki.renders) on this process's door. */
 export async function renderSpan(span: string): Promise<Rendered> {
   try {
     const ask = await houseAsk();
     if (ask === null) return { ok: false, reason: "no house answers" };
-    const result = await ask("wiki-render", { text: span });
+    const result = await ask("wiki-render", { recipe: "herm", text: span });
     const outcome = readVerbOutcome(result);
     if (!outcome.ok) return { ok: false, reason: outcome.error ?? "the render refused" };
     return { ok: true, text: String((outcome.output as { text?: unknown } | undefined)?.text ?? "") };
@@ -84,11 +82,11 @@ export function seatHelpRenderer(render: SpanRenderer): SpanRenderer {
 
 /** The line a render that came back empty or refused prints: the house reads the carriers, so a dark house names its door. */
 function unrendered(what: string, why: string): string[] {
-  return [`lares help ${what}: your wiki rendered nothing (${why})`, "  the carriers render through a standing house: `lares vessel stand`"];
+  return [`lares help ${what}: the herm rendered nothing (${why})`, "  the carriers render through a standing house: `lares vessel stand`"];
 }
 
 /**
- * Render one door's help, or one bearing's card, through the wiki to stdout. Answers whether anything rendered: a door no
+ * Render one door's help, or one bearing's card, through the herm to stdout. Answers whether anything rendered: a door no
  * carrier spells answers false, and the caller names it unknown.
  */
 export async function renderCommandHelp(words: readonly string[], render: SpanRenderer = seated): Promise<boolean> {
@@ -102,7 +100,7 @@ export async function renderCommandHelp(words: readonly string[], render: SpanRe
   return true;
 }
 
-/** The acts index through the wiki, one line per carrier; a dark house names its door. */
+/** The acts index through the herm, one line per carrier; a dark house names its door. */
 export async function renderActsIndex(render: SpanRenderer = seated): Promise<void> {
   const rendered = await render(INDEX_SPAN);
   if (!rendered.ok) { for (const line of unrendered("", rendered.reason)) console.error(line); return; }

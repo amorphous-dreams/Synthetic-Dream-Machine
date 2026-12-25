@@ -673,6 +673,20 @@ describe("the shelf: a new session reads its doors at once", () => {
     expect(errorText(toClient(f.client({ ...pour, id: 9 }))[0])).toBe(HEARTH_SLEEPS);
   });
 
+  test("a child whose house sleeps lists wordless tools: the seat keeps the words it holds, and such a shelf reads as none", () => {
+    const f = fixture(["status", "recall"], shelf);
+    hello(f);
+    const asked = toChild(f.step({ type: "child-up" })).find((x) => x["method"] === "initialize")!;
+    const wordless = [{ name: "status", description: "", inputSchema: { type: "object" } }];
+    const init = toChild(f.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: asked["id"], result: { serverInfo: { name: "kept" } } } }));
+    const list = init.find((x) => x["method"] === "tools/list")!;
+    const out = f.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: list["id"], result: { tools: wordless } } });
+    expect(toClient(out)).toEqual([]);
+    expect(f.seat.state()).toBe("standing");
+    expect(toClient(f.client({ jsonrpc: "2.0", id: 3, method: "tools/list" }))).toMatchObject([{ result: { tools: [{ name: "status", description: "the status door" }, { name: "recall" }] } }]);
+    expect(readShelf({ ...shelf, tools: wordless })).toBeNull();
+  });
+
   test("bytes that hold no whole shelf read as none", () => {
     for (const bad of [null, [], {}, { tools: [] }, { tools: [{ name: "a" }] }, { greeting: {}, tools: [{}] }]) expect(readShelf(bad)).toBeNull();
   });

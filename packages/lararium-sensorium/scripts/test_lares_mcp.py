@@ -12,6 +12,7 @@ import os
 import pytest
 
 from lares_mcp import SENSE_HAND_VERBS, DaemonCoordinator, LaresCoordinator, build_mcp
+from lares_mcp import _render as _live_render  # taken before conftest's fence darkens it
 from worldline_veil import veiled_root
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -809,7 +810,7 @@ def test_the_five_tools_state_their_annotations():
 
 
 # A MENU AS THE WIKI RENDERS IT (`read_affordance_pack`'s shape): each API carrier's role, and the mcp lines of the
-# carriers the seat's tools ask. The live menu renders through the worn face's wiki; the contact walk reads that it does.
+# carriers the seat's tools ask. The live menu renders through the herm; the contact walk reads that it does.
 MENU = {"carriers": {
     "lar:///engine.record.reads": {"role": "Read one record", "mcp": ["Read one record by title."]},
     "lar:///engine.filter.pages": {"role": "Page a filter", "mcp": ["Page a filter's records."]},
@@ -889,6 +890,36 @@ def test_an_unseated_menu_asks_the_wiki_at_each_read_and_compares_content(monkey
     carriers["lar:///seated.carrier.reads"] = "a carrier seated after connect"
     after = {t.name: t for t in asyncio.run(mcp.list_tools())}["act"].description
     assert "menu changed: +seated.carrier.reads" in after
+
+
+def test_a_seat_born_dark_finds_its_words_once_the_house_answers_and_keeps_them(monkeypatch):
+    import lares_mcp
+    monkeypatch.setattr(lares_mcp, "AFFORDANCE_PACK_PATH", None)
+    house = {"lit": False}
+    asked = []
+
+    def wire(verb, args=None, **_kw):
+        asked.append((verb, args["recipe"]))
+        if not house["lit"]:
+            raise lares_mcp.uds.LaresDaemonUnreachable("the house wakes")
+        text = "lar:///engine.record.reads\treads a record\n" if args["text"] == lares_mcp._MENU_SPAN else "Read one record."  # noqa: SLF001
+        return {"results": {"summary": {"ok": True, "output": {"text": text}}}}
+
+    monkeypatch.setattr(lares_mcp, "_render", _live_render)
+    monkeypatch.setattr("lares_mcp.uds.call", wire)
+    mcp = build_mcp(DaemonCoordinator(wing="w"))
+
+    def words():
+        held = {t.name: t.description for t in asyncio.run(mcp.list_tools())}
+        return held["get"], held["act"]
+
+    assert not words()[0]
+    house["lit"] = True
+    get, act = words()
+    assert get == "Read one record." and "engine.record.reads  reads a record" in act and "menu changed" not in act
+    house["lit"] = False
+    assert words() == (get, act)
+    assert set(asked) == {("wiki-render", "herm")}
 
 
 def _wired(monkeypatch, answer):

@@ -4,7 +4,7 @@
  * chooses the hand). The committed bin hands every line here, from
  * every seat (host, container, bench), and this entry loads what a call needs alone: the bridge, the call door and the relay. It
  * reads no seat and no environment to pick a road: a call (a call word, an address, a bearing, `-`) rides the vessel's socket under
- * one key (`verb-call.ts`), `lares help <words>` renders the carriers your wiki holds, and a render line (`lares wiki render`,
+ * one key (`verb-call.ts`), `lares help <words>` renders the carriers the herm holds, and a render line (`lares wiki render`,
  * no `output=`) loads its own handler alone (`commands/wiki-render.ts`), as does the bare `lares surface check` every pool's
  * commit runs (`commands/surface-check.ts`). THE ONE SEAM: any other line (a door, a
  * keyword line, the bare line, the door list) and a call the vessel binds as a host door (`handler: host`, `commands/call.ts`) load
