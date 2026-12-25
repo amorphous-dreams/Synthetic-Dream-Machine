@@ -107,3 +107,15 @@ test("H5 (L7): tm-lares-end-wait reaches the vessel's end door, and its answer l
   assert.notEqual(answer.outcome, "no-vessel");
 }));
 
+test("H6 (L9): a slot whose parent reads absent shows under the More sidebar's lost-slots tab; with its parent it does not", { timeout: 600_000 }, () => inContext("house-orphans", async (context) => {
+  const page = await stoodPage(context);
+  const TAB = "lar:///ha.ka.ba/lararium/tw5/ui/page-orphans";
+  const words = (): Promise<string> => page.evaluate((tab) => (window as unknown as Tw).$tw.wiki.renderTiddler("text/plain", tab), TAB);
+  assert.ok((await page.evaluate(() => (window as unknown as Tw).$tw.wiki.filterTiddlers("[all[shadows+tiddlers]tag[$:/tags/MoreSideBar]]"))).includes(TAB), "the More sidebar holds the tab");
+  assert.doesNotMatch(await words(), /walk\.lost\.slot/);
+  await page.evaluate(() => (window as unknown as Tw).$tw.wiki.addTiddler({ title: "$:/temp/walk.lost.slot#/a", text: "a slot", "$fragment-parent": "$:/temp/walk.lost.slot" }));
+  assert.match(await words(), /walk\.lost\.slot#\/a/, "the slot with no parent shows");
+  await page.evaluate(() => (window as unknown as Tw).$tw.wiki.addTiddler({ title: "$:/temp/walk.lost.slot", text: "the parent" }));
+  assert.doesNotMatch(await words(), /walk\.lost\.slot#\/a/, "CONTROL: with its parent standing, the slot leaves the tab");
+}));
+
