@@ -32,7 +32,7 @@ export function hermLayerUrl(kind: HermLayer, placeKey: string): AutomergeUrl {
 }
 
 /** The fields the place's record of a layer carries. */
-export function hermLayerFields(url: string, placeKey: string): Record<string, string> & { readonly text: string } {
+function hermLayerFields(url: string, placeKey: string): Record<string, string> & { readonly text: string } {
   return { text: url, "minted-by": placeKey };
 }
 
