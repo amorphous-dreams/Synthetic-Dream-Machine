@@ -25,7 +25,6 @@
 // its wasm as CONTENT (off the module graph), the same law the engine bytes obey.
 import * as KH from "@keyhive/keyhive/slim";
 import { wasmBase64 } from "@keyhive/keyhive/wasm-base64";
-import { yieldToHost } from "@lararium/mesh/host-task";
 import { hex as hexEncode, hexToBytes as hexDecode, sha256HexBytesSync, webDigest } from "@lararium/mesh/crypto";
 import { base64ToBytes } from "./bytes-base64.js";
 import { ingestTolerant } from "./ingest-tolerant.js";
@@ -37,8 +36,6 @@ import type {
   ProviderChunkRest,
 } from "./capability-provider.js";
 
-/** Events one replay chunk hands keyhive between two host yields. */
-export const REPLAY_CHUNK = 32;
 
 /**
  * KEYHIVE'S TRACE STAYS OFF UNLESS A PERSON ASKS BY NAME.
@@ -1105,11 +1102,7 @@ export class KeyhiveProvider implements CapabilityProvider {
    * event loads eagerly (the N=1 daemon default, byte-identical to before). `deferred` counts the
    * held-island events left for lazy load (always 0 in the default path).
    *
-   * CHUNKED BY COUNT (#13 — the boot-CPU spike): the replay ingests in chunks of the pono flush depth, with
-   * a host yield between them, so a large N=1 keyhive replay never pegs the loop synchronously (the
-   * vessel-ready → UDS signal breathes between chunks). No clock steps a chunk's depth. Keyhive resolves
-   * causality internally — order across ingest calls does not matter — so chunking stays byte-equivalent
-   * to one batch, only kinder to the loop.
+   * ONE INGEST carries the whole eager slice (`ingestWhole`).
    */
   async hydrateFromEventStore(selfIslands?: readonly string[]): Promise<{ ingested: number; skipped: number; deferred: number }> {
     if (!this.eventStore) return { ingested: 0, skipped: 0, deferred: 0 };
@@ -1122,28 +1115,20 @@ export class KeyhiveProvider implements CapabilityProvider {
     // eager slice too, so only genuinely-foreign islands remain to materialize on demand.
     if (selfIslands === undefined) this.allEager = true;
     else for (const id of selfIslands) this.hydratedIslands.add(id);
-    const { ingested, skipped } = await this.ingestChunked(eager.map((r) => r.bytes));
+    const { ingested, skipped } = await this.ingestWhole(eager.map((r) => r.bytes));
     return { ingested, skipped, deferred };
   }
 
   /**
-   * Replay a slice of event bytes into keyhive in chunks of `REPLAY_CHUNK` events (#13 — the boot-CPU spike),
-   * with a host yield between them, so a large replay never pegs the loop synchronously; no clock steps a depth. Torn-tolerant (CIV-1): a corrupt record degrades its
-   * own membership slice (`skipped`), never fells the replay. Keyhive resolves causality internally, so chunk
-   * order is byte-equivalent to one batch. Shared by boot (`hydrateFromEventStore`) and CIV-2b lazy first-access.
+   * Replay a slice of event bytes into keyhive in ONE ingest. The store lists events by hash, so any cut hands keyhive events
+   * ahead of the ones they build on, and it weighs every event it holds back again at each later call; one call lets it
+   * settle the order once. Torn-tolerant (CIV-1): where the one ingest refuses, each event replays alone, so a corrupt
+   * record degrades its own membership slice (`skipped`) and never fells the replay. Shared by boot
+   * (`hydrateFromEventStore`) and CIV-2b lazy first-access.
    */
-  private async ingestChunked(byteSlices: readonly Uint8Array[]): Promise<{ ingested: number; skipped: number }> {
+  private async ingestWhole(byteSlices: readonly Uint8Array[]): Promise<{ ingested: number; skipped: number }> {
     const kh = this.requireKh();
-    const depth = REPLAY_CHUNK;
-    let ingested = 0, skipped = 0;
-    for (let i = 0; i < byteSlices.length; ) {
-      const slice = byteSlices.slice(i, i + depth) as Uint8Array[];
-      const r = await ingestTolerant(slice, (batch) => kh.ingestEventsBytes(batch as Uint8Array[]));
-      ingested += r.ingested; skipped += r.skipped;
-      i += slice.length;
-      if (i < byteSlices.length) await yieldToHost(); // the host's own tasks run between chunks
-    }
-    return { ingested, skipped };
+    return ingestTolerant(byteSlices, (batch) => kh.ingestEventsBytes(batch as Uint8Array[]));
   }
 
   async materializeIsland(islandId: string): Promise<{ ingested: number; skipped: number }> {
@@ -1152,7 +1137,7 @@ export class KeyhiveProvider implements CapabilityProvider {
     // Just THIS island's own deferred events: cross-cutting (island-undefined) rode the eager boot slice,
     // so filter them out here — re-ingesting them would be redundant (keyhive dedups, but no need to pay).
     const own = (await this.eventStore.list(islandId)).filter((r) => r.island === islandId);
-    const result = await this.ingestChunked(own.map((r) => r.bytes));
+    const result = await this.ingestWhole(own.map((r) => r.bytes));
     // Mark resident only after a clean ingest; a throw leaves the island retryable (the provider awaits
     // doc-ops sequentially — single-writer law — so no concurrent access double-loads between here and now).
     this.hydratedIslands.add(islandId);

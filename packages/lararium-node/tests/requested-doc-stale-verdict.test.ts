@@ -110,7 +110,7 @@ describe("a book pulled by request keeps syncing only while the verdict is re-re
     pulled.change((d) => { d.slot = "#/b"; });
     // THE MEASURED STOP: one crossing, then nothing — A's cached verdict never read the allow back.
     expect(await serverSees(A, book.url, "#/b", 2_000), "a stale verdict carries nothing back").toBe(false);
-  }, 30_000);
+  });
 
   test("CURE — the same flip WITH shareConfigChanged carries the puller's change to the server", async () => {
     const open: Verdict = { value: true };
@@ -121,14 +121,14 @@ describe("a book pulled by request keeps syncing only while the verdict is re-re
     await allow(A, open, book.documentId);               // ← the refold reverdict, the whole cure
     pulled.change((d) => { d.slot = "#/b"; });
     expect(await serverSees(A, book.url, "#/b")).toBe(true);
-  }, 30_000);
+  });
 
   test("CONTROL — a doc the verdict denies from the start never crosses at all", async () => {
     const open: Verdict = { value: false };
     const { A, B } = await ford(open);
     const book = A.create<Doc>({ text: "the count" });
     expect(await settle(B.find<Doc>(book.url).then((h) => h.doc()), 3_000)).not.toBe("ready");
-  }, 30_000);
+  });
 
   test("CONTROL — a doc denied AFTER it crossed stops syncing (the RED is a stale verdict, not a dead wire)", async () => {
     const open: Verdict = { value: true };
@@ -138,5 +138,5 @@ describe("a book pulled by request keeps syncing only while the verdict is re-re
     await deny(A, B, open, book.documentId);
     pulled.change((d) => { d.slot = "#/denied"; });
     expect(await serverSees(A, book.url, "#/denied", 2_000)).toBe(false);
-  }, 30_000);
+  });
 });

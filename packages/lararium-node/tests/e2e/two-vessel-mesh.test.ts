@@ -234,7 +234,7 @@ beforeAll(async () => {
   const daemonUrlB  = bootstrapB[DAEMON_BAG_ID]?.text;
   if (!daemonUrlB) throw new Error("Vessel B: daemon URL missing from bootstrap");
   vesselBDaemonTiddlers = await openDaemonDocTiddlers(VESSEL_B.storage, daemonUrlB);
-}, 120_000);
+});
 
 // ---------------------------------------------------------------------------
 // Vessel A assertions

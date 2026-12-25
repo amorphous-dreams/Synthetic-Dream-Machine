@@ -13,7 +13,7 @@
  *       retires, and the kept file names the head.
  *   R3  RED: a line that forks (a second hand-over from the admitted key) stands none, and names no rogue document.
  */
-import { afterAll, describe, expect, test, vi } from "vitest";
+import { afterAll, describe, expect, test } from "vitest";
 import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -34,7 +34,6 @@ import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
 import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
-vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 });
 const GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const r = mkdtempSync(join(tmpdir(), "lar-kahu-succession-"));
 cpSync(GENESIS, join(r, "genesis"), { recursive: true, filter: (s) => !s.endsWith("social-bootstrap.json") });

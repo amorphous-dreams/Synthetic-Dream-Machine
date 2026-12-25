@@ -68,7 +68,7 @@ beforeAll(async () => {
     });
     writeFileSync(join(storage, "catalog-url"), catalogUrl, "utf8");
   });
-}, 240_000);
+});
 
 
 /** A standing vessel's face tiddler: its island answers the cap; the session wears face h0; its local canon holds `staged`. */
@@ -120,7 +120,7 @@ describe("lares kahua over a founded face", () => {
     });
     expect(registered).toBeNull();
     expect(await tid("kahua-read", { action: "list" })).toMatchObject({ items: [] });
-  }, 240_000);
+  });
 
   test("RED: a face's stage read under `--face N` reads that face's own stage and names the daemon mount as `mount`, with `mounted` true only for the mount's own face; it never says the vessel wears a face", async () => {
     const own = await readUnderMount(0, 0);
@@ -130,7 +130,7 @@ describe("lares kahua over a founded face", () => {
     expect(other).toMatchObject({ mount: 1, mounted: false });
     expect(Array.isArray(other["items"])).toBe(true);
     expect(other).not.toHaveProperty("worn");
-  }, 240_000);
+  });
 
   test("RED: a lit face whose stage read refuses (a non-worn face the fold cannot load) still names the relation the composition proved it under, its stage marked unread with the cause; CONTROL: a face the composition never proved lit refuses as before", async () => {
     const relation = "0b5e7c1a-2d3f-4a5b-8c6d-7e8f9a0b1c2d";
@@ -140,7 +140,7 @@ describe("lares kahua over a founded face", () => {
     expect(String(lit["unread"])).toMatch(/face-not-held/);
     expect(JSON.stringify(await readProvedLit(1, 0, {}))).toMatch(/face-not-held/);
     expect(await readProvedLit(1, 0, {})).not.toHaveProperty("relation");
-  }, 240_000);
+  });
 
   test("RED: a direct lift opens no local canon and refuses unstaged; a standing vessel's lift of an unstaged tiddler refuses; a face holding no cap refuses; CONTROL: held, the root lifts a staged tiddler, lists and withdraws", async () => {
     expect(JSON.stringify(await tid("kahua-lift", { title: "note", digest: X, taint: [], sources: src }))).toMatch(/kahua-lift-unstaged/);
@@ -159,7 +159,7 @@ describe("lares kahua over a founded face", () => {
     const got = await tid("kahua-read", { action: "get", title: "note", history: true }) as { item: unknown; history: Array<{ withdrawn: boolean }> };
     expect(got.item).toBeNull();
     expect(got.history).toMatchObject([{ withdrawn: true }]);
-  }, 240_000);
+  });
 
   test("RED: the CLI re-reads sealed custody on every lift, and a hand holding only the atom (an AI seat) refuses operator-grant-absent; CONTROL: the root's custody lifts", async () => {
     try {
@@ -173,10 +173,10 @@ describe("lares kahua over a founded face", () => {
       expect(await standing("kahua-lift", { title: "seat", digest: X, taint: [], sources: src }, true)).toMatchObject({ cid: expect.stringMatching(/^[0-9a-f]{64}$/) });
       expect(hand.reads).toBe(3);
     } finally { hand.mode = "custody"; }
-  }, 240_000);
+  });
 
   test("CONTROL: a proposal issues under the atom with no grant in play", async () => {
     const proposed = await tid("kahua-propose", { proposals: [{ title: "idea", revision: "r1", text: "body", taint: [] }] }) as { id: string };
     expect(proposed.id).toMatch(/^[0-9a-f]{64}$/);
-  }, 240_000);
+  });
 });

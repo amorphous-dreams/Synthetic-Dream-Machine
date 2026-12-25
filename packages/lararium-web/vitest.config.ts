@@ -56,7 +56,8 @@ const webNode = {
       "tests/floor-tab.test.ts",
       "tests/genesis-anchor.test.ts",
       "tests/glass-hand.test.ts",
-      "tests/kept-visit.test.ts",
+      "tests/kept-build.test.ts",
+      "tests/seeding-peer.test.ts",
       "tests/keyhive-wasm-boot.test.ts",
       "tests/loaf-buffer.test.ts",
       "tests/page-life.test.ts",
@@ -102,10 +103,9 @@ const launched: NamedProject[] = [
         plugins: [stillRunning()],
         test: {
           name: "shore-writes-e2e",
-          include: ["tests/e2e/shore-writes.e2e.test.ts", "tests/e2e/second-boot.e2e.test.ts", "tests/e2e/vessel-worker.e2e.test.ts", "tests/e2e/page-stands.e2e.test.ts", "tests/e2e/house-adds.e2e.test.ts"],
+          include: ["tests/e2e/shore-writes.e2e.test.ts", "tests/e2e/second-boot.e2e.test.ts", "tests/e2e/house-gone.e2e.test.ts", "tests/e2e/vessel-worker.e2e.test.ts", "tests/e2e/page-stands.e2e.test.ts", "tests/e2e/house-adds.e2e.test.ts"],
           environment: "node",
           browser: { enabled: false },
-          testTimeout: 90_000,
         },
       },
       {
@@ -120,8 +120,6 @@ const launched: NamedProject[] = [
           fileParallelism: false,
           environment: "node",
           browser: { enabled: false },
-          testTimeout: 300_000,
-          hookTimeout: 600_000,
         },
       },
       {
@@ -134,8 +132,6 @@ const launched: NamedProject[] = [
           fileParallelism: false,
           environment: "node",
           browser: { enabled: false },
-          testTimeout: 300_000,
-          hookTimeout: 600_000,
         },
       },
       {
@@ -148,8 +144,6 @@ const launched: NamedProject[] = [
           fileParallelism: false,
           environment: "node",
           browser: { enabled: false },
-          testTimeout: 300_000,
-          hookTimeout: 600_000,
           // Every staged vessel declares its origins: the hearth serves its page, its relay and its oracle on one origin.
           env: { LAR_SAME_ORIGIN: "true" },
         },

@@ -6,6 +6,7 @@ import { INTENT_DELEGATION_DOMAIN, INTENT_ENTRY_DOMAIN } from "./domains.js";
 import { validDelegateBody, validDelegationRevokeBody } from "./intent-delegation.js";
 import { verifyEd25519 } from "./ed25519-door.js";
 import { storedLarRecord } from "./stored-record.js";
+import { hasOwnEntry } from "./stored-value.js";
 import { identitySlug } from "./lar-uris.js";
 import { personaBagIdFor, personaSiblingBagIds } from "./persona-scope.js";
 import { landOn, type Landing } from "./land-on.js";

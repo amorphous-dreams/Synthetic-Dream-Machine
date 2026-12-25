@@ -86,7 +86,7 @@ describe("face-join — the granting half, proven end to end", () => {
     joinee.adoptBag(BAG, docId);
     const read = await joinee.decryptContent(BAG, sealed);
     expect(new TextDecoder().decode(read)).toBe("the face reads this");
-  }, 60_000);
+  });
 
   test("content sealed BEFORE the add stays shut — the forward-only boundary holds", async () => {
     const founder = await makeVessel(11);
@@ -139,7 +139,7 @@ describe("face-join — the granting half, proven end to end", () => {
 
     // A seat does NOT reach backward. Same bag, same member, same scope — and the early chunk stays shut.
     await expect(joinee.decryptContent(BAG, sealedEarly)).rejects.toThrow();
-  }, 60_000);
+  });
 
   test("a WIPED joinee recovers from its ARCHIVE — never from a re-summons, forced or not", async () => {
     // Case 3 of the repeat scenarios: browser storage evicted (Safari's 7-day rule, an OPFS sweep) while the
@@ -214,7 +214,7 @@ describe("face-join — the granting half, proven end to end", () => {
     await restored.init({ seed: seedOf(118), eventStore: noopStore, archiveBytes: archive });
     restored.adoptBag(BAG, docId);
     expect(new TextDecoder().decode(await restored.decryptContent(BAG, sealed))).toBe("survives the wipe");
-  }, 60_000);
+  });
 
   test("a repeat summons returns the seat without moving the group epoch", async () => {
     const founder = await makeVessel(13);
@@ -248,7 +248,7 @@ describe("face-join — the granting half, proven end to end", () => {
     if (!again.ok) return;
     expect(again.grant.reKeyed).toBe(false);
     expect(again.grant.capEvents.length).toBeGreaterThan(0);   // still recovers its material
-  }, 60_000);
+  });
 });
 
 describe("the hearth's door — carried in the admit's result, never pinned", () => {
@@ -295,5 +295,5 @@ describe("the hearth's door — carried in the admit's result, never pinned", ()
     const daemon = await repo.find(applied.daemonUrl as never);
     const held = tiddlerText((daemon.doc() as { tiddlers?: Record<string, never> })?.tiddlers?.[`${DAEMON_BAG_ID}/hearth/daemon-url`]);
     expect(held).toBeNull();
-  }, 60_000);
+  });
 });

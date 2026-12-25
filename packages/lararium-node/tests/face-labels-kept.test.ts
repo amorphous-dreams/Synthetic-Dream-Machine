@@ -229,5 +229,5 @@ describe("the vessel keeps each face's label and bases", () => {
       await worker.terminate();
       detach(); channel.port1.close();
     }
-  }, 60_000);
+  });
 });

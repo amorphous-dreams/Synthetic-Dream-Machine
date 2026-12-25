@@ -12,15 +12,13 @@
  *   · the issued book a root holder noted stands through a certification that never named it.
  */
 import { createPrivateKey, createPublicKey } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { FaceScope } from "../../lararium-mesh/src/face-proof-subjects.js";
 import { storeFaceProofKey } from "../src/face-key-custody.js";
 import { noteIssuedFaceKeys, readFaceJoinRecord } from "../src/fleet-join-custody.js";
 import { ensureFounderCertificate } from "../src/founder-self-certificate.js";
 import { persistIdentityAnchors } from "../src/identity-anchors.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const keyOf = (secret: Uint8Array) => createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(secret)]), format: "der", type: "pkcs8" });
 const publicOf = (secret: Uint8Array): string =>

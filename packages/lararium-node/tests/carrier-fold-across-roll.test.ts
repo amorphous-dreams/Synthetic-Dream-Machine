@@ -152,24 +152,24 @@ describe("a carrier fold crosses a charter roll through its anchor alone (W18)",
   it("RED: places carried before a roll file their pins and count at the new head", async () => {
     const { carries } = await stage("anchored");
     expect(await filed(carries.map((c) => c.nym))).toEqual({ pins: [true, true, true], counted: [true, true, true] });
-  }, 90_000);
+  });
 
   it("CONTROL: with no roll every place files and counts", async () => {
     const { carries } = await stage("none");
     expect(await filed(carries.map((c) => c.nym))).toEqual({ pins: [true, true, true], counted: [true, true, true] });
-  }, 90_000);
+  });
 
   it("CONTROL: fail closed: with the roll's anchor taken off the board no closed-epoch carry counts", async () => {
     const { carries } = await stage("anchor-taken");
     expect(await filed(carries.map((c) => c.nym))).toEqual({ pins: [false, false, false], counted: [false, false, false] });
-  }, 90_000);
+  });
 
   it("CONTROL: a place carried after the roll files and counts at the head", async () => {
     const { later } = await stage("anchored");
     const after = await later();
     const read = await filed([after.nym]);
     expect(read).toEqual({ pins: [true], counted: [true] });
-  }, 90_000);
+  });
 });
 
 /** Carry one place through an optional revoke/re-admit-like carrier cycle around a roll. */
@@ -211,11 +211,11 @@ describe("a re-carry follows its carried uncarry through a charter roll", () => 
     const again = await carryCycle(true);
     expect(again.nym).toBeTruthy();
     expect(await filed([again.nym])).toEqual({ pins: [true], counted: [true] });
-  }, 90_000);
+  });
 
   it("CONTROL: uncarry and re-carry at E counts without a roll", async () => {
     const again = await carryCycle(false);
     expect(again.nym).toBeTruthy();
     expect(await filed([again.nym])).toEqual({ pins: [true], counted: [true] });
-  }, 90_000);
+  });
 });

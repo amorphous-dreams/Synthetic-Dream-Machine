@@ -138,7 +138,7 @@ describe("persona-kel ring — the doors meet every event the board holds", () =
       expect(await holder.headOpKeyForPrefix(boot.prefix), "the junk moves no head").toBe(head.opKeyDid);
       await said.keyhive.dispose();
     } finally { console.warn = warn; }
-  }, 20_000);
+  });
 
   test("RED: a junk inception copy never leads the chain, in either write order — `chain[0]` is the inception that verifies", async () => {
     const { inception } = await founded();

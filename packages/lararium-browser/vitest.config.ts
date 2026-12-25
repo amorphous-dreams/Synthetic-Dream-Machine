@@ -53,6 +53,7 @@ const browserNode = {
       "tests/browser-floor-pin.test.ts",
       "tests/browser-engine-serving.test.ts",
       "tests/return-visit-survives-a-raise.test.ts",
+      "tests/house-gone-opens-on-the-founding-record.test.ts",
       "tests/dropped-plugin-survives-a-raise.test.ts",
       "tests/browser-floor-read.test.ts",
       "tests/browser-flow-nexus.test.ts",
@@ -131,6 +132,5 @@ export default defineConfig({
     isolate: true,
     // Chromium runs every test under LAR_BROWSER=1.
     projects: [browserNode, ...(process.env.LAR_BROWSER === "1" ? browserProjects : [])],
-    testTimeout: 30_000,
   },
 });

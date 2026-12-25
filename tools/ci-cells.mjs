@@ -11,7 +11,8 @@
  * ── THE GATES ────────────────────────────────────────────────────────────────────────────────────
  * `verify-tests` and `verify-witnesses` read what every cell uploaded and refuse, by cell name, on a missing, empty, red,
  * unparseable or unexpected answer, as the e2e merge gate does for its shards. A skipped or cancelled cell uploads
- * nothing, so it reads as missing. The evaluators are pure so the tests plant each refusal without a run.
+ * nothing, so it reads as missing. A package the job's own limit cut short leaves its result file (`LAR_TEST_RESULTS`), and
+ * the gate names each test that file shows begun and never ended. The evaluators are pure so the tests plant each refusal without a run.
  *
  * Usage:
  *   ci-cells.mjs run-test <cell> --out <dir> [--select <packages>]   run the cell's packages (a lane's selected ones), a JSON report each
@@ -20,10 +21,11 @@
  *   ci-cells.mjs verify-witnesses --artifacts-dir <dir>
  */
 import { execFileSync, spawn } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, watch } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { annotateFailures, failingTests } from "./ci-annotations.mjs";
+import { readResults } from "./vitest-still-running.mjs";
 
 const pkg = (name, dir, shard, extra = {}) => ({ name, dir, ...(shard ? { shard } : {}), ...extra });
 /** A dealt part: file `part` of `parts` by measured weight (see `nodeUnitFiles`), where vitest's own `--shard` would hash by path. */
@@ -189,23 +191,27 @@ const slug = (dir) => dir.split("/").pop();
 /** The JSON report one package of one cell writes, which is also that cell's per-file timing. */
 export const testReportName = (cell, p) => `report-${cell}-${slug(p.dir)}.json`;
 
+/** The result file beside it: one line per start and end, as each happens. */
+export const testResultsName = (cell, p) => testReportName(cell, p).replace(/^report-/, "results-").replace(/\.json$/, ".jsonl");
+
 /** Every report the matrix owes: `{ cell, file, pkg }`. */
 export function expectedTestReports(cells = TEST_CELLS) {
   return cells.flatMap((c) => c.packages.filter((p) => p.vitest !== false).map((p) => ({ cell: c.cell, file: testReportName(c.cell, p), pkg: p.name })));
 }
 
 /**
- * The test gate's whole law. `reports` maps a report file name to `{ cell, report, parseError? }`. `tracked` maps a dealt
+ * The test gate's whole law. `reports` maps a report file name to `{ cell, report, parseError? }`; `results` maps a result
+ * file name to its text, which names what a missing report left unfinished. `tracked` maps a dealt
  * package's dir to `{ files, heavy }` (relative to it): the files the dealt cells together must run, each once.
  */
-export function evaluateTestCells({ reports, cells = TEST_CELLS, tracked }) {
+export function evaluateTestCells({ reports, results = new Map(), cells = TEST_CELLS, tracked }) {
   const problems = [];
   const owed = expectedTestReports(cells);
   const owedFiles = new Map(owed.map((r) => [r.file, r]));
   let totalTests = 0;
   for (const want of owed) {
     const got = reports.get(want.file);
-    if (!got || got.cell !== want.cell) { problems.push(`missing report: cell ${want.cell} (${want.pkg}) never reported ${want.file}`); continue; }
+    if (!got || got.cell !== want.cell) { problems.push(`missing report: cell ${want.cell} (${want.pkg}) never reported ${want.file}${unfinishedWords(results.get(want.file.replace(/^report-/, "results-").replace(/\.json$/, ".jsonl")))}`); continue; }
     if (got.parseError || got.report == null) { problems.push(`unparseable report: cell ${want.cell} (${want.pkg}): ${got.parseError ?? "no report body"}`); continue; }
     const r = got.report;
     const failed = Number(r.numFailedTests ?? 0);
@@ -219,6 +225,15 @@ export function evaluateTestCells({ reports, cells = TEST_CELLS, tracked }) {
   }
   problems.push(...dealtFileProblems({ reports, cells, tracked }));
   return { ok: problems.length === 0, problems, totalTests, reportCount: reports.size };
+}
+
+/** What a cut-short package's result file adds to its missing report. */
+function unfinishedWords(text) {
+  if (!text) return "";
+  const r = readResults(text);
+  const list = (names) => names.map((n) => `\n    ${n}`).join("");
+  return `; its result file holds ${r.passed} passed, ${r.failed.length} failed, ${r.unfinished.length} unfinished and ${r.waits} file(s) never begun`
+    + (r.unfinished.length ? `\n  still running at the end:${list(r.unfinished)}` : "") + (r.failed.length ? `\n  failed before it:${list(r.failed)}` : "");
 }
 
 /** The dealt packages' file law: each tracked file ran in exactly one cell, every heavy file in the last part, no file ran that nobody tracks. */
@@ -297,6 +312,16 @@ export function readTestReports(artifactsDir) {
   return reports;
 }
 
+/** The result files, by name, in either artifact layout. */
+export function readTestResults(artifactsDir) {
+  const results = new Map();
+  for (const dir of [artifactsDir, ...dirsOf(artifactsDir, "test-cell-").map((d) => join(artifactsDir, d))]) {
+    if (!existsSync(dir)) continue;
+    for (const file of readdirSync(dir).filter((f) => /^results-.*\.jsonl$/.test(f))) results.set(file, readFileSync(join(dir, file), "utf8"));
+  }
+  return results;
+}
+
 export function readWitnessLogs(artifactsDir) {
   const logs = new Map();
   for (const dir of dirsOf(artifactsDir, "witness-cell-")) {
@@ -317,14 +342,51 @@ export function readWitnessLogs(artifactsDir) {
 // ── running a cell ───────────────────────────────────────────────────────────────────────────────
 
 /** Run one command to its end, inheriting output (and copying it to `logFile` when given); resolves its exit code. */
-function runCommand(cmd, args, logFile) {
+function runCommand(cmd, args, logFile, env) {
   return new Promise((done) => {
     const log = logFile ? createWriteStream(logFile, { flags: "a" }) : null;
-    const child = spawn(cmd, args, { stdio: log ? ["ignore", "pipe", "pipe"] : "inherit" });
+    const child = spawn(cmd, args, { stdio: log ? ["ignore", "pipe", "pipe"] : "inherit", ...(env ? { env: { ...process.env, ...env } } : {}) });
     if (log) for (const [from, to] of [[child.stdout, process.stdout], [child.stderr, process.stderr]]) from.on("data", (b) => { to.write(b); log.write(b); });
     child.on("error", (e) => { console.error(`ci-cells: ${cmd} did not start: ${e.message}`); done(127); });
     child.on("close", (code) => { log?.end(); done(code ?? 1); });
   });
+}
+
+/** Resolves once the run writing `file` holds no file still waiting for a worker: every one left already runs. */
+function allTaken(file) {
+  let w, at = 0, rest = "", owed = 0, begun = 0;
+  const taken = new Promise((done) => {
+    const read = () => {
+      if (!existsSync(file)) return;
+      const all = readFileSync(file);
+      const lines = (rest + all.subarray(at).toString("utf8")).split("\n");
+      at = all.length;
+      rest = lines.pop();
+      for (const line of lines) { const l = JSON.parse(line); if (l.at === "run") owed += l.files.length; else if (l.at === "file-start") begun++; }
+      if (owed > 0 && begun >= owed) done();
+    };
+    w = watch(resolve(file, ".."), read);
+    read();
+  });
+  return { taken, close: () => w.close() };
+}
+
+/**
+ * Run each step in turn, and let the next begin once a step ended or has no file left waiting, so a test that never ends
+ * hides no package behind it. Every step runs to its own end: nothing here ends one. Resolves the exit codes in order.
+ */
+export async function inTurn(steps) {
+  const ends = [];
+  for (const [i, { run, results }] of steps.entries()) {
+    const end = run();
+    ends.push(end);
+    if (i === steps.length - 1) break;
+    if (!results) { await end; continue; }
+    const wait = allTaken(results);
+    await Promise.race([end, wait.taken]);
+    wait.close();
+  }
+  return Promise.all(ends);
 }
 
 /** A cell never short-circuits: every package runs, and the worst exit wins. */
@@ -333,9 +395,8 @@ async function runTestCell(id, out, select) {
   mkdirSync(out, { recursive: true });
   const cell = selectCells(select).find((c) => c.cell === id);
   if (!cell) { console.log(`── ${id}: the lane's selection names none of this cell's packages ──`); return 0; }
-  let worst = 0;
   const failures = [];
-  for (const p of cell.packages) {
+  const steps = cell.packages.map((p) => {
     const args = ["--filter", p.name, "test"];
     if (p.deal) {
       const files = nodeUnitFiles({ files: trackedNodeFiles(), heavy: readNodeHeavy(), weights: nodeWeights(), part: p.part, parts: p.parts });
@@ -346,10 +407,15 @@ async function runTestCell(id, out, select) {
       if (p.shard) args.push(`--shard=${p.shard}`);
       args.push("--reporter=default", "--reporter=json", `--outputFile.json=${resolve(out, testReportName(id, p))}`);
     }
-    console.log(`── ${id}: ${p.name}${p.shard ? ` ${p.shard}` : ""}${p.deal ? ` part ${p.part}/${p.parts}` : ""} ──`);
-    worst = Math.max(worst, await runCommand("pnpm", args));
-    if (p.vitest !== false) failures.push(...failuresOfReport(resolve(out, testReportName(id, p))));
-  }
+    const results = p.vitest === false ? undefined : resolve(out, testResultsName(id, p));
+    return { results, run: async () => {
+      console.log(`── ${id}: ${p.name}${p.shard ? ` ${p.shard}` : ""}${p.deal ? ` part ${p.part}/${p.parts}` : ""} ──`);
+      const code = await runCommand("pnpm", args, undefined, results && { LAR_TEST_RESULTS: results });
+      if (results) failures.push(...failuresOfReport(resolve(out, testReportName(id, p))));
+      return code;
+    } };
+  });
+  const worst = Math.max(0, ...await inTurn(steps));
   // The cell names its failing tests as annotations, ten at most; the exit code above stays the gate's.
   try { annotateFailures(failures); } catch (e) { console.error(`ci-cells: the failing-test annotations did not print: ${e.message}`); }
   return worst;
@@ -386,7 +452,7 @@ async function main() {
     const dir = resolve(flag(rest, "--artifacts-dir") ?? "artifacts");
     const tests = sub === "verify-tests";
     const cells = tests ? selectCells(flag(rest, "--select")) : WITNESS_CELLS;
-    const verdict = tests ? evaluateTestCells({ reports: readTestReports(dir), cells, tracked: { [NODE_DIR]: { files: trackedNodeFiles(), heavy: readNodeHeavy() } } }) : evaluateWitnessCells({ logs: readWitnessLogs(dir) });
+    const verdict = tests ? evaluateTestCells({ reports: readTestReports(dir), results: readTestResults(dir), cells, tracked: { [NODE_DIR]: { files: trackedNodeFiles(), heavy: readNodeHeavy() } } }) : evaluateWitnessCells({ logs: readWitnessLogs(dir) });
     console.log(`${tests ? "TEST-CELLS" : "WITNESS-CELLS"}: ok=${verdict.ok} cells=${cellIds(cells).length}${tests ? ` totalTests=${verdict.totalTests}` : ""}`);
     for (const p of verdict.problems) console.error(`${tests ? "TEST-CELLS" : "WITNESS-CELLS"} problem: ${p}`);
     process.exitCode = verdict.ok ? 0 : 1;

@@ -2,7 +2,7 @@
   "$comment": "The mutation pilot (gate B): StrykerJS over the sources the CLI laws guard, scored against the law suite's own vitest config. In place, since that config reaches sibling packages by relative path; the type-check preprocessor stays off, so only a mutated file gets rewritten and restored. Local reporters only. tools/mutation-floor.mjs reads the JSON report against tools/mutation-baseline.json.",
   "testRunner": "vitest",
   "plugins": ["@stryker-mutator/vitest-runner"],
-  "vitest": { "configFile": "vitest.mutation.config.ts", "related": true },
+  "vitest": { "configFile": "vitest.mutation.config.ts", "related": true, "pool": "forks" },
   "inPlace": true,
   "disableTypeChecks": false,
   "mutate": [

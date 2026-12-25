@@ -85,7 +85,7 @@ describe.skipIf(coreBlobSkip)(
   beforeAll(async () => {
     engine = new TW5Engine();
     await engine.boot(vendoredCore(), houseSkins());
-  }, 60_000);
+  });
 
   test("a 3-tiddler bundle lands all three + maps each to the pack file", async () => {
     const composite = makeComposite();

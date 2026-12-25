@@ -23,8 +23,8 @@ describe("how the memory library stands", () => {
     expect(mempalaceStanding(checks(false, false, false))).toBe("absent");
   });
 
-  test("every check holds: INTEGRATED", () => {
-    expect(mempalaceStanding(checks(true, true))).toBe("integrated");
+  test("every check holds and nobody read the store: INSTALLED, a word that claims no memory", () => {
+    expect(mempalaceStanding(checks(true, true))).toBe("installed");
   });
 
   test("one half of the library stands and the other lacks: INCOMPLETE", () => {
@@ -50,8 +50,8 @@ describe("what `ok` means on a stand", () => {
     expect(standOk(true, "absent")).toBe(true);
   });
 
-  test("a standing vessel with an integrated memory library reads ok", () => {
-    expect(standOk(true, "integrated")).toBe(true);
+  test("a standing vessel with an installed memory library reads ok, whatever its store holds", () => {
+    for (const standing of ["installed", "installed, empty", "remembers"] as const) expect(standOk(true, standing)).toBe(true);
   });
 
   test("a half-installed memory library fails the reading: a fault a hand can cure", () => {
@@ -59,11 +59,11 @@ describe("what `ok` means on a stand", () => {
   });
 
   test("CONTROL: a node that fails to answer fails the stand, whatever the library says", () => {
-    for (const standing of ["absent", "integrated", "incomplete"] as const) expect(standOk(false, standing)).toBe(false);
+    for (const standing of ["absent", "installed", "installed, empty", "remembers", "incomplete"] as const) expect(standOk(false, standing)).toBe(false);
   });
 
   test("a stand that refused the act its caller asked for reads false, whatever else stands", () => {
-    for (const standing of ["absent", "integrated"] as const) {
+    for (const standing of ["absent", "installed", "remembers"] as const) {
       expect(standOk(true, standing, true)).toBe(false);
       // CONTROL: the same vessel with no refusal reads ok.
       expect(standOk(true, standing, false)).toBe(true);

@@ -4,9 +4,11 @@
  * `tools/law-mutants-witness.sh` names this config.
  */
 import { defineConfig } from "vitest/config";
+import { stillRunning } from "../../tools/vitest-still-running.mjs";
 import { alias, aliasesFor } from "../lararium-node/vitest.alias";
 
 export default defineConfig({
+  plugins: [stillRunning()],
   resolve: { alias: [
     ...alias,
     ...aliasesFor("node", "lararium-node"),

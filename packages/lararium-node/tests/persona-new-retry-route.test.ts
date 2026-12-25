@@ -73,5 +73,5 @@ describe("a persona new stopped after its anchors resumes on the CLI's road", ()
       expect(packed.tiddlers[personaScopedBagIds(stopped).identities]?.text, "the bootstrap entry commits the face").toBeTruthy();
       seatFaceRoute(async () => [TEST_SLOT]);
     });
-  }, 300_000);
+  });
 });

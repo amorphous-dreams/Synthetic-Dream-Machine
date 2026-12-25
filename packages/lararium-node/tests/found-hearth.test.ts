@@ -28,7 +28,7 @@ seatSuiteWard();
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, describe, expect, test, vi } from "vitest";
+import { afterAll, describe, expect, test } from "vitest";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import {
   DAEMON_BAG_ID,
@@ -62,8 +62,6 @@ import { direct } from "./direct-store.js";
 import { foundDirect, foundHearthDirect, seatSeedCharter } from "./found-route.js";
 import type { HearthCard } from "../src/commands/found-hearth.js";
 import { readSocialBootstrap, encodeSocialBootstrap } from "../src/social-bootstrap.js";
-
-vi.setConfig({ testTimeout: 240_000, hookTimeout: 240_000 });
 
 const REPO_GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const roots: string[] = [];

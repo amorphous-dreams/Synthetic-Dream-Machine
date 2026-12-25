@@ -82,5 +82,5 @@ describe("page port on the real island kernel", () => {
     } finally {
       await pool.disposeAll(); await repo.shutdown(); cas.cleanup();
     }
-  }, 60_000);
+  });
 });

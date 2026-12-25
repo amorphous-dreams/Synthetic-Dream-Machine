@@ -12,7 +12,7 @@ test("cap events belong only to their face", async () => {
   const daemon = {
     get: async (title: string) => { opened.push(title); return entries.get(title); },
     listVisible: async () => [...entries.keys()],
-    put: async (record: any) => { entries.set(record.tiddler.title, record); },
+    writeFamily: async (records: any[]) => { for (const record of records) entries.set(record.tiddler.title, record); },
   } as never;
   const secretRest = { assertSealed: async () => true };
   const a = new DaemonEventStore({ secretStore: daemon, secretRest, face: "group-a" });
@@ -30,7 +30,7 @@ test("cap events belong only to their face", async () => {
 
 test("a face opened again keeps its documents, adds no key document, and asks the rest once per crossing", async () => {
   const entries = new Map<string, any>(); let asks = 0;
-  const home = { get: async (t: string) => entries.get(t), listVisible: async () => [...entries.keys()], put: async (r: any) => { entries.set(r.tiddler.title, r); } } as never;
+  const home = { get: async (t: string) => entries.get(t), listVisible: async () => [...entries.keys()], writeFamily: async (rs: any[]) => { for (const r of rs) entries.set(r.tiddler.title, r); } } as never;
   const storeOf = (face: string) => new DaemonEventStore({ secretStore: home, secretRest: { assertSealed: async () => { asks += 1; return true; } }, face });
   const plane = new Map<string, string>(), ledger = { get: async (bag: string) => plane.get(bag) ?? null, put: async (bag: string, doc: string) => { plane.set(bag, doc); } };
   const bags = ["lar:///ha.ka.ba/bags/one", "lar:///ha.ka.ba/bags/two"];

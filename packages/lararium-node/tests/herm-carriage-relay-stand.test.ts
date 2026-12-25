@@ -119,5 +119,5 @@ describe("relay service S entry", () => {
       expect((await pullPersonaKelSuccessors([start], [httpPersonaKelDropHerm(newAddress)])).kel.map((entry) => entry.eventCid))
         .toEqual([start.eventCid, rotated.event.eventCid]);
     } finally { await next.close(); }
-  }, 20_000);
+  });
 });

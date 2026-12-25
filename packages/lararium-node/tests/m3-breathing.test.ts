@@ -7,7 +7,7 @@
  *
  *   wiki doc tiddler { verb: "MOVE", listenable: "InteractedWithEvent" }
  *     → seeded into real TW5 island via CRDT bagBinding
- *     → reaction-router.ts startup module (TW5 change event)
+ *     → reaction-router.ts startup module (the summons standing at the load, `fireStanding`)
  *     → fireReactionsForUri → wiki.dispatchEvent("tm-verse-event", { verb, listenable, fromUri })
  *     → IslandKernel.onVerseEvent consumer
  *     → IslandMsg_Event { verb: "MOVE", listenable: "InteractedWithEvent", fromUri }
@@ -141,7 +141,7 @@ describe.skipIf(skipReason)(
           });
 
           // ── Gate — verb event arrives at vessel boundary ───────────────
-          // The reaction-router fires on the seed tiddler via the TW5 "change" nalu.
+          // The load raises no change; the router fires the summons it finds standing, once.
           // The drain loop then carries it to IslandMsg_Event after ea.
           const hit = await waitFor(
             () => findVerbBreathingEvent(events, CONTRACT),
@@ -151,6 +151,14 @@ describe.skipIf(skipReason)(
 
           // Shared conformance battery — identical contract on both platforms.
           assertVerbBreathingEvent(hit, CONTRACT, (a, e, l) => expect(a, l as string).toBe(e));
+
+          // A later summons lands behind the first; its event says every earlier change has drained.
+          const later = { ...CONTRACT, buttonUri: "lar:///test/instances/drain-button", verb: "DRAIN" } satisfies VerbBreathingContract;
+          wikiHandle.change((d) => {
+            (d as unknown as { tiddlers: Record<string, unknown> }).tiddlers[later.buttonUri] = mutableLarRecord(later.buttonUri, dispatchTiddlerFields(later), "m3-test");
+          });
+          await waitFor(() => findVerbBreathingEvent(events, later), 5_000, "the drain summons");
+          expect(events.filter((e) => e.payload["verb"] === CONTRACT.verb), "the stored summons fires once").toHaveLength(1);
 
         } finally {
           await pool.disposeAll();

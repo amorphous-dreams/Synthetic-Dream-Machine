@@ -904,13 +904,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           return face.hold ? face.hold(run) : run;
         };
         const done = await runAs(invocation);
-        // A DELETE LEFT OVER THIS FACE'S NEWER WORDS TELLS THIS FACE: the covering lands one msg from the vower at this face's stream (the
+        // A DELETE OR A SAVE LEFT OVER THIS FACE'S NEWER WORDS TELLS THIS FACE: the covering lands one msg from the vower at this face's stream (the
         // papalohe road: the entry lands here, kilo's `wire` pass lands the msg at the shrine), naming the title and the heads that hold the words.
-        const covered = (done as { covered?: { words?: unknown } } | null)?.covered;
+        const covered = (done as { covered?: Parameters<typeof coveredMsgOf>[3] } | null)?.covered;
         const by = leftArgs["leftBy"], pet = petOfGroup(face.group);
-        if (verb === "tiddler-delete" && typeof covered?.words === "string" && typeof by === "string" && pet !== null) {
+        const told = covered !== undefined && typeof by === "string" && pet !== null ? coveredMsgOf(by, pet, String(leftArgs["title"]), covered) : null;
+        if (told !== null) {
           await runAs({ requestId: `${at.intentId}-covered`, title: `lar:///lararium.local.vm/verbs/intent-${at.intentId}-covered`, action: "msg",
-            args: coveredMsgOf(by, pet, String(leftArgs["title"]), covered.words), targets: [], batchMode: "atomic", status: "pending", requestedBy: face.atom.key, requestedAt: "" })
+            args: told, targets: [], batchMode: "atomic", status: "pending", requestedBy: face.atom.key, requestedAt: "" })
             .catch((cause) => console.log(`[daemon] the covered face ${pet} heard no msg: ${String(cause)}`));
         }
         return done;
@@ -3308,12 +3309,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const key = bareKey(face.atom.key), who = typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12);
         try {
           await bootWait(`island-rested-${who}`, "a joined face's rested cap events crossing to the worn hive", (async () => {
-            const wornStore = secretEvents(ctx, daemonAuth.personaGroupId!);
             const { owed, rested } = await secretEvents(ctx, face.personaGroupId).beyond(daemonAuth.personaGroupId!);
-            const before = await wornStore.weight();
             if (owed.length > 0) await keyhive.ingestPeerEvents(owed);
-            const after = owed.length > 0 ? await wornStore.weight() : before;
-            console.log(`[daemon] face ${who}: ${owed.length} of ${rested} rested cap event(s) crossed to the worn hive; the worn store rests ${before.records} record(s), ${before.bytes} bytes -> ${after.records} record(s), ${after.bytes} bytes`);
+            console.log(`[daemon] face ${who}: ${owed.length} of ${rested} rested cap event(s) crossed to the worn hive`);
           })());
         } catch (error) {
           unheard.add(key);

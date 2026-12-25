@@ -96,7 +96,7 @@ describe("a removal version outlives an island restart", () => {
     const second = await stand(st, root, { session });
     const again = await second.run("sealed-seal", { bag, text: "sealed after the restart" });
     expect(again["keyVersion"]).toBe(after["keyVersion"]);
-  }, 120_000);
+  });
 
   test("CONTROL (b): a seat that never rolled seals with an unread fold, as a joinee's fold always reads", async () => {
     const root = scratch();
@@ -107,5 +107,5 @@ describe("a removal version outlives an island restart", () => {
     const first = await vessel.run("sealed-seal", { bag, text: BODY });
     const next = await vessel.run("sealed-seal", { bag, text: "a second note" });
     expect(next["keyVersion"]).toBe(first["keyVersion"]);
-  }, 120_000);
+  });
 });

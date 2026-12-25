@@ -56,5 +56,5 @@ describe("a founding seed follows its ask", () => {
       expect(await loadFaceAtomOfGroup(founded.personaGroupId)).toEqual(stopped);
       stopped.fill(0); resumed.fill(0);
     });
-  }, 180_000);
+  });
 });

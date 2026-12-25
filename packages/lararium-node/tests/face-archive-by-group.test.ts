@@ -103,7 +103,7 @@ describe("the veil archive follows its group", () => {
       expect(Buffer.from(cBytes!).equals(aBytes)).toBe(false);
       expect(Buffer.from((await archiveOfGroup(a, inventory))!).equals(aBytes), "A's group still opens its original archive").toBe(true);
     });
-  }, 180_000);
+  });
 
   test("control: groups founded at separate indexes keep both archives", async () => {
     const { root, genesisDir } = await rig();
@@ -122,7 +122,7 @@ describe("the veil archive follows its group", () => {
       // THE VESSEL'S STORE HOLDS NO VEIL ARCHIVE: both foundings landed theirs at the island's rest alone.
       expect(vesselVeilRecords()).toEqual([]);
     });
-  }, 180_000);
+  });
 
   test("an earlier custody's veil-archive records stay where they rest, unread: the island's own Archive answers, and the records never move", async () => {
     const { root, genesisDir } = await rig();
@@ -144,5 +144,5 @@ describe("the veil archive follows its group", () => {
       for (const [dir, name] of planted) expect(readFileSync(join(dir, name), "utf8"), name).toBe("sealed under the vessel key");
       expect(vesselVeilRecords().sort()).toHaveLength(3);
     });
-  }, 180_000);
+  });
 });

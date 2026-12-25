@@ -30,7 +30,6 @@ const GENESIS_CAS = fileURLToPath(new URL("../../../genesis/cas", import.meta.ur
 const ISLAND_JS = new URL("../dist/src/node-wiki-island.js", import.meta.url);
 const SLUG = "floor-follow";
 const MOVED = "FloorMovedWitness";
-const TIMEOUT = 60_000;
 
 const skipReason =
   !existsSync(GENESIS_SEED) ? "genesis/seed.json absent — run: pnpm --filter @lararium/node build:genesis" :
@@ -98,5 +97,5 @@ describe.skipIf(skipReason)(`a live island follows its floor tiddler${skipReason
       await repo.shutdown();
       cas.cleanup();
     }
-  }, TIMEOUT);
+  });
 });

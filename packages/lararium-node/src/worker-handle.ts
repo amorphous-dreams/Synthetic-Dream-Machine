@@ -18,6 +18,7 @@ import {
   type IslandMsg_PluginsAsk,
   type IslandMsg_CasWant,
   type IslandMsg_CasBlock,
+  type IslandMsg_CasArrived,
   type IslandMsg_DyadAsk,
   type IslandMsg_DyadRead,
   type IslandMsg_ReceiptRequest,
@@ -28,6 +29,7 @@ import {
 import { answerHeadsAsks, type RestMsg_Rested } from "@lararium/mesh/sealed-rest";
 import { type VesselWorkerHandle } from "@lararium/mesh/vessel-host";
 import { rollIsland } from "./engine-meter.js";
+import { awaitCasBody } from "./node-cas.js";
 
 // The answers stand once on the mesh floor (`capability-record.ts`), so the node and the browser answer one ask alike.
 export { answerReceipt, answerDyad, answerSessionSign };
@@ -54,13 +56,21 @@ function hear(w: Worker, cb: (raw: unknown) => void): () => void {
   return () => { set.delete(cb); };
 }
 
-/** Answer a worker's `cas:want` on the same requestId: through the record's `cas` when one stands, else a miss. */
+/**
+ * Answer a worker's `cas:want` on the same requestId: through the record's `cas` when one stands, else a miss. A missed body the
+ * vessel's store takes later reaches the island as one `cas:arrived`, so the island asks again and no clock paces it.
+ */
 function attachCas(w: Worker, caps: CapabilityRecord): void {
+  const leaves = new Map<string, () => void>();
+  const arrived = (): void => { try { w.postMessage({ type: "cas:arrived" } satisfies IslandMsg_CasArrived); } catch { /* the worker went away */ } };
+  w.once("exit", () => { for (const leave of leaves.values()) leave(); leaves.clear(); });
   hear(w, (raw: unknown) => {
     const m = raw as Partial<IslandMsg_CasWant> | null;
     if (!m || m.type !== "cas:want" || typeof m.requestId !== "string" || typeof m.cid !== "string") return;
     const { requestId, cid } = m;
     const answer = (bytes: Uint8Array | null): void => {
+      if (bytes === null) leaves.set(cid, awaitCasBody(cid, arrived));
+      else { leaves.get(cid)?.(); leaves.delete(cid); }
       const reply: IslandMsg_CasBlock = { type: "cas:block", requestId, bytes };
       try { w.postMessage(reply); } catch { /* the worker went away — nothing to answer */ }
     };

@@ -81,5 +81,5 @@ describe("the node's standing vessel holds its Repo on the composed rest", () =>
     expect(files.some((f) => f.path.startsWith("custody/"))).toBe(true);
     // THE HOMES BY FATE: every byte of the change rests under the replica, under its own document's directory.
     expect(spelling.filter((p) => !p.startsWith(`replica/${id!.slice(0, 2)}/${id!.slice(2)}/`))).toEqual([]);
-  }, 240_000);
+  });
 });

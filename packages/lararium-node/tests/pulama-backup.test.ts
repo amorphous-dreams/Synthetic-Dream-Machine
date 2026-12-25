@@ -12,7 +12,7 @@
  *   B4  the lock forgets every grant.
  *   B5  a backup that granted exits 0, any other reading 1.
  */
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
@@ -28,8 +28,6 @@ import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
 import { ROOT_AT_THE_PULAMA } from "../src/face-bundle-cut.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
 import { fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 let fx: PulamaFixture | null = null;
 let vessel: PulamaHolder | null = null;

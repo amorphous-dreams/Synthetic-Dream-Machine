@@ -20,8 +20,5 @@ export default defineConfig({
     // A `lares` CLI a suite spawns takes the harness's explicit ward and face routes; the product answers neither from a file.
     env: { NODE_OPTIONS: [process.env["NODE_OPTIONS"], `--import=${pathToFileURL(join(import.meta.dirname, "..", "..", "tools", "test-ward-route.mjs")).href}`].filter(Boolean).join(" ") },
     include: ["tests/e2e/**/*.test.ts"],
-    testTimeout: 60_000,
-    // A cleanup closes whole vessels, so it holds the ceiling a test holds (vitest's own default reads 10 s, which a slow runner crossed).
-    hookTimeout: 60_000,
   },
 });

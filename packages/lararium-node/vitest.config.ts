@@ -155,12 +155,6 @@ export const mainExclude = ["tests/e2e/**", ...heavy];
  * touches under its own temp root (`tests/support/scratch-custody-setup.ts`). Both projects load it.
  */
 const setupFiles = ["../../tools/vitest-scratch-house.mjs", "../../tools/vitest-silence-guard.mjs", "tests/support/scratch-custody-setup.ts"];
-/**
- * Room for a founding. A vector that reaches a sealed record under a fresh root founds that root's custody first, and
- * the founding derives a key from a passphrase (about half a second alone, several under a loaded run). The default
- * five seconds then measures the box, never the vector, so every vector here gets this much.
- */
-const testTimeout = 30_000;
 
 export default defineConfig({
   resolve: { alias },
@@ -182,7 +176,6 @@ export default defineConfig({
           environment: "node",
           include: heavy,
           setupFiles,
-          testTimeout,
           // Serial: one live WS server / nested island at a time — no cross-file resource storm.
           fileParallelism: false,
         },
@@ -195,7 +188,6 @@ export default defineConfig({
           environment: "node",
           include: ["tests/**/*.test.ts"],
           setupFiles,
-          testTimeout,
           exclude: mainExclude,
         },
       },

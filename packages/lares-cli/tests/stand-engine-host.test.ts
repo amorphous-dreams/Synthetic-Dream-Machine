@@ -19,7 +19,7 @@ const spawn = vi.fn((_command: string, _args: string[], options: { stdio: [strin
 });
 
 vi.mock("@lararium/mesh/node", () => ({ get repoRoot() { return base; }, get builtRoot() { return base; } }));
-vi.mock("@lararium/node", () => ({ fatalLine: () => null }));
+vi.mock("@lararium/node", () => ({ fatalLine: () => null, larContentDir: () => "/nonexistent-content-dir" }));
 vi.mock("../src/floor-cure.js", () => ({ faceStandsOnDisk: () => true }));
 vi.mock("@lararium/mesh/rendezvous-path", () => ({ standingPath: () => join(base, "marker"), standingVerdict: () => verdict }));
 vi.mock("../src/env.js", () => ({
@@ -39,7 +39,7 @@ vi.mock("../src/verb-call.js", () => ({ runVerb: vi.fn() }));
 // The check itself probes the machine; the verdict law (`standOk`) stays the module's own.
 vi.mock("../src/integration-check.js", async (original) => ({
   ...(await original<typeof import("../src/integration-check.js")>()),
-  checkMempalaceIntegration: () => ({ ok: true, standing: "integrated", checks: [] }),
+  checkMempalaceIntegration: () => ({ ok: true, standing: "installed", checks: [] }),
 }));
 vi.mock("../src/standup.js", () => ({ foundIfAbsent: vi.fn(), }));
 vi.mock("../src/commands/wire.js", () => ({ tendSurfaces: vi.fn(), SURFACES: [] }));

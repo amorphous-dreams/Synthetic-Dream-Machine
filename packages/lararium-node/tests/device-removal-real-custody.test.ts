@@ -5,14 +5,12 @@
  * Canon: lar:///ha.ka.ba/lares/api/pono/kapae#/reach · lar:///ha.ka.ba/lares/api/pono/face-proof#/the-withdrawal-proof
  */
 import { createPrivateKey, createPublicKey } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { withdrawForRemoval, FACE_KEY_RESTS_ELSEWHERE } from "@lararium/mesh/device-removal";
 import { foldWithdrawals, type WithdrawalMemory } from "@lararium/mesh/face-authority-door";
 import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { storeFaceProofKey, nodeFaceKeyCustody } from "../src/face-key-custody.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const publicOf = (secret: Uint8Array): string => {
   const pkcs8 = Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(secret)]);

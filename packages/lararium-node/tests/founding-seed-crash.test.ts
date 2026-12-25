@@ -107,7 +107,7 @@ describe("the founding seed moves in one act", () => {
       expect(await loadFaceAtomOfGroup(resumed.personaGroupId)).toEqual(stoppedSeed);
       expect(liveEntries(ask, resumed.personaGroupId)).toBe(1);
     });
-  }, 180_000);
+  });
 
   test("a crash between the tag's mint in the ask entry and its settle onto the group entry resumes on the SAME tag and settles one group entry", async () => {
     const { root, genesisDir } = await rig();
@@ -127,7 +127,7 @@ describe("the founding seed moves in one act", () => {
       expect(faceRecordNames().filter((f) => VESSEL_FACE_TAG_FILE.test(f)), "one group entry holds the tag").toEqual([vesselFaceTagFile(resumed.personaGroupId)]);
       expect(faceRecordNames().filter((f) => VESSEL_FACE_TAG_ASK_FILE.test(f)), "no ask entry outlives the settle").toEqual([]);
     });
-  }, 180_000);
+  });
 
   test("control: an uninterrupted founding leaves only its group entry", async () => {
     const { root, genesisDir, ask } = await rig();
@@ -136,5 +136,5 @@ describe("the founding seed moves in one act", () => {
       expect(liveEntries(ask, face.personaGroupId)).toBe(1);
       expect(faceRecordNames()).toContain(faceAtomGroupFile(face.personaGroupId));
     });
-  }, 180_000);
+  });
 });
