@@ -53,8 +53,11 @@ describe("sourceOf: a stream tiddler under a shrine; never its root, a slot or a
 });
 
 describe("placeOwed: a hard filter on declared needs, then the soft preference", () => {
-  test("an intent naming no place and no need breathes on the herm lanai, the default summon place", () => {
-    expect(placeOwed({ cap: "claude-cli" }, PLACES)).toMatchObject({ placed: "herm-lanai" });
+  test("the work a person names picks the room: read or nothing said on the lanai, change in the forge, a seat's bench there too", () => {
+    for (const asks of [{}, { cap: "claude-cli" }, { work: "read", cap: "codex-cli" }]) expect(placeOwed(asks, PLACES)).toMatchObject({ placed: "herm-lanai" });
+    for (const cap of ["claude-cli", "codex-cli", "seat"]) expect(placeOwed({ work: "change", cap }, PLACES)).toMatchObject({ placed: "forge-node" });
+    const at = placeOwed({ work: "mend", cap: "claude-cli" }, PLACES);
+    expect(at.placed === null && at.clause).toMatch(/forge-node refuses work mend \(declares read change\).*herm-lanai refuses work mend \(declares read\)/);
   });
   test("a shell need filters the lanai out and places on forge-node", () => {
     expect(placeOwed({ "need-shell": "yes", "need-toolchain": "git" }, PLACES)).toMatchObject({ placed: "forge-node" });
