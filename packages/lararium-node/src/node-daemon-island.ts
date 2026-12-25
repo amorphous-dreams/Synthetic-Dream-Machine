@@ -31,21 +31,12 @@ import { houseRealmLabels } from "./realm-wiki-labels.js";
 import { kahuCabalBoardReader } from "./commands/nexus-cabal.js";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import { automergeFree, automergeInit } from "@lararium/mesh/automerge";
-import { seatEngineStepWatch } from "@lararium/mesh/engine-raise-ledger";
-import { makeThreadShare, seatThreadShare } from "@lararium/mesh/thread-share";
 import { createEngineMeter } from "./engine-meter.js";
 
 // THE ISLAND'S OWN ENGINE METER (`engine-meter`): this worker runs its own isolate and so its own Automerge engine, the one
 // INGEST lands every wave in. Armed here, at load, while the heap stays small, it logs a line as that engine crosses each mark
 // of its ceiling; the vessel's health reads the main isolate's meter and every process wasm memory beside it.
 createEngineMeter({ isolate: "daemon island", log: (line) => console.warn(`[daemon] ${line}`) }).arm();
-// Every door of the house waits on this thread, so the jobs that hold it name themselves; the ledger sits before any engine boots.
-seatThreadShare(makeThreadShare({ log: (line) => console.warn(`[daemon] ${line}`) }));
-// No door reads this isolate's raise ledger, so each engine call that grows its memory logs its own name and callers.
-const stepProbe = automergeInit<unknown>();
-seatEngineStepWatch(stepProbe, (line) => console.warn(`[daemon] ${line}`));
-automergeFree(stepProbe);
 
 // THE VEIL ARCHIVE RESTS IN THIS ISLAND'S OWN CUSTODY (custody follows the keys): keyhive seals each face's Archive under
 // the key its atom seed derives here and rests it beneath the island's rest grant (`sealedStore`), so no Archive crosses

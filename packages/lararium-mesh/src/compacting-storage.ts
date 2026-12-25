@@ -20,7 +20,6 @@ import * as A from "@automerge/automerge";
 import type { DocStorageChunk, DocStorage, DocStorageKey } from "./automerge-repo.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hex, utf8Bytes } from "./crypto.js";
-import { markEngineAct } from "./engine-raise-ledger.js";
 
 /** Past this many incremental chunks a document compacts, whatever its snapshot weighs. */
 export const COMPACT_AT_INCREMENTALS = 1024;
@@ -101,9 +100,7 @@ export function compactingStorage(inner: DocStorage, opts: CompactingStorageOpti
       const documentId = key[0];
       if (roleOf(key) !== "incremental" || typeof documentId !== "string" || compacting.has(documentId) || !owed(documentId)) return;
       compacting.add(documentId);
-      // THE FOLD RAISES THE ENGINE (`A.save` of the live document, then the sealed road's side reads of its snapshot): the
-      // seated ledger names it, so its raise never lands unnamed on the next load the boot meter bills.
-      try { await markEngineAct("compaction", documentId, () => compact(documentId)); }
+      try { await compact(documentId); }
       catch (error) { opts.onFault?.(documentId, error); }
       finally { compacting.delete(documentId); }
     },
