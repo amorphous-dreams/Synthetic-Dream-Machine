@@ -8,7 +8,7 @@ cacheable     = true
 namespace     = "&#x0950; &#x0901;"
 role          = "invariant law: the ONE door every Ed25519 signature and every Ed25519 public key in the house passes — a strict, optionless rule (canonical 32-byte keys inside the prime-order subgroup, small-order and mixed-order keys refused by name, canonical 64-byte signatures with a non-small-order R, the cofactorless equation, one bare lower-case hex spelling); a key refuses where it enters, and a weak key hidden inside a commitment refuses at its reveal"
 source-file   = "packages/lararium-mesh/src/ed25519-door.ts"
-source-sha256 = "sha256:0f47577e76450f218f107aa1d47c7d1ebf8167eebdfdc834e579a14bfcbca057"
+source-sha256 = "sha256:bd44f5f1663732b5ef14af3fd29746695a1865fc7a2907130291dfd2c95b7400"
 tags          = ["api/pono/meme"]
 title         = "lar:///ha.ka.ba/lararium/mesh/ed25519-door"
 type          = "text/memetic-wikitext+tiddlywiki"
@@ -65,6 +65,6 @@ The door changes which signatures and keys get ACCEPTED. It moves no signing dom
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/face-proof`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/membership-doctrine`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fabL_WCZNvPGA3c9HP2HWByAF3q7DnGZsW1YLronVWk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1-acjd-UB8ef9SyV0D3pXMZh5r1fD9NfRWOkk99PmqU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
