@@ -160,7 +160,10 @@ test.each([false, true])("RED: signing-gap merge rechecks entry and own receipt 
   expect(f.shared.change).toHaveBeenCalledTimes(own ? 0 : 1);
   expect(intentEntryRecordsOfGroup(f.shared.doc, f.group)).toHaveLength(2);
   expect(intentAdmissionRecordsOfGroup(f.shared.doc, f.group)).toHaveLength(own ? 1 : 2);
-  if (own && "receipt" in result) expect(result.receipt).toEqual(prior.receipt);
+  if (own) {
+    expect(prior.receipt).toBeDefined();
+    expect("receipt" in result ? result.receipt : undefined).toEqual(prior.receipt);
+  }
   const control = plane(); control.handle.change(d => writeIntentEntry(d, f.grant));
   expect((await admitAgentEntry({ ...f.ports, plane: control.handle }, f.entry, f.relay)).status).toBe("admitted");
 });
