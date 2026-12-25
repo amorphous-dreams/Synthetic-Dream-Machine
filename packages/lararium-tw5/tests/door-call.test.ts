@@ -5,7 +5,9 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeEach, describe, expect, test } from "vitest";
+import { ARRIVING_PREFIX } from "@lararium/mesh/floor-bag";
 import { islandBookOfRecords, islandLabelTitle } from "@lararium/mesh/spirit-summons";
+import { bagUri } from "@lararium/mesh/lar-uris";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
 import { SHELL_WORD_MAX, AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-lines.js";
 import { skinLines } from "../src/affordance-read.js";
@@ -335,6 +337,30 @@ describe.skipIf(wikiSkip)(`the herm answers for canon${skipNote}`, () => {
     expect(await r.call("rename", { title: "herm:lar:///#Herm%27s%20own", to: "herm:lar:///#Herm%27s%20next" })).toMatchObject({ decision: "renamed" });
   });
 
+  test("a herm whose canon still arrives gives a rename no answer, by the door or an act; a put and a delete land and say what it could not count; the manual on its way stops nothing", async () => {
+    herm = await rig({ as: "herm linked", relink: true });
+    r = await callRig({ relink: true, wikis: { shelf, herm } });
+    r.table.register("carrier-act", makeCarrierActReactor(r.opts));
+    await r.seat(DAEMON, { title: "Moves", text: "x" }, { title: "Leaves", text: "x" });
+    herm.wiki.addTiddler({ title: `${ARRIVING_PREFIX}${CANON}`, list: [LAW] });
+    const still = "canon still arrives in the herm, so nobody knows whether ", words = `${still}canon links "Moves"; ask again`;
+    expect(await r.call("get", { title: "herm:lar:///", filter: "[title[Moves]]" })).toMatchObject({ arriving: [CANON] });
+    for (const mu of [{ mu: "pentacle" }, {}]) {
+      expect(await r.call("rename", { title: "Moves", to: "Moved", ...mu })).toMatchObject({ decision: "refused", refusal: "herm-unanswered", why: expect.stringContaining(words) });
+      expect(await r.call("put", { title: LAW, text: "mine", ...mu })).toMatchObject({ decision: "put", note: expect.stringContaining(`${still}it holds a page by this name`) });
+      expect(await r.call("delete", { title: "Leaves", ...mu })).toMatchObject({ decision: "removed", note: expect.stringContaining("canon still arrives in the herm, so pages there that name this title may go uncounted") });
+    }
+    const text = '<$action-setfield $tiddler="First" text="x"/><$action-sendmessage $message="tm-rename-tiddler" from="Moves" to="Moved"/>';
+    await expect(runPlan(r.table, { address: "acts/moves", carrier: "acts/moves", surface: "console", params: {}, host: false, act: { title: "acts/moves", text } } as never, ctx())).rejects.toMatchObject({ reason: "act-message-refused", message: expect.stringContaining(words) });
+    await r.landed();
+    expect([r.stands("Moves"), r.stands("Moved"), r.stands("First"), r.text(LAW), r.stands("Leaves")]).toEqual([true, false, false, "mine", false]);
+    herm.wiki.deleteTiddler(`${ARRIVING_PREFIX}${CANON}`);
+    herm.wiki.addTiddler({ title: `${ARRIVING_PREFIX}${bagUri("tw5-docs")}`, list: ["Filters"] });
+    const moved = await r.call("rename", { title: "Moves", to: "Moved" });
+    expect(moved).toMatchObject({ decision: "renamed" });
+    expect(moved).not.toHaveProperty("note");
+  });
+
   test("a plain title this wiki lacks hears the herm's address for it, never the page, and that address reads", async () => {
     lay(herm, "Filters", "the manual's page", CANON); lay(herm, "Filter Operators", "another", CANON);
     for (const [title, at] of [["Filters", "herm:lar:///#Filters"], ["Filter Operators", "herm:lar:///#Filter%20Operators"], ["lar://shelf/#Filters", "herm:lar:///#Filters"]] as const) {
@@ -476,7 +502,7 @@ describe.skipIf(wikiSkip)(`another face's realm${skipNote}`, () => {
     expect(await get(`iris:${T}`)).toMatchObject({ recipe: "default" });
   });
 
-  test("a rename left there refuses while canon in the herm links the title or the herm gives no answer, lit or dark, and nothing leaves", async () => {
+  test("a rename left there refuses while canon in the herm links the title, the herm gives no answer or its canon still arrives, lit or dark, and nothing leaves", async () => {
     const herm = await rig({ as: "herm linked", relink: true }), LAW = "lar:///ha.ka.ba/lares/api/law";
     house = await callRig({ wikis: { herm } });
     outcome = { status: "landed", id: "v1", outcome: "cid" };
@@ -484,8 +510,11 @@ describe.skipIf(wikiSkip)(`another face's realm${skipNote}`, () => {
     const answering = house;
     house = await callRig();
     for (const title of [THERE, `quiet:${T}`]) await expect(rename(title), title).rejects.toMatchObject({ reason: "herm-unanswered", message: expect.stringContaining("ask again") });
-    expect(left).toEqual([]);
     house = answering;
+    herm.wiki.addTiddler({ title: `${ARRIVING_PREFIX}${CANON}`, list: [LAW] });
+    for (const title of [THERE, `quiet:${T}`]) await expect(rename(title), title).rejects.toMatchObject({ reason: "herm-unanswered", message: expect.stringContaining("canon still arrives in the herm") });
+    herm.wiki.deleteTiddler(`${ARRIVING_PREFIX}${CANON}`);
+    expect(left).toEqual([]);
     await rename(THERE);
     expect(left.splice(0)).toMatchObject([{ args: { title: T, to: `${T}-next` } }]);
     herm.wiki.addTiddler({ title: LAW, type: "text/vnd.tiddlywiki", text: `see [[${T}]]`, "$origin-bag": CANON });

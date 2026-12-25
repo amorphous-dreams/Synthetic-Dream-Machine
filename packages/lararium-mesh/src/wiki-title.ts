@@ -25,9 +25,9 @@ export function wikiTitle(word: string | null | undefined, title = ""): string {
 /** The herm's address for a title, from any wiki: a rooted title rides the path, a plain one the fragment. */
 export const hermTitle = (title: string): string => (ROOTED_TITLE.test(title) ? `herm:${title}` : `herm:lar:///#${titleFragment(title)}`);
 
-/** The refusal of a rename no herm answered for, and the one line that says it. */
+/** The refusal of a rename no herm answered for, and the one line that says it: `lacks` names why the herm's answer falls short. */
 export const HERM_UNANSWERED = "herm-unanswered";
-export const hermUnansweredWords = (title: string): string => `the herm gave no answer, so nobody knows whether canon links "${title}"; ask again`;
+export const hermUnansweredWords = (title: string, lacks: string): string => `${lacks}, so nobody knows whether canon links "${title}"; ask again`;
 
 /** What a read answers where no meme or tiddler stands: its kind, the next path segments beneath (counted, the first ones named) and what stands near. */
 export interface Miss {

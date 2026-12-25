@@ -452,7 +452,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     if (meant.means === "leave") {
       // A RENAME LEFT FOR ANOTHER FACE meets the one canon every face reads here, before anything leaves: it lands past this door.
       const links = meant.input.verb === "tiddler-rename" ? (await renamePastTheHerm(table, meant.input.args, ctx))["hermLinks"] : undefined;
-      if (links === null) throw new CallRefusal(HERM_UNANSWERED, `${hermUnansweredWords(String(meant.input.address))}. Nothing left`);
+      if (typeof links === "string") throw new CallRefusal(HERM_UNANSWERED, `${hermUnansweredWords(String(meant.input.address), links)}. Nothing left`);
       if (Array.isArray(links) && links.length > 0) throw new CallRefusal("rename-referrers-unreachable", `canon in the herm links ${meant.input.address}, so the rename would leave stale references there: ${links.slice(0, 3).map((title) => hermTitle(String(title))).join(" · ")}${links.length > 3 ? " · …" : ""}. Nothing left`);
       return leftAnswer(meant, await source.leave!({ ...meant.input, ctx }));
     }

@@ -30,6 +30,10 @@ export function standArriving(temp: LarTiddlerStore, hold: FloorHold): void {
   say();
 }
 
+/** The bags still travelling to this wiki, whichever of their pages lack. */
+export const arrivingBags = (wiki: { filterTiddlers(filter: string): string[] }): string[] =>
+  wiki.filterTiddlers(`[all[tiddlers]prefix[${ARRIVING_PREFIX}]removeprefix[${ARRIVING_PREFIX}]]`);
+
 /** The bag whose arriving tiddler lists `title` in this wiki, or null: the question the missing-page template asks. */
 export function arrivingBagOf(wiki: { filterTiddlers(filter: string): string[] }, title: string): string | null {
   if (/[[\]]/.test(title)) return null;
