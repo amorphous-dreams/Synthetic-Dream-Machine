@@ -9,7 +9,7 @@ import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 describe.skipIf(wikiSkip)(`lar-uri — the address read through the wiki's filter parser${skipNote}`, () => {
   let engine: TW5Engine;
   beforeAll(async () => { engine = await bootTestWiki(); });
-  const bare = (title: string): string[] => engine.$tw.wiki.filterTiddlers(`[[${title}]] +[lar-uri:bare[]]`) as string[];
+  const bare = (title: string): string[] => engine.$tw.wiki.filterTiddlers(`[[${title}]] +[lar.uri:bare[]]`) as string[];
 
   test("bare drops the fragment, whatever place the address names; a title without one, or outside the grammar, answers as written", () => {
     for (const at of ["lar:///ha.ka.ba/x", "lar://iris@forge/ha.ka.ba/x", "forge:lar:///notes/x"]) expect([bare(`${at}#/edges/inbound`), bare(at)]).toEqual([[at], [at]]);
@@ -17,6 +17,6 @@ describe.skipIf(wikiSkip)(`lar-uri — the address read through the wiki's filte
   });
 
   test("an unknown part refuses rather than returning nothing", () => {
-    expect(() => engine.$tw.wiki.filterTiddlers("[[lar:///ha.ka.ba/x]lar-uri:nosuchpart[]]")).toThrow(/no such part/);
+    expect(() => engine.$tw.wiki.filterTiddlers("[[lar:///ha.ka.ba/x]lar.uri:nosuchpart[]]")).toThrow(/no such part/);
   });
 });

@@ -61,11 +61,11 @@ These reference titles name the engineer face's instance of the attractor-store 
 \end
 
 \function lares.broken()
-[prefix[lar:///ha.ka.ba/memory/]lar-refs:out[]prefix[lar:///ha.ka.ba/memory/]] :filter[is[missing]]
+[prefix[lar:///ha.ka.ba/memory/]lar.refs:out[]prefix[lar:///ha.ka.ba/memory/]] :filter[is[missing]]
 \end
 
 \function lares.unreached()
-[prefix[lar:///ha.ka.ba/memory/]!regexp[#]lar-refs:unreached[]]
+[prefix[lar:///ha.ka.ba/memory/]!regexp[#]lar.refs:unreached[]]
 \end
 
 The compass reads each lar: title's bearing and its three terms from the title alone, so no record stores a ha, ka or ba field. Each reads its input titles, one at a time under `:filter` or `:map`.
@@ -179,6 +179,6 @@ The memory stage's reads stand as operators too, since each folds a profile reco
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OQQquoPY09pHaWO91yuy1a9w7b9tQ3waoCFDDHccozg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EHjiu-9mt5B4Be8WcA4JeT_g0O6d090N4_ptNPkISlo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

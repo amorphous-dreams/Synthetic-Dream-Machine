@@ -12,7 +12,7 @@ type: text/vnd.tiddlywiki
      Render posture difference lives in the template cascade, not in sigil dispatch. -->
 
 \widget ~aka(uri:"" template:"")
-<$set name="_a-uri" filter="[<uri>regexp[^#]]" value={{{ [<currentTiddler>lar-uri:bare[]addsuffix<uri>] }}} emptyValue=<<uri>>>
+<$set name="_a-uri" filter="[<uri>regexp[^#]]" value={{{ [<currentTiddler>lar.uri:bare[]addsuffix<uri>] }}} emptyValue=<<uri>>>
 <$let _a-template={{{ [<template>!match[]] ~[all[shadows+tiddlers]tag[lar:///ha.ka.ba/tags/aka-template]!is[draft]!has[draft.of]] :map:flat[subfilter{!!text}] +[first[]else[lar:///ha.ka.ba/lararium/templates/aka/html]] }}}>
 <$tiddler tiddler=<<_a-uri>>>
 <$transclude $tiddler=<<_a-template>>/>
