@@ -57,7 +57,7 @@ describe("passkey pins", () => {
   test("keyslot-passkey-known-answer: a fixed output, salt, slot id, nonce and tree key wrap to one fixed ciphertext", async () => {
     // A deterministic rng stands for the slot id, the pin nonces and the tree key; the wrapped share is then a known answer.
     let counter = 0;
-    const rng = { getRandomValues: <T extends ArrayBufferView>(view: T): T => { const bytes = new Uint8Array(view.buffer, view.byteOffset, view.byteLength); for (let i = 0; i < bytes.length; i++) bytes[i] = (counter++ * 7 + 3) & 255; return view; } };
+    const rng = { randomUUID: () => crypto.randomUUID(), getRandomValues: <T extends ArrayBufferView>(view: T): T => { const bytes = new Uint8Array(view.buffer, view.byteOffset, view.byteLength); for (let i = 0; i < bytes.length; i++) bytes[i] = (counter++ * 7 + 3) & 255; return view; } };
     const key = mintTreeKey(rng);
     const tree = await bindSlot(null, key, { t: 1, pins: [passphrase, passkey()] }, nativeKdf, rng);
     const pin = tree.slots[0]!.pins[1]! as { kind: "passkey"; nonce: string; wrapped: string };

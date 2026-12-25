@@ -14,7 +14,7 @@
 
 import { readyWorker } from "./fixtures/ready-worker.js";
 import { describe, test, expect, afterEach } from "vitest";
-import { isIslandToVesselMsg, mkTeardown, mkManifest, type IslandMsg_Ea, type IslandMsg_Event } from "@lararium/mesh/island-protocol";
+import { isIslandToVesselMsg, mkTeardown, mkManifest, type IslandMsg_Ea } from "@lararium/mesh/island-protocol";
 
 const FIXTURE_URL = new URL("./fixtures/teardown-echo-browser.mjs", import.meta.url);
 
@@ -66,7 +66,7 @@ describe("browser worker lifecycle — GP-5 contract", () => {
 
     // syncPort: browser MessageChannel is available globally in dedicated islands.
     const { port1: _main, port2: syncPort } = new MessageChannel();
-    worker.postMessage(mkManifest(wikiUri, syncPort, { wikiSlug: "test-wiki" }, {}), [syncPort]);
+    worker.postMessage(mkManifest(wikiUri, syncPort, { wikiSlug: "test-wiki" }, { islandUrl: "automerge:fixture-lararium-url" }), [syncPort]);
     _main.close();
     const msgs = await msgsPromise;
 

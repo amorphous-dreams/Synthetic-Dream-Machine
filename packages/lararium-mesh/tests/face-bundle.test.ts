@@ -206,7 +206,7 @@ describe("two bundles share nothing, and a holder with no route reads the residu
     const b = await cut();
     expect(hex(a.bundleKey)).not.toBe(hex(b.bundleKey));
     expect(a.tree.keyCheck).not.toBe(b.tree.keyCheck);
-    const fields = (made: ReturnType<typeof cut>): string[] => {
+    const fields = (made: Awaited<ReturnType<typeof cut>>): string[] => {
       const read = readFaceBundle(made.bytes);
       if (read.reading !== "readable") throw new Error("setup");
       return [

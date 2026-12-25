@@ -43,7 +43,6 @@ function boardOf(invites: readonly CabalInvite[]): LarDoc {
 }
 
 /** The realm's lease epoch these readings price against — a fence, never an instant. */
-const EPOCH = 0;
 
 describe("vouch-board — an unverified vouch is an unbounded one", () => {
   test("★ a FORGED signature is dropped — it never becomes lineage mass ★", async () => {

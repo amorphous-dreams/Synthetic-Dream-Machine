@@ -19,7 +19,7 @@
 
 import { describe, test, expect } from "vitest";
 import { Repo }                    from "@automerge/automerge-repo";
-import { mutableLarRecord } from "@lararium/mesh/base-doc";
+import { emptyLarDoc, mutableLarRecord } from "@lararium/mesh/base-doc";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { IslandMsg_Event } from "@lararium/mesh/island-protocol";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -65,13 +65,11 @@ describe("browser verb breathing — verb tiddler surfaces as IslandMsg_Event vi
   test("a verb:MOVE tiddler synced into a browser island reaches the vessel boundary", async () => {
     // ── Vessel repo + wiki doc carrying the move-button verb tiddler ──────────
     const vesselRepo = new Repo({ sharePolicy: async () => true });
-    const wikiHandle = vesselRepo.create<LarDoc>();
+    const wikiHandle = vesselRepo.create<LarDoc>(emptyLarDoc());
     wikiHandle.change((d) => {
-      d.tiddlers = {
-        // Seed via the SHARED dispatch-field battery (verb + listenable + `lares-dispatch`
+              // Seed via the SHARED dispatch-field battery (verb + listenable + `lares-dispatch`
         // marker + `arg-*` fields) — identical to the node platform (#48).
-        [BUTTON_URI]: mutableLarRecord(BUTTON_URI, dispatchTiddlerFields(CONTRACT), "browser-verb-test") as LarTiddlerRecord,
-      };
+        d.tiddlers[BUTTON_URI] = mutableLarRecord(BUTTON_URI, dispatchTiddlerFields(CONTRACT), "browser-verb-test") as LarTiddlerRecord;
     });
 
     // ── Pool — captures IslandMsg_Event from the browser Worker ───────────────
@@ -80,7 +78,7 @@ describe("browser verb breathing — verb tiddler surfaces as IslandMsg_Event vi
       workerScriptUrl: FIXTURE_WORKER_URL,
       mainRepo:        vesselRepo,
       resolvePluginCids: async () => ({ ok: true, pluginCids: [] }),
-      onWorkerEvent:   (_id, msg) => events.push(msg),
+      onWorkerEvent:   (_id, msg) => { if (msg.type === "event") events.push(msg); },
     });
 
     try {

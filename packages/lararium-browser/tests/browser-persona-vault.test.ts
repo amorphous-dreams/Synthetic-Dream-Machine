@@ -187,9 +187,9 @@ describe("the joinee-wear path — a joinee reads its persona through the anchor
     await keepBrowserFaceMount(name, { personaGroupId: "d1", meshCabalDocIdHex: "d2" });
     await keepBrowserFaceMount(name, { personaGroupId: "e1", meshCabalDocIdHex: "e2" });
     wearFaceOfVessel(name, "d1");
-    expect((await makeBrowserIdbPersonaVault(name)).anchors.load(0)?.meshCabalDocIdHex).toBe("d2");
+    expect((await (await makeBrowserIdbPersonaVault(name)).anchors.load(0))?.meshCabalDocIdHex).toBe("d2");
     wearFaceOfVessel(name, "e1");
-    expect((await makeBrowserIdbPersonaVault(name)).anchors.load(0)?.meshCabalDocIdHex).toBe("e2");
+    expect((await (await makeBrowserIdbPersonaVault(name)).anchors.load(0))?.meshCabalDocIdHex).toBe("e2");
     // CONTROL: a face with no entry reads none, and no ordinal past 0 names a face.
     wearFaceOfVessel(name, "f1");
     const bare = await makeBrowserIdbPersonaVault(name);
@@ -202,7 +202,7 @@ describe("the joinee-wear path — a joinee reads its persona through the anchor
     await bindSyntheticBrowserCustodySlot(name);
     await generateOrLoadBrowserPersonaRoot(name, 0, FIXTURE_WARD);
     await wearBrowserPersona(name, 0);
-    const edge: DeviceDelegationTiddler = { kind: "device-delegation", personaRootDid: "0xdid0" as LarDid, deviceDid: "0xbb22" as LarDid, deviceVerifyingKey: "cc".repeat(32), hearthTrueName: "", boundEpoch: "1", signature: "dd".repeat(64) };
+    const edge: DeviceDelegationTiddler = { kind: "device-delegation", personaRootDid: "0xdid0" as LarDid, deviceDid: "0xbb22" as LarDid, deviceVerifyingKey: "cc".repeat(32), hearthTrueName: "", boundEpoch: "1", signature: "dd".repeat(64), atomSignature: "ee".repeat(64) };
     const worn = (await import("../src/browser-vessel-identity.js")).faceOfVessel(name);
     expect(worn, "the fixture wears a face").not.toBeNull();
     await keepBrowserFaceMount(name, { personaGroupId: worn!, meshCabalDocIdHex: "bb0", signerDid: "0xdid0", personaKelPrefix: "EKEL0", deviceEdge: edge });
@@ -226,6 +226,7 @@ describe("the face mount over the browser IDB vault", () => {
     hearthTrueName: "",
     boundEpoch: "1",
     signature: "dd".repeat(64),
+    atomSignature: "ee".repeat(64),
   });
   const anchorsFor = (n: number, withMount: boolean): IdentityAnchors => ({
     personaGroupId: `aa${n}`, meshCabalDocIdHex: `bb${n}`,

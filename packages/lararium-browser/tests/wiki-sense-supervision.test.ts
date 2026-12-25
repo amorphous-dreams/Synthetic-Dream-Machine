@@ -55,7 +55,7 @@ describe("wiki-sense supervision reads — browser tier (real worker wire)", () 
       // selection — R4 requires every pool to carry a resolver, so a no-offerings floor stands in.
       resolvePluginCids: async () => ({ ok: true, pluginCids: [] }),
       onWorkerEvent: (id, msg) => {
-        if (msg.listenable === SENSORIUM_FRAME) supervisor?.acceptFrame(id, msg.payload);
+        if (msg.type === "event" && msg.listenable === SENSORIUM_FRAME) supervisor?.acceptFrame(id, msg.payload);
       },
     });
     pool = p;

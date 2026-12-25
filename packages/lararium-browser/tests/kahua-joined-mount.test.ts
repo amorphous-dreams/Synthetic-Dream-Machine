@@ -22,7 +22,6 @@ import { describe, expect, test } from "vitest";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { KAHUA_BAG, FLOOR_BAG, daemonRecipe, wikiSlotUri, type SlotUri } from "@lararium/mesh/wiki-recipe";
 import { KAHUA_PLANE, kahuaStageDocUrl, signKahuaLift, writeKahuaAct } from "@lararium/mesh/kahua-stage";
-import { actCid } from "@lararium/mesh/signed-act";
 import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogEntry } from "@lararium/mesh/kahua-adopt";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -34,7 +33,6 @@ import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { proveFaceFromLog } from "@lararium/mesh/face-boot-proof";
 import { seedDaemonDoc } from "@lararium/mesh/social-seed";
-import { signPersonaAct } from "@lararium/mesh/persona-act-board";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
@@ -56,7 +54,7 @@ async function joinedPage(opts: { readonly pin: boolean; readonly catalogEntry?:
   const founderRepo = newRepo(), joineeRepo = newRepo();
   const founderSeed = new Uint8Array(32).fill(71), signerSeed = new Uint8Array(32).fill(72);
   const atomSeed = new Uint8Array(32).fill(73), joineeAtom = new Uint8Array(32).fill(74);
-  const founder = await foundThePlace({ repo: founderRepo, vesselSeed: founderSeed });
+  const founder = await foundThePlace({ repo: founderRepo });
   const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
     repo: founderRepo, daemonHandle: founder.daemonHandle, ...memorySecretHome(founderRepo), placeVerifyingKey: key(founderSeed), vesselDisplayName: "founder",
     binding: { mode: "self-stood", signerSeed }, hearthTrueName: "hearth", nexusPubkey: key(founderSeed), atomSeed,

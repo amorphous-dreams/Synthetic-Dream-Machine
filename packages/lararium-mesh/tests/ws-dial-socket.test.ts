@@ -141,7 +141,7 @@ describe("wsDialSocket", () => {
     const { ws } = double();
     let told: unknown = null;
     const socket = wsDialSocket("ws://h/ws", (_u, _p, o) => { told = o; return ws; });
-    void socket.open({ knock: "k".repeat(32), message1: FLIGHT }).catch(() => {});
+    void Promise.resolve(socket.open({ knock: "k".repeat(32), message1: FLIGHT })).catch(() => {});
     expect(told).toEqual({ maxPayload: NOISE_MAX_MESSAGE_BYTES });
   });
 });

@@ -94,7 +94,7 @@ scope.addEventListener("message", (event) => {
       await repo.shutdown();
       const again = new Repo({ storage: store(), network: [] });
       const found = await again.find<{ note?: string }>(sealedDoc.documentId as unknown as AutomergeUrl);
-      const note = found.doc().note ?? null;
+      const note = found.doc()!.note ?? null;
       await again.shutdown();
       scope.postMessage({ op: msg.op, sealedDoc: sealedDoc.documentId, clearDoc: clearDoc.documentId, note, engine: typeof A.load });
     }

@@ -31,7 +31,7 @@ import {
   HANDLE_ANNOUNCE_PREFIX, CARRIAGE_ENTRY_PREFIX,
   mutableLarRecord,
 } from "../src/index.js";
-import { hex, hexToBytes } from "../src/crypto.js";
+import { hex } from "../src/crypto.js";
 import { plainField } from "../src/index.js";
 
 // ── THE GRADIENT, three rungs ───────────────────────────────────────────────────────────────────────
@@ -49,8 +49,6 @@ const AT_EXPLICIT = { explicitScope: EXPLICIT, genesisEpochCid: CHARTER, charter
 const seedOf  = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const signer  = (s: Uint8Array) => (b: Uint8Array) => ed.signAsync(b, s).then(hex);
 const pubOf   = (s: Uint8Array) => ed.getPublicKeyAsync(s).then(hex);
-const verify  = (b: Uint8Array, sig: string, did: string) =>
-  ed.verifyAsync(hexToBytes(sig), b, hexToBytes(did)).catch(() => false);
 
 const repo = (): Repo => new Repo({ sharePolicy: async () => true });
 

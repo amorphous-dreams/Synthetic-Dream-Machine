@@ -65,18 +65,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ landed · stands · elsewhere
-
-```memetic-wikitext
-<<has entity=`band` name=`landed` params=`exit/0 fields/[[page human wrote receipts]] ~ wrote names the tiddler, and human draws the weave`>>
-<<has entity=`band` name=`stands` params=`exit/0 ~ wrote stands empty and human draws the weave: the same breath landed before`>>
-<<has entity=`band` name=`elsewhere` params=`exit/0 ~ wrote and human both stand empty: the stream rests nowhere in this wiki`>>
-```
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/answers`>>
-
 !! answers ~ landed · unanswered · elsewhere
 
 ```memetic-wikitext
@@ -170,6 +158,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JK_kcLEPbVPgWyRO4m0eWr8Gxvq1N0vW8OFpERIEZLI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FB1DlCytsfrujUlsFYJ6Jb8LUWGfEDAeCo0kI87OZeI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

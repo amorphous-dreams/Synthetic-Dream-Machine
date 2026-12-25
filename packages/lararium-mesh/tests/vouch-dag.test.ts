@@ -26,7 +26,6 @@ async function invite(voucherDid: string, joinerIdentityHex: string, signSeed: U
 }
 
 /** The realm's lease epoch these readings price against — a fence, never an instant. */
-const EPOCH = 0;
 
 describe("canonicalIdentity folds the DID/raw split into one vertex", () => {
   test("a 0x-DID and the bare hex of the same key canonicalise equal", () => {

@@ -60,7 +60,7 @@ describe("face intent admission", () => {
     const f = await fixture(); f.shared.handle.change((d) => writeIntentEntry(d, f.grant)); f.shared.change.mockClear();
     const [a, b] = await Promise.all([admitAgentEntry(f.ports, f.entry, f.relay), admitAgentEntry(f.ports, f.entry, f.relay)]);
     expect([a.status, b.status].sort()).toEqual(["admitted", "duplicate"]);
-    if (a.status === "refused" || b.status === "refused") throw Error("admission refused");
+    if (!("receipt" in a) || !("receipt" in b)) throw Error("admission refused");
     expect(intentAdmissionCid(a.receipt as Parameters<typeof intentAdmissionCid>[0])).toBe(intentAdmissionCid(b.receipt as Parameters<typeof intentAdmissionCid>[0]));
     expect(f.shared.change).toHaveBeenCalledTimes(1);
     expect(intentEntryRecordsOfGroup(f.shared.doc, f.group)).toHaveLength(2);
@@ -133,7 +133,7 @@ test("RED: foreign verifiedFace cannot override the supplied chain; CONTROL: the
   await door.heed();
   expect(effect).toHaveBeenCalledTimes(1);
   f.shared.handle.change(d => writeIntentEntry(d, f.grant));
-  expect((await admitAgentEntry({ ...f.ports, verifiedFace: readFace(f.ports.kelChain())! }, f.entry, f.relay)).status).toBe("admitted");
+  expect((await admitAgentEntry(f.ports, f.entry, f.relay)).status).toBe("admitted");
 });
 
 test("RED: uppercase outer signer refuses without mutation; CONTROL: canonical entry stores unchanged", async () => {
@@ -148,7 +148,7 @@ test.each([false, true])("RED: signing-gap merge rechecks entry and own receipt 
   const f = await fixture(); f.shared.handle.change(d => writeIntentEntry(d, f.grant));
   const otherPlane = plane(); otherPlane.handle.change(d => writeIntentEntry(d, f.grant));
   const prior = await admitAgentEntry({ ...f.ports, plane: otherPlane.handle }, f.entry, own ? f.relay : f.relay2);
-  if (prior.status === "refused") throw Error("fixture refused");
+  if (!("receipt" in prior)) throw Error("fixture refused");
   let resume!: () => void, started!: () => void;
   const gate = new Promise<void>(r => { resume = r; }), entered = new Promise<void>(r => { started = r; });
   const pending = admitAgentEntry(f.ports, f.entry, { ...f.relay, sign: async bytes => { started(); await gate; return f.relay.sign(bytes); } });
@@ -160,7 +160,10 @@ test.each([false, true])("RED: signing-gap merge rechecks entry and own receipt 
   expect(f.shared.change).toHaveBeenCalledTimes(own ? 0 : 1);
   expect(intentEntryRecordsOfGroup(f.shared.doc, f.group)).toHaveLength(2);
   expect(intentAdmissionRecordsOfGroup(f.shared.doc, f.group)).toHaveLength(own ? 1 : 2);
-  if (own && result.status !== "refused") expect(result.receipt).toEqual(prior.receipt);
+  if (own) {
+    expect(prior.receipt).toBeDefined();
+    expect("receipt" in result ? result.receipt : undefined).toEqual(prior.receipt);
+  }
   const control = plane(); control.handle.change(d => writeIntentEntry(d, f.grant));
   expect((await admitAgentEntry({ ...f.ports, plane: control.handle }, f.entry, f.relay)).status).toBe("admitted");
 });
@@ -169,7 +172,7 @@ test.each([false, true])("RED: signing-gap merge rechecks entry and own receipt 
 test.each(["roster", "rotation"] as const)("RED: signing gap refreshes %s authority; CONTROL: unchanged authority admits", async kind => {
   const f = await fixture();
   const head = f.log.at(-1)!;
-  const closing = await signPersonaAct({ seq: head.body.seq, cid: actCid(head.body) }, { group: f.group, act: "admission", epoch: 0, fields: await taggedAdmission(18, f.group, (await who(8)).key) }, f.root);
+  const closing = await signPersonaAct({ seq: head.body.seq, cid: actCid(head.body) }, { group: f.group, act: "admission", epoch: 0, fields: { ...(await taggedAdmission(18, f.group, (await who(8)).key)) } }, f.root);
   const grant = kind === "roster" ? await buildDelegation({ group: f.group, signer: f.root, epoch: 0, agent: f.agent.key, prefix: "MOVE", policy: { kind: "closed-args", args: { x: { type: "integer", oneOf: [1] } } }, bound: { until: { roster: actCid(closing.body) } }, nonce: "closing" }) : f.grant;
   const entry = await buildAgentIntent({ group: f.group, signer: f.agent, delegation: intentEntryCid(grant), verb: "MOVE", args: { x: 1 }, nonce: "", audience: { mode: "every" }, verbs: f.verbs });
   const freshKey = `0x${(await who(10)).key}`;
@@ -214,7 +217,7 @@ test.each([true, false])("RED: merged own receipt rechecks revocation (revoke=%s
 test("RED: a roster act learned while the final read awaits standing still refuses; CONTROL: the same bytes admit when no act arrives", async () => {
   const f = await fixture();
   const head = f.log.at(-1)!;
-  const closing = await signPersonaAct({ seq: head.body.seq, cid: actCid(head.body) }, { group: f.group, act: "admission", epoch: 0, fields: await taggedAdmission(18, f.group, (await who(8)).key) }, f.root);
+  const closing = await signPersonaAct({ seq: head.body.seq, cid: actCid(head.body) }, { group: f.group, act: "admission", epoch: 0, fields: { ...(await taggedAdmission(18, f.group, (await who(8)).key)) } }, f.root);
   const grant = await buildDelegation({ group: f.group, signer: f.root, epoch: 0, agent: f.agent.key, prefix: "MOVE", policy: { kind: "closed-args", args: { x: { type: "integer", oneOf: [1] } } }, bound: { until: { roster: actCid(closing.body) } }, nonce: "closing-late" });
   const entry = await buildAgentIntent({ group: f.group, signer: f.agent, delegation: intentEntryCid(grant), verb: "MOVE", args: { x: 1 }, nonce: "", audience: { mode: "every" }, verbs: f.verbs });
   const run = async (arrives: boolean) => {
@@ -301,7 +304,7 @@ test("RED: a second body under an admitted intent id refuses id-collision and ap
 test("RED: a roster act appended while the ring answers still refuses the closed delegation; CONTROL: no act admits", async () => {
   const f = await fixture();
   const head = f.log.at(-1)!;
-  const closing = await signPersonaAct({ seq: head.body.seq, cid: actCid(head.body) }, { group: f.group, act: "admission", epoch: 0, fields: await taggedAdmission(18, f.group, (await who(8)).key) }, f.root);
+  const closing = await signPersonaAct({ seq: head.body.seq, cid: actCid(head.body) }, { group: f.group, act: "admission", epoch: 0, fields: { ...(await taggedAdmission(18, f.group, (await who(8)).key)) } }, f.root);
   const grant = await buildDelegation({ group: f.group, signer: f.root, epoch: 0, agent: f.agent.key, prefix: "MOVE", policy: { kind: "closed-args", args: { x: { type: "integer", oneOf: [1] } } }, bound: { until: { roster: actCid(closing.body) } }, nonce: "ring-gap" });
   const entry = await buildAgentIntent({ group: f.group, signer: f.agent, delegation: intentEntryCid(grant), verb: "MOVE", args: { x: 1 }, nonce: "", audience: { mode: "every" }, verbs: f.verbs });
   const run = async (arrives: boolean) => {

@@ -37,7 +37,7 @@ describe("joinPolicyFromDoc — the stranger dial, fail-closed", () => {
     expect(joinPolicyFromDoc(joinCharter())).toEqual({ kind: "invite-only" });
 
     for (const torn of ["OPEN", "open ", "", "public", "invite", null, undefined, 1, {}, ["open"]]) {
-      const doc = joinCharter({ joinPolicy: { kind: torn } as unknown as NexusDoc["joinPolicy"] });
+      const doc = joinCharter({ joinPolicy: { kind: torn } as unknown as NonNullable<NexusDoc["joinPolicy"]> });
       expect(joinPolicyFromDoc(doc)).toEqual({ kind: "invite-only" });
     }
     // a doc whose joinPolicy is itself junk (not an object) still closes

@@ -712,6 +712,8 @@ describe("CompositeStore — a listener's fault stays its own", () => {
 
 import { buildEffectRecordTiddler, effectRecordUri } from "../src/effect-record.js";
 
+import { plainMeta, plainRecord } from "../src/stored-value.js";
+
 describe("RED (#428 F1) — the engine cascade never writes a residency ledger", () => {
   const BAG = wikiBagUri("ledger-test");
   const real = () => buildEffectRecordTiddler({ eventId: "e1", archivalVerb: "accession", actionVerb: "ADD", requestId: "r", bag: BAG, actor: "lares", timestamp: "2026-11-21T00:00:00.000Z" });
@@ -745,7 +747,7 @@ describe("a bare tombstone sheds the record's fields; a kāpae keeps them", () =
     const handle = repo.create<LarDoc>(emptyLarDoc());
     const composite = new CompositeStore();
     composite.addLayer({ bagId: BAG, store: new AutomergeDocStore(handle as never, BAG), writable: true });
-    const fieldsOf = (title: string): string[] => Object.keys(handle.doc()!.tiddlers[title]!.tiddler as Record<string, unknown>).sort();
+    const fieldsOf = (title: string): string[] => Object.keys(plainRecord(handle.doc()!.tiddlers[title]!).tiddler).sort();
     return { handle, composite, fieldsOf };
   };
   const body = (title: string) => ({ tiddler: { title, text: "x".repeat(4096), verb: "tiddler-get" } });
@@ -756,10 +758,10 @@ describe("a bare tombstone sheds the record's fields; a kāpae keeps them", () =
     await composite.put(body("lar:///hidden"), ORIGIN, { bag: BAG });
     await composite.tombstoneInBag(BAG, "lar:///evicted", ORIGIN, { bare: true });
     await composite.tombstoneInBag(BAG, "lar:///hidden", ORIGIN);
-    expect(handle.doc()!.tiddlers["lar:///evicted"]?.meta?.deleted).toBe(true);
+    expect(plainMeta(handle.doc()!.tiddlers["lar:///evicted"], "deleted")).toBe(true);
     expect(fieldsOf("lar:///evicted")).toEqual(["title"]);
     // CONTROL: the kāpae hide keeps every field its record held.
-    expect(handle.doc()!.tiddlers["lar:///hidden"]?.meta?.deleted).toBe(true);
+    expect(plainMeta(handle.doc()!.tiddlers["lar:///hidden"], "deleted")).toBe(true);
     expect(fieldsOf("lar:///hidden")).toEqual(["text", "title", "verb"]);
   });
 
@@ -769,14 +771,14 @@ describe("a bare tombstone sheds the record's fields; a kāpae keeps them", () =
     await composite.tombstoneInBag(BAG, "lar:///t", ORIGIN);
     expect(fieldsOf("lar:///t")).toEqual(["text", "title", "verb"]);
     await composite.tombstoneInBag(BAG, "lar:///t", ORIGIN, { bare: true });
-    expect(handle.doc()!.tiddlers["lar:///t"]?.meta?.deleted).toBe(true);
+    expect(plainMeta(handle.doc()!.tiddlers["lar:///t"], "deleted")).toBe(true);
     expect(fieldsOf("lar:///t")).toEqual(["title"]);
   });
 
   test("a bare tombstone over an absent title mints the same key a kāpae mints", async () => {
     const { handle, composite, fieldsOf } = rig();
     await composite.tombstoneInBag(BAG, "lar:///never", ORIGIN, { bare: true });
-    expect(handle.doc()!.tiddlers["lar:///never"]?.meta?.deleted).toBe(true);
+    expect(plainMeta(handle.doc()!.tiddlers["lar:///never"], "deleted")).toBe(true);
     expect(fieldsOf("lar:///never")).toEqual(["title"]);
   });
 });

@@ -118,9 +118,9 @@ describe("a face pinned is not a face seated", () => {
   test("a face reuse refuses a binding without its Keyhive document identity by name", async () => {
     const joinee = await vessel(16);
     // The face's own entry: its title carries the face's group.
-    const key = "lar:///ha.ka.ba/bags/daemon/working-bindings/" + "cd".repeat(16) + "/" + "e".repeat(64);
+    const key = "lar:///ha.ka.ba/bags/daemon/draft-bindings/" + "cd".repeat(16) + "/" + "e".repeat(64);
     const error = await resolveOrMintBinding({
-      kind: "working-binding", prefix: "lar:///ha.ka.ba/bags/daemon/working-bindings", fingerprint: "e".repeat(64),
+      kind: "draft-binding", prefix: "lar:///ha.ka.ba/bags/daemon/draft-bindings", fingerprint: "e".repeat(64),
       repo: { create: () => { throw new Error("reuse mints nothing"); }, flush: async () => {} },
       daemonStore: {
         get: async () => ({ tiddler: { title: key, text: "automerge:unrestorable", "face-reach": "face" } }),
@@ -151,7 +151,7 @@ describe("a face pinned is not a face seated", () => {
       },
     } as never;
     const input = {
-      kind: "working-binding" as const, prefix: "lar:///ha.ka.ba/bags/daemon/working-bindings",
+      kind: "draft-binding" as const, prefix: "lar:///ha.ka.ba/bags/daemon/draft-bindings",
       fingerprint: "c".repeat(64), repo: { create: () => ({ url: "automerge:face-first", documentId: "face-first" }), flush: async () => {} }, daemonStore,
       keyhive: provider, faceDoor: makeFaceBagDoor({ face, groupId: agent }), personaGroupId: agent, faceSeated: async () => true,
       mintedByHex: "0x" + "a".repeat(64), recipeTrace: { wikiDocId: "daemon", libraryBagDocIds: [] },

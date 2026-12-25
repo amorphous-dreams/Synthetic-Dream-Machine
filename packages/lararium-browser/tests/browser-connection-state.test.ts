@@ -8,6 +8,7 @@ class FakeRelayAdapter {
   anergized: string | null = null;
   connect = (): void => {};
   onClose = (): void => {};
+  disconnect = (): void => {};
   join = (): void => {};
   readonly listeners = new Map<string, Array<(payload: unknown) => void>>();
 

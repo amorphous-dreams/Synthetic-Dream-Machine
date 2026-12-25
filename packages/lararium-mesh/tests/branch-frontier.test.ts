@@ -75,7 +75,7 @@ describe("branchContextForTurn — the per-turn frontier", () => {
       { uuid: "e", parentUuid: "d1" },
     ];
     const f = branchContextForTurn(nested, "e");
-    expect(f?.frontier?.slice().sort()).toEqual(["b1", "d1"]);
+    expect([...(f?.frontier ?? [])].sort()).toEqual(["b1", "d1"]);
   });
 
   test("a parent cycle terminates (cycle-safe)", () => {

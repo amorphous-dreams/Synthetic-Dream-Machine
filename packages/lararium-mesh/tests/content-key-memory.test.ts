@@ -441,7 +441,7 @@ describe("no copy of a section's plaintext outlives its reading", () => {
     // Watch every buffer the reader slices while it runs: the plaintext, each field, each entry.
     const cutOut: Uint8Array[] = [];
     const realSlice = Uint8Array.prototype.slice;
-    Uint8Array.prototype.slice = function (...a: [number?, number?]) { const out = realSlice.apply(this, a); cutOut.push(out); return out; } as never;
+    Uint8Array.prototype.slice = function (this: unknown[], ...a: [number?, number?]) { const out = realSlice.apply(this, a); cutOut.push(out); return out; } as never;
     let entries: ReturnType<typeof openMemorySection>;
     try { entries = openMemorySection(bundle.section, bundle.pair.secret); } finally { Uint8Array.prototype.slice = realSlice; }
     const holdsKey = (bytes: Uint8Array): boolean => hex(bytes).includes(hex(key));

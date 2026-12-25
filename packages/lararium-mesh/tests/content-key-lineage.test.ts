@@ -402,13 +402,13 @@ describe("a reader counts a version whose parents it holds no key for, as a base
     expect(baseOf(l, removal(dd, [cc], "raise-2"), [])).toBe("parent-unknown");
     // A conflicted parent: naming it unheld does not launder its child.
     const clash = l.count({ ...removal(bb, [aa]), history: "closed" }, yes);
-    if (clash.refusal !== "version-conflict") throw new Error("setup");
+    if (!("conflicted" in clash) || clash.refusal !== "version-conflict") throw new Error("setup");
     expect(clash.conflicted.conflicted(bb)).toBe(true);
     expect(baseOf(clash.conflicted, removal(cc, [bb], "raise-2"), [bb])).toBe("parent-unknown");
     // A parent counted and not standing (its own parent conflicted) reads the same.
     const deep = count(l, removal(cc, [bb], "raise-2"));
     const fell = deep.count({ ...removal(bb, [aa]), history: "closed" }, yes);
-    if (fell.refusal !== "version-conflict") throw new Error("setup");
+    if (!("conflicted" in fell) || fell.refusal !== "version-conflict") throw new Error("setup");
     expect(fell.conflicted.has(cc)).toBe(false);
     expect(baseOf(fell.conflicted, removal(dd, [cc], "raise-3"), [cc])).toBe("parent-unknown");
   });
@@ -430,7 +430,7 @@ describe("a reader counts a version whose parents it holds no key for, as a base
     expect(one.lineage.has(cc)).toBe(true);
     expect(one.lineage.base(cc)).toBe(true);                         // counted as a base; its parent now stands beside it
     const clash = one.lineage.count({ ...removal(bb, [aa]), history: "closed" }, yes, [aa]);
-    if (clash.refusal !== "version-conflict") throw new Error("setup");
+    if (!("conflicted" in clash) || clash.refusal !== "version-conflict") throw new Error("setup");
     expect(clash.conflicted.has(cc)).toBe(false);                    // the conflict on bb takes its child with it
     expect(clash.conflicted.heads()).toEqual([]);
   });
