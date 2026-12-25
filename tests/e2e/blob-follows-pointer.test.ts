@@ -131,7 +131,7 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     });
     A = pair.A; B = pair.B; admitted = pair.admitted; joinGate = pair.joinGate ?? "";
     if (!B) console.error(`blob-follows-pointer: B never stood — the sync vectors SKIP. The daemon said:\n  ${joinGate}`);
-  }, 400_000);
+  });
 
   afterAll(async () => { await pair?.stop(); });
 
@@ -234,7 +234,7 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     expect(existsSync(join(casDirOf(B!), cid))).toBe(false);
     expect(offeredOn(B!, cid), "no offering of A's body rests in B's git").toBe(false);
     expect(data?.["door"], "the read names the door it read through").toBe("local-only");
-  }, 60_000);
+  });
 
   test("CONTROL: a cid no fleet holder carries stays PENDING — `held:false`, no fault, nothing written", async () => {
     const ghost = createHash("sha256").update("a likeness nobody ever staged").digest("hex");
@@ -244,5 +244,5 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     expect((r.json?.["data"] as Record<string, unknown> | undefined)?.["held"]).toBe(false);
     expect(existsSync(join(casDirOf(B!), ghost))).toBe(false);
     expect(offeredOn(B!, ghost)).toBe(false);
-  }, 60_000);
+  });
 });

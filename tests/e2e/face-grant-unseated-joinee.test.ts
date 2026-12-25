@@ -52,7 +52,7 @@ describe.skipIf(gaps.length > 0)("★ the later grant, to a joinee that dialed b
     pair = await openStagedJoinee({ tag: "pin", dial: "pin" });
     B = pair.B; rootB = pair.rootB; admitCode = pair.admitted.code; bootFailure = pair.joinGate ?? "";
     if (!B) console.error(`face-grant-unseated-joinee MEASURE B: never stood — ${bootFailure.slice(0, 240)}`);
-  }, 400_000);
+  });
 
   afterAll(async () => { await pair?.stop(); });
 
@@ -76,7 +76,7 @@ describe.skipIf(gaps.length > 0)("★ the later grant, to a joinee that dialed b
     console.error(`face-grant-unseated-joinee MEASURE A: face-join → admitted ${String(grant["admitted"])} · record ${String(grant["recordTitle"] ?? "(none)")}`);
     expect(grant["admitted"], JSON.stringify(grant).slice(0, 400)).toBe(true);
     expect(typeof grant["recordTitle"]).toBe("string");
-  }, 120_000);
+  });
 
   // THE VECTOR. The record is on A's plane; it reaches a joinee that dialed by its pin alone.
   test("★ the founder's grant record reaches a joinee that dialed by its pin alone ★", async () => {
@@ -92,7 +92,7 @@ describe.skipIf(gaps.length > 0)("★ the later grant, to a joinee that dialed b
     const tail = B!.bootLog().split("\n").filter((l) => /face-join|pinned|grant record|nexus-join/.test(l)).slice(-6).join("\n  ");
     console.error(`face-grant-unseated-joinee MEASURE B: seat lines\n  ${tail}`);
     expect(taken, `the record never reached B:\n  ${tail}`).toBe(true);
-  }, 180_000);
+  });
 
   /** B asks for its seat on the face's intents plane; A's door answers and the record lands on A's plane. */
   async function seatB(): Promise<Record<string, unknown>> {

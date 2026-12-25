@@ -77,8 +77,6 @@ import { carryOwnName, clearOwnName, makeFleetDeclarationStore, makeFleetPetname
 import { loadHandleBook, saveHandleBook, sealedDeclarationStore, sealedPetnameStore } from "../src/sealed-records.js";
 import { answersFor } from "../../lararium-node/tests/answer-fixture.js";
 
-vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
-
 const ANCHORS = { personaGroupId: "aa11", meshCabalDocIdHex: "bb22" };
 const KEY = "ab".repeat(32);
 const downs: Array<() => Promise<void>> = [];

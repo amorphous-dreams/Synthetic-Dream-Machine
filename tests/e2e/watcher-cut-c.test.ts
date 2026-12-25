@@ -171,7 +171,7 @@ beforeAll(async () => {
   const r2 = await cli(["ingest", `source=${SRC}`, `to=${LARES_URI}`, "json=true"]);
   const d2 = r2.json?.["data"] as Record<string, unknown>;
   expect(d2["changed"], "the mirror must be settled before the watcher cases").toBe(0);
-}, 180_000);
+});
 
 afterAll(async () => { await lar.stop(); });
 
@@ -203,7 +203,7 @@ describe.skipIf(!stagedTarget || seatLaunched)("watcher Cut C — the disk peer 
     } finally {
       await w.stop();
     }
-  }, 60_000);
+  });
 
   /** What the vessel's shore holds pending, as `lares shore json=true` answers it (the list looks at the disk first). */
   async function pendingUris(): Promise<string[]> {
@@ -235,7 +235,7 @@ describe.skipIf(!stagedTarget || seatLaunched)("watcher Cut C — the disk peer 
     } finally {
       await w.stop();
     }
-  }, 90_000);
+  });
 
   test("rename — delete + same-bytes add re-links the record by content", async () => {
     const w = spawnWatch();
@@ -256,7 +256,7 @@ describe.skipIf(!stagedTarget || seatLaunched)("watcher Cut C — the disk peer 
     } finally {
       await w.stop();
     }
-  }, 90_000);
+  });
 
   test("mass vanish — three files read as one count; nothing tombstones; a wrong count refuses; restore returns them", async () => {
     const w = spawnWatch();
@@ -292,7 +292,7 @@ describe.skipIf(!stagedTarget || seatLaunched)("watcher Cut C — the disk peer 
     } finally {
       await w.stop();
     }
-  }, 120_000);
+  });
 
   test("remove — a vanished file stays gone and unwritten until a person removes its carrier in the wiki", async () => {
     const w = spawnWatch();
@@ -314,5 +314,5 @@ describe.skipIf(!stagedTarget || seatLaunched)("watcher Cut C — the disk peer 
     } finally {
       await w.stop();
     }
-  }, 120_000);
+  });
 });

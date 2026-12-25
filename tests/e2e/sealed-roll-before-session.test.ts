@@ -34,7 +34,7 @@ beforeAll(async () => {
   const request = JSON.parse(readFileSync(pair.fleet.request, "utf8")) as { atomKey?: string };
   if (!request.atomKey) throw new Error("the fleet-join request names no atom key");
   kapae = await pair.A.cli(["edge", "kapae", `device=${request.atomKey}`, "json=true"]);
-}, 600_000);
+});
 
 afterAll(async () => { await pair?.stop(); });
 
@@ -58,5 +58,5 @@ describe.runIf(staged)("a removal roll at a founder that dials no Nexus", () => 
     const firstRead = all.findIndex((l) => l.includes("[daemon] content-key roll: bag-unfounded "));
     const marks = all.map((l, i) => [l, i] as const).filter(([l]) => /\[edge-seats\] settled on a fold: .*?\b([1-9]\d*) marked/.test(l));
     expect(marks.filter(([, i]) => i < firstRead).map(([l]) => l)).toEqual([]);
-  }, 180_000);
+  });
 });

@@ -33,7 +33,7 @@ const freePort = () => new Promise((resolve) => {
   s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => resolve(port)); });
 });
 
-test("the floor stands over the face's home wiki and lives; the unlock mounts it", { timeout: 1_200_000 }, async () => {
+test("the floor stands over the face's home wiki and lives; the unlock mounts it", async () => {
   const root = mkdtempSync(join(tmpdir(), "lares-floor-unlock-"));
   const port = await freePort();
   const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true" };

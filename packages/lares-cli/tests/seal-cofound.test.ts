@@ -32,8 +32,6 @@ import { readFckCarrier } from "@lararium/mesh/fck-envelope";
 import { seatFingerprint } from "@lararium/mesh/nexus-seal-seed";
 import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
 
-vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
-
 const cidOf = (text: string): string => cidV1Sha256(new TextEncoder().encode(text));
 const seedHex = "5e".repeat(32);
 const RELEASE = {

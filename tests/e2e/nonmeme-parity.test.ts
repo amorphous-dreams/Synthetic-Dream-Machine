@@ -147,7 +147,7 @@ describe.skipIf(gaps.length > 0)("★ NON-MEME PARITY — one file, two doors, o
     } else {
       console.error(`REPACK did not answer: ${said(repack)}`);
     }
-  }, 300_000);
+  });
 
   afterAll(async () => {
     if (fork) fork.remove();
@@ -262,7 +262,7 @@ describe.skipIf(gaps.length > 0)("★ NON-MEME PARITY — one file, two doors, o
     const stockDir = join(out, "tiddlers", REL_DIR);
     expect(readFileSync(join(stockDir, "photo.png")).equals(islandPng)).toBe(true);
     expect(readFileSync(join(stockDir, "photo.png.meta")).equals(islandMeta)).toBe(true);
-  }, 120_000);
+  });
 
   test("the pack: both doors keep the membership aside in $:/config/OriginalTiddlerPaths", () => {
     for (const t of PACK_MEMBERS) expect(serverPaths[t], `server: ${t}`).toMatch(/pack\.json$/);

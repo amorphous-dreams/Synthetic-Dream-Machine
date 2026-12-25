@@ -10,7 +10,7 @@
  * DRIVEN THROUGH THE BUILT BINARY: the flag's accept entry lives in bin/lares.ts, so only the composed
  * command answers whether `--format` parses at all.
  */
-import { describe, test, expect, beforeAll, vi } from "vitest";
+import { describe, test, expect, beforeAll } from "vitest";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,8 +18,6 @@ import path from "node:path";
 
 import { positionOf, problemLine } from "../src/problems.js";
 import { GOLDEN, HUMAN, NAMES, fixtureText } from "./fixtures/problems/golden.js";
-
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const REPO = path.resolve(new URL("../../..", import.meta.url).pathname);
 const BIN = path.join(REPO, "packages/lares-cli/dist/src/bin/lares.js");

@@ -338,7 +338,7 @@ const witness = (snapshot, fresh) => {
   return { status: r.status, answer, stdout: r.stdout };
 };
 
-test("a-face-born-after-the-stand-keeps: a face `persona new` founds on a standing vessel composes at its birth, so its stage reads and its owner tree stands for the keep", { timeout: 600_000 }, async () => {
+test("a-face-born-after-the-stand-keeps: a face `persona new` founds on a standing vessel composes at its birth, so its stage reads and its owner tree stands for the keep", async () => {
   const scratch = mkdtempSync(join(tmpdir(), "lares-census-drill-late-"));
   let house = null;
   try {
@@ -358,7 +358,7 @@ test("a-face-born-after-the-stand-keeps: a face `persona new` founds on a standi
   }
 });
 
-test("P2 two real houses: copy the owner trees into a fresh root, found, par; then a deleted meme, a changed meme and a dropped share each read red by name", { timeout: 900_000 }, async () => {
+test("P2 two real houses: copy the owner trees into a fresh root, found, par; then a deleted meme, a changed meme and a dropped share each read red by name", async () => {
   const scratch = mkdtempSync(join(tmpdir(), "lares-census-drill-files-"));
   const houses = [];
   try {

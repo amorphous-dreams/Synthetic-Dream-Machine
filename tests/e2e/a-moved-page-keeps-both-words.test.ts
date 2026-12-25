@@ -76,7 +76,7 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     const p = await lar.cli(["persona", "new", "1", "name=engineer", "json=true"]);
     if (p.code !== 0) throw new Error(`persona 1 failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
     door = await import(TEST_DOOR) as typeof door;
-  }, 300_000);
+  });
 
   afterAll(async () => {
     await lar?.stop();
@@ -110,7 +110,7 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     expect(both, "the engineer's newer words stand").toContain(moved);
     expect(said(page), "the page names who left it").toContain("steward");
     await wear(0);
-  }, 900_000);
+  });
 
   test("M2: the engineer locked, the leave rests owed with its stale base; the engineer lights; the draft stands and the page keeps its words", async () => {
     await wear(0); await wear(1);
@@ -134,5 +134,5 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     expect(both, "the leaver's words stand").toContain(words);
     expect(both, "the engineer's words stand").toContain(moved);
     await wear(0);
-  }, 900_000);
+  });
 });

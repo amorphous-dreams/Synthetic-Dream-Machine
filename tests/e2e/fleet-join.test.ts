@@ -47,7 +47,7 @@ beforeAll(async () => {
       bootstrapAfterTamper = bootstrapOf(join(files.answer, ".."));
     },
   });
-}, 600_000);
+});
 
 afterAll(async () => { await pair?.stop(); });
 
@@ -72,7 +72,7 @@ describe("the fleet-join door, end to end", () => {
     const log = pair!.B!.bootLog();
     expect(log, log.slice(-2000)).toContain(crossed);
     expect(log).not.toContain("[lar-leaf] ANERGIZED");
-  }, 120_000);
+  });
 
   test("V3 — the offer names the root's key and the face's scope, and the answer certifies and grants B's key there", () => {
     const offer = readJson(pair!.fleet!.offer);
@@ -106,7 +106,7 @@ describe("the fleet-join door, end to end", () => {
     const deadline = performance.now() + 60_000;
     while (!pair!.B!.bootLog().includes(asked) && performance.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 250));
     expect(pair!.B!.bootLog(), pair!.B!.bootLog().slice(-2000)).toContain(asked);
-  }, 90_000);
+  });
 
   test("V4 — the same answer lands once: a second landing finds no join pending", async () => {
     // The land rides B's standing door (no client process opens a vessel key, eb185f0db), so B stays standing for the ask.

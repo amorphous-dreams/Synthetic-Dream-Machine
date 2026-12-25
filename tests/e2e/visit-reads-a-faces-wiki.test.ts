@@ -61,7 +61,7 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     const p = await lar.cli(["persona", "new", "1", "name=engineer", "json=true"]);
     if (p.code !== 0) throw new Error(`persona 1 failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
     door = await import(TEST_DOOR) as typeof door;
-  }, 300_000);
+  });
 
   afterAll(async () => {
     await lar?.stop();
@@ -102,7 +102,7 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     await wear(0);
     const roster = await lar.cli(["vessel", "roster", "skip-build=true", "json=false"]);
     say("h0 vessel roster", roster);
-  }, 600_000);
+  });
 
   test("V1: both spellings of the visit return the engineer's words and print the engineer's full address, which reads the same record back", async (ctx) => {
     if (unattested) ctx.skip();
@@ -117,7 +117,7 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     expect(said(byRealm)).toContain(WORDS);
     expect(said(byRealm)).toContain(printed);
     expect(said(byRealm)).not.toContain("engineer@");
-  }, 240_000);
+  });
 
   test("V2: a put through that address lands in the engineer's wiki and the engineer reads it back naming the steward; a delete through it removes the page; a wiki the engineer holds no seat in refuses by its name", async (ctx) => {
     const LEFT = `${PAGE}-left`;
@@ -149,7 +149,7 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     expect(ghost.code).not.toBe(0);
     expect(said(ghost)).toMatch(/cross-face-wiki-(unseated|unreached)/);
     void ctx;
-  }, 600_000);
+  });
 
   test("V2b: a visit to the engineer's herm reads its whole floor, the house canon and TiddlyWiki's manual alike, and asks no person's hand", async () => {
     await wear(1);
@@ -161,7 +161,7 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
       expect(read.code, said(read)).toBe(0);
       expect(said(read)).toContain(holds);
     }
-  }, 240_000);
+  });
 
   test("V3: the daemon restarts over the same root; wearing the engineer reads the page back whole, and the steward visits again", async (ctx) => {
     if (unattested) ctx.skip();
@@ -180,5 +180,5 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     expect(again.code, said(again)).toBe(0);
     expect(said(again)).toContain(WORDS);
     expect(said(again)).toContain(printed);
-  }, 600_000);
+  });
 });

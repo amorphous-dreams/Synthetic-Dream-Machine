@@ -94,7 +94,7 @@ function everyByte(root) {
   return raw.join("\n");
 }
 
-test("a face cut on one vessel restores onto a fresh one through its custody door, and stands there at a new seat", { timeout: 1_800_000 }, async () => {
+test("a face cut on one vessel restores onto a fresh one through its custody door, and stands there at a new seat", async () => {
   const mesh = await import(pathToFileURL(join(repo, "packages/lararium-mesh/dist/index.js")).href);
   const { nativeKdf } = await import(pathToFileURL(join(repo, "packages/lararium-mesh/dist/node.js")).href);
   const outDir = mkdtempSync(join(tmpdir(), "lares-restore-out-"));

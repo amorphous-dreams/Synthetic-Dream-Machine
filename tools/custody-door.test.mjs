@@ -121,7 +121,7 @@ async function everythingStored(node, root) {
   return { text, docs, sealedIds, opened, raw: raw.join("\n") };
 }
 
-test("the custody door opens the vessel key and leaves no trace of the credential", { timeout: 900_000 }, async () => {
+test("the custody door opens the vessel key and leaves no trace of the credential", async () => {
   const node = await import(pathToFileURL(join(repo, "packages/lararium-node/dist/src/index.js")).href);
   const mesh = await import(pathToFileURL(join(repo, "packages/lararium-mesh/dist/index.js")).href);
   const root = stageFounded("live");
