@@ -467,7 +467,12 @@ The repo's own instrument law already says it: "A fixed sleep is not a wait." Ev
 
 - **Law and contract layers take no clock.** They follow the clockless patterns (`lar:///ha.ka.ba/memory/forge/design/clockless`: H hold the handshake or receipt, E let the owner speak, D drain on arrival, C compare heads, P let the person end it, S let the substrate bound it, T a tick crosses the shore). A test subscribes first, then rereads the authoritative state, and settles on the event, the correlated answer or the counted edge. Where a product takes a clock port, the suite hands it a counted-edge stand-in, with no wall time and no fake timer advanced to prove a timer. A test that fakes a clock to prove a timer reads as a tell, and a surviving `vi.useFakeTimers` site stands in the clock census until its owner moves it to an event wait (the migration walks the census ceilings down).
 - **Composition and journey layers end waits on events.** A receipt file, a `phase → live` line, a settle word, a freed port. `tests/harness/settle-word.ts` already models this.
-- **A timeout bounds liveness; it never decides.** Set mesh, tw5 and cli test timeouts to the 30 s node already holds. A 5 s default measures the box. Since events end the waits, a generous bound costs nothing on green.
+- **No clock fails a test.** The operator, 2026-12-24, refusing a time limit on a test: "No, no clocks decide in this house. Reach past Chronos, find a better way." A limit that turns a test red measures the box, at 5 s or at 60.
+  - The verdict comes from the test's own assertions.
+  - A wait ends on its cause: the event, the answer or the counted edge it named.
+  - A loop that could run forever counts its own steps, and fails naming the count.
+  - The clock witnesses: a reporter names each test still running and what it waits on. A person or a peer ends a stuck run.
+  - One clock bounds a run, at the shore: the job limit cloud CI holds for a whole job. It reads as an ended run, never as a test's verdict.
 - **The ratchet.** The `clock-decides` and `clock-witness` rules of `tools/evergreen-boundary.mjs` classify each site. Add `tools/clock-census-baseline.json`: per-package ceilings for `TEST-WAIT REVIEW` (901 today) and `HARNESS REVIEW` (1,188). A ceiling only lowers. A new sleep reads red at the Quick gates.
 
 ### 3.7 Isolation as a per-project property
@@ -596,7 +601,7 @@ Biggest measured sinks first; each cut passes section 5.2. Sizes: S = one lane, 
 |---|---|---|---|---|---|
 | 0 | **Stand the instruments.** Try Stryker on `lares-cli` (TS 7 / vitest 5 compatibility); else extend `law-mutants.mjs` with a generator. Write `mutation-baseline.json` for cli. Extend the weight table to every package from existing cell reports. Write `tools/test-loop.mjs` and the impact map. | M | proof and selection exist before any cut | no wall time yet; T0 lands, which answers "let CI handle testing" at once | the tools' own `*.test.mjs` |
 | 1 | **Run-wide kept houses in node.** Lift `keepHouse` into `globalSetup`; convert the top 97 node files (the 20% holding 84% of 3,913 file-seconds). | M | node cells | a third to a half of node cell time [estimate; depends on founding's share inside those files] | kill-set over the `lararium-node/src` files those suites import; no assertion changes, so containment should hold trivially: a good first exercise of the protocol |
-| 2 | **Timeout and clock ratchet.** Liveness bound 30 s for mesh, tw5, cli; `clock-census-baseline.json` with today's counts. | S | the 5 s flake class | fewer reruns; no direct wall time | census ceilings |
+| 2 | **Clocks witness, and the ratchet.** A reporter names each test still running; loops carry counted bounds; test time limits leave the shared configs (3.6); `clock-census-baseline.json` with today's counts. | S | the 5 s flake class | fewer reruns; no direct wall time | census ceilings |
 | 3 | **e2e founded snapshot.** One genesis per shard, copied per file; true-genesis register kept. | M | 3,070 e2e seconds | 20-35% of e2e shard time [estimate from ~20-30 s boot × 48 files, of which genesis forms a part] | journey register (5.4); no assertions change |
 | 4 | **Port fakes with dual-run contracts**, one port per lane: Automerge storage and network first (131 node suites touch Automerge or a Repo), then the python holder, then custody I/O. | L | the `heavy` serial project; lifts `--workspace-concurrency=1` once no two packages contend for one holder | the serial project shrinks toward the do-not-cut core | kill-set per converted suite; the contract suite green on both engines |
 | 5 | **Mesh clusters into laws**, one prefix cluster per lane, starting with `promote` and `realm` (15 files each), then `face`, `persona`. Introduce the `pure` project. | L | 597 files, the isolate cost | unknown until mesh gets weights; file count for converted clusters falls several-fold | kill-set containment per cluster: this step leans hardest on the proof |
@@ -683,6 +688,6 @@ Repo files read: `.github/workflows/ci.yml`, `e2e-shards.yml`, `held-out.yml` (h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Gk_z93WAdBAJ9YkVKnM_DnqO0CtEAXgRtmOeuMGDdBg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wR2j4HZgRZv-Y1OdJv1iLUI5dPWfaSr0hZVHGfYbHOc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

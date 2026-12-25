@@ -83,7 +83,7 @@ export interface BundleTw {
   wiki: StockWiki & {
     addTiddler(tiddler: unknown): void;
     deleteTiddler(title: string): void;
-    getPluginInfo(title: string): { tiddlers?: Record<string, unknown> } | undefined;
+    getPluginInfo(title: string): { tiddlers?: object } | undefined;
     readPluginInfo(titles?: string[]): unknown;
     registerPluginTiddlers(type: string | null, titles?: string[]): unknown;
     unregisterPluginTiddlers(type: string | null, titles?: string[]): unknown;

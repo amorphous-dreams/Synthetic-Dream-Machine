@@ -27,6 +27,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { plainMeta, storedDeleted, isPrototypeKey, type StoredTiddlers } from "@lararium/mesh/stored-value";
+import type { RestDoor } from "@lararium/mesh/rest-door";
 import {
   FACE_LABELS_DIR,
   FACE_LABEL_SCHEMA,
@@ -200,27 +201,98 @@ export interface KeptDoc {
   off(event: "change", listener: () => void): unknown;
 }
 
+/** A working document the vessel holds no copy of: its island answers its bases, and each landed save of it tells `watch`. */
+export interface IslandKeptDoc {
+  readonly documentId: string;
+  /** The document's bases as its island reads them; rejects naming why the island gave none. */
+  bases(): Promise<Record<string, string>>;
+  watch(listener: () => void): () => void;
+}
+
 /**
  * KEEP ONE FACE'S BASES SIDECAR TRUE. `docs()` names the face's working documents as the owner table files them (the slots
  * its group owns, never whichever face stands lit later); each change re-reads every one and rewrites the sidecar where it
  * moved, coalesced to one write per turn. A copy whose base a document has dropped leaves the sidecar with it. `refresh`
  * re-reads the owner table (a slot the control document names later); `stop` lets every document go.
+ *
+ * `islandDocs()` names the working documents an island holds and the vessel does not: the keeper asks that island for their
+ * bases. An island that gives none leaves the sidecar as it said and speaks once by name per document and reason.
  */
-export function keepFaceBases(opts: { readonly relation: string; readonly projections: string; readonly docs: () => readonly KeptDoc[] }): { stop(): void; refresh(): void } {
+export function keepFaceBases(opts: {
+  readonly relation: string; readonly projections: string; readonly docs: () => readonly KeptDoc[];
+  readonly islandDocs?: () => readonly IslandKeptDoc[];
+  readonly warn?: (line: string) => void;
+}): { stop(): void; refresh(): void; settled(): Promise<void> } {
   let scheduled = false, stopped = false;
+  /** One island round runs at a time; a change that lands during it owes exactly one more round after. */
+  let asking = false, owed = false;
+  let last: Promise<void> = Promise.resolve();
   const watched = new Set<KeptDoc>();
+  const islandWatched = new Map<string, () => void>();
+  const said = new Set<string>();
+  const warn = opts.warn ?? ((line: string) => console.warn(line));
   const write = (): void => {
     scheduled = false;
     if (stopped) return;
+    if (asking) { owed = true; return; }
     const docs = opts.docs();
+    const asked = opts.islandDocs?.() ?? [];
     for (const d of docs) if (!watched.has(d)) { watched.add(d); d.on("change", schedule); }
+    for (const d of asked) if (!islandWatched.has(d.documentId)) islandWatched.set(d.documentId, d.watch(schedule));
+    for (const [id, unwatch] of [...islandWatched]) if (!asked.some((d) => d.documentId === id)) { unwatch(); islandWatched.delete(id); }
     // A document not yet hydrated reads nothing: the sidecar keeps what it said until every one reads.
-    if (docs.length === 0 || docs.some((d) => d.doc() === undefined)) return;
-    const bases: Record<string, string> = {};
-    for (const d of docs) Object.assign(bases, basesOfDoc(d.doc()));
-    writeFaceBases(opts.relation, bases, opts.projections);
+    if (docs.length + asked.length === 0 || docs.some((d) => d.doc() === undefined)) return;
+    if (asked.length === 0) {
+      const bases: Record<string, string> = {};
+      for (const d of docs) Object.assign(bases, basesOfDoc(d.doc()));
+      writeFaceBases(opts.relation, bases, opts.projections);
+      return;
+    }
+    asking = true;
+    last = Promise.all(asked.map((d) => d.bases().then(
+      (read) => read,
+      (e: unknown) => {
+        const why = e instanceof Error ? e.message : String(e);
+        const key = `${d.documentId}\u0000${why}`;
+        if (!said.has(key)) { said.add(key); warn(`[face-bases] ${opts.relation}: the island gave no bases for ${d.documentId} (${why}); the sidecar keeps what it said`); }
+        return null;
+      },
+    ))).then((answers) => {
+      asking = false;
+      // One unread document keeps the sidecar as it said. The vessel's own copies read now, beside the island's answers.
+      if (!stopped && !answers.some((a) => a === null)) {
+        const bases: Record<string, string> = {};
+        for (const d of opts.docs()) Object.assign(bases, basesOfDoc(d.doc()));
+        for (const a of answers) Object.assign(bases, a);
+        writeFaceBases(opts.relation, bases, opts.projections);
+      }
+      if (owed) { owed = false; write(); }
+    });
   };
   function schedule(): void { if (!scheduled && !stopped) { scheduled = true; queueMicrotask(write); } }
   write();
-  return { stop: () => { stopped = true; for (const d of watched) d.off("change", schedule); watched.clear(); }, refresh: schedule };
+  return {
+    stop: () => { stopped = true; for (const d of watched) d.off("change", schedule); watched.clear(); for (const unwatch of islandWatched.values()) unwatch(); islandWatched.clear(); },
+    refresh: schedule,
+    settled: async () => { let seen: Promise<void>; do { seen = last; await seen; } while (seen !== last); },
+  };
+}
+
+/** The name the daemon island's thread stands its bases reader under (`standRestReader`), and the vessel's keeper asks by. */
+export const FACE_BASES_READER = "face-bases";
+
+/** One island-held working document for a keeper, over the vessel's rest door. */
+export function islandKeptDoc(door: Pick<RestDoor, "read" | "onSaved">, documentId: string): IslandKeptDoc {
+  return {
+    documentId,
+    async bases() {
+      const answer = await door.read(documentId, FACE_BASES_READER);
+      if (answer.refusal !== undefined) throw new Error(answer.refusal);
+      // The answer crossed a port: each base reads again by its shape here.
+      const out: Record<string, string> = {};
+      for (const [title, base] of Object.entries((answer.value ?? {}) as Record<string, unknown>)) if (!isPrototypeKey(title) && typeof base === "string" && BASE.test(base)) out[title] = base;
+      return out;
+    },
+    watch: (listener) => door.onSaved((saved) => { if (saved === documentId) listener(); }),
+  };
 }

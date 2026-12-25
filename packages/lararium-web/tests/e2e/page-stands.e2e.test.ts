@@ -104,7 +104,6 @@ test("P2/P3/P4: the splash shows then leaves, the herm stands first, and the sto
     const hermAt = said.findIndex((line) => line.includes("[herm] the herm stands"));
     const bindAt = said.findIndex((line) => line.includes("[mount] binding"));
     assert.ok(hermAt >= 0 && bindAt > hermAt, `the herm stands before the wiki's island binds (herm at ${hermAt}, binding at ${bindAt})`);
-    assert.ok(said.some((line) => line.includes("[herm] the herm stands")), `the herm stands under the page (heard: ${said.filter((l) => l.includes("herm")).slice(0, 6).join(" | ") || "nothing of the herm"}; phases: ${reading.phases.join(", ")})`);
     assert.deepEqual(faults, [], "no page error while the vessel boots and the wiki paints");
   } finally { await context.close(); }
 });

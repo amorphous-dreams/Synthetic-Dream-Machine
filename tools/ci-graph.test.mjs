@@ -2,7 +2,7 @@
 // The reader's controls plant a graph with a known width; the REDs hold the live workflow files to the cap.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { evalExpr, evalValue, eventContext, graphNumbers, interpolate, liveFiles, mergeGroupOnly, REQUIRED_CHECKS, runPlan, runsPerLanePush, readJobs, triggers, widestConcurrent } from "./ci-graph.mjs";
@@ -109,6 +109,18 @@ test("G3 RED: a span push, CI beside held-out, stays inside the account's twenty
   const parallel = Number(/^ {6}max-parallel:\s*(\d+)\s*$/m.exec(text)?.[1]);
   const n = graphNumbers("ci.yml", liveFiles(ROOT));
   assert.ok(n.concurrent + parallel <= 20, `CI ${n.concurrent} + held-out ${parallel} overflows twenty`);
+});
+
+test("G3b RED: CI, held-out and the side lane together stay inside the account's twenty, and a side push raises the side run alone", () => {
+  const read = (file) => readFileSync(join(ROOT, ".github/workflows", file), "utf8");
+  const parallel = (file) => Number(/^ {6}max-parallel:\s*(\d+)\s*$/m.exec(read(file))?.[1]);
+  const all = graphNumbers("ci.yml", liveFiles(ROOT)).concurrent + parallel("held-out.yml") + parallel("side.yml");
+  assert.ok(all <= 20, `CI, held-out and the side lane raise ${all} jobs at once`);
+  assert.match(/^ {4}branches-ignore: \[(.*)\]$/m.exec(read("ci.yml"))?.[1] ?? "", /"side\/\*\*"/, "a side push raises a full CI run beside its own");
+  const raisedBy = readdirSync(join(ROOT, ".github/workflows")).filter((f) => /^ {4}branches: \[.*"side\//m.test(read(f)));
+  assert.deepEqual(raisedBy, ["side.yml"]);
+  assert.deepEqual(triggers(read("side.yml")), ["push"]);
+  assert.match(read("side.yml"), /^ {4}branches: \["side\/talos"\]$/m);
 });
 
 test("G4 RED: the quick job keeps every folded gate as a named step that runs whatever the steps before it answered", () => {
