@@ -6,9 +6,9 @@
  *
  * It opens the profile (`launchPersistentContext`, so a second walk meets the same browser storage a person's return would),
  * goes to the URL, and waits on the page's own word: `window.lares.painted`, which answers `{ painted: true }` once the story
- * river paints, or `{ fault }` where an island faulted, the page's wiki failed to stand, or the vessel ended. A page that says
- * neither word within the shore bound (`LAR_PAGE_WALK_LIMIT_MS`, 180000 by default; 0 lifts it) ends as its own outcome, "the
- * splash stays", with the splash's words.
+ * river paints, or `{ fault }` where an island faulted, the page's wiki failed to stand, or the vessel ended. No clock
+ * here decides: the walk waits on that word, and whoever called it (a keeper, a job) ends it by a cause of its own. A walk
+ * ended that way (SIGTERM or SIGINT) reads the page once more, prints what the splash says, and leaves as "the splash stays".
  *
  * It prints one JSON object (plugins, the tiddler count, the standing canon tiddler, alerts, the phases, the splash's words),
  * then the console lines that speak of the floor, the boot, a refusal, the seed or a fault.
@@ -52,9 +52,6 @@ const readPage = () => {
 async function walk(dir, url, shot) {
   const require = createRequire(import.meta.url);
   const { chromium } = require("playwright");
-  // THE SHORE CLOCK: a browser stands as a foreign island, so this one bound enters here, at the shore, and names its own outcome
-  // ("the splash stays"). It decides nothing inside the house; `LAR_PAGE_WALK_LIMIT_MS=0` lifts it for a caller that holds its own.
-  const limit = Number(process.env.LAR_PAGE_WALK_LIMIT_MS ?? 180000);
   const context = await chromium.launchPersistentContext(dir, { headless: true });
   const lines = [];
   try {
@@ -64,10 +61,12 @@ async function walk(dir, url, shot) {
     const began = Date.now();
     await page.goto(url);
     // The page's own promise: it stands on `window.lares` from the entry module's first run.
-    const word = page.waitForFunction(() => Boolean(window.lares && window.lares.painted), undefined, { timeout: limit })
+    // clockless: H — the harness decides: Playwright asks a timeout of every wait, and 0 seats none.
+    const word = page.waitForFunction(() => Boolean(window.lares && window.lares.painted), undefined, { timeout: 0 })
       .then(() => page.evaluate(() => window.lares.painted), () => null).catch(() => null);
-    const bound = limit > 0 ? new Promise((resolve) => { setTimeout(() => resolve(null), limit).unref(); }) : new Promise(() => {});
-    const outcome = await Promise.race([word, bound]);
+    // WHOEVER CALLED ENDS THE WALK: its signal settles the wait with no word, and the walk reads the splash as it stands.
+    const ended = new Promise((resolve) => { for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => resolve(null)); });
+    const outcome = await Promise.race([word, ended]);
     const read = await page.evaluate(readPage).catch((error) => ({ hasWiki: false, splash: `unread: ${String(error).slice(0, 200)}` }));
     if (shot) await page.screenshot({ path: shot, fullPage: false }).catch(() => {});
     const verdict = verdictOf(outcome ?? { splash: read.splash });
