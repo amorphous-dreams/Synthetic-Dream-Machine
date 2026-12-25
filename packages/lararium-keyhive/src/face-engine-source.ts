@@ -21,7 +21,6 @@ import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import type { FloorBag } from "@lararium/mesh/floor-bag";
 import { TW5Engine, crossFaceViewSource, preloadsFromCasBlob, type CrossFaceViewSource, type FaceBoot } from "@lararium/tw5";
 import type { LitFace, LitFaceDocs } from "./lit-face-target.js";
 import type { BindingKind } from "./resolve-binding.js";
@@ -91,8 +90,6 @@ export interface CrossFaceViewDeps extends Omit<VisitDeps, "wear"> {
   /** The worn face's own document for a slot its island mounted (its working layer, its daemon canon), or null. Asked only
    *  where the face visited is the worn face. */
   readonly worn: ((slot: string) => DocHandle<LarDoc> | null) | null;
-  /** A house canon bag's floor snapshot (`IslandContext.floorCanon`), laid beneath the view: public canon every face reads. */
-  readonly floorCanon?: (bag: string) => FloorBag | null;
 }
 
 /** A face's cross-face view source over its daemon wiki: its canon by its own relation, its working layer, and the shared slots. */
@@ -105,7 +102,6 @@ export async function composeCrossFaceViewSource(deps: CrossFaceViewDeps): Promi
   return crossFaceViewSource({
     boot: bootFromSet(deps.bootSet, deps.resolveByCid),
     recipe,
-    ...(deps.floorCanon ? { floor: deps.floorCanon } : {}),
     bind: async (slot) => {
       if (!own.has(slot)) { const handle = deps.shared(slot); return handle ? { slot, handle } : null; }
       const mounted = deps.worn?.(slot) ?? null;

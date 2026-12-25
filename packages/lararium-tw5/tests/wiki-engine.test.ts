@@ -11,8 +11,7 @@
  *   W4  RED: a write mints the face's write layer where none stood and recomposes; a cold engine closes and the next ask
  *       composes afresh
  *   W5  RED: a rendered record keeps `rendered-derives` on a write through a named wiki's engine
- *   W7  RED: the house floor reaches every named wiki: `lararium` lays beneath a live canon document the island holds, and
- *       beneath a wiki whose stack composes no live `lares` at all
+ *   W7  RED: a named wiki leaves the house's canon to the herm: neither the live canon document nor its floor lays in its stack
  *   W8  RED: a put through a named wiki's engine answers once its record stands in the working document, though no receipt
  *       capability stands over that engine's shore: a sitting's close that reads the heads after its puts answered holds them all
  *   the TW5 docs library (`tw5-docs`) answers every face read-only: a card led by its has line, the operator vocabulary by
@@ -335,21 +334,14 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     return (got["tiddler"] as { fields: Record<string, string> } | null)?.fields["text"] ?? null;
   };
 
-  test("W7 RED: a household wiki whose island holds the live lares document reads the lares floor beneath it", async () => {
+  test("W7 RED: a wiki leaves the house's canon to the herm, though its island could reach both the live document and the floor", async () => {
     const seated = houseCanonSlugsSeated(), household = houseCanonIsHousehold();
     seatHouseCanon(["lararium", ...seated], { household: true }); downs.push(() => { seatHouseCanon(seated, { household }); });
     const w = sharedWiki();
     const live = w.repo.create<LarDoc>(emptyLarDoc());
+    seed(live, { title: "lar:///engine.record.reads", text: "the get door, edited live" });
     const deps: WikiEngineDeps = { ...w.deps, held: (slot) => (slot === LARARIUM_DOC_URI ? live : null), floorCanon: (bag) => (bag === LARARIUM_DOC_URI ? laresFloor() : null) };
-    expect(await readsLaw(deps), "the held live document carries only edits; the floor answers beneath it").toBe("the get door, off the floor");
-  });
-
-  test("W7 RED: a wiki whose stack composes no live lares still reads the lares floor (the canon floor by place)", async () => {
-    const seated = houseCanonSlugsSeated(), household = houseCanonIsHousehold();
-    seatHouseCanon(seated, { household: false }); downs.push(() => { seatHouseCanon(seated, { household }); });
-    const w = sharedWiki();
-    const deps: WikiEngineDeps = { ...w.deps, floorCanon: (bag) => (bag === LARARIUM_DOC_URI ? laresFloor() : null) };
-    expect(await readsLaw(deps)).toBe("the get door, off the floor");
+    expect(await readsLaw(deps)).toBeNull();
   });
 
   test("W8 RED: a batch of puts through a named wiki's engine answers only once each record stands in the working document", async () => {

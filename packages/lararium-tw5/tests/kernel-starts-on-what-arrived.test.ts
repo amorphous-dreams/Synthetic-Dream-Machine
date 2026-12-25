@@ -66,7 +66,7 @@ test("a lacking page keeps no wiki dark: the island starts, an ask brings the pa
       resolveByCid: async (cid) => shore.get(cid) ?? null,
       post: (message: IslandToVesselMsg) => { if (message.type === "ea") ready(); if (message.type === "fault") fault(new Error(message.error)); },
     }, { onEa: (ctx: IslandContext) => { ctx.floorFollow!((_floor, why) => { refused.push(why); }); }, onSignal: () => false, onHooAnu: () => {} });
-    deliver(mkManifest("lar:///test.kernel.arrives/wiki", { addEventListener() {} } as unknown as IslandMsg_Manifest["syncPort"], { wikiSlug: "daemon" }, { islandUrl: "automerge:oracle", workingUrl: "automerge:working" }, sha(CORE), { pluginCids: [sha(PLUGIN)] }));
+    deliver(mkManifest("lar:///test.kernel.arrives/wiki", { addEventListener() {} } as unknown as IslandMsg_Manifest["syncPort"], { wikiSlug: "herm" }, { islandUrl: "automerge:oracle", workingUrl: "automerge:working" }, sha(CORE), { pluginCids: [sha(PLUGIN)] }));
   });
 
   const hold = fake.hold as FloorHold;
@@ -80,7 +80,7 @@ test("a lacking page keeps no wiki dark: the island starts, an ask brings the pa
 
   // The next floor moves one page whose bytes lack: the standing floor answers on, no refusal sounds, and the vessel's word brings it.
   land(next, floorEnvelopeCid(recordOf(HERE, "one, moved")));
-  await publishFloorMounts(fake.handle, ["daemon"], () => next.manifestCid);
+  await publishFloorMounts(fake.handle, ["herm"], () => next.manifestCid);
   await vi.waitFor(() => expect(lacks()).toEqual([HERE]));
   expect(reads(HERE)).toBe("one");
   land(next);

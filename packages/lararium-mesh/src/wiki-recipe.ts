@@ -24,17 +24,17 @@
  *                            history-free snapshot per PUBLIC house-canon bag, named by a manifest CID
  *                            (`floor-manifest.ts`), over the live seed tiddlers (engine core, plugins, grammar,
  *                            bag-oracle). THE CANON FLOOR BY PLACE (`canonFloorOf`) picks the system canon's
- *                            snapshots: `lararium`, under every wiki
- *   tw5-docs · tw5-dev     — the herm/hearth wiki alone, beneath the oracle: TiddlyWiki5's native docs, read-only
+ *                            snapshots: `lararium`, under the herm alone
+ *   tw5-docs · tw5-dev     — the herm alone, beneath the oracle: TiddlyWiki5's native docs, read-only
  *
  * `bags/lararium` NAMES TWO THINGS, AND THE STACK KEEPS THEM APART. The STATIC floor: a snapshot cut from the
- * canon carriers and addressed by CID, which every wiki reads through `oracle` and no hand writes (an edit
+ * canon carriers and addressed by CID, which the herm reads through `oracle` and no hand writes (an edit
  * aimed there copies up into the wiki's working layer). The LIVE canon: one document in the Kahu realm,
  * which the `lararium` wiki's own stack composes as its canon slot on a vessel the Kahu cabal admitted, and
  * which a hand in that cabal alone writes (a promotion; the seed's INGEST). The lararium wiki-recipe = oracle floor + its own live
  * canon; a vessel outside the cabal holds no live document and reads the floor.
  * A HOUSEHOLD'S RECIPES READ LIVE CANON (operator ruling 2026-11-28, disk as replica, fork 5): where the house canon follows a
- * checkout (`houseCanonIsHousehold`), every wiki composes the live house-canon documents its place admits (`householdCanonOf`)
+ * checkout (`houseCanonIsHousehold`), the herm composes the live house-canon documents (`householdCanonOf`)
  * just above the oracle, and the oracle lays the house's own floor beneath them (cut from the checkout at each boot,
  * `checkout-floor.ts`): each live document carries only what someone changed, and a read falls through it to the floor.
  * The memetic-wikitext plugin rides the oracle island (CID-frozen), so it is universal.
@@ -325,70 +325,49 @@ export function expandRecipe(r: WikiRecipe): readonly SlotUri[] {
     // A wiki whose canon follows its face keeps its own bag beneath the libraries, below every canon: the daemon
     // document, the vessel's own state, in no canon role.
     ...(r.canonBag !== undefined ? [wikiBagUri(slug)] : []),
-    // A HOUSEHOLD READS ITS CANON LIVE: the house-canon documents this wiki's place admits, above the oracle (a bag the stack
+    // A HOUSEHOLD READS ITS CANON LIVE: the herm lays the house-canon documents above the oracle (a bag the stack
     // already composes keeps its higher seat). A slot the vessel holds no document for resolves nothing and lays no layer.
     ...householdCanonOf(slug),
     // oracle = the universal floor (engine + grammar + bag-oracle, and the house-canon bags its
     // read-face lays by index CID). The LIVE lararium document never stands as the floor — it rides its own
     // wiki's stack as that wiki's canon. Which bags the read-face lays follows THE CANON FLOOR BY PLACE
-    // (`placedFloorOf`, `floorBagsFor`): `lararium` under every wiki; TiddlyWiki5's own docs beneath it under the herm and the
-    // hearth wiki alone.
+    // (`placedFloorOf`, `floorBagsFor`): `lararium` and TiddlyWiki5's own docs beneath it, under the herm alone.
     FLOOR_BAG,
   ])];
 }
 
 // ── THE CANON FLOOR BY PLACE ────────────────────────────────────────────────
 
-/**
- * THE HERM/HEARTH WIKI: the wiki the place signs (a herm-stone, or the hearth a lararium builds upon it), where the daemon face
- * lives and every companion takes the worn face as its closest context (ruling 2026-11-26-the-place-signs-the-hearth-wiki). On a
- * lararium it reads as the hearth wiki, on a herm as the herm wiki; on both it stands as the daemon wiki's slug, the one seam a
- * place-named slug swaps in at.
- */
-export function isHearthWiki(slug: string): boolean {
-  return slug === DAEMON_WIKI_SLUG;
-}
-
 /** TiddlyWiki5's own native docs as bags: the tw5.com edition and the dev edition, each a wiki folder read whole. */
 export const TW5_DOCS_BAG: SlotUri = bagUri(TW5_DOCS_SLUG) as SlotUri;
 export const TW5_DEV_BAG:  SlotUri = bagUri(TW5_DEV_SLUG) as SlotUri;
 
 /**
- * THE CANON FLOOR BY PLACE — ONE TABLE BOTH VESSELS READ (ruling 2026-11-26-canon-floor-by-place; one canon bag since
- * lar:///ha.ka.ba/memory/rulings/one-canon-bag). Each tiddler lists, top first, the house-canon bags a wiki's floor stacks
- * beneath its own canon and libraries, and the foreign docs bags beneath every house layer:
+ * CANON RESTS ONCE, IN THE HERM (lar:///ha.ka.ba/course/the-books-rest-in-the-herm; the operator, 2026-12-23: "Once the herm hold all
+ * the git-cad canon, the daemon wiki's should not hold it"). The herm stands under every wiki on every vessel, so its floor alone
+ * stacks the house's canon, and beneath it TiddlyWiki5's own manual (`tw5-docs`, `tw5-dev`), read-only, never written. Every other
+ * wiki, the daemon wiki among them, stacks its own pages and asks the herm for the rest; the plugins carry the house's code there.
  *
- *   · `every`  — every wiki stacks `lararium`: the house's law, its page templates and its help pages reach every wiki.
- *   · `hearth` — the herm, which stands under every other wiki, and the daemon wiki each lay `lararium`,
- *                and beneath it TiddlyWiki5's native docs (`tw5-docs`, `tw5-dev`), read-only, never written.
- *
- * No other wiki stacks the TW5 docs by default; a hand that wants them names them on its own recipe
- * (`lares wiki add-bag`). The oracle read-face lays exactly the bags this table admits (`floorAdmits`, read by
- * `floorBagsFor` in `floor-manifest.ts`); a recipe record never names these tiddlers (`structuralSlots`).
+ * Both vessels read this one table. The oracle read-face lays exactly the bags it admits (`floorAdmits`, read by `floorBagsFor` in
+ * `floor-manifest.ts`), and a recipe record never names them (`structuralSlots`).
  */
-export const CANON_FLOOR: {
-  readonly every:  { readonly canon: readonly SlotUri[]; readonly foreign: readonly SlotUri[] };
-  readonly hearth: { readonly canon: readonly SlotUri[]; readonly foreign: readonly SlotUri[] };
-} = {
-  every:  { canon: [LARARIUM_BAG], foreign: [] },
-  hearth: { canon: [LARARIUM_BAG], foreign: [TW5_DOCS_BAG, TW5_DEV_BAG] },
+export const HERM_FLOOR: { readonly canon: readonly SlotUri[]; readonly foreign: readonly SlotUri[] } = {
+  canon: [LARARIUM_BAG], foreign: [TW5_DOCS_BAG, TW5_DEV_BAG],
 };
 
-const floorEntryOf = (slug: string) => (isHearthWiki(slug) || isHermWiki(slug) ? CANON_FLOOR.hearth : CANON_FLOOR.every);
-
-/** The live house-canon bags a household's `slug` composes above its oracle (its place's tiddler, `canonFloorOf`); none off a checkout. */
+/** The live house-canon bags a household's `slug` composes above its oracle (`canonFloorOf`); none off a checkout. */
 export function householdCanonOf(slug: string): readonly SlotUri[] {
   return houseCanonIsHousehold() ? canonFloorOf(slug) : [];
 }
 
-/** The house-canon bags `slug`'s floor stacks, top first. */
+/** The house-canon bags `slug`'s floor stacks, top first: the herm's alone. */
 export function canonFloorOf(slug: string): readonly SlotUri[] {
-  return floorEntryOf(slug).canon;
+  return isHermWiki(slug) ? HERM_FLOOR.canon : [];
 }
 
-/** The foreign docs bags `slug`'s floor stacks beneath its canon (TiddlyWiki5's native docs), top first. */
+/** The foreign docs bags `slug`'s floor stacks beneath its canon (TiddlyWiki5's native docs), top first: the herm's alone. */
 export function foreignDocsOf(slug: string): readonly SlotUri[] {
-  return floorEntryOf(slug).foreign;
+  return isHermWiki(slug) ? HERM_FLOOR.foreign : [];
 }
 
 /** Every bag the table places on `slug`'s floor, top first: the house canon, then the foreign docs. Read-only and public, all of it. */
@@ -404,8 +383,8 @@ export function floorAdmits(slug: string, bag: string): boolean {
 /**
  * THE STACK AS THE WIKI READS IT, top first: `expandRecipe` with the oracle floor unfolded into the bags its
  * read-face lays for this wiki (`placedFloorOf`; a bag the stack already composes live keeps its higher seat), so one list shows
- * every canon a wiki stacks. Both vessels derive it from this one table; a plain wiki reads `lararium`, and the
- * herm/hearth wiki reads `lararium`, then TiddlyWiki5's native docs beneath it.
+ * every canon a wiki stacks. Both vessels derive it from this one table: the herm reads `lararium`, then TiddlyWiki5's native docs
+ * beneath it, and no other wiki reads either.
  */
 export function recipeFloorStack(r: WikiRecipe): readonly SlotUri[] {
   const laid = expandRecipe(r);
@@ -451,9 +430,6 @@ const FACE_RELATION = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[
  * that face's own catalog; the daemon document (`bags/daemon`) keeps no canon role.
  */
 export const DAEMON_WIKI_SLUG = "daemon";
-
-/** The herm/hearth wiki's slug (`isHearthWiki`): the daemon wiki's, until a place-named slug swaps in. */
-export const HEARTH_WIKI_SLUG: string = DAEMON_WIKI_SLUG;
 
 export { CROSSROADS_WIKI_SLUG, HERM_WIKI_SLUG } from "./lar-uris.js";
 
@@ -502,14 +478,13 @@ export function defaultWritableSlot(slug: string, writeSlot?: "personal"): SlotU
  * `defaultWritable` marks `defaultWritableSlot` alone; every other layer registers `false` so the
  * last-registered temp store never takes the office. A face that holds no writer's seat in the wiki's working layer
  * (`writeSlot: "personal"`) mounts the working layer it may read as a layer that takes no write, and its `personal` slot
- * takes the office. The live house canon a household lays at a wiki's foot (`householdCanonOf`) mounts read-only beneath every
- * wiki but its own and the hearth wiki.
+ * takes the office. The live house canon mounts read-only in every wiki but its own.
  */
 export function slotLayerFlags(slot: SlotUri, slug: string, writeSlot?: "personal"): { writable: boolean; defaultWritable: boolean } {
   const readOnlyBench = writeSlot === "personal" && slot === wikiSlotUri(slug, "working");
-  // THE HOUSE CANON AT A WIKI'S FOOT READS ONLY (the elyncia realm ruling, 2026-12-04: "a read-only lares Canon bag/layer at the
-  // bottom"): beneath any wiki but its own and the hearth wiki, which keeps the household's edit road, an edit copies up.
-  const houseFloor = canonFloorOf(slug).includes(slot) && slot !== wikiBagUri(slug) && !isHearthWiki(slug);
+  // THE HOUSE CANON READS ONLY (the elyncia realm ruling, 2026-12-04: "a read-only lares Canon bag/layer at the bottom"): in every
+  // wiki but its own, an edit copies up into the working layer. In the herm every face sees it there, and the Kahu steward lifts it.
+  const houseFloor = slot === LARARIUM_BAG && slot !== wikiBagUri(slug);
   return { writable: slot !== FLOOR_BAG && slot !== KAHUA_BAG && !readOnlyBench && !houseFloor, defaultWritable: slot === defaultWritableSlot(slug, writeSlot) };
 }
 

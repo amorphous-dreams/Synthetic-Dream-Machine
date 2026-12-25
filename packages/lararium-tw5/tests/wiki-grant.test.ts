@@ -77,7 +77,7 @@ describe("the grant for one asker in one wiki", () => {
 
   test("C4 RED: a broken read crosses as a fault, and a bag that seats late answers its second ask", async () => {
     let first = true;
-    const working = wikiSlotUri("notes", "working"), canon = wikiBagUri("notes");
+    const working = wikiSlotUri("herm", "working"), canon = LARARIUM_DOC_URI;
     const grant = await wikiGrantOf(input({
       cap: async (access, bag) => {
         if (bag === canon) throw new Error("hive-unread");
@@ -85,14 +85,14 @@ describe("the grant for one asker in one wiki", () => {
         return { ok: true };
       },
       kahuReach: () => { throw new Error("board-unread"); },
-    }));
+    }, { ground: groundOfRecipe({ wikiSlug: "herm" }) }));
     expect(grant.face!.bags[canon]!.read).toEqual({ ok: false, fault: true, reason: "hive-unread" });
     expect(grant.face!.bags[working]!.read).toEqual({ ok: true });
     expect(grant.face!.kahu).toEqual({ fault: "board-unread" });
   });
 
   test("C5 RED: the Kahu facts decide house canon past the port as they decide it here", async () => {
-    const past = async (kahuReach: NonNullable<WikiGrantFaceInput["kahuReach"]>): Promise<WikiGrantFace["kahu"]> => structuredClone((await wikiGrantOf(input({ kahuReach }))).face!.kahu);
+    const past = async (kahuReach: NonNullable<WikiGrantFaceInput["kahuReach"]>): Promise<WikiGrantFace["kahu"]> => structuredClone((await wikiGrantOf(input({ kahuReach }, { ground: groundOfRecipe({ wikiSlug: "herm" }) }))).face!.kahu);
     const kahu = await past(await kahuHand()), stranger = await past(await strangerHand("admitted-not-joined")), none = await past(await strangerHand("no-cabal"));
     const reach = (facts: WikiGrantFace["kahu"]) => requireKahuReach(LARARIUM_DOC_URI, () => facts as never, "tiddler-put");
     await expect(reach(kahu)).resolves.toBeUndefined();

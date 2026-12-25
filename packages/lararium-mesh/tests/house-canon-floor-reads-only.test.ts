@@ -1,10 +1,9 @@
 /**
- * HOUSE CANON READS ONLY AT THE FOOT OF A WIKI (operator ruling 2026-12-04, the elyncia realm: "All wikis also get a
- * read-only lares Canon bag/layer at the bottom"). A household composes the live `lararium` canon above its oracle
- * (`householdCanonOf`); beneath any wiki but its own and the hearth wiki, that layer mounts read-only, so an edit there copies
- * up into the wiki's working layer and never lands in house canon through a sibling wiki's stack.
+ * HOUSE CANON READS ONLY, EVERYWHERE BUT ITS OWN WIKI (operator ruling 2026-12-04: "a read-only lares Canon bag/layer at the bottom").
+ * The herm composes the live `lararium` canon above its oracle (`householdCanonOf`), and an edit there copies up into the herm's
+ * working layer, where every face sees it and the Kahu steward lifts it. No wiki's stack writes canon in passing.
  *
- * CONTROLS: the `lararium` wiki writes its own canon; the hearth wiki keeps its household edit road over `lararium`.
+ * CONTROL: the `lararium` wiki writes its own canon.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { seatHouseCanon } from "../src/kahu-canon-reach.js";
@@ -17,20 +16,19 @@ afterEach(() => { seatHouseCanon([]); });
 
 const origin = { kind: "tw-local", instanceId: "house-canon-floor-reads-only" } as const;
 
-describe("the house canon reads only at the foot of a realm wiki", () => {
-  test("RED: each elyncia realm wiki mounts its live lararium layer read-only", () => {
-    seatHouseCanon(["sdm", "elyncia", "elyncia-referee"], { household: true });
-    for (const slug of ["sdm", "elyncia", "elyncia-referee"]) {
-      expect(expandRecipe({ wikiSlug: slug })).toContain(LARARIUM_DOC_URI);
-      expect(slotLayerFlags(LARARIUM_DOC_URI, slug), slug).toEqual({ writable: false, defaultWritable: false });
-      // The wiki's own canon keeps its flags.
+describe("the house canon reads only", () => {
+  test("RED: the place's wikis mount the live canon read-only; a realm's wiki and the daemon wiki mount none", () => {
+    seatHouseCanon(["sdm"], { household: true });
+    for (const slug of ["herm", "crossroads"]) expect(slotLayerFlags(LARARIUM_DOC_URI, slug), slug).toEqual({ writable: false, defaultWritable: false });
+    for (const slug of ["sdm", DAEMON_WIKI_SLUG]) {
+      expect(expandRecipe({ wikiSlug: slug }), slug).not.toContain(LARARIUM_DOC_URI);
       expect(slotLayerFlags(wikiBagUri(slug), slug).writable, slug).toBe(true);
     }
   });
 
-  test("RED: an edit of a lares title through the sdm wiki copies up into working; the lararium layer stays as it stood", async () => {
-    seatHouseCanon(["sdm"], { household: true });
-    const slug = "sdm";
+  test("RED: an edit of a lares title through the herm copies up into working; the lararium layer stays as it stood", async () => {
+    seatHouseCanon([], { household: true });
+    const slug = "herm";
     const title = "lar:///ha.ka.ba/lares/api/probe";
     const lares = new MemoryTiddlerStore();
     await lares.put({ tiddler: { title, text: "canon" } }, origin);
@@ -46,9 +44,8 @@ describe("the house canon reads only at the foot of a realm wiki", () => {
     expect((await lares.get(title))?.tiddler.text).toBe("canon");
   });
 
-  test("CONTROL: the lararium wiki writes its own canon, and the hearth wiki keeps its household edit road", () => {
+  test("CONTROL: the lararium wiki writes its own canon", () => {
     seatHouseCanon([], { household: true });
     expect(slotLayerFlags(LARARIUM_DOC_URI, "lararium").writable).toBe(true);
-    expect(slotLayerFlags(LARARIUM_DOC_URI, DAEMON_WIKI_SLUG).writable).toBe(true);
   });
 });
