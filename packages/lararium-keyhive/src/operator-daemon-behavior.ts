@@ -2955,6 +2955,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // A WIKI ENTRY'S WORKING LAYER: the owner face stands the wiki's realm, seats each lit member face on the realm's Document,
           // revokes each face the entry stopped naming, and hands each member's hive the seat's events.
           workingLayer: async (entry, owner, members) => {
+            // A face still lighting stands neither lit nor shut: the share waits on the composition's lights, then reads who stands.
+            await facesSettled();
             const ownerHive = holderOf(owner.group);
             if (!ownerHive) throw new VerbRefusal("share-face-shut", "share-face-shut: the wiki's owner face stands shut here");
             const seats: Array<{ face: string; agentHex: string; access: "read" | "write"; hive: KeyhiveProvider }> = [];
@@ -2994,12 +2996,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           ...(unshare.length > 0 ? { unshare } : {}),
           ...(retract.length > 0 ? { retract } : {}),
           revoke: async (g) => {
+            await facesSettled();
             const owner = holderOf(g.ownerGroup), grantee = holderOf(g.granteeGroup);
             if (!owner || !grantee) throw new VerbRefusal("share-face-shut", "share-face-shut: a face of this grant stands shut here");
             const { id } = await owner.receiveContactCard(await grantee.contactCard());
             await owner.revokeAudience(g.bag, id);
           },
           grant: async (g) => {
+            await facesSettled();
             const owner = holderOf(g.ownerGroup), grantee = holderOf(g.granteeGroup);
             if (!owner || !grantee) throw new VerbRefusal("share-face-shut", "share-face-shut: a face of this grant stands shut here");
             // EVERY MINT RIDES ITS FACE'S LEDGER, so a Document this grant mints adopts again after a restart: the mounted face's
@@ -3286,9 +3290,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const key = bareKey(face.atom.key), who = typeof face.handleIndex === "number" ? `h${face.handleIndex}` : key.slice(0, 12);
         try {
           await bootWait(`island-rested-${who}`, "a joined face's rested cap events crossing to the worn hive", (async () => {
+            const wornStore = secretEvents(ctx, daemonAuth.personaGroupId!);
             const { owed, rested } = await secretEvents(ctx, face.personaGroupId).beyond(daemonAuth.personaGroupId!);
+            const before = await wornStore.weight();
             if (owed.length > 0) await keyhive.ingestPeerEvents(owed);
-            console.log(`[daemon] face ${who}: ${owed.length} of ${rested} rested cap event(s) crossed to the worn hive`);
+            const after = owed.length > 0 ? await wornStore.weight() : before;
+            console.log(`[daemon] face ${who}: ${owed.length} of ${rested} rested cap event(s) crossed to the worn hive; the worn store rests ${before.records} record(s), ${before.bytes} bytes -> ${after.records} record(s), ${after.bytes} bytes`);
           })());
         } catch (error) {
           unheard.add(key);

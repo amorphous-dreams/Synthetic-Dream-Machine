@@ -185,6 +185,21 @@ export class DaemonEventStore implements EventStore {
     }
     return { owed, rested: mine.length };
   }
+
+  /** What this face rests: its record count and the bytes its events carry, read off each record's own length field. */
+  async weight(): Promise<{ readonly records: number; readonly bytes: number }> {
+    const home = await this.home();
+    const own = capScopeOf(this.opts.face);
+    let records = 0, bytes = 0;
+    for (const title of await home.listVisible()) {
+      if (!title.startsWith(own)) continue;
+      const rec = await home.get(title);
+      if (!rec || rec.meta?.deleted) continue;
+      records += 1;
+      bytes += Number((rec.tiddler as Record<string, string>)["bytes-len"]) || 0;
+    }
+    return { records, bytes };
+  }
 }
 
 /** The reach `absorbCapEvents` needs of a live keyhive — ingest, then let its handler's writes land. */
