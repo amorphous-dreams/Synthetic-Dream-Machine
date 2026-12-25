@@ -9,14 +9,14 @@
  *   · the person's take records the floor with the engine its seed names, and the NEXT boot mounts it whole, serving that engine,
  *     with no ask for yesterday's body;
  *   · a taken floor keeps its own engine with no seed in reach.
- * CONTROLS: the founding record's floor refuses by the fault as it was seen; a boot whose fill never ran offers nothing; an
+ * CONTROLS: the founding record's floor refuses by the fault the walk showed; a boot whose fill never ran offers nothing; an
  * accept still decides its recipe; a seed naming the floor this boot stands on, or none, offers nothing; each outcome says one line.
  * UNRUN AT WRITING (the box held load): written red-first by reading.
  */
 import { describe, expect, test } from "vitest";
 import { cutFloor, floorCutMembers, GENESIS_FLOOR_TIDDLER, resolveFloorIndexed } from "@lararium/mesh/floor-manifest";
 import { browserCidShore } from "../src/browser-cid-shore.js";
-import { browserSeedFollow, canonStandingOf, readCanonTaken, seedEngineOf, seedFloorCidOf, takeOfferedCanon, CANON_TAKEN_TITLE } from "../src/browser-seed-follow.js";
+import { browserSeedFollow, canonStandingOf, canonTakenTitle, leaveTakenCanon, readCanonTaken, seedEngineOf, seedFloorCidOf, takeOfferedCanon } from "../src/browser-seed-follow.js";
 import { ENGINE_CORE_ID, type LarDoc } from "@lararium/mesh/base-doc";
 import { GENESIS_CID_ENGINE_TIDDLER, computeEngineCid } from "@lararium/mesh/genesis-doc";
 import { seedCoreOf } from "@lararium/mesh/engine-serving";
@@ -64,7 +64,10 @@ describe("a return visit survives a raise", () => {
   });
 
   /** A place's daemon document as the take needs it: a plain doc and its change door. */
-  const home = () => { const doc = { tiddlers: {} } as unknown as LarDoc; return { doc, change: (fn: (draft: LarDoc) => void) => fn(doc) }; };
+  const home = () => { const doc = { tiddlers: {} } as unknown as LarDoc; return { doc, home: { doc: () => doc, change: (fn: (draft: LarDoc) => void) => fn(doc) } }; };
+  /** Two vessels of one person: each keys its take by its own verifying key. */
+  const ME = "1".repeat(64), OTHER = "2".repeat(64);
+  const rests = async () => true;
   /** A seed with an engine of its own: a core blob entry and the witness its sha folds to. */
   const withEngine = (seed: { tiddlers: Record<string, unknown> }) => {
     const core = "e".repeat(64);
@@ -82,7 +85,7 @@ describe("a return visit survives a raise", () => {
     expect([follow.offered(), follow.heard()]).toEqual([v.today.cid, v.today.cid]);
     expect(follow.over(null), "an offer mounts nowhere").toBeNull();
     expect(canonStandingOf({ mounted: follow.over(null) ?? v.yesterday.cid, engine: null, offered: follow.offered(), heard: follow.heard() }))
-      .toEqual({ floor: v.yesterday.cid, engine: null, waiting: v.today.cid, peer: v.today.cid });
+      .toEqual({ floor: v.yesterday.cid, engine: null, waiting: v.today.cid, peer: v.today.cid, left: null, taken: null });
     expect(said).toHaveLength(1);
     expect(said[0]).toContain("offered, never mounted");
     expect(said[0]).not.toMatch(/visit|the house serves/);
@@ -93,19 +96,20 @@ describe("a return visit survives a raise", () => {
     const seed = withEngine(v.today.seed);
     const place = home();
     const first = browserSeedFollow(seed as never, () => {});
-    first.took(readCanonTaken(place.doc));
+    first.took(readCanonTaken(place.doc, ME));
     first.stands(v.yesterday.cid);
-    expect(takeOfferedCanon(first, place)).toEqual({ ok: true, floor: v.today.cid, moved: true, takes: "the next boot mounts it" });
+    expect(takeOfferedCanon(first, place.home, ME, v.yesterday.cid)).toEqual({ ok: true, floor: v.today.cid, left: v.yesterday.cid, moved: true, takes: "the next boot mounts it" });
     expect(first.over(null), "the take mounts nothing in the boot that took it").toBeNull();
-    expect(takeOfferedCanon(first, place)).toMatchObject({ ok: true, moved: false });
-    expect(Object.keys(place.doc.tiddlers)).toEqual([CANON_TAKEN_TITLE]);
-    expect(readCanonTaken(place.doc)).toEqual({ floor: v.today.cid, ...seedEngineOf(seed as never) });
+    expect(takeOfferedCanon(first, place.home, ME, v.yesterday.cid)).toMatchObject({ ok: true, moved: false });
+    expect(Object.keys(place.doc.tiddlers)).toEqual([canonTakenTitle(ME)]);
+    expect(readCanonTaken(place.doc, ME)).toEqual({ floor: v.today.cid, ...seedEngineOf(seed as never), left: v.yesterday.cid, prior: null });
     // THE NEXT BOOT, the same seed in reach.
     const next = browserSeedFollow(seed as never, () => {});
-    next.took(readCanonTaken(place.doc));
+    next.took(readCanonTaken(place.doc, ME));
     next.stands(v.yesterday.cid);
     expect(next.offered(), "the taken floor no longer waits").toBeNull();
-    expect(canonStandingOf({ mounted: next.over(null), engine: seed.core, offered: next.offered(), heard: next.heard() })).toMatchObject({ floor: v.today.cid, waiting: null, peer: v.today.cid });
+    expect(canonStandingOf({ mounted: next.over(null), engine: seed.core, offered: next.offered(), heard: next.heard(), take: readCanonTaken(place.doc, ME) }))
+      .toEqual({ floor: v.today.cid, engine: seed.core, waiting: null, peer: v.today.cid, left: v.yesterday.cid, taken: null });
     const mount = next.over(null) ?? v.yesterday.cid;
     expect(mount).toBe(v.today.cid);
     const mounted = await resolveFloorIndexed(mount, v.shore);
@@ -122,14 +126,14 @@ describe("a return visit survives a raise", () => {
     const first = browserSeedFollow(seed as never, () => {});
     first.took(null);
     first.stands(v.yesterday.cid);
-    takeOfferedCanon(first, place);
+    takeOfferedCanon(first, place.home, ME, v.yesterday.cid);
     const offline = browserSeedFollow(null, () => {});
-    offline.took(readCanonTaken(place.doc));
+    offline.took(readCanonTaken(place.doc, ME));
     expect(offline.over(null)).toBe(v.today.cid);
     expect(seedCoreOf(offline.servingSeed())).toBe(seed.core);
     const third = floorOf("tomorrow");
     const later = browserSeedFollow(third.seed, () => {});
-    later.took(readCanonTaken(place.doc));
+    later.took(readCanonTaken(place.doc, ME));
     later.stands(v.yesterday.cid);
     expect([later.over(null), later.offered()]).toEqual([v.today.cid, third.cid]);
     expect(seedCoreOf(later.servingSeed()), "the offered third floor chooses no engine").toBe(seed.core);
@@ -141,11 +145,11 @@ describe("a return visit survives a raise", () => {
     const follow = browserSeedFollow(v.today.seed, (line) => said.push(line));
     follow.took(null);
     expect([follow.offered(), follow.over(null)]).toEqual([null, null]);
-    expect(takeOfferedCanon(follow, home())).toMatchObject({ ok: false, refusal: "canon-none-waiting" });
+    expect(takeOfferedCanon(follow, home().home, ME, v.yesterday.cid)).toMatchObject({ ok: false, refusal: "canon-none-waiting" });
     follow.stands(v.yesterday.cid);
     follow.stands(v.yesterday.cid);
     expect(said).toHaveLength(1);
-    expect(takeOfferedCanon(follow, null)).toMatchObject({ ok: false, refusal: "canon-state-unread" });
+    expect(takeOfferedCanon(follow, null, ME, v.yesterday.cid)).toMatchObject({ ok: false, refusal: "canon-state-unread" });
     const accept = "a".repeat(64);
     expect([follow.over(accept), follow.over(null)]).toEqual([accept, null]);
     // EVERY OUTCOME SAYS ONE LINE OF ITS OWN: a seed naming the floor this boot stands on, and a seed naming none, each print once.
@@ -164,6 +168,99 @@ describe("a return visit survives a raise", () => {
     expect(noneSaid[0]).toContain("names no floor");
     expect([none.offered(), seedFloorCidOf(null), seedFloorCidOf({ tiddlers: { [GENESIS_FLOOR_TIDDLER]: { tiddler: { cid: "not-a-cid" } } } } as never)]).toEqual([null, null, null]);
     // A torn taken record reads as none.
-    expect(readCanonTaken({ tiddlers: { [CANON_TAKEN_TITLE]: { tiddler: { title: CANON_TAKEN_TITLE, text: "{not json" } } } } as never)).toBeNull();
+    expect(readCanonTaken({ tiddlers: { [canonTakenTitle(ME)]: { tiddler: { title: canonTakenTitle(ME), text: "{not json" } } } } as never, ME)).toBeNull();
+  });
+
+  test("RED (1): a take belongs to one device: a second vessel sharing the daemon document reads no take, mounts nothing of it, and keeps its own", () => {
+    const v = returnVisit();
+    const place = home();
+    const mine = browserSeedFollow(v.today.seed, () => {});
+    mine.took(null);
+    mine.stands(v.yesterday.cid);
+    takeOfferedCanon(mine, place.home, ME, v.yesterday.cid);
+    expect(readCanonTaken(place.doc, OTHER), "the other vessel reads only its own title").toBeNull();
+    const other = browserSeedFollow(v.today.seed, () => {});
+    other.took(readCanonTaken(place.doc, OTHER));
+    other.stands(v.yesterday.cid);
+    expect([other.over(null), other.offered()], "the other vessel still hears an offer and mounts nothing").toEqual([null, v.today.cid]);
+    // A record copied under another vessel's title still names its first vessel, and reads as none there.
+    (place.doc.tiddlers as Record<string, unknown>)[canonTakenTitle(OTHER)] = (place.doc.tiddlers as Record<string, unknown>)[canonTakenTitle(ME)];
+    expect(readCanonTaken(place.doc, OTHER)).toBeNull();
+    expect(readCanonTaken(place.doc, ME)?.floor).toBe(v.today.cid);
+  });
+
+  test("RED (2): a Nexus accept made after the take wins and says why; an accept that stood as the person took yields to the take; the serving follows the winner", () => {
+    const v = returnVisit();
+    const seed = withEngine(v.today.seed);
+    const pinBefore = "a".repeat(64), pinAfter = "b".repeat(64);
+    const boot = (left: string) => {
+      const place = home();
+      const first = browserSeedFollow(seed as never, () => {});
+      first.took(null);
+      first.stands(v.yesterday.cid);
+      takeOfferedCanon(first, place.home, ME, left);
+      const said: string[] = [];
+      const next = browserSeedFollow(seed as never, (line) => said.push(line));
+      next.took(readCanonTaken(place.doc, ME));
+      return { next, said };
+    };
+    // The page stood on a Nexus accept as the person took: the take came later, and stands.
+    const earlier = boot(pinBefore);
+    expect(earlier.next.over(pinBefore)).toBe(v.today.cid);
+    expect(earlier.said.join("\n")).toContain("the take reads as the later act");
+    expect(seedCoreOf(earlier.next.servingSeed())).toBe(seed.core);
+    // The page joined a Nexus and accepted after the take: the accept differs from the floor the take left, and wins.
+    const later = boot(v.yesterday.cid);
+    expect(later.next.over(pinAfter)).toBe(pinAfter);
+    expect(later.next.over(pinAfter)).toBe(pinAfter);
+    expect(later.said.filter((line) => line.includes("stands over the taken floor")), "one line, said once").toHaveLength(1);
+    expect(later.said.join("\n")).toContain("this accept came after it");
+    expect(seedCoreOf(later.next.servingSeed()), "under a winning accept the serving reads the boot's seed, as before any take").toBe(seedCoreOf(seed as never));
+    // An accept naming the taken floor itself says nothing: both name one floor.
+    const agree = boot(v.yesterday.cid);
+    expect(agree.next.over(v.today.cid)).toBe(v.today.cid);
+    expect(agree.said).toEqual([]);
+  });
+
+  test("RED (3): the take names the floor it left, and go-back returns the next boot to it; a second take keeps the first as its prior, engine included", async () => {
+    const v = returnVisit();
+    const seed = withEngine(v.today.seed);
+    const place = home();
+    expect(await leaveTakenCanon(place.home, ME, rests)).toMatchObject({ ok: false, refusal: "canon-none-taken" });
+    const first = browserSeedFollow(seed as never, () => {});
+    first.took(null);
+    first.stands(v.yesterday.cid);
+    takeOfferedCanon(first, place.home, ME, v.yesterday.cid);
+    // A second boot stands on today's floor and takes a third.
+    const third = floorOf("tomorrow");
+    const second = browserSeedFollow(third.seed, () => {});
+    second.took(readCanonTaken(place.doc, ME));
+    second.stands(v.yesterday.cid);
+    expect(takeOfferedCanon(second, place.home, ME, v.today.cid)).toMatchObject({ ok: true, floor: third.cid, left: v.today.cid });
+    expect(readCanonTaken(place.doc, ME)).toMatchObject({ floor: third.cid, left: v.today.cid, prior: { floor: v.today.cid, ...seedEngineOf(seed as never) } });
+    // GO BACK ONCE: the earlier take returns, with its own engine.
+    expect(await leaveTakenCanon(place.home, ME, rests)).toEqual({ ok: true, floor: v.today.cid, leaves: third.cid, takes: "the next boot mounts it" });
+    const back = browserSeedFollow(null, () => {});
+    back.took(readCanonTaken(place.doc, ME));
+    expect(back.over(null)).toBe(v.today.cid);
+    expect(seedCoreOf(back.servingSeed())).toBe(seed.core);
+    // GO BACK AGAIN: one take back and never a chain, so the returned take names no floor it left; it clears, and the record's floor decides.
+    expect(await leaveTakenCanon(place.home, ME, rests)).toMatchObject({ ok: true, floor: null, leaves: v.today.cid });
+    expect(readCanonTaken(place.doc, ME)).toBeNull();
+    const cleared = browserSeedFollow(null, () => {});
+    cleared.took(readCanonTaken(place.doc, ME));
+    expect(cleared.over(null)).toBeNull();
+  });
+
+  test("CONTROL (3): a floor that left the store refuses the go-back by name, and the take stands", async () => {
+    const v = returnVisit();
+    const place = home();
+    const first = browserSeedFollow(v.today.seed, () => {});
+    first.took(null);
+    first.stands(v.yesterday.cid);
+    takeOfferedCanon(first, place.home, ME, v.yesterday.cid);
+    expect(await leaveTakenCanon(place.home, ME, async () => false)).toMatchObject({ ok: false, refusal: "canon-left-floor-absent" });
+    expect(readCanonTaken(place.doc, ME)?.floor).toBe(v.today.cid);
+    expect(await leaveTakenCanon(null, ME, rests)).toMatchObject({ ok: false, refusal: "canon-state-unread" });
   });
 });

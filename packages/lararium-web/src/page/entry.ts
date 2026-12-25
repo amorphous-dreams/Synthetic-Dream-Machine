@@ -116,6 +116,12 @@ const takeCanon = async (): Promise<unknown> => {
   return vessel.vessel.verb(["canon", "take"], location.origin);
 };
 house["takeCanon"] = takeCanon;
+/** Go back from the canon this vessel took (the standing tiddler's button sends `tm-lares-canon-back`): the `canon back` verb. */
+const canonBack = async (): Promise<unknown> => {
+  if (!vessel) throw new Error("no vessel stands under this page");
+  return vessel.vessel.verb(["canon", "back"], location.origin);
+};
+house["canonBack"] = canonBack;
 /** The canon this page stands on and the floor that waits, as page-local tiddlers (`canon-standing.ts`). */
 const canon = makeCanonStanding(takeCanon, {
   // THE WAITING BUILD's seam (`window.lares.build`, the kept-code stream): read at each use, absent where no such door stands.
@@ -126,6 +132,9 @@ const canon = makeCanonStanding(takeCanon, {
       ? { build: waiting.build, verified: waiting.verified === true, take: () => door.take!() } : null;
   },
   reload: () => location.reload(),
+  back: canonBack,
+  // WHO OFFERS: the page reads its seed at its own origin (`genesisSeedBase`), so that origin names the seeding peer.
+  peer: location.origin,
 });
 boot.on(canon.hear);
 

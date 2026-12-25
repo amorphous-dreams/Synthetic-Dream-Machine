@@ -844,6 +844,11 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                     if (!lit) throw new ConsoleRefused("floor-vessel-unlit", "this tab lit no vessel: the take rests in the place's daemon document, which the lit vessel writes");
                     return lit.takeCanon();
                   },
+                  canonBack: async () => {
+                    const lit = litVessel;
+                    if (!lit) throw new ConsoleRefused("floor-vessel-unlit", "this tab lit no vessel: the take rests in the place's daemon document, which the lit vessel writes");
+                    return lit.leaveCanon();
+                  },
                   ...(keeperSeatOf(idbName) ? { floorAccept: floorAcceptOf(conn, typeof msg.readFace === "string" ? msg.readFace : ""), rekey: rekeyOf(conn) } : {}),
                   faceOrdinals,
                   wear: (ordinal, yes) => (wearsLitFace(conn) || servesLitFace(conn) ? wearOf(ordinal, yes) : Promise.reject(new ConsoleRefused("floor-vessel-unlit", "this tab's session serves no lit face, so it turns none"))),

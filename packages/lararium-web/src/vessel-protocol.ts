@@ -111,7 +111,9 @@ export interface VesselStatus {
   /** The canon this vessel stands on (browser `canonStandingOf`), whole CIDs: the floor it mounts, the engine it serves, and the
    *  floor its seeding peer offers where that differs and rests whole in this store (null where none waits); `peer` names the
    *  floor the peer's seed named once its files rested whole (equal to `floor` where the peer stands on this vessel's canon). */
-  readonly canon?: { readonly floor: string | null; readonly engine: string | null; readonly waiting: string | null; readonly peer: string | null };
+  readonly canon?: { readonly floor: string | null; readonly engine: string | null; readonly waiting: string | null; readonly peer: string | null;
+    /** The floor a go-back returns this vessel to at its next boot (null: no take of this vessel's rests), and the floor its take names for the next boot where that differs from `floor`. */
+    readonly left: string | null; readonly taken: string | null };
   readonly vessel?: {
     readonly verifyingKey: string;
     readonly did: string;

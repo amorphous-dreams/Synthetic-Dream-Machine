@@ -42,45 +42,73 @@ const short = (cid: string | null): string => cid ? `${cid.slice(0, 12)}…` : "
 
 // ── the record of the person's act ──────────────────────────────────────────────────────────────────
 
-/** Where the taken floor rests in the place's daemon document, beside the floor accepts. */
-export const CANON_TAKEN_TITLE = `${FLOOR_REGISTRY_ROOT}taken`;
+/** Where taken floors rest in the place's daemon document, beside the floor accepts: one record per vessel. */
+export const CANON_TAKEN_PREFIX = `${FLOOR_REGISTRY_ROOT}taken/`;
 export const CANON_TAKEN_KIND = "lararium-canon-taken" as const;
-
 /**
- * A taken floor as it rests: the floor manifest, and the engine it rides as the seed that offered it named it (the core blob's
- * entry and the seed's engine witness). The engine rests with the floor so a later boot serves that floor's own engine with no
- * seed in reach (offline, or once the seeding peer offers a third floor): canon and code never part.
+ * A TAKE BELONGS TO ONE DEVICE. The record keys by the vessel's own verifying key, and a vessel reads only its own: a daemon
+ * document that crosses between a person's vessels (a leaf that joined a hearth names the hearth's) carries each vessel's take
+ * under its own title, and no vessel mounts a floor another one took.
  */
-export interface CanonTaken {
+export const canonTakenTitle = (vessel: string): string => `${CANON_TAKEN_PREFIX}${vessel}`;
+
+/** A taken floor and the engine it rides, as the seed that offered it named it (the core blob's entry and the engine witness). */
+export interface CanonFloor {
   readonly floor:  string;
   readonly core:   LarBlobEntry | null;
   readonly engine: string | null;
 }
 
-/** The floor a person took from a seeding peer's offer, or null where none rests; a torn record reads none. */
-export function readCanonTaken(daemonDoc: LarDoc | null | undefined): CanonTaken | null {
-  const text = tiddlerText(ownEntry(daemonDoc?.tiddlers, CANON_TAKEN_TITLE));
+/**
+ * A taken floor as it rests. The engine rests with the floor so a later boot serves that floor's own engine with no seed in reach
+ * (offline, or once the seeding peer offers a third floor): canon and code never part. `left` names the floor the vessel stood
+ * on as the person took (the founding record's, a Nexus accept's, or an earlier take's), so the vessel can go back while both
+ * rest side by side, and so a later boot tells an accept that stood before the take from one accepted after it. `prior` keeps
+ * the earlier take where `left` names one, one take back and never a chain.
+ */
+export interface CanonTaken extends CanonFloor {
+  readonly left:  string | null;
+  readonly prior: CanonFloor | null;
+}
+
+const readCanonFloor = (v: unknown): CanonFloor | null => {
+  const f = v as { floor?: unknown; core?: unknown; engine?: unknown } | null;
+  if (f === null || typeof f !== "object" || typeof f.floor !== "string" || !HEX64.test(f.floor)) return null;
+  const core = f.core as LarBlobEntry | null | undefined;
+  const whole = core !== null && typeof core === "object" && typeof core.sha256 === "string" && HEX64.test(core.sha256) && typeof f.engine === "string" && HEX64.test(f.engine);
+  return whole ? { floor: f.floor, core, engine: f.engine as string } : { floor: f.floor, core: null, engine: null };
+};
+
+/** The floor a person took at THIS vessel, or null where none rests; a torn record, or one that names another vessel, reads none. */
+export function readCanonTaken(daemonDoc: LarDoc | null | undefined, vessel: string): CanonTaken | null {
+  const text = tiddlerText(ownEntry(daemonDoc?.tiddlers, canonTakenTitle(vessel)));
   if (text === null) return null;
   try {
-    const v = JSON.parse(text) as { kind?: unknown; floor?: unknown; core?: unknown; engine?: unknown } | null;
-    if (v?.kind !== CANON_TAKEN_KIND || typeof v.floor !== "string" || !HEX64.test(v.floor)) return null;
-    const core = v.core as LarBlobEntry | null | undefined;
-    const whole = core !== null && typeof core === "object" && typeof core.sha256 === "string" && HEX64.test(core.sha256) && typeof v.engine === "string" && HEX64.test(v.engine);
-    return whole ? { floor: v.floor, core, engine: v.engine as string } : { floor: v.floor, core: null, engine: null };
+    const v = JSON.parse(text) as { kind?: unknown; vessel?: unknown; left?: unknown; prior?: unknown } | null;
+    if (v?.kind !== CANON_TAKEN_KIND || v.vessel !== vessel) return null;
+    const floor = readCanonFloor(v);
+    if (floor === null) return null;
+    return { ...floor, left: typeof v.left === "string" && HEX64.test(v.left) ? v.left : null, prior: v.prior == null ? null : readCanonFloor(v.prior) };
   } catch { return null; }
 }
 
-/** Land the taken floor on a daemon-document draft. Call INSIDE a `handle.change()` callback; the same floor writes nothing. */
-export function writeCanonTaken(draft: LarDoc, taken: CanonTaken): boolean {
-  if (!HEX64.test(taken.floor)) throw new Error("canon-taken refused: floor-unreadable");
-  const text = JSON.stringify({ kind: CANON_TAKEN_KIND, floor: taken.floor, core: taken.core, engine: taken.engine });
-  if (tiddlerText(ownEntry(draft.tiddlers, CANON_TAKEN_TITLE)) === text) return false;
-  draft.tiddlers[CANON_TAKEN_TITLE] = storedLarRecord(CANON_TAKEN_TITLE, { text }, CANON_TAKEN_KIND);
+/**
+ * Land this vessel's take on a daemon-document draft, or clear it (`null`: the record then names no floor). Call INSIDE a
+ * `handle.change()` callback; the same record writes nothing.
+ */
+export function writeCanonTaken(draft: LarDoc, vessel: string, taken: CanonTaken | null): boolean {
+  if (taken !== null && !HEX64.test(taken.floor)) throw new Error("canon-taken refused: floor-unreadable");
+  const title = canonTakenTitle(vessel);
+  const plain = (f: CanonFloor) => ({ floor: f.floor, core: f.core, engine: f.engine });
+  const text = JSON.stringify(taken === null ? { kind: CANON_TAKEN_KIND, vessel, floor: null }
+    : { kind: CANON_TAKEN_KIND, vessel, ...plain(taken), left: taken.left, prior: taken.prior === null ? null : plain(taken.prior) });
+  if (tiddlerText(ownEntry(draft.tiddlers, title)) === text) return false;
+  draft.tiddlers[title] = storedLarRecord(title, { text }, CANON_TAKEN_KIND);
   return true;
 }
 
 /** The engine a seed names for its own floor, as a taken record keeps it: the core entry and the engine witness; nulls where the seed names none. */
-export function seedEngineOf(seed: ServingSeed | null | undefined): Pick<CanonTaken, "core" | "engine"> {
+export function seedEngineOf(seed: ServingSeed | null | undefined): Pick<CanonFloor, "core" | "engine"> {
   const core = ownEntry(seed?.blobs ?? undefined, ENGINE_CORE_ID) ?? null;
   const engine = (ownEntry(seed?.tiddlers ?? undefined, GENESIS_CID_ENGINE_TIDDLER) as { readonly tiddler?: { readonly cid?: unknown } } | undefined)?.tiddler?.cid;
   return core !== null && typeof engine === "string" && HEX64.test(engine) ? { core: { ...core }, engine } : { core: null, engine: null };
@@ -107,30 +135,65 @@ export interface CanonStanding {
   /** The floor the seeding peer's seed names, once its files rest whole here (the same as `floor`, or the one that waits); null
    *  where no seed read, it named no floor, or its fill never ran. A page reads `peer === floor` as "the peer stands where I stand". */
   readonly peer:    string | null;
+  /** The floor a go-back returns this vessel to at its next boot; null where no take of this vessel's rests. */
+  readonly left:    string | null;
+  /** The floor this vessel's take names for the next boot where it differs from `floor` (a take pressed this boot); else null. */
+  readonly taken:   string | null;
 }
 
-/** The standing canon: what mounts, its engine, and the offered floor where it differs from the mounted one. Pure. */
-export function canonStandingOf(args: { readonly mounted: string | null; readonly engine: string | null; readonly offered: string | null; readonly heard?: string | null }): CanonStanding {
-  return { floor: args.mounted, engine: args.engine, waiting: args.offered !== null && args.offered !== args.mounted ? args.offered : null, peer: args.heard ?? args.offered ?? null };
+/** The standing canon: what mounts, its engine, the offered floor where it differs from the mounted one, and this vessel's take. Pure. */
+export function canonStandingOf(args: { readonly mounted: string | null; readonly engine: string | null; readonly offered: string | null; readonly heard?: string | null; readonly take?: CanonTaken | null }): CanonStanding {
+  const take = args.take ?? null;
+  return { floor: args.mounted, engine: args.engine, waiting: args.offered !== null && args.offered !== args.mounted && args.offered !== take?.floor ? args.offered : null,
+    peer: args.heard ?? args.offered ?? null, left: take?.left ?? null, taken: take !== null && take.floor !== args.mounted ? take.floor : null };
 }
+
+type CanonHome = { doc(): LarDoc | undefined; change(fn: (draft: LarDoc) => void): void };
 
 /** What a person's take answers: the floor recorded for the next boot, or the refusal that names why nothing moved. */
 export type CanonTakeOutcome =
-  | { readonly ok: true; readonly floor: string; readonly moved: boolean; readonly takes: "the next boot mounts it" }
+  | { readonly ok: true; readonly floor: string; readonly left: string | null; readonly moved: boolean; readonly takes: "the next boot mounts it" }
   | { readonly ok: false; readonly refusal: "canon-none-waiting" | "canon-state-unread"; readonly detail: string };
 
 /**
- * THE ACT: record the floor that waits as taken, with the engine its seed names. `home` names the place's daemon document (null
- * where the boot found none). It mounts nothing now: this boot keeps the engine and canon it stands on, and the next boot reads
- * the record (`took`, then `over`).
+ * THE ACT: record the floor that waits as taken at this vessel, with the engine its seed names and the floor the vessel stands on
+ * now (`left`). `home` names the place's daemon document (null where the boot found none). It mounts nothing now: this boot
+ * keeps the engine and canon it stands on, and the next boot reads the record (`took`, then `over`).
  */
-export function takeOfferedCanon(follow: Pick<BrowserSeedFollow, "offer">, home: { change(fn: (draft: LarDoc) => void): void } | null): CanonTakeOutcome {
+export function takeOfferedCanon(follow: Pick<BrowserSeedFollow, "offer">, home: CanonHome | null, vessel: string, left: string | null): CanonTakeOutcome {
   const offer = follow.offer();
   if (offer === null) return { ok: false, refusal: "canon-none-waiting", detail: "no floor waits: the seeding peer offers the floor this boot stands on, or its files do not rest whole here" };
   if (!home) return { ok: false, refusal: "canon-state-unread", detail: "the place's daemon document does not read, so the take has nowhere to rest" };
+  const standing = readCanonTaken(home.doc(), vessel);
+  // A take pressed twice in one boot keeps the floor it first left; a take over an earlier take keeps that one as its prior.
+  const again = standing !== null && standing.floor === offer.floor;
+  const next: CanonTaken = again ? standing : { ...offer, left, prior: standing !== null && standing.floor === left ? { floor: standing.floor, core: standing.core, engine: standing.engine } : null };
   let moved = false;
-  home.change((draft) => { moved = writeCanonTaken(draft, offer); });
-  return { ok: true, floor: offer.floor, moved, takes: "the next boot mounts it" };
+  home.change((draft) => { moved = writeCanonTaken(draft, vessel, next); });
+  return { ok: true, floor: next.floor, left: next.left, moved, takes: "the next boot mounts it" };
+}
+
+/** What a go-back answers: the floor the next boot returns to, or the refusal that names why nothing moved. */
+export type CanonBackOutcome =
+  | { readonly ok: true; readonly floor: string | null; readonly leaves: string; readonly takes: "the next boot mounts it" }
+  | { readonly ok: false; readonly refusal: "canon-none-taken" | "canon-state-unread" | "canon-left-floor-absent"; readonly detail: string };
+
+/**
+ * GO BACK: undo this vessel's take, so the next boot stands on the floor the take left. Where that floor came from an earlier take
+ * the record returns to it with its engine; else the record clears and the founding record or the Nexus accept decides, as before
+ * the take. `rests` answers whether the left floor's manifest still rests whole in this vessel's store: a floor that left the
+ * store refuses by name, and the take stands.
+ */
+export async function leaveTakenCanon(home: CanonHome | null, vessel: string, rests: (floor: string) => Promise<boolean>): Promise<CanonBackOutcome> {
+  if (!home) return { ok: false, refusal: "canon-state-unread", detail: "the place's daemon document does not read, so no take reads" };
+  const standing = readCanonTaken(home.doc(), vessel);
+  if (standing === null) return { ok: false, refusal: "canon-none-taken", detail: "this vessel took no floor, so nothing stands to go back from" };
+  if (standing.left !== null && !(await rests(standing.left))) {
+    return { ok: false, refusal: "canon-left-floor-absent", detail: `the floor this vessel left (${standing.left}) no longer rests whole in its store, so the take stands` };
+  }
+  const back: CanonTaken | null = standing.prior !== null && standing.prior.floor === standing.left ? { ...standing.prior, left: null, prior: null } : null;
+  home.change((draft) => { writeCanonTaken(draft, vessel, back); });
+  return { ok: true, floor: standing.left, leaves: standing.floor, takes: "the next boot mounts it" };
 }
 
 // ── one boot's hearing of the seed ──────────────────────────────────────────────────────────────────
@@ -149,10 +212,15 @@ export interface BrowserSeedFollow {
   /** The floor the seed names, once its files rest whole here, whether it waits or equals the standing floor; null before that. */
   heard(): string | null;
   /** The waiting floor with the engine its seed names, as a take records it; null where none waits. */
-  offer(): CanonTaken | null;
+  offer(): CanonFloor | null;
   /** The floor a person took, which this boot mounts where no accept decides; null where none rests. */
   taken(): string | null;
-  /** The floor one recipe mounts: its accept where one decides (`picked`), else the taken floor, else null (the record's). */
+  /**
+   * The floor one recipe mounts, and one line saying which of the two stands and why. A Nexus accept (`picked`) that differs from
+   * the floor the take left came AFTER the take, and wins: a page that joined a Nexus follows its accept. An accept that already
+   * stood as the person took (the take's `left`) yields to the take, the later act. No accept: the taken floor, else null (the
+   * founding record's). No clock decides: the take's own `left` orders the two.
+   */
   over(picked: string | null): string | null;
   /**
    * The seed the boot's engine serving reads (`engine-serving`): the taken floor's own engine where a taken floor rests, else the
@@ -171,6 +239,10 @@ export function browserSeedFollow(seed: ServingSeed | null | undefined, say: (li
   let record: { readonly floor: string | null } | null = null;   // null until the seed's files rest whole
   let said: string | null = null;
   const once = (line: string): void => { if (said !== line) { said = line; say(line); } };
+  /** A Nexus accept outranked the take this boot: the serving then reads the boot's seed, never the taken floor's engine. */
+  let acceptStands = false;
+  const ruled = new Set<string>();
+  const rule = (line: string): void => { if (!ruled.has(line)) { ruled.add(line); say(line); } };
   const standing = (): string | null => taken?.floor ?? record?.floor ?? null;
   const offered = (): string | null => {
     if (record === null) return null;
@@ -184,7 +256,7 @@ export function browserSeedFollow(seed: ServingSeed | null | undefined, say: (li
     else if (floor === standing()) once(`[seed follow] the seeding peer offers floor ${short(floor)}, the floor this boot stands on: nothing waits`);
     else once(`[seed follow] the seeding peer offers floor ${short(floor)} and its files rest whole here: offered, never mounted. This boot stands on ${short(standing())}; the person's act takes the offered floor, and the next boot mounts it`);
   };
-  const takenSeed = (): ServingSeed | null => taken?.core && taken.engine
+  const takenSeed = (): ServingSeed | null => !acceptStands && taken?.core && taken.engine
     ? { blobs: { [ENGINE_CORE_ID]: taken.core }, tiddlers: { [GENESIS_CID_ENGINE_TIDDLER]: { tiddler: { title: GENESIS_CID_ENGINE_TIDDLER, cid: taken.engine } } } } as unknown as ServingSeed
     : null;
   return {
@@ -194,7 +266,18 @@ export function browserSeedFollow(seed: ServingSeed | null | undefined, say: (li
     heard: () => record === null ? null : seedFloorCidOf(seed),
     offer() { const floor = offered(); return floor === null ? null : { floor, ...seedEngineOf(seed) }; },
     taken: () => taken?.floor ?? null,
-    over: (picked) => picked ?? taken?.floor ?? null,
+    over(picked) {
+      const take = taken ?? null;
+      if (take === null) return picked;
+      if (picked === null || picked === take.floor) return take.floor;
+      if (picked === take.left) {
+        rule(`[seed follow] the taken floor ${short(take.floor)} stands over the Nexus accept ${short(picked)}: the person took it while that accept already stood, so the take reads as the later act`);
+        return take.floor;
+      }
+      acceptStands = true;
+      rule(`[seed follow] the Nexus accept ${short(picked)} stands over the taken floor ${short(take.floor)}: the take left ${short(take.left)}, so this accept came after it, and an accept at a Nexus outranks a take from a seeding peer`);
+      return picked;
+    },
     servingSeed: () => ({
       get blobs() { return (takenSeed() ?? seed ?? undefined)?.blobs; },
       get tiddlers() { return (takenSeed() ?? seed ?? undefined)?.tiddlers; },

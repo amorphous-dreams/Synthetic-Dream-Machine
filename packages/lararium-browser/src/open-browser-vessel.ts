@@ -237,7 +237,7 @@ import {
   readCasBlobFromOpfs,
 }                                            from "./browser-genesis.js";
 import { browserEngineServing }             from "./browser-engine-serving.js";
-import { browserSeedFollow, canonStandingOf, readCanonTaken, takeOfferedCanon, type CanonStanding, type CanonTakeOutcome } from "./browser-seed-follow.js";
+import { browserSeedFollow, canonStandingOf, leaveTakenCanon, readCanonTaken, takeOfferedCanon, type CanonBackOutcome, type CanonStanding, type CanonTakeOutcome } from "./browser-seed-follow.js";
 import {
   openBrowserDaemonVm,
 }                                            from "./open-browser-daemon-vm.js";
@@ -650,8 +650,10 @@ export interface BrowserVesselResult extends VesselResult<BrowserVesselIslandPoo
   /** The canon this vessel stands on (`browser-seed-follow`): the floor its daemon recipe mounts, the engine it serves, and the
    *  floor its seeding peer offers where that differs and rests whole in this store. */
   canonStanding: () => Promise<CanonStanding>;
-  /** The person's act on a waiting floor: record it taken, so the NEXT boot mounts it. This boot keeps its engine and canon. */
-  takeCanon: () => CanonTakeOutcome;
+  /** The person's act on a waiting floor: record it taken at this vessel, so the NEXT boot mounts it. This boot keeps its engine and canon. */
+  takeCanon: () => Promise<CanonTakeOutcome>;
+  /** Go back from this vessel's take: the NEXT boot stands on the floor the take left, while that floor still rests in the store. */
+  leaveCanon: () => Promise<CanonBackOutcome>;
   /** Relay a `lar:control-event` to the surface that PAINTED its target, whatever surface stands active. */
   sendControlEvent: (surface: string, ev: LarMsg_ControlEvent) => ReturnLegVerdict;
   ports: {
@@ -1177,7 +1179,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   };
   /** The floor a person took at an earlier boot reads once, off the place's daemon document, before any mount asks the follow. */
   let takenRead: Promise<void> | null = null;
-  const readTaken = (): Promise<void> => takenRead ??= placeDaemonDoc().then((handle) => { seedFollow.took(readCanonTaken(handle?.doc())); }, () => { seedFollow.took(null); });
+  const readTaken = (): Promise<void> => takenRead ??= placeDaemonDoc().then((handle) => { seedFollow.took(readCanonTaken(handle?.doc(), vesselVerifyingKey)); }, () => { seedFollow.took(null); });
   const floorArgsFor = (slug: string, islandDoc: () => LarDoc | null | undefined): VesselFloorArgs => {
     let ledger: LarDoc | undefined;
     try { ledger = floorLedger?.doc(); } catch { ledger = undefined; }
@@ -3214,9 +3216,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       await readTaken();
       const island = result.assembly.islandHandle?.doc();
       const mounted = seedFollow.over(await vesselFloorCid(floorArgsFor(DAEMON_SURFACE_ID, () => island))) ?? genesisFloorCidOf(island);
-      return canonStandingOf({ mounted, engine: daemon.mountInputs()?.coreCid ?? null, offered: seedFollow.offered(), heard: seedFollow.heard() });
+      return canonStandingOf({ mounted, engine: daemon.mountInputs()?.coreCid ?? null, offered: seedFollow.offered(), heard: seedFollow.heard(), take: readCanonTaken(placeDaemonHandle?.doc(), vesselVerifyingKey) });
     },
-    takeCanon: () => takeOfferedCanon(seedFollow, placeDaemonHandle),
+    takeCanon: async () => {
+      await readTaken();
+      const island = result.assembly.islandHandle?.doc();
+      const left = seedFollow.over(await vesselFloorCid(floorArgsFor(DAEMON_SURFACE_ID, () => island))) ?? genesisFloorCidOf(island);
+      return takeOfferedCanon(seedFollow, placeDaemonHandle, vesselVerifyingKey, left);
+    },
+    leaveCanon: () => leaveTakenCanon(placeDaemonHandle, vesselVerifyingKey, async (floor) => { const bytes = await readCasBlobFromOpfs(floor); return bytes !== null && sha256HexBytesSync(bytes) === floor; }),
     // The return leg routes each event to the surface that painted its target; the active pointer plays no
     // part, so a switch between the person's act and its arrival never moves the event to another island.
     sendControlEvent: returnLeg.sendControlEvent,
