@@ -6,7 +6,7 @@
  */
 import { faceWho } from "./face-who.js";
 
-/** The composition's standing after a recompose: `refused` names why the sovereign composition fell to the floor instead. */
+/** The vessel's standing after a turn: `refused` names why the face the mount selected does not stand worn. */
 export interface FaceTurnStanding {
   readonly standing: string;
   readonly refused?: string;
@@ -50,7 +50,7 @@ export interface FaceTurnPorts<S, M> {
   readonly recompose: () => Promise<FaceTurnStanding>;
   /** Flush every shore while the face the wear leaves still stands mounted; absent or undefined where no shore stands. */
   readonly shoreFlush?: () => Promise<FaceTurnShoreRead<S> | undefined>;
-  /** The refusal's words where a refused face holds saves in memory that this recompose would drop, else null. */
+  /** The refusal's words where a refused face holds saves in memory that this turn could drop, else null. */
   readonly heldSaves: (act: string) => string | null;
   readonly standing: () => string;
   readonly onLog: (line: string) => void;
@@ -63,7 +63,7 @@ export type FaceTurnAnswer<S> =
 /**
  * WEAR CHOOSES THE FACE; UNLOCK OPENED IT. The face must stand open already (under a pūlama, LIT there: a face the pūlama holds
  * dark refuses `face-dark` by name, and `lares pulama light N` lights it from the operator's route); the mount
- * moves first, so the sovereign gate reads it, and the composition stands again with NO ward credential: a wear carries no ward
+ * moves first, so the sovereign gate reads it, and the vessel stands under it with NO ward credential: a wear carries no ward
  * act, so a face that would need a fresh certificate at a new scope waits for an act that carries its own route. A wear whose
  * composition refuses wears the face it left, and the vessel key stays held either way: wear never opened it.
  *
@@ -103,7 +103,7 @@ export function faceTurnLadder<S, M>(ports: FaceTurnPorts<S, M>): (face: number,
     const before = mount.worn();
     // A wear that names the face already worn names it by choice: the mount reads as named, and a lock of that face never slides it on as an opening's mount slides.
     if (before === face) { mount.setByOpening(false); tellWorn(); return { op: "wear", face, held: true, already: true, standing: ports.standing() }; }
-    // THE WEAR COMPOSES AGAIN, and the composition it leaves takes a refused face's saves held in memory alone with it: it
+    // A TURN THAT CANNOT STAND IN PLACE COMPOSES THE VESSEL AGAIN, and that drops a refused face's saves held in memory alone: the wear
     // refuses first, by name, and no word turns it; `yes` speaks for the shore's flush and nothing else.
     const overSaves = ports.heldSaves(`wearing ${faceWho(face)} composes the vessel again, which`);
     if (overSaves !== null) return refuse("saves-held", overSaves);
