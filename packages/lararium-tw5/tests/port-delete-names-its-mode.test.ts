@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import { transactionDigest } from "../src/record-port-log.js";
 import { AtomicMemoryStore } from "./atomic-memory-store.js";
-import { refusedDeleteAlertTitle, standRefusedWords } from "../src/refused-words.js";
+import { standRefusedWords } from "../src/refused-words.js";
 import { ofType, open, pump, realPort } from "./record-port-real-rig.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -53,9 +53,6 @@ function pagesOver(r: Awaited<ReturnType<typeof layered>>) {
   return { stand, idle };
 }
 
-/** An alert as the page's own alert template reads it: over the alert as the current tiddler. */
-const shown = (page: { wiki: any }, title: string): string => page.wiki.renderTiddler("text/plain", title, { variables: { currentTiddler: title } });
-
 describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, () => {
   test("port-reveal-surfaces-the-lower-copy: the working record retracts, the wiki and every port read the canon copy", async () => {
     const r = await layered({ top: "mine", below: "canon" });
@@ -84,10 +81,10 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
     await r.close();
   });
 
-  test("port-reveal-refuses-a-lower-record: where the topmost record rests beneath the layer this page writes, nothing moves; CONTROL: a kapae hides it, and a title no layer holds leaves quietly", async () => {
+  test("port-reveal-over-a-lower-record moves nothing and answers applied; CONTROL: a kapae hides it, and a title no layer holds leaves quietly", async () => {
     const r = await layered({ below: "canon" });
     await r.send(open);
-    expect(await r.leave("reveal")).toMatchObject({ status: "refused", reason: "reveal-top-unwritable" });
+    expect(await r.leave("reveal")).toMatchObject({ status: "applied" });
     expect([await r.working(), r.shows(), r.entries()]).toEqual(["absent", "canon", []]);
     expect(await r.leave("kapae")).toMatchObject({ status: "applied" });
     expect([await r.working(), r.shows()]).toEqual(["kapae", undefined]);
@@ -127,7 +124,7 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
     const r = await layered({ top: "mine", below: "canon" });
     await r.send(open);
     expect(await r.leave("kapae")).toMatchObject({ status: "applied" });
-    expect(await r.leave("reveal")).toMatchObject({ status: "refused", reason: "reveal-over-kapae" });
+    expect(await r.leave("reveal")).toMatchObject({ status: "applied" });
     expect([await r.working(), r.shows()]).toEqual(["kapae", undefined]);
     await r.close();
   });
@@ -169,20 +166,14 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
     await r.close();
   });
 
-  test("page-refused-delete-says-why: a delete of a copy beneath stands the tiddler back beside an alert that names the hide", async () => {
+  test("page-delete-of-a-copy-beneath changes nothing, as stock over a shadow: the copy shows, no alert rises; CONTROL: the hide takes it off this wiki", async () => {
     const r = await layered({ below: "canon" }), { stand, idle } = pagesOver(r), page = await stand("a");
     page.wiki.deleteTiddler("Map");
     await idle();
-    expect(page.wiki.getTiddlerText("Map")).toBe("canon");
-    const alert = page.wiki.getTiddler(refusedDeleteAlertTitle("Map"));
-    expect(alert?.fields).toMatchObject({ tags: ["$:/tags/Alert"], reason: "reveal-top-unwritable", "refused-title": "Map" });
-    const read = shown(page, refusedDeleteAlertTitle("Map"));
-    expect(read).toContain("Map was not deleted");
-    expect(read).toContain("hide it here");
-    // The hide takes the title off the page, and the alert goes with it.
+    expect([page.wiki.getTiddlerText("Map"), await r.working(), r.shows(), page.wiki.filterTiddlers("[tag[$:/tags/Alert]]"), page.glass.waitingTitles()]).toEqual(["canon", "absent", "canon", [], []]);
     void page.glass.raiseKapae("Map");
     await idle();
-    expect([page.wiki.getTiddlerText("Map"), page.wiki.getTiddler(refusedDeleteAlertTitle("Map"))]).toEqual([undefined, undefined]);
+    expect([page.wiki.getTiddlerText("Map"), await r.working()]).toEqual([undefined, "kapae"]);
     page.close(); await idle(); await r.close();
   });
 
@@ -201,30 +192,27 @@ describe.skipIf(!!wikiSkip)(`a delete names its mode on the port${skipNote}`, ()
   test.each([
     ["a new title", undefined],
     ["a title that stood already", "an older plan"],
-  ])("page-rename-of-a-copy-beneath: %s keeps the words on screen, unsent, and the old tiddler stands back beside an alert; the next save of the new title lands alone", async (_why, stood) => {
+  ])("page-rename-of-a-copy-beneath: %s takes the words and the old title shows the copy beneath, as stock over a shadow, with no alert", async (_why, stood) => {
     const r = await layered({ below: "canon" });
     if (stood) await r.defaultStore.put(rec("Plan", stood), foreign);
     const { stand, idle } = pagesOver(r), page = await stand("a");
     rename(page, "Plan");
     await idle();
     expect([page.wiki.getTiddlerText("Map"), page.wiki.getTiddlerText("Plan")]).toEqual(["canon", "my words"]);
-    expect([(await r.composite.get("Plan"))?.tiddler.text, page.glass.unkeptDrafts()]).toEqual([stood, ["Plan"]]);
-    expect(page.wiki.filterTiddlers("[tag[$:/tags/Alert]]").map((title: string) => shown(page, title)).join()).toContain("Map was not deleted");
-    page.wiki.addTiddler(new (page.$tw.Tiddler as any)(page.wiki.getTiddler("Plan"), { caption: "again" }));
-    await idle();
+    expect(page.wiki.filterTiddlers("[tag[$:/tags/Alert]]")).toEqual([]);
     expect([(await r.composite.get("Plan"))?.tiddler.text, page.glass.unkeptDrafts(), (await r.composite.get("Map"))?.tiddler.text]).toEqual(["my words", [], "canon"]);
     page.close(); await idle(); await r.close();
   });
 
-  test.each(["hid", "deleted"])("page-rename-beside-a-peer: another page %s the old title first, so the old one stays gone and the new one stands with the words, in the house where the old was deleted and on screen alone, unsent, where it was hidden", async (how) => {
+  test.each(["hid", "deleted"])("page-rename-beside-a-peer: another page %s the old title first, so the new title stands with the words and the old one stays gone", async (how) => {
     const r = await layered({ top: "mine" }), { stand, idle } = pagesOver(r), a = await stand("a"), b = await stand("b");
     if (how === "hid") void b.glass.raiseKapae("Map"); else b.wiki.deleteTiddler("Map");
     await new Promise((resolve) => setTimeout(resolve, 0));
     rename(a, "Plan");
     await idle();
     expect([a.wiki.tiddlerExists("Map"), a.wiki.getTiddlerText("Plan")]).toEqual([false, "my words"]);
-    expect([(await r.composite.get("Plan"))?.tiddler.text, a.glass.unkeptDrafts()]).toEqual(how === "hid" ? [undefined, ["Plan"]] : ["my words", []]);
-    expect(await r.working()).toBe(how === "hid" ? "kapae" : "absent");
+    expect([(await r.composite.get("Plan"))?.tiddler.text, a.glass.unkeptDrafts()]).toEqual(["my words", []]);
+    expect([await r.working(), a.wiki.filterTiddlers("[tag[$:/tags/Alert]]")]).toEqual([how === "hid" ? "kapae" : "absent", []]);
     a.close(); b.close(); await idle(); await r.close();
   });
 

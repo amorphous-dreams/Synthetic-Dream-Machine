@@ -286,7 +286,7 @@ describe.skipIf(!!wikiSkip)(`the port adaptor, trued${skipNote}`, () => {
     page.hear({ type: "port:changes", cursor: "c2", entries: [{ title: "Page", seq: 2, fields: {}, deleted: true, omitted: [], causedBy: [] }] });
     let raised = 0;
     page.adaptor.onLanded((change) => { if (!change.deleted) raised++; });
-    answer({ status: "refused", applied: [], reason: "reveal-over-kapae" });
+    answer({ status: "refused", applied: [], reason: "edits-not-granted" });
     await turn();
     expect([raised, store.wiki.tiddlerExists("Page"), alerts()]).toEqual([0, false, []]);
   });

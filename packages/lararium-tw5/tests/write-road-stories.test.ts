@@ -193,6 +193,14 @@ describe.skipIf(!!wikiSkip)(`one person, one island${skipNote}`, () => {
     await h.close();
   });
 
+  test("a grant refuses a delete: the tiddler stands back beside an alert that says why", async () => {
+    const h = await house({ working: [standing] }), p = await h.page("p");
+    h.grant.edits = false; p.wiki.deleteTiddler(X); await h.idle();
+    expect([p.text(X), h.held(X, "text"), p.unsent()]).toEqual(["base", "base", []]);
+    expect(p.wiki.getTiddler(p.alerts()[0])?.fields).toMatchObject({ component: "Not deleted", reason: "edits-not-granted", "refused-title": X });
+    await h.close();
+  });
+
   test("story 14: two tabs cross on one tiddler; the later whole write stands on both, with no draft and no alert", async () => {
     const h = await house({ working: [standing] }), a = await h.page("a", { person: "ana" }), b = await h.page("b", { person: "ana" });
     b.road.deaf = true;
