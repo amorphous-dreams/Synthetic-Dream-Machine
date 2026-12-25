@@ -46,7 +46,7 @@ function porch(aid: string, releases: readonly FloorRelease[], cas: Map<string, 
     const m = /^\/cas\/([0-9a-f]{64})$/.exec(url.pathname);
     const bytes = m ? cas.get(m[1]!) : undefined;
     if (!bytes) return new Response("route unavailable", { status: 404 });
-    return new Response(m && tamper[m[1]!] ? new Uint8Array([...bytes, 0]) : bytes, { status: 200 });
+    return new Response(m && tamper[m[1]!] ? new Uint8Array([...bytes, 0]) : new Uint8Array(bytes), { status: 200 });
   }) as typeof fetch;
 }
 

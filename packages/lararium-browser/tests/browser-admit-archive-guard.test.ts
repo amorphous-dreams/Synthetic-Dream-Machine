@@ -13,7 +13,6 @@ import { archiveIsOf, KeyhiveProvider, InMemoryEventStore } from "@lararium/keyh
 import { BootHalted, admitNaming } from "./wire-vessel-rig.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog, foundedGroupOf } from "./browser-custody-fixture.js";
 import { openBrowserVessel, type BrowserVesselOptions } from "../src/open-browser-vessel.js";
-import { openVesselIdb, idbKeys } from "../src/browser-vessel-identity.js";
 import { readBrowserFaceAtom } from "../src/browser-face-atom.js";
 import { landBrowserCeremonyVeil, openBrowserCeremonyVeil } from "../src/browser-keyhive-archive.js";
 import { requireBrowserFaceAtomSeed } from "../src/browser-face-atom.js";

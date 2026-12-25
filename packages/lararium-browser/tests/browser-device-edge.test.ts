@@ -2,18 +2,19 @@ import { describe, expect, test } from "vitest";
 import * as ed from "@noble/ed25519";
 import { deviceAtomProofBytes, verifyDeviceDelegation, type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { hex } from "@lararium/mesh/crypto";
-import { openBrowserVessel, type BrowserVesselOptions } from "../src/open-browser-vessel.js";
+import { openBrowserVessel } from "../src/open-browser-vessel.js";
 import { idbGet, openVesselIdb } from "../src/browser-vessel-identity.js";
 import { browserFaceAtom, requireBrowserFaceAtomSeed } from "../src/browser-face-atom.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog } from "./browser-custody-fixture.js";
 import { placeSeed } from "./browser-place-seed.fixture.js";
 import { BootHalted } from "./wire-vessel-rig.js";
+import { vesselOptions } from "./vessel-options.js";
 
 describe("a browser face countersigns its own edge", () => {
   test("the real founding edge accepts its atom; place, B, and absent face refuse by name", async () => {
     const idbName = `browser-edge-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName);
-    await expect(openBrowserVessel({ idbName, foundFace: true, askWardRoute: fixtureWardDialog, onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); } } as BrowserVesselOptions))
+    await expect(openBrowserVessel(vesselOptions({ idbName, foundFace: true, askWardRoute: fixtureWardDialog, onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); } })))
       .rejects.toBeInstanceOf(BootHalted);
     const db = await openVesselIdb(idbName);
     const social = await idbGet<{ personaGroupId: string; deviceEdge: DeviceDelegationTiddler }>(db, "bootstrap", "social-bootstrap");

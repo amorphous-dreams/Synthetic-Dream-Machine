@@ -83,7 +83,7 @@ import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, foundedGroupOf } fr
 import { wornFaceTreeOf } from "../src/browser-ward-tree.js";
 import { wardRootTreeOf } from "../src/ward-core.js";
 import { FaceCustodyRefused, lockFaceCustody, unlockFaceCustody } from "../src/browser-face-custody.js";
-import { openBrowserVessel, type BrowserVesselOptions } from "../src/open-browser-vessel.js";
+import { openBrowserVessel } from "../src/open-browser-vessel.js";
 import {
   readBrowserIdentityContinuity, generateOrLoadBrowserVesselIdentity, generateOrLoadBrowserPersonaRoot,
   loadBrowserPersonaRootSeed, listBrowserPersonaRoots, openVesselIdb, idbGet, idbPut, idbKeys, makeBrowserIdbPersonaVault, forgetWornFaceOfTab,
@@ -97,6 +97,7 @@ import {
   withCustodyRecords, writeKeystoreRecord,
   type BrowserCustodyRefusalReading, type ConfirmDoor,
 } from "../src/browser-custody.js";
+import { vesselOptions } from "./vessel-options.js";
 
 const STORE = "keystore";
 const MAGIC = new TextEncoder().encode("lares-s-seal");
@@ -190,10 +191,10 @@ async function foundHalted(): Promise<string> {
   const idbName = `custody-found-${crypto.randomUUID()}`;
   await generateOrLoadBrowserVesselIdentity(idbName);
   await bindSyntheticBrowserCustodySlot(idbName);
-  const opts = {
+  const opts = vesselOptions({
     idbName, askWardRoute: fixtureWardDialog, foundFace: true,
     onPhase: (phase: string) => { if (phase === "catalog-ready") throw new BootHalted(); },
-  } as BrowserVesselOptions;
+  });
   await expect(openBrowserVessel(opts)).rejects.toBeInstanceOf(BootHalted);
   return idbName;
 }
@@ -666,7 +667,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     await pageLetsGo(idbName);
     const lockedPhases: string[] = [];
     await expectRefused(
-      openBrowserVessel({ idbName, onPhase: (p: string) => { lockedPhases.push(p); if (p === "catalog-ready") throw new BootHalted(); } } as BrowserVesselOptions),
+      openBrowserVessel(vesselOptions({ idbName, onPhase: (p: string) => { lockedPhases.push(p); if (p === "catalog-ready") throw new BootHalted(); } })),
       "sealed-locked",
     );
     expect(lockedPhases, "the refusal lands before the catalog").not.toContain("catalog-ready");
@@ -685,9 +686,9 @@ describe("browser custody seals the place tree's device seed and walk records", 
     await pageLetsGo(idbName);
     await bindSyntheticBrowserCustodySlot(idbName);
     const phases: string[] = [];
-    const reboot = await settleOf(openBrowserVessel({
+    const reboot = await settleOf(openBrowserVessel(vesselOptions({
       idbName, foundFace: true, askWardRoute: fixtureWardDialog, onPhase: (p: string) => { phases.push(p); if (p === "catalog-ready") throw new BootHalted(); },
-    } as BrowserVesselOptions));
+    })));
     expect(reboot, String(reboot)).toBeInstanceOf(BootHalted);
     const after = await wardCensus(idbName);
     for (const [record, bytes] of Object.entries(haltedWard)) expect(after[record], `CONTROL: ${record} survives the second founding byte-equal`).toBe(bytes);
@@ -712,9 +713,9 @@ describe("browser custody seals the place tree's device seed and walk records", 
     await unlockBrowserCustody(idbName, [FIXTURE_PASS]);
     await pageLetsGo(idbName);
     await bindSyntheticBrowserCustodySlot(idbName);
-    const reboot = await settleOf(openBrowserVessel({
+    const reboot = await settleOf(openBrowserVessel(vesselOptions({
       idbName, foundFace: true, askWardRoute: fixtureWardDialog, onPhase: (p: string) => { if (p === "catalog-ready") throw new BootHalted(); },
-    } as BrowserVesselOptions));
+    })));
     expect(reboot, String(reboot)).toBeInstanceOf(BootHalted);
     const trees = [...new Set(Object.keys(await wardCensus(idbName)).map(wardRootTreeOf).filter((t) => t !== null))];
     expect(trees, "one ward stands").toHaveLength(1);
@@ -1080,7 +1081,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     await bindSyntheticBrowserCustodySlot(idbName);
     await generateOrLoadBrowserPersonaRoot(idbName, 0, FIXTURE_WARD);
     const vault = await makeBrowserIdbPersonaVault(idbName);
-    await vault.selector.save(0);
+    await vault.selector.save!(0);
     expect(await vault.selector.load()).toBe(0);
     const db = await openVesselIdb(idbName);
     try { expect(db.objectStoreNames.contains("active-persona")).toBe(false); } finally { db.close(); }

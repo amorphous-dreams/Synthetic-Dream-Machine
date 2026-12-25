@@ -48,6 +48,7 @@ const FIXTURE_SLOT = { kind: "passphrase", passphrase: "browser fixture custody 
 /** The tag reads apart from the pop: these reads compare tags alone, so the pop's signer answers nothing. */
 const NO_POP = async (): Promise<string> => "";
 import { placeSignerFromSeed } from "@lararium/mesh/place-signer";
+import type { VesselFaceKey } from "@lararium/mesh/face-proof-subjects";
 
 const GROUP = "0xb7f1c2a9d4e60381";
 const HEARTH_NEXUS = "nexus-hearth.synthetic";
@@ -122,7 +123,7 @@ describe("the browser's fleet join", () => {
     const request = await browserFleetJoinRequest({ offer: s.offer, idbName: s.idbName, ward: FIXTURE_WARD });
     // The place seed's HKDF child under the tag secret's old name: what a stolen keystore record would compute.
     const seed = await placeSeed(s.idbName);
-    const ikm = await crypto.subtle.importKey("raw", seed, "HKDF", false, ["deriveBits"]);
+    const ikm = await crypto.subtle.importKey("raw", new Uint8Array(seed), "HKDF", false, ["deriveBits"]);
     const child = new Uint8Array(await crypto.subtle.deriveBits(
       { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: new TextEncoder().encode(`${DOMAIN_ROOT}/vessel-face-tag-secret`) }, ikm, 256));
     seed.fill(0);
@@ -202,20 +203,20 @@ describe("the browser's fleet join", () => {
     const custody = browserVesselFaceKeyCustody(s.idbName, GROUP);
     const image = new TextEncoder().encode("synthetic image");
     expect(await custody.signAsVesselFace(s.face.scope, request.requests[0]!.vesselFaceKey, image)).toHaveLength(64);
-    await expect(custody.signAsVesselFace(s.face.scope, request.atomKey, image)).rejects.toThrow(/face-key-other/);
-    await expect(custody.signAsVesselFace({ ...s.face.scope, nexus: "nexus-other.synthetic" } as never, request.atomKey, image)).rejects.toThrow(/face-key-absent/);
+    await expect(custody.signAsVesselFace(s.face.scope, request.atomKey as VesselFaceKey, image)).rejects.toThrow(/face-key-other/);
+    await expect(custody.signAsVesselFace({ ...s.face.scope, nexus: "nexus-other.synthetic" } as never, request.atomKey as VesselFaceKey, image)).rejects.toThrow(/face-key-absent/);
   });
 
   test("B6 — another root's landing under a group this browser joined refuses record-other and writes nothing", async () => {
     const s = await stage();
-    await browserFleetJoinLand({ answer: await answerTo(s, await browserFleetJoinRequest({ offer: s.offer, idbName: s.idbName, ward: FIXTURE_WARD })), idbName: s.idbName, ward: FIXTURE_WARD });
+    await browserFleetJoinLand({ answer: await answerTo(s, await browserFleetJoinRequest({ offer: s.offer, idbName: s.idbName, ward: FIXTURE_WARD })), idbName: s.idbName });
     await browserFleetJoinAbandon(s.idbName, GROUP, { stands: true });
     // A second root claims the same group; its offer reaches this same browser.
     const other = { ...s, root: await pair("browser fleet other root") };
     const nonce = "ab".repeat(32);
     const offer = fleetJoinOffer({ personaGroup: GROUP, rootKey: other.root.key, nonce, scopes: [s.face.scope] });
     const request = await browserFleetJoinRequest({ offer, idbName: s.idbName, ward: FIXTURE_WARD });
-    await expect(browserFleetJoinLand({ answer: await answerTo({ ...other, offer }, request), idbName: s.idbName })).rejects.toThrow(/record-other/);
+    await expect(browserFleetJoinLand({ answer: await answerTo(other, request), idbName: s.idbName })).rejects.toThrow(/record-other/);
     const db = await openVesselIdb(s.idbName);
     try {
       expect(await idbGet(db, FLEET_JOIN_STORE, `record:${GROUP}`)).toMatchObject({ rootKey: s.root.key });
