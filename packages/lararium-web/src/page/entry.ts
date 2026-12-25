@@ -37,6 +37,7 @@ import { readBuilds } from "../kept-build.js";
 import pageWiki from "virtual:lares-page-wiki";
 import { waitWords } from "@lararium/mesh/nalu";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/lar-uris";
+import { standOnSurface } from "./surface-fallback.js";
 
 /** True in the walk build alone (`LAR_WALK_DOOR=1`); the default build's page carries no walk door. */
 declare const __LAR_WALK_DOOR__: boolean;
@@ -199,21 +200,22 @@ const stand = async (stood: StoodVessel): Promise<void> => {
   const ended = new Promise<never>((_, reject) => mine.ends.signal.addEventListener("abort", () => reject(new Error("stand-aborted")), { once: true }));
   ended.catch(() => { /* an abort no step awaits any more */ });
   try {
-    // THE WALK SEAM (walk build only): a harness names the wiki this page stands in ahead of the vessel's own answer. The
-    // default build's page carries no such word and stands where its vessel says.
-    const walked = typeof __LAR_WALK_DOOR__ !== "undefined" && __LAR_WALK_DOOR__ ? (window as unknown as { __larWalkSurface?: string }).__larWalkSurface : undefined;
-    const surface = walked ?? stood.activeWikiId;
-    wiki = surface;
-    // The wiki this page stands in, for the page plugin's startups, which run before the engine's own `$tw.lares.here` seats.
-    house["here"] = surface;
-    say(`asking the vessel for ${surface}'s boot set`);
-    const names = await Promise.race([stood.vessel.mirrorInputs(surface), ended]);
-    if (!names) throw new Error(`the vessel names no boot set for ${surface}`);
-    say(`waiting on ${surface}'s handoff`);
-    const made = await standPage({
-      names, wikiUri: surface, actor: stood.did, signal: mine.ends.signal, pageWiki: [pageWiki.plugin], localTitles: [pageWiki.plugin["title"]!], booting: () => { mine.booting = true; },
-      transport: { send: message => transport.send(message), onMessage: listener => transport.onMessage(message => listener(message as never)) },
-    });
+    // THE PAGE STANDS WHERE ITS VESSEL SAYS: on a worn face's daemon wiki, or on the herm. A wiki whose island does not open
+    // before any engine boots leaves the page on the herm, which says so in plain words; no page stays blank for it.
+    const { made, surface, fell } = await standOnSurface(stood.activeWikiId, HERM_WIKI_SLUG, async (at) => {
+      wiki = at;
+      // The wiki this page stands in, for the page plugin's startups, which run before the engine's own `$tw.lares.here` seats.
+      house["here"] = at;
+      say(`asking the vessel for ${at}'s boot set`);
+      const names = await Promise.race([stood.vessel.mirrorInputs(at), ended]);
+      if (!names) throw new Error(`the vessel names no boot set for ${at}`);
+      say(`waiting on ${at}'s handoff`);
+      return standPage({
+        names, wikiUri: at, actor: stood.did, signal: mine.ends.signal, pageWiki: [pageWiki.plugin], localTitles: [pageWiki.plugin["title"]!], booting: () => { mine.booting = true; },
+        transport: { send: message => transport.send(message), onMessage: listener => transport.onMessage(message => listener(message as never)) },
+      });
+    }, () => !mine.booting && !mine.ends.signal.aborted);
+    if (fell !== null) { console.warn(`[page] ${fell}`); say(fell, "err"); }
     page = made;
     house["page"] = made;
     readings.seat(made.tw as never);
@@ -223,7 +225,8 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     if (away !== null) made.alert("peer", away);
     showBuild();
     // The wikis the person pins beside the face, each on a port of its own (`wikis-beside-ports.ts`).
-    wikisBeside = standWikisBeside(made.tw as never, { here: surface, ...ports.options });
+    wikisBeside = standWikisBeside(made.tw as never, { here: surface, ...(fell === null ? {} : { said: fell }), ...ports.options });
+    if (fell !== null) made.alert("wiki", fell);
     // THE HERM STANDS BENEATH a page that draws another wiki: live in its own island, its records in a store of its own beside
     // this engine, its settings falling through at the lowest rank, and each canon page drawn by its `lar://herm/…` address. A
     // page that stands in the herm itself opens nothing here.

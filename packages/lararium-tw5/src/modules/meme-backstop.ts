@@ -60,6 +60,7 @@ module-type: startup
  * cascade at all, surfaces only.
  */
 
+import { restsIn, type BagOf } from "../bag-of.js";
 import { framedRootOf, placeMeme, readMeme, surfaceMemeAlert, wikiMemeSink } from "../place-meme.js";
 import { quoteblockFence } from "../ingest-gate.js";
 import type { MemeSink } from "../place-meme.js";
@@ -69,6 +70,8 @@ import { routeBag } from "../bag-cascade.js";
 type Changes = Record<string, { modified?: boolean; deleted?: boolean }>;
 
 interface BackstopWiki {
+  /** The connector's answer: the bag a title rests in (`bag-of`). */
+  bagOf?: BagOf;
   allTitles(): readonly string[];
   /** The cascade read (`keepsChild`): present on a real TW5 wiki, absent on a bare change bus. */
   getTiddlerText?(title: string, fallback?: string): string;
@@ -117,15 +120,15 @@ function cascadeBagOf(wiki: BackstopWiki, title: string): string | null {
 }
 
 /**
- * Does this hearth keep the bag a child stands in? A child carrying no `$origin-bag` never arrived
- * through an envelope: this hearth wrote it. A stamped child is kept when the cascade routes its
- * title to that same bag — anywhere else, a write over it would copy it up into a bag of this
- * hearth's own. Answers the stamped bag when it is NOT kept, null when it is.
+ * Does this hearth keep the bag a child stands in? The layers say where it stands (`restsIn`). A child
+ * no layer holds yet: this hearth wrote it. A child some bag holds is kept when the cascade routes its
+ * title to that same bag; anywhere else, a write over it would copy it up into a bag of this hearth's
+ * own. Answers the bag when it is NOT kept (or words for one nobody could read yet), null when it is.
  */
 function unkeptBagOf(wiki: BackstopWiki, child: string, fields: Record<string, unknown>): string | null {
-  const stamped = fields["$origin-bag"];
-  if (typeof stamped !== "string" || stamped === "") return null;
-  return cascadeBagOf(wiki, child) === stamped ? null : stamped;
+  const bag = restsIn(wiki, child, fields);
+  if (bag === undefined) return "a bag this vessel has not read yet";
+  return bag === null || cascadeBagOf(wiki, child) === bag ? null : bag;
 }
 
 /** One composition fault found over a (simulated or real) composed-root render — the codes to report
