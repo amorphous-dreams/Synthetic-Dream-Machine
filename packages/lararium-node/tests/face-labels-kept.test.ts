@@ -14,6 +14,8 @@
  *       reader, and a document no island holds, each speak once by name and leave the sidecar as it said
  *   K7  RED: saves that land while the island answers start no second round beside it and drop none: the round under way
  *       writes the sidecar, and exactly one more round follows
+ *   K8  RED: each island thread a face's working document may live in (the daemon island, and a hat's wiki island) stands the
+ *       `face-bases` reader: the vessel's ask to a document held in that thread answers its bases. Each runs the BUILT entry.
  */
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { describe, expect, test, beforeEach, afterEach } from "vitest";
@@ -25,6 +27,7 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { writeFaceLabel, readFaceLabel, keepFaceBases, readFaceBases, writeFaceBases, faceBasesPath, faceLabelPath, type KeptDoc, type KeptDocState } from "../src/face-labels.js";
 import { listStage, KahuaRefused } from "../src/commands/kahua.js";
+import { Worker } from "node:worker_threads";
 import { Repo } from "@automerge/automerge-repo";
 import { attachMessageChannelSync, makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { seatRestDoor, standRestReader } from "@lararium/mesh/rest-door";
@@ -188,4 +191,42 @@ describe("the vessel keeps each face's label and bases", () => {
     expect(asks).toHaveLength(2);
     keeper.stop();
   });
+  test.each(["node-daemon-island.js", "node-wiki-island.js"])("K8 RED — the island thread %s answers a held working document's bases", async (entry) => {
+    const chunks = new Map<string, Uint8Array>();
+    const lead = (prefix: string[]) => `${prefix.join("/")}/`;
+    const store = {
+      load: async (key: string[]) => chunks.get(key.join("/")),
+      save: async (key: string[], data: Uint8Array) => { chunks.set(key.join("/"), data); },
+      remove: async (key: string[]) => { chunks.delete(key.join("/")); },
+      loadRange: async (prefix: string[]) => [...chunks].filter(([k]) => k.startsWith(lead(prefix))).map(([k, data]) => ({ key: k.split("/"), data })),
+      removeRange: async (prefix: string[]) => { for (const k of [...chunks.keys()]) if (k.startsWith(lead(prefix))) chunks.delete(k); },
+    };
+    const vessel = new Repo({ storage: store as never, network: [] });
+    const door = seatRestDoor(vessel, store as never);
+    const channel = new MessageChannel();
+    const detach = attachMessageChannelSync(vessel, channel.port1);
+    // The thread loads the island's built entry, then stands one Repo on the vessel's door and holds one working document.
+    const source = `
+      const { parentPort, workerData } = require("node:worker_threads");
+      (async () => {
+        await import(workerData.entry);
+        const { makeIslandRepo } = await import("@lararium/mesh/island-repo-door");
+        const repo = makeIslandRepo({ syncPort: workerData.port, restDoor: true });
+        const handle = repo.create({ tiddlers: { pond: { meta: { overrideBase: workerData.base } } } });
+        await repo.flush();
+        parentPort.postMessage({ type: "test:held", documentId: handle.documentId });
+      })().catch((e) => parentPort.postMessage({ type: "test:fault", why: String(e && e.stack || e) }));
+    `;
+    const worker = new Worker(source, { eval: true, workerData: { entry: new URL(`../dist/src/${entry}`, import.meta.url).href, port: channel.port2, base: B1 }, transferList: [channel.port2 as never] });
+    try {
+      const held = await new Promise<{ type: string; documentId?: string; why?: string }>((resolve) => {
+        worker.on("message", (m: { type?: string }) => { if (m?.type === "test:held" || m?.type === "test:fault") resolve(m as never); });
+      });
+      expect(held.why).toBeUndefined();
+      expect(await islandKeptDoc(door, held.documentId!).bases()).toEqual({ pond: B1 });
+    } finally {
+      await worker.terminate();
+      detach(); channel.port1.close();
+    }
+  }, 60_000);
 });
