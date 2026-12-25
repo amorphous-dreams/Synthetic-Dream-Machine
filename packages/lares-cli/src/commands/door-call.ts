@@ -41,6 +41,8 @@ export function namesOf(raw: string | undefined): string[] | null {
 export type DoorAnswer =
   | { readonly ok: true; readonly requestId: string; readonly output: Record<string, unknown> }
   | { readonly ok: false; readonly requestId: string; readonly message: string; readonly named: string | null;
+      /** The vessel does not stand yet: nothing ran (`verb-result.ts` `VESSEL_RISING`). */
+      readonly dark?: true;
       /** `owed`: the verb ran and its write waits unsealed (the answer's `rest` band); `output` carries the receipt beside it. */
       readonly owed?: { readonly output: Record<string, unknown> } };
 
@@ -57,6 +59,7 @@ export async function tryDoor(_args: ParsedArgs, plan: DoorPlan, opts: { readonl
   if (outcome.ok) return { ok: true, requestId: result.requestId, output };
   const message = outcome.error ?? "the verb refused";
   return { ok: false, requestId: result.requestId, message, named: outcome.named ?? null,
+    ...(outcome.dark === true ? { dark: true as const } : {}),
     ...(outcome.code === "owed" ? { owed: { output } } : {}) };
 }
 
@@ -79,7 +82,7 @@ export async function runDoor(args: ParsedArgs, label: string, plan: DoorPlan, o
     ok: false, requestId: answer.requestId,
     // An owed write carries what the verb answered beside the band: the write ran, and the receipt names what it moved.
     ...(answer.owed !== undefined ? { data: answer.owed.output } : {}),
-    error: { code, message, ...(named && named !== "cap-denied" && code !== "owed" ? { hint: `refusal: ${named}` } : {}) },
+    error: { code, message, ...(named && named !== "cap-denied" && code !== "owed" ? { hint: `refusal: ${named}` } : {}), ...(answer.dark === true ? { dark: true as const } : {}) },
     human: () => console.error(`lares ${label}: ${message}`),
   });
   return { ok: false, exit: exitFor(code) };
@@ -102,7 +105,7 @@ export async function guardDoor(args: ParsedArgs, label: string, run: () => Prom
     const f = verbFailure(err);
     emit(args, {
       ok: false, ...(f.requestId !== undefined ? { requestId: f.requestId } : {}),
-      error: { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}) },
+      error: { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}), ...(f.dark === true ? { dark: true as const } : {}) },
       human: () => console.error(`lares ${label}: ${f.message}`),
     });
     return exitFor(f.code);
