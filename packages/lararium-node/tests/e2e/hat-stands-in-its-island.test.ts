@@ -121,6 +121,7 @@ async function askVerb(at: Staged, vessel: NodeVesselResult, verb: string, args:
   finally { await front.close(); }
 }
 
+const threadNames = (): string[] => readdirSync("/proc/self/task").map((id) => readFileSync(`/proc/self/task/${id}/comm`, "utf8").trim());
 const NOTE = "lar:///ha.ka.ba/memory/the-hat-page", EARLY = "lar:///ha.ka.ba/memory/the-worn-page";
 const say = (verb: string, params: Record<string, unknown>) => ({ verb, params, surface: "cli" });
 /** Every file's text under a folder, its git store aside. */
@@ -145,6 +146,8 @@ describe("an unworn hat's daemon wiki runs in its own island", () => {
     expect(await read(NOTE), "the worn face reads its own wiki").not.toContain("written by the unworn hat");
     const roster = JSON.stringify(await askVerb(at, vessel, "shore-islands", {}));
     expect(roster).toContain("wiki:daemon@h1");
+    // The system's own thread list, where the platform keeps one: the hat runs in a thread of its name beside the worn daemon's.
+    if (process.platform === "linux") expect(threadNames()).toEqual(expect.arrayContaining(["daemon", "daemon@h1"]));
 
     const act = async (verb: string) => JSON.stringify(await askVerb(at, vessel, "wiki-act", { wiki: "daemon@h1", verb, args: {} }));
     expect(await act("CLEAR"), "an act that names no face moves nothing in a hat's wiki").toContain("face-lane-holds-its-own");

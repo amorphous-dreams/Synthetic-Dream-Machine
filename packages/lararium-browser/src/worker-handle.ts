@@ -48,6 +48,6 @@ export function browserNewSyncChannel(): { mainPort: MessagePort; syncPort: Mess
   return { mainPort: port1, syncPort: port2 };
 }
 
-export function browserSpawnWorker(url: string | URL): VesselWorkerHandle {
-  return browserWorkerHandle(new Worker(url, { type: "module" }));
+export function browserSpawnWorker(url: string | URL, name?: string): VesselWorkerHandle {
+  return browserWorkerHandle(new Worker(url, { type: "module", ...(name ? { name } : {}) }));
 }
