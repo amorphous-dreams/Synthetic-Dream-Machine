@@ -83,6 +83,11 @@ export interface VerbContext {
    * (`seat-canon-reach`); never read off args, a payload or a tiddler.
    */
   readonly asker?: Hand;
+  /**
+   * The call a carrier's act may send (`<$action-call>` under an act): the same door that took the outer call, under the same
+   * asker and face. The call reactor seats it one deep, so a call an act sends carries none and no act loops through itself.
+   */
+  readonly call?: (word: string, params: Readonly<Record<string, unknown>>) => Promise<Record<string, unknown>>;
   readonly cap:   (access: import("@lararium/mesh/capability").CapabilityAccess, bagUrl: string) => Promise<import("@lararium/mesh/capability").CapabilityVerifyResult>;
 }
 
@@ -270,8 +275,10 @@ export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext
   if (seat === undefined && (plan.act !== undefined || plan.page !== undefined)) {
     if (plan.act === undefined && isDryPlan(plan)) throw dryUnwalked(plan);
     const acted = plan.act === undefined ? {} : await runCarrierAct(table, plan, ctx);
-    // THE PAGE DRAWS AFTER THE ACT, so it says how the wiki stands now; a dry act moved nothing and draws none.
-    return plan.page === undefined || isDryPlan(plan) ? acted : { ...acted, ...(await drawCarrierPage(table, plan, ctx)) };
+    // THE PAGE DRAWS AFTER THE ACT, so it says how the wiki stands now; a dry act moved nothing and draws none. It reads what the
+    // act moved and sent as `answer` (JSON: `wrote`, `removed`, `messages`), as a seated verb's page reads its answer.
+    const moved = plan.act === undefined ? {} : { answer: JSON.stringify({ wrote: acted["wrote"] ?? [], removed: acted["removed"] ?? [], messages: acted["messages"] ?? [] }) };
+    return plan.page === undefined || isDryPlan(plan) ? acted : { ...acted, ...(await drawCarrierPage(table, plan, ctx, moved)) };
   }
   if (seat === undefined) throw unhandled(plan);
   // A DRY CARRY REACHES ONLY A SEAT THAT WALKS A DRY PATH (landing 7): any other refuses and names the plain call, so a layer
@@ -390,10 +397,13 @@ export const callDoorOf = (table: VerbTable, ctx: VerbContext) => (plan: CallPla
  * through Iris-Sprite's templates over the same reader view (`source.voice`).
  */
 export function makeCallReactor(table: VerbTable, source: CallSource): VerbReactor {
-  return async (args, callerCtx) => {
+  const reactor: VerbReactor = async (args, callerCtx) => {
     // THE FOLD STANDS ONCE: a call folds its address here, and the door verb it reaches reads the ctx's mark, so no title folds twice
     // (a record whose own bytes spell `lar://<wiki>/…` stays that literal title once the call has folded it).
-    const ctx = { ...callerCtx, addressFolded: true } as VerbContext;
+    // AN ACT'S CALL RIDES THIS DOOR, ONE DEEP: the call an act sends folds its own address and seats no further call.
+    const { call: outer, ...plain } = callerCtx;
+    const call = outer !== undefined ? undefined : (word: string, params: Readonly<Record<string, unknown>>) => reactor({ verb: word, params, ...(typeof args["surface"] === "string" ? { surface: args["surface"] } : {}) }, { ...plain, call: NESTED } as VerbContext);
+    const ctx = { ...plain, addressFolded: true, ...(call === undefined ? {} : { call }) } as VerbContext;
     const meant = await meaningOfCall(table, source, args, ctx);
     if (meant.means === "answer") return meant.answer;
     if (meant.means === "leave") return leftAnswer(meant, await source.leave!({ ...meant.input, ctx }));
@@ -408,7 +418,11 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       throw await voicedRefusal(fault, reader, source.voice, plan.address, plan.carrier);
     }
   };
+  return reactor;
 }
+
+/** The mark a call an act sent wears in place of a call of its own; nothing runs it. */
+const NESTED: NonNullable<VerbContext["call"]> = () => Promise.reject(new Error("call-nested"));
 
 /** What a call means, before anything runs: an answer already whole (a bind), a record to leave for another face, or a plan to run. */
 type CallMeaning =

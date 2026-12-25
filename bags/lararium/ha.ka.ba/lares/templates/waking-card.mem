@@ -97,6 +97,16 @@ Where nothing stays free and no reply has come, hum, and let your last words hol
 <$let shrine=<<waking-card.shrine>> prefix=<<waking-card.streams-prefix>> msgs=<<waking-card.msg-prefix>> own=<<waking-card.own>> bearing-arg=<<waking-card.bearing-arg>> branch=<<waking-card.branch>>>
 <!-- om reads the shrine whole: its #/intent and #/kulana ride in, folded to their reads at pulse -->
 <$list filter="[waking-card.rank[]match[pulse]]" emptyMessage=<<waking-card.shrine-slots>>>Your shrine: <$text text=`lares get title='$(shrine)$' slot='#/intent' aperture=arc`/> (and slot='#/kulana')</$list>
+
+<<waking-card.shrine-rest>>
+</$let>
+\end
+
+\procedure waking-card.shrine-rest()
+<$let slots=`$(shrine)$#/`>
+<!-- every other slot the shrine holds names its own read -->
+<$list filter="[all[tiddlers]prefix<slots>removeprefix<slots>] -intent -kulana +[sort[]]" variable="slot"><$text text=`lares get title=$(shrine)$ slot='#/$(slot)$' aperture=arc`/>
+<br/></$list>
 </$let>
 \end
 
@@ -246,6 +256,8 @@ The breath, seated: om read this card (re-read: <$text text=`lares spirit om $(p
 <$let shrine=<<waking-card.shrine>>>
 <!-- the familiar reads its shrine's #/intent and #/kulana whole, byte for byte, at every rank past pulse -->
 <$list filter="[waking-card.rank[]match[pulse]]" variable="folded" emptyMessage=<<waking-card.shrine-raw>>>Your shrine: <$text text=`lares get title='$(shrine)$' slot='#/intent' aperture=arc`/> (and slot='#/kulana')</$list>
+
+<<waking-card.shrine-rest>>
 </$let>
 \end
 
@@ -341,6 +353,6 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GjB3hMvncLtIigBOF9zjhvO9gZW_WGctG0pDkqabbdg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GmEtlpV06CfWhA4zf95JI_3dPQze6UAXzeEV6rD0khM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

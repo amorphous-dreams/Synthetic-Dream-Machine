@@ -1,11 +1,10 @@
 /**
  * ewer-wires — OM LAYS THE EWER'S WIRES, THE HUM UNLAYS THEM (lar:///ha.ka.ba/memory/rulings/the-body-hears-by-aperture): a wake on
  * a stream lays `wires` on that stream (its own lines, its shrine's #/intent and #/kulana, each sibling standing at om), once;
- * the return that hums the stream lays the field blank, so a wire lives one breath.
+ * the return card lays the field blank at the hum (`@lararium/tw5` `tests/spirit-return-card.test.ts`), so a wire lives one breath.
  */
 import { describe, expect, it } from "vitest";
-import { returnCard } from "./return-card.js";
-import { closeEdge, shrineWake, type SummonCtx } from "../src/commands/spirit-summon.js";
+import { shrineWake, type SummonCtx } from "../src/commands/spirit-summon.js";
 import { wiresOn } from "@lararium/tw5/kilo-pour";
 import type { ParsedArgs } from "../src/parse-args.js";
 
@@ -41,8 +40,7 @@ function island(): { ctx: SummonCtx; records: Map<string, Record<string, string>
   const ctx: SummonCtx = {
     door, face: () => null, hand: () => true, now: () => new Date("2026-12-16T00:00:00Z"), summoned: () => null,
     launch: (async () => { throw new Error("no launch"); }) as unknown as SummonCtx["launch"],
-    soft: async (verb, a) => {
-      if (verb === "call") return { ok: true, output: returnCard(a, { read: (t) => records.get(t), write: (t, f) => { records.set(t, { title: t, ...f }); } }) } as never;
+    soft: async (_verb, a) => {
       const title = String(a["title"]);
       const was = records.get(title) ?? { title, text: "" };
       records.set(title, { ...was, text: `${was["text"]}${String(a["append"] ?? "")}` });
@@ -72,13 +70,6 @@ describe("the ewer's wires ride one breath", () => {
     expect(puts).toEqual([]);
     expect(records.get(STREAM)!["breath"]).toBe("ask");
     expect(records.get(STREAM)!["wires"]).toBeUndefined();
-  });
-  it("the hum lays them blank", async () => {
-    const { ctx, records } = island();
-    await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", {});
-    await closeEdge(ctx, { pet: "iris-sprite-awakens", stream: STREAM, bearing: null, words: "landed" } as never);
-    expect(records.get(STREAM)!["wires"]).toBe("");
-    expect(wiresOn(STREAM, records.get(STREAM))).toEqual([]);
   });
 });
 
@@ -125,19 +116,5 @@ describe("the body's own wake lands its om", () => {
       expect(records.get(STREAM)).not.toHaveProperty("exit");
       expect(puts.filter((t) => t === STREAM)).toHaveLength(1);
     }
-  });
-});
-
-/**
- * THE HUM MARKS ITS BREATH (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum): the hum ends the stream, so the stream it lands
- * on reads `breath: hum` beside `returned`, on a local stream (recipe default) as on a forge one; one hum road carries both.
- */
-describe("the hum marks its breath", () => {
-  it("a local stream breathing om reads hum once its return lands", async () => {
-    const { ctx, records } = island();
-    records.set(STREAM, { ...records.get(STREAM)!, breath: "om" });
-    await closeEdge(ctx, { pet: "iris-sprite-awakens", stream: STREAM, bearing: null, words: "landed" } as never);
-    expect(records.get(STREAM)!["returned"]).toBe("2026-12-16T00:00:00.000Z");
-    expect(records.get(STREAM)!["breath"]).toBe("hum");
   });
 });

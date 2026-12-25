@@ -263,7 +263,7 @@ const flagOn = (raw: unknown): boolean => raw === true || raw === "true" || raw 
 
 // ── THE ENGINE, AS THIS DOOR READS IT ─────────────────────────────────────────────────────────────────
 
-interface EngineTiddler { fields: Record<string, unknown>; getFieldStrings(): Record<string, string> }
+interface EngineTiddler { fields: Record<string, unknown>; getFieldString(name: string): string; getFieldStrings(): Record<string, string> }
 interface EngineWiki extends FilterWiki {
   isShadowTiddler(title: string): boolean;
   filterTiddlers(filter: string, widget?: unknown, iterator?: unknown): string[];
@@ -676,10 +676,18 @@ function readerView(wiki: EngineWiki, visible: Visible, house?: { text: string; 
     return new Make(clean.fields, { strength });
   };
   view.tiddlerExists = (title) => wiki.tiddlerExists(title) && shown(title);
-  view.each = (callback) => wiki.each((tiddler, title) => { if (visible(title, tiddler)) callback(isHouseAlert(title) ? redactedAlert(tiddler) : tiddler, title); });
-  view.eachShadow = (callback) => wiki.eachShadow((tiddler, title) => { if (visible(title, tiddler)) callback(isHouseAlert(title) ? redactedAlert(tiddler) : tiddler, title); });
-  view.eachTiddlerPlusShadows = (callback) => wiki.eachTiddlerPlusShadows((tiddler, title) => { if (visible(title, tiddler)) callback(isHouseAlert(title) ? redactedAlert(tiddler) : tiddler, title); });
-  view.eachShadowPlusTiddlers = (callback) => wiki.eachShadowPlusTiddlers((tiddler, title) => { if (visible(title, tiddler)) callback(isHouseAlert(title) ? redactedAlert(tiddler) : tiddler, title); });
+  // THE VIEW READS THE WIKI'S OWN INDEXES: each iterator carries the lookups its base holds, cut to what this reader sees. A redacted
+  // alert answers by its shown fields, so a lookup names it only where those still hold what was asked.
+  for (const iterator of ["each", "eachShadow", "eachTiddlerPlusShadows", "eachShadowPlusTiddlers"] as const) {
+    const walk = (callback: (tiddler: EngineTiddler, title: string) => void): void =>
+      wiki[iterator]((tiddler, title) => { if (visible(title, tiddler)) callback(isHouseAlert(title) ? redactedAlert(tiddler) : tiddler, title); });
+    const base = wiki[iterator] as unknown as Partial<Record<"byPrefix" | "byTag" | "byField", (...asked: string[]) => string[] | null>>;
+    const cut = (by: "byPrefix" | "byTag" | "byField", still: (tiddler: EngineTiddler, asked: string[]) => boolean) =>
+      base[by] === undefined ? {} : { [by]: (...asked: string[]) => base[by]!(...asked)?.filter((title) => shown(title) && (!isHouseAlert(title) || still(view.getTiddler(title)!, asked))) ?? null };
+    view[iterator] = Object.assign(walk, cut("byPrefix", () => true),
+      cut("byTag", (tiddler, [tag]) => (tiddler.fields["tags"] as readonly string[] | undefined)?.includes(tag!) === true),
+      cut("byField", (tiddler, [name, value]) => tiddler.getFieldString(name!) === value));
+  }
   view.allTitles = () => wiki.allTitles().filter(shown);
   view.allShadowTitles = () => wiki.allShadowTitles().filter(shown);
   if (house) {
@@ -2933,6 +2941,8 @@ export const CARRIER_ACT_VERB = "carrier-act";
 
 /** The `tm-*` messages that write: each runs through the door's own reactor, so it leaves a receipt as any door write does. */
 export const WRITING_MESSAGES: ReadonlySet<string> = new Set(["tm-rename-tiddler", "tm-relink-tiddler"]);
+/** The message `<$action-call>` rises as (`widgets/action-call.ts` speaks the same word; `tests/door-act.test.ts` holds the two together). */
+export const CALL_MESSAGE = "tm-lares-call";
 
 interface ActEvent { readonly type: string; readonly param?: unknown; readonly paramObject?: Record<string, unknown>; readonly tiddlerTitle?: string }
 interface ActWidget {
@@ -2942,7 +2952,7 @@ interface ActWidget {
 }
 
 /** One message an act sent, as its answer names it: a writing message with the door's decision, any other passed on. */
-interface ActMessage { readonly type: string; readonly from?: string; readonly to?: string; readonly decision?: string; readonly refused?: string }
+interface ActMessage { readonly type: string; readonly from?: string; readonly to?: string; readonly decision?: string; readonly refused?: string; /** A call's word, and the title its answer names. */ readonly word?: string; readonly title?: string }
 
 /**
  * The messages that reach a door of their own past the wiki: a hand's prompt (`tm-clear-password` seeds a custody clear a person
@@ -2974,6 +2984,11 @@ export const RENDERING_MESSAGES: ReadonlySet<string> = new Set(["tm-download-fil
  * of the asker (a seat refuses `hand-act-only`, an unread line `hand-unattested`). A host's render (`RENDERING_MESSAGES`) passes
  * only where the template renders the same through the face's reader view as through the whole wiki (else `act-message-withheld`).
  * A verb tiddler an act would mint stays home at the title guard. Every other message passes untouched.
+ *
+ * A CALL AN ACT SENDS RIDES THE CALL DOOR (`<$action-call>`, `CALL_MESSAGE`): once the action string returns and its writes stand,
+ * each call runs in the order sent through the door that took the outer call (`ctx.call`), under the same asker and face, and its
+ * outcome rides `messages` (the decision and the title it answered, or the refusal's code). A call refused stops nothing already
+ * landed; a door that seats no call (a call an act sent, a rig) answers each `call-unseated`.
  *
  * A PREVIEW LANDS NOTHING (`dry`, the call's `_` carry): the capture run's answer, what the act would write and every message
  * it would send (listed, never run), read through the reader view.
@@ -3084,7 +3099,7 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
     return false;
   };
   const own: Record<string, Array<(event: ActEvent) => unknown>> = { ...(root.eventListeners ?? {}) };
-  for (const type of WRITING_MESSAGES) own[type] = [(event: ActEvent) => { owed.push(event); return false; }];
+  for (const type of [...WRITING_MESSAGES, CALL_MESSAGE]) own[type] = [(event: ActEvent) => { owed.push(event); return false; }];
   for (const type of HAND_MESSAGES) {
     own[type] = [(event: ActEvent) => {
       // THE HAND GATE'S READING OF THE ASKER: a seat or an unread line asks no person's confirmation through an act.
@@ -3112,6 +3127,16 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   catch (fault: unknown) { void collector.done().catch(() => {}); throw fault; }
   for (const event of owed) {
     const message = messageOf(event);
+    if (event.type === CALL_MESSAGE) {
+      if (ctx.call === undefined) { messages.push({ ...message, refused: "call-unseated" }); continue; }
+      try {
+        const said = await ctx.call(message.word ?? "", event.paramObject ?? {});
+        messages.push({ ...message, decision: String(said["decision"] ?? said["band"] ?? "answered"), ...(typeof said["title"] === "string" ? { title: said["title"] } : {}) });
+      } catch (fault: unknown) {
+        messages.push({ ...message, refused: fault instanceof VerbRefusal ? fault.reason : fault instanceof Error ? fault.message : String(fault) });
+      }
+      continue;
+    }
     if (message.from === undefined || message.to === undefined) { messages.push({ ...message, refused: "message-malformed" }); continue; }
     try {
       const answer = await rename({ recipe: anchor.recipe, title: message.from, to: message.to }, actCtx);
@@ -3213,6 +3238,7 @@ export const makeEwerPourReactor = everyWiki("ewer-pour", true, (opts: TiddlerVe
 /** A message as an act's answer names it: its type, and a rename's `from` and `to` (the navigator's own reading of the event). */
 function messageOf(event: ActEvent): ActMessage {
   const params = event.paramObject ?? {};
+  if (event.type === CALL_MESSAGE) return { type: event.type, word: typeof event.param === "string" ? event.param : "" };
   const from = typeof params["from"] === "string" ? params["from"] : event.tiddlerTitle;
   const to = typeof params["to"] === "string" ? params["to"] : undefined;
   return { type: event.type, ...(typeof from === "string" ? { from } : {}), ...(to !== undefined ? { to } : {}) };
