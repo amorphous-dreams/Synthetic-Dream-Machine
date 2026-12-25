@@ -155,7 +155,7 @@ const PREPARED_POINTER = "current";
  * leaves the pointer on a whole pair: the pointer's pair serves until the rename lands, and the arriving pair from then on.
  */
 export function writePreparedArrival(root: string, prepared: PreparedArrival): void {
-  if (!isAbsolute(root)) fail("preparedArrivalRoot requires an absolute path");
+  if (!isAbsolute(root)) fail("preparedArrivalRoot needs an absolute path");
   mkdirSync(root, { recursive: true });
   const dir = rootOf("preparedArrivalRoot", root);
   if (!CID.test(prepared.receipt.sha256) || sha256Hex(prepared.indexBytes) !== prepared.receipt.sha256) fail("prepared arrival does not match its receipt");
@@ -186,12 +186,12 @@ export function writePreparedArrival(root: string, prepared: PreparedArrival): v
 function readPreparedPair(pair: string): PreparedArrival {
   let receipt: PreparedArrivalReceipt;
   try { receipt = JSON.parse(readFileSync(join(pair, PREPARED_RECEIPT), "utf8")) as PreparedArrivalReceipt; }
-  catch (error) { fail(`prepared arrival receipt read failed: ${error instanceof Error ? error.message : String(error)}`); }
+  catch (error) { fail(`prepared arrival receipt refuses to read: ${error instanceof Error ? error.message : String(error)}`); }
   if (!receipt || receipt.format !== PREPARED_ARRIVAL_FORMAT || typeof receipt.sha256 !== "string" || typeof receipt.base !== "string" ||
       typeof receipt.entry !== "string" || typeof receipt.renderedFrom !== "string") fail("prepared arrival receipt lacks its shape");
   let indexBytes: Uint8Array;
   try { indexBytes = new Uint8Array(readFileSync(join(pair, PREPARED_INDEX))); }
-  catch (error) { fail(`prepared arrival read failed: ${error instanceof Error ? error.message : String(error)}`); }
+  catch (error) { fail(`prepared arrival refuses to read: ${error instanceof Error ? error.message : String(error)}`); }
   if (sha256Hex(indexBytes) !== receipt.sha256) fail("prepared arrival does not match its receipt");
   return { indexBytes, receipt };
 }
