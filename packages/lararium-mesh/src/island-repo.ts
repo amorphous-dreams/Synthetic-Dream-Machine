@@ -19,7 +19,6 @@ import { peerArrivals } from "./peer-arrivals.js";
 import { watchCallTouches } from "./call-touches.js";
 import { shoreInbound } from "./prototype-key-shore.js";
 import { hearRepoWork } from "./thread-share.js";
-import { compactingStorage } from "./compacting-storage.js";
 import { islandRestDoor, readsAsRestMessage, serveRestAsks } from "./rest-door.js";
 
 export interface IslandRepoConfig {
@@ -205,12 +204,8 @@ function islandRepoOverRestDoor(cfg: IslandRepoConfig): Repo {
     share: { announce: async (_peerId, documentId) => door.announces(documentId), access: async () => true },
     signer: null,
     isEphemeral: true,
-    storage: compactingStorage(door.storage, {
-      liveDoc: (documentId) => {
-        const handle = (repo.handles as Record<string, { isReady(): boolean; doc(): unknown } | undefined>)[documentId];
-        return handle?.isReady() ? handle.doc() as Parameters<typeof getHeads>[0] : null;
-      },
-    }),
+    storage: door.storage,
+    compaction: {},
     ...(cfg.peerId ? { peerId: cfg.peerId as PeerId } : {}),
     network: islandLeg(cfg.syncPort),
   });
