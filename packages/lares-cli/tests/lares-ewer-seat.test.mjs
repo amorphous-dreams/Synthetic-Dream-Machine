@@ -167,21 +167,21 @@ function watches() {
 }
 const settle = () => new Promise((r) => setImmediate(r));
 
-test("one watch per wiki serves every stream of a spirit: a dry call asks no house, a move makes each stream ask once", async () => {
+test("one watch per hearing, over the pins it reads: a dry call asks no house, a move makes each hearing it reaches ask once", async () => {
   const h = house();
   const w = watches();
   const door = watched(h.door, w.hold);
   const sibling = summonedOf({ LARES_SUMMONED: `${PET}@lar://forge/ha.ka.ba/shrine/spirit/${PET}/sibling.works-beside.it` });
   const calls = async (who, event = "PostToolUse") => { const was = h.asked.length; const { block } = await hearOf(who, door, { event }); return [h.asked.length - was, block]; };
   await calls(at); await calls(sibling);
-  assert.deepEqual(w.opened.map((e) => e.recipe), ["forge", null], "one watch per wiki, whichever stream asked");
+  assert.deepEqual(w.opened.map((e) => [e.recipe, e.filter]), [at, sibling].flatMap(hearingsOf).map((h) => [h.recipe, h.params["ewer-pins"]]), "one watch per hearing, over its own pins");
   assert.equal((await calls(at))[0], 2, "a watch that has not answered yet proves nothing dry");
   for (const watch of w.opened) watch.moved();
   await calls(at); await calls(sibling);
   assert.deepEqual([await calls(at), await calls(sibling), await calls(at, "Stop")], [[0, null], [0, null], [0, null]], "nothing moved: no house call");
   assert.equal((await calls(at, "UserPromptSubmit"))[0], 2, "a turn's start asks the house itself");
   h.records.forge[STREAM] = "orders\na word for both";
-  w.opened[0].moved();
+  for (const watch of w.opened) if (watch.recipe === "forge") watch.moved();
   for (const who of [at, sibling]) {
     const [asked, block] = await calls(who);
     assert.equal(asked, 1, "only the wiki that moved gets asked");

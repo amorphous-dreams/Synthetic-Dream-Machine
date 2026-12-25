@@ -36,12 +36,12 @@ beforeAll(async () => {
 afterAll(() => boot?.close());
 
 test("stock-witness 1: each startup ran, touched, threw (a count)", () => {
-  const { tw, rows } = boot;
+  const { tw, runs } = boot;
   const leftover = boot.leftover();
   report("1. startups, in run order", [
     ["disabledStartupModules", tw.boot.disabledStartupModules],
-    ...startupLines(rows, leftover),
-    ...SIX.map(name => { const row = rows.find(r => r.name === name); return `SIX ${name}: ${row ? (row.threw ? "THREW" : "ran clean") : `did not run (${leftover.find(r => r.name === name)?.why ?? "absent from the queue"})`}`; }),
+    ...startupLines(runs, leftover),
+    ...SIX.map(name => { const run = runs.find(r => r.name === name); return `SIX ${name}: ${run ? (run.threw ? "THREW" : "ran clean") : `did not run (${leftover.find(r => r.name === name)?.why ?? "absent from the queue"})`}`; }),
     ["page traps after boot", boot.calls],
     ["house alerts", boot.alerts()],
     ["console during boot", boot.said],
@@ -53,13 +53,13 @@ test("stock-witness 1: each startup ran, touched, threw (a count)", () => {
       headStyles: document.head.querySelectorAll("style").length, shadowRootChildren: boot.r.host.shadowRoot?.childElementCount ?? null, hash: location.hash,
       onbeforeunload: typeof window.onbeforeunload, onerror: typeof window.onerror, sjcl: "sjcl" in window, storeArea: !!document.querySelector("#storeArea") }],
   ]);
-  expect(rows.length).toBeGreaterThan(0);
+  expect(runs.length).toBeGreaterThan(0);
   expect(tw.boot.disabledStartupModules).toEqual([]);
 });
 
 test("stock-witness 2: the core's render startup removes a planted splash", () => {
   const after = !!document.querySelector(".witness-splash");
-  const render = boot.rows.find(row => row.name === "render");
+  const render = boot.runs.find(run => run.name === "render");
   report("2. splash (.tc-remove-when-wiki-loaded)", [["planted before boot", splashBefore], ["stands after boot", after], ["render ran", !!render], ["render threw", render?.threw ?? null]]);
   expect(splashBefore).toBe(true);
 });

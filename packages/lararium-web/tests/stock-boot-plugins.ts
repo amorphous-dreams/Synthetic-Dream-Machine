@@ -44,9 +44,9 @@ export async function countPlugins(mode: "stock" | "mirror") {
     await boot.settle(400);
     lines.push(["mode", mode], ["shelf plugins found", shelved.length ? shelved : "NONE: tests/witness-shelf/ stands empty, Relink counted alone"]);
     lines.push(["plugins the engine registered", (tw.wiki.filterTiddlers("[plugin-type[plugin]]") as string[]).map(title => `${title} ${tw.wiki.getTiddler(title)?.fields.version ?? ""}`)]);
-    for (const row of boot.rows.filter(row => !["load-modules", "info", "plugins", "startup", "story", "rootwidget", "render", "favicon", "windows", "password", "confirm", "eventbus", "browser-messaging"].includes(row.name)))
-      lines.push(`plugin/house startup ${row.name} | ${row.ms}ms | ${row.threw ? `THREW ${row.threw}` : "clean"} | ${row.touched.join("; ") || "no page touch"}`);
-    for (const row of boot.leftover()) lines.push(`startup ${row.name} DID NOT RUN (${row.why})`);
+    for (const run of boot.runs.filter(run => !["load-modules", "info", "plugins", "startup", "story", "rootwidget", "render", "favicon", "windows", "password", "confirm", "eventbus", "browser-messaging"].includes(run.name)))
+      lines.push(`plugin/house startup ${run.name} | ${run.ms}ms | ${run.threw ? `THREW ${run.threw}` : "clean"} | ${run.touched.join("; ") || "no page touch"}`);
+    for (const run of boot.leftover()) lines.push(`startup ${run.name} DID NOT RUN (${run.why})`);
     lines.push(["alerts after boot", boot.alerts().map(alert => `${alert.title} :: ${alert.text}`)]);
     lines.push(["console during boot", boot.said]);
 
