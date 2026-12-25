@@ -10,7 +10,7 @@ import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-cano
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
-import { stringifyList } from "@lararium/mesh/field-form";
+import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import type { ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import type { IslandCap } from "./island-caps.js";
@@ -117,22 +117,42 @@ function carried({ title, fields, bag, deleted }: PortEntry, shape: PortShape): 
 }
 /** The bag's own name for a record the port left out, where the record names no layer. */
 const NO_BAG = "?";
-/**
- * ONE TIDDLER A BAG SAYS "NOT HERE YET": `bag` names it, `list` the pages that lack, `offers` the wiki whose island holds them,
- * `version` the heads the bag stood at where the island read them. An empty roll retires the tiddler.
- */
-function arrivingRecord(bag: string, roll: { readonly titles: ReadonlySet<string>; readonly version?: string }, offers: string): PortWireRecord {
-  const title = `${PORT_ARRIVING_PREFIX}${bag}`;
-  if (!roll.titles.size) return { title, fields: {}, deleted: true };
-  return { title, fields: { bag, offers, list: stringifyList([...roll.titles].sort()), ...(roll.version === undefined ? {} : { version: roll.version }),
-    text: `${roll.titles.size === 1 ? "One page" : `${roll.titles.size} pages`} of ${bag} have not arrived on this page yet.` } };
+/** The island engine's own arriving tiddler of a bag, as its writer left it, or undefined where none stands. */
+type OwnArriving = (bag: string) => Record<string, string> | undefined;
+/** The bags the island's engine names as arriving, and each one's own tiddler (`$tw.wiki`, device-local: no store holds it). */
+function engineArriving(ctx: IslandContext): { readonly bags: () => string[]; readonly own: OwnArriving } {
+  const wiki = ctx.tw5?.$tw?.wiki as { allTitles?(): string[]; getTiddler?(title: string): { getFieldStrings?(): Record<string, string> } | undefined } | undefined;
+  return {
+    bags: () => typeof wiki?.allTitles === "function" ? wiki.allTitles().filter(title => title.startsWith(PORT_ARRIVING_PREFIX)).map(title => title.slice(PORT_ARRIVING_PREFIX.length)) : [],
+    own: (bag) => {
+      const fields = typeof wiki?.getTiddler === "function" ? wiki.getTiddler(`${PORT_ARRIVING_PREFIX}${bag}`)?.getFieldStrings?.() : undefined;
+      if (!fields) return undefined;
+      const { title: _title, ...rest } = fields;
+      return rest;
+    },
+  };
 }
 /**
- * The entries a port may carry, each whole, and the arriving tiddler of every bag whose roll of lacking pages moved. A page that
- * lacks takes a leave here, so no older copy of it stands on the page as though it held the island's words.
+ * ONE TIDDLER A BAG SAYS "NOT HERE YET". Two hands feed it: the island's engine, whose own arriving tiddler names the pages the
+ * island still lacks (`own`: `list` alone decides here, and every other field crosses as written), and this port, whose roll names
+ * the pages no message could carry. The page reads one `list`, both joined. `bag` names the bag, `offers` who holds it, `version`
+ * the heads or CID it stood at. No engine tiddler and an empty roll retire it; an engine tiddler with an empty `list` still stands,
+ * since the whole bag still travels.
  */
-function carry(port: OpenPort, entries: readonly (PortEntry & { readonly version?: string })[]): PortWireRecord[] {
-  const out: PortWireRecord[] = [], moved = new Set<string>();
+function arrivingRecord(bag: string, roll: { readonly titles: ReadonlySet<string>; readonly version?: string } | undefined, offers: string, own?: Record<string, string>): PortWireRecord {
+  const title = `${PORT_ARRIVING_PREFIX}${bag}`;
+  const titles = [...new Set([...(parseTitleList(own?.["list"]) ?? []), ...(roll?.titles ?? [])])].sort();
+  if (!own && !titles.length) return { title, fields: {}, deleted: true };
+  const words = `${titles.length === 1 ? "One page" : `${titles.length} pages`} of ${bag} have not arrived yet.`;
+  const fields: Record<string, string> = { bag, offers, ...(roll?.version === undefined ? {} : { version: roll.version }), text: words, ...own, list: stringifyList(titles) };
+  return { title, fields };
+}
+/**
+ * The entries a port may carry, each whole, and the arriving tiddler of every bag whose roll of lacking pages moved (and of each
+ * bag in `also`). A page that lacks takes a leave here, so no older copy of it stands on the page as though it held the island's words.
+ */
+function carry(port: OpenPort, entries: readonly (PortEntry & { readonly version?: string })[], own: OwnArriving, also: readonly string[] = []): PortWireRecord[] {
+  const out: PortWireRecord[] = [], moved = new Set<string>(also);
   for (const entry of entries) {
     const record = carried(entry, port.shape);
     for (const [bag, roll] of port.lacking) if (roll.titles.delete(entry.title)) moved.add(bag);
@@ -145,9 +165,9 @@ function carry(port: OpenPort, entries: readonly (PortEntry & { readonly version
     out.push({ title: entry.title, fields: {}, deleted: true });
   }
   for (const bag of moved) {
-    const roll = port.lacking.get(bag)!;
-    out.push(arrivingRecord(bag, roll, port.open.wikiUri));
-    if (!roll.titles.size) port.lacking.delete(bag);
+    const roll = port.lacking.get(bag);
+    out.push(arrivingRecord(bag, roll, port.open.wikiUri, own(bag)));
+    if (roll && !roll.titles.size) port.lacking.delete(bag);
   }
   return out;
 }
@@ -246,7 +266,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   const postEntries = (ctx: IslandContext, port: OpenPort, entries: readonly PortEntry[]): void => {
     if (!faceHolds(ctx, port)) return;
     if (port.opening) { for (const entry of entries) port.opening.set(entry.title, entry); return; }
-    for (const batch of portBatches(carry(port, entries.filter(entry => visible(entry.title, port))), PORT_MESSAGE_BYTES))
+    for (const batch of portBatches(carry(port, entries.filter(entry => visible(entry.title, port)), engineArriving(ctx).own), PORT_MESSAGE_BYTES))
       ctx.post(mkPortChanges({ portId: port.open.portId, entries: batch }));
   };
   const flush = (ctx: IslandContext): void => {
@@ -297,12 +317,15 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       port.lacking.clear();
       // EVERY RECORD CROSSES WHOLE: one heavier than the port's batch rides a chunk of its own, and one no message can carry stays out,
       // named in its bag's arriving tiddler, so one large picture never keeps a wiki shut and no tiddler stands without its words.
+      // THE ISLAND'S OWN ARRIVING TIDDLERS CROSS WITH THE SNAPSHOT, read in this same turn, so the page boots already knowing which
+      // pages the island lacks; a later move of one follows as a change (`onEa`).
+      const arriving = engineArriving(ctx);
       const records = carry(port, entries.filter(entry => visible(entry.title, port)).map(entry => {
         // A draft that stood before this island woke carries its own base.
         const of = entry.record.tiddler["draft.of"], base = of && !draftsOpen.has(entry.title) ? readDraftBase(entry.record.tiddler as Record<string, unknown>) : undefined;
         if (base) draftsOpen.set(entry.title, { of: String(of), base });
         return { title: entry.title, fields: fieldsOf(entry.record), bag: entry.bagId, ...(entry.heads?.length ? { version: `heads:${entry.heads.join(",")}` } : {}) };
-      })).filter(record => !record.deleted);
+      }), arriving.own, arriving.bags()).filter(record => !record.deleted);
       const batches = portBatches(records, msg.maxBatchBytes);
       if (!batches.length) batches.push([]);
       batches.forEach((batch, i) => ctx.post(mkPortSnapshot({ portId: msg.portId, i: i + 1, n: batches.length, records: batch })));
@@ -645,7 +668,20 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         for (const port of [...ports.values()]) if (port.open.presence && port.open.portId !== presenceSource && faceHolds(ctx, port))
           ctx.post(mkPortPresence({ portId: port.open.portId, ...value }));
       });
-      return () => { unsubscribe(); unsubscribePresence(); for (const id of [...ports.keys()]) drop(id); };
+      // AN ARRIVING TIDDLER THAT MOVES IN THE ISLAND'S ENGINE CROSSES AS A CHANGE: the engine holds it device-local, so no store
+      // change tells of it. A port still opening reads it with its snapshot.
+      const engineWiki = ctx.tw5?.$tw?.wiki as { addEventListener?(type: "change", listener: (changes: Record<string, unknown>) => void): void; removeEventListener?(type: "change", listener: (changes: Record<string, unknown>) => void): void } | undefined;
+      const onEngineChange = (changes: Record<string, unknown>): void => {
+        const bags = Object.keys(changes ?? {}).filter(title => title.startsWith(PORT_ARRIVING_PREFIX)).map(title => title.slice(PORT_ARRIVING_PREFIX.length));
+        if (!bags.length) return;
+        const { own } = engineArriving(ctx);
+        for (const port of [...ports.values()]) {
+          if (port.opening || !faceHolds(ctx, port)) continue;
+          ctx.post(mkPortChanges({ portId: port.open.portId, entries: bags.map(bag => arrivingRecord(bag, port.lacking.get(bag), port.open.wikiUri, own(bag))) }));
+        }
+      };
+      if (typeof engineWiki?.addEventListener === "function") engineWiki.addEventListener("change", onEngineChange);
+      return () => { unsubscribe(); unsubscribePresence(); engineWiki?.removeEventListener?.("change", onEngineChange); for (const id of [...ports.keys()]) drop(id); };
     },
     onSignal(type, raw, ctx) {
       if (!type.startsWith("port:")) return false;

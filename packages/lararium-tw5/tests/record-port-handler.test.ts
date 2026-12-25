@@ -652,7 +652,8 @@ describe("record port handler", () => {
     expect(ofType(r.messages, "port:answer").at(-1)?.reason).toBe("stale-cursor");
     expect(r.invoked).toBe(1);
     await r.send(askMsg("render", { subject: "Ordinary", form: "blocks" }));
-    expect(r.wikiListenerCount).toBe(2);
+    // The render's own two and the port's listener for the engine's arriving tiddlers.
+    expect(r.wikiListenerCount).toBe(3);
     await r.close(); expect(r.wikiListenerCount).toBe(0);
   });
 
