@@ -1,12 +1,12 @@
 /**
  * beside-store — a wiki that stands beside the face holds a store of its own under the face's widget tree.
  *
- * The page runs ONE stock TiddlyWiki engine, and that engine's store belongs to the worn face's wiki. A wiki pinned beside it
+ * The page runs ONE DreamDOM Engine, and that engine's store belongs to the worn face's wiki. A wiki pinned beside it
  * speaks local titles (`[[Room 4]]`, `{{Room 4}}`, `[tag[npc]]`), and a blank address reads THAT wiki, so its records cannot rest
  * in the face's store. TiddlyWiki already carries the answer: a widget hands its `wiki` to every child (`widget.js`), so a second
  * `$tw.Wiki` under one subtree turns every link, transclusion, filter and `$:/` read at once. This module makes that second
  * store and gives it the one thing a bare `new $tw.Wiki()` lacks: the face's shadows beneath (the view and edit templates, the
- * macros, every plugin's templates), so the stock templates paint its pages.
+ * macros, every plugin's templates), so the templates of the vendored TW5 core paint its pages.
  *
  * HOW THE SHADOWS REACH IT. The core keeps a store's shadows in its own closure and reads them through seven of its functions
  * (`getTiddler`, `isShadowTiddler`, `getShadowSource`, `allShadowTitles`, `eachShadow`, `eachTiddlerPlusShadows`,

@@ -24,6 +24,11 @@ import type { StockWiki } from "./beside-store.js";
 export type BundleRank = "pinned" | "loaded" | "beneath";
 /** The core's `plugin-priority` for each rank: the higher shadow wins. */
 export const BUNDLE_PRIORITY: Readonly<Record<BundleRank, number>> = { pinned: 30, loaded: 20, beneath: 10 };
+/**
+ * The priority of a wiki whose skin the face does not wear: beneath the vendored TW5 core (0) and every plugin of the face, in
+ * the same order among themselves. Such a bundle fills only what the face and the core both lack.
+ */
+export const BUNDLE_PRIORITY_UNWORN: Readonly<Record<BundleRank, number>> = { pinned: -10, loaded: -20, beneath: -30 };
 export const BUNDLE_PREFIX = "$:/temp/lares/bundle/";
 export const bundleTitle = (word: string): string => `${BUNDLE_PREFIX}${word}`;
 /** The core's own flag: the page template shows the reload alert while it reads `yes`. */

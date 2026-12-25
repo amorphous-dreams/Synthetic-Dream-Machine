@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { BUNDLE_PRIORITY, bundleOf, bundleTitle, fallsThrough } from "../src/shadow-bundle.js";
-import { standWikisBeside } from "../src/wikis-beside.js";
+import { skinTitle, standWikisBeside } from "../src/wikis-beside.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const turn = async (): Promise<void> => { for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0)); };
@@ -151,6 +151,42 @@ describe.skipIf(wikiSkip)(`each wiki beside the face hands up one ranked bundle$
     expect(at("$:/config/Witness/Shown")).toEqual({ text: null, real: false, from: null });
     expect(heard).toContain("$:/config/Witness/Shown");
     expect(tw.wiki.getPluginInfo(bundleTitle("camp"))?.tiddlers ?? {}).toEqual({});
+  }, 60_000);
+
+  test("a pinned wiki's skin: on, its override of a core template reskins the face; off, the core's returns; the switch outlives a re-pin", async () => {
+    const { tw, wikis, roads, stand, at } = await page();
+    const TITLE = "$:/core/ui/ViewTemplate/title", ONLY = "$:/config/Witness/OnlyCamp";
+    const core = tw.wiki.getTiddlerText(TITLE);
+    tw.wiki.addTiddler(new tw.Tiddler({ title: "Home", text: "the face's home" }));
+    const shown = (): string => tw.wiki.renderText("text/plain", "text/vnd.tiddlywiki", `<$tiddler tiddler="Home"><$transclude $tiddler="${TITLE}" $mode="block"/></$tiddler>`);
+    const records = [{ title: TITLE, fields: { tags: "$:/tags/ViewTemplate", text: "CAMP SKIN over <<currentTiddler>>" } }, { title: ONLY, fields: { text: "CAMP" } }];
+    await stand("camp", "pinned", records);
+    // ON (the default): the pinned wiki's template stands over the core's own shadow, and a face tiddler wears it.
+    expect(tw.wiki.tiddlerExists(skinTitle("camp"))).toBe(false);
+    expect(at(TITLE)).toEqual({ text: "CAMP SKIN over <<currentTiddler>>", real: false, from: bundleTitle("camp") });
+    expect(shown()).toContain("CAMP SKIN over Home");
+    // OFF, by a tiddler of the face's own wiki: the core's template returns, live, and what the core lacks still falls through.
+    const heard: string[] = [];
+    tw.wiki.addEventListener("change", (changes: Record<string, unknown>) => heard.push(...Object.keys(changes)));
+    tw.wiki.addTiddler(new tw.Tiddler({ title: skinTitle("camp"), text: "no" }));
+    await turn();
+    expect(at(TITLE)).toEqual({ text: core, real: false, from: "$:/core" });
+    expect(shown()).not.toContain("CAMP SKIN");
+    expect(heard).toContain(TITLE);
+    expect(at(ONLY)).toEqual({ text: "CAMP", real: false, from: bundleTitle("camp") });
+    expect(tw.wiki.getTiddlerText(RELOAD) ?? "no").toBe("no");
+    // The switch rests in the face's wiki, so it outlives a let-go and a new pin.
+    wikis.unpin("camp");
+    await turn();
+    expect(at(ONLY).text).toBeNull();
+    await stand("camp", "pinned", records);
+    expect(at(TITLE).from).toBe("$:/core");
+    expect(at(ONLY).text).toBe("CAMP");
+    // ON again: the skin returns, live.
+    tw.wiki.addTiddler(new tw.Tiddler({ title: skinTitle("camp"), text: "yes" }));
+    await turn();
+    expect(shown()).toContain("CAMP SKIN over Home");
+    void roads;
   }, 60_000);
 
   test("the herm's bundle carries nothing that names a face", async () => {

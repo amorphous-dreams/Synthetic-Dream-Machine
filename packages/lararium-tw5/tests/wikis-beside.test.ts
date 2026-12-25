@@ -1,6 +1,6 @@
 /**
  * WIKIS BESIDE THE FACE, on one page. The engine belongs to the face's wiki (`daemon` here); `camp` and `yard` open beside it, each
- * over a record port of its own. These tests drive the stock navigator inside a `<$lar-wiki>` scope the way the page's buttons do
+ * over a record port of its own. These tests drive the vendored TW5 core's navigator inside a `<$lar-wiki>` scope the way the page's buttons do
  * (`tm-navigate`, `tm-edit-tiddler`, `tm-save-tiddler`, `tm-delete-tiddler`, `tm-new-tiddler`) and read what each port carried.
  */
 import { describe, expect, test } from "vitest";
@@ -148,7 +148,7 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(paint(`<$lar-wiki address="lar://daemon/">{{Room 5}}</$lar-wiki>`).html()).toContain("FACE room five");
   }, 60_000);
 
-  test("the river carries the stock acts: open, edit, draft, save with tags, rename, new, delete, each on that wiki's port", async () => {
+  test("the river carries the vendored TW5 core's acts: open, edit, draft, save with tags, rename, new, delete, each on that wiki's port", async () => {
     const { tw, roads, face, paint, find, story, openCamp } = await page();
     const camp = await openCamp();
     const before = face.writes().length;
@@ -234,7 +234,7 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(story(tw.wiki)).toContain("lar://camp/");
     expect(story(camp.wiki)).toContain("Room 4");
     expect(scope.larScope.word).toBe("camp");
-    // The tiddler titled by a wiki's whole address paints that wiki's river, by the stock body cascade.
+    // The tiddler titled by a wiki's whole address paints that wiki's river, by the vendored TW5 core's body cascade.
     const river = paint(`<$tiddler tiddler="lar://camp/"><$transclude $tiddler="$:/core/ui/ViewTemplate/body" $mode="block"/></$tiddler>`);
     expect(river.html()).toContain(`data-lar-wiki="camp"`);
     // A link inside a passage (no river of its own) opens that wiki's river at the title.
@@ -260,6 +260,12 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(shown.html()).toContain(`data-lar-wiki="yard"`);
     const pin = find(shown.root, (widget: any) => widget.parseTreeNode?.type === "button" && widget.getAttribute?.("param") === "yard");
     expect(pin.getAttribute("message")).toBe("tm-lar-wiki-pin");
+    // A wiki the page holds open shows the skin switch, bound to a tiddler of the face's own wiki.
+    await openCamp();
+    const open = paint(`{{lar:///ha.ka.ba/lararium/tw5/ui/wiki-switcher}}`);
+    const skin = find(open.root, (widget: any) => widget.parseTreeNode?.type === "checkbox");
+    expect(skin.checkboxTitle).toBe("$:/config/lares/wikis/camp/skin");
+    expect(open.html()).toContain("wear its skin");
     sent.get("tm-lar-wiki-pin")!({ param: "yard" });
     await turn();
     expect(again.get("yard")).toMatchObject({ rank: "pinned", status: "shut" });
@@ -268,7 +274,7 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(again.get("yard")).toBeNull();
     // The list holds wiki words and no other field of anyone.
     expect(Object.keys(tw.wiki.getTiddler("$:/temp/lares/wikis-offered").fields).sort()).toEqual(["list", "text", "title"]);
-    void wikis; void openCamp;
+    void wikis;
   }, 60_000);
 
   test("an unpin closes the wiki's port and clears what the page showed of it", async () => {

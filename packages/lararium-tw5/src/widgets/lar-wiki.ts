@@ -9,14 +9,14 @@ module-type: widget
  *   <$lar-wiki address="lar://camp/"/>                        the wiki's own story river, with its own navigator
  *   <$lar-wiki address="lar://camp/">{{Room 4}}</$lar-wiki>   a passage read in that wiki: local titles resolve there
  *
- * The page runs one stock engine, and its store belongs to the worn face's wiki. This widget asks the page for the store of
+ * The page runs one DreamDOM Engine, and its store belongs to the worn face's wiki. This widget asks the page for the store of
  * the wiki its `address` names (`$tw.lares.wikis.open`, which opens that wiki's record port on demand) and hands that store to
  * every widget beneath it, the core's own way (`widget.js`: a widget passes `this.wiki` to each child). So a link, a
- * transclusion, a filter and a `$:/` read under it all resolve in that wiki ("a blank reads here"), and the stock view and edit
+ * transclusion, a filter and a `$:/` read under it all resolve in that wiki ("a blank reads here"), and the vendored TW5 core's view and edit
  * templates paint its pages from the face's shadows.
  *
  * A NAVIGATOR OF ITS OWN. The scope wraps what it paints in the core's `$navigator` over that store's `$:/StoryList` and
- * `$:/HistoryList` (`story=` and `history=` name others), so every stock act lands in that wiki: a link opens there, edit makes a
+ * `$:/HistoryList` (`story=` and `history=` name others), so every act of the vendored TW5 core lands in that wiki: a link opens there, edit makes a
  * draft there, save, cancel, delete, rename, new, clone and close all work on its records, and each write leaves by that wiki's
  * own port. A link that names another wiki by full address crosses through the page's `route` door (`lar-navigate`).
  *
