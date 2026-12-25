@@ -711,10 +711,13 @@ export function runSovereignKernel(
     }
     tick("behavior");
     readStanding(_ctx.tw5.$tw);
+    let eaSent = (): void => {};
+    _ctx.eaSent = new Promise<void>((resolve) => { eaSent = resolve; });
     await behavior.onEa(_ctx);
 
     tick("ea");
     handler.sendEa(msg.wikiUri);
+    eaSent();
     if (deferredCanon) void _mountDeferredCanon(msg, deferredCanon.slot, deferredCanon.url);
   }
 

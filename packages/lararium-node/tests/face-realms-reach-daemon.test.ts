@@ -106,7 +106,7 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
     await expect(visit("notes")).rejects.toMatchObject({ reason: "face-not-open" });
   });
 
-  test("RED: a visit to a face still lighting, a save from it and its own wiki's binding each wait on that light and never read it shut; once it stands each reads on", async () => {
+  test("RED: a face composed beside the worn one boots its hive only once the island sent its ea; a visit to it, a save from it and its own wiki's binding wait on that light and never read it shut, and each reads on once it stands", async () => {
     writeFaceLabel({ relation: WORN, petname: "mara", handleIndex: 0 }, root);
     writeFaceLabel({ relation: SIBLING, petname: "ahi-nalu", handleIndex: 1 }, root);
     const a = await standFoundedIsland(teardown);
@@ -124,9 +124,11 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
     });
     try {
       const opts = operatorDaemonOptions(manifest, { faceRealms: houseFaceRealms, dyadReading: () => "clear" } as never);
-      await opts.verifierFactory!(a.ctx);
+      let sendEa!: () => void;
+      const ctx = Object.assign(a.ctx, { eaSent: new Promise<void>((resolve) => { sendEa = resolve; }) });
+      await opts.verifierFactory!(ctx);
       const registry = new VerbTable();
-      opts.wireWorkerVerbs!(registry, a.ctx);
+      opts.wireWorkerVerbs!(registry, ctx);
       // The fence waits on the light before it reads who stands, and so does a call that reaches the lane.
       const ctxOf = (presenter: string, args?: Record<string, unknown>) => ({ daemon: {} as never, invocation: { requestId: "r1", ...(args ? { args } : {}) } as never, cap: async () => ({ ok: true }), presenter: `0x${presenter}`, local: true }) as never;
       const said = (pending: unknown) => (pending as Promise<unknown>).then(() => null, (e: unknown) => e as { reason?: string; message?: string });
@@ -140,8 +142,11 @@ describe("a lit face's NAMED wiki receives a visit through the real wiring (lar:
       for (const [what, pending] of [["a fenced visit", fencedRead], ["a visit past the fence", laneRead], ["a fenced save", fencedSave], ["the hat wiki's binding", binding]] as const) {
         expect(await within(pending, 300), what).toBe("still-waiting");
       }
+      expect(providers.length, "only the worn face's hive boots ahead of the ea").toBe(1);
+      sendEa();
       open();
       await opts.facesSettled();
+      expect(providers.length, "the sibling lights behind it").toBe(2);
       for (const pending of [fencedRead, laneRead]) {
         const after = await pending;
         expect(after?.reason, String(after?.message)).toBe("cross-face-wiki-unseated");

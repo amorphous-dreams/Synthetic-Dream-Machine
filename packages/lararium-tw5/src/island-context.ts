@@ -67,6 +67,12 @@ export interface IslandContext {
   faceCatalogUrl?: string | null;
   /** Hear a face's catalog join this standing island (it woke before the face lit); `faceCatalogUrl` already names it. Answers the unsubscribe. */
   faceCatalogWatch?: (fn: () => Promise<void>) => () => void;
+  /**
+   * Settles once the kernel has sent this island's ea. A behavior hangs here whatever work its ea never needs: every cap's `onEa`
+   * runs on this one thread, so work begun earlier holds the ea back even where nothing awaits it. Never await it inside `onEa`.
+   * Absent where no kernel drives the behavior: such work then starts at once.
+   */
+  eaSent?: Promise<void>;
   /** The face's kahua stage the manifest granted (`IslandGrants.kahuaUrl`); `bags/kahua` mounts from this alone. */
   kahuaUrl?: string | null;
   /** The hearth's daemon working document the manifest granted (`IslandGrants.hearthWorkingUrl`, road entry `L4f`); the daemon

@@ -210,7 +210,7 @@ SEAT_LEAD = (
     "word between the slashes names the wiki, a blank names your own; `aperture=\"arc\"` reads a meme whole, `aperture=\"measure\"` its card; `get(filter=...)` pages a TiddlyWiki filter; `put` and "
     "`delete` take `mu=\"pentacle\"` to preview and land nothing), and `act(address=..., args={...})` runs any affordance by its "
     "lar: address, its args bound at the vessel against the carrier's #/takes as the stack resolves it. A carrier seated in any "
-    "layer brings its affordance with no new tool. Open each session on the boot seed, whole, where your harness seated none: `get(title=\"lar:///ha.ka.ba/lares/api/noosphere-boot\", aperture=\"arc\")`. `get(filter=\"[tag[lar:"
+    "layer brings its affordance with no new tool. Open each session on the boot seed, whole, where your harness seated none: `get(title=\"lar:///ha.ka.ba/lares/api/noosphere-boot\", aperture=\"arc\")`. `get(title=\"herm:lar:///\", filter=\"[tag[lar:"
     "///ha.ka.ba/lares/api]]\")` lists every carrier, each titled by its bearing, and `get(title=<carrier>, aperture=\"measure\")` reads one. "
     "Every answer leads with its has line and names the carrier that answered. Turn what you read through the five tools: "
     "let it spark a move (🜂), weigh how it sits with the mutual frame (🜄), verify its claims whatever their layer (🜁), let "
@@ -260,12 +260,11 @@ def seat_instructions(pack=None) -> str:
     return SEAT_LEAD + (" The affordances stand by heading (`act`'s description lists each one by bearing): "
                         + " · ".join(f"{facet} ({len(addresses)})" for facet, addresses in facets.items()) + "." if facets else "")
 
-# THE SEAT ASKS ITS WIKI — the words a tool's skin carries live in its affordance carrier
-# (lar:///ha.ka.ba/lares/api/pono/affordance), and the worn face's wiki renders them natively: the house skin's
-# `afford/skin/mcp` template over the LIVE recipe stack, through the vessel's own render verb (`wiki-render`,
-# lar:///engine.wiki.renders). The menu lists every carrier wearing the API tag with its role; a carrier seated above canon
-# answers in canon's place. A house standing down renders nothing, and every tool keeps its own words. A test seats its own
-# menu file in AFFORDANCE_PACK_PATH ({"carriers": {address: {"role": …, "mcp": [lines]}}}).
+# THE SEAT ASKS THE HERM — the words a tool's skin carries live in its affordance carrier
+# (lar:///ha.ka.ba/lares/api/pono/affordance), canon the herm holds, and the herm renders them natively: the house skin's
+# `afford/skin/mcp` template through the vessel's own render verb (`wiki-render`, lar:///engine.wiki.renders). The menu lists
+# every carrier wearing the API tag with its role. A house standing down renders nothing, and the seat keeps the words it
+# holds until a later read answers (`refresh_menu`). A test seats its own menu file in AFFORDANCE_PACK_PATH ({"carriers": {address: {"role": …, "mcp": [lines]}}}).
 AFFORDANCE_PACK_PATH = None
 API_TAG = "lar:///ha.ka.ba/lares/api"
 SKIN_MCP = "lar:///ha.ka.ba/lararium/tw5/afford/skin/mcp"
@@ -276,9 +275,9 @@ _MENU_SPAN = ("\\whitespace trim\n\\function nl() [charcode[10]]\n\\function tab
 
 
 def _render(span):
-    """One span through the worn face's wiki (`wiki-render`, recipe default); None where the house rendered nothing."""
+    """One span rendered in the herm, where canon rests (`wiki-render`); None where the house rendered nothing."""
     try:
-        out = uds.call("wiki-render", {"recipe": "default", "text": span})
+        out = uds.call("wiki-render", {"recipe": "herm", "text": span})
     except Exception:  # noqa: BLE001 — a house standing down renders nothing; the seat keeps its own words
         return None
     summary = ((out or {}).get("results") or {}).get("summary") or {}
@@ -336,7 +335,7 @@ def act_description(pack=None, changed=None) -> str:
 
 
 def read_affordance_pack(path=None, words=()):
-    """THE MENU YOUR WIKI RENDERS: every API carrier's role, and each address in `words` its mcp skin's lines. A seated file
+    """THE MENU THE HERM RENDERS: every API carrier's role, and each address in `words` its mcp skin's lines. A seated file
     (`path` or AFFORDANCE_PACK_PATH) reads instead; a house that renders nothing answers an empty menu."""
     empty = {"carriers": {}}
     held = path or AFFORDANCE_PACK_PATH
@@ -614,17 +613,17 @@ class LaresCoordinator:
         worldline fork-DAG into the shared `worldline/`, so `worldline()`/`kapae` read a REAL braid on
         the shipping path; the sweep/writeback/preview SHAPING rides the CLI skin + the deferred
         @daemon-cap-wire, so the params stand in the signature and thread through as the wire lands them."""
-        if all:
-            # `pour --all` = the bulk backfill across EVERY surface, on the ONE spine: it rides `sweep`,
-            # which is the drawers leg of the re-pave the CLI's `pour --all` walks. Both surfaces reach the
-            # same discovery, gate and tally, so a daemon-DOWN standalone captures identically.
-            return self.sweep("all", wing=wing, room=room)
         if writeback or dry_run:
             # STILL refuse honestly: dry_run especially would otherwise LAND on the append-only ground (the
             # tool advertises a preview it can't yet give). Writeback/preview shaping rides the deferred wire.
             raise SeatVerbOwed(
                 "pour writeback/dry_run: the writeback/preview shaping rides the deferred @daemon-cap-wire "
                 "(not yet wired) — refusing rather than capturing for real")
+        if all:
+            # `pour --all` = the bulk backfill across EVERY surface, on the ONE spine: it rides `sweep`,
+            # the drawers leg of the re-pave the CLI's `pour --all` walks. Both surfaces reach the
+            # same discovery, gate and tally, so a daemon-DOWN standalone captures identically.
+            return self.sweep("all", wing=wing, room=room)
         return capture_and_observe(self._palace, surface, pointer, wing=wing or self._wing, room=room,
                                    embed_factory=lambda: (self._embed_one, self._model))
 
@@ -1042,20 +1041,28 @@ def build_mcp(coordinator: LaresCoordinator):
         `ToolError` carrying its own words, on every tool, through this one door. Anything else stays a crash and
         stays unnamed."""
 
+        def dress(self, changed=None):
+            """THE WORDS LIVE IN THE CARRIERS: each record tool's description reads its carriers' mcp skins, and the act's every
+            carrier the menu lists."""
+            for tool, addresses in TOOL_CARRIERS.items():
+                words = [line for a in addresses for line in carrier_words(a, self._pack)]
+                if words:
+                    self._tool_manager.get_tool(tool).description = "\n".join(words)
+            self._tool_manager.get_tool("act").description = act_description(self._pack, changed)
+
         def refresh_menu(self):
             """A carrier seated or edited moves the floor: each menu read asks the floor again (the wiki's render, or the
             seated file) and compares the content it answers. Where the content moved, name the change in `act`'s
             description (the digest, the bearings gained and burned) and tell a connected client the menu changed; the
-            same content re-renders nothing."""
+            same content re-renders nothing. An empty answer reads as a house that sleeps or wakes: the seat keeps the menu it
+            holds and asks again at its next read."""
             new = read_affordance_pack(words=[a for addresses in TOOL_CARRIERS.values() for a in addresses])
             stamp = floor_stamp(new)
-            if stamp == self._pack_stamp:
+            if stamp == self._pack_stamp or not new.get("carriers"):
                 return False
             old = self._pack
             self._pack, self._pack_stamp = new, stamp
-            held = self._tool_manager.get_tool("act")
-            if held is not None:
-                held.description = act_description(new, menu_diff(old, new))
+            self.dress(menu_diff(old, new) if old.get("carriers") else None)
             try:
                 self._lowlevel_server.instructions = seat_instructions(new)
             except Exception:  # noqa: BLE001 — the instructions ride a settable attribute where the SDK allows
@@ -1909,17 +1916,7 @@ def build_mcp(coordinator: LaresCoordinator):
             return _door(address, params, session=True)
         return _door(address, params)
 
-    # THE WORDS LIVE IN THE CARRIERS: each tool's description renders through the wiki (the carriers' mcp skins), the act's
-    # from every carrier the menu lists.
-    manager = getattr(mcp, "_tool_manager", None)
-    for tool, addresses in TOOL_CARRIERS.items():
-        held = manager.get_tool(tool) if manager is not None else None
-        words = [line for a in addresses for line in carrier_words(a, pack)]
-        if held is not None and words:
-            held.description = "\n".join(words)
-    held = manager.get_tool("act") if manager is not None else None
-    if held is not None:
-        held.description = act_description(pack)
+    mcp.dress()
     return mcp
 
 
@@ -2006,15 +2003,15 @@ class DaemonCoordinator:
         # same footgun the standalone `LaresCoordinator.pour` guards. The sweep/writeback/preview shaping
         # rides in when the @daemon (or capture_and_observe) grows it; until then, refusing keeps the wire
         # honest.
-        if all:
-            # `pour --all` = the bulk backfill, now ROUTED onto the @daemon `sweep` op (the SAME spine `sweep`
-            # rides) — no refusal where the holder answers it.
-            return self.sweep(surface="all", wing=wing, room=room, sensorium_root=sensorium_root)
         if writeback or dry_run:
             raise SeatVerbOwed(
                 "pour writeback/dry_run: the @daemon `capture` verb carries no writeback/preview shaping, so "
                 "this routed surface refuses rather than silently drop them (dry_run would LAND on the "
                 "append-only ground) — owed: the shaping verb on the daemon or in capture_and_observe")
+        if all:
+            # `pour --all` = the bulk backfill, now ROUTED onto the @daemon `sweep` op (the SAME spine `sweep`
+            # rides) — no refusal where the holder answers it.
+            return self.sweep(surface="all", wing=wing, room=room, sensorium_root=sensorium_root)
         args: dict = {"surface": surface, "pointer": pointer, "wing": wing or self._wing, "room": room}
         # The addressed sensorium (an AI names it; the tool resolved it to a root) — the @daemon capture
         # verb picks the holder by root up the cap-ladder. Absent → the memory default the daemon holds.

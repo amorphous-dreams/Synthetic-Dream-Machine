@@ -14,8 +14,9 @@ const pageOf = (stream: string, words: string): string => ahTitleOf(stream, sha2
 describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
   beforeAll(async () => {
     forge = await rig({ as: "forge" });
-    c = await callRig({ cards: [CARD], wikis: { forge } });
-    c.seatCanon(forge, CANON, CARD);
+    const herm = await rig({ as: "herm" });
+    c = await callRig({ cards: [CARD], wikis: { forge, herm } });
+    c.seatCanon(herm, CANON, CARD);
     for (const [title, fields] of [[SHRINE, { text: "the shrine" }], [FAR, { breath: "om", text: "the brief" }]] as const) forge.wiki.addTiddler({ title, "$origin-bag": CANON, ...fields });
     c.table.register("carrier-act", makeCarrierActReactor(c.opts));
     c.table.register("wiki-render", makeWikiRenderReactor(c.opts));

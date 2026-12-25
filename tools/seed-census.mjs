@@ -15,7 +15,8 @@ const SEED_ORIGIN = /\b(?:loadVesselSigningSeed|loadBrowserSigningSeed|vesselSee
 // name reads open, and no receipt allows it. A face's tag secret rests per face, random, in that face's own member.
 const TAG_SECRET = /\bvesselFaceTagSecret\b/;
 const PUBLIC_SPELLING = /\bvesselIdentity\.verifyingKey\b|\bvesselGateKey\b|\bloadVesselVerifyingKey\s*\(\s*\)|\bdaemonAuth\.placeVerifyingKey\b/;
-const FACE_FALLBACK = /activeAtom\?\.key\s*\?\?\s*(?:vesselIdentity\.verifyingKey|vesselGateKey|loadVesselVerifyingKey\s*\(\s*\)|daemonAuth\.placeVerifyingKey)/;
+// The worn face's atom reads off a local, off the pointer (`hats.worn()?.atom`), or off the empty key's own door.
+const FACE_FALLBACK = /(?:(?:activeAtom|hats\.worn\(\)\?\.atom)\?\.key\s*\?\?|\bwornAtomKey\(\)\s*(?:\|\||\?\?))\s*(?:vesselIdentity\.verifyingKey|vesselGateKey|loadVesselVerifyingKey\s*\(\s*\)|daemonAuth\.placeVerifyingKey)/;
 const KEY_DOORS = new Set(['packages/lararium-node/src/node-vessel-identity.ts', 'packages/lararium-browser/src/browser-vessel-identity.ts']);
 
 // Exact source-line receipts. The K15 rule grants no exception.
@@ -107,7 +108,7 @@ export function scanText(file, source, { aliases = true } = {}) {
     const alias = code.match(/\b(?:const|let)\s+(vesselVerifyingKey)\s*=\s*(?:await\s+)?(?:vesselIdentity\.verifyingKey|vesselGateKey|loadVesselVerifyingKey\s*\(\s*\)|daemonAuth\.placeVerifyingKey)/);
     if (alias) publicAliases.add(alias[1]);
     if (publicAliases.size && !PUBLIC_SPELLING.test(code) && [...publicAliases].some(name => new RegExp(`\\b${name}\\b`).test(code))) add(i + 1, 'PUBLIC_PLACE_KEY');
-    if (publicAliases.size && /activeAtom\?\.key\s*\?\?/.test(code) && [...publicAliases].some(name => new RegExp(`\\b${name}\\b`).test(code))) add(i + 1, 'face');
+    if (publicAliases.size && /(?:(?:activeAtom|hats\.worn\(\)\?\.atom)\?\.key\s*\?\?|\bwornAtomKey\(\)\s*(?:\|\||\?\?))/.test(code) && [...publicAliases].some(name => new RegExp(`\\b${name}\\b`).test(code))) add(i + 1, 'face');
   });
   if (!aliases || KEY_DOORS.has(file)) return findings;
   const carrier = new Set();

@@ -18,6 +18,7 @@ import { join } from "node:path";
 import { invokeLocal, UdsUnreachable } from "../src/local-connector.js";
 import { relayedPlaceDid, relayReached, relaySocket, RELAY_SOURCE, releaseRelays, seatDial, seatRelay, type RelaySpawn } from "../src/vessel-dial.js";
 import { composeProject, doorRoad, houseAsk, relayFault, relaySpawnFor, runningVessel, seatHouseAsk, seatHouseDoor, standingIslands } from "../src/house-door.js";
+import { renderSpan } from "../src/command-help.js";
 import { writeFileSync } from "node:fs";
 import { decideRoute, forwardEnvFor, recordCall } from "../src/host-bridge.js";
 import { bearingArgv } from "../src/parse-args.js";
@@ -28,7 +29,7 @@ const rendezvousOf = (root: string): string =>
 const relayFor = (root: string): RelaySpawn => ({ command: process.execPath, args: ["-e", RELAY_SOURCE], env: { ...process.env, LAR_ROOT: root } });
 
 /** What the stand-in daemon heard: each line's verb and its presenter. */
-const h = { calls: [] as Array<{ verb: string; by: string }> };
+const h = { calls: [] as Array<{ verb: string; by: string }>, args: [] as unknown[] };
 
 const KEY = "cd".repeat(32);
 /** The place's key where the vessel keeps it: `<root>/hearth/identity/.vessel-key.json`. */
@@ -47,6 +48,7 @@ afterEach(() => {
   seatHouseAsk(null);
   Object.assign(doorRoad, road);
   h.calls.length = 0;
+  h.args.length = 0;
   seatDial(null);
   releaseRelays();
   server?.close();
@@ -68,8 +70,9 @@ function standDaemon(at: string, waking = false): Promise<void> {
       buf += chunk;
       const nl = buf.indexOf("\n");
       if (nl === -1) return;
-      const line = JSON.parse(buf.slice(0, nl)) as { requestId: string; verb: string; seat?: string; requestedBy: string; early?: boolean };
+      const line = JSON.parse(buf.slice(0, nl)) as { requestId: string; verb: string; args?: unknown; seat?: string; requestedBy: string; early?: boolean };
       h.calls.push({ verb: line.verb, by: line.requestedBy, ...(line.early === true ? { early: true } : {}) });
+      h.args.push(line.args);
       sock.write(`${JSON.stringify({ status: "ok", requestId: line.requestId, results: { heard: line.verb, seat: line.seat ?? null } })}\n`);
     });
   });
@@ -204,6 +207,12 @@ describe("the process's one door", () => {
     await second!("call", { bind: true });
     expect((doorRoad as unknown as { opened: number }).opened).toBe(1);
     expect(h.calls).toEqual([{ verb: "wiki-render", by: `0x${KEY}` }, { verb: "call", by: `0x${KEY}` }]);
+  });
+
+  it("help renders its span in the herm, where canon rests", async () => {
+    await plant();
+    await renderSpan("<<x>>");
+    expect(h.args).toEqual([{ recipe: "herm", text: "<<x>>" }]);
   });
 
   it("a record call's seat and the asks share the door: seated once, never twice", async () => {
