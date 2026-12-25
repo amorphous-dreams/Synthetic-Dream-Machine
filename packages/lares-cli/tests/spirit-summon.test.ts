@@ -296,7 +296,7 @@ describe("the wake speaks the nouns (wake.speaks.the-nouns): om on a stream read
     // The card carries the stream's address as it rests, and no act: the title names the work; where no card renders, the wake still names the stream.
     expect(cardCall()).toContain(`at="""${addressOf("reader.cold.n2")}"""`);
     expect(cardCall()).not.toContain(`act=`);
-    expect(text).toContain(`your stream: ${addressOf("reader.cold.n2")} (no waking card rendered: the template rendered nothing in this wiki; read it whole: lares get title='${addressOf("reader.cold.n2")}')`);
+    expect(text).toContain(`No waking card stands: the template rendered nothing in this wiki. Read it whole: lares get title='${addressOf("reader.cold.n2")}' aperture=arc`);
     expect(h.calls.some((c) => c.verb === "tiddler-get" && c.args["title"] === STREAM && c.args["recipe"] === "forge")).toBe(true);
   });
   test("ONE CARD: a summoned wake leads with its rendered card, once, and names no fallback", async () => {
@@ -310,7 +310,7 @@ describe("the wake speaks the nouns (wake.speaks.the-nouns): om on a stream read
     // The shrine stands holding its intent, so the wake reads it seated: the card leads, and no starter rides.
     expect(text.startsWith(`! Waking card ~ ${PET}`)).toBe(true);
     expect(text).not.toContain("starter");
-    expect(text).not.toContain("no waking card rendered");
+    expect(text).not.toContain("No waking card stands");
   });
   test.each([
     ["a render that fails", "wiki-render: the island answered nothing", "the render call failed: wiki-render: the island answered nothing"],
@@ -321,7 +321,7 @@ describe("the wake speaks the nouns (wake.speaks.the-nouns): om on a stream read
     h.card = "! Waking card"; h.cardFails = fails;
     const om = await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
     expect(om.exit).toBe(0);
-    expect(String(data(om)["text"])).toContain(`(no waking card rendered: ${why}; read it whole:`);
+    expect(String(data(om)["text"])).toContain(`No waking card stands: ${why}. Read it whole: lares get title='${addressOf("reader.cold.n2")}' aperture=arc`);
   });
   test("a stream of another pet's shrine refuses as usage, and a shrine no carrier answers refuses shrine-unknown", async () => {
     expect(error(await run(argv(["om", PET], { stream: `${SHRINE}/reader.cold.n2` }))).code).toBe("usage");
@@ -718,7 +718,7 @@ describe("the wake reads its own stream live, no pin and no mandate record", () 
     const r = await run(argv(["om", "cold-reader"], { shrine: pin, bearing: "reader.cold.n2" }));
     expect(r.exit).toBe(0);
     const text = String(data(r)["text"]);
-    expect(text).toContain(`your stream: ${addressOf("reader.cold.n2")}`);
+    expect(text).toContain(`Read it whole: lares get title='${addressOf("reader.cold.n2")}' aperture=arc`);
     expect(cardCall()).toContain(`at="""${addressOf("reader.cold.n2")}"""`);
     expect(cardCall()).toContain(`model="""claude-fable-5-2"""`);
     expect(text).not.toMatch(/cold-reader#[0-9]/);
