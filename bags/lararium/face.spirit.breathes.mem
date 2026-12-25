@@ -20,6 +20,8 @@ uri-path  = "face.spirit.breathes"
 
 The act lands the tiddler once, only in a wiki where the stream itself rests: a breath repeated finds its tiddler standing. A crossed stream's pointer at home holds no words, so no breath lands beside it. Where nothing stands the answer stays empty, and the terminal looks for the stream in another wiki.
 
+''An ah leaves a mark that two readers use.'' Every stream of the pet that breathes now hears it whole, as news; the minds that come later follow it as a trail. So its first line says what changed and whom it touches. Then it says what the stream tried, what it chose or dropped and why, the commit, and what tested green, and it links the mark it followed. No count bounds its words.
+
 ''An ah'' moves nothing else. Its answer draws the five newest sibling breaths under the shrine and the msgs no entry answered. Breaths flow to every stream of a pet (lar:///ha.ka.ba/memory/rulings/ahs-flow-to-every-stream-msg-goes-direct), so a stream that rests away from home sends a second ask beside its breath, `hear=home`, and hears its siblings there.
 
 ''A hum'' rests the stream in the same run: `breath` reads `hum`, `returned` holds the moment, and a landed head stays beside them. It lifts the ewer's wires and any refusal an older ask left. A stream a summons started names its summoner in `msg-from`: once the act's own writes stand it sends that stream one msg naming the return, and the answer says whether the msg landed. A hand's summons takes none. A partner's finding that no entry answered holds the whole hum (lar:///ha.ka.ba/lares/api/pono/weave#/close): nothing lands, and the answer names each finding.
@@ -101,7 +103,7 @@ Testimony: the door checks; this slot grants nothing.
 
 ````text/vnd.tiddlywiki template
 \whitespace trim
-\procedure opens(of) <$let line={{{ [<of>splitregexp[\n]trim[]!is[blank]first[]search-replace:g:regexp[\s+],[ ]] }}}><$text text={{{ [<line>split[]first[200]join[]] }}}/><$text text={{{ [<line>length[]compare:number:gt[200]then[ …]] }}}/></$let>
+\procedure opens(of) <$let line={{{ [<of>splitregexp[\n]trim[]!is[blank]first[]search-replace:g:regexp[\s+],[ ]] }}}><$text text=<<line>>/></$let>
 <$let nl={{{ [charcode[10]] }}} kind={{{ [<breath>match[hum]] :else[[ah]] }}} said={{{ [<words>lares.breath.clear[]] }}} landed-at={{{ [<said>lares.breath.title<title>,<kind>] }}} at={{{ [<title>get[msg-to]] :else[<title>] }}} waits={{{ [<kind>match[ah]then[0]] :else[lares.owed<title>,[findings]count[]] }}}>
 <$list filter="[<kind>match[hum]]" variable="hums"><$list filter="[lares.owed<title>,[findings]]" variable="msg">
 <$text text=<<msg>>/><$text text=` (${ [<msg>get[msg-from]!is[blank]] :else[<msg>get[from]!is[blank]] :else[<msg>get[stream]] }$: `/><$text text={{{ [<msg>get[note]search-replace:g:regexp[\s+],[ ]trim[]] }}}/><$text text=`)$(nl)$`/>
@@ -119,7 +121,7 @@ Testimony: the door checks; this slot grants nothing.
 <$text text=`Weave $(pet)$: ${ [<count>match[0]then[no sibling ah stands.]] :else[<count>match[1]then[1 sibling ah]] :else[<count>addsuffix[ sibling ahs]] }$${ [<count>compare:number:gt[5]subtract[5]addprefix[ (the newest 5 below; ]addsuffix[ older stand under the shrine)]] }$${ [<count>!match[0]then[:]] }$$(nl)$`/>
 <$list filter="[enlist<heard>last[5]]" variable="ah"><$text text=`  ${ [<ah>removeprefix<shrine>removeprefix[/ah/]addprefix[the shrine/ah/]] :else[<ah>removeprefix<under>] }$ · `/><$transclude $variable="opens" of={{{ [<ah>get[text]] }}}/><$text text=<<nl>>/></$list>
 <$text text=```${ [<msgs>match[0]then[No msg pending.]] :else[<msgs>] }$${ [<msgs>!match[0]then<pet>addprefix[ msg pending (answer one with `lares msg stream=]addsuffix[ caused-by=<title> note=<words>`):]] }$$(nl)$```/>
-<$list filter="[enlist<inbox>]" variable="msg"><$text text=`  ${ [<msg>split[/]last[]] }$ · from ${ [<msg>get[stream]] }$ · `/><$text text={{{ [<msg>get[note]split[]first[200]join[]] }}}/><$text text=<<nl>>/></$list>
+<$list filter="[enlist<inbox>]" variable="msg"><$text text=`  ${ [<msg>split[/]last[]] }$ · from ${ [<msg>get[stream]] }$ · `/><$text text={{{ [<msg>get[note]] }}}/><$text text=<<nl>>/></$list>
 </$let>
 </$list>
 </$let>
@@ -152,6 +154,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aKp3rS18TIKjpP7-P8GgvDxY-njC0nUK8_iISFVjbyE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q59n0u8BPYFGCXyHfRepRap6KOH_cf4VW6ayMWDmLnM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

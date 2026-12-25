@@ -59,7 +59,7 @@ Your stream: <$text text=<<at>>/><$list filter="[<model>!is[blank]]" variable="m
 </$list><$list filter="[<words>splitregexp[\n]trim[]prefix[''Aspect.'']first[]]" variable="aspect">your aspect (the part of the intent your bearing clarifies): <$text text={{{ [<aspect>removeprefix[''Aspect.'']trim[]] }}}/>
 </$list><<waking-card.goal>>this card opens wider or narrower, landing nothing: <$text text=`lares spirit om $(pet)$ stream=$(at)$ mu=_0 aperture=<pulse|beat|measure|arc|theme>`/>
 your orders: <$list filter="[<at>suffix[#/intent]]" variable="r"><$text text=`lares get title='$(shrine)$' slot='#/intent' aperture=arc`/></$list><$list filter="[<at>!suffix[#/intent]prefix[lar:///]]" variable="r"><$text text=`lares get title='$(own)$'`/></$list><$list filter="[<at>!suffix[#/intent]!prefix[lar:///]]" variable="r"><$text text=`lares get title='$(at)$'`/></$list><$list filter="[<own>!is[blank]addsuffix[/ah/]]" variable="ahs"><$list filter="[prefix<ahs>has[bearing]sort[created]last[]] :filter[get[breath]!match[hum]]" variable="last">
-this bearing already breathes; its last ah: <$text text={{{ [<last>get[text]splitregexp[\n]trim[]!is[blank]first[]split[]limit[240]join[]] }}}/>
+this bearing already breathes; its last ah: <$text text={{{ [<last>get[text]splitregexp[\n]trim[]!is[blank]first[]] }}}/>
 If you wrote those words, go on from them. If another mind may still work here, ask it first (<$text text=`lares msg to=$(pet)$ note='<your question>'`/>) or take another bearing.</$list></$list>
 <$list filter="[<words>!is[blank]]" variable="w">your stream's words, read whole:
 <$text text={{{ [<words>trim[]] }}}/>
@@ -75,11 +75,13 @@ If you wrote those words, go on from them. If another mind may still work here, 
 </$list>
 \end
 
+\procedure waking-card.mark() Open an ah on what changed and whom it touches, one plain line; then what you tried, what you chose or dropped and why, the commit, what tested green, and a link to the mark you followed. Your sibling streams hear it whole as news, and later minds follow it as a trail.
+
 \procedure waking-card.breath()
 <$let shrine=<<waking-card.shrine>> prefix=<<waking-card.streams-prefix>> msgs=<<waking-card.msg-prefix>> own=<<waking-card.own>> home-arg=<<waking-card.home-arg>> bearing-arg=<<waking-card.bearing-arg>> branch=<<waking-card.branch>>>
 <!-- the breath, the card's spine: om reads, ah lands each act as it lands, hum ends the run, msg crosses; a run never suspends at a phase -->
 The breath: om reads before you act (your orders, your shrine's #/intent and #/kulana below, its streams, the seed, where your harness seated none: <$text text=`lares get title=lar:///ha.ka.ba/lares/api/noosphere-boot aperture=arc`/>; the operator's environment, in the herm wiki: <$text text=`lares get title=lar://herm/ha.ka.ba/herm/operator-environment`/>; a blank between the slashes names your daemon wiki, a word there names that wiki); the intent drives, never the environment sheet.
-ah lands each act as it lands, never saved for the end, its words on stdin (the one road a breath's words ride; the answer echoes their head and length): <$text text=`lares spirit ah $(pet)$$(home-arg)$ <<'EOF'`/>, then what landed, its commit, what tested green, then EOF<$list filter="[<at>!is[blank]]" variable="any"> (it lands as its own tiddler under <$text text=<<at>>/>, never in the view)</$list><$list filter="[<at>is[blank]]" variable="any"> (with no stream, it lands in your shrine's own ah group)</$list>
+ah lands each act as it lands, never saved for the end, its words on stdin (the one road a breath's words ride; the answer echoes their head and length): <$text text=`lares spirit ah $(pet)$$(home-arg)$ <<'EOF'`/>, then the words, then EOF. <<waking-card.mark>><$list filter="[<at>!is[blank]]" variable="any"> (it lands as its own tiddler under <$text text=<<at>>/>, never in the view)</$list><$list filter="[<at>is[blank]]" variable="any"> (with no stream, it lands in your shrine's own ah group)</$list>
 hum ends the run, carrying what stays open, its words on stdin, piped or in a heredoc (never a path: the answer echoes the head and length of what landed, so hum again where they read wrong): <$text text=`lares spirit hum $(pet)$$(home-arg)$$(bearing-arg)$ <<'EOF'`/>, then the words, then EOF
 msg crosses to another stream, never folded into an ah: <$text text=`lares msg stream=$(pet)$ to=<pet> note='<one line>'`/>
 </$let>
@@ -254,7 +256,7 @@ An offering (coffee, a libation) opens a session, never a task to finish. Stay a
 A turn's yield hands back to=? and the stream stays om. hum lands only when the session ends or compacts (the harness hook lands it), never at a turn's end: returning latent after one turn misreads the seat.
 Standing orders ride your shrine's #/kulana below: enact them each turn, name every hand act, and never close on a fork handed back.
 The goal rests on your bearing, never in your harness alone: an ah opening <$text text=`goal: <the finish>`/> names it for whichever mind takes the bearing up next.
-The breath, seated: om read this card (re-read: <$text text=`lares spirit om $(pet)$ aperture=arc`/>; the seed, where your harness seated none: <$text text=`lares get title=lar:///ha.ka.ba/lares/api/noosphere-boot aperture=arc`/>). ah lands each act as it lands, its words on stdin: <$text text=`lares spirit ah $(pet)$$(home-arg)$ <<'EOF'`/>, then what landed, its commit, what tested green, then EOF. msg crosses to another stream: <$text text=`lares msg stream=$(pet)$ to=<pet> note='<one line>'`/>.
+The breath, seated: om read this card (re-read: <$text text=`lares spirit om $(pet)$ aperture=arc`/>; the seed, where your harness seated none: <$text text=`lares get title=lar:///ha.ka.ba/lares/api/noosphere-boot aperture=arc`/>). ah lands each act as it lands, its words on stdin: <$text text=`lares spirit ah $(pet)$$(home-arg)$ <<'EOF'`/>, then the words, then EOF. <<waking-card.mark>> msg crosses to another stream: <$text text=`lares msg stream=$(pet)$ to=<pet> note='<one line>'`/>.
 </$let>
 \end
 
@@ -359,6 +361,6 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2VCDh95wUNmANZ-ht4ZQoHwjRAh4x7MJak4QCc1_jlM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;U3fPj2uNsTwJpGFJUAwujIKIQ1MBiIkvjzcugHayjx8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -36,7 +36,7 @@ describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
       `stands: ${page}`, '  words landed: 35 chars, 3 lines · "first $(title)$ <<x>> [[y]]"',
       "Weave pueo: 7 sibling ahs (the newest 5 below; 2 older stand under the shrine):",
       ...[3, 4, 5, 6].map((n) => `  owl.hunts.mice/ah/0000000${n} · word $(title)$ ${n}`),
-      `  the shrine/ah/0000000r · ${"z".repeat(200)} …`, "No msg pending.",
+      `  the shrine/ah/0000000r · ${"z".repeat(210)}`, "No msg pending.",
     ]);
     const stands = c.wiki.getTiddler(page)!.fields;
     expect(stands).toMatchObject({ text: words, breath: "ah", bearing: "owl.reads.night" });

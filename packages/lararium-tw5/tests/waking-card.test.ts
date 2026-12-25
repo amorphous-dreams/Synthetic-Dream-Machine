@@ -125,7 +125,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(card).toContain("Work in OODA-HA loops until you feel tired, then hum: take as many turns as you can, ah after ah, and no phase ever suspends a run.");
     expect(card).toContain("Each ah lands in your own stream as its act lands (");
     // TheBreath: om reads, ah as each act lands, hum ends the run, msg crosses; one environment record
-    expect(card).toContain(`ah lands each act as it lands, never saved for the end, its words on stdin (the one road a breath's words ride; the answer echoes their head and length): lares spirit ah ${PET} <<'EOF', then what landed`);
+    expect(card).toContain(`ah lands each act as it lands, never saved for the end, its words on stdin (the one road a breath's words ride; the answer echoes their head and length): lares spirit ah ${PET} <<'EOF', then the words, then EOF. Open an ah on what changed and whom it touches`);
     expect(card.split("\n").filter((l) => /lares spirit (?:ah|hum) [^\n]*(?:add|text|file|record)=/.test(l) && !/slot=/.test(l))).toEqual([]);
     expect(card).toContain(`hum ends the run, carrying what stays open, its words on stdin, piped or in a heredoc (never a path: the answer echoes the head and length of what landed, so hum again where they read wrong): lares spirit hum ${PET} bearing=<bearing> <<'EOF', then the words, then EOF`);
     expect(card).toContain(`msg crosses to another stream, never folded into an ah: lares msg stream=${PET} to=<pet>`);
