@@ -1017,8 +1017,7 @@ export function mountProjection(ctx: IslandContext): () => void {
     container:   storyContainer,
   });
 
-  // Stylesheet camera — PageStylesheet → a fake <style>; we read its textContent. (The fakeDocument
-  // half of mountPanel; the shadow-root half lives main-side.)
+  // Stylesheet camera — PageStylesheet → a fake <style>; we read its textContent.
   const styleWidget = tw.wiki.makeTranscludeWidget(TW5_PAGE_STYLESHEET, {
     document:     fakeDoc,
     parentWidget: tw.rootWidget,

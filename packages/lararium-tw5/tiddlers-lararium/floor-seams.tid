@@ -251,7 +251,7 @@ MOVES sensorium-capture-recall m transfer-entropy* gaussian-cmi* fisher-rao*
 GUARDS sensorium-capture-recall e2e mcp-seat-binds-the-hearth watcher-cut-c
 
 SEAM glass-record-port
-MOVES glass-record-port t glass* record-port* recording-* tw5-browser-surface* tw5-camera* outbound-bridge* boot-census* nalu-form*
+MOVES glass-record-port t glass* record-port* recording-* tw5-camera* outbound-bridge* boot-census* nalu-form*
 GUARDS glass-record-port e2e outbound-bridge.e2e
 GUARDS glass-record-port path packages/lararium-tw5/tests/outbound-bridge*.test.ts
 

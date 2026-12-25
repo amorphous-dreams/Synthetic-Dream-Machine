@@ -102,7 +102,6 @@ export type {
   WikiSenseProofRecord,
   WikiSenseFederateRefusal,
 } from "./wiki-sense-supervision.js";
-export { mountPanel, setPalette, setBootSplash } from "./tw5-browser-surface.js";
 export type {
   TW5Wiki,
   TW5Tiddler,

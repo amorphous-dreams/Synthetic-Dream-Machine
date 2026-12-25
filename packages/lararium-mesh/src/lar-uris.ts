@@ -251,7 +251,6 @@ export const CAP_EVENT_PREKEY_TAG     = stableTagUri("cap-event/prekey");
 export const CAP_EVENT_CGKA_TAG       = stableTagUri("cap-event/cgka");
 export const CAP_EVENT_DELEGATION_TAG = stableTagUri("cap-event/delegation");
 export const CAP_EVENT_REVOCATION_TAG = stableTagUri("cap-event/revocation");
-export const BOOT_SPLASH_ACTIVE_URI = stableLarUri("state/boot-splash/active");
 
 // ── Social plane ──────────────────────────────────────────────────────────
 
