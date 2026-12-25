@@ -3,17 +3,20 @@ import { buildGenesisDoc, verifyGenesisArtifact, type GenesisInputs } from "../s
 import { floorManifestBytes, floorManifestCid, GENESIS_FLOOR_TIDDLER, cutFloorBag } from "../src/floor-manifest.js";
 import { genesisFloorOffering } from "../src/floor-offering.js";
 import { bootSetPluginCids } from "../src/cas.js";
+import { sha256HexBytesSync } from "../src/crypto.js";
 import { GENESIS_CID_ENGINE_TIDDLER, GENESIS_CID_PLUGINS_TIDDLER, genesisCasManifestFromSeed } from "../src/genesis-doc.js";
 
 describe("genesis floor seed", () => {
   it("carries the floor in CAS without moving region folds or boot plugin membership", async () => {
     const coreBlob = new TextEncoder().encode("core");
-    const inputs: GenesisInputs = { actorSeed: "11".repeat(32), coreBlob, coreVersion: "1", plugins: [] };
+    const blob = new TextEncoder().encode("base");
+    const base = { id: "lararium-boot-shadows", version: "unknown", sha256: sha256HexBytesSync(blob), mimeType: "application/json", blob, license: "MIT", kind: "base" as const };
+    const inputs: GenesisInputs = { actorSeed: "11".repeat(32), coreBlob, coreVersion: "1", plugins: [base] };
     const empty = cutFloorBag({});
     const ledger = cutFloorBag({ "lar:///ledger/a": { tiddler: { title: "lar:///ledger/a" } } });
     const baseline = buildGenesisDoc(inputs);
     const sdm = cutFloorBag({ "lar:///sdm/a": { tiddler: { title: "lar:///sdm/a" } } });
-    const offering = await genesisFloorOffering({ actorSeed: inputs.actorSeed, plugins: inputs.plugins, provenanceOf: () => ({ source: "s", commit: "c", path: "p", licence: "MIT" }) });
+    const offering = await genesisFloorOffering({ actorSeed: inputs.actorSeed, plugins: inputs.plugins, provenanceOf: () => ({ source: "https://example.test", commit: "0".repeat(40), path: "p", licence: "MIT" }) });
     const manifest = { format: "lararium-floor-manifest" as const, engine: baseline.engineCid, plugins: offering.cid, records: { lararium: empty.index.cid, ledger: ledger.index.cid, sdm: sdm.index.cid } };
     const floor = { manifest, bags: { ledger, lararium: empty, sdm }, offering: { bytes: offering.bytes, cid: offering.cid } };
     const without = baseline;
