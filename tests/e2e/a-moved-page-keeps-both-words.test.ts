@@ -15,7 +15,7 @@
  */
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { openStaged, awaitRendezvous, foundStagedHearth, stageDir, type CliResult, type LarInstance } from "../harness/instance.js";
 
@@ -74,6 +74,10 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     mkdirSync(process.env["HOME"], { recursive: true });
     lar = await openStaged({ root, tag: "moved-page", found: async (cli, staged) => { await foundStagedHearth(cli, staged, "steward", ["engineer"]); } });
     if (!(await awaitRendezvous(lar))) throw new Error(`the staged daemon reached live but bound no rendezvous:\n${lar.bootLog().slice(-800)}`);
+    // THE HOUSE GREW FROM THIS CHECKOUT'S SEED: an exported LAR_GENESIS wins over the staged one, and the walk would read another build.
+    const seed = JSON.parse(readFileSync(join(root, "hearth", "vessel", "genesis-pin.json"), "utf8")) as { dir: string; seedCid: string };
+    console.log(`[walk] SEED: ${seed.seedCid} at ${seed.dir} (scratch root ${root})`);
+    expect(seed.dir, "the seed lies under the scratch root").toBe(join(root, "genesis"));
     const p = await lar.cli(["persona", "new", "1", "name=engineer", "json=true"]);
     if (p.code !== 0) throw new Error(`persona 1 failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
     door = await import(TEST_DOOR) as typeof door;
