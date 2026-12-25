@@ -57,10 +57,11 @@ export async function seatFollowScenario(makePool: (portPolicy: PortPolicy) => V
   // The cap holds two: a third wiki sends off the oldest, unless a page has it open.
   first.pool.placePort("garden", "page", { type: "port:open", portId: "p", wikiUri: "garden", actor: "page", width: "full", maxRecordBytes: 4096, maxBatchBytes: 8192 });
   await first.ask("orchard");
-  const underAPage = first.pool.keptWikis().filter((id) => first.pool.has(id));
+  // Which wikis stand, sorted: they wake side by side, so the pool's own order names no winner.
+  const underAPage = first.pool.keptWikis().filter((id) => first.pool.has(id)).sort();
   first.pool.closePortBinding("page");
   await first.residency.sweepsSettled();
-  const pageGone = first.pool.keptWikis().filter((id) => first.pool.has(id));
+  const pageGone = first.pool.keptWikis().filter((id) => first.pool.has(id)).sort();
   await first.pool.disposeAll();
   const second = compose("bo", { writeSlot: "personal" });
   const keptAtRotation = second.pool.keptWikis();
@@ -72,5 +73,5 @@ export async function seatFollowScenario(makePool: (portPolicy: PortPolicy) => V
 export const SEAT_FOLLOW_ANSWERS = {
   before: { writeSlot: "personal", draft: url("ada/garden/draft") }, after: { writeSlot: "working", draft: url("ada/garden/draft") },
   read: { writeSlot: "working", draft: null }, mintedByRead: false, opened: { writeSlot: "working", draft: url("ada/notes/draft") },
-  underAPage: ["herm", "garden", "notes", "orchard"], pageGone: ["herm", "notes", "orchard"], keptAtRotation: [], rotated: { writeSlot: "personal", draft: url("bo/garden/draft") },
+  underAPage: ["garden", "herm", "notes", "orchard"], pageGone: ["herm", "notes", "orchard"], keptAtRotation: [], rotated: { writeSlot: "personal", draft: url("bo/garden/draft") },
 };
