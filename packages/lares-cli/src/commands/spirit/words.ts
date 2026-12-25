@@ -1,7 +1,7 @@
 /** DAM: no clock, no state; imports file and stdin reads, spirit word checks, and the CLI door grammar. */
 import { readFileSync, statSync } from "node:fs";
 import { stdin } from "node:process";
-import { residueCut, secretCount, SpiritRefusal } from "@lararium/mesh/spirit-shrine";
+import { redactedText, residueCut, secretCount } from "@lararium/mesh/spirit-shrine";
 import { DoorUsage } from "../door-call.js";
 import type { ParsedArgs } from "../../parse-args.js";
 
@@ -19,6 +19,8 @@ export function namesAFile(value: string): boolean {
 }
 /** stdin, read ONCE for the whole command: a line the door could not take rests in the outbox with the same words it read. */
 let stdinRead: Promise<string> | null = null;
+/** How many secret shapes left the words this command read. */
+let carryRedacted = 0;
 /** A suite's stdin (`SpiritSeams.stdin`), else null for the process's own. */
 let stdinFrom: (() => Promise<string>) | null = null;
 /** True where stdin stands a terminal (no words piped); a suite's stdin never does. */
@@ -26,7 +28,7 @@ let stdinTty = (): boolean => Boolean(stdin.isTTY);
 /** Seat the stdin a command reads: a suite's reader, or null for the process's own. The once-read cache starts fresh. */
 export function useStdin(read: (() => Promise<string>) | null): void {
   // The process's own stdin reads once: words already read off it stand, since a second read finds it drained.
-  if (read !== null || stdinFrom !== null) stdinRead = null;
+  if (read !== null || stdinFrom !== null) { stdinRead = null; carryRedacted = 0; }
   stdinFrom = read;
   stdinTty = read === null ? () => Boolean(stdin.isTTY) : () => false;
 }
@@ -58,14 +60,21 @@ export async function breathWords(args: ParsedArgs, cure: string): Promise<strin
 }
 /** The line that lands a hum's words, as a cure names it. */
 export const humCure = (line: string): string => `\`lares spirit ${line} <<'EOF'\` then your words, then \`EOF\` (or pipe them: \`… | lares spirit ${line}\`)`;
-/** A carry's words, read whole off stdin: no card lands a carry, so the strict guard reads the UNCUT text here, and only then the text cuts at the cap. */
-export async function residueWords(args: ParsedArgs, line: string): Promise<{ text: string; cut: boolean }> {
-  const raw = await breathWords(args, humCure(line));
-  const shapes = secretCount(raw);
-  if (shapes > 0) {
-    throw new SpiritRefusal("spirit-secret-shaped", `spirit-secret-shaped: the words hold ${shapes} secret-shaped string(s), so nothing landed; clear them at the source, then hum again: \`lares spirit ${line} <<'EOF' … EOF\``, 4);
-  }
-  return residueCut(raw);
+/**
+ * A CARRY'S WORDS LAND, each secret shape taken out in place. The session that wrote them has closed, so nobody stands there to
+ * mend a refusal, and a content hash wears the shape of an invite token. The clean words take the place of the ones read, so
+ * the outbox rests what the shrine lands. Answers how many shapes left.
+ */
+export async function cleanCarry(): Promise<number> {
+  const raw = await stdinWords(), shapes = secretCount(raw);
+  if (shapes > 0) { stdinRead = Promise.resolve(redactedText(raw)); carryRedacted = shapes; }
+  return carryRedacted;
+}
+/** A carry's words, clean and then cut at the cap, with how many secret shapes left them. */
+export async function residueWords(args: ParsedArgs, line: string): Promise<{ text: string; cut: boolean; redacted: number }> {
+  await breathWords(args, humCure(line));
+  const redacted = await cleanCarry();
+  return { ...residueCut(await stdinWords()), redacted };
 }
 
 /** The longest head an echo or a weave line shows of an ah's words. */

@@ -216,7 +216,7 @@ async function landCarry(args: ParsedArgs, ctx: C): Promise<number> {
   if (instance !== "" && !INSTANCE.test(instance)) throw new DoorUsage("instance= names a session id (letters, digits, '-' and '_')");
   // The carry writes nothing to the card; its lineage runs per instance, so each instance keeps its own chain.
   const rec = (await resolveRecord(args, "hum", pet))!;
-  const { text, cut } = await residueWords(args, `hum ${pet} end=compaction`);
+  const { text, cut, redacted } = await residueWords(args, `hum ${pet} end=compaction`);
   const key = rec.id ?? pet;
   const { entries: chain, unread } = await latestCarry(args, "hum", [...new Set([key, pet])]);
   // Each instance keeps its own chain; one with none yet takes the newest on its bearing (`carryParent`).
@@ -228,9 +228,9 @@ async function landCarry(args: ParsedArgs, ctx: C): Promise<number> {
   const depth = carryDepth(parent);
   const landed = await landResidue(args, "hum", title, text, { ...carryFields({ pet, key, instance, base: rec.base, parent, now: stamp, bearing }), ...(unread ? { "lineage-unread": "true" } : {}) });
   emit(args, {
-    ok: true, data: { pet, uri: rec.uri, spiritId: key, title, hash, depth, parent: parent?.title ?? null, landed, cut, ...(unread ? { unread: "carry lineage list unread at home" } : {}) },
+    ok: true, data: { pet, uri: rec.uri, spiritId: key, title, hash, depth, parent: parent?.title ?? null, landed, cut, redacted, ...(unread ? { unread: "carry lineage list unread at home" } : {}) },
     human: () => {
-      console.log(`${landed === "put" ? "landed" : "already stands"}: ${title} (depth ${depth})${cut ? ` (cut at ${RESIDUE_CAP_CHARS} chars)` : ""}`);
+      console.log(`${landed === "put" ? "landed" : "already stands"}: ${title} (depth ${depth})${cut ? ` (cut at ${RESIDUE_CAP_CHARS} chars)` : ""}${redacted > 0 ? ` (${redacted} secret-shaped string(s) taken out)` : ""}`);
       console.log(unread ? "  carry lineage list unread at home; this carry marks its parent unknown" : "  the card stays untouched; the carry's lineage holds the path");
     },
   });
