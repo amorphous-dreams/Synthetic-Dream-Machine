@@ -3,11 +3,11 @@ type: text/vnd.tiddlywiki
 caption: a title the face lacks and a wiki beside it holds
 
 <!-- The body of a tiddler the face's wiki lacks, where a wiki beside it holds one of that title: the page asks each wiki's live
-     store as it paints (`lar-beside`) and offers the address. The core's own missing-tiddler hint follows. -->
+     store as it paints (`lar-beside`) and offers the address. The offer speaks alone: the core's missing-tiddler hint, which invites a
+     person to create the page here, draws only where no wiki holds the title. -->
 \whitespace trim
 <div class="lar-missing-offer">
 <$list filter="[all[current]lar-beside[]]" variable="address">
 <p><$text text={{{ [<address>lar-place[wiki]] }}}/>&#32;holds a tiddler of this title:&#32;<$link to=<<address>>><$text text=<<address>>/></$link></p>
 </$list>
 </div>
-<$transclude tiddler="$:/language/MissingTiddler/Hint"/>
