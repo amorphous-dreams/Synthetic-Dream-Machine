@@ -25,6 +25,11 @@
  *        and both edits rest.
  *   B3   an island that goes before it hands its bytes over leaves the receipt stalled, never issued.
  *   B4   `receiptInStore` opens no handle for such a document, and a save the sealed store holds in memory still refuses.
+ *   C1   the vessel reads through the island: the saved bytes and a named reader's value cross, the document opens nowhere
+ *        on the vessel, and each failure names itself (no holder, no such reader, a reader that throws, a holder whose port closed).
+ *   C2   each landed save tells the vessel's listeners, and the ledger lists the documents islands hold.
+ *   C3   one flush covers both rests: the vessel's own copies flush in its Repo, an island's documents settle through the
+ *        door, and a write the disk refused throws naming the document.
  *   R14  a real worker thread, killed while it writes: the store loads every chunk that landed, the ledger drops the dead
  *        island's entries, and the vessel never opened its document. The worker runs the BUILT module (`dist/island-repo.js`).
  */
@@ -37,7 +42,7 @@ import * as A from "@automerge/automerge";
 import { attachMessageChannelSync, islandPeersOf, makeIslandRepo } from "../src/island-repo.js";
 import { compactingStorage } from "../src/compacting-storage.js";
 import { shareConfigOf, type AsksFirstFn } from "../src/federation-gate.js";
-import { islandHearsWhatItOpened, islandRestDoor, seatRestDoor, type RestDoor } from "../src/rest-door.js";
+import { REST_READS_BYTES, flushRepoAndDoor, islandHearsWhatItOpened, islandRestDoor, seatRestDoor, standRestReader, type RestDoor } from "../src/rest-door.js";
 import { REPO_METHODS_READ, standRelay, type Relay } from "../src/relay-release.js";
 import { answerReceiptWithHeads, receiptInStore } from "../src/receipt-with-heads.js";
 
@@ -532,6 +537,75 @@ describe("a receipt for a document its island rests", { timeout: 60_000 }, () =>
     expect(vessel.store.cold(handle.documentId)?.notes).toEqual({ a: "x" });
     await expect(receiptInStore(vessel.repo, [handle.documentId], leg, heads, { heldOf: () => "save-unsealed", looseOf: () => 1 }))
       .rejects.toThrow(/save-rests-in-memory/);
+  });
+});
+
+describe("the vessel reads a document through the island that holds it", { timeout: 60_000 }, () => {
+  test("C1: bytes and a named reader's value cross; the vessel opens nothing; each failure names itself", async () => {
+    standRestReader("note-count", (doc) => Object.keys((doc as Doc).notes).length);
+    standRestReader("throws", () => { throw new Error("the reader broke"); });
+    const vessel = standVessel();
+    const island = await standIsland(vessel);
+    const handle = island.repo.create<Doc>({ notes: {} });
+    handle.change((d) => { d.notes["a"] = "x"; d.notes["b"] = "y"; });
+
+    expect(await vessel.door.read(handle.documentId, "note-count")).toEqual({ value: 2 });
+    const bytes = await vessel.door.read(handle.documentId, REST_READS_BYTES);
+    expect((A.load<Doc>((bytes as { value: Uint8Array }).value)).notes).toEqual({ a: "x", b: "y" });
+    expect(holdsOpen(vessel, handle.documentId)).toBe(false);
+    expect(vessel.loads).toEqual([]);
+
+    expect(await vessel.door.read(handle.documentId, "no-such-reader")).toEqual({ refusal: expect.stringMatching(/^rest-reader-unnamed: .*"no-such-reader"/) });
+    expect(await vessel.door.read(handle.documentId, "throws")).toEqual({ refusal: "rest-reader-fault: the reader broke" });
+    expect(await vessel.door.read("4NMNnkMhL8jXrdJ9jamS58PAVdXu", "note-count")).toEqual({ refusal: expect.stringMatching(/^rest-document-unheld: /) });
+
+    island.close();
+    await until("the vessel hears the island's port close", () => !vessel.repo.peers.includes(island.repo.peerId));
+    expect(await vessel.door.read(handle.documentId, "note-count")).toEqual({ refusal: expect.stringMatching(/^rest-(document-unheld|island-gone): /) });
+  });
+
+  test("C2: a landed save tells the vessel's listeners, a refused one tells nobody, and the ledger lists held documents", async () => {
+    const vessel = standVessel();
+    const island = await standIsland(vessel);
+    const saved: string[] = [];
+    const stop = vessel.door.onSaved((documentId) => saved.push(documentId));
+    const handle = island.repo.create<Doc>({ notes: {} });
+    await island.repo.flush();
+    expect(saved).toContain(handle.documentId);
+    expect(vessel.door.ledger.documents()).toEqual([handle.documentId]);
+
+    saved.length = 0;
+    vessel.store.failing = "EIO";
+    handle.change((d) => { d.notes["a"] = "x"; });
+    await island.repo.flush().catch(() => {});
+    expect(saved).toEqual([]);
+    vessel.store.failing = null;
+    stop();
+    island.close();
+    await until("the ledger drops the closed island", () => vessel.door.ledger.documents().length === 0);
+  });
+});
+
+describe("one flush covers the vessel's copies and the islands' documents", { timeout: 60_000 }, () => {
+  test("C3: an island's unsaved edit rests after the flush, and a refused write throws naming its document", async () => {
+    const vessel = standVessel();
+    const island = await standIsland(vessel);
+    const own = vessel.repo.create<Doc>({ notes: { mine: "the vessel's own" } });
+    const handle = island.repo.create<Doc>({ notes: {} });
+    handle.change((d) => { d.notes["a"] = "unsaved"; });
+    await flushRepoAndDoor(vessel.repo, [own.documentId, handle.documentId]);
+    expect(vessel.store.cold(handle.documentId)?.notes).toEqual({ a: "unsaved" });
+    expect(vessel.store.cold(own.documentId)?.notes).toEqual({ mine: "the vessel's own" });
+    expect(holdsOpen(vessel, handle.documentId)).toBe(false);
+
+    handle.change((d) => { d.notes["b"] = "unsaved too"; });
+    await flushRepoAndDoor(vessel.repo);
+    expect(vessel.store.cold(handle.documentId)?.notes).toEqual({ a: "unsaved", b: "unsaved too" });
+
+    vessel.store.failing = "EIO: the disk refused the write";
+    handle.change((d) => { d.notes["c"] = "refused"; });
+    await expect(flushRepoAndDoor(vessel.repo, [handle.documentId])).rejects.toThrow(new RegExp(`rest-store-fault: ${handle.documentId} .*EIO`));
+    vessel.store.failing = null;
   });
 });
 

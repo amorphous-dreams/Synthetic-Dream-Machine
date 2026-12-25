@@ -23,12 +23,17 @@
  * island's word that it flushed decides nothing by itself: the vessel's store wrote each of those saves before the island
  * could answer. Which heads those bytes carry stays the island's own claim: the vessel reads no document to check it.
  *
+ * THE VESSEL READS THROUGH THE ISLAND. A reader on the vessel that needs something of a document it holds no copy of asks the
+ * holding island by a reader's name (`read`): the whole saved bytes, or what a reader the island's thread stood makes of the
+ * document (`standRestReader`). The document stays in the island; an island that holds none, stands no such reader, or went
+ * first answers by name.
+ *
  * THE LEDGER names which island opened which document: an island opens one by its first range load or save of it, and
  * closes every one when its port closes. The vessel announces a document to an island only where the ledger names that
  * island, and it opens a document two islands both hold so each one's edit reaches the other (`relay-release`).
  */
 import type { DocumentId, PeerId, Repo } from "@automerge/automerge-repo";
-import { getHeads, hasHeads } from "@automerge/automerge";
+import { getHeads, hasHeads, save, type Doc } from "@automerge/automerge";
 import type { DocStorage, DocStorageChunk, DocStorageKey } from "./automerge-repo.js";
 import type { AsksFirstFn } from "./federation-gate.js";
 
@@ -39,6 +44,8 @@ const REST_RELEASED = "lar:rest-released";
 const REST_RESUME = "lar:rest-resume";
 const REST_FLUSH = "lar:rest-flush";
 const REST_FLUSHED = "lar:rest-flushed";
+const REST_READ = "lar:rest-read";
+const REST_READING = "lar:rest-reading";
 
 type RestOp = "load" | "save" | "remove" | "loadRange" | "removeRange";
 interface RestAsk { type: typeof REST_ASK; askId: string; op: RestOp; key: string[]; data?: Uint8Array }
@@ -47,6 +54,8 @@ interface RestRelease { type: typeof REST_RELEASE; askId: string; documentId: st
 interface RestReleased { type: typeof REST_RELEASED; askId: string }
 interface RestResume { type: typeof REST_RESUME; documentId: string }
 interface RestFlush { type: typeof REST_FLUSH; askId: string; documentId: string }
+interface RestRead { type: typeof REST_READ; askId: string; documentId: string; reader: string }
+interface RestReading { type: typeof REST_READING; askId: string; held: boolean; refusal?: string; value?: unknown }
 interface RestFlushed { type: typeof REST_FLUSHED; askId: string; held: boolean; failed: string | null }
 
 /** The refusals an ask may answer with. */
@@ -54,6 +63,26 @@ export const REST_DOOR_CLOSED = "rest-door-closed";
 export const REST_KEY_REFUSED = "rest-key-refused";
 export const REST_ACCESS_REFUSED = "rest-access-refused";
 export const REST_STORE_FAULT = "rest-store-fault";
+/** No island on the door holds the document the vessel asked to read. */
+export const REST_DOCUMENT_UNHELD = "rest-document-unheld";
+/** The island that holds the document stands no reader of the name the vessel asked for. */
+export const REST_READER_UNNAMED = "rest-reader-unnamed";
+/** The island's reader threw. */
+export const REST_READER_FAULT = "rest-reader-fault";
+/** The island that held the document went before it answered. */
+export const REST_ISLAND_GONE = "rest-island-gone";
+
+/** The reader every island answers: the whole document, saved. */
+export const REST_READS_BYTES = "bytes";
+
+const READERS = new Map<string, (doc: unknown) => unknown>();
+READERS.set(REST_READS_BYTES, (doc) => save(doc as Doc<unknown>));
+
+/**
+ * Stand a named reader in this island thread: the vessel asks an island for what the reader makes of a document the island
+ * holds (`RestDoor.read`), and the answer crosses by structured clone. The document itself stays in the island.
+ */
+export function standRestReader(name: string, read: (doc: unknown) => unknown): void { READERS.set(name, read); }
 
 /** A rest ask that refused, by name. */
 export class RestDoorRefusal extends Error {
@@ -65,7 +94,7 @@ export class RestDoorRefusal extends Error {
 export function readsAsRestMessage(raw: unknown): boolean {
   if (typeof raw !== "object" || raw === null) return false;
   const t = (raw as { type?: unknown }).type;
-  return t === REST_ASK || t === REST || t === REST_RELEASE || t === REST_RELEASED || t === REST_RESUME || t === REST_FLUSH || t === REST_FLUSHED;
+  return t === REST_ASK || t === REST || t === REST_RELEASE || t === REST_RELEASED || t === REST_RESUME || t === REST_FLUSH || t === REST_FLUSHED || t === REST_READ || t === REST_READING;
 }
 
 type PortLike = {
@@ -199,10 +228,32 @@ export function islandRestDoor(syncPort: MessagePort): IslandRestDoor {
     try { port.postMessage(reply); } catch { /* a closed port takes no word */ }
   };
 
+  /** The vessel asks what a named reader makes of one document this island holds. */
+  const readFor = (word: RestRead): void => {
+    const reply: RestReading = { type: REST_READING, askId: word.askId, held: false };
+    const handle = bound?.handles[word.documentId as DocumentId];
+    if (handle?.isReady()) {
+      reply.held = true;
+      const reader = READERS.get(word.reader);
+      if (!reader) reply.refusal = `${REST_READER_UNNAMED}: this island stands no "${word.reader}" reader`;
+      else {
+        try { reply.value = reader(handle.doc()); }
+        catch (error) { reply.refusal = `${REST_READER_FAULT}: ${error instanceof Error ? error.message : String(error)}`; }
+      }
+    }
+    try { port.postMessage(reply); }
+    catch (error) {
+      // A value the port cannot carry answers as the reader's fault, by name.
+      try { port.postMessage({ type: REST_READING, askId: word.askId, held: true, refusal: `${REST_READER_FAULT}: ${error instanceof Error ? error.message : String(error)}` } satisfies RestReading); } catch { /* a closed port takes no word */ }
+    }
+  };
+
   listen(port, "message", (data) => {
     if (!readsAsRestMessage(data)) return;
-    const message = data as RestAnswer | RestRelease | RestResume | RestFlush;
-    if (message.type === REST_FLUSH) {
+    const message = data as RestAnswer | RestRelease | RestResume | RestFlush | RestRead;
+    if (message.type === REST_READ) {
+      if (typeof message.askId === "string" && typeof message.documentId === "string" && typeof message.reader === "string") readFor(message);
+    } else if (message.type === REST_FLUSH) {
       if (typeof message.askId === "string" && typeof message.documentId === "string") void flushFor(message);
     } else if (message.type === REST) {
       const settle = waiting.get(message.askId);
@@ -271,6 +322,8 @@ export function islandRestDoor(syncPort: MessagePort): IslandRestDoor {
 export interface RestLedger {
   holds(peerId: string, documentId: string): boolean;
   holders(documentId: string): readonly string[];
+  /** Every document some island holds through the door now. */
+  documents(): readonly string[];
   /** Hear each document whose holders moved. Answers the unsubscribe. */
   onMoved(listener: (documentId: string) => void): () => void;
 }
@@ -287,7 +340,19 @@ export interface RestDoor {
    *  holds of the document (an island that holds none says so), waits for each answer or that island's port to close, and
    *  then reads its own count of the saves its store took. Settles on those answers, never on elapsed time. */
   rests(documentId: string): Promise<RestSaves>;
+  /**
+   * Ask the islands on the door what the reader named `reader` makes of `documentId`: the first island that holds the
+   * document answers, and the document stays there. Refuses by name: `rest-document-unheld` where no island holds it,
+   * `rest-reader-unnamed` where the holder stands no such reader, `rest-reader-fault` where the reader threw, and
+   * `rest-island-gone` where the holder's port closed first. Settles on those answers, never on elapsed time.
+   */
+  read(documentId: string, reader: string): Promise<RestReadAnswer>;
+  /** Hear each document as one of its saves lands in the vessel's store. Answers the unsubscribe. */
+  onSaved(listener: (documentId: string) => void): () => void;
 }
+
+/** What an island answered a read: the reader's value, or the refusal by name. */
+export type RestReadAnswer = { readonly value: unknown; readonly refusal?: undefined } | { readonly refusal: string };
 
 /** The vessel's reading of one document through the door: whether any island rests it, how many saves the store wrote, the
  *  last save's refusal where the store refused it, and whether an island that held the document went before it answered
@@ -303,7 +368,7 @@ interface SeatedDoor extends RestDoor {
   saving(documentId: string): (failed: string | null) => void;
   opened(peerId: string, documentId: string): void;
   closed(peerId: string): void;
-  readonly legs: Map<string, { post(message: unknown): void; releases: Map<string, () => void>; flushes: Map<string, (answer: FlushAnswer | null) => void> }>;
+  readonly legs: Map<string, { post(message: unknown): void; releases: Map<string, () => void>; flushes: Map<string, (answer: FlushAnswer | null) => void>; reads: Map<string, (answer: RestReading | null) => void> }>;
 }
 const DOORS = new WeakMap<Repo, SeatedDoor>();
 
@@ -322,6 +387,7 @@ export function seatRestDoor(repo: Repo, storage: DocStorage): RestDoor {
     if (!record) { record = { writing: 0, landed: 0, failed: null, waiters: [] }; saves.set(documentId, record); }
     return record;
   };
+  const savedListeners = new Set<(documentId: string) => void>();
   const door: SeatedDoor = {
     storage,
     saving(documentId) {
@@ -331,7 +397,25 @@ export function seatRestDoor(repo: Repo, storage: DocStorage): RestDoor {
         record.writing--;
         if (failed === null) { record.landed++; record.failed = null; } else record.failed = failed;
         if (record.writing === 0) for (const wake of record.waiters.splice(0)) wake();
+        if (failed === null) for (const listener of [...savedListeners]) { try { listener(documentId); } catch { /* a listener's fault never fails a save */ } }
       };
+    },
+    onSaved(listener) { savedListeners.add(listener); return () => { savedListeners.delete(listener); }; },
+    async read(documentId, reader) {
+      const answers = await Promise.all([...door.legs.values()].map((leg) => {
+        const askId = `read-${++seq}`;
+        return new Promise<RestReading | null>((resolve) => {
+          leg.reads.set(askId, resolve);
+          const word: RestRead = { type: REST_READ, askId, documentId, reader };
+          try { leg.post(word); } catch { leg.reads.delete(askId); resolve(null); }
+        });
+      }));
+      const held = answers.filter((a): a is RestReading => a !== null && a.held);
+      const read = held.find((a) => a.refusal === undefined);
+      if (read) return { value: read.value };
+      if (held.length > 0) return { refusal: held[0]!.refusal! };
+      if (answers.some((a) => a === null)) return { refusal: `${REST_ISLAND_GONE}: an island on the door went before it answered for ${documentId}` };
+      return { refusal: `${REST_DOCUMENT_UNHELD}: no island on the door holds ${documentId}` };
     },
     async rests(documentId) {
       const heldBefore = new Set(byDocument.get(documentId) ?? []);
@@ -358,6 +442,7 @@ export function seatRestDoor(repo: Repo, storage: DocStorage): RestDoor {
     ledger: {
       holds: (peerId, documentId) => byDocument.get(documentId)?.has(peerId) === true,
       holders: (documentId) => [...(byDocument.get(documentId) ?? [])],
+      documents: () => [...byDocument].filter(([, holders]) => holders.size > 0).map(([documentId]) => documentId),
       onMoved: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
     },
     opened(peerId, documentId) {
@@ -419,6 +504,7 @@ export function serveRestAsks(repo: Repo, mainPort: MessagePort): { arrived(peer
   const opened = (peerId: string, documentId: string): void => { if (!ended) door?.opened(peerId, documentId); };
   const releases = new Map<string, () => void>();
   const flushes = new Map<string, (answer: FlushAnswer | null) => void>();
+  const reads = new Map<string, (answer: RestReading | null) => void>();
   const post = (message: unknown, transfer: Transferable[] = []): void => { port.postMessage(message, transfer); };
 
   const answer = async (ask: RestAsk, peerId: string): Promise<void> => {
@@ -465,7 +551,12 @@ export function serveRestAsks(repo: Repo, mainPort: MessagePort): { arrived(peer
 
   const stopListening = listen(port, "message", (data) => {
     if (!readsAsRestMessage(data)) return;
-    const message = data as RestAsk | RestReleased | RestFlushed;
+    const message = data as RestAsk | RestReleased | RestFlushed | RestReading;
+    if (message.type === REST_READING) {
+      const done = reads.get(message.askId); reads.delete(message.askId);
+      done?.({ type: REST_READING, askId: message.askId, held: message.held === true, ...(typeof message.refusal === "string" ? { refusal: message.refusal } : {}), value: message.value });
+      return;
+    }
     if (message.type === REST_RELEASED) { const done = releases.get(message.askId); releases.delete(message.askId); done?.(); return; }
     if (message.type === REST_FLUSHED) { const done = flushes.get(message.askId); flushes.delete(message.askId); done?.({ held: message.held === true, failed: typeof message.failed === "string" ? message.failed : null }); return; }
     if (message.type !== REST_ASK || typeof message.askId !== "string" || typeof message.op !== "string") return;
@@ -479,6 +570,8 @@ export function serveRestAsks(repo: Repo, mainPort: MessagePort): { arrived(peer
     // An island that went before it answered a flush took its unsaved words with it.
     for (const done of flushes.values()) done(null);
     flushes.clear();
+    for (const done of reads.values()) done(null);
+    reads.clear();
     early = [];
     if (peer !== null) { if (door?.legs.get(peer)?.releases === releases) door.legs.delete(peer); door?.closed(peer); }
   };
@@ -488,12 +581,31 @@ export function serveRestAsks(repo: Repo, mainPort: MessagePort): { arrived(peer
     arrived: (peerId) => {
       peer = peerId;
       ended = false;
-      door?.legs.set(peerId, { post: (message) => post(message), releases, flushes });
+      door?.legs.set(peerId, { post: (message) => post(message), releases, flushes, reads });
       const queued = early; early = [];
       for (const ask of queued) void answer(ask, peerId);
     },
     stop: () => { stopListening(); stopClose(); end(); },
   };
+}
+
+/**
+ * Flush `documentIds` (every document, where none gets named) wherever each rests: the vessel's Repo flushes the documents it
+ * holds a copy of, and each document an island rests itself settles through the door (`rests`). A save the store refused, or a
+ * holder that went before handing its bytes over, throws naming the document.
+ */
+export async function flushRepoAndDoor(repo: Repo, documentIds?: readonly string[]): Promise<void> {
+  const door = restDoorOf(repo);
+  const held = (documentIds ?? Object.keys(repo.handles)).filter((id) => repo.handles[id as DocumentId] !== undefined);
+  const viaDoor = door === null ? [] : (documentIds ?? door.ledger.documents()).filter((id) => repo.handles[id as DocumentId] === undefined);
+  if (documentIds === undefined) await repo.flush(); else if (held.length > 0) await repo.flush(held as DocumentId[]);
+  const unrested: string[] = [];
+  for (const id of viaDoor) {
+    const saves = await door!.rests(id);
+    if (saves.failed !== null) unrested.push(`${id} (${saves.failed})`);
+    else if (saves.gone) unrested.push(`${id} (${REST_ISLAND_GONE}: its island went before handing its bytes over)`);
+  }
+  if (unrested.length > 0) throw new Error(`${REST_STORE_FAULT}: ${unrested.join("; ")}`);
 }
 
 /** The heads a ready handle holds, or none. */

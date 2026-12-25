@@ -423,7 +423,8 @@ import { custodyGateDoor }                       from "./custody-seat.js";
 import { intentRelayService, type IntentRelayService } from "./intent-relay.js";
 import { resolveIntentRelayFace } from "./intent-relay-face.js";
 import { vesselFloorKeyDoor, loadPlaceKelChain, loadPlaceAid, placeReadingWatch, makeNodePersonaPetnameStore } from "./node-vessel-identity.js";
-import { writeFaceLabel, keepFaceBases, readFaceLabel, faceSiteOf } from "./face-labels.js";
+import { writeFaceLabel, keepFaceBases, islandKeptDoc, readFaceLabel, faceSiteOf, type IslandKeptDoc, type KeptDoc } from "./face-labels.js";
+import { REST_READS_BYTES, flushRepoAndDoor, restDoorOf } from "@lararium/mesh/rest-door";
 import { placeSessionCell, type PlaceWorn } from "./place-session-cell.js";
 import { hearthFloorPins }                       from "./hearth-sovereign-pin.js";
 import { hearthFloorProof }                      from "./hearth-floor-claims.js";
@@ -1462,7 +1463,13 @@ async function prepareNodeBootOn(
   const docStorePort = docStorePortCell(async (bagId) => {
     const documentId = sealedDocOf(bagId);
     const handle = documentId ? (repo.handles as Record<string, { isReady(): boolean; doc(): unknown } | undefined>)[documentId] : undefined;
-    return handle?.isReady() ? automergeSave(handle.doc() as AutomergeDoc<unknown>) : null;
+    if (handle?.isReady()) return automergeSave(handle.doc() as AutomergeDoc<unknown>);
+    // A DOCUMENT ITS ISLAND RESTS ITSELF: the island that holds it answers its saved bytes; the vessel opens no copy.
+    const door = documentId && handle === undefined ? restDoorOf(repo as never) : null;
+    if (!door) return null;
+    const answer = await door.read(documentId!, REST_READS_BYTES);
+    if (answer.refusal !== undefined) { console.warn(`[docstore] the live document of ${bagId} did not read from its island: ${answer.refusal}`); return null; }
+    return answer.value instanceof Uint8Array ? answer.value : null;
   }, {
     onSlot: onSlotNamed,
     // THE ISLAND'S DOOR STANDS (`docstore:answering`): the map re-reads and the standing session's waiting saves seal, once.
@@ -1525,7 +1532,7 @@ async function prepareNodeBootOn(
       idPrefix: `docstore-${process.pid}`,
       faceKeyOf: (subject) => faceKeyOfSubject(subject),
     }),
-    flushRepo: async (documentIds) => { await repo.flush(documentIds as never); },
+    flushRepo: (documentIds) => flushRepoAndDoor(repo as never, documentIds),
     // A DROPPED SIGNER STANDS FOR NOTHING: a booking whose session's signer dropped (a place session's re-mint, an anchor
     // move, a switch) gives way to the session standing now, or waits `save-unbooked`, never `signer-refused`.
     stands: (session) => !session.signer.dropped,
@@ -3032,10 +3039,11 @@ async function prepareNodeBootOn(
     siblingBasesKeepers.delete(group);
     mapMoved();
   };
-  /** Every document this vessel holds whose sealed bag files under one of `subjects`: a face's own drain flushes these alone. */
+  /** Every document this vessel holds, or an island rests through the vessel's door, whose sealed bag files under one of
+   *  `subjects`: a face's own drain flushes these alone. */
   const docsOfFace = (...subjects: ReadonlyArray<string | null>): string[] => {
     const named = new Set(subjects.filter((s): s is string => s !== null));
-    return [...new Set([...Object.keys(repo.handles), ...sealedRest.store.waitingDocuments()])].filter((id) => { const face = sealedBagOf(id)?.face; return face !== undefined && face !== null && named.has(face); });
+    return [...new Set([...Object.keys(repo.handles), ...(restDoorOf(repo as never)?.ledger.documents() ?? []), ...sealedRest.store.waitingDocuments()])].filter((id) => { const face = sealedBagOf(id)?.face; return face !== undefined && face !== null && named.has(face); });
   };
   /**
    * A CLOSING FACE'S SAVES DRAIN while its sealing seat in the island still stands: every waiting save of the face books under
@@ -3350,6 +3358,14 @@ async function prepareNodeBootOn(
   };
   // THE LIT FACE'S BASES SIDECAR (`face-labels`): kept true off the face's own working slots while it stands.
   let faceBasesKeeper: { stop(): void; refresh(): void } | null = null;
+  /** A face's working documents this vessel holds a ready copy of. */
+  const heldWorkingDocs = (ids: readonly string[]): KeptDoc[] =>
+    ids.map((id) => repo.handles[id as keyof typeof repo.handles]).filter((h): h is NonNullable<typeof h> => h !== undefined && h.isReady()) as never;
+  /** A face's working documents the vessel holds no copy of while the rest door stands: their island answers their bases. */
+  const islandWorkingDocs = (ids: readonly string[]): IslandKeptDoc[] => {
+    const door = restDoorOf(repo as never);
+    return door === null ? [] : ids.filter((id) => repo.handles[id as keyof typeof repo.handles] === undefined).map((id) => islandKeptDoc(door, id));
+  };
   // ONE BASES KEEPER PER LIT SIBLING: each keeps its own face's sidecar off its own working slots (the lit set).
   const siblingBasesKeepers = new Map<string, { stop(): void; refresh(): void }>();
   stood.push({ what: "the face bases keepers", phase: "producers", down: () => {
@@ -4488,8 +4504,8 @@ async function prepareNodeBootOn(
       catch (e) { console.warn(`[face-label] the label for ${relation} did not write: ${e instanceof Error ? e.message : String(e)}`); }
       wornFaceSegment = await faceSegmentOf(relation, handleIndex);
       if (wornFaceSegment !== null) folders.take(handleIndex, [faceRoot(larHouseRoot(), wornFaceSegment)]);
-      faceBasesKeeper = keepFaceBases({ relation, projections, docs: () => deviceDocs.docsOf(DAEMON_WORKING_SLOT, [{ group, relation, face: null }])
-        .map((id) => repo.handles[id as keyof typeof repo.handles]).filter((h): h is NonNullable<typeof h> => h !== undefined && h.isReady()) as never });
+      const workingDocs = (): string[] => deviceDocs.docsOf(DAEMON_WORKING_SLOT, [{ group, relation, face: null }]);
+      faceBasesKeeper = keepFaceBases({ relation, projections, docs: () => heldWorkingDocs(workingDocs()), islandDocs: () => islandWorkingDocs(workingDocs()) });
     }
     // A place whose secret home does not open (a locked or faceless floor) names no device document here.
     readDeviceDaemonDocs((await readStateDoc().catch(() => null))?.doc());
@@ -4588,8 +4604,8 @@ async function prepareNodeBootOn(
           }
         }
         if (current() && !siblingBasesKeepers.has(group)) {
-          siblingBasesKeepers.set(group, keepFaceBases({ relation, projections, docs: () => current() ? deviceDocs.docsOf(DAEMON_WORKING_SLOT, [{ group, relation, face: null }])
-            .map((id) => repo.handles[id as keyof typeof repo.handles]).filter((h): h is NonNullable<typeof h> => h !== undefined && h.isReady()) as never : [] }));
+          const workingDocs = (): string[] => current() ? deviceDocs.docsOf(DAEMON_WORKING_SLOT, [{ group, relation, face: null }]) : [];
+          siblingBasesKeepers.set(group, keepFaceBases({ relation, projections, docs: () => heldWorkingDocs(workingDocs()), islandDocs: () => islandWorkingDocs(workingDocs()) }));
         }
       })().catch((e: unknown) => { if (current()) console.warn(`[lit-set] the sibling ${group.slice(0, 8)}…'s canon or sidecar stands not yet: ${e instanceof Error ? e.message : String(e)}`); });
     };

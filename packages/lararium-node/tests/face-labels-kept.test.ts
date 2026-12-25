@@ -9,6 +9,9 @@
  *   K4  a fresh face that pins no stage lists an empty stage named `none`, never a refusal; every other refusal stands
  *   K5  the label and the sidecar name their shape by what they hold (`lar-face-label`, `lar-face-bases`); a sidecar
  *       whose bytes stand as the keeper would write them takes no write
+ *   K6  RED: a working document its island rests, with no copy on the vessel: the keeper asks the island for its bases
+ *       through the rest door, follows each landed save, and opens nothing on the vessel; an island that stands no bases
+ *       reader, and a document no island holds, each speak once by name and leave the sidecar as it said
  */
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { describe, expect, test, beforeEach, afterEach } from "vitest";
@@ -20,6 +23,10 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { writeFaceLabel, readFaceLabel, keepFaceBases, readFaceBases, writeFaceBases, faceBasesPath, faceLabelPath, type KeptDoc, type KeptDocState } from "../src/face-labels.js";
 import { listStage, KahuaRefused } from "../src/commands/kahua.js";
+import { Repo } from "@automerge/automerge-repo";
+import { attachMessageChannelSync, makeIslandRepo } from "@lararium/mesh/island-repo-door";
+import { seatRestDoor, standRestReader } from "@lararium/mesh/rest-door";
+import { FACE_BASES_READER, basesOfDoc, islandKeptDoc } from "../src/face-labels.js";
 
 const F1 = "11111111-1111-4111-8111-111111111111";
 const F3 = "33333333-3333-4333-8333-333333333333";
@@ -103,5 +110,56 @@ describe("the vessel keeps each face's label and bases", () => {
     // A face holding no bases writes its sidecar once.
     expect(writeFaceBases(F3, {}, root)).toBe(true);
     expect(writeFaceBases(F3, {}, root)).toBe(false);
+  });
+  test("K6 RED — a working document its island rests: the keeper asks the island, follows each landed save, and names an island that gives none", async () => {
+    const chunks = new Map<string, Uint8Array>();
+    const lead = (prefix: string[]) => `${prefix.join("/")}/`;
+    const store = {
+      load: async (key: string[]) => chunks.get(key.join("/")),
+      save: async (key: string[], data: Uint8Array) => { chunks.set(key.join("/"), data); },
+      remove: async (key: string[]) => { chunks.delete(key.join("/")); },
+      loadRange: async (prefix: string[]) => [...chunks].filter(([k]) => k.startsWith(lead(prefix))).map(([k, data]) => ({ key: k.split("/"), data })),
+      removeRange: async (prefix: string[]) => { for (const k of [...chunks.keys()]) if (k.startsWith(lead(prefix))) chunks.delete(k); },
+    };
+    const vessel = new Repo({ storage: store as never, network: [] });
+    const door = seatRestDoor(vessel, store as never);
+    const channel = new MessageChannel();
+    const detach = attachMessageChannelSync(vessel, channel.port1);
+    const island = makeIslandRepo({ syncPort: channel.port2, restDoor: true });
+    while (!(island.peers.length === 1 && vessel.peers.includes(island.peerId))) await turn();
+    type Working = { tiddlers: Record<string, { meta: Record<string, unknown> }> };
+    const working = island.create<Working>({ tiddlers: { pond: { meta: { overrideBase: B1 } } } });
+    await island.flush();
+
+    const said: string[] = [];
+    const ids = [working.documentId];
+    const keeper = keepFaceBases({ relation: F1, projections: root, docs: () => [], islandDocs: () => ids.map((id) => islandKeptDoc(door, id)), warn: (line) => said.push(line) });
+    // No reader stands in the island's thread yet: the keeper says so once, by name, and writes nothing.
+    await keeper.settled();
+    keeper.refresh(); await turn(); await keeper.settled();
+    expect(said).toHaveLength(1);
+    expect(said[0]).toContain(working.documentId);
+    expect(said[0]).toContain("rest-reader-unnamed");
+    expect(existsSync(faceBasesPath(F1, root))).toBe(false);
+
+    standRestReader(FACE_BASES_READER, (doc) => basesOfDoc(doc as never));
+    keeper.refresh(); await turn(); await keeper.settled();
+    expect(readFaceBases(F1, root)).toEqual({ pond: B1 });
+
+    // A landed save of the document, and nothing else, moves the keeper.
+    working.change((d) => { d.tiddlers["lake"] = { meta: { overrideBase: B2 } }; });
+    await island.flush();
+    await turn(); await keeper.settled();
+    expect(readFaceBases(F1, root)).toEqual({ pond: B1, lake: B2 });
+    expect(vessel.handles[working.documentId], "the keeper opened the island's document on the vessel").toBeUndefined();
+
+    // A document no island holds speaks by name; the sidecar keeps what it said.
+    ids.push("4NMNnkMhL8jXrdJ9jamS58PAVdXu");
+    keeper.refresh(); await turn(); await keeper.settled();
+    expect(said).toHaveLength(2);
+    expect(said[1]).toContain("rest-document-unheld");
+    expect(readFaceBases(F1, root)).toEqual({ pond: B1, lake: B2 });
+    keeper.stop();
+    detach(); channel.port1.close(); channel.port2.close();
   });
 });
