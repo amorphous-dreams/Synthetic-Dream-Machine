@@ -20,6 +20,14 @@ module-type: widget
  * draft there, save, cancel, delete, rename, new, clone and close all work on its records, and each write leaves by that wiki's
  * own port. A link that names another wiki by full address crosses through the page's `route` door (`lar-navigate`).
  *
+ * DRAWN UNDER AN ADDRESS (`drawn="lar://camp/#Room%204"`, set by the `address-tiddler` template). The face's story holds an
+ * entry titled by a full address, and this scope draws the one tiddler it names. The acts that work on the RECORD stay in that
+ * wiki (edit, save, cancel, delete: the core's own navigator, on that store, out through that wiki's port). The acts that work
+ * on the STORY go up to the face's navigator under the address: close, close others, close all; a delete or a rename also
+ * closes or re-opens the entry, since its address moved. New and clone go up too, carrying the tiddler's fields, so the copy
+ * lands in the face's wiki under the title the person gives. The scope keeps a story of its own (`$:/temp/…`, page-local),
+ * so the wiki's river stays as the person left it.
+ *
  * REFRESH. The face's refresh cycle carries the face's changes, whose titles mean nothing here, so the scope hears its own
  * store's `change` event and refreshes its children from that. A change of the face's shadows reaches the store by itself
  * (`beside-store.ts`).
@@ -27,7 +35,7 @@ module-type: widget
  * An address that names the face's own wiki paints its children in the face's store, unwrapped. An address no wiki answers
  * to, or a page with no wikis beside it, paints one line saying so.
  */
-import { WIKIS_OPEN_TITLE, WIKI_RIVER_TITLE, type BesideScope } from "../beside-scope.js";
+import { addressIn, WIKIS_OPEN_TITLE, WIKI_RIVER_TITLE, type BesideScope } from "../beside-scope.js";
 
 // TW5's evalGlobal injects require as a direct function parameter.
 declare const require: (id: string) => Record<string, WidgetConstructor>;
@@ -39,9 +47,13 @@ const hostRequire = (globalThis as { require?: (id: string) => Record<string, Wi
 /** The page's door to the wikis beside the face (`wikis-beside.ts`). */
 interface WikisBeside {
   wordOf(address: string): string | null;
+  placeOf(address: string): { word: string; title: string } | null;
   open(word: string): { readonly wiki: ScopeWiki } | null;
 }
 interface ScopeWiki {
+  getTiddler(title: string): { fields: Record<string, unknown>; getFieldStrings(): Record<string, string> } | undefined;
+  tiddlerExists(title: string): boolean;
+  filterTiddlers(filter: string): string[];
   addEventListener(type: "change", listener: (changes: Record<string, unknown>) => void): void;
   removeEventListener(type: "change", listener: (changes: Record<string, unknown>) => void): void;
 }
@@ -66,8 +78,10 @@ interface LarWiki extends WidgetBase {
   /** The store this widget itself reads its attributes in: the one its parent handed it. */
   outerWiki?: unknown;
   larScope?: BesideScope;
+  parentWidget?: { dispatchEvent(event: Record<string, unknown>): boolean };
   hearing?: { wiki: ScopeWiki; listener: (changes: Record<string, unknown>) => void };
   unhear(): void;
+  drawUnder(address: string, word: string, title: string, wiki: ScopeWiki): void;
 }
 
 const Widget = hostRequire("$:/core/modules/widgets/widget.js")["widget"]!;
@@ -105,7 +119,9 @@ LarWikiWidget.prototype["execute"] = function (this: LarWiki): void {
   if (!beside) { this.makeChildWidgets(says(`The wiki ${word} did not open.`)); return; }
   this.setVariable("lar-wiki", word);
   this.larScope = { word, wiki: beside.wiki, river: authored.length === 0 };
-  const story = this.getAttribute("story", "$:/StoryList"), history = this.getAttribute("history", "$:/HistoryList");
+  const drawn = this.getAttribute("drawn", ""), place = drawn === "" ? null : wikis.placeOf(drawn);
+  const story = this.getAttribute("story", place ? "$:/temp/lares/drawn/StoryList" : "$:/StoryList"), history = this.getAttribute("history", place ? "$:/temp/lares/drawn/HistoryList" : "$:/HistoryList");
+  if (place) { this.setVariable("lar-title", place.title); this.setVariable("lar-address", addressIn(word, place.title)); }
   this.wiki = beside.wiki;
   const painted = authored.length > 0 ? authored
     : [{ type: "transclude", isBlock: true, attributes: { $tiddler: { name: "$tiddler", ...text(WIKI_RIVER_TITLE) }, $mode: { name: "$mode", ...text("block") } } }];
@@ -117,9 +133,44 @@ LarWikiWidget.prototype["execute"] = function (this: LarWiki): void {
     ...setting("openLinkFromOutsideRiver", "$:/config/Navigation/openLinkFromOutsideRiver"),
     ...setting("relinkOnRename", "$:/config/RelinkOnRename"),
   } }]);
+  if (place) this.drawUnder(drawn, word, place.title, beside.wiki);
   const listener = (changes: Record<string, unknown>): void => { if (this.children.length > 0) this.refreshChildren(changes); };
   beside.wiki.addEventListener("change", listener);
   this.hearing = { wiki: beside.wiki, listener };
+};
+
+/**
+ * Turn the scope's navigator (the core's own, just made) for a tiddler drawn under an address: story acts go up to the face's
+ * navigator under the address, record acts stay on this store. Each handler below replaces the core's on this one instance.
+ */
+LarWikiWidget.prototype["drawUnder"] = function (this: LarWiki, address: string, word: string, title: string, wiki: ScopeWiki): void {
+  type Event = Record<string, unknown> & { param?: unknown; tiddlerTitle?: string; paramObject?: Record<string, unknown> };
+  const navigator = this.children[0] as Record<string, (event: Event) => boolean>;
+  const core = (name: string) => { const own = navigator[name]!; return (event: Event): boolean => own.call(navigator, event); };
+  const up = (event: Event): void => { this.parentWidget?.dispatchEvent(event); };
+  const close = (): void => up({ type: "tm-close-tiddler", param: address, tiddlerTitle: address });
+  const stands = (): boolean => wiki.tiddlerExists(title) || wiki.filterTiddlers(`[all[tiddlers]field:draft.of[${title}]limit[1]]`).length > 0;
+  navigator["handleCloseTiddlerEvent"] = () => { close(); return false; };
+  navigator["handleCloseOtherTiddlersEvent"] = () => { up({ type: "tm-close-other-tiddlers", param: address, tiddlerTitle: address }); return false; };
+  navigator["handleCloseAllTiddlersEvent"] = (event) => { up(event); return false; };
+  const del = core("handleDeleteTiddlerEvent"), save = core("handleSaveTiddlerEvent");
+  navigator["handleDeleteTiddlerEvent"] = (event) => { const answer = del(event); if (!stands()) close(); return answer; };
+  navigator["handleSaveTiddlerEvent"] = (event) => {
+    const draft = wiki.getTiddler(String(event.param ?? event.tiddlerTitle ?? ""));
+    const named = String(draft?.fields["draft.title"] ?? title);
+    const answer = save(event);
+    // A save under another title moved the tiddler's address: the face's story follows it.
+    if (named !== title && !stands() && wiki.tiddlerExists(named)) { up({ type: "tm-navigate", navigateTo: addressIn(word, named), navigateFromTitle: address }); close(); }
+    return answer;
+  };
+  navigator["handleNewTiddlerEvent"] = (event) => {
+    // A clone names its template by title, and that title lives here: its fields go up, and the face's navigator makes the draft.
+    const template = typeof event.param === "string" ? wiki.getTiddler(event.param) : undefined;
+    const fields = template ? Object.fromEntries(Object.entries(template.getFieldStrings()).filter(([name]) => name !== "created" && name !== "modified" && !name.startsWith("draft."))) : {};
+    const said = typeof event.paramObject === "object" && event.paramObject !== null ? event.paramObject : typeof event.param === "object" && event.param !== null ? event.param as Record<string, unknown> : {};
+    up({ type: "tm-new-tiddler", paramObject: { ...fields, ...said }, navigateFromTitle: address });
+    return false;
+  };
 };
 
 /** Let go of the store's change event (a re-render, or the widget leaving the tree). */

@@ -93,7 +93,10 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     expect(placeOfAddress(addressIn("camp", "$:/config/x"))).toEqual({ word: "camp", title: "$:/config/x" });
     // A blank wiki reads here, and a realm or a speaker names a place this door leaves to the vessel.
     expect(placeOfAddress("lar:///ha.ka.ba/notes")).toBeNull();
-    expect(placeOfAddress("herm:lar://crossroads/")).toBeNull();
+    expect(placeOfAddress("elyncia:lar://crossroads/")).toBeNull();
+    // The herm realm, which every face holds natively: a blank wiki falls to the realm's own.
+    expect(placeOfAddress("herm:lar:///")).toEqual({ word: "herm", title: "" });
+    expect(placeOfAddress("herm:lar://crossroads/")).toEqual({ word: "crossroads", title: "" });
     expect(placeOfAddress("Room 4")).toBeNull();
   });
 
@@ -213,35 +216,34 @@ describe.skipIf(wikiSkip)(`wikis stand beside the face, each over its own port${
     click("lar://camp/#Room%205");
     await turn();
     expect(story(camp.wiki)).toEqual(["Gate", "Room 5"]);
-    // Another wiki opens beside (loaded, on its own port), shows the title, and the face's story shows that wiki's river.
+    // Another wiki opens beside (loaded, on its own port), and the face's story shows the tiddler under its full address.
     click("lar://yard/#Shed");
     await turn();
     expect(wikis.get("yard")).toMatchObject({ word: "yard", rank: "loaded" });
     expect(roads.get("yard")!.sent[0]).toMatchObject({ type: "port:open", wikiUri: "yard" });
-    expect(story(wikis.get("yard")!.wiki)).toEqual(["Shed"]);
-    expect(story(tw.wiki)).toEqual(["lar://yard/"]);
+    expect(story(wikis.get("yard")!.wiki)).toEqual([]);
+    expect(story(tw.wiki)).toEqual(["lar://yard/#Shed"]);
     expect(story(camp.wiki)).toEqual(["Gate", "Room 5"]);
     // The face's own address, from a wiki beside it, opens in the face's story.
     click("lar://daemon/#Home");
     await turn();
     expect(story(tw.wiki)).toContain("Home");
-    // From the face, an address into camp opens camp's river in the face's story and the title in camp's.
+    // From the face, an address into camp opens in the face's story under that address; camp's own river stays as it stood.
     expect(linkTo("lar://camp/#Room%204").wiki).toBe(tw.wiki);
     click("lar://camp/#Room%204");
     await turn();
-    expect(story(tw.wiki)).toContain("lar://camp/");
-    expect(story(camp.wiki)).toContain("Room 4");
+    expect(story(tw.wiki)).toContain("lar://camp/#Room%204");
+    expect(story(camp.wiki)).toEqual(["Gate", "Room 5"]);
     expect(scope.larScope.word).toBe("camp");
     // The tiddler titled by a wiki's whole address paints that wiki's river, by the vendored TW5 core's body cascade.
     const river = paint(`<$tiddler tiddler="lar://camp/"><$transclude $tiddler="$:/core/ui/ViewTemplate/body" $mode="block"/></$tiddler>`);
     expect(river.html()).toContain(`data-lar-wiki="camp"`);
-    // A link inside a passage (no river of its own) opens that wiki's river at the title.
+    // A link inside a passage (no river of its own) opens in the face's story, under that wiki's address.
     const passage = paint(`<$lar-wiki address="lar://yard/">[[Well]]</$lar-wiki>`);
     const well = find(passage.root, (widget) => widget.parseTreeNode?.type === "link" && widget.to === "Well");
     well.dispatchEvent({ type: "tm-navigate", navigateTo: "Well", navigateFromNode: well });
     await turn();
-    expect(story(wikis.get("yard")!.wiki)).toEqual(["Well", "Shed"]);
-    expect(story(tw.wiki)).toContain("lar://yard/");
+    expect(story(tw.wiki)).toContain("lar://yard/#Well");
   }, 60_000);
 
   test("the switcher lists wikis by word, and its buttons pin and let go", async () => {

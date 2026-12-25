@@ -33,12 +33,15 @@ export function stand(tw: { wiki: NavWiki; hooks: { addHook(name: string, fn: (e
     const landing = landingOf(scope ? scope.wiki as NavWiki : tw.wiki, asked, scope ? scope.word : tw.lares?.here);
     const alert = (text: string): void => tw.wiki.addTiddler({ title: "$:/temp/lares/alert/refused/navigate", text, tags: ["$:/tags/Alert"] });
     const door = tw.lares?.serviceDoor;
+    // Where the link sat in the story: the door opens the new entry beside it.
+    const fromTitle = typeof event["navigateFromTitle"] === "string" && event["navigateFromTitle"] !== "" ? { fromTitle: event["navigateFromTitle"] } : {};
     const said = (status: string): void => { if (status !== "ok") alert(`${asked}: ${status}`); };
-    // A passage read in a wiki beside the face paints no river of its own: its link opens that wiki's river, at the title.
-    if ("to" in landing && scope && !scope.river && door !== undefined) { door.ask("route", { action: "open", address: addressIn(scope.word, landing.to), from: scope.word }, said); return { ...event, navigateTo: "" }; }
+    // A passage or a tiddler drawn from a wiki beside the face holds no river of its own: its link opens in the face's story,
+    // under that wiki's address.
+    if ("to" in landing && scope && !scope.river && door !== undefined) { door.ask("route", { action: "open", address: addressIn(scope.word, landing.to), from: scope.word, ...fromTitle }, said); return { ...event, navigateTo: "" }; }
     if ("to" in landing) return landing.to === asked ? event : { ...event, navigateTo: landing.to };
     // THE LINK WALKS THERE: the page shows that wiki at that title, and nothing gets copied into this one.
-    if ("elsewhere" in landing && door !== undefined) door.ask("route", { action: "open", address: landing.elsewhere, ...(scope ? { from: scope.word } : {}) }, said);
+    if ("elsewhere" in landing && door !== undefined) door.ask("route", { action: "open", address: landing.elsewhere, ...(scope ? { from: scope.word } : {}), ...fromTitle }, said);
     else if ("elsewhere" in landing) alert(`navigate-other-wiki: ${asked} names a record in another wiki, and no page stands here to walk there`);
     else alert(`${landing.refused}: ${landing.detail}`);
     return { ...event, navigateTo: "" };
