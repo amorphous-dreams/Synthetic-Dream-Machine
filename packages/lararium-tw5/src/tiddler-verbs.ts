@@ -586,6 +586,9 @@ function refuseWithheld(title: string, verb: string, read = false): void {
   if (read ? withheldFromReads(title) : withheldFromDoor(title)) throw new VerbRefusal("tiddler-withheld", doorWithheldReason(title, verb));
 }
 
+/** THE BAGS CANON READS FROM IN THE HERM: the floor's own, which stamps every page the canon cut lays, and the live canon bag. */
+const HERM_CANON: readonly string[] = [FLOOR_BAG, ...canonFloorOf(HERM_WIKI_SLUG)];
+
 /** A bag that rests public: the floor, which carries public bags alone, or one bag the floor carries. No face needs a cap on it. */
 const openToAll = (opts: TiddlerVerbOptions, bag: string): boolean => bag === FLOOR_BAG || (opts.floorCanon?.(bag) ?? null) !== null;
 
@@ -1004,7 +1007,7 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
   // ONE RECORD, ONE ANSWER: the same bag and title carrying the same words. A face's own layer of its daemon wiki shares a bag's name
   // with every other face's, so there the wiki counts too.
   // The house's canon reads as one place, live or off the floor beneath, and the herm answers for it wherever the herm was asked.
-  const canon = new Set<string>([FLOOR_BAG, ...canonFloorOf(HERM_WIKI_SLUG)]);
+  const canon = new Set<string>(HERM_CANON);
   const holders = new Map<string, Array<{ wiki: ReachedWiki<VisitedEngine>; address: string; hit: VisitFound }>>();
   for (const { wiki, hits } of speaking) {
     for (const [address, hit] of hits) {
@@ -1664,7 +1667,7 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
  *   · A silent herm leaves the miss standing, and at a `lar:///` title says so.
  */
 export function canonFromTheHerm(get: VerbReactor): VerbReactor {
-  const canon = new Set<unknown>(canonFloorOf(HERM_WIKI_SLUG));
+  const canon = new Set<unknown>(HERM_CANON);
   return async (args, ctx) => {
     const answer = await get(args, ctx) as Record<string, unknown>;
     const missed = answer["title"], asked = args["title"];
@@ -1718,7 +1721,7 @@ const HERM_SILENT: HermSaid = { pages: [], lacks: "the herm gave no answer" };
 /** The pages the herm answers this face about `title`, asked by the end of a filter that starts from it. Canon alone counts as lacking: TiddlyWiki's manual may still travel. */
 async function hermPages(doors: Parameters<Around>[1], title: string, question: string, ctx: VerbContext): Promise<HermSaid> {
   const ask = doors("wiki-filter"), named = !title.includes("]") ? `[[${title}]]` : !title.includes('"') ? `"${title}"` : `'${title}'`;
-  const pages: string[] = [], canon = canonFloorOf(HERM_WIKI_SLUG) as readonly string[];
+  const pages: string[] = [], canon = HERM_CANON;
   let lacks: string | null = null;
   if (ask === undefined) return HERM_SILENT;
   try {
@@ -1747,7 +1750,7 @@ const hermHoldsWords = (title: string): string => `the herm holds a page by this
 /** The pages that name the title a filter starts from. */
 const NAMED_BY = ":map:flat[lares.mentions<currentTiddler>] :and[!is[blank]sort[title]]";
 /** The canon pages a rename of that title would have to rewrite, by the relinker's own reading. */
-const CANON_LINKS = `+[relink:backreferences[]sort[title]] :filter[enlist[${canonFloorOf(HERM_WIKI_SLUG).join(" ")}]match{!!$origin-bag}]`;
+const CANON_LINKS = `+[relink:backreferences[]sort[title]] :filter[enlist[${HERM_CANON.join(" ")}]match{!!$origin-bag}]`;
 /** Whether the herm's engine carries the relinker: without it TiddlyWiki reads `relink` as a field's name, and finds nothing. */
 const RELINKS = "+[modules[]match[$:/plugins/flibbles/relink/js/filteroperators/relink.js]]";
 
