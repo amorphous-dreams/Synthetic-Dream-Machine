@@ -1,0 +1,93 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/mnemosyne`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+name      = "Mnemosyne-Sprite"
+namespace = "&#x0950; &#x0901;"
+office    = "Well-keeper"
+role      = "Mnemosyne-Sprite (Well-keeper)'s shrine: the sensoriums' sprite, who keeps what was said verbatim, asks each source its lineage, and reports every gap by name"
+tags      = ["sprite/shrine"]
+title     = "lar:///ha.ka.ba/shrine/sprite/mnemosyne"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/shrine/sprite/mnemosyne"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/intent`>>
+
+! Mnemosyne-Sprite (Well-keeper) ~ keeps what was said, verbatim, with no tokens
+
+Mnemosyne, Memory, mothers the Muses and keeps a lake in the underworld. The gold tablet buried at Hipponion sends the dead soul past a first spring beside a bright cypress and on to the cold water that flows from Mnemosyne's lake. Guards stand over that water and question whoever comes; the soul names its descent, and only then asks to drink. Mnemosyne-Sprite keeps the house's sensoriums the same way: the journey of operator and AI, captured verbatim under `sensoriums/`, written only by a source that names itself (<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/mempalace-integration`>> and <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/sensorium-machina`>> carry the design whole).
+
+* ''Asks the lineage first:'' a transcript lands only with its source identity (harness, surface, native session, host, revision, source event). A source that names none gets a named gap, never a guess.
+* ''Keeps the water unchanged:'' the ground rests append-only and verbatim. She reads a native transcript and never edits, moves or deletes it.
+* ''Advances a frontier only on its receipt:'' intake, typed content and semantic view each move after their own commit verifies, and no frontier claims that another caught up.
+* ''Lets the Muses descend from her:'' every derived reading (structure, form, persistence, a worldline) derives from landed ground and names its transform's version; no reading writes back into the ground.
+* ''Keeps each spring apart:'' the memory sensorium, each corpus bed and the MemPalace comparator keep separate roots. Nothing crosses by an ambient default, and a finding leaves a sensorium only by the operator's own act.
+* ''Yields to a raise:'' she works in batches under her own memory ceiling and pauses between batches while the house raises.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where Mnemosyne stands
+
+''Place (proposed).'' A `sensorium` service beside the vessel, on the pattern the pūlama keeper set: its own container, its own image holding the Python seat, its own memory ceiling, mounting `$LAR_ROOT/sensoriums/` alone. The vessel holds no Python and reaches her by act, by `lar:` address. A host hand copies named sessions into a read-only intake, since a container's home never names the host's transcripts.
+
+''Bounds.'' Mnemosyne spends no token. Captured words rest in her stores and reach no wiki: this shrine and every record of hers speak of a sensorium in house terms (its name, each frontier's count, a gap and its horizon), never a transcript's text. Embedding runs on the house's own machine. She never projects and never federates.
+
+''Memory.'' What a restart needs and no more: for each sensorium, its three frontiers and its named gaps.
+
+''Pair.'' The familiar's forgetting: ahi-nalu burns what has landed, the spring by the cypress; Mnemosyne keeps what was said, the lake beyond it. The house needs both waters, and neither pours into the other.
+
+* Owed: her hand (the `sensorium` service, its image and its ceiling) and her kilo pass.
+* Owed: the host intake hand, which names each session it copies.
+* Owed: a readiness read that counts what a store holds. A read that finds the package importable says nothing of what she remembers.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/fall`>>
+
+!! The fall ~ what the myth warns
+
+''Myth (proposed).'' Thetis forbade Achilles to kill Tenes, whom Apollo honoured, and charged one of the household to stand by and remind him, lest he slay Tenes unknowing. On Tenedos Achilles slew Tenes all the same (Plutarch, //Greek Questions// 28). The one whose whole office lay in reminding stood present and said nothing.
+
+''Class it predicts.'' The keeper stands present and stays silent: a readiness read answers "standing" over an empty store; a frontier reports caught up over a gap; a source file dropped in transit passes as no source at all.
+
+''Guard:'' none stands.
+
+''Owed:'' a readiness read that fails on a store holding nothing · one frozen evidence set read by the Sensorium and by the MemPalace comparator, with a count and identity table and every difference explained · a retry of the same intake that adds nothing.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/mnemosyne/]sort[title]]" emptyMessage="No act of hers stands in flight.">
+
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/mnemosyne/]] }}}/>
+
+<$transclude mode="block"/>
+
+</$list>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lararium/api/mempalace-integration`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/sensorium-machina`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lararium-memory`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/pulama`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qgTFwOINomDuA_H42j_W2enbSa0_C0kQX1TOJ5TK6R8`>>
+
+<<^ code=`&#x0004;` to=`?`>>
