@@ -115,7 +115,7 @@ import { refuseEffectLedgerWrite } from "@lararium/mesh/effect-record";
 import { GLOBAL_IMPORT } from "./rendered-tiddler.js";
 import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from "@lararium/mesh/rendered-derives";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
-import { canonFloorOf, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { asksTheDirectory, canonFloorOf, FLOOR_BAG, HERM_WIKI_SLUG, isHermWiki, wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
@@ -457,7 +457,7 @@ function refuseCardWrite(args: Readonly<Record<string, unknown>>, verb: string):
 /** Whether a read may look at a card: a card's own title, or words that list the wikis. The other reads take no census. */
 const asksForCards = (args: Readonly<Record<string, unknown>>): boolean =>
   (typeof args["title"] === "string" && wikiCardOf(args["title"]) !== null)
-  || [args["filter"], args["text"]].some((words) => typeof words === "string" && (words.includes("wikis") || words.includes(":visit")));
+  || [args["filter"], args["text"]].some(asksTheDirectory);
 
 /** One directory per call: the cards a list reads and the roads a visit walks come off the same census. */
 const DIRECTORIES = new WeakMap<VerbContext, Promise<WikiDirectory<VisitedEngine>>>();

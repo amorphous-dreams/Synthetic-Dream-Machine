@@ -111,7 +111,7 @@ export function relayFault(stderr: string): { readonly fault: string; readonly s
   };
 }
 
-/** True where a line asks what a waking house's early door takes: a `get` of a herm page, by the door's own test. */
+/** True where a line asks what a waking house's early door takes: a `get` of a herm page or a filter there, by the door's own test. */
 function knocksEarly(argv: readonly string[]): boolean {
   try {
     const given = parseArgs(argv);

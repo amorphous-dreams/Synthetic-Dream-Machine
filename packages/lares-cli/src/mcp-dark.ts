@@ -8,7 +8,9 @@
  */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { execFile } from "node:child_process";
 import { readShelf, type IrisShelf } from "@lararium/mesh/iris";
+import { hermTakes } from "@lararium/mesh/wiki-recipe";
 import { outboxDir } from "./outbox.js";
 
 /** The most of one record a dark read hands over; the rest stands at the path its has line names. */
@@ -16,13 +18,34 @@ export const DARK_READ_MAX = 48_000;
 
 const has = (name: string, params: string, role: string): string => `<<~ has name=\`${name}\` params=\`${params} ~ ${role.replace(/`/g, "'")}\`>>`;
 
+/**
+ * THE HERM ANSWERS FIRST (lar:///front.asks-the.herm-first): a house still waking serves its herm at the early door, and `lares get`
+ * already knocks there, so the seat hands it the line. Null where no herm answered: the disk answers next.
+ */
+async function askHerm(argv: readonly string[], env: NodeJS.ProcessEnv): Promise<string | null> {
+  const lares = join((await import("@lararium/mesh/node")).repoRoot, "packages/lares-cli/bin/lares.mjs");
+  return new Promise((resolve) => {
+    execFile(process.execPath, [lares, ...argv, "json=true"], { env, maxBuffer: 64 * 1024 * 1024 }, (_error, out) => {
+      try {
+        const { ok, data } = JSON.parse(out) as { ok?: boolean; data?: Record<string, unknown> };
+        // A filter's page rides beside its has line, never inside it.
+        const { human, titles, entries, total, next } = data ?? {};
+        resolve(ok !== true || typeof human !== "string" ? null : total === undefined ? human : `${human}\n\n${JSON.stringify({ titles, entries, total, next })}`);
+      }
+      catch { resolve(null); }
+    }).stdin?.end();
+  });
+}
+
 /** The words a dark `get` hands over, or null where the call names no `get`. */
-export async function darkRead(call: unknown, env: NodeJS.ProcessEnv): Promise<string | null> {
+export async function darkRead(call: unknown, env: NodeJS.ProcessEnv, herm: typeof askHerm = askHerm): Promise<string | null> {
   const { name, arguments: raw } = (call ?? {}) as { name?: unknown; arguments?: unknown };
   if (name !== "get" || typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
   const { params, ...own } = raw as Record<string, unknown>;
   const fields = { ...(typeof params === "object" && params !== null && !Array.isArray(params) ? params : {}), ...own };
   const argv = ["get", ...Object.entries(fields).filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => `${k.replaceAll("_", "-")}=${typeof v === "object" ? JSON.stringify(v) : String(v)}`)];
+  const early = hermTakes("get", fields) ? await herm(argv, env) : null;
+  if (early !== null) return early;
   const { houseDownGet, houseDownLine } = await import("./house-down-get.js");
   const house = [env["LARES_HOUSE"], env["LAR_ROOT"]].find((v) => v?.trim().startsWith("/")) ?? null;
   // The canon never projects, so a dark read of it comes off the checkout's own bags.

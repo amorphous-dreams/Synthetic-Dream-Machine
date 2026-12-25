@@ -387,6 +387,13 @@ describe("the aho resolves its own child at each spawn", () => {
     // Canon never projects into a house: with no bags named, the checkout's own answer.
     expect(textOf(await get(5, { title: "lar:///ha.ka.ba/lares/api/noosphere-boot" }))).toMatch(/band\/owed/);
     expect(await darkRead({ name: "get", arguments: { title: "lar:///ha.ka.ba/lares/api/noosphere-boot" } }, { LARES_HOUSE: dir })).toMatch(/layer\/disk band\/answered/);
+    // A waking house's herm answers ahead of the disk, a page or a filter; a line it never takes asks no herm.
+    const asked: string[][] = [], herm = async (argv: readonly string[]) => { asked.push([...argv]); return argv.includes("title=lar://herm/") ? "the herm's words" : null; };
+    const dark2 = (args: Record<string, unknown>) => darkRead({ name: "get", arguments: args }, { LARES_HOUSE: dir }, herm);
+    expect(await dark2({ title: "lar://herm/", filter: "[all[]]" })).toBe("the herm's words");
+    expect(await dark2({ title: "lar://herm/ha.ka.ba/none" })).toMatch(/band\/owed/);
+    expect(await dark2({ title: "lar:///test.dark/read" })).toMatch(/kept words/);
+    expect(asked).toEqual([["get", "title=lar://herm/", "filter=[all[]]"], ["get", "title=lar://herm/ha.ka.ba/none"]]);
   });
   it("harness-seat-records-the-lares-verb-alone: a resolver that names no child leaves the seat answering, and the child it names later stands; a resolver's new answer rides the next spawn", async () => {
     const other = mkdtempSync(join(tmpdir(), "mcp-aho-other-"));
