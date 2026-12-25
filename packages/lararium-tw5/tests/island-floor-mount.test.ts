@@ -75,7 +75,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
     try {
       const composite = new CompositeStore();
       layIslandComposition({
-        composite, recipe: { wikiSlug: "engineer" },
+        composite, recipe: { wikiSlug: "herm" },
         ready: [
           { slot: FLOOR_BAG, handle: fakeHandle() },
           // The live canon document holds only what someone changed: the one edited carrier, nothing laid.
@@ -91,7 +91,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
     seatHouseCanon([], { household: true });
     try {
       const lay = (tiddlers: Record<string, unknown>, readOnly?: true) => layIslandComposition({
-        composite: new CompositeStore(), recipe: { wikiSlug: "engineer" },
+        composite: new CompositeStore(), recipe: { wikiSlug: "herm" },
         ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: LARARIUM_DOC_URI, handle: fakeHandle(tiddlers) }],
         floorBags: [floorBagOfTiddlers("lararium", floorRecords)],
         ...(readOnly ? { readOnly } : {}),
@@ -113,7 +113,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       const hold = floorHold([floorBagOfTiddlers("lararium", floorRecords)]);
       const live: Record<string, unknown> = { [fresh]: { tiddler: { title: fresh, text: "written live" } } };
       const laid = layIslandComposition({
-        composite: new CompositeStore(), recipe: { wikiSlug: "engineer" },
+        composite: new CompositeStore(), recipe: { wikiSlug: "herm" },
         ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: LARARIUM_DOC_URI, handle: fakeHandle(live) }],
         floorBags: hold,
       });

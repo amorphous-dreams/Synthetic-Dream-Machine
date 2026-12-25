@@ -10,15 +10,19 @@
  */
 import { describe, test, expect } from "vitest";
 import { bagUri } from "../src/lar-uris.js";
-import { editsCanon, houseCanonSlugsSeated, requireKahuReach, seatHouseCanon } from "../src/kahu-canon-reach.js";
+import { CANON_RESTS_IN_GIT, editsCanon, houseCanonSlugsSeated, requireKahuReach, seatHouseCanon } from "../src/kahu-canon-reach.js";
 import { householdHand, kahuHand, strangerHand } from "./kahu-reach-fixture.js";
 
-const CANON = bagUri("lararium");
+/** A canon bag that still holds a live document. */
+const CANON = bagUri("sdm");
+/** The house's own canon bag, which serves from git. */
+const GIT_CANON = bagUri("lararium");
 const EDITS = ["INGEST", "MOVE", "ADD", "COPY", "CLEAR", "tiddler put", "tiddler delete", "draft", "port write"];
 const SHAPES = ["CREATE", "DROP"];
 
 describe("the household realm edits canon; the Kahu shapes it (work/edit-not-publish)", () => {
-  const seated = houseCanonSlugsSeated();
+  const seated = [...houseCanonSlugsSeated(), "sdm"];
+  seatHouseCanon(seated);
 
   test("RED: edit acts name themselves apart from shape acts", () => {
     for (const act of EDITS) expect(editsCanon(act), act).toBe(true);
@@ -33,7 +37,7 @@ describe("the household realm edits canon; the Kahu shapes it (work/edit-not-pub
       seatHouseCanon([...seated, "lararium", "sdm"], { household });
       const hand = await householdHand();
       for (const act of EDITS) await expect(requireKahuReach(CANON, hand, act), act).resolves.toBeUndefined();
-      await expect(requireKahuReach(bagUri("sdm"), hand, "INGEST")).resolves.toBeUndefined();
+      for (const act of EDITS) await expect(requireKahuReach(GIT_CANON, hand, act), act).rejects.toMatchObject({ reason: CANON_RESTS_IN_GIT, message: expect.stringContaining("lar://herm/") });
     } finally { seatHouseCanon(seated); }
   });
 

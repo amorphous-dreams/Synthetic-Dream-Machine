@@ -64,7 +64,7 @@ Same kernel (`packages/lararium-node/src/open-daemon-vm.ts`; browser `open-brows
 | `bags/lararium` (the herm wiki's canon floor, #/canon-floor-by-place: a snapshot off the oracle read-face, the live document where the Kahu realm names it) | yes | no | fleet | none here |
 | `bags/daemon` (the daemon document: bindings; no control family rests here; beneath every library, `expandRecipe` in `packages/lararium-mesh/src/wiki-recipe.ts`) | yes | no | fleet (private plane) | none — no mirror names it |
 | `bags/floor` | no | no | fleet · federatable | none |
-| `bags/tw5-docs` · `bags/tw5-dev` (TiddlyWiki5's native docs, the herm/hearth wiki alone, #/canon-floor-by-place) | ''no'' — bags on the floor beside the house canon (`floorWithManual`), the editions' `$:/` configuration withheld | no | none — the build ships them | none |
+| `bags/tw5-docs` · `bags/tw5-dev` (TiddlyWiki5's native docs, the herm wiki alone, #/canon-floor-by-place) | ''no'' — bags on the floor beside the house canon (`floorWithManual`), the editions' `$:/` configuration withheld | no | none — the build ships them | none |
 
 The two-vessel e2e witnesses the attach (`[daemon] working layer attached: lar:///ha.ka.ba/wikis/daemon/working`). A draft in the daemon wiki routes to `wikis/daemon/draft` — a bag with NO layer — and `composite.put` refuses loud; the daemon mounts `working` by ruling, never draft or personal. On a node the working layer projects to `<root>/faces/<pet name>/wikis/daemon/` (`open-daemon-vm.ts` `diskMirrors`, `daemonDiskMirrors` in `bag-paths.ts`); a verb's answers wait in the vessel's answer store, memory alone (`packages/lararium-mesh/src/answer-home.ts`), which no recipe composes and no mirror names, so the disk projector never meets them.
 
@@ -91,17 +91,17 @@ The host mounts the wiki's working layer as its default writable (`mountWikiSlot
 
 !! The canon floor by place
 
-''Every wiki's recipe stacks `lararium`, the one house-canon bag; the herm wiki's lays TiddlyWiki5's native docs beneath it'' (ruling 2026-11-26-canon-floor-by-place, operator, quote license: //"We also scouting using tiddlywiki5's 'wiki folders' as bags to import the 'dev' and 'tw5.com' wikis whole as tiddlywiki's native docs. THAT goes in the herm/hearth wiki recipe ALSO."//). Two wikis carry that line: the herm wiki, which stands under every other wiki in every vessel (`isHermWiki`), and the daemon wiki of the worn face (`isHearthWiki`). The herm reads canon and edits none of it.
+''Canon rests once, in the herm.'' The herm wiki stacks `lararium`, the one house-canon bag, and beneath it TiddlyWiki5's native docs; no other wiki stacks either (operator, 2026-12-23, quote license: //"Once the herm hold all the git-cad canon, the daemon wiki's should not hold it."//; the docs' place stands since ruling 2026-11-26-canon-floor-by-place). The herm stands under every wiki in every vessel (`isHermWiki`), so a wiki asks it for a canon page instead of carrying a copy, and the answer names the herm it came from. The house's code reaches each wiki as plugins. The herm reads canon and edits none of it: an edit there copies up into its working layer, where every face sees it and the Kahu steward lifts it.
 
-''Why one table.'' The house's law reaches every wiki, and a floor derived twice drifts, so both vessels read ONE table, `CANON_FLOOR` (`packages/lararium-mesh/src/wiki-recipe.ts`), and nothing else decides (normalize + check):
+''Why one table.'' A floor derived twice drifts, so both vessels read ONE table, `HERM_FLOOR` (`packages/lararium-mesh/src/wiki-recipe.ts`), and nothing else decides (normalize + check):
 
 | wiki | house canon its floor stacks (top first) | foreign docs beneath every house layer |
 |---|---|---|
-| every wiki | `lararium` | none |
-| the herm wiki, the daemon wiki | `lararium` | `tw5-docs` (the tw5.com edition), `tw5-dev` (the dev edition) |
+| the herm wiki | `lararium` | `tw5-docs` (the tw5.com edition), `tw5-dev` (the dev edition) |
+| every other wiki, the daemon wiki among them | none: it asks the herm | none: it asks the herm |
 
 * ''The floor carries the house tiddlers.'' The oracle read-face lays exactly the system-canon snapshots the table admits for the wiki, plus the wiki's own canon (`floorAdmits`, read by `floorBagsFor`); every other public house-canon snapshot rides as the floor carries it. A wiki that composes a live document for a bag keeps it at its own higher seat (`recipeFloorStack` reads the stack whole).
-* ''The docs lie on the floor, lowest of all.'' Each docs bag reads a vendored TW5 wiki folder whole through TW5's own loader (`scripts/build-tw5-docs.ts`), never written: the canon of a foreign house. The table places the two bags on the floor of those two wikis alone (`placedFloorOf`), beneath the house canon, and each withholds its edition's `$:/` configuration so the docs never re-skin the house (`shippedManualBag`). They mount no layer of their own, so every reader of the floor, a visit included, reads them with the canon; no recipe names either as a wiki.
+* ''The docs lie on the floor, lowest of all.'' Each docs bag reads a vendored TW5 wiki folder whole through TW5's own loader (`scripts/build-tw5-docs.ts`), never written: the canon of a foreign house. The table places the two bags on the herm's floor alone (`placedFloorOf`), beneath the house canon, and each withholds its edition's `$:/` configuration so the docs never re-skin the house (`shippedManualBag`). They mount no layer of their own, so every reader of the herm reads them with the canon; no recipe names either as a wiki.
 * ''A record names none of it.'' `structuralSlots` and `recipeRecordFields` keep the table's lines out of every `bag-stack`.
 
 Witnesses: `packages/lararium-mesh/tests/derive-wiki-recipe.test.ts` and `packages/lararium-browser/tests/browser-canon-floor.test.ts` run one vector (`packages/lararium-mesh/tests/canon-floor-vector.ts`) on two hosts; `packages/lararium-tw5/tests/wiki-compose-system-slug.test.ts` drives the compose doors.
@@ -325,7 +325,7 @@ A meme's root and its component slots leave together (the family law, `packages/
 # Operator ruling 2026-09-11 (Basket-One slot 8): "one bundle, the caps decide what rings" (#/one-bundle); the stories that set it rest at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/scale-stories-basket-one`>> #/one-plugin-or-two.
 # Operator ruling 2026-11-14: daemon wikis seed per face; domain wikis share one CRDT and seed once (#/daemon-and-domain); the ask stands verbatim at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/recipe-layer-model#/owed`>>.
 # Operator ruling 2026-11-20, verbatim (quote license): "that doesn't read pono to kapae -> only needs a shadow-tombstone-kapae if there's a tiddler underneath you don't want to surface when deleting one out of a bag with more priority, i.e. multiple bags with the same title and you need that title 'not to appear' in the rendered wiki after the kapae action. Regular deletes serve most other cases." (#/delete-reveals-or-shadows)
-# Operator ruling 2026-11-26, the canon floor by place: `lararium` in every wiki, and TiddlyWiki5's native docs (`tw5-docs`, `tw5-dev`) beneath it in the herm wiki (#/canon-floor-by-place).
+# Operator rulings 2026-11-26 and 2026-12-23, the canon floor by place: `lararium`, and TiddlyWiki5's native docs (`tw5-docs`, `tw5-dev`) beneath it, in the herm wiki alone (#/canon-floor-by-place).
 # Operator ruling 2026-11-21 (the ever-speaking present): the model lifts from the docs record to this api meme (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/ever-speaking-present`>>).
 
 <<~/ahu>>
@@ -361,6 +361,6 @@ A meme's root and its component slots leave together (the family law, `packages/
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;paQlXBFhD_TiKc27-XX17OAkTVs8R7nd-d_OpBa2CHc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xkyhLUjOQP-86iS7SNZXCoxqYEDox6V7esdX6O3brHQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

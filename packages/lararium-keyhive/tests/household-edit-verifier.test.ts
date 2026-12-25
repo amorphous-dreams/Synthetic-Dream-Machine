@@ -61,8 +61,10 @@ describe("the household edit cap stands in the verifier (work/edit-not-publish)"
 
   test("RED: the act-named ask clears an edit act for a lit face and refuses a shape act by kahu-reach", async () => {
     const gate = withKahuReach(inner, await strangerHand("joined-without-admission"), { householdFace: lit });
-    await expect(gate.kahuReach!(BAG_IDS.lararium, "INGEST", LIT)).resolves.toBeUndefined();
-    await expect(gate.kahuReach!(BAG_IDS.lararium, "MOVE", LIT)).resolves.toBeUndefined();
+    await expect(gate.kahuReach!(REFEREE, "INGEST", LIT)).resolves.toBeUndefined();
+    await expect(gate.kahuReach!(BAG_IDS.lararium, "INGEST", LIT)).rejects.toMatchObject({ reason: "canon-rests-in-git" });
+    await expect(gate.kahuReach!(REFEREE, "MOVE", LIT)).resolves.toBeUndefined();
+    await expect(gate.kahuReach!(BAG_IDS.lararium, "MOVE", LIT)).rejects.toMatchObject({ reason: "canon-rests-in-git" });
     await expect(gate.kahuReach!(BAG_IDS.lararium, "DROP", LIT)).rejects.toMatchObject({ reason: "kahu-reach" });
   });
 
