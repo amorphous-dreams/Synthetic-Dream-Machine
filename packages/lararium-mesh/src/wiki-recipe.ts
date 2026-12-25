@@ -575,8 +575,19 @@ export function recipeFromRecord(rec: LarTiddlerRecord, slug: string): WikiRecip
  * "an absent offering never reads as an empty or successful recipe" extends here to the FIELD
  * itself — a malformed field must never read as an empty one either.
  */
-/** The floor plugins a wiki takes where no record names any: the forge wiki its own plugin, every other wiki none. */
-export const unnamedFloorPlugins = (slug: string): readonly string[] => slug === BENCH_RECIPE ? [LARES_LARARIUM_FORGE_PLUGIN_URI] : [];
+/** The shelf plugins the daemon wiki's glass affordances stand on (windows, graph, relink, command palette), by plugin title. */
+export const DAEMON_FLOOR_PLUGINS: readonly string[] = [
+  "$:/plugins/flibbles/graph",
+  "$:/plugins/flibbles/relink",
+  "$:/plugins/flibbles/vis-network",
+  "$:/plugins/S_Wilson/Mentat_Mark_3",
+  "$:/plugins/S_Wilson/Volantis_Mark_3",
+  "$:/plugins/souk21/commandpalette",
+];
+
+/** The floor plugins a wiki takes where no record names any: the forge wiki its own plugin, the daemon wiki its shelf six, every other wiki none. */
+export const unnamedFloorPlugins = (slug: string): readonly string[] =>
+  slug === BENCH_RECIPE ? [LARES_LARARIUM_FORGE_PLUGIN_URI] : slug === DAEMON_WIKI_SLUG ? DAEMON_FLOOR_PLUGINS : [];
 
 function parseFloorPlugins(raw: unknown): string[] {
   if (typeof raw !== "string") return parsePluginOfferings(raw);

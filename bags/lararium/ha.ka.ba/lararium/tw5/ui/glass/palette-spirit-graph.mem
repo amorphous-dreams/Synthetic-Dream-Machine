@@ -1,0 +1,21 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/glass/palette-spirit-graph`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable            = true
+command-palette-name = "Streams around a spirit"
+command-palette-type = "actionString"
+role                 = "Command palette command: open the stream graph"
+tags                 = ["$:/tags/CommandPaletteCommand"]
+title                = "lar:///ha.ka.ba/lararium/tw5/ui/glass/palette-spirit-graph"
+type                 = "text/memetic-wikitext+tiddlywiki"
+uri-path             = "ha.ka.ba/lararium/tw5/ui/glass/palette-spirit-graph"
+```
+
+<$action-navigate $to="lar:///ha.ka.ba/lararium/tw5/ui/glass/spirit-graph"/>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2zdjfappFrtK-Lqaja4o8ziCttPc8mMsS7zRjYpUvVA`>>
+
+<<^ code=`&#x0004;` to=`?`>>
