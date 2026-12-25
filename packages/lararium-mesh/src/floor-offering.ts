@@ -106,14 +106,18 @@ export function genesisOfferorSeed(actorSeed: string): Uint8Array {
   return sha256BytesSync(utf8Bytes(`${PLUGIN_OFFERING_DOMAIN}\ngenesis-offeror\n${actorSeed}`));
 }
 
-/** The genesis floor's offering: every blob the mount loads beside the core, each with the provenance the bake names. */
+/** The genesis floor's offering: every blob the mount loads beside the core, each with the provenance the bake names. The hand
+ *  that signs reads its own offering as a taker would, so an offering every house would refuse throws at the bake. */
 export async function genesisFloorOffering<T extends { readonly id: string; readonly version?: string; readonly sha256: string; readonly mimeType: string; readonly kind?: string }>(args: {
   readonly actorSeed:    string;
   readonly plugins:      readonly T[];
   readonly provenanceOf: (entry: T) => PluginProvenance;
 }): Promise<{ readonly offering: PluginOffering; readonly bytes: Uint8Array; readonly cid: string }> {
   const blobs = floorMountBlobEntries(args.plugins).map((p) => ({ id: p.id, ...(p.version !== undefined && { version: p.version }), sha256: p.sha256, ...(p.kind === "recipe-plugin" ? { kind: "recipe-plugin" as const } : {}), provenance: args.provenanceOf(p) }));
-  return signFloorOffering({ blobs, seed: genesisOfferorSeed(args.actorSeed) });
+  const signed = await signFloorOffering({ blobs, seed: genesisOfferorSeed(args.actorSeed) });
+  const verdict = await verifyPluginOffering(signed.offering);
+  if (!verdict.ok) throw new Error(`the floor's plugins offering refuses its own check: ${verdict.code}: ${verdict.reason}`);
+  return signed;
 }
 
 /** Null where the offering carries exactly the blobs a mount loads off `entries` (by id and sha256), else what differs, by id. */

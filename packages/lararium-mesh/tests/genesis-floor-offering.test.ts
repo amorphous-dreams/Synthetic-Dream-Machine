@@ -45,6 +45,12 @@ describe("the genesis floor's plugins offering", () => {
     expect(verifyFloorOfferingSet(a.offering, PLUGINS.slice(1))).toMatch(/memetic-wikitext/);
   });
 
+  it("carries a license expression, and refuses to sign prose no house would take", async () => {
+    const licensed = (licence: string) => genesisFloorOffering({ actorSeed: ACTOR, plugins: PLUGINS, provenanceOf: (p) => ({ ...provenanceOf(p), licence }) });
+    expect((await licensed("BSD-2-Clause AND MIT")).offering.blobs[0]!.provenance?.licence).toBe("BSD-2-Clause AND MIT");
+    await expect(licensed("BSD-3-Clause as the fork carries it")).rejects.toThrow(/malformed-provenance/);
+  });
+
   it("rides the offering record in the seed's blob entries and the CAS, outside the boot set", async () => {
     const { inputs, floor, offering, manifest } = await bake();
     const art = buildGenesisDoc({ ...inputs, floor });
