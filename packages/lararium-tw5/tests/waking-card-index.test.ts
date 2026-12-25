@@ -7,7 +7,7 @@
  * Meme: lar:///ha.ka.ba/lares/templates/waking-card
  */
 import { describe, test, expect, beforeAll } from "vitest";
-import { WAKING_CARD_URI, wakingCardCall } from "@lararium/mesh/spirit-unfold";
+import { wakingCardCall } from "@lararium/mesh/spirit-unfold";
 import { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, houseCanon, GLOBAL_IMPORT, wikiSkip, skipNote } from "./test-wiki.js";
 
@@ -25,7 +25,6 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
   let e: TW5Engine;
   beforeAll(async () => {
     e = await bootTestWiki({ tiddlers: [
-      ...houseCanon(WAKING_CARD_URI),
       ...houseCanon("lar:///ha.ka.ba/lares/api/pono/weave"),
       { title: SHRINE, text: "" },
       { title: `${SHRINE}#/intent`, text: "! an intent ~ héllo" },

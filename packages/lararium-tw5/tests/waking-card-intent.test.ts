@@ -5,7 +5,7 @@
  * Meme: lar:///ha.ka.ba/lares/templates/waking-card
  */
 import { describe, test, expect, beforeAll } from "vitest";
-import { UNFOLD_RANKS, WAKING_CARD_URI, wakingCardCall, type WakingRead } from "@lararium/mesh/spirit-unfold";
+import { UNFOLD_RANKS, wakingCardCall, type WakingRead } from "@lararium/mesh/spirit-unfold";
 import { aspectLineOf } from "@lararium/mesh/spirit-shrine";
 import { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, houseCanon, GLOBAL_IMPORT, wikiSkip, skipNote } from "./test-wiki.js";
@@ -22,7 +22,6 @@ describe.skipIf(wikiSkip)(`the waking card carries the intent and the aspect${sk
   let e: TW5Engine;
   beforeAll(async () => {
     e = await bootTestWiki({ tiddlers: [
-      ...houseCanon(WAKING_CARD_URI),
       ...houseCanon("lar:///ha.ka.ba/lares/api/pono/weave"),
       { title: SHRINE, text: "" },
       { title: `${SHRINE}#/intent`, text: `\n! ${HEADING}\n\nThe grounds to read first.` },
