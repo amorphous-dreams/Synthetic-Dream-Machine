@@ -98,7 +98,7 @@ import { composeProject, runningVessel } from "../house-door.js";
 import { parseArgs } from "../parse-args.js";
 import { doorStillDark, waitForDoor, wakesSummonedStream, type DoorWaitResult } from "../door-wait.js";
 import { DaemonUnreachable } from "../verb-call.js";
-import { BURNED_WORD_PARAMS, stdinWasRead, stdinWords, useStdin } from "./spirit/words.js";
+import { BURNED_WORD_PARAMS, cleanCarry, stdinWasRead, stdinWords, useStdin } from "./spirit/words.js";
 import { secretCount } from "@lararium/mesh/spirit-shrine";
 import { humEndOf, humReturns } from "../hum-end.js";
 import { helpLines } from "../command-help.js";
@@ -375,6 +375,7 @@ export async function restDarkBreath(argv: readonly string[], composeFile: strin
   const withdrawn = (await import("./call.js")).withdrawHeld(args, args.options["act"], args.options["mu"], `spirit ${verb}`);
   if (withdrawn !== null) return withdrawn;
   if (BURNED_WORD_PARAMS.some((name) => args.options[name] !== undefined || args.flags[name] === true)) return null;
+  if (!process.stdin.isTTY && humEndOf(args) === "compaction") await cleanCarry();
   const words = process.stdin.isTTY ? "" : await stdinWords();
   // A bare hum reads no words and rests whole; an ah and a closing hum carry words or nothing.
   if (secretCount(words) > 0 || (words.trim() === "" && (verb === "ah" || closesStream(args, summonedStream(process.env))))) return null;
@@ -413,6 +414,7 @@ async function restHum(args: ParsedArgs, argv: readonly string[], seamStdin: (()
   const { POURING_ENV, RESTING, rest } = await import("../outbox.js");
   if (process.env[POURING_ENV] === "1" || (seamStdin === undefined && process.stdin.isTTY)) return null;
   if (BURNED_WORD_PARAMS.some((name) => args.options[name] !== undefined || args.flags[name] === true)) return null;
+  if (humEndOf(args) === "compaction") await cleanCarry();
   const words = await stdinWords();
   if (words.trim() === "" || secretCount(words) > 0) return null;
   try {
