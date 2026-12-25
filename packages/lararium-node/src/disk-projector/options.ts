@@ -90,6 +90,12 @@ export interface LarDiskProjectorOptions {
    */
   readonly viewHolds?: (bagId: string, uri: string, heads: readonly string[]) => boolean;
   /**
+   * The heads of a bag's document the wiki has landed: what the files were drawn from, and so what a close names
+   * (`settled-mark.ts`). The document may stand ahead by changes no wiki shows; the next start reads those as moved.
+   * Absent → a close names nothing.
+   */
+  readonly viewHeads?: (bagId: string) => readonly string[] | null;
+  /**
    * THE FAR SIDE CLOSES. A watch that resolves once the bag's document can receive nothing more from where
    * the named heads would come from (the island's last sync peer disconnected). A settle word that names
    * heads and waits for them ends on this event, naming the carriers that never arrived. `cancel` drops the
@@ -206,6 +212,16 @@ export interface LarDiskProjectorOptions {
    * record the house does not hold never gains a base. Absent → no history stands in for a base.
    */
   readonly baseFromGit?: BaseFromGit;
+  /**
+   * WHAT DRAWS THIS PROJECTOR'S FILES, as one digest: the render's own code and the wiki's siting settings. Null where it stands
+   * unread. A mark drawn by another digest vouches for nothing (`settled-mark.ts`).
+   */
+  readonly renderDigest?: () => string | null;
+  /**
+   * The titles a bag's document moved since `heads`, or null where it never held them. With {@link renderDigest}, a start looks at
+   * these alone where a closing commit names the heads its files settled at. Absent, a start looks at every carrier.
+   */
+  readonly movedSince?: (bagId: string, heads: readonly string[]) => readonly string[] | null;
   /**
    * THE FILES A CHECKOUT NEVER TRACKED (`checkoutTracking`). Where the records drop a carrier whose file rests untracked
    * in a canon-sourced tree, that file holds the only copy: it stays, and an alert names its path and the cure (commit
