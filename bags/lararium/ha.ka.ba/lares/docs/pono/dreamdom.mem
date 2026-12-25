@@ -575,7 +575,7 @@ The DreamDOM's founding story: every later DreamDOM ruling answers to these seve
 * ''The name'': //"The pono tearm for the browser tech in our olelo reads 'DreamDom Engine' and similar … I do like 'glass' as a metaphor for our 'dreamdeck magitech'"//.
 * ''One engine of the vendored TW5 core per page'', on the worn face's daemon wiki: herm beneath, pinned wikis beside as workers, the page served from a template tiddler. Records cross by the record port; no syncer, no saver.
 * ''Full first'': //"FULL TW5 AFFORDANCES"//, pinned wikis editable in place.
-* ''Whole tiddlers cross; the CRDT merges'': //"The page never blocks a send."// Page and island share one now; an unmergeable conflict stands as its own `draft.of`. //"Collapse the complexity."//
+* ''Whole tiddlers cross; the CRDT merges'': //"The page never blocks a send."// An unmergeable conflict stands as its own `draft.of`. //"Collapse the complexity."//
 * ''No parallel guards''; burn the root //"(don't just patch)"//.
 * ''Disk conflicts'' //"MUST stay on that causal island shore"//.
 * ''Superset, never translation'': TiddlyWiki's behaviours keep their meaning.
@@ -584,7 +584,7 @@ The DreamDOM's founding story: every later DreamDOM ruling answers to these seve
 * ''Layout'' syncs with the face; a live shared layout stays optional.
 * ''The HTTP message'' behaves as the vendored TW5 core ships it: the gate came from //"reading a web3 law as overconstraining the running browser capabilities"//.
 * ''One human'' holds every face and device for now.
-* ''No roster, ever'': //"we cannot ever publish a 'Roster' that joins all of one human's faces together"// (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/no-roster-joins-one-humans-faces`>>).
+* ''No roster, ever'': //"we cannot ever publish a 'Roster' that joins all of one human's faces together"// (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/no-roster-joins-one-humans-faces`>>). //"Oh yeah, notes about pet-names can travel, just not anythign that bind pet-names to keys in a roster-like collection."//
 
 !!! Standing open
 # ''The key grain for the browser camera at width none.'' One whole-surface key until measured, or river frames plus order plus membership. Blocks nothing; D1 measures.
@@ -651,6 +651,6 @@ The lateral web: writes travel as writes, and a branch-to-branch act travels as 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QSWNrOtAbsEMIPHdmGpRId7_YxOzApaHvusdixrt7CE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_vqseZhFuthYCFFGI_mpnY81w9uyXbddN8bHy7ODJk4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
