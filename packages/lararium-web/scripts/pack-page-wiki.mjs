@@ -3,10 +3,9 @@
  *
  * The served page boots one DreamDOM Engine (the vendored TW5 core) over records its vessel hands it. What the PAGE itself adds to that wiki (as against
  * what the house's plugins add to every wiki) rides one ordinary plugin tiddler, `$:/plugins/lares/page`, preloaded with the boot
- * set: its JavaScript modules rest beside the page's script in `src/page/wiki/*.js`, each in TiddlyWiki's own module-file
- * form, and its wikitext rests in the house canon (`bags/lararium/ha.ka.ba/lararium/tw5/ui/page-*.mem`), where a person
- * reads and edits it. The vessel console rests beside the modules (`src/page/wiki/vessel-console.mem`): this page alone draws it. As plugin shadows they cross no port, show under the control panel's Plugins tab, and stand aside in
- * safe mode with every other plugin.
+ * set, packed from one folder beside the page's script (`src/page/wiki/`): its JavaScript modules as `*.js`, each in
+ * TiddlyWiki's own module-file form, and its wikitext as `*.mem` carriers, each titled by its own address. As plugin shadows
+ * they cross no port, show under the control panel's Plugins tab, and stand aside in safe mode with every other plugin.
  *
  * `packPageWiki()` answers `{ plugin }`, the plugin as preload tiddler fields. The build serves it to the page's script as
  * the module `virtual:lares-page-wiki` (`vite.config.ts`), so no packed file rests on disk.
@@ -18,10 +17,9 @@ import { deserializeCarrier } from "@lararium/tw5";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const MODULES = resolve(HERE, "../src/page/wiki");
-const CANON = resolve(HERE, "../../../bags/lararium/ha.ka.ba/lararium/tw5/ui");
 export const PAGE_PLUGIN = "$:/plugins/lares/page";
-/** The carriers the page's plugin carries as shadows, each by its file. The vessel console reads the tab's own `$:/temp/lares/vessel/` tiddlers, which this page alone writes. */
-export const PAGE_CARRIERS = ["page-house-info.mem", "page-waits.mem", "page-orphans.mem", "page-face.mem"].map((name) => resolve(CANON, name)).concat(resolve(MODULES, "vessel-console.mem"));
+/** The carriers the page's plugin carries as shadows, each by its file: the page alone writes the `$:/temp/lares/` tiddlers they read. */
+export const PAGE_CARRIERS = readdirSync(MODULES).filter((name) => name.endsWith(".mem")).sort().map((name) => resolve(MODULES, name));
 
 /** One module source as tiddler fields: the header comment's `name: value` lines, then the whole source as its text. */
 export function moduleFields(source, file) {
