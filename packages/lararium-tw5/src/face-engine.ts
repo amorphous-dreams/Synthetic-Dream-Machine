@@ -30,6 +30,7 @@ import { MemoryTiddlerStore } from "./memory-store.js";
 import { isWardBoundWiki } from "@lararium/mesh/promote";
 import { crossFacePrivateRefusal, crossFaceViewSlots, CROSS_FACE_PRIVATE } from "@lararium/mesh/cross-face-reach";
 import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
+import { readStanding } from "./standing-readers.js";
 import { layIslandComposition, mountIslandShore, seedDrained, type RecipeReadyBinding } from "./island-recipe.js";
 import { readIslandSeed, type IslandSeed } from "./island-seed.js";
 import { makeReceiptCapability } from "./receipt.js";
@@ -122,6 +123,7 @@ export async function composeFaceEngine(source: FaceEngineSource): Promise<FaceE
   })());
   try { await seedDrained(tw5); }
   catch (error) { await close().catch(() => {}); throw error; }
+  if (!source.readOnly) readStanding(tw5.$tw);
   return { tw5, composite, close };
 }
 
