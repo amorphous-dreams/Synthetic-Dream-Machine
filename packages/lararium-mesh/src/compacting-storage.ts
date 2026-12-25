@@ -7,6 +7,11 @@
  * under door load, each one more file to seal, open and replay at the next boot. No clock decides here: a document
  * compacts when its incremental chunks reach `maxIncrementals`, or their bytes reach `maxIncrementalBytes`.
  *
+ * ONE WHOLE COPY STANDS. The engine weighs its incremental bytes against every snapshot at rest together, so each spare
+ * snapshot pushes its next compaction further off: fourteen copies of one 2.6 MB document rested on a live hearth, and
+ * every load paid for them all. A second counted snapshot therefore
+ * owes a compaction, at the next save or as the load that counted it ends (`tend`).
+ *
  * ONLY WHAT THE REPO MOVED LEAVES. The wrapper stands directly beneath one Repo and counts the chunk keys that Repo
  * loaded (`loadRange` answers) or saved. A compaction saves one snapshot of the Repo's LIVE document, which holds every
  * chunk the Repo loaded or saved, then removes exactly the keys it counted before that snapshot: a chunk the Repo never
@@ -55,6 +60,8 @@ const under = (key: DocStorageKey, prefix: DocStorageKey): boolean => prefix.eve
 export function compactingStorage(inner: DocStorage, opts: CompactingStorageOptions): DocStorage & {
   /** The incremental chunks this wrapper counts for `documentId` (a reading, for tests and the census). */
   incrementalsOf(documentId: string): number;
+  /** Compact `documentId` now where it reads owed and its live document stands; a fault goes to `onFault`. */
+  tend(documentId: string): Promise<void>;
 } {
   const maxCount = opts.maxIncrementals ?? COMPACT_AT_INCREMENTALS;
   const maxBytes = opts.maxIncrementalBytes ?? COMPACT_AT_INCREMENTAL_BYTES;
@@ -72,9 +79,9 @@ export function compactingStorage(inner: DocStorage, opts: CompactingStorageOpti
   const uncount = (key: DocStorageKey): void => { counted.get(key[0] ?? "")?.delete(nameOf(key)); };
 
   const owed = (documentId: string): boolean => {
-    let n = 0, bytes = 0;
-    for (const record of counted.get(documentId)?.values() ?? []) if (record.role === "incremental") { n++; bytes += record.size; }
-    return n >= maxCount || bytes >= maxBytes;
+    let n = 0, bytes = 0, snapshots = 0;
+    for (const record of counted.get(documentId)?.values() ?? []) if (record.role === "snapshot") snapshots++; else { n++; bytes += record.size; }
+    return n >= maxCount || bytes >= maxBytes || snapshots > 1;
   };
 
   const standsLive = (documentId: string): boolean => { const doc = opts.liveDoc(documentId); return doc !== null && doc !== undefined; };
@@ -102,17 +109,21 @@ export function compactingStorage(inner: DocStorage, opts: CompactingStorageOpti
     opts.onCompacted?.({ documentId, replaced, snapshotBytes });
   }
 
+  const tend = async (documentId: string): Promise<void> => {
+    if (compacting.has(documentId) || !owed(documentId)) return;
+    compacting.add(documentId);
+    try { while (owed(documentId) && standsLive(documentId)) await compact(documentId); }
+    catch (error) { opts.onFault?.(documentId, error); }
+    finally { compacting.delete(documentId); }
+  };
+
   return {
+    tend,
     load: (key) => inner.load(key),
     async save(key, data) {
       await inner.save(key, data);
       count(key, data.length);
-      const documentId = key[0];
-      if (roleOf(key) !== "incremental" || typeof documentId !== "string" || compacting.has(documentId) || !owed(documentId)) return;
-      compacting.add(documentId);
-      try { do { await compact(documentId); } while (owed(documentId) && standsLive(documentId)); }
-      catch (error) { opts.onFault?.(documentId, error); }
-      finally { compacting.delete(documentId); }
+      if (roleOf(key) !== null) await tend(key[0]!);
     },
     async remove(key) { await inner.remove(key); uncount(key); },
     async loadRange(prefix): Promise<DocStorageChunk[]> {

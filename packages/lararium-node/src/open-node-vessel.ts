@@ -28,7 +28,6 @@ import { bootWait } from "@lararium/mesh/boot-wait";
 import { answerStore } from "@lararium/mesh/answer-home";
 import { composeSealedRest, heldFateLine, refusedFateLine, standDownLine, restOwedWatch, type RestOwed, clearRosterOf, watchCatalogNames, docStorePortCell, mountedDocumentId, sealedBagMap, vesselDocStoreDoor, DOCSTORE_SEAL_VERB, type SealedBag } from "@lararium/mesh/sealed-rest";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
-import { compactingStorage } from "@lararium/mesh/compacting-storage";
 import { standingSessionSeat, type BookedSession } from "@lararium/mesh/session-sign-book";
 import {
   bindSecretHomeRest,
@@ -194,7 +193,7 @@ import { wireIdentityOf, seatDialLeg } from "@lararium/mesh/wire-identity-door";
 import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { protectedDocGuard } from "@lararium/mesh/protected-doc-guard";
-import { islandPeersOf, wikiIslandPeersOf, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
+import { heavyLoadLine, islandPeersOf, wikiIslandPeersOf, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
 import { loadBillBook, type BillPlace } from "@lararium/mesh/load-bill";
 import { hermLandings } from "./herm-landings.js";
 import { isBagId } from "@lararium/mesh/lar-uris";
@@ -1938,13 +1937,10 @@ async function prepareNodeBootOn(
     // EVERY DOCUMENT COMPACTS BY COUNT AND BYTES, never by clock (`compactingStorage`): the burned control document's outcome ledger
     // grew a 30 MB snapshot, so the engine's own policy (incremental bytes reach the snapshot's) left thousands of chunks
     // standing between compactions. The live document a compaction snapshots comes off this Repo's own handle table.
-    storage: compactingStorage(wire.storage, {
-      liveDoc: (documentId) => {
-        const handle = (repo.handles as Record<string, { isReady(): boolean; doc(): unknown } | undefined>)[documentId];
-        return handle?.isReady() ? handle.doc() as AutomergeDoc<unknown> : null;
-      },
+    storage: wire.storage,
+    compaction: {
       onFault: (documentId, error) => console.warn(`[lararium] compaction of ${documentId} faulted; its chunks stay at rest: ${error instanceof Error ? error.message : String(error)}`),
-    }),
+    },
     peerId: wire.peerId,
     // THE PROTOTYPE-KEY SHORE: a sync message carrying a `__proto__` key never reaches the Repo.
     network: [shoreInbound(network)],
@@ -2046,8 +2042,7 @@ async function prepareNodeBootOn(
   // THE BOOT METER (`watchDocumentLoads`): a load pays for its document's whole history at its peak, and the heaviest load sets
   // the engine's size, so each heavy load or high-water raise names its document, its operations and the engine beside it.
   watchDocumentLoads(repo, (r) => {
-    console.warn(`[lararium] heavy load ${r.documentId.slice(0, 12)}…: ${r.ops.toLocaleString("en-US")} ops over ${r.changes.toLocaleString("en-US")} changes in ${r.loadMs}ms`
-      + (r.engineBytes === null ? "" : `; the engine reads ${Math.round(r.engineBytes / 1048576)}MB, +${Math.round((r.raisedBytes ?? 0) / 1048576)}MB past its high water`));
+    console.warn(heavyLoadLine("lararium", r));
     loadBill.hear(r);
   });
   // A SEALED BAG MOUNTS NO WRITABLE FALLBACK (`seatSealedRest`): every `waitHandle` over this Repo (the social planes, the

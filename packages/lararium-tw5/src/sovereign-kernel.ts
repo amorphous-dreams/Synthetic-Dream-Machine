@@ -62,7 +62,7 @@ import {
   type IslandToVesselMsg,
   mkDaemonFloorAnswer,
 } from "@lararium/mesh/island-protocol";
-import { makeIslandRepo, replicaHeads } from "@lararium/mesh/island-repo-door";
+import { heavyLoadLine, makeIslandRepo, replicaHeads, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { GENESIS_FLOOR_TIDDLER, resolveFloor, floorBagsFor, floorCanonReader } from "@lararium/mesh/floor-manifest";
 import { followFloorMount, type FloorMountSwap } from "@lararium/mesh/floor-pin";
@@ -353,6 +353,8 @@ export function runSovereignKernel(
       // there through this port, so the vessel's thread opens none of them. A session island's gated leg carries no door.
       ...(msg.view ? {} : { restDoor: true }),
     });
+    // Each thread pays for its own loads in its own engine, so each names its own.
+    watchDocumentLoads(_repo, (r) => console.warn(heavyLoadLine(msg.wikiUri, r)));
     // A SESSION ISLAND HOLDS NO CONTENT STORE: every content read asks its view, and the vessel's owner answers
     // with the bytes or a refusal. The host's own resolver never gets asked. Each caller below re-checks the
     // bytes against the address, as it does for bytes from any store.

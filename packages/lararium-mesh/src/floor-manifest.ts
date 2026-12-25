@@ -309,15 +309,15 @@ function carriesPrototypeKey(value: unknown, depth = 0): boolean {
 }
 
 /**
- * THE FLOOR ENTRY OF ONE LIVE RECORD: its `tiddler` fields alone, the residency stamps (`bag`, `$origin-bag`) and
- * absent fields left out, and null for a tombstone. One form for every reader that weighs a live record against the floor
+ * THE FLOOR ENTRY OF ONE LIVE RECORD: its `tiddler` fields alone, the house's stamp (`$origin-bag`) and
+ * absent fields left out (a tiddler's own `bag` stays: canon's envelope holds it), and null for a tombstone. One form for every reader that weighs a live record against the floor
  * (`floor-overlay`), so no two readers disagree about what a moved entry means.
  */
 export function floorEntryOf(title: string, record: LarTiddlerRecord | null | undefined): LarTiddlerRecord | null {
   if (!record || record.meta?.deleted === true) return null;
   const tiddler: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(record.tiddler as Record<string, unknown>)) {
-    if (k === "bag" || k === "$origin-bag" || v === undefined || v === null) continue;
+    if (k === "$origin-bag" || v === undefined || v === null) continue;
     tiddler[k] = Array.isArray(v) ? [...v] : v;
   }
   return { tiddler: { ...tiddler, title } as LarTiddlerRecord["tiddler"] };

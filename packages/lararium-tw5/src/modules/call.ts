@@ -17,8 +17,8 @@ module-type: startup
  *   dispatch the address meets one address-to-reactor registry (`VerbTable.answer` in `verb-dispatcher.ts`); a carrier whose
  *            door the host runs (`handler/host` on a skin line) answers its bound params for the host to run; an address with
  *            neither refuses `affordance-unhandled` with a cure.
- *   stamp    every answer names the carrier that shaped it: `carrier/<title> bag/<bag> base/<hash>` on the has line, and
- *            `carrier: {carrier, bag, base}` beside it (fork 4).
+ *   stamp    every answer names the carrier that shaped it: `carrier/<title> bag/<address> base/<hash>` on the has line, and
+ *            `carrier: {carrier, bag, base}` beside it (fork 4); a page a plugin packs says `plugin/<title>` in the bag's place.
  *
  * MUTABILITY AT THE ROOT: every line the plan reads (`#/skins`, `#/takes` with its defaults) resolves through the caller's
  * whole stack, working layers included; no fence guards a carrier. A CARRIER DESCRIBES; IT NEVER GRANTS (DAM law 1): the
@@ -46,7 +46,7 @@ module-type: startup
  *
  * THE STACK ANSWERS; A FLOOR RUNG STANDS ONLY WHERE A RIG SEATS ONE (`floorReaderOf`): a vessel, node or browser, reads every
  * record off its live stack. A rig that seats a floor gets its records beneath the stack's cascade, the stack's carrier still
- * winning, and an answer that floor shaped names `bag/pack base/<hash>`.
+ * winning, and an answer that floor shaped names the pack by its `base/<hash>` alone.
  *
  * In the VM the call dispatches through `$tw.lares.callDoor`, the host's seat of the registry; where no host seats one, the
  * call answers its plan (`handler/host`, the bound params), so a reader sees what would run.
@@ -76,6 +76,7 @@ import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addr
 import { baseWikiOf, heedChanges } from "../wiki-changes.js";
 import { argOnSurface, answersWhole, boundInside, carrierOf, carrierRootsIn, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { hasLine, param } from "../has-line.js";
+import { restsIn, type BagOf } from "../bag-of.js";
 import { HOUSE_FILTERS_FLOOR, HOUSE_FILTERS_TITLE, filtersTextOfWiki, houseBlocksOf } from "../house-filters.js";
 import { isDryCarry, isMuFault, lookupMu, muCellsOf, muWordsOf, readMu, type MuFault, type MuReading } from "./mu.js";
 import { apertureWords, isApertureFault, readAperture, type Aperture } from "./aperture.js";
@@ -104,9 +105,19 @@ export interface CallReader {
   listed?(address: string): readonly string[];
 }
 
-/** The carrier that shaped an answer: its title, the bag that answered it, its base. */
 /** Where a call's carrier rested. `silent` names the wiki that did not answer, where the pack it last handed spoke for it. */
-export interface CallReceipt { readonly carrier: string; readonly bag: string; readonly base: string; readonly silent?: string }
+export interface CallReceipt extends RestingPlace { readonly carrier: string; readonly base: string; readonly silent?: string }
+
+/** Where a carrier rests: its bag by `lar:` address, or the plugin that packs it; neither where nobody can say. */
+export interface RestingPlace { readonly bag?: string; readonly plugin?: string }
+export const placeParams = (at: RestingPlace): string[] => [...(at.bag === undefined ? [] : [param("bag", at.bag)]), ...(at.plugin === undefined ? [] : [param("plugin", at.plugin)])];
+
+function restingPlace(wiki: ReaderWiki, title: string, fields: Record<string, string>): RestingPlace {
+  const bag = restsIn(wiki, title, fields);
+  if (bag) return { bag };
+  const plugin = wiki.getShadowSource?.(title);
+  return plugin ? { plugin } : {};
+}
 
 /** A call resolved and bound: the address, the carrier the stack seats, the surface, and the params in neutral names. */
 export interface CallPlan {
@@ -1148,7 +1159,7 @@ export function stampAnswer(answer: Record<string, unknown>, address: string, re
   // its has line still takes the band.
   const named = typeof answer["carrier"] === "object" && answer["carrier"] !== null;
   const band = bandOf(answer);
-  const stamps = named ? [] : [param("carrier", receipt.carrier), param("bag", receipt.bag), param("base", receipt.base), ...(receipt.silent === undefined ? [] : [param("silent", receipt.silent)])];
+  const stamps = named ? [] : [param("carrier", receipt.carrier), ...placeParams(receipt), param("base", receipt.base), ...(receipt.silent === undefined ? [] : [param("silent", receipt.silent)])];
   const has = typeof answer["has"] === "string" ? answer["has"] : null;
   const seated = seat === "registry" || (has !== null && hasParam(has, "seat")) ? [] : [param("seat", seat)];
   const tokens = has !== null && hasBand(has) ? [...stamps, ...seated] : [...stamps, param("band", band), ...seated];
@@ -1256,7 +1267,7 @@ export function recordBase(fields: Readonly<Record<string, string>>): string {
   return `sha256-${sha256HexBytesSync(canonicalJsonBytes(own))}`;
 }
 
-type ReaderWiki = Pick<TW5Instance["wiki"], "getTiddler" | "filterTiddlers">;
+type ReaderWiki = Pick<TW5Instance["wiki"], "getTiddler" | "filterTiddlers"> & { bagOf?: BagOf; getShadowSource?(title: string): string | null };
 
 /** The compass the API surface's filter calls, read from the house's filters carrier as the wiki seats it, the floor beneath. */
 const COMPASS_NAMES = ["lar.bearing", "lar.ha", "lar.ka", "lar.ba"] as const;
@@ -1342,7 +1353,7 @@ export function callReaderOf(wiki: ReaderWiki): CallReader {
     carriers,
     receiptOf: (title) => {
       const f = fieldsOf(title) ?? {};
-      return { carrier: title, bag: f["$origin-bag"] || "wiki", base: recordBase(f) };
+      return { carrier: title, ...restingPlace(wiki, title, f), base: recordBase(f) };
     },
     listed: (address) => {
       const bearing = bareAddressOf(addressOfTitle(address) ?? address);
@@ -1406,7 +1417,7 @@ export function callReaderOfPack(pack: CallPack): CallReader {
     textOf, carriers,
     titles: () => titles,
     routes: () => (routes ??= routesOf(textOf, titles, carriers)),
-    receiptOf: (title) => pack.receipts[title] ?? { carrier: title, bag: "wiki", base: recordBase({}) },
+    receiptOf: (title) => pack.receipts[title] ?? { carrier: title, base: recordBase({}) },
     listed: (address) => pack.listed[bareAddressOf(addressOfTitle(address) ?? address) ?? ""] ?? [],
   };
 }
@@ -1421,7 +1432,7 @@ export interface CallFloor {
  * THE FLOOR RUNG: a reader over the live stack with the baked pack beneath it. Each title the plan reads answers from the stack
  * where the stack holds it, else from the pack's record (`floor.records`), so the pack stands as the lowest layer of the same
  * cascade: a carrier any layer seats (at the bare root or the stable seat) wins, and a slot the stack leaves out reads canon's
- * as baked. A carrier record the floor answered hands `bag/pack base/<pack hash>`. No floor, or an empty one, reads the stack alone.
+ * as baked. A carrier record the floor answered hands `base/<pack hash>` and no bag. No floor, or an empty one, reads the stack alone.
  */
 export function floorReaderOf(stack: CallReader, floor: CallFloor | null | undefined): CallReader {
   if (floor === null || floor === undefined) return stack;
@@ -1444,7 +1455,7 @@ export function floorReaderOf(stack: CallReader, floor: CallFloor | null | undef
     carriers: {
       has: (title) => stack.carriers.has(title) || held(title),
     },
-    receiptOf: (title) => (!stack.carriers.has(title) && held(title) ? { carrier: title, bag: "pack", base: floor.hash } : stack.receiptOf(title)),
+    receiptOf: (title) => (!stack.carriers.has(title) && held(title) ? { carrier: title, base: floor.hash } : stack.receiptOf(title)),
     // The pack bakes only carriers wearing the API tag, so each baked root at a bearing lists beneath the stack's own listing.
     ...(stack.listed ? { listed: (address: string) => [...new Set([...stack.listed!(address), ...roots.filter((title) => bareAddressOf(title) !== null && addressOfTitle(title) === addressOfTitle(address))])].sort() } : {}),
   };

@@ -127,7 +127,7 @@ describe("oracle-record", () => {
 describe("the loop reads the stack first, the pack the floor (`recordOfRungs`)", () => {
   const LAW_LINES = slotOf(RECORD_LAW, "#/record");
   const PACKED = LAW_LINES.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("<<has "));
-  const FLOOR = { text: PACKED.join("\n"), receipt: { carrier: `${ORACLE_CARRIER}#/record`, bag: "pack", base: "sha256-floor" } };
+  const FLOOR = { text: PACKED.join("\n"), receipt: { carrier: `${ORACLE_CARRIER}#/record`, base: "sha256-floor" } };
   const WITNESS = "<<has entity=`slot` name=`#/witness` params=`fills/ground ~ the pointers a working layer re-reads`>>";
 
   test("RED: a working-layer `#/record` line changes the act record's slots, and the receipt names the working bag", () => {

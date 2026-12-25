@@ -211,9 +211,9 @@ export function makeTw5Deserializer(engine: { readonly $tw: TW5Instance }): Tw5D
     serializeBundle: (records, ext) => {
       const $tw = engine.$tw as unknown as { Tiddler: new (f: Record<string, unknown>) => { getFieldStrings(o?: { exclude?: string[] }): Record<string, string> }; config: { preferences?: { jsonSpaces?: number } } };
       // Every member as its properly-formatted field STRINGS (tags in TW5's
-      // `[[a]] [[b]]` form, dates as strings), the runtime `bag` stamp excluded —
+      // `[[a]] [[b]]` form, dates as strings), every field a member carries —
       // the members re-emit byte-clean for an upstream PR diff.
-      const strung = records.map((f) => new $tw.Tiddler(f).getFieldStrings({ exclude: ["bag"] }));
+      const strung = records.map((f) => new $tw.Tiddler(f).getFieldStrings());
       if (ext === ".json") {
         // application/json — the tiddler-array form (byte-shaped like getTiddlersAsJson).
         return JSON.stringify(strung, null, $tw.config.preferences?.jsonSpaces ?? 4);
@@ -1145,7 +1145,7 @@ function refuseInlinePointerKind(label: string, ext: string | undefined, meta: s
  * THE BLOB LAW, content-handle.ts.
  */
 function skinnyHandleRecord(
-  toBag: string, title: string, cid: string, size: number,
+  title: string, cid: string, size: number,
   ext: string | undefined, changeId: string, tw5: Tw5Deserializer, meta?: string,
 ): LarTiddlerRecord {
   const metaFields: Record<string, unknown> = meta ? { ...tw5.parseFields(meta) } : {};
@@ -1156,7 +1156,7 @@ function skinnyHandleRecord(
   const handle = skinnyHandleTiddler(title, cid, size, ext, mediaType);
   // A sidecar's `_canonical_uri` never survives onto a base64-family pointer (the handle omits it by law).
   if (!("_canonical_uri" in handle)) delete metaFields["_canonical_uri"];
-  const tiddler = { ...metaFields, ...handle, bag: toBag } as unknown as LarTiddlerRecord["tiddler"];
+  const tiddler = { ...metaFields, ...handle } as unknown as LarTiddlerRecord["tiddler"];
   return { tiddler, meta: { changeId } };
 }
 
@@ -1164,7 +1164,7 @@ async function landSkinnyHandle(
   access: BagAccess, toBag: string, title: string, cid: string, size: number,
   ext: string | undefined, changeId: string, o: ChangeOrigin, tw5: Tw5Deserializer, meta?: string,
 ): Promise<void> {
-  await writeIn(access, toBag, skinnyHandleRecord(toBag, title, cid, size, ext, changeId, tw5, meta), o);
+  await writeIn(access, toBag, skinnyHandleRecord(title, cid, size, ext, changeId, tw5, meta), o);
 }
 
 /**
@@ -1220,7 +1220,7 @@ async function executeLoad(action: LoadAction, access: BagAccess, tw5: Tw5Deseri
     if (carrier.skinny && carrier.textCid) {
       const title = carrier.title;
       if (!title) throw new Error("LOAD: a skinny carrier needs a title (its `lar:` URI) — the handle names the body");
-      families.push([skinnyHandleRecord(action.toBag, title, carrier.textCid, carrier.size ?? 0, carrier.ext, action.changeId, tw5, carrier.meta)]);
+      families.push([skinnyHandleRecord(title, carrier.textCid, carrier.size ?? 0, carrier.ext, action.changeId, tw5, carrier.meta)]);
       continue;
     }
     // The verb rode a reference, never a body: resolve the carrier body from the
@@ -1230,7 +1230,7 @@ async function executeLoad(action: LoadAction, access: BagAccess, tw5: Tw5Deseri
     // (never OOM the doc), provided it names a cid to point at and carries no memetic wrapper.
     if (carrier.textCid && !CARRIER_SOH.test(carrierText) && isOversizedBody(carrier.size ?? carrierText.length) && carrier.title) {
       const title = carrier.title, cid = carrier.textCid;
-      families.push([skinnyHandleRecord(action.toBag, title, cid, carrier.size ?? carrierText.length, carrier.ext, action.changeId, tw5, carrier.meta)]);
+      families.push([skinnyHandleRecord(title, cid, carrier.size ?? carrierText.length, carrier.ext, action.changeId, tw5, carrier.meta)]);
       continue;
     }
     // The ungated-large-inline wall (the second wall — the TARGET bag doc, not the daemon bag): past

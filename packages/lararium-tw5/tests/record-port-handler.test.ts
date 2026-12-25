@@ -123,7 +123,7 @@ describe("record port handler", () => {
     const stand = async (wikiSlug: string) => {
       const r = await rig({}, undefined, undefined, { recipe: { wikiSlug } as never });
       const floor = new MemoryTiddlerStore(canon);
-      for (const title of ["Held", "Edited", "Same", "Gone", "Meme", "Meme#/part", "Meme#/other"]) await floor.put({ tiddler: { title, text: "canon's words" } }, origin);
+      for (const title of ["Held", "Edited", "Same", "Gone", "Meme", "Meme#/part", "Meme#/other"]) await floor.put({ tiddler: { title, text: title === "Meme" ? "<<~ kahea ahu slot=`#/part`>>\n\n<<~ kahea ahu slot=`#/other`>>" : "canon's words" } }, origin);
       await r.composite.addLayer({ bagId: canon, store: floor, writable: false, defaultWritable: false }, 0);
       await r.composite.put({ tiddler: { title: "Edited", text: "a person's words" } }, origin);
       await r.composite.put({ tiddler: { title: "Mine", text: "never canon's" } }, origin);

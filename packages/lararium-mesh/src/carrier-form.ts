@@ -31,8 +31,8 @@ import { fieldString, moduleParse } from "./field-form.js";
 /** A record's tiddler fields, any shape a store holds. */
 export type CarrierFields = { readonly [field: string]: unknown };
 
-/** The residency stamps a carrier never persists (TW5's file serializer leaves them out). */
-const UNPERSISTED_FIELDS: readonly string[] = ["bag", "$origin-bag"];
+/** The stamp a carrier never persists. A tiddler's own `bag` field belongs to whoever wrote it and reaches its file. */
+const UNPERSISTED_FIELDS: readonly string[] = ["$origin-bag"];
 
 /** The fields as a `$tw.Tiddler` holds them, in the order it holds them: undefined and null skipped, the boot field modules parsed. */
 function tiddlerFields(fields: CarrierFields): Array<[string, unknown]> {

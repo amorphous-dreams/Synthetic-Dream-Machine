@@ -37,7 +37,7 @@ const CORPUS: ReadonlyArray<Record<string, unknown>> = [
   { title: "dated", created: "20261110010203004", modified: "20261110010203004", text: "dates" },
   { title: "dated object", created: new Date(Date.UTC(2026, 10, 10, 1, 2, 3, 4)), text: "a Date object" },
   { title: "numeric", count: 3, flag: true, text: "non-string values" },
-  { title: "stamped", bag: "lar:///ha.ka.ba/bags/x", "$origin-bag": "lar:///ha.ka.ba/bags/x", text: "residency stamps out" },
+  { title: "stamped", bag: "lar:///ha.ka.ba/bags/x", "$origin-bag": "lar:///ha.ka.ba/bags/x", text: "its own bag word stays, the house's stamp leaves" },
   { title: "nulled", gone: null, kept: "v", text: "a null field drops" },
   { title: "special", note: "ünï \"quoted\" <b> & 'x'", text: "line\nbreak\n\nand a blank line\n" },
   { title: "crlf", text: "a\r\nb" },
@@ -62,6 +62,7 @@ describe("the one carrier form hashes as carrierHash does", () => {
   });
   test("the `.tid` form reads block, blank line, text; a bare record reads its title line alone", () => {
     expect(carrierFormOf({ title: "T", text: "canon words", tags: ["a b", "c"] }).body).toBe("tags: [[a b]] c\ntitle: T\n\ncanon words");
+    expect(carrierFormOf({ title: "O", bag: "sdm", "$origin-bag": "lar:///ha.ka.ba/bags/x", text: "w" }).body, "a tiddler's own `bag` reaches its file").toBe("bag: sdm\ntitle: O\n\nw");
     expect(carrierFormOf({ title: "bare" })).toEqual({ body: "title: bare" });
     expect(carrierFormOf({ title: "x", type: "text/markdown", text: "t" })).toEqual({ body: "t", meta: "title: x\ntype: text/markdown" });
   });

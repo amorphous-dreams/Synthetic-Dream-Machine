@@ -85,6 +85,8 @@ describe("the kahua layer reads the fold", () => {
     expect((await composite.listVisible()).filter((t) => t.startsWith("lar:///ha.ka.ba/dreamnet/kahua-act/"))).toEqual([]);
     expect((await composite.get("Lifted"))?.tiddler.text).toBe("kahua-lifted");
     expect((await composite.resolveTopmost("Lifted"))?.bagId).toBe(KAHUA_BAG);
+    // The stage answers at once, so the whole stack can say where a title rests (`lar.bag[]` on a daemon wiki).
+    expect([composite.standsNow("Lifted")?.bagId, composite.standsNow("Poison")]).toEqual([KAHUA_BAG, null]);
     await repo.shutdown();
   });
 
