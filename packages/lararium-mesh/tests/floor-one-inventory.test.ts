@@ -10,7 +10,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { sha256HexBytesSync } from "../src/crypto.js";
-import { cutFloor, floorBlobCids, floorCutMembers, floorIndexEnvelopeCids, readFloorManifest, resolveFloorIndexed } from "../src/floor-manifest.js";
+import { cutFloor, floorBlobCids, floorCutMembers, floorIndexEnvelopeCids, readFloorManifest, resolveFloor } from "../src/floor-manifest.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
@@ -50,13 +50,13 @@ describe("the floor manifest holds one inventory", () => {
     expect([...cas.keys()].every((cid) => sha256HexBytesSync(cas.get(cid)!) === cid)).toBe(true);
   });
 
-  test("I4 the indexed mount resolves with no second inventory; an envelope opens by its index's CID", async () => {
+  test("I4 the mount resolves with no second inventory; each record stands whole under its index's CID", async () => {
     const cas = new Map<string, Uint8Array>();
     for (const m of [...floorCutMembers(cut).mount, ...floorCutMembers(cut).envelopes]) cas.set(m.cid, m.bytes);
-    const floor = await resolveFloorIndexed(cut.manifestCid, async (cid) => cas.get(cid) ?? null);
+    const floor = await resolveFloor(cut.manifestCid, async (cid) => cas.get(cid) ?? null);
     if ("refusal" in floor) throw new Error(`${floor.refusal}: ${floor.reason}`);
     expect(floor.indexes["ledger"]![A]!.cid).toBe(floorEnvelopeCid(entryA));
-    expect((await floor.bags["ledger"]!.open(A))?.tiddler.text).toBe("alpha");
+    expect(floor.bags["ledger"]!.read(A)?.tiddler.text).toBe("alpha");
     expect(floorBlobCids(cut.manifestCid, floor.manifest, undefined, floor.indexes)).toContain(floorEnvelopeCid(entryB));
   });
 });

@@ -341,9 +341,9 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
     if (!offeringBytes) return refused("floor-unresolved", `${GENESIS_FLOOR_TIDDLER}: plugins offering bytes absent: ${opened.manifest.plugins}`);
     const offering = readFloorOffering(offeringBytes, opened.manifest.plugins);
     if ("refusal" in offering) return refused("floor-unresolved", `${GENESIS_FLOOR_TIDDLER}: ${offering.refusal}: ${offering.reason}`);
-    // THE VIEW ADMITS THE FLOOR WHOLE (floor-design §18 G3): an island opens each record by the envelope CID its index names, on
-    // its first full read, through this session's content door. So the recipe names every record index's envelopes beside the
-    // manifest, indexes and plugin blobs; an envelope the view never admitted refuses `floor-envelope-pending`.
+    // THE VIEW ADMITS THE FLOOR WHOLE: an island's mount opens every record by the envelope CID its index names, through this
+    // session's content door. So the recipe names every record index's envelopes beside the manifest, indexes and plugin blobs;
+    // an envelope the view never admitted refuses the mount `floor-envelope-pending`.
     const indexes: Record<string, FloorIndex> = {};
     for (const [slug, indexCid] of Object.entries(opened.manifest.records)) {
       let indexBytes: Uint8Array | null;

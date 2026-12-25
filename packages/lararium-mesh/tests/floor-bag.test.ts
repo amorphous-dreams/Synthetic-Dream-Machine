@@ -1,11 +1,11 @@
 /**
- * THE FLOOR MOUNTS BY ITS INDEXES (floor-design §18 G3, G2): a mount reads manifest and indexes, opens the boot set (a
- * plugin, a system record) and no other envelope; a record reads as its skinny header until a full read opens its envelope by
- * CID, verified against the CID and the index entry. A missing envelope keeps the header (PENDING), corrupt bytes refuse.
+ * THE FLOOR MOUNTS WHOLE: a mount reads the manifest and its indexes and opens every envelope each index names, once, verified
+ * against its CID and its index entry, so every record answers with its text. A missing envelope refuses the mount by bag, count,
+ * CID and title; corrupt bytes refuse by name.
  */
 import { describe, expect, it } from "vitest";
-import { cutFloor, floorCutMembers, resolveFloor, resolveFloorIndexed } from "../src/floor-manifest.js";
-import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBootRequired, floorReadFace, withoutFloorMarkers } from "../src/floor-bag.js";
+import { cutFloor, floorCutMembers, resolveFloor } from "../src/floor-manifest.js";
+import { floorReadFace } from "../src/floor-bag.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
@@ -32,88 +32,39 @@ function shoreOf(opts: { drop?: readonly string[]; corrupt?: readonly string[] }
   return { cut, fetched, resolveByCid };
 }
 
-describe("the floor mounts by its indexes", () => {
-  it("a mount opens the boot set (plugin, module) and no ordinary envelope; a header reads with no body", async () => {
+describe("the floor mounts whole", () => {
+  it("a mount opens every envelope once, and each record answers with its text, synchronously", async () => {
     const { cut, fetched, resolveByCid } = shoreOf();
-    const floor = await resolveFloorIndexed(cut.manifestCid, resolveByCid);
+    const floor = await resolveFloor(cut.manifestCid, resolveByCid);
     if ("refusal" in floor) throw new Error(floor.reason);
-    expect(fetched).toContain(floorEnvelopeCid(tiddlerP));
-    expect(fetched).toContain(floorEnvelopeCid(tiddlerM));
-    expect(fetched).not.toContain(floorEnvelopeCid(tiddlerA));
-    expect(fetched).not.toContain(floorEnvelopeCid(tiddlerB));
+    for (const tiddler of [tiddlerA, tiddlerB, tiddlerP, tiddlerM]) expect(fetched.filter((c) => c === floorEnvelopeCid(tiddler))).toHaveLength(1);
     const ledger = floor.bags["ledger"]!;
-    expect(ledger.peek(P)?.tiddler.text).toBe(tiddlerP.tiddler.text);
-    const header = ledger.peek(A)!;
-    expect(header.tiddler.text).toBeUndefined();
-    expect(header.tiddler[FLOOR_CID_FIELD]).toBe(floorEnvelopeCid(tiddlerA));
-    expect(header.tiddler[SKINNY_FIELD]).toBe("");
-    expect(header.tiddler.tags).toEqual(["x", "y"]);
+    expect(ledger.read(P)?.tiddler.text).toBe(tiddlerP.tiddler.text);
+    expect(ledger.read(A)?.tiddler).toEqual(tiddlerA.tiddler);
+    expect(ledger.read("lar:///none")).toBeNull();
     expect(ledger.cidOf(A)).toBe(floorEnvelopeCid(tiddlerA));
     expect(ledger.cidOf("lar:///none")).toBeNull();
+    expect(floor.entries["ledger"]![A]).toBe(ledger.read(A));
   });
 
-  it("a full read opens one envelope by CID, verified, and holds it whole after; an unrelated envelope stays unopened", async () => {
+  it("the read face answers every floor record whole, at once and awaited, and fetches nothing more", async () => {
     const { cut, fetched, resolveByCid } = shoreOf();
-    const floor = await resolveFloorIndexed(cut.manifestCid, resolveByCid);
+    const floor = await resolveFloor(cut.manifestCid, resolveByCid);
     if ("refusal" in floor) throw new Error(floor.reason);
+    const mounted = fetched.length;
     const face = floorReadFace({ bags: [floor.bags["lararium"]!, floor.bags["ledger"]!], base: new MemoryTiddlerStore() });
     expect((await face.listVisible()).sort()).toEqual([A, B, M, P].sort());
-    const now = (face as unknown as { readNow(t: string): { record: LarTiddlerRecord | null } }).readNow(A).record!;
-    expect(now.tiddler.text).toBeUndefined();
-    expect((await face.get(A))?.tiddler.text).toBe("alpha");
     expect((face as unknown as { readNow(t: string): { record: LarTiddlerRecord | null } }).readNow(A).record?.tiddler.text).toBe("alpha");
-    expect(fetched.filter((c) => c === floorEnvelopeCid(tiddlerA))).toHaveLength(1);
-    expect(fetched).not.toContain(floorEnvelopeCid(tiddlerB));
+    expect((await face.get(B))?.tiddler.text).toBe("beta");
+    expect(fetched).toHaveLength(mounted);
   });
 
-  it("two walks that ask one title before its read lands join one fetch (two `entries()` walks never double the CAS reads)", async () => {
-    const { cut, fetched, resolveByCid } = shoreOf();
-    const floor = await resolveFloorIndexed(cut.manifestCid, resolveByCid);
-    if ("refusal" in floor) throw new Error(floor.reason);
-    const ledger = floor.bags["ledger"]!;
-    const [one, two] = await Promise.all([ledger.open(A), ledger.open(A)]);
-    expect(one?.tiddler.text).toBe("alpha");
-    expect(two).toBe(one);
-    expect(fetched.filter((c) => c === floorEnvelopeCid(tiddlerA))).toHaveLength(1);
-  });
-
-  it("a missing envelope keeps the header (PENDING) and a later read with bytes opens it; corrupt bytes refuse by name", async () => {
-    const missing = floorEnvelopeCid(tiddlerA);
-    let drop = [missing];
-    const base = shoreOf();
-    const resolveByCid = async (cid: string) => (drop.includes(cid) ? null : base.resolveByCid(cid));
-    const floor = await resolveFloorIndexed(base.cut.manifestCid, resolveByCid);
-    if ("refusal" in floor) throw new Error(floor.reason);
-    expect((await floor.bags["ledger"]!.open(A))?.tiddler[FLOOR_CID_FIELD]).toBe(missing);
-    drop = [];
-    expect((await floor.bags["ledger"]!.open(A))?.tiddler.text).toBe("alpha");
+  it("a bag that lacks an envelope refuses the mount, naming the bag, the count, the CID and the title; corrupt bytes refuse by name", async () => {
+    const noA = shoreOf({ drop: [floorEnvelopeCid(tiddlerA), floorEnvelopeCid(tiddlerP)] });
+    const lacking = await resolveFloor(noA.cut.manifestCid, noA.resolveByCid);
+    expect(lacking).toMatchObject({ refusal: "floor-envelope-pending" });
+    expect((lacking as { reason: string }).reason).toBe(`ledger: 2 of 3 envelopes rest in no CAS this shore reaches; the first: ${floorEnvelopeCid(tiddlerP)} (${P})`);
     const bad = shoreOf({ corrupt: [floorEnvelopeCid(tiddlerB)] });
-    const badFloor = await resolveFloorIndexed(bad.cut.manifestCid, bad.resolveByCid);
-    if ("refusal" in badFloor) throw new Error(badFloor.reason);
-    await expect(badFloor.bags["lararium"]!.open(B)).rejects.toMatchObject({ code: "floor-envelope-cid-mismatch" });
-  });
-
-  it("a boot record whose envelope the shore lacks refuses the mount by CID; a whole resolve refuses any missing envelope", async () => {
-    const noPlugin = shoreOf({ drop: [floorEnvelopeCid(tiddlerP)] });
-    const mount = await resolveFloorIndexed(noPlugin.cut.manifestCid, noPlugin.resolveByCid);
-    expect(mount).toMatchObject({ refusal: "floor-envelope-pending" });
-    const noA = shoreOf({ drop: [floorEnvelopeCid(tiddlerA)] });
-    expect(await resolveFloorIndexed(noA.cut.manifestCid, noA.resolveByCid)).not.toHaveProperty("refusal");
-    expect(await resolveFloor(noA.cut.manifestCid, noA.resolveByCid)).toMatchObject({ refusal: "floor-envelope-pending" });
-    const whole = await resolveFloor(shoreOf().cut.manifestCid, shoreOf().resolveByCid);
-    if ("refusal" in whole) throw new Error(whole.reason);
-    expect(whole.entries["ledger"]![A]?.tiddler.text).toBe("alpha");
-  });
-
-  it("the boot set: system titles, plugins, modules and system-tagged records; the markers leave an authored write", () => {
-    expect(floorBootRequired("$:/config/x", {})).toBe(true);
-    expect(floorBootRequired(A, { "plugin-type": "plugin" })).toBe(true);
-    expect(floorBootRequired(A, { "module-type": "macro" })).toBe(true);
-    expect(floorBootRequired(A, { tags: ["$:/tags/Global"] })).toBe(true);
-    expect(floorBootRequired(A, { type: "application/x-tiddler-dictionary" })).toBe(true);
-    expect(floorBootRequired(A, { tags: ["x"] })).toBe(false);
-    expect(withoutFloorMarkers({ title: A, [FLOOR_CID_FIELD]: "c", [SKINNY_FIELD]: "", text: "t" })).toEqual({ title: A, text: "t" });
-    // An authored pointer keeps its own lazy marker.
-    expect(withoutFloorMarkers({ title: A, [FLOOR_CID_FIELD]: "c", [SKINNY_FIELD]: "yes", textCid: "d" })).toEqual({ title: A, [SKINNY_FIELD]: "yes", textCid: "d" });
+    expect(await resolveFloor(bad.cut.manifestCid, bad.resolveByCid)).toMatchObject({ refusal: "floor-envelope-cid-mismatch", reason: expect.stringContaining(B) });
   });
 });
