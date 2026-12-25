@@ -245,7 +245,7 @@ These scratch files die with this container; the probes are described well enoug
 - **#14** drop the swallowing `try/catch` in `runInCtx` (`tw5-host-bridge.ts:89-115`), or rethrow with filename. Test: a syntax error throws `SyntaxError`.
 - **#15** route `$:/lares/surface` to temp (rename to `$:/temp/lares/surface` or add a cascade rule). Add a second-boot zero-writes test to pin the foam claim.
 - **#16** replace `worker-trust` (`wiki-behavior.ts:150`) with the admin-auth gate plus keyhive check over `requestedBy`. Test: non-admin `wiki:place-verb MOVE` refused.
-- **#17** re-invoke `$:/tags/StartupAction` after `seedDrained` (`sovereign-kernel.ts:450-466`), drop `platforms` from `carrier-filetype.ts:47`. The default-story half landed: the island opens its story after `seedDrained` and keeps a landed personal StoryList; the mirror opens its story after the port's greeting.
+- **#17** re-invoke `$:/tags/StartupAction` after `seedDrained` (`sovereign-kernel.ts:450-466`), drop `platforms` from `carrier-filetype.ts:47`. The default-story half landed: the island opens its story after `seedDrained` and keeps a landed personal StoryList; the DreamDOM Engine opens its story after the port's greeting.
 - Ship the scratch boot harness as `tests/genesis-boot.harness.ts`, skipped when the CAS is absent, so all of these can run in CI.
 
 ### 5.4 Revised top of the list
@@ -272,6 +272,6 @@ These scratch files die with this container; the probes are described well enoug
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Dc7tqyqWdfAUYKC-cjQGLwqKAwsBMRrKnU5KHqe3AW0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4v8AFOvLq_bWxHnpgZgsPgkadVXiK_xqA2cSL5DgLBc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

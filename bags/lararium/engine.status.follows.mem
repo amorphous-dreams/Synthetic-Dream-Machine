@@ -18,7 +18,7 @@ uri-path  = "engine.status.follows"
 
 Reads the vessel journal through the daemon. Without `wait=true` it returns the matching entries already standing, within a ten-second read; with `wait=true` it holds (up to two minutes) and answers on the first matching entry after `since=`, or after now where `since=` is absent. The cursor reads `<epoch:writer:seq>`, the seq a whole number from 1; the one kind today is `bag-projected`. Without a vessel standing the verb refuses by name and carries its hint.
 
-`json=true` prints the structured payload; the human line reads `events: N`, then one JSON line per entry.
+The page of this card draws the answer: `events: N`, then one JSON line per entry. `json=true` prints the entries whole.
 
 <<~/ahu>>
 
@@ -81,16 +81,38 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ the entries the house answered, one JSON line each
+
+```text/vnd.tiddlywiki template
+\whitespace trim
+<$text text={{{ [<answer>jsonindexes[entries]count[]addprefix[events: ]] }}}/>
+<$list filter="[<answer>jsonindexes[entries]]" variable="at"><$text text={{{ [charcode[10]] [<answer>jsonextract[entries],<at>] +[join[]] }}}/></$list>
+```
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/skins`>>
 
-!! skins ~ cli
+!! skins ~ cli · mcp
 
 <<~ ahu slot=`#/skins/cli`>>
 
 !!! lares events
 
 ```memetic-wikitext
-<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares events]] ~ the terminal`>>
+<<has entity=`skin` name=`cli` params=`reads/lar:///engine.status.follows#/draws spells/[[lares events]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///engine.status.follows
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`reads/lar:///engine.status.follows#/draws spells/[[act lar:///engine.status.follows]] ~ the seat`>>
 ```
 
 <<~/ahu>>
@@ -105,6 +127,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;J1jy7GjylDaVmIzlWg-iTwp275-B0xmRwfUdRHfLm4I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0K9uFr2HuWotuJoVyOCVFDvQshcVxE5M6A3EMR2nXNE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

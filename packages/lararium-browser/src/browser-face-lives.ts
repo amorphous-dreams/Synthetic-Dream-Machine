@@ -14,6 +14,7 @@
  */
 import { faceLives, type FaceLit, type FaceLives } from "@lararium/mesh/face-lifecycle";
 import type { JoinedFaceAuth } from "@lararium/mesh/island-protocol";
+import type { HatIslands } from "@lararium/tw5";
 
 export interface BrowserFaceLivesSeat {
   /** The PersonaGroup the boot wears: its provider stands in the daemon manifest, never through an actor. */
@@ -24,6 +25,8 @@ export interface BrowserFaceLivesSeat {
   readonly prove: (ordinal: number, live: () => boolean) => Promise<JoinedFaceAuth | null>;
   /** The daemon island as it stands now (the holder's facade). */
   readonly island: () => { lightFace(entry: JoinedFaceAuth): Promise<void>; dropFace(atomKey: string): Promise<void> };
+  /** Each lit sibling's own daemon wiki island (`HatIslands`), once the pool stands. */
+  readonly hats: () => HatIslands | undefined;
   /** Drop the worn face's provider from the island (its own lock's drop). */
   readonly dropMounted: () => Promise<void>;
   /** The custody id the keeper names a face's tree by (its two-phase close names it), or null where none stands. */
@@ -70,9 +73,12 @@ export function browserFaceLives(seat: BrowserFaceLivesSeat): BrowserFaceLives {
       await seat.seal?.seat(proved, live);
       await seat.island().lightFace(proved);
       entries.set(ordinal, proved);
+      // A browser writes no folder, so the hat's island wakes at its first call.
+      await seat.hats()?.light(ordinal, { holds: false });
       return { atomKey: proved.atom.key, custody };
     },
-    drainSaves: async (ordinal) => { const entry = entries.get(ordinal); if (entry) await seat.seal?.drain(entry.personaGroupId, ordinal); },
+    // The hat's own island closes first: what it still holds becomes saves the drain seals.
+    drainSaves: async (ordinal) => { await seat.hats()?.rest(ordinal); const entry = entries.get(ordinal); if (entry) await seat.seal?.drain(entry.personaGroupId, ordinal); },
     dropWorker: (_ordinal, atomKey) => seat.island().dropFace(atomKey),
     teardownHost: (ordinal, _opening, why) => {
       const entry = entries.get(ordinal);

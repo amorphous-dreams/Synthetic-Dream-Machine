@@ -51,6 +51,28 @@ describe.skipIf(wikiSkip)(`a carrier's act${skipNote}`, () => {
   });
 });
 
+describe.skipIf(wikiSkip)(`a call a carrier's act sends${skipNote}`, () => {
+  const call = '<$action-setfield $tiddler="First" text="x"/><$action-call $word="msg" stream="kolea" note="the tide turns" blank=""/>';
+  beforeEach(async () => { r = await rig(); r.wiki.addTiddler({ title: "acts/probe", text: call }); });
+  const act = (more: Record<string, unknown> = {}, seat: Record<string, unknown> = {}): Promise<Answer> => makeCarrierActReactor(r.opts)({ recipe: "default", act: "acts/probe", ...more }, { ...ctx(), ...seat } as ReturnType<typeof ctx>);
+
+  test("runs once, after the act's writes stand, through the door the context seats, and its outcome rides the answer", async () => {
+    const asked: unknown[] = [];
+    const seated = { call: async (word: string, params: unknown) => { asked.push([word, params, r.stands("First")]); return { decision: "landed", title: "kolea-1" }; } };
+    expect((await act({}, seated))["messages"]).toEqual([{ type: "tm-lares-call", word: "msg", decision: "landed", title: "kolea-1" }]);
+    expect(asked).toEqual([["msg", { stream: "kolea", note: "the tide turns" }, true]]);
+  });
+
+  test("a preview lists it and runs nothing; a door that seats no call, or a call refused, names why and keeps the act's writes", async () => {
+    const asked: unknown[] = [], seated = { call: async (word: string) => { asked.push(word); throw new Error("note-needed"); } };
+    expect(await act({ dry: "summary" }, seated)).toMatchObject({ decision: "dry", messages: [{ type: "tm-lares-call", word: "msg" }] });
+    expect([asked, r.stands("First")]).toEqual([[], false]);
+    expect((await act())["messages"]).toEqual([{ type: "tm-lares-call", word: "msg", refused: "call-unseated" }]);
+    expect((await act({}, seated))["messages"]).toEqual([{ type: "tm-lares-call", word: "msg", refused: "note-needed" }]);
+    expect([asked, r.stands("First")]).toEqual([["msg"], true]);
+  });
+});
+
 describe.skipIf(wikiSkip)(`the wiki's own action${skipNote}`, () => {
   const LAYOUT = "$:/themes/tiddlywiki/vanilla/options/sidebarlayout", SHORTCUT = "$:/core/ui/KeyboardShortcuts/change-sidebar-layout";
   const change = async (more: Record<string, unknown> = {}, by?: By): Promise<Answer> => {

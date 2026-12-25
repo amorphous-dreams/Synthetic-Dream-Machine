@@ -112,12 +112,12 @@ export { IslandAdaptor, HAND_ACT, PARALLEL_DRAFT_ACT, shoreRecordHash, shoreReco
 export type { ShoreReceipt, ShoreVotum, ShoreCustody } from "./island-adaptor.js";
 export { layIslandComposition, mountIslandShore, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader, wikiCollectReceipts, wikiCollectsAct, wikiWearsFace, bindShoreCustody, wikiStampsReceipt, seatShore } from "./island-recipe.js";
 export type { LayIslandCompositionInput, RecipeReadyBinding } from "./island-recipe.js";
-export { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, enginePool, faceEngines } from "./face-engine.js";
+export { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, enginePool } from "./face-engine.js";
 export { composeWikiEngine, composeWikiEngineSource, wikiEngines } from "./wiki-engine.js";
 export type { WikiEngine, WikiEngineDeps, WikiEngineSource, WikiEngines } from "./wiki-engine.js";
 export { CATALOG_SLUG } from "./catalog-wiki.js";
 export { TW5_DEV_BAG, TW5_DOCS_BAG, tw5DocsRecords } from "./tw5-docs-library.js";
-export type { CrossFaceViewGuard, CrossFaceViewSource, EnginePool, FaceBoot, FaceEngine, FaceEngines, FaceEngineSource, SeedFor } from "./face-engine.js";
+export type { CrossFaceViewGuard, CrossFaceViewSource, EnginePool, FaceBoot, FaceEngine, FaceEngineSource, SeedFor } from "./face-engine.js";
 export { writeOutcome, dispatchVerb, boundOutcomeOutput } from "./verb-vm.js";
 export type { VerbPlacement } from "./verb-vm.js";
 export { MemoryTiddlerStore } from "./memory-store.js";
@@ -180,7 +180,7 @@ export { seedDaemonPersonaTiddlers, makePersonaStateReactor, DAEMON_PERSONA_TIDD
 export { seedDaemonCircleTiddlers, DAEMON_CIRCLE_TIDDLERS, CIRCLE_STATE_TITLE } from "./daemon-circle-tiddlers.js";
 export { seedDaemonFlowTiddlers } from "./daemon-flow-tiddlers.js";
 export { seedDaemonProtocol } from "./daemon-protocol-seed.js";
-export { seedDaemonLawTiddlers, DAEMON_LAW_TIDDLERS, LAW_PINS_TITLE, LAW_PINS_DEFAULT, LAW_CANON_BAG_PATTERN, LAW_PINS_FILTER, LAW_INDEX_FILTER, lawStandsFilter, LAW_BOOT_SEED, LAW_MU_ROOT } from "./daemon-law-tiddlers.js";
+export { LAW_PINS_TITLE, LAW_CANON_BAG_PATTERN, LAW_PINS_FILTER, LAW_INDEX_FILTER, lawStandsFilter, LAW_BOOT_SEED, LAW_MU_ROOT } from "./daemon-law-tiddlers.js";
 export { seedDaemonRosterTiddlers, DAEMON_ROSTER_TIDDLERS, ROSTER_STATE_TITLE } from "./daemon-roster-tiddlers.js";
 export { seedDaemonIntentTiddlers, DAEMON_INTENT_TIDDLERS, makeIntentViewReactor, INTENT_VIEW_CAP, INTENT_STATE_TITLE, INTENT_PANE_TITLE } from "./daemon-intent-tiddlers.js";
 export { seedShadows, DAEMON_SEED_PLUGIN_PREFIX } from "./daemon-ui-tiddlers.js";
@@ -194,7 +194,7 @@ export {
   makeVesselResidency,
 } from "./vessel-residency-wiring.js";
 export type {
-  VesselResidency, VesselResidencyPool, VesselResidencyConfig, VesselResidencyHooks,
+  HatIslands, VesselResidency, VesselResidencyPool, VesselResidencyConfig, VesselResidencyHooks,
   VesselAlertVerbOpts, AlertDropReason, WireToPoolArgs, PlaceInHerm,
 } from "./vessel-residency-wiring.js";
 export { loadCatalogCorpora } from "./load-corpora.js";

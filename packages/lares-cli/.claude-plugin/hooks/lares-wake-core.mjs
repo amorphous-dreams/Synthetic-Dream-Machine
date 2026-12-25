@@ -99,6 +99,8 @@ export const STATE_LINE_BYTES = 320;
  * welded by a test. No floor copy of the long forms stands here: where the vessel stands down the wake runs no filter, it
  * only names the call in its stand-down line, and the vessel's canon answers the call once it stands.
  */
+/** The herm named whole: the law rests there, and no other wiki need hold it. */
+const HERM_WHOLE = "title=lar://herm/";
 export const LAW_PINS_TITLE = "$:/config/lares/law/pins";
 export const LAW_PINS_FILTER = "[lares.law.pins[]]";
 export const LAW_INDEX_FILTER = "[lares.law[]]";
@@ -138,13 +140,13 @@ export const stateArgv = () => [
   "get", `filter=${STATE_FILTER}`, "fields=title,description",
   `limit=${STATE_ENTRIES}`, `max-bytes=${INDEX_BYTES}`, "json=true",
 ];
-/** The shim's argv for one page of the law index, read in the worn face's daemon wiki: title, description and role. */
+/** The shim's argv for one page of the law index, read in the herm: title, description and role. */
 export const lawArgv = () => [
-  "get", `filter=${LAW_INDEX_FILTER}`, "fields=title,description,role",
+  "get", HERM_WHOLE, `filter=${LAW_INDEX_FILTER}`, "fields=title,description,role",
   `limit=${INDEX_ENTRIES}`, `max-bytes=${LAW_PAGE_BYTES}`, "json=true",
 ];
 /** The shim's argv for the pins that stand, titles alone. */
-export const lawPinsArgv = () => ["get", `filter=${LAW_PINS_FILTER}`, `limit=${INDEX_ENTRIES}`, "json=true"];
+export const lawPinsArgv = () => ["get", HERM_WHOLE, `filter=${LAW_PINS_FILTER}`, `limit=${INDEX_ENTRIES}`, "json=true"];
 /** The host CLI's argv for the homes line. */
 export const homesArgv = () => ["home", "read", "brief=true"];
 
@@ -304,7 +306,7 @@ export function indexLines(result) {
   return fault ? `memory index unread: ${fault}` : renderIndex(answer);
 }
 
-const LAW_VIEW = `${viewOf(LAW_INDEX_FILTER).replace('"fields": "title,description"', '"fields": "title,description,role"')})`;
+const LAW_VIEW = `${viewOf(LAW_INDEX_FILTER).replace('get(', 'get(title="lar://herm/", ').replace('"fields": "title,description"', '"fields": "title,description,role"')})`;
 const LAW_FURTHER = `read the rest: act(address="lar:///engine.law.indexes", args={"after": <next>}) or lares law index all=true; the filter: ${LAW_VIEW}; pin or unpin: act(address="lar:///engine.law.pins", args={"uri": <title>}) · act(address="lar:///engine.law.unpins", args={"uri": <title>}) (lares law pin|unpin <uri>)`;
 
 /** The line that frames the entries by provenance and weight: canon grounds each one, the five tools turn it, and both hands hold the frame. */
@@ -324,7 +326,7 @@ export function renderLaw(answer, pinsAnswer = null, cap = LAW_BYTES) {
   const total = typeof data.total === "number" ? data.total : entries.length;
   const pinned = new Set(Array.isArray(pinsAnswer?.data?.titles) ? pinsAnswer.data.titles : []);
   if (total === 0 && entries.length === 0) {
-    return `Lares law (pinned first): 0 entries; no canon law answers in the worn face's daemon wiki (its pin set: ${LAW_PINS_TITLE}); the view: ${LAW_VIEW}`;
+    return `Lares law (pinned first): 0 entries; no canon law answers in the herm (its pin set: ${LAW_PINS_TITLE}); the view: ${LAW_VIEW}`;
   }
   let pins = 0;
   while (pins < entries.length && pinned.has(entries[pins]?.title)) pins++;

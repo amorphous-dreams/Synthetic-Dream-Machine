@@ -1,0 +1,169 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///face.spirit.breathes`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "land one breath, an ah or a hum, in its stream and answer what it met"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///face.spirit.breathes"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "face.spirit.breathes"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! face.spirit.breathes ~ one breath lands in its stream, and the answer shows what it met
+
+`lares spirit ah <pet>` and a returning `lares spirit hum <pet>`, each with its words on stdin, ask this card once. The card strikes secret shapes and says how many, titles the tiddler by its stream and words, and reads the moment off the wiki that holds it; the terminal carries words and an address, and the address names the wiki.
+
+The act lands the tiddler once, only in a wiki where the stream itself rests: a breath repeated finds its tiddler standing. A crossed stream's pointer at home holds no words, so no breath lands beside it. Where nothing stands the answer stays empty, and the terminal looks for the stream in another wiki.
+
+''An ah'' moves nothing else. Its answer draws the five newest sibling breaths under the shrine and the msgs no entry answered. Breaths flow to every stream of a pet (lar:///ha.ka.ba/memory/rulings/ahs-flow-to-every-stream-msg-goes-direct), so a stream that rests away from home sends a second ask beside its breath, `hear=home`, and hears its siblings there.
+
+''A hum'' rests the stream in the same run: `breath` reads `hum`, `returned` holds the moment, and a landed head stays beside them. It lifts the ewer's wires and any refusal an older ask left. A stream a summons started names its summoner in `msg-from`: once the act's own writes stand it sends that stream one msg naming the return, and the answer says whether the msg landed. A hand's summons takes none. A partner's finding that no entry answered holds the whole hum (lar:///ha.ka.ba/lares/api/pono/weave#/close): nothing lands, and the answer names each finding.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ title · words · breath · landed · hear
+
+```memetic-wikitext
+<<has entity=`arg` name=`title` params=`takes/ref needs/required ~ the stream that breathes, by its whole address; the shrine itself takes an ah of its own`>>
+<<has entity=`arg` name=`words` params=`takes/words needs/required ~ the breath's words`>>
+<<has entity=`arg` name=`breath` params=`takes/one-of/hum ~ hum: the stream's last words, and it rests; unnamed, an ah`>>
+<<has entity=`arg` name=`landed` params=`takes/word ~ the head that reached develop, where a hum names one`>>
+<<has entity=`arg` name=`hear` params=`takes/one-of/home ~ home: land nothing and draw this wiki's weave, for a stream that rests in another`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ write
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`write` params=`who/seat-or-hand ~ one new tiddler lands in the stream's own wiki; a hum lays the stream's own marks beside it`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ param-required
+
+```memetic-wikitext
+<<has entity=`refusal` name=`param-required` params=`~ the terminal fills every param; breathe through lares spirit ah <pet> or lares spirit hum <pet>`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ landed · stands · elsewhere
+
+```memetic-wikitext
+<<has entity=`band` name=`landed` params=`exit/0 fields/[[page human wrote receipts]] ~ wrote names the tiddler, and human draws the weave`>>
+<<has entity=`band` name=`stands` params=`exit/0 ~ wrote stands empty and human draws the weave: the same breath landed before`>>
+<<has entity=`band` name=`elsewhere` params=`exit/0 ~ wrote and human both stand empty: the stream rests nowhere in this wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ landed · unanswered · elsewhere
+
+```memetic-wikitext
+<<has entity=`band` name=`landed` params=`exit/0 fields/[[page human wrote messages receipts]] ~ wrote names each tiddler moved (none for a breath repeated), messages the msg to a summoner, and human draws all of it`>>
+<<has entity=`band` name=`unanswered` params=`exit/0 ~ a hum held: wrote stands empty and human names each finding that waits`>>
+<<has entity=`band` name=`elsewhere` params=`exit/0 ~ wrote and human both stand empty: the stream rests nowhere in this wiki`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/act`>>
+
+!! act ~ one tiddler, landed once where its stream rests; a hum rests the stream in the same run
+
+```text/vnd.tiddlywiki template
+<$let kind={{{ [<breath>match[hum]] :else[[ah]] }}} said={{{ [<words>lares.breath.clear[]] }}} entry={{{ [<said>lares.breath.title<title>,<kind>] }}} waits={{{ [<kind>match[ah]then[0]] :else[lares.owed<title>,[findings]count[]] }}}>
+<$list filter="[<title>has[breath]] ~[<title>has[text]] :filter[<said>!is[blank]] :filter[<waits>match[0]] :filter[<hear>!match[home]]" variable="rests">
+<$list filter="[<entry>!is[tiddler]]" variable="fresh"><$action-createtiddler $basetitle=<<entry>> $timestamp="no" text=<<said>> bearing={{{ [<title>split[/]last[]] }}} breath=<<kind>> created=<<now "[UTC]YYYY0MM0DD0hh0mm0ss0XXX">>/></$list>
+<$list filter="[<kind>match[hum]]" variable="hums">
+<$action-setfield $tiddler=<<title>> $timestamp="no" breath="hum" returned=<<now "[UTC]YYYY-0MM-0DDT0hh:0mm:0ss.0XXXZ">>/>
+<$list filter="[<landed>!is[blank]]" variable="head"><$action-setfield $tiddler=<<title>> $timestamp="no" landed=<<head>>/></$list>
+<$list filter="[<title>has[wires]]" variable="wired"><$action-setfield $tiddler=<<title>> $timestamp="no" wires=""/></$list>
+<$action-deletefield $tiddler=<<title>> $timestamp="no" refused why/>
+<$list filter="[<title>get[msg-from]!match[hand]]" variable="summoner"><$let at={{{ [<title>get[msg-to]] :else[<title>] }}}><$action-call $word="msg" stream=<<summoner>> to=<<summoner>> about=<<at>> slug="return" note=`return from ${ [<title>removeprefix[lar:///ha.ka.ba/shrine/spirit/]split[/]first[]] }$: its words landed in $(at)$`/></$let></$list>
+</$list>
+</$list>
+</$let>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/draws`>>
+
+!! draws ~ what landed, then what it met: the weave after an ah, the rest after a hum
+
+````text/vnd.tiddlywiki template
+\whitespace trim
+\procedure opens(of) <$let line={{{ [<of>splitregexp[\n]trim[]!is[blank]first[]search-replace:g:regexp[\s+],[ ]] }}}><$text text={{{ [<line>split[]first[200]join[]] }}}/><$text text={{{ [<line>length[]compare:number:gt[200]then[ …]] }}}/></$let>
+<$let nl={{{ [charcode[10]] }}} kind={{{ [<breath>match[hum]] :else[[ah]] }}} said={{{ [<words>lares.breath.clear[]] }}} landed-at={{{ [<said>lares.breath.title<title>,<kind>] }}} at={{{ [<title>get[msg-to]] :else[<title>] }}} waits={{{ [<kind>match[ah]then[0]] :else[lares.owed<title>,[findings]count[]] }}}>
+<$list filter="[<kind>match[hum]]" variable="hums"><$list filter="[lares.owed<title>,[findings]]" variable="msg">
+<$text text=<<msg>>/><$text text=` (${ [<msg>get[msg-from]!is[blank]] :else[<msg>get[from]!is[blank]] :else[<msg>get[stream]] }$: `/><$text text={{{ [<msg>get[note]search-replace:g:regexp[\s+],[ ]trim[]] }}}/><$text text=`)$(nl)$`/>
+</$list></$list>
+<$list filter="[<landed-at>is[tiddler]] :filter[<hear>!match[home]] :filter[<waits>match[0]]" variable="stands">
+<$let lines={{{ [<said>splitregexp[\n]count[]] }}}><$text text=`${ [<kind>match[hum]then<at>addprefix[returned: ]] :else[<landed-at>addprefix[stands: ]] }$$(nl)$  words landed: ${ [<said>length[]] }$ chars, $(lines)$ line${ [<lines>!match[1]then[s]] }$ · "`/><$transclude $variable="opens" of=<<said>>/><$text text=`"$(nl)$`/></$let>
+<$list filter="[<words>lares.breath.struck[]!match[0]]" variable="struck"><$text text=`  $(struck)$ secret-shaped string${ [<struck>!match[1]then[s]] }$ struck before the words landed$(nl)$`/></$list>
+<$list filter="[<kind>match[hum]]" variable="hums">
+<$list filter="[<title>get[landed]]" variable="head"><$text text=`  landed: $(at)$ reads landed $(head)$$(nl)$`/></$list>
+<$list filter="[<answer>jsonindexes[messages]]" variable="n"><$let stream={{{ [<title>get[msg-from]] }}} entry={{{ [<answer>jsonget[messages],<n>,[title]] }}} why={{{ [<answer>jsonget[messages],<n>,[refused]] :else[<answer>jsonget[messages],<n>,[decision]] }}}><$text text=`  ${ [<entry>!is[blank]then[msg: ]] :else[[no line joined the summoner's stream: ]] }$`/><$text text={{{ [<entry>!is[blank]addsuffix[ on ]addsuffix<stream>] :else[<why>] }}}/><$text text=<<nl>>/></$let></$list>
+</$list>
+</$list>
+<$list filter="[<hear>match[home]] ~[<landed-at>is[tiddler]] :filter[<kind>match[ah]]" variable="hears">
+<$let stream=<<title>> spirits="lar:///ha.ka.ba/shrine/spirit/" pet={{{ [<stream>removeprefix<spirits>split[/]first[]] }}} shrine=`$(spirits)$$(pet)$` under=`$(shrine)$/` own={{{ [<stream>!match<shrine>addsuffix[/ah/]] :else[<landed-at>] }}} heard={{{ [prefix<under>search:title:literal[/ah/]has[breath]has[text]!prefix<own>sort[created]format:titlelist[]join[ ]] }}} count={{{ [enlist<heard>count[]] }}} inbox={{{ [all[tiddlers]lares.inbox<pet>format:titlelist[]join[ ]] }}} msgs={{{ [enlist<inbox>count[]] }}}>
+<$text text=`Weave $(pet)$: ${ [<count>match[0]then[no sibling ah stands.]] :else[<count>match[1]then[1 sibling ah]] :else[<count>addsuffix[ sibling ahs]] }$${ [<count>compare:number:gt[5]subtract[5]addprefix[ (the newest 5 below; ]addsuffix[ older stand under the shrine)]] }$${ [<count>!match[0]then[:]] }$$(nl)$`/>
+<$list filter="[enlist<heard>last[5]]" variable="ah"><$text text=`  ${ [<ah>removeprefix<shrine>removeprefix[/ah/]addprefix[the shrine/ah/]] :else[<ah>removeprefix<under>] }$ · `/><$transclude $variable="opens" of={{{ [<ah>get[text]] }}}/><$text text=<<nl>>/></$list>
+<$text text=```${ [<msgs>match[0]then[No msg pending.]] :else[<msgs>] }$${ [<msgs>!match[0]then<pet>addprefix[ msg pending (answer one with `lares msg stream=]addsuffix[ caused-by=<title> note=<words>`):]] }$$(nl)$```/>
+<$list filter="[enlist<inbox>]" variable="msg"><$text text=`  ${ [<msg>split[/]last[]] }$ · from ${ [<msg>get[stream]] }$ · `/><$text text={{{ [<msg>get[note]split[]first[200]join[]] }}}/><$text text=<<nl>>/></$list>
+</$let>
+</$list>
+</$let>
+````
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ mcp
+
+<<~ ahu slot=`#/skins/mcp`>>
+
+!!! act lar:///face.spirit.breathes
+
+```memetic-wikitext
+<<has entity=`skin` name=`mcp` params=`acts/lar:///face.spirit.breathes#/act reads/lar:///face.spirit.breathes#/draws spells/[[act lar:///face.spirit.breathes]] ~ the one ask lares spirit ah and a returning hum make`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · filters
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/filters`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OEJBY1dqrmfKeh7IsgiBqRer9LH0CWdvuWZPliNoHHs`>>
+
+<<^ code=`&#x0004;` to=`?`>>

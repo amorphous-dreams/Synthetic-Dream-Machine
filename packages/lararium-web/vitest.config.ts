@@ -62,6 +62,7 @@ const webNode = {
       "tests/port-transport.test.ts",
       "tests/port-reopen.test.ts",
       "tests/page-wiki-waits.test.ts",
+      "tests/wikis-beside-ports.test.ts",
       "tests/vessel-port.test.ts",
       "tests/vessel-protocol-version.test.ts",
     ],

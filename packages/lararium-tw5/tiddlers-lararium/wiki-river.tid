@@ -1,0 +1,18 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/wiki-river
+type: text/vnd.tiddlywiki
+caption: a wiki's story river, inside the face's page
+
+<!-- The story river of a wiki that stands beside the face. `<$lar-wiki address="lar://camp/"/>` transcludes this under that
+     wiki's store and its own navigator, so `$:/StoryList` and `$:/HistoryList` name THAT wiki's story, and the core's own story
+     tiddler template paints each page (view, or edit for a draft) from the face's shadows. `lar-wiki` holds the wiki's word. -->
+\whitespace trim
+<div class="lar-wiki-river" data-lar-wiki=<<lar-wiki>>>
+<$list filter="[list[$:/StoryList]]" history="$:/HistoryList" template="$:/core/ui/StoryTiddlerTemplate" storyview="classic">
+<$list-empty>
+<div class="lar-wiki-river-empty">
+<p>No page of <$text text=<<lar-wiki>>/> stands open here.</p>
+<$list filter="[all[tiddlers]!is[system]!has[draft.of]sort[title]limit[40]]"><div><$link/></div></$list>
+</div>
+</$list-empty>
+</$list>
+</div>

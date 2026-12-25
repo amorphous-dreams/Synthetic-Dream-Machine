@@ -85,7 +85,6 @@
   "packages/lararium-node/tests/seed-fixed-point-corpus.test.ts",
   "packages/lararium-node/tests/session-sign-lift.test.ts",
   "packages/lararium-node/tests/test-scratch-marker-admission.test.ts",
-  "packages/lararium-node/tests/watch-core-hosted.test.ts",
   "packages/lararium-node/tests/wire-floor-porch.test.ts",
   "packages/lararium-node/tests/wire-health-dispatcher.test.ts",
   "packages/lararium-node/tests/wire-legs.test.ts",
