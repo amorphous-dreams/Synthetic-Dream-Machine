@@ -59,10 +59,35 @@ describe.skipIf(wikiSkip)(`the breath card${skipNote}`, () => {
     }
   });
 
+  test("a wake's hearing names the pet's open clues, three by title and the rest counted; a breath's own answer leaves them out", async () => {
+    for (let n = 1; n <= 4; n++) c.wiki.addTiddler({ title: `lar:///ha.ka.ba/stream/pueo-clue-${n}`, stream: "pueo", note: `step ${n}`, about: SHRINE, "drift-ward": `the joint ${n} ${"w".repeat(130)}`, tags: "", "$origin-bag": CANON });
+    c.wiki.addTiddler({ title: "lar:///ha.ka.ba/stream/kolea-clue", stream: "kolea", note: "another pet's", about: SHRINE, "drift-ward": "never pueo's", tags: "", "$origin-bag": CANON });
+    const heard = String((await c.on("cli", CARD, { title: SHRINE, words: "-", hear: "home" }))["human"]).split("\n");
+    const at = heard.findIndex((line) => line.startsWith("Open clues on pueo (4; "));
+    expect(at).toBeGreaterThan(0);
+    expect(heard.slice(at + 1)).toEqual([
+      ...[1, 2, 3].map((n) => `  [[lar:///ha.ka.ba/stream/pueo-clue-${n}]] · ${`the joint ${n} ${"w".repeat(130)}`.slice(0, 120)}`),
+      "  1 more: lares msg stream=pueo mu='?0'",
+    ]);
+    expect(String((await breathe(SHRINE, "after the clues"))["human"])).not.toContain("Open clues");
+  });
+
   test("a secret shape never reaches the page, whatever surface spoke it", async () => {
     const key = "ab".repeat(32), said = await breathe(OWN, `key ${key}`);
     const page = (said["wrote"] as string[])[0]!;
     expect(c.text(page)).toMatch(/^key /);
     expect(`${c.text(page)}${String(said["human"])}`).not.toContain(key);
+  });
+
+  // A second rig: it stands last, since the newest rig holds the engine the earlier one acted through.
+  test("a title naming the caller's own face hears at home; another face's refuses, since a card that carries an act reads as a write there", async () => {
+    const faced = await callRig({ cards: [CARD], source: { faceRealms: () => ({ mara: "default" }), visits: () => ({ self: 0, lit: { "ahi-nalu": 1 }, dark: [] }) } });
+    faced.table.register("carrier-act", makeCarrierActReactor(faced.opts));
+    faced.table.register("wiki-render", makeWikiRenderReactor(faced.opts));
+    faced.wiki.addTiddler({ title: SHRINE, "$origin-bag": CANON, text: "the shrine" });
+    faced.wiki.addTiddler({ title: `${SHRINE}/owl.hunts.mice/ah/00000001`, "$origin-bag": CANON, breath: "ah", created: "20261224010000001", text: "a sibling" });
+    const hear = (title: string): Promise<Answer> => faced.on("cli", CARD, { title, words: "-", hear: "home" });
+    expect(String((await hear(`mara:${SHRINE}`))["human"])).toContain("Weave pueo: 1 sibling ah:\n  owl.hunts.mice/ah/00000001 · a sibling");
+    await expect(hear(`ahi-nalu:${SHRINE}`)).rejects.toMatchObject({ reason: "cross-face-write-refused" });
   });
 });

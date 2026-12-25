@@ -10,6 +10,7 @@ import { faceNameOf } from "../../face-name.js";
 import { INSTANCE_ID, INTENT_PARAM, LINEAGE_FIELDS, intentAsk, intentHeadingOf, streamSeedOf, slotBody, slotMissing, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, advisoryLine, attentionTitles, carryFilter, carryTiddlers, digestOf, namesTitleIn, spiritIdOf, rawSlug, shq, slotDigest, starterText, testimonyLines, titleSlug, cardField, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
 
 import { summonedStreamRef } from "../../summoned-stream.js";
+import { placelessTitle } from "@lararium/mesh/realm-prefix";
 import { INTENT_SLOT, KULANA_SLOT, STACK_SLOT, profilesOf, spiritOf, streamTitleOf, stackBody, stackOf } from "@lararium/mesh/spirit-stack";
 import { SPIRIT_BEARING, streamInstanceOf } from "@lararium/mesh/spirit-summons";
 import { WAKING_CARD_URI, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
@@ -26,7 +27,6 @@ type Source = SpiritSource;
 type Record_ = SpiritRecord;
 type Carry = SpiritCarry;
 type Entry = SpiritTiddler;
-type Hearing = { readonly stream: string; readonly fresh: readonly unknown[]; readonly inbox: ReadonlyArray<{ readonly title: string; readonly from: string; readonly note: string }>; readonly lines: readonly string[] };
 /**
  * THE PREVIEW (mu=pentacle, the house's one preview word): the wake reads the card as it would render and lands nothing: no spirit-id
  * mint, no wires, no seeded stream, no founded shrine, no `om` mark. A mind reads its card again this way; whoever opens the stream (a
@@ -42,10 +42,10 @@ export function omOf<C extends { hand: () => HandReading; now: () => Date }>(dep
   resolveRecord: (args: ParsedArgs, label: string, pet: string, soft?: boolean, shrineRead?: Record<string, unknown>) => Promise<Record_ | null>;
   foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string, intent?: string | null) => Promise<Record_>;
   summonCtx: (args: ParsedArgs, ctx: C) => SummonCtx;
-  openCluesLine: (args: ParsedArgs, stream: string) => Promise<string | null>;
-  weaveHears: (args: ParsedArgs, pet: string, own: string | null) => Promise<Hearing | null>;
+  /** What the pet's wiki hears for a stream: the breath card's own page (the weave, the msgs pending, the open clues), or null. */
+  hears: (args: ParsedArgs, stream: string) => Promise<string | null>;
 } & Pick<ReturnType<typeof slots>, "readSlot" | "keyOf" | "mergeSlot">) {
-const { fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine, weaveHears, readSlot, keyOf, mergeSlot } = deps;
+const { fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, hears, readSlot, keyOf, mergeSlot } = deps;
 
 /**
  * THE INTENT GATE (mantle.holds.intent): every om reads a shrine holding its `#/intent`, or seeds one. A pet no shrine answers
@@ -279,19 +279,18 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // ONE ASK, ONE VOICE: the waking card draws the wake at the aperture asked; where the wiki draws none, the wake says why in one line.
   // The familiar's course: the grounds its #/intent names, each read whole in the card at arc.
   const course = seat === "familiar" ? attentionTitles(intent?.body ?? "") : null;
-  const [drawn, clues] = await Promise.all([
+  // The wake asks its hearing beside the card: the pet's home hears for the waking stream, its own ahs left out.
+  const [drawn, heard] = await Promise.all([
     cardOfWake(args, pet, cardRank, { holders: holderEntries(stack), wake: summoned?.stream ?? null, seat, course, home }),
-    openCluesLine(args, pet),
+    hears(args, summoned === null ? spiritOf(pet) : placelessTitle(summoned.stream.at)),
   ]);
-  if (clues !== null) testimony.push(clues);
   const span = spanOf(args, cardRank)!;
   const wakeText = [drawn.text ?? unread(pet, summoned?.stream ?? null, drawn.absent!), lead, testimony.join("\n")].filter((l): l is string => l !== null && l !== "").join("\n\n");
-  // THE WEAVE SHOWS THE SIBLING AHS: the msgs pending and the newest ahs under the shrine (the waking stream's own left out) ride beside the wake.
-  const hears = await weaveHears(args, pet, summoned === null ? null : summoned.stream.at);
-  // The span line closes the wake, after the weave's hearing.
-  const text = `${hears === null ? wakeText : `${wakeText}\n\n${hears.lines.join("\n")}`}\nspan: ${span}`;
+  // THE BREATH CARD DRAWS THE HEARING (lar:///face.spirit.breathes#/draws): the newest sibling ahs, the msgs pending and the open
+  // clues ride beside the wake; the span line closes it.
+  const text = `${heard === null ? wakeText : `${wakeText}\n\n${heard}`}\nspan: ${span}`;
   emit(args, {
-    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: summoned.shrine.uri, bearing: summoned.tag.bearing, stream: summoned.stream.at, instance: summoned.tag.instance } }), aperture: cardRank, span, card: { uri: WAKING_CARD_URI, aperture: cardRank, ...(drawn.text === undefined ? { absent: drawn.absent } : {}) }, ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, text },
+    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: summoned.shrine.uri, bearing: summoned.tag.bearing, stream: summoned.stream.at, instance: summoned.tag.instance } }), aperture: cardRank, span, card: { uri: WAKING_CARD_URI, aperture: cardRank, ...(drawn.text === undefined ? { absent: drawn.absent } : {}) }, ...(heard === null ? {} : { hears: heard }), latest: carry?.title ?? null, digests, chars: text.length, text },
     human: () => console.log(text),
   });
   return 0;

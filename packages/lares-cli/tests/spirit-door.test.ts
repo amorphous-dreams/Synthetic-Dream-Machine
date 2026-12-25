@@ -2192,54 +2192,37 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
   });
 });
 
-describe("ah lands everywhere: every bare ah lands as its own tiddler under the shrine, and the weave shows the sibling ahs and the pending msgs, holding no cursor", () => {
+describe("ah lands everywhere: every bare ah lands as its own tiddler under the shrine, and the breath card draws what its wiki hears", () => {
   const OWN = `${URI}/alpha.reads.cold`;
-  const OTHER = `${URI}/alpha.writes.warm`;
-  const A = (stream: string, n: number) => `${stream}/ah/0000000${n}`;
-  const ahs = (): Array<{ title: string; fields: Record<string, string> }> => [
-    { title: A(OTHER, 1), fields: { breath: "ah", created: "20261217010000000", text: "warm: the filter lives in stream.ts" } },
-    { title: A(OWN, 2), fields: { breath: "ah", created: "20261217020000000", text: "cold: red test up" } },
-    { title: A(URI, 3), fields: { breath: "ah", created: "20261217030000000", text: "the familiar: the tail carries the news\nmore words" } },
-  ];
-  const WEAVE = `[prefix[${URI}/]search:title:literal[/ah/]has[breath]sort[created]]`;
-  function weaveStage(opts: { inbox?: Array<{ title: string; from: string; note: string }>; many?: number } = {}) {
+  const HEARD = "Weave lares-alpha: 1 sibling ah:\n  alpha.writes.warm/ah/00000001 · warm: the filter lives in stream.ts\n1 msg pending:\n  0000000a-ask · from other · who holds the tail?\nOpen clues on lares-alpha (1; each names its joint):\n  [[c]] · w";
+  /** The card's hearing as a wiki answers it (its proof: `@lararium/tw5` `tests/spirit-breath-card.test.ts`); `answers` false leaves the door silent. */
+  function hearStage(answers = true) {
     stage();
     const base = h.answer;
     h.answer = (verb, args) => {
-      if (verb === "wiki-filter" && args["filter"] === WEAVE) {
-        const many = Array.from({ length: opts.many ?? 0 }, (_, n) => ({ title: A(OTHER, n + 4), fields: { breath: "ah", created: `2026121704${String(n).padStart(2, "0")}00000`, text: `warm ah ${n + 4}` } }));
-        return { entries: [...ahs(), ...many] };
-      }
-      if (verb === "msg" && args["read"] === "inbox") return { inbox: opts.inbox ?? [], total: (opts.inbox ?? []).length };
-      return base(verb, args);
+      if (verb === "call" && (args["params"] as { hear?: string }).hear === "home") return answers ? { wrote: [], human: `${HEARD}\n` } : { refuse: "face-not-open: home locked" };
+      return base(verb, { ...args, ...(typeof args["title"] === "string" && args["title"].startsWith("home-face:lar:///") ? { title: args["title"].slice("home-face:".length) } : {}) });
     };
   }
+  const hearings = (): unknown[] => h.calls.filter((c) => c.verb === "call").map((c) => c.args["params"] as Record<string, unknown>).filter((p) => p["hear"] === "home").map((p) => p["title"]);
   afterEach(() => { vi.unstubAllEnvs(); });
 
-  test("a home-face ah lists sibling breaths on that face after the write", async () => {
+  test("a home-face ah asks that face's wiki what it hears, after the write", async () => {
     vi.stubEnv("LARES_SUMMONED", "");
-    weaveStage();
-    const base = h.answer;
-    h.answer = (verb, args) => base(verb, { ...args, ...(typeof args["title"] === "string" && args["title"].startsWith("home-face:lar:///") && verb !== "wiki-filter" ? { title: args["title"].slice("home-face:".length) } : {}) });
+    hearStage();
     const r = await run(argv(["ah", "lares-alpha"], { home: "home-face" }), { stdin: async () => "homeward" });
     expect(r.exit).toBe(0);
-    expect(h.calls.some((c) => c.verb === "wiki-filter" && c.args["filter"] === WEAVE && c.args["title"] === "home-face:lar:///" )).toBe(true);
-    expect(String(data(r)["text"])).toContain("Weave lares-alpha: 3 sibling ahs:");
+    expect(hearings()).toEqual([`home-face:${URI}`]);
+    expect(String(data(r)["text"])).toContain(HEARD);
   });
 
-  test("a home-face ah reads its inbox from home and names a refused list", async () => {
+  test("a home face that answers no hearing leaves the breath landed and says the weave stands unread", async () => {
     vi.stubEnv("LARES_SUMMONED", "");
-    weaveStage();
-    const base = h.answer;
-    h.answer = (verb, args) => {
-      if (verb === "wiki-filter" && args["filter"] === "[lares.inbox[lares-alpha]]") return { refuse: "wiki-unreached: inbox offline" };
-      return base(verb, { ...args, ...(typeof args["title"] === "string" && args["title"].startsWith("home-face:lar:///") && verb !== "wiki-filter" ? { title: args["title"].slice("home-face:".length) } : {}) });
-    };
+    hearStage(false);
     const r = await run(argv(["ah", "lares-alpha"], { home: "home-face" }), { stdin: async () => "homeward" });
     expect(r.exit).toBe(0);
-    expect(h.calls.some((c) => c.verb === "wiki-filter" && c.args["filter"] === "[lares.inbox[lares-alpha]]" && c.args["title"] === "home-face:lar:///")).toBe(true);
-    expect(String(data(r)["text"])).toContain("inbox unread");
-    expect(String(data(r)["text"])).not.toContain("No msg pending.");
+    expect(String(data(r)["text"])).toContain("Sibling ahs and inbox unread at home.");
+    expect(String(data(r)["text"])).not.toContain("Weave");
   });
 
   /** The breath carrier as a wiki answers it (its proof: `@lararium/tw5` `tests/spirit-breath-card.test.ts`): `rests` names the stream addresses that stand there. */
@@ -2282,28 +2265,28 @@ describe("ah lands everywhere: every bare ah lands as its own tiddler under the 
   });
 
   test("a wake lays no cursor", async () => {
-    weaveStage();
+    hearStage();
     await run(argv(["om", "lares-alpha"], { instance: "s-writer" }));
     expect(presencePuts()).toEqual([]);
     expect(h.calls.filter((c) => c.verb === "tiddler-put")).toEqual([]);
   });
 
-  test("om renders, beside the wake, the pending msgs and every sibling ah", async () => {
-    weaveStage({ inbox: [{ title: `${MEMORY_PREFIX}stream/lares-alpha-0000000a-ask`, from: "other", note: "who holds the tail?" }] });
+  test("om asks the card once what the pet's home hears and prints it beside the wake: the sibling ahs, the msgs pending, the open clues", async () => {
+    hearStage();
     const r = await run(argv(["om", "lares-alpha"], {}));
     expect(r.exit).toBe(0);
-    const text = String(data(r)["text"]);
-    expect(text).toContain("cold: red test up");
-    expect(text).toContain("the familiar: the tail carries the news");
-    expect(text).toContain("who holds the tail?");
+    expect(hearings()).toEqual([URI]);
+    expect(String(data(r)["text"])).toContain(`${HEARD}\nspan: `);
+    expect(data(r)["hears"]).toBe(HEARD);
+    // The terminal reads no weave and no clue list of its own.
+    expect(h.calls.filter((c) => c.verb === "wiki-filter" && /lares\.clues|\/ah\/|lares\.inbox/.test(String(c.args["filter"])))).toEqual([]);
   });
 
-  test("past five sibling ahs the answer shows the newest five and names how many older stand", async () => {
-    weaveStage({ many: 5 });
-    const text = String(data(await run(argv(["om", "lares-alpha"], {})))["text"]);
-    expect(text).toContain("warm ah 8");
-    expect(text).toContain("warm ah 4");
-    expect(text).not.toContain("the familiar: the tail carries the news");
-    expect(text).toContain("3 older stand under the shrine");
+  test("a wake whose card answers no hearing still wakes", async () => {
+    hearStage(false);
+    const r = await run(argv(["om", "lares-alpha"], {}));
+    expect(r.exit).toBe(0);
+    expect(String(data(r)["text"])).not.toContain("Weave");
+    expect(data(r)["hears"]).toBeUndefined();
   });
 });

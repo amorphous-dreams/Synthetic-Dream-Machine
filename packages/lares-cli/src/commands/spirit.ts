@@ -72,7 +72,7 @@ import { readOwnHand, type HandReading } from "@lararium/node/hand-act-gate";
 
 import { slots } from "./spirit/slots.js";
 import { omOf } from "./spirit/om.js";
-import { ahOf, type Hearing } from "./spirit/ah.js";
+import { ahOf } from "./spirit/ah.js";
 import { humOf } from "./spirit/hum.js";
 import { otakiageOf } from "./spirit/otakiage.js";
 import { door, homeArgs, homeReceipt, Printed, faceAnswered, forgetFace } from "./spirit/door.js";
@@ -227,14 +227,14 @@ export type EdgeClose = (ask: EdgeAsk) => Promise<EdgeClosed | null>;
 
 // ── om ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { latestCarry, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine: (args: ParsedArgs, stream: string): Promise<string | null> => openCluesLine(args, stream), weaveHears: (args: ParsedArgs, pet: string, own: string | null): Promise<Hearing | null> => weaveHears(args, pet, own), readSlot, keyOf, mergeSlot });
+const { latestCarry, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, hears: (args: ParsedArgs, stream: string): Promise<string | null> => hears(args, stream), readSlot, keyOf, mergeSlot });
 
 // ── ah ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The stream a line names, or its summons, read with no ask. */
 const saidBy = (args: ParsedArgs, pet: string) => streamSaid({ pet, bearing: wordOf(args.options["bearing"]), stream: wordOf(args.options["stream"]) });
 
-const { ah, weaveHears, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine,
+const { ah, hears, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine,
   streamSaid: saidBy,
   streamOf: (args, ctx, pet) => returnStreamOf(summonCtx(args, ctx), { pet, bearing: wordOf(args.options["bearing"]), stream: wordOf(args.options["stream"]), words: "" }),
 });
