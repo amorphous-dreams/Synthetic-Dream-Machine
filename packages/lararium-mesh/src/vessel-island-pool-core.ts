@@ -466,7 +466,7 @@ interface PendingWikiVerb {
   moves?:  () => void;
 }
 
-/** The name an island's thread wears: its wiki's word (`herm`, `daemon@h2`), the last segment of its id. */
+/** The name an island's thread wears: its wiki's word (`herm`, `<key-id>@daemon`), the last segment of its id. */
 const threadNameOf = (wikiId: string): string => wikiId.slice(wikiId.lastIndexOf("/") + 1);
 
 export class VesselIslandPoolCore {

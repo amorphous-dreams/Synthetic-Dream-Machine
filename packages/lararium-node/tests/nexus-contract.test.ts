@@ -81,6 +81,8 @@ import { direct } from "./direct-store.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { chairKey, chairSeed, seatChairs } from "./seat-fixture.js";
 
+import type { CarriageEntry } from "@lararium/mesh";
+
 let root: string;
 let priorLarRoot: string | undefined;
 const sealHome = (): string => join(root, "state", "nexus");
@@ -244,7 +246,7 @@ describe("nexus admit — the RAISE side end-to-end (Build-2)", () => {
     const rev = await direct(runNexusContract)({ action: "revoke", nym: joinerNym, sealHome: sealHome() });
     expect(rev.bundle).toBeNull();
     const again = await direct(runNexusContract)({ action: "admit", nym: joinerNym, sealHome: sealHome() });
-    expect(again.bundle!.lineage.map(carriageEntryActCid).sort()).toEqual([first.evidenceCid, rev.evidenceCid].sort());
+    expect(again.bundle!.lineage.map((a) => carriageEntryActCid(a as CarriageEntry)).sort()).toEqual([first.evidenceCid, rev.evidenceCid].sort());
 
     // The joinee's door (here the same vessel, which holds leaf 3): the take verifies offline and keeps it.
     const took = await takeAdmitBundle({ sealHome: sealHome(), raw: JSON.stringify(again.bundle) });
@@ -284,7 +286,7 @@ describe("nexus admit — the RAISE side end-to-end (Build-2)", () => {
 
   it("SUB-QUORUM admit REFUSES (one held root against a 2-of-3 roster) — nothing written", async () => {
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    const held = await generateOrLoadPersonaGroupRoot(0);
+    await generateOrLoadPersonaGroupRoot(0);
     const s1 = hex(await ed.getPublicKeyAsync(new Uint8Array(32).fill(7)));
     const s2 = hex(await ed.getPublicKeyAsync(new Uint8Array(32).fill(8)));
     const { keys: [heldChair] = [] } = await seatChairs([0]);
@@ -495,11 +497,11 @@ describe("accept-carriage — this vessel keeps its own half of the relation", (
   /** A charter with a signed lineage that alternates its quorum between 2 and 3, so a rotation moves the head and keeps the AID. */
   async function seatLineage(keys: string[], rotations: number): Promise<void> {
     let seated = keys;
-    let successors = (await seatChairs([3, 4, 5], { generation: 1 })).keys;
+    let successors = [...(await seatChairs([3, 4, 5], { generation: 1 })).keys];
     let standing = heldCharter({ keys: seated, threshold: 2, successors: { keys: successors, threshold: 2 } });
     for (let i = 0; i < rotations; i++) {
       seated = successors;
-      successors = (await seatChairs([3, 4, 5], { generation: i + 2 })).keys;
+      successors = [...(await seatChairs([3, 4, 5], { generation: i + 2 })).keys];
       standing = await standing.roll(await heldHands(seated), { keys: successors, threshold: 2 });
     }
     writeNexusDoc(sealHome(), standing.doc({ labels: chairs(seated) }));
@@ -604,7 +606,7 @@ describe("the rotate's ROLL ANCHOR carries an admit in its past across the seal 
     const genesis = heldCharter({ keys: oldKeys, threshold: 2, successors: { keys: newKeys, threshold: 2 } });
     writeNexusDoc(sealHome(), genesis.doc({ labels: chairs(oldKeys) }));
     const rolled = await genesis.roll((await seatChairs([4, 5, 6], { generation: 1 })).hands);
-    const roll = (): void => writeNexusDoc(sealHome(), rolled.doc({ labels: chairs(newKeys) }));
+    const roll = (): void => { writeNexusDoc(sealHome(), rolled.doc({ labels: chairs(newKeys) })); };
     const opened = { keys: [...rolled.keys], threshold: rolled.threshold, sealEpochCid: rolled.head.epochCid };
     return { roots, e0: genesis.head, opened, roll };
   }

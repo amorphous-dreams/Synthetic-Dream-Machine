@@ -148,13 +148,16 @@ export const isShoreIsland = (v: unknown): v is ShoreIsland => v === "daemon" ||
 const placeOf = (island: ShoreIsland): string => (island === "daemon" ? "daemon" : `${island.slice(5)} wiki's`);
 
 /** Every island that mounts a disk shore, read off the vessel. A roster that names anything unreadable throws: no count rests on part of one. */
-export async function shoreIslands(did: string, run: RunVerb = runVerb): Promise<readonly ShoreIsland[]> {
+export const shoreIslands = async (did: string, run: RunVerb = runVerb): Promise<readonly ShoreIsland[]> => (await shoreRoster(did, run)).islands;
+
+/** The same roster, with each lit hat's island by its handle index (`hats`). */
+async function shoreRoster(did: string, run: RunVerb): Promise<{ readonly islands: readonly ShoreIsland[]; readonly hats: Readonly<Record<string, unknown>> }> {
   const result = await run("shore-islands", {}, did);
-  const named = result.status === "error" ? null : summaryOutput(result)?.["islands"];
+  const output = result.status === "error" ? null : summaryOutput(result), named = output?.["islands"], hats = output?.["hats"];
   if (!Array.isArray(named) || !named.includes("daemon") || !named.every(isShoreIsland)) {
     throw new Error(`shore-roster-unread: the vessel named no whole roster of its disk shores${result.status === "error" ? `: ${result.errorMessage ?? "it refused"}` : ""}`);
   }
-  return named;
+  return { islands: named, hats: hats !== null && typeof hats === "object" ? hats as Record<string, unknown> : {} };
 }
 
 /** Send one shore act to ONE island and read its answer. Throws what `runVerb` throws. */
@@ -203,10 +206,10 @@ const refusedAt = (island: ShoreIsland, a: ShoreAnswer): ShoreAnswer =>
 export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did: string, run: RunVerb = runVerb, at?: ShoreIsland): Promise<ShoreAnswer> {
   const ask = (island: ShoreIsland) => (a: Readonly<Record<string, unknown>>) => askIsland(island, a, did, run);
   const op = typeof shoreArgs["op"] === "string" ? shoreArgs["op"] : "list";
-  const roster = at !== undefined ? [at] : await shoreIslands(did, run);
+  const { islands: roster, hats } = at !== undefined ? { islands: [at], hats: {} as Readonly<Record<string, unknown>> } : await shoreRoster(did, run);
   // A FACE NAMES ONE SHORE: a lit hat's daemon wiki stands in its own island, and the worn face's in the daemon's.
-  const face = shoreArgs["face"], hat = `wiki:daemon@h${String(face)}` as const;
-  if (face !== undefined && roster.includes(hat)) {
+  const face = shoreArgs["face"], hat = roster.find((island) => island === hats[String(face)]);
+  if (face !== undefined && hat !== undefined) {
     const { face: _face, ...rest } = shoreArgs;
     const answer = await askShore(rest, did, run, hat);
     return { ...answer, output: { ...answer.output, face } };

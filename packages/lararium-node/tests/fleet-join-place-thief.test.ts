@@ -14,7 +14,9 @@ import { hex } from "@lararium/mesh/crypto";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
 
-const isRefusal = (v: unknown): boolean => typeof v === "object" && v !== null && Object.hasOwn(v, "refusal");
+import type { FleetJoinRefusal } from "@lararium/mesh/fleet-join";
+
+const isRefusal = (v: unknown): v is FleetJoinRefusal => typeof v === "object" && v !== null && Object.hasOwn(v, "refusal");
 const seed = (n: number) => new Uint8Array(32).fill(n);
 const placeSeed = seed(31);
 const atomSeed = seed(32);

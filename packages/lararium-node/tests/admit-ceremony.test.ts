@@ -64,7 +64,6 @@ async function found() {
   const repo = new Repo({ sharePolicy: async () => true });
   const verifyingKey = await pubOf(FOUNDER_SEED);
   const f = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
-    vesselSeed:         FOUNDER_SEED,
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "The Strandbeest Shrine",
     binding: { mode: "self-stood", signerSeed: FOUNDER_SEED },
@@ -86,7 +85,7 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
       joineeVerifyingKey: joineeKey,
       personaKelPrefix:   founder.f.personaKelPrefix,
       personaKelChain:    await founderPersonaKelChain(founder),
-      hearthTrueName:     founder.f.hearthTrueName ?? "bafyHearth",
+      hearthTrueName:     "bafyHearth",
       personaGroupId:   founder.f.personaGroupId,
       meshCabalDocIdHex:      founder.f.meshCabalDocIdHex,
       syncUrl:      null,
@@ -230,7 +229,6 @@ describe("the admit ceremony — found · admit · carry · apply · BOUND", () 
 
   test("a joinee REFUSES a payload whose binding is incomplete — never a half-bound daemon doc", async () => {
     const founder = await found();
-    const joineeKey = await pubOf(JOINEE_ATOM);
     const repo    = new Repo({ sharePolicy: async () => true });
 
     // The binding IS the joinee's whole authority. A half-applied admit is the confused-deputy hole: a

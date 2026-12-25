@@ -14,7 +14,11 @@
  * runs stays at rest. A snapshot the inner rest refuses removes nothing. The rest beneath keeps its own laws over each
  * removal (a sealed rest defers a removal while that document's saves wait unsealed).
  *
-
+ * A COMPACTION ASKS AGAIN BEFORE IT RESTS. Saves of one document overlap (the Repo's throttled save beside each `flush`), and a
+ * chunk that lands while a compaction runs stands outside the set that compaction counted. Each compaction therefore reads
+ * the bounds again as it ends and runs once more while they still read owed, so the last save to land leaves no owed chunk
+ * behind and no later save has to arrive to clear it. A snapshot already at rest under the document's heads carries every
+ * chunk the Repo holds, so that pass saves nothing and only removes.
  */
 import * as A from "@automerge/automerge";
 import type { DocStorageChunk, DocStorage, DocStorageKey } from "./automerge-repo.js";
@@ -73,15 +77,21 @@ export function compactingStorage(inner: DocStorage, opts: CompactingStorageOpti
     return n >= maxCount || bytes >= maxBytes;
   };
 
+  const standsLive = (documentId: string): boolean => { const doc = opts.liveDoc(documentId); return doc !== null && doc !== undefined; };
+
   async function compact(documentId: string): Promise<void> {
     const doc = opts.liveDoc(documentId);
     if (doc === null || doc === undefined) return;
     const before = [...(counted.get(documentId)?.values() ?? [])];
-    const binary = A.save(doc);
     const heads = [...A.getHeads(doc)].sort();
     const key: DocStorageKey = [documentId, "snapshot", hex(sha256(utf8Bytes(heads.join(","))))];
-    await inner.save(key, binary);
-    count(key, binary.length);
+    let snapshotBytes = counted.get(documentId)?.get(nameOf(key))?.size;
+    if (snapshotBytes === undefined) {
+      const binary = A.save(doc);
+      await inner.save(key, binary);
+      count(key, binary.length);
+      snapshotBytes = binary.length;
+    }
     let replaced = 0;
     for (const record of before) {
       if (nameOf(record.key) === nameOf(key)) continue;
@@ -89,7 +99,7 @@ export function compactingStorage(inner: DocStorage, opts: CompactingStorageOpti
       uncount(record.key);
       replaced++;
     }
-    opts.onCompacted?.({ documentId, replaced, snapshotBytes: binary.length });
+    opts.onCompacted?.({ documentId, replaced, snapshotBytes });
   }
 
   return {
@@ -100,7 +110,7 @@ export function compactingStorage(inner: DocStorage, opts: CompactingStorageOpti
       const documentId = key[0];
       if (roleOf(key) !== "incremental" || typeof documentId !== "string" || compacting.has(documentId) || !owed(documentId)) return;
       compacting.add(documentId);
-      try { await compact(documentId); }
+      try { do { await compact(documentId); } while (owed(documentId) && standsLive(documentId)); }
       catch (error) { opts.onFault?.(documentId, error); }
       finally { compacting.delete(documentId); }
     },

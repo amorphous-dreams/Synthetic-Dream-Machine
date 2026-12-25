@@ -46,7 +46,6 @@ let priorLarRoot: string | undefined;
 
 const REALM = "a".repeat(64);
 const OTHER_REALM = "d".repeat(64);
-const NOW = Date.parse("2026-07-14T00:00:00Z");
 
 const verify = (bytes: Uint8Array, sigHex: string, did: string) =>
   ed.verifyAsync(hexToBytes(sigHex), bytes, hexToBytes(did)).catch(() => false);
@@ -300,7 +299,7 @@ describe("cabal join — the crossing, and what it refuses", () => {
     writeNexusDoc(larSealHome(), heldCharter({ keys: [steward], threshold: 1 }).doc({ labels: ["steward"] }));
     const joiner = await foreignNym(18);
     await direct(runCabalVouch)({ joiner, realm: REALM });
-    const v = await direct(runCabalJoin)({ realm: REALM, applicant: joiner, now: NOW });
+    const v = await direct(runCabalJoin)({ realm: REALM, applicant: joiner });
 
     expect(v.refusal).toBeUndefined();
     expect(v.admitted).toBe(true);
@@ -312,7 +311,7 @@ describe("cabal join — the crossing, and what it refuses", () => {
     const joiner = await foreignNym(19);
     await direct(runCabalVouch)({ joiner, realm: REALM });
 
-    const waiting = await direct(runCabalJoin)({ realm: REALM, applicant: joiner, now: NOW });
+    const waiting = await direct(runCabalJoin)({ realm: REALM, applicant: joiner });
     expect(waiting.admitted).toBe(false);
     expect(waiting.refusal).toBe("frontier-unknown");
     expect(waiting.missing).toContainEqual(expect.objectContaining({ hand: "quorum" }));

@@ -9,14 +9,16 @@
 import { describe, expect, test } from "vitest";
 import { PulamaVerbUsage, runHandVerb } from "../src/pulama-verbs.js";
 
+type Answer = Awaited<ReturnType<typeof runHandVerb>>;
+
 const ROUTE = [{ kind: "passphrase", passphrase: "the-route" }];
 const terms = (face: number) => ({ face, rite: "kukulu", branch: "main", returns: 3, after: null });
 
-function ports(answer: (frame: Readonly<Record<string, unknown>>) => Record<string, unknown> | null = () => null) {
+function ports(answer: (frame: Readonly<Record<string, unknown>>) => Answer | null = () => null) {
   const frames: Array<Record<string, unknown>> = [], asked: string[] = [];
   return {
     frames, asked,
-    ask: async (frame: Readonly<Record<string, unknown>>) => {
+    ask: async (frame: Readonly<Record<string, unknown>>): Promise<Answer> => {
       frames.push({ ...frame });
       const own = answer(frame);
       if (own !== null) return own;

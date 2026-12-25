@@ -33,7 +33,7 @@ const STRAY = generateAutomergeUrl();
 function bootstrap(...faces: Array<ReturnType<typeof urls>>): Record<string, { text?: string }> {
   const out: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: DAEMON } };
   for (const f of faces) {
-    for (const e of personaMembershipEntries({ personaGroupId: f.group, url: f.persona })) out[e.title] = { text: e.text ?? undefined };
+    for (const e of personaMembershipEntries({ personaGroupId: f.group, url: f.persona })) out[e.title] = e.text == null ? {} : { text: e.text };
     const sib = personaSiblingBagIds(personaBagIdFor(f.group));
     out[sib!.identities] = { text: f.identities };
     out[sib!.circles] = { text: f.circles };
@@ -61,7 +61,7 @@ describe("a same-operator session reads its own face's documents", () => {
     views.seat("device-two", grant(G1));
     const verdict = (documentId: DocumentId, sessionFace = views.gateFor("device-two")) => selfSlotShareDecision({
       hasWsSocket: true, peerClass: "same-operator", selfSlotFedGate: shelf, antigenRing: NO_BANS, membership: null, planeSeal: null,
-      federationPosture: "private", peerId: "device-two", documentId, sessionFace,
+      peerId: "device-two", documentId, sessionFace,
       shadow: NOBODY_ASIDE, protectedDocs: NOTHING_CLASSED,
     });
     expect(await verdict(idOf(ONE.circles))).toBe(true);

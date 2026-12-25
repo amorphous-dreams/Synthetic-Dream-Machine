@@ -29,7 +29,6 @@ async function found() {
   const repo = new Repo({ sharePolicy: async () => true });
   const verifyingKey = await pubOf(FOUNDER_SEED);
   const f = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo,
-    vesselSeed:         FOUNDER_SEED,
     placeVerifyingKey: verifyingKey,
     vesselDisplayName:  "The Strandbeest Shrine",
     binding: { mode: "self-stood", signerSeed: FOUNDER_SEED },
@@ -50,7 +49,7 @@ describe("the atom-born group", () => {
   });
 
   test("★ THE ROSTERS CARRY THE VEIL, NEVER THE RAW DEVICE KEY ★", async () => {
-    const { f, handle } = await found();
+    const { f } = await found();
 
     // Stand the atom identity exactly as boot will: open the seed, restore the Archive the founding handed
     // out (the creator's key agreement state rests there and nowhere else), hydrate over the daemon doc.
@@ -94,7 +93,7 @@ describe("the atom-born group", () => {
     // veil-keyed identity, and presents THAT card. The seat then greps as a per-group veil, the raw
     // joinee key touches no roster and no carried event, and the joinee's VEIL decrypts the content
     // (the group's material keys to the prekeys the seated card carried).
-    const { f, handle } = await found();
+    const { f } = await found();
     const seat = new KeyhiveProvider();
     await seat.init({ seed: f.atomSeed, eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId, MEMORY_SEALED), archiveBytes: f.veilArchive });
     await seat.hydrateFromEventStore();
@@ -138,7 +137,7 @@ describe("the atom-born group", () => {
   test("★ THE RESTORED VEIL STILL OPENS — material sealed to the first card survives the restore ★", async () => {
     // The archive's whole purpose, proven: content keyed to the veil's FIRST-boot prekeys decrypts
     // on a veil stood FROM THE ARCHIVE — never a fresh mint whose prekeys match nothing.
-    const { f, handle } = await found();
+    const { f } = await found();
     const seat = new KeyhiveProvider();
     await seat.init({ seed: f.atomSeed, eventStore: await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId, MEMORY_SEALED), archiveBytes: f.veilArchive });
     await seat.hydrateFromEventStore();
@@ -147,7 +146,6 @@ describe("the atom-born group", () => {
     await founderVessel.hydrateFromEventStore();
 
     // The joinee's FIRST boot: mint the veil, export the archive, present the card, receive content.
-    const JOINEE_SEED = new Uint8Array(32).fill(43);
     const joineeAtomSeed = new Uint8Array(32).fill(44);
     const firstBoot = new KeyhiveProvider();
     await firstBoot.init({ seed: joineeAtomSeed, eventStore: new InMemoryEventStore() });
@@ -177,7 +175,7 @@ describe("the atom-born group", () => {
   test("★ NO CARRIED EVENT SPELLS THE RAW VESSEL KEY ★", async () => {
     // The byte-level law the host-surface probe measured: whatever a carrier holds, the raw device
     // identifier must not be greppable from the founded face's cap events.
-    const { handle, f } = await found();
+    const { f } = await found();
     const vesselKh = new KeyhiveProvider();
     const store = await replayCapEvents(secretHandles.get(f.personaGroupId) as never, f.personaGroupId, MEMORY_SEALED);
     await vesselKh.init({ seed: FOUNDER_SEED, eventStore: store });

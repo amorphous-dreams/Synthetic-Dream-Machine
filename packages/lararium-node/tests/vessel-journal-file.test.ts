@@ -14,6 +14,9 @@ import { tmpdir } from "os";
 import { fileJournal } from "@lararium/node";
 import type { JournalEntry } from "@lararium/mesh/vessel-journal";
 
+/** The bag a journal entry names; a receipt entry names none. */
+const bagOf = (e: JournalEntry): string | undefined => ("bagId" in e.data ? e.data.bagId : undefined);
+
 describe("fileJournal", () => {
   let tempDir: string;
   let journalPath: string;
@@ -39,9 +42,9 @@ describe("fileJournal", () => {
     // Entry must be written to file before append returns
     const lines = readFileSync(journalPath, "utf-8").trim().split("\n");
     expect(lines.length).toBe(1);
-    const line = JSON.parse(lines[0]) as JournalEntry;
+    const line = JSON.parse(lines[0]!) as JournalEntry;
     if (line.kind === "bag-projected") {
-      expect(line.data.bagId).toBe("test-bag");
+      expect(bagOf(line)).toBe("test-bag");
     }
   });
 
@@ -60,7 +63,7 @@ describe("fileJournal", () => {
 
     const entry = await promise;
     if (entry.kind === "bag-projected") {
-      expect(entry.data.bagId).toBe("lararium");
+      expect(bagOf(entry)).toBe("lararium");
     }
 
     // Verify the entry stands in the file
@@ -123,7 +126,7 @@ describe("fileJournal", () => {
     const entry = await promise;
     expect(entry.epoch).toBe("genesis-2");
     if (entry.kind === "bag-projected") {
-      expect(entry.data.bagId).toBe("target");
+      expect(bagOf(entry)).toBe("target");
     }
   });
 
@@ -140,16 +143,16 @@ describe("fileJournal", () => {
     expect(linesBeforeClose.length).toBe(12);
 
     // Reopen should compact if > 2x ring
-    const j2 = fileJournal(journalPath, "genesis-1", "writer-a", ringSize);
+    fileJournal(journalPath, "genesis-1", "writer-a", ringSize);
 
     const linesAfterReopen = readFileSync(journalPath, "utf-8").trim().split("\n");
     expect(linesAfterReopen.length).toBeLessThanOrEqual(ringSize);
     expect(linesAfterReopen.length).toBeGreaterThan(0);
 
     // Latest entries should be preserved
-    const lastLine = JSON.parse(linesAfterReopen[linesAfterReopen.length - 1]) as JournalEntry;
+    const lastLine = JSON.parse(linesAfterReopen[linesAfterReopen.length - 1]!) as JournalEntry;
     if (lastLine.kind === "bag-projected") {
-      expect(lastLine.data.bagId).toBe("b11");
+      expect(bagOf(lastLine)).toBe("b11");
     }
   });
 
@@ -165,7 +168,7 @@ describe("fileJournal", () => {
     expect(entries).toHaveLength(2);
     const firstEntry = entries[0] as JournalEntry;
     if (firstEntry.kind === "bag-projected") {
-      expect(firstEntry.data.bagId).toBe("b2");
+      expect(bagOf(firstEntry)).toBe("b2");
     }
   });
 

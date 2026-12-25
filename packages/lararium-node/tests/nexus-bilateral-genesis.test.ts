@@ -108,9 +108,8 @@ interface Hearth {
  *  Persona h0 doubles as the operator nym the PEER hearth will admit. */
 async function standHearth(root: string, threshold = 2): Promise<Hearth> {
   return asRoot(root, async () => {
-    const dir = larDataDir();
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-    const roots = await Promise.all([0, 1, 2].map((i) => generateOrLoadPersonaGroupRoot(i)));
+    await Promise.all([0, 1, 2].map((i) => generateOrLoadPersonaGroupRoot(i)));
     const nexusPubkey = await loadVesselVerifyingKey();
     const { keys } = await seatChairs([0, 1, 2], { family: root });           // each hearth's chairs hold keys of their own
     const bags = join(root, "state", "nexus");
@@ -295,7 +294,6 @@ describe("LIVE-WIRE B4 — two hearths write each other into membership (the bil
 
     await asRoot(rootA, async () => {
       const rosterA = foundingRoster(readNexusDoc(A.bags));
-      const dir = larDataDir();
 
       // Hand-build the entry `runNexusContract` REFUSES to mint: a valid 2-of-3 kahu quorum over an admit that
       // carries NO operator contract-in (bypassing the command's `resolveContractIn` gate outright).

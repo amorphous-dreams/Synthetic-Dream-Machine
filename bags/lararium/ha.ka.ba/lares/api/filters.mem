@@ -5,20 +5,12 @@
 
 ```toml meta
 cacheable = true
-role      = "the house's named filters: the law index, course standing, waves and the memory stage as functions any layer may re-seat"
+role      = "the house's named filters: course standing, waves and the memory stage as functions any layer may re-seat"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "$:/tags/Global"]
 title     = "lar:///ha.ka.ba/lares/api/filters"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/api/filters"
 ```
-
-\function lares.law.pins()
-[subfilter{$:/config/lares/law/pins}] :intersection[lares.law[]]
-\end
-
-\function lares.law()
-[subfilter{$:/config/lares/law/pins}] =[prefix[lar:///ha.ka.ba/]regexp[^lar:///ha\.ka\.ba/(\w|-)+/api/]!regexp[#]sort[title]] +[unique[]] :filter[regexp[^lar:///ha\.ka\.ba/(\w|-)+/api/]!regexp[#]] :filter[get[$origin-bag]regexp[^lar:///ha\.ka\.ba/bags/(floor|lares|lararium)$]] :filter[regexp[^lar:///\S+$]]
-\end
 
 \function lares.road(state)
 [tag[stage/road]] :filter[tags[]removeprefix[road/state/]match<state>]
@@ -135,7 +127,7 @@ The address prints and reads itself. `lar` fills the blanks; `lar.form` names th
 
 ! The house's named filters
 
-The house filters stand here as `\function` definitions, defined for every filter the house runs: `[lares.law[]]` (the law index: the pins first, then every canon root meme under a bag's `api/` tree, each entry answered from a canon layer), `[lares.law.pins[]]` (the pins that stand as canon law), `[lares.road[state]]` (the road reader until stage road items move; a later change retires it under the canon retirement law), `[lares.course[open]]` (course items whose proof reads blank), `[lares.course[closed]]` (items carrying proof), `[lares.course[ash-ready]]` (proved items without inbound citations), `[lares.waves[]]` (wave titles) and `[lares.stage[state]]` (every title under `lar:///ha.ka.ba/memory/<stage>/`, slots too; `[lares.stage[state]!regexp[#]]` keeps the root memes). `[lares.mentions<title>]` answers every page whose words name a title whole, its own slots aside, so a burn can say who still names what it burned; no page needs a link for it. Citations count only from other memory-stage titles, excluding the item and its slots; literal text matches case and a whole title, with links also checked through backlinks. `lares get filter='[lares.law[]]'`, the wake and the MCP seat's `act(address="lar:///engine.law.indexes")` all run these same functions.
+The house filters stand here as `\function` definitions, defined for every filter the house runs: `[lares.road[state]]` (the road reader until stage road items move; a later change retires it under the canon retirement law), `[lares.course[open]]` (course items whose proof reads blank), `[lares.course[closed]]` (items carrying proof), `[lares.course[ash-ready]]` (proved items without inbound citations), `[lares.waves[]]` (wave titles) and `[lares.stage[state]]` (every title under `lar:///ha.ka.ba/memory/<stage>/`, slots too; `[lares.stage[state]!regexp[#]]` keeps the root memes). `[lares.mentions<title>]` answers every page whose words name a title whole, its own slots aside, so a burn can say who still names what it burned; no page needs a link for it. Citations count only from other memory-stage titles, excluding the item and its slots; literal text matches case and a whole title, with links also checked through backlinks. `lares get filter='[lares.course[open]]'` on a terminal and `get(filter="[lares.course[open]]")` on the seat run these same functions.
 
 <<~/ahu>>
 
@@ -143,7 +135,7 @@ The house filters stand here as `\function` definitions, defined for every filte
 
 !! Why the names carry a period
 
-TiddlyWiki resolves a user function as a filter operator only where its name holds a period (`filters/unknown.js`); a bare `law` would read as a field name. The `lares.` stem marks the house's own set.
+TiddlyWiki resolves a user function as a filter operator only where its name holds a period (`filters/unknown.js`); a bare `course` would read as a field name. The `lares.` stem marks the house's own set.
 
 <<~/ahu>>
 
@@ -187,6 +179,6 @@ The memory stage's reads stand as operators too, since each folds a profile reco
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Xq13nXF-9XTRvseUldeo1p4gtR_esaVas2jcTbmAxJI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OQQquoPY09pHaWO91yuy1a9w7b9tQ3waoCFDDHccozg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

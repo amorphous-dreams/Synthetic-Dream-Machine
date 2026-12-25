@@ -68,7 +68,7 @@ async function foundAtOwnIsland(vesselSeed: Uint8Array) {
   const ownKey   = await pubOf(vesselSeed);
   const founding = nexusIdentity({ ownVesselKey: ownKey });
   expect(founding.kind, "a fresh founding stands a PRIVATE NEXUS OF ONE").toBe("own");
-  const cer = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, vesselSeed, placeVerifyingKey: ownKey, vesselDisplayName: "A",
+  const cer = await runFoundingCeremony({ vesselTag: testVesselTagDoor(1), ...memorySecretHome(repo), repo, placeVerifyingKey: ownKey, vesselDisplayName: "A",
     binding: { mode: "self-stood", signerSeed: vesselSeed }, hearthTrueName: "",
     nexusPubkey: nexusScopeOrThrow(founding),
   });
@@ -163,7 +163,6 @@ describe("device-admit carries persona-KEL in-session, with no daemon boot betwe
   // ── CONTROL — a genuinely-absent chain still refuses, carry or no carry ──────────────────────────
   test("CONTROL — a chain nobody ever seated stays absent after the carry runs — the refusal survives", async () => {
     const { repo, ownKey } = await foundAtOwnIsland(seed(24));
-    const charter = climb(0x9c);
     const boardIsland = admitBoardIsland(ownKey);
     const absentPrefix = "persona-nobodyeverseatedthisidentifier";
 

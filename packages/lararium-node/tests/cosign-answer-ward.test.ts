@@ -37,7 +37,7 @@ async function joinee() {
   // The join request founds the joinee's face custody, as `face-join` does at request time; the ward binds there.
   const { ordinal } = await ensureFaceCustodyOfGroup(GROUP);
   const issuer = await keyed(51), answerer = await keyed(52);
-  const asked = (verb: string) => ({ intent: "i".repeat(64), verb, issuer: issuer.key.toLowerCase(), askedBy: issuer.key.toLowerCase(), detail: "d".repeat(64), cosign: verb.startsWith("ward-") });
+  const asked = (verb: string) => ({ intent: "i".repeat(64), verb, issuer: issuer.key.toLowerCase(), askedBy: issuer.key.toLowerCase(), detail: "d".repeat(64), cosign: verb.startsWith("ward-"), spent: false });
   const answer = (verb: string, extra: { deny?: boolean; ward?: ReturnType<typeof fixtureWard>; frontier?: string | null } = {}) => signIntentAnswer({
     group: GROUP, signer: answerer, ask: "a".repeat(64), executor: issuer.key.toLowerCase(), deny: extra.deny === true, asked: asked(verb), face: ordinal,
     frontier: extra.frontier === undefined ? FRONTIER : extra.frontier, ...(extra.ward ? { ward: extra.ward } : {}),
@@ -61,7 +61,7 @@ test("RED: a joinee's approve of a ward ask with no fresh unlock refuses `ward-n
 test("RED: an answer to an ask this vessel cannot see (it has not synced here) refuses `ward-ask-unseen` before it signs, approve or deny, route or none; CONTROL: the ask in view signs", async () => {
   const j = await joinee();
   for (const extra of [{}, { deny: true }, { ward: fixtureWard() }]) {
-    expect(await codeOf(signIntentAnswer({ group: GROUP, signer: j.answerer, ask: "a".repeat(64), executor: j.issuer.key.toLowerCase(), deny: "deny" in extra, asked: null, face: j.ordinal,
+    expect(await codeOf(signIntentAnswer({ group: GROUP, signer: j.answerer, ask: "a".repeat(64), executor: j.issuer.key.toLowerCase(), deny: "deny" in extra, asked: null, frontier: FRONTIER, face: j.ordinal,
       ...("ward" in extra ? { ward: extra.ward } : {}) }))).toBe("ward-ask-unseen");
   }
   expect((await j.answer("ward-push-lei", { ward: fixtureWard() })).body).toMatchObject({ verdict: "approve" });

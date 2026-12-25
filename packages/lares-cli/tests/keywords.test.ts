@@ -56,7 +56,7 @@ describe("one door, keyword params: key=value keywords in any order, exactly one
     expect(read("rename=Old", "to=New")).toMatchObject({ kind: "call", verb: "rename", params: { title: "Old", to: "New" } });
     expect(read("filter=[tag[x]]", "aperture=measure")).toMatchObject({ kind: "call", verb: "get", params: { filter: "[tag[x]]", aperture: "measure" } });
     // An address rides its own line (`lares lar:///…`), so `act=` names no act keyword.
-    expect(refusal("act=lar:///engine.law.indexes").code).toBe("act-keyword-unnamed");
+    expect(refusal("act=lar:///engine.status.follows").code).toBe("act-keyword-unnamed");
     // A container word beside an act keyword reads as the container, never a second act.
     expect(read("get=Room 4", "bag=lararium", "realm=r1")).toMatchObject({ kind: "call", params: { title: "Room 4", bag: "lararium", realm: "r1" } });
   });

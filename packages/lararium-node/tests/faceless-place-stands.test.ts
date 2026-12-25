@@ -18,12 +18,6 @@ import { describe, test, expect } from "vitest";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { VerbTable } from "@lararium/tw5";
 
-/** A recording registry — the surface `wireWorkerVerbs` writes into. */
-function fakeRegistry() {
-  const names: string[] = [];
-  return { names, register: (n: string) => { names.push(n); } };
-}
-
 /** The minimum an island context must offer for the wiring pass to run. */
 const fakeCtx = () => ({
   composite: {} as never,

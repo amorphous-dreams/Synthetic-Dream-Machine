@@ -204,27 +204,9 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const live = await lar.cli(["get", "filter=[all[tiddlers+shadows]prefix[$:/state/]]", "json=true"]);
     say("CLI get filter= over live UI state", dataOf(live));
     expect(dataOf(live)["titles"]).toContain("$:/state/showeditpreview");
-    // THE HOUSE'S FUNCTIONS ON A BOOTED VESSEL: the canon layer answers the carrier's text, so `[lares.law[]]` lists the law
-    // (the boot seed leads, as its pin) and the `law index` door and the pins read the same functions.
-    const lawCall = await lar.cli(["get", "filter=[lares.law[]]", "json=true"]);
-    say("CLI get filter=[lares.law[]] on a booted vessel", { total: dataOf(lawCall)["total"], first: (dataOf(lawCall)["titles"] as string[] | undefined)?.[0] });
-    expect(lawCall.code, `${lawCall.stdout}\n${lawCall.stderr}`).toBe(0);
-    expect(dataOf(lawCall)["titles"]).toContain("lar:///ha.ka.ba/lares/api/noosphere-boot");
-    expect(Number(dataOf(lawCall)["total"])).toBeGreaterThan(10);
-    const pinsCall = await lar.cli(["get", "filter=[lares.law.pins[]]", "json=true"]);
-    expect((dataOf(pinsCall)["titles"] as string[])[0]).toBe("lar:///ha.ka.ba/lares/api/noosphere-boot");
-    // The shipped floor trails the checkout, so the law cards seat first: the herm plans from them, and an act's text reads in the face's own wiki.
-    for (const card of ["engine.law.indexes", "engine.law.pins", "engine.law.unpins"]) for (const at of ["herm:lar:///", "lar:///"]) {
-      const seated = await lar.cli(["put", `title=${at}${card}`, `file=${join(REPO_ROOT, `bags/lararium/${card}.mem`)}`, "json=true"]);
-      expect(seated.code, `${seated.stdout}\n${seated.stderr}`).toBe(0);
-    }
-    const listCall = await lar.cli(["law", "index", "json=true"]);
-    expect(listCall.code, `${listCall.stdout}\n${listCall.stderr}`).toBe(0);
-    // THE CARD DRAWS ITS OWN PAGE in the house, and its act moves the pin set: the terminal holds no code of the door's own.
-    expect(String(dataOf(listCall)["human"])).toMatch(new RegExp(`^Lares law \\(pinned first\\): \\d+ pinned · ${Number(dataOf(lawCall)["total"])} entries \\(32 shown\\)\n📌 lar:///ha\\.ka\\.ba/lares/api/noosphere-boot`));
-    const LAW = "lar:///ha.ka.ba/lares/api/pono/lar-uri";
-    expect((await lar.cli(["law", "pin", LAW])).stdout.trim()).toBe(`pinned: ${LAW}`);
-    expect((await lar.cli(["law", "unpin", LAW])).stdout.trim()).toBe(`stands unpinned: ${LAW}`);
+    // THE HOUSE'S FUNCTIONS ON A BOOTED VESSEL: the canon layer answers the carrier's text.
+    const stage = await lar.cli(["get", "filter=[lares.stage[state]limit[1]]", "json=true"]);
+    expect(stage.code, `${stage.stdout}\n${stage.stderr}`).toBe(0);
   }, 120_000);
 
   test("filter by tag under a small cap: the cursor pages through all twelve, and both skins answer the same pages", async () => {

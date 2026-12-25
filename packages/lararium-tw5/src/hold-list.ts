@@ -1,8 +1,8 @@
 /**
  * hold-list — a face's HOLD LIST, the wikis that face holds while it stands lit.
  *
- * The list is a record the FACE writes in its own daemon wiki's working layer (the shape `$:/config/lares/home/wiki` and
- * `$:/config/lares/law/pins` model): a filter whose titles name wiki slugs. It rests where only that face reads it. The vessel
+ * The list is a record the FACE writes in its own daemon wiki's working layer (the shape `$:/config/lares/home/wiki`
+ * models): a filter whose titles name wiki slugs. It rests where only that face reads it. The vessel
  * holds one hold budget over every face's list and refuses by name when the cap stands full; it never drops one face's
  * hold to seat another's (research/pin-mu#S3). A lit face reads its list at light and holds each wiki the cap grants.
  *

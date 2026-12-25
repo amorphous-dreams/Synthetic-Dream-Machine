@@ -108,7 +108,7 @@ subverbs = {s.replace("_", "-") for s in subverbs}
 # unfounded scratch root, where the call door answers by its own name (`lares call: no vessel key …`) and acts on nothing,
 # while a word no door reads answers `unknown command`. A tool the top-level listing leaves out and no address heads still
 # answers where the built CLI answers `lares help <head>` (a help read, never an act).
-CLI_HEAD = {"act": "lar:///engine.law.indexes"}
+CLI_HEAD = {"act": "lar:///engine.status.follows"}
 
 def call_head(tool: str) -> bool:
     if tool in CLI_HEAD:

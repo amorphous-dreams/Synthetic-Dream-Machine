@@ -78,7 +78,6 @@ describe("seal-carrier-federation — the seal's first producer (additive)", () 
 
   test("WAKE UNCHANGED: the seal writes only the ciphertext cad/ tier — the cleartext corpus CAS is untouched", () => {
     const registry = makeSealedPlaneRegistry();
-    const under = freshTestBodyKey();
     const cadDir   = cadSealDir(storageDir);
 
     // The cleartext-local wake path: cas-stage wrote the plaintext to the corpus CAS under sha256; the wake reads

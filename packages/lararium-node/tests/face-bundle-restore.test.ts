@@ -738,7 +738,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
       expect(opened.supply).toMatchObject({ ordinal: face, presenter: `0x${atomKey}`, anchor, face: { personaGroup: group } });
       // The atom certifies the session's signer once the table holds the session live.
       const table = new SessionTable("owner");
-      const binding = sessionBinding(`socket-${face}`);
+      const binding = sessionBinding("socket");
       const live = table.open(binding, opened.supply.face, opened.supply.profile);
       if (!live.ok) throw new Error(live.refusal);
       const minted = await opened.supply.mint({ table, binding, session: live.session });

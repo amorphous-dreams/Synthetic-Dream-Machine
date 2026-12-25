@@ -63,6 +63,12 @@ import { noteVesselRealm, readVesselRealms } from "../src/edge-board.js";
 import { runRealmBag, runRealmBags, type RealmDoorPlanes, type StewardVault } from "../src/realm-steward.js";
 import { namedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 
+import type { PeerId } from "@automerge/automerge-repo";
+
+import type { AutomergeUrl } from "@automerge/automerge-repo";
+
+const peer = (id: string) => id as PeerId;
+
 const A = "a".repeat(64), B = "b".repeat(64);
 const BAG_A = "lar:///ha.ka.ba/bags/cabal-a", BAG_B = "lar:///ha.ka.ba/bags/cabal-b";
 const DOC_A = deterministicDocUrl("cabal-book-a"), DOC_B = deterministicDocUrl("cabal-book-b");
@@ -119,9 +125,9 @@ async function catalogDoc(repo: Repo, holder: ReturnType<typeof makeHolder>["hol
   void repo;
   const handle = catalogs.get(holder);
   if (!handle) throw new Error("no catalog plane for this holder");
-  return handle.doc();
+  return handle.doc()!;
 }
-async function realmDoc(repo: Repo, id: string): Promise<LarDoc> { return (await repo.find<LarDoc>(realmDocUrl(id))).doc(); }
+async function realmDoc(repo: Repo, id: string): Promise<LarDoc> { return (await repo.find<LarDoc>(realmDocUrl(id))).doc()!; }
 
 // R24
 describe("a carried charter's realm", () => {
@@ -162,9 +168,9 @@ describe("a plane's lanes scope to its own Nexus", () => {
     const charterConsult: RealmCharterConsult = {
       contractNymOfPeer: () => null, holdsCharter: () => false, holdsCharterPeer: (peer) => peer === "peer-hearth",
     };
-    const doc = (id: string) => interpretAsDocumentId(id);
+    const doc = (id: string) => interpretAsDocumentId(id as AutomergeUrl);
     const reads = async (holder: ReturnType<typeof makeHolder>["holder"], realm: string, peer: string) =>
-      holder.gate.mayFederate(doc(realmDocUrl(realm)), peer);
+      holder.gate.mayFederate(doc(realmDocUrl(realm)), peer as PeerId);
 
     let pinned: string | null = null;
     let carried: NexusDoc[] = [charter("r25-theirs")];
@@ -274,18 +280,18 @@ describe("a plane's lanes scope to its own Nexus", () => {
     await holder.refresh(charter("charter-r5")); const a = await actor(7), b = await actor(8);
     await bag(holder, { bag: BAG_A, realm: A }, a, [[BAG_A, DOC_A]]);
     await bag(holder, { bag: BAG_B, realm: B }, b, [[BAG_B, DOC_B]]);
-    const doc = (id: string) => interpretAsDocumentId(id);
-    expect(await holder.gate.mayFederate(doc(realmDocUrl(A)), "peer-a")).toBe(true);
-    expect(await holder.gate.mayFederate(doc(DOC_A), "peer-a")).toBe(true);
-    expect(await holder.gate.mayFederate(doc(realmDocUrl(B)), "peer-a")).toBe(false);
-    expect(await holder.gate.mayFederate(doc(DOC_B), "peer-a")).toBe(false);
-    expect(await holder.gate.mayFederate(doc(realmDocUrl(A)), "peer-m")).toBe(false);
-    expect(await holder.gate.mayFederate(doc(DOC_A), "peer-m")).toBe(false);
-    expect(await holder.gate.mayFederate(doc(realmDocUrl(B)), "peer-m")).toBe(false);
-    expect(await holder.gate.mayFederate(doc(realmDocUrl(holder.realmId()!)), "peer-m")).toBe(true);
+    const doc = (id: string) => interpretAsDocumentId(id as AutomergeUrl);
+    expect(await holder.gate.mayFederate(doc(realmDocUrl(A)), peer("peer-a"))).toBe(true);
+    expect(await holder.gate.mayFederate(doc(DOC_A), peer("peer-a"))).toBe(true);
+    expect(await holder.gate.mayFederate(doc(realmDocUrl(B)), peer("peer-a"))).toBe(false);
+    expect(await holder.gate.mayFederate(doc(DOC_B), peer("peer-a"))).toBe(false);
+    expect(await holder.gate.mayFederate(doc(realmDocUrl(A)), peer("peer-m"))).toBe(false);
+    expect(await holder.gate.mayFederate(doc(DOC_A), peer("peer-m"))).toBe(false);
+    expect(await holder.gate.mayFederate(doc(realmDocUrl(B)), peer("peer-m"))).toBe(false);
+    expect(await holder.gate.mayFederate(doc(realmDocUrl(holder.realmId()!)), peer("peer-m"))).toBe(true);
     const baseId = doc(deterministicDocUrl("r5-base"));
     const fallback = makeHolder(new Repo({}), { base: { mayFederate: async (id) => id === baseId } });
-    expect(await fallback.holder.gate.mayFederate(baseId, "peer-x")).toBe(true);
+    expect(await fallback.holder.gate.mayFederate(baseId, peer("peer-x"))).toBe(true);
     holder.dispose(); fallback.holder.dispose();
   });
 
@@ -303,12 +309,12 @@ describe("a plane's lanes scope to its own Nexus", () => {
     const aid = await actor(9), bid = await actor(10);
     await bag(holder, { bag: BAG_A, realm: A }, aid, [[BAG_A, DOC_A]]);
     await bag(holder, { bag: BAG_B, realm: B }, bid, [[BAG_B, DOC_B]]);
-    for (const url of [realmVouchBoardDocUrl(A), realmEdgeBoardDocUrl(A)]) expect(await holder.gate.mayFederate(interpretAsDocumentId(url), "peer-a")).toBe(true);
-    for (const url of [realmVouchBoardDocUrl(B), realmEdgeBoardDocUrl(B)]) expect(await holder.gate.mayFederate(interpretAsDocumentId(url), "peer-a")).toBe(false);
-    for (const url of [...[A, B].flatMap((r) => [realmVouchBoardDocUrl(r), realmEdgeBoardDocUrl(r)])]) expect(await holder.gate.mayFederate(interpretAsDocumentId(url), "nobody")).toBe(false);
-    expect(await holder.gate.mayFederate(interpretAsDocumentId(realmDocUrl(A)), "peer-a")).toBe(true);
+    for (const url of [realmVouchBoardDocUrl(A), realmEdgeBoardDocUrl(A)]) expect(await holder.gate.mayFederate(interpretAsDocumentId(url), peer("peer-a"))).toBe(true);
+    for (const url of [realmVouchBoardDocUrl(B), realmEdgeBoardDocUrl(B)]) expect(await holder.gate.mayFederate(interpretAsDocumentId(url), peer("peer-a"))).toBe(false);
+    for (const url of [...[A, B].flatMap((r) => [realmVouchBoardDocUrl(r), realmEdgeBoardDocUrl(r)])]) expect(await holder.gate.mayFederate(interpretAsDocumentId(url), peer("nobody"))).toBe(false);
+    expect(await holder.gate.mayFederate(interpretAsDocumentId(realmDocUrl(A)), peer("peer-a"))).toBe(true);
     peerB = true;
-    for (const url of [realmVouchBoardDocUrl(B), realmEdgeBoardDocUrl(B)]) expect(await holder.gate.mayFederate(interpretAsDocumentId(url), "peer-a")).toBe(true);
+    for (const url of [realmVouchBoardDocUrl(B), realmEdgeBoardDocUrl(B)]) expect(await holder.gate.mayFederate(interpretAsDocumentId(url), peer("peer-a"))).toBe(true);
     holder.dispose();
   });
 
@@ -351,10 +357,10 @@ describe("a plane's lanes scope to its own Nexus", () => {
     const { holder } = makeHolder(repo, { standsInRealm: stands }); await holder.refresh(charter("charter-r10"));
     const a = await actor(14), b = await actor(15), shared = deterministicDocUrl("r10-shared"), id = interpretAsDocumentId(shared);
     await bag(holder, { bag: BAG_A, realm: A }, a, [[BAG_A, shared]]);
-    expect(await holder.gate.mayFederate(id, "peer-a")).toBe(true);          // one holder: A's lane alone answers
+    expect(await holder.gate.mayFederate(id, peer("peer-a"))).toBe(true);          // one holder: A's lane alone answers
     await bag(holder, { bag: BAG_B, realm: B }, b, [[BAG_B, shared]]);
-    expect(await holder.gate.mayFederate(id, "peer-a")).toBe(false);         // B's refusal holds
-    expect(await holder.gate.mayFederate(id, "peer-ab")).toBe(true);
+    expect(await holder.gate.mayFederate(id, peer("peer-a"))).toBe(false);         // B's refusal holds
+    expect(await holder.gate.mayFederate(id, peer("peer-ab"))).toBe(true);
     holder.dispose();
   });
 
@@ -366,9 +372,9 @@ describe("a plane's lanes scope to its own Nexus", () => {
     await bag(holder, { bag: BAG_A, realm: A }, a, [[BAG_A, DOC_A]]);
     await bag(holder, { bag: BAG_B, realm: B }, b, [[BAG_B, DOC_B]]);
     const docB = interpretAsDocumentId(DOC_B);
-    expect(await holder.gate.mayFederate(docB, "peer-b")).toBe(true);
-    expect(await holder.plane(B)!.gate.mayFederate(docB, "peer-b")).toBe(true);
-    expect(await holder.plane(A)!.gate.mayFederate(docB, "peer-b")).toBe(false);
+    expect(await holder.gate.mayFederate(docB, peer("peer-b"))).toBe(true);
+    expect(await holder.plane(B)!.gate.mayFederate(docB, peer("peer-b"))).toBe(true);
+    expect(await holder.plane(A)!.gate.mayFederate(docB, peer("peer-b"))).toBe(false);
     holder.dispose();
   });
 
@@ -464,15 +470,15 @@ describe("a plane's lanes scope to its own Nexus", () => {
     };
     await plant(B, BAG_B, own); await holder.refresh(charter("charter-r17"));
     expect((await holder.plane(B)!.standing()).get(BAG_B)?.docUrl).toBe(own);       // the record does stand in B
-    expect(await holder.gate.mayFederate(ownId, "peer-a")).toBe(true);              // and shuts nothing
-    expect(await holder.gate.mayFederate(ownId, "peer-b")).toBe(false);             // and opens nothing
+    expect(await holder.gate.mayFederate(ownId, peer("peer-a"))).toBe(true);              // and shuts nothing
+    expect(await holder.gate.mayFederate(ownId, peer("peer-b"))).toBe(false);             // and opens nothing
     // CONTROL: a book this vessel only carries answers by every realm that holds it.
     const carried = deterministicDocUrl("r17-carried"), carriedId = interpretAsDocumentId(carried);
     await plant(A, "lar:///ha.ka.ba/bags/r17-x", carried); await plant(B, "lar:///ha.ka.ba/bags/r17-y", carried);
     await holder.refresh(charter("charter-r17"));
-    expect(await holder.gate.mayFederate(carriedId, "peer-a")).toBe(false);
-    expect(await holder.gate.mayFederate(carriedId, "peer-b")).toBe(false);
-    expect(await holder.gate.mayFederate(carriedId, "peer-ab")).toBe(true);
+    expect(await holder.gate.mayFederate(carriedId, peer("peer-a"))).toBe(false);
+    expect(await holder.gate.mayFederate(carriedId, peer("peer-b"))).toBe(false);
+    expect(await holder.gate.mayFederate(carriedId, peer("peer-ab"))).toBe(true);
     holder.dispose();
   });
 

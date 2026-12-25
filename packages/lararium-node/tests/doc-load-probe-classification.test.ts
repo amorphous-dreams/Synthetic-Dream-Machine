@@ -91,7 +91,7 @@ d("probeDocLoad — abort-signature classification (H2)", () => {
     // Re-enact the retired shape by hand against the SAME `close` callback inputs the timeout
     // and bare-SIGKILL cases above produced: `code=null, signal=null` (timeout) and
     // `code=null, signal="SIGKILL"` — under the OLD rule both read `aborted` (condemned).
-    const oldClassify = (code: number | null, signal: string | null): string =>
+    const oldClassify = (code: number | null, _signal: string | null): string =>
       code === 0 ? "ok" : code === 2 ? "load-error" : "aborted";
     expect(oldClassify(null, null)).toBe("aborted");      // the exact timeout shape — proves the old bug
     expect(oldClassify(null, "SIGKILL")).toBe("aborted");  // an external kill — proves the old bug

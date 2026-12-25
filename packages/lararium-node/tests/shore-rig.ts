@@ -40,6 +40,8 @@ import type { CaptureOutcome, MovedFile } from "../src/disk-projector/entries.js
 import { SyncedTree } from "../src/synced-tree.js";
 import { layersBeneathOf, removeInOwnLayer } from "../src/shore-remove-door.js";
 
+import { cliTree } from "./fixtures/cli-tree.js";
+
 /** `bags/lararium` is system canon: the suite stands as a Kahu hand (a counted admission AND a sentinel membership). */
 const KAHU = await kahuHand();
 
@@ -168,13 +170,13 @@ export class ShoreRig {
    * lands in the wiki. `unattended` sends it as a watcher's wave: no person stands behind it.
    */
   async ingest(source: string = this.bagDir, opts: { readonly unattended?: boolean } = {}): Promise<IngestSettlement & { scanned: ScanEntry[] }> {
-    const scan = scanSource(this.scratch, source, RIG_BAG, this.tree)!;
+    const scan = scanSource(this.scratch, source, RIG_BAG, cliTree(this.tree))!;
     const candidates = candidatesOf(scan.entries);
     const settled = await settleIngest({
       source, toBag: RIG_BAG, candidates, did: "did:test",
       ...(scan.renameDeletions && scan.renameDeletions.length > 0 ? { deletions: scan.renameDeletions } : {}),
       ...(opts.unattended === true ? { unattended: true } : {}),
-    }, this.tree, this.submitWave);
+    }, cliTree(this.tree), this.submitWave);
     await this.land();
     return { ...settled, scanned: scan.entries };
   }

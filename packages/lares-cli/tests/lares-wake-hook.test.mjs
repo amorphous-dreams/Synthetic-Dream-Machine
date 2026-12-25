@@ -49,19 +49,10 @@ if (process.argv[2] === "mcp") {
     { title: "lar:///ha.ka.ba/memory/state/open-ledger", fields: { title: "lar:///ha.ka.ba/memory/state/open-ledger", description: "What stands open." } },
     { title: "lar:///ha.ka.ba/memory/state/handoff", fields: { title: "lar:///ha.ka.ba/memory/state/handoff", description: "Start here." } },
   ] } });
-  // The law reads: the pin set's standing titles, then the index the pins head.
-  const boot = "lar:///ha.ka.ba/lares/api/noosphere-boot";
-  const addressLaw = "lar:///ha.ka.ba/lares/api/pono/lar-uri";
-  const lawPinsAnswer = JSON.stringify({ ok: true, requestId: "p", data: { recipe: "default", titles: [boot], total: 1, next: null, asOf: "90a1a6dbea5e1f15" } });
-  const lawAnswer = JSON.stringify({ ok: true, requestId: "l", data: { recipe: "default", total: 2, next: null, asOf: "90a1a6dbea5e1f15", entries: [
-    { title: boot, fields: { title: boot } },
-    { title: addressLaw, fields: { title: addressLaw, role: "the address law" } },
-  ] } });
   const standingShim = [
     "#!/bin/sh",
     'case "$1 $2" in',
     `"vessel stand") printf '%s\\n' '{"data":{"node":{"up":true,"port":4321,"cap":"observe"}}}' ;;`,
-    `"get title=lar://herm/") case "$3" in "filter=[lares.law.pins"*) printf '%s\\n' '${lawPinsAnswer}' ;; "filter=[lares.law"*) printf '%s\\n' '${lawAnswer}' ;; *) exit 2 ;; esac ;;`,
     `"get filter="*) case "$2" in "filter=[lares.stage"*) printf '%s\\n' '${stateAnswer}' ;; *) printf '%s\\n' '${indexAnswer}' ;; esac ;;`,
     "*) exit 2 ;;",
     "esac",
@@ -95,7 +86,6 @@ if (process.argv[2] === "mcp") {
       assert.match(context, /lar:\/\/\/ha\.ka\.ba\/memory\/state\/open-ledger — What stands open\./);
       assert.match(context, /Lares homes: home reading/);
       assert.match(context, /Lares working memories on the stage \(start here\): 2 entries\nlar:\/\/\/ha\.ka\.ba\/memory\/state\/handoff — Start here\.\n/);
-      assert.match(context, /Lares law \(pinned first\): 1 pinned · 2 entries\nthese entries come from canon, the house's settled ground[^\n]*\n📌 lar:\/\/\/ha\.ka\.ba\/lares\/api\/noosphere-boot\n   lar:\/\/\/ha\.ka\.ba\/lares\/api\/pono\/lar-uri — the address law\nread the rest: act\(address="lar:\/\/\/engine\.law\.indexes"/);
     });
     await t.test("a wake after a compaction leads with the entries in play too", () => {
       writeFileSync(shim, standingShim, { mode: 0o755 });

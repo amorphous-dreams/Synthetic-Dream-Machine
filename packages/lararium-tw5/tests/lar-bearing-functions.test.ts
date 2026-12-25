@@ -32,7 +32,7 @@ const ctx = (): VerbContext => ({ daemon: {} as CompositeStore, invocation: { re
 const entry = (title: string): Record<string, string> => ({ title, type: "text/vnd.tiddlywiki", text: title, "$origin-bag": FLOOR_BAG });
 
 async function rig() {
-  const engine = await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }, entry("lar:///engine.record.reads"), entry("lar:///engine.law.indexes"), entry("lar:///face.draft.reads"), entry("lar:///ha.ka.ba/lares/api/pono/weave")] });
+  const engine = await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }, entry("lar:///engine.record.reads"), entry("lar:///engine.msg.lands"), entry("lar:///face.draft.reads"), entry("lar:///ha.ka.ba/lares/api/pono/weave")] });
   const composite = new CompositeStore();
   const oracle = new MemoryTiddlerStore(FLOOR_BAG);
   await oracle.put({ tiddler: { title: HOUSE_FILTERS_TITLE, text: CARRIER_TEXT, type: "text/vnd.tiddlywiki" } }, { kind: "boot" } as never);
@@ -68,7 +68,7 @@ describe("the compass functions read the bearing from the title", () => {
 
   test("a facet filters titles by heading, angle or dynamic, one title at a time", async () => {
     const filter = await rig();
-    expect(await filter("[prefix[lar:///]!prefix[lar:///ha.ka.ba/]sort[]] :filter[lar.ha[]match[engine]]")).toEqual(["lar:///engine.law.indexes", "lar:///engine.record.reads"]);
+    expect(await filter("[prefix[lar:///]!prefix[lar:///ha.ka.ba/]sort[]] :filter[lar.ha[]match[engine]]")).toEqual(["lar:///engine.msg.lands", "lar:///engine.record.reads"]);
     expect(await filter("[prefix[lar:///]sort[]] :filter[lar.ba[]match[reads]]")).toEqual(["lar:///engine.record.reads", "lar:///face.draft.reads"]);
     expect(await filter("[prefix[lar:///]sort[]] :filter[lar.bearing[]match[face.draft.reads]]")).toEqual(["lar:///face.draft.reads"]);
   });

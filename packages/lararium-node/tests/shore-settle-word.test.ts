@@ -49,7 +49,7 @@ async function stand(initial = "THE FIRST RECORDS", origin = BAG, opts: { ranks?
   let records = initial;
   let originBag: string | null = origin;
   let handler: ((changes: Record<string, unknown>) => void) | null = null;
-  const calls: { renders: number; throwAt: number; during?: () => void } = { renders: 0, throwAt: 0 };
+  const calls: { renders: number; throwAt: number; during?: (() => void) | undefined } = { renders: 0, throwAt: 0 };
   const projector = new LarDiskProjector({
     mirrors: [{ bagId: BAG, mirrorRoot: root }],
     carrierFileFn: async () => {
@@ -112,7 +112,7 @@ describe("the settle word", () => {
     root = mkdtempSync(join(tmpdir(), "lar-settle-q-"));
     roots.push(root);
     const uris = [URI, ...Array.from({ length: 12 }, (_, i) => `${URI}-sibling-${String(i).padStart(2, "0")}`)];
-    const words = new Map(uris.map((u) => [u, "BEFORE"] as const));
+    const words = new Map<string, string>(uris.map((u) => [u, "BEFORE"] as const));
     let handler: ((changes: Record<string, unknown>) => void) | null = null;
     const projector = new LarDiskProjector({
       mirrors: [{ bagId: BAG, mirrorRoot: root }],

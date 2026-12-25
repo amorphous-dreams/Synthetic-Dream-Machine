@@ -158,9 +158,9 @@ export interface VesselResidency {
  */
 export interface HatIslands {
   /** The hat stands lit. `holds`: this vessel writes the hat's folder, so its island wakes now and stays; else its first call wakes it. */
-  light(ordinal: number, opts: { readonly holds: boolean }): Promise<void>;
+  light(keyId: string, opts: { readonly holds: boolean }): Promise<void>;
   /** The hat closes, or goes on: its island settles and leaves, and no call wakes it again until its next light. */
-  rest(ordinal: number): Promise<void>;
+  rest(keyId: string): Promise<void>;
 }
 
 /**
@@ -245,7 +245,7 @@ export function makeVesselResidency(
     const litHats = new Set<string>();
     const darkHat = (wikiId: string): { ok: false; cause: "no-read-grant"; detail: string } | null => {
       const hat = hatOfWikiId(wikiId);
-      return hat === null || litHats.has(wikiId) ? null : { ok: false, cause: "no-read-grant", detail: `face-not-open: no lit hat h${hat} stands beside the worn one` };
+      return hat === null || litHats.has(wikiId) ? null : { ok: false, cause: "no-read-grant", detail: `face-not-open: ${wikiId} answers while its face stands lit, and it stands shut here` };
     };
     const resolveWikiSpec: ResolveWikiSpec = async (wikiId, need) => {
       const dark = darkHat(wikiId);
@@ -428,21 +428,21 @@ export function makeVesselResidency(
       return run;
     };
     const hats: HatIslands = {
-      light: (ordinal, { holds }) => {
-        const id = hatWikiId(ordinal);
+      light: (keyId, { holds }) => {
+        const id = hatWikiId(keyId);
         return inHatTurn(id, async () => {
           litHats.add(id);
           if (!holds) return;
           const woke = await wikiActivation.ensureActive(id, "read");
           if (!woke.ok) throw new Error(`${id} did not wake: ${woke.cause}: ${woke.detail}`);
-          await residency.holdLit(`hat:${ordinal}`, [id], "wiki");
+          await residency.holdLit(`hat:${keyId}`, [id], "wiki");
         });
       },
-      rest: (ordinal) => {
-        const id = hatWikiId(ordinal);
+      rest: (keyId) => {
+        const id = hatWikiId(keyId);
         litHats.delete(id);   // from here on, no call wakes it again
         return inHatTurn(id, async () => {
-          residency.dropLit(`hat:${ordinal}`);
+          residency.dropLit(`hat:${keyId}`);
           await wikiActivation.wikiLeft(id);
           await residency.cool(id, "reclaimed");
         });

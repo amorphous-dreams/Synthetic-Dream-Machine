@@ -89,7 +89,7 @@ const BOOK = generateAutomergeUrl();                    // an ordinary book A ke
 function bootstrap(...faces: Array<ReturnType<typeof urls>>): Record<string, { text?: string }> {
   const out: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: DAEMON } };
   for (const f of faces) {
-    for (const e of personaMembershipEntries({ personaGroupId: f.group, url: f.persona })) out[e.title] = { text: e.text ?? undefined };
+    for (const e of personaMembershipEntries({ personaGroupId: f.group, url: f.persona })) out[e.title] = e.text == null ? {} : { text: e.text };
     const sib = personaSiblingBagIds(personaBagIdFor(f.group));
     out[sib!.identities] = { text: f.identities };
     out[sib!.circles] = { text: f.circles };
