@@ -89,7 +89,7 @@ store's. The replay that follows finds each preloaded title standing in the same
 carry only what changed after the seed's heads.
 
 ''One nalu form above and below (a pattern integrity).'' `naluFieldsOf` builds the fields of every landing and of every
-preload alike: the wave below (`applyNalu`), wave zero above (the island seed), and the glass mirror's boot store, which
+preload alike: the wave below (`applyNalu`), wave zero above (the island seed), and the DreamDOM Engine's boot store, which
 runs the same boot shape (census -> nalu form -> `$tw.preloadTiddlers`). The internal mirror holds by construction: the
 shore compares the form a landing would write with what stands, and a preload of the same change carries the same fields
 byte for byte, so the comparison reads "same" because one function made both.
@@ -379,6 +379,6 @@ The wave's web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] noti
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;U249nOakBIirZWDtau_oDQ7zo-pd2jnWa_CN1UcJBVU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oo4I8QkIwpdCUiQY_rWpZhNlqrMaJvQgQbB-53cOII4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -5,6 +5,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/island-protocol-gate-binding
  */
+import type { HatLayers } from "../wiki-recipe.js";
 
 /**
  * PeerClass — the class a gate's sorter answers for an admitted socket, before its verdict; the node
@@ -96,6 +97,8 @@ export interface DaemonMsg_ResolveBindingResult {
   writeSlot?: "personal";
   /** The answer to a read's ask: a layer that does not stand goes unnamed. */
   standing?: true;
+  /** The answer for an unworn hat's own daemon wiki (`hatWikiId`): its canon, folders and hearth name. */
+  hat?: HatLayers;
   error?: string;
 }
 
@@ -145,6 +148,7 @@ export function mkDaemonResolveBindingResult(opts: {
   workingDoc?:  Uint8Array;
   writeSlot?:   "personal";
   standing?:    true;
+  hat?:         HatLayers;
   error?:       string;
 }): DaemonMsg_ResolveBindingResult {
   const msg: DaemonMsg_ResolveBindingResult = {
@@ -157,6 +161,7 @@ export function mkDaemonResolveBindingResult(opts: {
   if (opts.workingDoc  !== undefined) msg.workingDoc  = opts.workingDoc;
   if (opts.writeSlot   !== undefined) msg.writeSlot   = opts.writeSlot;
   if (opts.standing    !== undefined) msg.standing    = opts.standing;
+  if (opts.hat         !== undefined) msg.hat         = opts.hat;
   if (opts.error       !== undefined) msg.error       = opts.error;
   return msg;
 }

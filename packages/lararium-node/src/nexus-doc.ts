@@ -110,8 +110,8 @@ function swapFence(body: string, name: string, payload: unknown): string {
 
 // ── read ──────────────────────────────────────────────────────────────────────────────────────────
 
-/** The raw carrier body, or null when nothing stands on disk. */
-function readBody(bagsDir: string): string | null {
+/** The charter file's exact text, or null where none stands or none reads. A reader compares it to tell whether the charter moved. */
+export function readNexusDocText(bagsDir: string): string | null {
   const path = nexusCharterDocPath(bagsDir);
   if (!existsSync(path)) return null;
   try { return readFileSync(path, "utf8"); } catch { return null; }
@@ -136,7 +136,7 @@ export type NexusCharterShape = "absent" | "whole" | "torn";
 
 /** Classify the charter at the same path used by `readNexusDoc`. */
 export function nexusCharterShape(bagsDir: string): NexusCharterShape {
-  const body = readBody(bagsDir);
+  const body = readNexusDocText(bagsDir);
   if (body === null) return existsSync(nexusCharterDocPath(bagsDir)) ? "torn" : "absent";
   return parseNexusDoc(body) === null ? "torn" : "whole";
 }
@@ -157,7 +157,7 @@ export function parseNexusDoc(body: string): NexusDoc | null {
  * roster — never a guess.
  */
 export function readNexusDoc(bagsDir: string): NexusDoc | null {
-  const body = readBody(bagsDir);
+  const body = readNexusDocText(bagsDir);
   return body === null ? null : parseNexusDoc(body);
 }
 
@@ -243,7 +243,7 @@ export function writeNexusDoc(bagsDir: string, doc: NexusDoc): string {
  * nothing stands on disk yet.
  */
 function writeJoint(bagsDir: string, block: string, payload: unknown, seed: NexusDoc): string {
-  const body = readBody(bagsDir) ?? renderNexusDoc(seed);
+  const body = readNexusDocText(bagsDir) ?? renderNexusDoc(seed);
   // The swap moves the span the check covers (the payload's byte length rarely matches the fence it
   // replaces), so the check must move with it — `stampCarrier` re-stamps over the CURRENT span, never
   // a blind carry of the replaced span's check.

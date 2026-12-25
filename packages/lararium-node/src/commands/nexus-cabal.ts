@@ -18,6 +18,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/kahu#/cabal-admission
  */
 import type { Repo } from "@automerge/automerge-repo";
+import { type LarDoc } from "@lararium/mesh/base-doc";
 import { carriageDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { foundingRoster, nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import {
@@ -35,7 +36,7 @@ import {
 } from "@lararium/mesh/kahu-cabal-admission";
 import { kahuRealmGroup, type KahuCabalBoard } from "@lararium/mesh/kahu-canon-reach";
 import { type KahuQuorumSeats } from "@lararium/mesh/kapae-antigen";
-import { readNexusDoc } from "../nexus-doc.js";
+import { readNexusDoc, readNexusDocText } from "../nexus-doc.js";
 import { loadVesselVerifyingKey } from "../node-vessel-identity.js";
 import { nodeNexusIsland } from "../nexus-standing.js";
 import { charterHomeFor } from "../carried-set.js";
@@ -178,10 +179,36 @@ export async function landFoundingAdmission(opts: {
  * seated roster) and the admission acts its carriage board carries, as of its last sync. Null where no seated charter
  * stands here, so the island reads a stranger and refuses house canon. Read at ACCESS, never at boot. The daemon island
  * passes the vessel key its manifest names, since a worker holds no custody to load it.
+ *
+ * THE CHARTER READING RESTS ON THE CHARTER'S OWN TEXT. Each read takes the charter file's text and compares it with the text
+ * the standing reading came from. The same text hands back the same Nexus, roster and board handle, so a read of a charter
+ * that has not moved parses nothing and asks the Ed25519 door nothing. Any other text, a missing file included, drops the
+ * reading and reads again, so a rolled, replaced or removed charter answers at the very next read. Only a whole reading
+ * rests: a refusal or a fault keeps nothing, and a charter that moved while it was read keeps nothing. A seated charter names
+ * its board by its own genesis epoch (`nexusIdentity`), so the text alone decides the handle. The board's acts follow the
+ * board's snapshot (`kahuCabalActsFromBoard`): an admission or a removal that lands or syncs shows at the next read.
+ *
+ * THE HANDLE RESTS ONLY WHILE THE REPO HOLDS IT. A repo that lets a document go (`removeFromCache`) leaves its old handle readable
+ * and frozen: no later act reaches it. So each read asks the repo for the board's handle, and any other than the one kept reads again.
  */
-export async function readKahuCabalBoard(repo: Repo, sealHome: string, vesselKey?: string): Promise<KahuCabalBoard | null> {
-  let core: CabalCore;
-  try { core = await cabalCore(repo, sealHome, undefined, vesselKey); }
-  catch (err) { if (err instanceof NexusCabalError) return null; throw err; }
-  return { nexus: core.nexus, roster: core.roster, acts: kahuCabalActsFromBoard(core.handle.doc()) };
+export function kahuCabalBoardReader(repo: Repo, sealHome: string, vesselKey?: string): () => Promise<KahuCabalBoard | null> {
+  let rest: { readonly charter: string; readonly core: CabalCore } | null = null;
+  return async () => {
+    const charter = readNexusDocText(sealHome);
+    if (rest !== null && rest.charter === charter && holds(repo, rest.core.handle)) return boardOf(rest.core);
+    rest = null;
+    let core: CabalCore;
+    try { core = await cabalCore(repo, sealHome, undefined, vesselKey); }
+    catch (err) { if (err instanceof NexusCabalError) return null; throw err; }
+    if (charter !== null && readNexusDocText(sealHome) === charter) rest = { charter, core };
+    return boardOf(core);
+  };
 }
+
+const holds = (repo: Repo, handle: CabalCore["handle"]): boolean => {
+  const standing = repo.findWithProgress<LarDoc>(handle.url).peek();
+  return standing.state === "ready" && standing.handle === handle;
+};
+
+const boardOf = (core: CabalCore): KahuCabalBoard =>
+  ({ nexus: core.nexus, roster: core.roster, acts: kahuCabalActsFromBoard(core.handle.doc()) });

@@ -14,16 +14,21 @@ import { afterEach, describe, expect, test } from "vitest";
 import * as ed from "@noble/ed25519";
 import { DaemonEventStore, KeyhiveProvider, kahuReachSourceOf } from "@lararium/keyhive";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
-import { kahuRealmGroup, kahuReachAccess, type KahuCabalBoardReader } from "@lararium/mesh/kahu-canon-reach";
+import { ed25519DoorAsks } from "@lararium/mesh/ed25519-door";
+import { kahuRealmGroup, kahuReachAccess, type KahuCabalBoard, type KahuCabalBoardReader } from "@lararium/mesh/kahu-canon-reach";
 import { openKahuCabalAct, signKahuCabalAct } from "@lararium/mesh/kahu-cabal-admission";
 import { type KahuQuorumSeats } from "@lararium/mesh/kapae-antigen";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { kahuCabalCanonAccess } from "@lararium/mesh/kahu-cabal-admission";
 import { standFoundedIsland } from "./stand-founded-island.js";
 import { foundHearthDirect } from "./found-route.js";
-import { readKahuCabalBoard } from "../src/commands/nexus-cabal.js";
+import { interpretAsDocumentId } from "@automerge/automerge-repo";
+import { carriageDocUrl } from "@lararium/mesh/deterministic-doc";
+import { nodeNexusIsland } from "../src/nexus-standing.js";
+import { kahuCabalBoardReader, runCabalAct } from "../src/commands/nexus-cabal.js";
+import { nexusCharterDocPath } from "../src/nexus-doc.js";
 import { loadVesselVerifyingKey } from "../src/node-vessel-identity.js";
 import { ownedStore } from "../src/owned-store.js";
 import { larDataDir, larSealHome } from "../src/vessel-paths.js";
@@ -89,7 +94,7 @@ describe("a one-seat founded island reads system canon through kahuCabalCanonAcc
 });
 
 describe("the shore's reader of a REAL one-seat founding", () => {
-  test("the board it reads carries the founding's counted admission for the founded face's group; a place with no charter reads null (CONTROL)", async () => {
+  test("the reading rests while the charter and the board stand, and each one's move shows at the very next read", async () => {
     const genesis = join(import.meta.dirname, "..", "..", "..", "genesis");
     const root = mkdtempSync(join(tmpdir(), "lar-kahu-board-"));
     const bare = mkdtempSync(join(tmpdir(), "lar-kahu-bare-"));
@@ -98,18 +103,48 @@ describe("the shore's reader of a REAL one-seat founding", () => {
       const founded = await withLarRoot(root, () => foundHearthDirect({ storageDir: join(root, "hearth", "vessel"), genesisDir: join(root, "genesis") }));
       await withLarRoot(root, async () => {
         const vesselKey = await loadVesselVerifyingKey();
-        const board = await ownedStore(larDataDir(), (repo) => readKahuCabalBoard(repo, larSealHome(), vesselKey));
-        expect(board).not.toBeNull();
-        expect(board!.nexus).toBe(founded.nexusAid);
+        const sealHome = larSealHome();
         const group = kahuRealmGroup(founded.face.personaGroupId);
-        // The sentinel half is the island's own read; with it asserted, the founding's admission alone decides the rest.
-        expect(kahuCabalCanonAccess({ group, nexus: board!.nexus, roster: board!.roster, acts: board!.acts, sentinelMember: true }))
-          .toMatchObject({ held: true, standing: "admitted" });
-        expect(kahuCabalCanonAccess({ group: "ab".repeat(32), nexus: board!.nexus, roster: board!.roster, acts: board!.acts, sentinelMember: true }))
-          .toMatchObject({ held: false, reason: "joined-without-admission" });
+        // The sentinel half is the island's own read; with it asserted, the board alone decides the rest.
+        const access = (board: KahuCabalBoard | null, of = group) =>
+          board === null ? null : kahuCabalCanonAccess({ group: of, nexus: board.nexus, roster: board.roster, acts: board.acts, sentinelMember: true });
+        await ownedStore(larDataDir(), async (repo) => {
+          const read = kahuCabalBoardReader(repo, sealHome, vesselKey);
+          const first = await read();
+          expect(first!.nexus).toBe(founded.nexusAid);
+          expect(access(first)).toMatchObject({ held: true, standing: "admitted" });
+          expect(access(first, "ab".repeat(32))).toMatchObject({ held: false, reason: "joined-without-admission" });
+
+          // A STILL CHARTER AND A STILL BOARD: the next read asks the Ed25519 door nothing and hands back the same reading.
+          const asked = ed25519DoorAsks();
+          const again = await read();
+          expect(ed25519DoorAsks()).toBe(asked);
+          expect(again!.roster).toBe(first!.roster);
+          expect(again!.acts).toBe(first!.acts);
+
+          // THE BOARD MOVES: the seat removes the group, and the very next read refuses it.
+          expect((await runCabalAct({ repo, sealHome, group, action: "remove" })).landed).toBe(true);
+          expect(access(await read())).toMatchObject({ held: false, reason: "removed" });
+
+          // THE REPO LETS THE BOARD GO, and a later act lands on the handle it opens next: the read follows it there.
+          await repo.flush();
+          await repo.removeFromCache(interpretAsDocumentId(carriageDocUrl(nodeNexusIsland({ ownVesselKey: vesselKey, sealHome }))));
+          expect((await runCabalAct({ repo, sealHome, group, action: "admit" })).landed).toBe(true);
+          expect(access(await read()), "a handle the repo let go keeps no standing").toMatchObject({ held: true, standing: "admitted" });
+          expect((await runCabalAct({ repo, sealHome, group, action: "remove" })).landed).toBe(true);
+
+          // THE CHARTER MOVES: torn text and a missing file each read null at the next read, and neither null rests.
+          const path = nexusCharterDocPath(sealHome), whole = readFileSync(path, "utf8");
+          writeFileSync(path, whole.slice(0, whole.length >> 1));
+          expect(await read()).toBeNull();
+          rmSync(path);
+          expect(await read()).toBeNull();
+          writeFileSync(path, whole);
+          expect(access(await read())).toMatchObject({ held: false, reason: "removed" });
+        });
       });
       await withLarRoot(bare, async () => {
-        expect(await ownedStore(larDataDir(), (repo) => readKahuCabalBoard(repo, larSealHome(), "ab".repeat(32)))).toBeNull();
+        expect(await ownedStore(larDataDir(), (repo) => kahuCabalBoardReader(repo, larSealHome(), "ab".repeat(32))())).toBeNull();
       });
     } finally { rmSync(root, { recursive: true, force: true }); rmSync(bare, { recursive: true, force: true }); }
   }, 120_000);

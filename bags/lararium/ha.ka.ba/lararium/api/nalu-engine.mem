@@ -44,7 +44,7 @@ it at teardown; this module never holds one.
 its relative path) names the one shape a change takes as a wiki tiddler: the record's fields, `title`
 restored from the envelope, the draft-base fields left on the store record, and `$origin-bag` stamped
 from the envelope's bag. Below, every wave lands through it (`applyNalu`, `toWikiFields`). Above, wave
-zero hands the seed to `$tw.preloadTiddlers` through it before TiddlyWiki starts, and the glass mirror
+zero hands the seed to `$tw.preloadTiddlers` through it before TiddlyWiki starts, and the DreamDOM Engine
 boots its store through it. The shore's landing compares the same form with what stands
 (`sameWithStamp`), so a preloaded title and the record a later landing of the same change would write
 carry the same fields byte for byte, and the landing writes nothing. The sameness holds by
@@ -176,6 +176,6 @@ gates (`mesh/meme-provider.ts`, `mesh/nalu/coalesce.ts`).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YR0aUl0rmyAk7JgF5G1_empc4gvMZ-QtXJvwEv0cLLo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SGYs858N09C8nuuNz4ePGUSlu0XPtwmwgHpADn2aoyE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

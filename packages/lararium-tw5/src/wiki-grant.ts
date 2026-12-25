@@ -8,7 +8,7 @@
 import type { WikiGrant, WikiGrantBags, WikiGrantFace, WikiGrantVerdict } from "@lararium/mesh/island-protocol";
 import { isHouseCanonBag, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { recipeFloorStack, wikiCanonOf, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { hatWikiId, recipeFloorStack, wikiCanonOf, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import type { VerbContext } from "./verb-dispatcher.js";
 
 type Cap = VerbContext["cap"];
@@ -36,6 +36,8 @@ export type WikiGrantAsk = Pick<VerbContext, "presenter" | "cap" | "local" | "wo
 
 export interface WikiGrantInput extends Pick<VerbContext, "asker"> {
   readonly ground: WikiGround;
+  /** The unworn hat whose own daemon wiki the grant opens; its island alone serves under it. */
+  readonly hat?: number;
   /** The place's key, and the daemon's own answers where no worn face speaks: a bag a face holds answers no here. */
   readonly place: { readonly key: string; readonly cap: Cap };
   /** The face the verb is asked under. Absent, the grant holds the place's reach alone. */
@@ -76,12 +78,15 @@ async function faceLayer(face: WikiGrantFaceInput, wiki: string, stack: readonly
   return { group, under, bags, kahu, ...(worn?.presenter !== undefined ? { worn } : {}) };
 }
 
+/** The island a grant runs in, by the id its pool holds it under: a hat's own, or the wiki's. */
+export const islandOfGrant = ({ wiki, hat }: Pick<WikiGrant, "wiki" | "hat">): string => (hat === undefined ? wiki : hatWikiId(hat));
+
 /** The grant for one asker in one wiki: the place's reach over the wiki's stack, and above it the worn face's. */
 export async function wikiGrantOf(input: WikiGrantInput): Promise<WikiGrant> {
-  const { ground: { wiki, gate, stack }, place, asker, faceRealms, realmLabels } = input;
+  const { ground: { wiki, gate, stack }, hat, place, asker, faceRealms, realmLabels } = input;
   const face = input.face ? await faceLayer(input.face, wiki, stack) : undefined;
   return {
-    wiki, gate,
+    wiki, gate, ...(hat === undefined ? {} : { hat }),
     place: { key: place.key, bags: await bagsOf(place.cap, stack) },
     ...(face ? { face } : {}),
     presenter: input.face?.presenter ?? place.key,

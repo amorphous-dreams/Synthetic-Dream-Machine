@@ -696,7 +696,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
         // answer, and lands in the vessel's repo here, so the mount that reads `workingUrl` meets the document, never the
         // `unavailable` the vessel gave the island's earlier ask (`stood-document`).
         landBindingDocuments(repo, msg);
-        settleAsk(msg.requestId, { personalUrl: msg.personalUrl ?? null, draftUrl: msg.draftUrl ?? null, workingUrl: msg.workingUrl ?? null, ...(msg.writeSlot ? { writeSlot: msg.writeSlot } : {}) });
+        settleAsk(msg.requestId, { personalUrl: msg.personalUrl ?? null, draftUrl: msg.draftUrl ?? null, workingUrl: msg.workingUrl ?? null, ...(msg.writeSlot ? { writeSlot: msg.writeSlot } : {}), ...(msg.hat ? { hat: msg.hat } : {}) });
       }
       else settleAsk(msg.requestId, undefined, "resolve-binding-result missing urls");
       return;

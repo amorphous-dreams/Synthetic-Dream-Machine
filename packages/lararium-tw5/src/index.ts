@@ -113,12 +113,12 @@ export { IslandAdaptor, HAND_ACT, PARALLEL_DRAFT_ACT, shoreRecordHash, shoreReco
 export type { ShoreReceipt, ShoreVotum, ShoreCustody } from "./island-adaptor.js";
 export { layIslandComposition, mountIslandShore, wikiLandedCovers, wikiLandedHeads, wikiSeatsFileReader, wikiCollectReceipts, wikiCollectsAct, wikiWearsFace, bindShoreCustody, wikiStampsReceipt, seatShore } from "./island-recipe.js";
 export type { LayIslandCompositionInput, RecipeReadyBinding } from "./island-recipe.js";
-export { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, enginePool, faceEngines } from "./face-engine.js";
+export { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, enginePool } from "./face-engine.js";
 export { composeWikiEngine, composeWikiEngineSource, wikiEngines } from "./wiki-engine.js";
 export type { WikiEngine, WikiEngineDeps, WikiEngineSource, WikiEngines } from "./wiki-engine.js";
 export { CATALOG_SLUG } from "./catalog-wiki.js";
 export { TW5_DEV_BAG, TW5_DOCS_BAG, tw5DocsRecords } from "./tw5-docs-library.js";
-export type { CrossFaceViewGuard, CrossFaceViewSource, EnginePool, FaceBoot, FaceEngine, FaceEngines, FaceEngineSource, SeedFor } from "./face-engine.js";
+export type { CrossFaceViewGuard, CrossFaceViewSource, EnginePool, FaceBoot, FaceEngine, FaceEngineSource, SeedFor } from "./face-engine.js";
 export { writeOutcome, dispatchVerb, boundOutcomeOutput } from "./verb-vm.js";
 export type { VerbPlacement } from "./verb-vm.js";
 export { MemoryTiddlerStore } from "./memory-store.js";
@@ -195,7 +195,7 @@ export {
   makeVesselResidency,
 } from "./vessel-residency-wiring.js";
 export type {
-  VesselResidency, VesselResidencyPool, VesselResidencyConfig, VesselResidencyHooks,
+  HatIslands, VesselResidency, VesselResidencyPool, VesselResidencyConfig, VesselResidencyHooks,
   VesselAlertVerbOpts, AlertDropReason, WireToPoolArgs, PlaceInHerm,
 } from "./vessel-residency-wiring.js";
 export { loadCatalogCorpora } from "./load-corpora.js";
