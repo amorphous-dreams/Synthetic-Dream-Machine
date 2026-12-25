@@ -19,7 +19,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/wiki-surface-scout
  */
 import { floorBagOfTiddlers, type FloorBag } from "@lararium/mesh/floor-bag";
-import type { IndexedFloor } from "@lararium/mesh/floor-manifest";
+import type { ResolvedFloor } from "@lararium/mesh/floor-manifest";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { foreignDocsOf, TW5_DEV_BAG, TW5_DOCS_BAG } from "@lararium/mesh/wiki-recipe";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -81,7 +81,7 @@ export function shippedManualBag(bag: string): Promise<FloorBag> {
  * THE FLOOR WITH ITS MANUAL: each docs bag the table places on `slug`'s floor and the floor carries no copy of joins it from the
  * shipped edition. A floor that carries the manual keeps its own.
  */
-export async function floorWithManual<F extends IndexedFloor>(floor: F, slug: string): Promise<F> {
+export async function floorWithManual<F extends Pick<ResolvedFloor, "bags">>(floor: F, slug: string): Promise<F> {
   const owed = foreignDocsOf(slug).map((bag) => [bag.slice(bagUri("").length), bag] as const).filter(([name]) => !Object.hasOwn(floor.bags, name));
   if (owed.length === 0) return floor;
   const joined = await Promise.all(owed.map(async ([name, bag]) => [name, await shippedManualBag(bag)] as const));

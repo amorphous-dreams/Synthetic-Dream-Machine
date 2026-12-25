@@ -102,8 +102,7 @@ Note: the brief's `TiddlyWiki5/core/modules/startup.js` sits at `core/modules/st
 - **Who calls it.** Only `TW5Engine.boot`, inside `bootWithHostBridge`'s onBoot [tw5-vm.ts:25, 59]. That fires at boot callback time, before `buildIslandRecipe` and the seed [sovereign-kernel.ts:427 vs 439-450]. Tests call it directly [packages/lararium-tw5/tests/module-gate.test.ts:91, 106].
 - **Who wears the component.**
   - At boot only plugin shadows exist. `all[tiddlers]` excludes shadows, and no grammar-plugin tiddler names the URI (grep count 0 over genesis/cas/*).
-  - Corpus carriers that name it via `loulou`: `bags/lararium/ha.ka.ba/lararium/tw5/ui/lar-hud.mem:123`, `tiddler-fields.mem:91`, `modules/tw5-modules.mem:41`, `sigil-aka.mem`, and `bags/lararium/…/vendor/sq-streams.mem`. These arrive with the seed, after the gate already ran.
-  - `tw5-modules.mem:7` claims `source-sha256` e3b0c4…, the digest of the empty string.
+  - Corpus carriers that name it via `loulou`: `bags/lararium/ha.ka.ba/lararium/tw5/ui/lar-hud.mem:123`, `tiddler-fields.mem:91`, `sigil-aka.mem`, and `bags/lararium/…/vendor/sq-streams.mem`. These arrive with the seed, after the gate already ran.
   - Net: the gate admits nothing in production today (inferred).
 
 ## #15 — where `$:/lares/surface` really goes
@@ -196,6 +195,6 @@ Nothing in any src, test, script, vite config or tsconfig imports it. Its schema
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;i6QXA6JtYANJjOQonSTOeQNYpeDCrlzUjh9WugheL_U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZfMKps0SoX-xaLa240TUd5qooToxOQfPeC4xqzZS6F0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

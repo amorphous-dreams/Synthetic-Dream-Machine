@@ -651,6 +651,8 @@ const CARD = "! Waking card ~ cold-reader at measure\n\nYour stream: the reader 
 const answerOf = (data) => `${JSON.stringify({ ok: true, data })}\n`;
 const WHOLE = answerOf({ card: { uri: "lar:///ha.ka.ba/lares/templates/waking-card", aperture: "measure" }, text: CARD });
 const NO_PACE = { pace: 0, sleep: async () => {} };
+/** What a child that met no door leaves: the shim's exit, no envelope. */
+const doorDark = () => Object.assign(new Error("Command failed: lares spirit om"), { code: 3 });
 
 test("RED carded launch: the turn is the words, the card whole, then the one line as the way to read it fresh; no word sends the body to run the line first", () => {
   for (const cap of ["codex-cli", "claude-cli"]) {
@@ -711,7 +713,7 @@ test("the body's env carries the handed-card mark beside LARES_SUMMONED only whe
 
 test("RED the launcher says om itself, the one line with no preview word, so the wires and key land before the body; dark and blank wait, and the first whole card answers", async () => {
   const argvs = [];
-  const answers = [{ error: new Error("no daemon"), stdout: "" }, { error: null, stdout: answerOf({ card: { uri: "x" }, text: "  " }) }, { error: null, stdout: answerOf({ text: "a fold with no waking card" }) }, { error: null, stdout: WHOLE }];
+  const answers = [{ error: doorDark(), stdout: "" }, { error: null, stdout: answerOf({ card: { uri: "x" }, text: "  " }) }, { error: null, stdout: answerOf({ text: "a fold with no waking card" }) }, { error: null, stdout: WHOLE }];
   let slept = 0;
   const card = await cardOf(LINE, { read: async (argv) => { argvs.push(argv); return answers[argvs.length - 1]; }, looks: 5, sleep: async () => { slept++; } });
   assert.equal(card, CARD);
@@ -722,10 +724,25 @@ test("RED the launcher says om itself, the one line with no preview word, so the
 
 test("a dark house waits past the old count; a refusal ends the wait", async () => {
   let looks = 0;
-  const card = await cardOf(LINE, { read: async () => ++looks <= 12 ? { error: new Error("dark"), stdout: "" } : { stdout: WHOLE }, ...NO_PACE });
+  const card = await cardOf(LINE, { read: async () => ++looks <= 12 ? { error: doorDark(), stdout: "" } : { stdout: WHOLE }, ...NO_PACE });
   assert.equal(card, CARD); assert.equal(looks, 13);
   await assert.rejects(cardOf(LINE, { read: async () => ({ stdout: JSON.stringify({ ok: false, error: { code: "denied", message: "refused" } }) }), ...NO_PACE }), /refused/);
   await assert.rejects(cardOf(LINE, { read: async () => ({ stdout: "", stderr: "", error: Object.assign(new Error("bad wake"), { code: 4 }) }), ...NO_PACE }), /bad wake/);
+});
+
+test("every answer that carries error.dark waits, whatever its code or words; the same answer without it refuses", async () => {
+  const answers = [
+    ["daemon-unreachable", "the house stands down: its door answers nothing now, and this root holds no vessel key of its own.", 3],
+    ["outcome-unknown", "the socket closed before its answer came; outcome unknown", 6],
+    ["verb-error", "vessel-composing: the vessel recomposes — run again", 4],
+    ["house-down", "the wait ended before the house's door returned", 3],
+    ["a-code-nobody-listed", "words nobody listed", 1],
+  ];
+  for (const [code, message, exit] of answers) {
+    const read = (error) => { let looks = 0; return async () => ++looks < 3 ? { error: Object.assign(new Error("Command failed"), { code: exit }), stdout: JSON.stringify({ ok: false, error }) } : { stdout: WHOLE }; };
+    assert.equal(await cardOf(LINE, { read: read({ code, message, dark: true }), ...NO_PACE }), CARD, code);
+    await assert.rejects(cardOf(LINE, { read: read({ code, message }), ...NO_PACE }), (e) => e.message === message, `${code} with no dark speaks`);
+  }
 });
 
 test("run reads the card before it starts the body and hands it whole; a dark house holds the launch; a dry run reads nothing, a doors-only launch reads its card", async () => {
