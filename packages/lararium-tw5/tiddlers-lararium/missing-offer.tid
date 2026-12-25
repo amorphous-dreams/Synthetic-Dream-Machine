@@ -4,7 +4,8 @@ caption: a title the face lacks and a wiki beside it holds
 
 <!-- The body of a tiddler the face's wiki lacks, where a wiki beside it holds one of that title: the page asks each wiki's live
      store as it paints (`lar-beside`) and offers the address. The core's own missing-tiddler hint follows, save for a page some
-     bag's arriving tiddler lists (`$:/temp/lares/arriving/<bag address>`): that page has not arrived yet, so nothing offers to create it. -->
+     bag's arriving tiddler lists (`$:/temp/lares/arriving/<bag address>`): that page has not arrived yet, so nothing offers to create it.
+     The list decides the words; a listed title that holds an older copy here never reaches this body (`arriving-newer` speaks above its copy). -->
 \whitespace trim
 <div class="lar-missing-offer">
 <$list filter="[all[current]lar-beside[]]" variable="address">
