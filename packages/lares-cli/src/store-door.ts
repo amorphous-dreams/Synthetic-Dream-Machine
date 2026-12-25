@@ -31,6 +31,7 @@ import { waitForResource } from "./port-control.js";
 import { BOOT_MILESTONES, bootStage } from "./stand-socket-wait.js";
 import { summaryOutput } from "./verb-result.js";
 import type { SubmitResult } from "./verb-result.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 /**
  * Run `verb` over the local socket exactly as `verb-call.ts`'s `runVerb` does (same presence check, same
@@ -106,7 +107,7 @@ async function invokeInSession(
 export class SessionActAnswerLost extends Error {
   override readonly name = "SessionActAnswerLost";
   constructor(readonly verb: string, readonly face: number, readonly requestId: string) {
-    super(`"${verb}" on face h${face} lost its answer with the socket; outcome unknown. Its receipt rides request ${requestId}.`);
+    super(`"${verb}" on ${faceWho(face)} lost its answer with the socket; outcome unknown. Its receipt rides request ${requestId}.`);
   }
 }
 
@@ -199,7 +200,7 @@ export class RequestLost extends Error {
 }
 const readBack = (requestId: string, face?: number): string => face === undefined
   ? `Read it back: \`lares vessel request ${requestId}\`.`
-  : `Read its receipt under request ${requestId} on a session of face h${face}.`;
+  : `Read its receipt under request ${requestId} on a session of ${faceWho(face)}.`;
 
 /**
  * The progress line a serving wait prints: the vessel serves, the act waits behind the island, and the cure. Where the vessel
@@ -461,15 +462,15 @@ export function storeFailure(err: unknown, fallback = "error"): { readonly code:
   if (err instanceof RequestLost) {
     return { code: "request-lost", message, hint: err.face === undefined
       ? `the act may have run; read it back with \`lares vessel request ${err.requestId}\` before running it again.`
-      : `the act may have run; read its receipt under request ${err.requestId} on a session of face h${err.face} before running it again.` };
+      : `the act may have run; read its receipt under request ${err.requestId} on a session of ${faceWho(err.face)} before running it again.` };
   }
   if (err instanceof StoreDoorInterrupted) {
     return { code: "outcome-unknown", message, hint: err.face === undefined
       ? `the act may still run; read it back with \`lares vessel request ${err.requestId}\` before running it again.`
-      : `the act may still run; read its receipt under request ${err.requestId} on a session of face h${err.face} before running it again.` };
+      : `the act may still run; read its receipt under request ${err.requestId} on a session of ${faceWho(err.face)} before running it again.` };
   }
   if (err instanceof SessionActAnswerLost) {
-    return { code: "outcome-unknown", message, hint: `the act may have run; read its receipt under request ${err.requestId} on a session of face h${err.face} before running it again.` };
+    return { code: "outcome-unknown", message, hint: `the act may have run; read its receipt under request ${err.requestId} on a session of ${faceWho(err.face)} before running it again.` };
   }
   if (err instanceof OutcomeUnknown || err instanceof DaemonUnreachable) {
     const f = verbFailure(err);

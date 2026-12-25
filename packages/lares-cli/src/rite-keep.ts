@@ -25,6 +25,7 @@
 import { WORKSPACE_NAME_RE } from "@lararium/mesh/workspace-name";
 import { backedTrees, keepCutOf, treesStandPushed, unbackedTrees, type KeepTree } from "@lararium/node";
 import type { RiteVerbAnswer } from "./rite-kukulu.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 export const RITE_KEEP = "keep";
 
@@ -60,7 +61,7 @@ export type KeepFaceBy = "named" | "keep";
 /** The keep's face where no face holds a keep line yet: h0, where a house strings its first. */
 export const KEEP_FACE_DEFAULT = 0;
 /** The line a keep's answer says about its face, where it acts as the keep's face. */
-export const keepFaceLine = (face: number): string => `acting as h${face}, the keep's face`;
+export const keepFaceLine = (face: number): string => `acting as ${faceWho(face)}, the keep's face`;
 
 /** A keep line held at a face: a lei standing there, or a chain that face strung (a tip a restring follows). */
 export function lineHeld(line: RiteVerbAnswer | null): boolean {
@@ -114,7 +115,7 @@ export function keepLeiGate(read: RiteVerbAnswer, name: string, named?: number):
 /** An entry refused at the door's chore gate names whose act the keep is. */
 function keepEntryRefused(r: { readonly code: string; readonly message: string }, face: number): KeepRefused {
   return new KeepRefused(r.code, r.code === "chore-face-not-mounted"
-    ? `${r.message}; the keep belongs to the operator's hand: wear h${face} at the operator's own terminal (\`lares wear ${face}\`), then run \`lares rite keep\``
+    ? `${r.message}; the keep belongs to the operator's hand: wear ${faceWho(face)} at the operator's own terminal (\`lares wear ${face}\`), then run \`lares rite keep\``
     : r.message);
 }
 
@@ -161,8 +162,8 @@ export async function riteKeep(ports: KeepPorts, opts: KeepOptions): Promise<Kee
   // A LEI THE KEEP CANNOT SEE: none read standing while a face stands shut, or its line went unread; name it, string nothing.
   if (unseen.shut.length > 0 || unseen.unread.length > 0) {
     const where = [
-      ...(unseen.shut.length > 0 ? [`a face not open (${unseen.shut.map((f) => `h${f}`).join(", ")})`] : []),
-      ...(unseen.unread.length > 0 ? [`a face not read (${unseen.unread.map((f) => `h${f}`).join(", ")})`] : []),
+      ...(unseen.shut.length > 0 ? [`a face not open (${unseen.shut.map((f) => faceWho(f)).join(", ")})`] : []),
+      ...(unseen.unread.length > 0 ? [`a face not read (${unseen.unread.map((f) => faceWho(f)).join(", ")})`] : []),
     ].join(" or ");
     throw new KeepRefused("keep-lei-unseen", `no keep lei read standing for the workspace "${name}", and a keep lei may stand on ${where}: open that face and wear it, then run \`lares rite keep face=N\`; string a new lei only once every face reads none`);
   }

@@ -93,7 +93,7 @@ describe("RED persona new on a standing face asks for no route", () => {
 
   it("CONTROL: a face not yet founded founds at the pūlama, so the vessel asks no route and hands none over a door", async () => {
     ordinals = [0];
-    await expect(routeForPersonaNew(2, vessel)).rejects.toThrow(/face h2 founds at the pūlama/);
+    await expect(routeForPersonaNew(2, vessel)).rejects.toThrow(/a new face \(face=2\) founds at the pūlama/);
     expect(prompts).toEqual([]);
     expect(frames).toEqual([]);
   });

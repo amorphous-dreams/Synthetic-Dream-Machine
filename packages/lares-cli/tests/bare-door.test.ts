@@ -5,13 +5,16 @@
  *
  * The door reads the world through `HouseReaders`; each test seats its own, so nothing here reaches a vessel or git.
  */
-import { describe, test, expect, vi } from "vitest";
+import { afterEach, describe, test, expect, vi } from "vitest";
+import { speakFacesBy } from "@lararium/mesh/face-who";
 import { MU_CARRY_ORDER, APERTURE_RANKS } from "@lararium/tw5";
 import { readPorchStanding } from "../src/standing-report.js";
 import { FACE_PINS, HOUSE_PINS, bareAsk, cmdBare, keysLine, pinsOf, viewDoors, type HouseReaders } from "../src/commands/bare.js";
 import { BARE_ADDRESS, statusHostDoor } from "../src/host-doors.js";
 import { actHostDoor } from "../src/commands/act.js";
 import { seatHostDoor } from "../src/host-doors.js";
+
+afterEach(() => speakFacesBy(() => null));
 
 const DOORS = ["rite", "bag", "wiki", "vessel", "shore"];
 const PIN_TEXT = "!! pins\n\n```memetic-wikitext\n<<~ lares get=`lar:///h` aperture=`measure`>>\n<<~ lares act=`lar:///engine.status.follows`>>\n```\n<<~ ahu slot=`#/x`>>\n<<has entity=`x` name=`y`>>";
@@ -114,8 +117,9 @@ describe("bare `lares` reads mu=00 aperture=beat", () => {
     expect(await cmdBare({ mu: "sword" }, lit.readers, DOORS)).toBe(0);
     expect(lit.said.join("\n")).toContain("verdict: lit · hearth lit · daemon wiki lit · your face lit");
     const faced = rig();
+    speakFacesBy((n) => (n === 1 ? "engineer" : null));
     expect(await cmdBare({ mu: "!", face: "h1" }, faced.readers, DOORS)).toBe(0);
-    expect(faced.said.join("\n")).toContain("face h1 lit");
+    expect(faced.said.join("\n")).toContain("engineer@daemon lit");
     expect(faced.calls.some((c) => c.params["face"] === "h1")).toBe(true);
     const dark = rig({ wikiAnswers: false });
     expect(await cmdBare({ mu: "!0" }, dark.readers, DOORS)).toBe(1);

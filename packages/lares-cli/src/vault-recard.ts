@@ -20,6 +20,7 @@ import { gatherCredentials } from "./custody-prompt.js";
 import { sendCustodyFrame, type CustodyDoorAnswer } from "./custody-door.js";
 import { emit } from "./render.js";
 import type { ParsedArgs } from "./parse-args.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 /** A recard's usage refusal, in the vault door's own words; the caller renders it. */
 export class RecardUsage extends Error {}
@@ -27,10 +28,10 @@ export class RecardUsage extends Error {}
 /** What a person reads once a recard lands. */
 export function recardLines(face: number): string[] {
   return [
-    `face h${face} recarded: it lit again under its own identity, its card minted before its bags and its Archive rests after that card.`,
+    `${faceWho(face)} recarded: it lit again under its own identity, its card minted before its bags and its Archive rests after that card.`,
     "  kept: the face's identity and every seal its stand still reaches.",
     "  may not open: content that reads ContentKeyNotHeld is unreadable for now (its key may still arrive by sync, or a peer sealed it to a card whose secret no kept Archive held), and content under a Document the recard reminted (SealedUnderLostDocument; the vessel's log names each bag). The stand that holds such content shares it anew (`lares bag share <bag> read=<this face>` there).",
-    `  next: \`lares vault status\` reads face h${face} lit.`,
+    `  next: \`lares vault status\` reads ${faceWho(face)} lit.`,
   ];
 }
 

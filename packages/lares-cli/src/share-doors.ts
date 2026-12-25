@@ -17,6 +17,7 @@ import { OutcomeUnknown, queryReceipt, receiptResult, UdsUnreachable, udsSocketP
 import { openLocalSession, SessionRefused } from "./session-connector.js";
 import { readPersonaRoots, sealedPetnameStore } from "./sealed-records.js";
 import { makeFleetPetnameStore } from "./daemon-persona-store.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 /** The doors the share door reaches, injectable so a test drives it with no vessel. */
 export interface ShareDoors {
@@ -106,7 +107,7 @@ function refusedLanding(face: number, refusal: string): SubmitResult {
   const shut = /^(face-not-open|face-closing)/.test(refusal);
   return {
     status: "error", requestId: "",
-    errorMessage: shut ? `face-not-open: face h${face} stands shut on this vessel (${refusal}); nothing ran` : `${refusal}: the vessel refused this landing on face h${face}'s session; nothing ran${/-needs-hand$/.test(refusal) ? "; the shares land by a person's hand: run `lares wiki share` (or `lares wear ${face}`) at a terminal outside any agent harness" : ""}`,
+    errorMessage: shut ? `face-not-open: ${faceWho(face)} stands shut on this vessel (${refusal}); nothing ran` : `${refusal}: the vessel refused this landing on ${faceWho(face)}'s session; nothing ran${/-needs-hand$/.test(refusal) ? "; the shares land by a person's hand: run `lares wiki share` (or `lares wear ${face}`) at a terminal outside any agent harness" : ""}`,
     refusal: { reason: shut ? "face-not-open" : refusal },
   };
 }
@@ -167,6 +168,9 @@ export async function landShares(doors: Pick<ShareDoors, "verb" | "projections">
   return doors.verb("share-apply", { faces: faces.map((f) => ({ handleIndex: f.handleIndex, petname: f.petname })), household, ...(extra ?? {}) });
 }
 
+/** The word a share line speaks for a face: the pet name this read carried, else the shelf's. */
+export const shareWho = (faces: readonly ShareFace[], handleIndex: number): string => faceWho(handleIndex, faces.find((f) => f.handleIndex === handleIndex)?.petname);
+
 /**
  * THE FACES THAT LOST THEIR PEN in a landing, in one line every door that lands the shares prints (`share-apply`'s
  * `workingLayers[].demoted`): each by face and wiki. A replay moves none, so it answers null.
@@ -174,7 +178,7 @@ export async function landShares(doors: Pick<ShareDoors, "verb" | "projections">
 export function demotedLine(applied: Record<string, unknown> | null, faces: readonly ShareFace[] = []): string | null {
   const parts = (Array.isArray(applied?.["workingLayers"]) ? applied["workingLayers"] as Array<Record<string, unknown>> : []).flatMap((w) => {
     const names = (Array.isArray(w["demoted"]) ? w["demoted"] as unknown[] : []).filter((i): i is number => typeof i === "number")
-      .map((i) => { const pet = faces.find((f) => f.handleIndex === i)?.petname; return pet ? `${pet} (h${i})` : `h${i}`; });
+      .map((i) => shareWho(faces, i));
     return names.length > 0 ? [`${String(w["slug"])} now reads alone for ${names.join(", ")}`] : [];
   });
   return parts.length === 0 ? null : `shares: ${parts.join("; ")}`;
@@ -191,8 +195,7 @@ export function unhandedLine(applied: Record<string, unknown> | null, faces: rea
   for (const w of Array.isArray(applied["workingLayers"]) ? applied["workingLayers"] as Array<Record<string, unknown>> : []) {
     for (const u of Array.isArray(w["unhanded"]) ? w["unhanded"] as Array<{ handleIndex?: unknown; cause?: unknown }> : []) {
       const at = typeof u.handleIndex === "number" ? u.handleIndex : null;
-      const pet = at === null ? undefined : faces.find((f) => f.handleIndex === at)?.petname;
-      parts.push(`${at === null ? "a seated face" : pet ? `${pet} (h${at})` : `h${at}`} in ${String(w["slug"])}: ${String(u.cause ?? "refused")}`);
+      parts.push(`${at === null ? "a seated face" : shareWho(faces, at)} in ${String(w["slug"])}: ${String(u.cause ?? "refused")}`);
     }
   }
   return parts.length === 0 ? null : `shares: ${parts.length} seated face(s) took no working layer lockbox: ${parts.join("; ")}`;
