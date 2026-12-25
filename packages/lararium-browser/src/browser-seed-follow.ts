@@ -8,7 +8,7 @@
  *     floor that waits where the seed names another (`canonStandingOf`; the page rests it as `CANON_STANDING_TITLE`).
  *   · OFFER. Where the seed names another floor AND its whole inventory rests verified in this vessel's own store (`stands`),
  *     the floor WAITS. The vessel mounts nothing new; the page raises one alert (`canonWaitingAlertTitle`).
- *   · ACT. The person's press records the taken floor (`writeCanonTaken`) in the place's daemon document, beside the floor
+ *   · ACT. The person's press records the taken floor (`canonTakenRecord`, landed through mesh's `landRecords`) in the place's daemon document, beside the floor
  *     accepts, and the NEXT boot mounts it: `over` reads it where no Nexus accept decides the recipe. Engine and canon ride one
  *     floor manifest, so they move together as one offer and one act, never the engine alone
  *     (lar:///ha.ka.ba/kina/canon-arrives-before-its-code). A vessel that says "not yet" keeps its engine and its canon,
@@ -32,7 +32,7 @@ import { FLOOR_REGISTRY_ROOT } from "@lararium/mesh/device-daemon-docs";
 import { ENGINE_CORE_ID, tiddlerText, type LarBlobEntry, type LarDoc } from "@lararium/mesh/base-doc";
 import { GENESIS_CID_ENGINE_TIDDLER } from "@lararium/mesh/genesis-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 
 /** The floor manifest a served seed's own witness names: the one reader the node's follow asks too (mesh `engine-serving`). */
 export { seedFloorCidOf };
@@ -93,17 +93,23 @@ export function readCanonTaken(daemonDoc: LarDoc | null | undefined, vessel: str
 }
 
 /**
- * Land this vessel's take on a daemon-document draft, or clear it (`null`: the record then names no floor). Call INSIDE a
- * `handle.change()` callback; the same record writes nothing.
+ * This vessel's take as one record for the mesh door (`landRecords`), or the cleared record (`null`: it then names no floor).
+ * `text` carries what rests, so a caller can tell a repeat that moves nothing.
  */
-export function writeCanonTaken(draft: LarDoc, vessel: string, taken: CanonTaken | null): boolean {
+export function canonTakenRecord(vessel: string, taken: CanonTaken | null): { readonly title: string; readonly text: string; readonly record: unknown } {
   if (taken !== null && !HEX64.test(taken.floor)) throw new Error("canon-taken refused: floor-unreadable");
   const title = canonTakenTitle(vessel);
   const plain = (f: CanonFloor) => ({ floor: f.floor, core: f.core, engine: f.engine });
   const text = JSON.stringify(taken === null ? { kind: CANON_TAKEN_KIND, vessel, floor: null }
     : { kind: CANON_TAKEN_KIND, vessel, ...plain(taken), left: taken.left, prior: taken.prior === null ? null : plain(taken.prior) });
-  if (tiddlerText(ownEntry(draft.tiddlers, title)) === text) return false;
-  draft.tiddlers[title] = storedLarRecord(title, { text }, CANON_TAKEN_KIND);
+  return { title, text, record: storedLarRecord(title, { text }, CANON_TAKEN_KIND) };
+}
+
+/** Land this vessel's take through the mesh door; the same record lands nothing. Answers whether anything moved. */
+async function landCanonTaken(home: CanonHome, vessel: string, taken: CanonTaken | null): Promise<boolean> {
+  const { title, text, record } = canonTakenRecord(vessel, taken);
+  if (tiddlerText(ownEntry(home.doc()?.tiddlers, title)) === text) return false;
+  await landRecords(home, { [title]: record });
   return true;
 }
 
@@ -148,7 +154,8 @@ export function canonStandingOf(args: { readonly mounted: string | null; readonl
     peer: args.heard ?? args.offered ?? null, left: take?.left ?? null, taken: take !== null && take.floor !== args.mounted ? take.floor : null };
 }
 
-type CanonHome = { doc(): LarDoc | undefined; change(fn: (draft: LarDoc) => void): void };
+/** The place's daemon document as the take reads it; every write to it rides the mesh door (`landRecords`). */
+type CanonHome = { doc(): LarDoc | undefined } & Parameters<typeof landRecords>[0];
 
 /** What a person's take answers: the floor recorded for the next boot, or the refusal that names why nothing moved. */
 export type CanonTakeOutcome =
@@ -160,7 +167,7 @@ export type CanonTakeOutcome =
  * now (`left`). `home` names the place's daemon document (null where the boot found none). It mounts nothing now: this boot
  * keeps the engine and canon it stands on, and the next boot reads the record (`took`, then `over`).
  */
-export function takeOfferedCanon(follow: Pick<BrowserSeedFollow, "offer">, home: CanonHome | null, vessel: string, left: string | null): CanonTakeOutcome {
+export async function takeOfferedCanon(follow: Pick<BrowserSeedFollow, "offer">, home: CanonHome | null, vessel: string, left: string | null): Promise<CanonTakeOutcome> {
   const offer = follow.offer();
   if (offer === null) return { ok: false, refusal: "canon-none-waiting", detail: "no floor waits: the seeding peer offers the floor this boot stands on, or its files do not rest whole here" };
   if (!home) return { ok: false, refusal: "canon-state-unread", detail: "the place's daemon document does not read, so the take has nowhere to rest" };
@@ -168,8 +175,7 @@ export function takeOfferedCanon(follow: Pick<BrowserSeedFollow, "offer">, home:
   // A take pressed twice in one boot keeps the floor it first left; a take over an earlier take keeps that one as its prior.
   const again = standing !== null && standing.floor === offer.floor;
   const next: CanonTaken = again ? standing : { ...offer, left, prior: standing !== null && standing.floor === left ? { floor: standing.floor, core: standing.core, engine: standing.engine } : null };
-  let moved = false;
-  home.change((draft) => { moved = writeCanonTaken(draft, vessel, next); });
+  const moved = await landCanonTaken(home, vessel, next);
   return { ok: true, floor: next.floor, left: next.left, moved, takes: "the next boot mounts it" };
 }
 
@@ -192,7 +198,7 @@ export async function leaveTakenCanon(home: CanonHome | null, vessel: string, re
     return { ok: false, refusal: "canon-left-floor-absent", detail: `the floor this vessel left (${standing.left}) left its store, so the take stands` };
   }
   const back: CanonTaken | null = standing.prior !== null && standing.prior.floor === standing.left ? { ...standing.prior, left: null, prior: null } : null;
-  home.change((draft) => { writeCanonTaken(draft, vessel, back); });
+  await landCanonTaken(home, vessel, back);
   return { ok: true, floor: standing.left, leaves: standing.floor, takes: "the next boot mounts it" };
 }
 

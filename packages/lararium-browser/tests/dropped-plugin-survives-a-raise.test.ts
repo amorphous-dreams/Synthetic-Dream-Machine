@@ -1,6 +1,7 @@
 /**
  * A DROPPED PLUGIN SURVIVES A RAISE. A browser whose founding record (or accepted floor) names a plugin returns to a house whose
- * floor offers that plugin no more: the seed it follows (`browser-seed-follow`) mounts a set without it.
+ * floor offers that plugin no more: the floor a person takes from the seeding peer's offer (`browser-seed-follow`) mounts a set
+ * without it. The seed alone mounts nothing; the take does, at the next boot.
  *
  * The road, without a browser: yesterday's floor offers a graph plugin the wiki's recipe names and a theme the founding record's
  * boot set names; today's floor drops both. The store holds both floors whole; a person wrote one record that leans on the graph.
@@ -20,7 +21,7 @@ import { computeEngineCid } from "@lararium/mesh/genesis-doc";
 import { BAG_IDS, LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { resolveRecipePluginCids } from "@lararium/mesh/surface-recipe-door";
-import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { SHELF_FLOOR_PLUGINS, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import { MemoryTiddlerStore, type IslandContext } from "@lararium/tw5";
 import { startEngineWatch } from "../../lararium-tw5/src/engine-watch.js";
@@ -83,26 +84,32 @@ async function returnVisit() {
     const left = async () => (await composite.listVisible()).filter((t) => t.startsWith(PLUGIN_LEFT_ALERT_PREFIX)).sort();
     return { verdict, composite, left, stop };
   };
-  return { yesterday, today, record, mount };
+  /** The boot after a person took today's floor from the offer: the follow reads that take, and `over` mounts it. */
+  const tookToday = () => {
+    const follow = browserSeedFollow(today.seed, () => {});
+    follow.took({ floor: today.cid, core: null, engine: null, left: yesterday.cid, prior: null });
+    follow.stands(yesterday.cid);
+    return follow;
+  };
+  return { yesterday, today, record, mount, tookToday };
 }
 
 describe("a dropped plugin survives a raise", () => {
-  test("CONTROL: the visit follows today's seed and its mount resolves without the dropped plugins, naming the one its recipe asks for", async () => {
+  test("CONTROL: the boot after a take mounts today's floor and resolves without the dropped plugins, naming the one its recipe asks for", async () => {
     const v = await returnVisit();
-    const follow = browserSeedFollow(v.today.seed, () => {});
-    follow.stands(v.yesterday.cid);
+    const follow = v.tookToday();
     const page = await v.mount(follow.over(null) ?? v.yesterday.cid);
     expect(floorMountOf(v.record, SLUG)).toBe(v.today.cid);
     expect(page.verdict.floor).toEqual({ source: "floor", manifest: v.today.cid });
     expect([...page.verdict.pluginCids].sort()).toEqual(TODAY.map((b) => b.sha256).sort());
-    expect(page.verdict.missingFloorPlugins).toEqual([GRAPH.id]);
+    // The recipe's graph and the shelf set every wiki takes: today's floor offers none of them, and the verdict names each.
+    expect([...page.verdict.missingFloorPlugins].sort()).toEqual([...new Set([GRAPH.id, ...SHELF_FLOOR_PLUGINS])].sort());
     page.stop?.();
   });
 
   test("RED: the page says in words which plugin left, one $:/tags/Alert tiddler per plugin, and what a person wrote stays", async () => {
     const v = await returnVisit();
-    const follow = browserSeedFollow(v.today.seed, () => {});
-    follow.stands(v.yesterday.cid);
+    const follow = v.tookToday();
     const page = await v.mount(follow.over(null) ?? v.yesterday.cid);
     await vi.waitFor(async () => expect(await page.left()).toEqual([GRAPH.id, THEME.id].map((id) => pluginLeftAlertTitle(v.today.cid, id)).sort()));
     for (const b of [GRAPH, THEME]) {
@@ -124,7 +131,8 @@ describe("a dropped plugin survives a raise", () => {
     const page = await v.mount(follow.over(accepted)!);
     expect(page.verdict.floor).toEqual({ source: "floor", manifest: accepted });
     expect(page.verdict.pluginCids).toEqual(expect.arrayContaining([GRAPH.sha256, THEME.sha256]));
-    expect(page.verdict.missingFloorPlugins).toEqual([]);
+    // The accepted floor offers the graph; the rest of the shelf set this fixture's floor never offered stays named.
+    expect(page.verdict.missingFloorPlugins).toEqual(SHELF_FLOOR_PLUGINS.filter((id) => id !== GRAPH.id));
     await new Promise((r) => setTimeout(r, 40));
     expect(await page.left()).toEqual([]);
     expect((await page.composite.get(WRITTEN))?.tiddler.text).toBe("<$graph/> every room I walked");
