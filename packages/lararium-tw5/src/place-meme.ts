@@ -745,7 +745,7 @@ async function placeMemeNow(input: PlaceMemeInput, sink: MemeSink): Promise<Plac
   if (sink.landFamily) await sink.landFamily(records, tombstoned, input.message);
   else {
     // A MEMBER THE TEXT NEVER MOVED LANDS NOTHING: a second write of the same words would drop the stamp that names the bag
-    // the member answers from, and the projector could no longer tell an edited slot of a canon meme from a meme of its own.
+    // the member answers from, and the projector reads that mark to tell an edited slot of a canon meme from a meme of its own.
     for (const fields of records) if (!saysTheSame(await sink.read(fields.title as string), fields)) await sink.land(fields);
     for (const title of tombstoned) await sink.tombstone(title);
   }
