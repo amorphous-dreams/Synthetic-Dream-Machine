@@ -50,6 +50,7 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { isShoreVotumVerb, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
 import { addressOf, foldAddressParams, foldRenameTarget, addressedParams, spokenParams, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
 import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
+import { hermTitle } from "@lararium/mesh/wiki-title";
 import { addressedAnswer } from "./answer-address.js";
 import { islandBookOfRecords, type IslandBook } from "@lararium/mesh/spirit-summons";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
@@ -304,6 +305,13 @@ export async function runPlan(table: VerbTable, plan: CallPlan, ctx: VerbContext
 /** The message `<$action-call>` rises as (`widgets/action-call.ts` speaks the same word; `tests/door-act.test.ts` holds the two together). */
 export const CALL_MESSAGE = "tm-lares-call";
 
+/** WHAT THE HERM SAYS OF A RENAME, asked by the rename seat's own question, for a rename that runs past that seat: its args, the herm's words beside them. */
+async function renamePastTheHerm(table: VerbTable, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>> {
+  let said: Record<string, unknown> = args;
+  await table.seatOf("lar:///engine.record.renames")?.around?.(async (asked) => (said = asked), (verb) => table.get(verb))(args, ctx);
+  return said;
+}
+
 /**
  * A CARRIER'S OWN ACT (comms-ux-enacts landing 13): an address no seat answers, whose skin line names `acts/<title>`, runs that
  * action tiddler through the registry's `carrier-act` reactor, live on the named recipe's engine under the caller's face; the
@@ -315,7 +323,14 @@ async function runCarrierAct(table: VerbTable, plan: CallPlan, ctx: VerbContext)
   if (reactor === undefined) throw unhandled(plan);
   const { recipe, bag: _bag, mu: _mu, ...params } = plan.params;
   const dry = isDryPlan(plan) && plan.mu !== undefined ? dryDepthOf(plan.mu.carry) : null;
-  const acted = await reactor({ ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), act: plan.act!.title, ...(plan.act!.text === undefined ? {} : { text: plan.act!.text }), address: plan.address, params, ...(dry !== null ? { dry } : {}) }, ctx);
+  const act = { ...(typeof recipe === "string" && recipe !== "" ? { recipe } : {}), act: plan.act!.title, ...(plan.act!.text === undefined ? {} : { text: plan.act!.text }), address: plan.address, params, ...(dry !== null ? { dry } : {}) };
+  // THE DOOR ASKS THE HERM about each rename the act would send, before the act lands anything: the act answers `asks` until every title it renames came with the herm's words.
+  const herm: Record<string, unknown>[] = [];
+  let acted = await reactor({ ...act, herm }, ctx);
+  while (Array.isArray(acted["asks"])) {
+    for (const asked of acted["asks"] as Record<string, unknown>[]) herm.push(await renamePastTheHerm(table, { recipe: acted["recipe"], ...asked }, ctx));
+    acted = await reactor({ ...act, herm }, ctx);
+  }
   const sent = acted["messages"];
   if (dry !== null || !Array.isArray(sent)) return acted;
   // THE DOOR MAKES THE CALLS AN ACT SENT, in the order sent, once its writes stand: the wiki the act ran in may stand on another
@@ -434,7 +449,12 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     const ctx = { ...plain, addressFolded: true, ...(call === undefined ? {} : { call }) } as VerbContext;
     const meant = await meaningOfCall(table, source, args, ctx);
     if (meant.means === "answer") return meant.answer;
-    if (meant.means === "leave") return leftAnswer(meant, await source.leave!({ ...meant.input, ctx }));
+    if (meant.means === "leave") {
+      // A RENAME LEFT FOR ANOTHER FACE meets the one canon every face reads here, before anything leaves: it lands past this door.
+      const links = meant.input.verb === "tiddler-rename" ? (await renamePastTheHerm(table, meant.input.args, ctx))["hermLinks"] : null;
+      if (Array.isArray(links) && links.length > 0) throw new CallRefusal("rename-referrers-unreachable", `canon in the herm links ${meant.input.address}, so the rename would leave stale references there: ${links.slice(0, 3).map((title) => hermTitle(String(title))).join(" · ")}${links.length > 3 ? " · …" : ""}. Nothing left`);
+      return leftAnswer(meant, await source.leave!({ ...meant.input, ctx }));
+    }
     const { plan, reader, reach } = meant;
     try {
       const receipt = reader.receiptOf(plan.carrier);

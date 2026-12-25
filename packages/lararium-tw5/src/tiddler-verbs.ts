@@ -1667,20 +1667,24 @@ const putNamesTheHerm: Around = (run, doors) => async (args, ctx) => {
   const answer = await run(args, ctx), title = answer["title"];
   if (answer["decision"] !== "put" || answer["created"] !== true || typeof title !== "string" || args["recipe"] === HERM_WIKI_SLUG || namesOnePlace(args)) return answer;
   if ((await hermPages(doors, title, "+[is[tiddler]]", ctx)).length === 0) return answer;
-  return { ...answer, note: [answer["note"], `the herm holds a page by this name; to edit that one, put to ${hermTitle(title)}`].filter(Boolean).join("; ") };
+  return { ...answer, note: [answer["note"], hermHoldsWords(title)].filter(Boolean).join("; ") };
 };
+const hermHoldsWords = (title: string): string => `the herm holds a page by this name; to edit that one, put to ${hermTitle(title)}`;
 
 /** The pages that name the title a filter starts from. */
 const NAMED_BY = ":map:flat[lares.mentions<currentTiddler>] :and[!is[blank]sort[title]]";
 /** The canon pages a rename of that title would have to rewrite, by the relinker's own reading. */
 const CANON_LINKS = `+[relink:backreferences[]sort[title]] :filter[enlist[${canonFloorOf(HERM_WIKI_SLUG).join(" ")}]match{!!$origin-bag}]`;
 
-/** WHAT THE HERM SAYS OF A TITLE THAT LEAVES crosses with the verb: the pages there that name it, and for a rename the canon that links it. */
+/** WHAT THE HERM SAYS OF A TITLE THAT LEAVES crosses with the verb: the pages there that name it, and for a rename the canon that links it
+ *  and the new title, where the herm holds a page by it. */
 const leavesPastTheHerm = (rename: boolean): Around => (run, doors) => async (args, ctx) => {
   const title = args["title"];
   if (typeof title !== "string" || args["recipe"] === HERM_WIKI_SLUG || namesOnePlace(args)) return run(args, ctx);
   const hermNames = await hermPages(doors, title, NAMED_BY, ctx);
-  return run({ ...args, hermNames, ...(rename ? { hermLinks: await hermPages(doors, title, CANON_LINKS, ctx) } : {}) }, ctx);
+  if (!rename) return run({ ...args, hermNames }, ctx);
+  const [hermHolds] = await hermPages(doors, String(args["to"]), "+[is[tiddler]]", ctx);
+  return run({ ...args, hermNames, hermLinks: await hermPages(doors, title, CANON_LINKS, ctx), hermHolds }, ctx);
 };
 
 /** Those pages, less each one this wiki still stacks from another place: its own reading already counts that copy. */
@@ -2817,7 +2821,7 @@ interface ActWidget {
 }
 
 /** One message an act sent, as its answer names it: a writing message with the door's decision, any other passed on. */
-interface ActMessage { readonly type: string; readonly from?: string; readonly to?: string; readonly decision?: string; readonly refused?: string; /** A call's word, and the title its answer names. */ readonly word?: string; readonly title?: string; /** What a call asks, for the door that makes it. */ readonly params?: Readonly<Record<string, unknown>> }
+interface ActMessage { readonly type: string; readonly from?: string; readonly to?: string; readonly decision?: string; readonly refused?: string; /** A call's word, and the title its answer names. */ readonly word?: string; readonly title?: string; /** What the door says beside a rename. */ readonly note?: string; /** What a call asks, for the door that makes it. */ readonly params?: Readonly<Record<string, unknown>> }
 
 /**
  * The messages that reach a door of their own past the wiki: a hand's prompt (`tm-clear-password` seeds a custody clear a person
@@ -2847,7 +2851,9 @@ const ACT_REFUSES = "tm-lares-refuse";
  *
  * MESSAGES FLOW THROUGH THEIR DOORS. A writing message (`tm-rename-tiddler`, `tm-relink-tiddler`) runs through the rename door,
  * in the order the act sent it, once the action string returns; each walks that door dry in the capture pass first, so a rename
- * the door refuses refuses the act before anything lands (`act-message-refused`). A hand's prompt (`HAND_MESSAGES`) meets the hand gate's reading
+ * the door refuses refuses the act before anything lands (`act-message-refused`). THE HERM ANSWERS FOR IT FIRST: the call door hands
+ * over what the herm says of each title (`herm`, one entry per title); a title it has not asked about yet rides back in `asks`, with
+ * nothing landed, and the door asks and runs the act again (`runCarrierAct`). A hand's prompt (`HAND_MESSAGES`) meets the hand gate's reading
  * of the asker (a seat refuses `hand-act-only`, an unread line `hand-unattested`). A host's render (`RENDERING_MESSAGES`) passes
  * only where the template renders the same through the face's reader view as through the whole wiki (else `act-message-withheld`).
  * A verb tiddler an act would mint stays home at the title guard. Every other message passes untouched.
@@ -2922,16 +2928,20 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
   // write or rename lands before a later one refuses. Each walks the wiki as it stands (a rename that leans on an earlier one in
   // the same act reads absent here and refuses: send the second from a later act).
   const rename = makeTiddlerRenameReactor(opts);
+  const herm = Array.isArray(args["herm"]) ? args["herm"] as Record<string, unknown>[] : null;
+  const renameOf = ({ from, to }: ActMessage): Record<string, unknown> => ({ ...herm?.find((said) => said["title"] === from), recipe: anchor.recipe, title: from, to });
   for (const message of sent) {
     if (!WRITING_MESSAGES.has(message.type)) continue;
     if (message.from === undefined || message.to === undefined) {
       throw new CallRefusal("message-malformed", `the act ${act} sends ${message.type} without both a from and a to; nothing landed`, cureCall("get", { title: act }));
     }
-    const walked = await rename({ recipe: anchor.recipe, title: message.from, to: message.to, dry: "summary" }, actCtx);
+    const walked = await rename({ ...renameOf(message), dry: "summary" }, actCtx);
     if (walked["decision"] !== "renamed") {
       throw new CallRefusal("act-message-refused", `the act ${act} sends ${message.type} "${message.from}" → "${message.to}", which the rename door answers ${String(walked["decision"])}${walked["refusal"] ? ` (${String(walked["refusal"])})` : ""}; nothing landed`, cureCall("rename", { title: message.from, to: message.to, mu: "_" }));
     }
   }
+  const asks = herm === null ? [] : sent.filter((message) => WRITING_MESSAGES.has(message.type) && !herm.some((said) => said["title"] === message.from));
+  if (asks.length > 0) return { recipe: anchor.recipe, act, decision: "asks", asks: asks.map(({ from, to }) => ({ title: from, to })) };
   if (dry !== null) {
     return { has: hasLine(address, [param("recipe", anchor.recipe), param("act", act), param("decision", "dry")]),
       recipe: anchor.recipe, address, act, decision: "dry", dry, writes, messages: sent };
@@ -2998,8 +3008,8 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
     if (event.type === CALL_MESSAGE) { messages.push({ ...message, params: { ...event.paramObject } }); continue; }
     if (message.from === undefined || message.to === undefined) { messages.push({ ...message, refused: "message-malformed" }); continue; }
     try {
-      const answer = await rename({ recipe: anchor.recipe, title: message.from, to: message.to }, actCtx);
-      messages.push({ ...message, decision: String(answer["decision"]) });
+      const answer = await rename(renameOf(message), actCtx);
+      messages.push({ ...message, decision: String(answer["decision"]), ...(typeof answer["note"] === "string" ? { note: answer["note"] } : {}) });
     } catch (fault: unknown) {
       messages.push({ ...message, refused: fault instanceof VerbRefusal ? fault.reason : fault instanceof Error ? fault.message : String(fault) });
     }
@@ -3355,6 +3365,8 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
       const renamed = {
         recipe: anchor.recipe, title, to, decision: "renamed", forwarder: title, relinked: [...planned.relinkedMembers.map(target), ...relinks],
         hash: hashOf(fieldsAt.get(to)!), ...(planned.skipped > 0 ? { skipped: planned.skipped } : {}), ...mentionsWith([], hermOnly(anchor, args["hermNames"])),
+        // THE ADDRESS PICKS THE WIKI: the new title lands here whatever the herm holds by it.
+        ...(args["hermHolds"] === to ? { note: hermHoldsWords(to) } : {}),
       };
       // A DRY RENAME (landing 7) stops here, every fence passed: it answers the plan, landing none of it.
       const dry = dryOf(args);
