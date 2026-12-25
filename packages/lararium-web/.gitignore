@@ -1,3 +1,2 @@
-
-# The stock-boot witness reads the library shelf plugins from here; a hand copies them in, and none ride the checkout.
-tests/witness-shelf/
+# The served page's shell: `scripts/render-shell.mjs` renders it from the house's template tiddler at each build; no hand keeps it.
+/index.html

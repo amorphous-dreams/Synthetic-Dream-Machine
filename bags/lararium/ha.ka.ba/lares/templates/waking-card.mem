@@ -58,7 +58,9 @@ Your stream: <$text text=<<at>>/><$list filter="[<model>!is[blank]]" variable="m
 """>your bench (#/bench, the forge's facts on <$text text=<<branch>>/>): <$text text=<<bench>>/>
 </$list><$list filter="[<words>splitregexp[\n]trim[]prefix[''Aspect.'']first[]]" variable="aspect">your aspect (the part of the intent your bearing clarifies): <$text text={{{ [<aspect>removeprefix[''Aspect.'']trim[]] }}}/>
 </$list><<waking-card.goal>>this card opens wider or narrower, landing nothing: <$text text=`lares spirit om $(pet)$ stream=$(at)$ mu=_0 aperture=<pulse|beat|measure|arc|theme>`/>
-your orders: <$list filter="[<at>suffix[#/intent]]" variable="r"><$text text=`lares get title='$(shrine)$' slot='#/intent' aperture=arc`/></$list><$list filter="[<at>!suffix[#/intent]prefix[lar:///]]" variable="r"><$text text=`lares get title='$(own)$'`/></$list><$list filter="[<at>!suffix[#/intent]!prefix[lar:///]]" variable="r"><$text text=`lares get title='$(at)$'`/></$list>
+your orders: <$list filter="[<at>suffix[#/intent]]" variable="r"><$text text=`lares get title='$(shrine)$' slot='#/intent' aperture=arc`/></$list><$list filter="[<at>!suffix[#/intent]prefix[lar:///]]" variable="r"><$text text=`lares get title='$(own)$'`/></$list><$list filter="[<at>!suffix[#/intent]!prefix[lar:///]]" variable="r"><$text text=`lares get title='$(at)$'`/></$list><$list filter="[<own>!is[blank]addsuffix[/ah/]]" variable="ahs"><$list filter="[prefix<ahs>has[bearing]sort[created]last[]] :filter[get[breath]!match[hum]]" variable="last">
+this bearing already breathes; its last ah: <$text text={{{ [<last>get[text]splitregexp[\n]trim[]!is[blank]first[]split[]limit[240]join[]] }}}/>
+If you wrote those words, go on from them. If another mind may still work here, ask it first (<$text text=`lares msg to=$(pet)$ note='<your question>'`/>) or take another bearing.</$list></$list>
 <$list filter="[<words>!is[blank]]" variable="w">your stream's words, read whole:
 <$text text={{{ [<words>trim[]] }}}/>
 </$list>
@@ -355,6 +357,6 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nVLHBybU4FVOCR-ACLd_x-7JPdl6l4uYTzUSdGNPwcY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VTWc6FmZNxda3coWfcqbPGjus_FLctRABCH7st5fgLo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

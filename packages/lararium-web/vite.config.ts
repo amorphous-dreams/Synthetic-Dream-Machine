@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, normalize, resolve } from "node:path";
 
-const GENESIS_DIR = resolve(import.meta.dirname, "../../genesis");
+/** The genesis the dev and preview servers route: `LAR_GENESIS` names a scratch seed (the same name `build-genesis-island.ts` reads), else the tree's own. */
+const GENESIS_DIR = resolve(process.env["LAR_GENESIS"] ?? resolve(import.meta.dirname, "../../genesis"));
 const PRONAOS_RECORD = resolve(import.meta.dirname, "../../.pronaos-build/pronaos-artifact.json");
 
 /**
@@ -139,9 +140,27 @@ function serveCeremonyPolicy(): Plugin {
 // automerge-wasm's top-level-await is handled by the esnext target (build + dev),
 // so vite-plugin-top-level-await is NOT needed (and dropping it removes the @swc/core
 // native build that snagged pnpm's pre-run deps-check).
+/**
+ * The page's own TiddlyWiki plugin (`scripts/pack-page-wiki.mjs`), served to the page's script as `virtual:lares-page-wiki`:
+ * packed from `src/page/wiki/*.js` and the canon's `page-*.mem` carriers at each build, with no packed file on disk.
+ */
+function servePageWiki(): Plugin {
+  const id = "virtual:lares-page-wiki";
+  return {
+    name: "lararium:page-wiki",
+    resolveId(source) { return source === id ? `\0${id}` : null; },
+    async load(loaded) {
+      if (loaded !== `\0${id}`) return null;
+      // @ts-expect-error a plain node module, read by the build alone
+      const { packPageWiki } = await import("./scripts/pack-page-wiki.mjs") as { packPageWiki(): unknown };
+      return `export default ${JSON.stringify(packPageWiki())};`;
+    },
+  };
+}
+
 export default defineConfig({
   define: { __LAR_WALK_DOOR__: JSON.stringify(process.env["LAR_WALK_DOOR"] === "1") },
-  plugins: [wasm(), serveGenesisInDev(), serveCeremonyPolicy(), emitPronaosArtifactRecord()],
+  plugins: [wasm(), servePageWiki(), serveGenesisInDev(), serveCeremonyPolicy(), emitPronaosArtifactRecord()],
 
   // The worker is a SEPARATE rollup build — top-level plugins do NOT inherit, so wasm()
   // must be repeated for the worker to instantiate automerge's wasm. format "es" is

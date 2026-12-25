@@ -2,7 +2,7 @@
  * boot-census — the one home of the rule that decides which of a wiki's records may join TiddlyWiki's boot store
  * (`$tw.preloadTiddlers`) and which wait for boot to end and land as waves.
  *
- * TWO BOOTS READ IT, ONE SHAPE: the glass mirror (`glass-mirror.ts`, "the store a server hands a browser") and the island's wave
+ * TWO BOOTS READ IT, ONE SHAPE: the page engine (`page-stand.ts`, "the store a server hands a browser") and the island's wave
  * zero (`island-seed.ts`, the seed handed to `bootTw5`) each run census partition -> nalu form (`nalu-form.ts`) ->
  * `$tw.preloadTiddlers`. The glass refuses one kind more, a syncer, since it takes its truth from the port alone.
  *

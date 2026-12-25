@@ -54,6 +54,8 @@
 #   · every PACKED PLUGIN FILE: each `.json` at the top of `packages/lararium-tw5/plugins/`, the bake's
 #     own rule (`genesisPackedPluginFiles`), which holds the grammar bundle and the boot shadows. A file
 #     that declares a plugin envelope answers to its `title`; any other answers to its file name;
+#   · every SHELF PLUGIN PIN (`packages/lararium-node/scripts/shelf-plugin-pins.json`): the CAS blob under the pin's sha256
+#     answers to the pin's id, and a pin with no such blob reads RED;
 #   · the CAS: every blob the seed names stands at `genesis/cas/<sha256>` and hashes to that name, and
 #     the directory holds nothing else.
 # An engine blob absent from disk reads RED, never skipped: a comparison that did not run proves nothing.
@@ -134,6 +136,16 @@ for p in packed:
         reds.append(f"two sources answer to one blob id \"{bid}\": {rel(sources[bid][0])} and {rel(p)}")
         continue
     sources[bid] = (p, sha(p))
+
+# The shelf plugins: each pin names a body the bake read from the library realm's git, so the committed CAS blob under the
+# pin's sha256 stands as that id's source, and a pin with no such blob reads red.
+pins_path = root / "packages" / "lararium-node" / "scripts" / "shelf-plugin-pins.json"
+for pin in (json.loads(pins_path.read_text()) if pins_path.is_file() else []):
+    body = cas_dir / pin["sha256"]
+    if body.is_file():
+        sources[pin["id"]] = (body, sha(body))
+    else:
+        reds.append(f"PIN  {pin['id']} pins {pin['sha256']} and genesis/cas holds no such blob")
 
 for u in unread:
     reds.append(f"UNREAD  {u}")

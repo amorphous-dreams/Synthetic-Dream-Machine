@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { bootSetModuleTitles, bootSetTitles, censusRecords } from "../src/glass-mirror.js";
+import { bootSetModuleTitles, bootSetTitles } from "../src/boot-census.js";
+import { censusRecords } from "../src/port-census.js";
 
 const packed = (shadows: Record<string, Record<string, string>>) => JSON.stringify({ tiddlers: shadows });
 const record = (title: string, fields: Record<string, string>, omitted?: string[]) => ({ title, fields, ...(omitted ? { omitted } : {}) });

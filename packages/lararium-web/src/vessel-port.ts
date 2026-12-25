@@ -135,9 +135,8 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       case "coherence": return;
       case "port-msg": handlers.onPortMessage?.(msg.binding, msg.islandKey, msg.msg); return;
       case "port:refused":
-        // A placement the vessel refused reads as the transport's own refusal would have, and a refused open as its port gone.
-        handlers.onPortMessage?.(msg.binding, "", { type: "transport:refused", reason: msg.reason, binding: msg.binding });
-        if (msg.opening && msg.portId) handlers.onPortMessage?.(msg.binding, "", { type: "port:gone", portId: msg.portId, reason: msg.reason, binding: msg.binding });
+        // A placement the vessel refused reads as the transport's own refusal would have.
+        handlers.onPortMessage?.(msg.binding, "", { type: "transport:refused", reason: msg.reason, opening: msg.opening, binding: msg.binding, ...(msg.portId ? { portId: msg.portId } : {}) });
         return;
       case "ask": handlers.onAsk?.({ askId: msg.askId, kind: msg.kind, act: msg.act, words: msg.words, face: msg.face }); return;
       case "ask:settled": handlers.onAskSettled?.(msg.askId); return;
@@ -219,6 +218,8 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
     /** The console door's road: one held verb's argv path to the vessel's own table; a refusal rejects by name (`VesselRefused`). */
     verb: (argv: readonly string[], readFace: string) => call<unknown>((callId) => ({ t: "verb", callId, argv: [...argv], readFace })),
     restartDaemonIsland: (reason: string) => call<{ restarts: number; leg: string }>((callId) => ({ t: "walk:restart", callId, reason })),
+    /** A harness-only door (the walk build): the vessel says `ended` to this page by its own post. */
+    walkEnd(why: string): void { post({ t: "walk:end", why }); },
     /** A harness-only door (the walk build): one ward act over `bytes`, its passphrase asked through the ceremony. */
     walkWardAct: (bytes: Uint8Array) => call<{ key: string; signature: string }>((callId) => ({ t: "walk:ward", callId, bytes })),
     /** The crossing as the vessel last reported it. */

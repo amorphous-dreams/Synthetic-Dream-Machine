@@ -27,9 +27,8 @@ describe.skipIf(!!wikiSkip)(`glass landings cross the engine's crest door${skipN
 
     const listeners = new Set<(msg: any) => void>();
     const transport = { send() {}, onMessage(listener: (msg: any) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; } };
-    let tx = 0;
     const glass = makeGlassPortAdaptor({ wiki: engine.$tw.wiki as never, Tiddler: engine.$tw.Tiddler as never, transport, portId: "p", wikiUri: "wiki",
-      actor: "p", width: "full", mintTx: () => `tx-${++tx}`, crest: (run) => { road = "glass"; try { return lares.applyNaluCrest(run); } finally { road = "store"; } } });
+      actor: "p", width: "full", crest: (run) => { road = "glass"; try { return lares.applyNaluCrest(run); } finally { road = "store"; } } });
 
     const bag = "lar:///ha.ka.ba/wikis/glass-crest/working";
     const memory = new MemoryTiddlerStore(bag);
@@ -40,9 +39,9 @@ describe.skipIf(!!wikiSkip)(`glass landings cross the engine's crest door${skipN
     shore.start();
 
     // CAUSE 1, the glass: one port message carrying two records lands as ONE crest.
-    for (const hear of listeners) hear({ type: "port:changes", portId: "p", cursor: "c1", entries: [
-      { title: "one/title", seq: 1, fields: { text: "glass" }, causedBy: [] },
-      { title: "other/title", seq: 2, fields: { text: "beside" }, causedBy: [] },
+    for (const hear of listeners) hear({ type: "port:changes", portId: "p", entries: [
+      { title: "one/title", fields: { text: "glass" } },
+      { title: "other/title", fields: { text: "beside" } },
     ] });
     expect(wiki.getTiddler("one/title")?.fields.text, "the glass landing stands").toBe("glass");
     // CAUSE 2, the store: the shore lands the same title after it.
@@ -62,8 +61,8 @@ describe.skipIf(!!wikiSkip)(`glass landings cross the engine's crest door${skipN
     const listeners = new Set<(msg: any) => void>();
     const transport = { send() {}, onMessage(listener: (msg: any) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; } };
     const glass = makeGlassPortAdaptor({ wiki: engine.$tw.wiki as never, Tiddler: engine.$tw.Tiddler as never, transport, portId: "p", wikiUri: "wiki",
-      actor: "p", width: "full", mintTx: () => "tx" });
-    for (const hear of listeners) hear({ type: "port:changes", portId: "p", cursor: "c1", entries: [{ title: "bare/title", seq: 1, fields: { text: "bare" }, causedBy: [] }] });
+      actor: "p", width: "full" });
+    for (const hear of listeners) hear({ type: "port:changes", portId: "p", entries: [{ title: "bare/title", fields: { text: "bare" } }] });
     expect((engine.$tw.wiki as unknown as { getTiddler(t: string): { fields: Record<string, unknown> } | undefined }).getTiddler("bare/title")?.fields.text).toBe("bare");
     glass.close();
   });

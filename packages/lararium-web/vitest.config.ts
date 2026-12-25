@@ -50,8 +50,6 @@ const webNode = {
       "tests/arrival-relay.test.ts",
       "tests/carriage-frames.test.ts",
       "tests/ceremony.test.ts",
-      "tests/console-door.test.ts",
-      "tests/console-readings.test.ts",
       "tests/engine-refusal.test.ts",
       "tests/floor-broker.test.ts",
       "tests/floor-tab.test.ts",
@@ -60,9 +58,10 @@ const webNode = {
       "tests/kept-visit.test.ts",
       "tests/keyhive-wasm-boot.test.ts",
       "tests/loaf-buffer.test.ts",
-      "tests/route-hash.test.ts",
       "tests/page-life.test.ts",
       "tests/port-transport.test.ts",
+      "tests/page-wiki-waits.test.ts",
+      "tests/wikis-beside-ports.test.ts",
       "tests/vessel-port.test.ts",
       "tests/vessel-protocol-version.test.ts",
     ],
@@ -101,7 +100,7 @@ const launched: NamedProject[] = [
       {
         test: {
           name: "shore-writes-e2e",
-          include: ["tests/e2e/shore-writes.e2e.test.ts", "tests/e2e/second-boot.e2e.test.ts", "tests/e2e/offline-start.e2e.test.ts", "tests/e2e/vessel-worker.e2e.test.ts"],
+          include: ["tests/e2e/shore-writes.e2e.test.ts", "tests/e2e/second-boot.e2e.test.ts", "tests/e2e/offline-start.e2e.test.ts", "tests/e2e/vessel-worker.e2e.test.ts", "tests/e2e/page-stands.e2e.test.ts", "tests/e2e/house-adds.e2e.test.ts"],
           environment: "node",
           browser: { enabled: false },
           testTimeout: 90_000,
@@ -142,7 +141,7 @@ const launched: NamedProject[] = [
           name: "golden-whole-road-e2e",
           // The seventh silent loss rides the same project: both files stand a daemon and a real Chromium, so they take
           // the host one file at a time.
-          include: ["tests/e2e/golden-whole-road.e2e.test.ts", "tests/e2e/rest-before-reload.e2e.test.ts", "tests/e2e/glass-mirror.e2e.test.ts", "tests/e2e/glass-tabs.e2e.test.ts", "tests/e2e/mirror-boot-makes-no-request.e2e.test.ts"],
+          include: ["tests/e2e/golden-whole-road.e2e.test.ts", "tests/e2e/rest-before-reload.e2e.test.ts"],
           fileParallelism: false,
           environment: "node",
           browser: { enabled: false },

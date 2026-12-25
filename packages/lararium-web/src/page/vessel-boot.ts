@@ -1,0 +1,334 @@
+/**
+ * vessel-boot — the browser vessel's boot, as state and events, with no DOM.
+ *
+ * The page builds one vessel worker beside its keeper (or follows the tab that already leads the origin's store), hands it the
+ * served genesis seed and waits for its word that it stands. This module carries that whole road and paints nothing: every
+ * reading leaves as an event, and `state()` answers the latest of each, so a tiddler surface can read them through a status
+ * tiddler later. It asks the person nothing either: an ask the vessel raises (an unlock, a place card) leaves as an event with
+ * the doors its ceremony needs, and the caller decides how to show it.
+ *
+ * THE ROAD, in order:
+ *   1. the arrival probe: an origin that answers as a lararium's Pronaos gets dialled at its own relay; any other boots local;
+ *   2. the floor card and place AID this origin kept, read alone (the doors that set them wait on a tiddler surface);
+ *   3. the served seed, then the anchor check against the hearth's arrival descriptor before any crossing;
+ *   4. the tab's place: a ceremony broker and Web Locks let the origin's tabs share one vessel (one owner, the rest follow its
+ *      port); without either, this tab leads alone;
+ *   5. an owner's keeper reads the bundle's closure before the first vessel worker loads a byte of it;
+ *   6. `hello`, then the vessel's `status{vessel}`: it stands.
+ *
+ * A VESSEL MAY STAND MORE THAN ONCE under one page: a tab that followed takes the floor when its owner closes, and `again`
+ * boots afresh. Each stand leaves as a `stood` event; `stood` (the promise) answers the first alone, so a caller that holds a
+ * port rebinds on every `stood` event.
+ *
+ * WHAT THE OLD CONSOLE'S BOOT DID THAT THIS ONE LEAVES OUT, each by intent (the join road gets designed afresh as tiddlers):
+ *   - the skinny step-down and its crash record: the old page kept, per tab, evidence of a boot that died and stepped the next
+ *     boot down to a smaller surface. Its only reader burned with the old mirror; a boot that ends here says so by `ended`.
+ *   - the reset stand-down: the reset tab asked every other tab to release the store before it cleared it. No reset door
+ *     stands in the browser now (`lares reset` at a terminal clears a house), so no tab asks and none stands down.
+ *   - `status.wearNext` and wear-another-face: the vessel may name a face to wear next; this boot reads the field into
+ *     `state().status` and acts on none of it, since no face surface stands yet to offer the change.
+ *   - the console door and its verbs (`window.lares(...)` typed at a console): no page door speaks to the vessel by verb;
+ *     the engine's own `$tw.lares.callDoor` crosses the record port.
+ *   - finish-join, founding, the floor and invite carriage doors, the fleet doors, the phone seat, the page instruments and
+ *     the `?c4trace` worker route: all browser UI or its instruments, set aside as examples.
+ * KEPT, as an act with no paint: "boot local" under a relay probe that never answers (`bootLocal()` ends the probe by the
+ * person's word, and the boot goes on with no house dialled).
+ */
+import { requestDurableStorage, storageFloorReport, vesselLeaderLockName } from "@lararium/browser/page";
+import { OPFS_HOLD_LOCK } from "../ceremony-protocol.js";
+import type { GenesisSeed } from "@lararium/mesh/genesis-doc";
+import { readHearthFloorCard } from "@lararium/mesh/hearth-floor-pins";
+import type { StandingWait } from "@lararium/mesh/nalu";
+import { standCeremonyBroker } from "../ceremony-page.js";
+import { standFloorTab } from "../floor-tab.js";
+import { arrivalSeedAnchor, genesisCrossingVerdict, genesisSeedBase, readServedSeed } from "../genesis-anchor.js";
+import { keepVisit } from "../kept-visit.js";
+import { arrivalRelayUrl, keptFloorOf } from "../live-status.js";
+import { pageLifeOf } from "../page-life.js";
+import { standVesselPort, vesselWorkerOfPort, type VesselAsk, type VesselPort } from "../vessel-port.js";
+import type { VesselStatus } from "../vessel-protocol.js";
+// `?worker&url`: Vite builds each worker through its worker pipeline and yields the built file's URL. A URL handed on
+// indirectly would inline as a `data:` URI, where the worker's own dynamic imports cannot resolve.
+import daemonWorkerUrlStr from "../workers/daemon.worker.ts?worker&url";
+import wikiWorkerUrlStr from "../workers/wiki.worker.ts?worker&url";
+import vesselWorkerUrlStr from "../workers/vessel.worker.ts?worker&url";
+import keeperWorkerUrlStr from "../workers/keeper.worker.ts?worker&url";
+
+const VESSEL_IDB = "lares:vessel";
+const FLOOR_ANCHOR_KEY = "lares:floor-anchor";
+const FLOOR_CARD_KEY = "lares:floor-card";
+
+/** The vessel as it stands: its port, the public names it reported, and this tab's place among the origin's tabs. */
+export interface StoodVessel {
+  readonly vessel: VesselPort;
+  readonly did: string;
+  readonly verifyingKey: string;
+  /** The wiki the vessel shows first; the page's engine opens its port on this one. */
+  readonly activeWikiId: string;
+  readonly wikiAwaits: string | null;
+  readonly relayUrl: string | null;
+  readonly tab: "owner" | "follower";
+}
+
+type EndStage = "seed" | "anchor" | "custody" | "open";
+
+/** Every reading the boot gives off. A surface paints what it chooses; the boot waits on none of them. */
+export type VesselBootEvent =
+  | { readonly kind: "phase"; readonly phase: string }
+  /** The arrival probe went out; until `relay` follows, `bootLocal()` may end it. */
+  | { readonly kind: "probing" }
+  | { readonly kind: "relay"; readonly relayUrl: string | null }
+  | { readonly kind: "note"; readonly note: BootNoteKind; readonly tone: "info" | "warn"; readonly text: string }
+  | { readonly kind: "status"; readonly status: VesselStatus }
+  | { readonly kind: "waits"; readonly waits: readonly StandingWait[] }
+  | { readonly kind: "storage"; readonly storage: StorageSaid }
+  /** The vessel asks the person. `port` and `refused` carry the ceremony's two doors back to the vessel; `broker` names the ceremony's broker. */
+  | { readonly kind: "ask"; readonly ask: VesselAsk; readonly broker: ReturnType<typeof standCeremonyBroker>; readonly port: (port: MessagePort) => void; readonly refused: (refusal: string) => void }
+  | { readonly kind: "ask-settled"; readonly askId: string }
+  | { readonly kind: "port-message"; readonly binding: string; readonly islandKey: string; readonly msg: unknown }
+  | { readonly kind: "stood"; readonly stood: StoodVessel }
+  /** The boot ended short of a standing vessel, or a standing vessel ended: `stage` names where. `again` boots afresh. */
+  | { readonly kind: "ended"; readonly stage: EndStage; readonly why: string };
+
+/** What one boot note speaks of: the latest note of each kind stands in `state().notes`. */
+export type BootNoteKind = "bundle" | "bundle-floor" | "kept-visit" | "anchor" | "crossing" | "floor-card";
+
+/** The browser's answer on this origin's storage: the eviction class the page asked for, and the floor line where one stands. */
+export interface StorageSaid {
+  readonly persistence: "persistent" | "best-effort" | "unknown";
+  /** The floor in words (the seven-day line on a best-effort origin); null where storage persists. */
+  readonly floor: string | null;
+  readonly reason: string;
+}
+
+/** The latest of each reading, for a caller that arrives late. */
+export interface VesselBootState {
+  readonly phases: readonly string[];
+  readonly relayUrl: string | null | undefined;
+  readonly status: VesselStatus | null;
+  readonly waits: readonly StandingWait[];
+  readonly notes: Readonly<Partial<Record<BootNoteKind, { readonly tone: "info" | "warn"; readonly text: string }>>>;
+  readonly storage: StorageSaid | null;
+  readonly asks: readonly VesselAsk[];
+  readonly stood: StoodVessel | null;
+  readonly ended: { readonly stage: EndStage; readonly why: string } | null;
+}
+
+export interface VesselBootEnv {
+  readonly location: Location;
+  readonly window: Window;
+  readonly document: Document;
+  readonly fetch: (input: string, init?: RequestInit) => Promise<Response>;
+}
+
+const keptFloorAnchor = (origin: string): { readonly aid: string; readonly via: "transfer" } | null => {
+  try {
+    const aid = localStorage.getItem(`${FLOOR_ANCHOR_KEY}:${origin}`);
+    return aid && /^[0-9a-f]{64}$/.test(aid) ? { aid, via: "transfer" } : null;
+  } catch { return null; }
+};
+const keptFloorCard = (origin: string): string | null => {
+  try { return localStorage.getItem(`${FLOOR_CARD_KEY}:${origin}`); } catch { return null; }
+};
+
+/**
+ * Boot this tab's vessel. Returns at once: `stood` settles when the vessel stands (it never rejects; a boot that ends short
+ * says so by an `ended` event and leaves `stood` pending until `again` brings one up).
+ */
+export function bootVessel(env: VesselBootEnv = { location, window, document, fetch: (input, init) => fetch(input, init) }) {
+  const listeners = new Set<(event: VesselBootEvent) => void>();
+  const phases: string[] = [];
+  const asks = new Map<string, VesselAsk>();
+  let relay: string | null | undefined;
+  let status: VesselStatus | null = null;
+  let waits: readonly StandingWait[] = [];
+  const notes: Partial<Record<BootNoteKind, { tone: "info" | "warn"; text: string }>> = {};
+  let storage: StorageSaid | null = null;
+  let stoodAs: StoodVessel | null = null;
+  let endedAs: { stage: EndStage; why: string } | null = null;
+  let settle!: (stood: StoodVessel) => void;
+  const stood = new Promise<StoodVessel>((resolve) => { settle = resolve; });
+  const emit = (event: VesselBootEvent): void => { for (const listener of listeners) listener(event); };
+  const note = (kind: BootNoteKind, tone: "info" | "warn", text: string): void => { (tone === "warn" ? console.warn : console.log)(`[vessel] ${text}`); notes[kind] = { tone, text }; emit({ kind: "note", note: kind, tone, text }); };
+  const end = (stage: EndStage, why: string): void => { endedAs = { stage, why }; console.error(`[vessel] ${why}`); emit({ kind: "ended", stage, why }); };
+
+  const daemonWorkerUrl = new URL(daemonWorkerUrlStr, import.meta.url);
+  const workerScriptUrl = new URL(wikiWorkerUrlStr, import.meta.url);
+  const vesselWorkerUrl = new URL(vesselWorkerUrlStr, import.meta.url);
+  const keeperWorkerUrl = new URL(keeperWorkerUrlStr, import.meta.url);
+  const ceremonyBroker = standCeremonyBroker();
+
+  // THE KEEPER WORKER: one per page, beside every vessel worker the page builds. It reads the closure record the build wrote and
+  // re-hashes every file it names on its own thread, then says so (`bundle`); the first vessel worker loads only after that word.
+  let keeperWorker: Worker | null = null;
+  let keeperBundle: Promise<void> | null = null;
+  let servedImage: string | null = null;
+  let vesselStood!: () => void;
+  const vesselStands = new Promise<void>((resolve) => { vesselStood = resolve; });
+  const keeperBesidePage = (): Worker => {
+    if (keeperWorker) return keeperWorker;
+    const keeper = new Worker(keeperWorkerUrl, { type: "module", name: "lares-keeper" });
+    keeperBundle = new Promise<void>((read) => {
+      keeper.addEventListener("message", (e: MessageEvent) => {
+        const said = e.data as { t?: unknown; image?: unknown; reading?: unknown; why?: unknown; floor?: unknown; floorReading?: unknown; floorWhy?: unknown } | null;
+        if (said?.t !== "bundle") return;
+        servedImage = typeof said.image === "string" ? said.image : null;
+        if (servedImage === null) note("bundle", "warn", `bundle ${String(said.reading)}: ${String(said.why)}`);
+        if (typeof said.floor !== "string") note("bundle-floor", "warn", `bundle floor ${String(said.floorReading)}: ${String(said.floorWhy)}`);
+        read();
+      });
+      keeper.addEventListener("error", () => read());
+    });
+    keeperWorker = keeper;
+    return keeper;
+  };
+  /** A vessel worker beside the page's keeper: the keeper's act door reaches it ahead of every page message. */
+  const vesselWorkerBesideKeeper = (): Worker => {
+    const keeper = keeperBesidePage();
+    const worker = new Worker(vesselWorkerUrl, { type: "module", name: "lares-vessel" });
+    const { port1, port2 } = new MessageChannel();
+    keeper.postMessage({ t: "vessel" }, [port1]);
+    worker.postMessage({ t: "keeper:port" }, [port2]);
+    return worker;
+  };
+
+  /** The vessel this tab leads or follows, and the files' hold it keeps for a worker it built itself. */
+  let leading: { readonly vessel: VesselPort; readonly stopLife: () => void; readonly letGo: (() => void) | null } | null = null;
+  /** THE FILES A VESSEL WORKER MAY HOLD: the tab holds `OPFS_HOLD_LOCK` shared for its worker, since the worker's own locks free
+   *  at terminate before its OPFS handles do. */
+  const holdFiles = (): (() => void) => {
+    let letGo = (): void => {};
+    const held = new Promise<void>((resolve) => { letGo = resolve; });
+    void navigator.locks?.request(OPFS_HOLD_LOCK, { mode: "shared" }, () => held).catch(() => { /* an engine that refuses the lock holds nothing */ });
+    return () => letGo();
+  };
+  const standVessel = (handlers: Parameters<typeof standVesselPort>[1], port?: MessagePort): VesselPort => {
+    if (leading) { leading.stopLife(); leading.vessel.terminate(); leading.letGo?.(); leading = null; }
+    const owned = port ? null : vesselWorkerBesideKeeper();
+    const vessel = standVesselPort(owned ?? vesselWorkerOfPort(port!), handlers);
+    // The page's life signals cross to the vessel: a hidden page asks the wiki islands to drain, a leaving one closes its session.
+    const stopLife = pageLifeOf(env.window, env.document)((life) => vessel.pageLife(life));
+    leading = { vessel, stopLife, letGo: owned ? holdFiles() : null };
+    return vessel;
+  };
+
+  interface Boot { readonly relayUrl: string | undefined; readonly floor: ReturnType<typeof keptFloorOf>["floor"]; readonly floorAnchor: ReturnType<typeof keptFloorOf>["anchor"];
+    readonly genesisCasBaseUrl: string; readonly genesisSeed: GenesisSeed; readonly seedCid: string }
+
+  const lead = async (boot: Boot, port?: MessagePort): Promise<void> => {
+    // THE CLOSURE VERIFIES BEFORE THE FIRST VESSEL WORKER LOADS a byte of it.
+    if (!port) { keeperBesidePage(); await keeperBundle; vesselStood(); }
+    let openedYet = false;
+    let opened!: (vessel: NonNullable<VesselStatus["vessel"]>) => void;
+    let ended!: (why: { readonly why: string; readonly stage: "custody" | "open" }) => void;
+    const reported = new Promise<NonNullable<VesselStatus["vessel"]>>((resolve) => { opened = resolve; });
+    const stopped = new Promise<{ readonly why: string; readonly stage: "custody" | "open" }>((resolve) => { ended = resolve; });
+    const vessel: VesselPort = standVessel({
+      onPhase: (phase) => { phases.push(phase); emit({ kind: "phase", phase }); },
+      onWaits: (standing) => { waits = standing; emit({ kind: "waits", waits }); },
+      onPortMessage: (binding, islandKey, msg) => emit({ kind: "port-message", binding, islandKey, msg }),
+      onStatus: (next) => {
+        status = next;
+        emit({ kind: "status", status: next });
+        if (next.vessel) opened(next.vessel);
+        // THE FACE'S LAST SESSION CLOSED AND THE VESSEL RESTS AT ITS FLOOR: a page the browser restores from its back-forward
+        // cache holds a session that stands closed, so it boots afresh and asks for its unlock again.
+        if (next.floor === "floor" && openedYet) env.window.addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) env.location.reload(); }, { once: true });
+      },
+      onAsk: (ask) => {
+        asks.set(ask.askId, ask);
+        emit({ kind: "ask", ask, broker: ceremonyBroker, port: (ceremonyPort) => vessel.ceremonyPort(ask.askId, ceremonyPort), refused: (refusal) => vessel.ceremonyRefused(ask.askId, refusal) });
+      },
+      onAskSettled: (askId) => { asks.delete(askId); emit({ kind: "ask-settled", askId }); },
+      onEnded: (why, stage) => { ended({ why, stage }); if (openedYet) end(stage, why); },
+    }, port);
+    vessel.hello({
+      idbName: VESSEL_IDB, hostId: "elyncia-browser", wikiId: "herm", genesisSeed: boot.genesisSeed, genesisCasBaseUrl: boot.genesisCasBaseUrl,
+      daemonWorkerUrl: daemonWorkerUrl.href, workerScriptUrl: workerScriptUrl.href,
+      ...(boot.relayUrl ? { relayUrl: boot.relayUrl } : {}),
+      ...(boot.floor ? { floorCard: boot.floor.text } : {}),
+      ...(boot.floorAnchor ? { floorAnchor: boot.floorAnchor } : {}),
+    });
+    const outcome = await Promise.race([reported.then((v) => ({ kind: "stood" as const, v })), stopped.then((e) => ({ kind: "ended" as const, e }))]);
+    // A leader whose vessel refused to open keeps the lead (no other tab could open the store either); `again` retries.
+    if (outcome.kind === "ended") { end(outcome.e.stage, outcome.e.why); return; }
+    openedYet = true;
+    endedAs = null;
+    stoodAs = { vessel, did: outcome.v.did, verifyingKey: outcome.v.verifyingKey, activeWikiId: outcome.v.activeWikiId, wikiAwaits: outcome.v.wikiAwaits ?? null,
+      relayUrl: boot.relayUrl ?? null, tab: port ? "follower" : "owner" };
+    // THE VISIT RESTS: this boot's own files stay with the browser, so its next waking asks no house for them.
+    if (!port && servedImage) void keepVisit({ image: servedImage, seedCid: boot.seedCid }).then((visit) => {
+      if ("why" in visit) note("kept-visit", "warn", `this browser kept no visit, so a reload still needs the house: ${visit.why}`);
+      else note("kept-visit", "info", `this browser keeps the whole visit (${visit.kept} files): it stands again with the house away`);
+    });
+    // The page alone may ask `navigator.storage.persist()`, so the boot asks it and reports the floor's reading.
+    void requestDurableStorage().then((reading) => { storage = { persistence: reading.persistence, floor: storageFloorReport(reading), reason: reading.reason }; emit({ kind: "storage", storage }); }).catch(() => { /* an unreadable storage surface reports nothing */ });
+    env.window.addEventListener("online", () => vessel.reconnect());
+    emit({ kind: "stood", stood: stoodAs });
+    settle(stoodAs);
+  };
+
+  let floorTab: ReturnType<typeof standFloorTab> | null = null;
+  /** The person's word that ends a pending probe; a no-op once the probe answered. */
+  let pressLocal = (): void => {};
+  const run = async (): Promise<void> => {
+    endedAs = null;
+    phases.length = 0;
+    const local = new Promise<void>((resolve) => { pressLocal = resolve; });
+    emit({ kind: "probing" });
+    const relayUrl = await arrivalRelayUrl(env.location, (input, init) => env.fetch(input, init), local);
+    relay = relayUrl ?? null;
+    emit({ kind: "relay", relayUrl: relay });
+    const { floor, anchor: floorAnchor } = keptFloorOf({ card: keptFloorCard(env.location.origin), anchor: keptFloorAnchor(env.location.origin) }, readHearthFloorCard);
+    // The seed and its CAS blobs come off the hearth's own /genesis alone; no URL key chooses them.
+    const genesisCasBaseUrl = genesisSeedBase(env.location.origin);
+    let served: Awaited<ReturnType<typeof readServedSeed>>;
+    try { served = await readServedSeed(genesisCasBaseUrl, (input) => env.fetch(input, { cache: "no-store" })); }
+    catch (error) { end("seed", error instanceof Error ? error.message : String(error)); return; }
+    // THE ANCHOR, before any crossing: a served seed whose CID differs from the one the hearth's descriptor names refuses by name.
+    if (relayUrl) {
+      const verdict = genesisCrossingVerdict(served.cid, await arrivalSeedAnchor(relayUrl, (input) => env.fetch(input, { cache: "no-store" })), { pageOrigin: env.location.origin });
+      if (verdict.kind === "refuse") { end("anchor", verdict.text); return; }
+      if (verdict.kind === "uncompared") note("anchor", "warn", verdict.text);
+      note("crossing", "info", `CROSSING → ${relayUrl}`);
+      if (floor && floor.card === null) note("floor-card", "warn", "the floor card this browser kept does not read");
+      else if (floor && !floorAnchor) note("floor-card", "warn", "the floor card carries no weight alone: it files only against the place AID");
+    } else note("crossing", "info", "PURE LOCAL BOOT: no node vessel dialled");
+    const boot: Boot = { relayUrl, floor, floorAnchor, genesisCasBaseUrl, genesisSeed: served.seed as GenesisSeed, seedCid: served.cid };
+    const broker = await ceremonyBroker;
+    if ("refusal" in broker || !navigator.locks) { await lead(boot); return; }
+    if (floorTab) {
+      if (floorTab.role() === "owner") await lead(boot);
+      else if (floorTab.role() === "follower") env.location.reload();
+      return;
+    }
+    floorTab = standFloorTab({
+      locks: navigator.locks, lockName: vesselLeaderLockName(VESSEL_IDB), tabSession: crypto.randomUUID(),
+      broker: {
+        post: (m, t) => broker.worker.postMessage(m, t ?? []),
+        listen: (listener) => {
+          const receive = (e: MessageEvent): void => listener(e.data, e.ports);
+          navigator.serviceWorker.addEventListener("message", receive);
+          return () => navigator.serviceWorker.removeEventListener("message", receive);
+        },
+      },
+      pageLife: pageLifeOf(env.window, env.document),
+      // A FOLLOWER'S ASK WAITS ON THE STAND: the leader builds its vessel only once its keeper read the bundle, so a port asked
+      // meanwhile answers from the vessel that stands then.
+      lead: () => { void lead(boot); return { mintPort: (w, s) => vesselStands.then(() => leading ? leading.vessel.mintPort(w, s) : null) }; },
+      follow: (port) => { void lead(boot, port); },
+    });
+  };
+  void run();
+
+  return {
+    stood,
+    /** Subscribe to every reading from here on; `state()` answers what came before. */
+    on(listener: (event: VesselBootEvent) => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    state: (): VesselBootState => ({ phases: [...phases], relayUrl: relay, status, waits, notes: { ...notes }, storage, asks: [...asks.values()], stood: stoodAs, ended: endedAs }),
+    /** End a relay probe that has not answered: the boot goes on with no house dialled. */
+    bootLocal(): void { pressLocal(); },
+    /** Boot again after an `ended` (an unlock the person declined, a store another tab held): a fresh worker, the same road. */
+    again(): void { if (endedAs !== null) { stoodAs = null; void run(); } },
+  };
+}

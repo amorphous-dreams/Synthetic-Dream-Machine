@@ -30,7 +30,7 @@
  * `spokenParams` spells a bound call that way for a cure. What either prints, `foldAddressParams` folds back to the same record.
  */
 import { wikiCardOf } from "./lar-uris.js";
-import { OWNER_PETNAME, carriedRef, qualifiedLarText, readQualifiedLar, titleOfLar } from "./realm-prefix.js";
+import { carriedRef, qualifiedLarText, readQualifiedLar, titleOfLar } from "./realm-prefix.js";
 import type { IslandBook } from "./island.js";
 import { titleFragment, wikiTitle } from "./wiki-title.js";
 
@@ -132,7 +132,7 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     return { params: { ...params } };
   }
   const { grant, slug, root, fragment } = read.lar;
-  // A FACE ANSWERS BY ITS PET NAME OR ITS KEY-ID (lar:///ha.ka.ba/memory/rulings/a-face-reads-who-at-daemon); past here only the pet name rides.
+  // EVERY FACE WEARS A PET NAME (lar:///ha.ka.ba/memory/rulings/a-face-reads-who-at-daemon). A machine may ask by key-id; past here only the pet name rides.
   const petOf = (word: string | null): string | null => (word === null ? null : ctx.visits?.keyed?.(word) ?? word);
   const owner = petOf(read.lar.owner), who = petOf(read.lar.who);
   // A speaker's session form (`alias:grant@…`) names a turn's speaker, never an island.
@@ -285,10 +285,6 @@ export function faceOfVisit(target: unknown, reach: AddressReach): string | null
 /** A wiki as an address spells it: an owner or none, a slug or a blank. */
 interface WikiWord { readonly owner: string | null; readonly slug: string | null }
 
-/** A word as an address seats it: a realm leads as a prefix, and a face no pet name reaches (its key-id may open on a digit) sits at `<key-id>@daemon`. */
-const seatedWord = (word: WikiWord): { readonly owner: string | null; readonly who: string | null; readonly slug: string | null } =>
-  word.owner !== null && !OWNER_PETNAME.test(word.owner) ? { owner: null, who: word.owner, slug: word.slug ?? DAEMON_WORD } : { owner: word.owner, who: null, slug: word.slug };
-
 /** The words that may reach a space from elsewhere, in the order to try: a face's blank, a realm's own wiki blank under its owner, the book's word. */
 function wordsFor(space: string, reach: AddressReach): readonly WikiWord[] {
   const face = Object.entries(reach.faces ?? {}).find(([, held]) => held === space)?.[0];
@@ -306,8 +302,7 @@ function wordsFor(space: string, reach: AddressReach): readonly WikiWord[] {
  * reaches it under an owner alone (`<owner>:lar://<wiki>/…`). A title no path can carry (`Room 4`, `$:/config/x`, a title that itself
  * spells another wiki's address) rides the fragment. Null where no word of this book reaches the space, or no fold reads it back.
  *
- * AN ANSWER NAMES WHERE A RECORD STANDS, NEVER WHO ASKED: `who@` belongs in an ask, and an answer carries it only for a face no pet
- * name reaches (`lar://<key-id>@daemon/…`). A realm's own wiki
+ * AN ANSWER NAMES WHERE A RECORD STANDS, NEVER WHO ASKED: no spelling here carries `who@`, which belongs in an ask. A realm's own wiki
  * (the one of its pet name) reads blank under its owner, `kahu:lar:///…`; its other wikis keep their word, `kahu:lar://notes/…`.
  *
  * `visited` names the lit face whose wiki answered a visit: its realm stands in front, `<realm>:lar:///…` for its daemon wiki and
@@ -342,14 +337,13 @@ function spelled(title: string, space: string, reach: AddressReach, visited: str
     return visit === visited && params["title"] === title && (blank(params["recipe"]) ? here : params["recipe"]) === space;
   };
   for (const word of words) {
-    const seat = seatedWord(word);
     let local: string;
-    try { local = qualifiedLarText({ ...seat, path: "", fragment: titleFragment(title) }); }
+    try { local = qualifiedLarText({ owner: word.owner, who: null, slug: word.slug, path: "", fragment: titleFragment(title) }); }
     catch { return null; } // a lone surrogate encodes to no fragment
     // THE CARRIAGE SPEAKS A BEARING ROOT'S CROSSING; it names no blank wiki under an owner, so that one form writes through its parts.
     const read = readQualifiedLar(title);
-    const carried = seat.who !== null || (word.owner !== null && word.slug === null)
-      ? read.ok && read.lar.owner === null && read.lar.slug === null ? qualifiedLarText({ ...read.lar, ...seat }) : title
+    const carried = word.owner !== null && word.slug === null
+      ? read.ok && read.lar.owner === null && read.lar.slug === null ? qualifiedLarText({ ...read.lar, owner: word.owner }) : title
       : carriedRef(title, { realm: word.owner, wiki: word.slug }, { realm: null, wiki: null });
     // A PLAIN TITLE CARRIES NO WIKI, so where a word names one the title rides that wiki's fragment.
     if ((carried !== title || (word.owner === null && word.slug === null)) && lands(carried)) return carried;
@@ -364,8 +358,7 @@ function spelled(title: string, space: string, reach: AddressReach, visited: str
  */
 export function wikiAddressOf(space: string, reach: AddressReach, visited?: string): string | null {
   for (const word of placeWords(space, reach, visited)) {
-    const seat = seatedWord(word);
-    const address = `${seat.owner === null ? "" : `${seat.owner}:`}lar://${seat.who === null ? "" : `${seat.who}@`}${seat.slug ?? ""}/`;
+    const address = `${word.owner === null ? "" : `${word.owner}:`}lar://${word.slug ?? ""}/`;
     const folded = foldAddressParams({ title: address }, reach.book, { ...reach, whole: true });
     const recipe = folded.params?.["recipe"];
     if (folded.refusal === undefined && folded.visit === visited && (blank(recipe) ? DOOR_SPACE : recipe) === space) return address;

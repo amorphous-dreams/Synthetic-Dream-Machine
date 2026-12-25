@@ -21,9 +21,8 @@ async function glass() {
     send(msg: { type: string; [key: string]: unknown }) { sent.push(msg); void rig.send(msg); },
     onMessage(listener: (msg: any) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
   };
-  let next = 0;
   const adaptor = makeGlassPortAdaptor({ wiki: wiki.wiki, Tiddler: wiki.$tw.Tiddler,
-    transport, portId: "p", wikiUri: "wiki", actor: "p", width: "full", mintTx: () => `tx-${++next}` });
+    transport, portId: "p", wikiUri: "wiki", actor: "p", width: "full" });
   const stopPrompt = makeDraftNewerBasePrompt({ wiki: wiki.wiki, Tiddler: wiki.$tw.Tiddler, adaptor });
   async function settle() {
     for (let i = 0; i < 5; i++) {

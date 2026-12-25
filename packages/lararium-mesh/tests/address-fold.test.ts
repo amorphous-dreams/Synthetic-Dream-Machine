@@ -274,10 +274,8 @@ describe("the fold reads backwards: an address for each record, and a call as it
     for (const asked of ["lar://daemon/", "lar://mara@daemon/", "mara:lar://daemon/", "lar://140ae733af31@daemon/"]) expect(fold(`${asked}${STREAM}`).params, asked).toEqual({ title: HOSTLESS, recipe: "default" });
     expect(fold(`lar://steward@daemon/${STREAM}`).refusal?.reason).toBe("face-not-open");
     expect(fold(`lar://stranger@daemon/${STREAM}`).refusal?.reason).toBe("address-who-unknown");
-    // A face no pet name reaches answers under its key-id, and that address reads back to the same record.
-    const bare = { book, faces: { mara: "default" }, visits: { self: 0, lit: { "35c8c83c5ecf": 1 }, dark: [] } };
-    expect(addressOf(HOSTLESS, "default", bare, "35c8c83c5ecf")).toBe(`lar://35c8c83c5ecf@daemon/${STREAM}`);
-    expect(foldAddressParams({ title: `lar://35c8c83c5ecf@daemon/${STREAM}` }, book, bare)).toMatchObject({ params: { title: HOSTLESS, target: "h1" }, visit: "35c8c83c5ecf" });
+    // A machine asks by key-id; every answer speaks the pet name.
+    expect(addressOf(HOSTLESS, "default", ctx, "engineer")).toBe(`engineer:lar:///${STREAM}`);
     // A realm that wears no face binds no `daemon`.
     expect(fold(`kahu:lar://daemon/${STREAM}`).refusal?.reason).toBe("address-out-of-reach");
   });

@@ -156,12 +156,10 @@ export function faceRealmsOfLabels(shelf: readonly FaceLabel[], faces: { readonl
     return label !== undefined && label.handleIndex === face.handleIndex ? label.petname : null;
   };
   const mine = petnameOf(faces.caller);
-  // Where no label names a face, its key-id does.
-  const word = mine ?? faces.caller.keyId ?? null;
-  if (word !== null) own[word] = DAEMON_SPACE;
+  if (mine !== null) own[mine] = DAEMON_SPACE;
   for (const face of faces.others) {
-    const name = petnameOf(face) ?? face.keyId ?? null;
-    if (name !== null && name !== word) lit[name] = face.handleIndex;
+    const name = petnameOf(face);
+    if (name !== null && name !== mine) lit[name] = face.handleIndex;
   }
   // A face the house holds that no lit face wears stands shut; a former instance of a lit face's pet name never counts.
   for (const label of shelf) {
