@@ -9,12 +9,12 @@
  *   pack.json                  two foreign-titled tiddlers
  *
  *   ENTER   server: the wiki folder's `tiddlers/` (`$tw.loadTiddlersFromPath` reads them at boot)
- *           island: `lares ingest source=<dir> to=lar:///ha.ka.ba/bags/lararium apply=true yes=true`, from a
- *                   holding directory BESIDE the bag's mirror (`<root>/bags/parity-in/…`)
+ *           island: a LOAD (`lar:///carriage.bag.loads`) into the herm's working layer, from a holding directory
+ *                   apart from the mirror (`<root>/parity-in/…`)
  *   LEAVE   server: `tiddlywiki --savewikifolder` — the same `generateTiddlerFileInfo` +
  *                   `saveTiddlerToFileSync` law the filesystem adaptor writes through, under a
  *                   real `$:/config/FileSystemPaths` carrying the loci rule
- *           island: the projector into `<root>/bags/lararium/…`, where no file stood
+ *           island: the projector into the herm's working mirror, where no file stood
  *
  * THE SOURCE ENTERS BESIDE THE MIRROR, NEVER INSIDE IT. A projection of an unchanged carrier writes
  * nothing: a file a hand laid in the mirror says what its records say, so the island leaves its bytes as
@@ -22,9 +22,7 @@
  * the island WRITES, so the island's door reads the source from a holding directory of its own and the
  * projector lays every file fresh under the mirror.
  *
- * The two trees agree file-for-file where the house rides TW5's law; where they DISAGREE the
- * finding is named here with file:line, cured on the house side when the house strayed, held as a
- * loud `test.fails` when the cure belongs to a file another spirit owns.
+ * The two trees agree file-for-file, since the house rides TW5's law.
  *
  * Both doors are real; the witness skips LOUDLY when either cannot open.
  */
@@ -33,14 +31,14 @@ import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, relative } from "node:path";
-import { targetInstance, stageDir, type LarInstance } from "../harness/instance.js";
+import { targetInstance, stageDir, wikiWorkspaceDir, type LarInstance } from "../harness/instance.js";
 import { bootForkServer, forkMissing, layWikiFolder, runFork, REPO_ROOT, type ForkServer } from "./parity-fork-server.js";
 
 const CLI_BIN   = join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js");
 const NODE_MAIN = join(REPO_ROOT, "packages/lararium-node/dist/src/main.js");
 
-const BAG_URI  = "lar:///ha.ka.ba/bags/lararium";
-const REL_DIR  = "ha.ka.ba/lares/parity";
+const BAG_URI  = "lar:///ha.ka.ba/wikis/herm/working";
+const REL_DIR  = "ha.ka.ba/bags/herm";
 const NOTE_URI = `lar:///${REL_DIR}/note`;
 const PHOTO_URI = `lar:///${REL_DIR}/photo`;
 const PACK_MEMBERS = ["HelloParity", "SecondParity"] as const;
@@ -101,11 +99,10 @@ function laySource(dir: string): void {
 
 let lar: LarInstance;
 let fork: ForkServer;
-let islandDir = "";     // <root>/bags/lararium/ha.ka.ba/lares/parity — the PROJECTION (the island wrote every file here)
-let islandIn = "";      // <root>/bags/parity-in/ha.ka.ba/lares/parity — the SOURCE the island's door read
-let serverOut = "";     // <fork root>/out/tiddlers/ha.ka.ba/lares/parity
+let islandDir = "";     // <the herm's working mirror>/ha.ka.ba/bags/herm — the PROJECTION (the island wrote every file here)
+let islandIn = "";      // <root>/bags/parity-in/ha.ka.ba/bags/herm — the SOURCE the island's door read
+let serverOut = "";     // <fork root>/out/tiddlers/ha.ka.ba/bags/herm
 let serverPaths: Record<string, string> = {};
-let islandRepack: { count: number; text: string } = { count: 0, text: "" };
 
 describe.skipIf(gaps.length > 0)("★ NON-MEME PARITY — one file, two doors, one .meta law ★", () => {
   beforeAll(async () => {
@@ -127,11 +124,11 @@ describe.skipIf(gaps.length > 0)("★ NON-MEME PARITY — one file, two doors, o
 
     // ── the island door ───────────────────────────────────────────────────────────────────────
     lar = await targetInstance();
-    islandDir = join(lar.root, "bags/lararium", REL_DIR);
-    islandIn = join(lar.root, "bags/parity-in", REL_DIR);
+    islandDir = join(wikiWorkspaceDir(lar.root, "herm"), REL_DIR);
+    islandIn = join(lar.root, "parity-in", REL_DIR);
     laySource(islandIn);
-    const r = await lar.cli(["ingest", `source=${islandIn}`, `to=${BAG_URI}`, "apply=true", "yes=true", "json=true"]);
-    if (r.json?.["ok"] !== true) throw new Error(`ingest failed: ${said(r)}`);
+    const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${islandIn}`, `to=${BAG_URI}`, "in-wiki=herm", "yes=true", "json=true"]);
+    if (r.json?.["ok"] !== true) throw new Error(`load failed: ${said(r)}`);
     // Settle: the projector lays the sidecar under the mirror in TW5's sorted field order once the record lands.
     const deadline = Date.now() + 90_000;
     while (Date.now() < deadline) {
@@ -141,12 +138,6 @@ describe.skipIf(gaps.length > 0)("★ NON-MEME PARITY — one file, two doors, o
       await sleep(500);
     }
     await sleep(3_000);
-    const repack = await lar.cli(["lar:///carriage.bundle.repacks", `source=${join(islandIn, "pack.json")}`, `from=${BAG_URI}`, `out=${join(lar.root, "repack.json")}`, "json=true"]);
-    if (repack.json?.["ok"] === true) {
-      islandRepack = { count: Number((repack.json["data"] as Record<string, unknown>)["count"]), text: readFileSync(join(lar.root, "repack.json"), "utf8") };
-    } else {
-      console.error(`REPACK did not answer: ${said(repack)}`);
-    }
   });
 
   afterAll(async () => {
@@ -264,33 +255,16 @@ describe.skipIf(gaps.length > 0)("★ NON-MEME PARITY — one file, two doors, o
     expect(readFileSync(join(stockDir, "photo.png.meta")).equals(islandMeta)).toBe(true);
   });
 
-  test("the pack: both doors keep the membership aside in $:/config/OriginalTiddlerPaths", () => {
-    for (const t of PACK_MEMBERS) expect(serverPaths[t], `server: ${t}`).toMatch(/pack\.json$/);
-    expect(islandRepack.count).toBe(PACK_MEMBERS.length);
-    const members = (JSON.parse(islandRepack.text) as { title: string }[]).map((m) => m.title).sort();
-    expect(members).toEqual([...PACK_MEMBERS].sort());
-  });
-
-  /**
-   * NAMED DIVERGENCE — the pack leaves by two laws. `--savewikifolder` writes every member as its
-   * own `<title>.tid` at the tiddlers root (savewikifolder.js:186-200 runs `generateTiddlerFileInfo`
-   * per tiddler; a foreign title has no loci path, so TW5's flattened-title default sites it); the
-   * island sites a foreign title nowhere (`bag-paths.ts` `carrierBaseRelPath` → null) and
-   * re-renders the pack whole by REPACK (action-handler.ts, the `$:/config/OriginalTiddlerPaths`
-   * aside). On purpose: a foreign-titled member owns no file of its own on the island
-   * (disk-projection#/projection-routing rule 2).
-   */
-  test("NAMED: the server explodes the pack into per-member .tid files; the island keeps it packed", () => {
+  test("the pack: both doors write each member as its own .tid at the tree's root, and neither writes the pack back", () => {
     for (const t of PACK_MEMBERS) {
+      expect(serverPaths[t], `server: ${t}`).toMatch(/pack\.json$/);
       expect(existsSync(join(serverOut, "../../..", `${t}.tid`)), `server: tiddlers/${t}.tid`).toBe(true);
-      expect(walk(join(lar.root, "bags/lararium")).some((f) => f.endsWith(`${t}.tid`)), `island: ${t}.tid must not exist`).toBe(false);
+      expect(existsSync(join(wikiWorkspaceDir(lar.root, "herm"), `${t}.tid`)), `island: ${t}.tid`).toBe(true);
     }
-    // The pack owns no file under the mirror: its members ride records, and REPACK re-renders it whole.
-    expect(existsSync(join(islandDir, "pack.json")), "a pack never projects back").toBe(false);
-    expect(islandRepack.count).toBe(PACK_MEMBERS.length);
+    expect(existsSync(join(islandDir, "pack.json"))).toBe(false);
   });
 
-  test("file-for-file: under the loci path the trees agree, minus the one named divergence (the pack)", () => {
+  test("file-for-file: under the loci path the trees agree", () => {
     const serverFiles = walk(serverOut).map((f) => relative(serverOut, f)).sort();
     const islandFiles = walk(islandDir).map((f) => relative(islandDir, f)).sort();
     expect(serverFiles).toEqual(["note.md", "note.md.meta", "photo.png", "photo.png.meta"]);

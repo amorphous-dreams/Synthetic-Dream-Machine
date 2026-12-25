@@ -20,7 +20,9 @@ const refusalOf = async (run: () => Promise<void>) => { try { await run(); retur
 describe("the Kahu predicate at a write door", () => {
   test("a Kahu hand reaches the system bag", async () => {
     const hand = await kahuHand();
-    for (const bag of [BAG_IDS.lararium]) await expect(requireKahuReach(bag, hand, "MOVE")).resolves.toBeUndefined();
+    await expect(requireKahuReach(BAG_IDS.lararium, hand, "DROP")).resolves.toBeUndefined();
+    // The canon bag serves from git: a hand that reaches it still edits the herm, never the bag.
+    await expect(requireKahuReach(BAG_IDS.lararium, hand, "MOVE")).rejects.toMatchObject({ reason: "canon-rests-in-git" });
     expect(await kahuReachAccess(hand)).toMatchObject({ held: true, reason: "admitted-and-joined" });
   });
 
