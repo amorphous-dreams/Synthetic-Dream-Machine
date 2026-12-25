@@ -3,7 +3,7 @@
  * a process of its own beside every `lares mcp aho` (`ewerBeside`). The seat lives as long as its client, so it keeps the code it was
  * born with; the ewer takes a fresh body each time the seat's surface stands again, and so carries the code of the house it asks.
  * It stands the socket for the body that spawned the seat and forwards each ask to the house's `ewer-pour`
- * door, one call per wiki the stream's pins rest in. The marks rest in those wikis, never here. One held watch per spirit and wiki
+ * door, one call per wiki the stream's pins rest in. The marks rest in those wikis, never here. One held watch per hearing
  * (`watched`) tells the seat when an ask would hear anything. The aho's frame machine never sees it.
  */
 import { spawn, type ChildProcess } from "node:child_process";
