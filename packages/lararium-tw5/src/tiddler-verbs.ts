@@ -132,6 +132,7 @@ import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, h
 import { skinnyCid } from "./lazy-resolver.js";
 import { readCarrierShape } from "./carrier-shape.js";
 import type { TiddlerFields } from "./deserializer.js";
+import { arrivingBagOf } from "./floor-arriving.js";
 import { isHouseAlert, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
 import { filtersText, functionPragmasOf } from "./house-filters.js";
 import { FLEETING, overView, viewOfReach, weighReach } from "./reader-view.js";
@@ -144,7 +145,7 @@ import { wornOrigin, callHostNow, watchWithdrawn } from "./verb-dispatcher.js";
 import { KILO_POINTER, owes, passesOf, sourceOf } from "./kilo-place.js";
 import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { heedChanges } from "./wiki-changes.js";
-import { mentionsOf, movedWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
+import { mentionsOf, movedWords, newerArrivesWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
 import { CallRefusal, templateOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callPackOf, callReaderOf, type CallReader, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddressOf, type AddressReach } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
@@ -527,6 +528,16 @@ function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions
       if (write) refuseCardWrite(args, verb);
       else if (asksForCards(args)) args = await withCards(active, args, ctx);
       const answer = await (named ? make(named)(args, ctx) : anchor(args, ctx));
+      // A PAGE STILL TRAVELLING SAYS SO: a miss names the bag that carries it, and an older copy that stands says a newer one comes. The
+      // ask itself (TiddlyWiki's own event for a body that lacks) has the island try those bytes again.
+      if (verb === "tiddler-get" && typeof answer["title"] === "string") {
+        const { wiki } = engineOf(active), arriving = arrivingBagOf(wiki, answer["title"]);
+        if (arriving !== null) {
+          (wiki as unknown as { dispatchEvent?: (type: string, title: string) => void }).dispatchEvent?.("lazyLoad", answer["title"]);
+          if (answer["miss"] !== undefined) return { ...answer, miss: { ...(answer["miss"] as Miss), arriving } };
+          return { ...answer, note: [answer["note"], newerArrivesWords(arriving)].filter((said) => typeof said === "string").join("; ") };
+        }
+      }
       // A delete or a rename that finds nothing says so as a read does.
       if (answer["decision"] !== "absent" || typeof args["title"] !== "string" || readContainer(args, verb).bag !== null) return answer;
       const { view } = await viewFor(active, anchorOf(active, args, verb), ctx.cap);
@@ -1626,7 +1637,10 @@ export function canonFromTheHerm(get: VerbReactor): VerbReactor {
     const title = pin === null || pinOf(missed) !== null ? missed : `${missed}@${pin.hash}`;
     try {
       const held = await get({ ...rest, ...(flagOn(args["meme"]) && slot !== undefined ? { slot } : {}), title, recipe: HERM_WIKI_SLUG }, ctx) as Record<string, unknown>;
-      if (held["miss"] !== undefined) return answer;
+      if (held["miss"] !== undefined) {
+        const { arriving } = held["miss"] as Miss;
+        return arriving === undefined ? answer : { ...answer, miss: { ...(answer["miss"] as Miss), arriving } };
+      }
       if (canon.has((held["tiddler"] as { bag?: unknown } | null)?.bag ?? held["bag"])) return held;
       return { ...answer, miss: { ...(answer["miss"] as Miss), hermHolds: `herm:${missed}` } };
     } catch (e) {

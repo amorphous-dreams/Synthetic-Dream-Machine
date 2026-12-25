@@ -14,6 +14,7 @@ import { floorBag, floorIndexEntryOf, openIndexedEnvelope, type FloorBag } from 
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { SYSTEM_CANON_SLUGS } from "./kahu-canon-reach.js";
 import { bagUri } from "./lar-uris.js";
+import { rootAddressOf } from "./family.js";
 import { floorAdmits } from "./wiki-recipe.js";
 import { TW5_DEV_SLUG, TW5_DOCS_SLUG } from "./tw5-docs-name.js";
 import type { CapTier } from "./cap-tier.js";
@@ -346,8 +347,13 @@ type FloorResolveFault = { readonly refusal: FloorResolveRefusal; readonly reaso
  * verified against its CID and its index entry. A BAG ARRIVES WHOLE OR THE MOUNT SAYS WHAT DID NOT ARRIVE: bytes that fail
  * their CID, or a record whose fields differ from its index entry, refuse by title; envelopes the shore holds no bytes for
  * refuse `floor-envelope-pending`, naming the bag, how many of its envelopes lack, and the first by CID and title. Never throws.
+ *
+ * `partial` serves an island's own mount alone: a bag that lacks bytes stands with what arrived and names the rest
+ * (`FloorBag.arriving`), so one lacking page keeps no wiki dark. A meme travels as one: where any of its records lacks, the whole
+ * family stays out, and no page draws with a hole. Bytes that lie refuse as ever, and so does a manifest nobody holds, since it
+ * names no bag to wait for.
  */
-export async function resolveFloor(manifestCid: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<ResolvedFloor | FloorResolveFault> {
+export async function resolveFloor(manifestCid: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>, opts: { readonly partial?: true } = {}): Promise<ResolvedFloor | FloorResolveFault> {
   try {
     const manifestBytes = await resolveByCid(manifestCid);
     if (!manifestBytes) return { refusal: "floor-absent", reason: `Floor manifest absent: ${manifestCid}` };
@@ -363,6 +369,12 @@ export async function resolveFloor(manifestCid: string, resolveByCid: (cid: stri
     for (const slug of floorSlugs(manifest)) {
       const indexCid = manifest.records[slug]!;
       const indexBytes = await resolveByCid(indexCid);
+      if (!indexBytes && opts.partial) {
+        indexes[slug] = {};
+        entries[slug] = {};
+        bags[slug] = floorBag(slug, {}, {}, resolveByCid, { version: indexCid, titles: [] });
+        continue;
+      }
       if (!indexBytes) return { refusal: "floor-absent", reason: `Floor index ${slug} absent: ${indexCid}` };
       const read = readFloorIndex(indexBytes, indexCid);
       if ("refusal" in read) return { refusal: read.refusal, reason: `${slug}: ${read.reason}` };
@@ -382,13 +394,16 @@ export async function resolveFloor(manifestCid: string, resolveByCid: (cid: stri
         else if ("refusal" in record) return record;
         else whole[titles[at]!] = record;
       }
-      if (lacking.length > 0) {
+      if (lacking.length > 0 && !opts.partial) {
         const first = lacking[0]!;
         return { refusal: "floor-envelope-pending", reason: `${slug}: ${lacking.length} of ${titles.length} envelopes rest in no CAS this shore reaches; the first: ${read.index[first]!.cid} (${first})` };
       }
+      const torn = new Set(lacking.map(rootAddressOf));
+      const out = titles.filter((title) => torn.has(rootAddressOf(title)));
+      for (const title of out) delete whole[title];
       indexes[slug] = read.index;
       entries[slug] = Object.freeze(whole);
-      bags[slug] = floorBag(slug, read.index, entries[slug]!, resolveByCid);
+      bags[slug] = floorBag(slug, read.index, entries[slug]!, resolveByCid, out.length > 0 ? { version: indexCid, titles: out } : undefined);
     }
     return { manifest, indexes, bags, entries };
   } catch (error) {
