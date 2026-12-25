@@ -40,7 +40,8 @@ test("a refused sibling leaves the mounted and healthy faces serving", async () 
   const ask = (key: string) => verifier.verify({ presenter: `0x${key}`, bagUrl: DAEMON_BAG_ID, access: "read", channel: "local" });
   expect(await ask(a.daemonAuth.atom.key)).toMatchObject({ ok: true });
   expect(await ask(c.daemonAuth.atom.key)).toMatchObject({ ok: true });
-  expect(await ask(b.daemonAuth.atom.key)).toMatchObject({ ok: false, reason: expect.stringContaining("no provider for face") });
+  // The sibling whose light refused answers by that refusal, with the light's own words.
+  expect(await ask(b.daemonAuth.atom.key)).toMatchObject({ ok: false, reason: expect.stringMatching(/^face-light-refused: .*anchor-missing/) });
 });
 
 test("dropping waits for a captured verification before disposing", async () => {

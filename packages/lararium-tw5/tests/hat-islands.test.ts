@@ -97,6 +97,25 @@ describe("a hat's light and close decide its island", () => {
     expect(await cap.ensureActive(H1, "read")).toEqual({ ok: true });
   });
 
+  test("RED: a hat that stands answers its first call before any light wakes it; one whose close still settles waits for that close; CONTROL: a rest shuts it again", async () => {
+    const { cap, hats, hold } = rig();
+    cap.hats.stand("key1");
+    expect(hats(), "standing wakes nothing").toEqual([]);
+    expect(await cap.ensureActive(H1, "read")).toEqual({ ok: true });
+    let settled!: () => void;
+    hold(new Promise((resolve) => { settled = resolve; }));
+    const rest = cap.hats.rest("key1");
+    cap.hats.stand("key1");
+    expect(await cap.ensureActive(H1, "read"), "its island still settles").toMatchObject({ ok: false });
+    settled();
+    await rest;
+    await cap.hats.light("key1", { holds: false });
+    expect(await cap.ensureActive(H1, "read")).toEqual({ ok: true });
+    hold(Promise.resolve());
+    await cap.hats.rest("key1");
+    expect(await cap.ensureActive(H1, "read")).toMatchObject({ ok: false });
+  });
+
   test("RED: a hat lit before it holds a working layer looks for one at each call, and stops once it stands", async () => {
     const layer: { url: string | null } = { url: null }, { cap, said } = rig(layer);
     const looks = () => said.filter((line) => line.startsWith(`${H1} holds`));

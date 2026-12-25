@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 
-# One lane: a run in flight reaches its verdict, and Talos pushes the next only after he cleared the ref.
+# One lane: a run in flight reaches its verdict, and Talos pushes the next only after he answered this one; the ref only moves forward.
 concurrency:
   group: side-talos
   cancel-in-progress: false
