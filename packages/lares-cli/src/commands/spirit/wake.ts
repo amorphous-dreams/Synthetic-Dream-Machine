@@ -45,7 +45,7 @@ export function spanOf(args: ParsedArgs, fallback: UnfoldRank | null): UnfoldRan
  * answered nothing (`absent`), the render's door refused (`refused`, its words kept), or the fold ran past the render's ceiling
  * even at pulse (`truncated`).
  */
-interface Fold { readonly asked: UnfoldRank; readonly rank: UnfoldRank; readonly carrier: string | null; readonly unfolded?: "absent" | "truncated" | { readonly refused: string } }
+export interface Fold { readonly asked: UnfoldRank; readonly rank: UnfoldRank; readonly carrier: string | null; readonly unfolded?: "absent" | "truncated" | "card" | { readonly refused: string } }
 
 /**
  * THE SPIRIT FOLDS IN THE WIKI. This door sends the wiki's render verb ONE macro call and prints what the engine answers: the
@@ -267,7 +267,7 @@ export function foldedWake(pet: string, fold: Fold & { carrier: string }, parts:
   const homeArg = parts.home ? ` home=${parts.home}` : "";
   const doors = `True a slot: lares spirit ah ${pet}${homeArg} slot='#/<name>' file=<path> (or add=<line>) · fold a line to ash: lares spirit hum ${pet}${homeArg} · widen or narrow this read: lares spirit om ${pet} aperture=<${UNFOLD_RANKS.join("|")}>`;
   const narrowed = fold.rank === fold.asked ? [] : [`This wake folds to ${fold.rank} to ride whole under the wake cap; the wider read: lares spirit om ${pet} aperture=${fold.asked}`];
-  const head = `${parts.lead === null ? "" : `${parts.lead}\n\n`}${fold.carrier}\n\n${[...narrowed, ...parts.testimony].join("\n")}`;
+  const head = [parts.lead ?? "", fold.carrier, [...narrowed, ...parts.testimony].join("\n")].filter((part) => part !== "").join("\n\n");
   const tail = `\n\n${parts.weave}\n\n${doors}`;
   const left = cap === null ? Infinity : cap - head.length - tail.length - 1;
   const attention = parts.attention === null || left <= 0 ? "" : `\n${parts.attention.length <= left ? parts.attention : `${parts.attention.slice(0, Math.max(0, left - 40))}\n… the attention unfold cut at the wake cap`}`;
