@@ -19,7 +19,7 @@ import { BootHalted, admitNaming } from "./wire-vessel-rig.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog } from "./browser-custody-fixture.js";
 import { openBrowserVessel, readBrowserVesselFaces, type BrowserVesselOptions } from "../src/open-browser-vessel.js";
 import { fleetJoinRecords } from "../src/browser-fleet-join.js";
-import { openVesselIdb, idbCommit, idbGet, idbKeys, loadBrowserPlaceKel } from "../src/browser-vessel-identity.js";
+import { openVesselIdb, idbCommit, idbGet, idbKeys, loadBrowserPlaceKel, makeBrowserPersonaPetnameStore } from "../src/browser-vessel-identity.js";
 import { readBrowserCustody } from "../src/browser-custody.js";
 import { clearFaceCustody, lockFaceCustody } from "../src/browser-face-custody.js";
 import { verifyVeilLift, type VeilLiftRecord } from "@lararium/mesh/veil-lift";
@@ -95,6 +95,8 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     expect(faced?.daemonUrl, "the face lands in the floor's own daemon document").toBe(floor!.daemonUrl);
     expect(Object.keys(faced?.faces ?? {})).toEqual([faced!.personaGroupId]);
     expect(await readBrowserVesselFaces(idbName)).toEqual([faced!.personaGroupId]);
+    // THE FACE WEARS THE PET NAME THE PERSON GAVE, at its own ordinal on this browser's face index (its first face: 0).
+    expect(await (await makeBrowserPersonaPetnameStore(idbName)).entries(), "the founded face reads gecko@daemon").toEqual([[0, "gecko"]]);
   }, SLOW);
 
   test("VF2b RED a second face founds through the door with its own root and atom, and neither record names the other — CONTROL: the founding ask run again founds nothing twice", async () => {
