@@ -12,6 +12,8 @@
  *   K6  RED: a working document its island rests, with no copy on the vessel: the keeper asks the island for its bases
  *       through the rest door, follows each landed save, and opens nothing on the vessel; an island that stands no bases
  *       reader, and a document no island holds, each speak once by name and leave the sidecar as it said
+ *   K7  RED: saves that land while the island answers start no second round beside it and drop none: the round under way
+ *       writes the sidecar, and exactly one more round follows
  */
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { describe, expect, test, beforeEach, afterEach } from "vitest";
@@ -26,7 +28,7 @@ import { listStage, KahuaRefused } from "../src/commands/kahua.js";
 import { Repo } from "@automerge/automerge-repo";
 import { attachMessageChannelSync, makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { seatRestDoor, standRestReader } from "@lararium/mesh/rest-door";
-import { FACE_BASES_READER, basesOfDoc, islandKeptDoc } from "../src/face-labels.js";
+import { FACE_BASES_READER, basesOfDoc, islandKeptDoc, type IslandKeptDoc } from "../src/face-labels.js";
 
 const F1 = "11111111-1111-4111-8111-111111111111";
 const F3 = "33333333-3333-4333-8333-333333333333";
@@ -161,5 +163,29 @@ describe("the vessel keeps each face's label and bases", () => {
     expect(readFaceBases(F1, root)).toEqual({ pond: B1, lake: B2 });
     keeper.stop();
     detach(); channel.port1.close(); channel.port2.close();
+  });
+  test("K7 RED — saves during a round: that round still writes, and exactly one more follows", async () => {
+    let fire: () => void = () => {};
+    const asks: Array<(bases: Record<string, string>) => void> = [];
+    const slow: IslandKeptDoc = {
+      documentId: "doc-slow",
+      bases: () => new Promise((resolve) => { asks.push(resolve); }),
+      watch: (listener) => { fire = listener; return () => {}; },
+    };
+    const keeper = keepFaceBases({ relation: F1, projections: root, docs: () => [], islandDocs: () => [slow] });
+    expect(asks).toHaveLength(1);
+    // Three saves land while the island still answers the first round.
+    fire(); await turn(); fire(); await turn(); fire(); await turn();
+    expect(asks, "a save started a round beside the one under way").toHaveLength(1);
+    asks[0]!({ pond: B1 });
+    await turn();
+    expect(readFaceBases(F1, root), "the round under way never wrote").toEqual({ pond: B1 });
+    expect(asks, "the saves owe exactly one more round").toHaveLength(2);
+    asks[1]!({ pond: B1, lake: B2 });
+    await keeper.settled();
+    expect(readFaceBases(F1, root)).toEqual({ pond: B1, lake: B2 });
+    await turn();
+    expect(asks).toHaveLength(2);
+    keeper.stop();
   });
 });

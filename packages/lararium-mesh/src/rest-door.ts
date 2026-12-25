@@ -21,7 +21,8 @@
  * reads that count (`rests`): the vessel first asks each island that holds the document to hand over every byte its engine
  * holds, and it issues only once no save still writes, the last one landed, and no holder went before answering. The
  * island's word that it flushed decides nothing by itself: the vessel's store wrote each of those saves before the island
- * could answer. Which heads those bytes carry stays the island's own claim: the vessel reads no document to check it.
+ * could answer. The heads asked about ride in that word, and a living holder says whether its copy holds them; with no
+ * living holder to say so they read as unvouched, however many saves landed before.
  *
  * THE VESSEL READS THROUGH THE ISLAND. A reader on the vessel that needs something of a document it holds no copy of asks the
  * holding island by a reader's name (`read`): the whole saved bytes, or what a reader the island's thread stood makes of the
@@ -53,10 +54,10 @@ interface RestAnswer { type: typeof REST; askId: string; refusal?: string; data?
 interface RestRelease { type: typeof REST_RELEASE; askId: string; documentId: string; heads: string[] }
 interface RestReleased { type: typeof REST_RELEASED; askId: string }
 interface RestResume { type: typeof REST_RESUME; documentId: string }
-interface RestFlush { type: typeof REST_FLUSH; askId: string; documentId: string }
+interface RestFlush { type: typeof REST_FLUSH; askId: string; documentId: string; heads?: string[] }
 interface RestRead { type: typeof REST_READ; askId: string; documentId: string; reader: string }
 interface RestReading { type: typeof REST_READING; askId: string; held: boolean; refusal?: string; value?: unknown }
-interface RestFlushed { type: typeof REST_FLUSHED; askId: string; held: boolean; failed: string | null }
+interface RestFlushed { type: typeof REST_FLUSHED; askId: string; held: boolean; failed: string | null; holdsHeads?: boolean }
 
 /** The refusals an ask may answer with. */
 export const REST_DOOR_CLOSED = "rest-door-closed";
@@ -221,10 +222,17 @@ export function islandRestDoor(syncPort: MessagePort): IslandRestDoor {
   /** The vessel asks for every byte this island's engine holds of one document: the island saves it and names how that ended. */
   const flushFor = async (word: RestFlush): Promise<void> => {
     let failed: string | null = null;
-    const held = bound?.handles[word.documentId as DocumentId] !== undefined;
+    const handle = bound?.handles[word.documentId as DocumentId];
+    const held = handle !== undefined;
+    // The heads the vessel asks about, read before the save begins: the save that follows carries every one this copy holds.
+    let holdsHeads: boolean | undefined;
+    if (Array.isArray(word.heads)) {
+      try { holdsHeads = handle?.isReady() === true && hasHeads(handle.doc() as Doc<unknown>, word.heads.filter((h): h is string => typeof h === "string")); }
+      catch { holdsHeads = false; }
+    }
     try { if (held) await bound!.flush([word.documentId as DocumentId]); }
     catch (error) { failed = ((error as { errors?: unknown[] } | null)?.errors ?? [error]).map((one) => one instanceof Error ? one.message : String(one)).join("; "); }
-    const reply: RestFlushed = { type: REST_FLUSHED, askId: word.askId, held, failed };
+    const reply: RestFlushed = { type: REST_FLUSHED, askId: word.askId, held, failed, ...(holdsHeads !== undefined ? { holdsHeads } : {}) };
     try { port.postMessage(reply); } catch { /* a closed port takes no word */ }
   };
 
@@ -336,13 +344,19 @@ export interface RestDoor {
   release(peerId: string, documentId: string, heads: readonly string[]): Promise<void>;
   /** Tell `peerId` the vessel holds `documentId` after all: the island tells the vessel of it afresh. */
   resume(peerId: string, documentId: string): void;
-  /** What rests of `documentId`, read by the vessel: it asks every island on the door to hand over every byte its engine
-   *  holds of the document (an island that holds none says so), waits for each answer or that island's port to close, and
-   *  then reads its own count of the saves its store took. Settles on those answers, never on elapsed time. */
-  rests(documentId: string): Promise<RestSaves>;
   /**
-   * Ask the islands on the door what the reader named `reader` makes of `documentId`: the first island that holds the
-   * document answers, and the document stays there. Refuses by name: `rest-document-unheld` where no island holds it,
+   * What rests of `documentId`, read by the vessel. It asks each island the ledger names as a holder, and `asker` (the island
+   * that asks, whose fresh document may have saved nothing yet), to hand over every byte its engine holds of the document;
+   * it asks every island on the door only where that names nobody. It waits for each asked island's answer or its port's
+   * close, then reads its own count of the saves its store took. An island that holds nothing of the document never gets
+   * asked while a holder stands, so its silence delays nobody. Where `heads` ride along, each asked island says whether its
+   * copy holds them (`vouched`). Settles on those answers, never on elapsed time.
+   */
+  rests(documentId: string, about?: { readonly heads?: readonly string[]; readonly asker?: string }): Promise<RestSaves>;
+  /**
+   * Ask what the reader named `reader` makes of `documentId`: one holder the ledger names answers (the next gets asked only
+   * where that one gave nothing), and the document stays there. Where the ledger names nobody, every island on the door
+   * gets asked and the first that holds the document answers. Refuses by name: `rest-document-unheld` where no island holds it,
    * `rest-reader-unnamed` where the holder stands no such reader, `rest-reader-fault` where the reader threw, and
    * `rest-island-gone` where the holder's port closed first. Settles on those answers, never on elapsed time.
    */
@@ -355,12 +369,13 @@ export interface RestDoor {
 export type RestReadAnswer = { readonly value: unknown; readonly refusal?: undefined } | { readonly refusal: string };
 
 /** The vessel's reading of one document through the door: whether any island rests it, how many saves the store wrote, the
- *  last save's refusal where the store refused it, and whether an island that held the document went before it answered
- *  (its unsaved words went with it). */
-export interface RestSaves { readonly held: boolean; readonly landed: number; readonly failed: string | null; readonly gone: boolean }
+ *  last save's refusal where the store refused it, whether an island that held the document went before it answered (its
+ *  unsaved words went with it), and whether a living island whose save landed said its copy holds the heads asked about
+ *  (null where no heads rode along). With no living holder to say so, the heads read as unvouched, never as rested. */
+export interface RestSaves { readonly held: boolean; readonly landed: number; readonly failed: string | null; readonly gone: boolean; readonly vouched: boolean | null }
 
 /** One island's answer to the vessel's flush word: whether it holds the document, and its save's refusal if one refused. */
-interface FlushAnswer { readonly held: boolean; readonly failed: string | null }
+interface FlushAnswer { readonly held: boolean; readonly failed: string | null; readonly holdsHeads: boolean }
 
 interface SeatedDoor extends RestDoor {
   readonly storage: DocStorage;
@@ -402,28 +417,60 @@ export function seatRestDoor(repo: Repo, storage: DocStorage): RestDoor {
     },
     onSaved(listener) { savedListeners.add(listener); return () => { savedListeners.delete(listener); }; },
     async read(documentId, reader) {
-      const answers = await Promise.all([...door.legs.values()].map((leg) => {
+      const askLeg = (peerId: string): Promise<RestReading | null> => {
+        const leg = door.legs.get(peerId);
+        if (!leg) return Promise.resolve(null);
         const askId = `read-${++seq}`;
         return new Promise<RestReading | null>((resolve) => {
           leg.reads.set(askId, resolve);
           const word: RestRead = { type: REST_READ, askId, documentId, reader };
           try { leg.post(word); } catch { leg.reads.delete(askId); resolve(null); }
         });
-      }));
-      const held = answers.filter((a): a is RestReading => a !== null && a.held);
-      const read = held.find((a) => a.refusal === undefined);
-      if (read) return { value: read.value };
-      if (held.length > 0) return { refusal: held[0]!.refusal! };
-      if (answers.some((a) => a === null)) return { refusal: `${REST_ISLAND_GONE}: an island on the door went before it answered for ${documentId}` };
-      return { refusal: `${REST_DOCUMENT_UNHELD}: no island on the door holds ${documentId}` };
+      };
+      const refusalOf = (held: RestReading | undefined, went: boolean): RestReadAnswer =>
+        held ? { refusal: held.refusal! }
+          : went ? { refusal: `${REST_ISLAND_GONE}: an island on the door went before it answered for ${documentId}` }
+          : { refusal: `${REST_DOCUMENT_UNHELD}: no island on the door holds ${documentId}` };
+      const holders = [...(byDocument.get(documentId) ?? [])];
+      if (holders.length > 0) {
+        // One holder serialises the document; the next gets asked only where that one gave nothing.
+        let refusing: RestReading | undefined, went = false;
+        for (const peerId of holders) {
+          const answer = await askLeg(peerId);
+          if (answer === null) { went = true; continue; }
+          if (!answer.held) continue;
+          if (answer.refusal === undefined) return { value: answer.value };
+          refusing ??= answer;
+        }
+        return refusalOf(refusing, went);
+      }
+      // The ledger names nobody (a fresh document may have saved nothing yet): the first island that holds it answers.
+      const asked = [...door.legs.keys()].map(askLeg);
+      return await new Promise<RestReadAnswer>((resolve) => {
+        let left = asked.length, refusing: RestReading | undefined, went = false, done = false;
+        const end = (answer: RestReadAnswer): void => { if (!done) { done = true; resolve(answer); } };
+        if (left === 0) end(refusalOf(undefined, false));
+        for (const one of asked) void one.then((answer) => {
+          if (answer === null) went = true;
+          else if (answer.held && answer.refusal === undefined) end({ value: answer.value });
+          else if (answer.held) refusing ??= answer;
+          if (--left === 0) end(refusalOf(refusing, went));
+        });
+      });
     },
-    async rests(documentId) {
+    async rests(documentId, about = {}) {
       const heldBefore = new Set(byDocument.get(documentId) ?? []);
-      const answers = await Promise.all([...door.legs].map(([peerId, leg]) => {
+      const named = new Set(heldBefore);
+      if (about.asker !== undefined && door.legs.has(about.asker)) named.add(about.asker);
+      // An island that holds nothing of the document gets asked only where nobody reads as its holder.
+      const asked = named.size > 0 ? [...named] : [...door.legs.keys()];
+      const answers = await Promise.all(asked.map((peerId) => {
+        const leg = door.legs.get(peerId);
+        if (!leg) return Promise.resolve({ peerId, answer: null as FlushAnswer | null });
         const askId = `flush-${++seq}`;
         return new Promise<{ peerId: string; answer: FlushAnswer | null }>((resolve) => {
           leg.flushes.set(askId, (answer) => resolve({ peerId, answer }));
-          const word: RestFlush = { type: REST_FLUSH, askId, documentId };
+          const word: RestFlush = { type: REST_FLUSH, askId, documentId, ...(about.heads !== undefined ? { heads: [...about.heads] } : {}) };
           try { leg.post(word); } catch { leg.flushes.delete(askId); resolve({ peerId, answer: null }); }
         });
       }));
@@ -436,6 +483,8 @@ export function seatRestDoor(repo: Repo, storage: DocStorage): RestDoor {
         failed: record.failed ?? refused,
         // A holder whose port closed before it answered took its unsaved words with it.
         gone: answers.some((a) => a.answer === null && heldBefore.has(a.peerId)),
+        // A living island whose own save landed says its copy holds the heads: nothing else vouches for them.
+        vouched: about.heads === undefined ? null : answers.some((a) => a.answer !== null && a.answer.held && a.answer.failed === null && a.answer.holdsHeads),
       };
     },
     legs: new Map(),
@@ -558,7 +607,7 @@ export function serveRestAsks(repo: Repo, mainPort: MessagePort): { arrived(peer
       return;
     }
     if (message.type === REST_RELEASED) { const done = releases.get(message.askId); releases.delete(message.askId); done?.(); return; }
-    if (message.type === REST_FLUSHED) { const done = flushes.get(message.askId); flushes.delete(message.askId); done?.({ held: message.held === true, failed: typeof message.failed === "string" ? message.failed : null }); return; }
+    if (message.type === REST_FLUSHED) { const done = flushes.get(message.askId); flushes.delete(message.askId); done?.({ held: message.held === true, failed: typeof message.failed === "string" ? message.failed : null, holdsHeads: message.holdsHeads === true }); return; }
     if (message.type !== REST_ASK || typeof message.askId !== "string" || typeof message.op !== "string") return;
     if (peer === null) { early.push(message); return; }
     void answer(message, peer);

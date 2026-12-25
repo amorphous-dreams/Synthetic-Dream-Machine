@@ -223,7 +223,9 @@ export function keepFaceBases(opts: {
   readonly islandDocs?: () => readonly IslandKeptDoc[];
   readonly warn?: (line: string) => void;
 }): { stop(): void; refresh(): void; settled(): Promise<void> } {
-  let scheduled = false, stopped = false, round = 0;
+  let scheduled = false, stopped = false;
+  /** One island round runs at a time; a change that lands during it owes exactly one more round after. */
+  let asking = false, owed = false;
   let last: Promise<void> = Promise.resolve();
   const watched = new Set<KeptDoc>();
   const islandWatched = new Map<string, () => void>();
@@ -232,6 +234,7 @@ export function keepFaceBases(opts: {
   const write = (): void => {
     scheduled = false;
     if (stopped) return;
+    if (asking) { owed = true; return; }
     const docs = opts.docs();
     const asked = opts.islandDocs?.() ?? [];
     for (const d of docs) if (!watched.has(d)) { watched.add(d); d.on("change", schedule); }
@@ -239,10 +242,13 @@ export function keepFaceBases(opts: {
     for (const [id, unwatch] of [...islandWatched]) if (!asked.some((d) => d.documentId === id)) { unwatch(); islandWatched.delete(id); }
     // A document not yet hydrated reads nothing: the sidecar keeps what it said until every one reads.
     if (docs.length + asked.length === 0 || docs.some((d) => d.doc() === undefined)) return;
-    const bases: Record<string, string> = {};
-    for (const d of docs) Object.assign(bases, basesOfDoc(d.doc()));
-    if (asked.length === 0) { writeFaceBases(opts.relation, bases, opts.projections); return; }
-    const mine = ++round;
+    if (asked.length === 0) {
+      const bases: Record<string, string> = {};
+      for (const d of docs) Object.assign(bases, basesOfDoc(d.doc()));
+      writeFaceBases(opts.relation, bases, opts.projections);
+      return;
+    }
+    asking = true;
     last = Promise.all(asked.map((d) => d.bases().then(
       (read) => read,
       (e: unknown) => {
@@ -252,10 +258,15 @@ export function keepFaceBases(opts: {
         return null;
       },
     ))).then((answers) => {
-      // A later round's answers win; one unread document keeps the sidecar as it said.
-      if (stopped || mine !== round || answers.some((a) => a === null)) return;
-      for (const a of answers) Object.assign(bases, a);
-      writeFaceBases(opts.relation, bases, opts.projections);
+      asking = false;
+      // One unread document keeps the sidecar as it said. The vessel's own copies read now, beside the island's answers.
+      if (!stopped && !answers.some((a) => a === null)) {
+        const bases: Record<string, string> = {};
+        for (const d of opts.docs()) Object.assign(bases, basesOfDoc(d.doc()));
+        for (const a of answers) Object.assign(bases, a);
+        writeFaceBases(opts.relation, bases, opts.projections);
+      }
+      if (owed) { owed = false; write(); }
     });
   };
   function schedule(): void { if (!scheduled && !stopped) { scheduled = true; queueMicrotask(write); } }
@@ -263,7 +274,7 @@ export function keepFaceBases(opts: {
   return {
     stop: () => { stopped = true; for (const d of watched) d.off("change", schedule); watched.clear(); for (const unwatch of islandWatched.values()) unwatch(); islandWatched.clear(); },
     refresh: schedule,
-    settled: () => last,
+    settled: async () => { let seen: Promise<void>; do { seen = last; await seen; } while (seen !== last); },
   };
 }
 

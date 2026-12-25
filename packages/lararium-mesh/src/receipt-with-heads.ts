@@ -25,13 +25,14 @@ type DoorVerdict = { readonly why: string; readonly stalled?: boolean } | null;
  * must answer), else the verdict. The vessel's own count decides: every save it took has left its store's hands, the last one
  * landed, and no island that held the document went before handing its bytes over.
  */
-async function doorVerdictOf(repo: Pick<Repo, "handles">, documentId: string): Promise<DoorVerdict | undefined> {
+async function doorVerdictOf(repo: Pick<Repo, "handles">, documentId: string, heads: readonly string[] | undefined, asker: string | undefined): Promise<DoorVerdict | undefined> {
   const door = restDoorOf(repo as Repo);
   if (door === null || repo.handles[documentId as DocumentId] !== undefined) return undefined;
-  const saves = await door.rests(documentId);
+  const saves = await door.rests(documentId, { ...(heads !== undefined && heads.length > 0 ? { heads } : {}), ...(asker !== undefined ? { asker } : {}) });
   if (!saves.held) return undefined;
   if (saves.failed !== null) return { why: `save-failed-at-rest: the vessel's store refused the last save of ${documentId} (${saves.failed})` };
   if (saves.gone) return { stalled: true, why: `stalled: the island that rests ${documentId} went before it handed its bytes over` };
+  if (saves.vouched === false) return { stalled: true, why: `stalled: no living island says its copy of ${documentId} holds the heads asked about` };
   return null;
 }
 
@@ -50,7 +51,7 @@ export async function answerReceiptWithHeads(repo: Repo | null, ask: IslandMsg_R
     if (typeof id !== "string") return { issued: false, why: "malformed receipt request" };
     const named = Object.hasOwn(heads, id) ? heads[id] : undefined;
     if (!Array.isArray(named) || named.length > MAX_HEADS || !named.every((h) => typeof h === "string" && HEAD_HASH.test(h))) return { issued: false, why: "malformed receipt request" };
-    const viaDoor = await doorVerdictOf(repo, id);
+    const viaDoor = await doorVerdictOf(repo, id, named as string[], islandPeer);
     if (viaDoor === null) continue;
     if (viaDoor !== undefined) return { issued: false, ...viaDoor };
     const handle = repo.handles[id as DocumentId] as DocHandle<unknown> | undefined;
@@ -145,7 +146,7 @@ export async function receiptInStore(
     // A document its island rests itself stays unopened here: the door's count answers for it.
     const replicas: string[] = [];
     for (const id of documentIds) {
-      const viaDoor = await doorVerdictOf(repo as Pick<Repo, "handles">, id);
+      const viaDoor = await doorVerdictOf(repo as Pick<Repo, "handles">, id, heads![id], islandPeer);
       if (viaDoor === undefined) { replicas.push(id); repo.findWithProgress(`automerge:${id}` as AutomergeUrl); }
       else if (viaDoor !== null) throw new Error(viaDoor.why);
     }

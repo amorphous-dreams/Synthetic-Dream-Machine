@@ -28,10 +28,11 @@ export function repoHeadsRestAt(
     const door = restDoorOf(repo as never);
     // A document some island rests itself, with no replica here: the vessel's own count of its saves answers.
     if (door === null || repo.handles[documentId] !== undefined) return replica(documentId, heads);
-    const saves = await door.rests(documentId);
-    if (!saves.held) return replica(documentId, heads);
     if (heads.length === 0) return "waiting";
-    if (saves.failed !== null || saves.gone) return "unread";
+    const saves = await door.rests(documentId, { heads });
+    if (!saves.held) return replica(documentId, heads);
+    // A living island whose save landed says its copy holds these heads; with nobody to say so they read unread, never rested.
+    if (saves.failed !== null || saves.gone || saves.vouched !== true) return "unread";
     return waiting(documentId) === 0 ? "rested" : "waiting";
   };
 }

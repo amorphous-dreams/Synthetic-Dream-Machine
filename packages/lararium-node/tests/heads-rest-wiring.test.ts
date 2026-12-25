@@ -138,7 +138,12 @@ test("W4 RED: heads of a document its island rests read off the vessel's own cou
   store.failing = null;
   expect(await restsAt(doc.documentId, A.getHeads(doc.doc()!))).toBe("rested");
   expect(vessel.handles[doc.documentId]).toBeUndefined();
+  // Heads no island's copy holds read unread; so do heads whose island went, though its earlier saves landed.
+  expect(await restsAt(doc.documentId, ["0".repeat(64)])).toBe("unread");
+  const rested = A.getHeads(doc.doc()!);
   await close();
+  while (vessel.peers.includes(island.peerId)) await new Promise((resolve) => setImmediate(resolve));
+  expect(await restsAt(doc.documentId, rested)).toBe("unread");
 }, 20_000);
 
 test("W5 RED: a call's touched document its island rests settles on the store's answer, and reads owed where the disk refused", async () => {
@@ -151,6 +156,9 @@ test("W5 RED: a call's touched document its island rests settles on the store's 
   store.failing = "ENOSPC: no space left";
   doc.change((d) => { d.note = "written while the disk stood full"; });
   expect(await awaitCallHeads(vessel as never, { [doc.documentId]: A.getHeads(doc.doc()!) })).toEqual([doc.documentId]);
+  store.failing = null;
+  // Heads no living island's copy holds answer owed.
+  expect(await awaitCallHeads(vessel as never, { [doc.documentId]: ["0".repeat(64)] })).toEqual([doc.documentId]);
   // A document nobody rests and the vessel never held answers owed by name.
   expect(await awaitCallHeads(vessel as never, { "doc-nobody-holds": ["0".repeat(64)] })).toEqual(["doc-nobody-holds"]);
   await close();

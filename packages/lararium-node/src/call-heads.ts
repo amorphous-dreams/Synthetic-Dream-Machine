@@ -32,12 +32,13 @@ export async function awaitCallHeads(repo: { readonly handles: Record<string, un
   const waits = (Object.entries(touches) as Array<[string, readonly string[]]>).map(([id, heads]) => new Promise<string | null>((resolve) => {
     const handle = repo.handles[id] as HeadsHandle | undefined;
     // A DOCUMENT ITS ISLAND RESTS ITSELF holds no replica here: the vessel's own count of its saves answers. It reads owed by
-    // name where the store refused the last save, and where the leg went before every save the vessel took had ended.
+    // name where the store refused the last save, where its island went before handing its bytes over, and where no living
+    // island says its copy holds the heads the call reached.
     if (handle === undefined && door !== null) {
       let stopEnded: () => void = () => {};
       let done = false;
       const finish = (owed: boolean): void => { if (!done) { done = true; stopEnded(); resolve(owed ? id : null); } };
-      void door.rests(id).then((saves) => finish(!saves.held || saves.failed !== null || saves.gone), () => finish(true));
+      void door.rests(id, heads.length > 0 ? { heads } : {}).then((saves) => finish(!saves.held || saves.failed !== null || saves.gone || saves.vouched === false), () => finish(true));
       stopEnded = ended(() => finish(true));
       return;
     }
