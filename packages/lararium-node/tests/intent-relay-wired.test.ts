@@ -141,7 +141,7 @@ test("RED: a killed relay reopens its flushed receipt and retries once; CONTROL:
       try {
         const loaded = await loadIntentFace(reopened.repo, catalogUrl, { group });
         expect(intentEntryRecordsOfGroup(loaded.plane.doc(), group).filter((r: any) => r.body.entry === "intent")).toHaveLength(1);
-        expect(intentAdmissionRecordsOfGroup(loaded.plane.doc(), group).map(intentAdmissionCid)).toEqual([receipt]);
+        expect(intentAdmissionRecordsOfGroup(loaded.plane.doc(), group).map((a) => intentAdmissionCid(a as Parameters<typeof intentAdmissionCid>[0]))).toEqual([receipt]);
         const fresh = await resolveIntentRelayFace(group, { repo: reopened.repo, catalogUrl });
         if (!fresh) throw Error("held face missing");
         const retry = await fresh.admit(entry);
@@ -251,7 +251,7 @@ test("RED: a valid rotation merged after the face loads reaches the admission's 
           const sig = await ed25519SignerFromSeed(hexToBytes(recovery.signingKey))(personaRotationSigningBytes(head, fresh));
           const rotated = await mintPersonaRotation({ head, freshOpKeyDid: fresh, recoveryRoster: [recovery.verifyingKey], recoveryThreshold: 1, rotationSigs: [{ signer: recovery.verifyingKey, sig }] });
           if (!rotated.ok) throw Error(rotated.reason);
-          board.change((d) => writePersonaKelEvent(d as LarDoc, rotated.event));
+          board.change((d: unknown) => writePersonaKelEvent(d as LarDoc, rotated.event));
           expect(personaKelChainForPrefix(board.doc() as LarDoc, prefix)).toHaveLength(2);
         }
         return await admitAgentEntry(relayPortsOf(loaded), entry, relay);

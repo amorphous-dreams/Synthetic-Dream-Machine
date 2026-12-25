@@ -136,7 +136,7 @@ function askOverChannel(socketPath: string, inv: Record<string, unknown>): Promi
   });
 }
 
-type Waiting = { name?: string; reason?: string; wikiId?: string; source?: string; message?: string };
+type Waiting = { name?: string | undefined; reason?: string | undefined; wikiId?: string | undefined; source?: string | undefined; message?: string | undefined };
 /** The waiting wiki the composition names: `absent` where the result carries no such reading at all. */
 const waiting = (v: NodeVesselResult): Waiting | null | "absent" => {
   const w = (v as { wikiAwaitsFace?: Waiting | null }).wikiAwaitsFace;

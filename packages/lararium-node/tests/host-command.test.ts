@@ -93,7 +93,7 @@ describe("lares host — roll, invite, state", () => {
     // The running vessel holds its store and already carries its hosting doc in its replica.
     const live = restingRepo(larDataDir());
     const told: string[] = [];
-    const beside = (hosting: SealedActContext["hosting"]): SealedActContext => ({ kelHead: null, personaSelves: null, walk: null, hosting, backup: null });
+    const beside = (hosting: SealedActContext["hosting"]): SealedActContext => ({ kelHead: null, island: null, personaSelves: null, walk: null, hosting, backup: null });
     try {
       const held = await materializeSharedLarDoc(live, doc, "hosting");
       const rolled = await runSealedAct("host.roll", { face: HOST }, beside({ withRepo: (act) => act(live), rolled: async (nexusAid) => { told.push(nexusAid); } }));
@@ -149,7 +149,7 @@ describe("lares host — roll, invite, state", () => {
   });
 
   it("an invite the hearth mints counts once its token is spent at the store (the walker route ships shut)", async () => {
-    const { aid, doc } = await seatOwnCharter();
+    const { aid } = await seatOwnCharter();
     await direct(runHostRoll)({ sealHome: sealHome(), face: HOST });
     const { invite, epoch } = await runHostInvite({ sealHome: sealHome(), relay: "ws://hearth:8080/ws" });
     const carried = decodeInvite(invite)!;

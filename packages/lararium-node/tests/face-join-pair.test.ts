@@ -30,7 +30,6 @@ async function makeVessel(fill: number): Promise<KeyhiveProvider> {
 /** The founder's PersonaGroup ROOT — the two-key atom: a signer distinct from any vessel's device key. */
 const ROOT_SEED = seedOf(200);
 const HEARTH    = "bafkreift7cvcpxxqusdb4lkxsxnt3mzv5uip6tpytinrh7ibgrvu7ceqwa";
-const NOW       = Date.parse("2026-08-16T12:00:00.000Z");
 const b64       = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
 
 /** The raw verifying key a vessel's identifier carries — the suffix the gate binds an edge to. */
@@ -53,7 +52,6 @@ describe("face-join — the granting half, proven end to end", () => {
       hearthTrueName:         HEARTH,
       personaGroupId: pg.groupId,
       dyad: () => "clear", leaseEpoch:             0,
-      now:                    NOW,
     };
 
     const outcome = await runFaceJoin(founder, {
@@ -115,7 +113,7 @@ describe("face-join — the granting half, proven end to end", () => {
     }, {
       personaRootDid: edge.personaRootDid, hearthTrueName: HEARTH,
       personaGroupId: pg.groupId,
-      dyad: () => "clear", leaseEpoch: 0, now: NOW,
+      dyad: () => "clear", leaseEpoch: 0, 
     });
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) return;
@@ -166,7 +164,7 @@ describe("face-join — the granting half, proven end to end", () => {
     });
     const ctx: FaceJoinContext = {
       personaRootDid: edge.personaRootDid, hearthTrueName: HEARTH,
-      personaGroupId: pg.groupId, dyad: () => "clear", leaseEpoch: 0, now: NOW,
+      personaGroupId: pg.groupId, dyad: () => "clear", leaseEpoch: 0, 
     };
     const cardOf = async (v: KeyhiveProvider) => new TextDecoder().decode(await v.contactCard());
 
@@ -233,7 +231,7 @@ describe("face-join — the granting half, proven end to end", () => {
     const ctx: FaceJoinContext = {
       personaRootDid: edge.personaRootDid, hearthTrueName: HEARTH,
       personaGroupId: pg.groupId,
-      dyad: () => "clear", leaseEpoch: 0, now: NOW,
+      dyad: () => "clear", leaseEpoch: 0, 
     };
     const summons = {
       kind: "face-join" as const,
@@ -272,7 +270,7 @@ describe("the hearth's door — carried in the admit's result, never pinned", ()
     const founderRepo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
     const founderSeed = new Uint8Array(32).fill(81), signerSeed = new Uint8Array(32).fill(82);
     const atomSeed = new Uint8Array(32).fill(83), joineeAtom = new Uint8Array(32).fill(72);
-    const founder = withMemorySecretHome(await foundThePlace({ repo: founderRepo, vesselSeed: founderSeed }), founderRepo);
+    const founder = withMemorySecretHome(await foundThePlace({ repo: founderRepo }), founderRepo);
     const face = await foundTheFace({ vesselTag: testVesselTagDoor(1),
       repo: founderRepo, daemonHandle: founder.daemonHandle, secretHandle: founder.secretHandle, secretRest: { assertSealed: async () => true }, placeVerifyingKey: key(founderSeed), vesselDisplayName: "founder",
       binding: { mode: "self-stood", signerSeed }, hearthTrueName: HEARTH, nexusPubkey: key(founderSeed), atomSeed,

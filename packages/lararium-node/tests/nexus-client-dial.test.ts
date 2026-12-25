@@ -31,6 +31,8 @@ import { restEvery } from "./resting-repo.js";
 import { standGatedNode, type GatedNode } from "./gated-node-rig.js";
 import { startNexusClientDial, maybeStartNexusClientDial } from "../src/nexus-client-dial.js";
 
+import type { Repo } from "@automerge/automerge-repo";
+
 const GREETING_KEY = "lar:///ha.ka.ba/bags/crossroads/greeting";
 const REPLY_KEY    = "lar:///ha.ka.ba/bags/personal/reply";
 type GreetDoc = { tiddlers: Record<string, { text: string }> };

@@ -32,6 +32,8 @@ import {
 } from "@lararium/keyhive";
 import { provenVesselKeyOf } from "@lararium/mesh/persona-group-ring";
 
+import type { AutomergeUrl } from "@automerge/automerge-repo";
+
 // ── The face + its founder, mirroring the keyhive grant recipe ──────────────────────────────────────────
 const ROOT_SEED     = new Uint8Array(32).fill(7);
 const FOUNDER_SEED  = new Uint8Array(32).fill(21);
@@ -99,7 +101,7 @@ function standPlanes() {
   const repo = new Repo();
   const planes = personaScopedBagIds(GROUP);
   const urls = new Map<string, string>();
-  const docIdOf = (url: string) => interpretAsDocumentId(url as `automerge:${string}`) as DocumentId;
+  const docIdOf = (url: string) => interpretAsDocumentId(url as AutomergeUrl) as DocumentId;
   for (const bag of [planes.persona, planes.circles, planes.identities, planes.sessions]) urls.set(bag, repo.create().url);
   const governedDoc = docIdOf(urls.get(planes.persona)!);
   const foreignDoc  = docIdOf(repo.create().url);

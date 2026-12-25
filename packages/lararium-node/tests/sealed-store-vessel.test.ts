@@ -93,7 +93,7 @@ async function stand(st: Awaited<ReturnType<typeof standFoundedIsland>>, root: s
   });
   let kh: { dispose?: () => Promise<void> } | null = null;
   if (over.boot !== false) {
-    kh = await opts.verifierFactory!(st.ctx) as never;
+    kh = await opts.verifierFactory!(st.ctx) as { dispose?: () => Promise<void> };
     teardown.push(() => kh?.dispose?.());
   }
   const registry = new VerbTable();
@@ -275,7 +275,7 @@ describe("a private body seals on a real founded vessel, end to end", () => {
     const root = scratch();
     const st = await standFoundedIsland(teardown);
     const other = await chain("another-vessel", "nexus-test-one");
-    const astray = await stand(st, root, { session: await proof((o) => ({ ...o, chain: { scope: o.chain.scope, vesselFaceKey: other.sessionCertificate.vesselFaceKey } })) });
+    const astray = await stand(st, root, { session: await proof((o) => ({ ...o, chain: { ...o.chain, vesselFaceKey: other.sessionCertificate.vesselFaceKey } })) });
     const err = await astray.run("sealed-seal", { bag: BAG, text: BODY }).catch((e: unknown) => e);
     expect(isVerbRefusal(err)).toBe(true);
     expect((err as { reason: string }).reason).not.toBe("signer-unavailable");

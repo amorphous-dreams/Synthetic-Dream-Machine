@@ -47,6 +47,8 @@ import { boundOutcomeOutput } from "../../lararium-tw5/src/verb-vm.js";
 import { LarDiskProjector } from "../src/disk-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
 
+import { cliTree } from "./fixtures/cli-tree.js";
+
 /** `bags/lararium` is system canon: the suite stands as a Kahu hand (a counted admission AND a sentinel membership). */
 const KAHU = await kahuHand();
 
@@ -186,7 +188,7 @@ describe.skipIf(coreBlobSkip)(
     const table = new VerbTable();
     registerActionReactors(table, { kahuReach: KAHU, composite, tw5: makeTw5Deserializer(engine) });
     for (const bag of HOUSE_BAGS) {
-      const scan = scanSource(scratch, path.join(scratch, "bags", bag), bagUri(bag), tree)!;
+      const scan = scanSource(scratch, path.join(scratch, "bags", bag), bagUri(bag), cliTree(tree))!;
       const candidates = candidatesOf(scan.entries);
       // The island answers through the daemon's own outcome bound, so a whole-bag wave crosses the entry cap
       // and the gesture settles it as it does against a standing vessel: asking again under the cap.
@@ -203,7 +205,7 @@ describe.skipIf(coreBlobSkip)(
         firstWaveEntries.set(bag, [...seen.values()]);
         return { status: "done", requestId, results: { [VERB_RESULT_KEY]: { ok: true, output: boundOutcomeOutput(result) } } } as SubmitResult;
       };
-      const settled = await settleIngest({ source: path.join(scratch, "bags", bag), toBag: bagUri(bag), candidates, did: "did:test" }, tree, submit);
+      const settled = await settleIngest({ source: path.join(scratch, "bags", bag), toBag: bagUri(bag), candidates, did: "did:test" }, cliTree(tree), submit);
       settlements.set(bag, { waves: wave, refused: settled.refused.length, conflicts: settled.conflicts.length, recorded: settled.recorded, submitted: candidates.length });
     }
     pinnedByGesture = restingEntries(path.join(scratch, "state", "synced-tree"));
@@ -285,7 +287,7 @@ describe.skipIf(coreBlobSkip)(
   test("a second scan reads every carrier unchanged, and a second projection pass writes nothing", async () => {
     const reopened = new SyncedTree(path.join(scratch, "state", "synced-tree"));
     for (const bag of HOUSE_BAGS) {
-      const scan = scanSource(scratch, path.join(scratch, "bags", bag), bagUri(bag), reopened)!;
+      const scan = scanSource(scratch, path.join(scratch, "bags", bag), bagUri(bag), cliTree(reopened))!;
       const unsettled = scan.entries.filter((r) => r.status !== "unchanged").map((r) => `${r.uri}: ${r.status}`);
       expect(unsettled, `bags/${bag}: the second seed submits nothing`).toEqual([]);
       expect(scan.entries.length).toBeGreaterThan(10);

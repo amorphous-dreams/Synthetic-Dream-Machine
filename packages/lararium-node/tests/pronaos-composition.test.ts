@@ -42,11 +42,11 @@ function fixture(): { web: string; genesis: string; cid: string } {
 function envFor(f: ReturnType<typeof fixture>): Record<string, unknown> {
   const record = {
     schema: "lararium-pronaos-artifact",
-    routes: [
+    routes: ([
       ["/", "index.html", "text/html; charset=utf-8", "no-store"],
       ["/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json", "no-store"],
       ["/assets/wiki.worker-def.js", "assets/wiki.worker-def.js", "application/javascript", "immutable"],
-    ].map(([path, file, contentType, cache]) => ({ path, file, contentType, cache,
+    ] as const).map(([path, file, contentType, cache]) => ({ path, file, contentType, cache,
       sha256: createHash("sha256").update(readFileSync(join(f.web, file))).digest("hex") })),
   };
   return {

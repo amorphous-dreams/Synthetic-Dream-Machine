@@ -23,6 +23,8 @@ import {
 import { handleRecordPath } from "./face-paths.js";
 import { seatScratchCustody } from "./custody-seat-fixture.js";
 
+import type { DocHandle } from "@automerge/automerge-repo";
+
 const saved: Record<string, string | undefined> = {};
 const setEnv = (k: string, v: string | undefined): void => {
   saved[k] = process.env[k];
@@ -30,9 +32,9 @@ const setEnv = (k: string, v: string | undefined): void => {
 };
 
 /** A fake WHO board — just enough for announceToWhoFace (change() over an in-memory LarDoc). */
-function makeFakeBoard(): { doc(): LarDoc; change(fn: (d: LarDoc) => void): void } {
+function makeFakeBoard(): DocHandle<LarDoc> {
   const d: LarDoc = { tiddlers: {} } as LarDoc;
-  return { doc: () => d, change: (fn) => fn(d) };
+  return { doc: () => d, change: (fn: (d: LarDoc) => void) => fn(d) } as unknown as DocHandle<LarDoc>;
 }
 
 const SEED = Uint8Array.from(Array.from({ length: 32 }, (_, i) => (i * 3 + 7) & 0xff));
@@ -42,7 +44,6 @@ const OWNER = "persona-" + "ab".repeat(32);
 describe("node persona pet-name stores", () => {
   let root: string;
   let seated: Awaited<ReturnType<typeof seatScratchCustody>>;
-  const dataDir = () => root;
   beforeEach(async () => {
     root = mkdtempSync(join(tmpdir(), "lares-petname-"));
     setEnv("LAR_ROOT", root);   // the scratch house root every resolver lays its classes beneath

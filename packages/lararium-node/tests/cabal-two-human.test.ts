@@ -149,7 +149,7 @@ describe("two humans, one cabal, no shared metal", () => {
 
     // CONCURRENT: Josh (authorized) REVOKES Freyja; Freyja ADDS a guest — neither has seen the other's op.
     const revoke = await josh.revokeSentinelMember(freyjaAgentId, cabal.docIdHex).then(() => "ok").catch((e) => `THREW: ${e instanceof Error ? e.message : e}`);
-    const add    = await freyja.addSentinelMember(guestForFreyja, cabal.docIdHex).then(() => "ok").catch((e) => `THREW: ${e instanceof Error ? e.message : e}`);
+    await freyja.addSentinelMember(guestForFreyja, cabal.docIdHex).then(() => "ok").catch((e) => `THREW: ${e instanceof Error ? e.message : e}`);
 
     await josh.ingestPeerEvents(await freyja.eventsForPeer(joshAgentId));
     await freyja.ingestPeerEvents(await josh.eventsForPeer(freyjaAgentId));

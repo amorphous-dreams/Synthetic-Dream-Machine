@@ -128,7 +128,7 @@ describe("Repo-in-island — CRDT sync gate (GP-3 deprecation proof)", () => {
     manager = new VesselIslandPool({ caps: {},
       workerScriptUrl: FIXTURE_URL,
       mainRepo:        repo,
-      onWorkerEvent:   (id, msg) => { all.callback(id, msg); changes.callback(id, msg); },
+      onWorkerEvent:   (id, msg) => { if (msg.type !== "event") return; all.callback(id, msg); changes.callback(id, msg); },
       resolvePluginCids: NO_OFFERINGS,
     });
 
@@ -171,7 +171,7 @@ describe("Repo-in-island — CRDT sync gate (GP-3 deprecation proof)", () => {
     manager = new VesselIslandPool({ caps: {},
       workerScriptUrl: FIXTURE_URL,
       mainRepo:        repo,
-      onWorkerEvent:   (id, msg) => { all.callback(id, msg); changes.callback(id, msg); },
+      onWorkerEvent:   (id, msg) => { if (msg.type !== "event") return; all.callback(id, msg); changes.callback(id, msg); },
       resolvePluginCids: NO_OFFERINGS,
     });
 
@@ -218,7 +218,7 @@ describe("Repo-in-island — CRDT sync gate (GP-3 deprecation proof)", () => {
     manager = new VesselIslandPool({ caps: {},
       workerScriptUrl: FIXTURE_URL,
       mainRepo:        repo,
-      onWorkerEvent:   (id, msg) => { all.callback(id, msg); changes.callback(id, msg); },
+      onWorkerEvent:   (id, msg) => { if (msg.type !== "event") return; all.callback(id, msg); changes.callback(id, msg); },
       resolvePluginCids: NO_OFFERINGS,
     });
 

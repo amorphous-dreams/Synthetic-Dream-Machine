@@ -14,6 +14,8 @@ import { makeContentPalace, type ContentPalace } from "../src/sensorium.js";
 import { makeLaresQuery, type LaresQuery } from "../src/lares-query.js";
 import { palaceSuite } from "./helpers/palace-holder.js";
 
+import type { SearchResult } from "@lararium/mempalace";
+
 const TEST_TIMEOUT = 120_000;
 
 beforeAll(() => { process.env["MEMPALACE_EMBEDDING_MODEL"] = "minilm"; });
@@ -41,7 +43,7 @@ palaceSuite("makeLaresQuery (verb-first, lens-parameterized, live)", () => {
     closers.push(q.close);
 
     // search verb, content lens
-    const hits = await q.search("content", "a large marine animal's route", { k: 2 });
+    const hits = await q.search("content", "a large marine animal's route", { k: 2 }) as SearchResult;
     expect(hits.results.length).toBeGreaterThanOrEqual(1);
 
     // status verb: taxonomy over the lens

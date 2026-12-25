@@ -24,7 +24,7 @@ function fakeSpawn(seen: Array<{ op: string; fields: Record<string, unknown> }>)
       } as unknown as NodeJS.WritableStream,
       stdout: stdout as unknown as NodeJS.ReadableStream,
       stderr: stderr as unknown as NodeJS.ReadableStream,
-      on: (event: "exit" | "error", cb: (arg: never) => void) => { events.on(event, cb); },
+      on: (event: "exit" | "error", cb: (arg: never) => void) => { events.on(event, cb as (...args: unknown[]) => void); },
       kill: () => {},
     } satisfies PalaceHolderProc;
   };
@@ -80,7 +80,7 @@ describe("makeSourceCapture", () => {
     const seen: Array<{ op: string; fields: Record<string, unknown> }> = [];
     const capture = makeSourceCapture("/tmp/capture-source-root", { spawn: fakeSpawn(seen) });
     opened.push(capture);
-    await expect(capture.capture({ surface: "mudlet", pointer: "/events.ndjson", wing: "wing_mudlet" } as SourceCaptureRequest))
+    await expect(capture.capture({ surface: "mudlet" as string as SourceCaptureRequest["surface"], pointer: "/events.ndjson", wing: "wing_mudlet" }))
       .rejects.toThrow("supported AI session source");
     expect(seen).toEqual([]);
   });

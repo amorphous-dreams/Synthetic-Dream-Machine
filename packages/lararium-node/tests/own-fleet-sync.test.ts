@@ -109,8 +109,8 @@ async function standHearth(founder: { w: World; p: Presenter }, joinee: Presente
     [DAEMON_BAG_ID]: { text: generateAutomergeUrl() },
     [sib!.identities]: { text: generateAutomergeUrl() }, [sib!.circles]: { text: generateAutomergeUrl() }, [sib!.sessions]: { text: generateAutomergeUrl() }, [sib!.intents]: { text: generateAutomergeUrl() },
   };
-  for (const e of personaMembershipEntries({ personaGroupId: GROUP, url: planeHandle.url })) bootstrap[e.title] = { text: e.text ?? undefined };
-  for (const e of personaMembershipEntries({ personaGroupId: GROUP_B, url: planeB.url })) bootstrap[e.title] = { text: e.text ?? undefined };
+  for (const e of personaMembershipEntries({ personaGroupId: GROUP, url: planeHandle.url })) bootstrap[e.title] = e.text == null ? {} : { text: e.text };
+  for (const e of personaMembershipEntries({ personaGroupId: GROUP_B, url: planeB.url })) bootstrap[e.title] = e.text == null ? {} : { text: e.text };
   const views = faceFleetViews(() => bootstrap, () => GROUP, () => new Set([String(interpretAsDocumentId(wiki.url))]));   // custody names the worn face; the catalog names the wiki as a book
   const shelfId = interpretAsDocumentId(shelfHandle.url);
   const shelfGate: FederationGate = { mayFederate: (d) => d === shelfId };
@@ -137,7 +137,7 @@ async function standHearth(founder: { w: World; p: Presenter }, joinee: Presente
     if (!session) return false;
     return selfSlotShareDecision({
       hasWsSocket: true, peerClass: session.class, selfSlotFedGate: shelfGate, antigenRing: NO_BANS, membership: null, planeSeal: null,
-      federationPosture: "private", peerId, documentId, sessionFace: views.gateFor(peerId),
+      peerId, documentId, sessionFace: views.gateFor(peerId),
       shadow: NOBODY_ASIDE, protectedDocs: NOTHING_CLASSED,
     });
   }

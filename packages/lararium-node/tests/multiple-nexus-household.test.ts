@@ -27,6 +27,8 @@ import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE, NOTHING_CLASSED } from ".
 
 import { fixtureKey } from "./fixture-keys.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
+
+import { plainField } from "@lararium/mesh";
 const SHARED_GENESIS_SEED: GenesisSeed = {
   format: "lararium-genesis-seed",
   actorSeed: "11".repeat(32),
@@ -133,12 +135,13 @@ describe("multiple-Nexus household proof", () => {
     const bBoard = await materializeSharedLarDoc(repo, crossroadsDocUrl(NEXUS_B), "board:crossroads");
     bBoard.change((doc) => {
       doc.tiddlers["lar:///household/b-state"] = {
-        title: "lar:///household/b-state",
-        text: "B-local-causal-state",
+        tiddler: {
+          title: "lar:///household/b-state",
+        text: "B-local-causal-state", },
       };
     });
     const before = bBoard.doc()?.tiddlers["lar:///household/b-state"];
-    expect(before?.text).toBe("B-local-causal-state");
+    expect(before && plainField(before, "text")).toBe("B-local-causal-state");
 
     // No A board is materialized or merged. The foreign absence is an explicit denied read.
     const gateB = new DeterministicFederationGate(NEXUS_B);
@@ -147,7 +150,7 @@ describe("multiple-Nexus household proof", () => {
       antigenRing: NO_BANS, membership: null, planeSeal: null, peerId: RELAY_A, documentId: docIdOf(crossroadsDocUrl(NEXUS_A)),
       shadow: NOBODY_ASIDE, protectedDocs: NOTHING_CLASSED,
     })).toBe(false);
-    expect(bBoard.doc()?.tiddlers["lar:///household/b-state"]?.text).toBe("B-local-causal-state");
+    expect(plainField(bBoard.doc()!.tiddlers["lar:///household/b-state"]!, "text")).toBe("B-local-causal-state");
     await repo.shutdown();
   });
 

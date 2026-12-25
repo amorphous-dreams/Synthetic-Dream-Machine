@@ -28,6 +28,8 @@ import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+
+import { groupSecretSealOf } from "./fixtures/group-secret-seal.js";
 const FOUNDER_SEED = new Uint8Array(32).fill(7);
 const JOINEE_SEED  = new Uint8Array(32).fill(11);
 const JOINEE_PLACE_SEED = new Uint8Array(32).fill(12);
@@ -73,11 +75,11 @@ describe("every enrolment delivers the PersonaGroup secret beside the edge", () 
     const { repo, f } = await founded();
     const rested = await restedSeal(repo, f.secretUrl, f.personaGroupId);
     expect(await verifyGroupSecretSeal(rested)).not.toBeNull();
-    expect(rested).toEqual(f.groupSecretSeal);
+    expect(rested).toEqual(groupSecretSealOf(f));
     const secret = personaGroupSecret(FOUNDER_SEED, f.personaKelPrefix);
-    expect(groupSecretOpenerFromSeed(f.atomSeed).seal(f.groupSecretSeal)).toEqual(secret);
-    expect(groupSecretOpenerFromSeed(FOUNDER_SEED).seal(f.groupSecretSeal)).toBeNull();
-    expect(groupSecretOpenerFromSeed(JOINEE_SEED).seal(f.groupSecretSeal)).toBeNull();
+    expect(groupSecretOpenerFromSeed(f.atomSeed).seal(groupSecretSealOf(f))).toEqual(secret);
+    expect(groupSecretOpenerFromSeed(FOUNDER_SEED).seal(groupSecretSealOf(f))).toBeNull();
+    expect(groupSecretOpenerFromSeed(JOINEE_SEED).seal(groupSecretSealOf(f))).toBeNull();
   });
 
   test("CONTROL: a device admit carries the joinee's seal, and the joinee's own daemon doc rests it", async () => {

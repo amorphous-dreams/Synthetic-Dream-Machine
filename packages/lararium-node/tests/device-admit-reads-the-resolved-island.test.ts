@@ -232,7 +232,7 @@ describe("device-admit carries the founder's RESOLVED island, not just its gate 
     const joineeIsland = admittedJoineeIsland({ ...carried, ownVesselKey: JOINEE });
     expect(joineeIsland, "the joinee seated on the founder's raw vessel key, not the charter it stands on")
       .toBe(CHARTER);
-    expect(personaKelBoardDocUrl(joineeIsland)).toBe(personaKelBoardDocUrl(founderIdentity.scope));
+    expect(personaKelBoardDocUrl(joineeIsland)).toBe(personaKelBoardDocUrl(founderIdentity.scope!));
   });
 
   // ── CONTROL ─────────────────────────────────────────────────────────────────────────────────────

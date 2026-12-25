@@ -26,7 +26,6 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { HandleBook, HANDLE_BOOK_SNAPSHOT_ERA } from "@lararium/mesh/handle-book";
 import { mintPersonaGlamour } from "@lararium/mesh/persona-glamour";
 import { readFckCarrier } from "@lararium/mesh/fck-envelope";
-import { type LarDoc } from "@lararium/mesh/base-doc";
 import * as circleStoreModule from "../src/node-circle-store.js";
 import { loadNodeHandleBook, saveNodeHandleBook, HANDLE_BOOK_FILE, handleBookFile } from "../src/node-circle-store.js";
 import * as nodeBarrel from "../src/index.js";
@@ -43,12 +42,8 @@ const SEED = Uint8Array.from(Array.from({ length: 32 }, (_, i) => (i * 5 + 11) &
 const OWNER = "persona-" + "cd".repeat(32);
 const enc = (v: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(v));
 
-function board(): { doc(): LarDoc; change(fn: (doc: LarDoc) => void): void } {
-  const doc = { tiddlers: {} } as LarDoc;
-  return { doc: () => doc, change: (fn) => fn(doc) };
-}
 async function cardAt(handleIndex: number) {
-  return (await mintPersonaGlamour({ board: board(), seed: SEED, handleIndex, glamour: "A", store: {
+  return (await mintPersonaGlamour({ seed: SEED, handleIndex, glamour: "A", store: {
     load: async () => null, save: async () => undefined, list: async () => [],
   }, ownerPersonaKelPrefix: OWNER })).card;
 }

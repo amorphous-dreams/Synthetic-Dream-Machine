@@ -174,7 +174,7 @@ describe("the projection gate's decision law, clause for clause", () => {
     // two states apart", so the house takes the file's words before anything writes. A caller that simply FORGETS the
     // field therefore gets the capture, never a quiet overwrite.
     for (const absent of [null, undefined]) {
-      expect(decideProjection({ diskHash: A, syncedHash: B, recordsHash: C, diskCanonicalHash: absent }))
+      expect(decideProjection({ diskHash: A, syncedHash: B, recordsHash: C, ...(absent === undefined ? {} : { diskCanonicalHash: absent }) }))
         .toEqual({ kind: "capture", reason: "both-moved" });
     }
   });

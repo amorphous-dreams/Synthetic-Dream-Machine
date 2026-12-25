@@ -132,6 +132,7 @@ function door(over: Partial<BackupDoor> & { mounted?: number | null } = {}): { d
   return {
     asked,
     door: {
+      memoryDoor: null, importMemory: null,
       mountFace: () => (over.mounted === undefined ? 0 : over.mounted),
       ownEdgeShadowed: over.ownEdgeShadowed ?? (async () => false),
       cutMemory: over.cutMemory === undefined

@@ -26,6 +26,8 @@ import { seedFleet } from "./fleet-seed-fixture.js";
 import { scratchRoot as root, scratchHome, it } from "./support/scratch-fixture.js";
 import { keepHouse } from "./support/kept-house.js";
 
+import type { AutomergeUrl } from "@automerge/automerge-repo";
+
 const EDGE = "a".repeat(64), REALM = "b".repeat(64), MEMBER = "c".repeat(64), DEVICE = "d".repeat(64);
 // The house stands once per file (kept-house): a founding's worth of derivations per case ran past the 10 s hook
 // default on a loaded runner. Each case takes its own copy, so no case reads another's acts.
@@ -44,7 +46,7 @@ afterEach(async () => {
 
 async function boardState(url: string, authority: string) {
   const repo = restingRepo(larDataDir());
-  const handle = await materializeSharedLarDoc(repo, url, "board:edge-kapae");
+  const handle = await materializeSharedLarDoc(repo, url as AutomergeUrl, "board:edge-kapae");
   const acts = edgeKapaeActsFromBoard(handle.doc());
   const counted = await countEdgeActs(acts, [], () => ({ holder: authority }));
   const readings = foldEdgeReadings(counted.acts);
@@ -115,7 +117,7 @@ describe("runEdgeKapae", () => {
     await expect(direct(runEdgeKapae)({ edgeId: EDGE, realm: REALM, hand: "quorum", raised: true })).rejects.toThrow(EdgeKapaeError);
     const url = realmEdgeBoardDocUrl(REALM);
     const repo = restingRepo(larDataDir());
-    const handle = await materializeSharedLarDoc(repo, url, "board:edge-kapae");
+    const handle = await materializeSharedLarDoc(repo, url as AutomergeUrl, "board:edge-kapae");
     expect(edgeKapaeActsFromBoard(handle.doc())).toEqual([]);
     await repo.rest();
   });
@@ -134,7 +136,7 @@ describe("runEdgeKapae", () => {
     const url = realmEdgeBoardDocUrl(REALM);
     const assertEmpty = async () => {
       const repo = restingRepo(larDataDir());
-      const handle = await materializeSharedLarDoc(repo, url, "board:edge-kapae");
+      const handle = await materializeSharedLarDoc(repo, url as AutomergeUrl, "board:edge-kapae");
       expect(edgeKapaeActsFromBoard(handle.doc())).toEqual([]);
       await repo.rest();
     };

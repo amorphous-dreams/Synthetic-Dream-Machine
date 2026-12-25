@@ -111,7 +111,7 @@ function genesisOnlyCharter(keys: string[], threshold: number): NexusDoc {
 async function standFounding(): Promise<string[]> {
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
   await Promise.all([0, 1, 2].map((i) => generateOrLoadPersonaGroupRoot(i)));
-  const { keys } = await seatChairs([0, 1, 2]);
+  const keys = [...(await seatChairs([0, 1, 2])).keys];
   writeNexusDoc(sealHome(), genesisCharter(keys).doc);
   return keys;
 }

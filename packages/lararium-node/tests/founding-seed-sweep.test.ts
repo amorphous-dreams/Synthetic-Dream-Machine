@@ -54,7 +54,7 @@ describe("the founding seed sweep", () => {
     await withLarRoot(root, async () => {
       const original = FsCustodyIo.prototype.remove;
       let crashed = false;
-      const fault = vi.spyOn(FsCustodyIo.prototype, "remove").mockImplementation(async function (path) {
+      const fault = vi.spyOn(FsCustodyIo.prototype, "remove").mockImplementation(async function (this: FsCustodyIo, path) {
         if (!crashed && path.endsWith(pendingFoundingFile(ask))) { crashed = true; throw new Error("move seam crash"); }
         return original.call(this, path);
       });

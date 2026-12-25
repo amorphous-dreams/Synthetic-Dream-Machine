@@ -13,6 +13,8 @@ import { splitToShares, assembleQuorum, reconstructFromQuorum } from "@lararium/
 import { personaPrefixOf } from "@lararium/mesh/persona-kel";
 import { runReadmitEdge } from "@lararium/keyhive";
 
+import { enrolmentDigestOf } from "@lararium/mesh";
+
 /** The lost citizen's PersonaGroup root (the "become you" atom). */
 const ROOT = Uint8Array.from(Array.from({ length: 32 }, (_, i) => (i * 61 + 13) & 0xff));
 const PLACE = "bafkreic7r3jrao44srh5bp47uryotaqp62bnmovzpqccbfy2kclf447bra";
@@ -62,9 +64,10 @@ describe("recovery keel — quorum → reconstruct → re-admit a fresh device",
         seq: 0, eventCid: "readmit-probe-cid-0", prefix: personaKelPrefix, opKeyDid: rootDidPin,
         recoverySetHash: "readmit-probe-recovery-hash", nextRecoverySetHash: "readmit-probe-recovery-hash",
         recoveryRoster: [], recoveryThreshold: 0, prevEventCid: null, provisional: false,
-        vetoOfCid: null, rotationSigs: [],
+        vetoOfCid: null, rotationSigs: [], enrolmentDigest: enrolmentDigestOf([]),
       }],
       hearthTrueName: PLACE,
+      boundEpoch: 0,
       personaGroupId: "aa".repeat(32),
       meshCabalDocIdHex: "cc".repeat(32),
       syncUrl: null,
