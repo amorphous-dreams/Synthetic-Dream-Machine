@@ -87,6 +87,7 @@ import { makeCatalogAccessor, libraryDocUrl } from "./catalog-accessor.js";
 import { librarySlotUrl, liveKahuaFace } from "./kahua-layer.js";
 import { installLazyResolver } from "./lazy-resolver.js";
 import { bridgeWikiToAdaptor } from "./outbound-bridge.js";
+import { readStanding } from "./standing-readers.js";
 import { makeViewChannel, type ViewChannel } from "./view-channel.js";
 import { makeReceiptCapability, type ReceiptCapability } from "./receipt.js";
 import type { ComposedIslandContext, IslandContext, IslandBehavior } from "./island-context.js";
@@ -684,6 +685,7 @@ export function runSovereignKernel(
       return;
     }
     tick("behavior");
+    readStanding(_ctx.tw5.$tw);
     await behavior.onEa(_ctx);
 
     tick("ea");

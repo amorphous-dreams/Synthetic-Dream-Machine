@@ -71,7 +71,6 @@ export interface ProjectorCore {
   /** The render digest this sitting started under: a close names its marks while it still reads. */
   drawnBy: string | null;
   readonly movedSince: LarDiskProjectorOptions["movedSince"];
-  readonly seededAlone: LarDiskProjectorOptions["seededAlone"];
   readonly untrackedAt: CarrierTracking | undefined;
   readonly documentOf: LarDiskProjectorOptions["documentOf"];
   readonly lineageOf: LarDiskProjectorOptions["lineageOf"];

@@ -37,18 +37,16 @@ function house() {
 
   type Write = (title: string, text: string) => Promise<void>;
   /**
-   * One sitting: the start, the load told as one change event, its looks, then a close that flushes and commits. `leave` closes
-   * before the looks end. `batched` writes into the load's own event, and `later` writes once the start's looks rest.
+   * One sitting: the start, its looks, then a close that flushes and commits. `leave` closes before the looks end. `atOnce` writes
+   * before the start's looks run, and `later` once they rest.
    */
-  async function sit(opts: { readonly leave?: boolean; readonly fails?: string; readonly midway?: () => void; readonly batched?: (write: Write) => Promise<void>; readonly later?: (write: Write) => Promise<void> } = {}): Promise<string[]> {
+  async function sit(opts: { readonly leave?: boolean; readonly fails?: string; readonly midway?: () => void; readonly atOnce?: (write: Write) => Promise<void>; readonly later?: (write: Write) => Promise<void> } = {}): Promise<string[]> {
     const looked = new Set<string>();
     const { store } = state;
     const records = new Map<string, Record<string, unknown>>(Object.entries(state.floor));
     for (const title of await store.listVisible()) records.set(title, { ...(await store.get(title))!.tiddler, "$origin-bag": BAG });
-    // TiddlyWiki's own count: every queued change of a title adds one, and the load queues each title once.
-    const loaded = new Set(records.keys()), counts = new Map<string, number>();
     let told: Record<string, unknown> = {}, hear: (changes: Record<string, unknown>) => void = () => {};
-    const queue = (title: string): void => { counts.set(title, (counts.get(title) ?? 0) + 1); told[title] = { modified: true }; };
+    const queue = (title: string): void => { told[title] = { modified: true }; };
     const dispatch = (): void => { const changes = told; told = {}; hear(changes); };
     const write: Write = async (title, text) => { await put(title, text); records.set(title, { title, text, "$origin-bag": BAG }); queue(title); };
     const projector = new LarDiskProjector({
@@ -65,15 +63,12 @@ function house() {
       viewHeads: () => state.lag ?? store.headsNow(),
       renderDigest: () => state.render,
       movedSince: (_bag, heads) => store.titlesMovedSince(heads),
-      seededAlone: (title) => loaded.has(title) && counts.get(title) === 1,
     });
     projector.start({ $tw: { wiki: {
       allTitles: () => [...records.keys()], getSizeOfTiddlerEventQueue: () => state.queued, addEventListener: (_type: string, fn: typeof hear) => { hear = fn; }, removeEventListener: () => {},
       getTiddler: (title: string) => { const fields = records.get(title); return fields && { fields }; },
     } } } as unknown as TW5Engine);
-    for (const title of loaded) queue(title);
-    await opts.batched?.(write);
-    dispatch();
+    if (opts.atOnce) { await opts.atOnce(write); dispatch(); }
     if (opts.leave !== true) await projector.idle();
     if (opts.later) { await opts.later(write); dispatch(); await projector.idle(); }
     opts.midway?.();
@@ -187,11 +182,11 @@ describe("a start reads its folder's last closing commit", () => {
     expect(await h.sit()).toEqual([page(2), page(5)]);
   });
 
-  test("a load is no change: a write batched into the load's own event projects, and its neighbours get no look", async () => {
+  test("a write made as the start stands reaches disk, and so does one made later; their neighbours get no look", async () => {
     const h = house();
     for (const title of PAGES) await h.put(title, "first words");
     await h.sit();
-    expect(await h.sit({ batched: (write) => write(page(3), "written while the house loads") })).toEqual([page(3)]);
+    expect(await h.sit({ atOnce: (write) => write(page(3), "written while the house loads") })).toEqual([page(3)]);
     expect(readFileSync(h.fileOf(page(3)), "utf8")).toContain("written while the house loads");
     expect(await h.sit({ later: (write) => write(page(4), "written once the house stands") })).toEqual([page(4)]);
     expect(readFileSync(h.fileOf(page(4)), "utf8")).toContain("written once the house stands");

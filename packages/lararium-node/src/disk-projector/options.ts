@@ -223,12 +223,6 @@ export interface LarDiskProjectorOptions {
    */
   readonly movedSince?: (bagId: string, heads: readonly string[]) => readonly string[] | null;
   /**
-   * True where the wiki's load alone has ever told the title: it booted with the seed and nothing wrote it since
-   * (`wikiSeededAlone`). The start chooses its own looks, so the load's change event marks no such title. Absent, every title
-   * a change event names marks its root.
-   */
-  readonly seededAlone?: (title: string) => boolean;
-  /**
    * THE FILES A CHECKOUT NEVER TRACKED (`checkoutTracking`). Where the records drop a carrier whose file rests untracked
    * in a canon-sourced tree, that file holds the only copy: it stays, and an alert names its path and the cure (commit
    * it, or remove it by hand). A checkout git cannot read keeps the file too. The census reads the same port. Absent →

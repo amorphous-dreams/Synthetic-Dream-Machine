@@ -80,9 +80,6 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
     core.measure.wroteSinceChange = false;
     const roots = new Set<string>();
     for (const title of Object.keys(changes)) {
-      // A LOAD IS NO CHANGE. The seed reaches every observer as one change event; this start chose its looks below, so a title
-      // the load alone told marks nothing. A write batched into that same event counts past the load and marks its root.
-      if (core.seededAlone?.(title)) continue;
       const up = familyRootOf(familyView, title);
       roots.add(up.root);
       // A slot record that left, or one whose chain reaches no standing record, may leave orphans: its

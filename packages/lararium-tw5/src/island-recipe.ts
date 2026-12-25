@@ -320,22 +320,11 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
   // here once the seed stands, the way it would have run had it stood in the boot store. On the herm, the one warded wiki, a
   // StartupAction the ward held back (`IslandSeed.held`) stands as data and never runs: only a promoted digest the boot set carries runs.
   //
-  // WAVE ZERO REACHES EVERY OBSERVER, IN ONE DISPATCH (lar:///ha.ka.ba/lares/api/pono/nalu: one wave, all observers, one
-  // dispatch). The preloads stood before TiddlyWiki's change queue woke, so no `change` listener ever heard them: a dispatch-marked
-  // summon the store already held would never reach the reaction router. Once the seed stands, each preloaded title still in
-  // the wiki joins one change event; the seed already stood each in the landed ledger, so the bridge reads it as landed, never as
-  // a hand.
+  // A LOAD MOVES NOTHING (lar:///ha.ka.ba/lares/api/pono/nalu, wave zero): TiddlyWiki booted holding the seed, and no `change` tells
+  // it. Every observer reads what stands at its own start; the modules that owe work to a standing record read it by a direct call
+  // once every startup module stands (`standing-readers.ts`).
   const checkpoint = standing.then(() => adaptor.armSeedCheckpoint()).then(() => {
-    const tw = tw5.$tw as unknown as { wiki: { filterTiddlers(f: string): string[]; getTiddlerText(t: string): string | undefined; tiddlerExists(t: string): boolean; enqueueTiddlerEvent(title: string, isDeleted?: boolean): void; getChangeCount?(title: string): number }; rootWidget: { invokeActionString(actions: string, triggeringWidget: unknown, event: unknown, variables: Record<string, string>): void } };
-    // A LOAD MOVES NOTHING, AND TIDDLYWIKI'S OWN COUNT SAYS SO (`wikiSeededAlone`): wave zero counts one on a title nothing touched.
-    // A title written before this line already counts past one here, and stays out.
-    const alone = new Set<string>();
-    for (const title of seed.titles) {
-      if (!tw.wiki.tiddlerExists(title)) continue;
-      tw.wiki.enqueueTiddlerEvent(title, false);
-      if (tw.wiki.getChangeCount?.(title) === 1) alone.add(title);
-    }
-    seededAlone.set(tw5, alone);
+    const tw = tw5.$tw as unknown as { wiki: { filterTiddlers(f: string): string[]; getTiddlerText(t: string): string | undefined }; rootWidget: { invokeActionString(actions: string, triggeringWidget: unknown, event: unknown, variables: Record<string, string>): void } };
     for (const title of tw.wiki.filterTiddlers(STARTUP_ACTIONS)) {
       if (ranAtBoot.has(title) || seed.held.has(title)) continue;
       tw.rootWidget.invokeActionString(tw.wiki.getTiddlerText(title) ?? "", tw.rootWidget, undefined, {});
@@ -387,18 +376,6 @@ export function seedDrained(tw5: TW5Engine, breathe?: () => void): Promise<void>
 }
 
 const seedCheckpoints = new WeakMap<TW5Engine, Promise<void>>();
-/** Per engine, the titles whose first counted change came from wave zero. */
-const seededAlone = new WeakMap<TW5Engine, ReadonlySet<string>>();
-
-/**
- * True where wave zero alone has ever told `title`: it booted with the seed and nothing wrote it since. TiddlyWiki counts every
- * change it queues, so a write batched into wave zero's own dispatch counts two and answers false. An engine whose recipe mounted
- * no shore answers false.
- */
-export function wikiSeededAlone(tw5: TW5Engine, title: string): boolean {
-  return seededAlone.get(tw5)?.has(title) === true
-    && (tw5.$tw.wiki as unknown as { getChangeCount(title: string): number }).getChangeCount(title) === 1;
-}
 /** The shore each engine's recipe mounted, so a behavior the island composes reads what the shore landed. */
 const adaptors = new WeakMap<TW5Engine, IslandAdaptor>();
 
