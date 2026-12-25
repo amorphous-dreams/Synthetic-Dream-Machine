@@ -12,7 +12,7 @@ import {
 } from "../src/index.js";
 import { buildGenesisSeed } from "../src/genesis-doc.js";
 import { houseCanonBagsSeated } from "../src/kahu-canon-reach.js";
-import { daemonRecipe, foreignDocsOf, recipeFloorStack, KAHUA_BAG } from "../src/wiki-recipe.js";
+import { daemonRecipe, foreignDocsOf, recipeFloorStack, KAHUA_BAG, SHELF_FLOOR_PLUGINS } from "../src/wiki-recipe.js";
 import { recipeUri } from "../src/lar-uris.js";
 import { deriveWikiRecipe } from "../src/surface-recipe.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
@@ -116,17 +116,19 @@ test("floor plugin titles round-trip as a TW5 list and torn fields refuse select
   expect(recipeFromRecord(torn, "sdm").floorPluginsFault).toBeTruthy();
 });
 
-test("only an unnamed forge recipe defaults to the forge plugin", () => {
+test("an unnamed recipe takes the shelf plugins, and the forge's its own plugin ahead of them", () => {
   const plugin = "lar:///ha.ka.ba/lararium/plugins/lares/lararium-forge";
   const forge = minted("forge", []);
-  expect(recipeFromRecord(forge, "forge").floorPlugins).toEqual([plugin]);
-  expect(recipeFromRecord(minted("other", []), "other").floorPlugins).toBeUndefined();
+  expect(recipeFromRecord(forge, "forge").floorPlugins).toEqual([plugin, ...SHELF_FLOOR_PLUGINS]);
+  expect(recipeFromRecord(minted("other", []), "other").floorPlugins).toEqual(SHELF_FLOOR_PLUGINS);
+  // A record that names an empty list names none of its own; the selection still adds what every wiki takes (`floor-flip.test.ts`).
   expect(recipeFromRecord({ tiddler: { ...forge.tiddler, "floor-plugins": "" } }, "forge").floorPlugins).toBeUndefined();
 });
 
-test("a forge wiki with no record of its own still takes the forge plugin", () => {
+test("a wiki with no record of its own takes the shelf plugins, and the forge its own plugin too", () => {
   const canonUrl = "automerge:any";
   const read = (slug: string) => { const d = deriveWikiRecipe({ slug, record: null, canonUrl }); return d.ok ? d.recipe.floorPlugins : d; };
-  expect(read("forge")).toEqual(["lar:///ha.ka.ba/lararium/plugins/lares/lararium-forge"]);
-  expect(read("other")).toBeUndefined();
+  expect(read("forge")).toEqual(["lar:///ha.ka.ba/lararium/plugins/lares/lararium-forge", ...SHELF_FLOOR_PLUGINS]);
+  expect(read("other")).toEqual(SHELF_FLOOR_PLUGINS);
+  expect(read("herm")).toEqual(SHELF_FLOOR_PLUGINS);
 });

@@ -67,7 +67,7 @@ describe("its seeding peer away, a vessel opens on its founding record", () => {
     const said: string[] = [];
     const follow = browserSeedFollow(undefined, (line) => said.push(line));
     follow.stands("a".repeat(64));
-    expect([follow.followed(), follow.over(null), said]).toEqual([null, null, []]);
+    expect([follow.offered(), follow.over(null), said]).toEqual([null, null, []]);
   });
 
   test("CONTROL: a browser no vessel stood in refuses a seedless boot by name", async () => {

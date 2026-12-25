@@ -75,6 +75,10 @@ export interface VesselConsoleCtx {
   /** THE GLASS'S FLOOR ACCEPT, a hand act: the ceremony's password proved at the keeper, the accept, and the keeper's admission of
    *  the pin it landed, in one act. Absent where this host seats no keeper (a host witness): the line then names why. */
   readonly floorAccept?: () => Promise<unknown>;
+  /** THE PERSON'S TAKE of the canon the seeding peer offers: the waiting floor rests recorded, and the next boot mounts it. */
+  readonly canonTake?: () => Promise<unknown>;
+  /** GO BACK from this vessel's take: the next boot stands on the floor the take left, while that floor still rests in the store. */
+  readonly canonBack?: () => Promise<unknown>;
   /** THE GLASS'S REKEY, a hand act: the ceremony takes the current passphrase, then the new one twice, and the keeper moves every
    *  custody tree the current one opens. Absent where this host seats no keeper. */
   readonly rekey?: () => Promise<unknown>;
@@ -166,6 +170,18 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
       waits: () => ctx.floorAccept === undefined ? ["hand-needs-keeper", "this vessel seats no keeper, so no password proof stands behind a hand act here"]
         : ctx.lit() === null || !ctx.wearsLit() ? ["floor-vessel-unlit", "this tab lit no vessel: the accept rests in the place's daemon document, which the lit vessel writes"] : null,
       run: async () => ctx.floorAccept!(),
+    },
+    {
+      path: ["canon", "take"],
+      summary: "take the canon this vessel's seeding peer offers: the waiting floor rests recorded, and the next boot mounts its engine and canon together; this boot keeps what it stands on",
+      waits: () => ctx.canonTake === undefined || ctx.lit() === null ? ["floor-vessel-unlit", "this tab lit no vessel: the take rests in the place's daemon document, which the lit vessel writes"] : null,
+      run: async () => ctx.canonTake!(),
+    },
+    {
+      path: ["canon", "back"],
+      summary: "go back from the canon this vessel took: the next boot stands on the floor the take left, engine and canon together, while that floor still rests in this browser",
+      waits: () => ctx.canonBack === undefined || ctx.lit() === null ? ["floor-vessel-unlit", "this tab lit no vessel: the take rests in the place's daemon document, which the lit vessel writes"] : null,
+      run: async () => ctx.canonBack!(),
     },
     {
       path: ["vault", "rekey"],

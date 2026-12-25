@@ -1,8 +1,8 @@
 /**
  * THE SHELF PLUGINS RIDE THE CORE'S ROAD, OUTSIDE THE GENESIS IDENTITY. The tree pins each shelf plugin by `{id, repo, commit,
  * path, sha256}` (`scripts/shelf-plugin-pins.json`); the bake reads each body from the library realm's git, through the forge's
- * mirror of it, and names it a `recipe-plugin` blob beside the forge plugin's; a wiki whose recipe names the ids in
- * `floor-plugins` (the daemon wiki names all six where no record names any) mounts them by CID; the vendored TW5 core unpacks
+ * mirror of it, and names it a `recipe-plugin` blob beside the forge plugin's; every wiki's selection takes all six
+ * (`unnamedFloorPlugins`) and mounts them by CID; the vendored TW5 core unpacks
  * them; and the genesis actor seed folds none of it, so a plugin update never moves a house's identity. A pinned body the
  * mirror cannot serve refuses the bake by the plugin's id.
  */
@@ -12,7 +12,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { DAEMON_FLOOR_PLUGINS, DAEMON_WIKI_SLUG, unnamedFloorPlugins } from "../../lararium-mesh/src/wiki-recipe.js";
+import { SHELF_FLOOR_PLUGINS, DAEMON_WIKI_SLUG, unnamedFloorPlugins } from "../../lararium-mesh/src/wiki-recipe.js";
 import { resolveRecipePluginCids } from "../../lararium-mesh/src/surface-recipe.js";
 import { deriveGenesisActorSeed } from "../src/genesis-actor-seed.js";
 import { SHELF_PLUGIN_PINS, collectShelfPlugins, shelfMirrorOf, readShelfPluginPins, type ShelfPluginPin } from "../src/shelf-plugin-pins.js";
@@ -33,7 +33,7 @@ function shelf(): { pins: ShelfPluginPin[]; realms: string; bodies: Map<string, 
   made.push(realms, work);
   mkdirSync(join(work, "shelves", "plugins"), { recursive: true });
   const bodies = new Map<string, Uint8Array>();
-  const drafts = DAEMON_FLOOR_PLUGINS.map((id, i) => {
+  const drafts = SHELF_FLOOR_PLUGINS.map((id, i) => {
     const packed = { title: id, version: `0.0.${i}`, "plugin-type": "plugin", type: "application/json", text: JSON.stringify({ tiddlers: { [`${id}/readme`]: { title: `${id}/readme`, text: `shelf body ${i}` } } }) };
     const bytes = new TextEncoder().encode(JSON.stringify(packed));
     const sha256 = sha256HexBytesSync(bytes);
@@ -54,7 +54,7 @@ function shelf(): { pins: ShelfPluginPin[]; realms: string; bodies: Map<string, 
 describe("the shelf plugins ride the floor as recipe plugins", () => {
   test("the tracked pins name the six ids the daemon wiki's floor-plugins names, each by repo, commit, path and sha256", () => {
     const pins = readShelfPluginPins(SHELF_PLUGIN_PINS);
-    expect(pins.map((p) => p.id).sort()).toEqual([...DAEMON_FLOOR_PLUGINS].sort());
+    expect(pins.map((p) => p.id).sort()).toEqual([...SHELF_FLOOR_PLUGINS].sort());
     for (const pin of pins) {
       expect(pin.sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(pin.commit).toMatch(/^[0-9a-f]{40}$/);
@@ -63,8 +63,8 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
     }
     // The bake's cache of the library realm's git rests under shelves/, never under repos/, which the forge walks for branches.
     expect(shelfMirrorOf("/r", "house/library")).toBe("/r/forge/shelves/house-library.git");
-    expect(unnamedFloorPlugins(DAEMON_WIKI_SLUG)).toEqual(DAEMON_FLOOR_PLUGINS);
-    expect(unnamedFloorPlugins("herm")).toEqual([]);
+    expect(unnamedFloorPlugins(DAEMON_WIKI_SLUG)).toEqual(SHELF_FLOOR_PLUGINS);
+    expect(unnamedFloorPlugins("herm")).toEqual(SHELF_FLOOR_PLUGINS);
   });
 
   test("the bake's collection reads each pinned body from the mirror's git and names it a recipe-plugin blob by its cid", () => {
@@ -104,7 +104,7 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
     finally { if (cut === undefined) delete process.env["GIT_SSH_COMMAND"]; else process.env["GIT_SSH_COMMAND"] = cut; }
   });
 
-  test("a boot set built from a recipe naming them carries all six by CID; a wiki naming none carries none", async () => {
+  test("a boot set carries all six by CID for the daemon wiki and for a wiki whose recipe names none", async () => {
     const { pins, realms, bodies } = shelf();
     const read = (cid: string) => bodies.get(cid) ?? null;
     const fixed = new TextEncoder().encode("[]");
@@ -119,7 +119,7 @@ describe("the shelf plugins ride the floor as recipe plugins", () => {
     expect(daemon.missingFloorPlugins).toEqual([]);
     const herm = await resolveRecipePluginCids({ wikiSlug: "herm" }, inputs);
     if (!herm.ok) throw new Error(herm.error);
-    for (const pin of pins) expect(herm.pluginCids).not.toContain(pin.sha256);
+    for (const pin of pins) expect(herm.pluginCids).toContain(pin.sha256);
   });
 
   test("the genesis actor seed reads byte-identical with the pins and without them", () => {

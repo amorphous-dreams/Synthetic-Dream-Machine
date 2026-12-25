@@ -575,8 +575,12 @@ export function recipeFromRecord(rec: LarTiddlerRecord, slug: string): WikiRecip
  * "an absent offering never reads as an empty or successful recipe" extends here to the FIELD
  * itself — a malformed field must never read as an empty one either.
  */
-/** The shelf plugins the daemon wiki's glass affordances stand on (windows, graph, relink, command palette), by plugin title. */
-export const DAEMON_FLOOR_PLUGINS: readonly string[] = [
+/**
+ * The shelf plugins the glass affordances stand on (windows, graph, relink, command palette), by plugin title. Every wiki on every
+ * vessel takes all six (the operator, 2026-12-24: "No pages only plugins, all plugins selected for this alpha dev load in all
+ * wikis on all vessels").
+ */
+export const SHELF_FLOOR_PLUGINS: readonly string[] = [
   "$:/plugins/flibbles/graph",
   "$:/plugins/flibbles/relink",
   "$:/plugins/flibbles/vis-network",
@@ -585,9 +589,9 @@ export const DAEMON_FLOOR_PLUGINS: readonly string[] = [
   "$:/plugins/souk21/commandpalette",
 ];
 
-/** The floor plugins a wiki takes where no record names any: the forge wiki its own plugin, the daemon wiki its shelf six, every other wiki none. */
+/** The floor plugins every recipe of a wiki takes, whatever its record names: the shelf six, and for the forge wiki its own plugin ahead of them. */
 export const unnamedFloorPlugins = (slug: string): readonly string[] =>
-  slug === BENCH_RECIPE ? [LARES_LARARIUM_FORGE_PLUGIN_URI] : slug === DAEMON_WIKI_SLUG ? DAEMON_FLOOR_PLUGINS : [];
+  slug === BENCH_RECIPE ? [LARES_LARARIUM_FORGE_PLUGIN_URI, ...SHELF_FLOOR_PLUGINS] : SHELF_FLOOR_PLUGINS;
 
 function parseFloorPlugins(raw: unknown): string[] {
   if (typeof raw !== "string") return parsePluginOfferings(raw);
