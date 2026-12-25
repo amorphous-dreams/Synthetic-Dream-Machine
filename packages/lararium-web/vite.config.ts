@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, normalize, resolve } from "node:path";
 
-const GENESIS_DIR = resolve(import.meta.dirname, "../../genesis");
+/** The genesis the dev and preview servers route: `LAR_GENESIS` names a scratch seed (the same name `build-genesis-island.ts` reads), else the tree's own. */
+const GENESIS_DIR = resolve(process.env["LAR_GENESIS"] ?? resolve(import.meta.dirname, "../../genesis"));
 const PRONAOS_RECORD = resolve(import.meta.dirname, "../../.pronaos-build/pronaos-artifact.json");
 
 /**

@@ -12,7 +12,8 @@ import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 type Wire = { title: string; fields: Record<string, string>; tombstone?: boolean; mode?: string };
 const turn = async (): Promise<void> => { for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0)); };
 
-/** A road that records what a port sends and answers every write as applied, as an island that takes the words whole. */
+/** A road that records what a port sends and answers every write as applied, as an island that takes the words whole: each
+ *  record echoes as a change the write caused, then the write's answer follows (a leave that echoes nothing took nothing). */
 function road(portId: string) {
   const sent: Array<Record<string, any>> = [];
   const listeners = new Set<(message: any) => void>();
@@ -23,7 +24,11 @@ function road(portId: string) {
     transport: {
       send(message: Record<string, any>) {
         sent.push(message);
-        if (message["type"] === "port:write") queueMicrotask(() => hear({ type: "port:written", txId: message["txId"], status: "applied", applied: (message["records"] as Wire[]).map((record) => record.title), failed: [] }));
+        if (message["type"] === "port:write") queueMicrotask(() => {
+          const records = message["records"] as Wire[];
+          hear({ type: "port:changes", cursor: `c-${++next}`, entries: records.map((record) => ({ title: record.title, seq: ++next, fields: record.tombstone ? {} : record.fields, ...(record.tombstone ? { deleted: true } : {}), causedBy: [message["txId"]] })) });
+          hear({ type: "port:written", txId: message["txId"], status: "applied", applied: records.map((record) => record.title), failed: [] });
+        });
       },
       onMessage(listener: (message: any) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     },
