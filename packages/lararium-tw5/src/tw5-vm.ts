@@ -195,9 +195,6 @@ export class TW5Engine {
 
 
   // mountCamera    → tw5-camera.ts (sidecar)
-  // mountPanel     → tw5-browser-surface.ts (sidecar, browser-only)
-  // setPalette     → tw5-browser-surface.ts (sidecar, browser-only)
-  // setBootSplash  → tw5-browser-surface.ts (sidecar, browser-only)
 
   /** Returns true after boot() resolves. */
   get ready(): boolean { return this._tw !== null; }
