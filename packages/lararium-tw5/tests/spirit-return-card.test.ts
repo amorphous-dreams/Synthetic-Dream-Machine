@@ -1,6 +1,7 @@
-/** ONE RETURN, ONE ASK: the card lands a stream's last words and rests the stream, unless a partner's finding waits. */
+/** ONE RETURN, ONE ASK: the card lands a stream's last words, rests the stream and writes its summoner, unless a partner's finding waits. */
 import { beforeEach, describe, expect, test } from "vitest";
 import { makeCarrierActReactor, makeWikiRenderReactor } from "../src/tiddler-verbs.js";
+import { MSG_ADDRESS } from "../src/msg-verbs.js";
 import { CANON, callRig, type Answer, type CallRig } from "./door-rig.js";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { ahBirthLine, ahTitleOf } from "@lararium/mesh/spirit-stack";
@@ -14,7 +15,7 @@ const seat = (title: string, fields: Record<string, string>): void => { c.wiki.a
 
 describe.skipIf(wikiSkip)(`the return card${skipNote}`, () => {
   beforeEach(async () => {
-    c = await callRig({ cards: [CARD] });
+    c = await callRig({ cards: [CARD, MSG_ADDRESS] });
     c.table.register("carrier-act", makeCarrierActReactor(c.opts));
     c.table.register("wiki-render", makeWikiRenderReactor(c.opts));
     seat(OWN, { breath: "om", text: "the brief", bench: "/b", wires: "a b", refused: "old", why: "old" });
@@ -28,6 +29,29 @@ describe.skipIf(wikiSkip)(`the return card${skipNote}`, () => {
     const stream = c.wiki.getTiddler(OWN)!.fields;
     expect(stream).toMatchObject({ breath: "hum", returned: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/), landed: "abc1234", text: "the brief", bench: "/b", wires: "" });
     expect([stream["refused"], stream["why"]]).toEqual([undefined, undefined]);
+    expect(String(landed["human"]).split("\n")).toEqual([`returned: ${OWN}`, '  words landed: 26 chars, 3 lines · "last $(title)$ <<x>>"', `  landed: ${OWN} reads landed abc1234`]);
+    expect(landed["messages"]).toEqual([]);
+  });
+
+  test("the summoner's stream takes one msg naming the return, sent from the act through the msg door; a msg refused stops no return", async () => {
+    const at = `lar://forge/${OWN.slice(7)}`;
+    seat(OWN, { breath: "om", text: "the brief", "msg-from": "kolea", "msg-to": at });
+    const landed = await back(OWN);
+    expect(landed["messages"]).toMatchObject([{ type: "tm-lares-call", word: "msg", title: expect.stringMatching(/^lar:\/\/\/ha\.ka\.ba\/memory\/stream\/kolea-[0-9a-f]{8}-return$/) }]);
+    const entry = (landed["messages"] as Array<{ title: string }>)[0]!.title;
+    expect(c.wiki.getTiddler(entry)!.fields).toMatchObject({ stream: "kolea", about: at, note: `return from pueo: its words landed in ${at}` });
+    expect(String(landed["human"]).split("\n")).toEqual([`returned: ${at}`, expect.stringContaining("words landed: 26 chars"), `  msg: ${entry} on kolea`]);
+    seat(FAR, { breath: "om", text: "another", "msg-from": "No Pet" });
+    const lone = await back(FAR);
+    expect(lone["wrote"]).toHaveLength(2);
+    expect(String(lone["human"])).toContain("no line joined the summoner's stream: stream-malformed");
+  });
+
+  test("a secret shape never reaches the stream, and the answer says how many the card struck", async () => {
+    const key = "ab".repeat(32), said = await c.on("cli", CARD, { title: OWN, words: `key ${key}\nand ghp_${"A".repeat(36)}` });
+    const page = (said["wrote"] as string[]).find((title) => title !== OWN)!;
+    expect(`${c.text(page)}${String(said["human"])}`).not.toMatch(new RegExp(`${key}|ghp_A`));
+    expect(String(said["human"])).toContain("  2 secret-shaped strings struck before the words landed");
   });
 
   test("a return that names no head lays none, and one repeated lands no second page", async () => {
