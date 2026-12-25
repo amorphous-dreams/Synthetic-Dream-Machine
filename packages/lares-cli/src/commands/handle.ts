@@ -1,12 +1,10 @@
 /**
- * `lares handle {publish|rotate|graft|burn|attest|verify-attestation}` — the Handle's verb family.
+ * `lares handle {publish|rotate|burn|attest|verify-attestation}` — the Handle's verb family.
  *
  * A Handle names a persona's public "here I am" note: a self-certifying card announced onto the Nexus WHO
- * board. Its lifecycle rides the handle-KEL (a sibling grammar to the persona-KEL): publish · rotate · graft ·
- * burn · attest, and the RECOGNISER's half, verify-attestation. `publish` · `rotate` · `burn` · `attest` ·
- * `verify-attestation` stand live; `graft` scaffolds its ahu — its KEL MINT primitive lives in @lararium/mesh
- * (mintHandleGraft) and the stub names the vessel-side orchestration a later pass wires (gather the presenting
- * owner-set's authorization, mint, write back). A Handle anchors to its persona (the persona-KEL prefix owns
+ * board. Its lifecycle rides the handle-KEL (a sibling grammar to the persona-KEL): publish · rotate · burn ·
+ * attest, and the RECOGNISER's half, verify-attestation. `publish` · `rotate` · `burn` · `attest` ·
+ * `verify-attestation` stand live. A Handle anchors to its persona (the persona-KEL prefix owns
  * it), so a lost presentation key recovers through the persona; that owner-binding authorizes rotation and is
  * why these verbs cannot fold into `persona`.
  *
@@ -38,14 +36,6 @@ import { emit, exitFor, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
 import { tableCovers } from "../verb-table.js";
 import { HANDLE_VERBS } from "../door-verbs.js";
-
-/** A recognized-but-unwired verb reports its shape and where its ahu waits, then declines to act. */
-function declared(verb: string, willDo: string, mint: string): number {
-  console.error(`[lares handle ${verb}] declared, not yet wired — ${willDo}`);
-  console.error(`  the KEL mint stands (@lararium/mesh ${mint}); the vessel-side orchestration awaits its pass.`);
-  console.error(`  canon: lar:///ha.ka.ba/lararium/mesh/handle-card`);
-  return 3;
-}
 
 /**
  * The persona a handle act names, as a door argument. ONE STORE DOOR: every handle act reads and writes the
@@ -257,8 +247,6 @@ export async function cmdHandle(args: ParsedArgs): Promise<number> {
       console.log(`[lares handle] rotated "${card.glamour}" — nym ${card.nym.slice(0, 24)}… seats a fresh key (act ${card.actCid.slice(0, 16)}…, ${card.parents.length} parent(s))`);
       return 0;
     }
-    case "graft":
-      return declared("graft", "turn the presenting owner-set over (succession); TRUE k-of-n graft governance rides declared", "mintHandleGraft");
     case "burn": {
       const card = (await storeVerb("handle-burn", {
         ...personaOf(args),

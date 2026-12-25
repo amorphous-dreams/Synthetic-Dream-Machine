@@ -2,7 +2,7 @@
  * `lares bag {show | declare | home | repo}` — the bag LIFECYCLE surface.
  *
  * WHAT THE SURVEY FOUND, and why these exist. `lares bag` carried five verbs and every one of them answered a
- * RUNTIME question — pin, unpin, stats, register-cold, epoch — all of the shape //is this doc in RAM//.
+ * RUNTIME question — pin, unpin, stats, epoch — all of the shape //is this doc in RAM//.
  * Nothing answered what a bag IS, who may read it, where it belongs, or how to move it. Meanwhile three
  * self-describing axes stood defined and unspoken: `CapTier` shipped a reader interface only tests ever
  * implemented, `BagHome` had no way for a bag to name its own, and residency lived purely at runtime. A bag

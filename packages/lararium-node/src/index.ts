@@ -432,7 +432,6 @@ export {
   makePruneStaleReactor, makeDraftReactor,
   makeCompactBagReactor, makeRotateRecipeReactor,
   makeResidencyStatsReactor,
-  makeRegisterColdReactor,
 } from "@lararium/tw5";
 export type {
   WikiMintHandlerOptions,
