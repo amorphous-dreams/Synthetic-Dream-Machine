@@ -79,7 +79,7 @@ const standingGrant = (records: Map<string, LarTiddlerRecord>): { serial: number
 };
 
 describe("a face's grant orders by its serial", () => {
-  test("S1 — a fresh issue supersedes the standing grant", { timeout: 120_000 }, async () => {
+  test("S1 — a fresh issue supersedes the standing grant", async () => {
     const t = await stand();
     const first = await runFaceJoinOperation(t.input(t.summons(false)));
     expect(first["admitted"]).toBe(true);
@@ -92,7 +92,7 @@ describe("a face's grant orders by its serial", () => {
     expect(second["recordCid"]).not.toBe(first["recordCid"]);
   });
 
-  test("S2 — an issued-and-unpublished older op replays beside a newer grant: the newer stands and the replay writes nothing", { timeout: 120_000 }, async () => {
+  test("S2 — an issued-and-unpublished older op replays beside a newer grant: the newer stands and the replay writes nothing", async () => {
     const t = await stand();
     t.plane.state.failOn.add(1);                                              // the first op issues, then its publication is cut
     await expect(runFaceJoinOperation(t.input(t.summons(false)))).rejects.toThrow(/cut at put 1/);
@@ -109,7 +109,7 @@ describe("a face's grant orders by its serial", () => {
     expect(standingGrant(t.plane.records).text).toBe(standing.text);
   });
 
-  test("S3 — the same serial under other bytes refuses", { timeout: 120_000 }, async () => {
+  test("S3 — the same serial under other bytes refuses", async () => {
     const t = await stand();
     t.plane.state.failOn.add(1);
     await expect(runFaceJoinOperation(t.input(t.summons(false)))).rejects.toThrow(/cut at put 1/);
@@ -117,7 +117,7 @@ describe("a face's grant orders by its serial", () => {
     await expect(runFaceJoinOperation(t.input(t.summons(false)))).rejects.toThrow(/holds different issued bytes/);
   });
 
-  test("S4 — two joins at once for one joinee take two serials and the later one stands", { timeout: 120_000 }, async () => {
+  test("S4 — two joins at once for one joinee take two serials and the later one stands", async () => {
     const t = await stand();
     // A plane store whose first reads linger, so two unguarded issues read the same standing grant before either writes.
     let reads = 0;
@@ -133,7 +133,7 @@ describe("a face's grant orders by its serial", () => {
     expect(serials[0], "the later of two serialised issues carries serial 2").toBe(2);
   });
 
-  test("S5 — a forged record at the title with a high serial never blocks a real issue, and the joinee's verify takes the real one", { timeout: 120_000 }, async () => {
+  test("S5 — a forged record at the title with a high serial never blocks a real issue, and the joinee's verify takes the real one", async () => {
     const t = await stand();
     // A real first grant, then a member's forgery of it: serial 999, the signature no longer covering the bytes.
     await runFaceJoinOperation(t.input(t.summons(false)));

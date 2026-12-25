@@ -92,7 +92,7 @@ async function runLostArchiveLedgerControl(): Promise<{ ids: string[][]; deltas:
 }
 
 describe("bag document bindings across boots", () => {
-  test("durable registration keeps each document and adds no bag events after boot one", { timeout: 90_000 }, async () => {
+  test("durable registration keeps each document and adds no bag events after boot one", async () => {
     const { registerBagsDurably } = await import("../src/index.js");
     expect(typeof registerBagsDurably, "missing registerBagsDurably export").toBe("function");
 
@@ -121,7 +121,7 @@ describe("bag document bindings across boots", () => {
     }
   });
 
-  test("plain registerBag remints on each archived boot and grows delegation and CGKA events", { timeout: 90_000 }, async () => {
+  test("plain registerBag remints on each archived boot and grows delegation and CGKA events", async () => {
     const { ids, deltas } = await runPlainBoots(true);
     expect(ids[1]).not.toEqual(ids[0]);
     expect(ids[2]).not.toEqual(ids[1]);
@@ -131,7 +131,7 @@ describe("bag document bindings across boots", () => {
     }
   });
 
-  test("without the archive, the ledger keeps its binding and the replayed remint lands no event twice", { timeout: 90_000 }, async () => {
+  test("without the archive, the ledger keeps its binding and the replayed remint lands no event twice", async () => {
     const { ids, deltas } = await runLostArchiveLedgerControl();
     expect(ids[1]).toEqual(ids[0]);
     expect(ids[2]).toEqual(ids[1]);

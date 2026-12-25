@@ -7,10 +7,8 @@
  * the passphrase and salt edges. The salts come from a constant-fill rng, so the all-zero and all-0xff salts stand
  * beside random ones.
  */
-import { describe, test, expect, vi } from "vitest";
+import { describe, test, expect } from "vitest";
 
-// Every case derives twice at N=2^17 (once per port). The work stays fixed; the room names it, and no case waits on a clock.
-vi.setConfig({ testTimeout: 120_000 });
 import { bindSlot, openTreeKey, nobleKdf, type KdfPort } from "../src/keyslot.js";
 import { nativeKdf } from "../src/node.js";
 import { mintTreeKey, treeKeyEquals } from "../src/tree-key.js";

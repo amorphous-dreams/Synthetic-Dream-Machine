@@ -119,7 +119,7 @@ describe("the browser daemon island asks its vessel for each dyad", () => {
     expect(after.filter((name) => name.includes("island-edge-ledger")), "the island opened no edge-ledger database").toEqual([]);
     expect(after.filter((name) => !before.includes(name) && name.startsWith(`${prefix}:`) && !name.startsWith(`${prefix}:sealed-store:`)),
       "the rest grant opens the holder's shelves alone").toEqual([]);
-  }, 30_000);
+  });
 
   test("CONTROL: with no vessel answer standing (no `dyad` member), the island's read stands aside, never clear", async () => {
     const w = wire();

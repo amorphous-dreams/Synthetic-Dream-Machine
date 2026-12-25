@@ -114,7 +114,6 @@ const requireMainWalk = async (idbName: string) => {
   return held;
 };
 const CUSTODY_RECORDS = ["floor-rest", "walk/a", "walk/main"] as const;
-const SLOW = 120_000;
 
 interface PersistedKey { readonly verifyingKey: string; readonly signingKey: string }
 
@@ -250,7 +249,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     expect(await readKeystoreRecord(idbName, "floor-rest")).toEqual(address);
     lockBrowserCustody(idbName);
     await expectRefused(readKeystoreRecord(idbName, "floor-rest"), "sealed-locked", "floor-rest");
-  }, SLOW);
+  });
 
   test("BC29 every face-secret family refuses without its face tree, then rests under that tree and never under sealed/", async () => {
     const idbName = `custody-secret-families-${crypto.randomUUID()}`;
@@ -305,7 +304,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     expect((await unlockBrowserCustody(idbName, [PASS])).reading).toBe("opens");
     expect((await unlockFaceCustody(idbName, "group", [FIXTURE_PASS])).reading).toBe("opens");
     for (const [record, value] of [...faceRecords, walk]) expect(await readKeystoreRecord(idbName, record)).toEqual(value);
-  }, SLOW);
+  });
 
   test("BC30 one custody act reads, decides and writes two records; a thrown decision leaves its second record unwritten", async () => {
     const idbName = `custody-many-records-${crypto.randomUUID()}`;
@@ -331,7 +330,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     })).rejects.toThrow("decision refused");
     expect(await readKeystoreRecord(idbName, c)).toMatchObject({ nexusAid: expect.any(String) });
     expect(await readKeystoreRecord(idbName, d)).toBeUndefined();
-  }, SLOW);
+  });
 
   test("BC1 the record law: the place records have sealed carriers; face records, handle records and ward records have none", () => {
     for (const record of ["floor-rest", "secret-home", "persona-root-roster", "walk/main", "walk/a", "walk/" + "ab".repeat(32)]) expect(isCustodyRecord(record), record).toBe(true);
@@ -370,7 +369,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     const before = await census(idbName);
     await expectRefused(refuseSharedTreeFaceRecords(idbName), "face-record-shared", "veil-archive-ggroup-main");
     expect(await census(idbName), "the refusal wrote nothing").toEqual(before);
-  }, SLOW);
+  });
 
   test("BC2 the seal moves every custody record into its sealed carrier and leaves the rest standing", async () => {
     const v = await plantedVessel("seal");
@@ -472,7 +471,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     expect(await loadMainWalk(v.idbName)).toEqual(v.main);
     expect(hex(await placeSeed(v.idbName))).toBe(hex(v.seed));
     expect(await census(v.idbName)).toEqual(before);
-  }, SLOW);
+  });
 
   test("BC6 a clear with a wrong passphrase opens nothing, asks nothing and writes nothing", async () => {
     const v = await plantedVessel("clear-wrong");
@@ -485,7 +484,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     expect(asks, "the door never asked").toBe(0);
     expect(await census(v.idbName)).toEqual(before);
     expect((await readBrowserCustody(v.idbName)).reading).toBe("sealed");
-  }, SLOW);
+  });
 
   test("BC7 THE CONFIRM DOOR: the first ask parks and abandons; the confirmed re-run clears every record back", async () => {
     const v = await plantedVessel("clear");
@@ -526,7 +525,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     expect(after["catalog-url"]).toBe(sealedCensus["catalog-url"]);
     expect(await readBrowserCustody(v.idbName)).toEqual({ reading: "clear" });
     expect(hex(await placeSeed(v.idbName))).toBe(hex(v.seed));
-  }, SLOW);
+  });
 
   test("BC8 while unlocked a save re-seals, opens to the new bytes, and lands no clear record", async () => {
     const v = await plantedVessel("reseal");
@@ -544,7 +543,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     lockBrowserCustody(v.idbName);
     await unlockBrowserCustody(v.idbName, [PASS]);
     expect(await loadMainWalk(v.idbName)).toEqual(next);
-  }, SLOW);
+  });
 
   test("BC9 a clear custody record beside the tree refuses unsettled by name and nothing is deleted", async () => {
     const v = await plantedVessel("unsettled");
@@ -593,7 +592,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     lockBrowserCustody(v.idbName);
     expect(await unlockBrowserCustody(v.idbName, [second]), "the last slot still opens").toMatchObject({ reading: "opens", slot: other });
     expect(hex(await placeSeed(v.idbName))).toBe(hex(v.seed));
-  }, SLOW);
+  });
 
   test("BC11 the sidecar law through the keystore port: a sidecar that does not read back lands nothing", async () => {
     const idbName = `custody-port-${crypto.randomUUID()}`;
@@ -648,7 +647,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     await expectRefused(loadMainWalk(idbName), "sealed-locked");
     expect(await unlockBrowserCustody(idbName, [{ kind: "passphrase", passphrase: "port" }])).toMatchObject({ reading: "opens" });
     expect(await loadMainWalk(idbName)).toEqual(record);
-  }, SLOW);
+  });
 
   test("BC12 THE REOPEN: a sealed, locked vessel refuses its boot; unlocked, it reads its bytes and boots", async () => {
     const idbName = await foundHalted();
@@ -695,7 +694,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     const trees = [...new Set(Object.keys(after).map(wardRootTreeOf).filter((t) => t !== null))];
     expect(trees, "the second founding stands a ward of its own").toHaveLength(2);
     expect(hex(await placeSeed(idbName)), "the same identity stood").toBe(hex(seed));
-  }, SLOW);
+  });
 
   test("BC12b RED a founding torn before its ceremony named the face re-founds after a reload over one ward and no orphan record", async () => {
     const idbName = `custody-torn-${crypto.randomUUID()}`;
@@ -721,7 +720,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     expect(trees, "one ward stands").toHaveLength(1);
     expect(trees[0], "a fresh founder's tree files it, never the torn one").not.toBe(tornTree);
     expect(await listBrowserPersonaRoots(idbName), "one roster line stands").toHaveLength(1);
-  }, SLOW);
+  });
 
   test("BC13 the settle arms: an equal clear record settles on unlock; a different one stays unsettled, both records intact", async () => {
     const v = await plantedVessel("settle");
@@ -758,7 +757,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     }
     expect(await census(v.idbName), "both records stand byte-identical").toEqual(before);
     await expectRefused(loadMainWalk(v.idbName), "unsettled", "walk/main");
-  }, SLOW);
+  });
 
   test("BC14 a locked, empty-sealed keystore refuses the vessel key's mint; nothing moves", async () => {
     const idbName = `custody-empty-locked-${crypto.randomUUID()}`;
@@ -777,7 +776,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     await generateOrLoadBrowserVesselIdentity(idbName);
     expect(await vesselKeyOf(idbName)).toMatchObject({ signingKey: expect.any(String) });
     expect(await readBrowserIdentityContinuity(idbName)).toBe("founded");
-  }, SLOW);
+  });
 
   test("BC15 the refusal readings: torn-without-tree, tree-unreadable, record-unopened, each writing nothing", async () => {
     const other = await plantedVessel("other");
@@ -816,7 +815,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     await expectRefused(loadMainWalk(v.idbName), "record-unopened", "walk/main");
     expect(await census(v.idbName)).toEqual(unopenedBefore);
     expect(await readKeystoreRecord(v.idbName, "walk/a"), "the other records still open").toEqual(v.side);
-  }, SLOW);
+  });
 
   test("BC16 a paper route: two of three sheets open the slot; one sheet or a passphrase does not", async () => {
     const v = await plantedVessel("paper");
@@ -836,7 +835,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     expect(await unlockBrowserCustody(v.idbName, [{ kind: "paper", sheets: [b, c] }])).toMatchObject({ reading: "opens", slot });
     expect(await readKeystoreRecord(v.idbName, "floor-rest")).toEqual(v.floor);
     expect(await loadMainWalk(v.idbName)).toEqual(v.main);
-  }, SLOW);
+  });
 
   test("BC17 the door's literal true: a truthy non-boolean parks and writes nothing", async () => {
     const v = await plantedVessel("truthy");
@@ -853,7 +852,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     // CONTROL: literal true clears.
     expect((await clearBrowserCustody(v.idbName, [PASS], () => true)).reading).toBe("cleared");
     expect(await readBrowserCustody(v.idbName)).toEqual({ reading: "clear" });
-  }, SLOW);
+  });
 
   test("BC18 a newer seal between the park and the confirm: the clear carries the newer bytes", async () => {
     const v = await plantedVessel("newer");
@@ -872,7 +871,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     expect(await recordOf(v.idbName, "walk/main"), "the newer record rests in the clear").toEqual(newer);
     expect(await recordOf(v.idbName, "walk/a")).toEqual(v.side);
     expect(await readBrowserCustody(v.idbName)).toEqual({ reading: "clear" });
-  }, SLOW);
+  });
 
   test("BC19 a clear holds the record doors until each value rests in the clear", async () => {
     const v = await plantedVessel("clear-race");
@@ -925,7 +924,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
       spy.mockRestore();
       await clearing?.catch(() => undefined);
     }
-  }, SLOW);
+  });
 
   test("BC20 a torn replacement sidecar leaves the standing sealed value byte-identical", async () => {
     const idbName = `custody-replace-${crypto.randomUUID()}`;
@@ -955,7 +954,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     expect(await io.read(`${carrier.path}${SEALING_SUFFIX}`), "the torn sidecar left").toBeNull();
     expect(await unlockBrowserCustody(idbName, [{ kind: "passphrase", passphrase: "replace" }])).toMatchObject({ reading: "opens" });
     expect(await readKeystoreRecord(idbName, "walk/main")).toEqual(a);
-  }, SLOW);
+  });
 
   test("BC21 the clear asks its question with the act lock free", async () => {
     const v = await plantedVessel("clear-question");
@@ -973,7 +972,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     const taken = await navigator.locks.request(`lares:custody-act:${v.idbName}`, { mode: "exclusive" }, () =>
       navigator.locks.request(`lares:custody-act:${v.idbName}`, { mode: "exclusive", ifAvailable: true }, (lock) => lock !== null));
     expect(taken).toBe(false);
-  }, SLOW);
+  });
 
   test("BC22 a root mint needs a worn face with a bound tree and changes no keystore byte", async () => {
     const v = await plantedVessel("root-no-slot");
@@ -993,7 +992,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     await expectRefused(generateOrLoadBrowserPersonaRoot(v.idbName, 1, FIXTURE_WARD), "face-names-a-handle");
     expect(await census(v.idbName)).toEqual(before);
     expect(await listBrowserPersonaRoots(v.idbName)).toEqual([]);
-  }, SLOW);
+  });
 
   test("BC22b a root mint names the face it mints for: a face the session does not wear refuses, the founder face mints (CONTROL)", async () => {
     const v = await plantedVessel("root-unworn");
@@ -1017,7 +1016,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     const minted = await settleOf(generateOrLoadBrowserPersonaRoot(v.idbName, 0, FIXTURE_WARD, founder));
     expect(minted, String(minted)).not.toBeInstanceOf(Error);
     expect(await listBrowserPersonaRoots(v.idbName)).toEqual([0]);
-  }, SLOW);
+  });
 
   test("BC23 a bound slot keeps the roster in its sealed carrier and the root under its face's ward alone", async () => {
     const v = await plantedVessel("root-sealed");
@@ -1032,7 +1031,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     for (const record of ["persona-root-h0", "sealed/persona-root-h0"]) expect(await recordOf(v.idbName, record), record).toBeUndefined();
     expect(startsWithMagic(await recordOf(v.idbName, `ward/root/${await wornFaceTreeOf(v.idbName)}/persona-root`)), "the root is no tree-key seal").toBe(false);
     expect(new TextDecoder().decode((await recordOf(v.idbName, `ward/root/${await wornFaceTreeOf(v.idbName)}/persona-root`) as Uint8Array).subarray(0, 15))).toBe("lares-ward-seal");
-  }, SLOW);
+  });
 
   test("BC24 a locked keystore refuses the root's roster before any ward opens, and unlock returns its seed under the ward route", async () => {
     const v = await plantedVessel("root-locked");
@@ -1048,7 +1047,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     expect(await census(v.idbName)).toEqual(before);
     expect((await unlockBrowserCustody(v.idbName, [PASS])).reading).toBe("opens");
     expect(await loadBrowserPersonaRootSeed(v.idbName, 0, FIXTURE_WARD)).toEqual(seed);
-  }, SLOW);
+  });
 
   test("BC25 a confirmed clear returns the roster to its clear record and leaves the root under its ward, byte for byte", async () => {
     const v = await plantedVessel("root-clear");
@@ -1065,7 +1064,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     for (const record of ["persona-root-h0", "sealed/persona-root-h0"]) expect(await recordOf(v.idbName, record), record).toBeUndefined();
     expect(await recordOf(v.idbName, `ward/root/${await wornFaceTreeOf(v.idbName)}/persona-root`)).toEqual(warded);
     expect(await loadBrowserPersonaRootSeed(v.idbName, 0, FIXTURE_WARD)).toEqual(seed);
-  }, SLOW);
+  });
 
   test("BC27 a fresh schema stands the present stores and rests no worn-face pointer", async () => {
     const idbName = `custody-schema-${crypto.randomUUID()}`;
@@ -1087,7 +1086,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     try { expect(db.objectStoreNames.contains("active-persona")).toBe(false); } finally { db.close(); }
     forgetWornFaceOfTab(idbName);                                              // the tab reloads
     expect(await vault.selector.load(), "one root held is the face worn again").toBe(0);
-  }, SLOW);
+  });
 
   test("BC28b CONTROL: one root held is the face worn", async () => {
     const idbName = `custody-worn-one-root-${crypto.randomUUID()}`;
@@ -1095,7 +1094,7 @@ describe("browser custody seals the place tree's device seed and walk records", 
     expect(await (await makeBrowserIdbPersonaVault(idbName)).selector.load(), "no root held, none worn").toBeUndefined();
     await generateOrLoadBrowserPersonaRoot(idbName, 0, FIXTURE_WARD);
     expect(await (await makeBrowserIdbPersonaVault(idbName)).selector.load()).toBe(0);
-  }, SLOW);
+  });
 });
 
 describe("the ward refuses a passkey path to a warded root (line 7, S2)", () => {
@@ -1108,7 +1107,7 @@ describe("the ward refuses a passkey path to a warded root (line 7, S2)", () => 
     const wrap = { keyClass: "relation", info: "x", nonce: "00", wrapped: "00" } as never;
     await expect(writeBrowserSeedWrap(idbName, warded, wrap)).rejects.toThrow(/ward-passkey-refused/);
     await expect(writeBrowserSeedWrap(idbName, `pg-wrap-${globalThis.crypto.randomUUID()}`, wrap)).resolves.toBeUndefined();
-  }, SLOW);
+  });
 });
 
 describe("the ward beside a clear keystore (line 7, S2b custody read)", () => {
@@ -1124,5 +1123,5 @@ describe("the ward beside a clear keystore (line 7, S2b custody read)", () => {
     await expect(writeBrowserSeedWrap(v.idbName, "group-wrap", wrap)).rejects.toThrow(/seed-wrap-beside-ward/);
     const bare = `lares:wrap-bare-${globalThis.crypto.randomUUID()}`;
     await expect(writeBrowserSeedWrap(bare, "group-wrap", wrap)).resolves.toBeUndefined();
-  }, SLOW);
+  });
 });

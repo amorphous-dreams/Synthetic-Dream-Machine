@@ -25,7 +25,7 @@ const BAG = "lar:///probe.bag.creator";
 // `operator-daemon-behavior.ts` delegateToFaceViaVeil). Once bags register under a veil, the first canary flips, and
 // the lane that hides the creator turns it into a law test.
 describe("who creates the bag events a host receives", () => {
-  test("★ THE MEASURE — vessel registers the bag, then delegates read to host ★", { timeout: 90_000 }, async () => {
+  test("★ THE MEASURE — vessel registers the bag, then delegates read to host ★", async () => {
     const creator = await vessel(0x61);
     const host = await vessel(0x62);
     const creatorId = strip(await creator.vesselIdentifierHex());
@@ -40,7 +40,7 @@ describe("who creates the bag events a host receives", () => {
     expect(streamHex.includes(creatorId), "W25: vessel creator spells in carried bag events").toBe(true);
   });
 
-  test("control — a separately seeded veil creates the bag stream", { timeout: 90_000 }, async () => {
+  test("control — a separately seeded veil creates the bag stream", async () => {
     const vesselId = await vessel(0x63);
     const veil = await vessel(0x64);
     const host = await vessel(0x65);
@@ -57,7 +57,7 @@ describe("who creates the bag events a host receives", () => {
     expect(streamHex.includes(veilHex), "the veil creator may spell in its own event stream").toBe(true);
   });
 
-  test("control — the host identifier is visible to prove the byte scan detects stream IDs", { timeout: 90_000 }, async () => {
+  test("control — the host identifier is visible to prove the byte scan detects stream IDs", async () => {
     const creator = await vessel(0x66);
     const host = await vessel(0x67);
     await creator.registerBag("lar:///probe.bag.creator.instrument");

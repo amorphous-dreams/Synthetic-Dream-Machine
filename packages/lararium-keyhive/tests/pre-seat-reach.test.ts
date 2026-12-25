@@ -92,7 +92,7 @@ describe("a binding minted vessel-only, before the seat", () => {
 
     // WHY the re-seal is needed: the ORIGINAL pre-seat bytes stay keyed to an epoch the member is outside of.
     await expect(laptop.decryptContent(BAG, preSeatSealed)).rejects.toThrow(/key not found/i);
-  }, 60_000);
+  });
 
   test("a device that returns after a lift takes a fresh seat and opens nothing sealed before it", async () => {
     const phone = await leaf(87), ROOT = seedOf(234);
@@ -108,7 +108,7 @@ describe("a binding minted vessel-only, before the seat", () => {
     const postSeat = await phone.encryptContent(BAG, new TextEncoder().encode("after seat"));
     await laptop.ingestPeerEvents(await phone.eventsForPeer(out.grant.joineeAgentIdHex)); laptop.adoptBag(BAG, docId);
     expect(new TextDecoder().decode(await laptop.decryptContent(BAG, postSeat))).toBe("after seat");
-  }, 60_000);
+  });
 
   test("REGRESSION GUARD — a pre-seat bag left OUT of the re-seal reaches nothing, visibly", async () => {
     // The gap this whole file exists for: the seat lands and reaches the bag forward, but the pre-seat chunk was
@@ -131,7 +131,7 @@ describe("a binding minted vessel-only, before the seat", () => {
 
     await absorb(laptop, out.grant, { bagUrl: BAG, docIdHex: docId });
     await expect(laptop.decryptContent(BAG, preSeatSealed)).rejects.toThrow(/key not found/i);
-  }, 60_000);
+  });
 
   test("CONTROL — content sealed AFTER the seat reaches the member with NO re-seal", async () => {
     // Proves the fix targets the BACKWARD-propagation gap only: a chunk keyed at or after the seat is reachable
@@ -159,5 +159,5 @@ describe("a binding minted vessel-only, before the seat", () => {
     await laptop.ingestPeerEvents(await phone.eventsForPeer(out.grant.joineeAgentIdHex));
     laptop.adoptBag(BAG, docId);
     expect(new TextDecoder().decode(await laptop.decryptContent(BAG, postSeatSealed))).toBe("sealed after the seat");
-  }, 60_000);
+  });
 });

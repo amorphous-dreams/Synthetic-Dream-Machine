@@ -35,5 +35,5 @@ describe("cap events are named by their bytes", () => {
     for (const rec of after) byBytes.set(sha(rec.bytes), (byBytes.get(sha(rec.bytes)) ?? 0) + 1);
     expect([...byBytes.values()].filter((n) => n > 1), "no event's bytes stand under two entries").toEqual([]);
     for (const rec of after) expect(rec.hash, rec.variant).toBe(sha(rec.bytes));
-  }, 60_000);
+  });
 });
