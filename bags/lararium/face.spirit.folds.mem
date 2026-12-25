@@ -20,7 +20,7 @@ Hum names the one end of a stream, whether its body exits or its context compact
 
 ''A stream's return.'' `lares spirit hum <pet> [bearing=<ha.ka.ba>]` naming exactly one return (`file=<path|->`, `text=<words>`, or `record=<uri>[@<hash>]`, a record already landed, read through the door first) lands the report as residue under the pet's own name, once per key (`key=`, else the stream's bearing, else the words alone). The record stands first; then the pet's open wake edge (on the bearing, where the line names one) names it as `returned`, and its msg joins the offerer's stream. A seat standing in the bench closes after both; a line naming no pet inside a seated bench returns as that seat. A return no edge answers lands all the same. A Spirit returns by its pet, and a name breaking the pet-name grammar (a `#` among it: `#` carries the slot) refuses `spirit-pet-malformed`, as any malformed pet does.
 
-''A compaction hums.'' `end=compaction` lands the summary (`file=` or `text=`) as `hooili/<spirit-id>-<hash12>` with its lineage (`parent`, `record-base`, `depth`, `instance`). It writes nothing to the card; each instance keeps its own chain, and an instance with none yet takes the newest carry any instance landed. It hands back the `#/instances` line the next stream files through ah. A carry's words meet the secret-shape guard here, read uncut, and refuse; a return's words ride whole to lar:///face.spirit.returns, which strikes each shape and says how many.
+''A compaction hums.'' `end=compaction` lands the summary (`file=` or `text=`) as `hooili/<spirit-id>-<hash12>` with its lineage (`parent`, `record-base`, `depth`, `instance`). It writes nothing to the card; each instance keeps its own chain, and an instance with none yet takes the newest carry any instance landed. It hands back the `#/instances` line the next stream files through ah. A carry's words meet the secret-shape guard here, read uncut, and refuse; a return's words ride whole to lar:///face.spirit.breathes, which strikes each shape and says how many.
 
 ''The witness.'' `witness=true` reads every landed return (and `transcripts=<dir|file>`) for the frame and the Personas: one receipt line each, one tally, exit 0, a dropped frame named as a tell with the seed slot that re-stands it (`no-aim → #/exchange-protocol`).
 
@@ -143,6 +143,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;s-l67oVKK2ILeDpN8eW0oSzhsrvoJl9y4ksstv-ZvVc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pm2UTjSt-JijATHu7ceEG9Nlwfqjq8RvI_VaILcKnNQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
