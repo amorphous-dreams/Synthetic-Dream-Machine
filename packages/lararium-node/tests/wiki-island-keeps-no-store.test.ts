@@ -65,7 +65,7 @@ describe("a wiki island keeps no store of its own", () => {
       await s.pool.disposeAll();
       expect(existsSync(islandStorePath(s.cas.storageDir, wikiId))).toBe(false);
     } finally { await s.close(); }
-  }, 60_000);
+  });
 
   test("W2 — a slot document the vessel alone holds arrives with no island-local read", async () => {
     const s = stand();
@@ -76,7 +76,7 @@ describe("a wiki island keeps no store of its own", () => {
       await s.pool.mountWiki(wikiId, s.spec);
       expect(s.pool.tier(wikiId)).toBe("wela");
     } finally { await s.close(); }
-  }, 60_000);
+  });
 
   test("W3 — a write made in the island reaches the vessel's Repo before the teardown ack", async () => {
     const s = stand();
@@ -94,5 +94,5 @@ describe("a wiki island keeps no store of its own", () => {
       expect(s.working.doc()?.tiddlers?.["Held By The Vessel"]).toBeDefined();
       expect(existsSync(islandStorePath(s.cas.storageDir, wikiId))).toBe(false);
     } finally { await s.close(); }
-  }, 60_000);
+  });
 });

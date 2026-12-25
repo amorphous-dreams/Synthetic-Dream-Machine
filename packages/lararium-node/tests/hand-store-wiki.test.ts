@@ -6,13 +6,11 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test } from "vitest";
 import { handStoreLeiRecordTitle, handStoreLeiTitle, handStoreLeiReturnedTitle } from "@lararium/mesh/hand-store-tiddlers";
 import { custodyHandStoreWiki, HAND_STORE_RECORDS_FILE } from "../src/hand-store-wiki.js";
 import { larIdentityDir } from "../src/vessel-paths.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 let c: SeatedScratchCustody;
 beforeEach(async () => { c = await seatScratchCustody("hand-store-wiki"); });

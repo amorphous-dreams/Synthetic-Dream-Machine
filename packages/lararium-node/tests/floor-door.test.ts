@@ -93,7 +93,6 @@ describe("the floor tiddlers on the node's store door", () => {
 });
 
 describe("the floor doors cross a founded hearth's own bootstrap", () => {
-  vi.setConfig({ testTimeout: 240_000, hookTimeout: 240_000 });
   const GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
   const roots: string[] = [];
   // Each root carries its own genesis; a host that names one (`LAR_GENESIS`) would offer another seed beside it.

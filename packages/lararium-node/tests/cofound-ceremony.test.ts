@@ -19,7 +19,7 @@ import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { mintColdKey } from "@lararium/mesh/cold-key-card";
 import { offerFingerprint, readCofoundInception, type CofoundOffer } from "@lararium/mesh/cofound";
 import { readFckCarrier } from "@lararium/mesh/fck-envelope";
@@ -39,8 +39,6 @@ import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fi
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { fixtureKey } from "./fixture-keys.js";
 import { handleRecordPathIn } from "./face-paths.js";
-
-vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
 
 const ctx: SealedActContext = { kelHead: null, island: null, personaSelves: null, walk: null, hosting: null, backup: null };
 const drops: SeatedScratchCustody[] = [];

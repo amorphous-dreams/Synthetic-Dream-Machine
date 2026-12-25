@@ -112,13 +112,13 @@ describe("the herm floor and the lifted vessel in one process", () => {
     dispLift = mountHttpFaceDispatcher(httpLift); dispHerm = mountHttpFaceDispatcher(httpHerm);
     wssLift = new WebSocketServer({ noServer: true }); wssHerm = new WebSocketServer({ noServer: true });
     await Promise.all([httpLift, httpHerm].map((h) => new Promise<void>((res) => h.listen(0, "127.0.0.1", res))));
-  }, 240_000);
+  });
 
   afterAll(async () => {
     await Promise.all([wssLift, wssHerm].map((w) => new Promise<void>((res) => (w ? w.close(() => res()) : res()))));
     await Promise.all([httpLift, httpHerm].map((h) => new Promise<void>((res) => (h ? h.close(() => res()) : res()))));
     try { rmSync(BASE, { recursive: true, force: true }); } catch { /* best-effort */ }
-  }, 60_000);
+  });
 
   test("S3 — a lift refused AFTER its keel (the floor porch route owned) seats no sign door and drains every role cap; the same storage then opens (CONTROL)", async () => {
     captured.length = 0; seen.role.built = 0; seen.role.disposed = 0;
@@ -138,7 +138,7 @@ describe("the herm floor and the lifted vessel in one process", () => {
     } finally { await again.teardown(); }
     expect(again.islandCaps.sessionSign).toBeUndefined();
     expect(seen.role.disposed, "teardown disposes the same role caps").toBe(seen.role.built);
-  }, 240_000);
+  });
 
   test("S1/S2 — each vessel's REAL daemon island: the herm's session:sign draws signer-unavailable, the lift's reaches its own book", async () => {
     const liftMark = seen.workers.length;
@@ -173,5 +173,5 @@ describe("the herm floor and the lifted vessel in one process", () => {
       await herm.teardown();
       expect(herm.islandCaps.sessionSign).toBeUndefined();
     }
-  }, 300_000);
+  });
 });

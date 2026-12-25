@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { kukuluVouchDigest, verifyKukuluVouch } from "@lararium/mesh/kukulu-vouch";
 import {
@@ -27,8 +27,6 @@ import { pulamaRecords } from "../src/pulama-state.js";
 import { wardRootSigner } from "../src/ward-signer.js";
 import { fixtureWard } from "./custody-seat-fixture.js";
 import { fixtureRoute, fixtureSlots, standPulama, type PulamaFixture } from "./pulama-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const GROUP = "group-offer";
 const BRANCH = "main";

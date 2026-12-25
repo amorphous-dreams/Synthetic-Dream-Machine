@@ -7,7 +7,7 @@
  * (or under any prefix the doc named). The control: the honest path returns h1's own prefix and head, and each broken entry
  * (another face's chain, no anchor, no chain) refuses by name.
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import * as ed from "@noble/ed25519";
 import { hex } from "@lararium/mesh/crypto";
 import { mintFaceAnchor } from "@lararium/mesh/face-anchor";
@@ -17,8 +17,6 @@ import { persistIdentityAnchors } from "../src/identity-anchors.js";
 import { ensureFaceCustodyOfGroup } from "../src/face-route.js";
 import { keepFaceAnchorOfGroup } from "../src/face-anchor-store.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 let seat: SeatedScratchCustody;
 const faces: Array<{ did: string; chain: PersonaKelEvent[]; prefix: string }> = [];

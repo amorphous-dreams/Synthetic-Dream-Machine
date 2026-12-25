@@ -98,7 +98,7 @@ describe("what one peer may hold at the gate's server", () => {
     stranger.channel!.send("sync", message);
     expect(await opened[1]!.recv()).toBeNull();                                        // RED
     expect(opened[1]!.closedBy).toBe("carriage-refused");
-  }, 60_000);
+  });
 
   test("RED: strangers seat up to their own cap and no further; a member still seats; CONTROL: a closed stranger frees its place", async () => {
     const s = await stand();
@@ -116,7 +116,7 @@ describe("what one peer may hold at the gate's server", () => {
     opened[0]!.close();
     const third = await dialAs(w, p, s.base("/ws"), null);
     expect(third.state).toBe("verified");                                             // CONTROL
-  }, 60_000);
+  });
 
   test("pending places full: the NEWEST arrival is the one dropped, and a seated member's session stands", async () => {
     const s = await stand();
@@ -148,6 +148,6 @@ describe("what one peer may hold at the gate's server", () => {
     member.channel!.send("sync", big(1024));
     expect((await opened[0]!.recv())?.bytes.length).toBe(1024);
     holder.terminate();
-  }, 60_000);
+  });
 
 });

@@ -27,24 +27,24 @@ describe("the crossing matrix over the sealed gate", () => {
     const { daemon, verdict } = await cross("admitted", "from-file");
     expect(verdict, verdict.detail).toMatchObject({ outcome: "synced", ok: true });
     await expect(daemon.sawReply.then(() => "saw")).resolves.toBe("saw");
-  }, 30_000);
+  });
 
   test("anon: a gate that admits nobody turns the face away, and nothing syncs", async () => {
     const { verdict } = await cross("anon", "none");
     expect(verdict, verdict.detail).toMatchObject({ outcome: "denied", ok: true });
-  }, 30_000);
+  });
 
   test("impostor: another face's session signer under the admitted face's chain is refused", async () => {
     const { daemon, verdict } = await cross("impostor", "from-file");
     expect(verdict, verdict.detail).toMatchObject({ outcome: "denied", ok: true });
     expect(daemon.seated()).toBe(0);
-  }, 30_000);
+  });
 
   test("wrong-bind: a presentation bound to another audience is refused", async () => {
     const { daemon, verdict } = await cross("wrong-bind", "from-file");
     expect(verdict, verdict.detail).toMatchObject({ outcome: "denied", ok: true });
     expect(daemon.seated()).toBe(0);
-  }, 30_000);
+  });
 
   test("CONTROL: the denial roles bite only because the same gate crosses the admitted face", async () => {
     // The impostor's and the wrong-bind's gate is the admitted gate: the same daemon crosses the honest face.
@@ -53,5 +53,5 @@ describe("the crossing matrix over the sealed gate", () => {
     const at = { host: "127.0.0.1", coordinates: daemon.coordinates };
     expect((await crossRole("impostor", at, { greet: GREET })).outcome).toBe("denied");
     expect((await crossRole("admitted", at, { greet: GREET })).outcome).toBe("synced");
-  }, 30_000);
+  });
 });

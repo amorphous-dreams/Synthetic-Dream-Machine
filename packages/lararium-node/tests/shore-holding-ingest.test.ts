@@ -41,7 +41,7 @@ describe.skipIf(coreBlobSkip)("an ingest from a holding directory beside the mir
     await rig.ingest();
     await rig.boot();
     projectorTree = rig.tree;
-  }, 300_000);
+  });
   afterAll(async () => { await rig?.close(); });
 
   test("CONTROL: the seed pinned a base at each mirror file and handed nothing to capture", () => {

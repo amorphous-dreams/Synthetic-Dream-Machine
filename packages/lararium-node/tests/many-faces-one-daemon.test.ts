@@ -4,7 +4,6 @@ import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavio
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { standFoundedIsland, veilShore } from "./stand-founded-island.js";
 
-vi.setConfig({ testTimeout: 900_000, hookTimeout: 900_000 });
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) teardown.pop()!(); });
 const B_BAG = "lar:///ha.ka.ba/@test/bags/face-b";

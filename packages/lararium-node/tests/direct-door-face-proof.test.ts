@@ -56,7 +56,7 @@ beforeAll(async () => {
     });
     writeFileSync(join(storage, "catalog-url"), floorUrl, "utf8");
   });
-}, 240_000);
+});
 
 describe("a direct store door reads the face's proof, never a plane entry", () => {
   test("D1 — RED: over a floor naming no face entry, the intent door loads the face's signed intents plane", async () => {
@@ -69,12 +69,12 @@ describe("a direct store door reads the face's proof, never a plane entry", () =
         expect(loaded.projection.planes["intents"]).toBe(intentsUrl);
       });
     });
-  }, 120_000);
+  });
 
   test("D2 — the direct intent show entry answers over the floor", async () => {
     const shown = await withLarRoot(ROOT, async () => { await openTestCustody(); return storeDoorDirect("intent-show", {}, { sealHome: larSealHome(), storageDir: storage }); }) as { delegations?: unknown[] };
     expect(Array.isArray(shown.delegations)).toBe(true);
-  }, 120_000);
+  });
 
   test("CONTROL — a catalog entry naming another intents plane than the face's signed act refuses intent-plane-unproved", async () => {
     await withLarRoot(ROOT, async () => {
@@ -83,5 +83,5 @@ describe("a direct store door reads the face's proof, never a plane entry", () =
         await expect(loadIntentFace(repo, forgedUrl, { group })).rejects.toThrow(/intent-plane-unproved/);
       });
     });
-  }, 120_000);
+  });
 });

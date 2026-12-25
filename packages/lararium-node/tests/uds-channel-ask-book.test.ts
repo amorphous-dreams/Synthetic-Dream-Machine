@@ -172,7 +172,7 @@ describe("the verb door answers a request id from memory and the act record, and
       }
       expect(v.titles().filter((t) => t.startsWith(RECEIPT_TITLES))).toEqual([]);
     } finally { await v.teardown(); }
-  }, 180_000);
+  });
 
   test("a cancel that meets nothing marks the id abandoned for this life; a restart forgets it and the id runs", async () => {
     const v = await Vessel.boot();
@@ -263,5 +263,5 @@ describe("the answer store holds a count", () => {
       expect((await v.ask(WRITE, "r4-0", { n: 0 }, "effect-r4-0"))["status"]).toBe("done");
       expect(v.ran.length, "past the kept answers, the re-ask runs fresh").toBe(ran + 1);
     } finally { await v.teardown(); }
-  }, 600_000);
+  });
 });

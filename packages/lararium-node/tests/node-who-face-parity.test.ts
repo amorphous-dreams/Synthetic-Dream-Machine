@@ -39,7 +39,7 @@ async function composeWhoPlane(repo: Repo, nexusPubkey: string, composite: Compo
 }
 
 describe("node WHO-plane parity — anchor and leaf reach one board", () => {
-  test("the anchor's gate key and a leaf's admitted island resolve the SAME board + layer", { timeout: 20_000 }, async () => {
+  test("the anchor's gate key and a leaf's admitted island resolve the SAME board + layer", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
 
     // the ANCHOR composes with its own gate key (openNodeVessel's wiring) …
@@ -65,7 +65,7 @@ describe("node WHO-plane parity — anchor and leaf reach one board", () => {
     await anchor.vessel.dispose(); await leaf.vessel.dispose();
   });
 
-  test("a node composing the WHO plane announces NOTHING — recognition without disclosure", { timeout: 20_000 }, async () => {
+  test("a node composing the WHO plane announces NOTHING — recognition without disclosure", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const anchor = await composeWhoPlane(repo, ANCHOR_GATE_KEY, new CompositeStore());
 
@@ -77,7 +77,7 @@ describe("node WHO-plane parity — anchor and leaf reach one board", () => {
     await anchor.vessel.dispose();
   });
 
-  test("a DIFFERENT Nexus key reaches a DIFFERENT board — the island scopes the WHO plane", { timeout: 20_000 }, async () => {
+  test("a DIFFERENT Nexus key reaches a DIFFERENT board — the island scopes the WHO plane", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const ours   = await composeWhoPlane(repo, ANCHOR_GATE_KEY, new CompositeStore());
     const theirs = await composeWhoPlane(repo, "0011223344556677889900aabbccddee", new CompositeStore());

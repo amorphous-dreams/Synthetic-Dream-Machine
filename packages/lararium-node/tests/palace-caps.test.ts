@@ -13,8 +13,6 @@ import { makeEmbedCap, type EmbedCap } from "../src/embed-cap.js";
 import { composePalaceCaps, type PalaceCaps } from "../src/sensorium.js";
 import { palaceSuite } from "./helpers/palace-holder.js";
 
-const TEST_TIMEOUT = 120_000;
-
 beforeAll(() => { process.env["MEMPALACE_EMBEDDING_MODEL"] = "minilm"; });
 
 const closers: Array<() => Promise<void>> = [];
@@ -53,5 +51,5 @@ palaceSuite("composePalaceCaps (the uniform cap-stack over one palace, live)", (
     const tax = await caps.content.taxonomy();
     expect(tax.wings).toEqual(["w1"]);
     expect(tax.entities["alice"]).toBe(2);
-  }, TEST_TIMEOUT);
+  });
 });

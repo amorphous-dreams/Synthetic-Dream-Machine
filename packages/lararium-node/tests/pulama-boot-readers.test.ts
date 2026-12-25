@@ -4,7 +4,7 @@
  * the session serves, while the pūlama holds the other faces open beside it.
  */
 import { randomBytes } from "node:crypto";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { seatCustody, unseatCustody, unlockedFaceOrdinals } from "../src/custody-seat.js";
 import { faceAtomGroupFile, sweepFoundingSeeds } from "../src/face-atom-store.js";
 import { listAnchoredPersonas } from "../src/identity-anchors.js";
@@ -12,8 +12,6 @@ import { listWalkRecords } from "../src/node-walk-store.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import type { PulamaHolder } from "../src/pulama-holder.js";
 import { fixtureSlots, litSet, standPulama, type PulamaFixture } from "./pulama-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const GROUPS = ["group-boot-steward", "group-boot-engineer", "group-boot-referee"] as const;
 

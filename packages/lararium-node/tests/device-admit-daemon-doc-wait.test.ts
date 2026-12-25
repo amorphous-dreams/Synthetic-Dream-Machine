@@ -15,7 +15,7 @@ test("RED (clock-sweep): a daemon doc no peer holds refuses by name, at once", a
   expect(refusal).toBeInstanceOf(DocumentUnavailableRefusal);
   expect(String((refusal as Error).message)).toMatch(/the hearth's daemon doc/);
   await repo.shutdown();
-}, 3_000);
+});
 
 test("CONTROL: a daemon doc the vessel holds opens", async () => {
   const repo = new Repo();

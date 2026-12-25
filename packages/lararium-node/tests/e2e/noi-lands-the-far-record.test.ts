@@ -55,7 +55,7 @@ async function unlockTestCustody(): Promise<void> {
 const leaving: Array<() => Promise<void>> = [];
 // A lit vessel's teardown stands its islands down (~4s alone); four e2e workers beside it stretch that past vitest's
 // 10s hook default, as the companion set on shard 3 read. The hook takes the bound the vessel suites give theirs.
-afterEach(async () => { while (leaving.length) await leaving.pop()!(); }, 120_000);
+afterEach(async () => { while (leaving.length) await leaving.pop()!(); });
 
 interface Staged { readonly root: string; readonly storageDir: string; readonly genesisDir: string }
 
@@ -174,7 +174,7 @@ describe("noi lands the far record: the ask on a real vessel", () => {
     expect(far, "default holds the arrived msg, answered").toMatchObject({ "from-space": "forge", "caused-by": head, answered: head });
     expect(home, "forge's msg reads crossed at the head it fired, and keeps every field it laid").toMatchObject({ place: "default", fired: head, crossed: head, "caused-by": head });
     expect(await fieldsIn(at, vessel, "forge", `${title}/crossed`), "the receipt crossed home as its own record").toMatchObject({ crossed: head });
-  }, 900_000);
+  });
 
   test("N2 RED: a msg written in default to a forge place lands in forge, and forge's answer lays crossed home", async () => {
     const at = await stageFounded();
@@ -202,5 +202,5 @@ describe("noi lands the far record: the ask on a real vessel", () => {
     const home = await until(() => fieldsIn(at, vessel, "default", title), (f) => f?.["crossed"] === head, 60_000);
     expect(home, "default's msg reads crossed at the head it fired, and keeps every field it laid").toMatchObject({ place: "forge", fired: head, crossed: head, note });
     expect(await fieldsIn(at, vessel, "default", `${title}/crossed`), "the receipt crossed home as its own record").toMatchObject({ crossed: head });
-  }, 900_000);
+  });
 });

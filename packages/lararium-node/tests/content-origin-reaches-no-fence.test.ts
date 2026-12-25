@@ -8,7 +8,7 @@
  * RED today: the bridge carries no origin and every placed ask reads local, so the place key presents as the
  * mounted face and the fence admits a peer's synced document.
  */
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -17,7 +17,6 @@ import { islandEventAsk } from "@lararium/mesh/lar-uris";
 import { VerbTable, placedAskIsLocal } from "@lararium/tw5";
 import { standFoundedIsland, veilShoreAt } from "./stand-founded-island.js";
 
-vi.setConfig({ testTimeout: 900_000, hookTimeout: 900_000 });
 const teardown: Array<() => void> = [];
 afterEach(() => { while (teardown.length) { try { teardown.pop()!(); } catch { /* best-effort */ } } });
 

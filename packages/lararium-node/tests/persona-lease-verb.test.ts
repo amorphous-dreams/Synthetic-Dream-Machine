@@ -118,7 +118,7 @@ describe("lares persona lease", () => {
     expect(out.rolled).toBeUndefined();
     expect(await slotsOf(anchors.personaGroupId), "no slot lands").toEqual(before);
     expect((await loadFaceAnchorOfGroup(anchors.personaGroupId))!.frontier.leaseEpoch, "the sealed frontier stays").toBe(0);
-  }, 120_000);
+  });
 
   it("RED: the refusal counts every device the face's log seats, the rolling vessel's own among them", async () => {
     await setup(true);
@@ -128,7 +128,7 @@ describe("lares persona lease", () => {
     expect(out.refused).toMatch(/^lease-roll-strands-devices: .*\b2 seated devices\b/);
     expect(await slotsOf(group)).toEqual([]);
     expect((await loadFaceAnchorOfGroup(group))!.frontier.leaseEpoch).toBe(0);
-  }, 120_000);
+  });
 
   it("RED: unsigned and stranger-signed slots raise nothing; the verb's own advance raises the slot max and the sealed frontier", async () => {
     await setup(true);
@@ -152,7 +152,7 @@ describe("lares persona lease", () => {
     const slots = await slotsOf(group);
     const authorize = () => true;
     expect(signedLeaseEpoch(group, ["50", ...slots.filter((s) => s.startsWith("{"))], (w) => w !== "ab".repeat(32) && authorize()), "the unsigned 50 and the stranger's 40 never counted").toBe(2);
-  }, 120_000);
+  });
 
   it("RED: a roll never reads below the epoch this device's sealed anchor accepted, so an older replica cannot sign a roll that stales nothing; CONTROL: the roll climbs from the floor", async () => {
     await setup(true);
@@ -162,7 +162,7 @@ describe("lares persona lease", () => {
     const out = (await roll()) as { effective: number; rolled: number; frontier: number };
     expect(out).toMatchObject({ effective: 5, rolled: 6, frontier: 6 });
     expect((await loadFaceAnchorOfGroup(group))!.frontier.leaseEpoch).toBe(6);
-  }, 120_000);
+  });
 
   it("CONTROL: a second advance climbs by one and the anchor follows", async () => {
     await setup(true);
@@ -172,7 +172,7 @@ describe("lares persona lease", () => {
     const out = (await roll()) as { effective: number; rolled: number; frontier: number };
     expect(out).toMatchObject({ effective: 2, rolled: 3, frontier: 3 });
     expect((await loadFaceAnchorOfGroup(group))!.frontier.leaseEpoch).toBe(3);
-  }, 120_000);
+  });
 
   it("RED: a stale own edge with no readable persona plane refuses lease-roll-log-unread and writes nothing; CONTROL: a readable bare plane rolls (floor-5 control above)", async () => {
     await setup(true, "none");
@@ -184,11 +184,11 @@ describe("lares persona lease", () => {
     expect(out.rolled).toBeUndefined();
     expect(await slotsOf(group)).toEqual([]);
     expect((await loadFaceAnchorOfGroup(group))!.frontier.leaseEpoch).toBe(1);
-  }, 120_000);
+  });
 
   it("a face with no verified KEL lineage refuses by name and writes nothing", async () => {
     await setup(false);
     const out = (await roll()) as { refused?: string; refusal?: string };
     expect(JSON.stringify(out)).toMatch(/no face|no sealed anchor|lineage/);
-  }, 120_000);
+  });
 });

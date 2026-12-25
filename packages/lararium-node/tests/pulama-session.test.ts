@@ -13,8 +13,6 @@ import { makePulamaHolder } from "../src/pulama-holder.js";
 import { KEEPER_PROTOCOL, PulamaRefused, pulamaChannelPair, unpackBytes, type PulamaChannel, type PulamaFrame } from "../src/pulama-wire.js";
 import { fixtureRoute, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
-vi.setConfig({ testTimeout: 180_000 });
-
 const HOT = ".persona-admissions.json";
 const GROUP_A = "group-pulama-a";
 const GROUP_B = "group-pulama-b";

@@ -5,12 +5,10 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { MAILBOX_FILE, makeDurableMailbox, type MailboxVerb } from "../src/vessel-mailbox.js";
 import { larIdentityDir } from "../src/vessel-paths.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 let c: SeatedScratchCustody;
 beforeEach(async () => { c = await seatScratchCustody("vessel-mailbox-record"); });
