@@ -50,7 +50,7 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { isShoreVotumVerb, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
 import { addressOf, foldAddressParams, foldRenameTarget, addressedParams, spokenParams, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
 import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
-import { hermTitle } from "@lararium/mesh/wiki-title";
+import { HERM_UNANSWERED, hermTitle, hermUnansweredWords } from "@lararium/mesh/wiki-title";
 import { addressedAnswer } from "./answer-address.js";
 import { islandBookOfRecords, type IslandBook } from "@lararium/mesh/spirit-summons";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
@@ -451,7 +451,8 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     if (meant.means === "answer") return meant.answer;
     if (meant.means === "leave") {
       // A RENAME LEFT FOR ANOTHER FACE meets the one canon every face reads here, before anything leaves: it lands past this door.
-      const links = meant.input.verb === "tiddler-rename" ? (await renamePastTheHerm(table, meant.input.args, ctx))["hermLinks"] : null;
+      const links = meant.input.verb === "tiddler-rename" ? (await renamePastTheHerm(table, meant.input.args, ctx))["hermLinks"] : undefined;
+      if (links === null) throw new CallRefusal(HERM_UNANSWERED, `${hermUnansweredWords(String(meant.input.address))}. Nothing left`);
       if (Array.isArray(links) && links.length > 0) throw new CallRefusal("rename-referrers-unreachable", `canon in the herm links ${meant.input.address}, so the rename would leave stale references there: ${links.slice(0, 3).map((title) => hermTitle(String(title))).join(" · ")}${links.length > 3 ? " · …" : ""}. Nothing left`);
       return leftAnswer(meant, await source.leave!({ ...meant.input, ctx }));
     }

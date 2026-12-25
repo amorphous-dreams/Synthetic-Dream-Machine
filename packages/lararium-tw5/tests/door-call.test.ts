@@ -22,6 +22,8 @@ const READS = "lar:///engine.record.reads", PUTS = "lar:///engine.record.puts";
 let r: CallRig, shelf: Rig;
 const textOf = (answer: Answer): string => answer["tiddler"].fields.text;
 const both = async (): Promise<void> => { shelf = await rig({ as: "shelf" }); r = await callRig({ wikis: { shelf } }); };
+/** The two wikis, beside a herm that answers a rename. */
+const withHerm = async (): Promise<void> => { shelf = await rig({ as: "shelf" }); r = await callRig({ wikis: { shelf, herm: await rig({ as: "herm linked", relink: true }) } }); };
 
 describe.skipIf(wikiSkip)(`one shape${skipNote}`, () => {
   beforeEach(async () => { r = await callRig(); });
@@ -159,7 +161,7 @@ describe.skipIf(wikiSkip)(`a card shapes the call${skipNote}`, () => {
 
 describe.skipIf(wikiSkip)(`an address picks the wiki${skipNote}`, () => {
   const PATH = "ha.ka.ba/probe/address.picks-the.wiki";
-  beforeEach(both);
+  beforeEach(withHerm);
 
   test("on every surface it reads and writes that wiki alone, and the address an answer prints reads the same record back", async () => {
     const forms = [[`lar:///${PATH}`, `lar://shelf/${PATH}`], ["Room 4", "lar://shelf/#Room%204"], ["$:/config/x", "lar://shelf/#$%3A/config/x"], ["100% `raw` it's", "lar://shelf/#100%25%20%60raw%60%20it%27s"], ["lar://shelf/ha.ka.ba/literal", "lar://shelf/#lar%3A//shelf/ha.ka.ba/literal"]] as const;
@@ -208,7 +210,7 @@ describe.skipIf(wikiSkip)(`an address picks the wiki${skipNote}`, () => {
 });
 
 describe.skipIf(wikiSkip)(`a call that spells recipe=${skipNote}`, () => {
-  beforeEach(both);
+  beforeEach(withHerm);
   const cure = async (asked: Promise<Answer>): Promise<string> => { const refused = await refusalOf(asked); expect(refused.reason).toBe("recipe-unspoken"); return refused.cure!; };
   /** What a real shell hands `lares` when it runs a line. */
   const argv = (line: string): string[] => spawnSync("sh", ["-s"], { input: `lares() { printf '%s\\0' "$@"; }; ${line}`, encoding: "utf8", maxBuffer: 1 << 22 }).stdout.split("\0").slice(0, -1);
@@ -309,9 +311,28 @@ describe.skipIf(wikiSkip)(`the herm answers for canon${skipNote}`, () => {
     r = await callRig({ wikis: { shelf } });
     expect((await r.call("get", { title: LAW }))["miss"].words).toContain("the herm gave no answer, and its canon may hold this");
     await r.seat(DAEMON, { title: "Leaves", text: "x" }, { title: "Moves", text: "x" });
-    const said = [await r.call("get", { title: "Filters" }), await r.call("put", { title: LAW, "tag-add": "mine" }), await r.call("delete", { title: "Leaves" }), await r.call("rename", { title: "Moves", to: "Moved" })];
-    expect(said.map((answer) => answer["decision"] ?? answer["tiddler"])).toEqual([null, "put", "removed", "renamed"]);
-    expect(JSON.stringify(said)).not.toMatch(/herm/);
+    expect(JSON.stringify(await r.call("get", { title: "Filters" }))).not.toMatch(/herm/);
+    for (const mu of [{ mu: "pentacle" }, {}]) {
+      expect(await r.call("put", { title: LAW, "tag-add": "mine", ...mu })).toMatchObject({ decision: "put", note: expect.stringContaining("the herm gave no answer") });
+      expect(await r.call("delete", { title: "Leaves", ...mu })).toMatchObject({ decision: "removed", note: expect.stringContaining("the herm gave no answer") });
+    }
+    expect([r.stands(LAW), r.stands("Leaves")]).toEqual([true, false]);
+  });
+
+  test("a rename the herm leaves unanswered refuses with nothing landed, by the door or an act; a herm that lacks Relink gives no answer either, and the herm's own rename asks nothing", async () => {
+    for (const wikis of [{ shelf }, { shelf, herm }]) {
+      r = await callRig({ relink: true, wikis });
+      r.table.register("carrier-act", makeCarrierActReactor(r.opts));
+      await r.seat(DAEMON, { title: "Moves", text: "x" });
+      const words = 'the herm gave no answer, so nobody knows whether canon links "Moves"; ask again';
+      for (const mu of [{ mu: "pentacle" }, {}]) expect(await r.call("rename", { title: "Moves", to: "Moved", ...mu })).toMatchObject({ decision: "refused", refusal: "herm-unanswered", why: expect.stringContaining(words) });
+      const text = '<$action-setfield $tiddler="First" text="x"/><$action-sendmessage $message="tm-rename-tiddler" from="Moves" to="Moved"/>';
+      await expect(runPlan(r.table, { address: "acts/moves", carrier: "acts/moves", surface: "console", params: {}, host: false, act: { title: "acts/moves", text } } as never, ctx())).rejects.toMatchObject({ reason: "act-message-refused", message: expect.stringContaining(words) });
+      await r.landed();
+      expect([r.stands("Moves"), r.stands("Moved"), r.stands("First")]).toEqual([true, false, false]);
+    }
+    await herm.seat(DAEMON, { title: "Herm's own", text: "x" });
+    expect(await r.call("rename", { title: "herm:lar:///#Herm%27s%20own", to: "herm:lar:///#Herm%27s%20next" })).toMatchObject({ decision: "renamed" });
   });
 
   test("a plain title this wiki lacks hears the herm's address for it, never the page, and that address reads", async () => {
@@ -374,6 +395,9 @@ describe.skipIf(wikiSkip)(`the herm answers for canon${skipNote}`, () => {
   });
 
   test("a rename onto a title the herm alone holds lands here for any asker and names the herm's page; one a layer of this wiki holds waits for a hand", async () => {
+    herm = await rig({ as: "herm linked", relink: true });
+    r = await callRig({ wikis: { shelf, herm } });
+    lay(herm, LAW, "the law", CANON);
     await r.seat(DAEMON, { title: "Mine", text: "x" }, { title: "Other of mine", text: "x" }, { title: "Third of mine", text: "x" });
     for (const mu of [{ mu: "pentacle" }, {}]) expect(await r.call("rename", { title: "Mine", to: LAW, ...mu })).toMatchObject({ decision: "renamed", note: expect.stringContaining(`put to ${HERMS}`) });
     expect([r.text(LAW), herm.text(LAW)]).toEqual(["x", "the law"]);
@@ -414,7 +438,7 @@ describe.skipIf(wikiSkip)(`another face's realm${skipNote}`, () => {
   let house: CallRig;
   beforeEach(async () => {
     const other = await rig({ as: "other face" });
-    r = await callRig();
+    r = await callRig({ wikis: { herm: await rig({ as: "herm linked", relink: true }) } });
     other.wiki.addTiddler({ title: T, text: "their words" });
     r.wiki.addTiddler({ title: T, text: "my words" });
     seen = []; left = []; own = { mara: "default" }; visits = { self: 0, lit: { "ahi-nalu": 1 }, dark: ["quiet"] };
@@ -452,11 +476,16 @@ describe.skipIf(wikiSkip)(`another face's realm${skipNote}`, () => {
     expect(await get(`iris:${T}`)).toMatchObject({ recipe: "default" });
   });
 
-  test("a rename left there refuses while canon in the herm links the title, lit or dark, and nothing leaves", async () => {
+  test("a rename left there refuses while canon in the herm links the title or the herm gives no answer, lit or dark, and nothing leaves", async () => {
     const herm = await rig({ as: "herm linked", relink: true }), LAW = "lar:///ha.ka.ba/lares/api/law";
     house = await callRig({ wikis: { herm } });
     outcome = { status: "landed", id: "v1", outcome: "cid" };
     const rename = (title: string): Promise<Answer> => go("rename", { title, to: `${T}-next` });
+    const answering = house;
+    house = await callRig();
+    for (const title of [THERE, `quiet:${T}`]) await expect(rename(title), title).rejects.toMatchObject({ reason: "herm-unanswered", message: expect.stringContaining("ask again") });
+    expect(left).toEqual([]);
+    house = answering;
     await rename(THERE);
     expect(left.splice(0)).toMatchObject([{ args: { title: T, to: `${T}-next` } }]);
     herm.wiki.addTiddler({ title: LAW, type: "text/vnd.tiddlywiki", text: `see [[${T}]]`, "$origin-bag": CANON });

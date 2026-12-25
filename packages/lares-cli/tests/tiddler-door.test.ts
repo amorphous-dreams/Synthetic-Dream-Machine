@@ -204,6 +204,8 @@ describe("a line the terminal prints hands straight back: another wiki's record 
     const mentions = { count: 2, named: ["lar://herm/#A", "lar://herm/#B"], words: said5 };
     h.reply = { ...removed, mentions };
     expect((await prose(said("delete", `title=${AT}`))).out.split("\n").filter((line) => line.includes("still named"))).toEqual([`  ${said5}`]);
+    h.reply = { ...removed, note: "the herm gave no answer" };
+    expect((await prose(said("delete", `title=${AT}`))).out).toContain("  ! the herm gave no answer\n");
     h.reply = { ...removed, dry: "summary", mentions };
     expect((await prose(said("delete", `title=${AT}`, "mu=pentacle"))).out).toContain(`mentions: ${said5}\n`);
     h.reply = removed;
