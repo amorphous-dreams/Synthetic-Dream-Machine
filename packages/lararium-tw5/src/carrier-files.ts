@@ -226,7 +226,8 @@ export function readCarrierFiles(repo: string, under?: string): CarrierFile[] {
   const out: CarrierFile[] = [];
   const met = new Set<string>();
   for (const rel of tracked) {
-    if (outsideCorpus(rel)) continue;
+    // A `.tid` RESTS AS TIDDLYWIKI'S OWN FILE: its header fields frame it, and its `type` names the text beneath, never a carrier's frame.
+    if (outsideCorpus(rel) || rel.endsWith(".tid")) continue;
     let bytes: Buffer;
     // A file git tracks may still refuse to read — a symlink to nowhere. Refusing to read is refusing to declare.
     try { bytes = readFileSync(join(repo, rel)); } catch { continue; }
