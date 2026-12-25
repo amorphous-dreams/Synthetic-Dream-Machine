@@ -18,7 +18,7 @@ import { coreBlobSkip } from "./shore-rig.js";
 
 const WORKING = "lar:///ha.ka.ba/wikis/herm/working", ELSEWHERE = "lar:///ha.ka.ba/bags/elsewhere";
 const ROOT = "lar:///ha.ka.ba/lares/api/seed", TYPE = "text/memetic-wikitext+tiddlywiki";
-const slot = (name: string, text: string) => ({ title: `${ROOT}#/${name}`, type: TYPE, text, "$slot": `#/${name}`, "$fragment-parent": ROOT });
+const slot = (name: string, text: string) => ({ title: `${ROOT}#/${name}`, type: TYPE, text });
 const CANON = [{ title: ROOT, type: TYPE, "uri-path": "ha.ka.ba/lares/api/seed", text: "<<~ kahea ahu slot=`#/a`>>\n\n<<~ kahea ahu slot=`#/b`>>" }, slot("a", "a in canon"), slot("b", "b in canon")];
 
 describe.skipIf(coreBlobSkip !== false)("the overlay owns its carrier", () => {

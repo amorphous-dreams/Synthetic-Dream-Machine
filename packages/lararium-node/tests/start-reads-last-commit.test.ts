@@ -150,7 +150,7 @@ describe("a start reads its folder's last closing commit", () => {
     expect(await h.sit()).toEqual([page(4)]);
     writeFileSync(h.fileOf(page(4)), `title: ${page(4)}\n\nfirst words`);
     h.state.floor = { [partly]: { title: partly, text: "the release's words", "rig-bag": FLOOR_BAG } };
-    await h.put(`${partly}#/mine`, "my slot", { "$fragment-parent": partly });
+    await h.put(`${partly}#/mine`, "my slot");
     await h.sit();
     expect(await h.sit()).toContain(partly);
   });

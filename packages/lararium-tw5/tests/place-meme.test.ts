@@ -246,7 +246,7 @@ describe("the read half", () => {
 
 /**
  * THE LISTING — RULED 2026-09-12: roots + the canonical hash by default; `tree` nests the slot tree
- * under each root. A root reads as a carrier-typed record with no `$fragment-parent`; a slot child, a
+ * under each root. A root reads as a carrier-typed record whose title names no section; a slot child, a
  * carriage part (`$preamble` · `$postamble`) and a plain tiddler never list as roots.
  */
 describe("★ listMemes — roots by default, the slot tree on request ★", () => {

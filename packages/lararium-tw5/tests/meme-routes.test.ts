@@ -274,7 +274,7 @@ describe("★ THE TWO DOORS (a): a framed meme root at the native door refuses, 
     expect(gate({ title: URI, text: meme(["a"]) }).kind).toBe("pass");
     expect(gate({ title: URI, type: "text/vnd.tiddlywiki", text: meme(["a"]) }).kind).toBe("pass");
     expect(gate({ title: URI, type: CARRIER, text: "<<~ kahea ahu slot=`#/a`>>" }).kind).toBe("pass");
-    expect(gate({ title: `${URI}#/a`, type: CARRIER, text: "! a", fields: { "$slot": "#/a" } }).kind).toBe("pass");
+    expect(gate({ title: `${URI}#/a`, type: CARRIER, text: "! a", fields: {} }).kind).toBe("pass");
     // A head SHOWN inside a fence opens nothing.
     expect(gate({ title: URI, type: CARRIER, text: "```\n" + meme(["a"]) + "```\n" }).kind).toBe("pass");
   });

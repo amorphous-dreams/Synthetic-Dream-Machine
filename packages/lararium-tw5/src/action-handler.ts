@@ -119,7 +119,7 @@ import { SESSION_FORM_TITLE_CODE, assertStorableTitle, storableTitleFault } from
 import { makeTw5FileInfo } from "./tw5-file-info.js";
 import { conflictWhy, decideIngest } from "./ingest-gate.js";
 import { familyViewOf, framedRootOf, placeMeme } from "./place-meme.js";
-import { componentsBeneath, consequence, orphansUnder, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
+import { componentsBeneath, consequence, looseUnder, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
 import { snapshotUnderOverrides, fresherAfterChange, listFresherCanon, listBaseUnknown, type FresherCanon } from "./override-bases.js";
 import type { MemeSink } from "./place-meme.js";
 import type { IngestOps } from "./ingest-gate.js";
@@ -1943,7 +1943,6 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
   // change-id (the re-link, never a fresh create). Nothing here removes a carrier the wave only named gone.
   for (const { fromUri, toUri } of renames) {
     let relinked = 0;
-    const slotPrefix = `${fromUri}#`;
     for (const t of familyTitles(await familyViewInBag(access, action.toBag, fromUri), fromUri)) {
       const rec = await readFromBag(access, action.toBag, t);
       if (!rec) continue;
@@ -1956,10 +1955,8 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // so only this same-doc path needs it.
       const movedTiddler = structuredClone(rec.tiddler) as Record<string, unknown>;
       movedTiddler["title"] = newTitle;
-      // THE SLOTS FOLLOW THEIR ROOT: a slot's parent edge and its `uri-path` move with its title, so the
+      // THE SLOTS FOLLOW THEIR ROOT: a section's `uri-path` moves with its title, so the
       // re-homed family still reads as one family under the new address.
-      const parent = movedTiddler["$fragment-parent"];
-      if (typeof parent === "string" && (parent === fromUri || parent.startsWith(slotPrefix))) movedTiddler["$fragment-parent"] = toUri + parent.slice(fromUri.length);
       if (t !== fromUri && typeof movedTiddler["uri-path"] === "string" && newTitle.startsWith("lar:///")) movedTiddler["uri-path"] = newTitle.slice("lar:///".length);
       const moved: LarTiddlerRecord = {
         tiddler: movedTiddler as LarTiddlerRecord["tiddler"],
@@ -2344,9 +2341,9 @@ async function familyViewInBag(access: BagAccess, bag: string, title: string, ti
   return familyViewOf(() => live, (t) => records.get(t));
 }
 
-/** The record under a title and every component beneath it; where none stands there, the orphans a dead root left. */
+/** The record under a title and every component beneath it. A bag may hold an edited section while its root rests in canon: the titles under the address then name it. */
 function familyTitles(view: FamilyView, title: string): string[] {
-  return view.read(title) !== undefined ? componentsBeneath(view, title) : orphansUnder(view, title);
+  return view.read(title) !== undefined ? componentsBeneath(view, title) : looseUnder(view, title);
 }
 
 /**

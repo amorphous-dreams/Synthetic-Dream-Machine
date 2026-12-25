@@ -115,8 +115,6 @@ describe("Phase 1 · the root law, one spelling", () => {
     title: CHILD_TITLE,
     type: CARRIER_TYPE,
     "uri-path": "t/a#/a",
-    "$fragment-parent": URI,
-    "$slot": "#/a",
     text: carrier(CHILD_TITLE, ["z"]),
   });
 
@@ -124,15 +122,9 @@ describe("Phase 1 · the root law, one spelling", () => {
     expect(framedRootOf(childFields())).toBeNull();
   });
 
-  test("a record whose TITLE carries a fragment is not a founding, even with no `$fragment-parent`", () => {
-    const bare = { ...childFields() };
-    delete bare["$fragment-parent"];
-    expect(framedRootOf(bare)).toBeNull();
-  });
-
   test("the native door PASSES that child — a 422 here would stall the stock syncer's queue forever", () => {
     const body = JSON.stringify({ title: CHILD_TITLE, text: String(childFields()["text"]), fields: {
-      type: CARRIER_TYPE, "uri-path": "t/a#/a", "$fragment-parent": URI, "$slot": "#/a",
+      type: CARRIER_TYPE, "uri-path": "t/a#/a",
     } });
     const reply = nativeDoorGate(body, undefined, "default");
     expect(reply.kind).toBe("pass");

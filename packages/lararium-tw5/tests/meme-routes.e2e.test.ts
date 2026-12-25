@@ -294,7 +294,7 @@ describe.skipIf(!forkPresent)("★ THE CONTACT — meme routes on a live plain-T
     });
     expect(plain.status).toBe(204);
     const child = await http("PUT", `/recipes/default/tiddlers/${encodeURIComponent(`${title}#/c`)}`, {
-      body: JSON.stringify({ title: `${title}#/c`, type: "text/memetic-wikitext+tiddlywiki", text: "! c", fields: { "$slot": "#/c", "$fragment-parent": title } }),
+      body: JSON.stringify({ title: `${title}#/c`, type: "text/memetic-wikitext+tiddlywiki", text: "! c", fields: { "$slot": "#/c" } }),
     });
     expect(child.status).toBe(204);
   });

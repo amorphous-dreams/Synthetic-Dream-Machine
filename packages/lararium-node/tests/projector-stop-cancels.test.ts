@@ -29,7 +29,7 @@ describe("the projector's stop ends the wait by cancellation, never by a clock",
     const reading = new Promise<void>((resolve) => { entered = resolve; });
     const writes: string[] = [];
     const core = {
-      _tw5: { $tw: { wiki: { getTiddler: () => ({ fields: { "$origin-bag": "winner" } }) } } },
+      composition: { resolve: async () => ({ bagId: "winner" }), draw: async (uri: string) => ({ bags: new Map([[uri, "winner"]]), file: null }) },
       mirrors: [{ bagId: "winner" }, { bagId: "other" }], recordFileFn: () => {},
       bagStore: () => ({ get: async () => { entered(); await held; return null; } }),
       topRecordFn: async () => null, flush: async () => { writes.push("flush"); },
@@ -45,7 +45,7 @@ describe("the projector's stop ends the wait by cancellation, never by a clock",
   test("F1: the reconcile hands its signal to the flush it runs, so the cancellation reaches the write", async () => {
     const seen: Array<AbortSignal | undefined> = [];
     const core = {
-      _tw5: { $tw: { wiki: { getTiddler: () => ({ fields: { "$origin-bag": "winner" } }) } } },
+      composition: { resolve: async () => ({ bagId: "winner" }), draw: async (uri: string) => ({ bags: new Map([[uri, "winner"]]), file: null }) },
       mirrors: [{ bagId: "winner" }], topRecordFn: async () => null, pending: new Map(),
       flush: async (_bag: string, _uri: string, _own?: boolean, signal?: AbortSignal) => { seen.push(signal); },
     } as unknown as ProjectorCore;

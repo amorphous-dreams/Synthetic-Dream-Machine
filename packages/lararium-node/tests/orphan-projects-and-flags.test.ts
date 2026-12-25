@@ -36,10 +36,10 @@ afterEach(() => { if (dir) { rmSync(dir, { recursive: true, force: true }); dir 
 
 const family = (root: string): LarTiddlerRecord[] => [
   { tiddler: { title: root, type: CARRIER, text: "intro\n\n<<~ kahea ahu slot=`#/a`>>\n\n<<~ kahea ahu slot=`#/b`>>\n\n<<~ kahea ahu slot=`#/c`>>\n" } },
-  { tiddler: { title: `${root}#/a`, type: CARRIER, text: "a body\n\n<<~ kahea ahu slot=`#/a/deep`>>\n", "$fragment-parent": root, "$slot": "#/a" } },
-  { tiddler: { title: `${root}#/a/deep`, type: CARRIER, text: "deep body", "$fragment-parent": `${root}#/a`, "$slot": "#/a/deep" } },
-  { tiddler: { title: `${root}#/b`, type: CARRIER, text: "b body", "$fragment-parent": root, "$slot": "#/b" } },
-  { tiddler: { title: `${root}#/c`, type: CARRIER, text: "c body", "$fragment-parent": root, "$slot": "#/c" } },
+  { tiddler: { title: `${root}#/a`, type: CARRIER, text: "a body\n\n<<~ kahea ahu slot=`#/a/deep`>>\n" } },
+  { tiddler: { title: `${root}#/a/deep`, type: CARRIER, text: "deep body" } },
+  { tiddler: { title: `${root}#/b`, type: CARRIER, text: "b body" } },
+  { tiddler: { title: `${root}#/c`, type: CARRIER, text: "c body" } },
 ];
 
 function stand(r: Rig): { readonly projector: LarDiskProjector; readonly stop: () => Promise<void> } {
@@ -116,7 +116,7 @@ describe.skipIf(wikiSkip)(`orphan-projects-and-flags${skipNote}`, () => {
 
     // Each orphan reads back as a plain record under its own title.
     const back = readTid(join(dir, `${stem}.orphans/a/deep.tid`));
-    expect(back).toMatchObject({ title: `${root}#/a/deep`, text: "deep body", "$fragment-parent": `${root}#/a`, "$slot": "#/a/deep" });
+    expect(back).toMatchObject({ title: `${root}#/a/deep`, text: "deep body" });
     expect(back["$origin-bag"], "the host's stamp never reaches disk").toBeUndefined();
 
     // The flag: one alert per root, naming the orphans and a log cursor, never a clock.
@@ -143,7 +143,7 @@ describe.skipIf(wikiSkip)(`orphan-projects-and-flags${skipNote}`, () => {
     await r.adaptor.armSeedCheckpoint();
     await r.adaptor.landingIdle();
     const root = "lar:///ha.ka.ba/test/orphans/never-stood";
-    const child: LarTiddlerRecord = { tiddler: { title: `${root}#/lone`, type: CARRIER, text: "lone body", "$fragment-parent": root, "$slot": "#/lone" } };
+    const child: LarTiddlerRecord = { tiddler: { title: `${root}#/lone`, type: CARRIER, text: "lone body" } };
     const p = stand(r);
     await peerChange(r, (store) => store.put(child, peer), [child.tiddler.title]);
     await p.projector.idle();
@@ -158,13 +158,38 @@ describe.skipIf(wikiSkip)(`orphan-projects-and-flags${skipNote}`, () => {
     await r.adaptor.armSeedCheckpoint();
     await r.adaptor.landingIdle();
     const root = "lar:///ha.ka.ba/test/orphans/before-boot";
-    const child: LarTiddlerRecord = { tiddler: { title: `${root}#/lone`, type: CARRIER, text: "lone body", "$fragment-parent": root, "$slot": "#/lone" } };
+    const child: LarTiddlerRecord = { tiddler: { title: `${root}#/lone`, type: CARRIER, text: "lone body" } };
     await peerChange(r, (store) => store.put(child, peer), [child.tiddler.title]);
     expect(r.wiki.getTiddler(memeOrphanAlertTitle(root)), "nothing raised it before the projector stood").toBeUndefined();
     const p = stand(r);
     await p.projector.idle();
     expect(tree(dir)).toEqual(["ha.ka.ba/test/orphans/before-boot.orphans/lone.tid"]);
     expect(r.wiki.getTiddler(memeOrphanAlertTitle(root))).toBeDefined();
+    await p.stop();
+    await r.stop();
+  });
+
+  test("★ a title keeps its own marks: `C# notes` takes a file, and a section nobody calls takes one while its page stands ★", async () => {
+    const r = await shoreRig();
+    await r.adaptor.armSeedCheckpoint();
+    await r.adaptor.landingIdle();
+    const root = "lar:///ha.ka.ba/test/orphans/stands", plain = "C# notes";
+    const p = stand(r);
+    await peerChange(r, async (store) => {
+      await store.put({ tiddler: { title: root, type: CARRIER, text: "a page that calls nothing\n" } }, peer);
+      await store.put({ tiddler: { title: `${root}#/fact`, text: "a fact beside it" } }, peer);
+      await store.put({ tiddler: { title: plain, text: "sharp" } }, peer);
+    }, [root, `${root}#/fact`, plain]);
+    await p.projector.idle();
+    const files = tree(dir);
+    expect(files.filter((f) => f.startsWith("ha.ka.ba/"))).toEqual(["ha.ka.ba/test/orphans/stands.mem", "ha.ka.ba/test/orphans/stands.orphans/fact.tid"]);
+    expect(files.filter((f) => !f.startsWith("ha.ka.ba/")).map((f) => readTid(join(dir, f))["title"])).toEqual([plain]);
+    expect(r.wiki.getTiddler(memeOrphanAlertTitle(root)), "its page stands, so nobody needs telling").toBeUndefined();
+    // Once the page calls it, the page's file carries it and its own file leaves.
+    await peerChange(r, (store) => store.put({ tiddler: { title: root, type: CARRIER, text: "a page\n\n<<~ kahea ahu slot=`#/fact`>>\n" } }, peer), [root]);
+    await p.projector.idle();
+    expect(tree(dir).filter((f) => f.startsWith("ha.ka.ba/"))).toEqual(["ha.ka.ba/test/orphans/stands.mem"]);
+    expect(readFileSync(join(dir, "ha.ka.ba/test/orphans/stands.mem"), "utf8")).toContain("a fact beside it");
     await p.stop();
     await r.stop();
   });

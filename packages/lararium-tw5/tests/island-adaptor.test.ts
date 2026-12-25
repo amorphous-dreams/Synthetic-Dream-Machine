@@ -96,13 +96,6 @@ class FakeTW5Engine {
       // ⚠ Each MUST read the SOURCE: TW5's `[[X]]` and `[title[X]]` are CONSTRUCTORS that yield X
       // whatever the source holds, so an exclusion written that way withholds every write in the
       // vessel. Measured against the real engine before it shipped.
-      // `[field:<name>[<value>]]` over the wiki's own tiddlers — the orphan scan's query.
-      const fieldQ = /^\[field:([^[\]]+)\[([^\]]*)\]\]$/.exec(filter);
-      if (fieldQ) {
-        return [...this.tiddlerFields.values()]
-          .filter((f) => f[fieldQ[1]!] === fieldQ[2])
-          .map((f) => String(f["title"]));
-      }
       const re = /^\[(prefix|match|regexp|is|lar\.kind\[\]match)\[([^\]]*)\]then(?:\[([^\]]*)\]|\{([^}]+)\})\]$/;
       const m  = re.exec(filter);
       if (!m) return [];
@@ -364,19 +357,6 @@ describe("IslandAdaptor — outbound saveTiddler", () => {
     vi.useRealTimers();
   });
 
-
-  test("★ a slot the saved body no longer declares tombstones — the scan reads `$fragment-parent`, the field the split mints ★", async () => {
-    tw5.tiddlerFields.set(`${LAR_URI}#/old`, { title: `${LAR_URI}#/old`, "$fragment-parent": LAR_URI, text: "old" });
-    const tombstoned: string[] = [];
-    const orig = store.tombstone.bind(store);
-    store.tombstone = async (title, origin) => { tombstoned.push(title); return orig(title, origin); };
-
-    const done = adaptor.saveTiddler({ fields: { title: LAR_URI, text: "<<~ ahu slot=`#/new`>>\n\nfresh\n\n<<~/ahu>>" } });
-    await adaptor.boundary();
-    await done;
-
-    expect(tombstoned).toEqual([`${LAR_URI}#/old`]);
-  });
 
   test("lar: URI → store.put() called", async () => {
     const puts: string[] = [];

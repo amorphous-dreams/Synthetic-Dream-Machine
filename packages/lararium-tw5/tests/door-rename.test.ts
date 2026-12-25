@@ -32,7 +32,7 @@ describe.skipIf(wikiSkip)(`a rename${skipNote}`, () => {
     expect([r.stands(A_SLOT), r.stands(TO)]).toEqual([true, false]);
     await r.del({ title: `${TO}#/a` });
     expect(await r.rename({ title: MEME, to: TO })).toMatchObject({ decision: "renamed" });
-    expect([r.stands(A_SLOT), r.fields(`${TO}#/a`)!["$fragment-parent"], r.fields(MEME)!["forward-to"]]).toEqual([false, TO, TO]);
+    expect([r.stands(A_SLOT), r.stands(`${TO}#/a`), r.fields(MEME)!["forward-to"]]).toEqual([false, true, TO]);
   });
 
   test("refuses by name, and nothing moves", async () => {
