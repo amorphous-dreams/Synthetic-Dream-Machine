@@ -140,7 +140,7 @@ export function refuseCanonEdit(bag: string, act: string): void {
   if (bag !== LARARIUM_DOC_URI || !editsCanon(act)) return;
   throw new VerbRefusal(CANON_RESTS_IN_GIT,
     `${CANON_RESTS_IN_GIT}: ${act} into ${bag} refused — canon serves from git and takes no edit in place; put the page in the herm ` +
-    "(`lar://herm/<address>`), where every face reads it at once, and offer it from there toward the canon bag; nothing moved.");
+    "(`lar://herm/<address>`), where every face reads it at once, and offer it from there: `lares meme offer <uri> bag=lararium`; nothing moved.");
 }
 
 /**
