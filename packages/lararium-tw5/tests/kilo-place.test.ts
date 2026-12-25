@@ -53,10 +53,11 @@ describe("sourceOf: a stream tiddler under a shrine; never its root, a slot or a
 });
 
 describe("placeOwed: a hard filter on declared needs, then the soft preference", () => {
-  test("an intent naming nothing breathes on the herm lanai; one naming its cap alone works in the forge, a seat's bench too", () => {
-    expect(placeOwed({}, PLACES)).toMatchObject({ placed: "herm-lanai" });
-    for (const cap of ["claude-cli", "codex-cli", "seat"]) expect(placeOwed({ cap }, PLACES)).toMatchObject({ placed: "forge-node" });
-    for (const asks of [{ place: "herm-lanai" }, { "need-doors-only": "yes" }]) expect(placeOwed({ cap: "claude-cli", ...asks }, PLACES)).toMatchObject({ placed: "herm-lanai" });
+  test("the work a person names picks the room: read or nothing said on the lanai, change in the forge, a seat's bench there too", () => {
+    for (const asks of [{}, { cap: "claude-cli" }, { work: "read", cap: "codex-cli" }]) expect(placeOwed(asks, PLACES)).toMatchObject({ placed: "herm-lanai" });
+    for (const cap of ["claude-cli", "codex-cli", "seat"]) expect(placeOwed({ work: "change", cap }, PLACES)).toMatchObject({ placed: "forge-node" });
+    const at = placeOwed({ work: "mend", cap: "claude-cli" }, PLACES);
+    expect(at.placed === null && at.clause).toMatch(/forge-node refuses work mend \(declares read change\).*herm-lanai refuses work mend \(declares read\)/);
   });
   test("a shell need filters the lanai out and places on forge-node", () => {
     expect(placeOwed({ "need-shell": "yes", "need-toolchain": "git" }, PLACES)).toMatchObject({ placed: "forge-node" });
@@ -87,7 +88,7 @@ describe("placeOwed: a hard filter on declared needs, then the soft preference",
 
 describe("placePass: lays only what lacks on the owed stream, acts nowhere", () => {
   test("an owed stream takes the msg on its own tiddler, which the porch keeper reads: the one msg shape and the place; its breath stays owed; no prompt, no wake record", () => {
-    const h = house([owed({ cap: "claude-cli", "need-doors-only": "yes" })]);
+    const h = house([owed({ cap: "claude-cli" })]);
     expect(placePass(h.wiki).woke).toEqual([STREAM]);
     expect(h.store.get(STREAM)).toMatchObject({
       title: STREAM, "msg-to": STREAM, "msg-from": PLACEMENT, "caused-by": `${STREAM}@${KEY}`, listenable: "owed", subscribable: "om",

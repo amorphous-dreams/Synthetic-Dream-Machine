@@ -70,7 +70,7 @@ export interface PlaceWiki {
 type NeedKind = "list" | "bool" | "scalar";
 /** Each need an owed stream may name, the place field that answers it, and how the two compare. */
 const NEEDS: Readonly<Record<string, readonly [field: string, kind: NeedKind]>> = {
-  grant: ["grants", "list"], act: ["acts", "list"], cap: ["caps", "list"], toolchain: ["toolchain", "list"],
+  work: ["work", "list"], act: ["acts", "list"], cap: ["caps", "list"], toolchain: ["toolchain", "list"],
   shell: ["shell", "bool"], web: ["web", "bool"], edit: ["edit", "bool"], "lares-door": ["lares-door", "bool"], "doors-only": ["doors-only", "bool"],
   "custody-class": ["custody-class", "scalar"], realm: ["realm", "scalar"],
 };
@@ -97,14 +97,15 @@ export const owes = (fields: Fields | undefined): boolean => (fields?.["breath"]
 /** The key the msg's cause and the unmatched stream take: the owed stream's title, hashed. */
 export const owedKeyOf = (title: string): string => sha256HexSync(title).slice(0, 16);
 
-/** The needs an owed stream carries: its `need-*` fields, and its `cap` as a cap need (a place must run the harness it names). A cap named with no place asks a working one; the lanai takes a stream that names it, that names `need-doors-only`, or that names no cap. */
+/**
+ * The needs an owed stream carries: its `need-*` fields, its `cap` (a place must run the harness it names) and its `work`, the word a
+ * person types: `read` (the wikis, the code, the web; findings land in the wiki) or `change` (files, builds, a push, on a bench).
+ * Each place declares the work it holds room for, so the word a person says decides the room (lar:///ha.ka.ba/course/one-road-for-every-helper).
+ */
 export function needsOf(owed: Fields): Map<string, string> {
   const needs = new Map<string, string>();
   for (const [k, v] of Object.entries(owed)) if (k.startsWith(NEED) && v.trim() !== "") needs.set(k.slice(NEED.length), v.trim());
-  if (owed["cap"] && !needs.has("cap")) {
-    needs.set("cap", owed["cap"]);
-    if (!needs.has("doors-only") && (owed["place"] ?? "").trim() === "") needs.set("doors-only", "no");
-  }
+  for (const word of ["work", "cap"]) if (owed[word] && !needs.has(word)) needs.set(word, owed[word]);
   return needs;
 }
 
