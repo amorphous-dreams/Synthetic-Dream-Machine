@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 caption   = "Lost slots"
-role      = "A More sidebar tab beside stock Orphans and Missing: every slot record whose parent record reads absent, by one filter over the store"
+role      = "A More sidebar tab beside the core's own Orphans and Missing: every slot record whose parent record reads absent, by one filter over the store"
 tags      = ["$:/tags/MoreSideBar"]
 title     = "lar:///ha.ka.ba/lararium/tw5/ui/page-orphans"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -21,6 +21,6 @@ Each record below names a parent that this wiki does not hold, so no page shows 
 
 </$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dlEpCR_dTj8pQfYznP0z21Ny5GXjp9SUFdRGHDS5nfE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iVcVqZhaqNs1vHZMYyp05ne1ZR2crdaX0iFYtfqasPE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

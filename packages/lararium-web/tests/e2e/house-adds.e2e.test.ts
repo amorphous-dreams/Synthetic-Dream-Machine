@@ -1,5 +1,5 @@
 /**
- * e2e/house-adds — WHAT THE HOUSE ADDS TO THE STOCK PAGE, each as a TiddlyWiki-shaped thing, walked in a real Chromium.
+ * e2e/house-adds — WHAT THE HOUSE ADDS TO THE PAGE'S DREAMDOM ENGINE, each as a TiddlyWiki-shaped thing, walked in a real Chromium.
  *
  *   H2 (L8)      a pasted house address opens its record, and a permalink carries the wiki.
  *   H3 (L5)      a load that follows one that never painted says so and offers safe mode; a load after a whole one says nothing.
@@ -119,3 +119,26 @@ test("H6 (L9): a slot whose parent reads absent shows under the More sidebar's l
   assert.doesNotMatch(await words(), /walk\.lost\.slot#\/a/, "CONTROL: with its parent standing, the slot leaves the tab");
 }));
 
+test("H7: TiddlyWiki's own dirty state lights while a change waits, and the core's own unload task asks", { timeout: 600_000 }, () => inContext("house-dirty", async (context) => {
+  const page = await stoodPage(context);
+  const state = (): Promise<{ body: boolean; dirty: boolean; leave: unknown }> => page.evaluate(() => {
+    const tw = (window as unknown as Tw).$tw;
+    const event = new Event("beforeunload", { cancelable: true }) as BeforeUnloadEvent;
+    return { body: document.body.classList.contains("tc-dirty"), dirty: tw.saverHandler.isDirty(), leave: window.onbeforeunload?.call(window, event) ?? null };
+  });
+  assert.deepEqual(await state(), { body: false, dirty: false, leave: null }, "CONTROL: a page that owes the house nothing reads clean");
+  const during = await page.evaluate(async () => {
+    const tw = (window as unknown as Tw).$tw;
+    tw.wiki.addTiddler({ title: "Walk Dirty", text: "on its way" });
+    await Promise.resolve(); await Promise.resolve();
+    const event = new Event("beforeunload", { cancelable: true }) as BeforeUnloadEvent;
+    return { body: document.body.classList.contains("tc-dirty"), dirty: tw.saverHandler.isDirty(), leave: window.onbeforeunload?.call(window, event) ?? null, stock: tw.language.getString("UnsavedChangesWarning"), tasks: tw.unloadTasks.length };
+  });
+  assert.equal(during.body, true, "the body wears the core's tc-dirty while a change waits");
+  assert.equal(during.dirty, true);
+  assert.equal(during.leave, during.stock, "the core's own unload task warns in TiddlyWiki's own words");
+  assert.equal(during.tasks, 2, "no unload task of the page's own stands beside the core's");
+  await settled(page);
+  await page.waitForFunction(() => !document.body.classList.contains("tc-dirty"), undefined, { timeout: 10_000 }).catch(() => { throw new Error("the landed change left the body dirty"); });
+  assert.deepEqual(await state(), { body: false, dirty: false, leave: null }, "the landed change reads clean again");
+}));

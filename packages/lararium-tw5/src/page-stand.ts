@@ -38,8 +38,7 @@ export interface StockPageOptions {
   /** The first whole snapshot that port's handoff already read: the engine boots with these records. */
   opened: { records: readonly PortWireRecord[] };
   /**
-   * What the PAGE adds to its wiki, as preload tiddlers beside the boot set: its own plugin. The caller keeps their titles off
-   * the port (`port.localFilter`), since no island holds them.
+   * What the PAGE adds to its wiki, as preload tiddlers beside the boot set: its own plugin. The caller keeps their titles off the port (`port.localFilter`), since no island holds them.
    */
   pageWiki?: readonly Record<string, unknown>[];
 }
@@ -100,19 +99,29 @@ export async function standStockPage(options: StockPageOptions) {
       }
       return reply.answer;
     };
-    // THE LEAVE HOLDS WHILE A WRITE STILL TRAVELS: a record the person changed (a tiddler, a draft, a delete) that no island has
-    // acknowledged yet stands only in this page, so the core's own unload walk (`$tw.unloadTasks`) asks before it goes.
     // WHAT STANDS ONLY IN THIS PAGE: every title the adaptor still owes the house (a write in flight, an edit deferred behind
     // one, a write waiting to go again after a reset, a waiting hide) and every draft that holds the words of a refused write.
     const unkept = (): string[] => [...new Set(adaptors.flatMap(adaptor => [...adaptor.waitingTitles(), ...adaptor.unkeptDrafts()]))];
-    const holdLeave = (event: { returnValue?: unknown; preventDefault?: () => void }): string | undefined => {
-      if (closed || unkept().length === 0) return undefined;
-      const words = "Some changes have not reached the house yet. Leave anyway?";
-      event.preventDefault?.();
-      event.returnValue = words;
-      return words;
-    };
-    (tw as unknown as { addUnloadTask?: (task: typeof holdLeave) => void }).addUnloadTask?.(holdLeave);
+    // TIDDLYWIKI'S OWN DIRTY STATE SAYS IT. With no syncer, the core's saver handler holds the page's dirty state: its
+    // `isDirty()` feeds the `tc-dirty` class on the body (the core's dirty indicator reads that class) and the core's own unload
+    // task, which warns with TiddlyWiki's "unsaved changes" words. The house's shadows blank the saver's filter, so the core counts
+    // nothing; here `isDirty` answers from what this page still owes the house, and the handler repaints the class at every
+    // store change (its own listener) and at every port message (an acknowledgement changes no tiddler). No second unload
+    // task stands beside the core's.
+    const saver = (tw as unknown as { saverHandler?: { isDirty(): boolean; updateDirtyStatus(): void } }).saverHandler;
+    if (saver) {
+      saver.isDirty = () => !closed && unkept().length > 0;
+      const repaint = (): void => { if (!closed) saver.updateDirtyStatus(); };
+      // After the adaptor's own listener on the same message ran: it seated first, so it hears each message first.
+      stops.push(options.port.transport.onMessage(() => repaint()));
+      // The core's saver handler seated its change listener at boot, before the adaptor seated its own, so on a change it
+      // repaints before the adaptor has counted the write. This listener seats after the adaptor's and repaints again, once
+      // now and once after the adaptor's own microtasks ran.
+      const onChange = (): void => { repaint(); queueMicrotask(repaint); };
+      tw.wiki.addEventListener("change", onChange);
+      stops.push(() => tw.wiki.removeEventListener("change", onChange));
+      repaint();
+    }
     // THE PAGE'S WORD TO THE PERSON rides the core's alert tiddlers: one title per subject, so a repeat replaces its last.
     const alert = (subject: string, text: string): void => {
       tw.wiki.addTiddler(new tw.Tiddler({ title: `$:/temp/lares/alert/page/${subject}`, text, tags: ["$:/tags/Alert"], component: "lararium", modified: new Date() }));
