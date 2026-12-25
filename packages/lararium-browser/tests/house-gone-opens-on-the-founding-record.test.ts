@@ -12,7 +12,8 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
-import { ENGINE_CORE_ID, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh";
+import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
+import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { floorGenesisDocUrl, type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { genesisCasCidsFromFloor, materializeGenesisIsland } from "@lararium/mesh/genesis-intake";
 import { ownEntry } from "@lararium/mesh/stored-value";
