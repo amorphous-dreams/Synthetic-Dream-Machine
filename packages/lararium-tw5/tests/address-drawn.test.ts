@@ -240,7 +240,7 @@ describe.skipIf(wikiSkip)(`a tiddler of a wiki beside the face draws under its a
       await turn();
       const undo = (name: string): any => made.find(made.root, (widget) => widget.parseTreeNode?.type === "button" && widget.getAttribute?.("data-lar-undo") === name);
       const press = async (name: string): Promise<void> => { const button = undo(name); button.invokeActions(button, {}); await turn(); };
-      const left = (): Array<{ title: string; mode?: string }> => made.roads.get("herm")!.writes().filter((record) => record.tombstone).map(({ title, mode }) => ({ title, mode }));
+      const left = (): Array<{ title: string; mode: string | undefined }> => made.roads.get("herm")!.writes().filter((record) => record.tombstone).map(({ title, mode }) => ({ title, mode }));
       return { ...made, undo, press, left };
     };
     const one = await stand();
