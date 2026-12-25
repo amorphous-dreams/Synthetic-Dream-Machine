@@ -37,7 +37,6 @@ test("the pure parts", async (t) => {
   });
   await t.test("the wake context carries om's text, or names the read that cures a fault", () => {
     assert.equal(omContext("p", { stdout: JSON.stringify({ ok: true, data: { text: "the record" } }), code: 0 }), "the record");
-    assert.match(omContext("p", null), /no answer inside the wake's budget; read it by hand: lares spirit om p/);
     assert.match(omContext("p", { stdout: JSON.stringify({ ok: false, error: { code: "spirit-unknown", message: "spirit-unknown: no record" } }), code: 3 }), /spirit-unknown: no record; read it by hand/);
   });
   await t.test("om reads every source the harness names, an unknown one as a startup", () => {
@@ -101,11 +100,8 @@ test("the pure parts", async (t) => {
     assert.doesNotMatch(line, /lares-alpha-00001|lares-alpha#00001 as/);
     assert.equal(titleLine({ pet: "lares-alpha" }, "Lares-Alpha#00003"), titleMismatch("lares-alpha", "Lares-Alpha#00003"));
     assert.equal(omContext("lares-alpha", { stdout: JSON.stringify({ ok: true, data: { text: "card" } }), code: 0 }, null), "card");
-    // wake-reads-owed: a slow observation reads owed after one retry, a down answer reads down.
-    const hungRead = { done: new Promise(() => {}), kill() {} };
-    let asks = 0;
-    assert.equal(await vesselReading(() => { asks += 1; return hungRead; }), "owed");
-    assert.equal(asks, 2);
+    // wake-reads-owed: an answer nobody can parse reads owed, a down answer reads down.
+    assert.equal(await vesselReading(() => ({ done: Promise.resolve({ stdout: "pulling", code: 0 }) })), "owed");
     assert.equal(await vesselReading(() => ({ done: Promise.resolve({ stdout: JSON.stringify({ data: { node: { up: false } } }), code: 0 }), kill() {} })), "down");
     assert.match(omOwedLine("lares-alpha"), /owed \(never read as dark\); take it now: `lares spirit om lares-alpha`/);
     assert.doesNotMatch(omOwedLine("lares-alpha"), /container/);
@@ -281,7 +277,7 @@ test("the hooks, spawned whole", async (t) => {
   /** A hook input inside the house (the checkout), the harness's own shape. */
   const at = (fields) => JSON.stringify({ cwd: root, ...fields });
   try {
-    await t.test("each door read rides its argv whole: the hook's bound stays the hook's, and no budget word reaches the door", () => {
+    await t.test("each door read rides its argv whole: no budget word reaches the door", () => {
       reset();
       // A shim that logs each argv whole: the gate's observation and the om's read end on their own words.
       writeFileSync(shim, [
@@ -444,15 +440,6 @@ test("the hooks, spawned whole", async (t) => {
         assert.equal(spawn("lares-om-hook.mjs", [], at({ source: "startup" })), "");
         assert.equal(calls(), "");
       } finally { rmSync(elsewhere, { recursive: true, force: true }); }
-    });
-    await t.test("om: a read past its budget gets SIGTERM, so the shim's trap runs", async () => {
-      reset();
-      const marker = join(root, "termed");
-      rmSync(marker, { force: true });
-      writeFileSync(shim, `#!/bin/sh\ntrap 'printf term > "${marker}"; exit 0' TERM\nsleep 30 &\nwait\n`, { mode: 0o755 });
-      spawn("lares-om-hook.mjs", ["lares-alpha"], at({ source: "startup" }));
-      while (!existsSync(marker) || readFileSync(marker, "utf8") === "") await new Promise((look) => setTimeout(look, 20));
-      assert.equal(readFileSync(marker, "utf8"), "term");
     });
     await t.test("compact: the card reads first, the fixed-slot ask follows naming the inherited hash (no carry-shape: era A sunset), a manual /compact's instructions echo, the crossing marks", () => {
       reset();

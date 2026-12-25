@@ -17,6 +17,8 @@ import { rootOf } from "./entries.js";
 import type { OrphanWiki } from "./entries.js";
 import { orphanFolderRoots } from "./orphans.js";
 import { ownRecordMirrors, familyIndexMoved } from "./reconcile.js";
+import { movedSinceSettled, overFloorRoots } from "./settled.js";
+import { vanished } from "./pending.js";
 import type { BagMirrorConfig } from "../bag-paths.js";
 import { wakeWaiters, reconcileWatched } from "./watches.js";
 
@@ -87,7 +89,24 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
     wakeWaiters(core, roots);
   };
   wiki.addEventListener?.("change", handler);
+  core.drawnBy = core.renderDigest?.() ?? null;
   const ownUnsubs: Array<() => void> = [];
+  // A START LOOKS AT WHAT MOVED (`settled.ts`): where the folder's own git names the heads a bag's files settled at, this start
+  // looks at the titles its document moved since, the carriers the floor half answers, and the files that left disk. A bag no commit
+  // vouches for gets the whole look below. Each bag is asked once, as it is first heard.
+  const settled = new Map<BagMirrorConfig, readonly string[] | null>();
+  const movedIn = (mirror: BagMirrorConfig): readonly string[] | null => {
+    let moved = settled.get(mirror);
+    if (moved === undefined) {
+      settled.set(mirror, moved = movedSinceSettled(core, mirror));
+      if (moved !== null) {
+        const roots = new Set([...moved.map(rootOf), ...overFloorRoots(core, mirror.bagId)]);
+        for (const root of roots) gate.mark(root, LOOK);
+        console.log(`[projector] start: ${mirror.bagId} settled at its last close; ${roots.size} carrier(s) get a look`);
+      }
+    }
+    return moved;
+  };
   // EACH ORDINARY MIRROR READS ITS OWN BAG TOO. The resolved view hides a record a higher layer shadows, and a record
   // whose change notice never reached the view (a crash between its sealed write and the notification) stands in the
   // bag alone; enumerating the bag's own titles, and hearing its own changes, marks every such carrier root. A bag that joins
@@ -100,6 +119,7 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
       heard.add(mirror);
       const store = core.bagStore!(mirror.bagId)!;
       ownUnsubs.push(store.subscribe((change) => gate.mark(rootOf(change.title))));
+      if (movedIn(mirror) !== null) continue;
       scans.push(store.listVisible().then((titles) => {
         for (const title of titles) gate.mark(rootOf(title), LOOK);
       }));
@@ -111,7 +131,7 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
       const store = core.bagStore?.(mirror.bagId) as (LarTiddlerStore & { listTombstoned?: () => string[] }) | null | undefined;
       if (shadowed.has(mirror) || !store) continue;
       shadowed.add(mirror);
-      if (typeof store.listTombstoned !== "function") continue;
+      if (typeof store.listTombstoned !== "function" || movedIn(mirror) !== null) continue;
       for (const title of store.listTombstoned()) if (!isEffectRecordUri(title)) gate.mark(rootOf(title), LOOK);
     }
     core.ownScan = Promise.all(scans).then(() => {});
@@ -127,8 +147,9 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   for (const rootUri of roots) {
     const fields = wiki.getTiddler?.(rootUri)?.fields as Record<string, unknown> | undefined;
     const bagId = fields?.["$origin-bag"];
-    if (typeof bagId === "string" && core.mirrors.some((mirror) => mirror.bagId === bagId)) gate.mark(rootUri, LOOK);
+    if (typeof bagId === "string" && core.mirrors.some((mirror) => mirror.bagId === bagId && movedIn(mirror) === null)) gate.mark(rootUri, LOOK);
   }
+  if ([...settled.values()].some((moved) => moved !== null)) for (const uri of vanished(core)) gate.mark(uri, LOOK);
   // THE ORPHAN FLAGS RE-DERIVE AT BOOT. The flag lives in `$:/temp` and survives nothing, so each start reads
   // the view afresh: every root that holds orphans raises its flag and reconciles, and every orphan folder
   // a mirror still holds marks its root, so a family that re-rooted while nothing watched gives its folder back.

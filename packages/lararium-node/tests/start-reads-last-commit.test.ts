@@ -1,0 +1,197 @@
+/**
+ * A START LOOKS AT WHAT MOVED (`settled-mark.ts`): the closing commit names the document heads its files settled at, and the next
+ * start looks at the titles moved since. Each story runs a real document, real files and the folder's real git.
+ */
+import { afterEach, describe, expect, test } from "vitest";
+import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { Repo } from "@automerge/automerge-repo";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
+import type { TW5Engine } from "@lararium/tw5";
+import { LarDiskProjector } from "../src/disk-projector.js";
+import { SyncedTree } from "../src/synced-tree.js";
+import { shoreFlush } from "../src/shore-verb.js";
+import { workspaceCommitSeam, runGit } from "../src/watch-core.js";
+import { codeDigest } from "../src/code-digest.js";
+
+const BAG = "wikis/home";
+const page = (n: number): string => `lar:///ha.ka.ba/probe/page-${n}`;
+const PAGES = [1, 2, 3, 4, 5, 6].map(page);
+const made: string[] = [];
+afterEach(() => { for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true }); });
+
+function house() {
+  const dir = mkdtempSync(join(tmpdir(), "lar-last-commit-"));
+  const synced = mkdtempSync(join(tmpdir(), "lar-last-commit-bases-"));
+  made.push(dir, synced);
+  for (const args of [["init", "-q"], ["config", "user.name", "probe"], ["config", "user.email", "probe@probe.invalid"]]) runGit(args, dir);
+  const repo = new Repo({ network: [] });
+  const newStore = () => new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), BAG);
+  const state = { store: newStore(), render: "drawn-one-way", lag: null as readonly string[] | null, queued: 0, floor: {} as Record<string, Record<string, unknown>> };
+  const put = (title: string, text: string, more: Record<string, string> = {}) => state.store.put({ tiddler: { title, text, ...more } }, { kind: "crdt-remote", edgeIsland: "last-commit" });
+
+  /** One sitting: the start, its looks, then a close that flushes and commits. `leave` closes before the looks end. */
+  async function sit(opts: { readonly leave?: boolean; readonly fails?: string; readonly midway?: () => void } = {}): Promise<string[]> {
+    const looked = new Set<string>();
+    const { store } = state;
+    const records = new Map<string, Record<string, unknown>>(Object.entries(state.floor));
+    for (const title of await store.listVisible()) records.set(title, { ...(await store.get(title))!.tiddler, "$origin-bag": BAG });
+    const projector = new LarDiskProjector({
+      mirrors: [{ bagId: BAG, mirrorRoot: dir }],
+      carrierFileFn: async (uri) => {
+        looked.add(uri);
+        if (uri === opts.fails) throw new Error("the render fell over");
+        const text = records.get(uri)?.["text"];
+        return text === undefined ? null : { ext: ".tid", body: `title: ${uri}\n\n${String(text)}`, encoding: "utf8" as const };
+      },
+      syncedTree: new SyncedTree(synced),
+      documentOf: () => (store as unknown as { documentId: string }).documentId,
+      lineageOf: () => ({ heads: store.headsNow(), holds: (named) => store.holdsHeads(named) }),
+      viewHeads: () => state.lag ?? store.headsNow(),
+      renderDigest: () => state.render,
+      movedSince: (_bag, heads) => store.titlesMovedSince(heads),
+    });
+    projector.start({ $tw: { wiki: {
+      allTitles: () => [...records.keys()], getSizeOfTiddlerEventQueue: () => state.queued, addEventListener: () => {}, removeEventListener: () => {},
+      getTiddler: (title: string) => { const fields = records.get(title); return fields && { fields }; },
+    } } } as unknown as TW5Engine);
+    if (opts.leave !== true) await projector.idle();
+    opts.midway?.();
+    const { settled } = await shoreFlush(projector, { leaving: true });
+    await workspaceCommitSeam(dir, "lock", runGit, dir, settled ?? []);
+    await projector.stop();
+    return [...looked].sort();
+  }
+  const fileOf = (title: string): string => join(dir, `${title.slice("lar:///".length)}.tid`);
+  return { dir, state, put, sit, fileOf, newStore, repo };
+}
+
+describe("a start reads its folder's last closing commit", () => {
+  test("a phone writes one page while the house sleeps: the next start looks at that page alone", async () => {
+    const h = house();
+    for (const title of PAGES) await h.put(title, "first words");
+    expect(await h.sit()).toEqual(PAGES);
+    expect(await h.sit()).toEqual([]);
+    await h.put(page(3), "words from the train");
+    expect(await h.sit()).toEqual([page(3)]);
+    // The commit names the document by digest: its own id opens it.
+    const log = runGit(["log", "--format=%B"], h.dir).stdout;
+    expect(log).toContain(`Lares-Settled: ${BAG} `);
+    expect(log).not.toContain((h.state.store as unknown as { documentId: string }).documentId);
+  });
+
+  test("a stop that left looks unmade, or a page that would not draw, names nothing: the older commit still serves", async () => {
+    const h = house();
+    for (const title of PAGES) await h.put(title, "first words");
+    await h.sit({ leave: true });
+    expect(await h.sit()).toEqual(PAGES);
+    await h.put(page(2), "a page that will not draw");
+    await h.put(page(5), "a page that draws");
+    expect(await h.sit({ fails: page(2) })).toEqual([page(2), page(5)]);
+    expect(await h.sit()).toEqual([page(2), page(5)]);
+    expect(await h.sit()).toEqual([]);
+  });
+
+  test("new drawing code, another document, or git gone: every page gets a look", async () => {
+    const h = house();
+    for (const title of PAGES) await h.put(title, "first words");
+    await h.sit();
+    h.state.render = "drawn-another-way";
+    await h.put(page(1), "one more word");
+    expect(await h.sit()).toEqual(PAGES);
+    expect(await h.sit()).toEqual([]);
+    // The files already said it, so that close moved none: one commit names the bag, and a second close adds nothing.
+    const commits = () => runGit(["rev-list", "--count", "HEAD"], h.dir).stdout.trim();
+    h.state.render = "drawn-a-third-way";
+    const before = Number(commits());
+    expect(await h.sit()).toEqual(PAGES);
+    expect(await h.sit()).toEqual([]);
+    expect(Number(commits())).toBe(before + 1);
+    h.state.store = h.newStore();
+    for (const title of PAGES) await h.put(title, "a refounded house");
+    expect((await h.sit()).length).toBe(PAGES.length);
+    expect(await h.sit()).toEqual([]);
+    rmSync(join(h.dir, ".git"), { recursive: true });
+    expect(await h.sit()).toEqual(PAGES);
+  });
+
+  test("a file removed while the house slept, and a page the floor half answers, still get their look", async () => {
+    const h = house();
+    const partly = "lar:///ha.ka.ba/probe/partly-mine";
+    for (const title of PAGES) await h.put(title, "first words");
+    await h.sit();
+    expect(existsSync(h.fileOf(page(4)))).toBe(true);
+    unlinkSync(h.fileOf(page(4)));
+    expect(await h.sit()).toEqual([page(4)]);
+    writeFileSync(h.fileOf(page(4)), `title: ${page(4)}\n\nfirst words`);
+    h.state.floor = { [partly]: { title: partly, text: "the release's words", "$origin-bag": FLOOR_BAG } };
+    await h.put(`${partly}#/mine`, "my slot", { "$fragment-parent": partly });
+    await h.sit();
+    expect(await h.sit()).toContain(partly);
+  });
+
+  test("a wiki behind its document names what it landed, and the next start looks at the rest", async () => {
+    const h = house();
+    for (const title of PAGES) await h.put(title, "first words");
+    await h.sit();
+    h.state.lag = h.state.store.headsNow();
+    await h.put(page(6), "landed in the document alone");
+    await h.sit();
+    h.state.lag = null;
+    expect(await h.sit()).toEqual([page(6)]);
+  });
+
+  test("a setting that moves midway, or a change not yet told: the close names nothing", async () => {
+    const h = house();
+    for (const title of PAGES) await h.put(title, "first words");
+    await h.sit({ midway: () => { h.state.render = "a-rule-moved-midway"; } });
+    expect(await h.sit({ midway: () => { h.state.queued = 1; } })).toEqual(PAGES);
+    h.state.queued = 0;
+    expect(await h.sit()).toEqual(PAGES);
+    expect(await h.sit()).toEqual([]);
+  });
+
+  test("a hand's edit, a checkout or a revert while the house slept: each file that left the marked commit gets its look", async () => {
+    const h = house();
+    const git = (...args: string[]) => { const r = runGit(["-c", "user.name=probe", "-c", "user.email=probe@probe.invalid", ...args], h.dir); expect(r.code, r.stderr).toBe(0); return r.stdout.trim(); };
+    for (const title of PAGES) await h.put(title, "first words");
+    await h.sit();
+    const first = git("rev-parse", "HEAD");
+    writeFileSync(h.fileOf(page(2)), `title: ${page(2)}\n\na hand's words`);
+    expect(await h.sit()).toEqual([page(2)]);
+    await h.put(page(5), "second words");
+    await h.sit();
+    // The hand puts both old files back and commits them: the marked commit still holds what the last sitting left.
+    git("checkout", "-q", first, "--", ".");
+    git("commit", "-q", "-m", "a hand steps back");
+    expect(await h.sit()).toEqual([page(2), page(5)]);
+  });
+
+  test("the code digest moves with any module the render loads, and answers null for a module it cannot read", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lar-code-digest-"));
+    made.push(dir);
+    const at = (name: string) => pathToFileURL(join(dir, name));
+    writeFileSync(join(dir, "draw.js"), '/** a comment may export words like "the wiki\'s own word" */\nimport { b } from "./deep.js";\nexport { b };\n');
+    writeFileSync(join(dir, "deep.js"), "export const b = 1;\n");
+    writeFileSync(join(dir, "aside.js"), "export const c = 1;\n");
+    const read = () => codeDigest([at("draw.js")], (name) => { throw new Error(name); });
+    const first = read();
+    writeFileSync(join(dir, "aside.js"), "export const c = 2;\n");
+    expect(read()).toBe(first);
+    writeFileSync(join(dir, "deep.js"), "export const b = 2;\n");
+    expect(read()).not.toBe(first);
+    unlinkSync(join(dir, "deep.js"));
+    expect(read()).toBeNull();
+    // The render as it ships: every module it loads reads, so a close can name what it settled.
+    const shipped = (path: string) => new URL(`../${path}`, import.meta.url);
+    expect(codeDigest([shipped("../lararium-tw5/dist/meme-write.js"), shipped("dist/src/disk-projector/siting.js")], (name) => {
+      const [, pkg, ...sub] = name.split("/");
+      const { exports } = JSON.parse(readFileSync(shipped(`../lararium-${pkg}/package.json`), "utf8")) as { exports: Record<string, { import: string }> };
+      return shipped(`../lararium-${pkg}/${exports[[".", ...sub].join("/")]!.import}`).href;
+    })).not.toBeNull();
+  });
+});

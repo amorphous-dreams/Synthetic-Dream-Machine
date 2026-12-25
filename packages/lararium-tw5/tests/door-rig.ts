@@ -21,7 +21,7 @@ import { storeMemeSink } from "../src/meme-sinks.js";
 import { makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions } from "../src/meme-verbs.js";
 import { placeMeme, wikiMemeSink } from "../src/place-meme.js";
 import {
-  makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, makeTiddlerRenameReactor, makeWikiFilterReactor,
+  canonFromTheHerm, makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, makeTiddlerRenameReactor, makeWikiFilterReactor,
   makeWikiRenderReactor, makeWikiStatusReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, type TiddlerVerbOptions,
 } from "../src/tiddler-verbs.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
@@ -272,11 +272,12 @@ export async function callRig(more: { relink?: boolean; wikis?: Record<string, R
   const wikis = more.wikis ?? {}, asked: Array<{ slug: string; write: boolean }> = [];
   for (const [slug, named] of Object.entries(wikis)) {
     if (!more.plain) seatCanon(named, CANON, ...CALL_CANON);
-    r.wiki.addTiddler({ title: islandLabelTitle("worn", slug), owner: "worn", slug, petname: slug, space: slug });
+    const owner = slug === "herm" ? "herm" : "worn"; // the herm stands in a realm of its own
+    r.wiki.addTiddler({ title: islandLabelTitle(owner, slug), owner, slug, petname: slug, space: slug });
   }
   const opts: TiddlerVerbOptions = { ...r.opts, ...(more.wikis ? { wikis: { of: async (slug: string, need: { write: boolean }) => (asked.push({ slug, ...need }), wikis[slug] ? { tw5: wikis[slug].engine, composite: wikis[slug].composite } : null) } } : {}), ...more.source };
   const table = new VerbTable();
-  table.register("tiddler-get", makeTiddlerGetReactor(opts));
+  table.register("tiddler-get", canonFromTheHerm(makeTiddlerGetReactor(opts)));
   table.register("tiddler-put", makeTiddlerPutReactor(opts));
   table.register("tiddler-delete", makeTiddlerDeleteReactor(opts));
   table.register("tiddler-rename", makeTiddlerRenameReactor(opts));

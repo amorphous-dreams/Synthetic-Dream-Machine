@@ -56,8 +56,9 @@ Chronos counts time, the measure kept by a turning sky. The causal island holds 
 
 ''Guard:''
 * `tools/evergreen-boundary.mjs` ~ counts each clock that decides, bounds or gives up against a ceiling that only falls (`tools/evergreen-boundary-witness.sh`, its self-test `tools/evergreen-boundary.test.mjs`).
+* `packages/lares-cli/tests/lares-iris-holds.test.mjs` ~ a hook that leaves at its harness's bound ends no read: the answer comes on by itself.
 
-''Owed:'' the `clock-gives-up` ceiling still admits two open kills after a grace span (`packages/lares-cli/.claude-plugin/hooks/lares-wake-core.mjs`, `tools/held-out-steps.mjs`) · the vessel's `stop_grace_period` (`docker-compose.surface.yml`) ends a slow shore flush by SIGKILL, and the boundary reads no compose file.
+''Owed:'' `tools/held-out-steps.mjs` still kills after a grace span · the boundary reads no compose file, so a stop that ends the vessel by a clock passes it unseen.
 
 <<~/ahu>>
 
@@ -72,6 +73,6 @@ Chronos counts time, the measure kept by a turning sky. The causal island holds 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;panJv50apy-qqR33FkmupG2bbT9Y4wGc1Xnl_r6XaXs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;u4GrPBwp62saEzOseJkNDsprdnmXwa4E4GeMsUw0xxI`>>
 
 <<^ code=`&#x0004;` to=`?`>>
