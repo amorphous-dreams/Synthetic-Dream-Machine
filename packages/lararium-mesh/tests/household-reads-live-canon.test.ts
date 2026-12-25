@@ -15,14 +15,14 @@ import { afterEach, describe, expect, test } from "vitest";
 import { seatHouseCanon, requireKahuReach } from "../src/kahu-canon-reach.js";
 import { DAEMON_WIKI_SLUG, FLOOR_BAG, expandRecipe, recipeFloorStack } from "../src/wiki-recipe.js";
 import { LARARIUM_DOC_URI } from "../src/lar-uris.js";
-import { FLOOR_MANIFEST_FORMAT, floorBagsFor, type IndexedFloor } from "../src/floor-manifest.js";
+import { FLOOR_MANIFEST_FORMAT, floorBagsFor, type ResolvedFloor } from "../src/floor-manifest.js";
 import { floorBagOfTiddlers } from "../src/floor-bag.js";
 import { householdHand, strangerHand } from "./kahu-reach-fixture.js";
 
 afterEach(() => { seatHouseCanon([]); });
 
 const recipe = (wikiSlug: string) => ({ wikiSlug }) as Parameters<typeof expandRecipe>[0];
-const floor: IndexedFloor = {
+const floor: Pick<ResolvedFloor, "manifest" | "indexes" | "bags"> = {
   manifest: { format: FLOOR_MANIFEST_FORMAT, engine: "e".repeat(64), plugins: "p".repeat(64), records: { lararium: "1".repeat(64) } },
   indexes: {},
   bags: {

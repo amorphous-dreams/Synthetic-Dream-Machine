@@ -14,8 +14,8 @@ import { fileURLToPath } from "node:url";
 import { layIslandComposition } from "../src/island-recipe.js";
 import { readIslandSeed, type IslandSeed } from "../src/island-seed.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { GENESIS_FLOOR_TIDDLER, floorSlugs, resolveFloorIndexed } from "@lararium/mesh/floor-manifest";
-import { FLOOR_CID_FIELD, floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
+import { GENESIS_FLOOR_TIDDLER, floorSlugs, resolveFloor } from "@lararium/mesh/floor-manifest";
+import { floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
 import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -75,7 +75,7 @@ describe("the floor reaches the island through its seed", () => {
     const fromCas = (cid: string) => { try { return new Uint8Array(readFileSync(`${root}cas/${cid}`)); } catch { return null; } };
     // The envelopes rest in genesis/cas by their own CIDs, each named by its bag's record index.
     const opened: string[] = [];
-    const floor = await resolveFloorIndexed(floorCid!, async cid => { opened.push(cid); return fromCas(cid); });
+    const floor = await resolveFloor(floorCid!, async cid => { opened.push(cid); return fromCas(cid); });
     if ("refusal" in floor) throw new Error(`${floor.refusal}: ${floor.reason}`);
     const composite = new CompositeStore();
     layIslandComposition({ composite, recipe: { wikiSlug: "lararium" },
@@ -83,17 +83,12 @@ describe("the floor reaches the island through its seed", () => {
       floorBags: floorSlugs(floor.manifest).map((slug) => floor.bags[slug]!) });
     const mounted = opened.length;
     const seen = await seeded(composite);
-    // THE SEED OPENS NO ORDINARY ENVELOPE (G3): an untagged carrier boots as its skinny header, named by its envelope CID.
+    // CANON REACHES THE SEED WHOLE: every record of the bag carries its text into the engine, and the seed opens nothing more.
     expect(opened.length).toBe(mounted);
     const lares = floor.bags["lararium"]!;
-    const ordinary = lares.titles().find((t) => t.startsWith("lar:///") && !lares.peek(t)!.tiddler.text);
-    expect(ordinary, "an ordinary carrier stays unopened").toBeDefined();
-    const header = seen.get(ordinary!)?.record?.tiddler;
-    expect(header?.text).toBeUndefined();
-    expect(header?.[FLOOR_CID_FIELD]).toBe(lares.cidOf(ordinary!));
-    // A full read opens that envelope alone, verified.
-    expect(typeof (await composite.get(ordinary!))?.tiddler.text).toBe("string");
-    expect(opened.length).toBe(mounted + 1);
+    const hollow = lares.titles().filter((t) => typeof seen.get(t)?.record?.tiddler.text !== "string" && typeof lares.read(t)!.tiddler.text === "string");
+    expect(hollow, "no canon record reaches the engine without its text").toEqual([]);
+    expect(lares.titles().length).toBeGreaterThan(1000);
     const palette = seen.get("lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark#/palette")?.record?.tiddler;
     expect(palette?.type).toBe("application/x-tiddler-dictionary");
     expect(String(palette?.text)).toContain("#282828");
