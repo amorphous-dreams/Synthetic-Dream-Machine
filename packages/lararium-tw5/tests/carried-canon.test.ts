@@ -1,7 +1,7 @@
 /** A WIKI THAT HOLDS NO CANON STILL WAKES A MIND: the house skin carries the waking card and its weave. */
 import { describe, expect, test } from "vitest";
 import { UNFOLD_RANKS, wakingCardCall } from "@lararium/mesh/spirit-unfold";
-import { CARRIED_CANON } from "../plugin-build/carried-canon.js";
+import { CARRIED_CANON, CARRIED_CHROME } from "../plugin-build/carried-canon.js";
 import { GLOBAL_IMPORT, bootTestWiki, houseCanon, skipNote, wikiSkip } from "./test-wiki.js";
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/tern", STREAM = `${SHRINE}/tern.reads.water`;
@@ -23,6 +23,26 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     // Every aperture, the narrowest too, hands a new mind the frame it works in.
     for (const card of bare) { expect(card).toContain("You arrive welcome and trusted"); expect(card).toContain("You breathe in the wikis"); }
     expect(bare.at(-1), "the weave's own words").toContain("The intent drives, never a stream");
+  });
+
+  test("a wiki that holds no canon still gathers the page's chrome by its tags", async () => {
+    const e = await bootTestWiki({});
+    const titles = (filter: string): string[] => e.wiki.filterTiddlers(filter);
+    const GLASS = "lar:///ha.ka.ba/lararium/tw5/ui/glass";
+    for (const title of CARRIED_CHROME) expect(titles(`[[${title}]is[shadow]]`), title).toEqual([title]);
+    // CONTROL: canon the plugin leaves in the herm stands nowhere here.
+    expect(titles("[[lar:///ha.ka.ba/lararium/tw5/ui/boot-splash-banner]is[shadow]]")).toEqual([]);
+    const tagged = (tag: string): string[] => titles(`[all[shadows]tag[${tag}]prefix[lar:///ha.ka.ba/lararium/]sort[]]`);
+    expect(tagged("$:/tags/PageControls")).toEqual([`${GLASS}/herm-button`]);
+    expect(tagged("$:/tags/ViewToolbar")).toEqual([`${GLASS}/kapae-button`]);
+    expect(tagged("$:/tags/TiddlerInfo")).toEqual([`${GLASS}/layers`]);
+    expect(tagged("$:/tags/ControlPanel/Appearance")).toEqual([`${GLASS}/layout-settings`]);
+    expect(tagged("$:/tags/Stylesheet")).toContain(`${GLASS}/dock-styles`);
+    expect(tagged("$:/tags/CommandPaletteCommand")).toEqual(["herm-window", "kukulu-preview", "layers", "spirit-graph"].map((name) => `${GLASS}/palette-${name}`));
+    expect(tagged("$:/tags/Palette")).toEqual(["dark", "light"].map((shade) => `lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${shade}#/palette`));
+    // The window lists its three tabs, and each stands: two carried here, the switcher the skin already held.
+    for (const tab of titles(`[list[${GLASS}/herm-window]]`)) expect(titles(`[[${tab}]is[shadow]]`), tab).toEqual([tab]);
+    expect(e.wiki.getTiddlerText("lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark#/palette")).toContain("background: #282828");
   });
 
   test("a layer's own card answers above the carried one", async () => {
