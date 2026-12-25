@@ -10,7 +10,7 @@
  */
 import { ENGINE_CORE_ID, type LarBlobEntry } from "./base-doc.js";
 import { sha256HexBytesSync } from "./crypto.js";
-import { readFloorManifest } from "./floor-manifest.js";
+import { GENESIS_FLOOR_TIDDLER, readFloorManifest } from "./floor-manifest.js";
 import { servedEngineCore, type ServedEngineSource } from "./floor-pin.js";
 import { GENESIS_CID_ENGINE_TIDDLER, computeEngineCid, type GenesisSeed } from "./genesis-doc.js";
 import { ownEntry } from "./stored-value.js";
@@ -28,6 +28,15 @@ export function seedCoreOf(seed: ServingSeed | null | undefined): string | null 
   const witness = (ownEntry(seed?.tiddlers ?? undefined, GENESIS_CID_ENGINE_TIDDLER) as { readonly tiddler?: { readonly cid?: unknown } } | undefined)?.tiddler?.cid;
   const core = ownEntry(seed?.blobs ?? undefined, ENGINE_CORE_ID)?.sha256;
   return typeof core === "string" && HEX64.test(core) && typeof witness === "string" && computeEngineCid(core) === witness ? core : null;
+}
+
+/**
+ * The floor manifest a seed's own witness names (`GENESIS_FLOOR_TIDDLER`); null where the seed names none. The seed stands as plain
+ * data, so its entry reads as an own entry. ONE READER FOR EVERY VESSEL: the node's follow and the browser's both ask here. Pure.
+ */
+export function seedFloorCidOf(seed: ServingSeed | null | undefined): string | null {
+  const cid = (ownEntry(seed?.tiddlers ?? undefined, GENESIS_FLOOR_TIDDLER) as { readonly tiddler?: { readonly cid?: unknown } } | undefined)?.tiddler?.cid;
+  return typeof cid === "string" && HEX64.test(cid) ? cid : null;
 }
 
 /** The engine a boot serves: the core's sha256, where it came from, and the seed's own core entry where the engine followed. */

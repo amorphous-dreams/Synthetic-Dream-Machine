@@ -12,7 +12,8 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
-import { ENGINE_CORE_ID, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh";
+import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
+import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { floorGenesisDocUrl, type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { genesisCasCidsFromFloor, materializeGenesisIsland } from "@lararium/mesh/genesis-intake";
 import { ownEntry } from "@lararium/mesh/stored-value";
@@ -66,7 +67,7 @@ describe("its seeding peer away, a vessel opens on its founding record", () => {
     const said: string[] = [];
     const follow = browserSeedFollow(undefined, (line) => said.push(line));
     follow.stands("a".repeat(64));
-    expect([follow.followed(), follow.over(null), said]).toEqual([null, null, []]);
+    expect([follow.offered(), follow.over(null), said]).toEqual([null, null, []]);
   });
 
   test("CONTROL: a browser no vessel stood in refuses a seedless boot by name", async () => {

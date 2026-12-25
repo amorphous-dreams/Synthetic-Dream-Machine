@@ -1094,14 +1094,13 @@
     },
     {
       "tool": "put",
-      "cli": {"command": "put", "positional": ["title=lar:///ha.ka.ba/docs/family", "slot=#/a", "replace=an old phrase", "with=a trued phrase", "base=sha256-slot"], "options": {}, "flags": {}},
-      "call": {"verb": "put", "params": {"title": "lar:///ha.ka.ba/docs/family", "slot": "#/a", "replace": "an old phrase", "with": "a trued phrase", "base": "sha256-slot"}},
+      "cli": {"command": "put", "positional": ["title=lar:///ha.ka.ba/docs/family", "slot=#/a", "text=a trued phrase", "base=sha256-slot"], "options": {}, "flags": {}},
+      "call": {"verb": "put", "params": {"title": "lar:///ha.ka.ba/docs/family", "slot": "#/a", "text": "a trued phrase", "base": "sha256-slot"}},
       "mcp": {
         "title": "lar:///ha.ka.ba/docs/family",
         "recipe": "default",
         "slot": "#/a",
-        "replace": "an old phrase",
-        "replace_with": "a trued phrase",
+        "text": "a trued phrase",
         "base": "sha256-slot"
       },
       "wire": {
@@ -1109,8 +1108,7 @@
         "args": {
           "recipe": "default",
           "title": "lar:///ha.ka.ba/docs/family#/a",
-          "replace": "an old phrase",
-          "with": "a trued phrase",
+          "text": "a trued phrase",
           "base": "sha256-slot"
         }
       },
@@ -1125,10 +1123,6 @@
         ],
         "hash": "sha256-slot2",
         "textHash": "sha256-slottext2",
-        "replaced": {
-          "span": 13,
-          "with": 14
-        },
         "canonicalHash": "sha256:next2",
         "landed": [
           "lar:///ha.ka.ba/docs/family#/a"

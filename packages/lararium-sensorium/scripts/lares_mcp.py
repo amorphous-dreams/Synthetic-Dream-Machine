@@ -1876,10 +1876,10 @@ def build_mcp(coordinator: LaresCoordinator):
         return whole_carrier(first, lambda cursor: _door(address, {**bound, "after": cursor}, "get"))
 
     @mcp.tool(annotations=writes)
-    def put(title: str, text: "str | None" = None, append: "str | None" = None, fields: "dict | None" = None,
+    def put(title: str, text: "str | None" = None, fields: "dict | None" = None,
             base: "str | None" = None, create: "bool | None" = None, mu: "str | None" = None,
             bag: "str | None" = None, params: "dict | None" = None) -> dict:
-        return _door(RECORD_ADDRESSES["put"][0], _params({"title": title, "text": text, "append": append, "fields": fields, "base": base,
+        return _door(RECORD_ADDRESSES["put"][0], _params({"title": title, "text": text, "fields": fields, "base": base,
                                                         "create": create, "mu": mu, "bag": bag}, params), "put")
 
     @mcp.tool(annotations=writes)

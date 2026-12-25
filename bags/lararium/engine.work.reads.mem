@@ -18,7 +18,7 @@ uri-path  = "engine.work.reads"
 
 One subject per ask. The terminal spells it `lares get work=<branch> [path=] [against=] [max-bytes=]`; no top-level `work` verb stands. `work=` names a pushed branch (a worker arm's `bench/<pet>/<bearing>`), read through the forge's library mirror alone: its diff against the mirror's develop (`origin/develop`, else `develop`; `against=` names another), or with `path=` one file at the branch head. A bench's unpushed work stays the bench's own; push it and the mirror answers.
 
-The door writes nothing. Any write-shaped arg (`text`, `append`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).
+The door writes nothing. Any write-shaped arg (`text`, `fields`, `to`, `base`, `file`, `family`, `way`, `create`, `unset`, `tag-add`) refuses `work-door-write-shaped` before a read runs; an arg it does not take refuses `work-door-arg-unknown`; every git word it runs sits in the read list (`diff show merge-base rev-parse cat-file ls-files`).
 
 An answer carries `kind` (diff or file), `via` (mirror), `branch`, `base`, `baseSha`, `headSha`, `path`, `text`, `bytes` and `truncated` (the text cuts at `max-bytes`, 200000 by default).
 
@@ -117,6 +117,6 @@ The ruling that called this door rests on each face's memory stage, as the work 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iLk4BycygWd1ibJNCtpLDD1nhndY5oxUo6RF2-FuuOI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ky9Lh_TxExDdxbtBc3-00i6J0ZZ8NwimttWw_njUcMI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -31,6 +31,7 @@ import { standPage } from "./stand-page.js";
 import { standWikisBeside, type WikisBeside } from "@lararium/tw5/page";
 import { makeWikiPorts } from "./wikis-beside-ports.js";
 import { makeVesselReadings } from "./vessel-readings.js";
+import { makeCanonStanding } from "./canon-standing.js";
 import { readBuilds } from "../kept-build.js";
 import pageWiki from "virtual:lares-page-wiki";
 import { waitWords } from "@lararium/mesh/nalu";
@@ -129,6 +130,37 @@ house["endWait"] = async (wait: string): Promise<string> => {
 };
 
 /**
+ * Take the canon the seeding peer offers (the canon alert's button sends `tm-lares-take-canon`): the same `canon take` a person
+ * types at a console, through the vessel's own verb door. The next boot mounts it; this boot keeps what it stands on.
+ */
+const takeCanon = async (): Promise<unknown> => {
+  if (!vessel) throw new Error("no vessel stands under this page");
+  return vessel.vessel.verb(["canon", "take"], location.origin);
+};
+house["takeCanon"] = takeCanon;
+/** Go back from the canon this vessel took (the standing tiddler's button sends `tm-lares-canon-back`): the `canon back` verb. */
+const canonBack = async (): Promise<unknown> => {
+  if (!vessel) throw new Error("no vessel stands under this page");
+  return vessel.vessel.verb(["canon", "back"], location.origin);
+};
+house["canonBack"] = canonBack;
+/** The canon this page stands on and the floor that waits, as page-local tiddlers (`canon-standing.ts`). */
+const canon = makeCanonStanding(takeCanon, {
+  // THE WAITING BUILD's seam (`window.lares.build`, the kept-code stream): read at each use, absent where no such door stands.
+  build: () => {
+    const door = house["build"] as { reading?: () => { waiting?: { build?: unknown; verified?: unknown } | null } | null | undefined; take?: () => unknown } | undefined;
+    const waiting = door?.reading?.()?.waiting;
+    return door && typeof door.take === "function" && waiting && typeof waiting.build === "string"
+      ? { build: waiting.build, verified: waiting.verified === true, take: () => door.take!() } : null;
+  },
+  reload: () => location.reload(),
+  back: canonBack,
+  // WHO OFFERS: the page reads its seed at its own origin (`genesisSeedBase`), so that origin names the seeding peer.
+  peer: location.origin,
+});
+boot.on(canon.hear);
+
+/**
  * Make a face that wears the pet name a person gave (the page plugin's `tm-lares-found-face` listener calls this): the boot's
  * own founding door, which carries the ask across one reload.
  */
@@ -178,6 +210,7 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     page = made;
     house["page"] = made;
     readings.seat(made.tw as never);
+    canon.seat(made.tw as never);
     // A vessel that dialed its seeding peer before, and finds it away: one plain line. One that never dialed says nothing.
     const away = boot.state().peerAway;
     if (away !== null) made.alert("peer", away);

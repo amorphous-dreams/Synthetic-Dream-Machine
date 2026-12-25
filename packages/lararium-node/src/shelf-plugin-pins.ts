@@ -6,7 +6,7 @@
  * miss at any step refuses the bake by the plugin's id: no seed bakes without a pinned body. The baked bytes rest in
  * `genesis/cas`, so a seat that only reads genesis (CI, a browser) needs no library, and a later bake reads a body the
  * committed `genesis/cas` already holds from there, asking the mirror only for a pin that moved. Each enters the seed as a `recipe-plugin`
- * blob, the class the forge plugin rides: outside the fixed boot set, mounted only where a wiki's `floor-plugins` names its id.
+ * blob, the class the forge plugin rides: outside the fixed boot set, mounted where the selection names its id (every wiki names the shelf six: `unnamedFloorPlugins`).
  * The pins sit outside the plugin root `deriveGenesisActorSeed` folds, so a pinned plugin moves no genesis identity.
  */
 import { execFileSync } from "node:child_process";

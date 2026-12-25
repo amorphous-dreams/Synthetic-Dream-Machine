@@ -87,7 +87,7 @@ describe("the record port reads whole at the vessel door", () => {
     expect(readPortIslandMsg({ ...changes, entries: changes.entries.slice(0, 1) })).not.toBeNull();
   });
   test("a snapshot chunk, changes, a reset and an answer by title pass; malformed ones vanish", () => {
-    expect(isIslandToVesselMsg(mkPortSnapshot({ portId: "p1", i: 1, n: 1, records: [{ title: "T", fields: {}, omitted: ["text"] }] }))).toBe(true);
+    expect(isIslandToVesselMsg(mkPortSnapshot({ portId: "p1", i: 1, n: 1, records: [{ title: "T", fields: { text: "t" } }] }))).toBe(true);
     expect(isIslandToVesselMsg(mkPortSnapshot({ portId: "p1", i: 2, n: 1, records: [] }))).toBe(false);
     expect(isIslandToVesselMsg(mkPortChanges({ portId: "p1", entries: [{ title: "T", fields: {} }, { title: "Gone", fields: {}, deleted: true }] }))).toBe(true);
     expect(isIslandToVesselMsg({ type: "port:changes", portId: "p1", entries: [{ title: "T" }] })).toBe(false);

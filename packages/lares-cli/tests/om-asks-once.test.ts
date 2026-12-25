@@ -63,14 +63,6 @@ vi.mock("../src/verb-call.js", async () => {
       return { ...faced, tiddler: held ? { fields: { title, ...held.fields, ...(typed ?? {}) }, hash: `sha256-${title.slice(-6)}-${held.rev}` } : null };
     }
     if (verb === "tiddler-put") {
-      // A stream append (the summons's words, a body's ah): the words join the tiddler's text, which it makes where none stands.
-      if (typeof args["append"] === "string") {
-        // The real door's append-alone law: an append carries no fields.
-        if (args["fields"] !== undefined) throw new Error("append-alone: an append carries no `fields`");
-        const was = h.store.get(title) ?? { fields: {}, rev: 0 };
-        h.store.set(title, { fields: { ...was.fields, ...((args["fields"] ?? {}) as Record<string, string>), text: `${was.fields["text"] ?? ""}${args["append"]}` }, rev: was.rev + 1 });
-        return { ...faced, decision: "put" };
-      }
       if (args["create"] === true && h.store.has(title)) return { ...faced, decision: "exists" };
       const held = h.store.get(title) ?? { fields: {}, rev: 0 };
       if (args["base"] !== undefined && args["base"] !== `sha256-${title.slice(-6)}-${held.rev}`) return { ...faced, decision: "conflict" };

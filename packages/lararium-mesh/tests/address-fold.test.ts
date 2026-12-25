@@ -19,7 +19,7 @@ const refusal = (params: Record<string, unknown>, book = BOOK) => foldAddressPar
 describe("an absolute title reads in the space its island word binds", () => {
   test("the wiki's word names its recipe; `default` the worn face's wiki", () => {
     expect(foldAddressParams({ title: `lar://forge/${STREAM}` }, BOOK)).toEqual({ params: { title: HOSTLESS, recipe: "forge" } });
-    expect(foldAddressParams({ title: `lar://default/${STREAM}`, append: "a line" }, BOOK)).toEqual({ params: { title: HOSTLESS, recipe: "default", append: "a line" } });
+    expect(foldAddressParams({ title: `lar://default/${STREAM}`, text: "a line" }, BOOK)).toEqual({ params: { title: HOSTLESS, recipe: "default", text: "a line" } });
     expect(foldAddressParams({ title: `lar://forge/${STREAM}#/intent` }, BOOK)).toEqual({ params: { title: `${HOSTLESS}#/intent`, recipe: "forge" } });
   });
 

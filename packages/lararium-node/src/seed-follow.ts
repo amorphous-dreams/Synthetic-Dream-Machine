@@ -20,10 +20,9 @@ import { GENESIS_FLOOR_TIDDLER } from "@lararium/mesh/floor-manifest";
 import { followSeedFloor, type FloorFollowOutcome, type FloorPinPorts, type FloorSeedOffer } from "@lararium/mesh/floor-pin";
 import { floorRefusalOf } from "@lararium/mesh/floor-registry";
 import { type GenesisSeed } from "@lararium/mesh/genesis-doc";
-import { ownEntry } from "@lararium/mesh/stored-value";
 import { genesisSeedCid } from "./genesis-artifact.js";
 import { readVerifiedCasBlobFromFs } from "./node-cas.js";
-import { engineServing, seedCoreOf, type EngineServing, type ServingSeed } from "@lararium/mesh/engine-serving";
+import { engineServing, seedCoreOf, seedFloorCidOf, type EngineServing, type ServingSeed } from "@lararium/mesh/engine-serving";
 
 /**
  * The seed a genesis dir offers, as the follow asks for it: its CID (the receipt), its floor manifest (the genesis witness), and its
@@ -35,10 +34,9 @@ export function seedFloorOf(genesisDir: string): Required<FloorSeedOffer> | { re
   try { bytes = readFileSync(join(genesisDir, "seed.json")); } catch { return { why: `no seed.json reads at ${genesisDir}` }; }
   let seed: Partial<GenesisSeed> | null;
   try { seed = JSON.parse(bytes.toString("utf8")) as Partial<GenesisSeed> | null; } catch { return { why: `the seed at ${genesisDir} reads as no JSON` }; }
-  // The seed stands as plain data (genesis-doc builds it so): its floor entry reads as an own entry, never through the prototype.
-  const witness = (title: string): unknown => (ownEntry(seed?.tiddlers, title) as { readonly tiddler?: { readonly cid?: unknown } } | undefined)?.tiddler?.cid;
-  const floor = witness(GENESIS_FLOOR_TIDDLER);
-  if (typeof floor !== "string" || !/^[0-9a-f]{64}$/.test(floor)) return { why: `the seed at ${genesisDir} names no floor (${GENESIS_FLOOR_TIDDLER})` };
+  // The one reader both vessels ask (mesh `seedFloorCidOf`): the floor entry reads as an own entry, never through the prototype.
+  const floor = seedFloorCidOf(seed as ServingSeed | null);
+  if (floor === null) return { why: `the seed at ${genesisDir} names no floor (${GENESIS_FLOOR_TIDDLER})` };
   const seedCore = seedCoreOf(seed as ServingSeed | null);
   return { seedCid: genesisSeedCid(new Uint8Array(bytes)), seedFloor: floor, seedCore };
 }

@@ -11,7 +11,7 @@
  * the build refuses a grammar module whose bundle requires a house title.
  *
  * THE FORGE (`lares-lararium-forge`) holds what a forge realm's wiki alone runs: the wrapper that seats the Talos and Vulcan
- * passes at kilo, and the bench board. It loads over the house, which requires nothing of it; only a recipe that names it takes it
+ * passes at kilo, and the bench board. It loads over the house, which requires nothing of it; only the forge wiki's selection takes it
  * (`unnamedFloorPlugins`, mesh wiki-recipe), so every other wiki stands without the passes.
  *
  * A module the table does not class refuses the build by name: a new module never drifts into a skin unsorted. Static `.tid`

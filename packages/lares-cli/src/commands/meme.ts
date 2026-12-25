@@ -2,7 +2,7 @@
  * `lares meme` — ONE FAMILY FOR EVERY LAW OVER MEME TEXT.
  *
  *   (a family's writes ride the plain record calls: `lares put title=<uri> file=<path>` lands the whole carrier, `lares put
- *    title=<uri> slot='#/x' text=|file=|append=` one slot, `lares delete title=<uri> family=true` the family; `lares get meme=true
+ *    title=<uri> slot='#/x' text=|file=` one slot, `lares delete title=<uri> family=true` the family; `lares get meme=true
  *    [tree=true]` lists)
  *   normalize <file.mem ...> [grammar=true]
  *   check <file.mem ...> [gradient=true | edges=true | sitting=true | grammar=true]

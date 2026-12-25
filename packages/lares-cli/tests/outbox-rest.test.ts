@@ -200,15 +200,15 @@ describe("a not-yet waits, and old words never land over new", () => {
     expect(listOutbox().map((e) => e.id)).toEqual([stays.id]);
   });
 
-  it("a newer whole put that lands holds the older one of the same page, words kept; an append stays owed", async () => {
+  it("a newer whole put that lands holds the older one of the same page, words kept; a field patch stays owed", async () => {
     const old = enqueue(whole("readying"), { hand: "cli", why: "w" }).entry;
-    const append = enqueue({ ...whole("x"), args: { verb: "put", params: { title: "mark", append: "line" } } }, { hand: "cli", why: "w" }).entry;
+    const patch = enqueue({ ...whole("x"), args: { verb: "put", params: { title: "mark", fields: { status: "seen" } } } }, { hand: "cli", why: "w" }).entry;
     const newer = rest(whole("ready"), { hand: "cli" })!.entry;
     settle(newer.id, "landed");
     const left = listOutbox();
     expect(left.find((e) => e.id === old.id)!.held).toMatch(/^superseded/);
     expect(left.find((e) => e.id === old.id)!.intent).toEqual(whole("readying"));
-    expect(left.find((e) => e.id === append.id)!.held).toBeUndefined();
+    expect(left.find((e) => e.id === patch.id)!.held).toBeUndefined();
   });
 });
 

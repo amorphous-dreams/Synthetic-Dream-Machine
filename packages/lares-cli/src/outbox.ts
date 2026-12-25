@@ -229,12 +229,12 @@ export const freshRequestId = (): string => `outbox-${randomUUID()}`;
  *  the caller hung up before it ran, or its face was closing. */
 export const notYet = (message: string): boolean => /(^|\W)(wiki-unreached|vessel-composing|mount-pours|vessel-stops|request-abandoned|face-closing):/.test(message);
 
-/** The page a whole-page put replaces, under its writer's face, or null where the intent is no such write (an append, a create, another verb, a line). */
+/** The page a whole-page put replaces, under its writer's face, or null where the intent is no such write (a create, another verb, a line). */
 function wholePutTitle(intent: OutboxIntent): string | null {
   if (intent.kind !== "call") return null;
   if (intent.args["verb"] !== "put" && intent.args["verb"] !== "lar:///engine.record.puts") return null;
   const params = (intent.args["params"] ?? {}) as Record<string, unknown>;
-  if (typeof params["title"] !== "string" || typeof params["text"] !== "string" || params["append"] !== undefined || params["create"] !== undefined) return null;
+  if (typeof params["title"] !== "string" || typeof params["text"] !== "string" || params["create"] !== undefined) return null;
   return JSON.stringify([params["title"], params["recipe"] ?? null, params["bag"] ?? null, params["target"] ?? null, intent.face ?? intent.worn ?? null]);
 }
 
@@ -309,8 +309,8 @@ export function owesPour(dir: string | null = outboxDir()): boolean {
 
 /** The decisions a write answers where nothing landed (the seat's `unlanded_refusal` reads the same three): the pour holds such an entry. */
 const UNLANDED = new Set(["conflict", "exists", "refused"]);
-/** The decisions that say a write landed: a put, a delete, a rename, and a msg's own acts. */
-const LANDED = new Set(["put", "removed", "renamed", "retracted", "mended"]);
+/** The decisions that say a write landed: a put, a delete, a rename, a msg's own acts, and a card's act (`acted`: a wake, a breath). */
+const LANDED = new Set(["put", "removed", "renamed", "retracted", "mended", "acted"]);
 /** The decisions that say the act already stands, or lands nothing by design. */
 const STANDS = new Set(["noop", "whole", "mend-dry"]);
 

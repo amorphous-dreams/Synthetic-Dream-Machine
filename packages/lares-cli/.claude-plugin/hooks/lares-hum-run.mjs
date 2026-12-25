@@ -10,7 +10,7 @@ import { closeSync, fstatSync, mkdirSync, openSync, readSync, rmSync, writeFileS
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { hookRunPath } from "./lares-house-root.mjs";
-import { lastWords, rolloutSummary } from "./lares-hum-core.mjs";
+import { lastWords, rolloutSummary, stepLeaves } from "./lares-hum-core.mjs";
 import { armReport, armTranscriptOf } from "./lares-arm-core.mjs";
 
 /** A transcript's last `TAIL` bytes: a compaction's record stands near the end, and a rollout may run long. */
@@ -42,6 +42,12 @@ export function summonedHumDeps(label) {
       const out = spawnSync(bin, argv, { encoding: "utf8" });
       if (out.status !== 0) return null;
       try { const a = JSON.parse(out.stdout); return a?.ok === true ? (a.data?.tiddler?.fields ?? a.data?.fields ?? null) : null; } catch { return null; }
+    },
+    steps: (title, recipe) => {
+      const [bin, argv] = cli(["get", `title=lar://${recipe || ""}/`, `filter=[prefix[${title}/ah/]]`, "all=true", "json=true"]);
+      const out = spawnSync(bin, argv, { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+      if (out.status !== 0) return null;
+      try { const a = JSON.parse(out.stdout); return a?.ok === true && Array.isArray(a.data?.titles) ? stepLeaves(title, a.data.titles) : null; } catch { return null; }
     },
     // The seat holds the one tideline (lares-ewer-seat.mjs); a Stop ask counts what waits and moves nothing. A socket answers only
     // async and this hum runs sync, so one short child asks it; it ends when a seat answers or none stands.

@@ -2,7 +2,7 @@
 /*
  * SubagentStart: AN ARM WAKES AS A BODY (lar:///iris.arm.wakes). The checkout seats this script under SubagentStart
  * (`claude.om-arm`); the plan reads in `lares-arm-core.mjs`. The arm's brief names its pet and bearing; the hook opens its stream
- * at home as a summons opens one (two soft puts: the `summoned by` line, an old `returned` lifted), records
+ * at home as a summons opens one (one soft put: the `summoned-by` field, an old `returned` lifted), records
  * `agent_id -> <pet>@<stream address>` beside the session counters and wakes the arm through the summoned fold
  * (`lares-spirit-core.mjs` `summonedFold`), handing the card back as its context. From there its tool calls hear that stream
  * (`lares-hear-hook.mjs`) and its SubagentStop hums it (`claude.hum-arm`: `lares-hum-hook.mjs --summoned`), as a summoned

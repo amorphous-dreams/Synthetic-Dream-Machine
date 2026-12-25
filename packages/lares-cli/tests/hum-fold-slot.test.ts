@@ -32,8 +32,8 @@ describe("a stream appends to its own shrine tiddler", () => {
     const titles = calls.map((c) => String(c["title"]));
     for (const t of titles) expect(t).toMatch(new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/ah/[0-9a-f]{8}$`));
     expect(new Set(titles).size).toBe(3);
-    // No put ever names the head, and none appends: each entry rides create-only with its own words alone.
-    for (const c of calls) { expect(c["title"]).not.toBe(title); expect(c["append"]).toBeUndefined(); expect(c["create"]).toBe(true); }
+    // No put ever names the head: each entry rides create-only with its own words alone.
+    for (const c of calls) { expect(c["title"]).not.toBe(title); expect(c["create"]).toBe(true); }
     expect(calls[0]).toEqual({ recipe: "forge", title: titles[0], create: true, text: "first words\nand more", fields: { bearing: "streams.write.own-tiddler", breath: "ah", created: "20261217050000000" } });
     expect(calls[1]!["text"]).toBe("second words");
     expect((calls[2]!["fields"] as Record<string, string>)["breath"]).toBe("hum");

@@ -540,6 +540,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     }
     statusTo(conn, { custody: session.admittedBy ? BOOT_READING[session.admittedBy] : "held", ...(session.face ? { face: session.face } : {}) });
     statusTo(conn, vesselStatus(result));
+    // THE CANON THIS VESSEL STANDS ON, and the floor that waits where its seeding peer offers another: the page shows both.
+    void result.canonStanding?.().then((canon) => statusTo(conn, { canon }), () => { /* a standing that does not read says nothing; the boot's own line names the offer */ });
     // A LATE SESSION MISSED THE FRAMES ALREADY SENT: the shown surface's folded frame reaches it over its own port alone,
     // under the epoch the other sessions act under. The vessel repaints nothing, so no other session's act goes stale.
     if (litVessel && litBy !== session.sessionId && wearsLitFace(conn)) {
@@ -841,6 +843,16 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                   waits,
                   seedRest: (face) => seedRestOf(idbName, face),
                   readFace: typeof msg.readFace === "string" ? msg.readFace : "",
+                  canonTake: async () => {
+                    const lit = litVessel;
+                    if (!lit) throw new ConsoleRefused("floor-vessel-unlit", "this tab lit no vessel: the take rests in the place's daemon document, which the lit vessel writes");
+                    return lit.takeCanon();
+                  },
+                  canonBack: async () => {
+                    const lit = litVessel;
+                    if (!lit) throw new ConsoleRefused("floor-vessel-unlit", "this tab lit no vessel: the take rests in the place's daemon document, which the lit vessel writes");
+                    return lit.leaveCanon();
+                  },
                   ...(keeperSeatOf(idbName) ? { floorAccept: floorAcceptOf(conn, typeof msg.readFace === "string" ? msg.readFace : ""), rekey: rekeyOf(conn) } : {}),
                   faceOrdinals,
                   wear: (ordinal, yes) => (wearsLitFace(conn) || servesLitFace(conn) ? wearOf(ordinal, yes) : Promise.reject(new ConsoleRefused("floor-vessel-unlit", "this tab's session serves no lit face, so it turns none"))),

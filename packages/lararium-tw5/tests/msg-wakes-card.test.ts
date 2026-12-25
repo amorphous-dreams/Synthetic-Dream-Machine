@@ -30,8 +30,15 @@ describe.skipIf(wikiSkip)(`the wake card${skipNote}`, () => {
     expect(woke["wrote"]).toContain(PAGE);
     expect(woke["human"]).toBe(`${TO} wakes to read, on the lanai, as claude-opus-5-6: 'Read the tide.'\n  owed: lar://forge/${PAGE.slice(7)}`);
     const { bag: _bag, "$origin-bag": _origin, ...fields } = page()!;
-    expect(fields).toEqual({ title: PAGE, text: "Read the tide.", breath: "owed", work: "read", cap: "claude-cli", model: "claude-opus-5-6", "msg-from": FROM, branch: "bench/kept" });
+    expect(fields).toEqual({ title: PAGE, text: "Read the tide.", breath: "owed", work: "read", cap: "claude-cli", model: "claude-opus-5-6", "msg-from": FROM, branch: "bench/kept", stood: "none" });
     expect(c.stands(PAGE)).toBe(false);
+  });
+
+  test("the page names the steps already standing, so its end can tell which this wake landed", async () => {
+    for (const leaf of ["bb22", "aa11"]) await forge.seat(DAEMON, { title: `${PAGE}/ah/${leaf}`, text: "The rope holds.", breath: "ah" });
+    await forge.seat(DAEMON, { title: `${PAGE}-two/ah/cc33`, text: "Another crossing.", breath: "ah" });
+    await msg({ ...WAKES, note: "Read the tide." });
+    expect(page()).toMatchObject({ breath: "owed", stood: "aa11 bb22" });
   });
 
   test("work picks the wake even beside the caller's own stream, which signs where no summons does", async () => {

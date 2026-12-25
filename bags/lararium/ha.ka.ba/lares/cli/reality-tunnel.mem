@@ -132,7 +132,7 @@ event = "SessionStart"
 script = "lares-om-hook.mjs"
 command = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-om-hook.mjs" --summoned'
 timeout = 14
-what = "a summoned body this checkout hosts wakes its stream before its first turn (`lares spirit om <pet> stream=<address>`, read off `LARES_SUMMONED`), its card handed back as the session's context: the same script `claude.om-hook` names, seated `--summoned` so it wakes no familiar. A forge body's `~/.claude` binds the host's, whose om command names the host's clone, absent in the forge (live 2026-12-17: a body woke with no card, never read its ah line, and landed its hum by `lares put append=<a path>`); this seat reaches it through `$CLAUDE_PROJECT_DIR`. Where the home seat stands too, it yields to this one, so the body reads one card"
+what = "a summoned body this checkout hosts wakes its stream before its first turn (`lares spirit om <pet> stream=<address>`, read off `LARES_SUMMONED`), its card handed back as the session's context: the same script `claude.om-hook` names, seated `--summoned` so it wakes no familiar. A forge body's `~/.claude` binds the host's, whose om command names the host's clone, absent in the forge (live 2026-12-17: a body woke with no card, never read its ah line, and landed a path as its hum); this seat reaches it through `$CLAUDE_PROJECT_DIR`. Where the home seat stands too, it yields to this one, so the body reads one card"
 
 [[repo]]
 id = "claude.hear-tool"
@@ -209,7 +209,7 @@ event = "SubagentStart"
 script = "lares-arm-hook.mjs"
 command = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs"'
 timeout = 30
-what = "an arm (an Agent-tool subagent, which Claude Code hands no SessionStart) wakes as a summoned body: its brief names the pet and bearing (its own breath line `lares spirit om <pet> bearing=<ha.ka.ba>` first, else `Branch: bench/<pet>/<bearing>` or `stream <pet>/<bearing>` on a three-term bearing); the hook opens its stream at home as a summons opens one (the `summoned by` line, an old `returned` lifted), records `agent_id -> <pet>@<stream address>` beside the session counters, and wakes it through the summoned fold (`lares spirit om <pet> stream=<address> instance=<agent_id>`), the card its context. Its tool calls then hear that stream (the hear hook resolves an arm's `agent_id` through that record). A brief that names none leaves the arm unbreathed, the hook saying so in one line (`lares-arm-hook.mjs`)"
+what = "an arm (an Agent-tool subagent, which Claude Code hands no SessionStart) wakes as a summoned body: its brief names the pet and bearing (its own breath line `lares spirit om <pet> bearing=<ha.ka.ba>` first, else `Branch: bench/<pet>/<bearing>` or `stream <pet>/<bearing>` on a three-term bearing); the hook opens its stream at home as a summons opens one (the `summoned-by` field, an old `returned` lifted), records `agent_id -> <pet>@<stream address>` beside the session counters, and wakes it through the summoned fold (`lares spirit om <pet> stream=<address> instance=<agent_id>`), the card its context. Its tool calls then hear that stream (the hear hook resolves an arm's `agent_id` through that record). A brief that names none leaves the arm unbreathed, the hook saying so in one line (`lares-arm-hook.mjs`)"
 
 [[repo]]
 id = "claude.hum-arm"
@@ -846,6 +846,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> bearing=<h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kF6FHEHkjMLHUzFtIB2ZRKhzzGV837gvV1CGHongsJQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fJPooW70X9JT4GhCMmbfdJuNNl_W9sqYfLBWK6EWLpo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

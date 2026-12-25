@@ -1,6 +1,6 @@
 /**
  * lares-arm-core — AN ARM WAKES AS A BODY (lar:///iris.arm.wakes): Claude Code hands a subagent no SessionStart or SessionEnd,
- * so SubagentStart opens the arm's stream the way a summons does (the `summoned by` line, its returned mark lifted), records
+ * so SubagentStart opens the arm's stream the way a summons does (the `summoned-by` field, its returned mark lifted), records
  * `agent_id -> <pet>@<stream address>` and wakes it through the summoned fold; its tool calls hear that stream and its stop hums
  * it through the summoned hum road, every one resolving the wake off that record.
  */
@@ -68,16 +68,15 @@ test("an arm's stream rests at home under its pet's shrine on its bearing, and i
   assert.equal(at.title, ADDRESS);
 });
 
-test("SubagentStart opens the arm's stream as a summons does (its `summoned by` line, its old return lifted) and wakes it through the summoned fold, keyed by the arm", () => {
+test("SubagentStart opens the arm's stream as a summons does (its `summoned-by` field, its old return lifted) and wakes it through the summoned fold, keyed by the arm", () => {
   const plan = armPlan("SubagentStart", { agent_id: "a7", agent_type: "general-purpose" }, { brief: BRIEF, env: { LARES_SUMMONED: "kilo@lar://forge/ha.ka.ba/shrine/spirit/kilo/a.b.c" } });
   assert.equal(plan.act, "om");
   assert.equal(plan.word, `iris@${ADDRESS}`);
   assert.deepEqual(plan.wake, { pet: "iris", stream: ADDRESS, instance: "a7" });
   assert.deepEqual(plan.mint, [
-    ["put", `title=${ADDRESS}`, "append=summoned by kilo · claude-arm general-purpose", "create=true", "json=true"],
-    ["put", `title=${ADDRESS}`, "unset=returned", "json=true"],
+    ["put", `title=${ADDRESS}`, `fields=${JSON.stringify({ "summoned-by": "kilo · claude-arm general-purpose" })}`, "unset=returned", "json=true"],
   ]);
-  assert.match(armPlan("SubagentStart", { agent_id: "a7" }, { brief: BRIEF }).mint[0][2], /^append=summoned by hand · claude-arm arm$/);
+  assert.match(armPlan("SubagentStart", { agent_id: "a7" }, { brief: BRIEF }).mint[0][2], /"summoned-by":"hand · claude-arm arm"/);
   const none = armPlan("SubagentStart", { agent_id: "a8", agent_type: "Explore" }, { brief: "sweep the tree" });
   assert.equal(none.act, "none");
   assert.match(none.line, /^Lares arm · Explore: unbreathed/);

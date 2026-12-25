@@ -15,7 +15,7 @@
 /** The args a read takes; every other name refuses. */
 export const WORK_ARGS = ["branch", "path", "against", "max-bytes"] as const;
 /** Names a write door takes (put, delete, rename and the affordances that move a record): refused by their own code. */
-const WRITE_SHAPED = new Set(["text", "append", "fields", "create", "family", "way", "to", "unset", "tag-add", "tag-remove", "tags", "file", "base", "with", "replace", "set", "force", "delete", "put", "rename", "mu", "recipe", "bag"]);
+const WRITE_SHAPED = new Set(["text", "fields", "create", "family", "way", "to", "unset", "tag-add", "tag-remove", "tags", "file", "base", "set", "force", "delete", "put", "rename", "mu", "recipe", "bag"]);
 
 /** The git words the door runs: reads alone. */
 export const READ_GIT: ReadonlySet<string> = new Set(["diff", "show", "merge-base", "rev-parse", "cat-file", "ls-files"]);
