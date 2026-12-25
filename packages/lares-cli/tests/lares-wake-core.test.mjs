@@ -363,13 +363,13 @@ test("wake-offers-the-law: the pins lead, marked, then the first law entries the
   assert.equal(lines[head + 3], `📌 ${API}/mu — null-oracle core`);
   assert.equal(lines[head + 6], `   ${API}/pono/law-00 — the law of pono/law-00`);
   assert.equal(lines[head + 5 + LAW_ENTRIES], `   ${API}/pono/law-07 — the law of pono/law-07`);
-  assert.ok(lines[head + 6 + LAW_ENTRIES].startsWith(`read the rest: act(address="lar:///engine.law.indexes", args={"after": <next>}) or lares law index all=true; the filter: get(filter="${LAW_INDEX_FILTER}", params={"fields": "title,description,role"}); pin or unpin: act(address="lar:///engine.law.pins"`));
+  assert.ok(lines[head + 6 + LAW_ENTRIES].startsWith(`read the rest: act(address="lar:///engine.law.indexes", args={"after": <next>}) or lares law index all=true; the filter: get(title="lar://herm/", filter="${LAW_INDEX_FILTER}", params={"fields": "title,description,role"}); pin or unpin: act(address="lar:///engine.law.pins"`));
   assert.doesNotMatch(context, /law-08/);
   // Both reads ride the vessel's own filter door over the daemon wiki.
   assert.deepEqual(calls.law, lawArgv());
-  assert.deepEqual(calls.law.slice(0, 3), ["get", `filter=${LAW_INDEX_FILTER}`, "fields=title,description,role"]);
+  assert.deepEqual(calls.law.slice(0, 4), ["get", "title=lar://herm/", `filter=${LAW_INDEX_FILTER}`, "fields=title,description,role"]);
   assert.deepEqual(calls.lawPins, lawPinsArgv());
-  assert.deepEqual(calls.lawPins.slice(0, 2), ["get", `filter=${LAW_PINS_FILTER}`]);
+  assert.deepEqual(calls.lawPins.slice(0, 3), ["get", "title=lar://herm/", `filter=${LAW_PINS_FILTER}`]);
 });
 
 test("the law block: an unread pins read marks none; an empty answer names the config; a fault names its cause", async () => {
@@ -377,10 +377,10 @@ test("the law block: an unread pins read marks none; an empty answer names the c
   assert.ok(unmarked.startsWith(`Lares law (pinned first): 0 pinned · 16 entries (${LAW_ENTRIES} shown)\n${LAW_WEIGHT_LINE}\n   ${API}/noosphere-boot\n`));
   assert.doesNotMatch(unmarked, /📌/);
   const empty = renderLaw(JSON.parse(lawPage([])), JSON.parse(pinsPage([])));
-  assert.ok(empty.startsWith("Lares law (pinned first): 0 entries; no canon law answers in the worn face's daemon wiki (its pin set: $:/config/lares/law/pins)"));
+  assert.ok(empty.startsWith("Lares law (pinned first): 0 entries; no canon law answers in the herm (its pin set: $:/config/lares/law/pins)"));
   const refused = JSON.stringify({ ok: false, error: { code: "filter-malformed", message: "filter-malformed: the engine could not parse it" } });
   const context = await wake({ run: runner({ observe: answered(UP), homes: answered("h"), index: answered(page([])), law: answered(refused, 4), lawPins: answered(pinsPage(PINS)) }) });
-  assert.match(context, /Lares law unread: filter-malformed: the engine could not parse it; the view: get\(filter=/);
+  assert.match(context, /Lares law unread: filter-malformed: the engine could not parse it; the view: get\(title="lar:\/\/herm\/", filter=/);
 });
 
 test("a vessel that answers down stops the law reads and prints no law block", async () => {
