@@ -22,7 +22,7 @@ describe("a reader's view", () => {
     expect(await view(only)).not.toBe(await view(everywhere));
     // One hand that loses a bag reads by its new reach at its very next call.
     let may = true;
-    const turning: By = async (access, bag) => (bag === DAEMON || may ? { ok: true } : { ok: false, reason: "no-grant" });
+    const turning: By = async (_access, bag) => (bag === DAEMON || may ? { ok: true } : { ok: false, reason: "no-grant" });
     expect(await words(turning)).toContain("the hidden words");
     may = false;
     expect(await words(turning)).not.toContain("the hidden words");
