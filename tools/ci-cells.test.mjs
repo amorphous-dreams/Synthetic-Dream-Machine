@@ -290,7 +290,7 @@ if (name === "@lares/cli") {
   const w = fs.watch(path.dirname(mark), look);
   function look() { if (fs.existsSync(mark)) { w.close(); end(); } }
   look();
-} else { if (name === "tiddlywiki") fs.writeFileSync(mark, ""); end(); }
+} else { end(); if (name === "tiddlywiki") fs.writeFileSync(mark, ""); }
 `);
   chmodSync(join(bin, "pnpm"), 0o755);
   const run = spawnAnn(process.execPath, [join(ROOT, "tools/ci-cells.mjs"), "run-test", "cli-mesh", "--out", join(dir, "out")], { cwd: ROOT, encoding: "utf8", env: { ...process.env, GITHUB_ACTIONS: "", PATH: `${bin}:${process.env.PATH}` } });
