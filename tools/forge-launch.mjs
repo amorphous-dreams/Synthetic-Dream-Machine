@@ -20,7 +20,8 @@ import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-
 import { processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver, BENCH_CUT_REF } from "./talos-land.mjs";
 import { ciKeeper, tell } from "./talos-ci.mjs";
-import { RUN as CI_RUN } from "../packages/lararium-tw5/src/talos-ci.ts";
+import { sideKeeper } from "./talos-side.mjs";
+import { RUN as CI_RUN, SIDE as SIDE_RUN } from "../packages/lararium-tw5/src/talos-ci.ts";
 import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, readsThroughRestand, repoNameOf, seatOf, standsDown, waitsThroughRestand } from "./forge-config.mjs";
 import { READYING_RESTS, READYING_WALKS, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -1283,11 +1284,17 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     const hold = () => { const release = pin.hold(); return () => { release(); void pin.attend(); }; };
     // Each sweep hears the trunk for the pin too, so a trunk fact that moves with no act in flight still re-pins at the next idle.
     const hear = trunkHearing(), readyPushed = pushedReadying();
-    const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, attend: () => { void pin.attend(); void ci.wake(); } });
+    const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, attend: () => { void pin.attend(); void ci.wake(); void side.wake(); } });
     const ci = ciKeeper({
       mirrors: mirrorsHere, trunk: (at) => readForgeTrunk(at), hold, put: putAnswer,
       laid: async () => (await shoreRecords(SHORE, ["ha.ka.ba/shrine/sprite/talos"])).filter((f) => f.title?.startsWith(CI_RUN)),
       git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout,
+    });
+    // The one side run the streams asked for (tools/talos-side.mjs): pushed, read and laid a step at a time.
+    const side = sideKeeper({
+      record: async () => (await shoreRecords(SHORE, ["ha.ka.ba/shrine/sprite/talos"])).find((f) => f.title === SIDE_RUN),
+      mirrors: mirrorsHere, trunk: (at) => readForgeTrunk(at), hold, lock: withMirrorLock, put: (fields) => putAnswer(SIDE_RUN, fields),
+      git: async (args, env) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024, ...(env ? { env: { ...process.env, ...env } } : {}) })).stdout,
     });
     const keeper = shoreKeeper({ sweep: () => door.sweep(swept), admits: (ask) => heard && pin.admits(ask), act: actsOn({ hold, pinned: () => running !== null || pin.ready }) });
     // The kernel's file events on the shore pace the keeper; a shore absent now takes its watch at the door's next return.
