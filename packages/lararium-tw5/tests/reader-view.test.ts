@@ -28,6 +28,21 @@ describe("a reader's view", () => {
     expect(await words(turning)).not.toContain("the hidden words");
   });
 
+  test("a page whose copy lost the name of its bag stays shut to a face that reads none of that bag, at every door; the engine's own page stays open", async () => {
+    const r = await rig({ personal: true });
+    await r.seat(PERSONAL, { title: "Diary", text: "the hidden words" });
+    r.wiki.addTiddler({ title: "Diary", text: "the hidden words" });
+    r.wiki.addTiddler({ title: "Boot", text: "the engine's own" });
+    const heard = async (ask: () => Promise<unknown>): Promise<string> => ask().then((answer) => JSON.stringify(answer), String);
+    const doors = (by: By) => [
+      () => r.render({ text: "said: {{Diary}}" }, by), () => r.render({ title: "Diary" }, by), () => r.get({ title: "Diary" }, by),
+      () => r.filter({ filter: "[[Diary]get[text]]" }, by), () => r.put({ title: "Diary", fields: { caption: "x" }, dry: true }, by),
+    ];
+    for (const [n, ask] of doors(only).entries()) expect(await heard(ask), `door ${n}`).not.toContain("hidden words");
+    for (const ask of doors(everywhere).slice(0, 4)) expect(await heard(ask)).toContain("hidden words");
+    expect(await heard(() => r.get({ title: "Boot" }, only))).toContain("the engine's own");
+  });
+
   test("lets go of what moved: a text, a tag, a macro and a deleted page read as they stand now", async () => {
     const r = await rig();
     const say = async () => JSON.stringify(await r.render({ text: "<<greet>> {{Other}} <$list filter='[tag[warm]]'/>" }, everywhere));
@@ -64,7 +79,7 @@ describe("a reader's view", () => {
     const hearing = () => (Reflect.get(wiki, Symbol.for("lararium.wiki-changes")) as Set<unknown> | undefined)?.size ?? 0;
     const visit = async () => {
       const passing = Object.assign(Object.create(wiki), { [FLEETING]: true }) as typeof wiki;
-      return viewOfReach(passing, await weighReach(passing, DAEMON, async () => true, false), null);
+      return viewOfReach(passing, await weighReach(passing, DAEMON, async () => true, false, { standsNow: () => null, resolveLayered: async () => null }), null);
     };
     const before = hearing();
     expect(await visit()).not.toBe(await visit());
