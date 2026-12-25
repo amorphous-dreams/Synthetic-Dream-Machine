@@ -65,12 +65,11 @@ export interface Tw5FileInfoOptions {
 }
 
 /**
- * Fields that never reach disk: `bag` (a runtime residency stamp on a record) and `$origin-bag`
- * (the nalu engine's envelope stamp on the wiki tiddler — the projector routes by it, the outbound
- * save strips it, no persisted field names a bag). A stock server never holds either, so a sidecar
- * carrying one is a file the two doors disagree about.
+ * The field that never reaches disk: `$origin-bag`, the nalu engine's envelope stamp on the wiki tiddler. The projector
+ * routes by it and the outbound save strips it. A tiddler's own `bag` field (an offer, a move's ledger line, a bag's
+ * descriptor) belongs to whoever wrote it and reaches the file.
  */
-const UNPERSISTED_FIELDS = ["bag", "$origin-bag"] as const;
+const UNPERSISTED_FIELDS = ["$origin-bag"] as const;
 
 /** The two siting cascades TiddlyWiki's filesystem adaptor reads (filesystemadaptor.js:59-65). */
 export const FILE_SYSTEM_PATHS_CONFIG      = "$:/config/FileSystemPaths";
