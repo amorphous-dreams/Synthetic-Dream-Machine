@@ -16,7 +16,7 @@ import { mkdtempSync, rmSync, readFileSync, existsSync, writeFileSync, mkdirSync
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree, syncedTreeKey } from "../src/index.js";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";

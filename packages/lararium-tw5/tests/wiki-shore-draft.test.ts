@@ -96,7 +96,7 @@ describe.skipIf(wikiSkip)(`a meme's draft${skipNote}`, () => {
   test("saved under a new title takes every slot along", async () => {
     const s = await shore({ working: familyOf(X) });
     s.save(await s.draftOf(X, `renamed\n\n${slotMark("a", "b")}`, Y)); await s.rest(); await s.rest();
-    expect(["#/a/deep", "#/b"].map((slot) => [s.says(X + slot), s.held("working", Y + slot), s.fields(Y + slot)["$fragment-parent"]])).toEqual([[null, "deep body", `${Y}#/a`], [null, "b body", Y]]);
+    expect(["#/a/deep", "#/b"].map((slot) => [s.says(X + slot), s.held("working", Y + slot)])).toEqual([[null, "deep body"], [null, "b body"]]);
   });
 });
 
@@ -108,7 +108,7 @@ describe.skipIf(wikiSkip)(`words the store has not taken${skipNote}`, () => {
   };
   test("keep the draft, the old page and its slots until they rest, then all go; a stop finishes the act alike", async () => {
     for (const [name, hold] of Object.entries(HOLDS)) for (const target of [X, Y]) for (const end of ["the store answers", "the wiki closes"]) {
-      const s = await shore({ working: [{ title: X, text: "old" }, { title: `${X}#/c`, text: "slot", "$fragment-parent": X }] });
+      const s = await shore({ working: [{ title: X, text: "old" }, { title: `${X}#/c`, text: "slot" }] });
       const draft = await s.draftOf(X, "typed", target);
       const let_go = hold(s);
       const at = [name, target === X ? "save" : "rename", end];
@@ -124,7 +124,7 @@ describe.skipIf(wikiSkip)(`words the store has not taken${skipNote}`, () => {
   });
 
   test("an old page the store will not let go stays with its slots, says so, and goes at the next answer", async () => {
-    const s = await shore({ working: [{ title: X, text: "old" }, { title: `${X}#/c`, text: "slot", "$fragment-parent": X }] });
+    const s = await shore({ working: [{ title: X, text: "old" }, { title: `${X}#/c`, text: "slot" }] });
     const draft = await s.draftOf(X, "typed", Y);
     s.failures.deleteTitle = X;
     s.save(draft); await s.rest();
@@ -136,7 +136,7 @@ describe.skipIf(wikiSkip)(`words the store has not taken${skipNote}`, () => {
 
   test("an old page typed on while the rename waits, or while its removal flies, keeps the newer words and its slots", async () => {
     for (const when of ["waiting", "flying"]) {
-      const s = await shore({ working: [{ title: X, text: "old" }, { title: `${X}#/c`, text: "slot", "$fragment-parent": X }] });
+      const s = await shore({ working: [{ title: X, text: "old" }, { title: `${X}#/c`, text: "slot" }] });
       const vessel = s.vessel();
       const draft = await s.draftOf(X, "typed", Y);
       let land = (): void => {};

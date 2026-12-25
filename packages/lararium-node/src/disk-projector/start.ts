@@ -6,11 +6,11 @@
  */
 
 import { isEffectRecordUri } from "@lararium/mesh/effect-record";
-import { familyRootOf } from "@lararium/mesh/family";
+import { isFragmentTitle, looseUnder } from "@lararium/mesh/family";
 import { CoalesceSeat } from "@lararium/mesh/nalu";
 import { yieldToHost } from "@lararium/mesh/host-task";
 import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { tendOrphanAlerts, wikiFamilyView } from "@lararium/tw5";
+import { wikiFamilyView } from "@lararium/tw5";
 import type { TW5Engine } from "@lararium/tw5";
 import type { ProjectorCore } from "./core.js";
 import { mountsBag } from "./bases.js";
@@ -41,13 +41,15 @@ const LOOK = { repeats: true } as const;
 export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> {
   core._tw5 = tw5;
   const wiki = tw5.$tw.wiki;
-  // Group routing: a fragment record's change belongs to its carrier root.
-  // Climb `$fragment-parent` one hop at a time (the field points one level
-  // up); for a deleted record the chain is gone, so fall back to the URI
-  // fragment-path law (`root#a/b` → `root`).
-  // The one family law reads the chain (`familyRootOf`): the root a title's parent edges name.
+  // Group routing: a section's change belongs to its carrier root, which its title names (`root#/a/b` → `root`).
   const familyView = wikiFamilyView(wiki as never);
-  const routeToRoot = (title: string): string => familyRootOf(familyView, title).root;
+  // THE FRAGMENT TITLES BY ROOT, held as the wiki moves, so a look for loose titles reads one family and never the whole wiki.
+  const placeFragment = (title: string): void => {
+    if (!isFragmentTitle(title)) return;
+    const root = rootOf(title), held = core.fragments.get(root);
+    if (wiki.getTiddler(title) !== undefined) { if (held) held.add(title); else core.fragments.set(root, new Set([title])); }
+    else if (held?.delete(title) && held.size === 0) core.fragments.delete(root);
+  };
 
   // LEVEL-TRIGGERED (K8s reconciliation prior-art): every change is a NUDGE to
   // reconcile this carrier root against the CURRENT settled VM state — never an edge that
@@ -67,10 +69,10 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   // which is the move canon already refused for hostful URIs, and it stood against the sync law:
   // what is allowed to sync by NOT sitting in a volatile layer shall sync, and what syncs into a
   // MIRRORED bag shall land on disk. THE RESIDENCY BAR IS THE ONLY BAR, and it lives one step
-  // down in `reconcile`: a title whose `$origin-bag` names no mirror drops there. That covers the
-  // volatile plane (never persisted, so never stamped), `$:/state/`, `$:/temp/`, `$:/boot/` and
+  // down in `reconcile`: a title no mirrored bag answers drops there. That covers the
+  // volatile plane (never persisted), `$:/state/`, `$:/temp/`, `$:/boot/` and
   // drafts (the in-wiki cascade routes them to unmirrored bags), and `$:/core` (named withholding).
-  // Each title change is one queue mark and a `getTiddler` + one field read — the reconcile is
+  // Each title change is one queue mark and one read of the stores — the reconcile is
   // level-triggered and idempotent, so a nudge that resolves to no mirror costs exactly that.
   const handler = (changes: Record<string, unknown>) => {
     core.measure.changeEvents++;
@@ -79,11 +81,11 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
     core.measure.wroteSinceChange = false;
     const roots = new Set<string>();
     for (const title of Object.keys(changes)) {
-      const up = familyRootOf(familyView, title);
-      roots.add(up.root);
-      // A slot record that left, or one whose chain reaches no standing record, may leave orphans: its
-      // root's next reconcile reads them (`reconcileOrphans`).
-      if (title.includes("#") && !up.reaches) core.orphanSuspects.add(up.root);
+      const root = rootOf(title);
+      roots.add(root);
+      placeFragment(title);
+      // A call that came or went moves a section between its carrier and its own file: the root's next reconcile looks (`reconcileOrphans`).
+      if (core.fragments.has(root) || isFragmentTitle(title)) core.orphanSuspects.add(root);
     }
     for (const rootUri of roots) gate.mark(rootUri);
     wakeWaiters(core, roots);
@@ -146,25 +148,22 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   // answers non-system titles alone).
   const titles = (wiki as unknown as { allTitles?: () => string[] }).allTitles?.() ?? [];
   const roots = new Set<string>();
-  for (const title of titles) roots.add(routeToRoot(title));
-  for (const rootUri of roots) {
-    const fields = wiki.getTiddler?.(rootUri)?.fields as Record<string, unknown> | undefined;
-    const bagId = fields?.["$origin-bag"];
-    if (typeof bagId === "string" && core.mirrors.some((mirror) => mirror.bagId === bagId && movedIn(mirror) === null)) gate.mark(rootUri, LOOK);
+  for (const title of titles) roots.add(rootOf(title));
+  // Each bag not heard above names its own titles.
+  for (const mirror of core.mirrors) {
+    if (heard.has(mirror) || movedIn(mirror) !== null) continue;
+    floorLooks.push(core.composition.titles(mirror.bagId).then((held) => { for (const title of held) gate.mark(rootOf(title), LOOK); }));
   }
   // AN UNSETTLED BAG'S OWN BASES GET THE WHOLE LOOK TOO: a root the view answers from another bag, whose file still rests in this
   // mirror, stands in neither scan above.
   const unsettledBags = new Set(core.mirrors.filter((mirror) => mountsBag(core, mirror.bagId) && movedIn(mirror) === null).map((mirror) => mirror.bagId));
-  if ([...settled.values()].some((moved) => moved !== null)) for (const uri of vanished(core)) gate.mark(uri, LOOK);
+  if ([...settled.values()].some((moved) => moved !== null)) floorLooks.push(vanished(core).then((gone) => { for (const uri of gone) gate.mark(uri, LOOK); }));
   if (unsettledBags.size > 0) for (const { bagId, uri } of core.syncedTree.entries()) if (unsettledBags.has(bagId) && roots.has(uri)) gate.mark(uri, LOOK);
   core.ownScan = Promise.all([core.ownScan, ...floorLooks.splice(0)]).then(() => {});
-  // THE ORPHAN FLAGS RE-DERIVE AT BOOT. The flag lives in `$:/temp` and survives nothing, so each start reads
-  // the view afresh: every root that holds orphans raises its flag and reconciles, and every orphan folder
-  // a mirror still holds marks its root, so a family that re-rooted while nothing watched gives its folder back.
-  const orphanWiki = wiki as unknown as OrphanWiki;
-  if (typeof orphanWiki.allTitles === "function" && typeof orphanWiki.addTiddler === "function") {
-    for (const rootUri of tendOrphanAlerts(orphanWiki as never).keys()) { core.orphanSuspects.add(rootUri); gate.mark(rootUri); }
-  }
+  // A START LOOKS FOR LOOSE TITLES ONCE, and at every folder a mirror still holds, so a section called again while nothing watched
+  // gives its file back.
+  if (typeof (wiki as { allTitles?: unknown }).allTitles === "function") for (const title of (wiki as unknown as OrphanWiki).allTitles()) placeFragment(title);
+  for (const [rootUri, titles] of core.fragments) if (looseUnder(familyView, rootUri, titles).length > 0) { core.orphanSuspects.add(rootUri); gate.mark(rootUri); }
   for (const rootUri of orphanFolderRoots(core)) { core.orphanSuspects.add(rootUri); gate.mark(rootUri); }
   return async () => { wiki.removeEventListener?.("change", handler); for (const unsub of ownUnsubs) unsub(); await core.ownScan; await core.stop(); };
 }

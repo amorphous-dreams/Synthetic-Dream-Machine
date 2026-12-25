@@ -240,7 +240,7 @@ describe.skipIf(!forkPresent)("★ THE STOCK SYNCER'S BACK-PARITY FLOW — six l
     // The charm hands `/memes/` the TEXT alone, so neither stamp can reach the canonical hash; the
     // child's native save hands both back and the gate strips the anchor `bag`, stock strips `revision`.
     const child = await shelf("lar:///t/a#/a");
-    expect(Object.keys(child["fields"] as Record<string, unknown>).sort()).toEqual(["$fragment-parent", "$slot", "uri-path"]);
+    expect(Object.keys(child["fields"] as Record<string, unknown>).sort()).toEqual(["uri-path"]);
   });
 
   // ── (b) a SLOT CHILD edited in the browser and saved ─────────────────────────────────────────────

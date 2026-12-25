@@ -32,7 +32,7 @@ const canonBag = "lar:///ha.ka.ba/bags/probe";
 const workingBag = "lar:///ha.ka.ba/wikis/probe/working";
 // A slot record names its root by its parent edge, as the split mints it: the family law reads that edge.
 const live = (title: string) => ({
-  tiddler: { title, text: `text of ${title}`, ...(title.includes("#") ? { "$fragment-parent": title.slice(0, title.indexOf("#")) } : {}) },
+  tiddler: { title, text: `text of ${title}` },
   meta: { changeId: `change:${title}` },
 });
 const hand = { kind: "tw-local", instanceId: "test" } as const;

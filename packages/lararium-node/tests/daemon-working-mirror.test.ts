@@ -19,7 +19,7 @@ import { describe, test, expect, afterEach } from "vitest";
 import { mkdtempSync, rmSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { daemonWorkingMirror } from "../src/bag-paths.js";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";

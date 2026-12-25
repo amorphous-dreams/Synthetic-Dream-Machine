@@ -11,7 +11,7 @@ test.skipIf(wikiSkip)(`a rejected placed family retains its overlapping child fo
   const title = "lar:///t/shore/rejected-placed-family";
   const child = `${title}#/a`;
   const root = new r.Tiddler({ title, type: CARRIER_TYPE, text: "<<~ kahea ahu slot=`#/a`>>" });
-  const slot = new r.Tiddler({ title: child, type: CARRIER_TYPE, text: "pending child", "$fragment-parent": title, "$slot": "#/a" });
+  const slot = new r.Tiddler({ title: child, type: CARRIER_TYPE, text: "pending child" });
   r.wiki.addTiddler(root);
   r.wiki.addTiddler(slot);
   let rejectFamily!: (error: Error) => void;

@@ -161,7 +161,7 @@ async function island(withRelink: boolean, dry?: "summary" | "diff") {
       { title: OLD, type: "text/vnd.tiddlywiki", text: "the record that moves", ...HOME },
       { title: "Linker", type: "text/vnd.tiddlywiki", text: `see [[${OLD}]] today`, ...HOME },
       { title: "Handover", type: "text/vnd.tiddlywiki", text: `Tonight: {{${OLD}}}`, ...HOME },
-      { title: SLOT, type: CARRIER_TYPE, text: slotText(OLD), "$fragment-parent": "lar:///t/shrine", ...HOME },
+      { title: SLOT, type: CARRIER_TYPE, text: slotText(OLD), ...HOME },
       { title: "Pair", type: CARRIER_TYPE, text: pairText(OLD), ...HOME },
       { title: "Caller", type: CARRIER_TYPE, text: `<<~ kahea uri=\`${OLD}\`>>\n`, ...HOME },
       { title: "Bystander", type: CARRIER_TYPE, text: "<<~ loulou uri=`lar:///t/older`>>\n\n[[lar:///t/older]]\n", ...HOME },

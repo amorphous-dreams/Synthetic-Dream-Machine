@@ -52,7 +52,7 @@ import { carrierMarkPattern, headUriOf, maskedExec, maskedExecAll } from "@larar
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { isContentAddress } from "@lararium/mesh/pointer-address";
 import {
-  componentsBeneath, consequence, edgeDescendantsOf, familyOf, isFamilyRoot, memeOrphanAlertTitle, MEME_ORPHAN_ALERT_PREFIX, orphanFamilies, orphansUnder, rootAddressOf, tombstonesOf,
+  componentsBeneath, consequence, familyOf, familyParentOf, isFamilyRoot, isFragmentTitle, memeOrphanAlertTitle, partOwnerOf, rootAddressOf, tombstonesOf,
   type Consequence, type FamilyFields, type FamilyReading, type FamilyReference, type FamilyView,
 } from "@lararium/mesh/family";
 import { carrierHash } from "@lararium/mesh/crypto";
@@ -202,29 +202,6 @@ export function surfaceOrphanAlert(wiki: MemeAlertWiki, root: string, orphans: r
     orphans: list,
     "seen-at": alertCursor(wiki, root),
   });
-}
-
-/**
- * RE-DERIVE EVERY ORPHAN FLAG FROM THE VIEW: one pass, the predicate the node projector and the browser
- * mirror share (`orphanFamilies`). Raises the alert of each root that holds orphans and clears each standing
- * alert whose root holds none. Answers the orphans by root.
- */
-export function tendOrphanAlerts(wiki: MemeAlertWiki & Pick<TW5Wiki, "allTitles" | "getTiddler">): Map<string, string[]> {
-  const found = orphanFamilies(wikiFamilyView(wiki));
-  for (const title of wiki.allTitles()) {
-    if (!title.startsWith(MEME_ORPHAN_ALERT_PREFIX)) continue;
-    const root = title.slice(MEME_ORPHAN_ALERT_PREFIX.length);
-    if (!found.has(root)) surfaceOrphanAlert(wiki, root, []);
-  }
-  for (const [root, orphans] of found) surfaceOrphanAlert(wiki, root, orphans);
-  return found;
-}
-
-/** Re-derive ONE root's orphan flag from the view; answers the orphans standing under it. */
-export function tendOrphanAlert(wiki: MemeAlertWiki & Pick<TW5Wiki, "allTitles" | "getTiddler">, root: string): string[] {
-  const orphans = orphansUnder(wikiFamilyView(wiki), root);
-  surfaceOrphanAlert(wiki, root, orphans);
-  return orphans;
 }
 
 export interface PlaceMemeInput {
@@ -399,35 +376,26 @@ const fieldsIn = (wiki: Pick<FamilyRenameWiki, "getTiddler">, title: string): Re
   (wiki.getTiddler(title) as { fields?: Record<string, unknown> } | undefined)?.fields;
 
 /** One record under a new title: the address-bearing fields follow the title. */
-function retitled(fields: Record<string, unknown>, to: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
-  const next: Record<string, unknown> = { ...fields, ...extra, title: to };
+export function retitled(fields: Record<string, unknown>, to: string): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...fields, title: to };
   if (typeof fields["uri-path"] === "string" && to.startsWith("lar:///")) next["uri-path"] = to.slice("lar:///".length);
   return next;
 }
 
-/** One member of a family that moves from `from` to `to`, under its new title `next`: the parent edge follows the root. */
-export function retitledMember(fields: Record<string, unknown>, from: string, to: string, next: string): Record<string, unknown> {
-  const parent = fields["$fragment-parent"];
-  const follows = typeof parent === "string" && (parent === from || parent.startsWith(`${from}#`));
-  return retitled(fields, next, follows ? { "$fragment-parent": to + parent.slice(from.length) } : {});
-}
-
 /**
- * THE SLOTS FOLLOW THEIR ROOT. Re-title every slot record standing beneath `from` (by its parent edges, at
- * every depth, whether or not `from` itself still stands) under `to`: the title, the parent edge and the
- * `uri-path` move together, and the body rides untouched. A `kahea` call names its slot by a rooted path, so
- * the root's text needs no rewrite. A title a record already holds is never landed over. Answers the new
- * titles. A stock rename of a root re-titles the one record and strands every slot beneath it; this carries them.
+ * THE SECTIONS FOLLOW THEIR ROOT. Re-title every section and part beneath `from` under `to`, whether or not `from` itself still stands: the
+ * words that call them stand at `to` once a stock rename moved the root. A title a record already holds is never landed over. Answers the
+ * new titles. A stock rename of a root re-titles the one record and strands every section beneath it; this carries them.
  */
 export function retitleSlotsInWiki(wiki: FamilyRenameWiki, from: string, to: string): string[] {
   const moved: string[] = [];
-  const prefix = `${from}#`;
-  for (const old of edgeDescendantsOf(wikiFamilyView(wiki as never), from)) {
+  const view = wikiFamilyView(wiki as never, { read: (title) => fieldsIn(wiki, title) ?? (title === from ? fieldsIn(wiki, to) : undefined) });
+  for (const old of componentsBeneath(view, from)) {
     const fields = fieldsIn(wiki, old);
-    if (!fields || !old.startsWith(prefix)) continue;
+    if (!fields || !old.startsWith(`${from}#`)) continue;
     const next = to + old.slice(from.length);
     if (wiki.getTiddler(next) !== undefined) continue;
-    wiki.addTiddler(retitledMember(fields, from, to, next));
+    wiki.addTiddler(retitled(fields, next));
     wiki.deleteTiddler(old);
     moved.push(next);
   }
@@ -455,9 +423,9 @@ async function familySnapshot(
   return { view: familyViewOf(() => titles, (title) => records.get(title)), records };
 }
 
-/** The family the placement law acts on: the record under the URI and its components; the orphans a dead root left. */
+/** The family the placement law acts on: the record under the URI and its components. */
 function familyGroup(view: FamilyView, uri: string): string[] {
-  return view.read(uri) !== undefined ? componentsBeneath(view, uri) : orphansUnder(view, uri);
+  return componentsBeneath(view, uri);
 }
 
 const defaultHash = (text: string): string => carrierHash(text);
@@ -705,8 +673,8 @@ async function placeMemeNow(input: PlaceMemeInput, sink: MemeSink): Promise<Plac
     const cut = new Set((input.cut ?? []).map((slot) => `${address}${slot}`));
     const held = new Map<string, TiddlerFields>();
     for (const title of undeclared) { const fields = await sink.read(title); if (fields) held.set(title, fields); }
-    const isSlot = (title: string): boolean => { const slot = held.get(title)?.["$slot"]; return typeof slot === "string" && !slot.startsWith("$"); };
-    const parentOf = (title: string): string | null => { const parent = held.get(title)?.["$fragment-parent"]; return typeof parent === "string" ? parent : null; };
+    const isSlot = (title: string): boolean => held.has(title) && partOwnerOf(title) === null;
+    const parentOf = (title: string): string | null => familyParentOf(view, title);
     const missed = [...cut].filter((title) => !isSlot(title));
     if (missed.length > 0) {
       const wall: MemeDiagnostic = {
@@ -727,7 +695,7 @@ async function placeMemeNow(input: PlaceMemeInput, sink: MemeSink): Promise<Plac
       if (!isSlot(title)) continue;
       kept.push(title);
       const parent = parentOf(title) ?? uri;
-      if (lands.includes(parent)) calls.set(parent, [...(calls.get(parent) ?? []), `<<~ kahea ahu slot=\`${String(held.get(title)!["$slot"])}\`>>`]);
+      if (lands.includes(parent)) calls.set(parent, [...(calls.get(parent) ?? []), `<<~ kahea ahu slot=\`${title.slice(address.length)}\`>>`]);
     }
     stale = undeclared.filter((title) => !stays(title));
     if (calls.size > 0) {
@@ -904,12 +872,7 @@ async function removeMemeNow(input: RemoveMemeInput, sink: MemeSink): Promise<Re
   return { decision: "removed", ...leaving, canonicalHash, consequence: read };
 }
 
-/**
- * THE ROOT LAW, one spelling. A root reads as a record of the carrier type with no `#` in its title and
- * no `$fragment-parent`; a slot child carries the parent, a carriage part carries a `$`-opening `$slot`,
- * and a plain tiddler carries neither the type nor the parent. The listing reads it, and so does the
- * native delete door — a second spelling of it would drift the day one of them moved.
- */
+/** THE ROOT LAW, one spelling (`isFamilyRoot`): the carrier type and no fragment in the title. The listing and the native delete door read it here. */
 export function isMemeRoot(title: string, fields: TiddlerFields | undefined): boolean {
   return isFamilyRoot(title, fields);
 }
@@ -932,11 +895,7 @@ export interface MemeListing {
  * THE LISTING — every meme ROOT the sink holds, with the canonical hash a writer hands back as its base;
  * `tree` nests each root's `uri#/slot` children beneath it, at their own depth.
  *
- * A root reads as a record of the carrier type with no `$fragment-parent` and no `#` in its title. A
- * slot child carries `$fragment-parent`; a carriage part (`$preamble` · `$postamble`) carries a `$slot`
- * that opens with `$`; a plain tiddler carries neither the type nor the parent. None of those lists as a
- * root, and a slot nests under the parent its own record names — never under a neighbour whose title it
- * merely extends. Roots answer in title order.
+ * A section nests under the title whose text calls it, never under a neighbour whose title it merely extends. Roots answer in title order.
  */
 export async function listMemes(
   sink: Pick<MemeSink, "titles" | "read">, opts: { readonly tree?: boolean } = {}, hash: (text: string) => string = defaultHash,
@@ -972,7 +931,7 @@ export async function listMemePage(
   const roots: MemeListing[] = [];
   let next: string | null = null;
   for (const uri of titles) {
-    if (uri.includes("#") || (after !== null && uri <= after)) continue;
+    if (isFragmentTitle(uri) || (after !== null && uri <= after)) continue;
     if (!isMemeRoot(uri, await sink.read(uri))) continue;
     if (roots.length >= limit) { next = roots[roots.length - 1]!.uri; break; }
     const listed = await listOneMeme(uri, once, opts.tree === true, hash);
@@ -983,7 +942,7 @@ export async function listMemePage(
 
 /**
  * One root as a listing answers it: its URI, the hash of its present render, and on request its slot tree.
- * A slot nests under the parent its own record names, so the tree reads the root's group and nothing else.
+ * A slot nests under the title that calls it, so the tree reads the root's group and nothing else.
  * Null where the sink holds no record under the URI.
  */
 export async function listOneMeme(
@@ -999,10 +958,11 @@ export async function listOneMeme(
     const f = await sink.read(title);
     if (f && f["type"] === CARRIER_TYPE) fields.set(title, f);
   }
+  const view = familyViewOf(() => fields.keys(), (title) => fields.get(title));
   const childrenOf = (parent: string): MemeSlotNode[] =>
-    [...fields.entries()]
-      .filter(([, f]) => f["$fragment-parent"] === parent && typeof f["$slot"] === "string" && !String(f["$slot"]).startsWith("$"))
-      .map(([title, f]) => ({ slot: String(f["$slot"]), uri: title, slots: childrenOf(title) }));
+    [...fields.keys()]
+      .filter((title) => partOwnerOf(title) === null && familyParentOf(view, title) === parent)
+      .map((title) => ({ slot: title.slice(slotPrefix.length - 1), uri: title, slots: childrenOf(title) }));
   return { uri, canonicalHash: meme.canonicalHash, slots: childrenOf(uri) };
 }
 

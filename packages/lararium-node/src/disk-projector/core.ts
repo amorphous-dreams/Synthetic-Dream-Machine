@@ -31,6 +31,7 @@ export interface ProjectorCore {
   readonly sited: Map<string, string>;
   readonly measure: { changeEvents: number; lastChangeAt: number; holdsSinceChange: number; wroteSinceChange: boolean; writes: number };
   stopping: boolean;
+  readonly fragments: Map<string, Set<string>>;
   readonly orphanSuspects: Set<string>;
   readonly projectedBags: Set<string>;
   /** The disk hash each refused capture last named, by bag, carrier and path: the same bytes refuse silently once named. */

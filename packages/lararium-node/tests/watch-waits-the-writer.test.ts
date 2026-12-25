@@ -23,7 +23,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, renameSync, rmSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { daemonCanonMirror } from "../src/bag-paths.js";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
 import { SyncedTree } from "../src/synced-tree.js";

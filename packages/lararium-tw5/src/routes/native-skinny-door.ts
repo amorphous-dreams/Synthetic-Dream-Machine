@@ -35,6 +35,7 @@ module-type: route
  * whose meme bodies have grown past the payload's comfort. Absent reads `yes`.
  */
 
+import { isFragmentTitle } from "@lararium/mesh/family";
 import type { TiddlerFields } from "../deserializer.js";
 import type { TW5Wiki } from "../types/tiddlywiki.js";
 
@@ -68,11 +69,6 @@ const STOCK_JSON = "$:/core/modules/server/routes/get-tiddlers-json.js";
 /** The dial, and the one value that turns it off. */
 export const FAT_CHILDREN = "$:/config/lares/memes/fat-children";
 
-/** A record that carries a parent is a SLOT CHILD — the listing's own reading of the group law. */
-function isSlotChild(fields: TiddlerFields | undefined): boolean {
-  return fields !== undefined && typeof fields["$fragment-parent"] === "string";
-}
-
 /**
  * Put each slot child's `text` back into the answer stock built. A body that is not a JSON array of
  * objects passes through untouched — stock answers an error as stock does.
@@ -87,8 +83,9 @@ export function fattenChildren(body: string, read: (title: string) => TiddlerFie
     const entry = item as Record<string, unknown>;
     if (typeof entry["title"] !== "string" || entry["text"] !== undefined) continue;
     const fields = read(entry["title"]);
-    if (!isSlotChild(fields)) continue;
-    const text = fields!["text"];
+    // A section's title says what it hangs on, so the title alone names a child.
+    if (!isFragmentTitle(entry["title"])) continue;
+    const text = fields?.["text"];
     if (typeof text !== "string") continue;
     entry["text"] = text;
     moved = true;

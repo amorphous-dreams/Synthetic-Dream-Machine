@@ -44,20 +44,20 @@ describe.skipIf(wikiSkip)(`an ahu slot names which nothing it holds${skipNote}`,
   });
 
   test("ARRIVING · a record stands and holds no `text` field — the cord, for the poll's own window", () => {
-    const html = callWith({ title: `${PARENT}#/b`, type: "text/memetic-wikitext+tiddlywiki", $slot: "#/b" });
+    const html = callWith({ title: `${PARENT}#/b`, type: "text/memetic-wikitext+tiddlywiki" });
     expect(html).toContain("arriving");
     expect(html).not.toContain("unresolved");
   });
 
   test("EMPTY · a record stands with an empty `text` — the author wrote nothing, and that is a fact too", () => {
-    const html = callWith({ title: `${PARENT}#/b`, type: "text/memetic-wikitext+tiddlywiki", $slot: "#/b", text: "" });
+    const html = callWith({ title: `${PARENT}#/b`, type: "text/memetic-wikitext+tiddlywiki", text: "" });
     expect(html).toContain("empty");
     expect(html).not.toContain("unresolved");
     expect(html).not.toContain("arriving");
   });
 
   test("CONTROL · a filled child renders its body and claims none of the three marks", () => {
-    const html = callWith({ title: `${PARENT}#/b`, type: "text/memetic-wikitext+tiddlywiki", $slot: "#/b", text: "! the body" });
+    const html = callWith({ title: `${PARENT}#/b`, type: "text/memetic-wikitext+tiddlywiki", text: "! the body" });
     expect(html).toContain("the body");
     expect(html).toContain("filled");
     for (const mark of ["unresolved", "arriving", ">empty<"]) expect(html).not.toContain(mark);
@@ -68,6 +68,7 @@ describe.skipIf(wikiSkip)(`an ahu slot names which nothing it holds${skipNote}`,
       const html = callWith(child as Record<string, string> | null);
       expect(html, "an ahu rendering nothing has lost its slot").not.toBe("");
       expect(html).toContain("lar-ahu");
+      expect(html, "the header names the section by its title").toContain(">#/b</a>");
     }
   });
 });

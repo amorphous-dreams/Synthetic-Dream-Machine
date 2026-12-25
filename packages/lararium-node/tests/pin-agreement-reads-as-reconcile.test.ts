@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import type { CarrierFile } from "@lararium/tw5";
 
 const WORK = "lar:///ha.ka.ba/wikis/notes/working";
@@ -59,7 +59,7 @@ test("a stray .meta beside a carrier whose render holds no metaBody stays no par
   root = mkdtempSync(join(tmpdir(), "pin-reads-meta-"));
   const work = new MemoryTiddlerStore(WORK);
   await work.put({ tiddler: { title: TITLE, text: "working words" } }, origin);
-  const view = { title: TITLE, text: "working words", "$origin-bag": WORK };
+  const view = { title: TITLE, text: "working words", "rig-bag": WORK };
   const projector = projectorOver(view, work);
   const stop = projector.start(engine(view) as never);
   await projector.idle();
@@ -102,7 +102,7 @@ test("a file beyond the mirror root answers outside-mirror; a symlinked root wei
   symlinkSync(real, link);
   const work = new MemoryTiddlerStore(WORK);
   await work.put({ tiddler: { title: TITLE, text: "working words" } }, origin);
-  const view = { title: TITLE, text: "working words", "$origin-bag": WORK };
+  const view = { title: TITLE, text: "working words", "rig-bag": WORK };
   const projector = projectorOver(view, work, undefined, link);
   const stop = projector.start(engine(view) as never);
   await projector.idle();
@@ -122,7 +122,7 @@ test("a file directly in the bags dir stands inside under the widened grant, out
   mkdirSync(mirror, { recursive: true });
   const work = new MemoryTiddlerStore(WORK);
   await work.put({ tiddler: { title: TITLE, text: "working words" } }, origin);
-  const view = { title: TITLE, text: "working words", "$origin-bag": WORK };
+  const view = { title: TITLE, text: "working words", "rig-bag": WORK };
   const file = join(root, "bags", "pinned.mem");
   writeFileSync(file, "working words");
   for (const [grant, outside] of [[true, false], [false, true]] as const) {

@@ -30,11 +30,12 @@ export interface LarDiskProjectorOptions {
   readonly carrierFileFn: (tiddlerUri: string) => Promise<CarrierFile | null>;
   /**
    * THE COMPOSITION THE CARRIERS REST IN: `resolve` answers a title's topmost record and its bag, `draw` one carrier's file with the
-   * bag of each member it draws, off that same read. Present, the stores say whose a carrier is and what it says; the wiki's change
-   * only wakes the look. Absent (a projector with no composition behind it), the wiki's view answers both.
+   * bag of each member it draws, off that same read, and `titles` what one bag holds. The stores say whose a carrier is and what
+   * it says; the wiki's change only wakes the look.
    */
-  readonly composition?: {
-    resolve(title: string): Promise<{ readonly bagId: string } | null>;
+  readonly composition: {
+    resolve(title: string): Promise<{ readonly bagId: string; readonly record?: { readonly meta?: { readonly deleted?: boolean } } } | null>;
+    titles(bagId: string): Promise<readonly string[]>;
     draw(tiddlerUri: string): Promise<{ readonly file: CarrierFile | null; readonly bags: ReadonlyMap<string, string> } | null>;
   };
   /** One bag's own store: with `recordFileFn`, every mirror reads its own bag's records here (its shadowed records, its kāpae). */

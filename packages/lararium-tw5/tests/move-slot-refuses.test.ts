@@ -30,8 +30,8 @@ const DEEP = `${ROOT}#/a/deep`;
 const PATH_CHILD = `${ROOT}/path`;
 const RECORDS = [
   { tiddler: { title: ROOT, type: CARRIER, text: "intro\n\n<<~ kahea ahu slot=`#/a`>>\n" }, meta: { changeId: "c-root" } },
-  { tiddler: { title: SLOT, type: CARRIER, text: "a body\n\n<<~ kahea ahu slot=`#/a/deep`>>\n", "$fragment-parent": ROOT, "$slot": "#/a" }, meta: { changeId: "c-a" } },
-  { tiddler: { title: DEEP, type: CARRIER, text: "deep body", "$fragment-parent": SLOT, "$slot": "#/a/deep" }, meta: { changeId: "c-deep" } },
+  { tiddler: { title: SLOT, type: CARRIER, text: "a body\n\n<<~ kahea ahu slot=`#/a/deep`>>\n" }, meta: { changeId: "c-a" } },
+  { tiddler: { title: DEEP, type: CARRIER, text: "deep body" }, meta: { changeId: "c-deep" } },
   { tiddler: { title: PATH_CHILD, type: CARRIER, text: "its own meme" }, meta: { changeId: "c-path" } },
 ];
 const ALL = RECORDS.map((r) => r.tiddler.title);
@@ -97,13 +97,13 @@ describe("a re-link re-homes a family whole", () => {
     "the prose\n\n<<^ code=`&#x0003;`>>\n\n<<^ code=`&#x0004;` to=`?`>>\n";
   const allowCap = async (_a: CapabilityAccess, _b: string): Promise<CapabilityVerifyResult> => ({ ok: true });
 
-  test("★ rename-root-carries-family at the bag: each slot's parent edge follows its root to the new address ★", async () => {
+  test("★ rename-root-carries-family at the bag: each slot follows its root to the new address ★", async () => {
     const composite = new CompositeStore();
     composite.addLayer({ bagId: BAG, store: new MemoryTiddlerStore(BAG), writable: true });
     const seed = { kind: "lares-verb", requestId: "seed" } as const;
     await composite.put({ tiddler: { title: FROM, type: CARRIER, text: "root\n\n<<~ kahea ahu slot=`#/a`>>\n" }, meta: { changeId: "c-root" } }, seed, { bag: BAG });
-    await composite.put({ tiddler: { title: `${FROM}#/a`, type: CARRIER, text: "a body", "uri-path": "t.relink.family/gone#/a", "$fragment-parent": FROM, "$slot": "#/a" }, meta: { changeId: "c-a" } }, seed, { bag: BAG });
-    await composite.put({ tiddler: { title: `${FROM}#/a/deep`, type: CARRIER, text: "deep body", "$fragment-parent": `${FROM}#/a`, "$slot": "#/a/deep" }, meta: { changeId: "c-deep" } }, seed, { bag: BAG });
+    await composite.put({ tiddler: { title: `${FROM}#/a`, type: CARRIER, text: "a body\n\n<<~ kahea ahu slot=`#/a/deep`>>", "uri-path": "t.relink.family/gone#/a" }, meta: { changeId: "c-a" } }, seed, { bag: BAG });
+    await composite.put({ tiddler: { title: `${FROM}#/a/deep`, type: CARRIER, text: "deep body" }, meta: { changeId: "c-deep" } }, seed, { bag: BAG });
     await composite.put({ tiddler: { title: `${FROM}/path`, type: CARRIER, text: "its own meme" }, meta: { changeId: "c-path" } }, seed, { bag: BAG });
 
     const table = new VerbTable();
@@ -121,9 +121,9 @@ describe("a re-link re-homes a family whole", () => {
     const entries = result["carriers"] as Array<Record<string, unknown>>;
     expect(entries.find((r) => r["decision"] === "rename")?.["relinked"]).toBe(3);
 
-    expect((await composite.get(`${URI}#/a`))?.tiddler["$fragment-parent"]).toBe(URI);
+    expect((await composite.get(`${URI}#/a`))?.tiddler.text).toContain("a body");
     expect((await composite.get(`${URI}#/a`))?.tiddler["uri-path"]).toBe("t.relink.family/arrived#/a");
-    expect((await composite.get(`${URI}#/a/deep`))?.tiddler["$fragment-parent"]).toBe(`${URI}#/a`);
+    expect((await composite.get(`${URI}#/a/deep`))?.tiddler.text).toBe("deep body");
     expect((await composite.get(`${URI}#/a/deep`))?.meta?.changeId, "identity survives the move").toBe("c-deep");
     expect(await composite.get(`${FROM}#/a`)).toBeNull();
     // A path child stands as its own meme: the re-link leaves it under its own address.

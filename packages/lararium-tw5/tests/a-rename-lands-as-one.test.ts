@@ -27,7 +27,7 @@ const save = async (r: Rig, boundary: ManualBoundary, records: ReadonlyArray<Rec
 };
 const FAMILY = [
   { title: ROOT, type: "text/memetic-wikitext+tiddlywiki", text: "words\n\n<<~ kahea ahu slot=`#/a`>>" },
-  { title: `${ROOT}#/a`, type: "text/memetic-wikitext+tiddlywiki", text: "the slot", "$fragment-parent": ROOT },
+  { title: `${ROOT}#/a`, type: "text/memetic-wikitext+tiddlywiki", text: "the slot" },
   { title: "One referrer", tags: `[[${ROOT}]]`, text: "tagged" },
   { title: "Another referrer", list: `[[${ROOT}]] Other`, text: "listed" },
 ];
@@ -36,7 +36,7 @@ const whole = (r: Rig): void => {
   expect(inStore(r, ROOT), "the forwarder").toMatchObject({ "forward-to": TO });
   expect(inStore(r, `${ROOT}#/a`), "the slot left its old title").toBeUndefined();
   expect(inStore(r, TO)?.["text"]).toContain("words");
-  expect(inStore(r, `${TO}#/a`)).toMatchObject({ text: "the slot", "$fragment-parent": TO });
+  expect(inStore(r, `${TO}#/a`)).toMatchObject({ text: "the slot" });
   expect(String(inStore(r, "One referrer")?.["tags"])).toContain(TO);
   expect(String(inStore(r, "Another referrer")?.["list"])).toContain(TO);
 };

@@ -9,7 +9,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { memoryJournal, type JournalEntry } from "@lararium/mesh/vessel-journal";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import type { CarrierFile } from "@lararium/tw5";
 
 const roots: string[] = [];

@@ -57,12 +57,12 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     const g = await glass();
     const changes: Array<Record<string, { shadow?: boolean; normal?: boolean }>> = [];
     g.wiki.wiki.addEventListener("change", (moved: Record<string, { shadow?: boolean; normal?: boolean }>) => { changes.push(moved); });
-    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "Page", fields: { text: "canon's words" }, bag: "lar:///ha.ka.ba/bags/floor", canon: "held" }, { title: "Page#/part", fields: { text: "a part" }, bag: "lar:///ha.ka.ba/bags/floor", canon: "held" }, { title: "Mine", fields: { text: "x" }, bag: WORKING }] });
+    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "lar:///t/page", fields: { text: "canon's words" }, bag: "lar:///ha.ka.ba/bags/floor", canon: "held" }, { title: "lar:///t/page#/part", fields: { text: "a part" }, bag: "lar:///ha.ka.ba/bags/floor", canon: "held" }, { title: "Mine", fields: { text: "x" }, bag: WORKING }] });
     await g.settle();
-    expect([g.adaptor.canonOf("Page"), g.adaptor.canonOf("Page#/part"), g.adaptor.canonOf("Mine")]).toEqual(["held", "held", undefined]);
-    expect(Object.keys(g.wiki.wiki.getTiddler("Page")!.fields)).not.toContain("canon");
+    expect([g.adaptor.canonOf("lar:///t/page"), g.adaptor.canonOf("lar:///t/page#/part"), g.adaptor.canonOf("Mine")]).toEqual(["held", "held", undefined]);
+    expect(Object.keys(g.wiki.wiki.getTiddler("lar:///t/page")!.fields)).not.toContain("canon");
     // `bagOf` answers the layer each copy rests in by its lar: address, and nothing for a title the island never answered for.
-    expect([g.adaptor.bagOf("Page"), g.adaptor.bagOf("Mine"), g.adaptor.bagOf("Nowhere")]).toEqual(["lar:///ha.ka.ba/bags/floor", WORKING, undefined]);
+    expect([g.adaptor.bagOf("lar:///t/page"), g.adaptor.bagOf("Mine"), g.adaptor.bagOf("Nowhere")]).toEqual(["lar:///ha.ka.ba/bags/floor", WORKING, undefined]);
     g.wiki.wiki.addTiddler(new g.wiki.$tw.Tiddler({ title: "Fresh", text: "typed and unanswered" }));
     expect(g.adaptor.bagOf("Fresh")).toBeUndefined();
     await g.settle();
@@ -70,28 +70,28 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     // The word alone moves: the title paints again by a shadow change, and nothing leaves on the port.
     const before = g.sent.length;
     changes.length = 0;
-    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "Page#/part", fields: { text: "a part" }, bag: WORKING, canon: "edited" }] });
+    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "lar:///t/page#/part", fields: { text: "a part" }, bag: WORKING, canon: "edited" }] });
     await g.settle();
-    expect(changes.some(moved => moved["Page#/part"]?.shadow === true && !moved["Page#/part"]?.normal)).toBe(true);
+    expect(changes.some(moved => moved["lar:///t/page#/part"]?.shadow === true && !moved["lar:///t/page#/part"]?.normal)).toBe(true);
     expect(g.sent.slice(before).filter(msg => msg.type === "port:write")).toEqual([]);
     // One edited section makes an edited page.
-    expect([g.adaptor.canonOf("Page#/part"), g.adaptor.canonOf("Page")]).toEqual(["edited", "edited"]);
+    expect([g.adaptor.canonOf("lar:///t/page#/part"), g.adaptor.canonOf("lar:///t/page")]).toEqual(["edited", "edited"]);
     // Asked for its own copy alone, the page still reads held: the undo button of a section stands on that reading.
-    expect([g.adaptor.canonOf("Page#/part", true), g.adaptor.canonOf("Page", true)]).toEqual(["edited", "held"]);
+    expect([g.adaptor.canonOf("lar:///t/page#/part", true), g.adaptor.canonOf("lar:///t/page", true)]).toEqual(["edited", "held"]);
     // A section that leaves over canon keeps its word, so its page still reads edited.
-    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "Page#/part", fields: {}, deleted: true, canon: "edited" }] });
+    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "lar:///t/page#/part", fields: {}, deleted: true, canon: "edited" }] });
     await g.settle();
-    expect([g.wiki.wiki.getTiddler("Page#/part"), g.adaptor.canonOf("Page")]).toEqual([undefined, "edited"]);
+    expect([g.wiki.wiki.getTiddler("lar:///t/page#/part"), g.adaptor.canonOf("lar:///t/page")]).toEqual([undefined, "edited"]);
     // The page knows which section this wiki hid, and lets the name go once canon's section stands here again.
-    expect([g.adaptor.canonHidden("Page"), g.adaptor.canonHidden("Mine")]).toEqual([["Page#/part"], []]);
-    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "Page#/part", fields: { text: "a part" }, bag: "lar:///ha.ka.ba/bags/floor", canon: "held" }] });
+    expect([g.adaptor.canonHidden("lar:///t/page"), g.adaptor.canonHidden("Mine")]).toEqual([["lar:///t/page#/part"], []]);
+    g.deliver({ type: "port:changes", portId: "p", entries: [{ title: "lar:///t/page#/part", fields: { text: "a part" }, bag: "lar:///ha.ka.ba/bags/floor", canon: "held" }] });
     await g.settle();
-    expect([g.adaptor.canonHidden("Page"), g.adaptor.canonOf("Page")]).toEqual([[], "held"]);
+    expect([g.adaptor.canonHidden("lar:///t/page"), g.adaptor.canonOf("lar:///t/page")]).toEqual([[], "held"]);
     // A save of the page carries its fields alone.
-    g.wiki.wiki.addTiddler(new g.wiki.$tw.Tiddler({ ...g.wiki.wiki.getTiddler("Page")!.fields, text: "a person's words" }));
+    g.wiki.wiki.addTiddler(new g.wiki.$tw.Tiddler({ ...g.wiki.wiki.getTiddler("lar:///t/page")!.fields, text: "a person's words" }));
     await g.settle();
     const write = g.sent.filter(msg => msg.type === "port:write").at(-1) as unknown as { records: Array<Record<string, unknown> & { fields: Record<string, string> }> };
-    const record = write.records.find(one => one["title"] === "Page")!;
+    const record = write.records.find(one => one["title"] === "lar:///t/page")!;
     expect("canon" in record || "canon" in record.fields).toBe(false);
   });
   it("glass-writes-tw5-field-strings: a mirror tiddler's date and tags reach the island as TW5's own strings; CONTROL the island engine reads the date back", async () => {
@@ -119,30 +119,30 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
       const layer = new AutomergeDocStore(new Repo({ network: [] }).create(emptyLarDoc()), "note" as never);
       g.rig.composite.addLayer({ bagId: "note", store: layer, writable: true });
       const other = { kind: "tw-local", instanceId: "foreign" } as const;
-      await g.rig.composite.put({ tiddler: { title: "Note", text: "Kalo by the wall.\nTaro soup.\nBring rope." } }, other);
-      await g.rig.composite.put({ tiddler: { title: "Note#/b", text: "the other section" } }, other);
+      await g.rig.composite.put({ tiddler: { title: "lar:///t/note", text: "Kalo by the wall.\nTaro soup.\nBring rope." } }, other);
+      await g.rig.composite.put({ tiddler: { title: "lar:///t/note#/b", text: "the other section" } }, other);
       await g.settle();
-      const draft = (text: string) => new g.wiki.$tw.Tiddler({ title: "Draft of 'Note'", "draft.of": "Note", "draft.title": "Note", text });
+      const draft = (text: string) => new g.wiki.$tw.Tiddler({ title: "Draft of 'lar:///t/note'", "draft.of": "lar:///t/note", "draft.title": "lar:///t/note", text });
       g.wiki.wiki.addTiddler(draft("Kalo by the wall.\nTaro soup.\nBring rope."));
       await g.settle();
-      if (theirs) await g.rig.composite.put({ tiddler: { title: "Note", text: theirs } }, other);
+      if (theirs) await g.rig.composite.put({ tiddler: { title: "lar:///t/note", text: theirs } }, other);
       // A section beside it moves in the same bag: the save speaks for its own tiddler alone, so that section stands and raises no draft.
-      await g.rig.composite.put({ tiddler: { title: "Note#/b", text: "the other section, newer" } }, other);
+      await g.rig.composite.put({ tiddler: { title: "lar:///t/note#/b", text: "the other section, newer" } }, other);
       g.wiki.wiki.addTiddler(draft("Kalo by the wall.\nTaro soup.\nBring rope and salt."));
       await g.settle();
       // TiddlyWiki's own save, in its own order: the draft goes, then the page takes its words, in one dispatch.
-      g.wiki.wiki.deleteTiddler("Draft of 'Note'");
-      g.wiki.wiki.addTiddler(new g.wiki.$tw.Tiddler({ title: "Note", text: "Kalo by the wall.\nTaro soup.\nBring rope and salt." }));
+      g.wiki.wiki.deleteTiddler("Draft of 'lar:///t/note'");
+      g.wiki.wiki.addTiddler(new g.wiki.$tw.Tiddler({ title: "lar:///t/note", text: "Kalo by the wall.\nTaro soup.\nBring rope and salt." }));
       await g.settle();
       const mine = "Kalo by the wall.\nTaro soup.\nBring rope and salt.";
-      const live = (await g.rig.composite.get("Note"))?.tiddler.text;
+      const live = (await g.rig.composite.get("lar:///t/note"))?.tiddler.text;
       // The store holds each side as a parallel draft; `parallel-drafts-persist` walks them on into the draft bag.
-      const held = [live, ...layer.parallelDrafts("Note").map((side) => side.tiddler.text)];
+      const held = [live, ...layer.parallelDrafts("lar:///t/note").map((side) => side.tiddler.text)];
       expect([...new Set(held)].sort()).toEqual([mine, ...(theirs ? [theirs] : [])].sort());
-      expect(g.wiki.wiki.getTiddler("Note")?.fields.text, "the page shows what the house holds").toBe(live);
-      expect((await g.rig.composite.get("Note#/b"))?.tiddler.text).toBe("the other section, newer");
-      expect(layer.parallelDrafts("Note#/b"), "a section beside it raises no draft").toEqual([]);
-      expect(Object.keys(g.wiki.wiki.getTiddler("Note")!.fields).filter((name) => name.startsWith("lar-draft"))).toEqual([]);
+      expect(g.wiki.wiki.getTiddler("lar:///t/note")?.fields.text, "the page shows what the house holds").toBe(live);
+      expect((await g.rig.composite.get("lar:///t/note#/b"))?.tiddler.text).toBe("the other section, newer");
+      expect(layer.parallelDrafts("lar:///t/note#/b"), "a section beside it raises no draft").toEqual([]);
+      expect(Object.keys(g.wiki.wiki.getTiddler("lar:///t/note")!.fields).filter((name) => name.startsWith("lar-draft"))).toEqual([]);
     }
   });
 
