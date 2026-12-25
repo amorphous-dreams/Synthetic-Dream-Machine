@@ -150,7 +150,7 @@ describe("the fetch door — a CLEARTEXT cid crosses transit under its own verif
 
   test("prefetch is a per-peer CAP — absent → off; declared → only its holder, only within its life (M7: never a wall-clock expiry)", () => {
     expect(prefetchAllows(undefined, "fleet-B", "life-b")).toBe(false);       // DEFAULT OFF
-    const cap: PrefetchCap = { tier: "VEIL", holder: "fleet-B", life: "life-b" };
+    const cap: PrefetchCap = { tier: "veil", holder: "fleet-B", life: "life-b" };
     expect(prefetchAllows(cap, "fleet-B", "life-b")).toBe(true);
     expect(prefetchAllows(cap, "fleet-C", "life-b")).toBe(false);             // another peer
     expect(prefetchAllows(cap, "fleet-B", "life-b2")).toBe(false);            // another life of the peer

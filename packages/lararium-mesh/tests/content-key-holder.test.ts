@@ -15,6 +15,9 @@ import { bagLocatorOf, readRecord, signRecord, type KeyVersionBody, type KeyVers
 import type { SeatRoll } from "../src/seat-duties.js";
 import { carry, counts, introduce, said, setsAside, text, verifies, vessel, world, type Vessel, type World } from "./content-key-fixture.js";
 
+/** A face scope names its face key; a place scope names none. */
+const faceKeyOf = (scope: object): unknown => ("faceKey" in scope ? scope.faceKey : undefined);
+
 const BAG = "lar:///ha.ka.ba/@test/bags/garden-notes";
 const OTHER = "lar:///ha.ka.ba/@test/bags/kitchen-notes";
 const SCOPE = "fleet:test-scope";
@@ -761,7 +764,7 @@ describe("a reader counts what it can check: the base rule", () => {
     const v1 = await seal(f, "founded by f", BAG, { history: "shareable" });
     await carry(f, a, BAG);
     // d takes its seat after version 1 wrapped. It trusts a's face and refuses f's.
-    const d = await vessel(w, "d", { standing: { holdsWrite: ({ certificate }) => certificate.scope.faceKey === a.chain.scope.faceKey } });
+    const d = await vessel(w, "d", { standing: { holdsWrite: ({ certificate }) => faceKeyOf(certificate.scope) === faceKeyOf(a.chain.scope) } });
     introduce(a, d);
     counts(w, a, "raise-1"); counts(w, d, "raise-1");
     await rolls(a, roll(["raise-1"]));
@@ -941,7 +944,7 @@ describe("a lockbox and a record deliver nothing they cannot prove", () => {
   it("a record signed by a face the reader's own reading holds incapable counts nothing; two unlike records under one version refuse both", async () => {
     const w = world();
     const a = await vessel(w, "a");
-    const strict = await vessel(w, "strict", { standing: { holdsWrite: ({ certificate }) => certificate.scope.faceKey !== a.chain.scope.faceKey } });
+    const strict = await vessel(w, "strict", { standing: { holdsWrite: ({ certificate }) => faceKeyOf(certificate.scope) !== faceKeyOf(a.chain.scope) } });
     introduce(a, strict);
     const sealed = await seal(a, "from a writer strict refuses");
     await carry(a, strict, BAG);

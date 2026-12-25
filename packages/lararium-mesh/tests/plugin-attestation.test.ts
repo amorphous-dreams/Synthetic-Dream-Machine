@@ -84,7 +84,8 @@ describe("the signed bytes carry the domain and every field they claim to cover"
   });
 
   test("the bytes stay canonical — key order at the call site never moves the signature", async () => {
-    const reordered = { pluginJsonSha256: BUILD.pluginJsonSha256, ...BUILD };
+    const { pluginJsonSha256, ...rest } = BUILD;
+    const reordered = { pluginJsonSha256, ...rest };
     expect(pluginAttestationBytes(reordered)).toEqual(pluginAttestationBytes(BUILD));
   });
 

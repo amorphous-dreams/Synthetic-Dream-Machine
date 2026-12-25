@@ -12,6 +12,9 @@
 import { describe, test, expect } from "vitest";
 import { journalAsk, memoryJournal, type JournalEntry } from "@lararium/mesh/vessel-journal";
 
+/** The bag a journal entry names; a receipt entry names none. */
+const bagOf = (e: JournalEntry): string | undefined => ("bagId" in e.data ? e.data.bagId : undefined);
+
 describe("memoryJournal", () => {
   test("RED: append bag-projected and read it back", () => {
     const j = memoryJournal("genesis-1", "writer-a");
@@ -64,7 +67,7 @@ describe("memoryJournal", () => {
     j.append("bag-projected", { bagId: "lararium", path: "/mirrors/lares" });
     j.append("bag-projected", { bagId: "other", path: "/mirrors/other" });
 
-    const entry = await j.waitFor((e) => e.data.bagId === "lararium");
+    const entry = await j.waitFor((e) => bagOf(e) === "lararium");
 
     expect(entry.data).toEqual({ bagId: "lararium", path: "/mirrors/lares" });
   });
@@ -73,12 +76,12 @@ describe("memoryJournal", () => {
     const j = memoryJournal("genesis-1", "writer-a");
     j.append("bag-projected", { bagId: "b1", path: "/mirrors/b1" });
 
-    const promise = j.waitFor((e) => e.data.bagId === "lararium");
+    const promise = j.waitFor((e) => bagOf(e) === "lararium");
 
     j.append("bag-projected", { bagId: "lararium", path: "/mirrors/lares" });
 
     const entry = await promise;
-    expect(entry.data.bagId).toBe("lararium");
+    expect(bagOf(entry)).toBe("lararium");
   });
 
   test("CONTROL: waitFor never resolves on non-matching entry appended after cursor", async () => {
@@ -86,26 +89,24 @@ describe("memoryJournal", () => {
     j.append("bag-projected", { bagId: "b1", path: "/mirrors/b1" });
 
     const cursor = { epoch: "genesis-1", writer: "writer-a", seq: 1 };
-    const promise = j.waitFor((e) => e.data.bagId === "target", cursor);
+    const promise = j.waitFor((e) => bagOf(e) === "target", cursor);
 
     j.append("bag-projected", { bagId: "wrong", path: "/mirrors/wrong" });
 
     j.append("bag-projected", { bagId: "target", path: "/mirrors/target" });
 
     const entry = await promise;
-    expect(entry.data.bagId).toBe("target");
+    expect(bagOf(entry)).toBe("target");
   });
 
   test("CONTROL: waitFor never resolves on non-matching entries, only on matching", async () => {
     const j = memoryJournal("genesis-1", "writer-a");
 
-    const promise = j.waitFor((e) => e.data.bagId === "target");
+    const promise = j.waitFor((e) => bagOf(e) === "target");
     let resolved = false;
-    let resolvedEntry: JournalEntry | null = null;
 
-    promise.then((entry) => {
+    promise.then(() => {
       resolved = true;
-      resolvedEntry = entry;
     });
 
     // Append non-matching entries
@@ -122,7 +123,7 @@ describe("memoryJournal", () => {
 
     const entry = await promise;
     expect(resolved).toBe(true);
-    expect(entry.data.bagId).toBe("target");
+    expect(bagOf(entry)).toBe("target");
   });
 
   test("RED: ring bounds entries (default size 4096)", () => {
@@ -155,7 +156,7 @@ describe("memoryJournal", () => {
 
     // Create promise and then abort
     let promise: Promise<JournalEntry>;
-    promise = j.waitFor((e) => e.data.bagId === "never", { signal: abort.signal });
+    promise = j.waitFor((e) => bagOf(e) === "never", { signal: abort.signal });
     abort.abort();
 
     // The waiter promise should reject with AbortError
@@ -173,7 +174,7 @@ describe("memoryJournal", () => {
 
     // Verify the entry exists in the journal
     const entries = j.since();
-    expect(entries.some((e) => e.data.bagId === "never")).toBe(true);
+    expect(entries.some((e) => bagOf(e) === "never")).toBe(true);
   });
 });
 

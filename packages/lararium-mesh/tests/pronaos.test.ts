@@ -82,7 +82,7 @@ describe("Pronaos route inventory", () => {
   it("refuses weakened transport/refusal contracts and malformed refusal policy", () => {
     const value = inventory();
     expect(() => validatePronaosRouteInventory({ ...value, routes: value.routes.map((route) => route.kind === "live-transport" ? { ...route, cache: "immutable" } : route) })).toThrow(/live transport/);
-    expect(() => validatePronaosRouteInventory({ ...value, refusals: { ...DEFAULT_PRONAOS_REFUSALS, private: "unavailable" } })).toThrow(/refusal policy/);
+    expect(() => validatePronaosRouteInventory({ ...value, refusals: { ...DEFAULT_PRONAOS_REFUSALS, private: "unavailable" as never } })).toThrow(/refusal policy/);
   });
 
   it("requires the startup face by default, with an explicit contract escape for isolated tests", () => {

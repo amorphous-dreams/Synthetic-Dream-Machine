@@ -83,7 +83,7 @@ describe("directed-boundary — the Chung cure (the alarm gets its answer)", () 
         [0.04, 0.03, 0],
       ],
       strongestEdge: { from: "content", to: "structure", coupling: 0.6 },
-      sovereign: false,
+      sovereign: false, phantomGuarded: false,
     };
     const b = couplingBoundary(coupling);
     expect(b.reversibilized).toBe(true);

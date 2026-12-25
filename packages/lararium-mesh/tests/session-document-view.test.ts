@@ -203,12 +203,12 @@ describe("writes land by the one table of profile against layer", () => {
     expect(await until(() => v.workingA.doc()!.tiddlers["edit"] === "written by the island")).toBe(true);   // control
 
     for (const readOnly of [v.canonA, v.library, v.floor]) {
-      const before = A.getHeads(readOnly.doc());
+      const before = A.getHeads(readOnly.doc()!);
       await write(island, readOnly, "edit");
       expect(await until(() => refusals.some((r) => r["reason"] === "read-only-layer" && r["documentId"] === readOnly.documentId))).toBe(true);
       await quiet(100);
       expect(readOnly.doc()!.tiddlers["edit"]).toBeUndefined();
-      expect(A.getHeads(readOnly.doc())).toEqual(before);
+      expect(A.getHeads(readOnly.doc()!)).toEqual(before);
     }
   });
 
@@ -407,11 +407,11 @@ describe("the leg rides the carrier, never the peer ID the far end claims", () =
     view.attach(v.owner, port1);
     port2.postMessage({ type: "arrive", senderId: view.peerId, peerMetadata: {} });
     expect(await until(() => tap.messages.some((m) => m.type === "welcome"))).toBe(true);
-    const before = A.getHeads(v.workingA.doc());
+    const before = A.getHeads(v.workingA.doc()!);
     // A payload past the bound, aimed at a document the session may write: the leg never hands it to the Repo.
     port2.postMessage({ type: "sync", senderId: view.peerId, targetId: "owner", documentId: v.workingA.documentId, data: new Uint8Array(4097).buffer });
     expect(await until(() => refusals.some((r) => r.reason === "message-too-large" && r.documentId === v.workingA.documentId))).toBe(true);
-    expect(A.getHeads(v.workingA.doc())).toEqual(before);
+    expect(A.getHeads(v.workingA.doc()!)).toEqual(before);
     // CONTROL: a real island under the same bound still reads and writes its working layer.
     const island = makeIslandRepo({ syncPort: (() => { const c = new MessageChannel(); ports.push(c.port1, c.port2); const second = new SessionDocumentView({ profile: "face", facets: v.facetsA, maxInboundBytes: 4096, mintPeerId: () => "second-island" }); second.attach(v.owner, c.port1); return c.port2; })(), peerId: "second-island" });
     repos.push(island);
@@ -485,12 +485,12 @@ describe("one-way documents cross one way, from either end of a leg", () => {
       const { leaf, canon, shared, refusals } = crossing(gates);
       const leafCanon = await tryFind(leaf, canon.url);
       expect(leafCanon?.doc()?.tiddlers["law"]).toBe("the hearth's canon");            // canon reaches the leaf
-      const before = A.getHeads(canon.doc());
+      const before = A.getHeads(canon.doc()!);
       leafCanon!.change((d) => { d.tiddlers["law"] = "rewritten by the leaf"; });
       expect(await until(() => refusals.some((r) => r.reason === "one-way-document"))).toBe(true);
       await quiet(150);
       expect(canon.doc()!.tiddlers["law"]).toBe("the hearth's canon");
-      expect(A.getHeads(canon.doc())).toEqual(before);
+      expect(A.getHeads(canon.doc()!)).toEqual(before);
       // The hearth's later canon still reaches the leaf.
       canon.change((d) => { d.tiddlers["amendment"] = "from the hearth"; });
       expect(await until(() => leafCanon!.doc()?.tiddlers["amendment"] === "from the hearth")).toBe(true);

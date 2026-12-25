@@ -183,10 +183,10 @@ describe("a restart that fails converges on the next arrive", () => {
     st.acts.push(await raise(W1), await raise(W2));
     st.failRestart.add(W1);
     await b.arrive();
-    expect(st.local.shadowed.sort()).toEqual([promoteEdgeKey(W1, D), promoteEdgeKey(W2, D)].sort());
+    expect([...st.local.shadowed].sort()).toEqual([promoteEdgeKey(W1, D), promoteEdgeKey(W2, D)].sort());
     st.failRestart.clear();
     await b.arrive();
-    expect(st.local.shadowed.sort()).toEqual([promoteEdgeKey(W1, D), promoteEdgeKey(W2, D)].sort());
+    expect([...st.local.shadowed].sort()).toEqual([promoteEdgeKey(W1, D), promoteEdgeKey(W2, D)].sort());
   });
 });
 
@@ -344,7 +344,7 @@ describe("an UNREAD cache is never replaced (Sol: a cache read failure erases an
     hooks.tornLocalRead = false;
     await b.promotedFor(W1);
     await b.arrive();
-    expect(st.local.shadowed.sort()).toEqual([OLD, promoteEdgeKey(W1, D)].sort());
+    expect([...st.local.shadowed].sort()).toEqual([OLD, promoteEdgeKey(W1, D)].sort());
   });
 
   test("RED: two arrivals at once over one slow cache keep BOTH shadows (the production arrive recomputes inside the store's hold); CONTROL: in turn they do", async () => {
@@ -381,6 +381,6 @@ describe("the kāpae cache is written only where the arrive changes it", () => {
     await r.b.promotedFor(W2);
     await r.b.arrive();
     expect(writes - before, "a new shadow writes once more").toBe(2);
-    expect(local.shadowed.sort()).toEqual([promoteEdgeKey(W1, D), promoteEdgeKey(W2, D)].sort());
+    expect([...local.shadowed].sort()).toEqual([promoteEdgeKey(W1, D), promoteEdgeKey(W2, D)].sort());
   });
 });

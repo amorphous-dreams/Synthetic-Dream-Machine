@@ -40,7 +40,7 @@ async function buildKeel(opts: {
   const keel: VesselKeel = {
     repo,
     catalogHandle,
-    waitHandle: async <T>(url: string) => repo.find(url as never) as unknown as Promise<never> as never,
+    waitHandle: async (url: string) => repo.find(url as never) as unknown as Promise<never> as never,
     systemCanon: async () => ({}),
     loadGenesis: async () => ({
       islandHandle,

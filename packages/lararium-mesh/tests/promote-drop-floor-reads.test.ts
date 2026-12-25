@@ -17,6 +17,8 @@ import {
 import { promotions, type PromoteItem, type PromotionPorts } from "../src/promote-door.js";
 import { promoteBoardDoor } from "../src/promote-board-door.js";
 
+import { freshLarDoc } from "./lar-doc-fixture.js";
+
 const GROUP = "face-group", USER = "lar:///ha.ka.ba/wikis/field-notes";
 const HAND: PromoteWho = { kind: "hand", id: "hand-1" };
 const RITE = { title: "rites/daemon", text: "exports.startup = function(){}", fields: { "module-type": "startup" } };
@@ -32,7 +34,7 @@ function memoryBoard() {
   return { records: async () => acts, land: async (act: unknown) => { acts.push(act); }, acts };
 }
 function automergeBoard() {
-  let doc = A.from<LarDoc>({ tiddlers: {} } as unknown as LarDoc);
+  let doc = freshLarDoc();
   // The history read the cure adds; absent on the base, so the base reads the current map alone.
   const history = (mesh as unknown as { promoteDropHistory?: (d: unknown, g: string) => unknown[] }).promoteDropHistory;
   return {
@@ -184,7 +186,7 @@ describe("F4 re-read: an overwrite lifts no drop, and the history read stays bou
 
   test("RED: 40 drops under 30 one-key deletes hand back each lifted drop once, and none the current map still holds. CONTROL: the deleted drops all still count", async () => {
     const a = await signer(2);
-    let doc = A.from<LarDoc>({ tiddlers: {} } as unknown as LarDoc);
+    let doc = freshLarDoc();
     const acts = await Promise.all(Array.from({ length: 40 }, (_, i) => signPromoteDrop({ group: GROUP, epoch: 0, wiki: "herm", digest: D, seq: i + 1 }, a)));
     for (const act of acts) doc = A.change(doc, (d) => writePromoteAct(d, act));
     for (let i = 0; i < 30; i++) doc = A.change(doc, (d) => { delete d.tiddlers[mesh.promoteActKey(GROUP, mesh.promoteActCid(acts[i]!))]; });

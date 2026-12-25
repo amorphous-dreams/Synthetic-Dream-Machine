@@ -19,6 +19,8 @@ import {
 } from "../src/index.js";
 import * as ed25519 from "@noble/ed25519";
 
+import type { DocHandle } from "@automerge/automerge-repo";
+
 // An ed25519 KeypairCrypto over @noble — each generate() mints a distinct pair, hex-encoded.
 const memCrypto: KeypairCrypto = {
   async generate(): Promise<PersistedKeypair> {
@@ -72,9 +74,9 @@ function makeInMemoryPublicStore(): OwnPublicHandleStore {
 }
 
 /** A fake WHO board — a DocHandle just enough for announceToWhoFace (change() over an in-memory LarDoc). */
-function makeFakeBoard(): { doc(): LarDoc; change(fn: (d: LarDoc) => void): void } {
+function makeFakeBoard(): DocHandle<LarDoc> {
   const d: LarDoc = { tiddlers: {} } as LarDoc;
-  return { doc: () => d, change: (fn) => fn(d) };
+  return { doc: () => d, change: (fn: (draft: LarDoc) => void) => fn(d) } as unknown as DocHandle<LarDoc>;
 }
 
 const SEED = Uint8Array.from(Array.from({ length: 32 }, (_, i) => (i * 5 + 1) & 0xff));
@@ -117,7 +119,7 @@ describe("persona-petname — the MULTITUDE-VIEW", () => {
     await renameOwnPersona(petnames, 3, "the-joinee");
     // Persona 0 federates a public glamour.
     await publishPersonaGlamour({
-      board: makeFakeBoard(), seed: SEED, handleIndex: 0, glamour: "Guru-Josh", now: 1000, store: publicStore, ownerPersonaKelPrefix: OWNER,
+      board: makeFakeBoard(), seed: SEED, handleIndex: 0, glamour: "Guru-Josh", store: publicStore, ownerPersonaKelPrefix: OWNER,
     });
 
     const view = await personaMultitudeView(vault, petnames, publicHandleViewOf(publicStore));
@@ -136,7 +138,7 @@ describe("persona-petname — the MULTITUDE-VIEW", () => {
     await generateOrLoadPersonaRoot(vault, memCrypto, 0);
     await generateOrLoadPersonaRoot(vault, memCrypto, 1);
     await generateOrLoadPersonaRoot(vault, memCrypto, 2);
-    await publishPersonaGlamour({ board: makeFakeBoard(), seed: SEED, handleIndex: 1, glamour: "The-Face", now: 1, store: publicStore, ownerPersonaKelPrefix: OWNER });
+    await publishPersonaGlamour({ board: makeFakeBoard(), seed: SEED, handleIndex: 1, glamour: "The-Face", store: publicStore, ownerPersonaKelPrefix: OWNER });
 
     const view = await personaMultitudeView(vault, petnames, publicHandleViewOf(publicStore));
     expect(view.filter((e) => e.heldHere)).toHaveLength(3);                  // the private pool sees all N
@@ -161,10 +163,10 @@ describe("persona-petname — the pet-name NEVER PUBLICLY FEDERATES", () => {
 
     // The human names persona 0 privately, then publishes a DIFFERENT public glamour for it.
     await renameOwnPersona(petnames, 0, "my-throwaway-burner");
-    await publishPersonaGlamour({ board, seed: SEED, handleIndex: 0, glamour: "Anon-Wanderer", now: 5, store: publicStore, ownerPersonaKelPrefix: OWNER });
+    await publishPersonaGlamour({ board, seed: SEED, handleIndex: 0, glamour: "Anon-Wanderer", store: publicStore, ownerPersonaKelPrefix: OWNER });
 
     // What reached the board carries ONLY the public glamour — the private label appears nowhere on the wire.
-    const announced = readHandleAnnounces(board.doc());
+    const announced = readHandleAnnounces(board.doc()!);
     expect(announced).toHaveLength(1);
     expect(announced[0]!.glamour).toBe("Anon-Wanderer");
     const wire = JSON.stringify(board.doc());
@@ -206,6 +208,6 @@ describe("persona-glamour — the persona-index → HandleCard wire", () => {
 
   test("an empty glamour is refused — a federated face needs a display name", async () => {
     const store = makeInMemoryPublicStore();
-    await expect(mintPersonaGlamour({ seed: SEED, handleIndex: 0, glamour: "   ", now: 1, store, ownerPersonaKelPrefix: OWNER })).rejects.toThrow(/empty glamour/);
+    await expect(mintPersonaGlamour({ seed: SEED, handleIndex: 0, glamour: "   ", store, ownerPersonaKelPrefix: OWNER })).rejects.toThrow(/empty glamour/);
   });
 });

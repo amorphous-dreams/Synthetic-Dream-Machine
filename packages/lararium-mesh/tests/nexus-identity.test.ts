@@ -46,7 +46,7 @@ describe("nexus-identity — a shared island names no vessel", () => {
 
   it("★ no charter falls back to this vessel — it is its own island, and says so ★", () => {
     for (const absent of [null, undefined, ""]) {
-      const r = nexusIdentity({ genesisEpochCid: absent, ownVesselKey: OWN });
+      const r = nexusIdentity({ ...(absent === undefined ? {} : { genesisEpochCid: absent }), ownVesselKey: OWN });
       expect(r.scope).toBe(OWN);
       expect(r.shared).toBe(false);
       expect(r.reading).toMatch(/own island|no charter|alone/i);

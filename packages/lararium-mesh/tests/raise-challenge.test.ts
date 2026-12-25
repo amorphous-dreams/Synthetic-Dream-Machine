@@ -51,7 +51,7 @@ const cid = (e: CarriageEntry) => carriageEntryActCid(e);
 /** The vessel's reading of one carried Nexus: a roster at `epoch`, and the board read as a deny board. */
 async function reading(aid: string, epoch: string, denyBoard: readonly CarriageEntry[] = []): Promise<RaiseNexusReading> {
   const roster = await kahuRoster([SEEDS.k0, SEEDS.k1, SEEDS.k2], 2, epoch);
-  return { nexus: aid, revision: heldRootRevision(epoch, denyBoard, []), roster, denyBoard, antigen: [], antigenRoster: roster, antigenVerifier: makeMultiSigQuorumVerifier() };
+  return { nexus: aid, revision: heldRootRevision(epoch, denyBoard, []), roster, denyBoard, antigen: [], handOvers: [], antigenRoster: roster, antigenVerifier: makeMultiSigQuorumVerifier() };
 }
 
 /** A grant: signed by `signer` under the name `byNym`, carrying `presented`. Defaults to the honest leaf. */

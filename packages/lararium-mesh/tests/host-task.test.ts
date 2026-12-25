@@ -16,13 +16,16 @@ async function stretch(n: number, pause: () => Promise<void>, log: string[]): Pr
   for (let i = 0; i < n; i++) { log.push(`step ${i}`); await pause(); }
 }
 
+/** The host's own MessageChannel, read through the narrow shape the scope asks of one. */
+const Channel = MessageChannel as NonNullable<HostTaskScope["MessageChannel"]>;
+
 describe("host-task — the seat follows the host", () => {
   const immediate = (fn: () => void): unknown => setImmediate(fn);
   const scheduler = { yield: (): Promise<void> => new Promise<void>((r) => { setImmediate(r); }) };
 
   test("setImmediate stands first, then scheduler.yield, then MessageChannel, then a zero timer", () => {
-    expect(hostTaskSeatOf({ setImmediate: immediate, scheduler, MessageChannel, setTimeout })).toBe("setImmediate");
-    expect(hostTaskSeatOf({ scheduler, MessageChannel, setTimeout })).toBe("scheduler.yield");
+    expect(hostTaskSeatOf({ setImmediate: immediate, scheduler, MessageChannel: Channel, setTimeout })).toBe("setImmediate");
+    expect(hostTaskSeatOf({ scheduler, MessageChannel: Channel, setTimeout })).toBe("scheduler.yield");
     expect(hostTaskSeatOf({ MessageChannel, setTimeout } as HostTaskScope)).toBe("MessageChannel");
     expect(hostTaskSeatOf({ setTimeout })).toBe("setTimeout");
   });

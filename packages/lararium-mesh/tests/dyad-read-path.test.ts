@@ -15,34 +15,36 @@ import { describe, expect, test } from "vitest";
 import { DYAD_ID_DOMAIN } from "../src/domains.js";
 import {
   dyadId, fleetOfGroup, dyadsFromDoc, writeDyad, dyadSlotKey,
-  type DyadRecord, type DelegationEdge,
+  type DyadRecord,
 } from "../src/dyad.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { DeviceDelegationTiddler } from "../src/device-delegation.js";
 
+import type { DelegationEdge } from "../src/delegation-edge.js";
+import type { LarDid } from "../src/lar-did.js";
+
 const ROOT   = "0x" + "aa".repeat(32);
 const DEVICE = "0x" + "bb".repeat(32);
-const OTHER  = "0x" + "cc".repeat(32);
 const VEIL_1 = "0x" + "dd".repeat(32);
 const VEIL_2 = "0x" + "ee".repeat(32);
 
 const edge = (deviceDid: string, rootDid = ROOT): DeviceDelegationTiddler => ({
   kind: "device-delegation",
-  personaRootDid: rootDid as never,
-  deviceDid: deviceDid as never,
+  personaRootDid: rootDid as LarDid,
+  deviceDid: deviceDid as LarDid,
   deviceVerifyingKey: deviceDid.slice(2),
   hearthTrueName: "",
 } as DeviceDelegationTiddler);
 
 /** The ruled record shape: an EXPLICIT ref (place × derived face), the edge as carriage. */
-const rec = (vessel: string, veil: string, binding: DelegationEdge | null = null): DyadRecord => {
+const rec = (veil: string, binding: DelegationEdge | null = null): DyadRecord => {
   const ref = { deviceDid: veil };
   return { kind: DYAD_ID_DOMAIN, dyadId: dyadId(ref), ref, edge: edge(veil), binding };
 };
 
 describe("the read path — a vessel sees the relationships its slots carry", () => {
   test("★ a minted slot reads back whole, and its ref is the authority for the veil ★", () => {
-    const d = rec(DEVICE, VEIL_1);
+    const d = rec(VEIL_1);
     const doc = emptyLarDoc();
     writeDyad(doc, d);
     const back = dyadsFromDoc(doc);
@@ -55,14 +57,14 @@ describe("the read path — a vessel sees the relationships its slots carry", ()
   });
 
   test("an unbound dyad joins NO fleet — absence of a binding is not membership in a default group", () => {
-    const d = rec(DEVICE, VEIL_1);
+    const d = rec(VEIL_1);
     expect(d.binding).toBeNull();
     expect(fleetOfGroup([d], ROOT)).toEqual([]);
   });
 
   test("a doc reads its distinct atom slots", () => {
-    const mine = rec(DEVICE, VEIL_1);
-    const theirs = rec(OTHER, VEIL_2);
+    const mine = rec(VEIL_1);
+    const theirs = rec(VEIL_2);
     const doc = emptyLarDoc();
     writeDyad(doc, mine);
     writeDyad(doc, theirs);
@@ -71,8 +73,8 @@ describe("the read path — a vessel sees the relationships its slots carry", ()
 
   test("★ N dyads land in N slots and read back whole ★", () => {
     const doc: LarDoc = emptyLarDoc();
-    const a = rec(DEVICE, VEIL_1);
-    const b = rec(OTHER, VEIL_2);
+    const a = rec(VEIL_1);
+    const b = rec(VEIL_2);
     for (const d of [a, b]) writeDyad(doc, d);
     const back = dyadsFromDoc(doc);
     expect(back.map((d) => d.dyadId).sort()).toEqual([a.dyadId, b.dyadId].sort());
@@ -81,7 +83,7 @@ describe("the read path — a vessel sees the relationships its slots carry", ()
 
   test("★ a slot WITHOUT a ref drops — alpha carries no fallback reading ★", () => {
     const doc = emptyLarDoc();
-    const good = rec(DEVICE, VEIL_1);
+    const good = rec(VEIL_1);
     writeDyad(doc, good);
     // a pre-collapse slot shape: kind + edge, no ref — the dead (device × root) reading's carrier
     const key = dyadSlotKey("a".repeat(64));
@@ -93,7 +95,7 @@ describe("the read path — a vessel sees the relationships its slots carry", ()
 
   test("★ a slot whose ref rides ANOTHER device drops — the edge fences the relationship ★", () => {
     const doc = emptyLarDoc();
-    const forged: DyadRecord = { ...rec(OTHER, VEIL_1), edge: edge(DEVICE) };
+    const forged: DyadRecord = { ...rec(VEIL_1), edge: edge(DEVICE) };
     writeDyad(doc, forged);
     expect(dyadsFromDoc(doc)).toEqual([]);
   });

@@ -11,14 +11,15 @@
  */
 import { describe, test, expect } from "vitest";
 import * as ed from "@noble/ed25519";
-import { from, merge, change, clone } from "@automerge/automerge";
+import { merge, change, clone } from "@automerge/automerge";
 import { mintHandleInception, type HandleKelEvent } from "../src/handle-kel.js";
 import { signHandleCard, handleCardId, type HandleCard } from "../src/handle-card.js";
 import { HandleBook } from "../src/handle-book.js";
 import { writeHandleAnnounce, ingestAnnounceDoc } from "../src/handle-announce.js";
-import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { nexusHandlesUri } from "../src/lar-uris.js";
 import { hex } from "../src/crypto.js";
+
+import { freshLarDoc } from "./lar-doc-fixture.js";
 
 /** Two of a human's anon vessels — each holds its OWN veiled-user key (the Handle it will announce). */
 const VESSEL_A_SEED = new Uint8Array(32).fill(11);
@@ -49,7 +50,7 @@ describe("two vessels announce onto one shared per-nexus WHO face and recognise 
 
     // Each vessel starts from its OWN replica (clone → shared history, distinct actor) of the shared WHO face
     // and announces its card concurrently.
-    const genesis = from<LarDoc>(emptyLarDoc());
+    const genesis = freshLarDoc();
     let replicaA = clone(genesis);
     let replicaB = clone(genesis);
     replicaA = change(replicaA, (d) => writeHandleAnnounce(d, cardA));
@@ -88,7 +89,7 @@ describe("two vessels announce onto one shared per-nexus WHO face and recognise 
     const v2 = await announce(VESSEL_A_SEED, "FastJack the Healer", { parents: [await handleCardId(v1)] });
 
     // The board starts at v1; a straggler replica freezes there while the main board re-announces v2.
-    const boardV1 = change(from<LarDoc>(emptyLarDoc()), (d) => writeHandleAnnounce(d, v1));
+    const boardV1 = change(freshLarDoc(), (d) => writeHandleAnnounce(d, v1));
     const book = new HandleBook();
     await ingestAnnounceDoc(book, boardV1);
     const straggler = clone(boardV1);                                    // a replica still carrying only v1
@@ -98,7 +99,7 @@ describe("two vessels announce onto one shared per-nexus WHO face and recognise 
 
     // the straggler merges back in — retained causal closure keeps the settled frontier intact
     const merged = merge(clone(board), straggler);
-    const verdicts = await ingestAnnounceDoc(book, merged);
+    await ingestAnnounceDoc(book, merged);
     // The duplicate ancestor does not replace the settled descendant projection.
     expect(book.get(nymA)?.heads).toEqual([v2.actCid]);
   });

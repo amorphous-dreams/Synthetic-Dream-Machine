@@ -72,7 +72,7 @@ describe("a null face reading refuses the sibling channel by name", () => {
     const refusals: SiblingRefusal[] = [];
     const adapter = await stand(null, refusals);
     expect(adapter.status().refusal).toMatch(/lease-unread/);
-    expect(refusals.some((r) => r.stands === false && /lease-unread/.test(r.reason))).toBe(true);
+    expect(refusals.some((r) => "stands" in r && r.stands === false && /lease-unread/.test(r.reason))).toBe(true);
   });
 
   test("L2 RED: neither vessel shore floors a null lease reading to 0", () => {
