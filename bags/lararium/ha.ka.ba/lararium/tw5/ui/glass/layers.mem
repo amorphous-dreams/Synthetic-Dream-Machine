@@ -1,0 +1,72 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/ui/glass/layers`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+caption   = "Layers"
+role      = "Tiddler info tab: the stack for a title, asked of the house's residency door. Which layer answers, which lie beneath, and any raised kāpae; where a kāpae itself answers, a button lowers it"
+tags      = ["$:/tags/TiddlerInfo"]
+title     = "lar:///ha.ka.ba/lararium/tw5/ui/glass/layers"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/tw5/ui/glass/layers"
+```
+
+\whitespace trim
+\procedure read-stack()
+<$action-call $word="lar:///engine.residency.resolves" tiddler-uri=<<currentTiddler>> $result=<<state>>/>
+\end
+\procedure lower-kapae()
+<$action-confirm $message="Lower the kāpae? The copy beneath shows again.">
+<$action-call $word="lar:///engine.record.removes" title=<<currentTiddler>> way="reveal" $result=<<lowered>>/>
+<$action-call $word="lar:///engine.residency.resolves" tiddler-uri=<<currentTiddler>> $result=<<state>>/>
+</$action-confirm>
+\end
+<$let state={{{ [<currentTiddler>addprefix[$:/temp/lares/glass/layers/]] }}} lowered={{{ [<currentTiddler>addprefix[$:/temp/lares/glass/lowered/]] }}} band={{{ [<state>get[band]] }}} answer={{{ [<state>get[answer]] }}}>
+<$button actions=<<read-stack>>>Read the layers</$button>
+<% if [<band>match[owed]] %>
+&#32;//asking the house…//
+<% elseif [<band>match[void]] %>
+
+''The house answered:'' <$text text={{{ [<state>get[text]] }}}/>
+
+<% elseif [<answer>!is[blank]] %>
+<$let winner={{{ [<answer>jsontype[winningBag]match[string]then<answer>jsonget[winningBag]] }}} hider={{{ [<answer>jsontype[hiddenBy]match[string]then<answer>jsonget[hiddenBy]] }}}>
+
+<% if [<hider>!is[blank]] %>
+<div class="lar-glass-layer lar-glass-layer-answers">A kāpae in <code><$text text=<<hider>>/></code> answers: the title reads gone here. <$button actions=<<lower-kapae>>>lower it</$button></div>
+<% elseif [<winner>!is[blank]] %>
+<div class="lar-glass-layer lar-glass-layer-answers"><code><$text text=<<winner>>/></code> answers</div>
+<% else %>
+<div class="lar-glass-layer">No layer holds this title.</div>
+<% endif %>
+
+<$list filter="[<answer>jsonindexes[manifestations]]" variable="i">
+<$let bag={{{ [<answer>jsonget[manifestations],<i>,[bagId]] }}}>
+<$list filter="[<bag>!match<winner>]" variable="_">
+<div class="lar-glass-layer"><code><$text text=<<bag>>/></code> holds a copy beneath</div>
+</$list>
+</$let>
+</$list>
+
+<$list filter="[<answer>jsonindexes[tombstones]]" variable="i">
+<$let bag={{{ [<answer>jsonget[tombstones],<i>,[bagId]] ~[<answer>jsonget[tombstones],<i>] }}}>
+<$list filter="[<bag>!match<hider>]" variable="_">
+<div class="lar-glass-layer"><code><$text text=<<bag>>/></code> holds a raised kāpae beneath a copy that answers</div>
+</$list>
+</$let>
+</$list>
+
+</$let>
+<% endif %>
+<$list filter="[<lowered>get[band]match[void]]" variable="_">
+
+''The lower stayed up:'' <$text text={{{ [<lowered>get[text]] }}}/>
+
+</$list>
+</$let>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UDIxcmw3W3hZwsOLDFGRF_ZEPOd14Tuf91u-xZj2e9I`>>
+
+<<^ code=`&#x0004;` to=`?`>>
