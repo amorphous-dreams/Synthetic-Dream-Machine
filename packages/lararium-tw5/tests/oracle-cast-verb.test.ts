@@ -122,7 +122,12 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const consult = { packed: opts.packed ?? seated({}) };
     // THE LIBRARY ANSWERS AT HOME: its own island's get serves every shelf, and this island stands no engine of it.
     const herm = opts.herm === undefined ? null : await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }, ...opts.herm] });
-    const atHome = makeTiddlerGetReactor({ composite, tw5: engine, wikis: { of: async (slug: string) => (slug === "library" ? { tw5: library, composite: libraryComposite } : slug === "herm" && herm !== null ? { tw5: herm, composite } : null) } });
+    const hermComposite = new CompositeStore();
+    for (const { "$origin-bag": bag, ...tiddler } of opts.herm ?? []) {
+      if (hermComposite.storeForBag(bag!) === null) hermComposite.addLayer({ bagId: bag!, store: new MemoryTiddlerStore(bag!), writable: false });
+      await hermComposite.storeForBag(bag!)!.put({ tiddler: tiddler as never, meta: {} }, { kind: "canon-hydrate", receipt: "test" } as never);
+    }
+    const atHome = makeTiddlerGetReactor({ composite, tw5: engine, wikis: { of: async (slug: string) => (slug === "library" ? { tw5: library, composite: libraryComposite } : slug === "herm" && herm !== null ? { tw5: herm, composite: hermComposite } : null) } });
     const wikis = { of: async (slug: string) => { if (slug === "library") throw new Error("a second library engine composed here"); return null; }, get: atHome };
     return { engine, library, bodies, reseat, draw: makeDieDraw({ composite, tw5: engine, wikis, resolveByCid }, consult), cast: makeOracleCastReactor({ composite, tw5: engine, wikis, resolveByCid }, consult), ctx: ctxOf(composite) };
   }

@@ -43,6 +43,16 @@ describe("★ placeMeme lands a meme from text alone ★", () => {
     expect(sink.store.has(`${URI}#/b`)).toBe(true);
   });
 
+  test("a changed slot lands alone: its neighbours keep the bag that answers them", async () => {
+    const sink = memorySink(), lands: string[] = [];
+    await placeMeme({ uri: URI, text: meme(["a", "b"]) }, sink);
+    for (const [title, fields] of sink.store) sink.store.set(title, { ...fields, "$origin-bag": "lar:///ha.ka.ba/bags/floor" });
+    const r = await placeMeme({ uri: URI, text: meme(["a", "b"]).replace("! b", "! b, edited") }, { ...sink, land: (f) => { lands.push(String(f.title)); return sink.land(f); } });
+    expect(r.decision).toBe("ingest");
+    expect(lands).toEqual([`${URI}#/b`]);
+    expect(sink.store.get(URI)!["$origin-bag"]).toBe("lar:///ha.ka.ba/bags/floor");
+  });
+
   test("a default caller against a hung first write is answered `owed` at the pace; the write stays queued and lands on release", async () => {
     const sink = memorySink();
     const root = URI;
