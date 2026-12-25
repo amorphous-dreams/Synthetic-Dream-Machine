@@ -374,13 +374,13 @@ export function floorLockPlace(env: Readonly<Record<string, string | undefined>>
   }
 }
 
-/** The holders whose run the whole house waits on: a landing on the trunk, and the image a raise stands. */
-export const FLOOR_FIRST: readonly string[] = ["forge-talos-land", "image-build"];
+/** The holders whose run the whole house waits on: a landing on the trunk, the forge taking a new release, and the image a raise stands. */
+export const FLOOR_FIRST: readonly string[] = ["forge-talos-land", "forge-forge-pin", "image-build"];
 
 /**
  * The host's floor lock: the real flock on `file`, the kernel's table naming its holder.
  *
- * A LANDING AND A RAISE WAIT BEHIND ONE RUN AT MOST. Every other run takes a turn first (`<file>.turn`) and keeps it to its end, so
+ * THOSE HOLDERS WAIT BEHIND ONE OTHER RUN AT MOST. Every other run takes a turn first (`<file>.turn`) and keeps it to its end, so
  * one of them alone holds or waits for the floor, however many sessions queue; a holder `FLOOR_FIRST` names asks the floor itself.
  */
 export function hostFloorLock(file: string, as: string, first = true): FloorLock {

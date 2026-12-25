@@ -69,6 +69,9 @@ COPY TiddlyWiki5/ TiddlyWiki5/
 COPY bags/       bags/
 COPY genesis/    genesis/
 
+# The source this house runs, one digest per package (house-source.ts): a standing house holds a checkout's new canon until it runs its code.
+RUN node packages/lararium-node/src/house-source.ts . > house-source.json
+
 # Build only the current Node host and its transitive workspace dependencies, then the web surface.
 # The deferred mcp-runtime stays outside this target's build graph.
 RUN pnpm --filter @lararium/node... build
@@ -139,6 +142,7 @@ COPY --from=build /app/packages/lararium-web/dist           ./packages/lararium-
 COPY --from=build /app/packages/lararium-web/public         ./packages/lararium-web/public
 COPY --from=build /app/.pronaos-build/pronaos-artifact.json ./pronaos-build/pronaos-artifact.json
 COPY --from=build /app/genesis                             ./genesis
+COPY --from=build /app/house-source.json                   ./house-source.json
 
 # THE CLI RIDES THE IMAGE. A host-installed CLI would resolve HOST paths; this one shares the daemon's /tmp
 # (the UDS rendezvous), uid and environment when reached through `docker compose exec`.
