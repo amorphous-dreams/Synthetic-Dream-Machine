@@ -350,6 +350,9 @@ test('RED: the first bench seeds the volume store from the image once; a later b
     assert.equal(readFileSync(join(store, 'marker'), 'utf8'), 'kept');
     assert.equal(logs.filter(l => /SEEDED/.test(l)).length, 1);
     assert.deepEqual(readdirSync(join(f.base, 'benches')), ['.pnpm-store']);
+    // A shell inside the forge names the image's store as its own: the install reads it there, and no copy forms beside it.
+    provisionExisting({ worktree: f.worktree, guard: noGuard, run: f.run, log: (l) => logs.push(l), store: seed, storeSeed: seed });
+    assert.deepEqual([logs.filter(l => /SEEDED/.test(l)).length, readdirSync(seed)], [1, ['v11']]);
   } finally { f.close(); }
 });
 
