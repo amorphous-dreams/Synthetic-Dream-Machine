@@ -111,7 +111,6 @@
   "packages/lares-cli/tests/act-verb-timeout.test.ts",
   "packages/lares-cli/tests/fresh-build-never-renders-the-engine.test.ts",
   "packages/lares-cli/tests/keyhive-trace-flag.test.ts",
-  "packages/lares-cli/tests/laws/open-fields.law.test.ts",
   "packages/lares-cli/tests/meme-check-problems-matcher.test.ts",
   "packages/lares-cli/tests/meme-command.test.ts",
   "packages/lares-cli/tests/nexus-promote-hint.test.ts",
