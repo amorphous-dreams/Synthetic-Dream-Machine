@@ -29,6 +29,8 @@ export const CARRIED_CHROME: readonly string[] = Object.freeze([
   `${GLASS}/layout-settings`, `${GLASS}/dock-styles`,
   // A spirit's streams drawn as a graph, and the dry raise: both read this wiki's own records.
   `${GLASS}/spirit-graph`, `${GLASS}/palette-spirit-graph`, `${GLASS}/palette-kukulu-preview`,
+  // The house's acts: the list, which reads this wiki and the herm beside it, and the command that opens it.
+  `${GLASS}/house-acts`, `${GLASS}/palette-house-acts`,
   // The house palettes: a wiki's `$:/palette` names the `#/palette` slot of one.
   "lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-dark", "lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-light",
 ]);

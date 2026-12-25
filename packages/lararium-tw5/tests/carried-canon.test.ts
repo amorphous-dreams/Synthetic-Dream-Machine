@@ -31,14 +31,14 @@ describe.skipIf(wikiSkip)(`carried canon${skipNote}`, () => {
     const GLASS = "lar:///ha.ka.ba/lararium/tw5/ui/glass";
     for (const title of CARRIED_CHROME) expect(titles(`[[${title}]is[shadow]]`), title).toEqual([title]);
     // CONTROL: canon the plugin leaves in the herm stands nowhere here.
-    expect(titles("[[lar:///ha.ka.ba/lararium/tw5/ui/boot-splash-banner]is[shadow]]")).toEqual([]);
+    expect(titles("[[lar:///ha.ka.ba/lararium/tw5/ui/boot-splash-styles]is[shadow]]")).toEqual([]);
     const tagged = (tag: string): string[] => titles(`[all[shadows]tag[${tag}]prefix[lar:///ha.ka.ba/lararium/]sort[]]`);
     expect(tagged("$:/tags/PageControls")).toEqual([`${GLASS}/herm-button`]);
     expect(tagged("$:/tags/ViewToolbar")).toEqual([`${GLASS}/kapae-button`]);
     expect(tagged("$:/tags/TiddlerInfo")).toEqual([`${GLASS}/layers`]);
     expect(tagged("$:/tags/ControlPanel/Appearance")).toEqual([`${GLASS}/layout-settings`]);
     expect(tagged("$:/tags/Stylesheet")).toContain(`${GLASS}/dock-styles`);
-    expect(tagged("$:/tags/CommandPaletteCommand")).toEqual(["herm-window", "kukulu-preview", "layers", "spirit-graph"].map((name) => `${GLASS}/palette-${name}`));
+    expect(tagged("$:/tags/CommandPaletteCommand")).toEqual(["herm-window", "house-acts", "kukulu-preview", "layers", "spirit-graph"].map((name) => `${GLASS}/palette-${name}`));
     expect(tagged("$:/tags/Palette")).toEqual(["dark", "light"].map((shade) => `lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-${shade}#/palette`));
     // The window lists its three tabs, and each stands: two carried here, the switcher the skin already held.
     for (const tab of titles(`[list[${GLASS}/herm-window]]`)) expect(titles(`[[${tab}]is[shadow]]`), tab).toEqual([tab]);

@@ -35,10 +35,9 @@ uri-path  = "ha.ka.ba/lararium/lists/components"
 <<~ ahu slot=`#/edges`>>
 
 <<~ loulou uri=`lar:///ha.ka.ba/sdm/procedures/tag-pill`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/tw5/ui/meta-panel`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YoNMZhAhDaHwx-24cw_pfAfDNHW3lIJsFlra8Rm6bFg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;I2WQXORnOFaDmT4qQkM-WsrgHcysRxlUvvYXY70J6bU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
