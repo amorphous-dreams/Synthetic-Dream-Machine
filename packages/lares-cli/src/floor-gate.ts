@@ -269,13 +269,13 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
   const child = spawn(bin!, argv, { stdio: "inherit", detached: true, ...(opts.cwd ? { cwd: opts.cwd } : {}), ...(opts.env ? { env: opts.env as NodeJS.ProcessEnv } : {}) });
   let stopped: RunResult["stopped"] = null;
   const kill = (sig: NodeJS.Signals): void => { try { if (child.pid) process.kill(-child.pid, sig); } catch { /* the group has gone */ } };
-  const halt = (why: "floor" | "memory" | "asked"): void => {
+  const halt = (why: "floor" | "memory" | "asked", mem?: { readonly available: number | null; readonly pressure: number | null }): void => {
     if (stopped) return;
     stopped = why;
     say(why === "floor"
       ? `floor: STOPPING the run: C: fell under the ${gb(floorBytes)}G floor; free space on C: before running again`
       : why === "memory"
-        ? "floor: STOPPING the run: memory fell under its floor or pressure crossed its ceiling; let the box breathe before running again"
+        ? `floor: STOPPING the run: MemAvailable ${mem?.available == null ? "unread" : `${gb(mem.available)}G`} (floor ${gb(opts.memFloorBytes ?? 0)}G), PSI some avg10 ${mem?.pressure ?? "unread"}% (ceiling ${opts.memPressureMax ?? "none"}%); let the box breathe before running again`
         : "floor: STOPPING the run: a hand asked it to stop");
     kill("SIGTERM");
   };
@@ -292,7 +292,7 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
       const now = readFree();
       const mem = opts.readMem?.() ?? { available: null, pressure: null };
       const v = stopVerdict({ freeNow: now, floorBytes, memAvailable: mem.available, memFloorBytes: opts.memFloorBytes ?? 0, memPressure: mem.pressure, memPressureMax: opts.memPressureMax ?? Infinity });
-      if (v) halt(v);
+      if (v) halt(v, mem);
       if (stopped || !child.pid) continue;
       const progress = (opts.readProgress ?? groupProgress)(child.pid);
       if (!progress) { previous = null; still = 0; continue; }
