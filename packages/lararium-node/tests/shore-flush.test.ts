@@ -9,7 +9,7 @@
  *       drops out; one that refuses or throws reads unanswered, by name, and never as written.
  *   S4  the op joins the shore verb under its old name, and the MCP seat reaches the shore through its one `act`, by the
  *       shore carriers' addresses (lar:///carriage.disk.reads, lar:///carriage.disk.flushes).
- *   S5  a lit sibling's shore answers by its face (`answerShoreSeats`): an act naming `face` reaches that face's projector (the
+ *   S5  a lit sibling's shore answers by its face (`answerWornShore`): an act naming `face` reaches that face's projector (the
  *       worn one's or a sibling's) and names the face; a face with no projector refuses `face-unprojected`; a flush naming no
  *       face reaches the worn projector and every lit sibling's, each sibling tiddler naming its face.
  *   S7  the `base` act pins only an agreement the island reads itself (one owner of pending state): a caller names a carrier
@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { MEME_EXT } from "@lararium/mesh/mirror-paths";
 import { LarDiskProjector } from "../src/disk-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
-import { answerShore, answerShoreSeats, flushEveryShore, shoreFlush, shoreFlushLines, shoreHandCode, shoreStuckFaces, SHORE_HAND_CODE, SHORE_OPS, SHORE_VERB } from "../src/shore-verb.js";
+import { answerShore, answerWornShore, flushEveryShore, shoreFlush, shoreFlushLines, shoreHandCode, shoreStuckFaces, SHORE_HAND_CODE, SHORE_OPS, SHORE_VERB } from "../src/shore-verb.js";
 import type { TW5Engine } from "@lararium/tw5";
 
 let root = "";
@@ -173,28 +173,18 @@ describe("the shore's flush", () => {
     expect(fixture.cli_forms["act"]).toBe("lar:///<address>");
   });
 
-  test("RED S5 — a lit sibling's shore answers by its face; a flush naming no face reaches every face's projector", async () => {
-    let siblingThrows = true;
-    const worn = stand([LANDS], renders);
-    const sibling = stand([RETRIES], async (uri) => { if (siblingThrows) throw new Error("not yet"); return renders(uri); });
-    await Promise.all([worn.idle(), sibling.idle()]);
-    const seats = { own: worn, worn: 0, lit: (face: number) => (face === 2 ? sibling : null), litFaces: () => [2] };
-    expect(await answerShoreSeats(seats, { op: "list", face: 2 })).toMatchObject({ ok: true, op: "list", face: 2 });
-    expect(await answerShoreSeats(seats, { op: "list", face: 0 })).toMatchObject({ ok: true, op: "list", face: 0 });
-    const unprojected = await answerShoreSeats(seats, { op: "list", face: 1 });
-    expect(unprojected).toMatchObject({ ok: false, refusal: "face-unprojected", face: 1 });
-    expect(String(unprojected["why"])).toMatch(/lares vessel census.*lares pulama light 1/);
-    expect(await answerShoreSeats(seats, { op: "list", face: "h2" })).toMatchObject({ ok: false, refusal: "face-malformed" });
-    // The sibling's failed carrier reads through its face, and a flush naming no face reaches it beside the worn one.
-    expect((await answerShoreSeats(seats, { op: "census", face: 2 }))["carriers"]).toEqual([{ state: "failed", uri: RETRIES, bagId: BAG }]);
-    siblingThrows = false;
-    const flushed = await answerShoreSeats(seats, { op: "flush" });
-    expect(flushed).toMatchObject({ ok: true, op: "flush", written: [{ uri: RETRIES, bagId: BAG, face: 2 }], writtenCount: 1, unwrittenCount: 0, faces: [0, 2] });
-    // CONTROL: an island with no projector of any face holds no shore; a list naming no face reads the worn one.
-    expect(await answerShoreSeats({ own: null, worn: null, lit: () => null, litFaces: () => [] }, { op: "flush" })).toMatchObject({ ok: false, refusal: "no-disk-shore" });
-    expect(await answerShoreSeats(seats, { op: "list" })).toMatchObject({ ok: true, op: "list" });
-    expect((await answerShoreSeats(seats, { op: "list" }))["face"]).toBeUndefined();
-    await worn.stop(); await sibling.stop();
+  test("RED S5: the daemon island's shore answers the worn face alone, by its name or by none; another face refuses and says where to look", async () => {
+    const own = stand([LANDS], renders);
+    await own.idle();
+    const seat = { own, worn: 0 };
+    expect(await answerWornShore(seat, { op: "list", face: 0 })).toMatchObject({ ok: true, op: "list", face: 0 });
+    expect((await answerWornShore(seat, { op: "list" }))["face"]).toBeUndefined();
+    const other = await answerWornShore(seat, { op: "list", face: 1 });
+    expect(other).toMatchObject({ ok: false, refusal: "face-unprojected", face: 1 });
+    expect(String(other["why"])).toMatch(/lares vessel census.*lares pulama light 1/);
+    expect(await answerWornShore(seat, { op: "list", face: "h2" })).toMatchObject({ ok: false, refusal: "face-malformed" });
+    expect(await answerWornShore({ own: null, worn: null }, { op: "flush" })).toMatchObject({ ok: false, refusal: "no-disk-shore" });
+    await own.stop();
   });
 
   test("RED S7 — the `base` act pins only what the island reads itself, a seat lands none, and a flush counts each pin that waits", async () => {
@@ -256,7 +246,7 @@ describe("the shore's flush", () => {
     // A bag this projector holds no mirror of refuses by name, so the door asks the island that projects it.
     expect(await answerShore(projector, { op: "base", bag: "another-bag", bases: [{ uri: LANDS, file }] })).toMatchObject({ ok: false, refusal: "bag-unprojected" });
     const seats = { own: projector, worn: 0, lit: () => null, litFaces: () => [] };
-    expect(await answerShoreSeats(seats, { op: "base", bag: "another-bag", bases: [{ uri: LANDS, file }] })).toMatchObject({ ok: false, refusal: "bag-unprojected" });
+    expect(await answerWornShore(seats, { op: "base", bag: "another-bag", bases: [{ uri: LANDS, file }] })).toMatchObject({ ok: false, refusal: "bag-unprojected" });
     // A base act that names no bag, or a base in another shape, refuses by name.
     expect(await answerShore(projector, { op: "base", bases: [{ uri: LANDS, file }] })).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });
     expect(await answerShore(projector, { op: "base", bag: BAG, bases: [{ uri: LANDS }] })).toMatchObject({ ok: false, refusal: "shore-answer-incomplete" });
@@ -265,8 +255,8 @@ describe("the shore's flush", () => {
     const flushed = await shoreFlush(projector);
     expect(flushed).toMatchObject({ pendingPinCount: 2, pendingPinUnreadCount: 2, waitingBaseCount: 1 });
     expect(flushed.pendingPins?.map((p) => p.path).sort()).toEqual([copy, file].sort());
-    expect(await answerShoreSeats(seats, { op: "flush" })).toMatchObject({ ok: true, pendingPinCount: 2, pendingPinUnreadCount: 2, waitingBaseCount: 1 });
-    const reading = await flushEveryShore([{ island: "daemon", ask: () => answerShoreSeats(seats, { op: "flush" }) }]);
+    expect(await answerWornShore(seats, { op: "flush" })).toMatchObject({ ok: true, pendingPinCount: 2, pendingPinUnreadCount: 2, waitingBaseCount: 1 });
+    const reading = await flushEveryShore([{ island: "daemon", ask: () => answerWornShore(seats, { op: "flush" }) }]);
     expect(shoreFlushLines(reading).join("\n")).toMatch(/2 base pin\(s\) wait on their seal, 2 on a rest that answered nothing readable, and 1 wave base\(s\) wait with them/);
     // The rest answers: each pin lands with the island's document and heads, never the caller's, and the counts read zero.
     rest.reading = "rested";

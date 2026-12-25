@@ -200,11 +200,18 @@ const refusedAt = (island: ShoreIsland, a: ShoreAnswer): ShoreAnswer =>
  * (`node-daemon-island.ts`), so the second line stands wherever the first does; a line that fails refuses
  * by name rather than reading as an empty shore.
  */
-export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did: string, run: RunVerb = runVerb): Promise<ShoreAnswer> {
+export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did: string, run: RunVerb = runVerb, at?: ShoreIsland): Promise<ShoreAnswer> {
   const ask = (island: ShoreIsland) => (a: Readonly<Record<string, unknown>>) => askIsland(island, a, did, run);
   const op = typeof shoreArgs["op"] === "string" ? shoreArgs["op"] : "list";
-  // A FACE NAMES A LIT SIBLING'S SHORE: every lit face's projector stands in the daemon island, so the act reaches it alone.
-  const reach: readonly ShoreIsland[] = shoreArgs["face"] !== undefined ? ["daemon"] : await shoreIslands(did, run);
+  const roster = at !== undefined ? [at] : await shoreIslands(did, run);
+  // A FACE NAMES ONE SHORE: a lit hat's daemon wiki stands in its own island, and the worn face's in the daemon's.
+  const face = shoreArgs["face"], hat = `wiki:daemon@h${String(face)}` as const;
+  if (face !== undefined && roster.includes(hat)) {
+    const { face: _face, ...rest } = shoreArgs;
+    const answer = await askShore(rest, did, run, hat);
+    return { ...answer, output: { ...answer.output, face } };
+  }
+  const reach: readonly ShoreIsland[] = face !== undefined ? ["daemon"] : roster;
 
   if (op === "list") {
     const pending: Array<Record<string, unknown>> = [];

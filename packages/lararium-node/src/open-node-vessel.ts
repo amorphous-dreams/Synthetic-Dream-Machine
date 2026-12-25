@@ -44,7 +44,7 @@ import { type SessionOwnChain } from "@lararium/mesh/island-protocol";
 import { preparePlaceFace } from "@lararium/mesh/session-face";
 import { signAsFaceAtom } from "@lararium/mesh/face-atom";
 import { seatMintCensus, capMintsUnpointed } from "@lararium/mesh/mint-census";
-import { wikiIslandWithholds, vesselDocBags, type WikiIslandMount } from "@lararium/mesh/wiki-island-reach";
+import { wikiIslandReach, vesselDocBags, type WikiIslandMount } from "@lararium/mesh/wiki-island-reach";
 import { namesTw5Docs, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { houseCanonIsHousehold } from "@lararium/mesh/kahu-canon-reach";
 import { automergeFree, automergeInit, automergeSave, type AutomergeDoc } from "@lararium/mesh/automerge";
@@ -161,6 +161,7 @@ import { makeEdgeShadowRing, ringDyadDoor, type EdgeShadowRing } from "./edge-sh
 import { floorShadowRing } from "./floor-fleet-lanes.js";
 import type { JoinedFaceAuth } from "@lararium/mesh/island-protocol";
 import { type WikiActivationCap, activationRefusal } from "@lararium/mesh/wiki-activation";
+import type { HatIslands } from "@lararium/tw5";
 import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
 import type { DocCensusReading, DocRef } from "@lararium/mesh/doc-census";
@@ -241,6 +242,7 @@ import { armedLight, recardArms } from "./recard-arms.js";
 import { fenceReceiptAtStop } from "./stop-receipt-fence.js";
 import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } from "./lares-config.js";
 import type { VesselLogSink } from "./vessel-log-sink.js";
+import { faceFolders } from "./face-folders.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
 import { ensureRealmLabel, healOwnWikis, nameRealm, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
 import { bagLeavesOf, faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
@@ -266,7 +268,7 @@ import {
 } from "@lararium/mesh/sibling-channel";
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
-import { CROSSROADS_WIKI_SLUG, DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
+import { CROSSROADS_WIKI_SLUG, DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, hatOfWikiId, isPlaceWiki } from "@lararium/mesh/wiki-recipe";
 import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, floorsHeldOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
@@ -389,7 +391,7 @@ import { fallAwareProbeDoors, heldBackReason, heldInFlight, holdBackStorage, rea
 import { ROUTING_ARG_MALFORMED, routingObject, routingString } from "./routing-arg.js";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { SettledMark } from "./settled-mark.js";
-import { flushEveryShore, shoreFlushStandDown, type ShoreFlushReading, type ShoreIslandAsk } from "./shore-verb.js";
+import { SHORE_VERB, flushEveryShore, shoreFlushStandDown, type ShoreFlushReading, type ShoreIslandAsk } from "./shore-verb.js";
 import { faceCanonThroughState } from "./commands/kahua.js";
 import type { BackupDoor }                from "./face-bundle-cut.js";
 import { readLocalPersonaKelChain }       from "./local-persona-kel.js";
@@ -1235,7 +1237,11 @@ async function prepareNodeBootOn(
     const segment = await faceSegmentOf(relation, entry.handleIndex).catch(() => null);
     try {
       const diskMirrors = litFaceDiskMirrors(larHouseRoot(), segment === null ? null : { relation, segment });
-      return diskMirrors.length > 0 ? { ...entry, diskMirrors } : entry;
+      if (diskMirrors.length === 0) return entry;
+      const met = folders.take(entry.handleIndex, diskMirrors.map((grant) => grant.mirrorRoot));
+      if (met === null) return { ...entry, diskMirrors };
+      console.warn(`[faces] face h${entry.handleIndex} writes no folder: ${met.root} belongs to face h${met.holder}; name one of them another folder`);
+      return entry;
     } catch (e) {
       console.warn(`[faces] face h${entry.handleIndex} carries no mirror of its own (${e instanceof Error ? e.message : String(e)}); its writes rest unprojected until it is worn`);
       return entry;
@@ -1266,6 +1272,17 @@ async function prepareNodeBootOn(
   const refusedHeldDocs = new Map<number, string[]>();
   /** Why each such face's light refused, kept from that teardown: its entry keeps its cause once a relight clears the actor's. */
   const refusedHeldCause = new Map<number, string>();
+  /** Which face writes which folder: the worn face's roots and each lit hat's (`face-folders`). */
+  const folders = faceFolders(join(larHouseRoot(), FACES_PROJECTION_DIR));
+  /** A LIT HAT'S DAEMON WIKI STANDS IN AN ISLAND OF ITS OWN: awake while the hat stands lit where this vessel writes its folder, and
+   *  otherwise woken by its first call. The hat's light never waits on it. */
+  const standHat = (entry: JoinedFaceAuth): void => {
+    const ordinal = entry.handleIndex;
+    if (typeof ordinal !== "number" || ordinal === mountFace || !wikiActivation) return;
+    void wikiActivation.hats.light(ordinal, { holds: (entry.diskMirrors?.length ?? 0) > 0 })
+      .catch((e: unknown) => console.warn(`[faces] face h${ordinal}'s own island did not wake: ${e instanceof Error ? e.message : String(e)}; its next call asks again`));
+  };
+  const restHat = async (ordinal: number): Promise<void> => { if (ordinal !== mountFace) await wikiActivation?.hats.rest(ordinal); };
   /** The saves a refused face holds in this composition's memory alone: a save at rest under the vessel's key survives any
    *  composition, so it gates nothing. */
   const heldSavesOf = (ordinal: number): number => (refusedHeldDocs.get(ordinal) ?? []).reduce((n, id) => n + sealedRest.store.loose(id), 0);
@@ -1287,7 +1304,8 @@ async function prepareNodeBootOn(
   const custodyIdOf = new Map<number, string>();
   const faceLife = faceLives({
     light: (ordinal, opening, live) => lightSlow(ordinal, opening, live),
-    drainSaves: (ordinal) => drainFaceSaves(ordinal),
+    // The hat's own island closes first: what it still holds becomes saves this drain seals.
+    drainSaves: async (ordinal) => { await restHat(ordinal); await drainFaceSaves(ordinal); },
     dropWorker: (_ordinal, atomKey) => daemonVm.dropFace(atomKey),
     teardownHost: (ordinal, _opening, why) => teardownFaceHost(ordinal, why),
     recompose: (reason) => restartForFaces(reason),
@@ -1867,6 +1885,7 @@ async function prepareNodeBootOn(
   // A WIKI ISLAND RECEIVES WHAT ITS OWN MOUNT NAMES (`wiki-island-reach`): the bag the vessel files each document under, by the
   // resolver's names, the daemon document's own layer and the catalog's entries.
   const vesselDocBagOf = vesselDocBags({ slotDocs: slotDocsNamed, catalog: () => sealedCells.catalog(), named: () => [[DAEMON_BAG_ID, sealedCells.mounted(DAEMON_BAG_ID)]] });
+  const wikiReach = wikiIslandReach({ mountOf: (peerId) => wikiIslands.mountOf(peerId), bagOf: vesselDocBagOf, proven: (peerId) => houseIslands.has(peerId) });
   // The deny set GROWS as the vessel state names device documents: each growth re-asks every cached verdict.
   const vesselOnly = vesselOnlyBook(() => repo);
   const repo = openRepo({
@@ -1905,6 +1924,10 @@ async function prepareNodeBootOn(
       // single byte is decided (measured: a stranger at the floor read a private plane).
       await new Promise<void>((settle) => queueMicrotask(settle));
       const wsSocket = (network.sockets as Record<string, unknown> | undefined)?.[peerId];
+      // A WIKI ISLAND NEVER RECEIVES ANOTHER WIKI'S LAYER, THE DAEMON DOCUMENT OR A FACE'S PLANES: its replica holds what it
+      // receives, so the vessel withholds every document its mount does not name. A hat's island receives that hat's own layers.
+      const reached = wsSocket ? undefined : wikiReach(peerId, documentId);
+      if (reached !== undefined) return reached;
       // VESSEL-ONLY DOCUMENTS STAY ON THIS VESSEL: the secret home and every document the vessel state names reach the
       // house's own proven islands alone, never a wire peer, sibling or other device, whatever lane would otherwise admit them.
       // It reads BY BAG as well as by name: a device-private document any boot-time source files (a held home, an announced
@@ -1915,10 +1938,6 @@ async function prepareNodeBootOn(
       const ownFaceWorking = peerFace !== null && documentId !== undefined && deviceDocs.workingGroupOf(String(documentId))?.toLowerCase() === peerFace.toLowerCase();
       const vesselVerdict = vesselOnlyShareVerdict(vesselOnlyClass({ named: vesselOnly, held: secretHomes, device: deviceDocs, catalog: () => sealedCells.catalog() }), { has: (p) => houseIslands.has(p) && (!wikiIslands.has(p) || (documentId !== undefined && deviceDocs.floorWiki(documentId))) }, peerId, documentId, !!wsSocket, Boolean(siblings?.provenKeyOf(peerId as PeerId)), ownFaceWorking);
       if (vesselVerdict !== undefined) return vesselVerdict;
-      // A WIKI ISLAND NEVER RECEIVES ANOTHER WIKI'S LAYER, THE DAEMON DOCUMENT OR A FACE'S PLANES: its replica holds what it
-      // receives, so the vessel withholds every document its mount does not name.
-      const islandMount = wsSocket ? null : wikiIslands.mountOf(peerId);
-      if (islandMount !== null && documentId !== undefined && wikiIslandWithholds(islandMount, vesselDocBagOf(String(documentId)))) return false;
       // OUTER peer-admission gate (unchanged): a WS peer whose session no face gate opened is not in
       // `peerIdentifierMap` → deny; an in-process island peer (no WS socket) is a house member → admit.
       if (wsSocket && !peerIdentifierMap.has(peerId)) return false;
@@ -2953,7 +2972,7 @@ async function prepareNodeBootOn(
   // ── Main-resident residency MECHANISM (sovereign-worker: policy in the worker,
   //    mechanism here). onEvict commands the pool via the forward `vmManager` ref. ──
   let vmManager!: VesselIslandPool;        // set in makePool
-  let wikiActivation!: WikiActivationCap;  // set in makePool — the activation-on-reference cap
+  let wikiActivation!: WikiActivationCap & { readonly hats: HatIslands };  // set in makePool — the activation-on-reference cap
   const promoteActs = promoteActGate();
   // The kapae emergency alone carries the brake (a refused prepare closes the standing island). A hand's verb reloads under a routine
   // reason: a refused prepare there leaves the island running and names the failure.
@@ -3060,6 +3079,7 @@ async function prepareNodeBootOn(
   };
   const teardownFaceHost = (ordinal: number, why?: "refused"): void => {
     endLitLife(ordinal);
+    folders.leave(ordinal);
     for (const [group, held] of [...siblingFaces]) if (held.ordinal === ordinal) removeSibling(group, held, false, why);
     // THE LIT LIFE BOUNDS A SIBLING'S PLANE MOUNT: the close takes it whole, whether or not its host side ever stood.
     const closing = faceEntries.get(ordinal);
@@ -4471,6 +4491,7 @@ async function prepareNodeBootOn(
       try { writeFaceLabel({ relation, petname: await (await makeNodePersonaPetnameStore()).get(handleIndex), handleIndex, group }, projections); }
       catch (e) { console.warn(`[face-label] the label for ${relation} did not write: ${e instanceof Error ? e.message : String(e)}`); }
       wornFaceSegment = await faceSegmentOf(relation, handleIndex);
+      if (wornFaceSegment !== null) folders.take(handleIndex, [faceRoot(larHouseRoot(), wornFaceSegment)]);
       faceBasesKeeper = keepFaceBases({ relation, projections, docs: () => deviceDocs.docsOf(DAEMON_WORKING_SLOT, [{ group, relation, face: null }])
         .map((id) => repo.handles[id as keyof typeof repo.handles]).filter((h): h is NonNullable<typeof h> => h !== undefined && h.isReady()) as never });
     }
@@ -4696,6 +4717,7 @@ async function prepareNodeBootOn(
       // AN ISLAND THAT OPENED MEANWHILE NEVER MET THIS FACE (its open composed lit faces alone, and this one still lit): it lights there
       // too, last, so no step stands between the check and the actor's word.
       while (live() && litInOpen !== islandOpens) { litInOpen = islandOpens; await daemonVm.lightFace(entry).catch(release); }
+      if (live()) standHat(entry);
       return lit;
     });
     // The answer rides back to a caller that must know it (the custody door's recard reads a held or refused light as no light).
@@ -5380,6 +5402,8 @@ async function prepareNodeBootOn(
       if (target === null) throw new VerbRefusal(ROUTING_ARG_MALFORMED, `${ROUTING_ARG_MALFORMED}: wiki-act names the wiki it acts in (\`wiki\`), or a bag that belongs to one`);
       // THE TW5 DOCS LIBRARY TAKES NO WRITE: neither as the wiki an act lands in, nor as its destination or source bag.
       for (const name of [target, destination, source]) refuseTw5DocsWrite(typeof name === "string" ? name : null, "wiki-act");
+      // An unworn hat's daemon wiki answers its own face, at the door that reads who asks. This road names no face, so it carries the shore alone.
+      if (hatOfWikiId(target) !== null && verb !== SHORE_VERB) throw new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb}: ${target} takes this act from its own face; wear that face first`);
       const activation = await wikiActivation.ensureActive(target);
       if (!activation.ok) throw new Error(`wiki-act: ${activation.cause}: ${activation.detail}`);
       return vmManager.placeWikiVerb(target, {
@@ -6093,6 +6117,8 @@ async function prepareNodeBootOn(
     // holdBudget of them, exempt from cooling.
     // mountPrimaryWiki already mounted + spec-retained the home wiki, so onHydrate → ensureWiki
     // sees it live and no-ops (idempotent).
+    // THE HATS THAT LIT WITH THE COMPOSITION take their own islands here, behind the open door.
+    for (const ordinal of faceLife.lit()) { const entry = faceEntries.get(ordinal); if (entry) standHat(entry); }
     void pushPromoteSnapshot?.().catch(console.warn);
     const stopPromoteWatch = promoteWiringRef?.watch(bootedEarly);
     if (stopPromoteWatch) stood.push({ what: "the promote watcher", phase: "producers", down: stopPromoteWatch });

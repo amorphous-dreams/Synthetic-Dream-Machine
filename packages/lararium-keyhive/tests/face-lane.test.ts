@@ -89,26 +89,28 @@ describe("each hat reached by name: the island's per-face lane", () => {
   });
 });
 
-describe("each hat reached by name: a lit sibling's own engine answers the tiddler door", () => {
+describe("each hat reached by name: a lit sibling's own island answers the tiddler door", () => {
   function engineRig() {
     const ran: string[] = [];
-    const engines = new Map([[1, { tw5: { name: "engine-h1" }, composite: { name: "composite-h1" } }]]);
     const reactor = faceEngineReactor("tiddler-put",
       async () => { ran.push("mounted"); return { decision: "put", bag: "lar:///ha.ka.ba/wikis/daemon/working" }; },
-      (engine) => async () => { ran.push(`engine:${(engine.tw5 as unknown as { name: string }).name}:${(engine.composite as unknown as { name: string }).name}`); return { decision: "put", bag: "lar:///ha.ka.ba/wikis/daemon/working" }; },
+      () => async () => { ran.push("visit"); return {}; },
       {
         mountedKey: () => MOUNT, mountedOrdinal: () => 0,
         lit: (key: string) => (key === SIB ? { handleIndex: 1 } : null),
-        engine: async (face: number) => (engines.get(face) as never) ?? null,
+        run: async (face: number) => { ran.push(`island:h${face}`); return { decision: "put", bag: "lar:///ha.ka.ba/wikis/daemon/working" }; },
+        view: async () => ({}) as never,
       });
     const ctx = (presenter?: string) => ({ ...(presenter !== undefined ? { presenter } : {}), local: true }) as never;
     return { reactor, ran, ctx };
   }
 
-  it("LIT SIBLING: its tiddler verb on its own daemon wiki (recipe default) runs in ITS engine over ITS composition, and names its face", async () => {
+  it("LIT SIBLING: its tiddler verb on its own daemon wiki (recipe default) runs in ITS island, and names its face; a visit over many wikis reads at this door", async () => {
     const r = engineRig();
     expect(await r.reactor({ recipe: "default", title: "T" }, r.ctx(`0x${SIB}`))).toEqual({ decision: "put", bag: "lar:///ha.ka.ba/wikis/daemon/working", face: 1 });
-    expect(r.ran).toEqual(["engine:engine-h1:composite-h1"]);
+    expect(r.ran).toEqual(["island:h1"]);
+    await r.reactor({ recipe: "default", filter: "[wiki[]] :visit[tag[x]]" }, r.ctx(`0x${SIB}`));
+    expect(r.ran).toEqual(["island:h1", "visit"]);
   });
 
   it("MOUNTED: the mount's engine answers as before and names the mounted face; no presenter reads as the mount", async () => {
@@ -128,7 +130,7 @@ describe("each hat reached by name: a lit sibling's own engine answers the tiddl
     const seen: Array<Record<string, unknown>> = [];
     const reactor = faceEngineReactor("tiddler-put", async () => ({}), () => async () => ({ via: "engine" }), {
       mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: (key: string) => (key === SIB ? { handleIndex: 1 } : null),
-      engine: async () => null,
+      run: async () => ({ via: "island" }), view: async () => null,
       target: async (face: number, bag: string) => (face === 1 && bag === LANE ? { store: laneStore as never, owner: 1 } : null),
     }, () => async (args) => { seen.push(args); return { via: "lane" }; });
     const ctx = ({ presenter: `0x${SIB}`, local: true }) as never;
@@ -153,7 +155,7 @@ describe("each hat reached by name: a lit sibling's own engine answers the tiddl
       fold: async (args) => foldAddressParams(args, islandBookOfRecords([]), { whole: true }).params!,
     });
     expect(await door({ title: "lar:///" }, r.ctx(`0x${SIB}`))).toMatchObject({ decision: "put", face: 1 });
-    expect(r.ran).toEqual(["engine:engine-h1:composite-h1"]);
+    expect(r.ran).toEqual(["island:h1"]);
   });
 });
 
@@ -166,7 +168,7 @@ describe("the door reaches a lane: a lit sibling's get, put or delete naming its
       {
         mountedKey: () => MOUNT, mountedOrdinal: () => 0,
         lit: (key: string) => (key === SIB ? { handleIndex: 1 } : null),
-        engine: async () => ({ tw5: {}, composite: {} }) as never,
+        run: async () => { ran.push("engine"); return { recipe: "default" }; }, view: async () => null,
         target: async (face: number, bag: string) => (bag === LANE ? { store: laneStore as never, owner: owner(face) } : null),
       },
       (lane) => async (args) => { ran.push(`lane:${lane.bag}:${(lane.store as unknown as { documentId: string }).documentId}`); return { bag: lane.bag, title: args["title"] }; });

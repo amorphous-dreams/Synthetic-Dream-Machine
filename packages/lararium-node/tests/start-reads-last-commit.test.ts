@@ -3,7 +3,8 @@
  * start looks at the titles moved since. Each story runs a real document, real files and the folder's real git.
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { existsSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -190,7 +191,7 @@ describe("a start reads its folder's last closing commit", () => {
     const shipped = (path: string) => new URL(`../${path}`, import.meta.url);
     expect(codeDigest([shipped("../lararium-tw5/dist/meme-write.js"), shipped("dist/src/disk-projector/siting.js")], (name) => {
       const [, pkg, ...sub] = name.split("/");
-      const { exports } = JSON.parse(readFileSync(shipped(`../lararium-${pkg}/package.json`), "utf8")) as { exports: Record<string, { import: string }> };
+      const { exports } = createRequire(import.meta.url)(`../../lararium-${pkg}/package.json`) as { exports: Record<string, { import: string }> };
       return shipped(`../lararium-${pkg}/${exports[[".", ...sub].join("/")]!.import}`).href;
     })).not.toBeNull();
   });

@@ -1,12 +1,6 @@
 /**
- * face-engine-source — what a LIT sibling face's own engine composes from on the daemon island (`face-engine`, EACH HAT
- * REACHED BY NAME): the island's daemon recipe with its canon following THIS face's relation; this face's own documents off
- * the vessel state (`makeLitFaceDocs`: its daemon canon, and the working, draft and personal slots its own wear named,
- * each owned by this face, nothing minted); the shared library bags and the oracle the island already holds; and a fresh
- * engine booted from the very bytes the island's engine booted from (`IslandContext.bootSet`, each re-hashed against its CID).
- *
- * The worn face's kahua stage and the place's daemon document stay out: the first folds under the worn face, the second holds
- * the vessel's own state, and neither belongs to the sibling's own wiki.
+ * face-engine-source — what a lit face's daemon wiki answers a VISIT from on the daemon island, and the boot every engine composed
+ * here takes: a fresh one from the very bytes the island's engine booted from (`IslandContext.bootSet`, each re-hashed against its CID).
  *
  * A LIT FACE RECEIVES VISITS (`composeCrossFaceViewSource`): a face's CROSS-FACE VIEW lays its daemon canon and working layer
  * and the shared libraries and floor (`crossFaceViewSlots`), and asks for no other: never its personal layer (PRIVATE), never a
@@ -17,9 +11,8 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
-import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
-import { KAHUA_BAG, daemonFaceCanonBag, expandRecipe, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { daemonFaceCanonBag, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { PRIVATE_SLOT_KINDS } from "@lararium/mesh/cross-face-reach";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
@@ -29,11 +22,11 @@ import { type DocHandle } from "@lararium/mesh/automerge";
 import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import type { FloorBag } from "@lararium/mesh/floor-bag";
-import { TW5Engine, crossFaceViewSource, preloadsFromCasBlob, type CrossFaceViewSource, type FaceBoot, type FaceEngineSource, type RecipeReadyBinding } from "@lararium/tw5";
+import { TW5Engine, crossFaceViewSource, preloadsFromCasBlob, type CrossFaceViewSource, type FaceBoot } from "@lararium/tw5";
 import type { LitFace, LitFaceDocs } from "./lit-face-target.js";
 import type { BindingKind } from "./resolve-binding.js";
 
-export interface SiblingEngineDeps {
+interface VisitDeps {
   /** The lit sibling the engine answers for. */
   readonly face: LitFace;
   /** The lit set's own documents off the vessel state. */
@@ -53,10 +46,8 @@ export interface SiblingEngineDeps {
   readonly hearth?: string;
 }
 
-const KINDS = ["working", "draft", "personal"] as const;
-
 /** Boot a fresh engine from the island's own boot set, every blob re-hashed against the CID that names it, over wave zero. */
-export function bootFromSet(bootSet: SiblingEngineDeps["bootSet"], resolveByCid: SiblingEngineDeps["resolveByCid"]): FaceBoot {
+export function bootFromSet(bootSet: VisitDeps["bootSet"], resolveByCid: VisitDeps["resolveByCid"]): FaceBoot {
   return async (seedFor) => {
     if (!bootSet || !resolveByCid) throw new Error("face-engine-unbootable: this island holds no boot set and CAS to boot a face's own engine from");
     const blob = async (cid: string, what: string): Promise<Uint8Array> => {
@@ -82,7 +73,7 @@ export function bootFromSet(bootSet: SiblingEngineDeps["bootSet"], resolveByCid:
  * set a mount of the wiki loads. Where the recipe's plugins refuse, the refusal is said and the wiki boots on the set its name alone
  * earns, so its records still read.
  */
-export function bootForRecipe(from: Partial<Pick<SiblingEngineDeps, "bootSet" | "resolveByCid">>, plugins: RecipePlugins | undefined, recipe: WikiRecipe): FaceBoot {
+export function bootForRecipe(from: Partial<Pick<VisitDeps, "bootSet" | "resolveByCid">>, plugins: RecipePlugins | undefined, recipe: WikiRecipe): FaceBoot {
   return async (seedFor) => {
     const ask: RecipePlugins = plugins ?? (async () => ({ ok: false, error: "this island asks no vessel for a recipe's plugins" }));
     let set = await ask(recipe);
@@ -95,30 +86,8 @@ export function bootForRecipe(from: Partial<Pick<SiblingEngineDeps, "bootSet" | 
   };
 }
 
-/** The sibling's engine source: its recipe, its own documents and the shared ones, and the boot. */
-export async function composeSiblingEngineSource(deps: SiblingEngineDeps): Promise<FaceEngineSource> {
-  const { face } = deps;
-  const { canonBag: _mounted, ...base } = deps.recipe;
-  const canon = face.relation !== null ? daemonFaceCanonBag(face.relation) : null;
-  const recipe: WikiRecipe = canon !== null ? { ...base, canonBag: canon } : base;
-  const slug = recipe.wikiSlug;
-  const own = [...KINDS.map((kind) => wikiSlotUri(slug, kind)), ...(canon !== null ? [canon] : [])];
-  const ready: RecipeReadyBinding[] = [];
-  for (const slot of own) {
-    const doc = await deps.docs(face.handleIndex, slot);
-    if (doc !== null && doc.owner === face.handleIndex) ready.push({ slot: slot as RecipeReadyBinding["slot"], handle: await deps.open(doc.url, slot) });
-  }
-  const stays = new Set<string>([...own, wikiSlotUri(slug, "temp"), KAHUA_BAG, DAEMON_BAG_ID]);
-  for (const slot of expandRecipe(recipe)) {
-    if (stays.has(slot)) continue;
-    const handle = deps.shared(slot);
-    if (handle) ready.push({ slot, handle });
-  }
-  return { boot: bootFromSet(deps.bootSet, deps.resolveByCid), recipe, ready, ...(deps.wear ? { wear: deps.wear } : {}) };
-}
-
 /** What a face's cross-face view composes from: the sibling engine's doors, and the worn face's own mounted documents. */
-export interface CrossFaceViewDeps extends Omit<SiblingEngineDeps, "wear"> {
+export interface CrossFaceViewDeps extends Omit<VisitDeps, "wear"> {
   /** The worn face's own document for a slot its island mounted (its working layer, its daemon canon), or null. Asked only
    *  where the face visited is the worn face. */
   readonly worn: ((slot: string) => DocHandle<LarDoc> | null) | null;

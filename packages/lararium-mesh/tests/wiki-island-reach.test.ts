@@ -5,7 +5,7 @@
  * receives, so a document it never mounts (another wiki's personal layer or draft, the daemon document whose binding tiddlers
  * name every face's personal layers, a face plane carrying that face's registrations) has no business reaching it. The pool marks
  * each wiki island's peer with the mount it serves (`markWikiIslandPeer`), and the vessel's verdict withholds every
- * document the vessel files under a bag that mount does not name (`wikiIslandWithholds`). A document the vessel files under
+ * document the vessel files under a bag that mount does not name (`wikiIslandReach, wikiIslandWithholds`). A document the vessel files under
  * no bag (the engine, the catalog, the oracle) still reaches it as before.
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed
@@ -15,7 +15,7 @@ import { Repo, type AutomergeUrl, type PeerId } from "@automerge/automerge-repo"
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import { attachMessageChannelSync, markWikiIslandPeer, wikiIslandPeersOf } from "../src/island-repo.js";
 import { shareConfigOf } from "../src/federation-gate.js";
-import { vesselDocBags, wikiIslandWithholds } from "../src/wiki-island-reach.js";
+import { vesselDocBags, wikiIslandReach, wikiIslandWithholds } from "../src/wiki-island-reach.js";
 import { expandRecipe, wikiBagUri, wikiSlotUri } from "../src/wiki-recipe.js";
 import { DAEMON_BAG_ID } from "../src/lar-uris.js";
 import { personaScopedBagIds } from "../src/persona-scope.js";
@@ -50,9 +50,7 @@ describe("a wiki island receives what its own mount names", () => {
       network: [],
       peerId: "vessel" as PeerId,
       shareConfig: shareConfigOf(async (peerId, documentId) => {
-        const island = wikiIslandPeersOf(repo).mountOf(peerId);
-        if (island && documentId !== undefined && wikiIslandWithholds(island, bagOf(String(documentId)))) return false;
-        return true;
+        return wikiIslandReach({ mountOf: (peer) => wikiIslandPeersOf(repo).mountOf(peer), bagOf, proven: () => true })(peerId, documentId) ?? true;
       }),
     });
     repos.push(repo);
@@ -85,10 +83,13 @@ describe("a wiki island receives what its own mount names", () => {
 
   it("CONTROL: an island the pool did not mark as a wiki island (the daemon island) reaches every document", async () => {
     const mount = { slug: "lararium", bags: expandRecipe({ wikiSlug: "lararium" } as never) };
-    expect(wikiIslandWithholds(mount, null)).toBe(false);
-    expect(wikiIslandWithholds(mount, wikiSlotUri("lararium", "draft"))).toBe(false);
-    expect(wikiIslandWithholds(mount, wikiSlotUri("notes", "working"))).toBe(true);
-    expect(wikiIslandWithholds(mount, DAEMON_BAG_ID)).toBe(true);
+    expect(wikiIslandWithholds(mount, null, "a-document")).toBe(false);
+    expect(wikiIslandWithholds(mount, wikiSlotUri("lararium", "draft"), "a-document")).toBe(false);
+    expect(wikiIslandWithholds(mount, wikiSlotUri("notes", "working"), "a-document")).toBe(true);
+    expect(wikiIslandWithholds(mount, DAEMON_BAG_ID, "a-document")).toBe(true);
+    // Two hats each hold a wiki of one name: a hat's island takes its own layer's document, and never the other hat's.
+    const hat = { ...mount, own: new Set(["my-draft"]) }, draft = wikiSlotUri("lararium", "draft");
+    expect(["my-draft", "their-draft"].map((id) => wikiIslandWithholds(hat, draft, id))).toEqual([false, true]);
     const repo = new Repo({ network: [] });
     repos.push(repo);
     expect(wikiIslandPeersOf(repo).mountOf("daemon-island")).toBeNull();
