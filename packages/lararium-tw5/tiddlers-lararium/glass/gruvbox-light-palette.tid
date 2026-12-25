@@ -1,6 +1,4 @@
 title: lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-light#/palette
-$fragment-parent: lar:///ha.ka.ba/lararium/tw5/palette/gruvbox-light
-$slot: #/palette
 color-scheme: light
 description: Gruvbox Light (the house palette)
 name: Gruvbox Light
