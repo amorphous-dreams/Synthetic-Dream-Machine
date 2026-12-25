@@ -503,9 +503,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const face = (daemonAuth.joinedFaces ?? []).find((f) => hearthName(bareKey(f.atom.key)) === keyId);
     return face ? lighting.get(bareKey(face.atom.key)) : undefined;
   };
-  /** A FENCE THAT CANNOT WAIT SAYS SO BY ONE NAME: the face lights on its own queue and stands neither lit nor shut yet. */
-  const stillWaking = (who: string, verb?: string): VerbRefusal =>
-    new VerbRefusal("face-still-waking", `face-still-waking: ${verb === undefined ? "" : `${verb}: `}${who} still lights on this island; ask again once it stands, and nothing ran.`);
   /** Wait while `presenter`'s face still lights. */
   const litOrRefused = async (presenter: string | undefined): Promise<void> => { if (presenter !== undefined) await lighting.get(bareKey(presenter)); };
   /** The lit sibling a hat's key-id names (`hatOfWikiId`), or null where none stands lit. */
@@ -1087,7 +1084,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       }
       lit = { group: entry.personaGroupId, key, hive: providers.get(key)?.provider ?? null, catalogUrl };
     }
-    if (lit === null && wakingByHandle(handleIndex)) throw stillWaking(faceWho(handleIndex));
     if (lit === null) throw new VerbRefusal("face-not-open", `face-not-open: ${faceWho(handleIndex)} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
     return { lit, wornFace };
   };
@@ -1098,6 +1094,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    */
   const visitedSeatOf = (ctx: IslandContext) => async (handleIndex: number, slug: string) => {
     const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
+    // A visit to a face still lighting waits on that light, then reads who stands.
+    await wakingByHandle(handleIndex);
     const { lit, wornFace } = litFaceOf(ctx, handleIndex);
     // A working layer the place holds belongs to no face, so no face holds a seat to leave words in.
     if (isPlaceWiki(slug)) throw new VerbRefusal("cross-face-wiki-unseated", `cross-face-wiki-unseated: the working layer of ${slug} belongs to the place, never to ${faceWho(handleIndex)}; leave the words in that face's daemon wiki. Nothing ran.`);
@@ -1121,6 +1119,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   const visitedWikiOf = (ctx: IslandContext) => async (handleIndex: number, slug: string): Promise<Pick<FaceEngine, "tw5" | "composite">> => {
     const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
     // A PLACE WIKI STANDS UNDER EVERY FACE: a visit reads the place's own document (`placeHeldWorkingUrl`), and asks no realm for a seat.
+    await wakingByHandle(handleIndex);
     const { lit, realmId } = isPlaceWiki(slug) ? { lit: litFaceOf(ctx, handleIndex).lit, realmId: null } : await visitedSeatOf(ctx)(handleIndex, slug);
     const key = `${handleIndex}\u0000${slug}`;
     const standing = visitedWikis.get(key);
@@ -3058,6 +3057,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           const face = key === undefined || (daemonAuth.atom && key === bareKey(daemonAuth.atom.key)) ? undefined : providers.get(key);
           return face ? holding(face.provider, run()) : run();
         },
+        // THE FENCE READS A SETTLED HOUSE: an ask from a face still lighting, or one naming such a face as its target, waits on
+        // that face's light; the check then reads it lit, or refuses it by what its light said.
+        ready: async (_verb, context) => {
+          if (context.presenter !== undefined) await lighting.get(bareKey(context.presenter));
+          const target = (context.invocation.args as Record<string, unknown> | undefined)?.["target"];
+          const face = typeof target === "number" ? target : typeof target === "string" && /^h?(0|[1-9]\d*)$/.test(target) ? Number(target.replace(/^h/, "")) : null;
+          if (face !== null) await wakingByHandle(face);
+        },
         check: (verb, context) => {
           if (!daemonAuth.atom) return;
           // A LIT FACE RECEIVES VISITS, AND ONLY READS: a tiddler door or meme verb naming another face as its `target` passes
@@ -3067,12 +3074,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           if (typeof target === "number" || (typeof target === "string" && /^h?(0|[1-9]\d*)$/.test(target))) {
             const face = typeof target === "number" ? target : Number(target.replace(/^h/, ""));
             const key = context.presenter === undefined ? bareKey(daemonAuth.atom.key) : bareKey(context.presenter);
-            if (lighting.has(key)) throw stillWaking("the face that asks", verb);
             const wears = key === bareKey(daemonAuth.atom.key) ? daemonAuth.handleIndex : litSiblings.get(key)?.handleIndex;
             if (face !== wears) {
               if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names ${faceWho(face)}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, a rename there moves it inside that layer, and any other write there needs that face worn (\`lares wear <n>\`).`);
               const lit = (typeof daemonAuth.handleIndex === "number" && face === daemonAuth.handleIndex) || [...litSiblings.values()].some((f) => f.handleIndex === face);
-              if (!lit && wakingByHandle(face)) throw stillWaking(faceWho(face), verb);
               if (!lit) throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — ${faceWho(face)} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
             }
           }
@@ -3337,7 +3342,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           ctx.post(mkDaemonFaceSettled(face.atom.key, "composed", true));
         }).catch(() => {}).finally(() => {
           if (lighting.get(key) === lit) { lighting.delete(key); unmet.delete(key); unheard.delete(key); }
-          // THE WAKING ENDS BY HEEDING THE DOORS: a leave that met this face still waking waits on a door's next pass, and this
+          // THE WAKING ENDS BY HEEDING THE DOORS: a leave that waited on this face's light waits on a door's next pass, and this
           // call gives it one, whether the face lit or refused.
           void flushOwedLeaves();
         });

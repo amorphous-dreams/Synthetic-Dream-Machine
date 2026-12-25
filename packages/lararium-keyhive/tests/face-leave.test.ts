@@ -404,11 +404,11 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     expect(intentEntryRecordsOfGroup(lost.doc, "face-s"), "nothing got left").toHaveLength(0);
   });
 
-  test("FL14 RED: a refusal no list names (a face that reads shut, still wakes, or a word minted tomorrow) never ends a leave: it waits, signs nothing, and lands at a later pass; CONTROL: FL9 ends on a named one", async () => {
+  test("FL14 RED: a refusal no list names (a face that reads shut, a wiki that has not woken, or a word minted tomorrow) never ends a leave: it waits, signs nothing, and lands at a later pass; CONTROL: FL9 ends on a named one", async () => {
     const s = await faceOf("face-s", 1), r = await faceOf("face-r", 2);
     for (const shut of [new VerbRefusal("face-not-open", "face-not-open: this one stands shut here"),
       new VerbRefusal("wiki-unreached", 'wiki-unreached: tiddler-put: the wiki "x@daemon" does not wake here (no-read-grant: face-not-open: this one stands shut here)'),
-      new VerbRefusal("face-still-waking", "face-still-waking: the island opens this face now"), new VerbRefusal("a-word-nobody-listed", "a-word-nobody-listed: a refusal minted tomorrow"),
+      new VerbRefusal("a-word-nobody-listed", "a-word-nobody-listed: a refusal minted tomorrow"),
       new VerbRefusal("votum-bag-unheld", "votum-bag-unheld: the face's own daemon wiki has no layer yet"), new VerbRefusal("votum-vower-ungranted", "votum-vower-ungranted: the sender has not lit since the start")]) {
       const landed = new Map<string, Record<string, unknown>>();
       const planes = { s: plane(), r: plane() };
