@@ -13,8 +13,8 @@ import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
 import { IRIS_SHRINE, callFaceOf, callReaderOf, carrierPageOf, hostHandled, type MacroCallParse } from "../src/modules/call.js";
 import { MSG_CALL_SEATS } from "../src/msg-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
-import { TIDDLER_CALL_SEATS, makeTiddlerGetReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
-import { VerbTable, callDoorOf, makeCallReactor, type LeaveAnswer } from "../src/verb-dispatcher.js";
+import { TIDDLER_CALL_SEATS, makeCarrierActReactor, makeTiddlerGetReactor, statusByAddress, tiddlerCallSource } from "../src/tiddler-verbs.js";
+import { VerbTable, callDoorOf, makeCallReactor, runPlan, type LeaveAnswer } from "../src/verb-dispatcher.js";
 import { CALL_CANON, CANON, DAEMON, MEME, SEALED, callRig, ctx, everywhere, refusalOf, rig, type Answer, type Cap, type CallRig, type Rig } from "./door-rig.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -372,12 +372,46 @@ describe.skipIf(wikiSkip)(`the herm answers for canon${skipNote}`, () => {
     await r.seat(DAEMON, { title: SPOKEN, text: "x" });
     for (const mu of [{ mu: "pentacle" }, {}]) expect(await r.call("rename", { title: SPOKEN, to: TO, ...mu })).toMatchObject({ decision: "renamed", mentions: { count: 1, named: [], herm: [`herm:${shared}`] } });
   });
+
+  test("a rename onto a title the herm alone holds lands here for any asker and names the herm's page; one a layer of this wiki holds waits for a hand", async () => {
+    await r.seat(DAEMON, { title: "Mine", text: "x" }, { title: "Other of mine", text: "x" }, { title: "Third of mine", text: "x" });
+    for (const mu of [{ mu: "pentacle" }, {}]) expect(await r.call("rename", { title: "Mine", to: LAW, ...mu })).toMatchObject({ decision: "renamed", note: expect.stringContaining(`put to ${HERMS}`) });
+    expect([r.text(LAW), herm.text(LAW)]).toEqual(["x", "the law"]);
+    expect((await r.call("rename", { title: "Other of mine", to: "Nobody holds this" }))["note"]).toBeUndefined();
+    const HELD = "lar:///ha.ka.ba/lares/api/held";
+    await r.seat(CANON, { title: HELD, text: "canon stacked here" });
+    await expect(r.call("rename", { title: "Third of mine", to: HELD })).rejects.toMatchObject({ reason: "hand-unattested" });
+  });
+
+  test("a rename an act sends meets the herm as the rename door does: one canon links refuses the whole act, dry or live, and one that lands names the herm's page", async () => {
+    herm = await rig({ as: "herm linked", relink: true });
+    r = await callRig({ relink: true, wikis: { shelf, herm } });
+    r.table.register("carrier-act", makeCarrierActReactor(r.opts));
+    const OLD = "lar:///ha.ka.ba/notes/old", FREE = "lar:///ha.ka.ba/notes/free", ELSE = "lar:///ha.ka.ba/lares/api/else";
+    herm.wiki.addTiddler({ title: LAW, type: "text/vnd.tiddlywiki", text: `see [[${OLD}]]`, "$origin-bag": CANON });
+    for (const [at, recipe] of [[r, {}], [shelf, { recipe: "shelf" }]] as const) {
+      await at.seat(DAEMON, { title: OLD, text: "x" }, { title: FREE, text: "free" });
+      const send = (from: string, to: string): string => `<$action-sendmessage $message="tm-rename-tiddler" from="${from}" to="${to}"/>`;
+      const act = async (text: string, more: Answer = {}): Promise<Answer> => {
+        const answer = await runPlan(r.table, { address: "acts/moves", carrier: "acts/moves", surface: "console", params: recipe, host: false, act: { title: "acts/moves", text }, ...more } as never, ctx());
+        await at.landed();
+        return answer;
+      };
+      const first = '<$action-setfield $tiddler="First" text="x"/>';
+      for (const more of [{ mu: { carry: "_0" } }, {}]) await expect(act(first + send(FREE, LAW) + send(OLD, ELSE), more)).rejects.toMatchObject({ reason: "act-message-refused", message: expect.stringContaining("rename-referrers-unreachable") });
+      expect([at.stands("First"), at.stands(LAW), at.stands(ELSE), at.stands(OLD)]).toEqual([false, false, false, true]);
+      expect(await act(first + send(FREE, LAW))).toMatchObject({ decision: "acted", wrote: ["First"], messages: [{ decision: "renamed", note: expect.stringContaining(`put to ${HERMS}`) }] });
+      expect(at.text(LAW)).toBe("free");
+    }
+  });
 });
 
 describe.skipIf(wikiSkip)(`another face's realm${skipNote}`, () => {
   const T = "lar:///ha.ka.ba/probe/face-realms.reach-their.daemon", THERE = `ahi-nalu:${T}`, GARDEN = `ahi-nalu:lar://garden/${T.slice("lar:///".length)}`;
   let seen: Answer[], left: Answer[], outcome: LeaveAnswer, visits: FaceVisits, own: Record<string, string>;
   let go: (verb: string, params: Record<string, unknown>, leaves?: boolean) => Promise<Answer>;
+  /** The house whose herm the call door asks. */
+  let house: CallRig;
   beforeEach(async () => {
     const other = await rig({ as: "other face" });
     r = await callRig();
@@ -392,6 +426,8 @@ describe.skipIf(wikiSkip)(`another face's realm${skipNote}`, () => {
       return target === undefined ? mine(args, c) : { ...(await theirs({ recipe: "default", ...rest }, c)), face: 1, visit: true, ...(recipe ? { wiki: recipe } : {}) };
     });
     for (const verb of ["tiddler-put", "tiddler-delete", "tiddler-rename"]) table.register(verb, r.table.get(verb)!);
+    house = r;
+    table.register("wiki-filter", (args, c) => house.table.get("wiki-filter")!(args, c));
     for (const [address, seat] of Object.entries(TIDDLER_CALL_SEATS)) table.answer(address, seat);
     go = (verb, params, leaves = true) => makeCallReactor(table, tiddlerCallSource({ ...r.opts, faceRealms: () => own, visits: () => visits,
       ...(leaves ? { leave: async (input) => { left.push(input as never); return outcome; } } : {}) }, () => null))({ verb, params, surface: "cli" }, ctx()) as Promise<Answer>;
@@ -414,6 +450,18 @@ describe.skipIf(wikiSkip)(`another face's realm${skipNote}`, () => {
     own = { iris: "default" };
     await expect(get(`mara:${T}`)).rejects.toMatchObject({ reason: "address-owner-unknown" });
     expect(await get(`iris:${T}`)).toMatchObject({ recipe: "default" });
+  });
+
+  test("a rename left there refuses while canon in the herm links the title, lit or dark, and nothing leaves", async () => {
+    const herm = await rig({ as: "herm linked", relink: true }), LAW = "lar:///ha.ka.ba/lares/api/law";
+    house = await callRig({ wikis: { herm } });
+    outcome = { status: "landed", id: "v1", outcome: "cid" };
+    const rename = (title: string): Promise<Answer> => go("rename", { title, to: `${T}-next` });
+    await rename(THERE);
+    expect(left.splice(0)).toMatchObject([{ args: { title: T, to: `${T}-next` } }]);
+    herm.wiki.addTiddler({ title: LAW, type: "text/vnd.tiddlywiki", text: `see [[${T}]]`, "$origin-bag": CANON });
+    for (const title of [THERE, `quiet:${T}`]) await expect(rename(title), title).rejects.toMatchObject({ reason: "rename-referrers-unreachable", message: expect.stringContaining(`herm:${LAW}`) });
+    expect(left).toEqual([]);
   });
 
   test("a write leaves its record in that face's own layer, or waits for it to open, or answers its refusal; nothing runs at home", async () => {
