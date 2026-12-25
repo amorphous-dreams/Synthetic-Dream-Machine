@@ -61,7 +61,7 @@ export class StillRunning {
   onTestModuleQueued(module) { this.write({ at: "file-start", project: module.project.name, file: this.fileOf(module) }); }
   onTestRunStart(specs) { this.write({ at: "run", files: specs.map((s) => relative(REPO, s.moduleId)) }); }
   onTestCaseReady(test) { this.begin(test.id, test.module, test.fullName); }
-  onTestCaseAnnotate(test, note) { const s = this.standing.get(test.id); if (s && note.type === "holds") s.holds = note.message; }
+  onTestCaseArtifactRecord(test, artifact) { const s = this.standing.get(test.id); if (s && artifact.type === "lararium:holds") s.holds = artifact.held; }
   onTestCaseResult(test) { const r = test.result(); this.end(test.id, test.module, test.fullName, r.state, r.errors ?? []); }
   onHookStart({ name, entity }) { if (name.endsWith("All")) this.begin(`${entity.id}:${name}`, entity.module ?? entity, name); }
   onHookEnd({ name, entity }) { if (name.endsWith("All")) this.standing.delete(`${entity.id}:${name}`); }
