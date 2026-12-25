@@ -29,6 +29,8 @@ touching the browser vessel surface. Four classifications:
 
 !!! packages/lararium-tw5/src/tw5-browser-surface.ts
 
+''The file left.'' `packages/lararium-tw5/src/tw5-browser-surface.ts` left the tree with commit c0ee64051f: nothing called its three exports once the page booted its own engine over a real document. The table records the classes its shores held; each later mention of the file on this page names that departed adapter.
+
 | Shore | Class | Note |
 |---|---|---|
 | `mountPanel(engine, container: HTMLElement)` | Adapter | The host calls it; the body couples `window.document`, `shadowRoot`, and `$:/core/ui/RootTemplate`. It stands as the adapter entry point. |
@@ -120,6 +122,6 @@ These patterns stay out of the package and out of worker-side authority.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zBm_VHDfK67jsNKw6haL1u0UgTh5KGWuMIPk8ieZIzU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HXkXrWfJAwMcNN4jQcaCEz-sKigm1zTCu1wfXal1KOU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -4,17 +4,18 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-cacheable   = true
-role        = "Named TW5 projection adapter: the file holding TW5 DOM/RootTemplate references at the browser shore"
-source-file = "packages/lararium-tw5/src/tw5-browser-surface.ts"
-title       = "lar:///ha.ka.ba/lararium/tw5/tw5-browser-surface"
-type        = "text/memetic-wikitext+tiddlywiki"
-uri-path    = "ha.ka.ba/lararium/tw5/tw5-browser-surface"
+cacheable = true
+role      = "Named TW5 projection adapter: the file holding TW5 DOM/RootTemplate references at the browser shore"
+title     = "lar:///ha.ka.ba/lararium/tw5/tw5-browser-surface"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lararium/tw5/tw5-browser-surface"
 ```
 
 <<~ ahu slot=`#/contract`>>
 
 !! Contract
+
+''The file left.'' `packages/lararium-tw5/src/tw5-browser-surface.ts` left the tree with commit c0ee64051f: nothing called its three exports once the page booted its own engine over a real document. What follows describes the adapter as it stood.
 
 `tw5-browser-surface.ts` defines the ''named TW5 projection adapter'' for the browser vessel.
 
@@ -51,6 +52,6 @@ engine. No worker-side TW5 authority may import these types without an explicit 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5o6UmcLNNv4chHR7JKxN4Cx50FWo2gKm5mKbEZJLC2Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Gg25OzBJ-Zs5dhP-AeSg0RPwhA0rG-HE3b05S2zjtyE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
