@@ -1291,6 +1291,13 @@ test("RED a landing the machine refused a process to asks again; a true red stil
   assert.equal(puts[0][1].breath, "fault");
 });
 
+test("RED a refused build names the compiler's own error, never its exit line alone", async () => {
+  const puts = [];
+  const stdout = `src/filters/breath.ts(25,41): error TS2352: Conversion of type 'a'\n${"npm noise\n".repeat(20)}Exit status 1`;
+  await land({ title: "crest", ask: { heads: [], forge: "node", repo: "r" } }, { trunk: async () => { throw Object.assign(new Error("exit 1"), { stdout }); }, put: async (...args) => puts.push(args) });
+  assert.match(JSON.stringify(puts), /breath\.ts\(25,41\): error TS2352/);
+});
+
 test("a long diagnostic still carries its resource refusal into the verdict", async () => {
   const puts = [];
   const verdict = await land({ title: "crest", ask: { heads: [], forge: "node", repo: "r" } }, {
