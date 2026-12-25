@@ -305,11 +305,6 @@ describe.skipIf(wikiSkip)(`the herm answers for canon${skipNote}`, () => {
     expect((await r.call("get", { title: LAW, bag: DAEMON }))["tiddler"]).toBeNull();
   });
 
-  test("words added to a borrowed page never land alone over it", async () => {
-    for (const params of [{ append: "one more line" }, { replace: "the", with: "my" }]) await expect(r.call("put", { title: LAW, ...params })).rejects.toMatchObject({ reason: expect.stringMatching(/-target-missing$/) });
-    expect(r.stands(LAW)).toBe(false);
-  });
-
   test("a silent herm leaves the miss and says so", async () => {
     r = await callRig({ wikis: { shelf } });
     expect((await r.call("get", { title: LAW }))["miss"].words).toContain("the herm gave no answer, and its canon may hold this");

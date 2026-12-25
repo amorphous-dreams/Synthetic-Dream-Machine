@@ -136,7 +136,7 @@ export const SUMMONED_ARG = "--summoned";
  * WHICH WAKE THIS SEAT OWES (ah.lands.everywhere): the om hook stands in two seats. The checkout's own `.claude/settings.json`
  * seats it `--summoned` (`claude.om-summoned`, through `$CLAUDE_PROJECT_DIR`), so a forge body wakes its stream wherever its
  * home's hook names a script the forge never holds (the host's `~/.claude` binds there, its commands aimed at the host's clone:
- * live 2026-12-17, a body woke with no card, never read the ah line, and landed its hum by `lares put append=<a path>`). The home
+ * live 2026-12-17, a body woke with no card, never read the ah line, and landed a path as its hum). The home
  * seat (`claude.om-hook`) wakes the familiar, and a summoned body where no checkout seat stands (Codex, Copilot, a Claude session
  * outside a checkout). Where both seats stand for one Claude body, the home seat yields, so the body reads one card.
  * Answers "summoned", "familiar", "yield" (a sibling seat wakes it) or "none" (this seat owes nothing). Pure.

@@ -403,13 +403,13 @@ async function restHum(args: ParsedArgs, argv: readonly string[], seamStdin: (()
 
 /**
  * QUEUE A SPIRIT LINE WHOLE (iris.keeps.an-outbox): `ah` and `hum` run several calls in order, so the outbox keeps the line itself
- * and the stdin it carried (`file=-`, `text=-`, `append=-`), and a pour replays it in a child `lares`. The command answers
+ * and the stdin it carried (`file=-`, `text=-`), and a pour replays it in a child `lares`. The command answers
  * `queued` (exit 6) naming where it rests; null where this process names no outbox (the door's own refusal then stands).
  */
 export async function queueSpiritLine(args: ParsedArgs, argv: readonly string[], stdinOf: () => Promise<string>, why: string, restedFresh?: boolean): Promise<number | null> {
   const { enqueue, owedBand, owedParams, queuedWords, OutboxUnseated } = await import("../outbox.js");
   // A breath's words ride stdin with no `-` in the argv (ah.lands.everywhere): a line that already read them keeps them too.
-  const readsStdin = argv.some((word) => /^(file|text|append)=-$/.test(word)) || stdinWasRead();
+  const readsStdin = argv.some((word) => /^(file|text)=-$/.test(word)) || stdinWasRead();
   const stdin = readsStdin ? await stdinOf() : undefined;
   let queued: ReturnType<typeof enqueue>;
   try { queued = enqueue(lineIntent(argv, stdin), { hand: "cli", why }); }

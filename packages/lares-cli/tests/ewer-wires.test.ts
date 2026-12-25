@@ -42,7 +42,7 @@ function island(): { ctx: SummonCtx; records: Map<string, Record<string, string>
     soft: async (_verb, a) => {
       const title = String(a["title"]);
       const was = records.get(title) ?? { title, text: "" };
-      records.set(title, { ...was, text: `${was["text"]}${String(a["append"] ?? "")}` });
+      records.set(title, was);
       return { ok: true, output: { decision: "put" } } as never;
     },
   };

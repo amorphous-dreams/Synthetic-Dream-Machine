@@ -110,8 +110,8 @@ describe("splitCall: the call shape's one token rule", () => {
     expect(splitCall(["get", "filter=[field:x[=y]]"]).params).toEqual({ filter: "[field:x[=y]]" });
     expect(splitCall(["put", "title=T", "text="]).params).toEqual({ title: "T", text: "" });
   });
-  test("★ a value that starts like a flag rides whole: `with=--x` ★", () => {
-    expect(splitCall(["put", "title=T", "replace=a", "with=--x"]).params).toEqual({ title: "T", replace: "a", with: "--x" });
+  test("★ a value that starts like a flag rides whole: `text=--x` ★", () => {
+    expect(splitCall(["put", "title=T", "text=--x"]).params).toEqual({ title: "T", text: "--x" });
   });
   test("★ a word after a param refuses by name (ArgsError) ★", () => {
     expect(() => splitCall(["get", "title=x", "stray"])).toThrow(ArgsError);

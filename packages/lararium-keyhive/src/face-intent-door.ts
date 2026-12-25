@@ -466,8 +466,7 @@ export const LEAVE_ENDS: ReadonlySet<string> = new Set([
   // The seat: the receiving face holds none in that wiki, or one that only reads.
   "leave-seat-reads-only", "cross-face-wiki-unseated",
   // The words: what a put, a delete or a rename says of them, whenever they arrive.
-  "append-alone", "append-empty", "append-target-missing", "replace-absent", "replace-alone", "replace-ambiguous", "replace-span-missing",
-  "replace-target-missing", "replace-with-missing", "base-outside-span", "fields-malformed", "carrier-speaks-whole", "cut-malformed", "cut-not-omitted",
+  "base-outside-span", "fields-malformed", "carrier-speaks-whole", "cut-malformed", "cut-not-omitted",
   "pointer-digest-mismatch", "stage-path-shape", "family-carriage-derives", "family-gate-refused", "family-joins-by-text", "bench-marks-required",
   "wiki-card-derived", "tiddler-withheld", "ewer-key-malformed", "delete-mode-unknown", "delete-mode-unread", "rename-system-title",
   "bag-put-unreasoned", "bag-delete-unreasoned",

@@ -5,7 +5,7 @@
  * harness (the verb call mocked, the wire read back). A binary file read as words would land mangled; the put stages its raw
  * bytes into the content tier under their SHA-256 and carries a pointer (`_canonical_uri` and `_integrity` naming that
  * digest), which the door seats and verifies. A utf8 file rides as words, as before, and no type lands that the line never named.
- * The call door reads the host's bytes on this side alone (`crossHost`): `file=-` and `append=-` read stdin, and everything else
+ * The call door reads the host's bytes on this side alone (`crossHost`): `file=-` and `text=-` read stdin, and everything else
  * crosses as the params the line wrote (`fields` as its JSON, `unset` as its comma list), bound in the VM.
  */
 import { afterEach, beforeEach, describe, test, expect, vi } from "vitest";
@@ -136,7 +136,7 @@ describe("put file=<path>: a binary rides as a pointer, staged by its hash", () 
   });
 });
 
-describe("the call door's host crossings: file= and append= read the bytes a terminal holds", () => {
+describe("the call door's host crossings: file= and text= read the bytes a terminal holds", () => {
   test("★ file=- reads stdin as the text; a binary on stdin rides as an octet-stream pointer ★", async () => {
     expect(await crossHost({ title: "T", file: "-" }, sources("words from a pipe\n"))).toEqual({ title: "T", text: "words from a pipe\n" });
     const crossed = await crossHost({ title: "Blob", file: "-" }, sources(PNG));
@@ -145,19 +145,12 @@ describe("the call door's host crossings: file= and append= read the bytes a ter
     expect(crossed).not.toHaveProperty("text");
   });
 
-  test("★ append=- reads stdin as the words to append; append=<words> rides as written and reads nothing ★", async () => {
-    expect(await crossHost({ title: "Ledger", append: "-" }, sources("a dated note\n"))).toEqual({ title: "Ledger", append: "a dated note\n" });
-    const seat = sources("never read");
-    expect(await crossHost({ title: "Ledger", append: "a dated note" }, seat)).toEqual({ title: "Ledger", append: "a dated note" });
-    expect(seat.reads).toBe(0);
-  });
-
-  test("★ text=- reads stdin as the text (like append=-), never landing the one-byte word; text=<words> rides as written ★", async () => {
+  test("★ text=- reads stdin as the text, never landing the one-byte word; text=<words> rides as written ★", async () => {
     expect(await crossHost({ title: "T", text: "-" }, sources("words from a pipe\n"))).toEqual({ title: "T", text: "words from a pipe\n" });
     const seat = sources("never read");
     expect(await crossHost({ title: "T", text: "words" }, seat)).toEqual({ title: "T", text: "words" });
     expect(seat.reads).toBe(0);
-    await expect(crossHost({ title: "T", text: "-", append: "-" }, sources("x"))).rejects.toThrow(/stdin carries one source/);
+    await expect(crossHost({ title: "T", text: "-", file: "-" }, sources("x"))).rejects.toThrow(/stdin carries one source/);
   });
 
   test("file=<path> reads through the seated file reader; a file it cannot read refuses as usage, naming the path", async () => {
@@ -173,7 +166,7 @@ describe("the call door's host crossings: file= and append= read the bytes a ter
     expect(seat.reads).toBe(0);
   });
 
-  test("CONTROL: a line naming neither file= nor append=- crosses its params untouched and reads nothing", async () => {
+  test("CONTROL: a line naming neither file= nor text=- crosses its params untouched and reads nothing", async () => {
     const seat = sources("never read");
     expect(await crossHost({ title: "T", text: "w", fields: "{\"a\":\"b\"}", unset: "x" }, seat)).toEqual({ title: "T", text: "w", fields: "{\"a\":\"b\"}", unset: "x" });
     expect(seat.reads).toBe(0);

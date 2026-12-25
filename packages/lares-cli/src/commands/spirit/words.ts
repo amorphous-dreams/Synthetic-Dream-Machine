@@ -47,8 +47,7 @@ export const BURNED_WORD_PARAMS = ["file", "text", "record", "add"] as const;
 /**
  * A BREATH'S WORDS RIDE ONE ROAD, STDIN (ah.lands.everywhere; operator, 2026-12-17): an ah's and a hum's words come piped or in a
  * heredoc, never in a param, so a path never stands in for the words it names (live 2026-12-17: a body landed `/tmp/hum-ags/hum.txt`
- * as its hum through `lares put append=`). `file=`, `text=`, `record=` and `add=` refuse by name, as does a terminal with nothing
- * piped and words that hold nothing; `cure` names the line that lands them. Answers the words whole.
+ * as its hum). `file=`, `text=`, `record=` and `add=` refuse by name, as does a terminal with nothing piped and words that hold nothing; `cure` names the line that lands them. Answers the words whole.
  */
 export async function breathWords(args: ParsedArgs, cure: string): Promise<string> {
   const burned = BURNED_WORD_PARAMS.filter((name) => args.options[name] !== undefined || args.flags[name] === true);

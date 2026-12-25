@@ -425,23 +425,21 @@ function RouteCli([string[]]$argv, [bool]$followUp) {
     [Console]::Error.WriteLine("lares-container: $($argv[0]) names a record call, which rides the house door from the host CLI; run ``lares $($argv[0]) ...``")
     exit 2
   }
-  # The spirit verbs take `file=` or `append=`, each a token of its own. A token past a bare `--` rides untouched.
-  $isCallPut = $false
-  $isPut = $isCallPut -or ($argv.Count -ge 3 -and $argv[0] -ceq 'spirit' -and $argv[1] -cin @('ah', 'hum'))
+  # The spirit verbs take `file=`, a token of its own. A token past a bare `--` rides untouched.
+  $isPut = $argv.Count -ge 3 -and $argv[0] -ceq 'spirit' -and $argv[1] -cin @('ah', 'hum')
   if ($argv.Count -gt 0) {
     $sources = @()
     for ($i = 0; $i -lt $argv.Count; $i++) {
       $word = $argv[$i]
-      if ($word -ceq '--' -and -not $isCallPut) { break }
-      if ($word -cmatch '(?s)^file=(.*)$') { $sources += ,@($i, $Matches[1], 'file='); continue }
-      if (-not $isCallPut -and $word -cmatch '(?s)^append=(.*)$') { $sources += ,@($i, $Matches[1], 'append='); continue }
+      if ($word -ceq '--') { break }
+      if ($word -cmatch '(?s)^file=(.*)$') { $sources += ,@($i, $Matches[1]) }
     }
     foreach ($source in $sources) {
       if ($source[1] -cne '-' -and $source[1].StartsWith('-')) { Die 'name a host file whose path starts with ./ when it begins with -' }
     }
-    if ($isPut -and $sources.Count -gt 1) { Die $(if ($isCallPut) { 'name one host file: file=, once' } else { 'name one text source: file= or append=, once' }) }
-    if ($isPut -and $sources.Count -eq 1 -and $sources[0][1] -eq '') { Die "$($sources[0][2]) names no host file (an empty value)" }
-    # Every put streams its one named source: a call's `file=` (the whole text), a spirit verb's `file=` or `append=`.
+    if ($isPut -and $sources.Count -gt 1) { Die 'name one text source: file=, once' }
+    if ($isPut -and $sources.Count -eq 1 -and $sources[0][1] -eq '') { Die 'file= names no host file (an empty value)' }
+    # Every spirit verb streams its one named source, `file=` (the whole text).
     if ($isPut -and $sources.Count -eq 1) {
       $source = $sources[0]
       if ($source[1] -ne '-') {
@@ -458,7 +456,7 @@ function RouteCli([string[]]$argv, [bool]$followUp) {
         catch { Die "cannot read host file $($source[1])" }
         $script:HostInputFile = $hostPath
         $argv = @($argv)
-        $argv[$source[0]] = "$($source[2])-"
+        $argv[$source[0]] = 'file=-'
       }
     }
   }

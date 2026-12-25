@@ -91,8 +91,8 @@ function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: Retu
       runDeclaredEffect: async (verb, args, at) => {
         const paid = await admitShoreVotum(face.group, verb, args as Record<string, unknown>, at.agent, async () => ({ ok: false, reason: "no-grant" }), (bag) => (hooks.holds !== undefined ? hooks.holds(bag) : Promise.resolve(bag === BAG || bag.endsWith("/personal"))), roster);
         // The put law the door verb keeps, as the daemon wires it: the door names the votum (`leftId`, any caller's dropped) and the landed change
-        // carries it as its own message; a run that meets its own id answers noop. Create-only answers `exists`, a base that moved answers
-        // an append joins the standing text, else the record lands.
+        // carries it as its own message; a run that meets its own id answers noop. Create-only answers `exists`,
+        // else the record lands.
         const leave = doorArgsOfVotum(verb, paid, at.intentId);
         const title = String(leave["title"]);
         const have = landed.get(title);
@@ -124,8 +124,7 @@ function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: Retu
         }
         if (mark !== null && marks.has(mark)) return { decision: "noop" };
         if (leave["create"] === true && have !== undefined) return { decision: "exists" };
-        const text = typeof leave["append"] === "string" ? [have?.["text"], leave["append"]].filter((w) => typeof w === "string").join("\n") : (leave["fields"] as Record<string, unknown> | undefined)?.["text"];
-        landed.set(title, { ...(have ?? {}), ...(leave["fields"] as Record<string, unknown>), ...(text !== undefined ? { text } : {}), ...(typeof leave["leftBy"] === "string" ? { modifier: leave["leftBy"] } : {}), });
+        landed.set(title, { ...(have ?? {}), ...(leave["fields"] as Record<string, unknown>), ...(typeof leave["leftBy"] === "string" ? { modifier: leave["leftBy"] } : {}), });
         if (mark !== null) marks.add(mark);
         counts.set(title, (counts.get(title) ?? 0) + 1);
         hooks.afterLand?.();
@@ -301,12 +300,11 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     expect((await door.describe()).view.intents.find((i) => i.id === id)?.status).toBe("answered");
   });
 
-  test("FL8 RED: the house stops after the page landed and before its receipt rested: a fresh island over the planes' copies lands nothing twice, for create, base and append", async () => {
+  test("FL8 RED: the house stops after the page landed and before its receipt rested: a fresh island over the planes' copies lands nothing twice, for create and base", async () => {
     const s = await faceOf("face-s", 1), r = await faceOf("face-r", 2);
     const cases = [
       { name: "create", pre: undefined, args: { title: "Crash page", fields: { title: "Crash page", text: "left once" }, create: true, leftBy: "steward" }, text: "left once" },
       { name: "base", pre: { title: "Crash page", text: "v1" }, args: { title: "Crash page", fields: { title: "Crash page", text: "v2" }, base: "v1", leftBy: "steward" }, text: "v2" },
-      { name: "append", pre: { title: "Crash page", text: "head" }, args: { title: "Crash page", append: "tail", leftBy: "steward" }, text: "head\ntail" },
     ] as const;
     for (const c of cases) {
       const landed = new Map<string, Record<string, unknown>>(), counts = new Map<string, number>();

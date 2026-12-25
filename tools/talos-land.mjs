@@ -68,7 +68,9 @@ export function gatesOf(paths) {
   return { packages, witnesses: WITNESS_RUN, host };
 }
 
-/** The verdict line Talos lands in the asking spirit's working slot. Pure. */
+/** A stream's text with one more line at its end, a blank line before it. Pure. */
+export const withLine = (text, line) => { const held = String(text ?? "").trimEnd(); return `${held}${held === "" ? "" : "\n\n"}${line}\n`; };
+/** The verdict line Talos lands in the asking spirit's own stream. Pure. */
 export function verdictLine({ at, about, outcome, landed, why, gates, contained, trunk }) {
   const ran = gates?.ci ? ` (gates: the build, ${gates.ci})` : gates ? ` (gates: ${[...gates.packages.map((p) => `${p} suite`), "witnesses", ...gates.host.map((h) => `${h} owed to the host`)].join(", ")})` : "";
   if (outcome === "landed" && contained) return `[${at}] Talos: landed ${about}: contained, ${trunk}@${landed} already holds its every commit.`;
@@ -424,7 +426,7 @@ const lastLine = (error) => {
 
 /**
  * The domain arm's hands, as ports so a test drives them: `git(args, cwd)`, `run(cmd, args, opts)`, `put(title, fields)`,
- * `append(title, text)`, `provision(bench)`, `refresh(branch)` (fetch the trunk and the branch into the mirror), `claim(bench)`,
+ * `say(title, line)` (lands one line at the end of a stream), `provision(bench)`, `refresh(branch)` (fetch the trunk and the branch into the mirror), `claim(bench)`,
  * `release(bench)`, `scratch()` (a fresh LAR_ROOT per suite), `era()` (`alpha` | `beta`, the forge wiki's `$:/config/lares/talos/era`),
  * `trunk({ forge, repo })` (the trunk the forge wiki's entry names for the crest's seat, read where the crest names no target).
  * The walk folds no stream: it lays the trunk fact, and the trunk's hearing folds every head that landed (`trunkFolds`).
@@ -448,7 +450,7 @@ export async function land(open, hands) {
 }
 
 async function walkCrest(open, hands) {
-  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, aside = benchInForge, now = () => new Date(), shore = SHORE } = hands;
+  const { git, run, put, say, provision, refresh, mirror, benches, claim, release, scratch, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, aside = benchInForge, now = () => new Date(), shore = SHORE } = hands;
   const asked = open.ask?.heads ?? [];
   let heads = asked;
   // THE CREST NAMES ITS SEAT: the (forge, repo) its heads ride; a crest naming none lands nothing and says so.
@@ -479,7 +481,7 @@ async function walkCrest(open, hands) {
     if (verdict.outcome !== "fault" && (heads.length === 1 || verdict.outcome !== "refused")) {
       for (const h of heads) {
         const stream = streamOf(h.branch);
-        if (stream) await append(stream, `\n${verdictLine({ at: hhmm(now()), about: `${h.branch}@${h.sha}`, trunk, ...verdict })}\n`).catch(() => {});
+        if (stream) await say(stream, verdictLine({ at: hhmm(now()), about: `${h.branch}@${h.sha}`, trunk, ...verdict })).catch(() => {});
       }
     }
     return verdict;
@@ -622,7 +624,11 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   const run = (cmd, args, opts) => exec(cmd, args, { maxBuffer: 64 * 1024 * 1024, ...opts });
   const put = (title, fields) => exec("lares", ["put", `title=${wikiTitle("forge", title)}`, `fields=${JSON.stringify(fields)}`]);
   // An arm's stream rests in the forge wiki: the verdict lands there, never on its home twin (a twin that took words never burns).
-  const append = (title, text) => exec("lares", ["put", `title=${wikiTitle("forge", title)}`, `append=${text}`]);
+  // The stream reads, then lands whole under the base that read named; a stream already folded takes no line.
+  const say = async (title, line) => {
+    const live = await doorRead(title, "forge");
+    if (live !== null) await exec("lares", ["put", `title=${wikiTitle("forge", title)}`, `text=${withLine(live.fields.text, line)}`, `base=${live.base}`]);
+  };
   const scratch = () => mkdtemp(join(benches, ".talos-lar-"));
   // The CI reader: GitHub's verdict on a pushed head, run from the tree each read names; the era picks when it reads.
   // A landing names its bench (`tree`), so the reader runs from the tree it judges.
@@ -637,7 +643,7 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
     const fields = rewakeFieldsOf(live?.fields, sha);
     if (fields !== null) await put(stream, fields);
   };
-  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, era, trunk, aside };
+  return { git, run, put, say, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, era, trunk, aside };
 }
 
 /** One record through the door, `{ fields, hash }`, or null where the wiki holds none. */
