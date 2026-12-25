@@ -272,7 +272,7 @@ test("WL3 RED: no workflow installs Playwright, and every image field of every w
   }
   assert.deepEqual(found, []);
   assert.equal(literal, 0, "no workflow restates the pin: the capability probe holds it alone");
-  assert.equal(byRef, 0, "CONTROL: with the browser cells dim (tools/ci-cells.mjs BROWSER_DIM) no image field reads the pin; relit, ci.yml's two matrix vectors and held-out's weld driver read it by reference again (three or more)");
+  assert.equal(byRef, 1, "CONTROL: one cell reads the pin by reference, web-tw5, for the page walk (tools/ci-cells.mjs BROWSER_DIM `lit`); the suites relit, cli-mesh and held-out's weld driver read it too (three or more)");
 });
 
 test("WL4 CONTROL: an unpinned reference, a changed digest, a second image, a docker run and an install each fail; comments never count", () => {
