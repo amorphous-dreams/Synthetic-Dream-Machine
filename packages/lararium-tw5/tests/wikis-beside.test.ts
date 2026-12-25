@@ -12,30 +12,24 @@ import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 type Wire = { title: string; fields: Record<string, string>; tombstone?: boolean; mode?: string };
 const turn = async (): Promise<void> => { for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0)); };
 
-/** A road that records what a port sends and answers every write as applied, as an island that takes the words whole: each
- *  record echoes as a change the write caused, then the write's answer follows (a leave that echoes nothing took nothing). */
+/** A road that records what a port sends and answers every write as applied, as an island that takes the words whole. */
 function road(portId: string) {
   const sent: Array<Record<string, any>> = [];
   const listeners = new Set<(message: any) => void>();
-  let next = 0;
   const hear = (message: Record<string, unknown>): void => { for (const listener of [...listeners]) listener({ portId, ...message }); };
   return {
     sent, hear,
     transport: {
       send(message: Record<string, any>) {
         sent.push(message);
-        if (message["type"] === "port:write") queueMicrotask(() => {
-          const records = message["records"] as Wire[];
-          hear({ type: "port:changes", cursor: `c-${++next}`, entries: records.map((record) => ({ title: record.title, seq: ++next, fields: record.tombstone ? {} : record.fields, ...(record.tombstone ? { deleted: true } : {}), causedBy: [message["txId"]] })) });
-          hear({ type: "port:written", txId: message["txId"], status: "applied", applied: records.map((record) => record.title), failed: [] });
-        });
+        if (message["type"] === "port:write") queueMicrotask(() => hear({ type: "port:written", records: message["records"].map((record: any) => record.tombstone ? { title: record.title, fields: {}, deleted: true } : { title: record.title, fields: record.fields }) }));
       },
       onMessage(listener: (message: any) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     },
     writes: (): Wire[] => sent.filter((message) => message["type"] === "port:write").flatMap((message) => message["records"] as Wire[]),
     types: (): string[] => sent.map((message) => String(message["type"])),
     snapshot(records: Array<{ title: string; fields: Record<string, string> }>) {
-      hear({ type: "port:snapshot", snapshotId: `s-${++next}`, i: 1, n: 1, records: records.map((record, seq) => ({ ...record, seq: seq + 1 })) });
+      hear({ type: "port:snapshot", i: 1, n: 1, records });
     },
   };
 }
@@ -54,8 +48,7 @@ async function page() {
   (tw.lares ??= {}).here = "daemon";
   const roads = new Map<string, Road>();
   const face = road("port-daemon");
-  let tx = 0;
-  const faceAdaptor = makeGlassPortAdaptor({ wiki: tw.wiki, Tiddler: tw.Tiddler, transport: face.transport as never, portId: "port-daemon", wikiUri: "daemon", actor: "me", width: "full", mintTx: () => `face-${++tx}` });
+  const faceAdaptor = makeGlassPortAdaptor({ wiki: tw.wiki, Tiddler: tw.Tiddler, transport: face.transport as never, portId: "port-daemon", wikiUri: "daemon", actor: "me", width: "full" });
   face.snapshot([]);
   await turn();
   const released: string[] = [];
@@ -64,7 +57,7 @@ async function page() {
     port(word) {
       const made = road(`port-${word}`);
       roads.set(word, made);
-      return { transport: made.transport as never, portId: `port-${word}`, wikiUri: word, actor: "me", width: "full", mintTx: () => `${word}-${++tx}` };
+      return { transport: made.transport as never, portId: `port-${word}`, wikiUri: word, actor: "me", width: "full" };
     },
     released: (word) => { released.push(word); },
   });

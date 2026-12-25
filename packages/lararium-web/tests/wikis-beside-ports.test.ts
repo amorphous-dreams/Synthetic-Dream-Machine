@@ -58,12 +58,12 @@ test("a wake asks the vessel by the wiki's word, and a release closes that wiki'
   expect(await r.ports.options.wake("camp")).toBe("vessel-absent");
 });
 
-test("another vessel under the tab reopens every wiki's port by the adaptor's own reset", async () => {
+test("another vessel under the tab reaches every wiki's adaptor as the road's own word", async () => {
   const r = rig();
   const camp = r.ports.options.port("camp");
   const heard: any[] = [];
   camp.transport.onMessage((message) => heard.push(message));
   r.ports.rebound("tab-took-the-floor");
   await new Promise((resolve) => setTimeout(resolve, 5));
-  expect(heard).toEqual([{ type: "port:reset", portId: camp.portId, reason: "tab-took-the-floor" }]);
+  expect(heard).toEqual([{ type: "transport:rebound", reason: "tab-took-the-floor" }]);
 });

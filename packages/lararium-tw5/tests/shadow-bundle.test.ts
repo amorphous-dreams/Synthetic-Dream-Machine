@@ -20,7 +20,6 @@ async function page(here = "daemon") {
   (tw.lares ??= {}).here = here;
   const roads = new Map<string, { sent: any[]; snapshot(records: Array<{ title: string; fields: Record<string, string> }>): void; change(record: { title: string; fields: Record<string, string>; deleted?: true }): void }>();
   const hidden = new Set<string>();
-  let n = 0;
   const wikis = standWikisBeside(tw, {
     here,
     hidden: (_word, title) => hidden.has(title),
@@ -28,10 +27,10 @@ async function page(here = "daemon") {
       const portId = `port-${word}`, sent: any[] = [], listeners = new Set<(message: any) => void>();
       const hear = (message: Record<string, unknown>): void => { for (const listener of [...listeners]) listener({ portId, ...message }); };
       roads.set(word, { sent,
-        snapshot: (records) => hear({ type: "port:snapshot", snapshotId: `s-${++n}`, i: 1, n: 1, records: records.map((record, seq) => ({ ...record, seq: seq + 1 })) }),
-        change: (record) => hear({ type: "port:changes", cursor: ++n, entries: [{ ...record, seq: 1000 + n, causedBy: [] }] }) });
-      return { portId, wikiUri: word, actor: "me", width: "full", mintTx: () => `tx-${++n}`,
-        transport: { send(message: any) { sent.push(message); if (message.type === "port:write") queueMicrotask(() => hear({ type: "port:written", txId: message.txId, status: "applied", applied: [], failed: [] })); },
+        snapshot: (records) => hear({ type: "port:snapshot", i: 1, n: 1, records }),
+        change: (record) => hear({ type: "port:changes", entries: [record] }) });
+      return { portId, wikiUri: word, actor: "me", width: "full",
+        transport: { send(message: any) { sent.push(message); if (message.type === "port:write") queueMicrotask(() => hear({ type: "port:written", records: message["records"].map((record: any) => record.tombstone ? { title: record.title, fields: {}, deleted: true } : { title: record.title, fields: record.fields }) })); },
           onMessage(listener: (message: any) => void) { listeners.add(listener); return () => { listeners.delete(listener); }; } } as never };
     },
   });

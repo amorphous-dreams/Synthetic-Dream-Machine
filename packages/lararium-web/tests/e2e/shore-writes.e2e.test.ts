@@ -38,7 +38,7 @@ afterAll(async () => {
   if (preview && preview.exitCode === null) preview.kill("SIGTERM");
 });
 
-type StockPage = { lares?: { page?: { adaptor: { quiescent(): boolean; pendingWrites(): unknown[] } }; boot?: { state(): { phases: readonly string[] } } } };
+type StockPage = { lares?: { page?: { adaptor: { quiescent(): boolean; waitingTitles(): string[] } }; boot?: { state(): { phases: readonly string[] } } } };
 /** The stock page stands: the vessel reports live, the engine holds its port and the story paints. */
 const stockPageStands = (): Promise<unknown> => page.waitForFunction(() => {
   const house = (window as unknown as StockPage).lares;
@@ -60,7 +60,7 @@ test("served wiki saves a draft tiddler without worker errors", { timeout: 400_0
   // A title edit writes the draft again; the returned echo must not replace the newer text the person typed.
   await title.fill("Shore Write Probe Updated");
   // The title edit's write goes out first; quiescence read before it would pass on an idle port.
-  await page.waitForFunction(() => (window as unknown as StockPage).lares!.page!.adaptor.pendingWrites().length > 0, undefined, { timeout: 20_000, polling: 5 }).catch(() => undefined);
+  await page.waitForFunction(() => (window as unknown as StockPage).lares!.page!.adaptor.waitingTitles().length > 0, undefined, { timeout: 20_000, polling: 5 }).catch(() => undefined);
   // Wait for the port to go still (no write pending, no edit deferred), never for the value to equal the text: a poll-until-equal would hide the race.
   await page.waitForFunction(() => (window as unknown as StockPage).lares!.page!.adaptor.quiescent(), undefined, { timeout: 20_000 });
   assert.equal(await bodyEditor.inputValue(), "newer local composition — 漢字");

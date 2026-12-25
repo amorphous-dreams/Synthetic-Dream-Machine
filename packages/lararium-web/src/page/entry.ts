@@ -15,8 +15,7 @@
  *
  * THE PORT FOLLOWS THE VESSEL. One transport serves the page for its whole life and places through whichever vessel stands
  * now. When another vessel stands under the tab (this tab took the floor from one that closed, or the boot ran again), the
- * transport says `transport:rebound`, and the engine's port opens again on the new vessel and re-sends what waited
- * (`port-reopen.ts`).
+ * transport says `transport:rebound`, and the engine's port opens again on the new vessel and sends what waited.
  */
 import { paintCeremonyAsk, settleCeremonyAsk } from "../ceremony-page.js";
 import { makePortTransport } from "../port-transport.js";
@@ -126,11 +125,6 @@ const ports = makeWikiPorts({
     return now ? { place: (surface, binding, msg) => now.ports.place(surface, binding, msg), close: (binding) => now.ports.close(binding), openWiki: (surface) => now.openWiki(surface) } : null;
   },
   actor: () => vessel?.did ?? "",
-  trouble: (word, trouble) => {
-    if (!page) return;
-    if (trouble.kind === "gave-up") page.alert(`wiki/${word}`, `The road to ''${word}'' stays shut (${trouble.reason}).\n\n${waitingWords()}\n\n${RELOAD}`);
-    else if (trouble.kind === "reopened") page.settle(`wiki/${word}`);
-  },
 });
 
 const stand = async (stood: StoodVessel): Promise<void> => {
@@ -152,11 +146,6 @@ const stand = async (stood: StoodVessel): Promise<void> => {
     const made = await standPage({
       names, wikiUri: surface, actor: stood.did, signal: mine.ends.signal, pageWiki: [pageWiki.plugin], localTitles: [pageWiki.plugin["title"]!], booting: () => { mine.booting = true; },
       transport: { send: message => transport.send(message), onMessage: listener => transport.onMessage(message => listener(message as never)) },
-      trouble: (trouble) => {
-        if (!page) return;
-        if (trouble.kind === "gave-up") page.alert("port", `The road to ''${surface}'' stays shut (${trouble.reason}).\n\n${waitingWords()}\n\n${RELOAD}`);
-        else if (trouble.kind === "reopened") page.settle("port");
-      },
     });
     page = made;
     house["page"] = made;

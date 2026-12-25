@@ -36,8 +36,6 @@ export interface GlassPortOptions {
   width: Extract<PortWidthName, "full" | "skinny" | "story">;
   fields?: string[];
   localFilter?: string[];
-  /** Read by nobody: the page's own files still pass it, and it leaves with their next edit. */
-  mintTx?: () => string;
   /**
    * WHICH STORE TITLES THIS PORT OWNS. Several adaptors may share one store (the face's engine holds a pinned wiki's pages by
    * full address), and each hears every change of it: an adaptor sends, lands and sweeps only the titles this predicate admits, so

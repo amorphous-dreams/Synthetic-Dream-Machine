@@ -234,13 +234,13 @@ test("A3: a change still on its way holds the leave, and a landed one frees it",
   // title stands in no write in flight, and the leave must still hold.
   const sampled = await page.evaluate(async () => {
     const house = (window as unknown as PageHouse).lares;
-    const adaptor = house.page!.adaptor as unknown as { pendingWrites(): { title: string }[]; waitingTitles(): string[] };
+    const adaptor = house.page!.adaptor as unknown as { waitingTitles(): string[] };
     const held = (): boolean => { const event = new Event("beforeunload", { cancelable: true }) as BeforeUnloadEvent; const answer = window.onbeforeunload?.call(window, event); return (typeof answer === "string" && answer.length > 0) || event.defaultPrevented; };
     house.boot.state().stood!.vessel.ports.close(house.portBinding!);
     (window as unknown as PageHouse).$tw.wiki.addTiddler({ title: "Walk Waits To Go Again", text: "sent again after the port reopened" });
     const until = Date.now() + 20_000;
     while (Date.now() < until) {
-      const again = adaptor.waitingTitles().includes("Walk Waits To Go Again") && !adaptor.pendingWrites().some((write) => write.title === "Walk Waits To Go Again");
+      const again = adaptor.waitingTitles().includes("Walk Waits To Go Again");
       if (again) return { seen: true, held: held() };
       await new Promise<void>((resolve) => { const channel = new MessageChannel(); channel.port1.onmessage = () => resolve(); channel.port2.postMessage(0); });
     }

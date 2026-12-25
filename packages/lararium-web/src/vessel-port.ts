@@ -135,9 +135,8 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       case "coherence": return;
       case "port-msg": handlers.onPortMessage?.(msg.binding, msg.islandKey, msg.msg); return;
       case "port:refused":
-        // A placement the vessel refused reads as the transport's own refusal would have, and a refused open as its port gone.
-        handlers.onPortMessage?.(msg.binding, "", { type: "transport:refused", reason: msg.reason, binding: msg.binding, ...(msg.portId ? { portId: msg.portId } : {}) });
-        if (msg.opening && msg.portId) handlers.onPortMessage?.(msg.binding, "", { type: "port:gone", portId: msg.portId, reason: msg.reason, binding: msg.binding });
+        // A placement the vessel refused reads as the transport's own refusal would have.
+        handlers.onPortMessage?.(msg.binding, "", { type: "transport:refused", reason: msg.reason, opening: msg.opening, binding: msg.binding, ...(msg.portId ? { portId: msg.portId } : {}) });
         return;
       case "ask": handlers.onAsk?.({ askId: msg.askId, kind: msg.kind, act: msg.act, words: msg.words, face: msg.face }); return;
       case "ask:settled": handlers.onAskSettled?.(msg.askId); return;

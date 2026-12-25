@@ -6,15 +6,11 @@
  * record port alone and never touch the face's road. This module makes those transports and routes the vessel's replies to
  * them by binding; `standWikisBeside` (`@lararium/tw5/page`) seats the store and the port adaptor on each.
  *
- * A wiki's port reopens the way the face's does (`port-reopen.ts`): a port gone, a refused placement or another vessel under
- * the tab becomes the adaptor's own `port:reset`, paced.
- *
- * DAM: no clock of its own; `port-reopen.ts` paces.
+ * The adaptor on each road opens its own lost port again, so every message reaches it as it came.
  */
 import type { PortPlacement } from "@lararium/mesh/port-lease";
 import type { BesidePort } from "@lararium/tw5/page";
 import { makePortTransport } from "../port-transport.js";
-import { reopeningEar, type RoadMessage, type RoadTrouble } from "./port-reopen.js";
 
 /** The vessel doors a wiki's port needs: the three the face's transport already uses, and the wake. */
 export interface WikiPortVessel {
@@ -29,8 +25,6 @@ export interface WikiPortsOptions {
   readonly vessel: () => WikiPortVessel | null;
   /** Who writes (the worn face's did). */
   readonly actor: () => string;
-  /** A wiki's port reopens, reopened or gave up. */
-  readonly trouble?: (word: string, trouble: RoadTrouble) => void;
   readonly mint?: () => string;
 }
 
@@ -50,13 +44,10 @@ export function makeWikiPorts(opts: WikiPortsOptions) {
     roads.set(word, road);
     const portId = mint();
     return {
-      portId, wikiUri: word, actor: opts.actor(), width: "full", mintTx: mint,
+      portId, wikiUri: word, actor: opts.actor(), width: "full",
       transport: {
         send: (message) => road.send(message),
-        onMessage(listener) {
-          const ear = reopeningEar({ portId, forward: (message) => listener(message as never), ...(opts.trouble ? { trouble: (trouble: RoadTrouble) => opts.trouble!(word, trouble) } : {}) });
-          return road.onMessage((message) => ear(message as RoadMessage));
-        },
+        onMessage: (listener) => road.onMessage((message) => listener(message as never)),
       },
     };
   };
