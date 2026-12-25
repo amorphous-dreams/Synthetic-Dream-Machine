@@ -39,6 +39,8 @@
  *   R16  the vessel's search for a document an island made stays open until its first save lands, then finds it.
  *   R17  CONTROL: a document the store held never opens in an island that did not open it, though the island stood first.
  *   R18  RED: twelve loads the store holds back stop no thirteenth document's search.
+ *   R19  RED: a yes that lands while the holder still seats the asker carries the document to the island that waits on it.
+ *        CONTROL: a yes that lands once the asker sits carries it too.
  *   R14  a real worker thread, killed while it writes: the store loads every chunk that landed, the ledger drops the dead
  *        island's entries, and the vessel never opened its document. The worker runs the BUILT module (`dist/island-repo.js`).
  */
@@ -487,6 +489,40 @@ describe("the ledger and the relay", () => {
     await expect(vessel.repo.find(absent()), "the vessel's own search").rejects.toThrow(/unavailable/);
     const far = await standFar(vessel);
     await expect(far.repo.find(absent()), "a far peer's ask, answered through the vessel").rejects.toThrow(/unavailable/);
+  });
+
+  test.each([
+    ["R19 RED: a yes that lands while the holder still seats the asker", true],
+    ["R19 CONTROL: a yes that lands once the asker sits", false],
+  ])("%s carries the document to a search already refused", async (_name, whileSeating) => {
+    let contracted = false;
+    let judged = 0;
+    let seat!: () => void;
+    const seated = new Promise<void>((resolve) => { seat = resolve; });
+    class SlowSeatStorage extends MemoryStorage {
+      override async load(key: StorageKey) { if (key.includes("sync-state")) await seated; return super.load(key); }
+    }
+    if (!whileSeating) seat();
+    const holder: Repo = openRepo({ storage: new SlowSeatStorage(), network: [], signer: null, share: shareConfigOf(async () => contracted, (verdict) => { if (verdict.documentId === ford.documentId) judged++; }) });
+    const ford = holder.create<Doc>({ notes: { ford: "salt" } });
+    const vessel = standVessel();
+    const island = await standIsland(vessel);
+    const channel = new MessageChannel();
+    closing.push(() => { channel.port1.close(); channel.port2.close(); });
+    const refusals: string[] = [];
+    channel.port1.addEventListener("message", (e) => { const m = e.data as { type?: string; documentId?: string }; if (m?.type === "doc-unavailable" && m.documentId === ford.documentId) refusals.push(m.type); });
+    vessel.repo.networkSubsystem.addNetworkAdapter(new MessageChannelNetworkAdapter(channel.port1));
+    holder.networkSubsystem.addNetworkAdapter(new MessageChannelNetworkAdapter(channel.port2));
+    await until("the holder read its first verdicts of the asker", () => judged >= 2);
+    const asked = island.repo.find<Doc>(ford.url).catch(() => null);
+    if (!whileSeating) { await asked; await until("the holder refused the asker", () => refusals.length === 1); }
+    const before = judged;
+    contracted = true;
+    holder.shareConfigChanged();
+    await until("the holder read its verdicts again", () => judged === before + 2);
+    seat();
+    await until("the document reached the island", () => (island.repo.handles[ford.documentId]?.doc() as Doc | undefined)?.notes?.["ford"] === "salt");
+    expect(notesOf(await island.repo.find<Doc>(ford.url))).toEqual({ ford: "salt" });
   });
 
   test("R16: the vessel's search for a document an island made stays open until its first save lands, then finds it", async () => {
