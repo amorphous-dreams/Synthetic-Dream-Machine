@@ -43,6 +43,7 @@ import { tryDoor } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emit } from "../render.js";
 import { BARE_ADDRESS } from "../host-doors.js";
+import { handleWho } from "@lararium/mesh/face-who";
 
 export const HOUSE_PINS = "lar:///ha.ka.ba/lares/lararium/pins";
 export const FACE_PINS = "lar:///ha.ka.ba/memory/lararium/pins";
@@ -148,7 +149,7 @@ export async function readStatus(readers: HouseReaders, face: string | null): Pr
     revision,
     lit: lit ? `lit${standing}` : "dark: the vessel's socket answers no connect",
     litBy: lit ? "lit by: unread (`lares vessel read` names it)" : "lit by: none",
-    faces: lit ? `faces: ${face === null ? "the worn face" : `face ${face}`} (\`lares vessel roster\` names every seat)` : "faces: none lit",
+    faces: lit ? `faces: ${face === null ? "the worn face" : handleWho(face)} (\`lares vessel roster\` names every seat)` : "faces: none lit",
     canon: "canon lag: unread (`lares shore` names the lag and each pending removal)",
     keep: "keep due: unread (`lares rite receipts` names the keep line)",
     begun: "begun half: unread (`lares rite receipts` names each begun half)",
@@ -216,7 +217,7 @@ export async function verdict(readers: HouseReaders, status: StatusFields, face:
   // The worn wiki answered the pins read already (no face named): that answer stands as its verdict, and no second call goes out.
   const wiki = face === null && pinsAnswered !== null ? pinsAnswered : (await readers.call("get", { title: HOUSE_PINS, aperture: "pulse" })) !== null;
   const asker = face === null ? wiki : pinsAnswered !== null ? pinsAnswered : (await readers.call("get", { title: HOUSE_PINS, face, aperture: "pulse" })) !== null;
-  const who = face === null ? "your face" : `face ${face}`;
+  const who = face === null ? "your face" : handleWho(face);
   const parts = ["hearth lit", wiki ? "daemon wiki lit" : "daemon wiki dark", asker ? `${who} lit` : `${who} dark`];
   const ok = wiki && asker;
   return { lines: [`verdict: ${ok ? "lit" : "dark"} · ${parts.join(" · ")}`], exit: ok ? 0 : 1 };

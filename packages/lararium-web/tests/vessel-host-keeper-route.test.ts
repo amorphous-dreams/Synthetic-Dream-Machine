@@ -22,7 +22,6 @@ import { dialBrowserKeeper, keeperSeatOf, type HandPass, type KeeperRoute, lockB
 import { standCeremonyDoor, type DoorToPage } from "../src/workers/ceremony-door.js";
 import type { CeremonyAnswer, CeremonyAsk, VesselToCeremony } from "../src/ceremony-protocol.js";
 
-const SLOW = 180_000;
 const PASSPHRASE = "the keeper reads the real wire";
 const workers: Worker[] = [];
 const clients: BrowserKeeperClient[] = [];
@@ -82,7 +81,7 @@ describe("the keeper reads a ceremony's answer with the page's own codec", () =>
     expect(c.heard.map((m) => m.t), "the ceremony heard the ask, then settled").toEqual(["ask", "settled"]);
     expect(c.sent[0]!.byteLength, "the answer's buffer crossed by transfer").toBe(0);
     expect(await unlockBrowserCustody(idbName, [ticket as never])).toMatchObject({ reading: "opens" });
-  }, SLOW);
+  });
 
   test("KR2 declined answers null, and a malformed answer refuses by name across the keeper — CONTROL: unseated, the door decodes here", async () => {
     const idbName = await sealedStore();
@@ -101,7 +100,7 @@ describe("the keeper reads a ceremony's answer with the page's own codec", () =>
     next = passphrase(PASSPHRASE);
     const unseated = standCeremonyDoor(ceremony(() => unseated, () => next()).post, () => keeperSeatOf(idbName));
     expect(await unseated.ask({ kind: "unlock", act: "boot", face: null }), "CONTROL: the credential itself").toEqual({ kind: "passphrase", passphrase: PASSPHRASE });
-  }, SLOW);
+  });
 
   test("KR3 a hand ask's password proves at the page's own keeper and answers one pass for its act; a wrong password mints none", async () => {
     const idbName = await sealedStore();
@@ -121,5 +120,5 @@ describe("the keeper reads a ceremony's answer with the page's own codec", () =>
     expect(await refusal(keeper.act("hand.prove", [await door.ask({ kind: "hand", act: "floor accept", face: null })])), "a wrong password").toBe("no-slot-opens");
     next = () => ({ answer: null, transfer: [] });
     expect(await door.ask({ kind: "hand", act: "floor accept", face: null }), "declined: nothing to prove").toBeNull();
-  }, SLOW);
+  });
 });

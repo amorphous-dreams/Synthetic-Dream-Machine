@@ -99,14 +99,23 @@ const short = (rev) => String(rev ?? '').slice(0, 10);
  * The gates' verdict on one open raise, before any rite runs. Answers `{act:'answer', fields}` (the hand lands it and runs
  * nothing), `{act:'hold', why}` or `{act:'raise'}`. Pure.
  */
-export function raiseGate({ head, house, rite, pending = false }) {
+export function raiseGate({ head, house, rite, pending = false, quiet = false }) {
   if (sameRevision(head, house)) return { act: 'answer', fields: { breath: 'answered', answer: `raised ${short(house)}`, why: pending ? `the rite this hand began stood the house on ${short(head)}` : 'the house already stands on the head; no rite ran' } };
   if (rite) return { act: 'hold', why: `a rite already runs (${rite})` };
   // ONCE PER HEAD, ACROSS KEEPERS: a raise marked `raising` whose rite runs nowhere and whose house stands short of the head
   // ended unanswered (the keeper itself stood again mid-raise); it answers refused, never a second rite.
   if (pending) return { act: 'answer', fields: { breath: 'answered', answer: `refused the rite begun for ${short(head)} ended unanswered`, why: `the house reads ${short(house) || 'unread'}` } };
+  if (quiet) return { act: 'answer', fields: { breath: 'answered', answer: `stands ${short(house)}`, why: `${short(head)} moves tests and cloud checks alone since ${short(house)}, so no rite ran` } };
   return { act: 'raise' };
 }
+
+/**
+ * A QUIET LANDING LEAVES THE HOUSE STANDING (lar:///ha.ka.ba/course/a-quiet-landing-leaves-the-house-standing): git names every path
+ * between the revision the house stands on and the head asked, and where all of them hold tests or cloud checks a raise would only
+ * darken the doors. Any other path raises, and so does a diff that reads nothing. Pure.
+ */
+export const QUIET_PATH = /^(packages\/[^/]+\/tests\/|tests\/|\.github\/|tools\/[^/]+\.test\.mjs$)/;
+export const quietMoves = (paths) => paths.length > 0 && paths.every((path) => QUIET_PATH.test(path));
 
 /**
  * THE STOPPING LINES of a rite's whole output: the last `n` lines the shim (`lares-container:`) or the rite (`kūkulu:`) spoke, in
@@ -295,7 +304,7 @@ export async function clearDebt(clearing, { land, wear, abandon }) {
  * successor, on the new release, reads the trunk as it starts. So no hand raises a second head on the code it loaded before the first.
  */
 export function raiseKeeper(ports) {
-  const { put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, forgeUp = null, kukulu, land = null, wear = async () => false, contains = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, boot = machineBoot(), foldLanded = null, yields = () => false, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
+  const { put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, forgeUp = null, kukulu, land = null, wear = async () => false, contains = async () => false, moves = async () => [], abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, boot = machineBoot(), foldLanded = null, yields = () => false, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
   const ran = new Set();
   const bootWord = boot ? ` · boot ${boot}` : '';
   // A REFUSED READ SAYS SO: the hand goes on as over an unread record, and the log names the door's own words, once while they stay the same.
@@ -374,7 +383,8 @@ export function raiseKeeper(ports) {
       await riteEnds();
       return once();
     }
-    const gate = raiseGate({ head: open.head, house: rev, rite: running, pending });
+    const quiet = rev && !sameRevision(open.head, rev) ? quietMoves(await moves(rev, open.head).catch(() => [])) : false;
+    const gate = raiseGate({ head: open.head, house: rev, rite: running, pending, quiet });
     if (gate.act === 'answer') {
       const settled = sameRevision(open.head, rev) ? await settle(open.head) : null;
       const answer = settled === null ? gate.fields
@@ -537,6 +547,10 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
     put: (title, fields, unset = []) => lares(['put', `title=${wikiTitle('forge', title)}`, `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(',')}`] : [])]),
     trunk: async () => (await run('git', ['-C', checkout, 'ls-remote', 'origin', `refs/heads/${await trunkName()}`])).split(/\s+/)[0] || null,
     house: standingRevision,
+    moves: async (from, to) => {
+      await run('git', ['-C', checkout, 'fetch', '-q', 'origin', await trunkName()]);
+      return (await run('git', ['-C', checkout, 'diff', '--name-only', '--no-renames', from, to])).split('\n').filter(Boolean);
+    },
     rite: async () => riteOf(await procCmdlines(), process.pid, await pidSpaceOf('self')),
     riteEnds: async () => {
       // clockless: E — the rite's own end, by the kernel's word on every cmdline, wakes the hand; the pace only re-reads it, and no deadline gives up.

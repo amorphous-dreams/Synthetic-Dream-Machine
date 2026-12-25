@@ -244,7 +244,7 @@ beforeAll(async () => {
   // The answer carries the root's half; the joinee countersigns it with its own atom, as a landing does.
   const half = (JSON.parse(readFileSync(files.answer, "utf8")) as { edge?: { deviceEdge?: DeviceDelegationRootHalf } }).edge?.deviceEdge ?? null;
   edge = half ? await countersignDeviceDelegation(half, async (image) => Buffer.from(signUnder(seed, image)).toString("hex")) : null;
-}, 240_000);
+});
 
 afterAll(async () => { await lar?.stop(); if (courier) rmSync(courier, { recursive: true, force: true }); });
 
@@ -261,7 +261,7 @@ describe("e2e/face-join — the join against a live hearth", () => {
     // The seat moved the group: a Keyhive group carries the seat into every bag it reaches, with no re-grant.
     expect(rec.reKeyed).toBe(true);
     v1Outcome = g; v1Record = rec;
-  }, 120_000);
+  });
 
   test("V2 — a repeat of the same summons hands V1's act back and moves no epoch", async () => {
     expect(v1Outcome, "V1 runs first").not.toBeNull();
@@ -275,14 +275,14 @@ describe("e2e/face-join — the join against a live hearth", () => {
     expect(rec, "the record at the title is V1's, byte for byte").toEqual(v1Record);
     expect(rec.capEvents).toEqual(v1Record!.capEvents);
     expect(rec.reSealed).toEqual(v1Record!.reSealed);
-  }, 120_000);
+  });
 
   test("V3 — force re-keys a seated device", async () => {
     const g = await summon({ contactCard: joineeCard, deviceEdge: edge, force: true });
     expect(g["admitted"]).toBe(true);
     const rec = await recordedGrant(g);
     expect(rec.reKeyed).toBe(true);
-  }, 120_000);
+  });
 
   test("V5 — a hearth refuses to seat ITSELF, so one summons never draws two writers", async () => {
     // The request pins one hearth, yet a hearth handed its own edge in the summons still stands down: it knows itself by
@@ -293,12 +293,12 @@ describe("e2e/face-join — the join against a live hearth", () => {
     const g = await summon({ contactCard: joineeCard, deviceEdge: selfEdge });
     expect(g["admitted"]).toBe(false);
     expect(g["self"]).toBe(true);
-  }, 120_000);
+  });
 
   test("V4 — an edge signed by another root refuses, with a reason worth painting", async () => {
     const foreign = { ...(edge as DeviceDelegationTiddler), personaRootDid: `0x${"1".repeat(64)}` };
     const g = await summon({ contactCard: joineeCard, deviceEdge: foreign });
     expect(g["admitted"]).toBe(false);
     expect(String(g["reason"])).toMatch(/pinned root|edge refused/i);
-  }, 120_000);
+  });
 });

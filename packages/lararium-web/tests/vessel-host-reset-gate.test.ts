@@ -71,7 +71,7 @@ function burnOver(idbName: string) {
   return { env, askId, said, signals };
 }
 
-test("H1 RED custody standing and locked: the typed phrase and a wrong passphrase burn nothing, the right passphrase burns; H8 no word carries the secret", { timeout: 180_000 }, async () => {
+test("H1 RED custody standing and locked: the typed phrase and a wrong passphrase burn nothing, the right passphrase burns; H8 no word carries the secret", async () => {
   if (typeof indexedDB.databases !== "function") return;
   const idbName = fresh();
   await sealBrowserKeystore(idbName, ROUTE);
@@ -114,7 +114,7 @@ test("H1 RED custody standing and locked: the typed phrase and a wrong passphras
   expect(everything, "CONTROL: the haystack holds the public words").toContain("no-slot-opens");
 });
 
-test("H2 locked and unlocked read the same: one store draws the same standing, refusal and pass whatever this thread holds open", { timeout: 180_000 }, async () => {
+test("H2 locked and unlocked read the same: one store draws the same standing, refusal and pass whatever this thread holds open", async () => {
   if (typeof indexedDB.databases !== "function") return;
   const idbName = fresh();
   await sealBrowserKeystore(idbName, ROUTE);
@@ -134,7 +134,7 @@ test("H2 locked and unlocked read the same: one store draws the same standing, r
   indexedDB.deleteDatabase(idbName);
 });
 
-test("H3 a bare floor: no tree reads bare, the typed phrase alone burns, and no proof worker spawns", { timeout: 60_000 }, async () => {
+test("H3 a bare floor: no tree reads bare, the typed phrase alone burns, and no proof worker spawns", async () => {
   if (typeof indexedDB.databases !== "function") return;
   const idbName = fresh();
   (await openVesselIdb(idbName)).close();
@@ -147,7 +147,7 @@ test("H3 a bare floor: no tree reads bare, the typed phrase alone burns, and no 
   expect(gate.spawned(), "a bare floor needs no proof").toBe(0);
 });
 
-test("H4 a joined face alone: the face's own passphrase passes the gate, a wrong one refuses", { timeout: 180_000 }, async () => {
+test("H4 a joined face alone: the face's own passphrase passes the gate, a wrong one refuses", async () => {
   if (typeof indexedDB.databases !== "function") return;
   const idbName = fresh();
   await bindFirstFaceSlot(idbName, "persona-group-joined", ROUTE);
@@ -160,7 +160,7 @@ test("H4 a joined face alone: the face's own passphrase passes the gate, a wrong
   indexedDB.deleteDatabase(idbName);
 });
 
-test("H5 unverifiable: a slot tree that does not read takes the typed phrase under its own name; CONTROL: it read held first", { timeout: 180_000 }, async () => {
+test("H5 unverifiable: a slot tree that does not read takes the typed phrase under its own name; CONTROL: it read held first", async () => {
   if (typeof indexedDB.databases !== "function") return;
   const idbName = fresh();
   await sealBrowserKeystore(idbName, ROUTE);
@@ -181,7 +181,7 @@ test("H5 unverifiable: a slot tree that does not read takes the typed phrase und
   indexedDB.deleteDatabase(idbName);
 });
 
-test("H6 no verifier, no pass: custody that reads and a proof that cannot stand refuse gate-verifier-absent, and typed words pass nothing", { timeout: 180_000 }, async () => {
+test("H6 no verifier, no pass: custody that reads and a proof that cannot stand refuse gate-verifier-absent, and typed words pass nothing", async () => {
   if (typeof indexedDB.databases !== "function") return;
   const idbName = fresh();
   await sealBrowserKeystore(idbName, ROUTE);

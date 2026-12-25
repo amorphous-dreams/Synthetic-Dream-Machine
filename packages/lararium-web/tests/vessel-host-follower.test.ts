@@ -30,8 +30,6 @@ import { standVesselHost } from "../src/workers/vessel-host.js";
 import { client, standBroker } from "./fixtures/broker-scope.js";
 import { answerAt, boot, boundFace, fakeVessel, hostOver, ROUTE, stoodIn, until } from "./vessel-host.rig.js";
 
-const SLOW = 300_000;
-
 type Ask = Extract<VesselToPage, { t: "ask" }>;
 type Minted = { t: "port:minted"; wantId: string; port?: MessagePort; refused?: string };
 const mintedTo = (t: { heard: VesselToPage[] }): Minted | undefined => (t.heard as unknown as Minted[]).find((m) => m.t === "port:minted");
@@ -112,7 +110,7 @@ describe("a follower tab opens its own session over a brokered port", () => {
     const kinds = broker.seen.map((m) => (m as { t?: string }).t);
     expect(kinds, "the broker brokered both the vessel port and the ceremony port").toEqual(expect.arrayContaining(["vessel:claim", "vessel:offer", "ceremony:offer", "ceremony:claim"]));
     expect(broker.seen.filter((m) => carriesAnswer(m)), "nothing the broker saw carries the ceremony's answer").toEqual([]);
-  }, SLOW);
+  });
 
   test("FB4b RED a wrong route ends the follower alone — CONTROL: a want before hello mints nothing", async () => {
     const { owner, follower } = await standFloor("not this face's route");
@@ -127,7 +125,7 @@ describe("a follower tab opens its own session over a brokered port", () => {
     const refused = mintedTo(bare)!;
     expect(refused, "CONTROL: a want with no admitted session mints nothing").toMatchObject({ wantId: "w1", refused: "session-unadmitted" });
     expect(refused.port).toBeUndefined();
-  }, SLOW);
+  });
 });
 
 describe("a brokered port before its hello", () => {
@@ -145,7 +143,7 @@ describe("a brokered port before its hello", () => {
     expect(JSON.stringify(reply.error)).toContain("session-unadmitted");
     const ownReply = await owner.call({ t: "read:mirror-inputs", surface: "lararium" });
     expect(JSON.stringify(ownReply), "CONTROL: the admitted owner is never refused unadmitted").not.toContain("session-unadmitted");
-  }, SLOW);
+  });
 });
 
 /** THE ENGINE FACT, measured here and never assumed: closing one end of a MessageChannel fires `close` on the other. */
@@ -182,7 +180,7 @@ describe("a follower tab's session ends with its tab", () => {
       release();
     }, async () => true],
   ];
-  test.for(goings)("RED %s: its session ends alone, and the owner leaving then locks the house", { timeout: SLOW }, async ([, go, shown], ctx) => {
+  test.for(goings)("RED %s: its session ends alone, and the owner leaving then locks the house", async ([, go, shown], ctx) => {
     if (!(await shown())) ctx.skip("this engine fires no MessagePort close; FB8/FB9 carry the loss");
     const f = await standFloor(ROUTE);
     await until("the follower admitted", f.follower.admitted);
@@ -207,5 +205,5 @@ describe("a follower tab's session ends with its tab", () => {
     expect(floorHeard(f.follower.heard), "CONTROL: the follower hears no floor while its session stands").toBe(false);
     portCloses(f);
     await until("the house locks at its last session (the follower's port closed)", () => f.downs() === 1);
-  }, SLOW);
+  });
 });

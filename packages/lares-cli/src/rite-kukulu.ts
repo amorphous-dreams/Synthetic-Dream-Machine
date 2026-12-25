@@ -76,6 +76,7 @@ import { waitBoard, type BoardReading } from "./rite-board.js";
 import { RELEASE_UNBUILT, type FreshAnswer } from "./rite-fresh.js";
 import { compareGenesisDigests, ratchetWords, ratchetsDiffer, type GenesisDigests, seedRatchetStances, seedStanceWords } from "@lararium/mesh/genesis-compare";
 import type { IslandBreathRecord } from "@lararium/mesh/island-breath-verdict";
+import { handleWho } from "@lararium/mesh/face-who";
 
 export type RiteVerbAnswer =
   | { readonly ok: true; readonly output: Record<string, unknown> }
@@ -146,6 +147,10 @@ export interface StandReading {
  * tessera, and the head it began at.
  */
 export interface StandingBegin { readonly face: string; readonly ordinal?: number; readonly tessera: string; readonly head: string; readonly image?: string }
+/** One begun half as a line names it: its face (its group where no face stands named) and its tessera. */
+const halfWho = (half: { readonly face?: string; readonly group?: string; readonly tessera: string }): string =>
+  `${half.face === undefined ? half.group ?? "a face" : handleWho(half.face)} tessera ${half.tessera}`;
+
 /** One half of the raw debt: every kūkulu half resting unlanded on the line, whatever face still verifies it (a shut or rehived face's too). */
 export interface PendingBegin { readonly tessera: string; readonly group: string; readonly head: string; readonly image?: string; readonly face?: string }
 /** One vouch the resting offer carries, named by the lit face whose group it names. */
@@ -681,7 +686,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   }
   const tesseraeOf = (faces: readonly StandingBegin[]) => faces.map((f) => ({ face: f.face, tessera: f.tessera }));
   const resumeLine = (faces: readonly StandingBegin[]): string =>
-    `kūkulu: resuming the begin ${r.offer && r.offerAt ? `of ${r.offerAt}` : `at ${short}`}; no lei spent (${faces.map((f) => `${f.face} tessera ${f.tessera}`).join(", ")})`;
+    `kūkulu: resuming the begin ${r.offer && r.offerAt ? `of ${r.offerAt}` : `at ${short}`}; no lei spent (${faces.map(halfWho).join(", ")})`;
   /** The owed landing, by hand: it names the head and image each begun half names (a landing that names others refuses). */
   const landCallOf = (faces: readonly StandingBegin[]): string =>
     faces.map((f) => `lares rite land tessera=${f.tessera} head=${f.head}${f.image === undefined || f.image === "" ? "" : ` image=${f.image}`}${f.ordinal === undefined ? "" : ` face=${f.ordinal}`}`).join("; ");
@@ -710,7 +715,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     }
     const heads = [...new Set(off.map(({ p }) => p.head))];
     const allStale = off.every(({ p }) => p.head !== head);
-    const halves = off.map(({ p, w }) => `${p.face ?? p.group} tessera ${p.tessera} (begun at ${p.head.slice(0, 12)}${p.image === undefined ? "" : ` over ${p.image}`}: ${w})`).join(", ");
+    const halves = off.map(({ p, w }) => `${halfWho(p)} (begun at ${p.head.slice(0, 12)}${p.image === undefined ? "" : ` over ${p.image}`}: ${w})`).join(", ");
     // THE CLEARING LINE: each half a lit face holds, set down by the abandon under the line's lei (a kāpae over it: it spends
     // nothing, records no par over an image the vessel never ran, and conferre reads it abandoned); any seat holding the lei runs
     // it, the raise hand included. A half no lit face holds waits for its face.
@@ -721,7 +726,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     const held = off.filter(({ p }) => landable.has(p.tessera)), waiting = off.filter(({ p }) => !landable.has(p.tessera));
     const clear = [
       ...(held.length > 0 ? [`set each down under the lei (it spends nothing and records no par; conferre reads it abandoned): ${held.map(({ p }) => abandonLine(p)).join("; ")}`] : []),
-      ...(waiting.length > 0 ? [`${waiting.map(({ p }) => `${p.face ?? p.group} tessera ${p.tessera}`).join(", ")} waits for its face to stand again`] : []),
+      ...(waiting.length > 0 ? [`${waiting.map(({ p }) => halfWho(p)).join(", ")} waits for its face to stand again`] : []),
     ].join("; ");
     // ONE OTHER HEAD for EVERY pending half, each landable there: the rite rolled back to it lands them at their own head instead.
     const back = allStale && heads.length === 1 && pending.every((p) => p.head === heads[0] && landable.has(p.tessera)) ? `; or land it at its own head: lares rite kukulu rollback=${heads[0]!.slice(0, 12)} branch=${branch}` : "";
@@ -812,12 +817,12 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   };
   /** Land the halves whose image the standing vessel runs, each at its own head, and mark each head permanent at par; null where all landed. */
   const landStood = async (stood: readonly StandingBegin[]): Promise<{ code: number; data: Record<string, unknown> } | null> => {
-    ports.say(`kūkulu: the vessel already runs the image the begin at ${[...new Set(stood.map((f) => f.head.slice(0, 12)))].join(", ")} bound, so that raise stood and only its landing lacks; the rite lands it first, at its own head, and spends no lei (${stood.map((f) => `${f.face} tessera ${f.tessera}`).join(", ")})`);
+    ports.say(`kūkulu: the vessel already runs the image the begin at ${[...new Set(stood.map((f) => f.head.slice(0, 12)))].join(", ")} bound, so that raise stood and only its landing lacks; the rite lands it first, at its own head, and spends no lei (${stood.map(halfWho).join(", ")})`);
     for (const f of stood) {
       const landed = await ports.entry("rite-land", { tessera: f.tessera, head: f.head, image: f.image!, ...(f.ordinal === undefined ? {} : { face: f.ordinal }) });
       const why = !landed.ok ? landed.message : landed.output["par"] === true ? null : "it read no par";
       if (why === null) continue;
-      ports.say(`kūkulu: the landing of ${f.face} at its own head refused: ${why}; nothing spent, nothing moved. Land it by hand, then run \`${HAND_ACT}\` again: ${landCallOf([f])}`);
+      ports.say(`kūkulu: the landing of ${handleWho(f.face)} at its own head refused: ${why}; nothing spent, nothing moved. Land it by hand, then run \`${HAND_ACT}\` again: ${landCallOf([f])}`);
       return { code: 1, data: { ...base, begun: false, stopped: "standing", refusal: landed.ok ? "rite-land-off-par" : landed.code, ...owedOf(stood) } };
     }
     for (const at of new Map(stood.map((f) => [f.head, f])).values()) await markPar({ head: at.head, image: at.image!, branch });
@@ -864,7 +869,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
         ports.say(`kūkulu: the new vessel stands locked, so the host halves wait. ${open}, then land the rite: ${landCallOf(faces)}`);
         return { code: 0, data: { ...data, begun: true, landed: false, awaits: "unlock", ...owedOf(faces) } };
       }
-      ports.say(`kūkulu: the landing of ${f.face} refused: ${landed.message}`);
+      ports.say(`kūkulu: the landing of ${handleWho(f.face)} refused: ${landed.message}`);
       return { code: 1, data: { ...data, begun: true, landed: false, refusal: landed.code, ...owedOf(faces) } };
     }
     if (differs.length > 0) {
@@ -876,7 +881,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       // A HALF BOUND TO AN IMAGE NO VESSEL RAN answers by name (vulcan.keeps.the-rite-whole): its landing would rest a host half over
       // an image that never ran, so the answer carries the image the vessel runs (`ran`), and the raise hand lands none of them.
       const unran = faces.filter((f) => differs.includes(f.face) && f.image !== undefined && f.image !== "" && f.image !== landImage);
-      if (unran.length > 0) ports.say(`kūkulu: ${unran.map((f) => f.face).join(", ")} bind${unran.length === 1 ? "s" : ""} ${unran[0]!.image}, an image no vessel ran (the vessel runs ${landImage === "" ? "no digest" : landImage}); no hand lands ${unran.length === 1 ? "it" : "them"} over that image`);
+      if (unran.length > 0) ports.say(`kūkulu: ${unran.map((f) => handleWho(f.face)).join(", ")} bind${unran.length === 1 ? "s" : ""} ${unran[0]!.image}, an image no vessel ran (the vessel runs ${landImage === "" ? "no digest" : landImage}); no hand lands ${unran.length === 1 ? "it" : "them"} over that image`);
       ports.say(`kūkulu: the begun halves name what lands; a hand lands each by their words: ${landCallOf(faces.filter((f) => differs.includes(f.face)))}`);
       return { code: 1, data: { ...data, begun: true, landed: false, par: false, refusal: "rite-land-differs", ...(landImage === "" ? {} : { ran: landImage }), ...owedOf(faces.filter((f) => differs.includes(f.face))), ...(wayBack === undefined ? {} : { wayBack }) } };
     }
@@ -998,7 +1003,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     if (superseding.length > 0) {
       const at = [...new Set(superseding.map((p) => p.head.slice(0, 12)))].join(", ");
       const stood = standingRan ? standingRan : prior !== null && prior.revision !== "unlabeled" ? `revision ${prior.revision.slice(0, 12)}` : "its prior image";
-      ports.say(`kūkulu: this run supersedes the begin at ${at}, whose landing never started (the vessel still stands on ${stood}, not the head or image the begin bound): ${superseding.map((p) => `${p.face} tessera ${p.tessera}`).join(", ")}; the fresh begin at ${short} sets each down (it spends nothing more and records no par; conferre reads it abandoned) under the same lei`);
+      ports.say(`kūkulu: this run supersedes the begin at ${at}, whose landing never started (the vessel still stands on ${stood}, not the head or image the begin bound): ${superseding.map(halfWho).join(", ")}; the fresh begin at ${short} sets each down (it spends nothing more and records no par; conferre reads it abandoned) under the same lei`);
     }
     let begun = await ports.entry("rite-begin", { rite: RITE_KUKULU, branch, head, ...asImage, ...asFace, ...asSupersedes });
     let remedy = "";
@@ -1019,8 +1024,8 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       spent["tesserae"] = tesseraeOf(begunFaces);
       if (superseding.length > 0) spent["superseded"] = superseding.map((p) => ({ face: p.face, tessera: p.tessera, head: p.head }));
       if (waits.length > 0) spent["waits"] = waits;
-      ports.say(`kūkulu: begun; each lit face's lei returned and its guest half rests (${begunFaces.map((f) => `${f.face} tessera ${f.tessera}`).join(", ")})`);
-      for (const face of waits) ports.say(`kūkulu: ${face} carries no kukulu lei on this line and waits; the other faces' rite goes on`);
+      ports.say(`kūkulu: begun; each lit face's lei returned and its guest half rests (${begunFaces.map(halfWho).join(", ")})`);
+      for (const face of waits) ports.say(`kūkulu: ${handleWho(face)} carries no kukulu lei on this line and waits; the other faces' rite goes on`);
     }
   } else if (r.vessel === "standing") ports.say("kūkulu: the vessel stands locked, so no rite begins; the raise opens it, and the rite lands what it reads then");
   else ports.say("kūkulu: no vessel stands, so no rite begins; the raise reads the offer that rests, the admitted set, or your admit");
@@ -1068,8 +1073,8 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       offered = true;
       const names = (key: string): string[] => (Array.isArray(offer.output[key]) ? (offer.output[key] as unknown[]).map(String) : []);
       const faces = names("faces"), waits = names("waits");
-      ports.say(`kūkulu: the offer rests for the next vessel (${String(offer.output["lei"] ?? "?")} lei, a vouch for each of ${faces.length > 0 ? faces.join(", ") : "the lit faces"} over ${r.image})`);
-      for (const face of waits) ports.say(`kūkulu: ${face} carries no lei on this line and waits at the pūlama by name; the other faces stand lit`);
+      ports.say(`kūkulu: the offer rests for the next vessel (${String(offer.output["lei"] ?? "?")} lei, a vouch for each of ${faces.length > 0 ? faces.map(handleWho).join(", ") : "the lit faces"} over ${r.image})`);
+      for (const face of waits) ports.say(`kūkulu: ${handleWho(face)} carries no lei on this line and waits at the pūlama by name; the other faces stand lit`);
     }
   }
   if (restandStops(r)) ports.say(STOP_FLUSHES_LINE);

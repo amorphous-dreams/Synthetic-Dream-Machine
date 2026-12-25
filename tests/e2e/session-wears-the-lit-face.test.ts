@@ -29,7 +29,7 @@ let lar: LarInstance;
 beforeAll(async () => {
   lar = await targetInstance();
   if (!(await awaitRendezvous(lar))) throw new Error(`the staged daemon bound no rendezvous:\n${lar.bootLog().slice(-800)}`);
-}, 360_000);
+});
 afterAll(async () => { await lar?.stop(); });
 
 describe("e2e/session-wears-the-lit-face", () => {
@@ -45,7 +45,7 @@ describe("e2e/session-wears-the-lit-face", () => {
       { dataDir: vesselStorageDir(lar) }).catch((e: unknown) => ({ thrown: String(e) }));
     // The fence refuses before any cap check reads: the stranger is not the mounted face.
     expect(JSON.stringify(r)).toContain("content-mounted-only");
-  }, 90_000);
+  });
 });
 
 /**
@@ -135,7 +135,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
       if (status.code === 0 && faceBagOf(status) === wornBag) break;
       await new Promise((r) => setTimeout(r, 1000));
     }
-  }, 240_000);
+  });
   afterAll(async () => { await restand?.stopDaemonOnly(); await walk?.stop(); });
 
   /**
@@ -173,7 +173,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect(status.layers.find((l) => l.working), JSON.stringify(status.layers)).toMatchObject({ write: true });
     // A mounted canon layer reads `promotion-only`: writes reach canon by action verb alone, so the walk asks presence and a read.
     expect(status.layers.find((l) => l.bag === siblingBag), `the sibling daemon canon never opened: ${JSON.stringify(status.layers)}`).toMatchObject({ read: true, mounted: "promotion-only" });
-  }, 120_000);
+  });
 
   test("W1: a meme put as face 1 lands in face 1's working layer, face 1 reads it back, the worn face reads absent", async () => {
     const file = join(scratch, "sibling-lane.mem");
@@ -187,7 +187,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const worn = await walk.cli(["get", `title=${MEME}`, "meme=true", "mu=!0", "json=true"]);
     expect(out(worn), "the worn face never sees the sibling's working layer").not.toContain("Sibling stands in its own layer");
     expect(worn.code, out(worn)).not.toBe(0);
-  }, 180_000);
+  });
 
   test("W1b RED: face 1's write reaches plaintext under its own face root while face 0 stands worn, and never the worn root", async () => {
     const projections = walk.root;
@@ -219,7 +219,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     }
     expect(roots, "face 1's write reached plaintext under face 1's own root alone, while face 0 stood worn").toEqual([rootOf(1)]);
     expect(rootOf(1)).not.toBe(rootOf(0));
-  }, 120_000);
+  });
 
   test("W2: a record put as face 1 (its engine) lands in face 1's layer, face 1 reads it back, the worn face reads absent", async () => {
     const put = await asFace(walk, 1, ["put", `title=${TID}`, "text=sibling engine word", "create=true", "json=true"]);
@@ -233,7 +233,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect(worn.code, out(worn)).not.toBe(0);
     expect(errCode(worn)).toBe("not-found");
     expect(JSON.stringify(worn.json)).not.toContain("sibling engine word");
-  }, 180_000);
+  });
 
   test("W3: the worn face's own write still lands in its own layer, and the sibling reads it absent", async () => {
     const file = join(scratch, "worn-lane.mem");
@@ -250,7 +250,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect(tid.code, out(tid)).toBe(0);
     const seen = await asFace(walk, 1, ["get", "title=$:/walk/worn-engine", "json=true"]);
     expect(seen.code, out(seen)).not.toBe(0);
-  }, 180_000);
+  });
 
   test("W5 RED: reading every face's names leaves the census clean of held saves: no selves record waits in memory", async () => {
     const list = await walk.cli(["persona", "list", "json=true"]);
@@ -260,7 +260,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const census = await walk.cli(["vessel", "census", "json=true"]);
     const items = ((data(census)["census"] as { items?: Array<{ kind: string; bagId?: string | null }> } | undefined)?.items ?? []);
     expect(items.filter((i) => i.kind === "held-save"), `the census holds saves in memory: ${out(census)}`).toEqual([]);
-  }, 120_000);
+  });
 
   test("W4 CONTROL: a face that stands shut refuses `face-not-open` on a meme put and a record put, and nothing writes", async () => {
     const file = join(scratch, "shut-lane.mem");
@@ -271,7 +271,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const tid = await asFace(walk, 7, ["put", "title=$:/walk/shut-engine", "text=x", "create=true", "json=true"]);
     expect(tid.code).not.toBe(0);
     expect(errCode(tid), out(tid)).toBe("face-not-open");
-  }, 120_000);
+  });
 
   test("RA1 RED: the worn face reads face 1's working record and daemon canon by target=, and each answer names both faces", async () => {
     for (const target of ["1", "h1", "sibling-face"]) {
@@ -294,7 +294,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     // The worn face still reads its own wiki where it names no target.
     const own = await walk.cli(["get", `title=${TID}`, "json=true"]);
     expect(errCode(own), out(own)).toBe("not-found");
-  }, 180_000);
+  });
 
   test("RA2 RED: a title only in face 1's personal layer never answers a visit, and its personal bag refuses cross-face-private", async () => {
     const PRIVATE = "lar:///ha.ka.ba/memory/walk/sibling-private";
@@ -329,7 +329,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const siblingVisit = await asFace(walk, 1, ["get", `title=${WORN_PRIVATE}`, "target=0", "meme=true", "mu=!0", "json=true"]);
     expect(out(siblingVisit), "face 1's visit never reads the worn face's personal layer").not.toContain("WornPrivate stands in its own layer");
     expect(siblingVisit.code, out(siblingVisit)).not.toBe(0);
-  }, 180_000);
+  });
 
   test("RA3 RED: a shut target refuses face-not-open, and a write naming another face refuses cross-face-write-refused", async () => {
     const shut = await walk.cli(["get", `title=${TID}`, "target=7", "json=true"]);
@@ -343,7 +343,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
       const seen = face === null ? await walk.cli(words) : await asFace(walk, face, words);
       expect(errCode(seen), `nothing landed (${face === null ? "worn" : `h${face}`}): ${out(seen)}`).toBe("not-found");
     }
-  }, 180_000);
+  });
 
   test("W8 VOTA ON THE SIBLING'S OWN TURN: a ddate votum on the lit sibling's plane is answered by its own door, under its own atom, while face 0 stands worn; the same word again names the same votum and lands no second outcome", async () => {
     const word = ["intent", "issue", "ddate", "face=1", "every=true", `args=${JSON.stringify({ today: { year: 2026, month: 11, day: 21 } })}`];
@@ -376,7 +376,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const after = await walk.cli(["intent", "show", "face=1", "json=true"]);
     const outcomes = (JSON.parse(after.stdout.trim().split("\n").at(-1)!) as Shown).outcomes ?? [];
     expect(outcomes.filter((o) => o.cause === id)).toHaveLength(1);
-  }, 180_000);
+  });
 
   test("W6 EACH FACE LIVES ONE LIFE: a lock of the lit sibling closes it through its actor before its key locks; it then refuses work by name while the worn face keeps writing, and a fresh light serves it again", async () => {
     const door = await import(TEST_DOOR) as { unlockTestCustody: (root: string, act?: string, face?: number) => Promise<Record<string, unknown> | null> };
@@ -400,7 +400,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
       await new Promise((r) => setTimeout(r, 1000));
     }
     expect(relit?.code, relit ? out(relit) : "never asked").toBe(0);
-  }, 240_000);
+  });
 
   test("W7 RED: wear face 1 with face 0 lit, stop, boot, wear face 1 again: it stands, and no Archive reached another face's record", async () => {
     const door = await import(TEST_DOOR) as { unlockTestCustody: (root: string, act?: string, face?: number) => Promise<Record<string, unknown> | null> };
@@ -456,5 +456,5 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
       await new Promise((r) => setTimeout(r, 1000));
     }
     expect(out(back!), `the sibling's write before the stop did not survive the boot; the stop said:\n${stopLines}`).toContain("Before-stop stands in its own layer");
-  }, 480_000);
+  });
 });

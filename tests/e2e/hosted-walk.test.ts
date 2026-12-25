@@ -96,7 +96,7 @@ describe.skipIf(gaps.length > 0)("★ the walker route ships SHUT by name beside
     } });
     await growStagedQuorum(A.cli, A.root, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
     if (!(await awaitRendezvous(A))) throw new Error(`A reached live but bound no rendezvous:\n${A.bootLog().slice(-800)}`);
-  }, 400_000);
+  });
 
   afterAll(async () => {
     if (C) await C.stop();
@@ -115,7 +115,7 @@ describe.skipIf(gaps.length > 0)("★ the walker route ships SHUT by name beside
     gateA = decodeInvite(String(dataOf(inv)["invite"]))!.gatePubKey;
     expect(dataOf(roll)["docUrl"]).toBe(hostingDocUrl(nexusA, gateA));
     inviteB = String(dataOf(inv)["invite"]);
-  }, 60_000);
+  });
 
   test(`② B takes the invite and stands: the boot names \`walker-route-shut\` (${RULING}), A counts no redemption, B's wallet stays empty`, async () => {
     B = await standWalker("walkB", "wayfarer", inviteB);
@@ -126,7 +126,7 @@ describe.skipIf(gaps.length > 0)("★ the walker route ships SHUT by name beside
     const walks = (dataOf(await B.cli(["walk", "json=true"]))["walks"] ?? []) as Array<{ wallet: number; grant: unknown }>;
     expect(walks[0]?.wallet).toBe(0);
     expect(walks[0]?.grant ?? null).toBeNull();
-  }, 400_000);
+  });
 
   test("③ a second walker meets the same shut: named, and A still counts none", async () => {
     const inv = await A!.cli(["host", "invite", `relay=${relayA}`, "json=true"]);
@@ -134,5 +134,5 @@ describe.skipIf(gaps.length > 0)("★ the walker route ships SHUT by name beside
     C = await standWalker("walkC", "second-wayfarer", String(dataOf(inv)["invite"]));
     expect(C.bootLog(), "C's boot never named the shut walker route").toMatch(/walker-route-shut/);
     await noRedemptionWithin(OPEN_WALK_WINDOW_MS);
-  }, 400_000);
+  });
 });

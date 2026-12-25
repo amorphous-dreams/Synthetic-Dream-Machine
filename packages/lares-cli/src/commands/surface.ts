@@ -70,6 +70,7 @@ import { vesselDid } from "../env.js";
 import { askShore, readShoreList } from "../shore-core.js";
 import { settlementPreview } from "./shore-settlement.js";
 import { SURFACE_VERBS } from "../door-verbs.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 // ── the doors ───────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -107,7 +108,7 @@ export const LIVE_SURFACE_DOORS: SurfaceDoors = {
     // worn answer that one; the vessel refuses by name only when none stands worn.
     const index = answered ?? await wornFace();
     const petname = await ownPersonaPetname(makeFleetPetnameStore(sealedPetnameStore()), index);
-    if (petname === undefined || petname.trim() === "") throw new SurfaceRefused("surface-face-unnamed", `the face h${index} wears no pet name, so it makes no folder under faces/: name it (\`lares persona new ${index} name=<label>\`)`);
+    if (petname === undefined || petname.trim() === "") throw new SurfaceRefused("surface-face-unnamed", `the face at face=${index} wears no pet name, so it makes no folder under faces/: name it (\`lares persona new ${index} name=<label>\`)`);
     return { index, petname };
   },
   ...ROOT_CHECK_DOORS,
@@ -200,7 +201,7 @@ export function hostSurfaceDoors(house: string, ask: VesselAsk = SHIM_ASK, env: 
         return { index: data.face, petname: data.petname };
       }
       if (answer?.ok === false && typeof answer.error?.code === "string") throw new SurfaceRefused(answer.error.code, String(answer.error.message ?? ""));
-      throw new SurfaceRefused("surface-face-unanswered", `no face label under ${join(projections, "config", FACE_LABELS_DIR)} settles ${answered !== undefined ? `the face h${answered}` : "the worn face"}, and the vessel answered \`lares ${line.join(" ")}\` with ${r.code}: stand the vessel (\`lares up\`)`);
+      throw new SurfaceRefused("surface-face-unanswered", `no face label under ${join(projections, "config", FACE_LABELS_DIR)} settles ${answered !== undefined ? `the face at face=${answered}` : "the worn face"}, and the vessel answered \`lares ${line.join(" ")}\` with ${r.code}: stand the vessel (\`lares up\`)`);
     },
     ...hostCheckDoors(house, env),
     tree: () => new SyncedTree(syncedTreeDir(join(house, "hearth", "checkpoints", "projection"))),
@@ -531,7 +532,7 @@ const SUB_DOORS = SURFACE_VERBS;
 /** The face the house resolves and the pet name it wears: the one line the host asks the vessel. */
 async function cmdFace(args: ParsedArgs, doors: SurfaceDoors): Promise<number> {
   const face = await doors.face();
-  emit(args, { ok: true, data: { face: face.index, petname: face.petname }, human: () => console.log(`h${face.index} ${face.petname}`) });
+  emit(args, { ok: true, data: { face: face.index, petname: face.petname }, human: () => console.log(`${faceWho(face.index, face.petname)} (face=${face.index})`) });
   return 0;
 }
 

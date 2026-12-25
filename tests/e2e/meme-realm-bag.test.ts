@@ -267,7 +267,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     lines.push(`A nexus realm-bags → realm ${realmA || "(none)"}`);
     doors = lines.join("\n  ");
     console.error(`meme-realm-bag MEASURE the relation's doors:\n  ${doors}`);
-  }, 500_000);
+  });
 
   afterAll(async () => {
     if (C) await C.stop();
@@ -319,7 +319,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     expect(r.json?.["ok"]).toBe(false);
     // Named by A's realm, the read walks that realm alone: before any registration nothing reaches the bag there.
     expect(beforeB).toMatch(/not-found|neither mounts nor reaches by access/);
-  }, 60_000);
+  });
 
   test("⑤ A registers her bag on the realm's shared CRDT — steward-signed, read at CONTRACT", async () => {
     const reg = await A!.cli(["nexus", "realm-bag", "ford", "json=true"]);
@@ -337,14 +337,14 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const list = await A!.cli(["nexus", "realm-bags", "json=true"]);
     const bags = ((list.json?.["data"] as Record<string, unknown> | undefined)?.["bags"] ?? []) as Array<Record<string, unknown>>;
     expect(bags.map((b) => b["bag"])).toContain(USER_BAG);
-  }, 60_000);
+  });
 
   test("⑥ CONTROL: @crossroads carries that the bag exists and who keeps it — never its content", async () => {
     // The crossroads plane holds no record of the ledger's meme: the count never rides the herm.
     const r = await A!.cli(["get", `title=lar://crossroads/${PATH}`, "meme=true", "mu=!0", "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(false);
     expect(said(r)).toContain("not-found");
-  }, 60_000);
+  });
 
   /** The ford joins the stack of `who`'s own SHORE wiki (`lares wiki init` + `lares wiki add-bag`, engine.recipe.adds; the daemon
    *  wiki's recipe takes no add-bag): every container names a recipe, and
@@ -401,7 +401,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     expect(r.json?.["ok"], said(r)).toBe(true);
     // The author's line as WRITTEN, aligned by the canonical render (`bag      = "…"`): the VALUE reads back byte-whole.
     expect(String((((r.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "")).toMatch(/bag +=  *"salt: 12 · barley: 40"/);
-  }, 120_000);
+  });
 
   // THE MEASURE: B's own daemon says how each socket fared — on the ContactCard alone she is a STRANGER at A's
   // PRIVATE gate and meets SILENCE (no verdict, no refusal); on her LEAF admit, once she took the bundle A's quorum
@@ -469,7 +469,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     // C carries no charter of A's: A's realm lists no bag of A's on C.
     const list = await C!.cli(["nexus", "realm-bags", `realm=${realmA}`, "json=true"]);
     expect(bagsOf(list)).not.toContain(USER_BAG);
-  }, 60_000);
+  });
 
   test("⑧ CONTROL: a member at the read tier cannot `put bag=ford` — the stewards alone write", async () => {
     const file = join(rootB, "b-edit.mem");
@@ -478,7 +478,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     expect(r.json?.["ok"], said(r)).toBe(false);
     expect(said(r)).toMatch(/no writable layer|cannot write|refus|holds no steward's write in realm/i);
     refusalB = said(r);
-  }, 60_000);
+  });
 
   // ── THE STEWARD WRITE PATH ──────────────────────────────────────────────────────────────────────
   // The read cap is CONTRACT; the write cap is the NAMED STEWARDS' SET. A name enters a record by its own hand
@@ -496,7 +496,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const list = await A!.cli(["nexus", "realm-bags", "json=true"]);
     const bags = ((list.json?.["data"] as Record<string, unknown> | undefined)?.["bags"] ?? []) as Array<Record<string, unknown>>;
     expect(bags.map((b) => b["bag"])).toContain(USER_BAG);
-  }, 60_000);
+  });
 
   test("⑨ B asks to keep the bag — the record ACCRETES her name and waits on A's own hand", async () => {
     // THE STEWARD IS THE KEY B's WORN FACE PRESENTS TO THIS NEXUS — the nym her contract-in printed — and
@@ -518,7 +518,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     expect(data["counts"]).toBe(false);
     expect((data["awaiting"] as string[])).toHaveLength(1);
     named = true;
-  }, 180_000);
+  });
 
   test("⑩ CONTROL: while the ask waits, B's put still draws the SAME refusal and A's registration stands", async (ctx) => {
     if (!named) ctx.skip();
@@ -532,7 +532,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const lares = bags.find((b) => b["bag"] === USER_BAG);
     expect(lares, said(list)).toBeDefined();
     expect((lares?.["keptBy"] as string[] | undefined)?.length).toBe(1);
-  }, 60_000);
+  });
 
   test("★ A consents, then B's `put bag=ford` lands on the REALM doc ★", async (ctx) => {
     if (!named) ctx.skip();
@@ -561,7 +561,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     console.error(`meme-realm-bag MEASURE B put: ${said(put).trim().slice(0, 300)}`);
     expect(put.json?.["ok"], said(put)).toBe(true);
     bPut = true;
-  }, 360_000);
+  });
 
   // ⑪ STANDS. B's placement lands on the registration's own doc and A reads it back — the ford carries one
   // book in both directions. The wire that shows it (`LAR_WIRE_LOG=1` on both daemons, quoted by ⑬ (vi)):
@@ -584,7 +584,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const bGet = await B!.cli(["get", `title=${wikiTitle(SHORE, URI)}`, "bag=ford", "meme=true", "mu=!0", "json=true"]);
     expect(String((((bGet.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? ""), said(bGet)).toContain("#/b");
     expect(text, `A never read B's slot`).toContain("#/b");
-  }, 150_000);
+  });
 
   test("⑫ CONTROL: C — never named a steward — still cannot put; and B's STALE base moves nothing", async (ctx) => {
     if (!bPut) ctx.skip();
@@ -600,7 +600,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     expect(decision, said(r)).toMatch(/conflict/i);
     const after = await A!.cli(["get", `title=${wikiTitle(SHORE, URI)}`, "bag=ford", "meme=true", "mu=!0", "json=true"]);
     expect(String((((after.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "")).not.toContain("#/stale");
-  }, 150_000);
+  });
   // ⑭ THE KAHU CANON CROSSES ONLY TO KAHU HANDS (road P26; stable-founding-road #/rulings 2026-10-16 and 2026-10-18: the
   // live `lararium` document rests held by no vessel outside the Kahu cabal, and every other hand reads the
   // floor by CID). It runs while both daemons stand, ahead of ⑬'s teardown. A ingests one record into her OWN live canon
@@ -645,7 +645,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const put = await B!.cli(["put", `title=${wikiTitle("lararium", KAHU_URI)}`, "bag=lararium", `file=${file}`, "json=true"]);
     console.error(`meme-realm-bag ⑭ MEASURE B: put bag=lararium →${said(put).trim().slice(0, 200)}`);
     expect(put.json?.["ok"], `B writes no canon: ${said(put)}`).not.toBe(true);
-  }, 240_000);
+  });
 
   // ⑮ NO REGISTRATION WIDENS A VESSEL'S PRIVATE DOCUMENTS (lane `ralias`). A's catalog names itself and her daemon document
   // among its entries, so the realm-bag verb would read either as a book to register: the registration then seats the
@@ -673,7 +673,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     // CONTROL: the ford still crosses to B.
     const ford = await pollB(60_000);
     expect(ford.json?.["ok"], `CONTROL — B still reads A's ford through the realm: ${said(ford)}`).toBe(true);
-  }, 180_000);
+  });
 
   // ⑮b A VESSEL'S EDGE LEDGER NEVER BECOMES A REALM BOOK (road `T33`, the class half). A's `ledger:edge` keeps her roll
   // marks, frontier pins and `seen` entries; its id derives from her atom key, which her device edge shows in the clear.
@@ -752,7 +752,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
       console.error(`meme-realm-bag ⑮b MEASURE B's store for A's ledger: ${body.slice(0, 160)}`);
       expect(body.includes("dreamnet/edge-ledger/"), `B's store holds A's edge ledger: ${body.slice(0, 200)}`).toBe(false);
     } finally { await repoCopyB.rest().catch(() => {}); rmSync(copyB, { recursive: true, force: true }); }
-  }, 360_000);
+  });
 
   // ── ⑬ THE MEASURE: WHERE THE RETURN LANE STOPS ──────────────────────────────────────────────────
   // ⑪ stands red and its header names the seam as "past the wire" without saying WHICH of three stops
@@ -872,7 +872,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
 
     // The measure always reports; it never passes on absence of looking.
     expect(registered, `no standing registration for ${USER_BAG} — the measure had nothing to read`).not.toBe("");
-  }, 180_000);
+  });
 
   // ⑭b B'S OWN STORE, BY RAW ID. With B's daemon stopped (⑬ stops it; this stops it where ⑬ skipped), B's automerge
   // storage answers for A's live Kahu document: a replica B never received holds no record of A's canon.
@@ -890,5 +890,5 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
         expect(body.includes("p26.kahu.walk") || body.includes("tiddlers\":{\"lar:"), `B's store holds A's ${bag}: ${body.slice(0, 200)}`).toBe(false);
       }
     } finally { await repoB.rest().catch(() => {}); }
-  }, 60_000);
+  });
 });

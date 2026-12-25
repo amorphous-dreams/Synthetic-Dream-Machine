@@ -46,9 +46,6 @@ import { setMountedFace } from "@lararium/node";
 beforeEach(() => { setMountedFace(0); });
 afterEach(() => { setMountedFace(undefined); });
 
-// The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
-// entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 /** The three chair names — the PUBLIC Handles each founding persona answers to. */
 const KAHU = ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"];
@@ -76,7 +73,6 @@ describe("a hearth's three founding faces (CLI, real vault + disk)", () => {
   /** The seed card's code the founding printed (the read-back stands in on this staged root). */
   let card = "";
   beforeEach(async () => {
-    vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
     seatReadBackStandIn(true); // The harness explicitly stands in for the person reading each card back.
     root = mkdtempSync(join(tmpdir(), "lares-founding3-"));
     setEnv("LAR_ROOT", root);                       // isolates bags + vault-state + petname store under one tree

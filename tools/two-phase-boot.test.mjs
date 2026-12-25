@@ -137,7 +137,7 @@ function counting(readers) {
   return { calls, readers: wrapped };
 }
 
-test("a composition tears down off its floor and a fresh one stands on it", { timeout: 600_000 }, async (t) => {
+test("a composition tears down off its floor and a fresh one stands on it", async (t) => {
   const prior = { root: process.env.LAR_ROOT, relay: process.env.LAR_HERM_RELAY_PORT };
   const root = stage("live", { found: true });
   const bare = stage("bare", { found: false });

@@ -67,7 +67,7 @@ describe("secret-scan-stream", () => {
     }
     await pipeline(Readable.from(body()), zlib.createZstdCompress(), createWriteStream(zst));
     expect(await secretShapesStreamed(zstdChunks(zst))).toEqual([TOKEN]);
-  }, 120_000);
+  });
 
   test("SS4: a plain file reads by chunk; a window no larger than its overlap refuses", async () => {
     const plain = join(scratch, "plain.jsonl");

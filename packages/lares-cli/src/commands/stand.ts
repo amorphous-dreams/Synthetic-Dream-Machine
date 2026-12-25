@@ -329,7 +329,7 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
   //     MUST land before `lares nexus seal seat` seats the 2-of-3 quorum the immune antigen reads.
   //     Surfaced only under standup.
   const foundingHint: string[] | undefined = founding === undefined ? undefined : [
-    `Founder persona h0 stands as the operator-root — its root signs the founding bind; \`persona new 0\` names it (idempotent — loads the founder, sets its pet-name).`,
+    `The founder persona (face=0) stands as the operator-root — its root signs the founding bind; \`persona new 0\` names it (idempotent — loads the founder, sets its pet-name).`,
     // The founding names come from the OPERATOR, never from this build — the roster forms at the seat from
     // the personas that declared a Handle and stood for a chair. So the counsel shows the SHAPE and leaves
     // every name blank.

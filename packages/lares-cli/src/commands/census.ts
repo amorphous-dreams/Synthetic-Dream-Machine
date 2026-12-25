@@ -42,6 +42,7 @@ import { askShoreCensus, type ShoreCensus } from "../shore-core.js";
 import { udsSocketPresent } from "../local-connector.js";
 import { vesselDid } from "../env.js";
 import { emit } from "../render.js";
+import { faceWho } from "@lararium/mesh/face-who";
 
 /** One carrier whose file write the projector's queue still owes: its record rests in the store, so a stop drops nothing. */
 export interface OwedCarrier { readonly uri: string; readonly bagId: string | null; readonly island: string }
@@ -87,7 +88,7 @@ export interface CensusReading {
 
 /** The line a census over faces lit and none worn adds: the wear that lets the house settle, in the order a person runs it. */
 export const noFaceWornLine = (lit: readonly number[]): string =>
-  `no face worn (${lit.map((n) => `h${n}`).join(", ")} stand open): wear one (\`lares wear N\`), then down`;
+  `no face worn (${lit.map((n) => faceWho(n)).join(", ")} stand open): wear one (\`lares wear N\`), then down`;
 
 /** The two lines the census reads, injectable so a test drives them without a vessel. */
 export interface CensusLines {
@@ -169,7 +170,7 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
   }
   // A FACE STANDING LOCKED under a held key holds memory no census can read: each reads unanswered, by name, with its cure.
   const facesLocked = Array.isArray(custody?.["facesLocked"]) ? (custody!["facesLocked"] as unknown[]).filter((n): n is number => Number.isSafeInteger(n)) : [];
-  for (const n of facesLocked) unanswered.push({ part: `the face h${n}`, why: `h${n} stands locked; unlock it (\`lares pulama light ${n}\`), then down` });
+  for (const n of facesLocked) unanswered.push({ part: faceWho(n), why: `${faceWho(n)} stands locked; unlock it (\`lares pulama light ${n}\`), then down` });
   // Before any shore can run, the shut key and empty sealed rest prove this vessel has written nothing.
   // A malformed custody answer, held entry, or locked face still goes through the ordinary census.
   if (custody?.["op"] === "census" && custody["status"] !== "error" && custody["standing"] !== "herm"

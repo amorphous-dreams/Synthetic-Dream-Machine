@@ -517,7 +517,7 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
       expect(gone.status, gone.stderr).toBe(0);
       expect(readdirSync(box)).toEqual([]);
     } finally { rmSync(b.dir, { recursive: true, force: true }); }
-  }, 30_000);
+  });
 
   it("with no vessel standing the shim's void refusal passes through: code 3, the stand as its cure, no container run", () => {
     const b = bench({ running: false });

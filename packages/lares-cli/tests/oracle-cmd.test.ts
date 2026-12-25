@@ -86,7 +86,7 @@ beforeAll(() => {
       acquireIntoLibrary(file, { kind });
     }
   }
-}, 120_000);
+});
 // THE D6 SHELF: method `die`, six sides, one reading a face.
 beforeAll(() => {
   const dir = join(libraryBagHome(), "ha.ka.ba/lares/library/oracles/d6");
@@ -98,7 +98,7 @@ beforeAll(() => {
     writeFileSync(file, carrier(`${SHELF_PREFIX}d6/face-${n}`, [`caption = "face ${n}"`], `<<~ ahu slot=\`#/reading\`>>\n\nThe d6 fixture face ${n}.\n\n<<~/ahu>>`));
     acquireIntoLibrary(file, { kind: "d6" });
   }
-}, 120_000);
+});
 const MINT = (): string => "n0";
 
 describe("lares oracle cast", () => {
