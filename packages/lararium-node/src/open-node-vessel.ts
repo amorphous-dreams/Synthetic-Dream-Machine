@@ -140,7 +140,8 @@ import { nexusAidOf, foundingRoster } from "@lararium/mesh/nexus-seal-seed";
 import { climbNexusBoards } from "@lararium/mesh/nexus-board-climb";
 import { faceAtomKeyFromSeed, type FaceAtomKey } from "@lararium/mesh/face-atom";
 import { faceRelationOf } from "@lararium/mesh/face-relation";
-import { hatOfMount, litHats, type HatDocs, type HatDress, type LitHat } from "@lararium/mesh/lit-hat";
+import type { FaceAnchor } from "@lararium/mesh/face-anchor";
+import { fleetRootOf, hatOfMount, litHats, type HatDocs, type HatDress, type LitHat } from "@lararium/mesh/lit-hat";
 import { siblingPlaneMounts } from "@lararium/mesh/sibling-plane-mount";
 import { carriageFloorDutyOf, type PlaceSigner } from "@lararium/mesh/place-signer";
 import { genesisCasCidsFromFloor } from "@lararium/mesh/genesis-intake";
@@ -2429,7 +2430,7 @@ async function prepareNodeBootOn(
     repo, vesselKey: wornAtomKey, sealHome,
     fleetRoots: async () => {
       const roots = new Set<string>();
-      const wornFleetRoot = hats.worn()?.fleetRoot;
+      const wornFleetRoot = fleetRootOf(hats.worn());
       if (wornFleetRoot) roots.add(wornFleetRoot);
       for (const index of sovereign ? await sovereign.personaRoots() : []) {
         const key = await loadPersonaGroupRootVerifyingKey(index);
@@ -2463,7 +2464,8 @@ async function prepareNodeBootOn(
   // its own fleet by, so a joinee (which holds no root) settles its own foundings on a counted removal. None at the floor.
   const wornFleetOf = (): { worn?: WornFleet } => {
     const hat = hats.worn();
-    return hat?.fleetRoot && hat.atom ? { worn: { fleetRoot: hat.fleetRoot, atomKey: hat.atom.key } } : {};
+    const fleetRoot = fleetRootOf(hat);
+    return fleetRoot !== null && hat?.atom ? { worn: { fleetRoot, atomKey: hat.atom.key } } : {};
   };
   // THE ONE ASKER OF `seat-duties`: this main thread, signing each ask as the vessel. The fold's settle below and
   // the store door's entry for `lares edge settle` share it; no other road reaches the verb with a proof.
@@ -2482,7 +2484,7 @@ async function prepareNodeBootOn(
     }));
   };
   const seatSettler = sovereign ? makeSeatSettler({
-    wornFleetRoot: () => hats.worn()?.fleetRoot ?? null,
+    wornFleetRoot: () => fleetRootOf(hats.worn()),
     fold:          () => builtRing.fold(),
     facts: async (fleetRoot) => {
       try { return (await runEdgeSeatFacts({ repo, fleetRoot, ...wornFleetOf() })).fleets[0] ?? null; }
@@ -2985,7 +2987,7 @@ async function prepareNodeBootOn(
       // EACH HAT ITS OWN FOLD: a sibling's raises read off its own fleet board, under its own atom.
       door: book.door(chainOfFace, async (face) => {
         const hat = hats.worn();
-        if (face === null) return fleetRaisesOf({ repo, worn: hat ? { fleetRoot: hat.fleetRoot, atomKey: hat.atom?.key ?? null } : null });
+        if (face === null) return fleetRaisesOf({ repo, worn: hat ? { fleetRoot: fleetRootOf(hat), atomKey: hat.atom?.key ?? null } : null });
         const sibling = siblingOfFace(face);
         if (sibling === null) throw new Error(`face-not-open: face ${face.slice(0, 12)}… stands shut`);
         return fleetRaisesOf({ repo, worn: { fleetRoot: sibling.held.fleetRoot, atomKey: face } });
@@ -3369,6 +3371,10 @@ async function prepareNodeBootOn(
   // The per-device daemon documents the vessel's fixed-title state names, each filed by its owner (answers whether any moved).
   const readDeviceDaemonDocs = (stateDoc: LarDoc | undefined): boolean => {
     const moved = deviceDocs.readState(stateDoc);
+    for (const hat of hats.all()) {
+      const id = deviceDocs.workingOf(hat.group), working = id === null ? null : `automerge:${id}`;
+      if (working !== hat.docs.working) hats.dress(hat.group, { docs: { ...hat.docs, working } });
+    }
     if (moved) { faceBasesKeeper?.refresh(); for (const k of siblingBasesKeepers.values()) k.refresh(); }
     return moved;
   };
@@ -3849,9 +3855,6 @@ async function prepareNodeBootOn(
     // a skipped check — the confused-deputy / PCD cure survives the floor intact.
     const signerDid = bootMount?.signerDid ?? undefined;
     const faceAnchor = personaGroupId ? await orFloor(() => loadFaceAnchorOfGroup(personaGroupId)) : null;
-    // THE ANCHOR THIS BOOT STANDS ON: every later raise (the verified act head, a verified lease) starts from the latest one this boot
-    // wrote, so a second write never builds from the copy read before the first and erases the first's pin.
-    let standingAnchor = faceAnchor;
     if (personaGroupId && !faceAnchor && !atFloor) throw new Error("[openNodeVessel] Face anchor: anchor-missing; re-found the face");
     // The worn handle selects the atom seed in local custody for this face's live signer and Keyhive Individual.
     // The mount entry presents the lit face's signed edge; `bootDaemonKeyhive` runs the Binding Gate on it in full, or grants no
@@ -3866,7 +3869,10 @@ async function prepareNodeBootOn(
       const hat = personaGroupId ? hats.of(personaGroupId) : null;
       if (hat) hats.dress(hat.group, { docs: { ...hat.docs, ...fields } });
     };
-    dress({ atom: hatAtom });
+    // THE ANCHOR THIS HAT STANDS ON: every later raise (the verified act head, a verified lease) starts from the latest one this vessel
+    // kept, so a second write never builds from the copy read before the first and erases the first's pin.
+    dress({ atom: hatAtom, anchor: faceAnchor });
+    const anchorNow = (): FaceAnchor | null => (personaGroupId ? hats.of(personaGroupId)?.anchor ?? null : null);
     // THE WORKING SLOT'S TWO READINGS, from main-thread custody: the mounted face's address secret (minted at its
     // founding; a face standing without one re-founds, and its working slot refuses by name) and the floor's own anchor, a
     // node's place KEL prefix, by which a faceless floor keys its working documents.
@@ -3936,8 +3942,7 @@ async function prepareNodeBootOn(
     classDeviceLedgers(vesselPrivate, [deviceEdge?.deviceVerifyingKey, hatAtom?.key]);
     // THE DYAD DOOR's fold (kapae#/reach): the ring folds the fleet this edge names BEFORE the island boots, so the
     // island's first ask through the floor's `dyad` reads a landed fold.
-    const edgeFleetRoot = deviceEdge?.personaRootDid?.trim().toLowerCase().replace(/^0x/, "") ?? null;
-    if (edgeFleetRoot) dress({ fleetRoot: edgeFleetRoot });
+    if (deviceEdge) dress({ edge: deviceEdge });
     if (hatAtom) await shadowRing.refold();
     // ── THE RELATIONSHIPS THIS VESSEL HOLDS — read live at boot (dyad read path) ──────────────
     // `vesselDyads` reads the ceremony-minted slots, the ONLY source — a bare delegation edge
@@ -4005,13 +4010,13 @@ async function prepareNodeBootOn(
         // face; every boot, the founding device's among them, reads that pin off the verified projection.
         wornFaceProved = true;
         wornFaceProjection = proof.projection;
-        dress({ proof: { projection: proof.projection, relation: faceRelationOf(proof.projection) } });
+        dress({ proof: { projection: proof.projection, relation: faceRelationOf(proof.projection), kel: { prefix: personaKelPrefix, chain: personaKelChain } } });
         provenPlanes.set(personaGroupId, bootstrap.personaUrl);
         // THE VERIFIED HEAD PINS THE ANCHOR'S LOG FRONTIER: a later boot that reads an older valid log names `frontier-falls`.
         const head = proof.projection.head;
         if (head) {
           const pinned = raiseFaceFrontier(faceAnchor, { actSeq: head.seq, actCid: head.cid });
-          if (pinned !== faceAnchor) { await keepFaceAnchorOfGroup(pinned); standingAnchor = pinned; }
+          if (pinned !== faceAnchor) { await keepFaceAnchorOfGroup(pinned); dress({ anchor: pinned }); }
         }
         const kahua = adoptKahuaPlane(proof.projection, personaGroupId, kahuaCatalogEntry(assembly.catalogHandle.doc()));
         if (kahua.staleEntry) console.warn(`[lararium] kahua stage: the catalog entry names ${kahua.staleEntry}, a stale hint (the face pins ${"mount" in kahua ? kahua.mount : "none"}); the pin decides`);
@@ -4470,6 +4475,7 @@ async function prepareNodeBootOn(
       // The bootstrap file rests in cleartext, so a url read from it proves nothing alone: each sibling registers only as the
       // face's signed log names it (a sessions url no act names, as on a joined device, stays out of the catalog).
       const named = wornFaceProjection ? provenPlaneUrls(wornFaceProjection, { circles: bootstrap.circlesUrl ?? null, identities: bootstrap.identitiesUrl ?? null, sessions: bootstrap.sessionsUrl ?? null, intents: bootstrap.intentsUrl ?? null }) : null;
+      if (bootstrap.personaUrl) dressDocs({ plane: { url: bootstrap.personaUrl, proved: named } });
       if (named) for (const key of ["circles", "identities", "sessions", "intents"] as const) { const url = named[key]; if (url) registerInCatalog(wornFace[key], url); }
     }
     // THE KAHUA STAGE ADOPTS FROM THE PROVEN PROJECTION: where the face's signed log pins its derived stage, the doc stands here
@@ -4496,7 +4502,7 @@ async function prepareNodeBootOn(
         return null;
       })
       : null;
-    // THE ANCHOR THE DAEMON STANDS ON ALREADY CARRIES THE VERIFIED LEASE: this runs before the first open snapshots `standingAnchor`; a re-open snapshots the anchor the vessel holds now, so the
+    // THE ANCHOR THE DAEMON STANDS ON ALREADY CARRIES THE VERIFIED LEASE: this runs before the first open snapshots the hat's anchor; a re-open snapshots the anchor the vessel holds now, so the
     // daemon's live join and grant reads floor under the anchor this boot raised, never an older copy (read 6, opening entry 2).
     // The sealed frontier rises only on a VERIFIED observation (`lease-observation`): a signed advance from a key the KEL
     // lineage seats. An unsigned slot in the vessel's state raises nothing, so a forged high slot cannot ratchet custody.
@@ -4504,8 +4510,9 @@ async function prepareNodeBootOn(
       const prefix = leaseEpochPrefix(personaGroupId);
       const leaseDoc = (await readStateDoc()).doc();
       const slots = Object.entries(leaseDoc?.tiddlers ?? {}).filter(([t]) => t.startsWith(prefix)).map(([, r]) => tiddlerText(r));
-      const raised = raiseAnchorFromSlots(standingAnchor!, slots, personaKelChain);
-      if (raised !== standingAnchor) { await keepFaceAnchorOfGroup(raised); standingAnchor = raised; }
+      const standing = anchorNow() ?? faceAnchor;
+      const raised = raiseAnchorFromSlots(standing, slots, personaKelChain);
+      if (raised !== standing) { await keepFaceAnchorOfGroup(raised); dress({ anchor: raised }); }
     }
     const faceLit = hatAtom !== null && atomSeed !== null;
     // THE DAEMON WIKI'S CANON FOLLOWS THE WORN FACE (`daemonFaceCanonBag`): `bags/daemon-<F>`, the document the vessel
@@ -4836,7 +4843,7 @@ async function prepareNodeBootOn(
       // THE LIT SET: the daemon mount's handle index and relation, so a face-named wave finds it by the ordinal a person names.
       ...(faceLit && personaGroupId ? { handleIndex: mountedFace } : {}),
       ...(faceLit && wornRelation ? { faceRelation: wornRelation } : {}),
-      ...(faceLit && standingAnchor ? { faceAnchor: standingAnchor } : {}),
+      ...(faceLit && anchorNow() ? { faceAnchor: anchorNow()! } : {}),
       ...(faceLit && faceAddressSecret ? { faceAddressSecret } : {}),
       ...(faceLit && secretHome ? { secretUrl: secretHome.url } : {}),
       ...(meshCabalDocIdHex      ? { meshCabalDocIdHex }      : {}),
@@ -5065,7 +5072,7 @@ async function prepareNodeBootOn(
           repo, wire, face: personaGroupId, herms: siblingHerms, nexusPubkey, personaKelPrefix,
           deviceKey: hatAtom.key, sign: (image) => hatAtom.sign(image),
           enrolment: { edge: deviceEdge, seal }, open: hatAtom.opener,
-          expectedEpoch: () => readFace(personaKelChain ?? [], standingAnchor)?.leaseEpoch(personaGroupId, leaseSlotsNow()) ?? null,
+          expectedEpoch: () => readFace(personaKelChain ?? [], anchorNow())?.leaseEpoch(personaGroupId, leaseSlotsNow()) ?? null,
           onRefusal: (r) => console.warn(`[sibling] ${siblingRefusalLine(r)}`),
         });
       }
@@ -6584,7 +6591,7 @@ async function prepareNodeBootOn(
     backupDoor: {
       mountFace: () => mountFace,
       ownEdgeShadowed: async () => {
-        const fleetRoot = hats.worn()?.fleetRoot;
+        const fleetRoot = fleetRootOf(hats.worn());
         if (!fleetRoot) return false;
         for (let tries = 0; tries < 3 && !shadowRing.fold(); tries++) {
           try { await shadowRing.refold(); } catch { return true; }
