@@ -17,9 +17,9 @@ import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
  */
 function shoreOver(engine: TW5Engine, composite: CompositeStore): () => Promise<void> {
   if (typeof (engine.$tw?.wiki as { addTiddler?: unknown } | undefined)?.addTiddler !== "function") {
-    seatShore(engine, { boundary: async () => {}, awaitWikiDispatch: async () => {}, landWhole: async (act: WholeAct) => { await composite.writeFamily(act.puts.map((put) => ({ tiddler: put as { title: string } })), act.leaves,
+    seatShore(engine, { boundary: async () => {}, awaitWikiDispatch: async () => {}, landWhole: async (act: WholeAct) => { await composite.writeFamily(act.puts.map((put) => ({ tiddler: put as { title: string } })), act.leaves.filter((title) => !act.retracts?.includes(title)),
       { kind: "tw-local", instanceId: "stub", act: act.act, ...(act.face !== undefined ? { face: act.face } : {}), ...(act.fence ? { fence: act.fence } : {}) },
-      { bag: act.bag, ...(act.base ? { base: act.base } : {}) }); } } as unknown as IslandAdaptor);
+      { bag: act.bag, ...(act.retracts ? { retracts: act.retracts } : {}), ...(act.base ? { base: act.base } : {}) }); } } as unknown as IslandAdaptor);
     return async () => {};
   }
   // The wiki's own slots, as a recipe seats them: a draft names no layer of its own here, so it rests in the working one.

@@ -1,6 +1,7 @@
 import type { RefusedWrite } from "./refused-words.js";
 import { SKINNY_CARRIER_THRESHOLD } from "@lararium/mesh/content-handle";
-import type { PortIslandToVesselMsg, PortWireRecord, PortWidthName } from "@lararium/mesh/record-port";
+import { readPortVesselMsg } from "@lararium/mesh/record-port";
+import type { PortIslandToVesselMsg, PortLeaveMode, PortWireRecord, PortWidthName } from "@lararium/mesh/record-port";
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import { naluFieldsOf } from "./nalu-form.js";
 
@@ -29,6 +30,8 @@ export interface GlassPortOptions {
   fields?: string[];
   localFilter?: string[];
   mintTx: () => string;
+  /** The pauses between opens while the island answers each with a reset; past the last, `onRefused` hears `shut`. */
+  reopenDelays?: readonly number[];
   /**
    * WHICH STORE TITLES THIS PORT OWNS. Several adaptors may share one store (the face's engine holds a pinned wiki's pages by
    * full address), and each hears every change of it: an adaptor sends, lands and sweeps only the titles this predicate admits, so
@@ -42,8 +45,7 @@ export interface GlassPortOptions {
    */
   titles?: { toStore(wireTitle: string): string; toWire(storeTitle: string): string };
   /**
-   * Writes a closed predecessor left unsettled. They wait for this port's first whole snapshot: one the snapshot already shows
-   * landed before its receipt was lost (a new island keeps no ledger of it), so it settles; every other resends under its own txId.
+   * Writes a closed predecessor left unsettled. They wait for this port's first whole snapshot, and each goes again under its own txId.
    */
   adopt?: ReadonlyArray<PendingWrite>;
   /** Landed images a closed predecessor tagged whose wiki change has not fired yet; the successor must not read them as local edits. */
@@ -67,15 +69,25 @@ export interface GlassPortOptions {
    */
   crest?: <T>(run: (land: (change: LarTiddlerChange) => void) => T) => T;
 }
+/** The most writes this page lets travel at once: half the island's own queue (`maxQueuedWrites`), so an import never fills it. */
+const WRITES_IN_FLIGHT = 8;
+/** The pause before each open that answers an island's reset, in turn, as the transport's road paces its own (`port-reopen.ts`). */
+const REOPEN_DELAYS: readonly number[] = [0, 500, 2000, 5000];
 /** The most one written tiddler weighs on the wire. The house's one size wall reads each field (`SKINNY_CARRIER_THRESHOLD`, a whole
  *  book of text), so this leaves room for the wire's own escapes and the other fields, and refuses nothing the wall admits in prose. */
 const GLASS_RECORD_BYTES = 4 * SKINNY_CARRIER_THRESHOLD;
+/** The most several saves weigh together in one write. */
+const GLASS_BATCH_BYTES = 262144;
 const pastWall = (fields: Readonly<Record<string, string>>): boolean =>
   Object.values(fields).some((value) => value.length * 3 > SKINNY_CARRIER_THRESHOLD && new TextEncoder().encode(value).length > SKINNY_CARRIER_THRESHOLD);
+/** Why the port would read no message at all in this write, judged by the port's own reader; null where it reads one. */
+const unreadable = (message: Record<string, unknown>, records: ReadonlyArray<{ readonly title: string; readonly fields: Readonly<Record<string, string>> }>): string | null =>
+  records.some(({ fields }) => pastWall(fields)) ? "record-too-large" : readPortVesselMsg(message) ? null
+    : records.some(({ title }) => title.length > 1024) ? "title-too-long" : records.some(({ fields }) => Object.keys(fields).length > 256) ? "too-many-fields" : "port-malformed";
 /** The one `port:open` a mirror sends, whoever sends it: the boot's handoff (with `boot`) or the adaptor's own open after a reset. */
 export function glassPortOpen(opts: Pick<GlassPortOptions, "portId" | "wikiUri" | "actor" | "width" | "fields" | "localFilter">, boot = false): Record<string, unknown> {
   return { type: "port:open", portId: opts.portId, wikiUri: opts.wikiUri, actor: opts.actor,
-    width: opts.width, edits: true, presence: true, maxRecordBytes: GLASS_RECORD_BYTES, maxBatchBytes: 262144,
+    width: opts.width, edits: true, presence: true, maxRecordBytes: GLASS_RECORD_BYTES, maxBatchBytes: GLASS_BATCH_BYTES,
     ...(opts.fields ? { fields: opts.fields } : {}), ...(opts.localFilter ? { localFilter: opts.localFilter } : {}), ...(boot ? { boot: true } : {}) };
 }
 /** True for a title the glass keeps to itself: its own story and history, and the tier-local prefixes. */
@@ -83,17 +95,18 @@ export function glassLocalTitle(title: string, localFilter: readonly string[] = 
   return title === "$:/StoryList" || title === "$:/HistoryList" ||
     LOCAL.some(prefix => title === prefix || title.startsWith(`${prefix}/`)) || localFilter.some(prefix => title.startsWith(prefix));
 }
-export interface PendingWrite { txId: string; title: string; record: PortWireRecord; before?: PortWireRecord | null }
-/** Whether a snapshot's record already carries a write whole: each field it wrote, and none it took away. A field the port's width omits proves nothing. */
-function shows(record: PortWireRecord | undefined, write: PortWireRecord, before: PortWireRecord | null): boolean {
-  if (write.deleted || !record || record.deleted) return Boolean(write.deleted) && (!record || Boolean(record.deleted));
-  return !record.omitted?.length && Object.entries(write.fields).every(([key, value]) => record.fields[key] === value) &&
-    Object.keys(before?.fields ?? {}).every(key => key === "title" || Object.hasOwn(write.fields, key) || !Object.hasOwn(record.fields, key));
-}
+/** What this page writes: a record's fields, or its leave under the mode the act named. */
+export type PageWrite = Omit<PortWireRecord, "deleted"> & ({ deleted: true; mode: PortLeaveMode; from?: string } | { deleted?: never; mode?: never });
+export interface PendingWrite { txId: string; title: string; record: PageWrite; unseen?: readonly string[] }
+
+/** Whether the copy that came to rest reads otherwise than the words sent: another device's fields merged in. */
+const movedPast = ({ fields, omitted = [] }: PortWireRecord, sent: Readonly<Record<string, string>>): boolean =>
+  [...new Set([...Object.keys(fields), ...Object.keys(sent)])].some((key) => key !== "title" && !omitted.includes(key) && fields[key] !== sent[key]);
 
 type Change = { title: string; fields: Record<string, string>; deleted?: true };
-type Pending = { before: PortWireRecord | null; title: string; optimistic: string; generation: number;
-  peerGeneration: number; record: PortWireRecord; echoed?: true };
+/** One title of a write, and the layer its echo named. */
+type Part = { title: string; record: PageWrite; unseen: readonly string[]; bag?: string };
+type Pending = { parts: readonly Part[]; echoed?: true };
 // `$:/info/*` is what this page knows of itself (its URL, its browser, its mode): a session fact, never a record the port carries.
 // `lar:///lararium.local.vm/glass` holds the glass's own verbs (the wait board's end), which the page answers and the island never hears.
 const LOCAL = ["$:/state", "$:/temp", "$:/status", "$:/info", "lar:///lararium.local.vm/glass"];
@@ -123,18 +136,24 @@ const ownFields = (wiki: GlassWiki, title: string): Record<string, string> | nul
   const tiddler = wiki.getTiddler(title);
   if (!tiddler) return null;
   const own = typeof tiddler.getFieldStrings === "function" ? tiddler.getFieldStrings() : null;
+  // A copy of an unfetched tiddler may carry TiddlyWiki's own empty text beside the mark: nobody typed it.
+  const bodiless = unfetched(tiddler.fields["_is_skinny"]) && !tiddler.fields["text"];
   const fields: Record<string, string> = {};
   for (const [key, value] of Object.entries(own ?? tiddler.fields)) {
-    if (key === "title" || value === undefined || (key === "_is_skinny" && value === UNFETCHED)) continue;
+    if (key === "title" || value === undefined || (key === "_is_skinny" && unfetched(value)) || (key === "text" && bodiless)) continue;
     fields[key] = typeof value === "string" ? value : value instanceof Date ? tw5Date(value) : Array.isArray(value) ? tw5List(value) : String(value);
   }
   return fields;
 };
-/** TiddlyWiki's own mark for a tiddler whose text waits elsewhere, in the page's own value: a reader's call for the text fires `lazyLoad`,
- *  the page fetches the body, and the mark goes. It never crosses the port. */
+/**
+ * TiddlyWiki's own mark for a tiddler whose text waits elsewhere, in the page's own value: a reader's call for the text fires `lazyLoad`,
+ * the page fetches the body, and the mark goes. The value names the title the body rests under, so a copy TiddlyWiki makes of the
+ * tiddler (a rename, a clone, a draft) still says where its words wait. It never crosses the port.
+ */
 const UNFETCHED = "port";
-export const shownFields = (fields: Readonly<Record<string, string>>, missing: readonly string[] = []): Record<string, string> =>
-  ({ ...fields, ...(missing.includes("text") && fields["_is_skinny"] === undefined ? { _is_skinny: UNFETCHED } : {}) });
+const unfetched = (mark: unknown): mark is string => typeof mark === "string" && (mark === UNFETCHED || mark.startsWith(`${UNFETCHED}:`));
+export const shownFields = (fields: Readonly<Record<string, string>>, missing: readonly string[] = [], title?: string): Record<string, string> =>
+  ({ ...fields, ...(missing.includes("text") && fields["_is_skinny"] === undefined ? { _is_skinny: title === undefined ? UNFETCHED : `${UNFETCHED}:${title}` } : {}) });
 const imageOf = (fields: Record<string, string> | null) => JSON.stringify(fields);
 
 /** A glass wiki mirrors port records while its local edits remain optimistic. */
@@ -153,34 +172,61 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const omitted = new Map<string, string[]>();
   const tagged = new Map<string, string[]>([...(opts.inheritTags ?? [])].map(([title, images]) => [title, [...images]]));
   const pending = new Map<string, Pending>();
-  /** Adopted writes that wait for the first whole snapshot, each with what its title held before it. */
-  const adopted = new Map<string, PortWireRecord | null>();
-  const place = (txId: string, record: PortWireRecord): void => {
-    // PAST THE WALL THE PORT READS NO MESSAGE AT ALL, so no answer would come: the page answers its own write, as refused.
-    if (pastWall(record.fields)) { queueMicrotask(() => onMessage({ type: "port:written", portId, txId, status: "refused", applied: [], failed: [record.title], reason: "record-too-large" })); return; }
-    transport.send({ type: "port:write", portId, txId,
-      records: [{ title: toWire(record.title), fields: record.fields, ...(record.deleted ? { tombstone: true } : {}), ...unseenOf(record) }] });
+  // A PAGE NEVER OUTRUNS ITS ISLAND: an import or a relink moves many titles in one tick, and the island's queue holds only so many. Each
+  // write waits in `outbox` until one of the travelling few gets its answer; `pending` counts it from the start.
+  let outbox: string[] = [];
+  const flying = new Set<string>();
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  const place = (txId: string): void => { outbox.push(txId); pump(); };
+  const pump = (): void => {
+    while (!closed && !resetting && outbox.length && flying.size < WRITES_IN_FLIGHT) {
+      const txId = outbox.shift()!, tx = pending.get(txId);
+      if (!tx) continue;
+      dispatch(txId, tx);
+    }
   };
-  /** The fields this page never fetched, which its write must not speak for. */
-  const unseenOf = (record: PortWireRecord): { unseen?: string[] } => {
-    const unseen = record.deleted ? [] : (omitted.get(record.title) ?? []).filter((key) => !Object.hasOwn(record.fields, key));
-    return unseen.length ? { unseen } : {};
+  const refuseOwn = (txId: string, titles: string[], reason: string): void =>
+    queueMicrotask(() => onMessage({ type: "port:written", portId, txId, status: "refused", applied: [], failed: titles, reason }));
+  const dispatch = (txId: string, { parts }: Pending): void => {
+    const records = parts.map(({ record, unseen }) => ({ title: toWire(record.title), fields: record.fields,
+      ...(record.deleted ? { tombstone: true, mode: record.mode, ...(record.from === undefined ? {} : { from: record.from }) } : {}), ...(unseen.length ? { unseen: [...unseen] } : {}) }));
+    const message = { type: "port:write", portId, txId, records };
+    // A WRITE THE PORT CANNOT READ GETS NO ANSWER, and the road would close and open over it for ever: the page answers it, as refused.
+    const reason = unreadable(message, records);
+    if (reason !== null) { refuseOwn(txId, parts.map(({ title }) => title), reason); return; }
+    flying.add(txId);
+    transport.send(message);
   };
+  /** The fields this page never fetched: its write marks them, and the island completes the tiddler from its own store. */
+  const unseenOf = (record: PageWrite): string[] =>
+    record.deleted ? [] : (omitted.get(record.title) ?? []).filter((key) => !Object.hasOwn(record.fields, key));
   const settled = new Set<string>();
   const loading = new Map<string, { title: string; generation: number; resolve: (text: string | undefined) => void }>();
+  const unasked: Array<{ title: string; generation: number; resolve: (text: string | undefined) => void }> = [];
   /** THE ONE CALL ON THE PORT (comms-ux 12): each `call` ask in flight, answered by its askId; the island's record-port handler runs it. */
   const calling = new Map<string, (answer: GlassCallAnswer) => void>();
   const generations = new Map<string, number>();
-  const peerGenerations = new Map<string, number>();
   const tombstones = new Map<string, number>();
-  const snapshots = new Map<string, { n: number; chunks: Map<number, PortWireRecord[]> }>();
+  const snapshots = new Map<string, { n: number; held: string[]; chunks: Map<number, PortWireRecord[]> }>();
   const resetTitles = new Set<string>(opts.inheritLanded ?? []);
-  const repost = new Set<string>();
+  /** From a reset (or from birth over adopted writes) until the next whole snapshot no write leaves: an edit waits in `deferred`. */
+  let resetting = false;
+  /** Opens this page made since a whole snapshot last landed, each answered by an island's reset. */
+  let reopens = 0;
+  let reopening: ReturnType<typeof setTimeout> | undefined;
+  /** Each `raiseKapae` this page still waits on, by title; `hideNext` names the titles whose hide waits behind a write in flight. */
+  const hiding = new Map<string, Array<(answer: GlassCallAnswer) => void>>();
+  const hideNext = new Set<string>();
+  const settleHide = (title: string, answer: GlassCallAnswer): void => {
+    const waiting = hiding.get(title) ?? [];
+    hiding.delete(title);
+    for (const settle of waiting) settle(answer);
+  };
   const deferred = new Set<string>(opts.inheritDeferred ?? []);
   const landedListeners = new Set<(change: Change) => void>();
   const peerListeners = new Set<(change: Change) => void>();
   const presenceListeners = new Set<(presence: Extract<PortIslandToVesselMsg, { type: "port:presence" }>) => void>();
-  /** Drafts the island refused and this page still shows: their words rest nowhere else. */
+  /** Titles whose words the island refused and this page still shows: they rest nowhere else. */
   const unkept = new Set<string>(opts.inheritUnkept ?? []);
   const refusedListeners = new Set<(result: RefusedWrite) => void>();
   const opened = new Set<string>();
@@ -200,7 +246,14 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   // A title another port owns reads as local here: this adaptor neither sends it, lands it nor sweeps it.
   const local = (title: string) => glassLocalTitle(title, opts.localFilter) || !owns(title);
   const tag = (title: string, image: string) => tagged.set(title, [...(tagged.get(title) ?? []), image]);
-  const optimistic = (title: string) => [...pending.values()].some(tx => tx.title === title);
+  const optimistic = (title: string) => [...pending.values()].some(tx => tx.parts.some(part => part.title === title));
+  /** Each copy of an unfetched tiddler, by its title, and the title whose body it waits for. */
+  const borrowing = new Map<string, string>();
+  /** Titles whose changes leave in one write, while they wait (`bond`). */
+  const bonds: Array<Set<string>> = [];
+  const lent = (title: string): boolean => [...borrowing.values()].includes(title);
+  /** Words of this page's own stand here that the island has not taken, so nothing it says shows over them. */
+  const holds = (title: string): boolean => optimistic(title) || deferred.has(title) || (unkept.has(title) && standsReal(wiki, title));
   // THE ONE DOOR: the crest's land hand while a message lands inside the engine's crest, or the form written bare where no door stands.
   const origin = { kind: "crdt-remote", edgeIsland: portId } as const;
   const bareLand = (change: LarTiddlerChange): void => {
@@ -224,8 +277,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const land = (record: PortWireRecord, peer = false) => {
     if (local(record.title)) return;
     const { title } = record;
-    const prior = landed.get(title);
-    const fields = record.deleted ? null : { ...(prior && !prior.deleted ? prior.fields : {}), ...record.fields };
+    // A FIELD IN NEITHER `fields` NOR `omitted` STANDS DELETED: a record speaks for its whole tiddler, so a tag a peer took off leaves here.
+    const fields = record.deleted ? null : { ...record.fields };
     if (fields) delete fields["title"];
     if (record.deleted) {
       omitted.delete(title);
@@ -241,15 +294,14 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       // reads it back after rewriting tags, lists and dates (TW5 notifies later and matches that one).
       const wire = imageOf(fields);
       tag(title, wire);
-      // THE NALU FORM below, as the mirror's boot store took it above (`glass-mirror.ts`). The merge with the prior landing and the
+      // THE NALU FORM below, as the page's boot store took it above (`page-stand.ts`). The merge with the prior landing and the
       // width's omitted fields stay here: a port record carries a field set cut to the port's width, which no CRDT envelope does.
-      write({ title, record: { tiddler: { ...shownFields(fields!, missing), title } }, origin });
+      write({ title, record: { tiddler: { ...shownFields(fields!, missing, title), title } }, origin });
       const readBack = imageOf(ownFields(wiki, title));
       if (readBack !== wire) tag(title, readBack);
       landed.set(title, { ...record, fields: { ...fields! }, omitted: [...missing] });
       tombstones.delete(title);
     }
-    if (peer) peerGenerations.set(title, (peerGenerations.get(title) ?? 0) + 1);
     const change: Change = { title, fields: fields ?? {}, ...(record.deleted ? { deleted: true } : {}) };
     for (const listener of landedListeners) listener(change);
     if (peer) for (const listener of peerListeners) listener(change);
@@ -265,6 +317,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       return !(mark && typeof mark === "object" && mark.shadow && !mark.normal);
     });
     const gone = (title: string): boolean => !standsReal(wiki, title);
+    const sending: string[] = [];
     for (const title of [...moved.filter((title) => !gone(title)), ...moved.filter(gone)]) {
       if (local(title)) continue;
       const fields = ownFields(wiki, title);
@@ -277,26 +330,93 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
         continue;
       }
       if (tags.length) tagged.delete(title);
-      const generation = (generations.get(title) ?? 0) + 1;
-      generations.set(title, generation);
-      // One write per title stands in flight: later keystrokes wait behind it and the follow-up carries the latest text.
-      if (optimistic(title)) { deferred.add(title); continue; }
-      sendLocal(title, fields, image, generation);
+      generations.set(title, (generations.get(title) ?? 0) + 1);
+      if (fields !== null) borrow(title);
+      deferred.add(title); sending.push(title);
     }
+    bond(sending);
+    for (const title of sending) flushDeferred(title);
   };
-  function sendLocal(title: string, fields: Record<string, string> | null, image: string, generation: number): void {
-    const txId = opts.mintTx();
-    const record: PortWireRecord = { title, fields: fields ?? {}, ...(fields ? {} : { deleted: true as const }) };
-    pending.set(txId, { title, before: landed.get(title) ?? null, optimistic: image, generation,
-      peerGeneration: peerGenerations.get(title) ?? 0, record });
-    rememberOwn(title, txId); writesSent++;
-    place(txId, record);
+  /**
+   * A RENAME LANDS WHOLE OR NOT AT ALL. TiddlyWiki renames with a save of the new title and a delete of the old in one tick, and saves a
+   * draft with a save of its page and a delete of the draft. A tick that takes a title away sends all it changed in one write, so where
+   * the island refuses the words, the title they came from stands. Past one write's room only the titles the tick made travel with the
+   * leave, and past that too each goes alone.
+   */
+  const bond = (titles: readonly string[]): void => {
+    const leaving = titles.filter((title) => !standsReal(wiki, title));
+    const saves = titles.filter((title) => standsReal(wiki, title));
+    const weight = (title: string): number => new TextEncoder().encode(imageOf(ownFields(wiki, title))).length;
+    const fits = (some: string[]): boolean => some.length === 1 || some.reduce((sum, title) => sum + weight(title), 0) * 2 <= GLASS_BATCH_BYTES;
+    const together = [saves, saves.filter((title) => !landed.get(title))].find((some) => some.length > 0 && fits(some));
+    if (!leaving.length || !together) return;
+    const whole = new Set([...together, ...leaving]);
+    for (let i = bonds.length; i--;) if ([...bonds[i]!].some((title) => whole.has(title))) for (const title of bonds.splice(i, 1)[0]!) whole.add(title);
+    bonds.push(whole);
+  };
+  /**
+   * A COPY OF AN UNFETCHED TIDDLER WAITS FOR ITS BODY, then leaves whole: TiddlyWiki renames and clones by copying fields, and the body
+   * rests under another title. The title that lends it leaves the island only after.
+   */
+  function borrow(title: string): boolean {
+    if (borrowing.has(title)) return true;
+    const { _is_skinny: mark, text, "draft.of": of } = wiki.getTiddler(title)!.fields;
+    if (!unfetched(mark) || text) return false;
+    const source = mark === UNFETCHED ? String(of ?? "") : mark.slice(UNFETCHED.length + 1);
+    if (!source || source === title) return false;
+    borrowing.set(title, source);
+    void loadBody(source).then((body) => {
+      borrowing.delete(title);
+      if (closed) return;
+      const held = standsReal(wiki, title) ? wiki.getTiddler(title) : undefined;
+      if (held && unfetched(held.fields["_is_skinny"])) {
+        // The island holds a body it did not hand over: the copy and its source wait on, shown as waiting, and ask at the next edit or open.
+        if (body === undefined && !held.fields["text"] && landed.get(source)) return;
+        const { _is_skinny: _mark, ...fields } = held.fields;
+        wiki.addTiddler(new Tiddler({ ...fields, text: held.fields["text"] || (body ?? "") }));
+        tag(title, imageOf(ownFields(wiki, title)));   // this very write carries it
+      }
+      flushDeferred(title); flushDeferred(source);
+    });
+    return true;
   }
-  /** The edits that waited behind a write now answered go out as one write of the title's current state. */
+  /** A page's own delete reveals, as TiddlyWiki's does, and names the layer of the copy it takes; only a named act passes `kapae`. */
+  const writeOf = (title: string, fields: Record<string, string> | null, mode: PortLeaveMode = "reveal"): PageWrite => {
+    if (fields) return { title, fields };
+    const from = mode === "reveal" ? landed.get(title)?.bag : undefined;
+    return { title, fields: {}, deleted: true, mode, ...(from === undefined ? {} : { from }) };
+  };
+  function sendLocal(titles: readonly string[], mode?: PortLeaveMode): void {
+    const txId = opts.mintTx();
+    pending.set(txId, { parts: titles.map((title) => { const record = writeOf(title, mode ? null : ownFields(wiki, title), mode); return { title, record, unseen: unseenOf(record) }; }) });
+    for (const title of titles) rememberOwn(title, txId);
+    writesSent++;
+    place(txId);
+  }
+  /**
+   * The edits that waited go out as one write of each title's current state. One write per title stands in flight: later keystrokes wait
+   * behind it, and what leaves together waits together.
+   */
   const flushDeferred = (title: string): void => {
-    if (!deferred.delete(title) || closed || optimistic(title)) return;
-    const fields = ownFields(wiki, title);
-    sendLocal(title, fields, imageOf(fields), generations.get(title) ?? 0);
+    const waits = (one: string): boolean => optimistic(one) || borrowing.has(one) || lent(one);
+    if (closed || resetting || waits(title)) return;
+    if (hideNext.delete(title)) { deferred.delete(title); for (const bonded of bonds) bonded.delete(title); sendHide(title); return; }
+    if (!deferred.has(title)) return;
+    const at = bonds.findIndex((bonded) => bonded.has(title)), titles = at < 0 ? [title] : [...bonds[at]!].filter((one) => deferred.has(one));
+    if (titles.some((one) => waits(one) || standsReal(wiki, one) && borrow(one))) return;
+    if (at >= 0) bonds.splice(at, 1);
+    for (const one of titles) deferred.delete(one);
+    sendLocal(titles);
+  };
+  const refuse = (refused: Omit<RefusedWrite, "txId">, txId = opts.mintTx()): void => {
+    for (const listener of refusedListeners) listener({ ...refused, txId });
+  };
+  /** Take the title off this page and send its leave as a kāpae. */
+  const sendHide = (title: string): void => {
+    generations.set(title, (generations.get(title) ?? 0) + 1);
+    // The tag names this deletion as already sent, so `onChange` sends no second leave for it.
+    if (standsReal(wiki, title)) { tag(title, imageOf(null)); wiki.deleteTiddler(title); }
+    sendLocal([title], "kapae");
   };
   wiki.addEventListener("change", onChange);
   // THE BODY COMES WHEN SOMEONE READS IT, by TiddlyWiki's own `lazyLoad`: a few asks at a time, one per title.
@@ -319,7 +439,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const fillDrafts = (title: string, text: string | undefined): void => {
     const draft = text === undefined ? undefined : (wiki as unknown as { findDraft?(title: string): string | undefined }).findDraft?.(title);
     const held = draft ? wiki.getTiddler(draft) : undefined;
-    if (held && held.fields["_is_skinny"] === UNFETCHED && !held.fields["text"]) {
+    if (held && unfetched(held.fields["_is_skinny"]) && !held.fields["text"]) {
       const { _is_skinny: _mark, ...fields } = held.fields;
       wiki.addTiddler(new opts.Tiddler({ ...fields, text }));
     }
@@ -330,7 +450,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   /** A port message with every record's title turned to the store's own. */
   const turned = (msg: PortIslandToVesselMsg): PortIslandToVesselMsg => {
     if (!opts.titles) return msg;
-    if (msg.type === "port:snapshot") return { ...msg, records: msg.records.map(inStore) };
+    if (msg.type === "port:snapshot") return { ...msg, records: msg.records.map(inStore), ...(msg.held ? { held: msg.held.map(opts.titles.toStore) } : {}) };
     if (msg.type === "port:changes") return { ...msg, entries: msg.entries.map(inStore) };
     if (msg.type === "port:answer" && Array.isArray(msg.result)) return { ...msg, result: (msg.result as PortWireRecord[]).map(inStore) };
     return msg;
@@ -341,64 +461,67 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   };
   const hear = (msg: PortIslandToVesselMsg) => {
     if (msg.type === "port:snapshot") {
-      const snapshot = snapshots.get(msg.snapshotId) ?? { n: msg.n, chunks: new Map<number, PortWireRecord[]>() };
+      const snapshot = snapshots.get(msg.snapshotId) ?? { n: msg.n, held: [], chunks: new Map<number, PortWireRecord[]>() };
       if (snapshot.n !== msg.n || msg.i < 1 || msg.i > msg.n) return;
       snapshots.set(msg.snapshotId, snapshot);
       snapshot.chunks.set(msg.i, msg.records);
+      snapshot.held.push(...(msg.held ?? []));
       if (snapshot.chunks.size === snapshot.n) {
         snapshots.delete(msg.snapshotId);
+        reopens = 0;
+        // A TITLE THE SNAPSHOT NAMES AS MOVING SAYS NOTHING BY ITS ABSENCE: it stands as this page read it until its own entry follows.
+        const heldBack = new Set(snapshot.held);
         const records = Array.from({ length: snapshot.n }, (_, i) => snapshot.chunks.get(i + 1) ?? []).flat();
         const titles = new Set(records.map(record => record.title));
-        const shown: string[] = [];
-        for (const title of new Set([...landed.keys(), ...resetTitles])) if (!local(title) && !titles.has(title) && !optimistic(title))
-          land({ title, fields: {}, deleted: true });
+        for (const title of new Set([...landed.keys(), ...resetTitles])) if (!local(title) && !titles.has(title) && !heldBack.has(title)) {
+          if (holds(title)) { landed.set(title, null); heldPeer.set(title, { title, fields: {}, deleted: true, seq: 0 }); } else land({ title, fields: {}, deleted: true });
+        }
         resetTitles.clear();
-        for (const [txId, before] of [...adopted]) {
-          const tx = pending.get(txId);
-          if (tx && shows(records.find(record => record.title === tx.title), tx.record, before)) { pending.delete(txId); shown.push(tx.title); }
-          else if (tx) place(txId, tx.record);
-        }
-        adopted.clear();
         for (const record of records) {
-          if (optimistic(record.title) || repost.has(record.title) || deferred.has(record.title)) landed.set(record.title, record);
-          else land(record);
+          if (!holds(record.title)) { land(record); continue; }
+          // The island may have taken the write before its answer got lost, and another page moved the title since: its copy shows once the
+          // write settles, unless the write's own echo follows.
+          landed.set(record.title, { ...record, fields: { ...record.fields } });
+          omitted.set(record.title, [...(record.omitted ?? [])]);
+          heldPeer.set(record.title, record);
         }
-        for (const title of repost) {
-          const fields = ownFields(wiki, title);
-          const txId = opts.mintTx();
-          const record: PortWireRecord = { title, fields: fields ?? {}, ...(fields ? {} : { deleted: true as const }) };
-          pending.set(txId, { title, before: landed.get(title) ?? null, optimistic: imageOf(fields),
-            generation: generations.get(title) ?? 0, peerGeneration: peerGenerations.get(title) ?? 0, record });
-          rememberOwn(title, txId);
-          place(txId, record);
-        }
-        repost.clear();
-        for (const title of shown) flushDeferred(title);
+        // WHAT WAITED GOES AGAIN: each unanswered write under its own txId, then whatever was typed behind it.
+        const reopened = resetting;
+        resetting = false;
+        if (reopened) { outbox = [...pending.keys()]; pump(); askAgain(); }
+        for (const title of [...hideNext, ...deferred]) flushDeferred(title);
       }
     } else if (msg.type === "port:changes") {
+      // An entry of the port that went, heard before the fresh snapshot: that snapshot holds it.
+      if (resetting) return;
       for (const entry of msg.entries) {
         const own = entry.causedBy.filter(txId => pending.has(txId) || settled.has(txId));
         const repeated = !own.length && entry.causedBy.some(txId => ownTxs.get(entry.title)?.includes(txId));
         if (own.length) {
           echoSeq.set(entry.title, Math.max(echoSeq.get(entry.title) ?? 0, entry.seq ?? 0));
-          if ((heldPeer.get(entry.title)?.seq ?? 0) < (entry.seq ?? 0)) heldPeer.delete(entry.title);
-          const wrote = own.map(txId => pending.get(txId)?.record).find(record => record !== undefined);
+          if ((heldPeer.get(entry.title)?.seq ?? -1) < (entry.seq ?? 0)) heldPeer.delete(entry.title);
+          const partOf = (txId: string): Part | undefined => pending.get(txId)?.parts.find(part => part.title === entry.title);
+          const wrote = own.map(txId => partOf(txId)?.record).find(record => record !== undefined);
           for (const txId of own) {
             settled.delete(txId);
             const tx = pending.get(txId);
-            if (tx) tx.echoed = true;
+            if (tx) { tx.echoed = true; const part = partOf(txId); if (part && entry.bag !== undefined) part.bag = entry.bag; }
           }
+          // A REVEAL SHOWS WHAT LAY BENEATH, once the write settles: its own echo names the copy that surfaced.
           // THE HOUSE MERGED ANOTHER HAND'S WORDS INTO THIS SAVE: the page shows what came to rest once the write settles, as a peer's entry.
-          if (wrote && !wrote.deleted && !entry.deleted && wrote.fields["text"] !== undefined && entry.fields["text"] !== undefined && entry.fields["text"] !== wrote.fields["text"]) {
-            heldPeer.set(entry.title, entry);
+          if (wrote && !entry.deleted && (wrote.deleted || movedPast(entry, wrote.fields))) {
+            // The body a narrow port leaves out stands as this page sent it.
+            const sent = (entry.omitted ?? []).filter(key => Object.hasOwn(wrote.fields, key));
+            heldPeer.set(entry.title, !sent.length ? entry : { ...entry, fields: { ...Object.fromEntries(sent.map(key => [key, wrote.fields[key]!])), ...entry.fields },
+              omitted: entry.omitted!.filter(key => !sent.includes(key)) });
             echoSeq.set(entry.title, (entry.seq ?? 1) - 1);
           }
           continue;
         }
         if (repeated) continue;                                                 // a second echo of a write already settled
-        if (deferred.has(entry.title) || optimistic(entry.title)) {
-          // The person's later typing waits behind a write in flight, or the write stands in flight itself: the entry updates what the port holds, never the tiddler on screen, and the write carries the person's text.
-          landed.set(entry.title, entry.deleted ? null : { ...entry, fields: { ...(landed.get(entry.title)?.fields ?? {}), ...entry.fields } });
+        if (holds(entry.title)) {
+          // Words the island refused stay on screen. The person's later typing waits behind a write in flight, or the write stands in flight itself: the entry updates what the port holds, never the tiddler on screen, and the write carries the person's text.
+          landed.set(entry.title, entry.deleted ? null : { ...entry, fields: { ...entry.fields } });
           heldPeer.set(entry.title, entry);
           continue;
         }
@@ -409,50 +532,70 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       }
       transport.send({ type: "port:ack", portId, cursor: msg.cursor });
     } else if (msg.type === "port:reset") {
-      for (const title of landed.keys()) resetTitles.add(title);
-      for (const [txId, tx] of pending) { repost.add(tx.title); settled.add(txId); }
-      pending.clear(); adopted.clear(); ownTxs.clear(); heldPeer.clear(); echoSeq.clear();
-      landed.clear(); omitted.clear(); tagged.clear(); snapshots.clear(); tombstones.clear();
-      transport.send(glassPortOpen(opts));
+      resetting = true;
+      outbox = []; flying.clear();
+      clearTimeout(retry); retry = undefined;
+      // What this page asked of the port that went gets no answer: a body goes on waiting and asks again once the port stands, and a call
+      // hears so, since it may have run.
+      for (const [askId, ask] of loading) { loading.delete(askId); unasked.push(ask); }
+      for (const [askId, settle] of calling) { calling.delete(askId); settle({ status: "refused", reason: "port-reopened", detail: "the road to the house closed before an answer came, so the call may have run" }); }
+      heldPeer.clear(); echoSeq.clear(); snapshots.clear(); tombstones.clear();
+      // `tagged` STAYS: TiddlyWiki tells of a landing on its next tick, and a reset between the two once read the landing as typing.
+      //
+      // THE ISLAND'S OWN RESET CARRIES ITS SEQ; the transport's road mints one without, after its own pause (`port-reopen.ts`). An island
+      // that answers each open with a reset gets asked at each pause in turn, and then the person hears that the road stays shut.
+      if ((msg as { headSeq?: number }).headSeq === undefined) { reopens = 0; clearTimeout(reopening); reopening = undefined; transport.send(glassPortOpen(opts)); return; }
+      if (reopening !== undefined) return;
+      const pause = (opts.reopenDelays ?? REOPEN_DELAYS)[reopens++];
+      if (pause === undefined) { refuse({ title: opts.wikiUri, reason: msg.reason, shut: true }); return; }
+      if (pause === 0) { transport.send(glassPortOpen(opts)); return; }
+      reopening = setTimeout(() => { reopening = undefined; if (!closed) transport.send(glassPortOpen(opts)); }, pause);
     } else if (msg.type === "port:written") {
       const tx = pending.get(msg.txId);
-      if (!tx) return;
+      flying.delete(msg.txId);
+      if (!tx) { pump(); return; }
+      // THE ISLAND'S QUEUE STOOD FULL, which says nothing of the words: the same write goes again behind the next answer, or after a pause.
+      if (msg.status === "refused" && msg.reason === "write-queue-full") {
+        outbox.unshift(msg.txId);
+        if (!flying.size) retry ??= setTimeout(() => { retry = undefined; pump(); }, 250);
+        return;
+      }
       pending.delete(msg.txId);
       if (!tx.echoed) {
         settled.add(msg.txId);
         if (settled.size > 8192) settled.delete(settled.values().next().value!);
       }
-      if (msg.status === "refused" || msg.status === "partial" && !msg.applied.length) {
-        let words: Record<string, string> | undefined;   // what this refusal takes off the screen
-        if (generations.get(tx.title) === tx.generation &&
-          (peerGenerations.get(tx.title) ?? 0) === tx.peerGeneration &&
-          imageOf(ownFields(wiki, tx.title)) === tx.optimistic) {
-          const base = landed.get(tx.title) ?? tx.before;
-          // A DRAFT KEEPS ITS WORDS ON SCREEN: a person types in it, and no kept version may land over their typing.
-          if (tx.record.fields["draft.of"] && !tx.record.deleted) unkept.add(tx.title);
-          else {
-            const text = tx.record.deleted ? undefined : tx.record.fields["text"];
-            if (text && text !== base?.fields["text"]) words = { ...tx.record.fields };
-            if (base) land(base);
-            else land({ title: tx.title, fields: {}, deleted: true });
-          }
-        }
-        for (const listener of refusedListeners) listener({ title: tx.title, txId: msg.txId, reason: msg.reason ?? msg.status, ...(words ? { words } : {}) });
-      } else {
-        landed.set(tx.title, tx.record.deleted ? null : tx.record);
-        unkept.delete(tx.title);
-      }
-      flushDeferred(tx.title);
-      // The write settled and nothing waits behind it: a peer entry that postdates the write's echo shows now; the write never overwrites it.
-      const held = heldPeer.get(tx.title);
-      if (held && !optimistic(tx.title) && !deferred.has(tx.title)) {
-        heldPeer.delete(tx.title);
-        if ((held.seq ?? 0) > (echoSeq.get(tx.title) ?? 0)) {
-          land(held, true);
-          if (held.deleted) opened.delete(tx.title);
-          else if (opened.has(tx.title) && omitted.get(tx.title)?.includes("text")) void loadBody(tx.title);
+      const refused = msg.status !== "applied";
+      const leaving = tx.parts.find(({ record }) => record.deleted), saving = tx.parts.some(({ record }) => !record.deleted);
+      for (const { title, record, bag: rests } of tx.parts) {
+        if (record.mode === "kapae") settleHide(title, refused ? { status: "refused", reason: msg.reason ?? msg.status } : { status: "answered", answer: { title, mode: "kapae" } });
+        if (refused) {
+          // A REFUSED SAVE STAYS AS TYPED, marked unsent, and the next edit of the title sends it anew. A refused leave stands back.
+          if (deferred.has(title) || hideNext.has(title)) continue;
+          const now = landed.get(title), reason = msg.reason ?? msg.status;
+          if (!record.deleted) unkept.add(title); else if (now) land(now);
+          // One refusal speaks once: beside a save turned down for its own words, the title that stands back needs no alert.
+          if (!record.deleted || !saving || reason.startsWith("reveal-"))
+            refuse({ title, reason, ...(record.deleted ? { left: record.mode } : leaving && reason.startsWith("reveal-") ? { beside: leaving.title } : {}) }, msg.txId);
+        } else {
+          // A write that moved nothing echoes nothing, and its copy rests where it rested.
+          const bag = rests ?? landed.get(title)?.bag;
+          landed.set(title, record.deleted ? null : { ...record, ...(bag === undefined ? {} : { bag }) });
+          if (unkept.delete(title)) for (const listener of refusedListeners) listener({ title, txId: msg.txId, reason: "", kept: true });
         }
       }
+      for (const { title } of tx.parts) {
+        flushDeferred(title);
+        // The write settled and nothing waits behind it: a peer entry that postdates the write's echo shows now; the write never overwrites it.
+        const held = heldPeer.get(title);
+        if (!held || holds(title)) continue;
+        heldPeer.delete(title);
+        if ((held.seq ?? 0) <= (echoSeq.get(title) ?? -1)) continue;
+        land(held, true);
+        if (held.deleted) opened.delete(title);
+        else if (opened.has(title) && omitted.get(title)?.includes("text")) void loadBody(title);
+      }
+      pump();
     } else if (msg.type === "port:answer" && calling.has(msg.askId)) {
       const settle = calling.get(msg.askId)!;
       calling.delete(msg.askId);
@@ -471,10 +614,11 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
         }
         if (record) {
           const held = landed.get(ask.title);
-          if (ask.generation === (generations.get(ask.title) ?? 0) &&
+          if (ask.generation === (generations.get(ask.title) ?? 0) && !deferred.has(ask.title) &&
             (!held || (held.seq ?? 0) <= (record.seq ?? 0)) && !tombstones.has(ask.title)) {
             const fields = { ...(held && !held.deleted ? held.fields : {}), ...record.fields };
-            land({ title: ask.title, ...(record.seq === undefined ? {} : { seq: record.seq }), fields,
+            const bag = record.bag ?? (held && !held.deleted ? held.bag : undefined);
+            land({ title: ask.title, ...(bag === undefined ? {} : { bag }), ...(record.seq === undefined ? {} : { seq: record.seq }), fields,
               omitted: (omitted.get(ask.title) ?? []).filter(key => !Object.hasOwn(record.fields, key)) });
           }
           ask.resolve(record.fields.text);
@@ -501,17 +645,23 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat: 0 });
   // The road hands messages over from its first listener on, so an adopted write stands before the snapshot that answers it.
   for (const write of opts.adopt ?? []) {
-    const fields = ownFields(wiki, write.title);
-    pending.set(write.txId, { title: write.title, before: null, optimistic: imageOf(fields), generation: generations.get(write.title) ?? 0,
-      peerGeneration: 0, record: write.record });
+    pending.set(write.txId, { parts: [...(pending.get(write.txId)?.parts ?? []), { title: write.title, record: write.record, unseen: write.unseen ?? [] }] });
     rememberOwn(write.title, write.txId);
-    adopted.set(write.txId, write.before ?? null);
+    resetting = true;
   }
   const loadBody = (title: string): Promise<string | undefined> => {
-    if (!omitted.get(title)?.includes("text")) return Promise.resolve(ownFields(wiki, title)?.text);
+    if (resetting) return new Promise(resolve => { unasked.push({ title, generation: 0, resolve }); });
+    if (!omitted.get(title)?.includes("text")) return Promise.resolve(ownFields(wiki, title)?.text ?? landed.get(title)?.fields["text"]);
+    return new Promise(resolve => askBody(title, resolve));
+  };
+  const askBody = (title: string, resolve: (text: string | undefined) => void): void => {
     const askId = `${portId}:load:${++askNumber}`;
-    return new Promise(resolve => { loading.set(askId, { title, generation: generations.get(title) ?? 0, resolve });
-      transport.send({ type: "port:ask", portId, askId, kind: "load", subject: toWire(title), fields: ["text"] }); });
+    loading.set(askId, { title, generation: generations.get(title) ?? 0, resolve });
+    transport.send({ type: "port:ask", portId, askId, kind: "load", subject: toWire(title), fields: ["text"] });
+  };
+  /** Bodies asked of a port that went, asked again of the one that stands. */
+  const askAgain = (): void => {
+    for (const ask of unasked.splice(0)) if (omitted.get(ask.title)?.includes("text")) askBody(ask.title, ask.resolve); else ask.resolve(ownFields(wiki, ask.title)?.text);
   };
   /** One call through the island's door: `subject` names the verb word, an address or a whole call sigil; `params` its named values. */
   const call = (subject: string, params: Readonly<Record<string, unknown>> = {}): Promise<GlassCallAnswer> => {
@@ -523,16 +673,19 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       transport.send({ type: "port:ask", portId, askId, kind: "call", subject, args }); });
   };
   /**
-   * THE SEAM FOR THE SECOND MEANING OF DELETE (`lar:///ha.ka.ba/lares/api/pono/kapae` #/core-cut, recipe-layer-model
-   * #/delete-reveals-or-shadows). A page delete carries two acts. REVEAL: the record retracts to absent and whatever stands beneath
-   * surfaces, a plugin's shadow on this page or a lower bag on the island. HIDE HERE: a kāpae rises over every lower copy.
-   * The engine's own delete leaves through `onChange` as the first: one wire record with `tombstone: true`, the only leave form
-   * `port:write` carries. That flag names no mode: the island's shore decides (`_leavesAs`), plain over nothing beneath and kāpae
-   * over a lower bag. So the wire offers a leave, and lacks both a retract a page can insist on and a kāpae a page can raise by
-   * name; only a `call` on the tiddler door speaks `mode`. Until the wire carries a mode this act refuses by name and sends nothing.
+   * THE SECOND MEANING OF DELETE (`lar:///ha.ka.ba/lares/api/pono/kapae` #/core-cut, recipe-layer-model
+   * #/delete-reveals-or-shadows). The engine's own delete leaves through `onChange` as a `reveal`: the record retracts and whatever
+   * stands beneath surfaces. This act hides instead: the title leaves the page and a kāpae rises over every lower copy. It waits
+   * behind a write of the same title still in flight, and answers what the island answered; a refusal stands the tiddler back.
    */
-  const raiseKapae = (_storeTitle: string): Promise<GlassCallAnswer> =>
-    Promise.resolve({ status: "refused", reason: closed ? "port-closed" : "kapae-wire-unbuilt" });
+  const raiseKapae = (storeTitle: string): Promise<GlassCallAnswer> => {
+    if (closed) return Promise.resolve({ status: "refused", reason: "port-closed" });
+    if (local(storeTitle)) return Promise.resolve({ status: "refused", reason: "local-title" });
+    return new Promise(resolve => {
+      hiding.set(storeTitle, [...(hiding.get(storeTitle) ?? []), resolve]);
+      if (resetting || optimistic(storeTitle)) hideNext.add(storeTitle); else sendHide(storeTitle);
+    });
+  };
   return {
     call,
     raiseKapae,
@@ -542,13 +695,15 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     /** No write stands in flight and no edit waits behind one: the port holds nothing the island has yet to answer. */
     /** How many local writes this port has sent: it only grows, so a test can wait for an edit's write to go out before it waits for quiet. */
     writesSent(): number { return writesSent; },
-    /** The drafts whose words rest in this page alone, as it shows them now. */
-    unkeptDrafts(): string[] { return [...unkept].filter((title) => wiki.getTiddler(title) !== undefined); },
-    quiescent(): boolean { return pending.size === 0 && deferred.size === 0; },
+    /** The titles whose words the island refused: they rest in this page alone, as it shows them now. */
+    unkeptDrafts(): string[] { return [...unkept].filter((title) => standsReal(wiki, title)); },
+    quiescent(): boolean { return this.waitingTitles().length === 0; },
+    /** Every title with a change no island has answered: in flight, waiting behind a write, or waiting to go again after a reset. */
+    waitingTitles(): string[] { return [...new Set([...[...pending.values()].flatMap(tx => tx.parts.map(part => part.title)), ...deferred, ...hideNext])]; },
     tagImages(): ReadonlyMap<string, readonly string[]> { return new Map(tagged); },
-    pendingWrites(): PendingWrite[] { return [...pending].map(([txId, tx]) => ({ txId, title: tx.title, record: tx.record, before: tx.before })); },
+    pendingWrites(): PendingWrite[] { return [...pending].flatMap(([txId, { parts }]) => parts.map(({ title, record, unseen }) => ({ txId, title, record, ...(unseen.length ? { unseen } : {}) }))); },
     resendPending() {
-      for (const [txId, tx] of pending) if (!adopted.has(txId)) place(txId, tx.record);
+      for (const [txId, tx] of pending) if (flying.has(txId)) dispatch(txId, tx);
     },
     onLanded(listener: (change: Change) => void) { landedListeners.add(listener); return () => landedListeners.delete(listener); },
     onPeerEdit(listener: (change: Change) => void) { peerListeners.add(listener); return () => peerListeners.delete(listener); },
@@ -563,9 +718,10 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     closeBody(title: string) { opened.delete(title); },
     openDraft(title: string) { return this.openBody(title); },
     postPresence(beat: number, state?: unknown) { transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat, state }); },
-    close() { if (closed) return; closed = true; wiki.removeEventListener("change", onChange); wiki.removeEventListener("lazyLoad", onLazyLoad); unsubscribe();
+    close() { if (closed) return; closed = true; clearTimeout(retry); clearTimeout(reopening); wiki.removeEventListener("change", onChange); wiki.removeEventListener("lazyLoad", onLazyLoad); unsubscribe();
       for (const settle of calling.values()) settle({ status: "refused", reason: "port-closed" });
       calling.clear();
+      for (const title of [...hiding.keys()]) settleHide(title, { status: "refused", reason: "port-closed" });
       transport.send({ type: "port:close", portId }); },
   };
 }

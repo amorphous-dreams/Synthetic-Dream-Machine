@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "vitest";
-import { censusPreloads } from "../src/glass-mirror.js";
+import { censusPreloads } from "../src/port-census.js";
 
 const PLUGINS = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "plugins");
 const stock = (name: string) => JSON.parse(readFileSync(path.join(PLUGINS, name), "utf8")) as Record<string, unknown>;

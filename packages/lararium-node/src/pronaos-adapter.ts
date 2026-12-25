@@ -63,6 +63,15 @@ export interface PronaosMount {
   dispose(): void;
 }
 
+/** The read face's mount: it can take another prepared projection while it stands. */
+export interface PronaosReadMount extends PronaosMount {
+  /**
+   * Make another prepared projection ready to serve: its check, its descriptor and its pack build here, and a projection that
+   * fails refuses here with the last one still serving. The returned commit serves it from the next request on and cannot refuse.
+   */
+  ready(projection: PronaosProjection): () => void;
+}
+
 const INDEX_ROUTE = "/";
 const ASSET_ROUTE = /^\/assets\/([A-Za-z0-9._-]+)$/;
 const MANIFEST_ROUTE = "/manifest.webmanifest";
@@ -433,8 +442,8 @@ export function mountPronaosReadFace(
   projection: PronaosProjection,
   dispatcher?: HttpFaceDispatcher,
   arrival?: ArrivalOptions,
-): PronaosMount {
-  const onRequest = pronaosRequestHandler(projection, arrival);
+): PronaosReadMount {
+  let onRequest = pronaosRequestHandler(projection, arrival);
   const listener = (req: IncomingMessage, res: ServerResponse): void => {
     void onRequest(req, res);
   };
@@ -452,5 +461,8 @@ export function mountPronaosReadFace(
     handle: listener,
   });
   if (!unregister) httpServer.on("request", listener);
-  return { dispose: () => unregister ? unregister() : httpServer.off("request", listener) };
+  return {
+    ready: (next) => { const handler = pronaosRequestHandler(next, arrival); return () => { onRequest = handler; }; },
+    dispose: () => unregister ? unregister() : httpServer.off("request", listener),
+  };
 }

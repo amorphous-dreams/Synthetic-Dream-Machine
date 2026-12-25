@@ -38,8 +38,6 @@ export interface TW5BootOptions {
    * their startup actions as it does any store's. They join no grant: the trusted-module walk reads the boot set alone.
    */
   seedTiddlers?: readonly Record<string, unknown>[];
-  /** The page boot's disabled startup modules (`makePageBootEnv`); absent, today's six stay off. Only a page boot reads it. */
-  pageDisabledStartups?: readonly string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -68,7 +66,7 @@ export class TW5Engine {
     if (this._bootPromise) return this._bootPromise;
     this._bootPromise = (async () => {
       // The bridge's one evaluation door (`loadTiddlyWikiFromBlob`) verifies the core's pin before a byte runs.
-      const { instance, isBrowser, release } = await prepareHostBootInstance(normalizeCoreBootBlob(coreBlob), mirrorToken, options?.pageDisabledStartups);
+      const { instance, isBrowser, release } = await prepareHostBootInstance(normalizeCoreBootBlob(coreBlob), mirrorToken);
       this._tw = instance;
       options?.onInstance?.(instance);
 

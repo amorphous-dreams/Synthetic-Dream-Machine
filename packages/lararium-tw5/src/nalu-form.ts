@@ -3,7 +3,7 @@
  *
  * Below, the applier (`modules/nalu-engine.ts`, `$tw.lares.applyNalu`) lands each wave's change through it. Above, wave zero
  * (`island-seed.ts`) hands the seed to `$tw.preloadTiddlers` through it before TiddlyWiki starts, and the glass mirror boots
- * its store through it (`glass-mirror.ts`). One form above and below: a preloaded record and the record a later landing of the
+ * its store through it (`page-stand.ts`). One form above and below: a preloaded record and the record a later landing of the
  * same change would write carry the same fields byte for byte, so the shore reads them as the same (`sameWithStamp`) and
  * writes nothing.
  *

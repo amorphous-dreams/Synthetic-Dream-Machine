@@ -5,6 +5,15 @@ import { PORT_ACK, PORT_CLOSE, PORT_OPEN, PORT_PRESENCE, PORT_WRITE, mkPortChang
 const open = { type: PORT_OPEN, portId: "p1", wikiUri: "lar:///w", width: "skinny", actor: "alice", maxRecordBytes: 1024, maxBatchBytes: 4096 };
 
 describe("the record port reads whole at the island door", () => {
+  test("port-leave-names-its-mode: a leaving record with no mode, or another word, refuses; so does a mode on a record that stays; CONTROL: reveal and kapae pass", () => {
+    const leaves = (more: Record<string, unknown>) => readPortVesselMsg({ type: PORT_WRITE, portId: "p1", txId: "t", records: [{ title: "T", fields: {}, ...more }] });
+    expect(leaves({ tombstone: true })).toBeNull();
+    expect(leaves({ tombstone: true, mode: "plain" })).toBeNull();
+    expect(leaves({ mode: "reveal" })).toBeNull();
+    for (const mode of ["reveal", "kapae"]) expect(leaves({ tombstone: true, mode })).not.toBeNull();
+    expect(readPortVesselMsg({ type: PORT_WRITE, portId: "p1", txId: "t", records: [{ title: "A", fields: {}, tombstone: true, mode: "reveal" }, { title: "B", fields: {}, tombstone: true }] }), "one unnamed leave refuses the whole message").toBeNull();
+  });
+
   test("port-wire-whole-bound: oversized write refuses; CONTROL: one record passes", () => {
     const records = Array.from({ length: 20 }, (_, i) => ({ title: `T${i}`, fields: { text: "x".repeat(900_000) } }));
     const write = { type: PORT_WRITE, portId: "p1", txId: "t", records };

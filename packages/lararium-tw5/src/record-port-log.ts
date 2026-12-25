@@ -11,12 +11,14 @@ export interface PortRecord {
 }
 
 export interface PortEntry extends PortRecord {
+  /** The layer the copy rests in, where the entry carries one. */
+  readonly bag?: string;
   readonly seq: number;
   readonly causedBy: readonly string[];
 }
 
 
-export type ResetReason = "island-restarted" | "compacted" | "shape-changed" | "lagged";
+export type ResetReason = "island-restarted" | "compacted" | "shape-changed" | "lagged" | "face-changed";
 export interface PortReset {
   readonly reason: ResetReason;
   readonly floorSeq: number;
@@ -54,14 +56,17 @@ export function transactionDigest(records: readonly {
   readonly title: string;
   readonly fields: Readonly<Record<string, string>>;
   readonly tombstone?: true;
+  readonly mode?: string;
+  readonly from?: string;
   readonly bag?: string;
 }[]): string {
   const families = [...new Set(records.map(record => record.bag ?? "(default)"))];
   const canonical = JSON.stringify([families, records.map(record => [
     record.title,
     Object.entries(record.fields).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
-    record.tombstone === true,
+    record.tombstone === true && (record.mode ?? null),
     record.bag ?? null,
+    ...(record.from === undefined ? [] : [record.from]),
   ])]);
   let hash = 0xcbf29ce484222325n;
   for (const byte of new TextEncoder().encode(canonical)) {
@@ -161,7 +166,7 @@ export function validateTx(
     total += size;
   }
   // One record answers to its own limit alone; the batch limit bounds many carried together.
-  if (records.length > 1 && total > limits.maxBatchBytes) return { refused: "batch-too-large" };
+  if (records.filter((record) => !record.deleted).length > 1 && total > limits.maxBatchBytes) return { refused: "batch-too-large" };
   return { accepted: true };
 }
 

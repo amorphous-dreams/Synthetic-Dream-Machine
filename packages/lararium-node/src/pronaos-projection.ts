@@ -9,7 +9,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, sep } from "node:path";
 import { genesisCasManifestFromSeed, type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
@@ -82,6 +82,130 @@ export interface PronaosProjectionInputs {
   readonly genesisBundleRoot: string;
   /** Exact Vite artifact receipt produced by the Web build. */
   readonly artifactRecord: PronaosArtifactRecord;
+  /** The last arrival page a hand re-projected from the shell tiddler, with its receipt; absent, the build's own index serves. */
+  readonly preparedArrival?: PreparedArrival;
+}
+
+/** The format word a prepared arrival's receipt carries. */
+export const PREPARED_ARRIVAL_FORMAT = "lararium-pronaos-prepared-arrival/1";
+
+/** What a prepared arrival vows: its own bytes' hash, the build it stands over, the entry it loads, and its source. */
+export interface PreparedArrivalReceipt {
+  readonly format: typeof PREPARED_ARRIVAL_FORMAT;
+  /** SHA-256 (hex) of the prepared index bytes. */
+  readonly sha256: string;
+  /** SHA-256 (hex) of the build's own `/` line: a prepared arrival serves only over the build it was rendered against. */
+  readonly base: string;
+  /** The built entry script the prepared page loads, a route the build's receipt lists. */
+  readonly entry: string;
+  /** The address of the template the bytes rendered from. */
+  readonly renderedFrom: string;
+}
+
+export interface PreparedArrival {
+  readonly indexBytes: Uint8Array;
+  readonly receipt: PreparedArrivalReceipt;
+}
+
+const sha256Hex = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
+const ENTRY_SCRIPT = /<script\b[^>]*\btype="module"[^>]*\bsrc="(\/assets\/[A-Za-z0-9._-]+)"[^>]*>/;
+
+/** The built entry script an index page loads: the one module script whose source rests under `/assets/`. */
+export function arrivalEntryOf(indexHtml: string): string {
+  const found = ENTRY_SCRIPT.exec(indexHtml);
+  if (!found) fail("the built index names no module entry under /assets/");
+  return found[1]!;
+}
+
+/**
+ * Prepare an arrival page from a render of the shell tiddler. `render` receives the built entry's route and returns the
+ * page; the prepared bytes must load that entry through one script, and may name no asset the build's receipt leaves out.
+ */
+export function prepareArrival(args: {
+  readonly artifactRecord: PronaosArtifactRecord;
+  /** The build's own index bytes, as the receipt's `/` line hashes them. */
+  readonly builtIndex: Uint8Array;
+  readonly render: (entry: string) => string;
+  readonly renderedFrom: string;
+}): PreparedArrival {
+  validatePronaosArtifactRecord(args.artifactRecord);
+  const entries = new Map(args.artifactRecord.routes.map((entry) => [entry.path, entry]));
+  const root = entries.get("/");
+  if (!root) fail("artifact record must name /");
+  if (sha256Hex(args.builtIndex) !== root.sha256) fail("web index does not match artifact receipt");
+  const entry = arrivalEntryOf(new TextDecoder().decode(args.builtIndex));
+  const html = args.render(entry);
+  if (typeof html !== "string" || !/^<!doctype html>/i.test(html.trimStart())) fail("the shell rendered no html document");
+  const scripts = html.match(/<script\b/g) ?? [];
+  if (scripts.length !== 1 || arrivalEntryOf(html) !== entry) fail("the rendered shell must load the built entry through one script");
+  for (const referenced of html.matchAll(/\/assets\/([A-Za-z0-9._-]+)/g)) {
+    if (!entries.has(`/assets/${referenced[1]}`)) fail(`the rendered shell references an unlisted asset: /assets/${referenced[1]}`);
+  }
+  const indexBytes = new TextEncoder().encode(html);
+  return { indexBytes, receipt: { format: PREPARED_ARRIVAL_FORMAT, sha256: sha256Hex(indexBytes), base: root.sha256, entry, renderedFrom: args.renderedFrom } };
+}
+
+const PREPARED_INDEX = "index.html";
+const PREPARED_RECEIPT = "arrival-receipt.json";
+const PREPARED_POINTER = "current";
+
+/**
+ * Rest a prepared arrival in its own folder, outside the build. The pair lands whole in a folder named by the bytes' own hash,
+ * gets read back and checked there, and only then does ONE rename move the `current` pointer onto it. A crash at any point
+ * leaves the pointer on the last good pair: before the rename the old pair serves, after it the new one does.
+ */
+export function writePreparedArrival(root: string, prepared: PreparedArrival): void {
+  if (!isAbsolute(root)) fail("preparedArrivalRoot must be an absolute path");
+  mkdirSync(root, { recursive: true });
+  const dir = rootOf("preparedArrivalRoot", root);
+  if (!CID.test(prepared.receipt.sha256) || sha256Hex(prepared.indexBytes) !== prepared.receipt.sha256) fail("prepared arrival does not match its receipt");
+  const pair = join(dir, prepared.receipt.sha256);
+  const pointer = join(dir, PREPARED_POINTER);
+  // THE SAME PAGE AGAIN: the pointer already names a pair that reads whole with these bytes, so nothing gets written. A live
+  // pair never gets rewritten in place, where a crash mid-write would tear the pair the pointer serves.
+  if (existsSync(pointer) && readFileSync(pointer, "utf8").trim() === prepared.receipt.sha256) {
+    try { if (JSON.stringify(readPreparedPair(pair).receipt) === JSON.stringify(prepared.receipt)) return; }
+    catch { /* a torn live pair heals below, through a fresh folder and the pointer */ }
+    // A live pair that does not read whole (or carries another receipt): the pointer steps off it first, then the pair lands anew.
+    rmSync(pointer, { force: true });
+    rmSync(pair, { recursive: true, force: true });
+  }
+  mkdirSync(pair, { recursive: true });
+  writeFileSync(join(pair, PREPARED_INDEX), prepared.indexBytes);
+  writeFileSync(join(pair, PREPARED_RECEIPT), JSON.stringify(prepared.receipt, null, 2) + "\n");
+  readPreparedPair(pair);
+  const temp = join(dir, `.${PREPARED_POINTER}.${process.pid}.tmp`);
+  writeFileSync(temp, prepared.receipt.sha256 + "\n");
+  renameSync(temp, pointer);
+  // Older pairs leave once the pointer moved; one that stays behind harms nothing.
+  try {
+    for (const name of readdirSync(dir)) if (name !== prepared.receipt.sha256 && CID.test(name)) rmSync(join(dir, name), { recursive: true, force: true });
+  } catch { /* a pair that would not leave rests unread */ }
+}
+
+function readPreparedPair(pair: string): PreparedArrival {
+  let receipt: PreparedArrivalReceipt;
+  try { receipt = JSON.parse(readFileSync(join(pair, PREPARED_RECEIPT), "utf8")) as PreparedArrivalReceipt; }
+  catch (error) { fail(`prepared arrival receipt cannot be read: ${error instanceof Error ? error.message : String(error)}`); }
+  if (!receipt || receipt.format !== PREPARED_ARRIVAL_FORMAT || typeof receipt.sha256 !== "string" || typeof receipt.base !== "string" ||
+      typeof receipt.entry !== "string" || typeof receipt.renderedFrom !== "string") fail("prepared arrival receipt lacks its shape");
+  let indexBytes: Uint8Array;
+  try { indexBytes = new Uint8Array(readFileSync(join(pair, PREPARED_INDEX))); }
+  catch (error) { fail(`prepared arrival cannot be read: ${error instanceof Error ? error.message : String(error)}`); }
+  if (sha256Hex(indexBytes) !== receipt.sha256) fail("prepared arrival does not match its receipt");
+  return { indexBytes, receipt };
+}
+
+/** Read the pair the pointer names; null where no pointer rests. A pointer or pair that does not read whole refuses by name. */
+export function readPreparedArrival(root: string): PreparedArrival | null {
+  const dir = rootOf("preparedArrivalRoot", root);
+  const pointer = join(dir, PREPARED_POINTER);
+  if (!existsSync(pointer)) return null;
+  const named = readFileSync(pointer, "utf8").trim();
+  if (!CID.test(named)) fail("prepared arrival pointer names no pair");
+  const prepared = readPreparedPair(join(dir, named));
+  if (prepared.receipt.sha256 !== named) fail("prepared arrival does not match its pointer");
+  return prepared;
 }
 
 export function buildPronaosProjection(
@@ -94,9 +218,15 @@ export function buildPronaosProjection(
   const entries = new Map(inputs.artifactRecord.routes.map((entry) => [entry.path, entry]));
   const root = entries.get("/");
   if (!root) fail("artifact record must name /");
-  const indexBytes = exactFile(webRoot, root.file, "web index");
-  if (createHash("sha256").update(indexBytes).digest("hex") !== root.sha256) fail("web index does not match artifact receipt");
+  const builtIndex = exactFile(webRoot, root.file, "web index");
+  if (createHash("sha256").update(builtIndex).digest("hex") !== root.sha256) fail("web index does not match artifact receipt");
+  // A PREPARED ARRIVAL SERVES ONLY OVER ITS OWN BUILD: one rendered against another build's index steps aside for this build's
+  // own page, and one whose bytes miss its receipt refuses.
+  const rested = inputs.preparedArrival && inputs.preparedArrival.receipt.base === root.sha256 ? inputs.preparedArrival : undefined;
+  if (rested && sha256Hex(rested.indexBytes) !== rested.receipt.sha256) fail("prepared arrival does not match its receipt");
+  const indexBytes = rested ? rested.indexBytes : builtIndex;
   const indexText = new TextDecoder().decode(indexBytes);
+  if (rested && arrivalEntryOf(indexText) !== arrivalEntryOf(new TextDecoder().decode(builtIndex))) fail("prepared arrival loads another entry than the build's");
   const manifestEntry = entries.get("/manifest.webmanifest");
   const manifestBytes = manifestEntry ? exactFile(webRoot, manifestEntry.file, "manifest.webmanifest") : undefined;
   if (manifestEntry && createHash("sha256").update(manifestBytes!).digest("hex") !== manifestEntry.sha256) fail("manifest does not match artifact receipt");

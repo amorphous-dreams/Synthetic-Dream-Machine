@@ -1,11 +1,11 @@
 /** The record port binds one island's store, log, asks, and clockless presence. */
-import { wikiLandsWhole } from "./island-recipe.js";
+import { wikiHoldsHand, wikiLandsWhole } from "./island-recipe.js";
 import {
   readPortVesselMsg, mkPortAnswer, mkPortChanges, mkPortPresence, mkPortReset,
   mkPortBoot, mkPortSnapshot, mkPortWritten, PORT_BOOT_CHUNK_BYTES,
   type PortMsg_Open, type PortMsg_Ask, type PortMsg_Write, type PortMsg_Written, type PortWireRecord,
 } from "@lararium/mesh/record-port";
-import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
+import { isVerbRefusal, VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -93,6 +93,8 @@ interface OpenPort {
   readonly faceId: string | undefined;
   /** Writes admitted and not yet settled; the queue holds each message whole, so the count is bounded at admission. */
   queuedWrites: number;
+  /** Tells the holder this port ended here, where no message of its own would hear an answer. */
+  readonly ended: (reason: "face-changed") => void;
   /** Asks started and not yet answered; the count is bounded at admission like the write queue. */
   asksInFlight: number;
 }
@@ -126,7 +128,7 @@ function visible(title: string, port: OpenPort): boolean {
 function projected(entry: PortEntry, port: OpenPort): PortWireRecord & { seq: number; causedBy: string[] } {
   const value = projectRecord(entry, port.shape);
   return { title: entry.title, seq: entry.seq, fields: value.fields as Record<string, string>,
-    omitted: [...value.omitted], ...(entry.deleted ? { deleted: true as const } : {}), causedBy: [...entry.causedBy] };
+    omitted: [...value.omitted], ...(entry.deleted ? { deleted: true as const } : entry.bag === undefined ? {} : { bag: entry.bag }), causedBy: [...entry.causedBy] };
 }
 
 /** Wider ports carry more of each record; a widen only moves up this order. */
@@ -151,6 +153,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     ...(opts.retainEntries === undefined ? {} : { retainEntries: opts.retainEntries }) });
   const presence = new PresenceTracker(opts.lapseRounds);
   const ports = new Map<string, OpenPort>();
+  /** Ports a newer open of the same actor replaced. */
+  const superseded = new Set<string>();
   let islandFace: string | undefined;
   /** The face's scope key: the verifier's stable `id`. A lent lookup that throws or names no string id yields null. */
   const readFace = (portId: string): string | null | undefined => {
@@ -164,7 +168,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   const actors = new Map<string, ActorState>();
   const tokens = new Map<string, { portId: string; txId: string }>();
   let tokenCounter = 0;
-  const queued: Array<{ change: LarTiddlerChange; causedBy: string[] }> = [];
+  const queued: Array<{ change: LarTiddlerChange; causedBy: string[]; by: string | undefined }> = [];
   let flushQueued = false;
   const lastSeq = new Map<string, number>();
   let writes: Promise<void> = Promise.resolve();
@@ -225,10 +229,12 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   /** A port serves only while the face its open proved still stands; a changed face retires the port. */
   const faceChanged = (port: OpenPort): boolean =>
     port.faceId !== undefined && opts.faceOf !== undefined && readFace(port.open.portId) !== port.faceId;
+  /** THE FACE LEFT, AND THE PORT WITH IT: its holder hears so by a reset, and a fresh open proves the face that stands now, or refuses. */
+  const retire = (port: OpenPort): void => { drop(port.open.portId); port.ended("face-changed"); };
   const faceHolds = (port: OpenPort): boolean => {
     if (port.closed) return false;
     if (!faceChanged(port)) return true;
-    drop(port.open.portId);
+    retire(port);
     return false;
   };
   const postEntries = (ctx: IslandContext, port: OpenPort, entries: readonly PortEntry[]): void => {
@@ -267,7 +273,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     const logged: PortEntry[] = records.map((record, index) => {
       const entrySeq = seq - records.length + index + 1;
       lastSeq.set(record.title, entrySeq);
-      return { ...record, seq: entrySeq, causedBy: batch[index]!.causedBy };
+      const { bag } = batch[index]!.change;
+      return { ...record, seq: entrySeq, causedBy: batch[index]!.causedBy, ...(bag === undefined ? {} : { bag }) };
     });
     for (const port of ports.values()) postEntries(ctx, port, logged);
   };
@@ -312,6 +319,10 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         if (msg.boot && !(await postBoot(msg, ctx, port))) return;
         const entries = await ctx.composite.entries();
         if (!faceHolds(port) || ports.get(msg.portId) !== port) return;
+        // WHAT MOVED WHILE THE ISLAND READ crosses after the snapshot as a change, and the snapshot names it: a page that read the gap as
+        // an absence once swept the tiddler, or sent its own words over a peer's. Past the wire's count the page opens afresh.
+        const held = [...port.dirty].filter(title => visible(title, port));
+        if (held.length > 4096) throw new RangeError("snapshot-held-too-many");
         const records = entries.filter(entry => visible(entry.title, port) && !port.dirty.has(entry.title)).map(entry => {
           // A draft that stood before this island woke carries its own base.
           const of = entry.record.tiddler["draft.of"], base = of && !draftsOpen.has(entry.title) ? readDraftBase(entry.record.tiddler as Record<string, unknown>) : undefined;
@@ -323,7 +334,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
           const value = pastBatch(shaped, msg.maxBatchBytes) ? projectRecord(whole, { ...port.shape, width: "skinny" }) : shaped;
           return { title: value.title, seq: value.seq ?? 0, fields: value.fields as Record<string, string>, omitted: [...value.omitted] };
         });
-        const omitted = new Map(records.map(record => [record.title, record.omitted]));
+        const omitted = new Map(records.map(record => [record.title, record.omitted])), rests = new Map(entries.map(entry => [entry.title, entry.bagId]));
         const snapshot = log.openSnapshot(port.shape, records, msg.maxBatchBytes, port.baseSeq);
         log.finishSnapshot(reservation.snapshotId);
         port.snapshotId = snapshot.snapshotId;
@@ -334,7 +345,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
             records: chunk.records.map(record => ({ title: record.title, seq: record.seq ?? 0,
               fields: { ...record.fields },
               omitted: omitted.get(record.title) ?? [],
-              ...(record.deleted ? { deleted: true as const } : {}) })) }));
+              ...(record.deleted ? { deleted: true as const } : { bag: rests.get(record.title)! }) })),
+            ...(chunk.i === 1 && held.length ? { held } : {}) }));
         }
         finish(port);
         port.opening = false;
@@ -359,6 +371,29 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     if (faceHolds(port) && msg.presence) for (const value of presence.snapshotFor(msg.portId))
       ctx.post(mkPortPresence({ portId: msg.portId, ...value }));
   };
+  /**
+   * A REVEAL TAKES THE TOPMOST RECORD OR NOTHING (`reveal-top-unwritable`, the tiddler door's own refusal): where the title's topmost
+   * record rests outside the layer this leave lands in, or the engine alone holds the title, there stands nothing here to retract. A
+   * title nobody holds leaves quietly. The read opens each copy beneath, so the one that surfaces reaches the ports whole.
+   *
+   * A KĀPAE NEVER FALLS TO A STOCK DELETE (`reveal-over-kapae`): lowering one stands as its own act (`kapae`#/law).
+   *
+   * `from` ADDRESSES A LAYER: the leave takes the copy resting there and no other, so a delete that goes twice takes one copy.
+   *
+   * AN UNREAD LAYER BENEATH HOLDS UP NO REVEAL (`unknownBeneath`). That guard serves a delete that named no mode, where the house must
+   * choose between hiding and revealing; a record here always names one, and `reveal` means whatever stands beneath surfaces, a copy
+   * the island reads later too. The tiddler door answers a named reveal the same way.
+   */
+  const requireRevealable = async ({ title, from }: PortMsg_Write["records"][number], bag: string, ctx: IslandContext): Promise<void> => {
+    const top = await ctx.composite.resolveLayered(title);
+    if (top?.record.meta?.deleted) throw new VerbRefusal("reveal-over-kapae", `a kapae in ${top.bagId} hides "${title}", and a reveal lowers none`);
+    const engineAlone = !top && (ctx.tw5.$tw?.wiki as { tiddlerExists?(title: string): boolean } | undefined)?.tiddlerExists?.(title) === true && !wikiHoldsHand(ctx.tw5, title);
+    const working = ctx.composite.defaultWritableBagId();
+    const within = from === undefined ? !top || top.bagId === bag
+      : ctx.composite.hasWritableBag(from) && (ctx.deleteBagOf?.(title) === from || working !== null && ctx.composite.layerIndexOf(from) >= ctx.composite.layerIndexOf(working));
+    if (!within || engineAlone)
+      throw new VerbRefusal("reveal-top-unwritable", `the record of "${title}" rests in ${from ?? top?.bagId ?? "no mounted layer"}, beneath the layers this wiki writes; a kapae hides it instead`);
+  };
   const write = async (msg: PortMsg_Write, ctx: IslandContext, port: OpenPort): Promise<void> => {
     const answer = (status: "applied" | "partial" | "refused", applied: string[], failed: string[], reason?: string) => {
       const wire = mkPortWritten({ portId: msg.portId, txId: msg.txId, status, applied, failed,
@@ -372,7 +407,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     if (port.closed) return;
     if (port.faceId !== undefined && readFace(msg.portId) !== port.faceId) {
       if (!port.closed) ctx.post(mkPortWritten({ portId: msg.portId, txId: msg.txId, status: "refused", applied: [], failed: [], reason: "face-changed" }));
-      drop(msg.portId); return;
+      if (!port.closed) retire(port);
+      return;
     }
     if (port.actorTableFull) { answer("refused", [], [], "actor-table-full"); return; }
     const digest = transactionDigest(msg.records);
@@ -419,7 +455,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     const landsIn = new Map<PortMsg_Write["records"][number], string>(), origins = new Map<string, Pick<ChangeOrigin, "face" | "fence">>();
     try {
       for (const record of msg.records) {
-        const bag = record.bag ?? (!ctx.saveBagOf ? working : record.tombstone && ctx.deleteBagOf ? ctx.deleteBagOf(record.title)
+        const bag = record.bag ?? (record.mode === "reveal" ? record.from : undefined) ?? (!ctx.saveBagOf ? working : record.tombstone && ctx.deleteBagOf ? ctx.deleteBagOf(record.title)
           : ctx.saveBagOf(record.title, record.tombstone ? undefined : { ...record.fields, title: record.title }));
         if (bag === null && ctx.saveBagOf) { answer("refused", [], [], "unrouted-save"); return; }
         landsIn.set(record, bag === null || (bag === working && !record.bag) ? "(default)" : bag);
@@ -453,6 +489,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const puts = members.filter(record => !record.tombstone).map(record => ({ tiddler: { ...record.fields, title: record.title } }));
         const tombstones = members.filter(record => record.tombstone).map(record => record.title);
         await ctx.composite.precheckFamily(puts, tombstones, family === "(default)" ? undefined : { bag: family });
+        for (const record of members) if (record.mode === "reveal") await requireRevealable(record, family === "(default)" ? working! : family, ctx);
         if (!faceHolds(port)) { if (port.ledger.discard(msg.txId)) port.actorState.unanswered.delete(msg.txId); return; }
       }
       const failed: string[] = [];
@@ -463,23 +500,28 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         if (!faceHolds(port)) { failed.push(...begun.pending.slice(begun.pending.indexOf(family))); break; }
         const members = msg.records.filter(record => landsIn.get(record) === family);
         const puts = members.filter(record => !record.tombstone).map(record => ({ tiddler: { ...record.fields, title: record.title } }));
-        const tombstones = members.filter(record => record.tombstone).map(record => record.title);
+        const leaves = members.filter(record => record.tombstone).map(record => record.title);
+        const retracts = members.filter(record => record.mode === "reveal").map(record => record.title);
         // A DRAFT REMEMBERS WHERE IT BEGAN, and its page's save merges from there: words another hand saved meanwhile stay.
         for (const put of puts) {
           const of = (put.tiddler as Record<string, string>)["draft.of"];
           const opened = of ? await noteDraft(ctx, put.tiddler.title, of) : undefined;
           if (opened) Object.assign(put.tiddler, draftBaseFields(opened));
         }
-        const base = puts.length === 1 && !tombstones.length ? baseOf(ctx, puts[0]!.tiddler.title, family === "(default)" ? working! : family) : undefined;
+        const base = puts.length === 1 ? baseOf(ctx, puts[0]!.tiddler.title, family === "(default)" ? working! : family) : undefined;
         const token = `port:${++tokenCounter}:${crypto.randomUUID()}`;
         tokens.set(token, { portId: msg.portId, txId: msg.txId });
         try {
           familyStarted = true;
           // THE WRITE ENTERS THE WIKI, AS A HAND'S EDIT DOES, and the shore lands it as one change of its layer under this act's name
           // (lar:///ha.ka.ba/course/every-edit-enters-at-the-shore). A refusal leaves the wiki as it stood.
-          await wikiLandsWhole(ctx.tw5, { act: token, ...origins.get(family), bag: family === "(default)" ? working! : family,
-            puts: puts.map((put) => put.tiddler as Readonly<Record<string, string>>), leaves: tombstones, ...(base ? { base } : {}) });
-          for (const title of tombstones) draftsOpen.delete(title);
+          const act = { act: token, ...origins.get(family), bag: family === "(default)" ? working! : family }, whole = puts.map((put) => put.tiddler as Readonly<Record<string, string>>);
+          // The save merges from where its draft began, and the draft that closes beside it leaves from now: two states, two changes.
+          if (base && leaves.length) {
+            await wikiLandsWhole(ctx.tw5, { ...act, puts: whole, leaves: [], retracts: [], base });
+            await wikiLandsWhole(ctx.tw5, { ...act, puts: [], leaves, retracts });
+          } else await wikiLandsWhole(ctx.tw5, { ...act, puts: whole, leaves, retracts, ...(base ? { base } : {}), ...(members.length === 1 ? { own: true as const } : {}) });
+          for (const title of leaves) draftsOpen.delete(title);
           port.ledger.recordApplied(msg.txId, family);
         } catch (error) {
           failedReason = isVerbRefusal(error) ? error.reason : "write-failed";
@@ -516,7 +558,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     const refused = (reason: string) => { if (faceHolds(port)) ctx.post(mkPortAnswer({ portId: msg.portId, askId: msg.askId, status: "refused", reason })); };
     if (port.faceId !== undefined && readFace(msg.portId) !== port.faceId) {
       if (!port.closed) ctx.post(mkPortAnswer({ portId: msg.portId, askId: msg.askId, status: "refused", reason: "face-changed" }));
-      drop(msg.portId); return;
+      if (!port.closed) retire(port);
+      return;
     }
     if (msg.kind === "filter") {
       // ONE BOUNDED PAGE, never the whole array: the page law the daemon's `wiki-filter` verb answers (`filter-page.ts`) caps entries
@@ -550,11 +593,12 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         for (let attempt = 0; attempt < 3; attempt++) {
           const before = lastSeq.get(title) ?? 0;
           const record = await ctx.composite.get(title);
+          const bag = record ? (await ctx.composite.resolveLayered(title))?.bagId : undefined;
           const after = lastSeq.get(title) ?? 0;
           if (before !== after) continue;
           raced = false;
-          if (record && !record.meta?.deleted) results.push(load({ title, seq: before,
-            fields: fieldsOf(record) }, msg.fields ?? []));
+          if (record && !record.meta?.deleted) results.push({ ...load({ title, seq: before,
+            fields: fieldsOf(record) }, msg.fields ?? []), ...(bag === undefined ? {} : { bag }) });
           break;
         }
         if (raced) { refused("load-raced"); return; }
@@ -715,10 +759,17 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         if (change.redelivery) return;
         const tokenId = change.origin.kind === "tw-local" ? change.origin.act : undefined;
         const token = tokenId ? tokens.get(tokenId) : undefined;
+        // A PORT CARRIES WHAT THE WIKI READS, never one layer's own news: a retract over a lower copy shows that copy, and a write
+        // beneath a higher record or a raised kāpae moves nothing a page may see.
+        const at = change.bag === undefined ? -1 : ctx.composite.layerIndexOf(change.bag), top = at < 0 ? undefined : ctx.composite.standsNow(change.title);
+        if (top && top.bagId !== change.bag) {
+          if (!token && ctx.composite.layerIndexOf(top.bagId) > at) return;
+          change = { ...change, bag: top.bagId, record: top.record.meta?.deleted ? null : top.record };
+        }
         for (const port of ports.values()) if (port.opening) port.dirty.add(change.title);
         // Every change joins one queue in the order the store fired it, a port write's echo naming its txId.
         const causedBy: string[] = token ? [token.txId] : [];
-        queued.push({ change, causedBy });
+        queued.push({ change, causedBy, by: token?.portId });
         if (token) return;
         if (!flushQueued) { flushQueued = true; queueMicrotask(() => flush(ctx)); }
       });
@@ -749,7 +800,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         }
         const openFace = readFace(msg.portId);
         if (openFace === null || (openFace !== undefined && islandFace !== undefined && openFace !== islandFace)) {
-          ctx.post(mkPortReset({ portId: msg.portId, reason: "lagged", floorSeq: log.floorSeq, headSeq: log.headSeq }));
+          ctx.post(mkPortReset({ portId: msg.portId, reason: "face-changed", floorSeq: log.floorSeq, headSeq: log.headSeq }));
           return true;
         }
         if (openFace !== undefined) islandFace ??= openFace;
@@ -758,10 +809,11 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const presenceActor = lentActor ?? msg.actor;
         for (const [id, prior] of ports) if (prior.boundActor === boundActor || id === msg.portId) {
           if (id === msg.portId) presence.close(id);
-          else presence.supersede(prior.presenceActor, msg.portId);
+          else { presence.supersede(prior.presenceActor, msg.portId); superseded.add(id); }
           drop(id);
         }
         presence.open(msg.portId);
+        superseded.delete(msg.portId);
         const shape: PortShape = { width: msg.width,
           ...(msg.localFilter ? { localFilter: msg.localFilter } : {}),
           ...(msg.fields ? { fields: msg.fields } : {}) };
@@ -787,18 +839,25 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const port: OpenPort = { open: msg, boundActor, presenceActor, shape, closed: false, held: false, opening: !msg.since,
           baseSeq: log.headSeq, dirty: new Set(), buffered: [], pending: [], pendingBytes: 0,
           ackSeq, postedSeq: ackSeq, rendered: undefined, written: actor.written, ledger: actor.ledger,
-          actorState: actor, actorTableFull, faceId: openFace ?? undefined, queuedWrites: 0, asksInFlight: 0 };
+          actorState: actor, actorTableFull, faceId: openFace ?? undefined, queuedWrites: 0,
+          ended: reason => { ctx.post(mkPortReset({ portId: msg.portId, reason, floorSeq: log.floorSeq, headSeq: log.headSeq })); }, asksInFlight: 0 };
         ports.set(msg.portId, port);
         void open(msg, ctx, port);
         return true;
       }
       const port = ports.get(msg.portId);
-      if (!port) return true;
+      if (!port) {
+        // A write or an ask on a port this island never opened, or let go, gets no answer of its own: its holder hears to open again. A
+        // port another open of the same actor replaced stays silent, or two pages would take the seat from each other for ever.
+        if ((msg.type === "port:write" || msg.type === "port:ask") && !superseded.has(msg.portId))
+          ctx.post(mkPortReset({ portId: msg.portId, reason: "island-restarted", floorSeq: log.floorSeq, headSeq: log.headSeq }));
+        return true;
+      }
       if (msg.type !== "port:close" && faceChanged(port)) {
         // The face moved under the open: say so where the message expects an answer, then retire the port.
         if (msg.type === "port:ask") ctx.post(mkPortAnswer({ portId: msg.portId, askId: msg.askId, status: "refused", reason: "face-changed" }));
         else if (msg.type === "port:write") ctx.post(mkPortWritten({ portId: msg.portId, txId: msg.txId, status: "refused", applied: [], failed: [], reason: "face-changed" }));
-        drop(msg.portId);
+        retire(port);
         return true;
       }
       if (msg.type === "port:close") drop(msg.portId);
@@ -815,6 +874,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
           return true;
         }
         port.queuedWrites++;
+        flush(ctx);
         writes = writes.then(() => write(msg, ctx, port)).finally(() => { port.queuedWrites--; });
       } else if ((msg as { type: string }).type === "port:ack") {
         const cursor = log.parseCursor((msg as unknown as { cursor: string }).cursor);

@@ -76,7 +76,7 @@ describe.skipIf(!!wikiSkip)(`glass port ordered races${skipNote}`, () => {
     await expect(live).resolves.toBe("body");
   });
 
-  it("refusal respects a later equal local edit and peer landing; CONTROL latest refusal rolls back", async () => {
+  it("a refused edit stays on screen, and a second tab's landing shows over it never; the next edit goes anew", async () => {
     const g = await glass();
     g.snapshot("one", 1, 1, [{ title: "Page", fields: { text: "base" }, seq: 1 }]);
     await g.flush();
@@ -88,7 +88,10 @@ describe.skipIf(!!wikiSkip)(`glass port ordered races${skipNote}`, () => {
     expect(g.text("Page")).toBe("same");
     const second = g.writes().at(-1).txId;
     g.deliver({ type: "port:written", txId: second, status: "refused", applied: [], failed: ["Page"] });
-    expect(g.text("Page")).toBe("peer");
+    expect([g.text("Page"), g.adaptor.unkeptDrafts()]).toEqual(["same", ["Page"]]);
+    g.wiki.setTiddler({ title: "Page", text: "more" }); await g.flush();
+    g.deliver({ type: "port:written", txId: g.writes().at(-1).txId, status: "applied", applied: ["Page"], failed: [] });
+    expect(g.adaptor.unkeptDrafts()).toEqual([]);
   });
 
   it("keeps a settled echo through 1025 later writes; CONTROL a peer entry lands", async () => {
@@ -119,7 +122,7 @@ describe.skipIf(!!wikiSkip)(`glass port ordered races${skipNote}`, () => {
     await g.flush();
     const second = g.writes()[1];                                             // and goes out as its own write once the first answers
     g.deliver({ type: "port:written", txId: second.txId, status: "refused", applied: [], failed: ["Page"] });
-    expect(g.text("Page")).toBe("first");
+    expect(g.text("Page")).toBe("second");
     g.wiki.setTiddler({ title: "Page", text: "third" }); await g.flush();
     g.deliver({ type: "port:written", txId: g.writes().at(-1).txId,
       status: "applied", applied: ["Page"], failed: [] });
@@ -187,11 +190,12 @@ describe.skipIf(!!wikiSkip)(`glass port ordered races${skipNote}`, () => {
     const next = makeGlassPortAdaptor({ wiki: g.wiki.wiki, Tiddler: g.wiki.$tw.Tiddler,
       transport: { send(msg) { sent.push(msg); }, onMessage(listener) { listeners.add(listener); return () => listeners.delete(listener); } },
       portId: "q", wikiUri: "wiki", actor: "me", width: "skinny", mintTx: () => "unused", adopt: g.adaptor.pendingWrites() });
-    expect(sent.filter(msg => msg.type === "port:write"), "it waits for the snapshot, which may show the write landed").toEqual([]);
+    expect(sent.filter(msg => msg.type === "port:write"), "it waits for the snapshot").toEqual([]);
     for (const listener of listeners) listener({ type: "port:snapshot", portId: "q", snapshotId: "s", i: 1, n: 1, records: [{ title: "Page", fields: { text: "base" }, seq: 1 }] });
     const resent = sent.filter(msg => msg.type === "port:write");
     expect(resent).toHaveLength(1);
     expect(resent[0]).toMatchObject({ portId: "q", txId: first!.txId });
+    for (const listener of listeners) listener({ type: "port:changes", portId: "q", cursor: "c", entries: [{ title: "Page", fields: { text: "local" }, omitted: [], seq: 2, causedBy: [first!.txId] }] });
     for (const listener of listeners) listener({ type: "port:written", portId: "q", txId: first!.txId, status: "applied", applied: ["Page"] });
     expect(next.pendingWrites()).toEqual([]);
     expect(g.text("Page")).toBe("local");
