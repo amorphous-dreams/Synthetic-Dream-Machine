@@ -1320,6 +1320,21 @@ test("a body that ends clean with no ah and no return on its stream lands refuse
   equal(puts[1].refused, "forge-body-silent");
 });
 
+test("cap=seat cuts and names the bench, starts nothing, and leaves the stream holding it (one road for every helper)", async () => {
+  const { actOn, claimHeld } = await import("./forge-launch.mjs");
+  const title = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2", branch = "bench/ferry/ferry.crosses.2";
+  const ask = { cap: "seat", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch };
+  const puts = [], cut = []; let started = 0;
+  const hands = { launch: async () => { started++; }, probe: async () => ({ ok: true }), provision: async (b) => { cut.push(b); return "/b/seat"; } };
+  await actOn({ title, asked: "m", kind: "launch", ask }, async (_t, f) => { puts.push(f); }, hands);
+  deepStrictEqual(puts, [{ breath: "om", bench: "/b/seat", branch }]);
+  deepStrictEqual([cut, started, claimHeld("/b/seat", { starts: 0 })], [[branch], 0, false]);
+  // CONTROL: a stream with no branch asks for no bench, so nothing gets cut and the stream says why.
+  puts.length = 0;
+  await actOn({ title, asked: "m", kind: "launch", ask: { ...ask, branch: null } }, async (_t, f) => { puts.push(f); }, hands);
+  deepStrictEqual([puts[0].breath, puts[0].refused, cut.length], ["refused", "launch-bench-unasked", 1]);
+});
+
 test("a reaped bench's body words still read afterwards: a clean end with no return lands its log's tail and blanks the burning log (forge-hand.the-body.leaves-its.words)", async (t) => {
   const { actOn } = await import("./forge-launch.mjs");
   const bench = await mkdtemp(join(tmpdir(), "forge-words-"));
