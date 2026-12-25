@@ -1,7 +1,7 @@
 /**
  * hat-turn — A WEAR: the worn hat comes off, then the next one goes on, over one standing vessel.
  *
- * THE ORDER HOLDS THE LAW. The old hat's reach ends before anything else moves, and no peer reads through an ended reach. Its saves seal
+ * THE ORDER HOLDS THE LAW. The worn hat's reach ends before anything else moves, and no peer reads through an ended reach. Its saves seal
  * while its own session still stands, and it comes off whole, so the pointer names none. Only then does the next hat dress. No
  * moment serves one hat's documents under another's proof.
  *
