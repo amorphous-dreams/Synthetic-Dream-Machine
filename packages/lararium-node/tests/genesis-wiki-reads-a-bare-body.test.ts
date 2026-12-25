@@ -55,7 +55,7 @@ describe.skipIf(absent)(`the wiki booted from genesis bytes${absent ? ` [SKIPPED
     // Each blob read only once it hashed to the seed's name for it: the core boots on that pin, each skin's modules on theirs.
     await engine.boot({ bytes: core, sha256: (seed.blobs as Record<string, { sha256: string }>)[ENGINE_BLOB_ID]!.sha256 }, skins);
     face = (engine.$tw as unknown as { lares: { meme: LaresMemeFace } }).lares.meme;
-  }, 120_000);
+  });
 
   test("the genesis grammar stands in the wiki and publishes the in-VM face", () => {
     expect(engine.wiki.getTiddler(LARES_MEMETIC_WIKITEXT_PLUGIN_URI)).toBeTruthy();

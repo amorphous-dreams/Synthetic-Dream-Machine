@@ -109,7 +109,7 @@ describe("the drop door over a live herm", () => {
     // A re-deposit of the verified event stays idempotent: it answers, and the drop still holds one value.
     expect(await post(herms[0]!, personaKelDropName(inception.eventCid, herms[0]!.gatePubKey), JSON.stringify({ prev: inception, event: rot }))).toBe(204);
     expect(await leaves[0]!.pull(personaKelDropName(inception.eventCid, herms[0]!.gatePubKey))).toHaveLength(1);
-  }, 20_000);
+  });
 
   test("RED (F2, live): junk under invented predecessors files nothing, and the herm takes the lawful deposit after", async () => {
     const [inception, rot] = await rotated();
@@ -119,7 +119,7 @@ describe("the drop door over a live herm", () => {
       expect(await post(r, personaKelDropName(fakePrev.eventCid, r.gatePubKey), JSON.stringify({ prev: fakePrev, event: junkRotationOf(fakePrev, i) }))).toBe("silence");
     }
     expect(await post(r, personaKelDropName(inception.eventCid, r.gatePubKey), JSON.stringify({ prev: inception, event: rot }))).toBe(204);
-  }, 20_000);
+  });
 
   test("RED (F3, live): a quarter-megabyte deposit meets silence before the store reads it; CONTROL: the lawful deposit lands", async () => {
     const [inception, rot] = await rotated();
@@ -133,7 +133,7 @@ describe("the drop door over a live herm", () => {
     const padded = JSON.stringify({ prev: inception, event: rot, pad: "x".repeat(250_000) });
     expect(await post(r, personaKelDropName(inception.eventCid, r.gatePubKey), padded)).toBe("silence");
     expect(await post(r, personaKelDropName(inception.eventCid, r.gatePubKey), JSON.stringify({ prev: inception, event: rot }))).toBe(204);
-  }, 20_000);
+  });
 
   test("RED: one connection spends at most its budget of deposits; a fresh connection deposits again", async () => {
     const [inception, rot] = await rotated();
@@ -153,7 +153,7 @@ describe("the drop door over a live herm", () => {
     const fresh = new Agent({ keepAlive: false });
     expect(await once(fresh)).toBe(204);
     fresh.destroy();
-  }, 30_000);
+  });
 
   test("a herm journals what it verified: restarted on the same journal, it serves the drop again; a planted line files nothing", async () => {
     const [inception, rot] = await rotated();
@@ -171,6 +171,6 @@ describe("the drop door over a live herm", () => {
     // The planted line filed nothing: an empty drop meets the closed door, which the leaf reads as a failed request
     // (the herm's silence names no KEL verdict), never as bytes the herm kept.
     await expect(leaf.pull(personaKelDropName(rot.eventCid, again.gatePubKey))).rejects.toThrow();
-  }, 20_000);
+  });
 
 });

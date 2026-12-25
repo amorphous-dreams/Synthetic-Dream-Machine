@@ -155,5 +155,5 @@ describe("a shared wiki's workspace commits what its own sitting made", () => {
     await second.vessel.poolSettled();
     await second.down();
     expect(git(realm, "rev-parse", "HEAD"), "sitting two made nothing, and its close commits nothing").toBe(sealed);
-  }, 600_000);
+  });
 });

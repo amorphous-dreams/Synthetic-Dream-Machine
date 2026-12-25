@@ -83,7 +83,7 @@ describe("the composer's own asks wait on the daemon island answering verbs", ()
     // PLACEMENT: the outcome ledger waits in the vessel's answer store (`daemon.answers`), never in a wiki layer.
     expect(await vessel.daemon.answers.get(title!)).not.toBeNull();
     expect(await vessel.daemon.composite.get(title!), "an outcome reached a wiki layer").toBeNull();
-  }, 180_000);
+  });
 
   test("R3c CONTROL: a board that owes no raise asks nothing once the island answers", async () => {
     const report = edgeSeatsLines();
@@ -92,5 +92,5 @@ describe("the composer's own asks wait on the daemon island answering verbs", ()
     expect(vessel.daemon.composite.hasBag(WORKING)).toBe(false);
     expect(await seatDutiesOutcomes(vessel)).toEqual([]);
     expect(report.lines).toEqual([]);
-  }, 180_000);
+  });
 });

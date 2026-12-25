@@ -68,19 +68,19 @@ describe("a herm answers the knock", () => {
     const pulled = await pullFloor(herm.origin, herm.world, await presenter(herm.world, "stranger"), { arm: null, publisherSeed: SEED });
     expect(pulled.ok, pulled.reason).toBe(true);
     expect(pulled.pointer?.pub).toBeDefined();
-  }, 30_000);
+  });
 
   test("a carried next hop presenting its carriage contract reads the map", async () => {
     const herm = await stand("herm", null);
     const pulled = await pullFloorAsPlace(herm.origin, herm.world, await place(herm.world, "next hop"), { publisherSeed: SEED });
     expect(pulled.ok, pulled.reason).toBe(true);
-  }, 30_000);
+  });
 
   test("a proven place with no arm (a crossroads no quorum carried) reads it: proven is the whole test", async () => {
     const herm = await stand("herm", null);
     const pulled = await pullFloorAsPlace(herm.origin, herm.world, await place(herm.world, "uncarried"), { arm: null, publisherSeed: SEED });
     expect(pulled.ok, pulled.reason).toBe(true);
-  }, 30_000);
+  });
 
   test("RED: a stranger without the knock path reaches no socket: the bare route draws no upgrade", async () => {
     const herm = await stand("herm", null);
@@ -94,7 +94,7 @@ describe("a herm answers the knock", () => {
     });
     expect(closed).toBe(true);
     expect(frames).toEqual([]);
-  }, 30_000);
+  });
 
   test("RED: a stranger holding the pin of a gate at ANOTHER Nexus knocks on a path this gate never derived: no upgrade, no frame", async () => {
     const herm = await stand("herm", null);
@@ -102,14 +102,14 @@ describe("a herm answers the knock", () => {
     const pulled = await pullFloor(herm.origin, other.world, await presenter(other.world, "stranger"), { arm: null, publisherSeed: SEED });
     expect(pulled.ok).toBe(false);
     expect(pulled.pointer).toBeUndefined();
-  }, 30_000);
+  });
 
   test("CONTROL: a lararium's gate at a PRIVATE charter meets the same arm-less stranger with silence", async () => {
     const hearth = await stand("lararium", PRIVATE_CHARTER);
     const pulled = await pullFloor(hearth.origin, hearth.world, await presenter(hearth.world, "stranger"), { arm: null, publisherSeed: SEED });
     expect(pulled.ok).toBe(false);
     expect(pulled.pointer).toBeUndefined();
-  }, 30_000);
+  });
 
   test("the one reader: a herm reads OPEN by class; a lararium reads its charter and an absent one fails closed", () => {
     expect(ownPlacePosture("herm", null)).toBe("open");

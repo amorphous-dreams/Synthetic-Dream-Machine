@@ -131,7 +131,7 @@ describe("the boot's own climb — own → charter, the founding walk", () => {
     expect(carried[0]!.nym).toBe(victim);
     // The bytes moved; the destination's own fold decides. The epoch law's self-limiting is proven in
     // `nexus-board-climb.test` and is deliberately not re-derived here.
-  }, 30_000);
+  });
 
   test("RED — the realm RE-ANNOUNCES the realm's books onto the resolved island", async () => {
     const r      = repo();
@@ -156,7 +156,7 @@ describe("the boot's own climb — own → charter, the founding walk", () => {
     expect(act.landed).toBe(1);
     expect(publicRealmBooksFromDoc((await board(r, realmAnnounceDocUrl(island))).doc()).map((b) => b.bagUri))
       .toEqual([bag]);
-  }, 30_000);
+  });
 });
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -185,7 +185,7 @@ describe("the gradient law holds AT THE BOOT", () => {
       .toThrow(/torn/i);
     expect(nexusIslandsBelow(at), "a torn standing names no island, so it offers no source").toEqual([]);
 
-  }, 30_000);
+  });
 
   test("CONTROL — a vessel that never climbs calls the climb with EMPTY sources and writes nothing", async () => {
     const r      = repo();
@@ -203,7 +203,7 @@ describe("the gradient law holds AT THE BOOT", () => {
     for (const url of [kapaeAntigenDocUrl(ownKey), realmAnnounceDocUrl(ownKey)]) {
       expect(await keysOn(r, url)).toEqual([]);
     }
-  }, 30_000);
+  });
 
   test("CONTROL — three boots, ONE effect (the climb runs every boot)", async () => {
     const r      = repo();
@@ -227,7 +227,7 @@ describe("the gradient law holds AT THE BOOT", () => {
       expect(again.landed, `boot ${pass} must write nothing`).toBe(0);
     }
     expect(await keysOn(r, kapaeAntigenDocUrl(island))).toEqual(after);
-  }, 45_000);
+  });
 
 });
 

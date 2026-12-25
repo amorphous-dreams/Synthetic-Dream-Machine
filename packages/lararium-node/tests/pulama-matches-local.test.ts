@@ -3,7 +3,7 @@
  * store, across the surface a session serves: hot records, face records, the two claims, the read of a cold record the scope names,
  * derivations and a face's standing.
  */
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { FLOOR_REST_KEY_INFO, GATE_BUNDLE_INFO, PERSONA_SCOPE_INFO } from "@lararium/mesh/domains";
 import { CustodyLocked, CustodyRecordUnavailable, CustodyRecordUnknown, FaceLocked, type CustodyHolder } from "../src/custody-holder.js";
 import { faceAtomGroupFile } from "../src/face-atom-store.js";
@@ -11,8 +11,6 @@ import { faceProofKeyFile } from "../src/face-key-custody.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { PulamaRefused } from "../src/pulama-wire.js";
 import { fixtureRoute, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const HOT = ".persona-admissions.json";
 const GROUP = "group-pulama-matches";

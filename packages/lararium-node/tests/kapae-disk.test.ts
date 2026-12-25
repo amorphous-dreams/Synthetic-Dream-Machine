@@ -134,4 +134,4 @@ test("★ a kāpae raised before the face root stood projects its shadow into th
   await stop();
   const stem = join(faceRoot(root, "Heron"), "wikis", "daemon", "ha.ka.ba/t/daemon/shadow-test");
   expect(JSON.parse(readFileSync(stem + ".kapae", "utf8"))).toEqual({ title, kapae: "raised" });
-}, 60_000);
+});

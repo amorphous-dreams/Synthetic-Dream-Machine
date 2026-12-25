@@ -36,7 +36,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { faceRecordNames, handleRecordPath } from "./face-paths.js";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { NEXUS_DOC_DOMAIN } from "@lararium/mesh/domains";
 import {
   charterInceptionBytes,
@@ -63,8 +63,6 @@ import { larSealHome } from "../src/vessel-paths.js";
 import { seatReadBackStandIn } from "../src/seal-ceremony.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 import { chairSeed, seatChairs } from "./seat-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
 
 const ctx: SealedActContext = { kelHead: null, island: null, personaSelves: null, walk: null, hosting: null, backup: null };
 const drops: Array<() => Promise<void>> = [];

@@ -24,8 +24,6 @@ import { personaGroupDigest } from "../src/persona-group-file.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
 import { fixtureSlots, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
-vi.setConfig({ testTimeout: 180_000 });
-
 let fx: PulamaFixture | null = null;
 const dirs: string[] = [];
 afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });

@@ -183,7 +183,6 @@ import { COMMANDS } from "../src/bin/lares.js";
 import { streamInstanceOf } from "@lararium/mesh/spirit-summons";
 import type { ParsedArgs } from "../src/parse-args.js";
 
-const M = "lar:///ha.ka.ba/memory/";
 const NOW = () => new Date("2026-11-26T12:00:00Z");
 const HAND = () => ({ admit: "hand" }) as never;
 const SEAT = () => ({ refusal: "hand-act-only" }) as never;
@@ -192,8 +191,6 @@ const SHRINE = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
 /** The intent the founding om seeds: its heading, then the work each bearing a summons here takes. */
 const BEARINGS = ["reader.cold.n2", "reader.cold.n3", "reader.cold.n4", "reader.cold.n5", "reader.cold.n7", "reader.cold.n9", "reader.cold.n13", "reader.cold.n14"];
 const ORDERS = `<<~ ahu slot=\`#/intent\`>>\n\nRead PR 412 cold and hand back three findings.\n\nEach stream reads one file of the diff: ${BEARINGS.join(", ")}.\n\n<<~/ahu>>`;
-/** An intent that names no bearing's work. */
-const BARE_ORDERS = "<<~ ahu slot=`#/intent`>>\n\nRead PR 412 cold and hand back three findings.\n\n<<~/ahu>>";
 /** A course stream holding open acts: a stream tiddler the `#/streams` view shows. */
 const COURSE_STREAM = `${SHRINE}/course`;
 /** The offering Spirit's shrine standing whole, its pin the canonical hash the meme lens answers. */
@@ -207,7 +204,6 @@ const PET = "cold-reader";
 /** The pet's own shrine, where each of its streams lives as a tiddler (wake.speaks.the-nouns), and one stream's title. */
 const OWN_SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
 const streamOf = (bearing: string): string => `${OWN_SHRINE}/${bearing}`;
-const streamText = (bearing: string): string => String(fieldsOf(streamOf(bearing))?.["text"] ?? "");
 /** The pet's own shrine standing whole, so a wake on its stream reads it live. */
 const ownShrine = (): void => { h.carriers.set(OWN_SHRINE, `${ORDERS}\n<<~ ahu slot=\`#/kulana\`>>\n<<~/ahu>>`); };
 /** The stream a summons on this bearing lands, as its address crosses into the forge island (wake.burns.into-the-stream). */
@@ -327,7 +323,6 @@ describe("the wake reads its own stream live, no pin held", () => {
 });
 
 describe("the return appends to the stream and joins the summoner's stream", () => {
-  const S = "lar:///ha.ka.ba/memory/stream/";
   const msgs = () => h.calls.filter((c) => c.verb === "msg");
   afterEach(() => { vi.unstubAllEnvs(); });
 

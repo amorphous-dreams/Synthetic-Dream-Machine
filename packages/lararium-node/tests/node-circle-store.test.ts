@@ -22,7 +22,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { HandleBook, HANDLE_BOOK_SNAPSHOT_ERA } from "@lararium/mesh/handle-book";
 import { mintPersonaGlamour } from "@lararium/mesh/persona-glamour";
 import { readFckCarrier } from "@lararium/mesh/fck-envelope";
@@ -35,8 +35,6 @@ import { rotateCustody } from "../src/custody-session.js";
 import { carrierCensus, carrierTable } from "../src/vault-carriers.js";
 import { handleRecordPathIn } from "./face-paths.js";
 import { seatScratchCustody, FIXTURE_PASSPHRASE, type SeatedScratchCustody } from "./custody-seat-fixture.js";
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const SEED = Uint8Array.from(Array.from({ length: 32 }, (_, i) => (i * 5 + 11) & 0xff));
 const OWNER = "persona-" + "cd".repeat(32);

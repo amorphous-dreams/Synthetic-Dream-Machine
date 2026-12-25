@@ -28,7 +28,7 @@
  *   S8  RED: no peer can compute that document before the steward publishes it: a document pre-seeded at the address a
  *       peer CAN compute from the Nexus and the bag never becomes the canon a founding retry registers.
  */
-import { afterAll, describe, expect, test, vi } from "vitest";
+import { afterAll, describe, expect, test } from "vitest";
 import { cpSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -60,7 +60,6 @@ import { foundHearthDirect } from "./found-route.js";
 import { readFileSync } from "node:fs";
 import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
-vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 });
 const GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });

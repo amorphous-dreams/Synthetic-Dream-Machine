@@ -60,7 +60,6 @@ const FLOOR_ADDRESS = "automerge:wire-oracle-daemon";
 
 /** Ambient relay switches that would change what a boot stands; scrubbed for the file's duration. */
 const AMBIENT = ["LAR_HERM_RELAY_PORT"] as const;
-const TIMEOUT_MS = 180_000;
 
 /** The published test route a staged root's custody answers (`tools/test-custody-route.mjs`). */
 const STAGED_ROUTE = "test-founding-passphrase";
@@ -89,7 +88,7 @@ beforeAll(async () => {
   // A boot loads its vessel key and never mints one, so the staged root gets its key here, inside the custody the
   // seeding founded.
   await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
-}, TIMEOUT_MS);
+});
 
 afterAll(async () => {
   if (stagedHolder) { await stagedHolder.lock(); unseatCustody(stagedHolder); }
@@ -97,7 +96,7 @@ afterAll(async () => {
   for (const [name, value] of priorAmbient) { if (value === undefined) delete process.env[name]; else process.env[name] = value; }
   if (priorRoot === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = priorRoot;
   rmSync(root, { recursive: true, force: true });
-}, TIMEOUT_MS);
+});
 
 /** A genesis dir whose oracle seed names `floorDaemon` under the daemon bag title (none: the shipped seed). */
 function genesisCarrying(floorDaemon: string | null): string {
@@ -140,24 +139,24 @@ describe("the node daemon address wire", () => {
     const message = await bootRefusal(FLOOR_ADDRESS, BOOTSTRAP_ADDRESS);
     expect(message).toContain(BOOTSTRAP_ADDRESS);
     expect(message).not.toContain(FLOOR_ADDRESS);
-  }, TIMEOUT_MS);
+  });
 
   test("a bootstrap naming no daemon doc refuses by name although the oracle carries a daemon entry", async () => {
     const message = await bootRefusal(FLOOR_ADDRESS, null);
     expect(message).toMatch(/names no daemon doc/);
     expect(message).not.toContain(FLOOR_ADDRESS);
-  }, TIMEOUT_MS);
+  });
 
   test("CONTROL: a bootstrap naming no daemon doc refuses by name when the oracle carries none either", async () => {
     const message = await bootRefusal(null, null);
     expect(message).toMatch(/names no daemon doc/);
-  }, TIMEOUT_MS);
+  });
 
   test("the doctored genesis seed materializes an oracle that carries the daemon entry", async () => {
     const seed = JSON.parse(readFileSync(join(genesisCarrying(FLOOR_ADDRESS), "seed.json"), "utf8")) as GenesisSeed;
     const oracle = await materializeGenesisIsland(new Repo(), seed, "wire-daemon-bootstrap");
     expect(tiddlerText(oracle.doc()?.tiddlers?.[DAEMON_BAG_ID])).toBe(FLOOR_ADDRESS);
-  }, TIMEOUT_MS);
+  });
 
   test("a composition that stands down rests its store: the Repo's own shutdown closes its storage adapter, once, before the boot answers", async () => {
     const order: string[] = [];
@@ -183,5 +182,5 @@ describe("the node daemon address wire", () => {
     // (`durable-storage-adapter` counts it late), so the store the claim gives up next holds no write in flight.
     // The vessel rests by fate: two durable homes (custody, replica), each its own adapter, each closed once.
     expect(order).toEqual(["repo.shutdown begins", "storage.close", "storage.close", "repo.shutdown ends"]);
-  }, TIMEOUT_MS);
+  });
 });

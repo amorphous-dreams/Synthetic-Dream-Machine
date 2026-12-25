@@ -35,7 +35,7 @@ async function unlockTestCustody(): Promise<void> {
 const leaving: Array<() => Promise<void>> = [];
 // A lit vessel's teardown stands its islands down (~4s alone); four e2e workers beside it stretch that past vitest's
 // 10s hook default, as the companion set on shard 3 read. The hook takes the bound the vessel suites give theirs.
-afterEach(async () => { while (leaving.length) await leaving.pop()!(); }, 120_000);
+afterEach(async () => { while (leaving.length) await leaving.pop()!(); });
 
 interface Staged { readonly root: string; readonly storageDir: string; readonly genesisDir: string }
 
@@ -156,5 +156,5 @@ describe("one ask visits every wiki, on a real vessel", () => {
     expect((card["tiddler"] as { fields: Record<string, string> }).fields).toMatchObject({ wiki: "notes", "writable-bag": "lar:///ha.ka.ba/wikis/notes/working" });
     expect(JSON.stringify(await call("get", { filter: "[all[wikkis]] :visit[search[zephyrboat]]" }))).toContain("visit-no-wikis");
     expect(JSON.stringify(await call("put", { title: "lar:///ha.ka.ba/wikis/notes", text: "mine" }))).toContain("wiki-card-derived");
-  }, 900_000);
+  });
 });

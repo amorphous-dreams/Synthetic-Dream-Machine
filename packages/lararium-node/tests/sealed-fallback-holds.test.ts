@@ -197,7 +197,7 @@ describe("a sealed bag never mounts a writable fallback under an id its map does
     const read = await again.find<LarDoc>(s.url as never);
     expect((await new AutomergeDocStore(read, SLOT.draftBagId).get(`${TITLE}/${AFTER}`))?.tiddler.text).toBe(AFTER);
     await again.shutdown();
-  }, 120_000);
+  });
 
   test("F2 — completed private absence permits a writable document under its own new id", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-sealed-fallback-")));
@@ -216,7 +216,7 @@ describe("a sealed bag never mounts a writable fallback under an id its map does
     expect(settled).toEqual([]);
     expect(store.held()).toEqual([]);
     await repo.shutdown();
-  }, 120_000);
+  });
 
   test("F3 — a keyed load that refuses on integrity evidence: degraded, its bytes quarantined, a write refuses by name", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-sealed-fallback-")));
@@ -235,7 +235,7 @@ describe("a sealed bag never mounts a writable fallback under an id its map does
     expect(store.held()).toEqual([]);
     expect(hitsOf(storageDir, BEFORE)).toEqual([]);
     await repo.shutdown();
-  }, 120_000);
+  });
 
   test("F4 — a stop before the session stands: pending, the bytes untouched, nothing quarantined, nothing held, a write refuses", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-sealed-fallback-")));
@@ -256,7 +256,7 @@ describe("a sealed bag never mounts a writable fallback under an id its map does
     expect(store.held()).toEqual([]);
     expect(filesOf(storageDir, s.id).map((f) => readFileSync(f).toString("hex"))).toEqual(before);
     expect(hitsOf(storageDir, BEFORE)).toEqual([]);
-  }, 120_000);
+  });
 
   test("F5 — a social plane mounted with no probe: past the window it reads sealed and refuses a write; once the session stands it mounts and the write seals", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-sealed-fallback-")));
@@ -299,5 +299,5 @@ describe("a sealed bag never mounts a writable fallback under an id its map does
     expect(hitsOf(storageDir, BEFORE)).toEqual([]);
     expect(hitsOf(storageDir, AFTER)).toEqual([]);
     expect(hitsOf(storageDir, MARKER)).toEqual([]);
-  }, 120_000);
+  });
 });

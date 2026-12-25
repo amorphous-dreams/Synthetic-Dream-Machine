@@ -11,15 +11,13 @@
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store
  */
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FsCustodyIo } from "../src/custody-io.js";
 import { foundCustody } from "../src/custody-session.js";
 import { makeCustodyHolder } from "../src/custody-holder.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const pass = (passphrase: string) => ({ kind: "passphrase" as const, passphrase });
 const RIGHT = "opened-test-passphrase";

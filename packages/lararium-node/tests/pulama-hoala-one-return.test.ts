@@ -7,7 +7,7 @@
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { FsCustodyIo } from "../src/custody-io.js";
 import { makeCustodyHolder, type CustodyHolder } from "../src/custody-holder.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
@@ -17,8 +17,6 @@ import { hoalaDevice, hoalaDeviceDir, raiseIntent } from "../src/pulama-hoala.js
 import { servePulama } from "../src/pulama-server.js";
 import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
 import { SESSION_DERIVES, fixtureRoute, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const D = "sha256:" + "d0".repeat(32), IMAGE = "sha256:" + "1a".repeat(32), IMAGE2 = "sha256:" + "2b".repeat(32);
 let fx: PulamaFixture | null = null;

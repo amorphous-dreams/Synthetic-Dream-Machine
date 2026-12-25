@@ -117,7 +117,7 @@ d("a quarantined document stays held across boots until a hand act releases it",
     const quarantined = readdirSync(storageDir).filter((n) => n.startsWith("quarantine-torn-snapshots-"))
       .flatMap((q) => readdirSync(join(storageDir, q)).filter((n) => !n.endsWith(".manifest.json")));
     expect(quarantined).toHaveLength(1);
-  }, 120_000);
+  });
 
   test("Q2 — a hand's restore returns the bytes; the next boot mounts the document writable", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-quarantine-held-")));
@@ -138,7 +138,7 @@ d("a quarantined document stays held across boots until a hand act releases it",
     const restored = await boot(storageDir, daemonUrl);
     expect(restored.entry?.status).toBe("mounted");
     expect(restored.writable).toBe(true);
-  }, 120_000);
+  });
 
   test("Q3 — a hand's fresh release lets the id start empty; the bytes stay aside and no boot reads it held", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-quarantine-held-")));
@@ -161,7 +161,7 @@ d("a quarantined document stays held across boots until a hand act releases it",
     expect(movedTo && existsSync(movedTo)).toBe(true);
     // The empty document rests under the held id itself, so the pointer names it and no orphan takes the writes.
     expect(existsSync(docStorePath(storageDir, daemonId))).toBe(true);
-  }, 120_000);
+  });
 
   test("Q4 — a release refuses where no hold names the id", () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-quarantine-held-")));
@@ -188,7 +188,7 @@ d("a quarantined document stays held across boots until a hand act releases it",
       quarantineDoc(unnamed, { documentId: id2, status: "torn" });
       expect(releaseQuarantinedDoc(unnamed, id2, "fresh")).toMatchObject({ ok: false });
     } finally { rmSync(unnamed, { recursive: true, force: true }); }
-  }, 120_000);
+  });
 
   test("Q6 — an id held beside bytes standing under it releases with keep; restore and fresh name keep", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-quarantine-held-")));
@@ -210,7 +210,7 @@ d("a quarantined document stays held across boots until a hand act releases it",
     const kept = await boot(storageDir, daemonUrl);
     expect(kept.entry?.status).toBe("mounted");
     expect(kept.writable).toBe(true);
-  }, 120_000);
+  });
 
   test("Q7 — a restore reads the moved bytes beside the manifest, under another root prefix", async () => {
     const first = mkdtempSync(join(tmpdir(), "lar-quarantine-held-"));
@@ -225,7 +225,7 @@ d("a quarantined document stays held across boots until a hand act releases it",
     const restored = await boot(storageDir, daemonUrl);
     expect(restored.entry?.status).toBe("mounted");
     expect(restored.writable).toBe(true);
-  }, 120_000);
+  });
 
   test("Q9 — bytes that reappear under a held id move aside under a second hold that names the first; the chain orders them, never the stamps", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-quarantine-held-")));
@@ -254,7 +254,7 @@ d("a quarantined document stays held across boots until a hand act releases it",
     expect(release.ok && release.from).toBe(secondDest);
     expect(existsSync(live)).toBe(true);
     expect(quarantineHolds(storageDir)).toEqual([]);
-  }, 120_000);
+  });
 
   test("Q8 — keep refuses where nothing stands under the id; each refusal names only an act that can land", async () => {
     const storageDir = (dir = mkdtempSync(join(tmpdir(), "lar-quarantine-held-")));
@@ -280,5 +280,5 @@ d("a quarantined document stays held across boots until a hand act releases it",
     const held = await boot(storageDir, daemonUrl);
     expect(held.entry?.status).toBe("degraded");
     expect(held.writable).toBe(false);
-  }, 120_000);
+  });
 });

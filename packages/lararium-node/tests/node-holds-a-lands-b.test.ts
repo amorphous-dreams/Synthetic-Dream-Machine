@@ -166,7 +166,7 @@ describe("a node holds A while B lands", () => {
       expect((await loadIdentityAnchors(1))?.deviceEdge?.deviceVerifyingKey).toBe(atomB.key);
       expect(atomB.key).not.toBe(atomA.key);
     });
-  }, 180_000);
+  });
 
   test("the same admit lands B at h0 on a faceless place", async () => {
     const { root, genesisDir } = scratchRoot();
@@ -188,5 +188,5 @@ describe("a node holds A while B lands", () => {
       expect((await loadIdentityAnchors(0))?.deviceEdge).toBeTruthy();
       expect(await daemonMountPins()).toEqual(NO_PINS);
     });
-  }, 180_000);
+  });
 });

@@ -83,7 +83,7 @@ describe.skipIf(coreBlobSkip)("after a re-found, the pool's HEAD stands in for t
     for (const uri of [C, D]) rig.write(uri, addLine(rig.read(uri), DISK_EDIT));
     // THE RE-FOUND: the synced tree comes back empty.
     rig.newTree();
-  }, 300_000);
+  });
   afterAll(async () => { await rig?.close(); });
 
   test("the projecting leg: G1 pins, G2 projects, G3 and G4 go to capture over HEAD, G5 pins nothing", async () => {

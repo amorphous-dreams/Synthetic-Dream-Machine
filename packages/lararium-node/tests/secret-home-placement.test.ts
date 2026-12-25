@@ -165,7 +165,7 @@ describe("the vessel's secret home, by placement", () => {
       for (const save of saves) expect(save).toBe(`save:${id}:record=false:clear=false`);
       expect((await readSecretHomeAddress())?.documentId).toBe(id);
     });
-  }, 180_000);
+  });
 
   test("RED (Gaia Thursday): a place founding (a herm, no face) mints no secret home; its custody record names none, and the vessel stands `place-faceless`", async () => {
     const { root, genesisDir } = scratchRoot();
@@ -176,7 +176,7 @@ describe("the vessel's secret home, by placement", () => {
       const standing = await ownedStore(larDataDir(), async (repo) => vesselStandingOf(repo));
       expect(standing).toMatchObject({ name: "VesselUnavailable", refusal: PLACE_FACELESS });
     });
-  }, 180_000);
+  });
 
   test("CONTROL (hearth founding): the face's founding mints the secret home alone, and the vessel stands open over it", async () => {
     const { root, genesisDir } = scratchRoot();
@@ -190,7 +190,7 @@ describe("the vessel's secret home, by placement", () => {
       const standing = await ownedStore(larDataDir(), async (repo) => vesselStandingOf(repo));
       expect(standing).toBeNull();
     });
-  }, 180_000);
+  });
 
   test("RED ORDER: a Repo whose holder bound no sealed rest refuses the face's founding by name, before any secret write", async () => {
     const { root, genesisDir } = scratchRoot();
@@ -205,7 +205,7 @@ describe("the vessel's secret home, by placement", () => {
       const titles = await ownedStore(larDataDir(), async (repo) => Object.keys((await repo.find<LarDoc>(daemonUrl as AutomergeUrl)).doc()!.tiddlers));
       expect(titles.filter((t) => t.startsWith(`${SECRET_HOME_ID}/`) || t.includes("/group-secret/") || t.includes("/dreamnet/dyad/"))).toEqual([]);
     });
-  }, 180_000);
+  });
 
   test("no secret family's bytes reach any plaintext file under the root after a founding, an admission and a restart", async () => {
     const { root, genesisDir } = scratchRoot();
@@ -269,5 +269,5 @@ describe("the vessel's secret home, by placement", () => {
       expect(homeChunks.length, `no chunk of the secret home ${secrets.documentId} rests under the root`).toBeGreaterThan(0);
       for (const f of homeChunks) expect(MAGIC.every((b, i) => readFileSync(f)[i] === b), `the home's chunk ${f} rests as a raw engine chunk`).toBe(false);
     });
-  }, 240_000);
+  });
 });

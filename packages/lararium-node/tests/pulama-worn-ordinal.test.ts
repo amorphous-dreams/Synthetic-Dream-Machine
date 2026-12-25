@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import type { Socket } from "node:net";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { custodyFrameHandler } from "../src/custody-frames.js";
 import { seatCustody, unseatCustody } from "../src/custody-seat.js";
 import { faceAtomGroupFile } from "../src/face-atom-store.js";
@@ -20,8 +20,6 @@ import { personaGroupDigest } from "../src/persona-group-file.js";
 import type { PulamaHolder } from "../src/pulama-holder.js";
 import { pulamaStandBy, readHouseWornFace } from "../src/pulama-seat.js";
 import { fixtureSlots, litSet, standPulama, type PulamaFixture } from "./pulama-fixture.js";
-
-vi.setConfig({ testTimeout: 180_000 });
 
 const GROUPS = ["group-worn-steward", "group-worn-engineer", "group-worn-referee"] as const;
 const SRC = join(import.meta.dirname, "..", "src");

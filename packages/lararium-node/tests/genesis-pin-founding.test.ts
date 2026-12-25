@@ -59,5 +59,5 @@ describe("the seed witness moves with a successful founding only", () => {
       expect((JSON.parse(readFileSync(pinPath, "utf8")) as { seedCid: string }).seedCid).toBe(pinned.seedCid);
       expect(checkGenesisPin(storage, resolveGenesis({ corpusRoot: r, shippedRoot: repoRoot }))).toMatch(/\[genesis seed\] witnessed /);
     });
-  }, 120_000);
+  });
 });

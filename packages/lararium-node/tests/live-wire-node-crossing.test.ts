@@ -76,7 +76,7 @@ describe("LIVE-WIRE S1 — two NODE vessels, one dialing the other over a real s
 
     // The dialing node crossed the gate as a real peer.
     expect(nodeB.seated()).toBe(1);
-  }, 12_000);
+  });
 
   // The deny and its positive control run as a MATCHED PAIR — identical wiring, the presented admit the only
   // difference. Together they prove the deny hangs on the sort (the bite), not on incidental transport failure:
@@ -101,7 +101,7 @@ describe("LIVE-WIRE S1 — two NODE vessels, one dialing the other over a real s
     expect(findOutcome).not.toBe("found");         // the denied node never synced B's doc
     expect(nodeB.seated()).toBe(0);                // never a peer — the real barrier held
     expect(nodeC.client?.anergized).toBeNull();    // silence is a transport fault, never a named anergy
-  }, 12_000);
+  });
 
   test("the positive control (the bite): the SAME setup presenting its admit DOES sync", async () => {
     const nodeB = await standGatedNode({ storageDir: mkStorageDir() });
@@ -118,5 +118,5 @@ describe("LIVE-WIRE S1 — two NODE vessels, one dialing the other over a real s
     await awaitKey(foundOnC, GREETING_KEY, 5_000, "admitted node C never synced (positive control failed)");
     expect(foundOnC.doc()?.tiddlers?.[GREETING_KEY]?.text).toBe("the DreamNet breathes");
     expect(nodeC.client?.anergized).toBeNull();    // admitted → never anergized
-  }, 12_000);
+  });
 });

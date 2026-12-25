@@ -72,7 +72,7 @@ async function unlockTestCustody(): Promise<void> {
 const leaving: Array<() => Promise<void>> = [];
 // A lit vessel's teardown stands its islands down (~4s alone); four e2e workers beside it stretch that past vitest's
 // 10s hook default, as the companion set on shard 3 read. The hook takes the bound the vessel suites give theirs.
-afterEach(async () => { while (leaving.length) await leaving.pop()!(); }, 120_000);
+afterEach(async () => { while (leaving.length) await leaving.pop()!(); });
 
 interface Staged { readonly root: string; readonly storageDir: string; readonly genesisDir: string }
 
@@ -252,7 +252,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     await put(at, vessel, "forge", benchTitleOf(SEAT, branch)!, { text: "", create: true, fields: { ...SEAT, seat: seatWordOf(SEAT), branch, head: "abc1234def", state: "ready", tree: "t1", staged: "t1", build: "0", tests: "0:a.test.ts" } });
     expect(await until(() => fieldsIn(at, vessel, "forge", heardTitleOf(SEAT, branch)!), (f) => f !== null, 15_000), "the head reads heard").toMatchObject({ ready: "yes", rev: "abc1234def" });
     expect(engines, engines.join("\n")).toHaveLength(1);
-  }, 300_000);
+  });
 
   test("F2 RED: the mount and a door list one set for a wiki, its floor plugin, its offering and its promoted module in it, and a second wiki lists neither", async () => {
     const OFFERED = "$:/plugins/probe/offered", MODULE = "$:/probe/promoted-operator";
@@ -305,7 +305,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(other.plugins).not.toContain(LARES_LARARIUM_FORGE_PLUGIN_URI);
     expect(other.promoted).not.toContain("probe-promoted");
     expect(await loaded(byDoor, "notes")).toEqual(other);
-  }, 300_000);
+  });
 
   test("F3 RED: a house founded on an older engine, before the forge had a plugin, opens the forge with it by its mount and by a door", async () => {
     const at = await stageFounded({ older: true });
@@ -327,7 +327,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     const mounted = (await byMount("forge", "[has[plugin-type]]")).sort();
     expect(mounted).toContain(LARES_LARARIUM_FORGE_PLUGIN_URI);
     expect((await byDoor("forge", "[has[plugin-type]]")).sort()).toEqual(mounted);
-  }, 300_000);
+  });
 
   test("F4 RED: one approval and one boot give one run of a startup module, with the wiki read by its mount and then by a door", async () => {
     const at = await stageFounded();
@@ -361,7 +361,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     const behindDoor = await runsBy(byDoor);
     expect(runsSaid(), `a door's read runs the module again\n${log.join("\n")}`).toEqual(mounted);
     expect(behindDoor, "the door reads the engine the mount stands").toEqual(mounted);
-  }, 300_000);
+  });
 
   test("F5 RED: a seat writes a wiki's own canon in the wiki's island, and house canon beside a wiki answers from its floor and takes no write; an oracle reads its shelf in the library's island; no wiki stands a second engine", async () => {
     const at = await stageFounded({ checkout: true });
@@ -392,7 +392,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     await ask("tiddler-put", { recipe: "library", title: oracleShelfTitle("probe"), text: "", fields: { method: "die", sides: "6" }, create: true }, false);
     expect(await ask("oracle-cast", { recipe: "default", [ORACLE_SPREAD_PARAM]: "oracle/probe/d6", at: "2026-12-24T00:00:00.000Z", nonce: "one" }, false)).toMatchObject({ band: "answered", decision: "put" });
     expect(engines.map((line) => line.replace(/^.*\[engine\] /, "").trim()).sort()).toEqual(["library: boots in its own island", "workshop: boots in its own island"]);
-  }, 300_000);
+  });
 
   /** A fresh house over one home wiki, and its lit face's asks at the door. */
   const freshHouse = async (home: string) => {
@@ -416,7 +416,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect((await askVerb(at, vessel, "init-wiki", { slug: "workshop" }))["status"]).toBe("done");
     expect(await put("workshop", title), "one this face mints").toMatchObject({ decision: "put" });
     expect(await put("herm", title), "its home").toMatchObject({ decision: "put" });
-  }, 300_000);
+  });
 
   test("F7 RED: the first line written into a wiki somebody watches lands in the island that stands, the watch hears it, and the next one lands too", async () => {
     const booted: string[] = [];
@@ -435,7 +435,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(await put("lararium", next)).toMatchObject({ decision: "put" });
     expect(await ask("tiddler-get", { recipe: "lararium", title: first })).toMatchObject({ tiddler: { fields: { text: "x" } } });
     expect(booted, booted.join("\n")).toHaveLength(1);
-  }, 120_000);
+  });
 
   test("F8 RED: the first read after a boot answers in each kind of ordinary wiki, over the lines that stand and where none was ever written", async () => {
     const { at, vessel, put, down } = await freshHouse("herm"), title = "lar:///ha.ka.ba/probe/kept-line";
@@ -447,5 +447,5 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(await ask("wiki-filter", { recipe: "lararium", filter })).toMatchObject({ titles: [title] });
     for (const recipe of ["herm", "blank"]) expect(await ask("wiki-filter", { recipe, filter })).toMatchObject({ titles: [] });
     expect(await ask("wiki-act", { wiki: "workshop", verb: "layers-join", args: {} }), "no door names the vessel's own act").toMatch(/no handler for "layers-join"/);
-  }, 300_000);
+  });
 });

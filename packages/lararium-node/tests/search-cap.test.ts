@@ -14,8 +14,6 @@ import { makeContentPalace, type ContentPalace } from "../src/sensorium.js";
 import { makeSearchCap, _liveSearchHolderCount, type SearchCap } from "../src/search-cap.js";
 import { palaceSuite } from "./helpers/palace-holder.js";
 
-const TEST_TIMEOUT = 120_000;
-
 beforeAll(() => { process.env["MEMPALACE_EMBEDDING_MODEL"] = "minilm"; });
 
 const closers: Array<() => Promise<void>> = [];
@@ -42,7 +40,7 @@ palaceSuite("makeSearchCap (consumed hybrid search over the owned palace, live)"
     const res = await search.search("a marine mammal in the ocean", { k: 3 });
     expect(res.results.length).toBeGreaterThanOrEqual(1);
     expect(res.results.some((h) => h.text.includes("whale"))).toBe(true);
-  }, TEST_TIMEOUT);
+  });
 
   test("one search holder per palace, never a pile", async () => {
     const dir = await mkdtemp(join(tmpdir(), "searchcap-"));
@@ -55,5 +53,5 @@ palaceSuite("makeSearchCap (consumed hybrid search over the owned palace, live)"
     const a = makeSearchCap(dir); const b = makeSearchCap(dir);
     closers.push(a.close, b.close);
     expect(_liveSearchHolderCount()).toBe(before + 1);
-  }, TEST_TIMEOUT);
+  });
 });

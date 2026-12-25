@@ -16,8 +16,6 @@ import { cleanGoodbye, lifeCloses, pulamaStandBy } from "../src/pulama-seat.js";
 import { faceLives } from "@lararium/mesh/face-lifecycle";
 import { fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
-vi.setConfig({ testTimeout: 180_000 });
-
 const GROUP_A = "group-life-a";
 
 let fx: PulamaFixture | null = null;

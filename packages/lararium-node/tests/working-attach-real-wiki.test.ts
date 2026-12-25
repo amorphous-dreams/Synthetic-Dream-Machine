@@ -67,5 +67,5 @@ describe("the real attach points a real wiki's saves at the working document", (
     const workingHandle = (st.ctx as unknown as { handles: Map<string, { doc(): LarDoc }> }).handles.get(working)!;
     expect(workingHandle.doc().tiddlers[title], "the save missed the working document").toBeDefined();
     expect(st.daemonHandle.doc()?.tiddlers[title], "the save fell into the daemon bag").toBeUndefined();
-  }, 60_000);
+  });
 });

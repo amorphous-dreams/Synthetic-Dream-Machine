@@ -103,7 +103,7 @@ describe("a realm announce rests where no mirror reaches", () => {
     expect(act.landed).toBe(1);
     expect(publicRealmBooksFromDoc((await board(r, realmAnnounceDocUrl(ISLAND))).doc())).toEqual([{ bagUri: bag, docUrl: BOOK_DOC }]);
     expect(announceTitles((await board(r, crossroadsDocUrl(ISLAND))).doc()), "the crossroads mirror would write it to disk").toEqual([]);
-  }, 30_000);
+  });
 
   test("a re-announce reaches no mirror the daemon composes; a record in the crossroads document does (the instrument reads)", async () => {
     const r = repo();
@@ -120,7 +120,7 @@ describe("a realm announce rests where no mirror reaches", () => {
     const written = await projectEveryTitle(r, boards, bagDocs);
     expect(written.length, "the instrument wrote nothing for a record resting in the mirrored document").toBeGreaterThan(0);
     expect(written.every((p) => p.includes("crossroads"))).toBe(true);
-  }, 30_000);
+  });
 
   test("an announce hand-placed in the crossroads mirror ingests as content and folds as no book", async () => {
     const r = repo();
@@ -135,7 +135,7 @@ describe("a realm announce rests where no mirror reaches", () => {
       announceDoc: () => announceBoard.doc(),
     });
     expect(books).toEqual([]);
-  }, 30_000);
+  });
 });
 
 describe("a Nexus publication rests where no mirror reaches", () => {
@@ -148,5 +148,5 @@ describe("a Nexus publication rests where no mirror reaches", () => {
     expect(Object.keys((await board(r, url)).doc()?.tiddlers ?? {}).length, "the offering announce landed on its board").toBe(1);
     const bagDocs = new Map([[CROSSROADS_PAGES, crossroadsDocUrl(ISLAND)]]);
     expect(await projectEveryTitle(r, [url, crossroadsDocUrl(ISLAND)], bagDocs), "an offering announce reached a mirror").toEqual([]);
-  }, 30_000);
+  });
 });

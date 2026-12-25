@@ -87,7 +87,7 @@ describe.skipIf(coreBlobSkip)(
   beforeAll(async () => {
     engine = new TW5Engine();
     await engine.boot(vendoredCore(), houseSkins());
-  }, 60_000);
+  });
 
   test("conflict: disk AND records both moved → surfaced, nothing overwritten", async () => {
     const composite = makeComposite();
