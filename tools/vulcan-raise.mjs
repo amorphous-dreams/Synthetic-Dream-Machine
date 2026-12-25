@@ -616,7 +616,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
       return a?.ok === true ? { ok: true } : { ok: false, code: a?.error?.code, message: a?.error?.message };
     },
     // THE FOLD'S HEARING over the checkout's own git: the trunk fetched once, then each run fact's head read against it.
-    foldLanded: async (at, head) => trunkFolds(at, head, { runs: forgeRuns, contains: carriedIn(), folds: foldHands() }),
+    foldLanded: async (at, head) => trunkFolds(at, head, { runs: forgeRuns, contains: carriedIn(), folds: foldHands(house ? { house } : {}) }),
     contains: (rev, head) => carriedIn()(rev, head),
     // THE DIGEST THE VESSEL RUNS: the running lares container's own image, never the tag's.
     ranImage: async () => { const id = await containerOf('lares'); return id ? (await run('docker', ['inspect', '--format', '{{.Image}}', id])).trim() || null : null; },

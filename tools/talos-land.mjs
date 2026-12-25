@@ -13,7 +13,8 @@
 // `bench/<pet>/<stream>` names `shrine/spirit/<pet>/<stream>`; lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine), never a
 // `<shrine>/talos` side stream, so the arm's next breath reads it. One landing walks at a time; no clock decides.
 import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -126,16 +127,19 @@ export function lessonsOf(text) {
   }
   return out;
 }
-/** The one line a fold lands on its shrine's `#/kulana`: the stream, its landed head, and its lessons. Pure. */
-export function foldLine({ stream, sha, day, lessons }) {
-  const leaf = String(stream).split("/").pop();
+/** The one line a fold lands on its shrine's `#/kulana`: the stream by its whole address, its landed head, the commit that holds its trail,
+ *  and its lessons. Pure. */
+export function foldLine({ stream, sha, day, lessons, trail }) {
   const said = lessons.length ? lessons.join(" · ") : "it named no lesson (no `gem:` or `hum ·` line); what its last step said went to its summoner";
-  return `''Folded (${day}, stream ${leaf}, landed ${sha}).'' ${said}`.replace(/\s+/g, " ");
+  return `''Folded (${day}, stream ${streamAddressOf(stream, FORGE_REALM)}, landed ${sha}, its trail in the forge realm's git at ${trail}).'' ${said}`.replace(/\s+/g, " ");
 }
 
 /**
  * A LANDED STREAM FOLDS (agathodaemon.folds.at-landing): KAIROS, its head lands, and the trunk's hearing names it (`trunkFolds`). Its lessons append to its shrine's `#/kulana`,
- * then the stream tiddler burns under the base it read, and its home twin with it; git holds the ashes (the forge realm's mirror).
+ * then the stream tiddler burns under the base it read, and its home twin with it.
+ * THE COMMIT COMES FIRST: a house commits its realms as it stops, so a stream born and landed between two stops would leave no copy.
+ * `rest(entries)` commits the very files the burn takes to the forge realm's git and answers that commit, which the line names; a later
+ * mind reads the trail there. A commit that refuses leaves the stream standing for the next hearing.
  * ITS STEPS GO WITH IT: each `ah` rests as its own entry beneath the stream (`steps(stream)` -> `[{ title, fields, hash, base }]`), so
  * their lessons lift beside the head's, and each burns once the line has landed. A step that names something `open:` stays.
  * WORDS THAT NAMED NO LESSON GO HOME FIRST: a body that ended before its hum leaves its whole report in its last step, and a stream
@@ -184,7 +188,7 @@ async function landingHum(pet, stream, sha, { home, hum, branch }) {
   return done?.hummed ? { folded: false, hummed: true } : { folded: false, why: `the landing hum refused: ${done?.why ?? "the hum door answered nothing"}` };
 }
 
-export async function fold(stream, sha, { read, steps = async () => [], carry = async () => {}, kulana, lay, burn, twin, mark, home, hum, branch, now = () => new Date() }) {
+export async function fold(stream, sha, { read, steps = async () => [], carry = async () => {}, rest, kulana, lay, burn, twin, mark, home, hum, branch, now = () => new Date() }) {
   const pet = /^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]*)\//.exec(String(stream ?? ""))?.[1];
   if (!pet) return { folded: false, why: "names no spirit's stream" };
   const live = await read(stream);
@@ -197,7 +201,9 @@ export async function fold(stream, sha, { read, steps = async () => [], carry = 
   const lessons = lessonsOf([...under, live].map((one) => one.fields?.text ?? "").join("\n"));
   const last = String(under.at(-1)?.fields?.text ?? "").trim();
   if (lessons.length === 0 && last !== "") await carry(stream, live.fields, last);
-  const line = foldLine({ stream, sha, day: now().toISOString().slice(0, 10), lessons });
+  const spent = [...under.filter((step) => !OPEN_LINE.test(step.fields?.text ?? "")), { ...live, title: stream }];
+  const trail = await rest(spent);
+  const line = foldLine({ stream, sha, day: now().toISOString().slice(0, 10), lessons, trail });
   // AN AI STREAM'S LESSON LANDS IN ITS OWN SPIRIT'S SHRINE (spirit.keeps.its-own-lessons): a shrine that calls `#/kulana` but holds
   // no slot yet refuses `spirit-slot-missing`, and the fold lays the slot there, `shrine/spirit/<pet>#/kulana`. A spirit
   // whose pet matches a sprite's name still lays in its own spirit shrine, never the sprite's: the sprite's `#/kulana` takes only
@@ -207,8 +213,7 @@ export async function fold(stream, sha, { read, steps = async () => [], carry = 
     await lay(`${SHRINE}${pet}${KULANA_SLOT}`, line);
   }
   // The head burns last: a step that refuses leaves the stream standing for the next hearing.
-  for (const step of under) if (!OPEN_LINE.test(step.fields?.text ?? "")) await burn(step.title, step.base ?? step.hash);
-  await burn(stream, live.base ?? live.hash);
+  for (const one of spent) await burn(one.title, one.base ?? one.hash);
   await twin(stream).catch(() => false);
   return { folded: true };
 }
@@ -669,9 +674,34 @@ export function carryArgs(stream, fields, words) {
   const pet = petOf(stream);
   return ["msg", `stream=${pet}`, `to=${petOf(fields?.["msg-from"]) ?? pet}`, `slug=${stream.split("/").pop()} folded`, `note=${stream.split("/").pop()} landed and folded; its last words: ${words}`];
 }
-/** The fold's real hands, over the house's doors: the forge's hum and the host's trunk hearing each reach them. */
-export function foldHands() {
+/** The subject a fold's commit wears. */
+export const TRAIL_PREFIX = "lar:///talos.rests-the.trail/";
+/**
+ * COMMIT WHAT A FOLD BURNS, AND NOTHING BESIDE IT: each entry's own file in the forge wiki's folder, in the realm's git at `realm`, under its own
+ * hooks. A file the folder lacks, or one still behind the words the door read, refuses: the disk catches up and the next hearing asks
+ * again. Files git already holds as they stand commit nothing, and the head answers. Answers the short commit.
+ */
+export function trailRests(realm, entries, { git = (args) => spawnSync("git", args, { cwd: realm, encoding: "utf8" }), read = (path) => (existsSync(path) ? readFileSync(path, "utf8") : null) } = {}) {
+  const paths = entries.map(({ title, fields }) => {
+    const stem = `wikis/${FORGE_REALM}/${title.slice("lar:///".length)}`;
+    const path = [`${stem}.tid`, `${stem}.mem`].find((at) => read(join(realm, at)) !== null);
+    if (path === undefined) throw new Error(`the trail of ${title} rests in no file yet (${stem}.tid)`);
+    // A meme's file folds its slots into the text, so only a plain tiddler's file reads word for word.
+    if (path.endsWith(".tid") && !read(join(realm, path)).includes(String(fields?.text ?? "").trim())) throw new Error(`the file of ${title} still trails its record (${path})`);
+    return path;
+  });
+  const run = (...args) => { const r = git(args); if (r.status !== 0) throw new Error(`the trail took no commit: git ${args[0]}: ${lastLine({ stderr: r.stderr, stdout: r.stdout, message: `exit ${r.status}` })}`); return r.stdout.trim(); };
+  run("add", "--", ...paths);
+  if (git(["diff", "--cached", "--quiet", "--", ...paths]).status !== 0) {
+    run("commit", "-q", "-m", `${TRAIL_PREFIX}${entries.at(-1).title.slice(SHRINE.length)}: what this stream wrote, before its landing burns it`, "--", ...paths);
+  }
+  return run("rev-parse", "--short=10", "HEAD");
+}
+/** The fold's real hands, over the house's doors: the forge's hum and the host's trunk hearing each reach them. `house` names the root the
+ *  forge realm's folder rests under. */
+export function foldHands({ house = process.env.LAR_ROOT || "/lar" } = {}) {
   return {
+    rest: async (entries) => trailRests(join(house, "realms", FORGE_REALM), entries),
     read: (title) => doorRead(title, "forge"),
     steps: async (stream) => {
       const { stdout } = await exec("lares", ["get", `title=${wikiTitle("forge")}`, `filter=[prefix[${stream}/ah/]sort[created]]`, "all=true", "json=true"], { maxBuffer: 16 * 1024 * 1024 });

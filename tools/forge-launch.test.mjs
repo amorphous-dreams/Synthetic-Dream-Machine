@@ -1406,7 +1406,7 @@ test("a stream that rests burns its home twin, and folds where its landing came 
   const twin = async (t) => { twins.push(t); return true; };
   const folds = () => ({
     read: async () => ({ fields: { title, breath: "hum", text: "hum · ferry.crosses.2: crossed" }, hash: "sha256-x" }),
-    kulana: async (pet, line) => { folded.push([pet, line]); }, burn: async () => {}, twin, mark: async () => {},
+    kulana: async (pet, line) => { folded.push([pet, line]); }, rest: async () => "c0ffee1234", burn: async () => {}, twin, mark: async () => {},
   });
   deepStrictEqual(await streamRests(title, { title, breath: "om" }, { twin, folds }), { folded: false });
   deepStrictEqual(twins, [title], "a rest with no landing burns the twin alone");
