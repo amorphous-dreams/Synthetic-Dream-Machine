@@ -66,14 +66,15 @@ test("CONTROL: a vessel that stands on the offered floor raises no alert, and a 
   expect(r.alerts()).toEqual([]);
 });
 
-test("RED: canon alone: the press asks the take door once, the alert says the floor mounts at the next boot, and nothing reloads or mounts now", async () => {
+test("RED: canon alone: the press takes, then boots the page again through its reload door, as the button's words say; this boot mounts nothing", async () => {
   const r = rig();
   r.canon.seat(r.engine);
   r.status(waits);
   expect(r.listeners.get(TAKE_CANON_MESSAGE)!({ param: NEW })).toBe(true);
   await r.canon.press(NEW);
-  expect(r.did.filter((d) => d === "reload")).toEqual([]);
   expect(r.did).toContain("canon");
+  expect(r.did.at(-1), "the reload follows the take").toBe("reload");
+  expect(r.did.indexOf("canon")).toBeLessThan(r.did.indexOf("reload"));
   expect(r.alert(NEW)).toContain("Taken.");
   expect(r.store.get(CANON_STANDING_TITLE), "the take mounts nothing now").toMatchObject({ floor: OLD, taken: NEW });
 });
@@ -156,7 +157,7 @@ test("RED: go-back from a take pressed this boot undoes it, and the offer waits 
   await pending.canon.press(NEW);
   expect(pending.listeners.has(CANON_BACK_MESSAGE)).toBe(true);
   await pending.canon.back();
-  expect(pending.did).toEqual(["canon", "back"]);
+  expect(pending.did).toEqual(["canon", "reload", "back"]);
   expect(pending.store.get(CANON_STANDING_TITLE)).toMatchObject({ floor: OLD, taken: "", left: "", waiting: NEW });
   expect(pending.alerts(), "the offer stands again").toEqual([`${CANON_WAITING_ALERT_PREFIX}${NEW}`]);
   expect(pending.alert(NEW)).toContain(`message="${TAKE_CANON_MESSAGE}"`);
@@ -181,4 +182,18 @@ test("CONTROLS: a refused go-back says its refusal and keeps the take; no take, 
   none.status(waits);
   await none.canon.back();
   expect(none.did).toEqual([]);
+});
+
+test("CONTROL: a take the vessel refuses, or one that throws, boots nothing again", async () => {
+  const refused = rig({ answer: async () => ({ ok: false, refusal: "canon-none-waiting", detail: "no floor waits" }) });
+  refused.canon.seat(refused.engine);
+  refused.status(waits);
+  await refused.canon.press(NEW);
+  expect(refused.did).not.toContain("reload");
+  const thrown = rig({ answer: async () => { throw new Error("the vessel went away"); } });
+  thrown.canon.seat(thrown.engine);
+  thrown.status(waits);
+  await thrown.canon.press(NEW);
+  expect(thrown.did).not.toContain("reload");
+  expect(thrown.alert(NEW)).toContain("The take stopped");
 });

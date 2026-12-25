@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { deriveWikiRecipe, wikiSlugOfBag } from "../src/surface-recipe.js";
 import { expandRecipe, recipeUri, wikiBagUri, wikiSlotUri, type LarTiddlerRecord } from "../src/index.js";
 import {
-  HEARTH_WIKI_SLUG, canonFloorOf, foreignDocsOf, isHearthWiki, recipeFloorStack, recipeFromRecord, recipeRecordFields,
+  HEARTH_WIKI_SLUG, unnamedFloorPlugins, canonFloorOf, foreignDocsOf, isHearthWiki, recipeFloorStack, recipeFromRecord, recipeRecordFields,
 } from "../src/wiki-recipe.js";
 import { floorBagsFor, type ResolvedFloor } from "../src/floor-manifest.js";
 import { floorBagOfTiddlers } from "../src/floor-bag.js";
@@ -12,9 +12,9 @@ const record = (slug: string, fields: Record<string, unknown> = {}): LarTiddlerR
 
 describe("wiki recipe derivation", () => {
   test("absence and tombstones read the floor; a standing record reads its stack", () => {
-    expect(deriveWikiRecipe({ slug: "x", record: null, canonUrl: "automerge:canon" })).toEqual({ ok: true, recipe: { wikiSlug: "x" }, source: "floor" });
+    expect(deriveWikiRecipe({ slug: "x", record: null, canonUrl: "automerge:canon" })).toEqual({ ok: true, recipe: { wikiSlug: "x", floorPlugins: unnamedFloorPlugins("x") }, source: "floor" });
     expect(deriveWikiRecipe({ slug: "x", record: record("x", { "bag-stack": `${wikiBagUri("x")} lar:///ha.ka.ba/bags/extra` }), canonUrl: "automerge:canon" })).toMatchObject({ ok: true, source: "record", recipe: { wikiSlug: "x", libraryBags: ["lar:///ha.ka.ba/bags/extra"] } });
-    expect(deriveWikiRecipe({ slug: "x", record: { ...record("x", { "bag-stack": "torn" }), meta: { deleted: true } }, canonUrl: "automerge:canon" })).toEqual({ ok: true, recipe: { wikiSlug: "x" }, source: "floor" });
+    expect(deriveWikiRecipe({ slug: "x", record: { ...record("x", { "bag-stack": "torn" }), meta: { deleted: true } }, canonUrl: "automerge:canon" })).toEqual({ ok: true, recipe: { wikiSlug: "x", floorPlugins: unnamedFloorPlugins("x") }, source: "floor" });
   });
 
   test("a torn stack and absent canon refuse by cause", () => {

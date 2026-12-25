@@ -135,8 +135,9 @@ export function makeCanonStanding(take: () => Promise<unknown>, seams: { readonl
       if (offer.build !== null) await offer.build.take();
       say(`''Taken.'' ${offer.canon !== null ? `Floor <code>${short(offer.canon)}</code> mounts, engine and canon together, when this page boots again.` : "The standing canon and engine stay."}` +
         `${offer.build ? ` The build <code>${short(offer.build.build)}</code> runs from that boot on.` : ""}\n\n<$button message="tm-browser-refresh">Boot this page again now</$button>`);
-      // The build's take moved the page's own code pointer: the page boots again at once, as that door's contract asks.
-      if (offer.build !== null) seams.reload?.();
+      // THE ACT DOES WHAT ITS LABEL SAYS ("Take it and boot this page again"): the take rests, then the page boots again through
+      // its own reload door, and that boot mounts what the take named (the floor, the build, or both).
+      seams.reload?.();
     } catch (error) {
       say(`The take stopped: ${error instanceof Error ? error.message : String(error)}\n\n${again(offer.key)}`);
     }
