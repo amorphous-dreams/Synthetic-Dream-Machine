@@ -444,7 +444,7 @@ describe("withEffectRecord", () => {
   });
 
   test("mutate result type passes through unchanged", async () => {
-    const { composite, bagA, bagB, resolve } = await setupComposite();
+    const { bagA, bagB, resolve } = await setupComposite();
     const action: AddAction = {
       verb: "ADD", requestId: "r-1", requestedBy: "op",
       title: "T", fromBag: bagA, toBag: bagB, changeId: "c-1",

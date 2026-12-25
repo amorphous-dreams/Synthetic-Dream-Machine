@@ -43,7 +43,7 @@ async function makeCard(seed: Uint8Array, glamour: string): Promise<{ nym: strin
   const chain = chainOf(await ed.getPublicKeyAsync(seed).then(hex));
   const nym = chain[0]!.prefix;   // the recognised identity is the handle-KEL prefix, not the raw key
   const card = await signHandleCard(
-    { nym, chain, glamour, parents: [], standing: null },
+    { nym, chain, glamour, parents: [], standing: null, fleetProof: null },
     ed25519SignerFromSeed(seed),
   );
   return { nym, card };

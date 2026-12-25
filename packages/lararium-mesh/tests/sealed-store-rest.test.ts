@@ -8,6 +8,7 @@ import { hex, hexToBytes, utf8Bytes } from "../src/crypto.js";
 import { SEALED_INDEX_ENTRY_DOMAIN, SEALED_LOCKBOX_RECORD_DOMAIN, SEALED_RECORD_REST_DOMAIN } from "../src/domains.js";
 import { readContentKey, keyVersionIdOf, sealedImage, type KeyVersionId } from "../src/sealed-chunk.js";
 import { bagLocatorOf, recordIdOf, signRecord, type BagLocator, type KeyVersionBody, type KeyVersionPrivate, type RecordSigner, type SealedRecord, type SealedChunkIndexEntry, type LockboxRecord } from "../src/sealed-records.js";
+import type { SealedAddress } from "../src/sealed-chunk.js";
 import { chain, signHex } from "./face-proof-fixture.js";
 import { encodeCarriedRecord, encodeIndexEntry, encodeLockboxRecord, indexEntryNameOf, isRestKind, isRestName, lockboxNameOf, memorySealedStoreRest, readCarriedRecord, readIndexEntry, readLockboxRecord, recordNameOf, restDigest, restNameHolds, SealedStore, mintOutboxKey, openOutboxParcel, OutboxShut, readOutboxKey, readsAsOutboxSeal, sealOutboxParcel, type RestKind, type SealedStoreRest } from "../src/sealed-store-rest.js";
 
@@ -89,11 +90,11 @@ describe("carried record readers require known canonical shapes", () => {
 
 describe("index lines enforce canonical fields", () => {
   it("line reader and encoder refuse malformed roles, parents, locators and addresses", () => {
-    const malformed = [
+    const malformed: SealedChunkIndexEntry[] = [
       { ...indexLine, role: "unknown" as never },
-      { ...indexLine, role: "change", parents: [`blake3:${"b".repeat(64)}`, `blake3:${"a".repeat(64)}`] as SealedChunkIndexEntry["parents"] },
-      { ...indexLine, parents: [`blake3:${"a".repeat(64)}`, `blake3:${"a".repeat(64)}`] as SealedChunkIndexEntry["parents"] },
-      { ...indexLine, parents: [`blake3:${"a".repeat(64)}`] as SealedChunkIndexEntry["parents"] },
+      { ...indexLine, role: "change", parents: [`blake3:${"b".repeat(64)}` as SealedAddress, `blake3:${"a".repeat(64)}` as SealedAddress] },
+      { ...indexLine, parents: [`blake3:${"a".repeat(64)}` as SealedAddress, `blake3:${"a".repeat(64)}` as SealedAddress] },
+      { ...indexLine, parents: [`blake3:${"a".repeat(64)}` as SealedAddress] },
       { ...indexLine, locator: "a".repeat(62) },
       { ...indexLine, address: "none" as SealedChunkIndexEntry["address"] },
     ];

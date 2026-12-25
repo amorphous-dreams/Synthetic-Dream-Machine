@@ -23,6 +23,11 @@ import {
   type StewardSeal,
 } from "../src/steward-seal.js";
 
+import type { StewardSealVerdict } from "../src/steward-seal.js";
+
+/** The clause a refused seal names; a standing seal names none. */
+const reasonOf = (v: StewardSealVerdict): string | undefined => (v.ok ? undefined : v.reason);
+
 const SEEDS = {
   handleA: new Uint8Array(32).fill(51), handleB: new Uint8Array(32).fill(52),
   member: new Uint8Array(32).fill(61), recovery: new Uint8Array(32).fill(81),
@@ -59,25 +64,25 @@ describe("steward-seal", () => {
     const otherFace = await pub(SEEDS.other);
     const seal = await sealAsSteward({ signer: face, sign: signer(SEEDS.member) }, record);
     expect((await verifyStewardSeal(seal, face, record)).ok).toBe(true);
-    expect((await verifyStewardSeal(seal, face, otherRecord)).reason).toBe("signature-mismatch");
-    expect((await verifyStewardSeal(seal, otherFace, record)).reason).toBe("seal-names-another-steward");
+    expect(reasonOf(await verifyStewardSeal(seal, face, otherRecord))).toBe("signature-mismatch");
+    expect(reasonOf(await verifyStewardSeal(seal, otherFace, record))).toBe("seal-names-another-steward");
     const wrongKey = await sealAsSteward({ signer: face, sign: signer(SEEDS.other) }, record);
-    expect((await verifyStewardSeal(wrongKey, face, record)).reason).toBe("signature-mismatch");
-    expect((await verifyStewardSeal({ ...seal, chain: [] }, face, record)).reason).toBe("face-seal-carries-a-chain");
+    expect(reasonOf(await verifyStewardSeal(wrongKey, face, record))).toBe("signature-mismatch");
+    expect(reasonOf(await verifyStewardSeal({ ...seal, chain: [] }, face, record))).toBe("face-seal-carries-a-chain");
   });
 
   test("S3 inception Handle seals carry and verify their chain; the domain separates raw signing", async () => {
     const f = await founded();
     const seal = await sealAsSteward({ signer: f.prefix, sign: signer(SEEDS.handleA), chain: [f.inception] }, record);
     expect((await verifyStewardSeal(seal, f.prefix, record)).ok).toBe(true);
-    expect((await verifyStewardSeal(seal, f.prefix, otherRecord)).reason).toBe("signature-mismatch");
+    expect(reasonOf(await verifyStewardSeal(seal, f.prefix, otherRecord))).toBe("signature-mismatch");
     const wrong = await sealAsSteward({ signer: f.prefix, sign: signer(SEEDS.other), chain: [f.inception] }, record);
-    expect((await verifyStewardSeal(wrong, f.prefix, record)).reason).toBe("signature-mismatch");
-    expect((await verifyStewardSeal({ signer: seal.signer, sig: seal.sig }, f.prefix, record)).reason).toBe("handle-seal-carries-no-chain");
+    expect(reasonOf(await verifyStewardSeal(wrong, f.prefix, record))).toBe("signature-mismatch");
+    expect(reasonOf(await verifyStewardSeal({ signer: seal.signer, sig: seal.sig }, f.prefix, record))).toBe("handle-seal-carries-no-chain");
     const otherPrefix = `handle-${"cd".repeat(32)}`;
-    expect((await verifyStewardSeal({ ...seal, signer: otherPrefix }, otherPrefix, record)).reason).toBe("chain-names-another-handle");
+    expect(reasonOf(await verifyStewardSeal({ ...seal, signer: otherPrefix }, otherPrefix, record))).toBe("chain-names-another-handle");
     const rawSig = await signer(SEEDS.handleA)(record);
-    expect((await verifyStewardSeal({ signer: f.prefix, sig: rawSig, chain: [f.inception] }, f.prefix, record)).reason).toBe("signature-mismatch");
+    expect(reasonOf(await verifyStewardSeal({ signer: f.prefix, sig: rawSig, chain: [f.inception] }, f.prefix, record))).toBe("signature-mismatch");
   });
 
   test("S4 a rotated head needs its owner's resolver", async () => {
@@ -91,26 +96,26 @@ describe("steward-seal", () => {
     if (!rotation.ok) return;
     const chain: HandleKelEvent[] = [f.inception, rotation.event];
     const seal = await sealAsSteward({ signer: f.prefix, sign: signer(SEEDS.handleB), chain }, record);
-    expect((await verifyStewardSeal(seal, f.prefix, record)).reason).toBe("handle-rotation-unverified");
+    expect(reasonOf(await verifyStewardSeal(seal, f.prefix, record))).toBe("handle-rotation-unverified");
     expect((await verifyStewardSeal(seal, f.prefix, record, { ownerHeads: headsAre(f.ownerPrefix, f.owner) })).ok).toBe(true);
-    expect((await verifyStewardSeal(seal, f.prefix, record, { ownerHeads: async () => false })).reason).toBe("owner-head-refused");
+    expect(reasonOf(await verifyStewardSeal(seal, f.prefix, record, { ownerHeads: async () => false }))).toBe("owner-head-refused");
 
     // S10 THE READER'S OWN CHAIN. A seal under the inception replays after the Handle rotated: a reader that
     // holds the rotated chain reads it stale; a reader that holds nothing, or the inception alone, still reads it.
     const early = await sealAsSteward({ signer: f.prefix, sign: signer(SEEDS.handleA), chain: [f.inception] }, record);
     expect((await verifyStewardSeal(early, f.prefix, record)).ok).toBe(true);
-    expect((await verifyStewardSeal(early, f.prefix, record, { heldChain: () => chain })).reason).toBe("stale-seal");
+    expect(reasonOf(await verifyStewardSeal(early, f.prefix, record, { heldChain: () => chain }))).toBe("stale-seal");
     expect((await verifyStewardSeal(early, f.prefix, record, { heldChain: () => [f.inception] })).ok).toBe(true);
     expect((await verifyStewardSeal(early, f.prefix, record, { heldChain: () => null })).ok).toBe(true);
     // An EMPTY answer reads as a broken lookup, never as "holds none".
-    expect((await verifyStewardSeal(early, f.prefix, record, { heldChain: () => [] })).reason).toBe("chain-invalid");
+    expect(reasonOf(await verifyStewardSeal(early, f.prefix, record, { heldChain: () => [] }))).toBe("chain-invalid");
     // A reader BEHIND the seal (it holds the inception, the seal carries the rotation) reads the carried chain
     // by its usual trust: refused with no owner heads, held with them.
-    expect((await verifyStewardSeal(seal, f.prefix, record, { heldChain: () => [f.inception] })).reason).toBe("handle-rotation-unverified");
+    expect(reasonOf(await verifyStewardSeal(seal, f.prefix, record, { heldChain: () => [f.inception] }))).toBe("handle-rotation-unverified");
     expect((await verifyStewardSeal(seal, f.prefix, record, { heldChain: () => [f.inception], ownerHeads: headsAre(f.ownerPrefix, f.owner) })).ok).toBe(true);
     // A reader whose chain parts ways with the carried one reads a fork, and a held chain for another Handle reads invalid.
     const elsewhere = mintHandleInception(await did(SEEDS.other), f.ownerPrefix, f.recovery, handleKeyDigestOf(await did(SEEDS.handleB)));
-    expect((await verifyStewardSeal(early, f.prefix, record, { heldChain: () => [elsewhere] })).reason).toBe("chain-invalid");
+    expect(reasonOf(await verifyStewardSeal(early, f.prefix, record, { heldChain: () => [elsewhere] }))).toBe("chain-invalid");
     const forkedHeld: HandleKelEvent[] = [f.inception, { ...rotation.event }];
     const otherRotation = await mintHandleRotation({
       head: f.inception, freshHandleKeyDid: freshKey, nextHandleKeyDigest: `hkeynext-${"cd".repeat(32)}`,
@@ -119,7 +124,7 @@ describe("steward-seal", () => {
     expect(otherRotation.ok).toBe(true);
     if (!otherRotation.ok) return;
     const otherSeal = await sealAsSteward({ signer: f.prefix, sign: signer(SEEDS.handleB), chain: [f.inception, otherRotation.event] }, record);
-    expect((await verifyStewardSeal(otherSeal, f.prefix, record, { heldChain: () => forkedHeld, ownerHeads: headsAre(f.ownerPrefix, f.owner) })).reason).toBe("chain-forked");
+    expect(reasonOf(await verifyStewardSeal(otherSeal, f.prefix, record, { heldChain: () => forkedHeld, ownerHeads: headsAre(f.ownerPrefix, f.owner) }))).toBe("chain-forked");
   });
 
   test("S5 a burned chain refuses minting and verification", async () => {
@@ -130,11 +135,11 @@ describe("steward-seal", () => {
     const chain = [f.inception, burn.event];
     await expect(sealAsSteward({ signer: f.prefix, sign: signer(SEEDS.handleA), chain }, record)).rejects.toThrow(/^steward seal refused: burned/);
     const forged = await signer(SEEDS.handleA)(handleStewardSealBytes(f.prefix, burn.event.eventCid, record));
-    expect((await verifyStewardSeal({ signer: f.prefix, sig: forged, chain }, f.prefix, record)).reason).toBe("burned");
+    expect(reasonOf(await verifyStewardSeal({ signer: f.prefix, sig: forged, chain }, f.prefix, record))).toBe("burned");
     // A seal set BEFORE the burn replays with its inception-only chain: a reader that holds the burned chain reads it burned.
     const early = await sealAsSteward({ signer: f.prefix, sign: signer(SEEDS.handleA), chain: [f.inception] }, record);
     expect((await verifyStewardSeal(early, f.prefix, record)).ok).toBe(true);
-    expect((await verifyStewardSeal(early, f.prefix, record, { heldChain: () => chain })).reason).toBe("burned");
+    expect(reasonOf(await verifyStewardSeal(early, f.prefix, record, { heldChain: () => chain }))).toBe("burned");
   });
 
   test("S12 the Handle image binds each of its parts", () => {
@@ -152,7 +157,7 @@ describe("steward-seal", () => {
     const f = await founded();
     const long = Array.from({ length: STEWARD_CHAIN_MAX + 1 }, () => f.inception);
     await expect(sealAsSteward({ signer: f.prefix, sign: signer(SEEDS.handleA), chain: long }, record)).rejects.toThrow(/^steward seal refused: chain-too-long/);
-    expect((await verifyStewardSeal({ signer: f.prefix, sig: "00", chain: long }, f.prefix, record)).reason).toBe("chain-too-long");
+    expect(reasonOf(await verifyStewardSeal({ signer: f.prefix, sig: "00", chain: long }, f.prefix, record))).toBe("chain-too-long");
     expect(coerceStewardSeal({ signer: f.prefix, sig: "00", chain: long })).toBeNull();
     // CONTROL: a chain at the bound keeps its shape through the stored reading.
     expect(coerceStewardSeal({ signer: f.prefix, sig: "00", chain: long.slice(0, STEWARD_CHAIN_MAX) })?.chain).toHaveLength(STEWARD_CHAIN_MAX);
@@ -162,7 +167,7 @@ describe("steward-seal", () => {
     const f = await founded();
     const damaged = { ...f.inception, handleKeyDid: await did(SEEDS.other) };
     const sig = await signer(SEEDS.handleA)(handleStewardSealBytes(f.prefix, damaged.eventCid, record));
-    expect((await verifyStewardSeal({ signer: f.prefix, sig, chain: [damaged] }, f.prefix, record)).reason).toBe("chain-invalid");
+    expect(reasonOf(await verifyStewardSeal({ signer: f.prefix, sig, chain: [damaged] }, f.prefix, record))).toBe("chain-invalid");
   });
 
   test("S7 mint rejects unreadable names and shape mismatches; valid signers seal", async () => {
@@ -198,7 +203,7 @@ describe("steward-seal", () => {
     expect((await verifyStewardSeal(faceSeal, faceName, record)).ok).toBe(true);
     // Under the Handle's prefix the same signature claims nothing: bare it carries no chain, and with the chain
     // beside it the raw-bytes signature fails the domain-tagged image.
-    expect((await verifyStewardSeal({ ...faceSeal, signer: f.prefix }, f.prefix, record)).reason).toBe("handle-seal-carries-no-chain");
-    expect((await verifyStewardSeal({ ...faceSeal, signer: f.prefix, chain: [f.inception] }, f.prefix, record)).reason).toBe("signature-mismatch");
+    expect(reasonOf(await verifyStewardSeal({ ...faceSeal, signer: f.prefix }, f.prefix, record))).toBe("handle-seal-carries-no-chain");
+    expect(reasonOf(await verifyStewardSeal({ ...faceSeal, signer: f.prefix, chain: [f.inception] }, f.prefix, record))).toBe("signature-mismatch");
   });
 });

@@ -165,9 +165,13 @@ describe("persona-kel — threshold-attest rotation (Fork B, NOTHING reconstruct
     if (!res.ok) return;
     // Re-verify the SAME sigs against a DIFFERENT seated op-key (opA) — the core bytes change → quorum fails.
     const wrongCore = {
-      seq: 1, prefix: inception.prefix, opKeyDid: inception.opKeyDid,
-      recoverySetHash: inception.recoverySetHash, prevEventCid: inception.eventCid,
+      seq: res.event.seq, prefix: res.event.prefix, opKeyDid: inception.opKeyDid,
+      recoverySetHash: res.event.recoverySetHash, nextRecoverySetHash: res.event.nextRecoverySetHash,
+      prevEventCid: res.event.prevEventCid, provisional: res.event.provisional, vetoOfCid: res.event.vetoOfCid,
+      enrolmentDigest: res.event.enrolmentDigest,
     };
+    // CONTROL: the same core under the key the quorum signed for verifies.
+    expect((await verifyRotationQuorum({ ...wrongCore, opKeyDid: res.event.opKeyDid }, recoveryContactKeys, recoveryThreshold, res.event.rotationSigs)).ok).toBe(true);
     const q = await verifyRotationQuorum(wrongCore, recoveryContactKeys, recoveryThreshold, res.event.rotationSigs);
     expect(q.ok).toBe(false);
   });

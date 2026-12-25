@@ -69,7 +69,7 @@ async function foundedFaceOnBoard(handleIndex = 0) {
   const ownerPrefix = mintPersonaInception(ownerOpKeyDid, recoverySetHash).prefix;
   const store = memStore();
   const { card, record } = await mintPersonaGlamour({
-    seed: SEED, handleIndex, glamour: "Guru-Josh", now: 1_000, store, ownerPersonaKelPrefix: ownerPrefix,
+    seed: SEED, handleIndex, glamour: "Guru-Josh", store, ownerPersonaKelPrefix: ownerPrefix,
   });
   await store.save(record);
   const board = makeFakeBoard();
@@ -78,7 +78,7 @@ async function foundedFaceOnBoard(handleIndex = 0) {
 }
 
 /** Re-sign a rotated card under the fresh head handle key — the mint yields the signer to the builder. */
-const buildRotatedCard = (record: PersonaPublicHandleRecord, glamour: string, now: number) =>
+const buildRotatedCard = (record: PersonaPublicHandleRecord, glamour: string) =>
   async (_e: HandleKelEvent, newChain: HandleKelEvent[], freshSign: (b: Uint8Array) => Promise<string>): Promise<HandleCard> => {
     const { signHandleCard } = await import("../src/handle-card.js");
     return signHandleCard(
@@ -152,7 +152,7 @@ describe("handle-orchestration — rotateOwnHandle: the context ladder end-to-en
       board: board as never, nym: record.nym, expectedHeadCid: headCid,
       seed: SEED, handleIndex: 0,
       ownerAuthMemberPrefix: ownerPrefix, ownerHeadOpKeyDid: ownerOpKeyDid, sign: signerOf(OWNER),
-      buildCard: buildRotatedCard(record, "Guru-Josh", 2_000),
+      buildCard: buildRotatedCard(record, "Guru-Josh"),
     });
     expect(res.ok, res.ok ? "" : res.reason).toBe(true);
     if (!res.ok) return;
@@ -177,7 +177,7 @@ describe("handle-orchestration — rotateOwnHandle: the context ladder end-to-en
     const r1 = await rotateOwnHandle({
       board: board as never, nym: record.nym, expectedHeadCid: c0[c0.length - 1]!.eventCid,
       seed: SEED, handleIndex: 0, ownerAuthMemberPrefix: ownerPrefix, ownerHeadOpKeyDid: ownerOpKeyDid, sign: signerOf(OWNER),
-      buildCard: buildRotatedCard(record, "Guru-Josh", 2_000),
+      buildCard: buildRotatedCard(record, "Guru-Josh"),
     });
     expect(r1.ok, r1.ok ? "" : r1.reason).toBe(true);
     if (!r1.ok) return;
@@ -190,7 +190,7 @@ describe("handle-orchestration — rotateOwnHandle: the context ladder end-to-en
     const r2 = await rotateOwnHandle({
       board: board as never, nym: record.nym, expectedHeadCid: c1[c1.length - 1]!.eventCid,
       seed: SEED, handleIndex: 0, ownerAuthMemberPrefix: ownerPrefix, ownerHeadOpKeyDid: ownerOpKeyDid, sign: signerOf(OWNER),
-      buildCard: buildRotatedCard(record2, "Guru-Josh", 3_000),
+      buildCard: buildRotatedCard(record2, "Guru-Josh"),
     });
     expect(r2.ok, r2.ok ? "" : r2.reason).toBe(true);
     if (!r2.ok) return;

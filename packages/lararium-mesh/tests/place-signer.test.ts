@@ -14,7 +14,7 @@ const signer = placeSignerFromSeed(seed(1));
 const pin = { tier: "floor", nexus: "6e", route: "/flow", transportKey: "11".repeat(32), signingKey: "22".repeat(32) } as never;
 const images: Record<string, Uint8Array> = {
   [CARRIAGE_CARRIER_DOMAIN]: carrierContractBytes({ nym: key(1), sealEpochCid: "epoch" }),
-  [PLACE_FLOOR_PIN_DOMAIN]: placeFloorPinImage(key(1), pin),
+  [PLACE_FLOOR_PIN_DOMAIN]: placeFloorPinImage({ aid: key(1), seq: 0, head: "33".repeat(32) }, pin),
   [RAISE_CHALLENGE_DOMAIN]: raiseChallengeBytes({ vesselId: "v", nexus: "n", epoch: 7, nonce: "x" }),
   [CARRIAGE_RECEIPT_DOMAIN]: carriageReceiptImage({ carriage: "bafkr4iacarried", lane: "cas-block", place: key(1) }),
   [GATE_PLACE_FINISH_DOMAIN]: gatePlaceFinishImage({ handshakeHash: new Uint8Array(32), bundleDigest: "00".repeat(32), presentationDigest: "11".repeat(32), audience: "aud", placeKey: key(1) }),

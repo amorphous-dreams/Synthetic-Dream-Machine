@@ -20,6 +20,9 @@ import {
 } from "../src/sealed-records.js";
 import { chain, signHex, type Chain } from "./face-proof-fixture.js";
 
+/** A face scope names its face key; a place scope names none. */
+const faceKeyOf = (scope: object): string | undefined => ("faceKey" in scope && typeof scope.faceKey === "string" ? scope.faceKey : undefined);
+
 const BAG = "lar:///ha.ka.ba/@test/bags/garden-notes";
 const NEXUS = "nexus-test-one";
 const k1 = readContentKey(new Uint8Array(32).fill(0x31))!;   // the founding version
@@ -33,7 +36,7 @@ const signerOf = (c: Chain): RecordSigner => ({
   sign: async (purpose, payload) => ({ signature: await signHex(sessionSignatureImage(purpose, c.scope, c.sessionCertificate.sessionKey, payload), c.session) }),
 });
 const everyone: WriterStanding = { holdsWrite: () => true };
-const only = (c: Chain): WriterStanding => ({ holdsWrite: ({ certificate, bagId }) => bagId === BAG && certificate.scope.faceKey === c.scope.faceKey });
+const only = (c: Chain): WriterStanding => ({ holdsWrite: ({ certificate, bagId }) => bagId === BAG && faceKeyOf(certificate.scope) === faceKeyOf(c.scope) });
 const reader = (key: ContentKey, standing: WriterStanding = everyone) => ({ bagId: BAG, locator: LOCATOR, key, standing });
 
 const foundingBody: KeyVersionBody = { bag: LOCATOR, keyVersion: v1, parents: [], span: v1 };
@@ -128,15 +131,16 @@ describe("a record reads whole, or refuses by name", async () => {
     if (!("record" in r)) throw new Error(refusalOf(r));
     expect(r.record.id).toBe(recordIdOf("key-version", foundingBody));
     expect(r.record.private).toEqual(foundingPrivate);
-    expect(r.record.certificate.scope.faceKey).toBe(writer.scope.faceKey);
+    expect(faceKeyOf(r.record.certificate.scope)).toBe(faceKeyOf(writer.scope));
     expect(factOfRecord(r.record)).toEqual({ keyVersion: v1, parents: [], span: v1, history: "shareable", cause: { kind: "founding" } });
   });
 
   it("the sealed part hides the writer and the cause from a holder of no key", () => {
+    expect(faceKeyOf(writer.scope)).toBeTypeOf("string");
     const sealedHex = hex(removal.sealed);
-    expect(sealedHex.includes(writer.scope.faceKey)).toBe(false);
+    expect(sealedHex.includes(faceKeyOf(writer.scope)!)).toBe(false);
     expect(sealedHex.includes(hex(utf8Bytes("raise-0001")))).toBe(false);
-    expect(canonicalJson(removal.body).includes(writer.scope.faceKey)).toBe(false);
+    expect(canonicalJson(removal.body).includes(faceKeyOf(writer.scope)!)).toBe(false);
     expect(Object.keys(removal.body).sort()).toEqual(["bag", "keyVersion", "parents", "span"]);
   });
 
@@ -390,7 +394,7 @@ describe("a verified manifest entry authorizes its address", async () => {
     // A caller that holds the verified record tries to point change-0001 at another value.
     expect(() => { (entries[0] as { address: SealedAddress }).address = change2.chunk.address; }).toThrow(TypeError);
     expect(() => { entries.push({ ...change2.entry, locator: change1.entry.locator }); }).toThrow(TypeError);
-    expect(() => { (manifest.body as { entries: ManifestEntry[] }).entries = []; }).toThrow(TypeError);
+    expect(() => { Object.assign(manifest.body, { entries: [] }); }).toThrow(TypeError);
     expect(() => { (manifest.certificate.scope as { nexus: string }).nexus = "nexus-other"; }).toThrow(TypeError);
     expect(authorizeFromManifest(manifest, k1, change1.context)?.address).toBe(change1.chunk.address);
     expect(indexEntriesOf(manifest)[0]!.address).toBe(change1.chunk.address);

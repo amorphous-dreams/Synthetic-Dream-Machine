@@ -31,7 +31,7 @@ const coupling: MeshCoupling = {
     [0.1, 0.1, 0.5, 0],
   ],
   strongestEdge: { from: "a", to: "b", coupling: 0.6 },
-  sovereign: false,
+  sovereign: false, phantomGuarded: false,
 };
 const nullStream = (seed: number, count: number): number[][] =>
   Array.from({ length: count }, (_, t) => coupling.children.map((_c, p) => jitter((t + 1) * 13 + seed + p * 7919)));

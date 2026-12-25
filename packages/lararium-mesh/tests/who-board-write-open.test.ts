@@ -18,15 +18,17 @@
  */
 import { describe, test, expect } from "vitest";
 import * as ed from "@noble/ed25519";
-import { from, save, load, change, type Doc } from "@automerge/automerge";
+import { save, load, change, type Doc } from "@automerge/automerge";
 import { signHandleCard, verifyHandleCard, type HandleCard } from "../src/handle-card.js";
 import { mintHandleInception, type HandleKelEvent } from "../src/handle-kel.js";
 import { HandleBook } from "../src/handle-book.js";
 import {
   writeHandleAnnounce, readHandleAnnounces, ingestAnnounceDoc, handleAnnounceKey,
 } from "../src/handle-announce.js";
-import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
+import { type LarDoc } from "../src/base-doc.js";
 import { hex } from "../src/crypto.js";
+
+import { freshLarDoc } from "./lar-doc-fixture.js";
 
 /** A seed belonging to NOBODY — it founded no PersonaGroup, joined no cabal, sits in no recogniser's book. */
 const STRANGER_SEED = new Uint8Array(32).fill(77);
@@ -36,10 +38,10 @@ const signer = (seed: Uint8Array) => (bytes: Uint8Array) => ed.signAsync(bytes, 
 const rawPub = (seed: Uint8Array) => ed.getPublicKeyAsync(seed).then(hex);
 function chainOf(pub: string): HandleKelEvent[] { const d = `0x${pub}`; return [mintHandleInception(d, d, RECOVERY, `hkeynext-${"cd".repeat(32)}`)]; }
 
-async function strangerCard(over: Partial<HandleCard> = {}): Promise<HandleCard> {
+async function strangerCard(over: Partial<Omit<HandleCard, "actCid" | "kind" | "sig">> = {}): Promise<HandleCard> {
   const chain = chainOf(await rawPub(STRANGER_SEED));
   return signHandleCard({
-    nym: chain[0]!.prefix, chain, glamour: "Nobody At All", parents: [], standing: null, ...over,
+    nym: chain[0]!.prefix, chain, glamour: "Nobody At All", parents: [], standing: null, fleetProof: null, ...over,
   }, signer(STRANGER_SEED));
 }
 
@@ -51,7 +53,7 @@ describe("the WHO board writes open and certifies on read", () => {
     const card = await strangerCard();
 
     // No group, no cabal, no roster consulted — the writer takes the draft and the card, and nothing else.
-    let doc = from<LarDoc>(emptyLarDoc());
+    let doc = freshLarDoc();
     doc = change(doc, (d) => writeHandleAnnounce(d, card));
 
     const landed = overTheWire(doc);
@@ -67,7 +69,7 @@ describe("the WHO board writes open and certifies on read", () => {
     const genuine = await strangerCard();
     const forged: HandleCard = { ...genuine, glamour: "Somebody Important" };  // sig now covers other bytes
 
-    let doc = from<LarDoc>(emptyLarDoc());
+    let doc = freshLarDoc();
     doc = change(doc, (d) => writeHandleAnnounce(d, forged));
 
     // READ passes it through — the shape filter holds no opinion about authenticity.
@@ -86,7 +88,7 @@ describe("the WHO board writes open and certifies on read", () => {
     const genuine = await strangerCard();
     const mismatched: HandleCard = { ...genuine, nym: `${"0".repeat(2)}${genuine.nym.slice(2)}` };
 
-    let doc = from<LarDoc>(emptyLarDoc());
+    let doc = freshLarDoc();
     doc = change(doc, (d) => writeHandleAnnounce(d, mismatched));
     expect(readHandleAnnounces(overTheWire(doc))).toHaveLength(1);   // the board carried it without complaint
 
@@ -97,7 +99,7 @@ describe("the WHO board writes open and certifies on read", () => {
 
   test("CONTROL — the stranger's GENUINE card earns standing off its own chain, membership nowhere in it", async () => {
     const card = await strangerCard();
-    let doc = from<LarDoc>(emptyLarDoc());
+    let doc = freshLarDoc();
     doc = change(doc, (d) => writeHandleAnnounce(d, card));
 
     const book = new HandleBook();

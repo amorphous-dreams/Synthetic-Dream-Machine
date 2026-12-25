@@ -10,8 +10,6 @@
  *   · a below-threshold seated roster fails closed.
  */
 import { describe, test, expect } from "vitest";
-import * as ed from "@noble/ed25519";
-import { hex } from "../src/crypto.js";
 import {
   foundingRoster, foundingQuorumSeated, nexusAidOf,
   sealLineageHead, emptyFoundingCharterDoc, NEXUS_DOC_DOMAIN, type NexusDoc,
@@ -20,7 +18,6 @@ import { mintCharterEpoch, sealEpochCidOf, NEXUS_AID_PATTERN } from "../src/wax-
 import { namedCharter, seatedCharter, type SeatedCharter } from "./charter-fixture.js";
 import { signAntigenEntry, foldAntigenSet, isKapaed, makeMultiSigQuorumVerifier } from "../src/kapae-antigen.js";
 
-const pubOf = (seed: Uint8Array) => ed.getPublicKeyAsync(seed).then(hex);
 const verifier = makeMultiSigQuorumVerifier();
 const VICTIM = "deadbeef".repeat(8);
 const CHAIRS = ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"] as const;
@@ -64,7 +61,8 @@ describe("foundingRoster — fail-closed reads", () => {
 
   test("keys present but NO epoch → fail closed (nothing roots)", async () => {
     const doc = await seatedDoc(2);
-    const noEpoch: NexusDoc = { ...doc, sealEpochCid: null, sealLineage: undefined };
+    const { sealLineage: _unrolled, ...bare } = doc;
+    const noEpoch: NexusDoc = { ...bare, sealEpochCid: null };
     expect(foundingRoster(noEpoch).keys).toEqual([]);
     expect(foundingQuorumSeated(noEpoch)).toBe(false);
   });
@@ -77,7 +75,8 @@ describe("foundingRoster — fail-closed reads", () => {
 
   test("keys present, a NON-NULL bare sealEpochCid, but NO sealLineage → fail closed (a bare inception path never roots)", async () => {
     const doc = await seatedDoc(3);
-    const legacy: NexusDoc = { ...doc, sealLineage: undefined, sealEpochCid: "legacy-bare-epoch" };
+    const { sealLineage: _walked, ...unwalked } = doc;
+    const legacy: NexusDoc = { ...unwalked, sealEpochCid: "legacy-bare-epoch" };
     expect(foundingRoster(legacy).keys).toEqual([]);
     expect(foundingRoster(legacy).sealEpochCid).toBe("");
     expect(foundingQuorumSeated(legacy)).toBe(false);

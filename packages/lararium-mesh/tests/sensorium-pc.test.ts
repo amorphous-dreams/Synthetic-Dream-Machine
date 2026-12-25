@@ -47,7 +47,7 @@ describe("the generative models g_i", () => {
     const pred = ewmaPredict([1, 1, 1, 5, 5], 0.5);
     expect(pred[0]).toBe(1);
     expect(pred[3]).toBeCloseTo(1, 6); // the jump to 5 was not yet seen when predicting frame 3
-    expect(pred[4]).toBeGreaterThan(pred[3]); // updated toward the jump after seeing it
+    expect(pred[4]).toBeGreaterThan(pred[3]!); // updated toward the jump after seeing it
   });
 
   test("AR(1) fits 2 params and explains autoregressive variance", () => {

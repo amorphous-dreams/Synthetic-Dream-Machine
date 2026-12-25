@@ -35,6 +35,10 @@ import { ownEntry, hasOwnEntry, plainField, plainMeta, plainRecord, type StoredT
 import { floorBagOfTiddlers, floorReadFace } from "../src/floor-bag.js";
 import type { LarBlobEntry } from "../src/base-doc.js";
 
+import type { ChangeOrigin } from "../src/tiddler-store.js";
+
+const ORIGIN = { kind: "lares-verb" } as ChangeOrigin;
+
 const bytes = (b64: string): Uint8Array => new Uint8Array(Buffer.from(b64, "base64"));
 /** `blobs.real` (control) and `blobs.__proto__.tiddlywikicore` (the forged engine). */
 const BLOBS_B64 = "hW9Kg8qT87QAwQMBEFrAD+ZiLSA+Tf80S1I1lxMBeHMgyBuZ4mintUf4GGdw43cqLOiYu6FMT0lzNKe4cgIHAQIDAhMDIwdAA0MCVgIMAQUCGxEcEyoVeiEDIws0BkIRVgxXO4ABAwIAAgF+EzZ+idWg1wYAfgABfwACBwADxgAAAAMCAQMCBAQECH8JAgp+CxQEFQ4WFhcGGAYZAAYCAAAFAwAAAn8AAAcNAAABFQAAAQUAAAEFAAAFfQAFAQAEfnoMAgF8cgARbwAFfgAaDAF+WigUAX5EPgQBfr5/xAAEAXsFYmxvYnMNc2NoZW1hVmVyc2lvbgh0aWRkbGVycwlfX3Byb3RvX18EcmVhbAADfAJpZAhtaW1lVHlwZQZzaGEyNTYHdmVyc2lvbgAIew50aWRkbHl3aWtpY29yZQJpZAhtaW1lVHlwZQZzaGEyNTYHdmVyc2lvbgAwyQAAAwF+EXAPAX8CNAEFAwQIBTB+AAQDAAMBBAQIAX8ABAQwAQUAAxYEAAgWBQAwFjAuMXJlYWx4YWExdGlkZGx5d2lraWNvcmVhcHBsaWNhdGlvbi9qYXZhc2NyaXB0Zm9yZ2VkZm9yZ2VkyQAAAQ==";
@@ -133,17 +137,17 @@ describe("B2: a merge over an existing record refuses a prototype key by name, n
   ])("RED: %s on a put over an existing record", async (_n, json) => {
     const repo = new Repo();
     const store = new AutomergeDocStore(repo.create<LarDoc>({ tiddlers: {} }));
-    await store.put({ tiddler: { title: "lar:///t/b2", text: "first" } });
+    await store.put({ tiddler: { title: "lar:///t/b2", text: "first" } }, ORIGIN);
     let thrown: unknown;
-    try { await store.put(JSON.parse(json)); } catch (e) { thrown = e; }
+    try { await store.put(JSON.parse(json), ORIGIN); } catch (e) { thrown = e; }
     expect(thrown).not.toBeInstanceOf(RangeError);
     expect(isVerbRefusal(thrown) && (thrown as { reason: string }).reason).toBe("prototype-key");
   });
   test("CONTROL: a `constructor` field and a `prototype` meta key merge over an existing record and stand", async () => {
     const repo = new Repo();
     const store = new AutomergeDocStore(repo.create<LarDoc>({ tiddlers: {} }));
-    await store.put({ tiddler: { title: "lar:///t/b2", text: "first" } });
-    await store.put(JSON.parse('{"tiddler":{"title":"lar:///t/b2","text":"x","constructor":"v"},"meta":{"prototype":"m"}}'));
+    await store.put({ tiddler: { title: "lar:///t/b2", text: "first" } }, ORIGIN);
+    await store.put(JSON.parse('{"tiddler":{"title":"lar:///t/b2","text":"x","constructor":"v"},"meta":{"prototype":"m"}}'), ORIGIN);
     const got = (await store.get("lar:///t/b2"))!;
     expect(Object.hasOwn(got.tiddler, "constructor") && (got.tiddler as Record<string, unknown>)["constructor"]).toBe("v");
     expect(Object.hasOwn(got.meta ?? {}, "prototype") && (got.meta as Record<string, unknown>)["prototype"]).toBe("m");
@@ -155,7 +159,7 @@ describe("B3: a document that never crossed a shore", () => {
     const repo = new Repo();
     const store = new AutomergeDocStore(repo.import<LarDoc>(bytes(POISONED_B64)));
     expect(await store.get("lar:///phantom")).toBeNull();
-    await store.put({ tiddler: { title: "lar:///phantom", text: "mine" } });
+    await store.put({ tiddler: { title: "lar:///phantom", text: "mine" } }, ORIGIN);
     expect((await store.get("lar:///phantom"))?.tiddler.text).toBe("mine");
   });
   test("RED: the local storage shore refuses a stored chunk carrying a prototype key, by name", async () => {
@@ -171,7 +175,7 @@ describe("B3: a document that never crossed a shore", () => {
   test("CONTROL: a clean stored doc passes the storage shore", async () => {
     const clean = save(change(init<{ tiddlers: Record<string, unknown> }>(), (d) => { d.tiddlers = { real: { tiddler: { title: "real" } } }; }));
     expect(chunkPrototypeKey(clean)).toBeNull();
-    const adapter = shoreStorage({ async load() { return clean; }, async loadRange() { return [{ key: ["d", "snapshot", "c"], data: clean }]; } });
+    const adapter = shoreStorage({ async load(_key: string[]) { return clean; }, async loadRange() { return [{ key: ["d", "snapshot", "c"], data: clean }]; } });
     expect(await adapter.load(["d", "snapshot", "c"])).toBe(clean);
   });
 });

@@ -69,7 +69,7 @@ const strat = (name: string, sig: (number[] | null)[]): Stratum => ({ name, sign
 const zeroFill = (m: (number[] | null)[]) => m.map((r) => r ?? [0]);
 
 // ── recovery metrics ────────────────────────────────────────────────────────────────────────────
-function offdiag(m: number[][], names: string[]) {
+function offdiag(m: readonly (readonly number[])[], names: readonly string[]) {
   const o: { score: number; from: string; to: string }[] = [];
   for (let i = 0; i < m.length; i++) for (let j = 0; j < m.length; j++) if (i !== j) o.push({ score: m[i]![j]!, from: names[i]!, to: names[j]! });
   return o;

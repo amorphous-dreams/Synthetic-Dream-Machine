@@ -6,9 +6,12 @@
  */
 import { describe, expect, test } from "vitest";
 
-import { composeVessel } from "../src/cap-compose.js";
+import { composeVessel, type CapModule } from "../src/cap-compose.js";
 import { spectralKeelCap, captureIslandCap, reAnchorCap, SPECTRAL_KEEL_CAP, type ReadFacet, type WriteFacet, type KeelFacet } from "../src/spectral-keel-cap.js";
 import type { MeshCoupling } from "../src/mesh-coupling.js";
+
+/** A stack holds modules of unlike components, so each one joins with its component type erased. */
+const erased = <P>(m: CapModule<P>): CapModule => m as CapModule;
 
 const jitter = (s: number): number => {
   const x = Math.sin(s * 12.9898 + 4.1414) * 43758.5453;
@@ -18,18 +21,12 @@ const S0: MeshCoupling = {
   children: ["a", "b", "c", "d"],
   te: [[0, 0.7, 0.05, 0.05], [0.7, 0, 0.05, 0.05], [0.05, 0.05, 0, 0.7], [0.05, 0.05, 0.7, 0]],
   strongestEdge: { from: "a", to: "b", coupling: 0.7 },
-  sovereign: false,
-};
-const S1: MeshCoupling = {
-  children: ["a", "b", "c", "d"],
-  te: [[0, 0.05, 0.7, 0.05], [0.05, 0, 0.05, 0.7], [0.7, 0.05, 0, 0.05], [0.05, 0.7, 0.05, 0]],
-  strongestEdge: { from: "a", to: "c", coupling: 0.7 },
-  sovereign: false,
+  sovereign: false, phantomGuarded: false,
 };
 
 describe("spectral-keel-cap — the READ/WRITE capability line (blind by composition)", () => {
   test("a capless island composes a READ facet with NO .track (structural blindness)", async () => {
-    const v = await composeVessel([spectralKeelCap(S0, { k: 1 })]);
+    const v = await composeVessel([erased(spectralKeelCap(S0, { k: 1 }))]);
     const facet = v.get<ReadFacet>(SPECTRAL_KEEL_CAP)!;
     expect(typeof facet.project).toBe("function");
     // Blind by structure — the reference simply carries no track method (not a thrown guard).
@@ -38,7 +35,7 @@ describe("spectral-keel-cap — the READ/WRITE capability line (blind by composi
   });
 
   test("with capture-island, the island composes a WRITE facet whose track entrains under drift", async () => {
-    const v = await composeVessel([spectralKeelCap(S0, { k: 1 }), captureIslandCap()]);
+    const v = await composeVessel([erased(spectralKeelCap(S0, { k: 1 })), erased(captureIslandCap())]);
     const facet = v.get<WriteFacet>(SPECTRAL_KEEL_CAP)!;
     expect(typeof facet.track).toBe("function"); // the cap granted the WRITE verb
 
@@ -59,7 +56,7 @@ describe("spectral-keel-cap — the READ/WRITE capability line (blind by composi
   });
 
   test("re-anchor grants freeze; freeze re-mints a successor anchored at the tracked subspace", async () => {
-    const v = await composeVessel([spectralKeelCap(S0, { k: 1 }), captureIslandCap(), reAnchorCap()]);
+    const v = await composeVessel([erased(spectralKeelCap(S0, { k: 1 })), erased(captureIslandCap()), erased(reAnchorCap())]);
     const facet = v.get<KeelFacet>(SPECTRAL_KEEL_CAP)!;
     expect(typeof facet.track).toBe("function");
     expect(typeof facet.freeze).toBe("function"); // re-anchor granted the freeze verb
@@ -75,11 +72,11 @@ describe("spectral-keel-cap — the READ/WRITE capability line (blind by composi
   });
 
   test("orthogonal grants: capture-island → track without freeze; no cap → neither (tier separation)", async () => {
-    const readOnly = await composeVessel([spectralKeelCap(S0, { k: 1 })]);
+    const readOnly = await composeVessel([erased(spectralKeelCap(S0, { k: 1 }))]);
     const rf = readOnly.get<KeelFacet>(SPECTRAL_KEEL_CAP)!;
     expect(rf.track).toBeUndefined();
     expect(rf.freeze).toBeUndefined();
-    const writeOnly = await composeVessel([spectralKeelCap(S0, { k: 1 }), captureIslandCap()]);
+    const writeOnly = await composeVessel([erased(spectralKeelCap(S0, { k: 1 })), erased(captureIslandCap())]);
     const wf = writeOnly.get<KeelFacet>(SPECTRAL_KEEL_CAP)!;
     expect(typeof wf.track).toBe("function");
     expect(wf.freeze).toBeUndefined(); // write does NOT grant re-anchor — the tiers separate

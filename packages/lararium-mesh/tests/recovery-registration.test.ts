@@ -17,13 +17,15 @@ import {
 } from "../src/recovery-registration.js";
 import { provisionThresholdRecoveryAtFounding } from "../src/recovery-keel-core.js";
 
+import type { RandomProvider } from "../src/crypto.js";
+
 // A registration seats a REAL key: the card door refuses a value that names no lawful Ed25519 key.
 const pubOf = (n: number): string => hex(ed25519.getPublicKey(new Uint8Array(32).fill(n)));
 const PUB = pubOf(1);
 
-function counterRng(): { getRandomValues: (b: Uint8Array) => Uint8Array } {
+function counterRng(): RandomProvider {
   let c = 0;
-  return { getRandomValues: (b: Uint8Array) => { b.fill(++c); return b; } };
+  return { randomUUID: () => crypto.randomUUID(), getRandomValues: <T extends Uint8Array<ArrayBuffer>>(b: T): T => { b.fill(++c); return b; } };
 }
 
 describe("the two custodies are not confusable", () => {

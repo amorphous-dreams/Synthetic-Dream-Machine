@@ -20,7 +20,7 @@ import { DeterministicFederationGate, federationShareDecision, type SiblingShare
 import { makePersonaGroupIdentityRing } from "../src/persona-group-ring.js";
 import { personaKelBoardDocUrl } from "../src/deterministic-doc.js";
 import {
-  SEEDS, founded, enrol, leafUnder, memoryRelay, standLeaf, until, sleep, peersOf, shutdown, type Leaf,
+  SEEDS, founded, enrol, leafOf, memoryRelay, standLeaf, until, sleep, peersOf, shutdown, type Leaf,
 } from "./fixtures/sibling-fleet.js";
 
 const NEXUS = "4e".repeat(32);
@@ -48,10 +48,10 @@ describe("a sibling reaches its face's own planes and nothing else", () => {
     });
     const siblingGate = ring.composeSiblings(new DeterministicFederationGate(NEXUS));
     const siblings: SiblingShare = { isSibling: (peerId) => Boolean(x?.adapter.provenKeyOf(peerId as PeerId)), gate: () => siblingGate };
-    x = standLeaf(SEEDS.deviceX, ex, await leafUnder(SEEDS.deviceX, ex, [inception]), relay, {
+    x = standLeaf(SEEDS.deviceX, ex, await leafOf(SEEDS.deviceX, ex, [inception]), relay, {
       sharePolicy: (peerId, documentId) => federationShareDecision(new Set(), null, peerId, documentId as DocumentId | undefined, siblings),
     });
-    const y = standLeaf(SEEDS.deviceY, ey, await leafUnder(SEEDS.deviceY, ey, [inception]), relay);
+    const y = standLeaf(SEEDS.deviceY, ey, await leafOf(SEEDS.deviceY, ey, [inception]), relay);
     try {
       await until(() => peersOf(x!).length === 1 && peersOf(y).length === 1, "the siblings to stand");
       const planeA = x.repo.create<{ line: string }>({ line: "face A's own plane" });

@@ -45,7 +45,7 @@ describe("mesh-coupling — wire the child sensoria, phantom-guarded", () => {
     expect(c.te[iWho]![iAuth]).toBeLessThan(0.15);          // phantom removed
     // the GENUINE driver edges (flow → who, flow → authority) survive and dominate
     expect(c.strongestEdge!.from).toBe("flow");             // the real driver, not the phantom pair
-    expect(c.strongestEdge!.coupling).toBeGreaterThan(c.te[iWho]![iAuth]);
+    expect(c.strongestEdge!.coupling).toBeGreaterThan(c.te[iWho]![iAuth]!);
   });
 
   test("non-three-child mesh falls back to pairwise (phantomGuarded=false), never silently pretends", () => {

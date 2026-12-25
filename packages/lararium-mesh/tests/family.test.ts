@@ -303,7 +303,7 @@ describe("a title that wraps an address reads whole — its inner # names no fra
   });
 
   test("a draft carrying its base's carriage fields stands plain, apart from the family, and joins no closure", () => {
-    const records = { ...fixture(), [DRAFT]: slot(R, { "$slot": "#/a", "draft.of": SLOT, "draft.title": SLOT }) };
+    const records: Record<string, ReturnType<typeof slot>> = { ...fixture(), [DRAFT]: slot(R, { "$slot": "#/a", "draft.of": SLOT, "draft.title": SLOT }) };
     const view = viewOf(records, { childrenOf: (parent) => Object.keys(records).filter((t) => records[t]!["$fragment-parent"] === parent) });
     expect(familyOf(view, DRAFT)).toMatchObject({ position: "plain", parent: null, root: null, members: [DRAFT] });
     expect(familyOf(view, R).members).not.toContain(DRAFT);

@@ -12,6 +12,8 @@ import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord } from "../src/tiddler-store.js";
 import { tiddlerText } from "../src/index.js";
 
+import { plainMeta } from "../src/stored-value.js";
+
 const ROOT = "lar:///t/family";
 const origin: ChangeOrigin = { kind: "tw-local", instanceId: "test" };
 const rec = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } });
@@ -68,7 +70,7 @@ describe("★ a meme family lands as ONE change ★", () => {
     expect(changes() - before).toBe(1);
     expect(tiddlerText(doc().tiddlers[ROOT])).toBe("<<~ kahea ahu slot=`#/new`>>");
     expect(tiddlerText(doc().tiddlers[`${ROOT}#/new`])).toBe("fresh");
-    expect(doc().tiddlers[`${ROOT}#/old`]!.meta?.deleted).toBe(true);
+    expect(plainMeta(doc().tiddlers[`${ROOT}#/old`], "deleted")).toBe(true);
   });
 
   test("every member fans out to projections, as a single put or tombstone would", async () => {
