@@ -6,7 +6,7 @@
  * ① THE FORM CUT. The change handler used to read `if (!title.startsWith("lar:")) continue;` — a
  *    withholding by FORM, the same move canon refused for hostful URIs. The volatile-residency bar
  *    (the in-wiki cascade's named withholding, `isVolatileVmUri`, and the mirror roster) stays the
- *    only bar: a title reaches the gate, and `reconcile` drops it when its `$origin-bag` names no
+ *    only bar: a title reaches the gate, and `reconcile` drops it when its `rig-bag` names no
  *    mirror.
  *
  * ② THE UNIQUIFIER. TW5's adaptor resolves a path collision by trying `title.tid`, `title_1.tid`, …
@@ -31,7 +31,7 @@ import { createRequire } from "node:module";
 import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree } from "../src/synced-tree.js";
 import type { CarrierFile } from "@lararium/tw5";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
@@ -276,14 +276,14 @@ describe("foreign-title projection — the CONTROLs", () => {
 
   test("★ CONTROL — the residency bar, not the title's form, decides: a volatile-plane title never projects ★", async () => {
     // The volatile plane never persists (island-adaptor refuses it), so nothing there ever carries
-    // an `$origin-bag` naming a mirror. Reconcile reads that stamp and drops what no mirror holds —
+    // an `rig-bag` naming a mirror. Reconcile reads that stamp and drops what no mirror holds —
     // the same drop a `$:/state/…` tiddler routed to the unmirrored temp bag takes.
     const seen: string[] = [];
     root = mkdtempSync(join(tmpdir(), "lar-foreign-title-"));
     const tiddlers: Record<string, Record<string, string>> = {
       "lar:///lararium.local.vm/verb/act": { title: "lar:///lararium.local.vm/verb/act" },   // volatile: no stamp
-      "$:/state/tab":                      { title: "$:/state/tab", "$origin-bag": "temp" }, // unmirrored bag
-      "My Notes":                          { title: "My Notes", "$origin-bag": "wiki" },     // mirrored
+      "$:/state/tab":                      { title: "$:/state/tab", "rig-bag": "temp" }, // unmirrored bag
+      "My Notes":                          { title: "My Notes", "rig-bag": "wiki" },     // mirrored
     };
     const projector = new LarDiskProjector({
       mirrors: [{ bagId: "wiki", mirrorRoot: root }],
@@ -330,7 +330,7 @@ test("a draft mirror projects its own held draft as an ordinary mirror, even whe
     bagsHolding: async (uri) => uri === title ? ["draft", "temp"] : ["temp"],
     carrierFileFn: async (uri) => nativeFile(uri, "private"),
   });
-  (projector as unknown as { _tw5: unknown })._tw5 = { $tw: { wiki: { getTiddler: (uri: string) => ({ fields: { title: uri, "$origin-bag": "temp" } }) } } };
+  (projector as unknown as { _tw5: unknown })._tw5 = { $tw: { wiki: { getTiddler: (uri: string) => ({ fields: { title: uri, "rig-bag": "temp" } }) } } };
   const reconcile = (projector as unknown as { reconcile: (uri: string) => Promise<void> }).reconcile.bind(projector);
   await reconcile("temp-only");
   expect(existsSync(recovery)).toBe(false);
@@ -355,7 +355,7 @@ test("initial scan finds a shadowed draft in the draft bag's own records", async
   });
   const wiki = {
     allTitles: () => [title, "temp-only"],
-    getTiddler: (uri: string) => ({ fields: { title: uri, "$origin-bag": "temp" } }),
+    getTiddler: (uri: string) => ({ fields: { title: uri, "rig-bag": "temp" } }),
     addEventListener: () => {},
     removeEventListener: () => {},
   };
@@ -384,7 +384,7 @@ test("CONTROL — initial scan leaves a title held only by an ungranted bag off 
   });
   const wiki = {
     allTitles: () => ["temp-only"],
-    getTiddler: (uri: string) => ({ fields: { title: uri, "$origin-bag": "temp" } }),
+    getTiddler: (uri: string) => ({ fields: { title: uri, "rig-bag": "temp" } }),
     addEventListener: () => {},
     removeEventListener: () => {},
   };
@@ -421,9 +421,9 @@ test("the mount projects the draft bag's own fields despite a shadow, and keeps 
   const engine = new TW5Engine();
   await engine.boot(vendoredCore());
   const tw = engine.$tw;
-  tw.wiki.addTiddler(new tw.Tiddler({ title, text: "shadow secret", "$origin-bag": "temp" }));
-  tw.wiki.addTiddler(new tw.Tiddler({ title: "temp-only", text: "private secret", "$origin-bag": "temp" }));
-  tw.wiki.addTiddler(new tw.Tiddler({ title: "Working note", text: "ordinary words", "$origin-bag": "working" }));
+  tw.wiki.addTiddler(new tw.Tiddler({ title, text: "shadow secret", "rig-bag": "temp" }));
+  tw.wiki.addTiddler(new tw.Tiddler({ title: "temp-only", text: "private secret", "rig-bag": "temp" }));
+  tw.wiki.addTiddler(new tw.Tiddler({ title: "Working note", text: "ordinary words", "rig-bag": "working" }));
   const stop = mountDiskProjection({ diskMirrors: [
     { bagId: "draft", mirrorRoot: recovery, scope: "draft" },
     { bagId: "working", mirrorRoot: workingRoot, scope: "working" },
@@ -473,7 +473,7 @@ test("a wiki that slept through a delete its hand never saw wakes to the words a
     composite.addLayer({ bagId: "working", store, writable: true });
     const engine = new TW5Engine();
     await engine.boot(vendoredCore());
-    for (const title of await store.listVisible()) engine.$tw.wiki.addTiddler(new engine.$tw.Tiddler({ ...(await store.get(title))!.tiddler, "$origin-bag": "working" }));
+    for (const title of await store.listVisible()) engine.$tw.wiki.addTiddler(new engine.$tw.Tiddler({ ...(await store.get(title))!.tiddler, "rig-bag": "working" }));
     const stop = mountDiskProjection({ diskMirrors: [{ bagId: "working", mirrorRoot: join(root, "working"), scope: "working" }] } as never, { tw5: engine, composite, post: () => {}, wikiUri: "test" } as never)!;
     await mountedDiskProjector()!.idle();
     await stop();
@@ -499,7 +499,7 @@ test("a restart removes a tombstoned draft's file even when a different bag shad
   await draft.put({ tiddler: { title: retained, text: "keep me" } }, origin);
   const wiki = {
     allTitles: () => [deleted, retained],
-    getTiddler: (title: string) => ({ fields: { title, "$origin-bag": "temp" } }),
+    getTiddler: (title: string) => ({ fields: { title, "rig-bag": "temp" } }),
     addEventListener: () => {}, removeEventListener: () => {},
   };
   const mount = () => new LarDiskProjector({
@@ -543,8 +543,8 @@ test("multi-bag cleanup preserves co-rooted and live drafts across shadow and ab
   let workingHeld = true;
   const wiki = {
     allTitles: () => [title, absent],
-    getTiddler: (uri: string) => shadow && uri === title ? { fields: { title: uri, "$origin-bag": "temp" } }
-      : workingHeld && uri === absent ? { fields: { title: uri, "$origin-bag": "working" } } : undefined,
+    getTiddler: (uri: string) => shadow && uri === title ? { fields: { title: uri, "rig-bag": "temp" } }
+      : workingHeld && uri === absent ? { fields: { title: uri, "rig-bag": "working" } } : undefined,
     addEventListener: () => {}, removeEventListener: () => {},
   };
   const projector = new LarDiskProjector({

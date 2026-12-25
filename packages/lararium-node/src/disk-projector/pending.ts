@@ -5,6 +5,7 @@
  */
 
 import { existsSync } from "fs";
+import { rootAddressOf } from "@lararium/mesh/family";
 import { relative as relativePath, resolve as resolvePath } from "path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { confineMirrorWrite } from "../bag-paths.js";
@@ -91,7 +92,7 @@ export function pendingRemovals(core: ProjectorCore): PendingRemoval[] {
  * pending set, a returned one leaves it, and every moved file reads against the base at its path.
  */
 export async function sense(core: ProjectorCore, uris?: readonly string[]): Promise<void> {
-  const roots = uris ?? mirroredRoots(core);
+  const roots = uris ?? await mirroredRoots(core);
   if (core.gate === null) { for (const uri of roots) await core.reconcile(uri); _surfacePending(core); return; }
   for (const uri of roots) core.gate.mark(uri);
   await core.idle();
@@ -104,9 +105,9 @@ export async function sense(core: ProjectorCore, uris?: readonly string[]): Prom
  * where no content file stands. It reads no file and decides nothing: a caller hands the names to `sense`,
  * and the gate answers each.
  */
-export function vanished(core: ProjectorCore): string[] {
+export async function vanished(core: ProjectorCore): Promise<string[]> {
   core.syncedTree.reread();
-  const held = new Set(mirroredRoots(core));
+  const held = new Set(await mirroredRoots(core));
   const gone = new Set<string>();
   for (const { bagId, uri, base } of core.syncedTree.entries()) {
     if (!held.has(uri) || existsSync(base.path) || otherDocument(core, bagId, base)) continue;
@@ -117,14 +118,8 @@ export function vanished(core: ProjectorCore): string[] {
   return [...gone].sort();
 }
 
-/** Every carrier root in the wiki whose `$origin-bag` names one of this projector's mirrors. */
-export function mirroredRoots(core: ProjectorCore): string[] {
-  const wiki = core._tw5?.$tw.wiki as unknown as { allTitles?: () => string[]; getTiddler?: (t: string) => { fields: Record<string, unknown> } | undefined } | undefined;
-  const roots: string[] = [];
-  for (const title of wiki?.allTitles?.() ?? []) {
-    if (title.includes("#")) continue;
-    const bagId = wiki?.getTiddler?.(title)?.fields["$origin-bag"];
-    if (typeof bagId === "string" && core.mirrors.some((m) => m.bagId === bagId)) roots.push(title);
-  }
-  return roots;
+/** Every carrier root one of this projector's mirrored bags holds a title of. */
+export async function mirroredRoots(core: ProjectorCore): Promise<string[]> {
+  const held = await Promise.all(core.mirrors.map((m) => core.composition.titles(m.bagId)));
+  return [...new Set(held.flat().map(rootAddressOf))];
 }

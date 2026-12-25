@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TW5Engine, CarrierFile } from "@lararium/tw5";
 import { carrierHash } from "@lararium/mesh/crypto";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 
 const fault = vi.hoisted(() => ({ read: "", write: "" }));
@@ -39,7 +39,7 @@ async function stand() {
   const tree = new SyncedTree(dir), key = syncedTreeKey(BAG, URI);
   let render: CarrierFile = { ext: ".md", body: "agreed body", metaBody: "title: observation\n", encoding: "utf8" };
   const engine = { $tw: { wiki: {
-    getTiddler: (title: string) => title === URI ? { fields: { title, "$origin-bag": BAG } } : undefined,
+    getTiddler: (title: string) => title === URI ? { fields: { title, "rig-bag": BAG } } : undefined,
     allTitles: () => [URI], addEventListener: () => {}, removeEventListener: () => {},
   } } } as unknown as TW5Engine;
   const boot = (state: SyncedTree) => {

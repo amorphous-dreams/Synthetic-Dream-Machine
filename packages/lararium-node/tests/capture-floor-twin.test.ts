@@ -13,7 +13,7 @@ import { carrierHash } from "@lararium/mesh/crypto";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import type { TW5Engine } from "@lararium/tw5";
 import { diskCapture, captureWikiOf, captureDraftTitle, type Tw5WikiLike } from "../src/disk-capture.js";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { SyncedTree, syncedTreeKey } from "../src/synced-tree.js";
 import { carrierBaseRelPath } from "../src/bag-paths.js";
 
@@ -32,7 +32,7 @@ const WHOLE: Record<string, Fields> = {
   [URI]: { title: URI, type: "text/memetic-wikitext+tiddlywiki", tags: "oracle/reading oracle/doa", text: BODY },
   [READING]: { title: READING, type: "text/vnd.tiddlywiki", text: "the reading's words", "$fragment-parent": URI },
 };
-const floored = (f: Fields): Fields => ({ ...f, "$origin-bag": FLOOR_BAG });
+const floored = (f: Fields): Fields => ({ ...f });
 
 /** A booted TW5's surface as the door reads it. */
 function islandWiki(): { tw: Tw5WikiLike; writes: Fields[] } {

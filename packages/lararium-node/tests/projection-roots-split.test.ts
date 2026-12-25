@@ -21,7 +21,8 @@ import {
   projectionRoots, daemonWorkingMirror, kahuaStageMirror, daemonDiskMirrors, isPrivateProjectionSlug,
 } from "../src/bag-paths.js";
 import { atomicWriteFileSync, durableSyncIo } from "../src/fs-atomic.js";
-import { LarDiskProjector, PROJECTION_FILE_MODE } from "../src/disk-projector.js";
+import { PROJECTION_FILE_MODE } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 
 const TAG = "7b0f6c1e-4a52-4d3b-9c18-2e5a6f0d8b31";
 let dir = "";

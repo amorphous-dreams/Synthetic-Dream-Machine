@@ -17,7 +17,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { serializeProvenance, ORIGINAL_TIDDLER_PATHS } from "@lararium/mesh/pack-provenance";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import type { TW5Engine } from "@lararium/tw5";
 
 let root = "";
@@ -69,11 +69,11 @@ describe("pack projection-suppress — a pack member never self-projects", () =>
     // provenance map naming each member's home file.
     const prov = serializeProvenance({ [PACK_URI_A]: PACK_PATH, [PACK_URI_B]: PACK_PATH, [PACK_URI_C]: PACK_PATH });
     const engine = fakeEngine({
-      [PACK_URI_A]: { title: PACK_URI_A, text: "a", "$origin-bag": BAG },
-      [PACK_URI_B]: { title: PACK_URI_B, text: "b", "$origin-bag": BAG },
-      [PACK_URI_C]: { title: PACK_URI_C, text: "g", "$origin-bag": BAG },
-      [LONER_URI]:  { title: LONER_URI,  text: "l", "$origin-bag": BAG },
-      [ORIGINAL_TIDDLER_PATHS]: { title: ORIGINAL_TIDDLER_PATHS, text: prov, "$origin-bag": BAG },
+      [PACK_URI_A]: { title: PACK_URI_A, text: "a", "rig-bag": BAG },
+      [PACK_URI_B]: { title: PACK_URI_B, text: "b", "rig-bag": BAG },
+      [PACK_URI_C]: { title: PACK_URI_C, text: "g", "rig-bag": BAG },
+      [LONER_URI]:  { title: LONER_URI,  text: "l", "rig-bag": BAG },
+      [ORIGINAL_TIDDLER_PATHS]: { title: ORIGINAL_TIDDLER_PATHS, text: prov, "rig-bag": BAG },
     });
 
     // Every carrier sites as a `.tid` — so absent the suppress, each member WOULD
@@ -118,7 +118,7 @@ describe("pack projection-suppress — a pack member never self-projects", () =>
     root = mkdtempSync(join(tmpdir(), "lar-packsup-none-"));
     // No $:/config/OriginalTiddlerPaths → parseProvenance reads empty → nothing suppressed.
     const engine = fakeEngine({
-      [PACK_URI_A]: { title: PACK_URI_A, text: "a", "$origin-bag": BAG },
+      [PACK_URI_A]: { title: PACK_URI_A, text: "a", "rig-bag": BAG },
     });
     const projector = new LarDiskProjector({
       mirrors: [{ bagId: BAG, mirrorRoot: root }],

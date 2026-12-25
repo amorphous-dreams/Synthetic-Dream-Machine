@@ -15,7 +15,7 @@ import { describe, test, expect, afterEach } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LarDiskProjector } from "../src/disk-projector.js";
+import { LarDiskProjector } from "./view-projector.js";
 import { kahuaStageMirror, projectionRoots, titleRelPath } from "../src/bag-paths.js";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import type { CarrierFile } from "@lararium/tw5";

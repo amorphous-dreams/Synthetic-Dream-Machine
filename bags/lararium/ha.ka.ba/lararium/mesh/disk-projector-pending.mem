@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-pending"
 role          = "code-meme: holds pending removals and looks at the disk on demand"
 source-file   = "packages/lararium-node/src/disk-projector/pending.ts"
-source-sha256 = "sha256:655db043839129f134436c8fbf94d55a6b937f6a2f6bdd0888690ad90a71905b"
+source-sha256 = "sha256:6be5632c841b83caba6906623a983f2f384874469c83de2722bf4328396f3964"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-pending"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-pending"
@@ -29,6 +29,6 @@ A carrier whose file vanished from the path its base names stands pending; each 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wIIAREcRSdP9dNPPcY4Xl5bqMbWi_XtSsSL9xlBgNGY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7SWI-AVfPvWOmZmtSOk1pyMxemn7id3rpUrCW_7UX0c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

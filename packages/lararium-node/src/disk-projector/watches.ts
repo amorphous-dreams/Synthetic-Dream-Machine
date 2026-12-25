@@ -4,6 +4,7 @@
  * Heleuma ha: see lararium/mesh/disk-projector-watches.
  */
 
+import { bagNow } from "./reconcile.js";
 import type { ProjectorCore } from "./core.js";
 import type { ReconcileWatch } from "./entries.js";
 
@@ -60,14 +61,11 @@ export async function reconcileWatched(core: ProjectorCore, rootUri: string, sig
 
 /**
  * WHAT THE PROJECTOR HAS NOT SETTLED, read and never moved: each carrier root its queue still owes a reconcile
- * (`pending`), and each whose latest reconcile threw (`failed`), with the bag the view names for it (null: none).
+ * (`pending`), and each whose latest reconcile threw (`failed`), with the bag the stores name for it (null: none).
  * A stop that would leave these off disk lists them first (`lares vessel census`).
  */
-export function unsettled(core: ProjectorCore): { readonly pending: ReadonlyArray<{ readonly uri: string; readonly bagId: string | null }>; readonly failed: ReadonlyArray<{ readonly uri: string; readonly bagId: string | null }> } {
-  const bagOf = (uri: string): string | null => {
-    const origin = (core._tw5?.$tw.wiki.getTiddler?.(uri)?.fields as Record<string, unknown> | undefined)?.["$origin-bag"];
-    return typeof origin === "string" ? origin : null;
-  };
-  const entry = (uri: string) => ({ uri, bagId: bagOf(uri) });
-  return { pending: (core.gate?.pending() ?? []).map(entry), failed: [...core.failedRoots].map(entry) };
+export async function unsettled(core: ProjectorCore): Promise<{ readonly pending: ReadonlyArray<{ readonly uri: string; readonly bagId: string | null }>; readonly failed: ReadonlyArray<{ readonly uri: string; readonly bagId: string | null }> }> {
+  const entry = async (uri: string): Promise<{ uri: string; bagId: string | null }> => ({ uri, bagId: await bagNow(core, uri) });
+  const [pending, failed] = [core.gate?.pending() ?? [], [...core.failedRoots]];
+  return { pending: await Promise.all(pending.map(entry)), failed: await Promise.all(failed.map(entry)) };
 }

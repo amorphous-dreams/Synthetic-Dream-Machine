@@ -67,10 +67,10 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   // which is the move canon already refused for hostful URIs, and it stood against the sync law:
   // what is allowed to sync by NOT sitting in a volatile layer shall sync, and what syncs into a
   // MIRRORED bag shall land on disk. THE RESIDENCY BAR IS THE ONLY BAR, and it lives one step
-  // down in `reconcile`: a title whose `$origin-bag` names no mirror drops there. That covers the
-  // volatile plane (never persisted, so never stamped), `$:/state/`, `$:/temp/`, `$:/boot/` and
+  // down in `reconcile`: a title no mirrored bag answers drops there. That covers the
+  // volatile plane (never persisted), `$:/state/`, `$:/temp/`, `$:/boot/` and
   // drafts (the in-wiki cascade routes them to unmirrored bags), and `$:/core` (named withholding).
-  // Each title change is one queue mark and a `getTiddler` + one field read — the reconcile is
+  // Each title change is one queue mark and one read of the stores — the reconcile is
   // level-triggered and idempotent, so a nudge that resolves to no mirror costs exactly that.
   const handler = (changes: Record<string, unknown>) => {
     core.measure.changeEvents++;
@@ -147,15 +147,15 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   const titles = (wiki as unknown as { allTitles?: () => string[] }).allTitles?.() ?? [];
   const roots = new Set<string>();
   for (const title of titles) roots.add(routeToRoot(title));
-  for (const rootUri of roots) {
-    const fields = wiki.getTiddler?.(rootUri)?.fields as Record<string, unknown> | undefined;
-    const bagId = fields?.["$origin-bag"];
-    if (typeof bagId === "string" && core.mirrors.some((mirror) => mirror.bagId === bagId && movedIn(mirror) === null)) gate.mark(rootUri, LOOK);
+  // Each bag not heard above names its own titles.
+  for (const mirror of core.mirrors) {
+    if (heard.has(mirror) || movedIn(mirror) !== null) continue;
+    floorLooks.push(core.composition.titles(mirror.bagId).then((held) => { for (const title of held) gate.mark(rootOf(title), LOOK); }));
   }
   // AN UNSETTLED BAG'S OWN BASES GET THE WHOLE LOOK TOO: a root the view answers from another bag, whose file still rests in this
   // mirror, stands in neither scan above.
   const unsettledBags = new Set(core.mirrors.filter((mirror) => mountsBag(core, mirror.bagId) && movedIn(mirror) === null).map((mirror) => mirror.bagId));
-  if ([...settled.values()].some((moved) => moved !== null)) for (const uri of vanished(core)) gate.mark(uri, LOOK);
+  if ([...settled.values()].some((moved) => moved !== null)) floorLooks.push(vanished(core).then((gone) => { for (const uri of gone) gate.mark(uri, LOOK); }));
   if (unsettledBags.size > 0) for (const { bagId, uri } of core.syncedTree.entries()) if (unsettledBags.has(bagId) && roots.has(uri)) gate.mark(uri, LOOK);
   core.ownScan = Promise.all([core.ownScan, ...floorLooks.splice(0)]).then(() => {});
   // THE ORPHAN FLAGS RE-DERIVE AT BOOT. The flag lives in `$:/temp` and survives nothing, so each start reads

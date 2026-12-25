@@ -356,7 +356,7 @@ export class LarDiskProjector {
   }
 
   /** THE CARRIERS WHOSE FILE LEFT WITH NO ONE WATCHING, named for `sense` (`pending.ts`). */
-  vanished(): string[] {
+  vanished(): Promise<string[]> {
     return pending.vanished(core(this));
   }
 
@@ -379,7 +379,7 @@ export class LarDiskProjector {
     sel: { readonly uris?: readonly string[]; readonly all?: boolean; readonly count?: number; readonly kapae?: boolean },
   ): Promise<
     | { readonly ok: true; readonly done: readonly string[]; readonly left: readonly string[]; readonly unshadowed: ReadonlyArray<{ readonly uri: string; readonly bag: string }>; readonly raised: ReadonlyArray<{ readonly uri: string; readonly beneath: readonly string[] }> }
-    | { readonly ok: false; readonly refusal: "not-pending" | "pending-count-moved" | "no-delete-door" | "no-wiki-view" | "answer-names-nothing" | "remove-raises-kapae" | "remove-bag-unmounted"; readonly why: string; readonly count?: number; readonly raising?: ReadonlyArray<{ readonly uri: string; readonly beneath: readonly string[] }> }
+    | { readonly ok: false; readonly refusal: "not-pending" | "pending-count-moved" | "no-delete-door" | "answer-names-nothing" | "remove-raises-kapae" | "remove-bag-unmounted"; readonly why: string; readonly count?: number; readonly raising?: ReadonlyArray<{ readonly uri: string; readonly beneath: readonly string[] }> }
   > {
     return removals.answerRemovals(core(this), act, bagId, sel);
   }
@@ -435,7 +435,9 @@ export class LarDiskProjector {
   }
 
   /** A stop lets go of the looks the next start makes again (`start`'s scan); every change this life heard stays owed. */
-  shedLooks(): number {
+  async shedLooks(): Promise<number> {
+    // A start that still lists its bags has looks to come: they land first, so none arrives behind the shed.
+    await this.ownScan;
     const left = this.gate?.shed() ?? 0;
     if (left > 0) this.looksShed = true;
     return left;
@@ -445,7 +447,7 @@ export class LarDiskProjector {
   settledMarks(): readonly SettledMark[] { return settledBags.settledMarks(core(this), this.looksShed); }
 
   /** WHAT THE PROJECTOR HAS NOT SETTLED, read and never moved (`watches.ts`). */
-  unsettled(): { readonly pending: ReadonlyArray<{ readonly uri: string; readonly bagId: string | null }>; readonly failed: ReadonlyArray<{ readonly uri: string; readonly bagId: string | null }> } {
+  unsettled(): Promise<{ readonly pending: ReadonlyArray<{ readonly uri: string; readonly bagId: string | null }>; readonly failed: ReadonlyArray<{ readonly uri: string; readonly bagId: string | null }> }> {
     return watches.unsettled(core(this));
   }
 
