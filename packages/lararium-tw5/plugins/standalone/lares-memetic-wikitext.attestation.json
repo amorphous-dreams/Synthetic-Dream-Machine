@@ -5,11 +5,11 @@
   "moduleManifestPath": "dist-plugin/module-manifest.json",
   "moduleManifestSha256": "ede203fce822df6f25fabb1aab4c2baeef0af13a6a3c9d5638833d4c8029f68b",
   "sourceManifestPath": "dist-plugin/plugin-source-manifest.json",
-  "sourceManifestSha256": "822c9a3ca8c7ab27d31c1c6a671c7c77e92fa12daa057342ddb37836517df936",
+  "sourceManifestSha256": "039bfcc626098912d2a5fcb40aa1b0e161eecd5902eb09fb62f0acf7296df7f6",
   "packTranscriptPath": "dist-plugin/pack-transcript.json",
-  "packTranscriptSha256": "77b8d2d28da8da5aa5c290586d64a89efdf8aff340ee96031412bb46fa51465d",
+  "packTranscriptSha256": "80b2df208a6a3b37af69cf2242976510c1d7ebc0dd942b97ea6f9fef77656882",
   "moduleCount": 23,
   "packedTiddlerCount": 169,
-  "pluginJsonSha256": "08aab26c10df56e1a0b3986cf600b8d7be5975f729deab951839f218e7a759e2",
-  "pluginTw5Sha256": "8d3b540112b56f96ff7408d37a6f3e5dc0c3bd3200127b8398201c52da7ee94c"
+  "pluginJsonSha256": "f838724b574ac35e53c80bb3927e2de3acb1e9df67d942a02ca0f3ad8851616e",
+  "pluginTw5Sha256": "5cc7bd164a1b0f6baac25fe8232f7612f4dd348061f855adbbe78b350eb61057"
 }
