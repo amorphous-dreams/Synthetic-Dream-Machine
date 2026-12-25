@@ -1,8 +1,6 @@
 /** A READ answers what stands: a record, a card or a page of it, a meme whole or by its slot, a filter paged to its end, a render. */
 import { beforeEach, describe, expect, test } from "vitest";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
-import { floorEnvelopeBytes } from "@lararium/mesh/floor-envelope";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { placeMeme, readMeme, wikiMemeSink } from "../src/place-meme.js";
 import { AUDIT_ARRAY_CAP, boundOutcomeOutput } from "../src/verb-vm.js";
@@ -97,25 +95,6 @@ describe.skipIf(wikiSkip)(`a get${skipNote}`, () => {
     fetched.length = 0;
     expect(await get({ title: "Web", aperture: "arc" })).toMatchObject({ aperture: { applied: "measure", why: expect.stringMatching(/never fetch/) } });
     expect(fetched).toEqual([]);
-  });
-
-  test("canon held as headers reads whole through its verified envelopes, alone or as a meme; a missing envelope refuses", async () => {
-    const family = Object.fromEntries([
-      { title: MEME, type: CARRIER_TYPE, text: "<<~ kahea ahu slot=`#/head`>>" },
-      { title: `${MEME}#/head`, type: CARRIER_TYPE, text: "the head's own words", $slot: "#/head", "$fragment-parent": MEME },
-    ].map((tiddler) => [tiddler.title, { tiddler }]));
-    const bag = floorBagOfTiddlers("lararium", family), bytes = new Map<string, Uint8Array>();
-    for (const [title, entry] of Object.entries(family)) {
-      const { text: _text, ...header } = entry.tiddler, cid = bag.cidOf(title)!;
-      bytes.set(cid, floorEnvelopeBytes(entry));
-      r.wiki.addTiddler({ ...header, [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" });
-    }
-    const held = doorOver({ ...r.opts, resolveByCid: async (cid) => bytes.get(cid) ?? null }), bare = doorOver({ ...r.opts, resolveByCid: async () => null });
-    const slot = (await held.get({ title: `${MEME}#/head` }))["tiddler"];
-    expect(slot.fields.text).toBe("the head's own words");
-    expect(slot.fields).not.toHaveProperty(FLOOR_CID_FIELD);
-    expect((await held.get({ title: MEME, meme: true, aperture: "arc" }))["meme"].text).toContain("the head's own words");
-    for (const meme of [false, true]) await expect(bare.get({ title: MEME, ...(meme ? { meme } : {}), aperture: "arc" })).rejects.toMatchObject({ reason: "floor-envelope-pending" });
   });
 
   test("a family's own words decide where a record stands", async () => {

@@ -10,7 +10,7 @@ import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import { floorEntryOf } from "../src/floor-manifest.js";
 import { FLOOR_ADOPTION_MOVED, FLOOR_BASE_META, adoptFloorUnder, floorDraftTitle, floorMerge, armFloorAdoption, floorBaseOf, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
-import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfTiddlers, floorHold, floorReadFace } from "../src/floor-bag.js";
+import { floorBagOfTiddlers, floorHold, floorReadFace } from "../src/floor-bag.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const T = "lar:///ha.ka.ba/lares/api/overlay-carrier";
@@ -54,21 +54,6 @@ describe("a live canon slot's store writes as an overlay", () => {
     await store.put({ tiddler: { title: T, text: "again", tags: ["a"] } }, origin);
     await store.writeFamily!([{ tiddler: { title: T, text: "floor text", tags: ["a"] } }], [], origin);
     expect(await doc.get(T)).toBeNull();
-  });
-
-  test("a write the VM made over a skinny floor header takes the floor body and drops the VM markers: equal clears, an edit lands whole", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const doc = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lararium");
-    const store = floorOverlayStore(doc, bagFor);
-    const header = { tiddler: { title: T, tags: ["a"], [FLOOR_CID_FIELD]: floorCid, [SKINNY_FIELD]: "" } } as unknown as LarTiddlerRecord;
-    await store.put({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, origin);
-    await store.put(header, origin);
-    expect(await doc.get(T)).toBeNull();
-    await store.put({ tiddler: { ...header.tiddler, tags: ["a", "b"] } } as LarTiddlerRecord, origin);
-    const held = await doc.get(T);
-    expect(held?.tiddler.text).toBe("floor text");
-    expect(held?.tiddler).not.toHaveProperty(FLOOR_CID_FIELD);
-    expect(held?.tiddler).not.toHaveProperty(SKINNY_FIELD);
   });
 });
 

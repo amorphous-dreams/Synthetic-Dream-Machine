@@ -152,8 +152,8 @@ export function mirrorGenesisCasFs(
     copied += 1;
   }
   // THE FLOOR'S ENVELOPES REST WHERE ISLANDS READ THEM (floor-design §18 G3): genesis ships each bag's record index and every
-  // envelope it names under its own CID, and the mirror copies each one the index names, so an island opens one record by the
-  // hash its index names.
+  // envelope it names under its own CID, and the mirror copies each one the index names, so an island's mount opens every
+  // record by the hash its index names.
   for (const { cid, mimeType } of manifest.blobs) {
     if (mimeType !== FLOOR_INDEX_MIME) continue;
     for (const envelope of floorIndexEnvelopeCids(new Uint8Array(readFileSync(join(runtimeCasDir, cid))), cid)) {

@@ -10,7 +10,7 @@ import { READS_IN_FLIGHT, sideBySide } from "./side-by-side.js";
 import { sha256HexBytesSync } from "./crypto.js";
 import { ownEntry, hasOwnEntry, isPrototypeKey } from "./stored-value.js";
 import { canonText, isPlainObject, FloorEnvelopeRefusal } from "./floor-envelope.js";
-import { calledFamilyTitles, carrierFamilyTitles, floorBag, kaheaCalledTitles, floorBootRequired, floorIndexEntryOf, openIndexedEnvelope, type FloorBag } from "./floor-bag.js";
+import { floorBag, floorIndexEntryOf, openIndexedEnvelope, type FloorBag } from "./floor-bag.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { SYSTEM_CANON_SLUGS } from "./kahu-canon-reach.js";
 import { bagUri } from "./lar-uris.js";
@@ -63,8 +63,8 @@ export function floorOfferingSetDiff(
 /**
  * A floor manifest keys ONE record index per house-canon bag (`houseCanonSlugs`) under `records`, encoded with its slugs sorted;
  * `lararium` always stands in it. Each index blob maps every title to its envelope CID and its fields less `text`
- * (`FloorIndex`, `readFloorIndex`), so an island lists, filters and plans with no body opened (floor-design §18 G3), and opens a
- * body by the CID its index names. Beside them: `engine`, the core's folded digest, and `plugins`, the CAS address (sha256 hex)
+ * (`FloorIndex`, `readFloorIndex`); a mount opens every envelope an index names (`resolveFloor`), so each bag stands whole.
+ * Beside them: `engine`, the core's folded digest, and `plugins`, the CAS address (sha256 hex)
  * of ONE signed PluginOffering record carrying every non-core blob a mount loads (`floor-offering.ts`), so a release's bytes
  * travel with it. The floor names no grammar: the parser's bytes ride in the offering, and the formal grammar rides canon.
  */
@@ -172,11 +172,8 @@ export interface FloorBagCut {
   readonly entries: number;
 }
 
-/**
- * One index entry: the envelope's CID, the record's canonical fields less `text`, and `boot` where the boot set needs the record
- * for what its body says (`bodyOpensAtBoot`): the mount opens it whole beside the records its fields mark (`floorBootRequired`).
- */
-export interface FloorIndexEntry { readonly cid: string; readonly fields: Readonly<Record<string, unknown>>; readonly boot?: true }
+/** One index entry: the envelope's CID and the record's canonical fields less `text`. */
+export interface FloorIndexEntry { readonly cid: string; readonly fields: Readonly<Record<string, unknown>> }
 /** A bag's record index by title. */
 export type FloorIndex = Readonly<Record<string, FloorIndexEntry>>;
 
@@ -198,9 +195,8 @@ export function cutFloorBag(entries: Readonly<Record<string, LarTiddlerRecord>>)
     if (!entry || entry.tiddler?.title !== title) {
       throw new FloorManifestRefusal("floor-bag-malformed", `Bag title differs from entry: ${title}`);
     }
-    // THE INDEX CARRIES EVERY FIELD BUT THE BODY: titles, tags, types and plugin markers read with no envelope opened.
-    const { cid, fields, boot, envelope } = floorIndexEntryOf(entry);
-    records[title] = boot ? { cid, fields, boot } : { cid, fields };
+    const { cid, fields, envelope } = floorIndexEntryOf(entry);
+    records[title] = { cid, fields };
     envelopes.push({ cid, bytes: envelope });
   }
   const indexBytes = encoder.encode(canonText({ format: FLOOR_INDEX_FORMAT, records }));
@@ -228,16 +224,16 @@ export function readFloorIndex(bytes: Uint8Array, cid: string):
     if (!isPlainObject(records)) throw new Error("Index records must hold a map");
     const index: Record<string, FloorIndexEntry> = {};
     for (const [title, entry] of Object.entries(records)) {
-      const marked = isPlainObject(entry) && Object.hasOwn(entry, "boot");
-      if (!isPlainObject(entry) || Object.keys(entry).length !== INDEX_ENTRY_KEYS.length + (marked ? 1 : 0) || INDEX_ENTRY_KEYS.some((k) => !Object.hasOwn(entry, k))) {
-        throw new Error(`Index entry ${title} holds other fields than cid, fields and the boot mark`);
+      // BOTH NEEDED KEYS STAND; a mark this reader knows nothing of passes unread. The index bytes verify against their CID, and
+      // the entry below copies `cid` and `fields` alone, so an older cut's mark (`boot`) reaches no record and no bag.
+      if (!isPlainObject(entry) || INDEX_ENTRY_KEYS.some((k) => !Object.hasOwn(entry, k))) {
+        throw new Error(`Index entry ${title} lacks its cid or its fields`);
       }
-      if (marked && entry.boot !== true) throw new Error(`Index entry ${title} carries a boot mark other than true`);
       if (typeof entry.cid !== "string" || !HEX64.test(entry.cid)) throw new Error(`Index entry ${title} names no envelope CID`);
       if (!isPlainObject(entry.fields) || entry.fields.title !== title || Object.hasOwn(entry.fields, "text")) {
         throw new Error(`Index entry ${title} fields must name its title and carry no text`);
       }
-      index[title] = Object.freeze({ cid: entry.cid, fields: Object.freeze(entry.fields), ...(marked ? { boot: true as const } : {}) });
+      index[title] = Object.freeze({ cid: entry.cid, fields: Object.freeze(entry.fields) });
     }
     return { index: Object.freeze(index) };
   } catch (error) {
@@ -327,17 +323,13 @@ export function floorEntryOf(title: string, record: LarTiddlerRecord | null | un
 }
 
 /**
- * A floor mounted by its record indexes: the manifest, each slug's verified index, and each slug's bag (`floor-bag`), which opens a
- * record's envelope by CID on its first full read. Records TiddlyWiki needs before it starts (`floorBootRequired`) stand whole.
+ * A floor resolved whole: the manifest, each slug's verified index, each slug's bag (`floor-bag`) holding every record opened
+ * from its own envelope and verified, and the same records by slug and title (`entries`).
  */
-export interface IndexedFloor {
+export interface ResolvedFloor {
   readonly manifest: FloorManifest;
   readonly indexes: Readonly<Record<string, FloorIndex>>;
   readonly bags: Readonly<Record<string, FloorBag>>;
-}
-
-/** A floor resolved whole: every record opened from its own envelope and verified (`entries`), beside the same bags. */
-export interface ResolvedFloor extends IndexedFloor {
   readonly entries: Readonly<Record<string, Readonly<Record<string, LarTiddlerRecord>>>>;
 }
 
@@ -348,19 +340,14 @@ export type FloorResolveRefusal =
 
 type FloorResolveFault = { readonly refusal: FloorResolveRefusal; readonly reason: string };
 
-/** A refusal off a thrown envelope fault, by its own code. */
-function envelopeFault(error: unknown): FloorResolveFault {
-  const code = error instanceof FloorEnvelopeRefusal ? error.code : "floor-envelope-malformed";
-  return { refusal: code as FloorResolveRefusal, reason: error instanceof Error ? error.message : String(error) };
-}
-
 /**
- * MOUNT A FLOOR BY ITS INDEXES (floor-design §18 G3): verify the manifest against its CID, then for each slug read the record
- * index the manifest names, verified by its CID. No ordinary envelope opens here: each bag opens a record on its first full read.
- * Every record TiddlyWiki needs before it starts (`floorBootRequired`, G2) opens now, so a plugin never boots partial; one whose
- * envelope the shore lacks refuses `floor-envelope-pending` by CID and title. Never throws.
+ * RESOLVE A FLOOR WHOLE (an island's mount, a swap, accept, release, a porch reader): verify the manifest against its CID, then
+ * for each slug read the record index the manifest names, verified by its CID, and open every envelope that index names, each
+ * verified against its CID and its index entry. A BAG ARRIVES WHOLE OR THE MOUNT SAYS WHAT DID NOT ARRIVE: bytes that fail
+ * their CID, or a record whose fields differ from its index entry, refuse by title; envelopes the shore holds no bytes for
+ * refuse `floor-envelope-pending`, naming the bag, how many of its envelopes lack, and the first by CID and title. Never throws.
  */
-export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<IndexedFloor | FloorResolveFault> {
+export async function resolveFloor(manifestCid: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<ResolvedFloor | FloorResolveFault> {
   try {
     const manifestBytes = await resolveByCid(manifestCid);
     if (!manifestBytes) return { refusal: "floor-absent", reason: `Floor manifest absent: ${manifestCid}` };
@@ -371,73 +358,48 @@ export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (ci
     if ("refusal" in opened) return opened;
     const { manifest } = opened;
     const indexes: Record<string, FloorIndex> = {};
-    const boots: Record<string, Record<string, LarTiddlerRecord>> = {};
-    // The records land in the index's own order, and the first fault in that order names the refusal.
-    const openInto = async (slug: string, wanted: ReadonlyArray<readonly [string, FloorIndexEntry]>): Promise<FloorResolveFault | null> => {
-      const opened = await sideBySide(wanted, READS_IN_FLIGHT, async ([title, entry]): Promise<LarTiddlerRecord | FloorResolveFault> => {
-        const bytes = await resolveByCid(entry.cid);
-        if (!bytes) return { refusal: "floor-envelope-pending", reason: `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches` };
-        try { return openIndexedEnvelope(bytes, title, entry); }
-        catch (error) { const fault = envelopeFault(error); return { refusal: fault.refusal, reason: `${slug}: ${title}: ${fault.reason}` }; }
-      });
-      for (const [at, record] of opened.entries()) {
-        if ("refusal" in record) return record;
-        boots[slug]![wanted[at]![0]] = record;
-      }
-      return null;
-    };
+    const bags: Record<string, FloorBag> = {};
+    const entries: Record<string, Readonly<Record<string, LarTiddlerRecord>>> = {};
     for (const slug of floorSlugs(manifest)) {
       const indexCid = manifest.records[slug]!;
       const indexBytes = await resolveByCid(indexCid);
       if (!indexBytes) return { refusal: "floor-absent", reason: `Floor index ${slug} absent: ${indexCid}` };
-      const index = readFloorIndex(indexBytes, indexCid);
-      if ("refusal" in index) return { refusal: index.refusal, reason: `${slug}: ${index.reason}` };
-      // THE BOOT SET OPENS AT THE MOUNT (G2): a plugin, a module, a system record, a data tiddler, a `boot`-marked entry, and every
-      // carrier family the call reader routes by (`carrierFamilyTitles`), verified whole before TiddlyWiki starts.
-      boots[slug] = {};
-      const carriers = carrierFamilyTitles(index.index);
-      const fault = await openInto(slug, Object.entries(index.index).filter(([title, entry]) => floorBootRequired(title, entry.fields, entry.boot) || carriers.has(title)));
-      if (fault) return fault;
-      indexes[slug] = index.index;
+      const read = readFloorIndex(indexBytes, indexCid);
+      if ("refusal" in read) return { refusal: read.refusal, reason: `${slug}: ${read.reason}` };
+      const titles = Object.keys(read.index);
+      const records = await sideBySide(titles, READS_IN_FLIGHT, async (title): Promise<LarTiddlerRecord | FloorResolveFault | null> => {
+        const entry = read.index[title]!;
+        const bytes = await resolveByCid(entry.cid);
+        if (!bytes) return null;
+        try { return openIndexedEnvelope(bytes, title, entry); }
+        catch (error) { const fault = envelopeFault(error); return { refusal: fault.refusal, reason: `${slug}: ${title}: ${fault.reason}` }; }
+      });
+      // Bytes that lie refuse first, in the index's own order; then the envelopes that never arrived, counted and named.
+      const whole: Record<string, LarTiddlerRecord> = {};
+      const lacking: string[] = [];
+      for (const [at, record] of records.entries()) {
+        if (record === null) lacking.push(titles[at]!);
+        else if ("refusal" in record) return record;
+        else whole[titles[at]!] = record;
+      }
+      if (lacking.length > 0) {
+        const first = lacking[0]!;
+        return { refusal: "floor-envelope-pending", reason: `${slug}: ${lacking.length} of ${titles.length} envelopes rest in no CAS this shore reaches; the first: ${read.index[first]!.cid} (${first})` };
+      }
+      indexes[slug] = read.index;
+      entries[slug] = Object.freeze(whole);
+      bags[slug] = floorBag(slug, read.index, entries[slug]!, resolveByCid);
     }
-    // THE SHARED SLOTS THE CARRIERS CALL open too (`calledFamilyTitles`): a carrier's `#/takes` reads the affordance law's
-    // `#/takes/container` by `kahea`, in whichever bag holds it, so a skinny law slot would drop `recipe`, `bag` and `face`.
-    const called = new Set<string>();
-    for (const boot of Object.values(boots)) for (const record of Object.values(boot)) {
-      const text = record.tiddler["text"];
-      if (typeof text === "string" && text.includes("kahea")) for (const title of kaheaCalledTitles(text)) called.add(title);
-    }
-    const bags: Record<string, FloorBag> = {};
-    for (const slug of Object.keys(indexes)) {
-      const fault = await openInto(slug, [...calledFamilyTitles(indexes[slug]!, called)].filter((title) => boots[slug]![title] === undefined)
-        .map((title) => [title, indexes[slug]![title]!] as const));
-      if (fault) return fault;
-      bags[slug] = floorBag(slug, indexes[slug]!, resolveByCid, boots[slug]);
-    }
-    return { manifest, indexes, bags };
+    return { manifest, indexes, bags, entries };
   } catch (error) {
     return { refusal: "floor-absent", reason: String(error) };
   }
 }
 
-/**
- * RESOLVE A FLOOR WHOLE (accept, release, a porch reader): mount it by its indexes, then open every record's envelope by CID.
- * An envelope the shore holds no bytes for refuses `floor-envelope-pending`, naming the CID and title, never absence; bytes
- * that fail their CID, or a record whose fields differ from its index entry, refuse by name. Never throws.
- */
-export async function resolveFloor(manifestCid: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<ResolvedFloor | FloorResolveFault> {
-  const floor = await resolveFloorIndexed(manifestCid, resolveByCid);
-  if ("refusal" in floor) return floor;
-  const entries: Record<string, Readonly<Record<string, LarTiddlerRecord>>> = {};
-  for (const slug of floorSlugs(floor.manifest)) {
-    const bag = floor.bags[slug]!;
-    try { await bag.openAll(); }
-    catch (error) { return envelopeFault(error); }
-    const opened: Record<string, LarTiddlerRecord> = {};
-    for (const title of bag.titles()) opened[title] = bag.peek(title)!;
-    entries[slug] = Object.freeze(opened);
-  }
-  return { ...floor, entries };
+/** A refusal off a thrown envelope fault, by its own code. */
+function envelopeFault(error: unknown): FloorResolveFault {
+  const code = error instanceof FloorEnvelopeRefusal ? error.code : "floor-envelope-malformed";
+  return { refusal: code as FloorResolveRefusal, reason: error instanceof Error ? error.message : String(error) };
 }
 
 /**
@@ -468,7 +430,7 @@ const PLACED: ReadonlySet<string> = new Set([...SYSTEM_CANON_SLUGS, TW5_DOCS_SLU
  * (floor-design §1): a bag the stack also composes live keeps its floor records beneath, so the live document carries only what
  * someone changed and a read falls through it to the floor. Both vessels' islands lay their oracle read-face through this one call.
  */
-export function floorBagsFor(floor: IndexedFloor, wikiSlug: string): FloorBag[] {
+export function floorBagsFor(floor: Pick<ResolvedFloor, "bags">, wikiSlug: string): FloorBag[] {
   return Object.keys(floor.bags).sort()
     .filter((slug) => !PLACED.has(slug) || floorAdmits(wikiSlug, bagUri(slug)))
     .map((slug) => floor.bags[slug]!);
@@ -479,7 +441,7 @@ export function floorBagsFor(floor: IndexedFloor, wikiSlug: string): FloorBag[] 
  * where the floor carries none of it. A door that reads ONE house canon bag from the floor (a face that holds no read on the
  * live document) asks here.
  */
-export function floorCanonReader(floor: IndexedFloor): (bag: string) => FloorBag | null {
+export function floorCanonReader(floor: Pick<ResolvedFloor, "bags">): (bag: string) => FloorBag | null {
   const prefix = bagUri("");
   return (bag) => {
     const slug = bag.startsWith(prefix) ? bag.slice(prefix.length) : "";

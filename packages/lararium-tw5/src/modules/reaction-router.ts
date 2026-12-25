@@ -69,9 +69,8 @@ declare const $tw: { wiki?: TW5Wiki; lares?: Record<string, unknown> } | undefin
 /**
  * Extract ReactionBindings from one lar: tiddler's text (papalohe wires).
  *
- * THE SCAN READS ONLY TEXT THAT STANDS. A skinny record (a floor header, a CAS handle) holds no `text`, and asking
- * `getTiddlerText` for it fires TW5's `lazyLoad`: the boot scan over every `lar:` title then hydrated the whole floor corpus at
- * once (~7800 envelope reads in flight per island) and read nothing back, since the lazy answer arrives later. Its wires register
+ * THE SCAN READS ONLY TEXT THAT STANDS. A pointer (a CAS handle naming its body by `textCid`) holds no `text`, and asking
+ * `getTiddlerText` for it fires TW5's `lazyLoad` and reads nothing back, since the lazy answer arrives later. Its wires register
  * when its body lands, on that landing's `change`.
  */
 /**
@@ -187,8 +186,8 @@ export function startup(): void {
   // The seat kilo's `wire` pass reads the graph through (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes `wire`).
   (tw.lares ??= {})["reactionGraph"] = graph;
 
-  // Boot scan — extract papalohe bindings from all lar: tiddlers currently loaded. A floor carrier that declares a wire stands
-  // whole already (the cut marks it `boot`, the mount opens it); a skinny title raises no ask and binds on its landing's `change`.
+  // Boot scan — extract papalohe bindings from all lar: tiddlers currently loaded. Canon stands whole at the mount, so a
+  // floor carrier's wire binds here; a pointer raises no ask and binds on its landing's `change`.
   const uris = wiki.filterTiddlers("[prefix[lar:]]");
   for (const uri of uris) {
     const bindings = bindingsFromUri(wiki, uri);
