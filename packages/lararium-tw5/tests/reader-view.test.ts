@@ -2,6 +2,8 @@
  * One view stands per wiki and reach: readers of one reach share it, readers of two never do, and a page that moves leaves it at once.
  */
 import { describe, expect, test } from "vitest";
+import { floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
+import { floorEnvelopeBytes } from "@lararium/mesh/floor-envelope";
 import { FLEETING, viewOfReach, weighReach } from "../src/reader-view.js";
 import { makeCarrierActReactor, readerViewOf } from "../src/tiddler-verbs.js";
 import { DAEMON, PERSONAL, ctx, everywhere, only, rig, type By } from "./door-rig.js";
@@ -67,5 +69,29 @@ describe("a reader's view", () => {
     const before = hearing();
     expect(await visit()).not.toBe(await visit());
     expect(hearing()).toBe(before);
+  });
+
+  test("a draw carries every word it reads, though the wiki holds a header alone", async () => {
+    const names = ["Law", "Deep", "Lost"];
+    const records = Object.fromEntries(names.map((n) => [n, { tiddler: { title: n, text: n === "Law" ? "Deep" : `the words of ${n}` } }])) as unknown as Parameters<typeof floorBagOfTiddlers>[1];
+    const cidOf = floorBagOfTiddlers("lararium", records).cidOf;
+    const opened: string[] = [];
+    const r = await rig();
+    Object.assign(r.opts, { resolveByCid: async (cid: string) => {
+      const name = names.find((n) => cidOf(n) === cid)!;
+      opened.push(name);
+      return name === "Lost" ? null : floorEnvelopeBytes(records[name]!);
+    } });
+    for (const n of names) r.wiki.addTiddler({ title: n, "$floor-cid": cidOf(n)!, _is_skinny: "", "$origin-bag": DAEMON });
+    const say = async (text: string) => String((await r.render({ text }, everywhere) as { text: string }).text);
+    // The second name reads only once the first one's words arrive.
+    const both = "<$text text={{{ [[Law]get[text]get[text]] }}}/>";
+    expect(await say(both)).toBe("the words of Deep");
+    expect(await say(both)).toBe("the words of Deep");
+    expect(opened).toEqual(["Law", "Deep"]);
+    expect(await say("({{Deep}}) [<$text text={{{ [[Lost]get[text]] }}}/>]")).toBe("(the words of Deep) []");
+    // A header that moves takes its old words with it.
+    r.wiki.addTiddler({ title: "Law", text: "Lost", "$origin-bag": DAEMON });
+    expect(await say("{{Law}}")).toBe("Lost");
   });
 });
