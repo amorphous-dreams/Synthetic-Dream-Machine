@@ -121,13 +121,13 @@ test("with no floor the check reports and names how many equal readings it still
   assert.match(v.lines.join("\n"), /advisory: no floor stands for pkg; it waits on 2 more equal readings/);
 });
 
-test("a timeout share past the limit gives no reading, floor or none: neither red nor green, and said aloud", () => {
+test("a timeout share past the limit gives no reading, floor or none, and the check fails on that alone", () => {
   assert.ok(MAX_TIMEOUT_SHARE > 0 && MAX_TIMEOUT_SHARE < 0.25);
   const stalled = report([mutant(1, "Killed", 1), mutant(2, "Timeout", 2), mutant(3, "Killed", 3), mutant(4, "Survived", 4)]);
   for (const base of [{ packages: {} }, stood()]) {
     const v = checkReading(base, "pkg", readReading(stalled));
-    assert.deepEqual(v.red, []);
-    assert.match(v.lines.at(-1), /^NO READING: timeout share 0\.25 passes the limit/);
+    assert.equal(v.red.length, 1);
+    assert.match(v.red[0], /^NO READING: timeout share 0\.25 passes the limit/);
     assert.doesNotMatch(v.lines.join("\n"), /holds its floor|advisory/);
   }
 });

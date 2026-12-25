@@ -10,8 +10,8 @@
  * mutated line ran a hundred times past its measured hits: a count on any machine, so the mutant stands caught, tallied
  * as `counted`. The other says a wall clock ran out, and whoever owns the runner's clock (or a stalled runner) picks when
  * that happens; so it answers nothing: it leaves the score, reads neither as a catch nor as a breach, and gets named.
- * Past MAX_TIMEOUT_SHARE such endings the whole run gives NO READING: `check` says so, neither red nor green, and a
- * fold refuses it.
+ * Past MAX_TIMEOUT_SHARE such endings the whole run gives NO READING: `check` says so and fails, since a check that
+ * read nothing never looks green, and a fold refuses it.
  *
  * FOLD records readings, each labelled by the numeric GitHub Actions run id that made it; the report carries the
  * same id (`actionsRun`, stamped by the nightly) or the fold refuses. A label counts once, ever: the baseline keeps
@@ -28,7 +28,7 @@
  *
  * Usage:  node tools/mutation-floor.mjs check <package> <report.json> [--baseline <file>]
  *         node tools/mutation-floor.mjs fold  <package> <actions-run-id>=<report.json> … [--baseline <file>]
- * Exit:   0 green (or advisory, or no reading) · 1 red, a silent or unreadable report, or a refused fold · 2 usage
+ * Exit:   0 green (or advisory) · 1 red, or no reading, a silent or unreadable report, or a refused fold · 2 usage
  */
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -137,7 +137,7 @@ export function checkReading(baseline, pkg, reading) {
   const lines = [`mutation-floor: ${pkg} reads ${reading.score} (killed ${reading.killed} · counted out ${reading.counted} · timeout ${reading.timeout} · survived ${reading.survived} · no coverage ${reading.noCoverage} · errors ${reading.errors} of ${reading.mutants})`];
   const red = [];
   const stall = stalled(reading);
-  if (stall) { lines.push(`NO READING: ${stall}`); return { red, lines }; }
+  if (stall) return { red: [`NO READING: ${stall}`], lines };
   if (reading.unanswered.length) lines.push(`a clock ended ${reading.unanswered.length} mutant(s), which answer nothing here:`, ...reading.unanswered.map((key) => `  ${key}`));
   if (!held?.floor) {
     const agree = (held?.readings ?? []).filter((r) => sameReading(r, reading)).length;
@@ -180,8 +180,6 @@ function main(argv) {
     if (verb === "check") {
       const { red, lines } = checkReading(baseline, pkg, readReading(readJson(rest[0])));
       for (const l of lines) console.log(l);
-      const none = lines.find((l) => l.startsWith("NO READING"));
-      if (none && process.env.GITHUB_ACTIONS === "true") console.log(`::warning title=mutation-floor::${none}`);
       for (const r of red) console.log(`  RED  ${r}`);
       return red.length ? 1 : 0;
     }
