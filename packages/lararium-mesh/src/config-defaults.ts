@@ -166,8 +166,8 @@ export const FORGE_REPOS: readonly ForgeRepoEntry[] = [
     note: "The TW5 syntax extension: hot changes land on `dev` and releases cut from `main`; the node forge cuts its benches from `dev` and Talos lands them there.",
   },
   {
-    forge: NODE_FORGE, repo: "amorphous-dreams-mempalace", trunk: "dev/sdm-integration", origin: "git@github.com:amorphous-dreams/mempalace.git",
-    note: "The house's mempalace fork, a sensorium dependency: hot changes land on its `dev/` series at `dev/sdm-integration` (the house's submodule pin rides it) and releases cut from `main`.",
+    forge: NODE_FORGE, repo: "amorphous-dreams-mempalace", trunk: "develop", origin: "git@github.com:amorphous-dreams/mempalace.git",
+    note: "The house's mempalace mirror, a sensorium dependency: its `develop` follows upstream `develop` unchanged and the house's submodule pin names a commit on it; the house carries no patch there.",
   },
 ];
 
