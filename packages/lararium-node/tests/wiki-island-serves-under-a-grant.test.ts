@@ -264,9 +264,9 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
       expect(await ask(title)).toMatchObject({ address: "herm:lar:///#HermPage", tiddler: { fields: { text: "HermPage body" } } });
     }
     // A blank wiki names the caller's own daemon wiki, which the herm never answers as.
-    expect((await refusalOf(ask("HermPage"))).message).toMatch(/^wiki-not-anchored: tiddler-get/);
+    expect((await refusalOf(ask("HermPage"))).reason).toBe("wiki-not-anchored");
     const put = pool.placeWikiVerb(HKEY, { verb: "call", args: { verb: "put", params: { title: "lar://herm/#Unwanted", text: "no" } }, requestedBy: "test", grant: bare });
-    expect((await refusalOf(put)).message).toMatch(/^call-needs-daemon: tiddler-put/);
+    expect((await refusalOf(put)).reason).toBe("call-needs-daemon");
     expect(page.doc()?.tiddlers?.["Unwanted"]).toBeUndefined();
   }, TIMEOUT);
 
