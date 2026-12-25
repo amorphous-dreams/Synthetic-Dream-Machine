@@ -105,7 +105,7 @@ const movedPast = ({ fields, omitted = [] }: PortWireRecord, sent: Readonly<Reco
 
 type Change = { title: string; fields: Record<string, string>; deleted?: true };
 /** One title of a write, and the layer its echo named. */
-type Part = { title: string; record: PageWrite; unseen: readonly string[]; bag?: string };
+type Part = { title: string; record: PageWrite; unseen: readonly string[]; bag?: string; heard?: true };
 type Pending = { parts: readonly Part[]; echoed?: true };
 // `$:/info/*` is what this page knows of itself (its URL, its browser, its mode): a session fact, never a record the port carries.
 // `lar:///lararium.local.vm/glass` holds the glass's own verbs (the wait board's end), which the page answers and the island never hears.
@@ -505,7 +505,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
           for (const txId of own) {
             settled.delete(txId);
             const tx = pending.get(txId);
-            if (tx) { tx.echoed = true; const part = partOf(txId); if (part && entry.bag !== undefined) part.bag = entry.bag; }
+            if (tx) { tx.echoed = true; const part = partOf(txId); if (part) { part.heard = true; if (entry.bag !== undefined) part.bag = entry.bag; } }
           }
           // A REVEAL SHOWS WHAT LAY BENEATH, once the write settles: its own echo names the copy that surfaced.
           // THE HOUSE MERGED ANOTHER HAND'S WORDS INTO THIS SAVE: the page shows what came to rest once the write settles, as a peer's entry.
@@ -566,8 +566,8 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
         if (settled.size > 8192) settled.delete(settled.values().next().value!);
       }
       const refused = msg.status !== "applied";
-      const leaving = tx.parts.find(({ record }) => record.deleted), saving = tx.parts.some(({ record }) => !record.deleted);
-      for (const { title, record, bag: rests } of tx.parts) {
+      const saving = tx.parts.some(({ record }) => !record.deleted);
+      for (const { title, record, bag: rests, heard } of tx.parts) {
         if (record.mode === "kapae") settleHide(title, refused ? { status: "refused", reason: msg.reason ?? msg.status } : { status: "answered", answer: { title, mode: "kapae" } });
         if (refused) {
           // A REFUSED SAVE STAYS AS TYPED, marked unsent, and the next edit of the title sends it anew. A refused leave stands back.
@@ -575,8 +575,11 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
           const now = landed.get(title), reason = msg.reason ?? msg.status;
           if (!record.deleted) unkept.add(title); else if (now) land(now);
           // One refusal speaks once: beside a save turned down for its own words, the title that stands back needs no alert.
-          if (!record.deleted || !saving || reason.startsWith("reveal-"))
-            refuse({ title, reason, ...(record.deleted ? { left: record.mode } : leaving && reason.startsWith("reveal-") ? { beside: leaving.title } : {}) }, msg.txId);
+          if (!record.deleted || !saving)
+            refuse({ title, reason, ...(record.deleted ? { left: record.mode } : {}) }, msg.txId);
+        } else if (record.mode === "reveal" && !heard && landed.get(title) && !deferred.has(title) && !hideNext.has(title)) {
+          // THE LEAVE FOUND NOTHING TO TAKE, as TiddlyWiki's own delete of a shadow: the copy beneath stands, and shows again.
+          land(landed.get(title)!);
         } else {
           // A write that moved nothing echoes nothing, and its copy rests where it rested.
           const bag = rests ?? landed.get(title)?.bag;
