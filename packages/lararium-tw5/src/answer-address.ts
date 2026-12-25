@@ -98,8 +98,8 @@ export function addressedAnswer({ built, ...answer }: Fields, plan: Pick<CallPla
     out["miss"] = { ...said, words: missWords(String(stands ?? out["address"] ?? out["title"]), said) };
   }
   if (isFields(out["mentions"])) {
-    const { count, named } = out["mentions"] as unknown as Mentions;
-    out["mentions"] = mentionsOf(count, named.map((title) => spell(title) ?? title));
+    const { count, named, herm } = out["mentions"] as unknown as Mentions;
+    out["mentions"] = mentionsOf(count, named.map((title) => spell(title) ?? title), herm);
   }
   // A has line may name a record the answer carries under no `title` (a stream's root over its inbox); the door's own address stays.
   if (typeof out["has"] === "string" && elsewhere) {

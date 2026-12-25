@@ -22,6 +22,9 @@ export function wikiTitle(word: string | null | undefined, title = ""): string {
   return ROOTED_TITLE.test(title) ? `lar://${word}/${title.slice("lar:///".length)}` : `lar://${word}/#${titleFragment(title)}`;
 }
 
+/** The herm's address for a title, from any wiki: a rooted title rides the path, a plain one the fragment. */
+export const hermTitle = (title: string): string => (ROOTED_TITLE.test(title) ? `herm:${title}` : `herm:lar:///#${titleFragment(title)}`);
+
 /** What a read answers where no meme or tiddler stands: its kind, the next path segments beneath (counted, the first ones named) and what stands near. */
 export interface Miss {
   readonly kind: "nothing-here" | "beneath-only";
@@ -63,8 +66,8 @@ export interface MovedTo { readonly title: string; readonly address?: string; re
 /** A rename's forwarder in words, at the address its reader asks next. */
 export const movedWords = (address: string): string => `this meme/tiddler moved to ${address}`;
 
-/** The memes and tiddlers whose text still names a deleted title: how many, the first few, and the same in words. */
-export interface Mentions { readonly count: number; readonly named: readonly string[]; readonly words: string }
+/** The memes and tiddlers whose text still names a title that leaves: how many, the first few of this wiki's and of the herm's (each at its herm address), and the same in words. */
+export interface Mentions { readonly count: number; readonly named: readonly string[]; readonly herm?: readonly string[]; readonly words: string }
 
-export const mentionsOf = (count: number, named: readonly string[]): Mentions =>
-  ({ count, named, words: `still named by ${count} ${count === 1 ? "meme/tiddler" : "memes/tiddlers"}: ${[...named, ...(count > named.length ? ["…"] : [])].join(" · ")}` });
+export const mentionsOf = (count: number, named: readonly string[], herm: readonly string[] = []): Mentions =>
+  ({ count, named, ...(herm.length > 0 ? { herm } : {}), words: `still named by ${count} ${count === 1 ? "meme/tiddler" : "memes/tiddlers"}: ${[...named, ...herm, ...(count > named.length + herm.length ? ["…"] : [])].join(" · ")}` });
