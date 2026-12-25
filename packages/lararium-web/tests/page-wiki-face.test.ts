@@ -1,13 +1,14 @@
 /**
- * page-wiki-face — the page plugin's `face.js` startup, run over a small stand-in for `$tw`, with the page's own founding door
+ * page-wiki-face — the face module as the page's packed plugin carries it (`packPageWiki`), started over a small stand-in for `$tw`, with the page's own founding door
  * (`found-face.ts`) behind it over a stand-in for the tab's sessionStorage: `tm-lares-found-face` with a pet name carries one
  * founding act to the next boot, whose hello asks the vessel for a face wearing that name, and the page says `<name>@daemon`;
  * a blank name carries nothing and the page says why. (The vessel's own founding rides `openBrowserVessel`; its suites walk it.)
  */
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
+import { packPageWiki } from "../scripts/pack-page-wiki.mjs";
 import { foundingHello, makeFoundingDoor, takeStashedFounding } from "../src/page/found-face.js";
+
+const packed = JSON.parse(packPageWiki().plugin.text) as { tiddlers: Record<string, { text: string }> };
 
 type Fields = Record<string, unknown>;
 const SAID = "$:/temp/lares/face/said";
@@ -33,8 +34,7 @@ function rig(standing: readonly string[] | Error = []) {
   };
   const window = { lares: { foundFace: door } };
   const exports: { startup?: () => void } = {};
-  const source = readFileSync(fileURLToPath(new URL("../src/page/wiki/face.js", import.meta.url)), "utf8");
-  new Function("exports", "$tw", "window", source)(exports, tw, window);
+  new Function("exports", "$tw", "window", packed.tiddlers["$:/plugins/lares/page/face.js"]!.text)(exports, tw, window);
   exports.startup!();
   const settle = async (): Promise<void> => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
   return { store, storage, send: async (event: Fields) => { listeners.get("tm-lares-found-face")!(event); await settle(); }, reloads: () => reloads };
@@ -57,6 +57,12 @@ test("a face made beside the faces that stand names them, and still wears its ow
   await r.send({ paramObject: { name: "moth" } });
   expect(r.store.get(SAID)).toMatchObject({ outcome: "asked", who: "moth@daemon" });
   expect(foundingHello(takeStashedFounding(r.storage)!)).toEqual({ foundFace: { beside: ["group-a", "group-b"] }, faceName: "moth" });
+});
+
+test("the packed plugin carries the form that sends the message", () => {
+  const form = packed.tiddlers["lar:///ha.ka.ba/lararium/tw5/ui/page-face"]?.text ?? "";
+  expect(form).toContain('message="tm-lares-found-face"');
+  expect(form).toContain("<$edit-text");
 });
 
 test("a blank name makes no face, and the page says why", async () => {

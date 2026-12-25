@@ -11,7 +11,7 @@ export type { AutomergeUrl, BinaryDocumentId, DocHandle, DocumentId, PeerId, Rep
 export type { Chunk as DocStorageChunk, StorageAdapterInterface as DocStorage, StorageKey as DocStorageKey } from "@automerge/automerge-repo";
 import type { ShareConfigOf } from "./federation-gate.js";
 
-export interface RepoOpening extends Pick<RepoConfig, "storage" | "peerId" | "network"> {
+export interface RepoOpening extends Pick<RepoConfig, "storage" | "peerId" | "network" | "isEphemeral"> {
   /** Who hears of each document, and who may hold it. No default stands: an opener that shares with every peer says so. */
   readonly share: ShareConfigOf;
   /** Held ready for automerge-repo 3, whose backend takes one signer each; the pinned engine signs nothing, so only `null` fits.

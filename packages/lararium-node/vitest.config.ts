@@ -112,6 +112,7 @@ export const heavy = [
   "tests/pronaos-composition.test.ts",
   "tests/reach-face-watch.test.ts",
   "tests/pronaos-kindle.test.ts",
+  "tests/pronaos-reproject.test.ts",
   "tests/pronaos-public-artifact.test.ts",
   "tests/readiness-face.test.ts",
   "tests/held-planes-named.test.ts",

@@ -21,6 +21,8 @@ import { peerArrivals } from "./peer-arrivals.js";
 import { watchCallTouches } from "./call-touches.js";
 import { shoreInbound } from "./prototype-key-shore.js";
 import { hearRepoWork } from "./thread-share.js";
+import { compactingStorage } from "./compacting-storage.js";
+import { islandRestDoor, readsAsRestMessage, serveRestAsks } from "./rest-door.js";
 
 export interface IslandRepoConfig {
   /** Platform storage adapter (NodeFS / IndexedDB); undefined = in-memory. */
@@ -33,6 +35,9 @@ export interface IslandRepoConfig {
   /** Seed each document this store-less Repo finds from the vessel's rest before it syncs (`seed-from-rest`). Only a
    *  crossing whose vessel side stands through `attachMessageChannelSync` answers the ask; a session's gated leg does not. */
   seedFromRest?: boolean;
+  /** Stand this Repo on the vessel's one store through its sync port (`rest-door`): the island loads and saves its own
+   *  documents there, answers the vessel when asked, and tells it of a document only where the store held none. */
+  restDoor?: boolean;
   /** Hears each document a store-less island seeded from the vessel's rest (`seed-from-rest`): a display, it decides nothing. */
   onSeeded?: (report: SeedReport) => void;
 }
@@ -159,7 +164,7 @@ export function hardenedSyncPort(port: MessagePort, onDropped?: (why: string) =>
       port.addEventListener("message", (event: MessageEvent) => {
         if (readsAsSyncMessage(event.data)) { listener(event); return; }
         // A seed ask or answer rides the same port beside the sync; its own listener (`seed-from-rest`) takes it.
-        if (readsAsSeedMessage(event.data)) return;
+        if (readsAsSeedMessage(event.data) || readsAsRestMessage(event.data)) return;
         const shape = event.data === null ? "null" : Array.isArray(event.data) ? "array" : typeof event.data;
         try { onDropped?.(`an arrival that reads as no sync message (${shape}) dropped at the port`); } catch { /* a sink never breaks the leg */ }
       });
@@ -181,16 +186,44 @@ export function makeIslandRepo(cfg: IslandRepoConfig): Repo {
   return repo;
 }
 
+/** An island's one leg: the stock adapter over its hardened port, behind the prototype-key shore. */
+const islandLeg = (syncPort: MessagePort) => [shoreInbound(new MessageChannelNetworkAdapter(hardenedSyncPort(syncPort)))];
+
 function islandRepoOf(cfg: IslandRepoConfig): Repo {
+  if (cfg.restDoor && !cfg.storage) return islandRepoOverRestDoor(cfg);
   const repo = openRepo({
     share: shareWithEveryPeer,   // its one peer, the vessel, stands on the transferred port
     signer: null,
     ...(cfg.storage ? { storage: cfg.storage } : {}),
     ...(cfg.peerId ? { peerId: cfg.peerId as PeerId } : {}),
-    network: [shoreInbound(new MessageChannelNetworkAdapter(hardenedSyncPort(cfg.syncPort)))],
+    network: islandLeg(cfg.syncPort),
   });
   // A STORE-LESS ISLAND SEEDS FROM THE VESSEL'S REST where it asks to.
   if (cfg.seedFromRest && !cfg.storage) seedFromRest(repo, cfg.syncPort, cfg.onSeeded);
+  return repo;
+}
+
+/**
+ * AN ISLAND OVER THE VESSEL'S STORE (`rest-door`). Its Repo loads each document from rest through the port and saves there
+ * itself, compacting over its own live document. It answers the vessel for any document and tells it of one only where the
+ * store held none. The vessel persists no sync state for it: it reads as ephemeral, as every island does.
+ */
+function islandRepoOverRestDoor(cfg: IslandRepoConfig): Repo {
+  const door = islandRestDoor(cfg.syncPort);
+  const repo: Repo = openRepo({
+    share: { announce: async (_peerId, documentId) => door.announces(documentId), access: async () => true },
+    signer: null,
+    isEphemeral: true,
+    storage: compactingStorage(door.storage, {
+      liveDoc: (documentId) => {
+        const handle = (repo.handles as Record<string, { isReady(): boolean; doc(): unknown } | undefined>)[documentId];
+        return handle?.isReady() ? handle.doc() as Parameters<typeof getHeads>[0] : null;
+      },
+    }),
+    ...(cfg.peerId ? { peerId: cfg.peerId as PeerId } : {}),
+    network: islandLeg(cfg.syncPort),
+  });
+  door.bind(repo);
   return repo;
 }
 
@@ -265,15 +298,16 @@ export function attachMessageChannelSync(repo: Repo, mainPort: MessagePort, onPe
   const unseats = new Map<string, () => void>();
   const unseat = (peerId: string): void => { unseats.get(peerId)?.(); unseats.delete(peerId); };
   const seeds = answerSeedAsks(repo, mainPort, standing);
+  const rest = serveRestAsks(repo, mainPort);
   // Attached BEFORE the adapter joins the network: the arrival marks before the subsystem hears it.
-  adapter.on("peer-candidate", ({ peerId }) => { standing.add(peerId); unseats.get(peerId)?.(); unseats.set(peerId, markIslandArrival(repo, peerId, adapter)); onPeer?.(peerId); seeds.arrived(peerId); });
-  adapter.on("peer-disconnected", ({ peerId }) => { unseat(peerId); });
+  adapter.on("peer-candidate", ({ peerId }) => { standing.add(peerId); unseats.get(peerId)?.(); unseats.set(peerId, markIslandArrival(repo, peerId, adapter)); onPeer?.(peerId); seeds.arrived(peerId); rest.arrived(peerId); });
+  adapter.on("peer-disconnected", ({ peerId }) => { unseat(peerId); rest.left(peerId); });
   // A port that closes under the vessel (the island's worker ended, or its side closed) carries no `leave`, and the
   // adapter's strong port reference forwards no `close`, so the vessel's network subsystem never reads the peer as
   // gone. The port's own close event is the fact.
   mainPort.addEventListener("close", () => { for (const peerId of standing) { unseat(peerId); adapter.emit("peer-disconnected", { peerId: peerId as never }); } standing.clear(); });
   repo.networkSubsystem.addNetworkAdapter(shoreInbound(adapter));
-  return () => { seeds.stop(); adapter.disconnect(); };
+  return () => { seeds.stop(); rest.stop(); adapter.disconnect(); };
 }
 
 // ── seed-from-rest ──────────────────────────────────────────────────────────────────────────────────────────────────

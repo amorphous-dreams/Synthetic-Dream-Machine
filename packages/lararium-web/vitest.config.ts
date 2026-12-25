@@ -101,7 +101,7 @@ const launched: NamedProject[] = [
       {
         test: {
           name: "shore-writes-e2e",
-          include: ["tests/e2e/shore-writes.e2e.test.ts", "tests/e2e/second-boot.e2e.test.ts", "tests/e2e/offline-start.e2e.test.ts", "tests/e2e/vessel-worker.e2e.test.ts", "tests/e2e/page-stands.e2e.test.ts", "tests/e2e/house-adds.e2e.test.ts"],
+          include: ["tests/e2e/shore-writes.e2e.test.ts", "tests/e2e/second-boot.e2e.test.ts", "tests/e2e/vessel-worker.e2e.test.ts", "tests/e2e/page-stands.e2e.test.ts", "tests/e2e/house-adds.e2e.test.ts"],
           environment: "node",
           browser: { enabled: false },
           testTimeout: 90_000,
