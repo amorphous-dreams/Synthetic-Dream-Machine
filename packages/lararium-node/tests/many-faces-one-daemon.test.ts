@@ -1,6 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { KeyhiveProvider } from "@lararium/keyhive";
-import { DaemonEventStore } from "@lararium/keyhive/daemon-event-store";
+import { DaemonEventStore, KeyhiveProvider } from "@lararium/keyhive";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { standFoundedIsland, veilShore } from "./stand-founded-island.js";
