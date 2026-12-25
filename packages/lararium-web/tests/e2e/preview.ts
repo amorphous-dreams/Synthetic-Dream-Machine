@@ -18,6 +18,11 @@ export interface Preview { readonly child: ChildProcess; readonly baseUrl: strin
 export function standPreview(outDir?: string, port = 0): Promise<Preview> {
   const child = spawn(process.execPath, [vite, "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort", ...(outDir ? ["--outDir", outDir] : [])],
     { cwd: web, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0" } });
+  // THE SERVER LEAVES WITH ITS WALK, however the walk ends: a walk stopped from outside runs no `afterAll`, so the process's own
+  // exit, and a stop signal, each take the server down too.
+  const reap = (): void => { if (child.exitCode === null) child.kill("SIGTERM"); };
+  process.once("exit", reap);
+  for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) process.once(signal, () => { reap(); process.exit(1); });
   return new Promise((done, fail) => {
     let out = "", err = "";
     child.stderr!.on("data", (c: Buffer) => { err += String(c); });
