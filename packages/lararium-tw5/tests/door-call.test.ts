@@ -334,6 +334,24 @@ describe.skipIf(wikiSkip).each([["the floor's bag", bagUri("floor")], ["canon's 
     expect((await r.call("get", { title: LAW, bag: DAEMON }))["tiddler"]).toBeNull();
   });
 
+  test("a canon page edited in the herm answers a face with its edit, as a record, a meme or a render; one deleted there stays gone", async () => {
+    const page = "lar:///ha.ka.ba/lares/api/edited", gone = "lar:///ha.ka.ba/lares/api/gone", note = "lar:///ha.ka.ba/notes/ours";
+    await herm.seat(CANON, { title: page, text: "canon's words" }, { title: `${page}#/part`, text: "canon's part" }, { title: gone, text: "canon's older words" });
+    await herm.seat(DAEMON, { title: page, text: "the edit" }, { title: `${page}#/new`, text: "a slot canon lacks" }, { title: note, text: "ours" });
+    await herm.composite.storeForBag(DAEMON)!.tombstone(gone, herm.ORIGIN);
+    await herm.landed();
+    const words = "edited in the herm; canon does not carry this edit yet";
+    expect(await r.call("get", { title: page })).toMatchObject({ recipe: "herm", tiddler: { fields: { text: "the edit" } }, note: words });
+    expect(await r.call("get", { title: `${page}#/new` })).toMatchObject({ recipe: "herm", tiddler: { fields: { text: "a slot canon lacks" } }, note: words });
+    expect(await r.call("get", { title: page, meme: true })).toMatchObject({ recipe: "herm", note: expect.stringContaining(words) });
+    const get = canonFromTheHerm(makeTiddlerGetReactor(r.opts));
+    expect(await drawnInTheHerm(makeWikiRenderReactor(r.opts), get)({ title: page }, ctx())).toMatchObject({ recipe: "herm", text: expect.stringContaining("the edit") });
+    const missing = await r.call("get", { title: gone });
+    expect(missing["tiddler"], "a page deleted in the herm").toBeNull();
+    expect(JSON.stringify(missing)).not.toContain("older words");
+    expect(await r.call("get", { title: note }), "a plain shared note keeps its address").toMatchObject({ tiddler: null, miss: { hermHolds: `herm:${note}` } });
+  });
+
   test("a silent herm leaves the miss and says so", async () => {
     r = await callRig({ wikis: { shelf } });
     expect((await r.call("get", { title: LAW }))["miss"].words).toContain("the herm gave no answer, and its canon may hold this");
