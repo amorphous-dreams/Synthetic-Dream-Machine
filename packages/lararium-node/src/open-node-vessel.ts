@@ -189,7 +189,7 @@ import { wireIdentityOf, seatDialLeg } from "@lararium/mesh/wire-identity-door";
 import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { protectedDocGuard } from "@lararium/mesh/protected-doc-guard";
-import { islandAsksFirst, islandPeersOf, wikiIslandPeersOf, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
+import { islandPeersOf, wikiIslandPeersOf, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
 import { loadBillBook, type BillPlace } from "@lararium/mesh/load-bill";
 import { hermLandings } from "./herm-landings.js";
 import { isBagId } from "@lararium/mesh/lar-uris";
@@ -425,7 +425,8 @@ import { resolveIntentRelayFace } from "./intent-relay-face.js";
 import { vesselFloorKeyDoor, loadPlaceKelChain, loadPlaceAid, placeReadingWatch, makeNodePersonaPetnameStore } from "./node-vessel-identity.js";
 import { writeFaceLabel, keepFaceBases, readFaceLabel, faceSiteOf, type IslandKeptDoc, type KeptDoc } from "./face-labels.js";
 import { islandKeptDoc } from "./face-bases-reader.js";
-import { REST_READS_BYTES, flushRepoAndDoor, restDoorOf } from "@lararium/mesh/rest-door";
+import { REST_READS_BYTES, flushRepoAndDoor, islandHearsWhatItOpened, restDoorOf, seatRestDoor } from "@lararium/mesh/rest-door";
+import { standRelay } from "@lararium/mesh/relay-release";
 import { placeSessionCell, type PlaceWorn } from "./place-session-cell.js";
 import { hearthFloorPins }                       from "./hearth-sovereign-pin.js";
 import { hearthFloorProof }                      from "./hearth-floor-claims.js";
@@ -2107,7 +2108,13 @@ async function prepareNodeBootOn(
   stood.push({ what: "the receipt waits", down: () => { for (const close of [...receiptClosers]) close(); receiptClosers.clear(); } });
   stood.push({ what: "the stop's receipt fence", phase: "producers", down: () => { stopping = true; } });
   houseIslands = islandPeersOf(repo);
-  asksFirst = islandAsksFirst(repo);
+  // THE ISLANDS STAND ON THIS VESSEL'S ONE STORE (`rest-door`), beneath its compaction: each island loads and saves its own
+  // documents there, the vessel tells an island only of a document that island opened, and a document the vessel opened
+  // only to carry between peers leaves once nobody needs the carry (`relay-release`).
+  const restDoor = seatRestDoor(repo as never, wire.storage as never);
+  asksFirst = islandHearsWhatItOpened(houseIslands, restDoor.ledger);
+  const relay = standRelay(repo as never, restDoor, { islands: houseIslands });
+  stood.push({ what: "the relay", down: () => relay.stop() });
   wikiIslands = wikiIslandPeersOf(repo);
   // THE SECRET HOME'S REST, bound to this Repo: an enrollment or an open maps the home before its first byte, and the rest
   // alone answers whether it holds the home sealed (`@lararium/mesh` `secret-home`).

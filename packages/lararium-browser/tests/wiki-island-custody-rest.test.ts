@@ -13,7 +13,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { Repo, generateAutomergeUrl, parseAutomergeUrl, type AutomergeUrl, type PeerId } from "@automerge/automerge-repo";
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
-import { attachMessageChannelSync, islandAsksFirst, islandPeersOf } from "@lararium/mesh/island-repo-door";
+import { attachMessageChannelSync, islandPeersOf } from "@lararium/mesh/island-repo-door";
+import { islandHearsWhatItOpened, seatRestDoor } from "@lararium/mesh/rest-door";
 import type { AsksFirstFn } from "@lararium/mesh/federation-gate";
 import { vesselDocBags, wikiIslandReach } from "@lararium/mesh/wiki-island-reach";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -55,7 +56,8 @@ describe("a wiki island holds no custody document", () => {
     let houses: { has(id: string): boolean } = new Set<string>();
     const vessel = new Repo({ network: [], peerId: "vessel" as PeerId, shareConfig: browserShareConfig(new Set(), () => null, null, undefined, { has: (p) => houses.has(p), asksFirst: (p, d) => asks(p, d) }) });
     houses = islandPeersOf(vessel);
-    asks = islandAsksFirst(vessel);
+    // No door-less worker stands in the ledger: the vessel tells it of nothing, and answers what it asks for.
+    asks = islandHearsWhatItOpened(houses, seatRestDoor(vessel as never, { load: async () => undefined, save: async () => {}, remove: async () => {}, loadRange: async () => [], removeRange: async () => {} } as never).ledger);
     const docs = [1, 2, 3].map((n) => vessel.create({ n })), { port1, port2 } = new MessageChannel();
     attachMessageChannelSync(vessel, port1 as never, () => {});
     const worker = new Repo({ network: [new MessageChannelNetworkAdapter(port2 as never)], peerId: "worker" as PeerId });

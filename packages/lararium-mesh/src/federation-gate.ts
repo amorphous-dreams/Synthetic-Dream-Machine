@@ -603,10 +603,9 @@ export type ShareVerdictSink = (record: ShareVerdictRecord) => void;
  * composes its share decision through this one function; the node's `nodeShareConfig` and the browser's
  * `browserShareConfig` both read it.
  *
- * `asksFirst` names what a peer asks for before it hears of it (`islandAsksFirst`: a house island, a document the vessel
- * holds). Nothing advertises that document there; the verdict still decides what the ask takes, and once it asks, sync flows
- * both ways. A document pushed ahead of the ask would cross as sync messages built on the vessel's thread, and leave the
- * island's seed (`seed-from-rest`) nothing to bring.
+ * `asksFirst` names what the vessel never tells a peer of (`islandHearsWhatItOpened`: a house island, a document that island
+ * never opened). Nothing advertises that document there; the verdict still decides what an ask takes. An island loads a
+ * document it hears of from the store, whole, so a document pushed ahead of its own open would cost that load for nothing.
  */
 export function shareConfigOf(policy: SharePolicyFn, onVerdict?: ShareVerdictSink, asksFirst?: AsksFirstFn): ShareConfigOf {
   const announce: SharePolicyFn = asksFirst ? async (peerId, documentId) => !asksFirst(peerId, documentId) && policy(peerId, documentId) : policy;

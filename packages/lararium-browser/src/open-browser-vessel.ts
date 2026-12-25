@@ -73,7 +73,9 @@ import {
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { vesselOnlyBook } from "@lararium/mesh/vessel-only-book";
-import { islandAsksFirst, islandPeersOf, wikiIslandPeersOf } from "@lararium/mesh/island-repo-door";
+import { islandPeersOf, wikiIslandPeersOf } from "@lararium/mesh/island-repo-door";
+import { islandHearsWhatItOpened, seatRestDoor } from "@lararium/mesh/rest-door";
+import { standRelay } from "@lararium/mesh/relay-release";
 import { vesselDocBags, wikiIslandReach } from "@lararium/mesh/wiki-island-reach";
 import { slugFromUri, recipeHostFacets } from "@lararium/mesh/wiki-recipe";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
@@ -857,7 +859,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // The wiki islands among them (the pool marks each): they render pages and receive no custody document.
   let wikiIslands: { has(peerId: string): boolean } = new Set<string>();
   let wikiReach: ReturnType<typeof wikiIslandReach> = () => undefined;
-  // AN ISLAND ASKS FOR WHAT IT MOUNTS, as on the node (`islandAsksFirst`): nothing pushes a held document into a worker that never asked.
+  // AN ISLAND HEARS ONLY OF WHAT IT OPENED, as on the node (`islandHearsWhatItOpened`): nothing pushes a held document into a worker that never opened it.
   let asksFirst: AsksFirstFn = () => false;
   let   fedGate: FederationGate | null = null;
   /** The public boards and the admitted hearth canon alone (`hearthCrossingOf().clearShelf`): what the clear-name roster reads. */
@@ -1133,7 +1135,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   };
   houseIslands = islandPeersOf(repo);
   wikiIslands = wikiIslandPeersOf(repo);
-  asksFirst = islandAsksFirst(repo);
+  // THE ISLANDS STAND ON THIS VESSEL'S ONE STORE (`rest-door`), as on the node; a document the vessel opened only to carry
+  // between peers leaves once nobody needs the carry (`relay-release`).
+  const restDoor = seatRestDoor(repo as never, wire.storage as never);
+  asksFirst = islandHearsWhatItOpened(houseIslands, restDoor.ledger);
+  const relay = standRelay(repo as never, restDoor, { islands: houseIslands });
+  held.stood.push({ what: "the relay", down: () => relay.stop() });
   // ONE REACH WITH THE NODE (`wikiIslandReach`): over the mounts this Repo marked and the names this vessel's books hold.
   wikiReach = wikiIslandReach({
     mountOf: (peerId) => wikiIslandPeersOf(repo).mountOf(peerId), proven: (peerId) => houseIslands.has(peerId),

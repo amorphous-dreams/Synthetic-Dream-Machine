@@ -63,7 +63,7 @@ import {
   type IslandToVesselMsg,
   mkDaemonFloorAnswer,
 } from "@lararium/mesh/island-protocol";
-import { makeIslandRepo, replicaHeads, seedBeforeFind } from "@lararium/mesh/island-repo-door";
+import { makeIslandRepo, replicaHeads } from "@lararium/mesh/island-repo-door";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { GENESIS_FLOOR_TIDDLER, resolveFloor, floorBagsFor, floorCanonReader } from "@lararium/mesh/floor-manifest";
 import { followFloorMount, type FloorMountSwap } from "@lararium/mesh/floor-pin";
@@ -301,8 +301,6 @@ export function runSovereignKernel(
 
   async function _resolveSlot(repo: Repo, docUrl: string, slot: string, wikiUri: string): Promise<DocHandle<LarDoc> | null> {
     _mountBreath?.slot(`joining ${slot}`);
-    // THE SLOT TAKES THE VESSEL'S SAVED BYTES FIRST (`seed-from-rest`): the pull then carries only what the rest lacks.
-    await seedBeforeFind(repo, docUrl as AutomergeUrl);
     const out = await waitForSlotDocument<DocHandle<LarDoc>>({
       askId: `slot-${++_slotSequence}`, slot, docUrl,
       query: () => repo.findWithProgress<LarDoc>(docUrl as AutomergeUrl),
@@ -349,12 +347,9 @@ export function runSovereignKernel(
     _repo = makeIslandRepo({
       syncPort: msg.syncPort,
       ...(msg.view ? { peerId: msg.view.peerId } : {}),
-      // A STORE-LESS ISLAND SEEDS EACH DOCUMENT FROM THE VESSEL'S REST before it syncs (`seed-from-rest`); the line names the
-      // bytes and the island's load span so a slow raise splits its bill. A display: it decides nothing.
-      // A session island's gated leg answers no seed ask, so only a vessel-attached crossing seeds.
-      ...(msg.view ? {} : { seedFromRest: true }),
-      // The line carries the load's bill too: the operations its history holds and how far it raised the engine's memory.
-      onSeeded: (r) => console.log(`[kernel] ${msg.wikiUri} seeded ${r.documentId.slice(0, 10)}… from the vessel's rest: ${r.bytes} bytes (${r.source}), vessel read ${r.vesselReadMs}ms, island load ${r.islandLoadMs}ms, ${r.ops} ops over ${r.changes} changes${r.engineRaisedBytes === null ? "" : `, engine +${Math.round(r.engineRaisedBytes / 1048576)}MB`}`),
+      // EVERY ISLAND THE VESSEL ATTACHED STANDS ON THE VESSEL'S ONE STORE (`rest-door`): it loads and saves its own documents
+      // there through this port, so the vessel's thread opens none of them. A session island's gated leg carries no door.
+      ...(msg.view ? {} : { restDoor: true }),
     });
     // A SESSION ISLAND HOLDS NO CONTENT STORE: every content read asks its view, and the vessel's owner answers
     // with the bytes or a refusal. The host's own resolver never gets asked. Each caller below re-checks the
