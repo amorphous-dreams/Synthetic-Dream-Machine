@@ -6,7 +6,8 @@
  * leave the address. The body's room stays on the herm porch (`realms/herm/lanai`), where the lanai lives.
  *
  * THE ROOM BURNS AT ITS KAIROS (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): the body's hum burns its room whole
- * (`rm` the dir; the credential link burns as a link, never its target). An end with no `returned` first folds its log tail,
+ * (`rm` the dir; the credential link burns as a link, never its target). Its conversation leaves first, into the memory intake
+ * (`tools/room-words.mjs`); a copy that fails keeps the room, and the next keeper tries again. An end with no `returned` first folds its log tail,
  * bounded, into `why`, so the stream keeps the diagnostics once the room has gone.
  *
  * EACH BODY KEEPS ITS OWN WITNESS: only a parent hears its child's end, and a raise replaces the keeper while bodies work. So the
@@ -25,6 +26,7 @@ import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bodyEnvOf, cardOf, turnFd } from './body-wake.mjs';
 import { LANAI_CODEX_RULES, launchPlan } from './summon-launch.mjs';
+import { keepWords } from './room-words.mjs';
 import { ownerStanding, startOf } from '../packages/lararium-mesh/src/owner-lives.ts';
 import { STREAM_DIR, answerFields, answerPutArgs, endFields, logTail, ownerRecord, shoreRecords, standingOf, stepsOf } from './forge-launch.mjs';
 import { STOOD_FIELD, stoodOf } from '../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs';
@@ -50,26 +52,42 @@ async function roomEnd(body, end, { standing, steps }) {
   return {...endFields(end.code,end.signal,stands,words,null,stands?.returned?null:await steps().catch(()=>null)),log:''};
 }
 
+/**
+ * Hand the room's conversation over, then burn it. A copy that fails throws and keeps the room; where the room's end landed already,
+ * its own word says so, and the next keeper hands over and burns without landing a second end.
+ */
+async function burnRoom(body, house, source, { fs, keep = keepWords, landed = true }) {
+  try { await keep(body,house,source); }
+  catch (error) {
+    const at=await readFile(join(body,ROOM_FILE),'utf8').then(JSON.parse).catch(()=>null);
+    if (at && landed) await writeFile(join(body,ROOM_FILE),JSON.stringify({...at,ended:true})).catch(()=>{});
+    throw new Error(`the room stands, its conversation unkept: ${String(error?.message??error)}`);
+  }
+  await fs.rm(body,{recursive:true,force:true});
+}
+
 /** The rooms whose body and witness the kernel holds no more. A foreign, unreadable or living owner keeps its room. */
 export async function lostRooms(house, { host = hostname(), probe } = {}) {
   const parent=join(house,'realms','herm','lanai'), lost=[];
   for (const name of (await readdir(parent).catch(()=>[])).sort()) {
     const at=await readFile(join(parent,name,ROOM_FILE),'utf8').then(JSON.parse).catch(()=>null);
     if (typeof at?.title!=='string' || !Array.isArray(at.owners) || at.owners.length===0) continue;
-    if (at.owners.every(raw=>ownerStanding(String(raw),host,probe).state==='gone')) lost.push({body:join(parent,name),title:at.title,island:at.island??'forge'});
+    if (at.owners.every(raw=>ownerStanding(String(raw),host,probe).state==='gone')) lost.push({body:join(parent,name),house,title:at.title,island:at.island??'forge',cap:at.cap,pet:at.pet??null,model:at.model??null,ended:at.ended===true});
   }
   return lost;
 }
 
 /** Land one lost room's end on its stream, then burn it. `hands(room)` answers its `put`, `standing` and `steps`. */
-export async function closeLostRoom(room, { put, standing, steps, fs = ROOM_FS }) {
-  const fields=await roomEnd(room.body,{code:null,signal:'lost'},{standing,steps});
-  await put(fields); await fs.rm(room.body,{recursive:true,force:true});
+export async function closeLostRoom(room, { put, standing, steps, fs = ROOM_FS, keep }) {
+  // A room whose end landed stands for its conversation alone: its stream keeps the end it has.
+  const fields=room.ended?null:await roomEnd(room.body,{code:null,signal:'lost'},{standing,steps});
+  if (fields) await put(fields);
+  await burnRoom(room.body,room.house,{cap:room.cap,stream:room.title,pet:room.pet,model:room.model},{fs,keep});
   return fields;
 }
 
 /** Start exactly one body; return its receipt and an awaitable end. */
-export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, put = async () => {}, standing = async () => ({}), steps = async () => null, fs = ROOM_FS, card = cardOf, title = null } = {}) {
+export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, put = async () => {}, standing = async () => ({}), steps = async () => null, fs = ROOM_FS, keep, card = cardOf, title = null } = {}) {
   const refuse = (code, message) => ({ok:false,code,message});
   // No place names the herm lanai, the default summon place (as the worn daemon face stands as the default recipe).
   if ((ask?.place ?? 'herm-lanai') !== 'herm-lanai' || ask.doorsOnly !== true) return refuse('porch-place-refused','Name place=herm-lanai or no place, and doors-only=true.');
@@ -111,7 +129,7 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
   catch(e) { closeLogs(); return refuse('porch-spawn-refused',e.message); }
   finally { if (words !== undefined) closeSync(words); }
   const receipt={ok:true,pid:child.pid,log,home,body,child};
-  if (title && child.pid) writeFileSync(join(body,ROOM_FILE),JSON.stringify({title,island:ask.island??null,owners:[ownerRecord(hostname(),child.pid,startOf(child.pid)),ownerRecord(hostname())]}));
+  if (title && child.pid) writeFileSync(join(body,ROOM_FILE),JSON.stringify({title,island:ask.island??null,cap:ask.cap,pet:plan.pet,model:ask.model??null,owners:[ownerRecord(hostname(),child.pid,startOf(child.pid)),ownerRecord(hostname())]}));
   // Attach immediately so even a fast child cannot outrun the exit observer.
   const ended=new Promise(resolveEnd=>{ child.once('error',e=>resolveEnd({code:null,signal:null,error:e.message})); child.once('exit',(code,signal)=>resolveEnd({code,signal})); });
   receipt.finished=(async()=>{
@@ -119,7 +137,9 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
     const end=await ended; closeLogs();
     const fields=await roomEnd(body,end,{standing,steps});
     const startError=await startWrite;
-    try { await put(fields); } finally { await fs.rm(body,{recursive:true,force:true}); }
+    let landed=false;
+    try { await put(fields); landed=true; }
+    finally { await burnRoom(body,root,{cap:ask.cap,stream:title??plan.breath??null,pet:plan.pet,model:ask.model??null},{fs,keep,landed}).catch(error=>console.error(`porch: ${title??body}: ${error.message}`)); }
     if(startError) throw startError; return fields; })();
   return receipt;
 }
